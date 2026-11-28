@@ -113,6 +113,9 @@ var _looked_views: int = -1
 ## The most passes a `follow` makes over the items told changed: a copy moved among its siblings
 ## moves the others' items (`child_order_changed`), looked at again in the same `follow`.
 const PASSES_MOST: int = 4
+## Below one item told changed in this many, those few are found by their place, not by a walk over
+## every item.
+const FEW_TOLD: int = 8
 ## The parents whose children's order is heard (`child_order_changed`), and every readers' object
 ## that watches a material (for `mark_changed`; static, so a writer needs no path to the light).
 var _parents: Dictionary = {}
@@ -137,13 +140,15 @@ func _init() -> void:
 ## its own) changed since the light took it: its copies follow it at the next `follow`.
 static func mark_changed(item: CanvasItem) -> void:
 	for readers: RefCounted in _watching:
-		(readers as ViewReadersSelf)._mark(item)
+		var watching := readers as ViewReadersSelf
+		if watching._items.has(item):
+			watching._mark(item)
 
 
-## `item` looked at by the next `follow` (when it is a reader of this object's).
+## `item`, a reader of this object's (its own signals are bound to it: `take`), looked at by the next
+## `follow`.
 func _mark(item: Object) -> void:
-	if item is CanvasItem and _items.has(item as CanvasItem):
-		_changed[item] = true
+	_changed[item] = true
 
 
 ## Every reader under `parent` looked at by the next `follow` (its children's order changed: the
@@ -379,31 +384,42 @@ func _follow_copies() -> void:
 		looking.clear()
 
 
-## The copies of the items in `told` (a set) set as their items are.
+## The copies of the items in `told` (a set) set as their items are: a few found by their place in
+## `_items`, many (a change of views) in one walk over them all.
 func _follow_told(told: Dictionary) -> void:
+	if told.size() * FEW_TOLD < _items.size():
+		for told_item: Object in told:
+			var at: int = _items.find(told_item as CanvasItem) if is_instance_valid(told_item) else -1
+			if at >= 0:
+				_follow_item(at)
+		return
 	for i in _items.size():
-		var item: CanvasItem = _items[i]
-		if not told.has(item):
+		if told.has(_items[i]):
+			_follow_item(i)
+
+
+## Item `i`'s copies set as it is, when it shows anything else than when they last followed it.
+func _follow_item(i: int) -> void:
+	var item: CanvasItem = _items[i]
+	if not is_instance_valid(item):
+		return
+	looked_at += 1
+	# With no third view every copy is hidden once the views drawn last changed, whatever its item
+	# shows (a third view back follows them all, `_seen_changed`).
+	if views <= SHARED and _seen_views[i] == views:
+		return
+	if not _seen_changed(i, item):
+		return
+	var copies: Array = _copies[i]
+	for view in range(SHARED, VIEWS_MOST):
+		var copy: CanvasItem = copies[view - SHARED]
+		if copy == null or not is_instance_valid(copy):
 			continue
-		if not is_instance_valid(item):
-			continue
-		looked_at += 1
-		# With no third view every copy is hidden once the views drawn last changed, whatever its item
-		# shows (a third view back follows them all, `_seen_changed`).
-		if views <= SHARED and _seen_views[i] == views:
-			continue
-		if not _seen_changed(i, item):
-			continue
-		var copies: Array = _copies[i]
-		for view in range(SHARED, VIEWS_MOST):
-			var copy: CanvasItem = copies[view - SHARED]
-			if copy == null or not is_instance_valid(copy):
-				continue
-			var shown: bool = view < views and item.visible
-			if copy.visible != shown:
-				copy.visible = shown
-			if shown:
-				_follow(copy, item, view)
+		var shown: bool = view < views and item.visible
+		if copy.visible != shown:
+			copy.visible = shown
+		if shown:
+			_follow(copy, item, view)
 
 
 ## Whether item `i` (`item`) shows anything else than when its copies last followed it, or the views

@@ -831,7 +831,18 @@ var _dead_body: PackedInt64Array = PackedInt64Array()
 var _dead_source: PackedInt32Array = PackedInt32Array()
 var _dead_boss: PackedByteArray = PackedByteArray()
 var _dead_sound: Array[StringName] = []
+## And its break into motes, read from its body's sprite then and given off when the rows are read
+## (perf plan H3d2, `FeelHits._keep_break`): whether one waits, the sprite's texture, frame, offset,
+## whether it is centred and flipped (DEAD_CENTRED, DEAD_FLIPPED) and its world transform at rest.
+var _dead_breaks: PackedByteArray = PackedByteArray()
+var _dead_texture: Array[Texture2D] = []
+var _dead_frame: Array[Rect2i] = []
+var _dead_offset: PackedVector2Array = PackedVector2Array()
+var _dead_flags: PackedByteArray = PackedByteArray()
+var _dead_to_world: Array[Transform2D] = []
 var _dead_count: int = 0
+const DEAD_CENTRED: int = 1
+const DEAD_FLIPPED: int = 2
 ## The latest hit kind (a hand-sent `hit_landed`): the target it was for, the kind and the frame.
 ## `damage_dealt` follows at once, or the record is stale.
 var _kind_target: int = 0

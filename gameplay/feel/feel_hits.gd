@@ -185,6 +185,8 @@ func read_rows(table: HitTable) -> void:
 	var cards: Array[StringName] = table.card
 	var cores: PackedColorArray = table.core
 	var looks: PackedInt32Array = table.look
+	# The deaths' breaks first (perf plan H3d2): they were given off as they were heard in the tick.
+	_breaks_kept()
 	for row in table.rows:
 		var frame: int = ROW_FRAMES + ticks[row]
 		var what: int = kinds[row]
@@ -469,16 +471,19 @@ func _show_impact(caster: int, ramp: int, position: Vector2, direction: Vector2,
 ## motes (a share of each, `REMNANT_MOTE_SHARE`) and leaves its parts as a remnant flying apart
 ## (`remnants.gd`).
 func _on_enemy_died(killer: int, enemy: Node, position: Vector2, shot: int) -> void:
-	# The body breaks now, while it is there (the tick frees it): the rest of the death is a row's
-	# when it is one (`_death_row`), shown with the rows after the hit that killed it.
-	var source: int = _break_dead(enemy)
+	# The body is read now, while it is there (the tick frees it). A row's death is shown when the
+	# rows are read: its break's motes from what was read of its sprite now (perf plan H3d2), its cue
+	# with the rows after the hit that killed it (`_death_row`); any other breaks at once.
+	var projectiles: ProjectileManagerScript = feel.projectiles
+	var row: int = projectiles.hit_table.told if projectiles != null else -1
+	var kept: bool = row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH
+	var at: int = _room_for_dead() if kept else -1
+	var source: int = _break_dead(enemy, at)
 	var boss: bool = _is_boss(enemy)
 	# A body whose data names its own death sound sounds it in place of the cue's (boss plan OB15).
 	var sound: StringName = (enemy as Actor).data.death_sound if enemy is Actor and (enemy as Actor).data != null else &""
-	var projectiles: ProjectileManagerScript = feel.projectiles
-	var row: int = projectiles.hit_table.told if projectiles != null else -1
-	if row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH:
-		_keep_dead(row, enemy.get_instance_id(), source, boss, sound)
+	if kept:
+		_keep_dead(at, row, enemy.get_instance_id(), source, boss, sound)
 		return
 	# Its motes: the killing shot's cards' kinds (read while the event is sent).
 	var look: int = 0
@@ -491,23 +496,50 @@ func _on_enemy_died(killer: int, enemy: Node, position: Vector2, shot: int) -> v
 
 ## The body `enemy` breaks into motes of its own art (S3), from where it stood at its rest scale, or
 ## leaves its parts as a remnant (a layered body). Returns the source of its art's colours for its
-## death's motes (`Spectacle.body_source`; -1 for none).
-func _break_dead(enemy: Node) -> int:
+## death's motes (`Spectacle.body_source`; -1 for none). With a kept death's place `keep` (not -1),
+## a body of one sprite is read now and its motes given off when the rows are read (`_keep_break`).
+func _break_dead(enemy: Node, keep: int = -1) -> int:
 	# Feel's numbers this reads, once (a read through `feel` is a lookup by name).
 	var preset: FeelPresetScript = feel.preset
 	var body: Sprite2D = _body_sprite(enemy)
 	var art: Sprite2D = _body_art(body)
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
+	elif body != null and keep >= 0:
+		var to_world: Transform2D = _rest_transform(body, enemy)
+		if feel._spectacle.note_break(body, to_world, preset.death_mote_share):
+			_keep_break(keep, body, to_world)
 	elif body != null:
 		feel._spectacle.break_body(body, _rest_transform(body, enemy), preset.death_mote_kind, preset.death_mote_share, preset.death_mote_most, preset.death_mote_speed, preset.death_mote_up)
 	return feel._spectacle.body_source(art)
 
 
-## What the death row `row` (of the body of instance id `body`) takes from its body while it was
-## there (`_break_dead`), until the rows are read: its art's colour source, whether it was a boss, and
-## its own death sound.
-func _keep_dead(row: int, body: int, source: int, boss: bool, sound: StringName) -> void:
+## The kept death `at`'s break: what `break_body` reads of its sprite `body` (at its rest `to_world`),
+## for its motes when the rows are read (`_breaks_kept`).
+func _keep_break(at: int, body: Sprite2D, to_world: Transform2D) -> void:
+	feel._dead_breaks[at] = 1
+	feel._dead_texture[at] = body.texture
+	feel._dead_frame[at] = ArtPixels.frame_of(body)
+	feel._dead_offset[at] = body.offset
+	feel._dead_flags[at] = (FeelScript.DEAD_CENTRED if body.centered else 0) | (FeelScript.DEAD_FLIPPED if body.flip_h else 0)
+	feel._dead_to_world[at] = to_world
+
+
+## The kept deaths' breaks, given off in the order they died (perf plan H3d2): first when the rows
+## are read, as they were given off in the tick, before the frame's rows' looks.
+func _breaks_kept() -> void:
+	var preset: FeelPresetScript = feel.preset
+	for at in feel._dead_count:
+		if feel._dead_breaks[at] == 0:
+			continue
+		feel._dead_breaks[at] = 0
+		var flags: int = feel._dead_flags[at]
+		feel._spectacle.break_art(feel._dead_texture[at], feel._dead_frame[at], feel._dead_offset[at], flags & FeelScript.DEAD_CENTRED != 0, flags & FeelScript.DEAD_FLIPPED != 0, feel._dead_source[at], feel._dead_to_world[at], preset.death_mote_kind, preset.death_mote_share, preset.death_mote_most, preset.death_mote_speed, preset.death_mote_up)
+		feel._dead_texture[at] = null
+
+
+## The place of the next kept death (`_keep_dead`), the lists grown for it; no break waits there yet.
+func _room_for_dead() -> int:
 	var at: int = feel._dead_count
 	if at == feel._dead_row.size():
 		var size: int = maxi(at * 2, 8)
@@ -516,6 +548,20 @@ func _keep_dead(row: int, body: int, source: int, boss: bool, sound: StringName)
 		feel._dead_source.resize(size)
 		feel._dead_boss.resize(size)
 		feel._dead_sound.resize(size)
+		feel._dead_breaks.resize(size)
+		feel._dead_texture.resize(size)
+		feel._dead_frame.resize(size)
+		feel._dead_offset.resize(size)
+		feel._dead_flags.resize(size)
+		feel._dead_to_world.resize(size)
+	feel._dead_breaks[at] = 0
+	return at
+
+
+## What the death row `row` (of the body of instance id `body`) takes from its body while it was
+## there (`_break_dead`), until the rows are read, at the place `at` (`_room_for_dead`): its art's
+## colour source, whether it was a boss, and its own death sound.
+func _keep_dead(at: int, row: int, body: int, source: int, boss: bool, sound: StringName) -> void:
 	feel._dead_row[at] = row
 	feel._dead_body[at] = body
 	feel._dead_source[at] = source

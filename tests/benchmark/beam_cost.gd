@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## (`RenderingServer`) and the GPU's milliseconds a frame (the viewport's measured render time). Not
 ## run in the build: it needs a display (a virtual one, llvmpipe, stands in, slower).
 ##
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method gl_compatibility \
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 60 --rendering-method gl_compatibility \
 ##     --script res://tests/benchmark/beam_cost.gd          the web's renderer (mobile: the desktop's)
 
 const ActorSeats := preload("res://tests/support/actor_seats.gd")

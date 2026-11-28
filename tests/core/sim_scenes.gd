@@ -67,7 +67,7 @@ func step() -> void:
 		for wizard in _fight.players:
 			if is_instance_valid(wizard) and wizard.is_inside_tree():
 				wizard.step(AIFixture.STEP)
-				wizard.position += wizard.velocity * AIFixture.STEP
+				wizard.set_local_place(wizard.position + wizard.velocity * AIFixture.STEP)
 		_fight.run_all(1)
 	elif _fight != null:
 		_fight.run_all(1)

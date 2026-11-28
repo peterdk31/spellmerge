@@ -364,19 +364,83 @@ func tick_step(delta: float, looks_later: bool = false) -> void:
 	if spawn_left <= 0.0:
 		move(delta)
 	if id != ActorsScript.NONE and actors != null:
-		# Its place and velocity after its own tick, in its row (`write_row`'s two columns, written
-		# straight in: a call here, every body every tick, cost as much as the rest).
-		actors.places[id] = global_position
+		# Its velocity after its own tick, in its row (`write_row`'s column, written straight in: a call
+		# here, every body every tick, cost as much as the rest). Its place is there already: every move
+		# is `set_place`.
 		actors.velocities[id] = velocity
 
 
-## Its row of the actor table's body table (perf plan C1, `Actors.write_row`): where it stands, its
-## velocity, its radius against the walls and its flags, as the node has them now. The body is the
-## row's one writer (core/actors/README.md, "The body table"): the whole row when its id opens, after
-## a restore (`rebuild_derived`) and wherever its flags or radius change (a spawn and its landing,
-## a down, a fall and its end, a death, a new size, a new room); its place and velocity after its own
-## tick (`tick_step`) and a swap (`Mover`), and every open body's as the bodies' step starts
-## (`gather_rows`). Nothing in the game reads the row yet; the nodes are the state.
+## Where it stands (its global position, room pixels): its row of the body table, the state (perf
+## plan C6, core/actors/README.md, "The body table"), or, while it has no id, its node's.
+func place() -> Vector2:
+	if id != ActorsScript.NONE and actors != null:
+		return actors.places[id]
+	return global_position
+
+
+## Put it at `at` (global, room pixels): the one way the simulation moves a body once its id is open
+## (a body made puts its node where it stands before it enters the tree, and its row opens there).
+## The row is the state; the node is its view, set here at once while the simulation still reads the
+## nodes (perf plan C6), and from the row after every tick (`show_places`). The row takes the place
+## as the node reads it back, so the two are the same bits under any parent.
+func set_place(at: Vector2) -> void:
+	global_position = at
+	if id != ActorsScript.NONE and actors != null:
+		actors.places[id] = global_position
+
+
+## `set_place` by a place under its parent (the node's `position`): Flow's placements in its world.
+func set_local_place(at: Vector2) -> void:
+	position = at
+	if id != ActorsScript.NONE and actors != null:
+		actors.places[id] = global_position
+
+
+## Its place as the state walk and a snapshot keep it (`StateWalk`, `Snapshot`: a node's
+## `.position`, under its parent): its row's, so the row is what is hashed and saved (perf plan C6).
+func state_position() -> Vector2:
+	if id == ActorsScript.NONE or actors == null:
+		return position
+	var parent := get_parent() as CanvasItem
+	if parent == null or parent.get_global_transform() == Transform2D.IDENTITY:
+		return actors.places[id]
+	return parent.get_global_transform().affine_inverse() * actors.places[id]
+
+
+## A snapshot gives it its place back (`state_position`'s, under its parent), after its members (its
+## id among them): the node, and the row from it. A body the restore made again takes its state
+## before it enters the tree, with no table yet: its row is written from the node in
+## `rebuild_derived`.
+func set_state_position(at: Vector2) -> void:
+	set_local_place(at)
+
+
+## The view of every open body's place (perf plan C6): its node put where its row says, the first
+## `count` of `ids` (the Tick's, after the tick's steps). Returns how many nodes it had to put: none
+## while every move goes through `set_place`; one moved past it (its node set, not its row) goes
+## back where the row says, so the row stays the state. A node of an id that is no Actor (a plain
+## Combat body) is its maker's.
+static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) -> int:
+	var nodes: PackedInt64Array = table.nodes()
+	var places: PackedVector2Array = table.places
+	var put: int = 0
+	for i in count:
+		var at: int = ids[i]
+		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
+		if body != null and body.global_position != places[at]:
+			body.global_position = places[at]
+			put += 1
+	return put
+
+
+## Its row of the actor table's body table (perf plan C1, `Actors.write_row`): its velocity, its
+## radius against the walls and its flags, as the node has them now, and its place as the row keeps
+## it (the state, C6: `set_place`). The body is the row's one writer (core/actors/README.md, "The body
+## table"): the whole row when its id opens (its place then the node's, where it was made or put
+## while it had no id), after a restore (`rebuild_derived`) and wherever its flags or radius change (a
+## spawn and its landing, a down, a fall and its end, a death, a new size, a new room); its velocity
+## after its own tick (`tick_step`) and a swap (`Mover`), and every open body's as the bodies' step
+## starts (`gather_rows`).
 func write_row() -> void:
 	if id == ActorsScript.NONE or actors == null:
 		return
@@ -389,32 +453,30 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DOWN
 	if _dying:
 		flags |= ActorsScript.FLAG_DYING
-	actors.write_row(id, global_position, velocity, footprint.radius if footprint != null else 0.0, flags)
+	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 
-## Every open body's place and velocity into its row (`write_row`), the first `count` of `ids` (the
-## Tick's, as the bodies' step starts): what was done to the bodies since their own ticks (Flow
-## placing them, a teleport, the steps before the bodies') is in the table. A node of an id that is
-## no Actor (a plain Combat body) has no row. One loop, no call a body (0.06 ms a tick at 112 bodies,
-## the web's stress fight). The native module's `BodyKernel.gather` when it is loaded
-## (`WallSlide.native_on`, perf plan C2), else `gd_gather_rows`, the reference it mirrors
-## (tests/gameplay/actor/test_body_table.gd compares them).
+## Every open body's velocity into its row (`write_row`), the first `count` of `ids` (the Tick's, as
+## the bodies' step starts): what was done to the bodies since their own ticks (a push, the steps
+## before the bodies') is in the table. Its place is not gathered: the row is its state (C6,
+## `set_place`). A node of an id that is no Actor (a plain Combat body) has no row. One loop, no
+## call a body. The native module's `BodyKernel.gather` when it is loaded (`WallSlide.native_on`,
+## perf plan C2), else `gd_gather_rows`, the reference it mirrors (tests/gameplay/actor/
+## test_body_table.gd compares them).
 static func gather_rows(table: ActorsScript, ids: PackedInt32Array, count: int) -> void:
 	var kernel: Object = WallSlide.kernel()
-	if kernel == null or not kernel.call(&"gather", table.nodes(), ids, count, table.places, table.velocities):
+	if kernel == null or not kernel.call(&"gather", table.nodes(), ids, count, table.velocities):
 		gd_gather_rows(table, ids, count)
 
 
 ## `gather_rows` in GDScript: the reference `BodyKernel.gather` mirrors, and the fallback.
 static func gd_gather_rows(table: ActorsScript, ids: PackedInt32Array, count: int) -> void:
 	var nodes: PackedInt64Array = table.nodes()
-	var places: PackedVector2Array = table.places
 	var velocities: PackedVector2Array = table.velocities
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
 		if body != null:
-			places[at] = body.global_position
 			velocities[at] = body.velocity
 
 
@@ -565,7 +627,7 @@ func rest_leaf() -> Variant:
 	for component in _components:
 		if not component.at_rest():
 			return null
-	return [position, aim, size, ticking, health.health if health != null else -1.0, health.invincible if health != null else false, caster.current if caster != null else -1]
+	return [state_position(), aim, size, ticking, health.health if health != null else -1.0, health.invincible if health != null else false, caster.current if caster != null else -1]
 
 
 ## Move the body by `velocity` for `delta` seconds, sliding along the walls (see the class doc); when
@@ -596,7 +658,7 @@ func move(delta: float) -> void:
 		found = int(walked.z)
 		place = int(walked.w)
 	mover.crossing = Vector2.ZERO
-	global_position = to
+	set_place(to)
 	if to != unhindered:
 		# A dash held up head on by what it slides on ends there (`Mover.held_up`, boss plan OB10).
 		mover.held_up(motion, to - from)
@@ -640,7 +702,7 @@ func _check_ground(crossed: bool, found: int) -> void:
 		if crossed or _hold_shown or mover.is_moving():
 			return
 		if never_falls():
-			global_position = projectiles.grid().nearest_ground(at, wall_radius())
+			set_place(projectiles.grid().nearest_ground(at, wall_radius()))
 			return
 		_fall()
 	elif found != RoomGrid.WALKED_NEAR_HOLE:
@@ -694,7 +756,7 @@ func _land() -> void:
 	var at: Vector2 = ground
 	if not has_ground:
 		at = projectiles.grid().nearest_ground(global_position, wall_radius()) if projectiles != null else global_position
-	global_position = at
+	set_place(at)
 	fell_by = ActorsScript.NONE
 	if combat != null:
 		combat.take_fall(self)
@@ -1034,6 +1096,9 @@ func is_leaving() -> bool:
 ## looks shows the body as it is now (`ActorLook.sync`), with no moment played; a still body's look
 ## is never stepped, so this is how it catches up.
 func rebuild_derived() -> void:
+	if id != ActorsScript.NONE and actors != null:
+		# The place the snapshot gave it (`set_state_position`), which its node holds.
+		actors.places[id] = global_position
 	write_row()
 	for look in _looks:
 		if is_instance_valid(look):
@@ -1320,6 +1385,8 @@ func _open_id() -> void:
 		return
 	actors.set_node(id, self)
 	actors.set_still(id, is_still())
+	# Its row opens where its node stands: where it was made, or put while it had no id.
+	actors.places[id] = global_position
 	write_row()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
 	if home_controller != null:

@@ -5,6 +5,8 @@ extends Node
 ## 1. **The input frames** (`Frames.tick`): each seat's frame for the tick, and the commands.
 ## 2. **The areas' steps, in STEPS' written order**, the actors' bodies among them (BODIES: every
 ##    body by actor id, `Actor.tick_step`: its step, then its move).
+## 3. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
+##    row of the body table says, the state.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
@@ -118,6 +120,10 @@ var profile_clock: Callable = Callable()
 var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
+## The bodies' nodes put where their rows say after the ticks' steps (`Actor.show_places`), summed
+## since the game began: 0 while every move goes through the body table (perf plan C6). Tests read
+## it; the game never does.
+var places_shown: int = 0
 
 
 func _init() -> void:
@@ -238,6 +244,10 @@ func _run_steps(delta: float, stopped: bool) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
+	if actors != null:
+		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
+		# row after the steps.
+		places_shown += Actor.show_places(actors, _ids, actors.open_ids(_ids))
 
 
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums
@@ -398,8 +408,9 @@ func _step_bodies(delta: float) -> void:
 	if actors == null:
 		return
 	var n: int = actors.open_ids(_ids)
-	# The body table follows the nodes (perf plan C1): every open body's place and velocity as the
-	# step starts, so where the steps before it and the last tick's after it put the bodies is in it.
+	# The body table's velocities follow the nodes (perf plan C1): every open body's as the step
+	# starts, so what the steps before it and the last tick's after it did to them is in it. Its
+	# places are the state (C6): every move writes them.
 	Actor.gather_rows(actors, _ids, n)
 	var still: PackedByteArray = actors.still
 	var asleep: PackedByteArray = actors.asleep

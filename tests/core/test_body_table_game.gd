@@ -64,7 +64,12 @@ func _join() -> void:
 func test_the_rows_follow_the_bodies_through_a_fight_and_a_restore() -> void:
 	_run.snapshot_at = SNAPSHOT_AT
 	_run.at_snapshot = _join
+	# The places are the rows (perf plan C6): every move in the game goes through them, so the Tick
+	# never has to put a node back where its row says (`Actor.show_places`).
+	var tick: Node = root.get_node("Tick")
+	var shown: int = int(tick.get(&"places_shown"))
 	var replay: Replay = await _run.record(&"play_requested", 2, 0, Desync.new())
+	check_equal(int(tick.get(&"places_shown")) - shown, 0, "no body's node put back in the recorded run")
 	check(replay != null and _run.snapshot != null, "recorded with its snapshot")
 	if replay == null or _run.snapshot == null:
 		return
@@ -85,3 +90,4 @@ func test_the_rows_follow_the_bodies_through_a_fight_and_a_restore() -> void:
 		check_equal(restored_wrong[0], PackedStringArray(), "the rows right after the restore")
 	check(_checker.checked >= TICKS - SNAPSHOT_AT - 5, "checked every tick after the restore (%d)" % _checker.checked)
 	check_equal(_checker.wrong, PackedStringArray(), "the resumed run's rows")
+	check_equal(int(tick.get(&"places_shown")) - shown, 0, "nor in the resumed one")

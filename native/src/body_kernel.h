@@ -72,11 +72,11 @@ public:
 			const Vector2 &crossed, double radius, double reach, const Array &rects, const PackedByteArray &cells, const PackedByteArray &over,
 			const PackedByteArray &mixed, const PackedByteArray &touched, int64_t pw, int64_t ph, double place_cell) const;
 	// `Actor.gd_gather_rows` (perf plan C2): for each of the first `count` actor ids in `ids`, the body
-	// whose instance id `nodes` keeps there, an actor's (its `room` an int), has its place and its
-	// `velocity` written into `places` and `velocities` at its id (the actor table's columns, written in
-	// place); another id's row is left. False, logged, for an id past the arrays.
-	bool gather(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &places,
-			const PackedVector2Array &velocities) const;
+	// whose instance id `nodes` keeps there, an actor's (its `room` an int), has its `velocity` written
+	// into `velocities` at its id (the actor table's column, written in place); another id's row is
+	// left. Its place is not read: the table's places are the state (perf plan C6). False, logged, for
+	// an id past the arrays.
+	bool gather(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &velocities) const;
 
 	// `RoomGrid.wall_hit` on `cells` (the grid has walls; sim-native SN4: the long rays of an AI's sight
 	// and line of fire, `RoomGrid` hands over only paths past its fast ones), t in [0, 1] or -1 (-2, logged, for a grid smaller than w * h).

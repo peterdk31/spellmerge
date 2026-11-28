@@ -16,7 +16,8 @@ extends RefCounted
 ##   array into a buffer of its own: the native kernels write past copy-on-write), arrays and
 ##   dictionaries with their types, objects of scripts member by member (one met twice is one
 ##   object, met again by its number), the nodes an object owns (an actor's components) by their
-##   path under it, with their position;
+##   path under it, with their position (a body's: its row of the body table, `StateWalk.keeps_place`,
+##   given back after its members);
 ## - **references** (REFS, and a node another holds): a node by the actor id the actor table keeps
 ##   it under, and its path under that node (a controller in a body: "actor 7", `AIController`);
 ##   an object of a script by its number, when the snapshot holds it elsewhere;
@@ -369,7 +370,7 @@ class Taker:
 			if not root:
 				record.path = (holder as Node).get_path_to(node)
 			if node is Node2D:
-				record.position = (node as Node2D).position
+				record.position = StateWalk.position_of(node as Node2D, script)
 		var plan: Array = StateWalk.plan(script)
 		var names: Array = plan[0]
 		var how: PackedByteArray = plan[1]
@@ -579,7 +580,10 @@ class Restorer:
 		_made[record.number] = target
 		_claimed[target.get_instance_id()] = true
 		_entered.append(target)
-		if record.is_node and target is Node2D:
+		# A node that keeps its place in a table (an actor's body: its row, perf plan C6) takes it back
+		# after its members, its id among them (`StateWalk.keeps_place`).
+		var keeps_place: bool = record.is_node and target is Node2D and StateWalk.keeps_place(target as Node, record.of)
+		if record.is_node and target is Node2D and not keeps_place:
 			(target as Node2D).position = record.position
 		var plan: Array = StateWalk.plan(record.of)
 		var names: Array = plan[0]
@@ -593,6 +597,8 @@ class Restorer:
 			if typeof(value) == TYPE_OBJECT and value == null and typeof(now) == TYPE_OBJECT and now == null:
 				continue
 			target.set(name, value)
+		if keeps_place:
+			target.call(&"set_state_position", record.position)
 		for added: Variant in record.added:
 			_put(added, null, target, null, null)
 		_restored.append(target)

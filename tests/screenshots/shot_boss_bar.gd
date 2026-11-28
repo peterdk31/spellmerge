@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## mark (the notch dim once passed). It passes with no boss in the registry (decision 28), and says
 ## so when no room hosts the boss.
 ##
-## godot --path . --script res://tests/screenshots/shot_boss_bar.gd
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_bar.gd
 
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
 

@@ -8,7 +8,7 @@ extends "res://tests/support/screenshot.gd"
 ## (tests/support/intro_boss.gd) plays in a copy of the crypt arena, so the overlay is always shown.
 ## Each picture is grabbed as it is drawn (no settling: the timeline is real time).
 ##
-## godot --path . --script res://tests/screenshots/shot_boss_intro.gd
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_intro.gd
 
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
 const IntroBoss := preload("res://tests/support/intro_boss.gd")

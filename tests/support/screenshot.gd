@@ -14,7 +14,14 @@ extends SceneTree
 ##       root.get_node("Flow").call("start_run", 0)
 ##       await shot("arena")
 ##
-## godot --path . --script res://tests/screenshots/shot_<name>.gd
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_<name>.gd
+##
+## **Only with `--fixed-fps 60`** (as `ci/build/build.sh` runs them): every frame is then a tick's
+## time, so the game's ticks, the animations, the particles and the shaders' time move by frame
+## counts, and a shot shows the same picture every run however busy the machine. Without it they
+## follow the real clock and two runs differ, so a script started without it fails at once
+## (`fixed_frames`; the engine keeps the flag to itself, so its effect is checked: each frame's time
+## exactly a tick's).
 ##
 ## Before `take()`, the shaders are compiled behind the loading screen as on Play (`warm_up.gd`).
 ## A script that shows the load itself sets `warm_first = false` in its `_init()`.
@@ -69,6 +76,7 @@ const SHOT_SEED: int = 11
 
 func _initialize() -> void:
 	await process_frame
+	var first_frame: float = root.get_process_delta_time()
 	DirAccess.make_dir_recursive_absolute(SHOTS_DIR)
 	# The view does not step while the shaders warm up (that takes as many frames as the machine
 	# needs, and Feel steps every frame it processes, on whatever clock): it starts with the shots,
@@ -78,6 +86,10 @@ func _initialize() -> void:
 		still_feel.set_process(false)
 	if warm_first and not await WarmUp.run(root):
 		fail("the shaders were not compiled before the shots (Flow's play tasks through Loading)")
+		return
+	# Checked on the frames it waits for anyway (none added, so every shot keeps its moment).
+	if not fixed_frames(PackedFloat64Array([first_frame, root.get_process_delta_time()])):
+		fail("a shot is the same every run only with --fixed-fps 60: run it as ci/build/build.sh does (godot --path . --fixed-fps 60 --script ...)")
 		return
 	_drawn_frames = DrawnFramesScript.new()
 	root.add_child(_drawn_frames)
@@ -104,6 +116,17 @@ func _initialize() -> void:
 	await take()
 	if not _failed:
 		quit(0)
+
+
+## True when every frame time of `deltas` is exactly a tick's (`--fixed-fps 60`: the frames move
+## the game, the animations and the shaders by frame counts, never by the real clock).
+static func fixed_frames(deltas: PackedFloat64Array) -> bool:
+	if deltas.is_empty():
+		return false
+	for delta in deltas:
+		if delta != _SHOT_TICK.DT:
+			return false
+	return true
 
 
 ## Stages and saves the shots. Override it.

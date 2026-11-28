@@ -9,18 +9,23 @@
 // View k's grid: `light_grid_view_k` its first cell's corner (world x, y) and where its cells start in
 // the texture (x, y), `light_grid_size_k` its columns and rows (none: no light in that view, the equal
 // split's void quarter). One uniform each, not arrays, so a frame hands over numbers, not arrays.
+//
+// The views' grids, the cell and the smoothing are global uniforms (project.godot, `[shader_globals]`;
+// perf plan L2, 2026-11-28): the light sets each once when it changes, for every reader and every view's
+// copy of one (`view_readers.gd`) at once, not on each material (at four views that was some 130
+// materials, 0.55 ms a frame). The texture stays the material's own (its filter is the sampler's).
 
 uniform sampler2D light_grid : hint_default_black, filter_nearest, repeat_disable;
-uniform bool light_grid_smooth = true;
-uniform float light_grid_cell = 8.0;
-uniform vec4 light_grid_view_0 = vec4(0.0);
-uniform vec4 light_grid_view_1 = vec4(0.0);
-uniform vec4 light_grid_view_2 = vec4(0.0);
-uniform vec4 light_grid_view_3 = vec4(0.0);
-uniform vec4 light_grid_size_0 = vec4(0.0);
-uniform vec4 light_grid_size_1 = vec4(0.0);
-uniform vec4 light_grid_size_2 = vec4(0.0);
-uniform vec4 light_grid_size_3 = vec4(0.0);
+global uniform bool light_grid_smooth;
+global uniform float light_grid_cell;
+global uniform vec4 light_grid_view_0;
+global uniform vec4 light_grid_view_1;
+global uniform vec4 light_grid_view_2;
+global uniform vec4 light_grid_view_3;
+global uniform vec4 light_grid_size_0;
+global uniform vec4 light_grid_size_1;
+global uniform vec4 light_grid_size_2;
+global uniform vec4 light_grid_size_3;
 
 vec4 grid_view_of(int k) {
 	return k == 1 ? light_grid_view_1 : (k == 2 ? light_grid_view_2 : (k == 3 ? light_grid_view_3 : light_grid_view_0));

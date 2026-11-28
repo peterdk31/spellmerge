@@ -128,7 +128,7 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	check_equal(light.view_count(), 2, "a buffer a view")
 	check_equal(light.grid.view_count, 2, "the second view has a grid of its own, in the one texture")
 	check(reader.get_shader_parameter(&"light_grid") == light.grid.texture, "the reader has the grid")
-	check_equal(reader.get_shader_parameter(&"light_grid_size_1"), Vector4(light.grid.view_size[2], light.grid.view_size[3], 0.0, 0.0), "and the second view's part of it")
+	check_equal(light.global_value(SpellLightScript.GRID_SIZES[1]), Vector4(light.grid.view_size[2], light.grid.view_size[3], 0.0, 0.0), "and the second view's part of it")
 	# The first two views share each reader (the owner, 2026-11-20): no copy, the item drawn in both,
 	# its shader told each view's transform and size.
 	for item: CanvasItem in [light.apply, before]:
@@ -165,7 +165,7 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 		check(own != null and own != item.material and own.shader == (item.material as ShaderMaterial).shader, "drawn with a material of its own, the same shader")
 		check_equal(int(own.get_shader_parameter(ViewReadersScript.VIEW_ID)), 2, "naming the third view's buffer")
 		check(not bool(own.get_shader_parameter(ViewReadersScript.SHARED_ON)), "never matched by its transform")
-		check(own.get_shader_parameter(&"light_grid_view_2") == (item.material as ShaderMaterial).get_shader_parameter(&"light_grid_view_2"), "its other uniforms the item's")
+		check(own.get_shader_parameter(&"light_grid") == (item.material as ShaderMaterial).get_shader_parameter(&"light_grid"), "its other uniforms the item's")
 		check_equal(copy.get_index(), item.get_index() + 1, "drawn just after it")
 		check_equal(copy.z_index, item.z_index, "at its z")
 		check(light.readers.copy_of(item, 3) == null, "no copy for a view not drawn")
@@ -177,8 +177,8 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	light.follow()
 	var third_copy: CanvasItem = light.readers.copy_of(before, 2)
 	var grid_now := Vector4(light.grid.view_origin[4], light.grid.view_origin[5], light.grid.view_at[4], light.grid.view_at[5])
-	check_equal((third_copy.material as ShaderMaterial).get_shader_parameter(&"light_grid_view_2"), grid_now, "the third view's copy reads this frame's grid")
-	check_equal((third_copy.material as ShaderMaterial).get_shader_parameter(&"light_grid_size_2"), Vector4(light.grid.view_size[4], light.grid.view_size[5], 0.0, 0.0), "and its size")
+	check_equal(light.global_value(SpellLightScript.GRID_VIEWS[2]), grid_now, "the third view's copy reads this frame's grid (a global uniform, every copy's)")
+	check_equal(light.global_value(SpellLightScript.GRID_SIZES[2]), Vector4(light.grid.view_size[4], light.grid.view_size[5], 0.0, 0.0), "and its size")
 	ViewReadersScript.set_uniform(reader, &"sim_time", 13.5)
 	light.follow()
 	check_equal(float((light.readers.copy_of(before, 2).material as ShaderMaterial).get_shader_parameter(&"sim_time")), 13.5, "a uniform set on the item's material reaches the third view's")

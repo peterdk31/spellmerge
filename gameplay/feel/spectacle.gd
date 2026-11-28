@@ -652,21 +652,34 @@ func surface_kinds() -> PackedInt32Array:
 ## rest scale), falling to the body's feet, flung out from its middle at `speed` (px/s, slowest and
 ## fastest) and `up`.
 func break_body(sprite: Sprite2D, to_world: Transform2D, kind: StringName, share: float, most: int, speed: Vector2, up: Vector2) -> void:
-	if sprite == null or sprite.texture == null:
+	if not note_break(sprite, to_world, share):
 		return
+	break_art(sprite.texture, ArtPixels.frame_of(sprite), sprite.offset, sprite.centered, sprite.flip_h, body_source(sprite), to_world, kind, share, most, speed, up)
+
+
+## `sprite` breaks at `to_world` (`break_body`'s first half, read while the body is there): told
+## for the tests (`broken_from`, `broken_at`); true when it gives off motes (`break_art`, which may
+## come later, from what was read now: perf plan H3d2).
+func note_break(sprite: Sprite2D, to_world: Transform2D, share: float) -> bool:
+	if sprite == null or sprite.texture == null:
+		return false
 	_broken_from = sprite.texture
 	_broken_at = to_world.origin
-	if pool == null or not particles_enabled or share <= 0.0:
+	return pool != null and particles_enabled and share > 0.0
+
+
+## `break_body`'s motes from what was read of the body's sprite (`note_break`): the frame `rect` of
+## `texture`, drawn at `offset` (`centered`, `flip_h`) by `to_world`, in the colours of `source`.
+func break_art(texture: Texture2D, rect: Rect2i, offset: Vector2, centered: bool, flip_h: bool, source: int, to_world: Transform2D, kind: StringName, share: float, most: int, speed: Vector2, up: Vector2) -> void:
+	if pool == null:
 		return
-	var source: int = body_source(sprite)
 	var k: int = pool.kind_index(kind)
 	if source < 0 or k < 0:
 		return
-	var rect: Rect2i = ArtPixels.frame_of(sprite)
-	var key: Array = [sprite.texture, rect]
+	var key: Array = [texture, rect]
 	var pixels: Variant = _art_pixels.get(key)
 	if pixels == null:
-		pixels = ArtPixels.pixels_of(sprite.texture, rect)
+		pixels = ArtPixels.pixels_of(texture, rect)
 		_art_pixels[key] = pixels
 	var art: PackedVector2Array = pixels as PackedVector2Array
 	if art.is_empty():
@@ -675,13 +688,13 @@ func break_body(sprite: Sprite2D, to_world: Transform2D, kind: StringName, share
 	var want: int = clampi(roundi(float(art.size()) * share * scale.x * scale.y), 1, most)
 	var step: float = float(art.size()) / float(want)
 	var size: Vector2 = Vector2(rect.size)
-	var corner: Vector2 = sprite.offset - (size * 0.5 if sprite.centered else Vector2.ZERO)
+	var corner: Vector2 = offset - (size * 0.5 if centered else Vector2.ZERO)
 	var points := PackedVector2Array()
 	points.resize(want)
 	var feet: float = -INF
 	for i in want:
 		var p: Vector2 = art[mini(floori((float(i) + 0.5) * step), art.size() - 1)]
-		if sprite.flip_h:
+		if flip_h:
 			p.x = size.x - 1.0 - p.x
 		var world: Vector2 = to_world * (corner + p + Vector2(0.5, 0.5))
 		points[i] = world

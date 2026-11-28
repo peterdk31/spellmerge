@@ -36,7 +36,7 @@ func test_every_combo_is_played() -> void:
 		var row := combo as Dictionary
 		var id: String = str(row.get("id", ""))
 		var fx := Fixture.new(root)
-		fx.players[0].position = Vector2(100.0, 0.0)
+		fx.players[0].set_local_place(Vector2(100.0, 0.0))
 		var body: Actor = fx.imp(Vector2.ZERO, _data(row.get("casts", [])))
 		for ally: Variant in row.get("allies", []):
 			var at: Array = ally as Array

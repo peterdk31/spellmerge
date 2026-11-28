@@ -31,8 +31,8 @@ var _untraced: int = 0
 
 func before_each() -> void:
 	_world = Fixture.new(root, 2)
-	_world.players[0].position = BOT_AT
-	_world.players[1].position = MATE_AT
+	_world.players[0].set_local_place(BOT_AT)
+	_world.players[1].set_local_place(MATE_AT)
 	# Downed as its Downed component downs it at 0 health (actors G7).
 	_world.players[1].set_down(true)
 	_brain = AIBrain.new()
@@ -58,7 +58,7 @@ func _drive(profile: AIProfile, steps: int) -> int:
 		_world.projectiles.step(Fixture.STEP)
 		_intent.begin_step()
 		_brain.think(Fixture.STEP, _intent)
-		bot.position += _intent.move.limit_length(1.0) * WALK * Fixture.STEP
+		bot.set_local_place(bot.position + _intent.move.limit_length(1.0) * WALK * Fixture.STEP)
 		_note(i)
 		run = run + 1 if bot.position.distance_to(MATE_AT) <= CoopScript.REVIVE_RANGE else 0
 		longest = maxi(longest, run)
@@ -77,7 +77,7 @@ func _revive_steps(profile: AIProfile, steps: int) -> int:
 		_world.projectiles.step(Fixture.STEP)
 		_intent.begin_step()
 		_brain.think(Fixture.STEP, _intent)
-		bot.position += _intent.move.limit_length(1.0) * WALK * Fixture.STEP
+		bot.set_local_place(bot.position + _intent.move.limit_length(1.0) * WALK * Fixture.STEP)
 		_note(i)
 		if _brain.behaviour != null and _brain.behaviour.name() == "revive":
 			chosen += 1
@@ -207,6 +207,6 @@ func test_two_runs_go_the_same() -> void:
 	var steps: int = int(3.0 / Fixture.STEP)
 	_drive(BOT_PROFILE, steps)
 	var first: Vector2 = _world.players[0].position
-	_world.players[0].position = BOT_AT
+	_world.players[0].set_local_place(BOT_AT)
 	_drive(BOT_PROFILE, steps)
 	check_equal(_world.players[0].position, first, "the same walk on a second run" + _why())

@@ -45,7 +45,7 @@ func _boss() -> EnemyBase:
 
 
 func test_a_boss_changes_phase_under_half_health() -> void:
-	fx.players[0].position = Vector2(150.0, 0.0)
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, _boss())
 	check(boss.phases != null, "data with phases gives the body its Phases")
 	fx.run(boss, 4)
@@ -74,7 +74,7 @@ func test_a_boss_changes_phase_under_half_health() -> void:
 
 
 func test_a_phase_by_time() -> void:
-	fx.players[0].position = Vector2(150.0, 0.0)
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, _boss())
 	boss.phases.begin(0)
 	# Six seconds of the boss's own time: its beam's hits hold it now and then (hit-stop, online-ready
@@ -93,7 +93,7 @@ func test_a_phase_by_time() -> void:
 func test_a_phase_brings_its_stats_and_builds_at_their_size() -> void:
 	# Boss plan OB7: a phase's stats become the body's (null keeps the last); a new spell scale builds
 	# the staffs again, the phase's own or the ones it keeps.
-	fx.players[0].position = Vector2(150.0, 0.0)
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
 	var data: EnemyBase = _boss()
 	data.stats = ActorStats.new()
 	data.stats.power = 2.0
@@ -123,7 +123,7 @@ func test_a_phase_brings_its_stats_and_builds_at_their_size() -> void:
 
 func test_a_phase_met_during_a_possession_starts_when_it_ends() -> void:
 	# Boss plan OB7, "A rule changed": the possessor never loses its staffs mid-cast.
-	fx.players[0].position = Vector2(150.0, 0.0)
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, _boss())
 	var possession: Possession = Possession.begin(fx.players[0], boss, 1.0)
 	check(possession != null, "a wizard possesses the boss")
@@ -184,7 +184,7 @@ func test_a_phases_staffs_start_ready() -> void:
 	var slow: StaffCards = Fixture.staff_entry([&"bolt"], 100.0, 50.0, 20.0)
 	data.staffs = [slow] as Array[StaffCards]
 	data.phases[0].staffs = [slow] as Array[StaffCards]
-	fx.players[0].position = Vector2(2000.0, 0.0)
+	fx.players[0].set_local_place(Vector2(2000.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, data)
 	fx.run(boss, 1)
 	check(boss.caster.cast(0), "it casts the slow staff")
@@ -202,7 +202,7 @@ func test_a_staff_may_wait_before_its_first_cast() -> void:
 	var waits: StaffCards = Fixture.staff_entry([&"bolt"], 100.0, 50.0)
 	waits.staff.first_wait = 2.0
 	data.staffs = [Fixture.staff_entry([&"bolt"], 100.0, 50.0), waits] as Array[StaffCards]
-	fx.players[0].position = Vector2(2000.0, 0.0)
+	fx.players[0].set_local_place(Vector2(2000.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, data)
 	fx.run(boss, 1)
 	check(boss.caster.cast_ready(0.0, 0), "a staff with no wait is ready")

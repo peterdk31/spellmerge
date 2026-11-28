@@ -65,7 +65,7 @@ func test_imp_stands_still_and_its_aim_follows() -> void:
 	imp.step(Fixture.STEP)
 	check(imp.aim.is_equal_approx(Vector2.RIGHT), "the aim points at the player")
 	var at: Vector2 = imp.position
-	fx.players[0].position = Vector2(0.0, 60.0)
+	fx.players[0].set_local_place(Vector2(0.0, 60.0))
 	fx.run(imp, 4)
 	check(imp.position == at and imp.velocity == Vector2.ZERO, "the imp stands still")
 	check(imp.aim.dot(Vector2.DOWN) > 0.9, "the aim follows the player: %s" % imp.aim)
@@ -76,7 +76,7 @@ func test_a_wizard_who_steps_aside_once_the_shot_left_is_not_hit() -> void:
 	imp.step(Fixture.STEP)
 	while Fixture.ai(imp).is_telegraphing():
 		fx.run(imp, 1)
-	fx.players[0].position = Vector2(60.0, 40.0)
+	fx.players[0].set_local_place(Vector2(60.0, 40.0))
 	fx.run(imp, 20)
 	check_equal(fx.players[0].health.health, fx.players[0].health.max_health, "the shot missed")
 
@@ -143,7 +143,7 @@ func test_line_follows_the_aim() -> void:
 	fx.with_feel()
 	fx.run(imp, 1)
 	check(is_equal_approx(_lane(imp).rotation, imp.aim.angle()), "the lane shows, turned to the aim")
-	fx.players[0].position = Vector2(0.0, 60.0)
+	fx.players[0].set_local_place(Vector2(0.0, 60.0))
 	fx.run(imp, 3)
 	check(is_equal_approx(_lane(imp).rotation, imp.aim.angle()) and imp.aim.dot(Vector2.DOWN) > 0.9, "and turns as the aim follows the player")
 
@@ -159,7 +159,7 @@ func test_its_gathering_ring_stays_on_the_staff_tip_as_the_aim_turns() -> void:
 	var ring: Dictionary = feel.call("flash_info", &"ring_in")
 	check(not ring.is_empty(), "a ring gathers as it winds up")
 	var pressed: Vector2 = fx.spells.call("aim_origin_of", imp.id)
-	fx.players[0].position = Vector2(0.0, 60.0)
+	fx.players[0].set_local_place(Vector2(0.0, 60.0))
 	fx.run(imp, 3)
 	var tip: Vector2 = fx.spells.call("aim_origin_of", imp.id)
 	ring = feel.call("flash_info", &"ring_in")
@@ -267,7 +267,7 @@ func _imp_of(team: int, rows: Array, at: Vector2, casts: PackedInt32Array) -> Ac
 	var body: Actor = Fixture.ImpData.scene.instantiate() as Actor
 	Fixture.ai(body).team = team
 	body.data = Fixture.staffed(rows)
-	body.position = at
+	body.set_local_place(at)
 	fx.wire(body)
 	root.add_child(body)
 	body.ticking = false
@@ -311,7 +311,7 @@ func test_an_ally_casts_the_step_its_staff_is_ready_with_no_warning() -> void:
 func test_the_same_ai_on_the_enemies_team_telegraphs() -> void:
 	var casts := PackedInt32Array([0, 0, 0, 0])
 	fx.with_feel()
-	fx.players[0].position = Vector2(80.0, 0.0)
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
 	var enemy: Actor = _imp_of(Fixture.ActorsScript.TEAM_ENEMIES, [["fire", "bolt"]], Vector2.ZERO, casts)
 	var mind: AIController = Fixture.ai(enemy)
 	check_equal(mind.brain.windup_for(0), Fixture.WIND_UP, "an enemy's cast winds up as its staff says")

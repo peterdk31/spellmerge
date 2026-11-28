@@ -62,7 +62,7 @@ func test_a_crowd_keeps_its_hurt_on_the_board() -> void:
 
 func test_it_heals_a_hurt_teammate_never_a_wizard() -> void:
 	# The wizard is hurt too, and as near: a heal is only ever aimed at its own team.
-	fx.players[0].position = Vector2(-90.0, 0.0)
+	fx.players[0].set_local_place(Vector2(-90.0, 0.0))
 	fx.players[0].health.reset(fx.players[0].health.max_health * 0.5)
 	var wizard_health: float = fx.players[0].health.health
 	var healer: Actor = fx.staffed_enemy([["mend", "bolt"]])
@@ -82,7 +82,7 @@ func test_it_heals_a_hurt_teammate_never_a_wizard() -> void:
 
 
 func test_it_leaves_a_teammate_that_is_well() -> void:
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var healer: Actor = fx.staffed_enemy([["mend", "bolt"]])
 	_hurt_mate(Vector2(0.0, 70.0), 0.9)
 	var brain: AIBrain = Fixture.ai(healer).brain
@@ -95,7 +95,7 @@ func test_it_leaves_a_teammate_that_is_well() -> void:
 func test_it_heals_a_teammate_beside_it_with_a_heal_round_itself() -> void:
 	# Review, 2026-11-12: a Pulse has no aimed reach, so a mend Pulse was never cast; it heals a
 	# teammate within it (and spares its caster).
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var healer: Actor = fx.staffed_enemy([["mend", "pulse"]])
 	var mate: Actor = _hurt_mate(healer.position + Vector2(0.0, 14.0), 0.3)
 	fx.run_all(48)
@@ -113,7 +113,7 @@ func _waiting_imp(at: Vector2, teamwork: float) -> Actor:
 	var body: Actor = Fixture.ImpData.scene.instantiate() as Actor
 	Fixture.ai(body).profile = profile
 	body.data = data
-	body.position = at
+	body.set_local_place(at)
 	fx.wire(body)
 	root.add_child(body)
 	body.ticking = false
@@ -132,7 +132,7 @@ func _closest_pair(bodies: Array[Actor]) -> float:
 
 ## Four imps 300 px off the wizard (at the origin), side by side within 30 degrees.
 func _four_imps(teamwork: float) -> Array[Actor]:
-	fx.players[0].position = Vector2.ZERO
+	fx.players[0].set_local_place(Vector2.ZERO)
 	var bodies: Array[Actor] = []
 	for i in 4:
 		bodies.append(_waiting_imp(Vector2.from_angle(deg_to_rad(165.0 + 10.0 * i)) * 300.0, teamwork))
@@ -192,7 +192,7 @@ func _standing_imp(at: Vector2, teamwork: float) -> Actor:
 	var body: Actor = Fixture.ImpData.scene.instantiate() as Actor
 	Fixture.ai(body).profile = profile
 	body.data = data
-	body.position = at
+	body.set_local_place(at)
 	fx.wire(body)
 	root.add_child(body)
 	body.ticking = false
@@ -203,11 +203,11 @@ func _standing_imp(at: Vector2, teamwork: float) -> Actor:
 ## Two imps side by side, 60 px apart, the wizard out of their reach; once they have told the
 ## board where they stand, the wizard steps in front of them (neither is in the other's line).
 func _two_imps(teamwork: float) -> Array[Actor]:
-	fx.players[0].position = Vector2(2000.0, 0.0)
+	fx.players[0].set_local_place(Vector2(2000.0, 0.0))
 	fx.players[0].health.protect(1000.0)
 	var bodies: Array[Actor] = [_standing_imp(Vector2(-120.0, -30.0), teamwork), _standing_imp(Vector2(-120.0, 30.0), teamwork)]
 	fx.run_all(16)
-	fx.players[0].position = Vector2.ZERO
+	fx.players[0].set_local_place(Vector2.ZERO)
 	return bodies
 
 

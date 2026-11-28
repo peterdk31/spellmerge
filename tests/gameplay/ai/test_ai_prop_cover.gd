@@ -45,7 +45,7 @@ func test_a_pillars_body_stops_the_line_its_ground_does_not() -> void:
 
 func test_only_the_worlds_bodies_count() -> void:
 	# A wizard on the line is a foe's body, not cover: the line minds props only.
-	fx.players[0].position = Vector2(300.0, 100.0)
+	fx.players[0].set_local_place(Vector2(300.0, 100.0))
 	fx.projectiles.step(Fixture.STEP)
 	check(fx.projectiles.props_clear(Vector2(200.0, 88.0), Vector2(400.0, 88.0)), "a body of a team is no prop")
 	check(fx.projectiles.props_clear(Vector2(200.0, 172.0), Vector2(250.0, 172.0)), "a line that stops short of the pillar is clear")
@@ -76,7 +76,7 @@ func test_a_wizard_hugging_a_pillar_is_hit_from_its_open_side() -> void:
 
 
 func test_an_imp_shoots_a_wizard_standing_in_front_of_a_pillar() -> void:
-	fx.players[0].position = Vector2(300.0, 208.0)
+	fx.players[0].set_local_place(Vector2(300.0, 208.0))
 	var imp: Actor = fx.imp(Vector2(300.0, 290.0))
 	var brain: AIBrain = Fixture.ai(imp).brain
 	fx.run(imp, 2)
@@ -86,7 +86,7 @@ func test_an_imp_shoots_a_wizard_standing_in_front_of_a_pillar() -> void:
 func test_an_imp_does_not_fire_into_the_pillar_a_wizard_hides_behind() -> void:
 	# The wizard stands just behind the pillar's body, level with the imp: their feet line passes
 	# over the pillar's ground, their bodies' line through its body.
-	fx.players[0].position = Vector2(340.0, 178.0)
+	fx.players[0].set_local_place(Vector2(340.0, 178.0))
 	var imp: Actor = fx.imp(Vector2(260.0, 178.0))
 	var brain: AIBrain = Fixture.ai(imp).brain
 	fx.run(imp, 2)

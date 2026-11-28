@@ -34,7 +34,7 @@ func _profile(lead: float, accuracy: float) -> AIProfile:
 ## An enemy at the origin with a fire bolt, playing by `profile` under `tuning`, its wizard 200 px
 ## right walking down at 100 px/s.
 func _enemy(profile: AIProfile, tuning: AimTuning) -> Actor:
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	fx.players[0].velocity = Vector2(0.0, 100.0)
 	var body: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2.ZERO, profile)
 	Fixture.ai(body).brain.aim_tuning = tuning

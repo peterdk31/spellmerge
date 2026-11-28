@@ -18,7 +18,7 @@ var fx: Fixture
 func before_each() -> void:
 	fx = Fixture.new(root)
 	# Far away: the bodies here never reach or see a wizard unless a test says so.
-	fx.players[0].position = Vector2(5000.0, 5000.0)
+	fx.players[0].set_local_place(Vector2(5000.0, 5000.0))
 
 
 func after_each() -> void:
@@ -48,7 +48,7 @@ func _body(layered: bool, data: EnemyBase = null, at: Vector2 = Vector2.ZERO, fa
 	if face_art != null:
 		(body.get_node("Face") as Face).art = face_art
 	body.data = data if data != null else _still_data()
-	body.position = at
+	body.set_local_place(at)
 	if layered:
 		var sprite := body.get_node("Sprite") as Sprite2D
 		sprite.texture = null
@@ -181,7 +181,7 @@ func test_its_move_meeting_a_wall_squashes_and_shakes_it() -> void:
 
 func test_winding_up_it_rears_back_from_its_aim() -> void:
 	var body := _body(true, ImpData.duplicate() as EnemyBase)
-	fx.players[0].position = Vector2(80.0, 0.0)
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
 	var look := _look(body)
 	var ai := Fixture.ai(body)
 	var head := body.get_node("Sprite/Head") as BodyPart

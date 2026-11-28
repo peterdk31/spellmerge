@@ -29,8 +29,8 @@ func _profile(lock: float, turns: float = 0.0) -> AIProfile:
 ## An enemy winding up a bolt (0.5 s, `Fixture.WIND_UP`) at the first wizard, 100 px to its right;
 ## the second wizard far off.
 func _winding(lock: float) -> Actor:
-	fx.players[0].position = Vector2(100.0, 0.0)
-	fx.players[1].position = Vector2(2000.0, 2000.0)
+	fx.players[0].set_local_place(Vector2(100.0, 0.0))
+	fx.players[1].set_local_place(Vector2(2000.0, 2000.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2.ZERO, _profile(lock))
 	for i in 8:
 		fx.run(body, 1)
@@ -42,7 +42,7 @@ func _winding(lock: float) -> Actor:
 
 func test_with_no_lock_the_aim_follows_until_the_cast_leaves() -> void:
 	var body: Actor = _winding(0.0)
-	fx.players[0].position = Vector2(0.0, 100.0)
+	fx.players[0].set_local_place(Vector2(0.0, 100.0))
 	fx.run(body, 1)
 	check(body.aim.dot(Vector2.DOWN) > 0.99, "it turns after its target to the end (%s)" % body.aim)
 	check(locks.is_empty(), "and never locks")
@@ -50,7 +50,7 @@ func test_with_no_lock_the_aim_follows_until_the_cast_leaves() -> void:
 
 func test_a_lock_of_its_last_quarter_second() -> void:
 	var body: Actor = _winding(0.25)
-	fx.players[0].position = Vector2(0.0, 100.0)
+	fx.players[0].set_local_place(Vector2(0.0, 100.0))
 	fx.run(body, 1)
 	check(body.aim.dot(Vector2.DOWN) > 0.99, "it follows first (%s)" % body.aim)
 	check(locks.is_empty(), "not locked yet (%.3f s left)" % body.caster.wind_left(0))
@@ -58,7 +58,7 @@ func test_a_lock_of_its_last_quarter_second() -> void:
 		fx.run(body, 1)
 	fx.run(body, 1)
 	check_equal(locks, [[body.id, 0]], "locked once, as its last quarter second starts")
-	fx.players[0].position = Vector2(-100.0, 0.0)
+	fx.players[0].set_local_place(Vector2(-100.0, 0.0))
 	fx.run(body, 1)
 	check(body.aim.dot(Vector2.DOWN) > 0.99, "then it commits: it no longer follows (%s)" % body.aim)
 
@@ -68,7 +68,7 @@ func test_a_lock_as_long_as_the_wind_up_locks_at_its_start() -> void:
 	var first: Vector2 = body.aim
 	fx.run(body, 1)
 	check_equal(locks.size(), 1, "locked at once")
-	fx.players[0].position = Vector2(0.0, 100.0)
+	fx.players[0].set_local_place(Vector2(0.0, 100.0))
 	fx.run(body, 2)
 	check(body.aim.is_equal_approx(first), "it goes where its lane first showed (%s)" % body.aim)
 
@@ -114,8 +114,8 @@ func _attacked(body: Actor, seconds: float) -> Array[Actor]:
 
 
 func test_turns_take_its_attacks_round_the_party() -> void:
-	fx.players[0].position = Vector2(80.0, 0.0)
-	fx.players[1].position = Vector2(0.0, 120.0)
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	fx.players[1].set_local_place(Vector2(0.0, 120.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2.ZERO, _profile(0.0, 1.0))
 	var targets: Array[Actor] = _attacked(body, 6.0)
 	check(targets.size() >= 4, "it attacked a few times (%d)" % targets.size())
@@ -127,8 +127,8 @@ func test_turns_take_its_attacks_round_the_party() -> void:
 
 
 func test_without_turns_it_keeps_to_the_nearest() -> void:
-	fx.players[0].position = Vector2(80.0, 0.0)
-	fx.players[1].position = Vector2(0.0, 120.0)
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	fx.players[1].set_local_place(Vector2(0.0, 120.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2.ZERO, _profile(0.0, 0.0))
 	var targets: Array[Actor] = _attacked(body, 6.0)
 	check(targets.size() >= 4, "it attacked a few times (%d)" % targets.size())
@@ -138,8 +138,8 @@ func test_without_turns_it_keeps_to_the_nearest() -> void:
 
 func test_a_turn_waits_for_the_attack_to_end() -> void:
 	# Review of OB14: a stand (a phase's transition) ending turns nobody; only an attack over does.
-	fx.players[0].position = Vector2(80.0, 0.0)
-	fx.players[1].position = Vector2(0.0, 120.0)
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	fx.players[1].set_local_place(Vector2(0.0, 120.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2.ZERO, _profile(0.0, 1.0))
 	var brain: AIBrain = Fixture.ai(body).brain
 	for i in 8:

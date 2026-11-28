@@ -32,6 +32,7 @@ extends RefCounted
 ## where a cell changed, and handed over only when one did.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
 ## A cell of the wake, in world px, and the window's cells (1,536 x 1,024 px: the widest view, the
@@ -447,8 +448,8 @@ func shots_near(point: Vector2, reach: float) -> Vector3:
 func hand_to(material: ShaderMaterial) -> void:
 	if material == null:
 		return
-	material.set_shader_parameter(&"stir_field", texture)
-	material.set_shader_parameter(&"stir_origin", origin)
+	ViewReadersScript.set_uniform(material, &"stir_field", texture)
+	ViewReadersScript.set_uniform(material, &"stir_origin", origin)
 	if _sent_version != version:
 		_sent_version = version
 		_sent = 1 - _sent
@@ -462,8 +463,8 @@ func hand_to(material: ShaderMaterial) -> void:
 			strength[slot] = _blast_strength[slot]
 		_send_blasts[_sent] = blasts
 		_send_strength[_sent] = strength
-	material.set_shader_parameter(&"stir_blasts", _send_blasts[_sent])
-	material.set_shader_parameter(&"stir_strength", _send_strength[_sent])
+	ViewReadersScript.set_uniform(material, &"stir_blasts", _send_blasts[_sent])
+	ViewReadersScript.set_uniform(material, &"stir_strength", _send_strength[_sent])
 
 
 ## How many cells are not still (for tests).

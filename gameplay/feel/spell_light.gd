@@ -150,6 +150,9 @@ var grids_baked: int = 0
 ## Microseconds the grid's fill and bake took on this thread since the benchmark last read them, timed
 ## while `profile_clock` is set (benchmarks only; none by default). Read only.
 var fill_usec: int = 0
+## Microseconds the readers' copies and views' materials took to follow (`ViewReaders.follow`), timed
+## as `fill_usec` is. Read only.
+var readers_usec: int = 0
 var profile_clock: Callable = Callable()
 ## How many times the spots' rows were written anew (`draw_spots`), for what moves them.
 var spots_written: int = 0
@@ -265,13 +268,13 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	apply.z_index = z
 	var material := ShaderMaterial.new()
 	material.shader = APPLY_SHADER
-	material.set_shader_parameter(&"bands", bands)
-	material.set_shader_parameter(&"lit_from", LIT_FROM)
-	material.set_shader_parameter(&"bright_from", BRIGHT_FROM)
 	apply.material = material
 	add_child(apply)
-	_bind(material)
 	readers.watch(material, null)
+	_set_apply(&"bands", bands)
+	_set_apply(&"lit_from", LIT_FROM)
+	_set_apply(&"bright_from", BRIGHT_FROM)
+	_bind(material)
 	readers.take(apply)
 
 
@@ -373,7 +376,10 @@ func follow() -> void:
 			count += 1
 	_light_grid(count)
 	# After the grid is handed over: the copies a view take this frame's grid, not last frame's.
+	var since: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	readers.follow(_views)
+	if profile_clock.is_valid():
+		readers_usec += int(profile_clock.call()) - since
 
 
 ## The part of the world `view` shows (x0, y0, x1, y1).
@@ -483,11 +489,11 @@ func _hand_grid_views() -> void:
 
 
 ## `uniform` set to `value` on every material that reads the light (the apply rect's, its factor rects',
-## the readers').
+## the readers'), and on their views' materials (`ViewReaders.set_uniform`).
 func _each_reader(uniform: StringName, value: Variant) -> void:
 	_set_apply(uniform, value)
 	for key: StringName in _readers:
-		(_readers[key] as ShaderMaterial).set_shader_parameter(uniform, value)
+		ViewReadersScript.set_uniform(_readers[key] as ShaderMaterial, uniform, value)
 
 
 ## The grid's cell from now on (world px each way; LightGrid.CELLS the choices: a coarser grid is
@@ -536,9 +542,9 @@ func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_vi
 	follow()
 
 
-## The apply rect's uniform `uniform` set to `value`.
+## The apply rect's uniform `uniform` set to `value` (and its views' materials').
 func _set_apply(uniform: StringName, value: Variant) -> void:
-	(apply.material as ShaderMaterial).set_shader_parameter(uniform, value)
+	ViewReadersScript.set_uniform(apply.material as ShaderMaterial, uniform, value)
 
 
 ## The readers drawn in each view for the views now (and the void quarter's).
@@ -562,19 +568,21 @@ func read_by(key: StringName, material: ShaderMaterial) -> void:
 		_readers.erase(key)
 		return
 	_readers[key] = material
-	_bind(material)
+	# Watched first, so the grid is handed to its views' materials from the first (`_bind`).
 	readers.watch(material, get_tree() if is_inside_tree() else null)
+	_bind(material)
 	_use_readers()
 
 
-## The grid on `material` (its texture, cell, smoothing and every view's grid).
+## The grid on `material` (its texture, cell, smoothing and every view's grid), and on its views'
+## materials (`ViewReaders.set_uniform`).
 func _bind(material: ShaderMaterial) -> void:
-	material.set_shader_parameter(GRID_TEXTURE, grid.texture)
-	material.set_shader_parameter(GRID_CELL_UNIFORM, grid.cell)
-	material.set_shader_parameter(GRID_SMOOTH, grid_smooth)
+	ViewReadersScript.set_uniform(material, GRID_TEXTURE, grid.texture)
+	ViewReadersScript.set_uniform(material, GRID_CELL_UNIFORM, grid.cell)
+	ViewReadersScript.set_uniform(material, GRID_SMOOTH, grid_smooth)
 	for k in VIEWS_MOST:
-		material.set_shader_parameter(GRID_VIEWS[k], _grid_view_keys[k])
-		material.set_shader_parameter(GRID_SIZES[k], _grid_size_keys[k] if _grid_size_keys[k].x >= 0.0 else Vector4.ZERO)
+		ViewReadersScript.set_uniform(material, GRID_VIEWS[k], _grid_view_keys[k])
+		ViewReadersScript.set_uniform(material, GRID_SIZES[k], _grid_size_keys[k] if _grid_size_keys[k].x >= 0.0 else Vector4.ZERO)
 
 
 ## Whether the grid is worked out by the GPU (LightGrid.use_gpu), not on this machine's CPU.

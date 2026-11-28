@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The light's readers in each view (gameplay/feel/view_readers.gd): their copies for the third and
 ## fourth views follow their items, and the views' materials their items' materials, only where
 ## something changed (the perf plan's F2, 2026-11-28), and never miss a change: what an item shows,
-## a uniform set, a view coming back with a uniform set while it was away, a reader gone between
-## others.
+## a uniform set (handed to every view's material where it is set, `set_uniform`: the perf plan's
+## F2b), a view coming back with a uniform set while it was away, a reader gone between others.
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 
@@ -103,12 +103,40 @@ func test_fewer_views_hide_copies_and_more_show_them() -> void:
 func test_a_uniform_set_reaches_every_view_material() -> void:
 	var item: MultiMeshInstance2D = _item()
 	_follow(4)
-	_material.set_shader_parameter(&"sim_time", 12.5)
+	ViewReadersScript.set_uniform(_material, &"sim_time", 12.5)
 	_follow(4)
 	for view in [2, 3]:
 		var own := (_readers.copy_of(item, view) as CanvasItem).material as ShaderMaterial
 		check_equal(own.get_shader_parameter(&"sim_time"), 12.5, "view %d's material has the uniform set" % view)
 		check_equal(int(own.get_shader_parameter(ViewReadersScript.VIEW_ID)), view, "and still names its view")
+
+
+func test_what_was_set_before_a_view_s_material_is_made_is_in_it() -> void:
+	ViewReadersScript.set_uniform(_material, &"lit_hue", 0.75)
+	var item: MultiMeshInstance2D = _item()
+	_follow(4)
+	var own := (_readers.copy_of(item, 3) as CanvasItem).material as ShaderMaterial
+	check_equal(own.get_shader_parameter(&"lit_hue"), 0.75, "made as a copy of the material as it stands")
+	check_equal(_readers.unhanded(), 0, "nothing set past set_uniform")
+
+
+func test_a_uniform_set_past_set_uniform_is_told() -> void:
+	# Nothing is read back a frame: a plain set reaches the material alone, and `unhanded` tells it.
+	_item()
+	_follow(4)
+	_material.set_shader_parameter(&"sim_time", 9.0)
+	_follow(4)
+	check_equal(_readers.unhanded(), 2, "the two views' materials miss it, and it is told")
+
+
+func test_a_material_let_go_is_set_alone() -> void:
+	var item: MultiMeshInstance2D = _item()
+	_follow(4)
+	var own := (_readers.copy_of(item, 2) as CanvasItem).material as ShaderMaterial
+	_readers.forget(_material)
+	ViewReadersScript.set_uniform(_material, &"sim_time", 5.0)
+	check_equal(_material.get_shader_parameter(&"sim_time"), 5.0, "the material set")
+	check(own.get_shader_parameter(&"sim_time") != 5.0, "its old view's material not")
 
 
 func test_a_view_back_takes_what_was_set_while_it_was_away() -> void:
@@ -117,14 +145,14 @@ func test_a_view_back_takes_what_was_set_while_it_was_away() -> void:
 	var item: MultiMeshInstance2D = _item()
 	_follow(4)
 	_follow(3)
-	_material.set_shader_parameter(&"sim_time", 3.0)
+	ViewReadersScript.set_uniform(_material, &"sim_time", 3.0)
 	_follow(3)
 	_follow(4)
 	var fourth := (_readers.copy_of(item, 3) as CanvasItem).material as ShaderMaterial
 	check_equal(fourth.get_shader_parameter(&"sim_time"), 3.0, "the fourth view's material caught up")
 	# The same at two views (nothing copied at all) and back.
 	_follow(2)
-	_material.set_shader_parameter(&"sim_time", 4.0)
+	ViewReadersScript.set_uniform(_material, &"sim_time", 4.0)
 	_follow(2)
 	_follow(4)
 	for view in [2, 3]:
@@ -273,11 +301,11 @@ func test_random_changes_leave_what_the_full_follow_leaves() -> void:
 				if item != null:
 					item.multimesh = meshes[dice.randi_range(0, 1)]
 			7:
-				_material.set_shader_parameter(&"sim_time", float(dice.randi_range(0, 3)))
+				ViewReadersScript.set_uniform(_material, &"sim_time", float(dice.randi_range(0, 3)))
 			8:
-				_material.set_shader_parameter(&"lit_hue", float(dice.randi_range(0, 2)) * 0.25)
+				ViewReadersScript.set_uniform(_material, &"lit_hue", float(dice.randi_range(0, 2)) * 0.25)
 			9:
-				_material.set_shader_parameter(&"light_on", dice.randi_range(0, 1) == 1)
+				ViewReadersScript.set_uniform(_material, &"light_on", dice.randi_range(0, 1) == 1)
 			10:
 				if item != null and items.size() > 2:
 					items.erase(item)

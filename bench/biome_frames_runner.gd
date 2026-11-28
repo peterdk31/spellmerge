@@ -320,6 +320,7 @@ func _measuring_started() -> void:
 	if light != null:
 		light.set(&"profile_clock", Time.get_ticks_usec)
 		light.set(&"fill_usec", 0)
+		light.set(&"readers_usec", 0)
 	_panel_draws_seen = _panel_draws()
 	_counting = true
 
@@ -550,6 +551,17 @@ static func _kind_of(viewport: Viewport, root: Viewport) -> String:
 	return "other (%s)" % named
 
 
+## The light's readers' views' materials as their items' (`ViewReaders.unhanded`: a uniform of a
+## reader's material set past `ViewReaders.set_uniform` reaches the third and fourth views no more).
+func _check_readers(label: String) -> void:
+	var light: Object = _feel.call(&"light") if _feel != null and _feel.has_method(&"light") else null
+	if light == null:
+		return
+	var unhanded: int = int((light.get(&"readers") as Object).call(&"unhanded"))
+	if unhanded > 0:
+		_failures.append("%s: %d uniforms of the light's readers' view materials differ from their items' (set past ViewReaders.set_uniform)" % [label, unhanded])
+
+
 func _report_more(label: String) -> void:
 	_counting = false
 	var frames: int = _frame_ms.size()
@@ -566,6 +578,7 @@ func _report_more(label: String) -> void:
 	var by_views: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 	for i in frames:
 		by_views[clampi(_frame_views[i], 0, 4)] += 1
+	_check_readers(label)
 	var row: Dictionary = rows[scenarios[_current]]
 	var apart_views: int = clampi(_wizards.size(), 1, 4)
 	if row.get("spread", "apart") == "apart" and by_views[apart_views] < frames / 2:
@@ -611,6 +624,8 @@ func _report_more(label: String) -> void:
 	if light != null and (light.get(&"profile_clock") as Callable).is_valid():
 		print("BENCH: biome frames %s light fill (ms a frame on the main thread, %s): %.3f" % [label, "gpu" if light.call(&"on_gpu") else "cpu", float(light.get(&"fill_usec")) / float(frames) / 1000.0])
 		light.set(&"fill_usec", 0)
+		print("BENCH: biome frames %s light readers (ms a frame, the views' copies and materials followed): %.3f" % [label, float(light.get(&"readers_usec")) / float(frames) / 1000.0])
+		light.set(&"readers_usec", 0)
 	var order: Array[int] = []
 	for i in frames:
 		order.append(i)

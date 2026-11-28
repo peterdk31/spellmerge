@@ -19,9 +19,8 @@ extends RefCounted
 ##   light.
 ## - **The third and fourth views each draw a copy of it** (a sibling just after it sharing its
 ##   MultiMesh or rect, on that view's visibility layer only, `view_layer`), drawn with **a material
-##   a view**: a copy of the item's whose uniform `light_view_id` (VIEW_ID) names its view, every other
-##   uniform of the item's material copied over each frame (`follow`), so whoever sets the material's
-##   numbers sets every view's. (Not an instance uniform: the compatibility renderer holds few items
+##   a view**: a copy of the item's whose uniform `light_view_id` (VIEW_ID) names its view; every other
+##   uniform is set on it where it is set on the item's material (`set_uniform`, below). (Not an instance uniform: the compatibility renderer holds few items
 ##   with instance uniforms, 256, fewer than a split's motes chunks and their copies.)
 ##
 ## A view's SubViewport keeps the world's layer and its own (`view_mask`, set by the split screen),
@@ -38,11 +37,18 @@ extends RefCounted
 ## own layer, and a light buffer that is none, black: the void has no light).
 ##
 ## **Only what changed is followed** (the perf plan's F2, 2026-11-28: a 4-view frame spent 5.7 ms here,
-## following each copy twice and copying every uniform of every material a view, nearly all of it
-## unchanged): what each item showed when its copies last followed it (`_seen_*`) and each watched
-## material's uniforms as last copied (`_seen_values`) are kept, and a copy, or a view's material, is
-## touched only when its item's or material's differ, when the views drawn changed, or when it is
-## new. Nothing but this script sets a copy or a view's material.
+## following each copy twice, nearly all of it unchanged): what each item showed when its copies last
+## followed it (`_seen_*`) is kept, and a copy is touched only when its item shows something else,
+## when the views drawn changed, or when it is new. Nothing but this script sets a copy.
+##
+## **A reader's numbers are handed where they are set** (the perf plan's F2b, 2026-11-28: a 4-view
+## frame read back about 2,200 uniforms of the watched materials to find the 50 that changed, 1.9 ms):
+## a uniform of a material the light may watch (the light's own and its grid's, the motes', the
+## mists', the cover's flat looks', the stirs') is set with `set_uniform` alone, never with the
+## material's `set_shader_parameter`: it sets the material's and, while the light watches it, each of
+## its views' materials' (`_handed_to`, filled by `watch`; static, so a setter needs no path to the
+## light). A view's material is made as a copy of the material as it stands, so what was set before is
+## in it. Nothing is read back a frame; `unhanded` (for tests) tells a uniform set past it.
 
 ## The visibility layer of the world's canvas items (every canvas item's default), the one the root
 ## keeps for its canvas layers while split (the split screen's), and the first views' own.
@@ -69,11 +75,11 @@ const ALL_VIEW_LAYERS: int = ((1 << (VIEWS_MOST - SHARED + 1)) - 1) << VIEW_FIRS
 var views: int = 0
 ## Copies made, all told (for tests).
 var made: int = 0
-## By watched material: its copies' materials by view (from view SHARED; null until needed), and
-## the names of its uniforms copied to them each frame (StringNames: a String name is looked up anew
-## at every read).
+## By watched material: its copies' materials by view (from view SHARED; null until needed).
 var _materials: Dictionary = {}
-var _uniforms: Dictionary = {}
+## By watched material, every readers' object's: its views' materials (the array of `_materials`),
+## where `set_uniform` sets a uniform besides the material.
+static var _handed_to: Dictionary = {}
 ## The readers: each item and its copies (by view, from view SHARED; null until made).
 var _items: Array[CanvasItem] = []
 var _copies: Array[Array] = []
@@ -95,10 +101,6 @@ var _seen_colors: PackedColorArray = PackedColorArray()
 var _seen_vectors: PackedVector2Array = PackedVector2Array()
 var _seen_refs: Array[Object] = []
 var _seen_views: PackedInt32Array = PackedInt32Array()
-## By watched material: its uniforms' values as last copied to its views' materials (as `_uniforms`),
-## and the views drawn then (-1: none yet, or a view's material made since).
-var _seen_values: Dictionary = {}
-var _values_views: Dictionary = {}
 
 func _init() -> void:
 	_keys.resize(SHARED)
@@ -138,6 +140,18 @@ static func view_of(drawn: Transform2D, size: Vector2, keys: PackedVector4Array,
 	return best
 
 
+## `uniform` of `material` set to `value`, and of each of its views' materials while a light watches
+## it (`watch`): the one way to set a uniform of a material the light may watch.
+static func set_uniform(material: ShaderMaterial, uniform: StringName, value: Variant) -> void:
+	material.set_shader_parameter(uniform, value)
+	var by_view: Variant = _handed_to.get(material)
+	if by_view == null:
+		return
+	for own: Variant in by_view as Array:
+		if own != null:
+			(own as ShaderMaterial).set_shader_parameter(uniform, value)
+
+
 ## The items drawn with `material` read the light by the screen from now on: those in `tree` now
 ## (null: none) and those that come (`take`).
 func watch(material: Material, tree: SceneTree) -> void:
@@ -147,21 +161,7 @@ func watch(material: Material, tree: SceneTree) -> void:
 	var by_view: Array = []
 	by_view.resize(VIEWS_MOST - SHARED)
 	_materials[shading] = by_view
-	var names: Array[StringName] = []
-	var own: PackedStringArray = PackedStringArray([String(VIEW_ID), String(SHARED_ON)])
-	for k in SHARED:
-		own.append(String(SHARED_KEYS[k]))
-		own.append(String(SHARED_SIZES[k]))
-	if shading.shader != null:
-		for uniform: Dictionary in shading.shader.get_shader_uniform_list(true):
-			var named: String = String(uniform.get("name", ""))
-			if int(uniform.get("type", TYPE_NIL)) != TYPE_NIL and named != "" and not own.has(named):
-				names.append(StringName(named))
-	_uniforms[shading] = names
-	var values: Array = []
-	values.resize(names.size())
-	_seen_values[shading] = values
-	_values_views[shading] = -1
+	_handed_to[shading] = by_view
 	_hand_keys(shading)
 	if tree != null and tree.root != null:
 		_scan(tree.root, shading)
@@ -178,9 +178,7 @@ func forget(material: Material) -> void:
 			_drop_at(i)
 	(material as ShaderMaterial).set_shader_parameter(SHARED_ON, false)
 	_materials.erase(material)
-	_uniforms.erase(material)
-	_seen_values.erase(material)
-	_values_views.erase(material)
+	_handed_to.erase(material)
 
 
 ## `node`, just come into the tree: a reader when it is drawn with a watched material.
@@ -233,8 +231,7 @@ func use(count: int) -> void:
 
 
 ## The copies set as their items are (shown only for the views drawn), and placed just after them;
-## each copy's material given its item material's uniforms; the shared views' keys handed to the
-## items' materials, from `shown` (the views drawn, in order; view k's canvas transform and size).
+## the shared views' keys handed to the items' materials, from `shown` (the views drawn, in order; view k's canvas transform and size).
 ## Run once every frame before drawing (the light's `follow`, after the game has set this frame's
 ## numbers).
 func follow(shown: Array[Viewport]) -> void:
@@ -258,36 +255,27 @@ func follow(shown: Array[Viewport]) -> void:
 		for material: ShaderMaterial in _materials:
 			_hand_keys(material)
 	_follow_copies()
-	if views <= SHARED:
-		return
+
+
+## How many uniforms of the views' materials differ from their watched materials' (the light's own
+## and the shared views' keys aside): one set past `set_uniform` (for tests; reads every uniform).
+func unhanded() -> int:
+	var own: Array[StringName] = [VIEW_ID, SHARED_ON]
+	own.append_array(SHARED_KEYS)
+	own.append_array(SHARED_SIZES)
+	var wrong: int = 0
 	for material: ShaderMaterial in _materials:
-		_follow_uniforms(material)
-
-
-## The uniforms of `material` that changed since they were last copied (all of them when the views
-## drawn changed or a view's material was made since) copied to its views' materials.
-func _follow_uniforms(material: ShaderMaterial) -> void:
-	var by_view: Array = _materials[material]
-	var copied: bool = false
-	for view in range(SHARED, views):
-		copied = copied or by_view[view - SHARED] != null
-	if not copied:
-		# No item drawn with it has a copy: nothing to copy to (a view's material made later is
-		# a duplicate of it then, and marks it to copy in full).
-		return
-	var names: Array[StringName] = _uniforms[material]
-	var seen: Array = _seen_values[material]
-	var all: bool = int(_values_views[material]) != views
-	_values_views[material] = views
-	for j in names.size():
-		var value: Variant = material.get_shader_parameter(names[j])
-		if not all and typeof(seen[j]) == typeof(value) and seen[j] == value:
+		if material.shader == null:
 			continue
-		seen[j] = value
-		for view in range(SHARED, views):
-			var own := by_view[view - SHARED] as ShaderMaterial
-			if own != null and own.get_shader_parameter(names[j]) != value:
-				own.set_shader_parameter(names[j], value)
+		for uniform: Dictionary in material.shader.get_shader_uniform_list(true):
+			var named := StringName(String(uniform.get("name", "")))
+			if int(uniform.get("type", TYPE_NIL)) == TYPE_NIL or named == &"" or own.has(named):
+				continue
+			for by_view: Variant in _materials[material]:
+				var view_material := by_view as ShaderMaterial
+				if view_material != null and view_material.get_shader_parameter(named) != material.get_shader_parameter(named):
+					wrong += 1
+	return wrong
 
 
 ## The shared views' keys (`view_of`'s, as handed to the materials; for tests).
@@ -409,10 +397,8 @@ func clear() -> void:
 		_drop_at(i)
 	for material: ShaderMaterial in _materials:
 		material.set_shader_parameter(SHARED_ON, false)
+		_handed_to.erase(material)
 	_materials.clear()
-	_uniforms.clear()
-	_seen_values.clear()
-	_values_views.clear()
 
 
 ## View `view`'s material for items drawn with `material` (made the first time: a copy naming it).
@@ -423,7 +409,6 @@ func _material_of(material: ShaderMaterial, view: int) -> ShaderMaterial:
 		own.set_shader_parameter(VIEW_ID, view)
 		own.set_shader_parameter(SHARED_ON, false)
 		by_view[view - SHARED] = own
-		_values_views[material] = -1
 	return by_view[view - SHARED]
 
 

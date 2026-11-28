@@ -425,6 +425,27 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
 
 H1 starts with the listeners' profile in the 4p fight, which this report lacks.
 
+**What was measured and done (2026-11-28).** Every figure in place, in the 4p fight at the web's caps (`stress.gd -- --only=web`), main and the branch alternated on the same machine.
+
+- **H1 (#997), H2 (#1001):** as above.
+- **H3b (#1005): Combat's own per-hit work.** Its hit apply was about 0.55 ms a tick, but Combat's own code was only 25 to 50 us of a strike's ~200 us; the rest was the listeners its events reach. Two cuts (one actor-table lookup a strike, a reaction's status mask read first) took about 3%. Nothing larger was worth a change.
+- **H3d (#1011): reactions and arcs as rows.** Feel's reaction look left the tick: 285 → 2.7 us a call, about 0.37 ms a frame. It is read before the frame's other rows, as it was shown in the tick. A cue Feel still plays in the tick, sent after a reaction, now draws its flash before the reaction's; the owner said yes to that.
+- **H3d2 (#1013): a death's break into motes in the frame.** The body is read in the tick and its motes given off from that at the frame: 344 → 84 us a death in the tick. A mote spawn Feel still makes in the tick, after a death in the same frame, now draws its random numbers before the death's: the same counts and kinds of motes, scattered differently. This is with the owner.
+- **H3c: dropped.** The actors' `damaged` listeners are about 21.5 us a hit; the AI's grudge (4.4) stays. Of the looks' ~17 us, only the damage numbers (~8 us) can leave the tick without a visible change. The creature's hurt pose must stay, because the death break reads its art in the same tick; the face's mood races the AI's team call. About 0.03 ms a tick, not worth a look difference.
+- **H4 in the kernel: dropped. H4a instead (this PR).** The hand-backs were measured in place:
+  - Combat's asks: 25 a tick at 18.6 us (room 8.8, damage 6.7), about 0.47 ms. Plus the kernel's re-entry after each, at 2.8 us.
+  - Shots handed back at a wall: 9.1 a tick at 51.6 us. Nearly all of that is events that must go out anyway (the wall impact, the expiry, the payloads).
+  - Answering the room ask in the kernel needs live state in columns: health that Health, heals, items and falls change outside Combat; protection that runs out with time; down, dying, hex and barrier. Kept exact, that is a refresh of every body every tick (0.1 to 0.2 ms) or a writer in every path that changes them. That leaves about 0.3 ms at best, for a large risky change.
+  - H4a makes Combat's room answer look its body up once, with the same answer: 8.6 → 5.9 us an ask, about 0.07 ms a tick.
+- **H3: Spells' and the other listeners on the table, the per-hit events removed.** Measured, not built:
+  - The per-hit events cost 0.38 ms a tick: wall impacts 10.8 a tick at 9.6 us, body impacts 26.5 at 3.1, `projectile_hit` 27.7 at 7.1.
+  - Spells' on-hit work stays in the tick (0.10 ms), and so does Combat's hit stop on impact.
+  - What could leave:
+    - `projectile_hit`'s sending and Combat's early return: about 0.075 ms;
+    - the wall impacts' view listeners (still motes, mouth flares) onto the wall rows, and their sending: about 0.085 ms;
+    - the body impacts' sending and Feel's early returns: about 0.04 ms.
+  - At most about 0.2 ms a tick, realistically 0.12 to 0.15, across four areas, and with the same in-tick ordering question as H3d for the view listeners.
+
 ### 4. The tick on its own thread, beside the drawing (desktop only)
 
 **Evidence.**

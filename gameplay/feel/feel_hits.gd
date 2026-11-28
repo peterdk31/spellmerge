@@ -167,9 +167,9 @@ func _grow_reactions(size: int) -> void:
 const ROW_FRAMES: int = 1 << 40
 
 
-## Every hit, impact, damage and death of the ticks since the last drawn frame (the projectile
-## manager's `hit_table`, perf plan H2), shown in the order they were sent, as their events were
-## before, then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
+## Every hit, impact, damage, death, reaction and arc of the ticks since the last drawn frame (the
+## projectile manager's `hit_table`, perf plan H2, H3d), shown in the order they were sent (the
+## reactions and arcs first, as when they were shown in the tick), as their events were before, then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
 ## the same frame's caps (`_body_looks`, the hit shares, the flashes and sounds) as when they were
 ## heard in the tick.
 func read_rows(table: HitTable) -> void:
@@ -185,6 +185,14 @@ func read_rows(table: HitTable) -> void:
 	var cards: Array[StringName] = table.card
 	var cores: PackedColorArray = table.core
 	var looks: PackedInt32Array = table.look
+	# The reactions and arcs first (perf plan H3d): they were shown as they were heard in the tick,
+	# so before every row of the frame (their flashes under the hits', drawn oldest first).
+	for row in table.rows:
+		var what: int = kinds[row]
+		if what == HitTable.ROW_REACTION:
+			feel._job_statuses.reaction(casters[row], table.reaction[row], points[row], looks[row], table.shot[row])
+		elif what == HitTable.ROW_ARC:
+			feel._job_statuses.arc(casters[row], points[row], headings[row])
 	for row in table.rows:
 		var frame: int = ROW_FRAMES + ticks[row]
 		var what: int = kinds[row]

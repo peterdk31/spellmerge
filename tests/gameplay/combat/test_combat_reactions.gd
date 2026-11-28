@@ -609,3 +609,31 @@ func test_a_hit_reacts_with_the_first_reacting_status_the_target_has() -> void:
 				wrong.append([mix, element])
 	check(tried > 0, "some mixes react")
 	check_equal(wrong, [], "the same reaction for every element and mix of statuses")
+
+
+## Each reaction and arc Combat sends is a row of the manager's hit table first (perf plan H3d),
+## named (`HitTable.told`) while its event is told, in the order sent, so the drawing reads it after
+## the tick.
+func test_each_reaction_and_arc_is_a_row_told_while_sent() -> void:
+	var enemy := _enemy()
+	var near := _foe(Vector2(30.0, 0.0))
+	_combat.apply_status(1, enemy, &"static", 5.0, 60.0)
+	var table: HitTable = _projectiles.hit_table
+	var told: Array = []
+	_bus.reaction_triggered.connect(func(player: int, id: StringName, _at: Vector2, _shot: int) -> void: told.append([HitTable.ROW_REACTION, table.told, id, player]))
+	_bus.discharge_arc.connect(func(player: int, _from: Vector2, to: Vector2) -> void: told.append([HitTable.ROW_ARC, table.told, to, player]))
+	_hit(1, enemy, &"fire")
+	check_equal(told.size(), 3, "the discharge, its arc and the overload")
+	var last: int = -1
+	for seen: Array in told:
+		var row: int = seen[1]
+		check(row > last, "each its own row, in the order sent")
+		last = row
+		check_equal(table.kind[row], seen[0], "of its kind")
+		check_equal(table.caster[row], seen[3], "by whom its event names (a discharge's charged body)")
+		if seen[0] == HitTable.ROW_REACTION:
+			check_equal(table.reaction[row], seen[2], "naming its reaction")
+		else:
+			check((table.heading[row] as Vector2).is_equal_approx(seen[2]), "to where it jumped")
+			check((table.heading[row] as Vector2).is_equal_approx(near.position), "the neighbour")
+	check_equal(table.told, -1, "told only while sent")

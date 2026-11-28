@@ -162,7 +162,7 @@ func _run(seconds: float) -> void:
 		for enemy in _enemies:
 			if is_instance_valid(enemy):
 				enemy.step(STEP)
-				enemy.position += enemy.velocity * STEP
+				enemy.set_local_place(enemy.position + enemy.velocity * STEP)
 		_projectiles.step(STEP)
 		_spells.step(STEP)
 		_combat.step(STEP)

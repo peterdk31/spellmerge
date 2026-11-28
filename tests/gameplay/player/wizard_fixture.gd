@@ -151,7 +151,7 @@ func run(count: int, move: bool = true) -> void:
 			if is_instance_valid(body) and body.is_inside_tree():
 				body.step(STEP)
 				if move:
-					body.position += body.velocity * STEP
+					body.set_local_place(body.position + body.velocity * STEP)
 		projectiles.step(STEP)
 		if fake == null:
 			spells.step(STEP)

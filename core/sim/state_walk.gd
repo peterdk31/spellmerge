@@ -39,7 +39,8 @@ extends RefCounted
 ## - an object of a script (an actor's intent, a compiled spell, a brain), walked member by member;
 ##   one met twice is walked once, and later meetings are the number of its first (in walk order);
 ## - a node of a simulation script that is the holder's own descendant (an actor's components), walked
-##   too, with its `position` (and a body's `velocity`); a body walked as an area is walked with
+##   too, with its `position` (a body's from its row of the body table, `keeps_place`; and a body's
+##   `velocity`); a body walked as an area is walked with
 ##   the simulation nodes added to it in play that no member holds (`added_in_play`);
 ## - a reference to a simulation node it does not own that has an int `id` (an actor: a brain's
 ##   typed target actor): that id, as "actor.gd#7";
@@ -139,6 +140,8 @@ const FROZEN_LEAF: StringName = &"frozen"
 static var _idles: Dictionary[Script, bool] = {}
 ## Script to whether its bodies have `rest_leaf` (`_rests_of`).
 static var _rests: Dictionary[Script, bool] = {}
+## Script to whether its nodes keep their place in a table (`state_position`, `keeps_place`).
+static var _places: Dictionary[Script, bool] = {}
 ## Script to its BY_ACTOR members, 1 each in `members` order (empty when it lists none).
 static var _by_actor_mask: Dictionary[Script, PackedByteArray] = {}
 ## The one leaf of an idle object.
@@ -516,6 +519,24 @@ func _frozen_leaf(path: String, object: Object, script: Script) -> void:
 	_leaf(path, _frozen_hashes[id], ".frozen")
 
 
+## Whether a node of `script` keeps its place in a table, not on the node (`func state_position() ->
+## Vector2` and `func set_state_position(at: Vector2) -> void`: an actor's body, whose place is its
+## row of the body table, perf plan C6), asked once a script. The walk and a snapshot take its
+## `.position` from `state_position` and give it back by `set_state_position`, after its members.
+static func keeps_place(node: Node, script: Script) -> bool:
+	if not _places.has(script):
+		_places[script] = node.has_method(&"state_position") and node.has_method(&"set_state_position")
+	return _places[script]
+
+
+## A node's `.position` as the state has it: `state_position()` for one that `keeps_place`, else its
+## node's.
+static func position_of(node: Node2D, script: Script) -> Vector2:
+	if script != null and keeps_place(node, script):
+		return node.call(&"state_position")
+	return node.position
+
+
 ## Whether a body of `script` sums itself up at rest (`rest_leaf`), asked once a script.
 static func _rests_of(node: Node, script: Script) -> bool:
 	if not _rests.has(script):
@@ -714,7 +735,7 @@ func _object(path: String, value: Variant, holder: Object, root: bool = false, s
 				_leaf_at(path + ".rest" if with_paths else path, i, values[i])
 			return
 	if node is Node2D:
-		_leaf(path, (node as Node2D).position, ".position")
+		_leaf(path, position_of(node as Node2D, script), ".position")
 	_members_of(path, object, script, skip)
 	if root and is_body(node):
 		# The simulation nodes added to it in play that no member holds (a possession's puppet).

@@ -86,7 +86,7 @@ func test_the_big_sweep() -> void:
 	check(big.staff.wind_up >= BROOM.staffs[0].staff.wind_up, "winding up no quicker than the Sweep")
 	check(BROOM.phases[0].staffs.has(big), "it stays in phase 2")
 	var fx := Fixture.new(root)
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	var sense: CastSense = body.caster.next_cast_sense(3)
 	check(sense != null and sense.moves_along and sense.harms(), "a move along its line that hurts: what the run-up is for")
@@ -106,7 +106,7 @@ func test_phase_2_opens_with_a_run_up_and_the_big_sweep() -> void:
 	fx.projectiles.set_walls([
 		Rect2(0.0, 0.0, 832.0, 32.0), Rect2(0.0, 480.0, 832.0, 32.0),
 		Rect2(0.0, 0.0, 32.0, 512.0), Rect2(800.0, 0.0, 32.0, 512.0)] as Array[Rect2])
-	fx.players[0].position = Vector2(470.0, 300.0)
+	fx.players[0].set_local_place(Vector2(470.0, 300.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2(416.0, 200.0))
 	fx.run(body, 1)
 	fx.combat.hit(fx.players[0].id, body, BROOM.max_health * 0.5)
@@ -118,7 +118,7 @@ func test_phase_2_opens_with_a_run_up_and_the_big_sweep() -> void:
 		fx.combat.step(Fixture.STEP)
 		fx.projectiles.step(Fixture.STEP)
 		fx.spells.call("step", Fixture.STEP)
-		fx.players[0].position = Vector2(470.0, 300.0)
+		fx.players[0].set_local_place(Vector2(470.0, 300.0))
 		for at in 3:
 			other = other or body.caster.is_winding(at)
 		if body.caster.is_winding(3):
@@ -154,7 +154,7 @@ func test_the_dust_flick_goes_where_its_lane_shows() -> void:
 	check(BROOM.phases[0].staffs.has(flick), "phase 2 keeps the same flick")
 	check(flick.staff.spread > 0.0 and flick.staff.spread <= 15.0, "a small spread between them (%s degrees)" % flick.staff.spread)
 	var fx := Fixture.new(root)
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	body.aim = Vector2.RIGHT
 	check(body.caster.cast(1), "it flicks")
@@ -180,7 +180,7 @@ func test_the_dust_flick_goes_where_its_lane_shows() -> void:
 ## reach (half its head's frame). (What a pass of that width strikes: tests/gameplay/actor/test_move_pass.gd.)
 func test_a_sweep_is_no_wider_than_its_bristles() -> void:
 	var fx := Fixture.new(root)
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	var bristles: float = (body.get_node("Sprite/Head") as BodyPart).texture.get_width() / float((body.get_node("Sprite/Head") as BodyPart).hframes) * 0.5
 	for phase in 2:
@@ -208,7 +208,7 @@ func test_the_sweeps_lane_is_as_wide_and_as_long_as_it_strikes() -> void:
 func _check_lane(at: int) -> void:
 	var fx := Fixture.new(root)
 	fx.with_feel()
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	body.aim = Vector2.RIGHT
 	var move: float = body.caster.next_cast_sense(at).move_reach
@@ -272,7 +272,7 @@ func test_its_health_by_players() -> void:
 
 func test_it_enters_play_and_changes_phase() -> void:
 	var fx := Fixture.new(root)
-	fx.players[0].position = Vector2(200.0, 0.0)
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	check(body.caster != null and body.caster.staff_count == 4, "it holds its four staffs")
 	check(body.caster.next_cast_sense(0).moves_caster, "staff 0, the Sweep, moves it")
@@ -464,7 +464,7 @@ static func _held_of(cue: Variant) -> StringName:
 ## (its body_offset about nothing at rest), and the burning sparks rise from the lower bristles.
 func test_its_2x_parts_carry_the_face_where_it_rests() -> void:
 	var fx := Fixture.new(root)
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	fx.run(body, 5)
 	var face := body.get_node(^"Face") as Face

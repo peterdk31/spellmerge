@@ -72,6 +72,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 - `Snapshot.take(areas, world)` / `restore(areas, world)` save what `StateWalk` walks; no save code of your own.
 - An area may give `rebuild_derived()` (DERIVED that follows the state), `remake_body(name) -> Node` (bodies built in code, matched by name as well as actor id, so the name says its row, e.g. Entities' `Decoy<row>`), `restore_nodes()`.
+- A node that keeps its place in a table, not on the node (an actor's body: its row of the body table, perf plan C6), gives `state_position()` and `set_state_position(at)`: the walk and a snapshot take its `.position` from the first and give it back by the second, after its members (`StateWalk.keeps_place`).
 - Checked by `tests/core/test_snapshot.gd`, `tests/core/test_snapshot_game.gd`, `tests/core/test_content_determinism.gd`.
 
 ## Input (N2)

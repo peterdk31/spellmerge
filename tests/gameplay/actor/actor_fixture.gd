@@ -203,7 +203,7 @@ func run(count: int) -> void:
 		for body in actors:
 			if is_instance_valid(body) and body.is_inside_tree():
 				body.step(STEP)
-				body.position += body.velocity * STEP
+				body.set_local_place(body.position + body.velocity * STEP)
 		projectiles.step(STEP)
 		spells.step(STEP)
 		combat.step(STEP)

@@ -76,7 +76,7 @@ func _initialize() -> void:
 		var spent: int = Time.get_ticks_usec() - start
 		for body in world.enemies:
 			if is_instance_valid(body):
-				body.position += body.velocity * DT
+				body.set_local_place(body.position + body.velocity * DT)
 		world.combat.step(DT)
 		world.projectiles.step(DT)
 		world.spells.call("step", DT)

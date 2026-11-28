@@ -338,7 +338,7 @@ func _teleport(move: Vector2, tag: int) -> void:
 		goal = reached
 		while goal != start and grid.circle_blocked(goal, actor.wall_radius()):
 			goal = goal.move_toward(start, TELEPORT_BACKOFF)
-	actor.global_position = goal
+	actor.set_place(goal)
 	if actor.events != null:
 		actor.events.caster_move_finished.emit(_caster_number(), &"teleport", goal, tag, false)
 
@@ -376,6 +376,6 @@ func _on_target_move_requested(_player: int, moved: Node, to: Vector2) -> void:
 		# portal that would take it out does nothing to it.
 		if actor.projectiles != null and not actor.projectiles.grid().may_cross(actor.global_position, to):
 			return
-		actor.global_position = to
-		# The body table hears it now (`Actor.write_row`): another body's step moved it.
+		actor.set_place(to)
+		# The rest of its row hears it now (`Actor.write_row`): another body's step moved it.
 		actor.write_row()

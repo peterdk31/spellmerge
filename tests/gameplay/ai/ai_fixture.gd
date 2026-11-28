@@ -273,7 +273,7 @@ func lanes() -> Node:
 func run(body: Actor, count: int) -> void:
 	for i in count:
 		body.step(STEP)
-		body.position += body.velocity * STEP
+		body.set_local_place(body.position + body.velocity * STEP)
 		combat.step(STEP)
 		projectiles.step(STEP)
 		spells.call("step", STEP)
@@ -288,7 +288,7 @@ func run_all(count: int) -> void:
 		for body in enemies:
 			if is_instance_valid(body) and body.is_inside_tree():
 				body.step(STEP)
-				body.position += body.velocity * STEP
+				body.set_local_place(body.position + body.velocity * STEP)
 		combat.step(STEP)
 		projectiles.step(STEP)
 		spells.call("step", STEP)

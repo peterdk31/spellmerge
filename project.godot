@@ -244,6 +244,46 @@ infusion_tints={
 "type": "sampler2D",
 "value": ""
 }
+light_grid_cell={
+"type": "float",
+"value": 8.0
+}
+light_grid_size_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_size_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_size_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_size_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_smooth={
+"type": "bool",
+"value": true
+}
+light_grid_view_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_view_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_view_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_grid_view_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 
 [rendering]
 

@@ -321,6 +321,7 @@ func _measuring_started() -> void:
 		light.set(&"profile_clock", Time.get_ticks_usec)
 		light.set(&"fill_usec", 0)
 		light.set(&"readers_usec", 0)
+		light.set(&"follow_usec", 0)
 	_panel_draws_seen = _panel_draws()
 	_counting = true
 
@@ -626,6 +627,8 @@ func _report_more(label: String) -> void:
 		light.set(&"fill_usec", 0)
 		print("BENCH: biome frames %s light readers (ms a frame, the views' copies followed): %.3f" % [label, float(light.get(&"readers_usec")) / float(frames) / 1000.0])
 		light.set(&"readers_usec", 0)
+		print("BENCH: biome frames %s light pre-draw (ms a frame, the light's whole follow): %.3f" % [label, float(light.get(&"follow_usec")) / float(frames) / 1000.0])
+		light.set(&"follow_usec", 0)
 	var order: Array[int] = []
 	for i in frames:
 		order.append(i)

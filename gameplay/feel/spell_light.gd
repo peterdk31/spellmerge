@@ -108,8 +108,9 @@ const BEAM_STRENGTH: float = 0.8
 const BEAMS_MOST: int = 32
 ## The most views a grid each (`use_views`; ScreenViews.VIEWS_MOST).
 const VIEWS_MOST: int = ViewReadersScript.VIEWS_MOST
-## The uniforms of `light_grid.gdshaderinc`: the grid's texture, its cell, whether it is smoothed, and
-## each view's grid (its first cell's corner and where it starts in the texture; its columns and rows).
+## The uniforms of `light_grid.gdshaderinc`: the grid's texture (each reader's), and the global ones
+## (project.godot, `[shader_globals]`; perf plan L2): its cell, whether it is smoothed, and each view's
+## grid (its first cell's corner and where it starts in the texture; its columns and rows).
 const GRID_TEXTURE: StringName = &"light_grid"
 const GRID_CELL_UNIFORM: StringName = &"light_grid_cell"
 const GRID_SMOOTH: StringName = &"light_grid_smooth"
@@ -153,6 +154,9 @@ var fill_usec: int = 0
 ## Microseconds the readers' copies and views' materials took to follow (`ViewReaders.follow`), timed
 ## as `fill_usec` is. Read only.
 var readers_usec: int = 0
+## Microseconds the whole pre-draw took (`follow`: the spots, the grid, its views handed over and the
+## readers), timed as `fill_usec` is. Read only.
+var follow_usec: int = 0
 var profile_clock: Callable = Callable()
 ## How many times the spots' rows were written anew (`draw_spots`), for what moves them.
 var spots_written: int = 0
@@ -203,13 +207,18 @@ var _no_path: PackedVector3Array = PackedVector3Array()
 var _views: Array[Viewport] = []
 var _readers: Dictionary = {}
 var _view_boxes: PackedVector4Array = PackedVector4Array()
-## The grid's uniforms as last handed to the materials (set again only when they change).
+## Each view's grid as last set on the global uniforms (`_set_global`; set again only when it changes).
 var _grid_view_keys: PackedVector4Array = PackedVector4Array()
 var _grid_size_keys: PackedVector4Array = PackedVector4Array()
 var _tints_version: int = -1
 ## The cell set (`set_grid_cell`), and whether the split's cheaper light asks for SPLIT_CHEAP_CELL now.
 var _base_cell: float = GRID_CELL
 var _cheap_split: bool = false
+## The light that set the grid's global uniforms last (its instance id; `_set_global`): another light
+## (a test's beside the game's) hands them all again at its next `follow`.
+static var _globals_by: int = 0
+## The grid's global uniforms as this light last set them (`global_value`).
+var _globals: Dictionary = {}
 ## The grid's texture as last handed to the readers (made again when its atlas grows).
 var _bound_texture: Texture2D = null
 ## Whether the equal split's void quarter is drawn as one view more (`use_views`).
@@ -275,6 +284,7 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	_set_apply(&"lit_from", LIT_FROM)
 	_set_apply(&"bright_from", BRIGHT_FROM)
 	_bind(material)
+	_hand_globals()
 	readers.take(apply)
 
 
@@ -359,8 +369,11 @@ func release() -> void:
 
 ## Just before every draw, after the camera has moved: the spots written again if one came or went,
 ## each reader's copies a view following it (`readers`), and the grid worked out over each view's part of the world from every light handed
-## over this frame (`_light_grid`), then handed to every reader.
+## over this frame (`_light_grid`), its views set on the global uniforms every reader reads (perf plan L2).
 func follow() -> void:
+	var began: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
+	if _globals_by != get_instance_id():
+		_hand_globals()
 	if _spots_dirty and is_inside_tree():
 		draw_spots()
 	var root: Viewport = get_viewport()
@@ -381,7 +394,9 @@ func follow() -> void:
 	var since: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	readers.follow(_views)
 	if profile_clock.is_valid():
-		readers_usec += int(profile_clock.call()) - since
+		var ended: int = int(profile_clock.call())
+		readers_usec += ended - since
+		follow_usec += ended - began
 
 
 ## The part of the world `view` shows (x0, y0, x1, y1).
@@ -474,7 +489,7 @@ func _fill_views(first: int, views: int) -> void:
 		grid.add_beam(_beam_paths[i], _beam_points[i], _beam_reach[i], _beam_colour[i], first, views)
 
 
-## Each view's grid handed to every reader where it changed.
+## Each view's grid set on the global uniforms (every reader's and every view's copy's) where it changed.
 func _hand_grid_views() -> void:
 	for k in VIEWS_MOST:
 		var at := Vector4.ZERO
@@ -486,12 +501,13 @@ func _hand_grid_views() -> void:
 			continue
 		_grid_view_keys[k] = at
 		_grid_size_keys[k] = size
-		_each_reader(GRID_VIEWS[k], at)
-		_each_reader(GRID_SIZES[k], size)
+		_set_global(GRID_VIEWS[k], at)
+		_set_global(GRID_SIZES[k], size)
 
 
 ## `uniform` set to `value` on every material that reads the light (the apply rect's, its factor rects',
-## the readers'), and on their views' materials (`ViewReaders.set_uniform`).
+## the readers'), and on their views' materials (`ViewReaders.set_uniform`): the grid's texture, the one
+## of its uniforms each reader holds (the rest are global: `_set_global`).
 func _each_reader(uniform: StringName, value: Variant) -> void:
 	_set_apply(uniform, value)
 	for key: StringName in _readers:
@@ -512,14 +528,14 @@ func _use_cell() -> void:
 	if wanted == grid.cell:
 		return
 	grid.set_cell(wanted)
-	_each_reader(GRID_CELL_UNIFORM, grid.cell)
+	_set_global(GRID_CELL_UNIFORM, grid.cell)
 
 
 ## Whether the readers smooth the grid between its cells' middles (the bands then follow the world's
 ## pixels, still in hard steps) or take each cell whole (blockier).
 func set_grid_smooth(on: bool) -> void:
 	grid_smooth = on
-	_each_reader(GRID_SMOOTH, on)
+	_set_global(GRID_SMOOTH, on)
 
 
 ## The views the light follows from now on, a grid each (`views`, in the order the split screen lays
@@ -570,21 +586,40 @@ func read_by(key: StringName, material: ShaderMaterial) -> void:
 		_readers.erase(key)
 		return
 	_readers[key] = material
-	# Watched first, so the grid is handed to its views' materials from the first (`_bind`).
+	# Watched first, so the grid's texture is handed to its views' materials from the first (`_bind`).
 	readers.watch(material, get_tree() if is_inside_tree() else null)
 	_bind(material)
 	_use_readers()
 
 
-## The grid on `material` (its texture, cell, smoothing and every view's grid), and on its views'
-## materials (`ViewReaders.set_uniform`).
+## The grid's texture on `material`, and on its views' materials (`ViewReaders.set_uniform`); the rest
+## of the grid is the global uniforms' (`_hand_globals`).
 func _bind(material: ShaderMaterial) -> void:
 	ViewReadersScript.set_uniform(material, GRID_TEXTURE, grid.texture)
-	ViewReadersScript.set_uniform(material, GRID_CELL_UNIFORM, grid.cell)
-	ViewReadersScript.set_uniform(material, GRID_SMOOTH, grid_smooth)
+
+
+## The global uniform `uniform` set to `value` (every reader's, and every view's copy of one, at once);
+## this light the one that set them last.
+func _set_global(uniform: StringName, value: Variant) -> void:
+	RenderingServer.global_shader_parameter_set(uniform, value)
+	_globals[uniform] = value
+	_globals_by = get_instance_id()
+
+
+## Every global uniform of the grid set to this light's (at its start, and whenever another light set
+## them since: a test's beside the game's).
+func _hand_globals() -> void:
+	_set_global(GRID_CELL_UNIFORM, grid.cell)
+	_set_global(GRID_SMOOTH, grid_smooth)
 	for k in VIEWS_MOST:
-		ViewReadersScript.set_uniform(material, GRID_VIEWS[k], _grid_view_keys[k])
-		ViewReadersScript.set_uniform(material, GRID_SIZES[k], _grid_size_keys[k] if _grid_size_keys[k].x >= 0.0 else Vector4.ZERO)
+		_set_global(GRID_VIEWS[k], _grid_view_keys[k])
+		_set_global(GRID_SIZES[k], _grid_size_keys[k] if _grid_size_keys[k].x >= 0.0 else Vector4.ZERO)
+
+
+## The global uniform `uniform` of the grid as this light last set it (the readers' value while it is
+## the light that set them last; for tests: a headless renderer keeps none).
+func global_value(uniform: StringName) -> Variant:
+	return _globals.get(uniform)
 
 
 ## Whether the grid is worked out by the GPU (LightGrid.use_gpu), not on this machine's CPU.

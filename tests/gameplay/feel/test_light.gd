@@ -224,8 +224,8 @@ func test_the_shaders_are_warmed_and_the_rect_reads_the_grid() -> void:
 	var shade: ShaderMaterial = light.apply.material as ShaderMaterial
 	light.follow()
 	check(shade.get_shader_parameter(&"light_grid") == light.grid.texture, "the rect reads the grid")
-	check(is_equal_approx(float(shade.get_shader_parameter(&"light_grid_cell")), light.grid.cell), "by its cell")
-	check(light.grid_smooth and bool(shade.get_shader_parameter(&"light_grid_smooth")), "smoothed by default (the owner's pick, 2026-11-21)")
+	check(is_equal_approx(float(light.global_value(SpellLightScript.GRID_CELL_UNIFORM)), light.grid.cell), "by its cell (a global uniform, every reader's)")
+	check(light.grid_smooth and bool(light.global_value(SpellLightScript.GRID_SMOOTH)), "smoothed by default (the owner's pick, 2026-11-21)")
 	check_equal(light.grid.cell, SpellLightScript.GRID_CELL, "at 8 px cells")
 	var ambient: Variant = shade.get_shader_parameter(&"ambient")
 	check(ambient == null or is_equal_approx(float(ambient), 1.0), "the ambient is 1.0 with no room: the room as it is")
@@ -651,10 +651,9 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	for view: SubViewport in [first, second]:
 		view.size = Vector2i(320, 360)
 		root.add_child(view)
-	var apply := light.apply.material as ShaderMaterial
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE * 2)
 	check_equal(light.grid.cell, SpellLightScript.SPLIT_CHEAP_CELL, "split and asked: coarser cells")
-	check(is_equal_approx(float(apply.get_shader_parameter(&"light_grid_cell")), SpellLightScript.SPLIT_CHEAP_CELL), "handed to the readers")
+	check(is_equal_approx(float(light.global_value(SpellLightScript.GRID_CELL_UNIFORM)), SpellLightScript.SPLIT_CHEAP_CELL), "handed to the readers")
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)
 	check_equal(light.grid.cell, SpellLightScript.GRID_CELL, "frames fast again: the cell set")
 	light.use_views([] as Array[Viewport], SpellLightScript.DOWNSCALE * 2)
@@ -667,9 +666,34 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	check_equal(light.grid.cell, SpellLightScript.SPLIT_CHEAP_CELL, "set while split: still 16 px")
 	light.set_grid_cell(12.0)
 	light.follow()
-	var size := apply.get_shader_parameter(&"light_grid_size_0") as Vector4
+	var size := light.global_value(SpellLightScript.GRID_SIZES[0]) as Vector4
 	check_equal(Vector2(size.x, size.y), Vector2(light.grid.view_size[0], light.grid.view_size[1]), "the readers' grid refitted to the coarser cells")
 	check(size.x > 0.0 and size.x <= ceilf(320.0 / SpellLightScript.SPLIT_CHEAP_CELL) + 2.0, "a view's columns in 16 px cells")
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)
 	check_equal(light.grid.cell, 12.0, "the split's cheaper light over: the cell set while split")
 	light.release()
+
+
+## The grid's views, cell and smoothing are global uniforms (perf plan L2): project.godot declares
+## each, of the type the shader reads, and a light hands them all again once another light set them.
+func test_the_grids_global_uniforms_are_declared_and_handed_again_after_another_light() -> void:
+	var wanted: Dictionary = {SpellLightScript.GRID_CELL_UNIFORM: "float", SpellLightScript.GRID_SMOOTH: "bool"}
+	for k in SpellLightScript.VIEWS_MOST:
+		wanted[SpellLightScript.GRID_VIEWS[k]] = "vec4"
+		wanted[SpellLightScript.GRID_SIZES[k]] = "vec4"
+	for named: StringName in wanted:
+		var setting: String = "shader_globals/" + String(named)
+		check(ProjectSettings.has_setting(setting), "project.godot declares %s" % named)
+		if ProjectSettings.has_setting(setting):
+			check_equal(String((ProjectSettings.get_setting(setting) as Dictionary).get("type", "")), String(wanted[named]), "%s's type" % named)
+	var include: String = FileAccess.get_file_as_string("res://gameplay/feel/light_grid.gdshaderinc")
+	for named: StringName in wanted:
+		check(include.contains("global uniform %s %s;" % [wanted[named], named]), "the readers read %s as a global uniform" % named)
+	var first := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var second := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	first.set_grid_cell(12.0)
+	check(SpellLightScript._globals_by == first.get_instance_id(), "the light that set them last")
+	# The second light (made after, its cell the default) draws: it hands its own again.
+	second.follow()
+	check(SpellLightScript._globals_by == second.get_instance_id(), "another light's follow takes them back")
+	check(is_equal_approx(float(second.global_value(SpellLightScript.GRID_CELL_UNIFORM)), second.grid.cell), "with its own cell")

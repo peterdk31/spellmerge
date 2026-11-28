@@ -294,6 +294,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		# What the GPU's grid made is the renderer's until let go.
 		grid.use_gpu(false)
+		# The readers' materials let go of `ViewReaders.set_uniform`'s table, if the light never left a tree.
+		readers.clear()
 
 
 func _enter_tree() -> void:

@@ -78,7 +78,8 @@ var made: int = 0
 ## By watched material: its copies' materials by view (from view SHARED; null until needed).
 var _materials: Dictionary = {}
 ## By watched material, every readers' object's: its views' materials (the array of `_materials`),
-## where `set_uniform` sets a uniform besides the material.
+## where `set_uniform` sets a uniform besides the material. One light watches a material (the
+## spell light's alone makes a readers' object).
 static var _handed_to: Dictionary = {}
 ## The readers: each item and its copies (by view, from view SHARED; null until made).
 var _items: Array[CanvasItem] = []

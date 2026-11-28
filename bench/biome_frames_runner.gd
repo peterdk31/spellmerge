@@ -624,7 +624,7 @@ func _report_more(label: String) -> void:
 	if light != null and (light.get(&"profile_clock") as Callable).is_valid():
 		print("BENCH: biome frames %s light fill (ms a frame on the main thread, %s): %.3f" % [label, "gpu" if light.call(&"on_gpu") else "cpu", float(light.get(&"fill_usec")) / float(frames) / 1000.0])
 		light.set(&"fill_usec", 0)
-		print("BENCH: biome frames %s light readers (ms a frame, the views' copies and materials followed): %.3f" % [label, float(light.get(&"readers_usec")) / float(frames) / 1000.0])
+		print("BENCH: biome frames %s light readers (ms a frame, the views' copies followed): %.3f" % [label, float(light.get(&"readers_usec")) / float(frames) / 1000.0])
 		light.set(&"readers_usec", 0)
 	var order: Array[int] = []
 	for i in frames:

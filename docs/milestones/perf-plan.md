@@ -385,6 +385,25 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
   - **C6:** unchanged. With C3 dropped, nothing in the AI reads the columns yet.
   - **Not covered by any PR yet** (both in core/projectiles): the floor look's place lookup (`RoomGrid.place_at`, 0.035 ms a tick at 4p) and the retarget's nearest target (about 0.04). Time each in place first: both are reached through a chain of calls, as the look was.
 
+**Built (C6, first step, 2026-11-28): the body table's places are the state.**
+
+- **What changed:**
+  - `Actors.places` is where each body stands. Once its id is open, a body is moved only through `Actor.set_place` / `set_local_place`. That covers the walk, the Mover's teleport and swap, a boss put on ground, a fall's return, Flow's placements, the map's teleport and Entities' decoys. A body made before it enters the tree stands where its node is, and its row opens there.
+  - After the tick's steps, the Tick sets every open body's node from its row (`Actor.show_places`). It counts the nodes it had to put back (`Tick.places_shown`): none over a whole recorded and resumed game (`tests/core/test_body_table_game.gd`).
+  - The state walk and snapshots take a body's `.position` from its row (`Actor.state_position`, `StateWalk.keeps_place`), and a restore gives it back to the row.
+  - The gather (`BodyKernel.gather` and its twin) now collects velocities only.
+- **The game is the same.** The simulation still reads the nodes, so `set_place` also sets the node at once and reads it back into the row. The whole game's state hash every tick is identical to main for seed 11 with 1 to 4 players (11,987 / 13,315 / 11,495 / 12,423 ticks), for seeds 3 and 7 with 2 players and seed 5 with 3, and with native off for seed 11 with 4 players and with 1.
+- **Cost:** the after-tick pass is 0.094 ms a tick at 209 bodies (desktop stress) and 0.041 at 111 (web stress), timed by a patch kept out of the tree.
+  - Main against the branch, alternating, three rounds each (ms a tick of the physics step):
+    - web: 11.22 / 10.70 / 10.91 against 10.71 / 10.97 / 11.09;
+    - desktop: 22.90 / 22.91 / 24.77 against 25.73 / 24.73 / 26.73;
+    - two more desktop rounds: 28.67 / 31.22 against 29.82 / 28.60;
+    - web `--no-native`: 21.49 / 22.53 against 22.48 / 21.58.
+  - The bodies' step: desktop 11.42 / 11.16 / 11.71 / 13.05 / 14.04 against 12.25 / 11.57 / 12.48 / 13.72 / 13.74.
+  - This is within the swing apart from the pass itself.
+- **Left for the next PRs** (C6b and on): the simulation's reads of a body's node, by file. AI: `brain.gd` 44, `entities.gd` 4, `revive.gd` 3, `decoy_controller.gd` 2, `run_up.gd` and `pick_up.gd` 1 each. Kit: `actor.gd` 18, `mover.gd` 4, `caster.gd` 4, `body_pose.gd` 2, `damage_numbers.gd` 2, `prop_state_triggers.gd`, `footprint.gd` and `face.gd` 1 each. Other areas: about 20 in Combat, Items, Spells, Projectiles, Flow, Coop, Rewards and Cover. Then velocity's column as the state, and the write-through dropped, so only the tick-end pass sets the nodes.
+  - About 400 test lines set a live body's node position. Each that runs the Tick, a hash or a snapshot after its id is open must use `set_place` (the fixtures that step bodies by hand already do).
+
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 
 **Evidence.**

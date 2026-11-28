@@ -298,6 +298,9 @@ const ARC_MARGIN: float = 12.0
 const ARC_ACROSS: float = 56.0
 ## The cue of a discharge's arc (`discharge_arc`; content/cues).
 const DISCHARGE_ARC: StringName = &"discharge_arc"
+## A kept death's sprite flags (`_dead_flags`, perf plan H3d2): centred, flipped.
+const DEAD_CENTRED: int = 1
+const DEAD_FLIPPED: int = 2
 ## A status effect's zoom (round a character of about 16 px) and how far above its feet it sits.
 const STATUS_ZOOM: int = 2
 ## The registry folder the element cards a status is shown as are in (`_status_card`).
@@ -841,8 +844,6 @@ var _dead_offset: PackedVector2Array = PackedVector2Array()
 var _dead_flags: PackedByteArray = PackedByteArray()
 var _dead_to_world: Array[Transform2D] = []
 var _dead_count: int = 0
-const DEAD_CENTRED: int = 1
-const DEAD_FLIPPED: int = 2
 ## The latest hit kind (a hand-sent `hit_landed`): the target it was for, the kind and the frame.
 ## `damage_dealt` follows at once, or the record is stale.
 var _kind_target: int = 0

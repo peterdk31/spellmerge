@@ -476,7 +476,7 @@ func _on_enemy_died(killer: int, enemy: Node, position: Vector2, shot: int) -> v
 	# with the rows after the hit that killed it (`_death_row`); any other breaks at once.
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	var row: int = projectiles.hit_table.told if projectiles != null else -1
-	var kept: bool = row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH
+	var kept: bool = row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events
 	var at: int = _room_for_dead() if kept else -1
 	var source: int = _break_dead(enemy, at)
 	var boss: bool = _is_boss(enemy)
@@ -585,7 +585,8 @@ func _death_row(table: HitTable, row: int) -> void:
 	_death(table.caster[row], table.at[row], table.shot[row], table.core[row], table.look[row], source, boss, sound, table.colour[row])
 
 
-## A death's look at `position` (its body already broken, `_break_dead`): the cue `enemy_death` (a
+## A death's look at `position` (its body already broken, `_break_dead`, or its break given off
+## first when the rows are read, `_breaks_kept`): the cue `enemy_death` (a
 ## white-hot ring, its motes and mark, and a puff in the body's own colour `own`; the killer and the
 ## shot `shot` hold for the kill) or, for a `boss`, `boss_death`. Its motes are the killing shot's
 ## cards' kinds (`core`, `look`) and the surface kinds in the colours of the body's art (`source`).

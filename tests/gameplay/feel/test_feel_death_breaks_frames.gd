@@ -87,7 +87,7 @@ func _body(side: TwinFeel, at: Vector2, n: int) -> Actor:
 ## A tick's events, the same on both sides: a hit and its damage on a fresh body (rows), a status
 ## heard in the tick, and every other tick the body's death (its row, then `enemy_died` while it is
 ## told), the body freed before the frame.
-func _tick(side: TwinFeel, tick: int) -> void:
+func _tick(side: TwinFeel, tick: int, cues: bool = false) -> void:
 	var table: HitTable = side.mgr.hit_table
 	side.mgr.step(DT)
 	var at: Vector2 = Vector2(60.0 + float((tick * 37) % 500), 80.0 + float((tick * 23) % 200))
@@ -108,6 +108,9 @@ func _tick(side: TwinFeel, tick: int) -> void:
 		if not side.later:
 			# As before: the break given off as its death was heard.
 			side.feel._job_hits._breaks_kept()
+		if cues:
+			# A cue Feel still plays as it is heard (a barrier's block, its sparks), after the death.
+			side.bus.cue_shown.emit(caster, &"shield_block", at, Vector2.UP, 0.0, Color.WHITE, 0)
 
 
 ## The tick frees its dead (and here every other body too, once the frame has read them).
@@ -173,5 +176,37 @@ func test_a_death_row_s_break_waits_for_the_step() -> void:
 	check(motes.next_row() > start, "its motes at the step, though the body is gone")
 	var rows: int = motes.next_row()
 	side.feel.step(DT)
-	check(motes.next_row() >= rows, "given off once")
+	check_equal(motes.next_row(), rows, "given off once: nothing more at the next step")
 	check_equal(side.feel._dead_count, 0, "and forgotten")
+
+
+## The motes of each kind written so far.
+func _kinds(feel: FeelScript) -> Dictionary:
+	var out: Dictionary = {}
+	var motes: MotesScript = feel.motes()
+	for row in motes.next_row():
+		var k: int = roundi(motes.row_data(row)[MotesScript.ROW_KIND] * MotesScript.KIND_CODE)
+		out[k] = int(out.get(k, 0)) + 1
+	return out
+
+
+## A cue Feel still plays as it is heard, sent after a death in the same tick, now gives off its
+## motes before the death's (the death's are the frame's): as many motes of each kind every frame,
+## but written in another order and so drawing other random numbers from the pool's (the owner's
+## question in the PR).
+func test_with_cues_heard_in_the_tick_as_many_motes_of_each_kind_show() -> void:
+	var before: TwinFeel = _side(false)
+	var after: TwinFeel = _side(true)
+	var tick: int = 0
+	for frame in FRAMES:
+		for i in TICKS:
+			_tick(before, tick, true)
+			_tick(after, tick, true)
+			tick += 1
+		_free_bodies(before)
+		_free_bodies(after)
+		before.feel.step(DT)
+		after.feel.step(DT)
+		check_equal(after.feel.motes().next_row(), before.feel.motes().next_row(), "frame %d: as many motes" % frame)
+		check_equal(_kinds(after.feel), _kinds(before.feel), "frame %d: of each kind" % frame)
+	check(after.feel.motes().next_row() > 0, "the deaths and cues gave off motes")

@@ -139,6 +139,9 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
 	material = made
+	# Its place and material laid anew: the light's copies of it a view follow (`ViewReaders`; a flat
+	# is laid before it is in the tree today, and taken then, but one laid again after would be missed).
+	ViewReadersScript.mark_changed(self)
 
 
 ## The uniforms of the kind's states' looks (the shader's arrays, STATES long), and their glow.

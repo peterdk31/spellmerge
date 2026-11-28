@@ -70,6 +70,8 @@ func test_what_an_item_shows_reaches_its_copies() -> void:
 	item.self_modulate = Color(1.0, 0.0, 0.0, 0.5)
 	item.multimesh = BatchesScript.multimesh()
 	item.texture = PlaceholderTexture2D.new()
+	# Its place, z, colours and MultiMesh have no signal: their writer tells (F2c).
+	ViewReadersScript.mark_changed(item)
 	_follow(4)
 	check_equal(_readers.followed - followed, 2, "only the changed item's two copies followed")
 	for view in [2, 3]:
@@ -172,6 +174,8 @@ func test_a_reader_gone_between_others_keeps_the_rest_followed() -> void:
 	first.z_index = 10
 	third.position = Vector2(9.0, 0.0)
 	fourth.modulate = Color(0.0, 1.0, 0.0, 1.0)
+	for told: CanvasItem in [first, third, fourth]:
+		ViewReadersScript.mark_changed(told)
 	_follow(4)
 	check_equal(_readers.items().size(), 3, "three readers left")
 	check_equal((_readers.copy_of(first, 3) as CanvasItem).z_index, 10, "the first's copies follow it")
@@ -179,6 +183,7 @@ func test_a_reader_gone_between_others_keeps_the_rest_followed() -> void:
 	check_equal((_readers.copy_of(fourth, 3) as CanvasItem).modulate, Color(0.0, 1.0, 0.0, 1.0), "and the fourth's")
 	# Set back to what an item showed before: followed again, not mistaken for another's.
 	third.position = Vector2.ZERO
+	ViewReadersScript.mark_changed(third)
 	_follow(4)
 	check_equal((_readers.copy_of(third, 3) as Node2D).position, Vector2.ZERO, "the third's back in place")
 	var followed: int = _readers.followed
@@ -233,6 +238,7 @@ func _gone_between(place: bool) -> void:
 	else:
 		made[0].modulate = colors[1]
 		made[0].self_modulate = colors[1]
+	ViewReadersScript.mark_changed(made[0])
 	_follow(4)
 	var copy := _readers.copy_of(made[0], 3) as Node2D
 	check_equal(copy.position, places[1] if place else places[0], "the first's copy at the first's place")
@@ -285,21 +291,26 @@ func test_random_changes_leave_what_the_full_follow_leaves() -> void:
 			1:
 				if item != null:
 					item.z_index = dice.randi_range(-3, 3)
+					ViewReadersScript.mark_changed(item)
 			2:
 				if item != null:
 					item.position = Vector2(float(dice.randi_range(-2, 2)), 0.0)
+					ViewReadersScript.mark_changed(item)
 			3:
 				if item != null:
 					item.modulate = Color(float(dice.randi_range(0, 1)), 1.0, 1.0, 1.0)
+					ViewReadersScript.mark_changed(item)
 			4:
 				if item != null:
 					item.self_modulate = Color(1.0, float(dice.randi_range(0, 1)), 1.0, 1.0)
+					ViewReadersScript.mark_changed(item)
 			5:
 				if item != null:
 					item.visible = not item.visible
 			6:
 				if item != null:
 					item.multimesh = meshes[dice.randi_range(0, 1)]
+					ViewReadersScript.mark_changed(item)
 			7:
 				ViewReadersScript.set_uniform(_material, &"sim_time", float(dice.randi_range(0, 3)))
 			8:
@@ -348,3 +359,130 @@ func test_a_control_reader_s_copies_follow_its_place_and_size() -> void:
 	var followed: int = _readers.followed
 	_follow(4)
 	check_equal(_readers.followed, followed, "then rests")
+
+
+## Only the items told changed are looked at (the perf plan's F2c): a frame where nothing is told
+## looks at none, whatever the views.
+func test_a_frame_with_nothing_told_looks_at_no_item() -> void:
+	for k in 6:
+		_item(k)
+	_follow(4)
+	var looked: int = _readers.looked_at
+	_follow(4)
+	_follow(4)
+	check_equal(_readers.looked_at, looked, "nothing told: no item looked at")
+	_follow(3)
+	check_equal(_readers.looked_at - looked, 6, "the views drawn changed: every item looked at once")
+
+
+## Every kind of change reaches the copies: those with a signal of their own by themselves (visible,
+## a sprite's texture, a control's place and size, the order among siblings), the rest (place, z,
+## top level, colours, material, MultiMesh) once told by `mark_changed`, as their writers do; a
+## change of those untold is not followed (the contract `cover_flat.gd` and `placed_motes.gd` keep).
+func test_every_kind_of_change_is_caught() -> void:
+	var batch: MultiMeshInstance2D = _item()
+	var sprite := Sprite2D.new()
+	sprite.material = _material
+	_holder.add_child(sprite)
+	_readers.take(sprite)
+	var rect := ColorRect.new()
+	rect.material = _material
+	_holder.add_child(rect)
+	_readers.take(rect)
+	_follow(4)
+	var by_signal: Array[Callable] = [
+		func() -> void: batch.texture = PlaceholderTexture2D.new(),
+		func() -> void: sprite.texture = PlaceholderTexture2D.new(),
+		func() -> void: rect.position += Vector2(3.0, 1.0),
+		func() -> void: rect.size += Vector2(2.0, 5.0),
+		func() -> void: _holder.move_child(sprite, 0),
+		func() -> void: batch.visible = false,
+		func() -> void: batch.visible = true,
+	]
+	for k in by_signal.size():
+		by_signal[k].call()
+		_follow(4)
+		check_equal(_check_followed_all(), 0, "a change with a signal of its own (%d) reaches the copies untold" % k)
+	var other := ShaderMaterial.new()
+	other.shader = preload("res://gameplay/feel/mist.gdshader")
+	_readers.watch(other, null)
+	var told: Array[Callable] = [
+		func() -> void: batch.position += Vector2(4.0, 0.0),
+		func() -> void: sprite.scale = Vector2(2.0, 2.0),
+		func() -> void: batch.z_index += 1,
+		func() -> void: batch.top_level = not batch.top_level,
+		func() -> void: batch.modulate = Color(0.5, 1.0, 1.0, 1.0),
+		func() -> void: batch.self_modulate = Color(1.0, 0.5, 1.0, 1.0),
+		func() -> void: batch.multimesh = BatchesScript.multimesh(),
+		func() -> void: sprite.material = other,
+	]
+	for k in told.size():
+		told[k].call()
+		_follow(4)
+		var untold: int = _check_followed_all()
+		check(untold > 0, "a change with no signal (%d) untold is not followed" % k)
+		for item: CanvasItem in [batch, sprite, rect]:
+			ViewReadersScript.mark_changed(item)
+		_follow(4)
+		check_equal(_check_followed_all(), 0, "and once told it reaches the copies (%d)" % k)
+
+
+## How many copies of the views drawn (4) differ from their items: place, z, top level, colours,
+## material's shader, MultiMesh, texture, a control's place and size, the place just after it.
+func _check_followed_all() -> int:
+	var wrong: int = 0
+	for item: CanvasItem in _readers.items():
+		for view in [2, 3]:
+			var copy: CanvasItem = _readers.copy_of(item, view)
+			if copy == null:
+				continue
+			if copy.visible != item.visible:
+				wrong += 1
+			if not item.visible:
+				# A hidden copy is not followed (as before F2c): it follows once its item is shown.
+				continue
+			if copy.z_index != item.z_index or copy.top_level != item.top_level or copy.modulate != item.modulate or copy.self_modulate != item.self_modulate:
+				wrong += 1
+			if (copy.material as ShaderMaterial) != _readers_material(item, view):
+				wrong += 1
+			if copy.get_index() != item.get_index() + view - ViewReadersScript.SHARED + 1:
+				wrong += 1
+			if item is Node2D and (copy as Node2D).transform != (item as Node2D).transform:
+				wrong += 1
+			if item is MultiMeshInstance2D and ((copy as MultiMeshInstance2D).multimesh != (item as MultiMeshInstance2D).multimesh or (copy as MultiMeshInstance2D).texture != (item as MultiMeshInstance2D).texture):
+				wrong += 1
+			if item is Sprite2D and (copy as Sprite2D).texture != (item as Sprite2D).texture:
+				wrong += 1
+			if item is Control and ((copy as Control).position != (item as Control).position or (copy as Control).size != (item as Control).size):
+				wrong += 1
+	return wrong
+
+
+## View `view`'s material for `item`'s (a copy's material is a copy of its item's, `light_view_id`
+## its view): read as what the readers hold for it.
+func _readers_material(item: CanvasItem, view: int) -> ShaderMaterial:
+	var copy: CanvasItem = _readers.copy_of(item, view)
+	var own := copy.material as ShaderMaterial
+	if own == null or own.shader != (item.material as ShaderMaterial).shader or int(own.get_shader_parameter(ViewReadersScript.VIEW_ID)) != view:
+		return null
+	return own
+
+
+## A reader let go, or every one (`clear`), is heard no more: its signals and its parent's are
+## disconnected, and `mark_changed` reaches this object no more.
+func test_a_reader_let_go_is_heard_no_more() -> void:
+	var item: MultiMeshInstance2D = _item()
+	_follow(4)
+	check(item.visibility_changed.get_connections().size() > 0, "a reader's visibility is heard")
+	_readers.take(item)
+	var connections: int = item.visibility_changed.get_connections().size()
+	_readers.take(item)
+	check_equal(item.visibility_changed.get_connections().size(), connections, "taken again: not heard twice")
+	_readers.release(item)
+	check_equal(item.visibility_changed.get_connections().size(), 0, "let go: heard no more")
+	var heard: Callable = _readers._mark_children.bind(_holder)
+	check(_holder.child_order_changed.is_connected(heard), "its parent's order still heard while the readers watch")
+	_readers.clear()
+	check(not _holder.child_order_changed.is_connected(heard), "cleared: the parent heard no more")
+	check(not ViewReadersScript._watching.has(_readers), "and mark_changed reaches it no more")
+

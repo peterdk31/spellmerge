@@ -12,6 +12,7 @@ extends Node2D
 
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 
 ## Rows placed this frame (for tests and the owner's counts).
 var rows: int = 0
@@ -122,4 +123,6 @@ func _bind(pool: MotesScript) -> void:
 		add_child(_node)
 	if _node.material != pool.draw_material():
 		_node.material = pool.draw_material()
+		# A pool made anew: the light's copies of it a view follow (`ViewReaders`).
+		ViewReadersScript.mark_changed(_node)
 		_node.multimesh.mesh = pool.draw_quad()

@@ -224,8 +224,8 @@ func test_the_shaders_are_warmed_and_the_rect_reads_the_grid() -> void:
 	var shade: ShaderMaterial = light.apply.material as ShaderMaterial
 	light.follow()
 	check(shade.get_shader_parameter(&"light_grid") == light.grid.texture, "the rect reads the grid")
-	check(is_equal_approx(float(shade.get_shader_parameter(&"light_grid_cell")), light.grid.cell), "by its cell")
-	check(light.grid_smooth and bool(shade.get_shader_parameter(&"light_grid_smooth")), "smoothed by default (the owner's pick, 2026-11-21)")
+	check(is_equal_approx(float(light.global_value(SpellLightScript.GRID_CELL_UNIFORM)), light.grid.cell), "by its cell (a global uniform, every reader's)")
+	check(light.grid_smooth and bool(light.global_value(SpellLightScript.GRID_SMOOTH)), "smoothed by default (the owner's pick, 2026-11-21)")
 	check_equal(light.grid.cell, SpellLightScript.GRID_CELL, "at 8 px cells")
 	var ambient: Variant = shade.get_shader_parameter(&"ambient")
 	check(ambient == null or is_equal_approx(float(ambient), 1.0), "the ambient is 1.0 with no room: the room as it is")
@@ -651,10 +651,9 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	for view: SubViewport in [first, second]:
 		view.size = Vector2i(320, 360)
 		root.add_child(view)
-	var apply := light.apply.material as ShaderMaterial
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE * 2)
 	check_equal(light.grid.cell, SpellLightScript.SPLIT_CHEAP_CELL, "split and asked: coarser cells")
-	check(is_equal_approx(float(apply.get_shader_parameter(&"light_grid_cell")), SpellLightScript.SPLIT_CHEAP_CELL), "handed to the readers")
+	check(is_equal_approx(float(light.global_value(SpellLightScript.GRID_CELL_UNIFORM)), SpellLightScript.SPLIT_CHEAP_CELL), "handed to the readers")
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)
 	check_equal(light.grid.cell, SpellLightScript.GRID_CELL, "frames fast again: the cell set")
 	light.use_views([] as Array[Viewport], SpellLightScript.DOWNSCALE * 2)
@@ -667,7 +666,7 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	check_equal(light.grid.cell, SpellLightScript.SPLIT_CHEAP_CELL, "set while split: still 16 px")
 	light.set_grid_cell(12.0)
 	light.follow()
-	var size := apply.get_shader_parameter(&"light_grid_size_0") as Vector4
+	var size := light.global_value(SpellLightScript.GRID_SIZES[0]) as Vector4
 	check_equal(Vector2(size.x, size.y), Vector2(light.grid.view_size[0], light.grid.view_size[1]), "the readers' grid refitted to the coarser cells")
 	check(size.x > 0.0 and size.x <= ceilf(320.0 / SpellLightScript.SPLIT_CHEAP_CELL) + 2.0, "a view's columns in 16 px cells")
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)

@@ -552,6 +552,9 @@ func downed_mate() -> Actor:
 	var count: int = table.open_ids(_open_ids)
 	var best: Actor = null
 	var best_far: float = INF
+	# The places read once for the loop (the body table's rows: an Actor's row is its place).
+	var here: Vector2 = actor.place()
+	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
 		if id == actor.id or table.team_of(id) != team:
@@ -559,7 +562,7 @@ func downed_mate() -> Actor:
 		var mate: Actor = table.node_of(id) as Actor
 		if mate == null or not mate.is_inside_tree() or not mate.is_downed() or mate.is_dying():
 			continue
-		var far: float = actor.place().distance_squared_to(mate.place())
+		var far: float = here.distance_squared_to(places[id])
 		if far < best_far:
 			best = mate
 			best_far = far
@@ -1174,6 +1177,8 @@ func _longest_ago_foe() -> Node2D:
 	var best: Node2D = null
 	var best_at: float = INF
 	var best_far: float = INF
+	var here: Vector2 = actor.place()
+	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
 		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
@@ -1187,7 +1192,8 @@ func _longest_ago_foe() -> Node2D:
 			if _aimed_keys[i] == key and key != 0:
 				at = _aimed_at[i]
 				break
-		var far: float = actor.place().distance_squared_to(Actor.place_of(node))
+		# An Actor's place is its row; a plain body's, its node's.
+		var far: float = here.distance_squared_to(places[id] if node is Actor else Actor.place_of(node))
 		if at < best_at or (at == best_at and far < best_far):
 			best = node
 			best_at = at

@@ -49,11 +49,12 @@ func want(brain: AIBrain) -> float:
 	var weakest: int = NONE
 	var lowest: float = INF
 	var weighed: bool = false
+	var here: Vector2 = actor.place()
 	for at in sight.count:
 		var stack: ItemStack = sight.stacks[at]
 		if stack == null or not brain.profile.takes.has(stack.kind):
 			continue
-		if sight.in_reach[at] == 0 and not AISight.line_clear(actor.projectiles, actor.place(), sight.places[at]):
+		if sight.in_reach[at] == 0 and not AISight.line_clear(actor.projectiles, here, sight.places[at]):
 			continue
 		var where: int = NONE
 		if ItemKinds.can(stack.kind, ItemKinds.HAND):

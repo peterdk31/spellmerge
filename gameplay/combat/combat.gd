@@ -479,18 +479,26 @@ func setup() -> void:
 ## extra damage is not foreseen, so a body may still take a shot or two after it dies. A body it
 ## cannot hurt, or whose health no hit takes (invincible), leaves the room unknown: every shot hits
 ## as it comes.
+##
+## The body is looked up once and each of its facts read once (perf plan H4a: 27 asks a tick at the
+## web's caps); the answer is `_can_hurt`'s, then `health_of`'s, as before.
 func _on_hit_room_asked(target: Node, room: HitRoom) -> void:
 	if room == null or target == null or not is_instance_valid(target) or spells == null:
 		return
 	var row: int = _row_of_node(target)
-	if row == ActorsScript.NONE or not _can_hurt(row):
+	if row == ActorsScript.NONE:
 		return
-	# A body whose health no hit takes (an invincible prop: the fountain, the hub's stones) is never
-	# killed by the pass, whatever its health says.
-	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).health != null and (_nodes[row] as Actor).health.invincible:
-		return
-	var health: float = health_of(target)
-	if health < 0.0:
+	var health: float = _health[row]
+	if _body[row] == BODY_ACTOR:
+		var kit: Actor = _nodes[row] as Actor
+		var life: Health = kit.health
+		# A body that cannot be hurt now (down, dying, depleted, protected), or whose health no hit
+		# takes (an invincible prop: the fountain, the hub's stones; or none at all), is never killed
+		# by the pass, whatever its health says.
+		if kit.is_down() or kit.is_dying() or life == null or life.is_depleted() or life.is_protected() or life.invincible:
+			return
+		health = life.health
+	elif health <= 0.0:
 		return
 	room.known = true
 	room.health = health

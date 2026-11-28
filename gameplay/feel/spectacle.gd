@@ -224,7 +224,7 @@ var _room_at: Vector2 = Vector2.ZERO
 ## and what it was laid with, by the same index. View only.
 var room_mists: Array[MistScript] = []
 ## Where the per-frame effects' independent pieces run (the rooms' mists, the light's views): on the
-## worker threads on the desktop, on this thread on the web (`feel_jobs.gd`; `Feel.set_effect_threads`).
+## worker threads where the build has them, the web's among them (`feel_jobs.gd`; `Feel.set_effect_threads`).
 var jobs: FeelJobsScript = FeelJobsScript.new()
 ## The fewest mists stepped in a frame that are parted on the threads (fewer on this one): a room's
 ## parting is about 0.05 ms, and handing a few to the workers cost more than it saved (measured

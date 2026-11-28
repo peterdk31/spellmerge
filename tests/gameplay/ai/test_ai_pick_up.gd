@@ -32,7 +32,7 @@ func before_each() -> void:
 	_looks = 0
 	_world.bus.ground_looked.connect(func(_actor: int, _feet: Vector2, _reach: float, _sight: GroundSight) -> void: _looks += 1)
 	# The wizard far off, so nothing draws the enemy into a fight.
-	_world.players[0].position = Vector2(4000.0, 4000.0)
+	_world.players[0].set_local_place(Vector2(4000.0, 4000.0))
 
 
 func after_each() -> void:
@@ -80,7 +80,7 @@ func test_an_enemy_beside_a_staff_walks_to_it_takes_it_and_casts_it() -> void:
 	check(item >= 0, "it lay there")
 	var casts: Array[int] = []
 	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void: casts.append(at))
-	_world.players[0].position = body.position + Vector2(80.0, 0.0)
+	_world.players[0].set_local_place(body.position + Vector2(80.0, 0.0))
 	_world.run(body, 40)
 	check(casts.has(0), "and casts it at the wizard")
 
@@ -193,7 +193,7 @@ func test_a_card_with_no_room_in_its_bag_does_not_keep_it_from_fighting() -> voi
 	_items.lay(ItemStack.card(&"heavy"), Vector2(10.0, 0.0))
 	var casts: Array[int] = []
 	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void: casts.append(at))
-	_world.players[0].position = Vector2(80.0, 0.0)
+	_world.players[0].set_local_place(Vector2(80.0, 0.0))
 	_world.run(body, 40)
 	check_equal(_items.lying().size(), 1, "the card still lies there")
 	check(not casts.is_empty(), "and it casts at the wizard")

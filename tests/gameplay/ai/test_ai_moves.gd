@@ -106,7 +106,7 @@ func before_each() -> void:
 	_wizard.projectiles = _projectiles
 	_wizard.spells = _spells
 	_wizard.actors = _actors
-	_wizard.position = Vector2(80.0, 0.0)
+	_wizard.set_local_place(Vector2(80.0, 0.0))
 	root.add_child(_wizard)
 	_wizard.ticking = false
 
@@ -143,7 +143,7 @@ func _enemy(data: EnemyBase, at: Vector2 = Vector2.ZERO) -> Actor:
 	enemy.spells = _spells
 	enemy.actors = _actors
 	root.add_child(enemy)
-	enemy.position = at
+	enemy.set_local_place(at)
 	_enemies.append(enemy)
 	return enemy
 
@@ -198,7 +198,7 @@ func test_a_teleport_jumps_at_once_and_stops_short_of_a_wall() -> void:
 	check(_finished.size() == 1 and _finished[0][0] == enemy.id and _finished[0][1] == &"teleport", "and says where at once, under its actor id")
 	_finished.clear()
 	var walled := _enemy(_data([&"teleport"]), Vector2(0.0, 100.0))
-	_wizard.position = Vector2(80.0, 100.0)
+	_wizard.set_local_place(Vector2(80.0, 100.0))
 	_projectiles.set_walls([Rect2(40.0, 80.0, 16.0, 60.0)] as Array[Rect2])
 	_run(_ai(walled).windup_time + 4.0 * STEP)
 	check(walled.position.x < 40.0 - walled.wall_radius() + 0.01, "it stops short of the wall, its body clear (%.2f)" % walled.position.x)

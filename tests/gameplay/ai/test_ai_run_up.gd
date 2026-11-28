@@ -72,7 +72,7 @@ func test_an_enemy_walks_round_a_pillar() -> void:
 	# Decision 36: the OB8 broom ground into pillars. A chaser with the pillar straight between.
 	fx.projectiles.set_footprint(PILLAR, Vector2(250.0, 200.0), Vector2(48.0, 48.0), 0.0)
 	var pillar := Rect2(226.0, 176.0, 48.0, 48.0)
-	fx.players[0].position = Vector2(420.0, 200.0)
+	fx.players[0].set_local_place(Vector2(420.0, 200.0))
 	var body: Actor = fx.imp(Vector2(120.0, 200.0), _unarmed())
 	var brain: AIBrain = Fixture.ai(body).brain
 	_walk(body, 2)
@@ -90,7 +90,7 @@ func test_an_enemy_walks_round_a_pillar() -> void:
 func test_a_staffed_enemy_flanks_a_pillar_in_its_line() -> void:
 	# The line of fire counts the pillar too: it walks round rather than shoot the pillar.
 	fx.projectiles.set_footprint(PILLAR, Vector2(250.0, 200.0), Vector2(48.0, 48.0), 0.0)
-	fx.players[0].position = Vector2(330.0, 200.0)
+	fx.players[0].set_local_place(Vector2(330.0, 200.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2(170.0, 200.0))
 	var brain: AIBrain = Fixture.ai(body).brain
 	_walk(body, 2)
@@ -106,7 +106,7 @@ func _dasher(cards: Array, speed: float = 120.0) -> EnemyBase:
 
 func test_a_long_move_runs_up_to_a_walls_foot_first() -> void:
 	# The target in the middle, the enemy close above it: its line down is short, across is long.
-	fx.players[0].position = Vector2(400.0, 200.0)
+	fx.players[0].set_local_place(Vector2(400.0, 200.0))
 	var body: Actor = fx.imp(Vector2(400.0, 60.0), _dasher([&"reach", &"reach", &"lumber", &"dash"]))
 	var brain: AIBrain = Fixture.ai(body).brain
 	_walk(body, 1)
@@ -132,7 +132,7 @@ func test_a_long_move_runs_up_to_a_walls_foot_first() -> void:
 
 
 func test_a_short_dash_needs_no_run_up() -> void:
-	fx.players[0].position = Vector2(400.0, 200.0)
+	fx.players[0].set_local_place(Vector2(400.0, 200.0))
 	var body: Actor = fx.imp(Vector2(330.0, 200.0), _dasher([&"dash"]))
 	_walk(body, 1)
 	var brain: AIBrain = Fixture.ai(body).brain
@@ -142,7 +142,7 @@ func test_a_short_dash_needs_no_run_up() -> void:
 
 func test_a_teleport_never_runs_up() -> void:
 	# A jump does not run along its line: only a move that does is worth a run-up.
-	fx.players[0].position = Vector2(400.0, 200.0)
+	fx.players[0].set_local_place(Vector2(400.0, 200.0))
 	var body: Actor = fx.imp(Vector2(400.0, 60.0), _dasher([&"reach", &"reach", &"teleport"]))
 	_walk(body, 1)
 	var sense: CastSense = body.caster.next_cast_sense(0)
@@ -153,7 +153,7 @@ func test_a_teleport_never_runs_up() -> void:
 func test_a_target_on_its_own_ground_is_in_line() -> void:
 	# Review of OB14: a body that cannot move lays its ground under its own feet; that ground never
 	# stands between an AI and it (else a dummy could never be shot at).
-	fx.players[0].position = Vector2(400.0, 200.0)
+	fx.players[0].set_local_place(Vector2(400.0, 200.0))
 	fx.projectiles.set_footprint(fx.players[0].id, Vector2(400.0, 200.0), Vector2(24.0, 24.0), 0.0)
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2(300.0, 200.0))
 	var brain: AIBrain = Fixture.ai(body).brain
@@ -170,7 +170,7 @@ func test_flanking_a_pillar_keeps_its_way_round() -> void:
 	# Review of OB14: the walk round ended at once when only ground blocked, and it decided again
 	# every step, its way flipping. It keeps a way for its REPOSITION_TIME and gets round.
 	fx.projectiles.set_footprint(PILLAR, Vector2(250.0, 200.0), Vector2(48.0, 48.0), 0.0)
-	fx.players[0].position = Vector2(330.0, 200.0)
+	fx.players[0].set_local_place(Vector2(330.0, 200.0))
 	var body: Actor = fx.staffed_enemy([[&"bolt"]], Vector2(170.0, 200.0))
 	var brain: AIBrain = Fixture.ai(body).brain
 	var changes: int = 0
@@ -193,7 +193,7 @@ func test_flanking_a_pillar_keeps_its_way_round() -> void:
 
 
 func test_a_run_up_gives_up_after_a_while() -> void:
-	fx.players[0].position = Vector2(400.0, 200.0)
+	fx.players[0].set_local_place(Vector2(400.0, 200.0))
 	var body: Actor = fx.imp(Vector2(400.0, 60.0), _dasher([&"reach", &"reach", &"lumber", &"dash"]))
 	var brain: AIBrain = Fixture.ai(body).brain
 	_walk(body, 1)

@@ -74,7 +74,7 @@ func _run(count: int) -> void:
 ## The first wizard's decoy at the origin, its wizard far off; null (a failure) if none was made.
 func _decoy() -> Actor:
 	_setup(1)
-	world.players[0].position = Vector2(-400.0, 0.0)
+	world.players[0].set_local_place(Vector2(-400.0, 0.0))
 	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
 	var decoy: Actor = entities.decoy_of(0)
 	check(decoy != null, "a decoy is made")
@@ -87,7 +87,7 @@ func _decoy() -> Actor:
 ## nearest, as any.
 func test_an_imp_nearer_the_decoy_chases_the_decoy() -> void:
 	_setup(1)
-	world.players[0].position = Vector2(60.0, 0.0)
+	world.players[0].set_local_place(Vector2(60.0, 0.0))
 	_spawn(0, EntitiesScript.DECOY, Vector2(-30.0, 0.0))
 	var imp: Actor = _imp(Vector2.ZERO)
 	_run(1)
@@ -97,7 +97,7 @@ func test_an_imp_nearer_the_decoy_chases_the_decoy() -> void:
 
 func test_a_nearer_wizard_is_chased_before_a_decoy_farther_off() -> void:
 	_setup(1)
-	world.players[0].position = Vector2(60.0, 0.0)
+	world.players[0].set_local_place(Vector2(60.0, 0.0))
 	_spawn(0, EntitiesScript.DECOY, Vector2(-150.0, 0.0))
 	var imp: Actor = _imp(Vector2(10.0, 0.0))
 	_run(1)
@@ -149,7 +149,7 @@ func test_a_decoy_whose_card_does_not_home_stands() -> void:
 ## A decoy 80 px from an imp, its wizard far off, shot at for 30 seconds; the decoy and the imp.
 func _shot_down() -> Array[Actor]:
 	_setup(1)
-	world.players[0].position = Vector2(5000.0, 0.0)
+	world.players[0].set_local_place(Vector2(5000.0, 0.0))
 	_spawn(0, EntitiesScript.DECOY, Vector2(80.0, 0.0), 60.0)
 	var decoy: Actor = entities.decoy_of(0)
 	var imp: Actor = _imp(Vector2.ZERO)
@@ -333,7 +333,7 @@ func test_a_decoy_placed_again_aims_the_way_it_was_placed() -> void:
 	world.bus.entity_end_requested.emit(0, TAG)
 	world.enemies.erase(imp)
 	imp.free()
-	world.players[0].position = Vector2(400.0, 0.0)
+	world.players[0].set_local_place(Vector2(400.0, 0.0))
 	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
 	_run(2)
 	decoy = entities.decoy_of(0)
@@ -349,7 +349,7 @@ func test_a_decoy_placed_again_aims_the_way_it_was_placed() -> void:
 func _familiar() -> Node2D:
 	_setup(1)
 	var wizard: Node2D = world.players[0]
-	wizard.position = Vector2(100.0, 100.0)
+	wizard.set_local_place(Vector2(100.0, 100.0))
 	_spawn(0, EntitiesScript.FAMILIAR, wizard.position + Vector2(30.0, 0.0))
 	return wizard
 
@@ -372,7 +372,7 @@ func test_a_familiar_turns_round_its_wizard() -> void:
 func test_a_familiar_follows_its_wizard() -> void:
 	var wizard: Node2D = _familiar()
 	_run(8)
-	wizard.position += Vector2(200.0, 0.0)
+	wizard.set_local_place(wizard.position + Vector2(200.0, 0.0))
 	_run(1)
 	var moved: Vector2 = entities.positions_of(0, TAG)[0]
 	check(is_equal_approx(moved.distance_to(wizard.position + EntitiesScript.FAMILIAR_CENTRE), EntitiesScript.FAMILIAR_ORBIT), "it follows the wizard")
@@ -412,7 +412,7 @@ func test_a_familiar_is_drawn_flying_along_its_circle() -> void:
 ## is gone it circles where the shot was last. The shot's handle.
 func _familiar_of_a_shot() -> int:
 	_setup(1)
-	world.players[0].position = Vector2(-300.0, 0.0)
+	world.players[0].set_local_place(Vector2(-300.0, 0.0))
 	var shot: int = world.projectiles.spawn(0, Vector2(100.0, 0.0), Vector2(40.0, 0.0), 2.0, 2.0, 0)
 	world.bus.entity_spawn_requested.emit(0, EntitiesScript.FAMILIAR, Vector2(100.0, 0.0), 5.0, TAG, shot)
 	_run(10)

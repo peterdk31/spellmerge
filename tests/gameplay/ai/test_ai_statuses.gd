@@ -18,7 +18,7 @@ func after_each() -> void:
 
 
 func test_a_chilled_imp_walks_slower() -> void:
-	fx.players[0].position = Vector2(1000.0, 0.0)
+	fx.players[0].set_local_place(Vector2(1000.0, 0.0))
 	var free: Actor = fx.imp()
 	free.step(Fixture.STEP)
 	var normal: float = free.velocity.length()
@@ -30,7 +30,7 @@ func test_a_chilled_imp_walks_slower() -> void:
 
 
 func test_a_frozen_imp_stands_still() -> void:
-	fx.players[0].position = Vector2(1000.0, 0.0)
+	fx.players[0].set_local_place(Vector2(1000.0, 0.0))
 	var imp: Actor = fx.imp()
 	for i in 3:
 		fx.combat.apply_status(0, imp, &"chill", 3.0, 50.0)

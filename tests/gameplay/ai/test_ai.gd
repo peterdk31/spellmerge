@@ -109,7 +109,7 @@ func test_its_shot_leaves_from_its_body_not_its_feet() -> void:
 
 func test_it_chases_the_one_player_closer() -> void:
 	_world(1)
-	_players()[0].position = Vector2(300.0, 0.0)
+	_players()[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp()
 	var start: float = imp.position.distance_to(_players()[0].position)
 	fx.run(imp, 8)
@@ -119,7 +119,7 @@ func test_it_chases_the_one_player_closer() -> void:
 
 func test_it_walks_straight_at_its_move_speed() -> void:
 	_world(1)
-	_players()[0].position = Vector2(300.0, 0.0)
+	_players()[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp()
 	fx.run(imp, 8)
 	check(is_equal_approx(imp.position.x, ImpData.move_speed * STEP * 8.0), "it walked at move_speed along x")
@@ -128,7 +128,7 @@ func test_it_walks_straight_at_its_move_speed() -> void:
 
 func test_from_afar_it_chases_without_attacking() -> void:
 	_world(1)
-	_players()[0].position = Vector2(300.0, 0.0)
+	_players()[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp()
 	fx.run(imp, 8)
 	check_equal(_ai(imp).state, AIController.State.CHASE, "still chasing, not attacking, from afar")
@@ -144,7 +144,7 @@ func test_with_no_player_it_stands_still() -> void:
 
 func test_knockback_is_added_to_the_chase() -> void:
 	_world(1)
-	_players()[0].position = Vector2(500.0, 0.0)
+	_players()[0].set_local_place(Vector2(500.0, 0.0))
 	var imp: Actor = fx.imp()
 	fx.combat.hit(0, imp, 1, Vector2.LEFT, 100.0)
 	imp.step(STEP)
@@ -153,7 +153,7 @@ func test_knockback_is_added_to_the_chase() -> void:
 
 func test_the_imp_is_registered_in_combat_with_its_health() -> void:
 	_world(1)
-	_players()[0].position = Vector2(500.0, 0.0)
+	_players()[0].set_local_place(Vector2(500.0, 0.0))
 	var imp: Actor = fx.imp()
 	fx.combat.hit(0, imp, 1, Vector2.LEFT, 100.0)
 	check_equal(fx.combat.health_of(imp), ImpData.max_health - 1, "Combat keeps the imp's health")
@@ -165,10 +165,10 @@ func test_the_imp_is_registered_in_combat_with_its_health() -> void:
 ## it walks.
 func _four_far() -> void:
 	_world(4)
-	_players()[0].position = Vector2(1000.0, 0.0)
-	_players()[1].position = Vector2(0.0, 800.0)
-	_players()[2].position = Vector2(-400.0, 0.0)
-	_players()[3].position = Vector2(0.0, -600.0)
+	_players()[0].set_local_place(Vector2(1000.0, 0.0))
+	_players()[1].set_local_place(Vector2(0.0, 800.0))
+	_players()[2].set_local_place(Vector2(-400.0, 0.0))
+	_players()[3].set_local_place(Vector2(0.0, -600.0))
 
 
 func test_it_walks_toward_the_nearest_of_four() -> void:
@@ -183,7 +183,7 @@ func test_it_retargets_the_nearest_after_its_target_moves_away() -> void:
 	_four_far()
 	var imp: Actor = fx.imp()
 	imp.step(STEP)
-	_players()[2].position = Vector2(900.0, 900.0)
+	_players()[2].set_local_place(Vector2(900.0, 900.0))
 	fx.run(imp, int(AIController.RETARGET_TIME / STEP) + 1)
 	check(_ai(imp).target == _players()[3], "after player 2 moves away it retargets the nearest, player 3")
 
@@ -201,7 +201,7 @@ func test_it_finds_the_nearest_in_every_ring() -> void:
 	]
 	for row: Array in cases:
 		for index in 3:
-			_players()[index].position = row[index]
+			_players()[index].set_local_place(row[index])
 		fx.projectiles.step(STEP)
 		var imp: Actor = fx.imp()
 		imp.step(STEP)
@@ -214,8 +214,8 @@ func test_each_of_four_players_is_chased_when_nearest() -> void:
 	for chosen in 4:
 		_world(4)
 		for index in 4:
-			_players()[index].position = Vector2(2000.0, 2000.0)
-		_players()[chosen].position = Vector2(100.0, 0.0)
+			_players()[index].set_local_place(Vector2(2000.0, 2000.0))
+		_players()[chosen].set_local_place(Vector2(100.0, 0.0))
 		var imp: Actor = fx.imp()
 		imp.step(STEP)
 		check(_ai(imp).target == _players()[chosen], "player %d is chased when nearest" % chosen)
@@ -225,8 +225,8 @@ func test_each_of_four_players_is_chased_when_nearest() -> void:
 ## Two wizards: player 0 near, player 1 farther.
 func _near_and_far() -> void:
 	_world(2)
-	_players()[0].position = Vector2(100.0, 0.0)
-	_players()[1].position = Vector2(400.0, 0.0)
+	_players()[0].set_local_place(Vector2(100.0, 0.0))
+	_players()[1].set_local_place(Vector2(400.0, 0.0))
 
 
 func test_a_downed_player_is_skipped_for_a_farther_one() -> void:
@@ -262,7 +262,7 @@ func test_a_freed_player_is_dropped() -> void:
 ## Teams only aim: an imp never chases another enemy (an imp, a dummy), only another team.
 func test_another_enemy_beside_it_is_never_its_target() -> void:
 	_world(1)
-	_players()[0].position = Vector2(600.0, 0.0)
+	_players()[0].set_local_place(Vector2(600.0, 0.0))
 	var imp: Actor = fx.imp()
 	var other: Actor = fx.imp(Vector2(30.0, 0.0))
 	imp.step(STEP)
@@ -291,7 +291,7 @@ func test_with_nobody_standing_it_looks_only_every_retarget_time() -> void:
 ## heard, each [actor id, target, amount]. The imp is `fx.enemies[0]`.
 func _first_shot() -> Array:
 	_world(1)
-	_players()[0].position = Vector2(60.0, 0.0)
+	_players()[0].set_local_place(Vector2(60.0, 0.0))
 	var imp: Actor = fx.imp()
 	var damaged: Array = []
 	fx.bus.damage_dealt.connect(func(by: int, target: Node, amount: int, _at: Vector2) -> void:
@@ -324,11 +324,11 @@ func test_the_wizard_loses_the_damage_dealt() -> void:
 ## `offset` px from the wizard hits.
 func _hit_passing_at(offset: float) -> bool:
 	_world(1)
-	_players()[0].position = Vector2(60.0, 0.0)
+	_players()[0].set_local_place(Vector2(60.0, 0.0))
 	var imp: Actor = fx.imp()
 	imp.step(STEP)
 	fx.run(imp, int(_ai(imp).windup_time / STEP) + 1)
-	_players()[0].position = Vector2(60.0, offset)
+	_players()[0].set_local_place(Vector2(60.0, offset))
 	fx.run(imp, 20)
 	return _players()[0].health.health < _players()[0].health.max_health
 
@@ -345,7 +345,7 @@ func test_a_15_px_sidestep_clears_the_shot() -> void:
 ## An imp 60 px from the one wizard, run until its first shot has left.
 func _after_a_shot() -> AIController:
 	_world(1)
-	_players()[0].position = Vector2(60.0, 0.0)
+	_players()[0].set_local_place(Vector2(60.0, 0.0))
 	var imp: Actor = fx.imp()
 	fx.run(imp, int(_ai(imp).windup_time / STEP) + 2)
 	return _ai(imp)

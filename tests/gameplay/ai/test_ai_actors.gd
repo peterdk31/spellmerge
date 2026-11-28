@@ -66,7 +66,7 @@ func test_every_enemy_body_has_an_actor_id_and_closes_it_when_freed() -> void:
 
 
 func test_an_enemy_without_a_staff_only_chases_into_its_target() -> void:
-	fx.players[0].position = Vector2(60.0, 0.0)
+	fx.players[0].set_local_place(Vector2(60.0, 0.0))
 	var imp: Actor = fx.imp(Vector2.ZERO, _unarmed())
 	check(imp.caster == null, "no staff, no caster")
 	fx.run(imp, int(2.0 / Fixture.STEP))
@@ -78,7 +78,7 @@ func test_an_enemy_without_a_staff_only_chases_into_its_target() -> void:
 
 
 func test_an_imp_hurt_by_another_imp_turns_on_it_then_back_to_the_wizards() -> void:
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp(Vector2.ZERO, _broke())
 	var other: Actor = fx.imp(Vector2(-200.0, 0.0), _broke())
 	var ai: AIController = Fixture.ai(imp)
@@ -97,7 +97,7 @@ func test_an_imp_hurt_by_another_imp_turns_on_it_then_back_to_the_wizards() -> v
 
 
 func test_no_grudge_against_the_other_team_or_itself() -> void:
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp(Vector2.ZERO, _broke())
 	var ai: AIController = Fixture.ai(imp)
 	fx.run(imp, 1)
@@ -108,7 +108,7 @@ func test_no_grudge_against_the_other_team_or_itself() -> void:
 
 
 func test_a_grudge_ends_when_the_teammate_is_gone() -> void:
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp(Vector2.ZERO, _broke())
 	var other: Actor = fx.imp(Vector2(-200.0, 0.0), _broke())
 	var ai: AIController = Fixture.ai(imp)
@@ -152,7 +152,7 @@ func test_a_crowd_of_enemies_adds_no_listener_to_the_hit_events() -> void:
 
 
 func test_an_enemy_retargets_at_once_when_its_wizard_goes_down() -> void:
-	fx.players[0].position = Vector2(300.0, 0.0)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
 	var imp: Actor = fx.imp(Vector2.ZERO, _broke())
 	var ai: AIController = Fixture.ai(imp)
 	fx.run(imp, 1)

@@ -79,7 +79,7 @@ func before_each() -> void:
 	_wizard.projectiles = _projectiles
 	_wizard.spells = _spells
 	_wizard.actors = _actors
-	_wizard.position = Vector2(80.0, 0.0)
+	_wizard.set_local_place(Vector2(80.0, 0.0))
 	root.add_child(_wizard)
 	_wizard.ticking = false
 
@@ -116,7 +116,7 @@ func _enemy(data: EnemyBase, at: Vector2 = Vector2.ZERO) -> Actor:
 	enemy.spells = _spells
 	enemy.actors = _actors
 	root.add_child(enemy)
-	enemy.position = at
+	enemy.set_local_place(at)
 	_enemies.append(enemy)
 	return enemy
 
@@ -287,7 +287,7 @@ func test_a_cast_that_is_not_aimed_ignores_walls() -> void:
 ## states, walls included; as an ally it winds nothing up (enemies telegraph, allies don't: owner,
 ## 2026-11-01); `release` gives it back to its own AI, an enemy again.
 func test_an_enemy_driven_by_an_ai_of_the_players_team_is_a_minion() -> void:
-	_wizard.position = Vector2(-80.0, 0.0)
+	_wizard.set_local_place(Vector2(-80.0, 0.0))
 	var minion := _enemy(_data([&"bolt"], 100.0, 10.0), Vector2(0.0, 0.0))
 	var foe := _enemy(_data([&"bolt"], 0.0, 0.0), Vector2(70.0, 0.0))
 	var mind := AIController.new()

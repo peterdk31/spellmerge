@@ -124,7 +124,7 @@ func test_the_new_strays_attack_four_players() -> void:
 	for data in [STRAYS[3], STRAYS[4], STRAYS[5]]:
 		var world := AiFixture.new(root, 4)
 		for seat in 4:
-			world.players[seat].position = Vector2(60.0 + 20.0 * seat, 10.0 * seat)
+			world.players[seat].set_local_place(Vector2(60.0 + 20.0 * seat, 10.0 * seat))
 		var start: Array[Vector2] = []
 		for player in world.players:
 			start.append(player.position)
@@ -159,7 +159,7 @@ func test_the_new_strays_attack_four_players() -> void:
 func test_the_role_strays_cast_their_second_staff() -> void:
 	for data in [STRAYS[1], STRAYS[2], STRAYS[3], STRAYS[4]]:
 		var world := AiFixture.new(root, 1)
-		world.players[0].position = Vector2(90.0, 0.0)
+		world.players[0].set_local_place(Vector2(90.0, 0.0))
 		var body: Actor = world.enemy(data.scene, data, Vector2.ZERO)
 		# Only the Storm Fork is shot at: its wall is a guard. The others see no shot, so nothing
 		# but their role (the Bone Scepter's: low on health, a foe near) makes them cast.
@@ -216,7 +216,7 @@ func test_a_stray_plays_its_carriers_staff_animation() -> void:
 	var data := STRAYS[4].duplicate() as EnemyBase
 	data.staffs = [slammer]
 	var world := AiFixture.new(root, 1)
-	world.players[0].position = Vector2(20.0, 0.0)
+	world.players[0].set_local_place(Vector2(20.0, 0.0))
 	var body: Actor = world.enemy(data.scene, data, Vector2.ZERO)
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	var sprite := body.get_node(^"Sprite") as Sprite2D

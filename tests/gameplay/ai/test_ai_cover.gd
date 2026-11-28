@@ -50,7 +50,7 @@ func before_each() -> void:
 	_world.bus.room_built.emit(ROOM, 0, _layout())
 	_world.bus.room_entered.emit(ROOM, 0)
 	# The wizard far off unless a test puts it near.
-	_world.players[0].position = Vector2(4000.0, 4000.0)
+	_world.players[0].set_local_place(Vector2(4000.0, 4000.0))
 
 
 func after_each() -> void:
@@ -98,7 +98,7 @@ func _walker(at: Vector2, profile: AIProfile = null) -> Actor:
 	var body: Actor = data.scene.instantiate() as Actor
 	Fixture.ai(body).profile = profile if profile != null else Fixture.exact()
 	body.data = data
-	body.position = at
+	body.set_local_place(at)
 	_world.wire(body)
 	root.add_child(body)
 	body.ticking = false
@@ -169,7 +169,7 @@ func test_an_enemy_walks_round_burning_grass_to_its_target() -> void:
 	# A strip of fire two cells wide across its way, rows 3 to 18 (y 48 to 304), its target beyond.
 	_burn(14, 15, 3, 18)
 	var body: Actor = _walker(Vector2(120.0, 168.0))
-	_world.players[0].position = Vector2(360.0, 168.0)
+	_world.players[0].set_local_place(Vector2(360.0, 168.0))
 	var stepped_in: int = 0
 	var reached: bool = false
 	for i in 300:
@@ -187,7 +187,7 @@ func test_an_enemy_walks_round_burning_grass_to_its_target() -> void:
 
 func test_with_the_grass_at_rest_it_walks_straight_through() -> void:
 	var body: Actor = _walker(Vector2(120.0, 168.0))
-	_world.players[0].position = Vector2(360.0, 168.0)
+	_world.players[0].set_local_place(Vector2(360.0, 168.0))
 	var most_off: float = 0.0
 	for i in 120:
 		_world.run(body, 1)
@@ -214,7 +214,7 @@ func test_an_enemy_in_burning_grass_steps_out_with_no_target() -> void:
 func test_an_enemy_in_burning_grass_steps_out_before_it_fights() -> void:
 	_burn(10, 14, 8, 12)
 	var body: Actor = _world.staffed_enemy([[&"bolt"]], Vector2(200.0, 168.0))
-	_world.players[0].position = Vector2(300.0, 168.0)
+	_world.players[0].set_local_place(Vector2(300.0, 168.0))
 	var out_at: int = -1
 	for i in 32:
 		_world.run(body, 1)
@@ -234,7 +234,7 @@ func test_a_reckless_random_committed_enemy_steps_out_before_it_fights() -> void
 	reckless.randomness = 1.0
 	reckless.teamwork = 1.0
 	var body: Actor = _world.staffed_enemy([[&"bolt"]], Vector2(200.0, 168.0), reckless)
-	_world.players[0].position = Vector2(300.0, 168.0)
+	_world.players[0].set_local_place(Vector2(300.0, 168.0))
 	var brain: AIBrain = Fixture.ai(body).brain
 	var out_at: int = -1
 	for i in 32:
@@ -267,14 +267,14 @@ func test_the_count_of_harming_cells_follows_the_state_and_a_restore() -> void:
 func test_a_bot_steps_out_of_burning_grass() -> void:
 	_burn(10, 14, 8, 12)
 	var wizard: Actor = _world.players[0]
-	wizard.position = Vector2(200.0, 168.0)
+	wizard.set_local_place(Vector2(200.0, 168.0))
 	var brain := AIBrain.new()
 	brain.setup(wizard, BOT_PROFILE, 4111)
 	var intent := ActorIntent.new()
 	var out_at: int = -1
 	for i in 32:
 		brain.think(Fixture.STEP, intent)
-		wizard.position += intent.move.limit_length(1.0) * 80.0 * Fixture.STEP
+		wizard.set_local_place(wizard.position + intent.move.limit_length(1.0) * 80.0 * Fixture.STEP)
 		if not _burning_at(wizard.position):
 			out_at = i
 			break
@@ -284,7 +284,7 @@ func test_a_bot_steps_out_of_burning_grass() -> void:
 func test_ringed_by_fire_it_walks_on_as_it_would() -> void:
 	_burn(0, 28, 0, 18)
 	var body: Actor = _walker(Vector2(120.0, 168.0))
-	_world.players[0].position = Vector2(360.0, 168.0)
+	_world.players[0].set_local_place(Vector2(360.0, 168.0))
 	_world.run(body, 4)
 	check(body.position.x > 120.0, "it walks on toward its target")
 	check(absf(body.position.y - 168.0) < 0.5, "no way out, no turn")

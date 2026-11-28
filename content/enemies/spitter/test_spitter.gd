@@ -77,7 +77,7 @@ func test_it_joins_the_crypt_pool_as_a_mid_strength_enemy() -> void:
 ## Four seconds of a Spitter with the player `distance` px to its right: when it first telegraphed,
 ## when the player was first hurt, how many casts it pressed while it held, and the most it held.
 func _fight(distance: float, seconds: float = 4.0) -> Dictionary:
-	_world.players[0].position = Vector2(distance, 0.0)
+	_world.players[0].set_local_place(Vector2(distance, 0.0))
 	var body: Actor = _spitter()
 	var mind: AIController = AiFixture.ai(body)
 	var hurt_at: float = -1.0
@@ -119,7 +119,7 @@ func test_it_telegraphs_before_its_spray_hurts() -> void:
 func test_every_pour_comes_after_a_telegraph() -> void:
 	# The review, 2026-11-16: a held spray skips its staff's wind-up, so each attack must start with a
 	# press that winds up whole: every hold is right after a telegraph.
-	_world.players[0].position = Vector2(55.0, 0.0)
+	_world.players[0].set_local_place(Vector2(55.0, 0.0))
 	var body: Actor = _spitter()
 	var mind: AIController = AiFixture.ai(body)
 	var holds: int = 0
@@ -161,7 +161,7 @@ func test_it_walks_in_to_spray_range() -> void:
 
 
 func test_it_backs_off_to_spray_range() -> void:
-	_world.players[0].position = Vector2(12.0, 0.0)
+	_world.players[0].set_local_place(Vector2(12.0, 0.0))
 	var body: Actor = _spitter()
 	var farthest: float = 0.0
 	for step in int(3.0 / AiFixture.STEP):
@@ -172,7 +172,7 @@ func test_it_backs_off_to_spray_range() -> void:
 
 
 func test_its_telegraph_widens_to_its_cone() -> void:
-	_world.players[0].position = Vector2(55.0, 0.0)
+	_world.players[0].set_local_place(Vector2(55.0, 0.0))
 	var body: Actor = _spitter()
 	_world.with_feel()
 	var lane: Sprite2D = null

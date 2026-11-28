@@ -157,7 +157,7 @@ func _moments_body() -> Actor:
 func test_a_wind_up_holds_its_scrape_until_the_cast_leaves() -> void:
 	var feel: FeelScript = _world()
 	var body: Actor = _moments_body()
-	fx.players[0].position = Vector2(120.0, 0.0)
+	fx.players[0].set_local_place(Vector2(120.0, 0.0))
 	var sounds: HeldSoundsScript = feel.held_sounds()
 	var held: bool = false
 	for i in 12:

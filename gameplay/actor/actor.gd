@@ -401,6 +401,9 @@ func set_local_place(at: Vector2) -> void:
 func state_position() -> Vector2:
 	if id == ActorsScript.NONE or actors == null:
 		return position
+	if global_position == actors.places[id]:
+		# The node shows its row (after every tick, `show_places`): its own bits under its parent.
+		return position
 	var parent := get_parent() as CanvasItem
 	if parent == null or parent.get_global_transform() == Transform2D.IDENTITY:
 		return actors.places[id]

@@ -203,7 +203,7 @@ func step(delta: float) -> void:
 			continue
 		var base: StaffBase = staffs[at] if at < staffs.size() and staffs[at] != null else _staff_or_plain()
 		_mana[at] = minf(_mana[at] + base.mana_regen * delta, base.max_mana)
-	if actor.global_position != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
+	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
 		# Only when the body moved, turned or showed another staff: the systems still hold what
 		# was sent (performance pass, 2026-10-28).
 		_push_place()
@@ -278,7 +278,7 @@ func sigil_holds(at: int) -> bool:
 				if actor.health != null and actor.health.max_health > 0.0 and actor.health.health < amounts[i] * actor.health.max_health:
 					return true
 			&"close":
-				if actor.projectiles != null and actor.actors != null and actor.projectiles.has_foe_near(actor.global_position + actor.body_offset, amounts[i], SpellsScript.HITS, actor.actors.team_of(actor.id), true):
+				if actor.projectiles != null and actor.actors != null and actor.projectiles.has_foe_near(actor.place() + actor.body_offset, amounts[i], SpellsScript.HITS, actor.actors.team_of(actor.id), true):
 					return true
 	return false
 
@@ -324,7 +324,7 @@ static func _as_held(value: float) -> float:
 func _push_place() -> void:
 	# `actor.aim_pivot()` and `actor.muzzle_position()` written out, each read once: a moving body
 	# sends its place every step (the bodies' step, performance pass 2026-11-28); the same sums.
-	var feet: Vector2 = actor.global_position
+	var feet: Vector2 = actor.place()
 	var anchor: Vector2 = feet + actor.body_offset
 	var aim: Vector2 = actor.aim
 	var pivot: Vector2 = feet + actor.hand_offset
@@ -361,7 +361,7 @@ func _push_place_again() -> void:
 func _origin() -> Vector2:
 	var tip: Vector2 = actor.muzzle_position()
 	if actor.projectiles != null:
-		return actor.projectiles.grid().clip_to_walls(actor.global_position, tip)
+		return actor.projectiles.grid().clip_to_walls(actor.place(), tip)
 	return tip
 
 

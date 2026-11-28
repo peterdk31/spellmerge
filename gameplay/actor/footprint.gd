@@ -87,6 +87,6 @@ func _lay() -> void:
 	if actor == null or actor.mover != null or actor.projectiles == null or actor.id == ActorsScript.NONE or not actor.is_inside_tree():
 		return
 	if solid:
-		actor.projectiles.grid().set_footprint(actor.id, actor.global_position + offset, size, radius)
+		actor.projectiles.grid().set_footprint(actor.id, actor.place() + offset, size, radius)
 	else:
 		actor.projectiles.grid().set_footprint(actor.id, Vector2.ZERO, Vector2.ZERO, 0.0)

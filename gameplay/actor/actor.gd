@@ -649,7 +649,7 @@ func rest_leaf() -> Variant:
 func move(delta: float) -> void:
 	if delta <= 0.0 or mover == null:
 		return
-	var from: Vector2 = global_position
+	var from: Vector2 = place()
 	var motion: Vector2 = velocity * delta
 	var unhindered: Vector2 = from + motion
 	var to: Vector2 = unhindered
@@ -676,7 +676,7 @@ func move(delta: float) -> void:
 		velocity = (to - from) / delta
 	if holes:
 		_check_ground(crossed, found)
-	if grid != null and global_position == to:
+	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
 		room = place
 	else:
@@ -695,7 +695,7 @@ func find_room() -> void:
 ## `find_room` with the grid already asked for (null: no projectile manager).
 func _find_room_in(grid: RoomGrid) -> void:
 	if grid != null and grid.places() > 0:
-		room = grid.place_at(global_position)
+		room = grid.place_at(place())
 	else:
 		room = RoomGrid.NO_PLACE
 
@@ -708,7 +708,7 @@ func _find_room_in(grid: RoomGrid) -> void:
 func _check_ground(crossed: bool, found: int) -> void:
 	if fall_left > 0.0 or _dying or _leaving:
 		return
-	var at: Vector2 = global_position
+	var at: Vector2 = place()
 	if found == RoomGrid.WALKED_OVER_HOLE:
 		if crossed or _hold_shown or mover.is_moving():
 			return
@@ -734,7 +734,7 @@ func never_falls() -> bool:
 ## decision 10): a body in a sealed room is stopped at its mouths as at walls, downed or standing; a
 ## wizard outside walks in (the seal is one way).
 func passes_mouths() -> bool:
-	return controller != null and controller.seat >= 0 and (projectiles == null or not projectiles.grid().sealed_at(global_position))
+	return controller != null and controller.seat >= 0 and (projectiles == null or not projectiles.grid().sealed_at(place()))
 
 
 ## True for a body that comes back from a fall (a wizard: a seat's own body); anything else dies of it.
@@ -766,7 +766,7 @@ func _land() -> void:
 		return
 	var at: Vector2 = ground
 	if not has_ground:
-		at = projectiles.grid().nearest_ground(global_position, wall_radius()) if projectiles != null else global_position
+		at = projectiles.grid().nearest_ground(place(), wall_radius()) if projectiles != null else place()
 	set_place(at)
 	fell_by = ActorsScript.NONE
 	if combat != null:
@@ -855,7 +855,7 @@ func placed() -> void:
 func _touch() -> void:
 	if id == ActorsScript.NONE or is_down() or _dying or _leaving:
 		return
-	var found: int = actors.touching(global_position, wall_radius(), _touching)
+	var found: int = actors.touching(place(), wall_radius(), _touching)
 	for i in found:
 		if _dying or _leaving:
 			# What a touched prop did ended this body (its blast): it touches no more.
@@ -1013,7 +1013,7 @@ func release() -> void:
 
 ## The hand: the point the aim, the staff and the shot line up from.
 func aim_pivot() -> Vector2:
-	return global_position + hand_offset
+	return place() + hand_offset
 
 
 ## Where spells start: the staff tip, `reach()` from the hand along the aim.

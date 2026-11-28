@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
-## Feel's hit, damage and death looks read from the projectile manager's hit table once a drawn
-## frame (perf plan H2): the events of a row (`HitTable.told`) are left to the rows, which Feel
+## Feel's hit, damage, death, reaction and arc looks read from the projectile manager's hit table
+## once a drawn frame (perf plan H2, H3d): the events of a row (`HitTable.told`) are left to the
+## rows, which Feel
 ## shows at its step's start as their events showed before, in the order sent, every tick's since
 ## the last step, with what each row took from its body while it was there (a killed body is gone
 ## by the frame). A hand-sent event (no row) is still shown at once. The rows are written here as
@@ -130,3 +131,89 @@ func test_a_hand_sent_hit_still_shows_at_once() -> void:
 	bus.damage_dealt.emit(0, enemy, 5, enemy.global_position)
 	check_equal(feel.flashes_of(&"spray"), 1, "no row stands for it: shown as it is heard")
 	enemy.free()
+
+
+## A reaction as Combat sends it (perf plan H3d): its row, then `reaction_triggered` while it is told.
+func _reaction(caster: int, id: StringName, at: Vector2) -> void:
+	var table: HitTable = mgr.hit_table
+	table.told = table.write_reaction(caster, id, at, -1, 0, 0)
+	bus.reaction_triggered.emit(caster, id, at, -1)
+	table.told = -1
+
+
+## A discharge's arc as Combat sends it: its row, then `discharge_arc` while it is told.
+func _arc(caster: int, from: Vector2, to: Vector2) -> void:
+	var table: HitTable = mgr.hit_table
+	table.told = table.write_arc(caster, from, to)
+	bus.discharge_arc.emit(caster, from, to)
+	table.told = -1
+
+
+func test_a_reaction_row_shows_at_the_step_as_its_event_did() -> void:
+	_reaction(0, &"shatter", Vector2(10.0, 20.0))
+	check_equal(feel.flashes_of(&"puff"), 0, "nothing in the tick")
+	check_equal(feel.live_labels(), 0, "no name in the tick")
+	feel.step(FRAME)
+	check_equal(feel.flashes_of(&"puff"), 1, "a puff at the step")
+	check_equal(feel.flashes_of(&"ring_out"), 1, "and a ring")
+	check((feel.flash_info(&"puff")["at"] as Vector2).is_equal_approx(Vector2(10.0, 20.0)), "where it happened")
+	check_equal(feel.live_labels(), 1, "and its name")
+
+
+func test_a_reaction_row_shows_as_the_same_reaction_sent_by_hand() -> void:
+	bus.reaction_triggered.emit(1, &"flare", Vector2(40.0, 30.0), -1)
+	var by_hand: int = feel.live_flashes()
+	var hand_puff: Dictionary = feel.flash_info(&"puff")
+	feel.step(FRAME)
+	var other := own(FeelScript.new()) as FeelScript
+	var other_bus := own(EventsScript.new()) as EventsScript
+	var other_mgr := own(ManagerScript.new()) as ManagerScript
+	other_mgr.events = other_bus
+	other.events = other_bus
+	other.actors = actors
+	other.drive_engine = false
+	other.preset = feel.preset
+	other.projectiles = other_mgr
+	root.add_child(other)
+	var table: HitTable = other_mgr.hit_table
+	table.told = table.write_reaction(1, &"flare", Vector2(40.0, 30.0), -1, 0, 0)
+	other_bus.reaction_triggered.emit(1, &"flare", Vector2(40.0, 30.0), -1)
+	table.told = -1
+	check_equal(other.live_flashes(), 0, "the row's waits for the step")
+	other.step(FRAME)
+	check_equal(other.live_flashes(), by_hand, "the same flashes")
+	check_equal(other.flash_info(&"puff")["core"], hand_puff["core"], "in the same colour")
+	check_equal(other.live_labels(), 1, "and its name")
+
+
+func test_an_arc_row_shows_at_the_step() -> void:
+	_arc(0, Vector2(10.0, 20.0), Vector2(60.0, 20.0))
+	check_equal(feel.live_flashes(), 0, "nothing in the tick")
+	feel.step(FRAME)
+	check(feel.live_flashes() > 0, "the arc at the step")
+
+
+func test_a_hand_sent_reaction_and_arc_still_show_at_once() -> void:
+	bus.reaction_triggered.emit(0, &"shatter", Vector2(10.0, 20.0), -1)
+	check_equal(feel.flashes_of(&"puff"), 1, "no row stands for the reaction: shown as it is heard")
+	var before: int = feel.live_flashes()
+	bus.discharge_arc.emit(0, Vector2(10.0, 20.0), Vector2(60.0, 20.0))
+	check(feel.live_flashes() > before, "nor for the arc")
+
+
+## A reaction row's cue takes the spell tag its shot had when it was told (the row's), not the
+## slot's at the frame: a later tick of the same frame may have ended the shot and spawned another
+## spell's in its slot (its cards' motes and marks are the reacting spell's).
+func test_a_reaction_row_s_cue_is_its_shot_s_spell_though_the_slot_is_another_s() -> void:
+	var first: int = 0x1234
+	var slot: int = mgr.spawn(0, Vector2(50.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, first)
+	var table: HitTable = mgr.hit_table
+	table.told = table.write_reaction(0, &"thaw", Vector2(50.0, 50.0), slot, mgr.get_tag_of(slot), mgr.get_look_of(slot))
+	bus.reaction_triggered.emit(0, &"thaw", Vector2(50.0, 50.0), slot)
+	table.told = -1
+	mgr.clear()
+	var again: int = mgr.spawn(1, Vector2(90.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 0x5678)
+	check_equal(again, slot, "the slot is another spell's shot's by the frame")
+	feel.step(FRAME)
+	check_equal(feel.flashes_of(&"puff"), 1, "the reaction shows at the step")
+	check_equal(feel._cue_contexts[0].tag, first, "with the spell it was told with")

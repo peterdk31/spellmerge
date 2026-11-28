@@ -178,3 +178,23 @@ func test_a_ray_hit_is_a_row_of_one_hit() -> void:
 	check_equal(table.rows, 1, "one row")
 	if table.rows == 1:
 		check(table.target[0] == a and table.count[0] == 1 and table.shot[0] == -1 and table.card[0] == &"beam", "one hit of a beam on the body, no shot")
+
+
+## A reaction's and an arc's rows (perf plan H3d) say what their looks need, on no body, and grow
+## with the table.
+func test_reaction_and_arc_rows_keep_their_looks_through_the_growth() -> void:
+	var table := HitTable.new()
+	var n: int = HitTable.FIRST_ROWS + 3
+	for i in n:
+		if i % 2 == 0:
+			check_equal(table.write_reaction(i, &"thaw", Vector2(i, 1.0), i, i * 7, i * 3), i, "a reaction row")
+		else:
+			check_equal(table.write_arc(i, Vector2(i, 2.0), Vector2(i, 9.0)), i, "an arc row")
+	var right: bool = true
+	for i in n:
+		right = right and table.caster[i] == i and table.target[i] == null and table.target_id[i] == 0
+		if i % 2 == 0:
+			right = right and table.kind[i] == HitTable.ROW_REACTION and table.reaction[i] == &"thaw" and table.shot[i] == i and table.tag[i] == i * 7 and table.look[i] == i * 3 and table.at[i] == Vector2(i, 1.0)
+		else:
+			right = right and table.kind[i] == HitTable.ROW_ARC and table.at[i] == Vector2(i, 2.0) and table.heading[i] == Vector2(i, 9.0)
+	check(right, "every row's columns kept")

@@ -4,7 +4,8 @@
 // Grid lighting (the owner's decision of 2026-11-21; docs/milestones/connected-biomes.md, "Grid
 // lighting"): the spell light worked out at each cell of a grid of world cells, on a LightGrid's
 // arrays in place (gameplay/feel/light_grid.gd, line by line, to the bit; light_grid.cpp). It keeps
-// nothing between calls but the names it reads members by (made once, `check_light_grid`), so each
+// nothing between calls but the names it reads members by (made once, `check_light_grid`) and its
+// `threads`, so each
 // grid can be filled on its own thread. View only, so it keeps `std::` maths, as MoteKernel does;
 // tests/gameplay/feel/test_light_grid.gd compares it with the GDScript byte for byte. Its bake and
 // clear run on spans of cells on `threads` threads (jobs.h; perf plan L1): every cell is its own,

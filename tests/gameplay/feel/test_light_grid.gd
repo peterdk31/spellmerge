@@ -244,6 +244,9 @@ func test_the_bake_and_the_clear_on_threads_are_the_gdscripts_to_the_byte() -> v
 		var native_grid: LightGridScript = _grid(LightGridScript.CELL_LEAST, true)
 		check(native_grid.use_native(true), "the kernel")
 		native_grid.kernel.set(&"threads", threads)
+		# A build without threads runs every span on one (jobs.h): the bytes are checked either way.
+		var width: int = int(native_grid.kernel.get(&"threads"))
+		check(width == threads or width == 1, "the kernel runs on %d threads (%d)" % [threads, width])
 		# Lit twice: the second frame's clear must leave nothing of the first's.
 		_light(native_grid)
 		_light(native_grid)

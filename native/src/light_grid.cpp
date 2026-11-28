@@ -597,8 +597,8 @@ void LightKernel::light_grid_beam(Object *grid, const PackedVector3Array &path, 
 
 namespace {
 // The cells a span of the bake or the clear takes, and the atlas's cells from which they run on
-// several threads (below, one thread's whole share costs less than waking a worker: at one view the
-// atlas is some 40,000 cells).
+// several threads (below, one thread's whole share costs less than waking a worker; one view's atlas,
+// some 40,000 cells in a biome, is past it).
 constexpr int64_t GRID_SPAN = 4096;
 constexpr int64_t GRID_THREADS_FROM = 16384;
 } // namespace

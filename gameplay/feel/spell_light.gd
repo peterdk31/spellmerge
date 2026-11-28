@@ -154,6 +154,9 @@ var fill_usec: int = 0
 ## Microseconds the readers' copies and views' materials took to follow (`ViewReaders.follow`), timed
 ## as `fill_usec` is. Read only.
 var readers_usec: int = 0
+## Microseconds the whole pre-draw took (`follow`: the spots, the grid, its views handed over and the
+## readers), timed as `fill_usec` is. Read only.
+var follow_usec: int = 0
 var profile_clock: Callable = Callable()
 ## How many times the spots' rows were written anew (`draw_spots`), for what moves them.
 var spots_written: int = 0
@@ -368,6 +371,7 @@ func release() -> void:
 ## each reader's copies a view following it (`readers`), and the grid worked out over each view's part of the world from every light handed
 ## over this frame (`_light_grid`), then handed to every reader.
 func follow() -> void:
+	var began: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	if _globals_by != get_instance_id():
 		_hand_globals()
 	if _spots_dirty and is_inside_tree():
@@ -391,6 +395,7 @@ func follow() -> void:
 	readers.follow(_views)
 	if profile_clock.is_valid():
 		readers_usec += int(profile_clock.call()) - since
+		follow_usec += int(profile_clock.call()) - began
 
 
 ## The part of the world `view` shows (x0, y0, x1, y1).

@@ -53,7 +53,7 @@ func want(brain: AIBrain) -> float:
 		var stack: ItemStack = sight.stacks[at]
 		if stack == null or not brain.profile.takes.has(stack.kind):
 			continue
-		if sight.in_reach[at] == 0 and not AISight.line_clear(actor.projectiles, actor.global_position, sight.places[at]):
+		if sight.in_reach[at] == 0 and not AISight.line_clear(actor.projectiles, actor.place(), sight.places[at]):
 			continue
 		var where: int = NONE
 		if ItemKinds.can(stack.kind, ItemKinds.HAND):

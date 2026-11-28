@@ -263,7 +263,7 @@ func step(delta: float) -> void:
 			continue
 		var decoy: Actor = _decoys[row]
 		decoy.tick_step(delta)
-		_position[row] = decoy.global_position
+		_position[row] = decoy.place()
 		if decoy.health != null and decoy.health.is_depleted():
 			_end(row, true)
 	queue_redraw()
@@ -417,7 +417,7 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 	decoy.set_local_place(at)
 	decoy.velocity = Vector2.ZERO
 	if body != null:
-		var from: Vector2 = at - (body.global_position if body.is_inside_tree() else body.position)
+		var from: Vector2 = at - (Actor.place_of(body) if body.is_inside_tree() else body.position)
 		if not from.is_zero_approx():
 			decoy.aim = from.normalized()
 	(decoy.get_node(^"Health") as Health).reset(DECOY_HEALTH)
@@ -578,7 +578,7 @@ func _end(row: int, announce: bool) -> void:
 				decoy.mover.stop()
 			else:
 				decoy.mover.drop()
-		_position[row] = decoy.global_position
+		_position[row] = decoy.place()
 		# Out of the tree: its id, hurt circle and caster close, and nothing aims at it any more.
 		remove_child(decoy)
 		# A familiar circling it stays where it ended.
@@ -675,7 +675,7 @@ func _ramp_of(actor: int) -> int:
 
 
 func _centre_of(wizard: Node2D) -> Vector2:
-	return (wizard.global_position if wizard.is_inside_tree() else wizard.position) + FAMILIAR_CENTRE
+	return (Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position) + FAMILIAR_CENTRE
 
 
 ## Write the live familiars into their batch: orbit shots flying along their circle (the bend of

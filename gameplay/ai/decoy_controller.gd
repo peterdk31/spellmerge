@@ -49,7 +49,7 @@ func think(actor: Actor, delta: float) -> void:
 		target = _pick(actor)
 	if target == null:
 		return
-	var to: Vector2 = target.global_position - actor.global_position
+	var to: Vector2 = Actor.place_of(target) - actor.place()
 	if to.is_zero_approx():
 		return
 	actor.intent.aim = to
@@ -63,7 +63,7 @@ func _pick(actor: Actor) -> Node2D:
 	var projectiles: ProjectilesScript = actor.projectiles
 	if nearest == null or projectiles == null:
 		return nearest
-	var from: Vector2 = actor.global_position + actor.body_offset
+	var from: Vector2 = actor.place() + actor.body_offset
 	if AISight.line_clear(projectiles, from, projectiles.nearest_point):
 		return nearest
 	for ring: float in AIBrain.LOOKS:

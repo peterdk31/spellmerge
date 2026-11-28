@@ -44,7 +44,7 @@ func want(brain: AIBrain) -> float:
 	if brain.threat_time >= 0.0 and brain.threat_time < AIBrain.URGENT_TIME:
 		return 0.0
 	var mate: Actor = brain.downed_mate()
-	if mate == null or brain.foe_within(mate.global_position + mate.body_offset, SAFE):
+	if mate == null or brain.foe_within(mate.place() + mate.body_offset, SAFE):
 		return 0.0
 	brain.memo[index] = float(mate.id)
 	return brain.profile.revives * (CLEAR if brain.target == null else FIGHTING)
@@ -55,8 +55,8 @@ func act(brain: AIBrain) -> void:
 	var mate: Actor = brain.actor.actors.node_of(who) as Actor if who >= 0 and brain.actor.actors != null else null
 	if mate == null:
 		return
-	var from: Vector2 = brain.actor.global_position
-	var to: Vector2 = mate.global_position
+	var from: Vector2 = brain.actor.place()
+	var to: Vector2 = mate.place()
 	if from.distance_to(to) <= NEAR:
 		# Beside it: stand (a point where it is, so a bot that presses on does not walk off).
 		brain.plan_move = AIBrain.Move.POINT

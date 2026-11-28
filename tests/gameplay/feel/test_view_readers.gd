@@ -486,3 +486,42 @@ func test_a_reader_let_go_is_heard_no_more() -> void:
 	check(not _holder.child_order_changed.is_connected(heard), "cleared: the parent heard no more")
 	check(not ViewReadersScript._watching.has(_readers), "and mark_changed reaches it no more")
 
+
+
+## A reader's parent and its copies freed before the readers let go of them (a test's or a room's
+## teardown before the light's `clear`): `clear` lets go of what is left and casts nothing freed
+## (#1020 printed "Trying to cast a freed object" there).
+func test_a_parent_and_copies_freed_before_clear_are_let_go_quietly() -> void:
+	var parent := Node2D.new()
+	root.add_child(parent)
+	var item := MultiMeshInstance2D.new()
+	item.material = _material
+	parent.add_child(item)
+	_readers.take(item)
+	_follow(4)
+	check(_readers.copy_of(item, 3) != null, "the item has its copies")
+	# Its copies and its parent freed first, the item not yet let go (no node_removed heard).
+	for view in [2, 3]:
+		_readers.copy_of(item, view).free()
+	parent.free()
+	_readers.clear()
+	check(_readers.items().is_empty(), "every reader let go")
+
+
+## A reader and a copy of another freed without being let go (no `release`): the frames after look
+## past them (`follow`, `use`, a sibling moved, `forget`) and `clear` lets them go, casting nothing
+## freed.
+func test_readers_freed_unreleased_are_passed_over_by_every_frame() -> void:
+	var gone: MultiMeshInstance2D = _item(1)
+	var kept: MultiMeshInstance2D = _item(2)
+	_follow(4)
+	_readers.copy_of(kept, 3).free()
+	gone.free()
+	_follow(3)
+	_follow(4)
+	_holder.move_child(kept, 0)
+	_follow(4)
+	check(_readers.copy_of(kept, 2) != null and (_readers.copy_of(kept, 2) as Node).get_index() == kept.get_index() + 1, "the kept reader's copy still just after it")
+	_readers.forget(_material)
+	check(_readers.items().is_empty(), "forgetting the material lets every reader go")
+

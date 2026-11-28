@@ -154,9 +154,10 @@ func _mark(item: Object) -> void:
 ## Every reader under `parent` looked at by the next `follow` (its children's order changed: the
 ## copies are drawn just after their items).
 func _mark_children(parent: Node) -> void:
-	for item: CanvasItem in _items:
-		if is_instance_valid(item) and item.get_parent() == parent:
-			_changed[item] = true
+	# Read as Variants: a reader freed before it was let go errs in a typed variable.
+	for held: Variant in _items:
+		if is_instance_valid(held) and (held as CanvasItem).get_parent() == parent:
+			_changed[held] = true
 
 
 ## The visibility layer of view `view`'s own readers (0 to VIEWS_MOST - 1): the first SHARED views
@@ -227,8 +228,8 @@ func forget(material: Material) -> void:
 	if material == null or not _materials.has(material):
 		return
 	for i in range(_items.size() - 1, -1, -1):
-		var item: CanvasItem = _items[i]
-		if not is_instance_valid(item) or item.material == material:
+		var held: Variant = _items[i]
+		if not is_instance_valid(held) or (held as CanvasItem).material == material:
 			_drop_at(i)
 	(material as ShaderMaterial).set_shader_parameter(SHARED_ON, false)
 	_materials.erase(material)
@@ -371,8 +372,8 @@ func _follow_copies() -> void:
 	if views != _looked_views:
 		# The views drawn changed: every item looked at.
 		_looked_views = views
-		for item: CanvasItem in _items:
-			_changed[item] = true
+		for held: Variant in _items:
+			_changed[held] = true
 	for pass_number in PASSES_MOST:
 		if _changed.is_empty():
 			return
@@ -400,9 +401,10 @@ func _follow_told(told: Dictionary) -> void:
 
 ## Item `i`'s copies set as it is, when it shows anything else than when they last followed it.
 func _follow_item(i: int) -> void:
-	var item: CanvasItem = _items[i]
-	if not is_instance_valid(item):
+	var held: Variant = _items[i]
+	if not is_instance_valid(held):
 		return
+	var item := held as CanvasItem
 	looked_at += 1
 	# With no third view every copy is hidden once the views drawn last changed, whatever its item
 	# shows (a third view back follows them all, `_seen_changed`).
@@ -412,9 +414,10 @@ func _follow_item(i: int) -> void:
 		return
 	var copies: Array = _copies[i]
 	for view in range(SHARED, VIEWS_MOST):
-		var copy: CanvasItem = copies[view - SHARED]
-		if copy == null or not is_instance_valid(copy):
+		var held_copy: Variant = copies[view - SHARED]
+		if not is_instance_valid(held_copy):
 			continue
+		var copy := held_copy as CanvasItem
 		var shown: bool = view < views and item.visible
 		if copy.visible != shown:
 			copy.visible = shown
@@ -500,8 +503,11 @@ func clear() -> void:
 	_materials.clear()
 	_watching.erase(self)
 	for parent: Variant in _parents:
+		# A parent freed first (a room's teardown) has let go of its connection with it.
+		if not is_instance_valid(parent):
+			continue
 		var node := parent as Node
-		if node != null and is_instance_valid(node) and node.child_order_changed.is_connected(_mark_children.bind(node)):
+		if node.child_order_changed.is_connected(_mark_children.bind(node)):
 			node.child_order_changed.disconnect(_mark_children.bind(node))
 	_parents.clear()
 	_changed.clear()
@@ -531,14 +537,16 @@ func _scan(node: Node, material: Material) -> void:
 ## Reader `at` let go: its copies freed, and the item on the world's layer again, so with the light
 ## gone every view draws it.
 func _drop_at(at: int) -> void:
+	# A copy or the item may be freed already (a teardown before the light's `clear`): checked before
+	# any cast, which errs on a freed object.
 	for copy: Variant in _copies[at]:
-		var node := copy as CanvasItem
-		if node != null and is_instance_valid(node):
-			node.queue_free()
-	var item: CanvasItem = _items[at]
-	_changed.erase(item)
-	_looking.erase(item)
-	if is_instance_valid(item):
+		if is_instance_valid(copy):
+			(copy as CanvasItem).queue_free()
+	var held: Variant = _items[at]
+	_changed.erase(held)
+	_looking.erase(held)
+	if is_instance_valid(held):
+		var item := held as CanvasItem
 		item.visibility_layer = WORLD_LAYER
 		_disconnect(item)
 	_items.remove_at(at)

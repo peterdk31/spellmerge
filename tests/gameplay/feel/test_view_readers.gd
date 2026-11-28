@@ -391,20 +391,18 @@ func test_every_kind_of_change_is_caught() -> void:
 	_readers.take(rect)
 	_follow(4)
 	var by_signal: Array[Callable] = [
-		func() -> void: batch.visible = not batch.visible,
 		func() -> void: batch.texture = PlaceholderTexture2D.new(),
 		func() -> void: sprite.texture = PlaceholderTexture2D.new(),
 		func() -> void: rect.position += Vector2(3.0, 1.0),
 		func() -> void: rect.size += Vector2(2.0, 5.0),
 		func() -> void: _holder.move_child(sprite, 0),
+		func() -> void: batch.visible = false,
+		func() -> void: batch.visible = true,
 	]
 	for k in by_signal.size():
 		by_signal[k].call()
 		_follow(4)
 		check_equal(_check_followed_all(), 0, "a change with a signal of its own (%d) reaches the copies untold" % k)
-	# Shown again (the first change hid it): a hidden copy is not followed.
-	batch.visible = true
-	_follow(4)
 	var other := ShaderMaterial.new()
 	other.shader = preload("res://gameplay/feel/mist.gdshader")
 	_readers.watch(other, null)
@@ -468,4 +466,23 @@ func _readers_material(item: CanvasItem, view: int) -> ShaderMaterial:
 	if own == null or own.shader != (item.material as ShaderMaterial).shader or int(own.get_shader_parameter(ViewReadersScript.VIEW_ID)) != view:
 		return null
 	return own
+
+
+## A reader let go, or every one (`clear`), is heard no more: its signals and its parent's are
+## disconnected, and `mark_changed` reaches this object no more.
+func test_a_reader_let_go_is_heard_no_more() -> void:
+	var item: MultiMeshInstance2D = _item()
+	_follow(4)
+	check(item.visibility_changed.get_connections().size() > 0, "a reader's visibility is heard")
+	_readers.take(item)
+	var connections: int = item.visibility_changed.get_connections().size()
+	_readers.take(item)
+	check_equal(item.visibility_changed.get_connections().size(), connections, "taken again: not heard twice")
+	_readers.release(item)
+	check_equal(item.visibility_changed.get_connections().size(), 0, "let go: heard no more")
+	var heard: Callable = _readers._mark_children.bind(_holder)
+	check(_holder.child_order_changed.is_connected(heard), "its parent's order still heard while the readers watch")
+	_readers.clear()
+	check(not _holder.child_order_changed.is_connected(heard), "cleared: the parent heard no more")
+	check(not ViewReadersScript._watching.has(_readers), "and mark_changed reaches it no more")
 

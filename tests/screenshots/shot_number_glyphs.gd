@@ -9,7 +9,7 @@ extends SceneTree
 ## Both are drawn at the font's art detail (the views ArtDetail.DETAIL times SIZE, their canvases
 ## scaled: the world at zoom 1), so every art pixel of a glyph is a pixel of each.
 ##
-## godot --path . --script res://tests/screenshots/shot_number_glyphs.gd   (it needs a window)
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_number_glyphs.gd   (it needs a window)
 
 const DrawerScript := preload("res://gameplay/feel/damage_number_drawer.gd")
 const EventsScript := preload("res://core/events/events.gd")

@@ -26,6 +26,7 @@ extends ColorRect
 ## and hands the stirs over when they changed.
 
 const SHADER: Shader = preload("res://gameplay/feel/mist.gdshader")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const MistPartingScript := preload("res://gameplay/feel/mist_parting.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
@@ -78,7 +79,7 @@ func _init(z: int) -> void:
 	visible = false
 	var shading := ShaderMaterial.new()
 	shading.shader = SHADER
-	shading.set_shader_parameter(&"bright_from", SpellLightScript.BRIGHT_FROM)
+	ViewReadersScript.set_uniform(shading, &"bright_from", SpellLightScript.BRIGHT_FROM)
 	material = shading
 
 
@@ -126,7 +127,7 @@ func set_share(next: float) -> void:
 
 ## The spell light's grid it glows by (SpellLight.buffer: the grid's texture; its views come by `read_by`).
 func use_light(buffer: Texture2D) -> void:
-	(material as ShaderMaterial).set_shader_parameter(&"light_grid", buffer)
+	ViewReadersScript.set_uniform(material as ShaderMaterial, &"light_grid", buffer)
 
 
 ## How many layers of billows it works out (1 to 3; EffectsQuality.mist_billows).
@@ -136,7 +137,7 @@ func set_billows(layers: int) -> void:
 
 ## `uniform` set to `value`.
 func _param(uniform: StringName, value: Variant) -> void:
-	(material as ShaderMaterial).set_shader_parameter(uniform, value)
+	ViewReadersScript.set_uniform(material as ShaderMaterial, uniform, value)
 
 
 ## Not drawn while its room is one nobody has seen yet (`unseen_standing.gd`), drawn as it stands

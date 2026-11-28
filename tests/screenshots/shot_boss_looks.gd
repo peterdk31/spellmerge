@@ -17,7 +17,7 @@ extends "res://tests/support/screenshot.gd"
 ## clip that never comes in its time, is said and skipped; the script fails only when no boss
 ## shows at all (it passes with no boss in the registry, decision 28).
 ##
-## godot --path . --script res://tests/screenshots/shot_boss_looks.gd
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_looks.gd
 
 const Pose := BodyPose.Pose
 

@@ -1465,9 +1465,9 @@ func _discharge(actor: int, team: int, victim: Node2D, from: Vector2, amount: fl
 		if events != null:
 			# Feel shows a burst on each actor zapped and a jagged arc from the struck one.
 			var zapped: Vector2 = _position_of(other_node) + _hurt_offset[other]
-			events.reaction_triggered.emit(actor, DISCHARGE, zapped, _slot)
+			_tell_reaction(actor, DISCHARGE, zapped)
 			hit_stop.reaction(actor, DISCHARGE, _slot)
-			events.discharge_arc.emit(actor, from, zapped)
+			_tell_arc(actor, from, zapped)
 			# A listener may have changed the registrations.
 			other = _row_of_node(other_node)
 		if other != ActorsScript.NONE:
@@ -1525,7 +1525,7 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 	var centre: Vector2 = _position_of(node) + _hurt_offset[row]
 	_react_wait[row] = REACTION_WAIT
 	if events != null:
-		events.reaction_triggered.emit(by, reaction.reaction_id, centre, _slot)
+		_tell_reaction(by, reaction.reaction_id, centre)
 		hit_stop.reaction(by, reaction.reaction_id, _slot)
 		if _tag != 0:
 			events.reaction_landed.emit(by, reaction.reaction_id, node, centre, _tag, _slot)
@@ -1563,6 +1563,32 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 			_conduct(by, row, centre, reaction, spell_tag)
 	_tag = spell_tag
 	_tell_reacted(by, node, reaction.reaction_id)
+
+
+## The reaction `reaction_id` set off by `by` at `at`, by the shot `_slot`: its row first, for the
+## drawing (`HitTable.ROW_REACTION`, perf plan H3d: Feel's look after the tick, with the shot's spell
+## tag and look read now, while the shot is in its slot), named while `reaction_triggered` is told.
+func _tell_reaction(by: int, reaction_id: StringName, at: Vector2) -> void:
+	var rows: HitTable = _view_rows()
+	var outer: int = rows.told if rows != null else -1
+	if rows != null:
+		var spell: int = projectiles.get_tag_of(_slot) if _slot >= 0 else 0
+		rows.told = rows.write_reaction(by, reaction_id, at, _slot, spell, projectiles.get_look_of(_slot) if _slot >= 0 else 0)
+	events.reaction_triggered.emit(by, reaction_id, at, _slot)
+	if rows != null:
+		rows.told = outer
+
+
+## `by`'s discharge jumped from `from` to `to`: its row first (`HitTable.ROW_ARC`, perf plan H3d),
+## named while `discharge_arc` is told.
+func _tell_arc(by: int, from: Vector2, to: Vector2) -> void:
+	var rows: HitTable = _view_rows()
+	var outer: int = rows.told if rows != null else -1
+	if rows != null:
+		rows.told = rows.write_arc(by, from, to)
+	events.discharge_arc.emit(by, from, to)
+	if rows != null:
+		rows.told = outer
 
 
 ## The reaction `reaction_id` set off by `by` happened on `node`: the actor's own listeners (a prop's
@@ -1641,9 +1667,9 @@ func _conduct(by: int, row: int, centre: Vector2, reaction: ReactionRow, spell_t
 			_remove_status(other, SOAK)
 			if events != null:
 				var zapped: Vector2 = _position_of(other_node) + _hurt_offset[other]
-				events.reaction_triggered.emit(by, reaction.reaction_id, zapped, _slot)
+				_tell_reaction(by, reaction.reaction_id, zapped)
 				hit_stop.reaction(by, reaction.reaction_id, _slot)
-				events.discharge_arc.emit(by, centre, zapped)
+				_tell_arc(by, centre, zapped)
 				# A listener may have changed the registrations.
 				other = _row_of_node(other_node)
 			if other != ActorsScript.NONE:

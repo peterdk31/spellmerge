@@ -165,11 +165,14 @@ func _grow_reactions(size: int) -> void:
 ## The tick's rows are told apart from the frames of hand-sent events by this: a row's frame is
 ## ROW_FRAMES plus its tick (`HitTable.tick`), a hand-sent event's the physics frame it came in.
 const ROW_FRAMES: int = 1 << 40
+## `_breaks_kept`'s `upto` for every kept death.
+const ALL_ROWS: int = 1 << 40
 
 
-## Every hit, impact, damage and death of the ticks since the last drawn frame (the projectile
-## manager's `hit_table`, perf plan H2), shown in the order they were sent, as their events were
-## before, then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
+## Every hit, impact, damage, death, reaction and arc of the ticks since the last drawn frame (the
+## projectile manager's `hit_table`, perf plan H2, H3d, H3d2), shown in the order they were sent
+## (the reactions, arcs and deaths' breaks first, as when they were shown in the tick), as their events were before,
+## then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
 ## the same frame's caps (`_body_looks`, the hit shares, the flashes and sounds) as when they were
 ## heard in the tick.
 func read_rows(table: HitTable) -> void:
@@ -185,8 +188,20 @@ func read_rows(table: HitTable) -> void:
 	var cards: Array[StringName] = table.card
 	var cores: PackedColorArray = table.core
 	var looks: PackedInt32Array = table.look
-	# The deaths' breaks first (perf plan H3d2): they were given off as they were heard in the tick.
-	_breaks_kept()
+	# What was shown as it was heard in the tick first, in the order it was sent (perf plan H3d,
+	# H3d2): the reactions, the arcs and the deaths' breaks, so before every row of the frame (their
+	# flashes under the hits', drawn oldest first; their motes first).
+	var kept: int = 0
+	for row in table.rows:
+		var what: int = kinds[row]
+		if what == HitTable.ROW_REACTION:
+			feel._job_statuses.reaction(casters[row], table.reaction[row], points[row], table.tag[row], looks[row], table.shot[row])
+		elif what == HitTable.ROW_ARC:
+			feel._job_statuses.arc(casters[row], points[row], headings[row])
+		elif what == HitTable.ROW_DEATH:
+			kept = _breaks_kept(kept, row)
+	# (Any break whose row a full table forgot, `HitTable.MOST_HELD`.)
+	_breaks_kept(kept)
 	for row in table.rows:
 		var frame: int = ROW_FRAMES + ticks[row]
 		var what: int = kinds[row]
@@ -525,17 +540,21 @@ func _keep_break(at: int, body: Sprite2D, to_world: Transform2D) -> void:
 	feel._dead_to_world[at] = to_world
 
 
-## The kept deaths' breaks, given off in the order they died (perf plan H3d2): first when the rows
-## are read, as they were given off in the tick, before the frame's rows' looks.
-func _breaks_kept() -> void:
+## The kept deaths' breaks from the kept death `from` on, given off in the order they died, up to
+## the death of row `upto` (perf plan H3d2): when the rows are read, as they were given off in the
+## tick, before the frame's rows' looks. Returns the first kept death not given off.
+func _breaks_kept(from: int = 0, upto: int = ALL_ROWS) -> int:
 	var preset: FeelPresetScript = feel.preset
-	for at in feel._dead_count:
+	for at in range(from, feel._dead_count):
+		if feel._dead_row[at] > upto:
+			return at
 		if feel._dead_breaks[at] == 0:
 			continue
 		feel._dead_breaks[at] = 0
 		var flags: int = feel._dead_flags[at]
 		feel._spectacle.break_art(feel._dead_texture[at], feel._dead_frame[at], feel._dead_offset[at], flags & FeelScript.DEAD_CENTRED != 0, flags & FeelScript.DEAD_FLIPPED != 0, feel._dead_source[at], feel._dead_to_world[at], preset.death_mote_kind, preset.death_mote_share, preset.death_mote_most, preset.death_mote_speed, preset.death_mote_up)
 		feel._dead_texture[at] = null
+	return feel._dead_count
 
 
 ## The place of the next kept death (`_keep_dead`), the lists grown for it; no break waits there yet.

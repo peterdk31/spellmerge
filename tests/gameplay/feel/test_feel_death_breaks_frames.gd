@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A death's break into motes given off when the hit table's rows are read (perf plan H3d2) gives off
 ## the motes it gave off when it was heard in the tick, frame for frame: two Feels on buses of their
-## own hear the same ticks (hits, their damage and deaths as rows, statuses heard in the tick), the
+## own hear the same ticks (hits, their damage and deaths as rows, now and then a reaction before a
+## death as a row, statuses heard in the tick), the
 ## dead body freed before the frame as the tick frees it. One gives off each death's break as it is
 ## heard (as before: the kept break at once), the other when it reads the rows, as Feel does now.
 ## After every drawn frame every mote row written (each float of its data, and how many) and every
@@ -101,6 +102,13 @@ func _tick(side: TwinFeel, tick: int, cues: bool = false) -> void:
 	side.bus.damage_dealt.emit(caster, body, 3.0, at)
 	table.told = -1
 	side.bus.status_applied.emit(caster, body, &"burn")
+	if tick % 4 == 0:
+		# A reaction on it first (perf plan H3d: shown as heard before, a row now), its motes before
+		# the death's, as in the tick.
+		if side.later:
+			table.told = table.write_reaction(caster, &"thaw", at, -1, 0, 0)
+		side.bus.reaction_triggered.emit(caster, &"thaw", at, -1)
+		table.told = -1
 	if tick % 2 == 0:
 		table.told = table.write_death(caster, body, at, -1, Color.WHITE, 0, body.data.hit_color)
 		side.bus.enemy_died.emit(caster, body, at, -1)

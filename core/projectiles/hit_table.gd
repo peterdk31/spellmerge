@@ -15,8 +15,10 @@ extends RefCounted
 ##
 ## The table also keeps what the hits looked like, for the drawing (perf plan H2): an impact on no
 ## body (a shot's end on a wall, a ray's spark at a wall it met: `ROW_WALL`, never applied), and the
-## damage and deaths Combat deals (`ROW_DAMAGE`, `ROW_DEATH`, `write_damage`, `write_death`), each a
-## row in the order sent, between the hits that dealt them. A row says what its look needs from the
+## damage and deaths Combat deals (`ROW_DAMAGE`, `ROW_DEATH`, `write_damage`, `write_death`), and
+## its element reactions and their arcs (`ROW_REACTION`, `ROW_ARC`, `write_reaction`, `write_arc`;
+## perf plan H3d), each a row in the order sent, between the hits that dealt them. A row says what
+## its look needs from the
 ## moment it was sent (the body's instance id, actor id and own colour; the impact's look tag), so
 ## it is read after the tick, when its body may be gone. While a row's own events go out, `told`
 ## names it, so a reader that also listens to those events (for the ones sent by hand) leaves them.
@@ -37,14 +39,17 @@ const FIRST_ROWS: int = 256
 const MOST_HELD: int = 8192
 ## `write`'s `shown_tag` when the impact is drawn with the row's own spell tag.
 const SPELL_TAG: int = -1
-## What a row is: a hit on a body (applied), an impact on no body, a body's damage, a death.
+## What a row is: a hit on a body (applied), an impact on no body, a body's damage, a death, an
+## element reaction, a discharge's arc.
 const ROW_HIT: int = 0
 const ROW_WALL: int = 1
 const ROW_DAMAGE: int = 2
 const ROW_DEATH: int = 3
+const ROW_REACTION: int = 4
+const ROW_ARC: int = 5
 ## Not state: the rows are read only while they are sent (and by the drawing), and the applier is
 ## set up by Combat.
-const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"card", &"body", &"core", &"look", &"colour", &"sending", &"told", &"applier", &"ticks", &"held"]
+const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"sending", &"told", &"applier", &"ticks", &"held"]
 
 ## The rows written since the last `empty`.
 var rows: int = 0
@@ -71,6 +76,8 @@ var shot: PackedInt32Array = PackedInt32Array()
 var count: PackedInt32Array = PackedInt32Array()
 var amount: PackedFloat32Array = PackedFloat32Array()
 var hit_kind: Array[StringName] = []
+## A reaction row's reaction id.
+var reaction: Array[StringName] = []
 var card: Array[StringName] = []
 var body: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
@@ -158,6 +165,24 @@ func write_death(killer: int, node: Node, point: Vector2, slot: int, shot_core: 
 	return row
 
 
+## A reaction row, returned: `who` set off the reaction `reaction_id` at `point`, by the shot `slot`
+## (-1 for none) whose spell tag and look bits were `spell` and `look_bits` (0 for no shot).
+func write_reaction(who: int, reaction_id: StringName, point: Vector2, slot: int, spell: int, look_bits: int) -> int:
+	var row: int = _next(ROW_REACTION, who, null, point)
+	reaction[row] = reaction_id
+	shot[row] = slot
+	tag[row] = spell
+	look[row] = look_bits
+	return row
+
+
+## An arc row, returned: `who`'s discharge jumped from `from` to `to` (its `heading`).
+func write_arc(who: int, from: Vector2, to: Vector2) -> int:
+	var row: int = _next(ROW_ARC, who, null, from)
+	heading[row] = to
+	return row
+
+
 ## The next row, of kind `what`, by `who` on `node` at `point`; its other columns are the writer's.
 func _next(what: int, who: int, node: Node, point: Vector2) -> int:
 	if rows == caster.size():
@@ -195,6 +220,7 @@ func _fit(size: int) -> void:
 	look_tag.resize(size)
 	amount.resize(size)
 	hit_kind.resize(size)
+	reaction.resize(size)
 	colour.resize(size)
 	at.resize(size)
 	heading.resize(size)

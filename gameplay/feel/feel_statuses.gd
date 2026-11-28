@@ -63,7 +63,18 @@ func _show_note(text: String, position: Vector2, tint: Color, seconds: float) ->
 ## colour, a hold, shake and its sound, as strong as its `power`), and its name rising from the spot
 ## in that colour. The cue's weight (hold, shake, sound) comes at most every `CueBase.REACTION_REPEAT` seconds
 ## per reaction, its looks every time. The same for every player; it changes nothing in the fight.
+## A reaction Combat wrote as a row of the hit table (`HitTable.ROW_REACTION`, perf plan H3d) is
+## shown when the rows are read (`reaction`); one sent by hand (a test's) is shown at once.
 func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int) -> void:
+	if feel._job_hits._told():
+		return
+	var known: bool = feel.projectiles != null and shot >= 0
+	reaction(caster, reaction_id, position, feel.projectiles.get_tag_of(shot) if known else 0, feel.projectiles.get_look_of(shot) if known else 0, shot)
+
+
+## A reaction's look (see `_on_reaction_triggered`): `tag` and `look` are its shot `shot`'s spell
+## tag and look bits, read while it was told (the shot may be gone, or its slot another's, by now).
+func reaction(caster: int, reaction_id: StringName, position: Vector2, tag: int, look: int, shot: int) -> void:
 	if not _reaction_names.has(reaction_id):
 		_reaction_names[reaction_id] = String(reaction_id).capitalize()
 	if not _reaction_cues.has(reaction_id) and feel.registry != null:
@@ -74,7 +85,8 @@ func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vect
 		_reaction_heard[reaction_id] = feel._clock
 	# The reaction's own hit (kind `reaction`) holds its target by the plain rule; a hold only ever
 	# lengthens, so whichever of the two comes first, the caster is held for the longer one.
-	_job_cues.play_cue(id, caster, position, Vector2.ZERO, 0.0, Color.WHITE, feel.projectiles.get_look_of(shot) if feel.projectiles != null and shot >= 0 else 0, ActorsScript.NONE, shot, -1, 0, not heard)
+	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
+	_job_cues.play_cue(id, caster, position, Vector2.ZERO, 0.0, Color.WHITE, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag, not heard)
 	if _label_showing(reaction_id, position):
 		return
 	var cue: CueBase = _job_cues.cue_of(id)
@@ -96,7 +108,14 @@ func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vect
 ## A discharge jumped from `from` to `to`: the cue `discharge_arc` from the one to the other, as
 ## long as the gap (a jagged line of lightning in the discharge's colour that burns out; its `arc`
 ## part, KIND_ARC).
+## An arc Combat wrote as a row (`HitTable.ROW_ARC`) is shown when the rows are read (`arc`).
 func _on_discharge_arc(caster: int, from: Vector2, to: Vector2) -> void:
+	if not feel._job_hits._told():
+		arc(caster, from, to)
+
+
+## A discharge's arc's look (see `_on_discharge_arc`).
+func arc(caster: int, from: Vector2, to: Vector2) -> void:
 	_job_cues.play_cue(FeelScript.DISCHARGE_ARC, caster, from, to - from, from.distance_to(to))
 
 

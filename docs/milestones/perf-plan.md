@@ -411,6 +411,20 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
 - **Left for the next PRs** (C6b and on): the simulation's reads of a body's node, by file. AI: `brain.gd` 44, `entities.gd` 4, `revive.gd` 3, `decoy_controller.gd` 2, `run_up.gd` and `pick_up.gd` 1 each. Kit: `actor.gd` 18, `mover.gd` 4, `caster.gd` 4, `body_pose.gd` 2, `damage_numbers.gd` 2, `prop_state_triggers.gd`, `footprint.gd` and `face.gd` 1 each. Other areas: about 20 in Combat, Items, Spells, Projectiles, Flow, Coop, Rewards and Cover. Then velocity's column as the state, and the write-through dropped, so only the tick-end pass sets the nodes.
   - About 400 test lines set a live body's node position. Each that runs the Tick, a hash or a snapshot after its id is open must use `set_place` (the fixtures that step bodies by hand already do).
 
+**Built (C6b, 2026-11-28): the AI reads a body's place from the body table.**
+
+- **What changed:**
+  - Every read of a body's place in `gameplay/ai` goes through `Actor.place()` (the row) or `Actor.place_of(node)` (an Actor's row, else a plain body's node). That is 71 reads: `brain.gd` 59, `entities.gd` 4, `decoy_controller.gd` 3, `revive.gd` 3, `run_up.gd` and `pick_up.gd` 1 each.
+  - `tests/gameplay/ai/test_ai_reads_rows.gd` fails on any read of a node's place in an AI script that is not a look.
+  - The tests that moved a live body by its node now use `set_place` / `set_local_place`: about 135 lines in the AI tests and 16 in the content and Feel tests.
+- **The game is the same:** the whole game's state hash every tick is identical to main on the nine runs of C6 (seed 11 with 1 to 4 players, seeds 3, 5 and 7, native off with 1 and 4 players).
+- **Cost**, main against branch, alternating, three rounds each (ms a tick of the physics step):
+  - web: 9.91 / 10.11 / 10.75 against 9.56 / 10.21 / 10.46;
+  - desktop: 21.22 / 22.40 / 21.99 against 21.20 / 22.63 / 23.13.
+  - The bodies' step is within the swing.
+  - `--no-native` (two runs each): the bodies' step 7.43 / 7.44 on main, 8.23 / 7.63 on the branch. A GDScript call (`place()`) may cost more than the engine's getter it replaces; with the native module, as the game runs, it does not show.
+- **Next:** C6c, the actor kit's reads (`actor.gd` 18, `mover.gd` 4, `caster.gd` 4, `body_pose.gd` 2, `damage_numbers.gd` 2, one each in `prop_state_triggers.gd`, `footprint.gd` and `face.gd`).
+
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 
 **Evidence.**

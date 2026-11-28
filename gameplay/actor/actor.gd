@@ -378,6 +378,14 @@ func place() -> Vector2:
 	return global_position
 
 
+## Where `body` stands (global, room pixels): an Actor's row (`place`, the state), else its node's
+## (a plain Combat body, or a node no simulation script keeps). The simulation's reads of a body's
+## place (perf plan C6b on).
+static func place_of(body: Node2D) -> Vector2:
+	var actor := body as Actor
+	return actor.place() if actor != null else body.global_position
+
+
 ## Put it at `at` (global, room pixels): the one way the simulation moves a body once its id is open
 ## (a body made puts its node where it stands before it enters the tree, and its row opens there).
 ## The row is the state; the node is its view, set here at once while the simulation still reads the

@@ -12,7 +12,7 @@ var _world: Fixture
 
 func before_each() -> void:
 	_world = Fixture.new(root, 1)
-	_world.players[0].position = Vector2(300.0, 0.0)
+	_world.players[0].set_local_place(Vector2(300.0, 0.0))
 	AIController.think_every = AIController.THINK_EVERY
 
 

@@ -132,7 +132,7 @@ func wizard(index: int, at: Vector2, frames: FramesScript = null, staff: StaffBa
 	body.projectiles = projectiles
 	body.spells = spells
 	body.actors = actors
-	body.position = at
+	body.set_local_place(at)
 	_root.add_child(body)
 	body.ticking = false
 	return body
@@ -148,7 +148,7 @@ func imp(at: Vector2 = Vector2.ZERO, data: EnemyBase = ImpData) -> Actor:
 func enemy(scene: PackedScene, data: EnemyBase, at: Vector2 = Vector2.ZERO) -> Actor:
 	var body: Actor = scene.instantiate() as Actor
 	body.data = data
-	body.position = at
+	body.set_local_place(at)
 	wire(body)
 	_root.add_child(body)
 	body.ticking = false
@@ -162,7 +162,7 @@ func staffed_enemy(rows: Array, at: Vector2 = Vector2.ZERO, profile: AIProfile =
 	var body: Actor = ImpData.scene.instantiate() as Actor
 	ai(body).profile = profile if profile != null else exact()
 	body.data = staffed(rows)
-	body.position = at
+	body.set_local_place(at)
 	wire(body)
 	_root.add_child(body)
 	body.ticking = false
@@ -188,7 +188,7 @@ func wire(body: Actor) -> void:
 
 ## One imp with the first wizard `distance` px to its right, in range to wind up.
 func imp_facing_player(distance: float = 80.0) -> Actor:
-	players[0].position = Vector2(distance, 0.0)
+	players[0].set_local_place(Vector2(distance, 0.0))
 	return imp()
 
 

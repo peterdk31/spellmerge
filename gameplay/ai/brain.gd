@@ -360,7 +360,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 					actor.events.aim_locked.emit(actor.id, chosen)
 			var aimed: Node2D = _aim_node()
 			if aimed != null and not _aim_locked:
-				_locked_aim = _aim_for(_chosen_sense, aimed.global_position - actor.global_position, _aim_error, _attack_lead)
+				_locked_aim = _aim_for(_chosen_sense, Actor.place_of(aimed) - actor.place(), _aim_error, _attack_lead)
 			intent.aim = _locked_aim
 			_press_on(intent)
 			# Its own clock only shows the telegraph's progress, slowed as the wind-up is (a chill,
@@ -492,7 +492,7 @@ func staffs_changed() -> void:
 ## Behaviours ask: does the next cast `sense` reach the target from here (or `other`, when
 ## given: a teammate)?
 func reaches(sense: CastSense, other: Node2D = null) -> bool:
-	var far: float = distance if other == null else actor.global_position.distance_to(other.global_position)
+	var far: float = distance if other == null else actor.place().distance_to(Actor.place_of(other))
 	var radius: float = _target_radius() if other == null else _radius_of(other)
 	if sense.reach > 0.0:
 		return far <= sense.reach * 0.95 + radius
@@ -520,7 +520,7 @@ func hurt_mate(sense: CastSense) -> Actor:
 		if share >= lowest or not reaches(sense, mate):
 			continue
 		var width: float = minf(sense.radius, FIRE_WIDTH_MOST)
-		if sense.reach > 0.0 and not AISight.fire_clear(actor.projectiles, actor.global_position + actor.body_offset, mate.global_position + mate.body_offset, width, _fire_short(mate, width)):
+		if sense.reach > 0.0 and not AISight.fire_clear(actor.projectiles, actor.place() + actor.body_offset, mate.place() + mate.body_offset, width, _fire_short(mate, width)):
 			continue
 		best = mate
 		lowest = share
@@ -552,6 +552,9 @@ func downed_mate() -> Actor:
 	var count: int = table.open_ids(_open_ids)
 	var best: Actor = null
 	var best_far: float = INF
+	# The places read once for the loop (the body table's rows: an Actor's row is its place).
+	var here: Vector2 = actor.place()
+	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
 		if id == actor.id or table.team_of(id) != team:
@@ -559,7 +562,7 @@ func downed_mate() -> Actor:
 		var mate: Actor = table.node_of(id) as Actor
 		if mate == null or not mate.is_inside_tree() or not mate.is_downed() or mate.is_dying():
 			continue
-		var far: float = actor.global_position.distance_squared_to(mate.global_position)
+		var far: float = here.distance_squared_to(places[id])
 		if far < best_far:
 			best = mate
 			best_far = far
@@ -590,7 +593,7 @@ static func health_of(body: Actor) -> float:
 func cover_from_target() -> Vector2:
 	if actor == null or target == null:
 		return Vector2.ZERO
-	return AISight.cover(actor.projectiles, actor.global_position, target.global_position, COVER_PROBE)
+	return AISight.cover(actor.projectiles, actor.place(), Actor.place_of(target), COVER_PROBE)
 
 
 ## Behaviours ask: how keen the team leaves it to start an attack now (1: as keen as it is; less
@@ -598,7 +601,7 @@ func cover_from_target() -> Vector2:
 func team_beat() -> float:
 	if board == null or actor == null:
 		return 1.0
-	return board.beat(actor.team(), actor.id, profile.teamwork, actor.global_position)
+	return board.beat(actor.team(), actor.id, profile.teamwork, actor.place())
 
 
 ## Behaviours ask: how far round its target its slot is from where it stands (radians, 0 to PI);
@@ -617,8 +620,8 @@ func slot_way() -> Vector2:
 		return Vector2.ZERO
 	var now: float = DMath.angle(-to_target)
 	var turn: float = clampf(angle_difference(now, slot_angle), -SLOT_TURN, SLOT_TURN)
-	var point: Vector2 = target.global_position + DMath.from_angle(now + turn) * (band_min + band_max) * 0.5
-	var way: Vector2 = point - actor.global_position
+	var point: Vector2 = Actor.place_of(target) + DMath.from_angle(now + turn) * (band_min + band_max) * 0.5
+	var way: Vector2 = point - actor.place()
 	return way.normalized() if way.length_squared() > 1.0 else Vector2.ZERO
 
 
@@ -628,7 +631,7 @@ func slot_way() -> Vector2:
 func run_here(sense: CastSense) -> float:
 	if target == null or sense == null:
 		return 0.0
-	return AISight.run_along(actor.projectiles, actor.global_position, to_target, sense.move_reach, actor.wall_radius())
+	return AISight.run_along(actor.projectiles, actor.place(), to_target, sense.move_reach, actor.wall_radius())
 
 
 ## Behaviours ask: where to stand to run a move of `sense` at the target the longest way (a wall's
@@ -638,10 +641,10 @@ func run_up(sense: CastSense) -> Vector3:
 	if target == null or sense == null:
 		return Vector3(0.0, 0.0, -1.0)
 	var radius: float = actor.wall_radius()
-	var spot: Vector2 = AISight.run_up_spot(actor.projectiles, actor.global_position, target.global_position, sense.move_reach, radius)
+	var spot: Vector2 = AISight.run_up_spot(actor.projectiles, actor.place(), Actor.place_of(target), sense.move_reach, radius)
 	if spot == Vector2.INF:
 		return Vector3(0.0, 0.0, -1.0)
-	var run: float = AISight.run_along(actor.projectiles, spot, target.global_position - spot, sense.move_reach, radius)
+	var run: float = AISight.run_along(actor.projectiles, spot, Actor.place_of(target) - spot, sense.move_reach, radius)
 	return Vector3(spot.x, spot.y, run)
 
 
@@ -658,7 +661,7 @@ func spread_bonus() -> float:
 func look_ground(reach: float) -> GroundSight:
 	_ground.clear()
 	if actor != null and actor.events != null:
-		actor.events.ground_looked.emit(actor.id, actor.global_position, reach, _ground)
+		actor.events.ground_looked.emit(actor.id, actor.place(), reach, _ground)
 	return _ground
 
 
@@ -674,7 +677,7 @@ func seen_ground() -> GroundSight:
 func look_harm(reach: float) -> CoverSight:
 	_cover.clear()
 	if actor != null and actor.events != null:
-		actor.events.cover_danger_looked.emit(actor.id, actor.global_position, reach, _cover)
+		actor.events.cover_danger_looked.emit(actor.id, actor.place(), reach, _cover)
 	return _cover
 
 
@@ -693,9 +696,9 @@ func reposition() -> void:
 	plan_way = Vector2.ZERO
 	if target != null:
 		var width: float = _fire_width()
-		plan_way = AISight.flank(actor.projectiles, actor.global_position, _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width))
+		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width))
 	if plan_way == Vector2.ZERO:
-		plan_way = AISight.detour(actor.projectiles, actor.global_position, _walk_goal(), DETOUR_PROBE)
+		plan_way = AISight.detour(actor.projectiles, actor.place(), _walk_goal(), DETOUR_PROBE)
 	state = State.REPOSITION
 	_state_left = REPOSITION_TIME
 
@@ -740,7 +743,7 @@ func _perceive() -> void:
 	# Its staffs first: the line of fire is as wide as its shots (`_fire_width`).
 	_read_staffs()
 	if target != null:
-		to_target = target.global_position - actor.global_position
+		to_target = Actor.place_of(target) - actor.place()
 		distance = to_target.length()
 		ground_clear = _ground_clear_now()
 		# A hole is no wall to a shot (HR-H2): the line of fire minds only a blocking body's ground.
@@ -754,7 +757,7 @@ func _perceive() -> void:
 		attackers = 0
 	health_fraction = health_of(actor)
 	if board != null:
-		_report_slot = board.report(actor.team(), actor.id, actor.global_position, health_fraction, _report_slot)
+		_report_slot = board.report(actor.team(), actor.id, actor.place(), health_fraction, _report_slot)
 	_perceive_threat()
 	_perceive_harm()
 
@@ -765,7 +768,7 @@ func _perceive_threat() -> void:
 	if actor.projectiles == null or (profile.dodge <= 0.0 and not _can_block()):
 		return
 	var radius: float = (actor.hurtbox.outer_radius() if actor.hurtbox != null else 8.0) + DODGE_MARGIN
-	threat_time = actor.projectiles.threat(actor.global_position + actor.body_offset, radius, actor.team(), actor.id, DODGE_HORIZON)
+	threat_time = actor.projectiles.threat(actor.place() + actor.body_offset, radius, actor.team(), actor.id, DODGE_HORIZON)
 	threat_away = actor.projectiles.threat_away
 	if threat_time < 0.0:
 		_read_telegraph()
@@ -779,7 +782,7 @@ func _perceive_threat() -> void:
 func _perceive_harm() -> void:
 	in_harm = false
 	harm_exit = Vector2.INF
-	var at: Vector2 = actor.global_position
+	var at: Vector2 = actor.place()
 	var sight: CoverSight = look_harm(HARM_EXIT_LOOK)
 	if not sight.harms(at):
 		return
@@ -803,7 +806,7 @@ func _note_attack() -> void:
 		attackers = 0
 		return
 	var team: int = actor.team()
-	_attack_slot = board.note_attack(team, actor.id, _target_id, target.global_position, actor.global_position, _attack_slot)
+	_attack_slot = board.note_attack(team, actor.id, _target_id, Actor.place_of(target), actor.place(), _attack_slot)
 	attackers = board.attackers(team, _attack_slot, actor.id)
 	slot_angle = board.slot_angle(team, _attack_slot) if attackers > 0 else 0.0
 
@@ -813,7 +816,7 @@ func _note_attack() -> void:
 func _read_telegraph() -> void:
 	if _target_actor == null or _target_actor.controller == null or not _target_actor.controller.is_telegraphing():
 		return
-	var from_it: Vector2 = actor.global_position - _target_actor.global_position
+	var from_it: Vector2 = actor.place() - _target_actor.place()
 	if from_it == Vector2.ZERO or _target_actor.aim.dot(from_it.normalized()) < TELEGRAPH_AIM:
 		return
 	threat_time = TELEGRAPH_THREAT
@@ -898,12 +901,12 @@ func _steer() -> void:
 	var goal: Vector2 = Vector2.INF
 	if plan_move == Move.TOWARD and not ground_clear:
 		goal = _walk_goal()
-	elif plan_move == Move.POINT and not AISight.feet_clear(actor.projectiles, actor.global_position, plan_point):
+	elif plan_move == Move.POINT and not AISight.feet_clear(actor.projectiles, actor.place(), plan_point):
 		goal = plan_point
 	if goal == Vector2.INF:
 		return
 	plan_move = Move.WAY
-	plan_way = AISight.detour(actor.projectiles, actor.global_position, goal, DETOUR_PROBE)
+	plan_way = AISight.detour(actor.projectiles, actor.place(), goal, DETOUR_PROBE)
 
 
 func _clear_plan() -> void:
@@ -925,13 +928,13 @@ func _chase(intent: ActorIntent) -> void:
 	var aimed: Node2D = _aim_node()
 	if aimed == null:
 		return
-	var now: Vector2 = aimed.global_position - actor.global_position
+	var now: Vector2 = Actor.place_of(aimed) - actor.place()
 	if now != Vector2.ZERO:
 		intent.aim = now
 	var aim_way: Vector2 = now
 	if aimed != target:
 		# The plan aims at a teammate; it walks as planned by its target.
-		now = target.global_position - actor.global_position if target != null else Vector2.ZERO
+		now = Actor.place_of(target) - actor.place() if target != null else Vector2.ZERO
 	match plan_move:
 		Move.TOWARD:
 			if now.length_squared() > CLOSE_ENOUGH * CLOSE_ENOUGH:
@@ -977,16 +980,16 @@ func _begin_call(sense: CastSense, windup: float, intent: ActorIntent) -> bool:
 		return false
 	if sense == null or not sense.harms():
 		return false
-	var mate: Vector2 = board.nearest_mate(team, actor.id, actor.global_position, TeamBoard.CALL_REACH)
+	var mate: Vector2 = board.nearest_mate(team, actor.id, actor.place(), TeamBoard.CALL_REACH)
 	if mate == Vector2.INF or _roll() >= profile.teamwork:
 		return false
 	state = State.CALL
 	_state_left = TeamBoard.CALL_TIME
 	intent.move = Vector2.ZERO
-	board.call_attack(team, actor.id, actor.global_position)
+	board.call_attack(team, actor.id, actor.place())
 	_heard_call = board.called_at(team)
 	if _face != null and is_instance_valid(_face):
-		_face.glance(mate - actor.global_position, TeamBoard.CALL_TIME)
+		_face.glance(mate - actor.place(), TeamBoard.CALL_TIME)
 	return true
 
 
@@ -995,7 +998,7 @@ func _call(delta: float, intent: ActorIntent) -> void:
 	if target == null:
 		_to_chase()
 		return
-	var now: Vector2 = target.global_position - actor.global_position
+	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now != Vector2.ZERO:
 		intent.aim = now
 	_state_left -= delta * _pace()
@@ -1054,7 +1057,7 @@ func _channel(delta: float, intent: ActorIntent) -> void:
 	var aimed: Node2D = _aim_node()
 	var keep: bool = _channel_left > 0.0 and aimed != null and sense != null and actor.caster != null
 	if keep:
-		var now: Vector2 = aimed.global_position - actor.global_position
+		var now: Vector2 = Actor.place_of(aimed) - actor.place()
 		if profile.track_speed > 0.0 and now != Vector2.ZERO:
 			var turn: float = deg_to_rad(profile.track_speed) * delta * _pace()
 			var off: float = DMath.angle_to(_locked_aim, now)
@@ -1096,7 +1099,7 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 	var move: Vector2 = intent.move
 	if move == Vector2.ZERO or actor == null or actor.events == null:
 		return
-	var at: Vector2 = actor.global_position
+	var at: Vector2 = actor.place()
 	var sight: CoverSight = look_harm(HARM_LOOK)
 	if sight.count == 0:
 		_steer_side = 0.0
@@ -1174,6 +1177,8 @@ func _longest_ago_foe() -> Node2D:
 	var best: Node2D = null
 	var best_at: float = INF
 	var best_far: float = INF
+	var here: Vector2 = actor.place()
+	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
 		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
@@ -1187,7 +1192,8 @@ func _longest_ago_foe() -> Node2D:
 			if _aimed_keys[i] == key and key != 0:
 				at = _aimed_at[i]
 				break
-		var far: float = actor.global_position.distance_squared_to(node.global_position)
+		# An Actor's place is its row; a plain body's, its node's.
+		var far: float = here.distance_squared_to(places[id] if node is Actor else Actor.place_of(node))
 		if at < best_at or (at == best_at and far < best_far):
 			best = node
 			best_at = at
@@ -1197,7 +1203,7 @@ func _longest_ago_foe() -> Node2D:
 
 ## The way to `plan_point`, ZERO once there.
 func _to_point() -> Vector2:
-	var way: Vector2 = plan_point - actor.global_position
+	var way: Vector2 = plan_point - actor.place()
 	return way.normalized() if way.length_squared() > CLOSE_ENOUGH * CLOSE_ENOUGH else Vector2.ZERO
 
 
@@ -1207,7 +1213,7 @@ func _press_on(intent: ActorIntent) -> void:
 	intent.move = Vector2.ZERO
 	if profile.press_on <= 0.0 or target == null:
 		return
-	var now: Vector2 = target.global_position - actor.global_position
+	var now: Vector2 = Actor.place_of(target) - actor.place()
 	var touch: float = _target_radius() + (actor.hurtbox.outer_radius() if actor.hurtbox != null else 0.0)
 	if now.length_squared() > touch * touch:
 		intent.move = now.normalized() * profile.press_on
@@ -1280,10 +1286,10 @@ func _lands_on_ground(at: int, way: Vector2) -> bool:
 	var sense: CastSense = _sense_of(at)
 	if sense == null or not sense.moves_caster:
 		return true
-	var from: Vector2 = actor.global_position
+	var from: Vector2 = actor.place()
 	var reach: float = sense.move_reach
 	if sense.homing and target != null:
-		reach = minf(reach, from.distance_to(target.global_position))
+		reach = minf(reach, from.distance_to(Actor.place_of(target)))
 	var grid: RoomGrid = projectiles.grid()
 	var end: Vector2 = grid.clip_to_walls(from, from + way.normalized() * reach)
 	return not grid.is_hole(end)
@@ -1339,24 +1345,24 @@ func _ground_clear_now(holes: bool = true) -> bool:
 	if target == null:
 		return true
 	var goal: Vector2 = _walk_goal()
-	if goal.distance_squared_to(actor.global_position) <= 1.0:
+	if goal.distance_squared_to(actor.place()) <= 1.0:
 		return true
 	if holes:
-		return AISight.feet_clear(actor.projectiles, actor.global_position, goal)
-	return AISight.ground_clear(actor.projectiles, actor.global_position, goal)
+		return AISight.feet_clear(actor.projectiles, actor.place(), goal)
+	return AISight.ground_clear(actor.projectiles, actor.place(), goal)
 
 
 ## Where a walk at the target heads: its feet, or for a target standing on its own ground (a body
 ## with no Mover, a training dummy) the point on the way to them just outside that ground, so its
 ## own footprint never stands between the two.
 func _walk_goal() -> Vector2:
-	var feet: Vector2 = target.global_position
+	var feet: Vector2 = Actor.place_of(target)
 	if _target_actor == null or actor.projectiles == null or _target_actor.id < 0:
 		return feet
 	var box: Rect2 = actor.projectiles.grid().footprint_of(_target_actor.id)
 	if not box.has_area() or not box.has_point(feet):
 		return feet
-	var back: Vector2 = actor.global_position - feet
+	var back: Vector2 = actor.place() - feet
 	if back == Vector2.ZERO:
 		return feet
 	var out: float = box.size.length() * 0.5 + GROUND_MARGIN
@@ -1369,7 +1375,7 @@ func _line_clear() -> bool:
 	if target == null:
 		return true
 	var width: float = _fire_width()
-	return AISight.fire_clear(actor.projectiles, actor.global_position + actor.body_offset, _target_body(), width, _fire_short(target, width))
+	return AISight.fire_clear(actor.projectiles, actor.place() + actor.body_offset, _target_body(), width, _fire_short(target, width))
 
 
 ## How wide its line of fire is either side: the widest hit width of its aimed staffs that hurt
@@ -1397,7 +1403,7 @@ func _fire_short(body: Node2D, width: float = -1.0) -> float:
 
 ## Where the target's body is (its feet and its body offset): what a shot at it aims for.
 func _target_body() -> Vector2:
-	var to: Vector2 = target.global_position
+	var to: Vector2 = Actor.place_of(target)
 	if _target_actor != null:
 		to += _target_actor.body_offset
 	return to
@@ -1420,7 +1426,7 @@ func _find_target() -> Node2D:
 static func nearest_foe(from_actor: Actor) -> Node2D:
 	if from_actor.projectiles == null:
 		return null
-	var from: Vector2 = from_actor.global_position + from_actor.body_offset
+	var from: Vector2 = from_actor.place() + from_actor.body_offset
 	for ring: float in LOOKS:
 		var found: Node2D = from_actor.projectiles.nearest_target(from, ring, ProjectileManagerScript.ACTOR_LAYERS, from_actor, null, from_actor.team())
 		# Found with its centre inside the ring, nothing outside it is nearer; a big body only

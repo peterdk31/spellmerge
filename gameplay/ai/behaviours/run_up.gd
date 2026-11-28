@@ -60,7 +60,7 @@ func want(brain: AIBrain) -> float:
 		return _cast_now(brain, best) if running else 0.0
 	var start: Vector3 = brain.run_up(sense)
 	var spot: Vector2 = Vector2(start.x, start.y)
-	if start.z < here + maxf(sense.move_reach * GAIN, GAIN_LEAST) or brain.actor.global_position.distance_to(spot) <= THERE:
+	if start.z < here + maxf(sense.move_reach * GAIN, GAIN_LEAST) or brain.actor.place().distance_to(spot) <= THERE:
 		# No better place to go (or it is there): cast it from here if it ran up for it.
 		return _cast_now(brain, best) if running else 0.0
 	brain.picks[index] = best

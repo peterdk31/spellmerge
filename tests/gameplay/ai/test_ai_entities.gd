@@ -99,7 +99,7 @@ func before_each() -> void:
 	_wizard.projectiles = _projectiles
 	_wizard.spells = _spells
 	_wizard.actors = _actors
-	_wizard.position = Vector2(80.0, 0.0)
+	_wizard.set_local_place(Vector2(80.0, 0.0))
 	root.add_child(_wizard)
 	_wizard.ticking = false
 
@@ -136,7 +136,7 @@ func _enemy(data: EnemyBase, at: Vector2 = Vector2.ZERO) -> Actor:
 	enemy.actors = _actors
 	_ai(enemy).entities = _entities
 	root.add_child(enemy)
-	enemy.position = at
+	enemy.set_local_place(at)
 	_enemies.append(enemy)
 	return enemy
 
@@ -312,7 +312,7 @@ func test_enemies_keep_their_share_and_never_take_a_wizards_rows() -> void:
 ## hits another enemy in its way, through the real AI, Spells, projectile manager and Combat.
 func test_an_enemys_bolt_hits_another_enemy_in_its_way() -> void:
 	var caster := _enemy(_data([&"bolt"]), Vector2.ZERO)
-	_wizard.position = Vector2(80.0, 0.0)
+	_wizard.set_local_place(Vector2(80.0, 0.0))
 	var blocker := _enemy(_data([&"bolt"]), Vector2(40.0, 0.0))
 	blocker.caster.set_mana(0, 0.0)
 	var health: float = _combat.health_of(blocker)

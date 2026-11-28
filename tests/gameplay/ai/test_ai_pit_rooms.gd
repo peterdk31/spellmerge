@@ -111,7 +111,7 @@ func _chase(room: RoomBase, enemy_at: Vector2, player_at: Vector2) -> String:
 	mgr.set_holes_outside(Rect2(Vector2.ZERO, size))
 	_stand_props(room.places())
 	var wizard: Actor = fx.players[0]
-	wizard.position = player_at
+	wizard.set_local_place(player_at)
 	var mite: Actor = MiteData.scene.instantiate() as Actor
 	Fixture.ai(mite).profile = MiteData.profile
 	mite.data = MiteData
@@ -142,7 +142,7 @@ func _stand_props(places: RoomPlaces) -> void:
 		var body: Actor = RoomContents.make_body(places.placed[i]) as Actor
 		if body == null:
 			continue
-		body.position = places.placed_at[i]
+		body.set_local_place(places.placed_at[i])
 		fx.wire(body)
 		root.add_child(body)
 		body.ticking = false

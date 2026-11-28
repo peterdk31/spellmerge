@@ -67,7 +67,7 @@ func test_a_run_up_never_starts_over_a_hole() -> void:
 
 func test_an_enemy_shoots_across_a_crack_and_never_walks_into_it() -> void:
 	fx.projectiles.set_holes([CRACK] as Array[Rect2])
-	fx.players[0].position = Vector2(260.0, 0.0)
+	fx.players[0].set_local_place(Vector2(260.0, 0.0))
 	var imp: Actor = _enemy([["fire", "bolt"]], Vector2(0.0, 0.0))
 	var deepest: float = -INF
 	for i in 120:
@@ -81,7 +81,7 @@ func test_an_enemy_shoots_across_a_crack_and_never_walks_into_it() -> void:
 func test_a_dodge_does_not_dash_into_a_hole() -> void:
 	# A corridor of ground between two wide cracks: any dodge off a shot's line runs at a crack.
 	fx.projectiles.set_holes([Rect2(-640.0, 12.0, 1280.0, 300.0), Rect2(-640.0, -312.0, 1280.0, 300.0)] as Array[Rect2])
-	fx.players[0].position = Vector2(-400.0, 0.0)
+	fx.players[0].set_local_place(Vector2(-400.0, 0.0))
 	var profile: AIProfile = Fixture.exact().duplicate() as AIProfile
 	profile.dodge = 1.0
 	var imp: Actor = _enemy([["dash"], ["fire", "bolt"]], Vector2.ZERO, profile)

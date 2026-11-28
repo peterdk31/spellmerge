@@ -672,3 +672,28 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)
 	check_equal(light.grid.cell, 12.0, "the split's cheaper light over: the cell set while split")
 	light.release()
+
+
+## The grid's views, cell and smoothing are global uniforms (perf plan L2): project.godot declares
+## each, of the type the shader reads, and a light hands them all again once another light set them.
+func test_the_grids_global_uniforms_are_declared_and_handed_again_after_another_light() -> void:
+	var wanted: Dictionary = {SpellLightScript.GRID_CELL_UNIFORM: "float", SpellLightScript.GRID_SMOOTH: "bool"}
+	for k in SpellLightScript.VIEWS_MOST:
+		wanted[SpellLightScript.GRID_VIEWS[k]] = "vec4"
+		wanted[SpellLightScript.GRID_SIZES[k]] = "vec4"
+	for named: StringName in wanted:
+		var setting: String = "shader_globals/" + String(named)
+		check(ProjectSettings.has_setting(setting), "project.godot declares %s" % named)
+		if ProjectSettings.has_setting(setting):
+			check_equal(String((ProjectSettings.get_setting(setting) as Dictionary).get("type", "")), String(wanted[named]), "%s's type" % named)
+	var include: String = FileAccess.get_file_as_string("res://gameplay/feel/light_grid.gdshaderinc")
+	for named: StringName in wanted:
+		check(include.contains("global uniform %s %s;" % [wanted[named], named]), "the readers read %s as a global uniform" % named)
+	var first := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var second := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	first.set_grid_cell(12.0)
+	check(SpellLightScript._globals_by == first.get_instance_id(), "the light that set them last")
+	# The second light (made after, its cell the default) draws: it hands its own again.
+	second.follow()
+	check(SpellLightScript._globals_by == second.get_instance_id(), "another light's follow takes them back")
+	check(is_equal_approx(float(second.global_value(SpellLightScript.GRID_CELL_UNIFORM)), second.grid.cell), "with its own cell")

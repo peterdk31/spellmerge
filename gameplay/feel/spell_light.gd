@@ -207,7 +207,7 @@ var _no_path: PackedVector3Array = PackedVector3Array()
 var _views: Array[Viewport] = []
 var _readers: Dictionary = {}
 var _view_boxes: PackedVector4Array = PackedVector4Array()
-## The grid's uniforms as last handed to the materials (set again only when they change).
+## Each view's grid as last set on the global uniforms (`_set_global`; set again only when it changes).
 var _grid_view_keys: PackedVector4Array = PackedVector4Array()
 var _grid_size_keys: PackedVector4Array = PackedVector4Array()
 var _tints_version: int = -1
@@ -369,7 +369,7 @@ func release() -> void:
 
 ## Just before every draw, after the camera has moved: the spots written again if one came or went,
 ## each reader's copies a view following it (`readers`), and the grid worked out over each view's part of the world from every light handed
-## over this frame (`_light_grid`), then handed to every reader.
+## over this frame (`_light_grid`), its views set on the global uniforms every reader reads (perf plan L2).
 func follow() -> void:
 	var began: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	if _globals_by != get_instance_id():
@@ -488,7 +488,7 @@ func _fill_views(first: int, views: int) -> void:
 		grid.add_beam(_beam_paths[i], _beam_points[i], _beam_reach[i], _beam_colour[i], first, views)
 
 
-## Each view's grid handed to every reader where it changed.
+## Each view's grid set on the global uniforms (every reader's and every view's copy's) where it changed.
 func _hand_grid_views() -> void:
 	for k in VIEWS_MOST:
 		var at := Vector4.ZERO
@@ -505,7 +505,8 @@ func _hand_grid_views() -> void:
 
 
 ## `uniform` set to `value` on every material that reads the light (the apply rect's, its factor rects',
-## the readers'), and on their views' materials (`ViewReaders.set_uniform`).
+## the readers'), and on their views' materials (`ViewReaders.set_uniform`): the grid's texture, the one
+## of its uniforms each reader holds (the rest are global: `_set_global`).
 func _each_reader(uniform: StringName, value: Variant) -> void:
 	_set_apply(uniform, value)
 	for key: StringName in _readers:
@@ -584,7 +585,7 @@ func read_by(key: StringName, material: ShaderMaterial) -> void:
 		_readers.erase(key)
 		return
 	_readers[key] = material
-	# Watched first, so the grid is handed to its views' materials from the first (`_bind`).
+	# Watched first, so the grid's texture is handed to its views' materials from the first (`_bind`).
 	readers.watch(material, get_tree() if is_inside_tree() else null)
 	_bind(material)
 	_use_readers()

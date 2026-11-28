@@ -240,6 +240,10 @@ common/max_physics_steps_per_frame=3
 
 [shader_globals]
 
+infusion_tints={
+"type": "sampler2D",
+"value": ""
+}
 light_grid_cell={
 "type": "float",
 "value": 8.0
@@ -279,10 +283,6 @@ light_grid_view_2={
 light_grid_view_3={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
-}
-infusion_tints={
-"type": "sampler2D",
-"value": ""
 }
 
 [rendering]

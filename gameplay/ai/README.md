@@ -20,6 +20,7 @@ Shared enemy behaviours: one AI that plays whatever staffs an actor holds, steer
 - **`DummyLook`**: the training dummy's `dps()`, `status_text()`, `total_damage`.
 - **`Entities`**: decoys and familiars in a fixed pool (one more ends the oldest; enemies have rows of their own). A decoy is a regular actor aimed by `DecoyController`; no lure; it winds up nothing. A spawn belongs to its `caster` actor id; no group or player index is read. `enemy_gone` ends an enemy's entities.
 - **Everything hurts everything:** an enemy's spells hit other enemies and its blasts hurt it; teams only aim.
+- **A body's place is its row of the body table** (perf plan C6b): the AI reads where a body stands with `Actor.place()` (its own, a mate's) or `Actor.place_of(node)` (a target that may be a plain Combat body), never a node's `global_position`. A test that moves a live body moves it with `set_place` / `set_local_place` (core/actors/README.md, "The body table").
 - **Nothing allocates per step.** Timers slow by `Combat.pace`. Stay cheap with 100-200 enemies (`tests/benchmark/ai_step.gd`).
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Areas never call each other directly; they talk through events ([gameplay/README.md](../README.md)).
 - **Events** (defined in `core/events/events.gd`):

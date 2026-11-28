@@ -394,8 +394,9 @@ func follow() -> void:
 	var since: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	readers.follow(_views)
 	if profile_clock.is_valid():
-		readers_usec += int(profile_clock.call()) - since
-		follow_usec += int(profile_clock.call()) - began
+		var ended: int = int(profile_clock.call())
+		readers_usec += ended - since
+		follow_usec += ended - began
 
 
 ## The part of the world `view` shows (x0, y0, x1, y1).

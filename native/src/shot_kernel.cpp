@@ -1413,6 +1413,7 @@ int64_t ShotKernel::get_threads() const {
 void ShotKernel::free_names() {
 	delete names;
 	names = nullptr;
+	free_near_names();
 }
 
 // Every constant above that the GDScript also holds, by its GDScript name (PI and TAU are
@@ -3335,6 +3336,7 @@ void ShotKernel::region_rows(Object *regions, const PackedFloat32Array &rows, in
 
 void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("nearest_target", "manager", "point", "radius", "layers", "skip", "skip_also", "team"), &ShotKernel::nearest_target);
+	ClassDB::bind_method(D_METHOD("targets_near", "manager", "point", "radius", "layers", "team", "out", "centres", "radii"), &ShotKernel::targets_near);
 	ClassDB::bind_method(D_METHOD("ray_walks", "manager", "from", "rays", "actors", "points", "offsets", "counts", "lengths", "pierces", "widths", "ghosts", "skips", "layers", "targets", "stale", "got", "ends", "headings"), &ShotKernel::ray_walks);
 	ClassDB::bind_method(D_METHOD("check", "constants"), &ShotKernel::check);
 	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &ShotKernel::set_threads);

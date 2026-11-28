@@ -4,7 +4,8 @@ extends "res://tests/support/suite.gd"
 ## each view (motes, stirs, the light's grid moving), and after every drawn frame's `follow` every
 ## view's material of every reader holds, uniform by uniform and exactly, what the read-back before
 ## F2b left there: its item material's value of every uniform but its own (`light_view_id` its view,
-## `light_views_shared` off), which is all the read-back did. So what the third and fourth views draw
+## `light_views_shared` off), which is all the read-back did; and every shown copy drawn as its item
+## (the perf plan's F2c: only the items told changed are looked at). So what the third and fourth views draw
 ## from is the same as before F2b, whatever the pixels of a run do.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -85,8 +86,16 @@ func _check_frame(light: SpellLightScript, compared: PackedInt32Array) -> int:
 		var material := item.material as ShaderMaterial
 		for view in range(ViewReadersScript.SHARED, ViewReadersScript.VIEWS_MOST):
 			var copy: CanvasItem = readers.copy_of(item, view)
-			if copy == null or not copy.visible:
+			if copy == null:
 				continue
+			# Shown only for the views drawn, while its item is.
+			if copy.visible != (view < readers.views and item.visible):
+				wrong += 1
+				check(false, "%s, view %d: shown %s, its item %s" % [item.name, view, copy.visible, item.visible])
+				continue
+			if not copy.visible:
+				continue
+			wrong += _copy_differs(copy, item, view)
 			var drawn := copy.material as ShaderMaterial
 			if drawn == null or drawn == material:
 				wrong += 1
@@ -105,6 +114,31 @@ func _check_frame(light: SpellLightScript, compared: PackedInt32Array) -> int:
 					if wrong <= 5:
 						check(false, "%s, view %d: %s is %s, the read-back left %s" % [item.name, view, named, str(got), str(want)])
 	return wrong
+
+
+## 1 when view `view`'s `copy` is not drawn as its `item` is, as the full look at every item each
+## frame (before F2c) left it: shown, z, top level, colours, place (a control's place and size), its
+## MultiMesh and texture, just after its item; 0 else.
+func _copy_differs(copy: CanvasItem, item: CanvasItem, view: int) -> int:
+	if copy.z_index != item.z_index or copy.top_level != item.top_level or copy.modulate != item.modulate or copy.self_modulate != item.self_modulate:
+		check(false, "%s, view %d: z, top level or colours not its item's" % [item.name, view])
+		return 1
+	if item is Node2D and (copy as Node2D).transform != (item as Node2D).transform:
+		check(false, "%s, view %d: not at its item's place" % [item.name, view])
+		return 1
+	if item is Control and ((copy as Control).position != (item as Control).position or (copy as Control).size != (item as Control).size):
+		check(false, "%s, view %d: not at its item's place and size" % [item.name, view])
+		return 1
+	if item is MultiMeshInstance2D and ((copy as MultiMeshInstance2D).multimesh != (item as MultiMeshInstance2D).multimesh or (copy as MultiMeshInstance2D).texture != (item as MultiMeshInstance2D).texture):
+		check(false, "%s, view %d: not its item's MultiMesh or texture" % [item.name, view])
+		return 1
+	if item is Sprite2D and (copy as Sprite2D).texture != (item as Sprite2D).texture:
+		check(false, "%s, view %d: not its item's texture" % [item.name, view])
+		return 1
+	if copy.get_parent() == item.get_parent() and copy.get_index() <= item.get_index():
+		check(false, "%s, view %d: not drawn after its item" % [item.name, view])
+		return 1
+	return 0
 
 
 ## The split played FRAMES drawn frames, a blast in each view now and then; every frame checked.

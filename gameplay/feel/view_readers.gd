@@ -41,6 +41,15 @@ extends RefCounted
 ## followed it (`_seen_*`) is kept, and a copy is touched only when its item shows something else,
 ## when the views drawn changed, or when it is new. Nothing but this script sets a copy.
 ##
+## **Only the items told changed are looked at** (the perf plan's F2c, 2026-11-28: at four views 111
+## items were compared a frame, about 0.5 ms, for about one that changed): an item is looked at only
+## when it says it changed (`_changed`, a set), by the engine's own signals where it has them (its
+## `visibility_changed`, a control's `item_rect_changed`, a sprite's or a batch's `texture_changed`,
+## its parent's `child_order_changed`) and by `mark_changed` from whoever sets the rest (its place, z,
+## top level, colours, material or MultiMesh) after the light took it: `cover_flat.gd`'s `lay` and
+## `placed_motes.gd`'s material, as the game stands (what an item is made with comes with it). Every
+## item is looked at when the views drawn change, and a new one (or a new copy) when it comes.
+##
 ## **A reader's numbers are handed where they are set** (the perf plan's F2b, 2026-11-28: a 4-view
 ## frame read back about 2,200 uniforms of the watched materials to find the 50 that changed, 1.9 ms):
 ## a uniform of a material the light may watch (the light's own and its grid's, the motes', the
@@ -49,6 +58,8 @@ extends RefCounted
 ## its views' materials' (`_handed_to`, filled by `watch`; static, so a setter needs no path to the
 ## light). A view's material is made as a copy of the material as it stands, so what was set before is
 ## in it. Nothing is read back a frame; `unhanded` (for tests) tells a uniform set past it.
+
+const ViewReadersSelf := preload("res://gameplay/feel/view_readers.gd")
 
 ## The visibility layer of the world's canvas items (every canvas item's default), the one the root
 ## keeps for its canvas layers while split (the split screen's), and the first views' own.
@@ -92,6 +103,20 @@ var _shared_on: bool = false
 var _keys_changed: bool = true
 ## Copies followed, all told (for tests: nothing is followed while nothing changes).
 var followed: int = 0
+## Items looked at by `follow`, all told (for tests: only those told changed, `_changed`).
+var looked_at: int = 0
+## The items told changed since the last `follow` (a set: item to true), and the views drawn at the
+## last `follow` (-1: none yet; another count looks at every item).
+var _changed: Dictionary = {}
+var _looking: Dictionary = {}
+var _looked_views: int = -1
+## The most passes a `follow` makes over the items told changed: a copy moved among its siblings
+## moves the others' items (`child_order_changed`), looked at again in the same `follow`.
+const PASSES_MOST: int = 4
+## The parents whose children's order is heard (`child_order_changed`), and every readers' object
+## that watches a material (for `mark_changed`; static, so a writer needs no path to the light).
+var _parents: Dictionary = {}
+static var _watching: Array[RefCounted] = []
 ## What each item showed when its copies last followed it (by item, as `_items`): visible, top
 ## level and its index among its siblings (bits), z, modulate and self modulate (2 a reader), transform (3 vectors a reader: its x, y
 ## and origin; a control's position, size and zero), material, MultiMesh and texture (3 a reader).
@@ -106,6 +131,27 @@ var _seen_views: PackedInt32Array = PackedInt32Array()
 func _init() -> void:
 	_keys.resize(SHARED)
 	_sizes.resize(SHARED)
+
+
+## `item` (a reader's: its place, z, top level, colours, material or MultiMesh, what has no signal of
+## its own) changed since the light took it: its copies follow it at the next `follow`.
+static func mark_changed(item: CanvasItem) -> void:
+	for readers: RefCounted in _watching:
+		(readers as ViewReadersSelf)._mark(item)
+
+
+## `item` looked at by the next `follow` (when it is a reader of this object's).
+func _mark(item: Object) -> void:
+	if item is CanvasItem and _items.has(item as CanvasItem):
+		_changed[item] = true
+
+
+## Every reader under `parent` looked at by the next `follow` (its children's order changed: the
+## copies are drawn just after their items).
+func _mark_children(parent: Node) -> void:
+	for item: CanvasItem in _items:
+		if is_instance_valid(item) and item.get_parent() == parent:
+			_changed[item] = true
 
 
 ## The visibility layer of view `view`'s own readers (0 to VIEWS_MOST - 1): the first SHARED views
@@ -163,6 +209,8 @@ func watch(material: Material, tree: SceneTree) -> void:
 	by_view.resize(VIEWS_MOST - SHARED)
 	_materials[shading] = by_view
 	_handed_to[shading] = by_view
+	if not _watching.has(self):
+		_watching.append(self)
 	_hand_keys(shading)
 	if tree != null and tree.root != null:
 		_scan(tree.root, shading)
@@ -200,6 +248,18 @@ func take(node: Node) -> void:
 		_seen_vectors.append(Vector2.ZERO)
 		_seen_refs.append(null)
 	_seen_views.append(-1)
+	_changed[item] = true
+	item.visibility_changed.connect(_mark.bind(item))
+	if item is Control:
+		item.item_rect_changed.connect(_mark.bind(item))
+	if item is Sprite2D:
+		(item as Sprite2D).texture_changed.connect(_mark.bind(item))
+	elif item is MultiMeshInstance2D:
+		(item as MultiMeshInstance2D).texture_changed.connect(_mark.bind(item))
+	var parent: Node = item.get_parent()
+	if parent != null and not _parents.has(parent):
+		_parents[parent] = true
+		parent.child_order_changed.connect(_mark_children.bind(parent))
 
 
 ## `node`, leaving the tree: a reader's copies go with it.
@@ -229,6 +289,7 @@ func use(count: int) -> void:
 			if _copies[i][view - SHARED] == null:
 				_copies[i][view - SHARED] = _copy_of(_items[i], view)
 				_seen_views[i] = -1
+				_changed[_items[i]] = true
 
 
 ## The copies set as their items are (shown only for the views drawn), and placed just after them;
@@ -302,10 +363,31 @@ func _hand_keys(material: ShaderMaterial) -> void:
 ## The copies set as their items are (shown only for the views drawn), and placed just after them:
 ## only those of items that show something else than when their copies last followed them.
 func _follow_copies() -> void:
+	if views != _looked_views:
+		# The views drawn changed: every item looked at.
+		_looked_views = views
+		for item: CanvasItem in _items:
+			_changed[item] = true
+	for pass_number in PASSES_MOST:
+		if _changed.is_empty():
+			return
+		# The set looked at now, and a fresh one for what this pass's moves tell (two kept, swapped).
+		var looking: Dictionary = _changed
+		_changed = _looking
+		_looking = looking
+		_follow_told(looking)
+		looking.clear()
+
+
+## The copies of the items in `told` (a set) set as their items are.
+func _follow_told(told: Dictionary) -> void:
 	for i in _items.size():
 		var item: CanvasItem = _items[i]
+		if not told.has(item):
+			continue
 		if not is_instance_valid(item):
 			continue
+		looked_at += 1
 		# With no third view every copy is hidden once the views drawn last changed, whatever its item
 		# shows (a third view back follows them all, `_seen_changed`).
 		if views <= SHARED and _seen_views[i] == views:
@@ -400,6 +482,15 @@ func clear() -> void:
 		material.set_shader_parameter(SHARED_ON, false)
 		_handed_to.erase(material)
 	_materials.clear()
+	_watching.erase(self)
+	for parent: Variant in _parents:
+		var node := parent as Node
+		if node != null and is_instance_valid(node) and node.child_order_changed.is_connected(_mark_children.bind(node)):
+			node.child_order_changed.disconnect(_mark_children.bind(node))
+	_parents.clear()
+	_changed.clear()
+	_looking.clear()
+	_looked_views = -1
 
 
 ## View `view`'s material for items drawn with `material` (made the first time: a copy naming it).
@@ -429,8 +520,11 @@ func _drop_at(at: int) -> void:
 		if node != null and is_instance_valid(node):
 			node.queue_free()
 	var item: CanvasItem = _items[at]
+	_changed.erase(item)
+	_looking.erase(item)
 	if is_instance_valid(item):
 		item.visibility_layer = WORLD_LAYER
+		_disconnect(item)
 	_items.remove_at(at)
 	_copies.remove_at(at)
 	_seen_bits.remove_at(at)
@@ -441,6 +535,19 @@ func _drop_at(at: int) -> void:
 	for k in 3:
 		_seen_vectors.remove_at(at * 3)
 		_seen_refs.remove_at(at * 3)
+
+
+## `item`'s signals heard no more (a reader let go).
+func _disconnect(item: CanvasItem) -> void:
+	var told: Callable = _mark.bind(item)
+	if item.visibility_changed.is_connected(told):
+		item.visibility_changed.disconnect(told)
+	if item is Control and item.item_rect_changed.is_connected(told):
+		item.item_rect_changed.disconnect(told)
+	if item is Sprite2D and (item as Sprite2D).texture_changed.is_connected(told):
+		(item as Sprite2D).texture_changed.disconnect(told)
+	elif item is MultiMeshInstance2D and (item as MultiMeshInstance2D).texture_changed.is_connected(told):
+		(item as MultiMeshInstance2D).texture_changed.disconnect(told)
 
 
 func _is_copy(item: CanvasItem) -> bool:

@@ -1939,7 +1939,7 @@ func _open_gate(room: int) -> void:
 		var at: Vector2 = places.player_spawns[seat] if places != null and seat >= 0 and seat < places.player_spawns.size() else middle
 		if projectiles != null:
 			at = world.to_local(projectiles.grid().nearest_ground(world.to_global(at), actor.wall_radius()))
-		actor.position = at
+		actor.set_local_place(at)
 		actor.placed()
 		actor.find_room()
 		var hero: DownedScript = DownedScript.of(actor)

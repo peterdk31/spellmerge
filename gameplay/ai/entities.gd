@@ -414,7 +414,7 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 	mind.started(decoy)
 	decoy.belongs_to = owner
 	decoy.ramp = _ramp[row]
-	decoy.position = at
+	decoy.set_local_place(at)
 	decoy.velocity = Vector2.ZERO
 	if body != null:
 		var from: Vector2 = at - (body.global_position if body.is_inside_tree() else body.position)

@@ -405,15 +405,13 @@ Vector4 BodyKernel::walk_place(const PackedByteArray &walls, const PackedByteArr
 	return Vector4(to.x, to.y, found, (real_t)place);
 }
 
-bool BodyKernel::gather(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &places,
-		const PackedVector2Array &velocities) const {
+bool BodyKernel::gather(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &velocities) const {
 	ERR_FAIL_COND_V_MSG(count > ids.size(), false, "BodyKernel.gather: the ids are fewer than count");
 	static const StringName ROOM("room");
 	static const StringName VELOCITY("velocity");
-	// The caller's arrays, written through their buffers (native/README.md, "The object's arrays").
-	Vector2 *place = const_cast<Vector2 *>(places.ptr());
+	// The caller's array, written through its buffer (native/README.md, "The object's arrays").
 	Vector2 *velocity = const_cast<Vector2 *>(velocities.ptr());
-	const int64_t rows = places.size() < velocities.size() ? places.size() : velocities.size();
+	const int64_t rows = velocities.size();
 	const int32_t *id = ids.ptr();
 	for (int64_t n = 0; n < count; n++) {
 		const int64_t at = id[n];
@@ -424,7 +422,6 @@ bool BodyKernel::gather(const PackedInt64Array &nodes, const PackedInt32Array &i
 		if (body == nullptr || body->get(ROOM).get_type() != Variant::INT) {
 			continue;
 		}
-		place[at] = body->get_global_position();
 		velocity[at] = body->get(VELOCITY);
 	}
 	return true;
@@ -458,7 +455,7 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("walk_place", "walls", "walk", "ground", "holes", "w", "h", "cell", "origin", "flags", "mask", "from", "motion",
 								 "crossed", "radius", "reach", "rects", "cells", "over", "mixed", "touched", "pw", "ph", "place_cell"),
 			&BodyKernel::walk_place);
-	ClassDB::bind_method(D_METHOD("gather", "nodes", "ids", "count", "places", "velocities"), &BodyKernel::gather);
+	ClassDB::bind_method(D_METHOD("gather", "nodes", "ids", "count", "velocities"), &BodyKernel::gather);
 	ClassDB::bind_method(D_METHOD("looks_due", "nodes", "ids", "count", "canvas", "split", "screen", "to_screen", "view_count", "cell_points", "cell_counts",
 								 "corners_most", "margin", "most", "due", "seconds"),
 			&BodyKernel::looks_due);

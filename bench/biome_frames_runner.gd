@@ -206,7 +206,7 @@ func _scenario_started(scenario: Dictionary) -> void:
 		var at: Vector2 = rect.get_center() + Vector2(24.0 * float(index / _room_rects.size()), 0.0)
 		if grid != null:
 			at = grid.nearest_ground(at, CLEAR_RADIUS)
-		_wizards[index].global_position = at
+		_wizards[index].set_place(at)
 		# As a gate puts the party in (Flow's `_open_gate`): the move is a placing, not a walk.
 		_wizards[index].placed()
 		_wizards[index].find_room()

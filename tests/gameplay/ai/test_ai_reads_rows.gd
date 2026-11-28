@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## simulation script under the AI's folder is checked; its looks (`VIEW_ONLY`) draw, and may.
 
 const FOLDER: String = "res://gameplay/ai"
+## What reads a node's place in the world.
+const NODE_READS: Array[String] = ["global_position", "get_global_position", "global_transform", "to_global"]
 
 
 func test_no_ai_script_reads_a_nodes_global_position() -> void:
@@ -18,7 +20,8 @@ func test_no_ai_script_reads_a_nodes_global_position() -> void:
 			var comment: int = line.find("#")
 			if comment >= 0:
 				line = line.substr(0, comment)
-			check(not line.contains("global_position"), "%s:%d reads a node's global_position: read the body's row, Actor.place() or Actor.place_of(node)" % [path, at + 1])
+			for read: String in NODE_READS:
+				check(not line.contains(read), "%s:%d reads a node's place (%s): read the body's row, Actor.place() or Actor.place_of(node)" % [path, at + 1, read])
 
 
 ## Every simulation script under `folder`: its looks (`const VIEW_ONLY: bool = true`, or an

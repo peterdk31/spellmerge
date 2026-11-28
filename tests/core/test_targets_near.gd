@@ -117,6 +117,13 @@ func test_arrays_too_small_are_handed_back() -> void:
 	var expected: int = mgr._job_targets._gd_targets_near(ROOM.get_center(), ROOM.get_center(), whole, ManagerScript.ACTOR_LAYERS, -1, gd_out, gd_centres, gd_radii, false)
 	check(found > 2 and found == expected and out == gd_out, "the manager found every body (%d of %d)" % [found, expected])
 	check(var_to_bytes(centres) == var_to_bytes(gd_centres) and var_to_bytes(radii) == var_to_bytes(gd_radii), "and grew the arrays as the GDScript does (%d, %d)" % [centres.size(), gd_centres.size()])
+	# Arrays exactly as big as what is found are enough: the GDScript grows them only past that.
+	var exact_centres := PackedVector2Array()
+	var exact_radii := PackedFloat32Array()
+	exact_centres.resize(expected)
+	exact_radii.resize(expected)
+	check_equal(mgr._kernel.call(&"targets_near", mgr, ROOM.get_center(), whole, ManagerScript.ACTOR_LAYERS, -1, out, exact_centres, exact_radii), expected, "arrays just big enough are filled, not handed back")
+	check(var_to_bytes(exact_centres) == var_to_bytes(gd_centres.slice(0, expected)), "with the same centres")
 
 
 func test_the_manager_answers_the_same_native_or_not() -> void:

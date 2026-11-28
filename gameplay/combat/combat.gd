@@ -1554,13 +1554,14 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 
 
 ## The reaction `reaction_id` set off by `by` at `at`, by the shot `_slot`: its row first, for the
-## drawing (`HitTable.ROW_REACTION`, perf plan H3d: Feel's look after the tick, with the shot's look
-## read now), named while `reaction_triggered` is told.
+## drawing (`HitTable.ROW_REACTION`, perf plan H3d: Feel's look after the tick, with the shot's spell
+## tag and look read now, while the shot is in its slot), named while `reaction_triggered` is told.
 func _tell_reaction(by: int, reaction_id: StringName, at: Vector2) -> void:
 	var rows: HitTable = _view_rows()
 	var outer: int = rows.told if rows != null else -1
 	if rows != null:
-		rows.told = rows.write_reaction(by, reaction_id, at, _slot, projectiles.get_look_of(_slot) if _slot >= 0 else 0)
+		var spell: int = projectiles.get_tag_of(_slot) if _slot >= 0 else 0
+		rows.told = rows.write_reaction(by, reaction_id, at, _slot, spell, projectiles.get_look_of(_slot) if _slot >= 0 else 0)
 	events.reaction_triggered.emit(by, reaction_id, at, _slot)
 	if rows != null:
 		rows.told = outer

@@ -92,7 +92,7 @@ func _tick(side: TwinFeel, tick: int, cues: bool) -> void:
 		var id: StringName = REACTIONS[(tick / 2) % REACTIONS.size()]
 		var centre: Vector2 = enemy.global_position + Vector2(0.0, -6.0)
 		if side.rows:
-			table.told = table.write_reaction(caster, id, centre, -1, 0)
+			table.told = table.write_reaction(caster, id, centre, -1, 0, 0)
 		side.bus.reaction_triggered.emit(caster, id, centre, -1)
 		table.told = -1
 		if id == &"discharge":

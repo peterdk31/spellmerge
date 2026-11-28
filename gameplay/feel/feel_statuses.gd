@@ -68,12 +68,13 @@ func _show_note(text: String, position: Vector2, tint: Color, seconds: float) ->
 func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int) -> void:
 	if feel._job_hits._told():
 		return
-	reaction(caster, reaction_id, position, feel.projectiles.get_look_of(shot) if feel.projectiles != null and shot >= 0 else 0, shot)
+	var known: bool = feel.projectiles != null and shot >= 0
+	reaction(caster, reaction_id, position, feel.projectiles.get_tag_of(shot) if known else 0, feel.projectiles.get_look_of(shot) if known else 0, shot)
 
 
-## A reaction's look (see `_on_reaction_triggered`): `look` is its shot `shot`'s look bits, read
-## while it was told.
-func reaction(caster: int, reaction_id: StringName, position: Vector2, look: int, shot: int) -> void:
+## A reaction's look (see `_on_reaction_triggered`): `tag` and `look` are its shot `shot`'s spell
+## tag and look bits, read while it was told (the shot may be gone, or its slot another's, by now).
+func reaction(caster: int, reaction_id: StringName, position: Vector2, tag: int, look: int, shot: int) -> void:
 	if not _reaction_names.has(reaction_id):
 		_reaction_names[reaction_id] = String(reaction_id).capitalize()
 	if not _reaction_cues.has(reaction_id) and feel.registry != null:
@@ -84,7 +85,8 @@ func reaction(caster: int, reaction_id: StringName, position: Vector2, look: int
 		_reaction_heard[reaction_id] = feel._clock
 	# The reaction's own hit (kind `reaction`) holds its target by the plain rule; a hold only ever
 	# lengthens, so whichever of the two comes first, the caster is held for the longer one.
-	_job_cues.play_cue(id, caster, position, Vector2.ZERO, 0.0, Color.WHITE, look, ActorsScript.NONE, shot, -1, 0, not heard)
+	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
+	_job_cues.play_cue(id, caster, position, Vector2.ZERO, 0.0, Color.WHITE, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag, not heard)
 	if _label_showing(reaction_id, position):
 		return
 	var cue: CueBase = _job_cues.cue_of(id)

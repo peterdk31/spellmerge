@@ -17,7 +17,8 @@ extends RefCounted
 ## body (a shot's end on a wall, a ray's spark at a wall it met: `ROW_WALL`, never applied), and the
 ## damage and deaths Combat deals (`ROW_DAMAGE`, `ROW_DEATH`, `write_damage`, `write_death`), and
 ## its element reactions and their arcs (`ROW_REACTION`, `ROW_ARC`, `write_reaction`, `write_arc`;
-## perf plan H3d), each a row in the order sent, between the hits that dealt them. A row says what its look needs from the
+## perf plan H3d), each a row in the order sent, between the hits that dealt them. A row says what
+## its look needs from the
 ## moment it was sent (the body's instance id, actor id and own colour; the impact's look tag), so
 ## it is read after the tick, when its body may be gone. While a row's own events go out, `told`
 ## names it, so a reader that also listens to those events (for the ones sent by hand) leaves them.
@@ -165,11 +166,12 @@ func write_death(killer: int, node: Node, point: Vector2, slot: int, shot_core: 
 
 
 ## A reaction row, returned: `who` set off the reaction `reaction_id` at `point`, by the shot `slot`
-## (-1 for none) whose look bits were `look_bits` (0 for no shot).
-func write_reaction(who: int, reaction_id: StringName, point: Vector2, slot: int, look_bits: int) -> int:
+## (-1 for none) whose spell tag and look bits were `spell` and `look_bits` (0 for no shot).
+func write_reaction(who: int, reaction_id: StringName, point: Vector2, slot: int, spell: int, look_bits: int) -> int:
 	var row: int = _next(ROW_REACTION, who, null, point)
 	reaction[row] = reaction_id
 	shot[row] = slot
+	tag[row] = spell
 	look[row] = look_bits
 	return row
 

@@ -169,7 +169,8 @@ const ROW_FRAMES: int = 1 << 40
 
 ## Every hit, impact, damage, death, reaction and arc of the ticks since the last drawn frame (the
 ## projectile manager's `hit_table`, perf plan H2, H3d), shown in the order they were sent (the
-## reactions and arcs first, as when they were shown in the tick), as their events were before, then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
+## reactions and arcs first, as when they were shown in the tick), as their events were before,
+## then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
 ## the same frame's caps (`_body_looks`, the hit shares, the flashes and sounds) as when they were
 ## heard in the tick.
 func read_rows(table: HitTable) -> void:
@@ -190,7 +191,7 @@ func read_rows(table: HitTable) -> void:
 	for row in table.rows:
 		var what: int = kinds[row]
 		if what == HitTable.ROW_REACTION:
-			feel._job_statuses.reaction(casters[row], table.reaction[row], points[row], looks[row], table.shot[row])
+			feel._job_statuses.reaction(casters[row], table.reaction[row], points[row], table.tag[row], looks[row], table.shot[row])
 		elif what == HitTable.ROW_ARC:
 			feel._job_statuses.arc(casters[row], points[row], headings[row])
 	for row in table.rows:

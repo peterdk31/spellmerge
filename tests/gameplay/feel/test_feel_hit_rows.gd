@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Feel's hit, damage, death, reaction and arc looks read from the projectile manager's hit table
-## once a drawn frame (perf plan H2, H3d): the events of a row (`HitTable.told`) are left to the rows, which Feel
+## once a drawn frame (perf plan H2, H3d): the events of a row (`HitTable.told`) are left to the
+## rows, which Feel
 ## shows at its step's start as their events showed before, in the order sent, every tick's since
 ## the last step, with what each row took from its body while it was there (a killed body is gone
 ## by the frame). A hand-sent event (no row) is still shown at once. The rows are written here as
@@ -135,7 +136,7 @@ func test_a_hand_sent_hit_still_shows_at_once() -> void:
 ## A reaction as Combat sends it (perf plan H3d): its row, then `reaction_triggered` while it is told.
 func _reaction(caster: int, id: StringName, at: Vector2) -> void:
 	var table: HitTable = mgr.hit_table
-	table.told = table.write_reaction(caster, id, at, -1, 0)
+	table.told = table.write_reaction(caster, id, at, -1, 0, 0)
 	bus.reaction_triggered.emit(caster, id, at, -1)
 	table.told = -1
 
@@ -175,7 +176,7 @@ func test_a_reaction_row_shows_as_the_same_reaction_sent_by_hand() -> void:
 	other.projectiles = other_mgr
 	root.add_child(other)
 	var table: HitTable = other_mgr.hit_table
-	table.told = table.write_reaction(1, &"flare", Vector2(40.0, 30.0), -1, 0)
+	table.told = table.write_reaction(1, &"flare", Vector2(40.0, 30.0), -1, 0, 0)
 	other_bus.reaction_triggered.emit(1, &"flare", Vector2(40.0, 30.0), -1)
 	table.told = -1
 	check_equal(other.live_flashes(), 0, "the row's waits for the step")
@@ -198,3 +199,21 @@ func test_a_hand_sent_reaction_and_arc_still_show_at_once() -> void:
 	var before: int = feel.live_flashes()
 	bus.discharge_arc.emit(0, Vector2(10.0, 20.0), Vector2(60.0, 20.0))
 	check(feel.live_flashes() > before, "nor for the arc")
+
+
+## A reaction row's cue takes the spell tag its shot had when it was told (the row's), not the
+## slot's at the frame: a later tick of the same frame may have ended the shot and spawned another
+## spell's in its slot (its cards' motes and marks are the reacting spell's).
+func test_a_reaction_row_s_cue_is_its_shot_s_spell_though_the_slot_is_another_s() -> void:
+	var first: int = 0x1234
+	var slot: int = mgr.spawn(0, Vector2(50.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, first)
+	var table: HitTable = mgr.hit_table
+	table.told = table.write_reaction(0, &"thaw", Vector2(50.0, 50.0), slot, mgr.get_tag_of(slot), mgr.get_look_of(slot))
+	bus.reaction_triggered.emit(0, &"thaw", Vector2(50.0, 50.0), slot)
+	table.told = -1
+	mgr.clear()
+	var again: int = mgr.spawn(1, Vector2(90.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 0x5678)
+	check_equal(again, slot, "the slot is another spell's shot's by the frame")
+	feel.step(FRAME)
+	check_equal(feel.flashes_of(&"puff"), 1, "the reaction shows at the step")
+	check_equal(feel._cue_contexts[0].tag, first, "with the spell it was told with")

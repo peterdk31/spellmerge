@@ -59,6 +59,7 @@ extends Node2D
 ## easing back to its own way. Drawn only: its flight (`flight`, and where it lands) is as it was.
 
 const SHADER: Shader = preload("res://gameplay/feel/mote.gdshader")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
@@ -329,7 +330,7 @@ func _init(cap: int, z: int, kinds: Array[MoteKind], table: RampTableScript = nu
 	_material.shader = SHADER
 	_mesh = _quad()
 	_table = table if table != null else RampTableScript.new()
-	_material.set_shader_parameter(&"ramp_table", _table.texture())
+	ViewReadersScript.set_uniform(_material, &"ramp_table", _table.texture())
 	_take_kinds(kinds)
 	regions = MoteRegionsScript.new(_cap, CHUNK, self, _material, _mesh, _z)
 	_birth_pair.resize(ProjectilesScript.SPARK_BIRTHS_MAX)
@@ -449,9 +450,9 @@ func cap() -> int:
 func set_light(buffer: Texture2D, steps: Vector4 = DEFAULT_LIT_STEPS) -> void:
 	_light = buffer
 	lit_steps = steps
-	_material.set_shader_parameter(&"light_grid", buffer)
-	_material.set_shader_parameter(&"light_on", buffer != null)
-	_material.set_shader_parameter(&"lit_steps", steps)
+	ViewReadersScript.set_uniform(_material, &"light_grid", buffer)
+	ViewReadersScript.set_uniform(_material, &"light_on", buffer != null)
+	ViewReadersScript.set_uniform(_material, &"lit_steps", steps)
 
 
 ## The shade (0 white-hot ... 3 shadow) a lit-only mote is drawn in, under a light whose brightest
@@ -957,7 +958,7 @@ func step(now: float) -> void:
 	_settles_left = mini(_settles_left + SETTLE_ROWS, SETTLE_MOST)
 	if _marks != null:
 		_marks.forget_settles_before(_serial - _cap)
-	_material.set_shader_parameter(&"sim_time", now)
+	ViewReadersScript.set_uniform(_material, &"sim_time", now)
 	if regions.is_on():
 		# By room: the rows written since the last step handed to their rooms' chunks.
 		var count: int = mini(_serial - _handed, _cap)
@@ -1230,8 +1231,8 @@ func _take_kinds(kinds: Array[MoteKind]) -> void:
 			if not _status_kinds.has(status):
 				_status_kinds[status] = PackedInt32Array()
 			_status_kinds[status].append(k)
-	_material.set_shader_parameter(&"kind_table", ImageTexture.create_from_image(_kind_image))
-	_material.set_shader_parameter(&"shape_atlas", ImageTexture.create_from_image(_shape_image))
+	ViewReadersScript.set_uniform(_material, &"kind_table", ImageTexture.create_from_image(_kind_image))
+	ViewReadersScript.set_uniform(_material, &"shape_atlas", ImageTexture.create_from_image(_shape_image))
 	_fit_tail_codes()
 
 

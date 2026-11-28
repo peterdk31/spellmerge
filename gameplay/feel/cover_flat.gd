@@ -22,6 +22,7 @@ extends Sprite2D
 ## nothing a frame once laid.
 
 const SHADER: Shader = preload("res://gameplay/feel/cover_flat.gdshader")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 ## The most states a flat kind's look holds (the shader's STATES: ten arrays of it, 200 of the 224
 ## uniform vectors a fragment shader has at the least, OpenGL ES 3).
@@ -130,13 +131,13 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 		for cell in cells:
 			_mask[cell] = _mask_of(cell)
 			_write(cell)
-	made.set_shader_parameter(&"cells", texture)
+	ViewReadersScript.set_uniform(made, &"cells", texture)
 	_work_depths()
 	_shape_dirty = false
 	_depths_texture = _depths_upload.hand(_depths)
-	made.set_shader_parameter(&"depths", _depths_texture)
-	made.set_shader_parameter(&"art_detail", DETAIL)
-	made.set_shader_parameter(&"room_origin", laid.origin)
+	ViewReadersScript.set_uniform(made, &"depths", _depths_texture)
+	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
+	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
 	material = made
 
 
@@ -190,22 +191,22 @@ func _set_looks(made: ShaderMaterial) -> void:
 		if state.flat_spark != &"" and Palette.has(state.flat_spark):
 			sparks[at] = Palette.shades_of(state.flat_spark)[2]
 		motions[at] = Color(float(state.flat_motion), float(state.animation_frames), float(state.animation_fps), 1.0 if state.animation_loops else 0.0)
-	made.set_shader_parameter(&"fills", fills)
-	made.set_shader_parameter(&"edges", edges)
-	made.set_shader_parameter(&"glints", glints)
-	made.set_shader_parameter(&"unders", unders)
-	made.set_shader_parameter(&"under_edges", under_edges)
-	made.set_shader_parameter(&"under_lights", under_lights)
-	made.set_shader_parameter(&"sparks", sparks)
-	made.set_shader_parameter(&"motions", motions)
-	made.set_shader_parameter(&"surfaces", surfaces)
-	made.set_shader_parameter(&"traces", traces)
+	ViewReadersScript.set_uniform(made, &"fills", fills)
+	ViewReadersScript.set_uniform(made, &"edges", edges)
+	ViewReadersScript.set_uniform(made, &"glints", glints)
+	ViewReadersScript.set_uniform(made, &"unders", unders)
+	ViewReadersScript.set_uniform(made, &"under_edges", under_edges)
+	ViewReadersScript.set_uniform(made, &"under_lights", under_lights)
+	ViewReadersScript.set_uniform(made, &"sparks", sparks)
+	ViewReadersScript.set_uniform(made, &"motions", motions)
+	ViewReadersScript.set_uniform(made, &"surfaces", surfaces)
+	ViewReadersScript.set_uniform(made, &"traces", traces)
 
 
 ## The animated detail (ripples, twinkles, wisps) played (on) or held still (the effects' Low row).
 func set_shimmer(on: bool) -> void:
 	if material != null:
-		(material as ShaderMaterial).set_shader_parameter(&"shimmer", on)
+		ViewReadersScript.set_uniform(material as ShaderMaterial, &"shimmer", on)
 
 
 ## Cell `cell` (of `columns` a row) shows `state` from `now` on.
@@ -444,17 +445,17 @@ func _drop_glowing(at: int) -> void:
 
 ## The frame's picture: the clock set, the grid handed over when a cell changed.
 func hand(now: float) -> void:
-	(material as ShaderMaterial).set_shader_parameter(&"view_time", now)
+	ViewReadersScript.set_uniform(material as ShaderMaterial, &"view_time", now)
 	if _shape_dirty:
 		_shape_dirty = false
 		_work_depths()
 		var shaped: ImageTexture = _depths_upload.hand(_depths)
 		if shaped != _depths_texture:
 			_depths_texture = shaped
-			(material as ShaderMaterial).set_shader_parameter(&"depths", shaped)
+			ViewReadersScript.set_uniform(material as ShaderMaterial, &"depths", shaped)
 	if _dirty:
 		_dirty = false
 		var handed: ImageTexture = _upload.hand(_cells)
 		if handed != texture:
 			texture = handed
-			(material as ShaderMaterial).set_shader_parameter(&"cells", handed)
+			ViewReadersScript.set_uniform(material as ShaderMaterial, &"cells", handed)

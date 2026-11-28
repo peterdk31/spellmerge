@@ -144,7 +144,7 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	check_equal(light.readers.made, 0, "no copy is made for two views")
 	_check_each_view_reads_its_own(light, 2)
 	# A uniform set on the item's material is the material every shared view draws.
-	reader.set_shader_parameter(&"sim_time", 12.5)
+	ViewReadersScript.set_uniform(reader, &"sim_time", 12.5)
 	light.follow()
 	check_equal(float(reader.get_shader_parameter(&"sim_time")), 12.5, "a uniform set reaches both views")
 	# Three views: a copy for the third only.
@@ -179,7 +179,7 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	var grid_now := Vector4(light.grid.view_origin[4], light.grid.view_origin[5], light.grid.view_at[4], light.grid.view_at[5])
 	check_equal((third_copy.material as ShaderMaterial).get_shader_parameter(&"light_grid_view_2"), grid_now, "the third view's copy reads this frame's grid")
 	check_equal((third_copy.material as ShaderMaterial).get_shader_parameter(&"light_grid_size_2"), Vector4(light.grid.view_size[4], light.grid.view_size[5], 0.0, 0.0), "and its size")
-	reader.set_shader_parameter(&"sim_time", 13.5)
+	ViewReadersScript.set_uniform(reader, &"sim_time", 13.5)
 	light.follow()
 	check_equal(float((light.readers.copy_of(before, 2).material as ShaderMaterial).get_shader_parameter(&"sim_time")), 13.5, "a uniform set on the item's material reaches the third view's")
 	# Four views: copies for the third and fourth.

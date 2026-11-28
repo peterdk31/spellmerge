@@ -19,10 +19,11 @@ extends RefCounted
 ##   (the GPU light's falloff, its ellipse along its way; its reach at least a cell each way, so no
 ##   light falls between the cells' middles), blocked as the shader blocks it
 ##   (`LightBlockers.shade_between`, the boxes near it only); the cells add up and are cut at 1.
-## - **Native:** while the module is loaded, `add_rows`, `add_beam` and `bake` run in `LightKernel`
-##   (`light_grid_rows`, `light_grid_beam`, `light_grid_bake`), on this object's arrays in place, to
-##   the bit as here (tests/gameplay/feel/test_light_grid.gd compares them byte for byte). Here is the
-##   reference and the fallback.
+## - **Native:** while the module is loaded, `add_rows`, `add_beam`, `bake` and `clear` run in
+##   `LightKernel` (`light_grid_rows`, `light_grid_beam`, `light_grid_bake`, `light_grid_clear`; the
+##   last two on the module's threads, spans of cells: perf plan L1), on this object's arrays in place,
+##   to the bit as here (tests/gameplay/feel/test_light_grid.gd compares them byte for byte). Here is
+##   the reference and the fallback.
 ## - **GPU:** while `use_gpu` holds a `LightGridGpu` (the desktop's Mobile renderer, `GpuCompute`), the
 ##   rows and beams are handed to it and a compute shader lights the cells straight into the texture
 ##   the readers sample (`light_grid_gpu.gd`): `rgb` and `bytes` are not written then. It comes before
@@ -226,7 +227,11 @@ func clear() -> void:
 	if gpu != null:
 		gpu.begin()
 		return
-	rgb.fill(0.0)
+	if kernel != null:
+		# On the module's threads (LightKernel's `threads`).
+		kernel.call(&"light_grid_clear", self)
+	else:
+		rgb.fill(0.0)
 
 
 ## The light of the first `count` rows of `rows` (STRIDE floats each), read as `kind` says (ROWS_*):

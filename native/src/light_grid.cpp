@@ -16,6 +16,12 @@
 // sums run in the same order as on one thread. A call reads the grid's members and writes its views'
 // cells in place; it starts no thread. The name table (`gn`) is made by `check_light_grid`, on the
 // main thread, before any call.
+//
+// The bake and the clear (perf plan L1, 2026-11-28: at four views the atlas is some 160,000 cells,
+// and they took 0.86 and 0.35 ms a frame on the main thread) run on spans of GRID_SPAN cells, on
+// the module's threads (jobs.h) from GRID_THREADS_FROM cells: each span writes its own cells' bytes
+// or floats and reads nothing another writes. They are called on the main thread, once every view's
+// fill is done.
 
 #include "light_kernel.h"
 
@@ -34,6 +40,7 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector4.hpp>
 
+#include "jobs.h"
 #include "packed.h"
 
 using namespace godot;
@@ -588,6 +595,25 @@ void LightKernel::light_grid_beam(Object *grid, const PackedVector3Array &path, 
 	}
 }
 
+namespace {
+// The cells a span of the bake or the clear takes, and the atlas's cells from which they run on
+// several threads (below, one thread's whole share costs less than waking a worker; one view's atlas,
+// some 40,000 cells in a biome, is past it).
+constexpr int64_t GRID_SPAN = 4096;
+constexpr int64_t GRID_THREADS_FROM = 16384;
+} // namespace
+
+LightKernel::LightKernel() :
+		_width(jobs::default_width()) {}
+
+void LightKernel::set_threads(int64_t threads) {
+	_width = threads <= 0 ? jobs::default_width() : (int)clampi(threads, 1, jobs::available() ? jobs::WIDTH_LIMIT : 1);
+}
+
+int64_t LightKernel::get_threads() const {
+	return _width;
+}
+
 void LightKernel::light_grid_bake(Object *grid) {
 	ERR_FAIL_NULL(grid);
 	const GridNames &k = gn();
@@ -599,11 +625,29 @@ void LightKernel::light_grid_bake(Object *grid) {
 	bytes.load(grid, k.bytes);
 	const int64_t cells = width * height;
 	ERR_FAIL_COND(rgb.n < cells * 3 || bytes.n < cells * 4);
-	for (int64_t c = 0; c < cells; c++) {
-		for (int64_t ch = 0; ch < 3; ch++) {
-			bytes[c * 4 + ch] = (uint8_t)(int64_t)(minf((double)rgb[c * 3 + ch], 1.0) * 255.0 + 0.5);
+	const float *from = rgb.p;
+	uint8_t *into = bytes.p;
+	jobs::for_spans(cells, GRID_SPAN, jobs::width_from(cells, GRID_THREADS_FROM, _width), [from, into](int64_t, int64_t begin, int64_t end) {
+		for (int64_t c = begin; c < end; c++) {
+			for (int64_t ch = 0; ch < 3; ch++) {
+				into[c * 4 + ch] = (uint8_t)(int64_t)(minf((double)from[c * 3 + ch], 1.0) * 255.0 + 0.5);
+			}
 		}
-	}
+	});
+}
+
+void LightKernel::light_grid_clear(Object *grid) {
+	ERR_FAIL_NULL(grid);
+	const GridNames &k = gn();
+	Arr<PackedFloat32Array> rgb;
+	rgb.load(grid, k.rgb);
+	float *into = rgb.p;
+	// Every float of the array, as GDScript's `fill` (the atlas's cells, three channels each).
+	jobs::for_spans(rgb.n, GRID_SPAN * 3, jobs::width_from(rgb.n / 3, GRID_THREADS_FROM, _width), [into](int64_t, int64_t begin, int64_t end) {
+		for (int64_t i = begin; i < end; i++) {
+			into[i] = 0.0f;
+		}
+	});
 }
 
 void LightKernel::free_names() {
@@ -620,4 +664,8 @@ void LightKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("light_grid_beam", "grid", "path", "points", "beam_reach", "colour", "first_view", "views"), &LightKernel::light_grid_beam, DEFVAL(0),
 			DEFVAL(LG_VIEWS_MOST));
 	ClassDB::bind_method(D_METHOD("light_grid_bake", "grid"), &LightKernel::light_grid_bake);
+	ClassDB::bind_method(D_METHOD("light_grid_clear", "grid"), &LightKernel::light_grid_clear);
+	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &LightKernel::set_threads);
+	ClassDB::bind_method(D_METHOD("get_threads"), &LightKernel::get_threads);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "threads"), "set_threads", "get_threads");
 }

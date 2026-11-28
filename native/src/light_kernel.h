@@ -4,9 +4,12 @@
 // Grid lighting (the owner's decision of 2026-11-21; docs/milestones/connected-biomes.md, "Grid
 // lighting"): the spell light worked out at each cell of a grid of world cells, on a LightGrid's
 // arrays in place (gameplay/feel/light_grid.gd, line by line, to the bit; light_grid.cpp). It keeps
-// nothing between calls but the names it reads members by (made once, `check_light_grid`), so each
+// nothing between calls but the names it reads members by (made once, `check_light_grid`) and its
+// `threads`, so each
 // grid can be filled on its own thread. View only, so it keeps `std::` maths, as MoteKernel does;
-// tests/gameplay/feel/test_light_grid.gd compares it with the GDScript byte for byte.
+// tests/gameplay/feel/test_light_grid.gd compares it with the GDScript byte for byte. Its bake and
+// clear run on spans of cells on `threads` threads (jobs.h; perf plan L1): every cell is its own,
+// so the bytes are the same on one thread or several.
 
 #pragma once
 
@@ -25,6 +28,11 @@ protected:
 	static void _bind_methods();
 
 public:
+	LightKernel();
+	// The threads the bake and the clear run on (jobs.h): 0 (and at first) the machine's cores less
+	// one, 1 without threads. Never changes a result (rule T2): tests compare 1 with several.
+	void set_threads(int64_t threads);
+	int64_t get_threads() const;
 	// One line for each member or number of `grid` (a LightGrid) that is not the kernel's.
 	PackedStringArray check_light_grid(Object *grid) const;
 	// LightGrid's `add_rows`, `add_beam` and `bake` on its arrays in place.
@@ -32,8 +40,13 @@ public:
 			int64_t views);
 	void light_grid_beam(Object *grid, const PackedVector3Array &path, int64_t points, double beam_reach, const Color &colour, int64_t first_view, int64_t views);
 	void light_grid_bake(Object *grid);
+	// LightGrid's `clear` (every cell dark again), on its `rgb` in place.
+	void light_grid_clear(Object *grid);
 	// At the module's end (register_types.cpp).
 	static void free_names();
+
+private:
+	int _width = 1;
 };
 
 } // namespace godot

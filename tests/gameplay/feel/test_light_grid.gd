@@ -229,6 +229,38 @@ func _check_native(cell: float, overlap: bool) -> void:
 	check_equal(blocked, 1, "the boxes stopped some light")
 
 
+## The bake and the clear run on the module's threads (perf plan L1): at the least cell and three
+## views the atlas is past the cells from which they do (LightKernel's GRID_THREADS_FROM), and on one
+## thread or several they leave every float and every byte as the GDScript's.
+func test_the_bake_and_the_clear_on_threads_are_the_gdscripts_to_the_byte() -> void:
+	if not NativeScript.loaded():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "the native module is loaded")
+		return
+	var script_grid: LightGridScript = _grid(LightGridScript.CELL_LEAST, true)
+	check(not script_grid.use_native(false), "the GDScript")
+	check(script_grid.atlas_width * script_grid.atlas_height > 16384, "an atlas past the threads' threshold (%d cells)" % (script_grid.atlas_width * script_grid.atlas_height))
+	_light(script_grid)
+	for threads in [1, 4]:
+		var native_grid: LightGridScript = _grid(LightGridScript.CELL_LEAST, true)
+		check(native_grid.use_native(true), "the kernel")
+		native_grid.kernel.set(&"threads", threads)
+		# A build without threads runs every span on one (jobs.h): the bytes are checked either way.
+		var width: int = int(native_grid.kernel.get(&"threads"))
+		check(width == threads or width == 1, "the kernel runs on %d threads (%d)" % [threads, width])
+		# Lit twice: the second frame's clear must leave nothing of the first's.
+		_light(native_grid)
+		_light(native_grid)
+		check(native_grid.rgb.to_byte_array() == script_grid.rgb.to_byte_array(), "%d threads: every cell as the GDScript's" % threads)
+		check(native_grid.baked() == script_grid.baked(), "%d threads: every byte baked as the GDScript's" % threads)
+		native_grid.clear()
+		var dark: bool = true
+		for value in native_grid.rgb:
+			if value != 0.0:
+				dark = false
+				break
+		check(dark, "%d threads: the clear leaves every cell dark" % threads)
+
+
 func test_a_rows_glow_is_its_looks() -> void:
 	var grid: LightGridScript = _grid()
 	# A plain shot of player 2: its ramp's base toward its light.

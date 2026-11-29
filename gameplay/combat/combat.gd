@@ -200,7 +200,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_node_id", &"_row_by_node", &"_reacting_at"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -351,6 +351,8 @@ var _pool_depth: int = 0
 var _auto_table: ActorsScript = null
 ## The Registry autoload, found as Combat is set up (`find_services`).
 var _found_registry: RegistryScript = null
+## True once `find_services` ran.
+var _services_found: bool = false
 
 
 func _init() -> void:
@@ -2376,6 +2378,10 @@ func _table() -> ActorsScript:
 		var shared: ActorsScript = projectiles.actor_table()
 		if shared != null:
 			return shared
+	if not _services_found:
+		# A Combat never set up (a test's, out of the tree): found once, here. The game's is set up
+		# in its `_ready`, before it joins the Tick, so its steps never look.
+		find_services()
 	return _auto_table if _auto_table != null and is_instance_valid(_auto_table) else null
 
 
@@ -2383,6 +2389,7 @@ func _table() -> ActorsScript:
 ## steps (perf plan change 4): the Registry autoload (a test world built out of the tree has the
 ## game's content all the same) and the Actors autoload, else a table of Combat's own.
 func find_services() -> void:
+	_services_found = true
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var root: Window = tree.root if tree != null else null
 	_found_registry = root.get_node_or_null(^"Registry") as RegistryScript if root != null else null

@@ -31,6 +31,12 @@ const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/player.gd": ["seat_wizard", "seat_loadout", "_among_children", "_inventory_among_children"],
 	"res://gameplay/player/downed.gd": ["_among_children"],
 }
+## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
+## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none
+## (`Actors.node_places_read`).
+const STAND_INS: Dictionary[String, Array] = {
+	"res://core/actors/actors.gd": ["_node_place"],
+}
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
 	"tree": "\\badd_child\\(|\\bremove_child\\(|\\bqueue_free\\(\\)|\\.free\\(\\)|\\breparent\\(|\\bmove_child\\(|\\badd_sibling\\(",
@@ -41,11 +47,11 @@ const PATTERNS: Dictionary[String, String] = {
 ## Each area's budget of each kind, as of change 4's start (2026-11-29): [tree, lookups, props,
 ## transforms]. Lower it with the PR that lowers the count; never raise it.
 const BUDGETS: Dictionary[String, Array] = {
-	"res://core/actors": [0, 0, 0, 2],
+	"res://core/actors": [0, 0, 0, 0],
 	"res://core/items": [0, 0, 0, 0],
 	"res://core/projectiles": [2, 2, 3, 4],
 	"res://core/spells": [0, 0, 0, 0],
-	"res://gameplay/actor": [14, 18, 0, 28],
+	"res://gameplay/actor": [14, 16, 0, 26],
 	"res://gameplay/ai": [11, 11, 0, 0],
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],
@@ -72,7 +78,7 @@ func test_each_area_does_no_more_node_work_than_its_budget() -> void:
 		var scripts: Array[String] = []
 		_collect(area, scripts)
 		for path: String in scripts:
-			var off_tree: Array = OFF_TREE.get(path, [])
+			var off_tree: Array = OFF_TREE.get(path, []) + STAND_INS.get(path, [])
 			var in_func: String = ""
 			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 			for at in lines.size():

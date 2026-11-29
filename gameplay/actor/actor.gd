@@ -407,11 +407,7 @@ static func place_of(body: Node2D) -> Vector2:
 func local_place() -> Vector2:
 	if id == ActorsScript.NONE or actors == null:
 		return position
-	var parent := get_parent() as CanvasItem
-	if parent == null:
-		# Under no canvas item its place under its parent is its global place: its row.
-		return actors.places[id]
-	var xf: Transform2D = parent.get_global_transform()
+	var xf: Transform2D = _parent_xform()
 	return actors.places[id] if xf == Transform2D.IDENTITY else xf.affine_inverse() * actors.places[id]
 
 
@@ -469,6 +465,7 @@ func set_place(at: Vector2) -> void:
 		global_position = at
 		actors.places[id] = global_position
 		actors.shown[id] = actors.places[id]
+		keep_parent_xform()
 
 
 ## `set_place` by a place under its parent (the node's `position`): Flow's placements in its world.
@@ -476,22 +473,43 @@ func set_local_place(at: Vector2) -> void:
 	if id == ActorsScript.NONE or actors == null:
 		position = at
 	elif views_later:
-		var parent := get_parent() as CanvasItem
-		actors.places[id] = parent.get_global_transform() * at if parent != null else at
+		actors.places[id] = actors.parent_xforms[id] * at
 	else:
 		position = at
 		actors.places[id] = global_position
 		actors.shown[id] = actors.places[id]
+		keep_parent_xform()
 
 
 ## The global place its node would read back once set to `at` (`global_position = at`): the engine's
 ## own sums, under its parent's transform (a node under no canvas item reads back what it was set to).
 func _read_back(at: Vector2) -> Vector2:
-	var parent := get_parent() as CanvasItem
-	if parent == null:
-		return at
-	var xf: Transform2D = parent.get_global_transform()
+	var xf: Transform2D = _parent_xform()
 	return xf * (xf.affine_inverse() * at)
+
+
+## Its parent's global transform, what its place is carried under: during the Tick's steps
+## (`views_later`) its row's (`Actors.parent_xforms`, kept outside them: the steps read no node's
+## transform, perf plan change 4), else its parent's own. The identity under no canvas item.
+func _parent_xform() -> Transform2D:
+	if views_later and id != ActorsScript.NONE and actors != null:
+		return actors.parent_xforms[id]
+	return parent_xform_now()
+
+
+## Its parent's global transform as the node has it now (the identity under no canvas item): read
+## outside the Tick's steps only.
+func parent_xform_now() -> Transform2D:
+	var parent := get_parent() as CanvasItem
+	return parent.get_global_transform() if parent != null else Transform2D.IDENTITY
+
+
+## Keeps its parent's transform in its row (`Actors.parent_xforms`), for its moves in the steps:
+## as its id opens, after a restore, after each tick's steps (`show_places`), whenever its node is set
+## outside them.
+func keep_parent_xform() -> void:
+	if id != ActorsScript.NONE and actors != null:
+		actors.parent_xforms[id] = parent_xform_now()
 
 
 ## True while the Tick's steps run (the Tick sets it around them): a move writes the body's row
@@ -531,6 +549,7 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	var nodes: PackedInt64Array = table.nodes()
 	var places: PackedVector2Array = table.places
 	var shown: PackedVector2Array = table.shown
+	var xforms: Array[Transform2D] = table.parent_xforms
 	var past: int = 0
 	for i in count:
 		var at: int = ids[i]
@@ -544,6 +563,7 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 			body.global_position = places[at]
 			now = body.global_position
 		shown[at] = now
+		xforms[at] = body.parent_xform_now()
 	return past
 
 
@@ -1192,6 +1212,7 @@ func rebuild_derived() -> void:
 		actors.places[id] = global_position
 		actors.shown[id] = actors.places[id]
 		actors.velocities[id] = _velocity
+		keep_parent_xform()
 	write_row()
 	for look in _looks:
 		if is_instance_valid(look):
@@ -1483,6 +1504,7 @@ func _open_id() -> void:
 	actors.places[id] = global_position
 	actors.shown[id] = actors.places[id]
 	actors.velocities[id] = _velocity
+	keep_parent_xform()
 	write_row()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
 	if home_controller != null:

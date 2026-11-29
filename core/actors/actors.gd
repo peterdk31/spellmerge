@@ -82,7 +82,7 @@ const FLAG_FALLING: int = 16
 ## (equality only, never an identity: N5). The body table's radii and flags follow the bodies (C1):
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -147,6 +147,16 @@ var velocities: PackedVector2Array = PackedVector2Array()
 var shown: PackedVector2Array = PackedVector2Array()
 var radii: PackedFloat32Array = PackedFloat32Array()
 var body_flags: PackedByteArray = PackedByteArray()
+## Each open body's parent's global transform (perf plan change 4, T4-4): what its moves in the
+## tick's steps place it under (`Actor.set_place`, `set_local_place`, `local_place`), so the steps
+## read no node's transform. Kept by the body: as its id opens, after a restore, after every tick's
+## steps (`Actor.show_places`) and whenever its node is set outside them. The view's bookkeeping, not
+## the game's state: a body's parent stays put during the steps (the world is placed outside them).
+var parent_xforms: Array[Transform2D] = []
+## How many places were read (by any table) from a node no open body is (`place_of`'s fallback, `_node_place`):
+## a plain body, tests' stand-ins alone. A real game reads none (tests/core/test_tick_nodes_game.gd),
+## so the tick reads no node's place.
+static var node_places_read: int = 0
 
 
 func _init() -> void:
@@ -170,6 +180,8 @@ func _init() -> void:
 	velocities.resize(ACTORS)
 	radii.resize(ACTORS)
 	body_flags.resize(ACTORS)
+	parent_xforms.resize(ACTORS)
+	parent_xforms.fill(Transform2D.IDENTITY)
 	clear()
 
 
@@ -359,7 +371,7 @@ func place_of(node: Node2D) -> Vector2:
 	var id: Variant = node.get(&"id")
 	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < ACTORS and _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
 		return places[id]
-	return node.global_position
+	return _node_place(node)
 
 
 ## `place_of` by the actor key `key` (`key_of`) the caller keeps with `node` (the projectile
@@ -370,6 +382,13 @@ func place_of_key(key: int, node: Node2D) -> Vector2:
 		# The node that holds the id is the body (a closed id's row is empty: no FLAG_BODY).
 		if _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
 			return places[id]
+	return _node_place(node)
+
+
+## The place of a node no open body is (a plain body: tests' stand-ins), read from the node and
+## counted (`node_places_read`): a real game reads none.
+func _node_place(node: Node2D) -> Vector2:
+	node_places_read += 1
 	return node.global_position
 
 

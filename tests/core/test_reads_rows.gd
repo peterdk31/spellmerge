@@ -17,12 +17,12 @@ const NODE_READS: Array[String] = ["global_position", "get_global_position", "gl
 const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd": [
 		# The row read, or written from the node (where it is made, a snapshot's place) and shown on it.
-		"place", "place_of", "local_place", "local_place_of", "show_place", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
+		"place", "place_of", "local_place", "local_place_of", "show_place", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "parent_xform_now", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
 		# The drawing's: whether its looks are on screen.
 		"step_looks_due", "gd_looks_due", "_on_screen",
 	],
 	# The table's own lookups: an actor's row, else a plain node's place (perf plan C6d).
-	"res://core/actors/actors.gd": ["place_of", "place_of_key"],
+	"res://core/actors/actors.gd": ["place_of", "place_of_key", "_node_place"],
 	"res://core/projectiles/projectile_manager.gd": ["place_of"],
 	# The targets' refresh reads the rows written out, a plain node's place where there is none.
 	"res://core/projectiles/projectile_targets.gd": ["_place", "_refresh_targets"],

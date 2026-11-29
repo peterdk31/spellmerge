@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 ## change-4 PR lowers them.
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 const TICKS: int = 300
 ## The run's seed, fixed: its counts are the same every time.
@@ -61,8 +62,11 @@ static func _area_of(node: Node) -> String:
 func test_a_games_steps_change_the_tree_no_more_than_their_budgets() -> void:
 	tree.node_added.connect(_on_changed)
 	tree.node_removed.connect(_on_changed)
+	var read_before: int = ActorsScript.node_places_read
 	var replay: Replay = await _run.record(&"play_requested", 2, 0, Desync.new())
 	check(replay != null, "recorded")
+	# The tick reads no node's place (perf plan change 4, T4-4): every place read in a game is a row.
+	check_equal(ActorsScript.node_places_read - read_before, 0, "places read from a node no body is")
 	var areas: Array = _counts.keys()
 	areas.sort()
 	var seen: PackedStringArray = PackedStringArray()

@@ -301,3 +301,36 @@ func test_a_view_can_show_a_bodys_row_mid_tick() -> void:
 	var n: int = _world.table.open_ids(ids)
 	check_equal(Actor.show_places(_world.table, ids, n), 0, "not counted as moved past the table")
 	_check_rows("every row and node the same")
+
+
+## In the steps a body's moves are carried under its parent's transform as its row keeps it
+## (`Actors.parent_xforms`, perf plan change 4, T4-4): the steps read no node's transform, and the
+## moves leave the same bits as outside them. The kept transform follows the parent: kept as the id
+## opens, and again after each tick's steps (`show_places`).
+func test_moves_in_the_steps_take_the_parents_transform_from_the_row() -> void:
+	var body: Actor = _body(START, [&"health", &"mover"])
+	var other: Actor = _body(START + Vector2(0.0, 40.0), [&"health", &"mover"])
+	var room := Node2D.new()
+	room.position = Vector2(37.5, -12.25)
+	body.get_parent().add_child(room)
+	for moved: Actor in [body, other]:
+		moved.reparent(room)
+	var table: ActorsScript = _world.table
+	check_equal(table.parent_xforms[body.id], room.get_global_transform(), "kept as its id opens under the room")
+	Actor.views_later = true
+	body.set_local_place(Vector2(10.25, 20.5))
+	var local_row: Vector2 = table.places[body.id]
+	var local_read: Vector2 = body.local_place()
+	body.set_place(Vector2(150.25, 90.5))
+	var row: Vector2 = table.places[body.id]
+	Actor.views_later = false
+	check_equal(local_row, room.get_global_transform() * Vector2(10.25, 20.5), "a local move under the kept transform")
+	check_equal(local_read, Vector2(10.25, 20.5), "read back under it")
+	other.set_place(Vector2(150.25, 90.5))
+	check_equal(var_to_bytes(row), var_to_bytes(table.places[other.id]), "the same bits as a move outside the steps")
+	room.position = Vector2(-8.0, 64.0)
+	var ids := PackedInt32Array()
+	var n: int = table.open_ids(ids)
+	Actor.show_places(table, ids, n)
+	check_equal(table.parent_xforms[body.id], room.get_global_transform(), "kept again after the steps")
+	check_equal(table.parent_xforms[other.id], room.get_global_transform(), "each body's")

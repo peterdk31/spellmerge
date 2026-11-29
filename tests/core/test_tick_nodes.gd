@@ -1,0 +1,105 @@
+extends "res://tests/support/suite.gd"
+## What the tick still does to nodes, area by area (perf plan change 4, the tick on its own thread:
+## docs/milestones/perf-plan.md, "What change 4 still needs"). Godot's scene tree is not
+## thread-safe, so a tick on a thread of its own may touch no node. Each simulation area's scripts are
+## counted for four kinds of node work, outside the functions that run as a node is made, enters or
+## leaves the tree (LIFECYCLE) and outside its looks (`VIEW_ONLY`, an `ActorLook`):
+## - **tree**: the scene tree changed (a child added, removed, freed, moved);
+## - **lookups**: nodes found (`get_node`, `find_children`, `get_children`, `get_parent`, `get_tree`);
+## - **props**: a node's drawn property set (`visible`, `modulate`, `scale`, `rotation`, `z_index`,
+##   `texture`, `frame`, `top_level`);
+## - **transforms**: a node's place in the world read (`global_position`, `global_transform`,
+##   `to_global`, `to_local`).
+## Each area has a budget of each (BUDGETS, what it does today). A count over its budget fails (no
+## area does more than it did); one under fails too, naming the new budget, so each change-4 PR
+## lowers its area's budgets to what it left, 0 when the area is done, and this test keeps them there.
+## tests/core/test_tick_nodes_game.gd counts the tree's changes a real game's steps make.
+
+## The simulation's areas (core/sim/state_walk.gd's FOLDERS, by folder; Feel is the view).
+const AREAS: Array[String] = [
+	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
+	"res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat", "res://gameplay/coop",
+	"res://gameplay/cover", "res://gameplay/difficulty", "res://gameplay/flow", "res://gameplay/items",
+	"res://gameplay/player", "res://gameplay/progression", "res://gameplay/rewards", "res://gameplay/run",
+]
+## Functions that run as a node is made or enters or leaves the tree, or draw: not the tick's steps.
+const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init", "_notification", "setup", "attach", "detach", "_draw", "_process", "_physics_process"]
+const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
+const PATTERNS: Dictionary[String, String] = {
+	"tree": "\\badd_child\\(|\\bremove_child\\(|\\bqueue_free\\(\\)|\\.free\\(\\)|\\breparent\\(|\\bmove_child\\(|\\badd_sibling\\(",
+	"lookups": "\\bget_node\\(|\\bget_node_or_null\\(|\\bfind_children\\(|\\bfind_child\\(|\\bget_children\\(\\)|\\bget_parent\\(\\)|\\bget_tree\\(\\)",
+	"props": "\\.(visible|modulate|self_modulate|scale|rotation|z_index|texture|frame|top_level)\\s*=[^=]",
+	"transforms": "global_position|global_transform|get_global_transform|to_global\\(|to_local\\(",
+}
+## Each area's budget of each kind, as of change 4's start (2026-11-29): [tree, lookups, props,
+## transforms]. Lower it with the PR that lowers the count; never raise it.
+const BUDGETS: Dictionary[String, Array] = {
+	"res://core/actors": [0, 0, 0, 2],
+	"res://core/items": [0, 0, 0, 0],
+	"res://core/projectiles": [2, 2, 3, 4],
+	"res://core/spells": [0, 6, 0, 0],
+	"res://gameplay/actor": [14, 18, 0, 28],
+	"res://gameplay/ai": [11, 11, 0, 0],
+	"res://gameplay/combat": [2, 2, 0, 0],
+	"res://gameplay/coop": [0, 1, 0, 0],
+	"res://gameplay/cover": [0, 0, 0, 0],
+	"res://gameplay/difficulty": [0, 0, 0, 0],
+	"res://gameplay/flow": [25, 12, 1, 16],
+	"res://gameplay/items": [0, 0, 0, 0],
+	"res://gameplay/player": [0, 5, 0, 0],
+	"res://gameplay/progression": [0, 0, 0, 0],
+	"res://gameplay/rewards": [0, 0, 0, 0],
+	"res://gameplay/run": [0, 0, 0, 0],
+}
+
+
+func test_each_area_does_no_more_node_work_than_its_budget() -> void:
+	var patterns: Array[RegEx] = []
+	for kind in KINDS:
+		patterns.append(RegEx.create_from_string(PATTERNS[kind]))
+	var func_line := RegEx.create_from_string("^(static )?func ([A-Za-z_0-9]+)")
+	check_equal(AREAS.size(), BUDGETS.size(), "every area has a budget")
+	for area: String in AREAS:
+		var counts: Array[int] = [0, 0, 0, 0]
+		var where: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray()]
+		var scripts: Array[String] = []
+		_collect(area, scripts)
+		for path: String in scripts:
+			var in_func: String = ""
+			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+			for at in lines.size():
+				var line: String = lines[at]
+				var found: RegExMatch = func_line.search(line)
+				if found != null:
+					in_func = found.get_string(2)
+					continue
+				if not line.is_empty() and not line.begins_with("\t") and not line.begins_with("#"):
+					in_func = ""
+				if in_func.is_empty() or LIFECYCLE.has(in_func):
+					continue
+				var comment: int = line.find("#")
+				if comment >= 0:
+					line = line.substr(0, comment)
+				for k in KINDS.size():
+					var hits: int = patterns[k].search_all(line).size()
+					if hits > 0:
+						counts[k] += hits
+						where[k].append("%s:%d (%s)" % [path.trim_prefix(area + "/"), at + 1, in_func])
+		var budget: Array = BUDGETS.get(area, [0, 0, 0, 0])
+		for k in KINDS.size():
+			var limit: int = int(budget[k])
+			check(counts[k] <= limit, "%s: %d %s, over its budget of %d: the tick may touch no node (perf plan change 4). New: %s" % [area, counts[k], KINDS[k], limit, ", ".join(where[k])])
+			check(counts[k] >= limit, "%s: %d %s, under its budget of %d: lower BUDGETS[\"%s\"] to keep it there" % [area, counts[k], KINDS[k], limit, area])
+
+
+## Every simulation script under `folder`, its looks (`VIEW_ONLY`, an `ActorLook`) and tests left out.
+func _collect(folder: String, out: Array[String]) -> void:
+	for file_name: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file_name)
+		if not file_name.ends_with(".gd") or file_name.begins_with("test_"):
+			continue
+		var text: String = FileAccess.get_file_as_string(path)
+		if not text.contains("const VIEW_ONLY: bool = true") and not text.contains("\nextends ActorLook"):
+			out.append(path)
+	for sub: String in DirAccess.get_directories_at(folder):
+		_collect(folder.path_join(sub), out)

@@ -52,3 +52,14 @@ func test_a_body_numbered_in_the_steps_waits_for_the_drawing() -> void:
 		check_equal(_pm._nodes[batch].z_index, _pm._body_z(body, false), "on the floor, as its look says")
 	check(not _pm._batch_nodes_due, "nothing due after")
 	check(_pm._nodes[Manager.BATCH_BOLT].texture != null, "the art set")
+
+
+func test_a_bodys_shape_set_in_the_steps_reaches_its_shader_at_the_drawing() -> void:
+	var body: int = _pm.register_body(ARC, Manager.MESH_QUAD)
+	var material := _pm._nodes[Manager.body_batch(body, false)].material as ShaderMaterial
+	TreeLater.holding = true
+	_pm.set_body_shape(body, Vector2(3.0, 0.5), Vector2(1.0, 2.0))
+	check_equal(material.get_shader_parameter(&"look_shape"), null, "its shader untouched in the steps")
+	TreeLater.run()
+	_pm.update_draw(0.0)
+	check_equal(material.get_shader_parameter(&"look_shape"), Vector2(3.0, 0.5), "handed at the drawing's start")

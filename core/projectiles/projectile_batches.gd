@@ -90,10 +90,10 @@ func set_body_shape(body: int, shape: Vector2, clock: Vector2) -> void:
 	if body < 1 or body > _body_shaders.size():
 		return
 	_body_shapes[body] = [shape, clock]
-	for enemy: bool in [false, true]:
-		var batch: int = Manager.body_batch(body, enemy)
-		if batch < _nodes.size() and _nodes[batch] != null:
-			_apply_body_shape(_nodes[batch], body)
+	# Handed to its batches' shaders by the view (`ProjectileBatchNodes.restyle_body`).
+	if not pm._restyle_bodies.has(body):
+		pm._restyle_bodies.append(body)
+	pm._batch_nodes_changed()
 
 
 ## How card body `body` lies (`CarrierCard.look_on_floor`, `look_merges`): `on_floor` draws its

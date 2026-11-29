@@ -66,13 +66,15 @@ func make_body_batches(body: int) -> void:
 
 
 ## Card body `body`'s batches drawn at its z (on the floor or over everyone), and a body that no
-## longer merges tells its shader of none (`StillMerge.hand_none`): each body whose look was set
-## since (`set_body_ground`, `ProjectileManager._restyle_bodies`).
+## longer merges tells its shader of none (`StillMerge.hand_none`), and its look shape and clock
+## handed to its shader: each body whose look was set since (`set_body_ground`, `set_body_shape`,
+## `ProjectileManager._restyle_bodies`).
 func restyle_body(body: int) -> void:
 	var merges: bool = pm._merges.has(body)
 	for enemy: bool in [false, true]:
 		var batch: int = Manager.body_batch(body, enemy)
 		if batch < pm._nodes.size() and pm._nodes[batch] != null:
+			pm._job_batches._apply_body_shape(pm._nodes[batch], body)
 			pm._nodes[batch].z_index = pm._body_z(body, enemy)
 			if not merges:
 				StillMerge.hand_none(pm._nodes[batch].material as ShaderMaterial)

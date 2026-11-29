@@ -1368,7 +1368,7 @@ var _batch_nodes: ProjectileBatchNodes = ProjectileBatchNodes.new()
 ## True when the batch nodes are behind the card bodies, their looks or the art
 ## (`_batch_nodes_changed`): `ProjectileBatchNodes.catch_up` brings them up to date. Drawn only.
 var _batch_nodes_due: bool = false
-## The card bodies whose look was set (`set_body_ground`) since the batch nodes last caught up: their
+## The card bodies whose look was set (`set_body_ground`, `set_body_shape`) since the batch nodes last caught up: their
 ## nodes' z and merging set again. Drawn only.
 var _restyle_bodies: PackedInt32Array = PackedInt32Array()
 

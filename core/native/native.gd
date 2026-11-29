@@ -1,6 +1,7 @@
 extends RefCounted
 ## The native module (native/README.md): Spellmerge's own C++, built from source for each platform
-## and loaded as a GDExtension (`native/spellmerge.gdextension`, written by `ci/build/native.sh`).
+## by `ci/build/native.sh`, committed in native/bin/, and loaded as a GDExtension
+## (`native/spellmerge.gdextension`, written by native.sh).
 ## It holds only faster versions of GDScript the game already has (the projectile manager's hot
 ## loops, `ShotKernel`; the motes' trail births, `MoteKernel`; the deterministic maths, `DMathKernel`; a body's move against the walls, `BodyKernel`; a room's ground drawn at layout, `GroundKernel`; grid lighting, `LightKernel`), so the game runs
 ## the same without it: a checkout where it was never built (slower). This file is the one place

@@ -3945,3 +3945,9 @@ The owner: "I think the dynamic camera, where it tries to fit nearby enemies int
 - **`ci-tests` may run 10 minutes** (it was cancelled at 5 several times).
 - **The cover room's look stays in GDScript** (#1002 closed): its native twin saved 0.01 to 0.035 ms a tick, too little for a second copy to maintain.
 - **H2's four drawing differences are accepted** (#1001): a repeat flash in an online catch-up, other cues filling the flash slots before hits at the caps, death motes before the killing spray, a same-tick dying caster's hit in enemy colours.
+
+## 2026-11-29: the native module's built libraries are committed (owner decision)
+
+- **The libraries go in git.** `native/bin/` holds the module's libraries for Linux (`.so`), Windows (`.dll`) and the web (`.wasm`), with `native/spellmerge.gdextension` naming them and `native/bin/sources.sha256`, the stamp of the sources they were built from (`ci/build/native_stamp.sh`: `native/src/`, `SConstruct`, `build_profile.json` and the pinned tools). The owner answered with the question selector.
+- **Who and where:** only Claude's and the owner's PRs (native/ is Claude's path), only the module's own libraries, only in `native/bin/`, each its platform's real library by its magic bytes, at most 8 MB. Every other binary stays banned (`smbot.rules`: `is_native_lib`, `check_native_lib`; the .gdextension may load only `res://native/bin/libspellmerge.*`).
+- **CI uses the committed libraries** and no longer builds the module (`ci/build/build.sh`, `setup_native`; `NATIVE_BUILD=1` builds them first). It fails when the committed stamp is not the sources' stamp, so a change to the C++ that comes without its rebuilt libraries does not pass. Whoever changes the module runs `ci/build/native.sh linux web windows` and commits the result.

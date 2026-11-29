@@ -7,8 +7,11 @@
 #
 #   ci/build/native.sh [linux] [web] [windows]      (default: linux)
 #
-# Nothing built is committed (native/bin/ and the .gdextension are ignored by git); a checkout
-# that never ran this runs the GDScript the module stands for. The tools are pinned in
+# What it builds is committed (the owner's decision of 2026-11-29): the libraries in native/bin/,
+# native/spellmerge.gdextension naming them, and native/bin/sources.sha256, the stamp of the
+# sources they were built from (ci/build/native_stamp.sh). Whoever changes the module's C++ runs
+# this for all three platforms (linux web windows) and commits the result; CI checks the stamp and
+# no longer builds the module (ci/build/build.sh, setup_native). The tools are pinned in
 # ci/build/godot.env and kept in $NATIVE_CACHE (default ~/.cache/spellmerge-native): godot-cpp at
 # its tag and commit, SCons from its hash-checked wheel, and for the web Emscripten at the version
 # Godot's own web templates were built with (a different one makes a module the game can't load).
@@ -129,7 +132,7 @@ done
 # The libraries that exist, by Godot's feature tags. The editor and the exports load the release
 # build: the module has no debug-only code.
 {
-  echo "; Written by ci/build/native.sh for the libraries built here; not committed."
+  echo "; Written by ci/build/native.sh for the libraries built here; committed with them."
   echo "[configuration]"
   echo
   echo 'entry_symbol = "spellmerge_library_init"'
@@ -146,5 +149,17 @@ done
     && echo 'windows.x86_64 = "res://native/bin/libspellmerge.windows.template_release.x86_64.dll"'
   true
 } > native/spellmerge.gdextension
+# The stamp: the sources' hash, then the three libraries' own, only when this run built all three
+# (a partial run leaves no stamp, so the committed set is never part one build, part another).
+libs=(native/bin/libspellmerge.linux.template_release.x86_64.so
+      native/bin/libspellmerge.web.template_release.wasm32.wasm
+      native/bin/libspellmerge.windows.template_release.x86_64.dll)
+if printf '%s\n' "${platforms[@]}" | sort -u | tr '\n' ' ' | grep -qx 'linux web windows '; then
+  { ci/build/native_stamp.sh; sha256sum "${libs[@]}"; } > native/bin/sources.sha256
+  echo "==> native/bin/sources.sha256: $(head -1 native/bin/sources.sha256)"
+else
+  rm -f native/bin/sources.sha256
+  echo "==> no stamp: only all three platforms in one run (linux web windows) make a set to commit"
+fi
 echo "==> native/spellmerge.gdextension:"
 grep -E '^(linux|web|windows)' native/spellmerge.gdextension

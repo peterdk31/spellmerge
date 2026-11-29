@@ -146,7 +146,7 @@ signal touched(by: int)
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"_look_time", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -217,6 +217,9 @@ var sim: Sim = null
 
 ## Its id in the actor table, or -1 while it has none (out of the tree, or the table full).
 var id: int = ActorsScript.NONE
+## Its Downed component (gameplay/player; the component sets it as it is set up), or null: a lookup,
+## so nothing finds it among the children in the tick (perf plan change 4, T4-1).
+var downed: ActorComponent = null
 ## Where it aims (unit length).
 var aim: Vector2 = Vector2.DOWN
 ## The body's velocity in pixels per second: set by the Mover in `step`, moved by in `move` (which
@@ -354,6 +357,12 @@ func _ready() -> void:
 		controller.started(self)
 	for component in _components:
 		component.attach()
+
+
+## True once its components are found and set up (`_ready`): from then on its components, controller
+## and inventory are its members, so nothing need look among its children.
+func is_set_up() -> bool:
+	return _is_ready
 
 
 func _exit_tree() -> void:

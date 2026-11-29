@@ -33,6 +33,7 @@ extends Node
 
 const EventsScript := preload("res://core/events/events.gd")
 const DownedScript := preload("res://gameplay/player/downed.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 const PLAYER_SLOTS: int = 4
 ## The group every wizard actor is in (its scene puts it there).
@@ -49,7 +50,7 @@ const REVIVE_DRAIN_FACTOR: float = 2.0
 const REVIVE_PROTECTION: float = 1.5
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events"]
+const DERIVED: Array[StringName] = [&"events", &"actors"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_wizards", &"_downs"]
 
@@ -69,6 +70,9 @@ const PAD_OF: Array[StringName] = [&"pad_0", &"pad_1", &"pad_2", &"pad_3"]
 ## The services. Only tests set these, before adding the node; otherwise the
 ## autoloads are used.
 var events: EventsScript = null
+## The actor table: each seat's own body (its wizard), found there, not in the scene tree (perf
+## plan change 4, T4-1). Found as the area is ready; tests set it.
+var actors: ActorsScript = null
 
 var _joined: Array[bool] = [false, false, false, false]
 var _joined_count: int = 0
@@ -83,6 +87,8 @@ var _revive_sent: Array[float] = [0.0, 0.0, 0.0, 0.0]
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	SimArea.join(self, &"Coop").steps(&"Coop", step_rules).fresh_because(FRESH_BECAUSE)
+	if actors == null:
+		actors = get_node_or_null("/root/Actors") as ActorsScript
 	if events == null:
 		events = get_node_or_null("/root/Events") as EventsScript
 	if events == null:
@@ -159,22 +165,26 @@ func is_joined(player: int) -> bool:
 	return player >= 0 and player < PLAYER_SLOTS and _joined[player]
 
 
-## Read the wizards in the `wizards` group again. Done by itself after a join, a
+## Read the wizards (each seat's own body, from the actor table) again. Done by itself after a join, a
 ## leave and `room_entered`. They are kept by actor id (online-ready N3c: the group's order is the
 ## tree's, which a game rebuilt from a snapshot need not repeat), so revives go in that order.
 func refresh_wizards() -> void:
 	_wizards.clear()
 	_downs.clear()
-	var tree: SceneTree = get_tree()
-	if tree == null:
+	if actors == null:
 		return
-	for node: Node in tree.get_nodes_in_group(WIZARDS_GROUP):
-		if node is Node2D:
-			var at: int = _wizards.size()
-			while at > 0 and _id_of(_wizards[at - 1]) > _id_of(node):
-				at -= 1
-			_wizards.insert(at, node as Node2D)
-			_downs.insert(at, DownedScript.of(node))
+	# Each seat's own body (its wizard: the wizard scene's root, the `wizards` group), from the actor
+	# table, not the scene tree: the tick looks up no node (perf plan change 4, T4-1).
+	for seat in ActorsScript.SEATS:
+		var id: int = actors.home_of_seat(seat)
+		var node := actors.node_of(id) as Node2D if id != ActorsScript.NONE else null
+		if node == null:
+			continue
+		var at: int = _wizards.size()
+		while at > 0 and _id_of(_wizards[at - 1]) > _id_of(node):
+			at -= 1
+		_wizards.insert(at, node)
+		_downs.insert(at, DownedScript.of(node))
 
 
 ## A wizard's actor id (the order of `_wizards`), or -1 for a body without one.

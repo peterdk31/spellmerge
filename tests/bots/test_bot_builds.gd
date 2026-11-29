@@ -238,7 +238,7 @@ func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	var mender: Actor = pair[1]
 	# The start room holds no fight: P1 stands still (an idler would too) 60 px from the mender.
 	_bots[0].mode = BotScript.Mode.IDLER
-	first.global_position = mender.global_position + Vector2(60.0, 0.0)
+	first.set_place(mender.global_position + Vector2(60.0, 0.0))
 	first.health.health = first.health.max_health * 0.4
 	var before: float = first.health.health
 	var healed: Array[float] = [0.0]
@@ -252,7 +252,7 @@ func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	_events.connect("hit_landed", on_hit)
 	var heal_presses: int = 0
 	for i in HEAL_FRAMES:
-		first.global_position = mender.global_position + Vector2(60.0, 0.0)
+		first.set_place(mender.global_position + Vector2(60.0, 0.0))
 		await physics_frame
 		if _bots[1].intent.pressed_bits & (1 << HEAL_HAND) != 0:
 			heal_presses += 1
@@ -272,7 +272,7 @@ func test_the_mend_bot_dashes_from_a_shot() -> void:
 	var first: Actor = pair[0]
 	var mender: Actor = pair[1]
 	_bots[0].mode = BotScript.Mode.IDLER
-	first.global_position = mender.global_position + Vector2(0.0, 90.0)
+	first.set_place(mender.global_position + Vector2(0.0, 90.0))
 	# A foe far off to own the shots (a shot of the enemies' team is one to dodge).
 	var foe := (load("res://content/enemies/crypt_mite/crypt_mite.tscn") as PackedScene).instantiate() as Actor
 	(_flow.get(&"world") as Node2D).add_child(foe)
@@ -280,7 +280,7 @@ func test_the_mend_bot_dashes_from_a_shot() -> void:
 	var dashes: int = 0
 	var heals: int = 0
 	for i in DODGE_FRAMES:
-		foe.global_position = mender.global_position + Vector2(-400.0, -200.0)
+		foe.set_place(mender.global_position + Vector2(-400.0, -200.0))
 		if i % SHOT_EVERY == 0:
 			mender.projectiles.spawn(foe.id, mender.global_position + mender.body_offset + Vector2(-90.0, 0.0), Vector2(260.0, 0.0), 2.0, 4.0, ProjectilesScript.ACTOR_LAYERS)
 		await physics_frame
@@ -303,14 +303,14 @@ func test_the_mend_bot_attacks_with_its_rack_staff() -> void:
 	var first: Actor = pair[0]
 	var mender: Actor = pair[1]
 	_bots[0].mode = BotScript.Mode.IDLER
-	first.global_position = mender.global_position + Vector2(0.0, 90.0)
+	first.set_place(mender.global_position + Vector2(0.0, 90.0))
 	var foe := (load("res://content/enemies/crypt_mite/crypt_mite.tscn") as PackedScene).instantiate() as Actor
 	(_flow.get(&"world") as Node2D).add_child(foe)
 	var attacks: int = 0
 	var heals: int = 0
 	for i in HEAL_FRAMES:
 		if is_instance_valid(foe) and not foe.is_down():
-			foe.global_position = mender.global_position + Vector2(110.0, 0.0)
+			foe.set_place(mender.global_position + Vector2(110.0, 0.0))
 		await physics_frame
 		var bits: int = _bots[1].intent.pressed_bits | _bots[1].intent.held_bits
 		if bits & (1 << ATTACK_HAND) != 0:
@@ -349,15 +349,15 @@ func test_the_mend_bot_holds_its_heal_with_a_foe_in_its_line() -> void:
 	check(not bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "no foe in the start room's line")
 	# A teammate is no foe: P1 straight ahead does not hold the heal.
 	var first: Actor = pair[0]
-	first.global_position = mender.global_position + Vector2(60.0, 0.0)
+	first.set_place(mender.global_position + Vector2(60.0, 0.0))
 	check(not bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a teammate ahead is no foe")
 	# A foe (an enemy actor of the crypt) beyond the teammate, still within the heal's reach (a heal
 	# that misses flies on): the heal is held.
 	var foe := (load("res://content/enemies/crypt_mite/crypt_mite.tscn") as PackedScene).instantiate() as Actor
 	(_flow.get(&"world") as Node2D).add_child(foe)
-	foe.global_position = mender.global_position + Vector2(120.0, 6.0)
+	foe.set_place(mender.global_position + Vector2(120.0, 6.0))
 	await physics_frame
-	foe.global_position = mender.global_position + Vector2(120.0, 6.0)
+	foe.set_place(mender.global_position + Vector2(120.0, 6.0))
 	check(bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a foe beyond the teammate holds the heal")
 	# Within the foe's distance only, so a room the map puts north of the start room (its props are
 	# of another team) is not read: the foe aside alone is asked about.
@@ -365,7 +365,7 @@ func test_the_mend_bot_holds_its_heal_with_a_foe_in_its_line() -> void:
 	check(not bot.foe_in_line(mender, Vector2.RIGHT, 60.0), "nor one past the reach")
 	# Regression (the playtest of 2026-11-20): a foe pressed against the mender took the heal as it
 	# left the staff, whichever way it was aimed.
-	foe.global_position = mender.global_position + Vector2(-6.0, 2.0)
+	foe.set_place(mender.global_position + Vector2(-6.0, 2.0))
 	check(bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a foe on top of the mender holds the heal, aimed away")
 	check(bot.foe_in_line(mender, Vector2.ZERO, bot.heal_reach()), "and with no aim at all")
 	foe.queue_free()
@@ -415,8 +415,8 @@ func _heal_presses(first: Actor, mender: Actor, foe: Actor, foe_at: Vector2) -> 
 	var heal_bit: int = 1 << 0
 	var pressed: int = 0
 	for i in HEAL_FRAMES:
-		first.global_position = mender.global_position + Vector2(60.0, 0.0)
-		foe.global_position = mender.global_position + foe_at
+		first.set_place(mender.global_position + Vector2(60.0, 0.0))
+		foe.set_place(mender.global_position + foe_at)
 		if foe.health != null:
 			# Hurt (a heal would show) and never killed by the mender's fighting staff.
 			foe.health.max_health = 10000.0

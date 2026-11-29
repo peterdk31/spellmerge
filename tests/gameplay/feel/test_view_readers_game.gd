@@ -68,7 +68,7 @@ func _play_apart(players: int, mode: int) -> void:
 	for seat in players:
 		var wizard := flow.get_wizard(seat) as Node2D
 		if wizard != null:
-			wizard.global_position = apart[seat]
+			Actor.set_place_of(wizard, apart[seat])
 
 
 ## How many uniforms of the views' materials differ from what the read-back before F2b left (the

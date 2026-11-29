@@ -164,7 +164,7 @@ func test_letting_go_of_one_stick_leaves_the_others_aims() -> void:
 ## The keyboard player at (100, 100), the mouse in the world at `mouse`, moved for real when `moved`.
 func _mouse_wizard(mouse: Vector2, moved: bool = true) -> Actor:
 	var wizard: Actor = _wizards(1, true)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	_world.frames.mouse_world_override = mouse
 	if moved:
 		_input.handle_event(_mouse_move(20.0))
@@ -186,7 +186,7 @@ func test_the_keyboard_player_aims_at_the_mouse() -> void:
 func test_the_mouse_aim_is_measured_from_the_hand() -> void:
 	var wizard: Actor = _wizards(1, true)
 	var hand_height: float = -wizard.hand_offset.y
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	_world.frames.mouse_world_override = Vector2(160, 100 - hand_height)
 	_input.handle_event(_mouse_move(20.0))
 	_run(1)
@@ -195,7 +195,7 @@ func test_the_mouse_aim_is_measured_from_the_hand() -> void:
 
 func test_the_mouse_aim_does_not_follow_the_walk() -> void:
 	var wizard: Actor = _wizards(1, true)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	_world.frames.mouse_world_override = Vector2(160, 100 + wizard.hand_offset.y)
 	_input.handle_event(_mouse_move(20.0))
 	_input.handle_event(_key(KEY_S))
@@ -206,7 +206,7 @@ func test_the_mouse_aim_does_not_follow_the_walk() -> void:
 
 func test_a_mouse_on_top_of_the_wizard_keeps_the_last_aim() -> void:
 	var wizard: Actor = _wizards(1, true)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	_world.frames.mouse_world_override = Vector2(160, 100 + wizard.hand_offset.y)
 	_input.handle_event(_mouse_move(20.0))
 	_run(1)
@@ -256,7 +256,7 @@ func test_the_reticle_lies_on_the_shots_line() -> void:
 ## point, and a point on the hand gives no direction.
 func test_a_shot_along_aim_at_passes_the_point() -> void:
 	var wizard: Actor = _wizards(1)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	for point: Vector2 in [Vector2(300, 100), Vector2(100, 300), Vector2(20, 40), Vector2(108, 70)]:
 		wizard.aim = LocalInput.aim_at(wizard.aim_pivot(), point)
 		var to_point: Vector2 = point - wizard.muzzle_position()
@@ -266,7 +266,7 @@ func test_a_shot_along_aim_at_passes_the_point() -> void:
 
 func test_aim_at_a_point_on_the_hand_gives_no_direction() -> void:
 	var wizard: Actor = _wizards(1)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	check(LocalInput.aim_at(wizard.aim_pivot(), wizard.aim_pivot() + Vector2(1, 1)) == Vector2.ZERO, "a point on the hand gives no direction")
 
 
@@ -276,7 +276,7 @@ func test_aim_at_a_point_on_the_hand_gives_no_direction() -> void:
 ## A wizard at (100, 100) aiming right that pressed its first staff, and where its staff tip is.
 func _aiming_right() -> Array:
 	var wizard: Actor = _wizards(1)
-	wizard.global_position = Vector2(100, 100)
+	wizard.set_place(Vector2(100, 100))
 	_input.send_virtual_aim(0, Vector2.RIGHT)
 	_input.send_virtual(0, &"staff_1", 1.0)
 	_run(1)
@@ -459,7 +459,7 @@ func test_the_dash_ghosts_fall_behind_the_moving_wizard() -> void:
 	var wizard: Actor = _dashing_wizard(&"move_right")
 	var look: StaffLook = WizardFixture.look(wizard)
 	for i in 4:
-		wizard.global_position += Vector2(10.0, 0.0)
+		wizard.set_place(wizard.global_position + Vector2(10.0, 0.0))
 		_run(1)
 	check(look._trail[0].x > look._trail[1].x or look._trail[1].x > look._trail[2].x, "the ghosts fall behind as the wizard moves")
 	check(look._trail[0].x <= wizard.global_position.x, "no ghost is ahead of the wizard")

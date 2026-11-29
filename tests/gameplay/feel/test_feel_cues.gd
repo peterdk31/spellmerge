@@ -81,7 +81,7 @@ func test_a_blast_shakes_and_punches_away_from_its_caster() -> void:
 	var body := Node2D.new()
 	root.add_child(body)
 	own(body)
-	body.global_position = Vector2(0.0, 50.0)
+	Actor.set_place_of(body, Vector2(0.0, 50.0))
 	feel.actors.set_node(0, body)
 	_cue(&"blast")
 	check(is_equal_approx(feel.trauma(), feel.cue_of(&"blast").shake), "a shake")

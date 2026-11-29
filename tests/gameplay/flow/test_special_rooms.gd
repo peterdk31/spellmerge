@@ -163,7 +163,7 @@ func _on_bridge(map: BiomeMap, facing: int, out: float = 48.0) -> Vector2:
 
 ## Seat `seat`'s wizard stands at `at` (world pixels), found where it is.
 func _put(seat: int, at: Vector2) -> void:
-	_wizard(seat).global_position = at
+	_wizard(seat).set_place(at)
 	_ticks(2)
 
 
@@ -311,7 +311,7 @@ func test_a_possessed_foe_takes_and_spends_a_key_of_its_own() -> void:
 	_ticks(2)
 	check_equal(LockDoors.keys_of(foe), 1, "the driven foe took it into its own bag")
 	check_equal(_keys_of(0), 0, "the wizard left behind did not")
-	foe.global_position = _on_bridge(map, RoomSocket.Facing.WEST, 40.0)
+	foe.set_place(_on_bridge(map, RoomSocket.Facing.WEST, 40.0))
 	_ticks(3)
 	check(flow.locks.is_open(WEST), "the foe's key opens the door")
 	check_equal(LockDoors.keys_of(foe), 0, "and is spent")
@@ -548,7 +548,7 @@ func test_the_rooms_with_rewards_left_are_told_until_each_lying_one_is_taken() -
 	var map: BiomeMap = _start(2, &"fight", &"reward")
 	_ticks(1)
 	told.clear()
-	_wizard(0).global_position = _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0)
+	_wizard(0).set_place(_by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
 	_ticks(1)
 	check(not told.is_empty(), "told as its clear is due")
 	check(_left_in(told, EAST), "the reward room holds its rewards from the moment its clear is due")

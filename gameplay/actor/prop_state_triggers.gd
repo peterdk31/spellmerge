@@ -335,5 +335,5 @@ func _lay_touch() -> void:
 	var now: PropState = current()
 	var listening: bool = now != null and area.has_area() and now.listens(PropTrigger.When.TOUCHED)
 	# Scaled with the body (`Actor.set_size`), as its footprint is.
-	var box: Rect2 = Rect2(area.position * actor.size + actor.global_position, area.size * actor.size)
+	var box: Rect2 = Rect2(area.position * actor.size + actor.place(), area.size * actor.size)
 	actor.actors.set_touch_area(actor.id, box if listening else Rect2())

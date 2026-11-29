@@ -60,7 +60,7 @@ func _staff() -> Actor:
 	body.id = 5
 	body.hand_offset = Vector2(0.0, -12.0)
 	body.aim = Vector2.UP
-	body.position = Vector2(50.0, 60.0)
+	Actor.set_local_place_of(body, Vector2(50.0, 60.0))
 	root.add_child(body)
 	body.ticking = false
 	return body
@@ -89,7 +89,7 @@ func test_a_staff_shown_plays_staff_swap_along_the_staff_following_the_body() ->
 	# Frame by frame, the body walking: the flash stays on the tip it was played at.
 	var frames: int = 0
 	while not _feel.flash_info(&"burst").is_empty():
-		body.position += Vector2(1.5, -0.5)
+		Actor.set_local_place_of(body, body.position + Vector2(1.5, -0.5))
 		_feel.step(STEP)
 		frames += 1
 		var info: Dictionary = _feel.flash_info(&"burst")
@@ -118,7 +118,7 @@ func test_a_followed_flash_moves_as_the_old_poof_did() -> void:
 			var values: Variant = _feel.get(field)
 			check_equal(values[new], values[old], "%s at frame %d" % [field, frame])
 		check_equal((_feel.get("_flash_follow") as Array)[new], (_feel.get("_flash_follow") as Array)[old], "following at frame %d" % frame)
-		body.position += Vector2(2.0, 1.0)
+		Actor.set_local_place_of(body, body.position + Vector2(2.0, 1.0))
 		body.aim = body.aim.rotated(0.3)
 		_feel.step(STEP)
 

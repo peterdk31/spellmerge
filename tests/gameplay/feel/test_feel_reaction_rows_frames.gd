@@ -65,7 +65,7 @@ func _side(rows: bool) -> TwinFeel:
 		enemy.data.hit_color = Color.from_hsv(float(i) / 6.0, 0.7, 0.9)
 		enemy.id = ActorSeats.enemy(actors)
 		root.add_child(enemy)
-		enemy.global_position = Vector2(80.0 + 80.0 * float(i), 120.0 + 30.0 * float(i % 2))
+		Actor.set_place_of(enemy, Vector2(80.0 + 80.0 * float(i), 120.0 + 30.0 * float(i % 2)))
 		side.enemies.append(enemy)
 	_sides.append(side)
 	return side

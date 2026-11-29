@@ -137,7 +137,7 @@ func test_every_rooms_cover_plays_at_its_place() -> void:
 		check_equal(feel.cover_rooms().view_of(room).shown_state(lit[room]), BURNING, "and Feel draws it there")
 	# A body standing in the court's burning grass is burnt.
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.global_position = cover.layout_of(2).cell_rect(lit[2]).get_center()
+	wizard.set_place(cover.layout_of(2).cell_rect(lit[2]).get_center())
 	_statuses.clear()
 	_ticks(1)
 	var burnt: bool = false
@@ -244,8 +244,8 @@ func _two_fires(snapshot_at: int, into: Desync) -> Snapshot:
 
 
 func _stand_in_both() -> void:
-	(flow.get_wizard(0) as Actor).global_position = flow.biome.room_rect(1).get_center()
-	(flow.get_wizard(1) as Actor).global_position = flow.biome.room_rect(2).get_center()
+	(flow.get_wizard(0) as Actor).set_place(flow.biome.room_rect(1).get_center())
+	(flow.get_wizard(1) as Actor).set_place(flow.biome.room_rect(2).get_center())
 
 
 func test_fires_in_two_rooms_play_the_same_twice_and_through_a_snapshot() -> void:
@@ -292,7 +292,7 @@ func test_a_sleeping_rooms_fire_waits_as_if_no_time_had_passed() -> void:
 	var lit: Array = _held(2)
 	_ticks(60)
 	check_equal(_held(2), lit, "asleep, its fire waits: no second counted, no roll made")
-	(flow.get_wizard(0) as Actor).global_position = flow.biome.room_rect(2).get_center()
+	(flow.get_wizard(0) as Actor).set_place(flow.biome.room_rect(2).get_center())
 	# The tick it is woken on (Flow wakes it after the cover stepped).
 	_ticks(1)
 	_ticks(45)
@@ -300,7 +300,7 @@ func test_a_sleeping_rooms_fire_waits_as_if_no_time_had_passed() -> void:
 	_stop()
 	# Never slept: a wizard in the court from the start, the same fire, the same ticks awake.
 	_start(1)
-	(flow.get_wizard(0) as Actor).global_position = flow.biome.room_rect(2).get_center()
+	(flow.get_wizard(0) as Actor).set_place(flow.biome.room_rect(2).get_center())
 	_ticks(2)
 	check(flow.life.is_awake(2), "the court awake")
 	# The touch's tick steps it too, so as many steps awake as the slept room took after waking.

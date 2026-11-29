@@ -490,7 +490,8 @@ func test_a_failed_check_is_said_once_and_the_run_saved() -> void:
 	_link_up()
 	_steps(30)
 	# The client's world is changed behind the game's back: its own wizard moved.
-	(_client.fight.fight.players[1] as Actor).position += Vector2(40.0, -25.0)
+	var moved: Actor = _client.fight.fight.players[1] as Actor
+	moved.set_local_place(moved.position + Vector2(40.0, -25.0))
 	_steps(3 * NetChecks.EVERY + 30)
 	check((_host.play.session as NetHost).parted_tick >= 0 and (_client.play.session as NetClient).parted_tick == (_host.play.session as NetHost).parted_tick, "both know the tick they parted at (%d)" % (_host.play.session as NetHost).parted_tick)
 	check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING], "the run plays on (the spike does not mend it)")

@@ -191,7 +191,7 @@ func test_a_possession_rings_the_possessed_actor_in_the_drivers_ramp() -> void:
 	check((feel.flash_info(&"ring_in")["at"] as Vector2).is_equal_approx((imp.global_position + imp.body_offset).round()), "on its drawn body")
 	check(feel.cue_of(FeelScript.POSSESS_START) != null and feel.cue_of(FeelScript.POSSESS_START).sound == &"possess", "its cue plays the sound possess")
 	# A cue on a body follows it (S6, item 9).
-	imp.position += Vector2(10.0, 0.0)
+	Actor.set_local_place_of(imp, imp.position + Vector2(10.0, 0.0))
 	feel.step(1.0 / 60.0)
 	check((feel.flash_info(&"ring_in")["at"] as Vector2).is_equal_approx((imp.global_position + imp.body_offset).round()), "and moves with it")
 	bus.possess_ended.emit(driver.id, imp.id)

@@ -228,7 +228,7 @@ func test_a_disturbed_world_is_caught_by_the_checks_with_its_areas() -> void:
 	check_equal(pair.host.parted_tick, -1, "nothing parted yet")
 	# The client's world is changed behind the game's back: its own wizard moved.
 	var moved: Actor = pair.client_fight.fight.players[1]
-	moved.position += Vector2(40.0, -25.0)
+	moved.set_local_place(moved.position + Vector2(40.0, -25.0))
 	var disturbed_at: int = pair.client_ticks()
 	pair.run(2 * NetChecks.EVERY + 30)
 	check(pair.host.parted_tick >= disturbed_at, "the host sees it (tick %d)" % pair.host.parted_tick)

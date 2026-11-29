@@ -415,7 +415,7 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
 
 - **What changed:**
   - Every read of a body's place in `gameplay/ai` goes through `Actor.place()` (the row) or `Actor.place_of(node)` (an Actor's row, else a plain body's node). That is 71 reads: `brain.gd` 59, `entities.gd` 4, `decoy_controller.gd` 3, `revive.gd` 3, `run_up.gd` and `pick_up.gd` 1 each.
-  - `tests/gameplay/ai/test_ai_reads_rows.gd` fails on any read of a node's place in an AI script that is not a look.
+  - A guard test (`tests/gameplay/ai/test_ai_reads_rows.gd` then, `tests/core/test_reads_rows.gd` since C6c) fails on any read of a node's place in an AI script that is not a look.
   - The tests that moved a live body by its node now use `set_place` / `set_local_place`: about 135 lines in the AI tests and 16 in the content and Feel tests.
 - **The game is the same:** the whole game's state hash every tick is identical to main on the nine runs of C6 (seed 11 with 1 to 4 players, seeds 3, 5 and 7, native off with 1 and 4 players).
 - **Cost**, main against branch, alternating, three rounds each (ms a tick of the physics step):
@@ -423,7 +423,29 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
   - desktop: 21.22 / 22.40 / 21.99 against 21.20 / 22.63 / 23.13.
   - The bodies' step is within the swing.
   - `--no-native` (two runs each): the bodies' step 7.43 / 7.44 on main, 8.23 / 7.63 on the branch. A GDScript call (`place()`) may cost more than the engine's getter it replaces; with the native module, as the game runs, it does not show.
-- **Next:** C6c, the actor kit's reads (`actor.gd` 18, `mover.gd` 4, `caster.gd` 4, `body_pose.gd` 2, `damage_numbers.gd` 2, one each in `prop_state_triggers.gd`, `footprint.gd` and `face.gd`).
+- **Next:** C6c (below).
+
+**Built (C6c, 2026-11-29): the actor kit reads a body's place from the body table.**
+
+- **What changed:**
+  - The kit's simulation reads of a body's place go through `Actor.place()`. That is 18 reads:
+    - `actor.gd` 8: the move's start and its end check, its room, the ground check, the mouths, a fall's return (2) and the hand;
+    - `mover.gd` 4, `caster.gd` 4, `footprint.gd` 1, `prop_state_triggers.gd` 1.
+  - The plan counted 33. The rest stay on the node by design:
+    - the looks (`body_pose.gd`, `face.gd`, `damage_numbers.gd`) and the looks' screen checks (`_on_screen`, `step_looks_due`, `gd_looks_due`) draw;
+    - the body's own row-setting functions (`set_place`, `show_places`, `state_position`, `rebuild_derived`, its id's opening) set the row from the node or show the row on it.
+  - The guard test moves to `tests/core/test_reads_rows.gd`. It covers `gameplay/ai` and `gameplay/actor`, with those functions of `actor.gd` allowed.
+  - The tests and fixtures that moved a live body by its node now use `set_place` / `set_local_place`: 82 lines in 20 test files, the actor fixture's `shoot`, `EmptyStage.stand` and `biome_fight`.
+- **The game is the same:** the whole game's state hash every tick is identical to main (8f352fbc) on the nine runs (seed 11 with 1 to 4 players, seeds 3, 5 and 7, native off with 1 and 4 players).
+- **Cost**, main (b9498c2a) against branch, alternating, three rounds each (ms a tick of the physics step):
+  - web: 10.02 / 10.01 / 10.21 against 9.70 / 10.12 / 9.66;
+  - desktop: 21.55 / 21.55 / 25.25 against 22.06 / 21.43 / 21.06;
+  - web `--no-native`: 17.86 / 16.97 against 17.69 / 17.25.
+  - All within the swing.
+- **Next:**
+  - C6d: the other areas' reads, each in its own area (core/projectiles 6, core/spells 5, Items 4, Combat 2, Flow 2, and one each in Coop, Rewards, Cover and Player);
+  - C6e: velocity's column as the state;
+  - C6f: the write-through dropped.
 
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 

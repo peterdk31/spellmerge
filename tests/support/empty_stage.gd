@@ -62,7 +62,11 @@ func open_stage() -> bool:
 ## `body` added to the world with its position at `at` (whole pixels); returned.
 func stand(body: Node2D, at: Vector2) -> Node2D:
 	world.add_child(body)
-	body.global_position = at.round()
+	# An actor's place is its row of the body table (perf plan C6).
+	if body is Actor:
+		(body as Actor).set_place(at.round())
+	else:
+		body.global_position = at.round()
 	return body
 
 

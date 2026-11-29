@@ -81,7 +81,7 @@ func _wizard(seat: int) -> Actor:
 
 
 func _into(map: BiomeMap, room: int, facing: int) -> void:
-	_wizard(0).global_position = BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0
+	Actor.set_place_of(_wizard(0), BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0)
 	tick.run(DT)
 
 
@@ -144,14 +144,14 @@ func test_a_mouth_tells_the_kind_behind_it_big_and_lit_rising_as_a_wizard_comes_
 			into_west = mouth
 	check(into_west >= 0, "a mouth leads into the antechamber")
 	# Far from it: nothing told yet, no light.
-	_wizard(0).global_position = _grid().place_rect(EAST).get_center()
+	Actor.set_place_of(_wizard(0), _grid().place_rect(EAST).get_center())
 	symbols.step(0.0, actors, 1, _grid())
 	while symbols.is_moving():
 		symbols.advance()
 	check_equal(symbols.rows_of(into_west), 0, "far from it, the antechamber's mouth tells nothing")
 	check(symbols.light_of(into_west) == null, "and casts no light")
 	# Near it: it rises a row a frame, its light brightening with it.
-	_wizard(0).global_position = Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0)
+	Actor.set_place_of(_wizard(0), Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0))
 	symbols.step(0.0, actors, 1, _grid())
 	var rows: Array[int] = []
 	var strengths: Array[float] = []
@@ -172,7 +172,7 @@ func test_a_mouth_tells_the_kind_behind_it_big_and_lit_rising_as_a_wizard_comes_
 	symbols.step(0.0, actors, 0b0010, _grid())
 	check(not symbols.is_moving(), "and with a seat here that has no wizard yet")
 	# From inside the room it leads to: it tells nothing new and sinks a row a frame.
-	_wizard(0).global_position = _grid().place_rect(WEST).get_center()
+	Actor.set_place_of(_wizard(0), _grid().place_rect(WEST).get_center())
 	symbols.step(0.0, actors, 1, _grid())
 	rows.clear()
 	while symbols.is_moving():
@@ -243,7 +243,7 @@ func test_a_cleared_rooms_doorway_signs_and_map_symbol_show_it_cleared() -> void
 	for mouth in mouths.mouths():
 		if mouths.room_of(mouth) == WEST:
 			into_west = mouth
-	_wizard(0).global_position = Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0)
+	Actor.set_place_of(_wizard(0), Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0))
 	symbols.step(0.0, actors, 1, _grid())
 	var stages: Array[int] = []
 	var strengths: Array[float] = []
@@ -397,7 +397,7 @@ func test_a_fountains_signs_show_it_done_once_drawn_dry() -> void:
 	_into(map, WEST, RoomSocket.Facing.EAST)
 	var wizard: Actor = _wizard(0)
 	wizard.health.health = wizard.health.max_health - 10.0
-	wizard.global_position = flow.biome.room_rect(WEST).get_center()
+	Actor.set_place_of(wizard, flow.biome.room_rect(WEST).get_center())
 	for i in 30:
 		tick.run(DT)
 	var left: float = float(root.get_node("Rewards").call(&"pool_left", WEST))
@@ -438,7 +438,7 @@ func test_a_secret_rooms_sign_shows_once_found_and_done_once_taken() -> void:
 	var symbols: MouthSymbolsScript = _laid_symbols()
 	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
 	var into: int = _mouth_into(WEST)
-	_wizard(0).global_position = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + RoomSocket.way(RoomSocket.Facing.WEST) * 40.0
+	Actor.set_place_of(_wizard(0), BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + RoomSocket.way(RoomSocket.Facing.WEST) * 40.0)
 	tick.run(DT)
 	for i in 20:
 		symbols.step(1.0 / 12.0, actors, 1, _grid())
@@ -486,7 +486,7 @@ func test_a_restore_draws_each_new_kinds_done_look_as_it_stands() -> void:
 			_take_reward(0)
 		check(_hearing().is_done(WEST), "%s: done" % kind)
 		# Back on the nave's west bridge, so the sign into it is up.
-		_wizard(0).global_position = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + RoomSocket.way(RoomSocket.Facing.WEST) * 40.0
+		Actor.set_place_of(_wizard(0), BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + RoomSocket.way(RoomSocket.Facing.WEST) * 40.0)
 		var after := Snapshot.take(tick.state_areas(), root)
 		for way in 2:
 			var into_done: bool = way == 0
@@ -517,9 +517,9 @@ func test_a_restore_draws_each_new_kinds_done_look_as_it_stands() -> void:
 
 ## The treasure room west: its key taken (where it dropped) and its door walked into.
 func _open_with_the_key(map: BiomeMap) -> void:
-	_wizard(0).global_position = flow.locks.key_at[0]
+	Actor.set_place_of(_wizard(0), flow.locks.key_at[0])
 	tick.run(DT)
-	_wizard(0).global_position = BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 40.0
+	Actor.set_place_of(_wizard(0), BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 40.0)
 	tick.run(DT)
 	tick.run(DT)
 	check(flow.locks.is_open(WEST), "the key opened it")
@@ -536,7 +536,7 @@ func _take_reward(seat: int) -> void:
 ## The fountain in `room` drawn dry by seat 0's wizard, hurt again as often as it takes.
 func _draw_dry(room: int) -> void:
 	var wizard: Actor = _wizard(0)
-	wizard.global_position = flow.biome.room_rect(room).get_center()
+	Actor.set_place_of(wizard, flow.biome.room_rect(room).get_center())
 	for i in 600:
 		if float(root.get_node("Rewards").call(&"pool_left", room)) <= 0.0:
 			break
@@ -1007,7 +1007,7 @@ func test_a_reward_rooms_mouth_and_the_map_tell_its_type() -> void:
 		else:
 			check_equal(symbols.glyphs_of(mouth), 0, "a mouth into a room of no type tells only its kind")
 	check(into_west >= 0, "a mouth leads into the reward room")
-	_wizard(0).global_position = Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0)
+	Actor.set_place_of(_wizard(0), Rect2(mouths.area_of(into_west)).get_center() + Vector2(40.0, 0.0))
 	symbols.step(0.0, actors, 1, _grid())
 	var frames: int = 0
 	while symbols.is_moving():
@@ -1082,7 +1082,7 @@ func test_a_held_map_stays_open_while_its_player_moves() -> void:
 	var lowest: int = PartyMapViewScript.OPEN_STAGES
 	for frame in 90:
 		anchor += Vector2(0.13, -0.07) if frame < 45 else Vector2(-0.11, 0.06)
-		_wizard(0).global_position += Vector2(1.5, 0.5)
+		Actor.set_place_of(_wizard(0), _wizard(0).global_position + Vector2(1.5, 0.5))
 		view.step(1.0 / 60.0, actors, 1, _grid(), _small_view(anchor))
 		lowest = mini(lowest, view.stage_of(0))
 	check_equal(lowest, PartyMapViewScript.OPEN_STAGES, "it never closes while held and moving")

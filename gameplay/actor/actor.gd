@@ -396,11 +396,27 @@ static func place_of(body: Node2D) -> Vector2:
 ## Where it stands under its parent (its node's `position`, as `place()` is its global place): its
 ## row, the state (perf plan C6f), carried under its parent's transform.
 func local_place() -> Vector2:
-	var parent := get_parent() as CanvasItem
-	if id == ActorsScript.NONE or actors == null or parent == null:
+	if id == ActorsScript.NONE or actors == null:
 		return position
+	var parent := get_parent() as CanvasItem
+	if parent == null:
+		# Under no canvas item its place under its parent is its global place: its row.
+		return actors.places[id]
 	var xf: Transform2D = parent.get_global_transform()
 	return actors.places[id] if xf == Transform2D.IDENTITY else xf.affine_inverse() * actors.places[id]
+
+
+## Put `body`'s node where its row says now, not after the steps (`show_places`): for a view that
+## reads more of the body than its place mid-tick (its sprites and parts' transforms: an enemy's
+## break as it dies). A view's write, never the simulation's; nothing for a node that is no Actor.
+static func show_place(body: Node) -> void:
+	var actor := body as Actor
+	if actor == null or actor.id == ActorsScript.NONE or actor.actors == null or not actor.is_inside_tree():
+		return
+	var row: Vector2 = actor.actors.places[actor.id]
+	if actor.global_position != row:
+		actor.global_position = row
+	actor.actors.shown[actor.id] = actor.global_position
 
 
 ## `local_place` of `body`: an Actor's row under its parent, else the node's `position`.

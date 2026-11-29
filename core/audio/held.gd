@@ -100,7 +100,7 @@ func hold(stream: AudioStream, follow: Node2D, at: Vector2, seconds: float, volu
 	_left[slot] = seconds
 	_fade[slot] = -1.0
 	_volume[slot] = volume
-	var where: Vector2 = Actor.place_of(follow) if followed else at
+	var where: Vector2 = follow.global_position if followed else at
 	_at[slot] = where
 	if again:
 		_gain[slot] = 1.0 if ears.hears(where) else 0.0

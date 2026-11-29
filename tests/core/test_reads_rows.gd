@@ -17,7 +17,7 @@ const NODE_READS: Array[String] = ["global_position", "get_global_position", "gl
 const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd": [
 		# The row read, or written from the node (where it is made, a snapshot's place) and shown on it.
-		"place", "place_of", "local_place", "local_place_of", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
+		"place", "place_of", "local_place", "local_place_of", "show_place", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
 		# The drawing's: whether its looks are on screen.
 		"step_looks_due", "gd_looks_due", "_on_screen",
 	],
@@ -29,7 +29,7 @@ const ALLOWED: Dictionary[String, Array] = {
 }
 ## A read of a body's place under its parent (`position`, not a rectangle's): a node named as a body
 ## is, not set, and not the place of one out of the tree (`... if X.is_inside_tree() else X.position`).
-const BODY_LOCAL: String = "(?<![\\w.])(wizard|body|actor|enemy|mate|target|imp|other|prop|decoy|caster|foe|players\\[[^\\]]*\\]|altars\\[[^\\]]*\\])\\)?\\.position\\b(?!\\s*[-+*/]?=[^=])"
+const BODY_LOCAL: String = "(?<![\\w.])(wizard|body|actor|enemy|mate|target|imp|other|prop|decoy|caster|foe|players\\[[^\\]]*\\]|altars\\[[^\\]]*\\]|_wizards\\[[^\\]]*\\]|get_wizard\\([^)]*\\)|\\(\\w+ as (?:Node2D|Actor))\\)?\\.position\\b(?!\\s*[-+*/]?=[^=])"
 ## Reads of a place that are no body's, allowed wherever they are: Flow's world (its pieces are laid
 ## under it), a wall's shape.
 const NOT_BODIES: Array[String] = ["world.to_global(", "shape_node.global_transform"]

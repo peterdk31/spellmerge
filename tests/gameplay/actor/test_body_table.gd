@@ -280,3 +280,24 @@ func test_a_move_in_the_steps_writes_the_row_alone_and_is_shown_after() -> void:
 	check_equal(Actor.show_places(_world.table, ids, n), 0, "shown after: not moved past the table")
 	check_equal(body.global_position, Vector2(150.25, 90.5), "the node shows the row")
 	_check_rows("every row and node the same")
+
+
+## A view that reads more of a body than its place mid-tick (an enemy's break as it dies) shows the
+## body's row on its node first (`Actor.show_place`, perf plan C6f): its children are then where it is.
+func test_a_view_can_show_a_bodys_row_mid_tick() -> void:
+	var body: Actor = _body(START, [&"health", &"mover"])
+	var child := Node2D.new()
+	body.add_child(child)
+	child.position = Vector2(3.0, -4.0)
+	_run(1)
+	Actor.views_later = true
+	body.set_place(Vector2(210.0, 75.0))
+	check_equal(child.global_position, START + Vector2(3.0, -4.0), "mid-tick its child is where the steps began")
+	Actor.show_place(body)
+	var child_then: Vector2 = child.global_position
+	Actor.views_later = false
+	check_equal(child_then, Vector2(213.0, 71.0), "shown: its child is where the body is")
+	var ids := PackedInt32Array()
+	var n: int = _world.table.open_ids(ids)
+	check_equal(Actor.show_places(_world.table, ids, n), 0, "not counted as moved past the table")
+	_check_rows("every row and node the same")

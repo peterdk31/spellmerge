@@ -54,12 +54,15 @@ func test_every_piece_runs_once_on_one_thread_or_many() -> void:
 		check(jobs.pieces == PIECES, "no pieces, nothing run")
 
 
-func test_the_web_runs_every_piece_on_its_one_thread() -> void:
-	# The switch's default is the build's: never threads where the engine has none, or on the web.
-	if OS.has_feature("web") or not OS.has_feature("threads"):
+func test_threads_by_default_wherever_the_build_has_them_the_web_too() -> void:
+	# The switch's default is the build's: never threads where the engine has none; the threaded web
+	# build has them (#998; perf plan F5).
+	if not OS.has_feature("threads"):
 		check(not FeelJobsScript.default_threaded(), "no threads by default")
 	else:
-		check(FeelJobsScript.default_threaded() == (OS.get_processor_count() >= FeelJobsScript.CORES_FOR_THREADS), "threads by default on a desktop of enough cores")
+		check(FeelJobsScript.default_threaded() == (OS.get_processor_count() >= FeelJobsScript.CORES_FOR_THREADS), "threads by default on a machine of enough cores, the web's too")
+	var source: String = FileAccess.get_file_as_string("res://gameplay/feel/feel_jobs.gd")
+	check(not source.contains("not OS.has_feature(\"web\")"), "the web is not left out")
 
 
 func test_threads_by_default_only_with_four_cores_or_more() -> void:
@@ -69,7 +72,7 @@ func test_threads_by_default_only_with_four_cores_or_more() -> void:
 		check(not FeelJobsScript.threads_by_default(true, cores), "no threads by default on %d cores" % cores)
 	for cores in [4, 6, 16]:
 		check(FeelJobsScript.threads_by_default(true, cores), "threads by default on %d cores" % cores)
-	check(not FeelJobsScript.threads_by_default(false, 16), "none where the build has no threads (the web), whatever the cores")
+	check(not FeelJobsScript.threads_by_default(false, 16), "none where the build has no threads, whatever the cores")
 
 
 ## A grid over three views (the third over the first's middle) with tints and boxes, as the light

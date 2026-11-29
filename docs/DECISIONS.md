@@ -2,6 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-11-29: the zap's crack starts once a frame (owner)
+
+- **The owner** (2026-11-29, on #1024's question): yes to capping the zap's overlapping cracks, saving CPU with a sound that is the same to the ear. Every zap and every spark started `zap_crack`, about five starts a frame with four players' fans of zap bolts. Each start set up a voice (its stream, bus, volume, pitch and place) for about 30 µs, and past `Audio.PER_SOUND` (3) it only restarted the oldest of the crack's voices.
+- **How:** a world sound in `Audio.ONCE_A_FRAME` (`zap_crack` for now) starts at most one voice a frame (between two of Audio's steps), and `PER_SOUND` stays 3. A later start in the same frame starts nothing; the frame's voice, started but not yet mixed, plays from the louder of the two: its volume and its fall-off from the middle of the picture, as Godot's placed player falls off (`Voices.once_a_frame`, `_take_louder`). The rule is general: another loud sound started many times a frame joins the list. Sound only; nothing in the simulation hears it.
+- **Measured** (the zap frames bench, `tests/benchmark/zap_frames.gd`, four seats casting +3 zap bolts into a crowd, 5 zaps and sparks a frame, llvmpipe's CPU): the spells' step, which plays the zaps' cues, took 1.81 and 1.76 ms a frame with every start, and 1.58 and 1.69 ms with the crack once a frame. That is about 0.15 ms a frame (two runs each; the machine is noisy). A run with no sound device starts no player, so the engine's own start of a voice, which the game pays on a machine with sound, is left out of these numbers.
+
 ## 2026-11-27: what D3 waits for (owner)
 
 - **AI10 moves to M3:** the enemies' skill follows a difficulty setting, which M3 builds; until then nothing sends `difficulty_changed`. In docs/BACKLOG.md.

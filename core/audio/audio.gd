@@ -64,6 +64,11 @@ const BUS_UI: StringName = &"UI"
 ## enemies casting leave voices for the hits, deaths and reactions).
 const VOICES: int = 12
 const PER_SOUND: int = 3
+## The world's sounds that start at most one voice a frame, a second start that frame playing from
+## the louder of the two (`Voices.once_a_frame`; the owner, 2026-11-29: the zap's crack, started by
+## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
+## joins it here.
+const ONCE_A_FRAME: Array[StringName] = [&"zap_crack"]
 ## The over lane's voices, and the UI's.
 const OVER_VOICES: int = 4
 const UI_VOICES: int = 4
@@ -120,6 +125,8 @@ func _ready() -> void:
 	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_world)
 	voices = _voices(VOICES, PER_SOUND, true, BUS_SFX, "Voices", _world)
+	for id: StringName in ONCE_A_FRAME:
+		voices.once_a_frame[id] = true
 	held = HeldScript.new()
 	held.name = "Held"
 	held.heard = HEARD

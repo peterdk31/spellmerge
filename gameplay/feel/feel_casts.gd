@@ -142,7 +142,7 @@ func _on_cast_left(caster: int, staff: int) -> void:
 		var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
 		if body == null:
 			return
-		origin = body.global_position
+		origin = Actor.place_of(body)
 	_job_cues.play_cue(own.cast_cue, caster, origin, way if way.is_finite() else Vector2.ZERO)
 
 
@@ -164,7 +164,7 @@ func _sound_cast(caster: int, staff: int) -> void:
 	var origin: Vector2 = spells.call(&"aim_origin_of", caster) if spells.has_method(&"aim_origin_of") else Vector2.INF
 	if not origin.is_finite() and table != null and table.is_open(caster):
 		var body: Node2D = table.node_of(caster) as Node2D
-		origin = body.global_position if body != null else Vector2.INF
+		origin = Actor.place_of(body) if body != null else Vector2.INF
 	feel._cast_sounds.play(cast, origin, FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0, caster * SpellLimits.STAFFS + staff, feel._clock)
 
 

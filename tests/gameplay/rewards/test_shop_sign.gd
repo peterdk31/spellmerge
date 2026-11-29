@@ -97,7 +97,7 @@ func test_a_at_the_sign_rerolls_the_shelf_into_new_items_for_a_rising_price() ->
 	_open(40)
 	var first: Array[String] = _keys()
 	# Buy one item first: its spot is stocked again by the reroll.
-	one.position = SPOTS[0]
+	Actor.set_local_place_of(one, SPOTS[0])
 	_tick()
 	_world.bus.shelf_buy_requested.emit(0, int(_rewards.shelf()[0]["number"]))
 	_tick()
@@ -105,7 +105,7 @@ func test_a_at_the_sign_rerolls_the_shelf_into_new_items_for_a_rising_price() ->
 	var coins: int = one.inventory.count_of(COINS, CoinBase.ID)
 	var near: Array = []
 	_world.bus.shelf_near_changed.connect(func(seat: int, item: int, _at: Vector2, view: Dictionary) -> void: near.append([seat, item, view.get("kind", &""), view.get("price", -1)]))
-	one.position = SIGN_AT
+	Actor.set_local_place_of(one, SIGN_AT)
 	_tick()
 	check(near.has([0, _sign(), EventsScript.SHELF_SIGN, 3]), "the sign in reach, its price for them")
 	var held: Array[String] = _keys()
@@ -130,7 +130,7 @@ func test_too_few_coins_or_out_of_reach_changes_nothing() -> void:
 	_reroll(0)
 	check_equal(_keys(), held, "out of reach: nothing")
 	check(_refused.is_empty(), "and nothing said")
-	one.position = SIGN_AT
+	Actor.set_local_place_of(one, SIGN_AT)
 	_tick()
 	_reroll(0)
 	check_equal(_keys(), held, "2 coins of 3: nothing")

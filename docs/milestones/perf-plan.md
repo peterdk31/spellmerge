@@ -475,7 +475,72 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
   - desktop: 22.40 / 21.34 / 21.34 against 20.21 / 21.45 / 20.44;
   - web `--no-native`: 19.10 / 18.64 against 18.60 / 17.59.
   - All within the swing. The property's calls (5 to 10 a body a tick) cost about what the gather did.
-- **Next:** C6f, the write-through dropped. `set_place` writes the row alone, and only the tick-end pass sets the nodes. This is the groundwork for change 4.
+- **Next:** C6f (below).
+
+**Built (C6f, 2026-11-29): the tick writes the bodies' rows alone; their nodes are shown after the steps.**
+
+- **What changed:**
+  - During the Tick's steps (`Actor.views_later`), `set_place` and `set_local_place` write the row alone, with the bits the node would read back (`_read_back`: the engine's own sums under its parent). After the steps the Tick shows every node from its row (`Actor.show_places`). Outside the steps (a test stepping a body by hand, a tool) a move still sets the node at once.
+  - A body whose id closes mid-tick shows its row on its node first, since its row opens again from the node.
+  - The simulation's reads of a body's local place (`position`) read its row too, through `Actor.local_place()` / `local_place_of`: Flow's hub, gather doors, lock doors, spawns, teleport and secret runes, room contents, and Rewards. The hub's stone check reading the node was what first parted the hash (tick 370). The guard test now also catches local reads of body-named nodes.
+  - Views that may run mid-tick read the row (`Actor.place_of`), so every look is as it was. That is 23 reads: Feel's casts, cues, flashes, a downed player, hit remnants and body sounds' phases, the damage numbers, a prop's state cue, the held sounds' start, and a followed flash each frame. Per-frame view steps read the node, which shows the row after the tick.
+  - A view that reads more of a body than its place mid-tick puts its node at its row first (`Actor.show_place`): Feel's enemy death, so the break's motes and remnants start where the enemy dies.
+  - Known limit: under a parent whose transform is not the identity, a node's local place after `show_places` can differ from the place set by the last bit (`xf⁻¹ · (xf · at)`). The game's world is the identity, and the hash runs are identical.
+  - The table keeps where each node was last shown (`Actors.shown`). The Tick counts a node found elsewhere (`places_moved_past`): none over a whole recorded and resumed game (`test_body_table_game.gd`).
+- **The game is the same:** the whole game's state hash every tick is identical to main (4d177328) on the nine runs. The whole unit suite passes (639 files).
+- **Cost**, main against branch, alternating (ms a tick of the physics step):
+  - web: 12.18 / 10.45 / 10.56 against 12.80 / 10.09 / 10.05;
+  - desktop: 26.98 / 23.96 / 23.13 against 21.88 / 23.88 / 22.66;
+  - web `--no-native`: 18.22 / 17.78 against 18.39 / 19.09;
+  - the bodies' step on the desktop, two more rounds: 10.39 / 10.69 against 10.44 / 11.13.
+  - All within the swing. Dropping the write-through (#1017's question) neither gains nor costs measurably on these machines: a moved node is now set once a tick, after the steps, in place of at each move.
+
+**What change 4 (the tick on its own thread) still needs, after C6f.** Counted in the simulation folders (core/actors, projectiles, spells; gameplay actor, ai, combat, coop, flow, player, items, rewards, cover, run; looks left out).
+
+- **Node reads in the tick:**
+  - the place of a plain body: Combat's `Node2D` stand-ins, through the `place_of` fallbacks;
+  - the parent's transform in `set_place` / `set_local_place` / `local_place` (the world's, still);
+  - Flow's world conversions (`world.to_global`, 8);
+  - the node place a row opens from (`_open_id`; a body made mid-tick).
+  - None of a body's place.
+- **Node writes in the tick:** none of a body's place. `_close_id` shows the row on a node that leaves the tree mid-tick. Node property sets remain in the drawing code under core/projectiles (batches' z and texture, draw regions, the shader warm-up: 12) and in Flow's intro and room scale (10).
+- **The scene tree changed in the tick:** add/remove/free in Flow 28 (rooms, bodies, the world), core/projectiles 17 (batch nodes), the actor kit 16 (looks and components made in play), the AI 13 (decoys pooled in and out of the tree), core/spells 9, Combat 2. A thread needs these queued to the main thread, or their nodes made outside the tick.
+- **Node lookups in the tick:** `get_node`, `find_children`, `get_children`, `get_tree`: Flow 12, the actor kit 11, the AI 11, core/spells 7, Player 7, Combat 6, Items 6, Rewards 5, core/projectiles 4, Cover 4, Run 3, Coop 2.
+- **Views called from the tick:** 207 events, of which 116 have listeners in Feel, the HUD or audio. About 85 of those are the simulation's own (casts, hits, cues, statuses, deaths, rooms; the rest are settings and menus). Their handlers run inside the tick today. On a thread they would run off the main thread, so change 4 needs them queued to the frame. Change 3's hit table already does that for the hits.
+- **Areas whose state is still on nodes:** every body's components (Mover, Caster, Health, Hurtbox and the rest are `Node`s holding script state, read and written in the tick); Combat's plain bodies; Flow's world, rooms and their pieces (built and freed in the tick); Entities' decoys (pooled bodies). Spells and the projectile manager keep their state in arrays already, but for their batch nodes.
+
+**Change 4 started (2026-11-29, the owner's go): one area a PR, each to no node work in the tick.**
+
+- **The guard (T4-0):**
+  - `tests/core/test_tick_nodes.gd` counts each simulation area's scripts for four kinds of node work, outside lifecycle functions and looks: tree changes, node lookups, drawn-property sets and transform reads. Each area is held to a budget, today's count. A PR lowers its area's budgets, to 0 when it is done, and the test keeps them there.
+  - `tests/core/test_tick_nodes_game.gd` counts the tree's changes a recorded game's steps make (seed 11, two fighter bots, 300 ticks), by the area of the node's script: today the actor kit 41 (bodies, looks and components made in play) and the AI 6 (decoys).
+- **Today's budgets** [tree, lookups, props, transforms]:
+
+  | Area | Budget |
+  |---|---|
+  | core/actors | [0, 0, 0, 2] |
+  | core/projectiles | [2, 2, 3, 4] |
+  | core/spells | [0, 6, 0, 0] |
+  | gameplay/actor | [14, 18, 0, 28] |
+  | gameplay/ai | [11, 11, 0, 0] |
+  | gameplay/combat | [2, 2, 0, 0] |
+  | gameplay/coop | [0, 1, 0, 0] |
+  | gameplay/flow | [25, 12, 1, 16] |
+  | gameplay/player | [0, 5, 0, 0] |
+  | every other area | 0 |
+
+- **The order:** small areas first, each PR standing alone. The views and the thread come last, with the desktop's frame measured at each step.
+  1. **T4-1, Coop and Player:** their node lookups become references kept at setup or asked of the actor table.
+  2. **T4-2, core/spells:** its lookups.
+  3. **T4-3, Combat:** its plain bodies' tree changes and lookups.
+  4. **T4-4, core/actors and the row setters:** the parent's transform read once a tick, not at each move.
+  5. **T4-5, core/projectiles:** the batch nodes made outside the steps, and its drawn properties set in the frame.
+  6. **T4-6, the AI:** decoys pooled without leaving the tree (shown or hidden from the view), and its lookups.
+  7. **T4-7, the actor kit:** looks and components made in play queued to the frame, its lookups kept at setup, and its transform reads.
+  8. **T4-8, Flow:** rooms, bodies and the world built and freed outside the steps (queued to the frame, the tick naming them by id), its lookups and its world's transform.
+  9. **T4-9, the views' handlers out of the tick:** the about 85 simulation events Feel, the HUD and audio hear, queued to the frame as change 3's hit table does for hits.
+  10. **T4-10:** the view's copy, double-buffered.
+  11. **T4-11:** the tick on its own thread, on the desktop.
 
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 
@@ -588,6 +653,7 @@ H1 starts with the listeners' profile in the 4p fight, which this report lacks.
 - **Thinking less often** (THINK_EVERY 3 to 6): cheap to do, but it changes how foes play, and it saves less than change 2. It would remove at most about half of the think's 1.57 ms in the 4p fight, about 0.8 ms a tick. That is the owner's call (Q4).
 - **Fewer nodes per body for its own sake:** 186 of the fight's 4,230 nodes process. What a body's nodes cost apart from the calls between them was not measured here; change 2 removes the calls.
 - **The physics server:** the engine's own time a frame is about 0.9 ms headless (the physics server, the message queue, the frees). The game does not use the physics server for its bodies or shots.
+- **A native walk for rays that hit** (later, the owner's call of 2026-11-29): a ray that hits (a zap, a chain's jump, a beam's hit) walks the crowd's cells in GDScript (`ProjectileRays._ray_path`), about 22 µs for a zap's 60 px ray in a crowd of 100, and sends its hit, about 26 µs more (#1024's `tests/benchmark/zap_cost.gd`). `ShotKernel.ray_walks` already walks rays between hits; a walk for rays that hit, handing the bodies back to the GDScript that sends their hits, would cut the first part for zaps, chains and beams alike, with no change in play. Not now: a task for later.
 - **The renderer setting:** the desktop already draws with Mobile (Vulkan or Direct3D 12) and the web with Compatibility. Whether Mobile beats Compatibility on the owner's PC can be one more run of the owner's benchmark (`--rendering-method gl_compatibility`). It is not a change.
 
 ## Open questions for the owner

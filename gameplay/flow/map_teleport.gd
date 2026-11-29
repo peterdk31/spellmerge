@@ -112,7 +112,7 @@ func go(seat: int, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap,
 ## ARRIVE_STYLE), `bus` (the events, or null) told where it left (`wizard_teleported`): a teleport's
 ## arrival, from the map or a secret rune (`SecretRunes`).
 static func arrive(seat: int, wizard: Actor, at: Vector2, bus: Node) -> void:
-	var from: Vector2 = wizard.position
+	var from: Vector2 = wizard.local_place()
 	wizard.set_local_place(at)
 	wizard.velocity = Vector2.ZERO
 	wizard.find_room()

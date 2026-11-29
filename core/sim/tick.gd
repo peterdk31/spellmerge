@@ -120,10 +120,10 @@ var profile_clock: Callable = Callable()
 var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
-## The bodies' nodes put where their rows say after the ticks' steps (`Actor.show_places`), summed
-## since the game began: 0 while every move goes through the body table (perf plan C6). Tests read
-## it; the game never does.
-var places_shown: int = 0
+## The bodies' nodes found moved past the body table (their node set, not their row) as their
+## places are shown after the ticks' steps (`Actor.show_places`), summed since the game began: 0
+## while every move goes through the table (perf plan C6, C6f). Tests read it; the game never does.
+var places_moved_past: int = 0
 
 
 func _init() -> void:
@@ -232,6 +232,8 @@ func _run_steps(delta: float, stopped: bool) -> void:
 		_build_order()
 	var timed: bool = not step_profile.is_empty()
 	var since: int = 0
+	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
+	Actor.views_later = true
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if stopped and not step.runs_through(sim.stops):
@@ -244,10 +246,11 @@ func _run_steps(delta: float, stopped: bool) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
+	Actor.views_later = false
 	if actors != null:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
-		places_shown += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
 
 
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums

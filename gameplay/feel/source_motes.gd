@@ -138,7 +138,7 @@ func read(node: Node) -> void:
 	source.look = look
 	source.place = MotePlaces.make(look.from)
 	source.follow = MoteSource.follows(node)
-	source.origin = where.global_position
+	source.origin = Actor.place_of(where)
 	var mask: PackedVector2Array = _mask_points(art) if source.place.wants_mask() and art != null else PackedVector2Array()
 	if not source.place.read(look, where, where.global_transform, mask):
 		push_warning("Mote source %s gives off nothing: it has nowhere to leave from (a line of no length, a mask with no lit pixel)." % source.path)

@@ -57,7 +57,6 @@ func before_each() -> void:
 
 func _staff() -> Actor:
 	var body := own(Actor.new()) as Actor
-	body.id = 5
 	body.hand_offset = Vector2(0.0, -12.0)
 	body.aim = Vector2.UP
 	Actor.set_local_place_of(body, Vector2(50.0, 60.0))

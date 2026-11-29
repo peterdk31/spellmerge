@@ -15,20 +15,34 @@ render_mode blend_premul_alpha;
 
 const float ARC_MARGIN = 12.0;
 const float ARC_ACROSS = 56.0;
-// Pixels between the bolt's bends, and the forks and sparks it has at most.
+// Pixels between the bolt's bends (it has three forks at most and six sparks: the vertex stage's
+// `fork_points` and `spark_points`).
 const float SEG = 5.0;
-const int FORKS = 3;
-const int SPARKS = 6;
 
 varying flat float age;
+// What is the same at every pixel of an arc, worked out once a vertex rather than once a pixel
+// (the owner, 2026-11-29: zap's lightning, the frame's dearest part with many zaps): each fork's
+// four points (`forks[b]`: where it leaves the bolt and its three bends, one packed point each,
+// `pack_point`; far off for a fork not drawn) and each spark's pixel and its tail's (`sparks`: two
+// sparks a vector, far off when there are none). Every one is a whole pixel, so it packs exactly.
+varying flat vec4 forks0;
+varying flat vec4 forks1;
+varying flat vec4 forks2;
+varying flat vec4 sparks0;
+varying flat vec4 sparks1;
+varying flat vec4 sparks2;
 
-void vertex() {
-	age = coded_age(coded_code(INSTANCE_CUSTOM.a));
-	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, false);
-	// Its length in steps of 4 px from the quad (Feel's length + 2 x ARC_MARGIN along), uncapped:
-	// the look's red byte holds 63 steps at most.
-	L.zoom = max(floor((length(MODEL_MATRIX[0].xy) - 2.0 * ARC_MARGIN) / 4.0 + 0.5), 1.0);
-	SET_LOOK(L);
+// A point no pixel of the quad is near: a fork not drawn, a spark not flying.
+const vec2 FAR = vec2(-1000.0, -1000.0);
+
+// A whole-pixel point (each axis within +-1024) as one float, exactly (under 2^24), and back.
+float pack_point(vec2 q) {
+	return (q.x + 1024.0) * 2048.0 + (q.y + 1024.0);
+}
+
+vec2 unpack_point(float v) {
+	float x = floor(v / 2048.0);
+	return vec2(x - 1024.0, v - x * 2048.0 - 1024.0);
 }
 
 // How far `p` is from the line `a`-`b`.
@@ -38,18 +52,95 @@ float seg_dist(vec2 p, vec2 a, vec2 b) {
 	return length(p - (a + ab * t));
 }
 
-// Bend `i` of a bolt `len` long with `n` bends, re-rolled on frame `jf`: on the line at both ends,
-// wandering up to `amp` across in the middle (a slow sway and a fine jitter on top).
-vec2 bend(float i, float n, float len, float jf, float amp) {
+// Bend `i` of a bolt `len` long with `n` bends, re-rolled on frame `jf`, of the arc whose look's seed
+// is `s`: on the line at both ends, wandering up to `amp` across in the middle (a slow sway and a
+// fine jitter on top). The vertex stage passes its own seed; a pixel's bends are `bend_with`'s.
+vec2 bend_seeded(float i, float n, float len, float jf, float amp, float s) {
 	float x = min(i * SEG, len);
 	if (i <= 0.0 || i >= n) {
 		return vec2(x, 0.0);
 	}
 	float env = sin(3.14159 * x / len);
 	float c = floor(i / 3.0);
-	float sway = mix(hash(c, jf, 65.0), hash(c + 1.0, jf, 65.0), fract(i / 3.0)) - 0.5;
+	float sway = mix(hash_seeded(c, jf, 65.0, s), hash_seeded(c + 1.0, jf, 65.0, s), fract(i / 3.0)) - 0.5;
+	float jitter = hash_seeded(i, jf, 61.0, s) - 0.5;
+	return vec2(x, round(env * (sway * 2.4 + jitter * 1.2) * amp));
+}
+
+// `bend` (the pixel's seed) with its sway's rolls given: `sways` holds `hash(c, jf, 65)` for c = `c0`
+// to `c0` + 2, and bend `i` needs c = floor(i / 3) and c + 1 of them (the same numbers, rolled once).
+vec2 bend_with(float i, float n, float len, float jf, float amp, float c0, vec3 sways) {
+	float x = min(i * SEG, len);
+	if (i <= 0.0 || i >= n) {
+		return vec2(x, 0.0);
+	}
+	float env = sin(3.14159 * x / len);
+	float c = floor(i / 3.0);
+	bool low = c == c0;
+	float sway = mix(low ? sways.x : sways.y, low ? sways.y : sways.z, fract(i / 3.0)) - 0.5;
 	float jitter = hash(i, jf, 61.0) - 0.5;
 	return vec2(x, round(env * (sway * 2.4 + jitter * 1.2) * amp));
+}
+
+// Fork `b` of the arc (the look's seed `s`) as four packed points: from a bend in its first four
+// fifths, off at an angle, now and then (FAR when it is not drawn this frame).
+vec4 fork_points(float fb, float len, float a, float jf, float n, float amp, float s) {
+	if (len < 14.0 || a >= 0.75 || hash_seeded(fb, jf, 70.0, s) > 0.6) {
+		float far = pack_point(FAR);
+		return vec4(far);
+	}
+	vec2 from = bend_seeded(1.0 + floor(hash_seeded(fb, jf, 71.0, s) * max(n - 2.0, 1.0) * 0.8), n, len, jf, amp, s);
+	float reach = min(len * (0.18 + 0.22 * hash_seeded(fb, jf, 74.0, s)), 26.0);
+	float turn = (hash_seeded(fb, jf, 72.0, s) < 0.5 ? -1.0 : 1.0) * (0.45 + 0.6 * hash_seeded(fb, jf, 73.0, s));
+	vec2 way = vec2(cos(turn), sin(turn));
+	vec2 across = vec2(-way.y, way.x);
+	vec2 q1 = round(from + way * reach * 1.0 / 3.0 + across * (hash_seeded(fb * 5.0 + 1.0, jf, 75.0, s) - 0.5) * 5.0);
+	vec2 q2 = round(from + way * reach * 2.0 / 3.0 + across * (hash_seeded(fb * 5.0 + 2.0, jf, 75.0, s) - 0.5) * 5.0);
+	vec2 q3 = round(from + way * reach * 3.0 / 3.0 + across * (hash_seeded(fb * 5.0 + 3.0, jf, 75.0, s) - 0.5) * 5.0);
+	return vec4(pack_point(from), pack_point(q1), pack_point(q2), pack_point(q3));
+}
+
+// Spark `fs`'s pixel and its tail's (the look's seed `s`), packed: most fly on past the end, a few
+// back (FAR once they are spent).
+vec2 spark_points(float fs, float len, float a, float s) {
+	if (a >= 0.85) {
+		float far = pack_point(FAR);
+		return vec2(far);
+	}
+	vec2 end = vec2(len, 0.0);
+	float angle = (hash_seeded(fs, 0.0, 80.0, s) - 0.5) * (hash_seeded(fs, 0.0, 83.0, s) < 0.75 ? 2.4 : 6.283);
+	float speed = 10.0 + 18.0 * hash_seeded(fs, 0.0, 81.0, s);
+	vec2 fly = vec2(cos(angle), sin(angle)) * speed;
+	return vec2(pack_point(floor(end + fly * a)), pack_point(floor(end + fly * max(a - 0.06, 0.0))));
+}
+
+void vertex() {
+	age = coded_age(coded_code(INSTANCE_CUSTOM.a));
+	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, false);
+	// Its length in steps of 4 px from the quad (Feel's length + 2 x ARC_MARGIN along), uncapped:
+	// the look's red byte holds 63 steps at most.
+	L.zoom = max(floor((length(MODEL_MATRIX[0].xy) - 2.0 * ARC_MARGIN) / 4.0 + 0.5), 1.0);
+	SET_LOOK(L);
+	// As `arc` works them out from the same look.
+	float len = L.zoom * 4.0;
+	float jf = floor(sim_time * 30.0);
+	float n = ceil(len / SEG);
+	float amp = clamp(len * 0.12, 2.0, 9.0);
+	forks0 = fork_points(0.0, len, age, jf, n, amp, L.seed);
+	forks1 = fork_points(1.0, len, age, jf, n, amp, L.seed);
+	forks2 = fork_points(2.0, len, age, jf, n, amp, L.seed);
+	sparks0 = vec4(spark_points(0.0, len, age, L.seed), spark_points(1.0, len, age, L.seed));
+	sparks1 = vec4(spark_points(2.0, len, age, L.seed), spark_points(3.0, len, age, L.seed));
+	sparks2 = vec4(spark_points(4.0, len, age, L.seed), spark_points(5.0, len, age, L.seed));
+}
+
+// How far `p` is from the fork packed in `f` (its three pieces).
+float fork_dist(vec2 p, vec4 f) {
+	vec2 q0 = unpack_point(f.x);
+	vec2 q1 = unpack_point(f.y);
+	vec2 q2 = unpack_point(f.z);
+	vec2 q3 = unpack_point(f.w);
+	return min(min(seg_dist(p, q0, q1), seg_dist(p, q1, q2)), seg_dist(p, q2, q3));
 }
 
 vec4 arc(vec2 uv) {
@@ -71,13 +162,16 @@ vec4 arc(vec2 uv) {
 	// round(1.8 x amp) across (`bend`: sway and jitter each within a half), and nothing of the bolt
 	// shows 10 or more pixels off it (its widest glow), so a pixel further across (with a pixel to
 	// spare) skips it.
+	// The four bends k - 1 to k + 2 share their sway's rolls: `bend`'s, each worked out once.
 	float dist = 1.0e9;
 	if (abs(p.y) < 1.8 * amp + 11.0) {
 		float k = floor(p.x / SEG);
-		vec2 b0 = bend(k - 1.0, n, len, jf, amp);
+		float c0 = floor((k - 1.0) / 3.0);
+		vec3 sways = vec3(hash(c0, jf, 65.0), hash(c0 + 1.0, jf, 65.0), hash(c0 + 2.0, jf, 65.0));
+		vec2 b0 = bend_with(k - 1.0, n, len, jf, amp, c0, sways);
 		for (int j = -1; j <= 1; j++) {
 			float i = k + float(j);
-			vec2 b1 = bend(i + 1.0, n, len, jf, amp);
+			vec2 b1 = bend_with(i + 1.0, n, len, jf, amp, c0, sways);
 			if (i >= 0.0 && i < n) {
 				dist = min(dist, seg_dist(p, b0, b1));
 			}
@@ -85,32 +179,8 @@ vec4 arc(vec2 uv) {
 		}
 	}
 
-	// The forks: each now and then, from a bend in its first four fifths, off at an angle.
-	float fork = 1.0e9;
-	if (len >= 14.0 && a < 0.75) {
-		for (int b = 0; b < FORKS; b++) {
-			float fb = float(b);
-			if (hash(fb, jf, 70.0) > 0.6) {
-				continue;
-			}
-			vec2 from = bend(1.0 + floor(hash(fb, jf, 71.0) * max(n - 2.0, 1.0) * 0.8), n, len, jf, amp);
-			float reach = min(len * (0.18 + 0.22 * hash(fb, jf, 74.0)), 26.0);
-			// Its points are within its reach, 2.5 across and a rounding of `from`, and a fork shows
-			// nothing 4 or more pixels off it (its glow): a pixel further away skips it.
-			if (length(p - from) >= reach + 3.5 + 4.0) {
-				continue;
-			}
-			float turn = (hash(fb, jf, 72.0) < 0.5 ? -1.0 : 1.0) * (0.45 + 0.6 * hash(fb, jf, 73.0));
-			vec2 way = vec2(cos(turn), sin(turn));
-			vec2 across = vec2(-way.y, way.x);
-			vec2 q0 = from;
-			for (int s = 1; s <= 3; s++) {
-				vec2 q1 = round(from + way * reach * float(s) / 3.0 + across * (hash(fb * 5.0 + float(s), jf, 75.0) - 0.5) * 5.0);
-				fork = min(fork, seg_dist(p, q0, q1));
-				q0 = q1;
-			}
-		}
-	}
+	// The forks (the vertex stage's `fork_points`): one far off when it is not drawn.
+	float fork = min(min(fork_dist(p, forks0), fork_dist(p, forks1)), fork_dist(p, forks2));
 
 	// Where it lands: a star, and sparks flying off it.
 	vec2 end = vec2(len, 0.0);
@@ -121,19 +191,14 @@ vec4 arc(vec2 uv) {
 	bool star_corner = flash > 0.0 && abs(abs(to_end.x) - abs(to_end.y)) < 1.0 && star <= 1.5 + flash;
 	bool spark = false;
 	bool spark_tail = false;
-	// A spark flies under 28 pixels a second for at most 0.85 of its life: a pixel further from
-	// the end than that (and its own size) is none.
-	if (a < 0.85 && length(to_end) < 26.0) {
-		for (int s = 0; s < SPARKS; s++) {
-			float fs = float(s);
-			// Most fly on past the end, a few back.
-			float angle = (hash(fs, 0.0, 80.0) - 0.5) * (hash(fs, 0.0, 83.0) < 0.75 ? 2.4 : 6.283);
-			float speed = 10.0 + 18.0 * hash(fs, 0.0, 81.0);
-			vec2 fly = vec2(cos(angle), sin(angle)) * speed;
-			spark = spark || all(equal(floor(end + fly * a), floor(p)));
-			spark_tail = spark_tail || all(equal(floor(end + fly * max(a - 0.06, 0.0)), floor(p)));
-		}
-	}
+	// The sparks' pixels and their tails' (the vertex stage's `spark_points`; far off when spent).
+	vec2 here = floor(p);
+	spark = all(equal(unpack_point(sparks0.x), here)) || all(equal(unpack_point(sparks0.z), here));
+	spark_tail = all(equal(unpack_point(sparks0.y), here)) || all(equal(unpack_point(sparks0.w), here));
+	spark = spark || all(equal(unpack_point(sparks1.x), here)) || all(equal(unpack_point(sparks1.z), here));
+	spark_tail = spark_tail || all(equal(unpack_point(sparks1.y), here)) || all(equal(unpack_point(sparks1.w), here));
+	spark = spark || all(equal(unpack_point(sparks2.x), here)) || all(equal(unpack_point(sparks2.z), here));
+	spark_tail = spark_tail || all(equal(unpack_point(sparks2.y), here)) || all(equal(unpack_point(sparks2.w), here));
 
 	// The pixels: core, edges, forks, star and sparks.
 	// Thresholds for art pixels' middles (ART2): the core 2 world pixels, the band 4, as before.

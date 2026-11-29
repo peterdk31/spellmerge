@@ -151,8 +151,8 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 			way = aim if dir != Vector2.ZERO else Vector2.ZERO
 		elif kick_way == &"away":
 			var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
-			if body != null and body.global_position.distance_to(at) > 1.0:
-				way = body.global_position.direction_to(at)
+			if body != null and Actor.place_of(body).distance_to(at) > 1.0:
+				way = Actor.place_of(body).direction_to(at)
 		feel._kick = (feel._kick + way * cue.kick * power * CueSizeScript.shake(grow)).limit_length(FeelScript.MAX_KICK_PIXELS)
 	var sound: StringName = instead if instead != &"" else cue.sound
 	var pitch: float = CueSizeScript.pitch(grow)
@@ -373,4 +373,4 @@ func _cue_on_body(id: StringName, caster: int, actor: int) -> void:
 	var body: Node2D = table.node_of(actor) as Node2D if table != null and actor != ActorsScript.NONE else null
 	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 		return
-	play_cue(id, caster, body.global_position + ((body as Actor).body_offset if body is Actor else Vector2.ZERO), Vector2.ZERO, 0.0, Color.WHITE, 0, actor, -1, -1, 0, true, FeelScript.NO_BODY, FeelScript.CASTER_RAMP, body)
+	play_cue(id, caster, Actor.place_of(body) + ((body as Actor).body_offset if body is Actor else Vector2.ZERO), Vector2.ZERO, 0.0, Color.WHITE, 0, actor, -1, -1, 0, true, FeelScript.NO_BODY, FeelScript.CASTER_RAMP, body)

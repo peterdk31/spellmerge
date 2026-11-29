@@ -82,7 +82,7 @@ const FLAG_FALLING: int = 16
 ## (equality only, never an identity: N5). The body table's radii and flags follow the bodies (C1):
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -142,6 +142,9 @@ var touch_ids: PackedInt32Array = PackedInt32Array()
 ## `velocities` are the state (C6, C6e); the others follow the nodes.
 var places: PackedVector2Array = PackedVector2Array()
 var velocities: PackedVector2Array = PackedVector2Array()
+## Where each open body's node was last put (perf plan C6f, `Actor.show_places`): a node found
+## elsewhere was moved past the table. The view's bookkeeping, not the game's state.
+var shown: PackedVector2Array = PackedVector2Array()
 var radii: PackedFloat32Array = PackedFloat32Array()
 var body_flags: PackedByteArray = PackedByteArray()
 
@@ -163,6 +166,7 @@ func _init() -> void:
 	_touch_low.resize(ACTORS)
 	_touch_high.resize(ACTORS)
 	places.resize(ACTORS)
+	shown.resize(ACTORS)
 	velocities.resize(ACTORS)
 	radii.resize(ACTORS)
 	body_flags.resize(ACTORS)
@@ -570,6 +574,7 @@ func clear() -> void:
 	_touch_high.fill(Vector2.ZERO)
 	touch_ids.clear()
 	places.fill(Vector2.ZERO)
+	shown.fill(Vector2.ZERO)
 	velocities.fill(Vector2.ZERO)
 	radii.fill(0.0)
 	body_flags.fill(0)
@@ -598,6 +603,7 @@ func rebuild_derived() -> void:
 
 func _empty_row(id: int) -> void:
 	places[id] = Vector2.ZERO
+	shown[id] = Vector2.ZERO
 	velocities[id] = Vector2.ZERO
 	radii[id] = 0.0
 	body_flags[id] = 0

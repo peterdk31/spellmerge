@@ -472,7 +472,7 @@ func _centre_of(actor: int, table: ActorsScript, projectiles: ProjectileManagerS
 		var node: Node = table.node_of(actor)
 		if node is Actor:
 			var body: Actor = node as Actor
-			return body.global_position + body.body_offset
+			return Actor.place_of(body) + body.body_offset
 		if node is Node2D:
 			return (node as Node2D).global_position
 	if projectiles != null:

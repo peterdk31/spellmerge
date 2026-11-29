@@ -76,13 +76,18 @@ func _step_zaps(delta: float) -> void:
 			continue
 		var at: Vector2 = projectiles.get_position_of(slot)
 		var near: int = projectiles.targets_near(at, spell.zap_reach, Runtime.HITS, rt._team(SpellTag.caster_of(tag)), _zap_near, _zap_centres, _zap_radii)
-		_zaps_due(slot, spell, near)
+		# Only a shot with zaps waiting has any to make (a call for none cost a look 4 us).
+		if _rec_due_count[slot] > 0:
+			_zaps_due(slot, spell, near)
 		if near == 0 and _rec_due_count[slot] == 0:
 			if rt._zaps_used < SpellLimits.MAX_ZAPS_PER_STEP and _zap_roll(slot) < SpellLimits.ZAP_SPARKS * delta * SpellLimits.ZAP_EVERY:
 				_spark(slot, spell)
 			continue
+		# Whether the shot is still known changes only with a zap (its hit may end it), so it is asked
+		# again only after one.
+		var known: bool = rt._knows(slot)
 		for k in near:
-			if rt._zaps_used >= SpellLimits.MAX_ZAPS_PER_STEP or not rt._knows(slot):
+			if rt._zaps_used >= SpellLimits.MAX_ZAPS_PER_STEP or not known:
 				break
 			var body: Node2D = _zap_near[k]
 			var key: int = projectiles.key_of(body)
@@ -98,6 +103,7 @@ func _step_zaps(delta: float) -> void:
 				_rolled(slot, key, _clock + wait)
 				if wait <= 0.0 or _rec_due_count[slot] >= Runtime.ZAP_DUE:
 					_zap(slot, spell, _zap_centres[k])
+					known = rt._knows(slot)
 				else:
 					var n: int = slot * Runtime.ZAP_DUE + _rec_due_count[slot]
 					_rec_due_body[n] = body

@@ -42,6 +42,7 @@ Every script in these folders, and every inner class of one, is a **simulation s
 
 - The autoload `Tick` runs `Frames.tick`, then `Tick.STEPS` in order (bodies by actor id, `Tick.BODIES`), each with `Tick.DT` (1/60 s). The clock is `sim.tick` (state); never scale engine time.
 - An area joins in `_ready`: `SimArea.join(self, &"Key")`, then `steps(key, call)` (key in `Tick.STEPS`), `renewed_by(begin_run)` or `fresh_because(reason)`, `takes_rules(take_rules)`. A new stepping area adds its key to `Tick.STEPS` (and `Tick.RUN_ORDER` if renewed).
+- A step changes no node (perf plan change 4, the tick on its own thread; `tests/core/test_tick_nodes.gd` counts each area's node work): a node the simulation frees is handed to `TreeLater.free_node(node)` (`core/sim/tree_later.gd`), freed once the steps are done (at once outside them), never `queue_free()` in a step.
 - Still bodies (`Actor.is_still`) are not stepped. `Tick.set_ticking(node, on)`, `Actor.ticking` turn stepping off for tests. `ticked` is for followers outside the simulation only.
 
 ## Stops and holds (N4)

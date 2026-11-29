@@ -200,7 +200,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_node_id", &"_row_by_node", &"_reacting_at"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -349,6 +349,10 @@ var _pool_depth: int = 0
 
 ## The `Actors` autoload once found, or Combat's own table when there is none.
 var _auto_table: ActorsScript = null
+## The Registry autoload, found as Combat is set up (`find_services`).
+var _found_registry: RegistryScript = null
+## True once `find_services` ran.
+var _services_found: bool = false
 
 
 func _init() -> void:
@@ -430,6 +434,7 @@ func setup() -> void:
 		spells = get_node_or_null("/root/Spells") as SpellsScript
 	if reactions == null:
 		reactions = REACTIONS
+	find_services()
 	_bind_hit_stop()
 	if events == null:
 		return
@@ -1044,7 +1049,8 @@ func _die(row: int, by: int, where: Vector2, team: int) -> void:
 	if kit != null:
 		kit.die(by)
 	elif is_instance_valid(node) and node.is_inside_tree():
-		node.queue_free()
+		# Freed after the tick's steps, which change no node (perf plan change 4).
+		TreeLater.free_node(node)
 
 
 ## The body `target` (an actor id or its node) dies with no hit and nobody's kill (boss plan OB13: an
@@ -2356,10 +2362,8 @@ func _seat_row_of(seat: int) -> int:
 ## set them after; the sim once Combat is in the game's tree (a test hands its own).
 func _bind_hit_stop() -> void:
 	var content: RegistryScript = registry
-	if content == null:
-		var tree: SceneTree = Engine.get_main_loop() as SceneTree
-		if tree != null and tree.root != null:
-			content = tree.root.get_node_or_null(^"Registry") as RegistryScript
+	if content == null and _found_registry != null and is_instance_valid(_found_registry):
+		content = _found_registry
 	hit_stop.bind(_table(), projectiles, content)
 	if hit_stop.sim == null and is_inside_tree():
 		hit_stop.sim = Sim.found(self)
@@ -2374,15 +2378,26 @@ func _table() -> ActorsScript:
 		var shared: ActorsScript = projectiles.actor_table()
 		if shared != null:
 			return shared
+	if not _services_found:
+		# A Combat never set up (a test's, out of the tree): found once, here. The game's is set up
+		# in its `_ready`, before it joins the Tick, so its steps never look.
+		find_services()
+	return _auto_table if _auto_table != null and is_instance_valid(_auto_table) else null
+
+
+## The services Combat falls back on, found once as it is set up (`setup`), never in the tick's
+## steps (perf plan change 4): the Registry autoload (a test world built out of the tree has the
+## game's content all the same) and the Actors autoload, else a table of Combat's own.
+func find_services() -> void:
+	_services_found = true
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var root: Window = tree.root if tree != null else null
+	_found_registry = root.get_node_or_null(^"Registry") as RegistryScript if root != null else null
 	if _auto_table == null or not is_instance_valid(_auto_table):
-		_auto_table = null
-		var tree: SceneTree = Engine.get_main_loop() as SceneTree
-		if tree != null and tree.root != null:
-			_auto_table = tree.root.get_node_or_null(^"Actors") as ActorsScript
+		_auto_table = root.get_node_or_null(^"Actors") as ActorsScript if root != null else null
 		if _auto_table == null:
 			_auto_table = ActorsScript.new()
 			add_child(_auto_table)
-	return _auto_table
 
 
 ## A cleared scratch list for a grid query, one per nesting depth. Give it back with

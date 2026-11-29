@@ -234,6 +234,7 @@ func _run_steps(delta: float, stopped: bool) -> void:
 	var since: int = 0
 	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
 	Actor.views_later = true
+	TreeLater.holding = true
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if stopped and not step.runs_through(sim.stops):
@@ -247,6 +248,8 @@ func _run_steps(delta: float, stopped: bool) -> void:
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
 	Actor.views_later = false
+	# The tree's changes the steps asked for (perf plan change 4, core/sim/tree_later.gd).
+	TreeLater.run()
 	if actors != null:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.

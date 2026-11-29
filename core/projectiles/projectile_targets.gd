@@ -201,7 +201,7 @@ func exclude(slot: int, node: Node) -> void:
 ## (`Actors.place_of_key`, perf plan C6d), else its node's.
 func _place(at: int, body: Node2D) -> Vector2:
 	var table: Manager.ActorsScript = pm.actor_table()
-	return table.place_of_key(_target_key[at], body) if table != null else body.global_position
+	return table.place_of_key(_target_key[at], body) if table != null else Manager.ActorsScript.node_place(body)
 
 
 ## The registered target whose key is `key` (`key_of`), or null: none, or no longer registered.
@@ -289,7 +289,7 @@ func _refresh_targets() -> void:
 			continue
 		var key: int = _target_key[i]
 		var row: int = key % Manager.ActorsScript.ACTORS if has_rows and key > 0 else -1
-		var centre: Vector2 = (rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else node.global_position) + _target_offset[i]
+		var centre: Vector2 = (rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else Manager.ActorsScript.node_place(node as Node2D)) + _target_offset[i]
 		_target_pos[i] = centre
 		var cell: int = clampi(floori((centre.y - grid_y) / Manager.GRID_CELL), 0, last_y) * width + clampi(floori((centre.x - grid_x) / Manager.GRID_CELL), 0, last_x)
 		_target_next[i] = _cell_head[cell]

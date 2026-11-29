@@ -104,6 +104,8 @@ func link(manager: Manager) -> void:
 
 func update_draw(fraction: float = -1.0) -> void:
 	var _kernel: Object = pm._kernel
+	# The batch nodes the steps left due (a card body numbered mid-tick: perf plan change 4).
+	pm._batch_nodes.catch_up()
 	pm.spark_birth_count = 0
 	# Last frame's rows let go before this frame's are written (no copy of a buffer still held).
 	for batch in _light_rows.size():

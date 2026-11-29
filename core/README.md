@@ -69,7 +69,8 @@ Its code is split by job; its state is not. `projectile_manager.gd` holds every 
 | guards | `projectile_guards.gd` | deflect, block, shots in a wedge, `threat`, shields |
 | places | `projectile_places.gd` | portal gates, fields, `shot_places`, `pass_shot` |
 | rays | `projectile_rays.gd` | `ray`, `sweep`, `strike`, a beam's path, and many beams' rays between their hits walked in one call (`ray_walks`, natively `ShotKernel.ray_walks`) |
-| batches | `projectile_batches.gd` | the MultiMesh batches, card bodies, the heads' mesh |
+| batches | `projectile_batches.gd` | the card bodies numbered and their looks, the heads' mesh |
+| batch nodes | `projectile_batch_nodes.gd` | the batches' nodes, made, ordered and styled by the view alone (`VIEW_ONLY`): the steps say they are due (`_batch_nodes_changed`), and they are brought up to date at once outside the tick's steps, else at the drawing's start (perf plan change 4, T4-5) |
 | draw | `projectile_draw.gd` | `update_draw`, motes and tails, the row codes |
 
 A job reads the manager's arrays through members of its own of the same names, aliases of the manager's (`link`: a packed array shared, never a copy), so its code reads as the manager's did and loops as fast; scalars and calls go through `pm`. The manager links its jobs again whenever its arrays may have been replaced (`_link_jobs`: after a snapshot's restore and a run's renew); its own code only ever resizes them. A member something outside the manager replaces whole (`step_profile`, the benchmarks') is never aliased: `pm.step_profile`.

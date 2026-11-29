@@ -63,8 +63,8 @@ func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 		_buffers.append(PackedFloat32Array())
 	if _mirrors.size() < pm._batch_total:
 		_mirrors.resize(pm._batch_total)
-	if _nodes.size() >= Manager.BATCH_BODY_FIRST:
-		_make_body_batches(body)
+	# Its pair of batch nodes is the view's to make (`ProjectileBatchNodes`, perf plan change 4).
+	pm._batch_nodes_changed()
 	pm.batches_grown.emit(pm._batch_total)
 	return body
 
@@ -90,10 +90,10 @@ func set_body_shape(body: int, shape: Vector2, clock: Vector2) -> void:
 	if body < 1 or body > _body_shaders.size():
 		return
 	_body_shapes[body] = [shape, clock]
-	for enemy: bool in [false, true]:
-		var batch: int = Manager.body_batch(body, enemy)
-		if batch < _nodes.size() and _nodes[batch] != null:
-			_apply_body_shape(_nodes[batch], body)
+	# Handed to its batches' shaders by the view (`ProjectileBatchNodes.restyle_body`).
+	if not pm._restyle_bodies.has(body):
+		pm._restyle_bodies.append(body)
+	pm._batch_nodes_changed()
 
 
 ## How card body `body` lies (`CarrierCard.look_on_floor`, `look_merges`): `on_floor` draws its
@@ -113,12 +113,10 @@ func set_body_ground(body: int, on_floor: bool, merges: bool) -> void:
 		_merges[body] = StillMerge.new()
 	elif not merges:
 		_merges.erase(body)
-	for enemy: bool in [false, true]:
-		var batch: int = Manager.body_batch(body, enemy)
-		if batch < _nodes.size() and _nodes[batch] != null:
-			_nodes[batch].z_index = pm._body_z(body, enemy)
-			if not merges:
-				StillMerge.hand_none(_nodes[batch].material as ShaderMaterial)
+	# Its batches' z and merging are the view's to set (`ProjectileBatchNodes.restyle_body`).
+	if not pm._restyle_bodies.has(body):
+		pm._restyle_bodies.append(body)
+	pm._batch_nodes_changed()
 
 
 ## Tells both batches of each merging body of the body's shots drawn this frame, in one list
@@ -168,42 +166,8 @@ func batch_mesh(batch: int) -> int:
 	return Manager.first_batch_mesh(batch)
 
 
-## Makes card body `body`'s pair of batches with its shader and mesh (the nodes before it are made),
-## fitted to the room as the others are, each placed in the draw order (`_place_body_node`).
-func _make_body_batches(body: int) -> void:
-	var mesh: int = _body_meshes[body - 1]
-	for enemy: bool in [false, true]:
-		var batch: int = Manager.body_batch(body, enemy)
-		if _nodes.size() <= batch:
-			_nodes.resize(batch + 1)
-		if _nodes[batch] == null:
-			_nodes[batch] = _make_batch(pm._body_z(body, enemy), _body_shaders[body - 1], head_mesh() if mesh == Manager.MESH_HEAD else null)
-			_nodes[batch].multimesh.custom_aabb = _nodes[Manager.BATCH_BOLT].multimesh.custom_aabb
-			_apply_body_shape(_nodes[batch], body)
-			_place_body_node(body, enemy)
 
 
-## Moves card body `body`'s node (the hat ramps' or, with `enemy`, the enemy ramp's) into the first
-## batches' draw order at its z (BATCH_ORDER: bolts, runes, orbits; a node later among its siblings
-## draws above the ones before it): right after the batch of plain shots its mesh draws
-## (BATCH_BOLT or BATCH_ENEMY for a head body, BATCH_STILL or BATCH_ENEMY_STILL for a quad one) and
-## the bodies of its mesh and layer numbered before it. So a bolt with a look of its own still draws
-## under the runes and the orbit shots, as a plain bolt does.
-func _place_body_node(body: int, enemy: bool) -> void:
-	var mesh: int = _body_meshes[body - 1]
-	var plain: int
-	if mesh == Manager.MESH_HEAD:
-		plain = Manager.BATCH_ENEMY if enemy else Manager.BATCH_BOLT
-	else:
-		plain = Manager.BATCH_ENEMY_STILL if enemy else Manager.BATCH_STILL
-	var after: Node = _nodes[plain]
-	for earlier in range(1, body):
-		if _body_meshes[earlier - 1] == mesh:
-			var node: Node = _nodes[Manager.body_batch(earlier, enemy)]
-			if node != null and node.get_index() > after.get_index():
-				after = node
-	var mine: Node = _nodes[Manager.body_batch(body, enemy)]
-	pm.move_child(mine, after.get_index() + 1 if mine.get_index() > after.get_index() else after.get_index())
 
 
 ## Draw batch `batch`'s rows (BATCH_*) again in `multimesh` too, or stop with null (Feel's spell
@@ -238,28 +202,6 @@ func watch_body(body: int, on: bool) -> void:
 		_still_views[batch] = view
 
 
-## One batched draw of up to `_cap` instances (TRANSFORM_2D plus a colour and custom data each)
-## by `shader`, added as a child: each a quad, or each a `mesh` (the shots' `head_mesh`).
-func _make_batch(z: int, shader: Shader, mesh: Mesh) -> MultiMeshInstance2D:
-	var node := MultiMeshInstance2D.new()
-	if mesh == null:
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE
-		mesh = quad
-	# Never culled until `_fit_draw_bounds` fits its box to the room.
-	var multimesh: MultiMesh = Manager.BatchesScript.multimesh()
-	multimesh.use_colors = true
-	multimesh.use_custom_data = true
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	node.material = material
-	multimesh.mesh = mesh
-	multimesh.instance_count = 0
-	multimesh.visible_instance_count = 0
-	node.multimesh = multimesh
-	node.z_index = z
-	pm.add_child(node)
-	return node
 
 
 ## The mesh a shot is drawn as (`shot_head.gdshader`, PARTICLES ARE GEOMETRY there): small
@@ -297,10 +239,6 @@ static func head_mesh() -> ArrayMesh:
 	return mesh
 
 
-func _apply_textures() -> void:
-	for batch in _nodes.size():
-		if Manager.batch_textured(batch):
-			_nodes[batch].texture = pm.texture
 
 
 ## The batch's culling box must cover the whole area. Without it the renderer

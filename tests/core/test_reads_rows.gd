@@ -21,11 +21,9 @@ const ALLOWED: Dictionary[String, Array] = {
 		# The drawing's: whether its looks are on screen.
 		"step_looks_due", "gd_looks_due", "_on_screen",
 	],
-	# The table's own lookups: an actor's row, else a plain node's place (perf plan C6d).
-	"res://core/actors/actors.gd": ["place_of", "place_of_key", "_node_place"],
-	"res://core/projectiles/projectile_manager.gd": ["place_of"],
-	# The targets' refresh reads the rows written out, a plain node's place where there is none.
-	"res://core/projectiles/projectile_targets.gd": ["_place", "_refresh_targets"],
+	# A plain node's place, where no open body is (tests' stand-ins), counted: every read in core/ goes
+	# through it (perf plan change 4, T4-5; a real game reads none, tests/core/test_tick_nodes_game.gd).
+	"res://core/actors/actors.gd": ["node_place"],
 }
 ## A read of a body's place under its parent (`position`, not a rectangle's): a node named as a body
 ## is, not set, and not the place of one out of the tree (`... if X.is_inside_tree() else X.position`).

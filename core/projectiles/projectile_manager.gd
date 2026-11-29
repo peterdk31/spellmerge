@@ -391,7 +391,7 @@ const MIN_BATCH: int = 64
 ## shot is drawn in its body's pair only while it is written as the body's mesh (`mesh_of`: a quad
 ## for a shot of a still body, `F_QUAD`, a head for any other); otherwise in its own body's plain
 ## batch (`_batch_of`). A body's nodes
-## keep the first batches' draw order (`_place_body_node`): a head body's after the bolts', a quad
+## keep the first batches' draw order (`ProjectileBatchNodes.place_body_node`): a head body's after the bolts', a quad
 ## body's after the runes'. `batch_count()` says how many there are now; `batches_grown` tells when
 ## there are more.
 const BATCH_BOLT: int = 0
@@ -698,13 +698,13 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw"]
+const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_give_off_sparks", &"_give_off_spark", &"texture", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"spark_motes", &"_draw_regions", &"_no_rows", &"light_rows_wanted", &"_light_rows", &"_light_counts"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"texture", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"spark_motes", &"_draw_regions", &"_no_rows", &"light_rows_wanted", &"_light_rows", &"_light_counts"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -716,7 +716,7 @@ const RUN_KEEPS: Array[StringName] = [&"_cap", &"work_per_step"]
 var texture: Texture2D = null:
 	set(value):
 		texture = value
-		_job_batches._apply_textures()
+		_batch_nodes_changed()
 var events: EventsScript = null
 ## How many projectiles were dropped because the cap was full, since start.
 var dropped: int = 0
@@ -791,6 +791,8 @@ var drawn_enemy: int = 0
 ## The actor table (see "Casters"); tests set their own. Null uses the `Actors` autoload.
 var actors: ActorsScript = null
 var _auto_actors: ActorsScript = null
+## True once `find_services` ran.
+var _services_found: bool = false
 
 var _cap: int = 0
 var _count: int = 0
@@ -1361,6 +1363,14 @@ var _job_places: ProjectilePlaces = ProjectilePlaces.new()
 var _job_rays: ProjectileRays = ProjectileRays.new()
 var _job_batches: ProjectileBatches = ProjectileBatches.new()
 var _job_draw: ProjectileDraw = ProjectileDraw.new()
+## The batch nodes, the view's (perf plan change 4, T4-5).
+var _batch_nodes: ProjectileBatchNodes = ProjectileBatchNodes.new()
+## True when the batch nodes are behind the card bodies, their looks or the art
+## (`_batch_nodes_changed`): `ProjectileBatchNodes.catch_up` brings them up to date. Drawn only.
+var _batch_nodes_due: bool = false
+## The card bodies whose look was set (`set_body_ground`, `set_body_shape`) since the batch nodes last caught up: their
+## nodes' z and merging set again. Drawn only.
+var _restyle_bodies: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -1410,6 +1420,7 @@ func _link_jobs() -> void:
 	_job_rays.link(self)
 	_job_batches.link(self)
 	_job_draw.link(self)
+	_batch_nodes.link(self)
 
 
 func _notification(what: int) -> void:
@@ -1425,6 +1436,7 @@ func _notification(what: int) -> void:
 		_job_rays.free()
 		_job_batches.free()
 		_job_draw.free()
+		_batch_nodes.free()
 
 
 ## Use the native kernel when `on` and the module is loaded (see `native`). A kernel built against
@@ -1496,18 +1508,19 @@ func _ready() -> void:
 		events = get_node_or_null("/root/Events") as EventsScript
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
 		events.tailless_motes_changed.connect(set_tailless_pool)
-	_nodes.resize(BATCH_BODY_FIRST)
-	for batch: int in BATCH_ORDER:
-		_nodes[batch] = _job_batches._make_batch(_batch_z(batch), STILL_SHADER if first_batch_mesh(batch) == MESH_QUAD else HEAD_SHADER, null if first_batch_mesh(batch) == MESH_QUAD else ProjectileBatches.head_mesh())
-	# The card bodies numbered before it was in the tree.
-	for n in _body_shaders.size():
-		_job_batches._make_body_batches(n + 1)
-	_draw_node = _nodes[BATCH_BOLT]
-	_still_node = _nodes[BATCH_STILL]
-	_enemy_node = _nodes[BATCH_ENEMY]
-	_enemy_still_node = _nodes[BATCH_ENEMY_STILL]
-	_job_batches._apply_textures()
+	find_services()
+	# The batch nodes, and the card bodies' numbered before it was in the tree (the view's).
+	_batch_nodes.make_first()
 	_job_batches._fit_draw_bounds()
+
+
+## The batch nodes are behind a card body numbered, its look or the art: brought up to date at once
+## outside the tick's steps, else at the drawing's start (`update_draw`), so the steps touch no node
+## (perf plan change 4, T4-5; `ProjectileBatchNodes`).
+func _batch_nodes_changed() -> void:
+	_batch_nodes_due = true
+	if not TreeLater.holding:
+		_batch_nodes.catch_up()
 
 
 ## See `ProjectileBatches.register_body`.
@@ -1867,7 +1880,7 @@ func relay_solids() -> void:
 ## be in the tree. Shapes that are not rectangles are ignored; a turned rectangle
 ## counts as its bounding box.
 func add_wall_body(body: CollisionObject2D) -> void:
-	for rect in ProjectileWalls._body_rects(body):
+	for rect in RoomBase.shape_rects(body):
 		_room_grid.add_wall(rect)
 
 
@@ -1879,7 +1892,7 @@ func set_holes(rects: Array[Rect2]) -> void:
 ## Add the rectangle shapes of a body (a room's static body on the hole layer) as holes, as
 ## `add_wall_body` adds a wall's. The body must be in the tree.
 func add_hole_body(body: CollisionObject2D) -> void:
-	for rect in ProjectileWalls._body_rects(body):
+	for rect in RoomBase.shape_rects(body):
 		_room_grid.add_hole(rect)
 
 
@@ -2093,16 +2106,24 @@ static func is_hat_ramp(ramp: int) -> bool:
 	return ramp >= 0 and ramp < ActorsScript.RAMP_ENEMY
 
 
-## The actor table: `actors`, else the `Actors` autoload (looked up once), else null.
+## The actor table: `actors`, else the `Actors` autoload (found once, `find_services`), else null.
 func actor_table() -> ActorsScript:
 	if actors != null:
 		return actors if is_instance_valid(actors) else null
-	if _auto_actors == null or not is_instance_valid(_auto_actors):
-		_auto_actors = null
-		var tree: SceneTree = Engine.get_main_loop() as SceneTree
-		if tree != null and tree.root != null:
-			_auto_actors = tree.root.get_node_or_null(^"Actors") as ActorsScript
-	return _auto_actors
+	if not _services_found or (not TreeLater.holding and (_auto_actors == null or not is_instance_valid(_auto_actors))):
+		# A manager never readied (a test's, out of the tree), or whose table was freed (a game made
+		# again): found here, outside the tick's steps only. The game's is found in its `_ready`,
+		# before it joins the Tick, so its steps never look.
+		find_services()
+	return _auto_actors if _auto_actors != null and is_instance_valid(_auto_actors) else null
+
+
+## The services it falls back on, found once, never in the tick's steps (perf plan change 4): the
+## `Actors` autoload.
+func find_services() -> void:
+	_services_found = true
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	_auto_actors = tree.root.get_node_or_null(^"Actors") as ActorsScript if tree != null and tree.root != null else null
 
 
 ## A snapshot restored (online-ready N10, core/sim/snapshot.gd): each target's node is found again
@@ -3613,7 +3634,7 @@ func target_owner_of(node: Node) -> int:
 ## perf plan C6d), else its node's; its node's with no actor table.
 func place_of(node: Node2D) -> Vector2:
 	var table: ActorsScript = actor_table()
-	return table.place_of(node) if table != null else node.global_position
+	return table.place_of(node) if table != null else ActorsScript.node_place(node)
 
 
 ## Where the hit shape of the registered target `node` is centred now (its node's place and offset),

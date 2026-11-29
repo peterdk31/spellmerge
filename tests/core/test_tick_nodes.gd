@@ -35,7 +35,7 @@ const OFF_TREE: Dictionary[String, Array] = {
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none
 ## (`Actors.node_places_read`).
 const STAND_INS: Dictionary[String, Array] = {
-	"res://core/actors/actors.gd": ["_node_place"],
+	"res://core/actors/actors.gd": ["node_place"],
 }
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
@@ -49,7 +49,7 @@ const PATTERNS: Dictionary[String, String] = {
 const BUDGETS: Dictionary[String, Array] = {
 	"res://core/actors": [0, 0, 0, 0],
 	"res://core/items": [0, 0, 0, 0],
-	"res://core/projectiles": [2, 2, 3, 4],
+	"res://core/projectiles": [0, 0, 0, 0],
 	"res://core/spells": [0, 0, 0, 0],
 	"res://gameplay/actor": [14, 16, 0, 26],
 	"res://gameplay/ai": [11, 11, 0, 0],

@@ -21,7 +21,7 @@ const USUAL: float = 4.0
 const SLACK: float = 1.5
 const RUNS: int = 3
 ## How many scans loading every folder must cost at least, for this test to tell the two apart.
-const POWER: float = 2.0
+const POWER: float = 1.5
 
 
 func _scan() -> void:
@@ -43,8 +43,9 @@ func test_a_scan_loads_nothing_and_is_quick() -> void:
 	print("BENCH: the registry's scan: %.1f GDScript references (%d us; a reference %d us); loading every folder too: %.1f" % [timed.multiple, timed.work_usec, timed.reference_usec, all.multiple])
 	check(timed.multiple <= USUAL * SLACK, "a scan took %.1f GDScript references, within %.1f" % [timed.multiple, USUAL * SLACK])
 	# The test's own power, against the scan measured on the same runner just before: loading every
-	# folder costs 3 to 4 times a scan (8 to 11 against 2.3 to 2.4 here, 5.8 against 1.9 on a fast
-	# runner), so a scan that went back to loading them would exceed POWER times this one. Against the
+	# folder costs 2 to 4 times a scan (8 to 11 against 2.3 to 2.4 here, 5.8 against 1.9 on a fast
+	# runner, 5.7 against 2.9 on a busy one, where the scan's file system work grows the most), so a
+	# scan that went back to loading them would exceed POWER times this one. Against the
 	# fixed budget it failed on a quick runner (5.8 within 6.0) though nothing had regressed.
 	check(all.multiple > timed.multiple * POWER, "loading every folder at the scan, as before, costs more than %.1f scans (%.1f against %.1f)" % [POWER, all.multiple, timed.multiple])
 

@@ -82,7 +82,7 @@ func _table(places: PackedVector2Array) -> ActorsScript:
 	for at in places:
 		var body := own(Node2D.new()) as Node2D
 		root.add_child(body)
-		body.global_position = at
+		Actor.set_place_of(body, at)
 		var id: int = table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
 		table.set_node(id, body)
 	return table
@@ -122,7 +122,7 @@ func test_a_view_switched_off_hands_nothing_until_it_is_shown() -> void:
 	check_equal(material.get_shader_parameter(&"view_time"), 1.0, "shown: handed the clock")
 	cover.visible = false
 	var body := table.node_of(0) as Node2D
-	body.global_position = Vector2(200, 200)
+	Actor.set_place_of(body, Vector2(200, 200))
 	cover.step(2.0, table, Vector2.ZERO)
 	check_equal(material.get_shader_parameter(&"view_time"), 1.0, "off: not handed the clock")
 	check_equal((material.get_shader_parameter(&"bodies") as PackedVector2Array)[0], Vector2(10, 10), "nor the bodies")
@@ -157,7 +157,7 @@ func test_a_view_switched_off_out_of_reach_takes_the_bodies_only_when_shown() ->
 	# A body in reach of the off view's cells walks them.
 	other.visible = false
 	var body := table.node_of(0) as Node2D
-	body.global_position = Vector2(200, 200)
+	Actor.set_place_of(body, Vector2(200, 200))
 	lead.step(2.0, table, Vector2.ZERO)
 	other.step_with(lead.bodies(), lead.body_count(), 2.0, null, Rect2(), -1, Callable(), lead.found_box())
 	check(other.walked_at(other.layout.cell_of(Vector2(200, 200))) >= 2.0, "in reach: walked though off")
@@ -263,7 +263,7 @@ func test_a_frame_allocates_nothing() -> void:
 	for frame in 200:
 		for id in 48:
 			var body := table.node_of(id) as Node2D
-			body.global_position += Vector2(0.5, 0.25)
+			Actor.set_place_of(body, body.global_position + Vector2(0.5, 0.25))
 		cover.show_state(cell, frame % 2)
 		cover.step(0.032 + float(frame) * 0.016, table, Vector2(220, 220))
 	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "200 frames of bodies through the grass, a cell changing each, make no object")

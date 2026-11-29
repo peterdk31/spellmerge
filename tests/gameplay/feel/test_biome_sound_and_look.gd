@@ -115,7 +115,7 @@ func test_only_the_rooms_this_machines_wizards_are_in_are_heard() -> void:
 
 func test_a_teammate_on_another_machine_is_not_heard_from() -> void:
 	var map: BiomeMap = _start(2)
-	_wizard(1).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 48.0)
+	Actor.set_place_of(_wizard(1), _by_socket(map, 1, RoomSocket.Facing.EAST, 48.0))
 	var hearing: RoomHearingScript = _hearing()
 	hearing.step(actors, 0, _grid())
 	check(hearing.is_heard(1), "both seats here: the antechamber, where seat 1 stands, is heard")
@@ -130,7 +130,7 @@ func test_the_music_follows_the_most_intense_room() -> void:
 	hearing.step(actors, 0, _grid())
 	check_equal(hearing.followed(), 0, "the music follows the start room")
 	check_equal(hearing.intensity_of(0), RoomHearingScript.INTENSE_QUIET, "a quiet room")
-	_wizard(1).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(1), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	check(_grid().is_sealed(1), "the antechamber's fight starts and seals it")
 	hearing.step(actors, 0, _grid())
@@ -198,7 +198,7 @@ func test_a_seals_bars_drop_in_over_frames_then_its_rune_lights() -> void:
 	for mouth in mouths.mouths():
 		if mouths.room_of(mouth) == 1:
 			sealed = mouth
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	check(_grid().is_sealed(1), "the antechamber seals")
 	mouths.read(_grid())
@@ -229,7 +229,7 @@ func test_unvisited_rooms_are_dark_and_lighten_in_stages() -> void:
 	check_equal(dark.covered_of(2), _grid().place_rect(2), "and the whole court")
 	check_equal(dark.covered_of(0), Rect2(), "the start room is not covered")
 	check_equal(UnseenDarkScript.DARK, VoidBackdropScript.COLOUR, "in the void's black")
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	dark.step(0.0, _grid())
 	check_equal(dark.stage_of(1), darkest, "a wizard standing there is not yet the party's map")
 	tick.run(DT)
@@ -431,7 +431,7 @@ func test_the_reveal_is_fine_and_quick_and_stepped() -> void:
 	var map: BiomeMap = _start(1)
 	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
 	dark.step(0.0, _grid())
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	var frame: float = 1.0 / 60.0
 	var stages: Array[int] = [dark.stage_of(1)]
@@ -444,7 +444,7 @@ func test_the_reveal_is_fine_and_quick_and_stepped() -> void:
 	check_equal(stages, [4, 3, 2, 1, 0] as Array[int], "a stage at a time")
 	check(absf(frames * frame - UnseenDarkScript.reveal_seconds()) <= frame * 1.5, "open in %d frames, about %.3f s" % [frames, UnseenDarkScript.reveal_seconds()])
 	# A slow machine (10 fps): every stage is still drawn, one a frame.
-	_wizard(0).global_position = _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0))
 	tick.run(DT)
 	var slow: Array[int] = [dark.stage_of(2)]
 	for i in 8:
@@ -600,7 +600,7 @@ func test_an_unvisited_room_is_the_void_with_its_motes_drifting_over_it() -> voi
 			break
 	check(in_room > 0, "the void's motes over the room are drawn by its chunk of the void's pool")
 	# Entered: the reveal begins, and from its first stage the room is the void no more.
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	dark.step(0.0, _grid())
 	dark.advance()
@@ -670,7 +670,7 @@ func test_an_unvisited_room_draws_nothing_of_its_own_until_its_reveal() -> void:
 	check(copied > 0, "the hidden room's motes are copied to its chunk (%d)" % copied)
 	check_equal(drawn, 0, "and not drawn")
 	# Entered: from the reveal's first stage its drawing is on again, the court's still off.
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	dark.step(0.0, _grid())
 	dark.advance()
@@ -802,7 +802,7 @@ func test_the_blank_quarters_void_gets_its_own_drifting_motes() -> void:
 ## picture that looks away from the room.
 func test_a_spawning_foe_out_of_view_gets_a_marker_from_the_moment_it_starts() -> void:
 	var map: BiomeMap = _start(1, [IMP, IMP] as Array[StringName])
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 40.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 40.0))
 	var spawning: Actor = null
 	var spawning_id: int = ActorsScript.NONE
 	for i in 240:
@@ -842,7 +842,7 @@ func test_feels_step_marks_a_fights_foe_out_of_the_picture() -> void:
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.of([IMP, IMP] as Array[StringName]), RoomFight.new()]
 	check(flow.start_biome(0, map, fights), "the biome starts")
 	tick.run(DT)
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 40.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 40.0))
 	var grid: RoomGrid = _grid()
 	var foe: Actor = null
 	for i in 240:
@@ -860,7 +860,7 @@ func test_feels_step_marks_a_fights_foe_out_of_the_picture() -> void:
 	var markers: FoeMarkersScript = feel.call(&"foe_markers") as FoeMarkersScript
 	# The wizard in one corner of the room, every foe beside it: all in the picture.
 	var room: Rect2 = grid.place_rect(grid.place_at(_wizard(0).global_position))
-	_wizard(0).global_position = room.end - Vector2(56.0, 56.0)
+	Actor.set_place_of(_wizard(0), room.end - Vector2(56.0, 56.0))
 	var ids := PackedInt32Array()
 	for n in actors.open_ids(ids):
 		if actors.team_of(ids[n]) == ActorsScript.TEAM_ENEMIES and actors.node_of(ids[n]) is Node2D:
@@ -872,7 +872,7 @@ func test_feels_step_marks_a_fights_foe_out_of_the_picture() -> void:
 	var camera: Camera2D = party.get(&"camera") as Camera2D
 	var looked: Transform2D = Transform2D(0.0, camera.zoom, 0.0, camera.position)
 	# One foe to the far corner, out of the picture at the default zoom.
-	foe.global_position = room.position + Vector2(56.0, 56.0)
+	Actor.set_place_of(foe, room.position + Vector2(56.0, 56.0))
 	for i in 30:
 		feel.call(&"step", DT)
 	check(Transform2D(0.0, camera.zoom, 0.0, camera.position).is_equal_approx(looked), "Feel's camera did not move or zoom for the foe of the sealed fight (%s, %s)" % [camera.position, camera.zoom])
@@ -886,7 +886,7 @@ func test_a_gather_doors_lamps_are_lit_in_their_wizards_hat_colours() -> void:
 	var map: BiomeMap = _start(2)
 	var looks: GatherDoorLooksScript = feel.call(&"gather_doors") as GatherDoorLooksScript
 	var door := Rect2(_by_socket(map, 1, RoomSocket.Facing.EAST, -8.0) - Vector2(4.0, 32.0), Vector2(8.0, 64.0))
-	_wizard(1).global_position = door.get_center() + Vector2(16.0, 0.0)
+	Actor.set_place_of(_wizard(1), door.get_center() + Vector2(16.0, 0.0))
 	looks.see(actors)
 	events.emit_signal(&"gather_door_shown", 0, RoomKind.DOOR_GATHER, door, 1, 2, false, false)
 	var shades: Array[PackedInt32Array] = []
@@ -898,8 +898,8 @@ func test_a_gather_doors_lamps_are_lit_in_their_wizards_hat_colours() -> void:
 	check_equal(looks.lamp_ramp_of(0, 1), actors.ramp_of(_wizard(1).id), "in seat 1's hat colour")
 	check_equal(looks.lamp_ramp_of(0, 0), actors.ramp_of(_wizard(0).id), "and seat 0's lamp in seat 0's")
 	# Seat 1 walks off and seat 0 comes: seat 1's lamp goes out, seat 0's lights.
-	_wizard(1).global_position = _middle_of(0) + Vector2(0.0, 40.0)
-	_wizard(0).global_position = door.get_center() + Vector2(16.0, 0.0)
+	Actor.set_place_of(_wizard(1), _middle_of(0) + Vector2(0.0, 40.0))
+	Actor.set_place_of(_wizard(0), door.get_center() + Vector2(16.0, 0.0))
 	looks.see(actors)
 	while looks.is_moving():
 		looks.advance()
@@ -911,7 +911,7 @@ func test_with_no_wizard_of_this_machine_in_a_place_the_last_places_stay_heard()
 	var hearing: RoomHearingScript = _hearing()
 	hearing.step(actors, 0, _grid())
 	check(hearing.is_heard(0) and not hearing.is_heard(1), "the start room heard")
-	_wizard(0).global_position = Vector2(-5000.0, -5000.0)
+	Actor.set_place_of(_wizard(0), Vector2(-5000.0, -5000.0))
 	hearing.step(actors, 0, _grid())
 	check(hearing.is_heard(0), "the wizard in no place (falling, not stood): the start room still heard, the biome never silent")
 	check(not hearing.is_heard(1), "and the rest still not")

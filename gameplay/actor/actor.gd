@@ -386,6 +386,25 @@ static func place_of(body: Node2D) -> Vector2:
 	return actor.place() if actor != null else body.global_position
 
 
+## Put `body` at `at` (global, room pixels): an Actor through its row (`set_place`), any other node
+## by its own place. `place_of`'s pair, for code that moves a node that may or may not be an actor.
+static func set_place_of(body: Node2D, at: Vector2) -> void:
+	var actor := body as Actor
+	if actor != null:
+		actor.set_place(at)
+	else:
+		body.global_position = at
+
+
+## `set_place_of` by a place under its parent (the node's `position`).
+static func set_local_place_of(body: Node2D, at: Vector2) -> void:
+	var actor := body as Actor
+	if actor != null:
+		actor.set_local_place(at)
+	else:
+		body.position = at
+
+
 ## Put it at `at` (global, room pixels): the one way the simulation moves a body once its id is open
 ## (a body made puts its node where it stands before it enters the tree, and its row opens there).
 ## The row is the state; the node is its view, set here at once while the simulation still reads the

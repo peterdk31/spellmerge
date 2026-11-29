@@ -157,7 +157,7 @@ func _merge_case(seats: int, walk_on: bool, equal: bool, far: bool = false) -> f
 			if walk_on:
 				# On together, away from the far seat (west).
 				for wizard in wizards:
-					wizard.global_position += Vector2(-PACE * FRAME if far else PACE * FRAME, 0.0)
+					Actor.set_place_of(wizard, wizard.global_position + Vector2(-PACE * FRAME if far else PACE * FRAME, 0.0))
 		_frame()
 		if together_at < 0 and _together(wizards):
 			together_at = frame

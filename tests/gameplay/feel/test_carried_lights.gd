@@ -86,7 +86,7 @@ func test_it_eases_in_over_at_least_three_frames() -> void:
 func test_the_light_follows_the_staff() -> void:
 	var wizard: Actor = _body(Vector2(100.0, 80.0), 0)
 	_settle()
-	wizard.position = Vector2(180.0, 40.0)
+	Actor.set_local_place_of(wizard, Vector2(180.0, 40.0))
 	wizard.aim = Vector2.UP
 	_frames(1)
 	check((_row(0)[0] as Vector2).is_equal_approx(wizard.muzzle_position()), "where the staff tip is now")

@@ -487,7 +487,7 @@ func test_a_possession_closes_the_menus_and_they_show_the_body_the_seat_drives()
 	var imp_data: EnemyBase = load("res://content/enemies/ember_imp/ember_imp.tres") as EnemyBase
 	var imp := imp_data.scene.instantiate() as Actor
 	imp.data = imp_data
-	imp.position = Vector2(0.0, 60.0)
+	Actor.set_local_place_of(imp, Vector2(0.0, 60.0))
 	own(_world.add(imp))
 	var inventory: InventoryScript = _open()
 	check(inventory.is_open(), "the inventory is open")

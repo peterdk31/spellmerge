@@ -47,7 +47,7 @@ func _enemy(at: Vector2, colour: Color) -> Actor:
 	enemy.data.hit_color = colour
 	enemy.id = ActorSeats.enemy(actors)
 	root.add_child(enemy)
-	enemy.global_position = at
+	Actor.set_place_of(enemy, at)
 	return enemy
 
 

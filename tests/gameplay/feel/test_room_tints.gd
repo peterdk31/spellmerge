@@ -104,7 +104,7 @@ func _step_tints(delta: float = 0.0) -> void:
 ## The court entered: the wizard stood in it, a tick for the party's map.
 func _enter_court(map: BiomeMap, seat: int = 0) -> void:
 	var court: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST)
-	(flow.get_wizard(seat) as Actor).global_position = court + Vector2(48.0, 0.0)
+	Actor.set_place_of((flow.get_wizard(seat) as Actor), court + Vector2(48.0, 0.0))
 	tick.run(DT)
 
 

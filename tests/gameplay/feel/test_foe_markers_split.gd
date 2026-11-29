@@ -63,7 +63,7 @@ func before_each() -> void:
 	for at in FOES:
 		var foe := own(Node2D.new()) as Node2D
 		root.add_child(foe)
-		foe.position = at
+		Actor.set_local_place_of(foe, at)
 		_table.set_node(_table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY), foe)
 
 

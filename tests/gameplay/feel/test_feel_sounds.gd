@@ -187,7 +187,7 @@ func test_a_staffs_dash_swishes_until_it_lands() -> void:
 	fx.bus.carrier_shown.emit(fx.players[0].id, &"dash", Vector2.ZERO, Vector2.RIGHT, 80.0, Color.WHITE, 0)
 	check(not sounds.is_held(fx.players[0].id, &"swish"), "a dash of another staff is the card's alone")
 	fx.spells.set(&"cue_tag", tag)
-	body.position = Vector2(40.0, 0.0)
+	Actor.set_local_place_of(body, Vector2(40.0, 0.0))
 	_step(feel, 0.05)
 	check(sounds.held_at(body.id, &"swish").is_equal_approx(body.global_position), "it goes with the body")
 	fx.bus.carrier_ended.emit(body.id, &"dash", body.global_position, Vector2.RIGHT, 8.0, Color.WHITE, 0)

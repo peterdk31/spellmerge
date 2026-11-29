@@ -27,7 +27,7 @@ func _art(size: Vector2i) -> Texture2D:
 ## not `layered`, shows one sprite of art.
 func _body(at: Vector2, layered: bool = true) -> Node2D:
 	var body := own(Node2D.new()) as Node2D
-	body.position = at
+	Actor.set_local_place_of(body, at)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	body.add_child(sprite)

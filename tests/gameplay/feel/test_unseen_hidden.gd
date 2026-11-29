@@ -73,7 +73,7 @@ func _imp_in(place: int) -> Actor:
 	var data: EnemyBase = registry.call("get_resource", &"enemies", IMP) as EnemyBase
 	var imp := data.scene.instantiate() as Actor
 	imp.data = data
-	imp.position = _grid().nearest_ground(_grid().place_rect(place).get_center(), 10.0)
+	Actor.set_local_place_of(imp, _grid().nearest_ground(_grid().place_rect(place).get_center(), 10.0))
 	(flow.get("world") as Node2D).add_child(imp)
 	return imp
 
@@ -118,7 +118,7 @@ func test_an_unvisited_rooms_bodies_and_what_lies_there_are_hidden_until_its_rev
 	check(UnseenDarkScript.LANDING_Z < 1 and UnseenDarkScript.LANDING_Z > RoomBase.FLOOR_Z, "over the floors, under the bodies and every look")
 	# The antechamber entered: from its reveal's first stage all of it is drawn again; the court not.
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.global_position = _grid().nearest_ground(_grid().place_rect(WEST).get_center() + Vector2(24.0, 0.0), 10.0)
+	Actor.set_place_of(wizard, _grid().nearest_ground(_grid().place_rect(WEST).get_center() + Vector2(24.0, 0.0), 10.0))
 	tick.run(DT)
 	dark.step(0.0, _grid())
 	dark.advance()
@@ -140,20 +140,20 @@ func test_a_wizard_on_a_bridges_end_inside_an_unvisited_room_is_hidden_like_unde
 	var bridge: int = map.rooms()
 	var end_of: Rect2 = _grid().place_rect(WEST).intersection(_grid().place_rect(bridge))
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.global_position = _grid().nearest_ground(end_of.get_center(), 4.0)
+	Actor.set_place_of(wizard, _grid().nearest_ground(end_of.get_center(), 4.0))
 	tick.run(DT)
 	_step()
 	check(_dark().mask.hides(wizard.global_position), "its feet are in the unvisited room's rectangle")
 	check(_dark().covers_whole(WEST), "the room not entered")
 	check(not wizard.visible, "the wizard is not drawn there")
 	# Back onto the bridge, outside the rectangle: drawn again.
-	wizard.global_position = _grid().nearest_ground(Vector2(end_of.end.x + 24.0, end_of.get_center().y), 4.0)
+	Actor.set_place_of(wizard, _grid().nearest_ground(Vector2(end_of.end.x + 24.0, end_of.get_center().y), 4.0))
 	tick.run(DT)
 	_step()
 	check(not _dark().mask.hides(wizard.global_position), "out of the rectangle")
 	check(wizard.visible, "drawn on the bridge")
 	# Into the room: drawn from its reveal's first stage.
-	wizard.global_position = _grid().nearest_ground(_grid().place_rect(WEST).get_center(), 10.0)
+	Actor.set_place_of(wizard, _grid().nearest_ground(_grid().place_rect(WEST).get_center(), 10.0))
 	tick.run(DT)
 	_dark().step(0.0, _grid())
 	_dark().advance()

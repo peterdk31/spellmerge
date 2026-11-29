@@ -2,9 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The actor table's body table (perf plan change 2, C1 and C6, docs/milestones/perf-plan.md;
 ## core/actors/README.md, "The body table"): `places` is the state of where each body stands (C6),
 ## written by every move (`Actor.set_place`), and each node is put where its row says after the tick
-## (`Actor.show_places`); `velocities`, `radii` and `body_flags` follow the nodes. Each body writes
-## its row when its id opens, after its own tick, as the bodies' step starts (every open body's
-## velocity, `Tick`) and after a restore; a closed id's row is empty. Checked on a real Tick stepping
+## (`Actor.show_places`); `velocities` is the state of its velocity (C6e, `Actor.velocity` over its
+## row); `radii` and `body_flags` follow the nodes. Each body writes its row when its id opens and
+## after a restore; a closed id's row is empty. Checked on a real Tick stepping
 ## the bodies, through moves, a body put somewhere from outside, spawns, downs, falls, deaths, a new
 ## size, and a snapshot taken and restored from the rows.
 
@@ -237,50 +237,23 @@ func _areas() -> Dictionary:
 	return areas
 
 
-## The gather as the bodies' step starts (perf plan C2): the native module's `BodyKernel.gather` when
-## it is loaded writes the bits `Actor.gd_gather_rows` writes, for actors moved and pushed by hand,
-## a plain node on an id (no actor: its row left) and an open id with no node. The bodies' rows are
-## emptied between the two, so each pass's rows are its own writes.
-func test_the_native_gather_writes_the_twins_rows() -> void:
-	if not WallSlide.native_on() and OS.get_environment("SPELLMERGE_NATIVE") == "required":
-		check(false, "SPELLMERGE_NATIVE=required, but the native module is not loaded (ci/build/native.sh)")
+## A body's velocity is its row (perf plan C6e): set, it is in the row at once; with no id (out of the
+## tree) the body keeps it, and its row takes it back as the id opens again.
+func test_a_velocity_is_its_row_and_kept_out_of_the_tree() -> void:
+	var body: Actor = _body(START, [&"health", &"mover"])
 	var table: ActorsScript = _world.table
-	var bodies: Array[Actor] = []
-	for i in 5:
-		bodies.append(_body(START + Vector2(30.0 * i, 7.0 * i), [&"health", &"mover"]))
-	var plain := Node2D.new()
-	root.add_child(plain)
-	plain.position = Vector2(77.0, 88.0)
-	var plain_id: int = table.open(0, 0)
-	table.set_node(plain_id, plain)
-	var empty_id: int = table.open(0, 0)
-	for i in bodies.size():
-		bodies[i].position = Vector2(12.5 + i * 41.25, 300.0 - i * 3.125)
-		bodies[i].velocity = Vector2(i * 1.5 - 3.0, 0.1 * i)
-	var ids := PackedInt32Array()
-	var n: int = table.open_ids(ids)
-	var marked := Vector2(-999.0, -999.0)
-	for i in bodies.size():
-		table.places[bodies[i].id] = Vector2.ZERO
-		table.velocities[bodies[i].id] = Vector2.ZERO
-	for native in [false, true]:
-		for id in [plain_id, empty_id]:
-			table.places[id] = marked
-			table.velocities[id] = marked
-		if native:
-			check(WallSlide.native_on() == false or WallSlide.kernel().call(&"gather", table.nodes(), ids, n, table.velocities), "the kernel gathered")
-			if not WallSlide.native_on():
-				Actor.gd_gather_rows(table, ids, n)
-		else:
-			Actor.gd_gather_rows(table, ids, n)
-		for i in bodies.size():
-			check_equal(table.places[bodies[i].id], Vector2.ZERO, "body %d's place is not gathered: the row is the state (native %s)" % [i, native])
-			check_equal(var_to_bytes(table.velocities[bodies[i].id]), var_to_bytes(bodies[i].velocity), "body %d's velocity (native %s)" % [i, native])
-		check_equal(table.places[plain_id], marked, "a plain node's row is left (native %s)" % native)
-		check_equal(table.velocities[empty_id], marked, "an id with no node is left (native %s)" % native)
-		for i in bodies.size():
-			table.places[bodies[i].id] = Vector2.ZERO
-			table.velocities[bodies[i].id] = Vector2.ZERO
-	table.close(plain_id)
-	table.close(empty_id)
-	plain.free()
+	body.velocity = Vector2(12.5, -3.25)
+	check_equal(table.velocities[body.id], Vector2(12.5, -3.25), "in its row at once")
+	table.velocities[body.id] = Vector2(4.0, 2.0)
+	check_equal(body.velocity, Vector2(4.0, 2.0), "read from its row")
+	var parent: Node = body.get_parent()
+	var id: int = body.id
+	parent.remove_child(body)
+	check_equal(body.id, ActorsScript.NONE, "out of the tree: no id")
+	check_equal(table.velocities[id], Vector2.ZERO, "its row emptied")
+	check_equal(body.velocity, Vector2(4.0, 2.0), "the body keeps its velocity")
+	body.velocity = Vector2(-1.0, 7.0)
+	parent.add_child(body)
+	check(body.id != ActorsScript.NONE, "in again: an id")
+	check_equal(table.velocities[body.id], Vector2(-1.0, 7.0), "its row takes the velocity it kept")
+	_check_rows("every row as the bodies say")

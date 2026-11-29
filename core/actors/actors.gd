@@ -35,8 +35,9 @@ extends Node
 ##   what the bodies' kernels will read, `places`, `velocities`, `radii` and `body_flags` (`FLAG_*`),
 ##   beside `teams()`. The body is their one writer (`write_row`, `Actor.write_row`). `places` is the
 ##   state of where each body stands (C6): a body is put somewhere only through it (`Actor.set_place`),
-##   and its node's position is the view, set from it after every tick (`Actor.show_places`). The
-##   rest follow the nodes (DERIVED). When they are current: see "The body table" in
+##   and its node's position is the view, set from it after every tick (`Actor.show_places`).
+##   `velocities` is the state of its velocity (C6e: `Actor.velocity` is a property over it). `radii`
+##   and `body_flags` follow the nodes (DERIVED). When they are current: see "The body table" in
 ##   core/actors/README.md.
 ##
 ## Packed arrays sized ACTORS, nothing allocated after start. An id outside the table or not
@@ -78,14 +79,15 @@ const FLAG_FALLING: int = 16
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the node of each id,
 ## kept by its instance id: a lookup from the id (`node_of`), set again by each body as it opens
-## (equality only, never an identity: N5). The body table's other columns follow the bodies (C1):
+## (equality only, never an identity: N5). The body table's radii and flags follow the bodies (C1):
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_node", &"velocities", &"radii", &"body_flags"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
-## it (`Actor.set_state_position`); a row of an id not open is empty (`rebuild_derived`).
-const DERIVED_BY_BODY: Array[StringName] = [&"places"]
+## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
+## saved as that member (C6e); a row of an id not open is empty (`rebuild_derived`).
+const DERIVED_BY_BODY: Array[StringName] = [&"places", &"velocities"]
 
 var _open: PackedByteArray = PackedByteArray()
 var _team: PackedInt32Array = PackedInt32Array()
@@ -136,8 +138,8 @@ var touch_ids: PackedInt32Array = PackedInt32Array()
 ## `FLAG_*` bits. An id not open, or open with no body yet, has an empty row (zeros). The table's own
 ## arrays, for a kernel to read in place: read only. Written by the body's script alone
 ## (gameplay/actor/actor.gd): through `write_row`, or, for its place (`Actor.set_place`) and its
-## velocity in the tick's hot paths (after its own tick, and `Actor.gather_rows`), straight into these
-## arrays, an open id's only. `places` is the state (C6); the others follow the nodes.
+## velocity (`Actor.velocity`'s setter), straight into these arrays, an open id's only. `places` and
+## `velocities` are the state (C6, C6e); the others follow the nodes.
 var places: PackedVector2Array = PackedVector2Array()
 var velocities: PackedVector2Array = PackedVector2Array()
 var radii: PackedFloat32Array = PackedFloat32Array()

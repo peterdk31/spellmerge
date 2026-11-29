@@ -463,6 +463,20 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
   - C6e: velocity's column as the state;
   - C6f: the write-through dropped. Only the tick-end pass sets the nodes, the groundwork for change 4.
 
+**Built (C6e, 2026-11-29): a body's velocity is its row of the body table.**
+
+- **What changed:**
+  - `Actor.velocity` is a property over `Actors.velocities` while the body's id is open. With no id the body keeps it in `_velocity` (DERIVED), hands it to its row as the id opens, and takes it back as the id closes. A restore writes it to the row (`rebuild_derived`).
+  - The walk and snapshots read and write `velocity` as a member, through the property, so the hash is the same.
+  - The velocity gather (`Actor.gather_rows`, `gd_gather_rows`, `BodyKernel.gather`, the Tick's call and its byte test) is gone: the column is the state, and it is current at every set.
+- **The game is the same:** the whole game's state hash every tick is identical to main (ea7153ec) on the nine runs. The whole unit suite passes (639 files).
+- **Cost**, main against branch, alternating, three rounds each (ms a tick of the physics step):
+  - web: 9.67 / 9.45 / 11.07 against 10.16 / 9.83 / 10.29;
+  - desktop: 22.40 / 21.34 / 21.34 against 20.21 / 21.45 / 20.44;
+  - web `--no-native`: 19.10 / 18.64 against 18.60 / 17.59.
+  - All within the swing. The property's calls (5 to 10 a body a tick) cost about what the gather did.
+- **Next:** C6f, the write-through dropped. `set_place` writes the row alone, and only the tick-end pass sets the nodes. This is the groundwork for change 4.
+
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 
 **Evidence.**

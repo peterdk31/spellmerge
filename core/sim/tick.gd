@@ -408,10 +408,6 @@ func _step_bodies(delta: float) -> void:
 	if actors == null:
 		return
 	var n: int = actors.open_ids(_ids)
-	# The body table's velocities follow the nodes (perf plan C1): every open body's as the step
-	# starts, so what the steps before it and the last tick's after it did to them is in it. Its
-	# places are the state (C6): every move writes them.
-	Actor.gather_rows(actors, _ids, n)
 	var still: PackedByteArray = actors.still
 	var asleep: PackedByteArray = actors.asleep
 	for i in n:

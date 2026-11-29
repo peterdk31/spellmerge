@@ -406,28 +406,6 @@ Vector4 BodyKernel::walk_place(const PackedByteArray &walls, const PackedByteArr
 	return Vector4(to.x, to.y, found, (real_t)place);
 }
 
-bool BodyKernel::gather(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &velocities) const {
-	ERR_FAIL_COND_V_MSG(count > ids.size(), false, "BodyKernel.gather: the ids are fewer than count");
-	static const StringName ROOM("room");
-	static const StringName VELOCITY("velocity");
-	// The caller's array, written through its buffer (native/README.md, "The object's arrays").
-	Vector2 *velocity = const_cast<Vector2 *>(velocities.ptr());
-	const int64_t rows = velocities.size();
-	const int32_t *id = ids.ptr();
-	for (int64_t n = 0; n < count; n++) {
-		const int64_t at = id[n];
-		ERR_FAIL_COND_V_MSG(at < 0 || at >= rows || at >= nodes.size(), false, "BodyKernel.gather: an id past the table's rows");
-		Object *object = nodes[at] != 0 ? ObjectDB::get_instance((uint64_t)nodes[at]) : nullptr;
-		Node2D *body = Object::cast_to<Node2D>(object);
-		// An actor's body only (`as Actor`, as `places` tells one: its `room` is an int).
-		if (body == nullptr || body->get(ROOM).get_type() != Variant::INT) {
-			continue;
-		}
-		velocity[at] = body->get(VELOCITY);
-	}
-	return true;
-}
-
 double BodyKernel::wall_hit(const PackedByteArray &cells, int64_t w, int64_t h, double cell, const Vector2 &origin, const Vector2 &from,
 		const Vector2 &to) const {
 	ERR_FAIL_COND_V_MSG(w <= 0 || h <= 0 || cells.size() < w * h, -2.0, "BodyKernel.wall_hit: the grid is smaller than w * h");
@@ -456,7 +434,6 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("walk_place", "walls", "walk", "ground", "holes", "w", "h", "cell", "origin", "flags", "mask", "from", "motion",
 								 "crossed", "radius", "reach", "rects", "cells", "over", "mixed", "touched", "pw", "ph", "place_cell"),
 			&BodyKernel::walk_place);
-	ClassDB::bind_method(D_METHOD("gather", "nodes", "ids", "count", "velocities"), &BodyKernel::gather);
 	ClassDB::bind_method(D_METHOD("looks_due", "nodes", "ids", "count", "canvas", "split", "screen", "to_screen", "view_count", "cell_points", "cell_counts",
 								 "corners_most", "margin", "most", "due", "seconds"),
 			&BodyKernel::looks_due);

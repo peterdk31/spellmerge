@@ -203,7 +203,7 @@ class PendingLaunch:
 const REFUSED: float = -1.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"projectiles", &"events", &"registry", &"actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
+const DERIVED: Array[StringName] = [&"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -249,6 +249,11 @@ var registry: Node = null
 ## The actor table (actors G2); tests set their own. Null uses the projectile manager's, else the
 ## `Actors` autoload.
 var actors: ActorsScript = null
+## The `Registry` and `Actors` autoloads, found once as the area is ready (`find_services`): the
+## stand-ins when no registry or table is handed in, so the tick looks up no node (perf plan change
+## 4, T4-2). Null outside a game or test run.
+var _found_registry: Node = null
+var _found_actors: ActorsScript = null
 
 ## actor * STAFFS + staff -> the current generation (0-7), -1 for no build
 var _current: PackedInt32Array = PackedInt32Array()
@@ -626,7 +631,26 @@ func _ready() -> void:
 	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, get_node_or_null("/root/Events") as EventsScript)
+	find_services()
 	register_bodies()
+
+
+## The autoloads that stand in for a registry and a table not handed in (`registry_node`,
+## `_actor_table`), found now: as the area is ready, and by a test that makes Spells out of the tree
+## and adds it later.
+func find_services() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var root: Window = tree.root if tree != null else null
+	_found_registry = root.get_node_or_null(^"Registry") if root != null else null
+	_found_actors = root.get_node_or_null(^"Actors") as ActorsScript if root != null else null
+
+
+## The registry to read cards and looks from: the one handed in (`registry`), else the `Registry`
+## autoload found as the area was ready.
+func registry_node() -> Node:
+	if registry != null:
+		return registry
+	return _found_registry if _found_registry != null and is_instance_valid(_found_registry) else null
 
 
 ## Publishes the infusion table (every infusion's colour by its look layer, `InfusionTable`) for the
@@ -687,6 +711,7 @@ const NO_SHOT_MESH: int = 1
 ## Connect to a projectile manager and an event bus (either may be null, then casting is
 ## refused). Safe to call again: the old ones are disconnected.
 func bind(manager: ProjectilesScript, bus: EventsScript) -> void:
+	find_services()
 	if projectiles != null and is_instance_valid(projectiles):
 		projectiles.shot_ended.disconnect(shot_ended)
 		projectiles.wall_met.disconnect(_job_hits._on_wall_met)
@@ -1725,8 +1750,7 @@ func _actor_table() -> ActorsScript:
 		return actors if is_instance_valid(actors) else null
 	if projectiles != null and is_instance_valid(projectiles):
 		return projectiles.actor_table()
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null(^"Actors") as ActorsScript if tree != null and tree.root != null else null
+	return _found_actors if _found_actors != null and is_instance_valid(_found_actors) else null
 
 
 ## The seat `seat`'s (0-3) own body, or Actors.NONE: for the HUD, which knows seats, shows the

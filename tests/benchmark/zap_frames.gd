@@ -12,7 +12,8 @@ extends "res://tests/support/screenshot.gd"
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 60 --rendering-method gl_compatibility \
 ##     --script res://tests/benchmark/zap_frames.gd          the web's renderer (mobile: the desktop's)
 ##
-## `-- --shots=<dir>` also saves a picture of each build's last frame there, to compare two runs.
+## `-- --shots=<dir>` also saves a picture every SHOT_EVERY measured frames there (ten a build), to
+## compare two runs pixel by pixel (with `--fixed-fps 60` they play the same frames).
 
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const STAFF: StaffBase = preload("res://content/wizard/staffs/dev/dev.tres")
@@ -21,6 +22,8 @@ const CROWD: int = 100
 const CROWD_CENTER: Vector2 = Vector2(430.0, 180.0)
 const WARM: int = 60
 const FRAMES: int = 300
+## With `--shots=<dir>`, a picture every this many measured frames.
+const SHOT_EVERY: int = 30
 const BUILDS: Dictionary = {
 	"+3 bolt": [&"plus_three", &"bolt"],
 	"+3 zap bolt": [&"plus_three", &"zap", &"bolt"],
@@ -102,6 +105,9 @@ func take() -> void:
 			await RenderingServer.frame_post_draw
 			if frame < WARM:
 				continue
+			if shots_dir != "" and (frame - WARM) % SHOT_EVERY == SHOT_EVERY - 1:
+				DirAccess.make_dir_recursive_absolute(shots_dir)
+				root.get_texture().get_image().save_png(shots_dir.path_join("zap_frames_%s_%03d.png" % [build.replace(" ", "_").replace("+", "plus"), frame - WARM]))
 			var parts: PackedInt64Array = feel.get(&"step_profile")
 			for part: int in parts:
 				feel_usec += part
@@ -125,9 +131,6 @@ func take() -> void:
 		for n in part_usec.size():
 			by_part.append("%s %.3f" % [part_names[n] if n < part_names.size() else str(n), part_usec[n] / 1000.0 / FRAMES])
 		print("BENCH: zap frames %s: feel by part (ms): %s" % [build, ", ".join(by_part)])
-		if shots_dir != "":
-			DirAccess.make_dir_recursive_absolute(shots_dir)
-			root.get_texture().get_image().save_png(shots_dir.path_join("zap_frames_%s.png" % build.replace(" ", "_").replace("+", "plus")))
 
 
 func _on_shown(_caster: int, card: StringName, _origin: Vector2, _direction: Vector2, _length: float, _tint: Color, _look: int) -> void:

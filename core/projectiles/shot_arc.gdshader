@@ -52,6 +52,22 @@ vec2 bend(float i, float n, float len, float jf, float amp) {
 	return vec2(x, round(env * (sway * 2.4 + jitter * 1.2) * amp));
 }
 
+// `bend` with its sway's rolls given: `sways` holds `hash(c, jf, 65)` for c = `c0` to `c0` + 2, and
+// bend `i` needs c = floor(i / 3) and c + 1 of them (the same numbers, rolled once for a pixel's four
+// bends, k - 1 to k + 2, whose c is `c0` or `c0` + 1).
+vec2 bend_with(float i, float n, float len, float jf, float amp, float c0, vec3 sways) {
+	float x = min(i * SEG, len);
+	if (i <= 0.0 || i >= n) {
+		return vec2(x, 0.0);
+	}
+	float env = sin(3.14159 * x / len);
+	float c = floor(i / 3.0);
+	bool low = c == c0;
+	float sway = mix(low ? sways.x : sways.y, low ? sways.y : sways.z, fract(i / 3.0)) - 0.5;
+	float jitter = hash(i, jf, 61.0) - 0.5;
+	return vec2(x, round(env * (sway * 2.4 + jitter * 1.2) * amp));
+}
+
 vec4 arc(vec2 uv) {
 	float len = zoom * 4.0;
 	vec2 size = vec2(len + 2.0 * ARC_MARGIN, ARC_ACROSS);
@@ -71,13 +87,16 @@ vec4 arc(vec2 uv) {
 	// round(1.8 x amp) across (`bend`: sway and jitter each within a half), and nothing of the bolt
 	// shows 10 or more pixels off it (its widest glow), so a pixel further across (with a pixel to
 	// spare) skips it.
+	// The four bends k - 1 to k + 2 share their sway's rolls (`bend_with`): 3 hashes, not 8.
 	float dist = 1.0e9;
 	if (abs(p.y) < 1.8 * amp + 11.0) {
 		float k = floor(p.x / SEG);
-		vec2 b0 = bend(k - 1.0, n, len, jf, amp);
+		float c0 = floor((k - 1.0) / 3.0);
+		vec3 sways = vec3(hash(c0, jf, 65.0), hash(c0 + 1.0, jf, 65.0), hash(c0 + 2.0, jf, 65.0));
+		vec2 b0 = bend_with(k - 1.0, n, len, jf, amp, c0, sways);
 		for (int j = -1; j <= 1; j++) {
 			float i = k + float(j);
-			vec2 b1 = bend(i + 1.0, n, len, jf, amp);
+			vec2 b1 = bend_with(i + 1.0, n, len, jf, amp, c0, sways);
 			if (i >= 0.0 && i < n) {
 				dist = min(dist, seg_dist(p, b0, b1));
 			}

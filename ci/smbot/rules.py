@@ -74,11 +74,22 @@ CONTRIBUTOR_NAMES = frozenset({".gitkeep"})
 BOT_TYPES = CONTRIBUTOR_TYPES | {".md", ".txt", ".cfg", ".godot", ".html", ".css"}
 BOT_NAMES = CONTRIBUTOR_NAMES | {".gitignore", ".gitattributes", ".gdignore"}
 BOT_TOOL_TYPES = frozenset({".sh", ".py"})
-# The native module (native/README.md): C++ sources and its SCons build, in native/ only. CI builds
-# it from source; what it builds is never committed (binaries stay banned, see check_content).
+# The native module (native/README.md): C++ sources and its SCons build, in native/ only. Its built
+# libraries are committed (the owner's decision of 2026-11-29): only in native/bin/, only by Claude's
+# and the owner's PRs (native/ is a BOT_PATH), each its platform's real library (NATIVE_LIB_MAGIC) of
+# at most NATIVE_LIB_LIMIT, with the .gdextension that names them and the stamp of the sources they
+# were built from (NATIVE_STAMP, written by ci/build/native.sh). No other binary is ever allowed.
 NATIVE_DIR = "native/"
 BOT_NATIVE_TYPES = frozenset({".cpp", ".h"})
 BOT_NATIVE_NAMES = frozenset({"SConstruct"})
+NATIVE_BIN_DIR = "native/bin/"
+NATIVE_LIB_MAGIC = {".so": b"\x7fELF", ".dll": b"MZ", ".wasm": b"\0asm\1\0\0\0"}
+# The module's libraries by name, one a platform, as ci/build/native.sh builds them.
+NATIVE_LIBS = frozenset({"libspellmerge.linux.template_release.x86_64.so",
+                         "libspellmerge.web.template_release.wasm32.wasm",
+                         "libspellmerge.windows.template_release.x86_64.dll"})
+NATIVE_GDEXTENSION = "native/spellmerge.gdextension"
+NATIVE_STAMP = "native/bin/sources.sha256"
 # What the module's C++ may include (check_native_source): the engine classes its build profile
 # names (native/build_profile.json, owner-only), godot-cpp's core and variant headers, a few
 # standard headers and its own.
@@ -166,6 +177,7 @@ DEPENDENCY_BOT_PATHS = (".github/workflows/*.yml", ".github/workflows/*.yaml", "
 MB = 1_000_000
 SIZE_LIMITS = {".png": 1 * MB, ".svg": 1 * MB, ".ogg": 5 * MB}
 DEFAULT_SIZE_LIMIT = 1 * MB
+NATIVE_LIB_LIMIT = 8 * MB
 
 # The only binary formats allowed, checked by their magic bytes.
 BINARY_MAGIC = {".png": b"\x89PNG\r\n\x1a\n", ".ogg": b"OggS"}
@@ -425,6 +437,7 @@ def check_file_type(change: Change, role: str) -> list[Finding]:
     if role == BOT:
         allowed = (name in BOT_NAMES or suffix in BOT_TYPES or (path.startswith("tools/") and suffix in BOT_TOOL_TYPES)
                    or (path.startswith(NATIVE_DIR) and (suffix in BOT_NATIVE_TYPES or name in BOT_NATIVE_NAMES))
+                   or is_native_lib(path) or path in (NATIVE_GDEXTENSION, NATIVE_GDEXTENSION + ".uid", NATIVE_STAMP)
                    or (path.startswith(SIGNAL_DIR) and suffix in BOT_SIGNAL_TYPES)
                    or (path.startswith(BOT_COMPUTE_DIRS) and suffix in BOT_COMPUTE_TYPES)
                    or (path.startswith(ISSUE_FORMS) and suffix in (".yml", ".yaml")))
@@ -449,9 +462,62 @@ def check_mode(change: Change, role: str) -> list[Finding]:
     return []
 
 
+def is_native_lib(path: str) -> bool:
+    """A built library of the native module: native/bin/, by one of its own names (NATIVE_LIBS)."""
+    return path.startswith(NATIVE_BIN_DIR) and path[len(NATIVE_BIN_DIR):] in NATIVE_LIBS
+
+
+def _is_platform_library(suffix: str, data: bytes) -> bool:
+    """The header of a 64-bit x86 ELF shared object, a 64-bit x86 PE DLL, or a WebAssembly v1 module."""
+    if not data.startswith(NATIVE_LIB_MAGIC[suffix]):
+        return False
+    if suffix == ".so":  # ELFCLASS64, little-endian, e_type ET_DYN (3), e_machine x86-64 (0x3E)
+        return len(data) >= 20 and data[4] == 2 and data[5] == 1 and data[16:18] == b"\3\0" and data[18:20] == b"\x3e\0"
+    if suffix == ".dll":  # "PE\0\0" at e_lfanew, machine AMD64 (0x8664), the DLL flag in its characteristics
+        if len(data) < 0x40:
+            return False
+        pe = int.from_bytes(data[0x3C:0x40], "little")
+        return (len(data) >= pe + 24 and data[pe:pe + 4] == b"PE\0\0" and data[pe + 4:pe + 6] == b"\x64\x86"
+                and int.from_bytes(data[pe + 22:pe + 24], "little") & 0x2000 != 0)
+    return True
+
+
+def check_native_lib(path: str, data: bytes) -> list[Finding]:
+    findings: list[Finding] = []
+    if len(data) > NATIVE_LIB_LIMIT:
+        findings.append(Finding("file-size", "error", path, 0,
+                                f"The library is {len(data) / MB:.1f} MB; the limit is {NATIVE_LIB_LIMIT // MB} MB.",
+                                "Build it as ci/build/native.sh does (template_release); the owner raises the limit if needed."))
+    if not _is_platform_library(_suffix(path), data):
+        findings.append(Finding("binary", "error", path, 0, f"This is not a real {_suffix(path)} library.",
+                                "Commit what ci/build/native.sh builds, unchanged."))
+    return findings
+
+
+_GDEXTENSION_LINE = re.compile(
+    r'(;.*|\[(configuration|libraries)\]|entry_symbol = "spellmerge_library_init"|compatibility_minimum = "4\.7"'
+    r'|reloadable = false|(linux|web|windows)\.[a-z0-9_]+ = "res://(native/bin/[^"]+)")?')
+
+
+def check_native_gdextension(path: str, text: str) -> list[Finding]:
+    """The module's .gdextension, line by line as ci/build/native.sh writes it: it loads only the
+    module's own libraries, from native/bin/."""
+    findings: list[Finding] = []
+    for i, line in enumerate(text.splitlines(), 1):
+        m = _GDEXTENSION_LINE.fullmatch(line.strip())
+        if m is None or (m.group(4) is not None and not is_native_lib(m.group(4))):
+            findings.append(Finding("banned-api", "error", path, i,
+                                    "The native module's .gdextension holds only what ci/build/native.sh writes, "
+                                    "loading only its own libraries from native/bin/.",
+                                    "Write it again with ci/build/native.sh."))
+    return findings
+
+
 def check_content(change: Change, data: bytes, role: str) -> list[Finding]:
     path, suffix = change.path, _suffix(change.path)
     findings: list[Finding] = []
+    if is_native_lib(path):
+        return check_native_lib(path, data)
 
     limit = SIZE_LIMITS.get(suffix, DEFAULT_SIZE_LIMIT)
     if len(data) > limit:
@@ -481,10 +547,12 @@ def check_content(change: Change, data: bytes, role: str) -> list[Finding]:
                                     "Fix the file; smbot.config.parse_build says what each field may hold."))
     if suffix == ".svg":
         findings += _check_svg(path, text)
-    if suffix == ".gdextension" or "type=\"GDExtension\"" in text:
+    if (suffix == ".gdextension" or "type=\"GDExtension\"" in text) and path != NATIVE_GDEXTENSION:
         findings.append(Finding("banned-api", "error", path, 1,
-                                "A GDExtension is never committed: CI makes the ones the game loads (ci/build/native.sh, webrtc.sh).",
-                                "Remove the file; native code is the native module's (native/README.md), built by CI."))
+                                "Only the native module's own GDExtension is committed (native/spellmerge.gdextension, written by ci/build/native.sh).",
+                                "Remove the file; native code is the native module's (native/README.md), built by ci/build/native.sh."))
+    if path == NATIVE_GDEXTENSION:
+        findings += check_native_gdextension(path, text)
     if suffix in SCRIPT_TYPES:
         findings += check_banned_apis(path, text)
     if path.startswith(NATIVE_DIR) and suffix in BOT_NATIVE_TYPES:

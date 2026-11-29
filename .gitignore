@@ -17,13 +17,12 @@ export_credentials.cfg
 # Python
 __pycache__/
 
-# The native module's build (ci/build/native.sh): libraries and the file that names them
-/native/bin/
+# The native module's build (ci/build/native.sh): its object files. The libraries in native/bin/
+# and the .gdextension naming them are committed (the owner's decision of 2026-11-29).
 /native/src/*.o
 /native/src/*.os
 /native/.sconsign*.dblite
-/native/spellmerge.gdextension
-/native/spellmerge.gdextension.uid
+/native/spellmerge.gdextension.off
 
 # The WebRTC extension of the desktop builds (ci/build/webrtc.sh): the pinned release, never committed
 /addons/

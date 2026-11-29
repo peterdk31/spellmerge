@@ -264,7 +264,7 @@ func test_being_placed_forgets_the_last_ground_and_ends_a_fall() -> void:
 	check(body.is_falling() and body.has_ground, "falling, with a last ground")
 	body.placed()
 	check(not body.is_falling() and not body.has_ground, "a new room: no fall and no last ground")
-	body.position = Vector2(150.0, 300.0)
+	body.set_local_place(Vector2(150.0, 300.0))
 	_run(1)
 	check(body.has_ground and body.ground == Vector2(150.0, 300.0), "its ground is where it stands next")
 

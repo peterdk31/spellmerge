@@ -58,7 +58,7 @@ func _dummy(at: Vector2, health: float) -> Actor:
 func _caster(muzzle: Vector2, cards: Array[StringName], aim: Vector2) -> Actor:
 	var caster: Actor = _kit.world.actor(muzzle, [&"caster"], Fixture.Scripted.new(), [cards])
 	caster.aim = aim.normalized()
-	caster.position += muzzle - caster.muzzle_position()
+	caster.set_local_place(caster.position + muzzle - caster.muzzle_position())
 	return caster
 
 
@@ -211,7 +211,7 @@ func test_build_2_oil_and_a_match() -> void:
 	for n in 4:
 		check(sprayer.caster.cast(0), "the oil spray pours (%d)" % n)
 		_tick(30)
-		sprayer.position += Vector2(48.0, 0.0)
+		sprayer.set_local_place(sprayer.position + Vector2(48.0, 0.0))
 	_kit.world.actors.erase(sprayer)
 	sprayer.free()
 	_tick(20)

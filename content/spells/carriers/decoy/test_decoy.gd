@@ -600,7 +600,7 @@ func test_a_broken_decoy_takes_only_its_own_timer() -> void:
 			break
 		world.run(World.STEP, World.STEP)
 	# The second stands well below the first.
-	wizard.position += Vector2(0.0, 120.0)
+	wizard.set_local_place(wizard.position + Vector2(0.0, 120.0))
 	world.brain.presses = [0]
 	world.run(0.25, 0.25)
 	check_equal(world.entities.count(&"decoy", wizard.id), 2, "two decoys")

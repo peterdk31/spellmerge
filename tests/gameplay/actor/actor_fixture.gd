@@ -222,7 +222,7 @@ func shoot(body: Actor, element: StringName) -> Array[StringName]:
 		cards.push_front(element)
 	var shooter: Actor = actor(body.global_position + body.body_offset + Vector2(-40.0, 0.0), [&"caster"], Scripted.new(), [cards])
 	shooter.aim = Vector2.RIGHT
-	shooter.position += body.global_position + body.body_offset + Vector2(-40.0, 0.0) - shooter.muzzle_position()
+	shooter.set_local_place(shooter.position + body.global_position + body.body_offset + Vector2(-40.0, 0.0) - shooter.muzzle_position())
 	if shooter.caster.cast(0):
 		for i in 30:
 			run(1)

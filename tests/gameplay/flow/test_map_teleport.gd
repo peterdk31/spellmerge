@@ -74,7 +74,7 @@ func _wizard(seat: int) -> Actor:
 
 
 func _into(map: BiomeMap, seat: int, room: int, facing: int) -> void:
-	_wizard(seat).global_position = BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0
+	_wizard(seat).set_place(BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0)
 	tick.run(DT)
 
 

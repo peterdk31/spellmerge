@@ -100,7 +100,7 @@ func _grid() -> RoomGrid:
 
 ## Seat `seat`'s wizard stands at `at` (world pixels), found where it is.
 func _put(seat: int, at: Vector2) -> void:
-	_wizard(seat).global_position = at
+	_wizard(seat).set_place(at)
 	_wizard(seat).find_room()
 	_ticks(2)
 
@@ -175,13 +175,13 @@ func test_a_secret_rune_is_found_by_its_element_and_teleports_there_and_back() -
 	check(not due.is_empty() and due.back() == [SECRET, &"secret"], "its rewards as it is entered")
 	# It rests a moment: standing on the rune back at once goes nowhere.
 	check(flow.runes.rest[0] > 0.0, "its runes still rest")
-	wizard.global_position = back_at
+	wizard.set_place(back_at)
 	_ticks(2)
 	check_equal(wizard.room, SECRET, "a seat's runes rest right after it teleported")
-	wizard.global_position = flow.runes.arrival_of(0, 1)
+	wizard.set_place(flow.runes.arrival_of(0, 1))
 	_ticks(int(SecretRunes.REST / DT) + 2)
 	check_equal(wizard.room, SECRET, "off the rune, it stays")
-	wizard.global_position = back_at
+	wizard.set_place(back_at)
 	_ticks(4)
 	check_equal(wizard.room, NAVE, "the rune leading back takes it back to the nave")
 	check(wizard.position.distance_to(at) > SecretRunes.REACH, "beside the hidden rune")
@@ -217,7 +217,7 @@ func test_a_rune_teleport_is_the_same_after_a_snapshot_restore() -> void:
 	_touch(flow.locks.element_of(SECRET), at)
 	_put(0, at + Vector2(0.0, 40.0))
 	var before := Snapshot.take(tick.state_areas(), root)
-	_wizard(0).global_position = at
+	_wizard(0).set_place(at)
 	_ticks(6)
 	var hash_once: int = SimHash.whole(SimHash.areas(tick.state_areas()))
 	var at_once: Vector2 = _wizard(0).position
@@ -230,7 +230,7 @@ func test_a_rune_teleport_is_the_same_after_a_snapshot_restore() -> void:
 	check(runes_told.back()[0] == 0 and runes_told.back()[4], "and is told the rune again as it stands, found")
 	check_equal(flow.runes.spot_of(0, 0), at, "laid again where it lay")
 	before.restore(tick.state_areas(), root)
-	_wizard(0).global_position = at
+	_wizard(0).set_place(at)
 	_ticks(6)
 	check_equal(_wizard(0).position, at_once, "the same place")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), hash_once, "the same state")

@@ -384,7 +384,7 @@ func _against_a_wall(origins: Array[Vector2]) -> Actor:
 	var wizard: Actor = _wizards(1)
 	var wall: Array[Rect2] = [Rect2(96.0, 0.0, 32.0, 360.0)]
 	_world.projectiles.set_walls(wall)
-	wizard.global_position = Vector2(94.0, 200.0)
+	wizard.set_place(Vector2(94.0, 200.0))
 	wizard.aim = Vector2.RIGHT
 	_world.bus.spell_cast.connect(func(_p: int, _id: StringName, origin: Vector2, _d: Vector2) -> void: origins.append(origin))
 	_arm(wizard, 1.0, 0.0)

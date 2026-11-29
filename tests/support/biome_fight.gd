@@ -106,11 +106,11 @@ func play(ticks: int, snapshot_at: int, into: Desync) -> Snapshot:
 		return null
 	var registry: Object = _root.get_node("Registry")
 	# Stood at the nave's two mouths, each looking out at its fight.
-	(_flow.get_wizard(0) as Actor).global_position = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + Vector2(24.0, 0.0)
+	(_flow.get_wizard(0) as Actor).set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST) + Vector2(24.0, 0.0))
 	if gate:
 		# Both at the east mouth, a little apart, walking out onto the gate's bridge.
-		(_flow.get_wizard(0) as Actor).global_position = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) - Vector2(24.0, 12.0)
-	(_flow.get_wizard(1) as Actor).global_position = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) - Vector2(24.0, 0.0)
+		(_flow.get_wizard(0) as Actor).set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) - Vector2(24.0, 12.0))
+	(_flow.get_wizard(1) as Actor).set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) - Vector2(24.0, 0.0))
 	var snapshot: Snapshot = null
 	for i in ticks:
 		_tick.run(DT)

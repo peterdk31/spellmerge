@@ -183,8 +183,8 @@ func test_a_fight_starts_past_a_mouth_and_seals_one_way() -> void:
 	var one: Actor = _wizard(0)
 	var two: Actor = _wizard(1)
 	# Seat 0 just inside the antechamber from its bridge; seat 1 on that bridge, outside.
-	one.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
-	two.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, -48.0)
+	Actor.set_place_of(one, _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
+	Actor.set_place_of(two, _by_socket(map, 1, RoomSocket.Facing.EAST, -48.0))
 	_ticks(1)
 	check(entered.has(1), "the antechamber is entered as a wizard stands on it")
 	check(flow.life.has(1, RoomLife.SEALED) and _grid().is_sealed(1), "its fight starts and seals it")
@@ -206,7 +206,7 @@ func test_a_swap_or_a_portal_never_takes_a_body_out_of_a_sealed_fight() -> void:
 	var map: BiomeMap = _start(2, [IMP], [])
 	var one: Actor = _wizard(0)
 	var two: Actor = _wizard(1)
-	one.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(one, _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	_ticks(1)
 	check(_grid().is_sealed(1), "the antechamber is sealed")
 	var inside: Vector2 = one.global_position
@@ -226,11 +226,11 @@ func test_a_teleport_crosses_an_open_doorway_but_not_a_seal() -> void:
 	var map: BiomeMap = _start(1, [IMP], [])
 	var one: Actor = _wizard(0)
 	# East out of the nave, across its open mouth onto the bridge to the court (no fight there yet).
-	one.global_position = _by_socket(map, 0, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(one, _by_socket(map, 0, RoomSocket.Facing.EAST, 24.0))
 	one.mover.call(&"_teleport", Vector2(96.0, 0.0), 0)
 	check(not flow.biome.room_rect(0).has_point(one.global_position), "the teleport crossed the nave's open mouth: %s" % one.global_position)
 	# Into the sealed antechamber, then east again: the seal stops it inside.
-	one.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(one, _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	_ticks(1)
 	check(_grid().is_sealed(1), "the antechamber is sealed")
 	one.mover.call(&"_teleport", Vector2(96.0, 0.0), 0)
@@ -240,7 +240,7 @@ func test_a_teleport_crosses_an_open_doorway_but_not_a_seal() -> void:
 func test_a_possessed_enemy_leaves_its_room_cleared_without_it() -> void:
 	var map: BiomeMap = _start(1, [IMP], [])
 	var one: Actor = _wizard(0)
-	one.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(one, _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	_ticks(1)
 	var imp := flow.get(&"_enemies")[0] as Actor
 	for _i in 240:
@@ -250,7 +250,7 @@ func test_a_possessed_enemy_leaves_its_room_cleared_without_it() -> void:
 	imp.drive(one.home_controller)
 	_ticks(1)
 	check(cleared.has(1) and not _grid().is_sealed(1), "a possessed enemy is no one's fight: its room is cleared without it")
-	imp.global_position = _by_socket(map, 0, RoomSocket.Facing.WEST, 24.0)
+	Actor.set_place_of(imp, _by_socket(map, 0, RoomSocket.Facing.WEST, 24.0))
 	imp.release()
 	_ticks(2)
 	check_equal(imp.room, 0, "released in the start room, it belongs there")
@@ -284,7 +284,7 @@ func test_a_sleeping_room_waits_as_if_no_time_had_passed() -> void:
 	var left: float = combat.call(&"status_left", pillar, &"burn")
 	_ticks(60)
 	check_equal(combat.call(&"status_left", pillar, &"burn"), left, "asleep, its burn waits")
-	_wizard(0).global_position = flow.biome.room_rect(2).get_center()
+	Actor.set_place_of(_wizard(0), flow.biome.room_rect(2).get_center())
 	# The tick it is woken on (Flow wakes it after the bodies and Combat stepped).
 	_ticks(1)
 	_ticks(30)
@@ -293,7 +293,7 @@ func test_a_sleeping_room_waits_as_if_no_time_had_passed() -> void:
 	tick.begin_run()
 	# Never slept: a wizard in the court from the start, the same burn, the same 30 ticks.
 	map = _start(1, [], [])
-	_wizard(0).global_position = flow.biome.room_rect(2).get_center()
+	Actor.set_place_of(_wizard(0), flow.biome.room_rect(2).get_center())
 	_ticks(2)
 	pillar = _pillar_in(2)
 	events.emit_signal("status_requested", -1, pillar, &"burn", 2.0, 1.0)
@@ -335,7 +335,7 @@ func test_a_downed_wizard_crawling_in_starts_no_fight() -> void:
 	var one: Actor = _wizard(0)
 	one.health.take(one.health.health + 100.0)
 	_ticks(1)
-	one.global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(one, _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	_ticks(2)
 	check(not entered.has(1) and not flow.life.has(1, RoomLife.SEALED), "a downed wizard in the antechamber starts nothing")
 
@@ -347,9 +347,9 @@ func test_each_fight_stands_at_its_own_scale() -> void:
 	var west: RoomFight = RoomFight.of([IMP, IMP] as Array[StringName], 1, 0, 0.0, 1.5)
 	var east: RoomFight = RoomFight.of([IMP] as Array[StringName], 0, 0, 0.0, 2.0)
 	check(flow.start_biome(0, map, [RoomFight.new(), west, east] as Array[RoomFight]), "the biome starts")
-	_wizard(0).global_position = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	_ticks(1)
-	_wizard(1).global_position = _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0)
+	Actor.set_place_of(_wizard(1), _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0))
 	_ticks(1)
 	var first: Actor = null
 	for enemy: Node in flow.get(&"_enemies"):
@@ -391,11 +391,11 @@ func test_a_wizard_outside_a_mouth_is_on_the_bridge_and_enters_only_through_it()
 	var socket: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
 	var outside: Vector2 = socket + RoomSocket.way(RoomSocket.Facing.EAST) * 12.0
 	check(flow.biome.room_rect(1).has_point(outside), "the point is on the antechamber's lip, past its mouth")
-	_wizard(0).global_position = outside
+	Actor.set_place_of(_wizard(0), outside)
 	_ticks(1)
 	check(_wizard(0).room >= map.rooms(), "there the wizard is on the bridge (%d)" % _wizard(0).room)
 	check(not flow.life.has(1, RoomLife.ENTERED), "and the antechamber is not entered")
-	_wizard(0).global_position = socket - RoomSocket.way(RoomSocket.Facing.EAST) * 24.0
+	Actor.set_place_of(_wizard(0), socket - RoomSocket.way(RoomSocket.Facing.EAST) * 24.0)
 	_ticks(1)
 	check_equal(_wizard(0).room, 1, "past its mouth the wizard is in the antechamber")
 	check(flow.life.has(1, RoomLife.SEALED), "whose fight starts and seals")
@@ -483,7 +483,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 			if (round + at) % 3 == 0:
 				# On whole cells: the places' squares and rectangles' edges met exactly.
 				point = (point / 16.0).round() * 16.0
-			bodies[at].global_position = point
+			Actor.set_place_of(bodies[at], point)
 		check(grid.find_places(actors.nodes(), ids, count, actors.places, projectiles, native), "the native pass runs")
 		var rooms: Array[int] = []
 		for body in bodies:
@@ -513,7 +513,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 	# the same rooms, the other manager's body found by GDScript on both sides.
 	for round in 20:
 		for at in bodies.size():
-			bodies[at].global_position = Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y))
+			Actor.set_place_of(bodies[at], Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y)))
 		var seen: Array = []
 		for on in [true, false]:
 			WallSlide.use_native(on)

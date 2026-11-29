@@ -475,7 +475,7 @@ func _joiner_beside_an_enemy() -> Array:
 	_start_with(0)
 	var spawns: PackedVector2Array = flow._room.places().player_spawns
 	var enemy: Node2D = flow._enemies[0] as Node2D
-	enemy.position = spawns[1]
+	Actor.set_local_place_of(enemy, spawns[1])
 	input.add_virtual_device(1)
 	var joiner: Actor = _wizard(1)
 	check(joiner != null, "the joiner has a wizard")
@@ -521,7 +521,7 @@ func _four_spread() -> Array[Vector2]:
 	# Wider than the default picture (800 x 450 at zoom 0.8), so the camera must zoom out.
 	var corners: Array[Vector2] = [Vector2(40.0, 40.0), Vector2(840.0, 40.0), Vector2(40.0, 440.0), Vector2(840.0, 440.0)]
 	for slot in 4:
-		_wizard(slot).global_position = corners[slot]
+		Actor.set_place_of(_wizard(slot), corners[slot])
 	coop.refresh_wizards()
 	_fit_and_snap()
 	return corners
@@ -545,8 +545,8 @@ func test_spread_players_keep_the_margin_from_the_views_edge() -> void:
 
 func test_players_too_far_apart_stop_the_zoom_at_the_minimum() -> void:
 	_four_spread()
-	_wizard(0).global_position = Vector2(-1000.0, 0.0)
-	_wizard(1).global_position = Vector2(2000.0, 0.0)
+	Actor.set_place_of(_wizard(0), Vector2(-1000.0, 0.0))
+	Actor.set_place_of(_wizard(1), Vector2(2000.0, 0.0))
 	_fit_and_snap()
 	check(is_equal_approx(_zoom(party.camera), PartyCameraScript.MIN_ZOOM), "far apart: the zoom stops at the minimum")
 
@@ -554,7 +554,7 @@ func test_players_too_far_apart_stop_the_zoom_at_the_minimum() -> void:
 func test_players_back_together_zoom_back_in() -> void:
 	_four_spread()
 	for slot in 4:
-		_wizard(slot).global_position = Vector2(300.0 + 4.0 * slot, 200.0)
+		Actor.set_place_of(_wizard(slot), Vector2(300.0 + 4.0 * slot, 200.0))
 	_fit_and_snap()
 	check(is_equal_approx(_zoom(party.camera), PartyCameraScript.MAX_ZOOM), "together again: the zoom is back to the default, got %f" % _zoom(party.camera))
 
@@ -562,8 +562,8 @@ func test_players_back_together_zoom_back_in() -> void:
 func test_a_downed_wizard_stays_in_the_picture() -> void:
 	_four_spread()
 	_down(3)
-	_wizard(3).global_position = Vector2(600.0, 340.0)
-	_wizard(0).global_position = Vector2(40.0, 40.0)
+	Actor.set_place_of(_wizard(3), Vector2(600.0, 340.0))
+	Actor.set_place_of(_wizard(0), Vector2(40.0, 40.0))
 	_fit_and_snap()
 	check(_in_view(_wizard(3)) and _in_view(_wizard(0)), "a downed wizard stays in the picture")
 
@@ -575,10 +575,10 @@ func _target_moved() -> Camera2D:
 	var camera: Camera2D = _open_camera()
 	if camera == null:
 		return null
-	_wizard(0).global_position = Vector2(100.0, 100.0)
-	_wizard(1).global_position = Vector2(500.0, 300.0)
+	Actor.set_place_of(_wizard(0), Vector2(100.0, 100.0))
+	Actor.set_place_of(_wizard(1), Vector2(500.0, 300.0))
 	_fit_and_snap()
-	_wizard(1).global_position = Vector2(200.0, 100.0)
+	Actor.set_place_of(_wizard(1), Vector2(200.0, 100.0))
 	return camera
 
 
@@ -619,10 +619,10 @@ func test_nobody_leaves_the_view_while_the_camera_eases_out() -> void:
 	input.add_virtual_device(1)
 	if _open_camera() == null:
 		return
-	_wizard(0).global_position = Vector2(60.0, 200.0)
-	_wizard(1).global_position = Vector2(70.0, 200.0)
+	Actor.set_place_of(_wizard(0), Vector2(60.0, 200.0))
+	Actor.set_place_of(_wizard(1), Vector2(70.0, 200.0))
 	_fit_and_snap()
-	_wizard(1).global_position = Vector2(560.0, 200.0)
+	Actor.set_place_of(_wizard(1), Vector2(560.0, 200.0))
 	var out: int = 0
 	for i in 120:
 		_frame(0.016)
@@ -643,7 +643,7 @@ func _four_in_the_rooms_corners() -> Rect2:
 	var room := Rect2(Vector2(camera.limit_left, camera.limit_top), Vector2(camera.limit_right - camera.limit_left, camera.limit_bottom - camera.limit_top))
 	var corners: Array[Vector2] = [Vector2(20.0, 20.0), Vector2(room.end.x - 20.0, 20.0), Vector2(20.0, room.end.y - 20.0), room.end - Vector2(20.0, 20.0)]
 	for slot in 4:
-		_wizard(slot).global_position = corners[slot]
+		Actor.set_place_of(_wizard(slot), corners[slot])
 	coop.refresh_wizards()
 	return room
 
@@ -679,8 +679,8 @@ func _two_far_apart() -> Camera2D:
 	input.add_virtual_device(1)
 	var camera: Camera2D = _open_camera()
 	if camera != null:
-		_wizard(0).global_position = Vector2(100.0, 100.0)
-		_wizard(1).global_position = Vector2(900.0, 500.0)
+		Actor.set_place_of(_wizard(0), Vector2(100.0, 100.0))
+		Actor.set_place_of(_wizard(1), Vector2(900.0, 500.0))
 	return camera
 
 
@@ -716,8 +716,8 @@ func _keyboard_and_a_guest() -> bool:
 		check(false, "the camera and the keyboard's wizard exist for the wiring test")
 		return false
 	_open_camera()
-	_wizard(0).global_position = Vector2(100.0, 100.0)
-	_wizard(1).global_position = Vector2(900.0, 500.0)
+	Actor.set_place_of(_wizard(0), Vector2(100.0, 100.0))
+	Actor.set_place_of(_wizard(1), Vector2(900.0, 500.0))
 	feel.call("step", 0.016)
 	return true
 
@@ -788,7 +788,7 @@ func _run_with(count: int) -> void:
 	for slot in count:
 		# A joiner is protected for a while; let that run out so it can be hurt.
 		_wizard(slot).step(Downed.JOIN_PROTECTION + 0.1)
-		_wizard(slot).position = Vector2(100.0 + 150.0 * slot, 100.0)
+		Actor.set_local_place_of(_wizard(slot), Vector2(100.0 + 150.0 * slot, 100.0))
 	coop.refresh_wizards()
 
 
@@ -800,7 +800,7 @@ func _hold(seconds: float) -> void:
 
 ## Places wizard `slot` `distance` px to the right of wizard `of`.
 func _beside(slot: int, of: int, distance: float) -> void:
-	_wizard(slot).position = _wizard(of).position + Vector2(distance, 0.0)
+	Actor.set_local_place_of(_wizard(slot), _wizard(of).position + Vector2(distance, 0.0))
 
 
 ## Two players, wizard 0 down; the revive_progress events heard, each [player, progress].
@@ -961,7 +961,7 @@ func test_downed_wizards_do_not_revive_each_other() -> void:
 func test_one_wizard_revives_two_downed_beside_it_at_once() -> void:
 	_three_down()
 	_beside(0, 1, 10.0)
-	_wizard(2).position = Vector2(900.0, 900.0)
+	Actor.set_local_place_of(_wizard(2), Vector2(900.0, 900.0))
 	var revived: Array = []
 	_listen("player_revived", func(p: int, r: int) -> void: revived.append([p, r]))
 	_hold(CoopScript.REVIVE_HOLD_TIME + 0.2)
@@ -1008,9 +1008,9 @@ func _bolt_at_a_teammate() -> void:
 	for enemy: Node in flow._enemies.duplicate():
 		combat.call("unregister_actor", enemy)
 	(root.get_node("Spells") as Node).get("_profiles")[BOLT_TAG] = spell
-	_wizard(0).global_position = Vector2(100.0, 100.0)
-	_wizard(1).global_position = Vector2(140.0, 100.0)
-	_wizard(2).global_position = Vector2(100.0, 300.0)
+	Actor.set_place_of(_wizard(0), Vector2(100.0, 100.0))
+	Actor.set_place_of(_wizard(1), Vector2(140.0, 100.0))
+	Actor.set_place_of(_wizard(2), Vector2(100.0, 300.0))
 	projectiles.clear()
 	# The shot is cast by wizard 0's actor (actors G3b: the caster is the actor id the wizard opened).
 	# It starts on the shooter, and spares them until it has left them, as Spells has every launch.

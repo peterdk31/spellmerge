@@ -107,10 +107,10 @@ func test_the_item_in_reach_is_said_as_it_changes() -> void:
 	check_equal(_near, [[0, nearer]], "the nearest in reach")
 	_tick()
 	check_equal(_near.size(), 1, "said once, while it stays")
-	body.position = Vector2(30, 0)
+	Actor.set_local_place_of(body, Vector2(30, 0))
 	_tick()
 	check_equal(_near.back(), [0, near], "the other, once it is nearer")
-	body.position = Vector2(200, 0)
+	Actor.set_local_place_of(body, Vector2(200, 0))
 	_tick()
 	check_equal(_near.back(), [0, ItemsScript.NONE], "none out of reach")
 	check_equal(_items.near_of(1), ItemsScript.NONE, "a seat with no body has none")
@@ -277,7 +277,7 @@ func test_a_possessed_enemys_staff_is_rebuilt_dropped_and_taken_by_the_wizard_af
 	var body := _wizard(0, Vector2(100, 100), [false, false, false, false], {&"bolt": 1})
 	var imp := IMP.scene.instantiate() as Actor
 	imp.data = IMP
-	imp.position = Vector2(160, 100)
+	Actor.set_local_place_of(imp, Vector2(160, 100))
 	_world.add(imp)
 	check(Possession.begin(body, imp, 5.0) != null, "the seat possesses the imp")
 	_world.bus.staff_cards_requested.emit(0, 0, [&"bolt"] as Array[StringName], _world.body_key(0))
@@ -289,7 +289,7 @@ func test_a_possessed_enemys_staff_is_rebuilt_dropped_and_taken_by_the_wizard_af
 	_tick()
 	var fire: GroundItem = _items.lying().back()
 	check_equal(fire.stack.id, &"fire", "the inventory drops the imp's card")
-	imp.position = fire.at
+	Actor.set_local_place_of(imp, fire.at)
 	_tick()
 	check_equal(_items.near_of(0), fire.number, "the card is in reach of the body the seat drives")
 	_ask(0, fire.number)
@@ -303,7 +303,7 @@ func test_a_possessed_enemys_staff_is_rebuilt_dropped_and_taken_by_the_wizard_af
 	check(not imp.caster.holds(0), "off the imp's hand")
 	imp.possessed_by.end()
 	check_equal(_world.table.actor_of_seat(0), body.id, "the possession is over: the seat drives its wizard")
-	body.position = staff.at
+	Actor.set_local_place_of(body, staff.at)
 	_tick()
 	_ask(0, staff.number)
 	_tick()
@@ -450,7 +450,7 @@ func test_coins_and_a_key_dropped_by_one_wizard_are_taken_by_another_and_none_is
 		check_equal(item.stack.count, 1, "one copy each")
 		check_equal(ItemKinds.bag_of(item.stack.kind), CURRENCY, "of the currency")
 	for item: GroundItem in lying.duplicate():
-		taker.position = item.at
+		Actor.set_local_place_of(taker, item.at)
 		_tick()
 		_ask(1, item.number)
 		_tick()
@@ -474,7 +474,7 @@ func test_a_dropped_coin_is_the_same_state_twice_and_through_a_snapshot() -> voi
 	var snapshot: Snapshot = Snapshot.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "nothing it cannot save")
 	var coin: GroundItem = _items.lying().back()
-	giver.position = coin.at
+	Actor.set_local_place_of(giver, coin.at)
 	_tick()
 	_ask(0, coin.number)
 	_tick()
@@ -506,12 +506,12 @@ func test_a_dropped_coin_is_walked_over_by_one_player_only() -> void:
 	var key: GroundItem = lying[1]
 	check_equal(coin.stack.kind, ItemKinds.COIN, "the coin first")
 	check(_items.near_of(0) != coin.number, "a coin is never the item to take with A")
-	taker.position = key.at
+	Actor.set_local_place_of(taker, key.at)
 	_tick()
 	check_equal(taker.inventory.count_of(CURRENCY, KeyBase.ID), 0, "a key is not walked over")
 	check_equal(_items.near_of(1), key.number, "it waits for A")
-	taker.position = coin.at
-	third.position = coin.at + Vector2(3, 0)
+	Actor.set_local_place_of(taker, coin.at)
+	Actor.set_local_place_of(third, coin.at + Vector2(3, 0))
 	_tick()
 	check_equal(taker.inventory.count_of(CURRENCY, CoinBase.ID), 1, "the first seat over it walks it into its own bag")
 	check_equal(third.inventory.count_of(CURRENCY, CoinBase.ID), 0, "nobody else gains one")
@@ -522,9 +522,9 @@ func test_a_dropped_coin_is_walked_over_by_one_player_only() -> void:
 	_items._rows.back().waits_for = giver.id
 	_tick()
 	check_equal(giver.inventory.count_of(CURRENCY, CoinBase.ID), 1, "not taken back at once by its dropper")
-	giver.position += Vector2(40, 0)
+	Actor.set_local_place_of(giver, giver.position + Vector2(40, 0))
 	_tick()
-	giver.position -= Vector2(40, 0)
+	Actor.set_local_place_of(giver, giver.position - (Vector2(40, 0)))
 	_tick()
 	check_equal(giver.inventory.count_of(CURRENCY, CoinBase.ID), 2, "but once it stepped off and back")
 
@@ -549,7 +549,7 @@ func test_a_possessed_foe_that_took_coins_dies_and_drops_them_as_plain_coins() -
 	data.key_drop_chance = 1.0
 	var imp := IMP.scene.instantiate() as Actor
 	imp.data = data
-	imp.position = Vector2(200, 100)
+	Actor.set_local_place_of(imp, Vector2(200, 100))
 	_world.add(imp)
 	_tick()
 	check_equal(imp.inventory.carried_kept(), 2, "it came with two")
@@ -569,7 +569,7 @@ func test_a_possessed_foe_that_took_coins_dies_and_drops_them_as_plain_coins() -
 	check_equal(imp.inventory.count_of(CURRENCY, KeyBase.ID), 0, "the key left the body")
 	check_equal(imp.inventory.count_of(CURRENCY, CoinBase.ID), 2, "nothing more left the body")
 	imp.free()
-	body.position = _items.lying()[0].at
+	Actor.set_local_place_of(body, _items.lying()[0].at)
 	_tick()
 	check_equal(body.inventory.count_of(CURRENCY, CoinBase.ID), 1, "a plain coin is walked over into one's own bag")
 	check_equal([rewards.coins_lying().size(), rewards.coins_of(0)], [2, 1], "the shared coins untouched (the stack is the same one)")

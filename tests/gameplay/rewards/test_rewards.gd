@@ -348,7 +348,7 @@ func test_a_foes_coins_are_shared_income() -> void:
 	_tick()
 	check_equal(_rewards.coins_lying().size(), IMP.coins, "nobody near: it stays")
 	var taker: Actor = _world.wizards[1]
-	taker.position = _rewards.coins_lying()[0] + Vector2(3, 0)
+	Actor.set_local_place_of(taker, _rewards.coins_lying()[0] + Vector2(3, 0))
 	_tick()
 	check(_rewards.coins_lying().is_empty(), "taken")
 	check_equal([_rewards.coins_of(0), _rewards.coins_of(1)], [1, 1], "every player's coin stack gained it (shared income, decision 18)")
@@ -486,8 +486,8 @@ func test_a_shops_shelf_is_one_of_each_and_the_first_buyer_takes_it() -> void:
 	var near: Array = []
 	_world.bus.shelf_near_changed.connect(func(seat: int, item: int, _at: Vector2, view: Dictionary) -> void: near.append([seat, item, view.get("price", -1)]))
 	var price: int = int(items[0]["price"])
-	one.position = items[0]["at"]
-	two.position = items[0]["at"]
+	Actor.set_local_place_of(one, items[0]["at"])
+	Actor.set_local_place_of(two, items[0]["at"])
 	_tick()
 	check_equal(_rewards.shelf().size(), 3, "standing on an item buys nothing")
 	check(near.has([0, items[0]["number"], price]) and near.has([1, items[0]["number"], price]), "each seat is told the item in its reach, with its price")
@@ -514,7 +514,7 @@ func test_a_wizard_who_cannot_pay_buys_nothing_and_prices_follow_the_players_sca
 	_world.bus.shelf_buy_requested.emit(0, item["number"])
 	_tick()
 	check(refused.is_empty() and _rewards.shelf().size() == 1, "out of reach: nothing, and nothing said")
-	one.position = item["at"]
+	Actor.set_local_place_of(one, item["at"])
 	_tick()
 	_world.bus.shelf_buy_requested.emit(0, item["number"])
 	_tick()
@@ -534,7 +534,7 @@ func test_the_item_in_reach_follows_the_price_and_goes_with_the_world() -> void:
 	_world.bus.shelf_near_changed.connect(func(seat: int, number: int, _at: Vector2, view: Dictionary) -> void:
 		if seat == 0:
 			near.append([number, view.get("price", -1)]))
-	one.position = item["at"]
+	Actor.set_local_place_of(one, item["at"])
 	_tick()
 	check_equal(near.back(), [item["number"], item["price"]], "in reach, with its price")
 	_world.bus.run_stats_ruled.emit([StatChange.make(&"price_scale", 2.0, StatChange.How.TIMES)] as Array[StatChange])
@@ -558,7 +558,7 @@ func test_a_shelf_sells_potions_into_the_bag() -> void:
 	if potion.is_empty():
 		return
 	var id: StringName = (potion["choice"] as Dictionary)["id"]
-	one.position = potion["at"]
+	Actor.set_local_place_of(one, potion["at"])
 	_tick()
 	_world.bus.shelf_buy_requested.emit(0, potion["number"])
 	_tick()
@@ -576,7 +576,7 @@ func test_a_full_bag_buys_nothing() -> void:
 	one.inventory.set_capacity(bag, one.inventory.copies(bag))
 	var refused: Array = []
 	_world.bus.shelf_refused.connect(func(seat: int, number: int) -> void: refused.append([seat, number]))
-	one.position = item["at"]
+	Actor.set_local_place_of(one, item["at"])
 	_tick()
 	_world.bus.shelf_buy_requested.emit(0, item["number"])
 	_tick()
@@ -619,8 +619,8 @@ func test_a_fountain_is_a_shared_pool_every_hurt_wizard_draws_on() -> void:
 	_world.hurt(two, 90)
 	_tick()
 	check_equal(_rewards.pool_left(6), most, "nobody in it: untouched")
-	one.position = Vector2(20, 20)
-	two.position = Vector2(40, 20)
+	Actor.set_local_place_of(one, Vector2(20, 20))
+	Actor.set_local_place_of(two, Vector2(40, 20))
 	for i in 30:
 		_tick()
 	check(one.health.health > 10.0 and two.health.health > 10.0, "both draw on it: %s and %s" % [one.health.health, two.health.health])
@@ -631,8 +631,8 @@ func test_a_fountain_is_a_shared_pool_every_hurt_wizard_draws_on() -> void:
 	check(is_equal_approx(one.health.health + two.health.health, 20.0 + most), "no more than the pool healed in all")
 	check(not told.is_empty() and told.back()[1] == 0.0, "the view is told it ran dry")
 	# A wizard at full health draws nothing from another fountain.
-	one.position = Vector2(-200, 0)
-	two.position = Vector2(-200, 60)
+	Actor.set_local_place_of(one, Vector2(-200, 0))
+	Actor.set_local_place_of(two, Vector2(-200, 60))
 	_world.bus.special_room_opened.emit(7, RoomKind.FILL_FOUNTAIN, &"", Rect2(0, 100, 64, 48), PackedVector2Array(), Vector2.ZERO)
 	var whole := _wizard(2, Vector2(20, 120))
 	for i in 10:

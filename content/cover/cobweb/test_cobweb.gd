@@ -46,7 +46,7 @@ func test_it_chills_whoever_stands_in_it_and_never_freezes_them() -> void:
 		frozen = frozen or _kit.has_status(body, &"freeze")
 	check(not frozen, "five seconds in the webs: never frozen by them alone")
 	check(_kit.asked.size() >= 9, "chilled again every half second")
-	body.position = _kit.middle(_kit.cell(18, 8)) + Vector2(16.0, 16.0)
+	Actor.set_local_place_of(body, _kit.middle(_kit.cell(18, 8)) + Vector2(16.0, 16.0))
 	_kit.wait(1.0)
 	check(not _kit.has_status(body, &"chill"), "out of them, the chill wears off")
 
@@ -58,7 +58,7 @@ func test_walking_in_and_out_of_it_never_freezes() -> void:
 	var body: Actor = _kit.world.actor(_kit.middle(cell), [&"health", &"hurtbox"])
 	var frozen: bool = false
 	for i in roundi(5.0 / Kit.DT):
-		body.position = _kit.middle(cell) if (i / 12) % 2 == 0 else _kit.middle(_kit.cell(18, 8)) + Vector2(16.0, 16.0)
+		Actor.set_local_place_of(body, _kit.middle(cell) if (i / 12) % 2 == 0 else _kit.middle(_kit.cell(18, 8)) + Vector2(16.0, 16.0))
 		_kit.steps(1)
 		frozen = frozen or _kit.has_status(body, &"freeze")
 	check(not frozen, "five seconds of 0.2 s in, 0.2 s out: never frozen")

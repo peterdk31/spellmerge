@@ -102,7 +102,7 @@ func test_a_dropped_relic_recharges_on_the_ground_and_is_taken_mid_recharge() ->
 	row = _lying()
 	check(absf(row.stack.recharge_left - (held_left - ON_GROUND * Fixture.STEP)) < 0.001, "%d ticks on the ground: as much recharged (%s of %s)" % [ON_GROUND, row.stack.recharge_left, held_left])
 	var ground_left: float = row.stack.recharge_left
-	second.position = row.at
+	Actor.set_local_place_of(second, row.at)
 	_told.clear()
 	_world.bus.item_take_requested.emit(1, row.number)
 	_tick()

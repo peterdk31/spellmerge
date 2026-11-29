@@ -442,10 +442,26 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
   - desktop: 21.55 / 21.55 / 25.25 against 22.06 / 21.43 / 21.06;
   - web `--no-native`: 17.86 / 16.97 against 17.69 / 17.25.
   - All within the swing.
+- **Next:** C6d (below), then C6e (velocity's column as the state) and C6f (the write-through dropped).
+
+**Built (C6d, 2026-11-29): the other areas read a body's place from the body table.**
+
+- **What changed:**
+  - `Actors.place_of(node)` and `place_of_key(key, node)`, for `core/`: an actor's row when the node is the body an open id keeps, else the node's place.
+  - Reads moved to the row: the projectile manager's targets (their refresh, `touches_target`, `exclude`), stuck shots and ring centres (`target_centre`); the beam's, swap's and portal's places; Spells' siphon and zaps; Items (4), Combat (2), Flow (2), Coop, Rewards, Cover and Downed.
+  - The native room life (`BodyKernel.places`) reads the places column (`rows`), as its twin (`Actor.find_room`, `place()`) does.
+  - `Actor.set_place_of` / `set_local_place_of` move a node that may not be an actor.
+  - The guard test covers every simulation folder that reads a place. Left on the node: Flow's world conversions and a wall's shape (no bodies), and the table's own fallbacks.
+  - About 100 test lines that moved a live body by its node now go through the table.
+- **The game is the same:** the whole game's state hash every tick is identical to main on the nine runs (seed 11 with 1 to 4 players, seeds 3, 5 and 7, native off with 1 and 4 players).
+- **Cost**, main (b9498c2a) against branch, alternating (ms a tick of the physics step):
+  - web: 9.59 / 9.95 / 9.45 against 9.74 / 9.82 / 10.18;
+  - desktop: 20.57 / 21.56 / 21.70 against 21.38 / 22.01 / 20.74.
+  - With `--no-native`, the targets' refresh first cost about 0.5 ms a tick: a call per target into the table. With the row read written out in the loop: 18.96 / 16.72 / 18.63 on main against 17.65 / 18.29 / 18.02.
+  - All within the swing.
 - **Next:**
-  - C6d: the other areas' reads, each in its own area (core/projectiles 6, core/spells 5, Items 4, Combat 2, Flow 2, and one each in Coop, Rewards, Cover and Player);
   - C6e: velocity's column as the state;
-  - C6f: the write-through dropped.
+  - C6f: the write-through dropped. Only the tick-end pass sets the nodes, the groundwork for change 4.
 
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 

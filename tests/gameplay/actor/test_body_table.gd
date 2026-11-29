@@ -87,12 +87,11 @@ func test_a_body_put_from_outside_is_in_its_row_at_once() -> void:
 	check(_world.table.is_still(prop.id), "the prop is still: never stepped")
 	_check_rows("the still prop and the body")
 	check_equal(_world.table.places[prop.id], Vector2(300.0, 200.0), "the still prop where it was put")
-	check_equal(_tick.places_shown, 0, "no node was put back: every move went through the table")
+	check_equal(_tick.places_moved_past, 0, "no node was put back: every move went through the table")
 
 
 ## The row is the state (perf plan C6): a node moved past the table (its position set, not its row)
-## is put back where its row says after the tick. (A walking body's move still starts from its node,
-## `Actor.move`, until the kit's reads move to the rows: perf plan C6's next PRs.)
+## is put back where its row says after the tick, and counted (`Tick.places_moved_past`).
 func test_a_node_moved_past_its_row_is_put_back_after_the_tick() -> void:
 	var prop: Actor = _world.prop(START)
 	prop.ticking = true
@@ -101,7 +100,7 @@ func test_a_node_moved_past_its_row_is_put_back_after_the_tick() -> void:
 	check_equal(prop.place(), START, "the prop's row stays")
 	_run(1)
 	check_equal(prop.global_position, START, "the prop's node back where its row says")
-	check_equal(_tick.places_shown, 1, "one node put back")
+	check_equal(_tick.places_moved_past, 1, "one node put back")
 	_check_rows("every row and node the same again")
 
 
@@ -257,3 +256,48 @@ func test_a_velocity_is_its_row_and_kept_out_of_the_tree() -> void:
 	check(body.id != ActorsScript.NONE, "in again: an id")
 	check_equal(table.velocities[body.id], Vector2(-1.0, 7.0), "its row takes the velocity it kept")
 	_check_rows("every row as the bodies say")
+
+
+## During the Tick's steps a move writes the row alone (perf plan C6f, `Actor.views_later`): the node
+## stays where it was shown until the steps are done, then shows the row, the same bits a move
+## outside the steps leaves, and is not counted as moved past the table.
+func test_a_move_in_the_steps_writes_the_row_alone_and_is_shown_after() -> void:
+	var body: Actor = _body(START, [&"health", &"mover"])
+	_run(1)
+	var shown: Vector2 = body.global_position
+	Actor.views_later = true
+	body.set_place(Vector2(150.25, 90.5))
+	var row: Vector2 = _world.table.places[body.id]
+	var node_then: Vector2 = body.global_position
+	Actor.views_later = false
+	check_equal(node_then, shown, "the node untouched in the steps")
+	check_equal(row, Vector2(150.25, 90.5), "the row has it")
+	var other: Actor = _body(START + Vector2(0.0, 40.0), [&"health", &"mover"])
+	other.set_place(Vector2(150.25, 90.5))
+	check_equal(var_to_bytes(row), var_to_bytes(_world.table.places[other.id]), "the same bits as a move outside the steps")
+	var ids := PackedInt32Array()
+	var n: int = _world.table.open_ids(ids)
+	check_equal(Actor.show_places(_world.table, ids, n), 0, "shown after: not moved past the table")
+	check_equal(body.global_position, Vector2(150.25, 90.5), "the node shows the row")
+	_check_rows("every row and node the same")
+
+
+## A view that reads more of a body than its place mid-tick (an enemy's break as it dies) shows the
+## body's row on its node first (`Actor.show_place`, perf plan C6f): its children are then where it is.
+func test_a_view_can_show_a_bodys_row_mid_tick() -> void:
+	var body: Actor = _body(START, [&"health", &"mover"])
+	var child := Node2D.new()
+	body.add_child(child)
+	child.position = Vector2(3.0, -4.0)
+	_run(1)
+	Actor.views_later = true
+	body.set_place(Vector2(210.0, 75.0))
+	check_equal(child.global_position, START + Vector2(3.0, -4.0), "mid-tick its child is where the steps began")
+	Actor.show_place(body)
+	var child_then: Vector2 = child.global_position
+	Actor.views_later = false
+	check_equal(child_then, Vector2(213.0, 71.0), "shown: its child is where the body is")
+	var ids := PackedInt32Array()
+	var n: int = _world.table.open_ids(ids)
+	check_equal(Actor.show_places(_world.table, ids, n), 0, "not counted as moved past the table")
+	_check_rows("every row and node the same")

@@ -43,7 +43,7 @@ func take() -> void:
 	if one == null:
 		fail("no wizard")
 		return
-	one.global_position = nave_east + Vector2(-70.0, 50.0)
+	Actor.set_place_of(one, nave_east + Vector2(-70.0, 50.0))
 	await settle(60)
 	for spot: Vector2 in [nave_east, nave_east + Vector2(-24.0, -30.0), nave_east + Vector2(24.0, 30.0)]:
 		feel.call("play_cue", &"blast", 0, spot, Vector2.RIGHT, 30.0, TINTS[0], 1 << 0)

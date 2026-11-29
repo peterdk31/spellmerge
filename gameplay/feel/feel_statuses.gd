@@ -341,4 +341,4 @@ func _on_player_downed(player: int) -> void:
 	var wizard: Node2D = table.node_of(actor) as Node2D
 	if note.is_empty() or wizard == null:
 		return
-	_show_note(note, wizard.global_position if wizard.is_inside_tree() else wizard.position, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)
+	_show_note(note, Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)

@@ -489,6 +489,9 @@ func _on_enemy_died(killer: int, enemy: Node, position: Vector2, shot: int) -> v
 	# The body is read now, while it is there (the tick frees it). A row's death is shown when the
 	# rows are read: its break's motes from what was read of its sprite now (perf plan H3d2), its cue
 	# with the rows after the hit that killed it (`_death_row`); any other breaks at once.
+	# Its node where its row is (perf plan C6f: mid-tick a node is where the steps began), so its
+	# sprites and parts are read where it dies.
+	Actor.show_place(enemy)
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	var row: int = projectiles.hit_table.told if projectiles != null else -1
 	var kept: bool = row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events

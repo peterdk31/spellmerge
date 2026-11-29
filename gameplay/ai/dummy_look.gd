@@ -138,7 +138,7 @@ func _take_health() -> void:
 
 
 func _on_reaction_triggered(_caster: int, reaction_id: StringName, position: Vector2, _shot: int) -> void:
-	var body: Vector2 = actor.global_position + actor.body_offset
+	var body: Vector2 = Actor.place_of(actor) + actor.body_offset
 	if position.distance_to(body) > REACTION_REACH:
 		return
 	_reaction = String(reaction_id).capitalize()

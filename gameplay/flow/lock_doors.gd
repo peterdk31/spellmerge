@@ -294,7 +294,7 @@ func step(bodies: Array[Node2D], life: RoomLife, grid: RoomGrid) -> int:
 			continue
 		for body: Node2D in bodies:
 			var actor: Actor = _standing(body)
-			if actor == null or actor.inventory == null or actor.position.distance_squared_to(key_at[key]) > KEY_REACH * KEY_REACH:
+			if actor == null or actor.inventory == null or actor.local_place().distance_squared_to(key_at[key]) > KEY_REACH * KEY_REACH:
 				continue
 			if actor.inventory.add(ItemStack.of(ItemKinds.KEY, KeyBase.ID, 1)):
 				key_states[key] = KEY_TAKEN
@@ -334,7 +334,7 @@ func _key_door_at(actor: Actor, life: RoomLife) -> int:
 		if rules[room] != RULE_KEY or is_open(room):
 			continue
 		var at_door: int = life.rooms() + door_bridges[door] if life != null else NONE
-		if actor.room == at_door or (actor.room == room and mouth_of(door).grow(LIP_REACH).has_point(actor.position)):
+		if actor.room == at_door or (actor.room == room and mouth_of(door).grow(LIP_REACH).has_point(actor.local_place())):
 			return door
 	return NONE
 

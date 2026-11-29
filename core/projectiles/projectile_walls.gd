@@ -58,28 +58,6 @@ func _forget_solid_cells() -> void:
 		solid.at = Vector2.INF
 
 
-## The world rectangles of a body's enabled rectangle shapes (each turned one as its bounding box).
-## Made each call (a room's walls and holes are laid once a room).
-static func _body_rects(body: CollisionObject2D) -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	for child in body.get_children():
-		var shape_node := child as CollisionShape2D
-		if shape_node == null or shape_node.disabled:
-			continue
-		var rectangle := shape_node.shape as RectangleShape2D
-		if rectangle == null:
-			continue
-		var xf: Transform2D = shape_node.global_transform
-		var half: Vector2 = rectangle.size * 0.5
-		var low: Vector2 = xf * -half
-		var high: Vector2 = low
-		for corner: Vector2 in [Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]:
-			var point: Vector2 = xf * corner
-			low = low.min(point)
-			high = high.max(point)
-		rects.append(Rect2(low, high - low))
-	return rects
-
 
 ## Make the still shot in `slot` a wall while it lives (the Wall card, rules R4 F6): a row of
 ## `stones` stones across `across`, `gap` pixels apart (and its radius thick, both growing with

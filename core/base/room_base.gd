@@ -260,3 +260,28 @@ static func sample_surface(layout: Node) -> PackedColorArray:
 	layout.free()
 	counts.erase(floor_main)
 	return ArtPixels.top_colours(counts)
+
+## The world rectangles of a room's static body's enabled rectangle shapes (each turned one as its
+## bounding box), read from its nodes: what the projectile manager lays as walls and holes
+## (`ProjectileManager.add_wall_body`, `add_hole_body`). The room's own description, read as Flow
+## builds its world (perf plan change 4: the world is built outside the tick's steps, T4-8). Made each
+## call (a room's walls and holes are laid once a room). The body must be in the tree.
+static func shape_rects(body: CollisionObject2D) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for child in body.get_children():
+		var shape_node := child as CollisionShape2D
+		if shape_node == null or shape_node.disabled:
+			continue
+		var rectangle := shape_node.shape as RectangleShape2D
+		if rectangle == null:
+			continue
+		var xf: Transform2D = shape_node.global_transform
+		var half: Vector2 = rectangle.size * 0.5
+		var low: Vector2 = xf * -half
+		var high: Vector2 = low
+		for corner: Vector2 in [Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]:
+			var point: Vector2 = xf * corner
+			low = low.min(point)
+			high = high.max(point)
+		rects.append(Rect2(low, high - low))
+	return rects

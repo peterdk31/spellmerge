@@ -153,7 +153,7 @@ var body_flags: PackedByteArray = PackedByteArray()
 ## steps (`Actor.show_places`) and whenever its node is set outside them. The view's bookkeeping, not
 ## the game's state: a body's parent stays put during the steps (the world is placed outside them).
 var parent_xforms: Array[Transform2D] = []
-## How many places were read (by any table) from a node no open body is (`place_of`'s fallback, `_node_place`):
+## How many places were read from a node no open body is (`place_of`'s fallback, `node_place`):
 ## a plain body, tests' stand-ins alone. A real game reads none (tests/core/test_tick_nodes_game.gd),
 ## so the tick reads no node's place.
 static var node_places_read: int = 0
@@ -371,7 +371,7 @@ func place_of(node: Node2D) -> Vector2:
 	var id: Variant = node.get(&"id")
 	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < ACTORS and _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
 		return places[id]
-	return _node_place(node)
+	return node_place(node)
 
 
 ## `place_of` by the actor key `key` (`key_of`) the caller keeps with `node` (the projectile
@@ -382,12 +382,13 @@ func place_of_key(key: int, node: Node2D) -> Vector2:
 		# The node that holds the id is the body (a closed id's row is empty: no FLAG_BODY).
 		if _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
 			return places[id]
-	return _node_place(node)
+	return node_place(node)
 
 
 ## The place of a node no open body is (a plain body: tests' stand-ins), read from the node and
-## counted (`node_places_read`): a real game reads none.
-func _node_place(node: Node2D) -> Vector2:
+## counted (`node_places_read`): a real game reads none. Every simulation read of such a node's place
+## in core/ goes through here (the projectile manager's targets too).
+static func node_place(node: Node2D) -> Vector2:
 	node_places_read += 1
 	return node.global_position
 

@@ -71,6 +71,12 @@ static func walk_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 	return projectiles == null or (projectiles.grid().line_clear(from, to) and projectiles.grid().walk_clear(from, to))
 
 
+## True when a body of `radius` could stand at `at`: inside the room, clear of every wall, the
+## ground of a body that cannot move, and every hole. Without a projectile manager anywhere is.
+static func stand_clear(projectiles: ProjectilesScript, at: Vector2, radius: float) -> bool:
+	return projectiles == null or not projectiles.grid().circle_blocked(at, radius, true)
+
+
 ## True when a walk's feet from `from` to `to` meet no ground of a body that cannot move and no hole
 ## (HR-H2), walls aside: `ground_clear` for walking.
 static func feet_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:

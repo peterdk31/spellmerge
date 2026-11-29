@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## its target across a strip of burning grass turns along it and goes round, never stepping in, and
 ## reaches its target; with the grass at rest it walks straight through. An enemy and a test bot
 ## standing in burning grass step out of it, target or none, before they fight; one ringed by fire
-## walks on as it would; a way is probed through every cell it crosses. A world of its own (tests/gameplay/ai/ai_fixture.gd) with a cover area on
+## walks on as it would; a way is probed through every cell it crosses; a big body in a burning
+## corner takes no way out its body cannot stand in (the cells by the walls) and gets out; a way out
+## it cannot reach is given up after `AIBrain.HARM_GIVE_UP` seconds. A world of its own (tests/gameplay/ai/ai_fixture.gd) with a cover area on
 ## its bus, laid with the test grass and stepped only to light it.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const CoverScript := preload("res://gameplay/cover/cover.gd")
@@ -288,3 +290,63 @@ func test_ringed_by_fire_it_walks_on_as_it_would() -> void:
 	_world.run(body, 4)
 	check(body.position.x > 120.0, "it walks on toward its target")
 	check(absf(body.position.y - 168.0) < 0.5, "no way out, no turn")
+
+
+func test_a_big_body_in_a_burning_corner_takes_no_way_out_it_cannot_stand_in() -> void:
+	# Regression (the owner, 2026-11-29: the Old Broom in a corner stopped moving for good): the
+	# nearest cell out of the fire lay by the wall, where a body this big cannot stand; it walked at
+	# it, its rim held by the wall and its feet still in the fire, keener than any fight, for ever.
+	# A corner of walls along the top and the left, a cell thick; the fire from the second cell in,
+	# so the cells by the walls do not burn. The body moves as the game moves it, held by the walls.
+	_world.projectiles.set_bounds(Rect2(Vector2.ZERO, SIZE))
+	_world.projectiles.set_walls([Rect2(0.0, 0.0, SIZE.x, 16.0), Rect2(0.0, 0.0, 16.0, SIZE.y)] as Array[Rect2])
+	_burn(2, 6, 2, 6)
+	var body: Actor = _walker(Vector2(56.0, 56.0))
+	body.footprint.radius = 36.0
+	_world.players[0].set_local_place(Vector2(300.0, 200.0))
+	var brain: AIBrain = Fixture.ai(body).brain
+	var out_at: int = -1
+	var no_stand: Vector2 = Vector2.INF
+	for i in 120:
+		_step_walled(body)
+		if brain.in_harm and brain.harm_exit != Vector2.INF and not AISight.stand_clear(_world.projectiles, brain.harm_exit, body.wall_radius()):
+			no_stand = brain.harm_exit
+		if not _burning_at(body.position):
+			out_at = i
+			break
+	check(no_stand == Vector2.INF, "every way out it took is a place it can stand (not %s)" % [no_stand])
+	check(out_at >= 0, "out of the fire within two seconds (at %s)" % [body.position])
+
+
+func test_a_way_out_it_cannot_walk_holds_it_no_longer_than_the_give_up() -> void:
+	# The belt to the braces above: a way out it walks at but never reaches (here it cannot move at
+	# all) is given up HARM_GIVE_UP seconds into the fire; then it no longer evades.
+	_world.projectiles.set_bounds(Rect2(Vector2.ZERO, SIZE))
+	_burn(10, 14, 8, 12)
+	var body: Actor = _walker(Vector2(200.0, 168.0))
+	body.mover.speed = 0.0
+	_world.players[0].set_local_place(Vector2(300.0, 168.0))
+	var brain: AIBrain = Fixture.ai(body).brain
+	_step_walled(body)
+	check(brain.in_harm and brain.harm_exit != Vector2.INF, "in the fire, a way out")
+	var given_up_at: float = -1.0
+	for i in int((AIBrain.HARM_GIVE_UP + 1.0) / Fixture.STEP):
+		_step_walled(body)
+		if brain.in_harm and brain.harm_exit == Vector2.INF:
+			given_up_at = brain.clock
+			break
+	check(_burning_at(body.position), "it never left the fire")
+	check(given_up_at > 0.0 and given_up_at <= AIBrain.HARM_GIVE_UP + 0.5, "it gave the way out up (at %s s)" % given_up_at)
+	_step_walled(body)
+	check(brain.behaviour == null or brain.behaviour.name() != "evade", "and no longer evades")
+
+
+## One physics frame of `body` moved as the game moves it (`Actor.move`: held by the walls), then
+## the world's systems.
+func _step_walled(body: Actor) -> void:
+	body.step(Fixture.STEP)
+	body.move(Fixture.STEP)
+	_world.combat.step(Fixture.STEP)
+	_world.projectiles.step(Fixture.STEP)
+	_world.spells.call("step", Fixture.STEP)
+	_world.board.step(Fixture.STEP)

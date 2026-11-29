@@ -35,7 +35,7 @@ func link(runtime: Runtime) -> void:
 ## in the middle of one. A launch numbers and shapes any it did not know too (`_body_of`). The other areas warm the shaders they draw themselves (`look_shaders`).
 func register_bodies() -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	var source: Node = rt.registry if rt.registry != null else rt.get_node_or_null("/root/Registry")
+	var source: Node = rt.registry_node()
 	if source == null or not source.has_method(&"get_all"):
 		return
 	# Every infusion's colour by its look layer, for the shaders that weave a look of several.
@@ -66,7 +66,7 @@ func look_of(carrier_card: StringName, drawer: int) -> CardLook:
 ## start.
 func look_shaders(drawer: int) -> Array[Shader]:
 	var found: Array[Shader] = []
-	var source: Node = rt.registry if rt.registry != null else rt.get_node_or_null("/root/Registry")
+	var source: Node = rt.registry_node()
 	if source == null or not source.has_method(&"get_all"):
 		return found
 	for card: Resource in source.call(&"get_all", &"spells"):
@@ -81,7 +81,7 @@ func look_shaders(drawer: int) -> Array[Shader]:
 ## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
 func still_mote_cards() -> Array[StringName]:
 	var found: Array[StringName] = []
-	var source: Node = rt.registry if rt.registry != null else rt.get_node_or_null("/root/Registry")
+	var source: Node = rt.registry_node()
 	if source == null or not source.has_method(&"get_all"):
 		return found
 	for card: Resource in source.call(&"get_all", &"spells"):
@@ -94,7 +94,7 @@ func still_mote_cards() -> Array[StringName]:
 ## Reads the card `carrier_card` into `_looks`: false when there is no such carrier card (not kept, so a
 ## card the registry has not scanned yet is read once it has).
 func _read_look(carrier_card: StringName) -> bool:
-	var source: Node = rt.registry if rt.registry != null else rt.get_node_or_null("/root/Registry")
+	var source: Node = rt.registry_node()
 	if carrier_card == &"" or source == null or not source.has_method(&"get_resource"):
 		return false
 	var card := source.call(&"get_resource", &"spells", carrier_card) as CarrierCard
@@ -387,7 +387,7 @@ func cards_of(tag: int) -> Array[StringName]:
 
 
 func _component(id: StringName) -> SpellComponent:
-	var source: Node = rt.registry if rt.registry != null else rt.get_node_or_null("/root/Registry")
+	var source: Node = rt.registry_node()
 	if source == null:
 		return null
 	return source.call("get_resource", &"spells", id) as SpellComponent

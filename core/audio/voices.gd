@@ -13,6 +13,13 @@ extends Node
 ## panned by PAN (Audio's) and quieter from the middle of the picture, up to `heard` pixels away.
 ## The others are plain `AudioStreamPlayer`s, heard the same everywhere (the UI's, a boss intro's).
 ## Only `audible` starts a voice (Audio's: none on the audio driver with no device).
+##
+## **Once a frame** (`once_a_frame`, by id; the owner, 2026-11-29: a crowd of zaps started the crack
+## five times a frame): a sound there starts at most one voice a frame (between two `step`s). A start
+## after it in the same frame starts nothing: the frame's voice, started but not yet mixed, takes the
+## louder of the two (`_heard_db`: its volume and its fall-off from the middle of the picture), so what
+## is heard is the same, for a property or three where a start was a voice's whole set-up. It keeps
+## its bus (a sound here plays on one). A stopped voice starts afresh.
 
 ## The least seconds a one-shot counts as playing (a sound of no length still holds its voice for
 ## this long, so the per-sound limit holds within a frame).
@@ -32,6 +39,8 @@ var attenuation: float = 0.7
 var pan: float = 1.0
 ## Whether its voices are started (Audio's `audible`).
 var audible: bool = true
+## The sounds that start at most one voice a frame (see the top): id to true.
+var once_a_frame: Dictionary[StringName, bool] = {}
 ## One-shots started, and the last one's id, for tests.
 var started: int = 0
 var last: StringName = &""
@@ -44,6 +53,9 @@ var _until: PackedFloat64Array = PackedFloat64Array()
 var _from: PackedFloat64Array = PackedFloat64Array()
 var _next: int = 0
 var _clock: float = 0.0
+## The frames stepped (`step`), and the frame each voice last started in.
+var _frame: int = 0
+var _frame_of: PackedInt64Array = PackedInt64Array()
 
 
 func _ready() -> void:
@@ -65,6 +77,8 @@ func _ready() -> void:
 	_until.resize(count)
 	_from.resize(count)
 	_until.fill(-INF)
+	_frame_of.resize(count)
+	_frame_of.fill(-1)
 
 
 ## Leaving the tree (the game quitting): every voice lets go of its stream.
@@ -78,6 +92,11 @@ func _exit_tree() -> void:
 func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bus: StringName = &"", pitch: float = 1.0) -> int:
 	if stream == null:
 		return -1
+	if once_a_frame.has(id):
+		var same_frame: int = _started_this_frame(id)
+		if same_frame >= 0:
+			_take_louder(same_frame, at, volume, pitch)
+			return same_frame
 	var used: int = _voice_for(id)
 	var to: StringName = on_bus if on_bus != &"" else bus
 	if positional:
@@ -98,6 +117,7 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 		if audible:
 			flat.play()
 	_voice_id[used] = id
+	_frame_of[used] = _frame
 	_from[used] = _clock
 	_until[used] = _clock + maxf(AudioLength.of(stream) / clampf(pitch, MIN_PITCH, MAX_PITCH), MIN_SECONDS)
 	started += 1
@@ -114,6 +134,8 @@ func stop(voice: int) -> void:
 	else:
 		_flat[voice].stop()
 	_until[voice] = -INF
+	# A start after it this frame is a start of its own (the stopped voice plays nothing).
+	_frame_of[voice] = -1
 
 
 ## How many voices play the sound `id` now (for tests and the per-sound limit).
@@ -144,6 +166,7 @@ func player(voice: int) -> Node:
 ## `delta` real seconds on (its clock: when each voice is done).
 func step(delta: float) -> void:
 	_clock += delta
+	_frame += 1
 
 
 ## Every voice stops at once and lets go of its stream.
@@ -155,6 +178,46 @@ func clear() -> void:
 		flat.stop()
 		flat.stream = null
 	_until.fill(-INF)
+	_frame_of.fill(-1)
+
+
+## The voice that started the sound `id` this frame, or -1.
+func _started_this_frame(id: StringName) -> int:
+	for i in count:
+		if _frame_of[i] == _frame and _voice_id[i] == id:
+			return i
+	return -1
+
+
+## Voice `voice`, started this frame and not mixed yet, plays from `at` at `volume` and `pitch` when
+## that is louder than what it plays now (`_heard_db`); else it stays as it is.
+func _take_louder(voice: int, at: Vector2, volume: float, pitch: float) -> void:
+	var now_at: Vector2 = _placed[voice].global_position if positional else Vector2.ZERO
+	var now_volume: float = _placed[voice].volume_db if positional else _flat[voice].volume_db
+	if _heard_db(volume, at) <= _heard_db(now_volume, now_at):
+		return
+	var played: float = clampf(pitch, MIN_PITCH, MAX_PITCH)
+	if positional:
+		_placed[voice].global_position = at
+		_placed[voice].volume_db = volume
+		_placed[voice].pitch_scale = played
+	else:
+		_flat[voice].volume_db = volume
+		_flat[voice].pitch_scale = played
+	_until[voice] = _clock + maxf(AudioLength.of(_stream_of(voice)) / played, MIN_SECONDS)
+
+
+## How loud a one-shot at `volume` decibels played from `at` is heard: a placed voice falls off from
+## the middle of the picture as Godot's player does (to nothing at `heard`, by `attenuation`).
+func _heard_db(volume: float, at: Vector2) -> float:
+	if not positional or not is_inside_tree():
+		return volume
+	var view: Viewport = get_viewport()
+	var middle: Vector2 = view.get_canvas_transform().affine_inverse() * (view.get_visible_rect().size * 0.5)
+	var left: float = maxf(1.0 - at.distance_to(middle) / heard, 0.0)
+	if left <= 0.0:
+		return -INF
+	return volume + linear_to_db(pow(left, attenuation))
 
 
 func _stream_of(i: int) -> AudioStream:

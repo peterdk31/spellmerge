@@ -33,8 +33,8 @@ extends RefCounted
 ##
 ## **Harmful floor** (ground cover GC7, docs/milestones/ground-cover.md, rule 8): it asks the floor
 ## round it through the bus (`cover_danger_looked`, a `CoverSight`), never the cover area. At each
-## decision it notes whether it stands in harmful cover and the nearest cell out of it in view
-## (`in_harm`, `harm_exit`: `evade` walks there). Every step it walks, it probes the cells along its
+## decision it notes whether it stands in harmful cover and the nearest cell out of it its body can
+## stand on and walk to (`in_harm`, `harm_exit`: `evade` walks there; with none it fights). Every step it walks, it probes the cells along its
 ## move (every cell to `HARM_PROBE` ahead, past the cell it stands in) and, if one harms, turns to the nearest of
 ## the eight ways (`AISight.DIRECTIONS`) whose cells do not and whose line is clear of walls, keeping
 ## to the side it turned last; with none free it walks on as it would. It has no pathfinder: this is
@@ -777,8 +777,11 @@ func _perceive_threat() -> void:
 		threat_time = -1.0
 
 
-## Whether it stands in harmful cover, and the nearest cell's middle out of it with no wall between
-## (`harm_exit`; on a tie the first in row order, the topmost).
+## Whether it stands in harmful cover, and the nearest cell's middle out of it that its body can
+## stand on and walk to in a line (`harm_exit`, `AISight.stand_clear` and `walk_clear`; on a tie the
+## first in row order, the topmost). A cell by a wall whose middle its body cannot reach is no exit:
+## a big body in cobwebs in a corner would walk into the wall for ever, keener than any fight
+## (`evade`). With no exit it stands in it and fights.
 func _perceive_harm() -> void:
 	in_harm = false
 	harm_exit = Vector2.INF
@@ -787,6 +790,7 @@ func _perceive_harm() -> void:
 	if not sight.harms(at):
 		return
 	in_harm = true
+	var radius: float = actor.wall_radius()
 	var best: float = INF
 	for y in range(sight.origin.y, sight.origin.y + sight.rows):
 		for x in range(sight.origin.x, sight.origin.x + sight.columns):
@@ -795,7 +799,7 @@ func _perceive_harm() -> void:
 				continue
 			var middle: Vector2 = sight.world_middle(cell)
 			var far: float = middle.distance_squared_to(at)
-			if far < best and AISight.line_clear(actor.projectiles, at, middle):
+			if far < best and AISight.stand_clear(actor.projectiles, middle, radius) and AISight.walk_clear(actor.projectiles, at, middle):
 				best = far
 				harm_exit = middle
 

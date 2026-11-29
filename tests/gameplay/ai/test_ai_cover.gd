@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## its target across a strip of burning grass turns along it and goes round, never stepping in, and
 ## reaches its target; with the grass at rest it walks straight through. An enemy and a test bot
 ## standing in burning grass step out of it, target or none, before they fight; one ringed by fire
-## walks on as it would; a way is probed through every cell it crosses. A world of its own (tests/gameplay/ai/ai_fixture.gd) with a cover area on
+## walks on as it would; a way is probed through every cell it crosses; a big body in a burning
+## corner takes no way out its body cannot stand in (the cells by the walls), so it never walks into
+## the wall for ever. A world of its own (tests/gameplay/ai/ai_fixture.gd) with a cover area on
 ## its bus, laid with the test grass and stepped only to light it.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const CoverScript := preload("res://gameplay/cover/cover.gd")
@@ -288,3 +290,29 @@ func test_ringed_by_fire_it_walks_on_as_it_would() -> void:
 	_world.run(body, 4)
 	check(body.position.x > 120.0, "it walks on toward its target")
 	check(absf(body.position.y - 168.0) < 0.5, "no way out, no turn")
+
+
+func test_a_big_body_in_a_burning_corner_takes_no_way_out_it_cannot_stand_in() -> void:
+	# Regression (the owner, 2026-11-29: the Old Broom in a corner stopped moving for good): the
+	# nearest cell out of the fire lay by the wall, where a body this big cannot stand; it walked at
+	# it, its rim held by the wall and its feet still in the fire, keener than any fight, for ever.
+	# A corner of walls along the top and the left, a cell thick; the fire from the second cell in,
+	# so the cells by the walls do not burn.
+	_world.projectiles.set_bounds(Rect2(Vector2.ZERO, SIZE))
+	_world.projectiles.set_walls([Rect2(0.0, 0.0, SIZE.x, 16.0), Rect2(0.0, 0.0, 16.0, SIZE.y)] as Array[Rect2])
+	_burn(2, 6, 2, 6)
+	var body: Actor = _walker(Vector2(56.0, 56.0))
+	body.footprint.radius = 36.0
+	_world.players[0].set_local_place(Vector2(300.0, 200.0))
+	var brain: AIBrain = Fixture.ai(body).brain
+	var out_at: int = -1
+	var no_stand: Vector2 = Vector2.INF
+	for i in 240:
+		_world.run(body, 1)
+		if brain.in_harm and brain.harm_exit != Vector2.INF and not AISight.stand_clear(_world.projectiles, brain.harm_exit, body.wall_radius()):
+			no_stand = brain.harm_exit
+		if not _burning_at(body.position):
+			out_at = i
+			break
+	check(no_stand == Vector2.INF, "every way out it took is a place it can stand (not %s)" % [no_stand])
+	check(out_at >= 0, "out of the fire within four seconds (at %s)" % [body.position])

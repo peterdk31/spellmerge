@@ -393,6 +393,22 @@ static func place_of(body: Node2D) -> Vector2:
 	return actor.place() if actor != null else body.global_position
 
 
+## Where it stands under its parent (its node's `position`, as `place()` is its global place): its
+## row, the state (perf plan C6f), carried under its parent's transform.
+func local_place() -> Vector2:
+	var parent := get_parent() as CanvasItem
+	if id == ActorsScript.NONE or actors == null or parent == null:
+		return position
+	var xf: Transform2D = parent.get_global_transform()
+	return actors.places[id] if xf == Transform2D.IDENTITY else xf.affine_inverse() * actors.places[id]
+
+
+## `local_place` of `body`: an Actor's row under its parent, else the node's `position`.
+static func local_place_of(body: Node2D) -> Vector2:
+	var actor := body as Actor
+	return actor.local_place() if actor != null else body.position
+
+
 ## Put `body` at `at` (global, room pixels): an Actor through its row (`set_place`), any other node
 ## by its own place. `place_of`'s pair, for code that moves a node that may or may not be an actor.
 static func set_place_of(body: Node2D, at: Vector2) -> void:

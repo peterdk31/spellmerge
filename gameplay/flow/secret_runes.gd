@@ -194,7 +194,7 @@ func _end_at(map: BiomeMap, rune: int, wizard: Actor, locks: LockDoors, life: Ro
 		var room: int = map.rune_room(rune, end)
 		if wizard.room != room or (life != null and not (MapTeleport.calm(room, life) and MapTeleport.calm(map.rune_room(rune, 1 - end), life))):
 			continue
-		if wizard.position.distance_squared_to(spot_of(rune, end)) <= REACH * REACH:
+		if Actor.local_place_of(wizard).distance_squared_to(spot_of(rune, end)) <= REACH * REACH:
 			return end
 	return NONE
 

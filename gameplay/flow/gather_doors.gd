@@ -162,7 +162,7 @@ func count_doors(party: Array[Node2D], life: RoomLife) -> int:
 			var actor := wizard as Actor if is_instance_valid(wizard) else null
 			# On its bridge, or on the lip of its room outside the shut mouth (the room's place
 			# reaches past its socket; nobody is further in before it opens).
-			if actor != null and not actor.is_downed() and (actor.room == at_door or (actor.room == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(actor.position))):
+			if actor != null and not actor.is_downed() and (actor.room == at_door or (actor.room == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(actor.local_place()))):
 				gathered += 1
 		var gate_held: bool = rules[room] == RULE_GATE and held
 		if not is_open(room):
@@ -206,7 +206,7 @@ func count_portal(party: Array[Node2D]) -> bool:
 		if actor == null or actor.is_downed():
 			continue
 		standing += 1
-		if portal_area.has_point(actor.position):
+		if portal_area.has_point(actor.local_place()):
 			gathered += 1
 	_tell(doors(), RoomKind.DOOR_PORTAL_HOME, portal_area, gathered, standing, false, true)
 	return standing > 0 and gathered == standing

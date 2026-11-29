@@ -185,9 +185,9 @@ func _check_ground(body: Node2D, places: RoomPlaces) -> void:
 	var actor := body as Actor
 	if actor == null or actor.footprint == null or places.holes.is_empty():
 		return
-	var hole: Rect2 = places.hole_under(actor.footprint.rect_at(body.position))
+	var hole: Rect2 = places.hole_under(actor.footprint.rect_at(Actor.local_place_of(body)))
 	if hole.has_area():
-		problems.append("%s at %s stands over the hole %s: move it onto the ground." % [body.name, body.position, hole])
+		problems.append("%s at %s stands over the hole %s: move it onto the ground." % [body.name, Actor.local_place_of(body), hole])
 
 
 ## What a standing body was made from: a prop's data, else an enemy's.

@@ -541,7 +541,7 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 	if row.lying:
 		_say_reward_item(row, false)
 		_say_rewards_left(false)
-	_say_picked(wizard.id, EventsScript.PICKUP_REWARD, row.ids[choice], row.at if row.lying else wizard.position)
+	_say_picked(wizard.id, EventsScript.PICKUP_REWARD, row.ids[choice], row.at if row.lying else wizard.local_place())
 	if events != null:
 		events.reward_taken.emit(player, offer, choice, _choice_view(row, choice))
 	_say_waiting(player)
@@ -609,11 +609,11 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 	var body: Actor = _driven_of(player)
 	var board: int = _sign_numbers.find(item)
 	if board >= 0:
-		if body != null and not body.is_down() and body.position.distance_squared_to(_sign_at[board]) <= SHELF_REACH * SHELF_REACH:
+		if body != null and not body.is_down() and body.local_place().distance_squared_to(_sign_at[board]) <= SHELF_REACH * SHELF_REACH:
 			_reroll_shelf(player, board, body)
 		return
 	var at: int = _item_numbers.find(item)
-	if at < 0 or body == null or body.is_down() or body.position.distance_squared_to(_item_at[at]) > SHELF_REACH * SHELF_REACH:
+	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(_item_at[at]) > SHELF_REACH * SHELF_REACH:
 		return
 	var price: int = _price_of(at, stat_of(player, &"price_scale"))
 	if _coins_in(body) < price or not _give_to(body, _item_kinds[at], _item_ids[at], _item_counts[at]):
@@ -950,12 +950,12 @@ func _look_at_shelves() -> void:
 		if body != null and not body.is_down():
 			var best: float = SHELF_REACH * SHELF_REACH
 			for at in _item_numbers.size():
-				var gap: float = body.position.distance_squared_to(_item_at[at])
+				var gap: float = body.local_place().distance_squared_to(_item_at[at])
 				if gap <= best and (near < 0 or gap < best):
 					best = gap
 					near = _item_numbers[at]
 			for at in _sign_numbers.size():
-				var gap: float = body.position.distance_squared_to(_sign_at[at])
+				var gap: float = body.local_place().distance_squared_to(_sign_at[at])
 				if gap <= best and (near < 0 or gap < best):
 					best = gap
 					near = _sign_numbers[at]
@@ -975,7 +975,7 @@ func _look_at_rewards() -> void:
 			for offer: RewardOffer in _offers:
 				if offer.seat != seat or not offer.lying:
 					continue
-				var gap: float = body.position.distance_squared_to(offer.at)
+				var gap: float = body.local_place().distance_squared_to(offer.at)
 				if gap <= best and (near < 0 or gap < best):
 					best = gap
 					near = offer.number
@@ -1025,7 +1025,7 @@ func _draw_on_pools(delta: float) -> void:
 		var drawn: bool = false
 		for seat in SEATS:
 			var body: Actor = _wizard_of(seat)
-			if body == null or body.is_down() or body.health == null or not _pool_areas[at].has_point(body.position):
+			if body == null or body.is_down() or body.health == null or not _pool_areas[at].has_point(body.local_place()):
 				continue
 			var missing: float = body.health.max_health - body.health.health
 			var amount: float = minf(minf(DRAW_RATE * delta, missing), _pool_left[at])

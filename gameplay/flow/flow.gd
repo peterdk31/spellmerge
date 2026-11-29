@@ -1316,11 +1316,11 @@ func _joiner_spawn(room: RoomBase, index: int) -> Vector2:
 		var gap: float = INF
 		for enemy: Node in _enemies:
 			if is_instance_valid(enemy) and enemy is Node2D:
-				gap = minf(gap, point.distance_squared_to((enemy as Node2D).position))
+				gap = minf(gap, point.distance_squared_to(Actor.local_place_of(enemy as Node2D)))
 		for other in PLAYER_SLOTS:
 			var wizard: Node2D = get_wizard(other)
 			if wizard != null:
-				gap = minf(gap, point.distance_squared_to(wizard.position))
+				gap = minf(gap, point.distance_squared_to(Actor.local_place_of(wizard)))
 		if gap > best_gap or (gap == best_gap and i == index):
 			best_gap = gap
 			best = point
@@ -1460,7 +1460,7 @@ func _standing_wizard_places(room: int = RoomGrid.NO_PLACE) -> PackedVector2Arra
 		if actor != null and room != RoomGrid.NO_PLACE and actor.room != room:
 			continue
 		if actor != null and not actor.is_down():
-			places.append(actor.position)
+			places.append(actor.local_place())
 	return places
 
 

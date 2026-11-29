@@ -70,11 +70,11 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 			if not is_instance_valid(wizard):
 				continue
 			wizards += 1
-			if _on_any(stones, wizard.position):
+			if _on_any(stones, Actor.local_place_of(wizard)):
 				standing += 1
 			var controller: PlayerScript = PlayerScript.of(wizard)
 			var seat: int = controller.seat if controller != null else -1
-			if seat >= 0 and seat < SEATS and _on_any(altars, wizard.position):
+			if seat >= 0 and seat < SEATS and _on_any(altars, Actor.local_place_of(wizard)):
 				at_altar |= 1 << seat
 	if events == null:
 		return
@@ -90,7 +90,7 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	var stands: bool = not altars.is_empty()
 	var place: Vector2 = Vector2.ZERO
 	if stands:
-		var area: Rect2 = area_at(altars[0].prop, altars[0].position)
+		var area: Rect2 = area_at(altars[0].prop, Actor.local_place_of(altars[0]))
 		place = Vector2(area.get_center().x, area.position.y)
 	if stands != _place_stands or place != _place_sent:
 		_place_stands = stands
@@ -111,6 +111,6 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 
 static func _on_any(props: Array[Actor], point: Vector2) -> bool:
 	for prop in props:
-		if area_at(prop.prop, prop.position).has_point(point):
+		if area_at(prop.prop, Actor.local_place_of(prop)).has_point(point):
 			return true
 	return false

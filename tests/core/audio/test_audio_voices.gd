@@ -97,9 +97,25 @@ func test_a_sound_once_a_frame_starts_one_voice_a_frame_from_the_loudest() -> vo
 	check_equal(audio.voices.voices_of(&"crack"), AudioScript.PER_SOUND, "a frame later it starts again, PER_SOUND voices at most")
 
 
+func test_a_sound_once_a_frame_starts_afresh_after_its_voice_is_stopped() -> void:
+	book.know([&"crack"])
+	audio.voices.once_a_frame[&"crack"] = true
+	var first: int = audio.play(&"crack")
+	audio.stop(first)
+	var started: int = audio.voices.started
+	check(audio.play(&"crack") >= 0 and audio.voices.started == started + 1, "a start after its voice was stopped in the frame is a start of its own")
+	audio.clear_world()
+	var again: int = audio.play(&"crack")
+	check(again >= 0 and audio.voices.started == started + 2 and audio.voices.player(again).get(&"stream") != null, "and after the world's sounds were cleared, with its stream")
+
+
 func test_the_zap_crack_starts_once_a_frame() -> void:
 	check(audio.voices.once_a_frame.has(&"zap_crack"), "the world's voices start the zap's crack once a frame (the owner, 2026-11-29)")
 	check(not audio.over.once_a_frame.has(&"zap_crack") and audio.voices.once_a_frame.size() == AudioScript.ONCE_A_FRAME.size(), "and only the sounds Audio names")
+	book.know([&"zap_crack"])
+	var started: int = audio.voices.started
+	var voice: int = audio.play(&"zap_crack", Vector2(30, 0))
+	check(voice >= 0 and audio.play(&"zap_crack", Vector2(60, 0)) == voice and audio.voices.started == started + 1, "through Audio, two cracks in a frame start one voice")
 
 
 func test_a_long_sound_is_not_cut_short_while_a_voice_is_done() -> void:

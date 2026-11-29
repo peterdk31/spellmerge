@@ -16,9 +16,10 @@ extends Node
 ##
 ## **Once a frame** (`once_a_frame`, by id; the owner, 2026-11-29: a crowd of zaps started the crack
 ## five times a frame): a sound there starts at most one voice a frame (between two `step`s). A start
-## after it in the same frame plays nothing new: the frame's voice, not heard yet, takes the louder of
-## the two (`_heard_db`: its volume and its fall-off from the middle of the picture), so what is heard
-## is the same, for a property or three where a start was a voice's whole set-up.
+## after it in the same frame starts nothing: the frame's voice, started but not yet mixed, takes the
+## louder of the two (`_heard_db`: its volume and its fall-off from the middle of the picture), so what
+## is heard is the same, for a property or three where a start was a voice's whole set-up. It keeps
+## its bus (a sound here plays on one). A stopped voice starts afresh.
 
 ## The least seconds a one-shot counts as playing (a sound of no length still holds its voice for
 ## this long, so the per-sound limit holds within a frame).
@@ -92,10 +93,10 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 	if stream == null:
 		return -1
 	if once_a_frame.has(id):
-		var started: int = _started_this_frame(id)
-		if started >= 0:
-			_take_louder(started, at, volume, pitch)
-			return started
+		var same_frame: int = _started_this_frame(id)
+		if same_frame >= 0:
+			_take_louder(same_frame, at, volume, pitch)
+			return same_frame
 	var used: int = _voice_for(id)
 	var to: StringName = on_bus if on_bus != &"" else bus
 	if positional:
@@ -133,6 +134,8 @@ func stop(voice: int) -> void:
 	else:
 		_flat[voice].stop()
 	_until[voice] = -INF
+	# A start after it this frame is a start of its own (the stopped voice plays nothing).
+	_frame_of[voice] = -1
 
 
 ## How many voices play the sound `id` now (for tests and the per-sound limit).
@@ -175,6 +178,7 @@ func clear() -> void:
 		flat.stop()
 		flat.stream = null
 	_until.fill(-INF)
+	_frame_of.fill(-1)
 
 
 ## The voice that started the sound `id` this frame, or -1.
@@ -185,7 +189,7 @@ func _started_this_frame(id: StringName) -> int:
 	return -1
 
 
-## Voice `voice`, started this frame and not heard yet, plays from `at` at `volume` and `pitch` when
+## Voice `voice`, started this frame and not mixed yet, plays from `at` at `volume` and `pitch` when
 ## that is louder than what it plays now (`_heard_db`); else it stays as it is.
 func _take_louder(voice: int, at: Vector2, volume: float, pitch: float) -> void:
 	var now_at: Vector2 = _placed[voice].global_position if positional else Vector2.ZERO

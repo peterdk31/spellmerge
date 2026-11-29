@@ -165,7 +165,7 @@ func test_a_group_starts_far_from_the_wizards() -> void:
 	# The wizard walks over to that spawn: the next group starts away from it.
 	_steps(60)
 	_kill_standing()
-	wizard.position = far
+	Actor.set_local_place_of(wizard, far)
 	_steps(1)
 	check(not flow._enemies.is_empty(), "the next group")
 	if not flow._enemies.is_empty():

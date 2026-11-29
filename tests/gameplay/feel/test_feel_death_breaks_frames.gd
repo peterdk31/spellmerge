@@ -81,7 +81,7 @@ func _body(side: TwinFeel, at: Vector2, n: int) -> Actor:
 	body.id = ActorSeats.enemy(side.actors)
 	body.add_child(sprite)
 	root.add_child(body)
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	return body
 
 

@@ -161,7 +161,7 @@ func test_the_gate_is_shut_to_everyone_until_every_standing_wizard_is_at_it() ->
 	check(not row.is_empty() and row[1] == RoomKind.DOOR_GATE and row[2] == mouth and row[3] == 0 and row[4] == 2 and not row[6], "the view is told the gate, shut, none of two gathered: %s" % [row])
 	# One wizard walks into the gate: it stops there.
 	var one: Actor = _wizard(0)
-	one.global_position = _on_east_bridge(map, 96.0)
+	one.set_place(_on_east_bridge(map, 96.0))
 	_sources[0].move = Vector2.RIGHT
 	_ticks(60)
 	check(one.position.x < mouth.position.x and not entered.has(EAST), "a wizard walks no further than the shut gate, entering nothing (at %s)" % one.position)
@@ -170,7 +170,7 @@ func test_the_gate_is_shut_to_everyone_until_every_standing_wizard_is_at_it() ->
 	check(not row.is_empty() and row[3] == 1 and row[4] == 2, "one of two gathered: %s" % [row])
 	# The second comes: the gate opens and both stand in the court, its fight started.
 	_sources[0].move = Vector2.ZERO
-	_wizard(1).global_position = _on_east_bridge(map, 48.0)
+	_wizard(1).set_place(_on_east_bridge(map, 48.0))
 	_ticks(1)
 	check(flow.gates.is_open(EAST), "both at it: open")
 	check(not _grid().is_shut_mouth(mouth.get_center()), "its mouth opens")
@@ -188,13 +188,13 @@ func test_the_gate_waits_while_a_seal_holds_a_wizard_and_then_brings_everyone() 
 	_ticks(1)
 	# Seat 1 walks into the antechamber's fight (it seals) and is downed there.
 	var two: Actor = _wizard(1)
-	two.global_position = _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0)
+	two.set_place(_by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
 	_ticks(2)
 	check(flow.life.has(WEST, RoomLife.SEALED), "the antechamber's fight seals it")
 	_down(two)
 	# Seat 0, the only one standing, at the gate: held.
 	var one: Actor = _wizard(0)
-	one.global_position = _on_east_bridge(map)
+	one.set_place(_on_east_bridge(map))
 	_ticks(2)
 	check(not flow.gates.is_open(EAST), "a sealed fight holds a downed wizard: the gate stays shut")
 	var row: Array = _last_told(0)
@@ -212,9 +212,9 @@ func test_the_gate_waits_while_a_seal_holds_a_wizard_and_then_brings_everyone() 
 func test_the_gate_waits_for_a_standing_wizard_in_a_seal_too() -> void:
 	var map: BiomeMap = _start(2, &"boss", [IMP], [IMP])
 	_ticks(1)
-	_wizard(1).global_position = _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0)
+	_wizard(1).set_place(_by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
 	_ticks(2)
-	_wizard(0).global_position = _on_east_bridge(map)
+	_wizard(0).set_place(_on_east_bridge(map))
 	_ticks(2)
 	check(not flow.gates.is_open(EAST), "one in a sealed fight, standing: not every standing wizard is at the gate")
 
@@ -226,7 +226,7 @@ func test_a_gather_door_brings_in_the_standing_ones_and_leaves_the_downed() -> v
 	var two: Actor = _wizard(1)
 	_down(two)
 	var at: Vector2 = two.position
-	_wizard(0).global_position = _on_east_bridge(map)
+	_wizard(0).set_place(_on_east_bridge(map))
 	_ticks(2)
 	check(flow.gates.is_open(EAST), "every standing wizard at it: open")
 	check_equal(_wizard(0).room, EAST, "the standing one came in")
@@ -240,10 +240,10 @@ func test_a_gather_door_is_not_held_by_a_seal() -> void:
 	var map: BiomeMap = _start(2, CHALLENGE, [IMP], [IMP])
 	_ticks(1)
 	var two: Actor = _wizard(1)
-	two.global_position = _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0)
+	two.set_place(_by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
 	_ticks(2)
 	_down(two)
-	_wizard(0).global_position = _on_east_bridge(map)
+	_wizard(0).set_place(_on_east_bridge(map))
 	_ticks(2)
 	check(flow.gates.is_open(EAST), "a challenge room's door opens with a teammate down in a sealed fight")
 
@@ -251,8 +251,8 @@ func test_a_gather_door_is_not_held_by_a_seal() -> void:
 func test_the_bosss_room_cleared_opens_the_portal_home_and_it_ends_the_run() -> void:
 	var map: BiomeMap = _start(2, &"boss", [], [IMP])
 	_ticks(1)
-	_wizard(0).global_position = _on_east_bridge(map)
-	_wizard(1).global_position = _on_east_bridge(map, 40.0)
+	_wizard(0).set_place(_on_east_bridge(map))
+	_wizard(1).set_place(_on_east_bridge(map, 40.0))
 	_ticks(1)
 	check(flow.gates.is_open(EAST), "the gate opened")
 	check_equal(flow.gates.portal_room, GatherDoors.NONE, "no portal while the boss's room is under way")
@@ -266,10 +266,10 @@ func test_the_bosss_room_cleared_opens_the_portal_home_and_it_ends_the_run() -> 
 	var row: Array = _last_told(portal)
 	check(not row.is_empty() and row[1] == RoomKind.DOOR_PORTAL_HOME and row[2] == area, "the view is told the portal after the doors: %s" % [row])
 	# One in it: nothing; both: the run is won, back to the hub.
-	_wizard(0).position = area.get_center()
+	_wizard(0).set_local_place(area.get_center())
 	_ticks(1)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "one of two in the portal: the run goes on")
-	_wizard(1).position = area.get_center() + Vector2(4.0, 0.0)
+	_wizard(1).set_local_place(area.get_center() + Vector2(4.0, 0.0))
 	_ticks(1)
 	check(flow.departure.is_under_way(), "every standing wizard in the portal: the party departs for the hub")
 	_ticks(Departure.TICKS)
@@ -299,7 +299,7 @@ func test_a_boss_in_a_biome_room_opens_its_intro() -> void:
 	var map: BiomeMap = _start(1, &"boss", [], [data.id])
 	_ticks(1)
 	check(opened.is_empty(), "no intro before the boss's room is entered")
-	_wizard(0).global_position = _on_east_bridge(map)
+	_wizard(0).set_place(_on_east_bridge(map))
 	_ticks(1)
 	check_equal(opened.size(), 1, "the boss's room entered through the gate: its intro opens")
 	check(flow.boss_intro.opened, "and stands")
@@ -319,8 +319,8 @@ func test_a_restore_lays_the_doors_again() -> void:
 	_ticks(1)
 	var snapshot := Snapshot.take(tick.state_areas(), root)
 	var mouth: Rect2 = flow.gates.mouth_of(0)
-	_wizard(0).global_position = _on_east_bridge(map)
-	_wizard(1).global_position = _on_east_bridge(map, 40.0)
+	_wizard(0).set_place(_on_east_bridge(map))
+	_wizard(1).set_place(_on_east_bridge(map, 40.0))
 	_ticks(1)
 	check(flow.gates.is_open(EAST) and not _grid().is_shut_mouth(mouth.get_center()), "opened")
 	told.clear()
@@ -348,15 +348,15 @@ func test_a_room_with_two_doors_counts_each_door_on_its_own() -> void:
 	var b: Actor = own(Actor.new()) as Actor
 	var lip: Rect2 = doors.mouth_of(0)
 	var lip_way: Vector2 = Vector2.LEFT if lip.get_center().x < world.room_rect(0).get_center().x else Vector2.RIGHT
-	a.position = lip.get_center() + lip_way * 10.0
+	a.set_local_place(lip.get_center() + lip_way * 10.0)
 	a.room = _grid().place_at(a.position)
 	check_equal(a.room, map.rooms() + doors.door_bridges[0], "the lip outside door 0's mouth is its bridge's place (connected biomes CB8: a room is entered only by its mouth)")
 	b.room = map.rooms() + doors.door_bridges[1]
-	b.position = world.bridge_rect(doors.door_bridges[1]).get_center()
+	b.set_local_place(world.bridge_rect(doors.door_bridges[1]).get_center())
 	var party: Array[Node2D] = [a, b]
 	check_equal(doors.count_doors(party, life), GatherDoors.NONE, "one at each door: neither opens")
 	b.room = a.room
-	b.position = a.position + Vector2(0.0, 6.0)
+	b.set_local_place(a.position + Vector2(0.0, 6.0))
 	check_equal(doors.count_doors(party, life), 0, "both by door 0: the nave opens")
 	_grid().clear_places()
 
@@ -366,8 +366,8 @@ func test_a_snapshot_with_the_gate_and_the_portal_open_restores_them() -> void:
 	_ticks(1)
 	var shut := Snapshot.take(tick.state_areas(), root)
 	var mouth: Rect2 = flow.gates.mouth_of(0)
-	_wizard(0).global_position = _on_east_bridge(map)
-	_wizard(1).global_position = _on_east_bridge(map, 40.0)
+	_wizard(0).set_place(_on_east_bridge(map))
+	_wizard(1).set_place(_on_east_bridge(map, 40.0))
 	_ticks(1)
 	_beat(EAST)
 	_ticks(2)

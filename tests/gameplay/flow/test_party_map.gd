@@ -56,7 +56,7 @@ func _start(players: int = 1) -> BiomeMap:
 
 
 func _into(map: BiomeMap, room: int, facing: int) -> void:
-	(flow.get_wizard(0) as Actor).global_position = BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0
+	(flow.get_wizard(0) as Actor).set_place(BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0)
 	tick.run(DT)
 
 

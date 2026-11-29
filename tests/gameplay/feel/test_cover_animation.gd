@@ -87,7 +87,7 @@ func test_a_change_is_timed_from_feels_clock() -> void:
 	check_equal(cover.walked_at(cell), CoverScript.NEVER, "a change walks nothing: the walk is the grid's red, the change its green")
 	var body := own(Node2D.new()) as Node2D
 	root.add_child(body)
-	body.global_position = Vector2(200, 200)
+	Actor.set_place_of(body, Vector2(200, 200))
 	var table := own(ActorsScript.new()) as ActorsScript
 	table.set_node(table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY), body)
 	cover.step(8.0, table, Vector2.ZERO)

@@ -148,14 +148,14 @@ func test_each_status_shows_a_different_colour() -> void:
 
 func test_the_status_follows_the_enemy_and_ends_with_the_status() -> void:
 	var enemy: Enemy = _enemy()
-	enemy.global_position = Vector2(40.0, 30.0)
+	Actor.set_place_of(enemy, Vector2(40.0, 30.0))
 	_status_on(enemy, &"burn")
 	_feel.step(STEP)
 	check_equal(_feel.live_statuses(), 1, "one status effect")
 	var shown: Dictionary = _feel.status_info()
 	check((shown["core"] as Color).is_equal_approx(Color(FIRE.tint.r, FIRE.tint.g, FIRE.tint.b, 1.0)), "in its element card's colour (fire's): %s" % shown["core"])
 	check(ProjectileManagerScript.look_has(shown["look"] as int, FIRE.look_layer), "with the card's look (fire's embers)")
-	enemy.global_position = Vector2(80.0, 30.0)
+	Actor.set_place_of(enemy, Vector2(80.0, 30.0))
 	_feel.step(STEP)
 	check_equal((_feel.status_info()["at"] as Vector2).x, 80.0, "it moved with the enemy")
 	_combat.left.clear()

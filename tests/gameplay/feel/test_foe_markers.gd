@@ -119,14 +119,14 @@ func test_a_marker_moves_along_the_edge_and_never_across_the_picture() -> void:
 	_settle(views)
 	# Walking round the wizard, a quarter turn: one marker, always INSET inside the edge.
 	for i in 60:
-		foe.position = MIDDLE + Vector2.from_angle(-PI * 0.5 * float(i + 1) / 60.0) * 1180.0
+		Actor.set_local_place_of(foe, MIDDLE + Vector2.from_angle(-PI * 0.5 * float(i + 1) / 60.0) * 1180.0)
 		_step(views)
 		check(_markers.count == 1 and _on_inset_edge(_markers.position_of(0)), "walking round (frame %d): one marker, on the edge (%s)" % [i, _markers.position_of(0) if _markers.count > 0 else Vector2.INF])
 		if _markers.count != 1 or not _on_inset_edge(_markers.position_of(0)):
 			return
 	check(_markers.position_of(0).is_equal_approx(Vector2(320.0, MarkersScript.INSET)) and _markers.way_of(0).is_equal_approx(Vector2.UP), "now at the top edge, pointing up")
 	# A leap to the far side.
-	foe.position = Vector2(320.0, 1500.0)
+	Actor.set_local_place_of(foe, Vector2(320.0, 1500.0))
 	var crossed: bool = false
 	for i in MarkersScript.STAGES + 2:
 		_step(views)
@@ -223,7 +223,7 @@ func test_a_marker_grows_in_and_shrinks_out_over_three_looks() -> void:
 	_step(views, 5)
 	check_equal(_markers.stage_of(0), MarkersScript.STAGES, "then whole, and it stays")
 	var at: Vector2 = _markers.position_of(0)
-	foe.position = Vector2(400.0, 180.0)
+	Actor.set_local_place_of(foe, Vector2(400.0, 180.0))
 	for stage in range(MarkersScript.STAGES - 1, 0, -1):
 		_step(views)
 		check(_markers.count == 1 and _markers.stage_of(0) == stage, "its foe in view: look %d on the way out" % stage)
@@ -247,10 +247,10 @@ func test_looks_are_paced_by_real_time_and_turn_back() -> void:
 		check_equal(_markers.stage_of(0), 1, "three quick frames later: the same look")
 	_markers.step(quick, _table, _grid, 0b0001, views)
 	check_equal(_markers.stage_of(0), 2, "a look's time on: the next")
-	foe.position = Vector2(400.0, 180.0)
+	Actor.set_local_place_of(foe, Vector2(400.0, 180.0))
 	_step(views)
 	check(_markers.count == 1 and _markers.stage_of(0) == 1, "its foe in view: one look smaller")
-	foe.position = Vector2(1500.0, 180.0)
+	Actor.set_local_place_of(foe, Vector2(1500.0, 180.0))
 	_step(views)
 	check(_markers.count == 1 and _markers.stage_of(0) == 2, "out of view again: it grows back from there")
 
@@ -312,7 +312,7 @@ func test_split_each_view_marks_what_it_does_not_show() -> void:
 	var views: ScreenViewsScript = _two(Vector2(-1000.0, 0.0), Vector2(1000.0, 0.0))
 	_settle(views, 0b0011)
 	check_equal(_markers.count, 2, "out of both views: a marker in each")
-	foe.position = Vector2(1040.0, 20.0)
+	Actor.set_local_place_of(foe, Vector2(1040.0, 20.0))
 	_settle(views, 0b0011)
 	check(_markers.count == 1 and _markers.view_id_of(0) == 0, "beside seat 1: only seat 0's view marks it")
 

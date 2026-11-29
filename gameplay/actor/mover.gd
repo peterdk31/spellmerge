@@ -147,7 +147,7 @@ func step(delta: float) -> void:
 		var velocity: Vector2 = _velocities[at]
 		if _homings[at] != null:
 			# A homing dash turns toward a target as it goes, as a homing shot does.
-			velocity = _homings[at].steer(actor.projectiles, _caster_number(), actor.global_position, velocity, delta)
+			velocity = _homings[at].steer(actor.projectiles, _caster_number(), actor.place(), velocity, delta)
 			_velocities[at] = velocity
 		# The last step is shortened, so a move goes exactly its distance; a curved one goes the
 		# curve's share of its way this step (`MoveCurve.share`).
@@ -325,7 +325,7 @@ func _caster_number() -> int:
 ## until the whole body is clear of walls and inside the room (or staying put), and say where the
 ## actor landed.
 func _teleport(move: Vector2, tag: int) -> void:
-	var start: Vector2 = actor.global_position
+	var start: Vector2 = actor.place()
 	var goal: Vector2 = start + move
 	if actor.projectiles != null:
 		var grid: RoomGrid = actor.projectiles.grid()
@@ -366,7 +366,7 @@ func _answer() -> void:
 		_homings[at] = _homings[_count]
 		_homings[_count] = null
 		if actor.events != null:
-			actor.events.caster_move_finished.emit(_caster_number(), mode, actor.global_position, tag, walled)
+			actor.events.caster_move_finished.emit(_caster_number(), mode, actor.place(), tag, walled)
 
 
 ## A swap card moved this actor (it was the target): it is there at once, its move and aim kept.
@@ -374,7 +374,7 @@ func _on_target_move_requested(_player: int, moved: Node, to: Vector2) -> void:
 	if moved == actor and to.is_finite():
 		# Never out of a sealed fight (connected biomes CB3, decisions 11 and 12): a swap or a
 		# portal that would take it out does nothing to it.
-		if actor.projectiles != null and not actor.projectiles.grid().may_cross(actor.global_position, to):
+		if actor.projectiles != null and not actor.projectiles.grid().may_cross(actor.place(), to):
 			return
 		actor.set_place(to)
 		# The rest of its row hears it now (`Actor.write_row`): another body's step moved it.

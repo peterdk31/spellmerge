@@ -54,7 +54,7 @@ func _strike(player: int, target: Node, at: Vector2, direction: Vector2, damage:
 
 func test_a_hit_sprays_along_the_shot_from_where_it_struck() -> void:
 	var enemy: Node2D = _enemy()
-	enemy.global_position = Vector2(100.0, 50.0)
+	Actor.set_place_of(enemy, Vector2(100.0, 50.0))
 	_strike(0, enemy, Vector2(92.0, 50.0), Vector2.RIGHT, 5)
 	check_equal(feel.flashes_of(&"spray"), 1, "one spray")
 	var spray: Dictionary = feel.flash_info(&"spray")
@@ -237,7 +237,7 @@ func test_a_contact_hit_does_not_take_a_refused_shots_direction() -> void:
 
 func test_a_kill_keeps_the_spray_where_the_shot_struck_and_puffs_at_the_body() -> void:
 	var enemy: Node2D = _enemy()
-	enemy.global_position = Vector2(100.0, 50.0)
+	Actor.set_place_of(enemy, Vector2(100.0, 50.0))
 	_strike(0, enemy, Vector2(92.0, 50.0), Vector2.RIGHT, 5)
 	bus.enemy_died.emit(0, enemy, enemy.global_position, -1)
 	check((feel.flash_info(&"spray")["at"] as Vector2).is_equal_approx(Vector2(92.0, 50.0)), "the spray stays where the shot struck")

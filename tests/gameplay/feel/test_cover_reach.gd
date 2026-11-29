@@ -47,7 +47,7 @@ func _table(places: PackedVector2Array) -> ActorsScript:
 	for at in places:
 		var body := own(Node2D.new()) as Node2D
 		root.add_child(body)
-		body.global_position = at
+		Actor.set_place_of(body, at)
 		var id: int = table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
 		table.set_node(id, body)
 	return table

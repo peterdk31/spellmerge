@@ -31,7 +31,7 @@ func _imp(at: Vector2) -> Actor:
 	body.add_child(Hurtbox.new())
 	body.add_child(Mover.new())
 	body.add_child(ActorFixture.Scripted.new())
-	body.position = at
+	Actor.set_local_place_of(body, at)
 	return _world.add(body)
 
 

@@ -1207,7 +1207,7 @@ func test_a_dead_body_breaks_into_motes_of_its_art() -> void:
 ## A body showing `texture` at `at`, drawn `scale` times as big (its `Sprite`).
 func _body_of(texture: Texture2D, at: Vector2, scale: float) -> Sprite2D:
 	var body := Node2D.new()
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = texture

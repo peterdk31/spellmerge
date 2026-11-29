@@ -34,7 +34,7 @@ func _tick(count: int) -> void:
 func _caster(muzzle: Vector2, cards: Array[StringName], aim: Vector2) -> Actor:
 	var caster: Actor = _kit.world.actor(muzzle, [&"caster"], Fixture.Scripted.new(), [cards])
 	caster.aim = aim.normalized()
-	caster.position += muzzle - caster.muzzle_position()
+	caster.set_local_place(caster.position + muzzle - caster.muzzle_position())
 	return caster
 
 

@@ -81,7 +81,7 @@ func test_the_place_sent_each_step_is_the_staff_tip_and_the_hand() -> void:
 	wizard.step(Fixture.STEP)
 	check_equal(_world.spells.aim_origin_of(wizard.id), wizard.muzzle_position(), "the tip it sent is its muzzle")
 	check_equal(_world.spells.aim_of(wizard.id), wizard.aim.normalized(), "along its aim")
-	wizard.global_position = Vector2(70.5, 20.25)
+	wizard.set_place(Vector2(70.5, 20.25))
 	(wizard.controller as Fixture.Scripted).aim = Vector2.LEFT
 	wizard.step(Fixture.STEP)
 	check_equal(_world.spells.aim_origin_of(wizard.id), wizard.muzzle_position(), "sent again where it moved and turned")

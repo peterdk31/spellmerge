@@ -415,7 +415,7 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
 
 - **What changed:**
   - Every read of a body's place in `gameplay/ai` goes through `Actor.place()` (the row) or `Actor.place_of(node)` (an Actor's row, else a plain body's node). That is 71 reads: `brain.gd` 59, `entities.gd` 4, `decoy_controller.gd` 3, `revive.gd` 3, `run_up.gd` and `pick_up.gd` 1 each.
-  - `tests/gameplay/ai/test_ai_reads_rows.gd` fails on any read of a node's place in an AI script that is not a look.
+  - A guard test (`tests/gameplay/ai/test_ai_reads_rows.gd` then, `tests/core/test_reads_rows.gd` since C6c) fails on any read of a node's place in an AI script that is not a look.
   - The tests that moved a live body by its node now use `set_place` / `set_local_place`: about 135 lines in the AI tests and 16 in the content and Feel tests.
 - **The game is the same:** the whole game's state hash every tick is identical to main on the nine runs of C6 (seed 11 with 1 to 4 players, seeds 3, 5 and 7, native off with 1 and 4 players).
 - **Cost**, main against branch, alternating, three rounds each (ms a tick of the physics step):

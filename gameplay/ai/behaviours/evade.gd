@@ -4,7 +4,9 @@ extends AIBehaviour
 ## keener. Standing in harmful cover (ground cover GC7: `AIBrain.in_harm`, burning grass, cobwebs),
 ## target or none: walk out to the nearest cell that does not harm (`AIBrain.harm_exit`), keener than
 ## any fight or heal, a call's boost and commitment included; never urgent, since a dash would carry
-## it past the exit, a cell or two off, farther than its steering looks.
+## it past the exit, a cell or two off, farther than its steering looks. The exit is one its body
+## can stand on and walk to, and only for `AIBrain.HARM_GIVE_UP` seconds in it, so it never walks at
+## a way out for ever.
 
 ## Health (a fraction of the most) under which it wants out.
 const LOW: float = 0.3

@@ -34,10 +34,13 @@ extends RefCounted
 ## **Harmful floor** (ground cover GC7, docs/milestones/ground-cover.md, rule 8): it asks the floor
 ## round it through the bus (`cover_danger_looked`, a `CoverSight`), never the cover area. At each
 ## decision it notes whether it stands in harmful cover and the nearest cell out of it its body can
-## stand on and walk to (`in_harm`, `harm_exit`: `evade` walks there; with none it fights). Every step it walks, it probes the cells along its
-## move (every cell to `HARM_PROBE` ahead, past the cell it stands in) and, if one harms, turns to the nearest of
-## the eight ways (`AISight.DIRECTIONS`) whose cells do not and whose line is clear of walls, keeping
-## to the side it turned last; with none free it walks on as it would. It has no pathfinder: this is
+## stand on and walk to (`in_harm`, `harm_exit`: `evade` walks there; with none, evade wants nothing
+## and it fights or walks as it would). Still in it `HARM_GIVE_UP` seconds on, it looks for no way
+## out until it is clear of it, so no way it cannot walk holds it for ever. Every step it walks, it
+## probes the cells along its move (every cell to `HARM_PROBE` ahead, past the cell it stands in)
+## and, if one harms, turns to the nearest of the eight ways (`AISight.DIRECTIONS`) whose cells do
+## not, whose line is clear of walls and whose end its body can stand on, keeping to the side it
+## turned last; with none free it walks on as it would. It has no pathfinder: this is
 ## steering, beside `AISight.detour`.
 ## **The aim lock** (boss plan OB14, decision 26): with the profile's `aim_lock` above 0 its aim
 ## stops following the target once the cast it winds up has no more than that left in Spells
@@ -122,6 +125,9 @@ const HARM_PROBE: float = 24.0
 const HARM_LOOK: float = 32.0
 const HARM_EXIT_LOOK: float = 64.0
 const HARM_SIDE_KEEP: float = 2.0
+## Seconds it may stand in harmful cover looking for a way out: then it stops looking until it is
+## clear of it (the Old Broom by a wall in the cobwebs walked at a way out for ever, 2026-11-29).
+const HARM_GIVE_UP: float = 3.0
 ## Turns (boss plan OB14): how many foes it remembers aiming at, and when.
 const TURN_MEMORY: int = 8
 ## Pixels past a target's own ground a walk at it heads for (`_walk_goal`): a wall cell and more.
@@ -168,6 +174,8 @@ var threat_away: Vector2 = Vector2.ZERO
 ## (Vector2.INF for none in sight).
 var in_harm: bool = false
 var harm_exit: Vector2 = Vector2.INF
+## When (its `clock`) it last stood clear of harmful cover: its stay in it is counted from there.
+var harm_clear_at: float = 0.0
 ## Seconds since a hit it still remembers (counting down from HURT_MEMORY; 0 for none).
 var hurt_left: float = 0.0
 ## Its health as a fraction of the most (1 without Health).
@@ -318,6 +326,7 @@ func reset() -> void:
 	_decide_now = true
 	in_harm = false
 	harm_exit = Vector2.INF
+	harm_clear_at = clock
 	_steer_side = 0.0
 	behaviour = null
 	_clear_plan()
@@ -781,15 +790,18 @@ func _perceive_threat() -> void:
 ## stand on and walk to in a line (`harm_exit`, `AISight.stand_clear` and `walk_clear`; on a tie the
 ## first in row order, the topmost). A cell by a wall whose middle its body cannot reach is no exit:
 ## a big body in cobwebs in a corner would walk into the wall for ever, keener than any fight
-## (`evade`). With no exit it stands in it and fights.
+## (`evade`). In it longer than HARM_GIVE_UP, none: it fights or walks as it would.
 func _perceive_harm() -> void:
 	in_harm = false
 	harm_exit = Vector2.INF
 	var at: Vector2 = actor.place()
 	var sight: CoverSight = look_harm(HARM_EXIT_LOOK)
 	if not sight.harms(at):
+		harm_clear_at = clock
 		return
 	in_harm = true
+	if clock - harm_clear_at > HARM_GIVE_UP:
+		return
 	var radius: float = actor.wall_radius()
 	var best: float = INF
 	for y in range(sight.origin.y, sight.origin.y + sight.rows):
@@ -1121,7 +1133,8 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 			score += HARM_SIDE_KEEP
 		if score <= best_score or not _clear_of_harm(sight, at, other):
 			continue
-		if AISight.line_clear(actor.projectiles, at, at + other * HARM_PROBE):
+		var end: Vector2 = at + other * HARM_PROBE
+		if AISight.line_clear(actor.projectiles, at, end) and AISight.stand_clear(actor.projectiles, end, actor.wall_radius()):
 			best_score = score
 			best = other
 	if best == Vector2.ZERO:

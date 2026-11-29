@@ -81,11 +81,12 @@ const FLAG_FALLING: int = 16
 ## (equality only, never an identity: N5). The body table's other columns follow the bodies (C1):
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_node", &"velocities", &"radii", &"body_flags"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
-## it (`Actor.set_state_position`); a row of an id not open is empty (`rebuild_derived`).
-const DERIVED_BY_BODY: Array[StringName] = [&"places"]
+## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
+## saved as that member (C6e); a row of an id not open is empty (`rebuild_derived`).
+const DERIVED_BY_BODY: Array[StringName] = [&"places", &"velocities"]
 
 var _open: PackedByteArray = PackedByteArray()
 var _team: PackedInt32Array = PackedInt32Array()

@@ -484,7 +484,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 				# On whole cells: the places' squares and rectangles' edges met exactly.
 				point = (point / 16.0).round() * 16.0
 			bodies[at].set_place(point)
-		check(grid.find_places(actors.nodes(), ids, count, projectiles, native), "the native pass runs")
+		check(grid.find_places(actors.nodes(), ids, count, actors.places, projectiles, native), "the native pass runs")
 		var rooms: Array[int] = []
 		for body in bodies:
 			rooms.append(body.room)
@@ -506,7 +506,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 	var kept: Node = bodies[0].projectiles
 	bodies[0].projectiles = other
 	bodies[0].room = 77
-	check(grid.find_places(actors.nodes(), ids, count, projectiles, native), "the native pass runs")
+	check(grid.find_places(actors.nodes(), ids, count, actors.places, projectiles, native), "the native pass runs")
 	check_equal(native[ids.find(bodies[0].id)], RoomGrid.ASK_GDSCRIPT, "another manager's body is left to GDScript")
 	check_equal(bodies[0].room, 77, "and its room is untouched")
 	# Played through `wake` with the module on and off: the same places awake, the same bodies asleep,

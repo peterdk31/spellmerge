@@ -67,7 +67,7 @@ func test_each_chases_into_a_wizard_and_hurts_it_by_touch() -> void:
 	for data in _swarmers():
 		var world := AiFixture.new(root)
 		var wizard: Actor = world.players[0]
-		wizard.position = Vector2(60.0, 0.0)
+		Actor.set_local_place_of(wizard, Vector2(60.0, 0.0))
 		var body: Actor = world.enemy(data.scene, data, Vector2.ZERO)
 		check(body.caster == null, "%s: no caster" % data.id)
 		var start: int = wizard.health.health

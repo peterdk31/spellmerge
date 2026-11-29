@@ -92,7 +92,7 @@ func revive(reviver: int, health: float = REVIVE_HEALTH) -> bool:
 	if actor.events != null:
 		actor.events.player_revived.emit(seat(), reviver)
 		# The moment's look is content's (S6, item 13).
-		actor.events.cue_shown.emit(actor.id, REVIVE_CUE, actor.global_position, Vector2.ZERO, 0.0, Color.WHITE, 0)
+		actor.events.cue_shown.emit(actor.id, REVIVE_CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 	return true
 
 

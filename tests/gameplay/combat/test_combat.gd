@@ -78,7 +78,7 @@ func _setup(player_count: int = 0, with_projectiles: bool = false) -> void:
 		wizard.spells = spells
 		wizard.projectiles = projectiles
 		wizard.actors = actors
-		wizard.position = Vector2(1000.0 * index, 1000.0)
+		Actor.set_local_place_of(wizard, Vector2(1000.0 * index, 1000.0))
 		root.add_child(wizard)
 		wizard.ticking = false
 		players.append(wizard)
@@ -98,7 +98,7 @@ func _profile(tag: int, amount: int, knockback: float = 0.0) -> void:
 ## A plain body registered in Combat as an enemy, freed after the test.
 func _enemy(health: float, at: Vector2 = Vector2.ZERO, contact: int = 0) -> Node2D:
 	var enemy := own(Node2D.new()) as Node2D
-	enemy.position = at
+	Actor.set_local_place_of(enemy, at)
 	combat.register_actor(enemy, health, 10.0, contact)
 	return enemy
 
@@ -357,7 +357,7 @@ func test_contact_compares_the_bodies_not_the_feet() -> void:
 	_setup(1)
 	combat.register_actor(players[0], 1, 8.0, 0, BODY)
 	var enemy: Node2D = _stranger()
-	enemy.position = players[0].position + Vector2(0.0, -29.0)
+	Actor.set_local_place_of(enemy, players[0].position + Vector2(0.0, -29.0))
 	combat.register_actor(enemy, 5, 10.0, 2)
 	_run(1)
 	check_equal(players[0].health.health, players[0].health.max_health - 2, "contact when the wizard's body touches the enemy (17 px, though the origins are 29 apart)")
@@ -566,7 +566,7 @@ func _wizard_at_the_body() -> Actor:
 	projectiles.events = bus
 	_profile(9, 1)
 	var wizard: Actor = players[0]
-	wizard.position = Vector2(100.0, 0.0)
+	Actor.set_local_place_of(wizard, Vector2(100.0, 0.0))
 	combat.register_actor(wizard, 1, 8.0, 0, BODY)
 	return wizard
 
@@ -584,7 +584,7 @@ func _enemy_at_the_body() -> Node2D:
 	_profile(9, 1)
 	var enemy: Node2D = _stranger()
 	root.add_child(enemy)
-	enemy.position = Vector2(100.0, 0.0)
+	Actor.set_local_place_of(enemy, Vector2(100.0, 0.0))
 	combat.register_actor(enemy, 5, 11.0, 0, BODY)
 	return enemy
 

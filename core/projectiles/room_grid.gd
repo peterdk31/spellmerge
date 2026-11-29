@@ -582,13 +582,14 @@ func _work_out_whole() -> void:
 ## Every open body's place made current in one native call (sim-native SN2, Flow's room life: the
 ## twin is `RoomLife.gd_find_places`): for each of the first `count` actor ids in `ids`, the body whose
 ## instance id `nodes` keeps there (the actor table's `nodes()`), its `room` set where it stands
-## (`place_at`) when it keeps the manager `projectiles`, and `places[n]` its `room` after (NO_PLACE for
+## (`place_at` of its row of the body table, `rows`: the actor table's `places`, perf plan C6d)
+## when it keeps the manager `projectiles`, and `places[n]` its `room` after (NO_PLACE for
 ## no body; ASK_GDSCRIPT for one of another manager). False when nothing was done (no native module,
 ## or arrays the kernel refused): the caller runs its twin.
-func find_places(nodes: PackedInt64Array, ids: PackedInt32Array, count: int, projectiles: Object, places: PackedInt32Array) -> bool:
+func find_places(nodes: PackedInt64Array, ids: PackedInt32Array, count: int, rows: PackedVector2Array, projectiles: Object, places: PackedInt32Array) -> bool:
 	if not WallSlide.native_on():
 		return false
-	return WallSlide.places(nodes, ids, count, projectiles, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL, _bounds.position, places)
+	return WallSlide.places(nodes, ids, count, rows, projectiles, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL, _bounds.position, places)
 
 
 ## The place `point` is in (the first whose rectangle holds it), or NO_PLACE.

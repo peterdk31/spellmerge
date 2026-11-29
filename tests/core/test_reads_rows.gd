@@ -6,7 +6,11 @@ extends "res://tests/support/suite.gd"
 ## `ActorLook`) draw, and may. The body's own script reads its node only where the row is set from it
 ## or shown on it (ALLOWED), and where only the drawing asks (its looks' screen checks).
 
-const FOLDERS: Array[String] = ["res://gameplay/ai", "res://gameplay/actor"]
+const FOLDERS: Array[String] = [
+	"res://gameplay/ai", "res://gameplay/actor", "res://core/actors", "res://core/projectiles", "res://core/spells",
+	"res://gameplay/items", "res://gameplay/combat", "res://gameplay/flow", "res://gameplay/coop", "res://gameplay/rewards",
+	"res://gameplay/cover", "res://gameplay/player",
+]
 ## What reads a node's place in the world.
 const NODE_READS: Array[String] = ["global_position", "get_global_position", "global_transform", "to_global"]
 ## The functions of a script that may read its node's place, by script.
@@ -17,7 +21,15 @@ const ALLOWED: Dictionary[String, Array] = {
 		# The drawing's: whether its looks are on screen.
 		"step_looks_due", "gd_looks_due", "_on_screen",
 	],
+	# The table's own lookups: an actor's row, else a plain node's place (perf plan C6d).
+	"res://core/actors/actors.gd": ["place_of", "place_of_key"],
+	"res://core/projectiles/projectile_manager.gd": ["place_of"],
+	# The targets' refresh reads the rows written out, a plain node's place where there is none.
+	"res://core/projectiles/projectile_targets.gd": ["_place", "_refresh_targets"],
 }
+## Reads of a place that are no body's, allowed wherever they are: Flow's world (its pieces are laid
+## under it), a wall's shape.
+const NOT_BODIES: Array[String] = ["world.to_global(", "shape_node.global_transform"]
 
 
 func test_no_simulation_script_reads_a_nodes_place() -> void:
@@ -44,6 +56,8 @@ func test_no_simulation_script_reads_a_nodes_place() -> void:
 				line = line.substr(0, comment)
 			if allowed.has(in_func):
 				continue
+			for other: String in NOT_BODIES:
+				line = line.replace(other, "")
 			for read: String in NODE_READS:
 				check(not line.contains(read), "%s:%d (%s) reads a node's place (%s): read the body's row, Actor.place() or Actor.place_of(node)" % [path, at + 1, in_func, read])
 

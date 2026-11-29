@@ -699,7 +699,7 @@ func _register_hit(slot: int, target: int, at: Vector2) -> void:
 		# the centre to the rim by when in its step the shot met the target, so what a stuck shot
 		# fires from inside (a nova) hit all or half of its ring by chance. Only a straight shot
 		# has such a line: an orbit (on its circle) and a still shot stick where they are.
-		var centre: Vector2 = (node as Node2D).global_position
+		var centre: Vector2 = pm.place_of(node as Node2D)
 		var stick_at: Vector2 = at
 		if _motion[slot] == Manager.MOTION_STRAIGHT and not _vel[slot].is_zero_approx():
 			stick_at = at + heading * heading.dot(centre - at)

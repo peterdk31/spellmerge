@@ -337,7 +337,7 @@ func _zaps_due(at: int, near: int) -> void:
 			_bm_due_count[at] -= 1
 			if not gone:
 				# In reach: at its hit circle; just out of it: where it stands.
-				_zap(at, _zap_centres[k] if k >= 0 and k < near else body.global_position)
+				_zap(at, _zap_centres[k] if k >= 0 and k < near else kit.projectiles.place_of(body))
 			continue
 		n += 1
 

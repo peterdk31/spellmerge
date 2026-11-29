@@ -73,7 +73,7 @@ func _passes(radius: float, cards: Array[StringName], aside: float, spell_scale:
 	var centre: Vector2 = dasher.global_position + dasher.body_offset
 	var target: Actor = _target(Vector2(0.0, 400.0))
 	# The target's hurt circle sits at its feet + its offset: put that circle `aside` off the way.
-	target.global_position = centre + Vector2(40.0, aside) - _hurtbox(target).offset
+	target.set_place(centre + Vector2(40.0, aside) - _hurtbox(target).offset)
 	check(dasher.caster.cast(0), "it dashes")
 	_walk(30)
 	var hurt: bool = _hurt(target)
@@ -120,9 +120,9 @@ func test_only_its_front_half_strikes() -> void:
 	_walk(1)
 	var centre: Vector2 = dasher.global_position + dasher.body_offset
 	var behind: Actor = _target(Vector2(0.0, 400.0))
-	behind.global_position = centre + Vector2(-20.0, 0.0) - _hurtbox(behind).offset
+	Actor.set_place_of(behind, centre + Vector2(-20.0, 0.0) - _hurtbox(behind).offset)
 	var beside: Actor = _target(Vector2(0.0, 500.0))
-	beside.global_position = centre + Vector2(6.0, 28.0) - _hurtbox(beside).offset
+	Actor.set_place_of(beside, centre + Vector2(6.0, 28.0) - _hurtbox(beside).offset)
 	check(dasher.caster.cast(0), "it dashes")
 	_walk(30)
 	check(not _hurt(behind), "a body wholly behind its middle as it sets off (well inside 26 px) is not struck")

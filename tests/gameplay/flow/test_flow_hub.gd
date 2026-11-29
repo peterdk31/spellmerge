@@ -91,7 +91,7 @@ func _last() -> Vector3i:
 func _place(seat: int, on: bool) -> void:
 	var centre: Vector2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).get_center()
 	var wizard := flow.get_wizard(seat)
-	wizard.position = centre + Vector2(-24.0 + 16.0 * seat, 8.0) if on else centre + Vector2(0.0, 160.0)
+	Actor.set_local_place_of(wizard, centre + Vector2(-24.0 + 16.0 * seat, 8.0) if on else centre + Vector2(0.0, 160.0))
 
 
 ## The next physics step starts: the frames service sends a run's start the game asked for.
@@ -635,7 +635,7 @@ func test_a_won_run_from_the_stone_goes_back_to_the_hub() -> void:
 	check(flow.life.has(0, RoomLife.CLEARED), "cleared")
 	check(flow.gates.portal_room == 0, "the portal home opens")
 	for seat in 2:
-		flow.get_wizard(seat).global_position = flow.gates.portal_area.get_center()
+		Actor.set_place_of(flow.get_wizard(seat), flow.gates.portal_area.get_center())
 	_tick()
 	_home()
 	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
@@ -823,14 +823,14 @@ func test_the_seats_on_the_altar_are_told_as_they_change() -> void:
 	_tick()
 	told.clear()
 	var altar: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_PARTY_ALTAR)
-	flow.get_wizard(2).position = altar.get_center()
+	Actor.set_local_place_of(flow.get_wizard(2), altar.get_center())
 	_tick()
 	_tick()
 	check_equal(told, [0b0100] as Array[int], "seat 2's wizard steps on it: told once, by its seat")
-	flow.get_wizard(0).position = altar.position + Vector2(4.0, 4.0)
+	Actor.set_local_place_of(flow.get_wizard(0), altar.position + Vector2(4.0, 4.0))
 	_tick()
 	check_equal(told.back(), 0b0101, "both")
-	flow.get_wizard(2).position = altar.end + Vector2(8.0, 8.0)
+	Actor.set_local_place_of(flow.get_wizard(2), altar.end + Vector2(8.0, 8.0))
 	_tick()
 	check_equal(told.back(), 0b0001, "one steps off")
 	_place(0, true)
@@ -848,7 +848,7 @@ func test_the_hub_asked_for_in_the_hub_starts_anew() -> void:
 	_start([0, 1])
 	_tick()
 	var before: Vector2 = flow.get_wizard(1).position
-	flow.get_wizard(1).position = before + Vector2(64.0, 0.0)
+	Actor.set_local_place_of(flow.get_wizard(1), before + Vector2(64.0, 0.0))
 	var first: Node = flow.get_wizard(1)
 	events.emit_signal("hub_requested", 0)
 	_tick()
@@ -997,7 +997,7 @@ func test_the_rack_lies_in_the_hub_and_a_takes_it_along() -> void:
 	check(rack != null, "the Wild star among it")
 	check_equal([rack.stack.kind, rack.stack.id, rack.title], [ItemKinds.STAFF, &"star", "Wild star"], "the Wild star")
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.position = rack.at + Vector2(6.0, 0.0)
+	Actor.set_local_place_of(wizard, rack.at + Vector2(6.0, 0.0))
 	items.call("step", DT)
 	check_equal(items.call("near_of", 0), rack.number, "in reach of the wizard by it")
 	events.call("apply_command", &"item_take_requested", [0, rack.number])
@@ -1024,7 +1024,7 @@ func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_the_rack_again
 	_start([0, 1])
 	var rack: GroundItem = _wild_star(items)
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.position = rack.at
+	Actor.set_local_place_of(wizard, rack.at)
 	events.call("apply_command", &"item_take_requested", [0, rack.number])
 	check(_wild_star(items) == null, "the Wild star taken")
 	# A machine joins: the hub is recorded anew, its start sent once the header is written.
@@ -1045,7 +1045,7 @@ func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_the_rack_again
 	# A run's end: the party back in the hub finds the rack again.
 	_start([0])
 	rack = _wild_star(items)
-	(flow.get_wizard(0) as Actor).position = rack.at
+	Actor.set_local_place_of((flow.get_wizard(0) as Actor), rack.at)
 	events.call("apply_command", &"item_take_requested", [0, rack.number])
 	_place(0, true)
 	_tick()

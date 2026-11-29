@@ -335,7 +335,7 @@ func _pass_bodies() -> void:
 				_rest(body, now + SpellLimits.PORTAL_REST)
 				_shown(gate, centres[n], going)
 				if kit.events != null:
-					kit.events.target_move_requested.emit(_pt_actor[at], body, body.global_position + moved_by)
+					kit.events.target_move_requested.emit(_pt_actor[at], body, kit.projectiles.place_of(body) + moved_by)
 				_shown(to, out_at, way)
 				_infuse_body(_pt_spell[at], _pt_actor[at], body)
 

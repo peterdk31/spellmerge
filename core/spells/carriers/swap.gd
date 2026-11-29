@@ -26,7 +26,7 @@ func on_hit(spell: CompiledSpell, tag: int, actor: int, target: Node, _position:
 	if node == null:
 		return
 	# Where the target stood, read before it is moved: a body moves the moment it hears the request.
-	var there: Vector2 = node.global_position
+	var there: Vector2 = kit.projectiles.place_of(node)
 	var from: Vector2 = kit.projectiles.get_anchor(body) if body >= 0 else kit.projectiles.get_position_of(moved)
 	if not from.is_finite() or not may_trade(kit.projectiles.grid(), from, there):
 		return

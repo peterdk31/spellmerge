@@ -365,7 +365,7 @@ func _siphon_struck(caster: int, target: Node, tag: int) -> void:
 		_refund(caster, SpellTag.staff_of(tag), refund)
 		var body := target as Node2D
 		if body != null and is_instance_valid(body):
-			_show_siphon(spell, caster, body.global_position)
+			_show_siphon(spell, caster, rt.projectiles.place_of(body))
 
 
 func _refund(actor: int, staff: int, amount: float) -> void:

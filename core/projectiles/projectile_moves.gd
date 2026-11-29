@@ -397,7 +397,7 @@ func _pass_stuck(list: PackedInt32Array, first: int, count: int, _delta: float) 
 			_pos[slot] = _prev[slot]
 			_state[slot] = Manager.S_EXPIRE
 			continue
-		_pos[slot] = (node as Node2D).global_position + _stuck_off[slot]
+		_pos[slot] = pm.place_of(node as Node2D) + _stuck_off[slot]
 		_state[slot] = Manager.S_STUCK
 
 

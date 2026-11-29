@@ -126,7 +126,7 @@ func _zaps_due(slot: int, spell: CompiledSpell, near: int) -> void:
 		if gone or k < 0 or k >= near or _clock >= _rec_due_at[first + n]:
 			if not gone:
 				# In reach: at its hit circle; just out of it: where it stands.
-				_zap(slot, spell, _zap_centres[k] if k >= 0 and k < near else body.global_position)
+				_zap(slot, spell, _zap_centres[k] if k >= 0 and k < near else rt.projectiles.place_of(body))
 			# Take it off the list: the last one fills its place.
 			var last: int = first + _rec_due_count[slot] - 1
 			_rec_due_body[first + n] = _rec_due_body[last]

@@ -203,7 +203,7 @@ func test_a_split_starts_as_the_picture_it_splits_from() -> void:
 	# B walks east; the first frame with views, each is the world camera's picture.
 	var frames: int = 0
 	while _split.views.count == 0 and frames < 2000:
-		b.global_position += Vector2(6.0, 0.0)
+		Actor.set_place_of(b, b.global_position + Vector2(6.0, 0.0))
 		_frame()
 		frames += 1
 	check_equal(_split.views.count, 2, "walked apart: two views")
@@ -240,7 +240,7 @@ func test_a_merge_ends_on_the_one_picture_and_only_the_divider_shrinks() -> void
 	var frames: int = 0
 	while _split.views.count > 0 and frames < 4000:
 		var to: Vector2 = _rooms[2] + Vector2(48.0, 0.0) - b.global_position
-		b.global_position += to.limit_length(6.0)
+		Actor.set_place_of(b, b.global_position + to.limit_length(6.0))
 		_frame()
 		frames += 1
 		for view in _split.views.count:

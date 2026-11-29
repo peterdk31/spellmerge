@@ -172,7 +172,7 @@ func test_a_reader_gone_between_others_keeps_the_rest_followed() -> void:
 	_readers.release(second)
 	second.queue_free()
 	first.z_index = 10
-	third.position = Vector2(9.0, 0.0)
+	Actor.set_local_place_of(third, Vector2(9.0, 0.0))
 	fourth.modulate = Color(0.0, 1.0, 0.0, 1.0)
 	for told: CanvasItem in [first, third, fourth]:
 		ViewReadersScript.mark_changed(told)
@@ -182,7 +182,7 @@ func test_a_reader_gone_between_others_keeps_the_rest_followed() -> void:
 	check_equal((_readers.copy_of(third, 2) as Node2D).position, Vector2(9.0, 0.0), "the third's too")
 	check_equal((_readers.copy_of(fourth, 3) as CanvasItem).modulate, Color(0.0, 1.0, 0.0, 1.0), "and the fourth's")
 	# Set back to what an item showed before: followed again, not mistaken for another's.
-	third.position = Vector2.ZERO
+	Actor.set_local_place_of(third, Vector2.ZERO)
 	ViewReadersScript.mark_changed(third)
 	_follow(4)
 	check_equal((_readers.copy_of(third, 3) as Node2D).position, Vector2.ZERO, "the third's back in place")

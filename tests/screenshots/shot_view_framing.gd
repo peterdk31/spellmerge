@@ -42,10 +42,10 @@ func take() -> void:
 	var east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
 	# A sign rising as the wizard comes near (a row a frame at 12 fps, lit as it rises).
 	wizard.global_position = east - Vector2(400.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(60)
 	wizard.global_position = east - Vector2(24.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(2)
 	var rising: Array[Image] = []
 	for stage in 8:
@@ -57,13 +57,13 @@ func take() -> void:
 	rise_strip.resize(rise_strip.get_width() * 2, rise_strip.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	save(rise_strip, "framing_sign_rises")
 	wizard.global_position = east - Vector2(24.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(60)
 	await shot("framing_void_signs")
 	# The antechamber's sealed fight: the camera stays on the wizard, a marker points at an imp out of view.
 	var west_room: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
 	wizard.global_position = west_room - Vector2(40.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(120)
 	var grid: RoomGrid = root.get_node("Projectiles").call("grid") as RoomGrid
 	if not grid.is_sealed(1):
@@ -86,7 +86,7 @@ func take() -> void:
 			else:
 				imp.global_position = room.end - Vector2(150.0, 150.0)
 	wizard.global_position = room.end - Vector2(56.0, 56.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(90)
 	var markers: Object = feel.call("foe_markers") as Object
 	if markers == null or int(markers.get("count")) == 0:
@@ -101,10 +101,10 @@ func take() -> void:
 	# The court entered: its black opens by shrinking blocks, a stage a frame at 12 fps.
 	var court: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST)
 	wizard.global_position = court - Vector2(40.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	await settle(60)
 	wizard.global_position = court + Vector2(24.0, 0.0)
-	second.global_position = wizard.global_position + Vector2(12.0, 0.0)
+	Actor.set_place_of(second, wizard.global_position + Vector2(12.0, 0.0))
 	var frames: Array[Image] = []
 	for stage in 6:
 		frames.append(crop_round(await grab(), on_screen(court + Vector2(150.0, 110.0)), Vector2i(80, 60)))
@@ -115,7 +115,7 @@ func take() -> void:
 	save(strip, "framing_dark_opens")
 	# Split: the second seat stays in the court, the first goes back to its fight; the far imp's
 	# marker sits in the first seat's own cell.
-	second.global_position = court + Vector2(300.0, 0.0)
+	Actor.set_place_of(second, court + Vector2(300.0, 0.0))
 	wizard.global_position = room.end - Vector2(56.0, 56.0)
 	await settle(240)
 	var split: Object = feel.get("split_screen")

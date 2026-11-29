@@ -172,7 +172,7 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	_check_each_view_reads_its_own(light, 3)
 	# The third view's copy takes this frame's grid (the review's: it once took last frame's, a cell off
 	# for a frame as the view moved): the view moved, one draw's `follow`, its numbers the grid's own.
-	third.global_position += Vector2(37.0, 23.0)
+	Actor.set_place_of(third, third.global_position + Vector2(37.0, 23.0))
 	_frames(1)
 	light.follow()
 	var third_copy: CanvasItem = light.readers.copy_of(before, 2)

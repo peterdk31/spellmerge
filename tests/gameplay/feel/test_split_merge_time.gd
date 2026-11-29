@@ -321,7 +321,7 @@ func test_no_flicker_at_the_fit() -> void:
 	check(not _split.split, "together: one picture")
 	var frames: int = 0
 	while not _split.split and frames < 2000:
-		b.global_position += Vector2(PACE * FRAME, 0.0)
+		Actor.set_place_of(b, b.global_position + Vector2(PACE * FRAME, 0.0))
 		_frame()
 		frames += 1
 	check(_split.split, "walked apart: split")
@@ -329,7 +329,7 @@ func test_no_flicker_at_the_fit() -> void:
 	var changes: int = 0
 	var was: bool = _split.split
 	for i in 300:
-		b.global_position = edge + Vector2(6.0 * sin(float(i) * 0.4), 0.0)
+		Actor.set_place_of(b, edge + Vector2(6.0 * sin(float(i) * 0.4), 0.0))
 		_frame()
 		if _split.split != was:
 			changes += 1
@@ -339,7 +339,7 @@ func test_no_flicker_at_the_fit() -> void:
 	var unsplit_at: int = -1
 	frames = 0
 	while (_split.split or _split.views.count > 0) and frames < 2000:
-		b.global_position += Vector2(-PACE * FRAME, 0.0)
+		Actor.set_place_of(b, b.global_position + Vector2(-PACE * FRAME, 0.0))
 		_frame()
 		frames += 1
 		if not _split.split and unsplit_at < 0:
@@ -366,7 +366,7 @@ func test_no_flicker_at_join_reach() -> void:
 	check(_split.views.view_of_seat(0) != _split.views.view_of_seat(1), "apart: a view each")
 	var frames: int = 0
 	while _split.views.count != 2 and frames < 2000:
-		b.global_position += Vector2(-PACE * FRAME, 0.0)
+		Actor.set_place_of(b, b.global_position + Vector2(-PACE * FRAME, 0.0))
 		_frame()
 		frames += 1
 	check_equal(_split.views.count, 2, "joined: the pair's view and the far one's")
@@ -421,7 +421,7 @@ func test_a_landed_view_given_a_new_target_eases_onto_it() -> void:
 	var landed: int = -1
 	var frames: int = 0
 	while landed < 0 and frames < 2000:
-		b.global_position += (a.global_position + Vector2(48.0, 0.0) - b.global_position).limit_length(PACE * FRAME)
+		Actor.set_place_of(b, b.global_position + (a.global_position + Vector2(48.0, 0.0) - b.global_position).limit_length(PACE * FRAME))
 		_frame()
 		frames += 1
 		for view in _split.views.count:

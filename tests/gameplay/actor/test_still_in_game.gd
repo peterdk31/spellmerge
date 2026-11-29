@@ -50,7 +50,7 @@ func test_the_tick_skips_still_props_and_steps_a_driven_one() -> void:
 	# A move by hand is never sent to the systems: its Caster's step, which would send it, never runs.
 	var moved: Actor = props[2]
 	var sent: Vector2 = moved.caster.get(&"_placed_feet")
-	moved.position += Vector2(4.0, 0.0)
+	Actor.set_local_place_of(moved, moved.position + Vector2(4.0, 0.0))
 	for i in 3:
 		tick.run(TickScript.DT)
 	check_equal(moved.caster.get(&"_placed_feet"), sent, "the Tick did not step it")

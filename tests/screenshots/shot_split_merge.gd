@@ -41,8 +41,8 @@ func take() -> void:
 	if a == null or b == null:
 		fail("no wizards")
 		return
-	a.global_position = west - Vector2(120.0, 0.0)
-	b.global_position = east + Vector2(120.0, 0.0)
+	Actor.set_place_of(a, west - Vector2(120.0, 0.0))
+	Actor.set_place_of(b, east + Vector2(120.0, 0.0))
 	await settle(150)
 	var camera: Object = (feel.get("split_screen") as Object).get("camera")
 	if not bool(camera.get("split")):
@@ -57,7 +57,7 @@ func take() -> void:
 	while frames.size() < COUNT and frame < 3000:
 		frame += 1
 		var to: Vector2 = a.global_position + Vector2(48.0, 0.0) - b.global_position
-		b.global_position += to.limit_length(STEP)
+		Actor.set_place_of(b, b.global_position + to.limit_length(STEP))
 		if started < 0 and not bool(camera.get("split")):
 			started = frame
 		if started >= 0 and (frame - started) % EVERY == 0:

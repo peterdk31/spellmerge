@@ -151,7 +151,7 @@ func _relic_handed_on(dropper: Actor, taker: Actor, id: StringName) -> void:
 	if row == null or not row.stack.is_recharging():
 		fail("the relic does not lie recharging")
 		return
-	taker.global_position = row.at
+	Actor.set_place_of(taker, row.at)
 	await settle(2)
 	items.call("take", taker.id, row.number)
 	await settle(20)

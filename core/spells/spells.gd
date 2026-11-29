@@ -648,7 +648,9 @@ func find_services() -> void:
 ## The registry to read cards and looks from: the one handed in (`registry`), else the `Registry`
 ## autoload found as the area was ready.
 func registry_node() -> Node:
-	return registry if registry != null else _found_registry
+	if registry != null:
+		return registry
+	return _found_registry if _found_registry != null and is_instance_valid(_found_registry) else null
 
 
 ## Publishes the infusion table (every infusion's colour by its look layer, `InfusionTable`) for the

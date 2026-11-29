@@ -2,9 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The actor table's body table (perf plan change 2, C1 and C6, docs/milestones/perf-plan.md;
 ## core/actors/README.md, "The body table"): `places` is the state of where each body stands (C6),
 ## written by every move (`Actor.set_place`), and each node is put where its row says after the tick
-## (`Actor.show_places`); `velocities`, `radii` and `body_flags` follow the nodes. Each body writes
-## its row when its id opens, after its own tick, as the bodies' step starts (every open body's
-## velocity, `Tick`) and after a restore; a closed id's row is empty. Checked on a real Tick stepping
+## (`Actor.show_places`); `velocities` is the state of its velocity (C6e, `Actor.velocity` over its
+## row); `radii` and `body_flags` follow the nodes. Each body writes its row when its id opens and
+## after a restore; a closed id's row is empty. Checked on a real Tick stepping
 ## the bodies, through moves, a body put somewhere from outside, spawns, downs, falls, deaths, a new
 ## size, and a snapshot taken and restored from the rows.
 

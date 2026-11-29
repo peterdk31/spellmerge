@@ -509,6 +509,39 @@ Each is measured on `tick_hash.gd` (1 to 4 players) and both crowds.
 - **Views called from the tick:** 207 events, of which 116 have listeners in Feel, the HUD or audio. About 85 of those are the simulation's own (casts, hits, cues, statuses, deaths, rooms; the rest are settings and menus). Their handlers run inside the tick today. On a thread they would run off the main thread, so change 4 needs them queued to the frame. Change 3's hit table already does that for the hits.
 - **Areas whose state is still on nodes:** every body's components (Mover, Caster, Health, Hurtbox and the rest are `Node`s holding script state, read and written in the tick); Combat's plain bodies; Flow's world, rooms and their pieces (built and freed in the tick); Entities' decoys (pooled bodies). Spells and the projectile manager keep their state in arrays already, but for their batch nodes.
 
+**Change 4 started (2026-11-29, the owner's go): one area a PR, each to no node work in the tick.**
+
+- **The guard (T4-0):**
+  - `tests/core/test_tick_nodes.gd` counts each simulation area's scripts for four kinds of node work, outside lifecycle functions and looks: tree changes, node lookups, drawn-property sets and transform reads. Each area is held to a budget, today's count. A PR lowers its area's budgets, to 0 when it is done, and the test keeps them there.
+  - `tests/core/test_tick_nodes_game.gd` counts the tree's changes a recorded game's steps make (seed 11, two fighter bots, 300 ticks), by the area of the node's script: today the actor kit 41 (bodies, looks and components made in play) and the AI 6 (decoys).
+- **Today's budgets** [tree, lookups, props, transforms]:
+
+  | Area | Budget |
+  |---|---|
+  | core/actors | [0, 0, 0, 2] |
+  | core/projectiles | [2, 2, 3, 4] |
+  | core/spells | [0, 6, 0, 0] |
+  | gameplay/actor | [14, 18, 0, 28] |
+  | gameplay/ai | [11, 11, 0, 0] |
+  | gameplay/combat | [2, 2, 0, 0] |
+  | gameplay/coop | [0, 1, 0, 0] |
+  | gameplay/flow | [25, 12, 1, 16] |
+  | gameplay/player | [0, 5, 0, 0] |
+  | every other area | 0 |
+
+- **The order:** small areas first, each PR standing alone. The views and the thread come last, with the desktop's frame measured at each step.
+  1. **T4-1, Coop and Player:** their node lookups become references kept at setup or asked of the actor table.
+  2. **T4-2, core/spells:** its lookups.
+  3. **T4-3, Combat:** its plain bodies' tree changes and lookups.
+  4. **T4-4, core/actors and the row setters:** the parent's transform read once a tick, not at each move.
+  5. **T4-5, core/projectiles:** the batch nodes made outside the steps, and its drawn properties set in the frame.
+  6. **T4-6, the AI:** decoys pooled without leaving the tree (shown or hidden from the view), and its lookups.
+  7. **T4-7, the actor kit:** looks and components made in play queued to the frame, its lookups kept at setup, and its transform reads.
+  8. **T4-8, Flow:** rooms, bodies and the world built and freed outside the steps (queued to the frame, the tick naming them by id), its lookups and its world's transform.
+  9. **T4-9, the views' handlers out of the tick:** the about 85 simulation events Feel, the HUD and audio hear, queued to the frame as change 3's hit table does for hits.
+  10. **T4-10:** the view's copy, double-buffered.
+  11. **T4-11:** the tick on its own thread, on the desktop.
+
 ### 3. Hits as one batch a tick, Feel's hit looks in its frame
 
 **Evidence.**

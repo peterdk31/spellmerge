@@ -368,6 +368,19 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 		return out.size()
 	var end: Vector2 = to if to.is_finite() else point
 	_query_ready()
+	# Round a point, in C++ when the module is loaded (a zap's look, every other step for every zap
+	# shot: in a crowd its cells hold the whole crowd); -1 when `centres` must grow (here, as ever), -2
+	# when the kernel refused the grid. `_gd_targets_near` stays the reference (test_targets_near.gd).
+	if end == point and not keep and pm._kernel != null and pm._kernel_near:
+		var found: int = pm._kernel.call(&"targets_near", pm, point, radius, layers, team, out, centres, radii)
+		if found >= 0:
+			return found
+	return _gd_targets_near(point, end, radius, layers, team, out, centres, radii, keep)
+
+
+## `targets_near`'s search in GDScript (`point` to `end`, `out` cleared unless `keep`): the native
+## kernel's reference (`ShotKernel.targets_near`, round a point) and the search along a line.
+func _gd_targets_near(point: Vector2, end: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array, keep: bool) -> int:
 	var cells: Vector4i = _query_cells((point + end) * 0.5, radius + point.distance_to(end) * 0.5)
 	for y in range(cells.y, cells.w + 1):
 		for x in range(cells.x, cells.z + 1):

@@ -67,13 +67,21 @@ vec4 arc(vec2 uv) {
 	// It burns out from the ends inwards as it fades.
 	bool kept = hash(floor(p.x), 0.0, 62.0) > a * 1.3 - 0.3;
 
-	// The bolt: its bends round the pixel.
+	// The bolt: its bends round the pixel, each bend worked out once. A bend is at most
+	// round(1.8 x amp) across (`bend`: sway and jitter each within a half), and nothing of the bolt
+	// shows 10 or more pixels off it (its widest glow), so a pixel further across (with a pixel to
+	// spare) skips it.
 	float dist = 1.0e9;
-	float k = floor(p.x / SEG);
-	for (int j = -1; j <= 1; j++) {
-		float i = k + float(j);
-		if (i >= 0.0 && i < n) {
-			dist = min(dist, seg_dist(p, bend(i, n, len, jf, amp), bend(i + 1.0, n, len, jf, amp)));
+	if (abs(p.y) < 1.8 * amp + 11.0) {
+		float k = floor(p.x / SEG);
+		vec2 b0 = bend(k - 1.0, n, len, jf, amp);
+		for (int j = -1; j <= 1; j++) {
+			float i = k + float(j);
+			vec2 b1 = bend(i + 1.0, n, len, jf, amp);
+			if (i >= 0.0 && i < n) {
+				dist = min(dist, seg_dist(p, b0, b1));
+			}
+			b0 = b1;
 		}
 	}
 
@@ -86,10 +94,15 @@ vec4 arc(vec2 uv) {
 				continue;
 			}
 			vec2 from = bend(1.0 + floor(hash(fb, jf, 71.0) * max(n - 2.0, 1.0) * 0.8), n, len, jf, amp);
+			float reach = min(len * (0.18 + 0.22 * hash(fb, jf, 74.0)), 26.0);
+			// Its points are within its reach, 2.5 across and a rounding of `from`, and a fork shows
+			// nothing 4 or more pixels off it (its glow): a pixel further away skips it.
+			if (length(p - from) >= reach + 3.5 + 4.0) {
+				continue;
+			}
 			float turn = (hash(fb, jf, 72.0) < 0.5 ? -1.0 : 1.0) * (0.45 + 0.6 * hash(fb, jf, 73.0));
 			vec2 way = vec2(cos(turn), sin(turn));
 			vec2 across = vec2(-way.y, way.x);
-			float reach = min(len * (0.18 + 0.22 * hash(fb, jf, 74.0)), 26.0);
 			vec2 q0 = from;
 			for (int s = 1; s <= 3; s++) {
 				vec2 q1 = round(from + way * reach * float(s) / 3.0 + across * (hash(fb * 5.0 + float(s), jf, 75.0) - 0.5) * 5.0);
@@ -108,7 +121,9 @@ vec4 arc(vec2 uv) {
 	bool star_corner = flash > 0.0 && abs(abs(to_end.x) - abs(to_end.y)) < 1.0 && star <= 1.5 + flash;
 	bool spark = false;
 	bool spark_tail = false;
-	if (a < 0.85) {
+	// A spark flies under 28 pixels a second for at most 0.85 of its life: a pixel further from
+	// the end than that (and its own size) is none.
+	if (a < 0.85 && length(to_end) < 26.0) {
 		for (int s = 0; s < SPARKS; s++) {
 			float fs = float(s);
 			// Most fly on past the end, a few back.

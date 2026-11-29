@@ -15,6 +15,7 @@
 #pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
@@ -71,6 +72,14 @@ public:
 	// shape overlaps the circle, by distance to its centre, skipping rows `skip` and `skip_also`, the
 	// world's and, with a `team`, that team's; -1 for none. The grid must be ready (`_query_ready`).
 	int64_t nearest_target(Object *manager, const Vector2 &point, double radius, int64_t layers, int64_t skip, int64_t skip_also, int64_t team);
+	// `targets_near`'s search round a point (targets_near.cpp; a zap's look): the foes of `team` on
+	// `layers` whose hit shape overlaps the circle into `out`, their centres and sizes into `centres`
+	// and `radii` in place; how many, -1 when they would not fit (GDScript grows them and searches).
+	// The grid must be ready (`_query_ready`).
+	int64_t targets_near(Object *manager, const Vector2 &point, double radius, int64_t layers, int64_t team, Array out, const PackedVector2Array &centres,
+			const PackedFloat32Array &radii);
+	// At the module's end, from `free_names` (targets_near.cpp's names).
+	static void free_near_names();
 	// `ProjectileRays.ray_walks`: many beams' rays between their hits, each as `ray_points` walks it
 	// (no event), from ray `from` on; returns the first it hands back to GDScript, or `rays`.
 	int64_t ray_walks(Object *manager, int64_t from, int64_t rays, const PackedInt32Array &actors, const PackedVector2Array &points, const PackedInt32Array &offsets,

@@ -62,7 +62,7 @@ Its code is split by job; its state is not. `projectile_manager.gd` holds every 
 | Job | Script | What |
 |---|---|---|
 | rows | `projectile_rows.gd` | a shot's row written at spawn, the batch spawn, the cap's drop |
-| targets | `projectile_targets.gd` | registered bodies, their grid, `nearest_target`, `targets_in` |
+| targets | `projectile_targets.gd` | registered bodies, their grid, `nearest_target`, `targets_near` (round a point in the native kernel: a zap's look), `targets_in` |
 | moves | `projectile_moves.gd` | the common and trail passes, behaviour lists and passes, orbits, homing |
 | hits | `projectile_hits.gd` | the hit pass, the hit test, the targets a shot remembers, the merged hits (sent as rows of the hit table) |
 | walls | `projectile_walls.gd` | wall bodies, solid shots, what a shot does at a wall |

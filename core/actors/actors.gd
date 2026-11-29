@@ -361,7 +361,8 @@ func place_of(node: Node2D) -> Vector2:
 func place_of_key(key: int, node: Node2D) -> Vector2:
 	if key > 0:
 		var id: int = key % ACTORS
-		if _birth[id] * ACTORS + id == key and _open[id] != 0 and _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
+		# The node that holds the id is the body (a closed id's row is empty: no FLAG_BODY).
+		if _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
 			return places[id]
 	return node.global_position
 

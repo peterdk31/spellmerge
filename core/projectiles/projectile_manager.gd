@@ -3612,7 +3612,8 @@ func target_owner_of(node: Node) -> int:
 ## Where `node` stands (global, room pixels): an actor's row of the body table (`Actors.place_of`,
 ## perf plan C6d), else its node's; its node's with no actor table.
 func place_of(node: Node2D) -> Vector2:
-	return actors.place_of(node) if actors != null else node.global_position
+	var table: ActorsScript = actor_table()
+	return table.place_of(node) if table != null else node.global_position
 
 
 ## Where the hit shape of the registered target `node` is centred now (its node's place and offset),

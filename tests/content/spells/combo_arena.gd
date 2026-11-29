@@ -118,7 +118,7 @@ func _init(root: Node) -> void:
 func add_imp(at: Vector2, health: float = IMP_HEALTH, offset: Vector2 = Vector2.ZERO) -> Node2D:
 	var imp := _own(Node2D.new()) as Node2D
 	_root.add_child(imp)
-	imp.global_position = at
+	Actor.set_place_of(imp, at)
 	combat.register_actor(imp, health, IMP_RADIUS, 0, offset)
 	if cover != null:
 		# An actor of the table, so the floor's statuses and strikes reach it.
@@ -151,7 +151,7 @@ func add_guard(player: int, at: Vector2) -> Node2D:
 	var guard := _own(Guard.new()) as Guard
 	guard.actor_id = player
 	_root.add_child(guard)
-	guard.global_position = at
+	Actor.set_place_of(guard, at)
 	combat.register_actor(guard, IMP_HEALTH, IMP_RADIUS)
 	# The actor's node, as an Actor sets its own: what its spells start on and spare (`Spells._launch`).
 	projectiles.actors.set_node(player, guard)
@@ -206,7 +206,7 @@ func answer_moves() -> void:
 		projectiles.set_anchor(player, _casters[player])
 		for body: Node2D in bodies:
 			if (body as Guard).actor_id == player:
-				body.global_position = _casters[player]
+				Actor.set_place_of(body, _casters[player])
 		bus.caster_move_finished.emit(player, mode, _casters[player], tag, walled and mode == &"dash"))
 
 
@@ -228,7 +228,7 @@ func add_entities() -> void:
 func add_mate(at: Vector2, player: int) -> Node2D:
 	var mate := _own(Node2D.new()) as Node2D
 	_root.add_child(mate)
-	mate.global_position = at
+	Actor.set_place_of(mate, at)
 	projectiles.add_target(mate, IMP_RADIUS, ManagerScript.LAYER_PLAYER, player)
 	return mate
 
@@ -290,7 +290,7 @@ func run(seconds: float) -> void:
 		if pushable:
 			for imp in imps:
 				if is_instance_valid(imp):
-					imp.global_position += combat.consume_knockback(imp, STEP) * STEP
+					Actor.set_place_of(imp, imp.global_position + combat.consume_knockback(imp, STEP) * STEP)
 		time += STEP
 		peak_shots = maxi(peak_shots, projectiles.get_count())
 

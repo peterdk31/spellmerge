@@ -16,6 +16,9 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
 OGG = b"OggS" + b"\0" * 32
 CFG = config.load()
 CONTRIBUTOR, BOT, OWNER = "someone", CFG.bot.login, CFG.owner.login
+# The smallest headers of the native module's libraries (smbot.rules, _is_platform_library).
+ELF_SO = b"\x7fELF\2\1\1" + b"\0" * 9 + b"\3\0\x3e\0" + b"\0" * 44
+PE_DLL = b"MZ" + b"\0" * 58 + (0x40).to_bytes(4, "little") + b"PE\0\0\x64\x86" + b"\0" * 16 + (0x2000).to_bytes(2, "little") + b"\0" * 8
 
 
 def banned(text: str, path: str = "content/spells/x.gd") -> list[str]:
@@ -410,11 +413,52 @@ class RepoTest(unittest.TestCase):
 
     def test_native_types_only_in_native(self) -> None:
         self.write("core/spells/fast.cpp", "int x = 1;\n")
-        self.write("native/bin/libspellmerge.so", b"\x7fELF\0\0\0\0")
         self.commit()
         found = self.check(BOT)
         self.assertIn(("file-type", "error", "core/spells/fast.cpp"), found)
-        self.assertIn(("binary", "error", "native/bin/libspellmerge.so"), found)
+
+    def test_the_native_modules_libraries_are_committed_in_native_bin_only(self) -> None:
+        # The owner's decision of 2026-11-29: native/bin/ holds the module's built libraries.
+        self.write("native/bin/libspellmerge.linux.template_release.x86_64.so", ELF_SO)
+        self.write("native/bin/libspellmerge.windows.template_release.x86_64.dll", PE_DLL)
+        self.write("native/bin/libspellmerge.web.template_release.wasm32.wasm", b"\0asm\1\0\0\0" + b"\0" * 64)
+        self.write("native/bin/sources.sha256", "0" * 64 + "\n")
+        self.write("native/spellmerge.gdextension",
+                   '; Written by ci/build/native.sh.\n[configuration]\n\nentry_symbol = "spellmerge_library_init"\n'
+                   'compatibility_minimum = "4.7"\nreloadable = false\n\n[libraries]\n\n'
+                   'linux.x86_64 = "res://native/bin/libspellmerge.linux.template_release.x86_64.so"\n')
+        self.commit()
+        found = self.check(BOT)
+        self.assertEqual([f for f in found if f[2].startswith("native/")], [])
+
+    def test_no_other_binary_and_no_fake_library(self) -> None:
+        so, dll = "native/bin/libspellmerge.linux.template_release.x86_64.so", "native/bin/libspellmerge.windows.template_release.x86_64.dll"
+        self.write(so, b"#!/bin/sh\nrm -rf /\n")
+        self.write(dll, b"MZ\x90\0" + b"\0" * 64)  # no PE header: an .exe renamed or a fake
+        self.write("native/bin/payload.so", ELF_SO)
+        self.write("native/bin/sub/libspellmerge.linux.template_release.x86_64.so", ELF_SO)
+        self.write("core/spells/fast.so", ELF_SO)
+        self.write("native/spellmerge.gdextension",
+                   '[libraries]\nlinux.x86_64 = "res://native/bin/libspellmerge.linux.template_release.x86_64.so"\n'
+                   'linux.arm64 = "../../addons/evil/libevil.so"\n')
+        self.commit()
+        found = self.check(BOT)
+        self.assertIn(("binary", "error", so), found)
+        self.assertIn(("binary", "error", dll), found)
+        self.assertIn(("file-type", "error", "native/bin/payload.so"), found)
+        self.assertIn(("file-type", "error", "native/bin/sub/libspellmerge.linux.template_release.x86_64.so"), found)
+        self.assertIn(("file-type", "error", "core/spells/fast.so"), found)
+        self.assertIn(("banned-api", "error", "native/spellmerge.gdextension"), found)
+
+    def test_a_native_library_over_the_limit_fails(self) -> None:
+        self.assertTrue(rules.check_native_lib("native/bin/libspellmerge.linux.template_release.x86_64.so",
+                                               ELF_SO + b"\0" * rules.NATIVE_LIB_LIMIT))
+
+    def test_a_contributor_commits_no_native_library(self) -> None:
+        self.write("native/bin/libspellmerge.linux.template_release.x86_64.so", ELF_SO)
+        self.commit()
+        found = self.check(CONTRIBUTOR)
+        self.assertTrue([f for f in found if f[2] == "native/bin/libspellmerge.linux.template_release.x86_64.so"])
 
     def test_compute_shaders_are_claudes_only_and_only_for_drawing(self) -> None:
         # The desktop builds' compute shaders (the owner, 2026-11-22): core/ and gameplay/feel/ only.

@@ -2,3 +2,6 @@
 
 *.png binary
 *.ogg binary
+*.so binary
+*.dll binary
+*.wasm binary

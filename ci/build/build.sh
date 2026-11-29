@@ -19,8 +19,10 @@
 #                                 --web is --only web.
 #   ci/build/build.sh --quick     import and editor smoke test only (for development)
 #
-# Every mode first builds the native module (ci/build/native.sh: Linux for --quick, Linux and the
-# web for --web, all three for a full build) and fails without it; the exports are checked for it.
+# Every mode first checks the committed native module (Linux for --quick, Linux and the web for
+# --web, all three for a full build): its libraries in native/bin/ and the stamp of the sources
+# they were built from (ci/build/native_stamp.sh), and fails without them; NATIVE_BUILD=1 builds
+# them from source first (ci/build/native.sh). The exports are checked for it.
 # NATIVE=0 leaves it out, for local builds only. Every mode also puts the pinned WebRTC extension in
 # addons/webrtc_native/ (ci/build/webrtc.sh), for the editor, the tests and the desktop exports.
 #   ci/build/build.sh --quick --tests   the same, then every tests/**/test_*.gd unit test and every card's own test (content/**/test_*.gd)
@@ -136,10 +138,11 @@ setup_godot() {
   "$GODOT" --version
 }
 
-# The native module (native/README.md): every build has it (owner, 2026-11-02). It is built from
-# source for the platforms this run needs, before the import, so the editor, the tests and the
-# exports load it; a platform that does not build fails the run (Windows needs MinGW-w64, see
-# ci/build/native.sh). The tests that compare it with the GDScript must then find it
+# The native module (native/README.md): every build has it (owner, 2026-11-02). Its libraries are
+# committed (owner, 2026-11-29): the platforms this run needs must be in native/bin/, built from the
+# sources native/ holds now (the stamp, ci/build/native_stamp.sh), before the import, so the
+# editor, the tests and the exports load them; NATIVE_BUILD=1 builds them first (Windows needs
+# MinGW-w64, see ci/build/native.sh). The tests that compare it with the GDScript must then find it
 # (SPELLMERGE_NATIVE=required), and the exports are checked for it (`check_native_export`).
 # NATIVE=0 builds without it, for a local look at the GDScript only; CI never sets it.
 declare -A NATIVE_LIBS=(
@@ -151,16 +154,33 @@ setup_native() { # setup_native <platform...>
   if [[ "${NATIVE:-1}" == 0 ]]; then
     [[ -z "${CI:-}" ]] || { echo "::error::NATIVE=0 is for local builds only: every CI build has the native module"; exit 1; }
     step "Native module: off (NATIVE=0, local only)"
-    rm -f native/spellmerge.gdextension
+    # The .gdextension is committed: set aside for this run only, and put back when it ends.
+    if [[ -f native/spellmerge.gdextension ]]; then
+      mv native/spellmerge.gdextension native/spellmerge.gdextension.off
+      trap 'mv -f native/spellmerge.gdextension.off native/spellmerge.gdextension' EXIT
+    fi
     return
   fi
-  rm -f native/spellmerge.gdextension
-  step "Native module ($*)"
-  ci/build/native.sh "$@" || { echo "::error::the native module did not build (ci/build/native.sh $*)"; exit 1; }
+  [[ -f native/spellmerge.gdextension.off && ! -f native/spellmerge.gdextension ]] \
+    && mv native/spellmerge.gdextension.off native/spellmerge.gdextension
+  # The libraries are committed (the owner's decision of 2026-11-29); NATIVE_BUILD=1 builds them
+  # here from source first, for whoever changes the module's C++ and commits what it builds.
+  if [[ "${NATIVE_BUILD:-0}" == 1 ]]; then
+    step "Native module: built ($*)"
+    ci/build/native.sh "$@" || { echo "::error::the native module did not build (ci/build/native.sh $*)"; exit 1; }
+  else
+    step "Native module: the committed libraries ($*)"
+  fi
   local platform
   for platform in "$@"; do
-    [[ -f "${NATIVE_LIBS[$platform]}" ]] || { echo "::error::no native library for $platform (${NATIVE_LIBS[$platform]})"; exit 1; }
+    [[ -f "${NATIVE_LIBS[$platform]}" ]] || { echo "::error::no native library for $platform (${NATIVE_LIBS[$platform]}): run ci/build/native.sh linux web windows and commit native/bin/"; exit 1; }
   done
+  local stamp; stamp=$(ci/build/native_stamp.sh)
+  [[ "$(head -1 native/bin/sources.sha256 2>/dev/null)" == "$stamp" ]] \
+    && tail -n +2 native/bin/sources.sha256 | sha256sum --check --quiet --strict - || {
+    echo "::error::the committed native libraries were built from other sources than native/ holds now: run ci/build/native.sh linux web windows and commit native/bin/ and native/spellmerge.gdextension"
+    exit 1
+  }
   grep -q '^linux' native/spellmerge.gdextension && export SPELLMERGE_NATIVE=required
   return 0
 }

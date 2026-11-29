@@ -63,6 +63,45 @@ func test_one_sound_has_at_most_its_voices_and_the_oldest_starts_again() -> void
 	check(first >= 0, "the first played")
 
 
+## The middle of the picture the voices hear from (the root's, which these tests do not move).
+func _middle() -> Vector2:
+	var view: Viewport = audio.get_viewport()
+	return view.get_canvas_transform().affine_inverse() * (view.get_visible_rect().size * 0.5)
+
+
+func test_a_sound_once_a_frame_starts_one_voice_a_frame_from_the_loudest() -> void:
+	book.know([&"crack", &"knock"])
+	audio.voices.once_a_frame[&"crack"] = true
+	var middle: Vector2 = _middle()
+	var far: Vector2 = middle + Vector2(600.0, 0.0)
+	var first: int = audio.play(&"crack", far, -6.0)
+	var started: int = audio.voices.started
+	# The same frame: a quieter one changes nothing, a nearer one and a louder one take the voice.
+	check_equal(audio.play(&"crack", far + Vector2(200.0, 0.0), -6.0), first, "a second start in the frame is the frame's voice")
+	var player: AudioStreamPlayer2D = audio.voices.player(first) as AudioStreamPlayer2D
+	check(player.global_position.is_equal_approx(far), "a start heard less (further off) leaves it where it was")
+	check_equal(audio.play(&"crack", middle + Vector2(10.0, 0.0), -6.0, AudioScript.BUS_SFX, 0.8), first, "a nearer start is the frame's voice too")
+	check(player.global_position.is_equal_approx(middle + Vector2(10.0, 0.0)) and is_equal_approx(player.pitch_scale, 0.8), "and plays from it, at its pitch")
+	audio.play(&"crack", middle + Vector2(10.0, 0.0), -12.0)
+	check_equal(player.volume_db, -6.0, "a quieter start at the same place leaves its volume")
+	audio.play(&"crack", middle + Vector2(40.0, 0.0), 0.0)
+	check(is_equal_approx(player.volume_db, 0.0) and player.global_position.is_equal_approx(middle + Vector2(40.0, 0.0)), "a louder one, a little further, is heard louder: it takes the voice")
+	check_equal(audio.voices.started, started, "no voice was started again in the frame")
+	check_equal(audio.voices.voices_of(&"crack"), 1, "one voice plays the sound")
+	check(audio.play(&"knock") != first and audio.play(&"knock") != first, "another sound starts as often as it is played")
+	# The next frame, a start is a voice of its own again, up to PER_SOUND.
+	for frame in AudioScript.PER_SOUND + 1:
+		audio.step_world(0.01)
+		audio.play(&"crack", middle, 0.0)
+		audio.play(&"crack", middle, 0.0)
+	check_equal(audio.voices.voices_of(&"crack"), AudioScript.PER_SOUND, "a frame later it starts again, PER_SOUND voices at most")
+
+
+func test_the_zap_crack_starts_once_a_frame() -> void:
+	check(audio.voices.once_a_frame.has(&"zap_crack"), "the world's voices start the zap's crack once a frame (the owner, 2026-11-29)")
+	check(not audio.over.once_a_frame.has(&"zap_crack") and audio.voices.once_a_frame.size() == AudioScript.ONCE_A_FRAME.size(), "and only the sounds Audio names")
+
+
 func test_a_long_sound_is_not_cut_short_while_a_voice_is_done() -> void:
 	book.know_as(&"splinter", book.long)
 	book.know_as(&"tick", SoundBook.wav(80, false))

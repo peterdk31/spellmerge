@@ -2,6 +2,10 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-11-29: the zap's lightning may differ a little by driver, for speed (owner)
+
+- **The owner** (2026-11-29, "Faster", on #1030's question): an arc's forks and sparks are worked out once a vertex rather than once a pixel (`shot_arc.gdshader`'s `fork_points` and `spark_points`), accepting that they may land differently by driver. The vertex stage's `sin` can give other bits than the fragment stage's, and the hashes built on it flip: on llvmpipe some forks leave the bolt from another bend and a few spark pixels move (18,223 pixels in 12 of 22 pictures against the look before). It is the same lightning, drawn by the same rules, and it is the same every run on one machine. The bolt itself is still worked out a pixel, as before.
+
 ## 2026-11-29: the zap's crack starts once a frame (owner)
 
 - **The owner** (2026-11-29, on #1024's question): yes to capping the zap's overlapping cracks, saving CPU with a sound that is the same to the ear. Every zap and every spark started `zap_crack`, about five starts a frame with four players' fans of zap bolts. Each start set up a voice (its stream, bus, volume, pitch and place) for about 30 µs, and past `Audio.PER_SOUND` (3) it only restarted the oldest of the crack's voices.

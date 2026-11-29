@@ -658,7 +658,7 @@ func move(delta: float) -> void:
 	var holes: bool = grid != null and grid.has_holes()
 	var crossed: bool = mover.crossing != Vector2.ZERO
 	var found: int = 0
-	var place: int = RoomGrid.NO_PLACE
+	var walked_room: int = RoomGrid.NO_PLACE
 	if grid != null:
 		# The slides, the holes at its end and the place it ends in, in one call (`RoomGrid.walk_place`:
 		# sim-native SN1, perf plan C2). Whether it passes mouths is only asked where the room has some:
@@ -667,7 +667,7 @@ func move(delta: float) -> void:
 		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN)
 		to = Vector2(walked.x, walked.y)
 		found = int(walked.z)
-		place = int(walked.w)
+		walked_room = int(walked.w)
 	mover.crossing = Vector2.ZERO
 	set_place(to)
 	if to != unhindered:
@@ -678,7 +678,7 @@ func move(delta: float) -> void:
 		_check_ground(crossed, found)
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
-		room = place
+		room = walked_room
 	else:
 		# Something since put it elsewhere (a boss on the nearest ground), or its node's place reads back
 		# other than it was set (a parent's transform): asked where it is now.

@@ -35,6 +35,10 @@ func test_no_simulation_script_reads_a_nodes_place() -> void:
 			var found: RegExMatch = func_line.search(line)
 			if found != null:
 				in_func = found.get_string(2)
+			elif not line.is_empty() and not line.begins_with("\t") and not line.begins_with("#"):
+				# A line at the top level (a member, a constant) is in no function.
+				in_func = ""
+
 			var comment: int = line.find("#")
 			if comment >= 0:
 				line = line.substr(0, comment)

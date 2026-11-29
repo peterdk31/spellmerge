@@ -331,11 +331,12 @@ Vector3 BodyKernel::walk(const PackedByteArray &walls, const PackedByteArray &wa
 	return Vector3(to.x, to.y, (real_t)found);
 }
 
-bool BodyKernel::places(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, Object *projectiles, const Array &rects,
+bool BodyKernel::places(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &rows, Object *projectiles, const Array &rects,
 		const PackedByteArray &cells, const PackedByteArray &over, const PackedByteArray &mixed, const PackedByteArray &touched, int64_t w,
 		int64_t h, double cell, const Vector2 &origin, const PackedInt32Array &places) const {
 	ERR_FAIL_COND_V_MSG(!_ready, false, "BodyKernel: configure it first");
 	ERR_FAIL_COND_V_MSG(count > ids.size() || count > places.size(), false, "BodyKernel.places: the ids or the places are fewer than count");
+	ERR_FAIL_COND_V_MSG(rows.size() < nodes.size(), false, "BodyKernel.places: the body table's places are fewer than its nodes");
 	const int64_t n_rects = rects.size();
 	ERR_FAIL_COND_V_MSG(n_rects > 0 && (over.size() < n_rects || cells.size() < w * h || mixed.size() < w * h || touched.size() < w * h), false,
 			"BodyKernel.places: the places' grids are smaller than they say");
@@ -374,7 +375,7 @@ bool BodyKernel::places(const PackedInt64Array &nodes, const PackedInt32Array &i
 			continue;
 		}
 		const auto box = [&boxes](int64_t i) -> const Rect2 & { return boxes[(size_t)i]; };
-		const int64_t place = (!none && n_rects > 0) ? place_at(box, n_rects, cells.ptr(), over.ptr(), mixed.ptr(), touched.ptr(), w, h, cell, origin, body->get_global_position()) : NO_PLACE;
+		const int64_t place = (!none && n_rects > 0) ? place_at(box, n_rects, cells.ptr(), over.ptr(), mixed.ptr(), touched.ptr(), w, h, cell, origin, rows[at]) : NO_PLACE;
 		if (place != (int64_t)room) {
 			body->set(ROOM, place);
 		}
@@ -449,7 +450,7 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("walk", "walls", "walk", "ground", "holes", "w", "h", "cell", "origin", "flags", "mask", "from", "motion", "crossed",
 								 "radius", "reach"),
 			&BodyKernel::walk);
-	ClassDB::bind_method(D_METHOD("places", "nodes", "ids", "count", "projectiles", "rects", "cells", "over", "mixed", "touched", "w", "h", "cell", "origin",
+	ClassDB::bind_method(D_METHOD("places", "nodes", "ids", "count", "rows", "projectiles", "rects", "cells", "over", "mixed", "touched", "w", "h", "cell", "origin",
 								 "places"),
 			&BodyKernel::places);
 	ClassDB::bind_method(D_METHOD("walk_place", "walls", "walk", "ground", "holes", "w", "h", "cell", "origin", "flags", "mask", "from", "motion",

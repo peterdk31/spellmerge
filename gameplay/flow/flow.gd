@@ -1556,7 +1556,7 @@ func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> v
 	if mode == MODE_RUN:
 		_scale_for(caller.room)
 	var at_spawns: bool = entry.at == EnemyAdds.At.SPAWNS and not spawns.is_empty()
-	var centre: Vector2 = world.to_local(caller.global_position)
+	var centre: Vector2 = world.to_local(Actor.place_of(caller))
 	var reach: float = caller.hurtbox.outer_radius() if caller.hurtbox != null else caller.wall_radius()
 	var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
 	var radius: float = _body_radius_of(data)
@@ -2009,7 +2009,7 @@ func _enter_biome_room(room: int) -> void:
 		for wizard: Node2D in _wizards:
 			var actor := wizard as Actor if is_instance_valid(wizard) else null
 			if actor != null and actor.room == room and not actor.is_down():
-				events.cue_shown.emit(actor.id, ROOM_START_CUE, actor.global_position, Vector2.ZERO, 0.0, Color.WHITE, 0)
+				events.cue_shown.emit(actor.id, ROOM_START_CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 	_check_biome_room(room)
 	_open_biome_boss_intro(stood)
 

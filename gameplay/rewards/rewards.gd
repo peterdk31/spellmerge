@@ -816,7 +816,7 @@ func _find_takers() -> void:
 		var body := actors.node_of(id) as Actor
 		if body != null and not body.is_down():
 			_takers |= 1 << seat
-			_taker_at[seat] = body.global_position
+			_taker_at[seat] = body.place()
 
 
 ## Seat `seat`'s coin stack changed by `amount` (a fall takes no more than it holds): its wizard's

@@ -104,8 +104,8 @@ static func way_hit(walls: PackedByteArray, ground: PackedByteArray, w: int, h: 
 
 ## The native module's `BodyKernel.places` (sim-native SN2): every open body's place made current,
 ## `RoomGrid.find_places`', which calls it only while `native_on()`.
-static func places(nodes: PackedInt64Array, ids: PackedInt32Array, count: int, projectiles: Object, rects: Array[Rect2], cells: PackedByteArray, over: PackedByteArray, mixed: PackedByteArray, touched: PackedByteArray, w: int, h: int, cell: float, origin: Vector2, out: PackedInt32Array) -> bool:
-	return _kernel.call(&"places", nodes, ids, count, projectiles, rects, cells, over, mixed, touched, w, h, cell, origin, out)
+static func places(nodes: PackedInt64Array, ids: PackedInt32Array, count: int, rows: PackedVector2Array, projectiles: Object, rects: Array[Rect2], cells: PackedByteArray, over: PackedByteArray, mixed: PackedByteArray, touched: PackedByteArray, w: int, h: int, cell: float, origin: Vector2, out: PackedInt32Array) -> bool:
+	return _kernel.call(&"places", nodes, ids, count, rows, projectiles, rects, cells, over, mixed, touched, w, h, cell, origin, out)
 
 
 ## `slide` in GDScript: the reference the native kernel mirrors, and the fallback without it.

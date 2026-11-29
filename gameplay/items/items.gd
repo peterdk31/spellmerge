@@ -143,7 +143,7 @@ func step(delta: float) -> void:
 		var body: Actor = _holder(actors.actor_of_seat(seat)) if actors != null else null
 		if body != null and not body.is_down():
 			_walk_over(body)
-			var at: int = PickupRule.nearest(_rows, body.global_position)
+			var at: int = PickupRule.nearest(_rows, body.place())
 			if at >= 0:
 				found = _rows[at].number
 		_set_near(seat, found)
@@ -175,7 +175,7 @@ func take(actor: int, item: int) -> Take:
 	if body == null or body.is_down():
 		return Take.NO_HOLDER
 	var row: GroundItem = _rows[at]
-	if not PickupRule.in_reach(body.global_position, row.at):
+	if not PickupRule.in_reach(body.place(), row.at):
 		return Take.OUT_OF_REACH
 	if not PickupRule.take(body.inventory, row.stack):
 		return Take.NO_ROOM
@@ -333,7 +333,7 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 	var body := actors.node_of(actor) as Node2D if actors != null else null
 	if body == null or stack == null:
 		return
-	var feet: Vector2 = body.global_position
+	var feet: Vector2 = Actor.place_of(body)
 	var next: int = PickupRule.nearest(_rows, feet)
 	lay(stack, drop_spot(feet, _rows[next].at if next >= 0 else Vector2.INF))
 	# Not walked over by its dropper till its feet leave it (a drop at the feet when all is blocked);
@@ -387,7 +387,7 @@ func _holder(actor: int) -> Actor:
 ## `body` takes every coin its feet are over (`PickupRule.walked_over`) it has room for; a coin
 ## waiting for it to step off is free of that once its feet are away.
 func _walk_over(body: Actor) -> void:
-	var feet: Vector2 = body.global_position
+	var feet: Vector2 = Actor.place_of(body)
 	for row: GroundItem in _rows:
 		if row.waits_for == body.id and feet.distance_squared_to(row.at) > PickupRule.WALK_REACH * PickupRule.WALK_REACH:
 			row.waits_for = ActorsScript.NONE

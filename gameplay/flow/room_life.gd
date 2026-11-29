@@ -134,7 +134,7 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
 		_places.resize(count)
 	# Every body's place made current and kept for the second pass, in one native call when the
 	# module is loaded (sim-native SN2, `RoomGrid.find_places`), else `gd_find_places`.
-	if projectiles == null or not projectiles.grid().find_places(table.nodes(), _ids, count, projectiles, _places):
+	if projectiles == null or not projectiles.grid().find_places(table.nodes(), _ids, count, table.places, projectiles, _places):
 		gd_find_places(table, count)
 	# Each place awake while a body that acts is in it, asked of the bodies in id order; a place
 	# already awake is not asked again (`keeps_awake` changes nothing). Asked after every body's

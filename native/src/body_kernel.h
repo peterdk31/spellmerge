@@ -90,11 +90,11 @@ public:
 	// whose instance id `nodes` keeps there; one in the tree that keeps `projectiles` (the manager whose
 	// grid this is) has its `room` set to the place it stands in (`RoomGrid.place_at` on
 	// the places: `rects`, the PLACE_CELL squares' `cells`, `over`, `mixed`, `touched`, `w` by `h` from
-	// `origin`), and `places[n]` is its `room` after; a missing body's is NO_PLACE (-1), and one of another manager is
+	// `origin`; where it stands is its row of the body table, `rows[at]`, perf plan C6d), and `places[n]` is its `room` after; a missing body's is NO_PLACE (-1), and one of another manager is
 	// left to GDScript (-2, `RoomLife.ASK_GDSCRIPT`). `places` is the
 	// caller's array, sized, written in place.
 	// False, with nothing written, when the arrays do not fit: the caller runs the GDScript.
-	bool places(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, Object *projectiles, const Array &rects,
+	bool places(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &rows, Object *projectiles, const Array &rects,
 			const PackedByteArray &cells, const PackedByteArray &over, const PackedByteArray &mixed, const PackedByteArray &touched, int64_t w,
 			int64_t h, double cell, const Vector2 &origin, const PackedInt32Array &places) const;
 

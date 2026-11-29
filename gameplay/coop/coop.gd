@@ -225,7 +225,7 @@ func _nearest_reviver(body: Node2D) -> int:
 		var teammate: DownedScript = _downs[at]
 		if teammate == null or not teammate.stands():
 			continue
-		var distance: float = other.global_position.distance_to(body.global_position)
+		var distance: float = Actor.place_of(other).distance_to(Actor.place_of(body))
 		if distance <= best_distance:
 			best_distance = distance
 			best = teammate.seat()

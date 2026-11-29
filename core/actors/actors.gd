@@ -345,6 +345,27 @@ func id_of_key(key: int) -> int:
 	return id if key_of(id) == key else NONE
 
 
+## Where `node` stands (global, room pixels): its row of the body table when it is the body an open
+## id keeps (`places`, the state, perf plan C6), else its node's place (a plain body, a node no
+## actor is). What the simulation's areas in `core/` read a body's place by (perf plan C6d); the
+## actor kit and the areas of `gameplay/` read `Actor.place()` / `Actor.place_of`.
+func place_of(node: Node2D) -> Vector2:
+	var id: Variant = node.get(&"id")
+	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < ACTORS and _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
+		return places[id]
+	return node.global_position
+
+
+## `place_of` by the actor key `key` (`key_of`) the caller keeps with `node` (the projectile
+## manager's targets): no property read of the node.
+func place_of_key(key: int, node: Node2D) -> Vector2:
+	if key > 0:
+		var id: int = key % ACTORS
+		if _birth[id] * ACTORS + id == key and _open[id] != 0 and _node[id] == node.get_instance_id() and body_flags[id] & FLAG_BODY != 0:
+			return places[id]
+	return node.global_position
+
+
 ## A run starts (`Tick.begin_run`, after every area that frees bodies): the births count from 0
 ## again, so a run's keys are the same whatever ran before it in the game. Every body of the last
 ## run has closed its id by now (it left the tree, or its area's `begin_run` freed it); an id still

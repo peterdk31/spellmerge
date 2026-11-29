@@ -169,7 +169,7 @@ func touches_target(node: Node, point: Vector2, radius: float) -> bool:
 	var body: Node2D = _targets[at] as Node2D
 	if body == null or not body.is_inside_tree():
 		return false
-	return HitShape.gap(point - (body.global_position + _target_offset[at]), _target_half[at]) <= _target_radius[at] + radius
+	return HitShape.gap(point - (_place(at, body) + _target_offset[at]), _target_half[at]) <= _target_radius[at] + radius
 
 
 ## The shot in `slot` does not hit `node` (the body it started on: its caster's own, or the body whose
@@ -193,8 +193,14 @@ func exclude(slot: int, node: Node) -> void:
 		var body: Node2D = _targets[at] as Node2D
 		if body == null or not body.is_inside_tree():
 			return
-		var off: float = HitShape.gap(_pos[slot] - (body.global_position + _target_offset[at]), _target_half[at]) - _radius[slot] - _target_radius[at]
+		var off: float = HitShape.gap(_pos[slot] - (_place(at, body) + _target_offset[at]), _target_half[at]) - _radius[slot] - _target_radius[at]
 		_skip_near[slot] = (off if off > 0.0 and is_finite(off) else 0.0) + Manager.SPARE_DRIFT
+
+
+## Where target row `at`'s body `body` stands: its row of the body table when it is an actor's
+## (`Actors.place_of_key`, perf plan C6d), else its node's.
+func _place(at: int, body: Node2D) -> Vector2:
+	return pm.actors.place_of_key(_target_key[at], body) if pm.actors != null else body.global_position
 
 
 ## The registered target whose key is `key` (`key_of`), or null: none, or no longer registered.
@@ -274,7 +280,7 @@ func _refresh_targets() -> void:
 			_target_next[i] = -1
 			i += 1
 			continue
-		var centre: Vector2 = node.global_position + _target_offset[i]
+		var centre: Vector2 = _place(i, node) + _target_offset[i]
 		_target_pos[i] = centre
 		var cell: int = clampi(floori((centre.y - grid_y) / Manager.GRID_CELL), 0, last_y) * width + clampi(floori((centre.x - grid_x) / Manager.GRID_CELL), 0, last_x)
 		_target_next[i] = _cell_head[cell]

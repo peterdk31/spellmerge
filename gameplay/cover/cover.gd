@@ -466,7 +466,7 @@ func _affect_bodies(delta: float) -> void:
 				harmed += 1
 			continue
 		var left: float = _harm_left[old] - delta if kept else 0.0
-		var at: Vector2 = body.global_position
+		var at: Vector2 = Actor.place_of(body)
 		# The cell it stands in when that gives something (`room_at`'s room; a room none of whose cells
 		# harms now gives nothing, whatever cell it stands in), read from the room's `_gives`.
 		var number: int = -1

@@ -2034,7 +2034,7 @@ func _touch() -> void:
 				continue
 			# `_position_of`, written out.
 			var body: Node2D = _nodes[row]
-			var at: Vector2 = (body.global_position if body.is_inside_tree() else body.position) + _hurt_offset[row]
+			var at: Vector2 = (Actor.place_of(body) if body.is_inside_tree() else body.position) + _hurt_offset[row]
 			var own: float = _hurt_radius[row]
 			var own_half: Vector2 = _hurt_half[row]
 			if at.x + own + own_half.x < low.x or at.y + own + own_half.y < low.y or at.x - own - own_half.x > high.x or at.y - own - own_half.y > high.y:
@@ -2403,4 +2403,4 @@ func _give_scratch() -> void:
 
 
 func _position_of(node: Node2D) -> Vector2:
-	return node.global_position if node.is_inside_tree() else node.position
+	return Actor.place_of(node) if node.is_inside_tree() else node.position

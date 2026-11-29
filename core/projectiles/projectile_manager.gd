@@ -3609,13 +3609,19 @@ func target_owner_of(node: Node) -> int:
 	return EventsScript.NO_PLAYER if at < 0 else _target_owner[at]
 
 
+## Where `node` stands (global, room pixels): an actor's row of the body table (`Actors.place_of`,
+## perf plan C6d), else its node's; its node's with no actor table.
+func place_of(node: Node2D) -> Vector2:
+	return actors.place_of(node) if actors != null else node.global_position
+
+
 ## Where the hit shape of the registered target `node` is centred now (its node's place and offset),
 ## and INF for a node that is not registered: what a ring judges a body by (`CarrierPulse`).
 func target_centre(node: Node) -> Vector2:
 	if node == null or not is_instance_valid(node) or not node is Node2D:
 		return Vector2.INF
 	var at: int = _target_row(node)
-	return (node as Node2D).global_position + _target_offset[at] if at >= 0 else Vector2.INF
+	return place_of(node as Node2D) + _target_offset[at] if at >= 0 else Vector2.INF
 
 
 ## The hit shape of the registered target `node` (`HitShape`): its box's half size (zero for a

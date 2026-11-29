@@ -40,9 +40,9 @@ func setup(owner_actor: Actor) -> void:
 func start_position() -> Vector2:
 	var hurtbox: Hurtbox = actor.hurtbox
 	if hurtbox == null:
-		return actor.global_position + actor.body_offset + Vector2(0.0, -lift)
+		return Actor.place_of(actor) + actor.body_offset + Vector2(0.0, -lift)
 	var top: float = hurtbox.offset.y - hurtbox.half().y - hurtbox.round_radius()
-	return actor.global_position + Vector2(hurtbox.offset.x, top - lift)
+	return Actor.place_of(actor) + Vector2(hurtbox.offset.x, top - lift)
 
 
 func _on_damaged(_by: int, amount: float, element: StringName) -> void:

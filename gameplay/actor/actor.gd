@@ -146,7 +146,7 @@ signal touched(by: int)
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"_look_time", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -414,20 +414,48 @@ static func set_local_place_of(body: Node2D, at: Vector2) -> void:
 
 ## Put it at `at` (global, room pixels): the one way the simulation moves a body once its id is open
 ## (a body made puts its node where it stands before it enters the tree, and its row opens there).
-## The row is the state; the node is its view, set here at once while the simulation still reads the
-## nodes (perf plan C6), and from the row after every tick (`show_places`). The row takes the place
-## as the node reads it back, so the two are the same bits under any parent.
+## The row is the state; the node is its view. During the Tick's steps (`views_later`) only the row
+## is written, and the node is set from it after them (`show_places`): the tick touches no body's node
+## (perf plan C6f, the groundwork for the tick on its own thread). Outside them (a test stepping a
+## body by hand, a tool) the node is set at once too. Either way the row takes the place as the node
+## reads it back (`_read_back`), so the two are the same bits under any parent.
 func set_place(at: Vector2) -> void:
-	global_position = at
-	if id != ActorsScript.NONE and actors != null:
+	if id == ActorsScript.NONE or actors == null:
+		global_position = at
+	elif views_later:
+		actors.places[id] = _read_back(at)
+	else:
+		global_position = at
 		actors.places[id] = global_position
+		actors.shown[id] = actors.places[id]
 
 
 ## `set_place` by a place under its parent (the node's `position`): Flow's placements in its world.
 func set_local_place(at: Vector2) -> void:
-	position = at
-	if id != ActorsScript.NONE and actors != null:
+	if id == ActorsScript.NONE or actors == null:
+		position = at
+	elif views_later:
+		var parent := get_parent() as CanvasItem
+		actors.places[id] = parent.get_global_transform() * at if parent != null else at
+	else:
+		position = at
 		actors.places[id] = global_position
+		actors.shown[id] = actors.places[id]
+
+
+## The global place its node would read back once set to `at` (`global_position = at`): the engine's
+## own sums, under its parent's transform (a node under no canvas item reads back what it was set to).
+func _read_back(at: Vector2) -> Vector2:
+	var parent := get_parent() as CanvasItem
+	if parent == null:
+		return at
+	var xf: Transform2D = parent.get_global_transform()
+	return xf * (xf.affine_inverse() * at)
+
+
+## True while the Tick's steps run (the Tick sets it around them): a move writes the body's row
+## alone, and every node is shown from its row after the steps (`show_places`). Not the game's state.
+static var views_later: bool = false
 
 
 ## Its place as the state walk and a snapshot keep it (`StateWalk`, `Snapshot`: a node's
@@ -452,22 +480,30 @@ func set_state_position(at: Vector2) -> void:
 	set_local_place(at)
 
 
-## The view of every open body's place (perf plan C6): its node put where its row says, the first
-## `count` of `ids` (the Tick's, after the tick's steps). Returns how many nodes it had to put: none
-## while every move goes through `set_place`; one moved past it (its node set, not its row) goes
-## back where the row says, so the row stays the state. A node of an id that is no Actor (a plain
-## Combat body) is its maker's.
+## The view of every open body's place (perf plan C6, C6f): its node put where its row says, the
+## first `count` of `ids` (the Tick's, after the tick's steps: the steps wrote the rows alone). A node
+## found other than where it was last put (`Actors.shown`) was moved past the table (its node set, not
+## its row): it goes back where the row says, so the row stays the state. Returns how many such
+## nodes it found; none while every move goes through `set_place`. A node of an id that is no Actor
+## (a plain Combat body) is its maker's.
 static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) -> int:
 	var nodes: PackedInt64Array = table.nodes()
 	var places: PackedVector2Array = table.places
-	var put: int = 0
+	var shown: PackedVector2Array = table.shown
+	var past: int = 0
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body != null and body.global_position != places[at]:
+		if body == null:
+			continue
+		var now: Vector2 = body.global_position
+		if now != shown[at]:
+			past += 1
+		if now != places[at]:
 			body.global_position = places[at]
-			put += 1
-	return put
+			now = body.global_position
+		shown[at] = now
+	return past
 
 
 ## Its row of the actor table's body table (perf plan C1, `Actors.write_row`): its velocity, its
@@ -1113,6 +1149,7 @@ func rebuild_derived() -> void:
 		# velocity it gave it (`velocity`'s setter keeps `_velocity` too: a body the restore made again
 		# took it with no table yet).
 		actors.places[id] = global_position
+		actors.shown[id] = actors.places[id]
 		actors.velocities[id] = _velocity
 	write_row()
 	for look in _looks:
@@ -1403,6 +1440,7 @@ func _open_id() -> void:
 	# Its row opens where its node stands (where it was made, or put while it had no id), at the
 	# velocity it kept with none.
 	actors.places[id] = global_position
+	actors.shown[id] = actors.places[id]
 	actors.velocities[id] = _velocity
 	write_row()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
@@ -1412,8 +1450,11 @@ func _open_id() -> void:
 
 func _close_id() -> void:
 	if id != ActorsScript.NONE and actors != null and is_instance_valid(actors):
-		# It keeps its velocity with no id (`velocity`).
+		# It keeps its velocity with no id (`velocity`), and its node shows where its row has it (its
+		# row empties, and opens again from the node: a move this tick wrote the row alone).
 		_velocity = actors.velocities[id]
+		if global_position != actors.places[id]:
+			global_position = actors.places[id]
 		actors.close(id)
 	id = ActorsScript.NONE
 

@@ -31,7 +31,9 @@ static func rows_wrong(table: ActorsScript) -> PackedStringArray:
 			if table.places[id] != Vector2.ZERO or table.velocities[id] != Vector2.ZERO or table.radii[id] != 0.0 or table.body_flags[id] != 0:
 				wrong.append("%d: a row with no body" % id)
 			continue
-		if table.places[id] != body.global_position:
+		# Mid-tick a node shows where its row was as the steps began (perf plan C6f): its place is
+		# compared outside them.
+		if not Actor.views_later and table.places[id] != body.global_position:
 			wrong.append("%d (%s): place %s, node %s" % [id, body.name, table.places[id], body.global_position])
 		if table.velocities[id] != body.velocity:
 			wrong.append("%d (%s): velocity %s, node %s" % [id, body.name, table.velocities[id], body.velocity])

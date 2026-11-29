@@ -77,7 +77,7 @@ func _rest_transform(sprite: Sprite2D, dead: Node) -> Transform2D:
 	var at: int = _find_reaction(sprite.get_instance_id(), FeelScript._actor_of(dead))
 	if at >= 0 and sprite.scale.x != 0.0 and sprite.scale.y != 0.0:
 		rest = rest / sprite.scale * _react_scale[at]
-	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position)
+	return Transform2D(sprite.global_rotation, rest, 0.0, Actor.place_of(sprite))
 
 
 ## The Sprite2D a body shows as: its `Sprite` child; null for none.

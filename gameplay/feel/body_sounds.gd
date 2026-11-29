@@ -109,7 +109,7 @@ func _look_at_phase(id: int, body: Actor) -> void:
 	_seen[id] = phase
 	var look: PhaseLook = phase_look(body, phase)
 	if not first and phase > was and phase >= 0 and look != null and body.phases.list[phase].look == look and look.cue != &"" and play_cue.is_valid():
-		play_cue.call(look.cue, id, body.global_position, body)
+		play_cue.call(look.cue, id, Actor.place_of(body), body)
 	if held == null:
 		return
 	var sound: StringName = look.sound if look != null else &""
@@ -117,4 +117,4 @@ func _look_at_phase(id: int, body: Actor) -> void:
 		return
 	held.release(id, HeldSoundsScript.Until.PHASE)
 	if sound != &"":
-		held.hold(sound, HeldSoundsScript.Until.PHASE, id, phase, body, body.global_position, INF)
+		held.hold(sound, HeldSoundsScript.Until.PHASE, id, phase, body, Actor.place_of(body), INF)

@@ -21,7 +21,7 @@ class Checker:
 	extends Node
 	const DERIVED: Array[StringName] = [&"table", &"tick", &"wrong", &"checked", &"bodies_seen", &"shown_from", &"shown"]
 	var table: ActorsScript = null
-	## The game's Tick (`_join`): the nodes it put back where their rows say (`Tick.places_shown`)
+	## The game's Tick (`_join`): the nodes it put back where their rows say (`Tick.places_moved_past`)
 	## since the first check, read while the game runs (the run frees its game after).
 	var tick: Node = null
 	var shown_from: int = -1
@@ -38,7 +38,7 @@ class Checker:
 				wrong.append("tick %d: %s" % [checked, line])
 		bodies_seen = maxi(bodies_seen, table.open_count())
 		if tick != null and is_instance_valid(tick):
-			var now: int = int(tick.get(&"places_shown"))
+			var now: int = int(tick.get(&"places_moved_past"))
 			if shown_from < 0:
 				shown_from = now
 			shown = now - shown_from

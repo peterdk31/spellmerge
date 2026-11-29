@@ -24,6 +24,12 @@ const AREAS: Array[String] = [
 ]
 ## Functions that run as a node is made or enters or leaves the tree, or draw: not the tick's steps.
 const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init", "_notification", "setup", "attach", "detach", "_draw", "_process", "_physics_process"]
+## Functions that work only on a body being made, not yet in the tree, by script: a node out of the
+## tree is no part of the scene tree, so a thread may build it (perf plan change 4).
+const OFF_TREE: Dictionary[String, Array] = {
+	"res://gameplay/player/player.gd": ["seat_wizard", "seat_loadout", "_among_children", "_inventory_among_children"],
+	"res://gameplay/player/downed.gd": ["_among_children"],
+}
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
 	"tree": "\\badd_child\\(|\\bremove_child\\(|\\bqueue_free\\(\\)|\\.free\\(\\)|\\breparent\\(|\\bmove_child\\(|\\badd_sibling\\(",
@@ -41,12 +47,12 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://gameplay/actor": [14, 18, 0, 28],
 	"res://gameplay/ai": [11, 11, 0, 0],
 	"res://gameplay/combat": [2, 2, 0, 0],
-	"res://gameplay/coop": [0, 1, 0, 0],
+	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],
 	"res://gameplay/difficulty": [0, 0, 0, 0],
 	"res://gameplay/flow": [25, 12, 1, 16],
 	"res://gameplay/items": [0, 0, 0, 0],
-	"res://gameplay/player": [0, 5, 0, 0],
+	"res://gameplay/player": [0, 0, 0, 0],
 	"res://gameplay/progression": [0, 0, 0, 0],
 	"res://gameplay/rewards": [0, 0, 0, 0],
 	"res://gameplay/run": [0, 0, 0, 0],
@@ -65,6 +71,7 @@ func test_each_area_does_no_more_node_work_than_its_budget() -> void:
 		var scripts: Array[String] = []
 		_collect(area, scripts)
 		for path: String in scripts:
+			var off_tree: Array = OFF_TREE.get(path, [])
 			var in_func: String = ""
 			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 			for at in lines.size():
@@ -75,7 +82,7 @@ func test_each_area_does_no_more_node_work_than_its_budget() -> void:
 					continue
 				if not line.is_empty() and not line.begins_with("\t") and not line.begins_with("#"):
 					in_func = ""
-				if in_func.is_empty() or LIFECYCLE.has(in_func):
+				if in_func.is_empty() or LIFECYCLE.has(in_func) or off_tree.has(in_func):
 					continue
 				var comment: int = line.find("#")
 				if comment >= 0:

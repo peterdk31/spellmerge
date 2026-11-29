@@ -35,6 +35,16 @@ var _revive_progress: float = 0.0
 static func of(body: Node) -> Downed:
 	if body == null:
 		return null
+	var actor := body as Actor
+	if actor != null and actor.is_set_up():
+		# Its own, kept as it was set up (perf plan change 4: nothing looks among the children in the
+		# tick).
+		return actor.downed as Downed
+	return _among_children(body)
+
+
+## `of` for a body not set up yet (being made, out of the tree): its children looked through.
+static func _among_children(body: Node) -> Downed:
 	for child in body.get_children():
 		if child is Downed:
 			return child as Downed
@@ -44,6 +54,7 @@ static func of(body: Node) -> Downed:
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	actor.downable = true
+	actor.downed = self
 	if actor.health != null and not actor.health.depleted.is_connected(_on_depleted):
 		actor.health.depleted.connect(_on_depleted)
 

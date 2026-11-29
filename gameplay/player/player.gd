@@ -249,9 +249,15 @@ static func seat_loadout(body: Actor, seat_index: int, loadout: PlayerLoadout, r
 static func loadout_of(body: Actor) -> PlayerLoadout:
 	if body == null:
 		return null
+	var inventory: Inventory = body.inventory if body.is_set_up() else _inventory_among_children(body)
+	return inventory.loadout() if inventory != null else null
+
+
+## The Inventory among the children of a body not set up yet (being made, out of the tree).
+static func _inventory_among_children(body: Node) -> Inventory:
 	for child in body.get_children():
 		if child is Inventory:
-			return (child as Inventory).loadout()
+			return child as Inventory
 	return null
 
 
@@ -260,6 +266,16 @@ static func loadout_of(body: Actor) -> PlayerLoadout:
 static func of(body: Node) -> PlayerController:
 	if body == null:
 		return null
+	var actor := body as Actor
+	if actor != null and actor.is_set_up():
+		# Its home controller, kept as it was set up (perf plan change 4: nothing looks among the
+		# children in the tick).
+		return actor.home_controller as PlayerController
+	return _among_children(body)
+
+
+## `of` for a body not set up yet (being made, out of the tree): its children looked through.
+static func _among_children(body: Node) -> PlayerController:
 	for child in body.get_children():
 		if child is PlayerController:
 			return child as PlayerController

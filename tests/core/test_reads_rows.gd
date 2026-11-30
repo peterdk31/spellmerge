@@ -17,7 +17,7 @@ const NODE_READS: Array[String] = ["global_position", "get_global_position", "gl
 const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd": [
 		# The row read, or written from the node (where it is made, a snapshot's place) and shown on it.
-		"place", "place_of", "local_place", "local_place_of", "show_place", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "parent_xform_now", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
+		"place", "place_of", "local_place", "local_place_of", "show_place", "set_place", "set_local_place", "set_place_of", "set_local_place_of", "_read_back", "parent_xform_now", "_node_place", "_show_closing_place", "_exit_tree", "state_position", "show_places", "rebuild_derived", "_open_id", "_close_id",
 		# The drawing's: whether its looks are on screen.
 		"step_looks_due", "gd_looks_due", "_on_screen",
 	],
@@ -26,7 +26,8 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://core/actors/actors.gd": ["node_place"],
 }
 ## A read of a body's place under its parent (`position`, not a rectangle's): a node named as a body
-## is, not set, and not the place of one out of the tree (`... if X.is_inside_tree() else X.position`).
+## is, not set, and not the place of one out of the tree or out of play (`... if X.is_inside_tree() else
+## X.position`, `... if TreeLater.in_play(X) else X.position`).
 const BODY_LOCAL: String = "(?<![\\w.])(wizard|body|actor|enemy|mate|target|imp|other|prop|decoy|caster|foe|players\\[[^\\]]*\\]|altars\\[[^\\]]*\\]|_wizards\\[[^\\]]*\\]|get_wizard\\([^)]*\\)|\\(\\w+ as (?:Node2D|Actor))\\)?\\.position\\b(?!\\s*[-+*/]?=[^=])"
 ## Reads of a place that are no body's, allowed wherever they are: Flow's world (its pieces are laid
 ## under it), a wall's shape.
@@ -62,7 +63,7 @@ func test_no_simulation_script_reads_a_nodes_place() -> void:
 				line = line.replace(other, "")
 			for read: String in NODE_READS:
 				check(not line.contains(read), "%s:%d (%s) reads a node's place (%s): read the body's row, Actor.place() or Actor.place_of(node)" % [path, at + 1, in_func, read])
-			if not line.contains("is_inside_tree() else"):
+			if not line.contains("is_inside_tree() else") and not (line.contains("TreeLater.in_play(") and line.contains(") else ")):
 				var found_local: RegExMatch = body_local.search(line)
 				check(found_local == null, "%s:%d (%s) reads a body's node place under its parent (%s): read its row, Actor.local_place() or Actor.local_place_of(node)" % [path, at + 1, in_func, found_local.get_string() if found_local != null else ""])
 

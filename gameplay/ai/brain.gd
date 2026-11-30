@@ -569,7 +569,7 @@ func downed_mate() -> Actor:
 		if id == actor.id or table.team_of(id) != team:
 			continue
 		var mate: Actor = table.node_of(id) as Actor
-		if mate == null or not mate.is_inside_tree() or not mate.is_downed() or mate.is_dying():
+		if mate == null or not TreeLater.in_play(mate) or not mate.is_downed() or mate.is_dying():
 			continue
 		var far: float = here.distance_squared_to(places[id])
 		if far < best_far:
@@ -1460,7 +1460,7 @@ static func can_target(node: Variant) -> bool:
 		return false
 	if node is Actor:
 		var other: Actor = node as Actor
-		return other.is_inside_tree() and not other.is_down() and not other.is_dying()
+		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying()
 	return not (node.has_method("is_downed") and node.is_downed())
 
 

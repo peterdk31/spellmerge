@@ -41,7 +41,7 @@ func setup(owner_actor: Actor) -> void:
 
 ## Tell the boss shown (nothing while it is already, without an id, or out of the tree).
 func show_boss() -> void:
-	if _shown or actor == null or actor.events == null or actor.id == ActorsScript.NONE or not actor.is_inside_tree():
+	if _shown or actor == null or actor.events == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
 		return
 	_shown = true
 	_shown_id = actor.id

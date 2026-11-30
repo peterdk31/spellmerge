@@ -452,7 +452,7 @@ func _affect_bodies(delta: float) -> void:
 			continue
 		# Asked of the table each time: a status or strike asked of an earlier body may close this one.
 		var body := actors.node_of(id) as Node2D
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
+		if body == null or not is_instance_valid(body) or not TreeLater.in_play(body):
 			continue
 		# Its key, asked only for a body kept or given something (most are neither).
 		var key: int = actors.key_of(id) if listed else 0
@@ -498,7 +498,7 @@ func _affect_bodies(delta: float) -> void:
 				var by: int = _rooms[number].actor_at(cell)
 				if state.status != &"":
 					events.status_requested.emit(by, body, state.status, state.status_duration, state.status_strength)
-				if state.strike_element != &"" and is_instance_valid(body) and body.is_inside_tree():
+				if state.strike_element != &"" and is_instance_valid(body) and TreeLater.in_play(body):
 					events.floor_strike_requested.emit(by, body, state.strike_element, state.strike_damage, _rooms[number].tag_at(cell))
 		_next_ids[harmed] = id
 		_next_keys[harmed] = key

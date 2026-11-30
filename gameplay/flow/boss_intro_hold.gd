@@ -51,7 +51,7 @@ func open_in(enemies: Array[Node], game: Sim) -> bool:
 		return false
 	for enemy: Node in enemies:
 		var actor := enemy as Actor
-		if actor == null or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.id == ActorsScript.NONE:
+		if actor == null or not is_instance_valid(actor) or not TreeLater.in_play(actor) or actor.id == ActorsScript.NONE:
 			continue
 		if actor.data == null or not actor.data.boss or actor.data.boss_intro == null:
 			continue
@@ -102,7 +102,7 @@ func close(game: Sim) -> bool:
 func watch(game: Sim) -> bool:
 	if not opened:
 		return false
-	if is_instance_valid(boss) and boss.is_inside_tree():
+	if is_instance_valid(boss) and TreeLater.in_play(boss):
 		return false
 	return close(game)
 

@@ -167,7 +167,7 @@ func touches_target(node: Node, point: Vector2, radius: float) -> bool:
 	if at < 0:
 		return false
 	var body: Node2D = _targets[at] as Node2D
-	if body == null or not body.is_inside_tree():
+	if body == null or not TreeLater.in_play(body):
 		return false
 	return HitShape.gap(point - (_place(at, body) + _target_offset[at]), _target_half[at]) <= _target_radius[at] + radius
 
@@ -191,7 +191,7 @@ func exclude(slot: int, node: Node) -> void:
 		if at < 0 or _actor[slot] < 0 or _target_owner[at] != _actor[slot]:
 			return
 		var body: Node2D = _targets[at] as Node2D
-		if body == null or not body.is_inside_tree():
+		if body == null or not TreeLater.in_play(body):
 			return
 		var off: float = HitShape.gap(_pos[slot] - (_place(at, body) + _target_offset[at]), _target_half[at]) - _radius[slot] - _target_radius[at]
 		_skip_near[slot] = (off if off > 0.0 and is_finite(off) else 0.0) + Manager.SPARE_DRIFT
@@ -282,7 +282,7 @@ func _refresh_targets() -> void:
 		_target_team[i] = team
 		if team == Manager.ActorsScript.TEAM_WORLD:
 			_world_rows.append(i)
-		if not node.is_inside_tree():
+		if not TreeLater.in_play(node):
 			_target_pos[i] = Vector2.INF
 			_target_next[i] = -1
 			i += 1

@@ -427,7 +427,7 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 	decoy.set_local_place(at)
 	decoy.velocity = Vector2.ZERO
 	if body != null:
-		var from: Vector2 = at - (Actor.place_of(body) if body.is_inside_tree() else body.position)
+		var from: Vector2 = at - (Actor.place_of(body) if TreeLater.in_play(body) else body.position)
 		if not from.is_zero_approx():
 			decoy.aim = from.normalized()
 	_healths[row].reset(DECOY_HEALTH)
@@ -585,7 +585,7 @@ func _end(row: int, announce: bool) -> void:
 	var decoy: Actor = _decoys[row]
 	# A live decoy is in the tree, under Entities (it is placed nowhere else, and Entities is an area,
 	# stepped only in the tree).
-	if decoy != null and decoy.is_inside_tree():
+	if decoy != null and TreeLater.in_play(decoy):
 		# A move its payload asked of it (a dash) ends where it is: answered as it ends, so the
 		# move's end point fires there, else dropped quietly; a decoy placed again starts with none.
 		if decoy.mover != null:
@@ -689,7 +689,7 @@ func _ramp_of(actor: int) -> int:
 
 
 func _centre_of(wizard: Node2D) -> Vector2:
-	return (Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position) + FAMILIAR_CENTRE
+	return (Actor.place_of(wizard) if TreeLater.in_play(wizard) else wizard.position) + FAMILIAR_CENTRE
 
 
 ## Write the live familiars into their batch: orbit shots flying along their circle (the bend of

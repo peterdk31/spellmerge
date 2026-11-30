@@ -146,7 +146,7 @@ signal touched(by: int)
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"_look_time", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -299,6 +299,19 @@ var _down: bool = false
 var _dying: bool = false
 ## True from the moment it starts leaving the tree until it is back.
 var _leaving: bool = false
+## A body that entered play in the Tick's steps, its node not yet in the tree (`enter_play`), and one
+## that left play in them, its node not yet out of it (`leave_play`): the tree's own enter and exit
+## then do nothing again. The parent it enters play under, what its place is carried under until its
+## node is there. Not state: the steps' bookkeeping, done when they are.
+var _entered_early: bool = false
+var _left_early: bool = false
+## Set up as it entered play in the steps, its `_ready` still to come (which then does nothing). Not
+## `_is_ready`, which is state: a body a snapshot makes again is given it before its `_ready`.
+var _set_up_early: bool = false
+## Where its node goes as it leaves the tree after leaving play in the steps (`_show_closing_place`).
+var _closing_place: Vector2 = Vector2.ZERO
+var _closing_due: bool = false
+var _play_parent: Node = null
 ## Its fall (hub rework HR-H2, see the class doc): seconds of it left (0: not falling), and whom it is
 ## put down to (Combat's `fall_blame` as it fell).
 var fall_left: float = 0.0
@@ -327,6 +340,11 @@ func _enter_tree() -> void:
 	_leaving = false
 	_find_services()
 	_listen()
+	if _entered_early:
+		# It entered play in the steps (`enter_play`): its node only joins the tree now.
+		_entered_early = false
+		_play_parent = null
+		return
 	if not _is_ready:
 		# The first time, `_ready` opens the id once the controller is known.
 		return
@@ -336,6 +354,16 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if _set_up_early:
+		# Set up as it entered play in the steps (`enter_play`).
+		_set_up_early = false
+		return
+	_set_up()
+
+
+## Its components found and set up, its id opened, its controller started and its components
+## attached: as it is first in the tree (`_ready`), or as it enters play in the steps (`enter_play`).
+func _set_up() -> void:
 	_find_services()
 	_find_components()
 	_apply_data()
@@ -359,6 +387,67 @@ func _ready() -> void:
 		component.attach()
 
 
+## Puts it in play under `parent` (perf plan change 4, T4-7: the tick's steps change no node). Outside
+## the Tick's steps it is added to `parent` at once (`add_child`, as before). In them it enters play
+## now, as a body added there does: its id opens where it stands under `parent`, its components are
+## set up and attach, its controller starts (`_set_up`, as `_ready` would), and its node joins
+## `parent` after the steps (`TreeLater.add`), its own enter and ready then doing nothing again.
+## Until then the simulation finds it as any body (its row, `TreeLater.in_play`). Its maker hands it
+## its services first (`events`, `combat`, `projectiles`, `spells`, `actors`): a body out of the tree
+## finds none itself; its sim is the one the Tick steps (`Sim.stepping`).
+func enter_play(parent: Node) -> void:
+	if not TreeLater.holding:
+		TreeLater.add(parent, self)
+		return
+	if _is_ready:
+		# Only a body never in play enters it in the steps (a body made there: a decoy, a spawn).
+		push_error("Actor %s: a body set up before enters play again only outside the Tick's steps." % name)
+		TreeLater.add(parent, self)
+		return
+	if events == null or actors == null:
+		push_error("Actor %s: enters play in the steps with no events or actor table handed it (a body out of the tree finds none)." % name)
+	_play_parent = parent
+	_entered_early = true
+	_set_up_early = true
+	_leaving = false
+	if sim == null:
+		sim = Sim.stepping
+	_listen()
+	_set_up()
+	TreeLater.add(parent, self)
+
+
+## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
+## somewhere since): it leaves the play it entered in them, so no id or registration is left behind.
+func tree_refused() -> void:
+	if _entered_early:
+		_leave()
+		_entered_early = false
+		_set_up_early = false
+		_play_parent = null
+
+
+## Takes it out of play (perf plan change 4, T4-7): outside the Tick's steps its node leaves its
+## parent at once (as before); in them it leaves play now, as a body removed there does (`_leave`: its
+## possessions end, its components detach, its id closes), and its node leaves the tree after them
+## (`TreeLater.remove`).
+func leave_play() -> void:
+	if not TreeLater.holding or not TreeLater.in_play(self):
+		TreeLater.remove(self)
+		return
+	if _entered_early:
+		# Entered and left within the same steps: it never joins the tree.
+		_leave()
+		_entered_early = false
+		_set_up_early = false
+		_play_parent = null
+		TreeLater.remove(self)
+		return
+	_left_early = true
+	_leave()
+	TreeLater.remove(self)
+
+
 ## True once its components are found and set up (`_ready`): from then on its components, controller
 ## and inventory are its members, so nothing need look among its children.
 func is_set_up() -> bool:
@@ -366,6 +455,21 @@ func is_set_up() -> bool:
 
 
 func _exit_tree() -> void:
+	if _left_early:
+		# It left play in the steps (`leave_play`): its node only leaves the tree now, where its row
+		# had it as it left.
+		_left_early = false
+		if _closing_due:
+			_closing_due = false
+			if global_position != _closing_place:
+				global_position = _closing_place
+		return
+	_leave()
+
+
+## Its possessions end, it stops hearing, its components detach and its id closes: as it leaves the
+## tree (`_exit_tree`), or as it leaves play in the steps (`leave_play`).
+func _leave() -> void:
 	_leaving = true
 	_end_possessions()
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):
@@ -500,8 +604,17 @@ func _parent_xform() -> Transform2D:
 ## Its parent's global transform as the node has it now (the identity under no canvas item): read
 ## outside the Tick's steps only.
 func parent_xform_now() -> Transform2D:
-	var parent := get_parent() as CanvasItem
+	var parent := (_play_parent if _entered_early and is_instance_valid(_play_parent) else null if _entered_early else get_parent()) as CanvasItem
 	return parent.get_global_transform() if parent != null else Transform2D.IDENTITY
+
+
+## Where its node stands (global): as the tree has it, or, entering play in the steps before its node
+## is in the tree (`enter_play`), its place under the parent it enters (what it will read once there).
+func _node_place() -> Vector2:
+	if _entered_early:
+		var xf: Transform2D = parent_xform_now()
+		return xf * position
+	return global_position
 
 
 ## Keeps its parent's transform in its row (`Actors.parent_xforms`), for its moves in the steps:
@@ -1484,7 +1597,7 @@ func set_size(factor: float) -> void:
 		hurtbox.radius *= by
 		hurtbox.size *= by
 		hurtbox.offset *= by
-		if hurtbox.registered and is_inside_tree():
+		if hurtbox.registered and TreeLater.in_play(self):
 			hurtbox.detach()
 			hurtbox.attach()
 	write_row()
@@ -1501,7 +1614,7 @@ func _open_id() -> void:
 	actors.set_still(id, is_still())
 	# Its row opens where its node stands (where it was made, or put while it had no id), at the
 	# velocity it kept with none.
-	actors.places[id] = global_position
+	actors.places[id] = _node_place()
 	actors.shown[id] = actors.places[id]
 	actors.velocities[id] = _velocity
 	keep_parent_xform()
@@ -1516,10 +1629,23 @@ func _close_id() -> void:
 		# It keeps its velocity with no id (`velocity`), and its node shows where its row has it (its
 		# row empties, and opens again from the node: a move this tick wrote the row alone).
 		_velocity = actors.velocities[id]
-		if global_position != actors.places[id]:
-			global_position = actors.places[id]
+		_show_closing_place(actors.places[id])
 		actors.close(id)
 	id = ActorsScript.NONE
+
+
+## Its node put where its row had it as its id closes (`at`, global): at once; for a body that left
+## play in the steps (`leave_play`), as its node leaves the tree after them (the steps write no node);
+## for one that entered play in them with no node in the tree yet, under the parent it entered (its
+## node is out of the tree, no part of it).
+func _show_closing_place(at: Vector2) -> void:
+	if _entered_early:
+		position = parent_xform_now().affine_inverse() * at
+	elif _left_early:
+		_closing_place = at
+		_closing_due = true
+	elif global_position != at:
+		global_position = at
 
 
 ## The actor table hears of a change of driver: the new team and seat.

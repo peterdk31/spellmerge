@@ -109,13 +109,13 @@ static func begin(by_body: Actor, target_body: Actor, length: float) -> Possessi
 
 ## True when `body` may take part in a new possession: in the tree, not dying, not down.
 static func can_start(body: Actor) -> bool:
-	return is_instance_valid(body) and body.is_inside_tree() and not body.is_leaving() and not body.is_dying() and not body.is_down()
+	return is_instance_valid(body) and TreeLater.in_play(body) and not body.is_leaving() and not body.is_dying() and not body.is_down()
 
 
 ## True when a controller can be handed to `body`: in the tree and not dying (down is fine: a
 ## downed wizard's seat comes back to it).
 static func can_hold(body: Actor) -> bool:
-	return is_instance_valid(body) and body.is_inside_tree() and not body.is_leaving() and not body.is_dying()
+	return is_instance_valid(body) and TreeLater.in_play(body) and not body.is_leaving() and not body.is_dying()
 
 
 ## Count `delta` seconds; end when the time is up or the target is down or gone. The target calls

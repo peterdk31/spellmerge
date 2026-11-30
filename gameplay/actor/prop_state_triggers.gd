@@ -330,7 +330,7 @@ func _shape_body(live: bool) -> void:
 ## area round its feet), else none, so the walking bodies ask only the props listening now. A prop
 ## never moves, so this is laid as it enters the tree and as it enters a state.
 func _lay_touch() -> void:
-	if actor == null or actor.actors == null or actor.id == ActorsScript.NONE or not actor.is_inside_tree():
+	if actor == null or actor.actors == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
 		return
 	var now: PropState = current()
 	var listening: bool = now != null and area.has_area() and now.listens(PropTrigger.When.TOUCHED)

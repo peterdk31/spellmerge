@@ -58,3 +58,42 @@ func test_combat_frees_a_plain_body_it_kills_in_the_steps_after_them() -> void:
 	TreeLater.run()
 	check(body.is_queued_for_deletion(), "freed after the steps")
 	combat.free()
+
+
+func test_adds_and_removes_in_the_steps_keep_their_order_and_play() -> void:
+	var parent := Node.new()
+	root.add_child(parent)
+	var node := Node.new()
+	TreeLater.holding = true
+	TreeLater.add(parent, node)
+	check(TreeLater.in_play(node) and not node.is_inside_tree(), "added: in play, not yet in the tree")
+	TreeLater.remove(node)
+	check(not TreeLater.in_play(node), "added and removed: out of play")
+	check_equal(TreeLater.waiting(), 0, "the add taken back")
+	TreeLater.run()
+	check(not node.is_inside_tree(), "never in the tree")
+	parent.add_child(node)
+	TreeLater.holding = true
+	TreeLater.remove(node)
+	check(not TreeLater.in_play(node) and node.is_inside_tree(), "removed: out of play, still in the tree")
+	TreeLater.add(parent, node)
+	check(TreeLater.in_play(node), "added again: in play")
+	TreeLater.remove(node)
+	check(not TreeLater.in_play(node), "and removed again: out of play, though still in the tree")
+	check_equal(TreeLater.waiting(), 1, "one removal asked")
+	TreeLater.run()
+	check(not node.is_inside_tree(), "out of the tree after the steps")
+	node.free()
+	parent.free()
+
+
+func test_an_add_to_a_parent_gone_is_refused() -> void:
+	var parent := Node.new()
+	var node := Node.new()
+	TreeLater.holding = true
+	TreeLater.add(parent, node)
+	parent.free()
+	TreeLater.run()
+	check(node.get_parent() == null, "not added")
+	check(not TreeLater.in_play(node), "out of play after the steps")
+	node.free()

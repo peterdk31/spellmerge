@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## cue's duck), heard only. How they play is core/audio's (tests/core/audio). Sound files do not
 ## exist yet, so a registry of the test's own answers every sound id it knows with a silent stream,
 ## and knows the test's own cues and rooms; nothing here names a boss of the game.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")

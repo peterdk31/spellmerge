@@ -11,6 +11,8 @@ extends "res://tests/support/suite.gd"
 ## a reference workload measured beside the drawing (tests/support/wall_clock.gd), so a loaded or slow
 ## machine slows both alike (the owner, 2026-11-20: 155 ms against a budget of 150 under the
 ## parallel suite, when the budget was in milliseconds).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")

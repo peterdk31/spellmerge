@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## beams side by side, blasts where they end, among imps that soon die (their rows leave the targets'
 ## grid mid-step), with walls and without; casts overlap, so beams of other ages hit and end between
 ## them. The state of Spells, the manager and Combat is hashed every tick (`SimHash.of`).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const NativeScript := preload("res://core/native/native.gd")
 

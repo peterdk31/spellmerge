@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## added to the tree with its services, is ready within `USUAL` times `SLACK` interpreted-GDScript
 ## references (tests/support/wall_clock.gd); baking each glyph's body afresh, as before, measured
 ## 76 to 95.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 const WallClock := preload("res://tests/support/wall_clock.gd")
 const EventsScript := preload("res://core/events/events.gd")

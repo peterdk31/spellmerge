@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## the moment the HUD sends it, in the middle of a tick, and differently in a replay. The HUD and
 ## tests may still connect to see a command sent. This reads the simulation folders' source
 ## (tests/support/sim_source.gd) for a connection to any of `InputFrame.COMMAND_NAMES`.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 
 const SimSource := preload("res://tests/support/sim_source.gd")

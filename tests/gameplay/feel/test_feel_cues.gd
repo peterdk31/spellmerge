@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## shell, fragments and rubble flung past the radius, a scorch under the bodies, a shake and a
 ## punch away from the caster; the rising fireball is a barrel's; the quake is a ground strike.
 ## A cue made in the test checks each key on its own.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")

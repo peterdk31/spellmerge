@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## walls, sampled from its art) go through the ramp table. `mote_land` is where the flight comes
 ## to rest. In Feel, a wall hit sheds the shot's motes and the wall's; with the "Particles"
 ## setting off there are no motes and no nodes, and the old chips flash shows instead.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const EventsScript := preload("res://core/events/events.gd")

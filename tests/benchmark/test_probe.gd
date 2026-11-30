@@ -1,6 +1,8 @@
 extends SceneTree
 ## Tests for bench/probe.gd: it counts frames, finds the percentile, and
 ## reports without failing.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ProbeScript := preload("res://bench/probe.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")

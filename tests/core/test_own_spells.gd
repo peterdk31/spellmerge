@@ -102,11 +102,11 @@ func test_a_bolt_back_off_a_wall_hurts_its_caster() -> void:
 	check(_self_lost(["bounce", "bolt"], 2.0, Rect2(40.0, -100.0, 16.0, 200.0)) > 0, "a bolt that bounces back hits its caster")
 
 
-## Melee is one trait (`Carrier.MELEE`): exactly the carriers held by or carried with their body.
+## Attached is one tag (`CarrierTraits.ATTACHED`, once called melee): exactly the carriers held by or carried with their body.
 func test_melee_is_the_carriers_that_never_leave_their_body() -> void:
 	var melee: Array[String] = []
 	for id: StringName in Carriers.ids():
-		if Carriers.of(id).has(Carrier.MELEE):
+		if Carriers.of(id).has(CarrierTraits.ATTACHED):
 			melee.append(String(id))
 	melee.sort()
 	check_equal(melee, ["dash", "leap", "slam", "spray", "swing", "teleport"] as Array[String], "the melee carriers")

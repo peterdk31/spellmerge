@@ -4,46 +4,13 @@ extends RefCounted
 ## with every other card (docs/CARRIERS.md). Each carrier is one subclass in this folder, found by
 ## its id (`Carriers.of(&"beam")`); the compiler asks it, the spell runtime runs it.
 ##
-## A subclass answers yes/no questions about itself in `traits()` (the flags below: does it fly?
-## does it hit? does it last? ...), and from those alone the compiler works out which cards do
+## A subclass says what kind of thing it is in `traits()` (its tags, `CarrierTraits`: a projectile?
+## a hit? a duration? ...), and from those alone the compiler works out which cards do
 ## something on it (`works`, `fires`): each card says what it needs from a carrier
 ## (`ModifierBase.RULES` "needs", `TriggerBase.NEEDS`), once for every carrier. A new carrier writes no
 ## list of cards.
 ## tests/core/test_card_rules.gd plays every card on every carrier and fails where the answer is
 ## wrong (a card that does nothing but is not said to, or the other way round).
-
-## The questions a carrier answers in `traits()` (`CarrierTraits`, where each is explained).
-const FLIES: int = CarrierTraits.FLIES
-const STAYS: int = CarrierTraits.STAYS
-const HITS: int = CarrierTraits.HITS
-const LASTS: int = CarrierTraits.LASTS
-const REACHES: int = CarrierTraits.REACHES
-const GUARDS: int = CarrierTraits.GUARDS
-const STEERS: int = CarrierTraits.STEERS
-const SPEED: int = CarrierTraits.SPEED
-const SHOTS: int = CarrierTraits.SHOTS
-const SPREAD: int = CarrierTraits.SPREAD
-const PIERCE: int = CarrierTraits.PIERCE
-const OUTWARD: int = CarrierTraits.OUTWARD
-const REPEATS_HELD: int = CarrierTraits.REPEATS_HELD
-const OWN_POSE: int = CarrierTraits.OWN_POSE
-const INSTANT_HOMING: int = CarrierTraits.INSTANT_HOMING
-const HOLDS_STAFF: int = CarrierTraits.HOLDS_STAFF
-const MOVES: int = CarrierTraits.MOVES
-const LINE: int = CarrierTraits.LINE
-const MEETS_SHOTS: int = CarrierTraits.MEETS_SHOTS
-const MOVES_CASTER: int = CarrierTraits.MOVES_CASTER
-const MOVES_ALONG: int = CarrierTraits.MOVES_ALONG
-const OUT_OF_REACH: int = CarrierTraits.OUT_OF_REACH
-const STRIKES_POINT: int = CarrierTraits.STRIKES_POINT
-const BLOCKS: int = CarrierTraits.BLOCKS
-const SPAWNS: int = CarrierTraits.SPAWNS
-const GATES: int = CarrierTraits.GATES
-const CASTS_FROM_SHOT: int = CarrierTraits.CASTS_FROM_SHOT
-const CASTS_FROM_BODY: int = CarrierTraits.CASTS_FROM_BODY
-const AOE: int = CarrierTraits.AOE
-const MELEE: int = CarrierTraits.MELEE
-const GIVES: int = CarrierTraits.GIVES
 
 ## What draws its look (`look_drawer`), and so which area a card's `look_shader` (and light) is
 ## for (docs/milestones/card-looks.md): the projectile manager's head batches (LOOK_SHOT: a shot
@@ -65,8 +32,57 @@ func id() -> StringName:
 	return &""
 
 
+## Its tags (`CarrierTraits`): what the cards ask of it.
 func traits() -> int:
 	return 0
+
+
+## The number fields it uses (`CarrierNumbers`): where a number card's number counts.
+func numbers() -> int:
+	return 0
+
+
+## True when its shield stops only the shots that touch it (a bolt, a wall, a swing, a ring), so a
+## deflect on it turns every such shot first and outruns the shield (`StaffCompiler._shield_outrun`),
+## and with a shield or a deflect the AI reads it as blocking (`CastSense.blocks`).
+func shield_on_touch() -> bool:
+	return false
+
+
+## True when a payload its shot fires goes outward from the shot's caster, not along the shot's way
+## (a rune, a pool).
+func payload_outward() -> bool:
+	return false
+
+
+## True when it is over, or where it will be, at once (a beam, a teleport, a leap), so a homing one
+## looks at least as far as it goes (`homing_range`).
+func homes_at_once() -> bool:
+	return false
+
+
+## True when the staff keeps working through its `lifetime` (a beam, a dash, a leap): its staff
+## animation's strike lasts that long (`StaffPoses.strike_of`).
+func holds_staff() -> bool:
+	return false
+
+
+## True when it strikes one point near its caster's hand (a slam's impact, `strike_point`): a staff
+## animation's `land` keys put the staff's tip there; on any other carrier they are refused.
+func strikes_point() -> bool:
+	return false
+
+
+## True when it stands in the world and stops other actors' shots on its own (a wall): the AI reads
+## it as blocking (`CastSense.blocks`).
+func blocks_shots() -> bool:
+	return false
+
+
+## True when it starts its own staff animation, with its side and its strike (a swing, a slam); any
+## other carrier's is started as it leaves (`SpellLaunches`).
+func poses_itself() -> bool:
+	return false
 
 
 ## Where it runs among the carriers each step (`step`) and when they are ended or cleared: lower
@@ -99,42 +115,14 @@ func look_drawer() -> int:
 	return LOOK_SHOT
 
 
+## True when it has the tag `flag` (`CarrierTraits`; one of them, for several).
 func has(flag: int) -> bool:
 	return traits() & flag != 0
 
 
-func flies() -> bool:
-	return has(FLIES)
-
-
-func stays() -> bool:
-	return has(STAYS)
-
-
-func hits() -> bool:
-	return has(HITS)
-
-
-func lasts() -> bool:
-	return has(LASTS)
-
-
-func reaches() -> bool:
-	return has(REACHES)
-
-
-func guards() -> bool:
-	return has(GUARDS)
-
-
-func steers() -> bool:
-	return has(STEERS)
-
-
-## True when it moves its caster along a way over time (`MOVES_ALONG`: a dash; not a teleport, over
-## at once): a move's speed curve (`ModifierBase.move_start`) and a head-on wall ending it count on it.
-func moves_along() -> bool:
-	return has(MOVES_ALONG)
+## True when it uses the number field `number` (`CarrierNumbers`).
+func uses(number: int) -> bool:
+	return numbers() & number != 0
 
 
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
@@ -198,15 +186,9 @@ static func _has_one(has: Dictionary, behaviours: Array) -> bool:
 	return false
 
 
-## True when it gives its cards to the shots it lets go (`GIVES`, a field): its own shot
-## wears none of them but Growth (`Spells._land_shots`), which widens it.
-func gives_cards() -> bool:
-	return has(GIVES)
-
-
 ## True when an infusion counts on it: it hits, or a blast on it carries the infusion.
 func takes_infusion(blasts: bool) -> bool:
-	return hits() or blasts
+	return has(CarrierTraits.HIT) or blasts
 
 
 ## True when the infusion `element` counts on it: by default when any infusion does
@@ -218,9 +200,9 @@ func takes_element(_element: ElementBase, blasts: bool) -> bool:
 ## How far a homing one looks for its target, from its `ray_length` and its homing cards' `reach`
 ## (`CompiledSpell.homing_range`); 0 where homing cannot steer it.
 func homing_range(ray_length: float, reach: float) -> float:
-	if not steers() and not gives_cards():
+	if not has(CarrierTraits.STEERABLE | CarrierTraits.GRANTS):
 		return 0.0
-	return maxf(reach, ray_length) if has(INSTANT_HOMING) else reach
+	return maxf(reach, ray_length) if homes_at_once() else reach
 
 
 # The runtime side. The compiler's carriers (`Carriers.of`) are never bound; the spell runtime
@@ -400,9 +382,9 @@ func scale_size(spell: CompiledSpell, factor: float) -> void:
 
 
 ## Whether an enemy's AI holds its button down for it (`CastSense.repeats_held`): a carrier cast
-## anew when held (`REPEATS_HELD`: a swing, a spray) or a line that stays on (`LINE`: a beam).
+## anew when held (`CarrierTraits.REPEATING`: a swing, a spray) or a line that stays on (`CarrierTraits.RAY`: a beam).
 func ai_holds() -> bool:
-	return has(REPEATS_HELD) or has(LINE)
+	return has(CarrierTraits.REPEATING | CarrierTraits.RAY)
 
 
 ## Whether, held on, it is poured rather than cast anew (a spray, a hose): a held cast of it right
@@ -451,10 +433,10 @@ func reach_of(_spell: CompiledSpell) -> float:
 ## Where a cast of `spell` aimed along `aim` (unit) strikes, as an offset from the caster's hand
 ## before walls (the runtime stops it at one): the point a staff animation's `land` keys put the
 ## staff's tip on (`StaffPoses`), and where the carrier's look should be drawn. `ray_length` along
-## the aim for a carrier that `STRIKES_POINT` (a slam), INF for the others; a carrier that strikes
+## the aim for a carrier that `strikes_point` (a slam), INF for the others; a carrier that strikes
 ## off its aim gives its own.
 func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
-	return aim * spell.ray_length if has(STRIKES_POINT) else Vector2.INF
+	return aim * spell.ray_length if strikes_point() else Vector2.INF
 
 
 ## Where its row `row` is now while it is the row born `born` (`CarrierKit.live_join` with

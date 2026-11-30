@@ -97,9 +97,9 @@ func carry(spell: CompiledSpell, tag: int, actor: int, target: Node, slot: int, 
 	var by_body: int = -1
 	var by_shot: int = -1
 	var carrier: Carrier = kit.carrier_of(spell)
-	if slot >= 0 and carrier.flies():
+	if slot >= 0 and carrier.has(CarrierTraits.PROJECTILE):
 		by_shot = slot
-	elif slot < 0 and carrier.moves_along():
+	elif slot < 0 and carrier.has(CarrierTraits.TRAVEL):
 		var moved: int = CasterMoves.moved_by(kit.caster(), actor)
 		if moved >= 0:
 			by_shot = moved

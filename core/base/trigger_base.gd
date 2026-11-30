@@ -52,16 +52,16 @@ enum Event {
 ## infusion where "or_infused") and "not_cards" (none of these where they work). A trigger not here
 ## goes off on every carrier. A new trigger adds its line here, never per carrier or in the compiler.
 const NEEDS: Dictionary = {
-	Event.HIT: {"any": CarrierTraits.HITS, "or_cards": [ModifierBase.Behaviour.BLAST]},
-	Event.TIMER: {"any": CarrierTraits.LASTS},
-	Event.HURT: {"any": CarrierTraits.LASTS, "not": CarrierTraits.OUT_OF_REACH},
-	Event.RECAST: {"any": CarrierTraits.LASTS},
-	Event.NEAR: {"any": CarrierTraits.LASTS},
-	Event.ANY_CAST: {"any": CarrierTraits.LASTS},
-	Event.BLOCK: {"any": CarrierTraits.MEETS_SHOTS, "cards": [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]},
-	Event.KILL: {"any": CarrierTraits.HITS, "or_cards": [ModifierBase.Behaviour.BLAST]},
-	Event.REACTION: {"any": CarrierTraits.HITS, "or_cards": [ModifierBase.Behaviour.BLAST], "cards": [ModifierBase.Behaviour.RELAY], "or_infused": true},
-	Event.WALL: {"any": CarrierTraits.FLIES | CarrierTraits.LINE | CarrierTraits.MOVES_ALONG, "not_cards": [ModifierBase.Behaviour.GHOST]},
+	Event.HIT: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST]},
+	Event.TIMER: {"any": CarrierTraits.DURATION},
+	Event.HURT: {"any": CarrierTraits.DURATION, "not": CarrierTraits.AIRBORNE},
+	Event.RECAST: {"any": CarrierTraits.DURATION},
+	Event.NEAR: {"any": CarrierTraits.DURATION},
+	Event.ANY_CAST: {"any": CarrierTraits.DURATION},
+	Event.BLOCK: {"any": CarrierTraits.GUARD, "cards": [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]},
+	Event.KILL: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST]},
+	Event.REACTION: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST], "cards": [ModifierBase.Behaviour.RELAY], "or_infused": true},
+	Event.WALL: {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.TRAVEL, "not_cards": [ModifierBase.Behaviour.GHOST]},
 }
 
 ## The events a carrier that lasts is listed for while it lives, and fires from where it is then

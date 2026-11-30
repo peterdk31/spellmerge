@@ -820,12 +820,12 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	if scene.get("shooter", false):
 		var shot: Array[StringName] = [_shot.id]
 		world.add_enemy(&"E", Vector2(r + SHOOTER_BEHIND, 0.0), World.HEALTH, shot, Vector2.LEFT, true)
-	if Carriers.of(carrier_card.carrier).has(CarrierTraits.GATES):
+	if Carriers.of(carrier_card.carrier).has(CarrierTraits.GATE):
 		# A carrier that opens a way through (a portal) acts on what goes through it: a teammate
 		# sends a plain shot into it a moment after the cast.
 		var shot: Array[StringName] = [_shot.id]
 		world.add_courier(COURIER_AT, shot, COURIER_AT.direction_to(Vector2(COURIER_AIM, 0.0)), COURIER_STEP)
-	if Carriers.of(carrier_card.carrier).has(CarrierTraits.GIVES):
+	if Carriers.of(carrier_card.carrier).has(CarrierTraits.GRANTS):
 		# A carrier that gives its cards to the shots it lets go (a field) acts on what comes into
 		# it: a teammate sends a plain shot into it, aimed on at the target on the line.
 		var shot: Array[StringName] = [_shot.id]

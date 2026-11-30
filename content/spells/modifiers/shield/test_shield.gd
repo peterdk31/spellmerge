@@ -105,7 +105,7 @@ func test_a_shield_on_a_dash_is_a_barrier_on_the_caster() -> void:
 
 
 func test_a_shield_pulse_stops_the_shots_inside_its_ring() -> void:
-	# Props W9a: a Pulse's ring meets the shots inside it, as a slam's (`GUARDS`): it has to grow out
+	# Props W9a: a Pulse's ring meets the shots inside it, as a slam's (`Carrier.shield_on_touch`): it has to grow out
 	# to a shot before the shot reaches the caster.
 	var arena := ArenaScript.new(root)
 	var guard: Node2D = arena.add_guard(0, Vector2.ZERO)

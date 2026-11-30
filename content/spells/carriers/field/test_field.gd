@@ -43,7 +43,7 @@ func _cast_field(cards: Array) -> void:
 func test_the_card() -> void:
 	check_equal(FIELD.carrier, &"field", "the card names the field carrier")
 	var carrier: Carrier = Carriers.of(&"field")
-	check(carrier.has(CarrierTraits.GIVES) and not carrier.hits() and not carrier.has(CarrierTraits.SPEED), "it gives, hits nothing and does not travel")
+	check(carrier.has(CarrierTraits.GRANTS) and not carrier.has(CarrierTraits.HIT) and not carrier.uses(CarrierNumbers.SPEED), "it gives, hits nothing and does not travel")
 	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]:
 		check(carrier.works(behaviour), "behaviour %d works on it (it gives it)" % behaviour)
 	for behaviour: int in [ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.PULL]:

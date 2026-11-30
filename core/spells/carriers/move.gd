@@ -8,10 +8,10 @@ extends Carrier
 ## payload its body fired, owner 2026-11-06); a shot that cast it is moved along `direction` itself,
 ## and its end point comes when the move is over (`CasterMoves.track`). A move the wizard casts
 ## itself takes the way its body walks in place of the aim (`Spells.cast_staff`'s `walk`), so a
-## mirrored one goes back the other way: every carrier that MOVES_CASTER does (a dash, a teleport;
+## mirrored one goes back the other way: every carrier that is a `CarrierTraits.MOVEMENT` does (a dash, a teleport;
 ## owner 2026-11-08), so a new one needs nothing of its own for it. A point cannot move, so a move cast by one moves the wizard
 ## to it (rules R4c, F1). Its `shield` guards what it moves (`CasterMoves.shield`), where it meets
-## shots at all (`MEETS_SHOTS`: not a leap, out of reach in the air). The subclasses
+## shots at all (`CarrierTraits.GUARD`: not a leap, out of reach in the air). The subclasses
 ## say what is their own: the way and distance (`_aim_move`), how long it takes (`_move_seconds`)
 ## and what starts with it (`_move_body`, `_moved_shot`). A move's way and distance are its
 ## launch's own: what it emits may launch another move of the same carrier (a payload on the end of
@@ -24,7 +24,7 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	var caster: int = kit.caster()
 	var moved: int = CasterMoves.moved_by(caster, actor)
 	var body: int = SpellRuntime.body_of(moved, actor)
-	if caster == SpellRuntime.CASTER_BODY and (traits() & MOVES_CASTER) != 0:
+	if caster == SpellRuntime.CASTER_BODY and has(CarrierTraits.MOVEMENT):
 		# Turned as far as the walk is off the aim (staffs A6a), so a mirrored one goes the other way.
 		way = DMath.rotated(way, kit.walk_turn(actor))
 	if moved != caster:
@@ -53,17 +53,17 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 				kit.moves().aim_goal(body, kit.projectiles.grid().clip_to_walls(from, from + offset))
 			kit.moves().asked(body, tag)
 			_move_body(spell, tag, actor, body, origin, way, offset, seconds, chain, prev)
-			if has(MEETS_SHOTS):
+			if has(CarrierTraits.GUARD):
 				kit.moves().shield(spell, tag, body, -1, seconds)
 		return 1
 	var shot: int = moved
 	# The move turns on the homing curve at its own speed.
 	var turn: float = offset.length() / seconds / spell.homing_curve if spell.homing_range > 0.0 and spell.homing_curve > 0.0 and seconds > 0.0 else 0.0
 	# A move along a way (a dash) keeps its cards' speed curve on a shot too (`MoveCurve`).
-	var curve: Vector3 = MoveCurve.of(spell) if moves_along() else MoveCurve.NONE
+	var curve: Vector3 = MoveCurve.of(spell) if has(CarrierTraits.TRAVEL) else MoveCurve.NONE
 	if not kit.projectiles.move_shot(shot, offset, seconds, turn, spell.homing_range, curve):
 		return 0
-	if has(MEETS_SHOTS):
+	if has(CarrierTraits.GUARD):
 		kit.moves().shield(spell, tag, -1, shot, seconds)
 	_moved_shot(spell, tag, actor, shot, way, seconds, chain, prev)
 	kit.moves().track(shot, tag, seconds, way)

@@ -14,7 +14,19 @@ func look_drawer() -> int:
 
 
 func traits() -> int:
-	return STAYS | HITS | LASTS | GUARDS | STEERS | SPEED | SHOTS | SPREAD | PIERCE | OUTWARD | MEETS_SHOTS | CASTS_FROM_SHOT
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD
+
+
+func numbers() -> int:
+	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func payload_outward() -> bool:
+	return true
 
 
 ## A rune arms (owner, 2026-11-06): it hits nothing for `SpellLimits.RUNE_ARM` seconds, then

@@ -11,7 +11,15 @@ func id() -> StringName:
 
 
 func traits() -> int:
-	return HITS | REACHES | STEERS | INSTANT_HOMING | MOVES_CASTER | MEETS_SHOTS | MELEE
+	return CarrierTraits.HIT | CarrierTraits.STEERABLE | CarrierTraits.MOVEMENT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH
+
+
+func homes_at_once() -> bool:
+	return true
 
 
 ## It strikes what is where it landed (rules R4c): each body within SpellLimits.LAND_REACH

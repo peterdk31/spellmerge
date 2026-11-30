@@ -63,7 +63,15 @@ static func of(spells: SpellRuntime) -> CarrierDash:
 
 
 func traits() -> int:
-	return HITS | LASTS | REACHES | STEERS | SPEED | HOLDS_STAFF | MOVES_CASTER | MOVES_ALONG | MEETS_SHOTS | MELEE
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.MOVEMENT | CarrierTraits.TRAVEL | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED
+
+
+func holds_staff() -> bool:
+	return true
 
 
 func step_order() -> int:

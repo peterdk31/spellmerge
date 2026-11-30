@@ -188,7 +188,7 @@ func aim_seen(actor: int) -> bool:
 
 
 ## The angle from the aim of `actor` to the way its body walked at its last cast (0 standing): a
-## move it casts itself (MOVES_CASTER) is turned by it.
+## move it casts itself (`CarrierTraits.MOVEMENT`) is turned by it.
 func walk_turn(actor: int) -> float:
 	return _rt._walk_turn[actor]
 
@@ -325,10 +325,10 @@ func body_node(body: int) -> Node:
 
 
 ## What a strike of `spell` spares: `body`, the body it is cast from (or the one a move carries),
-## when its carrier is melee (`Carrier.MELEE`: it never leaves that body, so never hits it), else
-## nothing (a ranged one spares it only until it has left it, which the projectile manager measures). The one rule every carrier that strikes or rays reads (owner, 2026-11-06).
+## when its carrier is attached to it (`CarrierTraits.ATTACHED`: it never leaves that body, so never hits it), else
+## nothing (any other one spares it only until it has left it, which the projectile manager measures). The one rule every carrier that strikes or rays reads (owner, 2026-11-06).
 func spared(spell: CompiledSpell, body: Node) -> Node:
-	return body if carrier_of(spell).has(Carrier.MELEE) else null
+	return body if carrier_of(spell).has(CarrierTraits.ATTACHED) else null
 
 
 ## Deflects (with `deflects`) or stops (while `charges` last) the `found` shots of

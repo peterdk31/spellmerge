@@ -278,6 +278,29 @@ func test_a_leap_comes_down_short_of_a_wall_as_a_teleport_does() -> void:
 	check_equal(_finished.size(), 1, "and its end was answered once")
 
 
+func test_a_leap_crosses_a_prop_s_ground_and_never_lands_on_it() -> void:
+	# The owner, 2026-11-30: it crosses "holes, enemies and low props". Before: the prop's ground
+	# stopped the body in mid-air, where it hung until its jump's time was up.
+	var over: Actor = _mover()
+	var onto: Actor = _mover(1)
+	onto.set_place(START + Vector2(0.0, 80.0))
+	_world.prop(START + Vector2(50.0, 0.0))
+	_world.prop(START + Vector2(50.0, 80.0))
+	# A wall elsewhere in the room: the flight is slid on the wall grid, the props' ground left out.
+	_world.projectiles.set_walls([Rect2(0.0, 300.0, 640.0, 40.0)] as Array[Rect2])
+	for n in 2:
+		for body in _world.actors:
+			body.tick_step(Fixture.STEP)
+	_ask(over, &"leap", Vector2(100.0, 0.0), 0.5)
+	_ask(onto, &"leap", Vector2(50.0, 0.0), 0.5)
+	for n in 12:
+		for body in _world.actors:
+			body.tick_step(Fixture.STEP)
+	check(not over.is_airborne() and absf(over.global_position.x - START.x - 100.0) < 0.5, "it flew over the prop and landed past it: %s" % over.global_position)
+	check(not onto.is_airborne() and onto.global_position.x < START.x + 50.0, "one aimed onto a prop comes down short of it: %s" % onto.global_position)
+	check(not _world.projectiles.grid().circle_blocked(onto.global_position, onto.wall_radius()), "clear of its ground")
+
+
 func test_a_body_that_goes_down_in_the_air_is_in_it_no_more() -> void:
 	var body: Actor = _mover()
 	_world.run(1)

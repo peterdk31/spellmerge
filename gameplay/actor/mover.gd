@@ -15,7 +15,8 @@ extends ActorComponent
 ## time, as the others, and for that time the body is in the air (`is_airborne`, `Actor.is_airborne`):
 ## out of reach of everything and touching nothing (Combat: `Actor.air_changed`), and its own walk
 ## does not steer it. It is done to the body, so nothing slows it; it crosses holes as every move
-## does, and is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
+## does and the ground of bodies that cannot move (a prop's: `Actor.move`, `RoomGrid.fly_body`), and
+## is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
 ## short of one). It is back on the floor before its end is answered, so what its card does where it
 ## lands (a blast) finds it there; a jump that ends while another still carries the body is answered
 ## in the air (every move adds up).

@@ -870,7 +870,13 @@ func move(delta: float) -> void:
 	var crossed: bool = mover.crossing != Vector2.ZERO
 	var found: int = 0
 	var walked_room: int = RoomGrid.NO_PLACE
-	if grid != null:
+	# In the air (a jump) it slides on the walls alone: it crosses what lies on the floor, a prop's
+	# ground and the holes, and its ground is looked at again once it has landed.
+	var flying: bool = mover.is_moving() and mover.is_airborne()
+	if flying and grid != null:
+		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths())
+		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
+	elif grid != null:
 		# The slides, the holes at its end and the place it ends in, in one call (`RoomGrid.walk_place`:
 		# sim-native SN1, perf plan C2). Whether it passes mouths is only asked where the room has some:
 		# the walk minds it only there.
@@ -885,7 +891,7 @@ func move(delta: float) -> void:
 		# A dash held up head on by what it slides on ends there (`Mover.held_up`, boss plan OB10).
 		mover.held_up(motion, to - from)
 		velocity = (to - from) / delta
-	if holes:
+	if holes and not flying:
 		_check_ground(crossed, found)
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.

@@ -204,7 +204,10 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
   gameplay/combat: `Combat.reach_changed`). So it has `OUT_OF_REACH` and not `MEETS_SHOTS`: a
   shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.
-- **What it crosses:** holes and bodies (the owner: "Holes and bodies"). A wall stops it: it is
+- **What it crosses:** holes, bodies and what stands on the floor, a prop's ground too (the
+  owner: "Holes and bodies"; in the air a body slides on the walls alone, `RoomGrid.fly_body`); it
+  never comes down on a prop's ground, but short of it. A wall stops it (the Wall card's stones
+  are walls): it is
   asked no farther than the first wall on its way and comes down short of it, as a teleport does
   (`Mover._jump_goal`, one rule for both); it never leaves a sealed fight. One that lands over a hole falls, as any body
   standing there does.

@@ -23,8 +23,8 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check(card.look_problems().is_empty(), "its look is one the areas draw: %s" % [card.look_problems()])
 	check_equal(card.shown_cue, &"spray_jet", "its look is a jet")
 	var spray: Carrier = Carriers.of(&"spray")
-	check(spray.hits() and spray.reaches() and spray.has(Carrier.MELEE), "it hits, reach lengthens it and it spares its caster")
-	check(not spray.flies() and not spray.lasts(), "it never flies and is over at once")
+	check(spray.has(CarrierTraits.HIT) and spray.uses(CarrierNumbers.REACH) and spray.has(CarrierTraits.ATTACHED), "it hits, reach lengthens it and it spares its caster")
+	check(not spray.has(CarrierTraits.PROJECTILE) and not spray.has(CarrierTraits.DURATION), "it never flies and is over at once")
 
 
 ## Losses of the imps at `at` after one cast of `cards` along +x, and how far each was pushed.
@@ -100,7 +100,7 @@ func test_a_wall_hides_what_is_behind_it_and_cuts_it_short() -> void:
 
 
 func test_an_enemy_holds_it_and_knows_its_cone() -> void:
-	# The review, 2026-11-16: an enemy fired one puff and rested. Held, it is cast anew (`REPEATS_HELD`)
+	# The review, 2026-11-16: an enemy fired one puff and rested. Held, it is cast anew (`CarrierTraits.REPEATING`)
 	# and the AI's lane is its cone's width out at its reach, not its 4 px hit radius.
 	var spell := CompiledSpell.new()
 	spell.carrier = &"spray"
@@ -108,7 +108,7 @@ func test_an_enemy_holds_it_and_knows_its_cone() -> void:
 	spell.arc = 24.0
 	spell.radius = 4.0
 	var spray: Carrier = Carriers.of(&"spray")
-	check(spray.ai_holds() and spray.has(Carrier.REPEATS_HELD), "held, it is cast anew: an enemy holds it down, so it pours on")
+	check(spray.ai_holds() and spray.has(CarrierTraits.REPEATING), "held, it is cast anew: an enemy holds it down, so it pours on")
 	var lane: float = spray.lane_radius(spell)
 	check(lane > 16.0 and lane < 30.0, "its lane is its cone's width at its reach (%s px)" % lane)
 	spell.radius = 8.0

@@ -73,7 +73,11 @@ static func of(spells: SpellRuntime) -> CarrierPortal:
 ## nothing itself and meets no shot (a shot that touches it goes through), so shield, deflect and
 ## the hit cards do nothing on it.
 func traits() -> int:
-	return STAYS | LASTS | STEERS | REACHES | SHOTS | SPREAD | GATES
+	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GATE
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
 func step_order() -> int:

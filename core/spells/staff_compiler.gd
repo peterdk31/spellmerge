@@ -180,10 +180,10 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 
 
 ## True when `group` has a carrier a scatter turns: one that is aimed (not one that acts all round
-## what casts it, `AOE`: a Pulse).
+## what casts it, `CarrierTraits.WAVE`: a Pulse).
 static func _aims(group: CompiledGroup) -> bool:
 	for spell in group.spells:
-		if not spell.has_trait(CarrierTraits.AOE):
+		if not spell.has_trait(CarrierTraits.WAVE):
 			return true
 	return false
 
@@ -282,7 +282,7 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	# its life: a cap on its life does nothing there.
 	var held: bool = false
 	for modifier in modifiers:
-		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour) and not on.has(Carrier.REPEATS_HELD))
+		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour) and not on.has(CarrierTraits.REPEATING))
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.
@@ -365,25 +365,25 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 			return true
 	if modifier.damage_mult > 1.0:
 		any = true
-		if on.hits() or blasts:
+		if on.has(CarrierTraits.HIT) or blasts:
 			return true
 	if not is_equal_approx(modifier.speed_mult, 1.0):
 		any = true
-		if on.has(Carrier.SPEED):
+		if on.uses(CarrierNumbers.SPEED):
 			return true
 	if not is_equal_approx(modifier.lifetime_mult, 1.0):
 		any = true
-		if on.has(Carrier.SPEED) or on.has(Carrier.LASTS):
+		if on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION):
 			return true
 	if modifier.lifetime_base > 0.0:
 		any = true
-		if on.has(Carrier.SPEED) or on.has(Carrier.LASTS):
+		if on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION):
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
 		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (on.has(Carrier.SPEED) or on.has(Carrier.LASTS)) and not on.has(Carrier.MOVES_CASTER) and not held:
+		if (on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true
@@ -391,30 +391,30 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 			return true
 	if modifier.shot_mult != 1 or modifier.shot_add != 0:
 		any = true
-		if on.has(Carrier.SHOTS):
+		if on.uses(CarrierNumbers.SHOTS):
 			return true
 	if not is_equal_approx(modifier.speed_start, 1.0) or not is_equal_approx(modifier.speed_end, 1.0):
 		any = true
-		if on.flies():
+		if on.has(CarrierTraits.PROJECTILE):
 			return true
 	# An ease alone shapes nothing (start and end 1 keep the speed even), as for `speed_ease`.
 	if not is_equal_approx(modifier.move_start, 1.0) or not is_equal_approx(modifier.move_end, 1.0):
 		any = true
-		if on.moves_along():
+		if on.has(CarrierTraits.TRAVEL):
 			return true
 	if not is_equal_approx(modifier.reach_mult, 1.0):
 		any = true
-		if on.reaches():
+		if on.uses(CarrierNumbers.REACH):
 			return true
 	if not is_equal_approx(modifier.spread_mult, 1.0):
 		any = true
 		# A placed carrier (rune, decoy, familiar) appears along its aim, so its spread moves it (rules R4 F3).
-		if on.has(Carrier.SPREAD):
+		if on.uses(CarrierNumbers.SPREAD):
 			return true
 	if modifier.extra_pierce != 0:
 		any = true
 		# A wall stands through every hit (rules R4 F6).
-		if on.has(Carrier.PIERCE):
+		if on.uses(CarrierNumbers.PIERCE):
 			return true
 	return not any
 
@@ -498,8 +498,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.radius_scale *= modifier.radius_mult
 		shots *= modifier.shot_mult
 		shots += modifier.shot_add
-		# Paid for only where they are shots (a carrier that fans: `SHOTS`).
-		if carrier.has(Carrier.SHOTS):
+		# Paid for only where they are shots (a carrier that fans: `CarrierNumbers.SHOTS`).
+		if carrier.uses(CarrierNumbers.SHOTS):
 			added += modifier.shot_add
 		pierce += modifier.extra_pierce
 		spell.spread_mult *= modifier.spread_mult
@@ -510,7 +510,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.move_end *= modifier.move_end
 		spell.move_ease *= modifier.move_ease
 		spell.lifetime *= modifier.lifetime_mult
-		if carrier.flies():
+		if carrier.has(CarrierTraits.PROJECTILE):
 			spell.lifetime *= modifier.reach_mult
 		else:
 			spell.ray_length *= modifier.reach_mult
@@ -558,7 +558,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.shots = shots
 	spell.shots_requested = shots
 	spell.pierce = pierce
-	if carrier.flies() and spell.behaviour(ModifierBase.Behaviour.PLOW) > 0.0:
+	if carrier.has(CarrierTraits.PROJECTILE) and spell.behaviour(ModifierBase.Behaviour.PLOW) > 0.0:
 		# A battering ram (Plow, boss plan OB11): it passes on through what it meets, carrying it.
 		spell.pierce += SpellLimits.PLOW_MOST
 	if spell.shots > 1 and spell.spread <= 0.0:
@@ -654,10 +654,10 @@ static func stacked(behaviour: int, before: float, strength: float) -> float:
 
 
 ## True when `modifier` is a shield that a deflect on the carrier `on` leaves with nothing to do: on
-## a carrier whose shield only stops shots that touch it (`Carrier.GUARDS`) a deflect turns every
+## a carrier whose shield only stops shots that touch it (`Carrier.shield_on_touch`) a deflect turns every
 ## such shot first (owner, 2026-10-29), so a shield with it never blocks.
 static func _shield_outrun(modifier: ModifierBase, on: Carrier) -> bool:
-	return modifier.behaviour == ModifierBase.Behaviour.SHIELD and on.guards()
+	return modifier.behaviour == ModifierBase.Behaviour.SHIELD and on.shield_on_touch()
 
 
 ## The look of a carrier's shots (docs/milestones/M2-staffs.md, "The look of a shot"): the

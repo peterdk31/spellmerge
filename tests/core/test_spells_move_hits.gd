@@ -262,12 +262,12 @@ func test_a_teleport_the_wizard_casts_standing_goes_along_the_aim() -> void:
 	check(_moves.size() == 1 and _moves[0][2].is_equal_approx(Vector2(0.0, 100.0)), "no walk: along the aim: %s" % [_moves])
 
 
-## The rule is the trait's (owner, 2026-11-08): every carrier that MOVES_CASTER, a new one too,
+## The rule is the trait's (owner, 2026-11-08): every carrier that is a `CarrierTraits.MOVEMENT`, a new one too,
 ## goes the way the wizard walks when the wizard casts it.
 func test_every_carrier_that_moves_its_caster_goes_the_way_it_walks() -> void:
 	var seen: int = 0
 	for id: StringName in Carriers.ids():
-		if (Carriers.of(id).traits() & CarrierTraits.MOVES_CASTER) == 0:
+		if (Carriers.of(id).traits() & CarrierTraits.MOVEMENT) == 0:
 			continue
 		seen += 1
 		var carrier_card: CarrierCard = _carrier_card(StringName("walker_%s" % id), 240.0, 0.2)

@@ -11,7 +11,15 @@ func id() -> StringName:
 
 
 func traits() -> int:
-	return FLIES | STAYS | HITS | LASTS | REACHES | GUARDS | STEERS | SPEED | SHOTS | SPREAD | PIERCE | MOVES | MEETS_SHOTS | CASTS_FROM_SHOT
+	return CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
+
+
+func shield_on_touch() -> bool:
+	return true
 
 
 func required_fields() -> Dictionary:

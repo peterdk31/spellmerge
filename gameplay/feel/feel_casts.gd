@@ -101,7 +101,7 @@ func _play_held(part: Variant, cue: CueContextScript) -> void:
 	feel._held.hold(StringName(held.get("sound", "")), until, cue.caster, key, follow, cue.at, float(held.get("seconds", 4.0)), float(held.get("volume", 0.0)))
 
 
-## Whether the carrier of the spell tagged `tag` runs its caster along (a dash: `MOVES_ALONG`), so it
+## Whether the carrier of the spell tagged `tag` runs its caster along (a dash: `CarrierTraits.TRAVEL`), so it
 ## ends with `carrier_ended`.
 func _moves_along(tag: int) -> bool:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
@@ -109,7 +109,7 @@ func _moves_along(tag: int) -> bool:
 	if spells == null or not spells.has_method(&"profile"):
 		return false
 	var spell: CompiledSpell = spells.call(&"profile", tag) as CompiledSpell
-	return spell != null and spell.traits & CarrierTraits.MOVES_ALONG != 0
+	return spell != null and spell.traits & CarrierTraits.TRAVEL != 0
 
 
 ## The staff (`StaffBase`) the spell tagged `tag` was cast from, as its caster holds it now (null:

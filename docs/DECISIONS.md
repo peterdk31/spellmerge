@@ -2,6 +2,18 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-11-30: carrier traits are tags, and only what cards ask about (owner decisions)
+
+- **The owner** (2026-11-30): "Can it be simplified? We have a lot of traits and the naming is kinda misleading on some of them", with tags on a skill as the model: a few nouns that say what kind of thing it is. Their choice: the full rework.
+- **Before:** 31 flags in one list (`CarrierTraits`) doing four jobs: what cards ask about, which number fields a carrier uses, switches only the engine reads, and two nothing read. Each was declared twice (`CarrierTraits.X`, `Carrier.X`), some a third time as a helper (`flies()`).
+- **Now, 16 tags**, declared once (`CarrierTraits`), each there because a card's need or the AI's summary names it. Old to new: `FLIES` and `MOVES` (the same carriers) are `PROJECTILE`; `LINE` is `RAY`; `STAYS` is `OBJECT`; `LASTS` is `DURATION`; `AOE` is `WAVE`; `HITS` is `HIT`; `STEERS` is `STEERABLE`; `MEETS_SHOTS` is `GUARD`; `MOVES_CASTER` is `MOVEMENT`; `MOVES_ALONG` is `TRAVEL`; `MELEE` is `ATTACHED` (a teleport and a leap have it: it never meant a weapon); `REPEATS_HELD` is `REPEATING`; `GIVES` is `GRANTS`; `SPAWNS` is `MINION`; `GATES` is `GATE`; `OUT_OF_REACH` is `AIRBORNE`. The owner picked Ray, Object, Duration, Wave, Guard, Attached, Travel, Repeating and Grants; the rest as proposed.
+- **Number fields are their own list** (`CarrierNumbers`, `Carrier.numbers`, `uses`): `SPEED`, `SHOTS`, `SPREAD`, `PIERCE`, `REACH`. Only the staff compiler reads them.
+- **What only the engine asks is a method** of `Carrier`, false unless a carrier says otherwise: `shield_on_touch` (was `GUARDS`), `payload_outward` (`OUTWARD`), `homes_at_once` (`INSTANT_HOMING`), `holds_staff` (`HOLDS_STAFF`), `strikes_point` (`STRIKES_POINT`), `blocks_shots` (`BLOCKS`), `poses_itself` (`OWN_POSE`).
+- **Gone:** `CASTS_FROM_SHOT` and `CASTS_FROM_BODY`, which nothing read.
+- **No "own pose" tag** (the owner: "Do we really need a tag for this? Either a card has defined an animation or it hasn't"). Its one card use was Penta doing nothing on a swing and a slam; the owner: **Penta works on a swing and a slam**, each copy striking from its point of the ring. Penta is wasted only where the carrier moves its caster. The ring aims in, so it hurts its caster, as a Penta's beams, ring or spray do (the owner: "Yes, it hurts the caster").
+- **No AoE tag.** The old `AOE` meant "not aimed" (a Pulse only), not "covers an area"; a size card (Bigger) already counts on every carrier through `radius`. The owner: **"Let Mirror and Nova stack rings"**: on a Pulse a Mirror casts a second ring and a Nova eight, on one another, each striking. `WAVE` now only says Return and Ghost work on the ring, that a Scatter turns nothing on it, and that the AI reads it as an area.
+- **Nothing else changed in play:** every other card works on the same carriers as before (`tests/core/test_card_rules.gd`). Older entries and milestone documents keep the old names.
+
 ## 2026-11-30: Leap, a carrier that jumps its caster and slams down (owner decisions)
 
 - **The owner** (2026-11-30): "Can we design a new carrier that lets the caster jump into the air and slam down on the ground?" Their answers to the design's four choices, then "Build it now":

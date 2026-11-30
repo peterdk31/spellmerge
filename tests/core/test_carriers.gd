@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The carriers (docs/CARRIERS.md, core/spells/carriers/): every one is found by its name and fired
-## by a carrier card, and which cards work on it follows from its yes/no answers (`CarrierTraits`) and
+## by a carrier card, and which cards work on it follows from its tags (`CarrierTraits`) and
 ## what each card needs (`ModifierBase.RULES` "needs", `TriggerBase.NEEDS`). Whether that is right in play is
 ## tested by tests/core/test_card_rules.gd.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
@@ -53,18 +53,28 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 		check(named.has(id), "a carrier card fires the %s" % id)
 
 
+## Tags and number fields are two sets of flags that both start at bit 0: one read as the other
+## would compile, so each carrier's answers stay inside their own set.
+func test_tags_and_numbers_are_their_own_flags() -> void:
+	var numbers: int = CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH
+	for carrier in _carriers():
+		check_equal(carrier.traits() & ~CarrierTraits.ALL, 0, "%s names only tags in traits()" % carrier.id())
+		check_equal(carrier.numbers() & ~numbers, 0, "%s names only number fields in numbers()" % carrier.id())
+
+
 func test_what_works_follows_the_traits() -> void:
 	for carrier in _carriers():
 		var name: StringName = carrier.id()
-		check_equal(carrier.fires_with(EVENTS.HIT, {}, false), carrier.hits(), "on hit fires on a bare %s exactly when it hits" % name)
+		check_equal(carrier.fires_with(EVENTS.HIT, {}, false), carrier.has(CarrierTraits.HIT), "on hit fires on a bare %s exactly when it hits" % name)
 		check(carrier.fires_with(EVENTS.HIT, {BEHAVIOURS.BLAST: true}, false), "and with a blast on a %s too: its strikes are its hits" % name)
-		check_equal(carrier.fires(EVENTS.TIMER), carrier.lasts(), "a timer ticks on a %s exactly when it lasts" % name)
-		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.steers() or carrier.gives_cards(), "homing works on a %s exactly when it steers or gives it (a field)" % name)
-		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.flies() or carrier.has(CarrierTraits.AOE) or carrier.gives_cards(), "return works on a %s exactly when it flies, goes out all round (a ring) or gives it (a field)" % name)
+		check_equal(carrier.fires(EVENTS.TIMER), carrier.has(CarrierTraits.DURATION), "a timer ticks on a %s exactly when it lasts" % name)
+		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE) or carrier.has(CarrierTraits.GRANTS), "homing works on a %s exactly when it steers or gives it (a field)" % name)
+		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring) or gives it (a field)" % name)
 		for behaviour: int in [BEHAVIOURS.CHAIN, BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
-			check_equal(carrier.works(behaviour), carrier.hits(), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
-		check_equal(carrier.works(BEHAVIOURS.MIRROR), not carrier.has(CarrierTraits.AOE), "mirror works on a %s exactly when it is aimed" % name)
-		for behaviour: int in [BEHAVIOURS.NONE, BEHAVIOURS.BLAST, BEHAVIOURS.ECHO, BEHAVIOURS.RECOIL]:
+			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
+		check_equal(carrier.works(BEHAVIOURS.PENTA), not carrier.has(CarrierTraits.MOVEMENT), "penta works on a %s exactly when it does not move its caster" % name)
+		# A ring too (the owner, 2026-11-30: a mirror's or a nova's rings stack).
+		for behaviour: int in [BEHAVIOURS.NONE, BEHAVIOURS.BLAST, BEHAVIOURS.ECHO, BEHAVIOURS.RECOIL, BEHAVIOURS.MIRROR, BEHAVIOURS.NOVA]:
 			check(carrier.works(behaviour), "%s works on every carrier, a %s too" % [BEHAVIOURS.keys()[behaviour], name])
 
 
@@ -141,9 +151,9 @@ func test_carriers_ask_the_runtime_only_through_the_kit_and_the_runtime_names_no
 	for id: StringName in Carriers.ids():
 		names.append('&"%s"' % id)
 		names.append(String(Carriers.of(id).get_script().get_global_name()))
-	# The runtime, the compiler and the AI's summary ask a carrier its yes/no answers, never which
+	# The runtime, the compiler and the AI's summary ask a carrier its tags and its own answers, never which
 	# one it is: no id, no class, and no carrier picked out through `Carriers` (a constant or an
-	# `is_` question about one; props W9a: a Pulse is `AOE`, not `Carriers.is_pulse`).
+	# `is_` question about one; props W9a: a Pulse is a `CarrierTraits.WAVE`, not `Carriers.is_pulse`).
 	var paths: Array[String] = ["res://core/spells/spells.gd", "res://core/spells/staff_compiler.gd", "res://core/spells/cast_sense.gd"]
 	# The runtime's jobs are the runtime's code (core/README.md, "The spell runtime").
 	for job: String in ["views", "generations", "casts", "launches", "fires", "strikes", "lasting", "zaps", "hits"]:

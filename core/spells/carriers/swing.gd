@@ -67,7 +67,19 @@ static func of(spells: SpellRuntime) -> CarrierSwing:
 
 
 func traits() -> int:
-	return HITS | LASTS | REACHES | GUARDS | SPEED | SHOTS | SPREAD | REPEATS_HELD | OWN_POSE | MEETS_SHOTS | MELEE
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func poses_itself() -> bool:
+	return true
 
 
 func step_order() -> int:

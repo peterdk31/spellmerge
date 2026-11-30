@@ -28,7 +28,7 @@ var damage: float = 0.0
 ## The widest explosion at a carrier's end (`blast`): closer than this its caster is hurt too.
 var blast: float = 0.0
 ## True when a blast of it goes off where it was cast, on its caster, wherever its target is: a
-## carrier that goes out all round its cast point (`AOE`, a Pulse's ring) blasts at its centre.
+## carrier that goes out all round its cast point (`CarrierTraits.WAVE`, a Pulse's ring) blasts at its centre.
 var blast_on_caster: bool = false
 ## True when it hits round a point or round its caster rather than along a line (a nova, a ring,
 ## an orbit, a fall from the sky, a rune).
@@ -101,11 +101,11 @@ func _read_group(group: CompiledGroup) -> void:
 	empty = false
 	var repeats: float = float(maxi(group.repeats, 1))
 	# The aimed numbers (`radius`, `speed`) are the first aimed carrier's: one that acts all round
-	# its caster (`AOE`) is not aimed.
+	# its caster (`CarrierTraits.WAVE`) is not aimed.
 	var first_carrier: bool = true
 	for spell: CompiledSpell in group.spells:
 		_read_spell(spell, repeats, first_carrier)
-		if not spell.has_trait(CarrierTraits.AOE):
+		if not spell.has_trait(CarrierTraits.WAVE):
 			first_carrier = false
 	if close_reach <= 0.0:
 		close_reach = reach
@@ -128,11 +128,11 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		spell_reach = 0.0
 		carried = spell.orbit_radius + spell.radius
 	# A ring that goes out all round its cast point (a Pulse): an area as far as it grows, not aimed.
-	if ways > 1 or spell.has_trait(CarrierTraits.AOE):
+	if ways > 1 or spell.has_trait(CarrierTraits.WAVE):
 		spell_reach = 0.0
 	if first:
 		radius = carrier.lane_radius(spell)
-		speed = spell.speed if spell_reach > 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.FLIES) else 0.0
+		speed = spell.speed if spell_reach > 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.PROJECTILE) else 0.0
 	reach = maxf(reach, spell_reach)
 	lasts = maxf(lasts, spell.lifetime)
 	# A blast strikes with the carrier's hit (`StaffCompiler.blast_hit`): a mend's blast only heals,
@@ -141,27 +141,27 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		blast = maxf(blast, spell.behaviour(ModifierBase.Behaviour.BLAST))
 		# Round its cast point, or ending nearer than its own blast (Point Blank): it catches its caster.
 		var blast_of: float = spell.behaviour(ModifierBase.Behaviour.BLAST)
-		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.AOE) or (spell_reach > 0.0 and spell_reach < blast_of)):
+		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell_reach > 0.0 and spell_reach < blast_of)):
 			blast_on_caster = true
 	if spell.homing_range > 0.0:
 		homing = true
-	if spell.has_trait(CarrierTraits.MOVES_CASTER):
+	if spell.has_trait(CarrierTraits.MOVEMENT):
 		moves_caster = true
 		# A dash runs its `ray_length` (or its flight), a teleport jumps it.
 		move_reach = maxf(move_reach, maxf(spell_reach, maxf(spell.ray_length, spell.speed * spell.lifetime)))
-		if spell.has_trait(CarrierTraits.MOVES_ALONG):
+		if spell.has_trait(CarrierTraits.TRAVEL):
 			moves_along = true
-	if spell.has_trait(CarrierTraits.BLOCKS) or (shield and spell.has_trait(CarrierTraits.GUARDS)):
+	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
-	if spell.has_trait(CarrierTraits.SPAWNS):
+	if spell.has_trait(CarrierTraits.MINION):
 		spawns = true
-	if spell.has_trait(CarrierTraits.GATES):
+	if spell.has_trait(CarrierTraits.GATE):
 		opens = true
 	if spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0:
 		sustained = true
 	if carrier.ai_holds():
 		repeats_held = true
-	var ring: bool = spell.has_trait(CarrierTraits.AOE) or falls or circles or ways > 1 or spell.spread >= 360.0 or spell.has_trait(CarrierTraits.OUTWARD)
+	var ring: bool = spell.has_trait(CarrierTraits.WAVE) or falls or circles or ways > 1 or spell.spread >= 360.0 or carrier.payload_outward()
 	if ring:
 		area = true
 	# How near a cast that is not aimed must be: a ring's flight, an orbit's circle, a melee arc.
@@ -183,7 +183,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			# A heal does nothing else (owner 2026-11-12): no damage, and its infusions' statuses never land.
 			heals = true
 		else:
-			if spell.has_trait(CarrierTraits.HITS):
+			if spell.has_trait(CarrierTraits.HIT):
 				damage += hit.damage * shots * repeats
 			if hit.status_id != &"":
 				status = true

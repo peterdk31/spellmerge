@@ -12,48 +12,54 @@ numbered, so adding or removing one never touches another card's file.
 
 ## Which cards do nothing on a carrier: worked out, not written
 
-A carrier answers yes/no questions about itself, in `traits()`, and nothing about other cards:
+A carrier says what kind of thing it is, in `traits()`: its tags (`CarrierTraits`, declared once;
+the owner's rework of 2026-11-30, docs/DECISIONS.md), and nothing about other cards. A tag is there
+only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
-| Flag | The question |
-| --- | --- |
-| `FLIES` | Does it fly out on its own, as a shot (a bolt, a hook, a swap)? |
-| `MOVES` | Does it travel along a path through the world (a bolt, a swap; circling with Orbit too)? |
-| `LINE` | Is it a line that is there at once (a beam)? |
-| `STAYS` | Is it a shot that stays in the world a while (a bolt, a rune, a pool, a wall...)? |
-| `HITS` | Does it hit things itself (not a decoy or a familiar)? |
-| `LASTS` | Does it last a while (not a slam, a teleport or a spray, which are over at once)? |
-| `STEERS` | Can homing steer it (turn it, bend it, place it on a target, or creep it toward one: a rune, a wall, a decoy)? |
-| `MEETS_SHOTS` | Can it stop or turn other shots (not a familiar)? |
-| `MOVES_CASTER` | Does it move its caster (a dash, a teleport, a leap)? |
-| `MOVES_ALONG` | Does it move its caster along a way over time (a dash; not a teleport, over at once)? A move's speed curve, Plow's carry and `on wall` at a head-on wall count on it (boss plan OB10-OB12). |
-| `OUT_OF_REACH` | Is what it moves out of reach while it lasts (a leap: in the air nothing hurts or meets its caster)? `on hurt` hears nothing on it. |
-| `STRIKES_POINT` | Does it strike one point near its caster's hand (a slam)? Its staff animation can `land` there (`strike_point`). |
-| `BLOCKS` | Does it stand in the world and stop other actors' shots (a wall)? Read only by the AI's summary (`CastSense`). |
-| `SPAWNS` | Does it make a body of its own that stays (a decoy, a familiar)? Read only by `CastSense`. |
-| `GATES` | Does it open a way through that shots and bodies take (a portal)? Read only by `CastSense` (`opens`: the AI casts it to open a fight). |
-| `CASTS_FROM_SHOT` | Is it shots of the projectile manager, each casting what it fires while it lives (a bolt, a rune, a pool, a wall)? |
-| `CASTS_FROM_BODY` | Is it a body of its own, an actor, that casts what it fires (a decoy)? |
-| `AOE` | Does it go out all round the point it is cast at, not along an aim (a pulse's ring)? Not aimed: scatter, mirror and nova turn nothing there and the AI reads it as an area round its caster; it goes out as a shot does: Return and Ghost work on it. |
-| `MELEE` | Is it held by or carried with the body that casts it, never leaving it (swing, slam, spray, dash, teleport, leap)? Then it never hits that body (`CarrierKit.spared`); a ranged carrier spares it only until it has left it: a shot over time, a beam along its path (it hits its caster when it bounces or bends back into them). |
-| `GIVES` | Does it give its cards to the shots it lets go (a field, docs/milestones/field.md)? The behaviours a field gives name it in their needs (Homing, Linger, Bounce, Ghost, Spiral, Return, Sticky, Shield, Deflect); its own shot wears none of them but Growth (`Carrier.gives_cards`, `Spells._travel_shots`). |
+| Tag | What it is | Carriers |
+| --- | --- | --- |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap |
+| `RAY` | A line that is there at once. | beam |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal |
+| `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
+| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. | pulse |
+| `HIT` | It hits things itself. | all but decoy, familiar, field, portal |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal |
+| `GUARD` | It can stop or turn other shots. | all but familiar, field, spray, portal, leap |
+| `MOVEMENT` | It moves its caster. | dash, teleport, leap |
+| `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, spray, pulse |
+| `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
+| `MINION` | It makes a body of its own that stays and acts for its caster. | decoy, familiar |
+| `GATE` | It opens a way through the world that shots and bodies take. | portal |
+| `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster. | leap |
 
-(and the number questions: `SPEED`, `SHOTS`, `SPREAD`, `PIERCE`, `REACHES`, ... all in
-`carrier.gd`.)
+Two other things a carrier says are not tags, because no card's need names them:
+
+- **The number fields it uses**, in `numbers()` (`CarrierNumbers`: `SPEED`, `SHOTS`, `SPREAD`,
+  `PIERCE`, `REACH`): where a number card's number counts (`StaffCompiler._numbers_count`).
+- **What only the engine asks**, each a method that answers false unless the carrier says
+  otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
+  (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
+  teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam),
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing and a slam start their own staff
+  animation).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
 carrier (`ModifierBase.RULES` "needs" for modifier behaviours, `TriggerBase.NEEDS` for triggers; the flags
-are `CarrierTraits`):
+are `CarrierTraits`), as a support card names what it supports:
 
 ```gdscript
-B.RETURN: {"any": FLIES},
-B.CHAIN:  {"any": HITS},
-B.HOLD:   {"any": LASTS, "not": MOVES_CASTER},
-B.HEAVY:  {"any": HITS, "or_cards": [B.BLAST]},
-B.PLOW:   {"any": FLIES | MOVES_ALONG},
-B.SPILL:  {"not": SPAWNS | GATES, "infused": true},
-E.HURT:   {"any": LASTS, "not": OUT_OF_REACH},
-E.BLOCK:  {"any": MEETS_SHOTS, "cards": [B.SHIELD, B.DEFLECT]},
-E.WALL:   {"any": FLIES | LINE | MOVES_ALONG, "not_cards": [B.GHOST]},
+B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
+B.CHAIN:  {"any": HIT},
+B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT},
+B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
+B.PLOW:   {"any": PROJECTILE | TRAVEL},
+B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
+E.HURT:   {"any": DURATION, "not": AIRBORNE},
+E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
+E.WALL:   {"any": PROJECTILE | RAY | TRAVEL, "not_cards": [B.GHOST]},
 ```
 
 A need may also name cards: `"or_cards"` stand in for the traits (what a blast strikes is the
@@ -63,7 +69,7 @@ an infusion that counts on the carrier (Spill: an element is what touches the fl
 The compiler has no case per behaviour or trigger.
 
 From those two the compiler works out, every time a staff is built, whether a card does anything
-on a carrier: yes or no (Return needs `FLIES`; a decoy does not fly, so Return does nothing on a
+on a carrier: yes or no (Return needs a `PROJECTILE`, a `WAVE` or one that `GRANTS`; a decoy is none, so Return does nothing on a
 decoy). A card that does nothing is marked in the builder; no text explains it (owner, 2026-10-30:
 the visuals are enough). A card not in `NEEDS` works on every carrier
 (numbers, blast, echo, recoil). On a carrier that hits nothing, a blast carries an infusion and
@@ -95,8 +101,8 @@ wasted**, as a trigger with no carrier is, and a staff of only an infusion does 
 explodes where it ends).
 
 It is **one carrier**, `pulse` (`pulse.gd`, `CarrierPulse`; owner: "One carrier!"), with fixed
-yes/no answers like every other: it `HITS`, `LASTS`, has a `SPEED` and `PIERCE`, `GUARDS` and `MEETS_SHOTS` (as
-a slam's ring), `REPEATS_HELD`, and goes out `AOE`: all round the point it is cast at, not along an
+tags like every other: it is a `HIT`, a `DURATION` and a `GUARD` whose shield stops what touches it (as
+a slam's ring), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
 aim (a scatter turns nothing there; the AI reads it as an area round its caster; Return and Ghost
 work on it as on a shot). Its rows are its own (as the slam's): `launch` starts a ring, `step`
 runs it, and the looks read the `pulse_*` getters.
@@ -135,8 +141,9 @@ runs it, and the looks read the `pulse_*` getters.
 - **Return** grows it for half its life, then shrinks it back to its centre at the speed it had
   then, striking again what its edge crosses on the way in, its segments as when it was cast (a
   body it struck may have moved), as a returning shot flies home.
-- **Not aimed:** Scatter, Mirror and Nova turn nothing on it (`AOE`; `CompiledSpell.nova_ways`,
-  `mirrors`): one ring already goes every way.
+- **Not aimed:** a Scatter turns nothing on it (`WAVE`). A Mirror casts a second ring and a Nova
+  eight, on one another, and each strikes (the owner, 2026-11-30: "Let Mirror and Nova stack
+  rings"; cards are not limited).
 - **Its end:** when its life is out (or it is home), its `blast` goes off at its centre, hitting
   whoever is there, its caster too, as every blast does (owner: "Why did you add an exception for
   blast to spare its caster?"), and its `on expire` fires from there.
@@ -145,7 +152,7 @@ runs it, and the looks read the `pulse_*` getters.
   or a beam's tip: a bolt they send hits a wizard still standing there (owner: "the bolt should hit
   the wizard if he is still standing at the cast point"). Its own strikes are cast by what cast it,
   as a slam's (a pull on its hit moves that).
-- **Hold** casts it again every wind-up and life (`REPEATS_HELD`): `hold · fire · pulse` rings out
+- **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 
 **What fires a payload** is decided by the runtime each time it fires:
@@ -203,7 +210,7 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   barrier, and its statuses go on: a burn ticks, and a chill slows the jump, which then takes
   longer over the same way; the owner, 2026-11-30). What it takes itself still lands (a
   potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
-  gameplay/combat: `Combat.reach_changed`). So it has `OUT_OF_REACH` and not `MEETS_SHOTS`: a
+  gameplay/combat: `Combat.reach_changed`). So it is `AIRBORNE` and not a `GUARD`: a
   shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.
 - **What it crosses:** holes, bodies and what stands on the floor, a prop's ground too (the
   owner: "Holes and bodies"; in the air a body slides on the walls alone, `RoomGrid.fly_body`); it
@@ -222,7 +229,7 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
 - **Several at once** add up, as every move does. Jumps that end together (a mirrored leap's two)
   all land before any of them strikes; one that ends while another still carries the body strikes
   where the body is then, from the air, and the body stays out of reach until its last jump lands.
-- **Not a way along the floor:** it is not `MOVES_ALONG`, so a move's speed curve, Plow and
+- **Not a way along the floor:** it is not a `TRAVEL`, so a move's speed curve, Plow and
   `on wall` do nothing on it; nor do Hold, Return, Orbit, Skyfall, Pierce or the added shots.
 - **Cast by a shot** (a payload): the shot is moved its distance over its time, as a dash moves
   one, and strikes round where it stops; a shot is not taken off the floor.
@@ -315,7 +322,7 @@ To give a carrier a fade, override `fade()`, and draw its look from `fade_left`.
 ## Adding a carrier
 
 1. Add `core/spells/carriers/<name>.gd`, `extends Carrier`, with `id()` returning `&"<name>"`, and
-   answer the questions in `traits()` and `required_fields()`. `Carriers.make_all` finds it in the
+   say its tags in `traits()`, the number fields it uses in `numbers()` and its `required_fields()`. `Carriers.make_all` finds it in the
    folder by its `class_name`; give it a `step_order()` only if its rows must step before or after
    another carrier's.
 2. Override the hooks it needs (at least `launch` or `shoot`), asking the runtime only through
@@ -331,7 +338,7 @@ To give a carrier a fade, override `fade()`, and draw its look from `fade_left`.
    `carrier_shown` with its card's id (`spell.carrier_card_id`) where it shows itself, which plays its
    `shown_cue`, and `carrier_ended` where it ends, which plays its `end_cue` (a carrier that moves its caster gets this from
    `CasterMoves.end`). Feel names no carrier: nothing there changes.
-4. If its look strikes one point near the caster (a slam's impact), give it `STRIKES_POINT` and
+4. If its look strikes one point near the caster (a slam's impact), answer true in `strikes_point()` and
    draw that look at `strike_point` (override it for a point off the aim; the runtime stops it at a
    wall; tell `StaffPoses.land_at` if the point moves before the strike). Its card's staff
    animation can then `land` the staff's tip there, with no pixels to tune.
@@ -392,5 +399,5 @@ module's (Orbit's 3 s is `ModifierBase.lifetime_base`).
 +2 and +3 add shots (`ModifierBase.shot_add`; the owner's decision of 2026-11-27, #972, in place of
 Split's three weaker shots): each added shot has the spell's whole damage and costs
 `SpellLimits.SHOT_ADD_MANA` of its mana, added over the cards, and they fan over the spread as every
-carrier's shots do (`SHOTS`, `SPREAD`). On a beam each is a beam of its own from the caster, with all
+carrier's shots do (`CarrierNumbers.SHOTS`, `SPREAD`). On a beam each is a beam of its own from the caster, with all
 the beam's cards and the usual rules for its hits (the owner, 2026-11-27, on #977: no shared stem).

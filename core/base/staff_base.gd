@@ -28,7 +28,7 @@ extends Resource
 ## played besides what its cards show, so a boss's Sweep sounds as only it does while the dash card
 ## stays everyone's: `cast_cue` as a cast of it leaves (`cast_left`: from where the caster holds it,
 ## along its aim), `move_cue` as each move of it sets off (`carrier_shown` of a carrier that runs its
-## caster along, `CarrierTraits.MOVES_ALONG`: a dash, a payload's dash too; its `held` parts last
+## caster along, `CarrierTraits.TRAVEL`: a dash, a payload's dash too; its `held` parts last
 ## until that move ends, `carrier_ended`, as a `stream` part does) and `wall_cue` where a
 ## move of it is stopped by a wall (`caster_move_finished` walled, boss plan OB12). Feel plays them
 ## (drawn only).

@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## curve), striking each body its edge reaches once, sparing the body that cast it; its blast and
 ## `on expire` where it ends, at its centre. One carrier (owner, 2026-11-12: "One carrier!"). It
 ## replaced the compiler's fallback carriers (owner, 2026-11-12), so cards with no carrier after them
-## are wasted. Which cards do something on it follows from its yes/no answers and what each card
+## are wasted. Which cards do something on it follows from its tags and what each card
 ## needs, as on any carrier; tests/core/test_card_rules.gd plays every card on it, on you and in a
 ## payload.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
@@ -25,10 +25,10 @@ func test_it_is_one_carrier_that_acts_round_what_casts_it() -> void:
 	var pulse: Carrier = Carriers.of(&"pulse")
 	check_equal(pulse.id(), &"pulse", "a card may name the Pulse carrier")
 	check(Carriers.ids().has(&"pulse"), "and it is among the carriers")
-	check(pulse.hits() and pulse.lasts(), "it strikes what is there and lasts a moment, for its triggers")
-	check(pulse.has(CarrierTraits.MEETS_SHOTS), "it meets the shots that reach what casts it")
-	check(pulse.has(CarrierTraits.GUARDS), "a shield or deflect on it guards the shots inside it")
-	check(pulse.has(CarrierTraits.AOE), "it goes out all round its cast point, not along an aim")
+	check(pulse.has(CarrierTraits.HIT) and pulse.has(CarrierTraits.DURATION), "it strikes what is there and lasts a moment, for its triggers")
+	check(pulse.has(CarrierTraits.GUARD), "it meets the shots that reach what casts it")
+	check(pulse.shield_on_touch(), "a shield or deflect on it guards the shots inside it")
+	check(pulse.has(CarrierTraits.WAVE), "it goes out all round its cast point, not along an aim")
 	for gone: StringName in [&"pulse_bearer", &"pulse_point"]:
 		check(not Carriers.exists(gone), "no %s: the runtime knows what casts it" % gone)
 
@@ -243,6 +243,15 @@ func _imp_lost(cards: Array, seconds: float, at: Vector2 = Vector2(20.0, 0.0), w
 	return lost
 
 
+## The owner, 2026-11-30: a ring is cast again by a mirror and every way by a nova, as any carrier
+## is; the rings stand on one another and each strikes.
+func test_a_mirror_and_a_nova_stack_its_rings() -> void:
+	var one: int = _imp_lost(["pulse"], 1.0)
+	check_equal(_imp_lost(["mirror", "pulse"], 1.0), one * 2, "a mirror's second ring strikes too")
+	# A nova's own cost is less damage a ring; eight of them still strike harder than two.
+	check(_imp_lost(["nova", "pulse"], 1.0) > one * 2, "a nova's eight rings each strike")
+
+
 func test_an_echo_on_it_strikes_again() -> void:
 	# Regression: a lone echo was kept on the caster but the strike never echoed.
 	check(_imp_lost(["echo", "blast", "pulse"], 2.0) > _imp_lost(["blast", "pulse"], 2.0), "the echo strikes a second time")
@@ -260,7 +269,7 @@ func test_a_recoil_on_it_pushes_its_caster() -> void:
 
 
 func test_a_deflect_on_it_turns_the_shots_inside_its_ring() -> void:
-	# As a slam's ring (`MEETS_SHOTS`, `GUARDS`): while it is out, the shots of other teams inside it.
+	# As a slam's ring (`CarrierTraits.GUARD`, `Carrier.shield_on_touch`): while it is out, the shots of other teams inside it.
 	var arena := ArenaScript.new(root)
 	arena.add_guard(0, Vector2.ZERO)
 	arena.install_cards(0, 0, ["deflect", "pulse"])

@@ -14,4 +14,8 @@ func look_drawer() -> int:
 
 
 func traits() -> int:
-	return LASTS | SHOTS | SPREAD | SPAWNS
+	return CarrierTraits.DURATION | CarrierTraits.MINION
+
+
+func numbers() -> int:
+	return CarrierNumbers.SHOTS | CarrierNumbers.SPREAD

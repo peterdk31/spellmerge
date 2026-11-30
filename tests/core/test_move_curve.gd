@@ -61,9 +61,9 @@ func test_the_cards_curve_is_compiled_and_wasted_where_nothing_moves_along_a_way
 	check_equal(MoveCurve.of(plain.casts[0].group.spells[0]), MoveCurve.NONE, "a plain dash none")
 	arena.free_all()
 	var carriers := Carriers.make_all()
-	check(carriers[&"dash"].moves_along(), "a dash moves its caster along a way")
+	check(carriers[&"dash"].has(CarrierTraits.TRAVEL), "a dash moves its caster along a way")
 	for id: StringName in [&"teleport", &"atom", &"swap", &"beam"]:
-		check(not carriers[id].moves_along(), "%s does not" % id)
+		check(not carriers[id].has(CarrierTraits.TRAVEL), "%s does not" % id)
 	var curve_only := ModifierBase.new()
 	curve_only.move_start = 0.5
 	check(StaffCompiler._numbers_count(curve_only, carriers[&"dash"], false, false, false), "a curve counts on a dash")

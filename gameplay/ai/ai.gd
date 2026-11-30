@@ -43,7 +43,7 @@ static var think_every: int = THINK_EVERY
 ## Not state: the Entities service and its team board (hashed with Entities), the test switch
 ## `think_every`, and `target` and `grudge`,
 ## getters of the brain's REFS (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"entities", &"board", &"target", &"grudge", &"think_every"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"target", &"grudge", &"think_every", &"_parent_actor"]
 ## State as who it points at: the actor it drives, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_actor"]
 
@@ -91,11 +91,23 @@ var _named: int = -1
 ## Ticks since the last think, and the seconds they took (`think`).
 var _unthought_ticks: int = 0
 var _unthought: float = 0.0
+## The actor it is a child of (its home, until it moves on from a dying body), or null: kept as it is
+## parented and unparented, so its think asks the tree nothing (perf plan change 4).
+var _parent_actor: Actor = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PARENTED:
+		_parent_actor = get_parent() as Actor
+	elif what == NOTIFICATION_UNPARENTED:
+		_parent_actor = null
 
 
 func _enter_tree() -> void:
+	if entities == null:
+		entities = get_node_or_null(^"/root/Entities") as EntitiesScript
 	# Back in the tree (the actor opened a new id first, as a parent enters before its children).
-	if _actor != null and _actor == get_parent():
+	if _actor != null and _actor == _parent_actor:
 		_name_to_entities()
 
 
@@ -118,7 +130,7 @@ func started(actor: Actor) -> void:
 	else:
 		brain.board = brain.entities.board if brain.entities != null else null
 	bind(actor)
-	if actor == get_parent():
+	if actor == _parent_actor:
 		_name_to_entities()
 
 
@@ -162,7 +174,7 @@ func think(actor: Actor, delta: float) -> void:
 
 ## A boss, and a body not its own (a possession), think every tick.
 func _thinks_every_tick(actor: Actor) -> bool:
-	return actor != get_parent() or (actor.data != null and actor.data.boss)
+	return actor != _parent_actor or (actor.data != null and actor.data.boss)
 
 
 ## True from the start of the windup until the cast leaves: the attack is coming.
@@ -194,7 +206,7 @@ func grudge_left() -> float:
 func _profile_for(actor: Actor) -> AIProfile:
 	if profile != null:
 		return profile
-	var home: Actor = get_parent() as Actor
+	var home: Actor = _parent_actor
 	for body: Actor in [home, actor]:
 		if body != null and body.data != null:
 			return body.data.profile_or_fallback()
@@ -211,10 +223,8 @@ func _on_damaged(caster: int, _amount: float, _element: StringName) -> void:
 	brain.hurt_by(caster)
 
 
-## `entities`, else the "Entities" autoload (only in the tree).
+## `entities` (else the "Entities" autoload, found as it enters the tree).
 func _entities() -> EntitiesScript:
-	if entities == null and is_inside_tree():
-		entities = get_node_or_null(^"/root/Entities") as EntitiesScript
 	return entities if entities != null and is_instance_valid(entities) else null
 
 

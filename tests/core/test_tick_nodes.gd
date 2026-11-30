@@ -42,6 +42,15 @@ const OFF_TREE: Dictionary[String, Array] = {
 const STAND_INS: Dictionary[String, Array] = {
 	"res://core/actors/actors.gd": ["node_place"],
 }
+## Functions that build, show or take down a whole world, by script: they run only outside the tick's
+## steps or on the main thread with the steps waiting (`TreeLater.on_main`, Flow's `_swap_world`, the
+## one call: `test_the_main_thread_is_asked_in_one_place`), and say so at run time (an error from
+## `_world_only_outside` or BiomeWorld's own check). tests/core/test_world_swaps.gd plays them in steps.
+const ON_MAIN: Dictionary[String, Array] = {
+	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then"],
+	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_place"],
+	"res://gameplay/flow/room_contents.gd": ["make_body"],
+}
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
 	"tree": "\\badd_child\\(|\\bremove_child\\(|\\bqueue_free\\(\\)|\\.free\\(\\)|\\breparent\\(|\\bmove_child\\(|\\badd_sibling\\(",
@@ -62,7 +71,7 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],
 	"res://gameplay/difficulty": [0, 0, 0, 0],
-	"res://gameplay/flow": [18, 9, 1, 1],
+	"res://gameplay/flow": [0, 0, 1, 0],
 	"res://gameplay/items": [0, 0, 0, 0],
 	"res://gameplay/player": [0, 0, 0, 0],
 	"res://gameplay/progression": [0, 0, 0, 0],
@@ -83,7 +92,7 @@ func test_each_area_does_no_more_node_work_than_its_budget() -> void:
 		var scripts: Array[String] = []
 		_collect(area, scripts)
 		for path: String in scripts:
-			var off_tree: Array = OFF_TREE.get(path, []) + STAND_INS.get(path, [])
+			var off_tree: Array = OFF_TREE.get(path, []) + STAND_INS.get(path, []) + ON_MAIN.get(path, [])
 			var in_func: String = ""
 			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 			for at in lines.size():
@@ -122,3 +131,20 @@ func _collect(folder: String, out: Array[String]) -> void:
 			out.append(path)
 	for sub: String in DirAccess.get_directories_at(folder):
 		_collect(folder.path_join(sub), out)
+
+
+## The main thread is asked for in one place only (`TreeLater.on_main`, Flow's `_swap_world`): the one
+## way a step changes the tree in place.
+func test_the_main_thread_is_asked_in_one_place() -> void:
+	var calls: PackedStringArray = PackedStringArray()
+	for area: String in AREAS:
+		var scripts: Array[String] = []
+		_collect(area, scripts)
+		for path: String in scripts:
+			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+			for at in lines.size():
+				var code: String = lines[at].get_slice("#", 0)
+				if code.contains("TreeLater.on_main("):
+					calls.append("%s:%d" % [path, at + 1])
+	check_equal(calls.size(), 1, "one call of TreeLater.on_main: %s" % ", ".join(calls))
+	check(calls.size() == 1 and calls[0].begins_with("res://gameplay/flow/flow.gd:"), "Flow's _swap_world")

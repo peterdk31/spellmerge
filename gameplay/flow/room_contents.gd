@@ -111,7 +111,7 @@ func stand_in_role_zones(world: Node2D, places: RoomPlaces, registry: RegistrySc
 		if body == null:
 			continue
 		body.position = places.zone_rects[at].get_center().floor()
-		world.add_child(body)
+		_enter(world, body)
 		_check_ground(body, places)
 		bodies.append(body)
 
@@ -174,14 +174,15 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	if body == null:
 		return null
 	body.position = places.placed_at[i]
-	var actor := body as Actor
-	if actor != null:
-		# In play at once; in the tick's steps its node joins the world after them (perf plan change 4).
-		actor.enter_play(world, services)
-	else:
-		world.add_child(body)
+	_enter(world, body, services)
 	_check_ground(body, places)
 	return body
+
+
+## `body` (an Actor: every body `make_body` makes is one) in play in `world`: at once; in the tick's
+## steps its node joins the world after them (`Actor.enter_play`, perf plan change 4).
+static func _enter(world: Node2D, body: Node2D, services: ActorServices = null) -> void:
+	(body as Actor).enter_play(world, services)
 
 
 ## A body stood whose footprint reaches over a hole of `places` is a problem (hub rework HR-H2): it is

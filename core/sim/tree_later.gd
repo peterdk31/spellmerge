@@ -22,6 +22,9 @@ const REMOVE: int = 2
 
 ## True while the Tick runs its steps (set by the Tick alone).
 static var holding: bool = false
+## True while work handed to the main thread runs (`on_main`), and how many times it was asked.
+static var on_main_running: bool = false
+static var on_main_calls: int = 0
 ## The changes asked for during the steps, in order: their kind (FREE, ADD, REMOVE), node and, for
 ## an add, the parent.
 static var _kinds: PackedByteArray = PackedByteArray()
@@ -33,6 +36,24 @@ static var _entering: Dictionary[Node, bool] = {}
 static var _leaving: Dictionary[Node, bool] = {}
 ## The nodes freed at once for the simulation during the steps (`free_at_once`), freed after them.
 static var _gone: Dictionary[Node, bool] = {}
+
+
+## Runs `work` on the main thread, the tick's steps waiting for it, and returns what it returns: the
+## one way a step changes the scene tree in place, for what cannot wait for the steps' end and is no
+## body's (a whole world built and shown, or taken down: a run's start from the hub's stone and the
+## party's return to the hub, Flow's `_swap_world`, its only caller). Inside it the steps' holding is
+## lifted, so every change is made at once, as outside them. On one thread (today) it runs at once;
+## with the tick on its own thread (perf plan change 4, T4-11) the tick thread hands it to the main
+## thread and waits, a stall of up to a frame, at those moments only.
+static func on_main(work: Callable) -> Variant:
+	var held: bool = holding
+	holding = false
+	on_main_running = true
+	on_main_calls += 1
+	var result: Variant = work.call()
+	on_main_running = false
+	holding = held
+	return result
 
 
 ## Free `node` (`queue_free`): after the steps if they are running, else at once.

@@ -428,7 +428,7 @@ func step(delta: float) -> void:
 		intro.step(delta)
 	contents.forget_gone()
 	if departure.due():
-		_depart()
+		_swap_world(_depart)
 		return
 	if world != null and state != State.IDLE:
 		yard.tend(delta, world, registry, _actor_services())
@@ -671,6 +671,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 ## cover, worked out from its walls, places and fields) hears it as `room_built`, before the stand-ins
 ## and zones are taken out (ground cover GC2).
 func _lay_out(into: Node2D, room: RoomBase, sim: Sim) -> void:
+	_world_only_outside("a room laid out")
 	if _layout != null and is_instance_valid(_layout):
 		_detach(_layout)
 	var layout: Node = room.build(sim)
@@ -887,6 +888,26 @@ func play_intro(requester: int) -> void:
 
 
 func _on_intro_finished(_skipped: bool) -> void:
+	# The intro ends in Flow's step (`intro.step`): the run's world replaces it on the main thread.
+	_swap_world(_finish_intro)
+
+
+## The world swapped in place, on the main thread, the tick's steps waiting (`TreeLater.on_main`): the
+## one place a step builds, shows or takes down a whole world (a run started from the stone or after
+## the intro, the party back to the hub). Every function that does (`_show_world`, `_detach`, the
+## layouts, the camera, the walls) runs only here or outside the steps (`_world_only_outside`).
+func _swap_world(work: Callable) -> Variant:
+	return TreeLater.on_main(work)
+
+
+## Checks the world is built, shown or taken down outside the tick's steps or in `_swap_world`: an
+## error names any other way in (the steps change no node, perf plan change 4).
+func _world_only_outside(what: String) -> void:
+	if TreeLater.holding:
+		push_error("Flow: %s in the tick's steps outside _swap_world (perf plan change 4)." % what)
+
+
+func _finish_intro() -> void:
 	var shown: IntroScript = intro
 	intro = null
 	state = State.IDLE
@@ -1250,6 +1271,7 @@ func _joined_players() -> Array[int]:
 ## (`RoomBase.WALL_LAYER`) of the room, and every one on exactly the hole layer (`HOLE_LAYER`). The
 ## world must be in the tree.
 func _set_walls(new_world: Node2D) -> void:
+	_world_only_outside("the walls laid")
 	if projectiles == null or not new_world.is_inside_tree():
 		return
 	projectiles.clear_walls()
@@ -1270,6 +1292,7 @@ func _add_camera(parent: Node2D, size: Vector2) -> void:
 
 ## A camera kept inside `area` (a room's, from the origin; a biome's bounds: connected biomes CB3).
 func _add_camera_over(parent: Node2D, area: Rect2) -> void:
+	_world_only_outside("a camera added")
 	for old: Node in parent.get_children():
 		if old is Camera2D:
 			_detach(old)
@@ -1644,7 +1667,9 @@ func _crumble_orphans() -> void:
 			# Combat could not crumble it: it goes from the room's fight as it is.
 			adds.orphan(actor)
 			_enemies.erase(actor)
-			_detach(actor)
+			# Out of play at once; its node leaves the tree, and is freed, after the tick's steps.
+			actor.leave_play()
+			TreeLater.free_node(actor)
 	adds.forget_gone()
 	for at in range(_enemies.size() - 1, -1, -1):
 		if not is_instance_valid(_enemies[at]):
@@ -1691,6 +1716,7 @@ func _clear_run() -> void:
 ## Put the world in the tree. Without `world_parent` it becomes the current scene
 ## and whatever scene was current (the main menu) goes away.
 func _show_world(new_world: Node2D) -> void:
+	_world_only_outside("a world shown")
 	if world_parent != null:
 		world_parent.add_child(new_world)
 		_keep_world_xf(new_world)
@@ -1724,6 +1750,7 @@ func _world_global(at: Vector2) -> Vector2:
 
 ## Take a node out of the tree now (so its enemies and wizards stop at once) and free it.
 func _detach(node: Node) -> void:
+	_world_only_outside("a node detached")
 	var parent: Node = node.get_parent()
 	if parent != null:
 		parent.remove_child(node)

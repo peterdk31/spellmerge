@@ -140,9 +140,13 @@ class Listener:
 	extends ActorController
 	var entered: int = 0
 	var moved_to: Node = null
+	var left: int = 0
 
 	func entering_play() -> void:
 		entered += 1
+
+	func leaving_play() -> void:
+		left += 1
 
 	func moving_on(parent: Node) -> void:
 		moved_to = parent
@@ -168,3 +172,28 @@ func test_in_the_steps_it_takes_its_makers_services_and_its_controllers_hear_it(
 	TreeLater.run()
 	check_equal(listener.entered, 1, "and not again as its node joined the tree")
 	registry.free()
+
+
+
+func test_under_a_parent_out_of_the_tree_it_is_added_as_before() -> void:
+	var building := Node2D.new()
+	var body: Actor = _made()
+	TreeLater.holding = true
+	body.enter_play(building)
+	check(body.get_parent() == building, "added at once (no tree changes)")
+	check(body.id == ActorsScript.NONE and not body.is_set_up(), "set up as its parent enters the tree, not now")
+	TreeLater.run()
+	_room.add_child(building)
+	check(body.is_set_up() and body.id != ActorsScript.NONE, "set up then")
+
+
+func test_entered_and_left_in_the_steps_its_controllers_hear_it_leave() -> void:
+	var body: Actor = _made()
+	var listener := Listener.new()
+	body.add_child(listener)
+	TreeLater.holding = true
+	body.enter_play(_room)
+	body.leave_play()
+	check_equal(listener.left, 1, "its controller heard it leave, its node never in the tree")
+	TreeLater.run()
+	check_equal(listener.left, 1, "once")

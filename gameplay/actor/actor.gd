@@ -402,6 +402,9 @@ func enter_play(parent: Node, services: ActorServices = null) -> void:
 	if not TreeLater.holding:
 		TreeLater.add(parent, self)
 		return
+	if not parent.is_inside_tree():
+		_join_out_of_tree(parent)
+		return
 	if _is_ready:
 		# Only a body never in play enters it in the steps (a body made there: a decoy, a spawn).
 		push_error("Actor %s: a body set up before enters play again only outside the Tick's steps." % name)
@@ -423,6 +426,12 @@ func enter_play(parent: Node, services: ActorServices = null) -> void:
 	TreeLater.add(parent, self)
 
 
+## Added under `parent`, out of the tree (a world being built in the steps): no tree changes, so it is
+## added as before, and set up as its parent enters the tree.
+func _join_out_of_tree(parent: Node) -> void:
+	parent.add_child(self)
+
+
 ## Each controller among its children hears it enters play in the steps, before it is set up
 ## (`ActorController.entering_play`): what a controller does as its node enters the tree, done now.
 ## Its children are the body's own, out of the tree.
@@ -431,6 +440,15 @@ func _tell_controllers_entering() -> void:
 		var controller_child := child as ActorController
 		if controller_child != null:
 			controller_child.entering_play()
+
+
+## Each controller among its children hears it leaves the play it entered in the steps, its node never
+## in the tree (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
+func _tell_controllers_leaving() -> void:
+	for child in get_children():
+		var controller_child := child as ActorController
+		if controller_child != null:
+			controller_child.leaving_play()
 
 
 ## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
@@ -486,6 +504,9 @@ func _exit_tree() -> void:
 ## Its possessions end, it stops hearing, its components detach and its id closes: as it leaves the
 ## tree (`_exit_tree`), or as it leaves play in the steps (`leave_play`).
 func _leave() -> void:
+	if _entered_early:
+		# Its node never entered the tree, so its controllers' own exit will not run.
+		_tell_controllers_leaving()
 	_leaving = true
 	_end_possessions()
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):

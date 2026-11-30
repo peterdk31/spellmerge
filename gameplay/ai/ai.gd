@@ -130,6 +130,13 @@ func entering_play() -> void:
 		entities = EntitiesScript.found as EntitiesScript
 
 
+## Its body leaves the play it entered in the steps, its node never in the tree: it forgets its body's
+## entities now, as its node leaving the tree would.
+func leaving_play() -> void:
+	_entered_early = false
+	_forget_entities()
+
+
 ## Its body dies while it is away possessing: it forgets its body's entities now, as its node leaving
 ## the body would, and is `parent`'s child for the simulation from now on.
 func moving_on(parent: Node) -> void:

@@ -34,7 +34,7 @@ const OFF_TREE: Dictionary[String, Array] = {
 	# A decoy built out of the tree (it enters play with `Actor.enter_play`).
 	"res://gameplay/ai/entities.gd": ["_make_decoy"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
-	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering"],
+	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_tell_controllers_leaving", "_join_out_of_tree"],
 }
 ## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none

@@ -145,7 +145,7 @@ func _swing_ramp(actor: int) -> int:
 ## in code. A slam's strike is its end (`carrier_ended`); its
 ## wind-up shows only on the staff (the rising, glowing staff: a ring there distracted from it).
 ## Its spell, its staff and its caster's body are as it was sent (`_carrier_shown_moment`).
-func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int, tag: int, own: StaffBase, moves: bool, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int, tag: int, own: StaffBase, moves: bool, body: int, place: Vector2, anchor: Vector2) -> void:
 	if caster < ActorsScript.NONE or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
 	_job_cues.begin_moment(caster, body, place, anchor)
@@ -196,7 +196,7 @@ func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, d
 func _carrier_shown_moment(args: Array) -> Array:
 	var tag: int = _job_cues._cue_tag()
 	var moment: Array = [tag, _job_casts._staff_of_tag(tag), _job_casts._moves_along(tag)]
-	moment.append_array(_job_cues.body_moment(args[0] as int))
+	moment.append_array(_job_cues.body_moment(args[0] as int, args[0] as int))
 	return moment
 
 

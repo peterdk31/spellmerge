@@ -38,7 +38,8 @@ func link(owner: FeelScript) -> void:
 
 ## A heal: the cue `heal` (a soft ring in green on the wizard, with no stop and no shake). Its
 ## ring is in its own colour, whoever healed.
-func _on_heal_dealt(_player: int, _target: Node, _amount: float, position: Vector2) -> void:
+## (`_target` is a Variant: a kept call may come after its body was freed.)
+func _on_heal_dealt(_player: int, _target: Variant, _amount: float, position: Vector2) -> void:
 	play_cue(&"heal", ActorsScript.NONE, position)
 
 
@@ -258,7 +259,7 @@ func cue_of(id: StringName) -> CueBase:
 
 ## A cue shown (`cue_shown`): played as its event was sent, with its spell's tag and its caster's
 ## body then (`_cue_moment`).
-func _on_cue_shown(caster: int, cue: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_cue_shown(caster: int, cue: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	begin_moment(caster, body, place, anchor)
 	play_cue(cue, caster, at, direction, size, tint, look, ActorsScript.NONE, -1, -1, tag)
 	end_moment()
@@ -276,9 +277,9 @@ func _cue_tag() -> int:
 ## tag of the spell it is of (`_cue_tag`), then its caster's `body_moment` (where a cue kicked
 ## `away` kicks from, where a `stream` part starts).
 func _cue_moment(args: Array) -> Array:
-	var moment: Array = body_moment(args[0] as int)
-	moment.push_front(_cue_tag())
-	return moment
+	var caster: int = args[0] as int
+	var body: Node2D = _body_of(caster)
+	return [_cue_tag(), _id_of(body), _place_of(body), anchor_of(caster)]
 
 
 ## The anchor of the actor `actor` (`ProjectileManager.get_anchor`), INF for none: a moment's read.
@@ -286,32 +287,53 @@ func anchor_of(actor: int) -> Vector2:
 	return feel.projectiles.get_anchor(actor) if feel.projectiles != null else Vector2.INF
 
 
-## What a cue on the body of the actor `actor` reads of it as its event is sent (a moment,
-## `ViewLater.hear_at`, made in the tick's steps: the simulation's rows only): [its body (null for
-## none), where it stands (`Actor.place_of`; INF for none), its anchor (`anchor_of`)].
-func body_moment(actor: int) -> Array:
-	var table: ActorsScript = feel._actor_table()
-	var body: Node2D = table.node_of(actor) as Node2D if table != null and actor != ActorsScript.NONE else null
-	var place: Vector2 = Actor.place_of(body) if body != null and is_instance_valid(body) else Vector2.INF
-	return [body, place, anchor_of(actor)]
+## What a cue reads of the body of the actor `actor` and of its caster `caster` as its event is
+## sent (a moment, `ViewLater.hear_at`, made in the tick's steps: the simulation's rows only): [the
+## body's instance id (0 for none: a body may be freed before the kept call is made), where it
+## stands (`Actor.place_of`; INF for none), the caster's anchor (`anchor_of`)].
+func body_moment(actor: int, caster: int) -> Array:
+	var body: Node2D = _body_of(actor)
+	return [_id_of(body), _place_of(body), anchor_of(caster)]
 
 
-## `body_moment` of the actor an event names first (a boss shown, a boss's intro let go).
+## `body_moment` of the actor an event names first, its own caster (a boss shown, a boss's intro
+## let go).
 func _first_body_moment(args: Array) -> Array:
-	return body_moment(args[0] as int)
+	return body_moment(args[0] as int, args[0] as int)
 
 
-## `body_moment` of the actor an event names second (a possession's).
+## `body_moment` of the actor an event names second, set off by the first (a possession's).
 func _second_body_moment(args: Array) -> Array:
-	return body_moment(args[1] as int)
+	return body_moment(args[1] as int, args[0] as int)
+
+
+## The body of the actor `actor` (null for none): a moment's read.
+func _body_of(actor: int) -> Node2D:
+	var table: ActorsScript = feel._actor_table()
+	return table.node_of(actor) as Node2D if table != null and actor != ActorsScript.NONE else null
+
+
+## The instance id of `body`, 0 for none: what a moment hands over of a body.
+static func _id_of(body: Node2D) -> int:
+	return body.get_instance_id() if body != null and is_instance_valid(body) else 0
+
+
+## Where `body` stands (`Actor.place_of`), INF for none: a moment's read.
+static func _place_of(body: Node2D) -> Vector2:
+	return Actor.place_of(body) if body != null and is_instance_valid(body) else Vector2.INF
+
+
+## The body of instance id `id` as a moment handed it over (`_id_of`), null if it is gone.
+static func body_from(id: int) -> Node2D:
+	return instance_from_id(id) as Node2D if id != 0 else null
 
 
 ## The cues played until `end_moment` are of an event kept until the tick's steps ended, shown as
-## it was sent: `body` (null for none) stood at `place`, and the actor `caster`'s anchor was
-## `anchor` (Feel's `_moment_*`).
-func begin_moment(caster: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+## it was sent: the body of instance id `body` (0 for none) stood at `place`, and the actor
+## `caster`'s anchor was `anchor` (Feel's `_moment_*`).
+func begin_moment(caster: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	feel._moment_caster = caster
-	feel._moment_body = body
+	feel._moment_body = body_from(body)
 	feel._moment_place = place
 	feel._moment_anchor = anchor
 
@@ -329,7 +351,7 @@ func end_moment() -> void:
 ## decoy or familiar going): the streams its cues started end (a dash's streaks), and its card's
 ## `end_cue` plays, `size` big.
 ## Its spell's tag and its caster's body are as the event was sent (`_cue_moment`).
-func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	if feel._spectacle != null:
 		feel._spectacle.end_streams(caster, tag)
 	if feel._held != null:
@@ -385,24 +407,27 @@ func _play_body_cue(cue: StringName, actor: int, at: Vector2, body: Node2D) -> v
 ## the body, in the actor's ramp with the colour and cards of the new staff's first spell (S6, item
 ## 9). StaffLook swaps the body and face at 35% of its POOF_TIME: the cue's look is timed to that.
 ## Its spell, its staff's line and its body's place are as the swap was sent (`_staff_shown_moment`).
-func _on_staff_shown(caster: int, actor: Node, _staff: int, tag: int, tint: Color, look: int, butt: Vector2, aim: Vector2, tip: Vector2, place: Vector2) -> void:
-	var body: Actor = actor as Actor
-	if body == null or not is_instance_valid(body) or not body.is_inside_tree() or not butt.is_finite():
+## (`actor` is a Variant: a kept call may come after its body was freed.)
+func _on_staff_shown(caster: int, actor: Variant, _staff: int, tag: int, tint: Color, look: int, butt: Vector2, aim: Vector2, tip: Vector2, place: Vector2, anchor: Vector2) -> void:
+	if not is_instance_valid(actor) or not butt.is_finite():
 		return
-	begin_moment(caster, body, place, Vector2.INF)
+	var body: Actor = actor as Actor
+	if body == null or not body.is_inside_tree():
+		return
+	begin_moment(caster, body.get_instance_id(), place, anchor)
 	play_cue(FeelScript.STAFF_SWAP, caster, butt, aim, butt.distance_to(tip), tint, look, body.id, -1, -1, tag, true, FeelScript.NO_BODY, FeelScript.CASTER_RAMP, body)
 	end_moment()
 
 
 ## The moment of a `staff_shown` (`ViewLater.hear_at`, read as it is sent: the new staff's spell
 ## and the staff's line move on with the steps): the tag of the new staff's first spell, its tint
-## and look, the staff's lower end, the aim, its tip, and where the body stands.
+## and look, the staff's lower end, the aim, its tip, where the body stands and its anchor.
 func _staff_shown_moment(args: Array) -> Array:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
 	var body: Actor = args[1] as Actor
 	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-		return [0, Color.WHITE, 0, Vector2.INF, Vector2.ZERO, Vector2.INF, Vector2.INF]
+		return [0, Color.WHITE, 0, Vector2.INF, Vector2.ZERO, Vector2.INF, Vector2.INF, Vector2.INF]
 	var tag: int = 0
 	var tint: Color = Color.WHITE
 	var look: int = 0
@@ -412,39 +437,42 @@ func _staff_shown_moment(args: Array) -> Array:
 		if spell != null:
 			tint = spell.get(&"tint") as Color
 			look = int(spell.get(&"look"))
-	return [tag, tint, look, body.butt_position(), body.aim, body.muzzle_position(), Actor.place_of(body)]
+	return [tag, tint, look, body.butt_position(), body.aim, body.muzzle_position(), Actor.place_of(body), anchor_of(args[0] as int)]
 
 
 ## A possession started: the cue `possess_start` on the possessed actor's body (a ring closing in
 ## the driver's ramp, the sound `possess`).
-func _on_possess_started(caster: int, actor: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_possess_started(caster: int, actor: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	_cue_on_body(FeelScript.POSSESS_START, caster, actor, body, place, anchor)
 
 
 ## A possession ended: the cue `possess_end` on the body let go, if it is still there (a ring going
 ## out in the driver's ramp).
-func _on_possess_ended(caster: int, actor: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_possess_ended(caster: int, actor: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	_cue_on_body(FeelScript.POSSESS_END, caster, actor, body, place, anchor)
 
 
 ## A boss entered play (boss plan OB16): its entrance cue on its body, under the HUD's banner; one
 ## with an intro waits (`_intro_wait`).
-func _on_boss_shown(actor: int, _boss_name: String, _lore: String, _marks: PackedFloat32Array, has_intro: bool, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_boss_shown(actor: int, _boss_name: String, _lore: String, _marks: PackedFloat32Array, has_intro: bool, body: int, place: Vector2, anchor: Vector2) -> void:
 	if not has_intro:
 		_cue_on_body(FeelScript.BOSS_INTRO, actor, actor, body, place, anchor)
 
 
 ## A boss with an intro waits no more: its entrance cue plays only when no intro `played`.
-func _on_boss_released(actor: int, played: bool, body: Node2D, place: Vector2, anchor: Vector2) -> void:
+func _on_boss_released(actor: int, played: bool, body: int, place: Vector2, anchor: Vector2) -> void:
 	if not played:
 		_cue_on_body(FeelScript.BOSS_INTRO, actor, actor, body, place, anchor)
 
 
 ## Play the cue `id` of `caster` at the drawn body of `actor` (its `body_offset`), following the
 ## body; nothing when the body is gone.
-func _cue_on_body(id: StringName, caster: int, actor: int, body: Node2D, place: Vector2, anchor: Vector2) -> void:
-	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
+## `body`, `place` and `anchor` are as its event was sent (`body_moment`: the body's instance id,
+## its place, the caster's anchor).
+func _cue_on_body(id: StringName, caster: int, actor: int, body_id: int, place: Vector2, anchor: Vector2) -> void:
+	var body: Node2D = body_from(body_id)
+	if body == null or not body.is_inside_tree():
 		return
-	begin_moment(actor, body, place, anchor)
+	begin_moment(caster, body_id, place, anchor)
 	play_cue(id, caster, place + ((body as Actor).body_offset if body is Actor else Vector2.ZERO), Vector2.ZERO, 0.0, Color.WHITE, 0, actor, -1, -1, 0, true, FeelScript.NO_BODY, FeelScript.CASTER_RAMP, body)
 	end_moment()

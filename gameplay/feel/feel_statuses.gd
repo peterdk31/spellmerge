@@ -120,9 +120,10 @@ func arc(caster: int, from: Vector2, to: Vector2) -> void:
 
 
 ## A character got a status: show it until combat says it has ended. `status` is the one it shows
-## as the event was sent (`_status_moment`).
-func _on_status_applied(_player: int, target: Node, _status_id: StringName, status: StringName) -> void:
-	if target == null or not is_instance_valid(target) or feel.combat == null:
+## as the event was sent (`_status_moment`). (`target` is a Variant: a kept call may come after its
+## body was freed.)
+func _on_status_applied(_player: int, target: Variant, _status_id: StringName, status: StringName) -> void:
+	if not is_instance_valid(target) or not target is Node or feel.combat == null:
 		return
 	var id: int = target.get_instance_id()
 	var known: int = _status_enemies.find(id)

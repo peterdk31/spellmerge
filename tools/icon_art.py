@@ -117,6 +117,19 @@ def field() -> list[Part]:
     ]
 
 
+def leap() -> list[Part]:
+    """A figure at the top of its jump over a cracked floor, the arc it flies marked in light."""
+    arc = [(2.2 + 11.6 * i / 8.0, 12.2 - 9.4 * math.sin(math.pi * i / 8.0)) for i in range(9)]
+    inner = [(x, y + 1.3) for x, y in arc][::-1]
+    return [
+        box(1.0, 13.4, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        ball((8.0, 3.6), 2.6, 2.6, material="Bone", glint=True),
+        rod((12.2, 12.6), (14.6, 10.8), 0.45, material="Spark", seam=False),
+        rod((11.4, 12.8), (11.0, 10.4), 0.45, material="Spark", seam=False),
+    ]
+
+
 def pool() -> list[Part]:
     """A puddle of light on the floor, its rim lifted, a ripple in it."""
     return [
@@ -815,7 +828,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "atom": (SPELLS / "carriers/atom", atom), "beam": (SPELLS / "carriers/beam", beam),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy), "familiar": (SPELLS / "carriers/familiar", familiar),
-    "field": (SPELLS / "carriers/field", field), "pool": (SPELLS / "carriers/pool", pool),
+    "field": (SPELLS / "carriers/field", field), "leap": (SPELLS / "carriers/leap", leap),
+    "pool": (SPELLS / "carriers/pool", pool),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),

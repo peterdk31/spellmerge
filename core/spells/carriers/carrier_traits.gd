@@ -28,6 +28,9 @@ const SHOTS: int = 1 << 8
 const SPREAD: int = 1 << 9
 ## Its hits spend `pierce`.
 const PIERCE: int = 1 << 10
+## Is what it moves out of reach while it lasts (a leap: in the air nothing hurts or meets its
+## caster)? `on hurt` hears nothing on it then.
+const OUT_OF_REACH: int = 1 << 11
 ## A payload its shot fires goes outward from the shot's caster, not along the shot's way.
 const OUTWARD: int = 1 << 12
 ## Held, it is cast anew each time it is over (a swing sweeps back).

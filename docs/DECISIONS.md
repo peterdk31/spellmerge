@@ -2,6 +2,18 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-11-30: Leap, a carrier that jumps its caster and slams down (owner decisions)
+
+- **The owner** (2026-11-30): "Can we design a new carrier that lets the caster jump into the air and slam down on the ground?" Their answers to the design's four choices, then "Build it now":
+  - **In the air: "Nothing"** touches the caster, and it touches nothing until it lands (shots, contact and floor effects miss it), as a Skyfall shot touches nothing in the air. Not the dash's rule ("It does not make you safe"): the air is what sets a leap apart from `on expire · dash · slam`.
+  - **Where it lands: "The way you walk"**, a fixed distance, as the dash and the teleport go; Mirror jumps back, Homing sets it down on a target in reach.
+  - **What it crosses: "Holes and bodies"**; a wall stops it, and it never leaves a sealed fight.
+  - **The landing: "One strike round it"**, at once, as wide as the card's `radius`, outward; then its blast and `on expire`, cast by what jumped.
+- **While it was built:** "Enemies telegraph should show a 'ring' on the floor where the enemy will land. slower leaps, simply jump higher, they dont move slower." So an enemy's leap shows a ring where it lands, from its wind-up until it lands; and there is one gravity for every jump (`AirRules.GRAVITY`), the drawn height following from the time in the air, never a slow, low arc. (The second is read as: a jump that takes longer is a higher one. Its time is still its distance at its speed.)
+- **What follows from "nothing touches it", by the rules, not by choice:** a shield, a deflect and `on block` do nothing on a leap (it is not `MEETS_SHOTS`), nor does `on hurt` (the new trait `OUT_OF_REACH`, in `TriggerBase.NEEDS`); a burn already on the body runs on but its ticks miss while it is up; a chill does not slow the jump (it is done to the body, as a pull is). A leap that lands over a hole falls. The builder marks the cards that do nothing.
+- **How:** the carrier keeps no state of its own (`CarrierLeap` on `CarrierMove`); the body's Mover runs the jump (the mode `leap`) and is what says the body is in the air (state, so a snapshot mid-jump restores it there); Combat takes the body out of reach and keeps its row (`reach_changed`). Height is drawn only. Starting numbers, to tune in play: 96 px at 200 px/s (0.48 s, 32 px up), landing radius 32, damage 4, knockback 240, 30 mana, wind-up 0.12 s.
+- **Left open:** a leap a shot casts moves that shot along the floor, as a dash does (a shot is not taken into the air); a body in the air is drawn above its place but sorted where it stands; the sounds are the dash's cast and the slam's hit until it has its own; the starting-cards list in docs/DESIGN.md is unchanged.
+
 ## 2026-11-29: the zap's lightning may differ a little by driver, for speed (owner)
 
 - **The owner** (2026-11-29, "Faster", on #1030's question): an arc's forks and sparks are worked out once a vertex rather than once a pixel (`shot_arc.gdshader`'s `fork_points` and `spark_points`), accepting that they may land differently by driver. The vertex stage's `sin` can give other bits than the fragment stage's, and the hashes built on it flip: on llvmpipe some forks leave the bolt from another bend and a few spark pixels move (18,223 pixels in 12 of 22 pictures against the look before). It is the same lightning, drawn by the same rules, and it is the same every run on one machine. The bolt itself is still worked out a pixel, as before.

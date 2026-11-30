@@ -20,6 +20,8 @@ extends MultiMeshInstance2D
 ## - **Smooth:** the cast eases toward where it should be at LENGTH px per EASE_SECONDS, drawn in
 ##   whole pixels, so it moves a pixel at a time as lights move. A body that comes takes its cast at
 ##   once (it comes with it), and as it falls into a hole its shadow shrinks with it (`fall_share`).
+##   Under a body in the air (a jump, `Actor.air_height`) it stays on the floor and is smaller the
+##   higher the body is (`AirRules.shadow_share`).
 ## - **It takes the drawn shadow's place:** a body's look may draw a soft shadow of its own (a staff's,
 ##   the group `LightSpot.DRAWN_SHADOW`); those are hidden while this node is in the tree and shown
 ##   again when it leaves, so a body has one shadow. Its contact shape is the same (RADIUS_PAD past
@@ -298,7 +300,7 @@ func step_in(table: ActorsScript, now: float, seen: ViewBoxesScript, blockers: L
 		# A body that has stood up (the most) rises no more: its style's mark is not looked up.
 		var spawned: float = body.spawn_share()
 		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(body.spawn_style))
-		var radius: float = (body.footprint.radius + RADIUS_PAD) * (1.0 - body.fall_share()) * rise
+		var radius: float = (body.footprint.radius + RADIUS_PAD) * (1.0 - body.fall_share()) * rise * AirRules.shadow_share(body.air_height())
 		if size_share < 1.0 and not has_drawn(body):
 			radius *= size_share
 		_last_feet[id] = feet.round()

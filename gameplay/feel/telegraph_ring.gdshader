@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A telegraph's landing ring (the owner, 2026-11-30; gameplay/feel/lanes.gd): drawn on a Sprite2D
+// whose region is a square round the point where the cast winding up sets its caster down (a
+// leap's landing), on the floor under the bodies. A dotted ring `ring_radius` pixels out, as wide
+// as the landing strikes, with a faint wash inside it and a second ring that grows from the middle
+// to the edge as `telegraph_progress` runs 0 to 1 over the wind-up (so when it comes reads); it
+// stays whole, at 1, while its caster is in the air. Hot in the last part and at a lock's beat.
+//
+// Its own small shader, as the lane's is (telegraph.gdshader, which says why), in the lane's look:
+// the ramp of a material (docs/STYLE.md: enemy telegraphs use Fire colours), additive glow with
+// premultiplied alpha, by whole pixels.
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+
+uniform vec4 ramp_base : source_color = vec4(0.878, 0.349, 0.184, 1.0);
+uniform vec4 ramp_light : source_color = vec4(1.0, 0.635, 0.235, 1.0);
+uniform float ring_radius = 32.0;
+// The side of the sprite's square region, pixels: the ring's middle is its middle.
+uniform float ring_side = 72.0;
+uniform float telegraph_progress = 0.0;
+// 1 to 0 over a beat as the caster's aim locks (`lanes.gd`): the ring flashes hot.
+uniform float telegraph_beat = 0.0;
+
+void fragment() {
+	vec3 mid = ramp_base.rgb;
+	vec3 hi = ramp_light.rgb;
+	vec3 hot = mix(hi, vec3(1.0), 0.5);
+	vec3 glow = mix(mid, hi, 0.35);
+	vec2 at = floor(UV / TEXTURE_PIXEL_SIZE) + vec2(0.5) - vec2(ring_side * 0.5);
+	float far = length(at);
+	float p = clamp(telegraph_progress, 0.0, 1.0);
+	float beat = clamp(telegraph_beat, 0.0, 1.0);
+	bool last = p >= 0.8;
+	float edge = max(ring_radius, 2.0);
+	// Dots three pixels long round the edge, counted along it.
+	float along = floor((atan(at.y, at.x) + PI) * edge / 3.0);
+	float inner = edge * p;
+	if (abs(far - edge) < 0.75 && (last || beat > 0.0 || mod(along, 2.0) < 1.0)) {
+		COLOR = vec4((last || beat > 0.0) ? hot : mid, 1.0);
+	} else if (p > 0.0 && p < 1.0 && abs(far - inner) < 0.75) {
+		// The ring closing on the edge: how long is left.
+		COLOR = vec4(hi, 1.0);
+	} else if (far < edge) {
+		float lit = 0.05 + 0.1 * p + 0.4 * beat;
+		COLOR = vec4(glow * lit, 0.0);
+	} else {
+		float out_by = max(1.0 - (far - edge) / 3.0, 0.0);
+		COLOR = vec4(glow * out_by * out_by * (0.05 + 0.1 * p + 0.4 * beat), 0.0);
+	}
+}

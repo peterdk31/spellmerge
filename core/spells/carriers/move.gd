@@ -10,7 +10,8 @@ extends Carrier
 ## itself takes the way its body walks in place of the aim (`Spells.cast_staff`'s `walk`), so a
 ## mirrored one goes back the other way: every carrier that MOVES_CASTER does (a dash, a teleport;
 ## owner 2026-11-08), so a new one needs nothing of its own for it. A point cannot move, so a move cast by one moves the wizard
-## to it (rules R4c, F1). Its `shield` guards what it moves (`CasterMoves.shield`). The subclasses
+## to it (rules R4c, F1). Its `shield` guards what it moves (`CasterMoves.shield`), where it meets
+## shots at all (`MEETS_SHOTS`: not a leap, out of reach in the air). The subclasses
 ## say what is their own: the way and distance (`_aim_move`), how long it takes (`_move_seconds`)
 ## and what starts with it (`_move_body`, `_moved_shot`). A move's way and distance are its
 ## launch's own: what it emits may launch another move of the same carrier (a payload on the end of
@@ -47,9 +48,13 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	if body >= 0:
 		if kit.events != null:
 			kit.moves().move_heading[body] = way
+			if landing_radius(spell) > 0.0:
+				# Where it sets its body down (short of a wall): what a telegraph's ring stays on.
+				kit.moves().move_goal[body] = kit.projectiles.grid().clip_to_walls(from, from + offset)
 			kit.moves().asked(body, tag)
 			_move_body(spell, tag, actor, body, origin, way, offset, seconds, chain, prev)
-			kit.moves().shield(spell, tag, body, -1, seconds)
+			if has(MEETS_SHOTS):
+				kit.moves().shield(spell, tag, body, -1, seconds)
 		return 1
 	var shot: int = moved
 	# The move turns on the homing curve at its own speed.
@@ -58,7 +63,8 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	var curve: Vector3 = MoveCurve.of(spell) if moves_along() else MoveCurve.NONE
 	if not kit.projectiles.move_shot(shot, offset, seconds, turn, spell.homing_range, curve):
 		return 0
-	kit.moves().shield(spell, tag, -1, shot, seconds)
+	if has(MEETS_SHOTS):
+		kit.moves().shield(spell, tag, -1, shot, seconds)
 	_moved_shot(spell, tag, actor, shot, way, seconds, chain, prev)
 	kit.moves().track(shot, tag, seconds, way)
 	kit.live_join(spell, tag, SpellRuntime.LC_SLOT, shot, kit.projectiles.get_seq_of(shot), false, seconds, kit.projectiles.get_position_of(shot), way)
@@ -75,6 +81,23 @@ func hit_caster(caster: int, actor: int) -> int:
 ## `from` (the body's anchor, the shot), along `way` for `distance` (a teleport's homing changes
 ## them); a distance below 0: it does not move at all (a homing teleport with nothing in reach).
 func _aim_move(_spell: CompiledSpell, _tag: int, _actor: int, _origin: Vector2, _from: Vector2, way: Vector2, distance: float) -> Vector3:
+	return Vector3(way.x, way.y, distance)
+
+
+## `_aim_move` for a move that homing sets down on a target (a teleport, a leap): one picked at
+## random among those within its homing reach of what it moves (`from`, the body's anchor), any way
+## round (`CarrierKit.pick_target`), landing with that at the target's edge (LAND_CLEARANCE short of
+## it), so a strike round where it lands reaches the target; nothing in reach: it moves in place
+## (owner, 2026-11-06: distance 0, so the cast, its landing strike and its payloads still happen
+## where it stands). One without homing goes its way and distance.
+func _aim_at_target(spell: CompiledSpell, actor: int, from: Vector2, way: Vector2, distance: float) -> Vector3:
+	if spell.homing_range > 0.0:
+		var goal: Vector2 = kit.pick_target(actor, from, spell.homing_range)
+		distance = 0.0
+		if goal.is_finite():
+			if not goal.is_equal_approx(from):
+				way = from.direction_to(goal)
+			distance = maxf(from.distance_to(goal) - kit.projectiles.homing_target_reach - SpellLimits.LAND_CLEARANCE, 0.0)
 	return Vector3(way.x, way.y, distance)
 
 

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/leap/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/leap/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"leap"
+display_name = "Leap"
+description = "Jump the way you walk, out of reach, and slam down."
+complexity = 2
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 4
+mana_cost = 30.0
+wind_down = 0.3
+speed = 200.0
+lifetime = 0.48
+radius = 32.0
+shots = 1
+spread = 0.0
+carrier = &"leap"
+pierce = 0
+ray_length = 96.0
+wind_up = 0.12
+knockback = 240.0
+staff_pose = Array[Dictionary]([{"phase": "wind", "at": 1.0, "lift": -3, "stretch": -0.25, "glow": 0.4, "ease": "out", "mood": "angry"}, {"phase": "strike", "at": 0.5, "turn": -50, "lift": 6, "stretch": 0.3, "glow": 0.8, "ease": "out", "mood": "furious"}, {"phase": "strike", "at": 1.0, "turn": 35, "push": 4, "glow": 1.0, "stretch": 0.2, "ease": "slam"}, {"phase": "after", "at": 0.06, "turn": 35, "push": 4, "stretch": -0.25, "ease": "out"}, {"phase": "after", "at": 0.3}])
+cast_cue = &"cast_ring"
+shown_cue = &"leap_start"
+impact_cue = &"impact_ring"
+end_cue = &"leap_land"
+cast_sound = &"dash_cast"
+hit_sound = &"slam_hit"

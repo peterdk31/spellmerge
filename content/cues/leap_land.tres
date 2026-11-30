@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"leap_land"
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 3, "floor": true}, {"flash": &"star", "zoom": 3, "seconds": 0.12, "floor": true}, {"flash": &"quake", "reach": 0.8}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 20, "reach": 0.9, "spread": 360.0, "ring": true, "up": 0.2}, {"part": &"motes", "kind": &"surface", "count": 50, "reach": 0.6, "spread": 360.0, "up": 2.4}, {"part": &"motes", "kind": &"spell", "count": 14, "reach": 0.5, "spread": 360.0}, {"part": &"mark", "mark": &"crack", "reach": 0.6}, {"part": &"light", "reach": 1.0, "strength": 1.0, "seconds": 0.22}])
+shake = 0.75
+kick = 5.5
+hold = 0.1
+hold_target = 0.07

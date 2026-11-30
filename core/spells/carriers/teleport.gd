@@ -23,24 +23,17 @@ func on_move_end(spell: CompiledSpell, tag: int, actor: int, at: Vector2, headin
 	kit.strike_round(spell, tag, actor, at, heading, SpellLimits.LAND_REACH, spell.echo_hit if kit.is_echo(spell) else null, kit.spared(spell, kit.body_node(kit.caster_body(actor))))
 
 
-## A homing teleport goes to a target in its homing reach of what it moves (`from`, the body's
-## anchor), landing with that at the target's edge (LAND_CLEARANCE short of it), so its landing
-## strike, round where the body lands, reaches the target; nothing in reach: it teleports in place
-## (owner, 2026-11-06: distance 0, so the cast, its landing strike and its payloads still happen
-## where it stands). One without homing goes its way and distance.
+## A homing teleport goes to a target in its homing reach (`CarrierMove._aim_at_target`); one
+## without homing goes its way and distance.
 func _aim_move(spell: CompiledSpell, _tag: int, actor: int, origin: Vector2, from: Vector2, way: Vector2, distance: float) -> Vector3:
-	if spell.homing_range > 0.0:
-		var goal: Vector2 = kit.pick_target(actor, from, spell.homing_range)
-		distance = 0.0
-		if goal.is_finite():
-			if not goal.is_equal_approx(from):
-				way = from.direction_to(goal)
-			distance = maxf(from.distance_to(goal) - kit.projectiles.homing_target_reach - SpellLimits.LAND_CLEARANCE, 0.0)
+	var aimed: Vector3 = _aim_at_target(spell, actor, from, way, distance)
+	way = Vector2(aimed.x, aimed.y)
+	distance = aimed.z
 	# Where it leaves shows now, as it is aimed (a teleport is over at once); where it lands shows at
 	# its end point (`carrier_ended`, `CasterMoves.end`).
 	if kit.events != null:
 		kit.events.carrier_shown.emit(actor, spell.carrier_card_id, origin, way, distance, spell.tint, spell.look)
-	return Vector3(way.x, way.y, distance)
+	return aimed
 
 
 func _move_body(_spell: CompiledSpell, tag: int, _actor: int, body: int, _origin: Vector2, _way: Vector2, offset: Vector2, _seconds: float, _chain: int, _prev: int) -> void:

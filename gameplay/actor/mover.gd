@@ -11,6 +11,12 @@ extends ActorComponent
 ## over at once: the actor jumps by its `move`, stopping TELEPORT_CLEARANCE short of the first
 ## wall, then backing off until the body (its footprint's circle, `Footprint.radius`) is clear of
 ## walls and of the ground of bodies that cannot move, and inside the room.
+## A `leap` is a jump (content/spells/carriers/leap/; the owner, 2026-11-30): a velocity for its
+## time, as the others, and for that time the body is in the air (`is_airborne`, `Actor.is_airborne`):
+## out of reach of everything and touching nothing (Combat: `Actor.air_changed`), and its own walk
+## does not steer it. It is done to the body, so nothing slows it; it crosses holes as every move
+## does, and slides along a wall it meets. It is back on the floor before its end is answered, so
+## what its card does where it lands (a blast) finds it there.
 ## Every other move (`dash`, `pull`, `swap`, `recoil`) is a velocity for its time; a `dash` turns
 ## toward a target as it goes when its card homes (`CarrierDash.move_homing`), goes at its cards'
 ## speed curve (`CarrierDash.move_curve`, `MoveCurve`: still its whole way in its time), and ends
@@ -123,8 +129,11 @@ func detach() -> void:
 ## Combat's push. The actor moves the body afterwards (`Actor.move`).
 func step(delta: float) -> void:
 	if actor.is_down():
+		var flew: bool = is_airborne()
 		_count = 0
 		_stepped = 0
+		if flew:
+			actor.air_changed()
 		_homings.fill(null)
 		_moved = Vector2.ZERO
 		crossing = Vector2.ZERO
@@ -156,6 +165,9 @@ func step(delta: float) -> void:
 		if _modes[at] == &"dash":
 			legs = true
 			share *= pace
+		elif _modes[at] == &"leap":
+			# In the air its own walk steers nothing.
+			legs = true
 		_moved += share
 		_lefts[at] -= delta
 	_stepped = _count
@@ -197,6 +209,37 @@ func is_dashing() -> bool:
 		if _modes[at] == &"dash":
 			return true
 	return false
+
+
+## True while a jump (a `leap`) has the actor in the air: from the step it is asked until its end is
+## answered. State (the moves are), so a snapshot taken mid-jump restores it in the air.
+func is_airborne() -> bool:
+	for at in _count:
+		if _modes[at] == &"leap":
+			return true
+	return false
+
+
+## How far through its jump the actor is, 0 as it leaves the floor to 1 as it lands, and how long the
+## whole jump takes (seconds): the jump with the most time left. 0 while it is not in the air. What
+## Feel draws its arc by (`AirRules.height_at`).
+func air_share() -> float:
+	var at: int = _longest_leap()
+	return clampf(1.0 - _lefts[at] / _totals[at], 0.0, 1.0) if at >= 0 and _totals[at] > 0.0 else 0.0
+
+
+func air_seconds() -> float:
+	var at: int = _longest_leap()
+	return _totals[at] if at >= 0 else 0.0
+
+
+## The running jump with the most time left, or -1.
+func _longest_leap() -> int:
+	var found: int = -1
+	for at in _count:
+		if _modes[at] == &"leap" and (found < 0 or _lefts[at] > _lefts[found]):
+			found = at
+	return found
 
 
 ## The actor's move this step was held up (`Actor.move`): it asked to go `asked` and went `got`. A
@@ -257,11 +300,14 @@ func stop() -> void:
 ## End every move now, quietly, with no answer (a decoy cleared with its room): a body placed again
 ## starts with none.
 func drop() -> void:
+	var flew: bool = is_airborne()
 	_count = 0
 	_stepped = 0
 	_homings.fill(null)
 	_moved = Vector2.ZERO
 	crossing = Vector2.ZERO
+	if flew:
+		actor.air_changed()
 
 
 ## A card of this actor asked to move it by `move` over `seconds` (see the class doc).
@@ -285,6 +331,8 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 	_curves[_count] = dash.move_curve(_caster_number()) if dash != null else MoveCurve.NONE
 	_totals[_count] = time
 	_count += 1
+	if mode == &"leap":
+		actor.air_changed()
 
 
 func _grow(size: int) -> void:
@@ -365,6 +413,9 @@ func _answer() -> void:
 		_totals[at] = _totals[_count]
 		_homings[at] = _homings[_count]
 		_homings[_count] = null
+		if mode == &"leap":
+			# Back on the floor first: what lands with it (its card's blast) finds it there.
+			actor.air_changed()
 		if actor.events != null:
 			actor.events.caster_move_finished.emit(_caster_number(), mode, actor.place(), tag, walled)
 

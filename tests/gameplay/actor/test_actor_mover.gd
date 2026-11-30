@@ -193,6 +193,69 @@ func test_a_dash_walks_its_whole_distance_and_is_answered_one_step_later() -> vo
 	check_equal(_finished[0][1], &"dash", "as a dash")
 
 
+func test_a_leap_goes_its_distance_in_the_air_and_lands_before_it_is_answered() -> void:
+	# A Leap's jump (content/spells/carriers/leap/; the owner, 2026-11-30).
+	var body: Actor = _mover()
+	_world.run(1)
+	var from: Vector2 = body.global_position
+	var landed: Array[bool] = []
+	_world.bus.caster_move_finished.connect(func(_player: int, mode: StringName, _position: Vector2, _tag: int, _walled: bool) -> void:
+		if mode == &"leap":
+			landed.append(not body.is_airborne()))
+	_ask(body, &"leap", Vector2(55.0, 0.0), 0.25)
+	check(body.is_airborne(), "in the air the step it is asked")
+	check_equal(body.air_height(), 0.0, "from the floor")
+	var highest: float = 0.0
+	for n in 4:
+		_world.run(1)
+		check(_finished.is_empty() and body.is_airborne(), "in the air, no answer yet (step %d)" % n)
+		highest = maxf(highest, body.air_height())
+	check(highest > AirRules.peak(0.25) * 0.7, "it rose up its arc (%s of %s)" % [highest, AirRules.peak(0.25)])
+	check(body.global_position.distance_to(from + Vector2(55.0, 0.0)) < 0.01, "jumped 55 px, got %s" % (body.global_position - from))
+	_world.run(1)
+	check_equal(_finished.size(), 1, "answered one step later")
+	check_equal(_finished[0][1], &"leap", "as a leap")
+	check_equal(landed, [true] as Array[bool], "it was back on the floor when its end was answered")
+	check(not body.is_airborne(), "and stays on it")
+
+
+func test_its_own_walk_and_a_chill_do_not_change_a_leap() -> void:
+	var body: Actor = _mover()
+	_controller(body).move = Vector2.DOWN
+	_combat.factor = 0.5
+	_world.run(1)
+	var from: Vector2 = body.global_position
+	_ask(body, &"leap", Vector2(60.0, 0.0), 0.2)
+	_world.run(ceili(0.2 / Fixture.STEP))
+	check(absf(body.global_position.x - from.x - 60.0) < 0.01, "its whole distance, not slowed: %s" % (body.global_position.x - from.x))
+	check_equal(body.global_position.y, from.y, "its walk steered nothing while it was up")
+
+
+func test_a_leap_slides_along_a_wall_and_lands_short_of_it() -> void:
+	var body: Actor = _mover()
+	_world.run(1)
+	_world.projectiles.set_walls([Rect2(START.x + 40.0, 0.0, 40.0, 360.0)] as Array[Rect2])
+	_ask(body, &"leap", Vector2(120.0, 0.0), 0.3)
+	# As the game steps a body: its step, then its move against the walls.
+	for n in 8:
+		body.step(Fixture.STEP)
+		body.move(Fixture.STEP)
+	check(not body.is_airborne() and body.global_position.x < START.x + 40.0, "it landed on its own side of the wall: %s" % body.global_position)
+	check_equal(_finished.size(), 1, "and its end was answered once")
+
+
+func test_a_body_that_goes_down_in_the_air_is_in_it_no_more() -> void:
+	var body: Actor = _mover()
+	_world.run(1)
+	_ask(body, &"leap", Vector2(120.0, 0.0), 0.5)
+	_world.run(2)
+	check(body.is_airborne(), "in the air")
+	body.set_down(true)
+	_world.run(1)
+	check(not body.is_airborne(), "down, its jump is over")
+	check(_finished.is_empty(), "unanswered, as every move of a body that goes down")
+
+
 func test_a_dash_that_does_not_fit_the_steps_still_goes_its_distance() -> void:
 	var body: Actor = _mover()
 	_controller(body).aim = Vector2.RIGHT

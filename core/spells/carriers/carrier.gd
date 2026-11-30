@@ -34,6 +34,7 @@ const LINE: int = CarrierTraits.LINE
 const MEETS_SHOTS: int = CarrierTraits.MEETS_SHOTS
 const MOVES_CASTER: int = CarrierTraits.MOVES_CASTER
 const MOVES_ALONG: int = CarrierTraits.MOVES_ALONG
+const OUT_OF_REACH: int = CarrierTraits.OUT_OF_REACH
 const STRIKES_POINT: int = CarrierTraits.STRIKES_POINT
 const BLOCKS: int = CarrierTraits.BLOCKS
 const SPAWNS: int = CarrierTraits.SPAWNS
@@ -431,6 +432,13 @@ func pass_radius(_spell: CompiledSpell, _body: int) -> float:
 ## (`Spells.carrier_pass_length`); not `reach_of`, which is how far a cast reaches from where its
 ## caster stands (the AI's range), and a move goes nowhere but with its caster.
 func pass_length(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
+## How wide a cast of `spell` strikes round where it sets its caster down, for a move that strikes
+## only there (a leap's landing); 0 for the others. A telegraph shows a ring that wide on the floor
+## where the cast will land (`Spells.carrier_landing`, the owner 2026-11-30), `pass_length` along its way.
+func landing_radius(_spell: CompiledSpell) -> float:
 	return 0.0
 
 

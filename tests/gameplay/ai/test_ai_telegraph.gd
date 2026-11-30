@@ -321,3 +321,64 @@ func test_the_same_ai_on_the_enemies_team_telegraphs() -> void:
 	check_equal(fx.projectiles.get_count(), 0, "and nothing has left yet")
 	fx.run(enemy, ceili(mind.windup_time / Fixture.STEP) + 1)
 	check(fx.projectiles.get_count() > 0, "then its cast leaves")
+
+
+# --- A leap's landing ring (the owner, 2026-11-30) -------------------------------------------------
+
+## An enemy whose one staff is a Leap, with the first wizard `distance` px to its right.
+func _leaper(distance: float = 90.0) -> Actor:
+	fx.players[0].set_local_place(Vector2(distance, 0.0))
+	return fx.staffed_enemy([[&"leap"]])
+
+
+func test_a_leap_s_telegraph_is_a_ring_on_the_floor_where_it_will_land() -> void:
+	var card: CarrierCard = load("res://content/spells/carriers/leap/leap.tres") as CarrierCard
+	var leaper: Actor = _leaper()
+	fx.with_feel()
+	check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "no ring before the wind-up")
+	fx.run(leaper, 2)
+	check(fx.spells.call("is_winding", leaper.id, 0), "it winds its leap up")
+	var ring: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check_equal(ring.z, card.radius, "a ring as wide as its landing strikes")
+	var feet: Vector2 = fx.projectiles.get_anchor(leaper.id)
+	check(Vector2(ring.x, ring.y).distance_to(feet + leaper.aim * card.ray_length) <= 1.0, "its jump's distance along its aim from where it stands: %s, feet %s" % [ring, feet])
+	var sprite: Sprite2D = _lane(leaper)
+	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	check_equal(material.shader.resource_path, "res://gameplay/feel/telegraph_ring.gdshader", "drawn by the ring's own shader")
+	check_equal(float(material.get_shader_parameter(&"ring_radius")), card.radius, "which is told how wide")
+	check(not sprite.z_as_relative and sprite.z_index == int(fx.lanes().get("floor_z")), "on the floor, under the bodies")
+
+
+func test_the_ring_follows_the_aim_and_stays_until_the_leaper_lands() -> void:
+	var leaper: Actor = _leaper()
+	fx.with_feel()
+	fx.run(leaper, 2)
+	var first: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	fx.players[0].set_local_place(Vector2(0.0, 90.0))
+	fx.run(leaper, 6)
+	var turned: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check(turned.y > first.y + 20.0, "it turned with the aim: %s to %s" % [first, turned])
+	var guard: int = 0
+	while fx.spells.call("is_winding", leaper.id, 0) and guard < 200:
+		fx.run(leaper, 1)
+		guard += 1
+	check(leaper.is_airborne(), "the cast left: it is in the air")
+	var flying: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check(flying.z > 0.0, "the ring is still there while it flies")
+	check_equal(float((_lane(leaper).material as ShaderMaterial).get_shader_parameter(&"telegraph_progress")), 1.0, "whole")
+	guard = 0
+	while leaper.is_airborne() and guard < 200:
+		fx.run(leaper, 1)
+		guard += 1
+	check(Vector2(flying.x, flying.y).distance_to(fx.projectiles.get_anchor(leaper.id)) <= 2.0, "it landed on the ring: %s, feet %s" % [flying, fx.projectiles.get_anchor(leaper.id)])
+	fx.run(leaper, 1)
+	check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "and the ring is gone once it has landed")
+
+
+func test_a_wizard_s_own_leap_shows_no_ring() -> void:
+	fx.with_feel()
+	var wizard: Actor = fx.players[0]
+	fx.spells.call("install_staff", wizard.id, 0, fx.spells.call("compile_staff", [&"leap"] as Array[StringName], Fixture.staff_entry([&"leap"]).staff))
+	fx.spells.call("cast_staff", wizard.id, 0, wizard.global_position, Vector2.RIGHT, 1000.0)
+	fx.run(wizard, 3)
+	check_equal(fx.lanes().call("ring_of", wizard.id), Vector3.ZERO, "only an enemy's cast is telegraphed")

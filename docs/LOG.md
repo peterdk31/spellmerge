@@ -2,6 +2,17 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-11-30: Leap: a carrier that jumps its caster out of reach and slams down
+
+The owner asked for a carrier that jumps into the air and slams down, answered the design's four choices and asked for it to be built (docs/DECISIONS.md, 2026-11-30; docs/CARRIERS.md, "Leap").
+
+- **The card:** `content/spells/carriers/leap/` (96 px at 200 px/s, landing radius 32, damage 4, 30 mana), its icon, three combos (`leap_slam_down`, `leap_shockwave`, `leap_pounce`), its test, and the cues `leap_start` and `leap_land`.
+- **The carrier:** `core/spells/carriers/leap.gd` on `CarrierMove`; the homing aim a teleport had is now the base's (`_aim_at_target`), shared by both. A move's barrier is given only where the carrier meets shots. New trait `OUT_OF_REACH` (`on hurt` needs its absence); new hook `Carrier.landing_radius`; `CasterMoves.move_goal`; `Spells.carrier_landing`.
+- **The body:** the Mover's mode `leap` (a velocity for its time, its own walk steering nothing, crossing holes); `Actor.is_airborne`, `air_height`, `air_changed`; no touch either way in the air. `AirRules` (core/base): one gravity, the arc and the shadow's size.
+- **Combat:** `reach_changed` and `_air`: the body's target removed and no hit, tick, heal, status or touch while it is up; its row and what is on it kept.
+- **Feel:** `LeapLook` draws the body up its arc by moving its canvas item only; the body shadows shrink under it; the telegraph lanes draw a landing ring (`telegraph_ring.gdshader`, warmed up) for a cast that lands, from the wind-up until the body is down.
+- **Tests:** the card's own (the jump, out of reach to hits and shots, the landing, its blast on its caster, homing, a payload from the landing); the Mover's (distance, landing before its answer, no steering or slowing, a wall, going down mid-jump); a leap over and into a hole; Combat's (`test_combat_air.gd`); the look (`test_leap_look.gd`); the telegraph ring (`test_ai_telegraph.gd`); the card rules know where a leap's target stands.
+
 ## 2026-11-25: ART0: the 1280×720 picture, one rule for art at 2x detail, the curl redrawn
 
 The owner's decision of 2026-11-21, confirmed 2026-11-25 (docs/DECISIONS.md): 64×64 art a 32-unit cell at the same size on screen in a 1280×720 picture; on 1080p a fractional ×1.5 stretch with hard pixels (the owner's choice after seeing 960×540 and 640×360 laid out). The foundation, not the redraw (docs/STYLE.md, "The picture and the art's detail"):

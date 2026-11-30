@@ -1034,6 +1034,26 @@ func spawn_share() -> float:
 	return clampf(1.0 - spawn_left / spawn_seconds, 0.0, 1.0)
 
 
+## True while a jump has it in the air (a Leap, content/spells/carriers/leap/; the owner, 2026-11-30):
+## its Mover's (`Mover.is_airborne`, state). It is then out of reach: nothing hits, touches, heals or
+## marks it, and it touches nothing (Combat, `air_changed`); it is not down (it still thinks, aims and
+## casts), and what was on it before it left the floor (a burn, a barrier) stays on it.
+func is_airborne() -> bool:
+	return mover != null and mover.is_airborne()
+
+
+## How high it is drawn now (pixels; 0 on the floor): its jump's arc (`AirRules`). For looks only.
+func air_height() -> float:
+	return AirRules.height_at(mover.air_seconds(), mover.air_share()) if mover != null and mover.is_airborne() else 0.0
+
+
+## It left the floor or came back to it (its Mover, the one that knows): Combat takes it out of
+## reach or puts it back (`Combat.reach_changed`).
+func air_changed() -> void:
+	if combat != null:
+		combat.reach_changed(self)
+
+
 ## True while it falls (see the class doc).
 func is_falling() -> bool:
 	return fall_left > 0.0
@@ -1064,7 +1084,7 @@ func placed() -> void:
 ## too), dying or leaving touches nothing, and a body spawning is touched by nothing. Each tick it overlaps, so a prop that should hear it once leaves its
 ## `touched` state (content/props/README.md).
 func _touch() -> void:
-	if id == ActorsScript.NONE or is_down() or _dying or _leaving:
+	if id == ActorsScript.NONE or is_down() or _dying or _leaving or is_airborne():
 		return
 	var found: int = actors.touching(place(), wall_radius(), _touching)
 	for i in found:
@@ -1072,7 +1092,7 @@ func _touch() -> void:
 			# What a touched prop did ended this body (its blast): it touches no more.
 			return
 		var other := actors.node_of(_touching[i]) as Actor
-		if other != null and other != self and not other.is_dying() and not other.is_leaving() and not other.is_spawning():
+		if other != null and other != self and not other.is_dying() and not other.is_leaving() and not other.is_spawning() and not other.is_airborne():
 			other.touched.emit(id)
 
 

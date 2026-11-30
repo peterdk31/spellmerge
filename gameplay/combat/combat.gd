@@ -254,6 +254,10 @@ var _pulled_at: PackedInt32Array = PackedInt32Array()
 ## Steps taken (`step`).
 var _steps: int = 0
 var _contact_left: PackedFloat32Array = PackedFloat32Array()
+## 1 while the row's body is in the air (a jump, `Actor.is_airborne`; `reach_changed`): out of reach.
+## No hit hurts, heals or marks it, nothing touches it and it touches nothing; shots fly past (its
+## target is removed). What was on it stays: its statuses run on, its barrier and its push.
+var _air: PackedByteArray = PackedByteArray()
 
 # Statuses, STATUS_COUNT a row (`row * STATUS_COUNT + ST_*`): seconds left (0: off) and power
 # (burn's damage a second, chill's share of speed taken, the percent more a gust shoves, a hex
@@ -388,6 +392,7 @@ func _init() -> void:
 	_hurt_radius.resize(ACTORS)
 	_hurt_half.resize(ACTORS)
 	_contact_left.resize(ACTORS)
+	_air.resize(ACTORS)
 	_status_left.resize(ACTORS * STATUS_COUNT)
 	_status_power.resize(ACTORS * STATUS_COUNT)
 	_burn_carry.resize(ACTORS)
@@ -500,7 +505,7 @@ func _on_hit_room_asked(target: Node, room: HitRoom) -> void:
 		# A body that cannot be hurt now (down, dying, depleted, protected), or whose health no hit
 		# takes (an invincible prop: the fountain, the hub's stones; or none at all), is never killed
 		# by the pass, whatever its health says.
-		if kit.is_down() or kit.is_dying() or life == null or life.is_depleted() or life.is_protected() or life.invincible:
+		if kit.is_down() or kit.is_dying() or _air[row] != 0 or life == null or life.is_depleted() or life.is_protected() or life.invincible:
 			return
 		health = life.health
 	elif health <= 0.0:
@@ -573,6 +578,25 @@ func begin_run() -> void:
 func register_actor(actor: Node2D, health: float = 1.0, radius: float = 8.0, contact_damage: int = 0, offset: Vector2 = Vector2.ZERO, half: Vector2 = Vector2.ZERO) -> int:
 	var body: int = BODY_ACTOR if actor is Actor else BODY_PLAIN
 	return _register(actor, body, maxf(health, Health.EMPTY), radius, half, contact_damage, offset, ActorsScript.NONE, ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY, ActorsScript.NONE)
+
+
+## The body `actor` left the floor or came back to it (`Actor.air_changed`; a jump): in the air it is
+## out of reach (`_air`), its target gone so shots, strikes, pulls and homing pass it by; back on the
+## floor it is a target again. Its row, and what is on it, stays.
+func reach_changed(actor: Node2D) -> void:
+	var row: int = _row_of_node(actor)
+	var kit: Actor = actor as Actor
+	if row == ActorsScript.NONE or kit == null:
+		return
+	var up: bool = kit.is_airborne()
+	if up == (_air[row] != 0):
+		return
+	_air[row] = 1 if up else 0
+	if up:
+		if projectiles != null:
+			projectiles.remove_target(actor)
+	else:
+		_add_target(row)
 
 
 ## Forget `actor` (an id or its node) without killing it (no event).
@@ -704,7 +728,7 @@ func apply_status(caster: int, actor: Variant, status_id: StringName, duration: 
 ## `apply_status` on a row already known to hold a body (a spell's hit, which has its row): the
 ## same, less the lookup of the actor.
 func _apply_status_row(caster: int, row: int, status_id: StringName, duration: float, strength: float) -> bool:
-	if duration <= 0.0 or not is_instance_valid(_nodes[row]) or _is_down(row):
+	if duration <= 0.0 or not is_instance_valid(_nodes[row]) or _is_down(row) or _air[row] != 0:
 		return false
 	var st: int = STATUS_AT.get(status_id, -1)
 	if st < 0 or not STATUS_APPLIED[st]:
@@ -2036,7 +2060,7 @@ func _touch() -> void:
 			high = high.max(centre + box)
 		for i in _live.size():
 			var row: int = _live[i]
-			if _contact_damage[row] <= 0:
+			if _contact_damage[row] <= 0 or _air[row] != 0:
 				continue
 			# `_position_of`, written out.
 			var body: Node2D = _nodes[row]
@@ -2151,6 +2175,8 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 	_last_by[row] = EventsScript.NO_PLAYER
 	_last_kind[row] = &""
 	_last_name[row] = ""
+	# A body registered while it is in the air (its hurt shape back on mid-jump) is out of reach still.
+	_air[row] = 1 if body == BODY_ACTOR and (node as Actor).is_airborne() else 0
 	_add_target(row)
 	return row
 
@@ -2172,7 +2198,7 @@ func rebuild_derived() -> void:
 ## by team (the layers merge later), owned by the actor it casts as (or the actor it belongs to:
 ## `Actor.belongs_to`, a decoy's caster), so those shots skip it.
 func _add_target(row: int) -> void:
-	if projectiles == null or _is_down(row):
+	if projectiles == null or _is_down(row) or _air[row] != 0:
 		return
 	var wizards: bool = _body[row] == BODY_ACTOR and _team(row) == ActorsScript.TEAM_WIZARDS
 	var layer: int = ProjectileManagerScript.LAYER_PLAYER if wizards else ProjectileManagerScript.LAYER_ENEMY
@@ -2208,6 +2234,7 @@ func _free_row(row: int) -> void:
 			_seat_row[seat] = ActorsScript.NONE
 	_body[row] = BODY_NONE
 	_owned[row] = 0
+	_air[row] = 0
 	_nodes[row] = null
 	_node_id[row] = 0
 	_clear_state(row)
@@ -2302,14 +2329,14 @@ func _can_hurt(row: int) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			if kit.is_down() or kit.is_dying():
+			if kit.is_down() or kit.is_dying() or _air[row] != 0:
 				return false
 			return kit.health == null or (not kit.health.is_depleted() and not kit.health.is_protected())
 	return _health[row] > 0
 
 
 func _can_heal(row: int) -> bool:
-	if not is_instance_valid(_nodes[row]) or _is_down(row):
+	if not is_instance_valid(_nodes[row]) or _is_down(row) or _air[row] != 0:
 		return false
 	var node: Node2D = _nodes[row]
 	match _body[row]:

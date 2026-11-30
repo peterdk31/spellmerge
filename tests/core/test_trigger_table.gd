@@ -58,14 +58,18 @@ func _compile(cards: Array[StringName]) -> CompiledStaff:
 
 func _expected(event: int, carrier: StringName) -> bool:
 	match event:
-		E.TIMER, E.HURT, E.RECAST, E.NEAR, E.ANY_CAST:
+		E.HURT:
+			# Nor on a leap: in the air nothing hurts what it moves (`OUT_OF_REACH`, owner 2026-11-30).
+			return not AT_ONCE.has(carrier) and carrier != &"leap"
+		E.TIMER, E.RECAST, E.NEAR, E.ANY_CAST:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
 			# Wherever a shield or deflect runs: not on a familiar (a decoy has a barrier), nor a
 			# portal, which passes every shot on (owner, 2026-11-05).
 			# Nor a spray, whose jet meets no shot, nor a field, which only gives its guards to the shots it
 			# lets go (docs/milestones/field.md).
-			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field"
+			# Nor a leap, out of reach of every shot in the air (owner, 2026-11-30).
+			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap"
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once.
 			return [&"atom", &"swap", &"beam", &"dash"].has(carrier)

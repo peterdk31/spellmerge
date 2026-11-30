@@ -1,0 +1,101 @@
+class_name LeapLook
+extends RefCounted
+## The look of a jump (a Leap, content/spells/carriers/leap/; the owner, 2026-11-30): a body in the
+## air is drawn above its place on the floor, along the arc one gravity gives its jump
+## (`Actor.air_height`, `AirRules`), drawn from its state, never only from the cast's events, so a
+## machine that joins mid-jump draws it and a snapshot restored mid-jump shows it where it is. Its
+## shadow stays on the floor and shrinks as it rises (`body_shadows.gd`, and here for a body's own
+## drawn shadow). Feel steps it once a frame (`step`), after the frame's ticks have put every body's
+## node where its row says (`Actor.show_places`), over the actor table's open bodies; a body whose
+## jump is over (or that is gone) is drawn where it stands again.
+##
+## It moves only what is drawn: the body's canvas item (and so everything under it) is drawn `height`
+## whole pixels up, its node's place untouched, so nothing that reads where the body is (the
+## simulation, the camera, the shadows, the cues at its feet) sees the lift. View only.
+##
+## Nothing here allocates while bodies jump (its scratch of ids is made once; the dictionary of the
+## bodies it drew grows only when a body first jumps).
+
+const ActorsScript := preload("res://core/actors/actors.gd")
+
+const VIEW_ONLY: bool = true
+
+## The open ids, scratch.
+var _ids: PackedInt32Array = PackedInt32Array()
+## The bodies drawn in the air (by instance id) and how high each was last drawn (pixels).
+var _drawn: Dictionary[int, float] = {}
+## Each of those bodies' own drawn shadows (`LightSpot.DRAWN_SHADOW`), found as its jump starts.
+var _shadows: Dictionary[int, Array] = {}
+
+
+func _init() -> void:
+	_ids.resize(ActorsScript.ACTORS)
+
+
+## Draw every body of `table` in the air as high as it is, and put back the bodies that landed.
+func step(table: ActorsScript) -> void:
+	var up: int = 0
+	if table != null:
+		var count: int = table.open_ids(_ids)
+		for n in count:
+			var body := table.node_of(_ids[n]) as Actor
+			if body == null or not body.is_airborne() or not body.is_inside_tree():
+				continue
+			up += 1
+			var height: float = roundf(body.air_height())
+			_drawn[body.get_instance_id()] = height
+			_lift(body, height)
+	if _drawn.size() > up:
+		_put_back()
+
+
+## How high the body `body` was last drawn (pixels; 0 on the floor), for tests.
+func height_of(body: Actor) -> float:
+	return _drawn.get(body.get_instance_id(), 0.0)
+
+
+## How many bodies it draws in the air now (tests).
+func drawn() -> int:
+	return _drawn.size()
+
+
+## The body's canvas item drawn `height` pixels up from its node's place, and its own drawn shadows
+## (`LightSpot.DRAWN_SHADOW`, found once a jump) left on the floor, smaller the higher it is.
+func _lift(body: Actor, height: float) -> void:
+	var drawn: Transform2D = body.get_transform()
+	drawn.origin += Vector2(0.0, -height)
+	RenderingServer.canvas_item_set_transform(body.get_canvas_item(), drawn)
+	var key: int = body.get_instance_id()
+	if not _shadows.has(key):
+		var found: Array[Node2D] = []
+		_find_shadows(body, found)
+		_shadows[key] = found
+	var share: float = AirRules.shadow_share(height)
+	for shadow: Node2D in _shadows[key]:
+		if not is_instance_valid(shadow) or not shadow.is_inside_tree():
+			continue
+		var holder := shadow.get_parent() as Node2D
+		var on_floor: Transform2D = shadow.get_transform().scaled_local(Vector2(share, share))
+		# Back down by what its body is up, in its parent's own space.
+		on_floor.origin += holder.get_global_transform().affine_inverse().basis_xform(Vector2(0.0, height)) if holder != null else Vector2(0.0, height)
+		RenderingServer.canvas_item_set_transform(shadow.get_canvas_item(), on_floor)
+
+
+## The drawn shadows under `node`, into `out`.
+static func _find_shadows(node: Node, out: Array[Node2D]) -> void:
+	for child: Node in node.get_children():
+		if child is Node2D and child.is_in_group(LightSpot.DRAWN_SHADOW):
+			out.append(child as Node2D)
+		_find_shadows(child, out)
+
+
+## Every body drawn in the air that is in it no more (or went) is drawn where it stands again.
+func _put_back() -> void:
+	for key: int in _drawn.keys():
+		var body := instance_from_id(key) as Actor
+		if body != null and body.is_airborne() and body.is_inside_tree():
+			continue
+		if body != null and body.is_inside_tree():
+			_lift(body, 0.0)
+		_drawn.erase(key)
+		_shadows.erase(key)

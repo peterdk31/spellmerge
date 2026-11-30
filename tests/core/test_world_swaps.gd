@@ -76,6 +76,7 @@ func test_a_run_from_the_stone_and_the_return_to_the_hub_swap_the_world_on_the_m
 		await tree.physics_frame
 		if flow.get(&"mode") == &"hub" and int(flow.get(&"state")) != 0:
 			break
+	check_equal(flow.get(&"mode"), &"hub", "the party is back in the hub")
 	check(TreeLater.on_main_calls > calls, "the return swapped the world on the main thread")
 	check_equal(_outside, 0, "and nothing else in the steps changed the tree")
 	if replay == null:

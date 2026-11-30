@@ -33,6 +33,8 @@ const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/downed.gd": ["_among_children"],
 	# A decoy built out of the tree (it enters play with `Actor.enter_play`).
 	"res://gameplay/ai/entities.gd": ["_make_decoy"],
+	# A body entering play in the steps tells its controllers, its children, out of the tree.
+	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering"],
 }
 ## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none
@@ -54,13 +56,13 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://core/items": [0, 0, 0, 0],
 	"res://core/projectiles": [0, 0, 0, 0],
 	"res://core/spells": [0, 0, 0, 0],
-	"res://gameplay/actor": [9, 16, 0, 25],
+	"res://gameplay/actor": [7, 16, 0, 25],
 	"res://gameplay/ai": [0, 0, 0, 0],
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],
 	"res://gameplay/difficulty": [0, 0, 0, 0],
-	"res://gameplay/flow": [25, 12, 1, 16],
+	"res://gameplay/flow": [21, 10, 1, 16],
 	"res://gameplay/items": [0, 0, 0, 0],
 	"res://gameplay/player": [0, 0, 0, 0],
 	"res://gameplay/progression": [0, 0, 0, 0],

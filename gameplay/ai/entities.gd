@@ -110,7 +110,7 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The decoy actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_found_actors"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_found_actors", &"found"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_caster", &"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
@@ -157,6 +157,9 @@ var _centre_seq: PackedInt64Array = PackedInt64Array()
 ## it once the decoy ended, until the row's next decoy replaces it. DERIVED: a live decoy is a body
 ## (the actor table's), which a snapshot keeps and Entities makes again (`remake_body`).
 var _decoys: Array[Actor] = []
+## The Entities autoload (`/root/Entities`) while it is in the tree: what a controller of a body entering
+## play in the tick's steps takes (`AIController.entering_play`), with no tree to ask.
+static var found: Node = null
 ## Each row's decoy's mind, health and look, kept as it is made (`_make_decoy`): found with no lookup.
 var _minds: Array[DecoyController] = []
 var _healths: Array[Health] = []
@@ -213,6 +216,16 @@ func _init() -> void:
 	_healths.resize(POOL_SIZE)
 	_looks.resize(POOL_SIZE)
 	_born.resize(POOL_SIZE)
+
+
+func _enter_tree() -> void:
+	if name == &"Entities" and get_parent() == get_tree().root:
+		found = self
+
+
+func _exit_tree() -> void:
+	if found == self:
+		found = null
 
 
 func _ready() -> void:

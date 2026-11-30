@@ -425,7 +425,7 @@ func step(delta: float) -> void:
 		_depart()
 		return
 	if world != null and state != State.IDLE:
-		yard.tend(delta, world, registry)
+		yard.tend(delta, world, registry, _actor_services())
 		_crumble_orphans()
 	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
 		# The run ended in its step (the portal home): nothing more of it steps.
@@ -1497,10 +1497,16 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 		enemy.spawn(style.seconds, style.id)
 	if events != null:
 		events.enemy_standing.emit(enemy)
-	parent.add_child(enemy)
+	# In play at once; in the tick's steps its node joins `parent` after them (perf plan change 4).
+	enemy.enter_play(parent, _actor_services())
 	enemy.find_room()
 	_enemies.append(enemy)
 	return enemy
+
+
+## The services a body Flow makes in the tick's steps is handed (`Actor.enter_play`): Flow's own.
+func _actor_services() -> ActorServices:
+	return ActorServices.of(events, combat, projectiles, spells, actors)
 
 
 ## The style an enemy of `data` spawns in in, in the room played now (spawn styles AS2): `SpawnStyle.pick`

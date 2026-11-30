@@ -395,7 +395,7 @@ func _set_up() -> void:
 ## Until then the simulation finds it as any body (its row, `TreeLater.in_play`). Its maker hands it
 ## its services first (`events`, `combat`, `projectiles`, `spells`, `actors`): a body out of the tree
 ## finds none itself; its sim is the one the Tick steps (`Sim.stepping`).
-func enter_play(parent: Node) -> void:
+func enter_play(parent: Node, services: ActorServices = null) -> void:
 	if not TreeLater.holding:
 		TreeLater.add(parent, self)
 		return
@@ -404,8 +404,11 @@ func enter_play(parent: Node) -> void:
 		push_error("Actor %s: a body set up before enters play again only outside the Tick's steps." % name)
 		TreeLater.add(parent, self)
 		return
+	if services != null:
+		services.give(self)
 	if events == null or actors == null:
 		push_error("Actor %s: enters play in the steps with no events or actor table handed it (a body out of the tree finds none)." % name)
+	_tell_controllers_entering()
 	_play_parent = parent
 	_entered_early = true
 	_set_up_early = true
@@ -415,6 +418,16 @@ func enter_play(parent: Node) -> void:
 	_listen()
 	_set_up()
 	TreeLater.add(parent, self)
+
+
+## Each controller among its children hears it enters play in the steps, before it is set up
+## (`ActorController.entering_play`): what a controller does as its node enters the tree, done now.
+## Its children are the body's own, out of the tree.
+func _tell_controllers_entering() -> void:
+	for child in get_children():
+		var controller_child := child as ActorController
+		if controller_child != null:
+			controller_child.entering_play()
 
 
 ## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
@@ -1298,8 +1311,12 @@ func die(killer: int) -> void:
 	var away: ActorController = home_controller
 	if away != null and away.get_parent() == self and not away.possessions.is_empty() and get_parent() != null:
 		# Its possessions go on (owner, 2026-10-29): the controller leaves the body before it is
-		# freed, and is freed itself when its last possession ends (`Possession.move_on`).
-		away.reparent(get_parent())
+		# freed, and is freed itself when its last possession ends (`Possession.move_on`). It moves
+		# on now for the simulation (`moving_on`), its node after the tick's steps (`TreeLater`).
+		var onward: Node = get_parent()
+		away.moving_on(onward)
+		TreeLater.remove(away)
+		TreeLater.add(onward, away)
 	died.emit(killer)
 	# Freed at the frame's end either way; asked of TreeLater, so the tick's steps change no node.
 	TreeLater.free_node(self)

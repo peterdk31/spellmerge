@@ -28,14 +28,14 @@ const SIMULATION: Array[String] = [
 const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
 const LOOKS: String = "looks"
 ## The direct connections left, by view area (T4-9's first part, 2026-11-30): Feel's moments (casts,
-## cues, hits, statuses, beams) and a body's damage numbers, which read what is true only as they are
+## cues, hits, statuses, beams), a body's damage numbers and the dummy's reaction label, which read what is true only as they are
 ## sent (the leaving cast, the hit table's row told, the aim, the body's place as it is hit): they
 ## move with their data into the events or the hit table.
 ## Simulation signals the views hear that are sent outside the steps only are not counted
 ## (OUTSIDE_STEPS).
 const BUDGETS: Dictionary[String, int] = {
 	"res://gameplay/feel": 27,
-	LOOKS: 2,
+	LOOKS: 3,
 }
 ## Simulation signals sent only outside the tick's steps, by the source's script: a view may hear
 ## them directly. The projectile manager's still shots are drawn, and its batches grown, in the

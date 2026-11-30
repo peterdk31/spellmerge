@@ -36,6 +36,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	ViewLater.run()
+	TreeLater.run()
 	_bus.free()
 
 
@@ -83,7 +84,7 @@ func test_a_listener_gone_before_the_steps_end_is_dropped() -> void:
 	var heard: Array[int] = []
 	var listen := func(_room_id: StringName, room: int) -> void: heard.append(room)
 	node.set_meta(&"n", 0)
-	ViewLater.hear(_bus.room_entered, node.set_meta.bind(1).unbind(2))
+	ViewLater.hear(_bus.room_entered, node.set_meta.bind(&"n", 1).unbind(2))
 	ViewLater.holding = true
 	_bus.room_entered.emit(&"a", 1)
 	node.free()
@@ -96,6 +97,35 @@ func test_a_listener_gone_before_the_steps_end_is_dropped() -> void:
 		if ViewLater.is_relayed(connection[&"callable"]):
 			relayed += 1
 	check_equal(relayed, 2, "the ear's and the new one's, not the freed node's")
+
+
+func test_a_relay_whose_listener_is_gone_lets_go_as_it_is_sent() -> void:
+	var node := Node.new()
+	ViewLater.hear(_bus.room_left, node.set_meta.bind(&"n", 1).unbind(1))
+	node.free()
+	_bus.room_left.emit(1)
+	for connection: Dictionary in _bus.room_left.get_connections():
+		check(not ViewLater.is_relayed(connection[&"callable"]), "no relay left on the signal")
+
+
+func test_a_kept_call_that_runs_the_main_threads_work_keeps_the_order() -> void:
+	ViewLater.holding = true
+	_bus.room_entered.emit(&"first", 1)
+	_bus.room_entered.emit(&"second", 2)
+	var work_room: Array[bool] = [false]
+	var nested := func(_room_id: StringName, room: int) -> void:
+		if room == 1 and not work_room[0]:
+			work_room[0] = true
+			TreeLater.on_main(func() -> void: _bus.room_entered.emit(&"work", 0))
+	ViewLater.unhear(_bus.room_entered, _ear.on_room)
+	ViewLater.hear(_bus.room_entered, nested)
+	ViewLater.hear(_bus.room_entered, _ear.on_room)
+	ViewLater.holding = true
+	_bus.room_entered.emit(&"third", 1)
+	ViewLater.run()
+	check(not ViewLater.holding, "not holding after")
+	check_equal(ViewLater.waiting(), 0, "every call made")
+	check_equal(_ear.heard, [[&"room", &"first", 1], [&"room", &"second", 2], [&"room", &"third", 1], [&"room", &"work", 0]], "each once, in the order sent: the kept ones before the work's own")
 
 
 func test_the_main_threads_work_hears_what_was_kept_first() -> void:

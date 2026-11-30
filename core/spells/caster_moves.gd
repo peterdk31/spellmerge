@@ -25,7 +25,9 @@ var move_heading: PackedVector2Array = PackedVector2Array()
 ## the body lands (`Spells.carrier_landing`).
 var move_goal: PackedVector2Array = PackedVector2Array()
 ## actor -> how many such moves of its body are under way (`aim_goal`, `finished`): the goal is the
-## last one's, and goes when the last of them has ended.
+## last one's, and goes when the last of them has ended. A move that is never answered (asked of a
+## body that is down, or dropped with its room) is counted until `reset_actor` or `clear`: its goal
+## stays until then, which only a telegraph's ring reads.
 var _goals_out: PackedInt32Array = PackedInt32Array()
 ## tag -> the pulls of the wizard under way whose hit spent their shot, so the arrival is the
 ## carrier's end point; a shot that flies on ends by itself (rules R4a).

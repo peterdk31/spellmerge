@@ -200,7 +200,8 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   no hit, touch or new status lands on it, it touches nobody, and nothing finds it as a new
   target (homing, a pull, a healing shot; an enemy already aiming at it keeps its aim). It is not
   down: it thinks, aims and casts, and what was on it when it left the floor stays on it (a
-  chill, a barrier; a burn's ticks miss it while it is up). What it takes itself still lands (a
+  barrier, and its statuses go on: a burn ticks, and a chill slows the jump, which then takes
+  longer over the same way; the owner, 2026-11-30). What it takes itself still lands (a
   potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
   gameplay/combat: `Combat.reach_changed`). So it has `OUT_OF_REACH` and not `MEETS_SHOTS`: a
   shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.

@@ -14,7 +14,9 @@ extends ActorComponent
 ## A `leap` is a jump (content/spells/carriers/leap/; the owner, 2026-11-30): a velocity for its
 ## time, as the others, and for that time the body is in the air (`is_airborne`, `Actor.is_airborne`):
 ## out of reach of everything and touching nothing (Combat: `Actor.air_changed`), and its own walk
-## does not steer it. It is done to the body, so nothing slows it; it crosses holes as every move
+## does not steer it. It is the body's own jump, so a chill slows it: its time runs at the body's
+## pace (`Combat.pace`), so it takes longer over the same way and arc, and a freeze holds it where
+## it is. It crosses holes as every move
 ## does and the ground of bodies that cannot move (a prop's: `Actor.move`, `RoomGrid.fly_body`), and
 ## is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
 ## short of one). It is back on the floor before its end is answered, so what its card does where it
@@ -175,7 +177,10 @@ func step(delta: float) -> void:
 			_velocities[at] = velocity
 		# The last step is shortened, so a move goes exactly its distance; a curved one goes the
 		# curve's share of its way this step (`MoveCurve.share`).
-		var seconds: float = minf(delta, _lefts[at]) if _curves[at] == MoveCurve.NONE else MoveCurve.share(_curves[at], _totals[at], _lefts[at], delta) * _totals[at]
+		# A jump runs at the body's pace (the owner, 2026-11-30: "Chill should slow the jump!"): a
+		# chilled one takes longer over the same way and arc, a frozen one hangs where it is.
+		var spent: float = delta * pace if _modes[at] == &"leap" else delta
+		var seconds: float = minf(spent, _lefts[at]) if _curves[at] == MoveCurve.NONE else MoveCurve.share(_curves[at], _totals[at], _lefts[at], delta) * _totals[at]
 		var share: Vector2 = velocity * seconds / maxf(delta, 0.0001)
 		if _modes[at] == &"dash":
 			legs = true
@@ -184,7 +189,7 @@ func step(delta: float) -> void:
 			# In the air its own walk steers nothing.
 			legs = true
 		_moved += share
-		_lefts[at] -= delta
+		_lefts[at] -= spent
 	_stepped = _count
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
@@ -333,7 +338,8 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 		_teleport(move, tag)
 		return
 	if mode == &"leap":
-		# It comes down short of the first wall on its way, as a teleport does: where its ring shows.
+		# It comes down short of the first wall on its way, as a teleport does (its telegraph's ring
+		# is drawn at the wall itself, `TELEPORT_CLEARANCE` and the body's back-off past this).
 		move = _jump_goal(actor.place(), actor.place() + move) - actor.place()
 	if _count == _lefts.size():
 		# Full: grow (rare; the steady state allocates nothing).

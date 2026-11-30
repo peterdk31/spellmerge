@@ -219,16 +219,34 @@ func test_a_leap_goes_its_distance_in_the_air_and_lands_before_it_is_answered() 
 	check(not body.is_airborne(), "and stays on it")
 
 
-func test_its_own_walk_and_a_chill_do_not_change_a_leap() -> void:
+func test_its_own_walk_steers_nothing_in_a_leap() -> void:
 	var body: Actor = _mover()
 	_controller(body).move = Vector2.DOWN
+	_world.run(1)
+	var from: Vector2 = body.global_position
+	_ask(body, &"leap", Vector2(60.0, 0.0), 0.25)
+	_world.run(4)
+	check(absf(body.global_position.x - from.x - 60.0) < 0.01, "its whole distance: %s" % (body.global_position.x - from.x))
+	check_equal(body.global_position.y, from.y, "its walk steered nothing while it was up")
+
+
+func test_a_chill_slows_a_leap_and_a_freeze_holds_it() -> void:
+	# The owner, 2026-11-30: "Chill should slow the jump!"
+	var body: Actor = _mover()
 	_combat.factor = 0.5
 	_world.run(1)
 	var from: Vector2 = body.global_position
-	_ask(body, &"leap", Vector2(60.0, 0.0), 0.2)
-	_world.run(ceili(0.2 / Fixture.STEP))
-	check(absf(body.global_position.x - from.x - 60.0) < 0.01, "its whole distance, not slowed: %s" % (body.global_position.x - from.x))
-	check_equal(body.global_position.y, from.y, "its walk steered nothing while it was up")
+	_ask(body, &"leap", Vector2(60.0, 0.0), 0.25)
+	_world.run(4)
+	check(body.is_airborne(), "at its own time it is still in the air")
+	check(absf(body.global_position.x - from.x - 30.0) < 0.01, "half way, at half its pace: %s" % (body.global_position.x - from.x))
+	check(absf(body.mover.air_share() - 0.5) < 0.01, "and half way up its arc's time")
+	_combat.factor = 0.0
+	_world.run(3)
+	check(body.is_airborne() and absf(body.global_position.x - from.x - 30.0) < 0.01, "frozen, it hangs where it is")
+	_combat.factor = 0.5
+	_world.run(5)
+	check(not body.is_airborne() and absf(body.global_position.x - from.x - 60.0) < 0.01, "thawed, it goes its whole distance and lands: %s" % (body.global_position.x - from.x))
 
 
 func test_jumps_that_end_together_all_land_before_any_is_answered() -> void:

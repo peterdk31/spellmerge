@@ -92,20 +92,19 @@ func test_what_it_takes_itself_still_heals_it_in_the_air() -> void:
 	check_equal(mage.health.health, 40.0, "its potion's heal lands")
 
 
-func test_a_burn_runs_on_in_the_air_but_its_ticks_miss() -> void:
+func test_a_burn_already_on_it_still_ticks_in_the_air() -> void:
+	# The owner, 2026-11-30: "Burn should obviously still tick!" Only what comes from outside misses.
 	var mage: Actor = _actor(Vector2.ZERO, ActorsScript.TEAM_WIZARDS)
 	var foe: Actor = _actor(Vector2(300.0, 0.0), ActorsScript.TEAM_ENEMIES)
 	_run(1)
 	check(_world.combat.apply_status(foe.id, mage, &"burn", 6.0, 4.0), "burning on the floor")
-	_run(int(1.0 / Fixture.STEP))
-	var burnt: float = mage.health.health
-	check(burnt < 50.0, "the burn ticks on the floor (%s)" % burnt)
 	_leap(mage, Vector2.ZERO, 2.0)
+	_run(2)
+	var up: float = mage.health.health
 	_run(int(1.5 / Fixture.STEP))
 	check(mage.is_airborne() and _world.combat.has_status(mage, &"burn"), "in the air, still burning")
-	check_equal(mage.health.health, burnt, "its ticks miss while it is up")
-	_run(int(1.5 / Fixture.STEP))
-	check(not mage.is_airborne() and mage.health.health < burnt, "and land again once it is down (%s)" % mage.health.health)
+	check(mage.health.health < up, "and its burn ticks on (%s to %s)" % [up, mage.health.health])
+	check(not _world.combat.hit(foe.id, mage, 5), "while a hit from outside still misses")
 
 
 func test_a_body_in_the_air_touches_nobody_and_is_touched_by_nobody() -> void:

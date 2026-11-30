@@ -256,9 +256,9 @@ var _steps: int = 0
 var _contact_left: PackedFloat32Array = PackedFloat32Array()
 ## 1 while the row's body is in the air (a jump, `Actor.is_airborne`; `reach_changed`): out of reach.
 ## No hit hurts or marks it, nothing touches it and it touches nothing; shots fly past (its target
-## is removed, so a healing shot or blast finds it no more than a hurting one). What was on it stays:
-## its statuses run on, its barrier and its push; and what it takes itself still lands (a potion's
-## heal, `health_gift_requested`: paid for, so never lost).
+## is removed, so a healing shot or blast finds it no more than a hurting one). What was on it stays
+## and goes on: its statuses run (a burn ticks, a chill slows its jump: the Mover), its barrier and
+## its push; and what it takes itself still lands (a potion's heal, `health_gift_requested`).
 var _air: PackedByteArray = PackedByteArray()
 
 # Statuses, STATUS_COUNT a row (`row * STATUS_COUNT + ST_*`): seconds left (0: off) and power
@@ -961,7 +961,9 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	var one_share: float = _merged_one
 	_merged_one = 1.0
 	_discharged = false
-	if amount <= 0.0 or not _can_hurt(row):
+	# In the air nothing from outside lands (`_air`); what is already on the body goes on: a
+	# burn's tick is the body's own (the owner, 2026-11-30: "Burn should obviously still tick!").
+	if amount <= 0.0 or not _can_hurt(row) or (_air[row] != 0 and kind != KIND_STATUS):
 		return false
 	var node: Node2D = _nodes[row]
 	var where: Vector2 = _position_of(node)
@@ -2032,7 +2034,7 @@ func _touch() -> void:
 		var team: int = _teams[row] if row < team_rows else ActorsScript.NONE
 		# Nobody's foe (the world's props: `Actors.is_foe`, written out, as a call a row costs more)
 		# is touched by nobody.
-		if team == ActorsScript.TEAM_WORLD or (_toucher_teams & ~_team_bit(team)) == 0 or not _can_hurt(row):
+		if team == ActorsScript.TEAM_WORLD or (_toucher_teams & ~_team_bit(team)) == 0 or _air[row] != 0 or not _can_hurt(row):
 			continue
 		_victims.append(row)
 		_victim_team.append(team)
@@ -2331,7 +2333,7 @@ func _can_hurt(row: int) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			if kit.is_down() or kit.is_dying() or _air[row] != 0:
+			if kit.is_down() or kit.is_dying():
 				return false
 			return kit.health == null or (not kit.health.is_depleted() and not kit.health.is_protected())
 	return _health[row] > 0

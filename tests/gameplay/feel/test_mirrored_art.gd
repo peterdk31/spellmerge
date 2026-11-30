@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 ## decal's sprites) lies clear of the grid's walls; every prop's footprint (the ground it blocks) lies
 ## under its drawn body; and the light's blockers are the grid's walls. An unmirrored room's art is
 ## the template's, moved to its place only.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")

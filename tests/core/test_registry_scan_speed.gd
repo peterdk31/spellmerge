@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## Loading every folder at the scan, as before, measures 8 to 11 here (printed too), so it
 ## fails, though a test's game has every resource in the cache already: on the boot's first load the
 ## old scan cost far more.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 const WallClock := preload("res://tests/support/wall_clock.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")

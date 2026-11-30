@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## piece by piece within `USUAL` times `SLACK` interpreted-GDScript references,
 ## tests/support/wall_clock.gd; working them out at each hand-over, as before, was ten times that
 ## here and more with a real biome's walls: about 290 ms at the web's start of a run).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const WallClock := preload("res://tests/support/wall_clock.gd")

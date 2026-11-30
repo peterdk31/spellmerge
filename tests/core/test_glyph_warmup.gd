@@ -1,4 +1,6 @@
 extends "res://tests/support/suite.gd"
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 ## Every glyph the game draws, rasterized before play (core/base/glyph_warmup.gd): a glyph drawn in
 ## play writes the font's atlas image as a separate render thread reads it (the render thread,

@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## rune goes off in a burst of its own), a beam that opens wide and thins, and an enemy's shot
 ## that always shows the same ember mark no player's flare resembles. The cast and the impact are
 ## the cues the carrier card names (`CarrierCard.cast_cue`, `impact_cue`; S6 2).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")

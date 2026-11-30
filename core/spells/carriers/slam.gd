@@ -99,7 +99,8 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 
 ## A slam (`slam` carrier, melee I8; docs/milestones/M2-staffs.md, "Phase I: melee"): it leaves
 ## once its cast has wound up (the staff rising, `Spells._wind_pose`; docs/milestones/
-## cast-timing.md), held by its caster as a swing is (the wizard's hand, the shot that cast it, or
+## cast-timing.md; one no staff holds, a point's or a shot's, winds up on its own after it leaves,
+## played by its stand-in: `add_stand_ins`), held by its caster as a swing is (the wizard's hand, the shot that cast it, or
 ## a point), with the aim locked now; then it strikes the floor `ray_length`
 ## ahead (short of a wall) and a ring grows from there to its `radius` over SLAM_GROW of its
 ## `lifetime` and holds for the rest. The ring strikes each body in it once (`Projectiles.sweep`
@@ -131,7 +132,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sl_dir[at] = heading.normalized()
 	_sl_impact[at] = Vector2.INF
 	_sl_age[at] = 0.0
-	# The cast wound up before it left (docs/milestones/cast-timing.md): it strikes now.
+	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it strikes now. One no
+	# staff holds winds up here (below).
 	_sl_wind[at] = 0.0
 	_sl_chain[at] = chain
 	_sl_prev[at] = prev
@@ -146,8 +148,12 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		# Only the actor's own body has a staff to slam with (a decoy's has none).
 		if mine and holder == actor and poses.started_at(actor) != kit.clock():
 			poses.start(actor, spell, tag, _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true)
-	elif kit.live_caster_shot(caster, caster_seq) < 0:
-		_sl_caster[at] = SpellRuntime.CASTER_POINT
+	else:
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload): it does on its own, and
+		# its stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
+		_sl_wind[at] = StaffPoses.stand_in_wind(spell)
+		if kit.live_caster_shot(caster, caster_seq) < 0:
+			_sl_caster[at] = SpellRuntime.CASTER_POINT
 	kit.shot_started(tag)
 	_slam_step(at, 0.0)
 	return true
@@ -303,6 +309,21 @@ func step(delta: float) -> void:
 			kit.cast_as(_sl_caster[at], _sl_caster_seq[at])
 			_slam_step(at, delta)
 			kit.cast_done()
+
+
+## A stand-in for each live slam no staff holds: its hand where the slam is held, raising its
+## hammer through the slam's own wind-up and landing it on the impact (before it strikes: where it
+## would now, short of a wall).
+func add_stand_ins(view: StandInView) -> void:
+	for at in _sl_on.size():
+		if _sl_on[at] == 0 or not Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+			continue
+		var spell: CompiledSpell = _sl_spell[at]
+		var hand: Vector2 = _sl_origin[at]
+		var impact: Vector2 = _sl_impact[at]
+		if not impact.is_finite():
+			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
+		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand)
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

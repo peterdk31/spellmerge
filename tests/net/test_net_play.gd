@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## tick; each machine's devices sit on its own seat; a refused code or a failed handshake says why
 ## and leaves the machine as it was; a hash check that fails is said once and the run saved; and
 ## the other machine leaving ends it for the one that stays, whose game plays on.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const NetPlayScript := preload("res://net/net_play.gd")
 const LoopHandshake := preload("res://tests/net/loop_handshake.gd")

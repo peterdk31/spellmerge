@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## starts the run with A, and the run's wizards carry the builds in (the rack staff on the mender's
 ## LB, its cards as they lay). The same replay seed plays the same errand, tick for tick. A bot with
 ## no build only walks to the stone.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")

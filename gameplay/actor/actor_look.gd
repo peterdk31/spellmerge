@@ -106,9 +106,15 @@ func pose_offset(time: float, dir: Vector2 = UNREAD) -> Vector2:
 		dir = pose_dir()
 	if dir.is_zero_approx():
 		return Vector2.ZERO
-	var shake: float = _poses.look_rows[_pose_row + StaffPoses.Look.SHAKE]
+	return shift_of(dir, _poses.look_rows[_pose_row + StaffPoses.Look.LIFT], _poses.look_rows[_pose_row + StaffPoses.Look.PUSH], _poses.look_rows[_pose_row + StaffPoses.Look.SHAKE], time)
+
+
+## How far an animation aimed along `dir` moves a body: up by `lift`, along the aim by `push` and
+## about by `shake` (at `time`), in whole pixels. One rule for every body that plays one (an actor's,
+## and the stand-in of a carrier no staff holds: Feel's `stand_ins.gd`).
+static func shift_of(dir: Vector2, lift: float, push: float, shake: float, time: float) -> Vector2:
 	var jitter: Vector2 = Vector2(sin(time * SHAKE_RATE.x), cos(time * SHAKE_RATE.y)) * shake
-	return (Vector2(0.0, -_poses.look_rows[_pose_row + StaffPoses.Look.LIFT]) + dir * _poses.look_rows[_pose_row + StaffPoses.Look.PUSH] + jitter).round()
+	return (Vector2(0.0, -lift) + dir * push + jitter).round()
 
 
 ## The body's scale for the animation's stretch: longer along the axis its aim runs most along,
@@ -118,7 +124,13 @@ func pose_scale(dir: Vector2 = UNREAD) -> Vector2:
 		dir = pose_dir()
 	if dir.is_zero_approx():
 		return Vector2.ONE
-	var along: float = maxf(1.0 + _poses.look_rows[_pose_row + StaffPoses.Look.STRETCH], 0.2)
+	return stretch_of(dir, _poses.look_rows[_pose_row + StaffPoses.Look.STRETCH])
+
+
+## A body's scale for an animation's `stretch` along `dir`: longer along the axis the aim runs most
+## along, thinner across (its area kept), squashed for a negative one.
+static func stretch_of(dir: Vector2, stretch: float) -> Vector2:
+	var along: float = maxf(1.0 + stretch, 0.2)
 	if absf(dir.x) >= absf(dir.y):
 		return Vector2(along, 1.0 / along)
 	return Vector2(1.0 / along, along)

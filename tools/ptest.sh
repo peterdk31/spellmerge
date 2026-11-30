@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Runs the unit tests in parallel, as ci/build/build.sh --quick --tests does: tools/ptest.sh [jobs] [path-regex]
 #
-# Every tests/**/test_*.gd and card test (content/**/test_*.gd), the suites 8 to a Godot process
+# Every tests/**/test_*.gd and card test (content/**/test_*.gd), the suites 24 to a Godot process
 # (TEST_BATCH), processes side by side, the longest first; one import first. The runner is
 # ci/build/unit_tests.sh (batches, fixed frames, shards). Needs the pinned Godot
 # in build/godot (run ci/build/build.sh --quick once). `jobs` defaults to the cores. Logs and

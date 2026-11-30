@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## first whatever the budget; over a flight a budget of one hits the very bodies no budget does; and
 ## in a full crowd at the desktop cap no shot waits more than one step. Each runs on the GDScript
 ## and on the native kernel (when built), which must agree.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")

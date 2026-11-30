@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## one left with them (Flow's `LeftPlayers`), once, and no second `start_coins`; each staff's mana as
 ## it left (the owner, 2026-11-19), on a hand and in the bag. What was kept is state:
 ## hashed and saved by a snapshot. On the real autoloads.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0

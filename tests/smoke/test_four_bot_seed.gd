@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## records its run with the replay seed REPLAY_SEED, which deals the run's seed: the same seed, so
 ## the same map and rolls, on every start. `--replay-seed=N` plays another. Since 2026-11-20 the
 ## runner records the hub, which takes the first seed dealt, and the run from the stone the second.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const RunnerScript := preload("res://tests/smoke/four_bot_runner.gd")
 const TickScript := preload("res://core/sim/tick.gd")

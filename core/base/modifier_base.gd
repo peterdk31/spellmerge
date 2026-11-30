@@ -78,8 +78,9 @@ enum Behaviour {
 	## The carrier is cast `behaviour_strength` times (5 the card; more cards add) instead of once,
 	## each copy from a point on a ring round its caster (its body, or the point or shot casting a
 	## payload), all aimed in at it (owner, 2026-11-05: it reads no other card; homing steers each
-	## copy, as on any carrier). Each copy is cast by its point (`SpellRuntime._penta`). Not on a
-	## carrier that moves its caster or strikes from the hand.
+	## copy, as on any carrier). Each copy is cast by its point (`SpellRuntime._penta`): a swing or a
+	## slam there winds up on its own and is played by a stand-in (`StandInView`). Not on a carrier
+	## that moves its caster.
 	PENTA,
 	## The carrier is cast `behaviour_strength` times (8 the card; more cards add, with no cap) instead of once, from the same place by the same caster, each copy
 	## aimed out along the aim turned by its share of a full turn and by the card's turn this cast

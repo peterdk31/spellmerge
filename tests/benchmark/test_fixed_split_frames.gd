@@ -7,6 +7,8 @@ extends SceneTree
 ## the seats, the zoom and the anchor of each: gameplay/feel/split_camera.gd's `views`, the shake
 ## left out, which is seeded once a process), must be the same in both runs of each. Headless and
 ## shortened, as test_fixed_fights.gd is. The unit test runner finds it by its name.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const RunnerScript := preload("res://bench/play_frames_runner.gd")
 const SPLIT_ROWS: Array[String] = ["2p apart dynamic", "2p apart equal"]

@@ -1,4 +1,6 @@
 extends "res://tests/support/suite.gd"
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 ## Tests for core/projectiles, the projectile kit (staffs B1), one behaviour each: bounce (off a
 ## wall, a floor, a corner, on a circle, until it runs out), ghost, spiral, return (out and back,

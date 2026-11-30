@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## starts a run, every seat keeping its staffs, whose end (won or lost) brings everyone back to the hub.
 ## Uses the real autoloads; time moves through Flow.step(), and commands are applied as the frames
 ## service applies them at a tick's start (`Events.apply_command`), unless a test says otherwise.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")

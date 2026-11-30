@@ -1,0 +1,226 @@
+extends Node2D
+## The stand-ins of swings and slams no staff holds (the owner, 2026-11-30: "emit from a fake
+## decoy, so we still get an animation for them, when it is not cast directly by the player"),
+## drawn by Feel. A swing or a slam cast by a point or a shot (a Penta copy on its ring, a payload:
+## `on hit · bolt · penta · slam`) has no body to play its staff animation, so it winds up on its
+## own and a copy of its caster's body stands where it is held and plays it: the staff leaning back
+## and sweeping, the hammer rising and coming down on the impact. Only drawn: it is no body, nothing
+## hits or targets it, and the game plays the same without it.
+##
+## Feel calls `step` every frame with what `Spells.read_stand_ins` says is live now (a
+## `StandInView`): a new one takes a free stand-in and copies its caster's body (a `DecoyLook`, the
+## decoy's own copy: part fallen apart in the caster's colour, so it never reads as a second
+## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
+## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffHammer`), and one whose swing or
+## slam is over stays as it was and goes. It comes and goes pixel by pixel (`DecoyLook.dissolve`),
+## never in one jump (docs/STYLE.md, "Smooth").
+##
+## Pooled: STAND_INS_START made at once, more when more stand at once (no limit). Nothing is
+## allocated while playing, past a new stand-in when every one is busy.
+
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+## Stand-ins made at once.
+const STAND_INS_START: int = 8
+## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone): three
+## frames or more at 30 a second too.
+const COME_SECONDS: float = 0.1
+const GO_SECONDS: float = 0.2
+## How much brighter than a decoy's its glow is at its animation's full glow.
+const POSE_GLOW: float = 1.0
+
+## View as a whole: the state walk never enters it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+
+## The stand-ins (each a node at its feet, holding its copy and its hammer), and for each: the swing
+## or slam it stands in for (`StandInView.id`; -1 for none), whether that was live this frame, the
+## seconds it has stood and (once its carrier is over, else -1) been going, and its caster's hand
+## from its feet and its staff's reach.
+var _nodes: Array[Node2D] = []
+var _copies: Array[DecoyLook] = []
+var _hammers: Array[StaffHammer] = []
+var _ids: PackedInt64Array = PackedInt64Array()
+var _live: PackedByteArray = PackedByteArray()
+var _stood: PackedFloat32Array = PackedFloat32Array()
+var _going: PackedFloat32Array = PackedFloat32Array()
+var _hands: PackedVector2Array = PackedVector2Array()
+var _reaches: PackedFloat32Array = PackedFloat32Array()
+## Where each body stands at rest from its feet, how far its staff was a hammer when last placed
+## (it shrinks back as it goes) and its ramp.
+var _rests: PackedVector2Array = PackedVector2Array()
+var _hammered: PackedFloat32Array = PackedFloat32Array()
+var _ramps: PackedInt32Array = PackedInt32Array()
+## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
+## when it changes (each set is a call to the renderer).
+var _glows: PackedFloat32Array = PackedFloat32Array()
+var _aparts: PackedFloat32Array = PackedFloat32Array()
+## The view Feel's frame is read into.
+var _view: StandInView = StandInView.new()
+var _clock: float = 0.0
+
+
+func _init(z: int) -> void:
+	top_level = true
+	z_index = z
+	for i in STAND_INS_START:
+		_add()
+
+
+## Draws the stand-ins `spells` has now (none when null), `delta` seconds of the view's clock on:
+## `table` gives each caster's body and ramp.
+func step(spells: SpellRuntime, table: ActorsScript, delta: float) -> void:
+	_clock += delta
+	_view.count = 0
+	if spells != null:
+		spells.read_stand_ins(_view)
+	_live.fill(0)
+	for n in _view.count:
+		var at: int = _ids.find(_view.id[n])
+		if at < 0:
+			at = _take(_view.id[n], _view.actor[n], table)
+		_live[at] = 1
+		_going[at] = -1.0
+		_stood[at] += delta
+		_place(at, n)
+	for at in _ids.size():
+		if _ids[at] < 0 or _live[at] != 0:
+			continue
+		_going[at] = maxf(_going[at], 0.0) + delta
+		_show(at)
+		if _going[at] >= GO_SECONDS:
+			_ids[at] = -1
+			_nodes[at].visible = false
+
+
+## How many stand-ins show now (coming, standing or going), and the node of the one for `id`
+## (null for none): for tests.
+func shown() -> int:
+	var count: int = 0
+	for at in _ids.size():
+		count += 1 if _ids[at] >= 0 else 0
+	return count
+
+
+func node_of(id: int) -> Node2D:
+	var at: int = _ids.find(id)
+	return _nodes[at] if at >= 0 else null
+
+
+## The ids the last frame's view held (for tests).
+func view() -> StandInView:
+	return _view
+
+
+func _add() -> int:
+	var node := Node2D.new()
+	node.visible = false
+	var copy := DecoyLook.new()
+	copy.name = "Copy"
+	node.add_child(copy)
+	var hammer := StaffHammer.new()
+	node.add_child(hammer)
+	add_child(node)
+	_nodes.append(node)
+	_copies.append(copy)
+	_hammers.append(hammer)
+	_ids.append(-1)
+	_live.append(0)
+	_stood.append(0.0)
+	_going.append(-1.0)
+	_hands.append(Vector2.ZERO)
+	_reaches.append(0.0)
+	_rests.append(Vector2.ZERO)
+	_hammered.append(0.0)
+	_ramps.append(ActorsScript.NONE)
+	_glows.append(NAN)
+	_aparts.append(NAN)
+	return _nodes.size() - 1
+
+
+## A free stand-in (a new one when every one is busy) made the stand-in `id` of `actor`'s body: its
+## copy, in its colour, gone until it comes.
+func _take(id: int, actor: int, table: ActorsScript) -> int:
+	var at: int = _ids.find(-1)
+	if at < 0:
+		at = _add()
+	var body: Node2D = table.node_of(actor) as Node2D if table != null else null
+	var ramp: int = table.ramp_of(actor) if table != null else ActorsScript.NONE
+	var copy: DecoyLook = _copies[at]
+	copy.copy_look(body)
+	copy.tint(ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4))
+	_ids[at] = id
+	_stood[at] = 0.0
+	_going[at] = -1.0
+	_ramps[at] = ramp
+	_hammered[at] = 0.0
+	_hammers[at].visible = false
+	# A body's hand and its staff's reach; its sprite at rest is on its hand (a staff's grip) or
+	# where it was copied (a creature's).
+	_hands[at] = (body as Actor).hand_offset if body is Actor else Vector2.ZERO
+	_reaches[at] = (body as Actor).reach() if body is Actor else 0.0
+	_rests[at] = _hands[at] if _is_staff(copy.sprite) else copy.sprite.position
+	_nodes[at].visible = body != null
+	return at
+
+
+## True when `sprite` shows a staff's head sheet: it turns through its columns and has a tip.
+static func _is_staff(sprite: Sprite2D) -> bool:
+	return sprite.texture != null and sprite.hframes == StaffLook.DIRECTIONS
+
+
+## Stand-in `at` placed by the numbers of the view's stand-in `n`: its feet so its hand is where the
+## carrier is held, its body moved, turned and stretched by its animation, its tip on the point it
+## strikes, its hammer on its tip.
+func _place(at: int, n: int) -> void:
+	var look: PackedFloat32Array = _view.look
+	var from: int = n * StandInView.SIZE
+	var dir: Vector2 = Vector2(look[from + StaffPoses.Look.DIR_X], look[from + StaffPoses.Look.DIR_Y])
+	var stretch: float = look[from + StaffPoses.Look.STRETCH]
+	var sprite: Sprite2D = _copies[at].sprite
+	var stretched: Vector2 = ActorLook.stretch_of(dir, stretch)
+	var place: Vector2 = _rests[at] + ActorLook.shift_of(dir, look[from + StaffPoses.Look.LIFT], look[from + StaffPoses.Look.PUSH], look[from + StaffPoses.Look.SHAKE], _clock)
+	_nodes[at].position = (_view.hand[n] - _hands[at]).round()
+	var amount: float = 0.0
+	if _is_staff(sprite):
+		var column: int = StaffLook.direction_of(dir.rotated(look[from + StaffPoses.Look.TURN]))
+		var tip: Vector2 = StaffLook.tip_of(column, _reaches[at]) * stretched
+		amount = look[from + StandInView.HAMMER]
+		var size: float = maxf(look[from + StandInView.GROWN], 1.0)
+		var land: float = look[from + StandInView.LAND] if _view.land[n].is_finite() else 0.0
+		if land > 0.0:
+			# Its drawn point that strikes on the point its carrier strikes (`StaffLook._landed`).
+			place = place.lerp(_hands[at] + _view.land[n] - StaffHammer.contact(tip, Vector2(amount, size)), land).round()
+		if sprite.frame_coords.x != column:
+			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
+		sprite.position = place
+		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
+		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
+		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
+		_hammers[at].show_on(sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
+	else:
+		sprite.position = place
+		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
+	_hammered[at] = amount
+	var glow: float = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
+	if glow != _glows[at]:
+		_glows[at] = glow
+		_copies[at].glow(glow)
+	_show(at)
+
+
+## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
+## over GO_SECONDS once its carrier is over, its hammer shrinking back into the staff as it goes.
+func _show(at: int) -> void:
+	var here: float = clampf(_stood[at] / COME_SECONDS, 0.0, 1.0)
+	if _going[at] >= 0.0:
+		var gone: float = clampf(_going[at] / GO_SECONDS, 0.0, 1.0)
+		here = minf(here, 1.0 - gone)
+		var hammer: StaffHammer = _hammers[at]
+		if hammer.visible:
+			var left: float = _hammered[at] * (1.0 - gone)
+			hammer.visible = left > 0.0
+			(hammer.material as ShaderMaterial).set_shader_parameter(&"hammer", left)
+	var apart: float = lerpf(1.0, DecoyLook.DISSOLVE, here)
+	if apart != _aparts[at]:
+		_aparts[at] = apart
+		_copies[at].dissolve(apart)

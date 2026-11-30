@@ -140,7 +140,8 @@ func tip_of(at: int, born: int) -> Vector2:
 
 ## A swing (`swing` carrier, melee I2; docs/milestones/M2-staffs.md, "Phase I: melee"): it leaves
 ## once its cast has wound up (the staff leaning back, `Spells._wind_pose`; docs/milestones/
-## cast-timing.md), then sweeps its `arc` round the wizard's hand in its
+## cast-timing.md; one no staff holds, a point's or a shot's, winds up on its own after it leaves,
+## played by its stand-in: `add_stand_ins`), then sweeps its `arc` round the wizard's hand in its
 ## `lifetime`, out to its `ray_length`, centred on the aim locked now. Each step it strikes every
 ## body in the wedge it turned through since the last step (`Projectiles.sweep`), so a fast
 ## sweep misses nothing, and each body once; its hits carry payloads and chains as a beam's do.
@@ -157,8 +158,10 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		at = _sw_on.size()
 		_grow_swings(at * 2)
 	var side: int = 1
-	# The cast wound up before it left (docs/milestones/cast-timing.md): the sweep starts now.
-	var wind: float = 0.0
+	# The cast wound up before it left (docs/milestones/cast-timing.md): the sweep starts now. One no
+	# staff winds up (a point's or a shot's: a Penta copy, a payload) does on its own, and its
+	# stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
+	var wind: float = StaffPoses.stand_in_wind(spell) if Carrier.stood_in(caster, actor) else 0.0
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	# The first swing of a cast is the body's; the others of the same cast (a split, a mirror) turn
 	# the same way and move no body of their own.
@@ -337,6 +340,15 @@ func swing_tip(at: int) -> Vector2:
 	var half: float = deg_to_rad(swing_arc(at)) * 0.5
 	var turned: float = clampf(_sw_turned[at], -half, half) * (1.0 if _sw_side[at] >= 0 else -1.0)
 	return _sw_origin[at] + DMath.rotated(_sw_dir[at], turned) * swing_reach(at)
+
+
+## A stand-in for each live swing no staff holds: its hand where the swing is held, leaning back
+## through the swing's own wind-up and sweeping with it.
+func add_stand_ins(view: StandInView) -> void:
+	for at in _sw_on.size():
+		if _sw_on[at] == 0 or not Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
+			continue
+		view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF)
 
 
 ## Makes room for `size` swing rows (the new ones off, each with its own struck list).

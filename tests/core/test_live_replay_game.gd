@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## driven otherwise (those frames are sent, never played). The Tick runs no tick while the next has
 ## not arrived and catches up after, and the live play is the whole one's after every step, waits
 ## included.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 

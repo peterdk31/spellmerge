@@ -286,7 +286,12 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 		var wind_seq: int = projectiles.get_seq_of(caster) if caster >= 0 else 0
 		rt._caster = _job_launches._live_caster(caster, wind_seq)
 		rt._caster_seq = wind_seq
-		_delay(group.wind_up, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0).wound = true
+		# What its carriers wind up on their own, seen (a swing or slam no staff holds, played by its
+		# stand-in), is not waited here too: one wait, as long as it was (the owner, 2026-11-30).
+		var wait: float = group.wind_up
+		if Carrier.stood_in(rt._caster, actor):
+			wait = maxf(wait - _stood_wind(group), 0.0)
+		_delay(wait, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0).wound = true
 		rt._caster = saved_wind
 		rt._caster_seq = saved_wind_seq
 		return
@@ -303,6 +308,19 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 	_fires_used[budget] += cost
 	rt.fires_made += 1
 	_job_launches._launch_as(group, actor, staff, generation, at, heading, source, caster, seq)
+
+
+## The wind-up the carriers of `group` do on their own once they have left, when no staff holds
+## them (`StaffPoses.stand_in_wind`): the least of theirs, and none unless every one plays its own
+## staff animation (they leave together, so a group with any other carrier waits whole, and its
+## swing or slam winds up again after).
+func _stood_wind(group: CompiledGroup) -> float:
+	var least: float = INF
+	for spell: CompiledSpell in group.spells:
+		if not _job_launches._carrier_of(spell).poses_itself():
+			return 0.0
+		least = minf(least, StaffPoses.stand_in_wind(spell))
+	return least if is_finite(least) else 0.0
 
 
 ## The fires that waited for room (`_fire`), oldest first, while their budget has room in this

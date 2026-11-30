@@ -116,6 +116,32 @@ func test_a_stand_in_raises_its_hammer_from_rest_and_lands_it() -> void:
 	check(steps >= 3, "over frames, never in one jump (%d)" % steps)
 
 
+## The owner, 2026-11-30 ("One wait, shown"): a payload already waited its wind-up where its trigger
+## fired; the slam's own wind-up, played by its stand-in, takes that wait's place and adds none.
+func test_a_payload_slam_waits_its_wind_up_once_with_its_stand_in() -> void:
+	_arena = ArenaScript.new(root)
+	var imp: Node2D = _arena.add_imp(Vector2(150, 0), 100000)
+	_arena.install_cards(0, 0, ["on_hit", "bolt", "slam"])
+	check(_arena.cast(0, 0), "cast")
+	var before: int = _arena.lost(imp)
+	for _n in 120:
+		if _arena.lost(imp) != before:
+			break
+		_arena.run(STEP)
+	check(_arena.lost(imp) != before, "the bolt hits")
+	_arena.run(STEP * 2.0)
+	var slams: CarrierSlam = CarrierSlam.of(_arena.spells)
+	check_equal(slams.slam_count(), 1, "the slam is out at once")
+	check_equal(_stand_ins().count, 1, "with its stand-in, through the whole wait")
+	var at: int = _first_slam()
+	var wind: float = slams._sl_wind[at]
+	var waited: float = STEP * 2.0
+	while waited < 2.0 and slams.slam_on(at) and not slams.slam_impact(at).is_finite():
+		_arena.run(STEP)
+		waited += STEP
+	check(wind > 0.0 and absf(waited - wind) <= STEP * 3.0, "it strikes one wind-up after the hit, not two (%f of %f)" % [waited, wind])
+
+
 func test_a_payload_swing_stands_in_where_its_bolt_hit() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(150, 0), 100000)

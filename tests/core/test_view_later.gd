@@ -68,6 +68,17 @@ func test_a_kept_call_has_what_was_sent_not_a_later_change() -> void:
 	check((_ear.heard[0][2] as Array).is_typed(), "still typed")
 
 
+func test_a_kept_packed_array_is_what_was_sent_when_the_sender_clears_its_own() -> void:
+	# As Cover's rooms send `cover_changed` and clear their arrays after (a regression: the view saw
+	# them empty).
+	var left := PackedByteArray([1, 0, 1])
+	ViewLater.holding = true
+	_bus.rooms_rewards_left.emit(left, false)
+	left.resize(0)
+	ViewLater.run()
+	check_equal(_ear.heard[0][1], PackedByteArray([1, 0, 1]), "the packed array as it was sent")
+
+
 func test_hearing_twice_is_once_and_unhear_lets_go() -> void:
 	ViewLater.hear(_bus.room_entered, _ear.on_room)
 	check(ViewLater.hears(_bus.room_entered, _ear.on_room), "heard")

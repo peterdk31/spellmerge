@@ -11,7 +11,7 @@ extends RefCounted
 ##     ViewLater.unhear(events.room_built, _on_room_built)  # not disconnect
 ##
 ## While the Tick runs a tick (`holding`, set by the Tick alone) a call is kept, with its arguments
-## (an Array or Dictionary among them copied, so a sender's later change is not seen), and made
+## (an Array, Dictionary or packed array among them copied, so a sender's later change is not seen), and made
 ## after the steps (`run`, core/sim/tick.gd), in the order the events were sent; outside a tick (a
 ## setting, a run's start, a snapshot restored, a test's own emit) it is made at once. The
 ## simulation's own listeners connect as before and hear an event as it is sent.
@@ -120,6 +120,10 @@ func relay(...args: Array) -> void:
 			args[at] = (value as Array).duplicate()
 		elif value is Dictionary:
 			args[at] = (value as Dictionary).duplicate()
+		elif typeof(value) >= TYPE_PACKED_BYTE_ARRAY and typeof(value) <= TYPE_PACKED_VECTOR4_ARRAY:
+			# A packed array is shared too (a sender may clear its own after sending: Cover's
+			# `cover_changed`).
+			args[at] = value.duplicate()
 	_calls.append(listener)
 	_args.append(args)
 	kept_total += 1

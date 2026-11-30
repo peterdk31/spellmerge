@@ -9,6 +9,8 @@ extends "res://tests/support/suite.gd"
 ## Then the same with the game's own `materialize` (spawn styles AS3) as the bone husk's style: it
 ## plays the same through the snapshot, and its bodies caught mid-spawn are drawn by a fresh look
 ## (gameplay/feel/spawn_look.gd) exactly as they were before the snapshot was taken.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")

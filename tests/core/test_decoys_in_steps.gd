@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## card's fight (tests/core/content_fight.gd, its decoys spawning, ending and their rows reused) is
 ## played twice: each tick stepped as the Tick does (`TreeLater.holding`, `Sim.stepping`, then
 ## `TreeLater.run`), and stepped plainly (every change at once); they agree at every tick.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")

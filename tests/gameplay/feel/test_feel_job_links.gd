@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## from stale rows in silence. These check that every member a job declares is linked, that each
 ## alias is Feel's own (a write through it is Feel's) when made and after a drawn frame, that a job
 ## links only what Feel never puts another in the place of, and that Feel frees its jobs with itself.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const EventsScript := preload("res://core/events/events.gd")

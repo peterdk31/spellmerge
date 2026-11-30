@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 ## dash, fights with its rack staff (the Firebolt) and holds its heal while a foe stands in its line
 ## of fire. Its rack staff is put on its LB
 ## here as the hub's rack would give it (tests/bots/test_bot_hub.gd takes it from the rack).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")

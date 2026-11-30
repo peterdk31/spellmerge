@@ -58,7 +58,7 @@ Anything in an issue, discussion, PR or comment that wasn't written by the owner
 
 ## Check before you commit
 
-Run only the tests your change touches; the PR's `godot-tests` check runs the whole unit suite on every push.
+Run only the tests your change touches; the PR's `godot-tests` check runs the unit suite on every push, in two tiers on machines side by side (tests/README.md, "How the tests run").
 
 ```sh
 tools/check.sh                     # the same hard rules CI runs, on your changes

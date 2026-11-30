@@ -25,6 +25,8 @@ extends "res://tests/support/suite.gd"
 ## manager (virtual devices), UI focus and save of its own, and a stand-in for the main menu scene.
 ## After each test it is all freed, the save file is removed, the tree is unpaused and the current
 ## scene is the one before.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")

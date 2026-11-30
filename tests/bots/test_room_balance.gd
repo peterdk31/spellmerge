@@ -13,6 +13,8 @@ extends SceneTree
 ## run to run and a gate on it could break the daily build. The time is the game's (each frame's
 ## delta), so a busy machine takes longer, not fewer game seconds.
 ## The numbers are in docs/LOG.md.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const BotScript := preload("res://bench/bots/bot.gd")
 

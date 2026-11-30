@@ -6,6 +6,8 @@ extends SceneTree
 ## zoom) every HASH_EVERY measured frames must be the same in both: the same frames twice. Headless
 ## and shortened (a second's warm-up, two measured); the frame times are the full run's
 ## (play_frames.gd, in a window). The unit test runner finds it by its name, as every test_*.gd.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const RunnerScript := preload("res://bench/play_frames_runner.gd")
 ## A fight: one wizard and its bot among a room's foes, at the web's load.

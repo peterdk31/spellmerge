@@ -12,6 +12,8 @@ extends "res://tests/support/suite.gd"
 ##   with no edit here.
 ## - An area hashed by parts (BY_ACTOR) is asked whether its parts still stand (`actor_part_problems`) at
 ##   every walk.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")

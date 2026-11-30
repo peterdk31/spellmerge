@@ -10,6 +10,8 @@ extends "res://tests/support/suite.gd"
 ## walk all the way to touch) starts at the spawn, and the test fails if it does not come within its
 ## reach of the wizard in ten seconds (a far target: in the time its way round takes, `WAY_ROUND`
 ## times its straight walk). It never falls on the way. A new room is covered by its folder.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")

@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## script (its parent's for a node of none). The run is a replay, so the counts are the same every
 ## time: each area's are held to BUDGETS, as test_tick_nodes.gd holds its scripts, and an area's
 ## change-4 PR lowers them.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")

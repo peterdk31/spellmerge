@@ -32,8 +32,9 @@ void fragment() {
 	float beat = clamp(telegraph_beat, 0.0, 1.0);
 	bool last = p >= 0.8;
 	float edge = max(ring_radius, 2.0);
-	// Dots three pixels long round the edge, counted along it.
-	float along = floor((atan(at.y, at.x) + PI) * edge / 3.0);
+	// Dots about three pixels long round the edge: an even count of them, so none is double.
+	float dots = 2.0 * max(floor(PI * edge / 3.0), 2.0);
+	float along = min(floor((atan(at.y, at.x) + PI) / TAU * dots), dots - 1.0);
 	float inner = edge * p;
 	if (abs(far - edge) < 0.75 && (last || beat > 0.0 || mod(along, 2.0) < 1.0)) {
 		COLOR = vec4((last || beat > 0.0) ? hot : mid, 1.0);

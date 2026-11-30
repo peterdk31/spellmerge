@@ -123,8 +123,12 @@ func test_shots_fly_past_it_in_the_air() -> void:
 	var world: World = made[0]
 	var wizard: Actor = made[1]
 	world.add_enemy(&"shooter", Vector2(260.0, 0.0), World.HEALTH, [&"bolt"] as Array[StringName], Vector2.LEFT)
+	var shots: Array[int] = [0]
+	for step in 72:
+		world._later(step, func() -> void: shots[0] = maxi(shots[0], world.projectiles.get_count()))
 	world.run(1.2, 1.2)
-	check_equal(world.combat.health_of(wizard), World.HEALTH, "the bolt passed under it")
+	check(shots[0] >= 1, "the enemy's bolt flew")
+	check_equal(world.combat.health_of(wizard), World.HEALTH, "and passed under it")
 	world.free_all()
 
 
@@ -134,7 +138,7 @@ func test_it_strikes_round_where_it_lands_and_not_what_it_flies_over() -> void:
 	var world: World = made[0]
 	var enemies: Array[Node2D] = made[2]
 	world.run(1.2, 1.2)
-	check(world.combat.health_of(enemies[0]) < World.HEALTH, "the enemy where it lands is struck")
+	check_equal(world.combat.health_of(enemies[0]), World.HEALTH - card.base_damage, "the enemy where it lands is struck once, for the card's damage")
 	check_equal(world.combat.health_of(enemies[1]), World.HEALTH, "the enemy it flew over is not")
 	check_equal(world.combat.health_of(enemies[2]), World.HEALTH, "nor one past its landing's reach")
 	world.free_all()
@@ -145,6 +149,8 @@ func test_its_blast_hits_its_caster_too_where_it_lands() -> void:
 	var made: Array = _world([&"blast", &"leap"])
 	var world: World = made[0]
 	var wizard: Actor = made[1]
+	# Not as it leaves the floor: only where it comes down.
+	world._later(20, func() -> void: check_equal(world.combat.health_of(wizard), World.HEALTH, "unhurt while it is up"))
 	world.run(1.2, 1.2)
 	check(world.combat.health_of(wizard) < World.HEALTH, "its own blast hurt it (health %s)" % world.combat.health_of(wizard))
 	world.free_all()

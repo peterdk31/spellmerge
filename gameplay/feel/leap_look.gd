@@ -9,14 +9,18 @@ extends RefCounted
 ## node where its row says (`Actor.show_places`), over the actor table's open bodies; a body whose
 ## jump is over (or that is gone) is drawn where it stands again.
 ##
-## It moves only what is drawn: the body's canvas item (and so everything under it) is drawn `height`
-## whole pixels up, its node's place untouched, so nothing that reads where the body is (the
-## simulation, the camera, the shadows, the cues at its feet) sees the lift. View only.
+## It moves only what is drawn: each of the body's direct drawn children is drawn `height` whole
+## pixels up (its canvas item, re-set every frame, as a rising spawn's parts are:
+## `spawn_motions/rise.gd`), no node's place touched, so nothing that reads where the body is (the
+## simulation, the camera, the shadows, the cues at its feet) sees the lift, and the world's y-sort
+## still orders the body by where it stands: its root is never moved. View only.
 ##
 ## Nothing here allocates while bodies jump (its scratch of ids is made once; the dictionary of the
-## bodies it drew grows only when a body first jumps).
+## bodies it drew grows only when a body first jumps; a body's drawn shadows are looked for once a
+## jump, as it starts).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const SpawnMotionScript := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -59,12 +63,12 @@ func drawn() -> int:
 	return _drawn.size()
 
 
-## The body's canvas item drawn `height` pixels up from its node's place, and its own drawn shadows
-## (`LightSpot.DRAWN_SHADOW`, found once a jump) left on the floor, smaller the higher it is.
+## The body's drawn parts `height` pixels up from where they are (`SpawnMotion.shift_parts`: each
+## direct child's canvas item, as a rising spawn shifts them; never the root, which the world's
+## y-sort orders by its own place), and its own drawn shadows (`LightSpot.DRAWN_SHADOW`, found as its
+## jump starts) left on the floor, smaller the higher it is.
 func _lift(body: Actor, height: float) -> void:
-	var drawn: Transform2D = body.get_transform()
-	drawn.origin += Vector2(0.0, -height)
-	RenderingServer.canvas_item_set_transform(body.get_canvas_item(), drawn)
+	SpawnMotionScript.shift_parts(body, Vector2(0.0, -height / maxf(absf(body.size), 0.01)))
 	var key: int = body.get_instance_id()
 	if not _shadows.has(key):
 		var found: Array[Node2D] = []
@@ -76,8 +80,9 @@ func _lift(body: Actor, height: float) -> void:
 			continue
 		var holder := shadow.get_parent() as Node2D
 		var on_floor: Transform2D = shadow.get_transform().scaled_local(Vector2(share, share))
-		# Back down by what its body is up, in its parent's own space.
-		on_floor.origin += holder.get_global_transform().affine_inverse().basis_xform(Vector2(0.0, height)) if holder != null else Vector2(0.0, height)
+		# Back down by what its body's parts are up, in its parent's own space. A shadow that is
+		# itself a direct child of the body was shifted up just above: this sets it again.
+		on_floor.origin += holder.get_global_transform().affine_inverse().basis_xform(Vector2(0.0, height)) if holder != null and shadow.get_parent() != body else Vector2.ZERO
 		RenderingServer.canvas_item_set_transform(shadow.get_canvas_item(), on_floor)
 
 

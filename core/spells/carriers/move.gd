@@ -50,7 +50,7 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 			kit.moves().move_heading[body] = way
 			if landing_radius(spell) > 0.0:
 				# Where it sets its body down (short of a wall): what a telegraph's ring stays on.
-				kit.moves().move_goal[body] = kit.projectiles.grid().clip_to_walls(from, from + offset)
+				kit.moves().aim_goal(body, kit.projectiles.grid().clip_to_walls(from, from + offset))
 			kit.moves().asked(body, tag)
 			_move_body(spell, tag, actor, body, origin, way, offset, seconds, chain, prev)
 			if has(MEETS_SHOTS):

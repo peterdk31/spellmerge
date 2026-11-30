@@ -255,8 +255,10 @@ var _pulled_at: PackedInt32Array = PackedInt32Array()
 var _steps: int = 0
 var _contact_left: PackedFloat32Array = PackedFloat32Array()
 ## 1 while the row's body is in the air (a jump, `Actor.is_airborne`; `reach_changed`): out of reach.
-## No hit hurts, heals or marks it, nothing touches it and it touches nothing; shots fly past (its
-## target is removed). What was on it stays: its statuses run on, its barrier and its push.
+## No hit hurts or marks it, nothing touches it and it touches nothing; shots fly past (its target
+## is removed, so a healing shot or blast finds it no more than a hurting one). What was on it stays:
+## its statuses run on, its barrier and its push; and what it takes itself still lands (a potion's
+## heal, `health_gift_requested`: paid for, so never lost).
 var _air: PackedByteArray = PackedByteArray()
 
 # Statuses, STATUS_COUNT a row (`row * STATUS_COUNT + ST_*`): seconds left (0: off) and power
@@ -2336,7 +2338,7 @@ func _can_hurt(row: int) -> bool:
 
 
 func _can_heal(row: int) -> bool:
-	if not is_instance_valid(_nodes[row]) or _is_down(row) or _air[row] != 0:
+	if not is_instance_valid(_nodes[row]) or _is_down(row):
 		return false
 	var node: Node2D = _nodes[row]
 	match _body[row]:

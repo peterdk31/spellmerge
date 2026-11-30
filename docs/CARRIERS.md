@@ -197,14 +197,16 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   as every move does. It takes its distance at its `speed` (96 px at 200 px/s: 0.48 s), and for that
   long what it moves is **in the air**.
 - **In the air nothing touches it, and it touches nothing** (the owner: "Nothing"): shots fly past,
-  no hit, touch, heal or new status lands on it, it touches nobody, and nothing finds it as a
-  target (homing, the AI's aim, a pull). It is not down: it thinks, aims and casts, and what was
-  on it when it left the floor stays on it (a chill, a barrier; a burn's ticks miss it while it is
-  up). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
+  no hit, touch or new status lands on it, it touches nobody, and nothing finds it as a new
+  target (homing, a pull, a healing shot; an enemy already aiming at it keeps its aim). It is not
+  down: it thinks, aims and casts, and what was on it when it left the floor stays on it (a
+  chill, a barrier; a burn's ticks miss it while it is up). What it takes itself still lands (a
+  potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
   gameplay/combat: `Combat.reach_changed`). So it has `OUT_OF_REACH` and not `MEETS_SHOTS`: a
   shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.
-- **What it crosses:** holes and bodies (the owner: "Holes and bodies"). A wall stops it, and it
-  lands there; it never leaves a sealed fight. One that lands over a hole falls, as any body
+- **What it crosses:** holes and bodies (the owner: "Holes and bodies"). A wall stops it: it is
+  asked no farther than the first wall on its way and comes down short of it, as a teleport does
+  (`Mover._jump_goal`, one rule for both); it never leaves a sealed fight. One that lands over a hole falls, as any body
   standing there does.
 - **Homing** sets it down on a target in its homing reach, at the target's edge, as a homing
   teleport (`CarrierMove._aim_at_target`); with none in reach it jumps on the spot.
@@ -213,6 +215,9 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   jumped. It is back on the floor first, so its own `blast` there hits it, as every blast does.
   Then its `on expire` fires from there, cast by what jumped (`CasterMoves.end`), and its timers
   tick from its body while it flies.
+- **Several at once** add up, as every move does. Jumps that end together (a mirrored leap's two)
+  all land before any of them strikes; one that ends while another still carries the body strikes
+  where the body is then, from the air, and the body stays out of reach until its last jump lands.
 - **Not a way along the floor:** it is not `MOVES_ALONG`, so a move's speed curve, Plow and
   `on wall` do nothing on it; nor do Hold, Return, Orbit, Skyfall, Pierce or the added shots.
 - **Cast by a shot** (a payload): the shot is moved its distance over its time, as a dash moves

@@ -80,6 +80,18 @@ func test_what_was_on_it_stays_while_it_is_up() -> void:
 	check_equal(_world.combat.shield(mage), 2, "and its barrier")
 
 
+func test_what_it_takes_itself_still_heals_it_in_the_air() -> void:
+	# Review, 2026-11-30: a potion drunk mid-jump was used up and healed nothing.
+	var mage: Actor = _actor(Vector2.ZERO, ActorsScript.TEAM_WIZARDS)
+	var foe: Actor = _actor(Vector2(300.0, 0.0), ActorsScript.TEAM_ENEMIES)
+	_run(1)
+	check(_world.combat.hit(foe.id, mage, 20), "hurt on the floor")
+	_leap(mage, Vector2.ZERO, 1.0)
+	check(mage.is_airborne(), "in the air")
+	_world.bus.health_gift_requested.emit(mage.id, 10.0, 0.0)
+	check_equal(mage.health.health, 40.0, "its potion's heal lands")
+
+
 func test_a_burn_runs_on_in_the_air_but_its_ticks_miss() -> void:
 	var mage: Actor = _actor(Vector2.ZERO, ActorsScript.TEAM_WIZARDS)
 	var foe: Actor = _actor(Vector2(300.0, 0.0), ActorsScript.TEAM_ENEMIES)

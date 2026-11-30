@@ -110,7 +110,7 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The decoy actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_found_actors"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_caster", &"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
@@ -157,6 +157,12 @@ var _centre_seq: PackedInt64Array = PackedInt64Array()
 ## it once the decoy ended, until the row's next decoy replaces it. DERIVED: a live decoy is a body
 ## (the actor table's), which a snapshot keeps and Entities makes again (`remake_body`).
 var _decoys: Array[Actor] = []
+## Each row's decoy's mind, health and look, kept as it is made (`_make_decoy`): found with no lookup.
+var _minds: Array[DecoyController] = []
+var _healths: Array[Health] = []
+var _looks: Array[DecoyLook] = []
+## The `Actors` autoload, found as it is ready (`_actor_table`'s last fallback).
+var _found_actors: ActorsScript = null
 var _spawned: int = 0
 var _live: int = 0
 
@@ -203,6 +209,9 @@ func _init() -> void:
 	_key.resize(POOL_SIZE)
 	_angle.resize(POOL_SIZE)
 	_position.resize(POOL_SIZE)
+	_minds.resize(POOL_SIZE)
+	_healths.resize(POOL_SIZE)
+	_looks.resize(POOL_SIZE)
 	_born.resize(POOL_SIZE)
 
 
@@ -215,6 +224,7 @@ func _ready() -> void:
 		projectiles = get_node_or_null("/root/Projectiles") as ProjectileManagerScript
 	if spells == null:
 		spells = get_node_or_null("/root/Spells") as SpellsScript
+	_found_actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	use_familiar_look()
 	if events == null:
 		push_warning("Entities: the Events autoload is missing, so no decoy or familiar is ever made.")
@@ -408,7 +418,7 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 ## (`Spells.entity_body`), so its triggers cast from it along its aim.
 func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> void:
 	var decoy: Actor = _new_decoy(row)
-	var mind: DecoyController = decoy.get_node(^"Mind") as DecoyController
+	var mind: DecoyController = _minds[row]
 	mind.team = _team_of(owner)
 	mind.reach = CarrierDecoy.of(spells).homing_reach(tag) if spells != null else 0.0
 	mind.started(decoy)
@@ -420,8 +430,8 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 		var from: Vector2 = at - (Actor.place_of(body) if body.is_inside_tree() else body.position)
 		if not from.is_zero_approx():
 			decoy.aim = from.normalized()
-	(decoy.get_node(^"Health") as Health).reset(DECOY_HEALTH)
-	var look: DecoyLook = decoy.get_node(^"Look") as DecoyLook
+	_healths[row].reset(DECOY_HEALTH)
+	var look: DecoyLook = _looks[row]
 	look.copy_look(body)
 	look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
 	add_child(decoy)
@@ -480,6 +490,9 @@ func _make_decoy(row: int) -> Actor:
 	mind.name = "Mind"
 	decoy.add_child(mind)
 	_decoys[row] = decoy
+	_minds[row] = mind
+	_healths[row] = health
+	_looks[row] = look
 	return decoy
 
 
@@ -570,7 +583,9 @@ func _end(row: int, announce: bool) -> void:
 	_caster[row] = null
 	_live -= 1
 	var decoy: Actor = _decoys[row]
-	if decoy != null and decoy.get_parent() == self:
+	# A live decoy is in the tree, under Entities (it is placed nowhere else, and Entities is an area,
+	# stepped only in the tree).
+	if decoy != null and decoy.is_inside_tree():
 		# A move its payload asked of it (a dash) ends where it is: answered as it ends, so the
 		# move's end point fires there, else dropped quietly; a decoy placed again starts with none.
 		if decoy.mover != null:
@@ -654,8 +669,7 @@ func _actor_table() -> ActorsScript:
 		return actors if is_instance_valid(actors) else null
 	if projectiles != null and is_instance_valid(projectiles):
 		return projectiles.actor_table()
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null(^"Actors") as ActorsScript if tree != null and tree.root != null else null
+	return _found_actors if _found_actors != null and is_instance_valid(_found_actors) else null
 
 
 ## True while a seat drives the actor `owner` (its entities use the seats' part of the pool).

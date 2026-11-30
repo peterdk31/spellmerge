@@ -24,7 +24,8 @@ const AREAS: Array[String] = [
 ]
 ## Functions that run as a node is made or enters or leaves the tree, or draw: not the tick's steps.
 ## `find_services`: an area's services found as it is ready or bound (Spells'), never in the steps.
-const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init", "_notification", "setup", "attach", "detach", "_draw", "_process", "_physics_process", "find_services"]
+## `rebuild_derived`: a snapshot's restore (core/sim/snapshot.gd), made between ticks, never in them.
+const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init", "_notification", "setup", "attach", "detach", "_draw", "_process", "_physics_process", "find_services", "rebuild_derived"]
 ## Functions that work only on a body being made, not yet in the tree, by script: a node out of the
 ## tree is no part of the scene tree, so a thread may build it (perf plan change 4).
 const OFF_TREE: Dictionary[String, Array] = {
@@ -51,8 +52,8 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://core/items": [0, 0, 0, 0],
 	"res://core/projectiles": [0, 0, 0, 0],
 	"res://core/spells": [0, 0, 0, 0],
-	"res://gameplay/actor": [14, 16, 0, 26],
-	"res://gameplay/ai": [11, 11, 0, 0],
+	"res://gameplay/actor": [14, 16, 0, 25],
+	"res://gameplay/ai": [11, 0, 0, 0],
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],

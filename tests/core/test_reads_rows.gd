@@ -24,6 +24,8 @@ const ALLOWED: Dictionary[String, Array] = {
 	# A plain node's place, where no open body is (tests' stand-ins), counted: every read in core/ goes
 	# through it (perf plan change 4, T4-5; a real game reads none, tests/core/test_tick_nodes_game.gd).
 	"res://core/actors/actors.gd": ["node_place"],
+	# The world's transform (not a body's), kept as the world is shown (perf plan change 4, T4-8b1).
+	"res://gameplay/flow/flow.gd": ["_keep_world_xf"],
 }
 ## A read of a body's place under its parent (`position`, not a rectangle's): a node named as a body
 ## is, not set, and not the place of one out of the tree or out of play (`... if X.is_inside_tree() else
@@ -31,7 +33,7 @@ const ALLOWED: Dictionary[String, Array] = {
 const BODY_LOCAL: String = "(?<![\\w.])(wizard|body|actor|enemy|mate|target|imp|other|prop|decoy|caster|foe|players\\[[^\\]]*\\]|altars\\[[^\\]]*\\]|_wizards\\[[^\\]]*\\]|get_wizard\\([^)]*\\)|\\(\\w+ as (?:Node2D|Actor))\\)?\\.position\\b(?!\\s*[-+*/]?=[^=])"
 ## Reads of a place that are no body's, allowed wherever they are: Flow's world (its pieces are laid
 ## under it), a wall's shape.
-const NOT_BODIES: Array[String] = ["world.to_global(", "shape_node.global_transform"]
+const NOT_BODIES: Array[String] = ["shape_node.global_transform"]
 
 
 func test_no_simulation_script_reads_a_nodes_place() -> void:

@@ -132,10 +132,10 @@ func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 	_events = events
 	_ui_focus = ui_focus
 	if _events != null:
-		_events.rewards_waiting_changed.connect(_on_rewards_waiting_changed)
-		_events.reward_refused.connect(_on_reward_refused)
-		_events.reward_rerolled.connect(_on_reward_rerolled)
-		_events.reward_reroll_refused.connect(_on_reward_reroll_refused)
+		ViewLater.hear(_events.rewards_waiting_changed, _on_rewards_waiting_changed)
+		ViewLater.hear(_events.reward_refused, _on_reward_refused)
+		ViewLater.hear(_events.reward_rerolled, _on_reward_rerolled)
+		ViewLater.hear(_events.reward_reroll_refused, _on_reward_reroll_refused)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)

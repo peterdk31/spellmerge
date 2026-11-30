@@ -191,9 +191,9 @@ func _ready() -> void:
 func bind(events: EventsScript) -> void:
 	_events = events
 	if events != null:
-		events.boss_intro_opened.connect(open)
-		events.boss_intro_paged.connect(turn)
-		events.boss_intro_closed.connect(close)
+		ViewLater.hear(events.boss_intro_opened, open)
+		ViewLater.hear(events.boss_intro_paged, turn)
+		ViewLater.hear(events.boss_intro_closed, close)
 
 
 ## The boss `actor`'s intro is open on `page` (`boss_intro_opened`): fresh from the start, else that

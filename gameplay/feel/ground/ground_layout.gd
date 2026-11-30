@@ -39,8 +39,8 @@ var bake: FloorBakeScript = FloorBakeScript.new()
 
 
 func _ready() -> void:
-	if events != null and not events.room_built.is_connected(_on_room_built):
-		events.room_built.connect(_on_room_built)
+	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
+		ViewLater.hear(events.room_built, _on_room_built)
 
 
 ## The bakes drawn since they were laid are shown (view only; nothing is made a frame).

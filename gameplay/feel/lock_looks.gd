@@ -101,9 +101,9 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.key_door_shown.connect(_on_key_door_shown)
-		events.secret_rock_shown.connect(_on_secret_rock_shown)
-		events.floor_touched.connect(_on_floor_touched)
+		ViewLater.hear(events.key_door_shown, _on_key_door_shown)
+		ViewLater.hear(events.secret_rock_shown, _on_secret_rock_shown)
+		ViewLater.hear(events.floor_touched, _on_floor_touched)
 
 
 ## How many key doors and rocks are drawn, and their frames and glow (for tests).

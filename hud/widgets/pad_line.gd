@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.pad_wait_changed.connect(show_seats)
+		ViewLater.hear(events.pad_wait_changed, show_seats)
 
 
 ## The lines for the waiting `seats` (a bit each); hidden for none.

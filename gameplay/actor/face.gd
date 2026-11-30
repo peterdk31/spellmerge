@@ -160,12 +160,12 @@ func setup(owner_actor: Actor) -> void:
 	_eyes.modulate = glow
 	# Seeded at its first step, once its body has an id (`_seed`).
 	_seeded = false
-	if actor.caster != null and not actor.caster.cast_done.is_connected(_on_cast_done):
-		actor.caster.cast_done.connect(_on_cast_done)
+	if actor.caster != null and not ViewLater.hears(actor.caster.cast_done, _on_cast_done):
+		ViewLater.hear(actor.caster.cast_done, _on_cast_done)
 	# Connected once, on its own actor (not the bus, where a listener per actor was called for every
 	# hit on anyone).
-	if not actor.damaged.is_connected(_on_damaged):
-		actor.damaged.connect(_on_damaged)
+	if not ViewLater.hears(actor.damaged, _on_damaged):
+		ViewLater.hear(actor.damaged, _on_damaged)
 
 
 ## A boss's phase changes the face (`Phases`): `new_style` (a `Style` as a number; -1 keeps it),

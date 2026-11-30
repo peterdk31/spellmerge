@@ -55,12 +55,12 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 	for hint in _hints:
 		hint.bind(input, spells)
 	if events != null:
-		events.item_near_changed.connect(_on_item_near_changed)
-		events.item_refused.connect(_on_item_refused)
-		events.shelf_near_changed.connect(_on_shelf_near_changed)
-		events.shelf_refused.connect(_on_shelf_refused)
-		events.reward_near_changed.connect(_on_reward_near_changed)
-		events.key_needed_shown.connect(_on_key_needed_shown)
+		ViewLater.hear(events.item_near_changed, _on_item_near_changed)
+		ViewLater.hear(events.item_refused, _on_item_refused)
+		ViewLater.hear(events.shelf_near_changed, _on_shelf_near_changed)
+		ViewLater.hear(events.shelf_refused, _on_shelf_refused)
+		ViewLater.hear(events.reward_near_changed, _on_reward_near_changed)
+		ViewLater.hear(events.key_needed_shown, _on_key_needed_shown)
 
 
 ## The item `player`'s A takes now (shown, and no menu of theirs open), -1 for none.

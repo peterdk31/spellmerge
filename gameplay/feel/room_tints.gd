@@ -70,7 +70,7 @@ func _init() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.rooms_seen.connect(_on_rooms_seen)
+		ViewLater.hear(events.rooms_seen, _on_rooms_seen)
 
 
 func _on_rooms_seen(seen: PackedByteArray, again: bool) -> void:

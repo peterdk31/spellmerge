@@ -61,7 +61,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.reward_item_changed.connect(_on_reward_item_changed)
+		ViewLater.hear(events.reward_item_changed, _on_reward_item_changed)
 
 
 ## How many reward items it draws, going ones too (for tests).

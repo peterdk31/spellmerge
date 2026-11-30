@@ -40,7 +40,7 @@ var _last: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 func bind(bus: EventsScript) -> void:
 	events = bus
 	if events != null:
-		events.teleport_rooms_shown.connect(_on_teleport_rooms_shown)
+		ViewLater.hear(events.teleport_rooms_shown, _on_teleport_rooms_shown)
 
 
 ## The room seat `seat` has picked (NONE: none).

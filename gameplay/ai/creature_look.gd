@@ -150,11 +150,11 @@ func setup(owner_actor: Actor) -> void:
 	_put_on_page()
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
-	if not actor.damaged.is_connected(_on_damaged):
-		actor.damaged.connect(_on_damaged)
+	if not ViewLater.hears(actor.damaged, _on_damaged):
+		ViewLater.hear(actor.damaged, _on_damaged)
 	# A boss's phase may bring another body sprite (enemy AI AI7).
-	if actor.phases != null and not actor.phases.started.is_connected(_on_phase_started):
-		actor.phases.started.connect(_on_phase_started)
+	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
+		ViewLater.hear(actor.phases.started, _on_phase_started)
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its

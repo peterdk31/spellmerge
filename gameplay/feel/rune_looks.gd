@@ -78,7 +78,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.secret_rune_shown.connect(_on_secret_rune_shown)
+		ViewLater.hear(events.secret_rune_shown, _on_secret_rune_shown)
 
 
 ## How many runes are drawn, and rune `rune`'s frame (for tests).

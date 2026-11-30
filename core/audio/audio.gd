@@ -160,11 +160,11 @@ func _ready() -> void:
 	buses.reset()
 	audible = hears
 	if events != null:
-		events.music_volume_changed.connect(_on_volume.bind(BUS_MUSIC))
-		events.sound_volume_changed.connect(_on_volume.bind(BUS_SFX))
-		events.ambience_volume_changed.connect(_on_volume.bind(BUS_AMBIENCE))
-		events.ui_volume_changed.connect(_on_volume.bind(BUS_UI))
-		events.ui_sound_requested.connect(play_ui)
+		ViewLater.hear(events.music_volume_changed, _on_volume.bind(BUS_MUSIC))
+		ViewLater.hear(events.sound_volume_changed, _on_volume.bind(BUS_SFX))
+		ViewLater.hear(events.ambience_volume_changed, _on_volume.bind(BUS_AMBIENCE))
+		ViewLater.hear(events.ui_volume_changed, _on_volume.bind(BUS_UI))
+		ViewLater.hear(events.ui_sound_requested, play_ui)
 
 
 func _voices(count: int, per_sound: int, positional: bool, bus: StringName, label: String, parent: Node) -> VoicesScript:

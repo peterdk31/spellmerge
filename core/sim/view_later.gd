@@ -1,0 +1,124 @@
+class_name ViewLater
+extends RefCounted
+## The view's handlers of what the simulation tells, run after the tick's steps (perf plan change 4,
+## T4-9: docs/milestones/perf-plan.md). Feel, the HUD, audio and the bodies' looks hear the
+## simulation's events (casts, hits, rooms, items, statuses) to draw and sound them; a handler run
+## inside the steps would, with the tick on its own thread, run off the main thread. So a view hears
+## through here, not by connecting itself:
+##
+##     ViewLater.hear(events.room_built, _on_room_built)    # not events.room_built.connect(...)
+##     ViewLater.hears(events.room_built, _on_room_built)   # not is_connected
+##     ViewLater.unhear(events.room_built, _on_room_built)  # not disconnect
+##
+## While the Tick runs a tick (`holding`, set by the Tick alone) a call is kept, with its arguments
+## (an Array or Dictionary among them copied, so a sender's later change is not seen), and made
+## after the steps (`run`, core/sim/tick.gd), in the order the events were sent; outside a tick (a
+## setting, a run's start, a snapshot restored, a test's own emit) it is made at once. The
+## simulation's own listeners connect as before and hear an event as it is sent.
+##
+## A kept call runs after the steps and before the tree's changes they asked for (`TreeLater.run`)
+## and the bodies' places shown, so it meets the nodes as the steps left them. A call whose listener
+## is gone by then is dropped. `tests/core/test_view_listeners.gd` holds each view area's listeners
+## heard in the steps to a budget.
+
+## True while the Tick runs a tick (set by the Tick, and lifted by `TreeLater.on_main`).
+static var holding: bool = false
+## Calls kept since the game began (tests read it; the game never does).
+static var kept_total: int = 0
+## The calls kept during the tick, in order: each listener and its arguments.
+static var _calls: Array[Callable] = []
+static var _args: Array[Array] = []
+
+## A connection's own relay: the listener it calls. Each view's connection has one (Godot's bound
+## callables compare equal whatever they bind, so one relay for all could not tell them apart); the
+## connection binds it, which keeps it alive while the connection lasts.
+var listener: Callable = Callable()
+
+
+## `callable` hears `sig` as a view: after the tick's steps when sent in them, else at once. Hearing
+## it twice changes nothing.
+static func hear(sig: Signal, callable: Callable) -> void:
+	if _connection_of(sig, callable, true).is_valid():
+		return
+	var relay := ViewLater.new()
+	relay.listener = callable
+	sig.connect(relay.relay.bind(relay))
+
+
+## True while `callable` hears `sig` through here.
+static func hears(sig: Signal, callable: Callable) -> bool:
+	return _connection_of(sig, callable, false).is_valid()
+
+
+## `callable` hears `sig` no more (nothing when it did not).
+static func unhear(sig: Signal, callable: Callable) -> void:
+	var made: Callable = _connection_of(sig, callable, false)
+	if made.is_valid():
+		sig.disconnect(made)
+
+
+## True when `callable` (a connection's) is a view's, heard through here.
+static func is_relayed(callable: Callable) -> bool:
+	return callable.get_object() is ViewLater
+
+
+## The listener behind a connection made through here (an invalid Callable for any other).
+static func listener_of(callable: Callable) -> Callable:
+	var relay := callable.get_object() as ViewLater
+	return relay.listener if relay != null else Callable()
+
+
+## How many calls wait for the steps' end.
+static func waiting() -> int:
+	return _calls.size()
+
+
+## Makes every call kept during the tick, in order (the Tick's, after the steps); `holding` is
+## lifted first, so a call that sends an event has it heard at once.
+static func run() -> void:
+	holding = false
+	if _calls.is_empty():
+		return
+	var calls: Array[Callable] = _calls
+	var args: Array[Array] = _args
+	_calls = []
+	_args = []
+	for at in calls.size():
+		var callable: Callable = calls[at]
+		if callable.is_valid():
+			callable.callv(args[at])
+
+
+## The signal's arguments, then this relay (bound, to keep it alive).
+func relay(...args: Array) -> void:
+	args.pop_back()
+	if not listener.is_valid():
+		return
+	if not holding:
+		listener.callv(args)
+		return
+	for at in args.size():
+		var value: Variant = args[at]
+		if value is Array:
+			args[at] = (value as Array).duplicate()
+		elif value is Dictionary:
+			args[at] = (value as Dictionary).duplicate()
+	_calls.append(listener)
+	_args.append(args)
+	kept_total += 1
+
+
+## The connection through which `callable` hears `sig`, or an invalid Callable; `prune` also lets
+## go of `sig`'s relayed connections whose listener is gone (a relay outlives its listener's object).
+static func _connection_of(sig: Signal, callable: Callable, prune: bool) -> Callable:
+	var found: Callable = Callable()
+	for connection: Dictionary in sig.get_connections():
+		var made: Callable = connection[&"callable"]
+		var relay := made.get_object() as ViewLater
+		if relay == null:
+			continue
+		if relay.listener == callable:
+			found = made
+		elif prune and not relay.listener.is_valid():
+			sig.disconnect(made)
+	return found

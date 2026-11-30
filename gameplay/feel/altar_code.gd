@@ -40,8 +40,8 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.online_line_changed.connect(_on_line_changed)
-		events.altar_placed.connect(_on_altar_placed)
+		ViewLater.hear(events.online_line_changed, _on_line_changed)
+		ViewLater.hear(events.altar_placed, _on_altar_placed)
 
 
 ## The line about playing online: it names the open room, or (anything else) no room is open.

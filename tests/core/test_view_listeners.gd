@@ -1,0 +1,159 @@
+extends "res://tests/support/suite.gd"
+## The views' handlers of what the simulation tells, out of the tick's steps (perf plan change 4, T4-9:
+## docs/milestones/perf-plan.md). A tick on a thread of its own would run a handler connected to an
+## event sent in its steps off the main thread, so the views (Feel, the HUD, audio, the bodies' looks)
+## hear through `ViewLater` (core/sim/view_later.gd), which makes their calls after the steps.
+##
+## A real game is played (a recorded run with two fighter bots, and the hub with its stone), and every
+## connection from the simulation (the event bus, and every node of a simulation area) to a view is
+## counted where it is made directly, not through ViewLater, by the view's area. Each area is held to
+## a budget (BUDGETS: what is left today), as tests/core/test_tick_nodes.gd holds the steps' node work:
+## over it fails, under it fails naming the new budget, so a PR that moves a listener lowers it.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
+
+const ReplayRun := preload("res://tests/support/replay_run.gd")
+
+## The simulation's folders (tests/core/test_tick_nodes.gd's AREAS) and the bus: where an event
+## heard in the steps comes from.
+const SIMULATION: Array[String] = [
+	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
+	"res://core/events", "res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat",
+	"res://gameplay/coop", "res://gameplay/cover", "res://gameplay/difficulty", "res://gameplay/flow",
+	"res://gameplay/items", "res://gameplay/player", "res://gameplay/progression",
+	"res://gameplay/rewards", "res://gameplay/run",
+]
+## The view's folders; a script of a simulation folder that says `VIEW_ONLY` (a look) is the view's
+## too, counted as "looks".
+const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
+const LOOKS: String = "looks"
+## The direct connections left, by view area (T4-9's first part, 2026-11-30): Feel's moments (casts,
+## cues, hits, statuses, beams) and a body's damage numbers, which read what is true only as they are
+## sent (the leaving cast, the hit table's row told, the aim, the body's place as it is hit): they
+## move with their data into the events or the hit table.
+## Simulation signals the views hear that are sent outside the steps only are not counted
+## (OUTSIDE_STEPS).
+const BUDGETS: Dictionary[String, int] = {
+	"res://gameplay/feel": 27,
+	LOOKS: 2,
+}
+## Simulation signals sent only outside the tick's steps, by the source's script: a view may hear
+## them directly. The projectile manager's still shots are drawn, and its batches grown, in the
+## drawn frame (core/projectiles).
+const OUTSIDE_STEPS: Dictionary[String, Array] = {
+	"res://core/projectiles/projectile_manager.gd": ["still_shots_drawn", "batches_grown"],
+}
+
+var _run: ReplayRun
+
+
+func before_each() -> void:
+	_run = ReplayRun.new(tree)
+	_run.ticks = 120
+	_run.run_seed = 11
+
+
+func after_each() -> void:
+	await _run.fresh()
+
+
+func test_the_views_hear_the_steps_through_view_later() -> void:
+	var counts: Dictionary[String, int] = {}
+	var seen: Dictionary[String, String] = {}
+	var replay: Replay = await _run.record(&"play_requested", 2, 0, Desync.new())
+	check(replay != null, "a run recorded")
+	_count(counts, seen)
+	_run.ticks = 60
+	replay = await _run.record(&"hub_requested", 0, 1, Desync.new())
+	check(replay != null, "the hub recorded")
+	_count(counts, seen)
+	var named: Array = seen.keys()
+	named.sort()
+	print("VIEW LISTENERS: heard directly from the simulation: %s" % ", ".join(named))
+	for area: String in counts:
+		check(BUDGETS.has(area), "%s hears %d simulation signals directly (not through ViewLater), with no budget: %s" % [area, counts[area], _of(seen, area)])
+		if BUDGETS.has(area):
+			check(counts[area] <= BUDGETS[area], "%s hears %d simulation signals directly, over its budget of %d: hear them through ViewLater (%s)" % [area, counts[area], BUDGETS[area], _of(seen, area)])
+			check(counts[area] >= BUDGETS[area], "%s hears %d simulation signals directly, under its budget of %d: lower BUDGETS[\"%s\"]" % [area, counts[area], BUDGETS[area], area])
+	for area: String in BUDGETS:
+		if not counts.has(area):
+			check(BUDGETS[area] == 0, "%s hears no simulation signal directly: lower BUDGETS[\"%s\"] to 0" % [area, area])
+
+
+## Every direct connection from the simulation to a view in the game as it stands, once each
+## (by the signal and the listener's script and method), into `counts` by view area.
+func _count(counts: Dictionary[String, int], seen: Dictionary[String, String]) -> void:
+	var sources: Array[Node] = []
+	_gather(tree.root, sources)
+	for source: Node in sources:
+		var script := source.get_script() as Script
+		var skip: Array = OUTSIDE_STEPS.get(script.resource_path, [])
+		for sig: Dictionary in source.get_signal_list():
+			var sig_name: StringName = sig[&"name"]
+			if skip.has(String(sig_name)):
+				continue
+			for connection: Dictionary in source.get_signal_connection_list(sig_name):
+				var callable: Callable = connection[&"callable"]
+				if ViewLater.is_relayed(callable):
+					continue
+				var area: String = _view_area(callable.get_object())
+				if area.is_empty():
+					continue
+				var target_script := callable.get_object().get_script() as Script
+				var key: String = "%s -> %s.%s" % [sig_name, target_script.resource_path.get_file(), callable.get_method()]
+				if seen.has(key):
+					continue
+				seen[key] = area
+				counts[area] = int(counts.get(area, 0)) + 1
+
+
+## The nodes of the simulation's scripts (not their looks), the bus among them.
+static func _gather(node: Node, into: Array[Node]) -> void:
+	var script := node.get_script() as Script
+	if script != null and _in(script.resource_path, SIMULATION) and not _view_only(script):
+		into.append(node)
+	for child: Node in node.get_children():
+		_gather(child, into)
+
+
+## The view area `target` (a listener's object) belongs to, "" for none.
+static func _view_area(target: Object) -> String:
+	if target == null:
+		return ""
+	var script := target.get_script() as Script
+	if script == null:
+		return ""
+	var path: String = script.resource_path
+	for root: String in VIEWS:
+		if path.begins_with(root + "/"):
+			return root
+	if _in(path, SIMULATION) and _view_only(script):
+		return LOOKS
+	return ""
+
+
+static func _in(path: String, roots: Array[String]) -> bool:
+	for root: String in roots:
+		if path.begins_with(root + "/"):
+			return true
+	return false
+
+
+## Whether `script` (or one it extends) says `VIEW_ONLY`.
+static func _view_only(script: Script) -> bool:
+	var at: Script = script
+	while at != null:
+		if bool(at.get_script_constant_map().get("VIEW_ONLY", false)):
+			return true
+		at = at.get_base_script()
+	return false
+
+
+## The connections counted under `area`, named.
+static func _of(seen: Dictionary[String, String], area: String) -> String:
+	var mine: PackedStringArray = PackedStringArray()
+	for key: String in seen:
+		if seen[key] == area:
+			mine.append(key)
+	mine.sort()
+	return ", ".join(mine)

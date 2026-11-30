@@ -110,7 +110,7 @@ func see(table: ActorsScript) -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.gather_door_shown.connect(_on_door_shown)
+		ViewLater.hear(events.gather_door_shown, _on_door_shown)
 
 
 ## How many doors are drawn (for tests).

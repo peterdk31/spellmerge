@@ -1,0 +1,132 @@
+extends "res://tests/support/suite.gd"
+## ViewLater (core/sim/view_later.gd, perf plan T4-9): a view's handler of an event sent in the tick
+## is called after its steps, in the order sent, with what was sent; outside a tick at once. The
+## Tick's own run keeps and lets them go, and the main thread's work (`TreeLater.on_main`) hears
+## what was kept first, then its own at once.
+
+const EventsScript := preload("res://core/events/events.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+
+
+class Ear:
+	extends RefCounted
+	var heard: Array = []
+
+	func on_room(room_id: StringName, room: int) -> void:
+		heard.append([&"room", room_id, room])
+
+	func on_rewards(left: PackedByteArray, again: bool) -> void:
+		heard.append([&"rewards", left, again])
+
+	func on_waiting(player: int, offers: Array[Dictionary]) -> void:
+		heard.append([&"waiting", player, offers])
+
+
+var _bus: EventsScript
+var _ear: Ear
+
+
+func before_each() -> void:
+	_bus = EventsScript.new()
+	_ear = Ear.new()
+	ViewLater.hear(_bus.room_entered, _ear.on_room)
+	ViewLater.hear(_bus.rooms_rewards_left, _ear.on_rewards)
+	ViewLater.hear(_bus.rewards_waiting_changed, _ear.on_waiting)
+
+
+func after_each() -> void:
+	ViewLater.run()
+	_bus.free()
+
+
+func test_outside_a_tick_a_view_hears_at_once() -> void:
+	_bus.room_entered.emit(&"a", 2)
+	check_equal(_ear.heard, [[&"room", &"a", 2]], "heard as it was sent")
+	check_equal(ViewLater.waiting(), 0, "nothing kept")
+
+
+func test_in_a_tick_a_view_hears_after_the_steps_in_order() -> void:
+	ViewLater.holding = true
+	_bus.room_entered.emit(&"a", 1)
+	_bus.rooms_rewards_left.emit(PackedByteArray([1]), false)
+	_bus.room_entered.emit(&"b", 2)
+	check_equal(_ear.heard.size(), 0, "nothing heard in the steps")
+	check_equal(ViewLater.waiting(), 3, "three calls kept")
+	ViewLater.run()
+	check_equal(_ear.heard, [[&"room", &"a", 1], [&"rewards", PackedByteArray([1]), false], [&"room", &"b", 2]], "heard after them, in the order sent")
+	check(not ViewLater.holding, "the steps' end lets the views hear at once again")
+
+
+func test_a_kept_call_has_what_was_sent_not_a_later_change() -> void:
+	var offers: Array[Dictionary] = [{&"offer": 1}]
+	ViewLater.holding = true
+	_bus.rewards_waiting_changed.emit(0, offers)
+	offers.append({&"offer": 2})
+	ViewLater.run()
+	check_equal((_ear.heard[0][2] as Array).size(), 1, "the array as it was sent")
+	check((_ear.heard[0][2] as Array).is_typed(), "still typed")
+
+
+func test_hearing_twice_is_once_and_unhear_lets_go() -> void:
+	ViewLater.hear(_bus.room_entered, _ear.on_room)
+	check(ViewLater.hears(_bus.room_entered, _ear.on_room), "heard")
+	_bus.room_entered.emit(&"a", 1)
+	check_equal(_ear.heard.size(), 1, "heard once")
+	ViewLater.unhear(_bus.room_entered, _ear.on_room)
+	check(not ViewLater.hears(_bus.room_entered, _ear.on_room), "not heard")
+	_bus.room_entered.emit(&"a", 1)
+	check_equal(_ear.heard.size(), 1, "heard no more")
+
+
+func test_a_listener_gone_before_the_steps_end_is_dropped() -> void:
+	var node := Node.new()
+	var heard: Array[int] = []
+	var listen := func(_room_id: StringName, room: int) -> void: heard.append(room)
+	node.set_meta(&"n", 0)
+	ViewLater.hear(_bus.room_entered, node.set_meta.bind(1).unbind(2))
+	ViewLater.holding = true
+	_bus.room_entered.emit(&"a", 1)
+	node.free()
+	ViewLater.run()
+	check_equal(ViewLater.waiting(), 0, "dropped, nothing called on a freed listener")
+	# A new hearing lets go of the connection whose listener is gone.
+	ViewLater.hear(_bus.room_entered, listen)
+	var relayed: int = 0
+	for connection: Dictionary in _bus.room_entered.get_connections():
+		if ViewLater.is_relayed(connection[&"callable"]):
+			relayed += 1
+	check_equal(relayed, 2, "the ear's and the new one's, not the freed node's")
+
+
+func test_the_main_threads_work_hears_what_was_kept_first() -> void:
+	ViewLater.holding = true
+	TreeLater.holding = true
+	_bus.room_entered.emit(&"old", 1)
+	TreeLater.on_main(func() -> void:
+		check_equal(_ear.heard.size(), 1, "what the steps told is heard before the work")
+		_bus.room_entered.emit(&"new", 0)
+		check_equal(_ear.heard.size(), 2, "the work's own heard at once"))
+	check(ViewLater.holding and TreeLater.holding, "the steps hold again after the work")
+	_bus.room_entered.emit(&"after", 2)
+	TreeLater.run()
+	ViewLater.run()
+	check_equal(_ear.heard, [[&"room", &"old", 1], [&"room", &"new", 0], [&"room", &"after", 2]], "in the order sent")
+
+
+func test_the_ticks_run_keeps_its_calls_until_its_steps_end() -> void:
+	var tick: TickScript = TickScript.new()
+	tick.events = _bus
+	var area_node := Node.new()
+	root.add_child(area_node)
+	tick.add_area(&"Flow", area_node).steps(&"Flow", _step_tells)
+	tick.run(TickScript.DT)
+	check_equal(_ear.heard, [[&"room", &"in a step", 0], [&"room", &"held", 1]], "both heard by the tick's end, in order")
+	check(not ViewLater.holding, "not holding after the tick")
+	area_node.free()
+	tick.free()
+
+
+func _step_tells(_delta: float) -> void:
+	_bus.room_entered.emit(&"in a step", 0)
+	check(ViewLater.holding and _ear.heard.is_empty(), "kept in the step")
+	_bus.room_entered.emit(&"held", 1)

@@ -37,9 +37,9 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.online_line_changed.connect(_on_line_changed)
-		events.online_changed.connect(_on_online_changed)
-		events.run_started.connect(_on_run_started)
+		ViewLater.hear(events.online_line_changed, _on_line_changed)
+		ViewLater.hear(events.online_changed, _on_online_changed)
+		ViewLater.hear(events.run_started, _on_run_started)
 
 
 func _on_line_changed(facts: Dictionary, counters: String) -> void:

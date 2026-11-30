@@ -174,7 +174,7 @@ func _ready() -> void:
 	_theirs.gui_input.connect(_on_box_input)
 	set_process(false)
 	if events != null:
-		events.online_changed.connect(_on_online_changed)
+		ViewLater.hear(events.online_changed, _on_online_changed)
 	_play.grab_focus()
 	print("Spellmerge %s: main menu ready" % BuildInfo.describe())
 	var args: PackedStringArray = _cmdline_arguments()

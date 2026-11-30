@@ -46,8 +46,8 @@ var _light: Marker2D = null
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	set_process(false)
-	if actor.state_triggers != null and not actor.state_triggers.entered.is_connected(_on_entered):
-		actor.state_triggers.entered.connect(_on_entered)
+	if actor.state_triggers != null and not ViewLater.hears(actor.state_triggers.entered, _on_entered):
+		ViewLater.hear(actor.state_triggers.entered, _on_entered)
 	sync()
 
 

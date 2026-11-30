@@ -70,10 +70,10 @@ func _ready() -> void:
 	if events == null:
 		events = get_node_or_null("/root/Events") as EventsScript
 	if events != null:
-		events.loading_started.connect(_on_started)
-		events.loading_progressed.connect(_on_progressed)
-		events.loading_finished.connect(_on_finished)
-		events.run_departure_changed.connect(_on_departure_changed)
+		ViewLater.hear(events.loading_started, _on_started)
+		ViewLater.hear(events.loading_progressed, _on_progressed)
+		ViewLater.hear(events.loading_finished, _on_finished)
+		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 
 
 func _process(delta: float) -> void:

@@ -45,10 +45,10 @@ func bind(events: EventsScript, panels: Array, registry: RegistryScript, spells:
 	_registry = registry
 	_spells = spells
 	if events != null:
-		events.quick_bound.connect(_on_quick_bound)
-		events.bag_changed.connect(_on_bag_changed)
-		events.inventory_announced.connect(_on_inventory_announced)
-		events.item_recharging.connect(_on_item_recharging)
+		ViewLater.hear(events.quick_bound, _on_quick_bound)
+		ViewLater.hear(events.bag_changed, _on_bag_changed)
+		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
+		ViewLater.hear(events.item_recharging, _on_item_recharging)
 
 
 ## What seat `seat`'s slot `slot` is bound to: [bag, id] (for tests).

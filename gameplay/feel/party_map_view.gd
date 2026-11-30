@@ -208,9 +208,9 @@ func bind(events: Node) -> void:
 	PictureGrid.keep_fitted(self)
 	_events = events
 	if events != null:
-		events.rooms_seen.connect(_on_rooms_seen)
-		events.run_stats_told.connect(_on_run_stats_told)
-		events.map_pick_changed.connect(_on_map_pick_changed)
+		ViewLater.hear(events.rooms_seen, _on_rooms_seen)
+		ViewLater.hear(events.run_stats_told, _on_run_stats_told)
+		ViewLater.hear(events.map_pick_changed, _on_map_pick_changed)
 
 
 ## The room seat `seat` picked on its map (the HUD's `map_pick_changed`): the old outline steps out

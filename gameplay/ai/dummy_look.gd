@@ -68,7 +68,7 @@ func setup(owner_actor: Actor) -> void:
 	# Combat registers the actor with its full health once it is in the tree (the Hurtbox).
 	_health = actor.health.max_health if actor.health != null else -1.0
 	if actor.events != null:
-		actor.events.reaction_triggered.connect(_on_reaction_triggered)
+		ViewLater.hear(actor.events.reaction_triggered, _on_reaction_triggered)
 	_show()
 
 

@@ -198,10 +198,10 @@ func _ready() -> void:
 	ShaderWarmupScript.want(CoverFlatScript.SHADER, ShaderWarmupScript.RECT)
 	if not visibility_changed.is_connected(_on_visibility_changed):
 		visibility_changed.connect(_on_visibility_changed)
-	if events != null and not events.room_built.is_connected(_on_room_built):
-		events.room_built.connect(_on_room_built)
-	if events != null and not events.cover_changed.is_connected(_on_cover_changed):
-		events.cover_changed.connect(_on_cover_changed)
+	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
+		ViewLater.hear(events.room_built, _on_room_built)
+	if events != null and not ViewLater.hears(events.cover_changed, _on_cover_changed):
+		ViewLater.hear(events.cover_changed, _on_cover_changed)
 
 
 ## Lay the cover with `kinds` instead of the registry's from the next room on (tests and

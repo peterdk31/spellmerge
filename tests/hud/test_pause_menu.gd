@@ -1758,9 +1758,9 @@ func _main_menu_pressed() -> Array[String]:
 	_bus.pause_requested.connect(func(player: int, on: int) -> void: heard.append("pause %d %d" % [player, on]))
 	# Heard before the HUD's own handler (which closes every menu too), so the order is the menu's.
 	var hud_heard := Callable(_hud, &"_on_main_menu_requested")
-	_bus.main_menu_requested.disconnect(hud_heard)
+	ViewLater.unhear(_bus.main_menu_requested, hud_heard)
 	_bus.main_menu_requested.connect(func(player: int) -> void: heard.append("menu %d" % player))
-	_bus.main_menu_requested.connect(hud_heard)
+	ViewLater.hear(_bus.main_menu_requested, hud_heard)
 	_open(1)
 	heard.clear()
 	_press(1, "MainMenu")

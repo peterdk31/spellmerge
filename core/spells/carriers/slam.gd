@@ -146,8 +146,12 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		# Only the actor's own body has a staff to slam with (a decoy's has none).
 		if mine and holder == actor and poses.started_at(actor) != kit.clock():
 			poses.start(actor, spell, tag, _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true)
-	elif kit.live_caster_shot(caster, caster_seq) < 0:
-		_sl_caster[at] = SpellRuntime.CASTER_POINT
+	else:
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload): it does on its own, and
+		# its stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
+		_sl_wind[at] = StaffPoses.stand_in_wind(spell)
+		if kit.live_caster_shot(caster, caster_seq) < 0:
+			_sl_caster[at] = SpellRuntime.CASTER_POINT
 	kit.shot_started(tag)
 	_slam_step(at, 0.0)
 	return true
@@ -303,6 +307,28 @@ func step(delta: float) -> void:
 			kit.cast_as(_sl_caster[at], _sl_caster_seq[at])
 			_slam_step(at, delta)
 			kit.cast_done()
+
+
+## A stand-in for each live slam no staff holds: its hand where the slam is held, raising its
+## hammer through the slam's own wind-up and landing it on the impact (before it strikes: where it
+## would now, short of a wall).
+func add_stand_ins(view: StandInView) -> void:
+	for at in _sl_on.size():
+		if _sl_on[at] == 0 or not Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+			continue
+		var spell: CompiledSpell = _sl_spell[at]
+		var place: int = view.add(_sl_born[at])
+		if not poses.read_stand_in(spell, _sl_age[at], _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), view.look, place * StandInView.SIZE):
+			view.drop()
+			continue
+		var hand: Vector2 = _sl_origin[at]
+		var impact: Vector2 = _sl_impact[at]
+		if not impact.is_finite():
+			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
+		view.actor[place] = _sl_actor[at]
+		view.hand[place] = hand
+		view.land[place] = impact - hand
+		view.infusions[place] = spell.infusion_looks
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

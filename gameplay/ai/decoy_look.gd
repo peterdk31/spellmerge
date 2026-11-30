@@ -10,6 +10,10 @@ extends ActorLook
 const DISSOLVE: float = 0.3
 const GLOW: float = 0.6
 
+## The same copy, with no actor, is the stand-in of a swing or slam no staff holds (Feel's
+## `stand_ins.gd`): it is never set up or stepped there, and shows itself through `dissolve` and
+## `glow`.
+
 var sprite: Sprite2D = null
 var hat: Sprite2D = null
 
@@ -47,6 +51,19 @@ func _material() -> ShaderMaterial:
 func tint(colour: Color) -> void:
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve_color", colour)
 	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve_color", colour)
+
+
+## How far the copy has fallen apart: DISSOLVE as a decoy stands, 1 gone (a stand-in comes and
+## goes by it, pixel by pixel).
+func dissolve(amount: float) -> void:
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
+	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
+
+
+## How bright the copy's glow is: GLOW as a decoy stands.
+func glow(amount: float) -> void:
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"sprite_glow", amount)
+	(hat.material as ShaderMaterial).set_shader_parameter(&"sprite_glow", amount)
 
 
 ## Look like `body` does now (its `Sprite`, and a `Sprite/Hat` if it has one); plain when it has

@@ -1853,6 +1853,17 @@ func carrier(id: StringName) -> Carrier:
 	return found if found != null else _no_carrier
 
 
+## What a viewer may know of the swings and slams no staff holds now, into `view` (Feel's stand-ins:
+## one typed read a frame): every carrier's (`Carrier.add_stand_ins`), each numbered by its place
+## among the carriers so their ids never meet. Allocates nothing once `view` has held as many.
+func read_stand_ins(view: StandInView) -> void:
+	view.count = 0
+	view.kind = 0
+	for posing: Carrier in _carriers.values():
+		posing.add_stand_ins(view)
+		view.kind += 1
+
+
 ## What Plow carries (`Plow`: the carry velocity a body's mover reads, `velocity_of`).
 func plow() -> Plow:
 	return _plow

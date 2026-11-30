@@ -30,6 +30,7 @@ Feel only reacts: it never changes damage or outcomes. Hit-stop is the game's (`
 | hits | `feel_hits.gd` | a hit's look, shake and sound, impacts on bodies and walls, the squash, a death's break and remnant |
 | statuses | `feel_statuses.gd` | a status shown on its body, a reaction's cue and name, a discharge's arc, a downed note |
 | beams | `feel_beams.gd` | live and shown beams, their motes and sounds, the swing mesh, the cards' own looks; every beam on screen drawn as one merged shape a look shader, in one draw (`beam_union.gd`, below) |
+| stand-ins | `stand_ins.gd` | a swing or slam no staff holds (a Penta copy, a payload) played by a copy of its caster's body, from one typed read a frame (`Spells.read_stand_ins`); only drawn (docs/CARRIERS.md, "A carrier no staff holds") |
 | casts | `feel_casts.gd` | a cast's cue, a wind-up's telegraph, a cast's sounds, `lane` and `held` parts, a barrier's shell |
 | view | `feel_view.gd` | shake and kick, the picture and views, the "Effects" row, the HUD's corners, a biome's rooms (`_step_rooms`) |
 

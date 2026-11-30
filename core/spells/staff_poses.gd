@@ -453,9 +453,7 @@ func staff_pose_dir(actor: int) -> Vector2:
 
 
 ## Works out `actor`'s animation now into `_pose_out` and `_pose_out_mood` (once per actor and
-## clock); false when it plays none (none started, or past its last key). The keys run from where
-## the staff was at the cast; "hold" keys repeat, each round from the last of them, while the
-## strike lasts. Allocation-free.
+## clock); false when it plays none (none started, or past its last key). Allocation-free.
 func _pose_now(actor: int) -> bool:
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_ended[actor] != 0:
 		return false
@@ -465,14 +463,21 @@ func _pose_now(actor: int) -> bool:
 		return _pose_out_mood >= 0
 	_pose_out_actor = actor
 	_pose_out_clock = clock
-	var keys: PackedFloat32Array = _pose_keys[actor]
-	var s: float = clock - _pose_start[actor]
-	var wind: float = _pose_wind[actor]
-	var strike: float = _pose_strike[actor]
+	if _pose_at(_pose_keys[actor], clock - _pose_start[actor], _pose_wind[actor], _pose_strike[actor], _pose_lead[actor], _pose_blow[actor], actor * POSE_CHANNELS):
+		return true
+	_pose_ended[actor] = 1
+	return false
+
+
+## Works out the animation of `keys` `s` seconds in, into `_pose_out` and `_pose_out_mood`; false
+## (the mood -1) when it is past its last key. `wind` and `strike` are its wind-up and strike in
+## seconds, `lead` and `blow` how its wind keys are timed (`_time_wind`), and `base` where in
+## `_pose_from` the staff was when it began (-1: at rest). The keys run from there; "hold" keys
+## repeat, each round from the last of them, while the strike lasts. Allocation-free.
+func _pose_at(keys: PackedFloat32Array, s: float, wind: float, strike: float, lead: float, blow: int, base: int) -> bool:
 	var stride: int = CarrierCard.POSE_STRIDE
 	var count: int = keys.size() / stride
 	# Where the last key passed left the staff (the start: where it was at the cast), and when.
-	var base: int = actor * POSE_CHANNELS
 	var from_key: int = -1
 	var from_t: float = 0.0
 	var mood: int = 0
@@ -489,7 +494,7 @@ func _pose_now(actor: int) -> bool:
 			var period: float = keys[last * stride + CarrierCard.PK_AT]
 			if s < wind and strike > 0.0:
 				# Still winding up past its last wind key: it stays there until the strike.
-				return _pose_between(keys, actor, from_key, first, 0.0, mood)
+				return _pose_between(keys, base, from_key, first, 0.0, mood)
 			if s >= wind and s < wind + strike and period > 0.0:
 				var into: float = s - wind
 				var round_n: int = floori(into / period)
@@ -499,27 +504,64 @@ func _pose_now(actor: int) -> bool:
 				for h in range(first, last + 1):
 					var t: float = keys[h * stride + CarrierCard.PK_AT]
 					if u < t:
-						return _pose_between(keys, actor, h_from, h, clampf((u - h_t) / (t - h_t), 0.0, 1.0) if t > h_t else 1.0, mood)
+						return _pose_between(keys, base, h_from, h, clampf((u - h_t) / (t - h_t), 0.0, 1.0) if t > h_t else 1.0, mood)
 					h_from = h
 					h_t = t
 					mood = _mood_of(keys, h, mood)
-				return _pose_between(keys, actor, h_from, h_from, 1.0, mood)
+				return _pose_between(keys, base, h_from, h_from, 1.0, mood)
 			if s >= wind + strike or strike <= 0.0:
 				from_key = last if strike > 0.0 else from_key
 				from_t = wind + strike
 			continue
 		var at: float = keys[k * stride + CarrierCard.PK_AT]
 		# A wind key before the blow is timed by the lead (`_time_wind`), the blow and the rest by the wind-up.
-		var t: float = at * (_pose_lead[actor] if k < _pose_blow[actor] else wind) if phase == 0 else (wind + at * strike if phase == 1 else wind + strike + at)
+		var t: float = at * (lead if k < blow else wind) if phase == 0 else (wind + at * strike if phase == 1 else wind + strike + at)
 		if s < t:
-			return _pose_between(keys, actor, from_key, k, clampf((s - from_t) / (t - from_t), 0.0, 1.0) if t > from_t else 1.0, mood)
+			return _pose_between(keys, base, from_key, k, clampf((s - from_t) / (t - from_t), 0.0, 1.0) if t > from_t else 1.0, mood)
 		from_key = k
 		from_t = t
 		mood = _mood_of(keys, k, mood)
 		k += 1
 	_pose_out_mood = -1
-	_pose_ended[actor] = 1
 	return false
+
+
+## How long a carrier that plays its own staff animation (`Carrier.poses_itself`: a swing, a slam)
+## winds up on its own when no staff holds it (a point's or a shot's cast: a Penta copy, a payload;
+## the owner, 2026-11-30, "Delay the strike"): the wind-up its animation is timed for, so the
+## stand-in the looks draw there (`StandInView`) plays all of it before it strikes. None for a card
+## with no animation.
+static func stand_in_wind(spell: CompiledSpell) -> float:
+	return maxf(spell.pose_wind_up, 0.0) if not spell.staff_pose.is_empty() else 0.0
+
+
+## The animation of a carrier no staff holds (`stand_in_wind`), for its stand-in: `spell`'s keys
+## `age` seconds in, with `wind` and `strike` seconds of wind-up and strike, aimed along `dir` and
+## turning `side`, from a staff at rest, into `out` from `at` on (`StandInView.SIZE` numbers:
+## `Look`'s, each as `read_look` writes it, then the hammer, the land and how many times its cards
+## grew it). False, and `out` left as it was, when it plays none. Allocation-free.
+func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
+	# The scratch is taken: an actor's pose is worked out again when asked.
+	_pose_out_actor = -1
+	if spell == null or spell.staff_pose.is_empty() or not _pose_at(spell.staff_pose, age, wind, strike, wind, -1, -1):
+		return false
+	out[at + Look.DIR_X] = dir.x
+	out[at + Look.DIR_Y] = dir.y
+	out[at + Look.TURN] = deg_to_rad(_pose_out[0]) * side
+	out[at + Look.LIFT] = _pose_out[1]
+	out[at + Look.PUSH] = _pose_out[2]
+	out[at + Look.GLOW] = _pose_out[3]
+	out[at + Look.STRETCH] = _pose_out[4]
+	out[at + Look.SHAKE] = _pose_out[5]
+	out[at + Look.MOOD] = float(maxi(_pose_out_mood, 0))
+	out[at + Look.TINT_R] = spell.tint.r
+	out[at + Look.TINT_G] = spell.tint.g
+	out[at + Look.TINT_B] = spell.tint.b
+	out[at + Look.TINT_A] = spell.tint.a
+	out[at + StandInView.HAMMER] = _pose_out[HAMMER]
+	out[at + StandInView.LAND] = _pose_out[LAND]
+	out[at + StandInView.GROWN] = spell.radius_scale
+	return true
 
 
 ## The mood shown once key `k` is passed: its own, else the one before.
@@ -529,12 +571,13 @@ static func _mood_of(keys: PackedFloat32Array, k: int, mood: int) -> int:
 
 
 ## Puts into `_pose_out` the pose `x` of the way from key `from` (-1: where the staff was at the
-## cast) to key `to`, eased by `to`'s ease, with `mood`; true.
-func _pose_between(keys: PackedFloat32Array, actor: int, from: int, to: int, x: float, mood: int) -> bool:
+## cast, at `base` of `_pose_from`; at rest for a `base` of -1) to key `to`, eased by `to`'s ease,
+## with `mood`; true.
+func _pose_between(keys: PackedFloat32Array, base: int, from: int, to: int, x: float, mood: int) -> bool:
 	var stride: int = CarrierCard.POSE_STRIDE
 	var eased: float = pose_ease(x, roundi(keys[to * stride + CarrierCard.PK_EASE]))
 	for c in POSE_CHANNELS:
-		var a: float = _pose_from[actor * POSE_CHANNELS + c] if from < 0 else keys[from * stride + CarrierCard.PK_CHANNELS + c]
+		var a: float = (_pose_from[base + c] if base >= 0 else 0.0) if from < 0 else keys[from * stride + CarrierCard.PK_CHANNELS + c]
 		_pose_out[c] = lerpf(a, keys[to * stride + CarrierCard.PK_CHANNELS + c], eased)
 	_pose_out_mood = mood
 	return true

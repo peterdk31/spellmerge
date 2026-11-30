@@ -2,6 +2,16 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-11-30: a swing or slam no staff holds winds up on its own, played by a stand-in (owner decisions)
+
+- **The owner** (2026-11-30): "With penta now working on eg. slam. Can we make those carriers emit from a \"fake decoy\", so we still get an animation for them, when it is not cast directly by the player?", and "It should also just work for an \"on_hit, bolt, penta, slam\" spell".
+- **Before:** a swing or a slam plays its own staff animation on the body that casts it. Cast by a point or a shot (a Penta copy on its ring, any payload) there was no body, so nothing showed but the strike, and it struck on the step it was cast.
+- **One rule, at the carrier, not in Penta:** a carrier that plays its own staff animation (`Carrier.poses_itself`) and is cast by no body (`Carrier.stood_in`: a point or a shot) gets a stand-in. So `penta · slam`, `on hit · bolt · slam`, `on hit · bolt · penta · slam` and a timer's swing on a flying bolt all have one, and Penta knows nothing of it.
+- **Timing, the owner's choice: "Delay the strike"** (over "strike only", which changed nothing in play, and "wind up with the wizard"). Such a swing or slam winds up on its own before it strikes, for the wind-up its animation is timed for (`StaffPoses.stand_in_wind`: the card's `wind_up` with its cards' changes, 0.25 s a slam, 0.12 s a swing; none for a card with no animation), so the stand-in raises its staff and the hit lands as it comes down. This changes play: every payload swing and slam strikes that much later and can be read and dodged. A wizard's own Penta cast winds up twice: the wizard, then the ring.
+- **The look, the owner's choice: "Decoy-style copy".** A copy of the caster's body as the Decoy card draws it (`DecoyLook`: part fallen apart in the caster's colour, glowing), with the slam's hammer. It comes and goes pixel by pixel.
+- **Only drawn.** The stand-in is no body: nothing hits or targets it, it has no state, and the game plays the same without it (`gameplay/feel/stand_ins.gd`, from one typed read a frame: `Spells.read_stand_ins`, a `StandInView`). The wind-up is the only change in the simulation.
+- **Left as it was:** a swing or slam fired from a decoy's body (a body that is drawn already and has no staff) strikes at once with no animation, as before.
+
 ## 2026-11-30: carrier traits are tags, and only what cards ask about (owner decisions)
 
 - **The owner** (2026-11-30): "Can it be simplified? We have a lot of traits and the naming is kinda misleading on some of them", with tags on a skill as the model: a few nouns that say what kind of thing it is. Their choice: the full rework.

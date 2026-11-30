@@ -1,0 +1,58 @@
+class_name StandInView
+extends RefCounted
+## What a viewer may know this frame of the swings and slams no staff holds (the owner,
+## 2026-11-30): a carrier that plays its own staff animation (`Carrier.poses_itself`) and is cast by
+## a point or a shot (a Penta copy on its ring, a payload) has no body to play it, so it winds up on
+## its own (`StaffPoses.stand_in_wind`) and the looks draw a stand-in of its caster's body there,
+## playing it (Feel's `stand_ins.gd`). `Spells.read_stand_ins` fills one from every carrier
+## (`Carrier.add_stand_ins`), so the area that draws them reads one typed thing, as the Pulse's
+## rings are read (`PulseView`). Grown only when a frame has more than ever before: filling it
+## allocates nothing. Read it when filled; it changes next frame.
+
+## View only: the simulation never reads it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+## The numbers of one stand-in's animation in `look`: `StaffPoses.Look`'s, then how far its staff
+## is a hammer, how far its tip is put on the point it strikes, and how many times its cards grew it.
+const HAMMER: int = StaffPoses.Look.SIZE
+const LAND: int = StaffPoses.Look.SIZE + 1
+const GROWN: int = StaffPoses.Look.SIZE + 2
+const SIZE: int = StaffPoses.Look.SIZE + 3
+## An id is its carrier's number (`kind`) times this, and its row's birth.
+const KIND_STEP: int = 1 << 40
+
+var count: int = 0
+## The carrier being read (set by `Spells.read_stand_ins` before each adds its own).
+var kind: int = 0
+## Each stand-in's id (the same while its swing or slam lasts, never a later one's), the actor whose
+## card it is (the body it copies, its colour), where its hand is (what holds the carrier: the
+## point, or the shot as it flies), and the point it strikes from that hand (INF for none).
+var id: PackedInt64Array = PackedInt64Array()
+var actor: PackedInt32Array = PackedInt32Array()
+var hand: PackedVector2Array = PackedVector2Array()
+var land: PackedVector2Array = PackedVector2Array()
+## Its animation now: SIZE numbers each, stand-in `n`'s from `n * SIZE`.
+var look: PackedFloat32Array = PackedFloat32Array()
+## Its spell's infusions (`CompiledSpell.infusion_looks`: shared, read only).
+var infusions: Array[PackedColorArray] = []
+
+
+## Makes room for one more stand-in and returns its place: its numbers start at `place * SIZE` of
+## `look`. Its id is set from `born`; the caller fills the rest.
+func add(born: int) -> int:
+	var place: int = count
+	if id.size() <= place:
+		var room: int = maxi(place + 1, id.size() * 2)
+		id.resize(room)
+		actor.resize(room)
+		hand.resize(room)
+		land.resize(room)
+		look.resize(room * SIZE)
+		infusions.resize(room)
+	id[place] = kind * KIND_STEP + born
+	count += 1
+	return place
+
+
+## The stand-in just added is not shown after all (it plays no animation).
+func drop() -> void:
+	count -= 1

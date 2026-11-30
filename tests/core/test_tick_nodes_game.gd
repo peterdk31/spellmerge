@@ -13,10 +13,11 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const TICKS: int = 300
 ## The run's seed, fixed: its counts are the same every time.
 const SEED: int = 11
-## What the recorded run's steps add and remove, by area, as of change 4's start (2026-11-29). A node
+## What the recorded run's steps add and remove, by area: none since T4-8 (2026-11-30; at change 4's
+## start the actor kit's 41 and the AI's 6, the bodies Flow spawned and their parts). A node
 ## is counted under its own script's area, not under the code that made it (an enemy Flow spawns is
 ## the actor kit's, `Actor`): the area of a PR that removes the change may be another.
-const BUDGETS: Dictionary[String, int] = {"res://gameplay/actor": 41, "res://gameplay/ai": 6}
+const BUDGETS: Dictionary[String, int] = {}
 
 var _run: ReplayRun
 var _counts: Dictionary[String, int] = {}

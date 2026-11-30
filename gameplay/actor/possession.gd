@@ -95,7 +95,8 @@ static func begin(by_body: Actor, target_body: Actor, length: float) -> Possessi
 		possession.puppet.name = "Puppet"
 		possession.puppet.leader_controller = taker
 		possession.puppet.team = taker.team
-		target_body.add_child(possession.puppet)
+		# Its node joins the body after the tick's steps (perf plan change 4); it drives at once.
+		TreeLater.add(target_body, possession.puppet)
 		target_body.drive(possession.puppet)
 	if possession.put_aside != null:
 		possession.put_aside.set_aside(target_body, length)

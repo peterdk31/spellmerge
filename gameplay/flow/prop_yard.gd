@@ -53,7 +53,7 @@ func fill(world: Node2D, yard: Rect2, registry: RegistryScript) -> void:
 ## a fresh one stands (props W9c: an arc lodestone zapping again and again is not replaced every
 ## 10 s, so it is seen to go dark). A body that goes is
 ## forgotten in the tick it goes (the yard's state never points at a freed one).
-func tend(delta: float, world: Node2D, registry: RegistryScript) -> void:
+func tend(delta: float, world: Node2D, registry: RegistryScript, services: ActorServices = null) -> void:
 	for i in _bodies.size():
 		var body: Node = _bodies[i]
 		if body != null and (not is_instance_valid(body) or (body is Actor and (body as Actor).is_dying())):
@@ -71,11 +71,11 @@ func tend(delta: float, world: Node2D, registry: RegistryScript) -> void:
 			continue
 		_left[i] = -1.0
 		if prop != null:
-			if prop.get_parent() != null:
-				prop.get_parent().remove_child(prop)
-			prop.queue_free()
+			# Out of play at once, its node out of the tree and freed after the tick's steps.
+			prop.leave_play()
+			TreeLater.free_node(prop)
 		var data: PropBase = registry.get_resource(&"props", _ids[i]) as PropBase if registry != null else null
-		_bodies[i] = _stand(world, data, _places[i])
+		_bodies[i] = _stand(world, data, _places[i], services)
 
 
 ## The props standing in the yard now, by slot (null for a slot whose prop went and is not back
@@ -92,13 +92,14 @@ func clear() -> void:
 	_left = PackedFloat64Array()
 
 
-static func _stand(world: Node2D, data: PropBase, at: Vector2) -> Actor:
+static func _stand(world: Node2D, data: PropBase, at: Vector2, services: ActorServices = null) -> Actor:
 	var body: Actor = PropBody.make(data) if data != null else null
 	if body == null:
 		push_warning("PropYard: the prop '%s' has no body." % (data.id if data != null else &""))
 		return null
 	body.position = at
-	world.add_child(body)
+	# In play at once; in the tick's steps its node joins the world after them (`Actor.enter_play`).
+	body.enter_play(world, services)
 	return body
 
 

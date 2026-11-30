@@ -146,7 +146,7 @@ signal touched(by: int)
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"_look_time", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -213,6 +213,9 @@ var combat: CombatScript = null
 var projectiles: ProjectilesScript = null
 var spells: SpellsScript = null
 var actors: ActorsScript = null
+## The content registry its maker handed it (`ActorServices`; a body made in the tick's steps), else
+## null: its Inventory's then (else the autoload, found in the tree).
+var registry: Node = null
 var sim: Sim = null
 
 ## Its id in the actor table, or -1 while it has none (out of the tree, or the table full).
@@ -395,17 +398,23 @@ func _set_up() -> void:
 ## Until then the simulation finds it as any body (its row, `TreeLater.in_play`). Its maker hands it
 ## its services first (`events`, `combat`, `projectiles`, `spells`, `actors`): a body out of the tree
 ## finds none itself; its sim is the one the Tick steps (`Sim.stepping`).
-func enter_play(parent: Node) -> void:
+func enter_play(parent: Node, services: ActorServices = null) -> void:
 	if not TreeLater.holding:
 		TreeLater.add(parent, self)
+		return
+	if not parent.is_inside_tree():
+		_join_out_of_tree(parent)
 		return
 	if _is_ready:
 		# Only a body never in play enters it in the steps (a body made there: a decoy, a spawn).
 		push_error("Actor %s: a body set up before enters play again only outside the Tick's steps." % name)
 		TreeLater.add(parent, self)
 		return
+	if services != null:
+		services.give(self)
 	if events == null or actors == null:
 		push_error("Actor %s: enters play in the steps with no events or actor table handed it (a body out of the tree finds none)." % name)
+	_tell_controllers_entering()
 	_play_parent = parent
 	_entered_early = true
 	_set_up_early = true
@@ -415,6 +424,31 @@ func enter_play(parent: Node) -> void:
 	_listen()
 	_set_up()
 	TreeLater.add(parent, self)
+
+
+## Added under `parent`, out of the tree (a world being built in the steps): no tree changes, so it is
+## added as before, and set up as its parent enters the tree.
+func _join_out_of_tree(parent: Node) -> void:
+	parent.add_child(self)
+
+
+## Each controller among its children hears it enters play in the steps, before it is set up
+## (`ActorController.entering_play`): what a controller does as its node enters the tree, done now.
+## Its children are the body's own, out of the tree.
+func _tell_controllers_entering() -> void:
+	for child in get_children():
+		var controller_child := child as ActorController
+		if controller_child != null:
+			controller_child.entering_play()
+
+
+## Each controller among its children hears it leaves the play it entered in the steps, its node never
+## in the tree (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
+func _tell_controllers_leaving() -> void:
+	for child in get_children():
+		var controller_child := child as ActorController
+		if controller_child != null:
+			controller_child.leaving_play()
 
 
 ## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
@@ -470,6 +504,9 @@ func _exit_tree() -> void:
 ## Its possessions end, it stops hearing, its components detach and its id closes: as it leaves the
 ## tree (`_exit_tree`), or as it leaves play in the steps (`leave_play`).
 func _leave() -> void:
+	if _entered_early:
+		# Its node never entered the tree, so its controllers' own exit will not run.
+		_tell_controllers_leaving()
 	_leaving = true
 	_end_possessions()
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):
@@ -1298,8 +1335,12 @@ func die(killer: int) -> void:
 	var away: ActorController = home_controller
 	if away != null and away.get_parent() == self and not away.possessions.is_empty() and get_parent() != null:
 		# Its possessions go on (owner, 2026-10-29): the controller leaves the body before it is
-		# freed, and is freed itself when its last possession ends (`Possession.move_on`).
-		away.reparent(get_parent())
+		# freed, and is freed itself when its last possession ends (`Possession.move_on`). It moves
+		# on now for the simulation (`moving_on`), its node after the tick's steps (`TreeLater`).
+		var onward: Node = get_parent()
+		away.moving_on(onward)
+		TreeLater.remove(away)
+		TreeLater.add(onward, away)
 	died.emit(killer)
 	# Freed at the frame's end either way; asked of TreeLater, so the tick's steps change no node.
 	TreeLater.free_node(self)

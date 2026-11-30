@@ -48,6 +48,27 @@ var possessions: Array[Possession] = []
 var _bound: Actor = null
 
 
+## The body it is a child of enters play in the tick's steps, its node not yet in the tree
+## (`Actor.enter_play`, perf plan change 4): what it does as its node enters the tree, done now
+## (none here; the AI finds its Entities).
+func entering_play() -> void:
+	pass
+
+
+## The body it is a child of leaves the play it entered in the tick's steps before its node was in the
+## tree (`Actor.leave_play`, `tree_refused`): what it does as its node leaves the tree, done now (none
+## here; the AI forgets its body's entities).
+func leaving_play() -> void:
+	pass
+
+
+## The body it is a child of dies while it is away possessing, and it moves on to `parent` (`Actor.die`):
+## at once for the simulation, its node after the tick's steps. What it does as its node leaves the
+## body and enters `parent`, done now (none here; the AI forgets its body's entities).
+func moving_on(_parent: Node) -> void:
+	pass
+
+
 ## Write `actor.intent` for this step (`delta` seconds). The base wants nothing.
 func think(_actor: Actor, _delta: float) -> void:
 	pass

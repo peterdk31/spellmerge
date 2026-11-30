@@ -43,7 +43,7 @@ static var think_every: int = THINK_EVERY
 ## Not state: the Entities service and its team board (hashed with Entities), the test switch
 ## `think_every`, and `target` and `grudge`,
 ## getters of the brain's REFS (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"entities", &"board", &"target", &"grudge", &"think_every", &"_parent_actor"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"target", &"grudge", &"think_every", &"_parent_actor", &"_entered_early"]
 ## State as who it points at: the actor it drives, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_actor"]
 
@@ -94,6 +94,8 @@ var _unthought: float = 0.0
 ## The actor it is a child of (its home, until it moves on from a dying body), or null: kept as it is
 ## parented and unparented, so its think asks the tree nothing (perf plan change 4).
 var _parent_actor: Actor = null
+## Its body entered play in the tick's steps (`entering_play`): its node's enter does nothing again.
+var _entered_early: bool = false
 
 
 func _notification(what: int) -> void:
@@ -104,6 +106,10 @@ func _notification(what: int) -> void:
 
 
 func _enter_tree() -> void:
+	if _entered_early:
+		# Done as its body entered play in the steps (`entering_play`).
+		_entered_early = false
+		return
 	if entities == null:
 		entities = get_node_or_null(^"/root/Entities") as EntitiesScript
 	# Back in the tree (the actor opened a new id first, as a parent enters before its children).
@@ -114,6 +120,28 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	# Before the actor closes its caster and its id (children leave the tree first).
 	_forget_entities()
+
+
+## Its body enters play in the tick's steps, its node not yet in the tree: it finds the Entities
+## autoload now, as it would as it enters the tree (`EntitiesScript.found`, with no tree to ask).
+func entering_play() -> void:
+	_entered_early = true
+	if entities == null:
+		entities = EntitiesScript.found as EntitiesScript
+
+
+## Its body leaves the play it entered in the steps, its node never in the tree: it forgets its body's
+## entities now, as its node leaving the tree would.
+func leaving_play() -> void:
+	_entered_early = false
+	_forget_entities()
+
+
+## Its body dies while it is away possessing: it forgets its body's entities now, as its node leaving
+## the body would, and is `parent`'s child for the simulation from now on.
+func moving_on(parent: Node) -> void:
+	_forget_entities()
+	_parent_actor = parent as Actor
 
 
 ## It starts driving `actor` (its home actor's `_ready`, or a possession): a fresh chase.

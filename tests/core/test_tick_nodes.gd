@@ -62,7 +62,7 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],
 	"res://gameplay/difficulty": [0, 0, 0, 0],
-	"res://gameplay/flow": [21, 10, 1, 16],
+	"res://gameplay/flow": [21, 10, 1, 1],
 	"res://gameplay/items": [0, 0, 0, 0],
 	"res://gameplay/player": [0, 0, 0, 0],
 	"res://gameplay/progression": [0, 0, 0, 0],

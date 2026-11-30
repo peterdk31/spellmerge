@@ -111,11 +111,10 @@ static func remove(node: Node) -> void:
 ## True while `node` is in the game: in the tree and not taken out during these steps, or added during
 ## them. What the simulation asks of a body it may meet in the steps, in place of `is_inside_tree()`.
 static func in_play(node: Node) -> bool:
-	if _entering.is_empty() and _leaving.is_empty():
-		return node.is_inside_tree()
-	if _entering.has(node):
-		return true
-	return node.is_inside_tree() and not _leaving.has(node)
+	# The common case first: a node in the tree, with nothing removed in these steps.
+	if node.is_inside_tree():
+		return _leaving.is_empty() or not _leaving.has(node)
+	return not _entering.is_empty() and _entering.has(node)
 
 
 ## How many nodes were added during these steps (in play, not yet in the tree).

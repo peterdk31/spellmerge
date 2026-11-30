@@ -54,7 +54,7 @@ enum Event {
 const NEEDS: Dictionary = {
 	Event.HIT: {"any": CarrierTraits.HITS, "or_cards": [ModifierBase.Behaviour.BLAST]},
 	Event.TIMER: {"any": CarrierTraits.LASTS},
-	Event.HURT: {"any": CarrierTraits.LASTS},
+	Event.HURT: {"any": CarrierTraits.LASTS, "not": CarrierTraits.OUT_OF_REACH},
 	Event.RECAST: {"any": CarrierTraits.LASTS},
 	Event.NEAR: {"any": CarrierTraits.LASTS},
 	Event.ANY_CAST: {"any": CarrierTraits.LASTS},

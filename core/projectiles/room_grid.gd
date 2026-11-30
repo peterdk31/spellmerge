@@ -74,7 +74,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -115,6 +115,9 @@ var _footprint_missed: Dictionary = {}
 var _hole_cells: PackedByteArray = PackedByteArray()
 var _has_holes: bool = false
 var _walk_cells: PackedByteArray = PackedByteArray()
+## A ground grid with nothing on it, as big as the wall grid: what a body in the air slides on
+## beside the walls (`fly_body`). Made when first asked for, and again when the grid's size changes.
+var _no_ground: PackedByteArray = PackedByteArray()
 ## The places (`add_place`): each one's world rectangle, by number, and 1 where it is sealed.
 var _place_rects: Array[Rect2] = []
 var _sealed: PackedByteArray = PackedByteArray()
@@ -796,6 +799,21 @@ func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = 
 		return from + motion
 	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
 	return WallSlide.slide(_wall_cells, _walk_cells if holes else _ground_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
+
+
+## Where a body in the air (a circle of `radius` at `from`: a jump, `Actor.is_airborne`) ends when it
+## moves by `motion`: it slides along the walls it meets (the room's and the solid shots'; the mouths
+## unless it goes `through_mouths`), as `slide_body`, and crosses everything on the floor: the ground
+## of the bodies that cannot move (a prop's) and the holes. The same slide as a walk's (`WallSlide`,
+## native or not), handed a ground with nothing on it.
+func fly_body(from: Vector2, motion: Vector2, radius: float, through_mouths: bool = false) -> Vector2:
+	if not _has_walls:
+		return from + motion
+	if _no_ground.size() != _wall_cells.size():
+		_no_ground.resize(_wall_cells.size())
+		_no_ground.fill(0)
+	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+	return WallSlide.slide(_wall_cells, _no_ground, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
 
 
 ## A ray crossing more cells than this (an AI's sight, line of fire and walk checks) is walked in C++

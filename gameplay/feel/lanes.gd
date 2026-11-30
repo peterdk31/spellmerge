@@ -8,7 +8,12 @@ extends Node2D
 ## in the cast's tint: its arrowhead grows and
 ## the lane brightens as the wind-up runs out (`telegraph.gdshader`). It ends the step the cast
 ## leaves or is cancelled (`Spells.is_winding`), so it always shows a cast that comes. A carrier
-## that is not aimed (a nova, an orbit) shows none. When its caster's AI locks its aim (`beat`,
+## that is not aimed (a nova, an orbit) shows none. A move that strikes only where it sets its
+## caster down (a leap; `Spells.carrier_landing`) shows a ring on the floor there in place of a
+## lane, as wide as it will strike (the owner, 2026-11-30: "a ring on the floor where the enemy will
+## land"): it follows the aim while the cast winds up, a second ring closing on its edge, and stays,
+## whole, where the jump really goes (a homing one's target) until its caster lands, moving there by
+## whole pixels (`RING_SPEED`). When its caster's AI locks its aim (`beat`,
 ## boss plan OB14) the lane flashes for BEAT_TIME, and from then on it no longer turns.
 ##
 ## It reads the runtime (`Spells`: where the caster holds its staff and aims, the carrier's reach,
@@ -17,6 +22,7 @@ extends Node2D
 
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const TELEGRAPH_SHADER: Shader = preload("res://gameplay/feel/telegraph.gdshader")
+const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader")
 const BEAM_TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 
 ## The most lanes at once; one more takes the place of the oldest.
@@ -39,6 +45,8 @@ const LANE_MARGIN: float = 8.0
 const LIGHTER: float = 0.45
 ## Seconds the beat of a lock flashes the lane (`beat`).
 const BEAT_TIME: float = 0.2
+## How fast a landing ring moves to where its jump goes once that is known (pixels a second).
+const RING_SPEED: float = 720.0
 
 ## The spell runtime (`Spells`), read only.
 var spells: Node = null
@@ -54,6 +62,10 @@ var _caster: PackedInt32Array = PackedInt32Array()
 var _staff: PackedInt32Array = PackedInt32Array()
 var _total: PackedFloat32Array = PackedFloat32Array()
 var _reach: PackedFloat32Array = PackedFloat32Array()
+## Each lane's cast, and for a landing ring how wide it is (0: a lane) and where it is drawn now.
+var _tag: PackedInt64Array = PackedInt64Array()
+var _ring: PackedFloat32Array = PackedFloat32Array()
+var _ring_at: PackedVector2Array = PackedVector2Array()
 ## Seconds left of each lane's beat (0: none).
 var _beat: PackedFloat32Array = PackedFloat32Array()
 
@@ -61,6 +73,10 @@ var _beat: PackedFloat32Array = PackedFloat32Array()
 func _ready() -> void:
 	# Compiled before the first room, as every shader is (core/README.md, "The shot shaders").
 	ShaderWarmupScript.want(TELEGRAPH_SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(RING_SHADER, ShaderWarmupScript.RECT)
+	_tag.resize(MOST)
+	_ring.resize(MOST)
+	_ring_at.resize(MOST)
 	_caster.resize(MOST)
 	_staff.resize(MOST)
 	_total.resize(MOST)
@@ -89,7 +105,9 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> v
 	var length: float = float(spells.call("carrier_reach", tag)) * maxf(reach, 0.0)
 	if wide > 0.0:
 		length = (float(spells.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
-	if length <= START:
+	# A move that strikes where it lands shows a ring there, whatever its reach along the aim.
+	var landing: Vector3 = spells.call("carrier_landing", tag, caster)
+	if landing.z <= 0.0 and length <= START:
 		return
 	var staff: int = SpellTag.staff_of(tag)
 	var at: int = -1
@@ -108,6 +126,12 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> v
 	_total[at] = seconds
 	_reach[at] = length
 	_beat[at] = 0.0
+	_tag[at] = tag
+	_ring[at] = landing.z
+	_ring_at[at] = Vector2(landing.x, landing.y)
+	if landing.z > 0.0:
+		_play_ring(at, tint)
+		return
 	var sprite: Sprite2D = _sprites[at]
 	var run: float = length - START
 	var radius: float = float(spells.call("carrier_radius", tag))
@@ -127,6 +151,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> v
 	sprite.offset = Vector2(START, -high * 0.5)
 	sprite.region_rect = Rect2(0.0, (HEIGHT - high) * 0.5, run, high)
 	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	material.shader = TELEGRAPH_SHADER
 	material.set_shader_parameter(&"ramp_base", tint)
 	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
 	material.set_shader_parameter(&"beam_length", run)
@@ -137,13 +162,38 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> v
 	_place(at)
 
 
+## Lane `at` is a landing ring `_ring[at]` pixels wide, in `tint`: its sprite a square round it, on
+## the floor under the bodies.
+func _play_ring(at: int, tint: Color) -> void:
+	var sprite: Sprite2D = _sprites[at]
+	var side: float = 2.0 * ceilf(_ring[at] + GLOW)
+	sprite.z_as_relative = false
+	sprite.z_index = floor_z
+	sprite.rotation = 0.0
+	sprite.offset = Vector2(-side * 0.5, -side * 0.5)
+	sprite.region_rect = Rect2(0.0, 0.0, side, side)
+	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	material.shader = RING_SHADER
+	material.set_shader_parameter(&"ramp_base", tint)
+	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
+	material.set_shader_parameter(&"ring_radius", _ring[at])
+	material.set_shader_parameter(&"ring_side", side)
+	material.set_shader_parameter(&"telegraph_progress", 0.0)
+	material.set_shader_parameter(&"telegraph_beat", 0.0)
+	_place_ring(at, 0.0)
+
+
 ## Once a frame, `delta` real seconds on: each lane follows its caster's staff tip and aim and
 ## shows how far its wind-up has run, and its beat fades; one whose cast left, or was cancelled,
 ## goes.
 func step(delta: float = 0.0) -> void:
 	var i: int = 0
 	while i < count:
-		if spells == null or not bool(spells.call("is_winding", _caster[i], _staff[i])) or not _place(i):
+		var shown: bool = false
+		if spells != null:
+			# A ring stays until its caster has landed; a lane goes as its cast leaves.
+			shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(spells.call("is_winding", _caster[i], _staff[i])) and _place(i)
+		if not shown:
 			_remove(i)
 			continue
 		if _beat[i] > 0.0:
@@ -203,6 +253,35 @@ func _place(i: int) -> bool:
 	return true
 
 
+## Ring `i` where its cast sets its caster down now (`Spells.carrier_landing`), moving there at most
+## RING_SPEED a second, in whole pixels, and its progress: its wind-up's, then whole while its caster
+## is in the air. False when there is no landing to show any more (it landed, or the cast was
+## cancelled).
+func _place_ring(i: int, delta: float) -> bool:
+	var landing: Vector3 = spells.call("carrier_landing", _tag[i], _caster[i])
+	if landing.z <= 0.0:
+		return false
+	var goal := Vector2(landing.x, landing.y)
+	_ring_at[i] = _ring_at[i].move_toward(goal, RING_SPEED * delta) if delta > 0.0 and _ring_at[i].is_finite() else goal
+	var sprite: Sprite2D = _sprites[i]
+	sprite.global_position = _ring_at[i].round()
+	sprite.visible = true
+	var progress: float = 1.0
+	if bool(spells.call("is_winding", _caster[i], _staff[i])):
+		var left: float = float(spells.call("cooldown_left", _caster[i], _staff[i]))
+		progress = clampf(1.0 - left / _total[i], 0.0, 1.0) if _total[i] > 0.0 else 1.0
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"telegraph_progress", progress)
+	return true
+
+
+## Where the landing ring of `caster` is drawn and how wide it is (z; 0 for none), for tests.
+func ring_of(caster: int) -> Vector3:
+	for i in count:
+		if _caster[i] == caster and _ring[i] > 0.0:
+			return Vector3(_ring_at[i].x, _ring_at[i].y, _ring[i])
+	return Vector3.ZERO
+
+
 ## Lane `i` goes; the last one takes its place.
 func _remove(i: int) -> void:
 	var last: int = count - 1
@@ -216,4 +295,7 @@ func _remove(i: int) -> void:
 		_total[i] = _total[last]
 		_reach[i] = _reach[last]
 		_beat[i] = _beat[last]
+		_tag[i] = _tag[last]
+		_ring[i] = _ring[last]
+		_ring_at[i] = _ring_at[last]
 	count = last

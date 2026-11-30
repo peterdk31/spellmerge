@@ -1,0 +1,10 @@
+{
+	"id": "leap_shockwave",
+	"name": "Shockwave",
+	"does": "Where the leap lands a pulse goes out round its caster: the imp past the landing's own reach is hurt by the ring.",
+	"moves": true,
+	"casts": [{"staff": 0, "cards": ["on_expire", "leap", "pulse"]}],
+	"imps": [[136, 0]],
+	"seconds": 1.6,
+	"checks": [{"kind": "caster_moved", "mode": "leap"}, {"kind": "damaged", "imps": [0]}]
+}

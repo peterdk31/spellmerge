@@ -395,6 +395,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"teleport":
 			# Where it lands: a teleport strikes what is there (rules R4c).
 			return carrier_card.ray_length
+		&"leap":
+			# Where it lands: a leap strikes round there, as wide as its `radius`.
+			return carrier_card.ray_length + carrier_card.radius * 0.5
 		&"decoy":
 			# Its body stands a step ahead (twice its size) and turns the shots near it as it appears:
 			# a shot this near the wizard's hand when it is cast is near its body.

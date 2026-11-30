@@ -116,3 +116,29 @@ func test_a_node_freed_at_once_in_the_steps_is_gone_for_the_simulation_at_once()
 	check(not is_instance_valid(node), "freed after the steps")
 	check(not TreeLater.is_gone(parent), "a node not freed is not gone")
 	parent.free()
+
+
+func test_work_on_the_main_thread_meets_the_tree_as_outside_the_steps() -> void:
+	var parent := Node.new()
+	root.add_child(parent)
+	var entered := Node.new()
+	var left := Node.new()
+	parent.add_child(left)
+	TreeLater.holding = true
+	TreeLater.add(parent, entered)
+	TreeLater.remove(left)
+	var seen: Array = []
+	var result: Variant = TreeLater.on_main(func() -> int:
+		seen.append(entered.get_parent() == parent)
+		seen.append(left.get_parent() == null)
+		seen.append(TreeLater.holding)
+		var later := Node.new()
+		TreeLater.add(parent, later)
+		seen.append(later.get_parent() == parent)
+		return 7)
+	check_equal(result, 7, "what the work returns")
+	check_equal(seen, [true, true, false, true], "the steps' changes made first, its own at once")
+	check(TreeLater.holding, "the steps hold again after it")
+	TreeLater.run()
+	left.free()
+	parent.free()

@@ -83,6 +83,8 @@ func lay(into: Node2D, new_map: BiomeMap) -> PackedStringArray:
 
 ## Take the biome's pieces out of the world and forget its map (the grid is the next room's to lay).
 func clear() -> void:
+	if TreeLater.holding:
+		push_error("BiomeWorld: cleared in the tick's steps outside Flow._swap_world (perf plan change 4).")
 	for layout: Node in _layouts:
 		if is_instance_valid(layout):
 			if layout.get_parent() != null:
@@ -216,6 +218,8 @@ func area() -> Rect2:
 ## Lay the map's pieces and the grid (the class doc); `restored`: after a snapshot, over the bounds
 ## and the state it restored (see `_lay_grid`).
 func _lay_now(restored: bool) -> void:
+	if TreeLater.holding:
+		push_error("BiomeWorld: laid in the tick's steps outside Flow._swap_world (perf plan change 4).")
 	for layout: Node in _layouts:
 		if is_instance_valid(layout):
 			if layout.get_parent() != null:

@@ -40,7 +40,7 @@ func after_each() -> void:
 
 
 func _on_changed(node: Node) -> void:
-	if not Actor.views_later:
+	if not Actor.views_later or TreeLater.on_main_running:
 		return
 	var area: String = _area_of(node)
 	_counts[area] = int(_counts.get(area, 0)) + 1

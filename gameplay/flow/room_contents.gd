@@ -86,11 +86,11 @@ func stand_more(world: Node2D, places: RoomPlaces, registry: RegistryScript, ene
 
 ## Stand the placed enemies of `places` in `world` now (a biome's room entered, its other placements
 ## stood with the world: `stand_more`), each in a slot of its own; the bodies stood.
-func stand_enemies(world: Node2D, places: RoomPlaces) -> Array[Node]:
+func stand_enemies(world: Node2D, places: RoomPlaces, services: ActorServices = null) -> Array[Node]:
 	var stood: Array[Node] = []
 	for i in places.placed.size():
 		if places.placed[i] is EnemyBase:
-			var body: Node = _stand(world, places, i)
+			var body: Node = _stand(world, places, i, services)
 			bodies.append(body)
 			if body != null:
 				stood.append(body)
@@ -111,7 +111,7 @@ func stand_in_role_zones(world: Node2D, places: RoomPlaces, registry: RegistrySc
 		if body == null:
 			continue
 		body.position = places.zone_rects[at].get_center().floor()
-		world.add_child(body)
+		_enter(world, body)
 		_check_ground(body, places)
 		bodies.append(body)
 
@@ -169,14 +169,20 @@ func clear() -> void:
 	problems.clear()
 
 
-func _stand(world: Node2D, places: RoomPlaces, i: int) -> Node:
+func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices = null) -> Node:
 	var body: Node2D = make_body(places.placed[i])
 	if body == null:
 		return null
 	body.position = places.placed_at[i]
-	world.add_child(body)
+	_enter(world, body, services)
 	_check_ground(body, places)
 	return body
+
+
+## `body` (an Actor: every body `make_body` makes is one) in play in `world`: at once; in the tick's
+## steps its node joins the world after them (`Actor.enter_play`, perf plan change 4).
+static func _enter(world: Node2D, body: Node2D, services: ActorServices = null) -> void:
+	(body as Actor).enter_play(world, services)
 
 
 ## A body stood whose footprint reaches over a hole of `places` is a problem (hub rework HR-H2): it is

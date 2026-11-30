@@ -1,0 +1,106 @@
+extends "res://tests/support/suite.gd"
+## A body enters and leaves play apart from the tree (perf plan change 4, T4-7; `Actor.enter_play`,
+## `leave_play`, core/sim/tree_later.gd): in the Tick's steps it is in the game at once, as one added
+## there would be (its id open where it stands under its parent, its parts registered), and its node
+## joins the tree after the steps with nothing done twice; leaving, likewise. Outside the steps both
+## are the tree's own add and remove.
+
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+
+const AT: Vector2 = Vector2(10.25, 20.5)
+
+var _world: Fixture
+var _room: Node2D
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+	_room = Node2D.new()
+	_room.position = Vector2(37.5, -12.25)
+	root.add_child(_room)
+
+
+func after_each() -> void:
+	TreeLater.run()
+	_world.free_all()
+	if is_instance_valid(_room):
+		_room.free()
+
+
+## A body of the kit's parts with this world's services, not yet in any tree.
+func _made() -> Actor:
+	var body := Actor.new()
+	body.name = "Made%d" % _world.actors.size()
+	var health := Health.new()
+	health.max_health = 50
+	body.add_child(health)
+	body.add_child(Hurtbox.new())
+	body.add_child(Mover.new())
+	body.events = _world.bus
+	body.combat = _world.combat
+	body.projectiles = _world.projectiles
+	body.spells = _world.spells
+	body.actors = _world.table
+	body.position = AT
+	body.ticking = false
+	_world.actors.append(body)
+	return body
+
+
+func test_outside_the_steps_it_is_added_at_once() -> void:
+	var body: Actor = _made()
+	body.enter_play(_room)
+	check(body.is_inside_tree() and body.get_parent() == _room, "in the tree at once")
+	check(body.id != ActorsScript.NONE and _world.combat.is_registered(body), "in play")
+	body.leave_play()
+	check(not body.is_inside_tree() and body.id == ActorsScript.NONE, "out of it at once")
+
+
+func test_in_the_steps_it_is_in_play_at_once_and_in_the_tree_after() -> void:
+	var added: Actor = _made()
+	_room.add_child(added)
+	var entered: Actor = _made()
+	var count: int = _world.combat.actor_count()
+	TreeLater.holding = true
+	entered.enter_play(_room)
+	check(not entered.is_inside_tree(), "its node not in the tree in the steps")
+	check(TreeLater.in_play(entered), "but in play")
+	check(entered.is_set_up() and entered.id != ActorsScript.NONE, "set up, its id open")
+	check_equal(var_to_bytes(_world.table.places[entered.id]), var_to_bytes(_world.table.places[added.id]), "its row where one added there stands, to the bit")
+	check_equal(_world.table.parent_xforms[entered.id], _room.get_global_transform(), "carried under its parent")
+	check(_world.combat.is_registered(entered), "its hurt shape registered")
+	check_equal(_world.combat.actor_count(), count + 1, "once")
+	var id: int = entered.id
+	TreeLater.run()
+	check(entered.is_inside_tree() and entered.get_parent() == _room, "in the tree after the steps")
+	check_equal(entered.id, id, "the same id")
+	check_equal(_world.combat.actor_count(), count + 1, "nothing registered twice")
+	check_equal(entered.global_position, _world.table.places[id], "its node where its row says")
+
+
+func test_in_the_steps_it_leaves_play_at_once_and_the_tree_after() -> void:
+	var body: Actor = _made()
+	_room.add_child(body)
+	var count: int = _world.combat.actor_count()
+	TreeLater.holding = true
+	body.leave_play()
+	check(body.is_inside_tree(), "its node still in the tree in the steps")
+	check(not TreeLater.in_play(body), "but out of play")
+	check(body.id == ActorsScript.NONE and not _world.combat.is_registered(body), "its id closed, its hurt shape gone")
+	check_equal(_world.combat.actor_count(), count - 1, "once")
+	TreeLater.run()
+	check(not body.is_inside_tree(), "out of the tree after the steps")
+	check_equal(_world.combat.actor_count(), count - 1, "nothing undone twice")
+	body.enter_play(_room)
+	check(body.id != ActorsScript.NONE and _world.combat.is_registered(body), "in play again outside the steps")
+
+
+func test_entered_and_left_in_the_same_steps_it_never_joins_the_tree() -> void:
+	var body: Actor = _made()
+	TreeLater.holding = true
+	body.enter_play(_room)
+	body.leave_play()
+	check(not TreeLater.in_play(body) and body.id == ActorsScript.NONE, "out of play")
+	TreeLater.run()
+	check(not body.is_inside_tree(), "never in the tree")

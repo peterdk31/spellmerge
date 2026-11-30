@@ -54,7 +54,7 @@ func set_enabled(on: bool) -> void:
 	if on == enabled:
 		return
 	enabled = on
-	if actor != null and actor.is_inside_tree():
+	if actor != null and TreeLater.in_play(actor):
 		step()
 
 

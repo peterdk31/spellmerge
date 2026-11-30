@@ -411,7 +411,7 @@ func _bind_home(actor: Actor) -> void:
 ## else its wizard's; INF while it has none in the world.
 func _aim_pivot() -> Vector2:
 	var body: Actor = shown()
-	if body == null or not body.is_inside_tree():
+	if body == null or not TreeLater.in_play(body):
 		return Vector2.INF
 	return body.aim_pivot()
 

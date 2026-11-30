@@ -84,7 +84,7 @@ func rect_at(feet: Vector2) -> Rect2:
 
 ## Lay it where the body stands (a body that cannot move, in the tree with an id), or nothing.
 func _lay() -> void:
-	if actor == null or actor.mover != null or actor.projectiles == null or actor.id == ActorsScript.NONE or not actor.is_inside_tree():
+	if actor == null or actor.mover != null or actor.projectiles == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
 		return
 	if solid:
 		actor.projectiles.grid().set_footprint(actor.id, actor.place() + offset, size, radius)

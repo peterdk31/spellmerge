@@ -31,6 +31,7 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - One controller never drives two bodies (`drive` takes it off the last).
 - A body with no Mover never moves; a still body is never stepped.
 - Spawning and falling bodies are down to everything that asks (`is_down`) but not downed (`is_downed`).
+- A body made or ended in the Tick's steps enters and leaves play with `enter_play(parent)` and `leave_play()`, never `add_child` or `remove_child` (perf plan change 4, T4-7): it is in or out of the game at once (its id, its components' registrations, as the tree's enter and exit would do), and its node joins or leaves the tree after the steps (`TreeLater`). Its maker hands it its services first. A controller's own tree enter and exit (the AI's) still come with its node.
 - Looks are view only and never state; every other member follows the simulation rules ([core/sim/README.md](../../core/sim/README.md)).
 
 ## Allowed files

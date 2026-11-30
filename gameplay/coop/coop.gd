@@ -202,7 +202,7 @@ func step_revive(delta: float) -> void:
 		refresh_wizards()
 	for at in _wizards.size():
 		var body: Node2D = _wizards[at]
-		if not is_instance_valid(body) or not body.is_inside_tree():
+		if not is_instance_valid(body) or not TreeLater.in_play(body):
 			continue
 		var wizard: DownedScript = _downs[at]
 		var player: int = wizard.seat() if wizard != null else -1
@@ -230,7 +230,7 @@ func _nearest_reviver(body: Node2D) -> int:
 	var best_distance: float = REVIVE_RANGE
 	for at in _wizards.size():
 		var other: Node2D = _wizards[at]
-		if other == body or not is_instance_valid(other) or not other.is_inside_tree():
+		if other == body or not is_instance_valid(other) or not TreeLater.in_play(other):
 			continue
 		var teammate: DownedScript = _downs[at]
 		if teammate == null or not teammate.stands():

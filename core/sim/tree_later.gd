@@ -3,42 +3,120 @@ extends RefCounted
 ## The scene tree's changes the simulation asks for, made after the tick's steps (perf plan change 4,
 ## the tick on its own thread: docs/milestones/perf-plan.md). Godot's scene tree is not thread-safe,
 ## so a step changes no node: it hands the change here, and the Tick makes it once the steps are done
-## (`run`, core/sim/tick.gd), on the main thread. Outside the steps (a test's call, a run's start) a
-## change is made at once.
+## (`run`, core/sim/tick.gd), on the main thread, in the order asked. Outside the steps (a test's
+## call, a run's start) a change is made at once.
 ##
-##     TreeLater.free_node(node)   # not node.queue_free() in a step
+##     TreeLater.free_node(node)      # not node.queue_free() in a step
+##     TreeLater.add(parent, node)    # not parent.add_child(node)
+##     TreeLater.remove(node)         # not node.get_parent().remove_child(node)
 ##
-## A freed node leaves the tree at the frame's end either way (`queue_free`), so asking here changes
-## nothing in play: what was freed during a tick is gone before the next, as before.
+## A node added or removed in the steps is in play, or out of it, at once for the simulation: what
+## asks whether a body is there asks `in_play`, not `is_inside_tree` (a body entering play in a step,
+## `Actor.enter_play`, is set up and in the game before its node joins the tree). A freed node leaves
+## the tree at the frame's end either way (`queue_free`), so freeing here changes nothing in play.
+
+const FREE: int = 0
+const ADD: int = 1
+const REMOVE: int = 2
 
 ## True while the Tick runs its steps (set by the Tick alone).
 static var holding: bool = false
-## The nodes to free after the steps, in the order asked.
-static var _to_free: Array[Node] = []
+## The changes asked for during the steps, in order: their kind (FREE, ADD, REMOVE), node and, for
+## an add, the parent.
+static var _kinds: PackedByteArray = PackedByteArray()
+static var _nodes: Array[Node] = []
+static var _parents: Array[Node] = []
+## The nodes added (in play, not yet in the tree) and removed (out of play, still in the tree) during
+## the steps.
+static var _entering: Dictionary[Node, bool] = {}
+static var _leaving: Dictionary[Node, bool] = {}
 
 
 ## Free `node` (`queue_free`): after the steps if they are running, else at once.
 static func free_node(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
-	if holding:
-		if not _to_free.has(node):
-			_to_free.append(node)
+	if not holding:
+		node.queue_free()
 		return
-	node.queue_free()
+	for at in _nodes.size():
+		if _nodes[at] == node and _kinds[at] == FREE:
+			return
+	_ask(FREE, node, null)
+
+
+## Add `node` under `parent`: after the steps if they are running (it is in play at once: `in_play`),
+## else at once.
+static func add(parent: Node, node: Node) -> void:
+	if not holding:
+		parent.add_child(node)
+		return
+	_leaving.erase(node)
+	_entering[node] = true
+	_ask(ADD, node, parent)
+
+
+## Take `node` out of its parent: after the steps if they are running (it is out of play at once),
+## else at once.
+static func remove(node: Node) -> void:
+	if not holding:
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		return
+	if _entering.erase(node):
+		# Added and removed within the same steps: it never joins the tree.
+		for at in range(_nodes.size() - 1, -1, -1):
+			if _nodes[at] == node and _kinds[at] == ADD:
+				_kinds.remove_at(at)
+				_nodes.remove_at(at)
+				_parents.remove_at(at)
+				return
+	_leaving[node] = true
+	_ask(REMOVE, node, null)
+
+
+## True while `node` is in the game: in the tree and not taken out during these steps, or added during
+## them. What the simulation asks of a body it may meet in the steps, in place of `is_inside_tree()`.
+static func in_play(node: Node) -> bool:
+	if _entering.is_empty() and _leaving.is_empty():
+		return node.is_inside_tree()
+	if _entering.has(node):
+		return true
+	return node.is_inside_tree() and not _leaving.has(node)
 
 
 ## How many changes wait for the steps' end.
 static func waiting() -> int:
-	return _to_free.size()
+	return _kinds.size()
 
 
 ## Makes every change asked for during the steps, in order (the Tick's, after them).
 static func run() -> void:
 	holding = false
-	if _to_free.is_empty():
+	if _kinds.is_empty():
 		return
-	for node in _to_free:
-		if is_instance_valid(node):
-			node.queue_free()
-	_to_free.clear()
+	for at in _kinds.size():
+		var node: Node = _nodes[at]
+		if not is_instance_valid(node):
+			continue
+		match _kinds[at]:
+			FREE:
+				node.queue_free()
+			ADD:
+				var parent: Node = _parents[at]
+				if is_instance_valid(parent) and node.get_parent() == null:
+					parent.add_child(node)
+			REMOVE:
+				if node.get_parent() != null:
+					node.get_parent().remove_child(node)
+	_kinds.clear()
+	_nodes.clear()
+	_parents.clear()
+	_entering.clear()
+	_leaving.clear()
+
+
+static func _ask(kind: int, node: Node, parent: Node) -> void:
+	_kinds.append(kind)
+	_nodes.append(node)
+	_parents.append(parent)

@@ -54,6 +54,9 @@ const TickScript := preload("res://core/sim/tick.gd")
 
 ## What `found` gives a node out of the tree: a sim at seed 0, shared.
 static var _still: Sim = null
+## The sim the Tick steps now (set by the Tick around its steps), or null: what a body made in the
+## steps takes (`Actor.enter_play`), with no tree to find it in.
+static var stepping: Sim = null
 
 
 ## A sim whose run's seed is `value` (a test's).

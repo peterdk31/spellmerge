@@ -149,7 +149,7 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
 			_places[n] = place
 		if place >= 0 and place < awake.size() and awake[place] == 0:
 			var body := table.node_of(_ids[n]) as Actor
-			if body != null and body.is_inside_tree() and keeps_awake(body, table):
+			if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
 				awake[place] = 1
 	if projectiles != null:
 		projectiles.shot_places(projectiles.grid(), _shot_places)
@@ -171,7 +171,7 @@ func gd_find_places(table: ActorsScript, count: int) -> void:
 		if body == null:
 			_places[n] = RoomGrid.NO_PLACE
 			continue
-		if body.is_inside_tree():
+		if TreeLater.in_play(body):
 			body.find_room()
 		_places[n] = body.room
 

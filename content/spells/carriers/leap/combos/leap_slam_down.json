@@ -1,0 +1,10 @@
+{
+	"id": "leap_slam_down",
+	"name": "Leap",
+	"does": "The leap jumps its caster 96 px and strikes round where it lands: the two imps there are hurt, the imp it flew over is not.",
+	"moves": true,
+	"casts": [{"staff": 0, "cards": ["leap"]}],
+	"imps": [[110, 10], [96, -24], [48, 0]],
+	"seconds": 1.2,
+	"checks": [{"kind": "caster_moved", "mode": "leap"}, {"kind": "damaged", "imps": [0, 1]}, {"kind": "lost_at_most", "imps": [2], "max": 0}]
+}

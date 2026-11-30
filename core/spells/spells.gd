@@ -952,6 +952,34 @@ func carrier_pass_length(tag: int) -> float:
 	return _job_launches._carrier_of(spell).pass_length(spell) if spell != null else 0.0
 
 
+## The ring a telegraph shows on the floor where the cast `tag` sets the body of `actor` down, for a
+## move that strikes where it lands (`Carrier.landing_radius`: a leap; the owner, 2026-11-30): the
+## point (x, y) and how wide it strikes round it (z); z 0 for any other cast, or when there is no
+## point to show. While the cast winds up, the point is its distance (`Carrier.pass_length`) from
+## where the body stands, along its aim turned as far as its walk was off it, short of a wall; once
+## it has left, where the move under way goes (`CasterMoves.move_goal`: a homing one's target), until
+## the body lands.
+func carrier_landing(tag: int, actor: int) -> Vector3:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or actor < 0 or actor >= ACTORS or projectiles == null:
+		return Vector3.ZERO
+	var carrier: Carrier = _job_launches._carrier_of(spell)
+	var wide: float = carrier.landing_radius(spell)
+	if wide <= 0.0:
+		return Vector3.ZERO
+	var staff: int = SpellTag.staff_of(tag)
+	if not is_winding(actor, staff):
+		var goal: Vector2 = _moves.move_goal[actor]
+		return Vector3(goal.x, goal.y, wide) if goal.is_finite() else Vector3.ZERO
+	var from: Vector2 = projectiles.get_anchor(actor)
+	var aim: Vector2 = _aim_dir[actor]
+	if not from.is_finite() or not aim.is_finite() or _aim_seen[actor] == 0:
+		return Vector3.ZERO
+	var way: Vector2 = DMath.rotated(aim, _wind_walk[actor * SpellLimits.STAFFS + staff])
+	var at: Vector2 = projectiles.grid().clip_to_walls(from, from + way * carrier.pass_length(spell))
+	return Vector3(at.x, at.y, wide)
+
+
 ## Where `actor` holds its staff's tip and the way it aims (`set_aim`), INF while it has none: what a
 ## telegraph lane follows while the cast winds up.
 func aim_origin_of(actor: int) -> Vector2:

@@ -24,8 +24,9 @@ A carrier answers yes/no questions about itself, in `traits()`, and nothing abou
 | `LASTS` | Does it last a while (not a slam, a teleport or a spray, which are over at once)? |
 | `STEERS` | Can homing steer it (turn it, bend it, place it on a target, or creep it toward one: a rune, a wall, a decoy)? |
 | `MEETS_SHOTS` | Can it stop or turn other shots (not a familiar)? |
-| `MOVES_CASTER` | Does it move its caster (a dash, a teleport)? |
+| `MOVES_CASTER` | Does it move its caster (a dash, a teleport, a leap)? |
 | `MOVES_ALONG` | Does it move its caster along a way over time (a dash; not a teleport, over at once)? A move's speed curve, Plow's carry and `on wall` at a head-on wall count on it (boss plan OB10-OB12). |
+| `OUT_OF_REACH` | Is what it moves out of reach while it lasts (a leap: in the air nothing hurts or meets its caster)? `on hurt` hears nothing on it. |
 | `STRIKES_POINT` | Does it strike one point near its caster's hand (a slam)? Its staff animation can `land` there (`strike_point`). |
 | `BLOCKS` | Does it stand in the world and stop other actors' shots (a wall)? Read only by the AI's summary (`CastSense`). |
 | `SPAWNS` | Does it make a body of its own that stays (a decoy, a familiar)? Read only by `CastSense`. |
@@ -33,7 +34,7 @@ A carrier answers yes/no questions about itself, in `traits()`, and nothing abou
 | `CASTS_FROM_SHOT` | Is it shots of the projectile manager, each casting what it fires while it lives (a bolt, a rune, a pool, a wall)? |
 | `CASTS_FROM_BODY` | Is it a body of its own, an actor, that casts what it fires (a decoy)? |
 | `AOE` | Does it go out all round the point it is cast at, not along an aim (a pulse's ring)? Not aimed: scatter, mirror and nova turn nothing there and the AI reads it as an area round its caster; it goes out as a shot does: Return and Ghost work on it. |
-| `MELEE` | Is it held by or carried with the body that casts it, never leaving it (swing, slam, spray, dash, teleport)? Then it never hits that body (`CarrierKit.spared`); a ranged carrier spares it only until it has left it: a shot over time, a beam along its path (it hits its caster when it bounces or bends back into them). |
+| `MELEE` | Is it held by or carried with the body that casts it, never leaving it (swing, slam, spray, dash, teleport, leap)? Then it never hits that body (`CarrierKit.spared`); a ranged carrier spares it only until it has left it: a shot over time, a beam along its path (it hits its caster when it bounces or bends back into them). |
 | `GIVES` | Does it give its cards to the shots it lets go (a field, docs/milestones/field.md)? The behaviours a field gives name it in their needs (Homing, Linger, Bounce, Ghost, Spiral, Return, Sticky, Shield, Deflect); its own shot wears none of them but Growth (`Carrier.gives_cards`, `Spells._travel_shots`). |
 
 (and the number questions: `SPEED`, `SHOTS`, `SPREAD`, `PIERCE`, `REACHES`, ... all in
@@ -50,6 +51,7 @@ B.HOLD:   {"any": LASTS, "not": MOVES_CASTER},
 B.HEAVY:  {"any": HITS, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": FLIES | MOVES_ALONG},
 B.SPILL:  {"not": SPAWNS | GATES, "infused": true},
+E.HURT:   {"any": LASTS, "not": OUT_OF_REACH},
 E.BLOCK:  {"any": MEETS_SHOTS, "cards": [B.SHIELD, B.DEFLECT]},
 E.WALL:   {"any": FLIES | LINE | MOVES_ALONG, "not_cards": [B.GHOST]},
 ```
@@ -185,6 +187,53 @@ them (the columns `pulse`, round you; `on it`, a piercing shot's hit, and `on it
 `on cast` the wizard's body casts), and the card's own test
 (`content/spells/carriers/pulse/test_pulse.gd`) checks the rest.
 
+## Leap: a jump, out of reach, and a strike where it lands
+
+The **Leap** card (`content/spells/carriers/leap/`; `leap.gd`, `CarrierLeap`, on `CarrierMove`
+beside the dash and the teleport) jumps its caster and strikes round where it lands (the owner,
+2026-11-30; docs/DECISIONS.md).
+
+- **The jump:** `ray_length` the way its body walks (along the aim standing; `mirror` jumps back),
+  as every move does. It takes its distance at its `speed` (96 px at 200 px/s: 0.48 s), and for that
+  long what it moves is **in the air**.
+- **In the air nothing touches it, and it touches nothing** (the owner: "Nothing"): shots fly past,
+  no hit, touch or new status lands on it, it touches nobody, and nothing finds it as a new
+  target (homing, a pull, a healing shot; an enemy already aiming at it keeps its aim). It is not
+  down: it thinks, aims and casts, and what was on it when it left the floor stays on it (a
+  barrier, and its statuses go on: a burn ticks, and a chill slows the jump, which then takes
+  longer over the same way; the owner, 2026-11-30). What it takes itself still lands (a
+  potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
+  gameplay/combat: `Combat.reach_changed`). So it has `OUT_OF_REACH` and not `MEETS_SHOTS`: a
+  shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.
+- **What it crosses:** holes, bodies and what stands on the floor, a prop's ground too (the
+  owner: "Holes and bodies"; in the air a body slides on the walls alone, `RoomGrid.fly_body`); it
+  never comes down on a prop's ground, but short of it. A wall stops it (the Wall card's stones
+  are walls): it is
+  asked no farther than the first wall on its way and comes down short of it, as a teleport does
+  (`Mover._jump_goal`, one rule for both); it never leaves a sealed fight. One that lands over a hole falls, as any body
+  standing there does.
+- **Homing** sets it down on a target in its homing reach, at the target's edge, as a homing
+  teleport (`CarrierMove._aim_at_target`); with none in reach it jumps on the spot.
+- **The landing:** one strike round where it lands, at once, as wide as its `radius`, each body
+  once and outward (the owner: "One strike round it"; `CarrierKit.strike_round`), but the body that
+  jumped. It is back on the floor first, so its own `blast` there hits it, as every blast does.
+  Then its `on expire` fires from there, cast by what jumped (`CasterMoves.end`), and its timers
+  tick from its body while it flies.
+- **Several at once** add up, as every move does. Jumps that end together (a mirrored leap's two)
+  all land before any of them strikes; one that ends while another still carries the body strikes
+  where the body is then, from the air, and the body stays out of reach until its last jump lands.
+- **Not a way along the floor:** it is not `MOVES_ALONG`, so a move's speed curve, Plow and
+  `on wall` do nothing on it; nor do Hold, Return, Orbit, Skyfall, Pierce or the added shots.
+- **Cast by a shot** (a payload): the shot is moved its distance over its time, as a dash moves
+  one, and strikes round where it stops; a shot is not taken off the floor.
+- **How high** is drawn only (`AirRules`, core/base; `LeapLook`, gameplay/feel): one gravity for
+  every jump, so a jump that takes longer rises higher (the owner: "slower leaps, simply jump
+  higher, they dont move slower"). Nothing in the simulation reads a height.
+- **An enemy's telegraph** is a ring on the floor where it will land, as wide as it strikes (the
+  owner: "a ring on the floor where the enemy will land"; `Carrier.landing_radius`,
+  `Spells.carrier_landing`, gameplay/feel/lanes.gd): it follows the aim through the wind-up and
+  stays where the jump really goes (a homing one's target) until the body lands.
+
 ## What a carrier runs
 
 At runtime `Spells` makes its own carriers (`Carriers.make_all`), binds them and hands every launch
@@ -193,24 +242,26 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 
 | Hook | Default | Overridden by |
 | --- | --- | --- |
-| `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash and teleport (a move, `CarrierMove`), wall (one solid line) |
+| `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
 | `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy and familiar (a body, `CarrierEntity`) |
 | `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
-| `on_move_end` | nothing | teleport (strikes where it lands), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
+| `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
 | `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy, familiar (what they keep) |
 | `carry_reach` | a shot's hit radius | dash (its pass's reach): how far round what it moves a body it struck may ride, for Plow (`Plow.carry`, boss plan OB11) |
-| `hit_caster` | the point | dash and teleport (`CarrierMove`): what they move casts their hits' payloads |
+| `hit_caster` | the point | dash, teleport and leap (`CarrierMove`): what they move casts their hits' payloads |
 | `switch_off` | nothing | beam, swing (end), decoy, familiar (asked to end): a held carrier switched off |
 | `reach_of` | 0 | atom, beam, swing, slam, spray (for an enemy's telegraph) |
 | `lane_radius` | its hit radius | spray (its cone's half-width at its reach): how wide it strikes either side of its aim, for an enemy's AI (`CastSense.radius`) and its telegraph lane's far end (`Spells.carrier_lane`: the lane widens into the cone) |
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
-| `pass_length` | 0 | dash (its distance): how far a move with a `pass_radius` takes its caster, its lane's length (`Spells.carrier_pass_length`) |
+| `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
+| `landing_radius` | 0 | leap (its `radius`): how wide a move strikes round where it sets its caster down, when it strikes only there; its telegraph is a ring that wide on the floor at that point (`Spells.carrier_landing`) |
 | `pours_held` | false | spray: held on, it pours: a held cast right after its last skips its staff's wind-up (`Spells.cast_staff`), so an enemy telegraphs its spray once and pours while it holds; a new press winds up again (the Spitter, content/enemies/spitter/) |
 | `tip_of` | INF | beam, swing: where a row is, for a `timer` or `on hurt` on it (`LC_ROW`) |
 
-Carriers that share a mechanism share a base or a kit: dash and teleport extend `CarrierMove` (the
-launch both make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part), decoy and
+Carriers that share a mechanism share a base or a kit: dash, teleport and leap extend `CarrierMove` (the
+launch they all make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part, and
+`_aim_at_target` for the two that homing sets down on a target), decoy and
 familiar extend `CarrierEntity` (a body `ai` makes, ended by `entity_ended`), and every move of a
 caster or of the shot that cast it (dash, teleport, hook, swap, recoil) goes through `CasterMoves`
 (`core/spells/caster_moves.gd`), whose end point runs the carrier's `on_move_end`.

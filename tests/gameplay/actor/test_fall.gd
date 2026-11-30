@@ -39,6 +39,25 @@ func before_each() -> void:
 	_world.bus.enemy_died.connect(func(killer: int, _enemy: Node, _at: Vector2, _shot: int) -> void: _died.append(killer))
 
 
+func test_a_leap_crosses_a_crack_in_the_air_and_one_that_lands_in_it_falls() -> void:
+	# A Leap's jump (content/spells/carriers/leap/): it crosses holes as every move does, and where
+	# it lands is where it stands, so one that comes down over a crack falls there.
+	var over: Actor = _wizard()
+	var into: Actor = _wizard(Vector2(150.0, 200.0), 1)
+	_run(1)
+	_ask(over, &"leap", Vector2(130.0, 0.0), 0.5)
+	_ask(into, &"leap", Vector2(66.0, 0.0), 0.25)
+	for i in 4:
+		_run(1)
+		check(over.is_airborne() and into.is_airborne(), "both are in the air (tick %d)" % i)
+		check(not into.is_falling(), "no fall while it is in the air (tick %d)" % i)
+	_run(2)
+	check(into.is_falling() and not into.is_airborne(), "it falls once it lands over the crack")
+	check(not over.is_falling(), "a leap that goes on over the crack does not fall")
+	_run(6)
+	check(not over.is_falling() and not over.is_airborne() and over.global_position.x > CRACK.end.x, "it landed past the crack: %s" % over.global_position)
+
+
 func after_each() -> void:
 	_world.free_all()
 

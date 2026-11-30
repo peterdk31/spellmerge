@@ -550,6 +550,8 @@ var _ground_layout: GroundLayoutScript = null
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
+## The look of a jump (`LeapLook`): a body in the air drawn up its arc, stepped once a frame.
+var _leap_look: LeapLook = LeapLook.new()
 var _fall_motes: Callable = Callable()
 ## The look of an enemy spawning (enemy spawning EA2: a mark on the floor, then the body rising out of
 ## it), drawn from the bodies' state; a node at the floor marks' z, under the bodies (made in `_ready`).
@@ -1314,6 +1316,7 @@ func step(real_delta: float) -> void:
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
+	_leap_look.step(_actor_table())
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	_profile_mark(2)

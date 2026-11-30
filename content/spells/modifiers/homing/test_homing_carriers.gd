@@ -66,7 +66,7 @@ static func _reach(carrier_card: CarrierCard) -> float:
 
 ## Carrier cards that move their caster instead of hitting: their homing shows in the move asked for.
 static func _moves_caster(carrier_card: CarrierCard) -> bool:
-	return carrier_card.carrier == &"dash" or carrier_card.carrier == &"teleport"
+	return Carriers.of(carrier_card.carrier).has(Carrier.MOVES_CASTER)
 
 
 ## Casts `cards` for `player` from the origin to the right, runs it out, and says whether
@@ -116,19 +116,24 @@ func test_a_homing_carrier_card_reaches_a_target_off_its_line_near_the_end_of_it
 		check(_hits(1, [&"homing", carrier_card.id] as Array[StringName], target, seconds), "a homing %s turns onto a target %s px off at %s degrees" % [carrier_card.id, roundi(at.length()), OFF_AIM])
 
 
-## A homing teleport is sent at the target; a homing dash hands the wizard the turn rate and
+## A homing teleport or leap is sent at the target; a homing dash hands the wizard the turn rate and
 ## reach it turns with as it goes (the wizard's turning is tested in test_player_caster.gd).
 func _check_move(carrier_card: CarrierCard, at: Vector2) -> void:
 	_moves.clear()
 	_spells.set_aim(1, Vector2.ZERO, Vector2.RIGHT)
 	StaffKit.build(_spells, 1, 0, [&"homing", carrier_card.id] as Array[StringName])
 	check(_spells.cast_staff(1, 0, Vector2.ZERO, Vector2.RIGHT, 100.0) != SpellsScript.REFUSED, "a homing %s is cast" % carrier_card.id)
+	# A card that winds up (a leap) asks for its move once its wind-up is over.
+	for i in int(carrier_card.wind_up / DT) + 2:
+		_mgr.step(DT)
+		_spells.step(DT)
 	check_equal(_moves.size(), 1, "a homing %s asks for one move" % carrier_card.id)
 	if _moves.size() != 1:
 		return
-	if carrier_card.carrier == &"teleport":
+	if not Carriers.of(carrier_card.carrier).moves_along():
+		# Set down on its target (a teleport, a leap: `CarrierMove._aim_at_target`).
 		var to: Vector2 = _moves[0][2]
-		check(absf(to.angle_to(at)) < 0.01, "a homing %s blinks straight at a target %s px off at %s degrees: %s" % [carrier_card.id, roundi(at.length()), OFF_AIM, to])
+		check(absf(to.angle_to(at)) < 0.01, "a homing %s goes straight at a target %s px off at %s degrees: %s" % [carrier_card.id, roundi(at.length()), OFF_AIM, to])
 	else:
 		var homing: Homing = CarrierDash.of(_spells).move_homing(1)
 		check(homing.homes() and homing.reach >= at.length(), "a homing %s turns the wizard toward a target %s px off (reach %s)" % [carrier_card.id, roundi(at.length()), homing.reach])

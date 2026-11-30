@@ -1,0 +1,11 @@
+{
+	"id": "leap_pounce",
+	"name": "Pounce",
+	"does": "A homing leap lands on an imp in reach, wherever its caster walks, and strikes it.",
+	"needs": "homing",
+	"moves": true,
+	"casts": [{"staff": 0, "cards": ["homing", "leap"]}],
+	"imps": [[60, -70]],
+	"seconds": 1.2,
+	"checks": [{"kind": "caster_moved", "mode": "leap"}, {"kind": "damaged", "imps": [0]}]
+}

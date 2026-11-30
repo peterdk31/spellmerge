@@ -20,6 +20,15 @@ const EXPIRE_ONLY: Array[int] = [TriggerBase.Event.EXPIRE]
 var kit: CarrierKit = null
 ## actor -> the way its last asked move goes, for the payload fired where it ends.
 var move_heading: PackedVector2Array = PackedVector2Array()
+## actor -> where the move under way sets its body down, for a move that strikes where it lands (a
+## leap, `Carrier.landing_radius`); INF with none under way. What a telegraph's ring stays on until
+## the body lands (`Spells.carrier_landing`).
+var move_goal: PackedVector2Array = PackedVector2Array()
+## actor -> how many such moves of its body are under way (`aim_goal`, `finished`): the goal is the
+## last one's, and goes when the last of them has ended. A move that is never answered (asked of a
+## body that is down, or dropped with its room) is counted until `reset_actor` or `clear`: its goal
+## stays until then, which only a telegraph's ring reads.
+var _goals_out: PackedInt32Array = PackedInt32Array()
 ## tag -> the pulls of the wizard under way whose hit spent their shot, so the arrival is the
 ## carrier's end point; a shot that flies on ends by itself (rules R4a).
 var pull_ends: Dictionary = {}
@@ -40,6 +49,9 @@ var _mv_count: int = 0
 func _init(runtime_kit: CarrierKit) -> void:
 	kit = runtime_kit
 	move_heading.resize(SpellRuntime.ACTORS)
+	move_goal.resize(SpellRuntime.ACTORS)
+	move_goal.fill(Vector2.INF)
+	_goals_out.resize(SpellRuntime.ACTORS)
 	for column: Variant in [_mv_slot, _mv_seq, _mv_tag, _mv_left, _mv_heading, _mv_at]:
 		column.resize(SpellLimits.SHOT_MOVES_START)
 	clear()
@@ -49,6 +61,8 @@ func _init(runtime_kit: CarrierKit) -> void:
 func clear() -> void:
 	_mv_count = 0
 	move_heading.fill(Vector2.RIGHT)
+	move_goal.fill(Vector2.INF)
+	_goals_out.fill(0)
 	pull_ends.clear()
 	_others.clear()
 
@@ -61,12 +75,21 @@ func under_way() -> int:
 ## `actor` has made no move (a caster opened or closed under its id).
 func reset_actor(actor: int) -> void:
 	move_heading[actor] = Vector2.RIGHT
+	move_goal[actor] = Vector2.INF
+	_goals_out[actor] = 0
 	for tag: int in pull_ends.keys():
 		if SpellTag.caster_of(tag) == actor:
 			pull_ends.erase(tag)
 	for key: Vector2i in _others.keys():
 		if key.x == actor or SpellTag.caster_of(key.y) == actor:
 			_others.erase(key)
+
+
+## The body of the actor `body` was asked for a move that strikes where it lands, at `goal`
+## (`CarrierMove.launch`): kept until that move, and any other such move of the body, has ended.
+func aim_goal(body: int, goal: Vector2) -> void:
+	move_goal[body] = goal
+	_goals_out[body] += 1
 
 
 ## How far a dash or teleport card moves its caster: its `ray_length` (a card made before moves
@@ -171,13 +194,17 @@ func asked(body: int, tag: int) -> void:
 		_others[key] = int(_others.get(key, 0)) + 1
 
 
-## Where a dash or teleport ended, or a pull whose hit spent its shot (`pull_ends`): the carrier's
+## Where a dash, teleport or leap ended, or a pull whose hit spent its shot (`pull_ends`): the carrier's
 ## end point. Its `blast` and its `on expire` payload happen there, cast by the body that moved, and
 ## its `on wall` too when a wall ended it (`walled`, a dash's). A move whose build has been
 ## forgotten, or that no card of `tag` asked of that body, does nothing.
 func finished(actor: int, mode: StringName, position: Vector2, tag: int, walled: bool) -> void:
-	if not SpellTag.is_spell_tag(tag) or not position.is_finite() or (mode != &"pull" and mode != &"dash" and mode != &"teleport"):
+	if not SpellTag.is_spell_tag(tag) or not position.is_finite() or (mode != &"pull" and mode != &"dash" and mode != &"teleport" and mode != &"leap"):
 		return
+	if mode == &"leap" and actor >= 0 and actor < move_goal.size():
+		_goals_out[actor] = maxi(_goals_out[actor] - 1, 0)
+		if _goals_out[actor] == 0:
+			move_goal[actor] = Vector2.INF
 	if actor != SpellTag.caster_of(tag):
 		var key := Vector2i(actor, tag)
 		if not _others.has(key):

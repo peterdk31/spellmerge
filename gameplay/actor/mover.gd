@@ -11,6 +11,17 @@ extends ActorComponent
 ## over at once: the actor jumps by its `move`, stopping TELEPORT_CLEARANCE short of the first
 ## wall, then backing off until the body (its footprint's circle, `Footprint.radius`) is clear of
 ## walls and of the ground of bodies that cannot move, and inside the room.
+## A `leap` is a jump (content/spells/carriers/leap/; the owner, 2026-11-30): a velocity for its
+## time, as the others, and for that time the body is in the air (`is_airborne`, `Actor.is_airborne`):
+## out of reach of everything and touching nothing (Combat: `Actor.air_changed`), and its own walk
+## does not steer it. It is the body's own jump, so a chill slows it: its time runs at the body's
+## pace (`Combat.pace`), so it takes longer over the same way and arc, and a freeze holds it where
+## it is. It crosses holes as every move
+## does and the ground of bodies that cannot move (a prop's: `Actor.move`, `RoomGrid.fly_body`), and
+## is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
+## short of one). It is back on the floor before its end is answered, so what its card does where it
+## lands (a blast) finds it there; a jump that ends while another still carries the body is answered
+## in the air (every move adds up).
 ## Every other move (`dash`, `pull`, `swap`, `recoil`) is a velocity for its time; a `dash` turns
 ## toward a target as it goes when its card homes (`CarrierDash.move_homing`), goes at its cards'
 ## speed curve (`CarrierDash.move_curve`, `MoveCurve`: still its whole way in its time), and ends
@@ -65,6 +76,9 @@ const MIN_SECONDS: float = 0.01
 ## keeps the part along the wall), so under about 45 degrees from straight in it ends (`held_up`).
 const HEAD_ON_SHARE: float = 0.5
 
+## Not state: `_answer`'s scratch, empty between two calls (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"_done_modes", &"_done_tags", &"_done_walled", &"_done_used"]
+
 ## Walking speed in pixels per second at full tilt (an enemy's from `EnemyBase.move_speed`).
 @export var speed: float = 90.0
 
@@ -81,6 +95,12 @@ var _tags: PackedInt64Array = PackedInt64Array()
 var _walled: PackedByteArray = PackedByteArray()
 var _homings: Array[Homing] = []
 var _count: int = 0
+## The moves `_answer` took off the list and is answering (their mode, tag and whether a wall ended
+## them): scratch, empty between two calls.
+var _done_modes: Array[StringName] = []
+var _done_tags: PackedInt64Array = PackedInt64Array()
+var _done_walled: PackedByteArray = PackedByteArray()
+var _done_used: int = 0
 ## How many of the moves the last `step` stepped (the first ones; a move asked since is after
 ## them), so `held_up` ends only a move the body walked this step, its last, shortened one too.
 var _stepped: int = 0
@@ -95,6 +115,9 @@ var crossing: Vector2 = Vector2.ZERO
 
 func _init() -> void:
 	_grow(MOVE_ROOM)
+	_done_modes.resize(MOVE_ROOM)
+	_done_tags.resize(MOVE_ROOM)
+	_done_walled.resize(MOVE_ROOM)
 
 
 func attach() -> void:
@@ -123,8 +146,11 @@ func detach() -> void:
 ## Combat's push. The actor moves the body afterwards (`Actor.move`).
 func step(delta: float) -> void:
 	if actor.is_down():
+		var flew: bool = is_airborne()
 		_count = 0
 		_stepped = 0
+		if flew:
+			actor.air_changed()
 		_homings.fill(null)
 		_moved = Vector2.ZERO
 		crossing = Vector2.ZERO
@@ -151,13 +177,19 @@ func step(delta: float) -> void:
 			_velocities[at] = velocity
 		# The last step is shortened, so a move goes exactly its distance; a curved one goes the
 		# curve's share of its way this step (`MoveCurve.share`).
-		var seconds: float = minf(delta, _lefts[at]) if _curves[at] == MoveCurve.NONE else MoveCurve.share(_curves[at], _totals[at], _lefts[at], delta) * _totals[at]
+		# A jump runs at the body's pace (the owner, 2026-11-30: "Chill should slow the jump!"): a
+		# chilled one takes longer over the same way and arc, a frozen one hangs where it is.
+		var spent: float = delta * pace if _modes[at] == &"leap" else delta
+		var seconds: float = minf(spent, _lefts[at]) if _curves[at] == MoveCurve.NONE else MoveCurve.share(_curves[at], _totals[at], _lefts[at], delta) * _totals[at]
 		var share: Vector2 = velocity * seconds / maxf(delta, 0.0001)
 		if _modes[at] == &"dash":
 			legs = true
 			share *= pace
+		elif _modes[at] == &"leap":
+			# In the air its own walk steers nothing.
+			legs = true
 		_moved += share
-		_lefts[at] -= delta
+		_lefts[at] -= spent
 	_stepped = _count
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
@@ -197,6 +229,37 @@ func is_dashing() -> bool:
 		if _modes[at] == &"dash":
 			return true
 	return false
+
+
+## True while a jump (a `leap`) has the actor in the air: from the step it is asked until its end is
+## answered. State (the moves are), so a snapshot taken mid-jump restores it in the air.
+func is_airborne() -> bool:
+	for at in _count:
+		if _modes[at] == &"leap":
+			return true
+	return false
+
+
+## How far through its jump the actor is, 0 as it leaves the floor to 1 as it lands, and how long the
+## whole jump takes (seconds): the jump with the most time left. 0 while it is not in the air. What
+## Feel draws its arc by (`AirRules.height_at`).
+func air_share() -> float:
+	var at: int = _longest_leap()
+	return clampf(1.0 - _lefts[at] / _totals[at], 0.0, 1.0) if at >= 0 and _totals[at] > 0.0 else 0.0
+
+
+func air_seconds() -> float:
+	var at: int = _longest_leap()
+	return _totals[at] if at >= 0 else 0.0
+
+
+## The running jump with the most time left, or -1.
+func _longest_leap() -> int:
+	var found: int = -1
+	for at in _count:
+		if _modes[at] == &"leap" and (found < 0 or _lefts[at] > _lefts[found]):
+			found = at
+	return found
 
 
 ## The actor's move this step was held up (`Actor.move`): it asked to go `asked` and went `got`. A
@@ -257,11 +320,14 @@ func stop() -> void:
 ## End every move now, quietly, with no answer (a decoy cleared with its room): a body placed again
 ## starts with none.
 func drop() -> void:
+	var flew: bool = is_airborne()
 	_count = 0
 	_stepped = 0
 	_homings.fill(null)
 	_moved = Vector2.ZERO
 	crossing = Vector2.ZERO
+	if flew:
+		actor.air_changed()
 
 
 ## A card of this actor asked to move it by `move` over `seconds` (see the class doc).
@@ -271,6 +337,10 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 	if mode == &"teleport":
 		_teleport(move, tag)
 		return
+	if mode == &"leap":
+		# It comes down short of the first wall on its way, as a teleport does (its telegraph's ring
+		# is drawn at the wall itself, `TELEPORT_CLEARANCE` and the body's back-off past this).
+		move = _jump_goal(actor.place(), actor.place() + move) - actor.place()
 	if _count == _lefts.size():
 		# Full: grow (rare; the steady state allocates nothing).
 		_grow(_count * 2)
@@ -285,6 +355,8 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 	_curves[_count] = dash.move_curve(_caster_number()) if dash != null else MoveCurve.NONE
 	_totals[_count] = time
 	_count += 1
+	if mode == &"leap":
+		actor.air_changed()
 
 
 func _grow(size: int) -> void:
@@ -325,36 +397,56 @@ func _caster_number() -> int:
 ## until the whole body is clear of walls and inside the room (or staying put), and say where the
 ## actor landed.
 func _teleport(move: Vector2, tag: int) -> void:
-	var start: Vector2 = actor.place()
-	var goal: Vector2 = start + move
-	if actor.projectiles != null:
-		var grid: RoomGrid = actor.projectiles.grid()
-		# Across a doorway for a body a wizard drives, never out of a sealed fight (connected biomes
-		# CB3, decision 11: `Actor.passes_mouths`); else a mouth stops it as a wall does.
-		var through: bool = grid.has_mouths() and actor.passes_mouths()
-		var reached: Vector2 = grid.clip_past_mouths(start, goal) if through else grid.clip_to_walls(start, goal)
-		if reached != goal:
-			reached = reached.move_toward(start, TELEPORT_CLEARANCE)
-		goal = reached
-		while goal != start and grid.circle_blocked(goal, actor.wall_radius()):
-			goal = goal.move_toward(start, TELEPORT_BACKOFF)
+	var goal: Vector2 = _jump_goal(actor.place(), actor.place() + move)
 	actor.set_place(goal)
 	if actor.events != null:
 		actor.events.caster_move_finished.emit(_caster_number(), &"teleport", goal, tag, false)
 
 
+## Where a jump from `start` toward `goal` sets the body down (a teleport's, a leap's): short of the
+## first wall on the way (TELEPORT_CLEARANCE), then backed off along it until the whole body is clear
+## of walls and inside the room (or staying put).
+func _jump_goal(start: Vector2, goal: Vector2) -> Vector2:
+	if actor.projectiles == null:
+		return goal
+	var grid: RoomGrid = actor.projectiles.grid()
+	# Across a doorway for a body a wizard drives, never out of a sealed fight (connected biomes
+	# CB3, decision 11: `Actor.passes_mouths`); else a mouth stops it as a wall does.
+	var through: bool = grid.has_mouths() and actor.passes_mouths()
+	var reached: Vector2 = grid.clip_past_mouths(start, goal) if through else grid.clip_to_walls(start, goal)
+	if reached != goal:
+		reached = reached.move_toward(start, TELEPORT_CLEARANCE)
+	goal = reached
+	while goal != start and grid.circle_blocked(goal, actor.wall_radius()):
+		goal = goal.move_toward(start, TELEPORT_BACKOFF)
+	return goal
+
+
 ## Answers the moves that are done where the actor is, so their cards go off there (blast, a
 ## trigger), and takes them off the list. A move asked while answering (a payload that moves
-## again) is added at the end and runs.
+## again) is added at the end and runs. Every move that is done leaves the list before the first is
+## answered, and a body whose jumps are then all over is back on the floor first: jumps that end
+## together (a mirrored leap's) all land on the floor, and what lands with them finds the body
+## there. A jump that ends while another still carries the body is answered in the air.
 func _answer() -> void:
+	# After the moves a call still answering took off (what one sets off may answer more).
+	var first: int = _done_used
+	var done: int = first
+	var flew: bool = false
 	var at: int = 0
 	while at < _count:
 		if _lefts[at] > 0.0:
 			at += 1
 			continue
-		var mode: StringName = _modes[at]
-		var tag: int = _tags[at]
-		var walled: bool = _walled[at] != 0
+		if done == _done_modes.size():
+			_done_modes.resize(maxi(done * 2, MOVE_ROOM))
+			_done_tags.resize(maxi(done * 2, MOVE_ROOM))
+			_done_walled.resize(maxi(done * 2, MOVE_ROOM))
+		_done_modes[done] = _modes[at]
+		_done_tags[done] = _tags[at]
+		_done_walled[done] = _walled[at]
+		done += 1
+		flew = flew or _modes[at] == &"leap"
 		_count -= 1
 		_modes[at] = _modes[_count]
 		_velocities[at] = _velocities[_count]
@@ -365,8 +457,14 @@ func _answer() -> void:
 		_totals[at] = _totals[_count]
 		_homings[at] = _homings[_count]
 		_homings[_count] = null
-		if actor.events != null:
-			actor.events.caster_move_finished.emit(_caster_number(), mode, actor.place(), tag, walled)
+	if flew:
+		actor.air_changed()
+	if actor.events == null:
+		return
+	_done_used = done
+	for i in range(first, done):
+		actor.events.caster_move_finished.emit(_caster_number(), _done_modes[i], actor.place(), _done_tags[i], _done_walled[i] != 0)
+	_done_used = first
 
 
 ## A swap card moved this actor (it was the target): it is there at once, its move and aim kept.

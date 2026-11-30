@@ -229,6 +229,29 @@ func test_play_starts_the_run_in_the_same_call() -> void:
 	check(flow.world != null and flow.world.is_inside_tree(), "the world is in the tree")
 
 
+## Flow keeps the world's transform as it shows it (perf plan change 4, T4-8b: the tick's steps read
+## no node's transform), and carries places by it to the bit as the world's node does, -0.0 too.
+func test_flow_carries_places_by_the_worlds_kept_transform() -> void:
+	_playing(1)
+	check(flow.world != null, "a world")
+	if flow.world == null:
+		return
+	check_equal(flow._world_xf, flow.world.get_global_transform(), "kept as the world is shown")
+	for at: Vector2 in [Vector2(-0.0, 12.5), Vector2(31.25, -0.0), Vector2(-7.0, -3.5)]:
+		check_equal(var_to_bytes(flow._world_local(at)), var_to_bytes(flow.world.to_local(at)), "to_local of %s" % at)
+		check_equal(var_to_bytes(flow._world_global(at)), var_to_bytes(flow.world.to_global(at)), "to_global of %s" % at)
+	var moved := Node2D.new()
+	moved.position = Vector2(37.5, -12.25)
+	moved.rotation = 0.3
+	root.add_child(moved)
+	flow._keep_world_xf(moved)
+	for at: Vector2 in [Vector2(-0.0, 12.5), Vector2(31.25, -0.0)]:
+		check_equal(var_to_bytes(flow._world_local(at)), var_to_bytes(moved.to_local(at)), "under any transform: to_local of %s" % at)
+		check_equal(var_to_bytes(flow._world_global(at)), var_to_bytes(moved.to_global(at)), "and to_global")
+	flow._keep_world_xf(flow.world)
+	moved.free()
+
+
 func test_play_enters_the_pinned_room_once() -> void:
 	_playing(1)
 	check_equal(entered, [arena] as Array[StringName], "room_entered(arena_01) was sent once")

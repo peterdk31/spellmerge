@@ -229,7 +229,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_driven"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_driven", &"_world_xf", &"_world_inv"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -252,6 +252,12 @@ var actors: ActorsScript = null
 ## Where the world goes. Only tests set this; otherwise the world becomes the
 ## current scene (the main menu is freed).
 var world_parent: Node = null
+## The world's global transform and its inverse, kept as it is shown (`_show_world`) and after a
+## restore: what places are carried between the world and the room's pixels by (`_world_local`,
+## `_world_global`), so the tick's steps read no node's transform (perf plan change 4). The world never
+## moves while it is shown.
+var _world_xf: Transform2D = Transform2D.IDENTITY
+var _world_inv: Transform2D = Transform2D.IDENTITY
 ## What the next run is made of, by registry id. Later features (a loadout)
 ## set these; the runs, rooms, enemies and spell components themselves are content found by folder,
 ## so a new one needs no change here. `run_id_to_play` is the run definition a run of rooms begins
@@ -689,6 +695,8 @@ func _lay_out(into: Node2D, room: RoomBase, sim: Sim) -> void:
 ## bodies are the snapshot's own. The layout is built again by the run's chance as it is now: the
 ## same as the host's while rooms are fixed scenes (`RoomBase.build` ignores it).
 func rebuild_derived() -> void:
+	if world != null and is_instance_valid(world) and world.is_inside_tree():
+		_keep_world_xf(world)
 	# A departure the snapshot holds (or none) is told to this machine's HUD.
 	_tell_departure()
 	# Who waits to join is told as the snapshot has it, in a biome or not.
@@ -1425,12 +1433,12 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 	var radius: float = _body_radius_of(data)
 	var on_hole: Callable = Callable()
 	if projectiles != null and projectiles.grid().has_holes():
-		on_hole = func(at: Vector2) -> bool: return projectiles.grid().touches_hole(world.to_global(at), radius)
+		on_hole = func(at: Vector2) -> bool: return projectiles.grid().touches_hole(_world_global(at), radius)
 	var at: Vector2 = queue.spawn_for(spawns, _standing_wizard_places(room), on_hole, stacked_position)
 	if projectiles != null:
 		# A body stacked beside its spawn may reach a wall or a hole's edge: the nearest clear ground
 		# (the spot itself when it is clear; hub rework HR-H2).
-		at = world.to_local(projectiles.grid().nearest_ground(world.to_global(at), radius))
+		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
 	_stand_enemy(world, data, at, true, elite_card)
 
 
@@ -1562,7 +1570,7 @@ func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> v
 	if mode == MODE_RUN:
 		_scale_for(caller.room)
 	var at_spawns: bool = entry.at == EnemyAdds.At.SPAWNS and not spawns.is_empty()
-	var centre: Vector2 = world.to_local(Actor.place_of(caller))
+	var centre: Vector2 = _world_local(Actor.place_of(caller))
 	var reach: float = caller.hurtbox.outer_radius() if caller.hurtbox != null else caller.wall_radius()
 	var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
 	var radius: float = _body_radius_of(data)
@@ -1573,9 +1581,9 @@ func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> v
 			at = stacked_position(spawns[adds.stood % spawns.size()], adds.stood / spawns.size())
 		else:
 			at = RoomAdds.ring(centre, reach, radius, n, count, slide, turn)
-			if projectiles != null and projectiles.grid().touches_hole(world.to_global(at), radius):
+			if projectiles != null and projectiles.grid().touches_hole(_world_global(at), radius):
 				# A spot on the ring over a hole takes the nearest ground (hub rework HR-H2).
-				at = world.to_local(projectiles.grid().nearest_ground(world.to_global(at), radius))
+				at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
 		# An add spawns in as the room's enemies do (enemy spawning, the owner's question 3).
 		var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true)
 		if add != null:
@@ -1674,15 +1682,33 @@ func _clear_run() -> void:
 func _show_world(new_world: Node2D) -> void:
 	if world_parent != null:
 		world_parent.add_child(new_world)
+		_keep_world_xf(new_world)
 		return
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
 	var old: Node = tree.current_scene
 	tree.root.add_child(new_world)
+	_keep_world_xf(new_world)
 	tree.current_scene = new_world
 	if old != null and old != new_world:
 		_detach(old)
+
+
+## Keeps the world's global transform (`_world_xf`) as it is shown.
+func _keep_world_xf(shown: Node2D) -> void:
+	_world_xf = shown.get_global_transform()
+	_world_inv = _world_xf.affine_inverse()
+
+
+## `at` in the room's pixels carried into the world (`world.to_local`, by the kept transform).
+func _world_local(at: Vector2) -> Vector2:
+	return _world_inv * at
+
+
+## `at` in the world carried into the room's pixels (`world.to_global`, by the kept transform).
+func _world_global(at: Vector2) -> Vector2:
+	return _world_xf * at
 
 
 ## Take a node out of the tree now (so its enemies and wizards stop at once) and free it.
@@ -1869,7 +1895,7 @@ func _kind_of(room: int) -> RoomKind:
 func _on_floor_touched(_caster: int, element: StringName, at: Vector2, radius: float, _tag: int) -> void:
 	if mode != MODE_RUN or state != State.RUNNING or locks.doors() == 0 or world == null:
 		return
-	locks.queue_touch(element, world.to_local(at), radius)
+	locks.queue_touch(element, _world_local(at), radius)
 
 
 ## A piece of the biome was laid (`BiomeWorld.built`): `room_built` for it.
@@ -1944,7 +1970,7 @@ func _open_gate(room: int) -> void:
 		var seat: int = _seat_of(actor)
 		var at: Vector2 = places.player_spawns[seat] if places != null and seat >= 0 and seat < places.player_spawns.size() else middle
 		if projectiles != null:
-			at = world.to_local(projectiles.grid().nearest_ground(world.to_global(at), actor.wall_radius()))
+			at = _world_local(projectiles.grid().nearest_ground(_world_global(at), actor.wall_radius()))
 		actor.set_local_place(at)
 		actor.placed()
 		actor.find_room()
@@ -2124,7 +2150,7 @@ func _reward_spots(room: int) -> PackedVector2Array:
 func _on_ground(spot: Vector2, radius: float) -> Vector2:
 	if projectiles == null or world == null:
 		return spot
-	return world.to_local(projectiles.grid().nearest_ground(world.to_global(spot), radius))
+	return _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
 
 
 ## Room `room` was cleared: each key that drops in it lies at its zone `key`, else its middle, on the
@@ -2142,7 +2168,7 @@ func _drop_keys(room: int) -> void:
 	var spots: PackedVector2Array = SpecialPlaces.key_spots(places, middle, SpecialPlaces.taken_by(_kind_of(room), places, middle), count)
 	if projectiles != null and world != null:
 		for at in spots.size():
-			spots[at] = world.to_local(projectiles.grid().nearest_ground(world.to_global(spots[at]), PORTAL_GROUND * 0.5))
+			spots[at] = _world_local(projectiles.grid().nearest_ground(_world_global(spots[at]), PORTAL_GROUND * 0.5))
 	locks.drop_keys(room, spots)
 
 
@@ -2153,7 +2179,7 @@ func _open_portal_home(room: int) -> void:
 	var zone: Rect2 = places.zone(ZONE_PORTAL) if places != null else Rect2()
 	var middle: Vector2 = zone.get_center() if zone.has_area() else biome.room_rect(room).get_center()
 	if projectiles != null and world != null:
-		middle = world.to_local(projectiles.grid().nearest_ground(world.to_global(middle), PORTAL_GROUND))
+		middle = _world_local(projectiles.grid().nearest_ground(_world_global(middle), PORTAL_GROUND))
 	gates.open_portal(room, middle)
 
 

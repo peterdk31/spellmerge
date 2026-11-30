@@ -19,6 +19,17 @@ extends RefCounted
 ## A listener differing from another only by its binds counts as the same (Godot's bound callables
 ## compare equal whatever they bind): bind nothing, or hear each on its own signal.
 ##
+## **A moment.** A view that reads what is true only as an event is sent (the cast leaving, the
+## spell whose cue it is, where a body stands then: the steps move on before a kept call is made)
+## hears it with a moment, a read of the simulation made as the event is sent:
+##
+##     ViewLater.hear_at(events.cast_left, _on_cast_left, _cast_left_moment)
+##
+## The moment is called with the event's arguments (one Array) and returns an Array of what it
+## read; the listener is called with the event's arguments, then those. A moment is made in the
+## steps, so it reads the simulation only (its services and the bodies' rows), never a view's
+## nodes or state, and changes nothing.
+##
 ## Work on the main thread inside the steps (`TreeLater.on_main`: a world built or taken down) makes
 ## the kept calls first and its own at once, so a listener that reads what the work hands it (the
 ## layout `room_built` names, which Flow strips right after) reads it as it is sent.
@@ -45,16 +56,27 @@ static var _next: int = 0
 var listener: Callable = Callable()
 ## The signal it relays, to let go of it once its listener is gone.
 var heard: Signal = Signal()
+## Its moment (`hear_at`): what is read of the simulation as the signal is sent, handed to the
+## listener after the signal's arguments. Invalid for none.
+var moment: Callable = Callable()
 
 
 ## `callable` hears `sig` as a view: after the tick's steps when sent in them, else at once. Hearing
 ## it twice changes nothing.
 static func hear(sig: Signal, callable: Callable) -> void:
+	hear_at(sig, callable, Callable())
+
+
+## `callable` hears `sig` as `hear` makes it, and also takes what `moment` reads as it is sent
+## (the header, "A moment"): `moment` is called with the signal's arguments as one Array and
+## returns an Array, whose values follow them. Hearing it twice changes nothing.
+static func hear_at(sig: Signal, callable: Callable, moment: Callable) -> void:
 	if _connection_of(sig, callable, true).is_valid():
 		return
 	var relay := ViewLater.new()
 	relay.listener = callable
 	relay.heard = sig
+	relay.moment = moment
 	sig.connect(relay.relay.bind(relay))
 
 
@@ -111,6 +133,8 @@ func relay(...args: Array) -> void:
 		if not heard.is_null() and heard.is_connected(relay.bind(self)):
 			heard.disconnect(relay.bind(self))
 		return
+	if moment.is_valid():
+		args.append_array(moment.call(args) as Array)
 	if not holding:
 		listener.callv(args)
 		return

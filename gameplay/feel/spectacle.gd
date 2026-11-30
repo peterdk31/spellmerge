@@ -964,7 +964,9 @@ func prepare_motes_part(part: Dictionary) -> MotesPart:
 func play_stream_part(part: StreamsScript.Part, cue: CueContextScript) -> void:
 	if projectiles == null or cue.caster < 0:
 		return
-	streams.start(part, cue.caster, cue.tag, cue.ramp, cue.look, cue.tint, projectiles.get_anchor(cue.caster), cue.aim, _clock)
+	# From where its caster was as its event was sent (`CueContext.anchor`), else where it is now.
+	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.get_anchor(cue.caster)
+	streams.start(part, cue.caster, cue.tag, cue.ramp, cue.look, cue.tint, from, cue.aim, _clock)
 
 
 ## A cue's `stream` part read into its typed fields once (`Feel.add_cue_part`'s `prepare`).

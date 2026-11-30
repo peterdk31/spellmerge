@@ -29,12 +29,20 @@ func link(owner: FeelScript) -> void:
 ## A seat cast a spell (`spell_cast`, a seat's own staffs only): its carrier card's `cast_cue` at the
 ## staff tip, in the seat's hat ramp, along its aim (the cast flash, a ring for a ring carrier, the
 ## camera kicked back), from the actor the seat drives.
-func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2) -> void:
+## The actor is the one the seat drove as it cast (`_spell_cast_moment`).
+func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2, actor: int) -> void:
 	if player < 0 or player >= ActorsScript.SEATS:
 		return
-	var table: ActorsScript = feel._actor_table()
-	var actor: int = table.actor_of_seat(player) if table != null else ActorsScript.NONE
 	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
+
+
+## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat
+## drives then.
+func _spell_cast_moment(args: Array) -> Array:
+	var player: int = args[0] as int
+	var table: ActorsScript = feel._actor_table()
+	var known: bool = table != null and player >= 0 and player < ActorsScript.SEATS
+	return [table.actor_of_seat(player) if known else ActorsScript.NONE]
 
 
 ## A cast started winding up (`cast_winding`; docs/milestones/cast-timing.md, T6b): the staff's own
@@ -42,7 +50,8 @@ func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, directio
 ## its carrier card's `wind_cue` (an enemy's telegraph: a lane along the aim, a ring for a cast that
 ## is not aimed), from the staff tip, its size the wind-up's seconds, on the staff tip as it turns.
 ## Only for a caster not on the players' team: a telegraph warns the players (owner, 2026-11-01).
-func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName) -> void:
+## Its caster's body and its lane's landing ring are as it was sent (`_winding_moment`).
+func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: Node2D, place: Vector2, anchor: Vector2, landing: Vector3) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
 	var table: ActorsScript = feel._actor_table()
@@ -54,9 +63,23 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 	# Its flashes sit on the staff tip as it turns (the aim follows the caster through the wind-up).
 	feel._cue_tip = caster
 	feel._cue_wind = staff
+	_job_cues.begin_moment(caster, body, place, anchor)
+	feel._moment_landing = landing
 	_job_cues.play_cue(cue, caster, origin, direction, seconds, tint, look, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
+	_job_cues.end_moment()
 	feel._cue_tip = ActorsScript.NONE
 	feel._cue_wind = -1
+
+
+## The moment of a `cast_winding` (`ViewLater.hear_at`, read as it is sent): its caster's
+## `body_moment`, then the ring its lane shows where the cast sets the caster down
+## (`Spells.carrier_landing`, from the caster's place and aim then; INF without a spell runtime).
+func _winding_moment(args: Array) -> Array:
+	var caster: int = args[0] as int
+	var moment: Array = _job_cues.body_moment(caster)
+	var spells: Node = feel.spells
+	moment.append(spells.call(&"carrier_landing", args[8] as int, caster) as Vector3 if spells != null and spells.has_method(&"carrier_landing") else Vector3.INF)
+	return moment
 
 
 ## An enemy's AI locked its aim on the cast it winds up (`aim_locked`, boss plan OB14): its lane
@@ -75,7 +98,7 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 		return
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
-	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach)
+	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing)
 
 
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its
@@ -124,58 +147,71 @@ func _staff_of_tag(tag: int) -> StaffBase:
 
 ## A cast left its staff (`cast_left`): the staff's own `cast_cue` when it names one (boss plan OB15:
 ## a swat), else the cast's own sounds (`_sound_cast`), from where its caster holds it, along its aim.
-func _on_cast_left(caster: int, staff: int) -> void:
+## The cast, the staff, the aim and the body's place are as it was sent (`_cast_left_moment`).
+func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, origin: Vector2, way: Vector2, place: Vector2) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
 	if spells == null or not spells.has_method(&"staff_of"):
 		return
-	var own: StaffBase = spells.call(&"staff_of", caster, staff) as StaffBase
 	if own == null or not _job_cues._cue_sounds(own.cast_cue):
 		# A staff's cue with no sound of its own (a spitter's acid jet) is a look on the cast's sound.
-		_sound_cast(caster, staff)
+		_sound_cast(caster, staff, cast, origin if origin.is_finite() else place)
 	if own == null or own.cast_cue == &"":
 		return
-	var origin: Vector2 = spells.call(&"aim_origin_of", caster)
-	var way: Vector2 = spells.call(&"aim_of", caster)
 	if not origin.is_finite():
-		var table: ActorsScript = feel._actor_table()
-		var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
-		if body == null:
+		if not place.is_finite():
 			return
-		origin = Actor.place_of(body)
+		origin = place
 	_job_cues.play_cue(own.cast_cue, caster, origin, way if way.is_finite() else Vector2.ZERO)
 
 
-## The sounds of the cast leaving now (`Spells.leaving_cast`) of `caster`, from its staff tip: its
-## carriers' own and its infusions' hints (`cast_sounds.gd`), an enemy's ENEMY_CAST_VOLUME quieter;
-## nothing for a prop's (the world's: its moments are its states' cues).
-func _sound_cast(caster: int, staff: int) -> void:
+## The moment of a `cast_left` (`ViewLater.hear_at`, read as it is sent): the cast leaving
+## (`Spells.leaving_cast`, null at any other time), the staff it left as its caster holds it, the
+## caster's staff tip and aim (`aim_origin_of`, `aim_of`; INF for none) and where its body stands
+## (INF for none).
+func _cast_left_moment(args: Array) -> Array:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
-	if feel._cast_sounds == null or not spells.has_method(&"leaving_cast"):
-		return
-	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast
-	if cast == null:
+	var caster: int = args[0] as int
+	if spells == null or not spells.has_method(&"staff_of"):
+		return [null, null, Vector2.INF, Vector2.INF, Vector2.INF]
+	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells.has_method(&"leaving_cast") else null
+	var own: StaffBase = spells.call(&"staff_of", caster, args[1] as int) as StaffBase
+	var origin: Vector2 = spells.call(&"aim_origin_of", caster) if spells.has_method(&"aim_origin_of") else Vector2.INF
+	var way: Vector2 = spells.call(&"aim_of", caster) if spells.has_method(&"aim_of") else Vector2.INF
+	var table: ActorsScript = feel._actor_table()
+	var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
+	return [cast, own, origin, way, Actor.place_of(body) if body != null else Vector2.INF]
+
+
+## The sounds of the cast `cast` (`Spells.leaving_cast` as it left) of `caster` leaving, from
+## `origin` (its staff tip, else its body; INF for neither): its carriers' own and its infusions'
+## hints (`cast_sounds.gd`), an enemy's ENEMY_CAST_VOLUME quieter; nothing for a prop's (the
+## world's: its moments are its states' cues).
+func _sound_cast(caster: int, staff: int, cast: CompiledCast, origin: Vector2) -> void:
+	if feel._cast_sounds == null or cast == null:
 		return
 	var table: ActorsScript = feel._actor_table()
 	var team: int = table.team_of(caster) if table != null else ActorsScript.TEAM_WIZARDS
 	if team == ActorsScript.TEAM_WORLD:
 		return
-	var origin: Vector2 = spells.call(&"aim_origin_of", caster) if spells.has_method(&"aim_origin_of") else Vector2.INF
-	if not origin.is_finite() and table != null and table.is_open(caster):
-		var body: Node2D = table.node_of(caster) as Node2D
-		origin = Actor.place_of(body) if body != null else Vector2.INF
 	feel._cast_sounds.play(cast, origin, FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0, caster * SpellLimits.STAFFS + staff, feel._clock)
 
 
 ## A move ended (`caster_move_finished`): one a wall stopped (`walled`, boss plan OB12) plays its
 ## staff's `wall_cue` where it stopped (OB15: the broom's crunch).
-func _on_caster_move_finished(_caster: int, _mode: StringName, position: Vector2, tag: int, walled: bool) -> void:
+## Its staff is the one the caster held as it ended (`_move_moment`).
+func _on_caster_move_finished(_caster: int, _mode: StringName, position: Vector2, tag: int, walled: bool, own: StaffBase) -> void:
 	if not walled or not position.is_finite():
 		return
-	var own: StaffBase = _staff_of_tag(tag)
 	if own != null and own.wall_cue != &"":
 		_job_cues.play_cue(own.wall_cue, SpellTag.caster_of(tag), position, Vector2.ZERO, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, tag)
+
+
+## The moment of a `caster_move_finished` (`ViewLater.hear_at`, read as it is sent): the staff
+## its move was cast from, as its caster holds it then (`_staff_of_tag`).
+func _move_moment(args: Array) -> Array:
+	return [_staff_of_tag(args[3] as int)]
 
 
 ## A barrier on an actor changed (combat's `barrier_changed`): the spectacle draws its shell, a

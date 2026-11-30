@@ -71,6 +71,8 @@ func start(part: MotesPartScript, cue: CueContextScript, now: float) -> void:
 	if own.reach >= 0.0:
 		own.reach *= cue.power
 	_cues[slot].copy_from(cue)
+	# It pours on after its event's moment: what it reads of its caster is read as it pours.
+	_cues[slot].anchor = Vector2.INF
 	_cues[slot].power = 1.0
 	_cues[slot].grow = 1.0
 	_from[slot] = now

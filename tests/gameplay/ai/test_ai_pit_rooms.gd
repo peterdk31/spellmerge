@@ -10,8 +10,9 @@ extends "res://tests/support/suite.gd"
 ## walk all the way to touch) starts at the spawn, and the test fails if it does not come within its
 ## reach of the wizard in ten seconds (a far target: in the time its way round takes, `WAY_ROUND`
 ## times its straight walk). It never falls on the way. A new room is covered by its folder.
-# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
-# unit-test-heavy
+# Every room's chases take minutes: the rooms are played in ROOM_PARTS tests, so the runner can
+# play them side by side (tests/README.md).
+# unit-test-shards: 4
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
@@ -46,10 +47,34 @@ func test_the_rooms_with_a_pit_are_found() -> void:
 		check(_spots_round_pits(room).size() >= 2, "%s: a wizard is stood round its pits (%d spots)" % [room.id, _spots_round_pits(room).size()])
 
 
-func test_no_enemy_is_pinned_in_any_room() -> void:
+## How many tests the rooms are dealt over (`_rooms_part`): as many as the file's shards.
+const ROOM_PARTS: int = 4
+
+
+func test_no_enemy_is_pinned_in_any_room_1() -> void:
+	_rooms_part(0)
+
+
+func test_no_enemy_is_pinned_in_any_room_2() -> void:
+	_rooms_part(1)
+
+
+func test_no_enemy_is_pinned_in_any_room_3() -> void:
+	_rooms_part(2)
+
+
+func test_no_enemy_is_pinned_in_any_room_4() -> void:
+	_rooms_part(3)
+
+
+## Every ROOM_PARTS-th room from the `part`-th, in the rooms' order: no enemy is pinned in it.
+func _rooms_part(part: int) -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
-	for room: RoomBase in RoomScan.templates(registry):
+	var rooms: Array[RoomBase] = RoomScan.templates(registry)
+	check(rooms.size() >= ROOM_PARTS, "it finds the rooms (%d)" % rooms.size())
+	for at in range(part, rooms.size(), ROOM_PARTS):
+		var room: RoomBase = rooms[at]
 		var places: RoomPlaces = room.places()
 		var pinned: PackedStringArray = PackedStringArray()
 		var targets: PackedVector2Array = places.player_spawns + _spots_round_pits(room)

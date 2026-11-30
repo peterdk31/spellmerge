@@ -90,7 +90,7 @@ func bind(events: Node, input: InputManagerScript) -> void:
 		_strips[seat].take.bind(input)
 		_strips[seat].take.show_action(seat, TAKE_ACTION)
 	if events != null:
-		events.map_frame_shown.connect(_on_map_frame_shown)
+		ViewLater.hear(events.map_frame_shown, _on_map_frame_shown)
 
 
 ## Seat `seat`'s stage (0 hidden ... STAGES risen; for tests).

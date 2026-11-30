@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.start_stone_changed.connect(show_stone)
+		ViewLater.hear(events.start_stone_changed, show_stone)
 
 
 ## The line for `standing` of `wizards` on the stone, `lit` or not; hidden for no wizards (the hub

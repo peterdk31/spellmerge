@@ -57,8 +57,8 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.boss_shown.connect(show_boss)
-		events.boss_hidden.connect(forget)
+		ViewLater.hear(events.boss_shown, show_boss)
+		ViewLater.hear(events.boss_hidden, forget)
 
 
 ## Show the banner of the boss that entered play (`boss_shown`); one with an intro is kept back.

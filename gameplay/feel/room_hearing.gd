@@ -84,11 +84,11 @@ var _left: PackedByteArray = PackedByteArray()
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.room_built.connect(_on_room_built)
-		events.rooms_cleared.connect(_on_rooms_cleared)
-		events.rooms_opened.connect(_on_rooms_opened)
-		events.rooms_rewards_left.connect(_on_rooms_rewards_left)
-		events.fountain_changed.connect(_on_fountain_changed)
+		ViewLater.hear(events.room_built, _on_room_built)
+		ViewLater.hear(events.rooms_cleared, _on_rooms_cleared)
+		ViewLater.hear(events.rooms_opened, _on_rooms_opened)
+		ViewLater.hear(events.rooms_rewards_left, _on_rooms_rewards_left)
+		ViewLater.hear(events.fountain_changed, _on_fountain_changed)
 
 
 func _on_rooms_cleared(cleared: PackedByteArray, again: bool) -> void:

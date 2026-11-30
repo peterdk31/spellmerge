@@ -42,19 +42,24 @@ static var _gone: Dictionary[Node, bool] = {}
 ## one way a step changes the scene tree in place, for what cannot wait for the steps' end and is no
 ## body's (a whole world built and shown, or taken down: a run's start from the hub's stone and the
 ## party's return to the hub, Flow's `_swap_world`, its only caller). Inside it the steps' holding is
-## lifted (what they had asked for done first), so every change is made at once, as outside them. On one thread (today) it runs at once;
+## lifted (what they had asked for done first, and the views' kept calls made, `ViewLater`), so every
+## change is made, and every view's call, at once, as outside them. On one thread (today) it runs at once;
 ## with the tick on its own thread (perf plan change 4, T4-11) the tick thread hands it to the main
 ## thread and waits, a stall of up to a frame, at those moments only.
 static func on_main(work: Callable) -> Variant:
 	var held: bool = holding
-	# What the steps asked for so far is done first, so the work meets the tree as it would outside
-	# the steps (a body entered in play there is in it, one that left is out of it).
+	var views_held: bool = ViewLater.holding
+	# What the steps told the views so far is heard first, and what they asked of the tree is done,
+	# so the work meets the tree as it would outside the steps (a body entered in play there is in
+	# it, one that left is out of it), and the views hear the work's events at once, in order.
+	ViewLater.run()
 	run()
 	on_main_running = true
 	on_main_calls += 1
 	var result: Variant = work.call()
 	on_main_running = false
 	holding = held
+	ViewLater.holding = views_held
 	return result
 
 

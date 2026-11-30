@@ -23,8 +23,8 @@ var put: int = 0
 
 ## Hear `room_built` on `events` for the rooms' layouts.
 func bind(events: EventsScript) -> void:
-	if events != null and not events.room_built.is_connected(_on_room_built):
-		events.room_built.connect(_on_room_built)
+	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
+		ViewLater.hear(events.room_built, _on_room_built)
 
 
 func _on_room_built(_room_id: StringName, _room: int, layout_root: Node) -> void:

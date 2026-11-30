@@ -48,7 +48,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.ground_item_changed.connect(_on_ground_item_changed)
+		ViewLater.hear(events.ground_item_changed, _on_ground_item_changed)
 
 
 ## How many items it draws (for tests).

@@ -44,8 +44,8 @@ func _init() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.boss_intro_opened.connect(_on_opened)
-		events.boss_intro_closed.connect(_on_closed)
+		ViewLater.hear(events.boss_intro_opened, _on_opened)
+		ViewLater.hear(events.boss_intro_closed, _on_closed)
 
 
 func _process(delta: float) -> void:

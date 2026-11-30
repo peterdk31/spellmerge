@@ -40,7 +40,7 @@ func _init() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.item_picked_up.connect(_on_item_picked_up)
+		ViewLater.hear(events.item_picked_up, _on_item_picked_up)
 
 
 ## The sound a pickup of `kind` plays.

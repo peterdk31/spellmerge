@@ -60,10 +60,10 @@ func _init(z: int) -> void:
 func _ready() -> void:
 	for view in _views:
 		view.registry = registry
-	if events != null and not events.room_built.is_connected(_on_room_built):
-		events.room_built.connect(_on_room_built)
-	if events != null and not events.cover_changed.is_connected(_on_cover_changed):
-		events.cover_changed.connect(_on_cover_changed)
+	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
+		ViewLater.hear(events.room_built, _on_room_built)
+	if events != null and not ViewLater.hears(events.cover_changed, _on_cover_changed):
+		ViewLater.hear(events.cover_changed, _on_cover_changed)
 
 
 ## The first room's view (a row run's room, a biome's start room).

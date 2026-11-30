@@ -45,9 +45,9 @@ func _ready() -> void:
 	rng.randomize()
 	_next_at.resize(Ambience.ACCENTS_MOST)
 	_next_at.fill(INF)
-	if events != null and not events.room_entered.is_connected(_on_room_entered):
-		events.room_entered.connect(_on_room_entered)
-		events.main_menu_requested.connect(_on_main_menu_requested)
+	if events != null and not ViewLater.hears(events.room_entered, _on_room_entered):
+		ViewLater.hear(events.room_entered, _on_room_entered)
+		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
 ## The world's room in play: a biome's first room's for now (connected biomes CB3; each room's own

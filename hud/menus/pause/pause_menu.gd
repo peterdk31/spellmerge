@@ -403,7 +403,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_shake()
 	_load_split()
 	if _events != null:
-		_events.effects_row_changed.connect(_on_effects_row_changed)
+		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
 	_load_effects()
 	_load_numbers()
 	_load_shot_cap()

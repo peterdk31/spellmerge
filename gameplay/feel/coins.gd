@@ -44,7 +44,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.coin_changed.connect(_on_coin_changed)
+		ViewLater.hear(events.coin_changed, _on_coin_changed)
 
 
 ## How many coins it draws, going ones too (for tests).

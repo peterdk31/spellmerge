@@ -77,9 +77,9 @@ func _ready() -> void:
 func bind(events: EventsScript) -> void:
 	if events == null:
 		return
-	events.shelf_changed.connect(_on_shelf_changed)
-	events.fountain_changed.connect(_on_fountain_changed)
-	events.key_shown.connect(_on_key_shown)
+	ViewLater.hear(events.shelf_changed, _on_shelf_changed)
+	ViewLater.hear(events.fountain_changed, _on_fountain_changed)
+	ViewLater.hear(events.key_shown, _on_key_shown)
 
 
 ## How many shelf items, pools and keys it draws, going ones too (for tests).

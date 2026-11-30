@@ -189,7 +189,7 @@ func test_an_unmirrored_room_keeps_its_baked_art() -> void:
 			check(_line_nodes(ground) == lines, "%s: its rims and drips are the baked scene's own" % room.id)
 			layout.free()
 		check_equal(part.drawn, 0, "no unmirrored room was drawn (native %s)" % native)
-		events.room_built.disconnect(part._on_room_built)
+		ViewLater.unhear(events.room_built, part._on_room_built)
 
 
 ## `layout` placed mirrored left to right, as a biome lays a piece (`GroundShape.MIRROR_META`).

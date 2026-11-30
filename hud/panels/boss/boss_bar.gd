@@ -77,9 +77,9 @@ func _init() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.boss_shown.connect(show_boss)
-		events.boss_health_changed.connect(set_health)
-		events.boss_hidden.connect(hide_boss)
+		ViewLater.hear(events.boss_shown, show_boss)
+		ViewLater.hear(events.boss_health_changed, set_health)
+		ViewLater.hear(events.boss_hidden, hide_boss)
 
 
 ## The boss `actor` entered play (`boss_shown`); with an intro it is held until `release`.

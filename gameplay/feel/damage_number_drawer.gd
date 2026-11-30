@@ -108,8 +108,8 @@ func _ready() -> void:
 	# The plain size's sheet before the first hit, so its first number has its glyphs.
 	_sheet_of(FONT_SIZE)
 	if events != null:
-		events.damage_number_shown.connect(show_number)
-		events.damage_numbers_changed.connect(set_shown)
+		ViewLater.hear(events.damage_number_shown, show_number)
+		ViewLater.hear(events.damage_numbers_changed, set_shown)
 
 
 ## Show or hide every number (the setting). Hiding ends the numbers showing.

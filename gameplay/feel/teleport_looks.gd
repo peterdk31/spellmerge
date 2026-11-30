@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func bind(events: Node) -> void:
 	if events != null:
-		events.wizard_teleported.connect(_on_wizard_teleported)
+		ViewLater.hear(events.wizard_teleported, _on_wizard_teleported)
 
 
 func _on_wizard_teleported(seat: int, from: Vector2, _to: Vector2) -> void:

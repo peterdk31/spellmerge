@@ -206,6 +206,8 @@ func step_physics() -> int:
 
 ## One tick of `delta` seconds (the game's is always DT), in the written order (see the class doc).
 func run(delta: float) -> void:
+	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
+	ViewLater.holding = true
 	# The frames run in every tick, stopped and held too (a command still arrives then).
 	var ticks_frames: bool = frames != null and frames.auto_tick
 	if ticks_frames:
@@ -222,6 +224,8 @@ func run(delta: float) -> void:
 		_run_steps(delta, stopped)
 	if (stopped or held) and ticks_frames:
 		frames.stood()
+	# A tick held or stopped without steps: what it told is heard now.
+	ViewLater.run()
 	sim.tick += 1
 	ticked.emit()
 
@@ -250,6 +254,9 @@ func _run_steps(delta: float, stopped: bool) -> void:
 			step_profile[i] += int(profile_clock.call()) - since
 	Actor.views_later = false
 	Sim.stepping = null
+	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
+	# changes and the bodies' places: they meet the nodes as the steps left them.
+	ViewLater.run()
 	# The tree's changes the steps asked for (perf plan change 4, core/sim/tree_later.gd).
 	TreeLater.run()
 	if actors != null:

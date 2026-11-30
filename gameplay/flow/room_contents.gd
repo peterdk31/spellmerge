@@ -86,11 +86,11 @@ func stand_more(world: Node2D, places: RoomPlaces, registry: RegistryScript, ene
 
 ## Stand the placed enemies of `places` in `world` now (a biome's room entered, its other placements
 ## stood with the world: `stand_more`), each in a slot of its own; the bodies stood.
-func stand_enemies(world: Node2D, places: RoomPlaces) -> Array[Node]:
+func stand_enemies(world: Node2D, places: RoomPlaces, services: ActorServices = null) -> Array[Node]:
 	var stood: Array[Node] = []
 	for i in places.placed.size():
 		if places.placed[i] is EnemyBase:
-			var body: Node = _stand(world, places, i)
+			var body: Node = _stand(world, places, i, services)
 			bodies.append(body)
 			if body != null:
 				stood.append(body)
@@ -169,12 +169,17 @@ func clear() -> void:
 	problems.clear()
 
 
-func _stand(world: Node2D, places: RoomPlaces, i: int) -> Node:
+func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices = null) -> Node:
 	var body: Node2D = make_body(places.placed[i])
 	if body == null:
 		return null
 	body.position = places.placed_at[i]
-	world.add_child(body)
+	var actor := body as Actor
+	if actor != null:
+		# In play at once; in the tick's steps its node joins the world after them (perf plan change 4).
+		actor.enter_play(world, services)
+	else:
+		world.add_child(body)
 	_check_ground(body, places)
 	return body
 

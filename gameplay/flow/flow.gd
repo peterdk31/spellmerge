@@ -1143,10 +1143,13 @@ func _on_player_left(player: int) -> void:
 		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
-	var parent: Node = wizard.get_parent()
-	if parent != null:
-		parent.remove_child(wizard)
-	wizard.queue_free()
+	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
+	var body_left := wizard as Actor
+	if body_left != null:
+		body_left.leave_play()
+	else:
+		TreeLater.remove(wizard)
+	TreeLater.free_node(wizard)
 	_count_players()
 	_count_stone()
 	# Nobody is left to press A, and Flow does not step while the intro stops the game.
@@ -1388,16 +1391,24 @@ func bag_for_mode() -> Dictionary:
 ## `PlayerController.seat_loadout`), or with none the mode's staffs, start cards and bag.
 func _add_wizard(parent: Node2D, room: RoomBase, index: int, at: Vector2 = Vector2.INF, loadout: PlayerLoadout = null) -> void:
 	var wizard := _wizard_scene.instantiate() as Actor
+	var seated: PlayerController = null
 	if loadout != null:
-		PlayerScript.seat_loadout(wizard, index, loadout, registry)
+		seated = PlayerScript.seat_loadout(wizard, index, loadout, registry)
 	else:
-		PlayerScript.seat_wizard(wizard, index, null, start_cards_for_mode().duplicate(true), staffs_for_mode(), bag_for_mode())
+		seated = PlayerScript.seat_wizard(wizard, index, null, start_cards_for_mode().duplicate(true), staffs_for_mode(), bag_for_mode())
+	if seated != null and TreeLater.holding:
+		# Entering play in the tick's steps, out of the tree, its controller finds no service itself.
+		if seated.frames == null:
+			seated.frames = frames
+		if seated.registry == null:
+			seated.registry = registry
 	if at != Vector2.INF:
 		wizard.position = at
 	elif index < _places.player_spawns.size():
 		wizard.position = _places.player_spawns[index]
-	# Its hurtbox registers it with Combat when it enters the tree.
-	parent.add_child(wizard)
+	# In play at once (its hurtbox registers it with Combat); in the tick's steps its node joins
+	# `parent` after them (perf plan change 4).
+	wizard.enter_play(parent, _actor_services())
 	_wizards.append(wizard)
 
 
@@ -1998,7 +2009,7 @@ func _enter_biome_room(room: int) -> void:
 		# Its placed enemies (a dummy, a stand-in) stand now, as the party first comes (connected
 		# biomes CB8); the start room's stood with the world.
 		contents.problems.clear()
-		contents.stand_enemies(world, biome.room_places(room))
+		contents.stand_enemies(world, biome.room_places(room), _actor_services())
 		for problem in contents.problems:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:

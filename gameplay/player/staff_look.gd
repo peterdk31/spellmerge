@@ -119,9 +119,7 @@ var _shadow: Node2D = null
 ## The hammer, drawn over the sprite (made at setup; shown while its pose channel is above 0), and
 ## how far the staff was a hammer and how big when last drawn (x, y: what `contact_position` reads,
 ## as `tip_position` reads the sprite as last stepped).
-var _hammer: Node2D = null
-## The hammer size its square was last drawn for (`_draw_hammer`): drawn again when it changes.
-var _hammer_extent: float = 1.0
+var _hammer: StaffHammer = null
 var _drawn_hammer: Vector2 = Vector2(0.0, 1.0)
 ## The staff whose head and personality show (-1 before the first step), and the time hovered.
 var _shown: int = -1
@@ -167,17 +165,7 @@ func setup(owner_actor: Actor) -> void:
 		actor.add_child(_shadow)
 		actor.move_child(_shadow, _sprite.get_index() if _sprite != null else 0)
 	if _hammer == null and _sprite != null:
-		_hammer = Node2D.new()
-		_hammer.name = "Hammer"
-		_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var material := ShaderMaterial.new()
-		material.shader = HAMMER_SHADER
-		material.set_shader_parameter(&"hammer_half_thick", HAMMER_HALF_THICK)
-		material.set_shader_parameter(&"hammer_half_long", HAMMER_HALF_LONG)
-		material.set_shader_parameter(&"hammer_back", HAMMER_BACK)
-		_hammer.material = material
-		_hammer.draw.connect(_draw_hammer)
-		_hammer.visible = false
+		_hammer = StaffHammer.new()
 		actor.add_child(_hammer)
 		actor.move_child(_hammer, _sprite.get_index() + 1)
 	_shown = -1
@@ -370,11 +358,16 @@ func tip_position() -> Vector2:
 ## The tip from the grip in the sprite's own frame (before its stretch and lean): `reach` along
 ## column `column`.
 func _tip_from_grip(column: int) -> Vector2:
-	return Vector2.RIGHT.rotated(column * TAU / DIRECTIONS) * actor.reach()
+	return tip_of(column, actor.reach())
+
+
+## The tip from the grip of a staff `reach` long showing column `column` of its head sheet.
+static func tip_of(column: int, reach: float) -> Vector2:
+	return Vector2.RIGHT.rotated(column * TAU / DIRECTIONS) * reach
 
 
 ## The body at `at`, moved its animation's `land` of the way to where the drawn point that strikes
-## (`_contact_from_grip`: the tip, or the hammer head's lowest corner) lies on the point its carrier
+## (`StaffHammer.contact`: the tip, or the hammer head's lowest corner) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:
@@ -383,7 +376,7 @@ func _landed(at: Vector2) -> Vector2:
 	if land <= 0.0:
 		return at
 	_drawn_hammer = Vector2(_hammer_amount(poses), _hammer_size(poses))
-	var onto: Vector2 = actor.hand_offset + poses.staff_land_point(actor.id) - _contact_from_grip(_tip_from_grip(direction()) * pose_scale(), _drawn_hammer)
+	var onto: Vector2 = actor.hand_offset + poses.staff_land_point(actor.id) - StaffHammer.contact(_tip_from_grip(direction()) * pose_scale(), _drawn_hammer)
 	return at.lerp(onto, land).round()
 
 
@@ -395,36 +388,7 @@ func contact_position() -> Vector2:
 	if _sprite == null:
 		return tip_position()
 	var tip: Vector2 = _tip_from_grip(_sprite.frame_coords.x) * _sprite_stretch()
-	return tip_position() + (_contact_from_grip(tip, _drawn_hammer) - tip).rotated(_sprite.global_rotation)
-
-
-## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
-## and the hammer `hammer` (x how far the staff is one, y its size): the tip, moved toward the
-## hammer head's lowest corner as far as the staff is a hammer.
-func _contact_from_grip(tip: Vector2, hammer: Vector2) -> Vector2:
-	if hammer.x <= 0.0:
-		return tip
-	return tip + _hammer_bottom(tip, hammer.y) * hammer.x
-
-
-## From the drawn tip `tip` (from the grip) to the lowest corner on the screen of a whole hammer head
-## of size `size` on it (its shape as its shader draws it, at rest).
-func _hammer_bottom(tip: Vector2, size: float) -> Vector2:
-	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
-	var across: Vector2 = Vector2(-dir.y, dir.x)
-	var thick: float = floorf(HAMMER_HALF_THICK * size + 0.5)
-	var long: float = floorf(HAMMER_HALF_LONG * size + 0.5)
-	var down: Vector2 = _hammer_down(dir)
-	return dir * (thick - HAMMER_BACK) + across * down.x * long + dir * down.y * thick
-
-
-## Which corner of the head is lowest on the screen, for a staff pointing along `dir`: x the end of
-## its length (1 along its `across`, -1 the other), y the face along the staff (1 the tip's, -1 the
-## back, 0 for a staff lying flat across the screen, whose two faces are as low).
-static func _hammer_down(dir: Vector2) -> Vector2:
-	var across: Vector2 = Vector2(-dir.y, dir.x)
-	var along: float = 0.0 if absf(dir.y) < 0.05 else signf(dir.y)
-	return Vector2(1.0 if across.y >= 0.0 else -1.0, along)
+	return tip_position() + (StaffHammer.contact(tip, _drawn_hammer) - tip).rotated(_sprite.global_rotation)
 
 
 ## How far (0 to 1) the staff is a hammer now: its animation's `hammer` channel, none while it plays
@@ -446,38 +410,17 @@ func _place_hammer(dir: Vector2 = UNREAD) -> void:
 	var poses: StaffPoses = actor.spells.poses() if actor.spells != null else null
 	var amount: float = _hammer_amount(poses, dir)
 	_drawn_hammer = Vector2(amount, _hammer_size(poses))
-	_hammer.visible = amount > 0.0
 	if amount <= 0.0:
+		_hammer.visible = false
 		return
-	# Its square as big as it is, so a hammer of many bigger cards is never cut off.
-	if _drawn_hammer.y != _hammer_extent:
-		_hammer_extent = _drawn_hammer.y
-		_hammer.queue_redraw()
-	# On the drawn tip as the staff is stretched, squashed and leaned, but never itself scaled: its
-	# head smushes by its own rule (`hammer_squash`), not the sprite's squash along a screen axis.
-	_hammer.position = _sprite.position
-	_hammer.rotation = _sprite.rotation
+	# On the drawn tip as the staff is stretched, squashed and leaned.
 	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch()
 	var tint: Color = poses.staff_glow_tint(actor.id)
 	var colour: Color = light_color() if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
-	var material := _hammer.material as ShaderMaterial
-	material.set_shader_parameter(&"hammer", amount)
-	material.set_shader_parameter(&"hammer_size", _hammer_size(poses))
 	# Its head smushes while the staff is squashed as it lands (a negative stretch with `land`: a
 	# slam's landing), not by a crouch while it is raised.
-	material.set_shader_parameter(&"hammer_squash", maxf(-poses.staff_stretch(actor.id), 0.0) * poses.staff_land(actor.id))
-	var way: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
-	material.set_shader_parameter(&"hammer_dir", way)
-	# Its smush keeps its lowest corner, the one that hit the ground, where it is.
-	material.set_shader_parameter(&"hammer_down", _hammer_down(way))
-	material.set_shader_parameter(&"hammer_reach", tip.length())
-	material.set_shader_parameter(&"glow_color", colour)
-	material.set_shader_parameter(&"hammer_glow", poses.staff_glow(actor.id))
-	# Every infusion on its spell shows, one in each of its bands (the owner, 2026-11-08: as a beam's
-	# several infusions show).
-	var infusions: PackedColorArray = poses.staff_infusions(actor.id)
-	material.set_shader_parameter(&"hammer_infusions", infusions)
-	material.set_shader_parameter(&"hammer_infusion_count", mini(infusions.size(), HAMMER_INFUSIONS_MOST))
+	var squash: float = maxf(-poses.staff_stretch(actor.id), 0.0) * poses.staff_land(actor.id)
+	_hammer.show_on(_sprite, tip, amount, _drawn_hammer.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
 
 
 ## How big the hammer is drawn now: as many times its size as its cards grew the spell, at least 1.
@@ -494,16 +437,10 @@ func hammer_node() -> Node2D:
 	return _hammer
 
 
-## The square the hammer's shader draws in, round the grip: HAMMER_EXTENT each way times its size.
-func _draw_hammer() -> void:
-	var extent: float = HAMMER_EXTENT * _hammer_extent
-	_hammer.draw_rect(Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0), Color.WHITE)
-
-
-## The size of the square the hammer is drawn in (its `_draw_hammer`; for tests): HAMMER_EXTENT each
-## way times this.
+## The size of the square the hammer is drawn in (`StaffHammer.extent`; for tests): HAMMER_EXTENT
+## each way times this.
 func hammer_extent() -> float:
-	return _hammer_extent
+	return _hammer.extent() if _hammer != null else 1.0
 
 
 ## Show or hide the invulnerable look when the state changes; while it shows, the closing ring is

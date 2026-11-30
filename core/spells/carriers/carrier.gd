@@ -85,6 +85,21 @@ func poses_itself() -> bool:
 	return false
 
 
+## Adds to `view` a stand-in for each of its live rows no staff holds (`StandInView`: one that
+## `poses_itself`, cast by a point or a shot, which winds up on its own for `StaffPoses.stand_in_wind`).
+## The others keep none.
+func add_stand_ins(_view: StandInView) -> void:
+	pass
+
+
+## True when the caster `caster` of a launch by `actor` is no body (a point or a shot: a Penta copy
+## on its ring, a payload), so a carrier that `poses_itself` has no staff to play its animation and a
+## stand-in does (`add_stand_ins`). A body that is not the actor's own (a decoy) holds it as it did:
+## it is drawn already and has no staff.
+static func stood_in(caster: int, actor: int) -> bool:
+	return SpellRuntime.body_of(caster, actor) < 0
+
+
 ## Where it runs among the carriers each step (`step`) and when they are ended or cleared: lower
 ## first, then by id. A dash strikes before beams, swings and slams hit (the order the runtime had
 ## before carriers had their own scripts); the others keep no rows that meet.

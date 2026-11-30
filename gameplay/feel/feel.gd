@@ -101,6 +101,7 @@ const BirthsScript := preload("res://gameplay/feel/births.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
+const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
@@ -528,6 +529,9 @@ var _beam_unions: Dictionary = {}
 var _carrier_card_looks: Dictionary = {}
 ## The swings' trails (`swing_trails.gd`, melee I4), drawn from `Spells`' live swings every frame.
 var _swing_trails: SwingTrailsScript = null
+## The stand-ins of swings and slams no staff holds (`stand_ins.gd`), drawn from what `Spells` says
+## is live every frame.
+var _stand_ins: StandInsScript = null
 ## The Pulses' rings (`pulse_rings.gd`, props W9a): motes along each live ring's edge, every frame,
 ## from one typed read of them (`CarrierPulse.read_view` into `_pulse_view`, refilled each frame).
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
@@ -949,6 +953,8 @@ func _ready() -> void:
 		_live_paths.append(_job_beams._make_beam_path())
 	_swing_trails = SwingTrailsScript.new(FeelBeams.swing_mesh())
 	add_child(_swing_trails)
+	_stand_ins = StandInsScript.new(SHOWN_BEAM_Z)
+	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
 	_ground_layout = GroundLayoutScript.new()
@@ -1303,6 +1309,8 @@ func step(real_delta: float) -> void:
 	_profile_mark(1)
 	if _swing_trails != null:
 		_swing_trails.step(spells.call("carrier", &"swing") if spells != null and spells.has_method("carrier") else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of)
+	if _stand_ins != null:
+		_stand_ins.step(spells as SpellRuntime if spells is SpellRuntime else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		var rings: CarrierPulse = CarrierPulse.of(spells as SpellRuntime) if spells is SpellRuntime else null
 		if rings != null:
@@ -1519,6 +1527,11 @@ static func swing_mesh() -> ArrayMesh:
 ## The swing trails (for tests).
 func swing_trails() -> SwingTrailsScript:
 	return _swing_trails
+
+
+## The stand-ins of swings and slams no staff holds (for tests).
+func stand_ins() -> StandInsScript:
+	return _stand_ins
 
 
 ## The flash kind `id` (content/flashes), or null.

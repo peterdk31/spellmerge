@@ -355,6 +355,18 @@ them, a white cross on each tip and a red ring on each point struck. A card asks
 found because it lands. While a hit holds the caster (a local stop), the body shows the moment of
 the hit, not the step before (`Actor.step`).
 
+### A carrier no staff holds: its stand-in
+
+A carrier that plays its own staff animation (`poses_itself`: a swing, a slam) may be cast by no
+body: by a point or a shot (`Carrier.stood_in`: a Penta copy on its ring, a payload). Then it winds
+up on its own before it strikes, for the wind-up its animation is timed for
+(`StaffPoses.stand_in_wind`), and tells the looks of a stand-in (`add_stand_ins`, into a
+`StandInView`: where it is held, whose body, the animation's numbers now, the point it strikes).
+Feel draws it (`gameplay/feel/stand_ins.gd`): a copy of the caster's body as a decoy's, playing the
+animation with the same maths as the wizard's own look. It is only drawn: no body, no state. A new
+carrier that poses itself does the same three things: its wind-up from `stand_in_wind` where
+`stood_in`, `add_stand_ins` from its rows, nothing else (the owner, 2026-11-30; docs/DECISIONS.md).
+
 ### Fields: circles that catch shots and let them go
 
 A field (`field.gd`, docs/milestones/field.md) is a still shot of the projectile manager that hits

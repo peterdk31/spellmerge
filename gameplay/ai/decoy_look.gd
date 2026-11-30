@@ -5,6 +5,10 @@ extends ActorLook
 ## colour with a glow (`tint`), so it never reads as a second wizard; never see-through (the glow
 ## look, 2026-10-27). A copy of a living staff (a head sheet of `StaffLook.DIRECTIONS` columns)
 ## turns to the way the decoy aims, as the staff it copies does.
+##
+## The same copy, with no actor, is the stand-in of a swing or slam no staff holds (Feel's
+## `stand_ins.gd`): it is never set up or stepped there, and shows itself through `dissolve` and
+## `glow`.
 
 ## How far the copy has fallen apart (`shot_sprite.gdshader`'s dissolve) and how bright its glow is.
 const DISSOLVE: float = 0.3
@@ -47,6 +51,19 @@ func _material() -> ShaderMaterial:
 func tint(colour: Color) -> void:
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve_color", colour)
 	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve_color", colour)
+
+
+## How far the copy has fallen apart: DISSOLVE as a decoy stands, 1 gone (a stand-in comes and
+## goes by it, pixel by pixel).
+func dissolve(amount: float) -> void:
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
+	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
+
+
+## How bright the copy's glow is: GLOW as a decoy stands.
+func glow(amount: float) -> void:
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"sprite_glow", amount)
+	(hat.material as ShaderMaterial).set_shader_parameter(&"sprite_glow", amount)
 
 
 ## Look like `body` does now (its `Sprite`, and a `Sprite/Hat` if it has one); plain when it has

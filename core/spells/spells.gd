@@ -1065,7 +1065,7 @@ func is_holding(actor: int, staff: int) -> bool:
 ## none). A held swing still winds up every time.
 ##
 ## `walk` is the way the caster's body walks (zero when it stands): a move it casts itself (a dash,
-## a teleport: MOVES_CASTER) takes that way in place of `direction` (`CarrierMove`; staffs A6a, kept
+## a teleport: `CarrierTraits.MOVEMENT`) takes that way in place of `direction` (`CarrierMove`; staffs A6a, kept
 ## by the owner in R4 F1, teleport too since 2026-11-08).
 func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	return _job_casts.cast_staff(actor, staff, origin, direction, mana, walk)

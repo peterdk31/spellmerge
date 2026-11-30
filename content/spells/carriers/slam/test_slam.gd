@@ -273,7 +273,7 @@ func test_a_bigger_slam_tells_its_look_how_much_it_grew() -> void:
 
 func test_its_staff_lands_its_tip_on_the_impact_short_of_a_wall() -> void:
 	# The card's strike keys `land` the staff (StaffLook puts the drawn tip on the point struck),
-	# and the slam strikes a point (`STRIKES_POINT`): `ray_length` along the locked aim, short of a wall.
+	# and the slam strikes a point (`Carrier.strikes_point`): `ray_length` along the locked aim, short of a wall.
 	var arena := ArenaScript.new(root)
 	arena.install_cards(0, 0, ["slam"])
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)

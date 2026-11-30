@@ -59,7 +59,7 @@ func _compile(cards: Array[StringName]) -> CompiledStaff:
 func _expected(event: int, carrier: StringName) -> bool:
 	match event:
 		E.HURT:
-			# Nor on a leap: in the air nothing hurts what it moves (`OUT_OF_REACH`, owner 2026-11-30).
+			# Nor on a leap: in the air nothing hurts what it moves (`CarrierTraits.AIRBORNE`, owner 2026-11-30).
 			return not AT_ONCE.has(carrier) and carrier != &"leap"
 		E.TIMER, E.RECAST, E.NEAR, E.ANY_CAST:
 			return not AT_ONCE.has(carrier)

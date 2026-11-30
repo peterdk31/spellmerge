@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Penta (ModifierBase.Behaviour.PENTA; docs/milestones/portal.md, "Penta"): the carrier cast five
 ## times from a ring round its caster (the wizard, or the point or shot casting a payload), all
 ## aimed in at it; it reads no other card (homing steers each copy, as anywhere); more cards add
-## copies; wasted where nothing leaves from a point (a dash, a swing).
+## copies; wasted only where the carrier moves its caster (a dash, a teleport, a leap).
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 
@@ -277,11 +277,57 @@ func test_a_short_carrier_rings_within_its_reach() -> void:
 	check(_arena.was_given(imp, &"chill"), "five novas round the hit close over the imp in the middle")
 
 
-func test_wasted_where_nothing_leaves_from_a_point() -> void:
+func test_wasted_only_where_it_moves_its_caster() -> void:
 	_arena = ArenaScript.new(root)
-	for carrier: String in ["dash", "teleport", "swing", "slam"]:
+	for carrier: String in ["dash", "teleport", "leap"]:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(built.wasted.has(0), "penta does nothing on a %s" % carrier)
-	for carrier: String in ["bolt", "beam", "rune", "wall", "decoy", "familiar", "swap", "portal"]:
+	# A swing and a slam too (the owner, 2026-11-30): each copy strikes from its point of the ring.
+	for carrier: String in ["bolt", "beam", "rune", "wall", "decoy", "familiar", "swap", "portal", "swing", "slam"]:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(not built.wasted.has(0), "penta works on a %s" % carrier)
+
+
+## The most swings and slams out at once in the second after one cast of `cards`.
+func _strikes_out(cards: Array) -> int:
+	_arena = ArenaScript.new(root)
+	_arena.add_guard(0, Vector2.ZERO)
+	_arena.install_cards(0, 0, cards)
+	check(_arena.cast(0, 0), "cast %s" % str(cards))
+	var most: int = 0
+	for n in 60:
+		most = maxi(most, CarrierSwing.of(_arena.spells).swing_count() + CarrierSlam.of(_arena.spells).slam_count())
+		_arena.run(1.0 / 60.0)
+	_arena.free_all()
+	_arena = null
+	return most
+
+
+## The owner, 2026-11-30: Penta works on a swing and a slam, as on any carrier that does not move
+## its caster: five strike, each from its point of the ring.
+func test_a_swing_and_a_slam_strike_from_each_point_of_the_ring() -> void:
+	for carrier: String in ["swing", "slam"]:
+		check_equal(_strikes_out([carrier]), 1, "one %s without it" % carrier)
+		check_equal(_strikes_out(["penta", carrier]), 5, "five of them with it")
+
+
+## Health the caster lost to one cast of `cards`.
+func _caster_lost(cards: Array) -> int:
+	_arena = ArenaScript.new(root)
+	var guard: Node2D = _arena.add_guard(0, Vector2.ZERO)
+	_arena.install_cards(0, 0, cards)
+	check(_arena.cast(0, 0), "cast %s" % str(cards))
+	_arena.run(2.0)
+	var lost: int = _arena.lost(guard)
+	_arena.free_all()
+	_arena = null
+	return lost
+
+
+## The owner, 2026-11-30: Penta's rule holds on a swing and a slam too. Each copy is cast by its
+## point of the ring and aims in at the caster, so it hits them ("even if it is the player"),
+## though a swing or a slam of their own hand never does.
+func test_a_ring_of_swings_or_slams_hits_its_caster() -> void:
+	for carrier: String in ["swing", "slam"]:
+		check_equal(_caster_lost([carrier]), 0, "a %s of their own spares the caster" % carrier)
+		check(_caster_lost(["penta", carrier]) > 0, "a ring of them, aimed in, hits the caster")

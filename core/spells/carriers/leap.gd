@@ -8,9 +8,9 @@ extends CarrierMove
 ## there. With homing it lands on a target instead, at its edge, as a homing teleport does
 ## (`CarrierMove._aim_at_target`). Where it lands it strikes every body within its `radius` once,
 ## outward, but the one that jumped (melee, `CarrierKit.spared`); then its `blast` and `on expire` go
-## off, cast by what jumped (`CasterMoves.end`). It meets no shot (not `MEETS_SHOTS`: nothing
+## off, cast by what jumped (`CasterMoves.end`). It meets no shot (not a `CarrierTraits.GUARD`: nothing
 ## reaches what is in the air, so a shield, a deflect and `on block` do nothing on it), and `on hurt`
-## hears nothing on it (`OUT_OF_REACH`).
+## hears nothing on it (`CarrierTraits.AIRBORNE`).
 ##
 ## It keeps no rows: the move is its body's (or its shot's), and its end point is `CasterMoves`'.
 
@@ -20,7 +20,19 @@ func id() -> StringName:
 
 
 func traits() -> int:
-	return HITS | LASTS | REACHES | STEERS | INSTANT_HOMING | SPEED | HOLDS_STAFF | MOVES_CASTER | MELEE | OUT_OF_REACH
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.MOVEMENT | CarrierTraits.ATTACHED | CarrierTraits.AIRBORNE
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED
+
+
+func homes_at_once() -> bool:
+	return true
+
+
+func holds_staff() -> bool:
+	return true
 
 
 func required_fields() -> Dictionary:

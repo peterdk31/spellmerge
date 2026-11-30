@@ -216,7 +216,7 @@ func _holds(spell: CompiledSpell, tag: int) -> bool:
 ## True when a held `spell` is cast again rather than kept on: a swing is over at once, so while
 ## held it is cast anew every wind-up and lifetime (it sweeps back), until switched off. Its hold ends only then, not between two of them.
 static func _repeats(spell: CompiledSpell) -> bool:
-	return spell != null and spell.has_trait(Carrier.REPEATS_HELD)
+	return spell != null and spell.has_trait(CarrierTraits.REPEATING)
 
 
 ## A sustained (`hold`) carrier made shots: it stays on and its staff reserves the mana of the

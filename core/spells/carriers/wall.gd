@@ -14,7 +14,19 @@ func look_drawer() -> int:
 
 
 func traits() -> int:
-	return STAYS | HITS | LASTS | REACHES | GUARDS | STEERS | SPEED | SHOTS | MEETS_SHOTS | BLOCKS | CASTS_FROM_SHOT
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func blocks_shots() -> bool:
+	return true
 
 
 ## Wall (rules R4 F6): one solid still shot centred its `ray_length` (or `SpellLimits.WALL_REACH`)

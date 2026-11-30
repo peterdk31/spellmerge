@@ -57,7 +57,23 @@ static func of(spells: SpellRuntime) -> CarrierSlam:
 
 
 func traits() -> int:
-	return HITS | REACHES | GUARDS | SPEED | SHOTS | SPREAD | OWN_POSE | MEETS_SHOTS | STRIKES_POINT | MELEE
+	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func poses_itself() -> bool:
+	return true
+
+
+func strikes_point() -> bool:
+	return true
 
 
 func step_order() -> int:
@@ -91,7 +107,7 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 ## knockback throws it outward; the body that slams is spared (it never leaves it), any other is hit. Its hits carry
 ## payloads and chains as a beam's do, and a shield or deflect works on the shots in its ring. Its
 ## `blast` and `on expire` happen at the impact when the ring is done. `carrier_shown` tells looks of
-## the impact (`slam`), the point it strikes (`STRIKES_POINT`): its staff animation's `land` puts the
+## the impact (`slam`), the point it strikes (`strikes_point`): its staff animation's `land` puts the
 ## staff's tip there, told again at the impact (`StaffPoses.land_at`) in case its hand moved.
 ## Returns false when it could not start (no direction). `caster` and `caster_seq` are who casts it (`Spells._caster`:
 ## the wizard, a point or a shot), `echoed` whether it is an echo's firing (half damage).

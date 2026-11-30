@@ -32,7 +32,19 @@ func look_drawer() -> int:
 
 
 func traits() -> int:
-	return STAYS | HITS | LASTS | REACHES | GUARDS | STEERS | SPEED | SHOTS | SPREAD | OUTWARD | MEETS_SHOTS | CASTS_FROM_SHOT
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func payload_outward() -> bool:
+	return true
 
 
 ## After the shots (the projectile manager's) and the other rows: a tick only clears what a pool

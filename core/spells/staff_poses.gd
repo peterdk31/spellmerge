@@ -133,11 +133,11 @@ func started_at(actor: int) -> float:
 	return _pose_start[actor]
 
 
-## How long `spell`'s strike lasts for its staff animation (`CarrierCard.staff_pose`): the working time
+## How long the strike of a spell of `carrier` lasts for its staff animation (`CarrierCard.staff_pose`): the working time
 ## of a carrier the staff keeps working (a beam's or dash's `lifetime`, a held one's until its
 ## last shot ends); none for one that leaves the staff (a bolt, a rune, an orbit).
-static func strike_of(spell: CompiledSpell, lifetime: float) -> float:
-	return maxf(lifetime, 0.0) if spell.has_trait(Carrier.HOLDS_STAFF) else 0.0
+static func strike_of(carrier: Carrier, lifetime: float) -> float:
+	return maxf(lifetime, 0.0) if carrier.holds_staff() else 0.0
 
 
 ## Starts `actor`'s staff animation for `spell` (its `staff_pose`, cast with `tag`) now: `wind` and

@@ -6,7 +6,7 @@ extends CarrierEntity
 ## itself: only a blast carries hit cards and infusions. It is a regular actor (owner, 2026-11-06):
 ## its shield is a barrier on its body for its life, and its deflect turns the shots round it once,
 ## as it appears, as on a caster (`_body_made`). What its triggers fire is cast from its body, and a
-## payload's Pulse is round it (`CASTS_FROM_BODY`, `CarrierPulse`).
+## payload's Pulse is round it (`CarrierPulse`).
 
 
 func id() -> StringName:
@@ -21,7 +21,11 @@ static func of(spells: SpellRuntime) -> CarrierDecoy:
 
 
 func traits() -> int:
-	return LASTS | STEERS | SHOTS | SPREAD | MEETS_SHOTS | SPAWNS | CASTS_FROM_BODY
+	return CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD | CarrierTraits.MINION
+
+
+func numbers() -> int:
+	return CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
 ## How far the decoy with `tag` creeps toward a target (its homing reach); 0 when it does not

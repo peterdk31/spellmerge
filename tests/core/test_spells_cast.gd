@@ -539,7 +539,7 @@ func test_a_beams_held_spell_flies_along_the_beam_from_the_hit() -> void:
 
 
 func test_a_held_spell_from_a_rune_goes_outward_from_the_caster() -> void:
-	# A carrier that does not fly along its way (`OUTWARD`: a rune) fires its payload away from its
+	# A carrier that does not fly along its way (`Carrier.payload_outward`: a rune) fires its payload away from its
 	# caster's body through the shot, not along the aim. The wizard's body stands off the cast's line.
 	_mgr.set_anchor(0, Vector2(200, 200))
 	_target(Vector2(190, 176))

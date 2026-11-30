@@ -90,7 +90,7 @@ func ready_staff(actor: int, slot: int) -> void:
 ## none). A held swing still winds up every time.
 ##
 ## `walk` is the way the caster's body walks (zero when it stands): a move it casts itself (a dash,
-## a teleport: MOVES_CASTER) takes that way in place of `direction` (`CarrierMove`; staffs A6a, kept
+## a teleport: `CarrierTraits.MOVEMENT`) takes that way in place of `direction` (`CarrierMove`; staffs A6a, kept
 ## by the owner in R4 F1, teleport too since 2026-11-08).
 func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	var _clock: float = rt._clock
@@ -202,7 +202,8 @@ func _wind_pose(actor: int, staff: int, cast: CompiledCast, aim: Vector2, wind_u
 	if spell.staff_pose.is_empty() or actor < 0 or actor >= Runtime.ACTORS:
 		return
 	var tag: int = SpellTag.make(actor, staff, spell.node, _current[actor * SpellLimits.STAFFS + staff])
-	rt._poses.start(actor, spell, tag, wind_up, StaffPoses.strike_of(spell, spell.lifetime), aim, _job_launches._carrier_of(spell).pose_side(actor, aim))
+	var carrier: Carrier = _job_launches._carrier_of(spell)
+	rt._poses.start(actor, spell, tag, wind_up, StaffPoses.strike_of(carrier, spell.lifetime), aim, carrier.pose_side(actor, aim))
 
 
 ## The casts whose wind-up is over leave now, from where their caster holds the staff and along

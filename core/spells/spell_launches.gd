@@ -76,9 +76,9 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	# Any carrier may move the staff (its card's `staff_pose`) of the body that casts it, when that is
 	# the actor's own (another body, a decoy, has no staff); a swing's and a slam's start theirs with
 	# their side and strike. Its wind-up ran before it left (`_wind_pose`).
-	if not spell.staff_pose.is_empty() and not spell.has_trait(Carrier.OWN_POSE):
+	if not spell.staff_pose.is_empty() and not carrier.poses_itself():
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
-			rt._poses.start(actor, spell, tag, 0.0, StaffPoses.strike_of(spell, lifetime), direction.normalized(), StaffPoses.up_side(direction))
+			rt._poses.start(actor, spell, tag, 0.0, StaffPoses.strike_of(carrier, lifetime), direction.normalized(), StaffPoses.up_side(direction))
 	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
 
 
@@ -204,7 +204,7 @@ func _apply_travel(slot: int, spell: CompiledSpell) -> void:
 ## behaviours read once.
 func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	if _carrier_of(spell).gives_cards():
+	if _carrier_of(spell).has(CarrierTraits.GRANTS):
 		# A field (docs/milestones/field.md) gives its cards to the shots that come into it and
 		# wears none of them itself, but Growth, which widens it.
 		var widens: float = spell.behaviour(ModifierBase.Behaviour.GROWTH)
@@ -282,7 +282,7 @@ func _fire_group(group: CompiledGroup, actor: int, staff: int, generation: int, 
 	for spell in group.spells:
 		var heading: Vector2 = direction
 		# A carrier that acts all round what casts it (a Pulse) is not aimed: a scatter turns the others.
-		if group.scatter and not spell.has_trait(CarrierTraits.AOE):
+		if group.scatter and not spell.has_trait(CarrierTraits.WAVE):
 			heading = DMath.rotated(direction, _scatter_roll() * TAU)
 		made += _fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, false)
 	return made
@@ -433,7 +433,7 @@ func _penta(spell: CompiledSpell, copies: int, tag: int, actor: int, origin: Vec
 	turned += offset
 	# Within the carrier's reach of the middle, so a short one (an atom's) still meets there.
 	var carried: float = _carrier_of(spell).reach_of(spell)
-	if carried <= 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.FLIES):
+	if carried <= 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.PROJECTILE):
 		# A fan all the way round is not aimed, but its shots fly this far.
 		carried = spell.speed * spell.lifetime
 	var radius: float = minf(SpellLimits.PENTA_RING, carried * SpellLimits.PENTA_WITHIN) if carried > 0.0 else SpellLimits.PENTA_RING
@@ -682,7 +682,7 @@ func copies_of(spell: CompiledSpell) -> int:
 func _heading(spell: CompiledSpell, slot: int, at: Vector2, actor: int) -> Vector2:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var velocity: Vector2 = projectiles.get_velocity_of(slot)
-	if spell.has_trait(Carrier.OUTWARD) or velocity.is_zero_approx():
+	if _carrier_of(spell).payload_outward() or velocity.is_zero_approx():
 		var anchor: Vector2 = projectiles.get_caster_of(slot) if slot >= 0 else projectiles.get_anchor(actor)
 		if anchor.is_finite() and not (at - anchor).is_zero_approx():
 			return (at - anchor).normalized()

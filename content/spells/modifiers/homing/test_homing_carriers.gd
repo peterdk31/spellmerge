@@ -66,7 +66,7 @@ static func _reach(carrier_card: CarrierCard) -> float:
 
 ## Carrier cards that move their caster instead of hitting: their homing shows in the move asked for.
 static func _moves_caster(carrier_card: CarrierCard) -> bool:
-	return Carriers.of(carrier_card.carrier).has(Carrier.MOVES_CASTER)
+	return Carriers.of(carrier_card.carrier).has(CarrierTraits.MOVEMENT)
 
 
 ## Casts `cards` for `player` from the origin to the right, runs it out, and says whether
@@ -85,7 +85,7 @@ func test_there_are_carrier_cards_of_both_kinds() -> void:
 	var steered: int = 0
 	var not_steered: int = 0
 	for carrier_card in _carrier_cards():
-		if Carriers.of(carrier_card.carrier).steers():
+		if Carriers.of(carrier_card.carrier).has(CarrierTraits.STEERABLE):
 			steered += 1
 		else:
 			not_steered += 1
@@ -94,7 +94,7 @@ func test_there_are_carrier_cards_of_both_kinds() -> void:
 
 func test_a_homing_carrier_card_reaches_a_target_off_its_line_near_the_end_of_its_reach() -> void:
 	for carrier_card in _carrier_cards():
-		if not Carriers.of(carrier_card.carrier).steers():
+		if not Carriers.of(carrier_card.carrier).has(CarrierTraits.STEERABLE):
 			continue
 		before_each()
 		var at: Vector2 = Vector2.from_angle(deg_to_rad(OFF_AIM)) * _reach(carrier_card) * FAR
@@ -107,7 +107,7 @@ func test_a_homing_carrier_card_reaches_a_target_off_its_line_near_the_end_of_it
 		if _moves_caster(carrier_card):
 			_check_move(carrier_card, at)
 			continue
-		if not Carriers.of(carrier_card.carrier).hits():
+		if not Carriers.of(carrier_card.carrier).has(CarrierTraits.HIT):
 			# A decoy hits nothing: homing makes it creep toward its target (test_decoy.gd).
 			continue
 		# A lone shot on its line misses it, so a hit below is the homing's doing.
@@ -130,7 +130,7 @@ func _check_move(carrier_card: CarrierCard, at: Vector2) -> void:
 	check_equal(_moves.size(), 1, "a homing %s asks for one move" % carrier_card.id)
 	if _moves.size() != 1:
 		return
-	if not Carriers.of(carrier_card.carrier).moves_along():
+	if not Carriers.of(carrier_card.carrier).has(CarrierTraits.TRAVEL):
 		# Set down on its target (a teleport, a leap: `CarrierMove._aim_at_target`).
 		var to: Vector2 = _moves[0][2]
 		check(absf(to.angle_to(at)) < 0.01, "a homing %s goes straight at a target %s px off at %s degrees: %s" % [carrier_card.id, roundi(at.length()), OFF_AIM, to])
@@ -168,7 +168,7 @@ func test_a_homing_wall_creeps_toward_its_target_as_one_piece() -> void:
 func test_homing_on_a_carrier_card_it_cannot_steer_is_wasted_and_changes_nothing() -> void:
 	for carrier_card in _carrier_cards():
 		# A field gives its homing to the shots it lets go (docs/milestones/field.md).
-		if Carriers.of(carrier_card.carrier).steers() or Carriers.of(carrier_card.carrier).gives_cards():
+		if Carriers.of(carrier_card.carrier).has(CarrierTraits.STEERABLE) or Carriers.of(carrier_card.carrier).has(CarrierTraits.GRANTS):
 			continue
 		var staff: CompiledStaff = StaffKit.compile(_spells, [&"homing", carrier_card.id] as Array[StringName])
 		check(staff.wasted.has(0), "homing on a %s is listed as wasted" % carrier_card.id)

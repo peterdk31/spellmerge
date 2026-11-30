@@ -16,13 +16,13 @@ extends Carrier
 ## segment still reaches once, where it meets the body, outward from the centre, so what the hit
 ## sets off leaves from there. It spares the body that casts it (owner, 2026-11-12: "Yes it spares
 ## its caster"). While it is out it meets the shots of other teams inside it
-## (`MEETS_SHOTS`, as a slam's ring): a deflect turns them outward, a shield stops them while its
+## (`CarrierTraits.GUARD`, as a slam's ring): a deflect turns them outward, a shield stops them while its
 ## charges last. With `return` it grows for half its life, then shrinks back to its centre at the
 ## speed it had then, striking again on the way in, as a returning shot flies home. When it is
 ## done, its `blast` and `on expire` happen at its centre. Its triggers that fire while it lasts
 ## fire from its centre (`LC_ROW`, `tip_of`), and they and its end are cast by that point, as a
 ## slam's end or a beam's tip: a bolt they send hits a wizard still standing there (owner,
-## 2026-11-12). A hold casts it again every wind-up and life (`REPEATS_HELD`).
+## 2026-11-12). A hold casts it again every wind-up and life (`CarrierTraits.REPEATING`).
 ##
 ## Its rows: the live rings, which it keeps itself (`bind` makes them), starts (`launch`), runs
 ## (`step`) and ends (`end_of`, `end_actor`, `clear`); the looks read them through one typed view a
@@ -97,7 +97,15 @@ static func of(spells: SpellRuntime) -> CarrierPulse:
 
 
 func traits() -> int:
-	return HITS | LASTS | SPEED | PIERCE | GUARDS | REPEATS_HELD | MEETS_SHOTS | AOE
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.WAVE
+
+
+func numbers() -> int:
+	return CarrierNumbers.SPEED | CarrierNumbers.PIERCE
+
+
+func shield_on_touch() -> bool:
+	return true
 
 
 ## After the slams (5).

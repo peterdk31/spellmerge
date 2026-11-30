@@ -163,7 +163,23 @@ static func of(spells: SpellRuntime) -> CarrierBeam:
 
 
 func traits() -> int:
-	return HITS | LASTS | REACHES | GUARDS | STEERS | SPEED | SHOTS | SPREAD | PIERCE | INSTANT_HOMING | HOLDS_STAFF | LINE | MEETS_SHOTS
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.RAY | CarrierTraits.GUARD
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
+
+
+func shield_on_touch() -> bool:
+	return true
+
+
+func homes_at_once() -> bool:
+	return true
+
+
+func holds_staff() -> bool:
+	return true
 
 
 ## It dissolves over the last SpellLimits.BEAM_FADE of its life, zapping nothing then.

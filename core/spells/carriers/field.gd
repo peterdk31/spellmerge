@@ -72,10 +72,14 @@ func look_drawer() -> int:
 
 
 ## It stays where it is cast for its life (Slow keeps it longer), Reach puts it further, Split makes
-## more of them, fanned; it hits nothing and does not travel. What it gives (GIVES) is what a
+## more of them, fanned; it hits nothing and does not travel. What it grants (`CarrierTraits.GRANTS`) is what a
 ## behaviour's need names it for (`ModifierBase.RULES`).
 func traits() -> int:
-	return STAYS | LASTS | REACHES | SHOTS | SPREAD | CASTS_FROM_SHOT | GIVES
+	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.GRANTS
+
+
+func numbers() -> int:
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
 ## After the shots (the projectile manager's step) and the portals: it reads where each shot was

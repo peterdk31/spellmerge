@@ -137,7 +137,7 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ## Everything the spell rules know about each behaviour, one row each, so a behaviour is described
 ## in one place (the engine code that runs it aside: the projectile manager or the spell runtime):
 ## - "needs": what it needs from the carrier it rides on to do anything (`Carrier.works`), in the
-##   carrier's yes/no answers (`CarrierTraits`): "any": at least one of these flags; "not": none of
+##   carrier's tags (`CarrierTraits`): "any": at least one of these flags; "not": none of
 ##   these; "or_cards": a card with one of these behaviours on the carrier does instead (what a
 ##   blast strikes is the carrier's hit, rules R4 F2). None: it works on every carrier (numbers,
 ##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1).
@@ -148,56 +148,58 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ## renumbers a card. `tests/core/test_behaviour_table.gd` checks every row.
 const RULES: Dictionary = {
 	Behaviour.NONE: {},
-	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERS | CarrierTraits.GIVES}},
+	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERABLE | CarrierTraits.GRANTS}},
 	# What a blast strikes is the carrier's hit (rules R4 F2), so the hit cards work with one too.
-	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}},
-	Behaviour.SHIELD: {"needs": {"any": CarrierTraits.MEETS_SHOTS | CarrierTraits.GIVES}},
+	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
+	Behaviour.SHIELD: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,
 	# 2026-11-16: "Hold should work like for a beam").
-	Behaviour.HOLD: {"needs": {"any": CarrierTraits.LASTS | CarrierTraits.REPEATS_HELD, "not": CarrierTraits.MOVES_CASTER}},
+	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT}},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
-	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.LINE | CarrierTraits.GIVES}},
+	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
 	Behaviour.ECHO: {},
-	Behaviour.LINGER: {"needs": {"any": CarrierTraits.MOVES | CarrierTraits.GIVES}},
-	Behaviour.HEAVY: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}, "stacks": Stack.MULTIPLY},
-	Behaviour.SIPHON: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}},
-	Behaviour.STICKY: {"needs": {"any": CarrierTraits.MOVES | CarrierTraits.GIVES}},
-	Behaviour.MAGNET: {"needs": {"any": CarrierTraits.STAYS | CarrierTraits.LINE}},
-	Behaviour.GHOST: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.LINE | CarrierTraits.AOE | CarrierTraits.GIVES}},
-	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.MOVES | CarrierTraits.LINE | CarrierTraits.GIVES}},
-	# Another firing aimed the other way: nothing to turn on a carrier that is not aimed (`AOE`).
-	Behaviour.MIRROR: {"needs": {"not": CarrierTraits.AOE}},
-	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.STAYS | CarrierTraits.LINE}, "stacks": Stack.MULTIPLY},
-	Behaviour.RELAY: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}},
+	Behaviour.LINGER: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
+	Behaviour.HEAVY: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}, "stacks": Stack.MULTIPLY},
+	Behaviour.SIPHON: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
+	Behaviour.STICKY: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
+	Behaviour.MAGNET: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}},
+	Behaviour.GHOST: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.WAVE | CarrierTraits.GRANTS}},
+	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
+	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
+	# (the owner, 2026-11-30: cards are not limited, the rings stack).
+	Behaviour.MIRROR: {},
+	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.MULTIPLY},
+	Behaviour.RELAY: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it.
-	Behaviour.RETURN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.AOE | CarrierTraits.GIVES}},
-	Behaviour.ZAP: {"needs": {"any": CarrierTraits.STAYS | CarrierTraits.LINE}, "stacks": Stack.CHANCE},
-	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}},
-	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.MEETS_SHOTS | CarrierTraits.GIVES}},
+	Behaviour.RETURN: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.WAVE | CarrierTraits.GRANTS}},
+	Behaviour.ZAP: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.CHANCE},
+	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
+	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
-	Behaviour.PULL: {"needs": {"any": CarrierTraits.HITS}},
-	# A dash or teleport moves its caster, a swing or slam strikes from the hand: nothing of them
-	# leaves from a point of a ring. More cards add copies.
-	Behaviour.PENTA: {"needs": {"not": CarrierTraits.MOVES_CASTER | CarrierTraits.OWN_POSE}},
+	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT}},
+	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A
+	# swing or a slam strikes from each point (the owner, 2026-11-30). More cards add copies.
+	Behaviour.PENTA: {"needs": {"not": CarrierTraits.MOVEMENT}},
 	# Mirror's rule with N ways (owner, 2026-11-09: a dash's moves cancel, each still strikes).
-	# Firings every way round: one ring already goes every way (`AOE`).
-	Behaviour.NOVA: {"needs": {"not": CarrierTraits.AOE}},
+	# Firings every way round; of a ring (a Pulse), that many rings on one another (the owner,
+	# 2026-11-30: the rings stack).
+	Behaviour.NOVA: {},
 	# Nothing of a swing, slam, dash or teleport leaves the body to fall.
-	Behaviour.SKYFALL: {"needs": {"not": CarrierTraits.MELEE}},
+	Behaviour.SKYFALL: {"needs": {"not": CarrierTraits.ATTACHED}},
 	# A row that flies or stays (a rune, a pool, a wall) or a beam goes round; nothing of a dash,
-	# teleport, swing or slam leaves the body to circle, and a decoy, familiar or portal makes a
-	# body or a gate, not a row (carrier-modifiers 5B).
-	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.STAYS | CarrierTraits.LINE, "not": CarrierTraits.MOVES_CASTER | CarrierTraits.OWN_POSE | CarrierTraits.SPAWNS | CarrierTraits.GATES}},
+	# teleport, swing or slam leaves the body to circle and a decoy or familiar makes a body (none
+	# is one of the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B).
+	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
-	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HITS, "or_cards": [Behaviour.BLAST]}},
+	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# Something that moves along a way carries what it hits: a shot that flies, or a dash's body
-	# (`MOVES_ALONG`: not a teleport, over at once). A blast's hits move nothing (rules R4 F2).
-	Behaviour.PLOW: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.MOVES_ALONG}},
+	# (`CarrierTraits.TRAVEL`: not a teleport, over at once). A blast's hits move nothing (rules R4 F2).
+	Behaviour.PLOW: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.TRAVEL}},
 	# Its elements touch the floor wider where it lands: a carrier that makes a body or a gate lands
 	# nothing of its own (a decoy's, a familiar's, a portal's shots are their payloads' or others').
-	Behaviour.SPILL: {"needs": {"not": CarrierTraits.SPAWNS | CarrierTraits.GATES | CarrierTraits.GIVES, "infused": true}},
+	Behaviour.SPILL: {"needs": {"not": CarrierTraits.MINION | CarrierTraits.GATE | CarrierTraits.GRANTS, "infused": true}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

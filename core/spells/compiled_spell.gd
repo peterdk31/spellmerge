@@ -50,7 +50,7 @@ var carrier: StringName = &"":
 		carrier = value
 		traits = Carriers.of(value).traits()
 		look_drawer = Carriers.of(value).look_drawer()
-## Its carrier's yes/no answers (`Carrier.traits`, `CarrierTraits`), kept here so the runtime asks
+## Its carrier's tags (`Carrier.traits`, `CarrierTraits`), kept here so the runtime asks
 ## them per shot with no lookup (`has_trait`).
 var traits: int = 0
 ## What draws its carrier's look (`Carrier.look_drawer`, LOOK_*), kept with the traits.
@@ -187,20 +187,17 @@ func cue_of(kind: int) -> StringName:
 
 
 ## How many ways it is cast at once (`ModifierBase.Behaviour.NOVA`): its Nova cards' count (8 a
-## card, more add, with no cap: owner, 2026-10-29, cards are not limited), or 1 without one or on a
-## carrier that is not aimed.
+## card, more add, with no cap: owner, 2026-10-29, cards are not limited), or 1 without one. Of a
+## ring (a Pulse) that is as many rings on one another (the owner, 2026-11-30).
 func nova_ways() -> int:
-	# A carrier that is not aimed (`AOE`, a Pulse's ring) already goes every way.
-	if has_trait(CarrierTraits.AOE):
-		return 1
 	var ways: float = behaviour(ModifierBase.Behaviour.NOVA)
 	return maxi(roundi(ways), 1)
 
 
-## True when it is cast again with its aim reversed (`mirror`): not for a carrier that is not aimed
-## (`AOE`), which has no aim to reverse.
+## True when it is cast again with its aim reversed (`mirror`); a ring (a Pulse) is cast a second
+## time where it is (the owner, 2026-11-30).
 func mirrors() -> bool:
-	return behaviour(ModifierBase.Behaviour.MIRROR) > 0.0 and not has_trait(CarrierTraits.AOE)
+	return behaviour(ModifierBase.Behaviour.MIRROR) > 0.0
 
 
 ## How many spells there are in this chain of payloads, this one included (following the first

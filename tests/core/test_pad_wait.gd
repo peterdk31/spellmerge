@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## waits for seat 1's; seat 1's comes back under its own id, and another gamepad takes seat 0 with
 ## its `join`. The run is recorded (Frames) and its replay must give the same state hash at every
 ## tick (tests/support/replay_run.gd).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const CoopScript := preload("res://gameplay/coop/coop.gd")

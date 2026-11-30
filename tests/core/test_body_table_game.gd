@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## bodies'): every open body's row is what its node says, and every other row is empty. Then a fresh
 ## game restores the run's snapshot: the rows are the restored nodes' at once, and on every tick from
 ## there. The bodies' step and the ground cover's are the only steps before the check.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")

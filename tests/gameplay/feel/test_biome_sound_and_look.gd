@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 ## and a rune, over frames; the unvisited rooms are the void, its motes drifting over them, and
 ## open by shrinking blocks a stage a frame; the void between the slabs is black with its own motes;
 ## a gather door's lamps are lit in their wizards' hat colours.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")

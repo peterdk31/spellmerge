@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## mirrorings, walked from either room. The bot's wizard stands in one room, the fight still to come
 ## in the other, and it walks there as the game moves it (the actor fixture), each tick as its frame
 ## wants (each axis full on or off).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BotScript := preload("res://bench/bots/bot.gd")

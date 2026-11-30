@@ -12,6 +12,8 @@ extends "res://tests/support/suite.gd"
 ##   tries and dice), so its map is the generator's.
 ## - Quick: seed 4242's map within `USUAL` times `SLACK` interpreted-GDScript references
 ##   (tests/support/wall_clock.gd); grown with the count worked out as before, it measures `BEFORE`.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 # unit-test-alone
 const WallClock := preload("res://tests/support/wall_clock.gd")
 

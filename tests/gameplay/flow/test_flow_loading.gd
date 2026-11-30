@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## `loading_started`, `loading_progressed`, `loading_finished`), then the run starts; a later Play
 ## starts at once; the hub waits the same way; a run stopped while loading starts nothing. The
 ## HUD's screen shows in between. Uses the real autoloads; `Loading` is stepped by hand.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")

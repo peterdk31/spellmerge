@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 ## and pixel by pixel, and its tufts stand in the room; fires in two rooms play the same twice and
 ## through a snapshot; a sleeping room's fire waits as if no time had passed, against one that never
 ## slept. What laying a biome's cover costs is printed.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const CoverScript := preload("res://gameplay/cover/cover.gd")

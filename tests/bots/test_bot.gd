@@ -11,6 +11,8 @@ extends "res://tests/support/suite.gd"
 ## On the real autoloads (Events, PlayerInput, Flow, Frames), as the bots play. Only the fighter
 ## tests start a run (two fighters, `play_requested`); after each test every bot leaves, any run is
 ## stopped and the seats' leaves are applied.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const ReviveScript := preload("res://gameplay/ai/behaviours/revive.gd")

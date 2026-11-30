@@ -91,9 +91,17 @@ const VARIANTS_FOLDER: String = "variants"
 const SOUND_EXTENSIONS: PackedStringArray = ["ogg", "tres"]
 
 
+## True once this process has checked the content (`_ready`). The files do not change while it runs,
+## so a game made again in the same process (tests/support/fresh_game.gd: every test file starts on
+## one) does not check them again: the four checks were most of a fresh game's start, and of the unit
+## suite's time (the owner, 2026-11-30).
+static var _content_checked: bool = false
+
+
 func _ready() -> void:
 	scan()
-	if OS.is_debug_build():
+	if OS.is_debug_build() and not _content_checked:
+		_content_checked = true
 		warn_spell_problems()
 		warn_story_problems()
 		warn_run_problems()

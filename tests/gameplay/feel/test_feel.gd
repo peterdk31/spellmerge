@@ -9,6 +9,8 @@ extends "res://tests/support/suite.gd"
 ## binary-fraction steps. Each cue's own flashes and weight (a death's, a downed wizard's, a cast's
 ## kick) are test_feel_cues.gd's and test_feel_carrier_looks.gd's; the hits' share of the slots is
 ## test_feel_impacts.gd's.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const EventsScript := preload("res://core/events/events.gd")

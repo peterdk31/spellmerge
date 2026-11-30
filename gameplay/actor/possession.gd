@@ -169,7 +169,7 @@ static func move_on(driver: ActorController) -> void:
 	if not can_hold(home):
 		if home == null or not is_instance_valid(home) or home.is_dying():
 			# Its body died meanwhile: nothing to come home to.
-			driver.queue_free()
+			TreeLater.free_node(driver)
 		return
 	var holder: Possession = home.possessed_by
 	if holder != null and not holder.ended and holder.driver != driver:
@@ -191,5 +191,5 @@ func driver_ramp() -> int:
 
 func _free_puppet() -> void:
 	if puppet != null and is_instance_valid(puppet):
-		puppet.queue_free()
+		TreeLater.free_node(puppet)
 	puppet = null

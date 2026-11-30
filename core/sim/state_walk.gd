@@ -355,7 +355,7 @@ static func _added_under(at: Node, out: Array[Node]) -> void:
 static func identity(value: Variant) -> Variant:
 	if value == null:
 		return null
-	if not is_instance_valid(value):
+	if TreeLater.is_gone(value):
 		return "<freed>"
 	var object: Object = value
 	var script: Script = object.get_script() as Script
@@ -606,7 +606,7 @@ func _bodies_as_ids(path: String, items: Array) -> bool:
 		var item: Variant = items[i]
 		if item == null:
 			ids[i] = NO_BODY
-		elif not is_instance_valid(item):
+		elif TreeLater.is_gone(item):
 			ids[i] = FREED_BODY
 		else:
 			var id: int = actor_id_of(item)
@@ -662,7 +662,7 @@ func _object(path: String, value: Variant, holder: Object, root: bool = false, s
 	if value == null:
 		_leaf(path, null)
 		return
-	if not is_instance_valid(value):
+	if TreeLater.is_gone(value):
 		_leaf(path, "<freed>")
 		return
 	var object: Object = value

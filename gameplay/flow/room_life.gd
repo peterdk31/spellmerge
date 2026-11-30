@@ -136,6 +136,14 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
 	# module is loaded (sim-native SN2, `RoomGrid.find_places`), else `gd_find_places`.
 	if projectiles == null or not projectiles.grid().find_places(table.nodes(), _ids, count, table.places, projectiles, _places):
 		gd_find_places(table, count)
+	if TreeLater.entering() > 0:
+		# A body that entered play in these steps, its node not yet in the tree (`Actor.enter_play`),
+		# finds its place as one in the tree does: both passes above ask the tree, alike to the bit.
+		for n in count:
+			var body := table.node_of(_ids[n]) as Actor
+			if body != null and not body.is_inside_tree() and TreeLater.in_play(body):
+				body.find_room()
+				_places[n] = body.room
 	# Each place awake while a body that acts is in it, asked of the bodies in id order; a place
 	# already awake is not asked again (`keeps_awake` changes nothing). Asked after every body's
 	# place is found, as before between them: what it reads is the body's own, never a place.
@@ -172,7 +180,7 @@ func gd_find_places(table: ActorsScript, count: int) -> void:
 			_places[n] = RoomGrid.NO_PLACE
 			continue
 		# In the tree, as the native kernel asks (`BodyKernel.places`, which mirrors this to the bit): a
-		# body entering play in the steps finds its room at the next tick's (T4-7b changes both).
+		# body entering play in the steps finds its room after both (`wake`).
 		if body.is_inside_tree():
 			body.find_room()
 		_places[n] = body.room

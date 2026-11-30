@@ -343,7 +343,7 @@ func begin_run() -> void:
 	for row in _decoys.size():
 		var decoy: Actor = _decoys[row]
 		if decoy != null and is_instance_valid(decoy):
-			decoy.free()
+			_free_decoy(decoy)
 		_decoys[row] = null
 	SimFresh.renew(self)
 
@@ -434,7 +434,8 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 	var look: DecoyLook = _looks[row]
 	look.copy_look(body)
 	look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
-	add_child(decoy)
+	# In play at once; its node joins Entities after the tick's steps (perf plan change 4, T4-7b).
+	decoy.enter_play(self)
 	# Entities steps it (`step`), not the Tick.
 	decoy.ticking = false
 	if spells != null and decoy.id >= 0:
@@ -446,9 +447,16 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 func _new_decoy(row: int) -> Actor:
 	var old: Actor = _decoys[row]
 	if old != null and is_instance_valid(old):
-		old.free()
+		_free_decoy(old)
 	_decoys[row] = null
 	return _make_decoy(row)
+
+
+## Frees an ended decoy, at once: one whose node is still in the tree, having left play in the tick's
+## steps (`Actor.leave_play`), is gone for the simulation at once and freed after them
+## (`TreeLater.free_at_once`).
+func _free_decoy(decoy: Actor) -> void:
+	TreeLater.free_at_once(decoy)
 
 
 ## The decoy actor of row `row`: its components and its controller.
@@ -594,8 +602,9 @@ func _end(row: int, announce: bool) -> void:
 			else:
 				decoy.mover.drop()
 		_position[row] = decoy.place()
-		# Out of the tree: its id, hurt circle and caster close, and nothing aims at it any more.
-		remove_child(decoy)
+		# Out of play: its id, hurt circle and caster close, and nothing aims at it any more; its node
+		# leaves the tree after the tick's steps (perf plan change 4, T4-7b).
+		decoy.leave_play()
 		# A familiar circling it stays where it ended.
 		for other in POOL_SIZE:
 			if _kind[other] == FAMILIAR and _caster[other] == decoy:

@@ -7,6 +7,7 @@ extends RefCounted
 ## call, a run's start) a change is made at once.
 ##
 ##     TreeLater.free_node(node)      # not node.queue_free() in a step
+##     TreeLater.free_at_once(node)   # not node.free() of a node in the tree in a step
 ##     TreeLater.add(parent, node)    # not parent.add_child(node)
 ##     TreeLater.remove(node)         # not node.get_parent().remove_child(node)
 ##
@@ -30,6 +31,8 @@ static var _parents: Array[Node] = []
 ## the steps.
 static var _entering: Dictionary[Node, bool] = {}
 static var _leaving: Dictionary[Node, bool] = {}
+## The nodes freed at once for the simulation during the steps (`free_at_once`), freed after them.
+static var _gone: Dictionary[Node, bool] = {}
 
 
 ## Free `node` (`queue_free`): after the steps if they are running, else at once.
@@ -43,6 +46,29 @@ static func free_node(node: Node) -> void:
 		if _nodes[at] == node and _kinds[at] == FREE:
 			return
 	_ask(FREE, node, null)
+
+
+## Free `node` as `free()` does, at once for the simulation: outside the steps (or for a node out of
+## the tree) it is freed now; in them, a node still in the tree (one removed in these steps) is gone
+## for the simulation at once (`is_gone`, as a freed node is to `is_instance_valid`) and freed after
+## them, once it has left the tree.
+static func free_at_once(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if not holding or not node.is_inside_tree():
+		node.free()
+		return
+	if not _gone.has(node):
+		_gone[node] = true
+		_ask(FREE, node, null)
+
+
+## True for a freed node, and for one freed at once in these steps (`free_at_once`): what the
+## simulation asks of a node it keeps, in place of `not is_instance_valid(value)`.
+static func is_gone(value: Variant) -> bool:
+	if not is_instance_valid(value):
+		return true
+	return not _gone.is_empty() and value is Node and _gone.has(value)
 
 
 ## Add `node` under `parent`: after the steps if they are running (it is in play at once: `in_play`),
@@ -92,6 +118,11 @@ static func in_play(node: Node) -> bool:
 	return node.is_inside_tree() and not _leaving.has(node)
 
 
+## How many nodes were added during these steps (in play, not yet in the tree).
+static func entering() -> int:
+	return _entering.size()
+
+
 ## How many changes wait for the steps' end.
 static func waiting() -> int:
 	return _kinds.size()
@@ -108,7 +139,13 @@ static func run() -> void:
 			continue
 		match _kinds[at]:
 			FREE:
-				node.queue_free()
+				if _gone.has(node):
+					# Freed at once for the simulation: out of the tree by now (its removal came first).
+					if node.get_parent() != null:
+						node.get_parent().remove_child(node)
+					node.free()
+				else:
+					node.queue_free()
 			ADD:
 				var parent: Node = _parents[at]
 				if is_instance_valid(parent) and node.get_parent() == null:
@@ -124,6 +161,7 @@ static func run() -> void:
 	_parents.clear()
 	_entering.clear()
 	_leaving.clear()
+	_gone.clear()
 
 
 static func _ask(kind: int, node: Node, parent: Node) -> void:

@@ -31,6 +31,8 @@ const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init"
 const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/player.gd": ["seat_wizard", "seat_loadout", "_among_children", "_inventory_among_children"],
 	"res://gameplay/player/downed.gd": ["_among_children"],
+	# A decoy built out of the tree (it enters play with `Actor.enter_play`).
+	"res://gameplay/ai/entities.gd": ["_make_decoy"],
 }
 ## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none
@@ -52,8 +54,8 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://core/items": [0, 0, 0, 0],
 	"res://core/projectiles": [0, 0, 0, 0],
 	"res://core/spells": [0, 0, 0, 0],
-	"res://gameplay/actor": [14, 16, 0, 25],
-	"res://gameplay/ai": [11, 0, 0, 0],
+	"res://gameplay/actor": [9, 16, 0, 25],
+	"res://gameplay/ai": [0, 0, 0, 0],
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],

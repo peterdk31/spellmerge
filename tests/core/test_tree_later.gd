@@ -97,3 +97,22 @@ func test_an_add_to_a_parent_gone_is_refused() -> void:
 	check(node.get_parent() == null, "not added")
 	check(not TreeLater.in_play(node), "out of play after the steps")
 	node.free()
+
+
+func test_a_node_freed_at_once_in_the_steps_is_gone_for_the_simulation_at_once() -> void:
+	var parent := Node.new()
+	root.add_child(parent)
+	var node := Node.new()
+	parent.add_child(node)
+	TreeLater.holding = true
+	TreeLater.remove(node)
+	TreeLater.free_at_once(node)
+	check(TreeLater.is_gone(node), "gone at once")
+	check(is_instance_valid(node) and node.is_inside_tree(), "its node still there in the steps")
+	var kept := Node.new()
+	TreeLater.free_at_once(kept)
+	check(not is_instance_valid(kept), "one out of the tree is freed at once")
+	TreeLater.run()
+	check(not is_instance_valid(node), "freed after the steps")
+	check(not TreeLater.is_gone(parent), "a node not freed is not gone")
+	parent.free()

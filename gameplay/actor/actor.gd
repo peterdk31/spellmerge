@@ -1301,7 +1301,8 @@ func die(killer: int) -> void:
 		# freed, and is freed itself when its last possession ends (`Possession.move_on`).
 		away.reparent(get_parent())
 	died.emit(killer)
-	queue_free()
+	# Freed at the frame's end either way; asked of TreeLater, so the tick's steps change no node.
+	TreeLater.free_node(self)
 
 
 ## True once `die` was called.
@@ -1333,12 +1334,13 @@ func rebuild_derived() -> void:
 
 
 ## Step and draw `look` from now on (a look made while the game runs: the possession ring). It
-## is added as a child.
+## is added as a child: after the tick's steps when made in them (`TreeLater.add`; a look is the
+## view, never state).
 func add_look(look: ActorLook) -> void:
 	if look == null or _looks.has(look):
 		return
 	look.setup(self)
-	add_child(look)
+	TreeLater.add(self, look)
 	_looks.append(look)
 
 
@@ -1348,7 +1350,7 @@ func remove_look(look: ActorLook) -> void:
 		return
 	_looks.erase(look)
 	if is_instance_valid(look):
-		look.queue_free()
+		TreeLater.free_node(look)
 
 
 ## The controller of the actor `caster` takes this actor (`possess_requested` for this id).

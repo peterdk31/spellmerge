@@ -719,7 +719,7 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = not is_instance_valid(_target_actor) or _target_actor.is_down() or _target_actor.is_dying()
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying()
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -1456,7 +1456,7 @@ static func nearest_foe(from_actor: Actor) -> Node2D:
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down
 ## actor, one that is dying and one out of the world (a decoy that ended) are no targets.
 static func can_target(node: Variant) -> bool:
-	if not is_instance_valid(node):
+	if TreeLater.is_gone(node):
 		return false
 	if node is Actor:
 		var other: Actor = node as Actor

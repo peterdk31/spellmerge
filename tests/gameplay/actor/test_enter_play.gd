@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 
 const AT: Vector2 = Vector2(10.25, 20.5)
 
@@ -132,3 +133,38 @@ func test_a_body_whose_parent_is_gone_leaves_the_play_it_entered() -> void:
 	TreeLater.run()
 	check(body.get_parent() == null and body.id == ActorsScript.NONE, "no node in the tree, no id")
 	check_equal(_world.combat.actor_count(), count, "nothing left registered")
+
+
+## A controller that counts what it hears of its body's play.
+class Listener:
+	extends ActorController
+	var entered: int = 0
+	var moved_to: Node = null
+
+	func entering_play() -> void:
+		entered += 1
+
+	func moving_on(parent: Node) -> void:
+		moved_to = parent
+
+
+func test_in_the_steps_it_takes_its_makers_services_and_its_controllers_hear_it() -> void:
+	var body := Actor.new()
+	body.name = "Handed"
+	body.position = AT
+	body.add_child(Mover.new())
+	var listener := Listener.new()
+	body.add_child(listener)
+	body.ticking = false
+	_world.actors.append(body)
+	var registry := RegistryScript.new()
+	TreeLater.holding = true
+	body.enter_play(_room, ActorServices.of(_world.bus, _world.combat, _world.projectiles, _world.spells, _world.table, registry))
+	check(body.events == _world.bus and body.actors == _world.table and body.combat == _world.combat, "its maker's services")
+	check(body.registry == registry, "and its registry")
+	check(body.inventory != null and body.inventory._registry() == registry, "which its inventory reads")
+	check(body.id != ActorsScript.NONE, "in play")
+	check_equal(listener.entered, 1, "its controller heard it enter play, once")
+	TreeLater.run()
+	check_equal(listener.entered, 1, "and not again as its node joined the tree")
+	registry.free()

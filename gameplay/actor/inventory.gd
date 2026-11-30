@@ -560,6 +560,9 @@ func bind_quick(slot: int, bag: StringName, id: StringName) -> Refusal:
 ## The content registry `ItemKinds.usable` reads an item's tag from: `registry`, else the autoload
 ## (null outside the tree with none set: then nothing is usable).
 func _registry() -> RegistryScript:
+	if registry == null and actor != null and actor.registry != null:
+		# Handed its body as it entered play in the tick's steps, out of the tree (`ActorServices`).
+		registry = actor.registry as RegistryScript
 	if registry == null and is_inside_tree():
 		registry = get_node_or_null(^"/root/Registry") as RegistryScript
 	return registry

@@ -9,24 +9,28 @@ const CombatScript := preload("res://gameplay/combat/combat.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## Not state: services.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"registry"]
 
 var events: EventsScript = null
 var combat: CombatScript = null
 var projectiles: ProjectilesScript = null
 var spells: SpellsScript = null
 var actors: ActorsScript = null
+## The content registry (its Inventory's, for the items' and sigils' content).
+var registry: RegistryScript = null
 
 
-static func of(with_events: EventsScript, with_combat: CombatScript, with_projectiles: ProjectilesScript, with_spells: SpellsScript, with_actors: ActorsScript) -> ActorServices:
+static func of(with_events: EventsScript, with_combat: CombatScript, with_projectiles: ProjectilesScript, with_spells: SpellsScript, with_actors: ActorsScript, with_registry: RegistryScript = null) -> ActorServices:
 	var services := ActorServices.new()
 	services.events = with_events
 	services.combat = with_combat
 	services.projectiles = with_projectiles
 	services.spells = with_spells
 	services.actors = with_actors
+	services.registry = with_registry
 	return services
 
 
@@ -42,3 +46,5 @@ func give(body: Actor) -> void:
 		body.spells = spells
 	if body.actors == null:
 		body.actors = actors
+	if body.registry == null:
+		body.registry = registry

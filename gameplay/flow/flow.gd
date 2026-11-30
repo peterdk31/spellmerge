@@ -1506,7 +1506,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 
 ## The services a body Flow makes in the tick's steps is handed (`Actor.enter_play`): Flow's own.
 func _actor_services() -> ActorServices:
-	return ActorServices.of(events, combat, projectiles, spells, actors)
+	return ActorServices.of(events, combat, projectiles, spells, actors, registry)
 
 
 ## The style an enemy of `data` spawns in in, in the room played now (spawn styles AS2): `SpawnStyle.pick`

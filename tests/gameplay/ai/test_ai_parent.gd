@@ -4,6 +4,9 @@ extends "res://tests/support/suite.gd"
 ## dying while it is away possessing: it goes on under the body's parent).
 
 
+const EntitiesScript := preload("res://gameplay/ai/entities.gd")
+
+
 func test_its_parent_actor_follows_where_it_is() -> void:
 	var home := own(Actor.new()) as Actor
 	var world := own(Node2D.new()) as Node2D
@@ -20,3 +23,28 @@ func test_its_parent_actor_follows_where_it_is() -> void:
 	home.remove_child(ai)
 	check(ai._parent_actor == null, "unparented: none")
 	ai.free()
+
+
+func test_it_moves_on_from_a_dying_body_at_once() -> void:
+	var home := own(Actor.new()) as Actor
+	var world := own(Node2D.new()) as Node2D
+	var ai := AIController.new()
+	home.add_child(ai)
+	ai.moving_on(world)
+	check(ai._parent_actor == null, "under the world for the simulation at once")
+	home.remove_child(ai)
+	world.add_child(ai)
+	check(ai._parent_actor == null, "and after its node moves")
+	ai.free()
+
+
+func test_its_body_entering_play_in_the_steps_finds_entities_at_once() -> void:
+	var ai := AIController.new()
+	var was: Node = EntitiesScript.found
+	var entities := EntitiesScript.new()
+	EntitiesScript.found = entities
+	ai.entering_play()
+	check(ai.entities == entities, "the Entities autoload, with no tree to ask")
+	EntitiesScript.found = was
+	ai.free()
+	entities.free()

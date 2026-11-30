@@ -5,14 +5,14 @@ extends ActorLook
 ## colour with a glow (`tint`), so it never reads as a second wizard; never see-through (the glow
 ## look, 2026-10-27). A copy of a living staff (a head sheet of `StaffLook.DIRECTIONS` columns)
 ## turns to the way the decoy aims, as the staff it copies does.
+##
+## The same copy, with no actor, is the stand-in of a swing or slam no staff holds (Feel's
+## `stand_ins.gd`): it is never set up or stepped there, and shows itself through `dissolve` and
+## `glow`.
 
 ## How far the copy has fallen apart (`shot_sprite.gdshader`'s dissolve) and how bright its glow is.
 const DISSOLVE: float = 0.3
 const GLOW: float = 0.6
-
-## The same copy, with no actor, is the stand-in of a swing or slam no staff holds (Feel's
-## `stand_ins.gd`): it is never set up or stepped there, and shows itself through `dissolve` and
-## `glow`.
 
 var sprite: Sprite2D = null
 var hat: Sprite2D = null

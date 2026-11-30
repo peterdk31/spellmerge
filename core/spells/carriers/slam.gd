@@ -99,7 +99,8 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 
 ## A slam (`slam` carrier, melee I8; docs/milestones/M2-staffs.md, "Phase I: melee"): it leaves
 ## once its cast has wound up (the staff rising, `Spells._wind_pose`; docs/milestones/
-## cast-timing.md), held by its caster as a swing is (the wizard's hand, the shot that cast it, or
+## cast-timing.md; one no staff holds, a point's or a shot's, winds up on its own after it leaves,
+## played by its stand-in: `add_stand_ins`), held by its caster as a swing is (the wizard's hand, the shot that cast it, or
 ## a point), with the aim locked now; then it strikes the floor `ray_length`
 ## ahead (short of a wall) and a ring grows from there to its `radius` over SLAM_GROW of its
 ## `lifetime` and holds for the rest. The ring strikes each body in it once (`Projectiles.sweep`
@@ -131,7 +132,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sl_dir[at] = heading.normalized()
 	_sl_impact[at] = Vector2.INF
 	_sl_age[at] = 0.0
-	# The cast wound up before it left (docs/milestones/cast-timing.md): it strikes now.
+	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it strikes now. One no
+	# staff holds winds up here (below).
 	_sl_wind[at] = 0.0
 	_sl_chain[at] = chain
 	_sl_prev[at] = prev
@@ -317,18 +319,11 @@ func add_stand_ins(view: StandInView) -> void:
 		if _sl_on[at] == 0 or not Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
 			continue
 		var spell: CompiledSpell = _sl_spell[at]
-		var place: int = view.add(_sl_born[at])
-		if not poses.read_stand_in(spell, _sl_age[at], _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), view.look, place * StandInView.SIZE):
-			view.drop()
-			continue
 		var hand: Vector2 = _sl_origin[at]
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
 			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
-		view.actor[place] = _sl_actor[at]
-		view.hand[place] = hand
-		view.land[place] = impact - hand
-		view.infusions[place] = spell.infusion_looks
+		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand)
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

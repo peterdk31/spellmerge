@@ -129,6 +129,10 @@ func test_a_payload_swing_stands_in_where_its_bolt_hit() -> void:
 			break
 		_arena.run(STEP)
 	check_equal(swings.swing_count(), 1, "the hit swings")
+	var winds: bool = false
+	for at in swings.swing_slots():
+		winds = winds or (swings.swing_on(at) and swings.swing_wind(at) > 0.0)
+	check(winds, "winding up on its own")
 	var view: StandInView = _stand_ins()
 	check_equal(view.count, 1, "with a stand-in")
 	check(view.hand[0].distance_to(imp.global_position) < 40.0, "where the bolt hit (%s)" % view.hand[0])

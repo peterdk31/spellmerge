@@ -22,8 +22,9 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## Stand-ins made at once.
 const STAND_INS_START: int = 8
-## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone).
-const COME_SECONDS: float = 0.08
+## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone): three
+## frames or more at 30 a second too.
+const COME_SECONDS: float = 0.1
 const GO_SECONDS: float = 0.2
 ## How much brighter than a decoy's its glow is at its animation's full glow.
 const POSE_GLOW: float = 1.0
@@ -49,6 +50,10 @@ var _reaches: PackedFloat32Array = PackedFloat32Array()
 var _rests: PackedVector2Array = PackedVector2Array()
 var _hammered: PackedFloat32Array = PackedFloat32Array()
 var _ramps: PackedInt32Array = PackedInt32Array()
+## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
+## when it changes (each set is a call to the renderer).
+var _glows: PackedFloat32Array = PackedFloat32Array()
+var _aparts: PackedFloat32Array = PackedFloat32Array()
 ## The view Feel's frame is read into.
 var _view: StandInView = StandInView.new()
 var _clock: float = 0.0
@@ -127,6 +132,8 @@ func _add() -> int:
 	_rests.append(Vector2.ZERO)
 	_hammered.append(0.0)
 	_ramps.append(ActorsScript.NONE)
+	_glows.append(NAN)
+	_aparts.append(NAN)
 	return _nodes.size() - 1
 
 
@@ -172,7 +179,7 @@ func _place(at: int, n: int) -> void:
 	var sprite: Sprite2D = _copies[at].sprite
 	var stretched: Vector2 = ActorLook.stretch_of(dir, stretch)
 	var place: Vector2 = _rests[at] + ActorLook.shift_of(dir, look[from + StaffPoses.Look.LIFT], look[from + StaffPoses.Look.PUSH], look[from + StaffPoses.Look.SHAKE], _clock)
-	_nodes[at].position = _view.hand[n] - _hands[at]
+	_nodes[at].position = (_view.hand[n] - _hands[at]).round()
 	var amount: float = 0.0
 	if _is_staff(sprite):
 		var column: int = StaffLook.direction_of(dir.rotated(look[from + StaffPoses.Look.TURN]))
@@ -187,14 +194,17 @@ func _place(at: int, n: int) -> void:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
-		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], 1.0)
-		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else tint
+		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
+		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
 		_hammers[at].show_on(sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
 	else:
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 	_hammered[at] = amount
-	_copies[at].glow(DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW)
+	var glow: float = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
+	if glow != _glows[at]:
+		_glows[at] = glow
+		_copies[at].glow(glow)
 	_show(at)
 
 
@@ -210,4 +220,7 @@ func _show(at: int) -> void:
 			var left: float = _hammered[at] * (1.0 - gone)
 			hammer.visible = left > 0.0
 			(hammer.material as ShaderMaterial).set_shader_parameter(&"hammer", left)
-	_copies[at].dissolve(lerpf(1.0, DecoyLook.DISSOLVE, here))
+	var apart: float = lerpf(1.0, DecoyLook.DISSOLVE, here)
+	if apart != _aparts[at]:
+		_aparts[at] = apart
+		_copies[at].dissolve(apart)

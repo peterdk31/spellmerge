@@ -7,7 +7,8 @@ extends RefCounted
 ## playing it (Feel's `stand_ins.gd`). `Spells.read_stand_ins` fills one from every carrier
 ## (`Carrier.add_stand_ins`), so the area that draws them reads one typed thing, as the Pulse's
 ## rings are read (`PulseView`). Grown only when a frame has more than ever before: filling it
-## allocates nothing. Read it when filled; it changes next frame.
+## allocates nothing. Read it when filled; it changes next frame. A stand-in lasts as long as its
+## carrier's row: the animation's keys after the strike are not played (it goes as it struck).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -51,6 +52,21 @@ func add(born: int) -> int:
 	id[place] = kind * KIND_STEP + born
 	count += 1
 	return place
+
+
+## Fills the stand-in at `place` (from `add`): `spell`'s animation `age` seconds in, with `wind` and
+## `strike` seconds of wind-up and strike, aimed along `dir` and turning `side`, worked out by
+## `poses`; the body of `actor`, its hand at `hand`, striking `land` from it (INF for no point).
+## False, and the stand-in dropped, when it plays no animation.
+func fill(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind: float, dir: Vector2, side: int, of_actor: int, at_hand: Vector2, strikes: Vector2) -> bool:
+	if not poses.read_stand_in(spell, age, wind, maxf(spell.lifetime, 0.001), dir, side, look, place * SIZE):
+		drop()
+		return false
+	actor[place] = of_actor
+	hand[place] = at_hand
+	land[place] = strikes
+	infusions[place] = spell.infusion_looks
+	return true
 
 
 ## The stand-in just added is not shown after all (it plays no animation).

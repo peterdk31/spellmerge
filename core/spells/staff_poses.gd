@@ -3,7 +3,9 @@ extends RefCounted
 ## The staff animation of each actor's body (`CarrierCard.staff_pose`), kept by the spell runtime
 ## (`Spells`, which owns it): `start` plays a carrier's keys from its cast, `end_strike` cuts its
 ## strike short when the carrier's last shot ends, and `staff_pose` and the other getters (read
-## through `Spells.poses`) give the body's look where the staff is now.
+## through `Spells.poses`) give the body's look where the staff is now. A carrier no staff holds
+## plays its animation with no actor (`stand_in_wind`, `read_stand_in`: its stand-in's, worked out
+## from its keys and its row's age alone, with no state here).
 
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a

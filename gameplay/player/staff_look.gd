@@ -367,7 +367,7 @@ static func tip_of(column: int, reach: float) -> Vector2:
 
 
 ## The body at `at`, moved its animation's `land` of the way to where the drawn point that strikes
-## (`_contact_from_grip`: the tip, or the hammer head's lowest corner) lies on the point its carrier
+## (`StaffHammer.contact`: the tip, or the hammer head's lowest corner) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:

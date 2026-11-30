@@ -203,7 +203,7 @@ class PendingLaunch:
 const REFUSED: float = -1.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
+const DERIVED: Array[StringName] = [&"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -522,6 +522,10 @@ var _open_ring: PackedInt32Array = PackedInt32Array()
 var _open_builds: PackedInt32Array = PackedInt32Array()
 ## This runtime's carriers, by id (`Carriers.make_all`, bound to it through `_kit`).
 var _carriers: Dictionary = {}
+## The carriers that play their own staff animation (`Carrier.poses_itself`), in `_carriers`' order:
+## the ones a stand-in may be drawn for (`read_stand_ins`). Made with `_carriers`, which keeps them:
+## not state of its own.
+var _posing: Array[Carrier] = []
 ## The carrier that runs nothing (id &""), for a spell whose carrier id no carrier has.
 var _no_carrier: Carrier = Carrier.new()
 ## The shot in `slot` hits with `profile` of its own (a relay's, an infusion's, a flying jump's): its
@@ -569,8 +573,11 @@ func _init() -> void:
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
 	_carriers = Carriers.make_all()
+	_posing.clear()
 	for carrier: Carrier in _carriers.values():
 		carrier.bind(_kit, _poses)
+		if carrier.poses_itself():
+			_posing.append(carrier)
 	_current.resize(ACTORS * SpellLimits.STAFFS)
 	_current.fill(-1)
 	_installed.resize(ACTORS * SpellLimits.STAFFS)
@@ -1854,12 +1861,13 @@ func carrier(id: StringName) -> Carrier:
 
 
 ## What a viewer may know of the swings and slams no staff holds now, into `view` (Feel's stand-ins:
-## one typed read a frame): every carrier's (`Carrier.add_stand_ins`), each numbered by its place
-## among the carriers so their ids never meet. Allocates nothing once `view` has held as many.
+## one typed read a frame): those of every carrier that plays its own staff animation
+## (`Carrier.add_stand_ins`), each numbered by its place among them so their ids never meet.
+## Allocates nothing once `view` has held as many.
 func read_stand_ins(view: StandInView) -> void:
 	view.count = 0
 	view.kind = 0
-	for posing: Carrier in _carriers.values():
+	for posing: Carrier in _posing:
 		posing.add_stand_ins(view)
 		view.kind += 1
 

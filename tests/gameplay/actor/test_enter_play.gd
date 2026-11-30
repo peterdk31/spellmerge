@@ -104,3 +104,31 @@ func test_entered_and_left_in_the_same_steps_it_never_joins_the_tree() -> void:
 	check(not TreeLater.in_play(body) and body.id == ActorsScript.NONE, "out of play")
 	TreeLater.run()
 	check(not body.is_inside_tree(), "never in the tree")
+	check_equal(body.position, AT, "its node where it stood under the parent it entered")
+	_room.add_child(body)
+	check_equal(body.global_position, _room.get_global_transform() * AT, "there once added")
+
+
+func test_a_body_that_left_in_the_steps_is_put_where_its_row_was_after_them() -> void:
+	var body: Actor = _made()
+	_room.add_child(body)
+	TreeLater.holding = true
+	body.set_place(Vector2(200.0, 150.0))
+	var shown: Vector2 = body.global_position
+	body.leave_play()
+	check_equal(body.global_position, shown, "its node untouched in the steps")
+	TreeLater.run()
+	check_equal(body.position, _room.get_global_transform().affine_inverse() * Vector2(200.0, 150.0), "put where its row had it as it left the tree")
+
+
+func test_a_body_whose_parent_is_gone_leaves_the_play_it_entered() -> void:
+	var gone := Node2D.new()
+	root.add_child(gone)
+	var body: Actor = _made()
+	var count: int = _world.combat.actor_count()
+	TreeLater.holding = true
+	body.enter_play(gone)
+	gone.free()
+	TreeLater.run()
+	check(body.get_parent() == null and body.id == ActorsScript.NONE, "no node in the tree, no id")
+	check_equal(_world.combat.actor_count(), count, "nothing left registered")

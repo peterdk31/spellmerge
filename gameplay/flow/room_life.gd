@@ -171,7 +171,9 @@ func gd_find_places(table: ActorsScript, count: int) -> void:
 		if body == null:
 			_places[n] = RoomGrid.NO_PLACE
 			continue
-		if TreeLater.in_play(body):
+		# In the tree, as the native kernel asks (`BodyKernel.places`, which mirrors this to the bit): a
+		# body entering play in the steps finds its room at the next tick's (T4-7b changes both).
+		if body.is_inside_tree():
 			body.find_room()
 		_places[n] = body.room
 

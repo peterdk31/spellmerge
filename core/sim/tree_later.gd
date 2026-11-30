@@ -64,14 +64,21 @@ static func remove(node: Node) -> void:
 			node.get_parent().remove_child(node)
 		return
 	if _entering.erase(node):
-		# Added and removed within the same steps: it never joins the tree.
+		# Added and removed within the same steps: the add is taken back.
 		for at in range(_nodes.size() - 1, -1, -1):
 			if _nodes[at] == node and _kinds[at] == ADD:
 				_kinds.remove_at(at)
 				_nodes.remove_at(at)
 				_parents.remove_at(at)
-				return
+				break
+		if not node.is_inside_tree():
+			# It never joins the tree.
+			return
 	_leaving[node] = true
+	for at in _nodes.size():
+		if _nodes[at] == node and _kinds[at] == REMOVE:
+			# Its removal is asked already (it was removed, added again, and is removed again).
+			return
 	_ask(REMOVE, node, null)
 
 
@@ -106,6 +113,9 @@ static func run() -> void:
 				var parent: Node = _parents[at]
 				if is_instance_valid(parent) and node.get_parent() == null:
 					parent.add_child(node)
+				elif node.has_method(&"tree_refused"):
+					# Its parent is gone (or it was put somewhere since): it leaves the play it entered.
+					node.call(&"tree_refused")
 			REMOVE:
 				if node.get_parent() != null:
 					node.get_parent().remove_child(node)

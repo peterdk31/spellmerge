@@ -9,7 +9,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_tail_from", &"_places_found"]
+const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_places_found"]
 
 var pm: Manager = null
 var _pos: PackedVector2Array
@@ -42,7 +42,6 @@ var _gate_tag: PackedInt64Array
 var _gate_mouth: PackedByteArray
 var gate_shots: PackedInt32Array
 var gate_shot_gates: PackedInt32Array
-var _tail_from: PackedVector2Array
 var _places_found: PackedByteArray
 
 
@@ -380,6 +379,6 @@ func pass_shot(slot: int, at: Vector2, velocity: Vector2) -> bool:
 	_prev[slot] = at
 	_vel[slot] = velocity
 	_flags[slot] &= ~Manager.F_DEFERRED
-	_tail_from[slot] = at
+	pm.draw_log.jump(slot, at)
 	_home_at[slot] = Vector2.INF
 	return true

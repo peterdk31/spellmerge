@@ -698,7 +698,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"draw_log", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -760,6 +760,9 @@ var _hit_batch: HitBatch = HitBatch.new()
 ## every `projectile_hit` the manager sends is a row's, and the table's applier (Combat) applies
 ## the row once its listeners have heard it (`_send_hit_row`).
 var hit_table: HitTable = HitTable.new()
+## What the steps tell the drawing of its own per-slot state (a shot born, jumped, ended, restyled),
+## a row each, taken at the start of the drawing's frame (`ShotDrawLog`, perf plan T4-10a).
+var draw_log: ShotDrawLog = ShotDrawLog.new()
 ## The shot turns the native hit pass merged itself, every hit of them adding to a merged hit the
 ## pass already had or opening one it may (no hand-back to GDScript). A count for benchmarks and tests; nothing reads it.
 var merged_turns: int = 0
@@ -2040,6 +2043,7 @@ func clear() -> void:
 	_gate_live = 0
 	_end_count = 0
 	_end_wanted = 0.0
+	draw_log.clear()
 	# `drawn` stays: the next update_draw() must still empty the batch.
 
 
@@ -2383,7 +2387,7 @@ func get_body_shader_of(slot: int) -> Shader:
 func _set_body(slot: int, body: int) -> void:
 	if _body[slot] != body:
 		_body[slot] = body
-		_drawn_seq[slot] = -1
+		draw_log.restyle(slot)
 
 
 ## Give the shot in `slot` its look, packed by `pack_look` (0 for none): the particles it gives
@@ -2751,6 +2755,10 @@ func step(delta: float) -> void:
 	_last_delta = delta
 	# The tick's first step: its rows begin (a reader keeps the last ticks' until it reads them).
 	hit_table.begin_tick()
+	if draw_log.rows >= ShotDrawLog.MOST_HELD:
+		# No frame took them (a headless run, a storm of ticks in one frame): the step does, so they
+		# never pile up (`ShotDrawLog`: only while the tick shares the drawing's thread).
+		_job_draw.take_log()
 	_job_targets._refresh_targets()
 	at = _profiled(PROF_REFRESH, at)
 	var top: int = _high

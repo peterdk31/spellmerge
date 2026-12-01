@@ -9,7 +9,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_draw", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_drawn_seq", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_draw", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen"]
 
 var pm: Manager = null
 var _job_draw: ProjectileDraw = null
@@ -30,7 +30,6 @@ var _tag: PackedInt64Array
 var _motion: PackedByteArray
 var _home_at: PackedVector2Array
 var _home_target: PackedInt64Array
-var _drawn_seq: PackedInt64Array
 var _shield: PackedInt32Array
 var _deflect: PackedByteArray
 var _span: PackedFloat32Array
@@ -121,7 +120,7 @@ func deflect_shot(slot: int, by: int, normal: Vector2, by_tag: int) -> bool:
 	_skip_near[slot] = 0.0
 	_job_hits._forget_all(slot)
 	# Its colours are its new caster's: work its look out again.
-	_drawn_seq[slot] = -1
+	pm.draw_log.restyle(slot)
 	if events != null:
 		var outer_slot: int = pm._event_slot
 		pm._event_slot = slot

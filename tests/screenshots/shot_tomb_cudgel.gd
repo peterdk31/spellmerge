@@ -16,9 +16,6 @@ const ROD := preload("res://content/enemies/ember_imp/ember_imp.tres")
 const HUSK := preload("res://content/enemies/bone_husk/bone_husk.tres")
 const SCEPTER := preload("res://content/enemies/bone_scepter/bone_scepter.tres")
 const POST := preload("res://content/enemies/profiles/post.tres")
-const LEAP: CarrierCard = preload("res://content/spells/carriers/leap/leap.tres")
-const REACH: ModifierBase = preload("res://content/spells/modifiers/reach/reach.tres")
-const SLOW: ModifierBase = preload("res://content/spells/modifiers/slow/slow.tres")
 ## How far apart the strays of the scale shot stand, and how far from the wizard.
 const APART: float = 30.0
 const ASIDE: Vector2 = Vector2(40.0, -70.0)
@@ -26,13 +23,13 @@ const ASIDE: Vector2 = Vector2(40.0, -70.0)
 ## (layout pixels).
 const STEP_OUT: Vector2 = Vector2(0.0, 64.0)
 const MOMENT: Vector2i = Vector2i(120, 80)
-## Ticks after it leaves the floor, and before it lands, that it is shown rising and falling: it is
-## above the picture for the rest of its jump.
-const RISING: int = 3
+## The shares of its jump it is shown at in the air: leaving the floor, at the top, coming down. It
+## is above the picture for nearly all of it.
+const SHARES: Array[float] = [0.02, 0.5, 0.98]
 
 
 func take() -> void:
-	if not need(["PlayerInput", "Flow", "Events", "Tick"]):
+	if not need(["PlayerInput", "Flow", "Events"]):
 		return
 	var flow: Node = root.get_node("Flow")
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
@@ -65,9 +62,15 @@ func _scale(wizard: Actor) -> void:
 
 ## One leap at the wizard, six moments in a strip.
 func _leap(wizard: Actor) -> void:
-	var jump: float = LEAP.ray_length * REACH.reach_mult
 	var stood: Vector2 = wizard.global_position
-	var body: Actor = _stray(CUDGEL, stood - Vector2(jump, 0.0), CUDGEL.profile)
+	var body: Actor = _stray(CUDGEL, stood - Vector2(200.0, 0.0), CUDGEL.profile)
+	# A leap away from the wizard, as its staff's next cast says how far it jumps.
+	var sense: CastSense = body.caster.next_cast_sense(0) if body.caster != null else null
+	if sense == null or not sense.moves_caster:
+		fail("its staff's cast does not move it")
+		return
+	var jump: float = sense.move_reach
+	body.set_place(stood - Vector2(jump, 0.0))
 	var mind: AIController = body.get_node(^"AIController") as AIController
 	var middle: Vector2 = stood - Vector2(jump * 0.5, 30.0)
 	var moments: Array[Image] = []
@@ -83,16 +86,12 @@ func _leap(wizard: Actor) -> void:
 		fail("it did not leave the floor")
 		return
 	Actor.set_place_of(wizard, stood + STEP_OUT)
-	# Its time in the air in ticks (Slow: the same way at a slower speed), counted on the game's clock.
-	var tick: Node = root.get_node("Tick")
-	var left_at: int = int(tick.get("count"))
-	var air: int = int(jump / (LEAP.speed * SLOW.speed_mult) / _SHOT_TICK.DT)
-	for at: int in [RISING, air >> 1, air - RISING]:
-		if not await wait_for(func() -> bool: return int(tick.get("count")) >= left_at + at, 400):
+	for share: float in SHARES:
+		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= share, 400):
 			fail("the game stopped while it was in the air")
 			return
 		if not body.is_airborne():
-			fail("it landed before tick %d of its jump was shot" % at)
+			fail("it landed before %.2f of its jump was shot" % share)
 			return
 		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
 	if not await wait_for(func() -> bool: return not body.is_airborne(), 120):

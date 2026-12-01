@@ -99,13 +99,15 @@ func _differ(message: String) -> void:
 	check(false, message)
 
 
-## What `side`'s last frame drew, as bytes by name: its counts, its births, every batch's rows and
-## the drawing's own per-slot state after it.
+## What `side`'s last frame drew, as bytes by name: its counts and the clock its shaders were
+## handed, its births, every batch's rows and the drawing's own per-slot state after it. Not read
+## here: the still views' clock, the merging bodies' lists and the light rows.
 func _drawn(side: int) -> Dictionary:
 	var mgr: ManagerScript = _mgrs[side]
 	var found: Dictionary = {}
 	found["counts"] = var_to_bytes([mgr.drawn, mgr.drawn_enemy, mgr.particle_demand, mgr.particle_share, mgr.spark_birth_count, mgr.tail_births,
-			mgr.tail_demand, mgr.tail_spacing, mgr.tail_thin_most, mgr._spark_moment, mgr._spark_rng.state, mgr.shot_view._batch_total])
+			mgr.tail_demand, mgr.tail_spacing, mgr.tail_thin_most, mgr._spark_moment, mgr._spark_rng.state, mgr.shot_view._batch_total,
+			(mgr._nodes[0].material as ShaderMaterial).get_shader_parameter(&"sim_time")])
 	found["births"] = var_to_bytes(mgr.spark_births.slice(0, mgr.spark_birth_count * ManagerScript.SPARK_BIRTH_STRIDE))
 	var kernel_drew: bool = mgr._kernel != null and not mgr.shot_view._any_solid
 	for batch in mgr.shot_view._batch_total:

@@ -596,9 +596,8 @@ func offered(at: int, use_bit: int) -> CastSense:
 ## Behaviours ask: whether some staff a fight may press would hurt the target from here
 ## (`can_fire`), ready or not.
 func can_hurt(blast_margin: float) -> bool:
-	var fight: int = StaffUses.bit(StaffUses.FIGHT)
 	for at in staff_count:
-		if can_fire(offered(at, fight), at, blast_margin):
+		if can_fire(offered(at, StaffUses.FIGHT_BIT), at, blast_margin):
 			return true
 	return false
 
@@ -609,9 +608,8 @@ func can_hurt(blast_margin: float) -> bool:
 func hops() -> bool:
 	if actor == null or actor.mover == null or actor.mover.speed > 0.0:
 		return false
-	var hop: int = StaffUses.bit(StaffUses.HOP)
 	for at in staff_count:
-		var sense: CastSense = offered(at, hop)
+		var sense: CastSense = offered(at, StaffUses.HOP_BIT)
 		if sense != null and not sense.empty and sense.moves_caster:
 			return true
 	return false
@@ -984,12 +982,12 @@ func _read_staffs() -> void:
 	var best: float = 0.0
 	var blast: float = 0.0
 	strike_staff = -1
-	var fight: int = StaffUses.bit(StaffUses.FIGHT)
+	var fight: int = StaffUses.FIGHT_BIT
 	for at in senses.size():
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
-		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at)) if sense != null and actor.data != null else null
+		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and caster.cast_ready(sense.wind_up, at) else 0
@@ -1558,7 +1556,7 @@ func _line_clear() -> bool:
 func _fire_width() -> float:
 	var width: float = 0.0
 	for at in staff_count:
-		var sense: CastSense = senses[at]
+		var sense: CastSense = offered(at, StaffUses.FIGHT_BIT)
 		if sense != null and not sense.empty and sense.harms() and sense.reach > 0.0:
 			width = maxf(width, sense.radius)
 	return minf(width, FIRE_WIDTH_MOST)

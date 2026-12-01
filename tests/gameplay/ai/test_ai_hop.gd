@@ -1,11 +1,16 @@
 extends "res://tests/support/suite.gd"
-## The AI and a jump of its own (the owner, 2026-12-01; gameplay/ai/README.md, "Moves"): a cast that
-## jumps its body and strikes only where it lands is pressed for its strike only when that landing
-## reaches a target, and a body that does not walk gets about by its staffs' moves (`hop.gd`). The
-## fixture is a body of `move_speed` 0 with a plain Leap staff and a far, slow Leap staff, small
+## The AI and a jump of its own (the owner, 2026-12-01; gameplay/ai/README.md, "Moves" and "Uses"):
+## a cast that jumps its body and strikes only where it lands is pressed for its strike only when
+## that landing reaches a target, and a body that does not walk gets about by its staffs' moves
+## (`hop.gd`).
+##
+## The fixture is a body of `move_speed` 0 with a plain Leap staff and a far, slow Leap staff, small
 ## pools; no enemy's files. Its data says what each staff is for (`StaffCards.uses`: the plain one
-## to hop, the big one to fight), as an enemy's does; with no lists the AI tells them apart itself. Before this, played from 90, 150, 200 and 400 px for 60 s, its big leap
-## struck a still wizard 2 times in 88 presses (it jumped over it), a walking one 2 in 88.
+## to hop, the big one to fight), as an enemy's does. With no lists the AI tells them apart itself.
+##
+## Before the AI knew where a jump lands, the same body with no lists, played from 90, 150, 200 and
+## 400 px for 60 s each, struck a still wizard with its big leap 2 times in 88 presses (it jumped
+## over it), and a walking one 2 in 88.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 
 const HOP: int = 0
@@ -313,8 +318,8 @@ func test_a_staffs_uses_say_what_it_is_pressed_for() -> void:
 	var brain: AIBrain = Fixture.ai(body).brain
 	_play(body, 4)
 	check(brain.lands_on(brain.senses[HOP]), "from here the hop staff's landing would strike")
-	check(brain.offered(HOP, StaffUses.bit(StaffUses.FIGHT)) == null and brain.offered(HOP, StaffUses.bit(StaffUses.HOP)) != null, "but a fight is not offered it, a hop is")
-	check(brain.offered(BIG, StaffUses.bit(StaffUses.HOP)) == null and brain.offered(BIG, StaffUses.bit(StaffUses.FIGHT)) != null, "and the big staff the other way round")
+	check(brain.offered(HOP, StaffUses.FIGHT_BIT) == null and brain.offered(HOP, StaffUses.HOP_BIT) != null, "but a fight is not offered it, a hop is")
+	check(brain.offered(BIG, StaffUses.HOP_BIT) == null and brain.offered(BIG, StaffUses.FIGHT_BIT) != null, "and the big staff the other way round")
 	_play(body, 320)
 	check(presses[HOP] >= 1 and hop_strikes == 0 and hits[HOP] == 0, "the hop staff only hopped (%d hops, %d strikes)" % [presses[HOP], hop_strikes])
 	check(big_hops == 0 and hits[BIG] >= 1, "the fight staff only struck (%d of %d)" % [hits[BIG], presses[BIG]])

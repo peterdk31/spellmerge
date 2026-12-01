@@ -130,17 +130,21 @@ func profile_or_fallback() -> AIProfile:
 	return profile if profile != null else AIProfile.fallback()
 
 
-## The staff entry of its data that is the staff `staff` on hand `at`: its own, or a phase's (a
-## phase's staffs take the hands in the same order); null for a staff that is none of its data's (one
-## it took off the ground). What says what a staff it holds is for (`StaffCards.uses`).
-func entry_of(at: int, staff: StaffBase) -> StaffCards:
+## The staff entry of its data that is the staff `staff` on hand `at` in the phase `phase` (-1: before
+## the first): the entry of the latest phase up to that one that has staffs (a phase with none keeps
+## the staffs before it, and a phase's staffs take the hands in the same order), else its own; null
+## when the staff on that hand is not that entry's (one it took off the ground). What says what a
+## staff it holds is for (`StaffCards.uses`).
+func entry_of(at: int, staff: StaffBase, phase: int = -1) -> StaffCards:
 	if at < 0 or staff == null:
 		return null
-	if at < staffs.size() and staffs[at] != null and staffs[at].staff == staff:
-		return staffs[at]
-	for phase: EnemyPhase in phases:
-		if phase != null and at < phase.staffs.size() and phase.staffs[at] != null and phase.staffs[at].staff == staff:
-			return phase.staffs[at]
+	var entries: Array[StaffCards] = staffs
+	for index in range(mini(phase, phases.size() - 1), -1, -1):
+		if phases[index] != null and not phases[index].staffs.is_empty():
+			entries = phases[index].staffs
+			break
+	if at < entries.size() and entries[at] != null and entries[at].staff == staff:
+		return entries[at]
 	return null
 
 

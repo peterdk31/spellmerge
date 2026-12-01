@@ -231,6 +231,20 @@ func test_a_staffs_uses_are_checked() -> void:
 	check_equal(data.problems().size(), 1, "on one that walks it is refused: %s" % data.problems())
 	for use: StringName in StaffUses.ALL:
 		check(StaffUses.bit(use) != 0 and StaffUses.mask([use] as Array[StringName]) == StaffUses.bit(use), "%s has a bit of its own" % use)
+	check(StaffUses.FIGHT_BIT == StaffUses.bit(StaffUses.FIGHT) and StaffUses.HOP_BIT == StaffUses.bit(StaffUses.HOP), "the bits the brain asks by are those uses' own")
+	# A phase's staffs say their own uses, the same staff or not; a phase with none keeps those before.
+	var boss := EnemyBase.new()
+	var shared: StaffBase = _staff(1)
+	var first := StaffCards.make(shared, [&"bolt"] as Array[StringName])
+	first.uses = [StaffUses.FIGHT] as Array[StringName]
+	var second := StaffCards.make(shared, [&"bolt"] as Array[StringName])
+	second.uses = [StaffUses.GUARD] as Array[StringName]
+	boss.staffs = [first] as Array[StaffCards]
+	boss.phases = [EnemyPhase.new(), EnemyPhase.new(), EnemyPhase.new()] as Array[EnemyPhase]
+	boss.phases[1].staffs = [second] as Array[StaffCards]
+	check(boss.entry_of(0, shared) == first and boss.entry_of(0, shared, 0) == first, "before a phase with staffs: its own entry")
+	check(boss.entry_of(0, shared, 1) == second and boss.entry_of(0, shared, 2) == second, "from that phase on: the phase's entry, though the staff is the same")
+	check(boss.entry_of(0, _staff(1), 1) == null and boss.entry_of(1, shared) == null, "a staff that is none of its data's has no entry")
 	var names: Dictionary = {}
 	for behaviour: AIBehaviour in AIBehaviours.all():
 		if behaviour.use() != &"":

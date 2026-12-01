@@ -80,7 +80,7 @@ static func fire_pick(brain: AIBrain) -> int:
 	var best: int = -1
 	var most: float = -1.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.offered(at, StaffUses.bit(StaffUses.FIGHT))
+		var sense: CastSense = brain.offered(at, StaffUses.FIGHT_BIT)
 		if brain.ready[at] == 0 or not brain.can_fire(sense, at, BLAST_MARGIN):
 			continue
 		if sense.moves_caster or sense.wind_up > 0.0 or sense.repeats_held:

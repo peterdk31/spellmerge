@@ -30,6 +30,11 @@ const OPEN: StringName = &"open"
 const ALL: Array[StringName] = [FIGHT, HOP, CLOSE_IN, RUN_UP, DODGE, EVADE, GUARD, HEAL_ALLY, OPEN]
 
 
+## The bits of the two uses the brain asks by itself (their places in `ALL`; a test checks them).
+const FIGHT_BIT: int = 1 << 0
+const HOP_BIT: int = 1 << 1
+
+
 ## The bit of `use` in a mask of uses (`mask`); 0 for a name that is no use.
 static func bit(use: StringName) -> int:
 	var at: int = ALL.find(use)

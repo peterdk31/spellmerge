@@ -444,6 +444,14 @@ func landing_radius(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## How far round where a cast of `spell` sets its caster down it strikes, for a move that jumps its
+## whole way and strikes only there (a leap, a teleport); 0 for the others (a dash strikes along its
+## pass). What an AI judges such a cast by (`CastSense.lands`): its landing must be within this of a
+## target, not the target within its length. Not `landing_radius`, which is the ring a telegraph draws.
+func landing_strike(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
 ## How far a cast of `spell` reaches along its aim, for an enemy's telegraph (`Spells.next_cast_reach`);
 ## 0 for one that is not aimed.
 func reach_of(_spell: CompiledSpell) -> float:

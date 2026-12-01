@@ -30,6 +30,10 @@ func name() -> String:
 	return "run up"
 
 
+func use() -> StringName:
+	return StaffUses.RUN_UP
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	if brain.target == null:
@@ -37,7 +41,7 @@ func want(brain: AIBrain) -> float:
 	# The longest of the ready moves that run it along and hurt.
 	var best: int = -1
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or sense.empty or not sense.moves_along or not sense.harms() or sense.move_reach <= 0.0:
 			continue
 		if brain.ready[at] == 0 or brain.holding[at] != 0:

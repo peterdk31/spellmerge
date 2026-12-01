@@ -3,7 +3,8 @@ extends AIBehaviour
 ## step back when nearer. A bolt makes a kiter, a swing a rusher, and a new staff changes it at once.
 ## A profile that presses on steps back only from nearer still (`AIProfile.press_on`; at 1 never).
 ## With teammates on the same target (teamwork, `TeamBoard`), it walks to its slot round the target
-## at the middle of its band instead, and off its slot it walks round to it.
+## at the middle of its band instead, and off its slot it walks round to it. A body that does not
+## walk but hops keeps its band by its moves (`hop.gd`), so this is not for it.
 
 ## Its slot this far round (radians) or less is near enough.
 const SLOT_SLACK: float = deg_to_rad(12.0)
@@ -14,7 +15,7 @@ func name() -> String:
 
 
 func want(brain: AIBrain) -> float:
-	if brain.target == null or brain.band_max <= 0.0:
+	if brain.target == null or brain.band_max <= 0.0 or brain.hops():
 		return 0.0
 	if brain.distance > brain.band_max:
 		return maxf(0.25, _spread(brain))

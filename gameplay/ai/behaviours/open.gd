@@ -8,12 +8,16 @@ func name() -> String:
 	return "open"
 
 
+func use() -> StringName:
+	return StaffUses.OPEN
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	if brain.target == null:
 		return 0.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or sense.empty or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
 		if not (sense.spawns or sense.opens or sense.sustained):

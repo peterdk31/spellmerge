@@ -2,6 +2,27 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-01: the AI knows where a jump lands, and a body that does not walk hops (owner decisions)
+
+- **Why:** a fat enemy with one slow, far Leap never hit a wizard who stood still: 0 hits in 60 s, from 90, 150 and 200 px, with every profile. A Leap without Homing jumps its whole length and strikes only round where it lands, and the AI pressed it at any target nearer than the jump is long, so it jumped over it.
+- **The owner's answers** (question selector, 2026-12-01):
+  1. "We could give it another staff, that only have leap (used for moving smaller steps), and then when it can hit with its 'slow' leap, it uses that."
+  2. On how the big leap finds its target (teach the AI where a leap lands, Homing on the big leap, or both): "Both. The small hops should be used as movement to get into position. It should not walk by itself."
+- **Built, for every enemy and bot** (gameplay/ai/README.md, "Moves"; no code names an enemy or a card):
+  - `CastSense` says when a cast jumps its caster and strikes only where it lands (`lands`: a leap, a teleport; `Carrier.landing_strike`), how far it jumps, how wide it strikes, how long it is in the air, and its homing reach. A homing jump's reach is now its homing reach (it was its length).
+  - The AI presses such a cast for its strike only when its landing (the Mover's own `jump_goal`, short of a wall) is within its strike of where the target will be, led as its aim is led. It asks again at the press. One that homes is judged by its homing reach.
+  - A body that does not walk (`move_speed` 0) and holds a staff that moves it hops (`behaviours/hop.gd`): to the middle of its range band, or, with no band, to where its strike staff would hurt. A body that walks plays as before.
+  - An enemy's data says what each staff is for (below). With no lists, the strike staff is the move that costs most mana; the others are for getting about and are never pressed as strikes by a body that hops. Each staff has its own mana, so a hop never spends the strike's.
+- **The owner on what was built** (question selector, 2026-12-01):
+  1. Which leap staff is the strike: "Mark it in the enemy's data" (over "by mana cost, as built" and "count the payloads' damage"). Then, generalised: "So data for an enemy should be able to describe which staff it should use for which action as a general thing, right?", and chose "A list of uses per staff": "Each staff may list the AI behaviours it is for (fight, hop, close in, dodge, guard, heal, ...). No list: the AI decides as today. General, for every enemy; the Tomb Cudgel marks its big staff for fighting and its small one for hopping."
+  2. A hopping body's lesser moves: "Hops only, as built".
+  3. A body with one move staff: "Hop with it, as built".
+  4. Walkers: "Leave walkers as they are".
+  5. Beyond its band but in reach: "Hop into place first, as built".
+- **Uses, as built** (gameplay/ai/README.md, "Uses"): `StaffCards.uses` lists names from `StaffUses` (`fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`). A list only restricts: a behaviour is offered a staff (`AIBrain.offered`) when the list is empty or names its use, and still judges the cast itself. No list: the AI decides, so every enemy and bot before this plays the same. The mana-cost pick stays as the fallback for a hopping body whose staffs list nothing. The Tomb Cudgel's own data is marked by the session that revises it, not here.
+- **Numbers** (tests/gameplay/ai/test_ai_hop.gd: a body with a plain Leap and a slow, far Leap, 60 s each from 90, 150, 200 and 400 px, two profiles): against a still wizard the big leap struck 2 of 88 presses before and 61 of 66 after (the rest were in the air as the minute ended); with Homing on it, 94 of 102. Against one walking 40 px a second: 2 of 88 before; after, 3 of 63 without Homing (the jump is 3.5 s from press to landing) and 36 of 102 with Homing.
+- **Open** (listed in the PR): a homing leap's ring during its wind-up (its target is picked at random as the cast leaves, so the ring cannot show it sooner; it is on the true landing for the whole flight); a slow leap without Homing seldom hits a walking wizard, which is the leap's own rule.
+
 ## 2026-12-01: a body in the air casts nothing until it lands (owner decisions)
 
 - **The owner** (2026-12-01): "'Leap' should block when it is in progress. So I think we need a new tag that describes this behaviour. Or is there some other mechanic we can use to enforce, that an actor can only be in one leap at a time?"

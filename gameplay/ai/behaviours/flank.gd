@@ -12,7 +12,7 @@ func want(brain: AIBrain) -> float:
 	if brain.target == null or brain.line_clear:
 		return 0.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, StaffUses.FIGHT_BIT)
 		if sense != null and sense.harms() and sense.reach > 0.0 and brain.reaches(sense):
 			return 0.65
 	return 0.0

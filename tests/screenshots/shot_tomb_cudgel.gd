@@ -87,7 +87,7 @@ func _leap(wizard: Actor) -> void:
 	var tick: Node = root.get_node("Tick")
 	var left_at: int = int(tick.get("count"))
 	var air: int = int(jump / (LEAP.speed * SLOW.speed_mult) / _SHOT_TICK.DT)
-	for at: int in [RISING, air / 2, air - RISING]:
+	for at: int in [RISING, air >> 1, air - RISING]:
 		if not await wait_for(func() -> bool: return int(tick.get("count")) >= left_at + at, 400):
 			fail("the game stopped while it was in the air")
 			return

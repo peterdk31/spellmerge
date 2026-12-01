@@ -156,7 +156,7 @@ func test_it_is_a_stray_drawn_wider_than_the_others() -> void:
 ## The opaque pixels across the middle row of `texture`.
 func _width_at_middle(texture: Texture2D) -> int:
 	var image: Image = texture.get_image()
-	var row: int = image.get_height() / 2
+	var row: int = image.get_height() >> 1
 	var count: int = 0
 	for x in image.get_width():
 		if image.get_pixel(x, row).a > 0.5:
@@ -189,7 +189,8 @@ func test_its_row_compiles_to_a_slow_far_leap_and_a_nova_of_point_blank_bolts() 
 	check(cast.mana * 2.0 > staff.max_mana, "and never for two in a row")
 	var air: float = leap.ray_length / leap.speed
 	check(staff.mana_regen * (cast.wind_up + air) < cast.mana, "nor for a second one before the first has landed (%.2f s in the air)" % air)
-	check(cast.wind_up >= 1.0, "it winds up a second before it jumps (%.2f s)" % cast.wind_up)
+	check(is_equal_approx(cast.wind_up, staff.wind_up + LEAP.wind_up), "it winds up its staff's time and the Leap's own before it jumps (%.2f s)" % cast.wind_up)
+	check(cast.wind_up >= 1.0, "a second to read the ring")
 	check(cast.sense.moves_caster and cast.sense.harms(), "the AI reads it as a move that harms")
 
 

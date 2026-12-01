@@ -22,6 +22,17 @@ extends ActorComponent
 ## cast that winds up (docs/milestones/cast-timing.md) starts there and leaves later; its mana is
 ## paid then (`mana_spend_requested`).
 ##
+## A body in the air casts nothing until it lands (the owner, 2026-12-01; a jump, `Actor.is_airborne`):
+## a press up there is kept, and a held button's repeat while the button stays down (let go before
+## the landing, it asks for nothing: the owner, 2026-12-01) (`_waits`: one a staff, in the order asked,
+## nothing paid; a new press still sets off the staff's live `on recast` carriers at once, as a press
+## of a busy staff does, and what they fire from the body waits as its payloads do), and made on the
+## floor once its staff is free (`_cast_waiting`): the step after the landing, so after the landing's own strike,
+## blast and `on expire`, and after what Spells kept for the landing (a cast wound up, the body's
+## payloads). One that is a Leap takes off again, and the rest wait for that landing. They end with
+## the body going down, a hand emptied or its staff built again, and a new driver ends the old one's.
+## A staff is not ready in the air (`cast_ready`), so an AI presses nothing up there.
+##
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
 ## `next_cast_radius` size its telegraph. For a seat: `cast_done` and `staff_built` are what the
@@ -43,6 +54,12 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const MAX_STAFFS: int = SpellLimits.STAFFS
 ## Compiled staffs kept before the cache starts over (a builder makes a new row on every edit).
 const CACHE_SIZE: int = 256
+## A waiting cast's staff and what it was asked with (`_waits`).
+const WAIT_STAFF: int = 0xff
+const WAIT_OWN: int = 1 << 8
+## It was pressed in the air (a press edge, `cast`'s `pressed`): kept whatever the button does after.
+## Without it (and not WAIT_OWN) the cast is a held button's repeat, kept only while it is held.
+const WAIT_PRESSED: int = 1 << 9
 
 ## A staff was cast (`cast`): from `origin` along `direction` (`last_carrier_card(at)` names the carrier).
 ## Sent before `actor_cast`.
@@ -118,6 +135,12 @@ var _placed_anchor: Vector2 = Vector2.INF
 var _placed_tip: Vector2 = Vector2.INF
 ## The hand when the place was last sent (what a swing turns round).
 var _placed_pivot: Vector2 = Vector2.INF
+## The casts asked while a jump had the body in the air, waiting for the landing (the class doc):
+## the first `_wait_count`, in the order asked, each its staff, with WAIT_OWN for the body's own cast
+## (no driver's, as `cast` was asked) and WAIT_PRESSED for a new press. One a staff. A held button's
+## repeat (neither flag) is kept only while the button is down (`_drop_let_go`; the owner, 2026-12-01).
+var _waits: PackedInt32Array = PackedInt32Array()
+var _wait_count: int = 0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -126,6 +149,7 @@ func setup(owner_actor: Actor) -> void:
 	_mana.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		_mana[at] = max_mana_of(at)
+	_waits.resize(MAX_STAFFS)
 	_cards.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		var empty: Array[StringName] = []
@@ -196,6 +220,8 @@ func step(delta: float) -> void:
 		if actor.spells != null:
 			actor.spells.clear_aim(number)
 		_placed_feet = Vector2.INF
+		# What waited for a landing ends with the body going down.
+		forget_waits()
 		return
 	# `holds` and `staff_of` written out: every body with a caster steps this every tick.
 	for at in staff_count:
@@ -210,6 +236,10 @@ func step(delta: float) -> void:
 	if actor.spells == null:
 		return
 	var intent: ActorIntent = actor.intent
+	if _wait_count > 0:
+		_drop_let_go(intent)
+		if not actor.is_airborne():
+			_cast_waiting()
 	_auto_cast(intent)
 	if (intent.pressed_bits | intent.held_bits) == 0:
 		# No button: nothing to cast or show (most steps of most actors).
@@ -303,7 +333,7 @@ func _auto_cast(intent: ActorIntent) -> void:
 ## As its scene and data made it (props W2, `ActorComponent.at_rest`): its start cards unchanged
 ## and every pool full. The staff on show is in the actor's `rest_leaf`.
 func at_rest() -> bool:
-	if _edited or _own_winds != 0:
+	if _edited or _own_winds != 0 or _wait_count != 0:
 		return false
 	for at in staff_count:
 		if _mana[at] != _as_held(max_mana_of(at)):
@@ -370,8 +400,17 @@ func _origin() -> Vector2:
 ## button's repeat, which also sets off the staff's live `on recast` carriers, busy or not
 ## (`Spells.press_staff`). `own`: the body's own cast, no driver's (a prop's trigger, props W6): its
 ## wind-up goes on when the driver changes (`cancel_winds`).
+##
+## While a jump has the body in the air it casts nothing: the cast is kept and made once it has landed
+## (`_wait`, `_cast_waiting`; the class doc), and this returns false.
 func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	if actor.is_down() or not has_staff(at):
+		return false
+	if actor.is_airborne():
+		if pressed:
+			# The press is the detonation, busy or not (`Spells.press_staff`): now, and only now.
+			actor.spells.recast_staff(number, at)
+		_wait(at, pressed, own)
 		return false
 	if own:
 		_own_winds |= 1 << at
@@ -391,6 +430,81 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	if actor.events != null:
 		actor.events.actor_cast.emit(actor.id, actor)
 	return true
+
+
+## Keeps a cast of staff `at` asked in the air for the landing: once a staff, where it was first
+## asked. `pressed` (a new press) and `own` stay on it: a held repeat pressed anew becomes a press.
+func _wait(at: int, pressed: bool, own: bool) -> void:
+	var flags: int = (WAIT_PRESSED if pressed else 0) | (WAIT_OWN if own else 0)
+	for i in _wait_count:
+		if _waits[i] & WAIT_STAFF == at:
+			_waits[i] |= flags
+			return
+	_waits[_wait_count] = at | flags
+	_wait_count += 1
+
+
+## A held button's repeat that waits (no new press, not the body's own) waits no more once its
+## button is let go: a hold let go before the landing asks for nothing (the owner, 2026-12-01). A
+## button still down as the body lands casts, as a held button does.
+func _drop_let_go(intent: ActorIntent) -> void:
+	var i: int = 0
+	while i < _wait_count:
+		var asked: int = _waits[i]
+		if asked & (WAIT_PRESSED | WAIT_OWN) == 0 and not intent.is_held(asked & WAIT_STAFF):
+			_drop_wait(i)
+		else:
+			i += 1
+
+
+## The body is on the floor: the casts that waited for it are made, in the order asked, each once its
+## staff is free (no delay left, no cast winding up: until then it waits on, and the ones behind it
+## go first). One that takes the body off the floor again (a Leap) leaves the rest waiting for that
+## landing. A cast made casts, winds up, switches a hold off or fizzles as any; its press's
+## `on recast` went off when it was pressed (`cast`), so it sets none off again.
+func _cast_waiting() -> void:
+	var i: int = 0
+	while i < _wait_count and not actor.is_airborne():
+		var asked: int = _waits[i]
+		var at: int = asked & WAIT_STAFF
+		if has_staff(at) and (actor.spells.cooldown_left(number, at) > 0.0 or actor.spells.is_winding(number, at)):
+			i += 1
+			continue
+		_drop_wait(i)
+		if has_staff(at):
+			_show(at)
+			cast(at, false, asked & WAIT_OWN != 0)
+
+
+## Takes the waiting cast at `i` off the list, the ones behind it kept in order.
+func _drop_wait(i: int) -> void:
+	for n in range(i, _wait_count - 1):
+		_waits[n] = _waits[n + 1]
+	_wait_count -= 1
+	_waits[_wait_count] = 0
+
+
+## The cast of staff `at` that waits for a landing waits no more (its hand emptied, its staff built
+## again, its wind-up cancelled).
+func _forget_wait(at: int) -> void:
+	for i in _wait_count:
+		if _waits[i] & WAIT_STAFF == at:
+			_drop_wait(i)
+			return
+
+
+## No cast waits for a landing any more (the body was placed anew: `Actor.placed`).
+func forget_waits() -> void:
+	_wait_count = 0
+	_waits.fill(0)
+
+
+## True while a cast of staff `at` waits for the body to land.
+func is_waiting(at: int) -> bool:
+	for i in _wait_count:
+		if _waits[i] & WAIT_STAFF == at:
+			return true
+	return false
 
 
 ## The mana staff `at` holds now (0 for a staff that does not exist).
@@ -449,6 +563,13 @@ func wind_left(at: int) -> float:
 ## Every cast its driver wound up leaves no more, for free (its driver changed: `Actor.drive`); the
 ## body's own (`cast`'s `own`: a lit barrel's fuse) go on.
 func cancel_winds() -> void:
+	# The casts its driver asked in the air, waiting for the landing, go the same way.
+	var i: int = 0
+	while i < _wait_count:
+		if _waits[i] & WAIT_OWN == 0:
+			_drop_wait(i)
+		else:
+			i += 1
 	if actor.spells == null or number < 0:
 		return
 	if _own_winds == 0:
@@ -461,6 +582,7 @@ func cancel_winds() -> void:
 
 ## The cast staff `at` winds up leaves no more, for free (a prop left the state that cast it).
 func cancel_wind(at: int) -> void:
+	_forget_wait(at)
 	if actor.spells != null and number >= 0:
 		actor.spells.cancel_wind(number, at)
 
@@ -715,6 +837,8 @@ func own_hurtbox() -> void:
 
 ## Compile (or find) and install staff `at`.
 func _install(at: int) -> void:
+	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
+	_forget_wait(at)
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return
@@ -811,6 +935,7 @@ func _close_number() -> void:
 	_placed_feet = Vector2.INF
 	actor.close_caster_number()
 	number = -1
+	forget_waits()
 	_has_build.fill(0)
 
 

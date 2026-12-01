@@ -21,7 +21,11 @@ extends ActorComponent
 ## is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
 ## short of one). It is back on the floor before its end is answered, so what its card does where it
 ## lands (a blast) finds it there; a jump that ends while another still carries the body is answered
-## in the air (every move adds up).
+## in the air (every move adds up). A body in the air casts nothing until it lands (the owner,
+## 2026-12-01: `Caster.cast`, `SpellRuntime.body_in_air`, by its row's `Actors.FLAG_AIR`, written on
+## `Actor.air_changed`), so its own casts never ask a second jump while one carries it: jumps chain,
+## one after the other. Two jumps at once are only one cast's (a mirrored Leap's two) or a jump
+## another caster asks of it (a point's or a shot's Leap moves its wizard, `CasterMoves.moved_by`).
 ## Every other move (`dash`, `pull`, `swap`, `recoil`) is a velocity for its time; a `dash` turns
 ## toward a target as it goes when its card homes (`CarrierDash.move_homing`), goes at its cards'
 ## speed curve (`CarrierDash.move_curve`, `MoveCurve`: still its whole way in its time), and ends

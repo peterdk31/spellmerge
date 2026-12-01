@@ -33,7 +33,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy, familiar |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
-| `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster. | leap |
+| `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -58,6 +58,7 @@ B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
 E.HURT:   {"any": DURATION, "not": AIRBORNE},
+E.ANY_CAST: {"any": DURATION, "not": AIRBORNE},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
 E.WALL:   {"any": PROJECTILE | RAY | TRAVEL, "not_cards": [B.GHOST]},
 ```
@@ -194,6 +195,50 @@ them (the columns `pulse`, round you; `on it`, a piercing shot's hit, and `on it
 `on cast` the wizard's body casts), and the card's own test
 (`content/spells/carriers/pulse/test_pulse.gd`) checks the rest.
 
+## A body in the air casts nothing
+
+The owner, 2026-12-01 (docs/DECISIONS.md): while a jump has a body in the air it casts nothing,
+and what it asks up there waits for the landing. Nothing is dropped or skipped, and nothing is paid
+before it fires. The rule hangs on the body, not on a card: its Mover's moves say it is in the air
+(`Actor.is_airborne`), its row of the body table shows it (`Actors.FLAG_AIR`, written on
+`Actor.air_changed`), and core/spells reads that (`SpellRuntime.body_in_air`). A later carrier
+that lifts a body gets all of it.
+
+- **A staff's cast** is refused in the air as one still in its delay is (`Spells.cast_staff`:
+  nothing paid, the staff stays on that card), and the staff is not ready (`cast_ready`), so an
+  AI presses nothing and a sigil's own cast waits for the floor. The body's Caster keeps a press
+  made in the air, whatever its button does after, and a held button's repeat only while the
+  button stays down (`Caster.cast`, `_drop_let_go`: one a staff, in the order asked), and makes it
+  on the floor once that staff is free. A hold let go before the landing asks for nothing (the
+  owner, 2026-12-01: "Only if still held or newly pressed"). So a held Leap chains: one jump, the
+  landing, the next.
+- **`on recast`** goes off at the press, in the air too, as on a busy staff: a flying shot's
+  payload leaves at once, and one the body would cast waits as below. The kept cast sets none off
+  again.
+- **A cast wound up before the jump** runs its wind-up out in the air and leaves at the first step
+  its body is down again (`SpellCasts._release_winds`). It stays winding until then: its
+  telegraph stays whole, and the staff casts nothing else.
+- **What the body would launch itself** waits in the queue of waiting launches
+  (`SpellFires._fire`, `_held`): a payload its body fires (a Timer on its Leap, its `on recast`,
+  its `on cast`), and a cast's later firing (a Burst's, an Echo's, a held carrier cast again). Each
+  leaves once the body is down, oldest first, from where the body is then. A Timer that ticked
+  three times in a long jump fires three payloads at the landing.
+- **What is already in the world goes on:** a flying shot, a rune or a point casts its own
+  payloads, a beam or a swing under way hits on, a Skyfall whose hole is open falls, statuses tick.
+- **Where the body lands, in order:** the landing's own strike, `blast` and `on expire`; at the
+  next step the casts that were wound up, then the launches that waited, oldest first; then the
+  kept presses in the order asked. A kept cast that is a Leap takes off again, and what is left
+  waits for that landing.
+- **They end with the body:** down, dying or gone, its kept presses and the payloads it fired in
+  the air are not made (a fall into a hole is a down). A cast's later firing that was held (a
+  Burst's) goes as it always did when its caster goes down or closes. A new driver ends the old one's kept presses, as its
+  wind-ups (`Caster.cancel_winds`); its payloads still fire at the landing. A body placed anew (a
+  new room) keeps none.
+- **One cast is one moment:** every carrier of the cast that leaves from the floor leaves with it,
+  so a mirrored Leap's two jumps cancel and a Double's add up, as before.
+- **State:** the kept presses are the Caster's (`_waits`), the waiting launches Spells'
+  (`PendingLaunch.landing`): snapshots and the hash take them as they are.
+
 ## Leap: a jump, out of reach, and a strike where it lands
 
 The **Leap** card (`content/spells/carriers/leap/`; `leap.gd`, `CarrierLeap`, on `CarrierMove`
@@ -206,12 +251,14 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
 - **In the air nothing touches it, and it touches nothing** (the owner: "Nothing"): shots fly past,
   no hit, touch or new status lands on it, it touches nobody, and nothing finds it as a new
   target (homing, a pull, a healing shot; an enemy already aiming at it keeps its aim). It is not
-  down: it thinks, aims and casts, and what was on it when it left the floor stays on it (a
+  down: it thinks and aims (and casts nothing until it lands: "A body in the air casts nothing",
+  above), and what was on it when it left the floor stays on it (a
   barrier, and its statuses go on: a burn ticks, and a chill slows the jump, which then takes
   longer over the same way; the owner, 2026-11-30). What it takes itself still lands (a
   potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
   gameplay/combat: `Combat.reach_changed`). So it is `AIRBORNE` and not a `GUARD`: a
-  shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them.
+  shield, a deflect, `on block` and `on hurt` do nothing on it, and the builder marks them; nor
+  does `on any cast`, since no cast of its caster leaves while it is up.
 - **What it crosses:** holes, bodies and what stands on the floor, a prop's ground too (the
   owner: "Holes and bodies"; in the air a body slides on the walls alone, `RoomGrid.fly_body`); it
   never comes down on a prop's ground, but short of it. A wall stops it (the Wall card's stones
@@ -224,9 +271,11 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
 - **The landing:** one strike round where it lands, at once, as wide as its `radius`, each body
   once and outward (the owner: "One strike round it"; `CarrierKit.strike_round`), but the body that
   jumped. It is back on the floor first, so its own `blast` there hits it, as every blast does.
-  Then its `on expire` fires from there, cast by what jumped (`CasterMoves.end`), and its timers
-  tick from its body while it flies.
-- **Several at once** add up, as every move does. Jumps that end together (a mirrored leap's two)
+  Then its `on expire` fires from there, cast by what jumped (`CasterMoves.end`). Its timers
+  tick from its body while it flies, and their payloads leave as it lands, after those (above).
+- **Several at once** add up, as every move does. The body's own casts wait for the landing
+  (above), so two jumps carry it at once only when one cast asks both (a mirrored leap's two, a
+  Double's), or when a point's or a shot's Leap moves its wizard while it is up. Jumps that end together
   all land before any of them strikes; one that ends while another still carries the body strikes
   where the body is then, from the air, and the body stays out of reach until its last jump lands.
 - **Not a way along the floor:** it is not a `TRAVEL`, so a move's speed curve, Plow and

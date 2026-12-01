@@ -57,7 +57,7 @@ const NEEDS: Dictionary = {
 	Event.HURT: {"any": CarrierTraits.DURATION, "not": CarrierTraits.AIRBORNE},
 	Event.RECAST: {"any": CarrierTraits.DURATION},
 	Event.NEAR: {"any": CarrierTraits.DURATION},
-	Event.ANY_CAST: {"any": CarrierTraits.DURATION},
+	Event.ANY_CAST: {"any": CarrierTraits.DURATION, "not": CarrierTraits.AIRBORNE},
 	Event.BLOCK: {"any": CarrierTraits.GUARD, "cards": [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]},
 	Event.KILL: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST]},
 	Event.REACTION: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST], "cards": [ModifierBase.Behaviour.RELAY], "or_infused": true},

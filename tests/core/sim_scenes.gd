@@ -9,6 +9,10 @@ extends RefCounted
 ##   (tests/clips/stage.gd): the spell runtime, the projectile manager, Combat and Feel.
 ## - `possessed`: the fight with the first enemy's controller possessing both wizards (actors G9):
 ##   it drives the first and a puppet added in play drives the second; every body steps.
+## - `leap`: the fight's world with no enemy: the first wizard jumps a slowed Leap with a Timer on it
+##   (1.6 s in the air), and up there its two other staffs are pressed (a bolt, another Leap). So in
+##   the air a press of each waits for the landing and the timer's payloads with them (a body in the
+##   air casts nothing until it lands; the owner, 2026-12-01), then they are made and it jumps again.
 ##
 ##     var scene := SimScenes.new(root, &"fight")
 ##     for i in 60:
@@ -19,7 +23,10 @@ extends RefCounted
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const StageScript := preload("res://tests/clips/stage.gd")
 
-const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed"]
+const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed", &"leap"]
+## The leap scene's staffs (card ids by slot, a row a staff) and its presses: tick -> the staff.
+const LEAP_STAFFS: Array = [["slow", "timer", "leap", "bolt"], ["bolt"], ["leap"]]
+const LEAP_PRESSES: Dictionary = {0: 0, 8: 1, 10: 2}
 ## The fight's staffs (card ids by slot, one row a staff).
 const FIGHT_STAFFS: Array = [["fire", "bolt"], ["frost", "nova", "bolt"]]
 ## How long the possessed scene's possessions last (past its ticks).
@@ -38,6 +45,8 @@ var name: StringName
 var _root: Node
 var _fight: AIFixture = null
 var _stage: StageScript = null
+## The ticks stepped (the leap scene's clock: its presses are its input, `restore` takes it on).
+var _ticks: int = 0
 
 
 func _init(root: Node, scene: StringName) -> void:
@@ -52,6 +61,16 @@ func _init(root: Node, scene: StringName) -> void:
 				for wizard in _fight.players:
 					if Possession.begin(_fight.enemies[0], wizard, POSSESSED_SECONDS) == null:
 						push_error("SimScenes: the possession did not start")
+		&"leap":
+			_fight = AIFixture.new(root, 1)
+			var wizard: Actor = _fight.players[0]
+			wizard.set_local_place(Vector2.ZERO)
+			wizard.aim = Vector2.RIGHT
+			for at in LEAP_STAFFS.size():
+				var cards: Array[StringName] = []
+				for id: String in LEAP_STAFFS[at]:
+					cards.append(StringName(id))
+				wizard.caster.set_staff(at, cards)
 		&"storm":
 			_stage = StageScript.new(root, root.get_node_or_null("Registry"))
 			if not _stage.start(STORM):
@@ -62,7 +81,16 @@ func _init(root: Node, scene: StringName) -> void:
 
 ## One tick of the scene.
 func step() -> void:
-	if _fight != null and name == &"possessed":
+	if _fight != null and name == &"leap":
+		var wizard: Actor = _fight.players[0] if not _fight.players.is_empty() else null
+		if is_instance_valid(wizard) and wizard.is_inside_tree():
+			if LEAP_PRESSES.has(_ticks):
+				wizard.caster.cast(LEAP_PRESSES[_ticks])
+			wizard.step(AIFixture.STEP)
+			wizard.move(AIFixture.STEP)
+		_ticks += 1
+		_fight.run_all(1)
+	elif _fight != null and name == &"possessed":
 		# The wizards step too: a possessed one is driven by the enemy's controller or its puppet.
 		for wizard in _fight.players:
 			if is_instance_valid(wizard) and wizard.is_inside_tree():
@@ -94,6 +122,8 @@ func restore(snapshot: Snapshot, input_from: Object = null) -> PackedStringArray
 		var played: StageScript = input_from.get(&"_stage")
 		_stage.time = played.time
 		_stage.set(&"_pending", (played.get(&"_pending") as Array).duplicate(true))
+	if input_from != null and input_from.get(&"_ticks") != null:
+		_ticks = input_from.get(&"_ticks")
 	if _fight != null:
 		var problems: PackedStringArray = snapshot.restore(areas(), _root, func(body: Node) -> void: _fight.wire(body as Actor))
 		_fight.regather()
@@ -107,6 +137,7 @@ func restore(snapshot: Snapshot, input_from: Object = null) -> PackedStringArray
 ## `restore`'s `input_from`; it holds no world.
 func input_copy() -> Object:
 	var copy := InputCopy.new()
+	copy._ticks = _ticks
 	if _stage != null:
 		copy._stage = StageScript.new(_root, null)
 		copy._stage.time = _stage.time
@@ -117,6 +148,7 @@ func input_copy() -> Object:
 class InputCopy:
 	extends RefCounted
 	var _stage: Object = null
+	var _ticks: int = 0
 
 
 ## Changes the fight's world as no snapshot says (for a restore to undo): the first enemy still

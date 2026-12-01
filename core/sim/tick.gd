@@ -5,7 +5,10 @@ extends Node
 ## 1. **The input frames** (`Frames.tick`): each seat's frame for the tick, and the commands.
 ## 2. **The areas' steps, in STEPS' written order**, the actors' bodies among them (BODIES: every
 ##    body by actor id, `Actor.tick_step`: its step, then its move).
-## 3. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
+## 3. **The views' copies** (`SimArea.hands_views`, perf plan T4-10): each area that has one hands
+##    the views what they read of it (the projectile manager's hit rows), then the views hear what
+##    the steps told (`ViewLater.run`) and the tree's changes are made (`TreeLater.run`).
+## 4. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
 ##    row of the body table says, the state.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)

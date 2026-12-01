@@ -2,8 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The projectile manager's hit table (`HitTable`, perf plan H1): every `projectile_hit` it sends is
 ## a row of the table, written in the order the hits are sent, and handed to the table's applier
 ## after the event's listeners heard it (`sending` names the row meanwhile). A hit a listener sends
-## is a row of its own, applied inside. The table is emptied when a step begins (unless a reader
-## keeps it, perf plan H2) and grows past its first size keeping its rows. Impacts on no body are
+## is a row of its own, applied inside. The table is emptied when a step begins (a reader
+## keeps the rows in the view's table, which they are handed to: perf plan H2, T4-10b) and grows
+## past its first size keeping its rows. Impacts on no body are
 ## rows too, never applied. The manager is stepped by hand; the applier is the test's.
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")

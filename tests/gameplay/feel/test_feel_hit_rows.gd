@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Feel's hit, damage, death, reaction and arc looks read from the projectile manager's hit table
-## once a drawn frame (perf plan H2, H3d): the events of a row (`HitTable.told`) are left to the
+## once a drawn frame (perf plan H2, H3d; the view's table, which the tick's rows are handed to as
+## Feel reads here, with no Tick: T4-10b, test_feel_hit_view.gd): the events of a row (`HitTable.told`) are left to the
 ## rows, which Feel
 ## shows at its step's start as their events showed before, in the order sent, every tick's since
 ## the last step, with what each row took from its body while it was there (a killed body is gone

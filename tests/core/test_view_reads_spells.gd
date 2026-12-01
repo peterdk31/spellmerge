@@ -12,7 +12,8 @@ extends "res://tests/support/suite.gd"
 ##
 ## - a member of the runtime's own (its functions and members, read from core/spells/spells.gd) asked
 ##   of a name that holds it (`spells`, `_spells`, also through `feel.` or `actor.`, and any name the
-##   file types as the runtime: `runtime: SpellRuntime`), by its name
+##   file types as the runtime, `runtime: SpellRuntime`, or sets from one, `var s := feel.spells`),
+##   by its name
 ##   (`spells.is_winding(`) or through `call` or `get` (`spells.call("is_winding"`,
 ##   `spells.get(&"cue_tag")`); `.view` is the way through, and handing the runtime on whole is no
 ##   read;
@@ -128,6 +129,27 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		check_equal(_asked(line), 0, "no read of the runtime: %s" % line.strip_edges())
 
 
+## A name set from the runtime is followed, and the frame's functions the scan names are there.
+func test_the_scan_follows_a_name_set_from_the_runtime() -> void:
+	_api = _runtime_api()
+	var names: Dictionary[String, bool] = _holders(PackedStringArray([
+		"	var s: Node = feel.spells",
+		"	_held_runtime = spells",
+		"	var runtime: SpellRuntime = null",
+		"	var seen: Object = SpellsView.seen_of(feel.spells)",
+		"	var view: SpellsView = spells.view",
+		"	_lanes.spells = spells",
+	]))
+	check(names.has("s") and names.has("_held_runtime") and names.has("runtime"), "a local, a member and a typed name hold the runtime: %s" % [names.keys()])
+	check(not names.has("seen") and not names.has("view"), "a name set from the view holds none")
+	check_equal(_asked("	if s.is_winding(caster, staff):", names), 1, "a question asked of the alias is a read of the runtime")
+	check_equal(_asked("	if seen.is_winding(caster, staff):", names), 0, "and one asked of the view is none")
+	for path: String in FRAME_FUNCTIONS:
+		var text: String = FileAccess.get_file_as_string(path)
+		for function: String in FRAME_FUNCTIONS[path]:
+			check(text.contains("func %s(" % function), "%s still has the frame's function %s (FRAME_FUNCTIONS; renamed?)" % [path, function])
+
+
 static func _in_views(path: String) -> bool:
 	for folder in VIEWS:
 		if path.begins_with(folder + "/"):
@@ -178,17 +200,29 @@ func _asked(line: String, names: Dictionary[String, bool] = {}) -> int:
 	return here
 
 
+## The names that hold the runtime in `lines` beside `spells` and `_spells`: one typed as it (a
+## member, a parameter or a local: `runtime: SpellRuntime`) and one set from a holder
+## (`var s: Node = feel.spells`, `_seen = spells`). A name set from the view (`spells.view`,
+## `SpellsView.seen_of(spells)`) holds no runtime.
+func _holders(lines: PackedStringArray) -> Dictionary[String, bool]:
+	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): (?:SpellRuntime|SpellsScript)\\b")
+	var set_from := RegEx.create_from_string("^\\s*(?:var )?([A-Za-z_0-9]+)(?:: [A-Za-z_0-9]+)? :?= (?:[a-z_]+\\.)?_?spells(?: as [A-Za-z]+)?\\s*$")
+	var names: Dictionary[String, bool] = {}
+	for line in lines:
+		for hit in typed.search_all(line):
+			names[hit.get_string(1)] = true
+		var alias: RegExMatch = set_from.search(line)
+		if alias != null and alias.get_string(1) != "spells" and alias.get_string(1) != "_spells":
+			names[alias.get_string(1)] = true
+	return names
+
+
 ## The runtime's own questions asked in `path` (in its functions `only`, or everywhere with none),
 ## counted into `counts` and named into `found`.
 func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Dictionary[String, PackedStringArray]) -> void:
 	var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
-	# The names the file types as the runtime (a member, a parameter or a local).
-	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): (?:SpellRuntime|SpellsScript)\\b")
-	var names: Dictionary[String, bool] = {}
-	for line in lines:
-		for hit in typed.search_all(line):
-			names[hit.get_string(1)] = true
+	var names: Dictionary[String, bool] = _holders(lines)
 	var function: String = ""
 	for at in lines.size():
 		var line: String = lines[at]

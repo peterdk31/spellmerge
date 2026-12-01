@@ -535,6 +535,8 @@ var _stand_ins: StandInsScript = null
 ## The Pulses' rings (`pulse_rings.gd`, props W9a): motes along each live ring's edge, every frame,
 ## from one typed read of them (`SpellsView.pulses`, a `PulseView`).
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
+## No rings: what the rings' look is stepped with while Feel has no spell runtime.
+var _no_rings: PulseView = PulseView.new()
 ## The open portals' gates (`PortalLookScript`), drawn every frame from one typed read of them
 ## (`SpellsView.portals`, a `PortalView`).
 var _portal_look: PortalLookScript = null
@@ -1327,7 +1329,7 @@ func step(real_delta: float) -> void:
 	if _stand_ins != null:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
-		_pulse_rings.step(seen.pulses() if seen != null else null, real_delta, _job_beams._swing_ramp, _spectacle.births)
+		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)

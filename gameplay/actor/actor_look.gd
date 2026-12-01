@@ -45,7 +45,9 @@ var seen: BodyView = null
 ## stretched by its animation (to put its scale back once when it ends).
 var _glow_material: ShaderMaterial = null
 var _pose_stretched: bool = false
-## The Spells `pose_dir` last read its staff animations from, and its `StaffPoses` (asked once).
+## The Spells `pose_dir` last read its staff animations from, that runtime's view (asked once a
+## Spells) and the `StaffPoses` the view names now (read from it each time: the runtime's, or the
+## view's copy while it is detached).
 var _poses_of: Node = null
 var _spells_seen: SpellsView = null
 var _poses: StaffPoses = null

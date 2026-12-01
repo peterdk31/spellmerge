@@ -7,7 +7,9 @@ extends StaffPoses
 ## (`begin_looks`, `look_row`) and a staff's look (`staff_hammer`, `staff_land`, `staff_glow`) work
 ## out the same numbers by the same code, from arrays no step writes; its memos and its scratch
 ## (`_pose_out`, `look_rows`) are the frame's alone. It starts and ends no animation: only the
-## questions a look asks are meant for it (its kit is null).
+## questions a look asks are meant for it (its kit is null). A copy must not be taken while a
+## frame's looks pass is open (`begin_looks` to `end_looks`): its rows were read from the state
+## before (the hand-over and the frame are one thread today; perf plan T4-11).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -55,3 +57,5 @@ func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> vo
 	clock = now
 	_pose_out_actor = -1
 	_pose_out_clock = -1.0
+	# A frame's pass left open would answer from rows read before this copy.
+	_looks_open = false

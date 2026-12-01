@@ -186,10 +186,14 @@ func test_attached_the_view_answers_as_the_runtime_does_at_once() -> void:
 func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
 	var view: SpellsView = _arena.spells.view
 	_play()
+	var tags: PackedInt64Array = _tags()
+	var before: Array = _runtime_answers(tags)
+	for name in SpellsView.SIM:
+		check(_arena.spells.get(name) != null, "the runtime has the array `%s` its view reads (SpellsView.SIM)" % name)
 	_arena.spells.detach_view()
 	check(view.detached, "detached")
-	var tags: PackedInt64Array = _tags()
 	var first: Array = _runtime_answers(tags)
+	_check_same(first, before, "the runtime itself, untouched by its view's copy")
 	_check_same(_answers(view, tags), first, "detached, as it was handed the runtime")
 	# The runtime goes on: time runs, a caster moves, a portal closes, a staff is built anew, a
 	# cast is pressed.
@@ -209,6 +213,7 @@ func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
 		check(later[at] != first[at], "the runtime moved on: %s changed" % PARTS[at])
 	_check_same(_answers(view, tags), first, "with no hand-over")
 	_arena.spells.hand_views()
+	_check_same(_runtime_answers(tags), later, "the runtime itself, untouched by the hand-over")
 	_check_same(_answers(view, tags), later, "after a hand-over")
 	_arena.spells.attach_view()
 	check(not view.detached, "attached again")

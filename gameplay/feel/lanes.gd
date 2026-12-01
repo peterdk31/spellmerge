@@ -52,7 +52,8 @@ const RING_SPEED: float = 720.0
 ## (by its spell tag), and each frame where its landing ring goes (`carrier_landing`).
 var spells: Node = null
 ## What answers the staffs' numbers each frame (a wind-up, its seconds left, a caster's aim): the
-## runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step.
+## runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step (`play`, `step`: the
+## only callers of `_place` and `_place_ring`, which ask it).
 var _seen: Object = null
 ## The z a lane of a body's pass (a dash's) is drawn at: on the floor, under every body, as if
 ## painted on the ground its caster will cross (the owner, 2026-11-18). Feel sets it (its marks'

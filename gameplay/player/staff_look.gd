@@ -287,7 +287,7 @@ func _step_poof(delta: float) -> void:
 		_poof_age = -1.0
 
 
-## Show staff `at`'s head and personality.
+## Show staff `at`'s head and personality: `at` is the staff on show (`seen.staff`).
 func _show_staff(at: int) -> void:
 	_shown = at
 	var staff: StaffBase = seen.staff

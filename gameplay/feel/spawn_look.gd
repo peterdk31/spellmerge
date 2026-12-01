@@ -235,7 +235,8 @@ func step(actor_table: ActorsScript, real_delta: float) -> void:
 	if table != null:
 		var count: int = table.open_ids(_ids)
 		# The table's flags first (`Actors.FLAG_SPAWNING`, as current as a body's row): a frame with
-		# nobody spawning in asks no body. Then the spawn as the body's view row has it (`Actor.seen`,
+		# nobody spawning in asks no body. Only a short cut: the body writes its flags wherever its spawn
+		# starts or ends (`Actor.write_row`). Then the spawn as the body's view row has it (`Actor.seen`,
 		# perf plan T4-10d).
 		var flags: PackedByteArray = table.body_flags
 		for n in count:

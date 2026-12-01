@@ -63,7 +63,8 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 	if table != null:
 		var count: int = table.open_ids(_ids)
 		# The table's flags first (`Actors.FLAG_FALLING`, as current as a body's row): a frame with
-		# nobody falling asks no body.
+		# nobody falling asks no body. Only a short cut: the body writes its flags wherever its fall
+		# starts or ends (`Actor.write_row`), and its row is asked after.
 		var flags: PackedByteArray = table.body_flags
 		for n in count:
 			if flags[_ids[n]] & ActorsScript.FLAG_FALLING == 0:

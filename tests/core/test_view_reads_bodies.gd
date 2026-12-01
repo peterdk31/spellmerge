@@ -115,7 +115,7 @@ func _body_api() -> PackedStringArray:
 	if listed != null:
 		for hit in RegEx.create_from_string("&\"([A-Za-z_0-9]+)\"").search_all(listed.get_string(1)):
 			view.append(hit.get_string(1))
-	var member := RegEx.create_from_string("^(?:static )?(?:func|var) ([A-Za-z_0-9]+)")
+	var member := RegEx.create_from_string("^(?:@export[^\n]*? )?(?:static )?(?:func|var) ([A-Za-z_0-9]+)")
 	for line in text.split("\n"):
 		var hit: RegExMatch = member.search(line)
 		if hit == null:
@@ -147,7 +147,7 @@ func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Di
 	var lines: PackedStringArray = text.split("\n")
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+)(?:: Actor\\b(?!\\.)| := [^#]* as Actor\\b)")
 	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
-	var asked := RegEx.create_from_string("(?<![A-Za-z_0-9.])([A-Za-z_0-9]+)\\.([A-Za-z_0-9]+)\\b")
+	var asked := RegEx.create_from_string("(?<![A-Za-z_0-9])([A-Za-z_0-9]+)\\.([A-Za-z_0-9]+)\\b")
 	var cast := RegEx.create_from_string("as Actor\\)\\.([A-Za-z_0-9]+)\\b")
 	# The names typed as the body: the script's members (a look's `actor` is its base's), then each
 	# function's own.

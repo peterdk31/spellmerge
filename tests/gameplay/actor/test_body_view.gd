@@ -111,11 +111,11 @@ func _driver(body: Actor) -> Winding:
 func _answers(seen: BodyView) -> Array:
 	return [
 		seen.aim, seen.velocity, seen.intent_move, seen.size, seen.spawn_style, seen.health, seen.max_health,
-		seen.staff_current, seen.staff, seen.mana, seen.max_mana, seen.controller_id, seen.phase, seen.has_phases,
+		seen.staff_current, seen.staff, seen.mana, seen.max_mana, seen.phase, seen.has_phases,
 		seen.is_down(), seen.is_downed(), seen.is_dying(), seen.is_spawning(), seen.spawn_share(), seen.is_falling(),
 		seen.fall_share(), seen.is_airborne(), seen.air_height(), seen.has_mover, seen.is_moving(), seen.is_dashing(),
 		seen.move_direction(), seen.foot_radius(), seen.wall_radius(), seen.is_protected(), seen.protect_left(),
-		seen.has_caster, seen.reach(), seen.aim_pivot(), seen.muzzle_position(), seen.is_telegraphing(),
+		seen.reach(), seen.aim_pivot(), seen.muzzle_position(), seen.is_telegraphing(),
 		seen.telegraph_progress(), seen.is_transitioning(), seen.is_possessed(), seen.possess_left(),
 		seen.possess_seconds(), seen.possess_bars(),
 	]
@@ -129,11 +129,11 @@ func _hand_over(table: ActorsScript) -> void:
 
 ## The answers a test changes (by their place in `_answers`), each named.
 const CHANGED: Dictionary[int, String] = {
-	0: "aim", 1: "velocity", 2: "intent_move", 3: "size", 5: "health", 7: "staff_current", 9: "mana", 11: "controller_id",
-	14: "is_down", 15: "is_downed", 23: "has_mover (kept)", 24: "is_moving", 25: "is_dashing", 26: "move_direction",
-	27: "foot_radius", 28: "wall_radius", 29: "is_protected", 30: "protect_left", 33: "aim_pivot", 34: "muzzle_position",
-	35: "is_telegraphing", 36: "telegraph_progress", 37: "is_transitioning", 38: "is_possessed", 39: "possess_left",
-	40: "possess_seconds", 41: "possess_bars",
+	0: "aim", 1: "velocity", 2: "intent_move", 3: "size", 5: "health", 7: "staff_current", 9: "mana",
+	13: "is_down", 14: "is_downed", 22: "has_mover (kept)", 23: "is_moving", 24: "is_dashing", 25: "move_direction",
+	26: "foot_radius", 27: "wall_radius", 28: "is_protected", 29: "protect_left", 31: "aim_pivot", 32: "muzzle_position",
+	33: "is_telegraphing", 34: "telegraph_progress", 35: "is_transitioning", 36: "is_possessed", 37: "possess_left",
+	38: "possess_seconds", 39: "possess_bars",
 }
 
 
@@ -169,7 +169,7 @@ func test_attached_a_row_answers_as_its_body_at_once() -> void:
 	check_equal(seen.aim, body.aim, "its aim is the body's")
 	check_equal(seen.max_health, 50.0, "its health's most")
 	check_equal(seen.muzzle_position(), body.muzzle_position(), "the staff's tip")
-	check(seen.has_mover and seen.has_caster and not seen.has_phases, "what it is made of")
+	check(seen.has_mover and not seen.has_phases, "what it is made of")
 	var before: Array = _answers(seen)
 	_change(body, null)
 	var after: Array = _answers(seen)
@@ -182,7 +182,7 @@ func test_attached_a_row_answers_as_its_body_at_once() -> void:
 	check_equal(seen.staff_current, 1, "and the staff on show")
 	check_equal(seen.muzzle_position(), body.muzzle_position(), "and the staff's tip where it stands now")
 	for at: int in CHANGED:
-		if at >= 38 or at == 23 or at == 11:
+		if at >= 36 or at == 22:
 			continue
 		check(before[at] != after[at], "%s changed with the body (%s)" % [CHANGED[at], after[at]])
 
@@ -203,7 +203,7 @@ func test_detached_a_row_holds_the_last_hand_over() -> void:
 	_world.table.view.attach()
 	var second: Array = _answers(seen)
 	for at: int in CHANGED:
-		if at == 23:
+		if at == 22:
 			continue
 		check(first[at] != second[at], "%s is another in the second state (%s, %s)" % [CHANGED[at], first[at], second[at]])
 	_world.table.detach_view()

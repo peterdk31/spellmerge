@@ -20,9 +20,8 @@ extends RefCounted
 ##               the steps wrote since. A detached answer never touches the body or a component.
 ##
 ## Results are copied, not objects: a staff's tip in the world (`muzzle_position`), the controller's
-## telegraph, the possession's time. Two are references, each to what no step writes: `staff` (the
-## staff on show: the looks read its art, set as the staff is made) and `controller_id` (an
-## instance id, compared only).
+## telegraph, the possession's time. One is a reference, to what no step writes: `staff` (the
+## staff on show: the looks read its art, set as the staff is made).
 ##
 ## Why an object a body and not columns by actor id: these values live on the node and its
 ## components (the Mover's moves, the Health, the Caster, the controller), not in the table, so an
@@ -70,7 +69,6 @@ var _max_mana: float = 0.0
 var _reach: float = 0.0
 var _aim_pivot: Vector2 = Vector2.ZERO
 var _muzzle: Vector2 = Vector2.ZERO
-var _controller_id: int = 0
 var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _transitioning: bool = false
@@ -81,10 +79,9 @@ var _possess_bars: bool = false
 var _phase: int = -1
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
-## move), a Caster, a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## move) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
 ## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
 var has_mover: bool = false
-var has_caster: bool = false
 var has_phases: bool = false
 
 ## Where it aims (`Actor.aim`).
@@ -128,10 +125,6 @@ var mana: float:
 var max_mana: float:
 	get:
 		return _max_mana if _of != null and _of.detached else (_body.caster.max_mana_of(_body.caster.current) if _body.caster != null else 0.0)
-## The controller driving it, as its instance id (0 for none): compared, never read.
-var controller_id: int:
-	get:
-		return _controller_id if _of != null and _of.detached else (_body.controller.get_instance_id() if _body.controller != null else 0)
 ## The phase a boss is in (`Phases.current`; -1 for none, and for a body with no phases).
 var phase: int:
 	get:
@@ -145,7 +138,6 @@ func _init(body: Actor) -> void:
 ## Its body found its components (`Actor._set_up`, once): what it is made of.
 func made() -> void:
 	has_mover = _body.mover != null
-	has_caster = _body.caster != null
 	has_phases = _body.phases != null
 
 
@@ -318,17 +310,11 @@ func take() -> void:
 	_falling = body.is_falling()
 	_fall_share = body.fall_share()
 	var mover: Mover = body.mover
-	_airborne = false
-	_air_height = 0.0
-	_moving = false
-	_dashing = false
+	_moving = mover != null and mover.is_moving()
+	_dashing = mover != null and mover.is_dashing()
 	_move_direction = mover.move_direction() if mover != null else Vector2.ZERO
-	if mover != null and mover.is_moving():
-		_moving = true
-		_dashing = mover.is_dashing()
-		_airborne = mover.is_airborne()
-		if _airborne:
-			_air_height = body.air_height()
+	_airborne = body.is_airborne()
+	_air_height = body.air_height()
 	_foot_radius = body.footprint.radius if body.footprint != null else -1.0
 	var life: Health = body.health
 	_health = life.health if life != null else 0.0
@@ -349,7 +335,6 @@ func take() -> void:
 	_aim_pivot = body.aim_pivot()
 	_muzzle = _aim_pivot + _aim * _reach
 	var driver: ActorController = body.controller
-	_controller_id = driver.get_instance_id() if driver != null else 0
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_transitioning = driver != null and driver.is_transitioning()

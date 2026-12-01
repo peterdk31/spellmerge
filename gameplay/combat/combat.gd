@@ -1069,7 +1069,7 @@ func _die(row: int, by: int, where: Vector2, team: int) -> void:
 			if rows != null:
 				var shot_look: int = projectiles.get_look_of(_slot) if _slot >= 0 else 0
 				var shot_core: Color = projectiles.get_core_of(_slot) if _slot >= 0 else Color.WHITE
-				rows.told = rows.write_death(by, node, where, _slot, shot_core, shot_look, _own_colour(node))
+				rows.told = rows.write_death(by, node, where, _slot, shot_core, shot_look, _own_colour(node), projectiles.get_tag_of(_slot))
 			events.enemy_died.emit(by, node, where, _slot)
 			if rows != null:
 				rows.told = outer

@@ -23,16 +23,27 @@ extends RefCounted
 ## it is read after the tick, when its body may be gone. While a row's own events go out, `told`
 ## names it, so a reader that also listens to those events (for the ones sent by hand) leaves them.
 ##
-## Who keeps the rows: by default they are forgotten when a tick begins (`begin_tick`, the
-## manager's step, the tick's first). A reader (Feel, `hold`) keeps them over ticks instead, until
-## it has read them once a drawn frame (`read_done`): every tick's rows, when a frame runs several.
-## `tick` stamps each row with the ticks begun so far, so the reader tells one tick's rows from the
-## next. At most MOST_HELD rows wait for a reader that never reads (a frame that never comes): past
-## that, a tick forgets them as with none.
+## Two tables (perf plan T4-10b): the tick's, which the simulation writes (the manager's
+## `hit_table`), and the view's, which the drawing reads (the manager's `hit_view`, the tick's
+## table's `view`). The tick's rows are forgotten when a tick begins (`begin_tick`, the manager's
+## step, the tick's first). A reader (Feel) holds the view's table (`hold`), and the tick's rows are
+## then handed to it (`hand`) at the tick's end, and before any are forgotten: put after the rows
+## of earlier ticks not yet read, every tick's when a frame runs several. The reader reads the
+## view's table once a drawn frame and forgets its rows (`read_done`); it never reads or writes
+## the tick's. `tick` stamps each row with the ticks begun so far, so the reader tells one tick's
+## rows from the next. At most MOST_HELD rows wait for a reader that never reads (a frame that
+## never comes): past that, a tick's start forgets the view's rows. With no reader nothing is
+## handed over.
+##
+## A row keeps its number through the hand-over: `first` is the number of a table's row 0 among all
+## the rows ever written (`number_of`), so a reader that heard of a row as it was sent (a death,
+## `told`) finds it in the view's table, whichever tick wrote it and whatever was forgotten since.
 ##
 ## Sized once: `FIRST_ROWS` rows to start, doubled when a tick sends more, never shrunk (no
-## per-tick allocation once the crowd has been met). Not state (core/sim/README.md): the game reads
-## rows only while they are sent, the drawing after; the manager's DERIVED `hit_table`.
+## per-tick allocation once the crowd has been met). A hand-over to a view with no rows waiting (a
+## frame a tick) swaps the two tables' columns and copies nothing; to one with rows waiting it
+## copies row by row. Not state (core/sim/README.md): the game reads rows only while they are sent,
+## the drawing after, from its own table; the manager's DERIVED `hit_table` and `hit_view`.
 
 const FIRST_ROWS: int = 256
 ## The most rows kept for a reader that has not read them (see the class doc).
@@ -49,7 +60,7 @@ const ROW_REACTION: int = 4
 const ROW_ARC: int = 5
 ## Not state: the rows are read only while they are sent (and by the drawing), and the applier is
 ## set up by Combat.
-const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"sending", &"told", &"applier", &"ticks", &"held"]
+const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"sending", &"told", &"applier", &"ticks", &"held", &"first", &"view"]
 
 ## The rows written since the last `empty`.
 var rows: int = 0
@@ -63,7 +74,7 @@ var tick: PackedInt32Array = PackedInt32Array()
 ## manager's `impact_tag` while it is sent: a ray's is 0), shot (the manager's slot; -1 for a ray's
 ## hit, or a slot taken since), hits it stands for, damage dealt, hit kind (Combat's `KIND_*`, a
 ## damage's), and its look: carrier card, shot body, core colour and look bits (a death's: its
-## killing shot's); and a damage's or a death's body's own colour (its data's `hit_color`).
+## killing shot's, with that shot's spell tag in `tag`); and a damage's or a death's body's own colour (its data's `hit_color`).
 var caster: PackedInt32Array = PackedInt32Array()
 var target: Array[Node] = []
 var target_id: PackedInt64Array = PackedInt64Array()
@@ -87,9 +98,15 @@ var colour: PackedColorArray = PackedColorArray()
 ## nested one gives the outer back): a reader that listens to them for hand-sent ones leaves these
 ## to the rows.
 var told: int = -1
-## The ticks begun (`begin_tick`), and whether a reader keeps the rows until it has read them.
+## The ticks begun (`begin_tick`), and whether a reader keeps the rows until it has read them (the
+## view's table).
 var ticks: int = 0
 var held: bool = false
+## The number of row 0 among every row ever written to the tick's table (see the class doc): a
+## table's row `row` is the row `first + row` (`number_of`), in the tick's table and the view's.
+var first: int = 0
+## The view's table, which the rows are handed to (`hand`); null for none (and in the view's own).
+var view: HitTable = null
 ## The row whose `projectile_hit` is being sent, -1 when none (a nested send keeps the outer one's
 ## and gives it back).
 var sending: int = -1
@@ -101,27 +118,159 @@ func _init() -> void:
 	_fit(FIRST_ROWS)
 
 
-## Every row forgotten (a reader has read them, or a test's).
+## Every row forgotten (a reader has read them, or a test's): the next row's number goes on.
 func empty() -> void:
+	first += rows
 	rows = 0
 
 
-## A tick begins (the manager's step, the tick's first): the rows are forgotten unless a reader
-## keeps them (`held`, up to MOST_HELD).
+## A tick begins (the manager's step, the tick's first): the rows are forgotten, handed to the
+## view's table first if a reader holds it (`hand`: those written since the tick's end). A view's
+## table that waits with MOST_HELD rows or more forgets them.
 func begin_tick() -> void:
+	hand()
 	ticks += 1
-	if not held or rows >= MOST_HELD:
-		rows = 0
+	empty()
+	if view != null and view.rows >= MOST_HELD:
+		view.empty()
 
 
-## A reader keeps the rows (`on`) until it has read them (`read_done`), or no longer.
+## A reader keeps the rows handed to this table (`on`; the view's) until it has read them
+## (`read_done`), or no longer: its rows are forgotten, and no more are handed to it.
 func hold(on: bool) -> void:
 	held = on
+	if not on:
+		empty()
 
 
 ## The reader has read every row: they are forgotten.
 func read_done() -> void:
-	rows = 0
+	empty()
+
+
+## The number of the row `row` among every row ever written (`first`).
+func number_of(row: int) -> int:
+	return first + row
+
+
+## The rows handed to the view's table, after those it holds, and forgotten here: at the tick's end
+## (`ProjectileManager.hand_hits`), before a tick's start forgets them, and when the reader reads
+## (rows written outside a tick). Nothing with no view, a view nobody holds, no rows, or a row
+## being sent (`told`, `sending`: it is handed once sent). Every column but `target` (a body is
+## named by `target_id` after the tick; the view's `target` is never written).
+func hand() -> void:
+	var to: HitTable = view
+	if rows == 0 or to == null or not to.held or told >= 0 or sending >= 0:
+		return
+	if to.rows > 0 and to.first + to.rows != first:
+		# Rows between its last and these were forgotten unhanded (`empty`, a test's): its own would
+		# be numbered wrong, so they are forgotten too.
+		to.empty()
+	if to.rows == 0:
+		to.first = first
+		to.rows = rows
+		_swap_columns(to)
+	else:
+		_append_to(to)
+	empty()
+
+
+## This table's columns and `to`'s change places (but `target`): no row is copied.
+func _swap_columns(to: HitTable) -> void:
+	var bytes: PackedByteArray = kind
+	kind = to.kind
+	to.kind = bytes
+	var ints: PackedInt32Array = tick
+	tick = to.tick
+	to.tick = ints
+	ints = caster
+	caster = to.caster
+	to.caster = ints
+	ints = actor
+	actor = to.actor
+	to.actor = ints
+	ints = shot
+	shot = to.shot
+	to.shot = ints
+	ints = count
+	count = to.count
+	to.count = ints
+	ints = body
+	body = to.body
+	to.body = ints
+	ints = look
+	look = to.look
+	to.look = ints
+	var longs: PackedInt64Array = target_id
+	target_id = to.target_id
+	to.target_id = longs
+	longs = tag
+	tag = to.tag
+	to.tag = longs
+	longs = look_tag
+	look_tag = to.look_tag
+	to.look_tag = longs
+	var points: PackedVector2Array = at
+	at = to.at
+	to.at = points
+	points = heading
+	heading = to.heading
+	to.heading = points
+	var floats: PackedFloat32Array = amount
+	amount = to.amount
+	to.amount = floats
+	var colours: PackedColorArray = core
+	core = to.core
+	to.core = colours
+	colours = colour
+	colour = to.colour
+	to.colour = colours
+	var names: Array[StringName] = hit_kind
+	hit_kind = to.hit_kind
+	to.hit_kind = names
+	names = reaction
+	reaction = to.reaction
+	to.reaction = names
+	names = card
+	card = to.card
+	to.card = names
+	# Each table's own `target` as long as the columns it took.
+	if target.size() < caster.size():
+		target.resize(caster.size())
+	if to.target.size() < to.caster.size():
+		to.target.resize(to.caster.size())
+
+
+## This table's rows copied after `to`'s (every column but `target`), `to` grown to hold them.
+func _append_to(to: HitTable) -> void:
+	var size: int = to.caster.size()
+	if to.rows + rows > size:
+		while size < to.rows + rows:
+			size *= 2
+		to._fit(size)
+	var at_row: int = to.rows
+	for row in rows:
+		to.kind[at_row] = kind[row]
+		to.tick[at_row] = tick[row]
+		to.caster[at_row] = caster[row]
+		to.target_id[at_row] = target_id[row]
+		to.actor[at_row] = actor[row]
+		to.at[at_row] = at[row]
+		to.heading[at_row] = heading[row]
+		to.tag[at_row] = tag[row]
+		to.look_tag[at_row] = look_tag[row]
+		to.shot[at_row] = shot[row]
+		to.count[at_row] = count[row]
+		to.amount[at_row] = amount[row]
+		to.hit_kind[at_row] = hit_kind[row]
+		to.reaction[at_row] = reaction[row]
+		to.card[at_row] = card[row]
+		to.body[at_row] = body[row]
+		to.core[at_row] = core[row]
+		to.look[at_row] = look[row]
+		to.colour[at_row] = colour[row]
+		at_row += 1
+	to.rows = at_row
 
 
 ## A new row, returned: `count` hits of `who`'s spell `spell` on `node` at `point` going `way`, by
@@ -155,9 +304,12 @@ func write_damage(by: int, node: Node, id: int, point: Vector2, dealt: float, wh
 
 
 ## A death row, returned: `killer` killed `node` (its own colour `own`) at `point`, by the shot
-## `slot` (-1 for none) whose look was `shot_core` and `look_bits` (white and none for no shot).
-func write_death(killer: int, node: Node, point: Vector2, slot: int, shot_core: Color, look_bits: int, own: Color) -> int:
+## `slot` (-1 for none) whose look was `shot_core` and `look_bits` (white and none for no shot) and
+## whose spell tag was `spell` (0 for no shot), read as the row is written: the slot may be another
+## shot's when the row is read.
+func write_death(killer: int, node: Node, point: Vector2, slot: int, shot_core: Color, look_bits: int, own: Color, spell: int = 0) -> int:
 	var row: int = _next(ROW_DEATH, killer, node, point)
+	tag[row] = spell
 	shot[row] = slot
 	core[row] = shot_core
 	look[row] = look_bits

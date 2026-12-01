@@ -81,8 +81,10 @@ func test_a_row_s_hit_shows_at_the_step_as_its_events_did() -> void:
 	check((spray["dir"] as Vector2).is_equal_approx(Vector2.RIGHT), "along the shot")
 	check((spray["at"] as Vector2).is_equal_approx(Vector2(92.0, 50.0)), "from the point it struck")
 	check_equal(spray["core"], Color("3b9bd9"), "in the body's own colour")
-	check_equal(mgr.hit_table.rows, 0, "the rows forgotten once read")
-	check(mgr.hit_table.held, "and kept for Feel from tick to tick")
+	check_equal(mgr.hit_view.rows, 0, "the rows forgotten once read")
+	check_equal(mgr.hit_table.rows, 0, "and handed over: none left in the tick's table")
+	check(mgr.hit_view.held, "and the view's table kept for Feel from tick to tick")
+	check(not mgr.hit_table.held, "never the tick's")
 	enemy.free()
 
 
@@ -118,7 +120,8 @@ func test_every_tick_s_rows_show_at_the_next_frame() -> void:
 	# A frame that runs two ticks: the second tick begins before Feel reads.
 	mgr.step(DT)
 	_hit(1, b, Vector2(308.0, 50.0), Vector2.LEFT, 5.0)
-	check_equal(mgr.hit_table.rows, 4, "both ticks' rows kept for the frame")
+	check_equal(mgr.hit_view.rows, 2, "the first tick's rows kept for the frame, in the view's table")
+	check_equal(mgr.hit_table.rows, 2, "the second's in the tick's until they are handed over")
 	feel.step(FRAME)
 	check_equal(feel.flashes_of(&"spray"), 2, "both hits sprayed")
 	a.free()

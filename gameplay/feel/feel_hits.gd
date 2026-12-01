@@ -166,18 +166,20 @@ func _grow_reactions(size: int) -> void:
 ## ROW_FRAMES plus its tick (`HitTable.tick`), a hand-sent event's the physics frame it came in.
 const ROW_FRAMES: int = 1 << 40
 ## `_breaks_kept`'s `upto` for every kept death.
-const ALL_ROWS: int = 1 << 40
+const ALL_ROWS: int = 1 << 62
 
 
 ## Every hit, impact, damage, death, reaction and arc of the ticks since the last drawn frame (the
-## projectile manager's `hit_table`, perf plan H2, H3d, H3d2), shown in the order they were sent
+## projectile manager's view's hit table `table`, `hit_view`: perf plan H2, H3d, H3d2, T4-10b), shown in the order they were sent
 ## (the reactions, arcs and deaths' breaks first, as when they were shown in the tick), as their events were before,
 ## then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
 ## the same frame's caps (`_body_looks`, the hit shares, the flashes and sounds) as when they were
 ## heard in the tick.
 func read_rows(table: HitTable) -> void:
 	# The columns once (a read through `table` is a lookup by name; the packed arrays are shared,
-	# never copied, as nothing writes them while they are read).
+	# never copied, as nothing writes them while they are read: the table is the view's, and the
+	# ticks write their own).
+	var first: int = table.first
 	var kinds: PackedByteArray = table.kind
 	var ticks: PackedInt32Array = table.tick
 	var casters: PackedInt32Array = table.caster
@@ -199,7 +201,7 @@ func read_rows(table: HitTable) -> void:
 		elif what == HitTable.ROW_ARC:
 			feel._job_statuses.arc(casters[row], points[row], headings[row])
 		elif what == HitTable.ROW_DEATH:
-			kept = _breaks_kept(kept, row)
+			kept = _breaks_kept(kept, first + row)
 	# (Any break whose row a full table forgot, `HitTable.MOST_HELD`.)
 	_breaks_kept(kept)
 	for row in table.rows:
@@ -578,8 +580,8 @@ func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, 
 	_death(killer, position, shot if tag != 0 else -1, core, look, source, boss, sound, _hit_color_of(enemy), tag)
 
 
-## The moment of an `enemy_died`: the death's row of the hit table while it is told (-1 for one
-## sent by hand), its body's instance id (0 for none) and where it stands, and, for one sent by
+## The moment of an `enemy_died`: the number of the death's row of the hit table while it is told
+## (`HitTable.number_of`, the same in the tick's table and the view's; -1 for one sent by hand), its body's instance id (0 for none) and where it stands, and, for one sent by
 ## hand, the killing shot's look bits, colour and spell tag (a row carries its own).
 func _death_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
@@ -588,7 +590,8 @@ func _death_moment(args: Array) -> Variant:
 	var place: Vector2 = Actor.place_of(enemy as Node2D) if enemy is Node2D else Vector2.INF
 	var row: int = projectiles.hit_table.told if projectiles != null else -1
 	if row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events:
-		return [row, id, place, 0, Color.WHITE, 0]
+		# Its number among every row written: the row's in the view's table too (`HitTable.first`).
+		return [projectiles.hit_table.number_of(row), id, place, 0, Color.WHITE, 0]
 	var shot: int = args[3] as int
 	if projectiles == null or shot < 0:
 		return [-1, id, place, 0, Color.WHITE, 0]
@@ -640,7 +643,7 @@ func _keep_break(at: int, body: Sprite2D, to_world: Transform2D) -> void:
 
 
 ## The kept deaths' breaks from the kept death `from` on, given off in the order they died, up to
-## the death of row `upto` (perf plan H3d2): when the rows are read, as they were given off in the
+## the death of the row numbered `upto` (`HitTable.number_of`; perf plan H3d2): when the rows are read, as they were given off in the
 ## tick, before the frame's rows' looks. Returns the first kept death not given off.
 func _breaks_kept(from: int = 0, upto: int = ALL_ROWS) -> int:
 	var preset: FeelPresetScript = feel.preset
@@ -676,7 +679,7 @@ func _room_for_dead() -> int:
 	return at
 
 
-## What the death row `row` (of the body of instance id `body`) takes from its body while it was
+## What the death row numbered `row` (`HitTable.number_of`; of the body of instance id `body`) takes from its body while it was
 ## there (`_break_dead`), until the rows are read, at the place `at` (`_room_for_dead`): its art's
 ## colour source, whether it was a boss, and its own death sound.
 func _keep_dead(at: int, row: int, body: int, source: int, boss: bool, sound: StringName) -> void:
@@ -688,19 +691,22 @@ func _keep_dead(at: int, row: int, body: int, source: int, boss: bool, sound: St
 	feel._dead_count = at + 1
 
 
-## The death row `row` of `table`: its look (`_death`), with what its body gave while it was there
-## (`_keep_dead`; none if its body was never heard of).
+## The death row `row` of `table` (the view's): its look (`_death`), with what its body gave while
+## it was there (`_keep_dead`, found by the row's number; none if its body was never heard of). The
+## killing shot's spell tag is the row's, read as the death was sent: no slot is read here.
 func _death_row(table: HitTable, row: int) -> void:
 	var source: int = -1
 	var boss: bool = false
 	var sound: StringName = &""
+	var number: int = table.first + row
+	var tag: int = table.tag[row]
 	for at in feel._dead_count:
-		if feel._dead_row[at] == row and feel._dead_body[at] == table.target_id[row]:
+		if feel._dead_row[at] == number and feel._dead_body[at] == table.target_id[row]:
 			source = feel._dead_source[at]
 			boss = feel._dead_boss[at] != 0
 			sound = feel._dead_sound[at]
 			break
-	_death(table.caster[row], table.at[row], table.shot[row], table.core[row], table.look[row], source, boss, sound, table.colour[row])
+	_death(table.caster[row], table.at[row], table.shot[row] if tag != 0 else -1, table.core[row], table.look[row], source, boss, sound, table.colour[row], tag)
 
 
 ## A death's look at `position` (its body already broken, `_break_dead`, or its break given off

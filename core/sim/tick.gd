@@ -98,6 +98,9 @@ var _areas: Dictionary[StringName, SimArea] = {}
 ## Every area's steps in STEPS' order, and the area of each (rebuilt when steps are added).
 var _order: Array[SimArea.Step] = []
 var _order_area: Array[SimArea] = []
+## The areas that hand the views what they read at a tick's end (`SimArea.hands_views`), found with
+## the order.
+var _handing: Array[SimArea] = []
 ## The steps `_order` was built from (`_steps_known`), to see one added since.
 var _steps_seen: int = -1
 ## Whether the tree's pause last shown was the sim's stop (`_show_stop`).
@@ -254,6 +257,10 @@ func _run_steps(delta: float, stopped: bool) -> void:
 			step_profile[i] += int(profile_clock.call()) - since
 	Actor.views_later = false
 	Sim.stepping = null
+	# What the views read of the areas is handed over (perf plan T4-10, `SimArea.hands_views`).
+	for area in _handing:
+		if area.node != null and is_instance_valid(area.node):
+			area.hand_views.call()
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()
@@ -293,6 +300,10 @@ func step_names() -> PackedStringArray:
 func _build_order() -> void:
 	_order.clear()
 	_order_area.clear()
+	_handing.clear()
+	for name: StringName in _areas:
+		if (_areas[name] as SimArea).hand_views.is_valid():
+			_handing.append(_areas[name])
 	for key in STEPS:
 		if key == BODIES:
 			var bodies := SimArea.Step.new()

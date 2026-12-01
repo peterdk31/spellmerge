@@ -99,22 +99,29 @@ func test_a_step_empties_the_table() -> void:
 	check_equal(mgr.hit_table.rows, 0, "the step began with an empty table")
 
 
-## Perf plan H2: a reader (Feel) keeps the rows over ticks until it has read them.
+## Perf plan H2, T4-10b: a reader (Feel) keeps the rows over ticks until it has read them, in the
+## view's table (`hit_view`), which the tick's rows are handed to.
 func test_a_reader_keeps_every_tick_s_rows_until_it_reads_them() -> void:
 	var a: Node2D = _target(Vector2(100.0, 100.0))
-	var table: HitTable = mgr.hit_table
+	var table: HitTable = mgr.hit_view
 	table.hold(true)
 	mgr.strike(1, a, Vector2(100.0, 100.0), Vector2.RIGHT, 7, &"swing")
 	mgr.step(DT)
 	mgr.strike(2, a, Vector2(100.0, 100.0), Vector2.LEFT, 9, &"swing")
+	mgr.hand_hits()
 	check_equal(table.rows, 2, "both ticks' rows kept")
+	check_equal(mgr.hit_table.rows, 0, "none left in the tick's table")
 	check(table.tick[1] == table.tick[0] + 1, "each stamped with its tick")
+	check(table.caster[0] == 1 and table.caster[1] == 2 and table.tag[0] == 7 and table.tag[1] == 9, "in the order sent")
 	table.read_done()
 	check_equal(table.rows, 0, "forgotten once read")
 	table.hold(false)
 	mgr.strike(1, a, Vector2(100.0, 100.0), Vector2.RIGHT, 7, &"swing")
+	mgr.hand_hits()
+	check_equal(table.rows, 0, "with no reader, nothing is handed over")
+	check_equal(mgr.hit_table.rows, 1, "the row stays the tick's")
 	mgr.step(DT)
-	check_equal(table.rows, 0, "with no reader, a tick forgets them again")
+	check_equal(mgr.hit_table.rows, 0, "and a tick forgets it")
 
 
 ## Perf plan H2: an impact on no body is a row of its own (ROW_WALL), told while it is sent and

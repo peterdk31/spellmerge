@@ -846,7 +846,7 @@ var _body_looks: BodyLooksScript = BodyLooksScript.new()
 ## What each death of the tick's rows took from its body while it was there, for its look when the
 ## rows are read (`FeelHits._keep_dead`): its row and body's instance id, its art's colour source,
 ## whether it was a boss and its own death sound; `_dead_count` of them. Sized once, grown only.
-var _dead_row: PackedInt32Array = PackedInt32Array()
+var _dead_row: PackedInt64Array = PackedInt64Array()
 var _dead_body: PackedInt64Array = PackedInt64Array()
 var _dead_source: PackedInt32Array = PackedInt32Array()
 var _dead_boss: PackedByteArray = PackedByteArray()
@@ -924,9 +924,9 @@ func _notification(what: int) -> void:
 ## Leaving the tree (a test's Feel freed, the game quitting): what it started on Audio stops, so
 ## nothing it held outlives it on a shared Audio.
 func _exit_tree() -> void:
-	# Nobody reads the hit table's rows any more: a tick forgets them again.
+	# Nobody reads the view's hit table any more: no row is handed to it.
 	if projectiles != null and is_instance_valid(projectiles):
-		projectiles.hit_table.hold(false)
+		projectiles.hit_view.hold(false)
 	if audio != null and is_instance_valid(audio):
 		audio.silence()
 		if audio.ears.heard == Callable(_hearing, &"hears"):
@@ -1215,9 +1215,10 @@ func _ready() -> void:
 	if projectiles != null and projectiles.texture == null:
 		projectiles.texture = preset.bolt_texture
 	_spectacle.attach(projectiles, spells)
-	# Feel reads the hit table's rows once a drawn frame (perf plan H2): kept for it from now on.
+	# Feel reads the view's hit table once a drawn frame (perf plan H2, T4-10b): the ticks' rows are
+	# handed to it from now on.
 	if projectiles != null and projectiles.events == events:
-		projectiles.hit_table.hold(true)
+		projectiles.hit_view.hold(true)
 
 
 func _process(delta: float) -> void:
@@ -1237,13 +1238,16 @@ func _process(delta: float) -> void:
 const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths"]
 
 
-## The projectile manager's hit table read (`FeelHits.read_rows`), kept for Feel from one read to
-## the next (`HitTable.hold`), if Feel has a manager on its own bus.
+## The projectile manager's view's hit table read (`FeelHits.read_rows`; `hit_view`, perf plan
+## T4-10b), held for Feel from one read to the next (`HitTable.hold`), if Feel has a manager on its
+## own bus. The ticks' rows are in it already (handed over at each tick's end); the rows written
+## outside a tick (a manager no Tick steps, a test's) are handed over here first.
 func _read_hit_rows() -> void:
 	if projectiles == null or not is_instance_valid(projectiles) or projectiles.events != events:
 		return
-	var table: HitTable = projectiles.hit_table
+	var table: HitTable = projectiles.hit_view
 	table.hold(true)
+	projectiles.hand_hits()
 	_job_hits.read_rows(table)
 
 

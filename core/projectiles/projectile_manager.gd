@@ -700,7 +700,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -760,8 +760,13 @@ var _finding: bool = false
 var _hit_batch: HitBatch = HitBatch.new()
 ## The hits sent since the step began, one row each in the order sent (`HitTable`, perf plan H1):
 ## every `projectile_hit` the manager sends is a row's, and the table's applier (Combat) applies
-## the row once its listeners have heard it (`_send_hit_row`).
+## the row once its listeners have heard it (`_send_hit_row`). The tick's table: the simulation's
+## alone, its rows forgotten as each step begins.
 var hit_table: HitTable = HitTable.new()
+## The view's hit table (perf plan T4-10b): the rows of `hit_table` a reader shows after the tick
+## (Feel, which holds it), handed over at the tick's end (`hand_hits`). The drawing reads and
+## forgets these rows, never the tick's.
+var hit_view: HitTable = HitTable.new()
 ## What the steps tell the drawing of its own per-slot state (a shot born, jumped, ended, restyled),
 ## a row each, taken at the start of the drawing's frame (`ShotDrawLog`, perf plan T4-10a).
 var draw_log: ShotDrawLog = ShotDrawLog.new()
@@ -1384,6 +1389,7 @@ var _restyle_bodies: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
+	hit_table.view = hit_view
 	_link_jobs()
 	for pass_name in BEHAVIOUR_PASSES:
 		_passes.append(Callable(_job_moves, pass_name))
@@ -1515,7 +1521,7 @@ func is_native() -> bool:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules)
+	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_hits)
 	if events == null:
 		events = get_node_or_null("/root/Events") as EventsScript
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
@@ -2764,7 +2770,8 @@ func step(delta: float) -> void:
 	sim_time += delta
 	_mem_step += 1
 	_last_delta = delta
-	# The tick's first step: its rows begin (a reader keeps the last ticks' until it reads them).
+	# The tick's first step: its rows begin (the last ticks' are the view's table's by now, where a
+	# reader keeps them until it reads them).
 	hit_table.begin_tick()
 	if draw_log.rows >= ShotDrawLog.MOST_HELD and not shot_view.detached:
 		# No frame took them (a headless run, a storm of ticks in one frame): the step does, so they
@@ -3858,6 +3865,13 @@ func _send_hit(caster: int, node: Variant, at: Vector2, heading: Vector2, tag: i
 	_send_hit_row(row)
 	_event_slot = -1
 	impact_count = 1
+
+
+## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick
+## calls it at each tick's end, after the steps (`SimArea.hands_views`), and a reader as it reads,
+## for rows written outside a tick (a manager no Tick steps, a test's rows written by hand).
+func hand_hits() -> void:
+	hit_table.hand()
 
 
 ## The row `row` of the hit table sent: its `projectile_hit` (the row named `sending` meanwhile, so

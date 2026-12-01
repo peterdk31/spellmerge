@@ -19,6 +19,9 @@ extends RefCounted
 ##   on an area that does neither.
 ## - **The run's rules** (`takes_rules`): handed the run's `SessionRules` before it is renewed, and
 ##   again when a command changes them.
+## - **The views' copy** (`hands_views`): called at each tick's end, after the steps and before the
+##   views hear what the tick told (`ViewLater.run`): it hands the views what they read of the
+##   area, so a drawn frame reads none of what a tick writes (perf plan T4-10).
 ## - **`ticking`**: whether the tick steps it now (`Tick.set_ticking`). Off, a test steps it by hand.
 ##
 ## Every area is part of the game's state, by its name (`Tick.state_areas`: the hash, the desync
@@ -54,6 +57,8 @@ var begin_run: Callable = Callable()
 var fresh_otherwise: String = ""
 ## Takes the run's rules (a `SessionRules`), or invalid for an area no rule changes.
 var take_rules: Callable = Callable()
+## Hands the views what they read of the area at a tick's end (no arguments), or invalid for none.
+var hand_views: Callable = Callable()
 
 
 func _init(area_name: StringName, area_node: Node) -> void:
@@ -98,6 +103,12 @@ func fresh_because(reason: String) -> SimArea:
 ## The run's rules go to `call`.
 func takes_rules(call: Callable) -> SimArea:
 	take_rules = call
+	return self
+
+
+## A tick's end calls `call`: the area hands the views what they read of it.
+func hands_views(call: Callable) -> SimArea:
+	hand_views = call
 	return self
 
 

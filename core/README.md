@@ -51,7 +51,27 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 | zaps | `spell_zaps.gd` | zaps, sparks and magnets |
 | hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, relay and infusion |
 
+**A body in the air casts nothing** (the owner, 2026-12-01; docs/CARRIERS.md): `body_in_air(body)` reads the body table's `Actors.FLAG_AIR`, and the casts job refuses a cast, says the staff is not ready and holds a wound-up cast while it is set; the fires job keeps what the body would launch itself in the waiting launches until it is down again (`_held`), and ends a payload marked `landing` whose body went down or left.
+
 A job reads the runtime's arrays and dictionaries through members of its own of the same names, aliases of the runtime's (`link`), so its code reads as the runtime's did and loops as fast; scalars, objects and the runtime's own functions go through `rt` (a public one always, so a subclass may override it), another job's through that job. The runtime links its jobs again whenever its arrays may have been replaced (`_link_jobs`: after a snapshot's restore and a run's renew); its own code only ever resizes them. A member the runtime replaces whole (the jump ring `_jq_*`, grown by `_grow_jumps`) is never aliased: `rt._jq_spell`. `tests/core/test_spell_jobs.gd` checks the links.
+
+### The spell runtime's view
+
+`view` (`SpellsView`, core/spells/spells_view.gd; perf plan T4-10e) is how a view reads the runtime's live state: Feel, the HUD and the bodies' looks ask it, never the runtime, its carriers or its jobs, which a tick on a thread of its own writes while a frame is drawn. The simulation, and a view's moment (`ViewLater.hear_at`, made in the steps), ask the runtime.
+
+| What | Asked as | Its source |
+|---|---|---|
+| the beams' and the swings' rows | `beams()` (a `BeamView`), `swings()` (a `SwingView`): columns by row, and a row's spell's numbers (`tint(at)`, `growth(at)`, `arc(at)`) | `CarrierBeam.read_view`, `CarrierSwing.read_view` |
+| the Pulse's rings, the open portals, the swings and slams no staff holds | `pulses()` (`PulseView`), `portals()` (`PortalView`), `stand_ins()` (`StandInView`) | `CarrierPulse.read_view`, `CarrierPortal.read_view`, `read_stand_ins` |
+| a staff's numbers, by actor and staff | `is_winding`, `cooldown_left`, `cast_index`, `firing_cast`, `staff_of` | `_wind_due`, `_cooldown`, `_cursor`, `_installed` |
+| an actor's aim | `aim_origin_of`, `aim_of` | `_aim_origin`, `_aim_dir`, `_aim_seen` |
+| the body a seat's HUD is about | `shown_of_seat` | the actor table's view (`ActorsView`) |
+| the staff animations | `poses` (a `StaffPoses`: `look_row`, `look_rows`, `staff_hammer`...) | `poses()` |
+| a spell by its tag | `profile`, `cards_of` | `_profiles` |
+
+Attached (today, and the web for good) every answer is the runtime's as it is asked: the staffs' arrays, the spells by tag and the beams' and swings' columns are the runtime's own (shared, nothing copied; the beams' and the swings' are taken again at each ask, since a row laid out wider is a new array), the three typed views are filled as a frame asks, as they were, and `poses` is the runtime's. A cast made outside a tick shows at once. Detached (`detach_view`, for the tick's thread, T4-11) every array is the view's own, `poses` is a second `StaffPoses` (`StaffPosesSeen`: the same code on a copy of the state, with the clock and the aims as they were) and all of it is filled by `hand_views` alone: the Tick calls it at each tick's end (`SimArea.hands_views`), and the runtime in `clear`, `begin_run` and `rebuild_derived` (`_link_jobs`, which also links an attached view to arrays set anew). A copy is `clear` and `append_array` into the view's own array; a spell, a compiled staff and an animation's keys are shared (they never change once compiled); the spells by tag are copied only after a build was begun or erased (`_profile_edits`).
+
+Not in the view, and asked of the runtime: what never changes once the game has started (`component_*`, `look_of`, `look_shaders`, `still_mote_cards`, `compile_staff`, `staff_view`, `cast_tree`), and a telegraph lane's questions by spell tag (`carrier_reach`, `carrier_radius`, `carrier_lane`, `carrier_pass`, `carrier_pass_length`, `carrier_landing`), which read the caster's body, its anchor and the room's walls beside the spell (left for perf plan T4-10f). `tests/core/test_view_reads_spells.gd` holds the views to it by file; `tests/core/test_spells_view.gd` checks the view against the runtime, attached and detached.
 
 ## The projectile manager
 

@@ -140,3 +140,25 @@ func test_a_rings_blast_goes_off_on_its_caster() -> void:
 	check(not _sense(["blast", "bolt"]).blast_on_caster, "a blast bolt where it ends")
 	check(not _sense(["fire", "pulse"]).blast_on_caster, "a Pulse with no blast")
 
+
+
+func test_a_jump_is_known_by_its_landing() -> void:
+	# A leap and a teleport jump their whole way and strike only round where they land; a dash
+	# strikes along its way (the owner, 2026-12-01: the AI judges a jump by its landing).
+	var leap: CastSense = _sense(["leap"])
+	check(leap.lands and leap.moves_caster and not leap.moves_along, "a leap lands")
+	check(is_equal_approx(leap.land_reach, 96.0) and is_equal_approx(leap.land_radius, 32.0), "its length and its strike: %s, %s" % [leap.land_reach, leap.land_radius])
+	check(is_equal_approx(leap.land_time, 0.48), "its time in the air: %s" % leap.land_time)
+	check(leap.home_reach == 0.0 and is_equal_approx(leap.close_reach, 96.0), "with no homing its reach is its length: %s" % leap.close_reach)
+	var blink: CastSense = _sense(["teleport"])
+	check(blink.lands and blink.land_time == 0.0, "a teleport lands at once")
+	check(is_equal_approx(blink.land_radius, SpellLimits.LAND_REACH) and blink.land_reach > 30.0, "and strikes what is where it lands: %s, %s" % [blink.land_radius, blink.land_reach])
+	var dash: CastSense = _sense(["dash"])
+	check(not dash.lands and dash.land_reach == 0.0 and dash.moves_along, "a dash strikes along its way, not where it lands")
+	check(not _sense(["bolt"]).lands, "a bolt lands nobody")
+	# Homing sets it down at a target anywhere in its homing reach: that is how near a target must be.
+	for card: String in ["leap", "teleport"]:
+		var homing: CastSense = _sense(["homing", card])
+		check(homing.lands and homing.homing and homing.home_reach > 100.0, "a homing %s knows its homing reach: %s" % [card, homing.home_reach])
+		check(is_equal_approx(homing.close_reach, homing.home_reach), "and reaches that far: %s" % homing.close_reach)
+	check(_sense(["homing", "dash"]).home_reach == 0.0, "a homing dash is no jump")

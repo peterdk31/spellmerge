@@ -20,8 +20,9 @@ extends "res://tests/support/suite.gd"
 ## Each file is held to a budget (BUDGETS: what is left and why), as tests/core/test_view_listeners.gd
 ## holds the listeners: over it fails, under it fails naming the new budget. What is left are the
 ## moments (`ViewLater.hear_at`: made in the tick's steps, as the event is sent, so they must read
-## the table as it is then) and what the next step moves (T4-10e). A body's own members are held by
-## tests/core/test_view_reads_bodies.gd (T4-10d).
+## the table as it is then). A body's own members are held by tests/core/test_view_reads_bodies.gd
+## (T4-10d), and the spell runtime's by tests/core/test_view_reads_spells.gd (T4-10e: the HUD asks
+## the runtime's view for a seat's body, `SpellsView.shown_of_seat`, which asks this table's view).
 
 const ACTORS: String = "res://core/actors/actors.gd"
 const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
@@ -43,9 +44,6 @@ const BUDGETS: Dictionary[String, int] = {
 	"res://gameplay/feel/feel_statuses.gd": 2,
 	# A moment: `_death_moment` (`Actor.place_of`).
 	"res://gameplay/feel/feel_hits.gd": 1,
-	# The HUD asks Spells for the body a seat's panel is about (`shown_of_seat`, twice): with the
-	# staffs' numbers it shows (T4-10e).
-	"res://hud/panels/panels.gd": 2,
 	# Moments: the dummy's `_reaction_moment` and the damage numbers' `start_position` (twice) read
 	# where the body stands as the event is sent (`Actor.place_of`).
 	"res://gameplay/ai/dummy_look.gd": 1,

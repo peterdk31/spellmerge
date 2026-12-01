@@ -10,7 +10,9 @@ extends CarrierMove
 ## outward, but the one that jumped (melee, `CarrierKit.spared`); then its `blast` and `on expire` go
 ## off, cast by what jumped (`CasterMoves.end`). It meets no shot (not a `CarrierTraits.GUARD`: nothing
 ## reaches what is in the air, so a shield, a deflect and `on block` do nothing on it), and `on hurt`
-## hears nothing on it (`CarrierTraits.AIRBORNE`).
+## hears nothing on it (`CarrierTraits.AIRBORNE`). What it moves casts nothing until it lands (the
+## owner, 2026-12-01; `SpellRuntime.body_in_air`): a press waits, and so do its own timer's payloads,
+## which leave as it lands, after its strike, blast and `on expire`; `on any cast` hears nothing on it.
 ##
 ## It keeps no rows: the move is its body's (or its shot's), and its end point is `CasterMoves`'.
 
@@ -58,7 +60,7 @@ func _aim_move(spell: CompiledSpell, _tag: int, actor: int, _origin: Vector2, fr
 ## The body jumps: its owner moves it and keeps it in the air for the move's time (the mode `leap`).
 ## Its look is its card's cues: `shown_cue` where it leaves the floor, `end_cue` where it lands
 ## (`carrier_ended`, `CasterMoves.end`), as wide as it strikes. It lasts its time in the air, so its
-## timers tick from the body it moves.
+## timers tick from the body it moves (their payloads wait for the landing, as all that body casts).
 func _move_body(spell: CompiledSpell, tag: int, actor: int, body: int, origin: Vector2, way: Vector2, offset: Vector2, seconds: float, _chain: int, _prev: int) -> void:
 	kit.events.caster_move_requested.emit(body, &"leap", offset, seconds, tag)
 	kit.set_cue_tag(tag)
@@ -74,6 +76,10 @@ func on_move_end(spell: CompiledSpell, tag: int, actor: int, at: Vector2, headin
 
 
 func landing_radius(spell: CompiledSpell) -> float:
+	return spell.radius
+
+
+func landing_strike(spell: CompiledSpell) -> float:
 	return spell.radius
 
 

@@ -526,6 +526,9 @@ func test_every_simulation_autoload_joins_the_tick_and_starts_each_run_fresh_or_
 	# The projectile manager hands its hit rows to the view's table at each tick's end (T4-10b).
 	var shots: SimArea = game.area(&"Projectiles")
 	check(shots != null and shots.hand_views == Callable(shots.node, &"hand_hits"), "the projectile manager hands the views its hit rows (`hands_views(hand_hits)`)")
+	# The spell runtime hands the views its view at each tick's end (T4-10e).
+	var cast: SimArea = game.area(&"Spells")
+	check(cast != null and cast.hand_views == Callable(cast.node, &"hand_views"), "the spell runtime hands the views its view (`hands_views(hand_views)`)")
 	check(state.has(String(TickScript.ACTORS)), "the actor table is part of the state hash")
 	for name: StringName in TickScript.RUN_ORDER:
 		check(autoloads.has(name), "Tick.RUN_ORDER lists %s, which is no autoload (renamed?)" % name)

@@ -321,7 +321,12 @@ func active_left(life_left: float, span: float) -> float:
 ## How whole a carrier of this kind with `life_left` of its `span` seconds to go looks, 1 to 0 over its
 ## `fade` (1 while it is not going): what its looks fade by.
 func fade_left(life_left: float, span: float) -> float:
-	var share: float = fade()
+	return fade_of(fade(), life_left, span)
+
+
+## `fade_left` for a carrier whose `fade` is `share`: what a view that holds the numbers works out
+## itself (`BeamView.fade`).
+static func fade_of(share: float, life_left: float, span: float) -> float:
 	if share <= 0.0 or span <= 0.0 or span >= SpellLimits.HOLD_LIFETIME:
 		return 1.0
 	return clampf(life_left / (share * span), 0.0, 1.0)
@@ -436,6 +441,14 @@ func pass_length(_spell: CompiledSpell) -> float:
 ## only there (a leap's landing); 0 for the others. A telegraph shows a ring that wide on the floor
 ## where the cast will land (`Spells.carrier_landing`, the owner 2026-11-30), `pass_length` along its way.
 func landing_radius(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
+## How far round where a cast of `spell` sets its caster down it strikes, for a move that jumps its
+## whole way and strikes only there (a leap, a teleport); 0 for the others (a dash strikes along its
+## pass). What an AI judges such a cast by (`CastSense.lands`): its landing must be within this of a
+## target, not the target within its length. Not `landing_radius`, which is the ring a telegraph draws.
+func landing_strike(_spell: CompiledSpell) -> float:
 	return 0.0
 
 

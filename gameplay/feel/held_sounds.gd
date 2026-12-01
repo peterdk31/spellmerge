@@ -29,7 +29,8 @@ enum Until {
 
 const SLOTS: int = AudioScript.HeldScript.SLOTS
 
-## The Audio service they play on, and the spell runtime a wind-up is read from.
+## The Audio service they play on, and the spell runtime: a wind-up is asked of its view
+## (`SpellsView.seen_of`).
 var audio: AudioScript = null
 var spells: Node = null
 
@@ -145,7 +146,8 @@ func clear() -> void:
 
 
 func _winding(i: int) -> bool:
-	return spells != null and bool(spells.call(&"is_winding", _caster[i], int(_key[i])))
+	var seen: Object = SpellsView.seen_of(spells)
+	return seen != null and bool(seen.call(&"is_winding", _caster[i], int(_key[i])))
 
 
 ## Drops every entry whose sound no longer has its slot in Audio; the last takes its place.

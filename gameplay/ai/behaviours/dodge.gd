@@ -8,6 +8,10 @@ func name() -> String:
 	return "dodge"
 
 
+func use() -> StringName:
+	return StaffUses.DODGE
+
+
 func want(brain: AIBrain) -> float:
 	if brain.threat_time < 0.0 or brain.profile.dodge <= 0.0:
 		return 0.0

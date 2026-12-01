@@ -21,6 +21,10 @@ func name() -> String:
 	return "evade"
 
 
+func use() -> StringName:
+	return StaffUses.EVADE
+
+
 func want(brain: AIBrain) -> float:
 	if brain.in_harm and brain.harm_exit != Vector2.INF:
 		return HARM + HARM_CAUTION * brain.profile.caution

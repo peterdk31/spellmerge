@@ -7,7 +7,7 @@ extends RefCounted
 ## as the simulation grows it (the shots' speed curve: `CarrierPulse`), so the motes are where it
 ## strikes. The edge's rate is per second and per 100 pixels of edge, so a wide ring is as dense as
 ## a small one. Feel calls `step` every frame with one typed read of the live rings
-## (`CarrierPulse.read_view`, a `PulseView`). A ring is segments, each stopped on its own by a wall
+## (the spell runtime's view's, `SpellsView.pulses`: a `PulseView`). A ring is segments, each stopped on its own by a wall
 ## or a body it hit (owner, 2026-11-12: "the ring should be 'individual' motes, that can be blocked
 ## individually"): a mote is given off only where its segment still reaches (`PulseView.stop_toward`),
 ## so the look stops where the strikes stop.

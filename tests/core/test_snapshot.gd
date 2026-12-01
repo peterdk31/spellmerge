@@ -27,6 +27,8 @@ const ACROSS_RUNS: int = 3
 const ACROSS_USUAL: float = 6.0
 const ACROSS_SLACK: float = 1.5
 const BEFORE: int = 70
+## Ticks the leap scene plays before its snapshot: its wizard in the air, its presses made.
+const LEAP_BEFORE: int = 16
 const AFTER: int = 80
 ## Ticks a decoy fight plays after its snapshot: past several decoys' ends and new ones.
 const DECOY_AFTER: int = 240
@@ -47,6 +49,41 @@ func test_a_fight_restored_at_its_start_plays_on_the_same() -> void:
 func test_a_spell_storm_restored_plays_on_the_same() -> void:
 	_check_restored(&"storm", STORM_EARLY)
 	_check_restored(&"storm", BEFORE)
+
+
+## A wizard in the air (the `leap` scene: a slowed Leap with a Timer on it) with a press of two
+## staffs and its timer's payload waiting for the landing (a body in the air casts nothing until it
+## lands; the owner, 2026-12-01): what waits is state, so the restored scene lands, makes them and
+## jumps again as the played one does.
+func test_a_leap_restored_in_the_air_with_casts_waiting_plays_on_the_same() -> void:
+	var played := SimScenes.new(root, &"leap")
+	for i in LEAP_BEFORE:
+		played.step()
+	var wizard: Actor = played._fight.players[0]
+	check(wizard.is_airborne(), "the wizard is in the air at the snapshot")
+	check(wizard.caster.is_waiting(1) and wizard.caster.is_waiting(2), "a press of two staffs waits for the landing")
+	var payloads: int = 0
+	for launch: SpellRuntime.PendingLaunch in played._fight.spells._pending:
+		payloads += int(launch.landing)
+	check(payloads > 0, "and its timer's payload")
+	var snapshot := Snapshot.take(played.areas(), played.world())
+	var restored := SimScenes.new(root, &"leap")
+	_check_problems(&"leap", restored.restore(snapshot, played))
+	var again: Actor = restored._fight.players[0]
+	check(again.is_airborne() and restored._fight.actors.in_air(again.id), "restored, its row says it is in the air")
+	check(again.caster.is_waiting(1) and again.caster.is_waiting(2), "and its presses wait")
+	var kept: int = 0
+	for launch: SpellRuntime.PendingLaunch in restored._fight.spells._pending:
+		kept += int(launch.landing)
+	check_equal(kept, payloads, "and its timer's payloads")
+	var casts: Array[int] = []
+	again.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void: casts.append(at))
+	for i in AFTER:
+		restored.step()
+	check_equal(casts, [1, 2] as Array[int], "they are made after the landing, in the order asked")
+	played.free_all()
+	restored.free_all()
+	_check_restored(&"leap", LEAP_BEFORE)
 
 
 ## A possession under way: the enemy's controller drives one wizard and a puppet added in play

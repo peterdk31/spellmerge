@@ -2,6 +2,45 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-01: the AI knows where a jump lands, and a body that does not walk hops (owner decisions)
+
+- **Why:** a fat enemy with one slow, far Leap never hit a wizard who stood still: 0 hits in 60 s, from 90, 150 and 200 px, with every profile. A Leap without Homing jumps its whole length and strikes only round where it lands, and the AI pressed it at any target nearer than the jump is long, so it jumped over it.
+- **The owner's answers** (question selector, 2026-12-01):
+  1. "We could give it another staff, that only have leap (used for moving smaller steps), and then when it can hit with its 'slow' leap, it uses that."
+  2. On how the big leap finds its target (teach the AI where a leap lands, Homing on the big leap, or both): "Both. The small hops should be used as movement to get into position. It should not walk by itself."
+- **Built, for every enemy and bot** (gameplay/ai/README.md, "Moves"; no code names an enemy or a card):
+  - `CastSense` says when a cast jumps its caster and strikes only where it lands (`lands`: a leap, a teleport; `Carrier.landing_strike`), how far it jumps, how wide it strikes, how long it is in the air, and its homing reach. A homing jump's reach is now its homing reach (it was its length).
+  - The AI presses such a cast for its strike only when its landing (the Mover's own `jump_goal`, short of a wall) is within its strike of where the target will be, led as its aim is led. It asks again at the press. One that homes is judged by its homing reach.
+  - A body that does not walk (`move_speed` 0) and holds a staff that moves it hops (`behaviours/hop.gd`): to the middle of its range band, or, with no band, to where its strike staff would hurt. A body that walks plays as before.
+  - An enemy's data says what each staff is for (below). With no lists, the strike staff is the move that costs most mana; the others are for getting about and are never pressed as strikes by a body that hops. Each staff has its own mana, so a hop never spends the strike's.
+- **The owner on what was built** (question selector, 2026-12-01):
+  1. Which leap staff is the strike: "Mark it in the enemy's data" (over "by mana cost, as built" and "count the payloads' damage"). Then, generalised: "So data for an enemy should be able to describe which staff it should use for which action as a general thing, right?", and chose "A list of uses per staff": "Each staff may list the AI behaviours it is for (fight, hop, close in, dodge, guard, heal, ...). No list: the AI decides as today. General, for every enemy; the Tomb Cudgel marks its big staff for fighting and its small one for hopping."
+  2. A hopping body's lesser moves: "Hops only, as built".
+  3. A body with one move staff: "Hop with it, as built".
+  4. Walkers: "Leave walkers as they are".
+  5. Beyond its band but in reach: "Hop into place first, as built".
+- **Uses, as built** (gameplay/ai/README.md, "Uses"): `StaffCards.uses` lists names from `StaffUses` (`fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`). A list only restricts: a behaviour is offered a staff (`AIBrain.offered`) when the list is empty or names its use, and still judges the cast itself. No list: the AI decides, so every enemy and bot before this plays the same. The mana-cost pick stays as the fallback for a hopping body whose staffs list nothing. The Tomb Cudgel's own data is marked by the session that revises it, not here.
+- **Numbers** (tests/gameplay/ai/test_ai_hop.gd: a body with a plain Leap and a slow, far Leap, 60 s each from 90, 150, 200 and 400 px, two profiles): against a still wizard the big leap struck 2 of 88 presses before and 61 of 66 after (the rest were in the air as the minute ended); with Homing on it, 94 of 102. Against one walking 40 px a second: 2 of 88 before; after, 3 of 63 without Homing (the jump is 3.5 s from press to landing) and 36 of 102 with Homing.
+- **Open** (listed in the PR): a homing leap's ring during its wind-up (its target is picked at random as the cast leaves, so the ring cannot show it sooner; it is on the true landing for the whole flight); a slow leap without Homing seldom hits a walking wizard, which is the leap's own rule.
+
+## 2026-12-01: a body in the air casts nothing until it lands (owner decisions)
+
+- **The owner** (2026-12-01): "'Leap' should block when it is in progress. So I think we need a new tag that describes this behaviour. Or is there some other mechanic we can use to enforce, that an actor can only be in one leap at a time?"
+- **Before:** nothing stopped it. The body's Mover adds every move asked, so a Leap pressed in the air started a second jump on top of the first, and every other staff cast from up there.
+- **The owner's answers** (question selector, 2026-12-01):
+  1. While a body is in the air it casts nothing: "Every cast", not only another leap.
+  2. A blocked cast waits for the landing. It is never dropped and never skipped: nothing is paid until it fires, and it fires once the body has landed.
+  3. Payloads cast from the body itself wait too: a Timer on a Leap ticks from the jumping body, and its payload now goes off as the body lands. Shots and other carriers already flying keep casting their own payloads (those are cast by the shot, not by the body).
+- **No new tag.** The rule hangs on the body being in the air, which was there already (the Mover's moves, `Actor.is_airborne`). The body's row of the body table now shows it (`Actors.FLAG_AIR`), and core/spells reads that (`SpellRuntime.body_in_air`). No card or carrier is named, so a later carrier that lifts a body gets the rule.
+- **Built** (docs/CARRIERS.md, "A body in the air casts nothing"): a staff's cast is refused in the air as one in its delay is, and its Caster keeps the press (one a staff, in the order asked) and makes it on the floor once the staff is free. A cast wound up before the jump runs its wind-up out in the air and leaves at the landing. What the body would launch itself (a payload, a cast's later firing) waits in the queue of waiting launches the budget's waits already use. An AI presses nothing in the air: no staff is ready there.
+- **Where it lands, in order:** the landing's own strike, blast and `on expire`; then the wound-up casts; then the waiting launches, oldest first; then the kept presses in the order asked. A kept Leap takes off again and the rest wait for that landing: a held Leap chains.
+- **They end with the body** (down, dying or gone); a new driver ends the old one's kept presses, as its wind-ups.
+- **The owner's answers to the PR's questions** (question selector, 2026-12-01):
+  - "A button held and then let go while in the air still casts once at the landing": the owner chose **"Only if still held or newly pressed"**. A hold that was let go before the landing asks for nothing; a button still down as the body lands, or a fresh press made in the air, casts at the landing. How they are told apart: the Caster is asked with `pressed` for a press edge (`ActorIntent.is_pressed`) and without for a held button's repeat (`is_held`); a kept cast remembers the edge (`WAIT_PRESSED`), and one without it is taken off the list the first step its button is no longer held (`Caster._drop_let_go`). An AI's press is a press.
+  - Kept as built: every Timer tick of a jump fires at the landing; one cast's leaps (a mirrored Leap, a Double) still leave together; a kept press waits until its staff can fire.
+- **Accepted as built by the orchestrator, unless the owner says otherwise later:** `on cast` on a Leap leaves at the landing; `on recast` goes off at the press; `on any cast` does nothing on a Leap (listed as wasted); a wind-up finishes in the air and leaves at the landing; a Burst's later firings and an Echo wait too (Burst on a Leap is three jumps in a row); a Leap cast by a shot or a point can still move its wizard while it is up; Quick Hand gains nothing on a Leap on a staff with no cooldown; the HUD shows nothing new for a kept press.
+- **The stand-in's wait was not reused.** "A payload waits once" (2026-11-30) only shortens a payload's wind-up by what its stand-in plays; it holds nothing. The wait used is the fire budget's: a waiting launch, oldest first, never dropped.
+
 ## 2026-11-30: a swing or slam no staff holds winds up on its own, played by a stand-in (owner decisions)
 
 - **The owner** (2026-11-30): "With penta now working on eg. slam. Can we make those carriers emit from a \"fake decoy\", so we still get an animation for them, when it is not cast directly by the player?", and "It should also just work for an \"on_hit, bolt, penta, slam\" spell".

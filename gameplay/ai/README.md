@@ -14,7 +14,7 @@ Shared enemy behaviours: one AI that plays whatever staffs an actor holds, steer
 - **No move of its own ends over a hole;** walking stops at a lip. Harmful floor is asked through the bus (`look_harm`, `cover_danger_looked`, `CoverSight`), never by calling the cover area. Items are seen through `ground_looked` (`GroundSight`) and taken by `actor_take_requested`, never by calling Items. Revive reads no coop rule.
 - **No pathfinder:** steering plus `AISight.detour`. Every room template is played spawn by spawn by the crypt mite (crypt rework rules CR5, CR6): it must reach a wizard from each enemy spawn, never falling.
 - **`AISight`** (static, allocates nothing): `line_clear`, `ground_clear`, `walk_clear`, `feet_clear`, `fire_clear`, `shot_clear`, `stand_clear`, `detour`, `cover`, `flank`, `run_along`, `run_up_spot`. Walking treats holes and props' ground as blocked; fire and cover don't see holes; `fire_clear` minds a prop's tall body.
-- **Behaviours** (`behaviours/`): each one stateless file (`name()`, `want(brain)`, `act(brain)`), one copy shared by every AI; per-AI memory goes in the brain's `picks` and `memo` at the behaviour's `index`. Now: chase, keep range (`position.gd`), fight, flank, close in, dodge, guard, evade, open, run up, heal ally, pick up, revive.
+- **Behaviours** (`behaviours/`): each one stateless file (`name()`, `want(brain)`, `act(brain)`), one copy shared by every AI; per-AI memory goes in the brain's `picks` and `memo` at the behaviour's `index`. Now: chase, keep range (`position.gd`), fight, flank, close in, dodge, guard, evade, open, run up, heal ally, pick up, revive, hop.
 - **`TeamBoard`**: one per team, stepped by `Entities`, cleared on a new room (reports, spreading slots, the call). Fixed packed arrays; nothing allocated after it is made.
 - **`CreatureLook`** (an `ActorLook`): poses, flash, hop, layered bodies (`BodyPose`), phase looks. All of an enemy's drawing is here, none in the AI; a step sets nothing on nodes that did not change. The telegraph lane is the card's `wind_cue` (Feel).
 - **`DummyLook`**: the training dummy's `dps()`, `status_text()`, `total_damage`.
@@ -31,6 +31,28 @@ Shared enemy behaviours: one AI that plays whatever staffs an actor holds, steer
 
 An attack leads a moving target by its profile's `lead` and errs by a seeded error drawn once a cast, up to `AIM_ERROR` × (1 − `accuracy`). An enemy's (a brain that `warns()`) is tuned by `AimTuning` (`content/enemies/profiles/aim_tuning.tres`, `AIBrain.AIM_TUNING`; a test sets `aim_tuning`): its sharpness (`aim_sharpness()`) follows the room's depth level (`Actor.room_level`), never the player count; elites are sharper (`elite_sharpness`); `start_lead`, `start_error`, `sharp_level`, and the global `lead_scale`, `error_scale`. It aims by `aim_lead()` and `aim_error_most()`. Test bots are not tuned. Test: `tests/gameplay/ai/test_ai_aim.gd`.
 
+## Moves
+
+The owner, 2026-12-01 (docs/DECISIONS.md). A cast that moves its caster is read from its `CastSense`, never from a card.
+
+- **A jump is judged by its landing.** A cast that jumps its whole way and strikes only where it lands (`CastSense.lands`: `land_reach`, `land_radius`, `land_time`) hurts a target near its landing, not one nearer than it is long. `AIBrain.landing(sense)` is where a press now would set the body down: its length along its aim, short of a wall and never out of a sealed fight (the Mover's own `jump_goal`). `AIBrain.lands_on(sense)` is true when that is within 0.95 of its strike, plus the target's body, of where the target will be: its place led by its walk over the wind-up and the flight, by `aim_lead()`. With homing (`home_reach`) it lands on a target within that reach, so the question is only how far the target is.
+- **A fight presses it only then.** `reaches` asks `lands_on` for such a cast, and the brain asks again as it presses (`plan_strike`). The aim is feet to feet and leads by the time in the air. The aim follows the target through the wind-up as for any cast, and the telegraph's ring follows it.
+- **A body that does not walk hops** (`AIBrain.hops()`: a Mover of speed 0, an enemy's `move_speed`, and a staff whose next cast moves it; `behaviours/hop.gd`). It presses a ready move to land where it wants to stand: the middle of its range band when its other staffs give one (so a shooter does not hop into melee), else where its strike staff would hurt (a jump's length from the target; inside the reach of one that homes). A move's length is fixed, so the hop is turned off the line to the target to land at that distance (`plan_hop`, `plan_turn`: the walk its press carries turns the move, and its ring). It hops only when that brings it 16 px nearer the distance it wants, and never over a hole. `keep range` and `close in` are not for it.
+- **The strike staff** (`AIBrain.strike_staff`): of the staffs whose next cast moves it and hurts and that a fight may press, one its data lists uses for, else the one that costs most mana, then deals most, then reaches farthest. An enemy's data says which staff is which ("Uses" below: `fight` on the strike, `hop` on the staff to get about by). With no lists (a bot, an enemy that says nothing) the brain tells them apart by that pick: a body that hops presses only the strike staff's move as a strike, its other moves are hops, and it hops with the strike staff only when that is its one move. Every staff has its own mana, so hops never spend the strike's.
+- **A body that walks plays as before:** it walks, and `close in` casts a move at a far target. In the air no staff is ready, so nothing is pressed until it lands.
+
+Test: `tests/gameplay/ai/test_ai_hop.gd`; `tests/core/test_cast_sense.gd`.
+
+## Uses
+
+The owner, 2026-12-01: "A list of uses per staff". An enemy's data may list what each staff is for (`StaffCards.uses`). The names are declared once, in `StaffUses` (core/base/staff_uses.gd): `fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`. Each behaviour that presses a staff says its own (`AIBehaviour.use()`), so no name is typed twice.
+
+- **No list: the AI decides,** as before. A bot, a staff taken off the ground and every enemy that lists nothing play as they did.
+- **A list only restricts.** A behaviour may press a staff when the staff's list is empty or names the behaviour's use, and the behaviour's own checks pass (reach, mana, a landing that hits).
+- **One place asks:** `AIBrain.offered(at, use_bit)` gives a behaviour what staff `at` casts next, or null when the staff is kept for other uses. Every behaviour that presses a staff reads its staffs through it. The brain reads the lists at each decision (`uses`, a mask per staff, from `EnemyBase.entry_of`: the entry of the phase in play, or the data's own, when its staff is the one on that hand).
+- **Who honours it:** fight, hop, close in, run up, guard, heal ally and open through `offered`; revive's fire from beside a teammate as `fight`; dodge and evade where the brain picks the move they press (`_ready_mover`). A staff a fight may not press gives no range band, no line of fire to flank for and no width to that line. Chase, keep range and pick up press no staff. Not asked: whether shots coming are worth looking for (`_can_block`: any staff that blocks). A body that does not walk and lists its one move for something other than `hop` does not hop.
+- **Checked:** `EnemyBase.problems()` refuses a name that is no use, a use twice, and `hop` on a body that walks. `AIBehaviours.use_problems(uses, sense)` refuses a use the staff's first cast can never do (`AIBehaviours.fits`: `hop` on a staff that moves nobody); it needs the compiled cast, so `tests/content/enemies/test_enemy_data.gd` asks it for every enemy.
+
 ## Allowed files
 
 `.gd` and `.tres`, plus `.uid`, `.import` and `.license` files. 1 MB per file. Typed GDScript only; no banned APIs.
@@ -45,7 +67,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). **A new 
 
 ## Tests
 
-`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_pit_rooms.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`; `tests/core/test_ai_names_no_card.gd`.
+`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_pit_rooms.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`; `tests/core/test_ai_names_no_card.gd`.
 
 ## Validate
 

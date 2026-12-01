@@ -18,10 +18,14 @@ extends ActorComponent
 ## pace (`Combat.pace`), so it takes longer over the same way and arc, and a freeze holds it where
 ## it is. It crosses holes as every move
 ## does and the ground of bodies that cannot move (a prop's: `Actor.move`, `RoomGrid.fly_body`), and
-## is asked no farther than the first wall on its way (`_jump_goal`, as a teleport lands
+## is asked no farther than the first wall on its way (`jump_goal`, as a teleport lands
 ## short of one). It is back on the floor before its end is answered, so what its card does where it
 ## lands (a blast) finds it there; a jump that ends while another still carries the body is answered
-## in the air (every move adds up).
+## in the air (every move adds up). A body in the air casts nothing until it lands (the owner,
+## 2026-12-01: `Caster.cast`, `SpellRuntime.body_in_air`, by its row's `Actors.FLAG_AIR`, written on
+## `Actor.air_changed`), so its own casts never ask a second jump while one carries it: jumps chain,
+## one after the other. Two jumps at once are only one cast's (a mirrored Leap's two) or a jump
+## another caster asks of it (a point's or a shot's Leap moves its wizard, `CasterMoves.moved_by`).
 ## Every other move (`dash`, `pull`, `swap`, `recoil`) is a velocity for its time; a `dash` turns
 ## toward a target as it goes when its card homes (`CarrierDash.move_homing`), goes at its cards'
 ## speed curve (`CarrierDash.move_curve`, `MoveCurve`: still its whole way in its time), and ends
@@ -340,7 +344,7 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 	if mode == &"leap":
 		# It comes down short of the first wall on its way, as a teleport does (its telegraph's ring
 		# is drawn at the wall itself, `TELEPORT_CLEARANCE` and the body's back-off past this).
-		move = _jump_goal(actor.place(), actor.place() + move) - actor.place()
+		move = jump_goal(actor.place(), actor.place() + move) - actor.place()
 	if _count == _lefts.size():
 		# Full: grow (rare; the steady state allocates nothing).
 		_grow(_count * 2)
@@ -397,7 +401,7 @@ func _caster_number() -> int:
 ## until the whole body is clear of walls and inside the room (or staying put), and say where the
 ## actor landed.
 func _teleport(move: Vector2, tag: int) -> void:
-	var goal: Vector2 = _jump_goal(actor.place(), actor.place() + move)
+	var goal: Vector2 = jump_goal(actor.place(), actor.place() + move)
 	actor.set_place(goal)
 	if actor.events != null:
 		actor.events.caster_move_finished.emit(_caster_number(), &"teleport", goal, tag, false)
@@ -405,8 +409,9 @@ func _teleport(move: Vector2, tag: int) -> void:
 
 ## Where a jump from `start` toward `goal` sets the body down (a teleport's, a leap's): short of the
 ## first wall on the way (TELEPORT_CLEARANCE), then backed off along it until the whole body is clear
-## of walls and inside the room (or staying put).
-func _jump_goal(start: Vector2, goal: Vector2) -> Vector2:
+## of walls and inside the room (or staying put). Read by the AI too, to know where a jump of its
+## own would land before it presses it (gameplay/ai/README.md, "Moves").
+func jump_goal(start: Vector2, goal: Vector2) -> Vector2:
 	if actor.projectiles == null:
 		return goal
 	var grid: RoomGrid = actor.projectiles.grid()

@@ -7,8 +7,8 @@ extends Node2D
 ## and sweeping, the hammer rising and coming down on the impact. Only drawn: it is no body, nothing
 ## hits or targets it, and the game plays the same without it.
 ##
-## Feel calls `step` every frame with what `Spells.read_stand_ins` says is live now (a
-## `StandInView`): a new one takes a free stand-in and copies its caster's body (a `DecoyLook`, the
+## Feel calls `step` every frame with what the spell runtime's view says is live now
+## (`SpellsView.stand_ins`, a `StandInView`): a new one takes a free stand-in and copies its caster's body (a `DecoyLook`, the
 ## decoy's own copy: part fallen apart in the caster's colour, so it never reads as a second
 ## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
 ## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffHammer`), and one whose swing or
@@ -54,8 +54,9 @@ var _ramps: PackedInt32Array = PackedInt32Array()
 ## when it changes (each set is a call to the renderer).
 var _glows: PackedFloat32Array = PackedFloat32Array()
 var _aparts: PackedFloat32Array = PackedFloat32Array()
-## The view Feel's frame is read into.
-var _view: StandInView = StandInView.new()
+## The view this frame's stand-ins were read from (`step`'s; the empty one for none).
+var _none: StandInView = StandInView.new()
+var _view: StandInView = _none
 var _clock: float = 0.0
 
 
@@ -66,13 +67,11 @@ func _init(z: int) -> void:
 		_add()
 
 
-## Draws the stand-ins `spells` has now (none when null), `delta` seconds of the view's clock on:
-## `table` gives each caster's body and ramp.
-func step(spells: SpellRuntime, table: ActorsScript, delta: float) -> void:
+## Draws the stand-ins `view` holds now (`SpellsView.stand_ins`; none when null), `delta` seconds of
+## the view's clock on: `table` gives each caster's body and ramp.
+func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	_clock += delta
-	_view.count = 0
-	if spells != null:
-		spells.read_stand_ins(_view)
+	_view = view if view != null else _none
 	_live.fill(0)
 	for n in _view.count:
 		var at: int = _ids.find(_view.id[n])

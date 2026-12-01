@@ -199,9 +199,14 @@ var staff_count: int = 0
 var senses: Array[CastSense] = [null, null, null, null]
 var ready: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
-## Of its staffs whose next cast moves it and hurts, the one that costs most mana (then deals
-## most, then reaches farthest: `_strikes_more`), or -1: what a body that hops gets into position
-## for. Its other moves are for getting about (`behaviours/hop.gd`), not strikes (`can_fire`).
+## What each staff is for by its enemy's data (`StaffCards.uses`, a mask of `StaffUses` bits); 0:
+## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
+## lists none). Behaviours are offered a staff through `offered`.
+var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Of its staffs whose next cast moves it and hurts and that a fight may press, the one a body that
+## hops gets into position for, or -1: one its data lists for fighting before one with no list,
+## then the one that costs most mana (then deals most, then reaches farthest: `_strikes_more`).
+## With no lists its other moves are for getting about (`behaviours/hop.gd`), not strikes (`can_fire`).
 var strike_staff: int = -1
 ## Spreading round its target (teamwork above 0; `TeamBoard`): how many of its team attacked its
 ## target at the board's last count (itself too; 0 for none) and the angle (from the target) of
@@ -562,13 +567,15 @@ func hurt_mate(sense: CastSense) -> Actor:
 ## Behaviours ask: whether a cast of `sense` would hurt the target from here now: it harms, is not
 ## held, reaches the target along a clear line (an aimed one), and is no blast that would catch
 ## itself (`blast_on_caster`, a Pulse's; or one going off nearer than `blast_margin` past its rim).
-## For a body that hops (`hops()`), of its casts that move it only its `strike_staff`'s.
+## For a body that hops (`hops()`) whose staffs list no uses, of its casts that move it only its
+## `strike_staff`'s.
 ## Whether the staff is ready is the caller's question (`ready`).
 func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 	if target == null or sense == null or sense.empty or not sense.harms() or holding[at] != 0:
 		return false
-	if sense.moves_caster and at != strike_staff and hops():
-		# A body that hops keeps its lesser moves for getting about (`behaviours/hop.gd`).
+	if sense.moves_caster and uses[at] == 0 and at != strike_staff and hops():
+		# A body that hops keeps its lesser moves for getting about (`behaviours/hop.gd`), unless its
+		# data says what the staff is for.
 		return false
 	if not reaches(sense):
 		return false
@@ -577,31 +584,48 @@ func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 	return sense.reach <= 0.0 or line_clear
 
 
-## Behaviours ask: whether some staff's next cast would hurt the target from here (`can_fire`),
-## ready or not.
+## Behaviours ask: what staff `at` casts next, when it is for the behaviour whose use has the bit
+## `use_bit` (`AIBehaviour.use_bit`): the staff's data lists no uses, or names that one
+## (`StaffCards.uses`); null for a staff kept for other uses. The one place a staff's uses are
+## asked: every behaviour that presses a staff reads its staffs through here, then judges the cast
+## itself (reach, mana, a landing that hits).
+func offered(at: int, use_bit: int) -> CastSense:
+	return senses[at] if uses[at] == 0 or uses[at] & use_bit != 0 else null
+
+
+## Behaviours ask: whether some staff a fight may press would hurt the target from here
+## (`can_fire`), ready or not.
 func can_hurt(blast_margin: float) -> bool:
+	var fight: int = StaffUses.bit(StaffUses.FIGHT)
 	for at in staff_count:
-		if can_fire(senses[at], at, blast_margin):
+		if can_fire(offered(at, fight), at, blast_margin):
 			return true
 	return false
 
 
 ## Behaviours ask: true for a body that has a Mover but does not walk (its speed is 0, an enemy's
-## `move_speed`) and holds a staff whose next cast moves it: it gets about by those moves
-## (`behaviours/hop.gd`), as read at its last decision.
+## `move_speed`) and holds a staff whose next cast moves it, and that may be used to hop
+## (`offered`): it gets about by those moves (`behaviours/hop.gd`), as read at its last decision.
 func hops() -> bool:
 	if actor == null or actor.mover == null or actor.mover.speed > 0.0:
 		return false
+	var hop: int = StaffUses.bit(StaffUses.HOP)
 	for at in staff_count:
-		if senses[at] != null and not senses[at].empty and senses[at].moves_caster:
+		var sense: CastSense = offered(at, hop)
+		if sense != null and not sense.empty and sense.moves_caster:
 			return true
 	return false
 
 
-## True when the move `sense` is more of a strike than `other`: the one that costs more mana (a
-## cast's cost counts all its cards, what its triggers fire too, which its `damage` does not), then
-## the one that deals more, then the one that reaches farther (`strike_far`).
-static func _strikes_more(sense: CastSense, other: CastSense) -> bool:
+## True when staff `at`'s move is more of a strike than staff `than`'s: one its data lists uses for
+## (it is for fighting, or it would not be asked) before one with no list; then the one that costs
+## more mana (a cast's cost counts all its cards, what its triggers fire too, which its `damage` does
+## not), then the one that deals more, then the one that reaches farther (`strike_far`).
+func _strikes_more(at: int, than: int) -> bool:
+	if (uses[at] != 0) != (uses[than] != 0):
+		return uses[at] != 0
+	var sense: CastSense = senses[at]
+	var other: CastSense = senses[than]
 	if sense.mana != other.mana:
 		return sense.mana > other.mana
 	if sense.damage != other.damage:
@@ -960,17 +984,21 @@ func _read_staffs() -> void:
 	var best: float = 0.0
 	var blast: float = 0.0
 	strike_staff = -1
+	var fight: int = StaffUses.bit(StaffUses.FIGHT)
 	for at in senses.size():
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
+		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at)) if sense != null and actor.data != null else null
+		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and caster.cast_ready(sense.wind_up, at) else 0
-		if sense != null and not sense.empty and sense.harms() and sense.moves_caster and holding[at] == 0:
-			var top: CastSense = senses[strike_staff] if strike_staff >= 0 else null
-			if top == null or _strikes_more(sense, top):
+		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
+			# Nothing a fight may press: it gives no range band and is no strike.
+			continue
+		if sense.moves_caster:
+			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):
 				strike_staff = at
-		if sense == null or sense.empty or not sense.harms() or sense.moves_caster:
 			continue
 		var reach: float = sense.reach if sense.reach > 0.0 else sense.close_reach
 		best = maxf(best, reach)
@@ -1405,12 +1433,16 @@ func aim_error_most() -> float:
 	return minf(most * aim_tuning.error_for(aim_sharpness()), PI)
 
 
-## A staff whose next cast moves the caster and can leave now, or -1.
+## A staff whose next cast moves the caster and can leave now, and that the behaviour running may
+## press (`StaffCards.uses`), or -1.
 func _ready_mover() -> int:
 	var caster: Caster = actor.caster
 	if caster == null:
 		return -1
 	for at in caster.staff_count:
+		if behaviour != null and at < uses.size() and uses[at] != 0 and uses[at] & behaviour.use_bit == 0:
+			# Its data keeps the staff for other uses than the one running (a dodge, an escape).
+			continue
 		var sense: CastSense = caster.next_cast_sense(at)
 		if sense != null and sense.moves_caster and not caster.is_holding(at) and caster.cast_ready(0.0, at):
 			return at

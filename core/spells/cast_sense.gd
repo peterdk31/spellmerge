@@ -50,6 +50,7 @@ var moves_along: bool = false
 ## landing it strikes (`land_radius`) and how long it is on its way (`land_time`, seconds; 0 for a
 ## jump that is there at once). Where that is from a body's place, short of a wall, is its body's
 ## to say (`Mover.jump_goal`); an AI presses it for its strike only when that landing reaches a target.
+## A cast with such a move in it is judged by that landing alone, whatever else it casts beside it.
 var lands: bool = false
 var land_reach: float = 0.0
 var land_radius: float = 0.0

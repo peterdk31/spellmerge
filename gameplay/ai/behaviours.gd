@@ -32,5 +32,42 @@ static func all() -> Array[AIBehaviour]:
 		for script: Script in LIST:
 			var made: AIBehaviour = script.new() as AIBehaviour
 			made.index = _all.size()
+			made.use_bit = StaffUses.bit(made.use())
 			_all.append(made)
 	return _all
+
+
+## True when a cast of `sense` could ever do the job `use` (`StaffUses`), wherever its caster
+## stands: what a behaviour asks of a cast before anything else. A staff whose data lists a use its
+## first cast can never do is a mistake in the data (`use_problems`).
+static func fits(use: StringName, sense: CastSense) -> bool:
+	if sense == null or sense.empty:
+		return false
+	match use:
+		StaffUses.FIGHT:
+			return sense.harms()
+		StaffUses.HOP:
+			return sense.moves_caster and not sense.homing
+		StaffUses.CLOSE_IN, StaffUses.DODGE, StaffUses.EVADE:
+			return sense.moves_caster
+		StaffUses.RUN_UP:
+			return sense.moves_along and sense.harms()
+		StaffUses.GUARD:
+			return sense.blocks
+		StaffUses.HEAL_ALLY:
+			return sense.heals
+		StaffUses.OPEN:
+			return sense.spawns or sense.opens or sense.sustained
+	return false
+
+
+## What is wrong with a staff's list of uses for what it casts first (`sense`), one line each: a
+## use that cast can never do (hopping with a staff that moves nobody). `EnemyBase.problems()`
+## checks the names; this needs the compiled cast, so the enemies' test asks it for every enemy
+## (tests/content/enemies/test_enemy_data.gd).
+static func use_problems(uses: Array[StringName], sense: CastSense) -> PackedStringArray:
+	var found := PackedStringArray()
+	for use: StringName in uses:
+		if StaffUses.ALL.has(use) and not fits(use, sense):
+			found.append("It is for %s, but what it casts first can never do that." % use)
+	return found

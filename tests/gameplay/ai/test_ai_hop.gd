@@ -3,7 +3,8 @@ extends "res://tests/support/suite.gd"
 ## jumps its body and strikes only where it lands is pressed for its strike only when that landing
 ## reaches a target, and a body that does not walk gets about by its staffs' moves (`hop.gd`). The
 ## fixture is a body of `move_speed` 0 with a plain Leap staff and a far, slow Leap staff, small
-## pools; no enemy's files. Before this, played from 90, 150, 200 and 400 px for 60 s, its big leap
+## pools; no enemy's files. Its data says what each staff is for (`StaffCards.uses`: the plain one
+## to hop, the big one to fight), as an enemy's does; with no lists the AI tells them apart itself. Before this, played from 90, 150, 200 and 400 px for 60 s, its big leap
 ## struck a still wizard 2 times in 88 presses (it jumped over it), a walking one 2 in 88.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 
@@ -19,6 +20,8 @@ var air_presses: int = 0
 ## the worst (pixels; 0 or less: every one would reach), and how many were hops.
 var worst_miss: float = -INF
 var big_hops: int = 0
+## How often the plain leap was pressed as a strike (not a hop).
+var hop_strikes: int = 0
 ## The hop behaviour was the brain's choice at some step.
 var hopped: bool = false
 var _last: int = -1
@@ -32,6 +35,7 @@ func before_each() -> void:
 	air_presses = 0
 	worst_miss = -INF
 	big_hops = 0
+	hop_strikes = 0
 	hopped = false
 	_last = -1
 	_counted = false
@@ -68,6 +72,8 @@ func _body(rows: Array, profile: AIProfile, speed: float = 0.0) -> Actor:
 			worst_miss = maxf(worst_miss, landing.distance_to(wizard.place()) - sense.land_radius * 0.95 - wizard.hurtbox.outer_radius())
 			if brain.plan_hop:
 				big_hops += 1
+		if at == HOP and not brain.plan_hop:
+			hop_strikes += 1
 		if body.is_airborne():
 			air_presses += 1)
 	fx.bus.damage_dealt.connect(func(caster: int, target: Node, _amount: float, _position: Vector2) -> void:
@@ -77,9 +83,22 @@ func _body(rows: Array, profile: AIProfile, speed: float = 0.0) -> Actor:
 	return body
 
 
-## The fixture: a plain Leap (96 px) to hop with, and a far, slow one (154 px, 2.6 s in the air).
-func _leaper(profile: AIProfile = null, big: Array = [&"slow", &"reach", &"leap"]) -> Actor:
-	return _body([Fixture.staff_entry([&"leap"], 40.0, 12.0), Fixture.staff_entry(big, 50.0, 8.0, 0.0, 0.9)], profile)
+## A staff entry that is for `uses` (`StaffCards.uses`; none: the AI decides).
+func _staff(cards: Array, max_mana: float, regen: float, wind_up: float, uses: Array[StringName]) -> StaffCards:
+	var entry: StaffCards = Fixture.staff_entry(cards, max_mana, regen, 0.0, wind_up)
+	entry.uses = uses
+	return entry
+
+
+## The fixture: a plain Leap (96 px) to hop with, and a far, slow one (154 px, 2.6 s in the air),
+## each marked for its use unless `marked` is false.
+func _leaper(profile: AIProfile = null, big: Array = [&"slow", &"reach", &"leap"], marked: bool = true) -> Actor:
+	var hop_for: Array[StringName] = []
+	var big_for: Array[StringName] = []
+	if marked:
+		hop_for.append(StaffUses.HOP)
+		big_for.append(StaffUses.FIGHT)
+	return _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, hop_for), _staff(big, 50.0, 8.0, 0.9, big_for)], profile)
 
 
 func _play(body: Actor, steps: int, walk: float = 0.0) -> void:
@@ -167,6 +186,9 @@ func test_a_walking_wizard_is_told_as_numbers() -> void:
 			var name: String = "exact" if profile == null else profile.name
 			print("WALKING %s %s: the big leap struck %d of %d in 4 x 60 s (before: 2 of 88 without homing)" % [name, "homing" if big.has(&"homing") else "plain", struck, pressed])
 			check(pressed > 0, "it found a moment to press the big leap at a walking wizard (%s): %d" % [name, pressed])
+			if big.has(&"homing"):
+				# Before, 2 of 88 without homing; with it and the hops, a quarter and more.
+				check(struck * 4 >= pressed, "with homing a quarter of its big leaps strike a walking wizard (%s): %d of %d" % [name, struck, pressed])
 
 
 func test_it_does_not_hop_where_it_can_already_strike() -> void:
@@ -237,6 +259,7 @@ func test_a_body_that_walks_does_not_hop() -> void:
 	check(not Fixture.ai(leaper).brain.hops(), "a body with a speed walks")
 	_play(leaper, 320)
 	check(not hopped, "a walk, a leap and a bolt: no hop either (it closes in as before)")
+	check(presses[1] >= 3, "and it casts its bolt as before: %d" % presses[1])
 	_again(120.0)
 	var post: Actor = _body([Fixture.staff_entry([&"bolt"])], null)
 	_play(post, 160)
@@ -268,3 +291,41 @@ func test_a_turned_hop_lands_where_its_ring_showed() -> void:
 	# The ring is drawn from the body's anchor, as every leap's (`Spells.carrier_landing`).
 	check(shown[0].distance_to(landed + body.body_offset) <= 2.0, "its ring showed where it landed: %.1f px off" % shown[0].distance_to(landed + body.body_offset))
 	check(absf(landed.distance_to(fx.players[0].place()) - 154.0) <= 4.0, "a big leap's length from the wizard: %.0f" % landed.distance_to(fx.players[0].place()))
+
+
+func test_with_no_lists_the_ai_tells_the_strike_from_the_hop_itself() -> void:
+	# The fallback: the move that costs most mana is the strike, the other is for getting about.
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
+	var body: Actor = _leaper(null, [&"slow", &"reach", &"leap"], false)
+	_play(body, MINUTE)
+	var brain: AIBrain = Fixture.ai(body).brain
+	check(brain.uses[HOP] == 0 and brain.uses[BIG] == 0, "its staffs list no uses")
+	check_equal(brain.strike_staff, BIG, "the dearer leap is its strike")
+	check(hits[BIG] >= 5 and hits[BIG] >= presses[BIG] - 1, "and it plays the same: the big leap struck %d of %d" % [hits[BIG], presses[BIG]])
+	check(hop_strikes == 0 and big_hops == 0, "the plain leap only hopped, the big one only struck")
+
+
+func test_a_staffs_uses_say_what_it_is_pressed_for() -> void:
+	# The plain leap is 96 px long: from 96 px its landing would strike. Marked for hopping it is
+	# never pressed for that; it hops to where the big leap strikes.
+	fx.players[0].set_local_place(Vector2(96.0, 0.0))
+	var body: Actor = _leaper()
+	var brain: AIBrain = Fixture.ai(body).brain
+	_play(body, 4)
+	check(brain.lands_on(brain.senses[HOP]), "from here the hop staff's landing would strike")
+	check(brain.offered(HOP, StaffUses.bit(StaffUses.FIGHT)) == null and brain.offered(HOP, StaffUses.bit(StaffUses.HOP)) != null, "but a fight is not offered it, a hop is")
+	check(brain.offered(BIG, StaffUses.bit(StaffUses.HOP)) == null and brain.offered(BIG, StaffUses.bit(StaffUses.FIGHT)) != null, "and the big staff the other way round")
+	_play(body, 320)
+	check(presses[HOP] >= 1 and hop_strikes == 0 and hits[HOP] == 0, "the hop staff only hopped (%d hops, %d strikes)" % [presses[HOP], hop_strikes])
+	check(big_hops == 0 and hits[BIG] >= 1, "the fight staff only struck (%d of %d)" % [hits[BIG], presses[BIG]])
+	# The lists the other way round win over what the AI would pick by itself (the dearer one).
+	_again(96.0)
+	var other: Actor = _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, [StaffUses.FIGHT] as Array[StringName]), _staff([&"slow", &"reach", &"leap"], 50.0, 8.0, 0.9, [StaffUses.HOP] as Array[StringName])], null)
+	_play(other, 160)
+	check_equal(Fixture.ai(other).brain.strike_staff, HOP, "marked for fighting, the plain leap is the strike")
+	check(hits[HOP] >= 1 and hits[BIG] == 0, "it struck with it (%d), and never with the one for hopping (%d)" % [hits[HOP], hits[BIG]])
+	# A body whose one move is for fighting only has nothing to hop with.
+	_again(300.0)
+	var lone: Actor = _body([_staff([&"leap"], 60.0, 20.0, Fixture.WIND_UP, [StaffUses.FIGHT] as Array[StringName])], null)
+	_play(lone, 320)
+	check(not hopped and presses[0] == 0, "a fight staff is never used to hop: %d presses from 300 px" % presses[0])

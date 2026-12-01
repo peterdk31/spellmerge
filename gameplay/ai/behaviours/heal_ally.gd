@@ -16,12 +16,16 @@ func name() -> String:
 	return "heal ally"
 
 
+func use() -> StringName:
+	return StaffUses.HEAL_ALLY
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	brain.memo[index] = -1.0
 	var best: float = 0.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or sense.empty or not sense.heals or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
 		if sense.harms():

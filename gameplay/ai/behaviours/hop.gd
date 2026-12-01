@@ -11,10 +11,11 @@ extends AIBehaviour
 ## nothing it casts would hurt its target from here (`AIBrain.can_hurt`; else a fight casts or
 ## waits): as far from the target as that jump is long (its landing then strikes it), or inside the
 ## reach of one that homes or strikes along its way.
-## That staff is the one that costs most mana (`AIBrain.strike_staff`), and the only
-## one of its moves a fight presses for its strike; the hop is another staff's move, so
-## the mana of the one it positions for is kept for its strike, and only a body whose one move is
-## that staff hops with it. A move's length is fixed, so the hop is turned off the line to the
+## Which staff is which is its data's to say (`StaffCards.uses`: `fight` on the strike, `hop` on
+## the staff to get about by; the brain offers each behaviour only its staffs, `AIBrain.offered`).
+## With no lists, the strike is the move that costs most mana (`AIBrain.strike_staff`), the only
+## one of its moves a fight presses; the hop is another staff's move, so the strike's mana is
+## kept, and only a body whose one move is that staff hops with it. A move's length is fixed, so the hop is turned off the line to the
 ## target as far as lands it at that distance (to the brain's side first, the other where a wall or
 ## a hole is in the way), and it hops only when that brings it GAIN nearer the distance it wants.
 ## Its memo is the turn it found, for `act`.
@@ -29,6 +30,10 @@ const BLAST_MARGIN: float = 8.0
 
 func name() -> String:
 	return "hop"
+
+
+func use() -> StringName:
+	return StaffUses.HOP
 
 
 func want(brain: AIBrain) -> float:
@@ -46,18 +51,20 @@ func want(brain: AIBrain) -> float:
 	var best_off: float = off_now - GAIN
 	var movers: int = 0
 	for at in brain.staff_count:
-		if _moves(brain.senses[at]):
+		if _moves(brain.offered(at, use_bit)):
 			movers += 1
 	var grid: RoomGrid = brain.actor.projectiles.grid() if brain.actor.projectiles != null else null
 	var goal: Vector2 = Actor.place_of(brain.target)
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if not _moves(sense) or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
-		if at == attack and movers > 1:
+		if at == attack and movers > 1 and brain.uses[at] == 0:
+			# With no word from its data, the strike's staff is kept for its strike.
 			continue
 		var turn: float = _turn(brain.distance, sense.land_reach if sense.lands else sense.move_reach, wanted)
-		for side: float in [1.0, -1.0]:
+		for way in 2:
+			var side: float = 1.0 - 2.0 * way
 			var end: Vector2 = brain.landing(sense, turn * side * brain.hop_side())
 			if grid != null and grid.is_hole(end):
 				continue

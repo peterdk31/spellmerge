@@ -32,6 +32,10 @@ func name() -> String:
 	return "revive"
 
 
+func use() -> StringName:
+	return StaffUses.FIGHT
+
+
 func want(brain: AIBrain) -> float:
 	brain.memo[index] = -1.0
 	if brain.profile.revives <= 0.0:
@@ -76,7 +80,7 @@ static func fire_pick(brain: AIBrain) -> int:
 	var best: int = -1
 	var most: float = -1.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, StaffUses.bit(StaffUses.FIGHT))
 		if brain.ready[at] == 0 or not brain.can_fire(sense, at, BLAST_MARGIN):
 			continue
 		if sense.moves_caster or sense.wind_up > 0.0 or sense.repeats_held:

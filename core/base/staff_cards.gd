@@ -2,7 +2,7 @@ class_name StaffCards
 extends Resource
 ## A staff and the cards in it, as an enemy holds it (docs/milestones/M2-enemy-ai.md, "The enemy's
 ## data"): one entry of `EnemyBase.staffs` or of a phase's staffs. The AI reads what each staff
-## casts next (`CastSense`), so nothing here says what the staff is for.
+## casts next (`CastSense`); `uses` may say what the staff is for, and with none the AI decides.
 
 ## The staff (`StaffBase`: its slots, draw, delay and mana pool).
 @export var staff: StaffBase = null
@@ -12,6 +12,22 @@ extends Resource
 ## at its cooldown and mana. At most `SigilBase.MOST_A_STAFF`, no two the same, and only on a staff
 ## that winds up (its telegraph warns before every cast it makes by itself).
 @export var sigils: Array[SigilBase] = []
+## What the AI may use the staff for (the owner, 2026-12-01; `StaffUses`: `&"fight"`, `&"hop"`,
+## `&"close_in"`, `&"run_up"`, `&"dodge"`, `&"evade"`, `&"guard"`, `&"heal_ally"`, `&"open"`). It
+## only restricts: a behaviour presses the staff when this is empty or names it, and the cast can do
+## that job from where it stands. Empty: the AI decides (every enemy before this).
+@export var uses: Array[StringName] = []
+
+
+## `uses` as a mask (`StaffUses.mask`), worked out once: the entry is content, made whole before play.
+var _use_mask: int = -1
+
+
+## The mask of `uses` (`StaffUses` bits); 0 for no list: any use.
+func use_mask() -> int:
+	if _use_mask < 0:
+		_use_mask = StaffUses.mask(uses)
+	return _use_mask
 
 
 ## A new entry of `staff` holding `cards`.
@@ -37,6 +53,7 @@ func problems() -> PackedStringArray:
 			any = true
 	if not any:
 		found.append("It has no card.")
+	found.append_array(StaffUses.problems(uses))
 	if not sigils.is_empty():
 		if staff.wind_up <= 0.0:
 			found.append("It has sigils but its staff has no wind-up, so it would cast by itself without a warning.")

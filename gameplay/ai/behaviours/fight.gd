@@ -18,6 +18,10 @@ func name() -> String:
 	return "fight"
 
 
+func use() -> StringName:
+	return StaffUses.FIGHT
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	if brain.target == null:
@@ -27,7 +31,7 @@ func want(brain: AIBrain) -> float:
 	var press_on: float = brain.profile.press_on
 	var near: float = brain.band_min * (1.0 - press_on)
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if not brain.can_fire(sense, at, BLAST_MARGIN):
 			continue
 		if brain.ready[at] == 0:

@@ -8,12 +8,16 @@ func name() -> String:
 	return "close in"
 
 
+func use() -> StringName:
+	return StaffUses.CLOSE_IN
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	if brain.target == null or brain.hops() or brain.distance <= maxf(brain.band_max, 1.0):
 		return 0.0
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or not sense.moves_caster or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
 		if sense.move_reach > 0.0 and brain.distance > sense.move_reach * 0.6:

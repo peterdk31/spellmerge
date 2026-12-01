@@ -209,3 +209,51 @@ func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 			check_equal(sprite.scale, ArtDetail.draw_scale(sprite.texture), "%s: its body at its art's scale" % data.id)
 			check_equal(ArtDetail.size_of(sprite.texture), Vector2(32.0, 32.0), "%s: a 32-unit body" % data.id)
 	world.free_all()
+
+
+## A staff's uses (the owner, 2026-12-01: "A list of uses per staff"; `StaffCards.uses`, `StaffUses`):
+## a name that is no use, a name twice, and a hop staff on a body that walks are refused by the data;
+## a use the staff's first cast can never do by `AIBehaviours.use_problems`, asked here for every enemy.
+func test_a_staffs_uses_are_checked() -> void:
+	var entry := StaffCards.make(_staff(1), [&"bolt"] as Array[StringName])
+	check_equal(entry.problems().size(), 0, "no list is sound")
+	check_equal(entry.use_mask(), 0, "and offers the staff to every behaviour")
+	entry = StaffCards.make(_staff(1), [&"bolt"] as Array[StringName])
+	entry.uses = [StaffUses.FIGHT, &"smash", StaffUses.FIGHT] as Array[StringName]
+	check_equal(entry.problems().size(), 2, "a name that is no use, and a use twice: %s" % entry.problems())
+	var data := EnemyBase.new()
+	data.id = &"hopper"
+	var hop := StaffCards.make(_staff(1), [&"leap"] as Array[StringName])
+	hop.uses = [StaffUses.HOP] as Array[StringName]
+	data.staffs = [hop] as Array[StaffCards]
+	check_equal(data.problems().size(), 0, "a hop staff on a body that does not walk is sound: %s" % data.problems())
+	data.move_speed = 30.0
+	check_equal(data.problems().size(), 1, "on one that walks it is refused: %s" % data.problems())
+	for use: StringName in StaffUses.ALL:
+		check(StaffUses.bit(use) != 0 and StaffUses.mask([use] as Array[StringName]) == StaffUses.bit(use), "%s has a bit of its own" % use)
+	var names: Dictionary = {}
+	for behaviour: AIBehaviour in AIBehaviours.all():
+		if behaviour.use() != &"":
+			check(StaffUses.ALL.has(behaviour.use()) and behaviour.use_bit == StaffUses.bit(behaviour.use()), "%s presses staffs for a known use: %s" % [behaviour.name(), behaviour.use()])
+			names[behaviour.use()] = true
+	check_equal(names.size(), StaffUses.ALL.size(), "every use is some behaviour's")
+
+
+func test_a_use_the_cast_can_never_do_is_caught() -> void:
+	var fx := Fixture.new(root, 1)
+	var body: Actor = fx.staffed_enemy([[&"bolt"]])
+	var bolt: CastSense = body.caster.sense_of_build(_staff(1), [&"bolt"] as Array[StringName])
+	var leap: CastSense = body.caster.sense_of_build(_staff(1), [&"leap"] as Array[StringName])
+	check_equal(AIBehaviours.use_problems([StaffUses.FIGHT] as Array[StringName], bolt).size(), 0, "a bolt is for fighting")
+	check_equal(AIBehaviours.use_problems([StaffUses.HOP, StaffUses.FIGHT] as Array[StringName], bolt).size(), 1, "it moves nobody, so it is no hop")
+	check_equal(AIBehaviours.use_problems([StaffUses.HOP, StaffUses.FIGHT, StaffUses.CLOSE_IN, StaffUses.DODGE] as Array[StringName], leap).size(), 0, "a leap hops, strikes, closes in and dodges")
+	check_equal(AIBehaviours.use_problems([StaffUses.HEAL_ALLY, StaffUses.RUN_UP] as Array[StringName], leap).size(), 2, "it heals nobody and runs along no way")
+	# Every enemy's lists fit what its staffs cast first.
+	for data in _enemies():
+		var entries: Array[StaffCards] = data.staffs.duplicate()
+		for phase: EnemyPhase in data.phases:
+			entries.append_array(phase.staffs)
+		for entry: StaffCards in entries:
+			if entry != null and not entry.uses.is_empty():
+				check_equal(AIBehaviours.use_problems(entry.uses, body.caster.sense_of_build(entry.staff, entry.cards)), PackedStringArray(), "%s: its staff's uses fit its cards" % data.id)
+	fx.free_all()

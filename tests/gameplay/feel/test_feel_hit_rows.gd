@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Feel's hit, damage, death, reaction and arc looks read from the projectile manager's hit table
-## once a drawn frame (perf plan H2, H3d): the events of a row (`HitTable.told`) are left to the
+## once a drawn frame (perf plan H2, H3d; the view's table, which the tick's rows are handed to as
+## Feel reads here, with no Tick: T4-10b, test_feel_hit_view.gd): the events of a row (`HitTable.told`) are left to the
 ## rows, which Feel
 ## shows at its step's start as their events showed before, in the order sent, every tick's since
 ## the last step, with what each row took from its body while it was there (a killed body is gone
@@ -81,8 +82,10 @@ func test_a_row_s_hit_shows_at_the_step_as_its_events_did() -> void:
 	check((spray["dir"] as Vector2).is_equal_approx(Vector2.RIGHT), "along the shot")
 	check((spray["at"] as Vector2).is_equal_approx(Vector2(92.0, 50.0)), "from the point it struck")
 	check_equal(spray["core"], Color("3b9bd9"), "in the body's own colour")
-	check_equal(mgr.hit_table.rows, 0, "the rows forgotten once read")
-	check(mgr.hit_table.held, "and kept for Feel from tick to tick")
+	check_equal(mgr.hit_view.rows, 0, "the rows forgotten once read")
+	check_equal(mgr.hit_table.rows, 0, "and handed over: none left in the tick's table")
+	check(mgr.hit_view.held, "and the view's table kept for Feel from tick to tick")
+	check(not mgr.hit_table.held, "never the tick's")
 	enemy.free()
 
 
@@ -118,7 +121,8 @@ func test_every_tick_s_rows_show_at_the_next_frame() -> void:
 	# A frame that runs two ticks: the second tick begins before Feel reads.
 	mgr.step(DT)
 	_hit(1, b, Vector2(308.0, 50.0), Vector2.LEFT, 5.0)
-	check_equal(mgr.hit_table.rows, 4, "both ticks' rows kept for the frame")
+	check_equal(mgr.hit_view.rows, 2, "the first tick's rows kept for the frame, in the view's table")
+	check_equal(mgr.hit_table.rows, 2, "the second's in the tick's until they are handed over")
 	feel.step(FRAME)
 	check_equal(feel.flashes_of(&"spray"), 2, "both hits sprayed")
 	a.free()

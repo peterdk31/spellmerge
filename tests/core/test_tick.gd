@@ -12,6 +12,9 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const OWN_STOP: StringName = &"own_stop"
 const CoopScript := preload("res://gameplay/coop/coop.gd")
 
+## What a stand-in's step tells the views (a test's own event).
+signal told
+
 ## Every call the stand-ins got this test: [what, delta].
 var calls: Array = []
 
@@ -173,6 +176,29 @@ func test_a_tick_runs_the_areas_in_the_written_order() -> void:
 	_tick.run(TickScript.DT)
 	check_equal(_names(), ["Frames.tick", "Projectiles.step", "Spells.step", "Combat.step", "Entities.step", "body a", "Flow.step", "Coop.step_rules"], "the order")
 	check_equal(_tick.count, 1, "one tick counted")
+
+
+## An area hands the views what they read of it at each tick's end (`SimArea.hands_views`, perf
+## plan T4-10): after every step, before the views hear what the tick told (`ViewLater.run`).
+func test_an_area_hands_the_views_their_copy_after_the_steps_and_before_they_hear() -> void:
+	_body("a")
+	var hear := func() -> void: calls.append(["heard", 0.0])
+	ViewLater.hear(told, hear)
+	# A step that tells the views something, as the simulation's do.
+	_tick.add_area(&"Cover", _stand_in("Cover")).steps(&"Cover", func(_delta: float) -> void: told.emit()).fresh_because("a stand-in")
+	_tick.area(&"Projectiles").hands_views(func() -> void: calls.append(["handed", 0.0]))
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Projectiles.step", "Spells.step", "Combat.step", "Entities.step", "body a", "Flow.step", "Coop.step_rules", "handed", "heard"], "handed after the steps, before the views hear")
+	_tick.sim.hold(1)
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check(not _names().has("handed"), "a held tick steps nothing and hands nothing over")
+	# An area with no step of its own hands over too.
+	_tick.add_area(&"Views", _stand_in("Views")).fresh_because("a stand-in").hands_views(func() -> void: calls.append(["handed too", 0.0]))
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check(_names().has("handed") and _names().has("handed too"), "an area that only hands over is called as well")
+	ViewLater.unhear(told, hear)
 
 
 ## `ticked` (netcode spike S4): once after every tick, when everything of it has stepped and the
@@ -476,6 +502,9 @@ func test_every_simulation_autoload_joins_the_tick_and_starts_each_run_fresh_or_
 		check(state.has(String(name)), "%s is part of the state hash (Tick.state_areas)" % name)
 		for step in joined.step_list:
 			check(TickScript.STEPS.has(step.key) and step.key != TickScript.BODIES, "%s's step %s is one of Tick.STEPS" % [name, step.key])
+	# The projectile manager hands its hit rows to the view's table at each tick's end (T4-10b).
+	var shots: SimArea = game.area(&"Projectiles")
+	check(shots != null and shots.hand_views == Callable(shots.node, &"hand_hits"), "the projectile manager hands the views its hit rows (`hands_views(hand_hits)`)")
 	check(state.has(String(TickScript.ACTORS)), "the actor table is part of the state hash")
 	for name: StringName in TickScript.RUN_ORDER:
 		check(autoloads.has(name), "Tick.RUN_ORDER lists %s, which is no autoload (renamed?)" % name)

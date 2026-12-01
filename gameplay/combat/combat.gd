@@ -1069,7 +1069,7 @@ func _die(row: int, by: int, where: Vector2, team: int) -> void:
 			if rows != null:
 				var shot_look: int = projectiles.get_look_of(_slot) if _slot >= 0 else 0
 				var shot_core: Color = projectiles.get_core_of(_slot) if _slot >= 0 else Color.WHITE
-				rows.told = rows.write_death(by, node, where, _slot, shot_core, shot_look, _own_colour(node))
+				rows.told = rows.write_death(by, node, where, _slot, shot_core, shot_look, _own_colour(node), projectiles.get_tag_of(_slot))
 			events.enemy_died.emit(by, node, where, _slot)
 			if rows != null:
 				rows.told = outer
@@ -1245,8 +1245,9 @@ func _heal(by: int, row: int, amount: float) -> bool:
 	return true
 
 
-## The table the drawing reads this bus's hits, damages and deaths from (the projectile manager's
-## `hit_table`, perf plan H2: Feel's looks after the tick), or null for a manager on another bus.
+## The table this bus's damages, deaths, reactions and arcs are written to for the drawing (the
+## projectile manager's `hit_table`, the tick's: its rows are handed to the view's table at the
+## tick's end, perf plan H2 and T4-10b), or null for a manager on another bus.
 func _view_rows() -> HitTable:
 	return projectiles.hit_table if projectiles != null and projectiles.events == events else null
 

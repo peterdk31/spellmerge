@@ -5,7 +5,10 @@ extends Node
 ## 1. **The input frames** (`Frames.tick`): each seat's frame for the tick, and the commands.
 ## 2. **The areas' steps, in STEPS' written order**, the actors' bodies among them (BODIES: every
 ##    body by actor id, `Actor.tick_step`: its step, then its move).
-## 3. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
+## 3. **The views' copies** (`SimArea.hands_views`, perf plan T4-10): each area that has one hands
+##    the views what they read of it (the projectile manager's hit rows), then the views hear what
+##    the steps told (`ViewLater.run`) and the tree's changes are made (`TreeLater.run`).
+## 4. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
 ##    row of the body table says, the state.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
@@ -98,6 +101,9 @@ var _areas: Dictionary[StringName, SimArea] = {}
 ## Every area's steps in STEPS' order, and the area of each (rebuilt when steps are added).
 var _order: Array[SimArea.Step] = []
 var _order_area: Array[SimArea] = []
+## The areas that hand the views what they read at a tick's end (`SimArea.hands_views`), found with
+## the order.
+var _handing: Array[SimArea] = []
 ## The steps `_order` was built from (`_steps_known`), to see one added since.
 var _steps_seen: int = -1
 ## Whether the tree's pause last shown was the sim's stop (`_show_stop`).
@@ -254,6 +260,10 @@ func _run_steps(delta: float, stopped: bool) -> void:
 			step_profile[i] += int(profile_clock.call()) - since
 	Actor.views_later = false
 	Sim.stepping = null
+	# What the views read of the areas is handed over (perf plan T4-10, `SimArea.hands_views`).
+	for area in _handing:
+		if area.node != null and is_instance_valid(area.node):
+			area.hand_views.call()
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()
@@ -293,6 +303,10 @@ func step_names() -> PackedStringArray:
 func _build_order() -> void:
 	_order.clear()
 	_order_area.clear()
+	_handing.clear()
+	for name: StringName in _areas:
+		if (_areas[name] as SimArea).hand_views.is_valid():
+			_handing.append(_areas[name])
 	for key in STEPS:
 		if key == BODIES:
 			var bodies := SimArea.Step.new()
@@ -320,7 +334,9 @@ func _build_order() -> void:
 func _steps_known() -> int:
 	var n: int = 0
 	for name: StringName in _areas:
-		n += (_areas[name] as SimArea).step_list.size()
+		var joined: SimArea = _areas[name]
+		# (An area that hands the views a copy counts too, so one with no step is still found.)
+		n += joined.step_list.size() + (1 if joined.hand_views.is_valid() else 0)
 	return n
 
 

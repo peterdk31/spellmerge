@@ -2,8 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The projectile manager's hit table (`HitTable`, perf plan H1): every `projectile_hit` it sends is
 ## a row of the table, written in the order the hits are sent, and handed to the table's applier
 ## after the event's listeners heard it (`sending` names the row meanwhile). A hit a listener sends
-## is a row of its own, applied inside. The table is emptied when a step begins (unless a reader
-## keeps it, perf plan H2) and grows past its first size keeping its rows. Impacts on no body are
+## is a row of its own, applied inside. The table is emptied when a step begins (a reader
+## keeps the rows in the view's table, which they are handed to: perf plan H2, T4-10b) and grows
+## past its first size keeping its rows. Impacts on no body are
 ## rows too, never applied. The manager is stepped by hand; the applier is the test's.
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -99,22 +100,72 @@ func test_a_step_empties_the_table() -> void:
 	check_equal(mgr.hit_table.rows, 0, "the step began with an empty table")
 
 
-## Perf plan H2: a reader (Feel) keeps the rows over ticks until it has read them.
+## Perf plan H2, T4-10b: a reader (Feel) keeps the rows over ticks until it has read them, in the
+## view's table (`hit_view`), which the tick's rows are handed to.
 func test_a_reader_keeps_every_tick_s_rows_until_it_reads_them() -> void:
 	var a: Node2D = _target(Vector2(100.0, 100.0))
-	var table: HitTable = mgr.hit_table
+	var table: HitTable = mgr.hit_view
 	table.hold(true)
 	mgr.strike(1, a, Vector2(100.0, 100.0), Vector2.RIGHT, 7, &"swing")
 	mgr.step(DT)
 	mgr.strike(2, a, Vector2(100.0, 100.0), Vector2.LEFT, 9, &"swing")
+	mgr.hand_hits()
 	check_equal(table.rows, 2, "both ticks' rows kept")
+	check_equal(mgr.hit_table.rows, 0, "none left in the tick's table")
 	check(table.tick[1] == table.tick[0] + 1, "each stamped with its tick")
+	check(table.caster[0] == 1 and table.caster[1] == 2 and table.tag[0] == 7 and table.tag[1] == 9, "in the order sent")
 	table.read_done()
 	check_equal(table.rows, 0, "forgotten once read")
 	table.hold(false)
 	mgr.strike(1, a, Vector2(100.0, 100.0), Vector2.RIGHT, 7, &"swing")
+	mgr.hand_hits()
+	check_equal(table.rows, 0, "with no reader, nothing is handed over")
+	check_equal(mgr.hit_table.rows, 1, "the row stays the tick's")
 	mgr.step(DT)
-	check_equal(table.rows, 0, "with no reader, a tick forgets them again")
+	check_equal(mgr.hit_table.rows, 0, "and a tick forgets it")
+
+
+## Perf plan T4-10b: a row keeps its number through the hand-over (`number_of`), after rows read
+## and rows forgotten; rows forgotten unhanded between a view's rows and the next take the view's
+## unread rows with them, so no row of the view's is ever numbered wrong.
+func test_a_row_keeps_its_number_through_the_hand_over() -> void:
+	var table: HitTable = mgr.hit_table
+	var view: HitTable = mgr.hit_view
+	view.hold(true)
+	var numbers: Array[int] = []
+	for i in 3:
+		numbers.append(table.number_of(table.write_arc(i, Vector2(i, 0.0), Vector2(i, 1.0))))
+	mgr.hand_hits()
+	check_equal([view.number_of(0), view.number_of(1), view.number_of(2)], numbers, "the first hand-over (columns swapped)")
+	for i in 2:
+		numbers.append(table.number_of(table.write_arc(3 + i, Vector2(3 + i, 0.0), Vector2(3 + i, 1.0))))
+	mgr.hand_hits()
+	check_equal(view.rows, 5, "the next rows after them (copied)")
+	var right: bool = true
+	for i in 5:
+		right = right and view.number_of(i) == numbers[i] and view.caster[i] == i and view.at[i] == Vector2(i, 0.0) and view.heading[i] == Vector2(i, 1.0) and view.kind[i] == HitTable.ROW_ARC
+	check(right, "each row with its number and its columns")
+	# Every column of each table one size after the swap and the copy (a column left out of
+	# `_swap_columns`, `_append_to` or `_fit` would be another's).
+	for of: HitTable in [table, view]:
+		var size: int = of.caster.size()
+		var alike: bool = true
+		for column: StringName in [&"kind", &"tick", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour"]:
+			alike = alike and int(of.get(column).size()) == size
+		check(alike, "every column one size")
+	view.read_done()
+	var after_read: int = table.number_of(table.write_arc(9, Vector2.ZERO, Vector2.ONE))
+	check_equal(after_read, numbers[4] + 1, "numbers go on after a read")
+	mgr.hand_hits()
+	check_equal(view.number_of(0), after_read, "and the view's row has its own")
+	# Rows forgotten unhanded (a test's `empty`), then one more handed over.
+	table.write_arc(10, Vector2.ZERO, Vector2.ONE)
+	table.empty()
+	var late: int = table.number_of(table.write_arc(11, Vector2.ZERO, Vector2.ONE))
+	check_equal(late, after_read + 2, "a forgotten row keeps its number to itself")
+	mgr.hand_hits()
+	check_equal(view.rows, 1, "the view's unread row went with the forgotten one")
+	check(view.number_of(0) == late and view.caster[0] == 11, "so the row handed over has its own number")
 
 
 ## Perf plan H2: an impact on no body is a row of its own (ROW_WALL), told while it is sent and

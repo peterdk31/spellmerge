@@ -461,6 +461,26 @@ func test_damage_and_a_death_are_rows_told_while_their_events_are_sent() -> void
 	check(table.at[2].is_equal_approx(Vector2(100.0, 100.0)), "where it died")
 
 
+## Perf plan T4-10b: a death's row carries its killing shot's spell tag, read as the death is sent
+## (the drawing reads no slot after the tick: it may be another shot's by then).
+func test_a_death_s_row_carries_its_killing_shot_s_spell_tag() -> void:
+	var enemy: Node2D = _enemy_at_the_body()
+	_profile(41, 5)
+	var slot: int = projectiles.spawn(0, Vector2(0.0, BODY.y), Vector2(600.0, 0.0), 1.0, 2.0, ProjectileManagerScript.LAYER_ENEMY, 0, 41)
+	check(slot >= 0, "a shot of the spell 41")
+	projectiles.step(0.2)
+	check_equal(deaths.size(), 1, "its hit kills")
+	var table: HitTable = projectiles.hit_table
+	var death: int = table.rows - 1
+	check(death >= 0 and table.kind[death] == HitTable.ROW_DEATH and table.target_id[death] == enemy.get_instance_id(), "the death's row")
+	if death >= 0:
+		check_equal(table.shot[death], slot, "names the shot")
+		check_equal(table.tag[death], 41, "and its spell's tag")
+	var other: Node2D = _enemy(3, Vector2(200.0, 100.0))
+	check(combat.hit(0, other, 3.0), "a hit of no shot kills")
+	check(table.kind[table.rows - 1] == HitTable.ROW_DEATH and table.tag[table.rows - 1] == 0, "its death's row has no tag")
+
+
 func test_a_manager_on_another_bus_has_no_damage_rows() -> void:
 	_setup(0, true)
 	_profile(1, 3)

@@ -9,10 +9,9 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_draw", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen"]
 
 var pm: Manager = null
-var _job_draw: ProjectileDraw = null
 var _job_hits: ProjectileHits = null
 var _job_moves: ProjectileMoves = null
 var _job_walls: ProjectileWalls = null
@@ -140,7 +139,7 @@ func block_shot(slot: int, by: int, by_tag: int, carrier: StringName = &"") -> b
 	if slot < 0 or slot >= pm._cap or _alive[slot] == 0:
 		return false
 	var at: Vector2 = _pos[slot]
-	_job_draw._end_tail(slot, at)
+	pm._end_tail(slot, at)
 	pm._kill(slot)
 	if events != null:
 		var outer_carrier: StringName = pm.impact_carrier

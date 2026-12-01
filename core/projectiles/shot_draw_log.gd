@@ -21,7 +21,8 @@ extends RefCounted
 ## comes (a headless run), or a storm of ticks between two frames, is bounded by the manager: past
 ## MOST_HELD rows its step takes them itself (`ProjectileManager.step`), which is the drawing's work
 ## done in the steps: only while the tick shares the drawing's thread. With a thread of its own the
-## log is handed over with the view's copy instead (perf plan T4-11). `clear` (the shots removed,
+## log is handed over with the view's copy instead: a detached `ShotView` takes the rows with each
+## copy (`take_from`) and the drawing reads the view's (the step leaves them then; perf plan T4-11). `clear` (the shots removed,
 ## `ProjectileManager.clear`, never mid-fight) forgets the rows with them. Not state (core/sim/README.md): the manager's DERIVED `draw_log`.
 
 const FIRST_ROWS: int = 256
@@ -76,6 +77,20 @@ func ended(shot_slot: int, to: Vector2, shot_seq: int, shot_core: Color, shot_gr
 ## The shot in `shot_slot` changed how it looks.
 func restyle(shot_slot: int) -> void:
 	_next(RESTYLE, shot_slot, Vector2.ZERO)
+
+
+## Every row of `other`, in order, after this log's own; `other` forgets them (a detached view's
+## copy takes the manager's rows, `ShotView.copy_from`).
+func take_from(other: ShotDrawLog) -> void:
+	for row in other.rows:
+		var mine: int = _next(other.kind[row], other.slot[row], other.at[row])
+		seq[mine] = other.seq[row]
+		core[mine] = other.core[row]
+		group[mine] = other.group[row]
+		ramp[mine] = other.ramp[row]
+		look[mine] = other.look[row]
+		tag[mine] = other.tag[row]
+	other.clear()
 
 
 ## Every row is forgotten (taken, or the shots cleared).

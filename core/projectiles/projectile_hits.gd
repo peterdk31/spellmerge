@@ -18,10 +18,9 @@ const KERNEL_YIELD_ASK: int = 2
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_draw", &"_job_guards", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
-var _job_draw: ProjectileDraw = null
 var _job_guards: ProjectileGuards = null
 var _job_moves: ProjectileMoves = null
 var _job_walls: ProjectileWalls = null
@@ -785,7 +784,7 @@ func _end_spent_at(i: int) -> bool:
 		return false
 	_flags[slot] &= ~Manager.F_SPENT
 	var tag: int = _tag[slot]
-	_job_draw._end_tail(slot, _hit_batch.spent_at(i))
+	pm._end_tail(slot, _hit_batch.spent_at(i))
 	pm._kill(slot, false)
 	if tag != 0:
 		_hit_batch.keep_end(tag)

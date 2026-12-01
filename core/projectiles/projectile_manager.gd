@@ -212,6 +212,8 @@ extends Node2D
 ## shot's end and its events. The rest is in one script per job, `projectile_<job>.gd` (rows, targets,
 ## moves, hits, walls, guards, places, rays, batches, draw), an object this manager makes, links to
 ## its own arrays (`_link_jobs`) and frees; a moved public function keeps a one-line wrapper here.
+## The drawing reads the shots through `shot_view` (`ShotView`, core/projectiles/shot_view.gd; perf
+## plan T4-10a), never these arrays in place: the view is these arrays until it is detached.
 
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -698,7 +700,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"draw_log", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -763,6 +765,11 @@ var hit_table: HitTable = HitTable.new()
 ## What the steps tell the drawing of its own per-slot state (a shot born, jumped, ended, restyled),
 ## a row each, taken at the start of the drawing's frame (`ShotDrawLog`, perf plan T4-10a).
 var draw_log: ShotDrawLog = ShotDrawLog.new()
+## What the drawing reads of the shots (`ShotView`, perf plan T4-10a): this manager's own arrays
+## while attached (today), copies of its own once detached (`detach_shot_view`), filled by
+## `shot_view.copy_from(self)` at a tick's end. `update_draw` and the native draw read the shots
+## there, never here.
+var shot_view: ShotView = ShotView.new()
 ## The shot turns the native hit pass merged itself, every hit of them adding to a merged hit the
 ## pass already had or opening one it may (no hand-back to GDScript). A count for benchmarks and tests; nothing reads it.
 var merged_turns: int = 0
@@ -1422,6 +1429,8 @@ func _link_jobs() -> void:
 	_job_places.link(self)
 	_job_rays.link(self)
 	_job_batches.link(self)
+	# The view first: the draw job takes its arrays from it.
+	shot_view.link(self)
 	_job_draw.link(self)
 	_batch_nodes.link(self)
 
@@ -2044,6 +2053,8 @@ func clear() -> void:
 	_end_count = 0
 	_end_wanted = 0.0
 	draw_log.clear()
+	# A detached view copies again at once (`ShotView.cleared`): the drawing reads no shot that is gone.
+	shot_view.cleared(self)
 	# `drawn` stays: the next update_draw() must still empty the batch.
 
 
@@ -2755,9 +2766,10 @@ func step(delta: float) -> void:
 	_last_delta = delta
 	# The tick's first step: its rows begin (a reader keeps the last ticks' until it reads them).
 	hit_table.begin_tick()
-	if draw_log.rows >= ShotDrawLog.MOST_HELD:
+	if draw_log.rows >= ShotDrawLog.MOST_HELD and not shot_view.detached:
 		# No frame took them (a headless run, a storm of ticks in one frame): the step does, so they
-		# never pile up (`ShotDrawLog`: only while the tick shares the drawing's thread).
+		# never pile up (`ShotDrawLog`: only while the tick shares the drawing's thread; a detached
+		# view takes them with its copy, and the step leaves the drawing's state alone).
 		_job_draw.take_log()
 	_job_targets._refresh_targets()
 	at = _profiled(PROF_REFRESH, at)
@@ -3197,13 +3209,29 @@ func update_draw(fraction: float = -1.0) -> void:
 	_job_draw.update_draw(fraction)
 
 
-## See `ProjectileDraw._give_off_sparks`.
+## The drawing reads copies of the shots from now on (`ShotView.detach`): `shot_view.copy_from(self)`
+## fills them, at a tick's end (for the tick's thread, perf plan T4-11; a test's until then).
+func detach_shot_view() -> void:
+	shot_view.detach(self)
+	_job_draw.link(self)
+
+
+## The drawing reads this manager's own arrays again (`ShotView.attach`).
+func attach_shot_view() -> void:
+	shot_view.attach(self)
+	_job_draw.link(self)
+
+
+## See `ProjectileDraw._give_off_sparks` (called alone, outside a frame's drawing: the view's
+## numbers are told first, as `update_draw` tells them).
 func _give_off_sparks(fraction: float) -> void:
+	shot_view.publish(self)
 	_job_draw._give_off_sparks(fraction)
 
 
 ## See `ProjectileDraw._give_off_spark`.
 func _give_off_spark(slot: int, fraction: float, span: float) -> bool:
+	shot_view.publish(self)
 	return _job_draw._give_off_spark(slot, fraction, span)
 
 
@@ -3286,12 +3314,6 @@ static func fair_level(sorted: PackedFloat32Array, cap: float) -> float:
 	return INF
 
 
-## Hand the shader the simulation clock (the shot shaders animate from it).
-func _set_sim_time(node: MultiMeshInstance2D) -> void:
-	var material: ShaderMaterial = node.material as ShaderMaterial
-	material.set_shader_parameter(&"sim_time", sim_time)
-
-
 ## See `ProjectileDraw.particles_of`.
 static func particles_of(look: int) -> int:
 	return ProjectileDraw.particles_of(look)
@@ -3346,14 +3368,9 @@ static func still_code(age: float, left: float) -> float:
 	return ProjectileDraw.still_code(age, left)
 
 
-## The instance colour of a shot, which the shot shaders read as data, a byte per
-## channel: the hat ramp and the zoom in red (`look_red`), the look's bits in green (kinds 1-8),
-## blue (9-16) and alpha (17-24; `ramp_look` adds the enemy ramp's flag).
-func _look_color(slot: int) -> Color:
-	return look_color(_ramp[slot], look_core_zoom(_radius[slot]), _look[slot])
-
-
-## The instance colour the shot shaders read for a shot or effect in `ramp` (`Actors.
+## The instance colour the shot shaders read as data, a byte per channel: the hat ramp and the zoom
+## in red (`look_red`), the look's bits in green (kinds 1-8), blue (9-16) and alpha (17-24;
+## `ramp_look` adds the enemy ramp's flag). For a shot or effect in `ramp` (`Actors.
 ## ramp_of` of its caster: 0-3 a hat ramp, anything else the enemy ramp) at `zoom` (or a dash's
 ## length in steps, up to 63) with the packed `look`. Feel's effects and Entities' familiars use
 ## it too, so the encoding lives in one place.
@@ -3492,7 +3509,7 @@ func _kill(slot: int, announce: bool = true) -> void:
 		_job_moves._leave_all(slot)
 	_alive[slot] = 0
 	_state[slot] = S_IDLE
-	_job_draw._leave_group(slot)
+	_leave_group(slot)
 	if _finding and not _freeing_now:
 		_hit_batch.hold(slot)
 	else:
@@ -3515,12 +3532,51 @@ func _kill(slot: int, announce: bool = true) -> void:
 		_high -= 1
 
 
+## The last stretch of the tail of the shot in `slot`, which ends in flight at `to` (a hit, a wall,
+## its life run out, a block): from where it was drawn last to where it ended, which no frame draws
+## it along (the owner, 2026-11-06: an Atom fired at a target close by left its tail a step or two
+## short, the gap between its last drawn point and the hit). Laid into `_end_births` as the drawing
+## takes its row (`ProjectileDraw._lay_end`); the frame lays them after the drawn shots' tails (`_lay_ends`).
+## A rune (a still body, circling or not) lays no tail, and an orbit shot ends where it would have
+## been drawn. The steps' side of it: the tails' state is the drawing's own, so the stretch is told
+## as a row (`ShotDrawLog.ended`, with what it reads of the shot while its slot is still its own)
+## and laid when the drawing takes the rows (`ProjectileDraw._lay_end`).
+func _end_tail(slot: int, to: Vector2) -> void:
+	if (_flags[slot] & F_QUAD) != 0:
+		return
+	if _motion[slot] == MOTION_ORBIT:
+		to = _job_moves._drawn_at(slot, to)
+	draw_log.ended(slot, to, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot])
+
+
+## The shot in `slot` joins `group` (see GROUPS).
+func _join_group(slot: int, group: int) -> void:
+	_group[slot] = group
+	if _group_count[group] == 0:
+		_group_at[group] = _group_live
+		_groups[_group_live] = group
+		_group_live += 1
+	_group_count[group] += 1
+
+
+## The shot in `slot` leaves its group; a group with no shots left leaves the live ones.
+func _leave_group(slot: int) -> void:
+	var group: int = _group[slot]
+	_group_count[group] -= 1
+	if _group_count[group] == 0:
+		var at: int = _group_at[group]
+		_group_live -= 1
+		var last: int = _groups[_group_live]
+		_groups[at] = last
+		_group_at[last] = at
+
+
 ## End a shot whose life ran out or that met a wall, and say so.
 func _expire(slot: int) -> void:
 	var caster: int = _actor[slot]
 	var at: Vector2 = _pos[slot]
 	var tag: int = _tag[slot]
-	_job_draw._end_tail(slot, at)
+	_end_tail(slot, at)
 	_kill(slot, false)
 	if events != null:
 		_event_slot = slot

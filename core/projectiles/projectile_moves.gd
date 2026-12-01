@@ -640,10 +640,16 @@ func _pass_shield(list: PackedInt32Array, first: int, count: int, _delta: float)
 func _drawn_at(slot: int, at: Vector2) -> Vector2:
 	if _motion[slot] != Manager.MOTION_ORBIT:
 		return at
-	var out: float = (pm.sim_time - _born[slot]) / Manager.ORBIT_GROW
-	if out >= 1.0 or not _orbit_centre[slot].is_finite():
+	return orbit_drawn_at(pm.sim_time, _born[slot], _orbit_centre[slot], at)
+
+
+## Where an orbit shot born at `born` round `centre` is drawn at the time `now`, for its place `at`
+## (`_drawn_at`'s rule, from the numbers alone: the drawing hands it its view's, `ProjectileDraw`).
+static func orbit_drawn_at(now: float, born: float, centre: Vector2, at: Vector2) -> Vector2:
+	var out: float = (now - born) / Manager.ORBIT_GROW
+	if out >= 1.0 or not centre.is_finite():
 		return at
-	return _orbit_centre[slot].lerp(at, maxf(out, 0.0))
+	return centre.lerp(at, maxf(out, 0.0))
 
 
 ## The velocity of the orbit shot in `slot` at its angle: the tangent, at its turn now (`_orbit_turn`).

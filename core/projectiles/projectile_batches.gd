@@ -122,12 +122,12 @@ func set_body_ground(body: int, on_floor: bool, merges: bool) -> void:
 ## Tells both batches of each merging body of the body's shots drawn this frame, in one list
 ## (`StillMerge`: the hat ramps' batch's rows, then the enemy ramp's), when it drew any; the rows
 ## are the ones uploaded (the kernel's when it drew). Both are told, so neither material keeps the
-## list that is written next.
-func _hand_merges(kernel_draw: bool) -> void:
+## list that is written next. Of the frame's `batches` batches (the drawing's count, its view's).
+func _hand_merges(kernel_draw: bool, batches: int) -> void:
 	for body: int in _merges:
 		var hat_batch: int = Manager.body_batch(body, false)
 		var foe_batch: int = Manager.body_batch(body, true)
-		if foe_batch >= pm._batch_total:
+		if foe_batch >= batches:
 			continue
 		var hats: int = _draw_out[Manager.DRAW_OUT_FIRST + hat_batch]
 		var foes: int = _draw_out[Manager.DRAW_OUT_FIRST + foe_batch]

@@ -207,12 +207,19 @@ func _thinks_every_tick(actor: Actor) -> bool:
 
 ## True from the start of the windup until the cast leaves: the attack is coming.
 func is_telegraphing() -> bool:
-	return brain.is_telegraphing()
+	# Only a brain winding up telegraphs: the rest are answered by one read (asked every frame by
+	# the body's look, `BodyView.is_telegraphing`).
+	return brain.state == AIBrain.State.WINDUP and brain.is_telegraphing()
 
 
 ## 0.0 at the start of the telegraph, 1.0 when the cast leaves; 0.0 when not telegraphing.
 func telegraph_progress() -> float:
 	return brain.telegraph_progress()
+
+
+## True while its brain stands through a phase change (`ActorController.is_transitioning`).
+func is_transitioning() -> bool:
+	return brain.state == AIBrain.State.TRANSITION
 
 
 ## The staff its telegraph is for (the one wound up).

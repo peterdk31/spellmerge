@@ -55,7 +55,7 @@ func setup(owner_actor: Actor) -> void:
 
 
 func step(_delta: float) -> void:
-	if possession == null or possession.seconds <= 0.0:
+	if possession == null or seen.possess_seconds() <= 0.0:
 		return
 	var steps: int = arc_steps()
 	var health_px: int = -1
@@ -72,9 +72,9 @@ func step(_delta: float) -> void:
 
 ## True when the bars show: a seat drives this actor and it is not that seat's own wizard.
 func shows_bars() -> bool:
-	if possession == null or actor == null or not is_instance_valid(possession.driver):
+	if possession == null or actor == null:
 		return false
-	return possession.driver.seat >= 0 and actor.home_controller != possession.driver
+	return seen.possess_bars()
 
 
 ## True once a step has drawn the bars (for tests: what the last redraw shows).
@@ -89,26 +89,29 @@ func drawn_steps() -> int:
 
 ## The steps of the timer's arc left (ARC_STEPS at the start, 0 at the end).
 func arc_steps() -> int:
-	if possession == null or possession.seconds <= 0.0:
+	# The possession's time as the body's view row has it (`BodyView.possess_left`: the body's own
+	# possession, the one this ring shows).
+	var whole: float = seen.possess_seconds() if seen != null else 0.0
+	if possession == null or whole <= 0.0:
 		return 0
-	return ceili(possession.left / possession.seconds * float(ARC_STEPS))
+	return ceili(seen.possess_left() / whole * float(ARC_STEPS))
 
 
 ## The health bar's filled pixels (0 to BAR_WIDTH); a hurt actor shows at least one until 0.
 func health_pixels() -> int:
-	if actor == null or actor.health == null or actor.health.max_health <= 0:
+	if actor == null or seen.max_health <= 0:
 		return 0
-	return _pixels(float(actor.health.health) / float(actor.health.max_health))
+	return _pixels(float(seen.health) / float(seen.max_health))
 
 
 ## The mana bar's filled pixels (0 to BAR_WIDTH): the pool of the staff on show.
 func mana_pixels() -> int:
-	if actor == null or actor.caster == null:
+	if actor == null:
 		return 0
-	var shown: int = actor.caster.current
-	if actor.caster.max_mana_of(shown) <= 0.0:
+	var most: float = seen.max_mana
+	if most <= 0.0:
 		return 0
-	return _pixels(actor.caster.mana_of(shown) / actor.caster.max_mana_of(shown))
+	return _pixels(seen.mana / most)
 
 
 func _pixels(share: float) -> int:

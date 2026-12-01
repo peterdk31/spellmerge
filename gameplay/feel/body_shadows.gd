@@ -286,7 +286,13 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	for at in open:
 		var id: int = _ids[at]
 		var body := table.node_of(id) as Actor
-		if body == null or body.mover == null or body.footprint == null or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
+		if body == null:
+			continue
+		# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d); its node for
+		# where it is drawn.
+		var row: BodyView = body.seen
+		var foot: float = row.foot_radius()
+		if foot < 0.0 or not row.has_mover or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
 			continue
 		var feet: Vector2 = body.global_position + Vector2(0.0, DROP)
 		if not seen.is_empty() and not seen.has_point(feet, VIEW_MARGIN):
@@ -300,9 +306,9 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		_stamp[id] = _steps
 		_key[id] = key
 		# A body that has stood up (the most) rises no more: its style's mark is not looked up.
-		var spawned: float = body.spawn_share()
-		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(body.spawn_style))
-		var radius: float = (body.footprint.radius + RADIUS_PAD) * (1.0 - body.fall_share()) * rise * AirRules.shadow_share(body.air_height())
+		var spawned: float = row.spawn_share()
+		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(row.spawn_style))
+		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height())
 		if size_share < 1.0 and not has_drawn(body):
 			radius *= size_share
 		_last_feet[id] = feet.round()

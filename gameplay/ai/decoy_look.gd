@@ -33,7 +33,7 @@ func _init() -> void:
 
 func step(_delta: float) -> void:
 	if sprite.texture != null and sprite.hframes == StaffLook.DIRECTIONS:
-		var column: int = StaffLook.direction_of(actor.aim)
+		var column: int = StaffLook.direction_of(seen.aim)
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
 

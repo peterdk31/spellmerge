@@ -103,7 +103,7 @@ func step(actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, 
 			_at[count] = from + to * reach
 			_way[count] = to.normalized()
 			_colour[count] = ProjectileManagerScript.ramp_color(table.ramp_of(id))
-			_down[count] = 1 if body is Actor and (body as Actor).is_downed() else 0
+			_down[count] = 1 if body is Actor and (body as Actor).seen.is_downed() else 0
 			count += 1
 	if count > 0 or before > 0:
 		queue_redraw()

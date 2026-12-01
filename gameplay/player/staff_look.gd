@@ -170,15 +170,15 @@ func setup(owner_actor: Actor) -> void:
 		actor.move_child(_hammer, _sprite.get_index() + 1)
 	_shown = -1
 	_poof_age = -1.0
-	_target = actor.caster.current if actor.caster != null else 0
+	_target = seen.staff_current
 	_show_staff(_target)
 	_place_body(0.0)
 
 
 func step(delta: float) -> void:
 	_time += delta
-	var down: bool = actor.is_downed()
-	var moving: bool = not down and actor.mover != null and actor.mover.is_moving()
+	var down: bool = seen.is_downed()
+	var moving: bool = not down and seen.is_moving()
 	if moving and not _dash_look:
 		# The ghosts start on the staff and grow out behind as the move goes on.
 		_trail.fill(actor.global_position)
@@ -195,8 +195,8 @@ func step(delta: float) -> void:
 	_place_hammer(dir)
 	_update_invulnerable_look(down)
 	var progress: float = _downed.revive_progress() if _downed != null else 0.0
-	if not actor.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress:
-		_drawn_aim = actor.aim
+	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress:
+		_drawn_aim = seen.aim
 		_drawn_down = down
 		_drawn_progress = progress
 		queue_redraw()
@@ -222,13 +222,13 @@ func direction() -> int:
 
 ## `direction`, with `dir` the staff animation's aim when it was read this step (`UNREAD`: read here).
 func _direction(dir: Vector2) -> int:
-	if actor.is_downed():
+	if seen.is_downed():
 		return DIRECTIONS / 2 if _faces_left else 0
 	if dir == UNREAD:
 		dir = pose_dir()
 	if not dir.is_zero_approx():
 		return direction_of(dir.rotated(pose_turn()))
-	return direction_of(actor.aim)
+	return direction_of(seen.aim)
 
 
 ## The column for a direction (0 pointing right, clockwise on screen).
@@ -253,7 +253,7 @@ func ghosts() -> Array[Sprite2D]:
 
 ## Where the reticle's point is drawn, on the line of the shot.
 func reticle_position() -> Vector2:
-	return actor.aim_pivot() + actor.aim * RETICLE_DISTANCE
+	return seen.aim_pivot() + seen.aim * RETICLE_DISTANCE
 
 
 ## Not state, as every look: the reticle's chevrons baked once (`PixelShape.arrows`), by way, shared by
@@ -271,7 +271,7 @@ func light_color() -> Color:
 ## A new staff on show starts a poof (each press of another staff its own, as Feel's clouds); at
 ## SWAP_AT of it the body and face change, at its end it is over.
 func _step_poof(delta: float) -> void:
-	var wanted: int = actor.caster.current if actor.caster != null else 0
+	var wanted: int = seen.staff_current
 	if wanted != _target:
 		_target = wanted
 		_poof_age = 0.0 if wanted != _shown else -1.0
@@ -290,7 +290,7 @@ func _step_poof(delta: float) -> void:
 ## Show staff `at`'s head and personality.
 func _show_staff(at: int) -> void:
 	_shown = at
-	var staff: StaffBase = actor.caster.staff_of(at) if actor.caster != null else null
+	var staff: StaffBase = seen.staff
 	var head: Texture2D = staff.head if staff != null and staff.head != null else default_head
 	if _sprite != null and head != null:
 		# The dash's stretch kept; a pose's or a hit's squash is put on again by its own look.
@@ -326,12 +326,12 @@ func _sprite_stretch() -> Vector2:
 ## the face told where it went. `dir` as for `pose_offset`. The sprite is set only where it changed
 ## (each set redraws it, and a frame's tells its listeners).
 func _place_body(time: float, dir: Vector2 = UNREAD) -> void:
-	if actor.aim.x < -0.01:
+	if seen.aim.x < -0.01:
 		_faces_left = true
-	elif actor.aim.x > 0.01:
+	elif seen.aim.x > 0.01:
 		_faces_left = false
 	var at: Vector2 = Vector2(0.0, -DOWN_LIFT)
-	if not actor.is_downed():
+	if not seen.is_downed():
 		var phase: float = time * HOVER_RATE + float(maxi(actor.ramp, 0)) * HOVER_PHASE
 		at = _landed(actor.hand_offset + Vector2(0.0, roundf(sin(phase) * HOVER_BOB)) + pose_offset(_time, dir))
 	if _sprite != null:
@@ -351,14 +351,14 @@ func _place_body(time: float, dir: Vector2 = UNREAD) -> void:
 ## (tests/gameplay/player/test_staff_alignment.gd, the screenshot `shot_staff_alignment`).
 func tip_position() -> Vector2:
 	if _sprite == null:
-		return actor.muzzle_position()
+		return seen.muzzle_position()
 	return _sprite.global_transform * ArtDetail.to_art(_sprite.texture, _tip_from_grip(_sprite.frame_coords.x))
 
 
 ## The tip from the grip in the sprite's own frame (before its stretch and lean): `reach` along
 ## column `column`.
 func _tip_from_grip(column: int) -> Vector2:
-	return tip_of(column, actor.reach())
+	return tip_of(column, seen.reach())
 
 
 ## The tip from the grip of a staff `reach` long showing column `column` of its head sheet.
@@ -446,7 +446,7 @@ func hammer_extent() -> float:
 ## Show or hide the invulnerable look when the state changes; while it shows, the closing ring is
 ## redrawn every step.
 func _update_invulnerable_look(down: bool) -> void:
-	var now: bool = actor.health != null and actor.health.is_protected() and not down
+	var now: bool = seen.is_protected() and not down
 	if not now and not _invulnerable_look:
 		return
 	_invulnerable_look = now
@@ -460,7 +460,7 @@ func _update_invulnerable_look(down: bool) -> void:
 
 ## The way of the move in progress (unit length).
 func _dash_direction() -> Vector2:
-	return actor.mover.move_direction() if actor.mover != null else Vector2.ZERO
+	return seen.move_direction()
 
 
 ## The sprite scale of a dash: stretched along the dominant axis of the dash.
@@ -555,10 +555,10 @@ func _draw_shadow() -> void:
 func _draw() -> void:
 	if actor == null:
 		return
-	if actor.is_downed():
+	if seen.is_downed():
 		_draw_revive_ring()
 		return
-	if actor.aim == Vector2.ZERO:
+	if seen.aim == Vector2.ZERO:
 		return
 	_draw_invulnerable_ring()
 	_draw_reticle()
@@ -567,7 +567,7 @@ func _draw() -> void:
 ## The aim reticle: a chevron at the art's detail (`reticle_shape`) with its tip on the line of the
 ## shot, in the ramp's light over its base, the Outline round it.
 func _draw_reticle() -> void:
-	var aim: Vector2 = actor.aim
+	var aim: Vector2 = seen.aim
 	var shape: PixelShape = reticle_shape(aim)
 	var pixel: float = 1.0 / ArtDetail.DETAIL
 	_reticle_tones[PixelShape.LIGHT] = light_color()
@@ -592,7 +592,7 @@ static func reticle_shape(aim: Vector2) -> PixelShape:
 func _draw_invulnerable_ring() -> void:
 	if not _invulnerable_look:
 		return
-	var left: float = clampf(actor.health.protect_left() / INVULNERABLE_TIME, 0.0, 1.0)
+	var left: float = clampf(seen.protect_left() / INVULNERABLE_TIME, 0.0, 1.0)
 	var centre: Vector2 = Vector2(0.0, -INVULNERABLE_RING_HEIGHT)
 	var end: float = -PI * 0.5 + TAU * left
 	draw_arc(centre, INVULNERABLE_RING_RADIUS, -PI * 0.5, end, 24, OUTLINE_COLOR, 4.0)

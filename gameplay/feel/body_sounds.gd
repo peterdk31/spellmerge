@@ -71,9 +71,9 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 			var body: Actor = table.node_of(id) as Actor
 			if body == null or not is_instance_valid(body) or body.data == null:
 				continue
-			if body.phases != null:
+			if body.seen.has_phases:
 				_look_at_phase(id, body, table)
-			if not found and body.data.music != null and not body.is_dying() and (not heard.is_valid() or bool(heard.call(body.global_position))):
+			if not found and body.data.music != null and not body.seen.is_dying() and (not heard.is_valid() or bool(heard.call(body.global_position))):
 				found = true
 				track = body.data.music
 				intensity = intensity_of(body)
@@ -84,25 +84,27 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 ## more than the phase before when it names none.
 static func intensity_of(body: Actor) -> int:
 	var intensity: int = 1
-	if body.phases == null:
+	# The phase it is in from its view row (`Actor.seen`, perf plan T4-10d); the phases themselves are
+	# its data's, which no step writes.
+	if not body.seen.has_phases:
 		return intensity
-	for at in mini(body.phases.current + 1, body.phases.list.size()):
-		var entry: EnemyPhase = body.phases.list[at]
+	for at in mini(body.seen.phase + 1, body.data.phases.size()):
+		var entry: EnemyPhase = body.data.phases[at]
 		intensity = entry.intensity if entry != null and entry.intensity > 0 else intensity + 1
 	return intensity
 
 
 ## The look `body` wears in phase `phase`: the latest phase up to it that names one (null: its own).
 static func phase_look(body: Actor, phase: int) -> PhaseLook:
-	for at in range(mini(phase, body.phases.list.size() - 1), -1, -1):
-		var entry: EnemyPhase = body.phases.list[at]
+	for at in range(mini(phase, body.data.phases.size() - 1), -1, -1):
+		var entry: EnemyPhase = body.data.phases[at]
 		if entry != null and entry.look != null:
 			return entry.look
 	return null
 
 
 func _look_at_phase(id: int, body: Actor, table: ActorsView) -> void:
-	var phase: int = body.phases.current
+	var phase: int = body.seen.phase
 	var first: bool = _body[id] != body.get_instance_id()
 	if not first and _seen[id] == phase:
 		return
@@ -110,7 +112,7 @@ func _look_at_phase(id: int, body: Actor, table: ActorsView) -> void:
 	_body[id] = body.get_instance_id()
 	_seen[id] = phase
 	var look: PhaseLook = phase_look(body, phase)
-	if not first and phase > was and phase >= 0 and look != null and body.phases.list[phase].look == look and look.cue != &"" and play_cue.is_valid():
+	if not first and phase > was and phase >= 0 and look != null and body.data.phases[phase].look == look and look.cue != &"" and play_cue.is_valid():
 		play_cue.call(look.cue, id, table.place_of(body), body)
 	if held == null:
 		return

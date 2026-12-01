@@ -67,7 +67,7 @@ func show_state(state_id: StringName, entered: bool) -> void:
 		set_process(_animated())
 	if entered and look != null and look.cue != &"" and actor.events != null:
 		var size: float = actor.hurtbox.outer_radius() if actor.hurtbox != null else 8.0
-		actor.events.cue_shown.emit(actor.id, look.cue, Actor.place_of(actor) + actor.body_offset, Vector2.UP, size, Color.WHITE, 0)
+		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.body_offset, Vector2.UP, size, Color.WHITE, 0)
 
 
 ## What is shown made anew for `look` (null: nothing).

@@ -70,8 +70,10 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		var body: Actor = _body_of(actor_table, seat)
 		var owner: int = body.id if body != null else ActorsScript.NONE
 		if body != null:
-			want = CARRIED_STRENGTH * (DOWNED_SHARE if body.is_downed() else 1.0) * (1.0 - body.fall_share())
-			_at[seat] = body.muzzle_position()
+			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
+			var row: BodyView = body.seen
+			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share())
+			_at[seat] = row.muzzle_position()
 			_ground[seat] = body.global_position - _at[seat]
 			_colour[seat] = ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(seat)))
 			if strength[seat] <= OUT and delta <= 0.0:

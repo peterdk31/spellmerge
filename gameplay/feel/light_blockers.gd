@@ -173,7 +173,7 @@ func step(actor_table: ActorsScript, now: float) -> bool:
 	for at in open:
 		var id: int = _ids[at]
 		var body := table.node_of(id) as Actor
-		if body == null or body.prop == null or not body.prop.blocks_light or body.mover != null or body.footprint == null or not body.is_inside_tree():
+		if body == null or body.prop == null or not body.prop.blocks_light or body.seen.has_mover or body.footprint == null or not body.is_inside_tree():
 			continue
 		if seen >= MAX:
 			break

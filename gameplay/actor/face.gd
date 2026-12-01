@@ -235,9 +235,9 @@ func is_calling() -> bool:
 
 ## The brows now.
 func mood() -> Mood:
-	if actor.is_downed():
+	if seen.is_downed():
 		return Mood.WORRIED
-	if actor.controller != null and actor.controller.is_telegraphing():
+	if seen.is_telegraphing():
 		return Mood.FURIOUS
 	if _shown_left > 0.0:
 		return _shown_mood
@@ -252,7 +252,7 @@ func look() -> Vector2i:
 		return _call_look
 	if _glance_left > 0.0:
 		return _glance
-	return Vector2i(_lean(actor.aim.x), _lean(actor.aim.y))
+	return Vector2i(_lean(seen.aim.x), _lean(seen.aim.y))
 
 
 ## True while an idle glance holds the pupils.
@@ -262,7 +262,7 @@ func is_glancing() -> bool:
 
 ## True while the eyes are shut (a blink, or down).
 func is_shut() -> bool:
-	return _blink_left > 0.0 or actor.is_downed()
+	return _blink_left > 0.0 or seen.is_downed()
 
 
 ## The frames the layers show (column, row of their sheets), for tests.
@@ -293,7 +293,7 @@ func step(delta: float) -> void:
 	_follow(delta)
 	# `is_shut`, `look` and `mood` written out (one `is_down` for all three): every actor wears a
 	# face and steps it every frame.
-	var down: bool = actor.is_downed()
+	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
 	if _blink_left <= 0.0 and not down:
 		if _call_left > 0.0:
@@ -302,7 +302,7 @@ func step(delta: float) -> void:
 			column = (_glance.y + 1) * 3 + _glance.x + 1
 		else:
 			# `_lean` of the aim, written out (two calls a face a frame).
-			var aim: Vector2 = actor.aim
+			var aim: Vector2 = seen.aim
 			var x: int = 1 if aim.x > LOOK_LEAN else (-1 if aim.x < -LOOK_LEAN else 0)
 			var y: int = 1 if aim.y > LOOK_LEAN else (-1 if aim.y < -LOOK_LEAN else 0)
 			column = (y + 1) * 3 + x + 1
@@ -316,7 +316,7 @@ func step(delta: float) -> void:
 	var feeling: Mood = resting_mood
 	if down:
 		feeling = Mood.WORRIED
-	elif told == 1 if told >= 0 else (actor.controller != null and actor.controller.is_telegraphing()):
+	elif told == 1 if told >= 0 else seen.is_telegraphing():
 		feeling = Mood.FURIOUS
 	elif _shown_left > 0.0:
 		feeling = _shown_mood
@@ -369,7 +369,7 @@ func _step_habits(delta: float) -> void:
 	if _blink_in <= 0.0:
 		_blink_left = BLINK_TIME[style]
 		_blink_in = _wait(BLINK_EVERY)
-	var standing: bool = actor.intent == null or actor.intent.move.length_squared() < 0.01
+	var standing: bool = seen.intent_move.length_squared() < 0.01
 	_still_for = _still_for + delta if standing else 0.0
 	var idle: bool = _still_for >= IDLE_AFTER
 	_glance_left = maxf(_glance_left - delta, 0.0) if idle else 0.0

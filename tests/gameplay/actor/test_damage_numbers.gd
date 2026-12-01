@@ -79,6 +79,15 @@ func test_a_hit_in_a_tick_is_told_after_its_steps_as_it_was_when_it_landed() -> 
 	ViewLater.run()
 	check_equal(_shown, [at_once], "told after them, from where it stood and as it was then")
 	_shown.clear()
+	body.health.invincible = false
+	ViewLater.holding = true
+	body.healed.emit(3, 2.0)
+	var stood: Vector2 = body.damage_numbers.start_position()
+	Actor.set_place_of(body, Vector2(40.0, 60.0))
+	ViewLater.run()
+	check_equal(_shown.size(), 1, "a heal is told after the steps")
+	check_equal([_shown[0][0], _shown[0][1], _shown[0][4]], [body.id, stood, Fixture.EventsScript.NUMBER_HEAL], "from where it stood as it was healed")
+	_shown.clear()
 	ViewLater.holding = true
 	var kept: int = ViewLater.kept_total
 	body.healed.emit(3, 0.0)

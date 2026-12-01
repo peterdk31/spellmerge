@@ -58,6 +58,7 @@ func _enemy(at: Vector2) -> Actor:
 	enemy.data = EnemyBase.new()
 	enemy.data.hit_color = OWN
 	enemy.id = ActorSeats.enemy(actors)
+	enemy.actors = actors
 	root.add_child(enemy)
 	Actor.set_place_of(enemy, at)
 	return enemy
@@ -174,6 +175,31 @@ func test_a_row_s_death_reads_its_body_after_the_steps() -> void:
 	enemy.free()
 	feel.step(FRAME)
 	check(feel.live_flashes() > 0, "the row shows its death at the drawn frame, its body gone")
+
+
+func test_a_dead_body_is_read_where_it_died() -> void:
+	# A dying body still takes its step (its row moves on), and one that leaves play closes its id:
+	# its node is put where it stood as its death was sent, either way.
+	for closes: bool in [false, true]:
+		var enemy: Actor = _enemy(Vector2(100.0, 50.0))
+		var table: HitTable = mgr.hit_table
+		ViewLater.holding = true
+		table.told = table.write_death(0, enemy, Vector2(100.0, 50.0), -1, Color.WHITE, 0, OWN)
+		bus.enemy_died.emit(0, enemy, Vector2(100.0, 50.0), -1)
+		table.told = -1
+		# The steps go on: its row moves, its node stays where they began.
+		actors.places[enemy.id] = Vector2(130.0, 50.0)
+		var id: int = enemy.id
+		if closes:
+			enemy.id = ActorSeats.ActorsScript.NONE
+			enemy.global_position = Vector2(60.0, 50.0)
+		ViewLater.run()
+		check_equal(enemy.global_position, Vector2(100.0, 50.0), "its node where it died (id closed: %s)" % closes)
+		if not closes:
+			check_equal(actors.shown[id], Vector2(100.0, 50.0), "and known to the table as shown there, so the steps' end puts it back by its row")
+		enemy.id = id
+		enemy.free()
+		feel.step(FRAME)
 
 
 func test_a_hand_sent_death_takes_its_killing_shot_as_it_was_sent() -> void:

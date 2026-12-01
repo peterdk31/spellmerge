@@ -554,12 +554,14 @@ func local_place() -> Vector2:
 
 ## Put `body`'s node where its row says now, not after the steps (`show_places`): for a view that
 ## reads more of the body than its place mid-tick (its sprites and parts' transforms: an enemy's
-## break as it dies). A view's write, never the simulation's; nothing for a node that is no Actor.
-static func show_place(body: Node) -> void:
+## break as it dies). With `at`, there instead (where it stood at a moment the view kept: the row
+## may have moved on since; the steps' end puts the node back where the row says, `show_places`).
+## A view's write, never the simulation's; nothing for a node that is no Actor.
+static func show_place(body: Node, at: Vector2 = Vector2.INF) -> void:
 	var actor := body as Actor
 	if actor == null or actor.id == ActorsScript.NONE or actor.actors == null or not actor.is_inside_tree():
 		return
-	var row: Vector2 = actor.actors.places[actor.id]
+	var row: Vector2 = at if at.is_finite() else actor.actors.places[actor.id]
 	if actor.global_position != row:
 		actor.global_position = row
 	actor.actors.shown[actor.id] = actor.global_position

@@ -251,6 +251,23 @@ func test_a_shot_s_shield_blocking_knocks_its_share_off_and_the_last_bursts_it()
 	check_equal(_barriers().shown, 0, "the shell burst")
 
 
+func test_a_block_heard_after_the_steps_takes_its_shot_as_it_was_sent() -> void:
+	# Perf plan T4-9b: Feel hears `shot_blocked` as a view, after the tick's steps, when the
+	# shielded shot may have ended: its shell loses the share of the charges left as it was sent.
+	var slot: int = _shielded_shot(AT, 2)
+	_run_all(0.2)
+	var whole: int = _barriers().motes_of_shot(slot)
+	ViewLater.holding = true
+	# As the manager sends it: the charge spent, then the event.
+	_feel.projectiles.set_shield(slot, 1)
+	_bus.shot_blocked.emit(0, AT + Vector2(6.0, 0.0), 0, slot)
+	check_equal(_barriers().motes_of_shot(slot), whole, "nothing in the steps")
+	_feel.projectiles._kill(slot)
+	ViewLater.run()
+	check_equal(_barriers().motes_of_shot(slot), whole / 2, "one charge's share lost, though its shot has ended since")
+	check_equal(_barriers().shown, 1, "its shell not burst as by a shot of no charges")
+
+
 func test_a_shot_that_ends_with_charges_left_lets_its_shell_fade() -> void:
 	var slot: int = _shielded_shot(AT, 1, Vector2.ZERO, 3.0, 0.3)
 	_run_all(0.2)

@@ -352,10 +352,10 @@ func _repeat_hit(id: int, body: int, caster: int, kind: StringName, frame: int) 
 
 ## The moment of a `hit_landed` (a row's, and one on no body, is left): its body's instance id.
 func _hit_landed_moment(args: Array) -> Variant:
-	var target: Node = _node_of(args[1])
-	if target == null or _told():
+	if _told():
 		return null
-	return [target.get_instance_id()]
+	var target: Node = _node_of(args[1])
+	return [target.get_instance_id()] if target != null else null
 
 
 ## The kind of the hit that `damage_dealt` announces next (a hand-sent one's; a row carries its
@@ -554,6 +554,8 @@ func _show_impact(caster: int, ramp: int, position: Vector2, direction: Vector2,
 ## death's `row` of the hit table (-1: sent by hand), its `body`'s instance id and `place`, and for
 ## a hand-sent one the killing shot's `look`, `core` and spell `tag`.
 func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, row: int, body: int, place: Vector2, look: int, core: Color, tag: int) -> void:
+	# (Its looks' own kept calls for the hit that killed it came first, in the order sent: a
+	# creature breaks from its hurt art, as when every view heard the hit in the tick.)
 	# The body is read after the tick's steps, while it is there (the tick frees it after the views'
 	# kept calls, `TreeLater.run`). A row's death is shown when the rows are read: its break's motes
 	# from what is read of its sprite now (perf plan H3d2), its cue with the rows after the hit that
@@ -593,13 +595,15 @@ func _death_moment(args: Array) -> Variant:
 	return [-1, id, place, projectiles.get_look_of(shot), projectiles.get_core_of(shot), projectiles.get_tag_of(shot)]
 
 
-## The dead body's node where it died, so its sprites and parts are read there: where its row says
-## (perf plan C6f: a node is where the steps began until their places are shown), or, for a body
-## whose id closed in the steps (it left play), `place`, where it stood as its death was sent.
+## The dead body's node where it died (`place`, where it stood as its death was sent), so its
+## sprites and parts are read there: a node is where the steps began until their places are shown
+## (perf plan C6f), and its row may have moved on since it died (a dying body still takes its step).
+## An actor's through its table (`Actor.show_place`); a body whose id closed in the steps (it left
+## play), and one that is no actor, by its node.
 func _show_dead(enemy: Node, place: Vector2) -> void:
 	var actor := enemy as Actor
 	if actor != null and actor.id != ActorsScript.NONE:
-		Actor.show_place(enemy)
+		Actor.show_place(enemy, place)
 	elif enemy is Node2D and enemy.is_inside_tree() and place.is_finite() and (enemy as Node2D).global_position != place:
 		(enemy as Node2D).global_position = place
 

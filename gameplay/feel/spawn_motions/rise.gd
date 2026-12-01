@@ -41,7 +41,7 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 	var key: int = body.get_instance_id()
 	# Every frame: another look putting the body back (a fresh look's) must not leave it uncut.
 	body.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	var size: float = maxf(absf(body.size), 0.01)
+	var size: float = maxf(absf(body.seen.size), 0.01)
 	var bottom: float = body_bottom(body)
 	var by: float = shift(height_of(body, key) + bottom, share, style)
 	_drawn[key] = Vector2(by, bottom)

@@ -14,8 +14,9 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - **Possession** (`Possession.begin(by, target, seconds)`, `end`, `move_on`): the driver drives its oldest possession, a `PuppetController` the rest; sends `possess_started`/`possess_ended`; `PossessedLook` draws the timer.
 - **Bosses and elites:** `Phases` (from `data.phases`; `begin`, `adds_key`, never starts while possessed), `BossPresence` (`boss_shown`, `boss_health_changed`, `boss_hidden`), `EliteLook`.
 - **Props:** `PropBody.make(data)`/`fill`, `PropStateTriggers` (`states`, `state`, `enter(state_id)`, `keeps_time()`, `MAX_DEPTH`), `PropLook`.
-- **Looks** (VIEW_ONLY): `ActorLook` (`setup`, `step`, `sync`, `pose_offset`, `pose_scale`, `apply_pose`), `BodyPose`, `BodyPart` (`parts_of`), `Face` (`style`, `resting_mood`, `glow`, `glance`, `show_mood`, `restyle`, `unstyle`, `wear_sheets`).
+- **Looks** (VIEW_ONLY): `ActorLook` (`actor`, `seen`, `setup`, `step`, `sync`, `pose_offset`, `pose_scale`, `apply_pose`), `BodyPose`, `BodyPart` (`parts_of`), `Face` (`style`, `resting_mood`, `glow`, `glance`, `show_mood`, `restyle`, `unstyle`, `wear_sheets`).
 - **The frame's looks** (perf plan F4): the Tick's `_process` calls `Actor.step_all_looks(table, ids, count, view)` once a drawn frame: which bodies' looks are due and on screen in one call (`Actor.looks_due`: `BodyKernel.looks_due`, its twin `gd_looks_due`; a body drawn on another canvas asks the screen itself, `step_looks_due`), every due body's staff animation read in one more (`StaffPoses.begin_looks`/`end_looks`: `BodyKernel.pose_looks`, its twin `gd_read_looks`, into `look_rows`), then each due body's looks stepped. A look reads its staff animation through `StaffPoses.look_row` (its row of the table in the pass, read alone outside it); a test's stand-in poses that answer `read_look` themselves give `begin_looks` nothing to do.
+- **A body's view row** (perf plan T4-10d): `Actor.seen` (`BodyView`, `body_view.gd`) is what the drawn frame reads of a body; see "A body's view row" below. `Actor.write_view()` and `Actor.write_views(table, ids, count)` hand it over; `ActorController.telegraph_progress()` and `is_transitioning()` are what a controller tells its body's look through it (an AI's; the base 0 and false).
 - **Services:** `events`, `combat`, `projectiles`, `spells`, `actors` on the actor; tests set them before adding it.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
   - Sends: `adds_requested`, `boss_shown`, `boss_health_changed`, `boss_hidden`, `caster_move_finished`, `staff_shown`, `prop_state_changed`, `cue_shown`.
@@ -35,6 +36,24 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - A body made or ended in the Tick's steps enters and leaves play with `enter_play(parent)` and `leave_play()`, never `add_child` or `remove_child` (perf plan change 4, T4-7): it is in or out of the game at once (its id, its components' registrations, as the tree's enter and exit would do), and its node joins or leaves the tree after the steps (`TreeLater`). Its maker hands it its services first. A controller's own tree enter and exit (the AI's) still come with its node.
 - Looks are view only and never state; every other member follows the simulation rules ([core/sim/README.md](../../core/sim/README.md)).
 
+## A body's view row
+
+A tick on a thread of its own writes a body while a frame is drawn (perf plan change 4), so the frame reads the body's row, `Actor.seen`, instead. A look reads it as it read the body:
+
+```gdscript
+func step(delta: float) -> void:
+	var down: bool = seen.is_downed()      # was actor.is_downed()
+	if seen.is_moving():                   # was actor.mover != null and actor.mover.is_moving()
+		_lean(seen.move_direction())
+	_face(seen.aim)
+```
+
+- **What it answers:** `aim`, `velocity`, `intent_move`, `size`, `spawn_style`, `health`, `max_health`, `staff_current`, `staff`, `mana`, `max_mana`, `phase`, and `is_down()`, `is_downed()`, `is_dying()`, `is_spawning()`, `spawn_share()`, `is_falling()`, `fall_share()`, `is_airborne()`, `air_height()`, `is_moving()`, `is_dashing()`, `move_direction()`, `foot_radius()`, `wall_radius()`, `is_protected()`, `protect_left()`, `reach()`, `aim_pivot()`, `muzzle_position()`, `is_telegraphing()`, `telegraph_progress()`, `is_transitioning()`, `is_possessed()`, `possess_left()`, `possess_seconds()`, `possess_bars()`, `place_seen()`; and what it is made of, plain members set once as the body is set up: `has_mover`, `has_phases`. A new value a view needs is added there: its answer read from the body, its copy in `take`.
+- **Attached** (today, and the web for good) each answer is read from the body as it is asked for: nothing is copied, and a body changed outside a tick shows at once. **Detached** (the table's view detached, `Actors.detach_view`, for the tick's thread) each is the row's own copy, written by `Actor.write_view` and nothing else: at each tick's end (the Tick calls `Actor.write_views` just before the table's `hand_view`), as its id opens, and after a snapshot restored (`rebuild_derived`). A detached answer never reads a member a step writes. After `detach_view` on a table with open bodies, call `Actor.write_views` before a frame reads.
+- **A look reads only its row** (`ActorLook.seen`) and, of the body itself, its node (where it is drawn) and what no step writes: its `id`, its services, its `data` (a boss's phases are `data.phases`) and its `prop`, its `ramp`, `hand_offset`, `body_offset` and `staff_reach`. Feel's passes and the HUD the same (`body.seen`). A view's moment (`ViewLater.hear_at`, made in the steps) reads the body.
+- **The looks' time:** `_look_time` is the frame's (the looks pass reads and takes it). Detached, a step adds its seconds to `_look_ticked`, the tick's, and the hand-over moves them over; attached, a step adds them to `_look_time` as it did. The looks' pace is the same either way.
+- **The guard:** `tests/core/test_view_reads_bodies.gd` scans the view's scripts for a body's own member read of a name typed as the body, and holds each file to a budget that names what is left. `tests/gameplay/actor/test_body_view.gd` plays the looks and Feel's passes on detached rows.
+
 ## Allowed files
 
 `.gd`, plus `.uid` and `.license` files. Limit: 1 MB per file. Typed GDScript only; no banned APIs. The text shared by all sub-areas is in [gameplay/README.md](../README.md).
@@ -49,7 +68,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). A new ki
 
 ## Tests
 
-`tests/gameplay/actor/` (`test_spawn.gd`, `test_actor_stats.gd`, `test_prop_state_triggers.gd`, `test_prop_look.gd`, `test_damage_numbers.gd`, `test_inventory.gd`, `test_inventory_hands.gd`, `test_possess.gd`), `tests/gameplay/ai/test_ai_phases.gd`, `tests/gameplay/ai/test_ai_poses.gd`, `tests/gameplay/feel/test_remnants.gd`, `tests/screenshots/shot_possess.gd`, `tests/screenshots/shot_damage_numbers.gd`, `tests/core/test_body_walk.gd`, `test_looks_per_frame.gd`, `test_looks_kernel.gd` (the pass as each body asking, the kernel as its twin), `test_looks_pass_frames.gd` (two identical fights drawn the old way and by the pass, every drawn node frame for frame), `tests/benchmark/looks_cost.gd` (the pass's time).
+`tests/gameplay/actor/` (`test_spawn.gd`, `test_actor_stats.gd`, `test_prop_state_triggers.gd`, `test_prop_look.gd`, `test_damage_numbers.gd`, `test_inventory.gd`, `test_inventory_hands.gd`, `test_possess.gd`), `tests/gameplay/ai/test_ai_phases.gd`, `tests/gameplay/ai/test_ai_poses.gd`, `tests/gameplay/feel/test_remnants.gd`, `tests/screenshots/shot_possess.gd`, `tests/screenshots/shot_damage_numbers.gd`, `tests/core/test_body_walk.gd`, `test_looks_per_frame.gd`, `test_looks_kernel.gd` (the pass as each body asking, the kernel as its twin), `test_looks_pass_frames.gd` (two identical fights drawn the old way and by the pass, every drawn node frame for frame), `test_body_view.gd` (a body's view row: attached, detached, the looks and Feel's passes on detached rows), `tests/core/test_view_reads_bodies.gd` (the guard), `tests/benchmark/looks_cost.gd` (the pass's time).
 
 ## Validate
 

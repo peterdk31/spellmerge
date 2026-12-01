@@ -44,7 +44,7 @@ func setup(owner_actor: Actor) -> void:
 
 ## After a snapshot: drawn as it stands (whole once the body is in), never played in again.
 func sync() -> void:
-	_stage = STAGES if actor != null and actor.spawn_left <= 0.0 else 0
+	_stage = STAGES if actor != null and not seen.is_spawning() else 0
 	_drawn_texture = 0
 
 
@@ -61,7 +61,7 @@ func ring_size() -> int:
 func step(delta: float) -> void:
 	if actor == null or _sprite == null or _sprite.texture == null:
 		return
-	if actor.spawn_left > 0.0:
+	if seen.is_spawning():
 		_stage = 0
 		_stage_time = 0.0
 	elif _stage < STAGES:

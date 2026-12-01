@@ -181,7 +181,7 @@ func forget_styles() -> void:
 
 ## The style `body` spawns in in: its own (`Actor.spawn_style`), or `rise` for an id not found.
 func style_for(body: Actor) -> SpawnStyle:
-	return _style(body.spawn_style)
+	return _style(body.seen.spawn_style)
 
 
 ## The style of id `id`, looked up once (`style_of`); `rise` when there is none, and the default when
@@ -234,13 +234,20 @@ func step(actor_table: ActorsScript, real_delta: float) -> void:
 	var rising: int = 0
 	if table != null:
 		var count: int = table.open_ids(_ids)
+		# The table's flags first (`Actors.FLAG_SPAWNING`, as current as a body's row): a frame with
+		# nobody spawning in asks no body. Only a short cut: the body writes its flags wherever its spawn
+		# starts or ends (`Actor.write_row`). Then the spawn as the body's view row has it (`Actor.seen`,
+		# perf plan T4-10d).
+		var flags: PackedByteArray = table.body_flags
 		for n in count:
+			if flags[_ids[n]] & ActorsScript.FLAG_SPAWNING == 0:
+				continue
 			var body := table.node_of(_ids[n]) as Actor
-			if body == null or not body.is_spawning() or not body.is_inside_tree():
+			if body == null or not body.seen.is_spawning() or not body.is_inside_tree():
 				continue
 			var style: SpawnStyle = style_for(body)
 			var motion: SpawnMotionScript = _motion_of(style)
-			var share: float = body.spawn_share()
+			var share: float = body.seen.spawn_share()
 			if share >= motion.cue_share(style):
 				rising += 1
 				var key: int = body.get_instance_id()
@@ -263,9 +270,12 @@ func cut() -> void:
 	var spawning: int = 0
 	if _table != null and _table.alive():
 		var count: int = _table.open_ids(_ids)
+		var flags: PackedByteArray = _table.body_flags
 		for n in count:
+			if flags[_ids[n]] & ActorsScript.FLAG_SPAWNING == 0:
+				continue
 			var body := _table.node_of(_ids[n]) as Actor
-			if body == null or not body.is_spawning() or not body.is_inside_tree():
+			if body == null or not body.seen.is_spawning() or not body.is_inside_tree():
 				continue
 			spawning += 1
 			var style: SpawnStyle = style_for(body)
@@ -276,7 +286,7 @@ func cut() -> void:
 				if before != null:
 					before.put_back(key, body)
 				_cut[key] = motion
-			motion.apply(body, body.spawn_share(), style)
+			motion.apply(body, body.seen.spawn_share(), style)
 	if _cut.size() > spawning:
 		_put_back()
 
@@ -290,13 +300,13 @@ func _lay_mark(body: Actor, share: float, style: SpawnStyle, motion: SpawnMotion
 		var frame: int = SpawnStyle.strip_frame(frames, share, style)
 		if frame < 0:
 			return
-		var scale: int = SpawnStyle.strip_scale(strip.get_height(), body.wall_radius())
+		var scale: int = SpawnStyle.strip_scale(strip.get_height(), body.seen.wall_radius())
 		_mark_radius[_marks] = strip.get_height() * scale / 2
 		_mark_strip[_marks] = strip
 		_mark_frame[_marks] = frame
 		_mark_scale[_marks] = scale
 	else:
-		var radius: int = mark_radius(body.wall_radius(), share, style)
+		var radius: int = mark_radius(body.seen.wall_radius(), share, style)
 		if radius <= 0:
 			return
 		_mark_radius[_marks] = radius
@@ -324,7 +334,7 @@ func _play_rise_cue(cue: StringName, at: Vector2) -> void:
 func _forget_risen() -> void:
 	for key: int in _risen.keys():
 		var body := instance_from_id(key) as Actor
-		if body == null or not body.is_spawning() or not body.is_inside_tree():
+		if body == null or not body.seen.is_spawning() or not body.is_inside_tree():
 			_risen.erase(key)
 
 
@@ -332,7 +342,7 @@ func _forget_risen() -> void:
 func _put_back() -> void:
 	for key: int in _cut.keys():
 		var body := instance_from_id(key) as Actor
-		if body != null and body.is_spawning() and body.is_inside_tree():
+		if body != null and body.seen.is_spawning() and body.is_inside_tree():
 			continue
 		_cut[key].put_back(key, body)
 		_cut.erase(key)

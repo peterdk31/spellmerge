@@ -159,7 +159,7 @@ func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
 	# A body's hand and its staff's reach; its sprite at rest is on its hand (a staff's grip) or
 	# where it was copied (a creature's).
 	_hands[at] = (body as Actor).hand_offset if body is Actor else Vector2.ZERO
-	_reaches[at] = (body as Actor).reach() if body is Actor else 0.0
+	_reaches[at] = (body as Actor).seen.reach() if body is Actor else 0.0
 	_rests[at] = _hands[at] if _is_staff(copy.sprite) else copy.sprite.position
 	_nodes[at].visible = body != null
 	return at

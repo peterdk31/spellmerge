@@ -52,7 +52,7 @@ var at: Vector2 = seen.place_of(body)   # its row, as the steps left it
 ```
 
 - A pass that is handed a table (`step(table: ActorsScript, ...)`) takes `table.view` first and reads only that. So a test hands its own table as before.
-- What a view reads of the body past `node_of` (its aim, its health, its look) is the body's own, not the table's (perf plan T4-10d).
+- What a view reads of the body past `node_of` (its aim, its health, whether it is down) is the body's view row, `Actor.seen` (`BodyView`, perf plan T4-10d, gameplay/actor/README.md, "A body's view row"): it follows this view's switch (attached it reads the body, detached it is a copy), and the Tick has every body write its row just before `hand_view` (`Actor.write_views`), so a frame sees the rows and the table of one tick. `BodyView.place_seen()` is `place_of` for the row's own body.
 - `place_of` counts nothing (`node_places_read` is the simulation's).
 - A detached view shows the last hand-over. An id opened or closed since is seen at the next one; a node freed since answers null.
 

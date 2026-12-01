@@ -101,7 +101,10 @@ static func choose(transition: bool, wall: bool, hurt: bool, winding: bool, movi
 func step(actor: Actor, delta: float, full_speed: float, winding: bool, transition: bool, hurt: bool, cast_dir: Vector2) -> void:
 	if actor == null:
 		return
-	var dashing: bool = actor.mover != null and actor.mover.is_dashing() and not actor.is_down()
+	# The body's view row (`Actor.seen`, perf plan T4-10d): its moves, velocity and aim; its node for
+	# where it is drawn.
+	var seen: BodyView = actor.seen
+	var dashing: bool = seen.is_dashing() and not seen.is_down()
 	if delta <= 0.0:
 		pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 		return
@@ -110,13 +113,14 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 	var full: float = maxf(full_speed, 1.0)
-	var speed: float = minf(actor.velocity.length() / full, 1.0)
+	var velocity: Vector2 = seen.velocity
+	var speed: float = minf(velocity.length() / full, 1.0)
 	going = move_toward(going, speed, GOING_RATE * delta)
 	swish_time += delta * going
-	var target: Vector2 = (actor.velocity / full).limit_length(1.0)
+	var target: Vector2 = (velocity / full).limit_length(1.0)
 	match pose:
 		Pose.WINDUP:
-			target = -actor.aim * REAR
+			target = -seen.aim * REAR
 		Pose.CAST:
 			target = cast_dir.normalized() * LUNGE
 		Pose.TRANSITION:
@@ -129,7 +133,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		drive += _drive_speed * dt
 		left -= dt
 	_last_at = actor.global_position
-	_last_velocity = actor.velocity
+	_last_velocity = velocity
 	_last_dashing = dashing
 	_last_delta = delta
 	_has_last = true

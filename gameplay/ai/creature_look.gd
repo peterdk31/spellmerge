@@ -97,9 +97,6 @@ var _face: Face = null
 var _sprite_offset: Vector2 = Vector2.ZERO
 var _hop_time: float = 0.0
 var _lift: Vector2 = Vector2.ZERO
-## The controller driving the actor at the last step, and the same as an AI (or null).
-var _driver: ActorController = null
-var _ai: AIController = null
 ## What the body is doing (OB8), its layered body's parts (empty: one sprite), the part the face
 ## rides and the inverse of its rest in the actor's frame, and the sprite's own place.
 var _body: BodyPose = BodyPose.new()
@@ -162,7 +159,7 @@ func setup(owner_actor: Actor) -> void:
 ## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well; a
 ## layered body, a boss's phases or a face of its own keep their art.
 func _put_on_page() -> void:
-	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or actor.phases != null:
+	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or seen.has_phases:
 		return
 	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D])
 	if paged.size() != 5 or not (paged[0] is AtlasTexture):
@@ -178,15 +175,12 @@ func _put_on_page() -> void:
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
-	if actor.controller != _driver:
-		_driver = actor.controller
-		_ai = _driver as AIController
-	var ai: AIController = _ai
-	# Only a brain winding up telegraphs (`AIBrain.is_telegraphing`): the rest are answered by one read.
-	var telegraphing: bool = ai != null and ai.brain.state == AIBrain.State.WINDUP and ai.is_telegraphing()
+	# Its controller's telegraph, from the body's view row (`BodyView`, perf plan T4-10d): only an AI
+	# winds up (`ActorController.is_telegraphing`: the base never does).
+	var telegraphing: bool = seen.is_telegraphing()
 	# How far the windup is, read once for the step (the flash and the windup's frame show it).
-	var progress: float = ai.telegraph_progress() if telegraphing else 0.0
-	if _face != null and ai != null:
+	var progress: float = seen.telegraph_progress() if telegraphing else 0.0
+	if _face != null:
 		# The face, stepped next, shows it too: told, not asked again.
 		_face.winding_told = 1 if telegraphing else 0
 	if telegraphing != _showing:
@@ -205,7 +199,7 @@ func step(delta: float) -> void:
 	var dir: Vector2 = pose_dir()
 	if _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
-		var transition: bool = ai != null and ai.brain.state == AIBrain.State.TRANSITION
+		var transition: bool = seen.is_transitioning()
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt(), dir)
 		for part in _parts:
 			part.show_pose(_body)
@@ -239,11 +233,11 @@ func sync() -> void:
 	_drop_phase_motes()
 	if _face != null:
 		_face.unstyle()
-	if actor.phases == null:
+	if not seen.has_phases:
 		return
-	for index in actor.phases.current + 1:
-		if index >= 0 and index < actor.phases.list.size() and actor.phases.list[index] != null:
-			var phase: EnemyPhase = actor.phases.list[index]
+	for index in seen.phase + 1:
+		if index >= 0 and index < actor.data.phases.size() and actor.data.phases[index] != null:
+			var phase: EnemyPhase = actor.data.phases[index]
 			_show_phase(phase)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
@@ -258,7 +252,7 @@ func lift() -> float:
 ## the face; `dir` is the staff animation's aim this step (`pose_dir`).
 func _hop(delta: float, dir: Vector2) -> void:
 	_hop_time += delta
-	var walking: bool = hops and actor.velocity.length_squared() > HOP_SPEED * HOP_SPEED
+	var walking: bool = hops and seen.velocity.length_squared() > HOP_SPEED * HOP_SPEED
 	var up: float = 0.0
 	if walking:
 		up = roundf(absf(sin(_hop_time * HOP_RATE * PI)) * HOP_HEIGHT)
@@ -347,8 +341,7 @@ func _update_sprite(progress: float = -1.0) -> void:
 					animation.play()
 	if pose == Pose.WINDUP:
 		if progress < 0.0:
-			var ai: AIController = actor.controller as AIController
-			progress = ai.telegraph_progress() if ai != null else 0.0
+			progress = seen.telegraph_progress()
 		var frame: int = sprite.hframes - 1
 		if progress < TELEGRAPH_LAST_FROM:
 			frame = int(progress * progress * WINDUP_FLASHES) % sprite.hframes

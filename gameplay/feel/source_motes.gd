@@ -138,7 +138,8 @@ func read(node: Node) -> void:
 	source.look = look
 	source.place = MotePlaces.make(look.from)
 	source.follow = MoteSource.follows(node)
-	source.origin = Actor.place_of(where)
+	# A body's place as the views see it (its row of the table's view, perf plan T4-10d).
+	source.origin = (where as Actor).seen.place_seen() if where is Actor else where.global_position
 	var mask: PackedVector2Array = _mask_points(art) if source.place.wants_mask() and art != null else PackedVector2Array()
 	if not source.place.read(look, where, where.global_transform, mask):
 		push_warning("Mote source %s gives off nothing: it has nowhere to leave from (a line of no length, a mask with no lit pixel)." % source.path)

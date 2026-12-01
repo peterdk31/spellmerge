@@ -116,6 +116,18 @@ func is_telegraphing() -> bool:
 	return false
 
 
+## How far through that wind-up it is, 0 as it starts to 1 as the cast leaves (0 while it winds up
+## none): what the body's look shows it by (`BodyView.telegraph_progress`). The base never does.
+func telegraph_progress() -> float:
+	return 0.0
+
+
+## True while it stands through a boss's phase change (an AI's TRANSITION): the body's pose
+## (`BodyView.is_transitioning`). The base never does.
+func is_transitioning() -> bool:
+	return false
+
+
 ## A boss's phase began on `actor`, the actor it drives (`Phases`): an AI stands through the
 ## transition and takes the phase's profile. The base does nothing.
 func phase_started(_actor: Actor, _phase: EnemyPhase) -> void:

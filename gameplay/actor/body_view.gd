@@ -1,0 +1,349 @@
+class_name BodyView
+extends RefCounted
+## What the views read of one body (perf plan change 4, T4-10d: docs/milestones/perf-plan.md; the
+## owner's decision of 2026-12-01, a copy by object): its view row. A body's looks, Feel's passes
+## and the HUD ask it what they asked the body (`seen.aim`, `seen.is_downed()`, `seen.health`),
+## never the body or its components, so a tick on a thread of its own can write the body while a
+## frame is drawn. Each body holds its one row (`Actor.seen`); the simulation, and a view's moment
+## (`ViewLater.hear_at`, made in the steps), keep reading the body.
+##
+## Two ways, as the actor table's view (`ActorsView`, core/actors/actors_view.gd), whose switch it
+## follows (`Actors.detach_view`):
+##
+##     attached  (today, and the web for good) every answer is read from the body as it is asked
+##               for: a body changed outside a tick shows at once, as it did, and nothing is
+##               copied or allocated.
+##     detached  (for the tick's thread, perf plan T4-11) every answer is this row's own copy,
+##               written by `take` and by nothing else (`Actor.write_view`: at each tick's end,
+##               `Actor.write_views`, called by the Tick before the table's hand-over; as its id
+##               opens; after a snapshot restored). A frame reads what the last one held, whatever
+##               the steps wrote since. A detached answer never reads a member a step writes, of
+##               the body or a component (`place_seen` asks the table's view with the body's id).
+##               After `Actors.detach_view` on a table with open bodies, their rows are unwritten
+##               until the first hand-over: detach, then `Actor.write_views`.
+##
+## Results are copied, not objects: a staff's tip in the world (`muzzle_position`), the controller's
+## telegraph, the possession's time. One is a reference, to what no step writes: `staff` (the
+## staff on show: the looks read its art, set as the staff is made).
+##
+## Why an object a body and not columns by actor id: these values live on the node and its
+## components (the Mover's moves, the Health, the Caster, the controller), not in the table, so an
+## attached column could only be current by a copy every frame, for every body, whoever reads it.
+## What the table does keep current is read from its view as before (a body's place, its `FLAG_*`
+## bits, its team). Not state (core/sim/README.md): the body's VIEW `seen`.
+##
+## The answers asked every frame for every body read the body's members themselves when attached
+## (`fall_left`, `spawn_left`, `_down`: no call into the body), so an attached answer costs what
+## the body's own did.
+
+## View only: the simulation never reads it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+
+var _body: Actor = null
+## The view of the table its body's id is open in (kept past the id's close), or null with none:
+## the row is detached while it is.
+var _of: ActorsView = null
+
+var _aim: Vector2 = Vector2.DOWN
+var _velocity: Vector2 = Vector2.ZERO
+var _intent_move: Vector2 = Vector2.ZERO
+var _size: float = 1.0
+var _spawn_style: StringName = &""
+var _down: bool = false
+var _downed: bool = false
+var _dying: bool = false
+var _spawning: bool = false
+var _spawn_share: float = 1.0
+var _falling: bool = false
+var _fall_share: float = 0.0
+var _airborne: bool = false
+var _air_height: float = 0.0
+var _moving: bool = false
+var _dashing: bool = false
+var _move_direction: Vector2 = Vector2.ZERO
+var _foot_radius: float = -1.0
+var _health: float = 0.0
+var _max_health: float = 0.0
+var _protect_left: float = 0.0
+var _staff_current: int = 0
+var _staff: StaffBase = null
+var _mana: float = 0.0
+var _max_mana: float = 0.0
+var _reach: float = 0.0
+var _aim_pivot: Vector2 = Vector2.ZERO
+var _muzzle: Vector2 = Vector2.ZERO
+var _telegraphing: bool = false
+var _telegraph_progress: float = 0.0
+var _transitioning: bool = false
+var _possessed: bool = false
+var _possess_left: float = 0.0
+var _possess_seconds: float = 0.0
+var _possess_bars: bool = false
+var _phase: int = -1
+
+## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
+## move) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
+var has_mover: bool = false
+var has_phases: bool = false
+
+## Where it aims (`Actor.aim`).
+var aim: Vector2:
+	get:
+		return _aim if _of != null and _of.detached else _body.aim
+## Its velocity (`Actor.velocity`).
+var velocity: Vector2:
+	get:
+		return _velocity if _of != null and _of.detached else _body.velocity
+## The way its controller wants it to walk (`Actor.intent.move`).
+var intent_move: Vector2:
+	get:
+		return _intent_move if _of != null and _of.detached else _body.intent.move
+## Its scale (`Actor.size`).
+var size: float:
+	get:
+		return _size if _of != null and _of.detached else _body.size
+## The style it spawns in by (`Actor.spawn_style`).
+var spawn_style: StringName:
+	get:
+		return _spawn_style if _of != null and _of.detached else _body.spawn_style
+## Its health and its most (`Health.health`, `max_health`; both 0 for a body with none).
+var health: float:
+	get:
+		return _health if _of != null and _of.detached else (_body.health.health if _body.health != null else 0.0)
+var max_health: float:
+	get:
+		return _max_health if _of != null and _of.detached else (_body.health.max_health if _body.health != null else 0.0)
+## The staff on show (`Caster.current`; 0 with no caster), the staff itself (`Caster.staff_of`; null
+## with no caster) and its mana and its pool (`Caster.mana_of`, `max_mana_of`; 0 with none).
+var staff_current: int:
+	get:
+		return _staff_current if _of != null and _of.detached else (_body.caster.current if _body.caster != null else 0)
+var staff: StaffBase:
+	get:
+		return _staff if _of != null and _of.detached else (_body.caster.staff_of(_body.caster.current) if _body.caster != null else null)
+var mana: float:
+	get:
+		return _mana if _of != null and _of.detached else (_body.caster.mana_of(_body.caster.current) if _body.caster != null else 0.0)
+var max_mana: float:
+	get:
+		return _max_mana if _of != null and _of.detached else (_body.caster.max_mana_of(_body.caster.current) if _body.caster != null else 0.0)
+## The phase a boss is in (`Phases.current`; -1 for none, and for a body with no phases).
+var phase: int:
+	get:
+		return _phase if _of != null and _of.detached else (_body.phases.current if _body.phases != null else -1)
+
+
+func _init(body: Actor) -> void:
+	_body = body
+
+
+## Its body found its components (`Actor._set_up`, once): what it is made of.
+func made() -> void:
+	has_mover = _body.mover != null
+	has_phases = _body.phases != null
+
+
+## Its body's id opened in the table `table_view` is the view of (null: none): the row follows that
+## view's switch from now on.
+func follow(table_view: ActorsView) -> void:
+	_of = table_view
+
+
+## Where it stands for a view (global, room pixels): its row of the table's view
+## (`ActorsView.place_of`: the table's own detached too), or its node's place with no table.
+func place_seen() -> Vector2:
+	return _of.place_of(_body) if _of != null else _body.global_position
+
+
+## True while the row answers from its own copy (see the class doc).
+func is_detached() -> bool:
+	return _of != null and _of.detached
+
+
+## `Actor.is_down`: downed, falling or spawning in.
+func is_down() -> bool:
+	return _down if _of != null and _of.detached else (_body._down or _body.fall_left > 0.0 or _body.spawn_left > 0.0)
+
+
+## `Actor.is_downed`.
+func is_downed() -> bool:
+	return _downed if _of != null and _of.detached else _body._down
+
+
+## `Actor.is_dying`.
+func is_dying() -> bool:
+	return _dying if _of != null and _of.detached else _body._dying
+
+
+## `Actor.is_spawning` and `spawn_share`.
+func is_spawning() -> bool:
+	return _spawning if _of != null and _of.detached else _body.spawn_left > 0.0
+
+
+func spawn_share() -> float:
+	if _of != null and _of.detached:
+		return _spawn_share
+	return _body.spawn_share() if _body.spawn_left > 0.0 else 1.0
+
+
+## `Actor.is_falling` and `fall_share`.
+func is_falling() -> bool:
+	return _falling if _of != null and _of.detached else _body.fall_left > 0.0
+
+
+func fall_share() -> float:
+	if _of != null and _of.detached:
+		return _fall_share
+	return _body.fall_share() if _body.fall_left > 0.0 else 0.0
+
+
+## `Actor.is_airborne` and `air_height`.
+func is_airborne() -> bool:
+	return _airborne if _of != null and _of.detached else (_body.mover != null and _body.mover.is_airborne())
+
+
+func air_height() -> float:
+	if _of != null and _of.detached:
+		return _air_height
+	# `Mover.is_moving` written out (its count of moves): asked every frame for every body.
+	return _body.air_height() if _body.mover != null and _body.mover._count > 0 else 0.0
+
+
+## `Mover.is_moving`, `is_dashing` and `move_direction` (false and zero with no Mover).
+func is_moving() -> bool:
+	return _moving if _of != null and _of.detached else (_body.mover != null and _body.mover.is_moving())
+
+
+func is_dashing() -> bool:
+	return _dashing if _of != null and _of.detached else (_body.mover != null and _body.mover.is_dashing())
+
+
+func move_direction() -> Vector2:
+	return _move_direction if _of != null and _of.detached else (_body.mover.move_direction() if _body.mover != null else Vector2.ZERO)
+
+
+## Its footprint's radius (`Footprint.radius`), below 0 for a body with no footprint.
+func foot_radius() -> float:
+	return _foot_radius if _of != null and _of.detached else (_body.footprint.radius if _body.footprint != null else -1.0)
+
+
+## `Actor.wall_radius`: its footprint's radius, 0 with none.
+func wall_radius() -> float:
+	return maxf(foot_radius(), 0.0)
+
+
+## `Health.is_protected` and `protect_left` (false and 0 with no Health).
+func is_protected() -> bool:
+	return protect_left() > 0.0
+
+
+func protect_left() -> float:
+	return _protect_left if _of != null and _of.detached else (_body.health.protect_left() if _body.health != null else 0.0)
+
+
+## `Actor.reach`, `aim_pivot` and `muzzle_position`: the staff's tip from the hand, the hand and the
+## tip in the world.
+func reach() -> float:
+	return _reach if _of != null and _of.detached else _body.reach()
+
+
+func aim_pivot() -> Vector2:
+	return _aim_pivot if _of != null and _of.detached else _body.aim_pivot()
+
+
+func muzzle_position() -> Vector2:
+	return _muzzle if _of != null and _of.detached else _body.muzzle_position()
+
+
+## `ActorController.is_telegraphing`, `telegraph_progress` and `is_transitioning` of the controller
+## driving it (false and 0 with none).
+func is_telegraphing() -> bool:
+	return _telegraphing if _of != null and _of.detached else (_body.controller != null and _body.controller.is_telegraphing())
+
+
+func telegraph_progress() -> float:
+	return _telegraph_progress if _of != null and _of.detached else (_body.controller.telegraph_progress() if _body.controller != null else 0.0)
+
+
+func is_transitioning() -> bool:
+	return _transitioning if _of != null and _of.detached else (_body.controller != null and _body.controller.is_transitioning())
+
+
+## True while a possession holds it (`Actor.possessed_by`); the seconds it has left and lasts
+## (`Possession.left`, `seconds`; 0 with none); and whether a seat that is not its own drives it
+## through it (the possession ring's bars).
+func is_possessed() -> bool:
+	return _possessed if _of != null and _of.detached else _body.possessed_by != null
+
+
+func possess_left() -> float:
+	return _possess_left if _of != null and _of.detached else (_body.possessed_by.left if _body.possessed_by != null else 0.0)
+
+
+func possess_seconds() -> float:
+	return _possess_seconds if _of != null and _of.detached else (_body.possessed_by.seconds if _body.possessed_by != null else 0.0)
+
+
+func possess_bars() -> bool:
+	return _possess_bars if _of != null and _of.detached else _bars_now()
+
+
+func _bars_now() -> bool:
+	var held: Possession = _body.possessed_by
+	if held == null or not is_instance_valid(held.driver):
+		return false
+	return held.driver.seat >= 0 and _body.home_controller != held.driver
+
+
+## The row takes the body as it is now (`Actor.write_view`; see the class doc): every answer above,
+## read from the body and kept. Nothing is allocated.
+func take() -> void:
+	var body: Actor = _body
+	_aim = body.aim
+	_velocity = body.velocity
+	_intent_move = body.intent.move
+	_size = body.size
+	_spawn_style = body.spawn_style
+	_down = body.is_down()
+	_downed = body.is_downed()
+	_dying = body.is_dying()
+	_spawning = body.is_spawning()
+	_spawn_share = body.spawn_share()
+	_falling = body.is_falling()
+	_fall_share = body.fall_share()
+	var mover: Mover = body.mover
+	_moving = mover != null and mover.is_moving()
+	_dashing = mover != null and mover.is_dashing()
+	_move_direction = mover.move_direction() if mover != null else Vector2.ZERO
+	_airborne = body.is_airborne()
+	_air_height = body.air_height()
+	_foot_radius = body.footprint.radius if body.footprint != null else -1.0
+	var life: Health = body.health
+	_health = life.health if life != null else 0.0
+	_max_health = life.max_health if life != null else 0.0
+	_protect_left = life.protect_left() if life != null else 0.0
+	var caster: Caster = body.caster
+	if caster != null:
+		_staff_current = caster.current
+		_staff = caster.staff_of(_staff_current)
+		_mana = caster.mana_of(_staff_current)
+		_max_mana = caster.max_mana_of(_staff_current)
+	else:
+		_staff_current = 0
+		_staff = null
+		_mana = 0.0
+		_max_mana = 0.0
+	_reach = body.reach()
+	_aim_pivot = body.aim_pivot()
+	_muzzle = _aim_pivot + _aim * _reach
+	var driver: ActorController = body.controller
+	_telegraphing = driver != null and driver.is_telegraphing()
+	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
+	_transitioning = driver != null and driver.is_transitioning()
+	var held: Possession = body.possessed_by
+	_possessed = held != null
+	_possess_left = held.left if held != null else 0.0
+	_possess_seconds = held.seconds if held != null else 0.0
+	_possess_bars = _bars_now()
+	_phase = body.phases.current if body.phases != null else -1

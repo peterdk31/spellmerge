@@ -204,7 +204,7 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 		lit_rows = _light_item(item)
 		_line[key] = line
 		_lit[key] = lit_rows
-	var size: float = maxf(absf(body.size), 0.01)
+	var size: float = maxf(absf(body.seen.size), 0.01)
 	var bottom: float = body_bottom(body)
 	var rows: int = roundi(height_of(body, key) + bottom)
 	var at: Vector3 = timings(style)
@@ -255,7 +255,7 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 				hashed = (hashed * 31 + row + 1) & 0x7fffffff
 	var width: int = 0
 	if lit >= 0:
-		var full: int = maxi(roundi(body.wall_radius()), 2)
+		var full: int = maxi(roundi(body.seen.wall_radius()), 2)
 		width = line_width(2 * full + 1, frame, at.x)
 		if width > 0:
 			var left: float = float(-full) + floorf(float(2 * full + 1 - width) / 2.0)

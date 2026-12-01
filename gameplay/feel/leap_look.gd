@@ -45,10 +45,11 @@ func step(actor_table: ActorsScript) -> void:
 		var count: int = table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(_ids[n]) as Actor
-			if body == null or not body.is_airborne() or not body.is_inside_tree():
+			# The jump as the body's view row has it (`Actor.seen`, perf plan T4-10d).
+			if body == null or not body.seen.is_airborne() or not body.is_inside_tree():
 				continue
 			up += 1
-			var height: float = roundf(body.air_height())
+			var height: float = roundf(body.seen.air_height())
 			_drawn[body.get_instance_id()] = height
 			_lift(body, height)
 	if _drawn.size() > up:
@@ -70,7 +71,7 @@ func drawn() -> int:
 ## y-sort orders by its own place), and its own drawn shadows (`LightSpot.DRAWN_SHADOW`, found as its
 ## jump starts) left on the floor, smaller the higher it is.
 func _lift(body: Actor, height: float) -> void:
-	SpawnMotionScript.shift_parts(body, Vector2(0.0, -height / maxf(absf(body.size), 0.01)))
+	SpawnMotionScript.shift_parts(body, Vector2(0.0, -height / maxf(absf(body.seen.size), 0.01)))
 	var key: int = body.get_instance_id()
 	if not _shadows.has(key):
 		var found: Array[Node2D] = []
@@ -100,7 +101,7 @@ static func _find_shadows(node: Node, out: Array[Node2D]) -> void:
 func _put_back() -> void:
 	for key: int in _drawn.keys():
 		var body := instance_from_id(key) as Actor
-		if body != null and body.is_airborne() and body.is_inside_tree():
+		if body != null and body.seen.is_airborne() and body.is_inside_tree():
 			continue
 		if body != null and body.is_inside_tree():
 			_lift(body, 0.0)

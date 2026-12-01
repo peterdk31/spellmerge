@@ -127,7 +127,7 @@ static func height_from(body: Actor, top_of_size: float) -> float:
 	var top: float = top_of_size
 	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 	if sprite != null:
-		top = maxf(top, -(sprite.position.y + sprite.get_rect().position.y * absf(sprite.scale.y)) * absf(body.size))
+		top = maxf(top, -(sprite.position.y + sprite.get_rect().position.y * absf(sprite.scale.y)) * absf(body.seen.size))
 	return maxf(ceilf(top + HEIGHT_MARGIN), MIN_HEIGHT)
 
 
@@ -137,7 +137,7 @@ static func body_bottom(body: Actor) -> float:
 	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 	if sprite == null:
 		return 0.0
-	return maxf(ceilf((sprite.position.y + sprite.get_rect().end.y * absf(sprite.scale.y)) * absf(body.size)), 0.0)
+	return maxf(ceilf((sprite.position.y + sprite.get_rect().end.y * absf(sprite.scale.y)) * absf(body.seen.size)), 0.0)
 
 
 ## `body`'s `body_height`, its `size_top` as kept for `key` (its instance id): worked out the first
@@ -147,11 +147,11 @@ func height_of(body: Actor, key: int) -> float:
 
 
 func size_top_of(body: Actor, key: int) -> float:
-	if _size_top_measured_at.get(key, NAN) == body.size:
+	if _size_top_measured_at.get(key, NAN) == body.seen.size:
 		return _size_top[key]
 	var top: float = size_top(body)
 	_size_top[key] = top
-	_size_top_measured_at[key] = body.size
+	_size_top_measured_at[key] = body.seen.size
 	return top
 
 

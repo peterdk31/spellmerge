@@ -61,8 +61,9 @@ func step(actor_table: ActorsScript) -> void:
 			var body := table.node_of(home) as Actor
 			if body == null or not body.is_inside_tree():
 				continue
-			var lift: float = TOP - (OVER_RING if body.possessed_by != null else 0.0)
-			var at: Vector2 = (body.global_position + Vector2(0.0, lift * body.size)).round()
+			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
+			var lift: float = TOP - (OVER_RING if body.seen.is_possessed() else 0.0)
+			var at: Vector2 = (body.global_position + Vector2(0.0, lift * body.seen.size)).round()
 			var filled: int = health_pixels(body)
 			if count >= before or _seat[count] != seat or _at[count] != at or _filled[count] != filled:
 				changed = true
@@ -76,9 +77,9 @@ func step(actor_table: ActorsScript) -> void:
 
 ## The filled pixels of `body`'s bar (0 to BAR_WIDTH); a hurt wizard shows at least one until 0.
 static func health_pixels(body: Actor) -> int:
-	if body == null or body.health == null or body.health.max_health <= 0.0:
+	if body == null or body.seen.max_health <= 0.0:
 		return 0
-	var share: float = body.health.health / body.health.max_health
+	var share: float = body.seen.health / body.seen.max_health
 	if share <= 0.0:
 		return 0
 	return clampi(floori(share * float(BAR_WIDTH)), 1, BAR_WIDTH)

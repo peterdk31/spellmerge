@@ -1,7 +1,8 @@
 class_name ActorLook
 extends Node2D
 ## The base of an actor's looks (actors G4, docs/milestones/M2-actors.md, "The components"): the
-## wizard's (gameplay/player, G7) and a creature's (gameplay/ai, G6). A look reads the actor and
+## wizard's (gameplay/player, G7) and a creature's (gameplay/ai, G6). A look reads the actor's view
+## row (`seen`, `Actor.seen`: perf plan T4-10d, gameplay/actor/README.md, "A body's view row") and
 ## draws it; it changes nothing the game plays by. The actor calls `setup` once in its `_ready`,
 ## `step` last in every step, after the body's velocity is set, and `sync` after a snapshot gave
 ## the body its state back; a look has no process callback of its own. A still body is never
@@ -33,8 +34,13 @@ const UNREAD: Vector2 = Vector2.INF
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-## The actor this look draws (set by `setup`).
+## The actor this look draws (set by `setup`), and its view row (`Actor.seen`, gameplay/actor/
+## body_view.gd; perf plan T4-10d): a look reads the row (`seen.aim`, `seen.is_downed()`), never the
+## body's own members or its components, which a tick may be writing as the frame is drawn. Of the
+## body itself it reads what no step writes (its id, its services, its data, its ramp, the points of
+## its art) and its node (where it is drawn).
 var actor: Actor = null
+var seen: BodyView = null
 ## The body's material while its animation glows (made the first time), and whether the body is
 ## stretched by its animation (to put its scale back once when it ends).
 var _glow_material: ShaderMaterial = null
@@ -53,6 +59,7 @@ var _pose_row: int = 0
 
 func setup(owner_actor: Actor) -> void:
 	actor = owner_actor
+	seen = owner_actor.seen if owner_actor != null else null
 
 
 ## Show the actor as it is now, after a snapshot gave it its state back: what the look follows from
@@ -80,7 +87,7 @@ func pose_dir() -> Vector2:
 	if actor.spells != _poses_of:
 		_poses_of = actor.spells
 		_poses = actor.spells.poses()
-	if _poses == null or actor.is_down():
+	if _poses == null or seen.is_down():
 		return Vector2.ZERO
 	var row: int = _poses.look_row(actor.id)
 	if row < 0:

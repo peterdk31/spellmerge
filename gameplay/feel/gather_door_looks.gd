@@ -103,7 +103,7 @@ func see(actor_table: ActorsScript) -> void:
 		var body := table.node_of(id) as Node2D
 		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 			continue
-		if body is Actor and ((body as Actor).is_downed() or (body as Actor).is_dying()):
+		if body is Actor and ((body as Actor).seen.is_downed() or (body as Actor).seen.is_dying()):
 			continue
 		_standing_ramps[_seen] = clampi(table.ramp_of(id), 0, ActorsScript.SEATS - 1)
 		_standing_at[_seen] = body.global_position

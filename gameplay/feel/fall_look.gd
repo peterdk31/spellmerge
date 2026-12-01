@@ -62,16 +62,23 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 	var falling: int = 0
 	if table != null:
 		var count: int = table.open_ids(_ids)
+		# The table's flags first (`Actors.FLAG_FALLING`, as current as a body's row): a frame with
+		# nobody falling asks no body. Only a short cut: the body writes its flags wherever its fall
+		# starts or ends (`Actor.write_row`), and its row is asked after.
+		var flags: PackedByteArray = table.body_flags
 		for n in count:
+			if flags[_ids[n]] & ActorsScript.FLAG_FALLING == 0:
+				continue
 			var body := table.node_of(_ids[n]) as Actor
-			if body == null or not body.is_falling():
+			# The fall as the body's view row has it (`Actor.seen`, perf plan T4-10d).
+			if body == null or not body.seen.is_falling():
 				continue
 			falling += 1
 			var key: int = body.get_instance_id()
 			if not _drawn.has(key):
 				_drawn[key] = body.modulate
-			var share: float = body.fall_share()
-			body.scale = scale_at(body.size, share)
+			var share: float = body.seen.fall_share()
+			body.scale = scale_at(body.seen.size, share)
 			body.modulate = tint_at(_drawn[key], share)
 			if throw.is_valid() and real_delta > 0.0:
 				_owed += MOTES_PER_SECOND * real_delta
@@ -87,10 +94,10 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 func _put_back() -> void:
 	for key: int in _drawn.keys():
 		var body := instance_from_id(key) as Actor
-		if body != null and body.is_falling():
+		if body != null and body.seen.is_falling():
 			continue
 		if body != null:
-			body.scale = Vector2.ONE * body.size
+			body.scale = Vector2.ONE * body.seen.size
 			body.modulate = _drawn[key]
 		_drawn.erase(key)
 

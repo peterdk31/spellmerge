@@ -63,6 +63,29 @@ func test_a_scenes_own_is_used_not_doubled() -> void:
 	check_equal(_shown[0][7], 2.0, "its size")
 
 
+func test_a_hit_in_a_tick_is_told_after_its_steps_as_it_was_when_it_landed() -> void:
+	# Perf plan T4-9b: the look hears its actor as a view (`ViewLater`), so its number is told
+	# after the tick's steps, from where the actor stood and as it was (spared or not) as the hit
+	# landed, however the steps went on.
+	var body: Actor = _world.actor(Vector2(40.0, 60.0), [&"health", &"hurtbox"])
+	_world.combat.hit(3, body, 7.5)
+	var at_once: Array = _shown[0]
+	_shown.clear()
+	ViewLater.holding = true
+	_world.combat.hit(3, body, 7.5)
+	check_equal(_shown.size(), 0, "nothing told in the steps")
+	Actor.set_place_of(body, Vector2(400.0, 300.0))
+	body.health.invincible = true
+	ViewLater.run()
+	check_equal(_shown, [at_once], "told after them, from where it stood and as it was then")
+	_shown.clear()
+	ViewLater.holding = true
+	var kept: int = ViewLater.kept_total
+	body.healed.emit(3, 0.0)
+	check_equal(ViewLater.kept_total, kept, "a heal of nothing keeps no call")
+	ViewLater.run()
+
+
 func test_a_hit_is_told_from_above_the_hurt_circle() -> void:
 	var body: Actor = _world.actor(Vector2(40.0, 60.0), [&"health", &"hurtbox"])
 	_world.combat.hit(3, body, 7.5)

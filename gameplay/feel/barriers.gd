@@ -178,13 +178,13 @@ func _set_charges(s: int, charges: int, struck: Vector2, way: Vector2, source: i
 
 ## A shot's shield stopped another (`shot_blocked` naming the shielded `shot`, its charge spent):
 ## its shell loses that charge's share where the blocked shot was (`at`), all of it on the last.
-func shot_blocked(shot: int, at: Vector2, projectiles: ProjectileManagerScript, pool: MotesScript) -> void:
-	if shot < 0 or projectiles == null:
+## `seq` is the shielded shot's and `left` the charges it had left, both as the event was sent.
+func shot_blocked(shot: int, at: Vector2, seq: int, left: int, pool: MotesScript) -> void:
+	if shot < 0:
 		return
 	var s: int = _shell_by.get(-(shot + 2), -1) as int
-	if s < 0 or _seq[s] != projectiles.get_seq_of(shot):
+	if s < 0 or _seq[s] != seq:
 		return
-	var left: int = projectiles.get_shield_of(shot)
 	var way: Vector2 = (_centre[s] - at).normalized() if _centre[s].is_finite() and at.is_finite() else Vector2.ZERO
 	if way == Vector2.ZERO:
 		way = Vector2.DOWN

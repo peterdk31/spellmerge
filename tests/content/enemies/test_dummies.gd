@@ -137,6 +137,18 @@ func test_statuses_and_reactions_show() -> void:
 	check(_look(dummy).status_text().contains("Shatter!"), "a reaction on it is named")
 	events.emit_signal("reaction_triggered", 0, &"thaw", Vector2(400.0, 400.0), -1)
 	check(not _look(dummy).status_text().contains("Thaw"), "a reaction elsewhere is not")
+	# In a tick the label hears as a view (perf plan T4-9b): after the steps, and by where the
+	# dummy stood as the reaction was sent.
+	ViewLater.holding = true
+	var kept: int = ViewLater.waiting()
+	events.emit_signal("reaction_triggered", 0, &"rift", Vector2(400.0, 400.0), -1)
+	# (Any other view's call for it, Feel's, is kept either way.)
+	var elsewhere: int = ViewLater.waiting() - kept
+	events.emit_signal("reaction_triggered", 0, &"flare", dummy.position + dummy.body_offset, -1)
+	check_equal(ViewLater.waiting() - kept - elsewhere, elsewhere + 1, "the label keeps a call for a reaction on it, none for one elsewhere")
+	check(not _look(dummy).status_text().contains("Flare"), "one on it waits for the steps' end")
+	ViewLater.run()
+	check(_look(dummy).status_text().contains("Flare!"), "and is named after them")
 	dummy.step(DummyLook.REACTION_TIME + 0.1 + _held_seconds(dummy))
 	check(not _look(dummy).status_text().contains("Shatter"), "the reaction's name goes after a while")
 

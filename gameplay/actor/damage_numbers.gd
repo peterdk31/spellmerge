@@ -8,7 +8,9 @@ extends ActorLook
 ## It holds no labels and draws nothing itself. It hears its own actor's hits (`Actor.damaged`, and
 ## `Actor.healed` when `heals`) and tells each to the one drawer of every actor's numbers in Feel
 ## (`damage_number_shown` on the bus), with where the number starts and how it moves: its numbers
-## are data here. An actor never hit costs only the node; the actor never steps it.
+## are data here. An actor never hit costs only the node; the actor never steps it. It hears as a
+## view (`ViewLater.hear_at`, perf plan T4-9b): a hit in a tick is told after the tick's steps, from
+## where the actor stood and as it was (its id, spared or not) as the hit landed.
 ##
 ## A hit that took nothing (the actor is invincible: one of the hub's props) is told as spared, so
 ## a test there still reads what it would have done. View only, as every look.
@@ -29,10 +31,9 @@ const EventsScript := preload("res://core/events/events.gd")
 
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
-	if not actor.damaged.is_connected(_on_damaged):
-		actor.damaged.connect(_on_damaged)
-	if not actor.healed.is_connected(_on_healed):
-		actor.healed.connect(_on_healed)
+	# As a view (`ViewLater`): told after the tick's steps, with what is true as the hit lands.
+	ViewLater.hear_at(actor.damaged, _on_damaged, _damaged_moment)
+	ViewLater.hear_at(actor.healed, _on_healed, _healed_moment)
 
 
 ## Where this actor's numbers start now, in world pixels: `lift` above the top of its hurt shape,
@@ -45,17 +46,32 @@ func start_position() -> Vector2:
 	return Actor.place_of(actor) + Vector2(hurtbox.offset.x, top - lift)
 
 
-func _on_damaged(_by: int, amount: float, element: StringName) -> void:
+## The moment of the actor's `damaged` (`ViewLater.hear_at`, read as the hit lands: the actor
+## moves on, and may leave play, before a kept call is made): its id, where its number starts, and
+## whether the hit was spared. Null (no number) for a hit of nothing.
+func _damaged_moment(args: Array) -> Variant:
+	if (args[1] as float) <= 0.0 or actor.events == null:
+		return null
 	var spared: bool = actor.health != null and actor.health.invincible
-	_tell(amount, element, EventsScript.NUMBER_SPARED if spared else EventsScript.NUMBER_HIT)
+	return [actor.id, start_position(), EventsScript.NUMBER_SPARED if spared else EventsScript.NUMBER_HIT]
 
 
-func _on_healed(_by: int, amount: float) -> void:
-	if heals:
-		_tell(amount, &"", EventsScript.NUMBER_HEAL)
+## The moment of the actor's `healed`: its id and where its number starts. Null for a look that
+## shows no heals, and a heal of nothing.
+func _healed_moment(args: Array) -> Variant:
+	if not heals or (args[1] as float) <= 0.0 or actor.events == null:
+		return null
+	return [actor.id, start_position()]
 
 
-func _tell(amount: float, element: StringName, kind: StringName) -> void:
-	if amount <= 0.0 or actor.events == null:
-		return
-	actor.events.damage_number_shown.emit(actor.id, start_position(), amount, element, kind, rise, seconds, text_size)
+func _on_damaged(_by: int, amount: float, element: StringName, id: int, at: Vector2, kind: StringName) -> void:
+	_tell(id, at, amount, element, kind)
+
+
+func _on_healed(_by: int, amount: float, id: int, at: Vector2) -> void:
+	_tell(id, at, amount, &"", EventsScript.NUMBER_HEAL)
+
+
+func _tell(id: int, at: Vector2, amount: float, element: StringName, kind: StringName) -> void:
+	if actor.events != null and is_instance_valid(actor.events):
+		actor.events.damage_number_shown.emit(id, at, amount, element, kind, rise, seconds, text_size)

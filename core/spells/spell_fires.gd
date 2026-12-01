@@ -48,6 +48,7 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	launch.echoed = false
 	launch.again = false
 	launch.wound = false
+	launch.landing = false
 	launch.fall_floor = INF
 	launch.seed = hash(Vector3i(rt._scatter_key, roundi(wait * 1000.0), 0 if group != null else 1))
 	launch.due = _clock + maxf(wait, 0.0)
@@ -77,10 +78,14 @@ func _run_pending() -> void:
 	var i: int = 0
 	while i < _pending.size():
 		var launch: Runtime.PendingLaunch = _pending[i]
-		if launch.due > _clock or launch.cost > 0:
+		if launch.due > _clock or launch.cost > 0 or _held(launch):
 			i += 1
 			continue
 		_pending.remove_at(i)
+		if launch.landing and _body_gone(launch):
+			# Its body went down or left before it landed: what waited for the landing ends with it.
+			_end_launch(launch)
+			continue
 		if launch.caster == Runtime.CASTER_BODY and _current[launch.actor * SpellLimits.STAFFS + launch.staff] != launch.generation:
 			_release_launch(launch)
 			continue
@@ -129,6 +134,33 @@ func _run_pending() -> void:
 		_job_launches._cast_done()
 		if keeps:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
+
+
+## True while the waiting `launch` is held by its body's jump: a body in the air casts nothing until
+## it lands (`Runtime.body_in_air`; the owner, 2026-12-01), so what it would launch itself (its
+## payload, its cast's later firing, its held carrier's repeat) stays in the queue, in order, and
+## leaves once it is down again, from where it is then (`_moved_origin`). A fall whose hole is open
+## (Skyfall) is in the world already and falls on.
+func _held(launch: Runtime.PendingLaunch) -> bool:
+	if is_finite(launch.fall_floor):
+		return false
+	var body: int = Runtime.body_of(launch.caster, launch.actor)
+	return body >= 0 and rt.body_in_air(body)
+
+
+## True when the body that fired the waiting `launch` is in play no more (down, dying or gone).
+func _body_gone(launch: Runtime.PendingLaunch) -> bool:
+	var table: Runtime.ActorsScript = rt._actor_table()
+	return table != null and table.out_of_play(Runtime.body_of(launch.caster, launch.actor))
+
+
+## The waiting `launch`, taken off the queue, never fires: it lets go of the build it kept.
+func _end_launch(launch: Runtime.PendingLaunch) -> void:
+	var keeps: bool = launch.caster != Runtime.CASTER_BODY
+	var tag: int = SpellTag.make(launch.actor, launch.staff, 0, launch.generation)
+	_release_launch(launch)
+	if keeps:
+		_job_generations._generation_gone(tag)
 
 
 ## Where the waiting `launch` starts now: a body's launch as far from where it was scheduled as
@@ -295,9 +327,19 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 		rt._caster = saved_wind
 		rt._caster_seq = saved_wind_seq
 		return
+	var seq: int = projectiles.get_seq_of(caster) if caster >= 0 else 0
+	var body: int = Runtime.body_of(caster, actor)
+	if body >= 0 and rt.body_in_air(body):
+		# A body in the air casts nothing (the owner, 2026-12-01): its payload waits for the landing in
+		# the queue the budget's waits use, oldest first, and fires then as now, from where its body is.
+		_job_launches._cast_as(caster, seq)
+		var held: Runtime.PendingLaunch = _delay(0.0, group, null, actor, staff, generation, at, heading, source, true)
+		held.wound = true
+		held.landing = true
+		_job_launches._cast_done()
+		return
 	var cost: int = _job_launches._shots_of(group)
 	var budget: int = rt._budget(actor)
-	var seq: int = projectiles.get_seq_of(caster) if caster >= 0 else 0
 	if _fires_used[budget] > 0 and _fires_used[budget] + cost > fire_shots_per_step:
 		_job_launches._cast_as(_job_launches._live_caster(caster, seq), seq)
 		var launch: Runtime.PendingLaunch = _delay(0.0, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0)
@@ -334,7 +376,7 @@ func _run_waiting_fires() -> void:
 			i += 1
 			continue
 		var budget: int = rt._budget(launch.actor)
-		if _fires_used[budget] > 0 and _fires_used[budget] + launch.cost > fire_shots_per_step:
+		if (_fires_used[budget] > 0 and _fires_used[budget] + launch.cost > fire_shots_per_step) or _held(launch):
 			i += 1
 			continue
 		_pending.remove_at(i)

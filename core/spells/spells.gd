@@ -197,6 +197,9 @@ class PendingLaunch:
 	## Skyfall: a single `spell` that falls from its hole at `origin` onto this floor line (`Skyfall`);
 	## INF for any other launch.
 	var fall_floor: float = INF
+	## A payload its body fired while a jump had it in the air (`SpellFires._fire`): it waits for the
+	## landing, and ends with its body if that goes down or leaves first (`SpellFires._held`).
+	var landing: bool = false
 
 
 ## What `cast` returns when the spell did not fire (cooling down, too little mana, no spell).
@@ -1776,6 +1779,18 @@ func _body_node(body: int) -> Node:
 		return null
 	var table: ActorsScript = _actor_table()
 	return table.node_of(body) if table != null else null
+
+
+## True while a jump has the body of the actor `body` in the air (its row of the body table,
+## `Actors.FLAG_AIR`, which its body writes: `Actor.air_changed`). The one rule of a body in the air
+## (the owner, 2026-12-01; docs/CARRIERS.md, "A body in the air casts nothing"): it casts nothing until
+## it lands. Its staffs refuse a cast and are not ready (`cast_staff`, `press_staff`, `cast_ready`), a
+## cast it wound up waits (`SpellCasts._release_winds`), and what it would launch itself, a payload
+## or a cast's later firing, waits in the queue (`SpellFires._fire`, `_held`). Whatever lifts a body
+## gets it by that flag; no card or carrier is named.
+func body_in_air(body: int) -> bool:
+	var table: ActorsScript = _actor_table()
+	return table != null and table.in_air(body)
 
 
 ## The actor table: the injected one, else the projectile manager's (its own or the `Actors`

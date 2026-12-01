@@ -75,12 +75,15 @@ const RAMP_ENEMY: int = 4
 ## (an open id with no body has none, so a kernel skips it); FLAG_DOWN: out of play to everything
 ## that asks (`Actor.is_down`: downed, falling or spawning in); FLAG_DYING: it died this tick
 ## (`Actor.is_dying`); FLAG_SPAWNING and FLAG_FALLING: the two downs a kernel tells apart (it does
-## not walk while it spawns in; it is out of the move while it falls).
+## not walk while it spawns in; it is out of the move while it falls). FLAG_AIR: a jump has it in the
+## air (`Actor.is_airborne`, its Mover's moves, the state): what core/spells asks before a body casts
+## (a body in the air casts nothing until it lands; the owner, 2026-12-01).
 const FLAG_BODY: int = 1
 const FLAG_DOWN: int = 2
 const FLAG_DYING: int = 4
 const FLAG_SPAWNING: int = 8
 const FLAG_FALLING: int = 16
+const FLAG_AIR: int = 32
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the node of each id,
 ## kept by its instance id: a lookup from the id (`node_of`), set again by each body as it opens
@@ -658,6 +661,18 @@ func _empty_row(id: int) -> void:
 	velocities[id] = Vector2.ZERO
 	radii[id] = 0.0
 	body_flags[id] = 0
+
+
+## True while a jump has the body of the actor `id` in the air (`FLAG_AIR`, its row as its body wrote
+## it last: on every change, `Actor.air_changed`). False for an id with no body.
+func in_air(id: int) -> bool:
+	return id >= 0 and id < ACTORS and body_flags[id] & FLAG_AIR != 0
+
+
+## True when the actor `id` has no body in play: none wrote its row (closed, or never there), or it
+## is down or dying (`FLAG_DOWN`, `FLAG_DYING`).
+func out_of_play(id: int) -> bool:
+	return id < 0 or id >= ACTORS or body_flags[id] & FLAG_BODY == 0 or body_flags[id] & (FLAG_DOWN | FLAG_DYING) != 0
 
 
 ## Seats `id` at `seat` (NONE, or anything outside 0-3, unseats it); whoever held that seat

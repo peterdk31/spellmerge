@@ -59,7 +59,8 @@ const MINION: int = 1 << 13
 ## (`CastSense.opens`); orbit and spill do nothing on it.
 const GATE: int = 1 << 14
 ## What it moves is in the air while it lasts (a leap): nothing hurts or meets its caster then, so
-## `on hurt` hears nothing on it.
+## `on hurt` hears nothing on it; and a body in the air casts nothing until it lands (the owner,
+## 2026-12-01), so `on any cast` hears nothing on it either.
 const AIRBORNE: int = 1 << 15
 
 ## Every tag.

@@ -92,9 +92,15 @@ func ready_staff(actor: int, slot: int) -> void:
 ## `walk` is the way the caster's body walks (zero when it stands): a move it casts itself (a dash,
 ## a teleport: `CarrierTraits.MOVEMENT`) takes that way in place of `direction` (`CarrierMove`; staffs A6a, kept
 ## by the owner in R4 F1, teleport too since 2026-11-08).
+##
+## A body in the air casts nothing (`Runtime.body_in_air`; the owner, 2026-12-01): its cast is
+## refused as one still in its delay is, nothing paid and the staff left on that card. Its Caster
+## keeps the press and makes it once the body has landed (`Caster.cast`).
 func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	var _clock: float = rt._clock
 	if rt.projectiles == null or not _in_range(actor, staff) or not origin.is_finite():
+		return Runtime.REFUSED
+	if rt.body_in_air(actor):
 		return Runtime.REFUSED
 	if not direction.is_finite() or direction.is_zero_approx():
 		return Runtime.REFUSED
@@ -208,16 +214,22 @@ func _wind_pose(actor: int, staff: int, cast: CompiledCast, aim: Vector2, wind_u
 
 ## The casts whose wind-up is over leave now, from where their caster holds the staff and along
 ## where it aims (`set_aim`; where it was pressed when that is not known), and their mana is paid.
-## One that cannot leave (every shot inside a wall) frees its staff and costs nothing.
+## One that cannot leave (every shot inside a wall) frees its staff and costs nothing. One whose body
+## a jump has in the air waits there, wound up, and leaves at the first step its body is down again.
 func _release_winds() -> void:
 	var _clock: float = rt._clock
 	for index in rt._cooldown_rows:
 		if _wind_due[index] > _clock:
 			continue
+		var actor: int = floori(float(index) / SpellLimits.STAFFS)
+		if rt.body_in_air(actor):
+			# A body in the air casts nothing: its wind-up runs out up there, and the cast leaves once
+			# it has landed (still winding until then, so its telegraph stays and nothing else casts
+			# from that staff).
+			continue
 		_wind_due[index] = INF
 		rt._winding -= 1
 		_cooldown[index] = 0.0
-		var actor: int = floori(float(index) / SpellLimits.STAFFS)
 		var staff: int = index % SpellLimits.STAFFS
 		var compiled: CompiledStaff = _installed[index]
 		if compiled == null or compiled.is_empty():
@@ -279,7 +291,8 @@ func _after_cast(index: int, compiled: CompiledStaff, cast: CompiledCast) -> voi
 
 ## A new press of this actor's staff (not a held button's repeat: the caller tells them apart, as
 ## for a `hold`'s switch-off): its live `on recast` carriers go off (`recast_staff`), then it casts
-## (`cast_staff`, whose return this is), so the carrier this press casts is not one of them.
+## (`cast_staff`, whose return this is), so the carrier this press casts is not one of them. In the
+## air as on a busy staff: the press is the detonation, and the cast is refused (`cast_staff`).
 func press_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	rt.recast_staff(actor, staff)
 	if _in_range(actor, staff):
@@ -438,13 +451,14 @@ func next_cast_mana(actor: int, staff: int, mana: float = INF) -> float:
 ## True when a cast of this actor's staff can leave within `within` seconds with `mana` (that
 ## staff's pool): its delay is no longer than that, and `mana` less what the staff's sustained
 ## carriers hold (`reserved_mana`) pays a cast before the cycle's end (the ones it cannot pay are
-## skipped; docs/milestones/cast-timing.md). False with no build. One call for what an enemy's AI
+## skipped; docs/milestones/cast-timing.md). False with no build, and while a jump has its body in
+## the air (it casts nothing until it lands, `cast_staff`). One call for what an enemy's AI
 ## asks every step while its target is in reach (performance pass, 2026-10-28).
 func cast_ready(actor: int, staff: int, within: float, mana: float) -> bool:
 	if not _in_range(actor, staff):
 		return false
 	var index: int = actor * SpellLimits.STAFFS + staff
-	if _cooldown[index] > within:
+	if _cooldown[index] > within or rt.body_in_air(actor):
 		return false
 	var compiled: CompiledStaff = _installed[index]
 	if compiled == null or compiled.is_empty():

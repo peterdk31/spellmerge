@@ -61,7 +61,11 @@ func _expected(event: int, carrier: StringName) -> bool:
 		E.HURT:
 			# Nor on a leap: in the air nothing hurts what it moves (`CarrierTraits.AIRBORNE`, owner 2026-11-30).
 			return not AT_ONCE.has(carrier) and carrier != &"leap"
-		E.TIMER, E.RECAST, E.NEAR, E.ANY_CAST:
+		E.ANY_CAST:
+			# Nor on a leap: a body in the air casts nothing until it lands (owner, 2026-12-01), so no
+			# cast of its caster leaves while a leap lasts.
+			return not AT_ONCE.has(carrier) and carrier != &"leap"
+		E.TIMER, E.RECAST, E.NEAR:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
 			# Wherever a shield or deflect runs: not on a familiar (a decoy has a barrier), nor a

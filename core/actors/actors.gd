@@ -40,6 +40,11 @@ extends Node
 ##   and `body_flags` follow the nodes (DERIVED). When they are current: see "The body table" in
 ##   core/actors/README.md.
 ##
+## - The views' copy (perf plan T4-10c): `view` (core/actors/actors_view.gd) is what the drawn frame
+##   reads of the table (Feel, the HUD, the frame's looks pass), never the table itself. Attached
+##   (today) it is the table's own arrays; detached (`detach_view`, for the tick's thread) a copy the
+##   tick's end fills (`hand_view`).
+##
 ## Packed arrays sized ACTORS, nothing allocated after start. An id outside the table or not
 ## open is safe everywhere: the questions answer NONE (`budget_of` SHARED, `node_of` null) and
 ## the changes do nothing. The bodies open their own ids (wizards, enemies that cast, the actor
@@ -82,7 +87,8 @@ const FLAG_FALLING: int = 16
 ## (equality only, never an identity: N5). The body table's radii and flags follow the bodies (C1):
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read"]
+## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"view"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -157,6 +163,10 @@ var parent_xforms: Array[Transform2D] = []
 ## a plain body, tests' stand-ins alone. A real game reads none (tests/core/test_tick_nodes_game.gd),
 ## so the tick reads no node's place.
 static var node_places_read: int = 0
+## What the views read of the table (perf plan T4-10c, core/actors/actors_view.gd): the drawn frame
+## asks it, never the table. Attached (today, and the web for good) its arrays are the table's own;
+## detached (`detach_view`) they are a copy, filled at each tick's end (`hand_view`).
+var view: ActorsView = null
 
 
 func _init() -> void:
@@ -183,6 +193,7 @@ func _init() -> void:
 	parent_xforms.resize(ACTORS)
 	parent_xforms.fill(Transform2D.IDENTITY)
 	clear()
+	view = ActorsView.new(self)
 
 
 ## Opens an actor and returns its id, the lowest free one, or NONE when every id is taken. A
@@ -408,6 +419,7 @@ func begin_run() -> void:
 		return
 	_births = 0
 	_birth.fill(0)
+	hand_view()
 
 
 ## The node of an actor (null to forget it). Only its instance id is kept.
@@ -598,6 +610,22 @@ func clear() -> void:
 	velocities.fill(Vector2.ZERO)
 	radii.fill(0.0)
 	body_flags.fill(0)
+	hand_view()
+
+
+## The views' copy holds the table as it is now (perf plan T4-10c): the Tick calls it at each
+## tick's end, after the steps and before the views hear what the tick told (`ViewLater.run`), and
+## the table itself where its ids change outside a tick's steps (`clear`, a run's start, a snapshot
+## restored). Nothing while the view is attached: it is the table's own arrays.
+func hand_view() -> void:
+	if view != null and view.detached:
+		view.copy_from(self)
+
+
+## The views read a copy of the table from now on (`ActorsView.detach`), filled by `hand_view`: for
+## a tick on a thread of its own (perf plan T4-11). Nothing in the game detaches yet.
+func detach_view() -> void:
+	view.detach()
 
 
 ## The body table's row of the open actor `id` (C1): its body's place, velocity, radius against the
@@ -619,6 +647,9 @@ func rebuild_derived() -> void:
 	for id in ACTORS:
 		if _open[id] == 0 and body_flags[id] != 0:
 			_empty_row(id)
+	# A restore set arrays of its own in place of the table's: the view reads those now.
+	view.link()
+	hand_view()
 
 
 func _empty_row(id: int) -> void:

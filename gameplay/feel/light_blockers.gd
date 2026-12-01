@@ -156,7 +156,9 @@ static func standing(rects: Array[Rect2]) -> Array[Rect2]:
 ## Once a frame at Feel's clock `now` (real seconds): the props that block light read from `table`
 ## (the actor table; null: none), their strengths eased, and the boxes written. Returns whether they
 ## changed since they were last handed over (then hand `boxes`, `bodies` and `count` on).
-func step(table: ActorsScript, now: float) -> bool:
+func step(actor_table: ActorsScript, now: float) -> bool:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
 	_last = now
 	var most: float = delta / FADE_SECONDS

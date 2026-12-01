@@ -125,7 +125,7 @@ func test_the_pass_draws_every_body_as_each_asking_did() -> void:
 			if is_instance_valid(body) and body.is_inside_tree():
 				body.step_looks_due(view, screen)
 		var n: int = after.actors.open_ids(ids)
-		Actor.step_all_looks(after.actors, ids, n, view)
+		Actor.step_all_looks(after.actors.view, ids, n, view)
 		var was: Array = _drawn(before)
 		var now: Array = _drawn(after)
 		check_equal(now.size(), was.size(), "frame %d: as many drawn nodes" % frame)

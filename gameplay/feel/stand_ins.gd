@@ -139,7 +139,9 @@ func _add() -> int:
 
 ## A free stand-in (a new one when every one is busy) made the stand-in `id` of `actor`'s body: its
 ## copy, in its colour, gone until it comes.
-func _take(id: int, actor: int, table: ActorsScript) -> int:
+func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var at: int = _ids.find(-1)
 	if at < 0:
 		at = _add()

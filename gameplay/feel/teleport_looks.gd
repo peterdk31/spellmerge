@@ -9,7 +9,7 @@ extends Node2D
 ## `SpawnLook` draws it built out of light), so neither end changes in one jump.
 ##
 ## A child of Feel, top level (world space), over the bodies; Feel steps it once a frame (`step`) and
-## hands it the actor table for the seat's colour. At most one column a seat; nothing is allocated
+## hands it the actor table's view for the seat's colour. At most one column a seat; nothing is allocated
 ## once made.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -28,8 +28,8 @@ var _at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Ve
 var _colour: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 var _look: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _clock: float = 0.0
-## The actor table, for the seat's colour (Feel's; null: white).
-var table: ActorsScript = null
+## The actor table's view (`Actors.view`), for the seat's colour (Feel's; null: white).
+var table: ActorsView = null
 
 
 func _ready() -> void:

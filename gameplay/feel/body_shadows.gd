@@ -259,7 +259,9 @@ func step(table: ActorsScript, now: float, view: Rect2, blockers: LightBlockersS
 
 ## As `step`, for the bodies within VIEW_MARGIN of any of the views' boxes `seen` (each view's own,
 ## not one box round them all; none: anywhere).
-func step_in(table: ActorsScript, now: float, seen: ViewBoxesScript, blockers: LightBlockersScript) -> void:
+func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, blockers: LightBlockersScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
 	_last = now
 	var most: float = LENGTH * delta / EASE_SECONDS

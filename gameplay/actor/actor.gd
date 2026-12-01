@@ -761,11 +761,12 @@ func step_looks_due(view: Viewport = null, screen: Rect2 = Rect2()) -> void:
 
 
 ## The frame's looks in one pass (perf plan F4; the Tick's `_process`, after the frame's ticks): of
-## the first `count` of `ids` (the actor table's open ids), the bodies in the tree whose looks are due
+## the first `count` of `ids` (the open ids of `table`, the actor table's view: the frame reads no
+## table, perf plan T4-10c), the bodies in the tree whose looks are due
 ## are found in one call (`looks_due`), their staff animations read in one more (their Spells'
 ## `StaffPoses.begin_looks`), and each due body's looks stepped once for its ticks since: as
 ## `step_looks_due` steps them, with `view` the Tick's viewport (null: each body asks the screen).
-static func step_all_looks(table: ActorsScript, ids: PackedInt32Array, count: int, view: Viewport) -> void:
+static func step_all_looks(table: ActorsView, ids: PackedInt32Array, count: int, view: Viewport) -> void:
 	if _due_ids.size() < count:
 		_due_ids.resize(count)
 		_due_seconds.resize(count)

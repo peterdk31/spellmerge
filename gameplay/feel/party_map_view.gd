@@ -602,7 +602,9 @@ func _level(room: int) -> int:
 	return _seen[room] if room >= 0 and room < _seen.size() else 0
 
 
-func _read_wizards(table: ActorsScript) -> void:
+func _read_wizards(actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	for seat in ActorsScript.SEATS:
 		_wizard_at[seat] = Vector2.INF
 		if table == null:

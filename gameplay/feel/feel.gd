@@ -794,7 +794,7 @@ var _cue_wind: int = -1
 ## `_moment_place` (what a flash following it sits from, `_place_now`), the anchor of the actor
 ## `_moment_caster` (where a cue's `stream` starts) and a wind-up lane's landing ring
 ## (`Spells.carrier_landing`). Unset (null, NONE, INF) outside such a call: then they are read as
-## they are now.
+## they are now, from the actor table's view.
 var _moment_body: Node2D = null
 var _moment_place: Vector2 = Vector2.INF
 var _moment_caster: int = ActorsScript.NONE
@@ -1876,11 +1876,18 @@ func _hat_ramp_of_id(id: int) -> int:
 
 
 ## Where the body `body` stands for a flash that follows it: as its event was sent, while a kept
-## call shows that event (`_moment_body`), else now (`Actor.place_of`).
+## call shows that event (`_moment_body`), else now (`_place_seen`).
 func _place_now(body: Node2D) -> Vector2:
 	if body == _moment_body and _moment_place.is_finite():
 		return _moment_place
-	return Actor.place_of(body)
+	return _place_seen(body)
+
+
+## Where the body `body` stands for the drawn frame: its row of the actor table's view
+## (`ActorsView.place_of`, perf plan T4-10c), its node's place with no table.
+func _place_seen(body: Node2D) -> Vector2:
+	var table: ActorsView = _actor_view()
+	return table.place_of(body) if table != null else body.global_position
 
 
 ## The actor table: `actors`, else the "Actors" autoload, kept once found while it is still in the
@@ -1898,15 +1905,24 @@ func _actor_table() -> ActorsScript:
 	return _auto_actors
 
 
+## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view
+## (`Actors.view`, core/actors/actors_view.gd), the table's own arrays or, with the tick on a thread
+## of its own, the copy the tick's end hands over. Only a moment (`ViewLater.hear_at`, made in the
+## tick's steps) reads the table itself (`_actor_table`).
+func _actor_view() -> ActorsView:
+	var table: ActorsScript = _actor_table()
+	return table.view if table != null else null
+
+
 ## The budget of `caster` (its seat, or SHARED: no actor too), for what Feel keeps per budget.
 func _budget_of(caster: int) -> int:
-	var table: ActorsScript = _actor_table()
+	var table: ActorsView = _actor_view()
 	return table.budget_of(caster) if table != null else ActorsScript.SHARED
 
 
 ## The ramp of `caster`'s spells (NONE for no actor: the enemy ramp).
 func _ramp_of(caster: int) -> int:
-	var table: ActorsScript = _actor_table()
+	var table: ActorsView = _actor_view()
 	return table.ramp_of(caster) if table != null else ActorsScript.NONE
 
 

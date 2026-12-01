@@ -78,7 +78,9 @@ func _init() -> void:
 ## Find the teammates in none of `views` (this machine's views: one picture, or the split
 ## screen's; `ScreenViews`): the wizards of the seats not in `seats_here` (a bit per seat played on
 ## this machine; 0: none get a marker). `clock` is Feel's, in real seconds.
-func step(table: ActorsScript, seats_here: int, views: ScreenViewsScript, clock: float) -> void:
+func step(actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, clock: float) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var before: int = count
 	count = 0
 	_clock = clock

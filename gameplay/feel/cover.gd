@@ -592,7 +592,9 @@ func _on_visibility_changed() -> void:
 
 ## The bodies of `table` nearest `focus`, at most `BODIES`, into `_near_at` (in the order found: by
 ## actor id, a nearer one taking the place of the farthest kept once they are full).
-func _find_bodies(table: ActorsScript, focus: Vector2) -> void:
+func _find_bodies(actor_table: ActorsScript, focus: Vector2) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	_near_count = 0
 	_found_box = NOWHERE
 	if table == null:

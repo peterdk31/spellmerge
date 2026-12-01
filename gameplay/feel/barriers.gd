@@ -197,7 +197,9 @@ func shot_blocked(shot: int, at: Vector2, seq: int, left: int, pool: MotesScript
 
 ## The guarded shots now: a shell for each shot with shield charges that has none yet (in its
 ## caster's ramp and its own colour and looks), its charges taken up when more were given.
-func _take_shots(projectiles: ProjectileManagerScript, table: ActorsScript, pool: MotesScript) -> void:
+func _take_shots(projectiles: ProjectileManagerScript, actor_table: ActorsScript, pool: MotesScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	for n in projectiles.guarded_count():
 		var slot: int = projectiles.guarded_slot(n)
 		var charges: int = projectiles.get_shield_of(slot)
@@ -467,12 +469,14 @@ func _shed(s: int, pool: MotesScript, kind: int) -> void:
 
 ## Where `actor`'s body is: its node's place (an Actor's raised by its body offset, the middle of its
 ## hurt circle), else its anchor; INF when it has neither.
-func _centre_of(actor: int, table: ActorsScript, projectiles: ProjectileManagerScript) -> Vector2:
+func _centre_of(actor: int, actor_table: ActorsScript, projectiles: ProjectileManagerScript) -> Vector2:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table != null:
 		var node: Node = table.node_of(actor)
 		if node is Actor:
 			var body: Actor = node as Actor
-			return Actor.place_of(body) + body.body_offset
+			return table.place_of(body) + body.body_offset
 		if node is Node2D:
 			return (node as Node2D).global_position
 	if projectiles != null:

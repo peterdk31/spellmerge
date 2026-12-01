@@ -46,7 +46,9 @@ func _ready() -> void:
 
 
 ## Find the wizards whose seat drives another body in `table`, and redraw when a bar changed.
-func step(table: ActorsScript) -> void:
+func step(actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var changed: bool = false
 	var before: int = count
 	count = 0

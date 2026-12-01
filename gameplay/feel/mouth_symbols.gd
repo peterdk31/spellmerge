@@ -214,7 +214,9 @@ func _settle_done() -> void:
 
 ## Whether one of this machine's wizards stands within SHOW_REACH of each mouth or on its bridge, and
 ## not inside the room it leads into (that tells nothing new); with none here, anyone's.
-func _see(table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	_near.fill(0)
 	if table == null:
 		return

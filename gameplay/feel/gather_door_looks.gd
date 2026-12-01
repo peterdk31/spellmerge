@@ -92,7 +92,9 @@ func _ready() -> void:
 
 ## The standing wizards now, from `table` (each seat's own body, not down; Feel's, once a frame):
 ## whose lamp is whose.
-func see(table: ActorsScript) -> void:
+func see(actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	_seen = 0
 	if table == null:
 		return

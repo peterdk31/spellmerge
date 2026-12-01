@@ -58,14 +58,16 @@ func _init() -> void:
 
 ## Write this frame's rows from `table` (the actor table; null: every light fades) at Feel's clock
 ## `now` (real seconds).
-func step(table: ActorsScript, now: float) -> void:
+func step(actor_table: ActorsScript, now: float) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
 	_last = now
 	var most: float = CARRIED_STRENGTH * delta / EASE_SECONDS
 	count = 0
 	for seat in ActorsScript.SEATS:
 		var want: float = 0.0
-		var body: Actor = _body_of(table, seat)
+		var body: Actor = _body_of(actor_table, seat)
 		var owner: int = body.id if body != null else ActorsScript.NONE
 		if body != null:
 			want = CARRIED_STRENGTH * (DOWNED_SHARE if body.is_downed() else 1.0) * (1.0 - body.fall_share())
@@ -87,7 +89,9 @@ func step(table: ActorsScript, now: float) -> void:
 
 ## The body seat `seat` drives (its own wizard, or the body it possesses: `shown_of_seat`) while it
 ## is drawn in a tree, else null.
-func _body_of(table: ActorsScript, seat: int) -> Actor:
+func _body_of(actor_table: ActorsScript, seat: int) -> Actor:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table == null:
 		return null
 	var id: int = table.shown_of_seat(seat)

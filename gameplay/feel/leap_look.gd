@@ -37,7 +37,9 @@ func _init() -> void:
 
 
 ## Draw every body of `table` in the air as high as it is, and put back the bodies that landed.
-func step(table: ActorsScript) -> void:
+func step(actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var up: int = 0
 	if table != null:
 		var count: int = table.open_ids(_ids)

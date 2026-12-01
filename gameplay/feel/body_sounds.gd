@@ -54,7 +54,9 @@ func room_entered(track: MusicTrack) -> void:
 
 
 ## `delta` real seconds on: the bodies of `table` looked at when due, and the music asked for.
-func step(delta: float, table: ActorsScript) -> void:
+func step(delta: float, actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	if audio == null:
 		return
 	_wait -= delta
@@ -70,7 +72,7 @@ func step(delta: float, table: ActorsScript) -> void:
 			if body == null or not is_instance_valid(body) or body.data == null:
 				continue
 			if body.phases != null:
-				_look_at_phase(id, body)
+				_look_at_phase(id, body, table)
 			if not found and body.data.music != null and not body.is_dying() and (not heard.is_valid() or bool(heard.call(body.global_position))):
 				found = true
 				track = body.data.music
@@ -99,7 +101,7 @@ static func phase_look(body: Actor, phase: int) -> PhaseLook:
 	return null
 
 
-func _look_at_phase(id: int, body: Actor) -> void:
+func _look_at_phase(id: int, body: Actor, table: ActorsView) -> void:
 	var phase: int = body.phases.current
 	var first: bool = _body[id] != body.get_instance_id()
 	if not first and _seen[id] == phase:
@@ -109,7 +111,7 @@ func _look_at_phase(id: int, body: Actor) -> void:
 	_seen[id] = phase
 	var look: PhaseLook = phase_look(body, phase)
 	if not first and phase > was and phase >= 0 and look != null and body.phases.list[phase].look == look and look.cue != &"" and play_cue.is_valid():
-		play_cue.call(look.cue, id, Actor.place_of(body), body)
+		play_cue.call(look.cue, id, table.place_of(body), body)
 	if held == null:
 		return
 	var sound: StringName = look.sound if look != null else &""
@@ -117,4 +119,4 @@ func _look_at_phase(id: int, body: Actor) -> void:
 		return
 	held.release(id, HeldSoundsScript.Until.PHASE)
 	if sound != &"":
-		held.hold(sound, HeldSoundsScript.Until.PHASE, id, phase, body, Actor.place_of(body), INF)
+		held.hold(sound, HeldSoundsScript.Until.PHASE, id, phase, body, table.place_of(body), INF)

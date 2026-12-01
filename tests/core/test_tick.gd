@@ -178,6 +178,27 @@ func test_a_tick_runs_the_areas_in_the_written_order() -> void:
 	check_equal(_tick.count, 1, "one tick counted")
 
 
+## The actor table's view is handed over at the same place (perf plan T4-10c, `Actors.hand_view`):
+## in a step a detached view still holds the last tick's end, and a kept call reads this tick's.
+func test_the_actor_tables_view_is_copied_after_the_steps_and_before_the_views_hear() -> void:
+	var id: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+	_actors.detach_view()
+	var seen: Array = []
+	var hear := func() -> void: seen.append(_actors.view.team_of(id))
+	ViewLater.hear(told, hear)
+	var step := func(_delta: float) -> void:
+		_actors.set_driver(id, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
+		seen.append(_actors.view.team_of(id))
+		told.emit()
+	_tick.add_area(&"Cover", _stand_in("Cover")).steps(&"Cover", step).fresh_because("a stand-in")
+	_tick.run(TickScript.DT)
+	check_equal(seen, [ActorsScript.TEAM_ENEMIES, ActorsScript.TEAM_WORLD], "in the step the view holds the last copy; the kept call, after the hand-over, reads this tick's")
+	_tick.sim.hold(1)
+	_actors.set_driver(id, ActorsScript.TEAM_WIZARDS, ActorsScript.NONE)
+	_tick.run(TickScript.DT)
+	check_equal(_actors.view.team_of(id), ActorsScript.TEAM_WORLD, "a held tick steps nothing and hands nothing over")
+
+
 ## An area hands the views what they read of it at each tick's end (`SimArea.hands_views`, perf
 ## plan T4-10): after every step, before the views hear what the tick told (`ViewLater.run`).
 func test_an_area_hands_the_views_their_copy_after_the_steps_and_before_they_hear() -> void:

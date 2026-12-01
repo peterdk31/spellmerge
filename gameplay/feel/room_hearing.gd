@@ -202,7 +202,9 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 ## Once a frame: the places this machine's wizards stand in (`table`'s bodies of the seats in
 ## `seats_here`, a bit a seat, 0 every seat) and those touching them are heard, on `grid` (null:
 ## everything is heard); the room the music follows is worked out again.
-func step(table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+func step(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	_grid = grid
 	var places: int = grid.places() if grid != null else 0
 	if places == 0:

@@ -75,8 +75,8 @@ var style_of: Callable = Callable():
 
 ## The open ids, scratch.
 var _ids: PackedInt32Array = PackedInt32Array()
-## The table `step` was last given (Feel's actor table), read again by `cut`.
-var _table: ActorsScript = null
+## The view of the table `step` was last given (Feel's actor table, `Actors.view`), read again by `cut`.
+var _table: ActorsView = null
 ## One of each motion, by name.
 var _motions: Dictionary[StringName, SpawnMotionScript] = {}
 ## The bodies drawn (by instance id), and the motion that drew each; and the bodies whose motion's
@@ -225,7 +225,9 @@ static func mark_radius(radius: float, share: float, style: SpawnStyle) -> int:
 ## Lay out every spawning body of `table`'s mark, and play each one's style's cue once as its motion
 ## starts, as far through its spawn as it is; the bodies themselves are drawn by `cut`, just before
 ## the frame is drawn. `real_delta` is the frame's real seconds (the cue's sound is spaced by them).
-func step(table: ActorsScript, real_delta: float) -> void:
+func step(actor_table: ActorsScript, real_delta: float) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	_table = table
 	_clock += real_delta
 	_marks = 0
@@ -259,7 +261,7 @@ func step(table: ActorsScript, real_delta: float) -> void:
 ## ends) is never drawn whole for a frame; tests call it by hand.
 func cut() -> void:
 	var spawning: int = 0
-	if _table != null and is_instance_valid(_table):
+	if _table != null and _table.alive():
 		var count: int = _table.open_ids(_ids)
 		for n in count:
 			var body := _table.node_of(_ids[n]) as Actor

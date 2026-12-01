@@ -9,7 +9,7 @@ extends RefCounted
 ## before it draws anything:
 ##
 ##     BORN     a shot began in `slot` at `at`: its tail starts there, from its `seq`'s own phase
-##     JUMP     the shot in `slot` jumped to `at` (a blink, an orbit's centre): no tail across the gap
+##     JUMP     the shot in `slot` jumped to `at` (a blink, a portal's pass, an orbit's centre): no tail across the gap
 ##     ENDED    the shot in `slot` ended in flight at `at`: its tail's last stretch is laid, with what
 ##              that reads of the shot told here (its slot may be another shot's by the frame)
 ##     RESTYLE  the shot in `slot` changed how it looks (a deflect, a body): drawn again from its batch
@@ -18,8 +18,11 @@ extends RefCounted
 ## ended between two frames, and a slot that held two shots between them, are laid as before.
 ##
 ## Sized once: `FIRST_ROWS` rows to start, doubled when more wait, never shrunk. A frame that never
-## comes (a headless run) is bounded by the manager: past MOST_HELD rows its step takes them itself
-## (`ProjectileManager.step`). Not state (core/sim/README.md): the manager's DERIVED `draw_log`.
+## comes (a headless run), or a storm of ticks between two frames, is bounded by the manager: past
+## MOST_HELD rows its step takes them itself (`ProjectileManager.step`), which is the drawing's work
+## done in the steps: only while the tick shares the drawing's thread. With a thread of its own the
+## log is handed over with the view's copy instead (perf plan T4-11). `clear` (the shots removed,
+## `ProjectileManager.clear`, never mid-fight) forgets the rows with them. Not state (core/sim/README.md): the manager's DERIVED `draw_log`.
 
 const FIRST_ROWS: int = 256
 ## The most rows that wait for a frame (see the class doc).

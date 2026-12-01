@@ -2756,7 +2756,8 @@ func step(delta: float) -> void:
 	# The tick's first step: its rows begin (a reader keeps the last ticks' until it reads them).
 	hit_table.begin_tick()
 	if draw_log.rows >= ShotDrawLog.MOST_HELD:
-		# No frame took them (a headless run): the step does, so they never pile up.
+		# No frame took them (a headless run, a storm of ticks in one frame): the step does, so they
+		# never pile up (`ShotDrawLog`: only while the tick shares the drawing's thread).
 		_job_draw.take_log()
 	_job_targets._refresh_targets()
 	at = _profiled(PROF_REFRESH, at)

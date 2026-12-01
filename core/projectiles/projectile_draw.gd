@@ -409,39 +409,38 @@ func _lay_tail(slot: int, at: Vector2) -> void:
 ## its own phase, a jump moves it with no tail across, an ended shot lays its last stretch
 ## (`_lay_end`), a restyled one is drawn again from its batch. At the start of the drawing's frame
 ## (`update_draw`), before anything is drawn; a test that reads the tails' state with no frame
-## drawn calls it too.
+## drawn calls it too, and so does the manager's step past the log's most (`ShotDrawLog.MOST_HELD`:
+## while the tick shares the drawing's thread; with a thread of its own the log is handed over with
+## the view's copy, perf plan T4-11).
 func take_log() -> void:
-	var log: ShotDrawLog = pm.draw_log
-	var count: int = log.rows
+	var told: ShotDrawLog = pm.draw_log
+	var count: int = told.rows
 	if count == 0:
 		return
-	var kinds: PackedByteArray = log.kind
-	var slots: PackedInt32Array = log.slot
-	var places: PackedVector2Array = log.at
+	var kinds: PackedByteArray = told.kind
+	var slots: PackedInt32Array = told.slot
+	var places: PackedVector2Array = told.at
 	for row in count:
 		var slot: int = slots[row]
-		if slot >= _tail_from.size():
-			# The cap shrank since (`set_cap`): the shot is gone with its slot.
-			continue
 		match kinds[row]:
 			ShotDrawLog.BORN:
 				_tail_from[slot] = places[row]
-				_tail_carry[slot] = Manager.TAIL_SPACING * tail_hash(log.seq[row], -1)
+				_tail_carry[slot] = Manager.TAIL_SPACING * tail_hash(told.seq[row], -1)
 				_tail_n[slot] = 0
 			ShotDrawLog.JUMP:
 				_tail_from[slot] = places[row]
 			ShotDrawLog.ENDED:
-				_lay_end(log, row)
+				_lay_end(told, row)
 			ShotDrawLog.RESTYLE:
 				_drawn_seq[slot] = -1
-	log.clear()
+	told.clear()
 
 
 ## The last stretch of the tail of the shot in `slot`, which ends in flight at `to` (a hit, a wall,
 ## its life run out, a block): from where it was drawn last to where it ended, which no frame draws
 ## it along (the owner, 2026-11-06: an Atom fired at a target close by left its tail a step or two
-## short, the gap between its last drawn point and the hit). Laid now, while its slot is still its
-## own, into `_end_births`; the next frame lays them after the drawn shots' tails (`_lay_ends`).
+## short, the gap between its last drawn point and the hit). Laid into `_end_births` as the drawing
+## takes its row (`_lay_end`); the frame lays them after the drawn shots' tails (`_lay_ends`).
 ## A rune (a still body, circling or not) lays no tail, and an orbit shot ends where it would have
 ## been drawn. The steps' side of it: the tails' state is the drawing's own, so the stretch is told
 ## as a row (`ShotDrawLog.ended`, with what it reads of the shot while its slot is still its own)

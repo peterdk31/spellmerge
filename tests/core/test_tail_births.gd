@@ -395,7 +395,8 @@ func test_a_slot_that_held_two_shots_between_frames_lays_both_tails() -> void:
 	mgr.step(DT)
 	check_equal(mgr.get_count(), 1, "the first ended, never drawn (the other still flies)")
 	var other: Vector2 = ORIGIN + Vector2(300.0, 200.0)
-	var second: int = mgr.spawn(0, other, Vector2(0.0, -SPEED), 1.5 * DT, 1.5, ManagerScript.LAYER_ENEMY, 0, 2)
+	var second: int = mgr.spawn(1, other, Vector2(0.0, -SPEED), 1.5 * DT, 1.5, ManagerScript.LAYER_ENEMY, 0, 2)
+	mgr.set_core(second, Color(0.25, 0.5, 0.75))
 	check_equal(second, first, "the second takes its slot")
 	mgr.step(DT)
 	mgr.step(DT)
@@ -404,6 +405,14 @@ func test_a_slot_that_held_two_shots_between_frames_lays_both_tails() -> void:
 	var one: Array[Vector2] = _tail_of(1)
 	var two: Array[Vector2] = _tail_of(2)
 	check(one.size() > 2 and two.size() > 2, "both tails are laid (%d, %d)" % [one.size(), two.size()])
+	# The first's births are in its own colour and caster's ramp, read as it ended: its slot is the
+	# second's, another caster's in another colour, by the frame.
+	var stride: int = ManagerScript.SPARK_BIRTH_STRIDE
+	for n in mgr.spark_birth_count:
+		var birth: int = n * stride
+		if ManagerScript.spark_tag(mgr.spark_births, birth) == 1:
+			check_equal(mgr.spark_births[birth + ManagerScript.SPARK_CORE], 1.0, "the first's tail in its own colour")
+			check_equal(int(mgr.spark_births[birth + ManagerScript.SPARK_RAMP]), mgr._ramp_of(0), "and its own caster's ramp")
 	for at: Vector2 in one:
 		check(is_equal_approx(at.y, ORIGIN.y) and at.x >= ORIGIN.x and at.x <= ORIGIN.x + STEP * 1.6, "the first's along its own way (%s)" % at)
 	for at: Vector2 in two:
@@ -417,3 +426,20 @@ func test_the_rows_never_pile_up_with_no_frame() -> void:
 			mgr.spawn(0, ORIGIN + Vector2(0.0, float(i)), Vector2(SPEED, 0.0), DT * 0.5, 1.5)
 		mgr.step(DT)
 	check(mgr.draw_log.rows < ShotDrawLog.MOST_HELD + 400, "bounded with no frame (%d rows)" % mgr.draw_log.rows)
+
+
+func test_a_jump_and_a_restyle_are_told_in_order() -> void:
+	mgr.spawn(0, ORIGIN + Vector2(0.0, 400.0), Vector2(1.0, 0.0), 5.0, 1.5, ManagerScript.LAYER_ENEMY, 0, 99)
+	mgr.step(DT)
+	mgr.update_draw(0.5)
+	var slot: int = mgr.spawn(0, ORIGIN, Vector2(SPEED, 0.0), 1.0, 1.5, ManagerScript.LAYER_ENEMY, 0, 3)
+	mgr.step(DT)
+	mgr.update_draw(0.5)
+	check_equal(mgr._drawn_seq[slot], mgr.get_seq_of(slot), "drawn")
+	# A blink far off, and a new body: told in the steps, taken by the frame.
+	check(mgr.pass_shot(slot, ORIGIN + Vector2(600.0, 300.0), Vector2(SPEED, 0.0)), "it passes a portal")
+	mgr._set_body(slot, 1)
+	check_equal(mgr._drawn_seq[slot], mgr.get_seq_of(slot), "the steps leave the drawing's state alone")
+	mgr.update_draw(0.0)
+	check_equal(_tail_of(3).size(), 0, "no tail across the jump")
+	check_equal(mgr._tail_from[slot], ORIGIN + Vector2(600.0, 300.0), "its tail goes on from where it came out")

@@ -318,3 +318,20 @@ func test_the_walls_listeners_leave_an_impact_on_a_body() -> void:
 	table.told = -1
 	check_equal(ViewLater.kept_total, kept, "a row's impact on a body keeps no call at all")
 	enemy.free()
+
+
+func test_a_moment_reads_its_shot_s_tag_before_its_slot_is_another_s() -> void:
+	# A cue's motes and marks are its spell's (its tag), which no flash shows: each moment hands the
+	# tag of the shot as its event is sent.
+	var slot: int = mgr.spawn(0, Vector2(90.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 7)
+	mgr.set_look(slot, 3)
+	mgr.impact_body = ManagerScript.KIND_BOLT
+	var ended: Array = feel._job_hits._expired_moment([0, Vector2.ZERO, 0, slot])
+	mgr.impact_body = 0
+	var died: Array = feel._job_hits._death_moment([0, null, Vector2.ZERO, slot])
+	var reacted: Array = feel._job_statuses._reaction_moment([0, &"shatter", Vector2.ZERO, slot])
+	mgr._kill(slot)
+	check_equal(mgr.spawn(1, Vector2(300.0, 300.0), Vector2(0.0, 60.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 9), slot, "the slot is another shot's")
+	check_equal(ended[3], 7, "a shot's end: its tag then")
+	check_equal([died[3], died[5]], [3, 7], "a death: its killing shot's look and tag then")
+	check_equal(reacted, [7, 3], "a reaction: its shot's tag and look then")

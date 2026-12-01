@@ -78,6 +78,7 @@ func test_a_hit_in_a_tick_is_told_after_its_steps_as_it_was_when_it_landed() -> 
 	body.health.invincible = true
 	ViewLater.run()
 	check_equal(_shown, [at_once], "told after them, from where it stood and as it was then")
+	check_equal(body.damage_numbers._damaged_moment([3, 7.5, &""])[0], body.id, "its moment hands its id as the hit lands (it may leave play before it is told)")
 	_shown.clear()
 	body.health.invincible = false
 	ViewLater.holding = true

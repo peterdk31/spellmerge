@@ -220,7 +220,8 @@ func _draws_from_its_copy(native: bool, solid: bool, fewer: bool) -> void:
 	check_equal(detached.draw_log.rows, 0, "the next copy takes the rows")
 	for side in 2:
 		_mgrs[side].update_draw(0.7)
-	check(_drawn(0)["counts"] != _drawn(1)["counts"], "the next copy draws what the manager holds now")
+	check(detached.shot_view._high == detached.get_high() and detached.shot_view.sim_time == detached.sim_time, "the next copy holds what the manager holds now")
+	check(detached.drawn != attached.drawn, "and its frame draws that (%d shots, the other game %d)" % [detached.drawn, attached.drawn])
 
 
 func test_the_gdscript_draws_from_a_detached_copy() -> void:

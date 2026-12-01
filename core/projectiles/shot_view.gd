@@ -18,9 +18,10 @@ extends RefCounted
 ##
 ## What it holds:
 ##
-##     SIM       what the steps write and the drawing reads, per slot and per tail group, with the
-##               solid shots' rows (`_solids`), the numbers of `_take_numbers` and the rows the steps
-##               told (`draw_log`): shared attached, copied detached.
+##     SIM       the arrays the steps write and the drawing reads, per slot and per tail group:
+##               shared attached, copied detached. So are the solid shots' rows (`_solids`), the
+##               numbers of `_take_numbers` and the rows the steps told (`draw_log`), which are no
+##               arrays and are handled by name.
 ##     DRAWN     the drawing's own arrays the native draw asks its object for (how each slot was
 ##               drawn last, its tail, the groups' asks, the frame's counts and births): always the
 ##               manager's, shared. With them the drawing's numbers the native draw reads

@@ -165,7 +165,7 @@ func update_draw(fraction: float = -1.0) -> void:
 		_kernel.call(&"draw_shots", view, fraction)
 	else:
 		_draw_shots(fraction)
-	_job_batches._hand_merges(kernel_draw)
+	_job_batches._hand_merges(kernel_draw, batches)
 	pm.spark_birth_count = _draw_out[Manager.DRAW_BIRTHS]
 	pm.tail_demand = _draw_out[Manager.DRAW_TAIL] + int(pm._end_wanted)
 	if pm.tail_births_on:

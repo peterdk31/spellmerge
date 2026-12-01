@@ -21,6 +21,8 @@ const ActorFixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 const STEPS: int = 120
+## Steps into the leap scene: its wizard in the air, a press of two staffs and a payload waiting.
+const LEAP_STEPS: int = 16
 ## The steps each card's world is walked at: as it casts, in flight, as it lands and after.
 const CARD_WALKS: Array[int] = [1, 12, 40, 75]
 ## How long each card's world runs (seconds); the wizard keeps casting, so channels, repeats and
@@ -34,6 +36,12 @@ func test_a_staffed_fight_walks_without_problems() -> void:
 
 func test_a_spell_storm_walks_without_problems() -> void:
 	_check_scene(&"storm")
+
+
+## Walked while its wizard is in the air with casts waiting for the landing (the owner, 2026-12-01:
+## `Caster._waits`, a `PendingLaunch` marked `landing`).
+func test_a_leap_with_casts_waiting_walks_without_problems() -> void:
+	_check_scene(&"leap", LEAP_STEPS)
 
 
 ## Every card of content/spells, cast alone (a carrier) or on
@@ -93,9 +101,9 @@ func test_every_card_walks_without_problems() -> void:
 
 
 ## The scene (tests/core/sim_scenes.gd) played a few seconds, then walked.
-func _check_scene(name: StringName) -> void:
+func _check_scene(name: StringName, steps: int = STEPS) -> void:
 	var scene := SimScenes.new(root, name)
-	for i in STEPS:
+	for i in steps:
 		scene.step()
 	for problem in _walk(scene.areas()):
 		check(false, "%s: %s" % [name, problem])

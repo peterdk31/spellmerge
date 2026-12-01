@@ -51,6 +51,8 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 | zaps | `spell_zaps.gd` | zaps, sparks and magnets |
 | hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, relay and infusion |
 
+**A body in the air casts nothing** (the owner, 2026-12-01; docs/CARRIERS.md): `body_in_air(body)` reads the body table's `Actors.FLAG_AIR`, and the casts job refuses a cast, says the staff is not ready and holds a wound-up cast while it is set; the fires job keeps what the body would launch itself in the waiting launches until it is down again (`_held`), and ends a payload marked `landing` whose body went down or left.
+
 A job reads the runtime's arrays and dictionaries through members of its own of the same names, aliases of the runtime's (`link`), so its code reads as the runtime's did and loops as fast; scalars, objects and the runtime's own functions go through `rt` (a public one always, so a subclass may override it), another job's through that job. The runtime links its jobs again whenever its arrays may have been replaced (`_link_jobs`: after a snapshot's restore and a run's renew); its own code only ever resizes them. A member the runtime replaces whole (the jump ring `_jq_*`, grown by `_grow_jumps`) is never aliased: `rt._jq_spell`. `tests/core/test_spell_jobs.gd` checks the links.
 
 ## The projectile manager

@@ -255,6 +255,11 @@ func _discover() -> void:
 const LINE: Dictionary = {"name": "target", "line": true}
 const OPEN: Dictionary = {"name": "open"}
 const CROWD_AGAIN: Dictionary = {"name": "a crowd, cast again", "line": true, "crowd": true, "repeat": true}
+## The same from a staff with a cooldown of its own (`cooldown`, seconds; most staffs have one): a
+## shorter wind-down shows there on a carrier that keeps its caster in the air about as long as its
+## wind-down (a Leap: it casts nothing until it lands, the owner 2026-12-01, so on a staff with no
+## cooldown the next cast waits for the landing either way).
+const COOLED_AGAIN: Dictionary = {"name": "a crowd, cast again, the staff's own cooldown", "line": true, "crowd": true, "repeat": true, "cooldown": 0.15}
 ## Nothing in the way, the staff pressed again now and then (`again`: at these steps; `on
 ## recast`), busy or not. Without the card the carrier holds its payload under a trigger that stays
 ## quiet here (`stand_in`: `on hurt`, and no one is hurt), so both staffs cast the same cycle and
@@ -295,7 +300,7 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 		ModifierBase.Behaviour.NONE:
 			# Numbers: damage, pierce, size, speed and cooldown show on targets, a crowd and casts
 			# made again; a longer or slower life in the open.
-			return [CROWD_AGAIN, OPEN]
+			return [CROWD_AGAIN, OPEN, COOLED_AGAIN]
 		ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET:
 			return [SIDE_TARGET]
 		ModifierBase.Behaviour.ZAP:
@@ -776,7 +781,7 @@ func _costs_of(card: SpellComponent) -> StringName:
 ## Casts `cards` once (or for the whole run, `repeat`) in the scene for `carrier_card` and returns the trace,
 ## up to its first difference from `expect` (the whole trace when there is none).
 func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary, seconds: float, expect: PackedStringArray = PackedStringArray()) -> PackedStringArray:
-	var world: World = _make_world()
+	var world: World = _make_world(scene.get("cooldown", 0.0))
 	# Stop at the first difference: the cell is ✓ then.
 	world.expect = expect
 	var r: float = reach(carrier_card)
@@ -882,8 +887,13 @@ static func _cast_by_a_hit(carrier_card: CarrierCard) -> bool:
 
 
 ## The world a cast runs in.
-func _make_world() -> World:
-	return World.new(root, _shelf, _staff)
+## A world whose wizard's staff is the test's, with `cooldown` seconds of its own (a scene's).
+func _make_world(cooldown: float = 0.0) -> World:
+	if cooldown <= 0.0:
+		return World.new(root, _shelf, _staff)
+	var cooled := _staff.duplicate() as StaffBase
+	cooled.cooldown = cooldown
+	return World.new(root, _shelf, cooled)
 
 
 static func _first_difference(a: PackedStringArray, b: PackedStringArray) -> String:

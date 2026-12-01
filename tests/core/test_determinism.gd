@@ -22,6 +22,12 @@ func test_a_spell_storm_plays_the_same_twice() -> void:
 	_check_twice(&"storm")
 
 
+## A wizard's jump with casts waiting for its landing (a body in the air casts nothing until it
+## lands; the owner, 2026-12-01), their making and the next jump.
+func test_a_leap_with_casts_waiting_plays_the_same_twice() -> void:
+	_check_twice(&"leap")
+
+
 ## The view stepped thrice (online-ready N9): a simulation script's drawing (the functions it lists
 ## in VIEW: the projectile manager's `update_draw`) may read the game but never write it, so a run
 ## whose drawing runs three times between ticks, as at a high frame rate, plays the same as one

@@ -747,6 +747,8 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DOWN
 	if _dying:
 		flags |= ActorsScript.FLAG_DYING
+	if mover != null and mover.is_airborne():
+		flags |= ActorsScript.FLAG_AIR
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 
@@ -1120,8 +1122,10 @@ func spawn_share() -> float:
 
 ## True while a jump has it in the air (a Leap, content/spells/carriers/leap/; the owner, 2026-11-30):
 ## its Mover's (`Mover.is_airborne`, state). It is then out of reach: nothing hits, touches, heals or
-## marks it, and it touches nothing (Combat, `air_changed`); it is not down (it still thinks, aims and
-## casts), and what was on it before it left the floor (a burn, a barrier) stays on it.
+## marks it, and it touches nothing (Combat, `air_changed`); it is not down (it still thinks and
+## aims), and what was on it before it left the floor (a burn, a barrier) stays on it. It casts
+## nothing until it lands (the owner, 2026-12-01): what it asks up there waits (`Caster.cast`,
+## `SpellRuntime.body_in_air`).
 func is_airborne() -> bool:
 	return mover != null and mover.is_airborne()
 
@@ -1132,8 +1136,10 @@ func air_height() -> float:
 
 
 ## It left the floor or came back to it (its Mover, the one that knows): Combat takes it out of
-## reach or puts it back (`Combat.reach_changed`).
+## reach or puts it back (`Combat.reach_changed`), and its row says so (`Actors.FLAG_AIR`: what
+## core/spells reads, so a body in the air casts nothing until it lands; the owner, 2026-12-01).
 func air_changed() -> void:
+	write_row()
 	if combat != null:
 		combat.reach_changed(self)
 
@@ -1155,6 +1161,9 @@ func placed() -> void:
 	velocity = Vector2.ZERO
 	if mover != null:
 		mover.drop()
+	if caster != null:
+		# A cast that waited for a landing in the room it left is not made in the next.
+		caster.forget_waits()
 	fall_left = 0.0
 	fell_by = ActorsScript.NONE
 	has_ground = false

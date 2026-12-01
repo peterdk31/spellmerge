@@ -356,3 +356,64 @@ func test_a_shots_group_is_its_casters_staff() -> void:
 	check_equal(mgr.remove_by_tag(SpellTag.make(1, 3, 0, 0)), 1, "ended")
 	check_equal(mgr._group_count[group], 0, "and leaves it when it ends")
 	check_equal(mgr._group_live, 0, "no group is left live")
+
+
+## The births of the last draw that are tails of the shot tagged `tag`, as [x, y] each.
+func _tail_of(tag: int) -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for b in _births_of(ManagerScript.SPARK_TAIL):
+		if int(b[3]) == tag:
+			found.append(Vector2(b[0], b[1]))
+	return found
+
+
+func test_the_steps_tell_the_drawing_and_write_none_of_its_state() -> void:
+	# Perf plan T4-10a: the tails' state is the drawing's own. The steps tell it what happened as
+	# rows (`ShotDrawLog`), which the drawing takes at its frame's start.
+	mgr.update_draw(0.5)
+	var slot: int = mgr.spawn(0, ORIGIN, Vector2(SPEED, 0.0), 1.0, 1.5)
+	var before: Vector2 = mgr._tail_from[slot]
+	check(before != ORIGIN, "the drawing's state for the slot is not written as the shot spawns")
+	mgr.step(DT)
+	check_equal(mgr._tail_from[slot], before, "nor by a step")
+	check_equal(mgr.draw_log.rows, 1, "the steps told it: one row, the shot born")
+	mgr.update_draw(0.5)
+	check_equal(mgr.draw_log.rows, 0, "the frame took the rows")
+	check(mgr._tail_from[slot].x > ORIGIN.x, "and its tail runs from its origin to where it is drawn")
+
+
+func test_a_slot_that_held_two_shots_between_frames_lays_both_tails() -> void:
+	# Several ticks may run in a frame: a shot ends, another takes its slot and ends too, before any
+	# frame. Each last stretch is laid from its own origin to its own end, in its own tag.
+	# (A flying shot drawn once: tails are laid from the first frame that draws one.)
+	mgr.spawn(0, ORIGIN + Vector2(0.0, 400.0), Vector2(1.0, 0.0), 5.0, 1.5, ManagerScript.LAYER_ENEMY, 0, 99)
+	mgr.step(DT)
+	mgr.update_draw(0.5)
+	check(mgr.tail_births_on, "tails are laid")
+	var first: int = mgr.spawn(0, ORIGIN, Vector2(SPEED, 0.0), 1.5 * DT, 1.5, ManagerScript.LAYER_ENEMY, 0, 1)
+	mgr.step(DT)
+	mgr.step(DT)
+	check_equal(mgr.get_count(), 1, "the first ended, never drawn (the other still flies)")
+	var other: Vector2 = ORIGIN + Vector2(300.0, 200.0)
+	var second: int = mgr.spawn(0, other, Vector2(0.0, -SPEED), 1.5 * DT, 1.5, ManagerScript.LAYER_ENEMY, 0, 2)
+	check_equal(second, first, "the second takes its slot")
+	mgr.step(DT)
+	mgr.step(DT)
+	check_equal(mgr.get_count(), 1, "and ends too")
+	mgr.update_draw(0.5)
+	var one: Array[Vector2] = _tail_of(1)
+	var two: Array[Vector2] = _tail_of(2)
+	check(one.size() > 2 and two.size() > 2, "both tails are laid (%d, %d)" % [one.size(), two.size()])
+	for at: Vector2 in one:
+		check(is_equal_approx(at.y, ORIGIN.y) and at.x >= ORIGIN.x and at.x <= ORIGIN.x + STEP * 1.6, "the first's along its own way (%s)" % at)
+	for at: Vector2 in two:
+		check(is_equal_approx(at.x, other.x) and at.y <= other.y and at.y >= other.y - STEP * 1.6, "the second's along its own, from its own origin (%s)" % at)
+
+
+func test_the_rows_never_pile_up_with_no_frame() -> void:
+	# A headless run draws no frame: past the log's most, the step takes the rows itself.
+	for n in ShotDrawLog.MOST_HELD / 100 + 20:
+		for i in 100:
+			mgr.spawn(0, ORIGIN + Vector2(0.0, float(i)), Vector2(SPEED, 0.0), DT * 0.5, 1.5)
+		mgr.step(DT)
+	check(mgr.draw_log.rows < ShotDrawLog.MOST_HELD + 400, "bounded with no frame (%d rows)" % mgr.draw_log.rows)

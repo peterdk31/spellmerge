@@ -205,6 +205,8 @@ func test_an_orbit_shot_is_drawn_spiralling_out_from_its_caster() -> void:
 	# 144 px/s round a 36 px circle: 4 rad/s, by its speed.
 	var slot: int = mgr.spawn(0, Vector2(236.0, 200.0), Vector2(144.0, 0.0), 5.0, 6.0)
 	check(mgr.set_orbit(slot, 36.0, 0.0, 0.0), "it circles its caster")
+	# The drawing takes what the steps told it of the shot at its frame's start (`ShotDrawLog`).
+	mgr._job_draw.take_log()
 	check(mgr._tail_from[slot].is_equal_approx(Vector2(200.0, 200.0)), "its tail starts on its caster")
 	mgr.step(1.0 / 60.0)
 	check(is_equal_approx(mgr.get_position_of(slot).distance_to(Vector2(200.0, 200.0)), 36.0), "it hits at its circle from the start")

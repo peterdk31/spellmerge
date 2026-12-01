@@ -20,7 +20,7 @@ const SPARK_ARRAYS: Array[StringName] = [&"_groups", &"_group_start", &"_group_e
 ## The most tries a frame's sparks make (`_give_off_sparks`).
 const SPARK_TRIES_MOST: int = Manager.SPARK_BIRTHS_MAX * 4
 ## The drawing's functions (core/sim/README.md, "The line"): they read the game and write only what is drawn.
-const VIEW: Array[StringName] = [&"update_draw", &"_give_off_sparks", &"_give_off_spark"]
+const VIEW: Array[StringName] = [&"update_draw", &"take_log", &"_lay_end", &"_give_off_sparks", &"_give_off_spark"]
 
 var pm: Manager = null
 var _job_batches: ProjectileBatches = null
@@ -104,6 +104,9 @@ func link(manager: Manager) -> void:
 
 func update_draw(fraction: float = -1.0) -> void:
 	var _kernel: Object = pm._kernel
+	# What the steps told of the shots since the last frame, first: the drawing's own state as the
+	# steps left it.
+	take_log()
 	# The batch nodes the steps left due (a card body numbered mid-tick: perf plan change 4).
 	pm._batch_nodes.catch_up()
 	pm.spark_birth_count = 0
@@ -398,7 +401,40 @@ func _draw_shots(fraction: float) -> void:
 func _lay_tail(slot: int, at: Vector2) -> void:
 	var from: Vector2 = _tail_from[slot]
 	_tail_from[slot] = at
-	pm._tail_wanted += _lay_path(slot, from, at, false)
+	pm._tail_wanted += _lay_path(slot, from, at, false, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot])
+
+
+## The rows the steps wrote since they were last taken (`ShotDrawLog`, perf plan T4-10a), in order,
+## into the drawing's own per-slot state, then forgotten: a new shot's tail starts at its origin from
+## its own phase, a jump moves it with no tail across, an ended shot lays its last stretch
+## (`_lay_end`), a restyled one is drawn again from its batch. At the start of the drawing's frame
+## (`update_draw`), before anything is drawn; a test that reads the tails' state with no frame
+## drawn calls it too.
+func take_log() -> void:
+	var log: ShotDrawLog = pm.draw_log
+	var count: int = log.rows
+	if count == 0:
+		return
+	var kinds: PackedByteArray = log.kind
+	var slots: PackedInt32Array = log.slot
+	var places: PackedVector2Array = log.at
+	for row in count:
+		var slot: int = slots[row]
+		if slot >= _tail_from.size():
+			# The cap shrank since (`set_cap`): the shot is gone with its slot.
+			continue
+		match kinds[row]:
+			ShotDrawLog.BORN:
+				_tail_from[slot] = places[row]
+				_tail_carry[slot] = Manager.TAIL_SPACING * tail_hash(log.seq[row], -1)
+				_tail_n[slot] = 0
+			ShotDrawLog.JUMP:
+				_tail_from[slot] = places[row]
+			ShotDrawLog.ENDED:
+				_lay_end(log, row)
+			ShotDrawLog.RESTYLE:
+				_drawn_seq[slot] = -1
+	log.clear()
 
 
 ## The last stretch of the tail of the shot in `slot`, which ends in flight at `to` (a hit, a wall,
@@ -407,34 +443,44 @@ func _lay_tail(slot: int, at: Vector2) -> void:
 ## short, the gap between its last drawn point and the hit). Laid now, while its slot is still its
 ## own, into `_end_births`; the next frame lays them after the drawn shots' tails (`_lay_ends`).
 ## A rune (a still body, circling or not) lays no tail, and an orbit shot ends where it would have
-## been drawn.
+## been drawn. The steps' side of it: the tails' state is the drawing's own, so the stretch is told
+## as a row (`ShotDrawLog.ended`, with what it reads of the shot while its slot is still its own)
+## and laid when the drawing takes the rows (`_lay_end`).
 func _end_tail(slot: int, to: Vector2) -> void:
-	if not pm.tail_births_on or (_flags[slot] & Manager.F_QUAD) != 0:
+	if (_flags[slot] & Manager.F_QUAD) != 0:
 		return
 	if _motion[slot] == Manager.MOTION_ORBIT:
 		to = _job_moves._drawn_at(slot, to)
+	pm.draw_log.ended(slot, to, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot])
+
+
+## The ENDED row `row` of `log` (`_end_tail`): its shot's last stretch, from where its tail had got
+## to (its slot's tail state is still its own: the rows are taken in order) to where it ended, into
+## `_end_births`, while tails are laid as motes.
+func _lay_end(log: ShotDrawLog, row: int) -> void:
+	if not pm.tail_births_on:
+		return
 	if _end_births.size() < pm.tail_births_cap * Manager.SPARK_BIRTH_STRIDE:
 		_end_births.resize(pm.tail_births_cap * Manager.SPARK_BIRTH_STRIDE)
-	pm._end_wanted += _lay_path(slot, _tail_from[slot], to, true)
+	var slot: int = log.slot[row]
+	pm._end_wanted += _lay_path(slot, _tail_from[slot], log.at[row], true, log.seq[row], log.core[row], log.group[row], log.ramp[row], log.look[row], log.tag[row])
 
 
 ## Lay the tail of the shot in `slot` along the path from `from` to `at` (see `_lay_tail`), from its
-## next tail point; `ending`: the last stretch of a shot that ended (`_end_tail`), into
-## `_end_births`, else into the frame's births. Returns the tail it asked for (births at
-## TAIL_SPACING); none across a jump.
-func _lay_path(slot: int, from: Vector2, at: Vector2, ending: bool) -> float:
+## next tail point; `ending`: the last stretch of a shot that ended (`_lay_end`), into
+## `_end_births`, else into the frame's births. The shot's `seq`, colour `core`, tail `group`,
+## `ramp`, `look` bits and spell `tag` are handed (an ended shot's slot may be another's). Returns
+## the tail it asked for (births at TAIL_SPACING); none across a jump.
+func _lay_path(slot: int, from: Vector2, at: Vector2, ending: bool, seq: int, core: Color, group: int, ramp: int, look: int, tag: int) -> float:
 	var way: Vector2 = at - from
 	var d: float = way.length()
 	if not (d > 0.0) or d > Manager.TAIL_JUMP:
 		return 0.0
-	var group: int = _group[slot]
 	_group_tail[group] += d / Manager.TAIL_SPACING
 	var spacing: float = _group_spacing[group]
 	var thinned: bool = spacing > Manager.TAIL_SPACING
 	var carry: float = _tail_carry[slot]
 	var n: int = _tail_n[slot]
-	var seq: int = _seq[slot]
-	var core: Color = _core[slot]
 	var mixed: bool = not (core.r > 0.99 and core.g > 0.99 and core.b > 0.99)
 	var back: Vector2 = way / -d
 	var code: int = Manager.tail_code(seq)
@@ -450,10 +496,10 @@ func _lay_path(slot: int, from: Vector2, at: Vector2, ending: bool) -> float:
 		if mixed and tail_hash(seq, n * 2) < Manager.TAIL_PLAYER_SHARE:
 			colour = Color.WHITE
 		if ending:
-			_put_birth(_end_births, pm._end_count, from.lerp(at, carry / d), back, code, _ramp[slot], _look[slot], colour, _tag[slot])
+			_put_birth(_end_births, pm._end_count, from.lerp(at, carry / d), back, code, ramp, look, colour, tag)
 			pm._end_count += 1
 		else:
-			_add_birth(from.lerp(at, carry / d), back, code, _ramp[slot], _look[slot], colour, _tag[slot])
+			_add_birth(from.lerp(at, carry / d), back, code, ramp, look, colour, tag)
 			pm._tail_thin += 1 if thinned else 0
 		carry += spacing * (0.5 + tail_hash(seq, n * 2 + 1))
 		n += 1

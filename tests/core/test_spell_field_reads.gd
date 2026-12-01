@@ -19,8 +19,9 @@ const SPELL_CLASSES: String = "(SpellComponent|CarrierCard|ElementBase|ModifierB
 const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", "build", "ci", "docs", "content/spells", "core/base", "core/spells"]
 ## Fixtures that build or check cards, so they read and set card fields as the test_*.gd files may
 ## (the card rig is what each card's own test extends; the content fight builds a staff round every
-## card, online-ready N12).
-const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd"]
+## card, online-ready N12; the getters view makes the spells of a fake's beam and swing rows, as the
+## runtime's view hands them to Feel, perf plan T4-10e).
+const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd", "tests/support/getters_view.gd"]
 
 
 func test_the_scanner_catches_field_reads() -> void:

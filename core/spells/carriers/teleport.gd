@@ -31,6 +31,10 @@ func on_move_end(spell: CompiledSpell, tag: int, actor: int, at: Vector2, headin
 	kit.strike_round(spell, tag, actor, at, heading, SpellLimits.LAND_REACH, spell.echo_hit if kit.is_echo(spell) else null, kit.spared(spell, kit.body_node(kit.caster_body(actor))))
 
 
+func landing_strike(_spell: CompiledSpell) -> float:
+	return SpellLimits.LAND_REACH
+
+
 ## A homing teleport goes to a target in its homing reach (`CarrierMove._aim_at_target`); one
 ## without homing goes its way and distance.
 func _aim_move(spell: CompiledSpell, _tag: int, actor: int, origin: Vector2, from: Vector2, way: Vector2, distance: float) -> Vector3:

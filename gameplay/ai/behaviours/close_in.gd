@@ -1,6 +1,7 @@
 extends AIBehaviour
 ## Far beyond its range band with a staff whose next cast moves it (a dash, a teleport) ready:
-## cast it at the target, so it closes in at once. Aggression makes it keener.
+## cast it at the target, so it closes in at once. Aggression makes it keener. A body that does not
+## walk gets about by its moves all the time (`hop.gd`), so this is not for it.
 
 
 func name() -> String:
@@ -9,7 +10,7 @@ func name() -> String:
 
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
-	if brain.target == null or brain.distance <= maxf(brain.band_max, 1.0):
+	if brain.target == null or brain.hops() or brain.distance <= maxf(brain.band_max, 1.0):
 		return 0.0
 	for at in brain.staff_count:
 		var sense: CastSense = brain.senses[at]

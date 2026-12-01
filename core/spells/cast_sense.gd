@@ -44,6 +44,20 @@ var move_reach: float = 0.0
 ## True when that move runs its caster along a way over time (a dash; not a teleport's jump): the
 ## longer its line is clear, the farther it goes (boss plan OB14, the AI's run-up).
 var moves_along: bool = false
+## True when that move jumps its whole way and strikes only round where it sets its caster down (a
+## leap, a teleport; `Carrier.landing_strike`), not along its way: it hurts a target its landing is
+## near, wherever the target stood on the way. How far it jumps (`land_reach`), how far round its
+## landing it strikes (`land_radius`) and how long it is on its way (`land_time`, seconds; 0 for a
+## jump that is there at once). Where that is from a body's place, short of a wall, is its body's
+## to say (`Mover.jump_goal`); an AI presses it for its strike only when that landing reaches a target.
+var lands: bool = false
+var land_reach: float = 0.0
+var land_radius: float = 0.0
+var land_time: float = 0.0
+## With homing on such a move it lands at the edge of a target picked as it leaves, anywhere within
+## this of its caster (`CarrierMove._aim_at_target`), so its strike reaches a target that near: its
+## `close_reach` too. 0 without.
+var home_reach: float = 0.0
 ## True when it stops other actors' shots: a carrier that blocks (a wall), or a shield or deflect
 ## on the caster or on its carriers.
 var blocks: bool = false
@@ -151,6 +165,14 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		move_reach = maxf(move_reach, maxf(spell_reach, maxf(spell.ray_length, spell.speed * spell.lifetime)))
 		if spell.has_trait(CarrierTraits.TRAVEL):
 			moves_along = true
+		var strike: float = carrier.landing_strike(spell)
+		if strike > 0.0 and not lands:
+			# The first that lands is the cast's landing (a mirrored one's two cancel or add up).
+			lands = true
+			land_reach = CasterMoves.move_distance(spell.ray_length, spell.speed, spell.lifetime)
+			land_radius = strike
+			land_time = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime) if spell.has_trait(CarrierTraits.DURATION) else 0.0
+			home_reach = maxf(spell.homing_range, 0.0)
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
 	if spell.has_trait(CarrierTraits.MINION):
@@ -175,6 +197,9 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		near = maxf(near, spell.radius)
 		near = maxf(near, spell.ray_length)
 		near = maxf(near, carried)
+		if spell.homing_range > 0.0 and carrier.landing_strike(spell) > 0.0:
+			# A homing jump lands on a target anywhere in its homing reach, whatever its own length.
+			near = spell.homing_range
 	close_reach = maxf(close_reach, near if spell_reach <= 0.0 else spell_reach)
 	var hit: HitProfile = spell.hit
 	var shots: float = float(maxi(spell.shots, 1) * ways)

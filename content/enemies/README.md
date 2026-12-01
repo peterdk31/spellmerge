@@ -10,6 +10,7 @@ Regular enemies: a body, its staffs and how it plays them, with clear telegraphs
 - **No `.gd` per enemy, a boss included:** how it fights comes from its staffs and profile; a kind of behaviour the AI lacks goes into `gameplay/ai/behaviours/` for every enemy.
 - **Every enemy plays by the enemy AI** (dummies and swarmers included): its scene has an `AIController`, its data a `profile`.
 - **Staffs:** 1–4 `staffs`, each a `StaffCards` (a `StaffBase` with `max_mana`, `mana_regen` and `cards`, player card ids by slot, no more than its slots). No staff = it only chases and hurts by `contact_damage`. The enemy pays mana like a player; range comes from its staffs' reach, its telegraph from the staff's `wind_up`, its lane from the cast card's `wind_cue`.
+- **An enemy that does not walk** has `move_speed = 0` and keeps its `Mover` (a jump needs one). With a staff whose cast moves it (a Leap, a Dash, a Teleport) it gets about by that staff, hop by hop, to where its other staffs can hurt; give that staff its own, cheap cast, since the move that costs most mana is kept for its strike (gameplay/ai/README.md, "Moves").
 - **Profiles** (`AIProfile`) are shared presets in `profiles/`: `shooter`, `rusher`, `zoner`, `dummy`, `post`, `swarmer`, `sprayer`. `profiles/aim_tuning.tres` is the enemies' `AimTuning`, not a profile (gameplay/ai/README.md, "Aim").
 - `EnemyBase.problems()` must be empty. A boss adds `phases` (`EnemyPhase`) and a `size`.
 - The AI targets every actor of another team, never "the player".

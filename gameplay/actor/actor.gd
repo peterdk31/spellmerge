@@ -823,7 +823,7 @@ static func step_all_looks(table: ActorsView, ids: PackedInt32Array, count: int,
 	for i in listed:
 		var first: Actor = instance_from_id(nodes[_due_ids[i]]) as Actor
 		if first != null and first.spells != null:
-			poses = first.spells.poses()
+			poses = first.spells.view.poses
 			break
 	if poses != null:
 		poses.begin_looks(_due_ids, listed)

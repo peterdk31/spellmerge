@@ -180,7 +180,9 @@ func _entry(tag: int) -> Entry:
 	var entry: Entry = _entries.get(tag)
 	if entry != null and entry.frame == _frame:
 		return entry
-	var spell: Object = spells.profile(tag)
+	# The spell by its tag, asked of the runtime's view (core/spells/spells_view.gd).
+	var seen: Object = SpellsView.seen_of(spells)
+	var spell: Object = seen.profile(tag)
 	if spell == null:
 		return null
 	if entry != null and entry.spell == spell:
@@ -191,7 +193,7 @@ func _entry(tag: int) -> Entry:
 	entry = Entry.new()
 	entry.spell = spell
 	entry.frame = _frame
-	var cards: Array[StringName] = spells.cards_of(tag)
+	var cards: Array[StringName] = seen.cards_of(tag)
 	entry.motes = _side(cards, _motes)
 	entry.marks = _side(cards, _marks)
 	_entries[tag] = entry

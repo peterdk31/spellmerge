@@ -48,8 +48,13 @@ const BEAT_TIME: float = 0.2
 ## How fast a landing ring moves to where its jump goes once that is known (pixels a second).
 const RING_SPEED: float = 720.0
 
-## The spell runtime (`Spells`), read only.
+## The spell runtime (`Spells`), read only: asked as a lane starts what its cast's carrier reaches
+## (by its spell tag), and each frame where its landing ring goes (`carrier_landing`).
 var spells: Node = null
+## What answers the staffs' numbers each frame (a wind-up, its seconds left, a caster's aim): the
+## runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step (`play`, `step`: the
+## only callers of `_place` and `_place_ring`, which ask it).
+var _seen: Object = null
 ## The z a lane of a body's pass (a dash's) is drawn at: on the floor, under every body, as if
 ## painted on the ground its caster will cross (the owner, 2026-11-18). Feel sets it (its marks'
 ## z). Any other lane, a shot's, is drawn at this node's own z, over the bodies.
@@ -101,6 +106,7 @@ func _ready() -> void:
 func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF) -> void:
 	if spells == null or seconds <= 0.0 or _sprites.is_empty():
 		return
+	_seen = SpellsView.seen_of(spells)
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
 	var wide: float = float(spells.call("carrier_pass", tag, caster))
 	var length: float = float(spells.call("carrier_reach", tag)) * maxf(reach, 0.0)
@@ -190,11 +196,12 @@ func _play_ring(at: int, tint: Color) -> void:
 ## goes.
 func step(delta: float = 0.0) -> void:
 	var i: int = 0
+	_seen = SpellsView.seen_of(spells)
 	while i < count:
 		var shown: bool = false
 		if spells != null:
 			# A ring stays until its caster has landed; a lane goes as its cast leaves.
-			shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(spells.call("is_winding", _caster[i], _staff[i])) and _place(i)
+			shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
 		if not shown:
 			_remove(i)
 			continue
@@ -241,15 +248,15 @@ func sprite_of(caster: int) -> Sprite2D:
 ## Lane `i` where its caster holds its staff and aims now, and its progress; false when its caster
 ## has no aim any more.
 func _place(i: int) -> bool:
-	var origin: Vector2 = spells.call("aim_origin_of", _caster[i])
-	var way: Vector2 = spells.call("aim_of", _caster[i])
+	var origin: Vector2 = _seen.call("aim_origin_of", _caster[i])
+	var way: Vector2 = _seen.call("aim_of", _caster[i])
 	if not origin.is_finite() or not way.is_finite():
 		return false
 	var sprite: Sprite2D = _sprites[i]
 	sprite.global_position = origin
 	sprite.rotation = way.angle()
 	sprite.visible = true
-	var left: float = float(spells.call("cooldown_left", _caster[i], _staff[i]))
+	var left: float = float(_seen.call("cooldown_left", _caster[i], _staff[i]))
 	var progress: float = clampf(1.0 - left / _total[i], 0.0, 1.0) if _total[i] > 0.0 else 1.0
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"telegraph_progress", progress)
 	return true
@@ -269,8 +276,8 @@ func _place_ring(i: int, delta: float) -> bool:
 	sprite.global_position = _ring_at[i].round()
 	sprite.visible = true
 	var progress: float = 1.0
-	if bool(spells.call("is_winding", _caster[i], _staff[i])):
-		var left: float = float(spells.call("cooldown_left", _caster[i], _staff[i]))
+	if bool(_seen.call("is_winding", _caster[i], _staff[i])):
+		var left: float = float(_seen.call("cooldown_left", _caster[i], _staff[i]))
 		progress = clampf(1.0 - left / _total[i], 0.0, 1.0) if _total[i] > 0.0 else 1.0
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"telegraph_progress", progress)
 	return true

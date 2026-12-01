@@ -440,12 +440,13 @@ func _show_flash(kind: int, at: Vector2, dir: Vector2, core: Color, ramp: int, l
 ## the actor has no aim.
 func _place_on_tip(slot: int) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
-	var spells: Node = feel.spells
-	if spells == null:
+	# The aim is asked of the spell runtime's view (core/spells/spells_view.gd).
+	var seen: Object = SpellsView.seen_of(feel.spells)
+	if seen == null:
 		return
 	var actor: int = _flash_tip[slot]
-	var tip: Vector2 = spells.call("aim_origin_of", actor)
-	var way: Vector2 = spells.call("aim_of", actor)
+	var tip: Vector2 = seen.call("aim_origin_of", actor)
+	var way: Vector2 = seen.call("aim_of", actor)
 	if not tip.is_finite() or not way.is_finite() or way.is_zero_approx():
 		return
 	_flash_at[slot] = (tip + feel._flash_offset[slot].rotated(way.angle())).round()
@@ -518,7 +519,8 @@ func _find_special(effect_slots: int) -> int:
 ## over, its time stretched to a wind-up it lasts, and moved to its staff tip or the body it
 ## follows; marked aged (`_flash_aged`) so `_write_rows` does not age it again.
 func _step_special(slot: int, real_delta: float) -> void:
-	var spells: Node = feel.spells
+	# A wind-up is asked of the spell runtime's view (core/spells/spells_view.gd).
+	var seen: Object = SpellsView.seen_of(feel.spells)
 	_flash_age[slot] += real_delta
 	var through: float = _flash_age[slot] / _flash_seconds[slot]
 	# Read untyped: a freed body put in a typed variable reads as null, and its flash would
@@ -530,13 +532,13 @@ func _step_special(slot: int, real_delta: float) -> void:
 			follow = followed as Node2D
 		else:
 			through = 1.0
-	if _flash_wind[slot] >= 0 and spells != null and through < 1.0:
-		if not bool(spells.call("is_winding", _flash_tip[slot], _flash_wind[slot])):
+	if _flash_wind[slot] >= 0 and seen != null and through < 1.0:
+		if not bool(seen.call("is_winding", _flash_tip[slot], _flash_wind[slot])):
 			# Its wind-up is over: the cast left, or was cancelled.
 			through = 1.0
 		elif _flash_lasts_wind[slot] == 1:
 			# As long as its wind-up: what has run plus what the wind-up has left.
-			var left: float = float(spells.call("cooldown_left", _flash_tip[slot], _flash_wind[slot]))
+			var left: float = float(seen.call("cooldown_left", _flash_tip[slot], _flash_wind[slot]))
 			_flash_seconds[slot] = maxf(_flash_age[slot] + left, 0.01)
 			through = _flash_age[slot] / _flash_seconds[slot]
 	if through >= 1.0:

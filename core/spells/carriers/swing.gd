@@ -472,6 +472,48 @@ func swing_look(at: int) -> int:
 	return _sw_spell[at].look if _sw_spell[at] != null else 0
 
 
+## What a viewer may know of the swings' rows now, into `view` (Feel's swing trails, through
+## `SpellsView.swings`). With `own` false the view's columns are these rows' own arrays (shared,
+## nothing copied); with `own` true they are filled into the view's own arrays (`SwingView.hold_own`
+## first), each cleared and filled.
+func read_view(view: SwingView, own: bool) -> void:
+	view.rows = _sw_on.size()
+	if not own:
+		view.on = _sw_on
+		view.born = _sw_born
+		view.actor = _sw_actor
+		view.tag = _sw_tag
+		view.origin = _sw_origin
+		view.dir = _sw_dir
+		view.side = _sw_side
+		view.turned = _sw_turned
+		view.age = _sw_age
+		view.wind = _sw_wind
+		view.spell = _sw_spell
+		return
+	view.on.clear()
+	view.on.append_array(_sw_on)
+	view.born.clear()
+	view.born.append_array(_sw_born)
+	view.actor.clear()
+	view.actor.append_array(_sw_actor)
+	view.tag.clear()
+	view.tag.append_array(_sw_tag)
+	view.origin.clear()
+	view.origin.append_array(_sw_origin)
+	view.dir.clear()
+	view.dir.append_array(_sw_dir)
+	view.side.clear()
+	view.side.append_array(_sw_side)
+	view.turned.clear()
+	view.turned.append_array(_sw_turned)
+	view.age.clear()
+	view.age.append_array(_sw_age)
+	view.wind.clear()
+	view.wind.append_array(_sw_wind)
+	view.spell.assign(_sw_spell)
+
+
 ## Live swings over every caster.
 func swing_count() -> int:
 	return _sw_on.count(1)

@@ -371,7 +371,7 @@ static func tip_of(column: int, reach: float) -> Vector2:
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:
-	var poses: StaffPoses = actor.spells.poses() if actor.spells != null else null
+	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
 	var land: float = poses.staff_land(actor.id) if poses != null else 0.0
 	if land <= 0.0:
 		return at
@@ -407,7 +407,7 @@ func _hammer_amount(poses: StaffPoses, dir: Vector2 = UNREAD) -> float:
 func _place_hammer(dir: Vector2 = UNREAD) -> void:
 	if _hammer == null:
 		return
-	var poses: StaffPoses = actor.spells.poses() if actor.spells != null else null
+	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
 	var amount: float = _hammer_amount(poses, dir)
 	_drawn_hammer = Vector2(amount, _hammer_size(poses))
 	if amount <= 0.0:
@@ -425,7 +425,7 @@ func _place_hammer(dir: Vector2 = UNREAD) -> void:
 
 ## How big the hammer is drawn now: as many times its size as its cards grew the spell, at least 1.
 func hammer_size() -> float:
-	return _hammer_size(actor.spells.poses() if actor.spells != null else null)
+	return _hammer_size(actor.spells.view.poses if actor.spells != null else null)
 
 
 func _hammer_size(poses: StaffPoses) -> float:

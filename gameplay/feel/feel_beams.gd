@@ -221,14 +221,15 @@ func _step_shown_beams(real_delta: float) -> void:
 ## the first of equal ones; the points of its gentlest curves are dropped. Only a path that long
 ## (many pierce cards on a homing beam, many bounces) comes here; its scratch grows to the
 ## longest path seen.
-func _thin_beam(beams: Object, i: int, all: int) -> void:
+func _thin_beam(beams: BeamView, i: int, all: int) -> void:
 	if _thin_keep.size() < all:
 		_thin_keep.resize(all)
 		_thin_turn.resize(all)
 		_thin_points.resize(all)
 	_thin_sorted.resize(all - 2)
+	var first: int = i * beams.stride
 	for n in all:
-		_thin_points[n] = beams.call(&"beam_point", i, n)
+		_thin_points[n] = beams.points[first + n]
 	var prev: Vector2 = _thin_points[0]
 	var here: Vector2 = _thin_points[1]
 	for n in range(1, all - 1):
@@ -276,29 +277,26 @@ func _draw_live_beams(real_delta: float) -> void:
 	if feel._beam_sounds != null:
 		feel._beam_sounds.new_frame()
 	var count: int = 0
-	# The beams' rows (`Spells.carrier(&"beam")`, a `CarrierBeam`).
-	var beams: Object = spells.call(&"carrier", &"beam") if spells != null and spells.has_method(&"carrier") else null
+	# The beams' rows, asked of the spell runtime's view (`SpellsView.beams`, a `BeamView`): its
+	# columns are read, no getter of the carrier's.
+	var seen: SpellsView = SpellsView.of(spells)
+	var beams: BeamView = seen.beams() if seen != null else null
 	if beams != null:
-		count = int(beams.call(&"beam_slots"))
+		count = beams.rows
 	while _live_paths.size() < count:
 		_live_paths.append(_make_beam_path())
-	# What the beams' rows can tell, asked once a frame (a stand-in may lack some).
-	var has_look: bool = beams != null and beams.has_method(&"beam_look")
-	var has_card: bool = beams != null and beams.has_method(&"beam_carrier_card")
-	var has_growth: bool = beams != null and beams.has_method(&"beam_growth")
-	var has_infusions: bool = beams != null and beams.has_method(&"beam_infusions")
-	var has_tag: bool = beams != null and beams.has_method(&"beam_tag")
 	for i in count:
-		if not bool(beams.call(&"beam_on", i)):
+		if beams.on[i] == 0:
 			continue
-		var all: int = int(beams.call(&"beam_point_count", i))
+		var all: int = beams.count[i]
+		var first: int = i * beams.stride
 		var points: int = mini(all, FeelScript.LIVE_BEAM_POINTS)
 		# A longer path keeps the points that shape it most (`_thin_beam`).
 		var thin: bool = all > FeelScript.LIVE_BEAM_POINTS
 		if thin:
 			_thin_beam(beams, i, all)
-		var reach: float = beams.call(&"beam_reach", i)
-		var origin: Vector2 = beams.call(&"beam_point", i, 0) if points > 0 else Vector2.INF
+		var reach: float = beams.reach[i]
+		var origin: Vector2 = beams.points[first] if points > 0 else Vector2.INF
 		if reach <= 0.0 or points < 2 or not origin.is_finite():
 			continue
 		# Its path up to where it got: whole pieces, then the last one cut short, each point with
@@ -315,7 +313,7 @@ func _draw_live_beams(real_delta: float) -> void:
 				break
 			if thin and _thin_keep[n] == 0:
 				continue
-			var point: Vector2 = _thin_points[n] if thin else beams.call(&"beam_point", i, n)
+			var point: Vector2 = _thin_points[n] if thin else beams.points[first + n]
 			var piece: float = prev.distance_to(point)
 			if walked + piece >= reach:
 				end_at = prev.move_toward(point, reach - walked)
@@ -330,29 +328,29 @@ func _draw_live_beams(real_delta: float) -> void:
 			prev = point
 		var before: Vector3 = path[used - 2]
 		var end_dir: Vector2 = Vector2(before.x, before.y).direction_to(end_at)
-		var since: float = beams.call(&"beam_since_hit", i)
+		var since: float = beams.since_hit(i)
 		# It dissolves at its end as its carrier says (`Carrier.fade_left`), when it acts no more.
-		var fade: float = beams.call(&"beam_fade", i)
+		var fade: float = beams.fade(i)
 		var flare: float = 1.0 + preset.beam_flare * maxf(1.0 - since / maxf(preset.beam_seconds * preset.beam_flare_share, 0.001), 0.0)
 		var flicker: float = 1.0 - preset.beam_flicker_depth * float(int(since * preset.beam_flicker_rate) % 2)
 		# Drawn across a fixed width; flare, flicker and fade swell and dissolve its pixels instead
 		# of stretching them.
-		var caster: int = beams.call(&"beam_caster", i)
-		var tint: Color = beams.call(&"beam_tint", i)
+		var caster: int = beams.caster[i]
+		var tint: Color = beams.tint(i)
 		var ramp: int = _beam_ramp(feel._ramp_of(caster))
-		var look_id: int = int(beams.call(&"beam_look", i)) if has_look else 0
+		var look_id: int = beams.look(i)
 		# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's, and lit as
 		# its card says (`look_light_intensity`, `look_light_reach`).
-		var look: CardLook = _carrier_card_look_of(beams.call(&"beam_carrier_card", i) as StringName if has_card else &"", Carrier.LOOK_BEAM)
+		var look: CardLook = _carrier_card_look_of(beams.carrier_card(i), Carrier.LOOK_BEAM)
 		var shader: Shader = look.shader if look.shader != null else BEAM_SHADER
 		# A growing beam is drawn wider as it hits wider (growth, rules R4f).
-		var grown: float = float(beams.call(&"beam_growth", i)) if has_growth else 1.0
+		var grown: float = beams.growth(i)
 		var swell: float = maxf(fade, 0.35) * flare * flicker * grown
 		# Every infusion on it, in slot order, for a look that shows each (the beam card's strands).
-		var infusions: PackedColorArray = beams.call(&"beam_infusions", i) if has_infusions else PackedColorArray()
+		var infusions: PackedColorArray = beams.infusions(i)
 		_union_of(shader).add(path, used, origin, end_at, walked, Color(tint.r, tint.g, tint.b, 1.0), ramp, look_id, infusions, fade, swell, FeelScript.BEAM_WIDTH * grown, preset.beam_alpha)
 		_sound_beam(beams, i, caster, origin, fade)
-		_beam_motes(path, used, walked, end_at, end_dir, fade, ramp, look_id, tint, int(beams.call(&"beam_tag", i)) if has_tag else 0, real_delta)
+		_beam_motes(path, used, walked, end_at, end_dir, fade, ramp, look_id, tint, beams.tag[i], real_delta)
 		# Spell light along the same path (P3b; through the spectacle, `SpellLight.light_beam`).
 		if spectacle != null:
 			spectacle.light_beam(i, path, used, ramp, look_id, tint, fade, look.light_intensity, look.light_reach)
@@ -382,8 +380,8 @@ func _add_shown_beams(preset: FeelPresetScript) -> void:
 ## for this frame, from its caster's body (else its `origin`): an enemy's ENEMY_CAST_VOLUME quieter,
 ## as its cast is; a prop's none (the world's); as it dissolves (`fade`, 1 to 0) it fades with it,
 ## down to BEAM_FADE_FLOOR.
-func _sound_beam(beams: Object, i: int, caster: int, origin: Vector2, fade: float) -> void:
-	if feel._beam_sounds == null or not beams.has_method(&"beam_elements"):
+func _sound_beam(beams: BeamView, i: int, caster: int, origin: Vector2, fade: float) -> void:
+	if feel._beam_sounds == null:
 		return
 	# This frame's beams hold all the sounds they may: the hold would refuse this one.
 	if feel._beam_sounds.full():
@@ -393,8 +391,8 @@ func _sound_beam(beams: Object, i: int, caster: int, origin: Vector2, fade: floa
 	if team == ActorsScript.TEAM_WORLD:
 		return
 	var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
-	var card: StringName = beams.call(&"beam_carrier_card", i) as StringName
-	var elements: Array[StringName] = beams.call(&"beam_elements", i)
+	var card: StringName = beams.carrier_card(i)
+	var elements: Array[StringName] = beams.elements(i)
 	var volume: float = FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0
 	volume += maxf(linear_to_db(maxf(fade, 0.0001)), FeelScript.BEAM_FADE_FLOOR)
 	feel._beam_sounds.hold(card, elements, caster, body, origin, volume)

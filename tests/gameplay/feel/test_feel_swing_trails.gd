@@ -14,6 +14,7 @@ const BirthsScript := preload("res://gameplay/feel/births.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ShaderSource := preload("res://tests/support/shader_source.gd")
+const GettersView := preload("res://tests/support/getters_view.gd")
 
 const FIRE: Color = Color("e0592f")
 
@@ -32,9 +33,9 @@ class FakeSwings:
 	var turned: float = -deg_to_rad(45.0 + SpellLimits.SWING_LEAN)
 	var look: int = 1
 
-	## As the runtime hands Feel its swings (`Spells.carrier(&"swing")`): itself.
-	func carrier(id: StringName) -> Object:
-		return self if id == &"swing" else null
+	## As the runtime hands Feel its swings (its view's rows, `SpellsView.swings`): read from these
+	## getters as Feel asks (tests/support/getters_view.gd).
+	var view: SpellsView = GettersView.new(self)
 
 	func swing_slots() -> int:
 		return rows
@@ -205,7 +206,7 @@ func _sweep(steps: int) -> Array[PackedFloat32Array]:
 	for n in steps + 1:
 		swings.turned = lerpf(-lean, lean, float(n) / float(steps))
 		births.clear()
-		trails.step(swings, 0.016 * n, ramp_of, 1.0, births)
+		trails.step(swings.view.swings(), 0.016 * n, ramp_of, 1.0, births)
 		frames.append(births.rows.slice(0, births.count * BirthsScript.STRIDE))
 	return frames
 
@@ -248,9 +249,9 @@ func test_a_swing_with_no_cards_gives_off_only_sparks_and_none_with_motes_off() 
 	own(trails)
 	var ramp_of: Callable = func(_actor: int) -> int: return 1
 	swings.turned = -1.0
-	trails.step(swings, 0.0, ramp_of, 1.0, null)
+	trails.step(swings.view.swings(), 0.0, ramp_of, 1.0, null)
 	swings.turned = 1.0
-	trails.step(swings, 0.016, ramp_of, 1.0, null)
+	trails.step(swings.view.swings(), 0.016, ramp_of, 1.0, null)
 	check_equal(trails.live(), 1, "with motes off (no births) it still draws its line, giving off nothing")
 
 

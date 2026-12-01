@@ -76,6 +76,7 @@ func begin_generation(actor: int, staff: int, compiled: CompiledStaff) -> int:
 			revoked_tags.append(stale)
 		_profiles.erase(stale)
 		_live.erase(stale)
+	rt._profile_edits += 1
 	# The revoked build's waiting payloads go with its shots (its numbers are the new build's now).
 	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return launch.actor == actor and launch.staff == staff and launch.generation == generation)
 	_drop_live(key)
@@ -197,6 +198,7 @@ func _erase_generation(tag: int) -> void:
 	for node in _node_counts.get(key, 0):
 		_profiles.erase(SpellTag.make(SpellTag.caster_of(tag), SpellTag.staff_of(tag), node, SpellTag.generation_of(tag)))
 	_node_counts.erase(key)
+	rt._profile_edits += 1
 
 
 ## The old generation is no longer current: free it now if none of its shots is in the air.

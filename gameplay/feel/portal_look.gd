@@ -1,7 +1,7 @@
 extends Node2D
 ## The portals' gates while they are open (docs/milestones/portal.md, "Looks and sound";
 ## docs/milestones/carrier-looks-fixes.md, phase 2): Feel's portal look (`Carrier.LOOK_PORTAL`), drawn
-## every frame from one typed read of the open portals (`CarrierPortal.read_view`, a `PortalView`).
+## every frame from one typed read of the open portals (the spell runtime's view's, `SpellsView.portals`: a `PortalView`).
 ##
 ## Each gate is a mote rift (the owner's pick, 2026-11-09: "use motes for everything you can"):
 ##  - its lens is its card's look: one quad a gate in a batch drawn by the portal card's shader

@@ -5,13 +5,14 @@ extends "res://tests/support/suite.gd"
 ## (core/actors/actors_view.gd), which is the table's own arrays today and a copy handed over at the
 ## tick's end then.
 ##
-## A static scan: every script of the view's folders, and the frame's functions of the simulation's
-## scripts (FRAME_FUNCTIONS), is read for a question asked of the table itself:
+## A static scan: every script of the view's folders, the looks in the simulation's folders (a
+## script that says `VIEW_ONLY` or extends `ActorLook`) and the frame's functions of the
+## simulation's scripts (FRAME_FUNCTIONS) are read for a question asked of the table itself:
 ##
 ## - a member of the table's own (its functions and columns, read from core/actors/actors.gd) asked
 ##   of a name typed as the table (`table: ActorsScript`, a member, a parameter or a local), of
-##   `_actor_table()` or of the `Actors` autoload; `.view` is the way through, and handing the table
-##   on whole is no read;
+##   `_actor_table()`, of the `Actors` autoload or of a table held by another (`body.actors.key_of`);
+##   `.view` is the way through, and handing the table on whole is no read;
 ## - a body's place read from its row of the table (`Actor.place_of`, `local_place_of`, `.place()`,
 ##   `.local_place()`): the view's is `ActorsView.place_of`;
 ## - a seat's body asked of Spells (`shown_of_seat`), which asks the table.
@@ -23,6 +24,8 @@ extends "res://tests/support/suite.gd"
 
 const ACTORS: String = "res://core/actors/actors.gd"
 const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
+## Where the looks outside the view's folders are.
+const LOOK_FOLDERS: Array[String] = ["res://gameplay", "res://core"]
 ## The frame's functions in the simulation's scripts: the Tick's drawn frame and the bodies' looks pass.
 const FRAME_FUNCTIONS: Dictionary[String, Array] = {
 	"res://core/sim/tick.gd": ["_process"],
@@ -45,6 +48,11 @@ const BUDGETS: Dictionary[String, int] = {
 	# The HUD asks Spells for the body a seat's panel is about (`shown_of_seat`, twice): with the
 	# staffs' numbers it shows (T4-10e).
 	"res://hud/panels/panels.gd": 2,
+	# Looks that read their own body's place from its row (`Actor.place_of`): with the bodies' own
+	# rows (T4-10d). The damage numbers' is a moment's (`start_position`).
+	"res://gameplay/ai/dummy_look.gd": 1,
+	"res://gameplay/actor/prop_look.gd": 1,
+	"res://gameplay/actor/damage_numbers.gd": 2,
 }
 
 var _api: PackedStringArray = PackedStringArray()
@@ -58,6 +66,13 @@ func test_the_views_ask_the_actor_tables_view_not_the_table() -> void:
 	for folder in VIEWS:
 		for path in _scripts(folder):
 			_scan(path, [], counts, found)
+	for folder in LOOK_FOLDERS:
+		for path in _scripts(folder):
+			if _in_views(path) or FRAME_FUNCTIONS.has(path):
+				continue
+			var text: String = FileAccess.get_file_as_string(path)
+			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook"):
+				_scan(path, [], counts, found)
 	for path: String in FRAME_FUNCTIONS:
 		_scan(path, FRAME_FUNCTIONS[path], counts, found)
 	var left: int = 0
@@ -72,6 +87,13 @@ func test_the_views_ask_the_actor_tables_view_not_the_table() -> void:
 		if not counts.has(path):
 			check(false, "%s asks the actor table itself no more: take it out of BUDGETS" % path)
 	print("VIEW READS OF THE ACTOR TABLE: %d left" % left)
+
+
+static func _in_views(path: String) -> bool:
+	for folder in VIEWS:
+		if path.begins_with(folder + "/"):
+			return true
+	return false
 
 
 ## The table's own functions and members (but its view), by name.
@@ -107,6 +129,7 @@ func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Di
 	var typed_view := RegEx.create_from_string("\\b([A-Za-z_0-9]+): ActorsView\\b")
 	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
 	var asked := RegEx.create_from_string("\\b([A-Za-z_0-9]+|_actor_table\\(\\))\\.([a-z_0-9]+)\\b")
+	var held := RegEx.create_from_string("\\.(?:actors|_auto_actors)\\.([a-z_0-9]+)\\b")
 	var places := RegEx.create_from_string("\\bActor\\.(?:local_)?place_of\\(|\\.(?:local_)?place\\(\\)|\\bspells\\.shown_of_seat\\(")
 	# The names typed as the table: the script's members, then each function's own (a name typed as
 	# the view in a function is the view there).
@@ -139,6 +162,9 @@ func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Di
 		for hit in asked.search_all(line):
 			var who: String = hit.get_string(1)
 			if (names.has(who) or who == "_actor_table()" or who == "Actors") and _api.has(hit.get_string(2)):
+				here += 1
+		for hit in held.search_all(line):
+			if _api.has(hit.get_string(1)):
 				here += 1
 		here += places.search_all(line).size()
 		if here > 0:

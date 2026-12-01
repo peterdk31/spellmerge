@@ -16,13 +16,16 @@ extends RefCounted
 ##               numbers are this view's own, filled by `copy_from` and by nothing else: a frame
 ##               reads what the last copy held, whatever the table's steps wrote since.
 ##
-## `copy_from` copies in place into arrays sized once (`clear` and `append_array`: `duplicate()`
-## would share its buffer until a write), so a tick's end allocates nothing. The table copies a
+## `copy_from` fills the view's own arrays (`clear` and `append_array`: `duplicate()` would share
+## its buffer until a write; each gives back and takes one buffer a copy, which only a native copy
+## would not, perf plan T4-11). The table copies a
 ## detached view again at once where its ids change outside a tick's steps (`clear`, a run's start,
 ## a snapshot restored), and links an attached one again where its arrays may be new ones (a
 ## snapshot restored). Not state (core/sim/README.md): the table's DERIVED `view`.
 ##
-## A place here is the row's (`Actors.places`): where the steps left the body. What a view reads of
+## A place here is the row's (`Actors.places`): where the steps left the body. `place_of(node)`
+## gives it for the body an open id of this table keeps, else the node's own place (where
+## `Actor.place_of` reads the row of whichever table the body holds: the same in a game). What a view reads of
 ## a body past its node (`node_of`: its aim, its health, its look) is the body's own (T4-10d).
 
 ## View only: the simulation never reads it (core/sim/README.md).
@@ -74,8 +77,9 @@ func detach() -> void:
 		return
 	detached = true
 	for name in SIM:
-		# A new array of the table's size and type: `duplicate()` shares its buffer until a write.
-		var own: Variant = (_table.get(name) as Variant).duplicate()
+		# A new array of the table's type, whichever packed type it is (so a Variant), emptied:
+		# `duplicate()` alone shares its buffer until a write.
+		var own: Variant = _table.get(name).duplicate()
 		own.resize(0)
 		set(name, own)
 	copy_from(_table)
@@ -116,6 +120,11 @@ func copy_from(table: Table) -> void:
 	body_flags.append_array(table.body_flags)
 	_high = table._high
 	_count = table._count
+
+
+## True while the table this is the view of is there (a view kept past its table: a test's teardown).
+func alive() -> bool:
+	return is_instance_valid(_table)
 
 
 ## `Actors.is_open`.

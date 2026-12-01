@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## the table is changed with none (ids closed and opened again for another team and ramp, rows
 ## moved, a seat's driver swapped) and they still show the first state, then the second once it is
 ## handed over. And the table here counts every question it is asked: a frame asks it none.
+## (It counts its functions' calls; a column read in place, as a body's row through `Actor.place_of`,
+## is told by the first test's places and by tests/core/test_view_reads_actors.gd's scan.)
 
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")

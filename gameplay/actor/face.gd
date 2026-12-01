@@ -392,7 +392,8 @@ func _step_habits(delta: float) -> void:
 ## waits rolled. At its first step: the body opens its id after its looks are set up.
 func _seed() -> void:
 	_seeded = true
-	var key: int = actor.actors.key_of(actor.id) if actor.actors != null and actor.id >= 0 else 0
+	# A look's read, in the drawn frame: of the table's view (perf plan T4-10c).
+	var key: int = actor.actors.view.key_of(actor.id) if actor.actors != null and actor.id >= 0 else 0
 	_rng.seed = hash(key) if key > 0 else hash(String(actor.get_path()))
 	_blink_in = _wait(BLINK_EVERY)
 	_glance_in = _wait(GLANCE_EVERY)

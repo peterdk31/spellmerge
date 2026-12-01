@@ -261,7 +261,7 @@ func step(actor_table: ActorsScript, real_delta: float) -> void:
 ## ends) is never drawn whole for a frame; tests call it by hand.
 func cut() -> void:
 	var spawning: int = 0
-	if _table != null and is_instance_valid(_table):
+	if _table != null and _table.alive():
 		var count: int = _table.open_ids(_ids)
 		for n in count:
 			var body := _table.node_of(_ids[n]) as Actor

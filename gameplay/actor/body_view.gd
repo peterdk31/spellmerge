@@ -17,7 +17,10 @@ extends RefCounted
 ##               written by `take` and by nothing else (`Actor.write_view`: at each tick's end,
 ##               `Actor.write_views`, called by the Tick before the table's hand-over; as its id
 ##               opens; after a snapshot restored). A frame reads what the last one held, whatever
-##               the steps wrote since. A detached answer never touches the body or a component.
+##               the steps wrote since. A detached answer never reads a member a step writes, of
+##               the body or a component (`place_seen` asks the table's view with the body's id).
+##               After `Actors.detach_view` on a table with open bodies, their rows are unwritten
+##               until the first hand-over: detach, then `Actor.write_views`.
 ##
 ## Results are copied, not objects: a staff's tip in the world (`muzzle_position`), the controller's
 ## telegraph, the possession's time. One is a reference, to what no step writes: `staff` (the

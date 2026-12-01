@@ -1245,8 +1245,9 @@ func _heal(by: int, row: int, amount: float) -> bool:
 	return true
 
 
-## The table the drawing reads this bus's hits, damages and deaths from (the projectile manager's
-## `hit_table`, perf plan H2: Feel's looks after the tick), or null for a manager on another bus.
+## The table this bus's damages, deaths, reactions and arcs are written to for the drawing (the
+## projectile manager's `hit_table`, the tick's: its rows are handed to the view's table at the
+## tick's end, perf plan H2 and T4-10b), or null for a manager on another bus.
 func _view_rows() -> HitTable:
 	return projectiles.hit_table if projectiles != null and projectiles.events == events else null
 

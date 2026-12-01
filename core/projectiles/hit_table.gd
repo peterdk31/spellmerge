@@ -175,7 +175,9 @@ func hand() -> void:
 	empty()
 
 
-## This table's columns and `to`'s change places (but `target`): no row is copied.
+## This table's columns and `to`'s change places (but `target`): no row is copied. Every column of
+## `_fit` but `target` is here and in `_append_to`: a new column joins all three
+## (tests/core/test_hit_table.gd holds the sizes alike).
 func _swap_columns(to: HitTable) -> void:
 	var bytes: PackedByteArray = kind
 	kind = to.kind

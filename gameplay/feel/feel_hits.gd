@@ -170,7 +170,8 @@ const ALL_ROWS: int = 1 << 62
 
 
 ## Every hit, impact, damage, death, reaction and arc of the ticks since the last drawn frame (the
-## projectile manager's view's hit table `table`, `hit_view`: perf plan H2, H3d, H3d2, T4-10b), shown in the order they were sent
+## projectile manager's view's hit table `table`, `hit_view`: perf plan H2, H3d, H3d2, T4-10b),
+## shown in the order they were sent
 ## (the reactions, arcs and deaths' breaks first, as when they were shown in the tick), as their events were before,
 ## then forgotten (`HitTable.read_done`). Feel's step calls it first, so they count toward
 ## the same frame's caps (`_body_looks`, the hit shares, the flashes and sounds) as when they were
@@ -581,8 +582,8 @@ func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, 
 
 
 ## The moment of an `enemy_died`: the number of the death's row of the hit table while it is told
-## (`HitTable.number_of`, the same in the tick's table and the view's; -1 for one sent by hand), its body's instance id (0 for none) and where it stands, and, for one sent by
-## hand, the killing shot's look bits, colour and spell tag (a row carries its own).
+## (`HitTable.number_of`, the same in the tick's table and the view's; -1 for one sent by hand),
+## its body's instance id (0 for none) and where it stands, and, for one sent by hand, the killing shot's look bits, colour and spell tag (a row carries its own).
 func _death_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	var enemy: Node = _node_of(args[1])

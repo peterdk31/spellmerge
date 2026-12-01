@@ -193,6 +193,11 @@ func test_an_area_hands_the_views_their_copy_after_the_steps_and_before_they_hea
 	calls.clear()
 	_tick.run(TickScript.DT)
 	check(not _names().has("handed"), "a held tick steps nothing and hands nothing over")
+	# An area with no step of its own hands over too.
+	_tick.add_area(&"Views", _stand_in("Views")).fresh_because("a stand-in").hands_views(func() -> void: calls.append(["handed too", 0.0]))
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check(_names().has("handed") and _names().has("handed too"), "an area that only hands over is called as well")
 	ViewLater.unhear(told, hear)
 
 
@@ -497,6 +502,9 @@ func test_every_simulation_autoload_joins_the_tick_and_starts_each_run_fresh_or_
 		check(state.has(String(name)), "%s is part of the state hash (Tick.state_areas)" % name)
 		for step in joined.step_list:
 			check(TickScript.STEPS.has(step.key) and step.key != TickScript.BODIES, "%s's step %s is one of Tick.STEPS" % [name, step.key])
+	# The projectile manager hands its hit rows to the view's table at each tick's end (T4-10b).
+	var shots: SimArea = game.area(&"Projectiles")
+	check(shots != null and shots.hand_views == Callable(shots.node, &"hand_hits"), "the projectile manager hands the views its hit rows (`hands_views(hand_hits)`)")
 	check(state.has(String(TickScript.ACTORS)), "the actor table is part of the state hash")
 	for name: StringName in TickScript.RUN_ORDER:
 		check(autoloads.has(name), "Tick.RUN_ORDER lists %s, which is no autoload (renamed?)" % name)

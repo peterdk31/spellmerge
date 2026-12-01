@@ -14,6 +14,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
+const TickScript := preload("res://core/sim/tick.gd")
 
 const DT: float = 1.0 / 60.0
 ## A drawn frame short enough that nothing shown in it ends.
@@ -357,3 +358,33 @@ func test_a_death_s_break_keeps_its_place_among_the_reactions_by_its_row_s_numbe
 	check(both.size() > of_break.size(), "the break's motes and the reaction's")
 	if not both.is_empty():
 		check_equal(both[0], of_break[0], "the break's first, as it was sent before the reaction")
+
+
+## Under a Tick the manager hands its rows over itself, at each tick's end (`SimArea.hands_views`,
+## as its `_ready` joins the game's): three ticks in a frame, each writing rows in a later step,
+## and the frame shows them all with no hand-over of its own.
+func test_a_tick_hands_its_rows_over_at_its_end() -> void:
+	root.add_child(mgr)
+	var tick := own(TickScript.new()) as TickScript
+	var foes: Array[Actor] = [_enemy(Vector2(100.0, 50.0), RED), _enemy(Vector2(300.0, 50.0), BLUE), _enemy(Vector2(500.0, 50.0), GREEN)]
+	var ran: Array[int] = [0]
+	# Combat's step, after the manager's: a hit on this tick's body.
+	var later := func(_delta: float) -> void:
+		var foe: Actor = foes[ran[0]]
+		_hit(ran[0], foe, foe.global_position + Vector2(-8.0, 0.0), Vector2.RIGHT, 5.0)
+		ran[0] += 1
+	tick.add_area(&"Projectiles", mgr).steps(&"Projectiles", mgr.step).steps(&"Combat", later).fresh_because("a test's").hands_views(mgr.hand_hits)
+	for i in 3:
+		tick.run(TickScript.DT)
+		check_equal(mgr.hit_table.rows, 0, "tick %d: no row left in the tick's table at its end" % i)
+		check_equal(mgr.hit_view.rows, 2 * (i + 1), "tick %d: its rows after the earlier ticks' in the view's" % i)
+	_scribble()
+	var first: int = mgr.hit_table.first
+	feel.step(FRAME)
+	check_equal(mgr.hit_table.first, first, "the frame's read took nothing from the tick's table")
+	var sprays: Array = _sprays()
+	check_equal(sprays.size(), 3, "every tick's hit sprayed")
+	if sprays.size() == 3:
+		check_equal([sprays[0][1], sprays[1][1], sprays[2][1]], [RED, BLUE, GREEN], "in the order of the ticks")
+	for foe in foes:
+		foe.free()

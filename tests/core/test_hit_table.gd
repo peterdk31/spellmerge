@@ -145,6 +145,14 @@ func test_a_row_keeps_its_number_through_the_hand_over() -> void:
 	for i in 5:
 		right = right and view.number_of(i) == numbers[i] and view.caster[i] == i and view.at[i] == Vector2(i, 0.0) and view.heading[i] == Vector2(i, 1.0) and view.kind[i] == HitTable.ROW_ARC
 	check(right, "each row with its number and its columns")
+	# Every column of each table one size after the swap and the copy (a column left out of
+	# `_swap_columns`, `_append_to` or `_fit` would be another's).
+	for of: HitTable in [table, view]:
+		var size: int = of.caster.size()
+		var alike: bool = true
+		for column: StringName in [&"kind", &"tick", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour"]:
+			alike = alike and int(of.get(column).size()) == size
+		check(alike, "every column one size")
 	view.read_done()
 	var after_read: int = table.number_of(table.write_arc(9, Vector2.ZERO, Vector2.ONE))
 	check_equal(after_read, numbers[4] + 1, "numbers go on after a read")

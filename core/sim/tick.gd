@@ -334,7 +334,9 @@ func _build_order() -> void:
 func _steps_known() -> int:
 	var n: int = 0
 	for name: StringName in _areas:
-		n += (_areas[name] as SimArea).step_list.size()
+		var joined: SimArea = _areas[name]
+		# (An area that hands the views a copy counts too, so one with no step is still found.)
+		n += joined.step_list.size() + (1 if joined.hand_views.is_valid() else 0)
 	return n
 
 

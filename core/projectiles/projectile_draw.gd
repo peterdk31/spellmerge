@@ -2,19 +2,26 @@ class_name ProjectileDraw
 extends Object
 ## The projectile manager's drawing (core/projectiles/projectile_manager.gd, "Drawing"): each frame's
 ## rows of every batch (`update_draw`), the motes shots give off and leave as tails, the tails' groups
-## and their share of the pool, and the codes a row is packed in (`row_*`, `look_*`). Methods
-## working on the manager (`pm`), whose members hold all of it.
+## and their share of the pool, and the codes a row is packed in (`row_*`, `look_*`). It reads the
+## shots through the manager's `ShotView` (`view`, core/projectiles/shot_view.gd; perf plan T4-10a),
+## never in the manager: the simulation's arrays below are aliases of the view's (the manager's own
+## while the view is attached, its copies once detached), its numbers are the view's, and the
+## native draw is handed the view. What is the drawing's own (how a slot was drawn last, the tails,
+## the groups' asks, the batches, the births, the settings) it reads and writes on the manager
+## (`pm`), whose VIEW lists it. No function here is the steps': what a step does for the drawing
+## (`_end_tail`, a group joined and left) is the manager's.
 
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
-## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
-## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_batches", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_light_rows", &"_light_counts", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
+## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
+## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_light_rows", &"_light_counts", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
 ## and the arrays the sparks are rolled from (SPARK_ARRAYS).
-const OWN: Array[StringName] = [&"pm", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
-## The arrays `ShotKernel.give_off_sparks` reads, in its order: the manager's own (shared, never a copy).
+const OWN: Array[StringName] = [&"pm", &"view", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+## The arrays `ShotKernel.give_off_sparks` reads, in its order: this job's aliases (shared, never a copy).
 const SPARK_ARRAYS: Array[StringName] = [&"_groups", &"_group_start", &"_group_end", &"_group_share", &"_by_group", &"_alive", &"_flags",
 		&"_look", &"_motion", &"_pos", &"_prev", &"_vel", &"_ramp", &"_core", &"_tag", &"_born", &"_orbit_centre"]
 ## The most tries a frame's sparks make (`_give_off_sparks`).
@@ -23,9 +30,9 @@ const SPARK_TRIES_MOST: int = Manager.SPARK_BIRTHS_MAX * 4
 const VIEW: Array[StringName] = [&"update_draw", &"take_log", &"_lay_end", &"_give_off_sparks", &"_give_off_spark"]
 
 var pm: Manager = null
+var view: ShotView = null
 var _job_batches: ProjectileBatches = null
-var _job_moves: ProjectileMoves = null
-var _job_walls: ProjectileWalls = null
+var _orbit_centre: PackedVector2Array
 var _pos: PackedVector2Array
 var _prev: PackedVector2Array
 var _vel: PackedVector2Array
@@ -90,20 +97,25 @@ var _sparks_refused: Object = null
 var _spark_arrays: Array = []
 
 
-## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
-## may have been replaced (`ProjectileManager._link_jobs`).
+## Takes the view's and the manager's arrays and the batches' job, by the names in DERIVED: again
+## whenever the manager's arrays may have been replaced (`ProjectileManager._link_jobs`, after the
+## view's own `link`), and when the view is detached or attached.
 func link(manager: Manager) -> void:
 	pm = manager
+	view = manager.shot_view
 	for name: StringName in DERIVED:
-		if not name in OWN:
-			set(name, manager.get(name))
+		if name in OWN:
+			continue
+		set(name, view.get(name) if name in ShotView.SIM or name == &"_solids" else manager.get(name))
 	_spark_arrays.clear()
 	for name: StringName in SPARK_ARRAYS:
-		_spark_arrays.append(manager.get(name))
+		_spark_arrays.append(get(name))
 
 
 func update_draw(fraction: float = -1.0) -> void:
 	var _kernel: Object = pm._kernel
+	# The simulation's numbers, while the view is the manager's own arrays (a copy has its own).
+	view.publish(pm)
 	# What the steps told of the shots since the last frame, first: the drawing's own state as the
 	# steps left it.
 	take_log()
@@ -121,21 +133,24 @@ func update_draw(fraction: float = -1.0) -> void:
 		return
 	# A shot that ended since the last frame still lays its tail's end (`_lay_ends`), even if it was
 	# never drawn (fired and spent within a step).
-	if pm._high == 0 and pm.drawn == 0 and pm._end_count == 0:
+	if view._high == 0 and pm.drawn == 0 and pm._end_count == 0:
 		return
 	if fraction < 0.0:
 		fraction = Engine.get_physics_interpolation_fraction()
 	fraction = clampf(fraction, 0.0, 1.0)
+	# The shot shaders animate from the simulation's clock, as the view holds it.
 	for node in _nodes:
-		pm._set_sim_time(node)
+		(node.material as ShaderMaterial).set_shader_parameter(&"sim_time", view.sim_time)
 	# The native kernel counts and writes every shot when no shot is solid (`_write_stones`); either
-	# way `_draw_out` says what was written, into the kernel's buffers or the manager's.
-	var kernel_draw: bool = _kernel != null and not pm._any_solid
+	# way `_draw_out` says what was written, into the kernel's buffers or the manager's. The kernel
+	# is handed the view: it asks it for the shots, and for the drawing's own arrays it writes.
+	var kernel_draw: bool = _kernel != null and not view._any_solid
+	var batches: int = view._batch_total
 	if kernel_draw:
-		_kernel.call(&"count_draw", pm)
+		_kernel.call(&"count_draw", view)
 	else:
 		_count_batches()
-	for batch in pm._batch_total:
+	for batch in batches:
 		_rooms[batch] = _fit_batch(_nodes[batch].multimesh, _buffers[batch], _rooms[batch], _batch_counts[batch])
 	# Tails as motes (SPARK_TAIL): the drawing lays them, first in the frame's births.
 	pm.tail_births_on = pm.spark_motes
@@ -143,7 +158,11 @@ func update_draw(fraction: float = -1.0) -> void:
 		spark_births.resize(Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE)
 	_plan_groups()
 	if kernel_draw:
-		_kernel.call(&"draw_shots", pm, fraction)
+		# The drawing's numbers the kernel reads, as this frame set them.
+		view.tail_births_on = pm.tail_births_on
+		view.tail_births_cap = pm.tail_births_cap
+		view.tail_thin_most = pm.tail_thin_most
+		_kernel.call(&"draw_shots", view, fraction)
 	else:
 		_draw_shots(fraction)
 	_job_batches._hand_merges(kernel_draw)
@@ -157,7 +176,7 @@ func update_draw(fraction: float = -1.0) -> void:
 	# In a biome each batch's shots are drawn by the room they are in (`_draw_regions`); the batch's
 	# own node draws none of them then, and its light and still views take them whole as before.
 	var by_room: bool = _draw_regions.fit(_room_grid)
-	for batch in pm._batch_total:
+	for batch in batches:
 		var out: int = _draw_out[Manager.DRAW_OUT_FIRST + batch]
 		var multimesh: MultiMesh = _nodes[batch].multimesh
 		var mirror: MultiMesh = _mirrors[batch] if batch < _mirrors.size() else null
@@ -171,19 +190,19 @@ func update_draw(fraction: float = -1.0) -> void:
 			if mirror != null:
 				mirror.buffer = rows
 			if batch < _still_views.size() and _still_views[batch] != null:
-				var view: StillShotView = _still_views[batch]
-				view.open(rows, out, pm.sim_time)
-				pm.still_shots_drawn.emit(view)
-				view.close()
+				var still: StillShotView = _still_views[batch]
+				still.open(rows, out, view.sim_time)
+				pm.still_shots_drawn.emit(still)
+				still.close()
 		if by_room:
 			_draw_regions.draw(batch, _nodes[batch], rows, out, _kernel)
 		multimesh.visible_instance_count = 0 if by_room else out
 		if mirror != null:
 			mirror.visible_instance_count = out
 		if pm.light_rows_wanted:
-			if _light_rows.size() < pm._batch_total:
-				_light_rows.resize(pm._batch_total)
-				_light_counts.resize(pm._batch_total)
+			if _light_rows.size() < batches:
+				_light_rows.resize(batches)
+				_light_counts.resize(batches)
 			_light_rows[batch] = rows
 			_light_counts[batch] = out
 	var shots_out: int = _draw_out[Manager.DRAW_SHOTS]
@@ -202,26 +221,26 @@ func update_draw(fraction: float = -1.0) -> void:
 ## its share tries a moment, kept at the kind's rate, so the work follows the births (the shares
 ## bound them), not the shots.
 func _give_off_sparks(fraction: float) -> void:
-	var moment: int = floori((pm.sim_time - (1.0 - fraction) * pm._last_delta) * Manager.SPARK_MOMENTS)
+	var moment: int = floori((view.sim_time - (1.0 - fraction) * view._last_delta) * Manager.SPARK_MOMENTS)
 	var moments: int = clampi(moment - pm._spark_moment, 0, 4) if pm._spark_moment >= 0 else 1
 	pm._spark_moment = moment
 	if not pm.spark_motes or moments == 0:
 		return
 	if spark_births.size() < Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE:
 		spark_births.resize(Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE)
-	if pm._high == 0:
+	if view._high == 0:
 		return
 	var tries_left: int = SPARK_TRIES_MOST
 	# The steps the frame's moments cover.
-	var span: float = float(moments) / Manager.SPARK_MOMENTS / maxf(pm._last_delta, 0.0001)
+	var span: float = float(moments) / Manager.SPARK_MOMENTS / maxf(view._last_delta, 0.0001)
 	# Natively with the manager's kernel: the same births from the same dice (native/src/spark_roll.h).
 	var kernel: Object = _spark_kernel()
 	if kernel != null:
 		pm.spark_birth_count = kernel.call(&"give_off_sparks", _spark_arrays, spark_births, pm.spark_birth_count, pm._spark_rng.state, moments,
-				fraction, span, pm.sim_time, pm._group_live)
+				fraction, span, view.sim_time, view._group_live)
 		pm._spark_rng.state = kernel.call(&"spark_state")
 		return
-	for i in pm._group_live:
+	for i in view._group_live:
 		var group: int = _groups[i]
 		var first: int = _group_start[group]
 		var shots: int = _group_end[group] - first
@@ -282,7 +301,7 @@ func _give_off_spark(slot: int, fraction: float, span: float) -> bool:
 	var at: Vector2 = _prev[slot] + step * (fraction - pm._spark_rng.randf() * span)
 	var back: Vector2 = -step
 	if _motion[slot] == Manager.MOTION_ORBIT:
-		at = _job_moves._drawn_at(slot, at)
+		at = ProjectileMoves.orbit_drawn_at(view.sim_time, _born[slot], _orbit_centre[slot], at)
 		back = -_vel[slot]
 	return _add_birth(at, back.normalized(), kind, _ramp[slot], _look[slot], _core[slot], _tag[slot])
 
@@ -339,18 +358,20 @@ static func _nth_bit(bits: int, n: int) -> int:
 ## batch (BATCH_*), the particles asked for, 0 (was the trails' cost), the shots drawn, the enemy
 ## shots drawn, the tail births laid and the tail asked for. `_count_batches` brought each shot's drawn data up to date.
 func _draw_shots(fraction: float) -> void:
-	for batch in pm._batch_total:
+	var batches: int = view._batch_total
+	var now: float = view.sim_time
+	for batch in batches:
 		_draw_out[Manager.DRAW_OUT_FIRST + batch] = 0
 	pm._tail_wanted = 0.0
 	pm._tail_thin = 0
 	var asked: int = 0
-	for slot in pm._high:
+	for slot in view._high:
 		if _alive[slot] == 0:
 			continue
 		var motion: int = _motion[slot]
 		var at: Vector2 = _prev[slot].lerp(_pos[slot], fraction)
 		if motion == Manager.MOTION_ORBIT:
-			at = _job_moves._drawn_at(slot, at)
+			at = ProjectileMoves.orbit_drawn_at(now, _born[slot], _orbit_centre[slot], at)
 		var batch: int = _drawn_batch[slot]
 		var look_data: Color = _drawn_color[slot]
 		asked += _drawn_particles[slot]
@@ -379,7 +400,7 @@ func _draw_shots(fraction: float) -> void:
 			_lay_tail(slot, at)
 	var shots: int = 0
 	var enemy_shots: int = 0
-	for batch in pm._batch_total:
+	for batch in batches:
 		shots += _draw_out[Manager.DRAW_OUT_FIRST + batch]
 		if Manager.batch_on_enemy_layer(batch):
 			enemy_shots += _draw_out[Manager.DRAW_OUT_FIRST + batch]
@@ -410,10 +431,10 @@ func _lay_tail(slot: int, at: Vector2) -> void:
 ## (`_lay_end`), a restyled one is drawn again from its batch. At the start of the drawing's frame
 ## (`update_draw`), before anything is drawn; a test that reads the tails' state with no frame
 ## drawn calls it too, and so does the manager's step past the log's most (`ShotDrawLog.MOST_HELD`:
-## while the tick shares the drawing's thread; with a thread of its own the log is handed over with
-## the view's copy, perf plan T4-11).
+## while the tick shares the drawing's thread). The rows are the view's (`ShotView.draw_log`): the
+## manager's own log while attached, the rows handed over with each copy once detached.
 func take_log() -> void:
-	var told: ShotDrawLog = pm.draw_log
+	var told: ShotDrawLog = view.draw_log
 	var count: int = told.rows
 	if count == 0:
 		return
@@ -434,23 +455,6 @@ func take_log() -> void:
 			ShotDrawLog.RESTYLE:
 				_drawn_seq[slot] = -1
 	told.clear()
-
-
-## The last stretch of the tail of the shot in `slot`, which ends in flight at `to` (a hit, a wall,
-## its life run out, a block): from where it was drawn last to where it ended, which no frame draws
-## it along (the owner, 2026-11-06: an Atom fired at a target close by left its tail a step or two
-## short, the gap between its last drawn point and the hit). Laid into `_end_births` as the drawing
-## takes its row (`_lay_end`); the frame lays them after the drawn shots' tails (`_lay_ends`).
-## A rune (a still body, circling or not) lays no tail, and an orbit shot ends where it would have
-## been drawn. The steps' side of it: the tails' state is the drawing's own, so the stretch is told
-## as a row (`ShotDrawLog.ended`, with what it reads of the shot while its slot is still its own)
-## and laid when the drawing takes the rows (`_lay_end`).
-func _end_tail(slot: int, to: Vector2) -> void:
-	if (_flags[slot] & Manager.F_QUAD) != 0:
-		return
-	if _motion[slot] == Manager.MOTION_ORBIT:
-		to = _job_moves._drawn_at(slot, to)
-	pm.draw_log.ended(slot, to, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot])
 
 
 ## The ENDED row `row` of `log` (`_end_tail`): its shot's last stretch, from where its tail had got
@@ -531,28 +535,6 @@ static func tail_hash(a: int, b: int) -> float:
 	return float(h & 0xFFFFFF) / 16777216.0
 
 
-## The shot in `slot` joins `group` (see GROUPS).
-func _join_group(slot: int, group: int) -> void:
-	_group[slot] = group
-	if _group_count[group] == 0:
-		_group_at[group] = pm._group_live
-		_groups[pm._group_live] = group
-		pm._group_live += 1
-	_group_count[group] += 1
-
-
-## The shot in `slot` leaves its group; a group with no shots left leaves the live ones.
-func _leave_group(slot: int) -> void:
-	var group: int = _group[slot]
-	_group_count[group] -= 1
-	if _group_count[group] == 0:
-		var at: int = _group_at[group]
-		pm._group_live -= 1
-		var last: int = _groups[pm._group_live]
-		_groups[at] = last
-		_group_at[last] = at
-
-
 ## Before the drawing: place each live group's shots in `_by_group` (the drawing fills them in) and
 ## share the frame's tail births out among the groups (see GROUPS). A group's ask is the tail it
 ## asked for last frame, scaled by its shots now against then (a Storm that split since asks for
@@ -562,10 +544,11 @@ func _leave_group(slot: int) -> void:
 ## the level each (`tail_thin_most`).
 func _plan_groups() -> void:
 	pm._draw_frame += 1
-	if _group_sort.size() != pm._group_live:
-		_group_sort.resize(pm._group_live)
+	var live: int = view._group_live
+	if _group_sort.size() != live:
+		_group_sort.resize(live)
 	var at: int = 0
-	for i in pm._group_live:
+	for i in live:
 		var group: int = _groups[i]
 		var count: int = _group_count[group]
 		_group_start[group] = at
@@ -584,7 +567,7 @@ func _plan_groups() -> void:
 	var level: float = maxf(Manager.fair_level(_group_sort, float(pm.tail_births_cap) * (1.0 - Manager.TAIL_FRESH)), 0.0001)
 	var thin: float = 0.0
 	pm.tail_spacing = Manager.TAIL_SPACING
-	for i in pm._group_live:
+	for i in live:
 		var group: int = _groups[i]
 		_group_spacing[group] = Manager.TAIL_SPACING * maxf(1.0, _group_want[group] / level)
 		pm.tail_spacing = maxf(pm.tail_spacing, _group_spacing[group])
@@ -596,11 +579,12 @@ func _plan_groups() -> void:
 ## After the drawing: each group's share of the particles it asked for (`_group_share`, for
 ## `_give_off_sparks`): the pool's count shared out fairly among the groups (see GROUPS).
 func _share_groups() -> void:
-	for i in pm._group_live:
+	var live: int = view._group_live
+	for i in live:
 		_group_sort[i] = _group_ask[_groups[i]]
 	_group_sort.sort()
 	var level: float = Manager.fair_level(_group_sort, float(maxi(pm.tailless_particle_cap, 0)))
-	for i in pm._group_live:
+	for i in live:
 		var group: int = _groups[i]
 		var ask: float = _group_ask[group]
 		_group_share[group] = 1.0 if ask <= level else level / ask
@@ -613,14 +597,15 @@ func _share_groups() -> void:
 func _write_stones(buffer: PackedFloat32Array, out: int, slot: int, dir: Vector2, size: float, at: Vector2, look_data: Color) -> int:
 	var stones: int = 1
 	var step: Vector2 = Vector2.ZERO
-	if pm._any_solid and _solids.has(slot):
+	if view._any_solid and _solids.has(slot):
 		var solid: Manager.Solid = _solids[slot]
 		dir = solid.across
 		stones = solid.stones
 		step = solid.across * solid.gap * _radius[slot]
-		at -= _job_walls._solid_half(slot, solid)
-	var code: float = still_code(pm.sim_time - _born[slot], _life[slot])
-	var kind: int = pm._kind_of(slot)
+		at -= ProjectileWalls.solid_half(solid, _radius[slot])
+	var code: float = still_code(view.sim_time - _born[slot], _life[slot])
+	# Its body to the world (`ProjectileManager._kind_of`).
+	var kind: int = Manager.KIND_RUNE if (_flags[slot] & Manager.F_QUAD) != 0 else Manager.KIND_BOLT
 	var light_reach: float = _look_light_reach[slot]
 	var light_intensity: float = _look_light_intensity[slot]
 	# A batch holds the cap at most: stones past it are not drawn.
@@ -640,7 +625,7 @@ func _remember_drawn(slot: int) -> void:
 	_drawn_radius[slot] = _radius[slot]
 	_drawn_look[slot] = _look[slot]
 	_drawn_batch[slot] = _batch_of(slot)
-	_drawn_color[slot] = pm._look_color(slot)
+	_drawn_color[slot] = Manager.look_color(_ramp[slot], Manager.look_core_zoom(_radius[slot]), _look[slot])
 	_drawn_size[slot] = Manager.look_size(_radius[slot])
 	_drawn_particles[slot] = particles_of(_look[slot])
 
@@ -696,12 +681,13 @@ func _batch_of(slot: int) -> int:
 ## price of sizing before writing.
 func _count_batches() -> void:
 	_batch_counts.fill(0)
-	for slot in pm._high:
+	var solid_shots: bool = view._any_solid
+	for slot in view._high:
 		if _alive[slot] != 0:
 			if _drawn_seq[slot] != _seq[slot] or _drawn_radius[slot] != _radius[slot] or _drawn_look[slot] != _look[slot]:
 				_remember_drawn(slot)
 			# A solid shot draws a quad for every stone of its row.
-			_batch_counts[_drawn_batch[slot]] += 1 if not pm._any_solid or not _solids.has(slot) else (_solids[slot] as Manager.Solid).stones
+			_batch_counts[_drawn_batch[slot]] += 1 if not solid_shots or not _solids.has(slot) else (_solids[slot] as Manager.Solid).stones
 
 
 ## Size a batch's MultiMesh and buffer to draw `used` shots; returns the new room.
@@ -717,7 +703,7 @@ func _fit_batch(multimesh: MultiMesh, buffer: PackedFloat32Array, room: int, use
 	var wanted: int = Manager.MIN_BATCH
 	while wanted < used:
 		wanted *= 2
-	wanted = mini(wanted, pm._cap if limit < 0 else limit)
+	wanted = mini(wanted, view._cap if limit < 0 else limit)
 	if wanted != room:
 		multimesh.instance_count = wanted
 		buffer.resize(wanted * Manager.DRAW_STRIDE)

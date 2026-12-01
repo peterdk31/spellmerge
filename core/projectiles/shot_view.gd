@@ -1,0 +1,202 @@
+class_name ShotView
+extends RefCounted
+## What the shots' drawing reads of the simulation (perf plan change 4, T4-10a:
+## docs/milestones/perf-plan.md; the owner's decision of 2026-12-01, a copy by object). The drawing
+## (`ProjectileDraw.update_draw`) and the native draw (`ShotKernel.count_draw`, `draw_shots`, which
+## ask the object they are handed for its members by name) read the shots here, never in the manager,
+## so a tick on a thread of its own can write the manager's arrays while a frame is drawn.
+##
+## Two ways:
+##
+##     attached  (today, and the web for good) each array here IS the manager's own (shared, nothing
+##               copied), and the numbers are told as a frame's drawing starts (`publish`: a number
+##               cannot be shared, and a shot spawned outside a tick is drawn that frame).
+##     detached  (`ProjectileManager.detach_shot_view`; for the tick's thread, perf plan T4-11) the
+##               arrays, the solid shots' rows, the numbers and the draw log's rows are this view's
+##               own, filled by `copy_from` and by nothing else: the drawing reads what the last
+##               copy held, whatever the manager's steps wrote since.
+##
+## What it holds:
+##
+##     SIM       what the steps write and the drawing reads, per slot and per tail group, with the
+##               solid shots' rows (`_solids`), the numbers of `_take_numbers` and the rows the steps
+##               told (`draw_log`): shared attached, copied detached.
+##     DRAWN     the drawing's own arrays the native draw asks its object for (how each slot was
+##               drawn last, its tail, the groups' asks, the frame's counts and births): always the
+##               manager's, shared. With them the drawing's numbers the native draw reads
+##               (`tail_births_on`, `tail_births_cap`, `tail_thin_most`), told by the drawing just
+##               before it (`ProjectileDraw._draw`).
+##
+## `clear` and `set_cap` (never mid-fight) and a relink (a run's start, a snapshot restored) copy a
+## detached view again at once, so the drawing never reads a slot past arrays that shrank; with a
+## thread they are for the hand-over to call (T4-11). Not state (core/sim/README.md): the manager's
+## DERIVED `shot_view`.
+
+const Manager := preload("res://core/projectiles/projectile_manager.gd")
+
+## The simulation's arrays the drawing reads (see the class doc), by the manager's names.
+const SIM: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
+		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_body_meshes", &"_look_light_intensity", &"_look_light_reach",
+		&"_group", &"_group_count", &"_groups", &"_group_at"]
+## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
+const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
+		&"_tail_from", &"_tail_carry", &"_tail_n", &"_by_group", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing",
+		&"_draw_out", &"_rooms", &"_batch_counts", &"spark_births"]
+
+## True while this view holds copies of its own (see the class doc).
+var detached: bool = false
+
+var _pos: PackedVector2Array
+var _prev: PackedVector2Array
+var _vel: PackedVector2Array
+var _facing: PackedVector2Array
+var _life: PackedFloat32Array
+var _radius: PackedFloat32Array
+var _ramp: PackedInt32Array
+var _tag: PackedInt64Array
+var _motion: PackedByteArray
+var _flags: PackedInt32Array
+var _alive: PackedByteArray
+var _seq: PackedInt64Array
+var _core: PackedColorArray
+var _look: PackedInt32Array
+var _born: PackedFloat32Array
+var _orbit_centre: PackedVector2Array
+var _body: PackedByteArray
+var _body_meshes: PackedInt32Array
+var _look_light_intensity: PackedFloat32Array
+var _look_light_reach: PackedFloat32Array
+var _group: PackedInt32Array
+var _group_count: PackedInt32Array
+var _groups: PackedInt32Array
+var _group_at: PackedInt32Array
+## The solid shots by slot (`ProjectileManager.Solid`): detached, a row of its own each, with what
+## the drawing reads of it (`across`, `stones`, `gap`).
+var _solids: Dictionary = {}
+## The rows the steps told the drawing (`ShotDrawLog`): detached, the rows handed over with each copy.
+var draw_log: ShotDrawLog = null
+## The simulation's numbers (`_take_numbers`).
+var _high: int = 0
+var sim_time: float = 0.0
+var _last_delta: float = 0.0
+var _group_live: int = 0
+var _any_solid: bool = false
+var _batch_total: int = 0
+var _cap: int = 0
+
+var _drawn_seq: PackedInt64Array
+var _drawn_radius: PackedFloat32Array
+var _drawn_look: PackedInt32Array
+var _drawn_batch: PackedByteArray
+var _drawn_color: PackedColorArray
+var _drawn_size: PackedFloat32Array
+var _drawn_particles: PackedInt32Array
+var _tail_from: PackedVector2Array
+var _tail_carry: PackedFloat32Array
+var _tail_n: PackedInt32Array
+var _by_group: PackedInt32Array
+var _group_end: PackedInt32Array
+var _group_tail: PackedFloat32Array
+var _group_ask: PackedFloat32Array
+var _group_spacing: PackedFloat32Array
+var _draw_out: PackedInt32Array
+var _rooms: PackedInt32Array
+var _batch_counts: PackedInt32Array
+var spark_births: PackedFloat32Array
+## The drawing's numbers the native draw reads, told by the drawing before it.
+var tail_births_on: bool = false
+var tail_births_cap: int = 0
+var tail_thin_most: int = 0
+
+
+## Takes the manager's arrays by their names: when the manager is made, and again whenever its
+## arrays may have been replaced (`ProjectileManager._link_jobs`). A detached view keeps its own
+## and copies them again.
+func link(pm: Manager) -> void:
+	for name: StringName in DRAWN:
+		set(name, pm.get(name))
+	if detached:
+		copy_from(pm)
+		return
+	for name: StringName in SIM:
+		set(name, pm.get(name))
+	_solids = pm._solids
+	draw_log = pm.draw_log
+	_take_numbers(pm)
+
+
+## The simulation's numbers as a frame's drawing starts, while attached (a detached view's are its
+## last copy's).
+func publish(pm: Manager) -> void:
+	if not detached:
+		_take_numbers(pm)
+
+
+## From now on this view holds copies of its own, filled here and by each `copy_from`. The draw job
+## must be linked again after (`ProjectileManager.detach_shot_view` does both).
+func detach(pm: Manager) -> void:
+	if detached:
+		return
+	detached = true
+	for name: StringName in SIM:
+		# An array of its own, of the manager's type (`copy_from` fills it).
+		set(name, pm.get(name).duplicate())
+	_solids = {}
+	draw_log = ShotDrawLog.new()
+	copy_from(pm)
+
+
+## Shares the manager's arrays again; the rows not yet drawn go back before the manager's newer
+## ones. The draw job must be linked again after (`ProjectileManager.attach_shot_view`).
+func attach(pm: Manager) -> void:
+	if not detached:
+		return
+	detached = false
+	var held: ShotDrawLog = draw_log
+	held.take_from(pm.draw_log)
+	pm.draw_log.take_from(held)
+	link(pm)
+
+
+## A detached view's copy: every SIM array, the solid shots' rows and the numbers as the manager
+## holds them now, and the rows its steps told since the last copy, added after the rows not yet
+## drawn. Each array is filled in place (the draw job's aliases stay good) and is a copy at once,
+## never one made at the next write: the native kernel's steps write the manager's arrays where
+## they lie, which a copy still sharing them would follow. In GDScript for now; a native copy of the
+## slots below `_high` can come with the thread (T4-11).
+func copy_from(pm: Manager) -> void:
+	if not detached:
+		return
+	for name: StringName in SIM:
+		var into: Variant = get(name)
+		into.clear()
+		into.append_array(pm.get(name))
+	_solids.clear()
+	for slot: int in pm._solids:
+		var from: Manager.Solid = pm._solids[slot]
+		var solid: Manager.Solid = Manager.Solid.new()
+		solid.across = from.across
+		solid.stones = from.stones
+		solid.gap = from.gap
+		_solids[slot] = solid
+	_take_numbers(pm)
+	draw_log.take_from(pm.draw_log)
+
+
+## The manager removed its shots (`ProjectileManager.clear`, and `set_cap` through it): a detached
+## view forgets the rows it was handed and copies again at once.
+func cleared(pm: Manager) -> void:
+	if not detached:
+		return
+	draw_log.clear()
+	copy_from(pm)
+
+
+func _take_numbers(pm: Manager) -> void:
+	_high = pm._high
+	sim_time = pm.sim_time
+	_last_delta = pm._last_delta
+	_group_live = pm._group_live
+	_any_solid = pm._any_solid
+	_batch_total = pm._batch_total
+	_cap = pm._cap

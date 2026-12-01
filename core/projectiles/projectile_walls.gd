@@ -80,7 +80,13 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 
 ## Half the row of the solid shot in `slot`: from its middle to its last stone's centre.
 func _solid_half(slot: int, solid: Manager.Solid) -> Vector2:
-	return solid.across * (solid.stones - 1) * 0.5 * solid.gap * _radius[slot]
+	return solid_half(solid, _radius[slot])
+
+
+## `_solid_half` of a solid shot of hit radius `radius`, from the numbers alone (the drawing hands
+## it its view's, `ProjectileDraw._write_stones`).
+static func solid_half(solid: Manager.Solid, radius: float) -> Vector2:
+	return solid.across * (solid.stones - 1) * 0.5 * solid.gap * radius
 
 
 ## A solid shot's step, in place of a wall check: when it moved or grew it is lifted, stopped

@@ -23,7 +23,8 @@ extends ActorComponent
 ## paid then (`mana_spend_requested`).
 ##
 ## A body in the air casts nothing until it lands (the owner, 2026-12-01; a jump, `Actor.is_airborne`):
-## a press or a held button's repeat up there is kept (`_waits`: one a staff, in the order asked,
+## a press up there is kept, and a held button's repeat while the button stays down (let go before
+## the landing, it asks for nothing: the owner, 2026-12-01) (`_waits`: one a staff, in the order asked,
 ## nothing paid; a new press still sets off the staff's live `on recast` carriers at once, as a press
 ## of a busy staff does, and what they fire from the body waits as its payloads do), and made on the
 ## floor once its staff is free (`_cast_waiting`): the step after the landing, so after the landing's own strike,
@@ -56,6 +57,9 @@ const CACHE_SIZE: int = 256
 ## A waiting cast's staff and what it was asked with (`_waits`).
 const WAIT_STAFF: int = 0xff
 const WAIT_OWN: int = 1 << 8
+## It was pressed in the air (a press edge, `cast`'s `pressed`): kept whatever the button does after.
+## Without it (and not WAIT_OWN) the cast is a held button's repeat, kept only while it is held.
+const WAIT_PRESSED: int = 1 << 9
 
 ## A staff was cast (`cast`): from `origin` along `direction` (`last_carrier_card(at)` names the carrier).
 ## Sent before `actor_cast`.
@@ -133,7 +137,8 @@ var _placed_tip: Vector2 = Vector2.INF
 var _placed_pivot: Vector2 = Vector2.INF
 ## The casts asked while a jump had the body in the air, waiting for the landing (the class doc):
 ## the first `_wait_count`, in the order asked, each its staff, with WAIT_OWN for the body's own cast
-## (no driver's, as `cast` was asked). One a staff.
+## (no driver's, as `cast` was asked) and WAIT_PRESSED for a new press. One a staff. A held button's
+## repeat (neither flag) is kept only while the button is down (`_drop_let_go`; the owner, 2026-12-01).
 var _waits: PackedInt32Array = PackedInt32Array()
 var _wait_count: int = 0
 
@@ -230,9 +235,11 @@ func step(delta: float) -> void:
 		_push_place()
 	if actor.spells == null:
 		return
-	if _wait_count > 0 and not actor.is_airborne():
-		_cast_waiting()
 	var intent: ActorIntent = actor.intent
+	if _wait_count > 0:
+		_drop_let_go(intent)
+		if not actor.is_airborne():
+			_cast_waiting()
 	_auto_cast(intent)
 	if (intent.pressed_bits | intent.held_bits) == 0:
 		# No button: nothing to cast or show (most steps of most actors).
@@ -403,7 +410,7 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 		if pressed:
 			# The press is the detonation, busy or not (`Spells.press_staff`): now, and only now.
 			actor.spells.recast_staff(number, at)
-		_wait(at, own)
+		_wait(at, pressed, own)
 		return false
 	if own:
 		_own_winds |= 1 << at
@@ -426,13 +433,28 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 
 
 ## Keeps a cast of staff `at` asked in the air for the landing: once a staff, where it was first
-## asked.
-func _wait(at: int, own: bool) -> void:
+## asked. `pressed` (a new press) and `own` stay on it: a held repeat pressed anew becomes a press.
+func _wait(at: int, pressed: bool, own: bool) -> void:
+	var flags: int = (WAIT_PRESSED if pressed else 0) | (WAIT_OWN if own else 0)
 	for i in _wait_count:
 		if _waits[i] & WAIT_STAFF == at:
+			_waits[i] |= flags
 			return
-	_waits[_wait_count] = at | (WAIT_OWN if own else 0)
+	_waits[_wait_count] = at | flags
 	_wait_count += 1
+
+
+## A held button's repeat that waits (no new press, not the body's own) waits no more once its
+## button is let go: a hold let go before the landing asks for nothing (the owner, 2026-12-01). A
+## button still down as the body lands casts, as a held button does.
+func _drop_let_go(intent: ActorIntent) -> void:
+	var i: int = 0
+	while i < _wait_count:
+		var asked: int = _waits[i]
+		if asked & (WAIT_PRESSED | WAIT_OWN) == 0 and not intent.is_held(asked & WAIT_STAFF):
+			_drop_wait(i)
+		else:
+			i += 1
 
 
 ## The body is on the floor: the casts that waited for it are made, in the order asked, each once its

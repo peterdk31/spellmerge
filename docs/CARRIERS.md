@@ -207,8 +207,11 @@ that lifts a body gets all of it.
 - **A staff's cast** is refused in the air as one still in its delay is (`Spells.cast_staff`:
   nothing paid, the staff stays on that card), and the staff is not ready (`cast_ready`), so an
   AI presses nothing and a sigil's own cast waits for the floor. The body's Caster keeps a press
-  or a held button's repeat (`Caster.cast`: one a staff, in the order asked) and makes it on the
-  floor once that staff is free. So a held Leap chains: one jump, the landing, the next.
+  made in the air, whatever its button does after, and a held button's repeat only while the
+  button stays down (`Caster.cast`, `_drop_let_go`: one a staff, in the order asked), and makes it
+  on the floor once that staff is free. A hold let go before the landing asks for nothing (the
+  owner, 2026-12-01: "Only if still held or newly pressed"). So a held Leap chains: one jump, the
+  landing, the next.
 - **`on recast`** goes off at the press, in the air too, as on a busy staff: a flying shot's
   payload leaves at once, and one the body would cast waits as below. The kept cast sets none off
   again.

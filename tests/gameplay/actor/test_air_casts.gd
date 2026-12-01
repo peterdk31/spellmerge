@@ -319,3 +319,32 @@ func test_a_downed_body_s_on_cast_payload_ends_with_it() -> void:
 		check_equal(shots[0], 0 if downed else 1, "downed: never made" if downed else "landed: it left")
 		check(world.spells._pending.is_empty(), "nothing waits on")
 		world.free_all()
+
+
+func test_a_hold_let_go_in_the_air_asks_nothing_and_a_press_or_a_button_still_down_casts() -> void:
+	# The owner, 2026-12-01: "Only if still held or newly pressed". Staff 1 is held from take-off and
+	# let go in the air; staff 2 is pressed in the air and let go at once; staff 3 is held on.
+	var made: Array = _world([[&"leap"], [&"bolt"], [&"bolt"], [&"bolt"]])
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	_press(world, 0, 0)
+	world._later(8, func() -> void: world.brain.held = [1, 3])
+	_press(world, IN_AIR, 2)
+	world._later(IN_AIR + 2, func() -> void:
+		check(wizard.is_airborne(), "it is in the air")
+		check(wizard.caster.is_waiting(1) and wizard.caster.is_waiting(2) and wizard.caster.is_waiting(3), "all three wait while they are asked")
+		world.brain.held = [3])
+	world._later(IN_AIR + 5, func() -> void:
+		check(wizard.is_airborne(), "still in the air")
+		check(not wizard.caster.is_waiting(1), "the hold let go waits no more")
+		check(wizard.caster.is_waiting(2), "the press does, its button up")
+		check(wizard.caster.is_waiting(3), "and the button still down"))
+	var casts: Array[int] = []
+	wizard.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void: casts.append(at))
+	world.run(2.0, 2.0)
+	check_equal(casts.count(1), 0, "held then let go in the air: nothing at the landing")
+	check_equal(wizard.caster.mana_of(1), World.MANA, "and nothing paid")
+	check_equal(casts.count(2), 1, "pressed in the air then let go: cast once")
+	check(casts.count(3) >= 2, "still held at the landing: cast, and again as a held button (%d)" % casts.count(3))
+	check(casts.find(3) < casts.find(2), "in the order asked: the hold from take-off before the later press")
+	world.free_all()

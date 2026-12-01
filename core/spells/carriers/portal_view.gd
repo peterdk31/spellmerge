@@ -6,7 +6,8 @@ extends RefCounted
 ## carrier's rows or getters by name. The portals' arrays hold `portals`, the gates' `gates`; portal
 ## `p`'s gates are `gate_count[p]` from `first_gate[p]` on, its mouth first. Grown only when a frame
 ## has more than ever before: filling it allocates nothing. Read it when filled; it changes next
-## frame.
+## frame. The runtime's view holds the one the views read and says when it is filled
+## (`SpellsView.portals`: as a frame asks, or at the tick's end when detached).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true

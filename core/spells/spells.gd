@@ -206,7 +206,7 @@ class PendingLaunch:
 const REFUSED: float = -1.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -540,6 +540,15 @@ func _set_relay(slot: int, profile: HitProfile) -> void:
 		projectiles.set_hits_alone(slot)
 
 
+## How many times `_profiles` was written (a build begun, a generation erased, `clear`): a detached
+## view copies the spells by tag only when it has moved on (`SpellsView.hand`). Not state.
+var _profile_edits: int = 0
+## What the views read of this runtime's live state (core/spells/spells_view.gd; perf plan T4-10e):
+## Feel, the HUD and the looks ask it, never this runtime, its carriers or its jobs. Its arrays are
+## this runtime's own until `detach_view`; then they are a copy, filled at each tick's end
+## (`hand_views`).
+var view: SpellsView = null
+
 ## What the carriers (and `_poses`, `_moves`) may ask of this runtime: all they use of it.
 var _kit: CarrierKit = null
 ## Each actor's staff animation, for any carrier with a `staff_pose`.
@@ -634,11 +643,12 @@ func _init() -> void:
 	_zappers.resize(64)
 	_magnets.resize(64)
 	_ray_guard_points.resize(64)
+	view = SpellsView.new(self)
 
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules)
+	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, get_node_or_null("/root/Events") as EventsScript)
 	find_services()
@@ -1534,6 +1544,10 @@ func _link_jobs() -> void:
 	_job_lasting.link(self)
 	_job_zaps.link(self)
 	_job_hits.link(self)
+	# The views' own: an attached one takes the arrays again, a detached one a copy at once.
+	if view != null:
+		view.link()
+		view.hand()
 
 
 func _notification(what: int) -> void:
@@ -1606,11 +1620,13 @@ func clear() -> void:
 		_hold_tags[i].clear()
 	_node_counts.clear()
 	_profiles.clear()
+	_profile_edits += 1
 	_live.clear()
 	_generation_live.clear()
 	_caster_live.fill(0)
 	_caster_rows = 0
 	revoked_tags.clear()
+	view.hand()
 
 
 ## How many casters' parts the state hash takes (props W3; core/sim/README.md, "The hash"): actor
@@ -1895,3 +1911,21 @@ func plow() -> Plow:
 ## Each actor's staff animation (`StaffPoses`: where each actor's staff is now).
 func poses() -> StaffPoses:
 	return _poses
+
+
+## The views are handed what they read of this runtime (`SpellsView.hand`): nothing while its view is
+## attached (it is this runtime's own arrays), a copy when detached. The Tick calls it at each
+## tick's end, after the steps (`SimArea.hands_views`); `clear`, a run's start and a snapshot
+## restored hand over at once.
+func hand_views() -> void:
+	view.hand()
+
+
+## The views read a copy of this runtime from now on (`SpellsView.detach`), filled by `hand_views`:
+## for the tick's own thread (perf plan T4-11), and the tests of it. `attach_view` goes back (tests).
+func detach_view() -> void:
+	view.detach()
+
+
+func attach_view() -> void:
+	view.attach()

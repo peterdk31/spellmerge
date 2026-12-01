@@ -911,25 +911,27 @@ func _on_staff_sigils_live(player: int, staff: int, on: bool) -> void:
 		_panels[player].set_sigils_live(staff, on)
 
 
-## Each shown panel's staff rows get their staff's next cast and delay left from `Spells`
-## (plain numbers; nothing allocated). Called every frame by _process; tests call it directly.
+## Each shown panel's staff rows get their staff's next cast and delay left from `Spells`' view
+## (`SpellsView`, core/spells/spells_view.gd: plain numbers; nothing allocated). Called every frame
+## by _process; tests call it directly.
 func step_staffs() -> void:
 	if spells == null:
 		return
+	var seen: SpellsView = spells.view
 	for player in PLAYER_COUNT:
 		var panel: PlayerPanelScript = _panels[player]
 		if not panel.visible:
 			continue
 		# Spells keeps staffs by caster (actors G3b): the body the seat drives, else its wizard.
-		var actor: int = spells.shown_of_seat(player)
+		var actor: int = seen.shown_of_seat(player)
 		for staff in PlayerPanelScript.STAFF_COUNT:
 			# The cast a press would fire with the staff's mana (one it cannot pay is skipped;
 			# docs/milestones/cast-timing.md); unknown until the staff's mana was told.
 			var mana: float = _staff_mana[player * PlayerPanelScript.STAFF_COUNT + staff]
 			var firing: int = StaffRowScript.FIRING_UNKNOWN
 			if is_finite(mana):
-				firing = spells.firing_cast(actor, staff, maxf(mana - _staff_reserved[player * PlayerPanelScript.STAFF_COUNT + staff], 0.0))
-			panel.set_staff_timing(staff, spells.cast_index(actor, staff), spells.cooldown_left(actor, staff), spells.is_winding(actor, staff), firing)
+				firing = seen.firing_cast(actor, staff, maxf(mana - _staff_reserved[player * PlayerPanelScript.STAFF_COUNT + staff], 0.0))
+			panel.set_staff_timing(staff, seen.cast_index(actor, staff), seen.cooldown_left(actor, staff), seen.is_winding(actor, staff), firing)
 
 
 ## A new run starts with no room entered yet: panels wait for `room_entered`.
@@ -1052,6 +1054,6 @@ func _on_cast_fizzled(caster: int, staff: int) -> void:
 	if spells == null:
 		return
 	for player in PLAYER_COUNT:
-		if spells.shown_of_seat(player) == caster:
+		if spells.view.shown_of_seat(player) == caster:
 			_panels[player].staff_fizzled(staff)
 

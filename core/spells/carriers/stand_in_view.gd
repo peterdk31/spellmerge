@@ -7,7 +7,9 @@ extends RefCounted
 ## playing it (Feel's `stand_ins.gd`). `Spells.read_stand_ins` fills one from every carrier
 ## (`Carrier.add_stand_ins`), so the area that draws them reads one typed thing, as the Pulse's
 ## rings are read (`PulseView`). Grown only when a frame has more than ever before: filling it
-## allocates nothing. Read it when filled; it changes next frame. A stand-in lasts as long as its
+## allocates nothing. Read it when filled; it changes next frame. The runtime's view holds the one
+## the views read and says when it is filled (`SpellsView.stand_ins`: as a frame asks, or at the
+## tick's end when detached). A stand-in lasts as long as its
 ## carrier's row: the animation's keys after the strike are not played (it goes as it struck).
 
 ## View only: the simulation never reads it (core/sim/README.md).

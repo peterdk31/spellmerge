@@ -19,6 +19,7 @@ const CueSizeScript := preload("res://gameplay/feel/cue_size.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const HitRepeatsScript := preload("res://gameplay/feel/hit_repeats.gd")
 const BeamSoundsScript := preload("res://gameplay/feel/beam_sounds.gd")
+const GettersView := preload("res://tests/support/getters_view.gd")
 
 
 ## The game's registry, with a silent sound for every id in `known` and the test's own cues and
@@ -687,6 +688,13 @@ class OneBeam:
 		return elements
 
 
+## `beams` as the runtime's view hands Feel its rows (a `BeamView`).
+func _rows_of(beams: OneBeam) -> BeamView:
+	var view := BeamView.new()
+	GettersView.fill_beams(view, beams)
+	return view
+
+
 func test_feel_sounds_a_beam_by_its_caster_and_its_fade() -> void:
 	var feel: FeelScript = _world()
 	_know([&"beam_hum", &"fire_hum"])
@@ -696,16 +704,16 @@ func test_feel_sounds_a_beam_by_its_caster_and_its_fade() -> void:
 	var prop: int = fx.actors.open(ActorsScript.TEAM_WORLD, 0)
 	var held: HeldSoundsScript = feel.held_sounds()
 	feel._beam_sounds.new_frame()
-	feel._sound_beam(beams, 0, wizard.id, Vector2.ZERO, 1.0)
-	feel._sound_beam(beams, 0, enemy.id, Vector2(40, 0), 1.0)
-	feel._sound_beam(beams, 0, prop, Vector2(80, 0), 1.0)
+	feel._sound_beam(_rows_of(beams), 0, wizard.id, Vector2.ZERO, 1.0)
+	feel._sound_beam(_rows_of(beams), 0, enemy.id, Vector2(40, 0), 1.0)
+	feel._sound_beam(_rows_of(beams), 0, prop, Vector2(80, 0), 1.0)
 	check(held.is_held(wizard.id, &"beam_hum") and held.is_held(wizard.id, &"fire_hum"), "a wizard's beam hums with its fire under it")
 	check_equal(held.volume_of(wizard.id, &"beam_hum"), 0.0, "at its own level")
 	check_equal(held.volume_of(wizard.id, &"fire_hum"), BeamSoundsScript.HINT_VOLUME, "its infusion's loop under it")
 	check_equal(held.volume_of(enemy.id, &"beam_hum"), FeelScript.ENEMY_CAST_VOLUME, "an enemy's quieter, as its cast")
 	check(not held.is_held(prop, &"beam_hum"), "a prop's beam (the world's) hums not at all")
 	feel._beam_sounds.new_frame()
-	feel._sound_beam(beams, 0, wizard.id, Vector2.ZERO, 0.5)
+	feel._sound_beam(_rows_of(beams), 0, wizard.id, Vector2.ZERO, 0.5)
 	check(is_equal_approx(held.volume_of(wizard.id, &"beam_hum"), linear_to_db(0.5)), "a dissolving beam's hum fades with it")
 
 

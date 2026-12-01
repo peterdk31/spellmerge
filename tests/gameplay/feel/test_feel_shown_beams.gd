@@ -11,6 +11,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ShaderSource := preload("res://tests/support/shader_source.gd")
+const GettersView := preload("res://tests/support/getters_view.gd")
 
 const FROST := Color(0.5, 0.75, 0.94)
 ## The look of a lightning card (its sparks).
@@ -183,9 +184,9 @@ class FakeBeams:
 	var on_again: bool = false
 	var caster: int = 1
 
-	## As the runtime hands Feel its beams (`Spells.carrier(&"beam")`): itself.
-	func carrier(id: StringName) -> Object:
-		return self if id == &"beam" else null
+	## As the runtime hands Feel its beams (its view's rows, `SpellsView.beams`): read from these
+	## getters as Feel asks (tests/support/getters_view.gd).
+	var view: SpellsView = GettersView.new(self)
 
 	func beam_point_count(_at: int) -> int:
 		return 17 if on_again else 9

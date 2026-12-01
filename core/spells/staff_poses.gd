@@ -102,6 +102,17 @@ func _init(runtime_kit: CarrierKit) -> void:
 	clear()
 
 
+## The clock the animations run by and `actor`'s live aim: the runtime's (`CarrierKit.clock`,
+## `aim_dir`). The copy the views read while the runtime's view is detached answers with what it was
+## handed (`StaffPosesSeen`).
+func _now() -> float:
+	return kit.clock()
+
+
+func _aim(actor: int) -> Vector2:
+	return kit.aim_dir(actor)
+
+
 ## No actor's staff moves (`Spells.clear`).
 func clear() -> void:
 	_pose_start.fill(INF)
@@ -163,7 +174,7 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 	if spell.staff_pose.is_empty():
 		_pose_start[actor] = INF
 		return
-	_pose_start[actor] = kit.clock()
+	_pose_start[actor] = _now()
 	_pose_wind[actor] = wind
 	_pose_strike[actor] = strike
 	_pose_tag[actor] = tag
@@ -235,7 +246,7 @@ func end_strike(tag: int) -> void:
 	var actor: int = SpellTag.caster_of(tag)
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_tag[actor] != tag:
 		return
-	var into: float = maxf(kit.clock() - _pose_start[actor] - _pose_wind[actor], 0.0)
+	var into: float = maxf(_now() - _pose_start[actor] - _pose_wind[actor], 0.0)
 	if into < _pose_strike[actor]:
 		_pose_strike[actor] = into
 		_pose_out_actor = -1
@@ -362,7 +373,7 @@ func _read_look_into(actor: int, out: PackedFloat32Array, at: int) -> bool:
 	# `staff_pose_dir`, written out (its calls were most of this one's cost).
 	var dir: Vector2 = _pose_dir[actor]
 	if _pose_lock[actor] == 0:
-		var live: Vector2 = kit.aim_dir(actor)
+		var live: Vector2 = _aim(actor)
 		if live.is_finite() and not live.is_zero_approx():
 			dir = live
 	out[at + Look.DIR_X] = dir.x
@@ -399,14 +410,14 @@ static var looks_native: bool = true
 func begin_looks(ids: PackedInt32Array, count: int) -> void:
 	_look_state.fill(0)
 	var kernel: Object = WallSlide.kernel() if looks_native else null
-	if kernel == null or not kernel.has_method(&"pose_looks") or not kernel.call(&"pose_looks", ids, count, kit.clock(), LOOKS_LAYOUT, _pose_keys, _pose_start, _pose_wind, _pose_strike, _pose_lead, _pose_blow, _pose_from, _pose_side, _pose_turned, _pose_dir, _pose_tint, _pose_ended, look_rows, _look_state):
+	if kernel == null or not kernel.has_method(&"pose_looks") or not kernel.call(&"pose_looks", ids, count, _now(), LOOKS_LAYOUT, _pose_keys, _pose_start, _pose_wind, _pose_strike, _pose_lead, _pose_blow, _pose_from, _pose_side, _pose_turned, _pose_dir, _pose_tint, _pose_ended, look_rows, _look_state):
 		gd_read_looks(ids, count)
 	else:
 		# The live aim of an animation that turns with it, as `_read_look_into` reads it.
 		for i in count:
 			var actor: int = ids[i]
 			if actor >= 0 and actor < SpellRuntime.ACTORS and _look_state[actor] == 2 and _pose_lock[actor] == 0:
-				var live: Vector2 = kit.aim_dir(actor)
+				var live: Vector2 = _aim(actor)
 				if live.is_finite() and not live.is_zero_approx():
 					look_rows[actor * Look.SIZE + Look.DIR_X] = live.x
 					look_rows[actor * Look.SIZE + Look.DIR_Y] = live.y
@@ -449,8 +460,8 @@ func look_row(actor: int) -> int:
 func staff_pose_dir(actor: int) -> Vector2:
 	if not _pose_now(actor):
 		return Vector2.ZERO
-	if _pose_lock[actor] == 0 and kit.aim_dir(actor).is_finite() and not kit.aim_dir(actor).is_zero_approx():
-		return kit.aim_dir(actor)
+	if _pose_lock[actor] == 0 and _aim(actor).is_finite() and not _aim(actor).is_zero_approx():
+		return _aim(actor)
 	return _pose_dir[actor]
 
 
@@ -460,7 +471,7 @@ func _pose_now(actor: int) -> bool:
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_ended[actor] != 0:
 		return false
 	# The runtime's clock, asked once.
-	var clock: float = kit.clock()
+	var clock: float = _now()
 	if _pose_out_actor == actor and _pose_out_clock == clock:
 		return _pose_out_mood >= 0
 	_pose_out_actor = actor

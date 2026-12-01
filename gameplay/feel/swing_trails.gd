@@ -67,20 +67,20 @@ func _init(mesh: ArrayMesh) -> void:
 		_add_trail()
 
 
-## Draws the live swings of `swings` (`Spells.carrier(&"swing")`, a `CarrierSwing`; none when null) at Feel's
+## Draws the live swings of `swings` (the spell runtime's view's, `SpellsView.swings`; none when null) at Feel's
 ## clock `now`: a new one takes a free trail, a live one moves its trail to its hand and gives off
 ## the motes of the stretch its tip passed into `births` (none when null: motes off), and a trail
 ## past its time is hidden. `ramp_of` gives the shader's player for an actor (0-3 a hat ramp, -1
 ## the enemy ramp); `glow` is how strongly it glows; `shader_of` the shader a swing of a card id
 ## trails with (its card's `look_shader`, or SHADER; none: SHADER for every swing).
-func step(swings: Object, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable()) -> void:
+func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable()) -> void:
 	var count: int = 0
 	if swings != null:
-		count = int(swings.call("swing_slots"))
+		count = swings.rows
 	for at in count:
-		if not bool(swings.call("swing_on", at)):
+		if swings.on[at] == 0:
 			continue
-		var born: int = int(swings.call("swing_born", at))
+		var born: int = swings.born[at]
 		var slot: int = _born.find(born)
 		var fresh: bool = slot < 0
 		if fresh:
@@ -89,15 +89,15 @@ func step(swings: Object, now: float, ramp_of: Callable, glow: float, births: Bi
 			# Drawn by its card's own shader (docs/milestones/card-looks.md, phase 2): set on the
 			# trail's own material (each trail sets its own uniforms), only when it differs.
 			var shader: Shader = SHADER
-			if shader_of.is_valid() and swings.has_method("swing_carrier_card"):
-				shader = shader_of.call(swings.call("swing_carrier_card", at) as StringName) as Shader
+			if shader_of.is_valid():
+				shader = shader_of.call(swings.carrier_card(at)) as Shader
 			var material: ShaderMaterial = _nodes[slot].material as ShaderMaterial
 			if material.shader != shader:
 				material.shader = shader
 		_show(slot, swings, at, now, fresh, ramp_of, glow)
-		var turned: float = float(swings.call("swing_turned", at))
+		var turned: float = swings.turned[at]
 		if births != null and not fresh:
-			_give_off(swings, at, _turned[slot], turned, int(ramp_of.call(int(swings.call("swing_actor", at)))), births)
+			_give_off(swings, at, _turned[slot], turned, int(ramp_of.call(swings.actor[at])), births)
 		_turned[slot] = turned
 	for slot in _nodes.size():
 		var node: MeshInstance2D = _nodes[slot]
@@ -131,50 +131,50 @@ func parameter_of(born: int, name: StringName) -> Variant:
 ## Puts swing `at` of `swings` into trail `slot`: where its hand is and when its sweep starts on
 ## Feel's clock (kept in step with the swing every frame, so a local stop that holds it holds its
 ## trail); the rest once, when it is `fresh`.
-func _show(slot: int, swings: Object, at: int, now: float, fresh: bool, ramp_of: Callable, glow: float) -> void:
+func _show(slot: int, swings: SwingView, at: int, now: float, fresh: bool, ramp_of: Callable, glow: float) -> void:
 	var node: MeshInstance2D = _nodes[slot]
 	var material: ShaderMaterial = node.material as ShaderMaterial
-	var sweep: float = float(swings.call("swing_sweep", at))
-	var start: float = now - (float(swings.call("swing_age", at)) - float(swings.call("swing_wind", at)))
-	material.set_shader_parameter(&"swing_origin", swings.call("swing_origin", at) as Vector2)
+	var sweep: float = swings.sweep(at)
+	var start: float = now - (swings.age[at] - swings.wind[at])
+	material.set_shader_parameter(&"swing_origin", swings.origin[at])
 	material.set_shader_parameter(&"swing_start", start)
 	material.set_shader_parameter(&"sim_time", now)
 	_until[slot] = start + sweep + TRAIL_SECONDS
 	if not fresh:
 		return
-	var half: float = deg_to_rad(float(swings.call("swing_arc", at))) * 0.5
-	var tint: Color = swings.call("swing_tint", at) as Color
+	var half: float = deg_to_rad(swings.arc(at)) * 0.5
+	var tint: Color = swings.tint(at)
 	material.set_shader_parameter(&"core_override", Color(tint.r, tint.g, tint.b, 1.0))
-	material.set_shader_parameter(&"swing_player", int(ramp_of.call(int(swings.call("swing_actor", at)))))
-	material.set_shader_parameter(&"swing_look", int(swings.call("swing_look", at)))
-	material.set_shader_parameter(&"swing_dir", (swings.call("swing_dir", at) as Vector2).normalized())
-	material.set_shader_parameter(&"swing_side", 1.0 if int(swings.call("swing_side", at)) >= 0 else -1.0)
+	material.set_shader_parameter(&"swing_player", int(ramp_of.call(swings.actor[at])))
+	material.set_shader_parameter(&"swing_look", swings.look(at))
+	material.set_shader_parameter(&"swing_dir", swings.dir[at].normalized())
+	material.set_shader_parameter(&"swing_side", 1.0 if swings.side[at] >= 0 else -1.0)
 	material.set_shader_parameter(&"swing_half", half)
 	material.set_shader_parameter(&"swing_lean", half + deg_to_rad(SpellLimits.SWING_LEAN))
-	material.set_shader_parameter(&"swing_reach", float(swings.call("swing_reach", at)))
+	material.set_shader_parameter(&"swing_reach", swings.reach(at))
 	material.set_shader_parameter(&"swing_sweep", sweep)
 	material.set_shader_parameter(&"swing_glow", glow)
-	material.set_shader_parameter(&"swing_seed", float(int(swings.call("swing_born", at)) % 61) * 1.618)
+	material.set_shader_parameter(&"swing_seed", float(swings.born[at] % 61) * 1.618)
 	node.visible = true
 
 
 ## The motes swing `at` of `swings` gives off as its tip turns from `from` to `to` radians (its own
 ## turning, `swing_turned`), of the ramp `ramp`: the stretch of its arc that hits (its `swing_arc`)
 ## it passed, that stretch's share of the sparks and of its card particles, into `births`.
-func _give_off(swings: Object, at: int, from: float, to: float, ramp: int, births: BirthsScript) -> void:
-	var half: float = deg_to_rad(float(swings.call("swing_arc", at))) * 0.5
+func _give_off(swings: SwingView, at: int, from: float, to: float, ramp: int, births: BirthsScript) -> void:
+	var half: float = deg_to_rad(swings.arc(at)) * 0.5
 	var lo: float = maxf(minf(from, to), -half)
 	var hi: float = minf(maxf(from, to), half)
 	if half <= 0.0 or hi <= lo:
 		return
 	var share: float = (hi - lo) / (2.0 * half)
-	var origin: Vector2 = swings.call("swing_origin", at) as Vector2
-	var dir: Vector2 = (swings.call("swing_dir", at) as Vector2).normalized()
-	var side: float = 1.0 if int(swings.call("swing_side", at)) >= 0 else -1.0
-	var reach: float = float(swings.call("swing_reach", at))
-	var tint: Color = swings.call("swing_tint", at) as Color
-	var look: int = int(swings.call("swing_look", at))
-	var tag: int = int(swings.call("swing_tag", at))
+	var origin: Vector2 = swings.origin[at]
+	var dir: Vector2 = swings.dir[at].normalized()
+	var side: float = 1.0 if swings.side[at] >= 0 else -1.0
+	var reach: float = swings.reach(at)
+	var tint: Color = swings.tint(at)
+	var look: int = swings.look(at)
+	var tag: int = swings.tag[at]
 	var core: Color = Color(tint.r, tint.g, tint.b, 1.0)
 	# Sparks, flung outward from the line where the tip passed.
 	for n in births.roll(SPARKS * share):

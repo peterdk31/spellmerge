@@ -33,7 +33,7 @@ func after_each() -> void:
 ## One frame: the game's step, then the stand-ins drawn.
 func _frame() -> void:
 	_arena.run(STEP)
-	_ins.step(_arena.spells, _arena.projectiles.actors, STEP)
+	_ins.step(_arena.spells.view.stand_ins(), _arena.projectiles.actors, STEP)
 
 
 ## How far the copy of the stand-in `node` has fallen apart.

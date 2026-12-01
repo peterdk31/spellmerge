@@ -1005,10 +1005,19 @@ func _beam_keep_path(at: int) -> void:
 ## growth for every second it has been on, up to the room's size (as a growing shot).
 func _beam_width(at: int) -> float:
 	var spell: CompiledSpell = _bm_spell[at]
+	if spell.behaviour(ModifierBase.Behaviour.GROWTH) <= 1.0:
+		return spell.radius * 0.5
+	return width_of(spell, _bm_span[at] - _bm_life[at], kit.projectiles.room_size())
+
+
+## How far either side of its line a beam of `spell` hits when it has been on `seconds`, in a room
+## `room` pixels wide (`_beam_width`; what a view that holds the numbers works out itself,
+## `BeamView.growth`).
+static func width_of(spell: CompiledSpell, seconds: float, room: float) -> float:
 	var width: float = spell.radius * 0.5
 	var growth: float = spell.behaviour(ModifierBase.Behaviour.GROWTH)
 	if growth > 1.0:
-		width = minf(width * DMath.pow(growth, _bm_span[at] - _bm_life[at]), maxf(kit.projectiles.room_size(), width))
+		width = minf(width * DMath.pow(growth, seconds), maxf(room, width))
 	return width
 
 
@@ -1281,6 +1290,50 @@ func beam_fade(at: int) -> float:
 
 func beam_left(at: int) -> float:
 	return clampf(_bm_life[at] / _bm_span[at], 0.0, 1.0) if _bm_span[at] > 0.0 and _bm_span[at] < SpellLimits.HOLD_LIFETIME else 1.0
+
+
+## What a viewer may know of the beams' rows now, into `view` (Feel's beams, through
+## `SpellsView.beams`). With `own` false the view's columns are these rows' own arrays (shared,
+## nothing copied: taken again at each ask, since a row laid out wider is a new array); with `own`
+## true they are filled into the view's own arrays (`BeamView.hold_own` first), each cleared and
+## filled.
+func read_view(view: BeamView, own: bool) -> void:
+	view.rows = _bm_on.size()
+	view.stride = _bm_stride
+	view.clock = kit.clock()
+	view.fade_share = fade()
+	view.room = kit.projectiles.room_size() if kit.projectiles != null else INF
+	if not own:
+		view.on = _bm_on
+		view.count = _bm_count
+		view.points = _bm_points
+		view.reach = _bm_reach
+		view.caster = _bm_actor
+		view.tag = _bm_tag
+		view.hit_at = _bm_hit_at
+		view.life = _bm_life
+		view.span = _bm_span
+		view.spell = _bm_spell
+		return
+	view.on.clear()
+	view.on.append_array(_bm_on)
+	view.count.clear()
+	view.count.append_array(_bm_count)
+	view.points.clear()
+	view.points.append_array(_bm_points)
+	view.reach.clear()
+	view.reach.append_array(_bm_reach)
+	view.caster.clear()
+	view.caster.append_array(_bm_actor)
+	view.tag.clear()
+	view.tag.append_array(_bm_tag)
+	view.hit_at.clear()
+	view.hit_at.append_array(_bm_hit_at)
+	view.life.clear()
+	view.life.append_array(_bm_life)
+	view.span.clear()
+	view.span.append_array(_bm_span)
+	view.spell.assign(_bm_spell)
 
 
 ## Live beams on now (tests).

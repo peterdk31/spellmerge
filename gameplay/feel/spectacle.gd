@@ -528,8 +528,10 @@ func barrier_changed(actor: int, charges: int, seconds: float, tag: int, way: Ve
 		return
 	var core: Color = Color.WHITE
 	var look: int = 0
-	if spells != null and tag != 0 and spells.has_method(&"profile"):
-		var spell: Variant = spells.call(&"profile", tag)
+	# The spell by its tag, asked of the runtime's view (core/spells/spells_view.gd).
+	var seen: Object = SpellsView.seen_of(spells)
+	if seen != null and tag != 0 and seen.has_method(&"profile"):
+		var spell: Variant = seen.call(&"profile", tag)
 		if spell is CompiledSpell:
 			core = (spell as CompiledSpell).tint
 			look = (spell as CompiledSpell).look

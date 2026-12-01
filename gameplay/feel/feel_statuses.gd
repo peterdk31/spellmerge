@@ -119,15 +119,17 @@ func arc(caster: int, from: Vector2, to: Vector2) -> void:
 	_job_cues.play_cue(FeelScript.DISCHARGE_ARC, caster, from, to - from, from.distance_to(to))
 
 
-## A character got a status: show it until combat says it has ended.
-func _on_status_applied(_player: int, target: Node, _status_id: StringName) -> void:
-	if target == null or not is_instance_valid(target) or feel.combat == null:
+## A character got a status: show it until combat says it has ended. `status` is the one it shows
+## as the event was sent (`_status_moment`). (`target` is a Variant: a kept call may come after its
+## body was freed.)
+func _on_status_applied(_player: int, target: Variant, _status_id: StringName, status: StringName) -> void:
+	if not is_instance_valid(target) or not target is Node or feel.combat == null:
 		return
 	var id: int = target.get_instance_id()
 	var known: int = _status_enemies.find(id)
 	if known >= 0:
 		# A new status on a shown character (a chill that froze it) changes the look at once.
-		_status_shown[known] = _status_of(target)
+		_status_shown[known] = status
 		_pose_status(known)
 		return
 	if not target is Node2D or _status_enemies.size() >= FeelScript.STATUS_SLOTS:
@@ -135,9 +137,18 @@ func _on_status_applied(_player: int, target: Node, _status_id: StringName) -> v
 	_status_enemies.append(id)
 	_status_effect.append(-1)
 	_status_age.append(0.0)
-	_status_shown.append(_status_of(target))
+	_status_shown.append(status)
 	_status_next_poll.append(FeelScript.STATUS_POLL)
 	_pose_status(_status_enemies.size() - 1)
+
+
+## The moment of a `status_applied` (`ViewLater.hear_at`, read as it is sent: a reaction later in
+## the steps may take the status off): the status its character shows then (`_status_of`).
+func _status_moment(args: Array) -> Array:
+	var target: Node = args[1] as Node
+	if target == null or not is_instance_valid(target) or feel.combat == null:
+		return [&""]
+	return [_status_of(target)]
 
 
 ## Read the statuses now and then; end the flash of a status that ended.
@@ -323,22 +334,35 @@ func live_labels() -> int:
 	return count
 
 
-func _on_player_downed(player: int) -> void:
-	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
-	var combat: Node = feel.combat
+## A seat's wizard went down (`player_downed`): the cue `player_downed`, and the note of whose
+## spell did it over the seat's own body as it was downed (`_downed_moment`: `actor`, the seat's
+## home actor; `note`; `place`, where its body stood).
+func _on_player_downed(_player: int, actor: int, note: String, place: Vector2) -> void:
 	# The event names no position, so a downed wizard's cue draws nothing: the game-wide stop,
 	# shake and sound only (its point is never used)...
 	_job_cues.play_cue(CueBase.DOWNED_CUE, ActorsScript.NONE, Vector2.ZERO)
 	# ...and, when their own (or a teammate's) spell did it, a note over them saying so: the
 	# seat's own body (its home actor, also while the seat drives another), in its light shade.
-	if combat == null or not combat.has_method("home_actor_of"):
+	var table: ActorsScript = feel._actor_table()
+	if actor == ActorsScript.NONE or table == null or note.is_empty() or not place.is_finite():
 		return
-	var actor: int = combat.home_actor_of(player) as int
+	_show_note(note, place, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)
+
+
+## The moment of a `player_downed` (`ViewLater.hear_at`, read as it is sent: its body may move on
+## in the steps): the seat's home actor, the note of whose spell downed it (`Combat.downed_note_of`;
+## "" for none) and where its body stands (INF for none).
+func _downed_moment(args: Array) -> Array:
+	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+	var combat: Node = feel.combat
+	if combat == null or not combat.has_method("home_actor_of"):
+		return [ActorsScript.NONE, "", Vector2.INF]
+	var actor: int = combat.home_actor_of(args[0] as int) as int
 	var table: ActorsScript = feel._actor_table()
 	if actor == ActorsScript.NONE or table == null:
-		return
+		return [actor, "", Vector2.INF]
 	var note: String = combat.downed_note_of(actor) as String
 	var wizard: Node2D = table.node_of(actor) as Node2D
 	if note.is_empty() or wizard == null:
-		return
-	_show_note(note, Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)
+		return [actor, note, Vector2.INF]
+	return [actor, note, Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position]

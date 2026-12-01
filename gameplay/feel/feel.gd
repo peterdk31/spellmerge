@@ -789,6 +789,17 @@ var _flash_kernel: Object = null
 ## and the staff winding up.
 var _cue_tip: int = ActorsScript.NONE
 var _cue_wind: int = -1
+## Where things stood as the event being shown was sent, for a call kept until the tick's steps
+## ended (`ViewLater.hear_at`'s moment; `FeelCues.body_moment`): the body `_moment_body` at
+## `_moment_place` (what a flash following it sits from, `_place_now`), the anchor of the actor
+## `_moment_caster` (where a cue's `stream` starts) and a wind-up lane's landing ring
+## (`Spells.carrier_landing`). Unset (null, NONE, INF) outside such a call: then they are read as
+## they are now.
+var _moment_body: Node2D = null
+var _moment_place: Vector2 = Vector2.INF
+var _moment_caster: int = ActorsScript.NONE
+var _moment_anchor: Vector2 = Vector2.INF
+var _moment_landing: Vector3 = Vector3.INF
 var _next_flash: int = 0
 ## The flashes shown since the last step drew them (`_show_flash`), and whether the flash being
 ## shown is a hit's own (its spray or impact, `_hit_flash`). A frame's hit flashes stop at
@@ -1159,30 +1170,30 @@ func _ready() -> void:
 		return
 	events.damage_dealt.connect(_job_hits._on_damage_dealt)
 	events.hit_landed.connect(_job_hits._on_hit_landed)
-	events.heal_dealt.connect(_job_cues._on_heal_dealt)
+	ViewLater.hear(events.heal_dealt, _job_cues._on_heal_dealt)
 	events.enemy_died.connect(_job_hits._on_enemy_died)
-	events.player_downed.connect(_job_statuses._on_player_downed)
-	events.spell_cast.connect(_job_casts._on_spell_cast)
-	events.barrier_changed.connect(_job_casts._on_barrier_changed)
-	events.staff_shown.connect(_job_cues._on_staff_shown)
-	events.possess_started.connect(_job_cues._on_possess_started)
-	events.possess_ended.connect(_job_cues._on_possess_ended)
-	events.boss_shown.connect(_job_cues._on_boss_shown)
+	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
+	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
+	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
+	ViewLater.hear_at(events.staff_shown, _job_cues._on_staff_shown, _job_cues._staff_shown_moment)
+	ViewLater.hear_at(events.possess_started, _job_cues._on_possess_started, _job_cues._second_body_moment)
+	ViewLater.hear_at(events.possess_ended, _job_cues._on_possess_ended, _job_cues._second_body_moment)
+	ViewLater.hear_at(events.boss_shown, _job_cues._on_boss_shown, _job_cues._first_body_moment)
 	_intro_sound.bind(events)
 	_pickup_sounds.bind(events)
 	_intro_wait.bind(events)
-	_intro_wait.released.connect(_job_cues._on_boss_released)
+	ViewLater.hear_at(_intro_wait.released, _job_cues._on_boss_released, _job_cues._first_body_moment)
 	events.projectile_impact.connect(_job_hits._on_projectile_impact)
-	events.carrier_shown.connect(_job_beams._on_carrier_shown)
-	events.cast_winding.connect(_job_casts._on_cast_winding)
-	events.aim_locked.connect(_job_casts._on_aim_locked)
-	events.carrier_ended.connect(_job_cues._on_carrier_ended)
-	events.cast_left.connect(_job_casts._on_cast_left)
-	events.caster_move_finished.connect(_job_casts._on_caster_move_finished)
-	events.cue_shown.connect(_job_cues._on_cue_shown)
+	ViewLater.hear_at(events.carrier_shown, _job_beams._on_carrier_shown, _job_beams._carrier_shown_moment)
+	ViewLater.hear_at(events.cast_winding, _job_casts._on_cast_winding, _job_casts._winding_moment)
+	ViewLater.hear(events.aim_locked, _job_casts._on_aim_locked)
+	ViewLater.hear_at(events.carrier_ended, _job_cues._on_carrier_ended, _job_cues._cue_moment)
+	ViewLater.hear_at(events.cast_left, _job_casts._on_cast_left, _job_casts._cast_left_moment)
+	ViewLater.hear_at(events.caster_move_finished, _job_casts._on_caster_move_finished, _job_casts._move_moment)
+	ViewLater.hear_at(events.cue_shown, _job_cues._on_cue_shown, _job_cues._cue_moment)
 	events.reaction_triggered.connect(_job_statuses._on_reaction_triggered)
 	events.discharge_arc.connect(_job_statuses._on_discharge_arc)
-	events.status_applied.connect(_job_statuses._on_status_applied)
+	ViewLater.hear_at(events.status_applied, _job_statuses._on_status_applied, _job_statuses._status_moment)
 	ViewLater.hear(events.effect_slots_changed, _on_effect_slots_changed)
 	ViewLater.hear(events.screen_shake_changed, _on_screen_shake_changed)
 	ViewLater.hear(events.split_screen_changed, _job_view.set_split_mode)
@@ -1858,6 +1869,14 @@ func _hat_ramp_of_id(id: int) -> int:
 		return -1
 	var ramp: int = _ramp_of(id)
 	return ramp if ProjectileManagerScript.is_hat_ramp(ramp) else -1
+
+
+## Where the body `body` stands for a flash that follows it: as its event was sent, while a kept
+## call shows that event (`_moment_body`), else now (`Actor.place_of`).
+func _place_now(body: Node2D) -> Vector2:
+	if body == _moment_body and _moment_place.is_finite():
+		return _moment_place
+	return Actor.place_of(body)
 
 
 ## The actor table: `actors`, else the "Actors" autoload, kept once found while it is still in the

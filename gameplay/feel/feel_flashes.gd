@@ -190,7 +190,7 @@ func _play_flash(flash: CuePlanScript.Flash, cue: CueContextScript) -> void:
 		_flash_floor[feel._cue_flash] = 1
 	# A followed cue's flash sits where it was played from its body (S6, item 9).
 	if follow != null and feel._cue_flash >= 0:
-		feel._flash_offset[feel._cue_flash] = at - Actor.place_of(follow)
+		feel._flash_offset[feel._cue_flash] = at - feel._place_now(follow)
 	# One on a staff tip sits where it was played from the tip, along the aim, as the tip turns.
 	if feel._cue_flash >= 0 and _flash_tip[feel._cue_flash] != ActorsScript.NONE:
 		feel._flash_offset[feel._cue_flash] = (at - cue.at).rotated(-cue.aim.angle()) if cue.aim.is_finite() else Vector2.ZERO

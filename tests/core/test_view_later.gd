@@ -21,6 +21,21 @@ class Ear:
 	func on_waiting(player: int, offers: Array[Dictionary]) -> void:
 		heard.append([&"waiting", player, offers])
 
+	func on_room_then(room_id: StringName, room: int, then: int, seen: Array) -> void:
+		heard.append([&"then", room_id, room, then, seen])
+
+
+## A stand-in for the simulation a moment reads: what is true only as an event is sent.
+class World:
+	extends RefCounted
+	var now: int = 0
+	var seen: Array = []
+	var asked: Array = []
+
+	func moment(args: Array) -> Array:
+		asked.append(args.duplicate())
+		return [now, seen]
+
 
 var _bus: EventsScript
 var _ear: Ear
@@ -171,3 +186,26 @@ func _step_tells(_delta: float) -> void:
 	_bus.room_entered.emit(&"in a step", 0)
 	check(ViewLater.holding and _ear.heard.is_empty(), "kept in the step")
 	_bus.room_entered.emit(&"held", 1)
+
+
+func test_a_moment_is_read_as_the_event_is_sent_and_heard_after_the_steps() -> void:
+	# T4-9b: what a view reads as an event is sent (the cast leaving, where a body stands) follows
+	# its arguments into the kept call, as it was then, however the steps go on.
+	var world := World.new()
+	world.seen = [1]
+	ViewLater.hear_at(_bus.room_cleared, _ear.on_room_then, world.moment)
+	ViewLater.holding = true
+	world.now = 5
+	_bus.room_cleared.emit(&"a", 3)
+	world.now = 9
+	world.seen.append(2)
+	check_equal(world.asked, [[&"a", 3]], "the moment was read with the event's arguments, as it was sent")
+	check_equal(_ear.heard.size(), 0, "nothing heard in the steps")
+	ViewLater.run()
+	check_equal(_ear.heard, [[&"then", &"a", 3, 5, [1]]], "heard after them with what the moment read then (its Array copied)")
+	_ear.heard.clear()
+	_bus.room_cleared.emit(&"b", 4)
+	check_equal(_ear.heard, [[&"then", &"b", 4, 9, [1, 2]]], "outside a tick, heard at once with its moment")
+	check(ViewLater.hears(_bus.room_cleared, _ear.on_room_then), "a moment's listener is heard as any")
+	ViewLater.unhear(_bus.room_cleared, _ear.on_room_then)
+	check(not ViewLater.hears(_bus.room_cleared, _ear.on_room_then), "and let go as any")

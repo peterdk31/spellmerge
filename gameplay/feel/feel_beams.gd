@@ -144,20 +144,21 @@ func _swing_ramp(actor: int) -> int:
 ## enemy ramp (staffs F7). The beam keeps state of its own (its slot while it fades), so it stays
 ## in code. A slam's strike is its end (`carrier_ended`); its
 ## wind-up shows only on the staff (the rising, glowing staff: a ring there distracted from it).
-func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int) -> void:
+## Its spell, its staff and its caster's body are as it was sent (`_carrier_shown_moment`).
+func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int, tag: int, own: StaffBase, moves: bool, body: int, place: Vector2, anchor: Vector2) -> void:
 	if caster < ActorsScript.NONE or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
+	_job_cues.begin_moment(caster, body, place, anchor)
 	var cue: StringName = _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_SHOWN] as StringName
 	if cue != &"":
-		_job_cues.play_cue(cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, _job_cues._cue_tag())
+		_job_cues.play_cue(cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, tag)
 	# A move's staff's own moment besides (boss plan OB15: a Sweep's swish, held until it lands);
 	# never another carrier of its cast (its `on wall` pulse), which sends no end.
-	var tag: int = _job_cues._cue_tag()
-	var own: StaffBase = _job_casts._staff_of_tag(tag)
-	if own != null and own.move_cue != &"" and _job_casts._moves_along(tag):
+	if own != null and own.move_cue != &"" and moves:
 		feel._cue_move = tag
 		_job_cues.play_cue(own.move_cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, tag)
 		feel._cue_move = 0
+	_job_cues.end_moment()
 	var ramp: int = feel._ramp_of(caster)
 	if carrier_card != &"beam" or length <= 0.0 or direction == Vector2.ZERO:
 		return
@@ -176,16 +177,27 @@ func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, d
 	# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's, merged with
 	# every other beam it draws (`_draw_live_beams`).
 	_shown_beam_shader[slot] = _carrier_card_shader_of(carrier_card, Carrier.LOOK_BEAM, BEAM_SHADER)
-	var body: Color = Color.WHITE
+	var colour: Color = Color.WHITE
 	if feel.projectiles != null:
-		body = feel.projectiles.tint_of(caster)
-	_shown_beam_body[slot] = body
+		colour = feel.projectiles.tint_of(caster)
+	_shown_beam_body[slot] = colour
 	_shown_beam_ramp[slot] = _beam_ramp(ramp)
 	_shown_beam_look[slot] = look
 	_shown_beam_tint[slot] = tint
-	_shown_beam_tag[slot] = _job_cues._cue_tag()
+	_shown_beam_tag[slot] = tag
 	_shown_beam_left[slot] = seconds
 	_shown_beam_total[slot] = seconds
+
+
+## The moment of a `carrier_shown` (`ViewLater.hear_at`, read as it is sent): the tag of its spell
+## (`FeelCues._cue_tag`), the staff it was cast from as its caster holds it then, whether its
+## carrier runs its caster along (`FeelCasts._moves_along`), then its caster's `body_moment`
+## (where a `stream` part starts: a dash's streaks).
+func _carrier_shown_moment(args: Array) -> Array:
+	var tag: int = _job_cues._cue_tag()
+	var moment: Array = [tag, _job_casts._staff_of_tag(tag), _job_casts._moves_along(tag)]
+	moment.append_array(_job_cues.body_moment(args[0] as int, args[0] as int))
+	return moment
 
 
 ## Fade the beams, and give off their motes.

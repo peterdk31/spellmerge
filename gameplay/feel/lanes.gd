@@ -96,8 +96,9 @@ func _ready() -> void:
 
 
 ## A lane for the cast `tag` of `caster` winding up for `seconds`, in `tint`, `reach` times as long
-## as its carrier reaches. A new lane of the same caster's staff takes over its old one.
-func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> void:
+## as its carrier reaches. A new lane of the same caster's staff takes over its old one. `landing` is
+## its landing ring (`Spells.carrier_landing`) as the wind-up was sent; INF reads it now.
+func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF) -> void:
 	if spells == null or seconds <= 0.0 or _sprites.is_empty():
 		return
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
@@ -106,7 +107,8 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float) -> v
 	if wide > 0.0:
 		length = (float(spells.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
 	# A move that strikes where it lands shows a ring there, whatever its reach along the aim.
-	var landing: Vector3 = spells.call("carrier_landing", tag, caster)
+	if not landing.is_finite():
+		landing = spells.call("carrier_landing", tag, caster)
 	if landing.z <= 0.0 and length <= START:
 		return
 	var staff: int = SpellTag.staff_of(tag)

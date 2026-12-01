@@ -13,6 +13,7 @@ const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 const DT: float = 1.0 / 60.0
 ## A drawn frame short enough that nothing shown in it ends.
@@ -301,3 +302,58 @@ func test_a_view_no_frame_reads_stays_bounded_and_later_deaths_still_match() -> 
 	check_equal(feel.flashes_of(&"puff"), 1, "one death's cue: the row that is left")
 	check_equal(feel._job_cues._cue_contexts[0].surface, source, "with what its own body gave")
 	check_equal(feel._dead_count, 0, "and both kept deaths forgotten")
+
+
+## The kind of each mote written from the mote row `from` on.
+func _mote_kinds(from: int) -> Array[int]:
+	var out: Array[int] = []
+	var motes: MotesScript = feel.motes()
+	for row in range(from, motes.next_row()):
+		out.append(roundi(motes.row_data(row)[MotesScript.ROW_KIND] * MotesScript.KIND_CODE))
+	return out
+
+
+## A death's break is given off in the order sent among the reactions (perf plan H3d2), by its
+## row's number: before a reaction sent after it, in a later frame than the table's first too.
+func test_a_death_s_break_keeps_its_place_among_the_reactions_by_its_row_s_number() -> void:
+	var motes: MotesScript = feel.motes()
+	check(motes != null, "Feel has motes")
+	if motes == null:
+		return
+	# A frame of a death alone, then one of a reaction alone: the kind of each one's first mote.
+	var alone: Actor = _enemy(Vector2(100.0, 50.0), RED)
+	mgr.step(DT)
+	_death(0, alone)
+	mgr.hand_hits()
+	alone.free()
+	var start: int = motes.next_row()
+	feel.step(FRAME)
+	var of_break: Array[int] = _mote_kinds(start)
+	mgr.step(DT)
+	mgr.hit_table.told = mgr.hit_table.write_reaction(0, &"thaw", Vector2(400.0, 200.0), -1, 0, 0)
+	bus.reaction_triggered.emit(0, &"thaw", Vector2(400.0, 200.0), -1)
+	mgr.hit_table.told = -1
+	mgr.hand_hits()
+	start = motes.next_row()
+	# (Long enough that the reaction's cue is due again below.)
+	feel.step(1.0)
+	var of_reaction: Array[int] = _mote_kinds(start)
+	check(not of_break.is_empty() and not of_reaction.is_empty(), "each gives off motes")
+	if of_break.is_empty() or of_reaction.is_empty():
+		return
+	check(of_break[0] != of_reaction[0], "of kinds of their own")
+	# Now a death, then a reaction sent after it, in one tick.
+	var body: Actor = _enemy(Vector2(100.0, 50.0), BLUE)
+	mgr.step(DT)
+	_death(0, body)
+	mgr.hit_table.told = mgr.hit_table.write_reaction(0, &"thaw", Vector2(400.0, 200.0), -1, 0, 0)
+	bus.reaction_triggered.emit(0, &"thaw", Vector2(400.0, 200.0), -1)
+	mgr.hit_table.told = -1
+	mgr.hand_hits()
+	body.free()
+	start = motes.next_row()
+	feel.step(FRAME)
+	var both: Array[int] = _mote_kinds(start)
+	check(both.size() > of_break.size(), "the break's motes and the reaction's")
+	if not both.is_empty():
+		check_equal(both[0], of_break[0], "the break's first, as it was sent before the reaction")

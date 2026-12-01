@@ -124,6 +124,41 @@ func test_a_reader_keeps_every_tick_s_rows_until_it_reads_them() -> void:
 	check_equal(mgr.hit_table.rows, 0, "and a tick forgets it")
 
 
+## Perf plan T4-10b: a row keeps its number through the hand-over (`number_of`), after rows read
+## and rows forgotten; rows forgotten unhanded between a view's rows and the next take the view's
+## unread rows with them, so no row of the view's is ever numbered wrong.
+func test_a_row_keeps_its_number_through_the_hand_over() -> void:
+	var table: HitTable = mgr.hit_table
+	var view: HitTable = mgr.hit_view
+	view.hold(true)
+	var numbers: Array[int] = []
+	for i in 3:
+		numbers.append(table.number_of(table.write_arc(i, Vector2(i, 0.0), Vector2(i, 1.0))))
+	mgr.hand_hits()
+	check_equal([view.number_of(0), view.number_of(1), view.number_of(2)], numbers, "the first hand-over (columns swapped)")
+	for i in 2:
+		numbers.append(table.number_of(table.write_arc(3 + i, Vector2(3 + i, 0.0), Vector2(3 + i, 1.0))))
+	mgr.hand_hits()
+	check_equal(view.rows, 5, "the next rows after them (copied)")
+	var right: bool = true
+	for i in 5:
+		right = right and view.number_of(i) == numbers[i] and view.caster[i] == i and view.at[i] == Vector2(i, 0.0) and view.heading[i] == Vector2(i, 1.0) and view.kind[i] == HitTable.ROW_ARC
+	check(right, "each row with its number and its columns")
+	view.read_done()
+	var after_read: int = table.number_of(table.write_arc(9, Vector2.ZERO, Vector2.ONE))
+	check_equal(after_read, numbers[4] + 1, "numbers go on after a read")
+	mgr.hand_hits()
+	check_equal(view.number_of(0), after_read, "and the view's row has its own")
+	# Rows forgotten unhanded (a test's `empty`), then one more handed over.
+	table.write_arc(10, Vector2.ZERO, Vector2.ONE)
+	table.empty()
+	var late: int = table.number_of(table.write_arc(11, Vector2.ZERO, Vector2.ONE))
+	check_equal(late, after_read + 2, "a forgotten row keeps its number to itself")
+	mgr.hand_hits()
+	check_equal(view.rows, 1, "the view's unread row went with the forgotten one")
+	check(view.number_of(0) == late and view.caster[0] == 11, "so the row handed over has its own number")
+
+
 ## Perf plan H2: an impact on no body is a row of its own (ROW_WALL), told while it is sent and
 ## never applied; its look is the shot's, as the manager tells it.
 func test_a_wall_impact_is_a_row_told_and_never_applied() -> void:

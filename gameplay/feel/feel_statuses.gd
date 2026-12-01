@@ -64,12 +64,21 @@ func _show_note(text: String, position: Vector2, tint: Color, seconds: float) ->
 ## in that colour. The cue's weight (hold, shake, sound) comes at most every `CueBase.REACTION_REPEAT` seconds
 ## per reaction, its looks every time. The same for every player; it changes nothing in the fight.
 ## A reaction Combat wrote as a row of the hit table (`HitTable.ROW_REACTION`, perf plan H3d) is
-## shown when the rows are read (`reaction`); one sent by hand (a test's) is shown at once.
-func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int) -> void:
+## shown when the rows are read (`reaction`); one sent by hand (a test's) is shown as it is heard,
+## with its shot's spell `tag` and `look` bits as it was sent (`_reaction_moment`).
+func _on_reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int, tag: int, look: int) -> void:
+	reaction(caster, reaction_id, position, tag, look, shot)
+
+
+## The moment of a `reaction_triggered` (a row's is left): its shot's spell tag and look bits (0
+## for no shot).
+func _reaction_moment(args: Array) -> Variant:
 	if feel._job_hits._told():
-		return
-	var known: bool = feel.projectiles != null and shot >= 0
-	reaction(caster, reaction_id, position, feel.projectiles.get_tag_of(shot) if known else 0, feel.projectiles.get_look_of(shot) if known else 0, shot)
+		return null
+	var shot: int = args[3] as int
+	if feel.projectiles == null or shot < 0:
+		return [0, 0]
+	return [feel.projectiles.get_tag_of(shot), feel.projectiles.get_look_of(shot)]
 
 
 ## A reaction's look (see `_on_reaction_triggered`): `tag` and `look` are its shot `shot`'s spell
@@ -108,10 +117,10 @@ func reaction(caster: int, reaction_id: StringName, position: Vector2, tag: int,
 ## A discharge jumped from `from` to `to`: the cue `discharge_arc` from the one to the other, as
 ## long as the gap (a jagged line of lightning in the discharge's colour that burns out; its `arc`
 ## part, KIND_ARC).
-## An arc Combat wrote as a row (`HitTable.ROW_ARC`) is shown when the rows are read (`arc`).
+## An arc Combat wrote as a row (`HitTable.ROW_ARC`) is shown when the rows are read (`arc`): its
+## moment leaves it (`FeelHits._untold_moment`).
 func _on_discharge_arc(caster: int, from: Vector2, to: Vector2) -> void:
-	if not feel._job_hits._told():
-		arc(caster, from, to)
+	arc(caster, from, to)
 
 
 ## A discharge's arc's look (see `_on_discharge_arc`).

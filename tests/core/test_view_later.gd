@@ -21,6 +21,9 @@ class Ear:
 	func on_waiting(player: int, offers: Array[Dictionary]) -> void:
 		heard.append([&"waiting", player, offers])
 
+	func on_waiting_room(room_id: StringName, room: int) -> void:
+		heard.append([&"left room", room_id, room])
+
 	func on_room_then(room_id: StringName, room: int, then: int, seen: Array) -> void:
 		heard.append([&"then", room_id, room, then, seen])
 
@@ -186,6 +189,29 @@ func _step_tells(_delta: float) -> void:
 	_bus.room_entered.emit(&"in a step", 0)
 	check(ViewLater.holding and _ear.heard.is_empty(), "kept in the step")
 	_bus.room_entered.emit(&"held", 1)
+
+
+func test_a_moment_that_returns_null_leaves_the_event() -> void:
+	# T4-9b: an event shown another way (a hit the hit table tells as a row), or not its listener's,
+	# is left as it is sent: no call, and nothing kept until the steps end.
+	var leave: Array[bool] = [true]
+	var moment := func(_args: Array) -> Variant:
+		return null if leave[0] else ViewLater.NOTHING
+	ViewLater.hear_at(_bus.room_entered, _ear.on_waiting_room, moment)
+	_ear.heard.clear()
+	_bus.room_entered.emit(&"a", 1)
+	check_equal(_ear.heard, [[&"room", &"a", 1]], "outside a tick, left by its listener (the other hears it)")
+	ViewLater.holding = true
+	var kept: int = ViewLater.kept_total
+	_bus.room_entered.emit(&"b", 2)
+	check_equal(ViewLater.kept_total, kept + 1, "in a tick, no call kept for it (only the other's)")
+	leave[0] = false
+	_bus.room_entered.emit(&"c", 3)
+	leave[0] = true
+	check_equal(ViewLater.kept_total, kept + 3, "one the moment takes is kept")
+	ViewLater.run()
+	check_equal(_ear.heard, [[&"room", &"a", 1], [&"room", &"b", 2], [&"room", &"c", 3], [&"left room", &"c", 3]], "and heard after the steps, with nothing more than its arguments")
+	check_equal(ViewLater.NOTHING, [], "NOTHING is left as it was")
 
 
 func test_a_moment_is_read_as_the_event_is_sent_and_heard_after_the_steps() -> void:

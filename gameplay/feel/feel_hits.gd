@@ -216,24 +216,46 @@ func read_rows(table: HitTable) -> void:
 	feel._dead_count = 0
 
 
-## Whether the event being heard is a row's (`HitTable.told`): it is shown when the rows are read,
-## so its listener leaves it. A hand-sent event (a test's) is shown at once, as it is heard.
+## Whether the event being sent is a row's (`HitTable.told`): it is shown when the rows are read,
+## so its moment leaves it (`ViewLater.hear_at`: read as the event is sent, the only time the table
+## names its row). A hand-sent event (a test's) is shown as it is heard.
 func _told() -> bool:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	return projectiles != null and projectiles.hit_table.told >= 0 and projectiles.events == feel.events
 
 
-func _on_damage_dealt(caster: int, target: Node, amount: float, position: Vector2) -> void:
+## The moment of an event the hit table tells as a row too, whose look reads nothing more of the
+## simulation (a discharge's arc): a row's is left, a hand-sent one heard as it is.
+func _untold_moment(_args: Array) -> Variant:
+	return null if _told() else ViewLater.NOTHING
+
+
+## The node `value` is while it is there (an event's body, which may be freed), else null.
+static func _node_of(value: Variant) -> Node:
+	return value as Node if is_instance_valid(value) and value is Node else null
+
+
+## The moment of a `damage_dealt` (a row's is left): its body's instance id (0 for none), actor id
+## and own colour, read while it is there.
+func _damage_moment(args: Array) -> Variant:
 	if _told():
-		return
-	var there: bool = target != null and is_instance_valid(target)
-	var body: int = target.get_instance_id() if there else 0
+		return null
+	var target: Node = _node_of(args[1])
+	if target == null:
+		return [0, ActorsScript.NONE, Color.WHITE]
+	return [target.get_instance_id(), FeelScript._actor_of(target), _hit_color_of(target)]
+
+
+## A hand-sent hit's damage (`_damage`), on the body of instance id `body` (the actor `hit_id`, own
+## colour `own`: `_damage_moment`). (`target` is a Variant: a kept call may come after its body was
+## freed.)
+func _on_damage_dealt(caster: int, target: Variant, amount: float, position: Vector2, body: int, hit_id: int, own: Color) -> void:
 	var frame: int = Engine.get_physics_frames()
 	# The kind of the hit came just before (`hit_landed`).
-	var kind: StringName = feel._kind if target != null and body == feel._kind_target and frame == feel._kind_frame else &""
+	var kind: StringName = feel._kind if body != 0 and body == feel._kind_target and frame == feel._kind_frame else &""
 	var card: StringName = feel._kind_card if kind != &"" else &""
 	feel._kind_target = 0
-	_damage(caster, body, target if there else null, FeelScript._actor_of(target) if there else ActorsScript.NONE, _hit_color_of(target) if there else Color.WHITE, amount, position, kind, card, frame)
+	_damage(caster, body, _node_of(target), hit_id, own, amount, position, kind, card, frame)
 
 
 ## A hit's damage look: its flash and squash, its spray (along its shot's impact, when that came just
@@ -328,11 +350,18 @@ func _repeat_hit(id: int, body: int, caster: int, kind: StringName, frame: int) 
 	return false
 
 
-## The kind of the hit that `damage_dealt` announces next (a hand-sent one's; a row carries its own).
-func _on_hit_landed(_caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, shot: int, card: StringName) -> void:
-	if target == null or _told():
-		return
-	feel._kind_target = target.get_instance_id()
+## The moment of a `hit_landed` (a row's, and one on no body, is left): its body's instance id.
+func _hit_landed_moment(args: Array) -> Variant:
+	if _told():
+		return null
+	var target: Node = _node_of(args[1])
+	return [target.get_instance_id()] if target != null else null
+
+
+## The kind of the hit that `damage_dealt` announces next (a hand-sent one's; a row carries its
+## own), on the body of instance id `body`.
+func _on_hit_landed(_caster: int, _target: Variant, _amount: float, _position: Vector2, kind: StringName, shot: int, card: StringName, body: int) -> void:
+	feel._kind_target = body
 	feel._kind = kind
 	feel._kind_shot = shot
 	feel._kind_card = card
@@ -350,14 +379,24 @@ func _damage_look_shown(body: int, caster: int, frame: int) -> bool:
 	return _body_looks.take(body, SpectacleScript.hit_group(caster, 0))
 
 
-## A shot struck (a hand-sent impact; a row's is read with the rows): see `_impact`, with the look
-## the projectile manager tells while it is sent.
-func _on_projectile_impact(caster: int, target: Node, position: Vector2, direction: Vector2) -> void:
+## The moment of a `projectile_impact` (a row's is left): its body's instance id (0: a wall), and
+## the look the projectile manager tells while it is sent (`impact_tag`, `impact_carrier_card`,
+## `impact_core`, `impact_look`), then whether there is a manager to tell it.
+func _impact_moment(args: Array) -> Variant:
 	if _told():
-		return
+		return null
 	var projectiles: ProjectileManagerScript = feel.projectiles
-	var there: bool = projectiles != null
-	_impact(caster, target.get_instance_id() if target != null else 0, position, direction, projectiles.impact_tag if there else 0, projectiles.impact_carrier_card if there else &"", projectiles.impact_core if there else Color.WHITE, projectiles.impact_look if there else 0, there, Engine.get_physics_frames())
+	var target: Node = _node_of(args[1])
+	var body: int = target.get_instance_id() if target != null else 0
+	if projectiles == null:
+		return [body, 0, &"", Color.WHITE, 0, false]
+	return [body, projectiles.impact_tag, projectiles.impact_carrier_card, projectiles.impact_core, projectiles.impact_look, true]
+
+
+## A shot struck (a hand-sent impact; a row's is read with the rows): see `_impact`, with what its
+## moment read (`_impact_moment`).
+func _on_projectile_impact(caster: int, _target: Variant, position: Vector2, direction: Vector2, body: int, tag: int, card: StringName, core: Color, look: int, sheds: bool) -> void:
+	_impact(caster, body, position, direction, tag, card, core, look, sheds, Engine.get_physics_frames())
 
 
 ## A shot of `caster`'s struck at `position` flying `direction`, drawn with the tag `tag`, as the
@@ -421,30 +460,44 @@ static func _wall_spot(at: Vector2) -> int:
 
 ## A bolt or orbit shot whose life ran out goes off: the cue `expire` (a small pop of its own
 ## colours where it was and a puff of its cards' motes on along the way it flew, a share of their
-## count; S6), with the shot's own look while the event is sent. One that ended on a wall already
-## showed its impact, and a still one (a rune, a wall's stone) goes off its own way.
-func _on_projectile_expired(caster: int, position: Vector2, tag: int, shot: int) -> void:
-	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+## count; S6), with the shot's own look while the event is sent (`_expired_moment`: the way it
+## flew, its colour, its look bits and its spell's tag). One that ended on a wall already showed its
+## impact, and a still one (a rune, a wall's stone) goes off its own way: their moment leaves them.
+func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int, heading: Vector2, core: Color, look: int, tag: int) -> void:
+	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
+	_job_cues.play_cue(&"expire", caster, position, heading, 0.0, core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
+
+
+## The moment of a `projectile_expired`: what the projectile manager tells of the shot while it is
+## sent (`impact_heading`, `impact_core`, `impact_look`) and its spell's tag (the event's, else its
+## slot's then). Null (left) for one that ended on a wall and for a body that is no bolt or orbit.
+func _expired_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	if projectiles == null or projectiles.expired_on_wall:
-		return
+		return null
 	var body: int = projectiles.impact_body
 	if body != ProjectileManagerScript.KIND_BOLT and body != ProjectileManagerScript.KIND_ORBIT:
-		return
-	_job_cues.play_cue(&"expire", caster, position, projectiles.impact_heading, 0.0, projectiles.impact_core, projectiles.impact_look, ActorsScript.NONE, shot, -1, tag)
+		return null
+	var tag: int = args[2] as int
+	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int)]
 
 
 ## A shot was deflected (melee I5; docs/milestones/M2-staffs.md, "The look"): the cue `deflect`,
 ## a big white-hot cross in its new caster's (`caster`'s) colours, bigger than a hit's, aimed the
-## way it leaves (`shot`, the deflected shot). Its longer tail needs
+## way it leaves (`heading`, the deflected shot's velocity as the event was sent,
+## `_deflected_moment`). Its longer tail needs
 ## nothing here: it flies 1.7x faster, and its tail is a pixel per pixel of travel.
-func _on_shot_deflected(caster: int, position: Vector2, _tag: int, shot: int) -> void:
+func _on_shot_deflected(caster: int, position: Vector2, _tag: int, _shot: int, heading: Vector2) -> void:
 	if not position.is_finite() or caster < ActorsScript.NONE or caster >= ActorsScript.ACTORS:
 		return
-	var heading: Vector2 = Vector2.RIGHT
-	if feel.projectiles != null and shot >= 0:
-		heading = feel.projectiles.get_velocity_of(shot) as Vector2
 	_job_cues.play_cue(&"deflect", caster, position, heading)
+
+
+## The moment of a `shot_deflected`: the way the deflected shot leaves (its velocity then; right for
+## no shot).
+func _deflected_moment(args: Array) -> Variant:
+	var shot: int = args[3] as int
+	return [feel.projectiles.get_velocity_of(shot) if feel.projectiles != null and shot >= 0 else Vector2.RIGHT]
 
 
 ## A shot was blocked. A shot's own shield (`shot`, the shielded shot) blocks as a barrier does: its
@@ -452,20 +505,32 @@ func _on_shot_deflected(caster: int, position: Vector2, _tag: int, shot: int) ->
 ## blocked shot was, turned back toward the shield. A swing's block is a parry (`shield · swing`; the
 ## projectile manager's `impact_carrier` says which carrier blocked): the cue `parry`, a big
 ## four-point star in Spark gold and a local stop on the parrying actor alone. Other carriers'
-## blocks show nothing of their own.
-func _on_shot_blocked(caster: int, position: Vector2, _tag: int, shot: int) -> void:
-	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
-	var projectiles: ProjectileManagerScript = feel.projectiles
-	if projectiles == null or not position.is_finite():
+## blocks show nothing of their own. What it reads of the shielded shot and the blocking carrier is
+## its moment's (`_blocked_moment`): where the shielded shot was (`from`), its `seq` and the shield
+## charges it has `left`; the `carrier` that blocked with no shot.
+func _on_shot_blocked(caster: int, position: Vector2, _tag: int, shot: int, from: Vector2, carrier: StringName, seq: int, left: int) -> void:
+	if not position.is_finite():
 		return
 	if shot >= 0:
-		var from: Vector2 = projectiles.get_position_of(shot)
 		_job_cues.play_cue(FeelScript.SHIELD_BLOCK_CUE, caster, position, (position - from).normalized() if from.is_finite() and from != position else Vector2.ZERO)
-		feel._spectacle.shot_blocked(shot, position)
+		feel._spectacle.shot_blocked(shot, position, seq, left)
 		return
-	if projectiles.impact_carrier != &"swing":
+	if carrier != &"swing":
 		return
 	_job_cues.play_cue(CueBase.PARRY_CUE, caster, position)
+
+
+## The moment of a `shot_blocked`: of the shielded shot (the event's `shot`), where it is, its
+## `seq` and the shield charges it has left; of a block by no shot, the carrier that blocked (the
+## projectile manager's `impact_carrier` while the event is sent). Null (left) with no manager.
+func _blocked_moment(args: Array) -> Variant:
+	var projectiles: ProjectileManagerScript = feel.projectiles
+	if projectiles == null:
+		return null
+	var shot: int = args[3] as int
+	if shot >= 0:
+		return [projectiles.get_position_of(shot), &"", projectiles.get_seq_of(shot), projectiles.get_shield_of(shot)]
+	return [Vector2.INF, projectiles.impact_carrier, -1, 0]
 
 
 ## The payoff of a shot, on a body or a wall: the `impact_cue` of the card the shot is (`card`, the
@@ -485,31 +550,62 @@ func _show_impact(caster: int, ramp: int, position: Vector2, direction: Vector2,
 ## gives way to the death's. A layered body (its `BodyPart`s, boss plan OB8) breaks each part into
 ## motes (a share of each, `REMNANT_MOTE_SHARE`) and leaves its parts as a remnant flying apart
 ## (`remnants.gd`).
-func _on_enemy_died(killer: int, enemy: Node, position: Vector2, shot: int) -> void:
-	# The body is read now, while it is there (the tick frees it). A row's death is shown when the
-	# rows are read: its break's motes from what was read of its sprite now (perf plan H3d2), its cue
-	# with the rows after the hit that killed it (`_death_row`); any other breaks at once.
-	# Its node where its row is (perf plan C6f: mid-tick a node is where the steps began), so its
-	# sprites and parts are read where it dies.
-	Actor.show_place(enemy)
-	var projectiles: ProjectileManagerScript = feel.projectiles
-	var row: int = projectiles.hit_table.told if projectiles != null else -1
-	var kept: bool = row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events
+## What it reads of the simulation as the event is sent is its moment's (`_death_moment`): the
+## death's `row` of the hit table (-1: sent by hand), its `body`'s instance id and `place`, and for
+## a hand-sent one the killing shot's `look`, `core` and spell `tag`.
+func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, row: int, body: int, place: Vector2, look: int, core: Color, tag: int) -> void:
+	# (Its looks' own kept calls for the hit that killed it came first, in the order sent: a
+	# creature breaks from its hurt art, as when every view heard the hit in the tick.)
+	# The body is read after the tick's steps, while it is there (the tick frees it after the views'
+	# kept calls, `TreeLater.run`). A row's death is shown when the rows are read: its break's motes
+	# from what is read of its sprite now (perf plan H3d2), its cue with the rows after the hit that
+	# killed it (`_death_row`); any other breaks at once.
+	var enemy: Node = instance_from_id(body) as Node if body != 0 else null
+	_show_dead(enemy, place)
+	var kept: bool = row >= 0
+	if kept and enemy == null:
+		# Gone before it was read: its row shows its cue with no break (`_death_row`).
+		return
 	var at: int = _room_for_dead() if kept else -1
 	var source: int = _break_dead(enemy, at)
 	var boss: bool = _is_boss(enemy)
 	# A body whose data names its own death sound sounds it in place of the cue's (boss plan OB15).
 	var sound: StringName = (enemy as Actor).data.death_sound if enemy is Actor and (enemy as Actor).data != null else &""
 	if kept:
-		_keep_dead(at, row, enemy.get_instance_id(), source, boss, sound)
+		_keep_dead(at, row, body, source, boss, sound)
 		return
-	# Its motes: the killing shot's cards' kinds (read while the event is sent).
-	var look: int = 0
-	var core: Color = Color.WHITE
-	if projectiles != null and shot >= 0:
-		look = projectiles.get_look_of(shot)
-		core = projectiles.get_core_of(shot)
-	_death(killer, position, shot, core, look, source, boss, sound, _hit_color_of(enemy))
+	# Its motes: the killing shot's cards' kinds, and the cue the tag read then, never the slot's now.
+	_death(killer, position, shot if tag != 0 else -1, core, look, source, boss, sound, _hit_color_of(enemy), tag)
+
+
+## The moment of an `enemy_died`: the death's row of the hit table while it is told (-1 for one
+## sent by hand), its body's instance id (0 for none) and where it stands, and, for one sent by
+## hand, the killing shot's look bits, colour and spell tag (a row carries its own).
+func _death_moment(args: Array) -> Variant:
+	var projectiles: ProjectileManagerScript = feel.projectiles
+	var enemy: Node = _node_of(args[1])
+	var id: int = enemy.get_instance_id() if enemy != null else 0
+	var place: Vector2 = Actor.place_of(enemy as Node2D) if enemy is Node2D else Vector2.INF
+	var row: int = projectiles.hit_table.told if projectiles != null else -1
+	if row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events:
+		return [row, id, place, 0, Color.WHITE, 0]
+	var shot: int = args[3] as int
+	if projectiles == null or shot < 0:
+		return [-1, id, place, 0, Color.WHITE, 0]
+	return [-1, id, place, projectiles.get_look_of(shot), projectiles.get_core_of(shot), projectiles.get_tag_of(shot)]
+
+
+## The dead body's node where it died (`place`, where it stood as its death was sent), so its
+## sprites and parts are read there: a node is where the steps began until their places are shown
+## (perf plan C6f), and its row may have moved on since it died (a dying body still takes its step).
+## An actor's through its table (`Actor.show_place`); a body whose id closed in the steps (it left
+## play), and one that is no actor, by its node.
+func _show_dead(enemy: Node, place: Vector2) -> void:
+	var actor := enemy as Actor
+	if actor != null and actor.id != ActorsScript.NONE:
+		Actor.show_place(enemy, place)
+	elif enemy is Node2D and enemy.is_inside_tree() and place.is_finite() and (enemy as Node2D).global_position != place:
+		(enemy as Node2D).global_position = place
 
 
 ## The body `enemy` breaks into motes of its own art (S3), from where it stood at its rest scale, or
@@ -613,13 +709,14 @@ func _death_row(table: HitTable, row: int) -> void:
 ## shot `shot` hold for the kill) or, for a `boss`, `boss_death`. Its motes are the killing shot's
 ## cards' kinds (`core`, `look`) and the surface kinds in the colours of the body's art (`source`).
 ## The killing blow's sound gives way to the death's (`sound`: the body's own, `&""` for the cue's).
-func _death(killer: int, position: Vector2, shot: int, core: Color, look: int, source: int, boss: bool, sound: StringName, own: Color) -> void:
+## `tag` is the killing shot's spell tag when it was read as the death was sent (0: its slot's now).
+func _death(killer: int, position: Vector2, shot: int, core: Color, look: int, source: int, boss: bool, sound: StringName, own: Color, tag: int = 0) -> void:
 	# The hit that killed it (its flash still showing here) is silenced for the death's sound.
 	if feel._hit_voice >= 0 and feel._hit_slot >= 0 and feel._hit_position == position and _flash_seconds[feel._hit_slot] > 0.0:
 		if feel.audio != null:
 			feel.audio.stop(feel._hit_voice)
 	feel._sound_instead = sound
-	_job_cues.play_cue(CueBase.BOSS_DEATH_CUE if boss else CueBase.ENEMY_DEATH_CUE, killer, position, Vector2.ZERO, 0.0, core, look, ActorsScript.NONE, shot, source, 0, true, own)
+	_job_cues.play_cue(CueBase.BOSS_DEATH_CUE if boss else CueBase.ENEMY_DEATH_CUE, killer, position, Vector2.ZERO, 0.0, core, look, ActorsScript.NONE, shot, source, tag, true, own)
 
 
 ## A dead layered body: each part breaks into a share of its motes, and the parts fly apart as a

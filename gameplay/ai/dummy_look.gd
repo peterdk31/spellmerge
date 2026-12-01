@@ -68,7 +68,7 @@ func setup(owner_actor: Actor) -> void:
 	# Combat registers the actor with its full health once it is in the tree (the Hurtbox).
 	_health = actor.health.max_health if actor.health != null else -1.0
 	if actor.events != null:
-		actor.events.reaction_triggered.connect(_on_reaction_triggered)
+		ViewLater.hear_at(actor.events.reaction_triggered, _on_reaction_triggered, _reaction_moment)
 	_show()
 
 
@@ -137,10 +137,14 @@ func _take_health() -> void:
 	_quiet = 0.0
 
 
-func _on_reaction_triggered(_caster: int, reaction_id: StringName, position: Vector2, _shot: int) -> void:
+## The moment of a `reaction_triggered` (`ViewLater.hear_at`, read as it is sent, where the dummy
+## stands then): one out of the dummy's reach is not its own, so it is left (null).
+func _reaction_moment(args: Array) -> Variant:
 	var body: Vector2 = Actor.place_of(actor) + actor.body_offset
-	if position.distance_to(body) > REACTION_REACH:
-		return
+	return null if (args[2] as Vector2).distance_to(body) > REACTION_REACH else ViewLater.NOTHING
+
+
+func _on_reaction_triggered(_caster: int, reaction_id: StringName, _position: Vector2, _shot: int) -> void:
 	_reaction = String(reaction_id).capitalize()
 	_reaction_left = REACTION_TIME
 	_show()

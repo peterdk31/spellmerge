@@ -27,17 +27,15 @@ const SIMULATION: Array[String] = [
 ## too, counted as "looks".
 const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
 const LOOKS: String = "looks"
-## The direct connections left, by view area (T4-9b's first part, 2026-11-30): Feel's hits (a
-## shot's impact, end, deflect and block, a hit's damage and kind, a death, a reaction and its arc),
-## a body's damage numbers and the dummy's reaction label, which read what is true only as they
-## are sent (the hit table's row told, the manager's `impact_*`, the body as it dies): they move with
-## their data into a moment (`ViewLater.hear_at`) or the hit table. Feel's casts, cues, beams,
-## statuses and downs hear through ViewLater with their moments.
+## The direct connections left, by view area: none (T4-9b, 2026-12-01). Feel's hits, a body's
+## damage numbers and the dummy's reaction label, which read what is true only as they are sent
+## (the hit table's row told, the manager's `impact_*`, the body as it dies), hear through
+## `ViewLater.hear_at` with a moment, which leaves an event the hit table's rows show.
 ## Simulation signals the views hear that are sent outside the steps only are not counted
 ## (OUTSIDE_STEPS).
 const BUDGETS: Dictionary[String, int] = {
-	"res://gameplay/feel": 11,
-	LOOKS: 3,
+	"res://gameplay/feel": 0,
+	LOOKS: 0,
 }
 ## Simulation signals sent only outside the tick's steps, by the source's script: a view may hear
 ## them directly. The projectile manager's still shots are drawn, and its batches grown, in the

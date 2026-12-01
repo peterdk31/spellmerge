@@ -114,7 +114,7 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		events.projectile_impact.connect(_on_impact)
+		ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
 
 
 ## How many mouths are drawn (for tests).
@@ -219,10 +219,14 @@ func advance() -> void:
 
 ## A shot stopped at a mouth (an impact on no body there): that mouth flares where it struck, if it
 ## shimmers.
-func _on_impact(_caster: int, target: Node, position: Vector2, _direction: Vector2) -> void:
-	if target != null:
-		return
+func _on_impact(_caster: int, _target: Variant, position: Vector2, _direction: Vector2) -> void:
 	flare(position)
+
+
+## The moment of a `projectile_impact` (`ViewLater.hear_at`): one on a body is not a mouth's, so it
+## is left (null); one on no body is heard as it is.
+func _wall_moment(args: Array) -> Variant:
+	return null if args[1] != null else ViewLater.NOTHING
 
 
 ## A flare at `at` on the mouth there (for the impacts and tests); false when no open mouth is there.

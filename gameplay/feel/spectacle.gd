@@ -346,7 +346,7 @@ func _ready() -> void:
 	ViewLater.hear(events.room_entered, _fit_marks)
 	ViewLater.hear(events.room_built, _on_room_built)
 	ViewLater.hear(events.floor_marks_changed, set_floor_marks)
-	events.projectile_impact.connect(_on_impact)
+	ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
 
 
 ## The projectile manager and the spell runtime are known (Feel finds them after its children are
@@ -364,11 +364,18 @@ func attach(manager: ProjectileManagerScript, runtime: Object = null) -> void:
 		manager.batches_grown.connect(_on_batches_grown)
 
 
-## A shot or a beam struck something: on a wall (no target), a card's still shots there part their
-## streams for a moment (`still_motes.gd`, the wall's stream).
-func _on_impact(_caster: int, target: Node, position: Vector2, _direction: Vector2) -> void:
-	if target == null:
-		still_motes.struck(position, projectiles.sim_time if projectiles != null else 0.0)
+## A shot or a beam struck a wall (no target): a card's still shots there part their streams for
+## a moment (`still_motes.gd`, the wall's stream), from the simulation's time `time` as it struck.
+func _on_impact(_caster: int, _target: Variant, position: Vector2, _direction: Vector2, time: float) -> void:
+	still_motes.struck(position, time)
+
+
+## The moment of a `projectile_impact` (`ViewLater.hear_at`): the simulation's time as it is sent.
+## One on a body is not the walls': left (null).
+func _wall_moment(args: Array) -> Variant:
+	if args[1] != null:
+		return null
+	return [projectiles.sim_time if projectiles != null else 0.0]
 
 
 ## A watched card body's still shots were drawn: they give off their motes (`still_motes.gd`).
@@ -531,9 +538,11 @@ func barrier_changed(actor: int, charges: int, seconds: float, tag: int, way: Ve
 
 ## A shot's shield blocked another (`shot_blocked` naming the shielded `shot`) at `at`: its shell
 ## loses that charge's share.
-func shot_blocked(shot: int, at: Vector2) -> void:
+## `seq` and `left` are the shielded shot's `seq` and the shield charges it had left as the event
+## was sent (its slot may be another shot's by the time a kept call shows it).
+func shot_blocked(shot: int, at: Vector2, seq: int, left: int) -> void:
 	if barriers != null:
-		barriers.shot_blocked(shot, at, projectiles, pool if motes_on() else null)
+		barriers.shot_blocked(shot, at, seq, left, pool if motes_on() else null)
 
 
 ## The cue parts the spectacle plays (`CueBase.PART_TYPES`), for Feel's table: part type -> a

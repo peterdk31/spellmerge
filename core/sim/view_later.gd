@@ -30,6 +30,11 @@ extends RefCounted
 ## steps, so it reads the simulation only (its services and the bodies' rows), never a view's
 ## nodes or state, and changes nothing.
 ##
+## A moment that returns null leaves the event: its listener is not called, and nothing is kept or
+## copied. For an event a view is shown another way (a hit the hit table tells as a row, read in the
+## drawn frame: `HitTable.told`), or one that is not its listener's (an impact on a body, to a
+## listener of the walls'); that can only be told as it is sent.
+##
 ## Work on the main thread inside the steps (`TreeLater.on_main`: a world built or taken down) makes
 ## the kept calls first and its own at once, so a listener that reads what the work hands it (the
 ## layout `room_built` names, which Flow strips right after) reads it as it is sent.
@@ -38,6 +43,10 @@ extends RefCounted
 ## and the bodies' places shown, so it meets the nodes as the steps left them. A call whose listener
 ## is gone by then is dropped. `tests/core/test_view_listeners.gd` holds each view area's listeners
 ## heard in the steps to a budget.
+
+## What a moment returns to hand its listener nothing more than the event's own arguments (never
+## changed: one for every moment).
+const NOTHING: Array = []
 
 ## True while the Tick runs a tick (set by the Tick, and lifted by `TreeLater.on_main`).
 static var holding: bool = false
@@ -57,7 +66,7 @@ var listener: Callable = Callable()
 ## The signal it relays, to let go of it once its listener is gone.
 var heard: Signal = Signal()
 ## Its moment (`hear_at`): what is read of the simulation as the signal is sent, handed to the
-## listener after the signal's arguments. Invalid for none.
+## listener after the signal's arguments (null: the event is left). Invalid for none.
 var moment: Callable = Callable()
 
 
@@ -69,7 +78,8 @@ static func hear(sig: Signal, callable: Callable) -> void:
 
 ## `callable` hears `sig` as `hear` makes it, and also takes what `moment` reads as it is sent
 ## (the header, "A moment"): `moment` is called with the signal's arguments as one Array and
-## returns an Array, whose values follow them. Hearing it twice changes nothing.
+## returns an Array, whose values follow them, or null to leave the event (`callable` is not
+## called). Hearing it twice changes nothing.
 static func hear_at(sig: Signal, callable: Callable, moment: Callable) -> void:
 	if _connection_of(sig, callable, true).is_valid():
 		return
@@ -134,7 +144,10 @@ func relay(...args: Array) -> void:
 			heard.disconnect(relay.bind(self))
 		return
 	if moment.is_valid():
-		args.append_array(moment.call(args) as Array)
+		var read: Variant = moment.call(args)
+		if read == null:
+			return
+		args.append_array(read as Array)
 	if not holding:
 		listener.callv(args)
 		return

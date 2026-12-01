@@ -165,7 +165,9 @@ static func _hash(a: float, b: float, c: float) -> float:
 
 
 ## Portal `p` of `view`: its gates' lenses, lips, loose motes and lines.
-func _portal(view: PortalView, p: int, table: ActorsScript, kind: int, clock: float) -> void:
+func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, clock: float) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var count: int = view.gate_count[p]
 	if count == 0:
 		return

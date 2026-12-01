@@ -56,7 +56,9 @@ static func tint_at(own: Color, share: float) -> Color:
 
 ## Draw every falling body of `table` as far through its fall as it is, and put back the bodies done.
 ## `throw` (optional: at, count) gives off `count` motes at `at` for the frame's `real_delta`.
-func step(table: ActorsScript, real_delta: float, throw: Callable = Callable()) -> void:
+func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callable()) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var falling: int = 0
 	if table != null:
 		var count: int = table.open_ids(_ids)

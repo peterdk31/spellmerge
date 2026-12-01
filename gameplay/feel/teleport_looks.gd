@@ -29,7 +29,7 @@ var _colour: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Colo
 var _look: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _clock: float = 0.0
 ## The actor table, for the seat's colour (Feel's; null: white).
-var table: ActorsScript = null
+var table: ActorsView = null
 
 
 func _ready() -> void:

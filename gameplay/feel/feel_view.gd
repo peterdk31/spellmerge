@@ -98,7 +98,7 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 			for look in feel._masked_looks:
 				look.queue_redraw()
 	if feel._teleports != null:
-		feel._teleports.table = table
+		feel._teleports.table = table.view if table != null else null
 		feel._teleports.step(real_delta)
 	if feel._void != null:
 		feel._void.step(grid, projectiles.bounds() if grid != null else Rect2())

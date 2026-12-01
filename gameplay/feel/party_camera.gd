@@ -98,7 +98,9 @@ func hold(party: Rect2) -> void:
 
 ## The box round the wizards of `seats` (a bit per seat; 0 for every seat): each seat's own body
 ## and the actor it drives now. A negative size with none in the world.
-static func party_box(table: ActorsScript, seats: int) -> Rect2:
+static func party_box(actor_table: ActorsScript, seats: int) -> Rect2:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var low := Vector2.INF
 	var high := -Vector2.INF
 	for seat in ActorsScript.SEATS:

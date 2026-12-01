@@ -137,18 +137,20 @@ func _init() -> void:
 ## `seats_here` (a bit per seat played on this machine; 0: no markers) stand in, by the places of
 ## `grid` (null or none: no markers), that `views` (this machine's: the one picture, or the split
 ## screen's; `ScreenViews`) do not show, and move every marker on.
-func step(delta: float, table: ActorsScript, grid: RoomGrid, seats_here: int, views: ScreenViewsScript) -> void:
+func step(delta: float, actor_table: ActorsScript, grid: RoomGrid, seats_here: int, views: ScreenViewsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var before: int = count
 	for slot in SLOTS:
 		_was[slot] = _wanted[slot]
 		_wanted[slot] = 0
 	if table != null and grid != null and grid.places() > 0 and seats_here != 0 and views != null and views.count > 0:
-		if _find_places(table, grid, seats_here, views):
+		if _find_places(actor_table, grid, seats_here, views):
 			var open: int = table.open_ids(_ids)
 			var reach: float = maxf(REACH_SPEED * maxf(delta, 0.0), REACH_LEAST)
 			# Bosses first, so a boss's marker is the one that stays where two would pile up.
-			_want(table, grid, views, open, true, reach)
-			_want(table, grid, views, open, false, reach)
+			_want(actor_table, grid, views, open, true, reach)
+			_want(actor_table, grid, views, open, false, reach)
 			_merge()
 	_since += maxf(delta, 0.0)
 	var change: bool = _since >= STAGE_SECONDS
@@ -175,7 +177,9 @@ func step(delta: float, table: ActorsScript, grid: RoomGrid, seats_here: int, vi
 
 
 ## Each view's sealed places: where the wizards of its seats here stand in a fight. False with none.
-func _find_places(table: ActorsScript, grid: RoomGrid, seats_here: int, views: ScreenViewsScript) -> bool:
+func _find_places(actor_table: ActorsScript, grid: RoomGrid, seats_here: int, views: ScreenViewsScript) -> bool:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	var any: bool = false
 	for view in views.count:
 		_place_counts[view] = 0
@@ -210,7 +214,9 @@ func _has_place(view: int, place: int) -> bool:
 ## Mark the markers of the foes (`bosses`: the bosses, else the rest) out of their views as wanted,
 ## each on its view's edge; a foe newly out of view is given a slot where there is one. `reach`: how
 ## far a marker may follow its place this frame.
-func _want(table: ActorsScript, grid: RoomGrid, views: ScreenViewsScript, open: int, bosses: bool, reach: float) -> void:
+func _want(actor_table: ActorsScript, grid: RoomGrid, views: ScreenViewsScript, open: int, bosses: bool, reach: float) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	for i in open:
 		var id: int = _ids[i]
 		if table.team_of(id) != ActorsScript.TEAM_ENEMIES:

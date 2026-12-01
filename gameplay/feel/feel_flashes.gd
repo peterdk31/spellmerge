@@ -547,7 +547,7 @@ func _step_special(slot: int, real_delta: float) -> void:
 	if _flash_tip[slot] != ActorsScript.NONE:
 		_place_on_tip(slot)
 	elif follow != null:
-		_flash_at[slot] = (Actor.place_of(follow) + feel._flash_offset[slot]).round()
+		_flash_at[slot] = (feel._place_seen(follow) + feel._flash_offset[slot]).round()
 
 
 ## Every live slot from `next_flash` on (oldest first) aged by `real_delta` (but a special one

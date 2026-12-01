@@ -140,7 +140,7 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 	var power: float = plan.power
 	# A cue played bigger than it is made shakes, kicks and sounds bigger (`CueBase.size_ref`: `grow`).
 	# Its holds and game-wide stop are the game's (`HitStop`, online-ready N4), not drawn here.
-	var table: ActorsScript = feel._actor_table() if cue.kick_way == &"away" else null
+	var table: ActorsView = feel._actor_view() if cue.kick_way == &"away" else null
 	if feel.shake_enabled and (cue.shake > 0.0 or cue.kick > 0.0) and _job_view._in_picture(at):
 		_job_view._refresh_camera()
 		_job_view._shake(cue.shake * power * CueSizeScript.shake(grow))
@@ -307,7 +307,8 @@ func _second_body_moment(args: Array) -> Array:
 	return body_moment(args[1] as int, args[0] as int)
 
 
-## The body of the actor `actor` (null for none): a moment's read.
+## The body of the actor `actor` (null for none): a moment's read, made in the tick's steps, so of
+## the table itself and never its view (perf plan T4-10c).
 func _body_of(actor: int) -> Node2D:
 	var table: ActorsScript = feel._actor_table()
 	return table.node_of(actor) as Node2D if table != null and actor != ActorsScript.NONE else null
@@ -318,7 +319,7 @@ static func _id_of(body: Node2D) -> int:
 	return body.get_instance_id() if body != null and is_instance_valid(body) else 0
 
 
-## Where `body` stands (`Actor.place_of`), INF for none: a moment's read.
+## Where `body` stands (`Actor.place_of`, its row of the table itself), INF for none: a moment's read.
 static func _place_of(body: Node2D) -> Vector2:
 	return Actor.place_of(body) if body != null and is_instance_valid(body) else Vector2.INF
 

@@ -138,7 +138,7 @@ func _check_pass_as_asking(split: bool) -> void:
 			_tick(asked, frame)
 			_tick(passed, frame)
 			_ask_each(asked)
-			Actor.step_all_looks(_world.table, ids, ids.size(), view)
+			Actor.step_all_looks(_world.table.view, ids, ids.size(), view)
 			check_equal(_seen(passed), _seen(asked), "frame %d (native %s, split %s): as each body asking" % [frame, native, split])
 		for body in passed:
 			stepped += _look(body).steps

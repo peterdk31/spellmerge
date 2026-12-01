@@ -50,7 +50,9 @@ func step(mask: UnseenMaskScript, table: ActorsScript, first: MistScript, later:
 		_switch_mist(mask, mist)
 
 
-func _step_bodies(mask: UnseenMaskScript, table: ActorsScript) -> void:
+func _step_bodies(mask: UnseenMaskScript, actor_table: ActorsScript) -> void:
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table == null or (mask.is_empty() and _hidden_count == 0):
 		return
 	var open: int = table.open_ids(_ids)

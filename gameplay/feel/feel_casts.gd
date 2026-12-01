@@ -58,7 +58,7 @@ func _spell_cast_moment(args: Array) -> Array:
 func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsView = feel._actor_view()
 	if table == null or table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
 		return
 	var cue: StringName = staff_cue if staff_cue != &"" else _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_WIND] as StringName
@@ -125,7 +125,7 @@ func _play_held(part: Variant, cue: CueContextScript) -> void:
 		key = feel._cue_move
 	var follow: Node2D = cue.follow
 	if follow == null and until != HeldSoundsScript.Until.SECONDS:
-		var table: ActorsScript = feel._actor_table()
+		var table: ActorsView = feel._actor_view()
 		follow = table.node_of(cue.caster) as Node2D if table != null and table.is_open(cue.caster) else null
 	feel._held.spells = feel.spells
 	feel._held.hold(StringName(held.get("sound", "")), until, cue.caster, key, follow, cue.at, float(held.get("seconds", 4.0)), float(held.get("volume", 0.0)))
@@ -200,7 +200,7 @@ func _cast_left_moment(args: Array) -> Array:
 func _sound_cast(caster: int, staff: int, cast: CompiledCast, origin: Vector2) -> void:
 	if feel._cast_sounds == null or cast == null:
 		return
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsView = feel._actor_view()
 	var team: int = table.team_of(caster) if table != null else ActorsScript.TEAM_WIZARDS
 	if team == ActorsScript.TEAM_WORLD:
 		return

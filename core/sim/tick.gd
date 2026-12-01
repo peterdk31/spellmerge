@@ -6,7 +6,8 @@ extends Node
 ## 2. **The areas' steps, in STEPS' written order**, the actors' bodies among them (BODIES: every
 ##    body by actor id, `Actor.tick_step`: its step, then its move).
 ## 3. **The views' copies** (`SimArea.hands_views`, perf plan T4-10): each area that has one hands
-##    the views what they read of it (the projectile manager's hit rows), then the views hear what
+##    the views what they read of it (the projectile manager's hit rows), and the actor table its
+##    view (`Actors.hand_view`, T4-10c), then the views hear what
 ##    the steps told (`ViewLater.run`) and the tree's changes are made (`TreeLater.run`).
 ## 4. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
 ##    row of the body table says, the state.
@@ -185,10 +186,12 @@ func set_ticking(node: Node, on: bool) -> bool:
 func _process(_delta: float) -> void:
 	if not looks_per_frame or actors == null:
 		return
-	var n: int = actors.open_ids(_view_ids)
+	# The frame reads the table's view (perf plan T4-10c), never the table a tick writes.
+	var seen: ActorsView = actors.view
+	var n: int = seen.open_ids(_view_ids)
 	# Every open body's looks in one pass (perf plan F4): which are due and on screen, and their staff
 	# animations, each found in one call for all of them.
-	Actor.step_all_looks(actors, _view_ids, n, get_viewport())
+	Actor.step_all_looks(seen, _view_ids, n, get_viewport())
 
 
 func _physics_process(_delta: float) -> void:
@@ -264,6 +267,10 @@ func _run_steps(delta: float, stopped: bool) -> void:
 	for area in _handing:
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
+	# The actor table's too (perf plan T4-10c): the Tick's own by type, as its places are below (it is
+	# no area: it takes no step, and the Tick renews it itself, last).
+	if actors != null:
+		actors.hand_view()
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()

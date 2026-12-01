@@ -388,7 +388,7 @@ func _sound_beam(beams: Object, i: int, caster: int, origin: Vector2, fade: floa
 	# This frame's beams hold all the sounds they may: the hold would refuse this one.
 	if feel._beam_sounds.full():
 		return
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsView = feel._actor_view()
 	var team: int = table.team_of(caster) if table != null else ActorsScript.TEAM_WIZARDS
 	if team == ActorsScript.TEAM_WORLD:
 		return

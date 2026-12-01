@@ -352,7 +352,7 @@ func _on_player_downed(_player: int, actor: int, note: String, place: Vector2) -
 	_job_cues.play_cue(CueBase.DOWNED_CUE, ActorsScript.NONE, Vector2.ZERO)
 	# ...and, when their own (or a teammate's) spell did it, a note over them saying so: the
 	# seat's own body (its home actor, also while the seat drives another), in its light shade.
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsView = feel._actor_view()
 	if actor == ActorsScript.NONE or table == null or note.is_empty() or not place.is_finite():
 		return
 	_show_note(note, place, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)

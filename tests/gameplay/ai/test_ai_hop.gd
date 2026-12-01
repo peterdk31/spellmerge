@@ -105,20 +105,48 @@ func _again(far: float) -> void:
 
 func test_it_hops_into_position_and_its_big_leap_strikes_a_still_wizard() -> void:
 	var rusher: AIProfile = load("res://content/enemies/profiles/rusher.tres") as AIProfile
-	for profile: AIProfile in [null, rusher]:
-		for far: float in [90.0, 150.0, 200.0, 400.0]:
-			_again(far)
-			var body: Actor = _leaper(profile)
-			_play(body, MINUTE)
-			var told: String = "%s from %d px, 60 s: the big leap struck %d of %d, with %d hops" % [Fixture.ai(body).brain.profile.name, int(far), hits[BIG], presses[BIG], presses[HOP]]
-			check(hits[BIG] >= 5, told + " (before: 0 or 1 of 11)")
-			# The last may still be in the air as the minute ends.
-			check(hits[BIG] >= presses[BIG] - 1, "every big leap that landed struck: " + told)
-			check(presses[HOP] >= 2, "it hopped to get there: " + told)
-			check(worst_miss <= 0.5, "no big leap was pressed whose landing would miss: %.1f px past its slack at the worst" % worst_miss)
-			check(big_hops == 0, "the big leap was never a hop: its mana is its strike's")
-			check(hits[HOP] == 0, "a hop is no strike: the plain leap is for getting about")
-			check(air_presses == 0, "it pressed nothing in the air, and left nothing waiting")
+	for big: Array in [[&"slow", &"reach", &"leap"], [&"slow", &"reach", &"homing", &"leap"]]:
+		var struck: int = 0
+		var pressed: int = 0
+		for profile: AIProfile in [null, rusher]:
+			for far: float in [90.0, 150.0, 200.0, 400.0]:
+				_again(far)
+				var body: Actor = _leaper(profile, big)
+				_play(body, MINUTE)
+				struck += hits[BIG]
+				pressed += presses[BIG]
+				var told: String = "%s from %d px, 60 s: the big leap struck %d of %d, with %d hops" % [Fixture.ai(body).brain.profile.name, int(far), hits[BIG], presses[BIG], presses[HOP]]
+				check(hits[BIG] >= 5, told + " (before: 0 or 1 of 11)")
+				# The last may still be in the air as the minute ends.
+				check(hits[BIG] >= presses[BIG] - 1, "every big leap that landed struck: " + told)
+				if not big.has(&"homing"):
+					check(presses[HOP] >= 2, "it hopped to get there: " + told)
+				elif far > 200.0:
+					# One that homes strikes from anywhere in its homing reach: it hops only from beyond it.
+					check(presses[HOP] >= 1, "it hopped into its homing reach: " + told)
+				check(worst_miss <= 0.5, "no big leap was pressed whose landing would miss: %.1f px past its slack at the worst" % worst_miss)
+				check(big_hops == 0, "the big leap was never a hop: its mana is its strike's")
+				check(hits[HOP] == 0, "a hop is no strike: the plain leap is for getting about")
+				check(air_presses == 0, "it pressed nothing in the air, and left nothing waiting")
+		print("STILL %s: the big leap struck %d of %d in 8 x 60 s (before: 2 of 88 without homing)" % ["homing" if big.has(&"homing") else "plain", struck, pressed])
+
+
+func test_no_hop_and_no_strike_ends_over_a_hole() -> void:
+	# A hole on one side of the line to the wizard, then on the other: the hop is turned to the side
+	# with floor, whichever side the brain turns to first.
+	for side: float in [1.0, -1.0]:
+		_again(200.0)
+		fx.projectiles.set_bounds(Rect2(-600.0, -600.0, 1200.0, 1200.0))
+		fx.projectiles.set_holes([Rect2(-100.0, 12.0 if side > 0.0 else -312.0, 400.0, 300.0)] as Array[Rect2])
+		var body: Actor = _leaper()
+		var grid: RoomGrid = fx.projectiles.grid()
+		var over: int = 0
+		for i in 320:
+			_play(body, 1)
+			if not body.is_airborne() and grid.is_hole(body.place()):
+				over += 1
+		check(presses[HOP] >= 1, "it hopped beside the hole: %d hops" % presses[HOP])
+		check(over == 0, "and never came down over it (hole %s the line): %d steps" % ["below" if side > 0.0 else "above", over])
 
 
 func test_a_walking_wizard_is_told_as_numbers() -> void:

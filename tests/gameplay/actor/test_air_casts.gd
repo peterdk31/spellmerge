@@ -293,3 +293,29 @@ func test_a_press_in_the_air_sets_off_on_recast_once_and_its_cast_waits() -> voi
 	check_equal(casts, [0, 1, 1] as Array[int], "the waiting cast was made after the landing")
 	check_equal(world.spells.fires_made, 1, "and set nothing off again: one payload in all")
 	world.free_all()
+
+
+func test_a_downed_body_s_on_cast_payload_ends_with_it() -> void:
+	# `on cast` fires as the Leap leaves, its body up already: a payload that winds up first (every
+	# card's wind-up) waits for the landing as a timer's does, and ends with its body.
+	for downed: bool in [false, true]:
+		var made: Array = _world([[&"on_cast", &"leap", &"bolt"]])
+		var world: World = made[0]
+		var wizard: Actor = made[1]
+		world.press()
+		var shots: Array[int] = [0]
+		var up_shots: Array[int] = [0]
+		for step in 120:
+			world._later(step, func() -> void:
+				shots[0] = maxi(shots[0], world.projectiles.get_count())
+				if is_instance_valid(wizard) and wizard.is_airborne():
+					up_shots[0] = maxi(up_shots[0], world.projectiles.get_count()))
+		world._later(30, func() -> void:
+			check_equal(world.spells._pending.size(), 1, "its payload waits in the air")
+			if downed:
+				wizard.set_down(true))
+		world.run(2.0, 2.0)
+		check_equal(up_shots[0], 0, "nothing left while it was up")
+		check_equal(shots[0], 0 if downed else 1, "downed: never made" if downed else "landed: it left")
+		check(world.spells._pending.is_empty(), "nothing waits on")
+		world.free_all()

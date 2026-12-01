@@ -327,7 +327,11 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 		var wait: float = group.wind_up
 		if Carrier.stood_in(rt._caster, actor):
 			wait = maxf(wait - _stood_wind(group), 0.0)
-		_delay(wait, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0).wound = true
+		var winding: Runtime.PendingLaunch = _delay(wait, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0)
+		winding.wound = true
+		# Fired by a body in the air: it waits for the landing too, and ends with its body (`_held`).
+		var wind_body: int = Runtime.body_of(rt._caster, actor)
+		winding.landing = wind_body >= 0 and rt.body_in_air(wind_body)
 		rt._caster = saved_wind
 		rt._caster_seq = saved_wind_seq
 		return

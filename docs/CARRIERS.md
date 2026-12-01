@@ -226,8 +226,9 @@ that lifts a body gets all of it.
   next step the casts that were wound up, then the launches that waited, oldest first; then the
   kept presses in the order asked. A kept cast that is a Leap takes off again, and what is left
   waits for that landing.
-- **They end with the body:** down, dying or gone, its kept presses and its waiting payloads are
-  not made (a fall into a hole is a down). A new driver ends the old one's kept presses, as its
+- **They end with the body:** down, dying or gone, its kept presses and the payloads it fired in
+  the air are not made (a fall into a hole is a down). A cast's later firing that was held (a
+  Burst's) goes as it always did when its caster goes down or closes. A new driver ends the old one's kept presses, as its
   wind-ups (`Caster.cancel_winds`); its payloads still fire at the landing. A body placed anew (a
   new room) keeps none.
 - **One cast is one moment:** every carrier of the cast that leaves from the floor leaves with it,
@@ -248,7 +249,7 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   no hit, touch or new status lands on it, it touches nobody, and nothing finds it as a new
   target (homing, a pull, a healing shot; an enemy already aiming at it keeps its aim). It is not
   down: it thinks and aims (and casts nothing until it lands: "A body in the air casts nothing",
-  below), and what was on it when it left the floor stays on it (a
+  above), and what was on it when it left the floor stays on it (a
   barrier, and its statuses go on: a burn ticks, and a chill slows the jump, which then takes
   longer over the same way; the owner, 2026-11-30). What it takes itself still lands (a
   potion's heal). The body's owner keeps this (gameplay/actor: the Mover's mode `leap`, `Actor.is_airborne`;
@@ -268,10 +269,10 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   once and outward (the owner: "One strike round it"; `CarrierKit.strike_round`), but the body that
   jumped. It is back on the floor first, so its own `blast` there hits it, as every blast does.
   Then its `on expire` fires from there, cast by what jumped (`CasterMoves.end`). Its timers
-  tick from its body while it flies, and their payloads leave as it lands, after those (below).
-- **Several at once** add up, as every move does: only the jumps of one cast (a mirrored leap's
-  two, a Double's) or one another caster asks of the body (a point's or a shot's Leap moves its
-  wizard), since the body's own casts wait for the landing (below). Jumps that end together
+  tick from its body while it flies, and their payloads leave as it lands, after those (above).
+- **Several at once** add up, as every move does. The body's own casts wait for the landing
+  (above), so two jumps carry it at once only when one cast asks both (a mirrored leap's two, a
+  Double's), or when a point's or a shot's Leap moves its wizard while it is up. Jumps that end together
   all land before any of them strikes; one that ends while another still carries the body strikes
   where the body is then, from the air, and the body stays out of reach until its last jump lands.
 - **Not a way along the floor:** it is not a `TRAVEL`, so a move's speed curve, Plow and

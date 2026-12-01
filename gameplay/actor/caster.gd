@@ -216,7 +216,7 @@ func step(delta: float) -> void:
 			actor.spells.clear_aim(number)
 		_placed_feet = Vector2.INF
 		# What waited for a landing ends with the body going down.
-		_wait_count = 0
+		forget_waits()
 		return
 	# `holds` and `staff_of` written out: every body with a caster steps this every tick.
 	for at in staff_count:
@@ -459,6 +459,7 @@ func _drop_wait(i: int) -> void:
 	for n in range(i, _wait_count - 1):
 		_waits[n] = _waits[n + 1]
 	_wait_count -= 1
+	_waits[_wait_count] = 0
 
 
 ## The cast of staff `at` that waits for a landing waits no more (its hand emptied, its staff built
@@ -473,6 +474,7 @@ func _forget_wait(at: int) -> void:
 ## No cast waits for a landing any more (the body was placed anew: `Actor.placed`).
 func forget_waits() -> void:
 	_wait_count = 0
+	_waits.fill(0)
 
 
 ## True while a cast of staff `at` waits for the body to land.
@@ -911,7 +913,7 @@ func _close_number() -> void:
 	_placed_feet = Vector2.INF
 	actor.close_caster_number()
 	number = -1
-	_wait_count = 0
+	forget_waits()
 	_has_build.fill(0)
 
 

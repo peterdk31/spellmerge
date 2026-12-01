@@ -17,6 +17,8 @@ static func flags_of(body: Actor) -> int:
 		flags |= ActorsScript.FLAG_SPAWNING
 	if body.is_falling():
 		flags |= ActorsScript.FLAG_FALLING
+	if body.is_airborne():
+		flags |= ActorsScript.FLAG_AIR
 	return flags
 
 

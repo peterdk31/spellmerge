@@ -144,6 +144,10 @@ func _run_pending() -> void:
 func _held(launch: Runtime.PendingLaunch) -> bool:
 	if is_finite(launch.fall_floor):
 		return false
+	if launch.landing and _body_gone(launch):
+		# Down or dying with its row still in the air (its Mover has not stepped since): it is ended now
+		# (`_run_pending`), not held.
+		return false
 	var body: int = Runtime.body_of(launch.caster, launch.actor)
 	return body >= 0 and rt.body_in_air(body)
 

@@ -72,6 +72,10 @@ func test_a_leap_restored_in_the_air_with_casts_waiting_plays_on_the_same() -> v
 	var again: Actor = restored._fight.players[0]
 	check(again.is_airborne() and restored._fight.actors.in_air(again.id), "restored, its row says it is in the air")
 	check(again.caster.is_waiting(1) and again.caster.is_waiting(2), "and its presses wait")
+	var kept: int = 0
+	for launch: SpellRuntime.PendingLaunch in restored._fight.spells._pending:
+		kept += int(launch.landing)
+	check_equal(kept, payloads, "and its timer's payloads")
 	var casts: Array[int] = []
 	again.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void: casts.append(at))
 	for i in AFTER:

@@ -5,7 +5,8 @@ extends RefCounted
 ## typed thing, not the carrier's rows or getters by name, as the portals' look reads a
 ## `PortalView`. The rings' arrays hold `rings`; ring `r`'s segments are `stop[r * SEGMENTS + k]`.
 ## Grown only when a frame has more than ever before: filling it allocates nothing. Read it when
-## filled; it changes next frame.
+## filled; it changes next frame. The runtime's view holds the one the views read and says when it
+## is filled (`SpellsView.pulses`: as a frame asks, or at the tick's end when detached).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true

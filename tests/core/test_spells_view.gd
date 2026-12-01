@@ -1,0 +1,286 @@
+extends "res://tests/support/suite.gd"
+## The spell runtime's view (core/spells/spells_view.gd; perf plan change 4, T4-10e:
+## docs/milestones/perf-plan.md): attached it answers as the runtime does, at once; detached it
+## answers as the runtime did at the last hand-over, whatever was cast, stepped or built since. The
+## readers (Feel, the HUD, a look) are tested on a detached view in
+## tests/gameplay/feel/test_feel_spells_view.gd.
+const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
+const STEP: float = 1.0 / 60.0
+## The actors and the mana asked about.
+const ASKED: int = 6
+
+var _arena: ArenaScript = null
+
+
+func before_each() -> void:
+	_arena = ArenaScript.new(root)
+
+
+func after_each() -> void:
+	if _arena != null:
+		_arena.free_all()
+		_arena = null
+
+
+## Seat `player`'s wizard aims right from where it stands.
+func _aim(player: int) -> void:
+	_arena.spells.set_aim(player, _arena._casters[player] + Vector2(8.0, 0.0), Vector2.RIGHT, _arena._casters[player])
+
+
+## A held beam and a growing one, a portal, a pulse, a Penta slam's stand-ins, a swing sweeping, a
+## charged bolt winding up and a staff in its cycle.
+func _play() -> void:
+	_arena.place_caster(1, Vector2(0.0, 60.0))
+	_arena.place_caster(2, Vector2(200.0, 100.0))
+	_arena.place_caster(3, Vector2(300.0, -60.0))
+	_arena.install_cards(0, 0, ["hold", "beam"])
+	_arena.install_cards(0, 1, ["portal"])
+	_arena.install_cards(1, 0, ["swing"])
+	_arena.install_cards(1, 1, ["bolt", "bolt", "bolt"])
+	_arena.install_cards(2, 0, ["pulse"])
+	_arena.install_cards(2, 2, ["charge", "bolt"])
+	_arena.install_cards(3, 0, ["growth", "hold", "beam"])
+	_arena.install_cards(3, 2, ["penta", "slam"])
+	for player in 4:
+		_aim(player)
+	check(_arena.cast(3, 2), "the Penta slam is pressed")
+	var stand_ins := StandInView.new()
+	var ready: bool = false
+	for n in 120:
+		if n == 10:
+			for pair: Array in [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0]]:
+				check(_arena.cast(pair[0], pair[1]), "staff %d of seat %d is cast" % [pair[1], pair[0]])
+		_arena.run(STEP)
+		_arena.spells.read_stand_ins(stand_ins)
+		if CarrierSwing.of(_arena.spells).swing_count() > 0 and stand_ins.count > 0:
+			ready = true
+			break
+	check(ready, "a swing sweeps while the slams' stand-ins stand")
+	check(_arena.cast(2, 2), "the charged bolt is pressed")
+	_arena.run(STEP)
+
+
+## The tag of each asked actor's staffs' first spell now.
+func _tags() -> PackedInt64Array:
+	var tags := PackedInt64Array()
+	for actor in ASKED:
+		for staff in SpellLimits.STAFFS:
+			tags.append(_arena.spells.current_tag(actor, staff))
+	return tags
+
+
+## Everything the view answers now, as one comparable value; `tags` are the spell tags asked about
+## (`_tags`, now when empty).
+func _answers(view: SpellsView, tags: PackedInt64Array = PackedInt64Array()) -> Array:
+	if tags.is_empty():
+		tags = _tags()
+	var out: Array = []
+	var staffs: Array = []
+	for actor in ASKED:
+		for staff in SpellLimits.STAFFS:
+			staffs.append([view.is_winding(actor, staff), view.cooldown_left(actor, staff), view.cast_index(actor, staff), view.firing_cast(actor, staff, 0.0), view.firing_cast(actor, staff, 100.0), view.staff_of(actor, staff)])
+		staffs.append([view.aim_origin_of(actor), view.aim_of(actor)])
+		for staff in SpellLimits.STAFFS:
+			var tag: int = tags[actor * SpellLimits.STAFFS + staff]
+			staffs.append([view.profile(tag), view.cards_of(tag)])
+	out.append(staffs)
+	var beams: BeamView = view.beams()
+	var beam_rows: Array = []
+	for at in beams.rows:
+		if beams.on[at] != 0:
+			beam_rows.append([at, beams.points.slice(at * beams.stride, at * beams.stride + beams.count[at]), beams.reach[at], beams.caster[at], beams.tag[at], beams.since_hit(at), beams.fade(at), beams.growth(at), beams.tint(at), beams.look(at), beams.carrier_card(at), beams.infusions(at), beams.elements(at)])
+	out.append(beam_rows)
+	var swings: SwingView = view.swings()
+	var swing_rows: Array = []
+	for at in swings.rows:
+		if swings.on[at] != 0:
+			swing_rows.append([at, swings.born[at], swings.actor[at], swings.tag[at], swings.origin[at], swings.dir[at], swings.side[at], swings.turned[at], swings.age[at], swings.wind[at], swings.arc(at), swings.reach(at), swings.sweep(at), swings.tint(at), swings.look(at), swings.carrier_card(at)])
+	out.append(swing_rows)
+	var pulses: PulseView = view.pulses()
+	out.append([pulses.rings, pulses.id.slice(0, pulses.rings), pulses.radius.slice(0, pulses.rings), pulses.centre.slice(0, pulses.rings)])
+	var portals: PortalView = view.portals()
+	out.append([portals.portals, portals.gates, portals.centre.slice(0, portals.gates), portals.since.slice(0, portals.portals)])
+	var ins: StandInView = view.stand_ins()
+	out.append([ins.count, ins.id.slice(0, ins.count), ins.look.slice(0, ins.count * StandInView.SIZE)])
+	var poses: Array = []
+	var row := PackedFloat32Array()
+	row.resize(StaffPoses.Look.SIZE)
+	for actor in ASKED:
+		var plays: bool = view.poses.read_look(actor, row)
+		poses.append([plays, row.duplicate() if plays else null, view.poses.staff_hammer(actor), view.poses.staff_glow(actor), view.poses.staff_land(actor), view.poses.staff_grown(actor)])
+	out.append(poses)
+	return out
+
+
+## The same answers asked of the runtime, its carriers and its animations themselves.
+func _runtime_answers(tags: PackedInt64Array = PackedInt64Array()) -> Array:
+	var spells: SpellRuntime = _arena.spells
+	if tags.is_empty():
+		tags = _tags()
+	var out: Array = []
+	var staffs: Array = []
+	for actor in ASKED:
+		for staff in SpellLimits.STAFFS:
+			staffs.append([spells.is_winding(actor, staff), spells.cooldown_left(actor, staff), spells.cast_index(actor, staff), spells.firing_cast(actor, staff, 0.0), spells.firing_cast(actor, staff, 100.0), spells.staff_of(actor, staff)])
+		staffs.append([spells.aim_origin_of(actor), spells.aim_of(actor)])
+		for staff in SpellLimits.STAFFS:
+			var tag: int = tags[actor * SpellLimits.STAFFS + staff]
+			staffs.append([spells.profile(tag), spells.cards_of(tag)])
+	out.append(staffs)
+	var beams: CarrierBeam = CarrierBeam.of(spells)
+	var beam_rows: Array = []
+	for at in beams.beam_slots():
+		if beams.beam_on(at):
+			var points := PackedVector2Array()
+			for n in beams.beam_point_count(at):
+				points.append(beams.beam_point(at, n))
+			beam_rows.append([at, points, beams.beam_reach(at), beams.beam_caster(at), beams.beam_tag(at), beams.beam_since_hit(at), beams.beam_fade(at), beams.beam_growth(at), beams.beam_tint(at), beams.beam_look(at), beams.beam_carrier_card(at), beams.beam_infusions(at), beams.beam_elements(at)])
+	out.append(beam_rows)
+	var swings: CarrierSwing = CarrierSwing.of(spells)
+	var swing_rows: Array = []
+	for at in swings.swing_slots():
+		if swings.swing_on(at):
+			swing_rows.append([at, swings.swing_born(at), swings.swing_actor(at), swings.swing_tag(at), swings.swing_origin(at), swings.swing_dir(at), swings.swing_side(at), swings.swing_turned(at), swings.swing_age(at), swings.swing_wind(at), swings.swing_arc(at), swings.swing_reach(at), swings.swing_sweep(at), swings.swing_tint(at), swings.swing_look(at), swings.swing_carrier_card(at)])
+	out.append(swing_rows)
+	var pulses := PulseView.new()
+	CarrierPulse.of(spells).read_view(pulses)
+	out.append([pulses.rings, pulses.id.slice(0, pulses.rings), pulses.radius.slice(0, pulses.rings), pulses.centre.slice(0, pulses.rings)])
+	var portals := PortalView.new()
+	CarrierPortal.of(spells).read_view(portals)
+	out.append([portals.portals, portals.gates, portals.centre.slice(0, portals.gates), portals.since.slice(0, portals.portals)])
+	var ins := StandInView.new()
+	spells.read_stand_ins(ins)
+	out.append([ins.count, ins.id.slice(0, ins.count), ins.look.slice(0, ins.count * StandInView.SIZE)])
+	var poses: Array = []
+	var row := PackedFloat32Array()
+	row.resize(StaffPoses.Look.SIZE)
+	for actor in ASKED:
+		var plays: bool = spells.poses().read_look(actor, row)
+		poses.append([plays, row.duplicate() if plays else null, spells.poses().staff_hammer(actor), spells.poses().staff_glow(actor), spells.poses().staff_land(actor), spells.poses().staff_grown(actor)])
+	out.append(poses)
+	return out
+
+
+const PARTS: Array[String] = ["the staffs' numbers, the aims and the spells by tag", "the beams", "the swings", "the Pulse's rings", "the portals", "the stand-ins", "the staff animations"]
+
+
+## Checks `got` against `want` part by part.
+func _check_same(got: Array, want: Array, what: String) -> void:
+	for at in PARTS.size():
+		check(got[at] == want[at], "%s: %s are %s, not %s" % [what, PARTS[at], want[at], got[at]])
+
+
+func test_attached_the_view_answers_as_the_runtime_does_at_once() -> void:
+	var view: SpellsView = _arena.spells.view
+	check(not view.detached, "a runtime's view starts attached")
+	_play()
+	_check_same(_answers(view), _runtime_answers(), "attached")
+	check(not (_answers(view)[1] as Array).is_empty() and not (_answers(view)[2] as Array).is_empty(), "with a beam and a swing on")
+	# A press outside a step (the hub, a test) shows with no hand-over.
+	_arena.install_cards(3, 1, ["charge", "bolt"])
+	check(_arena.cast(3, 1), "a charged bolt is pressed")
+	check(view.is_winding(3, 1), "its wind-up shows at once")
+	_check_same(_answers(view), _runtime_answers(), "attached, after a press outside a step")
+
+
+func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
+	var view: SpellsView = _arena.spells.view
+	_play()
+	_arena.spells.detach_view()
+	check(view.detached, "detached")
+	var tags: PackedInt64Array = _tags()
+	var first: Array = _runtime_answers(tags)
+	_check_same(_answers(view, tags), first, "detached, as it was handed the runtime")
+	# The runtime goes on: time runs, a caster moves, a portal closes, a staff is built anew, a
+	# cast is pressed.
+	_arena.place_caster(0, Vector2(0.0, -40.0))
+	_aim(0)
+	CarrierPortal.of(_arena.spells).end_actor(0)
+	_arena.install_cards(1, 1, ["bolt", "spray", "bolt"])
+	_arena.install_cards(3, 1, ["charge", "bolt"])
+	check(_arena.cast(3, 1), "a charged bolt is pressed")
+	for n in 12:
+		_arena.run(STEP)
+	check(_arena.cast(1, 0), "the swing staff swings again")
+	for n in 10:
+		_arena.run(STEP)
+	var later: Array = _runtime_answers(tags)
+	for at in PARTS.size():
+		check(later[at] != first[at], "the runtime moved on: %s changed" % PARTS[at])
+	_check_same(_answers(view, tags), first, "with no hand-over")
+	_arena.spells.hand_views()
+	_check_same(_answers(view, tags), later, "after a hand-over")
+	_arena.spells.attach_view()
+	check(not view.detached, "attached again")
+	_arena.run(STEP)
+	_check_same(_answers(view), _runtime_answers(), "attached again, a step on")
+
+
+func test_a_cleared_runtime_hands_its_detached_view_over_at_once() -> void:
+	var view: SpellsView = _arena.spells.view
+	_play()
+	_arena.spells.detach_view()
+	check(not (_answers(view)[1] as Array).is_empty() and view.is_winding(2, 2), "a beam and a wind-up are held")
+	_arena.spells.clear()
+	_check_same(_answers(view), _runtime_answers(), "cleared")
+	check((_answers(view)[1] as Array).is_empty() and not view.is_winding(2, 2), "nothing is on any more")
+
+
+func test_a_view_follows_arrays_set_anew() -> void:
+	# A snapshot restored, a run begun: the runtime's arrays and its dictionary may be other ones.
+	var spells: SpellRuntime = _arena.spells
+	var view: SpellsView = spells.view
+	_play()
+	spells._cooldown = spells._cooldown.duplicate()
+	spells._cursor = spells._cursor.duplicate()
+	spells._wind_due = spells._wind_due.duplicate()
+	spells._aim_dir = spells._aim_dir.duplicate()
+	spells._profiles = spells._profiles.duplicate()
+	spells.rebuild_derived()
+	spells.hold_staff(4, 3, 2.5)
+	spells.set_aim(4, Vector2(3.0, 4.0), Vector2.DOWN)
+	_arena.install_cards(3, 3, ["bolt"])
+	_check_same(_answers(view), _runtime_answers(), "attached, after the arrays were set anew")
+	check_equal(view.cooldown_left(4, 3), 2.5, "a delay written into the new array shows")
+	check(view.profile(spells.current_tag(3, 3)) != null, "and a spell built into the new dictionary")
+	spells.detach_view()
+	spells._profiles = spells._profiles.duplicate()
+	(spells._profiles as Dictionary).erase(spells.current_tag(3, 3))
+	spells.rebuild_derived()
+	check(view.profile(spells.current_tag(3, 3)) == null, "detached, a dictionary set anew is copied whatever the count of its writes says")
+
+
+func test_the_spells_by_tag_are_copied_only_when_written() -> void:
+	var spells: SpellRuntime = _arena.spells
+	_play()
+	spells.detach_view()
+	var held: Dictionary = spells.view._profiles
+	var at: int = spells.view._profiles_at
+	for n in 30:
+		_arena.run(STEP)
+		spells.hand_views()
+	check_equal(spells.view._profiles_at, at, "ticks that build nothing copy no spell")
+	_arena.install_cards(3, 3, ["bolt"])
+	var tag: int = spells.current_tag(3, 3)
+	check(spells.view.profile(tag) == null, "a build is not seen before its hand-over")
+	spells.hand_views()
+	check(spells.view.profile(tag) == spells.profile(tag) and spells.profile(tag) != null, "and is after it")
+	check(is_same(held, spells.view._profiles), "into the same dictionary")
+
+
+func test_the_animations_copy_takes_every_state_member() -> void:
+	var script: Script = StaffPoses
+	var derived: PackedStringArray = StateWalk.listed(script, "DERIVED")
+	for name: String in StateWalk.members(script):
+		if derived.has(name) or name == "kit":
+			continue
+		check(StaffPosesSeen.PACKED.has(StringName(name)) or StaffPosesSeen.SHARED.has(StringName(name)), "StaffPoses.%s is state: `StaffPosesSeen.copy_from` must take it (PACKED or SHARED)" % name)
+
+
+func test_a_view_with_no_runtime_answers_nothing() -> void:
+	var view := SpellsView.new()
+	check(view.detached and not view.is_winding(0, 0) and view.cooldown_left(0, 0) == 0.0 and view.firing_cast(0, 0, 10.0) == -1, "no staff winds or waits")
+	check(view.aim_of(0) == Vector2.INF and view.profile(7) == null and view.staff_of(0, 0) == null, "no aim, no spell, no staff")
+	check_equal(view.beams().rows + view.swings().rows + view.pulses().rings + view.portals().portals + view.stand_ins().count, 0, "and nothing is drawn")
+	check_equal(view.shown_of_seat(0), SpellRuntime.ActorsScript.NONE, "no seat has a body")
+	check(SpellsView.of(null) == null and SpellsView.seen_of(null) == null, "no Spells, no view")

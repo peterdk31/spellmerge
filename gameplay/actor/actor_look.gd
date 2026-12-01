@@ -47,6 +47,7 @@ var _glow_material: ShaderMaterial = null
 var _pose_stretched: bool = false
 ## The Spells `pose_dir` last read its staff animations from, and its `StaffPoses` (asked once).
 var _poses_of: Node = null
+var _spells_seen: SpellsView = null
 var _poses: StaffPoses = null
 ## The glow's colour and strength last set on `_glow_material` (NaN: none yet).
 var _glow_colour_set: Color = Color(NAN, NAN, NAN, NAN)
@@ -86,7 +87,9 @@ func pose_dir() -> Vector2:
 		return Vector2.ZERO
 	if actor.spells != _poses_of:
 		_poses_of = actor.spells
-		_poses = actor.spells.poses()
+		_spells_seen = actor.spells.view
+	# The animations as the views read them (`SpellsView.poses`: the runtime's, or its view's copy).
+	_poses = _spells_seen.poses
 	if _poses == null or seen.is_down():
 		return Vector2.ZERO
 	var row: int = _poses.look_row(actor.id)

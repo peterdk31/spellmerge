@@ -321,7 +321,12 @@ func active_left(life_left: float, span: float) -> float:
 ## How whole a carrier of this kind with `life_left` of its `span` seconds to go looks, 1 to 0 over its
 ## `fade` (1 while it is not going): what its looks fade by.
 func fade_left(life_left: float, span: float) -> float:
-	var share: float = fade()
+	return fade_of(fade(), life_left, span)
+
+
+## `fade_left` for a carrier whose `fade` is `share`: what a view that holds the numbers works out
+## itself (`BeamView.fade`).
+static func fade_of(share: float, life_left: float, span: float) -> float:
 	if share <= 0.0 or span <= 0.0 or span >= SpellLimits.HOLD_LIFETIME:
 		return 1.0
 	return clampf(life_left / (share * span), 0.0, 1.0)

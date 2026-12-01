@@ -392,11 +392,16 @@ func close_caster(actor: int) -> void:
 ## ones before it are skipped); -1 when the mana pays none of them, or the staff has no build.
 ## INF mana: the one at the cursor.
 func _firing_cast(index: int, mana: float) -> int:
-	var compiled: CompiledStaff = _installed[index]
+	return firing_of(_installed[index], _cursor[index], mana)
+
+
+## `_firing_cast` for the staff `compiled` with its cursor at `cursor`: also what a view that holds
+## the two works out itself (`SpellsView.firing_cast`).
+static func firing_of(compiled: CompiledStaff, cursor: int, mana: float) -> int:
 	if compiled == null or compiled.is_empty():
 		return -1
 	var count: int = compiled.casts.size()
-	for at in range(mini(_cursor[index], count - 1), count):
+	for at in range(mini(cursor, count - 1), count):
 		if mana >= compiled.casts[at].mana:
 			return at
 	return -1

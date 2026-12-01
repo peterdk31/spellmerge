@@ -374,8 +374,13 @@ func component_kind(id: StringName) -> StringName:
 ## modifiers in slot order, each once (empty when its generation is gone). For looks only:
 ## gameplay/feel's motes and marks by card (docs/milestones/spell-spectacle-2.md, S2).
 func cards_of(tag: int) -> Array[StringName]:
+	return cards_in(_profiles.get(tag))
+
+
+## `cards_of` for the spell itself (null: none): also what a view that holds the spells by tag
+## answers with (`SpellsView.cards_of`).
+static func cards_in(spell: CompiledSpell) -> Array[StringName]:
 	var cards: Array[StringName] = []
-	var spell: CompiledSpell = _profiles.get(tag)
 	if spell == null:
 		return cards
 	if spell.carrier_card_id != &"":

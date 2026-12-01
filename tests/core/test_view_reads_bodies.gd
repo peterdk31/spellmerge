@@ -46,8 +46,11 @@ const BUDGETS: Dictionary[String, int] = {
 	"res://gameplay/actor/face.gd": 3,
 	# Set-up, once: it hears its Phases' `started`.
 	"res://gameplay/ai/creature_look.gd": 3,
-	# A boss's health told as it changes (`setup`, and `_tell_health`, heard after the tick's steps):
-	# it sends the HUD's events, so it goes with what the HUD shows (left: T4-10e).
+	# A boss's health told as it changes: it hooks its body's signals once (`setup`, 4) and reads
+	# the health as it sends `boss_health_changed` when the boss is shown or a snapshot was restored
+	# (`_tell_health`, 2). Checked with T4-10e: no drawn frame reads here. It is a sender of events,
+	# run where the body's signals fire (the tick's steps and its end), so it reads the body as it
+	# is then, as a moment does, and stays.
 	"res://gameplay/actor/boss_presence.gd": 6,
 	# A prop's states: it hears `state_triggers.entered` (set-up, 3), reads the state after a restore
 	# (`sync`, 2) and the hurt shape's size for a state's cue (`show_state`, 2). Left: a prop is still,

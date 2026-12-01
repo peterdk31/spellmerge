@@ -27,7 +27,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_juiced_frame", &"_juiced_step", &"_juiced_body", &"_juiced_by", &"_juiced_kind", &"_portal_view", &"party_camera", &"effects_auto", &"_one_view", &"_layout_views", &"_hearing", &"_unseen_rooms", &"_rooms_seen_box", &"_reaction_heard"]
+const LINKED: Array[StringName] = [&"feel", &"_juiced_frame", &"_juiced_step", &"_juiced_body", &"_juiced_by", &"_juiced_kind", &"party_camera", &"effects_auto", &"_one_view", &"_layout_views", &"_hearing", &"_unseen_rooms", &"_rooms_seen_box", &"_reaction_heard"]
 
 var feel: FeelScript = null
 var _juiced_frame: PackedInt64Array
@@ -35,7 +35,6 @@ var _juiced_step: PackedInt64Array
 var _juiced_body: PackedInt64Array
 var _juiced_by: PackedInt32Array
 var _juiced_kind: Array[StringName]
-var _portal_view: PortalView
 var party_camera: PartyCameraScript
 var effects_auto: EffectsAutoScript
 var _one_view: ScreenViewsScript
@@ -123,16 +122,11 @@ func _mask_looks() -> void:
 	feel._masked_looks = [feel._gather_doors, feel._mouths, feel._locks, feel._runes, feel._ground_items, feel._coins, feel._special_rooms, feel._reward_items]
 
 
-## The open portals, read once (`CarrierPortal.read_view`), drawn by the portal look; their motes
-## into the spectacle's pool while motes are on.
+## The open portals, read once (`SpellsView.portals`), drawn by the portal look; their motes into
+## the spectacle's pool while motes are on.
 func _step_portals() -> void:
-	var portals: CarrierPortal = CarrierPortal.of(feel.spells as SpellRuntime) if feel.spells is SpellRuntime else null
-	if portals != null:
-		portals.read_view(_portal_view)
-	else:
-		_portal_view.portals = 0
-		_portal_view.gates = 0
-	feel._portal_look.step(_portal_view, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock)
+	var seen: SpellsView = SpellsView.of(feel.spells)
+	feel._portal_look.step(seen.portals() if seen != null else null, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock)
 
 
 ## A run starts (`room_entered`): no reaction was heard and no hit was juiced, so the first ones

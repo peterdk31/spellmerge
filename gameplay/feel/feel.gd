@@ -533,13 +533,11 @@ var _swing_trails: SwingTrailsScript = null
 ## is live every frame.
 var _stand_ins: StandInsScript = null
 ## The Pulses' rings (`pulse_rings.gd`, props W9a): motes along each live ring's edge, every frame,
-## from one typed read of them (`CarrierPulse.read_view` into `_pulse_view`, refilled each frame).
+## from one typed read of them (`SpellsView.pulses`, a `PulseView`).
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
-var _pulse_view: PulseView = PulseView.new()
 ## The open portals' gates (`PortalLookScript`), drawn every frame from one typed read of them
-## (`CarrierPortal.read_view` into `_portal_view`, refilled each frame).
+## (`SpellsView.portals`, a `PortalView`).
 var _portal_look: PortalLookScript = null
-var _portal_view: PortalView = PortalView.new()
 ## The spectacle (`spectacle.gd`): motes, floor marks, spell light and their settings.
 var _spectacle: SpectacleScript = null
 ## The ground cover (ground cover GC3): one view a room (`cover_rooms.gd`, each a `cover.gd`;
@@ -1322,17 +1320,14 @@ func step(real_delta: float) -> void:
 	_hit_sounds = 0
 	_job_beams._draw_live_beams(real_delta)
 	_profile_mark(1)
+	# What Feel draws of the spell runtime's live state, asked of its view (core/spells/spells_view.gd).
+	var seen: SpellsView = SpellsView.of(spells)
 	if _swing_trails != null:
-		_swing_trails.step(spells.call("carrier", &"swing") if spells != null and spells.has_method("carrier") else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of)
+		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of)
 	if _stand_ins != null:
-		_stand_ins.step(spells as SpellRuntime if spells is SpellRuntime else null, _actor_table(), real_delta)
+		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
-		var rings: CarrierPulse = CarrierPulse.of(spells as SpellRuntime) if spells is SpellRuntime else null
-		if rings != null:
-			rings.read_view(_pulse_view)
-		else:
-			_pulse_view.rings = 0
-		_pulse_rings.step(_pulse_view, real_delta, _job_beams._swing_ramp, _spectacle.births)
+		_pulse_rings.step(seen.pulses() if seen != null else null, real_delta, _job_beams._swing_ramp, _spectacle.births)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
@@ -1964,7 +1959,7 @@ func cast_sounds() -> CastSoundsScript:
 ## for this frame, from its caster's body (else its `origin`): an enemy's ENEMY_CAST_VOLUME quieter,
 ## as its cast is; a prop's none (the world's); as it dissolves (`fade`, 1 to 0) it fades with it,
 ## down to BEAM_FADE_FLOOR.
-func _sound_beam(beams: Object, i: int, caster: int, origin: Vector2, fade: float) -> void:
+func _sound_beam(beams: BeamView, i: int, caster: int, origin: Vector2, fade: float) -> void:
 	_job_beams._sound_beam(beams, i, caster, origin, fade)
 
 

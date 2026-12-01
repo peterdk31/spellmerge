@@ -16,6 +16,7 @@ The actor table: the one place an actor's id, team, look and seat are known (act
 - **Safe:** an id outside the table or not open answers `NONE` (`budget_of` `SHARED`, `node_of` null) and changes nothing. `clear()` closes everything (a new run, and tests).
 - **Touch areas (boss plan OB5):** `set_touch_area(id, area)` gives an open actor a box in room pixels that hears a body walk into it (a prop in a state with a `touched` trigger: `PropStateTriggers`, gameplay/actor), an empty box takes it away, and closing the id does too; `touch_area_of(id)`; `touch_ids`, the ids with one, lowest first (read only: a walking body asks nothing while it is empty); `touching(centre, radius, out)` writes into `out` the ids whose box a circle overlaps, lowest first (`Actor.move` asks it with the body's circle after its move). State, hashed and in snapshots. The table only keeps the boxes; what a touch does is the prop's.
 - **The body table (perf plan change 2, C1 and C6, [docs/milestones/perf-plan.md](../../docs/milestones/perf-plan.md)):** structure-of-arrays columns by actor id of what the bodies' kernels will read (C2 to C5): `places` (the body's global position, room pixels; the state of where it stands, C6), `velocities`, `radii` (its radius against the walls, `Actor.wall_radius`) and `body_flags` (`FLAG_BODY`: a body wrote the row; `FLAG_DOWN`: `Actor.is_down`; `FLAG_DYING`; `FLAG_SPAWNING`; `FLAG_FALLING`), beside `teams()`, which is already one. The table's own arrays, read only. Only the body's script writes them: `write_row(id, place, velocity, radius, flags)` (an open id only), or, for its place (`Actor.set_place`) and its velocity (`Actor.velocity`), straight into `places` and `velocities`, an open id's only (`Actor.set_place`, `Actor.velocity`'s setter). See "The body table" below.
+- **The views' copy (perf plan T4-10c):** `view` (`ActorsView`, core/actors/actors_view.gd) is what the drawn frame reads of the table: Feel, the HUD and the frame's looks pass ask it the questions above (`open_ids`, `node_of`, `nodes`, `is_open`, `team_of`, `teams`, `ramp_of`, `seat_of`, `actor_of_seat`, `home_of_seat`, `shown_of_seat`, `budget_of`, `key_of`, `places`, `radii`, `body_flags`, and `place_of(node)` for a body's row), never the table. The simulation, and a view's moment (`ViewLater.hear_at`, made in the steps), ask the table. Attached (today, and the web for good) the view's arrays are the table's own: nothing is copied and it says what the table says at once. Detached (`detach_view`, for the tick's thread, T4-11) they are copies, filled by `hand_view`: the Tick calls it at each tick's end, after the steps and before the views hear (`ViewLater.run`), and the table calls it in `clear`, `begin_run` and `rebuild_derived`. See "The views' copy" below.
 - **Performance:** packed arrays sized `ACTORS`; nothing is allocated after start (the list of touch ids changes only as a prop enters or leaves a `touched` state).
 - **Who opens ids (G3b):** the bodies themselves: a player (`gameplay/player`, `actor_id`: the players' team, ramp and seat of its index), an enemy that casts a staff (`gameplay/ai`, `caster`: the enemies' team, `RAMP_ENEMY`, no seat) and every actor of the kit (`gameplay/actor`, `id`). Spells, the projectile manager, Combat, Entities and Feel key their arrays and events by actor id and ask the table for team (aim), ramp (looks), budget (limits) and seat (HUD events); none of them opens ids.
 
@@ -38,6 +39,24 @@ The actor table: the one place an actor's id, team, look and seat are known (act
 An id not open, or open with no Actor (a plain Combat body), has an empty row: `open` and `close` empty it, and `rebuild_derived` empties the rows of the ids a restore left closed. A body with no id keeps its velocity itself (`_velocity`, DERIVED; `velocity` reads it) and hands it to its row as its id opens; closing its id it takes the row's back. The walk and a snapshot read and write `velocity` as a member, through the property, so the hash is as it was.
 
 Tests: `tests/core/test_actors.gd` (the table's side), `tests/gameplay/actor/test_body_table.gd` (a real Tick: moves, a body put somewhere from outside, a node moved past its row and put back, spawns, downs, falls, deaths, a new size, a snapshot restored from the rows) and `tests/core/test_body_table_game.gd` (a fight with bots checked after every bodies' step, and resumed from a snapshot, with no node put back), with `tests/support/body_rows.gd`.
+
+## The views' copy
+
+A tick on a thread of its own writes the table while a frame is drawn (perf plan change 4), so the frame reads `Actors.view` instead. A view asks it as it asked the table:
+
+```gdscript
+var seen: ActorsView = table.view
+var open: int = seen.open_ids(_ids)
+var body := seen.node_of(_ids[0]) as Node2D
+var at: Vector2 = seen.place_of(body)   # its row, as the steps left it
+```
+
+- A pass that is handed a table (`step(table: ActorsScript, ...)`) takes `table.view` first and reads only that. So a test hands its own table as before.
+- What a view reads of the body past `node_of` (its aim, its health, its look) is the body's own, not the table's (perf plan T4-10d).
+- `place_of` counts nothing (`node_places_read` is the simulation's).
+- A detached view shows the last hand-over. An id opened or closed since is seen at the next one; a node freed since answers null.
+
+`tests/core/test_view_reads_actors.gd` scans the view's folders for a question asked of the table itself and holds each file to a budget: the moments, and what the next steps move. `tests/core/test_actors_view.gd` and `tests/gameplay/feel/test_feel_actors_view.gd` play a detached view through two states of the table.
 
 ## Allowed files
 

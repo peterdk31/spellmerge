@@ -75,7 +75,7 @@ var style_of: Callable = Callable():
 
 ## The open ids, scratch.
 var _ids: PackedInt32Array = PackedInt32Array()
-## The table `step` was last given (Feel's actor table), read again by `cut`.
+## The view of the table `step` was last given (Feel's actor table, `Actors.view`), read again by `cut`.
 var _table: ActorsView = null
 ## One of each motion, by name.
 var _motions: Dictionary[StringName, SpawnMotionScript] = {}

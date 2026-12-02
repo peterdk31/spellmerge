@@ -223,13 +223,26 @@ const NativeScript := preload("res://core/native/native.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const NativePoolScript := preload("res://core/projectiles/native_pool.gd")
 
-## A shot with a non-zero tag ended; see "Ends" above.
-signal shot_ended(tag: int)
+## The two signals the steps send, held by an object that is no Node (`ProjectileSignals`; perf plan
+## T4-11, docs/milestones/perf-t4-11-signals.md: the engine refuses a Node's signal from the tick's
+## thread). Made with the manager and freed with it (the holder keeps nothing of the manager).
+## DERIVED, with the two properties below (a Signal is no state): its listeners are no state;
+## a snapshot's restore keeps the holder, so they hear on.
+var _signals: ProjectileSignals = ProjectileSignals.new()
+
+## A shot with a non-zero tag ended; see "Ends" above. `shot_ended.connect(...)` and
+## `shot_ended.emit(tag)` are written as for a signal declared here.
+var shot_ended: Signal:
+	get:
+		return _signals.shot_ended
 ## Something met a wall and was not over (for `on wall`, which also fires on a shot's last wall
 ## through `projectile_expired` and `expired_on_wall`): a shot bounced off one, or a ray (sent
 ## with `hit`) turned at one or ended on one. `position` is just out of the wall and `heading`
 ## the way it goes on (at a ray's end, the way it came). `shot` is the shot's slot; a ray's is -1.
-signal wall_met(caster: int, position: Vector2, heading: Vector2, tag: int, shot: int)
+## (`wall_met(caster: int, position: Vector2, heading: Vector2, tag: int, shot: int)`.)
+var wall_met: Signal:
+	get:
+		return _signals.wall_met
 
 ## Every caster number there is: the actor ids (see "Casters").
 const ACTORS: int = ActorsScript.ACTORS
@@ -702,7 +715,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"shot_ended", &"wall_met", &"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;

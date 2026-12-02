@@ -3859,8 +3859,9 @@ func hand_views() -> void:
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick
-## calls it at each tick's end, after the steps (`SimArea.hands_views`), and a reader as it reads,
-## for rows written outside a tick (a manager no Tick steps, a test's rows written by hand).
+## calls it at each tick's end, after the steps (`SimArea.hands_views`). No reader calls it (perf
+## plan T4-10f): whoever writes rows outside a tick hands them over itself (a test's rows written by
+## hand), or the next tick's start does.
 func hand_hits() -> void:
 	hit_table.hand()
 

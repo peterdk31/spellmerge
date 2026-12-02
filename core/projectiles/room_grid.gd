@@ -63,7 +63,9 @@ const ROOM_CELL: int = 128
 const MOUTH_CELL: int = 64
 ## The bits below the two marks count the solid shots on a cell, up to this many.
 const SOLID_MOST: int = 63
-## ROOM_CELL and MOUTH_CELL in each of eight cells read as one number (`_change_marks`).
+## ROOM_CELL and MOUTH_CELL in each of eight cells read as one number (`_change_marks`). The
+## room's is past the most a whole number holds and wraps to the same eight bytes (bit 7 of each),
+## which tests/core/test_room_grid_view.gd holds by the bytes laid.
 const ROOM_EIGHT: int = ROOM_CELL * 0x0101010101010101
 const MOUTH_EIGHT: int = MOUTH_CELL * 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
@@ -267,8 +269,8 @@ func has_walls() -> bool:
 ## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
 ## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
 ## never change a mark. A run and not a cell, so a room's walls cost no call a cell; and a wall's
-## run (the room's mark added, nothing asked of the cell) is written eight cells a step where none
-## of the eight is a mouth, since no shut mouth can come of those.
+## run (the room's mark added, nothing asked of the cell) is written eight cells a step, the mouths
+## among the eight cell by cell first, since a shut mouth can come of those alone.
 func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, bar: int = 0) -> void:
 	var both: int = ROOM_CELL | MOUTH_CELL
 	add &= both
@@ -276,14 +278,16 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 	var cell: int = first
 	var end: int = first + count
 	if add == ROOM_CELL and keep == 255 and need == 0 and bar == 0:
-		# A wall laid (`add_wall`, `wall_outside`: a room's bulk), eight cells a step: eight with
-		# no mouth among them gain the room's mark in one write and no cell of them becomes a shut
-		# mouth; eight with a mouth, and the run's last few, go cell by cell below.
+		# A wall laid (`add_wall`, `wall_outside`: a room's bulk), eight cells a step: the eight
+		# gain the room's mark in one write, and no cell of them becomes a shut mouth but a mouth,
+		# which is asked for first; the run's last few go cell by cell below.
 		var last: int = end - 8
 		while cell <= last:
 			var eight: int = _wall_cells.decode_s64(cell)
 			if (eight & MOUTH_EIGHT) != 0:
-				break
+				# The mouths among these eight first, a cell at a time (each becomes a shut
+				# mouth, kept below); the write after gives all eight the room's mark.
+				_change_marks(cell, 8, ROOM_CELL, 0, MOUTH_CELL)
 			_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)
 			cell += 8
 	while cell < end:

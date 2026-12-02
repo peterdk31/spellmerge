@@ -126,7 +126,7 @@ func test_the_kept_cells_say_what_the_wall_grid_says() -> void:
 	check_equal(_check_shut("walls cleared"), 0, "none left")
 
 
-## A wall's bulk is laid eight cells a step where no mouth is among the eight (`_change_marks`'
+## A wall's bulk is laid eight cells a step, the mouths among the eight first (`_change_marks`'
 ## fast path): every width and start of a run, over open cells, mouths (open and shut) and cells
 ## with solid shots counted on them, leaves the bytes a cell at a time would, and the kept cells
 ## with them.
@@ -188,7 +188,7 @@ func test_a_cells_marks_have_one_writer() -> void:
 			others.append("%s: %s" % [inside, code.strip_edges()])
 	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
 	check(writers.get("_change_marks", 0) == 4 and writers.get("_drop_marks", 0) == 3, "and the scan finds the writes in the two (%s)" % writers)
-	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight)") != null, "the scan knows a write")
+	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)") != null, "the scan knows a write")
 	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null and write.search("\t\t\tvar eight: int = _wall_cells.decode_s64(cell)") == null, "and passes a read")
 
 

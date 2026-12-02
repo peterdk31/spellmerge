@@ -36,9 +36,9 @@ extends RefCounted
 ## (`fall_left`, `spawn_left`, `_down`: no call into the body), so an attached answer costs what
 ## the body's own did.
 
-const ActorsScript := preload("res://core/actors/actors.gd")
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 var _body: Actor = null
 ## The view of the table its body's id is open in (kept past the id's close), or null with none:

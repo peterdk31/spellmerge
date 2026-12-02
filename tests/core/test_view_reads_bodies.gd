@@ -108,10 +108,11 @@ func _kept_pattern() -> RegEx:
 	if _kept == null:
 		var types := PackedStringArray(["ActorComponent", "Possession"])
 		var named := RegEx.create_from_string("(?m)^class_name ([A-Za-z_0-9]+)")
+		var extends_part := RegEx.create_from_string("(?m)^extends ActorComponent\\s*$")
 		for path in ViewReads.scripts("res://gameplay"):
 			var text: String = FileAccess.get_file_as_string(path)
 			var hit: RegExMatch = named.search(text)
-			if hit != null and text.contains("\nextends ActorComponent\n"):
+			if hit != null and extends_part.search(text) != null:
 				types.append(hit.get_string(1))
 		var any: String = "(?:%s)" % "|".join(types)
 		_kept = RegEx.create_from_string("\\b([A-Za-z_0-9]+)(?:: %s\\b(?!\\.)| := [^#]* as %s\\b| :?= %s\\.of\\()" % [any, any, any])

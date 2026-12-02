@@ -634,6 +634,7 @@ H1 starts with the listeners' profile in the 4p fight, which this report lacks.
 **Evidence.**
 
 - On the main thread today the frame is the tick plus the view: 9.0 + 11.8 ms in the 4p fight.
+- Measured again on 2026-12-02 on the owner's PC, headless (T4-11a, [perf-t4-11.md](perf-t4-11.md), section 6a): 3.9 + 5.2 ms in the 4p fight, and 13.4 ms a tick at the desktop's caps.
 - On a thread of its own, the tick would run while the main thread draws the last tick's state. The frame becomes the larger of the two: 11.8 ms instead of 20.8 at one tick a frame, about 1.8x on its own.
 - The catch-up spiral goes away while the tick fits its 16.7 ms.
 - On the web nothing changes: it has no threads.

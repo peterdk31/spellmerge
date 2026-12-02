@@ -9,8 +9,8 @@ extends RefCounted
 ## 2026-11-21, on #901): one on a bridge's end inside an unvisited room's rectangle (still the
 ## bridge's place until it passes the mouth) is not drawn until the room's reveal begins.
 ##
-## View only: it sets `visible` (no member of any simulation script, and nothing in the game reads
-## it) and reads the bodies' places. It shows again only what it hid, so a body another look hides
+## View only: it sets `visible` (no member of any simulation script, and no step reads it back:
+## tests/core/test_view_reads_sim.gd holds that) and reads the bodies' places. It shows again only what it hid, so a body another look hides
 ## (the intro's wizard) is left as that look has it; a body made again (a restore) is a new node,
 ## drawn until the next frame finds it. Nothing is made a frame.
 

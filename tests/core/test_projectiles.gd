@@ -712,7 +712,7 @@ func test_a_new_shot_in_a_reused_slot_has_a_white_core() -> void:
 func test_bolts_and_runes_use_the_shared_art() -> void:
 	_drawing()
 	var art := PlaceholderTexture2D.new()
-	mgr.texture = art
+	mgr.shot_view.texture = art
 	check(mgr._draw_node.texture == art and mgr._still_node.texture == art, "bolts and runes use the shared art")
 
 

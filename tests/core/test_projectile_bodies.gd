@@ -222,8 +222,8 @@ func test_a_watched_body_hands_out_its_still_shots_drawn() -> void:
 	var views: Array = []
 	mgr.still_shots_drawn.connect(func(view: StillShotView) -> void:
 		views.append([view.body, view.enemy, view.count, view.at(0) if view.count > 0 else Vector2.INF, view.reach(0) if view.count > 0 else 0.0, view.clock(0).x if view.count > 0 else -1.0, view.clock(0).y if view.count > 0 else -1.0, view.ramp(0) if view.count > 0 else -1, view.look(0) if view.count > 0 else -1, view.time]))
-	mgr.watch_body(pool, true)
-	check(mgr.body_watched(pool) and not mgr.body_watched(stone), "only the body asked for is watched")
+	mgr.shot_view.watch_body(pool, true)
+	check(mgr.shot_view.body_watched(pool) and not mgr.shot_view.body_watched(stone), "only the body asked for is watched")
 	mgr.update_draw(1.0)
 	check(views.is_empty(), "a frame that draws none of its shots hands out nothing")
 	var slot: int = _drawn_still(pool, Vector2(120.0, 90.0))
@@ -247,18 +247,18 @@ func test_a_watched_body_hands_out_its_still_shots_drawn() -> void:
 	check_equal(seen[8], ManagerScript.ramp_look(-1, 1 << 0), "its look bits, the enemy ramp's flag with them")
 	check(is_equal_approx(seen[9], mgr.sim_time), "drawn at the manager's clock")
 	check(mgr._still_views[ManagerScript.body_batch(pool, true)].count == 0, "the view lets the rows go once it was handed out (nothing kept to copy when they are written again)")
-	mgr.watch_body(pool, false)
+	mgr.shot_view.watch_body(pool, false)
 	views.clear()
 	mgr.update_draw(1.0)
-	check(views.is_empty() and not mgr.body_watched(pool), "unwatched, nothing is handed out")
+	check(views.is_empty() and not mgr.shot_view.body_watched(pool), "unwatched, nothing is handed out")
 
 
 func test_a_head_body_is_never_watched() -> void:
 	var head: int = mgr.register_body(BOLT, ManagerScript.MESH_HEAD)
-	mgr.watch_body(head, true)
-	check(not mgr.body_watched(head), "only still bodies' shots are read back")
-	mgr.watch_body(99, true)
-	check(not mgr.body_watched(99), "nor a body never numbered")
+	mgr.shot_view.watch_body(head, true)
+	check(not mgr.shot_view.body_watched(head), "only still bodies' shots are read back")
+	mgr.shot_view.watch_body(99, true)
+	check(not mgr.shot_view.body_watched(99), "nor a body never numbered")
 
 
 func test_a_bodys_shape_reaches_its_shader() -> void:
@@ -397,7 +397,7 @@ func test_a_still_shot_thrown_one_way_turns_its_quad_that_way() -> void:
 	var across: Array = []
 	mgr.still_shots_drawn.connect(func(view: StillShotView) -> void:
 		across.append(view.across(0)))
-	mgr.watch_body(pool, true)
+	mgr.shot_view.watch_body(pool, true)
 	mgr.update_draw(1.0)
 	check(across.size() == 1 and (across[0] as Vector2).is_equal_approx(down), "its quad turns the way it was thrown (%s)" % [across])
 	var material := mgr._nodes[ManagerScript.body_batch(pool, true)].material as ShaderMaterial

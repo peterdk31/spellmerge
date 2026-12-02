@@ -38,10 +38,10 @@ const BUDGETS: Dictionary[String, int] = {
 	LOOKS: 0,
 }
 ## Simulation signals sent only outside the tick's steps, by the source's script: a view may hear
-## them directly. The projectile manager's still shots are drawn, and its batches grown, in the
-## drawn frame (core/projectiles).
+## them directly. The projectile manager's still shots are drawn in the drawn frame (its batches
+## grown are asked of its view each frame, never heard: core/projectiles).
 const OUTSIDE_STEPS: Dictionary[String, Array] = {
-	"res://core/projectiles/projectile_manager.gd": ["still_shots_drawn", "batches_grown"],
+	"res://core/projectiles/projectile_manager.gd": ["still_shots_drawn"],
 }
 
 var _run: ReplayRun

@@ -126,6 +126,32 @@ func test_the_kept_cells_say_what_the_wall_grid_says() -> void:
 	check_equal(_check_shut("walls cleared"), 0, "none left")
 
 
+## A cell's room and mouth marks have one writer (`RoomGrid._change_marks`, and `_drop_marks` for all
+## at once), which keeps the shut mouths' cells: no other line of the grid's script writes a mark or
+## the kept cells, so a new layer's writer cannot miss the rule. The solid shots' counts are added
+## and taken (`+=`), the grid is sized in `_drop_marks`, and a restore keeps both marks of every cell (`&= ROOM_CELL | MOUTH_CELL`).
+func test_a_cells_marks_have_one_writer() -> void:
+	var write := RegEx.create_from_string("\\b_wall_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
+	var counts := RegEx.create_from_string("^\\s*_wall_cells\\[[a-z_ *+]+\\] (\\+= (1|by)|&= ROOM_CELL \\| MOUTH_CELL)$")
+	var inside: String = ""
+	var writers: Dictionary[String, int] = {}
+	var others: PackedStringArray = PackedStringArray()
+	for line: String in FileAccess.get_file_as_string("res://core/projectiles/room_grid.gd").split("\n"):
+		if line.begins_with("func ") or line.begins_with("static func "):
+			inside = line.get_slice("(", 0).get_slice(" ", line.get_slice("(", 0).get_slice_count(" ") - 1)
+		var code: String = line.get_slice("#", 0)
+		if code.begins_with("var ") or write.search(code) == null or counts.search(code.rstrip(" \t")) != null:
+			continue
+		if inside == "_change_marks" or inside == "_drop_marks":
+			writers[inside] = int(writers.get(inside, 0)) + 1
+		else:
+			others.append("%s: %s" % [inside, code.strip_edges()])
+	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
+	check(writers.get("_change_marks", 0) == 3 and writers.get("_drop_marks", 0) == 3, "and the scan finds the writes in the two (%s)" % writers)
+	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null, "the scan knows a write")
+	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null, "and passes a read")
+
+
 ## The places' squares are worked out at the hand-over, so the frame that asks first writes nothing.
 func test_the_hand_over_works_out_the_places_squares() -> void:
 	check(_grid._whole_due, "due after the places were laid")

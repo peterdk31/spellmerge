@@ -2,7 +2,7 @@ class_name StillShotView
 extends RefCounted
 ## What a viewer may know of the still shots of one card body's batch drawn this frame
 ## (docs/milestones/carrier-looks-fixes.md, phases 1 and 4): the projectile manager hands one out for
-## each watched batch as it draws it (`ProjectileManager.watch_body`, `still_shots_drawn`), so
+## each watched batch as it draws it (`ShotView.watch_body`, `ProjectileManager.still_shots_drawn`), so
 ## whoever draws more of a still card (Feel's still motes) reads places, sizes and clocks, never the
 ## manager's GPU rows: each accessor reads shot `n`'s row through the manager's row readers (`row_*`,
 ## beside `_write_quad`, the one place a row is read back). Nothing is decoded until asked, so a

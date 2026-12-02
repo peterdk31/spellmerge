@@ -28,17 +28,45 @@ extends RefCounted
 ##               (`tail_births_on`, `tail_births_cap`, `tail_thin_most`), told by the drawing just
 ##               before it (`ProjectileDraw._draw`).
 ##
+##     ASKED     what Feel asks of single shots, by the manager's names for them (`guarded_count`,
+##               `guarded_slot`, `is_alive`, `get_shield_of`, `get_seq_of`, `get_tag_of`,
+##               `get_actor_of`, `get_position_of`, `get_radius_of`, `get_solid_half_of`,
+##               `get_look_of`, `get_core_of`; a caster's anchor, `get_anchor`; the room's bounds,
+##               `bounds`; perf plan T4-10f): the shields' shells, a stream's and a cue's caster,
+##               the void round the room. Each answers as the manager does, from the arrays here.
+##               A number (the guarded shots' count, the bounds) is read through from the
+##               manager while attached, since `publish` is the drawing's call and these readers
+##               step without it; detached it is the last copy's, as the guarded shots' slots are
+##               (the shield's run of the manager's lists, never all of them).
+##
+##     LOOKS     this machine's side of the drawing, the frame's alone on both ways (never copied,
+##               read by no step): the two switches Feel sets, held here (`spark_motes`: the
+##               drawing hands its sparks and tails out as births; `light_rows_wanted`: it keeps
+##               each batch's rows for the spell light), the hat-ramp batches' art (`texture`)
+##               and which still bodies' shots the drawing hands out (`watch_body`, by the card
+##               bodies as this view knows them, `body_of`), and what the last drawing made, which
+##               Feel reads after it (`spark_births`, `spark_birth_count`, `tail_rows`,
+##               `batch_count`, `batch_mesh`, `light_count`, `light_rows`). The made numbers and
+##               rows stay the manager's VIEW members, written by the frame's drawing alone and
+##               read through here; the batches are counted as the drawing counted them (the
+##               view's `_batch_total` and `_body_meshes`).
+##
 ## `clear` and `set_cap` (never mid-fight) and a relink (a run's start, a snapshot restored) copy a
 ## detached view again at once, so the drawing never reads a slot past arrays that shrank; with a
 ## thread they are for the hand-over to call (T4-11). Not state (core/sim/README.md): the manager's
 ## DERIVED `shot_view`.
 
+## A view's copy, never the simulation's state (as the other views say: core/sim/README.md).
+const VIEW_ONLY: bool = true
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
+const Walls := preload("res://core/projectiles/projectile_walls.gd")
 
 ## The simulation's arrays the drawing reads (see the class doc), by the manager's names.
 const SIM: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
 		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_body_meshes", &"_look_light_intensity", &"_look_light_reach",
-		&"_group", &"_group_count", &"_groups", &"_group_at"]
+		&"_group", &"_group_count", &"_groups", &"_group_at",
+		# What only the questions about single shots read (ASKED in the class doc).
+		&"_shield", &"_actor", &"_anchors"]
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
 const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
 		&"_tail_from", &"_tail_carry", &"_tail_n", &"_by_group", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing",
@@ -71,6 +99,21 @@ var _group: PackedInt32Array
 var _group_count: PackedInt32Array
 var _groups: PackedInt32Array
 var _group_at: PackedInt32Array
+var _shield: PackedInt32Array
+var _actor: PackedInt32Array
+var _anchors: PackedVector2Array
+## The guarded shots' slots (`guarded_slot`) and how many, as the last copy held them: read only
+## detached (attached, the manager's own list is asked).
+var _guarded: PackedInt32Array = PackedInt32Array()
+var _guarded_count: int = 0
+## The room's bounds as the last copy held them: read only detached.
+var _bounds: Rect2 = Rect2()
+## The manager this view is of (`link`): its numbers are read through while attached.
+var _pm: Manager = null
+## The card bodies' shaders by body (`ProjectileManager.register_body`; a body's number is its
+## place here, from 1), beside their meshes (`_body_meshes`): the manager's own attached, a copy
+## detached. No packed array, so handled by name as the solid shots' rows are.
+var _body_shaders: Array[Shader] = []
 ## The solid shots by slot (`ProjectileManager.Solid`): detached, a row of its own each, with what
 ## the drawing reads of it (`across`, `stones`, `gap`).
 var _solids: Dictionary = {}
@@ -104,6 +147,24 @@ var _draw_out: PackedInt32Array
 var _rooms: PackedInt32Array
 var _batch_counts: PackedInt32Array
 var spark_births: PackedFloat32Array
+## The art of the hat-ramp batches (the shader builds every shot and never reads it; only the
+## sprite path of Feel's lone flashes does). This machine's look: set by the frame, handed to the
+## batch nodes at once (they are the frame's), read by no step.
+var texture: Texture2D = null:
+	set(value):
+		texture = value
+		if _pm != null and _pm._draw_node != null:
+			_pm._batch_nodes.apply_textures()
+## The view of each watched batch's still shots (`watch_body`), by batch, null for one not
+## watched: the manager's own list (shared), which only the frame's drawing reads.
+var _still_views: Array[StillShotView] = []
+## Whether something takes the shots' particles and tails as births (Feel, while it has motes):
+## none are rolled or laid while nothing does. This machine's look: set by the frame, read by the
+## frame's drawing (`ProjectileDraw.update_draw`, `_give_off_sparks`) and by no step.
+var spark_motes: bool = false
+## Whether the drawing keeps each batch's rows of the frame for the light to read (`light_rows`:
+## Feel's grid lighting). This machine's look, as `spark_motes` is.
+var light_rows_wanted: bool = false
 ## The drawing's numbers the native draw reads, told by the drawing before it.
 var tail_births_on: bool = false
 var tail_births_cap: int = 0
@@ -114,14 +175,17 @@ var tail_thin_most: int = 0
 ## arrays may have been replaced (`ProjectileManager._link_jobs`). A detached view keeps its own
 ## and copies them again.
 func link(pm: Manager) -> void:
+	_pm = pm
 	for name: StringName in DRAWN:
 		set(name, pm.get(name))
+	_still_views = pm._still_views
 	if detached:
 		copy_from(pm)
 		return
 	for name: StringName in SIM:
 		set(name, pm.get(name))
 	_solids = pm._solids
+	_body_shaders = pm._body_shaders
 	draw_log = pm.draw_log
 	_take_numbers(pm)
 
@@ -143,6 +207,7 @@ func detach(pm: Manager) -> void:
 		# An array of its own, of the manager's type (`copy_from` fills it).
 		set(name, pm.get(name).duplicate())
 	_solids = {}
+	_body_shaders = []
 	draw_log = ShotDrawLog.new()
 	copy_from(pm)
 
@@ -172,6 +237,8 @@ func copy_from(pm: Manager) -> void:
 		var into: Variant = get(name)
 		into.clear()
 		into.append_array(pm.get(name))
+	_body_shaders.clear()
+	_body_shaders.append_array(pm._body_shaders)
 	_solids.clear()
 	for slot: int in pm._solids:
 		var from: Manager.Solid = pm._solids[slot]
@@ -181,6 +248,13 @@ func copy_from(pm: Manager) -> void:
 		solid.gap = from.gap
 		_solids[slot] = solid
 	_take_numbers(pm)
+	_guarded_count = pm._member_count[Manager.B_SHIELD]
+	if _guarded.size() < _guarded_count:
+		_guarded.resize(_guarded_count)
+	var first: int = Manager.B_SHIELD * pm._cap
+	for n in _guarded_count:
+		_guarded[n] = pm._members[first + n]
+	_bounds = pm._bounds
 	draw_log.take_from(pm.draw_log)
 
 
@@ -201,3 +275,148 @@ func _take_numbers(pm: Manager) -> void:
 	_any_solid = pm._any_solid
 	_batch_total = pm._batch_total
 	_cap = pm._cap
+
+
+# --- What Feel asks of single shots (ASKED in the class doc), each as the manager answers it ---
+
+## The shots that guard now (`ProjectileManager.guarded_count`, `guarded_slot`): how many, and the
+## slot of the `n`th, in no order.
+func guarded_count() -> int:
+	return _guarded_count if detached else _pm._member_count[Manager.B_SHIELD]
+
+
+func guarded_slot(n: int) -> int:
+	if detached:
+		return _guarded[n] if n >= 0 and n < _guarded_count else -1
+	return _pm.guarded_slot(n)
+
+
+## Every per-slot array here is as long as the manager's cap (`set_cap` sizes them, a copy takes
+## them whole), so a slot is checked against the array's own length: no number read through.
+func is_alive(slot: int) -> bool:
+	return slot >= 0 and slot < _alive.size() and _alive[slot] != 0
+
+
+## The shield charges the shot in `slot` has left (0 for an empty slot).
+func get_shield_of(slot: int) -> int:
+	return _shield[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0
+
+
+## The sequence number of the shot in `slot` (kept after it ended; -1 for no slot).
+func get_seq_of(slot: int) -> int:
+	return _seq[slot] if slot >= 0 and slot < _alive.size() else -1
+
+
+## The tag of the shot in `slot` (kept after it ended; 0 for no slot).
+func get_tag_of(slot: int) -> int:
+	return _tag[slot] if slot >= 0 and slot < _alive.size() else 0
+
+
+## The actor whose shot the shot in `slot` is now (kept after it ended; -1 for no slot).
+func get_actor_of(slot: int) -> int:
+	return _actor[slot] if slot >= 0 and slot < _alive.size() else -1
+
+
+func get_position_of(slot: int) -> Vector2:
+	return _pos[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Vector2.INF
+
+
+func get_radius_of(slot: int) -> float:
+	return _radius[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0.0
+
+
+## Half of a solid shot's row (`ProjectileManager.get_solid_half_of`), zero for any other shot.
+func get_solid_half_of(slot: int) -> Vector2:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0 or not _solids.has(slot):
+		return Vector2.ZERO
+	return Walls.solid_half(_solids[slot], _radius[slot])
+
+
+func get_look_of(slot: int) -> int:
+	return _look[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0
+
+
+func get_core_of(slot: int) -> Color:
+	return _core[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Color.WHITE
+
+
+## Where the actor `caster`'s anchor is (`ProjectileManager.get_anchor`), `Vector2.INF` for none.
+func get_anchor(caster: int) -> Vector2:
+	return _anchors[caster] if caster >= 0 and caster < Manager.ACTORS else Vector2.INF
+
+
+## The room's bounds (`ProjectileManager.bounds`), in world pixels.
+func bounds() -> Rect2:
+	return _bounds if detached else _pm._bounds
+
+
+# --- What the last drawing made, for the frame that drew it (LOOKS in the class doc) ---
+
+## How many births the last drawing left in `spark_births` (SPARK_BIRTH_STRIDE floats each).
+func spark_birth_count() -> int:
+	return _pm.spark_birth_count
+
+
+## The rows the tails laid as motes may take a frame: the drawing's most, none while it lays none.
+func tail_rows() -> int:
+	return _pm.tail_births_cap if _pm.tail_births_on else 0
+
+
+## The batches the drawing draws (`ProjectileManager.batch_count`), as this view counts them.
+func batch_count() -> int:
+	return _batch_total if detached else _pm._batch_total
+
+
+## Batch `batch`'s mesh (`ProjectileBatches.batch_mesh`: MESH_HEAD or MESH_QUAD).
+func batch_mesh(batch: int) -> int:
+	if batch >= Manager.BATCH_BODY_FIRST:
+		var body: int = (batch - Manager.BATCH_BODY_FIRST) / 2 + 1
+		return _body_meshes[body - 1] if body <= _body_meshes.size() else Manager.MESH_QUAD
+	return Manager.first_batch_mesh(batch)
+
+
+## Batch `batch`'s rows of the last drawing and how many (while `light_rows_wanted`; none before
+## the first draw or once let go): read, never written.
+func light_rows(batch: int) -> PackedFloat32Array:
+	return _pm.light_rows(batch)
+
+
+func light_count(batch: int) -> int:
+	return _pm.light_count(batch)
+
+
+## The body number (from 1) of a card's own shader drawing `mesh` if it was numbered
+## (`ProjectileManager.body_of`), or 0: among the bodies this view knows.
+func body_of(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
+	if shader == null:
+		return 0
+	var drawn_as: int = Manager.MESH_HEAD if mesh == Manager.MESH_HEAD else Manager.MESH_QUAD
+	for at in _body_shaders.size():
+		if _body_shaders[at] == shader and _body_meshes[at] == drawn_as:
+			return at + 1
+	return 0
+
+
+## Hand out card body `body`'s still shots each frame its batches draw any
+## (`ProjectileManager.still_shots_drawn`, a `StillShotView` per batch of its pair), or stop with
+## `on` false. Only a still body's (MESH_QUAD) shots are read; a frame costs nothing more for a
+## body nobody watches. The frame's own: the drawing reads the list, no step does.
+func watch_body(body: int, on: bool) -> void:
+	if body < 1 or body > _body_shaders.size() or _body_meshes[body - 1] != Manager.MESH_QUAD:
+		return
+	for enemy: bool in [false, true]:
+		var batch: int = Manager.body_batch(body, enemy)
+		if _still_views.size() <= batch:
+			_still_views.resize(batch + 1)
+		var still: StillShotView = null
+		if on:
+			still = _still_views[batch] if _still_views[batch] != null else StillShotView.new()
+			still.body = body
+			still.enemy = enemy
+		_still_views[batch] = still
+
+
+## True while card body `body`'s still shots are handed out (`watch_body`).
+func body_watched(body: int) -> bool:
+	var batch: int = Manager.body_batch(body, false)
+	return body >= 1 and batch < _still_views.size() and _still_views[batch] != null

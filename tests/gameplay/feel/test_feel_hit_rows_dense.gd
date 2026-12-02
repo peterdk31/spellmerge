@@ -132,6 +132,9 @@ func _tick(side: Twin, quiet: bool) -> void:
 		return
 	for n in HITS + WALLS:
 		var caster: int = dice.randi_range(0, 3) if dice.randf() < 0.8 else side.bodies[dice.randi_range(0, side.bodies.size() - 1)].id
+		if dice.randf() < 0.02:
+			# A hit of no one's.
+			caster = ActorsScript.NONE
 		# A spell's tag (a caster's staff), an enemy's attack tag, or none.
 		var tag: int = SpellTag.make(caster & 3, dice.randi_range(0, 2), dice.randi_range(0, 5), 1) if dice.randf() < 0.7 else dice.randi_range(0, 1) * 1000
 		var card: StringName = CARDS[dice.randi_range(0, CARDS.size() - 1)]
@@ -219,7 +222,7 @@ func _asked(side: Twin) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for slot in feel.effect_slots:
 		out.append("flash %d: %s" % [slot, str([feel._flash_kind[slot], feel._flash_at[slot], feel._flash_dir[slot], feel._flash_core[slot], feel._flash_ramp[slot], feel._flash_zoom[slot], feel._flash_look[slot], feel._flash_age[slot], feel._flash_seconds[slot], feel._flash_length[slot], feel._flash_light[slot], feel._flash_floor[slot], feel._flash_special[slot]])])
-	out.append("flashes: next %d, shown %d" % [feel._next_flash, feel._flashes_shown])
+	out.append("flashes: next %d, shown %d, a cue's %d, unlit %s, a death's sound '%s'" % [feel._next_flash, feel._flashes_shown, feel._cue_flash, feel._cue_unlit, feel._sound_instead])
 	var pool: Object = feel.motes()
 	var buffers: Array = pool.get(&"_buffers")
 	for n in buffers.size():
@@ -247,6 +250,10 @@ func test_dense_frames_of_rows_ask_what_they_asked_row_by_row() -> void:
 			_tick(before, frame == 4)
 			_tick(after, frame == 4)
 		most_rows = maxi(most_rows, after.mgr.hit_table.rows)
+		if frame == 7:
+			# The cues read again (a part player changed, a cue file): the cards' kept impact cues too.
+			before.feel._job_cues.forget_cues()
+			after.feel._job_cues.forget_cues()
 		_frame(before)
 		_frame(after)
 		var was: PackedStringArray = _asked(before)
@@ -289,6 +296,8 @@ func test_every_card_s_impact_cue_plays_as_play_cue_plays_it() -> void:
 			var way: Vector2 = Vector2.RIGHT.rotated(float(n))
 			var core: Color = Color.from_hsv(float(n % 9) / 9.0, 0.8, 1.0)
 			var tag: int = SpellTag.make(caster, n % 3, 1, 1)
+			# A wizard's hat ramp, or the enemies'.
+			var ramp: int = caster if n % 5 != 0 else ActorsScript.RAMP_ENEMY
 			for side: Twin in [before, after]:
 				var feel: FeelScript = side.feel
 				# A hit framed whose motes do not spray (`Spectacle.begin_hit_of` told no).
@@ -297,15 +306,13 @@ func test_every_card_s_impact_cue_plays_as_play_cue_plays_it() -> void:
 				feel._hit_flash = hit_flash
 				if side.as_before:
 					var cues: Array = feel._job_cues._carrier_card_cues_of(card)
-					feel._job_cues.play_cue(cues[FeelScript.CUE_IMPACT] as StringName, caster, at, way, cues[FeelScript.CUE_RADIUS] as float, core, n % 32, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, caster)
+					feel._job_cues.play_cue(cues[FeelScript.CUE_IMPACT] as StringName, caster, at, way, cues[FeelScript.CUE_RADIUS] as float, core, n % 32, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, ramp)
 				else:
-					feel._job_cues.play_impact(card, caster, caster, at, way, core, n % 32, tag, true)
+					feel._job_cues.play_impact(card, caster, ramp, at, way, core, n % 32, tag, true)
 				feel._hit_flash = false
 				feel.spectacle().end_hit()
 			var was: PackedStringArray = _asked(before)
 			var now: PackedStringArray = _asked(after)
-			was.append("cue flash %d" % before.feel._cue_flash)
-			now.append("cue flash %d" % after.feel._cue_flash)
 			for i in was.size():
 				if now[i] != was[i]:
 					check_equal(now[i], was[i], "card '%s' (hit flash %s): asked as play_cue asks" % [card, hit_flash])

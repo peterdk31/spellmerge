@@ -179,7 +179,9 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 ## impacts are most of what Feel's read of the hit rows costs): none past the frame's share of hit
 ## flashes, each by the flashes' own player, with the cue's context as `play_cue` fills it (the
 ## card's half kept, the hit's set here). Such a cue has no weight, no `every` and no light, so
-## nothing follows its parts. Every other cue, and every hit that sprays, is `play_cue`'s.
+## nothing follows its parts. Every other cue, and every hit that sprays, is `play_cue`'s. (A
+## death's own sound, `Feel._sound_instead`, is never waiting here: `FeelHits._death` sets it and
+## plays its cue at once.)
 func play_impact(card: StringName, caster: int, ramp: int, at: Vector2, dir: Vector2, core: Color, bits: int, tag: int, unsprayed: bool) -> void:
 	var kept: Variant = _impact_looks.get(card)
 	var of: CuePlanScript.HitLook = kept if kept != null else _impact_look_of(card)

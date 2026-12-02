@@ -562,9 +562,10 @@ func cue_parts() -> Dictionary:
 
 
 ## Whether the motes part `part` shows only for a hit whose motes spray (an `often` part, a hit's
-## sparks: `play_motes_part`), for Feel's `add_cue_part`.
+## sparks: `play_motes_part`), for Feel's `add_cue_part`. Not a jet (`for`), which `play_motes_part`
+## starts whatever the hit (no cue has an `often` jet today).
 static func motes_need_spray(part: MotesPart) -> bool:
-	return part.often
+	return part.often and part.lasts <= 0.0
 
 
 ## Whether the hit framed now (`begin_hit`, `hold_hit`) is one whose motes do not spray: its `often`

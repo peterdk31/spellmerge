@@ -10,7 +10,7 @@ extends RefCounted
 ##     ViewLater.hears(events.room_built, _on_room_built)   # not is_connected
 ##     ViewLater.unhear(events.room_built, _on_room_built)  # not disconnect
 ##
-## While the Tick runs a tick (`holding`, set by the Tick alone) a call is kept, with its arguments
+## While the Tick runs a tick (`holding`, set by the Tick alone; `held`) a call is kept, with its arguments
 ## (an Array, Dictionary or packed array among them copied, so a sender's later change is not seen), and made
 ## after the steps (`run`, core/sim/tick.gd), in the order the events were sent; outside a tick (a
 ## setting, a run's start, a snapshot restored, a test's own emit) it is made at once. The
@@ -47,9 +47,16 @@ extends RefCounted
 ## What a moment returns to hand its listener nothing more than the event's own arguments (never
 ## changed: one for every moment).
 const NOTHING: Array = []
+## `holding_for` on one thread: the Tick's word holds for whoever asks.
+const ANYONE: int = -1
 
-## True while the Tick runs a tick (set by the Tick, and lifted by `TreeLater.on_main`).
+## True while the Tick runs a tick (set by the Tick, and lifted by `TreeLater.on_main`): the Tick's
+## word, which holds for the tick's thread in its steps and for anyone on one thread (`held`).
 static var holding: bool = false
+## The thread `holding` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for the
+## length of steps run on the tick's own thread (`Tick.steps`), so a call relayed by another thread
+## meanwhile (the main thread's) is made at once (perf plan T4-11d).
+static var holding_for: int = ANYONE
 ## Calls kept since the game began (tests read it; the game never does).
 static var kept_total: int = 0
 ## The calls kept during the tick, in order: each listener and its arguments.
@@ -118,6 +125,14 @@ static func waiting() -> int:
 	return _calls.size()
 
 
+## True when a call the caller relays now is kept: the Tick holds (`holding`), and, while the
+## steps run on the tick's own thread, the caller is that thread (`holding_for`; perf plan T4-11d:
+## an event the main thread sends meanwhile is heard at once, never appended to the tick's list,
+## which the tick's thread appends to).
+static func held() -> bool:
+	return holding and (holding_for == ANYONE or OS.get_thread_caller_id() == holding_for)
+
+
 ## Makes every call kept during the tick, in order (the Tick's, after the steps); `holding` is
 ## lifted first, so a call that sends an event has it heard at once.
 static func run() -> void:
@@ -148,7 +163,9 @@ func relay(...args: Array) -> void:
 		if read == null:
 			return
 		args.append_array(read as Array)
-	if not holding:
+	# `held`, written out (thousands a tick): the Tick's word, then whose it is. On one thread that
+	# is one more member read; a call of `TickThread` here cost 0.14 us (perf plan T4-11d).
+	if not holding or (holding_for != ANYONE and OS.get_thread_caller_id() != holding_for):
 		listener.callv(args)
 		return
 	for at in args.size():

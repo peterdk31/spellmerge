@@ -23,7 +23,9 @@ extends RefCounted
 ##
 ## **"Is the caller the tick's thread, in its steps?"** is `TickThread.in_steps()`: true only on a
 ## tick's thread, from `hand` to the steps' end (on that thread only; never on the main thread,
-## whatever it does for the asker meanwhile).
+## whatever it does for the asker meanwhile). The Tick asks it once as its
+## steps begin and tells the steps' flags whose they are (`Tick.steps`, perf plan T4-11d: each flag
+## holds for that thread alone, so the hot paths ask a member of their own, not this).
 ##
 ## **The engine's checks** (`checked`). Godot refuses, with an error, a call of a node in the tree
 ## made from another thread than the main one: the call is not made (an event of the bus, a Node,

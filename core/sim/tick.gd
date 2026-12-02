@@ -322,6 +322,11 @@ func steps(delta: float) -> void:
 	TreeLater.holding = true
 	TreeLater.after_main = _mark_may_step
 	Sim.stepping = sim
+	# On the tick's own thread the flags are that thread's alone (perf plan T4-11d): what the main
+	# thread relays, frees, adds or moves meanwhile is done at once. On one thread, anyone's.
+	var threaded: bool = TickThread.in_steps()
+	_flags_for(OS.get_thread_caller_id() if threaded else ViewLater.ANYONE)
+	TreeLater.flags_to = _flags_for if threaded else Callable()
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if _stopped and not step.runs_through(sim.stops):
@@ -337,7 +342,20 @@ func steps(delta: float) -> void:
 	Actor.views_later = false
 	TreeLater.after_main = Callable()
 	Sim.stepping = null
+	_flags_for(ViewLater.ANYONE)
+	TreeLater.flags_to = Callable()
 	_stepped = true
+
+
+## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
+## one thread). `ViewLater.holding`, `TreeLater.holding` and `Actor.views_later` each keep whose
+## they are beside them, so their hot paths ask a member of their own; `Sim.stepping` is asked only
+## where `TreeLater.held` said yes (`Actor.enter_play`). Also `TreeLater.on_main`'s, for the length
+## of its work (`TreeLater.flags_to`): the main thread does it in the tick's thread's place.
+func _flags_for(thread: int) -> void:
+	ViewLater.holding_for = thread
+	TreeLater.holding_for = thread
+	Actor.views_later_for = thread
 
 
 ## A tick's last part (the main thread's): what the views read is handed over, they hear what the

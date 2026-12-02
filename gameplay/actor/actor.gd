@@ -146,7 +146,7 @@ signal touched(by: int)
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
+const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -408,7 +408,7 @@ func _set_up() -> void:
 ## its services first (`events`, `combat`, `projectiles`, `spells`, `actors`): a body out of the tree
 ## finds none itself; its sim is the one the Tick steps (`Sim.stepping`).
 func enter_play(parent: Node, services: ActorServices = null) -> void:
-	if not TreeLater.holding:
+	if not TreeLater.held():
 		TreeLater.add(parent, self)
 		return
 	if not parent.is_inside_tree():
@@ -475,7 +475,7 @@ func tree_refused() -> void:
 ## possessions end, its components detach, its id closes), and its node leaves the tree after them
 ## (`TreeLater.remove`).
 func leave_play() -> void:
-	if not TreeLater.holding or not TreeLater.in_play(self):
+	if not TreeLater.held() or not TreeLater.in_play(self):
 		TreeLater.remove(self)
 		return
 	if _entered_early:
@@ -611,7 +611,7 @@ static func set_local_place_of(body: Node2D, at: Vector2) -> void:
 func set_place(at: Vector2) -> void:
 	if id == ActorsScript.NONE or actors == null:
 		global_position = at
-	elif views_later:
+	elif views_later and (views_later_for == ANYONE or OS.get_thread_caller_id() == views_later_for):
 		actors.places[id] = _read_back(at)
 	else:
 		global_position = at
@@ -624,7 +624,7 @@ func set_place(at: Vector2) -> void:
 func set_local_place(at: Vector2) -> void:
 	if id == ActorsScript.NONE or actors == null:
 		position = at
-	elif views_later:
+	elif views_later and (views_later_for == ANYONE or OS.get_thread_caller_id() == views_later_for):
 		actors.places[id] = actors.parent_xforms[id] * at
 	else:
 		position = at
@@ -634,9 +634,11 @@ func set_local_place(at: Vector2) -> void:
 
 
 ## The global place its node would read back once set to `at` (`global_position = at`): the engine's
-## own sums, under its parent's transform (a node under no canvas item reads back what it was set to).
+## own sums, under its parent's transform as its row keeps it (a node under no canvas item reads
+## back what it was set to). `set_place`'s, for a move that writes the row alone: the row's
+## transform is what `_parent_xform` answers there, read here without asking again whose move it is.
 func _read_back(at: Vector2) -> Vector2:
-	var xf: Transform2D = _parent_xform()
+	var xf: Transform2D = actors.parent_xforms[id]
 	return xf * (xf.affine_inverse() * at)
 
 
@@ -644,7 +646,7 @@ func _read_back(at: Vector2) -> Vector2:
 ## (`views_later`) its row's (`Actors.parent_xforms`, kept outside them: the steps read no node's
 ## transform, perf plan change 4), else its parent's own. The identity under no canvas item.
 func _parent_xform() -> Transform2D:
-	if views_later and id != ActorsScript.NONE and actors != null:
+	if views_later and id != ActorsScript.NONE and actors != null and (views_later_for == ANYONE or OS.get_thread_caller_id() == views_later_for):
 		return actors.parent_xforms[id]
 	return parent_xform_now()
 
@@ -675,7 +677,17 @@ func keep_parent_xform() -> void:
 
 ## True while the Tick's steps run (the Tick sets it around them): a move writes the body's row
 ## alone, and every node is shown from its row after the steps (`show_places`). Not the game's state.
+## The Tick's word: it holds for the tick's thread in its steps and for anyone on one thread
+## (`views_later_for`).
 static var views_later: bool = false
+## The thread `views_later` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for
+## the length of steps run on the tick's own thread (`Tick.steps`). A move made by another thread
+## meanwhile (the main thread's, inside `TreeLater.on_main` or a test's `TickThread.park`) sets the
+## node at once too, as outside the steps (perf plan T4-11d). Asked after `views_later` in each
+## move, written out: a call there cost 0.14 us a move.
+static var views_later_for: int = ANYONE
+## `views_later_for` on one thread: the Tick's word holds for whoever asks.
+const ANYONE: int = -1
 
 
 ## Its place as the state walk and a snapshot keep it (`StateWalk`, `Snapshot`: a node's

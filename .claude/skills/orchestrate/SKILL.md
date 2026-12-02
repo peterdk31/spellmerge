@@ -28,7 +28,7 @@ Its message arrives as a notification: call ReadNotifications.
 
 ## Merging (only you merge)
 A PR merges when all of these hold:
-- its checks are green on the head sha: `rules`, `ci-tests` and `godot-tests` (the whole unit suite). Check `godot-tests` yourself: it is not a required check of the ruleset or of `ci/smbot/merge.py`;
+- its checks are green on the head sha: `rules` and `ci-tests` (a PR runs no game tests; the daily build runs the whole unit suite);
 - the branch contains the current `origin/main`;
 - one fresh-context review was done;
 - the owner's open questions are answered, or are only refinements.
@@ -36,7 +36,7 @@ A PR merges when all of these hold:
 Then:
 - `merge_pull_request` with method `merge` and `expectedHeadSha` set to the full 40-character sha.
 - Merge one PR at a time, and log the merge.
-- Tell every other running session the new main sha, and that it should merge origin/main before its PR. godot-tests reruns on its next push, so no local full run is needed.
+- Tell every other running session the new main sha, and that it should merge origin/main before its PR.
 - Archive a session (`archive_session`) as soon as its PR is merged.
 
 ## Owner-only paths
@@ -65,7 +65,7 @@ Sessions have waited on each other, on a hung run, and on a wait loop that match
 - **Cheat code:** `allcards` in the hub gives every card in the registry.
 
 ## Keep it cheap
-- No full `tools/ptest.sh` in sessions; CI runs the suite.
+- No full `tools/ptest.sh` in sessions unless the change reaches widely; a PR runs no game tests, and the daily build runs the whole suite after the merge.
 - One review subagent per PR, on Sonnet, given the diff and only the files the diff touches.
 - Screenshots only for work the owner can see.
 - Area READMEs are short contracts, with history in `docs/history/`. Keep briefs pointing at the contract, not the history.

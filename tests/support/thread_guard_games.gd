@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## What the two files of the tick's thread guard share (perf plan T4-11c:
-## tests/core/test_tick_thread_guard.gd, the PR's check, and tests/core/tick_thread_refused.gd, run
+## tests/core/test_tick_thread_guard.gd, in the unit suite, and tests/core/tick_thread_refused.gd, run
 ## by hand): the two games played in the Tick's waited mode, the watchdog over their waits, and a
 ## budget of names. No test of its own.
 

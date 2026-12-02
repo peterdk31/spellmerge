@@ -36,7 +36,7 @@ extends ActorLook
 ##
 ## Drawn by this node: the aim reticle (a chevron), the closing ring while the actor cannot be hurt
 ## (`Health.protect`, with the body and face 55% opaque) and, while it is down, only the revive
-## ring (`Downed.revive_progress`: an arc sweeping clockwise from the top, a cross in the middle).
+## ring (`BodyView.revive_progress`, the Downed component's: an arc sweeping clockwise from the top, a cross in the middle).
 ## Colours are the ramp's light shade (the projectile manager's `ramp_light`, docs/STYLE.md).
 ##
 ## It redraws only when something drawn changed. Nothing here allocates per step (the ghosts are
@@ -112,8 +112,6 @@ const GHOST_LIGHT: float = 0.4
 ## The `Sprite` node (null without one) and the actor's Face (null without one).
 var _sprite: Sprite2D = null
 var _face: Face = null
-## The actor's Downed component (null without one).
-var _downed: Downed = null
 ## The shadow, drawn under the sprite.
 var _shadow: Node2D = null
 ## The hammer, drawn over the sprite (made at setup; shown while its pose channel is above 0), and
@@ -147,7 +145,6 @@ var _drawn_progress: float = 0.0
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_downed = Downed.of(actor)
 	_sprite = actor.get_node_or_null(^"Sprite") as Sprite2D
 	for child in actor.get_children():
 		if child is Face:
@@ -194,7 +191,7 @@ func step(delta: float) -> void:
 		_apply_dash_look(moving)
 	_place_hammer(dir)
 	_update_invulnerable_look(down)
-	var progress: float = _downed.revive_progress() if _downed != null else 0.0
+	var progress: float = seen.revive_progress()
 	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress:
 		_drawn_aim = seen.aim
 		_drawn_down = down
@@ -604,7 +601,7 @@ func _draw_invulnerable_ring() -> void:
 ## cross in the middle marks it as a revive.
 func _draw_revive_ring() -> void:
 	var centre := Vector2(0.0, -REVIVE_RING_HEIGHT)
-	var progress: float = _downed.revive_progress() if _downed != null else 0.0
+	var progress: float = seen.revive_progress()
 	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, OUTLINE_COLOR, 4.0)
 	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, REVIVE_RING_BACK, 2.0)
 	if progress > 0.0:

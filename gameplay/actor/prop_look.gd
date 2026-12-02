@@ -54,7 +54,7 @@ func setup(owner_actor: Actor) -> void:
 ## Show the look of the state the body is in now, with no cue (set up, or a snapshot gave the body
 ## its state back).
 func sync() -> void:
-	show_state(actor.state_triggers.state_id() if actor != null and actor.state_triggers != null else &"", false)
+	show_state(seen.state_id() if actor != null else &"", false)
 
 
 ## Show the look of the state `state_id` (`entered`: it was just entered, so its cue plays).
@@ -66,7 +66,8 @@ func show_state(state_id: StringName, entered: bool) -> void:
 		_show_frames()
 		set_process(_animated())
 	if entered and look != null and look.cue != &"" and actor.events != null:
-		var size: float = actor.hurtbox.outer_radius() if actor.hurtbox != null else 8.0
+		var reach: float = seen.hurt_radius()
+		var size: float = reach if reach >= 0.0 else 8.0
 		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.body_offset, Vector2.UP, size, Color.WHITE, 0)
 
 

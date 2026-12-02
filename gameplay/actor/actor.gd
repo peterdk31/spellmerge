@@ -1448,6 +1448,7 @@ func rebuild_derived() -> void:
 		actors.velocities[id] = _velocity
 		keep_parent_xform()
 	write_row()
+	seen.retake_shape()
 	write_view()
 	for look in _looks:
 		if is_instance_valid(look):
@@ -1744,6 +1745,7 @@ func _open_id() -> void:
 	write_row()
 	# Its view row follows this table's view (attached or a copy), and holds it as it opens.
 	seen.follow(actors.view)
+	seen.retake_shape()
 	write_view()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
 	if home_controller != null:

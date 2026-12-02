@@ -87,7 +87,7 @@ enum Refusal { NONE, NO_STAFF, NO_SLOT, NO_CARD, NO_HAND, NO_ROOM, NO_ITEM, NO_D
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## Not state: the content registry it reads an item's use from (a service), and a step's scratch.
-const DERIVED: Array[StringName] = [&"registry", &"_recharged"]
+const DERIVED: Array[StringName] = [&"_signals", &"registry", &"_recharged"]
 
 ## A bag with no limit.
 const UNLIMITED: int = -1
@@ -104,16 +104,42 @@ const QUICK_SLOTS: int = 4
 ## No quick-use slot (`quick_slot_of`).
 const NO_QUICK: int = -1
 
-## The contents of bag `bag` changed (`stacks_in`, `count_of`, `copies`).
-signal bag_changed(bag: StringName)
-## The staff `number` changed: its cards, or it came or went (`staff` is null once it went).
-signal staff_changed(number: int)
-## Which staff is on which hand changed (`hands`).
-signal hands_changed()
-## What quick-use slot `slot` is bound to changed (`quick_bag`, `quick_id`).
-signal quick_changed(slot: int)
-## An item it holds began to recharge, or is ready again (`recharge_left`).
-signal recharge_changed(bag: StringName, id: StringName)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`bag_changed.emit(...)`,
+## `bag_changed.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
+class Signals extends RefCounted:
+	## The contents of bag `bag` changed (`stacks_in`, `count_of`, `copies`).
+	signal bag_changed(bag: StringName)
+	## The staff `number` changed: its cards, or it came or went (`staff` is null once it went).
+	signal staff_changed(number: int)
+	## Which staff is on which hand changed (`hands`).
+	signal hands_changed()
+	## What quick-use slot `slot` is bound to changed (`quick_bag`, `quick_id`).
+	signal quick_changed(slot: int)
+	## An item it holds began to recharge, or is ready again (`recharge_left`).
+	signal recharge_changed(bag: StringName, id: StringName)
+
+
+## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
+## listener's connection is to that object.
+var _signals: Signals = Signals.new()
+var bag_changed: Signal:
+	get:
+		return _signals.bag_changed
+var staff_changed: Signal:
+	get:
+		return _signals.staff_changed
+var hands_changed: Signal:
+	get:
+		return _signals.hands_changed
+var quick_changed: Signal:
+	get:
+		return _signals.quick_changed
+var recharge_changed: Signal:
+	get:
+		return _signals.recharge_changed
 
 ## By bag (each of `ItemKinds.BAGS`): its stacks, in the order they came.
 var _bags: Dictionary = {}
@@ -574,7 +600,7 @@ func _set_quick(slot: int, bag: StringName, id: StringName) -> void:
 	_quick_bags[slot] = bag
 	_quick_ids[slot] = id
 	_edited = _edited or _started
-	quick_changed.emit(slot)
+	_signals.quick_changed.emit(slot)
 
 
 # --- Staffs and hands -------------------------------------------------------------------
@@ -1055,7 +1081,7 @@ func start_recharge(bag: StringName, id: StringName, seconds: float) -> void:
 		return
 	copy.start_recharge(seconds)
 	_edited = true
-	recharge_changed.emit(bag, id)
+	_signals.recharge_changed.emit(bag, id)
 
 
 ## True while anything it holds recharges (its body steps it then: `step`). Asked of every actor
@@ -1103,7 +1129,7 @@ func set_recharges(list: Array) -> void:
 				stack.recharge_whole = float(entry[3])
 				stack.recharge_left = minf(float(entry[2]), stack.recharge_whole)
 				_edited = true
-				recharge_changed.emit(bag, id)
+				_signals.recharge_changed.emit(bag, id)
 				break
 
 
@@ -1119,7 +1145,7 @@ func step(delta: float) -> void:
 					_recharged.append(key)
 	for key: StringName in _recharged:
 		var parts: PackedStringArray = String(key).split("/", true, 1)
-		recharge_changed.emit(StringName(parts[0]), StringName(parts[1]))
+		_signals.recharge_changed.emit(StringName(parts[0]), StringName(parts[1]))
 
 
 ## Bag names hold no "/" (`ItemKinds.BAGS`), so the key splits back at its first.
@@ -1156,24 +1182,24 @@ func _recharge_of(bag: StringName, id: StringName) -> Vector2:
 ## a copy taken mid-recharge, or the recharging one let go.
 func _say_recharge_since(bag: StringName, id: StringName, was: Vector2) -> void:
 	if _recharge_of(bag, id) != was:
-		recharge_changed.emit(bag, id)
+		_signals.recharge_changed.emit(bag, id)
 
 
 ## Say a change (`bag_changed`, `staff_changed`, `hands_changed`); after its start, it is no longer
 ## as made (`at_rest`).
 func _say_bag(bag: StringName) -> void:
 	_edited = _edited or _started
-	bag_changed.emit(bag)
+	_signals.bag_changed.emit(bag)
 
 
 func _say_staff(number: int) -> void:
 	_edited = _edited or _started
-	staff_changed.emit(number)
+	_signals.staff_changed.emit(number)
 
 
 func _say_hands() -> void:
 	_edited = _edited or _started
-	hands_changed.emit()
+	_signals.hands_changed.emit()
 
 
 

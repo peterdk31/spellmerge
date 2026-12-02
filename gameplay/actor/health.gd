@@ -11,10 +11,30 @@ extends ActorComponent
 ##
 ## Signals are local (to the actor's own components and controller), never on the bus.
 
-## The health changed (a hit, a heal, a reset): `health` of `max_health`.
-signal changed(health: float, max_health: float)
-## The health reached 0; `killer` is who landed the last hit (an event's player, or -1).
-signal depleted(killer: int)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`changed.emit(...)`,
+## `changed.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
+class Signals extends RefCounted:
+	## The health changed (a hit, a heal, a reset): `health` of `max_health`.
+	signal changed(health: float, max_health: float)
+	## The health reached 0; `killer` is who landed the last hit (an event's player, or -1).
+	signal depleted(killer: int)
+
+
+## Not state: the object of its signals (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"_signals"]
+
+## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
+## listener's connection is to that object.
+var _signals: Signals = Signals.new()
+var changed: Signal:
+	get:
+		return _signals.changed
+var depleted: Signal:
+	get:
+		return _signals.depleted
 
 ## Most health; an enemy's comes from its data (`EnemyBase.max_health`).
 @export var max_health: float = 100.0
@@ -55,10 +75,10 @@ func take(amount: float, killer: int = -1) -> bool:
 	health = maxf(health - amount, 0.0)
 	if health < EMPTY:
 		health = 0.0
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 	if health == 0.0:
 		_protect_left = 0.0
-		depleted.emit(killer)
+		_signals.depleted.emit(killer)
 	return true
 
 
@@ -70,11 +90,11 @@ func lose(amount: float, killer: int = -1) -> void:
 	health = maxf(health - amount, 0.0)
 	if health < EMPTY:
 		health = 0.0
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 	if health == 0.0:
 		_protect_left = 0.0
 		protecting = false
-		depleted.emit(killer)
+		_signals.depleted.emit(killer)
 
 
 ## Lose everything at once, whatever protects it (hub rework HR-H2: a fall a body does not come
@@ -85,8 +105,8 @@ func empty(killer: int = -1) -> void:
 	health = 0.0
 	_protect_left = 0.0
 	protecting = false
-	changed.emit(health, max_health)
-	depleted.emit(killer)
+	_signals.changed.emit(health, max_health)
+	_signals.depleted.emit(killer)
 
 
 ## Gain `amount`, up to `max_health`. Ignored at 0 health (a revive is the way back: `reset`).
@@ -95,7 +115,7 @@ func heal(amount: float) -> bool:
 	if health <= 0.0 or amount <= 0.0 or health >= max_health:
 		return false
 	health = minf(health + amount, max_health)
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 	return true
 
 
@@ -107,13 +127,13 @@ func grow(more: float) -> void:
 	max_health += more
 	if health > 0.0:
 		health = minf(health + more, max_health)
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 
 
 ## Set the health to `amount` (a revive, a new run), at most `max_health`.
 func reset(amount: float) -> void:
 	health = clampf(amount, 0.0, max_health)
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 
 
 ## Make `most` the most health, the health keeping its share of it (boss plan OB13: a player joining
@@ -124,7 +144,7 @@ func rescale(most: float) -> void:
 		return
 	health = clampf(health * most / max_health, 0.0, most) if max_health > 0.0 else most
 	max_health = most
-	changed.emit(health, max_health)
+	_signals.changed.emit(health, max_health)
 
 
 ## Unhurtable for `seconds` (at least what is left). Nothing at 0 health, and nothing for a still

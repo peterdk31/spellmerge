@@ -14,7 +14,7 @@ const WallClock := preload("res://tests/support/wall_clock.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## A scan in GDScript references, and the slack; and a scan that loads every folder, as before,
-## measured 8.1 to 11.1. The usual is CI's runners' (godot-tests), where the scan, the file system's
+## measured 8.1 to 11.1. The usual is CI's runners' (the daily build's), where the scan, the file system's
 ## work more than the interpreter's, costs about 1.7 times what it does on a quiet 4-core container:
 ## the old scan, which walked the content twice and opened each directory twice a walk, measured 6.4
 ## to 6.6 there and 3.6 to 4.0 here (2026-11-28), at the budget's edge. The one walk measures

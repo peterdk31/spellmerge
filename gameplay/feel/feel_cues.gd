@@ -108,7 +108,7 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 	context.body = body_color
 	context.follow = follow if follow != null and is_instance_valid(follow) else null
 	context.anchor = feel._moment_anchor if caster == feel._moment_caster else Vector2.INF
-	context.tag = tag if tag != 0 or shot < 0 or feel.projectiles == null else feel.projectiles.get_tag_of(shot)
+	context.tag = tag if tag != 0 or shot < 0 or feel.projectiles == null else feel.projectiles.shot_view.get_tag_of(shot)
 	context.color = plan.color
 	context.power = plan.power
 	var grow: float = CueSizeScript.factor(plan.cue.size_ref, size)

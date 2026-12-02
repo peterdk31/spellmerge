@@ -113,3 +113,26 @@ func test_the_shells_follow_the_copy_of_the_shots() -> void:
 	check(_motes_round(_shots.get_position_of(bolt), radius) >= bolt_motes, "round the bolt where it flies now")
 	check(_motes_round(AT + Vector2(-70.0, 30.0), body_radius) > 0, "the actor's shell round its anchor's new place")
 	check(_motes_round(Vector2(20.0, 20.0), BarriersScript.shell_radius(9.0)) > 0, "and a shell round the shot that took the wall's slot")
+
+
+## A cue played for a shot with no tag told takes its shot's tag (`FeelCues.play_cue`), and a
+## cue's stream starts at its caster's anchor (`Spectacle.play_stream_part`): both the copy's.
+func test_a_cue_takes_its_shots_tag_and_its_casters_anchor_from_the_copy() -> void:
+	var slot: int = _shots.spawn(0, AT, Vector2(40.0, 0.0), 5.0, 3.0, ProjectilesScript.LAYER_ENEMY, 0, 4242)
+	_shots.detach_shot_view()
+	_shots._kill(slot)
+	check_equal(_shots.spawn(1, AT, Vector2.ZERO, 5.0, 3.0, ProjectilesScript.LAYER_ENEMY, 0, 777), slot, "the slot is another shot's in the manager")
+	_shots.set_anchor(0, AT + Vector2(90.0, 0.0))
+	var contexts: Array = _feel._job_cues._cue_contexts
+	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot)
+	check_equal(contexts[0].tag, 4242, "with no copy, the tag of the shot the copy holds")
+	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot, -1, 55)
+	check_equal(contexts[0].tag, 55, "a tag told is kept")
+	var streams: Object = _feel.spectacle().streams
+	var part: Object = streams.get_script().prepare({"part": &"stream", "kind": &"dash_path", "rate": 120.0, "side": 0.0, "ahead": 0.0})
+	contexts[0].anchor = Vector2.INF
+	_feel.spectacle().play_stream_part(part, contexts[0])
+	check_equal(streams._last[0], AT, "a stream starts at its caster's anchor as the copy holds it")
+	_shots.shot_view.copy_from(_shots)
+	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot)
+	check_equal(contexts[0].tag, 777, "copied, the tag of the shot there now")

@@ -101,8 +101,8 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		# `_ready` (the bolt texture, set once if none), `_read_hit_rows` (`hand_hits`, a no-op in
 		# the game: T4-10b) and the room's bounds for the split screen's void (`bounds`).
 		"res://gameplay/feel/feel.gd": 3,
-		# `play_cue` (`get_tag_of`, a cue with a shot and no tag) and a moment's `anchor_of`.
-		"res://gameplay/feel/feel_cues.gd": 2,
+		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
+		"res://gameplay/feel/feel_cues.gd": 1,
 		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,
 		# `_deflected_moment`, `_blocked_moment`, `_death_moment`: the tick's hit table's `told`, the
 		# `impact_*` of the hit being told, and the shot's own numbers).

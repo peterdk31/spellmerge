@@ -6,7 +6,7 @@ extends Node
 ##    `barrier_changed` says when it is given, blocks, runs out or goes (`change`);
 ##  - a shot with shield charges (a shielded bolt, orbit, rune; a wall, whose shell is a capsule
 ##    round its row of stones): the projectile manager's guarded shots, read every frame
-##    (`ProjectileManager.guarded_count`), and its `shot_blocked` for each block (`shot_blocked`).
+##    (the manager's view, `ShotView.guarded_count`), and its `shot_blocked` for each block (`shot_blocked`).
 ## Its size follows what it guards (owner, 2026-11-06: a big boss's and a small shot's too): it
 ## stands out from the hurt circle (an actor's) or the shot's circle by a pad a share of its radius
 ## (`shell_radius`), and each charge is a run of motes about SPACING apart round it
@@ -197,15 +197,15 @@ func shot_blocked(shot: int, at: Vector2, seq: int, left: int, pool: MotesScript
 
 ## The guarded shots now: a shell for each shot with shield charges that has none yet (in its
 ## caster's ramp and its own colour and looks), its charges taken up when more were given.
-func _take_shots(projectiles: ProjectileManagerScript, actor_table: ActorsScript, pool: MotesScript) -> void:
+func _take_shots(shots: ShotView, actor_table: ActorsScript, pool: MotesScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
-	for n in projectiles.guarded_count():
-		var slot: int = projectiles.guarded_slot(n)
-		var charges: int = projectiles.get_shield_of(slot)
+	for n in shots.guarded_count():
+		var slot: int = shots.guarded_slot(n)
+		var charges: int = shots.get_shield_of(slot)
 		if charges <= 0:
 			continue
-		var seq: int = projectiles.get_seq_of(slot)
+		var seq: int = shots.get_seq_of(slot)
 		var s: int = _shell_by.get(-(slot + 2), -1) as int
 		if s >= 0 and _seq[s] != seq:
 			# The slot was another shot's: that shell fades where it was.
@@ -215,12 +215,12 @@ func _take_shots(projectiles: ProjectileManagerScript, actor_table: ActorsScript
 			continue
 		if s < 0:
 			s = _open(ON_SHOT, slot, seq)
-			_centre[s] = projectiles.get_position_of(slot)
-		_radius[s] = shell_radius(projectiles.get_radius_of(slot))
-		_half[s] = projectiles.get_solid_half_of(slot)
-		var actor: int = projectiles.get_actor_of(slot)
+			_centre[s] = shots.get_position_of(slot)
+		_radius[s] = shell_radius(shots.get_radius_of(slot))
+		_half[s] = shots.get_solid_half_of(slot)
+		var actor: int = shots.get_actor_of(slot)
 		var ramp: int = table.ramp_of(actor) if table != null else ActorsScript.NONE
-		_set_charges(s, charges, Vector2.INF, Vector2.ZERO, MotesScript.spell_source(ramp, projectiles.get_look_of(slot)), projectiles.get_core_of(slot), pool)
+		_set_charges(s, charges, Vector2.INF, Vector2.ZERO, MotesScript.spell_source(ramp, shots.get_look_of(slot)), shots.get_core_of(slot), pool)
 
 
 ## Shell `s` guards nothing any more: it fades where it is.
@@ -356,8 +356,10 @@ func step(now: float, pool: MotesScript, table: ActorsScript, projectiles: Proje
 	shown = 0
 	if not _placed.begin(pool, now):
 		return
-	if projectiles != null:
-		_take_shots(projectiles, table, pool)
+	# The frame reads the shots' view, never the manager (perf plan T4-10f).
+	var shots: ShotView = projectiles.shot_view if projectiles != null else null
+	if shots != null:
+		_take_shots(shots, table, pool)
 	var kind: int = pool.kind_index(KIND)
 	var close: float = 1.0 - exp(-CLOSE_RATE * delta)
 	var needed: int = 0
@@ -368,7 +370,7 @@ func step(now: float, pool: MotesScript, table: ActorsScript, projectiles: Proje
 	for s in _on.size():
 		if _on[s] < 0:
 			continue
-		if not _follow(s, table, projectiles):
+		if not _follow(s, table, shots):
 			_free(s)
 			continue
 		if _fading[s] >= 0.0 and now - _fading[s] >= FADE:
@@ -383,20 +385,20 @@ func step(now: float, pool: MotesScript, table: ActorsScript, projectiles: Proje
 
 
 ## Shell `s` moved to where what it guards is now. False when it should go quietly (an actor gone).
-func _follow(s: int, table: ActorsScript, projectiles: ProjectileManagerScript) -> bool:
+func _follow(s: int, table: ActorsScript, shots: ShotView) -> bool:
 	if _id[s] < 0:
 		# Let go: it stays where it was while it fades.
 		return _centre[s].is_finite()
 	if _on[s] == ON_SHOT:
-		if projectiles == null or not projectiles.is_alive(_id[s]) or projectiles.get_seq_of(_id[s]) != _seq[s] or projectiles.get_shield_of(_id[s]) <= 0:
+		if shots == null or not shots.is_alive(_id[s]) or shots.get_seq_of(_id[s]) != _seq[s] or shots.get_shield_of(_id[s]) <= 0:
 			# Its shot ended (or lost its shield some other way): the shell fades where it was.
 			_let_go(s)
 			return _centre[s].is_finite()
-		_centre[s] = projectiles.get_position_of(_id[s])
-		_radius[s] = shell_radius(projectiles.get_radius_of(_id[s]))
-		_half[s] = projectiles.get_solid_half_of(_id[s])
+		_centre[s] = shots.get_position_of(_id[s])
+		_radius[s] = shell_radius(shots.get_radius_of(_id[s]))
+		_half[s] = shots.get_solid_half_of(_id[s])
 		return true
-	var centre: Vector2 = _centre_of(_id[s], table, projectiles)
+	var centre: Vector2 = _centre_of(_id[s], table, shots)
 	if not centre.is_finite():
 		return false
 	_centre[s] = centre
@@ -469,7 +471,7 @@ func _shed(s: int, pool: MotesScript, kind: int) -> void:
 
 ## Where `actor`'s body is: its node's place (an Actor's raised by its body offset, the middle of its
 ## hurt circle), else its anchor; INF when it has neither.
-func _centre_of(actor: int, actor_table: ActorsScript, projectiles: ProjectileManagerScript) -> Vector2:
+func _centre_of(actor: int, actor_table: ActorsScript, shots: ShotView) -> Vector2:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table != null:
@@ -479,8 +481,8 @@ func _centre_of(actor: int, actor_table: ActorsScript, projectiles: ProjectileMa
 			return table.place_of(body) + body.body_offset
 		if node is Node2D:
 			return (node as Node2D).global_position
-	if projectiles != null:
-		return projectiles.get_anchor(actor)
+	if shots != null:
+		return shots.get_anchor(actor)
 	return Vector2.INF
 
 

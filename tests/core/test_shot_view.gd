@@ -344,3 +344,95 @@ func test_the_rows_go_with_the_copy_in_order() -> void:
 	mgr.attach_shot_view()
 	check(mgr.shot_view.draw_log == mgr.draw_log, "attached again: the manager's own log")
 	check(mgr.draw_log.rows == 3 and mgr.draw_log.slot[0] == first and mgr.draw_log.slot[2] == third, "with the rows not yet drawn first")
+
+
+## What the view answers of single shots (ASKED in its class doc), slot by slot and past both ends,
+## beside the manager's own answers: true when every one is the same.
+func _asks_as(view: ShotView, mgr: ManagerScript, what: String) -> bool:
+	var wrong: PackedStringArray = PackedStringArray()
+	if view.guarded_count() != mgr.guarded_count() or view.bounds() != mgr.bounds():
+		wrong.append("the guarded shots' count or the bounds")
+	for n in range(-1, mgr.guarded_count() + 2):
+		if view.guarded_slot(n) != mgr.guarded_slot(n):
+			wrong.append("guarded slot %d" % n)
+	for slot in range(-2, CAP + 2):
+		if view.is_alive(slot) != mgr.is_alive(slot) or view.get_shield_of(slot) != mgr.get_shield_of(slot) or view.get_seq_of(slot) != mgr.get_seq_of(slot) \
+				or view.get_tag_of(slot) != mgr.get_tag_of(slot) or view.get_actor_of(slot) != mgr.get_actor_of(slot) or view.get_position_of(slot) != mgr.get_position_of(slot) \
+				or view.get_radius_of(slot) != mgr.get_radius_of(slot) or view.get_solid_half_of(slot) != mgr.get_solid_half_of(slot) \
+				or view.get_look_of(slot) != mgr.get_look_of(slot) or view.get_core_of(slot) != mgr.get_core_of(slot):
+			wrong.append("slot %d" % slot)
+	for actor in range(-1, ManagerScript.ACTORS + 1):
+		if view.get_anchor(actor) != mgr.get_anchor(actor):
+			wrong.append("anchor %d" % actor)
+	if not wrong.is_empty():
+		print("%s: the view and the manager differ: %s" % [what, ", ".join(wrong.slice(0, 12))])
+	return wrong.is_empty()
+
+
+## Shielded shots (one a wall, one of an enemy), ended shots whose slots keep their numbers, an
+## anchor: the game `_asks_as` reads. Returns the wall's slot.
+func _guarded_game(mgr: ManagerScript, step: int) -> int:
+	_drive(_mgrs.find(mgr), step, false)
+	var wall: int = mgr.spawn(0, Vector2(300.0, 200.0 + step), Vector2.ZERO, 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 900 + step, ManagerScript.MOTION_STILL)
+	mgr.set_solid(wall, Vector2(0.6, 0.8), 4, 1.5)
+	mgr.set_shield(wall, 2 + step)
+	var bolt: int = mgr.spawn(ActorsScript.NONE if step % 2 == 0 else 2, Vector2(500.0, 400.0), Vector2(90.0, 10.0 * step), 3.0, 2.0 + step, ManagerScript.LAYER_PLAYER, 0, 950 + step)
+	mgr.set_shield(bolt, 1)
+	mgr.set_anchor(2 + step, Vector2(40.0 * step, 77.0))
+	return wall
+
+
+## Feel's questions about single shots (perf plan T4-10f): attached, each is the manager's answer
+## at once, with no `publish` (these readers step without the drawing); detached, each is the last
+## copy's while the manager plays on, its shots ended, its slots reused, its room laid anew.
+func test_the_view_answers_for_single_shots_as_the_manager_does() -> void:
+	var mgr: ManagerScript = _manager(false)
+	var view: ShotView = mgr.shot_view
+	check(_asks_as(view, mgr, "empty"), "an empty manager: the same")
+	for step in 4:
+		_guarded_game(mgr, step)
+		mgr.step(DT)
+		check(_asks_as(view, mgr, "attached, step %d" % step), "attached, every answer is the manager's at once (step %d)" % step)
+	check(view.guarded_count() >= 4, "shots guard (%d)" % view.guarded_count())
+	mgr.set_cap(CAP * 2)
+	mgr.set_bounds(ROOM.grow(64.0))
+	check(_asks_as(view, mgr, "a new cap") and view.get_seq_of(CAP + 1) == mgr.get_seq_of(CAP + 1) and view.bounds() == ROOM.grow(64.0), "a cap and bounds set anew are read through, with no publish")
+	mgr.set_cap(CAP)
+	# Detached: a twin plays the same game and stops; the detached one plays on with no copy.
+	_mgrs = []
+	var twin: ManagerScript = _manager(false)
+	mgr = _manager(false)
+	view = mgr.shot_view
+	var wall: int = -1
+	for step in 4:
+		_guarded_game(twin, step)
+		twin.step(DT)
+		wall = _guarded_game(mgr, step)
+		mgr.step(DT)
+	mgr.detach_shot_view()
+	check(_asks_as(view, twin, "detached") and _asks_as(view, mgr, "detached"), "detached, the copy holds the game as it is")
+	check(view.get_shield_of(wall) > 0 and view.get_solid_half_of(wall).length() > 1.0 and view.get_actor_of(wall) == 0, "a shielded wall among them")
+	var guarded: int = view.guarded_count()
+	for slot in mgr.get_high():
+		if mgr.is_alive(slot) and slot % 2 == 0:
+			mgr._kill(slot)
+		elif mgr.is_alive(slot):
+			mgr.set_shield(slot, 9)
+			mgr.set_look(slot, 1 << (ManagerScript.LOOK_GLINTS - 1))
+			mgr.set_core(slot, Color(0.2, 0.9, 1.0))
+	for wall_slot: int in mgr._solids:
+		(mgr._solids[wall_slot] as ManagerScript.Solid).stones = 9
+	for step in range(4, 9):
+		_guarded_game(mgr, step)
+		mgr.step(DT * 1.3)
+	mgr.set_anchor(2, Vector2(-5.0, -5.0))
+	mgr.clear_anchor(3)
+	mgr.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	check(mgr.guarded_count() != guarded and mgr.bounds() != twin.bounds(), "the manager played on (%d guard, %d in the copy)" % [mgr.guarded_count(), guarded])
+	check(not _asks_as(view, mgr, "(as it must) the copy against its manager"), "its manager answers otherwise now")
+	check(_asks_as(view, twin, "the copy against the game as it was"), "with no copy, every answer is still the copied game's")
+	view.copy_from(mgr)
+	check(_asks_as(view, mgr, "copied again"), "copied again, the manager's as it is now")
+	mgr.attach_shot_view()
+	_guarded_game(mgr, 9)
+	check(_asks_as(view, mgr, "attached again"), "attached again, the manager's own at once")

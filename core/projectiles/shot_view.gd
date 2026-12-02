@@ -28,17 +28,31 @@ extends RefCounted
 ##               (`tail_births_on`, `tail_births_cap`, `tail_thin_most`), told by the drawing just
 ##               before it (`ProjectileDraw._draw`).
 ##
+##     ASKED     what Feel asks of single shots, by the manager's names for them (`guarded_count`,
+##               `guarded_slot`, `is_alive`, `get_shield_of`, `get_seq_of`, `get_tag_of`,
+##               `get_actor_of`, `get_position_of`, `get_radius_of`, `get_solid_half_of`,
+##               `get_look_of`, `get_core_of`; a caster's anchor, `get_anchor`; the room's bounds,
+##               `bounds`; perf plan T4-10f): the shields' shells, a stream's and a cue's caster,
+##               the void round the room. Each answers as the manager does, from the arrays here.
+##               A number (`_cap`, the guarded shots' count, the bounds) is read through from the
+##               manager while attached, since `publish` is the drawing's call and these readers
+##               step without it; detached it is the last copy's, as the guarded shots' slots are
+##               (the shield's run of the manager's lists, never all of them).
+##
 ## `clear` and `set_cap` (never mid-fight) and a relink (a run's start, a snapshot restored) copy a
 ## detached view again at once, so the drawing never reads a slot past arrays that shrank; with a
 ## thread they are for the hand-over to call (T4-11). Not state (core/sim/README.md): the manager's
 ## DERIVED `shot_view`.
 
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
+const Walls := preload("res://core/projectiles/projectile_walls.gd")
 
 ## The simulation's arrays the drawing reads (see the class doc), by the manager's names.
 const SIM: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
 		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_body_meshes", &"_look_light_intensity", &"_look_light_reach",
-		&"_group", &"_group_count", &"_groups", &"_group_at"]
+		&"_group", &"_group_count", &"_groups", &"_group_at",
+		# What only the questions about single shots read (ASKED in the class doc).
+		&"_shield", &"_actor", &"_anchors"]
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
 const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
 		&"_tail_from", &"_tail_carry", &"_tail_n", &"_by_group", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing",
@@ -71,6 +85,17 @@ var _group: PackedInt32Array
 var _group_count: PackedInt32Array
 var _groups: PackedInt32Array
 var _group_at: PackedInt32Array
+var _shield: PackedInt32Array
+var _actor: PackedInt32Array
+var _anchors: PackedVector2Array
+## The guarded shots' slots (`guarded_slot`) and how many, as the last copy held them: read only
+## detached (attached, the manager's own list is asked).
+var _guarded: PackedInt32Array = PackedInt32Array()
+var _guarded_count: int = 0
+## The room's bounds as the last copy held them: read only detached.
+var _bounds: Rect2 = Rect2()
+## The manager this view is of (`link`): its numbers are read through while attached.
+var _pm: Manager = null
 ## The solid shots by slot (`ProjectileManager.Solid`): detached, a row of its own each, with what
 ## the drawing reads of it (`across`, `stones`, `gap`).
 var _solids: Dictionary = {}
@@ -114,6 +139,7 @@ var tail_thin_most: int = 0
 ## arrays may have been replaced (`ProjectileManager._link_jobs`). A detached view keeps its own
 ## and copies them again.
 func link(pm: Manager) -> void:
+	_pm = pm
 	for name: StringName in DRAWN:
 		set(name, pm.get(name))
 	if detached:
@@ -181,6 +207,13 @@ func copy_from(pm: Manager) -> void:
 		solid.gap = from.gap
 		_solids[slot] = solid
 	_take_numbers(pm)
+	_guarded_count = pm._member_count[Manager.B_SHIELD]
+	if _guarded.size() < _guarded_count:
+		_guarded.resize(_guarded_count)
+	var first: int = Manager.B_SHIELD * pm._cap
+	for n in _guarded_count:
+		_guarded[n] = pm._members[first + n]
+	_bounds = pm._bounds
 	draw_log.take_from(pm.draw_log)
 
 
@@ -201,3 +234,74 @@ func _take_numbers(pm: Manager) -> void:
 	_any_solid = pm._any_solid
 	_batch_total = pm._batch_total
 	_cap = pm._cap
+
+
+# --- What Feel asks of single shots (ASKED in the class doc), each as the manager answers it ---
+
+## The shots that guard now (`ProjectileManager.guarded_count`, `guarded_slot`): how many, and the
+## slot of the `n`th, in no order.
+func guarded_count() -> int:
+	return _guarded_count if detached else _pm._member_count[Manager.B_SHIELD]
+
+
+func guarded_slot(n: int) -> int:
+	if detached:
+		return _guarded[n] if n >= 0 and n < _guarded_count else -1
+	return _pm.guarded_slot(n)
+
+
+func is_alive(slot: int) -> bool:
+	return slot >= 0 and slot < (_cap if detached else _pm._cap) and _alive[slot] != 0
+
+
+## The shield charges the shot in `slot` has left (0 for an empty slot).
+func get_shield_of(slot: int) -> int:
+	return _shield[slot] if is_alive(slot) else 0
+
+
+## The sequence number of the shot in `slot` (kept after it ended; -1 for no slot).
+func get_seq_of(slot: int) -> int:
+	return _seq[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else -1
+
+
+## The tag of the shot in `slot` (kept after it ended; 0 for no slot).
+func get_tag_of(slot: int) -> int:
+	return _tag[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else 0
+
+
+## The actor whose shot the shot in `slot` is now (kept after it ended; -1 for no slot).
+func get_actor_of(slot: int) -> int:
+	return _actor[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else -1
+
+
+func get_position_of(slot: int) -> Vector2:
+	return _pos[slot] if is_alive(slot) else Vector2.INF
+
+
+func get_radius_of(slot: int) -> float:
+	return _radius[slot] if is_alive(slot) else 0.0
+
+
+## Half of a solid shot's row (`ProjectileManager.get_solid_half_of`), zero for any other shot.
+func get_solid_half_of(slot: int) -> Vector2:
+	if not is_alive(slot) or not _solids.has(slot):
+		return Vector2.ZERO
+	return Walls.solid_half(_solids[slot], _radius[slot])
+
+
+func get_look_of(slot: int) -> int:
+	return _look[slot] if is_alive(slot) else 0
+
+
+func get_core_of(slot: int) -> Color:
+	return _core[slot] if is_alive(slot) else Color.WHITE
+
+
+## Where the actor `caster`'s anchor is (`ProjectileManager.get_anchor`), `Vector2.INF` for none.
+func get_anchor(caster: int) -> Vector2:
+	return _anchors[caster] if caster >= 0 and caster < Manager.ACTORS else Vector2.INF
+
+
+## The room's bounds (`ProjectileManager.bounds`), in world pixels.
+func bounds() -> Rect2:
+	return _bounds if detached else _pm._bounds

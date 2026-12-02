@@ -98,10 +98,6 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://core/projectiles/draw_regions.gd": 10,
 	},
 	"shots": {
-		# The shields' shells: the guarded shots found each frame (`_take_shots`: `guarded_count`,
-		# `guarded_slot`, and each one's charges, seq, place, radius, solid half, actor, look and
-		# core) and followed (`_follow`), and a caster's anchor (`_centre_of`).
-		"res://gameplay/feel/barriers.gd": 17,
 		# `_ready` (the bolt texture, set once if none), `_read_hit_rows` (`hand_hits`, a no-op in
 		# the game: T4-10b) and the room's bounds for the split screen's void (`bounds`).
 		"res://gameplay/feel/feel.gd": 3,

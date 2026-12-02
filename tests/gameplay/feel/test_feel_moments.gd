@@ -219,3 +219,19 @@ func test_a_cue_of_a_moment_starts_its_stream_at_the_moments_anchor_and_asks_no_
 	feel.spectacle().play_stream_part(part, contexts[0])
 	check_equal(streams._last[0], at, "its stream starts at its caster's anchor as the view holds it")
 	shots.call(&"attach_shot_view")
+
+
+func test_a_seats_cast_moment_ends_with_its_cue() -> void:
+	var body := Node2D.new()
+	body.position = Vector2(50.0, 50.0)
+	root.add_child(body)
+	var cast_at := Vector2(50.0, 50.0)
+	feel._job_casts._on_spell_cast(0, &"blast", cast_at, Vector2.RIGHT, 0, body.get_instance_id(), cast_at, cast_at)
+	check_equal(feel._moment_caster, ActorsScript.NONE, "the cast's moment is over once its cue is played")
+	# The body walks on; a cue of the same actor played outside a moment reads where it is now.
+	body.position = Vector2(90.0, 50.0)
+	check(not feel._moment_place.is_finite(), "no place of the cast is kept")
+	check(feel._place_now(body) != cast_at, "a flash following the body sits from where it is, not where it cast")
+	feel.play_cue(&"blast", 0, body.position, Vector2.RIGHT, 10.0)
+	check(not feel._job_cues._cue_contexts[0].sent, "a cue played after the cast outside a moment is the frame's own")
+	body.free()

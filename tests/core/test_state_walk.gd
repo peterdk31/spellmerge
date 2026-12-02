@@ -326,11 +326,11 @@ class Signalled:
 	class Signals extends RefCounted:
 		signal rang(times: int)
 
-	const DERIVED: Array[StringName] = [&"signals"]
-	var signals: Signals = Signals.new()
+	const DERIVED: Array[StringName] = [&"_signals"]
+	var _signals: Signals = Signals.new()
 	var rang: Signal:
 		get:
-			return signals.rang
+			return _signals.rang
 	## Not one of Signals': a member like any other.
 	var stray: Signal
 	var kept: int = 1
@@ -343,7 +343,7 @@ class SignalledMore extends Signalled:
 func test_a_property_that_hands_a_signal_is_no_member() -> void:
 	check_equal(StateWalk.handed_signals(Signalled), PackedStringArray(["rang"]), "the signals of its Signals")
 	check_equal(StateWalk.handed_signals(SignalledMore), PackedStringArray(["rang"]), "and of the script it extends")
-	check_equal(StateWalk.declared(Signalled), PackedStringArray(["signals", "stray", "kept"]), "the property is not declared; the object and another Signal member are")
+	check_equal(StateWalk.declared(Signalled), PackedStringArray(["_signals", "stray", "kept"]), "the property is not declared; the object and another Signal member are")
 	check_equal(StateWalk.members(SignalledMore), PackedStringArray(["more", "stray", "kept"]), "nor is it state in a script that extends it")
 	var a := Signalled.new()
 	var heard: Array[int] = []

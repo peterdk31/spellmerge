@@ -92,7 +92,7 @@ const LISTS: Array[String] = ["DERIVED", "VIEW", "REFS", "SPARES", "BY_ACTOR", "
 ## The inner class of a simulation script that declares the script's own signals, and the member
 ## that holds its object (`handed_signals`).
 const SIGNALS: String = "Signals"
-const SIGNALS_MEMBER: StringName = &"signals"
+const SIGNALS_MEMBER: StringName = &"_signals"
 
 ## Each problem, as "path: what it holds; the fix".
 var problems: PackedStringArray = PackedStringArray()
@@ -284,9 +284,9 @@ static func declared(script: Script) -> PackedStringArray:
 
 ## The signals `script` (and the scripts it extends) keeps on an object of its own that is no Node:
 ## those its inner class `Signals` (SIGNALS) declares. A body's script hands each as a property of
-## the signal's name with a getter only (`var died: Signal: get: return signals.died`,
+## the signal's name with a getter only (`var died: Signal: get: return _signals.died`,
 ## gameplay/actor/README.md, "A body's own signals"), which is no member: nothing is stored, so it
-## is neither state nor listed. The object itself (`signals`, SIGNALS_MEMBER) is a member, listed
+## is neither state nor listed. The object itself (`_signals`, SIGNALS_MEMBER) is a member, listed
 ## DERIVED. Any other member typed `Signal` is a member like the rest (and a problem as state).
 ## `tests/core/test_state_declared.gd` holds each such property to that form.
 static func handed_signals(script: Script) -> PackedStringArray:

@@ -124,7 +124,8 @@ const CombatScript := preload("res://gameplay/combat/combat.gd")
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
 ## own signals"). Each is read through the property of its name below (`died.emit(...)`,
-## `died.connect(...)`), never by name on the node.
+## `died.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
 class Signals extends RefCounted:
 	## The actor died (`die`); `killer` is who landed the last hit (an event's player, or -1).
 	signal died(killer: int)
@@ -151,30 +152,30 @@ class Signals extends RefCounted:
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
 ## listener's connection is to that object.
-var signals: Signals = Signals.new()
+var _signals: Signals = Signals.new()
 var died: Signal:
 	get:
-		return signals.died
+		return _signals.died
 var damaged: Signal:
 	get:
-		return signals.damaged
+		return _signals.damaged
 var healed: Signal:
 	get:
-		return signals.healed
+		return _signals.healed
 var status_gained: Signal:
 	get:
-		return signals.status_gained
+		return _signals.status_gained
 var reacted: Signal:
 	get:
-		return signals.reacted
+		return _signals.reacted
 var touched: Signal:
 	get:
-		return signals.touched
+		return _signals.touched
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -1461,7 +1462,7 @@ func die(killer: int) -> void:
 		away.moving_on(onward)
 		TreeLater.remove(away)
 		TreeLater.add(onward, away)
-	died.emit(killer)
+	_signals.died.emit(killer)
 	# Freed at the frame's end either way; asked of TreeLater, so the tick's steps change no node.
 	TreeLater.free_node(self)
 

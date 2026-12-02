@@ -50,7 +50,8 @@ extends ActorComponent
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
 ## own signals"). Each is read through the property of its name below (`entered.emit(...)`,
-## `entered.connect(...)`), never by name on the node.
+## `entered.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
 class Signals extends RefCounted:
 	## The state the body is in now, entered by a trigger (not the one it starts in).
 	signal entered(state_id: StringName)
@@ -58,10 +59,10 @@ class Signals extends RefCounted:
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
 ## listener's connection is to that object.
-var signals: Signals = Signals.new()
+var _signals: Signals = Signals.new()
 var entered: Signal:
 	get:
-		return signals.entered
+		return _signals.entered
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -71,7 +72,7 @@ const MAX_DEPTH: int = 16
 
 ## Not state: how deep in moments the component is and how many states it entered, only read within
 ## one moment (scratch).
-const DERIVED: Array[StringName] = [&"signals", &"_depth", &"_entries", &"_leaving", &"_fizzled", &"_refusing"]
+const DERIVED: Array[StringName] = [&"_signals", &"_depth", &"_entries", &"_leaving", &"_fizzled", &"_refusing"]
 
 ## Its states (set before the body is ready: `PropBody.make`).
 @export var states: PropStates = null
@@ -315,7 +316,7 @@ func _enter(at: int, cast_bits: int) -> void:
 	var now: PropState = current()
 	if actor.events != null:
 		actor.events.prop_state_changed.emit(actor.id, now.state_id)
-	entered.emit(now.state_id)
+	_signals.entered.emit(now.state_id)
 	_moment(PropTrigger.When.ENTERED, &"", 0.0)
 	if now.gone and _entries == entries and not actor.is_dying():
 		actor.die(-1)

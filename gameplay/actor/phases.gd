@@ -26,21 +26,22 @@ extends ActorComponent
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
 ## own signals"). Each is read through the property of its name below (`started.emit(...)`,
-## `started.connect(...)`), never by name on the node.
+## `started.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
 class Signals extends RefCounted:
 	## A phase began: its index in the data's `phases`, and the phase.
 	signal started(index: int, phase: EnemyPhase)
 
 
 ## Not state: the object of its signals (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"signals"]
+const DERIVED: Array[StringName] = [&"_signals"]
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
 ## listener's connection is to that object.
-var signals: Signals = Signals.new()
+var _signals: Signals = Signals.new()
 var started: Signal:
 	get:
-		return signals.started
+		return _signals.started
 
 ## The phases, in order (from the data).
 var list: Array[EnemyPhase] = []
@@ -101,7 +102,7 @@ func begin(index: int) -> void:
 	if actor.controller != null:
 		actor.controller.phase_started(actor, phase)
 	_call_adds(index, phase)
-	started.emit(index, phase)
+	_signals.started.emit(index, phase)
 
 
 ## Which adds entry `entry` of phase `phase` is, for Flow's count of those alive (`adds_requested`).

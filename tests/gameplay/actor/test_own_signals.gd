@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A body's and its components' own signals are no Node's (perf plan T4-11, the signals' second
 ## half: docs/milestones/perf-t4-11-signals.md; gameplay/actor/README.md, "A body's own signals"):
-## each script keeps them on a small object of its own (`signals`, its inner class `Signals`) and
+## each script keeps them on a small object of its own (`_signals`, its inner class `Signals`) and
 ## hands each as a property of the signal's name, so a step may send and connect them on the tick's
 ## thread, which the engine refuses of a Node in the tree.
 ##

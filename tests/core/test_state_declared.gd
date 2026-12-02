@@ -93,7 +93,7 @@ func test_no_state_member_is_typed_as_something_it_cannot_save() -> void:
 
 
 ## A script's own signals kept on an object that is no Node (its inner class `Signals`,
-## gameplay/actor/README.md, "A body's own signals"): the object is the member `signals`, made with
+## gameplay/actor/README.md, "A body's own signals"): the object is the member `_signals`, made with
 ## the script's object and listed DERIVED; each signal has a property of its name that only hands it
 ## (a getter and nothing stored, which is why `StateWalk.declared` leaves it out); and the script
 ## declares no signal on its node beside them (one sent in a step would be refused on the tick's

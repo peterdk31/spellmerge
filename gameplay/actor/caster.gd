@@ -64,7 +64,8 @@ const WAIT_PRESSED: int = 1 << 9
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
 ## own signals"). Each is read through the property of its name below (`cast_done.emit(...)`,
-## `cast_done.connect(...)`), never by name on the node.
+## `cast_done.connect(...)`), never by name on the node; the script's own sends go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter).
 class Signals extends RefCounted:
 	## A staff was cast (`cast`): from `origin` along `direction` (`last_carrier_card(at)` names the carrier).
 	## Sent before `actor_cast`.
@@ -75,13 +76,13 @@ class Signals extends RefCounted:
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
 ## listener's connection is to that object.
-var signals: Signals = Signals.new()
+var _signals: Signals = Signals.new()
 var cast_done: Signal:
 	get:
-		return signals.cast_done
+		return _signals.cast_done
 var staff_built: Signal:
 	get:
-		return signals.staff_built
+		return _signals.staff_built
 
 ## How many staffs (1-4): a wizard has four, an enemy one.
 @export_range(1, 4) var staff_count: int = 1
@@ -108,7 +109,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"signals", &"_cache", &"_trials", &"_held_scratch"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -197,7 +198,7 @@ func attach() -> void:
 		for at in staff_count:
 			if not holds(at):
 				# An empty hand is announced too: its plan is empty (`plan_of`).
-				staff_built.emit(at)
+				_signals.staff_built.emit(at)
 				continue
 			var cards: Array[StringName] = []
 			if at < start_cards.size() and start_cards[at] is Array:
@@ -297,7 +298,7 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	_sigil_amounts[at] = amounts
 	if number >= 0 and holds(at):
 		# The corner panel's row shows its sigils (`plan_of`).
-		staff_built.emit(at)
+		_signals.staff_built.emit(at)
 
 
 ## The ids of the sigils hand `at`'s staff holds (none for a hand past its staffs).
@@ -442,7 +443,7 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	if spent == SpellsScript.REFUSED:
 		return false
 	_mana[at] = maxf(_mana[at] - spent, 0.0)
-	cast_done.emit(at, origin, direction)
+	_signals.cast_done.emit(at, origin, direction)
 	if actor.events != null:
 		actor.events.actor_cast.emit(actor.id, actor)
 	return true
@@ -703,7 +704,7 @@ func set_staff(at: int, cards: Array[StringName]) -> bool:
 	_cards[at] = row
 	_edited = true
 	_install(at)
-	staff_built.emit(at)
+	_signals.staff_built.emit(at)
 	return true
 
 
@@ -753,7 +754,7 @@ func empty_hand(at: int) -> float:
 	_install(at)
 	if current == at and holds(first_held()):
 		_show(first_held())
-	staff_built.emit(at)
+	_signals.staff_built.emit(at)
 	return kept
 
 
@@ -791,7 +792,7 @@ func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 		else:
 			_cards[at] = [] as Array[StringName]
 			_install(at)
-			staff_built.emit(at)
+			_signals.staff_built.emit(at)
 
 
 ## The next cast's mana (`Spells.next_cast_mana`): the cast a press would fire with the staff's
@@ -912,7 +913,7 @@ func rebuild() -> void:
 	for at in staff_count:
 		if holds(at):
 			_install(at)
-			staff_built.emit(at)
+			_signals.staff_built.emit(at)
 
 
 ## True when a cast of `compiled`'s cycle reads the card in `slot`.

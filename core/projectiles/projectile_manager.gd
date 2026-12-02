@@ -221,6 +221,7 @@ const BatchesScript := preload("res://core/projectiles/batches.gd")
 const DrawRegionsScript := preload("res://core/projectiles/draw_regions.gd")
 const NativeScript := preload("res://core/native/native.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const NativePoolScript := preload("res://core/projectiles/native_pool.gd")
 
 ## A shot with a non-zero tag ended; see "Ends" above.
 signal shot_ended(tag: int)
@@ -701,13 +702,13 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -1256,7 +1257,10 @@ var spark_birth_count: int = 0
 ## most the thinned groups lay together this frame (see TAIL_FRESH), the widest spacing a group's
 ## are laid at this frame (TAIL_SPACING, wider when a group asks for more than its share;
 ## `_group_spacing`), and what the last frame laid and asked for (births at
-## TAIL_SPACING; for the tests and the benchmarks).
+## TAIL_SPACING; for the tests and the benchmarks). All the frame's own, written and read by the
+## drawing alone (`ProjectileDraw.update_draw`, `_plan_groups`, `_lay_end` as it takes the steps'
+## rows; `set_tailless_pool`, a menu's): no step reads one, since no step takes the rows (perf plan
+## T4-11g), so nothing of them is told to the steps.
 var tail_births_on: bool = false
 var tail_births_cap: int = TAIL_BIRTHS
 var tail_thin_most: int = TAIL_BIRTHS
@@ -1351,7 +1355,9 @@ var _walk_skips: PackedInt32Array = PackedInt32Array()
 var _places_found: PackedByteArray = PackedByteArray()
 ## The threads the native kernel's loops run on: 0 for its own choice (the machine's cores less
 ## one; 1 on the web). This machine's, never a run's: the kernel gives the same bits on one thread
-## or many (shot scale H5, rule T2), and tests compare the two.
+## or many (shot scale H5, rule T2), and tests compare the two. The kernel's one number that both a
+## step's loops and the drawing's read, so it is set only between ticks (tests and benchmarks do;
+## no menu sets it): a setting that did would be applied at a tick's open (perf plan T4-11g).
 var native_threads: int = 0:
 	set = set_native_threads
 ## The first shot the hit pass left untested (the budget ran out), and how many targets the native
@@ -1380,6 +1386,11 @@ var _batch_nodes_due: bool = false
 ## The card bodies whose look was set (`set_body_ground`, `set_body_shape`) since the batch nodes last caught up: their
 ## nodes' z and merging set again. Drawn only.
 var _restyle_bodies: PackedInt32Array = PackedInt32Array()
+## The card bodies' looks asked in a tick's steps (`set_body_shape`, `set_body_ground`), each a row
+## of `ProjectileBatches.ASK_*`, its body and its two values, in the order asked: the steps' to add
+## to, the close's to put in place and forget (`ProjectileBatches.fit_drawing`, perf plan T4-11g).
+## Empty between ticks, so not state.
+var _body_asks: Array[Array] = []
 
 
 func _init() -> void:
@@ -1473,6 +1484,8 @@ func set_native(on: bool) -> void:
 	_kernel_near = kernel.has_method(&"targets_near")
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	set_native_threads(native_threads)
+	# The module's pool of threads is made here, by the main thread, before any loop is wide.
+	NativePoolScript.make()
 
 
 ## The threads the native kernel's loops run on now (0 without the kernel).
@@ -1526,13 +1539,26 @@ func _ready() -> void:
 	_job_batches._fit_draw_bounds()
 
 
-## The batch nodes are behind a card body numbered, its look or the art: brought up to date at once
-## outside the tick's steps, else at the drawing's start (`update_draw`), so the steps touch no node
-## (perf plan change 4, T4-5; `ProjectileBatchNodes`).
+## The drawing is behind a card body numbered, its look or the art: brought up to date at once
+## outside the tick's steps, else at the tick's close (`hand_views`), so the steps touch no node
+## (perf plan change 4, T4-5; `ProjectileBatchNodes`) and resize no array the frame draws by
+## (T4-11g).
 func _batch_nodes_changed() -> void:
 	_batch_nodes_due = true
 	if not TreeLater.holding:
-		_batch_nodes.catch_up()
+		_catch_up_batches()
+
+
+## The drawing's side of the card bodies brought up to date, when it is behind (`_batch_nodes_due`):
+## the drawing's arrays and the looks asked (`ProjectileBatches.fit_drawing`), then the batch nodes
+## (`ProjectileBatchNodes.catch_up`, once the manager is ready). The main thread's, outside the
+## steps: where a body is numbered outside them, at a tick's close, and at the start of a drawing
+## that shares the manager's arrays (a step by hand under the steps' flag, with no close).
+func _catch_up_batches() -> void:
+	if not _batch_nodes_due:
+		return
+	_job_batches.fit_drawing()
+	_batch_nodes.catch_up()
 
 
 ## See `ProjectileBatches.register_body`.
@@ -2756,10 +2782,10 @@ func step(delta: float) -> void:
 	# The tick's first step: its rows begin (the last ticks' are the view's table's by now, where a
 	# reader keeps them until it reads them).
 	hit_table.begin_tick()
-	if draw_log.rows >= ShotDrawLog.MOST_HELD and not shot_view.detached:
-		# No frame took them (a headless run, a storm of ticks in one frame): the step does, so they
-		# never pile up (`ShotDrawLog`: only while the tick shares the drawing's thread; a detached
-		# view takes them with its copy, and the step leaves the drawing's state alone).
+	if draw_log.rows >= ShotDrawLog.MOST_HELD and not shot_view.detached and not TreeLater.holding:
+		# A step by hand, with no Tick and no frame (a test, a benchmark): its caller's thread is the
+		# drawing's, and nothing else would take the rows, so the step does past the log's most. Never
+		# in a tick's steps (perf plan T4-11g): there the close takes them (`hand_views`).
 		_job_draw.take_log()
 	_job_targets._refresh_targets()
 	at = _profiled(PROF_REFRESH, at)
@@ -3852,10 +3878,17 @@ func _send_hit(caster: int, node: Variant, at: Vector2, heading: Vector2, tag: i
 
 ## A tick's end (`SimArea.hands_views`): what the views read of the manager is handed over, the hit
 ## table's rows (`hand_hits`) and the room grid's live answers (`RoomGrid.hand_view`, perf plan
-## T4-10f).
+## T4-10f). Then the drawing's side of what the steps left for it (perf plan T4-11g), the main
+## thread's work with the tick parked: the card bodies numbered and the looks asked in the steps
+## (`_catch_up_batches`), and the rows the steps told the drawing, taken past the log's most
+## (`ShotDrawLog.MOST_HELD`: no frame took them, a headless run or a storm of ticks in one frame),
+## so they never pile up and no step does the drawing's work.
 func hand_views() -> void:
 	hand_hits()
 	_room_grid.hand_view()
+	_catch_up_batches()
+	if shot_view.draw_log.rows >= ShotDrawLog.MOST_HELD:
+		_job_draw.take_log()
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

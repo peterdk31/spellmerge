@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out"]
+const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out", &"_body_asks"]
 
 var pm: Manager = null
 var _nodes: Array[MultiMeshInstance2D]
@@ -22,6 +22,11 @@ var _body_shapes: Dictionary
 var _body_ground: Dictionary
 var _merges: Dictionary
 var _draw_out: PackedInt32Array
+var _body_asks: Array[Array]
+
+## A row of `_body_asks`: a look shape asked (`set_body_shape`) or how a body lies (`set_body_ground`).
+const ASK_SHAPE: int = 0
+const ASK_GROUND: int = 1
 
 
 ## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
@@ -34,12 +39,16 @@ func link(manager: Manager) -> void:
 
 
 ## The body number (from 1) of a card's own shader drawing `mesh` (MESH_QUAD for still shots,
-## MESH_HEAD for flying or orbiting ones), numbered the first time the pair is asked for: a pair of
-## batches is made with them (`batches_grown` says so; a view asks `ShotView.batch_count`), and the shader is handed to the shader warm-up
-## (`ShaderWarmup.want`, drawn as a batch), so it is compiled before the first room when it is
-## asked for before then (Spells numbers every carrier card's when it starts). The same shader under
-## the other mesh is another body. 0 for none, and for one past MOST_BODIES (an error names it; its
-## shots are drawn by their motion's plain batch).
+## MESH_HEAD for flying or orbiting ones), numbered the first time the pair is asked for. The same
+## shader under the other mesh is another body. 0 for none, and for one past MOST_BODIES (an error
+## names it; its shots are drawn by their motion's plain batch).
+##
+## Numbering is all the simulation's side does (the shader, its mesh, the batches' count: what a
+## shot's `_body` means). The drawing's side of a new body is `fit_drawing`'s and the batch nodes'
+## (`ProjectileManager._catch_up_batches`): at once outside the tick's steps, so Spells' numbering of
+## every carrier card's as it starts has the batches made and the shaders warmed before the first
+## room; for a body numbered in a step (a launch of a card the start did not know) at the tick's
+## close, so a step never resizes an array the frame draws by (perf plan T4-11g).
 func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 	if shader == null:
 		return 0
@@ -49,23 +58,42 @@ func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 	if _body_shaders.size() >= Manager.MOST_BODIES:
 		push_error("Projectiles: no batch left for the shot shader %s (MOST_BODIES is %d); its shots are drawn plain" % [shader.resource_path, Manager.MOST_BODIES])
 		return 0
-	if not _body_shaders.has(shader):
-		Manager.ShaderWarmupScript.want(shader, Manager.ShaderWarmupScript.BATCH)
 	_body_shaders.append(shader)
 	_body_meshes.append(Manager.MESH_HEAD if mesh == Manager.MESH_HEAD else Manager.MESH_QUAD)
 	var body: int = _body_shaders.size()
 	pm._batch_total = Manager.BATCH_BODY_FIRST + 2 * body
-	_rooms.resize(pm._batch_total)
-	_batch_counts.resize(pm._batch_total)
-	_draw_out.resize(Manager.DRAW_OUT_FIRST + pm._batch_total)
-	while _buffers.size() < pm._batch_total:
-		_buffers.append(PackedFloat32Array())
-	if _mirrors.size() < pm._batch_total:
-		_mirrors.resize(pm._batch_total)
-	# Its pair of batch nodes is the view's to make (`ProjectileBatchNodes`, perf plan change 4).
 	pm._batch_nodes_changed()
-	pm.batches_grown.emit(pm._batch_total)
 	return body
+
+
+## The drawing's side of the card bodies as the simulation's side has them now (the frame's, never a
+## step's: `ProjectileManager._catch_up_batches`): the looks asked in the steps since (`_body_asks`)
+## put in place, and for the bodies numbered since, room in the drawing's arrays for their pair of
+## batches (`batches_grown` says so; a view asks `ShotView.batch_count`) and each one's shader
+## handed to the shader warm-up (`ShaderWarmup.want`, drawn as a batch), so it is compiled before
+## the first room when it is numbered before then. Nothing when nothing changed.
+func fit_drawing() -> void:
+	if not _body_asks.is_empty():
+		for ask: Array in _body_asks:
+			if ask[0] == ASK_SHAPE:
+				_shape_body(ask[1], ask[2], ask[3])
+			else:
+				_ground_body(ask[1], ask[2], ask[3])
+		_body_asks.clear()
+	var total: int = pm._batch_total
+	if _rooms.size() >= total and _draw_out.size() >= Manager.DRAW_OUT_FIRST + total:
+		return
+	_rooms.resize(total)
+	_batch_counts.resize(total)
+	_draw_out.resize(Manager.DRAW_OUT_FIRST + total)
+	while _buffers.size() < total:
+		_buffers.append(PackedFloat32Array())
+	if _mirrors.size() < total:
+		_mirrors.resize(total)
+	# Asking twice is the same as once: the bodies fitted before are passed over.
+	for shader: Shader in _body_shaders:
+		Manager.ShaderWarmupScript.want(shader, Manager.ShaderWarmupScript.BATCH)
+	pm.batches_grown.emit(total)
 
 
 ## The body number (from 1) of a card's own shader drawing `mesh`, if it was numbered
@@ -84,25 +112,45 @@ func body_of(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 ## uniforms `look_shape` and `look_clock`, so the shader draws its look by the card's numbers and
 ## whoever gives off its motes (`still_motes.gd`, from the card's `CardLook`) reads the same ones.
 ## Spells sets them as it numbers the card's body. A body is its shader, so the cards sharing one
-## must share these (test_card_looks checks the cards do).
+## must share these (test_card_looks checks the cards do). The drawing's alone (no step reads a
+## body's look): asked in a tick's steps it is kept (`_body_asks`) and put in place at the close
+## (`fit_drawing`, perf plan T4-11g), else at once.
 func set_body_shape(body: int, shape: Vector2, clock: Vector2) -> void:
 	if body < 1 or body > _body_shaders.size():
 		return
+	if TreeLater.held():
+		_body_asks.append([ASK_SHAPE, body, shape, clock])
+		pm._batch_nodes_due = true
+		return
+	_shape_body(body, shape, clock)
+	pm._batch_nodes_changed()
+
+
+func _shape_body(body: int, shape: Vector2, clock: Vector2) -> void:
 	_body_shapes[body] = [shape, clock]
 	# Handed to its batches' shaders by the view (`ProjectileBatchNodes.restyle_body`).
 	if not pm._restyle_bodies.has(body):
 		pm._restyle_bodies.append(body)
-	pm._batch_nodes_changed()
 
 
 ## How card body `body` lies (`CarrierCard.look_on_floor`, `look_merges`): `on_floor` draws its
 ## batches at FLOOR_DRAW_Z, under every body, instead of over everyone as a shot; with `merges` its
 ## shader is told every shot of the body drawn each frame (`StillMerge`), so it draws the ones that
 ## overlap as one. Spells sets it as it numbers the card's body; a body is its shader, so the cards
-## sharing one must agree (test_card_looks checks the cards do).
+## sharing one must agree (test_card_looks checks the cards do). The drawing's alone, kept in a
+## tick's steps as `set_body_shape`'s is.
 func set_body_ground(body: int, on_floor: bool, merges: bool) -> void:
 	if body < 1 or body > _body_shaders.size():
 		return
+	if TreeLater.held():
+		_body_asks.append([ASK_GROUND, body, on_floor, merges])
+		pm._batch_nodes_due = true
+		return
+	_ground_body(body, on_floor, merges)
+	pm._batch_nodes_changed()
+
+
+func _ground_body(body: int, on_floor: bool, merges: bool) -> void:
 	var ground: int = (Manager.GROUND_FLOOR if on_floor else 0) | (Manager.GROUND_MERGES if merges else 0)
 	if ground == 0:
 		_body_ground.erase(body)
@@ -115,7 +163,6 @@ func set_body_ground(body: int, on_floor: bool, merges: bool) -> void:
 	# Its batches' z and merging are the view's to set (`ProjectileBatchNodes.restyle_body`).
 	if not pm._restyle_bodies.has(body):
 		pm._restyle_bodies.append(body)
-	pm._batch_nodes_changed()
 
 
 ## Tells both batches of each merging body of the body's shots drawn this frame, in one list

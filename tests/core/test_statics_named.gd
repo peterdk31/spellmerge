@@ -27,7 +27,7 @@ extends "res://tests/support/suite.gd"
 ## **What no test checks:** that a TICK or FRAME static's kind is true. The kind is what was read
 ## in the code as it was named (who calls the functions that write it); a new static fails here
 ## until its author has traced the same. A frame's static still written in a step today (a look
-## set up or stepped there, a batch made for a body registered there) is in OWED with the step of
+## set up or stepped there) is in OWED with the step of
 ## the plan that moves it.
 
 const SimSource := preload("res://tests/support/sim_source.gd")
@@ -86,9 +86,10 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/session_rules.gd:_machine": [FRAME, "this machine's settings: the menus', and copied by Frames at a run's start, on the main thread (`Tick.begin_run`)"],
 	# core/
 	"res://core/actors/actors.gd:node_places_read": [TICK, "counted by the simulation's read of a plain node's place (`node_place`)"],
-	"res://core/projectiles/projectile_manager.gd:_head_mesh": [FRAME, "the shots' mesh, made with the first batch node (`ProjectileBatches.head_mesh`)"],
+	"res://core/projectiles/projectile_manager.gd:_head_mesh": [FRAME, "the shots' mesh, made with the first batch node as a manager is ready (`ProjectileBatchNodes.make_first`); a body's batch nodes are made outside the steps (`ProjectileManager._catch_up_batches`)"],
+	"res://core/projectiles/native_pool.gd:pool_made": [BEFORE, "the native module's pool of threads, made by the main thread as the first manager takes its kernel (`ProjectileManager.set_native`)", ["make"]],
 	"res://core/projectiles/shader_warmup.gd:warmed": [FRAME, "the loading screen's"],
-	"res://core/projectiles/shader_warmup.gd:_wanted": [FRAME, "`want`: an area's set-up, a batch made"],
+	"res://core/projectiles/shader_warmup.gd:_wanted": [FRAME, "`want`: an area's set-up, a card body's batches fitted outside the steps (`ProjectileBatches.fit_drawing`)"],
 	"res://core/projectiles/shader_warmup.gd:_wanted_how": [FRAME, "as `_wanted`"],
 	"res://core/projectiles/wall_slide.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads; a test's switch", ["use_native"]],
 	"res://core/spells/card_look.gd:PLAIN": [BEFORE, "a constant look, made as the script loads", []],
@@ -129,9 +130,6 @@ const FULL_AT_BOOT: Array[String] = [
 ## off the tick's thread (docs/milestones/perf-t4-11.md). Until then they are filled by both sides;
 ## nothing in the game runs the steps on a thread before T4-11j.
 const OWED: Dictionary[String, String] = {
-	"res://core/projectiles/projectile_manager.gd:_head_mesh": "T4-11g: a batch node made for a body registered in a step (`register_body`)",
-	"res://core/projectiles/shader_warmup.gd:_wanted": "T4-11g: a batch made in a step wants its shader (`ProjectileBatches`)",
-	"res://core/projectiles/shader_warmup.gd:_wanted_how": "T4-11g: as `_wanted`",
 	"res://core/spells/infusion_table.gd:published": "T4-11e: `InfusionTable.publish` called in a step (the plan's list)",
 	"res://core/spells/infusion_table.gd:published_version": "T4-11e: as `published`",
 	"res://gameplay/actor/elite_look.gd:_rings": "T4-11e: a look a step steps itself (a decoy's `tick_step`)",

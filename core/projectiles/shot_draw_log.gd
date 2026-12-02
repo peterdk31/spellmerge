@@ -19,11 +19,12 @@ extends RefCounted
 ##
 ## Sized once: `FIRST_ROWS` rows to start, doubled when more wait, never shrunk. A frame that never
 ## comes (a headless run), or a storm of ticks between two frames, is bounded by the manager: past
-## MOST_HELD rows its step takes them itself (`ProjectileManager.step`), which is the drawing's work
-## done in the steps: only while the tick shares the drawing's thread. With a thread of its own the
-## log is handed over with the view's copy instead: a detached `ShotView` takes the rows with each
-## copy (`take_from`) and the drawing reads the view's (the step leaves them then; perf plan T4-11). `clear` (the shots removed,
-## `ProjectileManager.clear`, never mid-fight) forgets the rows with them. Not state (core/sim/README.md): the manager's DERIVED `draw_log`.
+## MOST_HELD rows the tick's close takes them (`ProjectileManager.hand_views`, the main thread's:
+## the drawing's work, never done in a tick's step, perf plan T4-11g), from the view's log: the
+## manager's own while attached, the rows a detached `ShotView` took with its copies (`take_from`).
+## A step by hand with no Tick (a test, a benchmark) takes them itself past the most, on its
+## caller's thread. `clear` (the shots removed, `ProjectileManager.clear`, never mid-fight) forgets
+## the rows with them. Not state (core/sim/README.md): the manager's DERIVED `draw_log`.
 
 const FIRST_ROWS: int = 256
 ## The most rows that wait for a frame (see the class doc).

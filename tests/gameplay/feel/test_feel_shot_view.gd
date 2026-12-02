@@ -12,6 +12,7 @@ const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
 
 const STEP: float = 1.0 / 60.0
 const AT: Vector2 = Vector2(100.0, 60.0)
@@ -153,3 +154,58 @@ func test_the_void_is_laid_round_the_copys_bounds() -> void:
 	_shots.shot_view.copy_from(_shots)
 	_frames(1)
 	check(_feel.split_screen.void_bounds == BOUNDS.grow(500.0) and _feel._void._rect.encloses(BOUNDS.grow(500.0)), "copied, the bounds as they are now")
+
+
+## Feel with a spell runtime that has numbered no card body yet.
+func _spells() -> SpellRuntime:
+	var spells := own(SpellsScript.new()) as SpellRuntime
+	spells.registry = _feel.registry
+	spells.projectiles = _shots
+	_feel.spectacle().attach(_shots, spells)
+	return spells
+
+
+## The still cards' bodies whose shots give off motes (gameplay/feel/still_motes.gd) are found and
+## watched by the view's bodies, in the frame that finds the view's batches grown: a body numbered
+## in the manager is watched from the frame after, and detached, from the frame after the copy.
+func test_a_card_body_numbered_later_is_watched_once_the_view_holds_it() -> void:
+	var spells: SpellRuntime = _spells()
+	var still: Object = _feel.spectacle().still_motes
+	var shader: Shader = spells.look_of(spells.still_mote_cards()[0], Carrier.LOOK_STILL).shader
+	check(shader != null and _shots.body_of(shader) == 0 and _shots.shot_view.body_of(shader) == 0, "a still card's body, not numbered yet")
+	_frames(1)
+	spells.register_bodies()
+	var body: int = _shots.body_of(shader)
+	check(body > 0 and _shots.shot_view.body_of(shader) == body and not still.watches(body), "numbered: the view knows it at once (attached), nobody watches it yet")
+	_frames(1)
+	check(still.watches(body) and _shots.shot_view.body_watched(body), "the next frame finds the batches grown and watches it")
+	# Detached: a body the copy does not hold is not found, and nothing of the manager is asked.
+	_shots.detach_shot_view()
+	var late := Shader.new()
+	late.code = "shader_type canvas_item;\n// a still card numbered late\n"
+	var late_body: int = _shots.register_body(late, ProjectilesScript.MESH_QUAD)
+	var batches: int = _shots.shot_view.batch_count()
+	_frames(2)
+	check(_shots.shot_view.body_of(late) == 0 and _shots.shot_view.batch_count() == batches and _shots.batch_count() == batches + 2, "numbered in the manager, with no copy the view does not hold it")
+	_shots.shot_view.watch_body(late_body, true)
+	check(not _shots.shot_view.body_watched(late_body), "nor can the frame watch a body the copy does not hold")
+	_shots.shot_view.copy_from(_shots)
+	check(_shots.shot_view.body_of(late) == late_body and still.watches(body), "copied, the view holds it, and the bodies watched before still are")
+	_shots.shot_view.watch_body(late_body, true)
+	check(_shots.shot_view.body_watched(late_body), "and the frame can watch it")
+	_frames(1)
+	check_equal(_feel.spectacle()._batches_watched, batches + 2, "the next frame finds the batches grown and looks the still cards' bodies up again")
+
+
+## The shots' art is the view's (this machine's look): Feel sets its preset's where none is set,
+## and the batch nodes take it at once.
+func test_the_shots_art_is_the_views() -> void:
+	check(_shots.shot_view.texture == _feel.preset.bolt_texture and not ("texture" in _shots), "Feel's preset's bolt, held by the view")
+	var art := PlaceholderTexture2D.new()
+	root.add_child(_shots)
+	check(_shots._draw_node.texture == _feel.preset.bolt_texture, "the batch nodes made after take the art set before")
+	_shots.shot_view.texture = art
+	check(_shots._draw_node.texture == art and _shots._still_node.texture == art, "the batch nodes take the art as it is set")
+	_shots.detach_shot_view()
+	_shots.shot_view.copy_from(_shots)
+	check(_shots.shot_view.texture == art, "a detach and a copy leave it: it is the frame's")

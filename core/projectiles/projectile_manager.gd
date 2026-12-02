@@ -684,7 +684,7 @@ const GROUND_MERGES: int = 2
 ## There are more draw batches now (`register_body` numbered a card body): `count` in all. Whoever
 ## mirrors the batches (Feel's spell light) adds theirs for the new ones.
 signal batches_grown(count: int)
-## The still shots of a watched card body's batch (`watch_body`) were drawn this frame: `view` says
+## The still shots of a watched card body's batch (`ShotView.watch_body`) were drawn this frame: `view` says
 ## where each is, its size, colours and still clock (read from the rows by `row_*`), read now and not
 ## kept (it is the manager's, and lets the rows go as soon as this returns). Feel gives off a still card's motes from where its shots are
 ## drawn (`gameplay/feel/still_motes.gd`): view only, nothing the simulation reads.
@@ -706,19 +706,13 @@ const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"texture", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
 ## only write what is drawn.
 const RUN_KEEPS: Array[StringName] = [&"_cap", &"work_per_step"]
 
-## The art of the hat-ramp batches. Since staffs B6a the shader builds every shot (runes
-## and orbit shots too) and never reads it; only the sprite path of Feel's lone flashes does.
-var texture: Texture2D = null:
-	set(value):
-		texture = value
-		_batch_nodes_changed()
 var events: EventsScript = null
 ## How many projectiles were dropped because the cap was full, since start.
 var dropped: int = 0
@@ -1111,7 +1105,7 @@ var _mirrors: Array[MultiMesh] = []
 ## are written in place).
 var _light_rows: Array[PackedFloat32Array] = []
 var _light_counts: PackedInt32Array = PackedInt32Array()
-## The view of each watched batch's still shots (`watch_body`, `still_shots_drawn`), by batch: null
+## The view of each watched batch's still shots (`ShotView.watch_body`, `still_shots_drawn`), by batch: null
 ## for one not watched.
 var _still_views: Array[StillShotView] = []
 ## While the room grid has places (a biome), each batch's rows drawn by the room they are in, a
@@ -1605,7 +1599,7 @@ static func batch_on_enemy_layer(batch: int) -> bool:
 	return batch == BATCH_ENEMY or batch == BATCH_ENEMY_STILL
 
 
-## True for a batch given the shot art (`texture`): the hat ramps' bolts and runes.
+## True for a batch given the shot art (`ShotView.texture`): the hat ramps' bolts and runes.
 static func batch_textured(batch: int) -> bool:
 	return batch == BATCH_BOLT or batch == BATCH_STILL
 
@@ -1634,17 +1628,6 @@ static func body_batch(body: int, enemy: bool) -> int:
 ## See `ProjectileBatches.mirror_batch`.
 func mirror_batch(batch: int, multimesh: MultiMesh) -> void:
 	_job_batches.mirror_batch(batch, multimesh)
-
-
-## See `ProjectileBatches.watch_body`.
-func watch_body(body: int, on: bool) -> void:
-	_job_batches.watch_body(body, on)
-
-
-## True while card body `body`'s still shots are handed out (`watch_body`).
-func body_watched(body: int) -> bool:
-	var batch: int = body_batch(body, false)
-	return body >= 1 and batch < _still_views.size() and _still_views[batch] != null
 
 
 ## Batch `batch`'s rows drawn this frame and how many (while `ShotView.light_rows_wanted`; none before the

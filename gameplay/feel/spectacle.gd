@@ -130,6 +130,8 @@ var jets: JetsScript = JetsScript.new(_play_motes_part)
 ## The motes still carriers' shots give off while they stand (`still_motes.gd`: a wall's stream, a
 ## pool's rising motes), from the rows the projectile manager draws them by.
 var still_motes: StillMotesScript = StillMotesScript.new()
+## The batches the manager's view had as the still cards' bodies were last watched (`_watch_still_bodies`).
+var _batches_watched: int = 0
 
 ## The motes, and how many they hold (`MoteCap.default_cap()` until the setting changes it). They
 ## always exist (S3: every particle is a mote; the smallest "Particles" stop is a Minimal ring).
@@ -354,14 +356,12 @@ func _ready() -> void:
 func attach(manager: ProjectileManagerScript, runtime: Object = null) -> void:
 	if projectiles != null and projectiles != manager and projectiles.still_shots_drawn.is_connected(_on_still_shots_drawn):
 		projectiles.still_shots_drawn.disconnect(_on_still_shots_drawn)
-		projectiles.batches_grown.disconnect(_on_batches_grown)
 	projectiles = manager
 	spells = runtime
 	_make_light(spell_light)
-	still_motes.attach(manager, runtime as SpellRuntime)
+	_watch_still_bodies()
 	if manager != null and not manager.still_shots_drawn.is_connected(_on_still_shots_drawn):
 		manager.still_shots_drawn.connect(_on_still_shots_drawn)
-		manager.batches_grown.connect(_on_batches_grown)
 
 
 ## A shot or a beam struck a wall (no target): a card's still shots there part their streams for
@@ -383,9 +383,14 @@ func _on_still_shots_drawn(view: StillShotView) -> void:
 	still_motes.give_off(view, pool if motes_on() else null)
 
 
-## The manager numbered a card body: watch the still cards' bodies again (a body keeps its number).
-func _on_batches_grown(_count: int) -> void:
-	still_motes.attach(projectiles, spells as SpellRuntime)
+## The still cards' bodies watched (`still_motes.gd`), by the bodies the manager's view knows now:
+## as the manager is known, and again in the frame that finds the view's batches grown (`step`: a
+## card body numbered since, in a step or outside; a body keeps its number). Asked of the view each
+## frame, where it heard the manager's `batches_grown` as a body was numbered (perf plan T4-10f).
+func _watch_still_bodies() -> void:
+	var shots: ShotView = projectiles.shot_view if projectiles != null else null
+	_batches_watched = shots.batch_count() if shots != null else 0
+	still_motes.attach(shots, spells as SpellRuntime)
 
 
 ## Once a frame, at Feel's clock `now`, before anything reads them: the world's stirs (atmosphere E)
@@ -412,6 +417,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 	_clock = now
 	_fade_layers(delta)
 	cards.new_frame()
+	if projectiles != null and projectiles.shot_view.batch_count() != _batches_watched:
+		_watch_still_bodies()
 	_trail_motes()
 	streams.step(now, projectiles.shot_view if projectiles != null else null, births, motes_on())
 	# A jet throws through the motes player, so it pours only while motes are thrown.

@@ -184,26 +184,6 @@ func mirror_batch(batch: int, multimesh: MultiMesh) -> void:
 		multimesh.visible_instance_count = 0
 
 
-## Hand out card body `body`'s still shots each frame its batches draw any (`still_shots_drawn`,
-## a `StillShotView` per batch of its pair), or stop with `on` false. Only a still body's (MESH_QUAD)
-## shots are read; a frame costs nothing more for a body nobody watches.
-func watch_body(body: int, on: bool) -> void:
-	if body < 1 or body > _body_shaders.size() or _body_meshes[body - 1] != Manager.MESH_QUAD:
-		return
-	for enemy: bool in [false, true]:
-		var batch: int = Manager.body_batch(body, enemy)
-		if _still_views.size() <= batch:
-			_still_views.resize(batch + 1)
-		var view: StillShotView = null
-		if on:
-			view = _still_views[batch] if _still_views[batch] != null else StillShotView.new()
-			view.body = body
-			view.enemy = enemy
-		_still_views[batch] = view
-
-
-
-
 ## The mesh a shot is drawn as (`shot_head.gdshader`, PARTICLES ARE GEOMETRY there): small
 ## quads, each told in its UV which quad kind (HEAD_Q_*) it is, in HEAD_QUAD_KINDS' order (the
 ## light first, then the core). The shader places each quad round the head, or folds it away; a

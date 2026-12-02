@@ -1212,8 +1212,9 @@ func _ready() -> void:
 	_job_beams._warm_card_looks()
 	if _portal_look != null and spells is SpellRuntime:
 		_portal_look.use_shaders((spells as SpellRuntime).look_shaders(Carrier.LOOK_PORTAL))
-	if projectiles != null and projectiles.texture == null:
-		projectiles.texture = preset.bolt_texture
+	# The shots' art is this machine's look, on the manager's view (perf plan T4-10f).
+	if projectiles != null and projectiles.shot_view.texture == null:
+		projectiles.shot_view.texture = preset.bolt_texture
 	_spectacle.attach(projectiles, spells)
 	# Feel reads the view's hit table once a drawn frame (perf plan H2, T4-10b): the ticks' rows are
 	# handed to it from now on.

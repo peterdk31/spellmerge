@@ -51,8 +51,9 @@ const PLACES: Array[String] = ["places", "place_rect", "place_at", "whole_places
 ## The manager's members that are no read of its shots: its views, its grid (counted by member), its
 ## services.
 const MANAGER_OPEN: Array[String] = ["shot_view", "hit_view", "grid", "events", "has_method"]
-## The manager's functions that write (a body numbered, a body's rows asked for).
-const WRITERS: Array[String] = ["watch_body", "body_of"]
+## The manager's functions that write what a step reads or the drawing draws by (a body numbered,
+## a batch mirrored, the tails' pool).
+const WRITERS: Array[String] = ["register_body", "mirror_batch", "set_tailless_pool"]
 ## The other areas of the simulation, by their autoloads' names: no view names one.
 const AREAS: Array[String] = ["Flow", "Cover", "Items", "Rewards", "Coop", "Entities", "Run", "Difficulty"]
 
@@ -98,9 +99,11 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://core/projectiles/draw_regions.gd": 10,
 	},
 	"shots": {
-		# `_ready` (the bolt texture, set once if none) and `_read_hit_rows` (`hand_hits`, a no-op
-		# in the game: T4-10b).
-		"res://gameplay/feel/feel.gd": 2,
+		# `_read_hit_rows` (`hand_hits`): the rows written outside a tick handed to the view's table
+		# before it is read (a manager no Tick steps, a test's rows written by hand, Combat's rows
+		# of a test's own stepping). In the game the Tick has handed them all at the tick's end and
+		# this does nothing; a thread must not call it from the frame (perf plan T4-11).
+		"res://gameplay/feel/feel.gd": 1,
 		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
 		"res://gameplay/feel/feel_cues.gd": 1,
 		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,
@@ -112,11 +115,9 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		# A moment (`_wall_moment`: `sim_time`).
 		"res://gameplay/feel/spectacle.gd": 1,
 	},
+	# The frame writes the manager nowhere: its switches of the drawing are the view's own
+	# (`ShotView`: `spark_motes`, `light_rows_wanted`, `texture`, `watch_body`).
 	"writes": {
-		# The bolt texture, set once if the manager has none (`_ready`).
-		"res://gameplay/feel/feel.gd": 1,
-		# A still mote's body numbered and watched in the batches (`body_of`, `watch_body`).
-		"res://gameplay/feel/still_motes.gd": 2,
 	},
 	# Feel, the HUD and the audio reach no other area: they hear events.
 	"areas": {
@@ -198,7 +199,7 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	if projectiles.tail_births_cap == 0:": "shots",
 		"		_projectiles.work_per_step = 4": "writes",
 		"	stirs.step(now, projectiles.spark_births, count, view)": "shots",
-		"		projectiles.watch_body(body, true)": "writes",
+		"		projectiles.register_body(look.shader, mesh)": "writes",
 		"	var left: float = Combat.status_left(enemy, id)": "combat",
 		"	var at: Vector2 = Projectiles.get_anchor(caster)": "shots",
 		"	if here.is_sealed(place):": "grid_live",
@@ -216,6 +217,8 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	var charges: int = projectiles.shot_view.get_shield_of(slot)",
 		"		projectiles.shot_view.spark_motes = on",
 		"		_projectiles.shot_view.light_rows_wanted = true",
+		"		projectiles.shot_view.watch_body(body, true)",
+		"		projectiles.shot_view.texture = preset.bolt_texture",
 		"	var grid: RoomGrid = projectiles.grid() if projectiles != null else null",
 		"	if projectiles != null and projectiles.events == events:",
 		"	kind_air.lay(grid)",

@@ -63,7 +63,10 @@ func register_bodies() -> void:
 ## it in a step, `_shape_body`), so a frame that asks never adds to it. A card the start did not
 ## read (a runtime never made ready, a registry handed in or a card added after: tests and
 ## stand-ins; none in the game, tests/core/test_shot_shared.gd) is read into the asker's own
-## `_late_looks` instead, which no step reads.
+## `_late_looks` instead, which no step reads; a launch of such a card finds no look to shape its
+## body by (`_shape_body`), as before when nobody had asked. The other writers of `_looks` are
+## set-up calls (`register_bodies`, `look_shaders`, `still_mote_cards`: an area as it is ready, a
+## run's start), the main thread's with no step open.
 func look_of(carrier_card: StringName, drawer: int) -> CardLook:
 	if _looks.has(carrier_card):
 		return _looks[carrier_card] as CardLook if int(_look_drawers[carrier_card]) == drawer else CardLook.PLAIN

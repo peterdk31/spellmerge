@@ -187,6 +187,10 @@ func _exit_tree() -> void:
 
 
 func _on_loaded(_room_id: StringName, _room: int) -> void:
+	# Flow lays the room's items after it says the room is entered (`room_items_placed` follows
+	# `room_entered`, in the same call): the wait lets that finish, and the rack's staff lies. Without it a run that
+	# loads over frames (the web export, a window) found no staff on the rack.
+	await _ticks(1)
 	_start()
 
 

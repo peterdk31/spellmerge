@@ -531,7 +531,7 @@ func _step_the_scene_alike(threads: int) -> void:
 			mgr.register_body(bodies[n], ManagerScript.MESH_QUAD if n % 2 == 0 else ManagerScript.MESH_HEAD)
 		# The births are handed out (as Feel's motes take them), from the same dice on both sides:
 		# with the tails off the drawing lays the tails as births (S5 step 4), compared to the bit.
-		mgr.spark_motes = true
+		mgr.shot_view.spark_motes = true
 		mgr._spark_rng.seed = 11
 		mgr.set_walls([Rect2(0, 0, 960, 24), Rect2(0, 516, 960, 24), Rect2(0, 0, 24, 540), Rect2(936, 0, 24, 540),
 				Rect2(300, 200, 40, 40), Rect2(620, 300, 40, 40), Rect2(500, 150, 24, 24)] as Array[Rect2])

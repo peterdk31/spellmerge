@@ -1212,8 +1212,9 @@ func _ready() -> void:
 	_job_beams._warm_card_looks()
 	if _portal_look != null and spells is SpellRuntime:
 		_portal_look.use_shaders((spells as SpellRuntime).look_shaders(Carrier.LOOK_PORTAL))
-	if projectiles != null and projectiles.texture == null:
-		projectiles.texture = preset.bolt_texture
+	# The shots' art is this machine's look, on the manager's view (perf plan T4-10f).
+	if projectiles != null and projectiles.shot_view.texture == null:
+		projectiles.shot_view.texture = preset.bolt_texture
 	_spectacle.attach(projectiles, spells)
 	# Feel reads the view's hit table once a drawn frame (perf plan H2, T4-10b): the ticks' rows are
 	# handed to it from now on.
@@ -1301,7 +1302,7 @@ func step(real_delta: float) -> void:
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if split_screen != null:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
-		split_screen.void_bounds = projectiles.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
+		split_screen.void_bounds = projectiles.shot_view.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect())
 		_job_view._tell_hud_corners()

@@ -96,7 +96,7 @@ func test_the_setting_is_on_by_default_and_makes_the_light() -> void:
 	var light: SpellLightScript = feel.light()
 	check(light != null and feel.is_ancestor_of(light), "Feel makes the light (its spectacle)")
 	check(light.grid != null and light.apply != null, "a light grid and the rect that applies it")
-	check(manager.light_rows_wanted, "the shots' rows are kept for it")
+	check(manager.shot_view.light_rows_wanted, "the shots' rows are kept for it")
 
 
 func test_off_leaves_no_nodes_and_on_makes_them_again() -> void:
@@ -116,10 +116,10 @@ func test_off_leaves_no_nodes_and_on_makes_them_again() -> void:
 	check_equal(viewports, 0, "off: no SubViewport of the light's under Feel")
 	for item in found:
 		check(item.material == null or (item.material as ShaderMaterial) == null or (item.material as ShaderMaterial).shader != SpellLightScript.APPLY_SHADER, "off: no apply rect")
-	check(not manager.light_rows_wanted, "off: the shots' rows kept for nobody")
+	check(not manager.shot_view.light_rows_wanted, "off: the shots' rows kept for nobody")
 	bus.spell_light_changed.emit(true)
 	check(feel.light() != null and feel.spell_light, "on again: the light is back")
-	check(manager.light_rows_wanted, "and the shots' rows kept for it again")
+	check(manager.shot_view.light_rows_wanted, "and the shots' rows kept for it again")
 
 
 func test_the_grid_reads_the_rows_the_batches_upload() -> void:

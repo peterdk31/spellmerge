@@ -39,7 +39,7 @@ func test_a_body_numbered_in_the_steps_waits_for_the_drawing() -> void:
 	TreeLater.holding = true
 	var body: int = _pm.register_body(BEAM, Manager.MESH_QUAD)
 	_pm.set_body_ground(body, true, false)
-	_pm.texture = PlaceholderTexture2D.new()
+	_pm.shot_view.texture = PlaceholderTexture2D.new()
 	check(body > 0, "numbered in the steps")
 	check_equal(_children(), before, "no node made in the steps")
 	check(_pm._batch_nodes_due, "the nodes are due")

@@ -138,15 +138,16 @@ func clear() -> void:
 	count = 0
 
 
-## Once a frame, at Feel's clock `now`: each stream follows its caster's anchor (`projectiles`)
+## Once a frame, at Feel's clock `now`: each stream follows its caster's anchor (`shots`, the
+## projectile manager's view: the frame never reads the manager, perf plan T4-10f)
 ## and gives off its motes for the time since the last frame into `births`, while `on` (motes are
 ## thrown); one whose time is up or whose caster has no anchor ends.
-func step(now: float, projectiles: ProjectilesScript, births: BirthsScript, on: bool) -> void:
+func step(now: float, shots: ShotView, births: BirthsScript, on: bool) -> void:
 	var seconds: float = clampf(now - _clock, 0.0, LONGEST_FRAME) if _clock >= 0.0 else 0.0
 	_clock = now
 	var n: int = 0
 	while n < count:
-		var at: Vector2 = projectiles.get_anchor(_caster[n]) if projectiles != null else Vector2.INF
+		var at: Vector2 = shots.get_anchor(_caster[n]) if shots != null else Vector2.INF
 		if now >= _until[n] or not at.is_finite():
 			_remove(n)
 			continue

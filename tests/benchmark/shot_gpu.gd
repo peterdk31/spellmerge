@@ -226,7 +226,7 @@ func _scenario(scenario: Dictionary) -> void:
 	if _use_motes:
 		_motes = MotesScript.new(MOTE_CAP, MOTE_Z, _mote_kinds)
 		root.add_child(_motes)
-		_mgr.spark_motes = true
+		_mgr.shot_view.spark_motes = true
 	# Stepped and drawn by hand only (see the top).
 	_mgr.set_process(false)
 	_mgr.set_walls([Rect2(0.0, 0.0, 640.0, 8.0), Rect2(0.0, 352.0, 640.0, 8.0), Rect2(0.0, 0.0, 8.0, 360.0), Rect2(632.0, 0.0, 8.0, 360.0)] as Array[Rect2])

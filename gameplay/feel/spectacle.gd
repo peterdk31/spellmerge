@@ -130,6 +130,8 @@ var jets: JetsScript = JetsScript.new(_play_motes_part)
 ## The motes still carriers' shots give off while they stand (`still_motes.gd`: a wall's stream, a
 ## pool's rising motes), from the rows the projectile manager draws them by.
 var still_motes: StillMotesScript = StillMotesScript.new()
+## The batches the manager's view had as the still cards' bodies were last watched (`_watch_still_bodies`).
+var _batches_watched: int = 0
 
 ## The motes, and how many they hold (`MoteCap.default_cap()` until the setting changes it). They
 ## always exist (S3: every particle is a mote; the smallest "Particles" stop is a Minimal ring).
@@ -354,14 +356,12 @@ func _ready() -> void:
 func attach(manager: ProjectileManagerScript, runtime: Object = null) -> void:
 	if projectiles != null and projectiles != manager and projectiles.still_shots_drawn.is_connected(_on_still_shots_drawn):
 		projectiles.still_shots_drawn.disconnect(_on_still_shots_drawn)
-		projectiles.batches_grown.disconnect(_on_batches_grown)
 	projectiles = manager
 	spells = runtime
 	_make_light(spell_light)
-	still_motes.attach(manager, runtime as SpellRuntime)
+	_watch_still_bodies()
 	if manager != null and not manager.still_shots_drawn.is_connected(_on_still_shots_drawn):
 		manager.still_shots_drawn.connect(_on_still_shots_drawn)
-		manager.batches_grown.connect(_on_batches_grown)
 
 
 ## A shot or a beam struck a wall (no target): a card's still shots there part their streams for
@@ -383,17 +383,23 @@ func _on_still_shots_drawn(view: StillShotView) -> void:
 	still_motes.give_off(view, pool if motes_on() else null)
 
 
-## The manager numbered a card body: watch the still cards' bodies again (a body keeps its number).
-func _on_batches_grown(_count: int) -> void:
-	still_motes.attach(projectiles, spells as SpellRuntime)
+## The still cards' bodies watched (`still_motes.gd`), by the bodies the manager's view knows now:
+## as the manager is known, and again in the frame that finds the view's batches grown (`step`: a
+## card body numbered since, in a step or outside; a body keeps its number). Asked of the view each
+## frame, where it heard the manager's `batches_grown` as a body was numbered (perf plan T4-10f).
+func _watch_still_bodies() -> void:
+	var shots: ShotView = projectiles.shot_view if projectiles != null else null
+	_batches_watched = shots.batch_count() if shots != null else 0
+	still_motes.attach(shots, spells as SpellRuntime)
 
 
 ## Once a frame, at Feel's clock `now`, before anything reads them: the world's stirs (atmosphere E)
 ## stepped with the shots' births the projectile manager drew last and the view `view` (the
 ## camera's picture; empty: the viewport's).
 func step_stirs(now: float, view: Rect2 = Rect2()) -> void:
-	var births: PackedFloat32Array = projectiles.spark_births if projectiles != null else PackedFloat32Array()
-	var count: int = projectiles.spark_birth_count if projectiles != null else 0
+	# What the shots' drawing made is read off the manager's view (perf plan T4-10f).
+	var births: PackedFloat32Array = projectiles.shot_view.spark_births if projectiles != null else PackedFloat32Array()
+	var count: int = projectiles.shot_view.spark_birth_count() if projectiles != null else 0
 	stirs.step(now, births, count, view if view.has_area() else view_rect())
 
 
@@ -411,8 +417,10 @@ func step(now: float, table: ActorsScript = null) -> void:
 	_clock = now
 	_fade_layers(delta)
 	cards.new_frame()
+	if projectiles != null and projectiles.shot_view.batch_count() != _batches_watched:
+		_watch_still_bodies()
 	_trail_motes()
-	streams.step(now, projectiles, births, motes_on())
+	streams.step(now, projectiles.shot_view if projectiles != null else null, births, motes_on())
 	# A jet throws through the motes player, so it pours only while motes are thrown.
 	if motes_on():
 		jets.step(now)
@@ -425,7 +433,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	source_motes.give_off_in(now, pool if motes_on() else null, seen, _standing)
 	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles else null
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
-	air.give_off_in(now, air_pool, seen, projectiles.bounds() if projectiles != null else Rect2(), air_share)
+	air.give_off_in(now, air_pool, seen, projectiles.shot_view.bounds() if projectiles != null else Rect2(), air_share)
 	kind_air.lay(projectiles.grid() if projectiles != null else null)
 	kind_air.give_off_in(now, air_pool, seen, quality.air_share)
 	_give_off_void(now, seen)
@@ -738,28 +746,31 @@ func body_source(sprite: Sprite2D) -> int:
 
 
 ## The shots' trail particles as motes (spell spectacle P1d): the projectile manager hands them out
-## while there are motes (`spark_motes`), and they are thrown before the motes step. With
+## while there are motes (`ShotView.spark_motes`: this machine's switch, on the manager's view, which
+## the drawing reads and no step does), and they are thrown before the motes step. With
 ## `particles_enabled` off (the stress benchmark's "no particles") the trails stay without their
 ## particle slots and none are thrown: no trail particles at all, not the shader's instead.
 func _trail_motes() -> void:
 	if projectiles == null:
 		return
 	var on: bool = pool != null
-	if projectiles.spark_motes != on:
-		projectiles.spark_motes = on
+	var shots: ShotView = projectiles.shot_view
+	if shots.spark_motes != on:
+		shots.spark_motes = on
 	if not on:
 		return
 	# The tails laid as motes (S5 step 4) take rows of their own: the most the manager lays a frame,
 	# kept from the frame's hits and moments (`tail_rows`) and handed to the births here, so a lone
 	# Fireball's tail is never cut by a Storm's hits.
-	var tails: int = projectiles.tail_births_cap if projectiles.tail_births_on else 0
+	var tails: int = shots.tail_rows()
 	var rows: int = TaillessMotes.frame_rows_of(tailless_motes) + tails
 	if pool.frame_rows != rows:
 		pool.frame_rows = rows
 	pool.tail_rows = tails
 	pool.open_tail_rows()
-	if particles_enabled and projectiles.spark_birth_count > 0:
-		pool.give_off(projectiles.spark_births, projectiles.spark_birth_count)
+	var births: int = shots.spark_birth_count()
+	if particles_enabled and births > 0:
+		pool.give_off(shots.spark_births, births)
 
 
 ## What Feel's own drawings gave off this frame (`births`), thrown like the trails' and forgotten.
@@ -976,7 +987,7 @@ func play_stream_part(part: StreamsScript.Part, cue: CueContextScript) -> void:
 	if projectiles == null or cue.caster < 0:
 		return
 	# From where its caster was as its event was sent (`CueContext.anchor`), else where it is now.
-	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.get_anchor(cue.caster)
+	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.shot_view.get_anchor(cue.caster)
 	streams.start(part, cue.caster, cue.tag, cue.ramp, cue.look, cue.tint, from, cue.aim, _clock)
 
 
@@ -1635,7 +1646,7 @@ func _fit_marks(room_id: StringName, number: int = EventsScript.FIRST_ROOM) -> v
 	if marks == null:
 		return
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
-	var bounds: Rect2 = projectiles.bounds() if projectiles != null else Rect2()
+	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
 	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole. A
 	# biome's places each have a layer of their own (the performance pass, 2026-11-20).
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null

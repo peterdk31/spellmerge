@@ -69,22 +69,23 @@ func _init() -> void:
 
 
 ## Watch the body of every still card that gives off motes (`spells` names them and their looks;
-## `projectiles` the manager that numbered and draws them). Again when the manager numbers new bodies
-## (its batches grow): a card's body keeps its number. A card whose body is not numbered yet is
+## `shots` the view of the manager that numbered and draws them: the frame reads and switches the
+## drawing there, never in the manager, perf plan T4-10f). Again when the view's batches grow (a
+## body numbered since): a card's body keeps its number. A card whose body is not numbered yet is
 ## skipped until then.
-func attach(projectiles: ProjectilesScript, spells: SpellRuntime) -> void:
+func attach(shots: ShotView, spells: SpellRuntime) -> void:
 	_looks.clear()
-	if projectiles == null or spells == null:
+	if shots == null or spells == null:
 		return
 	for carrier_card: StringName in spells.still_mote_cards():
 		var look: CardLook = spells.look_of(carrier_card, Carrier.LOOK_STILL)
 		if look.shader == null or look.motes.is_empty():
 			continue
-		var body: int = projectiles.body_of(look.shader, ProjectilesScript.MESH_QUAD)
+		var body: int = shots.body_of(look.shader, ProjectilesScript.MESH_QUAD)
 		if body == 0:
 			continue
 		_looks[body] = look
-		projectiles.watch_body(body, true)
+		shots.watch_body(body, true)
 
 
 ## True while it watches card body `body`.

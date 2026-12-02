@@ -293,7 +293,7 @@ func _process(_delta: float) -> void:
 		_draw_usec += usec
 		# The births are counted by the motes that took them (Feel's step, before this one): this
 		# second `update_draw` finds no moment past the first's, so it hands out none.
-		if bool(_projectiles.get("spark_motes")):
+		if (_projectiles.get("shot_view") as ShotView).spark_motes:
 			_mote_frames += 1
 		_draw_max_usec = maxi(_draw_max_usec, usec)
 		_draw_frames += 1

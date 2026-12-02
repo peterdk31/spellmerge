@@ -127,8 +127,8 @@ func make_batch(z: int, shader: Shader, mesh: Mesh) -> MultiMeshInstance2D:
 	return node
 
 
-## The hat-ramp batches' art (`ProjectileManager.texture`).
+## The hat-ramp batches' art (`ShotView.texture`, the frame's).
 func apply_textures() -> void:
 	for batch in pm._nodes.size():
 		if Manager.batch_textured(batch) and pm._nodes[batch] != null:
-			pm._nodes[batch].texture = pm.texture
+			pm._nodes[batch].texture = pm.shot_view.texture

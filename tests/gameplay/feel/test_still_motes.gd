@@ -44,7 +44,7 @@ func before_each() -> void:
 	motes.set_infusions(InfusionTable.of_registry(registry))
 	root.add_child(motes)
 	still = StillMotesScript.new()
-	still.attach(mgr, spells)
+	still.attach(mgr.shot_view, spells)
 	mgr.still_shots_drawn.connect(func(view: StillShotView) -> void: still.give_off(view, motes))
 
 

@@ -29,7 +29,7 @@ func test_preset_textures_reach_the_projectile_manager() -> void:
 	preset.bolt_texture = _texture()
 	var projectiles: Node = own(ProjectilesScript.new()) as Node
 	_start(preset, projectiles)
-	check(projectiles.texture == preset.bolt_texture, "the shots use the preset's bolt")
+	check(projectiles.shot_view.texture == preset.bolt_texture, "the shots use the preset's bolt")
 	check(not "hostile_texture" in projectiles, "enemy shots have no art of their own (staffs F9b)")
 
 
@@ -45,6 +45,6 @@ func test_the_shipped_preset_has_art_for_every_slot() -> void:
 func test_a_manager_that_already_has_art_keeps_it() -> void:
 	var art: Texture2D = _texture()
 	var projectiles: Node = own(ProjectilesScript.new()) as Node
-	projectiles.texture = art
+	projectiles.shot_view.texture = art
 	_start(FeelPresetScript.new(), projectiles)
-	check(projectiles.texture == art, "feel does not overwrite art set by someone else")
+	check(projectiles.shot_view.texture == art, "feel does not overwrite art set by someone else")

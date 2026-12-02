@@ -51,7 +51,7 @@ func _manager(native: bool) -> ManagerScript:
 	root.add_child(mgr)
 	mgr.set_cap(CAP)
 	mgr.set_bounds(ROOM)
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	var shader := Shader.new()
 	shader.code = "shader_type canvas_item;\n// a card's head\n"
 	own_body(mgr, shader)
@@ -344,3 +344,154 @@ func test_the_rows_go_with_the_copy_in_order() -> void:
 	mgr.attach_shot_view()
 	check(mgr.shot_view.draw_log == mgr.draw_log, "attached again: the manager's own log")
 	check(mgr.draw_log.rows == 3 and mgr.draw_log.slot[0] == first and mgr.draw_log.slot[2] == third, "with the rows not yet drawn first")
+
+
+## What the view answers of single shots (ASKED in its class doc), slot by slot and past both ends,
+## beside the manager's own answers: true when every one is the same.
+func _asks_as(view: ShotView, mgr: ManagerScript, what: String) -> bool:
+	var wrong: PackedStringArray = PackedStringArray()
+	if view.guarded_count() != mgr.guarded_count() or view.bounds() != mgr.bounds():
+		wrong.append("the guarded shots' count or the bounds")
+	for n in range(-1, mgr.guarded_count() + 2):
+		if view.guarded_slot(n) != mgr.guarded_slot(n):
+			wrong.append("guarded slot %d" % n)
+	for slot in range(-2, CAP + 2):
+		if view.is_alive(slot) != mgr.is_alive(slot) or view.get_shield_of(slot) != mgr.get_shield_of(slot) or view.get_seq_of(slot) != mgr.get_seq_of(slot) \
+				or view.get_tag_of(slot) != mgr.get_tag_of(slot) or view.get_actor_of(slot) != mgr.get_actor_of(slot) or view.get_position_of(slot) != mgr.get_position_of(slot) \
+				or view.get_radius_of(slot) != mgr.get_radius_of(slot) or view.get_solid_half_of(slot) != mgr.get_solid_half_of(slot) \
+				or view.get_look_of(slot) != mgr.get_look_of(slot) or view.get_core_of(slot) != mgr.get_core_of(slot):
+			wrong.append("slot %d" % slot)
+	for actor in range(-1, ManagerScript.ACTORS + 1):
+		if view.get_anchor(actor) != mgr.get_anchor(actor):
+			wrong.append("anchor %d" % actor)
+	if not wrong.is_empty():
+		print("%s: the view and the manager differ: %s" % [what, ", ".join(wrong.slice(0, 12))])
+	return wrong.is_empty()
+
+
+## Shielded shots (one a wall, one of an enemy), ended shots whose slots keep their numbers, an
+## anchor: the game `_asks_as` reads. Returns the wall's slot.
+func _guarded_game(mgr: ManagerScript, step: int) -> int:
+	_drive(_mgrs.find(mgr), step, false)
+	var wall: int = mgr.spawn(0, Vector2(300.0, 200.0 + step), Vector2.ZERO, 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 900 + step, ManagerScript.MOTION_STILL)
+	mgr.set_solid(wall, Vector2(0.6, 0.8), 4, 1.5)
+	mgr.set_shield(wall, 2 + step)
+	var bolt: int = mgr.spawn(ActorsScript.NONE if step % 2 == 0 else 2, Vector2(500.0, 400.0), Vector2(90.0, 10.0 * step), 3.0, 2.0 + step, ManagerScript.LAYER_PLAYER, 0, 950 + step)
+	mgr.set_shield(bolt, 1)
+	mgr.set_anchor(2 + step, Vector2(40.0 * step, 77.0))
+	return wall
+
+
+## Feel's questions about single shots (perf plan T4-10f): attached, each is the manager's answer
+## at once, with no `publish` (these readers step without the drawing); detached, each is the last
+## copy's while the manager plays on, its shots ended, its slots reused, its room laid anew.
+func test_the_view_answers_for_single_shots_as_the_manager_does() -> void:
+	var mgr: ManagerScript = _manager(false)
+	var view: ShotView = mgr.shot_view
+	check(_asks_as(view, mgr, "empty"), "an empty manager: the same")
+	for step in 4:
+		_guarded_game(mgr, step)
+		mgr.step(DT)
+		check(_asks_as(view, mgr, "attached, step %d" % step), "attached, every answer is the manager's at once (step %d)" % step)
+	check(view.guarded_count() >= 4, "shots guard (%d)" % view.guarded_count())
+	mgr.set_cap(CAP * 2)
+	mgr.set_bounds(ROOM.grow(64.0))
+	check(_asks_as(view, mgr, "a new cap") and view.get_seq_of(CAP + 1) == mgr.get_seq_of(CAP + 1) and view.bounds() == ROOM.grow(64.0), "a cap and bounds set anew are read through, with no publish")
+	mgr.set_cap(CAP)
+	# Detached: a twin plays the same game and stops; the detached one plays on with no copy.
+	_mgrs = []
+	var twin: ManagerScript = _manager(false)
+	mgr = _manager(false)
+	view = mgr.shot_view
+	var wall: int = -1
+	for step in 4:
+		_guarded_game(twin, step)
+		twin.step(DT)
+		wall = _guarded_game(mgr, step)
+		mgr.step(DT)
+	mgr.detach_shot_view()
+	check(_asks_as(view, twin, "detached") and _asks_as(view, mgr, "detached"), "detached, the copy holds the game as it is")
+	check(view.get_shield_of(wall) > 0 and view.get_solid_half_of(wall).length() > 1.0 and view.get_actor_of(wall) == 0, "a shielded wall among them")
+	var guarded: int = view.guarded_count()
+	for slot in mgr.get_high():
+		if mgr.is_alive(slot) and slot % 2 == 0:
+			mgr._kill(slot)
+		elif mgr.is_alive(slot):
+			mgr.set_shield(slot, 9)
+			mgr.set_look(slot, 1 << (ManagerScript.LOOK_GLINTS - 1))
+			mgr.set_core(slot, Color(0.2, 0.9, 1.0))
+	for wall_slot: int in mgr._solids:
+		(mgr._solids[wall_slot] as ManagerScript.Solid).stones = 9
+	for step in range(4, 9):
+		_guarded_game(mgr, step)
+		mgr.step(DT * 1.3)
+	mgr.set_anchor(2, Vector2(-5.0, -5.0))
+	mgr.clear_anchor(3)
+	mgr.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	check(mgr.guarded_count() != guarded and mgr.bounds() != twin.bounds(), "the manager played on (%d guard, %d in the copy)" % [mgr.guarded_count(), guarded])
+	check(not _asks_as(view, mgr, "(as it must) the copy against its manager"), "its manager answers otherwise now")
+	check(_asks_as(view, twin, "the copy against the game as it was"), "with no copy, every answer is still the copied game's")
+	view.copy_from(mgr)
+	check(_asks_as(view, mgr, "copied again"), "copied again, the manager's as it is now")
+	mgr.attach_shot_view()
+	_guarded_game(mgr, 9)
+	check(_asks_as(view, mgr, "attached again"), "attached again, the manager's own at once")
+
+
+## This machine's side of the drawing (LOOKS in the view's class doc; perf plan T4-10f): the two
+## switches are the view's own, set by the frame and kept through a detach, a copy and an attach,
+## and what the last drawing made is read off the view: the births, the tails' rows, and each
+## batch's light rows, counted as the drawing counted the batches (the copy's, detached, while the
+## manager numbers another body).
+func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
+	var mgr: ManagerScript = _manager(false)
+	var view: ShotView = mgr.shot_view
+	var quad := Shader.new()
+	quad.code = "shader_type canvas_item;\n// a still card's body\n"
+	var quad_body: int = mgr.register_body(quad, ManagerScript.MESH_QUAD)
+	check(_body[0] > 0 and quad_body > 0 and quad_body != _body[0], "a head body and a quad body are numbered")
+	check(not ("spark_motes" in mgr) and not ("light_rows_wanted" in mgr), "the manager holds neither switch")
+	view.spark_motes = false
+	for step in 3:
+		_drive(0, step, false)
+		mgr.step(DT)
+	mgr.update_draw(0.5)
+	check(mgr.drawn > 5 and view.spark_birth_count() == 0 and view.tail_rows() == 0, "nothing takes the births: none made, no tail rows")
+	var lit: int = 0
+	for batch in view.batch_count():
+		lit += view.light_count(batch)
+	check_equal(lit, 0, "nobody wants the light rows: none kept")
+	view.spark_motes = true
+	view.light_rows_wanted = true
+	for step in range(3, 6):
+		_drive(0, step, false)
+		mgr.step(DT)
+	mgr.update_draw(0.5)
+	check(view.spark_birth_count() > 0 and view.spark_birth_count() == mgr.spark_birth_count and view.tail_rows() == mgr.tail_births_cap, "births made (%d), and the tails' rows" % view.spark_birth_count())
+	check(view.spark_births.size() >= view.spark_birth_count() * ManagerScript.SPARK_BIRTH_STRIDE, "in the view's births")
+	check_equal(view.batch_count(), mgr.batch_count(), "attached, the manager's batches")
+	var same: bool = true
+	for batch in view.batch_count():
+		lit += view.light_count(batch)
+		same = same and view.batch_mesh(batch) == mgr.batch_mesh(batch) and view.light_count(batch) == mgr.light_count(batch) and view.light_rows(batch) == mgr.light_rows(batch)
+	check(same and lit == mgr.drawn, "each batch's mesh and light rows as the manager has them (%d rows, %d shots drawn)" % [lit, mgr.drawn])
+	check_equal(view.batch_mesh(ManagerScript.body_batch(_body[0], false)), ManagerScript.MESH_HEAD, "a head body's batch draws heads")
+	check_equal(view.batch_mesh(ManagerScript.body_batch(quad_body, true)), ManagerScript.MESH_QUAD, "a quad body's batch draws quads")
+	mgr.detach_shot_view()
+	check(view.spark_motes and view.light_rows_wanted, "detached, the switches stand")
+	var batches: int = view.batch_count()
+	var late := Shader.new()
+	late.code = "shader_type canvas_item;\n// a still card numbered late\n"
+	var late_body: int = mgr.register_body(late, ManagerScript.MESH_QUAD)
+	check(mgr.batch_count() == batches + 2 and view.batch_count() == batches, "the manager numbers a body: the view counts the copy's batches")
+	check_equal(view.batch_mesh(ManagerScript.body_batch(late_body, false)), ManagerScript.MESH_QUAD, "a batch past the copy's is a quad's, as one unknown is")
+	mgr.update_draw(0.5)
+	lit = 0
+	for batch in view.batch_count():
+		lit += view.light_count(batch)
+	check(lit == mgr.drawn and lit > 0, "a frame drawn from the copy: its light rows by the copy's batches (%d)" % lit)
+	view.copy_from(mgr)
+	check(view.batch_count() == batches + 2 and view.spark_motes and view.light_rows_wanted, "copied: the batches as they are now, the switches as the frame set them")
+	check(view.batch_mesh(ManagerScript.body_batch(_body[0], false)) == ManagerScript.MESH_HEAD and view.batch_mesh(ManagerScript.body_batch(quad_body, false)) == ManagerScript.MESH_QUAD and view.batch_mesh(ManagerScript.body_batch(late_body, false)) == ManagerScript.MESH_QUAD, "and each body's mesh from the copy")
+	mgr.attach_shot_view()
+	check(view.spark_motes and view.light_rows_wanted, "attached again, the switches stand")

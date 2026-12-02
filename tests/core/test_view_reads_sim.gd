@@ -21,18 +21,24 @@ extends "res://tests/support/suite.gd"
 ## - `shots`: a member of the projectile manager's own asked of a name that holds it
 ##   (`projectiles`, `_projectiles`, a name typed as the manager) but its views (`shot_view`,
 ##   `hit_view`) and its grid;
-## - `writes`: the same, set (`projectiles.spark_motes = on`) or a call that writes (WRITERS): the
+## - `writes`: the same, set (`projectiles.tail_births_cap = 0`) or a call that writes (WRITERS): the
 ##   frame writing what a step reads;
 ## - `areas`: any other area of the simulation by its autoload's name (`Flow.`, `/root/Flow`).
 ##
 ## Each kind is held to a budget by file (BUDGETS: what is left and why): over it fails, under it
 ## fails naming the new budget. T4-10g holds them at 0, or says what stays and why.
 ##
+## A view also writes a node's own drawn properties, which are no member of a simulation script
+## (a body's `visible`, set where nobody has seen yet: gameplay/feel/unseen_standing.gd). That is
+## the frame's alone only while no step reads it back, so the other way is held too
+## (`test_no_step_reads_what_a_view_shows`): outside the frame's scripts, no script of the
+## simulation's folders reads a node's `visible` (SHOWN_READS: none).
+##
 ## What the scan does not see: a function of the manager's own `VIEW` list reading the manager's
-## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a node's own
-## properties set by a view (`body.visible`, unseen_standing.gd); a grid or a manager kept under
-## another name with no type; a member named through a constant (`call(NAME)`). A typed name holds
-## for its whole file, and a line's trailing comment is read too: both can only count too much.
+## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a grid or a manager
+## kept under another name with no type; a member named through a constant (`call(NAME)`). A typed
+## name holds for its whole file, and a line's trailing comment is read too: both can only count
+## too much.
 
 const ViewReads := preload("res://tests/support/view_reads.gd")
 const COMBAT: String = "res://gameplay/combat/combat.gd"
@@ -51,8 +57,9 @@ const PLACES: Array[String] = ["places", "place_rect", "place_at", "whole_places
 ## The manager's members that are no read of its shots: its views, its grid (counted by member), its
 ## services.
 const MANAGER_OPEN: Array[String] = ["shot_view", "hit_view", "grid", "events", "has_method"]
-## The manager's functions that write (a body numbered, a body's rows asked for).
-const WRITERS: Array[String] = ["watch_body", "body_of"]
+## The manager's functions that write what a step reads or the drawing draws by (a body numbered,
+## a batch mirrored, the tails' pool).
+const WRITERS: Array[String] = ["register_body", "mirror_batch", "set_tailless_pool"]
 ## The other areas of the simulation, by their autoloads' names: no view names one.
 const AREAS: Array[String] = ["Flow", "Cover", "Items", "Rewards", "Coop", "Entities", "Run", "Difficulty"]
 
@@ -98,47 +105,35 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://core/projectiles/draw_regions.gd": 10,
 	},
 	"shots": {
-		# The shields' shells: the guarded shots found each frame (`_take_shots`: `guarded_count`,
-		# `guarded_slot`, and each one's charges, seq, place, radius, solid half, actor, look and
-		# core) and followed (`_follow`), and a caster's anchor (`_centre_of`).
-		"res://gameplay/feel/barriers.gd": 17,
-		# `_ready` (the bolt texture, set once if none), `_read_hit_rows` (`hand_hits`, a no-op in
-		# the game: T4-10b) and the room's bounds for the split screen's void (`bounds`).
-		"res://gameplay/feel/feel.gd": 3,
-		# `play_cue` (`get_tag_of`, a cue with a shot and no tag) and a moment's `anchor_of`.
-		"res://gameplay/feel/feel_cues.gd": 2,
+		# `_read_hit_rows` (`hand_hits`): the rows written outside a tick handed to the view's table
+		# before it is read (a manager no Tick steps, a test's rows written by hand, Combat's rows
+		# of a test's own stepping). In the game the Tick has handed them all at the tick's end and
+		# this does nothing; a thread must not call it from the frame (perf plan T4-11).
+		"res://gameplay/feel/feel.gd": 1,
+		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
+		"res://gameplay/feel/feel_cues.gd": 1,
 		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,
 		# `_deflected_moment`, `_blocked_moment`, `_death_moment`: the tick's hit table's `told`, the
 		# `impact_*` of the hit being told, and the shot's own numbers).
 		"res://gameplay/feel/feel_hits.gd": 22,
 		# A moment: `_reaction_moment` (the shot's tag and look).
 		"res://gameplay/feel/feel_statuses.gd": 2,
-		# The room's bounds for the void's backdrop (`bounds`).
-		"res://gameplay/feel/feel_view.gd": 1,
-		# A moment (`_wall_moment`: `sim_time`); the drawing's sparks (`spark_births`,
-		# `spark_birth_count`, 4, the drawing's own: VIEW) and its tails' numbers (`spark_motes`,
-		# `tail_births_on`, `tail_births_cap`, 3); a stream's caster's anchor (`get_anchor`); the
-		# bounds (`bounds`, 2); `still_shots_drawn` unhooked.
-		"res://gameplay/feel/spectacle.gd": 12,
-		# The shots' light rows of the last drawing (`batch_count`, `light_count`, `light_rows`,
-		# `batch_mesh`: the drawing's own, VIEW).
-		"res://gameplay/feel/spell_light.gd": 4,
-		# A stream's caster's anchor each frame (`get_anchor`).
-		"res://gameplay/feel/streams.gd": 1,
-	},
-	"writes": {
-		# The bolt texture, set once if the manager has none (`_ready`).
-		"res://gameplay/feel/feel.gd": 1,
-		# `spark_motes`: whether the drawing gives its sparks to the motes (this machine's look).
+		# A moment (`_wall_moment`: `sim_time`).
 		"res://gameplay/feel/spectacle.gd": 1,
-		# `light_rows_wanted`: whether the drawing keeps the shots' light rows (on, and off again).
-		"res://gameplay/feel/spell_light.gd": 2,
-		# A still mote's body numbered and watched in the batches (`body_of`, `watch_body`).
-		"res://gameplay/feel/still_motes.gd": 2,
+	},
+	# The frame writes the manager nowhere: its switches of the drawing are the view's own
+	# (`ShotView`: `spark_motes`, `light_rows_wanted`, `texture`, `watch_body`).
+	"writes": {
 	},
 	# Feel, the HUD and the audio reach no other area: they hear events.
 	"areas": {
 	},
+}
+## The simulation's folders (AGENTS.md, "The simulation is state by default": every script under
+## `gameplay` but Feel's is simulation; `test_no_step_reads_what_a_view_shows`), and the reads of a node's
+## `visible` left in their scripts outside the frame's, by file: none.
+const SIM_FOLDERS: Array[String] = ["res://core/actors", "res://core/projectiles", "res://core/spells", "res://core/sim", "res://gameplay"]
+const SHOWN_READS: Dictionary[String, int] = {
 }
 ## What each kind is called in a failure, and the way to read instead.
 const WORDS: Dictionary[String, Array] = {
@@ -166,7 +161,7 @@ func before_each() -> void:
 func test_the_views_ask_the_simulations_views() -> void:
 	check(_combat.has("status_left") and _combat.has("health_of") and not _combat.has("view"), "Combat's own questions are read from %s" % COMBAT)
 	check(_grid.has("is_sealed") and _grid.has("cell_at") and _grid.has("place_at") and not _grid.has("view"), "the grid's own questions are read from %s" % GRID)
-	check(_manager.has("get_shield_of") and _manager.has("spark_motes") and not _manager.has("shot_view"), "the manager's own questions are read from %s" % MANAGER)
+	check(_manager.has("get_shield_of") and _manager.has("tail_births_cap") and not _manager.has("spark_motes") and not _manager.has("shot_view"), "the manager's own questions are read from %s" % MANAGER)
 	var counts: Dictionary[String, Dictionary] = {}
 	var found: Dictionary[String, Dictionary] = {}
 	for kind: String in BUDGETS:
@@ -184,6 +179,37 @@ func test_the_views_ask_the_simulations_views() -> void:
 		var left: int = ViewReads.report(self, counts[kind], found[kind], BUDGETS[kind], WORDS[kind][0] as String, WORDS[kind][1] as String, "BUDGETS[\"%s\"]" % kind)
 		words.append("%s %d" % [kind, left])
 	print("VIEW READS OF THE SIMULATION LEFT: %s" % ", ".join(words))
+
+
+## A view shows and hides nodes by their own `visible` (a body where nobody has seen yet,
+## unseen_standing.gd): the frame's write of a node a step also holds. No step may read it back, or
+## the game would follow this machine's picture: outside the frame's scripts, no script of the
+## simulation's folders reads `visible`, `is_visible()` or `is_visible_in_tree()`.
+func test_no_step_reads_what_a_view_shows() -> void:
+	var frame: Dictionary[String, Array] = ViewReads.frame_scripts()
+	var counts: Dictionary[String, int] = {}
+	var found: Dictionary[String, PackedStringArray] = {}
+	for folder in SIM_FOLDERS:
+		for path in ViewReads.scripts(folder):
+			if frame.has(path) and (frame[path] as Array).is_empty():
+				continue
+			var number: int = 0
+			for line: String in FileAccess.get_file_as_string(path).split("\n"):
+				number += 1
+				var reads: int = _shown_reads(line)
+				if reads > 0:
+					ViewReads.note(path, number, "", reads, counts, found)
+	ViewReads.report(self, counts, found, SHOWN_READS, "reads a node's `visible`", "a step never reads what a view shows or hides: keep what the game needs as state", "SHOWN_READS")
+	for line: String in ["	if body.visible:", "	var shown: bool = not node.is_visible_in_tree() or visible", "	return sprite.is_visible() == on"]:
+		check(_shown_reads(line) > 0, "a read: %s" % line.strip_edges())
+	for line: String in ["	body.visible = false", "	visible = amount > 0.0", "	staff.visible = visible_now", "	# hidden while not visible", "	multimesh.visible_instance_count = 0"]:
+		check_equal(_shown_reads(line), 0, "no read: %s" % line.strip_edges())
+
+
+## How many times the line `line` reads a node's `visible` (a write, `visible = `, is none).
+func _shown_reads(line: String) -> int:
+	var code: String = line.get_slice("#", 0)
+	return RegEx.create_from_string("(?<![A-Za-z_0-9])(?:visible\\b(?!\\s*=(?!=))|is_visible(?:_in_tree)?\\()").search_all(code).size()
 
 
 ## The scan finds each way a view asks, and passes the views' own.
@@ -212,10 +238,11 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	return feel.projectiles.get_anchor(actor) if feel.projectiles != null else Vector2.INF": "shots",
 		"	var at: Vector2 = manager.get_position_of(slot)": "shots",
 		"	var half: float = _projectiles.call(&\"get_solid_half_of\", slot)": "shots",
-		"		projectiles.spark_motes = on": "writes",
-		"	if projectiles.spark_motes == on:": "shots",
-		"		_projectiles.light_rows_wanted = true": "writes",
-		"		projectiles.watch_body(body, true)": "writes",
+		"		projectiles.tail_births_cap = 0": "writes",
+		"	if projectiles.tail_births_cap == 0:": "shots",
+		"		_projectiles.work_per_step = 4": "writes",
+		"	stirs.step(now, projectiles.spark_births, count, view)": "shots",
+		"		projectiles.register_body(look.shader, mesh)": "writes",
 		"	var left: float = Combat.status_left(enemy, id)": "combat",
 		"	var at: Vector2 = Projectiles.get_anchor(caster)": "shots",
 		"	if here.is_sealed(place):": "grid_live",
@@ -230,7 +257,11 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	if combat == null or not combat.has_method(\"home_actor_of\"):",
 		"				if not grid.view.is_sealed(place) or _has_place(view, place):",
 		"	var view: ShotView = projectiles.shot_view",
-		"	var charges: int = projectiles.shot_view.shield_of(slot)",
+		"	var charges: int = projectiles.shot_view.get_shield_of(slot)",
+		"		projectiles.shot_view.spark_motes = on",
+		"		_projectiles.shot_view.light_rows_wanted = true",
+		"		projectiles.shot_view.watch_body(body, true)",
+		"		projectiles.shot_view.texture = preset.bolt_texture",
 		"	var grid: RoomGrid = projectiles.grid() if projectiles != null else null",
 		"	if projectiles != null and projectiles.events == events:",
 		"	kind_air.lay(grid)",

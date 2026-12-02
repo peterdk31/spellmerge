@@ -38,7 +38,7 @@ func _manager(native: bool) -> ManagerScript:
 	mgr.set_bounds(Rect2(0.0, 0.0, 960.0, 540.0))
 	mgr.set_cap(2000)
 	root.add_child(mgr)
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	mgr._spark_rng.seed = 5
 	_mgrs.append(mgr)
 	return mgr

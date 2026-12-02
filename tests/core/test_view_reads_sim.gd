@@ -40,6 +40,7 @@ const MANAGER: String = "res://core/projectiles/projectile_manager.gd"
 ## The views themselves, which read what they copy.
 const VIEW_SCRIPTS: Array[String] = [
 	"res://gameplay/combat/combat_view.gd",
+	"res://core/projectiles/room_grid_view.gd",
 	"res://core/projectiles/shot_view.gd",
 ]
 ## The grid's answers a tick's steps change.
@@ -61,13 +62,8 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		# Combat itself to `_status_of`, which the frame's poll hands the view.)
 		"res://gameplay/feel/feel_statuses.gd": 2,
 	},
+	# The seals, the sleep and the shut mouths are asked of the grid's view (`RoomGrid.view`).
 	"grid_live": {
-		# Which foes get an edge marker: only those of a sealed room (`is_sealed`, twice).
-		"res://gameplay/feel/foe_markers.gd": 2,
-		# A mouth's door: shut (`is_shut_mouth`) or its room sealed (`is_sealed`).
-		"res://gameplay/feel/mouth_looks.gd": 2,
-		# A room's music: a fight while it is sealed (`is_sealed`).
-		"res://gameplay/feel/room_hearing.gd": 1,
 	},
 	"grid_walls": {
 		# The mouths of a room, found once as the places are laid (`has_mouths`, `is_mouth`).
@@ -80,7 +76,8 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://gameplay/feel/void_edges.gd": 1,
 	},
 	# The places: how many, their rectangles, the place of a point and the squares (PLACES). Laid as
-	# a biome is built and fixed in a fight.
+	# a biome is built and fixed in a fight; `whole_places` is worked out at the tick's end
+	# (`RoomGrid.hand_view`) where it is due, so the frame that asks writes nothing.
 	"grid_places": {
 		"res://gameplay/feel/air_motes.gd": 1,
 		"res://gameplay/feel/feel.gd": 1,

@@ -196,7 +196,7 @@ func _find_places(actor_table: ActorsScript, grid: RoomGrid, seats_here: int, vi
 				if body == null or not body.is_inside_tree() or table.team_of(id) == ActorsScript.TEAM_ENEMIES:
 					continue
 				var place: int = grid.place_at(body.global_position)
-				if not grid.is_sealed(place) or _has_place(view, place):
+				if not grid.view.is_sealed(place) or _has_place(view, place):
 					continue
 				_places[view * PLACES_A_VIEW + _place_counts[view]] = place
 				_place_counts[view] += 1
@@ -226,7 +226,7 @@ func _want(actor_table: ActorsScript, grid: RoomGrid, views: ScreenViewsScript, 
 			continue
 		var where: Vector2 = body.global_position
 		var place: int = grid.place_at(where)
-		if not grid.is_sealed(place):
+		if not grid.view.is_sealed(place):
 			continue
 		for view in views.count:
 			if not _has_place(view, place):

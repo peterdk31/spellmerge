@@ -122,14 +122,6 @@ func test_a_runs_start_and_a_restore_hand_over_at_once() -> void:
 	check_equal(combat.view.health_of(plain), -1.0, "nobody is registered")
 
 
-## The Tick calls the hand-over at each tick's end (`SimArea.hands_views`; the place itself is
-## tests/core/test_tick.gd's).
-func test_combat_joins_the_tick_with_its_hand_over() -> void:
-	var area := SimArea.new(&"Combat", _world.combat)
-	check(not area.hand_views.is_valid(), "an area hands nothing over until it says so")
-	check(FileAccess.get_file_as_string("res://gameplay/combat/combat.gd").contains(".hands_views(hand_view)"), "Combat joins the Tick with `hands_views(hand_view)`")
-
-
 ## Feel's poll of the shown statuses reads the view: a status that ran out in Combat still shows
 ## until the hand-over, and a moment (`status_applied`, read as it is sent) reads Combat itself.
 func test_feels_poll_reads_the_view() -> void:

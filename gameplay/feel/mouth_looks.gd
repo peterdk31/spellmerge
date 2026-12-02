@@ -191,8 +191,8 @@ func step(delta: float, grid: RoomGrid) -> void:
 func read(grid: RoomGrid) -> void:
 	for mouth in _areas.size():
 		var middle: Vector2 = Rect2(_areas[mouth]).get_center()
-		var shut: bool = grid != null and grid.is_shut_mouth(middle)
-		var sealed: bool = grid != null and not shut and grid.is_sealed(_rooms[mouth])
+		var shut: bool = grid != null and grid.view.is_shut_mouth(middle)
+		var sealed: bool = grid != null and not shut and grid.view.is_sealed(_rooms[mouth])
 		_sealed[mouth] = 1 if sealed else 0
 		_open[mouth] = 0 if shut or sealed else 1
 

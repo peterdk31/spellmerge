@@ -28,11 +28,17 @@ extends "res://tests/support/suite.gd"
 ## Each kind is held to a budget by file (BUDGETS: what is left and why): over it fails, under it
 ## fails naming the new budget. T4-10g holds them at 0, or says what stays and why.
 ##
+## A view also writes a node's own drawn properties, which are no member of a simulation script
+## (a body's `visible`, set where nobody has seen yet: gameplay/feel/unseen_standing.gd). That is
+## the frame's alone only while no step reads it back, so the other way is held too
+## (`test_no_step_reads_what_a_view_shows`): outside the frame's scripts, no script of the
+## simulation's folders reads a node's `visible` (SHOWN_READS: none).
+##
 ## What the scan does not see: a function of the manager's own `VIEW` list reading the manager's
-## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a node's own
-## properties set by a view (`body.visible`, unseen_standing.gd); a grid or a manager kept under
-## another name with no type; a member named through a constant (`call(NAME)`). A typed name holds
-## for its whole file, and a line's trailing comment is read too: both can only count too much.
+## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a grid or a manager
+## kept under another name with no type; a member named through a constant (`call(NAME)`). A typed
+## name holds for its whole file, and a line's trailing comment is read too: both can only count
+## too much.
 
 const ViewReads := preload("res://tests/support/view_reads.gd")
 const COMBAT: String = "res://gameplay/combat/combat.gd"
@@ -123,6 +129,12 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 	"areas": {
 	},
 }
+## The simulation's folders (AGENTS.md, "The simulation is state by default": every script under
+## `gameplay` but Feel's is simulation; `test_no_step_reads_what_a_view_shows`), and the reads of a node's
+## `visible` left in their scripts outside the frame's, by file: none.
+const SIM_FOLDERS: Array[String] = ["res://core/actors", "res://core/projectiles", "res://core/spells", "res://core/sim", "res://gameplay"]
+const SHOWN_READS: Dictionary[String, int] = {
+}
 ## What each kind is called in a failure, and the way to read instead.
 const WORDS: Dictionary[String, Array] = {
 	"combat": ["asks Combat itself", "ask its view, `Combat.view` (gameplay/combat/combat_view.gd; perf plan T4-10f)"],
@@ -167,6 +179,37 @@ func test_the_views_ask_the_simulations_views() -> void:
 		var left: int = ViewReads.report(self, counts[kind], found[kind], BUDGETS[kind], WORDS[kind][0] as String, WORDS[kind][1] as String, "BUDGETS[\"%s\"]" % kind)
 		words.append("%s %d" % [kind, left])
 	print("VIEW READS OF THE SIMULATION LEFT: %s" % ", ".join(words))
+
+
+## A view shows and hides nodes by their own `visible` (a body where nobody has seen yet,
+## unseen_standing.gd): the frame's write of a node a step also holds. No step may read it back, or
+## the game would follow this machine's picture: outside the frame's scripts, no script of the
+## simulation's folders reads `visible`, `is_visible()` or `is_visible_in_tree()`.
+func test_no_step_reads_what_a_view_shows() -> void:
+	var frame: Dictionary[String, Array] = ViewReads.frame_scripts()
+	var counts: Dictionary[String, int] = {}
+	var found: Dictionary[String, PackedStringArray] = {}
+	for folder in SIM_FOLDERS:
+		for path in ViewReads.scripts(folder):
+			if frame.has(path) and (frame[path] as Array).is_empty():
+				continue
+			var number: int = 0
+			for line: String in FileAccess.get_file_as_string(path).split("\n"):
+				number += 1
+				var reads: int = _shown_reads(line)
+				if reads > 0:
+					ViewReads.note(path, number, "", reads, counts, found)
+	ViewReads.report(self, counts, found, SHOWN_READS, "reads a node's `visible`", "a step never reads what a view shows or hides: keep what the game needs as state", "SHOWN_READS")
+	for line: String in ["	if body.visible:", "	var shown: bool = not node.is_visible_in_tree() or visible", "	return sprite.is_visible() == on"]:
+		check(_shown_reads(line) > 0, "a read: %s" % line.strip_edges())
+	for line: String in ["	body.visible = false", "	visible = amount > 0.0", "	staff.visible = visible_now", "	# hidden while not visible", "	multimesh.visible_instance_count = 0"]:
+		check_equal(_shown_reads(line), 0, "no read: %s" % line.strip_edges())
+
+
+## How many times the line `line` reads a node's `visible` (a write, `visible = `, is none).
+func _shown_reads(line: String) -> int:
+	var code: String = line.get_slice("#", 0)
+	return RegEx.create_from_string("(?<![A-Za-z_0-9])(?:visible\\b(?!\\s*=(?!=))|is_visible(?:_in_tree)?\\()").search_all(code).size()
 
 
 ## The scan finds each way a view asks, and passes the views' own.

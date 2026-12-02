@@ -48,7 +48,7 @@ The owner, 2026-12-02: "I think we should also describe what the plan changes of
 | The portal home after the boss | ends the run | **kept** for the last biome; an earlier boss opens the portal onward | RL18a | — |
 | The boss's reward (`boss` table, each player's) | an offer | **kept,** as the boss's chest | RL3b | — |
 | One-way seals (connected-biomes decision 10) | every fight room | **kept** for fight rooms; open rooms never seal | RL16a | — |
-| A template once a biome | a rule of every map | **changed:** unique first, then mirrored repeats, never two neighbours alike | RL11 | K |
+| A template once a biome | a rule of every map | **changed:** unique first, then mirrored repeats (a rare safety net, the owner's answer K), never two neighbours alike | RL11 | — |
 | 12 to 16 rooms, 4 fights on the way | the crypt's `MapRules` | **changed:** 20 to 28, 5 | RL12 | — |
 | The void's dark over unvisited rooms (`unseen_dark.gd`) | a room is black until seen | **changed:** dimmed; foes, loot, chests and secret rooms still hidden | RL10 | — |
 | The map's teleport (`MapTeleport`) | to a cleared room of the biome | **kept;** across biomes too | RL18b | — |
@@ -103,7 +103,7 @@ To the open questions of this plan's first version, all on 2026-12-02:
 
 ## The owner's second answers (2026-12-02)
 
-To the questions A to J the first answers raised, all on 2026-12-02:
+To the questions A to M the first answers and the review raised (E stays open for the final approval), all on 2026-12-02:
 
 - **A. Fabled** a bit more common: about 0.6% for a fight's card (about one run in five or six for two players exploring), the other four tiers rebalanced to fit. The name "fabled" and its look stand; only fabled shakes, very rare only flashes.
 - **B. Relics cut to five,** each really build-enabling: "Let's maybe cut it down to 5. And let's make sure those are really build enabling / game bending". No number bumps; each opens a build that cannot be played without it. (The five proposed are open question B.)
@@ -113,6 +113,9 @@ To the questions A to J the first answers raised, all on 2026-12-02:
 - **G. Open rooms:** 3 to 5 a biome, and the direct way crosses one.
 - **H. Lightning arcs along water now,** in the water step.
 - **I. Run length:** kept: the direct way about 30 minutes, full exploring longer by the player's choice.
+- **K. Layouts:** enough unique layouts; rare repeats are fine, the repeat rule only a safety net so a biome never runs short.
+- **L. The direct way and the economy:** the rest room carries it: all spending stays off the direct way; rushing trades build for speed.
+- **M. The boss gate in a joined world:** it brings every standing wizard from anywhere (another biome, the rest room, a pocket), and the last boss's portal home ends the run, as now.
 - **J. Pocket worlds:** as proposed: a portal in about one secret room in four, a fabled rift shard, two scaling steps harder.
 
 ## What the players see
@@ -275,7 +278,7 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 ### Layouts that repeat (decision 11)
 
 - **The rule changes** from "a template once per biome" (gameplay/run/README.md, "Rules every map keeps") to "**unique first, then mirrored repeats, never two neighbours alike**": the generator places every template it can once; when the room count wants more, it reuses a template in a mirroring that template has not yet had in this biome (`BiomeMap` already keeps each room's mirroring), and never in a room joined by a bridge, a seam or a rune to a room of the same template. A template with every mirroring used is out. `rule_problems` names a repeat placed while a unique template was free, a repeat in a mirroring already used, and two neighbours alike.
-- **New crypt fight layouts** (16 arenas today): **4 more, 20 in all** (the owner's answer 11), drawn as rooms are (content/rooms/crypt, the room editor's stand-ins, docs/STYLE.md), one or a few a PR, as the crypt rework drew them. So a biome of 20 rooms uses each once, and one of 21 to 28 brings in mirrored repeats (never neighbours) for the rest.
+- **New crypt fight layouts** (16 arenas today): **4 more, 20 in all** (the owner's answer 11), drawn as rooms are (content/rooms/crypt, the room editor's stand-ins, docs/STYLE.md), one or a few a PR, as the crypt rework drew them. A biome of 20 to 28 rooms has about 12 to 19 fight rooms, so the 20 fight layouts seldom repeat; mirrored repeats (never neighbours) are a safety net so a biome never runs short (the owner's answer K).
 
 ### Unvisited rooms seen, dimmed (decision 12)
 
@@ -314,8 +317,8 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 #### C. Biomes joined into one world, with a way back
 
 - **A run is its definition's biomes in order** (`RunDefinition.biomes`, a `MapRules` each, already a list): every biome's map is made at the run's start (purpose `biome_map`, keyed by the biome's index, so the second biome never shifts the first; made then, not when reached, so no machine generates mid-run), but a biome is only laid when the party first reaches it; all in **one world space**, far from each other (the first biome's rooms and the next's never overlap; `BiomeWorld` keeps an offset a biome). The run's start's build time is measured with every map made.
-- **After a biome's boss** its room opens a **portal onward** (the last biome's opens the portal home, as now) into a **rest room** (a new kind, `rest`: a campfire that heals, a small shop and a Spellmerger, no foes), and from the rest room a bridge to the next biome's start room. The portal is two-way and stays open: anyone may walk back.
-- **Nobody waits:** each player walks through when they like; players may stand in different biomes at once (the Voronoi camera splits by distance, as now). The next biome's boss gate still gathers everyone (connected-biomes decision 25), so a fight for the run's end never leaves anyone behind. Who the gate counts in a joined world is open question M: proposed, the gate counts and brings every standing wizard wherever they are (another biome, the rest room, a pocket), as decision 25 brings everyone now.
+- **After a biome's boss** its room opens a **portal onward** (the last biome's opens the portal home, as now) into a **rest room** (a new kind, `rest`: a campfire that heals, a small shop and a Spellmerger, no foes), and from the rest room a bridge to the next biome's start room. The portal is two-way and stays open: anyone may walk back. **The rest room is the direct way's economy** (the owner's answer L): every shop, Spellmerger and chest room stays off the way, so a party that rushes spends its coins, merges and sells here, between biomes; rushing trades build for speed.
+- **Nobody waits:** each player walks through when they like; players may stand in different biomes at once (the Voronoi camera splits by distance, as now). The next biome's boss gate still gathers everyone (connected-biomes decision 25), so a fight for the run's end never leaves anyone behind. The gate counts and brings every standing wizard wherever they are (another biome, the rest room, a pocket), as decision 25 brings everyone now, and the last boss's portal home ends the run (the owner's answer M).
 - **A biome left keeps its state:** its rooms' life (cleared stays cleared, a gate passed stays passed), its ground (loot left stays, the lying cap a biome), its shops' shelves and its fountains' pools. A biome with no wizard in it is **put to rest**: its nodes freed (layers, cover, mist, batches), its state kept as data (`BiomeWorld` rows, as a snapshot already holds them), laid again from that data when a wizard comes back (the same as a restore lays a world). The map's teleport reaches any cleared room of any biome reached.
 - **Starting without a second biome's content** (a second biome is M6 content): the crypt in two levels, **the Vaults** and **the Deep Vaults**: the same templates and enemies, the second level's `MapRules` deeper (scaling starts where the first ended, more elites, its own map style and light). A real second biome slots in later as one more `MapRules` in the list.
 - **Measured before it ships:** memory with two biomes made (one at rest), snapshot size and the time to put a biome to rest and lay it again (the walk back through the portal must not hitch: at most one frame over the budget), on desktop and the web build, numbers in the PR.
@@ -449,13 +452,10 @@ The steps run in three lanes, each in order, beside two steps that may start any
 
 ## Open questions for the owner
 
-The first round (1 to 11) and the second (A to J but E) are answered (above). Still open:
+The first round (1 to 11) and the second (A to M but E) are answered (above). Still open:
 
 B. **The five build-enabling relics:** Splitting Seed (single shots become clusters), Looking Glass (multicasts cover the back too), Echoing Bell (trigger chains doubled at every link), Thirsty Root (costly casts paid by kills), Sympathy Knot (casting a staff also casts the one beside it: staffs built as pairs). These five, or others in their place?
 E. **The six DESIGN.md lines** ("Changes to DESIGN.md"; the exact wording in this PR's diff): approved as written? They stand only once you approve the plan.
 F. **The gates:** build gates: element rock, key door, hole (existing), still water (frost), thorn vines (fire), a heavy block (a push), a dark way (a fire or lightning light); puzzle gates: rune order, braziers, pressure plates with their stones. These, more, or fewer?
-K. **Fight layouts and repeats:** special kinds take about 9 to 12 of a biome's 20 to 28 rooms, so it has about 12 to 19 fight rooms; with 20 fight layouts the mirrored repeats would seldom come in. Is the aim of answer 11 that repeats come in (then the repeat rule open to special rooms' templates too), or that there are enough layouts (then the 4 new ones as decided, the repeat rule a safety net)?
-L. **The direct way and the economy:** with the treasure room, the Spellmerger, the shop and the challenge room all off the way (answer 10), a party on the direct way sees no altar or merger before the boss: its coins, merges and selling do nothing until the rest room between biomes. Allow the shop on the way once, or let the rest room carry it?
-M. **The boss gate in a joined world:** connected-biomes decision 25's gate waits for sealed fights and brings everyone. With players in another biome, the rest room or a pocket: proposed, it counts and brings every standing wizard wherever they are, as now. And the last boss's portal home: proposed, as now, it ends the run when taken (everyone was brought to the boss).
 N. **Reward rerolls with fewer offers:** each player starts with one reward reroll and the shop sells them (8 coins), but offers now come only from chests. Keep them as they are (proposed), make them rarer, or turn them into an altar's reroll?
 O. **Bots and the new economy:** bots answer chests' offers and take drops (proposed now); should they also buy at altars and merge at the Spellmerger in this milestone (more work in `bench/bots/bot.gd`), or later?

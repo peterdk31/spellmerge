@@ -106,6 +106,14 @@ func _tell_impact(target: Node, at: Vector2, way: Vector2) -> void:
 	mgr.impact_tag = 0
 
 
+## A drawn frame after the rows written above: the manager hands its views over as a tick's end
+## does (`ProjectileManager.hand_views`: no Tick steps this manager), then Feel steps. Feel hands
+## nothing over itself (perf plan T4-10f).
+func _frame() -> void:
+	mgr.hand_views()
+	feel.step(FRAME)
+
+
 func test_a_hand_sent_hit_shows_after_the_steps_as_it_was_sent() -> void:
 	var send := func() -> Actor:
 		var enemy: Actor = _enemy(Vector2(100.0, 50.0))
@@ -148,7 +156,7 @@ func test_a_row_s_events_are_left_in_the_steps() -> void:
 	check_equal(ViewLater.kept_total, kept, "no call kept for a row's event")
 	ViewLater.run()
 	check_equal(_shown(), [0], "and nothing shown after the steps")
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"spray"), 1, "the rows show it once, at the drawn frame")
 	check_equal(feel.live_arcs(), 1, "its arc too")
 	check_equal(feel.live_labels(), 1, "and its reaction's name")
@@ -173,7 +181,7 @@ func test_a_row_s_death_reads_its_body_after_the_steps() -> void:
 	check_equal(_shown(), [0], "its look waits for its row")
 	# The tick frees the dead body before the frame is drawn.
 	enemy.free()
-	feel.step(FRAME)
+	_frame()
 	check(feel.live_flashes() > 0, "the row shows its death at the drawn frame, its body gone")
 
 
@@ -199,7 +207,7 @@ func test_a_dead_body_is_read_where_it_died() -> void:
 			check_equal(actors.shown[id], Vector2(100.0, 50.0), "and known to the table as shown there, so the steps' end puts it back by its row")
 		enemy.id = id
 		enemy.free()
-		feel.step(FRAME)
+		_frame()
 
 
 func test_a_hand_sent_death_takes_its_killing_shot_as_it_was_sent() -> void:

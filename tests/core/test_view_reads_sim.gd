@@ -105,11 +105,6 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://core/projectiles/draw_regions.gd": 10,
 	},
 	"shots": {
-		# `_read_hit_rows` (`hand_hits`): the rows written outside a tick handed to the view's table
-		# before it is read (a manager no Tick steps, a test's rows written by hand, Combat's rows
-		# of a test's own stepping). In the game the Tick has handed them all at the tick's end and
-		# this does nothing; a thread must not call it from the frame (perf plan T4-11).
-		"res://gameplay/feel/feel.gd": 1,
 		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
 		"res://gameplay/feel/feel_cues.gd": 1,
 		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,

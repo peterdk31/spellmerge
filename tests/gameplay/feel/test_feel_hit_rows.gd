@@ -72,11 +72,19 @@ func _death(killer: int, enemy: Actor) -> void:
 	table.told = -1
 
 
+## A drawn frame after the rows written above: the manager hands its views over as a tick's end
+## does (`ProjectileManager.hand_views`: no Tick steps this manager), then Feel steps. Feel hands
+## nothing over itself (perf plan T4-10f).
+func _frame() -> void:
+	mgr.hand_views()
+	feel.step(FRAME)
+
+
 func test_a_row_s_hit_shows_at_the_step_as_its_events_did() -> void:
 	var enemy: Actor = _enemy(Vector2(100.0, 50.0), Color("3b9bd9"))
 	_hit(0, enemy, Vector2(92.0, 50.0), Vector2.RIGHT, 5.0)
 	check_equal(feel.flashes_of(&"spray"), 0, "nothing in the tick")
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"spray"), 1, "one spray at the step")
 	var spray: Dictionary = feel.flash_info(&"spray")
 	check((spray["dir"] as Vector2).is_equal_approx(Vector2.RIGHT), "along the shot")
@@ -95,7 +103,7 @@ func test_a_killed_body_s_look_shows_after_it_is_gone() -> void:
 	_death(0, enemy)
 	# The tick frees the dead body before the frame is drawn.
 	enemy.free()
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"spray"), 1, "the killing hit's spray")
 	check_equal(feel.flash_info(&"spray")["core"], Color("3b9bd9"), "in the body's own colour, though it is gone")
 	check_equal(feel.flashes_of(&"puff"), 1, "the death cue's puff")
@@ -109,7 +117,7 @@ func test_a_wall_row_lands_in_its_caster_s_ramp() -> void:
 		mgr._emit_wall_impact(slot, Vector2(0.0, -60.0))
 	for player in 4:
 		check_equal(feel.flashes_of(&"burst", player), 0, "nothing in the tick")
-	feel.step(FRAME)
+	_frame()
 	for player in 4:
 		check_equal(feel.flashes_of(&"burst", player), 1, "player %d's burst at the step, in its hat ramp" % player)
 
@@ -123,7 +131,7 @@ func test_every_tick_s_rows_show_at_the_next_frame() -> void:
 	_hit(1, b, Vector2(308.0, 50.0), Vector2.LEFT, 5.0)
 	check_equal(mgr.hit_view.rows, 2, "the first tick's rows kept for the frame, in the view's table")
 	check_equal(mgr.hit_table.rows, 2, "the second's in the tick's until they are handed over")
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"spray"), 2, "both hits sprayed")
 	a.free()
 	b.free()
@@ -157,7 +165,7 @@ func test_a_reaction_row_shows_at_the_step_as_its_event_did() -> void:
 	_reaction(0, &"shatter", Vector2(10.0, 20.0))
 	check_equal(feel.flashes_of(&"puff"), 0, "nothing in the tick")
 	check_equal(feel.live_labels(), 0, "no name in the tick")
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"puff"), 1, "a puff at the step")
 	check_equal(feel.flashes_of(&"ring_out"), 1, "and a ring")
 	check((feel.flash_info(&"puff")["at"] as Vector2).is_equal_approx(Vector2(10.0, 20.0)), "where it happened")
@@ -168,7 +176,7 @@ func test_a_reaction_row_shows_as_the_same_reaction_sent_by_hand() -> void:
 	bus.reaction_triggered.emit(1, &"flare", Vector2(40.0, 30.0), -1)
 	var by_hand: int = feel.live_flashes()
 	var hand_puff: Dictionary = feel.flash_info(&"puff")
-	feel.step(FRAME)
+	_frame()
 	var other := own(FeelScript.new()) as FeelScript
 	var other_bus := own(EventsScript.new()) as EventsScript
 	var other_mgr := own(ManagerScript.new()) as ManagerScript
@@ -184,6 +192,7 @@ func test_a_reaction_row_shows_as_the_same_reaction_sent_by_hand() -> void:
 	other_bus.reaction_triggered.emit(1, &"flare", Vector2(40.0, 30.0), -1)
 	table.told = -1
 	check_equal(other.live_flashes(), 0, "the row's waits for the step")
+	other_mgr.hand_views()
 	other.step(FRAME)
 	check_equal(other.live_flashes(), by_hand, "the same flashes")
 	check_equal(other.flash_info(&"puff")["core"], hand_puff["core"], "in the same colour")
@@ -193,7 +202,7 @@ func test_a_reaction_row_shows_as_the_same_reaction_sent_by_hand() -> void:
 func test_an_arc_row_shows_at_the_step() -> void:
 	_arc(0, Vector2(10.0, 20.0), Vector2(60.0, 20.0))
 	check_equal(feel.live_flashes(), 0, "nothing in the tick")
-	feel.step(FRAME)
+	_frame()
 	check(feel.live_flashes() > 0, "the arc at the step")
 
 
@@ -218,6 +227,6 @@ func test_a_reaction_row_s_cue_is_its_shot_s_spell_though_the_slot_is_another_s(
 	mgr.clear()
 	var again: int = mgr.spawn(1, Vector2(90.0, 50.0), Vector2(60.0, 0.0), 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 0x5678)
 	check_equal(again, slot, "the slot is another spell's shot's by the frame")
-	feel.step(FRAME)
+	_frame()
 	check_equal(feel.flashes_of(&"puff"), 1, "the reaction shows at the step")
 	check_equal(feel._cue_contexts[0].tag, first, "with the spell it was told with")

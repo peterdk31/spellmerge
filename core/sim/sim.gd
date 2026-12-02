@@ -59,6 +59,10 @@ static var _still: Sim = null
 ## the caller (`TreeLater.held`: the tick's thread in its steps, or anyone on one thread), never by
 ## a thread beside them (perf plan T4-11d).
 static var stepping: Sim = null
+## `SimDoors.watched` for this script's doors, kept here because they are hot: a static of the
+## door's own class costs a tenth of another class's to test (core/sim/sim_doors.gd; perf plan
+## T4-11f). Written by `SimDoors.watch` alone.
+static var doors_watched: bool = false
 
 
 ## A sim whose run's seed is `value` (a test's).
@@ -119,6 +123,7 @@ func stands_still() -> bool:
 
 ## 32 random bits (0 to 2^32 - 1) named by `purpose`, `key` and `counter`.
 func bits(purpose: StringName, key: int, counter: int) -> int:
+	assert(not doors_watched or SimDoors.called(&"Sim.bits"))
 	return hash(Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter))
 
 

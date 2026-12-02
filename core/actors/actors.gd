@@ -91,7 +91,7 @@ const FLAG_AIR: int = 32
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"view"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -166,6 +166,10 @@ var parent_xforms: Array[Transform2D] = []
 ## a plain body, tests' stand-ins alone. A real game reads none (tests/core/test_tick_nodes_game.gd),
 ## so the tick reads no node's place.
 static var node_places_read: int = 0
+## `SimDoors.watched` for this script's doors, kept here because they are hot: a static of the
+## door's own class costs a tenth of another class's to test (core/sim/sim_doors.gd; perf plan
+## T4-11f). Written by `SimDoors.watch` alone.
+static var doors_watched: bool = false
 ## What the views read of the table (perf plan T4-10c, core/actors/actors_view.gd): the drawn frame
 ## asks it, never the table. Attached (today, and the web for good) its arrays are the table's own;
 ## detached (`detach_view`) they are a copy, filled at each tick's end (`hand_view`).
@@ -203,6 +207,7 @@ func _init() -> void:
 ## `seat` of 0-3 makes a seat drive it (taken from the actor that held it); anything else is no
 ## seat.
 func open(team: int, ramp: int, seat: int = NONE) -> int:
+	assert(not doors_watched or SimDoors.called(&"Actors.open"))
 	var id: int = _lowest_free
 	while id < ACTORS and _open[id] != 0:
 		id += 1
@@ -230,6 +235,7 @@ func open(team: int, ramp: int, seat: int = NONE) -> int:
 
 ## Frees an actor's id (its seat too): the next `open` may hand it out again.
 func close(id: int) -> void:
+	assert(not doors_watched or SimDoors.called(&"Actors.close"))
 	if not is_open(id):
 		return
 	_take_seat(id, NONE)

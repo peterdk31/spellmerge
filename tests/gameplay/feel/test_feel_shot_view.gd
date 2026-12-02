@@ -116,9 +116,11 @@ func test_the_shells_follow_the_copy_of_the_shots() -> void:
 	check(_motes_round(Vector2(20.0, 20.0), BarriersScript.shell_radius(9.0)) > 0, "and a shell round the shot that took the wall's slot")
 
 
-## A cue played for a shot with no tag told takes its shot's tag (`FeelCues.play_cue`), and a
-## cue's stream starts at its caster's anchor (`Spectacle.play_stream_part`): both the copy's.
-func test_a_cue_takes_its_shots_tag_and_its_casters_anchor_from_the_copy() -> void:
+## A cue's tag is the one it is handed, never read of its shot (perf plan T4-11f: whoever plays a
+## shot's cue hands the tag its event had; the slot may be another shot's by now), and the stream
+## of a cue the frame plays of itself starts at its caster's anchor as the copy holds it
+## (`Spectacle.play_stream_part`; a cue of an event's moment: test_feel_moments.gd).
+func test_a_cue_takes_the_tag_it_is_handed_and_its_casters_anchor_from_the_copy() -> void:
 	var slot: int = _shots.spawn(0, AT, Vector2(40.0, 0.0), 5.0, 3.0, ProjectilesScript.LAYER_ENEMY, 0, 4242)
 	_shots.detach_shot_view()
 	_shots._kill(slot)
@@ -126,17 +128,17 @@ func test_a_cue_takes_its_shots_tag_and_its_casters_anchor_from_the_copy() -> vo
 	_shots.set_anchor(0, AT + Vector2(90.0, 0.0))
 	var contexts: Array = _feel._job_cues._cue_contexts
 	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot)
-	check_equal(contexts[0].tag, 4242, "with no copy, the tag of the shot the copy holds")
+	check_equal(contexts[0].tag, 0, "a cue handed no tag has none: its shot's slot is not read, in the copy or the manager")
 	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot, -1, 55)
 	check_equal(contexts[0].tag, 55, "a tag told is kept")
 	var streams: Object = _feel.spectacle().streams
 	var part: Object = streams.get_script().prepare({"part": &"stream", "kind": &"dash_path", "rate": 120.0, "side": 0.0, "ahead": 0.0})
-	contexts[0].anchor = Vector2.INF
+	check(not contexts[0].sent, "played outside every moment, the cue is the frame's own")
 	_feel.spectacle().play_stream_part(part, contexts[0])
 	check_equal(streams._last[0], AT, "a stream starts at its caster's anchor as the copy holds it")
 	_shots.shot_view.copy_from(_shots)
 	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot)
-	check_equal(contexts[0].tag, 777, "copied, the tag of the shot there now")
+	check_equal(contexts[0].tag, 0, "copied, still none: the shot there now is another's")
 
 
 ## The room's bounds (the split screen's void, the void's backdrop): the copy's.

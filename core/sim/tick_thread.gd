@@ -95,6 +95,12 @@ static func in_steps() -> bool:
 	return _open_id != NO_THREAD and OS.get_thread_caller_id() == _open_id
 
 
+## True while a tick's thread has steps open (from `hand` to the wait that saw them done), whoever
+## asks: what R2's check asks first (`SimDoors.called`).
+static func steps_open() -> bool:
+	return _open_id != NO_THREAD
+
+
 ## Calls `work` on the main thread and returns what it returns: asked by a tick's thread in its
 ## steps, the main thread does it inside its wait while the asker is parked; asked anywhere else,
 ## at once.
@@ -169,6 +175,8 @@ func hand(steps: Callable) -> void:
 	handed += 1
 	_open = self
 	_open_id = _id
+	# The doors are watched while the steps are open (R2's check, core/sim/sim_doors.gd).
+	SimDoors.watch(true)
 	_go.post()
 
 
@@ -196,6 +204,7 @@ func wait() -> bool:
 			_steps = Callable()
 			_open_id = NO_THREAD
 			_open = null
+			SimDoors.watch(false)
 		elif asking:
 			# The asker is parked on `_go` until the answer is there (null for work that cannot be called).
 			asked += 1
@@ -260,6 +269,7 @@ func _forget() -> void:
 	if _open == self:
 		_open = null
 		_open_id = NO_THREAD
+		SimDoors.watch(false)
 
 
 ## The tick's thread: parked on `_go`, it runs each steps handed and says so on `_back`.

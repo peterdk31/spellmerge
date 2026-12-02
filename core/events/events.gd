@@ -890,6 +890,7 @@ func listen(command: StringName, callable: Callable) -> void:
 ## Apply the command `command` now: every listener hears `args` (the seat first), in the order
 ## they listened. A listener whose object is gone is skipped.
 func apply_command(command: StringName, args: Array) -> void:
+	assert(not SimDoors.watched or SimDoors.called(&"EventBus.apply_command"))
 	for callable: Callable in _listeners.get(command, []):
 		if callable.is_valid():
 			callable.callv(args)

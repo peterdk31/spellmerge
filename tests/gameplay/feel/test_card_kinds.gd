@@ -225,7 +225,7 @@ func test_the_manager_writes_a_births_tag() -> void:
 	check(slot >= 0, "a shot")
 	check_equal(mgr.get_tag_of(slot), tag, "it carries the tag")
 	mgr.set_look(slot, _look([&"heavy"]))
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	var found: bool = false
 	for frame in 120:
 		mgr.update_draw()

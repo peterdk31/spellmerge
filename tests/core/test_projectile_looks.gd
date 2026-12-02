@@ -545,7 +545,7 @@ func test_shot_particles_are_births() -> void:
 	mgr.step(1.0 / 60.0)
 	mgr.update_draw(1.0)
 	check_equal(mgr.spark_birth_count, 0, "nothing takes them: no births")
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	var births: int = 0
 	for n in 30:
 		mgr.step(1.0 / 60.0)
@@ -570,7 +570,7 @@ func test_shot_particles_are_births() -> void:
 ## (it gives off nothing of its own), and the pool's share thins the births as it thins the shader's
 ## particles.
 func test_births_follow_the_kinds_rates_and_the_share() -> void:
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	# The cards' births alone: no tails laid (they are counted in test_tail_births.gd).
 	mgr.tail_births_cap = 0
 	_lasting(20, 0, PackedInt32Array())
@@ -619,7 +619,7 @@ func _lasting(count: int, player: int, kinds: PackedInt32Array) -> void:
 ## path: its tail is motes since 2026-11-05), and its births thin by the pool (the "Tailless motes"
 ## slider's).
 func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 	mgr.spawn(0, Vector2(100.0, 100.0), Vector2(120.0, 0.0), 5.0)
 	var embers: int = mgr.spawn(2, Vector2(100.0, 150.0), Vector2(0.0, -90.0), 5.0)
 	mgr.set_look(embers, ManagerScript.pack_look(PackedInt32Array([ManagerScript.LOOK_EMBERS])))

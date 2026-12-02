@@ -21,7 +21,7 @@ extends "res://tests/support/suite.gd"
 ## - `shots`: a member of the projectile manager's own asked of a name that holds it
 ##   (`projectiles`, `_projectiles`, a name typed as the manager) but its views (`shot_view`,
 ##   `hit_view`) and its grid;
-## - `writes`: the same, set (`projectiles.spark_motes = on`) or a call that writes (WRITERS): the
+## - `writes`: the same, set (`projectiles.tail_births_cap = 0`) or a call that writes (WRITERS): the
 ##   frame writing what a step reads;
 ## - `areas`: any other area of the simulation by its autoload's name (`Flow.`, `/root/Flow`).
 ##
@@ -109,21 +109,12 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://gameplay/feel/feel_hits.gd": 22,
 		# A moment: `_reaction_moment` (the shot's tag and look).
 		"res://gameplay/feel/feel_statuses.gd": 2,
-		# A moment (`_wall_moment`: `sim_time`); the drawing's sparks (`spark_births`,
-		# `spark_birth_count`, 4, the drawing's own: VIEW) and its tails' numbers (`spark_motes`,
-		# `tail_births_on`, `tail_births_cap`, 3).
-		"res://gameplay/feel/spectacle.gd": 9,
-		# The shots' light rows of the last drawing (`batch_count`, `light_count`, `light_rows`,
-		# `batch_mesh`: the drawing's own, VIEW).
-		"res://gameplay/feel/spell_light.gd": 4,
+		# A moment (`_wall_moment`: `sim_time`).
+		"res://gameplay/feel/spectacle.gd": 1,
 	},
 	"writes": {
 		# The bolt texture, set once if the manager has none (`_ready`).
 		"res://gameplay/feel/feel.gd": 1,
-		# `spark_motes`: whether the drawing gives its sparks to the motes (this machine's look).
-		"res://gameplay/feel/spectacle.gd": 1,
-		# `light_rows_wanted`: whether the drawing keeps the shots' light rows (on, and off again).
-		"res://gameplay/feel/spell_light.gd": 2,
 		# A still mote's body numbered and watched in the batches (`body_of`, `watch_body`).
 		"res://gameplay/feel/still_motes.gd": 2,
 	},
@@ -157,7 +148,7 @@ func before_each() -> void:
 func test_the_views_ask_the_simulations_views() -> void:
 	check(_combat.has("status_left") and _combat.has("health_of") and not _combat.has("view"), "Combat's own questions are read from %s" % COMBAT)
 	check(_grid.has("is_sealed") and _grid.has("cell_at") and _grid.has("place_at") and not _grid.has("view"), "the grid's own questions are read from %s" % GRID)
-	check(_manager.has("get_shield_of") and _manager.has("spark_motes") and not _manager.has("shot_view"), "the manager's own questions are read from %s" % MANAGER)
+	check(_manager.has("get_shield_of") and _manager.has("tail_births_cap") and not _manager.has("spark_motes") and not _manager.has("shot_view"), "the manager's own questions are read from %s" % MANAGER)
 	var counts: Dictionary[String, Dictionary] = {}
 	var found: Dictionary[String, Dictionary] = {}
 	for kind: String in BUDGETS:
@@ -203,9 +194,10 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	return feel.projectiles.get_anchor(actor) if feel.projectiles != null else Vector2.INF": "shots",
 		"	var at: Vector2 = manager.get_position_of(slot)": "shots",
 		"	var half: float = _projectiles.call(&\"get_solid_half_of\", slot)": "shots",
-		"		projectiles.spark_motes = on": "writes",
-		"	if projectiles.spark_motes == on:": "shots",
-		"		_projectiles.light_rows_wanted = true": "writes",
+		"		projectiles.tail_births_cap = 0": "writes",
+		"	if projectiles.tail_births_cap == 0:": "shots",
+		"		_projectiles.work_per_step = 4": "writes",
+		"	stirs.step(now, projectiles.spark_births, count, view)": "shots",
 		"		projectiles.watch_body(body, true)": "writes",
 		"	var left: float = Combat.status_left(enemy, id)": "combat",
 		"	var at: Vector2 = Projectiles.get_anchor(caster)": "shots",
@@ -221,7 +213,9 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	if combat == null or not combat.has_method(\"home_actor_of\"):",
 		"				if not grid.view.is_sealed(place) or _has_place(view, place):",
 		"	var view: ShotView = projectiles.shot_view",
-		"	var charges: int = projectiles.shot_view.shield_of(slot)",
+		"	var charges: int = projectiles.shot_view.get_shield_of(slot)",
+		"		projectiles.shot_view.spark_motes = on",
+		"		_projectiles.shot_view.light_rows_wanted = true",
 		"	var grid: RoomGrid = projectiles.grid() if projectiles != null else null",
 		"	if projectiles != null and projectiles.events == events:",
 		"	kind_air.lay(grid)",

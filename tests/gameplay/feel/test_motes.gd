@@ -928,7 +928,7 @@ func test_feel_takes_the_trails_particles_while_it_has_motes() -> void:
 		var slot: int = shots.spawn(0, Vector2(20.0 + 30.0 * i, 100.0), Vector2(60.0, 0.0), 10.0)
 		shots.set_look(slot, FIRE_LOOK)
 	feel.step(1.0 / 60.0)
-	check(shots.spark_motes, "Feel takes them")
+	check(shots.shot_view.spark_motes, "Feel takes them")
 	var before: int = feel.motes().next_row()
 	var births: int = 0
 	for n in 20:
@@ -944,7 +944,7 @@ func test_feel_takes_the_trails_particles_while_it_has_motes() -> void:
 		shots.step(1.0 / 60.0)
 		shots.update_draw(1.0)
 		feel.step(1.0 / 60.0)
-	check(shots.spark_motes, "with particles off (the stress benchmark's \"no particles\") the trails keep no particle slots")
+	check(shots.shot_view.spark_motes, "with particles off (the stress benchmark's \"no particles\") the trails keep no particle slots")
 	check_equal(feel.motes().next_row(), before, "and none are thrown: no trail particles at all")
 	feel.particles_enabled = true
 

@@ -39,11 +39,23 @@ extends RefCounted
 ##               step without it; detached it is the last copy's, as the guarded shots' slots are
 ##               (the shield's run of the manager's lists, never all of them).
 ##
+##     LOOKS     this machine's side of the drawing, the frame's alone on both ways (never copied,
+##               read by no step): the two switches Feel sets, held here (`spark_motes`: the
+##               drawing hands its sparks and tails out as births; `light_rows_wanted`: it keeps
+##               each batch's rows for the spell light), and what the last drawing made, which
+##               Feel reads after it (`spark_births`, `spark_birth_count`, `tail_rows`,
+##               `batch_count`, `batch_mesh`, `light_count`, `light_rows`). The made numbers and
+##               rows stay the manager's VIEW members, written by the frame's drawing alone and
+##               read through here; the batches are counted as the drawing counted them (the
+##               view's `_batch_total` and `_body_meshes`).
+##
 ## `clear` and `set_cap` (never mid-fight) and a relink (a run's start, a snapshot restored) copy a
 ## detached view again at once, so the drawing never reads a slot past arrays that shrank; with a
 ## thread they are for the hand-over to call (T4-11). Not state (core/sim/README.md): the manager's
 ## DERIVED `shot_view`.
 
+## A view's copy, never the simulation's state (as the other views say: core/sim/README.md).
+const VIEW_ONLY: bool = true
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 const Walls := preload("res://core/projectiles/projectile_walls.gd")
 
@@ -129,6 +141,13 @@ var _draw_out: PackedInt32Array
 var _rooms: PackedInt32Array
 var _batch_counts: PackedInt32Array
 var spark_births: PackedFloat32Array
+## Whether something takes the shots' particles and tails as births (Feel, while it has motes):
+## none are rolled or laid while nothing does. This machine's look: set by the frame, read by the
+## frame's drawing (`ProjectileDraw.update_draw`, `_give_off_sparks`) and by no step.
+var spark_motes: bool = false
+## Whether the drawing keeps each batch's rows of the frame for the light to read (`light_rows`:
+## Feel's grid lighting). This machine's look, as `spark_motes` is.
+var light_rows_wanted: bool = false
 ## The drawing's numbers the native draw reads, told by the drawing before it.
 var tail_births_on: bool = false
 var tail_births_cap: int = 0
@@ -305,3 +324,38 @@ func get_anchor(caster: int) -> Vector2:
 ## The room's bounds (`ProjectileManager.bounds`), in world pixels.
 func bounds() -> Rect2:
 	return _bounds if detached else _pm._bounds
+
+
+# --- What the last drawing made, for the frame that drew it (LOOKS in the class doc) ---
+
+## How many births the last drawing left in `spark_births` (SPARK_BIRTH_STRIDE floats each).
+func spark_birth_count() -> int:
+	return _pm.spark_birth_count
+
+
+## The rows the tails laid as motes may take a frame: the drawing's most, none while it lays none.
+func tail_rows() -> int:
+	return _pm.tail_births_cap if _pm.tail_births_on else 0
+
+
+## The batches the drawing draws (`ProjectileManager.batch_count`), as this view counts them.
+func batch_count() -> int:
+	return _batch_total if detached else _pm._batch_total
+
+
+## Batch `batch`'s mesh (`ProjectileBatches.batch_mesh`: MESH_HEAD or MESH_QUAD).
+func batch_mesh(batch: int) -> int:
+	if batch >= Manager.BATCH_BODY_FIRST:
+		var body: int = (batch - Manager.BATCH_BODY_FIRST) / 2 + 1
+		return _body_meshes[body - 1] if body <= _body_meshes.size() else Manager.MESH_QUAD
+	return Manager.first_batch_mesh(batch)
+
+
+## Batch `batch`'s rows of the last drawing and how many (while `light_rows_wanted`; none before
+## the first draw or once let go): read, never written.
+func light_rows(batch: int) -> PackedFloat32Array:
+	return _pm.light_rows(batch)
+
+
+func light_count(batch: int) -> int:
+	return _pm.light_count(batch)

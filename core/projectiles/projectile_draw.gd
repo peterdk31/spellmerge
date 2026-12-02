@@ -153,7 +153,7 @@ func update_draw(fraction: float = -1.0) -> void:
 	for batch in batches:
 		_rooms[batch] = _fit_batch(_nodes[batch].multimesh, _buffers[batch], _rooms[batch], _batch_counts[batch])
 	# Tails as motes (SPARK_TAIL): the drawing lays them, first in the frame's births.
-	pm.tail_births_on = pm.spark_motes
+	pm.tail_births_on = view.spark_motes
 	if pm.tail_births_on and spark_births.size() < Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE:
 		spark_births.resize(Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE)
 	_plan_groups()
@@ -199,7 +199,7 @@ func update_draw(fraction: float = -1.0) -> void:
 		multimesh.visible_instance_count = 0 if by_room else out
 		if mirror != null:
 			mirror.visible_instance_count = out
-		if pm.light_rows_wanted:
+		if view.light_rows_wanted:
 			if _light_rows.size() < batches:
 				_light_rows.resize(batches)
 				_light_counts.resize(batches)
@@ -224,7 +224,7 @@ func _give_off_sparks(fraction: float) -> void:
 	var moment: int = floori((view.sim_time - (1.0 - fraction) * view._last_delta) * Manager.SPARK_MOMENTS)
 	var moments: int = clampi(moment - pm._spark_moment, 0, 4) if pm._spark_moment >= 0 else 1
 	pm._spark_moment = moment
-	if not pm.spark_motes or moments == 0:
+	if not view.spark_motes or moments == 0:
 		return
 	if spark_births.size() < Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE:
 		spark_births.resize(Manager.SPARK_BIRTHS_MAX * Manager.SPARK_BIRTH_STRIDE)

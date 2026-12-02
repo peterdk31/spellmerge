@@ -13,7 +13,7 @@ extends Node
 ## - **Rows are never written twice:** the grid reads the rows their owners already write, as the GPU's
 ##   light did (its row formats, LightGrid.ROWS_*):
 ##   - Shots, every one (the enemies' too): each projectile batch's rows drawn this frame
-##     (`ProjectileManager.light_rows`, kept while `light_rows_wanted`), read as shots, or as runes
+##     (`ShotView.light_rows`, kept while its `light_rows_wanted`), read as shots, or as runes
 ##     for a quad body's batch.
 ##   - Feel's flashes (flares, rings, casts, arcs, blasts): `light_flashes` hands over the buffers Feel
 ##     just uploaded. How much each lights is its kind's `room_light` (`FlashKind`; Feel writes it into
@@ -247,7 +247,8 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	_projectiles = projectiles
 	_fill_view = _fill_view_of
 	if _projectiles != null:
-		_projectiles.light_rows_wanted = true
+		# This machine's switch, on the manager's view: the drawing reads it, no step does.
+		_projectiles.shot_view.light_rows_wanted = true
 	grid.set_cell(GRID_CELL)
 	grid.use_native(true)
 	grid.use_gpu(true)
@@ -363,7 +364,7 @@ func _show_painted_node(node: Node, shown: bool) -> void:
 func release() -> void:
 	if _projectiles == null:
 		return
-	_projectiles.light_rows_wanted = false
+	_projectiles.shot_view.light_rows_wanted = false
 	_projectiles = null
 
 
@@ -422,17 +423,18 @@ func _light_grid(count: int) -> void:
 	# The shots' batches read once, here on the main thread: a view's piece reads only arrays.
 	_batches_lit = 0
 	if _projectiles != null:
-		for batch in _projectiles.batch_count():
-			var drawn: int = _projectiles.light_count(batch)
+		var shots: ShotView = _projectiles.shot_view
+		for batch in shots.batch_count():
+			var drawn: int = shots.light_count(batch)
 			if drawn <= 0:
 				continue
 			if _batches_lit == _batch_rows.size():
 				_batch_rows.resize(_batches_lit * 2 + 8)
 				_batch_counts.resize(_batch_rows.size())
 				_batch_kinds.resize(_batch_rows.size())
-			_batch_rows[_batches_lit] = _projectiles.light_rows(batch)
+			_batch_rows[_batches_lit] = shots.light_rows(batch)
 			_batch_counts[_batches_lit] = drawn
-			_batch_kinds[_batches_lit] = ROWS_RUNE if _projectiles.batch_mesh(batch) == ProjectileManagerScript.MESH_QUAD else ROWS_SHOT
+			_batch_kinds[_batches_lit] = ROWS_RUNE if shots.batch_mesh(batch) == ProjectileManagerScript.MESH_QUAD else ROWS_SHOT
 			_batches_lit += 1
 	_spots_lit = _spot_shown if _spot_shown.size() == _spot_count * STRIDE else _spot_buffer
 	# Each view lit on a thread of its own on the desktop (its cells are its own: `LightGrid.can_split`),

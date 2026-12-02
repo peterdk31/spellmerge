@@ -392,8 +392,9 @@ func _on_batches_grown(_count: int) -> void:
 ## stepped with the shots' births the projectile manager drew last and the view `view` (the
 ## camera's picture; empty: the viewport's).
 func step_stirs(now: float, view: Rect2 = Rect2()) -> void:
-	var births: PackedFloat32Array = projectiles.spark_births if projectiles != null else PackedFloat32Array()
-	var count: int = projectiles.spark_birth_count if projectiles != null else 0
+	# What the shots' drawing made is read off the manager's view (perf plan T4-10f).
+	var births: PackedFloat32Array = projectiles.shot_view.spark_births if projectiles != null else PackedFloat32Array()
+	var count: int = projectiles.shot_view.spark_birth_count() if projectiles != null else 0
 	stirs.step(now, births, count, view if view.has_area() else view_rect())
 
 
@@ -738,28 +739,31 @@ func body_source(sprite: Sprite2D) -> int:
 
 
 ## The shots' trail particles as motes (spell spectacle P1d): the projectile manager hands them out
-## while there are motes (`spark_motes`), and they are thrown before the motes step. With
+## while there are motes (`ShotView.spark_motes`: this machine's switch, on the manager's view, which
+## the drawing reads and no step does), and they are thrown before the motes step. With
 ## `particles_enabled` off (the stress benchmark's "no particles") the trails stay without their
 ## particle slots and none are thrown: no trail particles at all, not the shader's instead.
 func _trail_motes() -> void:
 	if projectiles == null:
 		return
 	var on: bool = pool != null
-	if projectiles.spark_motes != on:
-		projectiles.spark_motes = on
+	var shots: ShotView = projectiles.shot_view
+	if shots.spark_motes != on:
+		shots.spark_motes = on
 	if not on:
 		return
 	# The tails laid as motes (S5 step 4) take rows of their own: the most the manager lays a frame,
 	# kept from the frame's hits and moments (`tail_rows`) and handed to the births here, so a lone
 	# Fireball's tail is never cut by a Storm's hits.
-	var tails: int = projectiles.tail_births_cap if projectiles.tail_births_on else 0
+	var tails: int = shots.tail_rows()
 	var rows: int = TaillessMotes.frame_rows_of(tailless_motes) + tails
 	if pool.frame_rows != rows:
 		pool.frame_rows = rows
 	pool.tail_rows = tails
 	pool.open_tail_rows()
-	if particles_enabled and projectiles.spark_birth_count > 0:
-		pool.give_off(projectiles.spark_births, projectiles.spark_birth_count)
+	var births: int = shots.spark_birth_count()
+	if particles_enabled and births > 0:
+		pool.give_off(shots.spark_births, births)
 
 
 ## What Feel's own drawings gave off this frame (`births`), thrown like the trails' and forgotten.

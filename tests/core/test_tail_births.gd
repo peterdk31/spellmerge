@@ -26,7 +26,7 @@ func before_each() -> void:
 	mgr.set_bounds(Rect2(-100.0, -100.0, 1200.0, 600.0))
 	mgr.set_cap(600)
 	root.add_child(mgr)
-	mgr.spark_motes = true
+	mgr.shot_view.spark_motes = true
 
 
 ## The births of the last draw of kind `kind` (SPARK_TAIL: of any tail code), as [x, y, core r,
@@ -201,7 +201,7 @@ func test_a_busy_frame_thins_every_tail() -> void:
 ## 2026-11-05: tails are motes); while nothing does, none.
 func test_tails_are_laid_while_something_takes_the_births() -> void:
 	check(not _stream(5, 0.5, ManagerScript.SPARK_TAIL).is_empty(), "they come")
-	mgr.spark_motes = false
+	mgr.shot_view.spark_motes = false
 	check(_stream(5, 0.5, ManagerScript.SPARK_TAIL).is_empty(), "nothing takes them: none")
 
 

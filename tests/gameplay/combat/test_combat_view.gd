@@ -4,9 +4,10 @@ extends "res://tests/support/suite.gd"
 ##
 ## Attached (today) every answer is Combat's own, at once. Detached (as it will be with the tick on
 ## a thread of its own) every answer is the last hand-over's: Combat is changed with none (a status
-## put on and one run out, a hit, a body gone) and the view, Feel's poll of the shown statuses and
-## the dummy's reads still show the first state, then the second once it is handed over. A reader
-## pointed back at Combat shows the second state too early here.
+## put on and one run out, a hit, a body gone) and the view and Feel's poll of the shown statuses
+## still show the first state, then the second once it is handed over. A reader pointed back at
+## Combat shows the second state too early here. (The dummy's look asks the same view,
+## `actor.combat.view`; it needs its scene's labels, so it is not played here.)
 
 const ActorFixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")

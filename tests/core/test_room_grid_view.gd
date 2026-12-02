@@ -154,6 +154,30 @@ func test_the_manager_hands_its_grids_view_over() -> void:
 	check(grid.view.is_sealed(0), "the manager's hand-over hands the grid's")
 
 
+## An attached view shares the grid's seals: a run's start and a snapshot restored leave them the
+## grid's own arrays (they are DERIVED: neither sets them anew; a run's start clears the places,
+## which whoever lays the room lays again), so a seal still shows at once.
+func test_attached_it_stays_the_grids_own_through_a_runs_start_and_a_restore() -> void:
+	var manager := own(ManagerScript.new()) as ManagerScript
+	manager.set_bounds(AREA)
+	var grid: RoomGrid = manager.grid()
+	grid.add_place(ROOM)
+	var snapshot := Snapshot.take({"projectiles": manager})
+	manager.begin_run()
+	check(manager.grid() == grid and grid.view != null and not grid.view.detached, "a run's start keeps the grid and its view")
+	grid.add_place(ROOM)
+	grid.add_place(BRIDGE)
+	grid.set_sealed(0, true)
+	check(grid.is_sealed(0) and grid.view.is_sealed(0), "after a run's start a seal shows at once")
+	check_equal(snapshot.restore({"projectiles": manager}), PackedStringArray(), "restored without problems")
+	grid = manager.grid()
+	check_equal(grid.places(), 2, "the places are whoever lays the room's, not the snapshot's")
+	grid.set_sealed(1, true)
+	grid.set_awake(0, false)
+	check(grid.is_sealed(1) and grid.view.is_sealed(1) and not grid.view.is_awake(0), "after a restore a seal and a sleep show at once")
+	check_equal([grid.view.is_sealed(0), grid.view.is_awake(1)], [grid.is_sealed(0), grid.is_awake(1)], "as the grid says")
+
+
 ## The readers: a mouth's door and a room's music read the view, not the grid.
 func test_the_mouths_and_the_music_read_the_view() -> void:
 	var looks := own(MouthLooksScript.new()) as MouthLooksScript

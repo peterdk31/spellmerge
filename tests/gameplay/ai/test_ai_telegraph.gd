@@ -466,6 +466,126 @@ func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing()
 	check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "and the ring is gone once it has landed")
 
 
+# --- A ring's end (the owner, 2026-12-02: "Smooth") --------------------------------------------------
+
+## The ring sprites on screen now.
+func _rings_shown() -> Array[Sprite2D]:
+	var shown: Array[Sprite2D] = []
+	for child: Node in fx.lanes().get_children():
+		var sprite: Sprite2D = child as Sprite2D
+		if sprite != null and sprite.visible and (sprite.material as ShaderMaterial).shader.resource_path == "res://gameplay/feel/telegraph_ring.gdshader":
+			shown.append(sprite)
+	return shown
+
+
+## Steps `body` until its closing ring is gone, checking each frame of it: drawn where it was, at
+## `at`, by whole pixels, narrower than the frame before (and than `wide`). The frames it was drawn.
+func _closing_frames(body: Actor, at: Vector2, wide: float, what: String, id: int = -1) -> int:
+	id = body.id if id < 0 else id
+	var frames: int = 0
+	var last: float = wide
+	var guard: int = 0
+	while guard < 60:
+		var closing: Vector3 = fx.lanes().call("closing_ring_of", id)
+		if closing == Vector3.ZERO:
+			break
+		var shown: Array[Sprite2D] = _rings_shown()
+		var drawn: float = float((shown[0].material as ShaderMaterial).get_shader_parameter(&"ring_radius")) if shown.size() == 1 else -1.0
+		if shown.size() != 1 or drawn != closing.z or drawn != roundf(drawn) or drawn >= last or drawn < float(Lanes.END_LEAST) or Vector2(closing.x, closing.y) != at or shown[0].global_position != at.round():
+			check(false, "%s: frame %d of its end is the one ring at %s, a whole pixel or more narrower than %.1f: %s, drawn %.1f, %d shown" % [what, frames, at, last, closing, drawn, shown.size()])
+			return frames
+		last = drawn
+		frames += 1
+		fx.run(body, 1)
+		guard += 1
+	check(frames >= 3, "%s: the ring closes over at least three frames (%d)" % [what, frames])
+	check(frames >= Lanes.END_FRAMES, "%s: and no fewer than the lanes' own count (%d of %d)" % [what, frames, Lanes.END_FRAMES])
+	check(last <= wide * 0.5, "%s: down to its middle (%.1f of %.1f)" % [what, last, wide])
+	check(_rings_shown().is_empty() and int(fx.lanes().get("count")) == 0, "%s: and then it is gone" % what)
+	return frames
+
+
+## The regression of the ring that went in one frame as its caster landed.
+func test_a_leap_s_ring_closes_over_frames_when_its_caster_lands() -> void:
+	for cards: Array in [[&"leap"], [&"homing", &"leap"]]:
+		fx.players[0].set_local_place(Vector2(90.0 if cards.size() == 1 else 70.0, 0.0))
+		var leaper: Actor = fx.staffed_enemy([cards])
+		fx.with_feel()
+		fx.run(leaper, 2)
+		var guard: int = 0
+		var whole: Vector3 = Vector3.ZERO
+		while (fx.spells.call("is_winding", leaper.id, 0) or leaper.is_airborne()) and guard < 400:
+			whole = fx.lanes().call("ring_of", leaper.id)
+			fx.run(leaper, 1)
+			guard += 1
+		check(whole.z > 0.0 and not leaper.is_airborne(), "%s: the ring was whole the frame before its caster came down: %s" % [cards, whole])
+		check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "%s: landed, it marks no landing any more" % [cards])
+		check(_lane(leaper) == null, "%s: and is no lane of its caster's" % [cards])
+		_closing_frames(leaper, Vector2(whole.x, whole.y), whole.z, str(cards))
+		fx.enemies.erase(leaper)
+		leaper.queue_free()
+		fx.run(fx.players[0], 1)
+
+
+## A lane cut short: the cast cancelled in its wind-up, and its caster freed in the air.
+func test_a_ring_cut_short_closes_too() -> void:
+	var leaper: Actor = _leaper()
+	fx.with_feel()
+	fx.run(leaper, 6)
+	var winding: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check(winding.z > 0.0 and fx.spells.call("is_winding", leaper.id, 0), "a ring while it winds up")
+	fx.spells.call("cancel_wind", leaper.id, 0)
+	fx.feel.call("step", Fixture.STEP)
+	check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "cancelled: no landing is marked any more")
+	_closing_frames(fx.players[0], Vector2(winding.x, winding.y), winding.z, "cancelled", leaper.id)
+	# In the air: its caster is closed (it died), and the ring it left closes where it was.
+	var guard: int = 0
+	while not leaper.is_airborne() and guard < 400:
+		fx.run(leaper, 1)
+		guard += 1
+	fx.run(leaper, 3)
+	var flying: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check(leaper.is_airborne() and flying.z > 0.0, "a ring while it is in the air")
+	var id: int = leaper.id
+	fx.spells.call("close_caster", id)
+	fx.feel.call("step", Fixture.STEP)
+	check_equal(fx.lanes().call("ring_of", id), Vector3.ZERO, "its caster gone: no landing is marked any more")
+	var closing: Vector3 = fx.lanes().call("closing_ring_of", id)
+	check(closing.z > 0.0 and closing.z < flying.z and _rings_shown().size() == 1, "and its ring closes, still drawn: %s" % closing)
+	fx.enemies.erase(leaper)
+	leaper.free()
+	_closing_frames(fx.players[0], Vector2(flying.x, flying.y), closing.z + 1.0, "its caster freed", id)
+
+
+## Two leaps in a row of one staff (the Tomb Cudgel's hops): the first's ring is not taken over in
+## one frame by the second's wind-up; it closes while the new one opens.
+func test_a_second_ring_of_the_same_staff_opens_while_the_first_closes() -> void:
+	var leaper: Actor = _leaper()
+	fx.with_feel()
+	fx.run(leaper, 4)
+	var first: Vector3 = fx.lanes().call("ring_of", leaper.id)
+	check(first.z > 0.0, "the first ring")
+	var tag: int = fx.spells.call("current_tag", leaper.id, 0)
+	fx.lanes().call("play", leaper.id, tag, 0.5, Color.WHITE, 1.0)
+	check_equal(fx.lanes().call("ring_of", leaper.id), first, "the second ring is its caster's now")
+	check_equal(float((_lane(leaper).material as ShaderMaterial).get_shader_parameter(&"ring_radius")), first.z, "whole")
+	check_equal(_rings_shown().size(), 2, "and the first is still drawn")
+	check_equal(fx.lanes().call("closing_ring_of", leaper.id), first, "whole until the next frame")
+	var frames: int = 0
+	var last: float = first.z
+	while frames < 60:
+		fx.feel.call("step", Fixture.STEP)
+		var closing: Vector3 = fx.lanes().call("closing_ring_of", leaper.id)
+		if closing == Vector3.ZERO:
+			break
+		check(closing.z < last and Vector2(closing.x, closing.y) == Vector2(first.x, first.y), "frame %d: narrower, where it was: %s" % [frames, closing])
+		check(fx.lanes().call("ring_of", leaper.id) != Vector3.ZERO, "frame %d: beside its caster's new ring" % frames)
+		last = closing.z
+		frames += 1
+	check(frames >= 3, "it closes over at least three frames (%d)" % frames)
+	check_equal(_rings_shown().size(), 1, "and only the new ring is left")
+
+
 ## The rule is the spell's, not an enemy's: a wizard's wind-up shows no telegraph (the owner,
 ## 2026-11-01), but a lane played for a wizard's homing leap is round its feet as an enemy's is.
 func test_the_rule_is_the_spell_s_whoever_casts_it() -> void:

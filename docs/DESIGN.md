@@ -38,7 +38,7 @@ Spell rules (chosen on 2026-10-26, the pivot at C2):
 
 1. No player controls another player's choices; there is no leader and no shared menu.
 2. Menus are per-player (the builder) and never pause the game for others; only the pause menu does (rule 6). A boss's intro is no menu: it offers no choice (rule 7).
-3. A chest is rolled per player, each player's own pick; loot in the world (foes' drops) is shared, first come: anyone may take any drop, and nobody waits for anyone to take or leave one (the owner, 2026-12-02: "Rewards rng makes it difficult to focus on a build"; [docs/milestones/run-loop.md](milestones/run-loop.md)).
+3. A chest is rolled per player, each player's own pick; loot in the world (foes' drops) is shared, first come: anyone may take any drop, and nobody waits for anyone to take or leave one (the owner's decision of 2026-12-02, because "Rewards rng makes it difficult to focus on a build"; [docs/milestones/run-loop.md](milestones/run-loop.md)).
 4. An unpicked chest carries over as an unspent icon.
 5. Shared decisions are made by walking (the door rule).
 6. Of the menus only the real pause menu stops the game, and any player can open it. Online (later) it stops nothing: it opens like the builder, for that player only (the owner, 2026-11-04).
@@ -55,7 +55,7 @@ Chosen by the owner on 2026-11-04, so online co-op can be added ([docs/milestone
 ## What makes it fun
 
 - **Game feel from day 1:** every hit has hit-stop, screen shake, knockback, particles and sound. A step's hits of one spell on one body are one hit, with one of each (the owner, 2026-11-17).
-- **Meaningful choices:** a chest is "pick 1 of 3" with trade-offs (the owner, 2026-11-18, raised from 2 by the owner on 2026-11-19; connected biomes decision 17), coins are spent at altars that sell by type, toward a build, and foes' drops lean toward the party's builds (the owner, 2026-12-02: "Not sure the reward system is even right for this game"; [docs/milestones/run-loop.md](milestones/run-loop.md)); relics and meta progression may add choices.
+- **Meaningful choices:** a chest is "pick 1 of 3" with trade-offs (the owner, 2026-11-18, raised from 2 by the owner on 2026-11-19; connected biomes decision 17), coins are spent at altars that sell by type, toward a build, and foes' drops lean toward the party's builds (the owner's decision of 2026-12-02, after "Not sure the reward system is even right for this game"; [docs/milestones/run-loop.md](milestones/run-loop.md)); relics and meta progression may add choices.
 - **Surprising combos:** components interact across systems; every new component needs at least 2 interesting interactions.
 - **Growing power fantasy:** weak at the start, overpowered by the end.
 - **Short loops:** runs of 20–30 minutes, under 3 seconds from death to a new run.

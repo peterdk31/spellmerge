@@ -27,7 +27,7 @@ The owner, 2026-12-02: "I think we should also describe what the plan changes of
 | --- | --- | --- | --- | --- |
 | A clear's offer, pick 1 of 3 (`RewardOffer`, `room_rewards_due`, `reward_pick_requested`, `RewardRoll`) | every room kind with a table rolls each seat an offer on its clear (fights from `clear`) | **changed:** only chests (treasure, challenge, boss, secret rooms) make offers; a fight's clear gives none, its foes' drops are the reward | RL3b | — |
 | The unspent icon and `rewards_waiting_changed` | an absent player's offer waits all run, the HUD shows it | **kept,** for chests | — | — |
-| Reward rerolls (`RerollBase.REWARD`, `start_reward_rerolls` 1 a run, X in the picker) | reroll a seat's offer | **kept,** for chests; still sold by the shop | — | N |
+| Reward rerolls (`RerollBase.REWARD`, `start_reward_rerolls` 1 a run, X in the picker) | reroll a seat's offer | **kept,** for chests, still sold by the shop; **and** one can refresh an altar's items (the owner's answer N) | RL4 | — |
 | The shop's reroll sign (`SHELF_SIGN`, `shop_sign`) | rerolls the shelf, its price rising | **kept:** rerolls the altars' items | RL4 | — |
 | The reward room kind (`content/room_kinds/reward.tres`, the `reward` table) | each wizard's offer as the party steps in | **removed:** out of the crypt's kind table, its kind file and table deleted; the Spellmerger takes its place | RL3b, RL6b | — |
 | A room's reward type (`RewardType`, `roll_type`, `typed_rewards`) | narrows a reward room's rolls | **kept** for chest kinds that use it, and **reused** for the altars' types | RL3b, RL4 | — |
@@ -56,10 +56,10 @@ The owner, 2026-12-02: "I think we should also describe what the plan changes of
 | The two sigils and their weights (0.25) | almost never seen | **kept,** weights raised, a first-shop sigil, six new sigils | RL2, RL3b, RL4 | — |
 | Putting sigils on and taking them off (the inventory menu) | two commands | **kept** as is | — | — |
 | Potions (healing, most health) | lines of the clear and treasure tables, the shelf | **kept:** small chest lines and the general altar; no longer from a fight's clear | RL3b, RL4 | — |
-| Relics (`RelicBase`, active relics with a recharge) | the kind and its use, no relics | **kept;** five passive, build-enabling relics, grafts and card changes added | RL7a, RL7b | B |
+| Relics (`RelicBase`, active relics with a recharge) | the kind and its use, no relics | **kept;** two build-enabling relics (grafts) and five element wards (Combat), all passive | RL7a, RL7b | P, Q |
 | The reward menu (`hud/menus/reward/`) and item hints (`hud/panels/item_hints.gd`) | the picker; a hint for an item in reach | **kept:** the picker for chests; hints show the tier's colour | RL1 | — |
 | The rooms' done look (`rooms_rewards_left`) | rooms with offers left | **kept,** from chests | — | — |
-| Bots and rewards (`bench/bots/bot.gd` answers offers; the AI takes ground items through `ground_looked`) | bots pick from every clear's offer | **changed:** bots answer chests' offers as now and take drops by the AI's ground pickups; buying and merging by bots later | RL3a | O |
+| Bots and rewards (`bench/bots/bot.gd` answers offers; the AI takes ground items through `ground_looked`) | bots pick from every clear's offer | **changed:** bots answer chests' offers, take drops, buy at altars and merge at the Spellmerger (the owner's answer O) | RL3a, RL9b | — |
 | Tests that change | `test_rewards.gd`, `test_reward_items.gd`, `test_reward_items_look.gd`, `test_special_rooms.gd`, `test_reward_tables.gd`, `test_runs.gd`, `test_biome_generator.gd`, `test_bot.gd`, `tests/bots/playtest.gd`, `shot_reward_items.gd`, `shot_reward_cards.gd` | fights' offers, the reward room and the template rule | **replaced** in the step that changes each (a fight's clear gives no offer; the reward room gone; repeats allowed) | RL1, RL3b, RL11 | — |
 
 ## Owner decisions (2026-12-02)
@@ -106,10 +106,10 @@ To the open questions of this plan's first version, all on 2026-12-02:
 To the questions A to M the first answers and the review raised (E stays open for the final approval), all on 2026-12-02:
 
 - **A. Fabled** a bit more common: about 0.6% for a fight's card (about one run in five or six for two players exploring), the other four tiers rebalanced to fit. The name "fabled" and its look stand; only fabled shakes, very rare only flashes.
-- **B. Relics cut to five,** each really build-enabling: "Let's maybe cut it down to 5. And let's make sure those are really build enabling / game bending". No number bumps; each opens a build that cannot be played without it. (The five proposed are open question B.)
+- **B. Relics cut to five,** each really build-enabling: "Let's maybe cut it down to 5. And let's make sure those are really build enabling / game bending". No number bumps; each opens a build that cannot be played without it. (Then cut further and wards added: the owner's third answer B.)
 - **C. Starter builds:** the four as proposed: Brawler, Marksman, Stormcaller, Warden.
 - **D. Selling:** a fifth of the altar price, at least 1 coin.
-- **F. More gates, and puzzle gates:** more build gates, and "puzzle gates should also be a thing": puzzles any build can solve, with co-op in mind and never a wait for another player; deterministic, state, snapshotted. Every treasure room and secret chest stays behind a gate, and never a gate on the way to the boss. (The list is open question F.)
+- **F. More gates, and puzzle gates:** more build gates, and "puzzle gates should also be a thing": puzzles any build can solve, with co-op in mind and never a wait for another player; deterministic, state, snapshotted. Every treasure room and secret chest stays behind a gate, and never a gate on the way to the boss. (The list as written: the owner's third answer F.)
 - **G. Open rooms:** 3 to 5 a biome, and the direct way crosses one.
 - **H. Lightning arcs along water now,** in the water step.
 - **I. Run length:** kept: the direct way about 30 minutes, full exploring longer by the player's choice.
@@ -117,6 +117,15 @@ To the questions A to M the first answers and the review raised (E stays open fo
 - **L. The direct way and the economy:** the rest room carries it: all spending stays off the direct way; rushing trades build for speed.
 - **M. The boss gate in a joined world:** it brings every standing wizard from anywhere (another biome, the rest room, a pocket), and the last boss's portal home ends the run, as now.
 - **J. Pocket worlds:** as proposed: a portal in about one secret room in four, a fabled rift shard, two scaling steps harder.
+
+## The owner's third answers (2026-12-02)
+
+To B, F, N and O, all on 2026-12-02 (E stays open for the final approval):
+
+- **B. Relics:** Splitting Seed and Echoing Bell are kept ("very powerful"); Looking Glass, Thirsty Root and Sympathy Knot are dropped. **Element immunity relics** are added: "I think the game also needs some relics that make the player immune to elements. Say fire immunity (so the player can put "return, firebolt" in a wand without damaging themselves. So if a player wants builds that would otherwise hurt them, they need to look for relics + a matching modifier". It rests on DESIGN.md's "Everything hurts everything": a spell hurts its caster too, so a self-hitting build (return, orbit, a nova round you, a blast at your feet) becomes something built toward: a ward relic and a matching modifier. (The final list and tiers, and what a ward covers, are open questions P and Q.)
+- **F. Gates:** the list as written.
+- **N. Rerolls:** kept, and a reward reroll can also refresh an altar's items.
+- **O. Bots:** now: bots also buy at altars and merge at the Spellmerger in this milestone, so they keep up with the players' builds (a step of its own, RL9b).
 
 ## What the players see
 
@@ -196,6 +205,7 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 - **The shop's shelf becomes altars by type** (decision 1): the shop's spots are grouped into altars, each with a type, a `RewardType` row (`CARD_KIND`, `ELEMENT` or `ITEM`, as the reward room's types are today): for example a carrier altar, a modifier and trigger altar, one element's altar, and a staff and sigil altar. Each altar's items are rolled from its type's narrowest level (purpose `shop`, keyed by room, as now), with the build lean for cards, so the party finds what it builds toward.
 - **Which altars a shop has** is data: a new `ShelfAltar` list on the shop's table (`content/rewards/shelf.tres`: each altar's type, how many spots, which may roll its element at random), rolled once as the shop opens; the element altar's element leans toward the party's.
 - Buying is as now (`shelf_buy_requested`, the first seat in a tick, own coins, `price_scale`); the reroll sign stays. Prices: RL4 prices cards by complexity and its staff and sigil altar sells sigils only; RL5b adds staffs (priced by `StaffRoll.value`), RL6a levels and RL7b relics, each with its own prices.
+- **A reward reroll refreshes an altar** (the owner's answer N): a command `altar_reroll_requested(player, altar)` (in `InputFrame.COMMAND_NAMES`) spends one `RerollBase.REWARD` from the seat's currency bag and rolls that altar's items anew (purpose `shop`, the same key, counted on), the first seat in a tick; the reroll sign (coins) stays beside it for the whole shop.
 - **Selling** (the owner's answer 7): any card can be sold at an altar for a few coins: a command `card_sell_requested(player, card, level)` (listed in `InputFrame.COMMAND_NAMES`; asked from the shelf's hint panel at an altar, `level` 1 until RL6a), the seat's driven standing body within an altar's reach (`SHELF_REACH`) and holding the card (bag or own staff), gets `sell_price` coins into its own stack and loses the copy (`card_sold`, else `card_sell_refused` with the reason). `sell_price` is a fifth of what that card would cost at an altar, at least 1 (the owner's second answer D), so selling never pays for a reroll by itself. A sold card is gone, never put on the shelf.
 - The altars' looks (a plinth each with its type's symbol in its colour) are Feel's.
 
@@ -232,25 +242,29 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 
   Each condition reads the simulation only (ticks, mana, the body's place), never real time. All six are built (the owner's answer 5).
 
-### Relics (the owner's answer 6: build-bending)
+### Relics (the owner's answers 6 and B: build-enabling relics and element wards)
 
 - **What a relic does is mostly to cards,** so each one shapes a build; stat bumps are few. Passive only for now (no `active_use` on these). Data on `RelicBase` (`content/relics/<id>/`, the README's example arrives with the first):
   - **`grafts`** (new, `CardGraft`): cards the relic adds to every cast that matches, as if they stood in the staff, free of mana: which carriers (by trait, `CarrierTraits`, e.g. a projectile; by kind or element), which card is added and where (a modifier on that carrier, or a trigger and a payload after it). A graft is compiled by the ordinary rules, so it does what the card does on that carrier and is wasted where the card is (docs/CARRIERS.md); the builder shows each grafted card on its carrier's row with the relic's small icon, so a player sees what changed.
   - **`card_changes`** (new, `CardChange`): numbers changed on matching cards (by kind, element or id; which number; how), after a card's own numbers and level.
   - `stat_changes` (as now, `RunStats` rows), kept for the few relics that bend the run rather than the spells.
-- **The compiler applies them** (core/spells, pure): the holder's grafts and changes are handed to Spells by the Caster as it hands health (`Spells.sense_relics(actor, relics)`), a state member of Spells (a per-actor list, walked and hashed), set again from the inventory in the Caster's `rebuild_derived` and on every change of its relics bag. So compiling stays pure and the same on every machine, and `test_card_rules.gd` plays every graft on every carrier as it plays every card.
-- **Five relics, each opening a build** (the owner's second answer B; the five are open question B). A relic here never only makes a number bigger: each one makes a kind of staff worth building that is not worth building without it. Original names, each understandable from its text:
+- **The compiler applies the build-enabling ones** (core/spells, pure): the holder's grafts and changes are handed to Spells by the Caster as it hands health (`Spells.sense_relics(actor, relics)`), a state member of Spells (a per-actor list, walked and hashed), set again from the inventory in the Caster's `rebuild_derived` and on every change of its relics bag. So compiling stays pure and the same on every machine, and `test_card_rules.gd` plays every graft on every carrier as it plays every card.
+- **The relics** (the owner's second and third answers B; the final list is open question Q): two build-enabling relics and a ward for each element that hurts. Each understandable from its text; original names.
 
-| Relic | Text | How | The build it opens |
-| --- | --- | --- | --- |
-| Splitting Seed | Your projectiles split in two once, as they end. | graft: on projectiles, `on expire` and a smaller copy of the carrier, split | one slow, heavy shot becomes a cluster: single-carrier staffs turn into area builds |
-| Looking Glass | Your multicasts also cast backwards. | graft: `mirror` on every cast with a multicast card | multicast staffs cover front and back at once: a build that fights surrounded |
-| Echoing Bell | Every payload is cast a second time, a moment later. | graft: `echo` on every payload's carrier | trigger chains doubled at every link: deep `on hit` / `on expire` staffs become the strongest |
-| Thirsty Root | A kill gives mana back to the staff that made it. | graft: on every carrier, `on kill` and `siphon` | costly casts that pay for themselves while foes fall: sustained, mana-hungry staffs |
-| Sympathy Knot | Casting a staff also casts the staff beside it. | engine (the Caster): a cast of staff N also casts staff N+1 (wrapping) at its own mana and cooldown, as a held repeat (no `on recast`) | staffs built as pairs: a move staff that fires a blast staff, a shield with a strike; four staffs played as two |
+| Relic | Text | How | The build it opens | Tier (proposed) |
+| --- | --- | --- | --- | --- |
+| Splitting Seed | Your projectiles split in two once, as they end. | graft: on projectiles, `on expire` and a smaller copy of the carrier, split | one slow, heavy shot becomes a cluster: single-carrier staffs turn into area builds | very rare |
+| Echoing Bell | Every payload is cast a second time, a moment later. | graft: `echo` on every payload's carrier | trigger chains doubled at every link: deep `on hit` / `on expire` staffs become the strongest | very rare |
+| Ember Ward | Fire never hurts you. | ward: fire | `return` · fire bolt, a fire nova round you, fire blasts at your feet, walking in your own burning oil | rare |
+| Rime Ward | Frost never hurts or slows you. | ward: frost | frost orbits and novas that chill everything round you but you | rare |
+| Spark Ward | Lightning never hurts you. | ward: lightning | lightning that arcs back through you, chains off your own body, and lightning along water you stand by (RL15) | rare |
+| Gale Ward | Storm never hurts or shoves you. | ward: storm | storm blasts at your feet that throw foes and never you; gusts against walls you stand near | rare |
+| Hollow Ward | Void never hurts or pulls you. | ward: void | void pulls and hexes centred on you: a body that drags foes in and is never hexed itself | rare |
 
-  Dropped from the first list (number bumps or weaker): Ember Trail, Hunting Moth, Frost Bloom, Long Arm, Storm Battery, Heavy Heart.
-- **Sympathy Knot** is the one relic with engine work beyond grafts: a `RelicBase.links_next_staff` flag the Caster reads (a held repeat of the next staff, never a chain: the linked cast links nothing further), state as the Caster's other casts are.
+  Mend heals and so needs no ward; water and oil do little harm of their own (oil burns as fire, so Ember Ward covers burning oil), so they get none (open question Q). Spell damage with no element is never warded: a ward is for building toward one element.
+- **A ward** (`RelicBase.ward`, an element id): its holder takes no damage and no status from that element (open question P: from any source, proposed, or only its own and its teammates' spells). **Combat applies it** (gameplay/combat): each actor's wards are a small state member of Combat (a bit an element, set from the holder's relics bag as it changes, as the Caster hands Spells its relic changes; walked, hashed, snapshotted, set again in `rebuild_derived`), read where a hit's damage and status are applied: a hit of a warded element on its holder does nothing to it (no damage, no status, no knockback from storm), and still does its full work to everything else it touches. The same on every machine, no new dice.
+- **The HUD and the builder:** the corner panel shows each ward held as a small icon in its element's colour; the builder marks a staff whose cast can hit its own caster (`CastSense.blast_on_caster`, and `return`, `orbit`, a nova on the caster) with the element's small warning sign, struck through when a ward covers it, so a player sees what they are building toward.
+- **The lean favours the matching ward:** when a seat's staffs hold a cast that can hit its caster with an element (the same test), a chest's relic line and the relic altar weigh that element's ward higher for that seat (`LootLean`, a `ward_lean` factor), so a player building a self-hitting fire staff finds Ember Ward sooner.
 - **Where a stat is read mid-run:** a relic picked up mid-run changes its holder's spells and stats at once; Rewards re-tells the stats (`run_stats_told`, as now on a change of relics), and Spells recompiles the holder's staffs as for a change of cards.
 - A relic is found in chests and the staff and sigil altar, never dropped by a foe. Their chest and altar lines come with RL7b.
 
@@ -290,7 +304,7 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 
 #### A. Come back with the right build: gates
 
-- **A gate** is what stands between a way and a room until it is passed. Two families (the owner's second answer F; the list is open question F):
+- **A gate** is what stands between a way and a room until it is passed. Two families (the owner's second and third answers F):
   - **Build gates,** passed by what a build holds. The existing ones become gates by rule: a **secret rock** (`RoomKind.DOOR_SECRET`, broken by one element), a **key door** (`door = key`), a **hole** across a bridge or a room's mouth (crossed by a move card that passes holes: teleport, portal; walked round otherwise). New ones: **still water** a frost card freezes (below, RL15); **thorn vines** fire burns away (they stay burnt); a **heavy block** a pushing card moves (any hit with knockback: blast, recoil, pull, slam), sliding a cell a push along the room grid; a **dark way** a light reveals (a fire or lightning shot passing through lights its lamps, which stay lit), dark meaning the way is shown only lit, never a wall.
   - **Puzzle gates** (RL15b), solvable by **any** build and by one player alone, so nobody ever waits for another; others may help. **Rune order:** runes on the floor stepped on in the order a clue on the wall shows (the order rolled with the room, purpose `puzzle`, keyed by room). **Braziers:** every brazier in the room lit (any shot lights one) within `BRAZIER_SECONDS` of the first, each burning down in stepped frames. **Pressure plates:** each held down by a weight: a body, a decoy, a familiar or a stone that lies in the room for it (pushed by walking into it), so one player alone can always hold them all. A puzzle's state (runes stepped, braziers' timers, plates held, the stones' cells) is room state on the tick, hashed, snapshotted and kept in a biome's rest data; a wrong step resets it in stepped frames, never a punishment.
 - **Placed by the generator** (`MapRules.gates`, a `GateRule` list: which gate, how often, on which kinds), only on side ways: a gate is never on a room's way to the boss (`rule_problems` checks every gate against the way, over many seeds). Behind gates sit the rewarding kinds: every treasure room and every secret room's chest (a secret room is behind its rock already), sometimes a Spellmerger's way (the owner's second answer F); a fight never stands behind one alone. A biome mixes build and puzzle gates (`GateRule` weights), so a run whose build passes few gates still opens some by puzzles.
@@ -330,6 +344,18 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 - **A pocket world** is a small biome (2 to 4 rooms) from its own `MapRules` (`pocket_*`), made as its portal first opens (purpose `pocket`, keyed by the portal's source and counted), laid in its own place in the world space like any biome (C's machinery), harder than its depth (two scaling steps up, more elites), ending in a chest room of rarer things (one tier richer).
 - **A quick way out:** a portal back to where it was entered stands in every pocket room. Once its last room is cleared, the pocket closes when no wizard is in it, standing or down (a downed one is not left behind: it closes only after the last body is out); its state and any loot left in it are dropped, nothing to come back to (unlike a biome, 13C). The portal's opening and closing play in at least 3 stepped frames. Nobody waits: each player goes in and out on their own.
 
+### Bots keep up (the owner's answer O)
+
+- **Bots take, buy and merge** in this milestone, so a bot's build grows as a player's does. A bot is an actor driven by the AI (gameplay/ai, "bots on the same AI"); `bench/bots/bot.gd` answers its menus.
+- **Through the same commands as a player:** a take is the AI's ground pickup (`actor_take_requested`, as now); a buy, a merge, a sale and an altar's reroll are the seat's commands (`shelf_buy_requested`, `card_merge_requested`, `card_sell_requested`, `altar_reroll_requested`), sent by the bot as its seat's input, so a bot can do nothing a player could not, and online it is input frames like any seat.
+- **How a bot decides,** from state only, in the tick (a new AI behaviour, `gameplay/ai/shopper.gd`, beside its fighting behaviours, used only out of a fight):
+  - **Take:** a drop in reach whose fit for its own build (`LootLean.fit` over its own inventory) is above its `take_fit` (or any card while its bag has room and no teammate is nearer the drop: it never races a player to a drop, the nearer wizard first).
+  - **Buy:** in a shop, the altar item of best fit per coin it can pay for, keeping `bot_reserve` coins for a merge; one buy per visit to each altar.
+  - **Merge:** at a Spellmerger, every pair it holds that it can pay for, the card of its staffs first.
+  - **Sell:** a card of fit 0 for its build, when its bag is full.
+  - **Ties** go to the lowest id; no dice of its own (no chance purpose needed). Its walk to an altar or the stone is the AI's movement as any.
+- **Nobody waits for a bot,** and a bot waits for nobody: it shops while players do, the first seat in a tick winning a tie as for players.
+
 ### Events
 
 Defined in `core/events/events.gd`, each in its area's README list:
@@ -343,6 +369,7 @@ Defined in `core/events/events.gd`, each in its area's README list:
 | `merger_near_changed(player, near)` | rewards | hud |
 | `run_outcome_reached(victory)` | flow | run (which then sends the existing `run_ended`) |
 | `card_sell_requested(player, card, level)` (command) | hud | rewards |
+| `altar_reroll_requested(player, altar)` (command) | hud | rewards |
 | `card_sold(player, card, coins)`, `card_sell_refused(player, reason)` | rewards | hud, feel |
 | `starter_pick_requested(player, build)` (command) | hud | flow |
 | `starter_picked(player, build)` | flow | hud, feel |
@@ -378,7 +405,7 @@ Pillar 2 ("Nobody waits for anybody") and every other no-waiting rule stay as th
 
 ## Fit with the design
 
-- **Deep spell building:** the lean and the altars let a player build toward something, merging rewards sticking with a card, rolled staffs give new shapes to fill, and relics graft cards onto a build, pushing it one way (relics README: "push a run in a direction").
+- **Deep spell building:** the lean and the altars let a player build toward something, merging rewards sticking with a card, rolled staffs give new shapes to fill, relics graft cards onto a build, and element wards make self-hitting builds something to build toward (relics README: "push a run in a direction").
 - **Nobody waits:** drops are first come and offer nothing to choose; chests and the Armory's pick are each player's own; menus (merging, a chest) never pause.
 - **Readable chaos:** loot is seen at once, by pillars of light, sound and markers, in whole pixels, every change of look in frames between (Smooth).
 - **One game everywhere:** every roll keyed and counted under a purpose of its own, every new member state, compiling pure.
@@ -391,7 +418,7 @@ One PR each, for one fresh session. "Files" are the main ones each step changes;
 
 The steps run in three lanes, each in order, beside two steps that may start any time:
 
-- **Loot and economy** (each touches `gameplay/rewards/rewards.gd`): RL1 → RL3a → RL3b → RL4 → RL5b → RL6b → RL7b, then RL8 → RL9.
+- **Loot and economy** (each touches `gameplay/rewards/rewards.gd`): RL1 → RL3a → RL3b → RL4 → RL5b → RL6b → RL7b, then RL8 → RL9, and RL9b after RL7b.
 - **Spells and items** (each touches `gameplay/actor/caster.gd`, `core/items` or the builder): RL2 → RL5a → RL6a → RL7a (RL6a also waits for RL5b, whose staff prices are in `altars.gd`).
 - **The world** (each touches the generator or `content/runs/crypt.tres`): RL11 → RL12 → RL14 → RL15 → RL15b → RL16a → RL16b → RL17 → RL18a → RL18b → RL19.
 - **Any time:** RL10 (the dimmed rooms, Feel only) and RL13 (new crypt layouts, new files only).
@@ -402,15 +429,16 @@ The steps run in three lanes, each in order, beside two steps that may start any
 | RL2 | **Sigils: the six new conditions,** each a folder with its icons, `WHENS` names and `sigil_holds` lines, their state in the Caster | core/base/sigil_base.gd, gameplay/actor/caster.gd, content/sigils/ (new folders) | RL1 (sigil_base.gd) | RL3a, RL3b, RL4, RL10, RL11, RL13 |
 | RL3a | **Drops:** the card budget by home room, `loot_drop`/`loot_tier`/`loot_card`, `LootRules` tier weights, run stats `loot_luck`, `loot_cards`, `loot_lean`, `LootLean`, the lying cap, `loot_drop_requested` laid by Items, `room_fight_begun` from Flow | gameplay/rewards (`rewards.gd`, new `loot.gd`), core/base/loot_lean.gd, core/base/run_stats.gd, gameplay/items/items.gd, gameplay/flow (one send), events.gd | RL1 (items.gd) | RL2, RL5a, RL10, RL11, RL13 |
 | RL3b | **The switch:** the fight's and the reward room's tables gone, the reward room out of the kind table, chests in treasure, challenge, boss and secret rooms, tables rebalanced with sigils raised, the first chest's sigil (assumes the owner has approved the DESIGN.md lines) | content/rewards, content/room_kinds, content/runs/crypt.tres, gameplay/rewards/rewards.gd | RL3a | RL2, RL5a, RL10, RL13 |
-| RL4 | **Coins and altars:** foes' coins raised, the shelf as altars by type (`ShelfAltar`), sigils on the first shop, prices by complexity, selling a card | gameplay/rewards (`rewards.gd`, new `altars.gd`), core/base/shelf_altar.gd, content/rewards/shelf.tres, content/enemies (coins), hud/panels (the shelf's hint), events.gd, input_frame.gd | RL3b | RL2, RL5a, RL10, RL13 |
+| RL4 | **Coins and altars:** foes' coins raised, the shelf as altars by type (`ShelfAltar`), sigils on the first shop, prices by complexity, selling a card, a reward reroll refreshing an altar | gameplay/rewards (`rewards.gd`, new `altars.gd`), core/base/shelf_altar.gd, content/rewards/shelf.tres, content/enemies (coins), hud/panels (the shelf's hint), events.gd, input_frame.gd | RL3b | RL2, RL5a, RL10, RL13 |
 | RL5a | **Rolled staffs:** `StaffNumbers` on `ItemStack`, `numbers()` everywhere a staff's numbers are read, `StaffRoll` and its value, a staff's tier in `LootTier`, `content/staff_rolls/`, names | core/items, gameplay/actor/caster.gd, hud/builder (numbers), content/staff_rolls/ | RL1 (loot_tier.gd), RL2 (caster.gd) | RL3a, RL3b, RL4, RL10, RL13 |
 | RL5b | **Where staffs come from:** chest lines, the staff altar and its prices, elites' staffs rolled at fill, carried as stacks in their inventory, fought with and dropped | gameplay/rewards, content/rewards, gameplay/run/run.gd, gameplay/flow (`room_spawning.gd`), gameplay/ai (the elite's staff), events.gd (`run_room_filled`) | RL4, RL5a | RL10, RL13 |
 | RL6a | **Card levels:** `level` and `levels` on stacks, stacking by (id, level), a level's tier step, `CardLevels` in the compiler and its cache, the builder's and inventory's pips, levels' prices | core/items/item_stack.gd, core/spells (compiler), hud/builder, hud/inventory, gameplay/rewards/altars.gd (prices) | RL5a (item_stack.gd, hud/builder), RL5b (altars.gd) | RL10, RL13 |
 | RL6b | **The Spellmerger:** the room kind and fill `merger`, one a biome in the kind table, the merge command, its menu and look | core/base/room_kind.gd, content/room_kinds, content/runs/crypt.tres, gameplay/rewards (`rewards.gd`, new `merger.gd`), gameplay/run (kind table), hud (a new merge panel), gameplay/feel, events.gd, input_frame.gd | RL5b, RL6a | RL7a, RL10, RL13 |
-| RL7a | **Relics' engine and the first four:** `CardGraft` and `CardChange`, Spells' relic changes, the builder's grafted tiles, the relics README's example, `RelicBase.links_next_staff`, Splitting Seed, Looking Glass, Echoing Bell (given by tests and the hub's cheat code; their table lines come in RL7b) | core/base/relic_base.gd, core/base/card_graft.gd, core/spells, gameplay/actor/caster.gd, hud/builder, content/relics/ | RL6a | RL6b, RL10, RL13 |
-| RL7b | **Thirsty Root and Sympathy Knot** (its link in the Caster), every relic's chest and altar lines and prices | content/relics/, content/rewards, gameplay/actor/caster.gd (the link) | RL6b, RL7a | RL8, RL10, RL13 |
+| RL7a | **Relics' engine and the build-enabling two:** `CardGraft` and `CardChange`, Spells' relic changes, the builder's grafted tiles, the relics README's example, Splitting Seed, Echoing Bell (given by tests and the hub's cheat code; their table lines come in RL7b) | core/base/relic_base.gd, core/base/card_graft.gd, core/spells, gameplay/actor/caster.gd, hud/builder, content/relics/ | RL6a | RL6b, RL10, RL13 |
+| RL7b | **The wards:** `RelicBase.ward`, Combat's wards, the five ward relics, the corner panel's icons, the builder's warning signs, `ward_lean`; every relic's chest and altar lines and prices | core/base/relic_base.gd, gameplay/combat/combat.gd, content/relics/, content/rewards, hud (corner panel, builder), core/base/loot_lean.gd | RL6b, RL7a | RL8, RL10, RL13 |
 | RL8 | **The Armory:** `StarterBuild`, the four builds (Brawler, Marksman, Stormcaller, Warden), their stands in the hub, the pick kept across a restart, the run's start taking the build along, `test_starter_balance.gd`, a new run under 3 s | core/base/starter_build.gd, content/starter_builds/, content/rooms/hub (the stands), gameplay/flow (`hub_rules.gd`, the party source), hud (a new armory hint), events.gd, input_frame.gd | RL6b | RL7b, RL10, RL13 |
 | RL9 | **The run's end:** `RunTally`, `run_outcome_reached`, `run_ended`, `run_summary_told` before the restart, the HUD's panels, a new run under 3 s with a panel up | gameplay/run, gameplay/flow, hud (a new end panel), events.gd | RL8 (flow) | RL7b, RL10, RL13 |
+| RL9b | **Bots keep up:** `shopper.gd` (take, buy, merge, sell, an altar's reroll) through the seat's commands, `bot.gd`'s menus; a bot run's build measured against a player's | gameplay/ai (a new `shopper.gd`, the brain's behaviour list), bench/bots/bot.gd, tests/bots | RL7b | RL8, RL9, RL10, RL13 |
 | RL10 | **Unvisited rooms dimmed** (Feel only): the dim in place of the void, foes, loot, chests and secret rooms still hidden, the reveal in frames, `split_views.gd` measured before and after | gameplay/feel/unseen_dark.gd, gameplay/feel/unseen_rooms.gd | — (any time) | all |
 | RL11 | **Layouts repeat:** unique first, then mirrored repeats, never two neighbours alike; `rule_problems` and the generator's tests | gameplay/run/biome_generator.gd, gameplay/run/README.md, tests/gameplay/run/test_biome_generator.gd | — | RL1 to RL5b, RL7a, RL10, RL13 |
 | RL12 | **Bigger biomes:** the crypt to 20–28 rooms and 5 fights on the way, `KindRule.off_way`, richer side fights (the loot scale in `run_room_filled`), build time, memory and snapshot size measured with RL13's layouts in | content/runs/crypt.tres, core/base/kind_rule.gd, core/base/map_rules.gd, gameplay/run (`biome_generator.gd`, `run.gd`), gameplay/rewards/loot.gd, events.gd | RL11, RL13, RL6b (crypt.tres, the merger to place), RL5b (run.gd) | RL7a, RL7b, RL8, RL10 |
@@ -436,7 +464,8 @@ The steps run in three lanes, each in order, beside two steps that may start any
 - **RL5b:** an elite's death lays its staff with its cards and sigils; a boss's never.
 - **RL6a:** a level 2 bolt's damage is ×1.3; two stacks at different levels never join; `test_card_rules.gd` and `test_content_determinism.gd` at each level.
 - **RL6b:** one Spellmerger a biome over many seeds (`test_biome_generator.gd`); a merge takes two copies and the coins and gives one a level up; refused without coins, copies or reach; four players merging in one tick.
-- **RL7:** a test per relic in its folder; a graft is wasted where its card is (`test_card_rules.gd` with every graft on every carrier); a card change applies only to the cards it names; a snapshot keeps Spells' relic changes; the builder shows a grafted card.
+- **RL7:** a ward makes its holder take no damage or status from its element and still hurts everything else; Combat's wards through a snapshot; the lean favours the matching ward for a self-hitting staff; a test per relic in its folder; a graft is wasted where its card is (`test_card_rules.gd` with every graft on every carrier); a card change applies only to the cards it names; a snapshot keeps Spells' relic changes; the builder shows a grafted card.
+- **RL9b:** a bot takes a fitting drop, buys the best fit per coin, merges a pair, sells a useless card when full, never races a nearer wizard; the same bot run twice is the same; a 4-bot run's builds grow (levels, relics) by the boss.
 - **RL8:** a restart after a death keeps each pick, and a new run starts under 3 s; `test_starter_balance.gd` (each build within 15% of the median at 1 and 4 players); a pick changes the party source; a seat with no pick takes the default; a run started from a recording carries each build; nothing from the rack or the hub's bag reaches a run.
 - **RL9:** a new run starts under 3 s with a summary panel up; the AI's entities clear on `run_ended` at the right time; a run's tally adds up over a scripted run; victory and defeat each tell a summary; the panel stops nothing.
 - **RL10:** `split_views.gd`'s frame times before and after, in the PR; screenshots of a dimmed room beside a visited one, a hidden secret room's wall staying void, the reveal's frames; `test_sim_rules.gd` names nothing new.
@@ -452,10 +481,8 @@ The steps run in three lanes, each in order, beside two steps that may start any
 
 ## Open questions for the owner
 
-The first round (1 to 11) and the second (A to M but E) are answered (above). Still open:
+Three rounds are answered (above). Still open:
 
-B. **The five build-enabling relics:** Splitting Seed (single shots become clusters), Looking Glass (multicasts cover the back too), Echoing Bell (trigger chains doubled at every link), Thirsty Root (costly casts paid by kills), Sympathy Knot (casting a staff also casts the one beside it: staffs built as pairs). These five, or others in their place?
 E. **The six DESIGN.md lines** ("Changes to DESIGN.md"; the exact wording in this PR's diff): approved as written? They stand only once you approve the plan.
-F. **The gates:** build gates: element rock, key door, hole (existing), still water (frost), thorn vines (fire), a heavy block (a push), a dark way (a fire or lightning light); puzzle gates: rune order, braziers, pressure plates with their stones. These, more, or fewer?
-N. **Reward rerolls with fewer offers:** each player starts with one reward reroll and the shop sells them (8 coins), but offers now come only from chests. Keep them as they are (proposed), make them rarer, or turn them into an altar's reroll?
-O. **Bots and the new economy:** bots answer chests' offers and take drops (proposed now); should they also buy at altars and merge at the Spellmerger in this milestone (more work in `bench/bots/bot.gd`), or later?
+P. **What a ward covers:** no damage and no status from its element from **any** source, its own, teammates' and foes' (proposed: simple to read, and a strong find), or only from its own and its teammates' spells (it then enables self-hitting builds without making a player safe from foes of that element)?
+Q. **The final relics and their tiers:** Splitting Seed and Echoing Bell (very rare), and five wards (rare): Ember (fire, burning oil too), Rime (frost), Spark (lightning), Gale (storm), Hollow (void); none for mend, water or oil. This list, or wards for water and oil too, or fewer?

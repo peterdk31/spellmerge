@@ -425,7 +425,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	source_motes.give_off_in(now, pool if motes_on() else null, seen, _standing)
 	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles else null
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
-	air.give_off_in(now, air_pool, seen, projectiles.bounds() if projectiles != null else Rect2(), air_share)
+	air.give_off_in(now, air_pool, seen, projectiles.shot_view.bounds() if projectiles != null else Rect2(), air_share)
 	kind_air.lay(projectiles.grid() if projectiles != null else null)
 	kind_air.give_off_in(now, air_pool, seen, quality.air_share)
 	_give_off_void(now, seen)
@@ -1635,7 +1635,7 @@ func _fit_marks(room_id: StringName, number: int = EventsScript.FIRST_ROOM) -> v
 	if marks == null:
 		return
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
-	var bounds: Rect2 = projectiles.bounds() if projectiles != null else Rect2()
+	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
 	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole. A
 	# biome's places each have a layer of their own (the performance pass, 2026-11-20).
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null

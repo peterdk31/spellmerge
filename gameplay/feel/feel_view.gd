@@ -100,7 +100,7 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 		feel._teleports.table = table.view if table != null else null
 		feel._teleports.step(real_delta)
 	if feel._void != null:
-		feel._void.step(grid, projectiles.bounds() if grid != null else Rect2())
+		feel._void.step(grid, projectiles.shot_view.bounds() if grid != null else Rect2())
 	if feel._tints != null:
 		feel._tints.step(real_delta, grid, spectacle.light if spectacle != null else null)
 	if feel._party_map != null:

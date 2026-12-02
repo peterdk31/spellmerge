@@ -1301,7 +1301,7 @@ func step(real_delta: float) -> void:
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if split_screen != null:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
-		split_screen.void_bounds = projectiles.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
+		split_screen.void_bounds = projectiles.shot_view.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect())
 		_job_view._tell_hud_corners()

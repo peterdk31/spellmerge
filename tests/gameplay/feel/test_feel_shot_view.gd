@@ -136,3 +136,20 @@ func test_a_cue_takes_its_shots_tag_and_its_casters_anchor_from_the_copy() -> vo
 	_shots.shot_view.copy_from(_shots)
 	_feel.play_cue(&"blast", 0, AT, Vector2.RIGHT, 10.0, Color.WHITE, 0, ActorSeats.ActorsScript.NONE, slot)
 	check_equal(contexts[0].tag, 777, "copied, the tag of the shot there now")
+
+
+## The room's bounds (the split screen's void, the void's backdrop): the copy's.
+func test_the_void_is_laid_round_the_copys_bounds() -> void:
+	_shots.grid().add_place(BOUNDS)
+	_frames(1)
+	check_equal(_feel.split_screen.void_bounds, BOUNDS, "the split screen's void is the room's bounds")
+	var backdrop: Rect2 = _feel._void._rect
+	check(backdrop.encloses(BOUNDS), "and the backdrop lies round them")
+	_shots.detach_shot_view()
+	# The manager's bounds change alone (its grid and the places stand), nothing copied.
+	_shots._bounds = BOUNDS.grow(500.0)
+	_frames(2)
+	check(_feel.split_screen.void_bounds == BOUNDS and _feel._void._rect == backdrop, "with no copy, both still the copy's bounds")
+	_shots.shot_view.copy_from(_shots)
+	_frames(1)
+	check(_feel.split_screen.void_bounds == BOUNDS.grow(500.0) and _feel._void._rect.encloses(BOUNDS.grow(500.0)), "copied, the bounds as they are now")

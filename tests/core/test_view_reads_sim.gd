@@ -98,9 +98,9 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://core/projectiles/draw_regions.gd": 10,
 	},
 	"shots": {
-		# `_ready` (the bolt texture, set once if none), `_read_hit_rows` (`hand_hits`, a no-op in
-		# the game: T4-10b) and the room's bounds for the split screen's void (`bounds`).
-		"res://gameplay/feel/feel.gd": 3,
+		# `_ready` (the bolt texture, set once if none) and `_read_hit_rows` (`hand_hits`, a no-op
+		# in the game: T4-10b).
+		"res://gameplay/feel/feel.gd": 2,
 		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
 		"res://gameplay/feel/feel_cues.gd": 1,
 		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,
@@ -109,12 +109,10 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://gameplay/feel/feel_hits.gd": 22,
 		# A moment: `_reaction_moment` (the shot's tag and look).
 		"res://gameplay/feel/feel_statuses.gd": 2,
-		# The room's bounds for the void's backdrop (`bounds`).
-		"res://gameplay/feel/feel_view.gd": 1,
 		# A moment (`_wall_moment`: `sim_time`); the drawing's sparks (`spark_births`,
 		# `spark_birth_count`, 4, the drawing's own: VIEW) and its tails' numbers (`spark_motes`,
-		# `tail_births_on`, `tail_births_cap`, 3); the bounds (`bounds`, 2).
-		"res://gameplay/feel/spectacle.gd": 11,
+		# `tail_births_on`, `tail_births_cap`, 3).
+		"res://gameplay/feel/spectacle.gd": 9,
 		# The shots' light rows of the last drawing (`batch_count`, `light_count`, `light_rows`,
 		# `batch_mesh`: the drawing's own, VIEW).
 		"res://gameplay/feel/spell_light.gd": 4,

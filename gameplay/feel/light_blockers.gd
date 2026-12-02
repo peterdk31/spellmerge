@@ -173,15 +173,15 @@ func step(actor_table: ActorsScript, now: float) -> bool:
 	for at in open:
 		var id: int = _ids[at]
 		var body := table.node_of(id) as Actor
-		if body == null or body.prop == null or not body.prop.blocks_light or body.seen.has_mover or body.footprint == null or not body.is_inside_tree():
+		if body == null or body.prop == null or not body.prop.blocks_light or body.seen.has_mover or not body.seen.has_footprint or not body.is_inside_tree():
 			continue
 		if seen >= MAX:
 			break
 		var feet: Vector2 = body.global_position
-		var box: Rect2 = body.footprint.rect_at(feet)
+		var box: Rect2 = body.seen.foot_box_at(feet)
 		var base := Vector4(box.position.x, box.position.y, box.end.x, box.end.y)
 		var column: Vector3 = column_of_prop(body.prop, feet, base)
-		var want: float = 1.0 if body.footprint.solid else 0.0
+		var want: float = 1.0 if body.seen.foot_solid() else 0.0
 		var key: int = table.key_of(id)
 		var node: int = body.get_instance_id()
 		var now_strength: float = strength[id]

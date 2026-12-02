@@ -154,8 +154,8 @@ func number_of(row: int) -> int:
 
 
 ## The rows handed to the view's table, after those it holds, and forgotten here: at the tick's end
-## (`ProjectileManager.hand_hits`), before a tick's start forgets them, and when the reader reads
-## (rows written outside a tick). Nothing with no view, a view nobody holds, no rows, or a row
+## (`ProjectileManager.hand_hits`), and before a tick's start forgets them (rows written
+## outside a tick; the reader hands none over). Nothing with no view, a view nobody holds, no rows, or a row
 ## being sent (`told`, `sending`: it is handed once sent). Every column but `target` (a body is
 ## named by `target_id` after the tick; the view's `target` is never written).
 func hand() -> void:

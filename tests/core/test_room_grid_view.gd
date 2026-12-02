@@ -126,12 +126,52 @@ func test_the_kept_cells_say_what_the_wall_grid_says() -> void:
 	check_equal(_check_shut("walls cleared"), 0, "none left")
 
 
+## A wall's bulk is laid eight cells a step, the mouths among the eight first (`_change_marks`'
+## fast path): every width and start of a run, over open cells, mouths (open and shut) and cells
+## with solid shots counted on them, leaves the bytes a cell at a time would, and the kept cells
+## with them.
+func test_a_walls_bulk_is_laid_as_a_cell_at_a_time_would() -> void:
+	var w: int = _grid._wall_w
+	# Mouths down three columns (one shut), and solid shots counted on a diagonal of cells.
+	for x: float in [-200.0, -96.0, 40.0]:
+		_grid.add_mouth(Rect2(x, -256.0, 8.0, 512.0))
+	_grid.shut_mouth(Rect2(-96.0, -256.0, 8.0, 512.0), true)
+	var counted := PackedInt32Array()
+	for at in mini(w, _grid._wall_h):
+		counted.append(at * w + at)
+	_grid.mark_cells(counted, 5)
+	var want: PackedByteArray = _grid._wall_cells.duplicate()
+	var rects: Array[Rect2] = []
+	for row in 24:
+		# Row `row`: a wall `row + 1` cells wide starting `row` cells in, and a long one after it.
+		rects.append(Rect2(AREA.position + Vector2(row, row) * RoomGrid.WALL_CELL, Vector2(row + 1, 1) * RoomGrid.WALL_CELL))
+		rects.append(Rect2(AREA.position + Vector2(40 + row, row) * RoomGrid.WALL_CELL, Vector2(61, 1) * RoomGrid.WALL_CELL))
+	rects.append(Rect2(AREA.position + Vector2(3.0, 30.0) * RoomGrid.WALL_CELL, Vector2(w - 5, 9) * RoomGrid.WALL_CELL))
+	for rect in rects:
+		_grid.add_wall(rect)
+		var from := Vector2i((rect.position - AREA.position) / RoomGrid.WALL_CELL)
+		var size := Vector2i(rect.size / RoomGrid.WALL_CELL)
+		for y in range(from.y, from.y + size.y):
+			for x in range(from.x, from.x + size.x):
+				want[y * w + x] |= RoomGrid.ROOM_CELL
+	check(_grid._wall_cells == want, "walls of every width and start: the bytes a cell at a time lays (counts and mouths kept)")
+	check(_check_shut("walls over mouths") > 64, "and the mouths under them are shut")
+	check_equal(_grid._wall_cells[counted[2]] & RoomGrid.SOLID_MOST, 5, "a counted cell keeps its count")
+	_grid.wall_outside([ROOM, BRIDGE])
+	for cell in want.size():
+		var middle: Vector2 = AREA.position + (Vector2(cell % w, cell / w) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL
+		if not ROOM.has_point(middle) and not BRIDGE.has_point(middle):
+			want[cell] |= RoomGrid.ROOM_CELL
+	check(_grid._wall_cells == want, "the dark walled outside the pieces: the same bytes")
+	_check_shut("the dark walled over mouths")
+
+
 ## A cell's room and mouth marks have one writer (`RoomGrid._change_marks`, and `_drop_marks` for all
 ## at once), which keeps the shut mouths' cells: no other line of the grid's script writes a mark or
 ## the kept cells, so a new layer's writer cannot miss the rule. The solid shots' counts are added
 ## and taken (`+=`), the grid is sized in `_drop_marks`, and a restore keeps both marks of every cell (`&= ROOM_CELL | MOUTH_CELL`).
 func test_a_cells_marks_have_one_writer() -> void:
-	var write := RegEx.create_from_string("\\b_wall_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
+	var write := RegEx.create_from_string("\\b_wall_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort|encode_[a-z0-9]+)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
 	var counts := RegEx.create_from_string("^\\s*_wall_cells\\[[a-z_ *+]+\\] (\\+= (1|by)|&= ROOM_CELL \\| MOUTH_CELL)$")
 	var inside: String = ""
 	var writers: Dictionary[String, int] = {}
@@ -147,9 +187,9 @@ func test_a_cells_marks_have_one_writer() -> void:
 		else:
 			others.append("%s: %s" % [inside, code.strip_edges()])
 	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
-	check(writers.get("_change_marks", 0) == 3 and writers.get("_drop_marks", 0) == 3, "and the scan finds the writes in the two (%s)" % writers)
-	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null, "the scan knows a write")
-	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null, "and passes a read")
+	check(writers.get("_change_marks", 0) == 4 and writers.get("_drop_marks", 0) == 3, "and the scan finds the writes in the two (%s)" % writers)
+	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)") != null, "the scan knows a write")
+	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null and write.search("\t\t\tvar eight: int = _wall_cells.decode_s64(cell)") == null, "and passes a read")
 
 
 ## The places' squares are worked out at the hand-over, so the frame that asks first writes nothing.

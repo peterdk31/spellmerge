@@ -116,10 +116,8 @@ static func body_height(body: Actor) -> float:
 ## or a decoy's are set before it is added). A motion keeps it while the body spawns in, so anything
 ## that moved these mid-spawn without its size would have to be counted here (gameplay/feel/README.md).
 static func size_top(body: Actor) -> float:
-	var top: float = -2.0 * body.body_offset.y
-	if body.hurtbox != null:
-		top = maxf(top, -body.hurtbox.offset.y + body.hurtbox.outer_radius())
-	return top
+	# The hurt shape's top is its view row's (`BodyView.hurt_top`; -INF with no hurt shape).
+	return maxf(-2.0 * body.body_offset.y, body.seen.hurt_top())
 
 
 ## `body_height` from its `size_top` and its body sprite as it is now.

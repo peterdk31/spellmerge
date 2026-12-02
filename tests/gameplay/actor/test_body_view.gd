@@ -28,6 +28,9 @@ const HEADS: Array[StaffBase] = [
 	preload("res://content/wizard/staffs/crystal/crystal.tres"),
 ]
 const BOLTS: Array = [[&"bolt"], [&"bolt"], [&"bolt"], [&"bolt"]]
+const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const SpawnMotionScript := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
+const CRACKED_PILLAR: PropBase = preload("res://content/props/cracked_pillar/cracked_pillar.tres")
 const FRAME: float = 1.0 / 60.0
 
 
@@ -118,6 +121,8 @@ func _answers(seen: BodyView) -> Array:
 		seen.reach(), seen.aim_pivot(), seen.muzzle_position(), seen.is_telegraphing(),
 		seen.telegraph_progress(), seen.is_transitioning(), seen.is_possessed(), seen.possess_left(),
 		seen.possess_seconds(), seen.possess_bars(),
+		seen.has_footprint, seen.foot_solid(), seen.foot_box_at(Vector2(3.0, 4.0)), seen.hurt_radius(), seen.hurt_top(),
+		seen.state_id(), seen.revive_progress(), seen.possess_ramp(),
 	]
 
 
@@ -133,7 +138,7 @@ const CHANGED: Dictionary[int, String] = {
 	13: "is_down", 14: "is_downed", 22: "has_mover (kept)", 23: "is_moving", 24: "is_dashing", 25: "move_direction",
 	26: "foot_radius", 27: "wall_radius", 28: "is_protected", 29: "protect_left", 31: "aim_pivot", 32: "muzzle_position",
 	33: "is_telegraphing", 34: "telegraph_progress", 35: "is_transitioning", 36: "is_possessed", 37: "possess_left",
-	38: "possess_seconds", 39: "possess_bars",
+	38: "possess_seconds", 39: "possess_bars", 42: "foot_box_at", 47: "possess_ramp",
 }
 
 
@@ -387,6 +392,82 @@ func test_detached_a_wizards_staff_look_shows_the_last_hand_over() -> void:
 	var third: Array = shown.call()
 	check(third[5], "after the hand-over it lies with its eyes shut")
 	check(not third[8], "and its carried light is dimmed")
+
+
+## The looks' last reads of the body (perf plan T4-10f, third part): a prop's state, its hurt
+## shape's reach and top and its footprint's box and whether it is solid, as its look, a spawn's
+## motion and the light's blockers read them.
+func test_detached_a_props_look_its_top_and_its_shade_show_the_last_hand_over() -> void:
+	var pillar: Actor = _world.add(PropBody.make(CRACKED_PILLAR), Vector2(200.0, 200.0))
+	var look := pillar.get_node("PropLook") as PropLook
+	var seen: BodyView = pillar.seen
+	var blockers := LightBlockersScript.new()
+	var table: ActorsScript = _world.table
+	check_equal(seen.state_id(), pillar.state_triggers.state_id(), "attached, its state is the body's")
+	check_equal(seen.foot_box_at(Vector2(7.0, 9.0)), pillar.footprint.rect_at(Vector2(7.0, 9.0)), "and its footprint's box")
+	check_equal(seen.hurt_radius(), pillar.hurtbox.outer_radius(), "and its hurt shape's reach")
+	check(seen.has_footprint and seen.foot_solid(), "a solid footprint")
+	table.detach_view()
+	_hand_over(table)
+	var clock: Array[float] = [0.0]
+	var shown: Callable = func() -> Array:
+		look.sync()
+		clock[0] += 10.0
+		blockers.step(table, clock[0])
+		return [seen.state_id(), look.shown, seen.hurt_radius(), seen.hurt_top(), seen.foot_solid(), seen.foot_box_at(Vector2(7.0, 9.0)), blockers.strength[pillar.id], blockers._base[pillar.id]]
+	var names: PackedStringArray = ["its state", "its look", "its hurt shape's reach", "its top", "its footprint solid", "its footprint's box", "its shade's strength", "its shade's box"]
+	var first: Array = shown.call()
+	check_equal(first[5], pillar.footprint.rect_at(Vector2(7.0, 9.0)), "a copied box is the footprint's own to the bit")
+	check_equal(first[3], -pillar.hurtbox.offset.y + pillar.hurtbox.outer_radius(), "and its top the hurt shape's")
+	check_equal(SpawnMotionScript.size_top(pillar), maxf(-2.0 * pillar.body_offset.y, first[3]), "which a spawn's motion measures by")
+	check(pillar.state_triggers.enter(&"rubble"), "the pillar falls to rubble")
+	pillar.footprint.set_solid(false)
+	pillar.set_size(2.0)
+	check_equal(shown.call(), first, "the prop changed with no hand-over: every view shows the first state")
+	_hand_over(table)
+	var second: Array = shown.call()
+	for at in names.size():
+		check(first[at] != second[at], "after the hand-over %s shows the second state (%s, was %s)" % [names[at], second[at], first[at]])
+	check_equal(second[5], pillar.footprint.rect_at(Vector2(7.0, 9.0)), "the second box is the footprint's own too")
+
+
+## A downed wizard's revive ring and a possession's ring in its driver's colour, the two a look
+## asked a part of the body it kept for itself (perf plan T4-10f, third part).
+func test_detached_the_revive_ring_and_the_possession_ring_show_the_last_hand_over() -> void:
+	_wizards = WizardFixture.new(root, true)
+	var staffs: Array[StaffBase] = []
+	staffs.assign(HEADS)
+	var body: Actor = _wizards.wizard(0, Vector2(100.0, 100.0), BOLTS, null, true, staffs)
+	var other: Actor = _wizards.wizard(1, Vector2(140.0, 100.0), BOLTS, null, true, staffs)
+	var look: StaffLook = WizardFixture.look(body)
+	_wizards.run(1, false)
+	var table: ActorsScript = _wizards.table
+	check_equal(body.seen.revive_progress(), 0.0, "attached, no revive yet")
+	check_equal(other.seen.possess_ramp(), ActorsScript.RAMP_ENEMY, "and nobody's ramp on a body nobody possesses")
+	table.detach_view()
+	_hand_over(table)
+	look.step(FRAME)
+	_wizards.bus.revive_progress.emit(0, 0.5)
+	var held: Possession = Possession.begin(body, other, 4.0)
+	check(held != null and other.possessed_by == held, "the wizard's possession of the other began")
+	var ring: PossessedLook = null
+	for child in other.get_children():
+		if child is PossessedLook:
+			ring = child as PossessedLook
+	check(ring != null, "with its ring")
+	look.step(FRAME)
+	ring.step(FRAME)
+	check_equal(body.seen.revive_progress(), 0.0, "a revive with no hand-over: the row holds none")
+	check_equal(look._drawn_progress, 0.0, "and the ring draws none")
+	check_equal(other.seen.possess_ramp(), ActorsScript.RAMP_ENEMY, "the possession with no hand-over: no driver's ramp")
+	_hand_over(table)
+	look.step(FRAME)
+	ring.step(FRAME)
+	check_equal(body.seen.revive_progress(), 0.5, "after the hand-over the row holds the revive")
+	check_equal(look._drawn_progress, 0.5, "and the ring draws it")
+	check_equal(other.seen.possess_ramp(), held.driver_ramp(), "and the ring's colour is its driver's ramp")
+	check_equal(ring._drawn_ramp, held.driver_ramp(), "which the ring draws")
+	check(held.driver_ramp() != ActorsScript.RAMP_ENEMY, "a seat's ramp, not the enemies'")
 
 
 func test_the_tick_hands_the_rows_over_at_its_end() -> void:

@@ -144,6 +144,9 @@ func _compare(cues: bool, slotted: bool) -> void:
 			_tick(before, tick, cues)
 			_tick(after, tick, cues)
 			tick += 1
+		# The tick's end, by hand (no Tick steps these managers): Feel hands nothing over itself.
+		before.mgr.hand_views()
+		after.mgr.hand_views()
 		before.feel.step(DT)
 		after.feel.step(DT)
 		var was: Array = _shown(before.feel) if slotted else _unslotted(_shown(before.feel))

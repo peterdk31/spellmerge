@@ -47,6 +47,11 @@ var _drawn_health: int = -1
 var _drawn_mana: int = -1
 
 
+## The driver's ramp the arc is drawn in (`BodyView.possess_ramp`: the body's view row's, taken as
+## a step redraws; the arc shows only after one).
+var _drawn_ramp: int = -1
+
+
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	_drawn_steps = -1
@@ -63,7 +68,9 @@ func step(_delta: float) -> void:
 	if shows_bars():
 		health_px = health_pixels()
 		mana_px = mana_pixels()
-	if steps != _drawn_steps or health_px != _drawn_health or mana_px != _drawn_mana:
+	var ramp: int = seen.possess_ramp()
+	if steps != _drawn_steps or health_px != _drawn_health or mana_px != _drawn_mana or ramp != _drawn_ramp:
+		_drawn_ramp = ramp
 		_drawn_steps = steps
 		_drawn_health = health_px
 		_drawn_mana = mana_px
@@ -142,7 +149,7 @@ func _draw() -> void:
 		if _drawn_mana > 0:
 			draw_rect(Rect2(box_left + 1.0, box_top + 1.0 + float(BAR_HEIGHT), float(_drawn_mana), float(BAR_HEIGHT)), MANA_COLOR)
 	# The timer: like the wizard's revive ring, in the driver's colour.
-	var colour: Color = ProjectilesScript.ramp_light(possession.driver_ramp())
+	var colour: Color = ProjectilesScript.ramp_light(_drawn_ramp)
 	draw_arc(ring_centre, RING_RADIUS, 0.0, TAU, POINTS, OUTLINE_COLOR, OUTLINE_WIDTH)
 	draw_arc(ring_centre, RING_RADIUS, 0.0, TAU, POINTS, RING_BACK_COLOR, RING_WIDTH)
 	var share: float = clampf(float(maxi(_drawn_steps, 0)) / float(ARC_STEPS), 0.0, 1.0)

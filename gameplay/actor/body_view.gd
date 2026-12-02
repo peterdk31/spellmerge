@@ -38,6 +38,7 @@ extends RefCounted
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 var _body: Actor = null
 ## The view of the table its body's id is open in (kept past the id's close), or null with none:
@@ -80,12 +81,24 @@ var _possess_left: float = 0.0
 var _possess_seconds: float = 0.0
 var _possess_bars: bool = false
 var _phase: int = -1
+var _state_id: StringName = &""
+var _revive: float = 0.0
+var _possess_ramp: int = ActorsScript.RAMP_ENEMY
+var _foot_solid: bool = false
+## Its shape: what is set before the body is added and changes only with its size
+## (`Actor.set_size`), taken when the size is not `_shape_size` (`_take_shape`), never every tick.
+var _shape_size: float = NAN
+var _hurt_radius: float = -1.0
+var _hurt_top: float = -INF
+var _foot_offset: Vector2 = Vector2.ZERO
+var _foot_half: Vector2 = Vector2.ZERO
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
-## move), a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## move), a Footprint, a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
 ## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
 var has_mover: bool = false
 var has_health: bool = false
+var has_footprint: bool = false
 var has_phases: bool = false
 
 ## Where it aims (`Actor.aim`).
@@ -143,6 +156,7 @@ func _init(body: Actor) -> void:
 func made() -> void:
 	has_mover = _body.mover != null
 	has_health = _body.health != null
+	has_footprint = _body.footprint != null
 	has_phases = _body.phases != null
 
 
@@ -230,6 +244,44 @@ func foot_radius() -> float:
 	return _foot_radius if _of != null and _of.detached else (_body.footprint.radius if _body.footprint != null else -1.0)
 
 
+## Whether its footprint is solid ground to the bodies that walk (`Footprint.solid`: a prop's
+## changes with its state; false with no footprint), and the box round it with its feet at `feet`
+## (`Footprint.rect_at`; a point with none).
+func foot_solid() -> bool:
+	return _foot_solid if _of != null and _of.detached else (_body.footprint != null and _body.footprint.solid)
+
+
+func foot_box_at(feet: Vector2) -> Rect2:
+	if _of != null and _of.detached:
+		return Rect2(feet + _foot_offset - _foot_half, _foot_half * 2.0)
+	return _body.footprint.rect_at(feet) if _body.footprint != null else Rect2(feet, Vector2.ZERO)
+
+
+## How far its hurt shape reaches from its centre (`Hurtbox.outer_radius`; below 0 with none), and
+## its top in pixels over the feet (`-offset.y + outer_radius`; -INF with none).
+func hurt_radius() -> float:
+	if _of != null and _of.detached:
+		return _hurt_radius
+	return _body.hurtbox.outer_radius() if _body.hurtbox != null else -1.0
+
+
+func hurt_top() -> float:
+	if _of != null and _of.detached:
+		return _hurt_top
+	return -_body.hurtbox.offset.y + _body.hurtbox.outer_radius() if _body.hurtbox != null else -INF
+
+
+## The state a prop is in (`PropStateTriggers.state_id`; &"" for a body with no states).
+func state_id() -> StringName:
+	return _state_id if _of != null and _of.detached else (_body.state_triggers.state_id() if _body.state_triggers != null else &"")
+
+
+## How far a teammate's revive of it has come, 0 to 1 (its Downed component's `revive_progress`; 0
+## with none).
+func revive_progress() -> float:
+	return _revive if _of != null and _of.detached else (_body.downed.revive_progress() if _body.downed != null else 0.0)
+
+
 ## `Actor.wall_radius`: its footprint's radius, 0 with none.
 func wall_radius() -> float:
 	return maxf(foot_radius(), 0.0)
@@ -287,6 +339,12 @@ func possess_seconds() -> float:
 	return _possess_seconds if _of != null and _of.detached else (_body.possessed_by.seconds if _body.possessed_by != null else 0.0)
 
 
+## The ramp of whoever drives it through its possession (`Possession.driver_ramp`; the enemies'
+## with none).
+func possess_ramp() -> int:
+	return _possess_ramp if _of != null and _of.detached else (_body.possessed_by.driver_ramp() if _body.possessed_by != null else ActorsScript.RAMP_ENEMY)
+
+
 func possess_bars() -> bool:
 	return _possess_bars if _of != null and _of.detached else _bars_now()
 
@@ -307,20 +365,30 @@ func take() -> void:
 	_intent_move = body.intent.move
 	_size = body.size
 	_spawn_style = body.spawn_style
-	_down = body.is_down()
-	_downed = body.is_downed()
-	_dying = body.is_dying()
-	_spawning = body.is_spawning()
-	_spawn_share = body.spawn_share()
-	_falling = body.is_falling()
-	_fall_share = body.fall_share()
+	# The body's small answers written out, as the attached answers above are (`Actor.is_downed`,
+	# `is_spawning`, `is_falling`, `is_down`, `is_dying`): no call a body a tick for what is a member.
+	_downed = body._down
+	_spawning = body.spawn_left > 0.0
+	_falling = body.fall_left > 0.0
+	_down = _downed or _falling or _spawning
+	_dying = body._dying
+	_spawn_share = body.spawn_share() if _spawning else 1.0
+	_fall_share = body.fall_share() if _falling else 0.0
 	var mover: Mover = body.mover
 	_moving = mover != null and mover.is_moving()
 	_dashing = mover != null and mover.is_dashing()
 	_move_direction = mover.move_direction() if mover != null else Vector2.ZERO
-	_airborne = body.is_airborne()
-	_air_height = body.air_height()
-	_foot_radius = body.footprint.radius if body.footprint != null else -1.0
+	_airborne = mover != null and mover.is_airborne()
+	_air_height = body.air_height() if _airborne else 0.0
+	var ground: Footprint = body.footprint
+	if ground != null:
+		_foot_radius = ground.radius
+		_foot_solid = ground.solid
+	else:
+		_foot_radius = -1.0
+		_foot_solid = false
+	if _size != _shape_size:
+		_take_shape()
 	var life: Health = body.health
 	_health = life.health if life != null else 0.0
 	_max_health = life.max_health if life != null else 0.0
@@ -348,4 +416,34 @@ func take() -> void:
 	_possess_left = held.left if held != null else 0.0
 	_possess_seconds = held.seconds if held != null else 0.0
 	_possess_bars = _bars_now()
+	_possess_ramp = held.driver_ramp() if held != null else ActorsScript.RAMP_ENEMY
 	_phase = body.phases.current if body.phases != null else -1
+	if body.state_triggers != null:
+		_state_id = body.state_triggers.state_id()
+	if body.downed != null:
+		_revive = body.downed.revive_progress()
+
+
+## The row takes its body's shape (its hurt shape's reach and top, its footprint's box): set before
+## the body is added and scaled by `Actor.set_size` alone, so `take` asks for it only when the
+## size is not the one it was last taken at, and `retake_shape` as its id opens and after a
+## snapshot restored.
+func _take_shape() -> void:
+	var body: Actor = _body
+	_shape_size = body.size
+	var hurt: Hurtbox = body.hurtbox
+	_hurt_radius = hurt.outer_radius() if hurt != null else -1.0
+	_hurt_top = -hurt.offset.y + _hurt_radius if hurt != null else -INF
+	var ground: Footprint = body.footprint
+	if ground != null:
+		var box: Rect2 = ground.rect_at(Vector2.ZERO)
+		_foot_half = box.size * 0.5
+		_foot_offset = ground.offset
+	else:
+		_foot_half = Vector2.ZERO
+		_foot_offset = Vector2.ZERO
+
+
+## The shape is taken anew at the next `take`, whatever the size (see `_take_shape`).
+func retake_shape() -> void:
+	_shape_size = NAN

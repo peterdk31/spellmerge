@@ -1241,14 +1241,15 @@ const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes 
 
 ## The projectile manager's view's hit table read (`FeelHits.read_rows`; `hit_view`, perf plan
 ## T4-10b), held for Feel from one read to the next (`HitTable.hold`), if Feel has a manager on its
-## own bus. The ticks' rows are in it already (handed over at each tick's end); the rows written
-## outside a tick (a manager no Tick steps, a test's) are handed over here first.
+## own bus. The ticks' rows are in it already, handed over at each tick's end
+## (`ProjectileManager.hand_views`), and Feel hands none itself (perf plan T4-10f: the frame asks
+## nothing of the tick's own table): rows written outside a tick show once whoever wrote them hands
+## them over as a tick's end would (a test's), or at the next tick's start.
 func _read_hit_rows() -> void:
 	if projectiles == null or not is_instance_valid(projectiles) or projectiles.events != events:
 		return
 	var table: HitTable = projectiles.hit_view
 	table.hold(true)
-	projectiles.hand_hits()
 	_job_hits.read_rows(table)
 
 

@@ -40,3 +40,10 @@ func detach() -> void:
 ## does.
 func at_rest() -> bool:
 	return false
+
+
+## How far a teammate's revive of its downed body has come, 0 to 1: the Downed component's answer
+## (gameplay/player/downed.gd, which the body knows only as its `downed` component), 0 from any
+## other. Asked by the body's view row (`BodyView.revive_progress`).
+func revive_progress() -> float:
+	return 0.0

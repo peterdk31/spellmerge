@@ -206,7 +206,7 @@ class PendingLaunch:
 const REFUSED: float = -1.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -683,11 +683,18 @@ func register_bodies() -> void:
 	_job_views.register_bodies()
 
 
-## Each carrier card's look by its id, read from the card once (at start, `register_bodies`, or the
-## first time one is asked for): {id: CardLook}, and the area that draws its carrier ({id:
-## Carrier.LOOK_*}). Caches (DERIVED).
+## Each carrier card's look by its id, read from the card once, before play (`register_bodies`, as
+## the runtime starts; `look_shaders` and `still_mote_cards`, an area's set-up): {id: CardLook}, and
+## the area that draws its carrier ({id: Carrier.LOOK_*}). Caches (DERIVED), full before the first
+## tick: a launch reads them in a step (`SpellViews._shape_body`), so a frame that asks for a look
+## never writes them (perf plan T4-11g).
 var _looks: Dictionary = {}
 var _look_drawers: Dictionary = {}
+## The same for a card the start did not read, read the first time its look is asked for
+## (`look_of`): the asker's own, which no step reads. Empty in the game (every card is read as the
+## runtime starts); a test's stand-in registry fills it.
+var _late_looks: Dictionary = {}
+var _late_drawers: Dictionary = {}
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams or swing
@@ -695,7 +702,7 @@ var _look_drawers: Dictionary = {}
 ## `look_light_intensity`, `look_light_reach`), or `CardLook.PLAIN` when its carrier is drawn by
 ## another area (a bolt's zap is a beam, but a bolt's shader draws heads) and for an id that is no
 ## carrier card (a chain's jump). So no area reads the card (docs/milestones/card-looks.md). Shared
-## and read only; allocates nothing once the card was read.
+## and read only; allocates nothing once the card was read (`SpellViews.look_of`).
 func look_of(carrier_card: StringName, drawer: int) -> CardLook:
 	return _job_views.look_of(carrier_card, drawer)
 

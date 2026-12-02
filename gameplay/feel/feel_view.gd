@@ -143,6 +143,9 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel.audio.clear_world()
 	if feel._held != null:
 		feel._held.clear()
+	# And what a lane marked: none plays its ending over the new world (`Lanes.clear`).
+	if feel._lanes != null:
+		feel._lanes.clear()
 	var room: RoomBase = feel.registry.get_resource(FeelScript.ROOM_FOLDER, room_id) as RoomBase if feel.registry != null else null
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(room.music if room != null else null)
@@ -161,6 +164,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 ## Back to the main menu (`main_menu_requested`): no room follows, so the room's music fades out under
 ## the menu (the room's sound hears it itself, `room_ambience.gd`).
 func _on_main_menu_requested(_player: int) -> void:
+	if feel._lanes != null:
+		feel._lanes.clear()
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(null)
 

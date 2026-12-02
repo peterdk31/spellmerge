@@ -241,10 +241,13 @@ func grudge_left() -> float:
 func _profile_for(actor: Actor) -> AIProfile:
 	if profile != null:
 		return profile
+	# Written out, no array of the two: an array of bodies typed by their script takes no node in
+	# the tree on the tick's thread (perf plan T4-11e), and `[home, actor]` is one.
 	var home: Actor = _parent_actor
-	for body: Actor in [home, actor]:
-		if body != null and body.data != null:
-			return body.data.profile_or_fallback()
+	if home != null and home.data != null:
+		return home.data.profile_or_fallback()
+	if actor != null and actor.data != null:
+		return actor.data.profile_or_fallback()
 	return AIProfile.fallback()
 
 

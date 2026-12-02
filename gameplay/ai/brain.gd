@@ -314,11 +314,15 @@ func setup(with_actor: Actor, with_profile: AIProfile, seed_value: int) -> void:
 	rolls = 0
 	_retarget_offset = RETARGET_TIME * float(absi(seed_value) % 8) / 8.0
 	_strafe_side = 1.0 if seed_value % 2 == 0 else -1.0
-	_face = null
-	for child in actor.get_children():
-		if child is Face:
-			_face = child as Face
-			break
+	# A body set up knows its face (a possession's end starts its own controller again in a step,
+	# and a body in play is asked for no child: perf plan T4-11e); one not set up yet (a test's,
+	# out of the tree) is looked through.
+	_face = actor.face() if actor.is_set_up() else null
+	if not actor.is_set_up():
+		for child in actor.get_children():
+			if child is Face:
+				_face = child as Face
+				break
 	var count: int = AIBehaviours.all().size()
 	if picks.size() != count:
 		picks.resize(count)

@@ -148,6 +148,10 @@ class Signals extends RefCounted:
 	## move this tick (boss plan OB5: a prop's `touched` trigger), told by that body (`move`): for its own
 	## listeners, as `damaged`.
 	signal touched(by: int)
+	## The body's own, heard by itself as a view hears (`ViewLater`: after the tick's steps): `look`
+	## joins its looks (`add`) or leaves them (`add_look`, `remove_look`). A step changes no list the
+	## frame's looks pass walks and sets up no look (perf plan T4-11e).
+	signal look_asked(look: ActorLook, add: bool)
 
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
@@ -177,7 +181,7 @@ var touched: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -1588,21 +1592,46 @@ func rebuild_derived() -> void:
 ## Step and draw `look` from now on (a look made while the game runs: the possession ring). It
 ## is added as a child: after the tick's steps when made in them (`TreeLater.add`; a look is the
 ## view, never state).
+## Asked in the Tick's steps, the look is set up and joins its looks after them too (`look_asked`,
+## heard through `ViewLater`): its looks are the frame's, and a look in the tree is the main
+## thread's (perf plan T4-11e).
 func add_look(look: ActorLook) -> void:
-	if look == null or _looks.has(look):
+	if look == null:
 		return
-	look.setup(self)
+	if not ViewLater.hears(_signals.look_asked, _on_look_asked):
+		ViewLater.hear(_signals.look_asked, _on_look_asked)
+	_signals.look_asked.emit(look, true)
 	TreeLater.add(self, look)
-	_looks.append(look)
 
 
-## Stop stepping `look` and free it.
+## Stop stepping `look` and free it (out of its looks after the Tick's steps when asked in them,
+## as `add_look`).
 func remove_look(look: ActorLook) -> void:
 	if look == null:
 		return
-	_looks.erase(look)
+	if not ViewLater.hears(_signals.look_asked, _on_look_asked):
+		ViewLater.hear(_signals.look_asked, _on_look_asked)
+	_signals.look_asked.emit(look, false)
 	if is_instance_valid(look):
 		TreeLater.free_node(look)
+
+
+## `add_look` and `remove_look`, made: at once outside the Tick's steps, after them when asked there.
+func _on_look_asked(look: ActorLook, add: bool) -> void:
+	if not add:
+		_looks.erase(look)
+	elif is_instance_valid(look) and not _looks.has(look):
+		look.setup(self)
+		_looks.append(look)
+
+
+## Its face among its looks (the first), or null: for whoever tells it something (the AI's glance),
+## from the list it was set up with, never from its children.
+func face() -> Face:
+	for look in _looks:
+		if look is Face:
+			return look as Face
+	return null
 
 
 ## The controller of the actor `caster` takes this actor (`possess_requested` for this id).

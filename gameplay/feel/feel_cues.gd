@@ -13,7 +13,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_cue_cache", &"_cue_every_at", &"_cue_next_at"]
+const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_impact_looks", &"_cue_cache", &"_cue_every_at", &"_cue_next_at"]
 
 var feel: FeelScript = null
 var _job_flashes: FeelFlashes = null
@@ -23,6 +23,7 @@ var _cue_plans: Dictionary
 var _cue_contexts: Array[CueContextScript]
 var _unknown_part_warned: Dictionary
 var _carrier_card_cues: Dictionary
+var _impact_looks: Dictionary
 var _cue_cache: Dictionary
 var _cue_every_at: Dictionary
 var _cue_next_at: PackedFloat32Array
@@ -163,6 +164,89 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 		# The music gives way for as long as the sound plays (Audio's duck: the deepest wins), a
 		# deeper one longer.
 		feel.audio.duck(cue.duck, feel.audio.length_of(sound) / pitch)
+
+
+## The payoff of a shot, on a body or a wall: the `impact_cue` of the card the shot is (`card`, the
+## projectile manager's `impact_carrier_card` while the impact was sent; `impact`, a flare, for
+## none), in the shot's colour and cards (`core`, `bits` and `tag`) and its caster's `ramp`: an
+## enemy's lands the same way, in the enemy ramp (staffs F7: one look for every spell). As big as
+## the card's radius: a rune goes off in `rune_burst`, a wall's adds a ring (`impact_ring`).
+## `unsprayed`: the hit framed now is one whose motes do not spray (`Spectacle.hit_unsprayed`).
+##
+## It is `play_cue` of that cue. Of an unsprayed hit a cue of flashes and spray parts alone
+## (`CuePlan.HitLook.flashes`) shows its flashes and nothing more, so those are played here as
+## `play_cue` plays them, without the rest of its work (perf plan T4-11, 2026-12-02: a storm's
+## impacts are most of what Feel's read of the hit rows costs): none past the frame's share of hit
+## flashes, each by the flashes' own player, with the cue's context as `play_cue` fills it (the
+## card's half kept, the hit's set here). Such a cue has no weight, no `every` and no light, so
+## nothing follows its parts. Every other cue, and every hit that sprays, is `play_cue`'s. (A
+## death's own sound, `Feel._sound_instead`, is never waiting here: `FeelHits._death` sets it and
+## plays its cue at once.)
+func play_impact(card: StringName, caster: int, ramp: int, at: Vector2, dir: Vector2, core: Color, bits: int, tag: int, unsprayed: bool) -> void:
+	var kept: Variant = _impact_looks.get(card)
+	var of: CuePlanScript.HitLook = kept if kept != null else _impact_look_of(card)
+	if of.plan != _cue_plans.get(of.cue):
+		# The cue was read again (a part player changed, `forget_cues`), or never yet.
+		of = _impact_look_of(card)
+	if not unsprayed or of.flashes.is_empty() or feel._cue_unlit or ramp == FeelScript.CASTER_RAMP or not at.is_finite() or caster < ActorsScript.NONE or caster >= ActorsScript.ACTORS:
+		play_cue(of.cue, caster, at, dir, of.radius, core, bits, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, ramp)
+		return
+	if feel._hit_flash and _job_flashes._hit_flashes_full():
+		# Past the frame's share: it shows nothing (`_hides_hit`).
+		feel._cue_flash = -1
+		return
+	var context: CueContextScript = of.context
+	context.caster = caster
+	context.ramp = ramp
+	context.at = at
+	context.aim = dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT
+	context.tint = core
+	context.look = bits
+	context.tag = tag
+	for flash: CuePlanScript.Flash in of.flashes:
+		_job_flashes._play_flash(flash, context)
+
+
+## The impact cue of the carrier card `card` read for `play_impact` (`CuePlan.HitLook`), kept by
+## card once there is a registry to read the card from.
+func _impact_look_of(card: StringName) -> CuePlanScript.HitLook:
+	var cues: Array = _carrier_card_cues_of(card)
+	var of := CuePlanScript.HitLook.new()
+	of.cue = cues[FeelScript.CUE_IMPACT] as StringName
+	of.radius = cues[FeelScript.CUE_RADIUS] as float
+	var plan: CuePlanScript = _cue_plans.get(of.cue) as CuePlanScript
+	if plan == null:
+		plan = _plan_of(of.cue)
+	of.plan = plan
+	if plan != null and _flashes_alone(plan):
+		for part: Variant in plan.prepared:
+			if part is CuePlanScript.Flash:
+				of.flashes.append(part as CuePlanScript.Flash)
+		# What `play_cue` fills that is the same for every hit of the card (the rest of a context
+		# is as it is made: no target, shot, surface, body colour or body followed, no anchor).
+		var context := CueContextScript.new()
+		context.size = of.radius
+		context.color = plan.color
+		context.power = plan.power
+		context.grow = CueSizeScript.factor(plan.cue.size_ref, of.radius)
+		of.context = context
+	if feel.registry != null:
+		_impact_looks[card] = of
+	return of
+
+
+## Whether `plan` shows only its flashes for a hit whose motes do not spray, and does nothing after
+## them: it has no weight, no `every` and no `light` part, each of its parts is a flash played by
+## the flashes' own player or a part that needs a spray (`add_cue_part`'s `needs_spray`), and none
+## is unknown.
+func _flashes_alone(plan: CuePlanScript) -> bool:
+	if plan.weighted or plan.every > 0.0 or plan.lights or plan.shows_always or not plan.unknown.is_empty():
+		return false
+	var flash_player: Callable = _job_flashes._play_flash
+	for n in plan.prepared.size():
+		if plan.prepared[n] is CuePlanScript.Flash and plan.players[n] != flash_player:
+			return false
+	return plan.has_flashes
 
 
 ## Whether `plan`, played as the look of the hit being shown, would show nothing: each of its parts

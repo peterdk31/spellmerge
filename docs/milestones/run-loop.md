@@ -32,6 +32,10 @@
 
 9. **Loot feels and looks impactful, by rarity and level** (the owner's addition of 2026-12-02: "When loot drops, it should feel and look impactful. Depending on rarity and level ofc."): every drop has a rarity tier, and its look and sound scale with it, so a very rare drop is unmistakable across the room and a common one stays quiet.
 
+10. **Bigger biomes, a direct way or a long one** (the owner, 2026-12-02: "Could we add even more rooms to a biome? So players can choose a direct route to the boss or explore a lot of rooms?"): 20 to 28 rooms a biome (the crypt is 12 to 16 today), a direct way of about 5 fights to the boss, many side branches. Exploring pays: treasure rooms, the Spellmerger, shops and richer loot lie off the main way, so the long way trades time and risk for a stronger build. Biome build time at a run's start and memory are measured before it ships.
+11. **Layouts: both new ones and repeats** (the owner, 2026-12-02): new crypt fight layouts are drawn, and a layout may repeat in another mirroring once the unique ones run out, so a biome never runs short; never two neighbours alike.
+12. **Unvisited rooms are seen, dimmed** (the owner, 2026-12-02): their layout drawn darker and desaturated instead of the void; foes, loot and secret rooms and their hidden ways stay hidden; a whole-pixel, Smooth reveal on first entry. Measured on `tests/benchmark/split_views.gd` before and after; it merges only if frame time holds.
+
 ## What the players see
 
 A fight's foes fall and leave coins (taken by walking, shared as now) and, across the fight, about one card for each player, lying where a foe fell, each with a glint and a short pillar of its kind's colour so it is seen across the room. The cards lean toward what the party already holds: a fire build sees more fire, more of the modifiers its carriers want, more copies of its own cards. Anyone may take any of them; a card one player leaves is there for the next. The room's clear itself gives nothing.
@@ -175,6 +179,24 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 - **A tally** (gameplay/run, `RunTally`, state, hashed and snapshotted): for each seat, foes downed, damage dealt and taken, coins gathered and spent, cards picked up, merges, rooms cleared, times downed; and for the run its seed, biome, time in ticks and outcome. Counted from events the run already hears (`enemy_died`, `item_picked_up`, `room_cleared`, `player_downed`, `damage_dealt`, `actor_hurt`): fixed-size counters by seat, added to, never allocated per hit. "The best of the party's" is worked out once, at the end.
 - **The end:** Flow sends a new `run_outcome_reached(victory: bool)` as the portal home is taken or the last wizard is down; Run, the sender the existing `run_ended(victory)` already names, sends `run_ended` and then `run_summary_told(rows)` with plain values; back in the hub the HUD shows each player a panel over their own view (victory or defeat, the run's stats, the best of the party's), closed by that player's A, or by anyone stepping on the teleporter. A panel stops nothing (the hub plays on), so death to a new run stays under 3 seconds.
 
+### Bigger biomes (decision 10)
+
+- **The crypt's numbers** (`content/runs/crypt.tres`, `MapRules`): `rooms_min` 20, `rooms_max` 28 (from 12 and 16), `fights_on_way` 5 (from 4), more branching in its map style (open question 10). The boss gate already waits only for wizards in sealed fights (connected-biomes decision 25), so the direct way's rule does not change: a party may go for the boss after five fights while every side room stays unvisited.
+- **Off the way:** a new `KindRule.off_way` (generator engine work, `gameplay/run/biome_generator.gd`): a kind with it is placed only in rooms off the way to the boss, at least `off_way_least` bridges from it (1 by default). The crypt sets it on treasure, the Spellmerger, the shop and the challenge room. Fights off the way are richer: a map number, `MapRules.off_way_loot` (1.5), multiplies a side fight's card budget and shifts its tier weights a step (`run_room_filled` carries the room's loot scale as a plain number; Rewards reads it for the budget).
+- **More rooms, same rules:** depth, scaling, elites (from 3 bridges deep), the treasure keys and secret ways all work from the map as made; `rule_problems` checks the off-way rule over many seeds.
+- **Measured before it ships:** biome build time at a run's start (`BiomeGenerator.generate` and the world's laying, with `ATTEMPTS` retries) and memory (the rooms' layers, cover and mist state) at 12–16 and at 20–28 rooms, on desktop and the web build, numbers in the PR; a run's start must stay within the death-to-new-run budget (under 3 s, DESIGN.md "Short loops"). Snapshot size is measured too, since every room's state is in it.
+
+### Layouts that repeat (decision 11)
+
+- **The rule changes** from "a template once per biome" (gameplay/run/README.md, "Rules every map keeps") to "**unique first, then mirrored repeats, never two neighbours alike**": the generator places every template it can once; when the room count wants more, it reuses a template in a mirroring that template has not yet had in this biome (`BiomeMap` already keeps each room's mirroring), and never in a room joined by a bridge, a seam or a rune to a room of the same template. A template with every mirroring used is out. `rule_problems` names a repeat placed while a unique template was free, a repeat in a mirroring already used, and two neighbours alike.
+- **New crypt fight layouts** (16 arenas today): drawn as rooms are (content/rooms/crypt, the room editor's stand-ins, docs/STYLE.md), enough that most biomes of 20–28 rooms need few repeats (open question 11: how many). Each is its own step's content, one or a few a PR, as the crypt rework drew them.
+
+### Unvisited rooms seen, dimmed (decision 12)
+
+- **Feel only, view only:** the void's dark over an unvisited room (`gameplay/feel/unseen_dark.gd`, `unseen_rooms.gd`) becomes a dim: the room's floor, walls and props drawn darker and desaturated, in whole pixels, by the palette's dark ramp (docs/STYLE.md), no blur. What stays hidden is unchanged: foes and standing bodies (`unseen_standing.gd`), lying loot and chests, and secret rooms and their hidden ways (`unseen_mask.gd` keeps masking them as the void). The map reveal (CB9) is untouched: what the party has seen is still the simulation's.
+- **The reveal on first entry** is Smooth: the dim lifts in at least 3 stepped frames from the doorway, by whole pixels, as the dark's dither does today.
+- **Why it was hidden:** the owner hid unvisited rooms on 2026-11-21 for performance, before out-of-view culling existed (per-room batches and per-view culling, connected-biomes, the owner's decision of 2026-11-20). So the step measures `tests/benchmark/split_views.gd` (under the shared bench lock) before and after, in 1 to 4 views, and merges only if frame time holds.
+
 ### Events
 
 Defined in `core/events/events.gd`, each in its area's README list:
@@ -239,8 +261,12 @@ One PR each, for one fresh session. "Files" are the main ones each step changes;
 | RL7b | **The rest of the relics** and their chest and altar lines | content/relics/, content/rewards | RL4, RL7a | RL8, RL9 |
 | RL8 | **The start pick:** `start.tres`, the start offer at each landing, the `start` staff tier | gameplay/rewards (`rewards.gd`, new `start_pick.gd`), content/rewards/start.tres, content/staff_rolls/start.tres | RL6b (rewards.gd) | RL7b, RL9 |
 | RL9 | **The run's end:** `RunTally`, `run_outcome_reached`, `run_ended`, `run_summary_told`, the HUD's panels | gameplay/run, gameplay/flow, hud (a new end panel), core/events/events.gd | RL6b (events.gd, flow) | RL7b, RL8 |
+| RL10 | **Unvisited rooms dimmed** (Feel only): the dim in place of the void, the hidden things still hidden, the reveal in frames, `split_views.gd` measured before and after | gameplay/feel/unseen_dark.gd, gameplay/feel/unseen_rooms.gd | — (any time) | all (no other step touches its files) |
+| RL11 | **Layouts repeat:** unique first, then mirrored repeats, never two neighbours alike; `rule_problems` and the generator's tests | gameplay/run/biome_generator.gd, gameplay/run/README.md, tests/gameplay/run/test_biome_generator.gd | — | RL1 to RL5b, RL10 |
+| RL12 | **Bigger biomes:** the crypt to 20–28 rooms and 5 fights on the way, `KindRule.off_way`, richer side fights, build time, memory and snapshot size measured | content/runs/crypt.tres, core/base/kind_rule.gd, core/base/map_rules.gd, gameplay/run/biome_generator.gd, gameplay/rewards/loot.gd | RL11 (biome_generator.gd), RL6b (crypt.tres, the Spellmerger to place), RL3a (loot.gd) | RL7b, RL10 |
+| RL13 | **New crypt fight layouts**, one or a few a PR (open question 11) | content/rooms/crypt/ (new rooms only) | — (any time; RL12 is measured with them) | all |
 
-RL1 comes first (its `LootTier` and the tier in the views are what every later step's drops carry); then RL2 and RL3a run at once; each later step names what it waits for. `gameplay/rewards/rewards.gd` (the area's entry and its events) is touched by RL3a, RL3b, RL4, RL5b, RL6b and RL8, which therefore run one after another; each puts its own logic in its own new script. Every step's PR comes with its tests (below) and, where it changes what is on screen, its screenshots.
+RL10, RL11 and RL13 may start at once, beside anything. RL1 comes first among the loot steps (its `LootTier` and the tier in the views are what every later step's drops carry); then RL2 and RL3a run at once; each later step names what it waits for. `gameplay/rewards/rewards.gd` (the area's entry and its events) is touched by RL3a, RL3b, RL4, RL5b, RL6b and RL8, which therefore run one after another; each puts its own logic in its own new script. Every step's PR comes with its tests (below) and, where it changes what is on screen, its screenshots.
 
 ## Tests
 
@@ -256,6 +282,10 @@ RL1 comes first (its `LootTier` and the tier in the views are what every later s
 - **RL7:** a test per relic in its folder; a card change applies only to the cards it names; a snapshot keeps Spells' relic changes.
 - **RL8:** each present seat has a start offer at its landing; a late joiner gets one.
 - **RL9:** a run's tally adds up over a scripted run; victory and defeat each tell a summary; the panel stops nothing.
+- **RL10:** `split_views.gd`'s frame times before and after, in the PR; screenshots of a dimmed room beside a visited one, a hidden secret room's wall staying void, the reveal's frames; `test_sim_rules.gd` names nothing new.
+- **RL11:** over many seeds of a made-up biome with few templates: every template used once before any repeat, no repeat in a used mirroring, no two neighbours alike, never "not made" for want of templates.
+- **RL12:** over many seeds, 20–28 rooms, 5 fights on the way, every off-way kind off the way; a side fight's card budget scaled; build time, memory and snapshot size in the PR.
+- **RL13:** each new room's own validation (its sockets, zones, kinds) as the crypt rework's rooms; `test_snapshot_game.gd` plays a wave in it.
 
 ## Open questions for the owner
 
@@ -268,3 +298,5 @@ RL1 comes first (its `LootTier` and the tier in the views are what every later s
 7. **Coins against cards:** should a card a player leaves on the ground be sellable (picked up and sold at an altar), or is a drop only a find?
 8. **Merge prices:** proposed 15 coins for level 2 and 40 for level 3, before `price_scale` (RL6b's numbers; the coins foes carry and the altars' prices are set from play in RL4).
 9. **Rarity tiers** (your addition of 2026-12-02): the four tiers (common, uncommon, rare, very rare), their colours from the palette, and a fight's card chances (proposed 70 / 22 / 7 / 1, about one very rare card a run for two players; a chest's lines one tier richer)? Should the very rare flash and shake be there at all, or only its sound and pillar?
+10. **Bigger biomes:** 20–28 rooms with 5 fights on the way; which kinds go off the way (proposed: treasure, the Spellmerger, the shop, the challenge room), and how much richer a side fight is (proposed: 1.5× the cards and a tier step)?
+11. **New crypt layouts:** how many to draw (proposed: 8 more, 24 in all, so a biome of up to 24 rooms needs no repeat and 28 needs at most four)?

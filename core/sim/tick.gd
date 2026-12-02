@@ -254,12 +254,20 @@ func run(delta: float) -> void:
 	if open(delta):
 		if waited and _thread_started():
 			thread.checked = waited_checked
-			if not thread.run(steps.bind(delta)):
+			# On the tick's own thread the steps' flags are that thread's alone (perf plan T4-11d):
+			# what the main thread relays, frees, adds or moves beside the open steps is done at
+			# once. Said here, on the main thread with the tick's thread parked, from before the
+			# hand-over (the open's `ViewLater.holding` is that thread's before it wakes) until
+			# the wait is over, so no other thread ever finds a flag on and anyone's.
+			_flags_for(thread.id())
+			TreeLater.flags_to = _flags_for
+			var done: bool = thread.run(steps.bind(delta))
+			# Anyone's again for the close, as on one thread; after lost steps too, whose own
+			# flags stand (never for a thread left behind).
+			_flags_for(ViewLater.ANYONE)
+			TreeLater.flags_to = Callable()
+			if not done:
 				push_error("Tick: the wait for the steps on the tick's thread was given up (a step that never returns); the thread is left behind (core/sim/tick.gd)")
-				# The lost steps never reach their end: their flags stand, and for whoever asks, as
-				# on one thread (never for a thread left behind).
-				_flags_for(ViewLater.ANYONE)
-				TreeLater.flags_to = Callable()
 		else:
 			steps(delta)
 	close()
@@ -321,12 +329,6 @@ func open(delta: float) -> bool:
 func steps(delta: float) -> void:
 	var timed: bool = not step_profile.is_empty()
 	var since: int = 0
-	# On the tick's own thread the flags are that thread's alone (perf plan T4-11d): what the main
-	# thread relays, frees, adds or moves meanwhile is done at once. On one thread, anyone's. Whose
-	# they are is said before they are set, so no other thread ever finds one set and anyone's.
-	var threaded: bool = TickThread.in_steps()
-	_flags_for(OS.get_thread_caller_id() if threaded else ViewLater.ANYONE)
-	TreeLater.flags_to = _flags_for if threaded else Callable()
 	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
 	Actor.views_later = true
 	TreeLater.holding = true
@@ -347,13 +349,11 @@ func steps(delta: float) -> void:
 	Actor.views_later = false
 	TreeLater.after_main = Callable()
 	Sim.stepping = null
-	_flags_for(ViewLater.ANYONE)
-	TreeLater.flags_to = Callable()
 	_stepped = true
 
 
 ## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
-## one thread). `ViewLater.holding`, `TreeLater.holding` and `Actor.views_later` each keep whose
+## one thread, where it is never called). `run`'s, around steps handed to the tick's own thread. `ViewLater.holding`, `TreeLater.holding` and `Actor.views_later` each keep whose
 ## they are beside them, so their hot paths ask a member of their own; `Sim.stepping` is asked only
 ## where `TreeLater.held` said yes (`Actor.enter_play`). Also `TreeLater.on_main`'s, for the length
 ## of its work (`TreeLater.flags_to`): the main thread does it in the tick's thread's place.

@@ -54,7 +54,7 @@ const ANYONE: int = -1
 ## word, which holds for the tick's thread in its steps and for anyone on one thread (`held`).
 static var holding: bool = false
 ## The thread `holding` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for the
-## length of steps run on the tick's own thread (`Tick.steps`), so a call relayed by another thread
+## length of steps run on the tick's own thread (`Tick.run`), so a call relayed by another thread
 ## meanwhile (the main thread's) is made at once (perf plan T4-11d).
 static var holding_for: int = ANYONE
 ## Calls kept since the game began (tests read it; the game never does).

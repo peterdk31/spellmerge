@@ -26,7 +26,7 @@ const ANYONE: int = -1
 ## the tick's thread in its steps and for anyone on one thread (`held`).
 static var holding: bool = false
 ## The thread `holding` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for the
-## length of steps run on the tick's own thread (`Tick.steps`), so a change asked by another thread
+## length of steps run on the tick's own thread (`Tick.run`), so a change asked by another thread
 ## meanwhile (the main thread's) is made at once (perf plan T4-11d).
 static var holding_for: int = ANYONE
 ## True while work handed to the main thread runs (`on_main`), and how many times it was asked.
@@ -80,17 +80,18 @@ static func _on_main_now(work: Callable) -> Variant:
 	# What the steps told the views so far is heard first, and what they asked of the tree is done,
 	# so the work meets the tree as it would outside the steps (a body entered in play there is in
 	# it, one that left is out of it), and the views hear the work's events at once, in order.
-	ViewLater.run()
-	run()
-	on_main_running = true
-	on_main_calls += 1
-	# Asked by the tick's own thread, the work is done here in its place: the steps' flags are
-	# this thread's until it is done (the asker is parked and reads none meanwhile). The same for
-	# an `on_main` the main thread asks itself beside a parked step (a test's `TickThread.park`).
+	# Asked by the tick's own thread, all of this is done here in its place: the steps' flags are
+	# this thread's until it is done (the asker is parked and reads none meanwhile), so the kept
+	# calls, the tree's changes and the work compute what they do on one thread. The same for an
+	# `on_main` the main thread asks itself beside a parked step (a test's `TickThread.park`).
 	var steps_thread: int = holding_for
 	var in_its_place: bool = steps_thread != ANYONE and steps_thread != OS.get_thread_caller_id() and flags_to.is_valid()
 	if in_its_place:
 		flags_to.call(OS.get_thread_caller_id())
+	ViewLater.run()
+	run()
+	on_main_running = true
+	on_main_calls += 1
 	var result: Variant = work.call()
 	if after_main.is_valid():
 		after_main.call()

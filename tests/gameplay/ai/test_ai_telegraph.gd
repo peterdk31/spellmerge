@@ -382,3 +382,121 @@ func test_a_wizard_s_own_leap_shows_no_ring() -> void:
 	fx.spells.call("cast_staff", wizard.id, 0, wizard.global_position, Vector2.RIGHT, 1000.0)
 	fx.run(wizard, 3)
 	check_equal(fx.lanes().call("ring_of", wizard.id), Vector3.ZERO, "only an enemy's cast is telegraphed")
+
+
+# --- A homing leap's ring (the owner, 2026-12-02) --------------------------------------------------
+
+## An enemy whose one staff is a homing Leap, with the first wizard `at` (nearer than the leap is
+## long, so the landing Homing picks is not the leap's length along the aim).
+func _homing_leaper(at: Vector2 = Vector2(70.0, 0.0)) -> Actor:
+	fx.players[0].set_local_place(at)
+	return fx.staffed_enemy([[&"homing", &"leap"]])
+
+
+## The regression of the Tomb Cudgel's false ring: a homing leap picks its landing only as it leaves,
+## so through its wind-up the ring must mark none: not its leap's length along its aim, where it sat.
+func test_a_homing_leap_s_wind_up_marks_no_landing() -> void:
+	var card: CarrierCard = load("res://content/spells/carriers/leap/leap.tres") as CarrierCard
+	var leaper: Actor = _homing_leaper()
+	fx.with_feel()
+	fx.run(leaper, 2)
+	check(fx.spells.call("is_winding", leaper.id, 0), "it winds its homing leap up")
+	var steps: int = 0
+	while fx.spells.call("is_winding", leaper.id, 0) and steps < 200:
+		var feet: Vector2 = fx.projectiles.get_anchor(leaper.id)
+		var along: Vector2 = feet + leaper.aim * card.ray_length
+		var drawn: Vector2 = _lane(leaper).global_position
+		if fx.lanes().call("ring_of", leaper.id) != Vector3.ZERO or drawn.distance_to(along) < card.ray_length * 0.5 or drawn.distance_to(feet) > 1.0:
+			check(false, "step %d of the wind-up: no landing is marked, the ring is round its feet %s, not a leap along its aim %s: drawn at %s" % [steps, feet, along, drawn])
+			return
+		fx.run(leaper, 1)
+		steps += 1
+	check(steps >= 3, "through the whole wind-up (%d steps)" % steps)
+
+
+func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing() -> void:
+	var card: CarrierCard = load("res://content/spells/carriers/leap/leap.tres") as CarrierCard
+	var leaper: Actor = _homing_leaper()
+	fx.with_feel()
+	fx.run(leaper, 2)
+	var round_feet: Vector3 = fx.lanes().call("feet_ring_of", leaper.id)
+	check_equal(round_feet.z, card.radius, "the same ring, as wide as its landing strikes")
+	var material: ShaderMaterial = _lane(leaper).material as ShaderMaterial
+	check_equal(material.shader.resource_path, "res://gameplay/feel/telegraph_ring.gdshader", "drawn by the ring's shader")
+	fx.run(leaper, 4)
+	var progress: float = float(material.get_shader_parameter(&"telegraph_progress"))
+	check(progress > 0.0 and progress < 1.0, "closing as its wind-up runs out (%.2f)" % progress)
+	var guard: int = 0
+	var from: Vector2 = _lane(leaper).global_position
+	while fx.spells.call("is_winding", leaper.id, 0) and guard < 200:
+		from = _lane(leaper).global_position
+		fx.run(leaper, 1)
+		guard += 1
+	check(leaper.is_airborne(), "the cast left: it is in the air")
+	# The change-over: the frames between the feet and the landing, by whole pixels.
+	var landing: Vector3 = fx.spells.call("carrier_landing", int(fx.lanes().get("_tag")[0]), leaper.id)
+	var goal := Vector2(landing.x, landing.y)
+	check(goal.distance_to(from) > 30.0 and goal.distance_to(fx.players[0].global_position) < card.radius, "its landing is on the wizard, %0.f px from its feet" % goal.distance_to(from))
+	var between: int = 0
+	var last: Vector2 = from
+	var smooth: bool = true
+	guard = 0
+	while leaper.is_airborne() and guard < 200:
+		var mark: Vector3 = fx.lanes().call("ring_of", leaper.id)
+		var drawn: Vector2 = _lane(leaper).global_position
+		check(mark.z == card.radius and fx.lanes().call("feet_ring_of", leaper.id) == Vector3.ZERO, "once it has left the ring marks its landing")
+		smooth = smooth and drawn == drawn.round() and drawn.distance_to(last) <= from.distance_to(goal) / float(fx.lanes().get("CHANGE_FRAMES")) + 1.0
+		if drawn.distance_to(goal) > 1.0:
+			between += 1
+		last = drawn
+		fx.run(leaper, 1)
+		guard += 1
+	check(between >= 3, "at least three frames between the two (%d)" % between)
+	check(smooth, "each a whole-pixel step of no more than its share of the way")
+	check(last.distance_to(goal) <= 1.0, "and it is on the true landing before its caster comes down: %s of %s" % [last, goal])
+	check(last.distance_to(fx.projectiles.get_anchor(leaper.id)) <= 2.0, "where it lands")
+	fx.run(leaper, 1)
+	check_equal(fx.lanes().call("ring_of", leaper.id), Vector3.ZERO, "and the ring is gone once it has landed")
+
+
+## The rule is the spell's, not an enemy's: a wizard's wind-up shows no telegraph (the owner,
+## 2026-11-01), but a lane played for a wizard's homing leap is round its feet as an enemy's is.
+func test_the_rule_is_the_spell_s_whoever_casts_it() -> void:
+	fx.with_feel()
+	var wizard: Actor = fx.players[0]
+	var foe: Actor = fx.imp(Vector2(60.0, 0.0))
+	for cards: Array in [[&"homing", &"leap"], [&"leap"]]:
+		var names: Array[StringName] = []
+		names.assign(cards)
+		fx.spells.call("install_staff", wizard.id, 0, fx.spells.call("compile_staff", names, Fixture.staff_entry(cards).staff))
+		var tag: int = fx.spells.call("current_tag", wizard.id, 0)
+		var homing: bool = cards.has(&"homing")
+		check_equal(SpellsView.of(fx.spells).carrier_lands_on_target(tag), homing, "%s: its landing is picked as it leaves: %s" % [cards, homing])
+		fx.spells.call("cast_staff", wizard.id, 0, wizard.global_position, Vector2.RIGHT, 1000.0)
+		fx.run(wizard, 1)
+		check(fx.spells.call("is_winding", wizard.id, 0), "%s: the wizard winds it up" % [cards])
+		fx.lanes().call("play", wizard.id, tag, 0.5, Color.WHITE, 1.0)
+		var feet: Vector2 = fx.projectiles.get_anchor(wizard.id)
+		var round_feet: Vector3 = fx.lanes().call("feet_ring_of", wizard.id)
+		var mark: Vector3 = fx.lanes().call("ring_of", wizard.id)
+		if homing:
+			check(mark == Vector3.ZERO and round_feet.z > 0.0 and Vector2(round_feet.x, round_feet.y).distance_to(feet) <= 1.0, "a homing leap: round its feet %s, no landing marked: %s, %s" % [feet, round_feet, mark])
+		else:
+			check(round_feet == Vector3.ZERO and mark.z > 0.0 and Vector2(mark.x, mark.y).distance_to(feet) > 60.0, "a plain leap: its landing along its aim, as ever: %s" % mark)
+		var guard: int = 0
+		while (fx.spells.call("is_winding", wizard.id, 0) or wizard.is_airborne()) and guard < 200:
+			fx.run(wizard, 1)
+			guard += 1
+		fx.run(wizard, 2)
+	check(is_instance_valid(foe), "the foe it homed on stood by")
+
+
+## A Teleport has no ring and no lane (it strikes no wider than it lands, `Carrier.landing_radius`
+## 0, and has no reach along its aim), so a homing one's wind-up marks no false place either.
+func test_a_homing_teleport_s_wind_up_marks_no_place() -> void:
+	fx.players[0].set_local_place(Vector2(70.0, 0.0))
+	var blinker: Actor = fx.staffed_enemy([[&"homing", &"teleport"]])
+	fx.with_feel()
+	fx.run(blinker, 2)
+	check(fx.spells.call("is_winding", blinker.id, 0), "it winds its homing teleport up")
+	check(_lane(blinker) == null and int(fx.lanes().get("count")) == 0, "with no lane and no ring")

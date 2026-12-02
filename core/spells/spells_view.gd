@@ -18,7 +18,7 @@ extends RefCounted
 ## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's hammer).
 ## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read),
 ##   and what a telegraph's lane asks of it alone: `carrier_reach`, `carrier_radius`,
-##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f).
+##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f), `carrier_lands_on_target`.
 ##
 ## Two ways:
 ##
@@ -305,6 +305,14 @@ func carrier_lane(tag: int) -> float:
 func carrier_pass_length(tag: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)
 	return _rt._carrier_of(spell).pass_length(spell) if spell != null and _rt != null else 0.0
+
+
+## True when the cast under `tag` sets its caster down where only its leaving picks
+## (`Carrier.lands_on_target`: a homing leap): a telegraph's ring marks no landing while it winds up
+## (`lanes.gd`). Its carrier's answer about the compiled spell alone, as those above.
+func carrier_lands_on_target(tag: int) -> bool:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return _rt._carrier_of(spell).lands_on_target(spell) if spell != null and _rt != null else false
 
 
 ## `SpellRuntime.aim_origin_of` and `aim_of`.

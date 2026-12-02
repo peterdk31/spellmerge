@@ -444,6 +444,15 @@ func landing_radius(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## True when where a cast of `spell` sets its caster down is picked only as the cast leaves: a move
+## that is where it will be at once (`homes_at_once`: a leap, a teleport) with homing, whose target
+## is one within its homing reach then (`CarrierMove._aim_at_target`; the owner, 2026-11-06). Until
+## then nothing knows its landing, so a telegraph marks none through its wind-up
+## (`Spells.carrier_landing`; the owner, 2026-12-02).
+func lands_on_target(spell: CompiledSpell) -> bool:
+	return spell.homing_range > 0.0 and homes_at_once() and has(CarrierTraits.MOVEMENT)
+
+
 ## How far round where a cast of `spell` sets its caster down it strikes, for a move that jumps its
 ## whole way and strikes only there (a leap, a teleport); 0 for the others (a dash strikes along its
 ## pass). What an AI judges such a cast by (`CastSense.lands`): its landing must be within this of a

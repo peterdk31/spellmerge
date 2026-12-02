@@ -77,7 +77,8 @@ func _compiled(at: int = BIG, cards: Array[StringName] = []) -> CompiledStaff:
 ## A Tomb Cudgel at the origin played for `seconds`, or until `after` seconds past its first big
 ## leap's landing, the player at `player_at` (and, with `flee`, walking away along +y from the
 ## moment the big leap leaves the floor). What happened: its presses by staff; when the big leap
-## first telegraphed, left the floor and landed (seconds; -1 never) and where; the hits on the
+## first telegraphed, left the floor and landed (seconds; -1 never) and where, and where the player
+## stood as it left the floor; the hits on the
 ## player by card id after the big leap was pressed, and the hop staff's landings that hit; the
 ## hits on itself; the most shots alive at once after a tick; whether a bolt hit while it was in the
 ## air; the health the player lost; the least mana its big staff held before its first press; how
@@ -116,6 +117,7 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 	var later: int = -1
 	var walked: float = 0.0
 	var least: float = INF
+	var stood: Vector2 = Vector2.INF
 	var start: float = player.health.health
 	for step in int(seconds / Tick.DT):
 		var was: Vector2 = body.position
@@ -130,6 +132,7 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 			telegraphed = now[0]
 		if left < 0.0 and presses[BIG] > 0 and body.is_airborne():
 			left = now[0]
+			stood = player.position
 		if left >= 0.0 and landed < 0.0:
 			if flee > 0.0:
 				player.set_local_place(player.position + Vector2(0.0, flee * Tick.DT))
@@ -143,7 +146,7 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 	return {
 		"presses": presses, "telegraphed": telegraphed, "left": left, "landed": landed, "at": body.position, "hits": hits,
 		"hop_hits": hop_hits[0], "own": own[0], "shots": shots, "early": early[0], "first_hit": first_hit[0],
-		"lost": start - player.health.health, "least": least, "walked": walked, "later": later, "body": body,
+		"lost": start - player.health.health, "least": least, "walked": walked, "later": later, "stood": stood, "body": body,
 	}
 
 
@@ -188,7 +191,7 @@ func test_it_is_a_stray_drawn_wider_than_the_others() -> void:
 	check(mine >= 2 * husk, "its middle is at least twice as wide as the Bone Husk's (%d against %d art pixels)" % [mine, husk])
 	var hurt := body.get_node_or_null(^"Hurtbox") as Hurtbox
 	var husk_hurt := husk_body.get_node_or_null(^"Hurtbox") as Hurtbox
-	check(hurt != null and husk_hurt != null and hurt.radius > husk_hurt.radius, "and it is hit as wide as it is drawn")
+	check(hurt != null and husk_hurt != null and hurt.radius > husk_hurt.radius, "and its hurt shape is wider than the Bone Husk's (%.0f against %.0f)" % [hurt.radius if hurt != null else 0.0, husk_hurt.radius if husk_hurt != null else 0.0])
 
 
 ## The opaque pixels across the middle row of `texture`.
@@ -322,6 +325,10 @@ func test_a_player_who_leaves_the_landing_is_not_struck() -> void:
 	# walk off in, and a slow walk is enough to be clear of the strike.
 	var out: Dictionary = _play(Vector2(120.0, 0.0), 8.0, 40.0)
 	check(float(out["landed"]) > 0.0, "it lands")
+	var at: Vector2 = out["at"]
+	var stood: Vector2 = out["stood"]
+	check(at.distance_to(stood) <= LEAP.radius * 0.5, "where the player stood as it left the floor (%.0f px off)" % at.distance_to(stood))
+	check(at.distance_to(_world.players[0].position) > LEAP.radius + 16.0, "which the player has left by then (%.0f px away)" % at.distance_to(_world.players[0].position))
 	check_equal(int((out["hits"] as Dictionary).get(&"leap", 0)), 0, "its landing does not strike a player who walked off: %s" % [out["hits"]])
 
 

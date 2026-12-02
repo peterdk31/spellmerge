@@ -40,6 +40,8 @@ class Probe:
 ## The probes by "source instance id/signal", and each outside listener's probes by its name
 ## ("signal -> script.gd.method").
 var _probes: Dictionary[String, Probe] = {}
+## Each probe's signal, to let go of it at `stop`.
+var _probed: Dictionary[String, Signal] = {}
 var _heard_by: Dictionary[String, Array] = {}
 var _tree: SceneTree = null
 var _frames: int = 0
@@ -47,19 +49,25 @@ var _frames: int = 0
 
 ## Scans now and every SCAN_EVERY physics frames, until `stop`.
 func watch(tree: SceneTree) -> void:
+	stop()
 	_tree = tree
 	_frames = 0
 	scan(tree.root)
 	tree.physics_frame.connect(_on_physics_frame)
 
 
-## Ends the watch with a last scan.
+## Ends the watch with a last scan, and lets go of every probed signal (the counts stay).
 func stop() -> void:
 	if _tree == null:
 		return
 	_tree.physics_frame.disconnect(_on_physics_frame)
 	scan(_tree.root)
 	_tree = null
+	for at: String in _probed:
+		var sig: Signal = _probed[at]
+		if is_instance_valid(sig.get_object()) and sig.is_connected(_probes[at].heard):
+			sig.disconnect(_probes[at].heard)
+	_probed.clear()
 
 
 func _on_physics_frame() -> void:
@@ -84,6 +92,7 @@ func scan(root: Node) -> void:
 				if not _probes.has(at):
 					var probe := Probe.new()
 					_probes[at] = probe
+					_probed[at] = Signal(source, sig_name)
 					source.connect(sig_name, probe.heard)
 				var name: String = "%s -> %s" % [sig_name, listener]
 				if not _heard_by.has(name):

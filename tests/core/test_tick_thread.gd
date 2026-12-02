@@ -68,7 +68,8 @@ func _waited() -> bool:
 		return false
 	_tick.waited = true
 	check(_tick._thread_started(), "the tick's thread is made")
-	_dog = Watchdog.new(LIMIT, _tick.thread.give_up)
+	# Whichever thread has steps open: a test's second Tick is under it too.
+	_dog = Watchdog.new(LIMIT, TickThread.give_up_open)
 	return true
 
 
@@ -189,9 +190,9 @@ func test_a_tick_that_goes_ends_its_thread() -> void:
 		return
 	_tick.run(TickScript.DT)
 	var thread: TickThread = _tick.thread
-	# As the game quits: the Tick leaves the tree with its thread parked.
-	root.add_child(_tick)
-	root.remove_child(_tick)
+	# As the game quits: the Tick leaves the tree with its thread parked (its `_exit_tree`, called by
+	# hand: in the tree a second Tick would hear the game's commands).
+	_tick._exit_tree()
 	check(_tick.thread == null and not thread.is_started(), "a Tick leaving the tree ends and joins its thread")
 	# A Tick freed out of the tree (a test's own) ends it too.
 	var other := TickScript.new()

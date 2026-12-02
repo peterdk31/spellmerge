@@ -22,7 +22,8 @@ extends RefCounted
 ## once.
 ##
 ## **"Is the caller the tick's thread, in its steps?"** is `TickThread.in_steps()`: true only on a
-## tick's thread, from `hand` to the steps' end (also while the main thread does what it asked).
+## tick's thread, from `hand` to the steps' end (on that thread only; never on the main thread,
+## whatever it does for the asker meanwhile).
 ##
 ## **The engine's checks** (`checked`). Godot refuses, with an error, a call of a node in the tree
 ## made from another thread than the main one: the call is not made (an event of the bus, a Node,
@@ -30,7 +31,8 @@ extends RefCounted
 ## while the steps run (T4-11j), so it is the default. The waited mode turns it off for the tick's
 ## thread (`Thread.set_thread_safety_checks_enabled`, the tick's thread's own word): the main thread
 ## is parked for the whole of the steps there, so a node's call is as safe as on one thread, and
-## the game computes the same. Never off while the main thread works meanwhile.
+## the game computes the same. Never to be off while the main thread works meanwhile: that is its
+## caller's to keep (the Tick sets it for its waited mode alone).
 ##
 ## **No real time here.** A wait is a semaphore's; nothing reads a clock. A wait that must end (a
 ## test's, with a watchdog: tests/support/watchdog.gd) is ended from a third thread by `give_up`,
@@ -41,9 +43,10 @@ extends RefCounted
 ## runs on this object, so the object is kept (`_kept`) until `end` has joined it, whoever lets go
 ## of it: a thread never ended is a leak, never a crash.
 
+## No thread's id.
+const NO_THREAD: int = -1
 ## The tick's thread's id while its steps are open (`OS.get_thread_caller_id`), else NO_THREAD: read
 ## by any thread, written only at a hand-over's two ends (the main thread's, the tick's parked).
-const NO_THREAD: int = -1
 static var _open_id: int = NO_THREAD
 ## The thread whose steps are open, for `ask_main` and `park` asked without one in hand.
 static var _open: TickThread = null
@@ -70,6 +73,7 @@ var _id: int = NO_THREAD
 ## The steps in hand (the tick's thread calls it once).
 var _steps: Callable = Callable()
 ## What the tick's thread asks of the main thread now, and its answer.
+var _asking: bool = false
 var _wanted: Callable = Callable()
 var _answer: Variant = null
 var _steps_open: bool = false
@@ -93,9 +97,11 @@ static func in_steps() -> bool:
 ## steps, the main thread does it inside its wait while the asker is parked; asked anywhere else,
 ## at once.
 static func ask_main(work: Callable) -> Variant:
-	if not in_steps():
+	# Read once: a wait given up meanwhile (a watchdog's) lets go of it.
+	var open: TickThread = _open
+	if open == null or not in_steps():
 		return work.call()
-	return _open._ask(work)
+	return open._ask(work)
 
 
 ## Gives up the wait of whichever thread has steps open (`give_up`), if any: for a watchdog that
@@ -117,8 +123,12 @@ static func park(work: Callable) -> void:
 func start() -> bool:
 	if _thread != null:
 		return not _lost
-	if not available():
+	if not available() or _lost:
 		return false
+	# Started again after an `end`: as new.
+	_ending = false
+	_steps_open = false
+	_steps_done = false
 	var made := Thread.new()
 	if made.start(_run) != OK:
 		return false
@@ -145,8 +155,6 @@ func hand(steps: Callable) -> void:
 	if not is_started() or _steps_open:
 		push_error("TickThread: steps handed with no thread started, or while steps are open (core/sim/tick_thread.gd)")
 		return
-	if is_lost():
-		return
 	_steps = steps
 	_steps_open = true
 	_steps_done = false
@@ -163,11 +171,13 @@ func wait() -> bool:
 	while _steps_open:
 		# Asked before the wait too: a wait given up stays given up (its post was taken once).
 		if is_lost():
+			_forget()
 			return false
 		_back.wait()
 		_lock.lock()
 		var lost: bool = _lost
 		var done: bool = _steps_done
+		var asking: bool = _asking
 		var wanted: Callable = _wanted
 		_lock.unlock()
 		if lost:
@@ -178,12 +188,13 @@ func wait() -> bool:
 			_steps = Callable()
 			_open_id = NO_THREAD
 			_open = null
-		elif wanted.is_valid():
-			# The asker is parked on `_go` until the answer is there.
+		elif asking:
+			# The asker is parked on `_go` until the answer is there (null for work that cannot be called).
 			asked += 1
-			var answer: Variant = wanted.call()
+			var answer: Variant = wanted.call() if wanted.is_valid() else null
 			_lock.lock()
 			_answer = answer
+			_asking = false
 			_wanted = Callable()
 			_lock.unlock()
 			_go.post()
@@ -273,6 +284,7 @@ func _run() -> void:
 ## The tick's thread asks the main thread for `work` and parks until it is done.
 func _ask(work: Callable) -> Variant:
 	_lock.lock()
+	_asking = true
 	_wanted = work
 	_lock.unlock()
 	_back.post()

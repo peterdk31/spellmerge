@@ -18,7 +18,7 @@ func take() -> void:
 	_input = root.get_node("PlayerInput")
 	_hud = root.get_node("Hud")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	_input.call("add_virtual_device", 0)
 	if not DevHub.start(flow, root.get_node("Registry")):
 		fail("the hub did not start")

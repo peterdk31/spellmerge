@@ -1528,7 +1528,7 @@ func _find_services() -> void:
 	if not is_inside_tree():
 		return
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if combat == null:
 		combat = get_node_or_null("/root/Combat") as CombatScript
 	if projectiles == null:

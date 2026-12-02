@@ -1,5 +1,14 @@
-extends Node
-## The event bus: one autoload ("Events"), one typed signal per event.
+class_name EventBus
+extends RefCounted
+## The event bus: one object, one typed signal per event, held by the autoload "Events"
+## (`events_host.gd`) and fetched with `EventBus.of(node)`.
+##
+## **The bus is no Node** (perf plan T4-11, docs/milestones/perf-t4-11-signals.md): the engine
+## refuses `emit`, `connect`, `disconnect` and `is_connected` on a Node in the tree from any thread
+## but the main one, and the tick is to run on its own; an object that is no Node may be signalled
+## from any thread (and locks its listener list). Listeners are called in the order they connected,
+## as a Node's are. A RefCounted lives while anything holds it: do not connect a lambda that
+## captures the bus to the bus (a cycle that is never freed).
 ##
 ## Areas never call each other; they emit and connect here. Each event has exactly one
 ## sender, named in its comment. Two kinds of first argument (actors G3b,
@@ -847,6 +856,15 @@ signal currency_changed(currency_id: StringName, amount: int)
 var command_sink: Callable = Callable()
 ## The simulation's listeners per command, by name (`listen`).
 var _listeners: Dictionary = {}
+
+
+## The game's bus, from the autoload "Events" (`events_host.gd`) of the tree `node` is in; null
+## outside a tree or with no such autoload. Call it on the main thread, in a `_ready`.
+static func of(node: Node) -> EventBus:
+	if node == null or not node.is_inside_tree():
+		return null
+	var host: Node = node.get_node_or_null(^"/root/Events")
+	return null if host == null else host.get(&"bus") as EventBus
 
 
 func _init() -> void:

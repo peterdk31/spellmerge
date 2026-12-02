@@ -65,7 +65,7 @@ func _sheet(rows: Array[StringName], shot_name: String) -> void:
 
 ## Set off `what` by `actor` at `at`.
 func _make(what: StringName, actor: int, at: Vector2) -> void:
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var shots: ProjectilesScript = root.get_node("Projectiles") as ProjectilesScript
 	match what:
 		&"hit":
@@ -122,4 +122,4 @@ func _enter_room() -> void:
 	var projectiles: Node = root.get_node_or_null("Projectiles")
 	if projectiles != null:
 		projectiles.call("set_bounds", Rect2(Vector2.ZERO, Vector2(640.0, 384.0)))
-	root.get_node("Events").emit_signal(&"room_entered", &"arena_01", 0)
+	EventBus.of(root).emit_signal(&"room_entered", &"arena_01", 0)

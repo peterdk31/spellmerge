@@ -1517,7 +1517,7 @@ func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views)
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
 		events.tailless_motes_changed.connect(set_tailless_pool)
 	find_services()

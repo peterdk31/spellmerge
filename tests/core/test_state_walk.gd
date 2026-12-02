@@ -387,7 +387,7 @@ func test_kept_leaves_survive_the_native_kernel() -> void:
 		return
 	var manager: ManagerScript = own(ManagerScript.new()) as ManagerScript
 	manager.actors = own(ActorSeats.table()) as Node
-	manager.events = own(EventsScript.new()) as Node
+	manager.events = own(EventsScript.new()) as EventsScript
 	manager.set_native(true)
 	check(manager.is_native(), "the manager runs the native kernel")
 	manager.spawn(0, Vector2.ZERO, Vector2(60.0, 0.0), 1.0)

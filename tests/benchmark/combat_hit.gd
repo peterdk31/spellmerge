@@ -53,7 +53,7 @@ func _initialize() -> void:
 
 
 func _scenario(label: String, element: StringName, status: StringName, hits: int) -> void:
-	var bus := _own(EventsScript.new()) as EventsScript
+	var bus := EventsScript.new()
 	var projectiles := _own(ManagerScript.new()) as ManagerScript
 	projectiles.events = bus
 	var actors := _own(ActorSeats.table()) as ActorSeats.ActorsScript

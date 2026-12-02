@@ -37,7 +37,7 @@ func take() -> void:
 	if not need(["Projectiles"]):
 		return
 	_shots = root.get_node("Projectiles")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	lay_floor()
 	_shots.call("set_bounds", Rect2(Vector2.ZERO, SCREEN))
 	_shots.call("set_cap", 300)

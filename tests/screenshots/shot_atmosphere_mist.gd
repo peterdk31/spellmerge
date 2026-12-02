@@ -139,7 +139,7 @@ func _blast(flow: Node, feel: Node) -> void:
 		return
 	Actor.set_place_of(wizard, at + Vector2(90.0, -80.0))
 	await settle(40)
-	root.get_node("Events").emit_signal(&"cue_shown", 0, &"blast", at, Vector2.ZERO, BLAST_RADIUS, Color.WHITE, 0)
+	EventBus.of(root).emit_signal(&"cue_shown", 0, &"blast", at, Vector2.ZERO, BLAST_RADIUS, Color.WHITE, 0)
 	var frames: Array[Image] = []
 	for frame in FRAMES:
 		frames.append(crop_round(await grab(), on_screen(at), BLAST_CROP))

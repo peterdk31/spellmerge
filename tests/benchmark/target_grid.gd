@@ -35,7 +35,7 @@ const RUNS: Array = [[600, ARENA], [1000, ARENA], [600, SMALL_ROOM], [1000, SMAL
 ## Wizards never die here.
 const WIZARD_HEALTH: int = 1 << 30
 
-var _bus: Node
+var _bus: EventBus
 var _mgr: Node2D
 var _combat: Node
 var _actors: ActorSeats.ActorsScript
@@ -153,7 +153,6 @@ func _run(count: int) -> void:
 	_combat.free()
 	_holder.free()
 	_mgr.free()
-	_bus.free()
 	_actors.free()
 
 

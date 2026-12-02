@@ -88,7 +88,7 @@ func _sheet(rows: Array[StringName], shot_name: String) -> void:
 
 ## Set off row `row`'s moment by `actor` at `at`.
 func _make(row: int, actor: int, at: Vector2) -> void:
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var shots: ProjectilesScript = root.get_node("Projectiles") as ProjectilesScript
 	var heavy: int = 1 << (HEAVY.look_layer - 1)
 	var fire: int = 1 << (FIRE.look_layer - 1)

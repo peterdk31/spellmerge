@@ -31,7 +31,7 @@ const SHOT_EVERY: int = 15
 
 var _input: Node
 var _flow: Node
-var _events: Node
+var _events: EventBus
 var _bots: Array[BotScript] = []
 var _bag_had: Array[StringName] = []
 
@@ -39,7 +39,7 @@ var _bag_had: Array[StringName] = []
 func before_each() -> void:
 	_input = root.get_node("PlayerInput")
 	_flow = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	_bots.clear()
 	_bag_had = BuildsScript.stock(_flow)
 

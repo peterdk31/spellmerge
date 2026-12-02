@@ -109,7 +109,7 @@ func _fire(wizard: Node2D, from: Vector2, way: Vector2) -> void:
 ## The hub's grass and a blast in it, with the stirs and with them held still.
 func _hub(flow: Node, feel: Node, spectacle: Node) -> void:
 	flow.call("stop_run")
-	root.get_node("Events").emit_signal("hub_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
 		fail("the hub did not start")
 		return
@@ -133,7 +133,7 @@ func _hub(flow: Node, feel: Node, spectacle: Node) -> void:
 
 
 func _blast_strip(at: Vector2, shot_name: String, held: StirsScript = null) -> void:
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	events.emit_signal(&"cue_shown", 0, &"blast", at, Vector2.ZERO, BLAST_RADIUS, Color.WHITE, 0)
 	var frames: Array[Image] = []
 	for frame in FRAMES:

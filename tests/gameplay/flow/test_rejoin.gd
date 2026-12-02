@@ -132,7 +132,7 @@ func test_a_rejoin_keeps_a_relic_mid_recharge() -> void:
 	check(registry.call("add", &"relics", relic), "a test-only active relic")
 	var told: Array = []
 	var hear := func(seat: int, _bag: StringName, id: StringName, left: float, _whole: float) -> void: told.append([seat, id, left])
-	root.get_node("Events").item_recharging.connect(hear)
+	EventBus.of(root).item_recharging.connect(hear)
 	var wizard: Actor = _start_with_a_full_inventory()
 	var stack := ItemStack.new()
 	stack.kind = ItemKinds.RELIC
@@ -161,7 +161,7 @@ func test_a_rejoin_keeps_a_relic_mid_recharge() -> void:
 	flow._on_player_joined(SEAT)
 	back = flow.get_wizard(SEAT) as Actor
 	check(back != null and back.inventory.recharge_left(&"relics", relic.id) == left, "after the restore it comes back as mid-recharge")
-	root.get_node("Events").item_recharging.disconnect(hear)
+	EventBus.of(root).item_recharging.disconnect(hear)
 	registry.call("remove", &"relics", relic.id)
 
 
@@ -173,7 +173,7 @@ func test_a_join_waits_for_the_runs_end_once_a_player_left_the_start_room() -> v
 	check(not JoinGate.closed(flow.life), "in the start room: open")
 	var told: Array = []
 	var hear := func(seat: int, held: bool) -> void: told.append([seat, held])
-	root.get_node("Events").join_held.connect(hear)
+	EventBus.of(root).join_held.connect(hear)
 	# A player has left the start room: another room entered.
 	flow.life.set_flag(1, RoomLife.ENTERED, true)
 	check(JoinGate.closed(flow.life), "closed once a room past the start room was entered")
@@ -198,7 +198,7 @@ func test_a_join_waits_for_the_runs_end_once_a_player_left_the_start_room() -> v
 	check(flow.joins.held == 0, "a run's end lets them in")
 	check(flow.start_run(0), "a new run")
 	check(flow.get_wizard(SEAT) != null, "the player who waited plays")
-	root.get_node("Events").join_held.disconnect(hear)
+	EventBus.of(root).join_held.disconnect(hear)
 
 
 func test_a_held_seat_that_leaves_waits_no_more() -> void:

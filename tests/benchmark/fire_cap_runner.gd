@@ -105,9 +105,10 @@ func _teardown() -> void:
 		if is_instance_valid(target):
 			target.free()
 	_targets.clear()
-	for node: Node in [_spells, _mgr, _bus, _actors]:
+	for node: Node in [_spells, _mgr, _actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	_bus = null
 	_spells = null
 	_mgr = null
 	_bus = null

@@ -17,7 +17,7 @@ const SEATS: int = 4
 
 const DERIVED: Array[StringName] = [&"events"]
 
-var events: Node = null
+var events: EventBus = null
 ## The seats that joined while the run could not be joined, a bit each.
 var held: int = 0
 

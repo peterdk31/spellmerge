@@ -15,7 +15,7 @@ const LAIR: StringName = &"test_adds_lair"
 
 var flow: FlowScript
 var input: Node
-var events: Node
+var events: EventBus
 var combat: Node
 var projectiles: Node
 var registry: Node
@@ -31,7 +31,7 @@ var added_styles: Array[StringName] = []
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	combat = root.get_node("Combat")
 	projectiles = root.get_node("Projectiles")
 	registry = root.get_node("Registry")

@@ -596,10 +596,16 @@ static func hit_group(caster: int, tag: int) -> int:
 ## `end_hit`): it rolls its staff's share once (`Motes.open_hit`), and every hit write until
 ## `end_hit` follows it. Returns whether it sprays (Feel keeps it for the hit's damage, `hold_hit`).
 func begin_hit(caster: int, tag: int) -> bool:
+	return begin_hit_of(hit_group(caster, tag))
+
+
+## `begin_hit` for a hit whose staff's group is known (`hit_group`: Feel works it out once a hit,
+## for its body's looks too).
+func begin_hit_of(group: int) -> bool:
 	if _hit_held:
 		end_hit()
 	_hit_held = true
-	_hit_on = pool != null and particles_enabled and pool.open_hit(hit_group(caster, tag))
+	_hit_on = pool != null and particles_enabled and pool.open_hit(group)
 	return _hit_on
 
 

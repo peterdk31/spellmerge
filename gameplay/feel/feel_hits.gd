@@ -191,11 +191,13 @@ func read_rows(table: HitTable) -> void:
 	var cards: Array[StringName] = table.card
 	var cores: PackedColorArray = table.core
 	var looks: PackedInt32Array = table.look
+	var count: int = table.rows
 	# What was shown as it was heard in the tick first, in the order it was sent (perf plan H3d,
 	# H3d2): the reactions, the arcs and the deaths' breaks, so before every row of the frame (their
-	# flashes under the hits', drawn oldest first; their motes first).
+	# flashes under the hits', drawn oldest first; their motes first). They are few: the rows before
+	# the first of them are not walked for it (`_first_shown_early`).
 	var kept: int = 0
-	for row in table.rows:
+	for row in range(_first_shown_early(kinds, count), count):
 		var what: int = kinds[row]
 		if what == HitTable.ROW_REACTION:
 			feel._job_statuses.reaction(casters[row], table.reaction[row], points[row], table.tag[row], looks[row], table.shot[row])
@@ -205,18 +207,85 @@ func read_rows(table: HitTable) -> void:
 			kept = _breaks_kept(kept, first + row)
 	# (Any break whose row a full table forgot, `HitTable.MOST_HELD`.)
 	_breaks_kept(kept)
-	for row in table.rows:
-		var frame: int = ROW_FRAMES + ticks[row]
+	# The rows, as `_impact` and `_damage` show a hand-sent event (the same looks, by the same
+	# functions), less what a row need not do again (perf plan T4-11, 2026-12-02: hundreds of rows a
+	# frame in a storm, most of them past their body's looks): a row's staff group is worked out
+	# once, a caster's ramp once a run of its rows, and what a shot's impact leaves for its damage
+	# (`_impact_target` and its kin: Feel's, a lookup by name each) is written when a row reads it
+	# (`_damage`) or the rows end, not at every impact; the last impact's is all that is ever read.
+	var body_looks: BodyLooksScript = _body_looks
+	var view: ActorsView = feel._actor_view()
+	var ramp_of: int = ActorsScript.NONE - 1
+	var ramp: int = ActorsScript.NONE
+	var left: bool = false
+	var left_body: int = 0
+	var left_caster: int = 0
+	var left_frame: int = 0
+	var left_looked: bool = false
+	for row in count:
 		var what: int = kinds[row]
 		if what == HitTable.ROW_HIT or what == HitTable.ROW_WALL:
-			_impact(casters[row], bodies[row] if what == HitTable.ROW_HIT else 0, points[row], headings[row], look_tags[row], cards[row], cores[row], looks[row], true, frame)
+			var caster: int = casters[row]
+			var tag: int = look_tags[row]
+			var body: int = bodies[row] if what == HitTable.ROW_HIT else 0
+			var group: int = SpectacleScript.hit_group(caster, tag)
+			var looked: bool = body_looks.take(body if body != 0 else _wall_spot(points[row]), group)
+			if body != 0:
+				left = true
+				left_body = body
+				left_caster = caster
+				left_frame = ROW_FRAMES + ticks[row]
+				left_looked = looked
+			if not looked:
+				continue
+			if caster != ramp_of:
+				ramp_of = caster
+				ramp = view.ramp_of(caster) if view != null else ActorsScript.NONE
+			if body != 0:
+				_show_body_impact(caster, group, ramp, points[row], headings[row], tag, cards[row], cores[row], looks[row], true)
+			else:
+				_show_wall_impact(caster, group, ramp, tag, points[row], headings[row], cards[row], cores[row], looks[row])
 		elif what == HitTable.ROW_DAMAGE:
+			if left:
+				left = false
+				_leave_impact(left_body, left_caster, left_frame, left_looked)
 			var body: int = bodies[row]
-			_damage(casters[row], body, instance_from_id(body) as Node, table.actor[row], table.colour[row], table.amount[row], points[row], table.hit_kind[row], cards[row], frame)
+			_damage(casters[row], body, instance_from_id(body) as Node, table.actor[row], table.colour[row], table.amount[row], points[row], table.hit_kind[row], cards[row], ROW_FRAMES + ticks[row])
 		elif what == HitTable.ROW_DEATH:
 			_death_row(table, row)
+	if left:
+		_leave_impact(left_body, left_caster, left_frame, left_looked)
 	table.read_done()
 	feel._dead_count = 0
+
+
+## The first of the `count` rows of the kinds `kinds` that is shown before the frame's other rows (a
+## reaction, an arc, a death: `read_rows`), `count` for none. (The bytes past `count` are older
+## rows': one found there is none.)
+static func _first_shown_early(kinds: PackedByteArray, count: int) -> int:
+	var first: int = count
+	var at: int = kinds.find(HitTable.ROW_DEATH)
+	if at >= 0 and at < first:
+		first = at
+	at = kinds.find(HitTable.ROW_REACTION)
+	if at >= 0 and at < first:
+		first = at
+	at = kinds.find(HitTable.ROW_ARC)
+	if at >= 0 and at < first:
+		first = at
+	return first
+
+
+## What a shot's impact on the body `body` by `caster` in `frame` leaves for the damage that follows
+## it (`_damage`, `_damage_look_shown`): whose it was, and whether it `looked` (it took one of its
+## body's looks this frame for its staff; one that did not sprays nothing either).
+func _leave_impact(body: int, caster: int, frame: int, looked: bool) -> void:
+	feel._impact_target = body
+	feel._impact_caster = caster
+	feel._impact_frame = frame
+	feel._impact_looked = looked
+	if not looked:
+		feel._impact_shown = false
 
 
 ## Whether the event being sent is a row's (`HitTable.told`): it is shown when the rows are read,
@@ -411,26 +480,31 @@ func _impact(caster: int, body: int, position: Vector2, direction: Vector2, tag:
 	if body == 0:
 		_wall_impact(caster, tag, position, direction, card, core, look)
 		return
+	var group: int = SpectacleScript.hit_group(caster, tag)
+	var looked: bool = _body_looks.take(body, group)
+	_leave_impact(body, caster, frame, looked)
+	if looked:
+		_show_body_impact(caster, group, feel._ramp_of(caster), position, direction, tag, card, core, look, sheds)
+
+
+## The look of a shot's impact on a body that took one of its body's looks (`_impact`; `group` its
+## staff's, `Spectacle.hit_group`, and `ramp` its caster's): its roll for its staff's share of the
+## frame's hit motes, kept with where and how it struck for its damage's spray (`_damage`), its
+## cards' motes if it sprays and they shed (`sheds`), and its card's impact cue (`FeelCues.play_impact`).
+func _show_body_impact(caster: int, group: int, ramp: int, position: Vector2, direction: Vector2, tag: int, card: StringName, core: Color, look: int, sheds: bool) -> void:
 	# Feel's services this reads, once (a read through `feel` is a lookup by name).
 	var spectacle: SpectacleScript = feel._spectacle
-	feel._impact_target = body
-	feel._impact_caster = caster
-	feel._impact_frame = frame
-	feel._impact_looked = _body_looks.take(body, SpectacleScript.hit_group(caster, tag))
-	if not feel._impact_looked:
-		feel._impact_shown = false
-		return
-	var ramp: int = feel._ramp_of(caster)
 	# One hit: its motes all spray or none do, by its staff's share of the frame's (`hit_shares.gd`).
-	feel._impact_shown = spectacle.begin_hit(caster, tag)
+	var sprays: bool = spectacle.begin_hit_of(group)
+	feel._impact_shown = sprays
 	feel._impact_at = position
 	feel._impact_aim = direction
 	feel._impact_tag = tag
-	# Its cards' motes back along the way it came, in its own ramp.
-	if sheds:
+	# Its cards' motes back along the way it came, in its own ramp (none of a hit that does not spray).
+	if sheds and sprays:
 		spectacle.shed_hit(position, -direction, core, ramp, look, feel.preset.hit_mote_share, tag)
 	feel._hit_flash = true
-	_show_impact(caster, ramp, position, direction, card, core, look, tag)
+	_job_cues.play_impact(card, caster, ramp, position, direction, core, look, tag, not sprays)
 	feel._hit_flash = false
 	spectacle.end_hit()
 
@@ -442,14 +516,20 @@ func _impact(caster: int, body: int, position: Vector2, direction: Vector2, tag:
 ## in a frame (`_body_looks`, by the spot): a volley into one wall reads as one burst a spot, not
 ## dozens stacked (performance, 2026-11-17: wall impacts were Feel's costliest, uncapped).
 func _wall_impact(caster: int, tag: int, position: Vector2, direction: Vector2, card: StringName, core: Color, look: int) -> void:
-	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+	var group: int = SpectacleScript.hit_group(caster, tag)
+	if _body_looks.take(_wall_spot(position), group):
+		_show_wall_impact(caster, group, feel._ramp_of(caster), tag, position, direction, card, core, look)
+
+
+## The look of a shot's end on a wall that took its spot's look (`_wall_impact`; `group` its
+## staff's and `ramp` its caster's): its roll for its staff's share of the frame's hit motes, the
+## shot's own motes and the wall's if it sprays, and its card's impact cue (`FeelCues.play_impact`).
+func _show_wall_impact(caster: int, group: int, ramp: int, tag: int, position: Vector2, direction: Vector2, card: StringName, core: Color, look: int) -> void:
 	var spectacle: SpectacleScript = feel._spectacle
-	if not _body_looks.take(_wall_spot(position), SpectacleScript.hit_group(caster, tag)):
-		return
-	var ramp: int = feel._ramp_of(caster)
-	spectacle.begin_hit(caster, tag)
-	spectacle.shed_on_wall(ramp, position, -direction, look, core, tag)
-	_show_impact(caster, ramp, position, direction, card, core, look, tag)
+	var sprays: bool = spectacle.begin_hit_of(group)
+	if sprays:
+		spectacle.shed_on_wall(ramp, position, -direction, look, core, tag)
+	_job_cues.play_impact(card, caster, ramp, position, direction, core, look, tag, not sprays)
 	spectacle.end_hit()
 
 
@@ -534,16 +614,6 @@ func _blocked_moment(args: Array) -> Variant:
 	if shot >= 0:
 		return [projectiles.get_position_of(shot), &"", projectiles.get_seq_of(shot), projectiles.get_shield_of(shot)]
 	return [Vector2.INF, projectiles.impact_carrier, -1, 0]
-
-
-## The payoff of a shot, on a body or a wall: the `impact_cue` of the card the shot is (`card`, the
-## projectile manager's `impact_carrier_card` while the impact was sent; `impact`, a flare, for none), in the
-## shot's colour and cards (`core`, `bits` and `tag`) and its caster's `ramp`:
-## an enemy's lands the same way, in the enemy ramp (staffs F7: one look for every spell). As big as
-## the card's radius: a rune goes off in `rune_burst`, a wall's adds a ring (`impact_ring`).
-func _show_impact(caster: int, ramp: int, position: Vector2, direction: Vector2, card: StringName, core: Color, bits: int, tag: int) -> void:
-	var cues: Array = _job_cues._carrier_card_cues_of(card)
-	_job_cues.play_cue(cues[FeelScript.CUE_IMPACT] as StringName, caster, position, direction, cues[FeelScript.CUE_RADIUS] as float, core, bits, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, ramp)
 
 
 ## A death: its body breaks into motes of its own art (S3; the white-hot copy that fell apart

@@ -40,6 +40,21 @@ class Flash:
 	## Its `floor`: drawn on the floor, under the bodies.
 	var floor: bool = false
 
+
+## A carrier card's impact cue as a shot's hit plays it (`FeelCues.play_impact`): hundreds a frame
+## in a storm, nearly all of them hits whose motes do not spray (`Spectacle.hit_unsprayed`), of
+## which a cue of flashes and spray parts alone shows its flashes and nothing else. Read once a
+## card: the cue and the card's radius it is played at, the plan it was read from (read again when
+## Feel's plan of the cue is another), those flashes (none: a cue that is always played whole), and
+## the half of the cue's context that is the same for every hit of the card.
+class HitLook:
+	extends RefCounted
+	var cue: StringName = &""
+	var radius: float = 0.0
+	var plan: RefCounted = null
+	var flashes: Array[Flash] = []
+	var context: RefCounted = null
+
 ## A flash's colours: the cue's (its tint and cards, or its own colour when it has one), its own
 ## exact `color`, `plain`, `bare`, the cue's without the cards (`no_cards`), and the body's own
 ## colour (`body`: `CueContext.body`, white without one).

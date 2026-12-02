@@ -25,6 +25,10 @@ const SEED: int = 11
 ## games take about 20 s each): a hung thread fails the test, it never hangs the runner.
 const LIMIT: float = 240.0
 
+## The most ticks one four-bot run may be longer than another of the same game: the runner ends it
+## by drawn frames (its settle), which shaken frames and a replay's start move by a few ticks.
+const SMOKE_SLACK: int = 30
+
 const GAME: String = "the recorded run"
 const SMOKE: String = "the four-bot run"
 
@@ -42,6 +46,8 @@ var _smoke_replayed: bool = false
 var smoke_bursts: int = 0
 var smoke_empty: int = 0
 ## The four-bot run played live once for the file (`smoke_live`): its recording, hashes and verdict.
+## The shaken frames of the four-bot run under way (null: none), freed with it or by `after_each`.
+var _shaker: ShakenFrames = null
 var _live_recording: Replay = null
 var _live_hashes: Desync = null
 var _live_failures: Array[String] = []
@@ -56,12 +62,20 @@ func before_each() -> void:
 
 func after_each() -> void:
 	waits_done()
+	_unshake()
 	# Before the game is made fresh: its last ticks are plain ones.
 	game_tick().waited = false
 	game_tick().waited_checked = false
 	replays.waited = false
 	replays.waited_checked = false
 	await replays.fresh()
+
+
+## The shaken frames end, if any: the engine's steps and the Tick's are as before.
+func _unshake() -> void:
+	if _shaker != null and is_instance_valid(_shaker):
+		_shaker.free()
+	_shaker = null
 
 
 ## A waited game starts: its waits are under the watchdog until `waits_done`.
@@ -106,11 +120,10 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	_smoke_replayed = played != null
 	if into != null:
 		tick.ticked.connect(_on_smoke_ticked)
-	var shaker: ShakenFrames = null
 	if not shaken.is_empty():
-		shaker = ShakenFrames.new()
-		shaker.pattern = shaken
-		root.add_child(shaker)
+		_shaker = ShakenFrames.new()
+		_shaker.pattern = shaken
+		root.add_child(_shaker)
 	var runner: Node = RunnerScript.new()
 	runner.set("standalone", false)
 	runner.set("played", played)
@@ -132,10 +145,9 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	tick.waited_checked = false
 	runner.call("stop")
 	runner.queue_free()
-	smoke_bursts = shaker.bursts if shaker != null else 0
-	smoke_empty = shaker.empty if shaker != null else 0
-	if shaker != null:
-		shaker.free()
+	smoke_bursts = _shaker.bursts if _shaker != null else 0
+	smoke_empty = _shaker.empty if _shaker != null else 0
+	_unshake()
 	await process_frame
 
 
@@ -163,9 +175,16 @@ func smoke_live_failures() -> Array[String]:
 ## The first tick at which a four-bot run's hashes `played` part from the live run's, or -1: over
 ## the ticks both played (a run's length is the runner's, drawn frames to its settle, so one ends a
 ## few ticks before the other).
-func smoke_parting(played: Desync) -> int:
-	var parting: int = Desync.first_parting(_live_hashes, played)
-	return -1 if parting == mini(_live_hashes.hashes.size(), played.hashes.size()) else parting
+func smoke_parting(other: Desync) -> int:
+	var parting: int = Desync.first_parting(_live_hashes, other)
+	return -1 if parting == mini(_live_hashes.hashes.size(), other.hashes.size()) else parting
+
+
+## True when a four-bot run's hashes `other` and the live run's are both a whole game's: the fight
+## reached (more than 600 ticks), and one no more than SMOKE_SLACK ticks longer than the other.
+func smoke_whole(other: Desync) -> bool:
+	var live: int = _live_hashes.hashes.size()
+	return live > 600 and other.hashes.size() > 600 and absi(live - other.hashes.size()) <= SMOKE_SLACK
 
 
 func _on_smoke_ticked() -> void:

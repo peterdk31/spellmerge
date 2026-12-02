@@ -20,8 +20,8 @@ extends Node
 ##     ...the game...
 ##     shaken.free()     # shaken.bursts, shaken.empty: what the frames really were
 ##
-## The pattern is asked of the engine, which keeps its own count of the time: `bursts` and `empty`
-## say what came of it. Out of the tree the engine's rate and the Tick's step are as before. A test
+## The pattern is asked of the engine, which keeps its own count of the time (a frame asked three
+## steps may run two and the next one more): `bursts` and `empty` say what came of it. Out of the tree the engine's rate and the Tick's step are as before. A test
 ## tool: the game never does this.
 
 const TickScript := preload("res://core/sim/tick.gd")
@@ -53,6 +53,8 @@ func _enter_tree() -> void:
 	_tick = get_tree().root.get_node_or_null("Tick") as TickScript
 	if _tick != null:
 		_tick.ticked.connect(_on_ticked)
+	else:
+		push_error("ShakenFrames: no Tick to shake the frames of (tests/support/shaken_frames.gd)")
 
 
 func _exit_tree() -> void:

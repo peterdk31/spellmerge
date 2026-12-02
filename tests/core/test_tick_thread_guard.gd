@@ -37,11 +37,11 @@ extends "res://tests/support/thread_guard_games.gd"
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const ThreadListeners := preload("res://tests/support/thread_listeners.gd")
 
-## (b) The outside listeners run on the tick's thread, by game: "signal -> script.gd.method".
-## The ticks a drawn frame runs, round and round, in the shaken play of the four-bot recording: ten
+## The ticks a drawn frame runs, round and round, asked of the engine in the shaken play of the four-bot recording: ten
 ## ticks in ten frames, so the runner's limits (drawn frames) hold.
 const SHAKEN: PackedInt32Array = [0, 2, 1, 0, 3, 1, 0, 0, 2, 1]
 
+## (b) The outside listeners run on the tick's thread, by game: "signal -> script.gd.method".
 const LISTENERS: Dictionary[String, Array] = {
 	GAME: [
 		"room_entered -> input_manager.gd._on_room_entered",  # 1
@@ -102,7 +102,7 @@ func test_the_four_bot_run_waited_computes_the_same_and_is_won() -> void:
 	if thread != null:
 		print("TICK THREAD GUARD: %s waited: %d ticks handed, %d on_main served" % [SMOKE, thread.handed, thread.asked])
 		check(thread.asked > 0, "the run's world swap was served by the main thread inside the one wait")
-	check(waited.hashes.size() > 600, "both runs were hashed tick by tick (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), waited.hashes.size()])
+	check(smoke_whole(waited), "both runs were hashed tick by tick to the end (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), waited.hashes.size()])
 	check_equal(smoke_parting(waited), -1, "the waited run's state hash equals the one-thread run's at every tick both played (the first tick that parts)")
 	hold("listeners run on the tick's thread", SMOKE, listeners.runs(), LISTENERS[SMOKE])
 
@@ -119,5 +119,5 @@ func test_the_four_bot_recording_plays_the_same_whatever_the_frames_do() -> void
 	await play_smoke(false, false, -1, shaken, recording, SHAKEN)
 	check(smoke_failures.is_empty(), "the four bots win the recording played with shaken frames: %s" % "; ".join(smoke_failures))
 	check(smoke_bursts > 100 and smoke_empty > 100, "the frames were shaken: %d ran two or more ticks, %d none" % [smoke_bursts, smoke_empty])
-	check(shaken.hashes.size() > 600, "it was hashed tick by tick (%d ticks)" % shaken.hashes.size())
-	check_equal(smoke_parting(shaken), -1, "played with frames of %s ticks, the state hash equals the live run's at every tick both played (the first tick that parts)" % SHAKEN)
+	check(smoke_whole(shaken), "both runs were hashed tick by tick to the end (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), shaken.hashes.size()])
+	check_equal(smoke_parting(shaken), -1, "with shaken frames (%d of two or more ticks, %d of none) the state hash equals the live run's at every tick both played (the first tick that parts)" % [smoke_bursts, smoke_empty])

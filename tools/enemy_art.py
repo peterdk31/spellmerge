@@ -181,6 +181,19 @@ def bone_husk() -> list[Part]:
     ]
 
 
+def tomb_cudgel() -> list[Part]:
+    """The Tomb Cudgel: a fat, squat club, a barrel of a trunk under a heavy stone cap, a riveted
+    stone hoop round its belly, gold studs, a blunt stone foot."""
+    return [
+        poly([(11.4, 24.6), (21.6, 24.6), (21.0, 27.6), (19.2, 29.6), (13.8, 29.6), (12.0, 27.6)], material="Stone", surface="speckle", bevel=0.7),
+        box(9.0, 6.0, 24.0, 25.6, corner=2.6, bevel=1.2, material="Wood", surface="board", seed=12, cracks=[[(20.6, 15.6), (21.4, 17.0), (21.0, 18.4)], [(11.6, 23.0), (12.2, 24.2)]]),
+        box(8.2, 19.4, 24.8, 22.6, corner=0.7, material="Stone", surface="rivets"),
+        box(7.6, 3.2, 25.4, 8.4, corner=1.5, bevel=0.9, material="Stone", surface="speckle", seed=13, cracks=[[(19.4, 3.8), (20.2, 5.2), (19.8, 6.4)]]),
+        ball((10.6, 5.8), 0.9, 0.9, material="Spark", glint=True),
+        ball((22.4, 5.8), 0.9, 0.9, material="Spark", glint=True),
+    ]
+
+
 # --- the dummies --------------------------------------------------------------------------------
 
 
@@ -464,6 +477,7 @@ SPRITES: dict[str, Callable[[], list[Part]]] = {
     "spitter": spitter,
     "splinter": splinter,
     "storm_fork": storm_fork,
+    "tomb_cudgel": tomb_cudgel,
     "training_dummy": training_dummy,
 }
 

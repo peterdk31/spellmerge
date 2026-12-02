@@ -13,7 +13,11 @@ extends Node2D
 ## lane, as wide as it will strike (the owner, 2026-11-30: "a ring on the floor where the enemy will
 ## land"): it follows the aim while the cast winds up, a second ring closing on its edge, and stays,
 ## whole, where the jump really goes (a homing one's target) until its caster lands, moving there by
-## whole pixels (`RING_SPEED`). When its caster's AI locks its aim (`beat`,
+## whole pixels (`RING_SPEED`). A leap whose landing only its leaving picks (a homing one,
+## `SpellsView.carrier_lands_on_target`) has none to mark while it winds up, and the ring never shows
+## a false one (the owner, 2026-12-02): the same ring is round its caster's feet then, closing as the
+## wind-up runs out, and as the cast leaves it runs to the landing by whole pixels, over at least
+## `CHANGE_FRAMES` frames. When its caster's AI locks its aim (`beat`,
 ## boss plan OB14) the lane flashes for BEAT_TIME, and from then on it no longer turns.
 ##
 ## It reads the runtime (`Spells`: where the caster holds its staff and aims, the carrier's reach,
@@ -47,6 +51,9 @@ const LIGHTER: float = 0.45
 const BEAT_TIME: float = 0.2
 ## How fast a landing ring moves to where its jump goes once that is known (pixels a second).
 const RING_SPEED: float = 720.0
+## The fewest frames a ring round its caster's feet takes to its landing as the cast leaves
+## (docs/STYLE.md, "Smooth": at least 3 frames between two looks).
+const CHANGE_FRAMES: int = 4
 
 ## The spell runtime (`Spells`), read only: asked as a lane starts how wide its caster's body
 ## strikes (`carrier_pass`), and each frame where its landing ring goes (`carrier_landing`). What
@@ -72,6 +79,11 @@ var _reach: PackedFloat32Array = PackedFloat32Array()
 var _tag: PackedInt64Array = PackedInt64Array()
 var _ring: PackedFloat32Array = PackedFloat32Array()
 var _ring_at: PackedVector2Array = PackedVector2Array()
+## For a ring: 1 while it is round its caster's feet, its landing not picked yet (a homing leap
+## winding up); and the most pixels a frame it moves (0: no such limit), set as it leaves for its
+## landing.
+var _feet: PackedByteArray = PackedByteArray()
+var _ring_step: PackedFloat32Array = PackedFloat32Array()
 ## Seconds left of each lane's beat (0: none).
 var _beat: PackedFloat32Array = PackedFloat32Array()
 
@@ -83,6 +95,8 @@ func _ready() -> void:
 	_tag.resize(MOST)
 	_ring.resize(MOST)
 	_ring_at.resize(MOST)
+	_feet.resize(MOST)
+	_ring_step.resize(MOST)
 	_caster.resize(MOST)
 	_staff.resize(MOST)
 	_total.resize(MOST)
@@ -138,7 +152,10 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_tag[at] = tag
 	_ring[at] = landing.z
 	_ring_at[at] = Vector2(landing.x, landing.y)
+	_feet[at] = 0
+	_ring_step[at] = 0.0
 	if landing.z > 0.0:
+		_feet[at] = 1 if bool(_seen.call("carrier_lands_on_target", tag)) else 0
 		_play_ring(at, tint)
 		return
 	var sprite: Sprite2D = _sprites[at]
@@ -263,31 +280,50 @@ func _place(i: int) -> bool:
 	return true
 
 
-## Ring `i` where its cast sets its caster down now (`Spells.carrier_landing`), moving there at most
-## RING_SPEED a second, in whole pixels, and its progress: its wind-up's, then whole while its caster
-## is in the air. False when there is no landing to show any more (it landed, or the cast was
-## cancelled).
+## Ring `i` where its cast sets its caster down now (`Spells.carrier_landing`; round its caster's
+## feet while its landing is not picked, `_feet`), moving there at most RING_SPEED a second, in whole
+## pixels, and its progress: its wind-up's, then whole while its caster is in the air. False when
+## there is no landing to show any more (it landed, or the cast was cancelled).
 func _place_ring(i: int, delta: float) -> bool:
 	var landing: Vector3 = spells.call("carrier_landing", _tag[i], _caster[i])
 	if landing.z <= 0.0:
 		return false
 	var goal := Vector2(landing.x, landing.y)
-	_ring_at[i] = _ring_at[i].move_toward(goal, RING_SPEED * delta) if delta > 0.0 and _ring_at[i].is_finite() else goal
+	var winding: bool = bool(_seen.call("is_winding", _caster[i], _staff[i]))
+	var most: float = RING_SPEED * delta
+	if _feet[i] != 0 and not winding:
+		# The cast left, its landing picked: the ring runs there from the feet, never in one jump.
+		_feet[i] = 0
+		_ring_step[i] = maxf(_ring_at[i].distance_to(goal) / float(CHANGE_FRAMES), 1.0) if _ring_at[i].is_finite() else 0.0
+	if _ring_step[i] > 0.0:
+		most = minf(most, _ring_step[i])
+	_ring_at[i] = _ring_at[i].move_toward(goal, most) if delta > 0.0 and _ring_at[i].is_finite() else goal
 	var sprite: Sprite2D = _sprites[i]
 	sprite.global_position = _ring_at[i].round()
 	sprite.visible = true
 	var progress: float = 1.0
-	if bool(_seen.call("is_winding", _caster[i], _staff[i])):
+	if winding:
 		var left: float = float(_seen.call("cooldown_left", _caster[i], _staff[i]))
 		progress = clampf(1.0 - left / _total[i], 0.0, 1.0) if _total[i] > 0.0 else 1.0
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"telegraph_progress", progress)
 	return true
 
 
-## Where the landing ring of `caster` is drawn and how wide it is (z; 0 for none), for tests.
+## Where the landing ring of `caster` is drawn and how wide it is (z; 0 for none, and while the ring
+## is round its caster's feet, marking no landing: `feet_ring_of`), for tests.
 func ring_of(caster: int) -> Vector3:
+	return _ring_where(caster, 0)
+
+
+## Where the ring round `caster`'s feet is drawn while its cast's landing is not picked, and how
+## wide (z; 0 for none), for tests.
+func feet_ring_of(caster: int) -> Vector3:
+	return _ring_where(caster, 1)
+
+
+func _ring_where(caster: int, feet: int) -> Vector3:
 	for i in count:
-		if _caster[i] == caster and _ring[i] > 0.0:
+		if _caster[i] == caster and _ring[i] > 0.0 and _feet[i] == feet:
 			return Vector3(_ring_at[i].x, _ring_at[i].y, _ring[i])
 	return Vector3.ZERO
 
@@ -308,4 +344,6 @@ func _remove(i: int) -> void:
 		_tag[i] = _tag[last]
 		_ring[i] = _ring[last]
 		_ring_at[i] = _ring_at[last]
+		_feet[i] = _feet[last]
+		_ring_step[i] = _ring_step[last]
 	count = last

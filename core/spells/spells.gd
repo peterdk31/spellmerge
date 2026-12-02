@@ -978,7 +978,10 @@ func carrier_pass_length(tag: int) -> float:
 ## point to show. While the cast winds up, the point is its distance (`Carrier.pass_length`) from
 ## where the body stands, along its aim turned as far as its walk was off it, short of a wall; once
 ## it has left, where the move under way goes (`CasterMoves.move_goal`: a homing one's target), until
-## the body lands.
+## the body lands. A cast whose landing is picked only as it leaves (`Carrier.lands_on_target`: a
+## homing leap) has none to mark while it winds up (the owner, 2026-12-02: the ring never shows a
+## false landing): the point is then where the body stands, the ring round its feet, which the
+## telegraph says is no landing (`SpellsView.carrier_lands_on_target`).
 func carrier_landing(tag: int, actor: int) -> Vector3:
 	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
 	if spell == null or actor < 0 or actor >= ACTORS or projectiles == null:
@@ -995,6 +998,8 @@ func carrier_landing(tag: int, actor: int) -> Vector3:
 	var aim: Vector2 = _aim_dir[actor]
 	if not from.is_finite() or not aim.is_finite() or _aim_seen[actor] == 0:
 		return Vector3.ZERO
+	if carrier.lands_on_target(spell):
+		return Vector3(from.x, from.y, wide)
 	var way: Vector2 = DMath.rotated(aim, _wind_walk[actor * SpellLimits.STAFFS + staff])
 	var at: Vector2 = projectiles.grid().clip_to_walls(from, from + way * carrier.pass_length(spell))
 	return Vector3(at.x, at.y, wide)

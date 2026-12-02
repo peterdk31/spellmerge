@@ -373,8 +373,12 @@ func test_its_telegraph_is_a_ring_on_the_floor_until_it_lands() -> void:
 		_tick(body)
 		guard += 1
 	_tick(body)
-	var ring: Vector3 = _world.lanes().call("ring_of", body.id)
+	# Homing picks its landing only as it leaves: through the wind-up the ring is round its feet and
+	# marks no landing (the owner, 2026-12-02; it sat a whole leap along its aim, 67 px off).
+	var ring: Vector3 = _world.lanes().call("feet_ring_of", body.id)
 	check_equal(ring.z, LEAP.radius, "a ring on the floor as wide as its landing strikes")
+	check(Vector2(ring.x, ring.y).distance_to(_world.projectiles.get_anchor(body.id)) <= 1.0, "round its feet while it winds up: %s" % ring)
+	check_equal(_world.lanes().call("ring_of", body.id), Vector3.ZERO, "marking no landing before Homing has picked one")
 	guard = 0
 	while not body.is_airborne() and guard < 240:
 		_tick(body)
@@ -384,6 +388,8 @@ func test_its_telegraph_is_a_ring_on_the_floor_until_it_lands() -> void:
 		_tick(body)
 	var flying: Vector3 = _world.lanes().call("ring_of", body.id)
 	check(body.is_airborne() and flying.z > 0.0, "the ring stays while it is in the air")
+	var stood: Vector2 = _world.players[0].global_position
+	check(Vector2(flying.x, flying.y).distance_to(stood) <= LEAP.radius, "on its true landing, the player: %s of %s" % [flying, stood])
 	guard = 0
 	while body.is_airborne() and guard < 300:
 		_tick(body)

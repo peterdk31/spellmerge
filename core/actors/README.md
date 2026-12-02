@@ -56,7 +56,7 @@ var at: Vector2 = seen.place_of(body)   # its row, as the steps left it
 - `place_of` counts nothing (`node_places_read` is the simulation's).
 - A detached view shows the last hand-over. An id opened or closed since is seen at the next one; a node freed since answers null.
 
-`tests/core/test_view_reads_actors.gd` scans the view's folders for a question asked of the table itself and holds each file to a budget: the moments, and what the next steps move. `tests/core/test_actors_view.gd` and `tests/gameplay/feel/test_feel_actors_view.gd` play a detached view through two states of the table.
+`tests/core/test_view_reads_actors.gd` scans the frame's code for a question asked of the table itself: an error with its file, its line and the view to ask, but for the moments it names by function and exact count (perf plan T4-10g: the frame asks the views; tests/support/view_reads.gd, "The rule"). `tests/core/test_actors_view.gd` and `tests/gameplay/feel/test_feel_actors_view.gd` play a detached view through two states of the table.
 
 ## Allowed files
 

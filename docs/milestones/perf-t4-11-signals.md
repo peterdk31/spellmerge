@@ -4,13 +4,14 @@ Written 2026-12-02 on main 50232bd9 (T4-11c and the hit pass, #1082, merged). Fa
 
 The words used. T4-11c found that Godot refuses a signal of a Node in the tree sent or connected from the tick's thread, and three ways out were named: **A**, the simulation's signals live on an object that is no Node; **B**, events kept by the tick's thread and sent at the close (rejected already: the simulation's own listeners would hear late, so it would compute another game); **C**, the engine's checks switched off for the tick's thread (not acceptable as it stands: it removes the detector the later proofs rest on). **R1 to R3** are the plan's three rules (its head). **The guard** is tests/core/tick_thread_refused.gd. **`on_main`** is `TreeLater.on_main`: a step hands work to the main thread and is parked until it is done; T4-11c measured one hand-over of a tick's steps at 37 us (two posts, two waits), and this file takes an `on_main` to cost the same, which is an assumption, not a measurement of `on_main`.
 
-## The recommendation, in five lines
+## The recommendation, in six lines
 
 1. **A, and it is smaller than it looked for the bus.** `core/events/events.gd` becomes a `RefCounted` and the autoload `Events` a small Node that holds it: **no emit, connect or `ViewLater.hear` line changes** (296 emit lines and about 350 listener lines in the game, 2,335 lines in tests); what changes is where each area fetches the bus and the members typed `Node` that hold it (about 230 one-line edits, two patterns, most in tests). One PR. Tried: the real `events.gd` with its first line flipped works from a thread.
 2. **Then the bodies' and the manager's own signals** (19 signals of 7 scripts, about 90 lines in the simulation): one PR, by a property that hands the signal of a holder, so those lines stay too. **Two PRs for A in all** (three if the second is cut at the projectile manager).
 3. **The other ways cost more.** At the desktop's caps a tick sends **551 events of the bus on average (897 at most) and 23 of the bodies' own**; through `on_main` at 37 us each that is 21 ms a tick (33 ms at most), more than the frame the thread is to free. A mix (the 11 hot events moved, which are 97%; the rest through `on_main`) leaves about 17 of the bus's and the bodies' 23 a tick: about 1.5 ms a tick at the caps, and two mechanisms where one costs no call site.
 4. **A is also the safer end for the builds.** A Node's signals have no lock (the engine says "Node uses thread guards instead", and a release build has no guards); an object that is no Node locks its connection list in every build. So A is not only what the checks allow: with C the players' builds would have neither.
-5. **The probe found one refusal nobody had: a script-typed `Array` or `Dictionary` does not take a Node in the tree on the tick's thread** (the element is dropped, with errors). It is the non-signal half's (T4-11e), and after A's first PR the guard's list will grow, since the checked game then plays on: cut T4-11e's brief after that PR, not before.
+5. **A thread made in C++, a bus written in C++ and the engine's own thread groups are no way out** (sections 6 and 7, the owner's question of 2026-12-02): the engine's check is a flag of the calling thread, whoever made it; a GDScript RefCounted emit costs 0.34 us with one listener, so a C++ bus could save about 0.06 ms a tick at the caps and needs a hard rule widened; and the engine waits for a thread group before the frame goes on, so a group never overlaps the view's work.
+6. **The probe found one refusal nobody had: a script-typed `Array` or `Dictionary` does not take a Node in the tree on the tick's thread** (the element is dropped, with errors). It is the non-signal half's (T4-11e), and after A's first PR the guard's list will grow, since the checked game then plays on: cut T4-11e's brief after that PR, not before.
 
 Whether the thread itself is worth it is the owner's question of the plan (section 5 and 6a there); this spike only says the signals are no reason to stop.
 
@@ -205,7 +206,7 @@ The table of what a step does today had two rows that followed from the wrong on
 
 - **"Areas talk through `core/` events":** unchanged. The bus is still `core/events`, still the one channel, each event still has one sender; only what kind of object it is changes. `core/events/README.md` gains the reason (a Node's signals are the main thread's).
 - **Snapshots:** the bus is no state and is not made again by a restore; `rebuild_derived` connects to the same object with the same lines. A body's signal holder is made with the body, so a restored body has its own and its listeners connect in `rebuild_derived` as today.
-- **The web build:** no thread there, and nothing forces the change; but there is one code base, so the web gets the same bus. Behaviour is the same (the same `Object::emit_signalp`, the same order). Its cost there is the lock taken and let go an emit; **not measured** (at 551 emits a tick it would have to cost 2 us each to be 1 ms; a lock nobody else holds is far under that by every expectation, which is not a measurement).
+- **The web build:** no thread there, and nothing forces the change; but there is one code base, so the web gets the same bus. Behaviour is the same (the same `Object::emit_signalp`, the same order). Its cost is the lock taken and let go an emit: 0.05 to 0.1 us on the desktop (section 6), about 0.05 ms a tick at the caps; **not measured on the web**.
 
 ### Risks
 
@@ -230,15 +231,92 @@ For the session that does T4-11e's other half; one line each on the fix's shape.
 - **`Texture2D.get_image()` in a look's set-up (`TexturePage._image_of`):** never on the tick's thread: it waits for the main thread, which waits for the tick. The pages are made before play (T4-11g's "filled before play"), or the look is set up by the main thread at the close.
 - **`boss_presence.gd`'s engine signals of the actor:** connected while the body is out of the tree (allowed), or replaced by the body's own hooks (`_enter_tree` already opens its id).
 
+## 6. A thread made in C++, and a bus written in C++
+
+The owner's question (2026-12-02): "What about a c++ thread and events?" No native change was made to try it (`native/` was not this session's, and its Windows library cannot be built here), so **the C++ cases are inferred** from the engine's source and from an engine-made thread.
+
+### What the check is
+
+Read in the source (tag `4.7.2-stable`):
+
+- `core/os/thread_safe.cpp`: `static thread_local bool current_thread_safe_for_nodes = false;` with `is_current_thread_safe_for_nodes()` and `set_current_thread_safe_for_nodes(bool)`. **A flag of the calling thread, false for every thread until someone sets it.**
+- `scene/main/node.h`, `is_accessible_from_caller_thread()`: with no thread group processing, `return !data.tree || is_current_thread_safe_for_nodes();`; inside a thread group's processing, `return current_process_thread_group == data.process_thread_group_owner;`. `ERR_THREAD_GUARD` (what `emit_signalp`, `connect`, `get_node_or_null` begin with) is that test.
+- Who sets the flag: `Thread.set_thread_safety_checks_enabled(p_enabled)` (`core/core_bind.cpp`: `set_current_thread_safe_for_nodes(!p_enabled)`, refused on the main thread), and the worker pool puts it back to false as each task starts (`core/object/worker_thread_pool.cpp`: "Tasks must start with these at default values"). Where the main thread's is set was not read.
+
+So the test is never "who made this thread" and never "is this the main thread's id": it is the thread's own flag, the node being out of the tree, or the node being of the thread group now processing.
+
+### A thread made in C++ (inferred)
+
+- A `std::thread` of the native module starts with the flag false, as every thread does: **a step run on it would be refused exactly as on a GDScript `Thread`.** Inferred from the source; the nearest thing that could be run is an engine-made thread: a `WorkerThreadPool` task, the checks on, a Node in the tree: `connect` refused (returns 31), `emit` refused (heard 0), `get_node_or_null` refused; a RefCounted's connect and emit allowed (`probe2.gd`, mode `pool`).
+- The only door to the flag is the one C uses. `set_current_thread_safe_for_nodes` is the engine's own function, not in what a native module may call; the bound `Thread.set_thread_safety_checks_enabled(false)` could be called from a C++ thread and would switch the checks off for it: that is option C on another thread, with C's faults.
+- And it would need more than the checks: the steps are GDScript, so a C++ thread running them calls script methods, which hard rule 4 forbids the module (below). **Not verified:** that GDScript may be run at all on a thread the engine did not make.
+
+**Who made the thread does not matter.**
+
+### A bus written in C++
+
+What it could give is the speed of an emit, so that was measured (`probe2.gd`, mode `emit`; 200,000 emits, the best of five, the loop's own cost taken off; under the shared lock; the listener adds one integer to a member):
+
+| Listeners | A GDScript RefCounted's signal | A Node's signal (today) |
+|---|---|---|
+| 0 | 0.11 us | 0.06 us |
+| 1 | 0.34 us | 0.25 us |
+| 3 | 0.75 us | 0.67 us |
+| 10 | 2.16 us | 2.06 us |
+
+A direct call of the same method is 0.15 us.
+
+- **The bus is not where the time goes.** An emit is about 0.1 us of its own and 0.2 us a listener, and the listener's 0.2 us is the call into its GDScript method, which a C++ bus would make just the same. At the desktop's caps (551 emits a tick) the whole of the bus's own share is about 0.06 ms a tick: that is the most a C++ bus could save, of a tick of about 13 ms.
+- **Moving to a RefCounted costs about 0.05 to 0.1 us an emit** (the lock): about 0.05 ms a tick at the caps.
+- **What it would need:** hard rule 4's sentence on the native module in AGENTS.md: "its C++ limited to computing on the arrays the game hands it and [...] to reading the bodies it is handed by instance id and setting a plain member of theirs by name, and [...] to setting the drawn look of view-only nodes it is handed [...] on the calling thread only (allowed includes; [...] no call of an engine or script method by name (`call`, `get_singleton`), no engine call in a span of `jobs::for_spans` but pure functions [...])". A bus that keeps listeners and calls them holds `Callable`s and calls into scripts: outside "computing on the arrays the game hands it", and against "no call of an engine or script method by name". The owner would have to widen both, and `smbot.rules` with them. It would also take the signals out of GDScript's sight (no `signal` declarations, no typed `events.x.emit`), so every call site would change.
+
+**Nothing to gain, a rule to widen, every call site changed: not recommended.**
+
+## 7. The engine's own process thread groups
+
+`Node.process_thread_group = PROCESS_THREAD_GROUP_SUB_THREAD` puts a node and its children into a group the engine processes on a worker; inside it the group's nodes may be called (`is_accessible_from_caller_thread`, above), and the rest of the tree is reached by `call_deferred_thread_group`, `call_thread_safe` and the group's messages.
+
+### Probed (`probe2.gd`, mode `groups`)
+
+A node `Sim` with the sub-thread group, two children `A` and `B` with a script, a node `Outsider` and a `Watcher` in the main group; the checks on.
+
+| In a member's `_physics_process` | Godot 4.7.2 |
+|---|---|
+| runs on | a worker, not the main thread |
+| its own signal emitted | allowed |
+| its peer's signal connected and emitted (same group) | allowed, heard |
+| its own `position` written, its peer's read, `get_node_or_null` of its peer | allowed |
+| a main-group node's `position` read | allowed (a read) |
+| a main-group node's `position` written | **refused** ("The caller thread can't call the function `set_position()`") |
+
+So inside one group the simulation's nodes could signal each other as they do today.
+
+### Does the engine wait for the group? Yes
+
+- **Timed:** `A` burns 20 ms in its `_physics_process`; the watcher's `_physics_process` and `_process` and the SceneTree's `_process` mark their start times. Over 29 burns, **no main-thread mark fell inside one**: each tick reads `group _physics_process 0.00 .. 20.00 ms`, then `main-group _physics_process 20.08`, `_process 20.61`; the next burn starts after.
+- **Read in the source** (`scene/main/scene_tree.cpp`, `SceneTree::_process`): the threaded groups of one order are handed to the pool and waited for on the spot, `add_template_group_task(this, &SceneTree::_process_groups_thread, ...)` then `WorkerThreadPool::get_singleton()->wait_for_group_task_completion(id);`, before the next order's groups are processed.
+
+**A thread group overlaps only other thread groups of the same order in the same physics step, never the main group, `_process` or the drawing.** T4-11 is for the tick overlapping the view's work (the frame's scripts and the draw), which this cannot give. With the whole simulation as one group it gives nothing at all: the main thread waits for it as it runs the tick today.
+
+### What it would do to `Tick.STEPS`
+
+- The Tick calls every step itself, in the written order, from one `_physics_process`; nothing in the simulation has one of its own (the "one clock" rule). In one group that stays possible: the Tick, in the group, calls the steps as today, on the worker.
+- Split into several groups for overlap between areas, the engine orders the work (by `process_thread_group_order`, the groups of one order side by side), not `Tick.STEPS`: the plan rejected that already ("Alternatives rejected": "the engine then orders the work"), and the simulation's order is the game's determinism.
+- The open and the close (input frames, the views' copies, `TreeLater.run`, the bodies' places) are the main thread's, so a tick would be cut over `call_deferred_thread_group` messages: T4-11's hand-over built again, with the engine's waits in it.
+
+**Not a way out: it is allowed, and it buys no overlap with the frame.**
+
 ## What was not verified
 
 - Option A itself: the bus's first line was flipped and tried alone; the edits of PR 1 were counted by grep, not made.
 - An `on_main`'s cost: taken as T4-11c's 37 us of a tick's hand-over.
+- A thread made in C++ and a bus written in C++: inferred (section 6); no native code was written. That GDScript may run on a thread the engine did not make: not verified.
+- The emit's cost was measured headless on this machine, once; the lock's cost on the web build was not.
 - The fixes of section 5, and how many script-typed containers of nodes a step fills (counted by grep of declarations only).
 - That the release templates leave the guards out: read in the source's macros (`#ifdef DEBUG_ENABLED`), not run.
 - That the binary was built from the source read (the same tag, `4.7.2-stable`; the official build).
 - That connecting on one thread while another emits is safe: read in the source (a lock), and a stress run that did not crash. Not proven; a Node listener's own list is not locked.
-- The lock's cost an emit, and the property getter's (form 2): not measured.
+- The property getter's cost (form 2): not measured.
 - `get_image` with a window and the separate render thread: headless only.
 - Which of the 229 emit sites a step reaches: static count; 41 names were sent in steps in the stress run and 65 in the four-bot run.
 - A body's own signals in the frame it is made, in the scratch counter.
@@ -246,4 +324,4 @@ For the session that does T4-11e's other half; one line each on the fix's shape.
 
 ## The scratch files
 
-Not in the repository: `/tmp/claude-1000/-src-spellmerge/767b2775-4d3e-45bc-bc40-ba0b7eb3fad8/scratchpad/signals/` holds `probe.gd` and its `project.godot` (run as `godot --headless --path . --script res://probe.gd -- rows`, then `stress`, `image_free`, `image_wait`, each under `timeout`), `inventory.py` (the static count, run from the repository's root), `counter.gd` with `count_four_bots.gd` and `count_stress.gd` (the emits a tick), their logs, `trial_bus.gd`, and `src/` (the four engine files read). The folder is the session's and will not outlive it: the essential lines are quoted above, and the counts are to be made again by whoever needs them.
+Not in the repository: `/tmp/claude-1000/-src-spellmerge/767b2775-4d3e-45bc-bc40-ba0b7eb3fad8/scratchpad/signals/` holds `probe.gd` and its `project.godot` (run as `godot --headless --path . --script res://probe.gd -- rows`, then `stress`, `image_free`, `image_wait`, each under `timeout`), `inventory.py` (the static count, run from the repository's root), `counter.gd` with `count_four_bots.gd` and `count_stress.gd` (the emits a tick), their logs, `trial_bus.gd`, `probe2.gd` (modes `pool`, `groups`, `emit`), and `src/` (the four engine files read). The folder is the session's and will not outlive it: the essential lines are quoted above, and the counts are to be made again by whoever needs them.

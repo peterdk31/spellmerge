@@ -109,7 +109,9 @@ func test_the_recorded_games_refused_calls_are_counted() -> void:
 	replays.waited = true
 	replays.waited_checked = true
 	OS.add_logger(errors)
+	watch_waits()
 	await replays.play(replay, 2, Desync.new())
+	waits_done()
 	OS.remove_logger(errors)
 	_hold_errors(GAME, errors)
 

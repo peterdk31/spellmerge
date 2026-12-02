@@ -62,7 +62,9 @@ func test_the_recorded_game_waited_computes_the_same() -> void:
 	var waited := Desync.new()
 	# Watched from the game made fresh for the replay: its autoloads are new nodes.
 	replays.at_fresh = func() -> void: listeners.watch(tree)
+	watch_waits()
 	await replays.play(replay, 2, waited)
+	waits_done()
 	replays.at_fresh = Callable()
 	listeners.stop()
 	OS.remove_logger(errors)

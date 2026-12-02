@@ -12,9 +12,9 @@ const Watchdog := preload("res://tests/support/watchdog.gd")
 ## The recorded run, as tests/core/test_tick_nodes_game.gd plays it.
 const TICKS: int = 300
 const SEED: int = 11
-## Seconds a test's waits may take in all before the watchdog gives the open one up: a hung thread
-## fails the test, it never hangs the runner.
-const LIMIT: float = 300.0
+## Seconds one waited game may take before the watchdog gives the open wait up (`watch_waits`; the
+## games take about 20 s each): a hung thread fails the test, it never hangs the runner.
+const LIMIT: float = 240.0
 
 const GAME: String = "the recorded run"
 const SMOKE: String = "the four-bot run"
@@ -31,17 +31,30 @@ func before_each() -> void:
 	replays = ReplayRun.new(tree)
 	replays.ticks = TICKS
 	replays.run_seed = SEED
-	_dog = Watchdog.new(LIMIT, TickThread.give_up_open)
+	_dog = null
 
 
 func after_each() -> void:
-	check(not _dog.stop(), "no wait for the tick's thread ran into the time limit (%d s): a deadlock, or a step that never returns" % int(LIMIT))
+	waits_done()
 	# Before the game is made fresh: its last ticks are plain ones.
 	game_tick().waited = false
 	game_tick().waited_checked = false
 	replays.waited = false
 	replays.waited_checked = false
 	await replays.fresh()
+
+
+## A waited game starts: its waits are under the watchdog until `waits_done`.
+func watch_waits() -> void:
+	waits_done()
+	_dog = Watchdog.new(LIMIT, TickThread.give_up_open)
+
+
+## The waited game is over: its watchdog is stopped, and must not have fired.
+func waits_done() -> void:
+	if _dog != null:
+		check(not _dog.stop(), "no wait for the tick's thread ran into the time limit (%d s a waited game): a deadlock, or a step that never returns" % int(LIMIT))
+		_dog = null
 
 
 ## The game's Tick.
@@ -73,6 +86,8 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync) -> void:
 	runner.set("standalone", false)
 	runner.connect("finished", _on_smoke_finished)
 	root.add_child(runner)
+	if waited:
+		watch_waits()
 	if frames < 0:
 		while not _smoke_done and not (tick.thread != null and tick.thread.is_lost()):
 			await process_frame
@@ -81,6 +96,7 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync) -> void:
 			await physics_frame
 	if into != null:
 		tick.ticked.disconnect(_on_smoke_ticked)
+	waits_done()
 	tick.waited = false
 	tick.waited_checked = false
 	runner.call("stop")

@@ -397,3 +397,51 @@ func test_its_telegraph_is_a_ring_on_the_floor_until_it_lands() -> void:
 	check(not body.is_airborne(), "it lands")
 	_tick(body)
 	check_equal(_world.lanes().call("ring_of", body.id), Vector3.ZERO, "and the ring is gone")
+	# Not in one frame (the owner, 2026-12-02, "Smooth"): it closes where it was, then goes.
+	var closing: Vector3 = _world.lanes().call("closing_ring_of", body.id)
+	check(closing.z > 0.0 and closing.z < flying.z and Vector2(closing.x, closing.y) == Vector2(flying.x, flying.y), "which closes where it was: %s" % closing)
+
+
+## The widths of the landing rings on screen now (the ring shader's sprites).
+func _rings_drawn() -> Array[float]:
+	var drawn: Array[float] = []
+	for child: Node in _world.lanes().get_children():
+		var sprite: Sprite2D = child as Sprite2D
+		if sprite != null and sprite.visible and (sprite.material as ShaderMaterial).shader.resource_path == "res://gameplay/feel/telegraph_ring.gdshader":
+			drawn.append(float((sprite.material as ShaderMaterial).get_shader_parameter(&"ring_radius")))
+	return drawn
+
+
+## Its two hops in a row and what follows: no ring ever goes in one frame. Each whole ring that
+## leaves the screen is drawn closing for at least three frames first, the first hop's beside the
+## second hop's wind-up ring.
+func test_no_ring_of_its_hops_goes_in_one_frame() -> void:
+	_world.players[0].set_local_place(Vector2(HOMING.behaviour_reach + 2.5 * LEAP.ray_length, 0.0))
+	var body: Actor = _cudgel()
+	_world.with_feel()
+	var whole_before: int = 0
+	var closing_frames: int = 0
+	var ends: int = 0
+	var popped: int = 0
+	for tick in 900:
+		_tick(body)
+		var whole: int = 0
+		var closing: int = 0
+		for wide: float in _rings_drawn():
+			if wide >= LEAP.radius:
+				whole += 1
+			else:
+				closing += 1
+		if whole < whole_before and closing == 0:
+			popped += 1
+		if closing > 0:
+			closing_frames += 1
+		elif closing_frames > 0:
+			check(closing_frames >= 3, "a ring's end is at least three frames (%d), at tick %d" % [closing_frames, tick])
+			ends += 1
+			closing_frames = 0
+		whole_before = whole
+		if ends >= 3:
+			break
+	check_equal(popped, 0, "no whole ring left the screen without closing")
+	check(ends >= 3, "the rings of both hops and of what came next closed (%d ends)" % ends)

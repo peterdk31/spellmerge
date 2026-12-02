@@ -17,7 +17,12 @@ extends Node2D
 ## `SpellsView.carrier_lands_on_target`) has none to mark while it winds up, and the ring never shows
 ## a false one (the owner, 2026-12-02): the same ring is round its caster's feet then, closing as the
 ## wind-up runs out, and as the cast leaves it runs to the landing by whole pixels, over at least
-## `CHANGE_FRAMES` frames. When its caster's AI locks its aim (`beat`,
+## `CHANGE_FRAMES` frames. A ring never goes in one frame (docs/STYLE.md, "Smooth"; the owner,
+## 2026-12-02): when its caster lands, or its cast is cancelled, its caster dies or is freed, or a
+## new cast of the same staff takes its place, it closes where it is, the whole ring smaller by
+## whole pixels each frame onto its middle, over `END_TIME` and at least `END_FRAMES` frames, and
+## only then goes; a ring that closes answers for no caster any more, so the next ring of the same
+## caster (a second hop's) opens beside it. When its caster's AI locks its aim (`beat`,
 ## boss plan OB14) the lane flashes for BEAT_TIME, and from then on it no longer turns.
 ##
 ## It reads the runtime (`Spells`: where the caster holds its staff and aims, the carrier's reach,
@@ -54,6 +59,15 @@ const RING_SPEED: float = 720.0
 ## The fewest frames a ring round its caster's feet takes to its landing as the cast leaves
 ## (docs/STYLE.md, "Smooth": at least 3 frames between two looks).
 const CHANGE_FRAMES: int = 4
+## A ring that ends closes onto its middle over this long, and never in fewer frames than
+## `END_FRAMES` ("Smooth": at least 3 frames between two looks), a whole pixel or more smaller each
+## frame; it goes once it would be narrower than `END_LEAST` (the least the shader draws). A ring
+## under `END_LEAST + END_FRAMES` pixels wide has fewer whole pixels to close by than that, so fewer
+## frames (no leap's is: a landing strikes far wider). And with `MOST` lanes under way one more still
+## takes the oldest's place at once, as ever, closing or not.
+const END_TIME: float = 0.12
+const END_FRAMES: int = 4
+const END_LEAST: float = 2.0
 
 ## The spell runtime (`Spells`), read only: asked as a lane starts how wide its caster's body
 ## strikes (`carrier_pass`), and each frame where its landing ring goes (`carrier_landing`). What
@@ -84,6 +98,9 @@ var _ring_at: PackedVector2Array = PackedVector2Array()
 ## landing.
 var _feet: PackedByteArray = PackedByteArray()
 var _ring_step: PackedFloat32Array = PackedFloat32Array()
+## For a ring that ends: how wide it is drawn now, closing (0: it does not end). Such a lane answers
+## for no caster (`_at_of`) and asks nothing of the runtime.
+var _end: PackedFloat32Array = PackedFloat32Array()
 ## Seconds left of each lane's beat (0: none).
 var _beat: PackedFloat32Array = PackedFloat32Array()
 
@@ -97,6 +114,7 @@ func _ready() -> void:
 	_ring_at.resize(MOST)
 	_feet.resize(MOST)
 	_ring_step.resize(MOST)
+	_end.resize(MOST)
 	_caster.resize(MOST)
 	_staff.resize(MOST)
 	_total.resize(MOST)
@@ -133,11 +151,10 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	if landing.z <= 0.0 and length <= START:
 		return
 	var staff: int = SpellTag.staff_of(tag)
-	var at: int = -1
-	for i in count:
-		if _caster[i] == caster and _staff[i] == staff:
-			at = i
-			break
+	var at: int = _at_of(caster, staff)
+	# A ring taken over closes where it is, and the new lane is another (a second hop's wind-up).
+	if at >= 0 and _begin_end(at):
+		at = -1
 	if at < 0:
 		if count < MOST:
 			at = count
@@ -154,6 +171,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_ring_at[at] = Vector2(landing.x, landing.y)
 	_feet[at] = 0
 	_ring_step[at] = 0.0
+	_end[at] = 0.0
 	if landing.z > 0.0:
 		_feet[at] = 1 if bool(_seen.call("carrier_lands_on_target", tag)) else 0
 		_play_ring(at, tint)
@@ -211,15 +229,20 @@ func _play_ring(at: int, tint: Color) -> void:
 
 ## Once a frame, `delta` real seconds on: each lane follows its caster's staff tip and aim and
 ## shows how far its wind-up has run, and its beat fades; one whose cast left, or was cancelled,
-## goes.
+## goes: a lane at once, a ring by closing (`_begin_end`, `_close`).
 func step(delta: float = 0.0) -> void:
 	var i: int = 0
 	_seen = SpellsView.seen_of(spells)
 	while i < count:
 		var shown: bool = false
-		if spells != null:
-			# A ring stays until its caster has landed; a lane goes as its cast leaves.
-			shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
+		if _end[i] > 0.0:
+			shown = _close(i, delta)
+		else:
+			if spells != null:
+				# A ring stays until its caster has landed; a lane goes as its cast leaves.
+				shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
+			# Its first closing frame is this one: where it was, already smaller.
+			shown = shown or (_begin_end(i) and _close(i, delta))
 		if not shown:
 			_remove(i)
 			continue
@@ -232,35 +255,59 @@ func step(delta: float = 0.0) -> void:
 ## The aim of `caster`'s cast of staff `staff` locked (`aim_locked`): its lane flashes. Nothing
 ## for a cast with no lane.
 func beat(caster: int, staff: int) -> void:
-	for i in count:
-		if _caster[i] == caster and _staff[i] == staff:
-			_beat[i] = BEAT_TIME
-			(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", 1.0)
-			return
+	var i: int = _at_of(caster, staff)
+	if i >= 0:
+		_beat[i] = BEAT_TIME
+		(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", 1.0)
 
 
 ## How much of its beat the lane of `caster` has left (0-1; 0 for none), for tests.
 func beat_of(caster: int) -> float:
-	for i in count:
-		if _caster[i] == caster:
-			return _beat[i] / BEAT_TIME
-	return 0.0
+	var i: int = _at_of(caster)
+	return _beat[i] / BEAT_TIME if i >= 0 else 0.0
 
 
 ## How far the lane of `caster` reaches (0 for none), for tests.
 func reach_of(caster: int) -> float:
-	for i in count:
-		if _caster[i] == caster:
-			return _reach[i]
-	return 0.0
+	var i: int = _at_of(caster)
+	return _reach[i] if i >= 0 else 0.0
 
 
 ## The lane's sprite of `caster`, or null (for tests).
 func sprite_of(caster: int) -> Sprite2D:
+	var i: int = _at_of(caster)
+	return _sprites[i] if i >= 0 else null
+
+
+## The lane of `caster` (of its staff `staff`; -1: any of its staffs) that still answers for it, or
+## -1: a ring that closes (`_end`) is no caster's any more.
+func _at_of(caster: int, staff: int = -1) -> int:
 	for i in count:
-		if _caster[i] == caster:
-			return _sprites[i]
-	return null
+		if _caster[i] == caster and _end[i] <= 0.0 and (staff < 0 or _staff[i] == staff):
+			return i
+	return -1
+
+
+## Lane `i` ends. True for a ring on screen, which closes from now on (`_close`); false for
+## anything else, which goes at once.
+func _begin_end(i: int) -> bool:
+	if _ring[i] < END_LEAST or _end[i] > 0.0 or not _sprites[i].visible:
+		return false
+	_end[i] = _ring[i]
+	return true
+
+
+## The closing ring `i` a frame on: where it was, a whole pixel or more smaller, its share of
+## END_TIME and no more than an END_FRAMES-th of what it closes by. False once it has closed.
+func _close(i: int, delta: float) -> bool:
+	var less: float = floorf((_ring[i] - END_LEAST) / float(END_FRAMES))
+	if delta > 0.0:
+		less = minf(less, _ring[i] * delta / END_TIME)
+	_end[i] = roundf(_end[i] - maxf(less, 1.0))
+	if _end[i] < END_LEAST:
+		return false
+	(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"ring_radius", _end[i])
+	return true
 
 
 ## Lane `i` where its caster holds its staff and aims now, and its progress; false when its caster
@@ -323,8 +370,17 @@ func feet_ring_of(caster: int) -> Vector3:
 
 func _ring_where(caster: int, feet: int) -> Vector3:
 	for i in count:
-		if _caster[i] == caster and _ring[i] > 0.0 and _feet[i] == feet:
+		if _caster[i] == caster and _ring[i] > 0.0 and _feet[i] == feet and _end[i] <= 0.0:
 			return Vector3(_ring_at[i].x, _ring_at[i].y, _ring[i])
+	return Vector3.ZERO
+
+
+## Where the ring `caster`'s cast left behind is closing and how wide it is drawn now (z; 0 for
+## none), for tests.
+func closing_ring_of(caster: int) -> Vector3:
+	for i in range(count - 1, -1, -1):
+		if _caster[i] == caster and _end[i] > 0.0:
+			return Vector3(_ring_at[i].x, _ring_at[i].y, _end[i])
 	return Vector3.ZERO
 
 
@@ -346,4 +402,5 @@ func _remove(i: int) -> void:
 		_ring_at[i] = _ring_at[last]
 		_feet[i] = _feet[last]
 		_ring_step[i] = _ring_step[last]
+		_end[i] = _end[last]
 	count = last

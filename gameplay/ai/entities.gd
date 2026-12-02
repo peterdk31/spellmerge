@@ -230,7 +230,9 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Entities").steps(&"Entities", step).renewed_by(begin_run)
+	# The orbs are drawn from its rows at each tick's end, on the main thread (`hands_views`): a step
+	# writes nothing of a node or the renderer (perf plan T4-11e).
+	SimArea.join(self, &"Entities").steps(&"Entities", step).renewed_by(begin_run).hands_views(_write_familiars)
 	if events == null:
 		events = EventBus.of(self)
 	if projectiles == null:
@@ -270,7 +272,8 @@ func step(delta: float) -> void:
 	_clock += delta
 	board.step(delta)
 	if _live == 0:
-		_write_familiars()
+		if not TreeLater.held():
+			_write_familiars()
 		return
 	for row in POOL_SIZE:
 		if _kind[row] == &"":
@@ -285,12 +288,16 @@ func step(delta: float) -> void:
 				spells.familiar_at(_key[row], _position[row])
 			continue
 		var decoy: Actor = _decoys[row]
-		decoy.tick_step(delta)
+		# In the Tick's steps its looks are left for the frame's looks pass, as a body's the Tick
+		# steps (perf plan T4-11e: a step steps no look); stepped by hand, at once.
+		decoy.tick_step(delta, TreeLater.held())
 		_position[row] = decoy.place()
 		if decoy.health != null and decoy.health.is_depleted():
 			_end(row, true)
-	queue_redraw()
-	_write_familiars()
+	# Stepped by hand (a test, a sheet) the orbs are written at once; a Tick's step leaves them for
+	# the tick's end (`_ready`, `hands_views`).
+	if not TreeLater.held():
+		_write_familiars()
 
 
 ## How many entities are live, of `kind` (all kinds when empty) and the owner actor `caster`
@@ -366,7 +373,6 @@ func clear() -> void:
 	for row in POOL_SIZE:
 		if _kind[row] != &"":
 			_end(row, false)
-	queue_redraw()
 
 
 func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: float, tag: int, anchor: int = CASTER_BODY) -> void:
@@ -422,7 +428,6 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 			_position[row] = _orbit_point(row)
 		elif _centre_at[row].is_finite():
 			_position[row] = _orbit_point(row)
-	queue_redraw()
 
 
 ## Place row `row`'s decoy actor (made the first time) at `at` for `owner`: a copy of `body` on
@@ -632,7 +637,6 @@ func _end(row: int, announce: bool) -> void:
 		events.entity_ended.emit(_owner[row], kind, _position[row], _tag[row])
 		if spells != null:
 			spells.entity_key = asking
-	queue_redraw()
 
 
 ## The oldest entity of `kind` that `owner` has; with `kind` empty, the oldest in `owner`'s part
@@ -715,7 +719,8 @@ func _centre_of(wizard: Node2D) -> Vector2:
 
 
 ## Write the live familiars into their batch: orbit shots flying along their circle (the bend of
-## FAMILIAR_ORBIT), in their owner's ramp.
+## FAMILIAR_ORBIT), in their owner's ramp. The drawing, so the main thread's and never a Tick's
+## step's (perf plan T4-11e): at each tick's end (`hands_views`), and at once after a step by hand.
 func _write_familiars() -> void:
 	(_familiar_node.material as ShaderMaterial).set_shader_parameter(&"sim_time", _clock)
 	var out: int = 0

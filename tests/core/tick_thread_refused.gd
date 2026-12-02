@@ -35,37 +35,13 @@ const CHECKED_FRAMES: int = 600
 ## The calls of a node the engine refused on the tick's thread, by game:
 ## "engine function < script.gd:function".
 const REFUSED: Dictionary[String, Array] = {
-	GAME: [
-		"emit_signalp < face.gd:step",  # 6
-		"get_global_position < face.gd:_follow",  # 93
-		"get_global_transform < actor.gd:parent_xform_now",  # 6
-		"get_material < entities.gd:_write_familiars",  # 301
-		"get_script < coop.gd:refresh_wizards",  # 2
-		"get_node_or_null < tick.gd:of",  # 602
-		"item_rect_changed < creature_look.gd:_hop",  # 3
-		"item_rect_changed < face.gd:step",  # 6
-		"queue_redraw < creature_look.gd:_hop",  # 3
-		"set_position < face.gd:_follow",  # 6
-	],
-	SMOKE: [
-		"get_material < entities.gd:_write_familiars",  # 600
-		"get_node_or_null < tick.gd:of",  # 1200
-		"get_script < room_contents.gd:with_role",  # 1200
-	],
+	GAME: [],
+	SMOKE: [],
 }
 ## The other errors of the checked games (what follows from a refused call), by game.
 const FOLLOWING: Dictionary[String, Array] = {
-	GAME: [
-		"_internal_validate_object < coop.gd:refresh_wizards: Attempted to insert an object into a TypedArray, that does not inherit from 'GDScript'.",  # 2
-		"coop.gd:step_revive: Out of bounds get index '0' (on base: 'Array[Downed]')",  # 34
-		"entities.gd:_write_familiars: Cannot call method 'set_shader_parameter' on a null value.",  # 301
-		"insert < coop.gd:refresh_wizards: Condition \"!_p->typed.validate(value, \"insert\")\" is true. Returning: ERR_INVALID_PARAMETER",  # 2
-	],
-	SMOKE: [
-		"_internal_validate_object < room_contents.gd:with_role: Attempted to push_back an object into a TypedArray, that does not inherit from 'GDScript'.",  # 1200
-		"entities.gd:_write_familiars: Cannot call method 'set_shader_parameter' on a null value.",  # 600
-		"push_back < room_contents.gd:with_role: Condition \"!_p->typed.validate(value, \"push_back\")\" is true.",  # 1200
-	],
+	GAME: [],
+	SMOKE: [],
 }
 
 
@@ -92,7 +68,7 @@ func test_the_four_bot_runs_refused_calls_are_counted() -> void:
 	await play_smoke(false, false, -1, null)
 	var errors := ThreadErrors.new()
 	OS.add_logger(errors)
-	await play_smoke(true, true, CHECKED_FRAMES, null)
+	await play_smoke(true, true, -1, null)
 	OS.remove_logger(errors)
 	_hold_errors(SMOKE, errors)
 

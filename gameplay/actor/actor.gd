@@ -177,7 +177,7 @@ var touched: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -326,6 +326,18 @@ var _hold_shown: bool = false
 var _look_time: float = 0.0
 var _look_ticked: float = 0.0
 var _looks_later: bool = false
+## A local stop began whose pose its looks have not shown (`step`, while the Tick steps it: a step
+## steps no look, perf plan T4-11e). `_stop_ticked` is the step's mark; the tick's end hands it to
+## the frame (`_hand_stops`, with `show_places`: `_stop_due`, and its id in `_stop_ids`), whose looks
+## pass plays it (`_play_stops`): the ticks before the stop, then the stop's pose.
+var _stop_ticked: bool = false
+var _stop_due: bool = false
+## How many bodies' `_stop_ticked` wait for the tick's end (the tick's: counted by a step, taken by
+## `_hand_stops`), so a tick with none asks no body.
+static var _stops_ticked: int = 0
+## The bodies whose stop's pose is due (the frame's: filled at a tick's end by the main thread,
+## `_hand_stops`; emptied by the looks pass, `_play_stops`), by actor id.
+static var _stop_ids: PackedInt32Array = PackedInt32Array()
 ## Its view row (perf plan T4-10d, gameplay/actor/body_view.gd): what its looks, Feel's passes and
 ## the HUD read of it in the drawn frame, in its place. Made once, never replaced.
 var seen: BodyView = BodyView.new(self)
@@ -681,9 +693,15 @@ func _parent_xform() -> Transform2D:
 
 
 ## Its parent's global transform as the node has it now (the identity under no canvas item): read
-## outside the Tick's steps only.
+## outside the Tick's steps only, but for a body entering play in them (`enter_play`), whose row
+## opens under the parent it will join. That parent is a node in the tree, the main thread's: the
+## tick's own thread asks the main thread for it through the one wait (`TickThread.ask_main`, at
+## once on one thread; perf plan T4-11e), so the row takes the same bits either way.
 func parent_xform_now() -> Transform2D:
-	var parent := (_play_parent if _entered_early and is_instance_valid(_play_parent) else null if _entered_early else get_parent()) as CanvasItem
+	if _entered_early:
+		var joining := (_play_parent if is_instance_valid(_play_parent) else null) as CanvasItem
+		return TickThread.ask_main(joining.get_global_transform) if joining != null else Transform2D.IDENTITY
+	var parent := get_parent() as CanvasItem
 	return parent.get_global_transform() if parent != null else Transform2D.IDENTITY
 
 
@@ -754,6 +772,8 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	var shown: PackedVector2Array = table.shown
 	var xforms: Array[Transform2D] = table.parent_xforms
 	var past: int = 0
+	if _stops_ticked > 0:
+		_hand_stops(nodes, ids, count)
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
@@ -768,6 +788,46 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 		shown[at] = now
 		xforms[at] = body.parent_xform_now()
 	return past
+
+
+## The stops the steps marked are the frame's from here (perf plan T4-11e; `show_places` calls it, at
+## a tick's end on the main thread, only after a tick that marked one): each body among the first
+## `count` of `ids` whose step met a local stop not yet shown (`_stop_ticked`) is due its stop's pose
+## (`_stop_due`, its id in `_stop_ids`), which the frame's looks pass plays (`_play_stops`).
+static func _hand_stops(nodes: PackedInt64Array, ids: PackedInt32Array, count: int) -> void:
+	_stops_ticked = 0
+	for i in count:
+		var at: int = ids[i]
+		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
+		if body == null or not body._stop_ticked:
+			continue
+		body._stop_ticked = false
+		if not body._stop_due:
+			body._stop_due = true
+			_stop_ids.append(at)
+
+
+## The stops' poses due (`_stop_ids`), played by the frame's looks pass before the looks due
+## (`step_all_looks`): each body's looks step the ticks before its stop (`_look_time`, taken), then
+## once more for no time, so the stop shows the moment it began, not the step before; as a body
+## stepped by hand does in its step (`step`). On screen or off: once a stop.
+static func _play_stops(nodes: PackedInt64Array) -> void:
+	for at in _stop_ids:
+		var body: Actor = instance_from_id(nodes[at]) as Actor if at < nodes.size() and nodes[at] != 0 else null
+		if body == null or not body._stop_due:
+			# Gone since, or another body under its id: nothing to show.
+			continue
+		body._stop_due = false
+		if not body.is_inside_tree():
+			continue
+		if body._look_time > 0.0:
+			var seconds: float = minf(body._look_time, LOOK_TIME_MOST)
+			body._look_time = 0.0
+			for look in body._looks:
+				look.step(seconds)
+		for look in body._looks:
+			look.step(0.0)
+	_stop_ids.clear()
 
 
 ## Its row of the actor table's body table (perf plan C1, `Actors.write_row`): its velocity, its
@@ -856,6 +916,8 @@ static func step_all_looks(table: ActorsView, ids: PackedInt32Array, count: int,
 	var split: bool = views != null and views.is_split()
 	var screen: Rect2 = view.get_visible_rect().grow(ON_SCREEN_MARGIN) if view != null else Rect2()
 	var nodes: PackedInt64Array = table.nodes()
+	if not _stop_ids.is_empty():
+		_play_stops(nodes)
 	var listed: int = looks_due(nodes, ids, count, view, views, split, screen, _due_ids, _due_seconds)
 	if listed <= 0:
 		return
@@ -1123,8 +1185,22 @@ func _hold_spawning(delta: float) -> void:
 	velocity = Vector2.ZERO
 	if hurtbox != null and hurtbox.registered == (is_down() or not hurtbox.enabled):
 		hurtbox.step()
-	for look in _looks:
-		look.step(delta)
+	_step_looks(delta)
+
+
+## Its looks' share of a step of `delta` seconds: stepped at once for a body stepped by hand; while
+## the Tick steps it (`tick_step` with `looks_later`) the seconds are left for the frame's looks
+## pass (`step_looks_due`), since a step steps no look (perf plan T4-11e: a look is a node, the main
+## thread's).
+func _step_looks(delta: float) -> void:
+	if _looks_later:
+		if seen.is_detached():
+			_look_ticked += delta
+		else:
+			_look_time += delta
+	else:
+		for look in _looks:
+			look.step(delta)
 
 
 ## It spawns in for `seconds` from now in the style of id `style` (enemy spawning EA1, see the class
@@ -1256,13 +1332,20 @@ func step(delta: float) -> void:
 				# What stopped it (a hit, a slam's impact) came after its own step, so its looks
 				# catch up once: the stop shows that moment, not the step before.
 				_hold_shown = true
-				# Looks left for the frame play the ticks before the stop first.
-				if _look_time > 0.0:
+				if _looks_later:
+					# The Tick steps it: a step steps no look (perf plan T4-11e). Marked, and played
+					# by the frame's looks pass (`_play_stops`).
+					if not _stop_ticked:
+						_stop_ticked = true
+						_stops_ticked += 1
+				else:
+					# Looks left for the frame play the ticks before the stop first.
+					if _look_time > 0.0:
+						for look in _looks:
+							look.step(_look_time)
+						_look_time = 0.0
 					for look in _looks:
-						look.step(_look_time)
-					_look_time = 0.0
-				for look in _looks:
-					look.step(0.0)
+						look.step(0.0)
 			return
 	_hold_shown = false
 	intent.pressed_bits = 0
@@ -1780,10 +1863,17 @@ func _open_id() -> void:
 	actors.set_still(id, is_still())
 	# Its row opens where its node stands (where it was made, or put while it had no id), at the
 	# velocity it kept with none.
-	actors.places[id] = _node_place()
+	if _entered_early:
+		# Entering play in the steps: its parent's transform asked once (`parent_xform_now`), for
+		# its place under it (`_node_place`'s sum) and for its row.
+		var xf: Transform2D = parent_xform_now()
+		actors.places[id] = xf * position
+		actors.parent_xforms[id] = xf
+	else:
+		actors.places[id] = _node_place()
+		keep_parent_xform()
 	actors.shown[id] = actors.places[id]
 	actors.velocities[id] = _velocity
-	keep_parent_xform()
 	write_row()
 	# Its view row follows this table's view (attached or a copy), and holds it as it opens.
 	seen.follow(actors.view)

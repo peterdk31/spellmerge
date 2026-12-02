@@ -16,7 +16,7 @@ extends "res://tests/support/thread_guard_games.gd"
 ##
 ## **(a) The calls the engine refuses** on the tick's thread with its checks on are counted by
 ## tests/core/tick_thread_refused.gd, by hand: each refusal is an engine error in the log, and the
-## unit runner fails a file whose log has one, so that count cannot be a PR's check before it is 0
+## unit runner fails a file whose log has one, so that count cannot be in the unit suite before it is 0
 ## (T4-11e).
 ##
 ## The one-thread run comes first for a second reason: a creature's look reads its texture's pixels

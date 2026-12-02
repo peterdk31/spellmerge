@@ -424,6 +424,8 @@ var frames: FramesScript = null
 var input: InputManagerScript = null
 ## The "Actors" autoload once found (`_actor_table`), while it is still there.
 var _auto_actors: ActorsScript = null
+## The "Actors" autoload as `_ready` found it, never set again: the moments' (`_moment_table`).
+var _moment_actors: ActorsScript = null
 ## Tests turn this off: Feel steps only when the test calls `step` (no real clock in `_process`).
 var drive_engine: bool = true
 ## A benchmark's fixed clock (tests/benchmark/fixed_steps.gd): while above 0, every drawn frame is
@@ -1211,6 +1213,8 @@ func _ready() -> void:
 		projectiles = get_node_or_null("/root/Projectiles") as ProjectileManagerScript
 	if spells == null:
 		spells = get_node_or_null("/root/Spells")
+	# The moments' table (`_moment_table`): found now, once.
+	_moment_actors = get_node_or_null("/root/Actors") as ActorsScript
 	_job_beams._warm_card_looks()
 	if _portal_look != null and spells is SpellRuntime:
 		_portal_look.use_shaders((spells as SpellRuntime).look_shaders(Carrier.LOOK_PORTAL))
@@ -1906,10 +1910,19 @@ func _actor_table() -> ActorsScript:
 	return _auto_actors
 
 
+## The actor table for a moment (`ViewLater.hear_at`, made in the tick's steps: on the tick's own
+## thread once it has one, perf plan T4-11f): `actors`, else the "Actors" autoload as `_ready` found
+## it. It reads two members set only as Feel is set up, writes none and asks the tree nothing,
+## which `_actor_table` does (the frame's: it looks the autoload up again when it has gone).
+func _moment_table() -> ActorsScript:
+	var table: ActorsScript = actors if actors != null else _moment_actors
+	return table if is_instance_valid(table) else null
+
+
 ## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view
 ## (`Actors.view`, core/actors/actors_view.gd), the table's own arrays or, with the tick on a thread
 ## of its own, the copy the tick's end hands over. Only a moment (`ViewLater.hear_at`, made in the
-## tick's steps) reads the table itself (`_actor_table`).
+## tick's steps) reads the table itself (`_moment_table`).
 func _actor_view() -> ActorsView:
 	var table: ActorsScript = _actor_table()
 	return table.view if table != null else null

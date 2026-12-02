@@ -41,7 +41,7 @@ func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, directio
 ## drives then and its `FeelCues.body_moment`.
 func _spell_cast_moment(args: Array) -> Array:
 	var player: int = args[0] as int
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	var known: bool = table != null and player >= 0 and player < ActorsScript.SEATS
 	var actor: int = table.actor_of_seat(player) if known else ActorsScript.NONE
 	var moment: Array = [actor]
@@ -83,7 +83,7 @@ func _winding_moment(args: Array) -> Array:
 	var caster: int = args[0] as int
 	var moment: Array = _job_cues.body_moment(caster, caster)
 	var spells: Node = feel.spells
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	var shown: bool = table != null and caster >= 0 and caster < ActorsScript.ACTORS and table.team_of(caster) != ActorsScript.TEAM_WIZARDS
 	moment.append(spells.call(&"carrier_landing", args[8] as int, caster) as Vector3 if shown and spells != null and spells.has_method(&"carrier_landing") else Vector3.INF)
 	return moment

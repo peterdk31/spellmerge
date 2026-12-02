@@ -394,7 +394,7 @@ func _second_body_moment(args: Array) -> Array:
 ## The body of the actor `actor` (null for none): a moment's read, made in the tick's steps, so of
 ## the table itself and never its view (perf plan T4-10c).
 func _body_of(actor: int) -> Node2D:
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	return table.node_of(actor) as Node2D if table != null and actor != ActorsScript.NONE else null
 
 

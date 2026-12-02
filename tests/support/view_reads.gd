@@ -38,6 +38,7 @@ const MEMBERS: String = "(members)"
 const ANY: String = "*"
 ## The helpers only moments call, by the script that has them: a read in one is a moment's.
 const MOMENT_HELPERS: Dictionary[String, Array] = {
+	"res://gameplay/feel/feel.gd": ["_moment_table"],
 	"res://gameplay/feel/feel_cues.gd": ["_cue_tag", "_body_of", "_place_of", "anchor_of", "body_moment"],
 	"res://gameplay/feel/feel_casts.gd": ["_moves_along", "_staff_of_tag"],
 	"res://gameplay/feel/feel_hits.gd": ["_told"],
@@ -310,3 +311,332 @@ static func helper_problems() -> PackedStringArray:
 						if not moments.has(function) and not helpers.has(function):
 							out.append("%s:%d (%s) calls the moments' helper `%s` outside a moment: what it reads there is a frame's read (ask a view, or hand the moment's value on)" % [path, row[0], function, name])
 	return out
+
+
+# --- The moments' rule (perf plan T4-11f) ----------------------------------------------
+
+## The members of a view its moments may read: its **services**, set only as the view is set up
+## and never while the game plays, so a moment made on the tick's thread reads a word no frame is
+## writing. By script, each with the functions of that script that may set it (its declaration
+## may, too). A service set by whoever builds the view (the game's set-up, a test: `feel.spells =
+## ...` before play) has no function to name: `[]`, and no frame's script may set it through a
+## link (LINKS).
+const MOMENT_SERVICES: Dictionary[String, Dictionary] = {
+	"res://gameplay/feel/feel.gd": {
+		"events": ["_ready"], "registry": ["_ready"], "combat": ["_ready"], "projectiles": ["_ready"], "spells": ["_ready"],
+		"actors": [], "_moment_actors": ["_ready"], "preset": ["_ready"],
+		"_job_hits": [], "_job_cues": [], "_job_casts": [],
+	},
+	"res://gameplay/feel/feel_cues.gd": {"feel": ["link"]},
+	"res://gameplay/feel/feel_casts.gd": {"feel": ["link"], "_job_cues": ["link"]},
+	"res://gameplay/feel/feel_hits.gd": {"feel": ["link"]},
+	"res://gameplay/feel/feel_statuses.gd": {"feel": ["link"]},
+	"res://gameplay/feel/feel_beams.gd": {"feel": ["link"], "_job_cues": ["link"], "_job_casts": ["link"]},
+	"res://gameplay/feel/spectacle.gd": {"projectiles": ["attach"]},
+	"res://gameplay/actor/actor_look.gd": {"actor": ["setup"]},
+	"res://gameplay/actor/damage_numbers.gd": {"lift": [], "heals": []},
+}
+## A view's members that are another frame's script (a job's `feel`, Feel's jobs): what a moment
+## reads or calls through one is held to that script's services and helpers.
+const LINKS: Dictionary[String, Dictionary] = {
+	"res://gameplay/feel/feel.gd": {"_job_hits": "res://gameplay/feel/feel_hits.gd", "_job_cues": "res://gameplay/feel/feel_cues.gd", "_job_casts": "res://gameplay/feel/feel_casts.gd"},
+	"res://gameplay/feel/feel_cues.gd": {"feel": "res://gameplay/feel/feel.gd"},
+	"res://gameplay/feel/feel_casts.gd": {"feel": "res://gameplay/feel/feel.gd", "_job_cues": "res://gameplay/feel/feel_cues.gd"},
+	"res://gameplay/feel/feel_hits.gd": {"feel": "res://gameplay/feel/feel.gd"},
+	"res://gameplay/feel/feel_statuses.gd": {"feel": "res://gameplay/feel/feel.gd"},
+	"res://gameplay/feel/feel_beams.gd": {"feel": "res://gameplay/feel/feel.gd", "_job_cues": "res://gameplay/feel/feel_cues.gd", "_job_casts": "res://gameplay/feel/feel_casts.gd"},
+}
+## A node's built-ins no moment calls, on any receiver: on the tick's thread the engine refuses
+## them of a node in the tree (core/sim/README.md, "The tick's thread"), and of a view's node the
+## frame may be changing it. What a moment asks of a body it asks of its row (`Actor.place_of`,
+## `TreeLater.in_play`).
+const NODE_BUILTINS: Array[String] = [
+	"get_node", "get_node_or_null", "has_node", "find_child", "find_children", "get_child", "get_children", "get_child_count", "get_parent",
+	"get_tree", "get_viewport", "get_window", "is_inside_tree", "is_node_ready", "add_child", "remove_child", "move_child", "queue_free", "free",
+	"reparent", "get_path", "get_index", "can_process", "is_visible_in_tree", "to_local", "to_global", "get_global_transform", "get_global_position",
+	"position", "global_position", "rotation", "global_rotation", "scale", "global_transform", "transform", "visible", "modulate", "z_index",
+]
+## What of today's moments breaks the rule and may stay, each with its reason, by
+## "file|function|what" (as a problem names it) and an exact count: more fail, fewer fail naming
+## the new count.
+const MOMENT_RULE_ALLOWED: Dictionary[String, int] = {
+	# A body's own node asked whether it is in the tree, and its node's place where it is not: the
+	# simulation's body, not the view's, so R1's to move with the bodies' other node calls
+	# (perf plan T4-11e: `TreeLater.in_play` asks the same). The listener asks again at the close.
+	"feel_cues.gd|_staff_shown_moment|calls the node built-in `is_inside_tree`": 1,
+	"feel_statuses.gd|_downed_moment|calls the node built-in `is_inside_tree`": 1,
+	"feel_statuses.gd|_downed_moment|calls the node built-in `position`": 1,
+}
+
+
+## The moments' rule (perf plan T4-11f, docs/milestones/perf-t4-11.md "Moments"; the class doc
+## of core/sim/view_later.gd): a moment runs in the tick's steps, on the tick's thread once it
+## has one, while a frame may be writing its view. So a moment, a moments' helper
+## (MOMENT_HELPERS) and a static function of a frame's script that one calls
+## - reads, of its view's members, only its services (MOMENT_SERVICES), and of another frame's
+##   script it holds (LINKS) only that script's services;
+## - writes no member of its view;
+## - calls, of its view's functions, only moments' helpers and static functions (held to the
+##   same rule), never a function the frame calls too;
+## - calls no node built-in (NODE_BUILTINS).
+## And a service is set only in the functions MOMENT_SERVICES names for it.
+## What is wrong, one line a problem, against MOMENT_RULE_ALLOWED; none when the rule holds.
+##
+## What the scan does not see: a member reached through `get`, `call` or a `Callable`; a local
+## that hides a member's name is read as the local from its `var` on; what a service (the
+## simulation's) does when asked; a service set by another script than its view's and its
+## links' (the game's set-up, a test).
+static func moment_rule_problems() -> PackedStringArray:
+	var texts: Dictionary[String, String] = {}
+	for path: String in frame_scripts():
+		texts[path] = FileAccess.get_file_as_string(path)
+	return moment_rule_problems_of(texts, moment_functions(), MOMENT_RULE_ALLOWED)
+
+
+## `moment_rule_problems` of the scripts `texts` (path to text), whose moments are `moments` by
+## name, against `allowed` (as MOMENT_RULE_ALLOWED).
+static func moment_rule_problems_of(texts: Dictionary[String, String], moments: PackedStringArray, allowed: Dictionary[String, int]) -> PackedStringArray:
+	var found: Array[Array] = []
+	var shapes: Dictionary[String, Dictionary] = {}
+	for path: String in texts:
+		shapes[path] = _shape_of(texts[path])
+		shapes[path]["text"] = texts[path]
+	_inherit(shapes)
+	# The moments' code: the moments and helpers of each script, and the statics they reach.
+	var todo: Array[Array] = []
+	var seen: Dictionary[String, bool] = {}
+	for path: String in texts:
+		var funcs: Dictionary = shapes[path]["funcs"]
+		for name: String in funcs:
+			if moments.has(name) or (MOMENT_HELPERS.has(path) and (MOMENT_HELPERS[path] as Array).has(name)):
+				todo.append([path, name])
+				seen[path + "|" + name] = true
+	while not todo.is_empty():
+		var next: Array = todo.pop_back()
+		for reached: Array in _moment_function(next[0] as String, next[1] as String, shapes, moments, found):
+			var key: String = "%s|%s" % reached
+			if not seen.has(key):
+				seen[key] = true
+				todo.append(reached)
+	# A service is set only where its line says.
+	for path: String in MOMENT_SERVICES:
+		if not texts.has(path):
+			continue
+		for member: String in MOMENT_SERVICES[path]:
+			var setters: Array = MOMENT_SERVICES[path][member]
+			if not (shapes[path]["vars"] as Dictionary).has(member):
+				found.append([path, 0, MEMBERS, "names the service `%s`, which the script has not" % member])
+			for holder: String in texts:
+				var through: String = ""
+				if holder != path:
+					for link: String in LINKS.get(holder, {}):
+						if LINKS[holder][link] == path:
+							through = link
+					if through.is_empty():
+						continue
+				var write := RegEx.create_from_string("^\\s*(?:self\\.)?%s%s\\s*[-+*/]?=(?!=)" % [(through + "\\.") if not through.is_empty() else "", member])
+				for row: Array in lines_of_text(texts[holder], []):
+					if row[1] == MEMBERS or (holder == path and setters.has(row[1])):
+						continue
+					if write.search(_code_of(row[2] as String)) != null:
+						found.append([holder, row[0], row[1], "sets the service `%s`" % member])
+	return _rule_lines(found, allowed)
+
+
+## What the script `text` has, by name: "vars" (its members), "funcs" (its functions: true for a
+## static one), "aliases" (a constant that is a preloaded script, or its own `class_name`: to the
+## script's path).
+static func _shape_of(text: String) -> Dictionary:
+	var vars: Dictionary[String, bool] = {}
+	var funcs: Dictionary[String, bool] = {}
+	var aliases: Dictionary[String, String] = {}
+	var member := RegEx.create_from_string("^(?:@[a-z_]+(?:\\([^)]*\\))? )*(static )?(func|var) ([A-Za-z_0-9]+)")
+	var named := RegEx.create_from_string("^(class_name|extends) \"?([A-Za-z_0-9:/.]+)\"?")
+	var names: Dictionary[String, String] = {}
+	var alias := RegEx.create_from_string("^const ([A-Za-z_0-9]+) := preload\\(\"(res://[^\"]+\\.gd)\"\\)")
+	for line in text.split("\n"):
+		var hit: RegExMatch = member.search(line)
+		if hit != null:
+			if hit.get_string(2) == "var":
+				vars[hit.get_string(3)] = true
+			else:
+				funcs[hit.get_string(3)] = not hit.get_string(1).is_empty()
+		hit = alias.search(line)
+		if hit != null:
+			aliases[hit.get_string(1)] = hit.get_string(2)
+		hit = named.search(line)
+		if hit != null and not names.has(hit.get_string(1)):
+			names[hit.get_string(1)] = hit.get_string(2)
+	return {"vars": vars, "funcs": funcs, "aliases": aliases, "class_name": names.get("class_name", ""), "extends": names.get("extends", ""), "base": ""}
+
+
+## Each of `shapes` takes what the frame's script it extends has (its members and functions, its
+## own first), and knows it as its "base": a look's `actor` is `ActorLook`'s.
+static func _inherit(shapes: Dictionary[String, Dictionary]) -> void:
+	var by_name: Dictionary[String, String] = {}
+	for path: String in shapes:
+		if not (shapes[path]["class_name"] as String).is_empty():
+			by_name[shapes[path]["class_name"]] = path
+	for path: String in shapes:
+		var at: String = path
+		for depth in 8:
+			var above: String = shapes[at]["extends"]
+			var base: String = above if shapes.has(above) else by_name.get(above, "")
+			if base.is_empty():
+				break
+			if at == path:
+				shapes[path]["base"] = base
+			for kind: String in ["vars", "funcs"]:
+				for name: String in shapes[base][kind]:
+					if not (shapes[path][kind] as Dictionary).has(name):
+						shapes[path][kind][name] = shapes[base][kind][name]
+			at = base
+
+
+## Whether `member` is a service of the script `path` or of one it extends (MOMENT_SERVICES).
+static func _is_service(shapes: Dictionary[String, Dictionary], path: String, member: String) -> bool:
+	var at: String = path
+	for depth in 8:
+		if (MOMENT_SERVICES.get(at, {}) as Dictionary).has(member):
+			return true
+		at = shapes[at]["base"] if shapes.has(at) else ""
+		if at.is_empty():
+			break
+	return false
+
+
+## A line's code: no comment, and its strings emptied.
+static func _code_of(line: String) -> String:
+	var out: String = ""
+	var quote: String = ""
+	var at: int = 0
+	while at < line.length():
+		var c: String = line[at]
+		if not quote.is_empty():
+			if c == "\\":
+				at += 1
+			elif c == quote:
+				quote = ""
+				out += c
+		elif c == "\"" or c == "'":
+			quote = c
+			out += c
+		elif c == "#":
+			break
+		else:
+			out += c
+		at += 1
+	return out
+
+
+## Holds the moment code `function` of `path` to the rule, its problems appended to `found` (each
+## [path, line, function, what]); returns the static functions it calls, each [path, name], to be
+## held too.
+static func _moment_function(path: String, function: String, shapes: Dictionary[String, Dictionary], moments: PackedStringArray, found: Array[Array]) -> Array[Array]:
+	var reached: Array[Array] = []
+	var text: String = shapes[path]["text"]
+	var shape: Dictionary = shapes[path]
+	var vars: Dictionary = shape["vars"]
+	var funcs: Dictionary = shape["funcs"]
+	var aliases: Dictionary = shape["aliases"]
+	var links: Dictionary = LINKS.get(path, {})
+	var word := RegEx.create_from_string("(?<![A-Za-z_0-9.])([A-Za-z_][A-Za-z_0-9]*)((?:\\.[A-Za-z_][A-Za-z_0-9]*)*)(\\s*\\()?")
+	var local := RegEx.create_from_string("\\b(?:var|for) ([A-Za-z_][A-Za-z_0-9]*)")
+	var param := RegEx.create_from_string("[(,]\\s*([A-Za-z_][A-Za-z_0-9]*)\\s*[:=,)]")
+	var builtin := RegEx.create_from_string("(?<![A-Za-z_0-9])(%s)\\b" % "|".join(NODE_BUILTINS))
+	var locals: Dictionary[String, bool] = {}
+	for row: Array in lines_of_text(text, [function]):
+		var at: int = row[0]
+		var code: String = _code_of(row[2] as String)
+		if code.begins_with("func ") or code.begins_with("static func "):
+			for hit in param.search_all(code.get_slice("->", 0)):
+				locals[hit.get_string(1)] = true
+			continue
+		for hit in local.search_all(code):
+			locals[hit.get_string(1)] = true
+		# A node's built-in, on any receiver (a local of the same name is no call of it).
+		for hit in builtin.search_all(code):
+			var name: String = hit.get_string(1)
+			var dotted: bool = hit.get_start() > 0 and code[hit.get_start() - 1] == "."
+			if (dotted or not locals.has(name)) and (dotted or code.substr(hit.get_end()).strip_edges(true, false).begins_with("(")):
+				found.append([path, at, function, "calls the node built-in `%s`" % name])
+		for hit in word.search_all(code):
+			var head: String = hit.get_string(1)
+			var chain: PackedStringArray = hit.get_string(2).split(".", false)
+			var called: bool = not hit.get_string(3).is_empty()
+			if head == "self" and not chain.is_empty():
+				head = chain[0]
+				chain.remove_at(0)
+			elif locals.has(head):
+				continue
+			var home: String = path
+			if aliases.has(head) and shapes.has(aliases[head] as String) and not chain.is_empty():
+				# Another frame's script by its name: what is asked of it is its static.
+				home = aliases[head]
+				head = chain[0]
+				chain.remove_at(0)
+			var home_vars: Dictionary = shapes[home]["vars"]
+			var home_funcs: Dictionary = shapes[home]["funcs"]
+			if home_funcs.has(head) and (called and chain.is_empty() or home != path):
+				_moment_call(path, at, function, home, head, home_funcs, moments, found, reached)
+				continue
+			if not home_vars.has(head):
+				continue
+			# Through a link the write is the linked script's member's (below), not the link's.
+			var deeper: String = "" if home == path and links.has(head) else "(?:\\.[A-Za-z_0-9.]+)?"
+			var written: bool = RegEx.create_from_string("^\\s*(?:self\\.)?%s%s(?:\\[.*\\])?\\s*[-+*/]?=(?!=)" % [head, deeper]).search(code) != null
+			if written:
+				found.append([path, at, function, "writes the view's member `%s`" % head])
+			if not _is_service(shapes, home, head):
+				found.append([path, at, function, "reads the view's member `%s`, which is no service" % head])
+				continue
+			if home == path and links.has(head) and not chain.is_empty():
+				# Through a link: the other script's services, helpers and statics only.
+				var far: String = links[head]
+				var name: String = chain[0]
+				if not shapes.has(far):
+					continue
+				if (shapes[far]["funcs"] as Dictionary).has(name):
+					_moment_call(path, at, function, far, name, shapes[far]["funcs"] as Dictionary, moments, found, reached)
+				elif (shapes[far]["vars"] as Dictionary).has(name):
+					if code.contains("%s.%s" % [head, name]) and RegEx.create_from_string("%s\\.%s(?:\\.[A-Za-z_0-9.]+)?(?:\\[.*\\])?\\s*[-+*/]?=(?!=)" % [head, name]).search(code) != null:
+						found.append([path, at, function, "writes the view's member `%s.%s`" % [head, name]])
+					if not _is_service(shapes, far, name):
+						found.append([path, at, function, "reads the view's member `%s.%s`, which is no service" % [head, name]])
+	return reached
+
+
+## A moment's call of the function `name` of the frame's script `home`: a moment's or a helper's
+## (held already), a static's (reached: held next), else a problem.
+static func _moment_call(path: String, at: int, function: String, home: String, name: String, home_funcs: Dictionary, moments: PackedStringArray, found: Array[Array], reached: Array[Array]) -> void:
+	if moments.has(name) or (MOMENT_HELPERS.has(home) and (MOMENT_HELPERS[home] as Array).has(name)):
+		return
+	if home_funcs[name] as bool:
+		reached.append([home, name])
+		return
+	found.append([path, at, function, "calls `%s`, a function of the view that is no moments' helper" % name])
+
+
+## `found` (each [path, line, function, what]) against `allowed` ("file|function|what" to a count),
+## as lines.
+static func _rule_lines(found: Array[Array], allowed: Dictionary[String, int]) -> PackedStringArray:
+	var out := PackedStringArray()
+	var counted: Dictionary[String, int] = {}
+	var where: Dictionary[String, PackedStringArray] = {}
+	for problem: Array in found:
+		var key: String = "%s|%s|%s" % [(problem[0] as String).get_file(), problem[2], problem[3]]
+		counted[key] = int(counted.get(key, 0)) + 1
+		var lines: PackedStringArray = where.get(key, PackedStringArray())
+		lines.append("%s:%d" % [problem[0], problem[1]])
+		where[key] = lines
+	for key: String in counted:
+		var most: int = allowed.get(key, 0)
+		if counted[key] > most:
+			out.append("%s: the moment code `%s` %s (%d, allowed %d): a moment reads the simulation and its view's services only, writes nothing of its view and calls no node built-in (ViewReads.moment_rule_problems); hand the value on, read the body's row, or name a service" % [", ".join(where[key]), key.get_slice("|", 1), key.get_slice("|", 2), counted[key], most])
+		elif counted[key] < most:
+			out.append("ViewReads.MOMENT_RULE_ALLOWED[\"%s\"] allows %d, and %d are left: lower it" % [key, most, counted[key]])
+	for key: String in allowed:
+		if not counted.has(key):
+			out.append("ViewReads.MOMENT_RULE_ALLOWED[\"%s\"] allows what is there no more: take it out" % key)
+	return out
+

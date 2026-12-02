@@ -99,8 +99,7 @@ func health_of(actor: Variant) -> float:
 		return -1.0
 	if _body[row] == CombatScript.BODY_ACTOR:
 		var kit: Actor = instance_from_id(_node_id[row]) as Actor
-		# Whether it has a Health is what the body is made of, set once; the number is its row's.
-		return kit.seen.health if kit.health != null else -1.0
+		return kit.seen.health if kit.seen.has_health else -1.0
 	return _health[row]
 
 

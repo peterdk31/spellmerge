@@ -82,9 +82,10 @@ var _possess_bars: bool = false
 var _phase: int = -1
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
-## move) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## move), a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
 ## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
 var has_mover: bool = false
+var has_health: bool = false
 var has_phases: bool = false
 
 ## Where it aims (`Actor.aim`).
@@ -141,6 +142,7 @@ func _init(body: Actor) -> void:
 ## Its body found its components (`Actor._set_up`, once): what it is made of.
 func made() -> void:
 	has_mover = _body.mover != null
+	has_health = _body.health != null
 	has_phases = _body.phases != null
 
 

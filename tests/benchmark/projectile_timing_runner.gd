@@ -361,13 +361,13 @@ func _add_crowd() -> void:
 	for i in ENEMIES:
 		var enemy := Node2D.new()
 		get_tree().root.add_child(enemy)
-		enemy.global_position = CROWD_CENTER + Vector2(float(i % 10) - 4.5, floorf(float(i) / 10.0) - 4.5) * 9.0
+		Actor.set_place_of(enemy, CROWD_CENTER + Vector2(float(i % 10) - 4.5, floorf(float(i) / 10.0) - 4.5) * 9.0)
 		_targets.append(enemy)
 		_mgr.add_target(enemy, 10.0, ManagerScript.LAYER_ENEMY)
 	for player in PLAYERS:
 		var wizard := Node2D.new()
 		get_tree().root.add_child(wizard)
-		wizard.global_position = CROWD_CENTER + Vector2(float(player) * 16.0 - 24.0, 52.0)
+		Actor.set_place_of(wizard, CROWD_CENTER + Vector2(float(player) * 16.0 - 24.0, 52.0))
 		_targets.append(wizard)
 		_mgr.add_target(wizard, 8.0, ManagerScript.LAYER_PLAYER, _casters[player])
 

@@ -140,7 +140,7 @@ func _open(registry: Node, shot_cap: int, fire_cap: int) -> void:
 	for i in CROWD:
 		var node := Node2D.new()
 		get_tree().root.add_child(node)
-		node.global_position = CROWD_CENTER + Vector2(float(i % 10) - 4.5, float(i / 10) - 4.5) * 14.0
+		Actor.set_place_of(node, CROWD_CENTER + Vector2(float(i % 10) - 4.5, float(i / 10) - 4.5) * 14.0)
 		_mgr.add_target(node, 6.0, ManagerScript.LAYER_ENEMY)
 		_targets.append(node)
 

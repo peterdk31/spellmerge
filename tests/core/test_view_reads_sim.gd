@@ -315,6 +315,13 @@ func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
 	check_equal(total, lines.size(), "each scratch read is found once, and the views' own way is none (%s)" % [reads])
 	for at in lines.size():
 		check_equal(got.get(lines[at], ""), kinds[at], "line %d is a read of kind %s" % [lines[at], kinds[at]])
+	check_equal(_asked("	var unread: Variant = projectiles.call(&NAME, slot)", {}), {"shots": 1}, "a member named by a StringName the scan cannot read is counted")
+	# An allowance for a whole file (the places) takes its reads wherever they are, to its count.
+	var places: Array[Array] = reads["grid_places"]
+	var whole: Dictionary = {ViewReads.PLACES: {"res://gameplay/feel/scratch.gd": {ViewReads.ANY: 1}}}
+	check(ViewReads.problems(places, whole, "asks", "fix").is_empty(), "a file's allowance for any function takes its read")
+	places.append(ViewReads.read("res://gameplay/feel/scratch.gd", 20, "other", "grid.places()"))
+	check(ViewReads.problems(places, whole, "asks", "fix")[0].contains("over the 1"), "and one more, in any function, is over it")
 	# The drawing's reads of its manager, and the manager's own by a bare name.
 	check_equal(_draw_asked("	var at: Vector2 = pm._pos[slot]"), {"shots": 1}, "the drawing reading a shot's state off its manager is a read")
 	check_equal(_draw_asked("	pm._life[slot] = 0.0"), {"writes": 1}, "and writing it a write")
@@ -448,7 +455,7 @@ func _asked(line: String, names: Dictionary[String, String]) -> Dictionary[Strin
 	for holder: String in who:
 		var asks: Array[RegExMatch] = RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.([a-z_0-9]+)\\b(?:\\[[^\\]]*\\])?(\\s*[-+*/]?=(?!=))?" % who[holder]).search_all(line)
 		asks.append_array(RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.(?:call|get)\\(&?\"([a-z_0-9]+)\"" % who[holder]).search_all(line))
-		for hit in RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.(?:call|get)\\(\\s*[^\"&)\\s]" % who[holder]).search_all(line):
+		for hit in RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.(?:call|get)\\(\\s*(?:&(?!\")|[^\"&)\\s])" % who[holder]).search_all(line):
 			# Named by a name the scan cannot read: counted as the holder's.
 			var unread: String = "grid_walls" if holder == "grid" else holder
 			here[unread] = int(here.get(unread, 0)) + 1

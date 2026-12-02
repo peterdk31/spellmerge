@@ -15,6 +15,10 @@ extends RefCounted
 ## an allowance with nothing left. A read no allowance names is a plain frame read: there are none.
 ## A moment's function must be one a view hears with (`ViewLater.hear_at`) or a helper only moments
 ## call (MOMENT_HELPERS), which `moment_problems` checks in the code.
+##
+## What no scan sees (each guard's header says its own gaps too): a member named through
+## `call_deferred`, `callv` or a `Callable` made by name, and a moments' helper called through a
+## `Callable`.
 
 ## The allowances' categories, each with what it is and why it may stay.
 const MOMENT: String = "moment"
@@ -27,6 +31,8 @@ const CATEGORIES: Dictionary[String, String] = {
 	PLACES: "the room grid's places: fixed content, laid only when no frame draws (perf plan, \"For T4-11\": the biome's laying is a hand-over point)",
 	OTHER: "what could not be moved, each with its reason (the perf plan's T4-10g lists them)",
 }
+## The function a line outside every function is read under (a member's initializer).
+const MEMBERS: String = "(members)"
 ## An allowance for every function of its file (the places: the category is what is asked, PLACES
 ## of tests/core/test_view_reads_sim.gd, wherever it is asked).
 const ANY: String = "*"
@@ -100,8 +106,9 @@ static func api_of(path: String, skip: Array[String] = []) -> PackedStringArray:
 	return names
 
 
-## The lines of `path` a guard reads: those of its functions `only` (or of every function with
-## none) that are no comment, each as [its number from 1, its function, its text].
+## The lines of `path` a guard reads: those of its functions `only` (or of every function, and its
+## members' own lines under MEMBERS, with none) that are no comment, each as [its number from 1,
+## its function, its text].
 static func lines_of(path: String, only: Array) -> Array[Array]:
 	return lines_of_text(FileAccess.get_file_as_string(path), only)
 
@@ -119,7 +126,13 @@ static func lines_of_text(text: String, only: Array) -> Array[Array]:
 			function = start.get_string(1)
 		if line.strip_edges().begins_with("#"):
 			continue
-		if function.is_empty() or (not only.is_empty() and not only.has(function)):
+		if function.is_empty():
+			# A member's own line (`var x = spells.y()`): read as the script is made, for a script
+			# read whole.
+			if only.is_empty() and not line.strip_edges().is_empty():
+				out.append([at + 1, MEMBERS, line])
+			continue
+		if not only.is_empty() and not only.has(function):
 			continue
 		out.append([at + 1, function, line])
 	return out

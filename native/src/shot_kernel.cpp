@@ -182,7 +182,7 @@ constexpr int64_t SLOT_SPAN = 512;
 constexpr int64_t STEP_THREADS_FROM = 65536;
 
 // What `hits` hands back to GDScript for the shot it stopped at (its n x 4 plus one of these).
-constexpr int64_t YIELD_WHOLE = 0; // the whole shot: its end, the bounds, a fall
+constexpr int64_t YIELD_WHOLE = 0; // the whole shot: its end, the bounds, a fall, a wait
 constexpr int64_t YIELD_FOUND = 1; // its hits (`_cand_*`, `_cand_found` of them), then what it left
 // Only Combat's answers its hits' new entries need (hit batch A5): the hit batch's `ask_target`,
 // `ask_n` of them, asked by GDScript; then `hits` again from the same shot with `merge_first`.
@@ -1718,6 +1718,7 @@ int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, cons
 			if (cut >= 0.0) {
 				// As `_hit_slot`: cut short at the wall, and tested as far whatever the budget (H2: no
 				// lost damage). Its hits and the wall's end are events: GDScript's.
+				// (`_hit_walled` hits what was found under this very condition.)
 				const bool tested = h.layers[slot] != 0 && any_targets;
 				if (tested && !h.targets_loaded) {
 					h.load_targets(m);

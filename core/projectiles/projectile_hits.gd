@@ -315,14 +315,16 @@ func _hit_slot(slot: int, delta: float, limit: Rect2) -> void:
 
 ## Whether the shot in `slot`, cut short at a wall and its hits done, meets that wall (it ends there
 ## or bounces, `_wall_end`): not one that stuck to a target this step, nor one its hits spent, nor
-## one a guarding solid shot turned or stopped (see `_hit_slot`).
+## one a guarding solid shot turned or stopped (see `_hit_slot`). Not a plain question: asked once
+## a shot, after its hits, as the guard turns or stops the shot as it answers (`_solid_guard`).
 func _meets_wall(slot: int) -> bool:
 	return _alive[slot] != 0 and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0 and not (pm._any_solid and _job_guards._solid_guard(slot))
 
 
 ## The rest of the turn of a shot the native hit pass found at a wall: it did what `_hit_slot` does
 ## up to the shot's hits (cut it short there, and searched its path that far whatever the budget,
-## `_cand_found` targets), so its hits, what its path left, and the wall are left, as there.
+## `_cand_found` targets), so its hits, what its path left, and the wall are left, as there. The
+## kernel searched under the very condition below (`tested` in `ShotKernel::hits`).
 func _hit_walled(slot: int) -> void:
 	if _layers[slot] != 0 and not _targets.is_empty():
 		_hit_found(slot)
@@ -705,6 +707,7 @@ func _grow_memory(size: int) -> void:
 
 
 ## The carrier card of the shot in `slot`: its card's (`set_carrier_card`), else by its body.
+## `_look_kernel_entries` writes the same without the call: change the two together.
 func _carrier_card_of(slot: int) -> StringName:
 	if _carrier_card_ids[slot] != &"":
 		return _carrier_card_ids[slot]

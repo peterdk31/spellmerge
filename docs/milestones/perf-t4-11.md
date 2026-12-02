@@ -11,7 +11,7 @@ A plan only. Nothing here is built. What was not verified is said where it stand
 - **The two threads meet only at the open and the close,** with the tick's thread parked. No lock is held while either works; no buffer is shared while both run.
 - **The frame draws the last closed tick:** one tick older than today (16.7 ms), always, while the thread is on. That is the price, and the owner's first question.
 - **Pacing is the engine's, as today:** the same physics steps ask for the same ticks. A tick that is late is waited for, never skipped, so the game never runs ahead of its picture and nothing is interpolated that is not today.
-- **The worth is narrow.** It wins where the tick fits a frame but the tick and the view together do not (the 4p fight: 9.0 + 11.8 ms). It wins nothing in ordinary play and little at the stress caps. Three gates say stop or go; the first is a measurement before any code.
+- **The worth is narrow.** It wins where the tick fits a frame but the tick and the view together do not (the 4p fight: 9.0 + 11.8 ms). It wins nothing in ordinary play and, by the plan's old numbers, little at the stress caps (out of date: section 6a). Three gates say stop or go; the first is a measurement before any code. **That measurement is made (2026-12-02, section 6a):** on the owner's PC, headless, the 4p fight is 3.9 + 5.2 ms, and the tick at the desktop's caps is 13.4 ms, under a frame for the first time. Read there; not decided.
 - **Fourteen steps, T4-11a to T4-11n.** None needs `native/` as planned. Two need the owner's eyes, and the first is his machine's numbers.
 
 ## 1. The model
@@ -140,27 +140,27 @@ Decided 2026-12-02: the places (59 reads) and the walls' set-up readers stay dir
 
 - **Desktop only.** The web never starts this thread: its build is threaded, but its threads are a fixed pool of workers made before the game starts (native/README.md, "How many"), and a thread asked past them never starts while the main thread waits for it. The web runs `Tick.run` on one thread with every view attached, nothing copied. That path is today's, stays the reference and the fallback, and is what every test runs unless it asks otherwise.
 - **Three modes** of the Tick (`core/sim`, a new `tick_thread.gd`): **one thread** (attached; the web, the tests, the fallback); **waited** (the steps on the thread, the main thread waiting for them: no two threads ever run at once, so it is safe from T4-11c on and is what the guard plays; a test's hook parks a step so the main thread can act while the steps are open); **threaded** (the main thread goes on).
-- **The switch is a machine setting,** as `native_threads` is: never a `SessionRules` field, since it does not change the game (the hash test is the proof) and two machines of one online game may differ. Off by default until gate 2 and the owner's playtest; until then set by a command-line argument and the settings file. Read once at start: the mode never changes in a run.
+- **The switch is a machine setting,** as `native_threads` is: never a `SessionRules` field, since it does not change the game (the hash test is the proof) and two machines of one online game may differ. Off by default until gate 2 and the owner's playtest. Set by a command-line argument, the settings file and, from the day the thread exists (T4-11j), a line of the settings menu marked experimental (the owner, 2026-12-02: "In the menu from the start"). Read once at start: the mode never changes in a run, so the menu's line takes hold at the next start and says so.
 
 ## 5. The worth of it
 
-From perf-plan.md's own tables (headless, x86, before T4 and C6 were finished; **not measured again here**):
+From perf-plan.md's own tables (headless, x86, a cloud container of 4 vCPUs, before T4 and C6 were finished). **Measured again on 2026-12-02 (T4-11a): section 6a,** on the owner's PC, where the 4p fight is S 3.9 + V 5.2 and the desktop's caps S 13.4 a tick. The table below is the old one, kept to read the plan by:
 
 | Scene | The tick S | The view V | Today | With the thread | |
 |---|---|---|---|---|---|
 | One player, no foe | 1.6 | 4.4 | 6.0 ms | 4.4 + the close | Nothing won; a tick of latency paid |
 | The 4p apart equal fight | 9.0 | 11.8 | 20.8 at one tick a frame; 25.6 by the catch-up model (39 fps) | 11.8 + the close | The case it is for |
 | The same after changes 1 to 3 (the plan's estimate) | 6.5 | 8.3 | 14.8 | 8.3 + the close | Fits already; the thread buys room for the renderer and slower machines |
-| The desktop's caps (200 foes, 6,000 shots) | 24.9 (later runs: 13 to 18 for the timed steps) | 5.5 | 103.9 at three ticks a frame | at most V less a frame | The tick alone does not fit 16.7 ms. A few percent |
+| The desktop's caps (200 foes, 6,000 shots) | 24.9 (later runs: 13 to 18 for the timed steps) | 5.5 | 103.9 at three ticks a frame | at most V less a frame | The tick alone does not fit 16.7 ms. A few percent (out of date: measured on 2026-12-02 it fits, section 6a) |
 
 - **11.8 ms is a ceiling, not a forecast.** The close stays on the main thread: the copies (0.3 ms at 50 bodies, 1.4 to 1.6 at 204, until T4-11l), `ViewLater.run` (the views' handlers of a tick's events: not measured apart), `TreeLater.run`, `show_places`. And two threads of script may slow each other (above).
 - **The price:** one tick of latency while it is on; the copies; a second way for bugs to hide.
 
 **The gates.**
 
-- **Gate 0, T4-11a, before any code of the thread:** S, V and the close's parts measured on today's main in the 4p fight, in ordinary play and at the desktop's caps, headless by the session and then by the owner on his machine with its GPU. If S + V is at or under 12 ms in the 4p fight there (a 60 Hz frame less about a quarter for the renderer; the owner may name another number), the thread has nothing to win in the case it is for: stop, and nothing else of this plan is built, unless the owner says otherwise (Q4).
+- **Gate 0, T4-11a, before any code of the thread:** S, V and the close's parts measured on today's main in the 4p fight, in ordinary play and at the desktop's caps, headless by the session and then by the owner on his machine with its GPU. The number to read them by is S + V at or under 12 ms in the 4p fight (a 60 Hz frame less about a quarter for the renderer; the owner may name another). **It decides nothing by itself** (the owner, 2026-12-02, Q4: "Lets discuss this if it happens"): the numbers are in section 6a, they are discussed with him, and nothing else of this plan is built before his word.
 - **Gate 1, after T4-11i (the cost):** every view detached on one thread. The whole suite green that way; the per-tick hash equal; the drawn frames' hash trace equal; the close's cost within what T4-10 measured (1.6 ms at 204 bodies) and no pass of the frame slower beyond the spread.
-- **Gate 2, after T4-11k (the win):** the 4p fight with the switch on and off, alternating, three runs each, headless and on the owner's machine. Go if the frame's mean and p95 fall by 20% or 3 ms (Q3), the hash is equal every tick, ordinary play is no slower than 0.3 ms a frame, and the error log is empty. Else no-go.
+- **Gate 2, after T4-11k (the win):** the 4p fight with the switch on and off, alternating, three runs each, headless and on the owner's machine. Go if the frame's mean and p95 fall by 20% or 3 ms (decided, Q3), the hash is equal every tick, ordinary play is no slower than 0.3 ms a frame, and the error log is empty. Else no-go.
 - **Kept on a no-go at gate 1 or 2** (what is built by then, each worth having with no thread): the Tick in three parts, the waited mode and its guard (a step calls nothing of the main thread's), the listeners' guard, the flags by thread, the statics named, the moments' rule, the laying's check, the void's grid, the detached mode as a test of the views. The threaded mode, if built, stays off or is taken out in one PR.
 
 ## 6. The steps
@@ -169,9 +169,10 @@ One PR a step, each from the latest main, each leaving every test green on one t
 
 1. **T4-11a, gate 0: today's numbers.** *The owner's run.*
    - Goal: no game code. S (the tick's steps), V (the frame's view work) and the close's parts apart (the hand-overs, `ViewLater.run`, `TreeLater.run`, `show_places`) measured on today's main in "4p apart equal" and "1p near" (`tests/benchmark/play_frames.gd --only="1p near,4p apart equal"`, bench/benchmark.gd's labels) and at the desktop's caps (the stress benchmark, `--only=desktop`), headless, alternating, three runs. If the close's parts are not timed apart, the PR adds that timing to the benchmark alone (`Tick.profile_steps` is the pattern).
-   - Not to touch: anything but `bench/`, `tests/benchmark/` and this file's section 5.
-   - Proof: the numbers written into section 5 beside the old ones. **Then stop and ask:** the session's numbers are headless; the owner runs the same two scenarios on his machine with its GPU, and Q4 is answered before T4-11b starts.
-   - Leaves: go or stop (Q4). On a stop nothing else is built.
+   - Not to touch: anything but `bench/`, `tests/benchmark/` and this file.
+   - **Measured 2026-12-02: section 6a** (the tables, the tick's and the view's top costs, gate 0 read and not decided, the other levers). The plain benchmarks and a patch kept out of the tree were enough: the PR adds no timing, and mends the hub storm's start where the hub loads over frames (`tests/benchmark/hub_storm_runner.gd`).
+   - Proof: the numbers written beside the old ones (section 6a; section 5 points there). **Then stop and ask:** the session's numbers are headless; the owner runs the same two scenarios on his machine with its GPU, and Q4 is answered before T4-11b starts.
+   - Leaves: the numbers, for the owner's word (Q4). Nothing else is built before it.
 2. **T4-11b, the Tick in three parts.**
    - Goal: `Tick.run` cut into `open`, `steps` and `close` as section 2's table says, called in order on the caller's thread: no behaviour changed. Which areas step is a list worked out by the main thread (at the open; again after an `on_main`'s work), so the steps' loop reads no tree pause and no `process_mode`.
    - Start: `core/sim/tick.gd` (`run`, `_run_steps`, `step_physics`, `_show_stop`), `core/sim/sim_area.gd` (`is_stepped`), `core/sim/tree_later.gd` (`on_main`).
@@ -215,10 +216,10 @@ One PR a step, each from the latest main, each leaving every test green on one t
    - Proof: `test_room_grid_view.gd` (the new grid against the wall grid cell by cell through every writer; a door shut leaves it as it was); the detached games' drawn frames' hash trace equal to the attached ones'; gate 1's numbers (`looks_cost.gd --detached`, `spells_view_cost.gd --detached`, the stress benchmark detached).
    - Risk: low. Leaves: every line of "For T4-11" answered but the copies' cost.
 10. **T4-11j, the threaded mode, behind the switch.**
-    - Goal: section 2's `step_physics`, desktop only, off by default: the machine setting (a command-line argument and the settings file), read once at start; the thread started before any view is detached, and one thread kept for the session if it will not start; the Tick's `_exit_tree` (new) ends the thread through the one wait.
-    - Start: `core/sim/tick_thread.gd`, `core/sim/tick.gd`, `core/settings` (a machine setting, beside `mote_density.gd`; `native_threads` is the manager's member), `tests/smoke/four_bot_runner.gd`.
-    - Proof: the four-bot smoke run threaded with an empty error log and T4-11f's check silent; a test that quits while the steps are open and while an `on_main` is asked; the recorded games threaded, hash equal every tick.
-    - Risk: high. The first PR in which two threads run at once. Leaves: a build the owner can switch.
+    - Goal: section 2's `step_physics`, desktop only, off by default: the machine setting (a command-line argument, the settings file and one line of the settings menu, "Simulation thread (experimental): On / Off", shown on the desktop alone and taking hold at the next start: the owner, 2026-12-02, Q5), read once at start; the thread started before any view is detached, and one thread kept for the session if it will not start; the Tick's `_exit_tree` (new) ends the thread through the one wait.
+    - Start: `core/sim/tick_thread.gd`, `core/sim/tick.gd`, `core/settings` (a machine setting, beside `mote_density.gd`; `native_threads` is the manager's member), the settings menu's lines of the machine's settings under `hud/menus/` (its README), `tests/smoke/four_bot_runner.gd`.
+    - Proof: the four-bot smoke run threaded with an empty error log and T4-11f's check silent; a test that quits while the steps are open and while an `on_main` is asked; the recorded games threaded, hash equal every tick; the menu's line (it writes the setting, is not shown on the web, and changes nothing in the run it is set in).
+    - Risk: high. The first PR in which two threads run at once. Leaves: a build the owner can switch from its menu.
 11. **T4-11k, the overlap shaken; gate 2.** *The owner's eyes.*
     - Goal: a test that plays the recorded games threaded many times over and compares the hash every tick with one thread, the main thread made to work or sleep by chance between its sync points (its own dice: view code) so the threads overlap differently each time; any engine error or check fails it. Gate 2 measured.
     - Proof: the test; gate 2's numbers headless; **then stop and ask:** the owner plays with the switch on and off and runs the two scenarios on his machine (Q1, Q3).
@@ -234,18 +235,200 @@ One PR a step, each from the latest main, each leaving every test green on one t
     - Proof: the measurements; the online pair's hashes.
     - Risk: middle. What changes here a player feels. Leaves: the default decided (Q2).
 14. **T4-11n, the guards' gaps, the docs, the default.**
-    - Goal: the guards' four open gaps (a holder handed on whole under a name with no type, a body held as a plain `Node`, a holder in a container, a helper called through a `Callable`): closed, or named with why they cannot be; the READMEs (`core/sim/README.md` "The tick's thread", `core/README.md`, `gameplay/actor/README.md`, AGENTS.md's "One clock" line); the switch in the settings menu if Q5 says so; on by default on the desktop on the owner's go.
+    - Goal: the guards' four open gaps (a holder handed on whole under a name with no type, a body held as a plain `Node`, a holder in a container, a helper called through a `Callable`): closed, or named with why they cannot be; the READMEs (`core/sim/README.md` "The tick's thread", `core/README.md`, `gameplay/actor/README.md`, AGENTS.md's "One clock" line); the menu's line loses its "experimental" (it is there since T4-11j, Q5); on by default on desktops with four cores or more on the owner's go, Off in the settings the fallback (Q2).
     - Proof: the guards' mutation checks. **The owner's to do** (`ci/` is his): the daily builds' smoke runs threaded on Linux and Windows.
     - Risk: low. Leaves: change 4 done.
 
 | Step | `native/` | The owner's eyes |
 |---|---|---|
 | T4-11a | no | his machine's numbers, and Q4 |
-| T4-11b to T4-11j | no (T4-11g stops and says so if it finds it must) | no |
+| T4-11b to T4-11i | no (T4-11g stops and says so if it finds it must) | no |
+| T4-11j | no | no (the menu's line, marked experimental: Q5) |
 | T4-11k | no | **yes** (the switch on: stutter, input lag) |
 | T4-11l | no as planned; yes only if measured and needed | no |
 | T4-11m | no | **yes** |
-| T4-11n | no | no (the menu's line, if Q5) |
+| T4-11n | no | no (the default, on his go: Q2) |
+
+## 6a. T4-11a, gate 0: measured 2026-12-02
+
+Main 42ec3e89 (after T4-10g and the plan's PR). No code of the thread and no game code: the benchmarks as they are, a timing patch kept out of the tree for the parts no benchmark times (as perf-plan.md's section timers were), and four runs of the owner's GPU harness. **Gate 0 is read here, not decided** (Q4: "Lets discuss this if it happens").
+
+### How
+
+- **The machine is not the plan's.** Section 5's old numbers are from a cloud container of 4 vCPUs (perf-plan.md, "How this was measured"). These are from the owner's PC under WSL2: 24 cores, Godot 4.7.2, the committed native module. So old against new mixes a faster machine with the perf plan's changes; no old commit was measured again here to tell them apart.
+- **Headless, not under `xvfb-run`:** this machine has no `xvfb-run`, and a window on WSLg would be the slow windowed run the owner ruled out. `--headless` plays the same frames and runs every script, but draws nothing. **Not in any headless number below:** the renderer and the GPU; what hangs on `RenderingServer.frame_pre_draw`, which a headless frame never sends (the spell light's fill, its readers and its whole pre-draw, which read 0.000 in every run; the spawn looks' cut; the texture uploads); the floor's bake (off headless). perf-plan.md had the light's pre-draw at 1.87 ms in the 4p fight on the old machine after F2c.
+- **The scenes:** `tests/benchmark/play_frames.gd -- --only="1p near,4p apart equal"` (the fixed clock: one tick a drawn frame, 600 frames measured) and `tests/benchmark/stress.gd -- --only=desktop` (the real clock, 200 foes, 6,000 shots, one room, one view), three plain runs each, one after the other. Then with `--profile` (the tree profile, which changes the order nodes process in: only the split by script is taken from it) three runs of the play scenes and two of the stress, one of them with `--profile-signals`; and three runs each with the timing patch (two tabled, the third said where it fell).
+- **The timing patch** (never committed; 87 lines in `tick.gd`, `actor.gd`, `brain.gd`, `spectacle.gd` and `bench/stress_runner.gd`): a clock round the Tick's open and each part of its close, round a body's step and its parts, the brain's parts, the spectacle's parts and the looks pass. Its timers add to what they time (the 4p tick read 4.20 ms with it against 3.90 without), so its numbers are shares, shown as measured and marked "(patch)".
+- **Load:** before every run `ps` showed no other Godot; IntelliJ IDEA at about 28% of one core throughout, two other Claude sessions idle (1 to 3%); load average 0.2 to 1.0 through the headless runs.
+- **S** is the sum of the Tick's steps (`Tick.step_profile`, the "tick parts" line): the steps' loop alone. **The open** (`frames.tick`) and **the close** (the hand-overs, `ViewLater.run`, `TreeLater.run`, `show_places`) are outside that timer and are given apart. **V** is the frame's own script work: Feel's step, the bodies' looks (`Tick._process`), the shots' drawing (`ProjectileManager._process`), the HUD's panels and the small rest; the benchmark's own runner is left out of it.
+
+### The scenes: S, V, the close, the frame (ms; headless; three runs, lowest to highest)
+
+| | 1p near (no foe) | 4p apart equal (48 foes, 4 views) | The desktop's caps (200 foes, 6,000 shots) |
+|---|---|---|---|
+| Ticks a drawn frame | 1 (fixed clock) | 1 (fixed clock) | 3.00 (the real clock, at its cap of 3) |
+| **S, the tick's steps, a tick** | **0.83** (0.79 to 0.86) | **3.90** (3.80 to 3.98) | **13.39** (13.32 to 13.43) |
+| The open (`frames.tick`), a tick (patch) | 0.08 | 0.59, 0.63 | 0.57, 0.64 |
+| **The close, a tick (patch; a third run: 0.05, 0.33, 0.74)** | **0.06** | **0.31, 0.32** | **0.64, 0.79** |
+| of it: the areas' hand-overs (`hand_views`) | 0.007 | 0.015, 0.018 | 0.11, 0.14 |
+| of it: the body rows and the table's view (attached today: no copy) | 0.002 | 0.002 | 0.002, 0.003 |
+| of it: `ViewLater.run` | 0.012 | 0.21, 0.22 | 0.34, 0.43 |
+| of it: `TreeLater.run` | 0.001 | 0.003 | 0.002, 0.003 |
+| of it: `show_places` | 0.034 | 0.080, 0.079 | 0.19, 0.22 |
+| Feel's step, a frame | 1.58 (1.58 to 1.59) | 3.91 (3.82 to 4.01) | 7.1, 7.3 (the two `--profile` runs) |
+| The bodies' looks, a frame (`--profile`) | 0.11 (0.11 to 0.12) | 0.54 (0.47 to 0.58) | 1.94, 2.02 |
+| The shots' drawing, a frame (`--profile`) | 0.01 | 0.43 (0.40 to 0.45) | 1.64, 1.84 |
+| The HUD's panels, a frame (`--profile`) | 0.14 (0.13 to 0.16) | 0.25 (0.22 to 0.27) | 0.29, 0.31 |
+| The rest (audio, doors, props, coins, nodes not scanned) | 0.07 | 0.09 | 0.09 |
+| **V, the view's scripts, a frame** | **1.9** | **5.2** | **about 11.2** (process scripts 11.65 to 11.95, less the runner's 0.55 to 0.65) |
+| **S + V** | **2.8** | **9.1** | at 3 ticks a frame: 3 × 13.4 + 11.2 = 51.4 |
+| **The frame, mean** | 6.89 (6.88 to 6.89): a floor, see below | **10.33** (10.05 to 10.57) | **60.1** (59.82 to 60.61) |
+| **The frame, p95** | 8.14 (7.92 to 8.31) | **13.45** (12.71 to 14.24) | **70.7** (69.82 to 71.43) |
+| Scripts a frame (the probe's "process scripts"; with the fixed clock the tick is in it) | 3.03 (2.96 to 3.07) | 10.01 (9.74 to 10.24) | 11.79 process, and 15.85 (15.68 to 16.06) a physics step, three a frame |
+
+Reading the table:
+
+- **The 4p fight's frame adds up:** S 3.90 + the open 0.6 + the close 0.3 + V 5.2 + the benchmark's runner 0.27 + the engine's own 0.33 = 10.6, against 10.33 measured (the parts come from runs with timers on).
+- **The 1p frame's 6.9 ms is a floor, not work:** its scripts are 3.0 ms and 3.7 to 3.9 ms a frame pass outside any script with nothing drawn, the same in every run (consistent with the engine's frame delay of 6,900 us, its low-processor sleep's default; not looked into). The 4p frame has only 0.33 ms outside scripts: it is script time. Read ordinary play by its S and V, not its frame.
+- **The open is mostly the benchmark's bots,** believed: 0.08 ms with one seat, 0.6 with four seats played by bots through virtual devices, and it is the same 0.6 at the desktop's caps. Not told apart from the frames service's own work (frames built, recorded, commands applied).
+- **The close is `ViewLater.run` and `show_places` today.** The views are attached on main, so the copies cost nothing yet. Detached (T4-11h on) they are measured by `tests/benchmark/looks_cost.gd -- --detached` on this machine: **0.34 ms a tick at 54 bodies, 1.17 at 208** (`Actor.write_views` and `Actors.hand_view`; one run each; the spells', the hits' and the shots' copies not timed here). At about 6 us a body that is about 0.6 ms for the 4p fight's 103 bodies (the benchmark's count of bodies in the state; 64 of them step a tick), so the close would be about 0.9 ms there and about 1.9 at the desktop's caps **(estimate: a sum of two measurements)**.
+- **At the desktop's caps a physics step is 15.7 to 16.1 ms** (the tick's steps 13.4, its open and close 1.3, the benchmark's top-up of the shots 1.0), three a frame, and V is 11.2: 60 ms a frame, 17 a second. The game is at the cap of 3 ticks a frame: it runs behind real time.
+- **The worst frames of the 4p fight** were 15.3 to 23.1 ms, their ticks 3.2 to 7.3 ms (each run's five worst).
+
+### The tick's top costs (ms a tick)
+
+By `Tick.STEPS` (the "tick parts" line; three plain runs, lowest to highest):
+
+| Step | 1p near | 4p apart equal | The desktop's caps |
+|---|---|---|---|
+| **bodies** (every actor's step and move, in id order) | 0.23 to 0.25 | **2.25 to 2.37** (59%) | **6.96 to 6.98** (52%) |
+| **Projectiles** | 0.10 to 0.12 | **0.47 to 0.48** (12%) | **4.65 to 4.76** (35%) |
+| of it: the hit pass (of that, the native kernel) | 0.02 to 0.03 (0.000) | 0.37 to 0.38 (0.007) | 4.47 to 4.59 (1.08 to 1.09) |
+| of it: the targets' refresh | 0.06 to 0.07 | 0.08 | 0.13 |
+| Spells | 0.06 to 0.07 | 0.34 to 0.35 | 0.60 to 0.62 |
+| Cover | 0.08 to 0.09 | 0.30 to 0.32 | 0.51 to 0.53 |
+| Flow | 0.22 | 0.26 to 0.27 | 0.25 to 0.26 |
+| Combat | 0.04 | 0.11 to 0.12 | 0.21 to 0.22 |
+| Rewards, Items, Entities, Coop | 0.05 | 0.07 | 0.09 |
+
+Inside the bodies (patch: shares; two runs each, and a third within 0.02 ms of them in the 4p fight and inside their range at the caps; 64 bodies stepped a tick in the 4p fight, 203 to 204 at the caps):
+
+| Part | 4p apart equal | The desktop's caps | What it is |
+|---|---|---|---|
+| **the controller's think** | **0.89, 0.90** | **3.13, 3.43** | GDScript. Order-bound. Simulation |
+| of it: perceive (the staffs read, the ground and the line of fire, threats, harm) | 0.39, 0.39 (2.4 a tick: about 160 us each) | 1.23, 1.36 (10.1 a tick: about 125 us each) | GDScript, mostly calls into other areas (the room grid's long rays are native already; whether the manager's `threat` is was not checked) |
+| of it: decide | 0.17 | 0.42, 0.46 | GDScript |
+| of it: steer off harm | 0.13, 0.14 | 0.50, 0.53 | GDScript, every think |
+| of it: chase | 0.08 | 0.39, 0.45 | GDScript |
+| of it: track the target | 0.06, 0.07 | 0.16 | GDScript |
+| **the caster's step** (`Caster.step`: Spells' runtime for its staffs) | **0.49, 0.50** | **1.34, 1.45** | GDScript. Order-bound. Simulation |
+| **the move** (`Actor.move`: the walk, the room, touches) | **0.54** | **1.09, 1.17** | The walk is native (`BodyKernel`); the rest GDScript. A body alone in shape, but order-bound in the game (perf-plan.md, C2: moving every body after all the steps changes the hash from tick 1) |
+| the Mover's step | 0.21 | 0.62, 0.65 | GDScript |
+| the rest of the step (health, hurtbox, inventory, holds, phases) | 0.29, 0.30 | 0.83, 0.94 | GDScript |
+
+Inside the hit pass at the desktop's caps (4.5 ms): the kernel 1.08 (native, `ShotKernel`); the hit events' listeners about 0.8 ms a tick (`--profile-signals`, one run: the four named here 2.4 ms a frame at three ticks, 2.8 with every listener and the benchmark's own, the proxies' own cost in it: `ViewLater.relay` of `projectile_impact` 1.42 for 1,445 calls a frame, `SpellHits._on_hit` 0.32, Combat's two 0.49, `SpellHits._on_expired` 0.16); the rest, about 2.5 ms, is the pass's own GDScript round the kernel (129 to 135 hand-backs a tick: the times the kernel stops and hands a shot back to GDScript for work it cannot do; 260 shots a tick whose hits it merges into 90 to 98 merged hits it opens). All of it simulation and order-bound: the events are sent in the shots' order. In the 4p fight the hit pass is 0.37 ms for 37 shots alive and 1.5 hits a tick: the listeners and what a hit starts, not a loop.
+
+What the tick's table says:
+
+- **No single loop holds the tick.** In the 4p fight the dearest function is the brain's perceive at 0.39 ms, a tenth of S; the next (the caster's step, the move) are spread over 64 bodies at 8 us each.
+- **Every top cost of the tick is simulation, order-bound and GDScript** but the two kernels already there (the walk, the shots' common and hit kernel). None is data-parallel as the game is written: a body reads the bodies stepped before it.
+- **The shot storm is the one place a loop is dear:** the hit pass's GDScript round its kernel, 2.5 ms a tick at 6,000 shots, and its listeners' 0.8.
+
+### The view's top costs (ms a drawn frame; headless: scripts only)
+
+Feel's step by part (`Feel.profile_parts`; the 4p fight three plain runs; the caps one run with the patch, at three ticks a frame):
+
+| Part | 1p near | 4p apart equal | The desktop's caps |
+|---|---|---|---|
+| **spectacle** (motes, marks, light, shadows, mists) | 0.61 | **1.70 to 1.76** | 1.81 |
+| **hits, damage and deaths** (the ticks' hit rows read: `FeelHits`) | 0.02 | 0.24 to 0.25 | **3.74** |
+| cover | 0.34 to 0.35 | 0.47 to 0.50 | 0.42 |
+| rooms and sound | 0.26 | 0.42 to 0.44 | 0.43 |
+| camera and split | 0.14 to 0.16 | 0.35 to 0.37 | 0.16 |
+| markers, flashes and beams | 0.09 | 0.34 to 0.36 | 0.45 |
+| carriers, statuses, falls, spawns | 0.11 | 0.22 to 0.23 | 0.47 |
+| labels and numbers | 0.01 | 0.08 to 0.09 | 0.19 |
+
+Inside the spectacle, and the looks pass (patch: shares; two runs; a third gave the shadows 0.34 in the 4p fight and 0.98 at the caps, the looks' loop 0.44 and 1.95, the rest inside the two):
+
+| Part | 4p apart equal | The desktop's caps | What it is |
+|---|---|---|---|
+| the mists (each room's parting near a view) | 0.53, 0.54 | 0.06, 0.08 | Native already (`MoteKernel`, a room a thread); what is left is the hand-over in GDScript. Drawing only |
+| the shadows (`body_shadows.gd`, `step_in`) | 0.33, 0.60 | 0.86, 0.98 | GDScript (no kernel named in it). A body alone. Drawing only |
+| the motes given off (sources, air, kinds' air, the void) | 0.28, 0.29 | 0.15, 0.16 | GDScript (no kernel named in `source_motes.gd` or `air_motes.gd`) asking the pool, whose births are native. Drawing only |
+| the light's cues, carried lights, blockers, spot stirs | 0.21, 0.34 | 0.21, 0.22 | GDScript; the blockers call a kernel (`light_blockers.gd`). Drawing only |
+| the mote pools' step (the upload) | 0.11, 0.12 | 0.12 | Native kernel and the engine's upload |
+| trails, streams, jets | 0.11 | 0.14, 0.15 | The births native (`MoteKernel`) |
+| the floor marks | 0.08 | 0.06 | GDScript |
+| **the looks pass** (`Actor.step_all_looks`): the loop of `look.step` | **0.41, 0.43** (30 bodies due a frame: 14 us each) | **1.78, 1.89** (190 due: 9.6 us each) | GDScript, node by node (`body_looks.cpp` holds `looks_due` and `pose_looks` alone). A body alone. Drawing only |
+| the looks pass: which are due (`BodyKernel.looks_due`), the poses | 0.05 | 0.11, 0.14 | Native already |
+
+The others, not opened further: **the shots' drawing** (0.40 in the 4p fight, 1.64 to 1.84 at 6,000 shots: `ProjectileDraw.update_draw`, its writes native where no shot is solid; drawing only, a row alone); **the HUD's panels** (0.22 to 0.31, GDScript, drawing only); **Feel's cover** (0.47 to 0.50, GDScript, drawing only).
+
+What the view's table says:
+
+- **In the 4p fight the view is spread as thinly as the tick:** the spectacle is a third of it, and inside the spectacle nothing is above 0.6 ms.
+- **At the desktop's caps one loop is dear:** Feel's read of the ticks' hit rows, 3.7 ms a frame for about 1,450 impacts (three ticks' worth: at one tick a frame it would be about a third, **estimate**). GDScript, drawing only, a row alone in shape but for the frame's caps (flashes, sounds), which are counted in order.
+- **Nothing of the view is simulation:** none of it would have to mirror to the bit or use `DMath`.
+
+### The harness (the web build on the real GPU)
+
+`~/spellmerge-gpu-harness/webstorm.sh` and its `wingpu.sh`: the "Web Test" export in a Windows Chrome with vsync off. **Four runs in all, the cap; no round was repeated.** What they are and are not:
+
+- **They measure the web build:** WASM, the Compatibility renderer through WebGL, the browser's own frame. T4-11's thread is the desktop's alone (section 4). The harness shows the renderer's and the browser's share of a frame on the owner's GPU and how a frame splits there, not the desktop's milliseconds.
+- **It cannot run the "4p apart equal" fight.** `webstorm.sh` runs `--storm` alone (one wizard in the hub). `wingpu.sh` takes any page argument the main menu knows, and `--stress` is one, so runs 3 and 4 played the stress fight at the web's caps (four players, 100 foes, 1,000 shots, one room, one view) through `wingpu.sh` under the same lock. The split screen was not measured on a GPU.
+- **A desktop run on the real GPU is not supported by the harness** (its `wingpu.sh` serves a web build to Chrome; the windowed d3d12 run under WSLg is the one it replaced). It would take a Windows export copied to the Windows side, started there with `-- --benchmark --only="4p apart equal"`, and its `benchmark.txt` read back: the shipped benchmark's own way, the owner's to run (below).
+
+| Run | What | Frame mean, p95 | Ticks a frame | A physics step's scripts | Process scripts a frame | The rest of the frame (renderer, browser) |
+|---|---|---|---|---|---|---|
+| 1 | `--storm --seconds=10` | failed at its start: "the hub's rack has no frostfire_cascade" | | | | |
+| 2 | `--storm --seconds=10` (cap 1,000), after the fix below | 11.26, 26.15 | 0.65 | 5.94 | 4.13 | 3.29 (renderer CPU 0.47; 95 draw calls at the peak) |
+| 3 | `--stress --only=web` | 69.00, 83.92 | 3.00 | 14.55 (S: 11.63) | 17.25 | 8.08 (renderer CPU 1.19; 490 draw calls at the peak) |
+| 4 | `--stress --only=web --profile` | 69.72 (the profile's), 85.21 | 3.02 | 14.69 (the Tick 14.05, S: 11.53) | 17.58: Feel 12.62, the looks 2.01, the shots' drawing 1.25, the runner 0.77, the HUD 0.45, audio 0.30 | 7.87 |
+
+- **Run 1 found a fault of the benchmark, fixed in this PR** (`tests/benchmark/hub_storm_runner.gd`, one wait of a tick): where the hub loads over frames (the web export, a window), the runner looked for the rack's staff when the room was entered, and Flow lays a room's items just after (`room_items_placed` follows `room_entered`). Headless the hub loads at once and the run passed, so no test saw it. Found again and the fix checked in a headless Chromium on this machine (`smbot.websmoke`, no window); `--stress --only=web` was tried there first too.
+- **The web's 4p stress frame is 69 ms: three ticks of 14.6 ms, 17.3 ms of view scripts, 8 ms of renderer and browser.** The same scene's tick headless on x86 here is 6.46 ms (one run): the WASM tick costs 1.8 times as much.
+- **The renderer's and the browser's share is 3.3 ms a frame in the storm and 8 ms in the 4p stress fight** on the owner's GPU through WebGL. That is the part no headless number has, and on the web's renderer, not the desktop's.
+- The load average was 4.9 falling to 2.3 as run 2 started (the headless Chromium checks just before it) and 0.8 at run 4.
+
+### Gate 0, read (not decided)
+
+- **Headless on this machine, S + V in the 4p fight is 9.1 ms: under 12, by 2.9.** S 3.90 (3.80 to 3.98) and V 5.2; with the open and the close 10.0; the frame as measured 10.33 mean and 13.45 p95, with the benchmark's runner in it. The plan's gate (section 5) says "at or under 12 ms in the 4p fight there", which these numbers meet. The gate's premise (that under 12 ms the thread has nothing to win) is another matter: the ceiling below is what the numbers give, and what to make of the two is the owner's (Q4).
+- **What that number lacks:** the light's pre-draw (1.87 ms on the old machine; not run headless), the renderer and the GPU (the harness has them only for the web: 8 ms a frame in a 4p fight of one view), and the owner's own run of the shipped benchmark on Windows, which the plan asks for and no session can make.
+- **What it mixes:** this machine is not the one the plan's 9.0 + 11.8 came from. On the same scene the old machine gave S 8.99 and Feel 8.93; this one gives 3.90 and 3.91.
+- **The most a thread could win by these numbers** (the frame as about max(S, V) + the open + the close, in place of S + V + the open + the close):
+  - **the 4p fight: 3.9 ms a frame,** the whole of S, since V is the larger: the scripts' 10.0 ms to 6.1, the frame's 10.3 to about 6.4 (38%). Less the copies (about 0.6 ms at the fight's 103 bodies, estimated from the 6 us a body measured), less whatever two threads of script cost each other (not measured in the game), and none of it off the renderer's part. Gate 2's bar is 20% or 3 ms on the owner's machine with its GPU;
+  - **1p near: 0.8 ms at most** (S), for a tick of latency: nothing, as the plan said;
+  - **the desktop's caps: here the plan's line is out of date.** It had the tick at 24.9 ms, which does not fit a 60 Hz frame alone. Today a tick is 14.7 ms on the mean **(estimate: S 13.4 + the open 0.6 + the close 0.7, which run one after the other)**, and about 15.9 with the body rows' copies (1.17 ms measured at 208 bodies): under 16.7 by about 0.8 ms, before whatever two threads of script cost each other. By the catch-up model a tick that fits on its own thread runs once a frame, so the frame could fall from 60 ms toward 16.7 **(estimate: a model)**. The margin is thin and is the mean's alone: a physics step's worst was 25 to 29 ms in these runs (the benchmark's top-up in it), so some ticks would not fit.
+- **The harness's reading:** on the web, where no thread can be, the 4p stress frame is 69 ms at three ticks a frame, and the view's scripts (17.3 ms) alone are past a 60 Hz frame. It says nothing for or against the desktop's thread but this: the renderer's part is real (8 ms there) and is the main thread's with or without the thread.
+- **The owner's run still owed** (the plan's "his machine's numbers"): `Spellmerge.exe -- --benchmark --only="1p near,4p apart equal"` on Windows, whose table gives the frame's mean and p95, the simulation's ms and Feel's step with the real renderer.
+
+### Other levers the numbers point at (no latency cost)
+
+Each is a loop moved to a native kernel or an existing kernel widened. The first column is measured; the win is an **estimate** every time, and none was tried.
+
+| The cost (measured: 4p fight; desktop's caps) | What it is | What moving it would take | The win (estimate) |
+|---|---|---|---|
+| The hit pass's GDScript round its kernel (0.36 a tick; about 2.5 a tick, and 0.8 in its listeners) | Simulation, order-bound: must mirror to the bit, events in the shots' order | Widening `ShotKernel`: more of a hand-back's work done in the kernel before GDScript is called (the wall cut, the merge), the three libraries rebuilt. The listeners stay GDScript | 4p: nothing to speak of. Caps: 1 to 1.5 ms a tick if a hand-back's cost halves |
+| Feel's read of the hit rows (0.25 a frame; 3.7 a frame at three ticks) | Drawing only; a row alone but for the frame's caps | A kernel that folds a frame's rows by kind and cell before GDScript plays them (`MoteKernel` is the pattern; `feel_loops.cpp` is there). No mirror to the bit | 4p: 0.1. Caps: 1.5 to 2.5 ms a frame |
+| The looks pass's loop (0.41 a frame; 1.8 a frame) | Drawing only; a body alone; sets view-only nodes | Allowed since 2026-11-28 (native/README.md, "Looks set by a kernel"), not done for this loop yet: `look.step` of the common looks set by a kernel, on the calling thread | 4p: 0.2. Caps: 0.9, if half the loop moves |
+| The shadows (0.33 to 0.60 a frame; 0.9 a frame) | Drawing only; a body and a light alone | A kernel for `body_shadows.gd`'s `step_in` rows (data-parallel: `jobs::for_spans` would fit) | 4p: 0.2 to 0.4. Caps: 0.5 |
+| The brain's perceive (0.39 a tick; 1.2 to 1.4 a tick) | Simulation, order-bound, `DMath`; mostly calls into areas whose loops are native already | Little to move: perf-plan.md's C3 found the same and won about 0.01 ms. A cheaper perceive is a rule's change (think less often: Q4 of perf-plan.md, the owner's), not a kernel | 4p: at most 0.2. Caps: at most 0.6. Doubtful |
+| The caster's step (0.49 a tick; 1.3 to 1.45 a tick) | Simulation, order-bound | Not a kernel: an early out in GDScript for a body with no cast in hand (6.5 us a body at the caps, most of them idle) | 4p: 0.1 to 0.2. Caps: 0.5 |
+| The mists (0.53 a frame; 0.07) | Native and threaded already | What is left is the hand-over each room, in GDScript | 4p: 0.2 |
+
+- **Together, in the 4p fight: about 1 ms of the 9.1** **(estimate)**: the fight has no dear loop to move, in the tick or in the view. The thread's ceiling there is 3.9 ms.
+- **Together, at the desktop's caps: 4 to 6 ms a frame at three ticks a frame** **(estimate)**, most of it in the two hit loops (the tick's hand-backs and Feel's read of the rows).
+- **Not a lever:** lowering the shot step's thread threshold (`STEP_THREADS_FROM`, 65,536, `native/src/shot_kernel.cpp`). native/README.md ("Threads") measured the threaded step slower below it: 0.008 ms alone against 0.030 at 1,000 shots.
+
+### What was not measured, and why
+
+- The frame with a renderer on the desktop (no `xvfb-run` here; no desktop run in the harness): the light's pre-draw, the uploads, the GPU.
+- The "4p apart equal" fight on a GPU (the harness has no such mode; none was built).
+- The old numbers again on this machine (no old commit was run).
+- Inside Spells', Cover's and Flow's steps (0.26 to 0.35 ms each in the 4p fight: below the three dearest).
+- The spells', hits' and shots' copies detached; two threads of script in the game.
+- The open's split between the frames service and the benchmark's bots.
 
 ## 7. Risks, ranked
 
@@ -300,22 +483,19 @@ One PR a step, each from the latest main, each leaving every test green on one t
 - Where `InfusionTable.publish` is called from; that every caller of the grid's laying functions is on the main thread already; the manager's `set_walls` and `set_holes`.
 - Whether a kernel object keeps scratch that a step and the frame's draw both use.
 - Whether connecting a signal on one thread is safe while another reads its connections.
-- Every number in section 5 is perf-plan.md's, taken before T4 and C6 were finished; none was measured again. The cost of `ViewLater.run`, `TreeLater.run` and `show_places` apart is not known.
+- Every number in section 5's table is perf-plan.md's, taken before T4 and C6 were finished. T4-11a measured the scenes again and the close's parts apart (section 6a, 2026-12-02): headless, on another machine than the old numbers', with no renderer. What that left out is listed there.
 - The two-thread GDScript timing is four runs of one small loop, not the game.
 - What `net/` loses when `ticked` is sent at the close.
 - Whether the native pool can be made early from GDScript without a native change; what of the tree is gone when an autoload's `_exit_tree` runs; how a piece laid during play reaches `BiomeWorld._lay_now`.
 - The reviewer of this plan did not check the table of Godot's answers; it is this session's probe alone.
 
-## Open questions for the owner
+## Decided by the owner (2026-12-02)
 
-**Q1. One tick of added latency while the thread is on.** With the thread on, the picture shows the tick before the one being computed: a press shows one tick (16.7 ms) later than today, always. Recommended: accept it as a constant, and judge it by playing with the switch at T4-11k. The other way is to wait for a tick that is short (ordinary play) and overlap only when it is long (big fights): no latency when the game is light, but the latency then jumps as a fight grows, which is felt as a hitch. Not recommended; it can be tried in T4-11m if the constant is felt, as can a close at each drawn frame's start for displays faster than 60 Hz.
+The plan's six questions, answered by the owner in the question selector on 2026-12-02. His words where he gave any.
 
-**Q2. Who gets the thread by default.** Recommended: off for everyone until gate 2 and your playtest; then on for every desktop machine with four cores or more, with Off in the settings as the fallback. The other way is on only when it is needed (four players, or a machine whose frames run slow): it spares light games the latency, but the mode cannot change within a run, so it would be decided as a run starts, by a guess.
-
-**Q3. The go or no-go number at gate 2.** Recommended: go on only if the 4p fight's frame (mean and p95) falls by at least 20% or 3 ms on your machine with its GPU, with ordinary play no slower. Below that the thread is not worth its latency and its risk, and the work stops with the guards kept and the switch off.
-
-**Q4. Stop at gate 0 if the fight already fits.** The plan's numbers are from before change 2 and the rest of change 4 were finished. If the 4p fight's tick and view together are at or under 12 ms on your machine today, the thread has nothing to win in the case it is for. Recommended: then stop after T4-11a (a measurement, no code of the thread) and put the time elsewhere (change 5, the web). The other way is to go on to gate 1 anyway, for slower machines than yours, which nobody has measured.
-
-**Q5. Where the switch is.** Recommended: a command-line argument and the settings file until gate 2; after a go, one line in the settings menu ("Simulation thread: On / Off") so a player with a problem can turn it off and say so in a report. The other way is to keep it out of the menu for good.
-
-**Q6. Online, the host's ticks may leave later.** With the thread on, the host sends a tick's frames when the tick is closed, up to one tick later than today, which may add a tick to the guests' input delay. Recommended: measure it in T4-11m first, and only if the delay rises let the host send a tick's frames as the tick opens (a change in `net/`). The other way is to make that change before the thread is first played online.
+- **Q1, one tick of added latency while the thread is on: accepted as a constant,** and judged by playing with the switch at T4-11k. The other ways (overlap only when a tick is long; a close at each drawn frame's start for displays faster than 60 Hz) stay options of T4-11m, tried only if the constant is felt.
+- **Q2, who gets the thread by default: off for everyone until gate 2 and the playtest;** then on for every desktop machine with four cores or more, with Off in the settings as the fallback.
+- **Q3, the number at gate 2: 20% or 3 ms faster.** The 4p fight's frame, mean and p95, on the owner's machine with its GPU, with ordinary play no slower. Below that the work stops with the guards kept and the switch off.
+- **Q4, stop at gate 0 if the fight already fits: "Lets discuss this if it happens".** Nothing is decided by a number alone: T4-11a's numbers (section 6a) are read by the owner, and T4-11b does not start before his word.
+- **Q5, where the switch is: "In the menu from the start".** One line in the settings menu as soon as the thread exists (T4-11j), marked experimental, beside the command-line argument and the settings file. T4-11n takes the mark off.
+- **Q6, online: measure first, at T4-11m.** `net/` is changed (the host sending a tick's frames as the tick opens) only if the guests' input delay rises.

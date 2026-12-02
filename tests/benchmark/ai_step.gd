@@ -44,7 +44,7 @@ func _initialize() -> void:
 		kinds.append(load(path) as EnemyBase)
 	for index in 4:
 		var wizard: Actor = world.players[index]
-		wizard.position = Vector2(-60.0 + 40.0 * index, 0.0)
+		Actor.set_local_place_of(wizard, Vector2(-60.0 + 40.0 * index, 0.0))
 		wizard.health.protect(1.0e9)
 		var caster: Caster = _caster(wizard)
 		if caster != null:
@@ -108,8 +108,8 @@ func _move_wizards(world: Fixture, step: int) -> void:
 		var wizard: Actor = world.players[index]
 		var angle: float = float(step) * 0.05 + TAU * float(index) / 4.0
 		var next: Vector2 = Vector2.from_angle(angle) * 50.0
-		wizard.velocity = (next - wizard.position) / DT
-		wizard.position = next
+		wizard.velocity = (next - Actor.local_place_of(wizard)) / DT
+		Actor.set_local_place_of(wizard, next)
 		var caster: Caster = _caster(wizard)
 		if caster == null:
 			continue

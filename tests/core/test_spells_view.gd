@@ -82,7 +82,7 @@ func _answers(view: SpellsView, tags: PackedInt64Array = PackedInt64Array()) -> 
 		staffs.append([view.aim_origin_of(actor), view.aim_of(actor)])
 		for staff in SpellLimits.STAFFS:
 			var tag: int = tags[actor * SpellLimits.STAFFS + staff]
-			staffs.append([view.profile(tag), view.cards_of(tag), view.carrier_reach(tag), view.carrier_radius(tag), view.carrier_lane(tag), view.carrier_pass_length(tag)])
+			staffs.append([view.profile(tag), view.cards_of(tag), view.carrier_reach(tag), view.carrier_radius(tag), view.carrier_lane(tag), view.carrier_pass_length(tag), view.carrier_lands_on_target(tag)])
 	out.append(staffs)
 	var beams: BeamView = view.beams()
 	var beam_rows: Array = []
@@ -125,7 +125,7 @@ func _runtime_answers(tags: PackedInt64Array = PackedInt64Array()) -> Array:
 		staffs.append([spells.aim_origin_of(actor), spells.aim_of(actor)])
 		for staff in SpellLimits.STAFFS:
 			var tag: int = tags[actor * SpellLimits.STAFFS + staff]
-			staffs.append([spells.profile(tag), spells.cards_of(tag), spells.carrier_reach(tag), spells.carrier_radius(tag), spells.carrier_lane(tag), spells.carrier_pass_length(tag)])
+			staffs.append([spells.profile(tag), spells.cards_of(tag), spells.carrier_reach(tag), spells.carrier_radius(tag), spells.carrier_lane(tag), spells.carrier_pass_length(tag), spells.profile(tag) != null and spells._carrier_of(spells.profile(tag)).lands_on_target(spells.profile(tag))])
 	out.append(staffs)
 	var beams: CarrierBeam = CarrierBeam.of(spells)
 	var beam_rows: Array = []

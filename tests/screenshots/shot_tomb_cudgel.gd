@@ -9,11 +9,13 @@ extends "res://tests/support/screenshot.gd"
 ## - `tomb_cudgel_hop`: its two small hops in a row toward player 1's wizard in the hub, from
 ##   beyond its big leap's reach, six moments side by side: for each hop its wind-up (the ring on
 ##   the floor where it will land), the top of the hop and the landing.
-## - `tomb_cudgel_leap`: one big leap at the wizard, who stands nearer than the leap is long, seven
-##   moments: its wind-up (the ring a whole leap along its aim: Homing has not picked yet), leaving
-##   the floor (the ring now where it will land, on the wizard), the top of its jump, coming down,
-##   the landing (its strike and the nova's bolts), and the bolts crawling out half a second and a
-##   second and a half after.
+## - `tomb_cudgel_leap`: one big leap at the wizard, who stands nearer than the leap is long, eleven
+##   moments: its wind-up early and late (the ring round its feet, closing: Homing picks its landing
+##   only as it leaves, so none is marked; the owner, 2026-12-02), four frames of the change-over as
+##   it leaves the floor (the ring running to where it will land, on the wizard), the top of its
+##   jump, coming down, the landing (its strike and the nova's bolts), and the bolts crawling out
+##   half a second and a second and a half after. (`tomb_cudgel_hop` is the plain leap's ring, which
+##   marks its landing from the wind-up on, as ever.)
 ## - `tomb_cudgel_nova_6x`: the nova half a second after the landing, enlarged.
 
 const CUDGEL := preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
@@ -33,9 +35,13 @@ const HOP_FROM: float = 300.0
 const LEAP_FROM: float = 110.0
 ## The half size of a moment of a strip (layout pixels).
 const MOMENT: Vector2i = Vector2i(120, 80)
-## The shares of its big jump it is shown at in the air: leaving the floor, at the top, coming
-## down. It is above the picture for nearly all of it.
-const SHARES: Array[float] = [0.02, 0.5, 0.98]
+## The frames of its wind-up it is shown at, early and late.
+const WIND_FRAMES: Array[int] = [8, 32]
+## The frames in a row shown as it leaves the floor: its ring's change-over.
+const CHANGE_MOMENTS: int = 4
+## The shares of its big jump it is shown at in the air after that: at the top, coming down. It is
+## above the picture for nearly all of it.
+const SHARES: Array[float] = [0.5, 0.98]
 ## The frames after its landing the nova is shown at.
 const NOVA_FRAMES: Array[int] = [30, 60]
 
@@ -111,7 +117,7 @@ func _hop(wizard: Actor) -> void:
 	await settle(30)
 
 
-## One big leap at the wizard, seven moments in a strip.
+## One big leap at the wizard, eleven moments in a strip.
 func _leap(wizard: Actor) -> void:
 	var stood: Vector2 = wizard.global_position
 	var body: Actor = _stray(CUDGEL, stood - Vector2(LEAP_FROM, 0.0), CUDGEL.profile)
@@ -124,14 +130,17 @@ func _leap(wizard: Actor) -> void:
 	if not await wait_for(func() -> bool: return body.caster.is_winding(BIG), 240):
 		fail("the Tomb Cudgel did not wind up its big leap")
 		return
-	await settle(40)
-	if not body.caster.is_winding(BIG):
-		fail("its wind-up was over before the shot")
-		return
-	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	for frames: int in WIND_FRAMES:
+		await settle(frames)
+		if not body.caster.is_winding(BIG):
+			fail("its wind-up was over before the shot")
+			return
+		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
 	if not await wait_for(func() -> bool: return body.is_airborne(), 240):
 		fail("it did not leave the floor")
 		return
+	for moment in CHANGE_MOMENTS:
+		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
 	for share: float in SHARES:
 		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= share, 400):
 			fail("the game stopped while it was in the air")

@@ -204,7 +204,7 @@ func _start() -> void:
 	if item == null:
 		_finish(["the hub's rack has no %s" % STORM_ITEM])
 		return
-	_wizard.global_position = item.at
+	Actor.set_place_of(_wizard, item.at)
 	_events.emit_signal("item_take_requested", PLAYER, item.number)
 	await _ticks(2)
 	if _own_cards:
@@ -217,7 +217,7 @@ func _start() -> void:
 	if _wizard.caster.staffs.size() <= STORM_STAFF or _wizard.caster.staffs[STORM_STAFF] == null:
 		_finish(["the wizard did not take %s onto LB" % STORM_ITEM])
 		return
-	_wizard.global_position = STORM_AT
+	Actor.set_place_of(_wizard, STORM_AT)
 	for node: Node in _flow.call("dummies"):
 		var dummy := node as Actor
 		if dummy != null and is_instance_valid(dummy):

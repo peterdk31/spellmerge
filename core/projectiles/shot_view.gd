@@ -34,7 +34,7 @@ extends RefCounted
 ##               `get_look_of`, `get_core_of`; a caster's anchor, `get_anchor`; the room's bounds,
 ##               `bounds`; perf plan T4-10f): the shields' shells, a stream's and a cue's caster,
 ##               the void round the room. Each answers as the manager does, from the arrays here.
-##               A number (`_cap`, the guarded shots' count, the bounds) is read through from the
+##               A number (the guarded shots' count, the bounds) is read through from the
 ##               manager while attached, since `publish` is the drawing's call and these readers
 ##               step without it; detached it is the last copy's, as the guarded shots' slots are
 ##               (the shield's run of the manager's lists, never all of them).
@@ -291,51 +291,53 @@ func guarded_slot(n: int) -> int:
 	return _pm.guarded_slot(n)
 
 
+## Every per-slot array here is as long as the manager's cap (`set_cap` sizes them, a copy takes
+## them whole), so a slot is checked against the array's own length: no number read through.
 func is_alive(slot: int) -> bool:
-	return slot >= 0 and slot < (_cap if detached else _pm._cap) and _alive[slot] != 0
+	return slot >= 0 and slot < _alive.size() and _alive[slot] != 0
 
 
 ## The shield charges the shot in `slot` has left (0 for an empty slot).
 func get_shield_of(slot: int) -> int:
-	return _shield[slot] if is_alive(slot) else 0
+	return _shield[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0
 
 
 ## The sequence number of the shot in `slot` (kept after it ended; -1 for no slot).
 func get_seq_of(slot: int) -> int:
-	return _seq[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else -1
+	return _seq[slot] if slot >= 0 and slot < _alive.size() else -1
 
 
 ## The tag of the shot in `slot` (kept after it ended; 0 for no slot).
 func get_tag_of(slot: int) -> int:
-	return _tag[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else 0
+	return _tag[slot] if slot >= 0 and slot < _alive.size() else 0
 
 
 ## The actor whose shot the shot in `slot` is now (kept after it ended; -1 for no slot).
 func get_actor_of(slot: int) -> int:
-	return _actor[slot] if slot >= 0 and slot < (_cap if detached else _pm._cap) else -1
+	return _actor[slot] if slot >= 0 and slot < _alive.size() else -1
 
 
 func get_position_of(slot: int) -> Vector2:
-	return _pos[slot] if is_alive(slot) else Vector2.INF
+	return _pos[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Vector2.INF
 
 
 func get_radius_of(slot: int) -> float:
-	return _radius[slot] if is_alive(slot) else 0.0
+	return _radius[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0.0
 
 
 ## Half of a solid shot's row (`ProjectileManager.get_solid_half_of`), zero for any other shot.
 func get_solid_half_of(slot: int) -> Vector2:
-	if not is_alive(slot) or not _solids.has(slot):
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0 or not _solids.has(slot):
 		return Vector2.ZERO
 	return Walls.solid_half(_solids[slot], _radius[slot])
 
 
 func get_look_of(slot: int) -> int:
-	return _look[slot] if is_alive(slot) else 0
+	return _look[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0
 
 
 func get_core_of(slot: int) -> Color:
-	return _core[slot] if is_alive(slot) else Color.WHITE
+	return _core[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Color.WHITE
 
 
 ## Where the actor `caster`'s anchor is (`ProjectileManager.get_anchor`), `Vector2.INF` for none.

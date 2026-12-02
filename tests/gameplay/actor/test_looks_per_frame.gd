@@ -85,3 +85,58 @@ func test_the_frames_screen_steps_and_holds_the_looks_as_the_body_asking() -> vo
 	(on[0] as Actor).step_looks_due(other, Rect2())
 	check_equal((on[1] as CountingLook).steps, 2, "another view's empty screen: it asks itself")
 	other.free()
+
+
+## No step of the Tick's steps a look (perf plan T4-11e: a look is a node, the main thread's, and
+## a look's own step may add and move nodes, `StaffLook._make_ghosts`): a body spawning in leaves
+## its looks' seconds for the frame as any other; stepped by hand, its looks step at once.
+func test_a_body_spawning_in_leaves_its_looks_for_the_frame_too() -> void:
+	var made: Array = _body_with_look(Vector2(10.0, 10.0))
+	var body: Actor = made[0]
+	var look: CountingLook = made[1]
+	body.spawn(1.0, &"")
+	for i in 3:
+		body.tick_step(STEP, true)
+	check(body.is_spawning(), "it spawns in")
+	check_equal(look.steps, 0, "the ticks of its spawn step no look")
+	body.step_looks_due()
+	check_equal(look.steps, 1, "the frame steps them once")
+	check(is_equal_approx(look.seconds, 3.0 * STEP), "for the three ticks' seconds (%f)" % look.seconds)
+	body.step(STEP)
+	check_equal(look.steps, 2, "spawning in and stepped by hand, its looks step at once")
+
+
+## A local stop met in a Tick's step steps no look either: the step marks the body, the tick's end
+## hands the mark to the frame (`Actor.show_places`), and the looks pass plays it: the ticks before
+## the stop, then once more for no time, once a stop. (Drawn as the step drew it, in the same frame:
+## tests/gameplay/actor/test_looks_pass_frames.gd.)
+func test_a_stop_met_in_a_ticks_step_is_marked_and_played_by_the_frames_pass() -> void:
+	var made: Array = _body_with_look(Vector2(10.0, 10.0))
+	var body: Actor = made[0]
+	var look: CountingLook = made[1]
+	var ids := PackedInt32Array()
+	var view: Viewport = root.get_viewport()
+	body.tick_step(STEP, true)
+	body.tick_step(STEP, true)
+	_world.table.hold(body.id, 0.125)
+	body.tick_step(STEP, true)
+	check_equal(look.steps, 0, "the stop's step steps no look")
+	var n: int = _world.table.open_ids(ids)
+	Actor.show_places(_world.table, ids, n)
+	check_equal(look.steps, 0, "nor does the tick's end")
+	Actor.step_all_looks(_world.table.view, ids, n, view)
+	check_equal(look.steps, 2, "the frame's pass plays the stop: the ticks before it, then the stop's pose")
+	check(is_equal_approx(look.seconds, 2.0 * STEP), "the ticks before the stop, and no time more (%f)" % look.seconds)
+	# Held on: nothing more, tick after tick and frame after frame.
+	for i in 3:
+		body.tick_step(STEP, true)
+		Actor.show_places(_world.table, ids, n)
+		Actor.step_all_looks(_world.table.view, ids, n, view)
+	check_equal(look.steps, 2, "held, its looks stand still")
+	# Stepped by hand, a stop's pose is shown in the step, as ever.
+	for i in 8:
+		body.step(STEP)
+	var before: int = look.steps
+	_world.table.hold(body.id, 0.125)
+	body.step(STEP)
+	check_equal(look.steps, before + 1, "stepped by hand, the stop's pose is shown at once")

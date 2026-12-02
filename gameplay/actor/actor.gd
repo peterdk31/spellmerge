@@ -175,6 +175,9 @@ var reacted: Signal:
 var touched: Signal:
 	get:
 		return _signals.touched
+var look_asked: Signal:
+	get:
+		return _signals.look_asked
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).

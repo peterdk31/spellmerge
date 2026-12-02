@@ -61,24 +61,21 @@ func test_the_recorded_game_checked_refuses_nothing_and_computes_the_same() -> v
 func test_the_four_bot_run_checked_refuses_nothing_computes_the_same_and_is_won() -> void:
 	if not has_threads():
 		return
-	# On one thread first: the looks' texture pages are made (the header).
-	var plain := Desync.new()
-	await play_smoke(false, false, -1, plain)
-	check(smoke_failures.is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_failures))
+	# Played live on one thread first (the looks' texture pages are made there: the header), and
+	# compared as that run's recording (tests/support/thread_guard_games.gd's header).
+	var recording: Replay = await smoke_live()
+	check(smoke_live_failures().is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_live_failures()))
 	var errors := ThreadErrors.new()
 	var checked := Desync.new()
 	OS.add_logger(errors)
-	await play_smoke(true, true, -1, checked)
+	await play_smoke(true, true, -1, checked, recording)
 	OS.remove_logger(errors)
 	check(smoke_failures.is_empty(), "the four bots win the checked run, nothing logged: %s" % "; ".join(smoke_failures))
 	var thread: TickThread = game_tick().thread
 	check(thread != null and thread.handed > 0 and thread.checked and not thread.is_lost(), "its steps ran on the tick's thread, the engine's checks on")
 	_nothing_refused(SMOKE, errors)
-	# The run's length is the runner's (drawn frames to its settle): every tick both played.
-	var both: int = mini(plain.hashes.size(), checked.hashes.size())
-	var parting: int = Desync.first_parting(plain, checked)
-	check(both > 600, "both runs were hashed tick by tick, past the hub (%d and %d ticks)" % [plain.hashes.size(), checked.hashes.size()])
-	check(parting == -1 or parting == both, "the checked run's state hash equals the one-thread run's at every tick both played (it parts at tick %d of %d)" % [parting, both])
+	check(smoke_whole(checked), "both runs were hashed tick by tick to the end (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), checked.hashes.size()])
+	check_equal(smoke_parting(checked), -1, "the checked run's state hash equals the one-thread run's at every tick both played (the first tick that parts)")
 
 
 ## Nothing the engine refused on the tick's thread in `game`, and no other error: each named, a

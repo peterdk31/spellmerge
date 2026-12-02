@@ -168,8 +168,10 @@ func setup(owner_actor: Actor) -> void:
 		ViewLater.hear(actor.damaged, _on_damaged)
 	# A boss's phase restyles it: heard as a view (after the tick's steps), never set by the step
 	# that starts the phase (perf plan T4-11e).
-	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
-		ViewLater.hear(actor.phases.started, _on_phase_started)
+	if seen.has_phases:
+		var phase_started: Signal = actor.phases.started
+		if not ViewLater.hears(phase_started, _on_phase_started):
+			ViewLater.hear(phase_started, _on_phase_started)
 
 
 ## A boss's phase began (`Phases.started`): the face takes its look's style, glow and row.

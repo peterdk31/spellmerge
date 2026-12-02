@@ -279,6 +279,26 @@ func test_a_wizards_decoy_leaves_before_the_services_are_renewed_at_a_runs_start
 	check_equal(_projectiles.target_owner_of(_wizard), _wizard.id, "so does the one after it")
 
 
+## In the Tick's steps Entities steps no look of a decoy's (perf plan T4-11e): its seconds are left
+## for the frame's looks pass, as a body's the Tick steps; stepped by hand its looks step at once.
+func test_a_decoy_stepped_in_the_ticks_steps_leaves_its_looks_for_the_frame() -> void:
+	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0, EntitiesScript.CASTER_BODY)
+	var decoy: Actor = _entities.decoy_of(_wizard.id)
+	check(decoy != null, "a decoy stands")
+	if decoy == null:
+		return
+	_entities.step(1.0 / 60.0)
+	check_equal(float(decoy.get(&"_look_time")), 0.0, "stepped by hand, its looks stepped in the step")
+	TreeLater.holding = true
+	_entities.step(1.0 / 60.0)
+	_entities.step(1.0 / 60.0)
+	TreeLater.holding = false
+	TreeLater.run()
+	check(is_equal_approx(float(decoy.get(&"_look_time")), 2.0 / 60.0), "in the Tick's steps its looks' seconds wait for the frame (%f)" % float(decoy.get(&"_look_time")))
+	decoy.step_looks_due()
+	check_equal(float(decoy.get(&"_look_time")), 0.0, "which steps them")
+
+
 func test_enemies_keep_their_share_and_never_take_a_wizards_rows() -> void:
 	# Seats 1-3 join the wizard of seat 0; the enemies are unseated actors of the same table.
 	var seated: Array[int] = [_wizard.id]

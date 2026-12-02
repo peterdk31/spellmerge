@@ -552,6 +552,9 @@ func test_a_ring_cut_short_closes_too() -> void:
 	check_equal(fx.lanes().call("ring_of", id), Vector3.ZERO, "its caster gone: no landing is marked any more")
 	var closing: Vector3 = fx.lanes().call("closing_ring_of", id)
 	check(closing.z > 0.0 and closing.z < flying.z and _rings_shown().size() == 1, "and its ring closes, still drawn: %s" % closing)
+	fx.enemies.erase(leaper)
+	leaper.free()
+	_closing_frames(fx.players[0], Vector2(flying.x, flying.y), closing.z + 1.0, "its caster freed", id)
 
 
 ## Two leaps in a row of one staff (the Tomb Cudgel's hops): the first's ring is not taken over in

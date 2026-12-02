@@ -61,7 +61,10 @@ const RING_SPEED: float = 720.0
 const CHANGE_FRAMES: int = 4
 ## A ring that ends closes onto its middle over this long, and never in fewer frames than
 ## `END_FRAMES` ("Smooth": at least 3 frames between two looks), a whole pixel or more smaller each
-## frame; it goes once it would be narrower than `END_LEAST` (the least the shader draws).
+## frame; it goes once it would be narrower than `END_LEAST` (the least the shader draws). A ring
+## under `END_LEAST + END_FRAMES` pixels wide has fewer whole pixels to close by than that, so fewer
+## frames (no leap's is: a landing strikes far wider). And with `MOST` lanes under way one more still
+## takes the oldest's place at once, as ever, closing or not.
 const END_TIME: float = 0.12
 const END_FRAMES: int = 4
 const END_LEAST: float = 2.0

@@ -36,7 +36,11 @@ func new_frame() -> void:
 ## Whether a hit of the staff `group` (`Spectacle.hit_group`) on the body with the instance id
 ## `body` shows its look; counts it when it does.
 func take(body: int, group: int) -> bool:
-	var at: int = _slot_of(body, group)
+	# `_slot_of`, written out: hundreds of hits a frame ask it, most of them to be told no.
+	var mask: int = _stamps.size() - 1
+	var at: int = hash(body * 8191 + group) & mask
+	while _stamps[at] == _frame and (_bodies[at] != body or _groups[at] != group):
+		at = (at + 1) & mask
 	if _stamps[at] != _frame:
 		if (_used + 1) * 2 > _stamps.size():
 			_grow()

@@ -228,7 +228,8 @@ func read_rows(table: HitTable) -> void:
 			var caster: int = casters[row]
 			var tag: int = look_tags[row]
 			var body: int = bodies[row] if what == HitTable.ROW_HIT else 0
-			var group: int = SpectacleScript.hit_group(caster, tag)
+			# (A spell's tag names its staff itself, `Spectacle.hit_group` written out: most rows.)
+			var group: int = ((tag >> SpellTag.CASTER_SHIFT) & SpellTag.CASTER_MASK) * ProjectileManagerScript.GROUP_STAFFS + ((tag >> SpellTag.STAFF_SHIFT) & 3) if tag >= SpellTag.FLAG and tag < SpellTag.LIMIT else SpectacleScript.hit_group(caster, tag)
 			var looked: bool = body_looks.take(body if body != 0 else _wall_spot(points[row]), group)
 			if body != 0:
 				left = true

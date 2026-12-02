@@ -19,9 +19,16 @@ extends RefCounted
 const FREE: int = 0
 const ADD: int = 1
 const REMOVE: int = 2
+## `holding_for` on one thread: the Tick's word holds for whoever asks.
+const ANYONE: int = -1
 
-## True while the Tick runs its steps (set by the Tick alone).
+## True while the Tick runs its steps (set by the Tick alone): the Tick's word, which holds for
+## the tick's thread in its steps and for anyone on one thread (`held`).
 static var holding: bool = false
+## The thread `holding` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for the
+## length of steps run on the tick's own thread (`Tick.run`), so a change asked by another thread
+## meanwhile (the main thread's) is made at once (perf plan T4-11d).
+static var holding_for: int = ANYONE
 ## True while work handed to the main thread runs (`on_main`), and how many times it was asked.
 static var on_main_running: bool = false
 static var on_main_calls: int = 0
@@ -29,6 +36,11 @@ static var on_main_calls: int = 0
 ## its steps (set by the Tick alone). The work may have changed which nodes may process (a world
 ## swapped), which the steps never ask the tree themselves (perf plan T4-11b).
 static var after_main: Callable = Callable()
+## Tells the steps' flags which thread they hold for, or invalid: the Tick's (`Tick._flags_for`),
+## for the length of steps run on the tick's own thread. An `on_main`'s work is the steps' own,
+## done by the main thread in the parked asker's place, so the flags are the main thread's for
+## exactly that long (perf plan T4-11d): a body it moves writes its row alone, as on one thread.
+static var flags_to: Callable = Callable()
 ## The changes asked for during the steps, in order: their kind (FREE, ADD, REMOVE), node and, for
 ## an add, the parent.
 static var _kinds: PackedByteArray = PackedByteArray()
@@ -48,7 +60,9 @@ static var _gone: Dictionary[Node, bool] = {}
 ## party's return to the hub, Flow's `_swap_world`, its only caller). Inside it the steps' holding is
 ## lifted (what they had asked for done first, and the views' kept calls made, `ViewLater`), so every
 ## change is made, and every view's call, at once, as outside them; after it the Tick works out again
-## which areas step (`after_main`). On one thread it runs at once; asked by
+## which areas step (`after_main`). The steps' other words stand for the work as they do on one
+## thread (`Actor.views_later`: a body it moves writes its row alone), the main thread taking the
+## tick's thread's place for its length (`flags_to`). On one thread it runs at once; asked by
 ## the tick's own thread in its steps (`TickThread.in_steps`, perf plan T4-11c) it is handed, whole,
 ## to the main thread, which does it inside its one wait (`TickThread.wait`) while the asker is
 ## parked: a stall of up to a frame once the main thread draws meanwhile (T4-11j), at those moments only.
@@ -66,6 +80,14 @@ static func _on_main_now(work: Callable) -> Variant:
 	# What the steps told the views so far is heard first, and what they asked of the tree is done,
 	# so the work meets the tree as it would outside the steps (a body entered in play there is in
 	# it, one that left is out of it), and the views hear the work's events at once, in order.
+	# Asked by the tick's own thread, all of this is done here in its place: the steps' flags are
+	# this thread's until it is done (the asker is parked and reads none meanwhile), so the kept
+	# calls, the tree's changes and the work compute what they do on one thread. The same for an
+	# `on_main` the main thread asks itself beside a parked step (a test's `TickThread.park`).
+	var steps_thread: int = holding_for
+	var in_its_place: bool = steps_thread != ANYONE and steps_thread != OS.get_thread_caller_id() and flags_to.is_valid()
+	if in_its_place:
+		flags_to.call(OS.get_thread_caller_id())
 	ViewLater.run()
 	run()
 	on_main_running = true
@@ -73,17 +95,28 @@ static func _on_main_now(work: Callable) -> Variant:
 	var result: Variant = work.call()
 	if after_main.is_valid():
 		after_main.call()
+	if in_its_place:
+		flags_to.call(steps_thread)
 	on_main_running = false
 	holding = held
 	ViewLater.holding = views_held
 	return result
 
 
+## True when a change the caller asks for now is kept until the steps' end: the Tick's steps run
+## (`holding`), and, while they run on the tick's own thread, the caller is that thread
+## (`holding_for`; perf plan T4-11d: a node the main thread frees, adds or removes meanwhile is
+## changed at once, never appended to the tick's lists). What the simulation asks in place of
+## `holding`.
+static func held() -> bool:
+	return holding and (holding_for == ANYONE or OS.get_thread_caller_id() == holding_for)
+
+
 ## Free `node` (`queue_free`): after the steps if they are running, else at once.
 static func free_node(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
-	if not holding:
+	if not held():
 		node.queue_free()
 		return
 	for at in _nodes.size():
@@ -99,7 +132,7 @@ static func free_node(node: Node) -> void:
 static func free_at_once(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
-	if not holding or not node.is_inside_tree():
+	if not held() or not node.is_inside_tree():
 		node.free()
 		return
 	if not _gone.has(node):
@@ -118,7 +151,7 @@ static func is_gone(value: Variant) -> bool:
 ## Add `node` under `parent`: after the steps if they are running (it is in play at once: `in_play`),
 ## else at once.
 static func add(parent: Node, node: Node) -> void:
-	if not holding:
+	if not held():
 		parent.add_child(node)
 		return
 	_leaving.erase(node)
@@ -129,7 +162,7 @@ static func add(parent: Node, node: Node) -> void:
 ## Take `node` out of its parent: after the steps if they are running (it is out of play at once),
 ## else at once.
 static func remove(node: Node) -> void:
-	if not holding:
+	if not held():
 		if node.get_parent() != null:
 			node.get_parent().remove_child(node)
 		return

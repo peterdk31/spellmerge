@@ -35,8 +35,12 @@ var tag: int = 0
 ## move with it, `at` minus the body's position from it, while they last (S6, item 9).
 var follow: Node2D = null
 ## Its caster's anchor as its event was sent (`Feel._moment_anchor`, a call kept until the tick's
-## steps ended), where a `stream` part starts; INF: read it now.
+## steps ended), where a `stream` part starts; INF for none. `sent`: the cue is of an event's
+## moment for its caster, so what it reads of its caster was handed as the event was sent and it
+## asks no view (a caster with no anchor then starts no stream); false for a cue the frame plays
+## of itself, which reads the views as they are now.
 var anchor: Vector2 = Vector2.INF
+var sent: bool = false
 ## The cue's own colour (`CueBase.color`: what its parts with no colour of their own are in
 ## exactly; alpha 0 for none) and its `power` (what its sizes, counts, holds and shake are times).
 var color: Color = Color(0.0, 0.0, 0.0, 0.0)
@@ -67,6 +71,7 @@ func copy_from(other: RefCounted) -> void:
 	tag = from.tag
 	follow = from.follow
 	anchor = from.anchor
+	sent = from.sent
 	color = from.color
 	power = from.power
 	grow = from.grow

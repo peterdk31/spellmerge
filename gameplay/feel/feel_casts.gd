@@ -35,13 +35,14 @@ func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, directio
 		return
 	_job_cues.begin_moment(actor, body, place, anchor)
 	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
+	_job_cues.end_moment()
 
 
 ## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat
 ## drives then and its `FeelCues.body_moment`.
 func _spell_cast_moment(args: Array) -> Array:
 	var player: int = args[0] as int
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	var known: bool = table != null and player >= 0 and player < ActorsScript.SEATS
 	var actor: int = table.actor_of_seat(player) if known else ActorsScript.NONE
 	var moment: Array = [actor]
@@ -54,8 +55,9 @@ func _spell_cast_moment(args: Array) -> Array:
 ## its carrier card's `wind_cue` (an enemy's telegraph: a lane along the aim, a ring for a cast that
 ## is not aimed), from the staff tip, its size the wind-up's seconds, on the staff tip as it turns.
 ## Only for a caster not on the players' team: a telegraph warns the players (owner, 2026-11-01).
-## Its caster's body and its lane's landing ring are as it was sent (`_winding_moment`).
-func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3) -> void:
+## Its caster's body, its lane's landing ring and its body's pass are as it was sent
+## (`_winding_moment`).
+func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
 	var table: ActorsView = feel._actor_view()
@@ -69,6 +71,7 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 	feel._cue_wind = staff
 	_job_cues.begin_moment(caster, body, place, anchor)
 	feel._moment_landing = landing
+	feel._moment_pass = wide
 	_job_cues.play_cue(cue, caster, origin, direction, seconds, tint, look, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
 	_job_cues.end_moment()
 	feel._cue_tip = ActorsScript.NONE
@@ -78,14 +81,18 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 ## The moment of a `cast_winding` (`ViewLater.hear_at`, read as it is sent): its caster's
 ## `body_moment`, then the ring its lane shows where the cast sets the caster down
 ## (`Spells.carrier_landing`, from the caster's place and aim then; INF without a spell runtime,
-## and for a caster of the players' team, whose wind-up shows nothing).
+## and for a caster of the players' team, whose wind-up shows nothing), then how wide its body's
+## pass strikes (`Spells.carrier_pass`; -1 likewise). Both are read here because a wind-up that
+## ends in the tick it began (a cancel) is no staff's winding cast at the tick's end, so a
+## detached view has no row for it (`SpellsView`, "The lanes' body"; perf plan T4-11f).
 func _winding_moment(args: Array) -> Array:
 	var caster: int = args[0] as int
 	var moment: Array = _job_cues.body_moment(caster, caster)
 	var spells: Node = feel.spells
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	var shown: bool = table != null and caster >= 0 and caster < ActorsScript.ACTORS and table.team_of(caster) != ActorsScript.TEAM_WIZARDS
 	moment.append(spells.call(&"carrier_landing", args[8] as int, caster) as Vector3 if shown and spells != null and spells.has_method(&"carrier_landing") else Vector3.INF)
+	moment.append(float(spells.call(&"carrier_pass", args[8] as int, caster)) if shown and spells != null and spells.has_method(&"carrier_pass") else -1.0)
 	return moment
 
 
@@ -105,7 +112,7 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 		return
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
-	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing)
+	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass)
 
 
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its
@@ -156,6 +163,9 @@ func _staff_of_tag(tag: int) -> StaffBase:
 ## a swat), else the cast's own sounds (`_sound_cast`), from where its caster holds it, along its aim.
 ## The cast, the staff, the aim and the body are as it was sent (`_cast_left_moment`).
 func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, origin: Vector2, way: Vector2, body: int, place: Vector2, anchor: Vector2) -> void:
+	# Its lane's own cast has left, whatever its staff winds up next (`Lanes.left`).
+	if feel._lanes != null:
+		feel._lanes.left(caster, staff)
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
 	if spells == null or not spells.has_method(&"staff_of"):

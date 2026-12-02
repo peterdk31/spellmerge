@@ -90,6 +90,9 @@ static func _on_main_now(work: Callable) -> Variant:
 		flags_to.call(OS.get_thread_caller_id())
 	ViewLater.run()
 	run()
+	# Kept as it was for the work's end: an `on_main` asked inside another's work leaves the outer
+	# one running (R2's check reads it, core/sim/sim_doors.gd).
+	var was_running: bool = on_main_running
 	on_main_running = true
 	on_main_calls += 1
 	var result: Variant = work.call()
@@ -97,7 +100,7 @@ static func _on_main_now(work: Callable) -> Variant:
 		after_main.call()
 	if in_its_place:
 		flags_to.call(steps_thread)
-	on_main_running = false
+	on_main_running = was_running
 	holding = held
 	ViewLater.holding = views_held
 	return result

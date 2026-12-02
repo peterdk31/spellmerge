@@ -903,7 +903,7 @@ func _swap_world(work: Callable) -> Variant:
 ## Checks the world is built, shown or taken down outside the tick's steps or in `_swap_world`: an
 ## error names any other way in (the steps change no node, perf plan change 4).
 func _world_only_outside(what: String) -> void:
-	if TreeLater.holding:
+	if TreeLater.held():
 		push_error("Flow: %s in the tick's steps outside _swap_world (perf plan change 4)." % what)
 
 
@@ -1419,7 +1419,7 @@ func _add_wizard(parent: Node2D, room: RoomBase, index: int, at: Vector2 = Vecto
 		seated = PlayerScript.seat_loadout(wizard, index, loadout, registry)
 	else:
 		seated = PlayerScript.seat_wizard(wizard, index, null, start_cards_for_mode().duplicate(true), staffs_for_mode(), bag_for_mode())
-	if seated != null and TreeLater.holding:
+	if seated != null and TreeLater.held():
 		# Entering play in the tick's steps, out of the tree, its controller finds no service itself.
 		if seated.frames == null:
 			seated.frames = frames

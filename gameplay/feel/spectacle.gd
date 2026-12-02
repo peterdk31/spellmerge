@@ -993,8 +993,9 @@ func prepare_motes_part(part: Dictionary) -> MotesPart:
 func play_stream_part(part: StreamsScript.Part, cue: CueContextScript) -> void:
 	if projectiles == null or cue.caster < 0:
 		return
-	# From where its caster was as its event was sent (`CueContext.anchor`), else where it is now.
-	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.shot_view.get_anchor(cue.caster)
+	# From where its caster was as its event was sent (`CueContext.anchor`: a cue of an event's
+	# moment asks no view, perf plan T4-11f); a cue the frame plays of itself, where it is now.
+	var from: Vector2 = cue.anchor if cue.sent else projectiles.shot_view.get_anchor(cue.caster)
 	streams.start(part, cue.caster, cue.tag, cue.ramp, cue.look, cue.tint, from, cue.aim, _clock)
 
 

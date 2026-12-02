@@ -157,6 +157,7 @@ var problems: PackedStringArray = PackedStringArray()
 ## The state of `areas` (name to object: `Tick.state_areas()`, or a test world's). `world` is the
 ## node the bodies' parents are named under (the tree's root in the game).
 static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
+	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.take"))
 	var snapshot := Snapshot.new()
 	var taker := Taker.new(snapshot, of_areas, world)
 	taker.take_all()
@@ -168,6 +169,7 @@ static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
 ## parents are found; `prepare(body)` readies a body made again before it enters the tree (a test
 ## world's services). Returns the problems (empty when all went well).
 func restore(into: Dictionary, world: Node = null, prepare: Callable = Callable()) -> PackedStringArray:
+	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.restore"))
 	var restorer := Restorer.new(self, into, world, prepare)
 	restorer.restore_all()
 	return restorer.problems

@@ -17,7 +17,15 @@ extends Node
 ## shown, held or stopped decided, which areas may step), `steps` (2 and nothing else) and `close`
 ## (3, 4, the presses of a tick that stood, the clock, `ticked`), called one after another on the
 ## caller's thread. The open and the close are the main thread's; the steps are what a thread of
-## the tick's own will run (T4-11c), so they ask the scene tree nothing of an area.
+## the tick's own will run, so they ask the scene tree nothing of an area.
+##
+## **The waited mode** (`waited`, perf plan T4-11c; a test's, never the game's): `run` hands the
+## steps to the tick's own thread (`TickThread`, core/sim/tick_thread.gd) and waits for them, doing
+## meanwhile only what a step asks of the main thread (`TreeLater.on_main`). The game computes the
+## same: the engine's checks of a node's calls are off for the tick's thread there, the main thread
+## being parked (`TickThread.checked`). With them on (`waited_checked`) the engine refuses what a
+## step calls that is the main thread's, each with an error, and the game goes another way: that is
+## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
@@ -144,6 +152,16 @@ var profile_clock: Callable = Callable()
 var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
+## The waited mode (the class doc): each tick's steps run on the tick's own thread while the main
+## thread waits. A test sets it; where the thread cannot be made (the web, a build without threads)
+## or was lost, the steps run on the caller's thread as ever.
+var waited: bool = false
+## In the waited mode, the engine's checks of a node's calls kept on for the tick's thread
+## (`TickThread.checked`): what a step calls of the main thread's is refused and logged, so the game
+## no longer computes the same. Only the guard's count sets it.
+var waited_checked: bool = false
+## The tick's own thread, made at the first waited tick and ended as the Tick goes (`end_thread`).
+var thread: TickThread = null
 ## The bodies' nodes found moved past the body table (their node set, not their row) as their
 ## places are shown after the ticks' steps (`Actor.show_places`), summed since the game began: 0
 ## while every move goes through the table (perf plan C6, C6f). Tests read it; the game never does.
@@ -234,8 +252,37 @@ func step_physics() -> int:
 ## its three parts one after another, on the caller's thread.
 func run(delta: float) -> void:
 	if open(delta):
-		steps(delta)
+		if waited and _thread_started():
+			thread.checked = waited_checked
+			if not thread.run(steps.bind(delta)):
+				push_error("Tick: the wait for the steps on the tick's thread was given up (a step that never returns); the thread is left behind (core/sim/tick.gd)")
+		else:
+			steps(delta)
 	close()
+
+
+## The tick's own thread, made at its first use: false where there is none to have.
+func _thread_started() -> bool:
+	if thread == null:
+		thread = TickThread.new()
+	return thread.start()
+
+
+## Ends the tick's own thread, if one was made: its steps in hand are waited for, then it is joined.
+## The Tick's as it leaves the tree or is freed, so quitting never leaves a thread parked.
+func end_thread() -> void:
+	if thread != null:
+		thread.end()
+		thread = null
+
+
+func _exit_tree() -> void:
+	end_thread()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and thread != null:
+		end_thread()
 
 
 ## A tick's first part (the main thread's): the input frames and the commands, the stop shown, held

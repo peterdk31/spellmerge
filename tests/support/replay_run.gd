@@ -102,6 +102,15 @@ var cover: Array[CoverKind] = []
 ## tests/core/test_snapshot_spawn_styles.gd); empty: the registry's own.
 var spawn_styles: Array[SpawnStyle] = []
 
+## The runs' ticks in the Tick's waited mode (perf plan T4-11c: the steps on the tick's own thread,
+## the main thread waiting): set on the game's Tick each time the game is made fresh.
+var waited: bool = false
+## With `waited`: the engine's checks of a node's calls kept on for the tick's thread
+## (`Tick.waited_checked`: what a step calls of the main thread's is refused, so the game parts).
+var waited_checked: bool = false
+## Called each time the game was made fresh (`fresh`), its autoloads new nodes; invalid for none.
+var at_fresh: Callable = Callable()
+
 var _tree: SceneTree
 var _root: Window
 var _frames: Node
@@ -464,6 +473,10 @@ func fresh() -> void:
 	if fresh_game:
 		FreshGame.restart(_root)
 	_find()
+	(_root.get_node("Tick") as TickScript).waited = waited
+	(_root.get_node("Tick") as TickScript).waited_checked = waited_checked
+	if at_fresh.is_valid():
+		at_fresh.call()
 	await _tree.physics_frame
 
 

@@ -320,6 +320,7 @@ func free_all() -> void:
 	for node: Node in [combat, spells, registry, projectiles, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null
 	combat = null
 	spells = null
 	registry = null

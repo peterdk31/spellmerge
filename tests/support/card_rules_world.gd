@@ -268,6 +268,7 @@ func free_all() -> void:
 	for node: Node in [entities, combat, spells, projectiles, table]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null
 
 
 func _body(label: StringName, centre: Vector2, mind: ActorController, cards: Array[StringName], health: float) -> Actor:

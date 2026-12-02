@@ -231,6 +231,8 @@ func free_all() -> void:
 	_anchors.clear()
 	_aims.clear()
 	time = 0.0
+	# Its listeners capture this object, which holds the bus: let go so both are freed.
+	bus = null
 
 
 func _add_imp(at: Vector2) -> void:

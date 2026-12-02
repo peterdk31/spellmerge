@@ -40,6 +40,7 @@ func after_each() -> void:
 	for node: Node in [combat, spells, projectiles, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null
 	combat = null
 	spells = null
 	projectiles = null

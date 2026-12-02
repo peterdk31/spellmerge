@@ -340,6 +340,8 @@ func free_all() -> void:
 			object.free()
 	_owned.clear()
 	imps.clear()
+	# Its listeners capture this object, which holds the bus: let go so both are freed.
+	bus = null
 
 
 func _own(object: Object) -> Object:

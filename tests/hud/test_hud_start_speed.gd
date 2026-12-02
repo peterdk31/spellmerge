@@ -47,6 +47,7 @@ func _start_one() -> void:
 	root.remove_child(hud)
 	for node: Node in [hud, focus, input]:
 		node.free()
+	bus = null
 
 
 func test_a_hud_starts_quickly() -> void:

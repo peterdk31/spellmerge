@@ -82,6 +82,7 @@ func after_each() -> void:
 	for node: Node in [feel, audio, camera, registry, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null
 	feel = null
 	audio = null
 	camera = null

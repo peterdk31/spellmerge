@@ -112,6 +112,7 @@ func _teardown() -> void:
 	for node: Node in [_mgr, _actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	_bus = null
 	_mgr = null
 	_bus = null
 	_actors = null

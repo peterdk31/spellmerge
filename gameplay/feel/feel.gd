@@ -949,7 +949,7 @@ func _ready() -> void:
 	_juiced_by.resize(ActorsScript.ACTORS)
 	_juiced_kind.resize(ActorsScript.ACTORS)
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if registry == null:
 		registry = get_node_or_null("/root/Registry") as RegistryScript
 	if preset == null:

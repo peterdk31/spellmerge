@@ -127,7 +127,7 @@ func _take() -> bool:
 	if mine.size() != 1:
 		fail("no reward lies in the room")
 		return false
-	root.get_node("Events").emit_signal(&"reward_pick_requested", 0, int((mine[0] as Dictionary)["offer"]), 0)
+	EventBus.of(root).emit_signal(&"reward_pick_requested", 0, int((mine[0] as Dictionary)["offer"]), 0)
 	return true
 
 

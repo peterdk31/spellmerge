@@ -83,7 +83,7 @@ func _init() -> void:
 
 
 ## Use this input manager for the glyphs (null: the "PlayerInput" autoload) and hear the frames.
-func bind(events: Node, input: InputManagerScript) -> void:
+func bind(events: EventBus, input: InputManagerScript) -> void:
 	for seat in SEATS:
 		_strips[seat].dpad.bind(input)
 		_strips[seat].dpad.show_action(seat, GlyphsScript.DPAD)

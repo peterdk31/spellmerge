@@ -65,7 +65,6 @@ func test_the_aliases_stay_feels_own_through_ready_and_a_frame() -> void:
 	_check_linked(feel, "after _ready, a step and new effect slots")
 	feel.free()
 	actors.free()
-	bus.free()
 
 
 ## A linked member is one Feel never assigns whole (its own code only resizes, fills or clears it):

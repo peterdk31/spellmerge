@@ -169,7 +169,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if events == null:
-		events = get_node_or_null(^"/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if frames == null:
 		frames = get_node_or_null(^"/root/Frames") as FramesScript
 	if input == null:

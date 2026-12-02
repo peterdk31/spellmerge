@@ -32,7 +32,7 @@ func take() -> void:
 func _measure(seats: int) -> bool:
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var feel: Node = root.get_node("Feel")
 	flow.call("stop_run")
 	await settle(5)

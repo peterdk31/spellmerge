@@ -79,9 +79,10 @@ func after_each() -> void:
 	# A voice that is still playing keeps its stream (a resource) alive at exit.
 	if audio != null and is_instance_valid(audio):
 		audio.clear_world()
-	for node: Node in [feel, audio, camera, registry, bus, actors]:
+	for node: Node in [feel, audio, camera, registry, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null
 	feel = null
 	audio = null
 	camera = null

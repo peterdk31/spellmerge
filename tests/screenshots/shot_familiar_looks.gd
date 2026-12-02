@@ -15,7 +15,7 @@ func take() -> void:
 		return
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var entities: Node = root.get_node("Entities")
 	for index in 4:
 		input.call("add_virtual_device", index)

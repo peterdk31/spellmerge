@@ -26,7 +26,7 @@ func take() -> void:
 	if not need(["Feel", "Events", "Projectiles", "Actors"]):
 		return
 	var feel: Node = root.get_node("Feel")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var projectiles: Node = root.get_node("Projectiles")
 	feel.set("drive_engine", false)
 	feel.set("shake_enabled", false)

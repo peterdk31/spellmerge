@@ -265,7 +265,7 @@ func _signals() -> Dictionary[StringName, Array]:
 
 func test_the_events_autoload_is_registered() -> void:
 	var path: String = str(ProjectSettings.get_setting("autoload/Events", ""))
-	check_equal(path, "*res://core/events/events.gd", "autoload Events is registered")
+	check_equal(path, "*res://core/events/events_host.gd", "autoload Events is registered")
 
 
 func test_every_listed_event_exists() -> void:
@@ -306,7 +306,7 @@ func test_no_player_is_outside_the_seats_and_actor_ids() -> void:
 
 
 func test_play_requested_reaches_a_listener_for_every_seat() -> void:
-	var bus: Node = own(EventsScript.new())
+	var bus: EventBus = own(EventsScript.new())
 	bus.play_requested.connect(_on_player)
 	for player in 4:
 		bus.play_requested.emit(player)
@@ -314,7 +314,7 @@ func test_play_requested_reaches_a_listener_for_every_seat() -> void:
 
 
 func test_player_events_keep_the_player_index() -> void:
-	var bus: Node = own(EventsScript.new())
+	var bus: EventBus = own(EventsScript.new())
 	bus.player_downed.connect(_on_player)
 	bus.player_joined.connect(_on_player)
 	for player in 4:

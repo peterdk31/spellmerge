@@ -33,7 +33,7 @@ func take() -> void:
 		root.get_node("Feel").set("drive_engine", false)
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	for index in 4:
 		input.call("add_virtual_device", index)
 	flow.call("start_run", 0)
@@ -57,7 +57,7 @@ func take() -> void:
 
 ## Make each of the six reactions with two real hits in the combo arena, then show them in the
 ## live game (as `caster`'s), all in a row, saved at 4x and at 1x.
-func _six(events: Node, centre: Vector2, caster: int) -> void:
+func _six(events: EventBus, centre: Vector2, caster: int) -> void:
 	var seen: Array[StringName] = []
 	for row: Dictionary in SIX:
 		var arena: RefCounted = ArenaScript.new(root)

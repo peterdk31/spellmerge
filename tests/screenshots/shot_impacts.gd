@@ -21,7 +21,7 @@ func take() -> void:
 	var flow: Node = root.get_node("Flow")
 	var combat: Node = root.get_node("Combat")
 	var shots: Node = root.get_node("Projectiles")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	for index in 4:
 		input.call("add_virtual_device", index)
 	flow.call("start_run", 0)

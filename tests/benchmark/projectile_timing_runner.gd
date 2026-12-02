@@ -55,7 +55,7 @@ const REPEATS: int = 20
 const FRAME_MS: float = 1000.0 / 60.0
 
 var _failures: Array[String] = []
-var _bus: Node
+var _bus: EventBus
 var _mgr: Node2D
 ## The manager's actor table: four wizards seated 0-3 (actors G3b: a shot's caster is an actor id,
 ## and its team, ramp and budget come from the table), and their ids by seat.
@@ -109,9 +109,10 @@ func _teardown() -> void:
 		if is_instance_valid(target):
 			target.free()
 	_targets.clear()
-	for node: Node in [_mgr, _bus, _actors]:
+	for node: Node in [_mgr, _actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	_bus = null
 	_mgr = null
 	_bus = null
 	_actors = null

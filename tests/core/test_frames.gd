@@ -43,7 +43,6 @@ func before_each() -> void:
 	_frames.events = _bus
 	_frames.input = _input
 	_frames.auto_tick = false
-	root.add_child(_bus)
 	root.add_child(_input)
 	root.add_child(_frames)
 	_bus.listen(&"staff_change_requested", func(seat: int, staff: int, slot: int, card: StringName, _body: int) -> void: _heard.append([&"staff_change_requested", seat, staff, slot, card]))

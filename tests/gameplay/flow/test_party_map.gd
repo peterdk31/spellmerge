@@ -12,7 +12,7 @@ const WEST: int = 1
 const EAST: int = 2
 
 var flow: FlowScript
-var events: Node
+var events: EventBus
 var tick: TickScript
 var input: Node
 var registry: Node
@@ -21,7 +21,7 @@ var told: Array[Array] = []
 
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	registry = root.get_node("Registry")

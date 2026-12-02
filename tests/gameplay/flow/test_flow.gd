@@ -22,7 +22,7 @@ const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const INNER := Rect2(Vector2.ZERO, Vector2(640.0, 384.0))
 const DT: float = 1.0 / 60.0
 
-var events: Node
+var events: EventBus
 var flow: FlowScript
 var input: InputManagerScript
 var combat: Node
@@ -44,7 +44,7 @@ var _kept_registry: RegistryScript = null
 
 
 func before_each() -> void:
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput") as InputManagerScript
 	combat = root.get_node("Combat")

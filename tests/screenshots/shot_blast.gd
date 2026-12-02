@@ -25,7 +25,7 @@ func take() -> void:
 		return
 	var feel: Node = root.get_node("Feel")
 	var actors: ActorsScript = root.get_node("Actors") as ActorsScript
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	# Feel on the frames' own time (--fixed-fps), so each column is the moment it names.
 	feel.set("drive_engine", false)
 	_enter_room()
@@ -62,4 +62,4 @@ func _enter_room() -> void:
 	var projectiles: Node = root.get_node_or_null("Projectiles")
 	if projectiles != null:
 		projectiles.call("set_bounds", Rect2(Vector2.ZERO, Vector2(640.0, 384.0)))
-	root.get_node("Events").emit_signal(&"room_entered", &"arena_01", 0)
+	EventBus.of(root).emit_signal(&"room_entered", &"arena_01", 0)

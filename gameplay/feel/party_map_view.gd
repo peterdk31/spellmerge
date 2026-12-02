@@ -161,7 +161,7 @@ var _wizard_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.IN
 var _wizard_colour: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 ## The bus (`map_frame_shown`, told to the HUD's legend) and, by seat, the frame told last and whether
 ## it was open then.
-var _events: Node = null
+var _events: EventBus = null
 var _told_frame: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _told_open: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var _laid_places: int = -1
@@ -202,7 +202,7 @@ func _init() -> void:
 		add_child(map)
 
 
-func bind(events: Node) -> void:
+func bind(events: EventBus) -> void:
 	# Laid out in layout pixels and drawn at the picture's scale (core/display/picture_grid.gd); Feel
 	# hands it the views in layout pixels.
 	PictureGrid.keep_fitted(self)

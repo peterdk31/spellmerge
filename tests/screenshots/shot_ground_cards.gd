@@ -12,7 +12,7 @@ func take() -> void:
 		return
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var spells: Node = root.get_node("Spells")
 	input.call("add_virtual_device", 0)
 	if not flow.call("start_run", 0):

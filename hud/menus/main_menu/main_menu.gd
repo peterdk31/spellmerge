@@ -149,7 +149,7 @@ func _ready() -> void:
 	_title.theme_type_variation = &"TitleLabel"
 	_version.text = BuildInfo.describe()
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	# The sounds first, so a press is marked before its handler moves the focus.
 	for chosen: Button in [_play, _fullscreen, _benchmark, _host, _join, _copy, _paste, _connect]:
 		chosen.pressed.connect(_chose.bind(UiSounds.CHOOSE))

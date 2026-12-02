@@ -41,7 +41,7 @@ func after_each() -> void:
 
 func _start() -> void:
 	input.add_virtual_device(0)
-	root.get_node("Events").emit_signal("hub_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
 
 
 func _room() -> RoomBase:
@@ -141,7 +141,7 @@ func test_a_yard_prop_that_goes_stands_again() -> void:
 func test_a_room_without_a_yard_stands_none() -> void:
 	input.add_virtual_device(0)
 	# A run of rooms: the crypt's rooms have no yard.
-	root.get_node("Events").emit_signal("play_requested", 0)
+	EventBus.of(root).emit_signal("play_requested", 0)
 	check(flow.mode == FlowScript.MODE_RUN and flow.world != null, "a run of rooms")
 	check(flow.yard_props().is_empty(), "no yard there")
 	# The room's own props are its placements (a crypt room's pillars have no role since crypt rework

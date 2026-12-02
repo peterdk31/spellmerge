@@ -87,6 +87,22 @@ func test_the_core_has_the_element_colour_and_the_body_the_owners() -> void:
 
 
 ## A nova's ring is its card's cue (`nova`), which the spell runtime shows once per nova (`cue_shown`).
+## A shown beam's body colour is its caster's ramp as the actor table's view says (perf plan
+## T4-10f), not as the projectile manager asks the table: detached, a ramp changed with no
+## hand-over still draws in the first.
+func test_a_shown_beams_body_colour_is_the_actor_views_ramp() -> void:
+	actors.detach_view()
+	var first: Color = ProjectilesScript.ramp_tint(actors.ramp_of(2))
+	actors._ramp[2] = 0
+	check(not ProjectilesScript.ramp_tint(0).is_equal_approx(first), "the two ramps' tints differ")
+	bus.carrier_shown.emit(2, &"beam", Vector2.ZERO, Vector2.RIGHT, 100.0, FROST, 0)
+	var slot: int = 2 * FeelScript.SHOWN_BEAMS_PER_PLAYER
+	check(feel._shown_beam_body[slot].is_equal_approx(first), "with no hand-over the beam's body is in the first ramp's tint")
+	actors.hand_view()
+	bus.carrier_shown.emit(2, &"beam", Vector2.ZERO, Vector2.RIGHT, 100.0, FROST, 0)
+	check(feel._shown_beam_body[slot + 1].is_equal_approx(ProjectilesScript.ramp_tint(0)), "handed over, the next is in the second's")
+
+
 func test_a_nova_is_a_ring_at_the_caster_in_its_elements_colours() -> void:
 	bus.cue_shown.emit(0, &"nova", Vector2(50, 60), Vector2.RIGHT, 0.0, FROST, 7)
 	check_equal(_shown(), 0, "no beam: the ring is a flash")

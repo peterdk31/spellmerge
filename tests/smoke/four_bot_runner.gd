@@ -59,8 +59,14 @@ extends Node
 ## (`Sim.run_seed`), which make the builds, the map and every roll of the fight (`Sim.chance`), are
 ## dealt from REPLAY_SEED: the node starts the hub by recording it (`Frames.record`), and the
 ## replay's seed deals its runs' seeds (`ReplayTape.next_run_seed`: the hub's first, the stone's
-## run's next). Frame pacing changes only how many ticks fit in TIME_LIMIT's
-## game seconds (the unit runs are `--fixed-fps 60`). Started with Play alone, a run takes a random
+## run's next). That holds at a fixed frame rate (the unit runs are `--fixed-fps 60`: one tick a drawn
+## frame). At a real one (an exported build's `--four-bot`) the bots' game is another now and then:
+## they press A and B through the HUD, as a person does (the rack staff's take, the stone's start,
+## the idler's builder), and the HUD reads its presses once a drawn frame (`Panels.poll`), so a
+## frame with no tick or with several moves the tick a command lands on (found 2026-12-02:
+## docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames"). The simulation takes
+## nothing from the frame: a run's recording played (`played`) is the same game at any frame
+## rate. Started with Play alone, a run takes a random
 ## seed (`SimSeed.fresh`), and about one seed in eleven made a fight the bots lose (a fighter
 ## downed and never revived, as the bots did not revive then, or a stalemate past TIME_LIMIT), which
 ## made this test fail by chance until the seed was pinned (tests/smoke/test_four_bot_seed.gd). The
@@ -115,6 +121,11 @@ var replay_seed_wanted: int = -1
 ## True: the node rides the performance probe and quits the game with its result (the smoke test).
 ## False: it sends `finished` and leaves the game running (the sweep).
 var standalone: bool = true
+## A recording of this run (a live run's `Frames.recorded()`) to play, set before the node is added,
+## instead of the bots playing it; null: they play, recorded. The bots join and watch (their frames
+## are dropped, their queries fill the caches they filled live) and the checks are the live run's:
+## the same game at any frame rate, which a live run is not (see "Reproducibility").
+var played: Replay = null
 
 var _log: Logger = ErrorLogScript.new()
 var _failures: Array[String] = []
@@ -194,7 +205,12 @@ func _ready() -> void:
 	# The hub, recorded: the replay's seed deals the hub's and the run's (the class doc,
 	# "Reproducibility"). Both argument lists, as the main menu reads them (a web page's come without `--`).
 	var wanted: int = replay_seed_wanted if replay_seed_wanted >= 0 else replay_seed_of(OS.get_cmdline_user_args() + OS.get_cmdline_args())
-	var replay: Replay = _frames.call("record", &"hub_requested", 0, wanted) as Replay
+	var replay: Replay = played
+	if played == null:
+		replay = _frames.call("record", &"hub_requested", 0, wanted) as Replay
+	elif not bool(_frames.call("play", played)):
+		_finish(["the recording did not play"])
+		return
 	_replay_seed = replay.run_seed
 	print("SMOKE: the hub, replay seed %d" % _replay_seed)
 	_started = true

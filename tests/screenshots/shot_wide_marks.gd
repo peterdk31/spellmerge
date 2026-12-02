@@ -35,7 +35,7 @@ func take() -> void:
 	if middle.x <= 4096.0:
 		fail("the last room is not past 4,096 px (%s)" % middle)
 		return
-	wizard.global_position = middle + Vector2(0.0, 60.0)
+	Actor.set_place_of(wizard, middle + Vector2(0.0, 60.0))
 	await settle(90)
 	var marks: Object = feel.call("marks")
 	if marks == null:
@@ -52,7 +52,7 @@ func take() -> void:
 	await shot("wide_marks_far_room")
 	# A scorch on the mouth between the last two rooms: across both rooms' layers, one mark.
 	var mouth: Vector2 = west + Vector2(-8.0, 0.0)
-	wizard.global_position = mouth + Vector2(40.0, 70.0)
+	Actor.set_place_of(wizard, mouth + Vector2(40.0, 70.0))
 	await settle(60)
 	feel.call("play_cue", &"blast", 0, mouth, Vector2.RIGHT, 40.0, Color("e0592f"), 1 << 0)
 	await settle(300)

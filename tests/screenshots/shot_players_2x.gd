@@ -74,12 +74,12 @@ func _show(wizards: Array[Actor], heads: Array[StaffBase], middle: Vector2, butt
 		wizard.caster.staffs = staffs
 		wizard.caster.empty_hands &= ~(1 << button)
 		spells.call("install_staff", wizard.id, button, spells.call("compile_staff", cards, heads[seat]))
-		wizard.global_position = middle + Vector2((float(seat) - 1.5) * GAP, 0.0)
+		Actor.set_place_of(wizard, middle + Vector2((float(seat) - 1.5) * GAP, 0.0))
 		tap(seat, StringName("staff_%d" % (button + 1)))
 		input.call("send_virtual_aim", seat, Vector2(1, -1).normalized())
 	await settle()
 	for seat in wizards.size():
-		wizards[seat].global_position = middle + Vector2((float(seat) - 1.5) * GAP, 0.0)
+		Actor.set_place_of(wizards[seat], middle + Vector2((float(seat) - 1.5) * GAP, 0.0))
 	await settle(20)
 
 

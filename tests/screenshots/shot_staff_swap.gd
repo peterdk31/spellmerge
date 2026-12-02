@@ -45,7 +45,7 @@ func take() -> void:
 		fail("the hub has no wizard")
 		return
 	var wizard: Node2D = get_first_node_in_group(&"wizards") as Node2D
-	wizard.global_position = SPOT
+	Actor.set_place_of(wizard, SPOT)
 	await settle()
 	var cache: Dictionary = feel.get("_cue_cache") as Dictionary
 	var looks: Dictionary = {}

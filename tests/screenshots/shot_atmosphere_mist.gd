@@ -119,8 +119,8 @@ func _walk(input: Node, flow: Node, feel: Node) -> void:
 	for index in [1, 2, 3]:
 		var other := flow.call("get_wizard", index) as Node2D
 		if other != null:
-			other.global_position = at + Vector2(-60.0 + 40.0 * index, -170.0)
-	wizard.global_position = at + Vector2(-44.0, 0.0)
+			Actor.set_place_of(other, at + Vector2(-60.0 + 40.0 * index, -170.0))
+	Actor.set_place_of(wizard, at + Vector2(-44.0, 0.0))
 	await settle(40)
 	input.call("send_virtual", 0, &"move_right", 1.0)
 	var frames: Array[Image] = []
@@ -137,7 +137,7 @@ func _blast(flow: Node, feel: Node) -> void:
 	var at: Vector2 = _pit_middle(feel) + BLAST_FROM_PIT
 	if not at.is_finite():
 		return
-	wizard.global_position = at + Vector2(90.0, -80.0)
+	Actor.set_place_of(wizard, at + Vector2(90.0, -80.0))
 	await settle(40)
 	root.get_node("Events").emit_signal(&"cue_shown", 0, &"blast", at, Vector2.ZERO, BLAST_RADIUS, Color.WHITE, 0)
 	var frames: Array[Image] = []
@@ -153,7 +153,7 @@ func _shots(flow: Node, feel: Node) -> void:
 	var at: Vector2 = _pit_middle(feel)
 	if not at.is_finite():
 		return
-	wizard.global_position = at + Vector2(110.0, -90.0)
+	Actor.set_place_of(wizard, at + Vector2(110.0, -90.0))
 	await settle(60)
 	var shots: Node = root.get_node("Projectiles")
 	for k in 4:

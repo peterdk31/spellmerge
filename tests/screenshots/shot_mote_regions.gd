@@ -71,7 +71,7 @@ func take() -> void:
 				return
 			for seat in wizards.size():
 				# The seats past `count` (the equal pass has all four) stand beside the first.
-				wizards[seat].global_position = apart[seat] if seat < count else apart[0] + Vector2(20.0 * float(seat), 10.0)
+				Actor.set_place_of(wizards[seat], apart[seat] if seat < count else apart[0] + Vector2(20.0 * float(seat), 10.0))
 			await settle(150)
 			var split: Object = feel.get("split_screen")
 			var views: int = int((split.get("camera") as Object).get("views").get("count")) if split != null else 0

@@ -31,7 +31,7 @@ func take() -> void:
 		row.append(wizard)
 	var start: Vector2 = row[0].global_position + Vector2(-80.0, 40.0)
 	for p in 4:
-		row[p].global_position = start + Vector2(70.0 * p, 0.0)
+		Actor.set_place_of(row[p], start + Vector2(70.0 * p, 0.0))
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 		var cards: Array[StringName] = []
 		cards.assign(INFUSIONS[p])
@@ -39,7 +39,7 @@ func take() -> void:
 		spells.call("install_staff", row[p].id, 3, spells.call("compile_staff", cards, STAFF))
 	await settle(40)
 	for p in 4:
-		row[p].global_position = start + Vector2(70.0 * p, 0.0)
+		Actor.set_place_of(row[p], start + Vector2(70.0 * p, 0.0))
 		spells.call("cast_staff", row[p].id, 3, row[p].global_position, Vector2.RIGHT, 100.0)
 	# Raised, its hammer whole, before the blow.
 	for frame in 11:
@@ -47,7 +47,7 @@ func take() -> void:
 	await snap(start + Vector2(110.0, -16.0), "infusion_slam", Vector2i(280, 56), 3)
 	await settle(60)
 	for p in 4:
-		row[p].global_position = start + Vector2(0.0, 60.0 * p - 90.0)
+		Actor.set_place_of(row[p], start + Vector2(0.0, 60.0 * p - 90.0))
 		var cards: Array[StringName] = []
 		cards.assign(INFUSIONS[p])
 		cards.append(&"bolt")
@@ -55,7 +55,7 @@ func take() -> void:
 	await settle(20)
 	for volley in 3:
 		for p in 4:
-			row[p].global_position = start + Vector2(0.0, 60.0 * p - 90.0)
+			Actor.set_place_of(row[p], start + Vector2(0.0, 60.0 * p - 90.0))
 			spells.call("cast_staff", row[p].id, 3, row[p].global_position, Vector2.RIGHT, 100.0)
 		for frame in 6:
 			await physics_frame

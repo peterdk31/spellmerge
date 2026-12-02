@@ -99,4 +99,4 @@ func _stone() -> Rect2:
 
 
 func _place(seat: int, at: Vector2) -> void:
-	(_flow.call("get_wizard", seat) as Node2D).global_position = at
+	Actor.set_place_of(_flow.call("get_wizard", seat) as Node2D, at)

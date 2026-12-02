@@ -121,14 +121,14 @@ func take() -> void:
 	await shot("hud_player_four_down")
 	# Wizard 3 stands beside the body for a second: the ring shows about half the hold.
 	var wizard3: Node2D = flow.call("get_wizard", 2) as Node2D
-	wizard3.global_position = wizard4.global_position + Vector2(20.0, 0.0)
+	Actor.set_place_of(wizard3, wizard4.global_position + Vector2(20.0, 0.0))
 	await create_timer(1.0).timeout
 	_crop_round(await grab(), wizard4, "revive_ring_half")
 	Downed.of(wizard4).revive(0)
 	_spread_wizards(flow)
 	# Wizard 1 is protected (as on a mid-run join; a dash gives no invulnerability since staffs
 	# A6a): translucent with a closing ring while it cannot be hurt.
-	wizard1.global_position = Vector2(320.0, 200.0)
+	Actor.set_place_of(wizard1, Vector2(320.0, 200.0))
 	await settle()
 	Downed.of(wizard1).protect(1.0)
 	await create_timer(0.05).timeout
@@ -164,7 +164,7 @@ func _enemy_readability(flow: Node, combat: Node, wizard: Node2D) -> bool:
 	for other: Node2D in alive:
 		other.process_mode = Node.PROCESS_MODE_DISABLED
 		(other as Actor).ticking = false
-	wizard.global_position = Vector2(200.0, 180.0)
+	Actor.set_place_of(wizard, Vector2(200.0, 180.0))
 	# The run's foes are dealt by its seed, so the first may be one that never winds up a cast (a
 	# Bone Husk strikes in reach): each is tried in turn until one is half-way through its windup.
 	# A foe that strikes in reach may hit the wizard while it is tried: its health is put back after.
@@ -177,7 +177,7 @@ func _enemy_readability(flow: Node, combat: Node, wizard: Node2D) -> bool:
 		if _wind_up(candidate):
 			winding = candidate
 			break
-		candidate.global_position = was_at
+		Actor.set_place_of(candidate, was_at)
 		(candidate as Actor).velocity = Vector2.ZERO
 		tried.append(candidate)
 	wizard_health.reset(health_was)
@@ -192,7 +192,7 @@ func _enemy_readability(flow: Node, combat: Node, wizard: Node2D) -> bool:
 	for held: Node2D in [winding, hurt]:
 		held.process_mode = Node.PROCESS_MODE_INHERIT
 	# The winding one stays where it wound up (it may have walked to its band, its lane aimed from there).
-	hurt.global_position = Vector2(470.0, 130.0)
+	Actor.set_place_of(hurt, Vector2(470.0, 130.0))
 	combat.call("hit", int(wizard.get("id")), hurt, 1)
 	hurt.call("step", 0.0)
 	if not hurt.get_node("CreatureLook").call("is_hurt"):
@@ -231,7 +231,7 @@ func _spread_wizards(flow: Node) -> void:
 	for index in 4:
 		var wizard: Node2D = flow.call("get_wizard", index) as Node2D
 		if wizard != null:
-			wizard.global_position = corners[index]
+			Actor.set_place_of(wizard, corners[index])
 	var party: RefCounted = _party_camera()
 	var camera: Camera2D = party.get("camera") as Camera2D
 	if camera != null:
@@ -257,7 +257,7 @@ func _crop_round(image: Image, node: Node2D, name: String) -> void:
 ## (docs/milestones/cast-timing.md), until it winds up (it may be resting after an attack), then
 ## half-way through its windup. Whether it is winding up then.
 func _wind_up(foe: Node2D) -> bool:
-	foe.global_position = Vector2(200.0, 130.0)
+	Actor.set_place_of(foe, Vector2(200.0, 130.0))
 	# The imps are actors (actors G6): the AI and the look are their own nodes. The wizard is the
 	# nearest of the other team, so it is the target.
 	var ai: Node = foe.get_node("AIController")
@@ -267,7 +267,7 @@ func _wind_up(foe: Node2D) -> bool:
 			break
 		foe.call("step", 0.0625)
 		# It may walk to where it likes to cast from (its band) first.
-		foe.global_position += foe.get("velocity") * 0.0625
+		Actor.set_place_of(foe, Actor.place_of(foe) + foe.get("velocity") * 0.0625)
 		spells.call("step", 0.0625)
 	if not ai.call("is_telegraphing"):
 		return false

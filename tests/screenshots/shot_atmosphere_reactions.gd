@@ -64,7 +64,7 @@ func take() -> void:
 		fail("no candle in %s" % ROOM)
 		return
 	# The wizard out of the crop, below and to the left.
-	wizard.global_position = candle.global_position + Vector2(-FROM_LEFT - 30.0, 50.0)
+	Actor.set_place_of(wizard, candle.global_position + Vector2(-FROM_LEFT - 30.0, 50.0))
 	await settle(30)
 	await _candle_strip(candle, wizard, "reactions_candle")
 	await settle(60)
@@ -75,7 +75,7 @@ func take() -> void:
 	if beam == null:
 		fail("no light shaft in %s" % ROOM)
 		return
-	wizard.global_position = beam.global_position + Vector2(-110.0, 30.0)
+	Actor.set_place_of(wizard, beam.global_position + Vector2(-110.0, 30.0))
 	await settle(60)
 	var through: Vector2 = beam.global_position + Vector2(0.0, -SHAFT_UP)
 	var frames: Array[Image] = []

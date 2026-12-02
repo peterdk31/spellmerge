@@ -58,5 +58,5 @@ func _stray(at: Vector2, profile: AIProfile) -> Actor:
 	body.data = IMP_DATA
 	(body.get_node(^"AIController") as AIController).profile = profile
 	root.add_child(body)
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	return body

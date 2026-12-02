@@ -25,7 +25,7 @@ func take() -> void:
 		if wizard == null:
 			fail("no wizard for seat %d" % index)
 			return
-		wizard.global_position = far[index]
+		Actor.set_place_of(wizard, far[index])
 	var last: Node2D = flow.call("get_wizard", 3) as Node2D
 	(last as Actor).health.take(9999)
 	await settle(20)

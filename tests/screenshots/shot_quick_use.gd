@@ -174,7 +174,7 @@ func _map_legend(flow: Node, registry: Node) -> void:
 	await settle()
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
-	wizard.global_position = west - Vector2(64.0, 0.0)
+	Actor.set_place_of(wizard, west - Vector2(64.0, 0.0))
 	await settle(40)
 	_key(KEY_M, true)
 	# The frame opens in four stages, then the legend rises in four.

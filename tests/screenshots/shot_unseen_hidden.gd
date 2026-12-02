@@ -50,7 +50,7 @@ func take() -> void:
 	root.get_node("Rewards").call("lay_coin", grid.nearest_ground(edge + Vector2(-70.0, 40.0), 6.0))
 	# On the nave's west bridge, by the antechamber's mouth, long enough for the void's motes to fill
 	# the view (their life is 3 to 4 s).
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	await settle(300)
 	var dark := feel.call(&"unseen_dark") as UnseenDarkScript
 	var image: Image = await grab()
@@ -65,7 +65,7 @@ func take() -> void:
 	# The wizard on the bridge's end inside the antechamber's rectangle (the bridge's place, the room
 	# not entered): hidden there as the dark covered it (the owner, 2026-11-21, on #901).
 	var bridge_end: Rect2 = grid.place_rect(WEST).intersection(grid.place_rect(map.rooms()))
-	wizard.global_position = grid.nearest_ground(bridge_end.get_center(), 4.0)
+	Actor.set_place_of(wizard, grid.nearest_ground(bridge_end.get_center(), 4.0))
 	await settle(10)
 	if dark.stage_of(WEST) != UnseenDarkScript.BLOCK_SIDES.size() - 1:
 		fail("the antechamber was entered from the bridge's end")
@@ -73,13 +73,13 @@ func take() -> void:
 	image = await grab()
 	save(image, "unseen_hidden_wizard")
 	save_crop(image, on_screen(bridge_end.get_center()), "unseen_hidden_wizard_crop", Vector2i(80, 45))
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	await settle(10)
 	# Into the antechamber with Feel held, its dark stepped by hand to the reveal's middle stage.
 	feel.process_mode = Node.PROCESS_MODE_DISABLED
-	wizard.global_position = edge + Vector2(-24.0, 0.0)
+	Actor.set_place_of(wizard, edge + Vector2(-24.0, 0.0))
 	await settle(4)
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	dark.step(0.0, grid)
 	dark.advance()
 	dark.advance()

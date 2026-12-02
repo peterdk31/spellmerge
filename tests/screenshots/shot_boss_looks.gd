@@ -201,15 +201,15 @@ func _face_off(boss: Actor, wizard: Node2D) -> void:
 	var at: Vector2 = boss.global_position + WIZARD_FROM
 	if not room.has_point(at):
 		at = boss.global_position - WIZARD_FROM
-	wizard.global_position = at
+	Actor.set_place_of(wizard, at)
 
 
 ## Stand `boss` near the room's right wall and `wizard` between them, so its next move meets the wall.
 func _by_the_wall(boss: Actor, wizard: Node2D) -> void:
 	var room: Rect2 = root.get_node("Projectiles").call("bounds")
 	var at := Vector2(room.end.x - TILE - WALL_GAP, boss.global_position.y)
-	boss.global_position = at
-	wizard.global_position = at + Vector2(WALL_GAP * 0.5, 0.0)
+	Actor.set_place_of(boss, at)
+	Actor.set_place_of(wizard, at + Vector2(WALL_GAP * 0.5, 0.0))
 
 
 ## The frame for `boss`: its `Sprite`'s and parts' art at rest, in its own space, and MARGIN round it.

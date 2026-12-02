@@ -59,7 +59,7 @@ func _cast(carrier: StringName, frames: int) -> void:
 	ready.fill(0.0)
 	_spells.set(&"_cooldown", ready)
 	for p in 3:
-		_row[p].global_position = PLACES[p]
+		Actor.set_place_of(_row[p], PLACES[p])
 		_input.call("send_virtual_aim", p, Vector2.RIGHT)
 		var cards: Array[StringName] = []
 		cards.assign(INFUSIONS[p])
@@ -68,7 +68,7 @@ func _cast(carrier: StringName, frames: int) -> void:
 		_spells.call("install_staff", _row[p].id, 3, _spells.call("compile_staff", cards, STAFF))
 	await settle(20)
 	for p in 3:
-		_row[p].global_position = PLACES[p]
+		Actor.set_place_of(_row[p], PLACES[p])
 		_spells.call("cast_staff", _row[p].id, 3, _row[p].global_position, Vector2.RIGHT, 100.0)
 	for frame in frames:
 		await physics_frame

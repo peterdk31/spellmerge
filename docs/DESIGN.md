@@ -20,8 +20,8 @@ Spellmerge is a 2D top-down action roguelite for 1–4 co-op players (local co-o
 | Element | Role |
 | --- | --- |
 | Staff | The player character is a living staff (the owner, 2026-10-28): a floating face and four personalities, one per staff button, each with its own head and face. Cosmetics only beyond that. |
-| Staffs | Four per player, one per shoulder button (RB, RT, LB, LT; the face buttons work the menus). A staff is a row of slots; there is no separate attack or dodge, only what the player puts in their staffs. Staffs found later differ in slots, wind-up and cooldown (docs/milestones/cast-timing.md). |
-| Spells | Cards placed in a staff in any order and read left to right: carriers (what leaves the caster), modifiers and infusions (change the next carrier, or the caster when none follows), multicast (more carriers per cast) and triggers (the next cast becomes the payload). Reading wraps around the staff. Every arrangement is legal and does something; there is no complexity budget. |
+| Staffs | Four per player, one per shoulder button (RB, RT, LB, LT; the face buttons work the menus). A staff is a row of slots; there is no separate attack or dodge, only what the player puts in their staffs. Staffs found later differ in slots, wind-up and cooldown (docs/milestones/cast-timing.md), rolled from the run's seed (the owner, 2026-12-02). |
+| Spells | Cards placed in a staff in any order and read left to right: carriers (what leaves the caster), modifiers and infusions (change the next carrier, or the caster when none follows), multicast (more carriers per cast) and triggers (the next cast becomes the payload). Reading wraps around the staff. Every arrangement is legal and does something; there is no complexity budget. Two copies of a card merge into a stronger level of it at a Spellmerger, for coins (the owner, 2026-12-02). |
 | Relics | Passives found in runs, some altering how cards behave. |
 
 Starting cards: carriers (bolt, beam, rune, dash, teleport, swap, wall, decoy, familiar, swing, slam, portal: the owner, 2026-11-05), modifiers (split, pierce, homing, chain, bigger, faster, shield, blast, hold, recoil, bounce, echo, linger, heavy, siphon, overcharge, sticky, magnet, ghost, spiral, mirror, growth, relay, sniper, reach, return, slow, arc, possess, deflect, pull, penta: the owner, 2026-11-05; nova, skyfall and orbit, 2026-11-09, which replaced the nova, rain and orbit carriers; barrier, 2026-11-12), infusions (fire, frost, storm, void, lightning, mend; water, 2026-11-16), triggers (on hit, on expire, timer, on block, on kill, on cast, on wall, on hurt, on reaction; on recast; on near, 2026-11-12), multicast (double, triple, scatter, burst).
@@ -38,8 +38,8 @@ Spell rules (chosen on 2026-10-26, the pivot at C2):
 
 1. No player controls another player's choices; there is no leader and no shared menu.
 2. Menus are per-player (the builder) and never pause the game for others; only the pause menu does (rule 6). A boss's intro is no menu: it offers no choice (rule 7).
-3. Rewards are rolled per player.
-4. Unpicked rewards carry over as an unspent icon.
+3. A chest is rolled per player, each player's own pick; loot in the world (foes' drops) is shared, first come: anyone may take any drop, and nobody waits for anyone to take or leave one (the owner, 2026-12-02: "Rewards rng makes it difficult to focus on a build"; [docs/milestones/run-loop.md](milestones/run-loop.md)).
+4. An unpicked chest carries over as an unspent icon.
 5. Shared decisions are made by walking (the door rule).
 6. Of the menus only the real pause menu stops the game, and any player can open it. Online (later) it stops nothing: it opens like the builder, for that player only (the owner, 2026-11-04).
 7. A boss's intro stops the game for everyone, on every machine, and any player's A moves it on, so nobody waits for one player in particular (the owner, 2026-11-16; [docs/milestones/boss-intro.md](milestones/boss-intro.md)). Besides these, an unplugged gamepad stops the game for everyone until it is back or its seat leaves (the owner, 2026-11-13).
@@ -55,7 +55,7 @@ Chosen by the owner on 2026-11-04, so online co-op can be added ([docs/milestone
 ## What makes it fun
 
 - **Game feel from day 1:** every hit has hit-stop, screen shake, knockback, particles and sound. A step's hits of one spell on one body are one hit, with one of each (the owner, 2026-11-17).
-- **Meaningful choices:** every reward is "pick 1 of 3" with trade-offs; relics and meta progression may add choices (the owner, 2026-11-18, raised from 2 by the owner on 2026-11-19; connected biomes decision 17).
+- **Meaningful choices:** a chest is "pick 1 of 3" with trade-offs (the owner, 2026-11-18, raised from 2 by the owner on 2026-11-19; connected biomes decision 17), coins are spent at altars that sell by type, toward a build, and foes' drops lean toward the party's builds (the owner, 2026-12-02: "Not sure the reward system is even right for this game"; [docs/milestones/run-loop.md](milestones/run-loop.md)); relics and meta progression may add choices.
 - **Surprising combos:** components interact across systems; every new component needs at least 2 interesting interactions.
 - **Growing power fantasy:** weak at the start, overpowered by the end.
 - **Short loops:** runs of 20–30 minutes, under 3 seconds from death to a new run.

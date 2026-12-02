@@ -2,6 +2,14 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-02: the native module is free inside the game (owner decision)
+
+- **Why:** the tick's thread needs events a step can send from another thread, and Godot refuses a signal on a Node from one; a bus or a thread in C++ was ruled out by hard rule 4's sentence on the module ("limited to computing on the arrays the game hands it", "no call of an engine or script method by name"). The owner: "Widen the native module rules! In fact, there should be no limit of what is alowed in native modules, if they contribute to performance and/or a better design."
+- **The scope** (question selector, the same day): "Free inside the game": every limit on what the C++ does with the engine and the language goes (any engine class, calls of engine and script methods, nodes, signals, threads anywhere, any standard header, SIMD and assembly). What stays is what GDScript is banned from too: starting programs, the network, files, loading other code at runtime. Who writes it stays: Claude's and the owner's PRs only, built from source, the libraries committed with their stamp.
+- **Built:** `smbot.rules` `check_native_source` no longer holds a list of allowed headers, a threads file or a ban on calls by name; it bans the headers and calls that reach programs, the network, files and other code. `native/build_profile.json` is Claude's (CODEOWNERS), `native/SConstruct` stays the owner's. AGENTS.md hard rules 1 and 4, native/README.md "What the module may do".
+- **Narrower than GDScript in one place:** GDScript may read and write `user://`; the module reads and writes no file at all, since a path cannot be checked in C++ as a literal is in GDScript. Say so if a kernel ever needs one.
+- **This changes** 2026-11-02 (the module only computes on arrays), 2026-11-07 (threads in one file), 2026-11-22 and 2026-11-28 (bodies read and looks set through typed calls only): those are now how today's kernels are written, not limits.
+
 ## 2026-12-01: the AI knows where a jump lands, and a body that does not walk hops (owner decisions)
 
 - **Why:** a fat enemy with one slow, far Leap never hit a wizard who stood still: 0 hits in 60 s, from 90, 150 and 200 px, with every profile. A Leap without Homing jumps its whole length and strikes only round where it lands, and the AI pressed it at any target nearer than the jump is long, so it jumped over it.

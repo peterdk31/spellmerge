@@ -61,7 +61,8 @@ func _spawn_style(id: StringName) -> SpawnStyle:
 ## lasts), in its ramp with `tint` (as `show_flash`'s `core`) and the cards of the packed `look`,
 ## on `target` (an actor, for `hold_target`), sent by `shot`, for what broke in the colours of the
 ## ramp-table source `surface` (a dying body's art; -1: the room's walls), of the spell of `tag` (its
-## cards' motes and marks; 0: the tag of `shot`, if any), in `ramp` (a hat ramp, or the enemy ramp:
+## cards' motes and marks; 0: none. Whoever plays a shot's cue hands its tag, read as its event was
+## sent: a hit's row, a moment), in `ramp` (a hat ramp, or the enemy ramp:
 ## for a moment of a seat or of a hit body rather than of the caster's spell, a seat's cast; CASTER_RAMP:
 ## the caster's, `Actors.ramp_of`). Plays its parts, each by
 ## the player of its type (`add_cue_part`), then its weight: holds, the game-wide stop, shake and
@@ -108,8 +109,12 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 	context.surface = surface
 	context.body = body_color
 	context.follow = follow if follow != null and is_instance_valid(follow) else null
-	context.anchor = feel._moment_anchor if caster == feel._moment_caster else Vector2.INF
-	context.tag = tag if tag != 0 or shot < 0 or feel.projectiles == null else feel.projectiles.shot_view.get_tag_of(shot)
+	# Of an event's moment for this caster: its anchor is the moment's, as the event was sent.
+	context.sent = caster != ActorsScript.NONE and caster == feel._moment_caster
+	context.anchor = feel._moment_anchor if context.sent else Vector2.INF
+	# The tag is handed, never read of the shot here: its slot may be another shot's by now, and a
+	# detached view does not hold a shot born since its last hand-over (perf plan T4-11f).
+	context.tag = tag
 	context.color = plan.color
 	context.power = plan.power
 	var grow: float = CueSizeScript.factor(plan.cue.size_ref, size)
@@ -430,6 +435,7 @@ func end_moment() -> void:
 	feel._moment_place = Vector2.INF
 	feel._moment_anchor = Vector2.INF
 	feel._moment_landing = Vector3.INF
+	feel._moment_pass = -1.0
 
 
 ## A carrier with no shot ended (a teleport or dash landing, a slam striking, a

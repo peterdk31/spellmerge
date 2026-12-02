@@ -122,6 +122,10 @@ var _ring_at: PackedVector2Array = PackedVector2Array()
 ## winding up); and the most pixels a frame it moves (0: no such limit), set as it leaves for its
 ## landing.
 var _feet: PackedByteArray = PackedByteArray()
+## 1 once the lane's own cast has left its staff (`left`, told by its `cast_left`): from then on a
+## ring asks where its move goes (`SpellsView.carrier_goal`) and is no wind-up's, whatever its staff
+## winds up next. A lane never told (a test's, played with no Feel) reads it of its staff, as ever.
+var _left: PackedByteArray = PackedByteArray()
 var _ring_step: PackedFloat32Array = PackedFloat32Array()
 ## A lane's own shape (not a ring's), whole: how long it is drawn (its reach less `START`) and how
 ## wide either side at its caster's end and at its far end.
@@ -147,6 +151,7 @@ func _ready() -> void:
 	_ring.resize(MOST)
 	_ring_at.resize(MOST)
 	_feet.resize(MOST)
+	_left.resize(MOST)
 	_ring_step.resize(MOST)
 	_run.resize(MOST)
 	_near.resize(MOST)
@@ -173,13 +178,16 @@ func _ready() -> void:
 
 ## A lane for the cast `tag` of `caster` winding up for `seconds`, in `tint`, `reach` times as long
 ## as its carrier reaches. A new lane of the same caster's staff ends its old one and opens beside it. `landing` is
-## its landing ring (`Spells.carrier_landing`) as the wind-up was sent; INF reads it now.
-func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF) -> void:
+## its landing ring (`Spells.carrier_landing`) as the wind-up was sent; INF reads it now. `pass_wide`
+## is how wide its body's pass strikes (`Spells.carrier_pass`) as it was sent; under 0 reads it now.
+## Both are handed by a wind-up's event (`FeelCasts._winding_moment`): a wind-up that ended in the
+## tick it began has no row in a detached view by the time its lane is played.
+func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0) -> void:
 	if spells == null or seconds <= 0.0 or _sprites.is_empty():
 		return
 	_seen = SpellsView.seen_of(spells)
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
-	var wide: float = float(_seen.call("carrier_pass", tag, caster))
+	var wide: float = pass_wide if pass_wide >= 0.0 else float(_seen.call("carrier_pass", tag, caster))
 	var length: float = float(_seen.call("carrier_reach", tag)) * maxf(reach, 0.0)
 	if wide > 0.0:
 		length = (float(_seen.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
@@ -208,6 +216,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_ring[at] = landing.z
 	_ring_at[at] = Vector2(landing.x, landing.y)
 	_feet[at] = 0
+	_left[at] = 0
 	_ring_step[at] = 0.0
 	_end[at] = 0.0
 	_run[at] = 0.0
@@ -295,6 +304,15 @@ func step(delta: float = 0.0) -> void:
 			_beat[i] = maxf(_beat[i] - delta, 0.0)
 			(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", _beat[i] / BEAT_TIME)
 		i += 1
+
+
+## The cast `caster`'s staff `staff` wound up has left (`cast_left`): its lane's own wind-up is
+## over, so its ring follows its move from now (`_place_ring`), though the staff wind up another
+## cast at once. Nothing for a cast with no lane.
+func left(caster: int, staff: int) -> void:
+	var i: int = _at_of(caster, staff)
+	if i >= 0:
+		_left[i] = 1
 
 
 ## The aim of `caster`'s cast of staff `staff` locked (`aim_locked`): its lane flashes. Nothing
@@ -432,11 +450,13 @@ func _place(i: int) -> bool:
 ## pixels, and its progress: its wind-up's, then whole while its caster is in the air. False when
 ## there is no landing to show any more (it landed, or the cast was cancelled).
 func _place_ring(i: int, delta: float) -> bool:
-	var landing: Vector3 = _seen.call("carrier_landing", _tag[i], _caster[i])
+	# Its own cast left: where its move goes, and no wind-up's (its staff may wind up the next).
+	var gone: bool = _left[i] != 0
+	var landing: Vector3 = _seen.call("carrier_goal", _tag[i], _caster[i]) if gone else _seen.call("carrier_landing", _tag[i], _caster[i])
 	if landing.z <= 0.0:
 		return false
 	var goal := Vector2(landing.x, landing.y)
-	var winding: bool = bool(_seen.call("is_winding", _caster[i], _staff[i]))
+	var winding: bool = not gone and bool(_seen.call("is_winding", _caster[i], _staff[i]))
 	var most: float = RING_SPEED * delta
 	if _feet[i] != 0 and not winding:
 		# The cast left, its landing picked: the ring runs there from the feet, never in one jump.
@@ -517,6 +537,7 @@ func _remove(i: int) -> void:
 		_ring[i] = _ring[last]
 		_ring_at[i] = _ring_at[last]
 		_feet[i] = _feet[last]
+		_left[i] = _left[last]
 		_ring_step[i] = _ring_step[last]
 		_run[i] = _run[last]
 		_near[i] = _near[last]

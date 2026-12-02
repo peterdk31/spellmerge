@@ -794,14 +794,15 @@ var _cue_wind: int = -1
 ## Where things stood as the event being shown was sent, for a call kept until the tick's steps
 ## ended (`ViewLater.hear_at`'s moment; `FeelCues.body_moment`): the body `_moment_body` at
 ## `_moment_place` (what a flash following it sits from, `_place_now`), the anchor of the actor
-## `_moment_caster` (where a cue's `stream` starts) and a wind-up lane's landing ring
-## (`Spells.carrier_landing`). Unset (null, NONE, INF) outside such a call: then they are read as
-## they are now, from the actor table's view.
+## `_moment_caster` (where a cue's `stream` starts), a wind-up lane's landing ring
+## (`Spells.carrier_landing`) and how wide its body's pass strikes (`Spells.carrier_pass`). Unset
+## (null, NONE, INF, -1) outside such a call: then they are read as they are now, from the views.
 var _moment_body: Node2D = null
 var _moment_place: Vector2 = Vector2.INF
 var _moment_caster: int = ActorsScript.NONE
 var _moment_anchor: Vector2 = Vector2.INF
 var _moment_landing: Vector3 = Vector3.INF
+var _moment_pass: float = -1.0
 var _next_flash: int = 0
 ## The flashes shown since the last step drew them (`_show_flash`), and whether the flash being
 ## shown is a hit's own (its spray or impact, `_hit_flash`). A frame's hit flashes stop at

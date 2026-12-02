@@ -18,6 +18,12 @@ extends "res://tests/support/suite.gd"
 ## only in its declaration and its listed functions, and by no game script through its class's
 ## name; FULL_AT_BOOT's are full as this test starts; OWED's are FRAME entries.
 ##
+## **What the scan does not see:** a write through `self.`, an alias of the script (a `preload`
+## constant in lower case), `set()` by name or a reference taken first (`var all := _all`); and a
+## function's own variable of a static's name hides the static to that function's end. FULL_AT_BOOT
+## says a cache is full as this file starts, in a process of its own (the unit runner's way), and
+## not who filled it.
+##
 ## **What no test checks:** that a TICK or FRAME static's kind is true. The kind is what was read
 ## in the code as it was named (who calls the functions that write it); a new static fails here
 ## until its author has traced the same. A frame's static still written in a step today (a look
@@ -133,6 +139,8 @@ const OWED: Dictionary[String, String] = {
 	"res://gameplay/actor/face.gd:_shared_page": "T4-11i: as `_shared`",
 }
 
+## An assignment, plain or compound (`=`, `+=`, `|=`, `<<=`), as a pattern: never `==`.
+const ASSIGNS: String = "(?:[-+*/%|&^]|<<|>>|\\*\\*)?=(?!=)"
 ## The methods that change an array or a dictionary in place.
 const CHANGERS: String = "append|append_array|push_back|push_front|insert|clear|resize|erase|remove_at|pop_back|pop_front|pop_at|assign|merge|fill|sort|sort_custom|reverse|shuffle|set"
 
@@ -198,8 +206,8 @@ func test_no_game_script_writes_a_static_made_before_play_through_its_class() ->
 	for key: String in STATICS:
 		if STATICS[key][0] == BEFORE:
 			names.append(key.substr(key.rfind(":") + 1))
-	var written := RegEx.create_from_string("\\b[A-Z]\\w*\\.(%s)\\s*(\\[[^\\]]*\\]\\s*)?[-+*/]?=(?!=)" % "|".join(names))
-	var changed := RegEx.create_from_string("\\b[A-Z]\\w*\\.(%s)\\.(%s)\\(" % ["|".join(names), CHANGERS])
+	var written := RegEx.create_from_string("\\b[A-Z]\\w*\\.(%s)\\s*(\\[.*\\]\\s*)?%s" % ["|".join(names), ASSIGNS])
+	var changed := RegEx.create_from_string("\\b[A-Z]\\w*\\.(%s)(\\[.*\\])?\\.(%s)\\(" % ["|".join(names), CHANGERS])
 	var paths := PackedStringArray()
 	for folder: String in ["res://core", "res://gameplay", "res://hud", "res://net", "res://content", "res://bench"]:
 		_game_scripts(folder, paths)
@@ -211,7 +219,8 @@ func test_no_game_script_writes_a_static_made_before_play_through_its_class() ->
 			var found: RegExMatch = written.search(code)
 			if found == null:
 				found = changed.search(code)
-			check(found == null, "%s:%d writes the static `%s` through its class; it is made before play (tests/core/test_statics_named.gd, STATICS), so only a test sets it: a setting the game changes is a rule of the run or is applied at the tick's open" % [path, at + 1, found.get_string(1) if found != null else ""])
+			if found != null:
+				check(false, "%s:%d writes the static `%s` through its class; it is made before play (tests/core/test_statics_named.gd, STATICS), so only a test sets it: a setting the game changes is a rule of the run or is applied at the tick's open" % [path, at + 1, found.get_string(1)])
 
 
 func test_a_static_filled_at_first_use_is_full_once_the_game_is_up() -> void:
@@ -240,8 +249,8 @@ func test_what_is_owed_is_a_frames_static() -> void:
 func _writes_in(path: String, member: String) -> Array[Array]:
 	var out: Array[Array] = []
 	var header := RegEx.create_from_string("^\\s*(?:static\\s+)?func\\s+(\\w+)\\s*\\(")
-	var assigned := RegEx.create_from_string("(?<![\\w.])%s\\s*(\\[[^\\]]*\\]\\s*)?[-+*/]?=(?!=)" % member)
-	var changed := RegEx.create_from_string("(?<![\\w.])%s\\.(%s)\\(" % [member, CHANGERS])
+	var assigned := RegEx.create_from_string("(?<![\\w.])%s\\s*(\\[.*\\]\\s*)?%s" % [member, ASSIGNS])
+	var changed := RegEx.create_from_string("(?<![\\w.])%s(\\[.*\\])?\\.(%s)\\(" % [member, CHANGERS])
 	var local := RegEx.create_from_string("^\\s+(var|for)\\s+%s\\b" % member)
 	var function: String = "(members)"
 	# A function's own variable of the same name hides the static to its end.

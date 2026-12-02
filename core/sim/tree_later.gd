@@ -85,7 +85,8 @@ static func _on_main_now(work: Callable) -> Variant:
 	on_main_running = true
 	on_main_calls += 1
 	# Asked by the tick's own thread, the work is done here in its place: the steps' flags are
-	# this thread's until it is done (the asker is parked and reads none meanwhile).
+	# this thread's until it is done (the asker is parked and reads none meanwhile). The same for
+	# an `on_main` the main thread asks itself beside a parked step (a test's `TickThread.park`).
 	var steps_thread: int = holding_for
 	var in_its_place: bool = steps_thread != ANYONE and steps_thread != OS.get_thread_caller_id() and flags_to.is_valid()
 	if in_its_place:

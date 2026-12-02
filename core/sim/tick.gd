@@ -256,6 +256,10 @@ func run(delta: float) -> void:
 			thread.checked = waited_checked
 			if not thread.run(steps.bind(delta)):
 				push_error("Tick: the wait for the steps on the tick's thread was given up (a step that never returns); the thread is left behind (core/sim/tick.gd)")
+				# The lost steps never reach their end: their flags stand, and for whoever asks, as
+				# on one thread (never for a thread left behind).
+				_flags_for(ViewLater.ANYONE)
+				TreeLater.flags_to = Callable()
 		else:
 			steps(delta)
 	close()
@@ -317,16 +321,17 @@ func open(delta: float) -> bool:
 func steps(delta: float) -> void:
 	var timed: bool = not step_profile.is_empty()
 	var since: int = 0
+	# On the tick's own thread the flags are that thread's alone (perf plan T4-11d): what the main
+	# thread relays, frees, adds or moves meanwhile is done at once. On one thread, anyone's. Whose
+	# they are is said before they are set, so no other thread ever finds one set and anyone's.
+	var threaded: bool = TickThread.in_steps()
+	_flags_for(OS.get_thread_caller_id() if threaded else ViewLater.ANYONE)
+	TreeLater.flags_to = _flags_for if threaded else Callable()
 	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
 	Actor.views_later = true
 	TreeLater.holding = true
 	TreeLater.after_main = _mark_may_step
 	Sim.stepping = sim
-	# On the tick's own thread the flags are that thread's alone (perf plan T4-11d): what the main
-	# thread relays, frees, adds or moves meanwhile is done at once. On one thread, anyone's.
-	var threaded: bool = TickThread.in_steps()
-	_flags_for(OS.get_thread_caller_id() if threaded else ViewLater.ANYONE)
-	TreeLater.flags_to = _flags_for if threaded else Callable()
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if _stopped and not step.runs_through(sim.stops):

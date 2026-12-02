@@ -48,6 +48,11 @@ func after_each() -> void:
 	ViewLater.unhear(_teller.told, _on_told)
 	if _world != null:
 		_world.free_all()
+	# Whatever a failed test left of the steps' words: as no steps.
+	ViewLater.holding_for = ViewLater.ANYONE
+	TreeLater.holding_for = TreeLater.ANYONE
+	Actor.views_later_for = Actor.ANYONE
+	TreeLater.flags_to = Callable()
 
 
 func _on_told(what: String) -> void:
@@ -183,3 +188,35 @@ func test_on_mains_work_keeps_the_steps_words_in_the_ticks_place() -> void:
 	check_equal(seen.get("after"), [true, true, true, true, true], "after it the flags are the tick's thread's again, and hold")
 	check_equal(body.global_position, to, "the close shows the row")
 	check(not TreeLater.flags_to.is_valid(), "the Tick's hook is gone with its steps")
+
+
+## Steps lost (a step that never returns, its wait given up) never reach their end: the Tick puts
+## the flags back to anyone's, so they stand as they did before T4-11d (for whoever asks) and the
+## close and the next open are not told a dead thread holds them.
+func test_steps_given_up_leave_the_flags_anyones() -> void:
+	if not _waited():
+		return
+	_dog.stop()
+	_dog = null
+	var hung := Semaphore.new()
+	_steps(&"Spells", func(_delta: float) -> void: hung.wait())
+	var thread: TickThread = _tick.thread
+	var short := Watchdog.new(0.2, thread.give_up)
+	Engine.print_error_messages = false
+	_tick.run(TickScript.DT)
+	Engine.print_error_messages = true
+	check(short.stop(), "the watchdog fired")
+	check_equal([ViewLater.holding_for, TreeLater.holding_for, Actor.views_later_for, TreeLater.flags_to.is_valid()], [ViewLater.ANYONE, TreeLater.ANYONE, Actor.ANYONE, false], "the lost steps' flags are anyone's, the Tick's hook gone")
+	_tick.end_thread()
+	# The lost steps never ended, so their own words stand: put back as their end would.
+	Actor.views_later = false
+	TreeLater.after_main = Callable()
+	Sim.stepping = null
+	TreeLater.run()
+	# The hung step is let go, so its thread runs out and is joined after all.
+	hung.post()
+	for i in 2000:
+		if not thread._thread.is_alive():
+			break
+		OS.delay_msec(1)
+	thread.end()

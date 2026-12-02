@@ -1,14 +1,15 @@
 extends "res://tests/support/suite.gd"
-## The Tomb Cudgel (content/enemies/tomb_cudgel/; the owner, 2026-12-01: "a 'fat' staff that uses
-## on_expire, slow, reach, leap, nova, point blank, bolt"): a fat, heavy stray whose one staff is
-## that row, in that order. It compiles to one cast: a Leap made slow and far (the same way in more
-## time, so a higher jump), and where it lands a Nova of Point Blank bolts, eight ways, each ending
-## a few pixels out. Its telegraph is the leap's ring on the floor where it will land, through its
-## wind-up and its whole time in the air. It is in the crypt's pool from the third row on.
+## The Tomb Cudgel (content/enemies/tomb_cudgel/; the owner, 2026-12-01): a fat, heavy stray that
+## does not walk. It holds two staffs. Its big one, for fighting (`uses`: `fight`), is the row "on
+## expire, slow, reach, homing, leap, nova, slow, bolt": one cast, a Leap made slow and far (the
+## same way in more time, so a higher jump) that homes on a target in its reach, and where it lands
+## a Nova of Slow bolts, eight ways, crawling out from the landing. Its small one, for getting about
+## (`uses`: `hop`), is a plain Leap: it hops into the big leap's reach and strikes from there
+## (gameplay/ai/README.md, "Moves" and "Uses"). Each staff has its own mana, so its hops never cost
+## the big leap anything. Its telegraph is a leap's ring on the floor, through its wind-up and its
+## time in the air. It is in the crypt's pool from the third row on.
 ##
-## The fights here step at the game's own tick (`Tick.DT`), not the AI fixture's coarse step
-## (`AiFixture.STEP`, 1/16 s): a Point Blank shot lives 0.05 s, so a step longer than that ends it
-## before it can hit anything.
+## The fights here step at the game's own tick (`Tick.DT`), as the game plays them.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const CUDGEL: EnemyBase = preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
 const HUSK: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -16,10 +17,16 @@ const LEAP: CarrierCard = preload("res://content/spells/carriers/leap/leap.tres"
 const BOLT: CarrierCard = preload("res://content/spells/carriers/bolt/bolt.tres")
 const SLOW: ModifierBase = preload("res://content/spells/modifiers/slow/slow.tres")
 const REACH: ModifierBase = preload("res://content/spells/modifiers/reach/reach.tres")
+const HOMING: ModifierBase = preload("res://content/spells/modifiers/homing/homing.tres")
 const NOVA: ModifierBase = preload("res://content/spells/modifiers/nova/nova.tres")
-const POINT_BLANK: ModifierBase = preload("res://content/spells/modifiers/point_blank/point_blank.tres")
-## The row the owner gave, in his order.
-const ROW: Array[StringName] = [&"on_expire", &"slow", &"reach", &"leap", &"nova", &"point_blank", &"bolt"]
+## Its staffs: the big leap it fights with, and the plain one it hops with.
+const BIG: int = 0
+const HOP: int = 1
+## The big staff's row as the owner gave it, in his order, and the small staff's.
+const ROW: Array[StringName] = [&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"]
+const HOP_ROW: Array[StringName] = [&"leap"]
+## The same row without Homing and the two Slows: what the cast costs without them.
+const PLAIN_ROW: Array[StringName] = [&"on_expire", &"reach", &"leap", &"nova", &"bolt"]
 
 var _world: AiFixture
 
@@ -57,32 +64,45 @@ func _tick(body: Actor) -> void:
 		_world.feel.call("step", Tick.DT)
 
 
-## How far its leap takes it: the Leap card's distance, as far as Reach makes it.
+## How far its big leap is long: the Leap card's distance, as far as Reach makes it.
 func _jump() -> float:
 	return LEAP.ray_length * REACH.reach_mult
 
 
-## Its staff compiled as the game compiles it.
-func _compiled() -> CompiledStaff:
-	return _world.spells.call("compile_staff", CUDGEL.staffs[0].cards, CUDGEL.staffs[0].staff) as CompiledStaff
+## Its staff `at` compiled as the game compiles it (or that staff holding `cards`).
+func _compiled(at: int = BIG, cards: Array[StringName] = []) -> CompiledStaff:
+	return _world.spells.call("compile_staff", CUDGEL.staffs[at].cards if cards.is_empty() else cards, CUDGEL.staffs[at].staff) as CompiledStaff
 
 
-## One leap of a Tomb Cudgel at the origin, the player at `player_at` (and, with `flee`, walking
-## away along +y from the moment it leaves the floor): when it first telegraphed, left the floor and
-## landed (seconds; -1 never), where it landed, the hits on the player by card id, the hits on
-## itself, the most shots alive at once after a tick (one that hits as it is cast is never counted), and whether a bolt hit while it was still in the air.
-func _leap(player_at: Vector2, flee: float = 0.0) -> Dictionary:
-	_world.players[0].set_local_place(player_at)
+## A Tomb Cudgel at the origin played for `seconds`, or until `after` seconds past its first big
+## leap's landing, the player at `player_at` (and, with `flee`, walking away along +y from the
+## moment the big leap leaves the floor). What happened: its presses by staff; when the big leap
+## first telegraphed, left the floor and landed (seconds; -1 never) and where; the hits on the
+## player by card id after the big leap was pressed, and the hop staff's landings that hit; the
+## hits on itself; the most shots alive at once after a tick; whether a bolt hit while it was in the
+## air; the health the player lost; the least mana its big staff held before its first press; how
+## far it moved on the floor (not in the air) in all; and the shots still flying a second after the
+## big leap landed.
+func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float = 0.5) -> Dictionary:
+	var player: Actor = _world.players[0]
+	player.set_local_place(player_at)
 	var body: Actor = _cudgel()
 	var mind: AIController = AiFixture.ai(body)
+	var presses: Array[int] = [0, 0]
 	var hits: Dictionary = {}
+	var hop_hits: Array[int] = [0]
 	var own: Array[int] = [0]
 	var early: Array[bool] = [false]
 	var first_hit: Array[float] = [-1.0]
 	var now: Array[float] = [0.0]
+	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void:
+		presses[at] += 1)
 	_world.bus.hit_landed.connect(func(_caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, _shot: int, card: StringName) -> void:
 		if target == body:
 			own[0] += 1
+			return
+		if presses[BIG] == 0:
+			hop_hits[0] += 1
 			return
 		hits[card] = int(hits.get(card, 0)) + 1
 		if first_hit[0] < 0.0:
@@ -93,42 +113,60 @@ func _leap(player_at: Vector2, flee: float = 0.0) -> Dictionary:
 	var left: float = -1.0
 	var landed: float = -1.0
 	var shots: int = 0
-	var start: float = _world.players[0].health.health
-	for step in int(6.0 / Tick.DT):
+	var later: int = -1
+	var walked: float = 0.0
+	var least: float = INF
+	var start: float = player.health.health
+	for step in int(seconds / Tick.DT):
+		var was: Vector2 = body.position
+		var on_floor: bool = not body.is_airborne()
 		_tick(body)
 		now[0] += Tick.DT
-		if telegraphed < 0.0 and mind.is_telegraphing():
+		if on_floor and not body.is_airborne():
+			walked += was.distance_to(body.position)
+		if presses[BIG] == 0:
+			least = minf(least, body.caster.mana_of(BIG))
+		if telegraphed < 0.0 and mind.is_telegraphing() and body.caster.is_winding(BIG):
 			telegraphed = now[0]
-		if left < 0.0 and body.is_airborne():
+		if left < 0.0 and presses[BIG] > 0 and body.is_airborne():
 			left = now[0]
 		if left >= 0.0 and landed < 0.0:
 			if flee > 0.0:
-				_world.players[0].set_local_place(_world.players[0].position + Vector2(0.0, flee * Tick.DT))
+				player.set_local_place(player.position + Vector2(0.0, flee * Tick.DT))
 			if not body.is_airborne():
 				landed = now[0]
 		shots = maxi(shots, _world.projectiles.get_count())
-		if landed >= 0.0 and now[0] > landed + 0.5:
+		if landed >= 0.0 and later < 0 and now[0] >= landed + 1.0:
+			later = _world.projectiles.get_count()
+		if landed >= 0.0 and now[0] > landed + after:
 			break
 	return {
-		"telegraphed": telegraphed, "left": left, "landed": landed, "at": body.position, "hits": hits, "own": own[0],
-		"shots": shots, "early": early[0], "first_hit": first_hit[0], "lost": start - _world.players[0].health.health, "body": body,
+		"presses": presses, "telegraphed": telegraphed, "left": left, "landed": landed, "at": body.position, "hits": hits,
+		"hop_hits": hop_hits[0], "own": own[0], "shots": shots, "early": early[0], "first_hit": first_hit[0],
+		"lost": start - player.health.health, "least": least, "walked": walked, "later": later, "body": body,
 	}
 
 
-func test_its_data_is_a_sound_fat_stray_with_the_owner_s_row() -> void:
+func test_its_data_is_a_sound_fat_stray_with_the_owner_s_two_staffs() -> void:
 	check_equal(CUDGEL.id, &"tomb_cudgel", "its id is its folder")
 	check_equal(CUDGEL.problems(), PackedStringArray(), "its data is sound")
-	check_equal(CUDGEL.staffs.size(), 1, "it holds one staff")
-	if CUDGEL.staffs.size() != 1:
+	check_equal(CUDGEL.staffs.size(), 2, "it holds two staffs")
+	if CUDGEL.staffs.size() != 2:
 		return
-	check_equal(CUDGEL.staffs[0].cards, ROW, "the owner's row, card for card, in his order")
-	var staff: StaffBase = CUDGEL.staffs[0].staff
-	check_equal(SpellValidator.check_staff(staff).size(), 0, "its staff is valid")
-	check(staff.slots >= ROW.size(), "with a slot a card (%d)" % staff.slots)
-	check(staff.wind_up >= 0.5, "every attack is telegraphed long enough to read (%.2f s)" % staff.wind_up)
-	check_equal(CUDGEL.contact_damage, 0, "its only damage is its telegraphed landing")
+	check_equal(CUDGEL.staffs[BIG].cards, ROW, "the big staff: the owner's row, card for card, in his order")
+	check_equal(CUDGEL.staffs[BIG].uses, [StaffUses.FIGHT] as Array[StringName], "for fighting")
+	check_equal(CUDGEL.staffs[HOP].cards, HOP_ROW, "the small staff: only a plain Leap")
+	check_equal(CUDGEL.staffs[HOP].uses, [StaffUses.HOP] as Array[StringName], "for getting about")
+	for at in 2:
+		var staff: StaffBase = CUDGEL.staffs[at].staff
+		check_equal(SpellValidator.check_staff(staff).size(), 0, "staff %d is valid" % at)
+		check(staff.slots >= CUDGEL.staffs[at].cards.size(), "with a slot a card (%d)" % staff.slots)
+		check(staff.wind_up >= 0.5, "every jump is telegraphed long enough to read (%.2f s)" % staff.wind_up)
+	check_equal(CUDGEL.contact_damage, 0, "its only damage is its telegraphed landings")
 	check(CUDGEL.max_health > HUSK.max_health, "a heavier body than the Bone Husk's (%.0f health)" % CUDGEL.max_health)
-	check(CUDGEL.move_speed < HUSK.move_speed, "and slower on foot: its leap is how it closes (%.0f px/s)" % CUDGEL.move_speed)
+	check_equal(CUDGEL.move_speed, 0.0, "it does not walk by itself")
+	var body: Node = own(CUDGEL.scene.instantiate()) as Node
+	check(body.get_node_or_null(^"Mover") is Mover, "and keeps its Mover: a jump needs one")
 	check(CUDGEL.stats != null and CUDGEL.stats.mass > 1.0 and CUDGEL.stats.problems().is_empty(), "a heavy body: a shove moves it less")
 	check_equal(CUDGEL.profile.name, "rusher", "it plays by the rusher profile")
 
@@ -164,7 +202,7 @@ func _width_at_middle(texture: Texture2D) -> int:
 	return count
 
 
-func test_its_row_compiles_to_a_slow_far_leap_and_a_nova_of_point_blank_bolts() -> void:
+func test_its_big_row_compiles_to_a_slow_far_homing_leap_and_a_nova_of_slow_bolts() -> void:
 	var compiled: CompiledStaff = _compiled()
 	check(compiled.wasted.is_empty(), "no card of the row is wasted: %s" % [compiled.wasted])
 	check_equal(compiled.casts.size(), 1, "the row is one cast")
@@ -174,24 +212,48 @@ func test_its_row_compiles_to_a_slow_far_leap_and_a_nova_of_point_blank_bolts() 
 	var leap: CompiledSpell = compiled.nodes[0]
 	var bolt: CompiledSpell = compiled.nodes[1]
 	check_equal(leap.carrier_card_id, &"leap", "the cast is the Leap")
-	check_equal(leap.modifier_ids, [&"slow", &"reach"] as Array[StringName], "with Slow and Reach on it")
+	check_equal(leap.modifier_ids, [&"slow", &"reach", &"homing"] as Array[StringName], "with Slow, Reach and Homing on it")
 	check_equal(leap.trigger_id, &"on_expire", "and On Expire, which fires where it lands")
 	check(is_equal_approx(leap.ray_length, _jump()), "Reach: it jumps farther (%.1f px)" % leap.ray_length)
 	check(is_equal_approx(leap.speed, LEAP.speed * SLOW.speed_mult), "Slow: the same way in more time (%.0f px/s)" % leap.speed)
+	check(is_equal_approx(leap.damage, LEAP.base_damage * HOMING.damage_mult), "Homing: its landing strikes a little softer (%.1f)" % leap.damage)
 	check_equal(bolt.carrier_card_id, &"bolt", "what fires there is the Bolt")
-	check_equal(bolt.modifier_ids, [&"nova", &"point_blank"] as Array[StringName], "with Nova and Point Blank on it")
+	check_equal(bolt.modifier_ids, [&"nova", &"slow"] as Array[StringName], "with Nova and Slow on it")
 	check_equal(bolt.behaviour(ModifierBase.Behaviour.NOVA), NOVA.behaviour_strength, "Nova: eight ways at once")
-	check(is_equal_approx(bolt.lifetime, POINT_BLANK.lifetime_most), "Point Blank: each ends almost at once (%.2f s)" % bolt.lifetime)
+	check(is_equal_approx(bolt.speed, BOLT.speed * SLOW.speed_mult), "Slow: each bolt crawls (%.0f px/s)" % bolt.speed)
+	check(is_equal_approx(bolt.lifetime, BOLT.lifetime * SLOW.lifetime_mult), "and lives three times as long (%.1f s)" % bolt.lifetime)
+	check(bolt.speed * bolt.lifetime > LEAP.radius * 2.0, "so the nova goes out well past the landing's ring (%.0f px)" % (bolt.speed * bolt.lifetime))
 	check(is_equal_approx(bolt.damage, BOLT.base_damage * NOVA.damage_mult), "each bolt a Nova's share of a Bolt (%.1f)" % bolt.damage)
 	var cast: CompiledCast = compiled.casts[0]
-	var staff: StaffBase = CUDGEL.staffs[0].staff
+	var staff: StaffBase = CUDGEL.staffs[BIG].staff
+	var plain: CompiledStaff = _compiled(BIG, PLAIN_ROW)
+	check(is_equal_approx(cast.mana, plain.casts[0].mana), "neither Homing nor Slow changes what the cast costs (%.1f mana, %.1f without them)" % [cast.mana, plain.casts[0].mana])
 	check(cast.mana <= staff.max_mana, "its pool pays for a leap (%.1f of %.1f mana)" % [cast.mana, staff.max_mana])
 	check(cast.mana * 2.0 > staff.max_mana, "and never for two in a row")
 	var air: float = leap.ray_length / leap.speed
 	check(staff.mana_regen * (cast.wind_up + air) < cast.mana, "nor for a second one before the first has landed (%.2f s in the air)" % air)
 	check(is_equal_approx(cast.wind_up, staff.wind_up + LEAP.wind_up), "it winds up its staff's time and the Leap's own before it jumps (%.2f s)" % cast.wind_up)
 	check(cast.wind_up >= 1.0, "a second to read the ring")
-	check(cast.sense.moves_caster and cast.sense.harms(), "the AI reads it as a move that harms")
+	var sense: CastSense = cast.sense
+	check(sense.moves_caster and sense.harms() and sense.lands, "the AI reads it as a jump that strikes where it lands")
+	check(is_equal_approx(sense.home_reach, HOMING.behaviour_reach), "and that homes: it lands on a target within %.0f px" % sense.home_reach)
+
+
+func test_its_small_staff_is_a_plain_leap_with_its_own_mana() -> void:
+	var compiled: CompiledStaff = _compiled(HOP)
+	check(compiled.wasted.is_empty() and compiled.casts.size() == 1 and compiled.nodes.size() == 1, "one cast of one spell")
+	if compiled.casts.size() != 1 or compiled.nodes.size() != 1:
+		return
+	var leap: CompiledSpell = compiled.nodes[0]
+	check(leap.carrier_card_id == &"leap" and leap.modifier_ids.is_empty(), "a Leap with nothing on it")
+	check(is_equal_approx(leap.ray_length, LEAP.ray_length), "a smaller step than the big leap (%.0f px of %.0f)" % [leap.ray_length, _jump()])
+	var cast: CompiledCast = compiled.casts[0]
+	var staff: StaffBase = CUDGEL.staffs[HOP].staff
+	check(cast.mana <= staff.max_mana, "its own pool pays for a hop (%.1f of %.1f mana)" % [cast.mana, staff.max_mana])
+	check(cast.mana * 2.0 > staff.max_mana, "and never for two with no pause between")
+	check(cast.wind_up >= 0.5, "a hop is telegraphed too: its landing strikes (%.2f s)" % cast.wind_up)
+	check(cast.sense.moves_caster and not cast.sense.homing, "the AI reads it as a move it can send where it wants to stand")
+	check(CUDGEL.staffs[HOP].staff != CUDGEL.staffs[BIG].staff, "the two staffs are two pools: a hop spends none of the big leap's mana")
 
 
 func test_it_joins_the_crypt_pool_from_its_depth_on() -> void:
@@ -209,12 +271,31 @@ func test_it_joins_the_crypt_pool_from_its_depth_on() -> void:
 		check(not before.has(&"tomb_cudgel"), "and not the row before")
 
 
-func test_it_telegraphs_leaps_and_its_landing_fires_the_nova() -> void:
-	var out: Dictionary = _leap(Vector2(_jump(), 0.0))
+func test_it_does_not_walk_and_hops_into_its_big_leap_s_reach() -> void:
+	# From far beyond its homing reach: only its small staff's hops bring it in, then the big leap.
+	var far: float = HOMING.behaviour_reach + 2.5 * LEAP.ray_length
+	var out: Dictionary = _play(Vector2(far, 0.0), 40.0)
+	var presses: Array[int] = out["presses"]
+	check(presses[HOP] >= 2, "from %.0f px it hopped in with its small staff (%d hops)" % [far, presses[HOP]])
+	check(float(out["walked"]) <= 0.5, "and moved only in the air: it does not walk (%.1f px on the floor)" % float(out["walked"]))
+	check_equal(int(out["hop_hits"]), 0, "a hop is no strike: it lands short of the player")
+	check_equal(presses[BIG], 1, "then, in its reach, it pressed the big leap")
+	var pool: float = CUDGEL.staffs[BIG].staff.max_mana
+	check(is_equal_approx(float(out["least"]), pool), "whose pool the hops never touched (%.1f of %.1f mana at the least)" % [float(out["least"]), pool])
+	check_equal(int((out["hits"] as Dictionary).get(&"leap", 0)), 1, "and its landing struck the player: %s" % [out["hits"]])
+	check_equal(int(out["own"]), 0, "nothing of its own hit it")
+
+
+func test_its_big_leap_is_telegraphed_homes_on_the_player_and_its_landing_fires_the_nova() -> void:
+	# The player nearer than the leap is long, and off its line: without Homing it would jump over.
+	var stood: Vector2 = Vector2(96.0, 30.0)
+	var out: Dictionary = _play(stood, 8.0, 0.0, 1.5)
+	var presses: Array[int] = out["presses"]
 	var telegraphed: float = out["telegraphed"]
 	var left: float = out["left"]
 	var landed: float = out["landed"]
 	var hits: Dictionary = out["hits"]
+	check_equal(presses[HOP], 0, "in its homing reach it does not hop first")
 	check(telegraphed >= 0.0, "it winds up")
 	check(left > telegraphed, "then leaves the floor")
 	var wind_up: float = _compiled().casts[0].wind_up
@@ -222,49 +303,39 @@ func test_it_telegraphs_leaps_and_its_landing_fires_the_nova() -> void:
 	var air: float = _jump() / (LEAP.speed * SLOW.speed_mult)
 	check(landed > 0.0 and absf((landed - left) - air) <= 0.1, "it is in the air as long as a slow, far leap takes (%.2f s of %.2f s)" % [landed - left, air])
 	var at: Vector2 = out["at"]
-	check(at.distance_to(Vector2(_jump(), 0.0)) <= 12.0, "and comes down a leap away, on the player (%s)" % at)
+	check(at.distance_to(stood) <= LEAP.radius * 0.5, "and comes down on the player, not a leap away (%.0f px off, %.0f px from where it stood)" % [at.distance_to(stood), at.length()])
 	check_equal(int(hits.get(&"leap", 0)), 1, "its landing strikes the player once")
 	check(int(hits.get(&"bolt", 0)) >= 1, "and the nova's bolts go off there: %s" % [hits])
 	check(int(hits.get(&"bolt", 0)) <= int(NOVA.behaviour_strength) and int(out["shots"]) <= int(NOVA.behaviour_strength), "at most eight of them (%d hit, %d flying on at once)" % [int(hits.get(&"bolt", 0)), int(out["shots"])])
+	check(int(out["later"]) >= 1, "the others crawl on, still flying a second after (%d)" % int(out["later"]))
 	check(not bool(out["early"]), "none before it is back on the floor")
 	check(float(out["first_hit"]) >= telegraphed + wind_up + air - 0.1, "the player is hurt only after the telegraph and the whole jump (%.2f s)" % float(out["first_hit"]))
-	check(float(out["lost"]) >= float(LEAP.base_damage) + BOLT.base_damage * NOVA.damage_mult, "by the landing and at least a bolt (%.0f lost)" % float(out["lost"]))
+	var strike: float = _compiled().nodes[0].damage
+	check(float(out["lost"]) >= strike + BOLT.base_damage * NOVA.damage_mult, "by the landing and at least a bolt (%.1f lost)" % float(out["lost"]))
 	check_equal(int(out["own"]), 0, "its own nova does not hit it")
 	var body: Actor = out["body"]
 	check(is_equal_approx(body.health.health, body.health.max_health), "it is unhurt")
 
 
-func test_its_point_blank_bolts_reach_only_just_round_the_landing() -> void:
-	# At the landing ring's rim the leap's strike reaches, and the bolts, ended a few pixels out, do not.
-	var out: Dictionary = _leap(Vector2(_jump() + LEAP.radius - 4.0, 0.0))
-	var hits: Dictionary = out["hits"]
-	check_equal(int(hits.get(&"leap", 0)), 1, "the landing strikes a player at its rim")
-	check_equal(int(hits.get(&"bolt", 0)), 0, "the bolts end before they get there: %s" % [hits])
-	check(is_equal_approx(float(out["lost"]), float(LEAP.base_damage)), "so the rim costs only the landing (%.0f lost)" % float(out["lost"]))
-
-
-func test_a_player_who_leaves_the_ring_is_not_hurt() -> void:
-	# Its time in the air is the player's to walk out of the ring: a slow walk is enough.
-	var out: Dictionary = _leap(Vector2(_jump(), 0.0), 40.0)
+func test_a_player_who_leaves_the_landing_is_not_struck() -> void:
+	# Homing picks its landing as the leap leaves the floor: its time in the air is the player's to
+	# walk off in, and a slow walk is enough to be clear of the strike.
+	var out: Dictionary = _play(Vector2(120.0, 0.0), 8.0, 40.0)
 	check(float(out["landed"]) > 0.0, "it lands")
-	check((out["hits"] as Dictionary).is_empty(), "nothing hits a player who walked off: %s" % [out["hits"]])
-	check(is_equal_approx(float(out["lost"]), 0.0), "no health lost")
+	check_equal(int((out["hits"] as Dictionary).get(&"leap", 0)), 0, "its landing does not strike a player who walked off: %s" % [out["hits"]])
 
 
-func test_its_telegraph_is_a_ring_where_it_will_land_until_it_lands() -> void:
+func test_its_telegraph_is_a_ring_on_the_floor_until_it_lands() -> void:
 	_world.players[0].set_local_place(Vector2(_jump(), 0.0))
 	var body: Actor = _cudgel()
 	_world.with_feel()
-	var mind: AIController = AiFixture.ai(body)
 	var guard: int = 0
-	while not mind.is_telegraphing() and guard < 120:
+	while not body.caster.is_winding(BIG) and guard < 120:
 		_tick(body)
 		guard += 1
 	_tick(body)
 	var ring: Vector3 = _world.lanes().call("ring_of", body.id)
 	check_equal(ring.z, LEAP.radius, "a ring on the floor as wide as its landing strikes")
-	var feet: Vector2 = _world.projectiles.get_anchor(body.id)
-	check(Vector2(ring.x, ring.y).distance_to(feet + body.aim * _jump()) <= 1.0, "a leap away along its aim (%s)" % ring)
 	guard = 0
 	while not body.is_airborne() and guard < 240:
 		_tick(body)
@@ -278,6 +349,6 @@ func test_its_telegraph_is_a_ring_where_it_will_land_until_it_lands() -> void:
 	while body.is_airborne() and guard < 300:
 		_tick(body)
 		guard += 1
-	check(Vector2(flying.x, flying.y).distance_to(_world.projectiles.get_anchor(body.id)) <= 2.0, "it lands on its ring")
+	check(not body.is_airborne(), "it lands")
 	_tick(body)
 	check_equal(_world.lanes().call("ring_of", body.id), Vector3.ZERO, "and the ring is gone")

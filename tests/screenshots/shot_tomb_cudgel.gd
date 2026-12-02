@@ -1,15 +1,20 @@
 extends "res://tests/support/screenshot.gd"
-## The Tomb Cudgel (content/enemies/tomb_cudgel/): a fat stray whose one staff is a slow, far Leap
-## with a Nova of Point Blank bolts where it lands.
+## The Tomb Cudgel (content/enemies/tomb_cudgel/): a fat stray that does not walk. It hops about
+## with a small staff (a plain Leap) and fights with a big one: a slow, far, homing Leap with a Nova
+## of Slow bolts where it lands.
 ##
 ## - `tomb_cudgel_scale_6x`: it stands between a Cinder Rod and a Bone Husk, a Bone Scepter beyond,
 ##   for its width against the other strays (all four held still: the `post` profile). `_1x` is the
 ##   same moment as a player sees it.
-## - `tomb_cudgel_leap`: one leap at player 1's wizard in the hub, six moments side by side: its
-##   wind-up (the ring on the floor where it will land), leaving the floor, at the top of its jump,
-##   coming down, the landing (its strike and the nova's bolts) and a few frames after. The wizard
-##   is stepped out of the ring once the Cudgel is in the air, as a player would, so the bolts show
-##   flying rather than as hits.
+## - `tomb_cudgel_hop`: one small hop toward player 1's wizard in the hub, from beyond its big
+##   leap's reach, five moments side by side: its wind-up (the ring on the floor where it will
+##   land), leaving the floor, the top of the hop, the landing, and a few frames after.
+## - `tomb_cudgel_leap`: one big leap at the wizard, who stands nearer than the leap is long, seven
+##   moments: its wind-up (the ring a whole leap along its aim: Homing has not picked yet), leaving
+##   the floor (the ring now where it will land, on the wizard), the top of its jump, coming down,
+##   the landing (its strike and the nova's bolts), and the bolts crawling out half a second and a
+##   second and a half after.
+## - `tomb_cudgel_nova_6x`: the nova half a second after the landing, enlarged.
 
 const CUDGEL := preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
 const ROD := preload("res://content/enemies/ember_imp/ember_imp.tres")
@@ -19,13 +24,20 @@ const POST := preload("res://content/enemies/profiles/post.tres")
 ## How far apart the strays of the scale shot stand, and how far from the wizard.
 const APART: float = 30.0
 const ASIDE: Vector2 = Vector2(40.0, -70.0)
-## How far the wizard steps out of the landing ring, and the half size of a moment of the strip
-## (layout pixels).
-const STEP_OUT: Vector2 = Vector2(0.0, 64.0)
+## Its staffs: the big leap, and the small one it hops with.
+const BIG: int = 0
+const HOP: int = 1
+## How far from the wizard it starts its hop (beyond its big leap's reach) and its big leap (in its
+## homing reach, nearer than the leap is long).
+const HOP_FROM: float = 280.0
+const LEAP_FROM: float = 110.0
+## The half size of a moment of a strip (layout pixels).
 const MOMENT: Vector2i = Vector2i(120, 80)
-## The shares of its jump it is shown at in the air: leaving the floor, at the top, coming down. It
-## is above the picture for nearly all of it.
+## The shares of its big jump it is shown at in the air: leaving the floor, at the top, coming
+## down. It is above the picture for nearly all of it.
 const SHARES: Array[float] = [0.02, 0.5, 0.98]
+## The frames after its landing the nova is shown at.
+const NOVA_FRAMES: Array[int] = [30, 60]
 
 
 func take() -> void:
@@ -40,6 +52,7 @@ func take() -> void:
 	var wizard: Actor = flow.call("get_wizard", 0) as Actor
 	await settle(10)
 	await _scale(wizard)
+	await _hop(wizard)
 	await _leap(wizard)
 
 
@@ -60,32 +73,67 @@ func _scale(wizard: Actor) -> void:
 	await settle(4)
 
 
-## One leap at the wizard, six moments in a strip.
+## One small hop toward the wizard, five moments in a strip.
+func _hop(wizard: Actor) -> void:
+	var stood: Vector2 = wizard.global_position
+	var body: Actor = _stray(CUDGEL, stood - Vector2(HOP_FROM, 0.0), CUDGEL.profile)
+	var sense: CastSense = body.caster.next_cast_sense(HOP) if body.caster != null else null
+	if sense == null or not sense.moves_caster:
+		fail("its small staff's cast does not move it")
+		return
+	var middle: Vector2 = stood - Vector2(HOP_FROM - sense.move_reach * 0.5, 30.0)
+	var moments: Array[Image] = []
+	if not await wait_for(func() -> bool: return body.caster.is_winding(HOP), 240):
+		fail("the Tomb Cudgel did not wind up a hop")
+		return
+	await settle(20)
+	if not body.caster.is_winding(HOP):
+		fail("its hop's wind-up was over before the shot")
+		return
+	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	if not await wait_for(func() -> bool: return body.is_airborne(), 240):
+		fail("it did not leave the floor")
+		return
+	for share: float in [0.1, 0.5]:
+		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= share, 200):
+			fail("the game stopped while it hopped")
+			return
+		if not body.is_airborne():
+			fail("it landed before %.2f of its hop was shot" % share)
+			return
+		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
+		fail("it did not land its hop")
+		return
+	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	await settle(5)
+	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	save(_strip(moments), "tomb_cudgel_hop")
+	body.queue_free()
+	await settle(30)
+
+
+## One big leap at the wizard, seven moments in a strip.
 func _leap(wizard: Actor) -> void:
 	var stood: Vector2 = wizard.global_position
-	var body: Actor = _stray(CUDGEL, stood - Vector2(200.0, 0.0), CUDGEL.profile)
-	# A leap away from the wizard, as its staff's next cast says how far it jumps.
-	var sense: CastSense = body.caster.next_cast_sense(0) if body.caster != null else null
-	if sense == null or not sense.moves_caster:
-		fail("its staff's cast does not move it")
+	var body: Actor = _stray(CUDGEL, stood - Vector2(LEAP_FROM, 0.0), CUDGEL.profile)
+	var sense: CastSense = body.caster.next_cast_sense(BIG) if body.caster != null else null
+	if sense == null or not sense.moves_caster or sense.home_reach < LEAP_FROM:
+		fail("its big staff's cast does not home on a target %d px off" % int(LEAP_FROM))
 		return
-	var jump: float = sense.move_reach
-	body.set_place(stood - Vector2(jump, 0.0))
-	var mind: AIController = body.get_node(^"AIController") as AIController
-	var middle: Vector2 = stood - Vector2(jump * 0.5, 30.0)
+	var middle: Vector2 = stood - Vector2(LEAP_FROM * 0.5 - 20.0, 30.0)
 	var moments: Array[Image] = []
-	if not await wait_for(func() -> bool: return mind.is_telegraphing(), 240):
-		fail("the Tomb Cudgel did not wind up")
+	if not await wait_for(func() -> bool: return body.caster.is_winding(BIG), 240):
+		fail("the Tomb Cudgel did not wind up its big leap")
 		return
 	await settle(40)
-	if not mind.is_telegraphing():
+	if not body.caster.is_winding(BIG):
 		fail("its wind-up was over before the shot")
 		return
 	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
 	if not await wait_for(func() -> bool: return body.is_airborne(), 240):
 		fail("it did not leave the floor")
 		return
-	Actor.set_place_of(wizard, stood + STEP_OUT)
 	for share: float in SHARES:
 		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= share, 400):
 			fail("the game stopped while it was in the air")
@@ -97,15 +145,24 @@ func _leap(wizard: Actor) -> void:
 	if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
 		fail("it did not land")
 		return
-	var landed: Image = await grab()
-	moments.append(crop_round(landed, on_screen(middle), MOMENT))
-	save_crop(landed, on_screen(body.global_position + Vector2(0.0, -10.0)), "tomb_cudgel_nova_6x", Vector2i(48, 40), 6)
-	await settle(5)
 	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	var waited: int = 0
+	for frames: int in NOVA_FRAMES:
+		await settle(frames)
+		waited += frames
+		var image: Image = await grab()
+		moments.append(crop_round(image, on_screen(middle), MOMENT))
+		if waited == NOVA_FRAMES[0]:
+			save_crop(image, on_screen(body.global_position + Vector2(0.0, -10.0)), "tomb_cudgel_nova_6x", Vector2i(64, 50), 6)
+	save(_strip(moments), "tomb_cudgel_leap")
+
+
+## `moments` side by side, in their order.
+func _strip(moments: Array[Image]) -> Image:
 	var strip: Image = Image.create_empty(moments[0].get_width() * moments.size(), moments[0].get_height(), false, moments[0].get_format())
 	for i in moments.size():
 		strip.blit_rect(moments[i], Rect2i(Vector2i.ZERO, moments[i].get_size()), Vector2i(moments[0].get_width() * i, 0))
-	save(strip, "tomb_cudgel_leap")
+	return strip
 
 
 ## The enemy `data` at `at` in the hub, playing by `profile`.

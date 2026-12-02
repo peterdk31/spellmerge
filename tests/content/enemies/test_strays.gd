@@ -28,7 +28,8 @@ const GLOWS: Array[Color] = [
 	Color(1, 0.953, 0.651, 1),
 ]
 ## The cards of each stray's staffs, staff by staff, in the same order. Four strays hold a second
-## staff for a role (enemy AI L7, the owner's picks of 2026-11-27).
+## staff for a role (enemy AI L7, the owner's picks of 2026-11-27), and the Tomb Cudgel a small one
+## to hop with (the owner, 2026-12-01).
 const CARDS: Array[Array] = [
 	[[&"fire", &"bolt"]],
 	[[&"dash"], [&"swing"]],
@@ -36,7 +37,7 @@ const CARDS: Array[Array] = [
 	[[&"frost", &"bolt"], [&"frost", &"pull", &"bolt"]],
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],
 	[[&"spray"]],
-	[[&"on_expire", &"slow", &"reach", &"leap", &"nova", &"point_blank", &"bolt"]],
+	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap"]],
 ]
 const FRAME: int = 32
 

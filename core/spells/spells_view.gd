@@ -190,6 +190,7 @@ func attach() -> void:
 ## A detached view takes the runtime as it is now (the tick's end, `SpellRuntime.hand_views`): each
 ## array filled in place. Nothing for an attached view, which is the runtime's.
 func hand() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"SpellsView.hand"))
 	if not detached or _rt == null:
 		return
 	_cooldown.clear()

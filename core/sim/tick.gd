@@ -6,10 +6,10 @@ extends Node
 ## 2. **The areas' steps, in STEPS' written order**, the actors' bodies among them (BODIES: every
 ##    body by actor id, `Actor.tick_step`: its step, then its move).
 ## 3. **The views' copies** (`SimArea.hands_views`, perf plan T4-10): each area that has one hands
-##    the views what they read of it (the projectile manager's hit rows), each body its view row
-##    (`Actor.write_views`, T4-10d) and the actor table its view (`Actors.hand_view`, T4-10c), then
-##    the views hear what
-##    the steps told (`ViewLater.run`) and the tree's changes are made (`TreeLater.run`).
+##    the views what they read of it (the projectile manager's hit rows and shots), each body its
+##    view row (`Actor.write_views`, T4-10d) and the actor table its view (`Actors.hand_view`,
+##    T4-10c), then the views hear what the steps told (`ViewLater.run`) and the tree's changes are
+##    made (`TreeLater.run`). Where those opened or closed an id, the views are handed over again.
 ## 4. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
 ##    row of the body table says, the state.
 ##
@@ -26,6 +26,13 @@ extends Node
 ## being parked (`TickThread.checked`). With them on (`waited_checked`) the engine refuses what a
 ## step calls that is the main thread's, each with an error, and the game goes another way: that is
 ## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
+##
+## **The views detached** (`detach_views`, perf plan T4-11h; a test's mode of the game, never a menu's
+## or a setting's): every view reads copies of its own, filled by the hand-overs above and nothing
+## else, as a frame drawn beside the tick's own thread will. Rule R3 (core/sim/README.md, "The
+## hand-over"): a hand-over is the main thread's (the close, a run's start, a snapshot restored,
+## `TreeLater.on_main`'s work), never a step's; `SimDoors.handed` tells one called in the steps.
+## Attached (the game today, and the web for good) the views read the simulation itself.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
@@ -162,6 +169,10 @@ var waited: bool = false
 var waited_checked: bool = false
 ## The tick's own thread, made at the first waited tick and ended as the Tick goes (`end_thread`).
 var thread: TickThread = null
+## Whether every view reads copies of its own (`detach_views`): a test's mode of the game.
+var views_detached: bool = false
+## The ids opened in a close's tree changes (`_hand_views_again`; reused).
+var _born_ids: PackedInt32Array = PackedInt32Array()
 ## The bodies' nodes found moved past the body table (their node set, not their row) as their
 ## places are shown after the ticks' steps (`Actor.show_places`), summed since the game began: 0
 ## while every move goes through the table (perf plan C6, C6f). Tests read it; the game never does.
@@ -364,12 +375,15 @@ func _flags_for(thread: int) -> void:
 
 
 ## A tick's last part (the main thread's): what the views read is handed over, they hear what the
-## steps told, the tree's changes are made and the bodies' places shown (after steps only: a held
-## tick hands nothing over); then the clock moves on and `ticked` is sent.
+## steps told, the tree's changes are made and the bodies' places shown (after steps only); then the
+## clock moves on and `ticked` is sent. A held tick has no steps, and hands over only to detached
+## views (what its open's commands changed; attached views read it already).
 func close() -> void:
 	if _stepped:
 		_stepped = false
 		_show_steps()
+	elif views_detached:
+		_hand_views()
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
 	# A tick held or stopped without steps: what it told is heard now.
@@ -380,27 +394,72 @@ func close() -> void:
 
 ## The steps' end as the views and the tree see it, in this order.
 func _show_steps() -> void:
-	# What the views read of the areas is handed over (perf plan T4-10, `SimArea.hands_views`).
-	for area in _handing:
-		if area.node != null and is_instance_valid(area.node):
-			area.hand_views.call()
-	# The actor table's too (perf plan T4-10c): the Tick's own by type, as its places are below (it is
-	# no area: it takes no step, and the Tick renews it itself, last).
-	if actors != null:
-		# Each body's view row first (perf plan T4-10d), so a frame sees the rows and the table of one
-		# tick; nothing while the table's view is attached.
-		if actors.view != null and actors.view.detached:
-			Actor.write_views(actors, _ids, actors.open_ids(_ids))
-		actors.hand_view()
+	_hand_views()
+	var births: int = actors.births() if actors != null else 0
+	var open: int = actors.open_ids(_ids) if actors != null else 0
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()
 	# The tree's changes the steps asked for (perf plan change 4, core/sim/tree_later.gd).
 	TreeLater.run()
+	if views_detached and actors != null and (actors.births() != births or actors.open_ids(_ids) != open):
+		# A body entered or left play there (its `_ready`, its freeing): its set-up wrote the areas and
+		# the table after the hand-over, so the views are handed them again (perf plan T4-11h).
+		_hand_views_again(births)
 	if actors != null:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
 		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+
+
+## What the views read is handed over (perf plan T4-10, R3: the main thread's, the tick parked): each
+## area's (`SimArea.hands_views`), then each body's view row (`Actor.write_views`, T4-10d) and the
+## actor table's (`Actors.hand_view`, T4-10c: the Tick's own by type, as its places are; it is no
+## area), so a frame sees the rows and the table of one tick. The rows only while the table's view
+## is detached.
+func _hand_views() -> void:
+	for area in _handing:
+		if area.node != null and is_instance_valid(area.node):
+			area.hand_views.call()
+	if actors != null:
+		if actors.view != null and actors.view.detached:
+			Actor.write_views(actors, _ids, actors.open_ids(_ids))
+		actors.hand_view()
+
+
+## The views handed over again after the close's tree changes opened or closed an id (`births`: the
+## ids opened before them): each area's, the rows of the bodies whose ids opened there (a body's row
+## is written as its id opens, before the rest of its set-up), and the table's.
+func _hand_views_again(births: int) -> void:
+	for area in _handing:
+		if area.node != null and is_instance_valid(area.node):
+			area.hand_views.call()
+	var n: int = actors.open_ids(_ids)
+	_born_ids.resize(0)
+	for i in n:
+		if actors.key_of(_ids[i]) / ActorsScript.ACTORS > births:
+			_born_ids.append(_ids[i])
+	if actors.view != null and actors.view.detached and not _born_ids.is_empty():
+		Actor.write_views(actors, _born_ids, _born_ids.size())
+	actors.hand_view()
+
+
+## Every view reads copies of its own from now on (`views_detached`; perf plan T4-11h): each area's
+## (`SimArea.detaches_views`) and the actor table's, which the bodies' view rows follow, each filled
+## at once. A test's, on the main thread between ticks: tests/support/detached_views.gd turns it on
+## for every game made (its switch, `--detached`). Nothing in the game calls it.
+func detach_views() -> void:
+	views_detached = true
+	if _steps_seen != _steps_known():
+		_build_order()
+	for name: StringName in _areas:
+		var joined: SimArea = _areas[name]
+		if joined.detach_views.is_valid() and joined.node != null and is_instance_valid(joined.node):
+			joined.detach_views.call()
+	if actors != null:
+		actors.detach_view()
+		# The bodies' rows follow the table's view: each takes its body as it is now.
+		Actor.write_views(actors, _ids, actors.open_ids(_ids))
 
 
 ## Which areas' nodes may step now (`SimArea.may_step`), by `_order`'s index: asked of the scene tree

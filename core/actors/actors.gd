@@ -375,6 +375,12 @@ func key_of(id: int) -> int:
 	return _birth[id] * ACTORS + id if is_open(id) else 0
 
 
+## The ids opened since the run began (an id's birth is its number among them, `key_of`): the
+## Tick reads it on either side of the tree's changes to see an id opened there (perf plan T4-11h).
+func births() -> int:
+	return _births
+
+
 ## The open actor whose key is `key` (`key_of`), or NONE: closed since, or never.
 func id_of_key(key: int) -> int:
 	if key <= 0:
@@ -627,6 +633,7 @@ func clear() -> void:
 ## the table itself where its ids change outside a tick's steps (`clear`, a run's start, a snapshot
 ## restored). Nothing while the view is attached: it is the table's own arrays.
 func hand_view() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"Actors.hand_view"))
 	if view != null and view.detached:
 		view.copy_from(self)
 

@@ -231,6 +231,7 @@ func attach(pm: Manager) -> void:
 ## they lie, which a copy still sharing them would follow. In GDScript for now; a native copy of the
 ## slots below `_high` can come with the thread (T4-11).
 func copy_from(pm: Manager) -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"ShotView.copy_from"))
 	if not detached:
 		return
 	for name: StringName in SIM:

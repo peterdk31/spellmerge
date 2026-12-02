@@ -54,6 +54,27 @@ const DOORS: Dictionary[StringName, String] = {
 	&"Snapshot.restore": "res://core/sim/snapshot.gd",
 }
 
+## R3's check (perf plan T4-11h; core/sim/README.md, "The hand-over"): the hand-overs of the views by
+## name, each with its script. A hand-over writes what a drawn frame reads, so it is the main
+## thread's, the tick parked (the close, a run's start, a snapshot restored, `TreeLater.on_main`'s
+## work); called by the tick's thread in its steps it is an error. Each begins with one line, a door's
+## twin:
+##
+##     assert(not SimDoors.watched or SimDoors.handed(&"Actors.hand_view"))
+##
+## The one exception is no hand-over of this list: the view row a body writes as its id opens
+## (`Actor._open_id`, `write_view`), which no frame reaches before the close.
+const HAND_OVERS: Dictionary[StringName, String] = {
+	&"Actors.hand_view": "res://core/actors/actors.gd",
+	&"Actor.write_views": "res://gameplay/actor/actor.gd",
+	&"Combat.hand_view": "res://gameplay/combat/combat.gd",
+	&"SpellsView.hand": "res://core/spells/spells_view.gd",
+	&"ProjectileManager.hand_views": "res://core/projectiles/projectile_manager.gd",
+	&"HitTable.hand": "res://core/projectiles/hit_table.gd",
+	&"RoomGrid.hand_view": "res://core/projectiles/room_grid.gd",
+	&"ShotView.copy_from": "res://core/projectiles/shot_view.gd",
+}
+
 ## The scripts whose doors test a static of their own (`doors_watched`): thousands of calls a tick
 ## at the caps (a roll, an id opened, a shot spawned).
 const HOT: Array[Script] = [preload("res://core/sim/sim.gd"), preload("res://core/actors/actors.gd"), preload("res://core/projectiles/projectile_manager.gd")]
@@ -84,6 +105,21 @@ static func called(door: StringName) -> bool:
 		return true
 	found += 1
 	var line: String = "SimDoors: %s was called by another thread than the tick's while its steps are open, and not inside TreeLater.on_main's work (R2, core/sim/README.md \"The doors\"): do it at the open or the close, or ask through TreeLater.on_main\n%s" % [door, _stack()]
+	if told.is_valid():
+		told.call(line)
+	else:
+		push_error(line)
+	return true
+
+
+## The hand-over `hand_over` (HAND_OVERS) is called while steps are open on a tick's own thread: an
+## error with its stack when the caller is that thread in its steps (R3: the views are handed over by
+## the main thread alone). Always true, as `called`: written inside a hand-over's `assert`.
+static func handed(hand_over: StringName) -> bool:
+	if not TickThread.in_steps():
+		return true
+	found += 1
+	var line: String = "SimDoors: %s was called by the tick's thread in its steps (R3, core/sim/README.md \"The hand-over\"): a view is handed over by the main thread, at the close\n%s" % [hand_over, _stack()]
 	if told.is_valid():
 		told.call(line)
 	else:

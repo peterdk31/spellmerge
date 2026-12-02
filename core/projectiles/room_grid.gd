@@ -209,6 +209,7 @@ func clear_walls() -> void:
 ## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
 ## asks first writes nothing. Nothing more while the view is attached: it is the grid's own.
 func hand_view() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"RoomGrid.hand_view"))
 	if _whole_due:
 		_whole_due = false
 		_work_out_whole()

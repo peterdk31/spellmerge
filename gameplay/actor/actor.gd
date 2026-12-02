@@ -813,6 +813,7 @@ func write_view() -> void:
 ## frame sees the rows and the table of one tick. Nothing while the table's view is attached: the
 ## rows read the bodies then.
 static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"Actor.write_views"))
 	if table.view == null or not table.view.detached:
 		return
 	var nodes: PackedInt64Array = table.nodes()

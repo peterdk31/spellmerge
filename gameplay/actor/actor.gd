@@ -681,10 +681,11 @@ func keep_parent_xform() -> void:
 ## (`views_later_for`).
 static var views_later: bool = false
 ## The thread `views_later` holds for (`OS.get_thread_caller_id`), or ANYONE: set by the Tick for
-## the length of steps run on the tick's own thread (`Tick.steps`). A move made by another thread
-## meanwhile (the main thread's, inside `TreeLater.on_main` or a test's `TickThread.park`) sets the
-## node at once too, as outside the steps (perf plan T4-11d). Asked after `views_later` in each
-## move, written out: a call there cost 0.14 us a move.
+## the length of steps run on the tick's own thread (`Tick.steps`), and the main thread's for the
+## length of an `on_main`'s work it does in that thread's place (`TreeLater.flags_to`). A move made
+## by another thread meanwhile (the main thread's beside the steps: a test's `TickThread.park`)
+## sets the node at once too, as outside the steps (perf plan T4-11d). Asked after `views_later`
+## in each move, written out: a call there cost 0.14 us a move.
 static var views_later_for: int = ANYONE
 ## `views_later_for` on one thread: the Tick's word holds for whoever asks.
 const ANYONE: int = -1

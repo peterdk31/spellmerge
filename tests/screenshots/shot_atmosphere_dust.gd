@@ -66,7 +66,7 @@ func take() -> void:
 ## `dust_hub_wizard`, a close crop round a wizard there.
 func _hub(flow: Node) -> void:
 	flow.call("stop_run")
-	root.get_node("Events").emit_signal("hub_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
 		fail("the hub did not start")
 		return

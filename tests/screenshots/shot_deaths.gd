@@ -54,7 +54,7 @@ func take() -> void:
 
 ## Kill a body of row `r` at `at` with a plain bolt of `actor`'s.
 func _kill(actor: int, at: Vector2, r: int) -> void:
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var shots: ProjectilesScript = root.get_node("Projectiles") as ProjectilesScript
 	var shot: int = shots.spawn(actor, at + Vector2(0.0, 4000.0), Vector2.RIGHT, 0.5, 4.0, 0)
 	var body := Node2D.new()
@@ -75,4 +75,4 @@ func _enter_room() -> void:
 	var projectiles: Node = root.get_node_or_null("Projectiles")
 	if projectiles != null:
 		projectiles.call("set_bounds", Rect2(Vector2.ZERO, Vector2(640.0, 384.0)))
-	root.get_node("Events").emit_signal(&"room_entered", &"arena_01", 0)
+	EventBus.of(root).emit_signal(&"room_entered", &"arena_01", 0)

@@ -282,4 +282,3 @@ func _free(scene: Scene) -> void:
 		body.free()
 	scene.mgr.free()
 	scene.table.free()
-	scene.bus.free()

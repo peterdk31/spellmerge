@@ -14,13 +14,13 @@ const ShootingData := preload("res://content/enemies/shooting_dummy/shooting_dum
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
 var combat: Node
-var events: Node
+var events: EventBus
 var projectiles: Node
 
 
 func before_each() -> void:
 	combat = root.get_node("Combat")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	projectiles = root.get_node("Projectiles")
 	projectiles.call("clear")
 

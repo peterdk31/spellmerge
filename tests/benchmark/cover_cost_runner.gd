@@ -59,7 +59,7 @@ var _log: Logger = ErrorLogScript.new()
 var _logging: bool = false
 var _tick: TickScript = null
 var _flow: FlowScript = null
-var _events: Node = null
+var _events: EventBus = null
 var _registry: Node = null
 var _cover: CoverScript = null
 var _feel: FeelScript = null
@@ -90,7 +90,7 @@ func _ready() -> void:
 	var root: Window = get_tree().root
 	_tick = root.get_node_or_null("Tick") as TickScript
 	_flow = root.get_node_or_null("Flow") as FlowScript
-	_events = root.get_node_or_null("Events")
+	_events = EventBus.of(root)
 	_registry = root.get_node_or_null("Registry")
 	_cover = root.get_node_or_null("Cover") as CoverScript
 	_feel = root.get_node_or_null("Feel") as FeelScript

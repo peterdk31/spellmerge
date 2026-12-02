@@ -290,7 +290,7 @@ func _ready() -> void:
 		root_control.add_child(reward)
 		_rewards.append(reward)
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if ui_focus == null:
 		ui_focus = get_node_or_null("/root/UIFocus") as UIFocusScript
 	if input == null:

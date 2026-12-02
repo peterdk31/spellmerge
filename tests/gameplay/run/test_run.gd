@@ -12,7 +12,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 
 var run: Node
 var flow: FlowScript
-var events: Node
+var events: EventBus
 var tick: TickScript
 var input: Node
 ## What the area answered: `["filled", room, enemies, scale, group, refill_at, stagger]` and
@@ -23,7 +23,7 @@ var answers: Array = []
 func before_each() -> void:
 	run = root.get_node("Run")
 	flow = root.get_node("Flow") as FlowScript
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	answers.clear()

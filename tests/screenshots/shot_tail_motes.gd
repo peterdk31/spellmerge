@@ -33,14 +33,14 @@ const ZOOM_AT: float = 20.0
 const ZOOM: Vector2i = Vector2i(120, 44)
 
 var _shots: Node = null
-var _events: Node = null
+var _events: EventBus = null
 
 
 func take() -> void:
 	if not need(["Projectiles", "Events", "Feel"]):
 		return
 	_shots = root.get_node("Projectiles")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	lay_floor()
 	_shots.call("set_bounds", Rect2(Vector2.ZERO, SCREEN))
 	var actors: ActorSeats.ActorsScript = ActorSeats.autoload()

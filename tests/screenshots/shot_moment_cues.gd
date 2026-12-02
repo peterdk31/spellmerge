@@ -20,7 +20,7 @@ func take() -> void:
 		root.get_node("Feel").set("drive_engine", false)
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	input.call("add_virtual_device", 0)
 	flow.call("start_run", 0)
 	await settle()

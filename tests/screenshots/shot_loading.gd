@@ -20,7 +20,7 @@ func take() -> void:
 	var flow: Node = root.get_node("Flow")
 	flow.set("loading_enabled", true)
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
-	root.get_node("Events").emit_signal("play_requested", 0)
+	EventBus.of(root).emit_signal("play_requested", 0)
 	var loading: Node = root.get_node("Loading")
 	if not bool(loading.call("is_loading")):
 		fail("the loading did not start")
@@ -41,7 +41,7 @@ func take() -> void:
 
 func _departing(flow: Node) -> void:
 	flow.call("stop_run")
-	root.get_node("Events").emit_signal("hub_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
 		fail("the hub did not start after the load")
 		return
@@ -51,7 +51,7 @@ func _departing(flow: Node) -> void:
 	Actor.set_place_of(flow.call("get_wizard", 0) as Node2D, HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center())
 	await settle()
 	# Only the screen hears it: the shot is of its look, and the hub stays as it is under it.
-	root.get_node("Events").emit_signal("run_departure_changed", true)
+	EventBus.of(root).emit_signal("run_departure_changed", true)
 	screen.set_process(false)
 	for i in ScreenScript.COVER_FRAMES / 2:
 		screen.call("advance")
@@ -59,5 +59,5 @@ func _departing(flow: Node) -> void:
 	while not bool(screen.call("is_down")):
 		screen.call("advance")
 	await shot("loading_departing")
-	root.get_node("Events").emit_signal("run_departure_changed", false)
+	EventBus.of(root).emit_signal("run_departure_changed", false)
 	screen.set_process(true)

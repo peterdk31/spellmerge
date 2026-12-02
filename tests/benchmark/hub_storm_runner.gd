@@ -72,7 +72,7 @@ var stay: bool = false
 
 var _log: Logger = ErrorLogScript.new()
 var _logging: bool = false
-var _events: Node = null
+var _events: EventBus = null
 var _flow: Node = null
 var _input: Node = null
 var _projectiles: Node = null
@@ -121,7 +121,7 @@ func _ready() -> void:
 	OS.add_logger(_log)
 	_logging = true
 	var root: Node = get_tree().root
-	_events = root.get_node_or_null("Events")
+	_events = EventBus.of(root)
 	_flow = root.get_node_or_null("Flow")
 	_input = root.get_node_or_null("PlayerInput")
 	_projectiles = root.get_node_or_null("Projectiles")

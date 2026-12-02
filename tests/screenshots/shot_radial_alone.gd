@@ -99,8 +99,6 @@ func _stage() -> void:
 	floor_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(floor_rect)
 	_bus = EventsScript.new()
-	root.add_child(_bus)
-	_made.append(_bus)
 	_input = InputManagerScript.new()
 	_input.events = _bus
 	root.add_child(_input)

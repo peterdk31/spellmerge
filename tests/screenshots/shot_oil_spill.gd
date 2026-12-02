@@ -19,7 +19,7 @@ const GAP: int = 2
 ## The carriers shown with Spill (and the bolt first without).
 const CARRIERS: Array[StringName] = [&"bolt", &"atom", &"spray", &"pool", &"pulse", &"rune", &"beam", &"swing", &"slam", &"dash"]
 
-var _events: Node = null
+var _events: EventBus = null
 var _middle: Vector2 = Vector2.ZERO
 var _sheet: Array[Image] = []
 var _names: PackedStringArray = PackedStringArray()
@@ -32,7 +32,7 @@ func take() -> void:
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
 	var spells: Node = root.get_node("Spells")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	input.call("add_virtual_device", 0)
 	if not flow.call("start_run", 0):
 		fail("the run did not start")

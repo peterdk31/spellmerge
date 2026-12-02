@@ -27,7 +27,7 @@ const VIEW: Vector2 = Vector2(640.0, 360.0)
 const BOLT_TAG: int = 1
 const SHOT_DAMAGE: int = 10
 
-var events: Node
+var events: EventBus
 var coop: CoopScript
 var flow: FlowScript
 var input: InputManagerScript
@@ -43,7 +43,7 @@ var _listening: Array[Array] = []
 
 
 func before_each() -> void:
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	coop = root.get_node("Coop") as CoopScript
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput") as InputManagerScript

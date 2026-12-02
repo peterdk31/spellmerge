@@ -19,7 +19,7 @@ const DT: float = 1.0 / 60.0
 var difficulty: Node
 var flow: FlowScript
 var run: Node
-var events: Node
+var events: EventBus
 var tick: TickScript
 var input: Node
 var registry: Node
@@ -34,7 +34,7 @@ func before_each() -> void:
 	difficulty = root.get_node("Difficulty")
 	flow = root.get_node("Flow") as FlowScript
 	run = root.get_node("Run")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	registry = root.get_node("Registry")

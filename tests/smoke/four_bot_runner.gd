@@ -118,7 +118,7 @@ var standalone: bool = true
 
 var _log: Logger = ErrorLogScript.new()
 var _failures: Array[String] = []
-var _events: Node
+var _events: EventBus
 var _flow: Node
 var _input: Node
 var _frames: Node
@@ -164,7 +164,7 @@ func _ready() -> void:
 		_probe = ProbeScript.new()
 		add_child(_probe)
 	var root: Node = get_tree().root
-	_events = root.get_node_or_null("Events")
+	_events = EventBus.of(root)
 	_flow = root.get_node_or_null("Flow")
 	_input = root.get_node_or_null("PlayerInput")
 	_frames = root.get_node_or_null("Frames")

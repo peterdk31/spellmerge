@@ -37,7 +37,7 @@ func after_each() -> void:
 		if is_instance_valid(wizard):
 			wizard.free()
 	players.clear()
-	for node: Node in [combat, spells, projectiles, actors, bus]:
+	for node: Node in [combat, spells, projectiles, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
 	combat = null

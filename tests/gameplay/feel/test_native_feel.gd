@@ -286,4 +286,3 @@ func test_a_shown_flash_takes_its_look_colour_once() -> void:
 	check_equal(flashes._flash_aged.count(1), 0, "nor anything aged")
 	feel.free()
 	actors.free()
-	bus.free()

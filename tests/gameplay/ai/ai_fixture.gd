@@ -69,7 +69,7 @@ static func exact() -> AIProfile:
 		_exact.teamwork = 0.0
 	return _exact
 
-var bus: Node
+var bus: EventBus
 var actors: ActorsScript
 var combat: Node
 var projectiles: Node
@@ -317,7 +317,7 @@ func free_all() -> void:
 		audio.buses.reset()
 		audio.free()
 	audio = null
-	for node: Node in [combat, spells, registry, projectiles, actors, bus]:
+	for node: Node in [combat, spells, registry, projectiles, actors]:
 		if node != null and is_instance_valid(node):
 			node.free()
 	combat = null

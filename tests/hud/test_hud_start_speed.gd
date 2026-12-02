@@ -45,7 +45,7 @@ func _start_one() -> void:
 	root.add_child(hud)
 	check(hud.is_node_ready(), "the HUD is ready")
 	root.remove_child(hud)
-	for node: Node in [hud, focus, input, bus]:
+	for node: Node in [hud, focus, input]:
 		node.free()
 
 

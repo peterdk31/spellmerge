@@ -235,7 +235,7 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 	await _tree.physics_frame
 	# At the start of a physics step, before the tick: the run starts and its first tick is this step's.
 	var replay: Replay = _frames.call("record", start, 0, run_seed)
-	var events: Node = _root.get_node("Events")
+	var events: EventBus = EventBus.of(_root)
 	for i in ticks:
 		await _tree.physics_frame
 		_capture(into)

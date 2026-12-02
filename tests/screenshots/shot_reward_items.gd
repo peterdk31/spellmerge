@@ -13,7 +13,7 @@ const EventsScript := preload("res://core/events/events.gd")
 func take() -> void:
 	if not need(["PlayerInput", "Hud", "Flow", "Events", "Registry", "Spells"]):
 		return
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
 	var registry: Node = root.get_node("Registry")

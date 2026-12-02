@@ -45,7 +45,7 @@ func take() -> void:
 ## One sheet: `rows` of [event, card, size] down the screen, each played in every column at once
 ## and grabbed at the column's age.
 func _sheet(wizard: int, rows: Array[Array], walls: bool, shot_name: String) -> void:
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var projectiles: Node = root.get_node("Projectiles")
 	var row_h: float = SCREEN.y / rows.size()
 	var sheet: Image = null

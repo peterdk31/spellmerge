@@ -51,11 +51,11 @@ const BUDGETS: Dictionary[String, int] = {
 	# (`sync`, 2) and the hurt shape's size for a state's cue (`show_state`, 2). Left: a prop is still,
 	# so its row is written only at the hand-over, and its state is told, not polled.
 	"res://gameplay/actor/prop_look.gd": 7,
-	# Set-up, once: the dummy's full health. Its step reads Combat (`health_of`, `has_status`), which
-	# this scan does not count: with Combat's statuses (T4-10f).
+	# Set-up, once: the dummy's full health. (Its step asks Combat's view, `health_of` and
+	# `has_status`: T4-10f, tests/core/test_view_reads_sim.gd.)
 	"res://gameplay/ai/dummy_look.gd": 2,
 	# A prop's footprint: its box (`rect_at`) and whether it is solid, of a body with no Mover. The
-	# box is fixed; `solid` changes with a prop's state. Left: with the grid's seals (T4-10f).
+	# box is fixed; `solid` changes with a prop's state. Left (perf plan T4-10f, "left").
 	"res://gameplay/feel/light_blockers.gd": 3,
 	# A spawning body's hurt shape, measured once a size for its top (`size_top`): fixed between
 	# `set_size` calls. Left.

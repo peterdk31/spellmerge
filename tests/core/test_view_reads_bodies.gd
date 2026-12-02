@@ -58,7 +58,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		"res://gameplay/actor/prop_look.gd": {"setup": 3},
 		# The dummy's full health, once. (Its step asks Combat's view.)
 		"res://gameplay/ai/dummy_look.gd": {"setup": 2},
-		# It hooks its body's Health's `changed` (a signal's hook, no value read).
+		# It hooks its body's Health's `changed` (a signal's hook, no value read), directly and not
+		# through `ViewLater`: it is a sender that runs in the tick (see OTHER below).
 		"res://gameplay/actor/boss_presence.gd": {"setup": 3},
 	},
 	ViewReads.OTHER: {

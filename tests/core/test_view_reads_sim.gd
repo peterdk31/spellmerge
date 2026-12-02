@@ -105,7 +105,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		ViewReads.OTHER: {
 			# Where the void's edge shows, asked for each mote the void gives off, every frame
 			# (`cell_at`: is there a room wall here that is no mouth). The answer changes only when
-			# a piece is laid or a lip cut (ROOM_CELL off a mouth, MOUTH_CELL), but it is read from
+			# a room or a piece is laid or a lip cut (ROOM_CELL off a mouth, MOUTH_CELL: a door
+			# shutting writes mouth cells only), but it is read from
 			# the wall grid's byte, whose low bits the solid shots' counts write each tick. It
 			# needs the walls' marks apart from the counts (a grid only a laying writes), which is
 			# a copy of the walls, not built here (perf plan T4-10g, list (d)).

@@ -259,6 +259,10 @@ func test_the_steps_signals_are_no_nodes_and_die_with_the_manager() -> void:
 	made.shot_ended.connect(func(tag: int) -> void: order.append(tag * 10))
 	made.shot_ended.emit(3)
 	check_equal(order, [3, 30] as Array[int], "listeners are heard in connection order")
+	var walls: Array[int] = []
+	made.wall_met.connect(func(caster: int, _at: Vector2, _heading: Vector2, tag: int, shot: int) -> void: walls.append(caster + tag + shot))
+	made.wall_met.emit(1, Vector2.ZERO, Vector2.RIGHT, 20, 300)
+	check_equal(walls, [321] as Array[int], "wall_met's arguments arrive through the property")
 	var ref: WeakRef = weakref(holder)
 	holder = null
 	made.free()

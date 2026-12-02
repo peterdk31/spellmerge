@@ -226,7 +226,8 @@ const NativePoolScript := preload("res://core/projectiles/native_pool.gd")
 ## The two signals the steps send, held by an object that is no Node (`ProjectileSignals`; perf plan
 ## T4-11, docs/milestones/perf-t4-11-signals.md: the engine refuses a Node's signal from the tick's
 ## thread). Made with the manager and freed with it (the holder keeps nothing of the manager).
-## DERIVED, with the two properties below (a Signal is no state): its listeners are no state; a snapshot's restore keeps the holder, so they hear on.
+## DERIVED, with the two properties below (a Signal is no state): its listeners are no state;
+## a snapshot's restore keeps the holder, so they hear on.
 var _signals: ProjectileSignals = ProjectileSignals.new()
 
 ## A shot with a non-zero tag ended; see "Ends" above. `shot_ended.connect(...)` and

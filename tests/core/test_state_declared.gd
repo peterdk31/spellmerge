@@ -81,12 +81,45 @@ func test_no_state_member_is_typed_as_something_it_cannot_save() -> void:
 			continue
 		var skip: PackedStringArray = StateWalk.listed(script, "DERIVED") + StateWalk.listed(script, "VIEW") + StateWalk.listed(script, "REFS")
 		var inherited: PackedStringArray = StateWalk.declared(script.get_base_script()) if script.get_base_script() != null else PackedStringArray()
+		# The members: a property that hands one of the script's own signals is none
+		# (`StateWalk.handed_signals`; its form is held below).
+		var members: PackedStringArray = StateWalk.declared(script)
 		for info: Dictionary in script.get_script_property_list():
 			var name: String = info["name"]
-			if int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or skip.has(name) or inherited.has(name):
+			if not members.has(name) or skip.has(name) or inherited.has(name):
 				continue
 			var why: String = _cannot_hold(info, classes)
 			check(why.is_empty(), "%s: %s holds %s; add it to DERIVED (a service, set up again), REFS (another body, state) or VIEW (only the drawing reads it) (core/sim/README.md, \"Steps\")" % [entry["name"], name, why])
+
+
+## A script's own signals kept on an object that is no Node (its inner class `Signals`,
+## gameplay/actor/README.md, "A body's own signals"): the object is the member `_signals`, made with
+## the script's object and listed DERIVED; each signal has a property of its name that only hands it
+## (a getter and nothing stored, which is why `StateWalk.declared` leaves it out); and the script
+## declares no signal on its node beside them (one sent in a step would be refused on the tick's
+## thread).
+func test_a_scripts_own_signals_are_handed_by_getters() -> void:
+	var held: int = 0
+	for entry in SimSource.scripts():
+		var script: Script = entry["script"]
+		var holder := script.get_script_constant_map().get(StateWalk.SIGNALS) as Script
+		if holder == null:
+			continue
+		var source: String = SimSource.source_of(script)
+		var types: Dictionary[String, int] = {}
+		for info: Dictionary in script.get_script_property_list():
+			types[String(info["name"])] = int(info["type"])
+		check(source.contains("\nvar %s: Signals = Signals.new()\n" % StateWalk.SIGNALS_MEMBER), "%s: its signals' object is made with it: `var %s: Signals = Signals.new()`" % [entry["name"], StateWalk.SIGNALS_MEMBER])
+		check(StateWalk.listed(script, "DERIVED").has(String(StateWalk.SIGNALS_MEMBER)), "%s: DERIVED lists %s (the signals' object is never state)" % [entry["name"], StateWalk.SIGNALS_MEMBER])
+		check(script.get_script_signal_list().is_empty(), "%s keeps its signals in Signals, and declares none on its node beside them: move it there" % entry["name"])
+		for info: Dictionary in holder.get_script_signal_list():
+			var name: String = info["name"]
+			var form: String = "var %s: Signal:\n\tget:\n\t\treturn %s.%s\n" % [name, StateWalk.SIGNALS_MEMBER, name]
+			check_equal(int(types.get(name, TYPE_NIL)), TYPE_SIGNAL, "%s: Signals.%s has a property of its name that hands it" % [entry["name"], name])
+			check(source.contains("\n" + form), "%s: the property %s only hands its signal, written `%s`" % [entry["name"], name, form.c_escape()])
+			check(not StateWalk.declared(script).has(name), "%s: %s is no member" % [entry["name"], name])
+			held += 1
+	check(held >= 17, "the bodies' own signals are held (%d found)" % held)
 
 
 func test_no_static_member_holds_state() -> void:

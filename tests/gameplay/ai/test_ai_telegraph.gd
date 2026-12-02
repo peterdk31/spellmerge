@@ -692,7 +692,7 @@ func _opening_frames(body: Actor, what: String) -> int:
 			break
 		frames += 1
 	check(frames >= 3, "%s: it opens over at least three frames (%d)" % [what, frames])
-	check(frames >= Lanes.END_FRAMES - 1, "%s: the lanes' own count of steps (%d of %d)" % [what, frames + 1, Lanes.END_FRAMES])
+	check(frames + 1 >= Lanes.END_FRAMES, "%s: in no fewer steps than the lanes' own count (%d of %d)" % [what, frames + 1, Lanes.END_FRAMES])
 	check(last > 0.0 and last == float(fx.lanes().call("shown_of", body.id)), "%s: and then it is whole (%.1f)" % [what, last])
 	check(fx.spells.call("is_winding", body.id, 0), "%s: well before its wind-up has run out" % what)
 	return frames
@@ -722,7 +722,8 @@ func _lane_as_it_is(sprite: Sprite2D) -> Dictionary:
 
 ## Steps `body` until the lane `sprite` its caster `id` left behind is gone, checking each frame of
 ## its ending against `was` (`_lane_as_it_is`): drawn where it was, its arrowhead where it was, its
-## tail `Lanes.DOT` pixels or more further along, as wide there as the whole lane was. The frames.
+## tail `Lanes.DOT` pixels or more further along, its edges as wide there as the whole lane's were.
+## The frames.
 func _lane_ending_frames(body: Actor, sprite: Sprite2D, id: int, was: Dictionary, what: String) -> int:
 	var frames: int = 0
 	var last: float = was["length"]
@@ -790,7 +791,6 @@ func test_a_lane_s_tail_runs_into_its_arrowhead_when_its_cast_leaves() -> void:
 			was = _lane_as_it_is(sprite)
 			fx.run(body, 1)
 			guard += 1
-		check(not fx.spells.call("is_winding", body.id, 0) or _lane(body) != sprite, "%s: the cast left" % [cards])
 		check(_lane(body) != sprite, "%s: and the lane it left is no lane of its caster's any more" % [cards])
 		_lane_ending_frames(body, sprite, body.id, was, str(cards))
 		fx.enemies.erase(body)
@@ -880,7 +880,7 @@ func test_a_lane_cut_short_while_it_opens_ends_from_what_it_reached() -> void:
 			if not ring:
 				var closing: Vector2 = fx.lanes().call("closing_lane_of", body.id)
 				left = closing.y - closing.x
-				check(closing == Vector2.ZERO or closing.y == reached, "%s: frame %d: its head where it had reached (%s)" % [cards, frames, closing])
+				check((closing == Vector2.ZERO and frames > 0) or closing.y == reached, "%s: frame %d: its head where it had reached (%s)" % [cards, frames, closing])
 			if left <= 0.0:
 				break
 			check(left < last, "%s: frame %d: smaller than it was, never whole: %.1f after %.1f" % [cards, frames, left, last])

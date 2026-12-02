@@ -16,9 +16,9 @@
 #   the host starts each file on a fresh game. A file that needs a process of its own says
 #   `# unit-test-alone`. A suite whose own count is the engine's errors says
 #   `# unit-test-logs-engine-errors`: it runs alone, and an `ERROR:` line in its log does not
-#   fail it (a `SCRIPT ERROR:` line still does). A file that fails in its batch (its part, a crash or timeout in it, or an
-#   error logged after its end) is run again alone, and fails either way: a failure seen only in a
-#   batch is still a failure, with a note in its log (`run_batch`).
+#   fail it (a `SCRIPT ERROR:` line still does). A file that fails in its batch (its part, a crash
+#   or timeout in it, or an error logged after its end) is run again alone, and fails either way: a
+#   failure seen only in a batch is still a failure, with a note in its log (`run_batch`).
 # - Fixed frames (`--fixed-fps 60`): every frame is 1/60 s of game time and none waits for the
 #   clock, so a test of 600 physics ticks takes what they cost, not 10 s.
 # - Shards: a test file with a line `# unit-test-shards: N` runs alone as N processes, each with the

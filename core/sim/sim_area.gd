@@ -112,12 +112,19 @@ func hands_views(call: Callable) -> SimArea:
 	return self
 
 
-## True when the tick steps it now: `ticking`, and its node is there and may process (a node
-## disabled by its process mode is not stepped; the tree is never paused while the game goes). A step
-## that runs through a stop (`through_stop`) runs while the Tick pauses the tree for that stop
-## (`Tick._show_stop`): only the tree's pause is passed over, never a node disabled by its process mode.
+## True when the tick steps it now: `ticking`, and its node may step (`may_step`).
 func is_stepped(through_stop: bool = false) -> bool:
-	if not ticking or node == null or not is_instance_valid(node) or not node.is_inside_tree():
+	return ticking and may_step(through_stop)
+
+
+## The node's half of `is_stepped`, the main thread's to ask (it reads the scene tree: the Tick asks
+## at a tick's open and after an `on_main`'s work, never in its steps; perf plan T4-11b): its node is
+## there and may process (a node disabled by its process mode is not stepped; the tree is never paused
+## while the game goes). A step that runs through a stop (`through_stop`) runs while the Tick pauses
+## the tree for that stop (`Tick._show_stop`): only the tree's pause is passed over, never a node
+## disabled by its process mode.
+func may_step(through_stop: bool = false) -> bool:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return false
 	if node.can_process():
 		return true

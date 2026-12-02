@@ -13,6 +13,12 @@ extends Node
 ## 4. **The bodies' places shown** (`Actor.show_places`, perf plan C6): each body's node put where its
 ##    row of the body table says, the state.
 ##
+## **Three parts** (perf plan T4-11b, docs/milestones/perf-t4-11.md): `run` is `open` (1, the stop
+## shown, held or stopped decided, which areas may step), `steps` (2 and nothing else) and `close`
+## (3, 4, the presses of a tick that stood, the clock, `ticked`), called one after another on the
+## caller's thread. The open and the close are the main thread's; the steps are what a thread of
+## the tick's own will run (T4-11c), so they ask the scene tree nothing of an area.
+##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
 ## of STEPS and RUN_ORDER, the keys it is written in. So the order is written in one place and nothing else
@@ -25,7 +31,8 @@ extends Node
 ## drawing stays in `_process` (view).
 ##
 ## **What the tick steps:** an area while it is `ticking` and its node may process
-## (`SimArea.is_stepped`); a body while its own `ticking` is on (an Actor's; a decoy, which
+## (`SimArea.is_stepped`; the node's half, `SimArea.may_step`, is asked at the open and again after
+## an `on_main`'s work, `TreeLater.after_main`, and the steps read that list); a body while its own `ticking` is on (an Actor's; a decoy, which
 ## Entities steps, is off). `set_ticking` turns an area off, so a test steps it by hand.
 ##
 ## **Stops are the game's state** (online-ready N4; `sim.gd`): while the sim is stopped
@@ -108,6 +115,15 @@ var _order_area: Array[SimArea] = []
 var _handing: Array[SimArea] = []
 ## The steps `_order` was built from (`_steps_known`), to see one added since.
 var _steps_seen: int = -1
+## Whether each step's area may step now, by `_order`'s index (1 or 0; the bodies' 0): the node's half
+## of `SimArea.is_stepped`, worked out by the main thread (`_mark_may_step`).
+var _may_step: PackedByteArray = PackedByteArray()
+## The tick in hand, from its open to its close: stopped or held as the open found it, whether the
+## frames service ticks, and whether its steps ran.
+var _stopped: bool = false
+var _held: bool = false
+var _ticks_frames: bool = false
+var _stepped: bool = false
 ## Whether the tree's pause last shown was the sim's stop (`_show_stop`).
 var _shown_stopped: bool = false
 ## The open actor ids of this tick, in order (reused).
@@ -214,25 +230,77 @@ func step_physics() -> int:
 	return due
 
 
-## One tick of `delta` seconds (the game's is always DT), in the written order (see the class doc).
+## One tick of `delta` seconds (the game's is always DT), in the written order (see the class doc):
+## its three parts one after another, on the caller's thread.
 func run(delta: float) -> void:
+	if open(delta):
+		steps(delta)
+	close()
+
+
+## A tick's first part (the main thread's): the input frames and the commands, the stop shown, held
+## or stopped decided, and which areas may step. True when the tick has steps (`steps` is its next
+## part), false for a held tick, which has none; `close` ends either.
+func open(delta: float) -> bool:
+	_stepped = false
 	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
 	ViewLater.holding = true
 	# The frames run in every tick, stopped and held too (a command still arrives then).
-	var ticks_frames: bool = frames != null and frames.auto_tick
-	if ticks_frames:
+	_ticks_frames = frames != null and frames.auto_tick
+	if _ticks_frames:
 		frames.tick(delta)
 	# The frames' commands may have stopped the game or let it go: the picture follows at once, so
 	# the tree is never paused while the game goes.
 	if is_inside_tree():
 		_show_stop()
-	var stopped: bool = sim.is_stopped()
-	var held: bool = not stopped and sim.hold_left > 0
-	if held:
+	_stopped = sim.is_stopped()
+	_held = not _stopped and sim.hold_left > 0
+	if _held:
 		sim.hold_left -= 1
-	else:
-		_run_steps(delta, stopped)
-	if (stopped or held) and ticks_frames:
+		return false
+	if _steps_seen != _steps_known():
+		_build_order()
+	# After the stop is shown: a step through its stop is asked under the pause just set.
+	_mark_may_step()
+	return true
+
+
+## A tick's second part: every step in order and nothing else; while the game is stopped, only those
+## that run through its stops. It asks the scene tree nothing of an area (`_may_step`, the open's).
+func steps(delta: float) -> void:
+	var timed: bool = not step_profile.is_empty()
+	var since: int = 0
+	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
+	Actor.views_later = true
+	TreeLater.holding = true
+	TreeLater.after_main = _mark_may_step
+	Sim.stepping = sim
+	for i in _order.size():
+		var step: SimArea.Step = _order[i]
+		if _stopped and not step.runs_through(sim.stops):
+			continue
+		if timed:
+			since = profile_clock.call()
+		if step.key == BODIES:
+			_step_bodies(delta)
+		elif _order_area[i].ticking and _may_step[i] != 0 and step.call.is_valid():
+			step.call.call(delta)
+		if timed and i < step_profile.size():
+			step_profile[i] += int(profile_clock.call()) - since
+	Actor.views_later = false
+	TreeLater.after_main = Callable()
+	Sim.stepping = null
+	_stepped = true
+
+
+## A tick's last part (the main thread's): what the views read is handed over, they hear what the
+## steps told, the tree's changes are made and the bodies' places shown (after steps only: a held
+## tick hands nothing over); then the clock moves on and `ticked` is sent.
+func close() -> void:
+	if _stepped:
+		_stepped = false
+		_show_steps()
+	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
 	# A tick held or stopped without steps: what it told is heard now.
 	ViewLater.run()
@@ -240,30 +308,8 @@ func run(delta: float) -> void:
 	ticked.emit()
 
 
-## Every step in order; while the game is stopped, only those that run through its stops.
-func _run_steps(delta: float, stopped: bool) -> void:
-	if _steps_seen != _steps_known():
-		_build_order()
-	var timed: bool = not step_profile.is_empty()
-	var since: int = 0
-	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
-	Actor.views_later = true
-	TreeLater.holding = true
-	Sim.stepping = sim
-	for i in _order.size():
-		var step: SimArea.Step = _order[i]
-		if stopped and not step.runs_through(sim.stops):
-			continue
-		if timed:
-			since = profile_clock.call()
-		if step.key == BODIES:
-			_step_bodies(delta)
-		elif _order_area[i].is_stepped(stopped) and step.call.is_valid():
-			step.call.call(delta)
-		if timed and i < step_profile.size():
-			step_profile[i] += int(profile_clock.call()) - since
-	Actor.views_later = false
-	Sim.stepping = null
+## The steps' end as the views and the tree see it, in this order.
+func _show_steps() -> void:
 	# What the views read of the areas is handed over (perf plan T4-10, `SimArea.hands_views`).
 	for area in _handing:
 		if area.node != null and is_instance_valid(area.node):
@@ -285,6 +331,16 @@ func _run_steps(delta: float, stopped: bool) -> void:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
 		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+
+
+## Which areas' nodes may step now (`SimArea.may_step`), by `_order`'s index: asked of the scene tree
+## by the main thread, at the open and again after an `on_main`'s work (`TreeLater.after_main`: a
+## world swapped mid-steps may change it), so the steps' loop reads no tree pause and no
+## `process_mode` of an area.
+func _mark_may_step() -> void:
+	for i in _order.size():
+		var joined: SimArea = _order_area[i]
+		_may_step[i] = 1 if joined != null and joined.may_step(_stopped) else 0
 
 
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums
@@ -336,6 +392,9 @@ func _build_order() -> void:
 		for step in (_areas[name] as SimArea).step_list:
 			if not STEPS.has(step.key) or step.key == BODIES:
 				push_error("Tick: %s's step %s is not one of Tick.STEPS, so it is never run (core/sim/tick.gd)" % [name, step.key])
+	_may_step.resize(_order.size())
+	# Marked at once (the open marks again): an order made again in a tick keeps its areas stepping.
+	_mark_may_step()
 	_steps_seen = _steps_known()
 	if not step_profile.is_empty():
 		# The order was made again under a profile: its sums could name the wrong steps, so they restart.

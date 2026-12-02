@@ -36,6 +36,12 @@
 11. **Layouts: both new ones and repeats** (the owner, 2026-12-02): new crypt fight layouts are drawn, and a layout may repeat in another mirroring once the unique ones run out, so a biome never runs short; never two neighbours alike.
 12. **Unvisited rooms are seen, dimmed** (the owner, 2026-12-02): their layout drawn darker and desaturated instead of the void; foes, loot and secret rooms and their hidden ways stay hidden; a whole-pixel, Smooth reveal on first entry. Measured on `tests/benchmark/split_views.gd` before and after; it merges only if frame time holds.
 
+13. **A more open world** (the owner's addition of 2026-12-02, folded into this milestone rather than a plan of its own: "How can we make the game more open world? Like ... where a player can come back later. The biomes feel a bit restricted. Any ideas?"). The owner chose all four parts:
+    - **A. Come back with the right build:** places in a biome a player can see (the dimmed rooms, decision 12) but not reach until their build can: the secret rock one element breaks, key doors, holes (crossed by teleport and portal cards) and new gates such as water a frost card freezes to walk on. The rewarding rooms (treasure, secret chests) sit behind them; the way to the boss never needs one, and every gate's need is something the run's loot can give. The map's teleport to cleared rooms makes coming back quick.
+    - **B. Open ground:** some areas are not sealed fights: wide open spaces with roaming foes and wandering elites a party may fight or avoid, and small landmarks with loot. Sealed fights stay for the rooms that matter.
+    - **C. Biomes joined into one world, with a way back:** after a biome's boss the run goes on into the next biome instead of the portal home; the way back stays open, and a biome left keeps its state (cleared rooms stay cleared, loot left on the floor stays: a reason to come back with merge duplicates). A rest room between biomes (shop, Spellmerger, campfire). A second biome is M6 content, so the plan starts with the crypt in two levels, its cost in state, snapshots and memory measured.
+    - **D. Pocket worlds:** a rare portal (in a secret room, or a top-tier drop) to a small, harder side area with its own loot and a quick way out.
+
 ## The owner's answers (2026-12-02)
 
 To the open questions of this plan's first version, all on 2026-12-02:
@@ -221,6 +227,48 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 - **The reveal on first entry** is Smooth: the dim lifts in at least 3 stepped frames from the doorway, by whole pixels, as the dark's dither does today.
 - **Why it was hidden:** the owner hid unvisited rooms on 2026-11-21 for performance, before out-of-view culling existed (per-room batches and per-view culling, connected-biomes, the owner's decision of 2026-11-20). So the step measures `tests/benchmark/split_views.gd` (under the shared bench lock) before and after, in 1 to 4 views, and merges only if frame time holds.
 
+### A more open world (decision 13)
+
+#### A. Come back with the right build: gates
+
+- **A gate** is what stands between a way and a room until a build can pass it. The existing ones become gates by rule: a **secret rock** (`RoomKind.DOOR_SECRET`, broken by one element), a **key door** (`door = key`), a **hole** across a bridge or a room's mouth (crossed by a move card that passes holes: teleport, portal; walked round otherwise). One new one: **still water** (below, RL15).
+- **Placed by the generator** (`MapRules.gates`, a `GateRule` list: which gate, how often, on which kinds), only on side ways: a gate is never on a room's way to the boss (`rule_problems` checks every gate against the way, over many seeds). Behind gates sit the rewarding kinds (treasure, secret, sometimes a Spellmerger's way); a fight never stands behind one alone.
+- **A gate's need is in the run's loot:** each gate names its need (an element, a card, a card trait such as "crosses holes"); the generator only places a gate whose need is in the biome's drop and altar pools (`RewardCards` and the tables, at least `gate_need_least` cards that meet it), so a run can always find the answer. The need is shown on the gate (its symbol, the element's colour) and on the Y map, dimmed until a seat holds a card that meets it (Feel and the HUD read the seat's inventory, as the builder does).
+- **Coming back is quick:** the map's teleport (`MapTeleport`: to any cleared room, alone, out of a fight) already exists; a gate passed once stays passed (its state in the room, hashed and snapshotted), so the way stays open for the others.
+- **Seen before reached:** the dimmed rooms (decision 12) show what lies behind a gate (a treasure room's shape and symbol), never its foes or loot; a secret room stays hidden until found, as now.
+
+#### Still water (RL15)
+
+- **A new cell kind, water,** on the room grid (as holes are a kind of cell, docs/milestones/hub-rework.md): not walked on, not fallen into (a body stops at its edge, as at a wall's foot); shots fly over it.
+- **Frost freezes it:** a frost hit (a status `frost` applied to the cell, as fire burns cover) turns the water cells within its reach to ice for `ICE_SECONDS` (20), walked on and slid on; ice melts back in stepped frames (Smooth), and a body still on it when it melts is pushed to the nearest dry cell (never drowned: a fair rule). The freeze is state on the grid (a per-cell timer, like cover's), hashed and snapshotted; lightning on water arcs along it (a later interaction, open question H).
+- Water lies only where a room's template has it (the room editor's stand-in), and as a gate across a side way's bridge.
+
+#### B. Open ground
+
+- **A new room kind, `open`** (`content/room_kinds/open.tres`), fill `roaming` (one more of `RoomKind.FILLS`), **no seal** (`ends` none; connected-biomes decision 10, "fight mouths seal one way", keeps for every fight room and only those): a wide room, larger than a fight's, from new open templates (RL17).
+- **Its foes are spawned at its first wake** from its budget (as a fight's, by depth and players), in small groups at its template's spawn zones, and **roam**: each group walks a patrol among the room's zones (rolled at fill, purpose `roam`, keyed by room and counted) and fights whoever comes within its sight. Nothing ends the room: it is "quiet" when its foes are down, and shows the done look then.
+- **Wandering elites:** an elite in an open room has a longer patrol, across the open rooms joined to its own by bridges (its route of room ids rolled at fill under `roam`). A foe crossing a mouth belongs to the room it stands in, as bodies already move across mouths (connected-biomes CB3); an open room is never a sealed fight's, so nothing it holds can wander into a sealed fight: a sealed room's mouths stay shut one way, and a roaming foe's route never names a fight room.
+- **Room life and sleeping:** an open room wakes and sleeps as any (CB3: awake while a wizard is near, asleep and frozen otherwise); a wandering elite asleep in a sleeping room waits there until a wizard wakes that room, so the whole biome never steps at once. Everything is in the tick, state, and the same on every machine.
+- **The camera** is the Voronoi camera as now: an open room is only a large room.
+- **Loot:** an open room's card budget is set at its first wake (the wizards present then, as a fight's at its seal) and drawn without replacement over its foes; a wandering elite drops its staff as any. **Landmarks:** small places in an open room's template (a ruined shrine, a fallen statue) with a cache (a lying item of common to rare, rolled at the room's first wake under `landmark`, keyed by room), shown on the Y map as a small symbol once seen.
+- **How many:** a few open rooms a biome, by the kind table (open question G), mostly on and beside the way, so the direct way crosses open ground too.
+
+#### C. Biomes joined into one world, with a way back
+
+- **A run is its definition's biomes in order** (`RunDefinition.biomes`, a `MapRules` each, already a list): each biome's map is made when the party first reaches it (purpose `biome_map`, keyed by the biome's index, so the second biome never shifts the first), laid in **one world space**, far from the others (the first biome's rooms and the next's never overlap; `BiomeWorld` keeps an offset a biome).
+- **After a biome's boss** its room opens a **portal onward** (the last biome's opens the portal home, as now) into a **rest room** (a new kind, `rest`: a campfire that heals, a small shop and a Spellmerger, no foes), and from the rest room a bridge to the next biome's start room. The portal is two-way and stays open: anyone may walk back.
+- **Nobody waits:** each player walks through when they like; players may stand in different biomes at once (the Voronoi camera splits by distance, as now). The next biome's boss gate still gathers everyone (connected-biomes decision 25), so a fight for the run's end never leaves anyone behind.
+- **A biome left keeps its state:** its rooms' life (cleared stays cleared, a gate passed stays passed), its ground (loot left stays, the lying cap a biome), its shops' shelves and its fountains' pools. A biome with no wizard in it is **put to rest**: its nodes freed (layers, cover, mist, batches), its state kept as data (`BiomeWorld` rows, as a snapshot already holds them), laid again from that data when a wizard comes back (the same as a restore lays a world). The map's teleport reaches any cleared room of any biome reached.
+- **Starting without a second biome's content** (a second biome is M6 content): the crypt in two levels, **the Vaults** and **the Deep Vaults**: the same templates and enemies, the second level's `MapRules` deeper (scaling starts where the first ended, more elites, its own map style and light). A real second biome slots in later as one more `MapRules` in the list.
+- **Measured before it ships:** memory with two biomes made (one at rest), snapshot size and the time to put a biome to rest and lay it again (the walk back through the portal must not hitch: at most one frame over the budget), on desktop and the web build, numbers in the PR.
+- **The run's length** grows: DESIGN.md asks for runs of 20–30 minutes. The direct way (about 5 fights and the boss a biome) keeps a run of two levels near 30 minutes; exploring is the player's choice to play longer (open question I).
+
+#### D. Pocket worlds
+
+- **A rare portal** to a pocket world: in a secret room (by chance, `MapRules.pocket_chance`, rolled with the map) or from a **rift shard**, a top-tier usable item (fabled) that opens a portal where it is used.
+- **A pocket world** is a small biome (2 to 4 rooms) from its own `MapRules` (`pocket_*`), made as its portal first opens (purpose `pocket`, keyed by the portal's source and counted), laid in its own place in the world space like any biome (C's machinery), harder than its depth (scaling two steps up, more elites), ending in a chest room of rarer things (one tier richer).
+- **A quick way out:** a portal back to where it was entered stands in every pocket room; once its last room is cleared, the pocket closes behind the last wizard to leave (its state dropped: nothing to come back to). Nobody waits: each player goes in and out on their own.
+
 ### Events
 
 Defined in `core/events/events.gd`, each in its area's README list:
@@ -237,6 +285,9 @@ Defined in `core/events/events.gd`, each in its area's README list:
 | `card_sold(player, card, coins)`, `card_sell_refused(player, reason)` | rewards | hud, feel |
 | `starter_pick_requested(player, build)` (command) | hud | flow |
 | `starter_picked(player, build)` | flow | hud, feel |
+| `gate_passed(room, gate)` | flow | feel, hud (the Y map) |
+| `biome_reached(index)`, `biome_rested(index)`, `biome_woken(index)` | flow | run, feel, hud |
+| `pocket_opened(source, place)`, `pocket_closed(source)` | flow | feel, hud |
 | `run_summary_told(rows)` | run | hud |
 | the existing `rooms_rewards_left(left, again)` | rewards (chests unopened, by room; unchanged) | feel (the done look, as now), hud (the Y map's chest icon, RL1) |
 
@@ -244,7 +295,7 @@ Notable lying loot (a card, a staff, a sigil, a relic) is Items', told by the ex
 
 ### Determinism, snapshots, 1–4 players
 
-- **Every roll** is the run's chance under its own purpose, keyed and counted, so one never shifts another: `loot_drop`, `loot_tier`, `loot_card` (by room), `staff_roll_chest`, `staff_roll_shop`, `staff_roll_elite` (one a source), `shop` (by room, as now), `reward` (chests, by seat, as now). The Armory rolls nothing. `LootLean`, `StaffRoll`, `CardLevels` and the merge are pure functions of state.
+- **Every roll** is the run's chance under its own purpose, keyed and counted, so one never shifts another: `loot_drop`, `loot_tier`, `loot_card` (by room), `staff_roll_chest`, `staff_roll_shop`, `staff_roll_elite` (one a source), `shop` (by room, as now), `reward` (chests, by seat, as now), `roam` and `landmark` (by room), `biome_map` (by biome index), `pocket` (by source). The Armory rolls nothing. `LootLean`, `StaffRoll`, `CardLevels` and the merge are pure functions of state.
 - **State:** the card budget by room (`cards_due`, `foes_left`), the loot counters, `sigil_given`, a stack's `rolled` and `level`/`levels`, the sigils' new ticks, Spells' relic changes, the Armory's picks, the tally. All walked by the state tests and snapshotted with no code of their own; Spells' relic changes are set again in the Caster's `rebuild_derived` from the inventory, as health is.
 - **Tests that find new content by themselves** cover it: `test_content_determinism.gd` plays every card (levels included, RL6) and enemy; `test_card_rules.gd` plays every card on every carrier; `test_snapshot_game.gd` resumes a wave in every room (the Spellmerger's included).
 - **1 to 4 players:** the card budget grows with the players present as the fight seals; chests are one a player and the Armory's pick is each player's own; altars and drops are first come; merging is each player's own. Nobody waits: no shared menu, no leader, no vote.
@@ -294,8 +345,16 @@ One PR each, for one fresh session. "Files" are the main ones each step changes;
 | RL11 | **Layouts repeat:** unique first, then mirrored repeats, never two neighbours alike; `rule_problems` and the generator's tests | gameplay/run/biome_generator.gd, gameplay/run/README.md, tests/gameplay/run/test_biome_generator.gd | — | RL1 to RL5b, RL10 |
 | RL12 | **Bigger biomes:** the crypt to 20–28 rooms and 5 fights on the way, `KindRule.off_way`, richer side fights, build time, memory and snapshot size measured | content/runs/crypt.tres, core/base/kind_rule.gd, core/base/map_rules.gd, gameplay/run/biome_generator.gd, gameplay/rewards/loot.gd | RL11 (biome_generator.gd), RL6b (crypt.tres, the Spellmerger to place), RL3a (loot.gd) | RL7b, RL10 |
 | RL13 | **New crypt fight layouts:** 4 more (20 in all), one or a few a PR | content/rooms/crypt/ (new rooms only) | — (any time; RL12 is measured with them) | all |
+| RL14 | **Gates:** `GateRule`, gates placed only off the way, their needs checked against the biome's loot, gates passed kept, their looks and Y map need marks | core/base/gate_rule.gd, core/base/map_rules.gd, gameplay/run/biome_generator.gd, content/runs/crypt.tres, gameplay/flow (a new `gates.gd`), gameplay/feel, hud (the Y map) | RL12 (generator, crypt.tres), RL10 (the dimmed rooms) | RL16a |
+| RL15 | **Still water:** the water cell, frost freezing it, ice melting, its look; water gates | core (the room grid's cells), gameplay/combat (frost on cells), gameplay/feel, content/rooms/crypt (water in a few templates) | RL14 | RL16b, RL17 |
+| RL16a | **Open ground's engine:** the `open` kind and fill `roaming`, no seal, groups that roam, wandering elites across open rooms, the card budget at first wake | core/base/room_kind.gd, content/room_kinds/open.tres, gameplay/flow (`room_life.gd`, `room_spawning.gd`), gameplay/ai (patrols), gameplay/rewards/loot.gd | RL12 (kind table), RL6b (room_kind.gd) | RL14 |
+| RL16b | **Landmarks:** caches, their symbols on the Y map | gameplay/rewards (a new `landmarks.gd`), gameplay/feel, hud (the Y map) | RL16a, RL14 (Y map) | RL15, RL17 |
+| RL17 | **Open templates:** wide crypt rooms with zones and landmarks, a few with water | content/rooms/crypt/ (new rooms only) | RL16a (the kind exists); water ones after RL15 | RL15, RL16b, RL13 |
+| RL18a | **Two levels:** the run's biomes in order, maps made as reached, one world space, the portal onward, the rest room, the Deep Vaults' rules, the run's end at the last boss | gameplay/run (run.gd), gameplay/flow (biome_world.gd, departure.gd), content/runs/crypt.tres, content/room_kinds/rest.tres | RL9 (the run's end), RL12, RL16a | RL15, RL17 |
+| RL18b | **The way back:** biomes put to rest and laid again, their state kept, the teleport across biomes; memory, snapshot size and the walk back measured | gameplay/flow (biome_world.gd, map_teleport.gd), core/sim (snapshot sizes measured only) | RL18a | RL15, RL16b, RL17 |
+| RL19 | **Pocket worlds:** the portal in secret rooms, the rift shard, pocket maps, the way out and the close | core/base/map_rules.gd, gameplay/run, gameplay/flow, content/items (the rift shard), content/rewards | RL18b, RL1 (fabled) | RL17 |
 
-RL10, RL11 and RL13 may start at once, beside anything. RL1 comes first among the loot steps (its `LootTier` and the tier in the views are what every later step's drops carry); then RL2 and RL3a run at once; each later step names what it waits for. `gameplay/rewards/rewards.gd` (the area's entry and its events) is touched by RL3a, RL3b, RL4, RL5b and RL6b, which therefore run one after another; each puts its own logic in its own new script. Every step's PR comes with its tests (below) and, where it changes what is on screen, its screenshots.
+RL10, RL11 and RL13 may start at once, beside anything. The open-world steps (RL14 to RL19) come after the bigger biomes (RL12); RL14 and RL16a run side by side, then water, landmarks and templates side by side, then the joined biomes and the pocket worlds. RL1 comes first among the loot steps (its `LootTier` and the tier in the views are what every later step's drops carry); then RL2 and RL3a run at once; each later step names what it waits for. `gameplay/rewards/rewards.gd` (the area's entry and its events) is touched by RL3a, RL3b, RL4, RL5b and RL6b, which therefore run one after another; each puts its own logic in its own new script. Every step's PR comes with its tests (below) and, where it changes what is on screen, its screenshots.
 
 ## Tests
 
@@ -315,6 +374,11 @@ RL10, RL11 and RL13 may start at once, beside anything. RL1 comes first among th
 - **RL11:** over many seeds of a made-up biome with few templates: every template used once before any repeat, no repeat in a used mirroring, no two neighbours alike, never "not made" for want of templates.
 - **RL12:** over many seeds, 20–28 rooms, 5 fights on the way, every off-way kind off the way; a side fight's card budget scaled; build time, memory and snapshot size in the PR.
 - **RL13:** each new room's own validation (its sockets, zones, kinds) as the crypt rework's rooms; `test_snapshot_game.gd` plays a wave in it.
+- **RL14:** over many seeds, no gate on any way to the boss, every gate's need met by the biome's pools; a gate passed stays passed through a snapshot.
+- **RL15:** a frost hit freezes water within its reach, ice is walked on and melts in frames, a body on melting ice is put on a dry cell; the grid's state through a snapshot; determinism.
+- **RL16:** an open room never seals; groups roam and fight; a wandering elite crosses only open rooms and sleeps with a sleeping room; the card budget drawn exactly; `test_snapshot_game.gd` in an open room; determinism with roaming foes.
+- **RL18:** two levels played in order; the second map never shifts the first's rolls; a left biome's cleared rooms and ground come back the same; memory, snapshot size and the walk back's frame times in the PR.
+- **RL19:** a pocket from a secret room and from a shard, its way out, its close; its rolls keyed apart.
 
 ## Open questions for the owner
 
@@ -325,3 +389,8 @@ B. **The build-bending relics:** the ten proposed (Splitting Seed, Ember Trail, 
 C. **The starter builds:** proposed four: **Brawler** (melee: a slow two-slot staff with swing and slam, and a dash staff with shield), **Marksman** (ranged: a long staff with bolt, faster and pierce, and dash), **Stormcaller** (area: a staff with lightning nova and chain, and a rune staff), **Warden** (summons and control: familiar and decoy, a frost wall staff, and dash). Each tuned to the balance test. Others, or more than four?
 D. **Selling price:** a fifth of a card's altar price, at least 1 coin (proposed), or a flat few coins by tier?
 E. **The hub's DESIGN.md line:** "a run starts with a starter build each player picks at the hub's Armory; the hub's rack and bag stay for trying builds" (proposed), so the rack's staffs never reach a run. Agreed?
+F. **Gates:** the existing three (element rock, key door, hole) plus still water, or more new ones (a thorn wall fire burns, a dark passage only a light card shows)? And how much lies behind gates (proposed: every treasure room and secret chest of a biome, about a third of its rewarding rooms)?
+G. **Open ground:** how many open rooms a biome (proposed 3 to 5 of 20 to 28), and should the direct way to the boss cross one (proposed yes)?
+H. **Water and lightning:** should lightning arc along water (a hit on water strikes every body standing in it) now, or later?
+I. **The run's length with two levels:** DESIGN.md asks for runs of 20–30 minutes. The direct way keeps two levels near 30; full exploring is longer by the player's choice. Keep that, or make the Deep Vaults shorter (fewer rooms) to hold the 30?
+J. **Pocket worlds:** how rare (proposed: a portal in about one secret room in four, a rift shard only fabled), and how hard (proposed two scaling steps up)?

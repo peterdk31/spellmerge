@@ -23,10 +23,16 @@ extends "res://tests/support/suite.gd"
 ## CONTENT is what never changes once the game has started (a card's name, icon, numbers and look, a
 ## staff compiled for the builder): asked of the runtime still, with no copy to make.
 ##
-## Each file is held to a budget (BUDGETS: what is left and why): over it fails, under it fails
-## naming the new budget. What is left are the moments (`ViewLater.hear_at`: made in the tick's
-## steps, as the event is sent, so they must read the runtime as it is then). A telegraph lane's
+## What may stay is a named allowance (ALLOWED: its category, file, function and exact count;
+## tests/support/view_reads.gd, "The rule"): here only moments (`ViewLater.hear_at`: made in the
+## tick's steps, as the event is sent, so they must read the runtime as it is then). Anything else
+## is a plain frame read and fails with its file, its line and the view to ask. A telegraph lane's
 ## questions of its caster's body (a dash's width, a leap's landing) are the view's since T4-10g.
+##
+## The scan also follows a cast (`(x as SpellRuntime).is_winding`), a member named by a name it
+## cannot read (`spells.call(NAME)`: counted) and a carrier a view keeps (a name typed as a carrier's
+## class, `var _beams: CarrierBeam`: whatever is asked of it counts). What it does not see: a
+## runtime handed on whole to a function that asks it under a name with no type (an `Object`).
 
 const SPELLS: String = "res://core/spells/spells.gd"
 const ViewReads := preload("res://tests/support/view_reads.gd")
@@ -39,35 +45,78 @@ const CONTENT: Array[String] = [
 	"card_works", "compile_staff", "staff_view", "cast_tree", "_short",
 	"look_of", "look_shaders", "still_mote_cards",
 ]
-## The runtime's own questions left in the view's code, by file, each with why.
-const BUDGETS: Dictionary[String, int] = {
-	# Moments: `_winding_moment` (`carrier_landing`), `_moves_along` (`profile`), `_staff_of_tag`
-	# (`staff_of`), both asked by the moments of a carrier's end and a move's, and
-	# `_cast_left_moment` (`leaving_cast`, `staff_of`, `aim_origin_of`, `aim_of`).
-	"res://gameplay/feel/feel_casts.gd": 7,
-	# Moments: `_cue_tag` (`cue_tag`, true only as the event is sent) and `_staff_shown_moment`
-	# (`current_tag`, `profile`).
-	"res://gameplay/feel/feel_cues.gd": 3,
+const ASKS: String = "asks the spell runtime itself"
+const FIX: String = "ask its view, `SpellRuntime.view` (core/spells/spells_view.gd; perf plan T4-10e)"
+## The carriers' classes that are no carrier (their numbers and tags: content).
+const NO_CARRIER: Array[String] = ["CarrierCard", "CarrierTraits", "CarrierNumbers"]
+## The runtime's own questions left in the view's code: the named allowances.
+const ALLOWED: Dictionary[String, Dictionary] = {
+	ViewReads.MOMENT: {
+		# `_winding_moment` (`carrier_landing`, as the wind-up is sent), `_moves_along` (`profile`)
+		# and `_staff_of_tag` (`staff_of`), the helpers of the moments of a carrier shown and a
+		# move ended, and `_cast_left_moment` (`leaving_cast`, `staff_of`, `aim_origin_of`, `aim_of`).
+		"res://gameplay/feel/feel_casts.gd": {"_winding_moment": 1, "_moves_along": 1, "_staff_of_tag": 1, "_cast_left_moment": 4},
+		# `_cue_tag` (`cue_tag`, true only as the event is sent: the moments' helper) and
+		# `_staff_shown_moment` (`current_tag`, `profile`).
+		"res://gameplay/feel/feel_cues.gd": {"_cue_tag": 1, "_staff_shown_moment": 2},
+	},
 }
 
 var _api: PackedStringArray = PackedStringArray()
 
 
-func test_the_views_ask_the_spell_runtimes_view_not_the_runtime() -> void:
+func before_each() -> void:
+	super.before_each()
 	_api = _runtime_api()
+
+
+func test_the_views_ask_the_spell_runtimes_view_not_the_runtime() -> void:
 	check(_api.has("is_winding") and _api.has("profile") and _api.has("cue_tag") and not _api.has("view"), "the runtime's own questions are read from %s" % SPELLS)
-	var counts: Dictionary[String, int] = {}
-	var found: Dictionary[String, PackedStringArray] = {}
+	var reads: Array[Array] = []
 	var frame: Dictionary[String, Array] = ViewReads.frame_scripts(["res://core/spells/"])
 	for path: String in frame:
-		_scan(path, frame[path], counts, found)
-	var left: int = ViewReads.report(self, counts, found, BUDGETS, "asks the spell runtime itself", "ask its view, `SpellRuntime.view` (core/spells/spells_view.gd; perf plan T4-10e)")
-	print("VIEW READS OF THE SPELL RUNTIME: %d left" % left)
+		reads.append_array(_reads_of(path, FileAccess.get_file_as_string(path), frame[path]))
+	ViewReads.hold(self, reads, ALLOWED, "VIEW READS OF THE SPELL RUNTIME", ASKS, FIX)
+	for problem in ViewReads.moment_problems(ALLOWED):
+		check(false, problem)
+
+
+## The mutation check: a scratch frame read of each kind is caught, each a failure with its file,
+## its line and the view to ask, and the view's own way passes.
+func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
+	var text: String = "\n".join([
+		"extends Node2D",
+		"var _rings: CarrierPulse = null",
+		"func step(delta: float) -> void:",
+		"\tvar left: float = spells.cooldown_left(actor, staff)",
+		"\tvar wide: float = float(spells.call(\"carrier_pass\", tag, caster))",
+		"\tvar unread: Variant = feel.spells.call(NAME, caster)",
+		"\tvar s := feel.spells",
+		"\tif s.is_winding(caster, staff):",
+		"\t\tvar at: Vector3 = (spells as SpellRuntime).carrier_landing(tag, caster)",
+		"\tvar beams: CarrierBeam = CarrierBeam.of(spells)",
+		"\tvar count: int = _rings.ring_count() + beams.beam_slots()",
+		"\t_spells.read_stand_ins(_view)",
+		"func fine() -> void:",
+		"\tvar seen: SpellsView = spells.view",
+		"\tvar wide: float = seen.carrier_pass(tag, caster) + float(_seen.call(\"carrier_pass\", tag, caster))",
+		"\tvar icon: Texture2D = spells.component_icon_for(id, side)",
+		"\t_lanes.spells = spells",
+		"\tvar look: int = Carrier.LOOK_PORTAL",
+	])
+	var reads: Array[Array] = _reads_of("res://gameplay/feel/scratch.gd", text, [])
+	var lines: Array[int] = []
+	for found: Array in reads:
+		lines.append(found[1] as int)
+	check_equal(lines, [4, 5, 6, 8, 9, 10, 11, 11, 12] as Array[int], "each scratch read is found at its line, and the view's own way is none (%s)" % [reads])
+	var problems: PackedStringArray = ViewReads.problems(reads, {}, ASKS, FIX)
+	check_equal(problems.size(), reads.size(), "each is a failure: no allowance names it")
+	for at in problems.size():
+		check(problems[at].contains("scratch.gd:%d" % lines[at]) and problems[at].contains("plain frame read") and problems[at].contains("SpellRuntime.view"), "the failure names the file, the line and the view to ask: %s" % problems[at])
 
 
 ## The scan finds each way a view asks the runtime, and passes the view's own.
 func test_the_scan_knows_each_way_of_asking() -> void:
-	_api = _runtime_api()
 	for line: String in [
 		"	var left: float = spells.cooldown_left(actor, staff)",
 		"	if bool(spells.call(\"is_winding\", caster, staff)):",
@@ -96,7 +145,6 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 
 ## A name set from the runtime is followed, and the frame's functions the scan names are there.
 func test_the_scan_follows_a_name_set_from_the_runtime() -> void:
-	_api = _runtime_api()
 	var names: Dictionary[String, bool] = _holders(PackedStringArray([
 		"	var s: Node = feel.spells",
 		"	_held_runtime = spells",
@@ -117,42 +165,69 @@ func test_the_scan_follows_a_name_set_from_the_runtime() -> void:
 
 ## The runtime's own functions and members (but its view and CONTENT), by name.
 func _runtime_api() -> PackedStringArray:
-	var names := PackedStringArray()
-	var member := RegEx.create_from_string("^(?:static )?(?:func|var) ([a-z_0-9]+)")
-	for line in FileAccess.get_file_as_string(SPELLS).split("\n"):
-		var hit: RegExMatch = member.search(line)
-		if hit != null and not CONTENT.has(hit.get_string(1)) and not hit.get_string(1).begins_with("_init"):
-			names.append(hit.get_string(1))
-	return names
+	return ViewReads.api_of(SPELLS, CONTENT)
 
 
-## How many questions the line `line` asks of the runtime itself; `names` are the names that hold
-## it there beside `spells` and `_spells`.
+## How many questions the line `line` asks of the runtime itself (`_whats`).
 func _asked(line: String, names: Dictionary[String, bool] = {}) -> int:
+	return _whats(line, names).size()
+
+
+## The questions the line `line` asks of the runtime itself, each by what it asks; `names` are the
+## names that hold the runtime there beside `spells` and `_spells` (true), and those that hold a
+## carrier (false: whatever is asked of one counts).
+func _whats(line: String, names: Dictionary[String, bool] = {}) -> PackedStringArray:
 	var who: String = "_?spells"
+	var kept: String = ""
 	for name: String in names:
-		who += "|" + name
-	var direct := RegEx.create_from_string("\\b(?:%s)\\.([a-z_0-9]+)\\b" % who)
-	var named := RegEx.create_from_string("\\b(?:%s)\\.(?:call|get)\\(&?\"([a-z_0-9]+)\"" % who)
+		if names[name]:
+			who += "|" + name
+		else:
+			kept += ("|" if not kept.is_empty() else "") + name
+	var direct := RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.([a-z_0-9]+)\\b" % who)
+	var cast := RegEx.create_from_string("as (?:SpellRuntime|SpellsScript)\\)\\.([a-z_0-9]+)\\b")
 	var past := RegEx.create_from_string("\\bCarrier[A-Z][A-Za-z]*\\.of\\(|\\.read_view\\(")
-	var here: int = 0
-	for ask: RegEx in [direct, named]:
-		for hit in ask.search_all(line):
-			if _api.has(hit.get_string(1)):
-				here += 1
-	here += past.search_all(line).size()
-	return here
+	var out := PackedStringArray()
+	for hit in direct.search_all(line):
+		var member: String = hit.get_string(1)
+		if member == "call" or member == "get":
+			# Named through `call` or `get`: by its name, or by one the scan cannot read.
+			var named: String = ViewReads.named_at(line, hit.get_end())
+			if named == "?":
+				out.append("%s(a name the scan cannot read)" % member)
+			elif _api.has(named):
+				out.append(named)
+		elif _api.has(member):
+			out.append(member)
+	for hit in cast.search_all(line):
+		if _api.has(hit.get_string(1)):
+			out.append(hit.get_string(1))
+	for hit in past.search_all(line):
+		out.append(hit.get_string(0))
+	if not kept.is_empty():
+		for hit in RegEx.create_from_string("(?<![A-Za-z_0-9.])(%s)\\.([a-z_0-9]+)\\b" % kept).search_all(line):
+			if hit.get_string(2) != "read_view":
+				out.append("%s.%s (a carrier kept)" % [hit.get_string(1), hit.get_string(2)])
+	return out
 
 
-## The names that hold the runtime in `lines` beside `spells` and `_spells`: one typed as it (a
-## member, a parameter or a local: `runtime: SpellRuntime`) and one set from a holder
-## (`var s: Node = feel.spells`, `_seen = spells`). A name set from the view (`spells.view`,
-## `SpellsView.seen_of(spells)`) holds no runtime.
+## The names that hold the runtime in `lines` beside `spells` and `_spells` (true): one typed as it
+## (a member, a parameter or a local: `runtime: SpellRuntime`) and one set from a holder
+## (`var s: Node = feel.spells`, `var s := feel.spells`, `_seen = spells`). A name set from the
+## view (`spells.view`, `SpellsView.seen_of(spells)`) holds no runtime. And the names that hold a
+## carrier (false): one typed as a carrier's class.
 func _holders(lines: PackedStringArray) -> Dictionary[String, bool]:
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): (?:SpellRuntime|SpellsScript)\\b")
+	var carrier := RegEx.create_from_string("\\b([A-Za-z_0-9]+)(?:: (Carriers?(?:[A-Z][A-Za-z]*)?)\\b(?!\\.)| := (Carrier[A-Z][A-Za-z]*)\\.of\\()")
 	var set_from := RegEx.create_from_string("^\\s*(?:var )?([A-Za-z_0-9]+)(?:: [A-Za-z_0-9]+)? :?= (?:[a-z_]+\\.)?_?spells(?: as [A-Za-z]+)?\\s*$")
 	var names: Dictionary[String, bool] = {}
 	for line in lines:
+		if line.strip_edges().begins_with("#"):
+			continue
+		for hit in carrier.search_all(line):
+			var type: String = hit.get_string(2) if not hit.get_string(2).is_empty() else hit.get_string(3)
+			if not NO_CARRIER.has(type):
+				names[hit.get_string(1)] = false
 		for hit in typed.search_all(line):
 			names[hit.get_string(1)] = true
 		var alias: RegExMatch = set_from.search(line)
@@ -161,25 +236,12 @@ func _holders(lines: PackedStringArray) -> Dictionary[String, bool]:
 	return names
 
 
-## The runtime's own questions asked in `path` (in its functions `only`, or everywhere with none),
-## counted into `counts` and named into `found`.
-func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Dictionary[String, PackedStringArray]) -> void:
-	var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
-	var names: Dictionary[String, bool] = _holders(lines)
-	var function: String = ""
-	for at in lines.size():
-		var line: String = lines[at]
-		var start: RegExMatch = func_start.search(line)
-		if start != null:
-			function = start.get_string(1)
-		if line.strip_edges().begins_with("#"):
-			continue
-		if function.is_empty() or (not only.is_empty() and not only.has(function)):
-			continue
-		var here: int = _asked(line, names)
-		if here > 0:
-			counts[path] = int(counts.get(path, 0)) + here
-			var list: PackedStringArray = found.get(path, PackedStringArray())
-			list.append("%s:%d (%s)" % [path.get_file(), at + 1, function])
-			found[path] = list
+## The runtime's own questions asked in the script `text` at `path` (in its functions `only`, or
+## everywhere with none), each a `ViewReads.read`.
+func _reads_of(path: String, text: String, only: Array) -> Array[Array]:
+	var out: Array[Array] = []
+	var names: Dictionary[String, bool] = _holders(text.split("\n"))
+	for row: Array in ViewReads.lines_of_text(text, only):
+		for what in _whats(row[2] as String, names):
+			out.append(ViewReads.read(path, row[0] as int, row[1] as String, what))
+	return out

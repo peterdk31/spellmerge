@@ -13,11 +13,15 @@ extends "res://tests/support/suite.gd"
 ## `var` and `func` but its `VIEW` list and FIXED, what a view may read of the body itself. A
 ## component reached through the body counts once (`actor.health.health`: `health`).
 ##
-## Each file is held to a budget (BUDGETS: what is left and why): over it fails, under it fails
-## naming the new budget. A part of the body a view keeps for itself is seen too (T4-10f, third
-## part): a member or a name typed as a component (every script that extends `ActorComponent`) or a
-## `Possession`, or found by a component's `of`, and anything asked of it counts (`_downed.x()`,
-## `possession.x()`, a local `hurtbox.offset`); keeping one and asking whether there is one do not.
+## What may stay is a named allowance (ALLOWED: its category, file, function and exact count;
+## tests/support/view_reads.gd, "The rule"): a moment, a set-up hook, and one sender of events.
+## Anything else is a plain frame read and fails with its file, its line and the row to read. A
+## part of the body a view keeps for itself is seen too (T4-10f, third part): a member or a name
+## typed as a component (every script that extends `ActorComponent`) or a `Possession`, or found by
+## a component's `of`, and anything asked of it counts (`_downed.x()`, `possession.x()`, a local
+## `hurtbox.offset`, a cast `(x as Health).health`); keeping one and asking whether there is one
+## do not. A member named through `call` or `get` counts too (by a name the scan cannot read as
+## well). What it does not see: a body held under a name with no type (a `Node` from the table).
 
 const ACTOR: String = "res://gameplay/actor/actor.gd"
 ## The row itself: the one view script that reads the body.
@@ -33,53 +37,98 @@ const FIXED: Array[String] = [
 	# The table's guard counts these (tests/core/test_view_reads_actors.gd).
 	"place", "place_of", "local_place", "local_place_of",
 ]
-## A body's own members left in the view's code, by file, each with why.
-const BUDGETS: Dictionary[String, int] = {
-	# A moment (in the tick's steps): `_staff_shown_moment` (`butt_position`, `aim`, `muzzle_position`).
-	"res://gameplay/feel/feel_cues.gd": 3,
-	# Moments: `start_position` (the hurt shape's top, as the hit lands: the body's `hurtbox`, 1, and
-	# four questions asked of it, which the scan sees since T4-10f's third part) and
-	# `_damaged_moment` (the health as it was hit, 2).
-	"res://gameplay/actor/damage_numbers.gd": 7,
-	# Set-up, once: it hears its Caster's `cast_done` (a signal's hook, no value read).
-	"res://gameplay/actor/face.gd": 3,
-	# Set-up, once: it hears its Phases' `started`.
-	"res://gameplay/ai/creature_look.gd": 3,
-	# A boss's health told as it changes: it hooks its body's signals once (`setup`, 4) and reads
-	# the health as it sends `boss_health_changed` when the boss is shown or a snapshot was restored
-	# (`_tell_health`, 2). Checked with T4-10e: no drawn frame reads here. It is a sender of events,
-	# run where the body's signals fire (the tick's steps and its end), so it reads the body as it
-	# is then, as a moment does, and stays.
-	"res://gameplay/actor/boss_presence.gd": 6,
-	# Set-up, once: it hears its body's `state_triggers.entered` through `ViewLater` (a signal's
-	# hook, no value read). Its state and its hurt shape's reach are its view row's.
-	"res://gameplay/actor/prop_look.gd": 3,
-	# Set-up, once: the dummy's full health. (Its step asks Combat's view, `health_of` and
-	# `has_status`: T4-10f, tests/core/test_view_reads_sim.gd.)
-	"res://gameplay/ai/dummy_look.gd": 2,
+const ASKS: String = "reads a body's own members"
+const FIX: String = "read its view row, `Actor.seen` (gameplay/actor/body_view.gd; perf plan T4-10d)"
+## A body's own members left in the view's code: the named allowances.
+const ALLOWED: Dictionary[String, Dictionary] = {
+	ViewReads.MOMENT: {
+		# The staff as it is shown (`butt_position`, `aim`, `muzzle_position`).
+		"res://gameplay/feel/feel_cues.gd": {"_staff_shown_moment": 3},
+		# `start_position`, the moments' helper (the hurt shape's top as the hit lands: the body's
+		# `hurtbox`, and four questions asked of it), and the health as it was hit.
+		"res://gameplay/actor/damage_numbers.gd": {"start_position": 5, "_damaged_moment": 2},
+	},
+	ViewReads.SETUP: {
+		# It hears its Caster's `cast_done` through `ViewLater` (a signal's hook, no value read).
+		"res://gameplay/actor/face.gd": {"setup": 3},
+		# It hears its Phases' `started`.
+		"res://gameplay/ai/creature_look.gd": {"setup": 3},
+		# It hears its body's `state_triggers.entered`. Its state and its hurt shape's reach are
+		# its view row's.
+		"res://gameplay/actor/prop_look.gd": {"setup": 3},
+		# The dummy's full health, once. (Its step asks Combat's view.)
+		"res://gameplay/ai/dummy_look.gd": {"setup": 2},
+		# It hooks its body's Health's `changed` (a signal's hook, no value read).
+		"res://gameplay/actor/boss_presence.gd": {"setup": 3},
+	},
+	ViewReads.OTHER: {
+		# A boss's health told as `boss_health_changed` when the boss is shown or a snapshot was
+		# restored. No drawn frame reads here: it is a sender of events, run where its body's
+		# signals fire (the tick's steps and its end), and a look only by its script. It reads the
+		# body as it is then, as a moment does, and stays.
+		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 3},
+	},
 }
 
 var _api: PackedStringArray = PackedStringArray()
 var _kept: RegEx = null
+## `(x as Health).y`: a part of the body cast in place.
+var _kept_cast: RegEx = null
+
+
+func before_each() -> void:
+	super.before_each()
+	_api = _body_api()
 
 
 func test_the_views_ask_a_bodys_view_row_not_the_body() -> void:
-	_api = _body_api()
 	check(_api.has("aim") and _api.has("is_downed") and _api.has("health") and not _api.has("seen") and not _api.has("_looks"), "the body's own members are read from %s" % ACTOR)
-	var counts: Dictionary[String, int] = {}
-	var found: Dictionary[String, PackedStringArray] = {}
+	var reads: Array[Array] = []
 	var frame: Dictionary[String, Array] = ViewReads.frame_scripts([ROW])
 	for path: String in frame:
-		_scan(path, frame[path], counts, found)
-	var left: int = ViewReads.report(self, counts, found, BUDGETS, "reads a body's own members", "read its view row, `Actor.seen` (gameplay/actor/body_view.gd; perf plan T4-10d)")
-	print("VIEW READS OF A BODY: %d left" % left)
+		reads.append_array(_reads_of(path, FileAccess.get_file_as_string(path), frame[path]))
+	ViewReads.hold(self, reads, ALLOWED, "VIEW READS OF A BODY", ASKS, FIX)
+	for problem in ViewReads.moment_problems(ALLOWED):
+		check(false, problem)
+
+
+## The mutation check: a scratch frame read of each kind is caught, each a failure with its file,
+## its line and the row to read, and the row's own way passes.
+func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
+	var text: String = "\n".join([
+		"extends ActorLook",
+		"var _mover: Mover = null",
+		"func step_look(delta: float) -> void:",
+		"\tvar way: Vector2 = actor.aim",
+		"\tvar life: float = actor.health.health",
+		"\tvar other: Actor = found as Actor",
+		"\tif other.is_downed():",
+		"\t\tvar speed: float = _mover.speed",
+		"\tvar most: float = (part as Health).max_health",
+		"\tvar tip: Vector2 = (node as Actor).muzzle_position()",
+		"\tvar named: Variant = actor.get(\"aim\")",
+		"\tvar unread: Variant = other.call(NAME)",
+		"func fine() -> void:",
+		"\tvar way: Vector2 = seen.aim + actor.seen.aim",
+		"\tvar id: int = actor.id",
+		"\tif _mover != null and actor.data != null:",
+		"\t\tactor.add_look(self)",
+	])
+	var reads: Array[Array] = _reads_of("res://gameplay/actor/scratch.gd", text, [])
+	var lines: Array[int] = []
+	for found: Array in reads:
+		lines.append(found[1] as int)
+	check_equal(lines, [4, 5, 7, 8, 9, 10, 11, 12] as Array[int], "each scratch read is found at its line, and the row's own way is none (%s)" % [reads])
+	var problems: PackedStringArray = ViewReads.problems(reads, {}, ASKS, FIX)
+	check_equal(problems.size(), reads.size(), "each is a failure: no allowance names it")
+	for at in problems.size():
+		check(problems[at].contains("scratch.gd:%d" % lines[at]) and problems[at].contains("plain frame read") and problems[at].contains("Actor.seen"), "the failure names the file, the line and the row to read: %s" % problems[at])
 
 
 ## The scan sees a question asked of a part of the body a view keeps for itself (a member or a
 ## name typed as a component or a `Possession`, or found by a component's `of`), and passes the
 ## keeping itself and a look at whether there is one.
 func test_the_scan_sees_a_kept_part_of_the_body() -> void:
-	_api = _body_api()
 	var text: String = "\n".join([
 		"extends ActorLook",
 		"var _downed: Downed = null",
@@ -96,10 +145,8 @@ func test_the_scan_sees_a_kept_part_of_the_body() -> void:
 		"\tvar caster: Caster = found",
 		"\tcaster.cast_done.connect(_on_cast)",
 	])
-	var counts: Dictionary[String, int] = {}
-	var found: Dictionary[String, PackedStringArray] = {}
-	_scan_text("x.gd", text, [], counts, found)
-	check_equal(counts.get("x.gd", 0), 4, "the four questions asked of a kept part, and nothing else (%s)" % found.get("x.gd", PackedStringArray()))
+	var reads: Array[Array] = _reads_of("x.gd", text, [])
+	check_equal(reads.size(), 4, "the four questions asked of a kept part, and nothing else (%s)" % [reads])
 
 
 ## The names typed as a part of the body in a line: a component's class (every script that extends
@@ -116,6 +163,7 @@ func _kept_pattern() -> RegEx:
 				types.append(hit.get_string(1))
 		var any: String = "(?:%s)" % "|".join(types)
 		_kept = RegEx.create_from_string("\\b([A-Za-z_0-9]+)(?:: %s\\b(?!\\.)| := [^#]* as %s\\b| :?= %s\\.of\\()" % [any, any, any])
+		_kept_cast = RegEx.create_from_string("as (%s)\\)\\.([A-Za-z_0-9]+)\\b" % any)
 		check(types.has("Downed") and types.has("Health") and types.has("Mover"), "the components are found by their scripts (%s)" % types)
 	return _kept
 
@@ -141,14 +189,10 @@ func _body_api() -> PackedStringArray:
 	return names
 
 
-## The body's own members read in `path` (in its functions `only`, or everywhere with none),
-## counted into `counts` and named into `found`.
-func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Dictionary[String, PackedStringArray]) -> void:
-	_scan_text(path, FileAccess.get_file_as_string(path), only, counts, found)
-
-
-## `_scan` of the script `text` (named `path`).
-func _scan_text(path: String, text: String, only: Array, counts: Dictionary[String, int], found: Dictionary[String, PackedStringArray]) -> void:
+## The body's own members read in the script `text` at `path` (in its functions `only`, or
+## everywhere with none), each a `ViewReads.read`.
+func _reads_of(path: String, text: String, only: Array) -> Array[Array]:
+	var out: Array[Array] = []
 	var lines: PackedStringArray = text.split("\n")
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+)(?:: Actor\\b(?!\\.)| := [^#]* as Actor\\b)")
 	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
@@ -158,7 +202,7 @@ func _scan_text(path: String, text: String, only: Array, counts: Dictionary[Stri
 	# The names typed as the body: the script's members (a look's `actor` is its base's), then each
 	# function's own.
 	var members: Dictionary[String, bool] = {}
-	if text.contains("\nextends ActorLook"):
+	if text.contains("\nextends ActorLook") or text.begins_with("extends ActorLook"):
 		members["actor"] = true
 	var function: String = ""
 	for line in lines:
@@ -190,16 +234,24 @@ func _scan_text(path: String, text: String, only: Array, counts: Dictionary[Stri
 		for hit in asked.search_all(line):
 			if not names.has(hit.get_string(1)):
 				continue
+			var member: String = hit.get_string(2)
 			if not names[hit.get_string(1)]:
 				# Asked of a part of the body the view keeps: whatever it asks is the body's.
-				here.append("%s.%s" % [hit.get_string(1), hit.get_string(2)])
-			elif _api.has(hit.get_string(2)):
-				here.append(hit.get_string(2))
+				here.append("%s.%s" % [hit.get_string(1), member])
+			elif member == "call" or member == "get":
+				# Named through `call` or `get`: by its name, or by one the scan cannot read.
+				var named: String = ViewReads.named_at(line, hit.get_end())
+				if named == "?":
+					here.append("%s(a name the scan cannot read)" % member)
+				elif _api.has(named):
+					here.append(named)
+			elif _api.has(member):
+				here.append(member)
 		for hit in cast.search_all(line):
 			if _api.has(hit.get_string(1)):
 				here.append(hit.get_string(1))
-		if not here.is_empty():
-			counts[path] = int(counts.get(path, 0)) + here.size()
-			var list: PackedStringArray = found.get(path, PackedStringArray())
-			list.append("%s:%d (%s: %s)" % [path.get_file(), at + 1, function, ", ".join(here)])
-			found[path] = list
+		for hit in _kept_cast.search_all(line):
+			here.append("(as %s).%s" % [hit.get_string(1), hit.get_string(2)])
+		for what in here:
+			out.append(ViewReads.read(path, at + 1, function, what))
+	return out

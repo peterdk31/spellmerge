@@ -365,19 +365,21 @@ func take() -> void:
 	_intent_move = body.intent.move
 	_size = body.size
 	_spawn_style = body.spawn_style
-	_down = body.is_down()
-	_downed = body.is_downed()
-	_dying = body.is_dying()
-	_spawning = body.is_spawning()
-	_spawn_share = body.spawn_share()
-	_falling = body.is_falling()
-	_fall_share = body.fall_share()
+	# The body's small answers written out, as the attached answers above are (`Actor.is_downed`,
+	# `is_spawning`, `is_falling`, `is_down`, `is_dying`): no call a body a tick for what is a member.
+	_downed = body._down
+	_spawning = body.spawn_left > 0.0
+	_falling = body.fall_left > 0.0
+	_down = _downed or _falling or _spawning
+	_dying = body._dying
+	_spawn_share = body.spawn_share() if _spawning else 1.0
+	_fall_share = body.fall_share() if _falling else 0.0
 	var mover: Mover = body.mover
 	_moving = mover != null and mover.is_moving()
 	_dashing = mover != null and mover.is_dashing()
 	_move_direction = mover.move_direction() if mover != null else Vector2.ZERO
-	_airborne = body.is_airborne()
-	_air_height = body.air_height()
+	_airborne = mover != null and mover.is_airborne()
+	_air_height = body.air_height() if _airborne else 0.0
 	var ground: Footprint = body.footprint
 	if ground != null:
 		_foot_radius = ground.radius

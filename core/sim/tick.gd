@@ -242,6 +242,7 @@ func run(delta: float) -> void:
 ## or stopped decided, and which areas may step. True when the tick has steps (`steps` is its next
 ## part), false for a held tick, which has none; `close` ends either.
 func open(delta: float) -> bool:
+	_stepped = false
 	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
 	ViewLater.holding = true
 	# The frames run in every tick, stopped and held too (a command still arrives then).
@@ -392,7 +393,8 @@ func _build_order() -> void:
 			if not STEPS.has(step.key) or step.key == BODIES:
 				push_error("Tick: %s's step %s is not one of Tick.STEPS, so it is never run (core/sim/tick.gd)" % [name, step.key])
 	_may_step.resize(_order.size())
-	_may_step.fill(0)
+	# Marked at once (the open marks again): an order made again in a tick keeps its areas stepping.
+	_mark_may_step()
 	_steps_seen = _steps_known()
 	if not step_profile.is_empty():
 		# The order was made again under a profile: its sums could name the wrong steps, so they restart.

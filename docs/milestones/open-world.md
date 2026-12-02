@@ -10,7 +10,7 @@
 
 ## Owner decisions (2026-12-02)
 
-Numbered as in the run loop's plan, where they were first written:
+Numbered as in the run loop's plan, where they were first written ([run-loop.md](run-loop.md), "Owner decisions"; decision 12, the dimmed rooms, stays there):
 
 10. **Bigger biomes, a direct way or a long one** (the owner, 2026-12-02: "Could we add even more rooms to a biome? So players can choose a direct route to the boss or explore a lot of rooms?"): 20 to 28 rooms a biome (the crypt is 12 to 16 today), a direct way of about 5 fights to the boss, many side branches. Exploring pays: treasure rooms, the Spellmerger, shops and richer loot lie off the main way, so the long way trades time and risk for a stronger build. Biome build time at a run's start and memory are measured before it ships.
 11. **Layouts: both new ones and repeats** (the owner, 2026-12-02): new crypt fight layouts are drawn, and a layout may repeat in another mirroring once the unique ones run out, so a biome never runs short; never two neighbours alike.
@@ -35,7 +35,7 @@ From the run loop's rounds of questions, all on 2026-12-02:
 - **L. The direct way and the economy:** the rest room carries it: all spending stays off the direct way; rushing trades build for speed.
 - **M. The boss gate in a joined world:** it brings every standing wizard from anywhere (another biome, the rest room, a pocket), and the last boss's portal home ends the run, as now.
 - **J. Pocket worlds:** as proposed: a portal in about one secret room in four, a fabled rift shard, two scaling steps harder.
-- **F (third round).** The gate list as written.
+- **F (third round):** the list of gates below ("A. Come back with the right build: gates") as written.
 
 ## What changes for existing features
 
@@ -49,7 +49,12 @@ The world part's rows of the run loop's table (the rest are in [run-loop.md](run
 | A template once a biome | a rule of every map | **changed:** unique first, then mirrored repeats (a rare safety net, the owner's answer K), never two neighbours alike | OW1 | — |
 | 12 to 16 rooms, 4 fights on the way | the crypt's `MapRules` | **changed:** 20 to 28, 5 | OW2 | — |
 | The map's teleport (`MapTeleport`) | to a cleared room of the biome | **kept;** across biomes too | OW11 | — |
-| The run loop's rest | — | the run loop's loot, chests, altars, the Spellmerger, the dimmed rooms and the run's end, as that plan builds them | (run loop) | — |
+| The Spellmerger's and the shop's places | the run loop places them by its kind table (one Spellmerger a biome, a middle depth) | **changed:** off the way to the boss (`KindRule.off_way`) | OW2 | — |
+| The boss's gate (connected-biomes decision 25) | waits for sealed fights, brings everyone in the biome | **changed:** brings every standing wizard from anywhere (another biome, the rest room, a pocket) | OW10, OW11 | — |
+| Secret rooms | behind cracked rock, a chest (the run loop) | **changed:** the rock is one of the gates; sometimes a pocket world's portal | OW4, OW12 | — |
+| Elites (from 3 bridges deep, about 1 fight in 4) | in fights and the challenge room | **changed:** wandering elites in open rooms too | OW7 | — |
+| Loot tiers (`LootTier`, the run loop's RL1) | cards, staffs, sigils, relics | **changed:** a usable item (the rift shard) takes its content's own tier, fabled | OW12 | — |
+
 
 ## The design (first version)
 
@@ -131,13 +136,13 @@ No line of DESIGN.md changes yet. To read again when this is planned: "Short loo
 
 ## Draft steps
 
-Renumbered from the run loop's first draft (OW1 to OW12 there). Not final: to be planned again after the run loop's playtest. Each runs in order (each touches the generator or `content/runs/crypt.tres`); RL steps are the run loop's.
+Renumbered from the run loop's first draft (OW1 to OW12 there). Not final: to be planned again after the run loop's playtest. Every step comes after the run loop's checkpoint, all its RL steps merged; each runs in order (each touches the generator or `content/runs/crypt.tres`); RL steps named in "After" are the run loop's.
 
 | Step | What | Main files | After | In parallel with |
 | --- | --- | --- | --- | --- |
-| OW1 | **Layouts repeat:** unique first, then mirrored repeats, never two neighbours alike; `rule_problems` and the generator's tests | gameplay/run/biome_generator.gd, gameplay/run/README.md, tests/gameplay/run/test_biome_generator.gd | — | RL1 to RL5b, RL7a, RL10, OW3 |
-| OW2 | **Bigger biomes:** the crypt to 20–28 rooms and 5 fights on the way, `KindRule.off_way`, richer side fights (the loot scale in `run_room_filled`), build time, memory and snapshot size measured with OW3's layouts in | content/runs/crypt.tres, core/base/kind_rule.gd, core/base/map_rules.gd, gameplay/run (`biome_generator.gd`, `run.gd`), gameplay/rewards/loot.gd, events.gd | OW1, OW3, RL6b (crypt.tres, the merger to place), RL5b (run.gd) | RL7a, RL7b, RL8, RL10 |
-| OW3 | **New crypt fight layouts:** 4 more (20 in all), one or a few a PR | content/rooms/crypt/ (new rooms only) | — (any time) | all but OW2 |
+| OW1 | **Layouts repeat:** unique first, then mirrored repeats, never two neighbours alike; `rule_problems` and the generator's tests | gameplay/run/biome_generator.gd, gameplay/run/README.md, tests/gameplay/run/test_biome_generator.gd | — | OW3 |
+| OW2 | **Bigger biomes:** the crypt to 20–28 rooms and 5 fights on the way, `KindRule.off_way`, richer side fights (the loot scale in `run_room_filled`), build time, memory and snapshot size measured with OW3's layouts in | content/runs/crypt.tres, core/base/kind_rule.gd, core/base/map_rules.gd, gameplay/run (`biome_generator.gd`, `run.gd`), gameplay/rewards/loot.gd, events.gd | OW1, OW3, RL6b (crypt.tres, the merger to place), RL5b (run.gd) | — |
+| OW3 | **New crypt fight layouts:** 4 more (20 in all), one or a few a PR | content/rooms/crypt/ (new rooms only) | — (any time) | OW1 |
 | OW4 | **Gates:** `GateRule`, gates placed only off the way, their needs checked against the biome's loot, gates passed, their looks and Y map need marks | core/base/gate_rule.gd, core/base/map_rules.gd, gameplay/run/biome_generator.gd, content/runs/crypt.tres, gameplay/flow (a new `gates.gd`), gameplay/feel, hud (the Y map), events.gd | OW2, RL10 (the dimmed rooms), RL9 (hud and flow lane done) | — |
 | OW5 | **Still water and the build gates:** the water cell, frost freezing it, ice melting, a body put on a dry cell, lightning arcing along water, its look; water gates; thorn vines, the heavy block, the dark way; the walk and ray kernels mirrored in C++ and `native/bin/` rebuilt | core (the room grid's cells), native/ (`BodyKernel`, `ShotKernel`), gameplay/combat (frost on cells), gameplay/feel, gameplay/run/biome_generator.gd (water gates), content/rooms/crypt (water in a few templates) | OW4 | — |
 | OW6 | **Puzzle gates:** rune order, braziers, pressure plates and their stones, a wrong step's reset, their looks; their state in the room | gameplay/flow (a new `puzzles.gd`), core/base/gate_rule.gd, gameplay/run/biome_generator.gd (puzzle gates placed), gameplay/feel, content/rooms/crypt (puzzle zones in a few templates) | OW5 | — |

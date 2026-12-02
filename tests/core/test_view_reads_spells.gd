@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## A static scan, as tests/core/test_view_reads_actors.gd scans for the actor table: every script of
 ## the view's folders, the looks in the simulation's folders (a script that says `VIEW_ONLY` or
-## extends `ActorLook`) and the frame's functions of the simulation's scripts (FRAME_FUNCTIONS) are
+## extends `ActorLook`) and the frame's functions of the simulation's scripts (ViewReads.FRAME_FUNCTIONS) are
 ## read for a question asked of the runtime itself:
 ##
 ## - a member of the runtime's own (its functions and members, read from core/spells/spells.gd) asked
@@ -29,14 +29,7 @@ extends "res://tests/support/suite.gd"
 ## questions by spell tag, which read the caster's body and the room's walls too (T4-10f).
 
 const SPELLS: String = "res://core/spells/spells.gd"
-const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
-## Where the looks outside the view's folders are.
-const LOOK_FOLDERS: Array[String] = ["res://gameplay", "res://core"]
-## The frame's functions in the simulation's scripts: the Tick's drawn frame and the bodies' looks pass.
-const FRAME_FUNCTIONS: Dictionary[String, Array] = {
-	"res://core/sim/tick.gd": ["_process"],
-	"res://gameplay/actor/actor.gd": ["step_all_looks", "looks_due", "gd_looks_due", "step_looks_due", "_on_screen"],
-}
+const ViewReads := preload("res://tests/support/view_reads.gd")
 ## The runtime's members that are no read of its live state: its view, and what never changes once
 ## the game has started (cards and their looks, read from the registry; a staff compiled from card
 ## ids for the builder, which touches no caster).
@@ -71,32 +64,10 @@ func test_the_views_ask_the_spell_runtimes_view_not_the_runtime() -> void:
 	check(_api.has("is_winding") and _api.has("profile") and _api.has("cue_tag") and not _api.has("view"), "the runtime's own questions are read from %s" % SPELLS)
 	var counts: Dictionary[String, int] = {}
 	var found: Dictionary[String, PackedStringArray] = {}
-	for folder in VIEWS:
-		for path in _scripts(folder):
-			_scan(path, [], counts, found)
-	for folder in LOOK_FOLDERS:
-		for path in _scripts(folder):
-			if _in_views(path) or FRAME_FUNCTIONS.has(path):
-				continue
-			var text: String = FileAccess.get_file_as_string(path)
-			# The runtime's own views (core/spells) are filled by it; they are not readers.
-			if path.begins_with("res://core/spells/"):
-				continue
-			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook"):
-				_scan(path, [], counts, found)
-	for path: String in FRAME_FUNCTIONS:
-		_scan(path, FRAME_FUNCTIONS[path], counts, found)
-	var left: int = 0
-	for path: String in counts:
-		left += counts[path]
-		var where: String = "; ".join(found[path])
-		check(BUDGETS.has(path), "%s asks the spell runtime itself %d times with no budget: ask its view, `SpellRuntime.view` (core/spells/spells_view.gd; perf plan T4-10e): %s" % [path, counts[path], where])
-		if BUDGETS.has(path):
-			check(counts[path] <= BUDGETS[path], "%s asks the spell runtime itself %d times, over its budget of %d: ask its view, `SpellRuntime.view` (%s)" % [path, counts[path], BUDGETS[path], where])
-			check(counts[path] >= BUDGETS[path], "%s asks the spell runtime itself %d times, under its budget of %d: lower BUDGETS[\"%s\"]" % [path, counts[path], BUDGETS[path], path])
-	for path: String in BUDGETS:
-		if not counts.has(path):
-			check(false, "%s asks the spell runtime itself no more: take it out of BUDGETS" % path)
+	var frame: Dictionary[String, Array] = ViewReads.frame_scripts(["res://core/spells/"])
+	for path: String in frame:
+		_scan(path, frame[path], counts, found)
+	var left: int = ViewReads.report(self, counts, found, BUDGETS, "asks the spell runtime itself", "ask its view, `SpellRuntime.view` (core/spells/spells_view.gd; perf plan T4-10e)")
 	print("VIEW READS OF THE SPELL RUNTIME: %d left" % left)
 
 
@@ -144,17 +115,10 @@ func test_the_scan_follows_a_name_set_from_the_runtime() -> void:
 	check(not names.has("seen") and not names.has("view"), "a name set from the view holds none")
 	check_equal(_asked("	if s.is_winding(caster, staff):", names), 1, "a question asked of the alias is a read of the runtime")
 	check_equal(_asked("	if seen.is_winding(caster, staff):", names), 0, "and one asked of the view is none")
-	for path: String in FRAME_FUNCTIONS:
+	for path: String in ViewReads.FRAME_FUNCTIONS:
 		var text: String = FileAccess.get_file_as_string(path)
-		for function: String in FRAME_FUNCTIONS[path]:
-			check(text.contains("func %s(" % function), "%s still has the frame's function %s (FRAME_FUNCTIONS; renamed?)" % [path, function])
-
-
-static func _in_views(path: String) -> bool:
-	for folder in VIEWS:
-		if path.begins_with(folder + "/"):
-			return true
-	return false
+		for function: String in ViewReads.FRAME_FUNCTIONS[path]:
+			check(text.contains("func %s(" % function), "%s still has the frame's function %s (ViewReads.FRAME_FUNCTIONS; renamed?)" % [path, function])
 
 
 ## The runtime's own functions and members (but its view and CONTENT), by name.
@@ -166,20 +130,6 @@ func _runtime_api() -> PackedStringArray:
 		if hit != null and not CONTENT.has(hit.get_string(1)) and not hit.get_string(1).begins_with("_init"):
 			names.append(hit.get_string(1))
 	return names
-
-
-## Every script under `folder`.
-func _scripts(folder: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var dir := DirAccess.open(folder)
-	if dir == null:
-		return out
-	for sub in dir.get_directories():
-		out.append_array(_scripts(folder.path_join(sub)))
-	for file in dir.get_files():
-		if file.ends_with(".gd"):
-			out.append(folder.path_join(file))
-	return out
 
 
 ## How many questions the line `line` asks of the runtime itself; `names` are the names that hold

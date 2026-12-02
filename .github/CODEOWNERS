@@ -18,7 +18,7 @@
 /docs/SETUP-APP.md           @peterdk31
 /addons/                     @peterdk31
 # The native module's build (native/README.md): its SCons script runs in the job that builds the
-# shipped game, and its profile says which engine classes the C++ can reach. Its sources are the
-# bot's (smbot.rules limits what they may include and call).
+# shipped game. Its sources and its profile (which engine classes godot-cpp generates) are the
+# bot's: by the owner's decision of 2026-12-02 the C++ may use any engine class, and smbot.rules
+# checks what it may not reach (programs, the network, files, loading other code).
 /native/SConstruct           @peterdk31
-/native/build_profile.json   @peterdk31

@@ -166,41 +166,95 @@ class BannedApiTest(unittest.TestCase):
             with self.subTest(code=changed):
                 self.assertTrue(signal("await " + changed + " });\n"), f"not flagged: {changed}")
 
-    def test_native_sources_compute_only(self) -> None:
-        def native(text: str) -> list[str]:
-            return [f.message for f in rules.check_native_source("native/src/k.cpp", text)]
-        good = ('#include "k.h"\n#include <cmath>\n#include <godot_cpp/variant/vector2.hpp>\n'
-                '#include <godot_cpp/classes/node2d.hpp>\n#include <godot_cpp/core/class_db.hpp>\n'
-                '#include <godot_cpp/classes/sprite2d.hpp>\n#include <godot_cpp/classes/canvas_item.hpp>\n'
-                '#include <godot_cpp/classes/image.hpp>\nsprite->set_frame(f); image->set_data(w, h, false, fmt, bytes);\n'
-                'rows.load(object, k.rows);\n'
+    def test_native_sources_are_free_inside_the_game(self) -> None:
+        # The owner's decision of 2026-12-02: no limit on what the module's C++ does with the engine
+        # and the language; what stays is what GDScript is banned from too.
+        def native(text: str, path: str = "native/src/k.cpp") -> list[str]:
+            return [f.message for f in rules.check_native_source(path, text)]
+        good = ('#include "k.h"\n#include <cmath>\n#include <cstdlib>\n#include <algorithm>\n#include <immintrin.h>\n'
+                '#include <thread>\n#include <mutex>\n#include <atomic>\n#include <future>\n'
+                '#include <godot_cpp/variant/vector2.hpp>\n#include <godot_cpp/core/class_db.hpp>\n'
+                '#include <godot_cpp/classes/node2d.hpp>\n#include <godot_cpp/classes/sprite2d.hpp>\n'
+                '#include <godot_cpp/classes/image.hpp>\n#include <godot_cpp/classes/os.hpp>\n'
+                '#include <godot_cpp/classes/engine.hpp>\n#include <godot_cpp/classes/rendering_server.hpp>\n'
+                '#include <godot_cpp/classes/scene_tree.hpp>\n#include <godot_cpp/classes/worker_thread_pool.hpp>\n'
+                'sprite->set_frame(f); image->set_data(w, h, false, fmt, bytes); rows.load(object, k.rows);\n'
                 'Object *o = (Object *)::godot::gdextension_interface::object_get_instance_from_id(id);\n'
-                'node->set_position(p); double far = std::sqrt(x);\n')
+                'node->set_position(p); double far = std::sqrt(x);\n'
+                # a script's method and an engine method by name, signals, a singleton, the raw interface
+                'obj->call("take_hit", amount); obj->callv("step", args); obj->call_deferred("redraw");\n'
+                'bus->connect("projectile_impact", callable); bus->emit_signal("projectile_impact", a, b);\n'
+                'RenderingServer::get_singleton()->canvas_item_set_transform(rid, xf); Engine::get_singleton();\n'
+                '::godot::gdextension_interface::object_method_bind_ptrcall(bind, o, args, ret);\n'
+                'int cores = OS::get_singleton()->get_processor_count();\n'
+                # threads in any file, SIMD, assembly
+                'std::thread t(f); std::atomic<int> n; std::mutex lock; std::async(f); thread_local int tl;\n'
+                # names that only look banned: a signal's connect (as a member, and on this with a
+                # name), an atomic read through a pointer, the erase-remove algorithm, own names
+                'this->connect("hit", callable); connect("hit", callable); connect(SNAME("hit"), c); Foo::connect(a);\n'
+                'int v = counter->load(); int w = counter->load(std::memory_order_relaxed);\n'
+                'list.erase(std::remove(list.begin(), list.end(), x), list.end()); callable.bind(1);\n'
+                'particle_system(a); file_system(b); my_socket(c); on_connect(d); do_fork_join(e);\n'
+                '#include <godot_cpp/classes/script.hpp>\n#include <godot_cpp/classes/stream_peer_buffer.hpp>\n'
+                '#include <godot_cpp/classes/project_settings.hpp>\n#include <godot_cpp/classes/packed_scene.hpp>\n'
+                'Node *made = scene->instantiate();\n'
+                'pthread_create(&t, 0, f, 0); __m128 v = _mm_add_ps(a, b); asm("nop");\n')
         self.assertEqual(native(good), [])
-        for bad in ['#include <godot_cpp/classes/os.hpp>', '#include <godot_cpp/classes/http_request.hpp>',
-                    '#include <cstdlib>', '#include "../../secret.h"', 'system("rm -rf /");', 'FILE *f = fopen(p, "r");',
-                    'void *h = dlopen("x", 0);', 'obj->call("execute", args);', 'Engine::get_singleton();',
-                    'std::thread t(f);', '#include <thread>', '#include <mutex>', 'std::atomic<int> n;',
-                    'pthread_create(&t, 0, f, 0);', 'std::async(f);', 'thread_local int n;',
-                    'asm("nop");', '::godot::gdextension_interface::classdb_construct_object(n);',
-                    'image->save_png("res://x.png");', 'image->save_jpg_to_buffer();', 'image->load("/etc/passwd");',
-                    'Image::load_from_file(p);', 'image->load_png_from_buffer(b);', 'node->set_script(s);']:
+        self.assertEqual(native(good, "native/src/jobs.cpp"), [])
+        for bad in [
+                # programs and the environment
+                'system("rm -rf /");', 'popen("x", "r");', 'fork();', 'execv(p, a);', 'posix_spawn(&pid, p, 0, 0, a, e);',
+                'CreateProcessW(0, c, 0, 0, 0, 0, 0, 0, &si, &pi);', 'ShellExecuteA(0, "open", u, 0, 0, 1);',
+                'char *home = getenv("HOME");', 'OS::get_singleton()->execute(path, args);',
+                'os->create_process(path, args);', 'OS::get_singleton()->shell_open(url);',
+                'obj->call("execute", args);', 'os->callv("shell_open", args);', 'os->get_environment("HOME");',
+                '#include <spawn.h>', '#include <process.h>',
+                # the network
+                '#include <sys/socket.h>', '#include <netinet/in.h>', '#include <arpa/inet.h>', '#include <netdb.h>',
+                '#include <winsock2.h>', '#include <curl/curl.h>', 'int s = socket(AF_INET, SOCK_STREAM, 0);',
+                'connect(s, addr, len);', 'getaddrinfo(host, port, &hints, &res);',
+                '#include <godot_cpp/classes/http_request.hpp>', '#include <godot_cpp/classes/http_client.hpp>',
+                '#include <godot_cpp/classes/stream_peer_tcp.hpp>', '#include <godot_cpp/classes/tcp_server.hpp>',
+                '#include <godot_cpp/classes/packet_peer_udp.hpp>', '#include <godot_cpp/classes/web_socket_peer.hpp>',
+                '#include <godot_cpp/classes/web_rtc_peer_connection.hpp>', '#include <godot_cpp/classes/e_net_connection.hpp>',
+                '#include <godot_cpp/classes/multiplayer_peer.hpp>',
+                # files
+                'FILE *f = fopen(p, "r");', '#include <fstream>', '#include <filesystem>', '#include <fcntl.h>',
+                'std::ifstream in(p);', 'std::ofstream out(p);', 'std::filesystem::remove(p);',
+                '#include <godot_cpp/classes/file_access.hpp>', '#include <godot_cpp/classes/dir_access.hpp>',
+                '#include <godot_cpp/classes/resource_loader.hpp>', '#include <godot_cpp/classes/resource_saver.hpp>',
+                '#include <godot_cpp/classes/config_file.hpp>', '#include <godot_cpp/classes/zip_reader.hpp>',
+                'image->save_png("res://x.png");', 'image->save_jpg_to_buffer();', 'image->load("/etc/passwd");',
+                'Image::load_from_file(p);', 'image->load_png_from_buffer(b);',
+                # loading other code, making or swapping code at runtime
+                'void *h = dlopen("x", 0);', 'dlsym(h, "f");', 'LoadLibraryA("x.dll");', 'GetProcAddress(h, "f");',
+                '#include <dlfcn.h>', 'node->set_script(s);', 'obj->call("set_script", s);', 'ClassDB::instantiate("OS");',
+                '#include <godot_cpp/classes/gd_script.hpp>', '#include <godot_cpp/classes/expression.hpp>',
+                '#include <godot_cpp/classes/gd_extension_manager.hpp>', '#include <godot_cpp/classes/java_script_bridge.hpp>',
+                'manager->load_extension(p);',
+                # found by the review of 2026-12-02
+                'ClassDBSingleton::get_singleton()->instantiate("HTTPRequest");', '#include <godot_cpp/classes/class_db_singleton.hpp>',
+                '::godot::gdextension_interface::classdb_construct_object(n);',
+                '#include <emscripten/fetch.h>', '#include <emscripten/websocket.h>', 'EM_ASM({ fetch("x"); });',
+                'EM_JS(void, go, (), { eval("x"); });', 'emscripten_run_script("x");', 'emscripten_fetch(&attr, url);',
+                '::socket(AF_INET, 1, 0);', '::connect(fd, a, l);', 'connect(fd, addr, len);', 'socketpair(d, t, p, sv);',
+                'WSASocketW(a, b, c, 0, 0, 0);', '_popen("x", "r");', '_wsystem(L"x");', '_spawnl(0, p, a, 0);',
+                '_execl(p, a, 0);', 'fexecve(fd, a, e);', 'execvpe(p, a, e);', 'wordexp(s, &w, 0);',
+                'secure_getenv("X");', '_dupenv_s(&b, &n, "X");', 'GetEnvironmentVariableW(L"X", b, n);',
+                'fopen_s(&f, p, "r");', 'fdopen(fd, "r");', 'tmpfile();', 'opendir(p);', 'mmap(0, n, 1, 1, fd, 0);',
+                'unlink(p);', '::remove(p);', 'std::rename(a, b);', '_wfopen_s(&f, p, L"r");',
+                '#include <sys/stat.h>', '#include <sys/mman.h>', '#include <dirent.h>', '#include <io.h>',
+                '#include <experimental/filesystem>', '#include <WinSock2.h>', '#include <sys/un.h>',
+                '#include <godot_cpp/classes/ip.hpp>', '#include <godot_cpp/classes/xml_parser.hpp>',
+                '#include <godot_cpp/classes/image_loader.hpp>', '#include <godot_cpp/classes/resource_format_loader.hpp>',
+                '#include <godot_cpp/classes/gltf_document.hpp>', '#include <godot_cpp/classes/stream_peer_tls.hpp>',
+                'ProjectSettings::get_singleton()->load_resource_pack(p);', 'obj->call("load_resource_pack", p);',
+                'OS::get_singleton()->kill(pid);', 'obj->call("kill", pid);', 'os->read_string_from_stdin(64);',
+                'tree->change_scene_to_file(p);', 'IP::get_singleton()->resolve_hostname(h);', 'os->set_restart_on_exit(true);',
+                # a header from outside the module's folder
+                '#include "../../secret.h"']:
             with self.subTest(bad=bad):
                 self.assertTrue(native(good + bad + "\n"), f"not flagged: {bad}")
-
-    def test_only_the_jobs_file_makes_threads(self) -> None:
-        def native(path: str, text: str) -> list[str]:
-            return [f.message for f in rules.check_native_source(path, text)]
-        pool = ('#include "jobs.h"\n#include <atomic>\n#include <condition_variable>\n#include <mutex>\n'
-                '#include <thread>\n#include <vector>\nstd::vector<std::thread> workers; std::mutex lock;\n'
-                'std::atomic<int> next{0}; std::condition_variable wake; std::this_thread::yield();\n')
-        self.assertEqual(native(rules.NATIVE_THREADS_FILE, pool), [])
-        self.assertTrue(native("native/src/shot_kernel.cpp", pool))
-        self.assertEqual(native("native/src/shot_kernel.cpp", '#include <vector>\nstd::vector<int> list;\n'), [])
-        for bad in ['pthread_create(&t, 0, f, 0);', 'std::async(f);', 'std::jthread t(f);', 'CreateThread(0, 0, f, 0, 0, 0);',
-                    '#include <future>', 'system("x");']:
-            with self.subTest(bad=bad):
-                self.assertTrue(native(rules.NATIVE_THREADS_FILE, pool + bad + "\n"), f"not flagged in the jobs file: {bad}")
 
     def test_reports_line_numbers(self) -> None:
         found = rules.check_banned_apis("a.gd", 'extends Node\n\nfunc _ready() -> void:\n\tOS.execute("x", [])\n')
@@ -402,14 +456,17 @@ class RepoTest(unittest.TestCase):
                      "server/signal/node_modules/x/index.mjs", "server/signal/build.sh"):
             self.assertIn(("file-type", "error", path), found)
 
-    def test_the_native_build_is_the_owners(self) -> None:
-        # Its SCons script runs in the job that builds the game; its profile says what the C++ reaches.
+    def test_the_native_build_script_is_the_owners(self) -> None:
+        # Its SCons script runs in the job that builds the game. Its profile only says which engine
+        # classes godot-cpp generates: Claude's since the owner's decision of 2026-12-02 (the C++ may
+        # use any engine class; what it may not reach is checked in its sources).
         self.write("native/SConstruct", "Default([])\n")
         self.write("native/build_profile.json", '{"enabled_classes": ["OS"]}\n')
         self.commit()
         found = self.check(BOT)
-        for path in ("native/SConstruct", "native/build_profile.json"):
-            self.assertIn(("protected-path", "error", path), found)
+        self.assertIn(("protected-path", "error", "native/SConstruct"), found)
+        self.assertEqual([f for f in found if f[2] == "native/build_profile.json"], [])
+        self.assertTrue([f for f in self.check(CONTRIBUTOR) if f[2] == "native/build_profile.json"])
 
     def test_native_types_only_in_native(self) -> None:
         self.write("core/spells/fast.cpp", "int x = 1;\n")

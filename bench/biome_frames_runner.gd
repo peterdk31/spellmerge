@@ -175,11 +175,8 @@ func _start_play(scenario: Dictionary) -> void:
 	if _feel != null and _feel.has_method(&"set_split_mode"):
 		_feel.call(&"set_split_mode", int(scenario.get("split", SplitScreenSetting.DYNAMIC)))
 	_flow.set(&"run_id_to_play", &"crypt")
-	if _frames_service == null:
-		_events.emit_signal("play_requested", 0)
-		return
 	# The run of this replay seed, as the 4-bot test plays one: the map and its fights are the seed's.
-	_frames_service.call(&"record", &"play_requested", 0, _replay_seed)
+	_record_run(_replay_seed)
 
 
 func _scenario_started(scenario: Dictionary) -> void:

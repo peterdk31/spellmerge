@@ -130,6 +130,24 @@ func profile_or_fallback() -> AIProfile:
 	return profile if profile != null else AIProfile.fallback()
 
 
+## The staff entry of its data that is the staff `staff` on hand `at` in the phase `phase` (-1: before
+## the first): the entry of the latest phase up to that one that has staffs (a phase with none keeps
+## the staffs before it, and a phase's staffs take the hands in the same order), else its own; null
+## when the staff on that hand is not that entry's (one it took off the ground). What says what a
+## staff it holds is for (`StaffCards.uses`).
+func entry_of(at: int, staff: StaffBase, phase: int = -1) -> StaffCards:
+	if at < 0 or staff == null:
+		return null
+	var entries: Array[StaffCards] = staffs
+	for index in range(mini(phase, phases.size() - 1), -1, -1):
+		if phases[index] != null and not phases[index].staffs.is_empty():
+			entries = phases[index].staffs
+			break
+	if at < entries.size() and entries[at] != null and entries[at].staff == staff:
+		return entries[at]
+	return null
+
+
 ## What is wrong with the enemy's data, one line each (empty when it is fine): too many staffs,
 ## a staff entry's problems, a phase without a condition or with too many staffs, its stats' or a
 ## phase's stats' problems (`ActorStats.problems`), a phase's adds' problems (`EnemyAdds.problems`:
@@ -140,6 +158,12 @@ func problems() -> PackedStringArray:
 	if stats != null:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
+	if move_speed > 0.0:
+		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
+		# the use would never be asked, and a staff for nothing else would never be pressed.
+		for at in staffs.size():
+			if staffs[at] != null and staffs[at].uses.has(StaffUses.HOP):
+				found.append("%s: staff %d is for %s, but it walks (move_speed %s); only a body of move_speed 0 hops." % [id, at, StaffUses.HOP, move_speed])
 	if music != null:
 		found.append_array(music.problems(String(id)))
 	if boss_intro != null:

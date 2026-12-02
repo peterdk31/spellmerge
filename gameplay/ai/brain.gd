@@ -31,6 +31,15 @@ extends RefCounted
 ## so a dodging enemy holds its dash on a staff with none), and the move goes the way it walks.
 ## Its own timers slow by `Combat.pace`; a cast's wind-up is the staff's and does not.
 ##
+## **A jump of its own** (the owner, 2026-12-01; gameplay/ai/README.md, "Moves"): a cast that jumps
+## its body and strikes only where it lands (`CastSense.lands`: a leap, a teleport) is judged by its
+## landing, not its length: `lands_on()` asks its Mover where a press now would set it down
+## (`Mover.jump_goal`, short of a wall) and whether that is within its strike of where the target
+## will be (led as its aim is, over the wind-up and the flight); one that homes is judged by its
+## homing reach. A fight presses it only then (`plan_strike`, asked again at the press). A body that
+## does not walk (`hops()`: a Mover of speed 0, and a staff that moves it) gets about by such casts (`behaviours/hop.gd`):
+## the plan's `plan_hop` and `plan_turn` send the move off the aim by the walk the press carries.
+##
 ## **Harmful floor** (ground cover GC7, docs/milestones/ground-cover.md, rule 8): it asks the floor
 ## round it through the bus (`cover_danger_looked`, a `CoverSight`), never the cover area. At each
 ## decision it notes whether it stands in harmful cover and the nearest cell out of it its body can
@@ -190,6 +199,15 @@ var staff_count: int = 0
 var senses: Array[CastSense] = [null, null, null, null]
 var ready: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+## What each staff is for by its enemy's data (`StaffCards.uses`, a mask of `StaffUses` bits); 0:
+## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
+## lists none). Behaviours are offered a staff through `offered`.
+var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Of its staffs whose next cast moves it and hurts and that a fight may press, the one a body that
+## hops gets into position for, or -1: one its data lists for fighting before one with no list,
+## then the one that costs most mana (then deals most, then reaches farthest: `_strikes_more`).
+## With no lists its other moves are for getting about (`behaviours/hop.gd`), not strikes (`can_fire`).
+var strike_staff: int = -1
 ## Spreading round its target (teamwork above 0; `TeamBoard`): how many of its team attacked its
 ## target at the board's last count (itself too; 0 for none) and the angle (from the target) of
 ## its own slot round it.
@@ -211,6 +229,13 @@ var run_up_point: Vector2 = Vector2.INF
 ## When (its `clock`) the run-up under way started.
 var run_up_since: float = 0.0
 var plan_urgent: bool = false
+## The planned staff is pressed for the strike of its landing (a fight's; `CastSense.lands`): only
+## while that landing would still reach the target (`lands_on`, asked again at the press).
+var plan_strike: bool = false
+## The planned staff is pressed to get about (`behaviours/hop.gd`): its move goes `plan_turn`
+## radians off its aim at the target, as a walk that way at the press sends it.
+var plan_hop: bool = false
+var plan_turn: float = 0.0
 ## What the planned staff is aimed at when not `target` (a teammate to heal); null for `target`.
 var plan_target: Node2D = null
 ## Per behaviour: a staff it picked in `want` for `act`, and a number it keeps (`AIBehaviour`).
@@ -503,6 +528,9 @@ func staffs_changed() -> void:
 func reaches(sense: CastSense, other: Node2D = null) -> bool:
 	var far: float = distance if other == null else actor.place().distance_to(Actor.place_of(other))
 	var radius: float = _target_radius() if other == null else _radius_of(other)
+	if sense.lands and other == null:
+		# A jump strikes where it lands, not along its way.
+		return lands_on(sense)
 	if sense.reach > 0.0:
 		return far <= sense.reach * 0.95 + radius
 	return far <= maxf(sense.close_reach, 24.0) + radius
@@ -539,15 +567,112 @@ func hurt_mate(sense: CastSense) -> Actor:
 ## Behaviours ask: whether a cast of `sense` would hurt the target from here now: it harms, is not
 ## held, reaches the target along a clear line (an aimed one), and is no blast that would catch
 ## itself (`blast_on_caster`, a Pulse's; or one going off nearer than `blast_margin` past its rim).
+## For a body that hops (`hops()`) whose staffs list no uses, of its casts that move it only its
+## `strike_staff`'s.
 ## Whether the staff is ready is the caller's question (`ready`).
 func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 	if target == null or sense == null or sense.empty or not sense.harms() or holding[at] != 0:
+		return false
+	if sense.moves_caster and uses[at] == 0 and at != strike_staff and hops():
+		# A body that hops keeps its lesser moves for getting about (`behaviours/hop.gd`), unless its
+		# data says what the staff is for.
 		return false
 	if not reaches(sense):
 		return false
 	if sense.blast_on_caster or (sense.blast > 0.0 and not sense.moves_caster and distance < sense.blast + blast_margin):
 		return false
 	return sense.reach <= 0.0 or line_clear
+
+
+## Behaviours ask: what staff `at` casts next, when it is for the behaviour whose use has the bit
+## `use_bit` (`AIBehaviour.use_bit`): the staff's data lists no uses, or names that one
+## (`StaffCards.uses`); null for a staff kept for other uses. The one place a staff's uses are
+## asked: every behaviour that presses a staff reads its staffs through here, then judges the cast
+## itself (reach, mana, a landing that hits).
+func offered(at: int, use_bit: int) -> CastSense:
+	return senses[at] if uses[at] == 0 or uses[at] & use_bit != 0 else null
+
+
+## Behaviours ask: whether some staff a fight may press would hurt the target from here
+## (`can_fire`), ready or not.
+func can_hurt(blast_margin: float) -> bool:
+	for at in staff_count:
+		if can_fire(offered(at, StaffUses.FIGHT_BIT), at, blast_margin):
+			return true
+	return false
+
+
+## Behaviours ask: true for a body that has a Mover but does not walk (its speed is 0, an enemy's
+## `move_speed`) and holds a staff whose next cast moves it, and that may be used to hop
+## (`offered`): it gets about by those moves (`behaviours/hop.gd`), as read at its last decision.
+func hops() -> bool:
+	if actor == null or actor.mover == null or actor.mover.speed > 0.0:
+		return false
+	for at in staff_count:
+		var sense: CastSense = offered(at, StaffUses.HOP_BIT)
+		if sense != null and not sense.empty and sense.moves_caster:
+			return true
+	return false
+
+
+## True when staff `at`'s move is more of a strike than staff `than`'s: one its data lists uses for
+## (it is for fighting, or it would not be asked) before one with no list; then the one that costs
+## more mana (a cast's cost counts all its cards, what its triggers fire too, which its `damage` does
+## not), then the one that deals more, then the one that reaches farther (`strike_far`).
+func _strikes_more(at: int, than: int) -> bool:
+	if (uses[at] != 0) != (uses[than] != 0):
+		return uses[at] != 0
+	var sense: CastSense = senses[at]
+	var other: CastSense = senses[than]
+	if sense.mana != other.mana:
+		return sense.mana > other.mana
+	if sense.damage != other.damage:
+		return sense.damage > other.damage
+	return strike_far(sense) > strike_far(other)
+
+
+## Behaviours ask: how far a cast that moves its caster and hurts reaches a target from where it is
+## cast: its homing reach, else its way.
+static func strike_far(sense: CastSense) -> float:
+	return sense.home_reach if sense.home_reach > 0.0 else maxf(sense.move_reach, sense.close_reach)
+
+
+## Behaviours ask: the side (1 or -1) it turns a hop to first, its own for good (as it strafes).
+func hop_side() -> float:
+	return _strafe_side
+
+
+## Behaviours ask: where a jump of `sense` (`CastSense.lands`; a move's whole way for any other)
+## pressed now would set its body down: its length along its aim at the target turned by `turn`
+## radians, short of a wall and never out of a sealed fight (`Mover.jump_goal`).
+func landing(sense: CastSense, turn: float = 0.0) -> Vector2:
+	var from: Vector2 = actor.place()
+	var way: Vector2 = _then(sense) - from
+	way = way.normalized() if way.length_squared() > 1.0 else actor.aim
+	var goal: Vector2 = from + DMath.rotated(way, turn) * (sense.land_reach if sense.lands else sense.move_reach)
+	return actor.mover.jump_goal(from, goal) if actor.mover != null else goal
+
+
+## Behaviours ask: whether the strike of a jump of `sense` (`CastSense.lands`) pressed now would
+## reach the target: its landing within its strike of where the target will be then (`_then`; the
+## slack is `reaches`' own, 0.95 of the strike plus the target's body). One that homes lands on a
+## target within its homing reach, so that reach is the question. Read from where the two stand
+## now, not from the last decision: it is asked again at the press.
+func lands_on(sense: CastSense) -> bool:
+	if target == null or sense == null or not sense.lands:
+		return false
+	if sense.home_reach > 0.0:
+		return actor.place().distance_to(Actor.place_of(target)) <= sense.home_reach * 0.95
+	return landing(sense).distance_to(_then(sense)) <= sense.land_radius * 0.95 + _target_radius()
+
+
+## Where the target's feet will be when a jump of `sense` pressed now comes down: where they are,
+## led by its walk over the cast's wind-up and flight as far as this brain leads (`aim_lead()`).
+func _then(sense: CastSense) -> Vector2:
+	var at: Vector2 = Actor.place_of(target)
+	if _target_actor != null and sense != null:
+		at += _target_actor.velocity * (sense.wind_up + sense.land_time) * aim_lead()
+	return at
 
 
 ## Behaviours ask: of its teammates (the actor table's, on its team; itself not), the nearest that
@@ -856,13 +981,22 @@ func _read_staffs() -> void:
 	band_max = 0.0
 	var best: float = 0.0
 	var blast: float = 0.0
+	strike_staff = -1
+	var fight: int = StaffUses.FIGHT_BIT
 	for at in senses.size():
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
+		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1) if sense != null and actor.data != null else null
+		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and caster.cast_ready(sense.wind_up, at) else 0
-		if sense == null or sense.empty or not sense.harms() or sense.moves_caster:
+		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
+			# Nothing a fight may press: it gives no range band and is no strike.
+			continue
+		if sense.moves_caster:
+			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):
+				strike_staff = at
 			continue
 		var reach: float = sense.reach if sense.reach > 0.0 else sense.close_reach
 		best = maxf(best, reach)
@@ -931,6 +1065,9 @@ func _clear_plan() -> void:
 	plan_way = Vector2.ZERO
 	plan_point = Vector2.ZERO
 	plan_urgent = false
+	plan_strike = false
+	plan_hop = false
+	plan_turn = 0.0
 	plan_target = null
 
 
@@ -977,8 +1114,14 @@ func _chase(intent: ActorIntent) -> void:
 	# Read once: nothing between here and the press changes what the staff casts next.
 	var sense: CastSense = _sense_of(plan_staff)
 	var windup: float = sense.wind_up if sense != null else 0.0
-	if sense != null and sense.moves_caster and not _lands_on_ground(plan_staff, intent.move if intent.move != Vector2.ZERO else aim_way):
+	var move_way: Vector2 = intent.move if intent.move != Vector2.ZERO else aim_way
+	if plan_hop and aim_way != Vector2.ZERO:
+		move_way = DMath.rotated(aim_way.normalized(), plan_turn)
+	if sense != null and sense.moves_caster and not _lands_on_ground(plan_staff, move_way):
 		# Its own move would leave it over a hole (HR-H2): not cast; it walks as planned.
+		return
+	if plan_strike and sense != null and sense.lands and not lands_on(sense):
+		# Its landing would no longer reach the target (it walked on since the decision): not pressed.
 		return
 	if _begin_call(sense, windup, intent):
 		return
@@ -1045,6 +1188,10 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 	intent.aim = _locked_aim
 	intent.press(at)
 	_press_on(intent)
+	if plan_hop and at == plan_staff:
+		# A hop goes off the aim by the walk its press carries (`Caster.cast`, staffs A6a); the cast
+		# keeps that turn through its wind-up, and so does its telegraph's ring.
+		intent.move = DMath.rotated(_locked_aim, plan_turn)
 	if board != null:
 		board.started(actor.team(), actor.id)
 	if windup <= 0.0:
@@ -1237,13 +1384,17 @@ func _press_on(intent: ActorIntent) -> void:
 
 
 ## Where to aim a cast of `sense` at what the plan aims at (`_aim_node`), `now` away: ahead of a
-## moving one by its flight (`lead`), then off by `error` radians (the profile's aim error, drawn
+## moving one by its flight (`lead`; a shot's, or a jump's time in the air), then off by `error` radians (the profile's aim error, drawn
 ## once an attack), leading by `lead` (`aim_lead()`, read once an attack: `_attack_lead`).
 func _aim_for(sense: CastSense, now: Vector2, error: float, lead: float) -> Vector2:
 	var point: Vector2 = now
 	var aimed: Node2D = _aim_node()
 	var aimed_actor: Actor = aimed as Actor
-	if aimed_actor != null:
+	if sense != null and sense.lands:
+		# A jump goes feet to feet, ahead of a moving target by its time on the way.
+		if aimed_actor != null and lead > 0.0:
+			point += aimed_actor.velocity * sense.land_time * lead
+	elif aimed_actor != null:
 		point += aimed_actor.body_offset - actor.body_offset
 	if sense != null and sense.speed > 0.0 and lead > 0.0:
 		if aimed_actor != null:
@@ -1280,12 +1431,16 @@ func aim_error_most() -> float:
 	return minf(most * aim_tuning.error_for(aim_sharpness()), PI)
 
 
-## A staff whose next cast moves the caster and can leave now, or -1.
+## A staff whose next cast moves the caster and can leave now, and that the behaviour running may
+## press (`StaffCards.uses`), or -1.
 func _ready_mover() -> int:
 	var caster: Caster = actor.caster
 	if caster == null:
 		return -1
 	for at in caster.staff_count:
+		if behaviour != null and at < uses.size() and uses[at] != 0 and uses[at] & behaviour.use_bit == 0:
+			# Its data keeps the staff for other uses than the one running (a dodge, an escape).
+			continue
 		var sense: CastSense = caster.next_cast_sense(at)
 		if sense != null and sense.moves_caster and not caster.is_holding(at) and caster.cast_ready(0.0, at):
 			return at
@@ -1401,7 +1556,7 @@ func _line_clear() -> bool:
 func _fire_width() -> float:
 	var width: float = 0.0
 	for at in staff_count:
-		var sense: CastSense = senses[at]
+		var sense: CastSense = offered(at, StaffUses.FIGHT_BIT)
 		if sense != null and not sense.empty and sense.harms() and sense.reach > 0.0:
 			width = maxf(width, sense.radius)
 	return minf(width, FIRE_WIDTH_MOST)

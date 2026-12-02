@@ -79,5 +79,9 @@ func landing_radius(spell: CompiledSpell) -> float:
 	return spell.radius
 
 
+func landing_strike(spell: CompiledSpell) -> float:
+	return spell.radius
+
+
 func pass_length(spell: CompiledSpell) -> float:
 	return CasterMoves.move_distance(spell.ray_length, spell.speed, spell.lifetime)

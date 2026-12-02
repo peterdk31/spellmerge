@@ -264,7 +264,7 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   never comes down on a prop's ground, but short of it. A wall stops it (the Wall card's stones
   are walls): it is
   asked no farther than the first wall on its way and comes down short of it, as a teleport does
-  (`Mover._jump_goal`, one rule for both); it never leaves a sealed fight. One that lands over a hole falls, as any body
+  (`Mover.jump_goal`, one rule for both); it never leaves a sealed fight. One that lands over a hole falls, as any body
   standing there does.
 - **Homing** sets it down on a target in its homing reach, at the target's edge, as a homing
   teleport (`CarrierMove._aim_at_target`); with none in reach it jumps on the spot.
@@ -312,6 +312,7 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
 | `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
 | `landing_radius` | 0 | leap (its `radius`): how wide a move strikes round where it sets its caster down, when it strikes only there; its telegraph is a ring that wide on the floor at that point (`Spells.carrier_landing`) |
+| `landing_strike` | 0 | leap (its `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
 | `pours_held` | false | spray: held on, it pours: a held cast right after its last skips its staff's wind-up (`Spells.cast_staff`), so an enemy telegraphs its spray once and pours while it holds; a new press winds up again (the Spitter, content/enemies/spitter/) |
 | `tip_of` | INF | beam, swing: where a row is, for a `timer` or `on hurt` on it (`LC_ROW`) |
 

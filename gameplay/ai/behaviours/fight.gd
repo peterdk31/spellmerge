@@ -1,6 +1,7 @@
 extends AIBehaviour
 ## Cast at the target: of the staffs whose next cast hurts and reaches it now (along a clear line
-## for an aimed one; round itself for one that is not; never a blast that would catch itself), the
+## for an aimed one; round itself for one that is not; round where it would land for a jump that
+## strikes there, `AIBrain.lands_on`; never a blast that would catch itself), the
 ## one that is ready and deals most. With one in reach that is not ready yet it stands and waits,
 ## so a telegraph only ever shows a cast that comes. A profile that presses on
 ## (`AIProfile.press_on`) wants an aimed cast beyond its band and close in too, as a person keeps
@@ -17,6 +18,10 @@ func name() -> String:
 	return "fight"
 
 
+func use() -> StringName:
+	return StaffUses.FIGHT
+
+
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	if brain.target == null:
@@ -26,7 +31,7 @@ func want(brain: AIBrain) -> float:
 	var press_on: float = brain.profile.press_on
 	var near: float = brain.band_min * (1.0 - press_on)
 	for at in brain.staff_count:
-		var sense: CastSense = brain.senses[at]
+		var sense: CastSense = brain.offered(at, use_bit)
 		if not brain.can_fire(sense, at, BLAST_MARGIN):
 			continue
 		if brain.ready[at] == 0:
@@ -54,3 +59,5 @@ func want(brain: AIBrain) -> float:
 
 func act(brain: AIBrain) -> void:
 	brain.plan_staff = brain.picks[index]
+	# A jump is pressed for its landing's strike: only while that still reaches (`AIBrain.lands_on`).
+	brain.plan_strike = true

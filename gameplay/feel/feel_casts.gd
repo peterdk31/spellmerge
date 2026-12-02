@@ -35,6 +35,7 @@ func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, directio
 		return
 	_job_cues.begin_moment(actor, body, place, anchor)
 	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
+	_job_cues.end_moment()
 
 
 ## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat

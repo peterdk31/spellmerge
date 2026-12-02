@@ -179,13 +179,17 @@ func _body_api() -> PackedStringArray:
 	if listed != null:
 		for hit in RegEx.create_from_string("&\"([A-Za-z_0-9]+)\"").search_all(listed.get_string(1)):
 			view.append(hit.get_string(1))
+	# A property that hands one of the body's own signals is no member (`StateWalk.handed_signals`): a
+	# view hears it through `ViewLater`, as before the signals were an object's of their own.
+	var handed: PackedStringArray = StateWalk.handed_signals(load(ACTOR) as Script)
+	check(handed.has("damaged"), "the body's own signals are found: %s" % [handed])
 	var member := RegEx.create_from_string("^(?:@export[^\n]*? )?(?:static )?(?:func|var) ([A-Za-z_0-9]+)")
 	for line in text.split("\n"):
 		var hit: RegExMatch = member.search(line)
 		if hit == null:
 			continue
 		var name: String = hit.get_string(1)
-		if not view.has(name) and not FIXED.has(name) and not names.has(name) and not name.begins_with("_init"):
+		if not view.has(name) and not FIXED.has(name) and not handed.has(name) and not names.has(name) and not name.begins_with("_init"):
 			names.append(name)
 	return names
 

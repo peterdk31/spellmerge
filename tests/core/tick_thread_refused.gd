@@ -36,9 +36,7 @@ const CHECKED_FRAMES: int = 600
 ## "engine function < script.gd:function".
 const REFUSED: Dictionary[String, Array] = {
 	GAME: [
-		"emit_signalp < combat.gd:_tell_status",  # 2
 		"emit_signalp < face.gd:step",  # 6
-		"emit_signalp < inventory.gd:_say_bag",  # 2
 		"get_global_position < face.gd:_follow",  # 93
 		"get_global_transform < actor.gd:parent_xform_now",  # 6
 		"get_material < entities.gd:_write_familiars",  # 301
@@ -50,11 +48,6 @@ const REFUSED: Dictionary[String, Array] = {
 		"set_position < face.gd:_follow",  # 6
 	],
 	SMOKE: [
-		"emit_signalp < caster.gd:cast",  # 4
-		"emit_signalp < combat.gd:_hit",  # 8
-		"emit_signalp < combat.gd:_tell_status",  # 4
-		"emit_signalp < inventory.gd:_say_bag",  # 4
-		"emit_signalp < prop_state_triggers.gd:_enter",  # 6
 		"get_material < entities.gd:_write_familiars",  # 600
 		"get_node_or_null < tick.gd:of",  # 1200
 		"get_script < room_contents.gd:with_role",  # 1200

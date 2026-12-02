@@ -43,9 +43,12 @@ extends Node
 ## `test_stress.gd` (`build.sh --quick --tests`). Part 25 adds the exports. The node prints
 ## `STRESS OK` or `STRESS FAILED` and quits with 0 or 1.
 ##
-## Reproducibility: the filler shots and the enemy places use a fixed seed. The rest of
-## the run varies only with frame timing, like the 4-bot test, unless the run is on the fixed clock
-## (`fixed_frames`, fixed_steps.gd: one tick a drawn frame), where it plays the same every run.
+## Reproducibility: the filler shots and the enemy places use a fixed seed, and so does the run
+## itself (`RUN_SEED`: the run is started through the frames service's `record`, as the biome frames'
+## is; started by the event alone it took a random seed, so no two runs' chances fell alike,
+## 2026-12-02). The rest of the run varies only with frame timing, like the 4-bot test, unless the
+## run is on the fixed clock (`fixed_frames`, fixed_steps.gd: one tick a drawn frame), where it plays
+## the same every run (tests/benchmark/test_fixed_stress.gd plays one twice).
 
 const HashLabel := preload("res://bench/hash_label.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
@@ -116,6 +119,8 @@ const FILLER_LIFE: float = 4.0
 const FILLER_RADIUS: float = 4.0
 const FILLER_PIERCE: int = 2
 const SEED: int = 24
+## The run's seed (`Sim.run_seed`: every chance of the simulation, `sim.chance`), the same every run.
+const RUN_SEED: int = 24
 ## A scenario passes at this share of its targets.
 const REACH: float = 0.9
 const FRAME_BUDGET_MS: float = 1000.0 / 60.0
@@ -386,7 +391,18 @@ func _start_play(_scenario: Dictionary) -> void:
 	var registry: Node = get_tree().root.get_node_or_null("Registry")
 	if registry != null:
 		_flow.set(&"run_id_to_play", PinnedRun.pin(registry, STRESS_ROOM))
-	_events.emit_signal("play_requested", 0)
+	_record_run(RUN_SEED)
+
+
+## Start the run as a player's Play does, with the run's seed `run_seed` instead of a random one: the
+## frames service records it from its first tick (`Frames.record`; `_teardown_scenario` stops it).
+## Without the service, the event alone (a random seed).
+func _record_run(run_seed: int) -> void:
+	var frames: Node = get_tree().root.get_node_or_null("Frames")
+	if frames == null:
+		_events.emit_signal("play_requested", 0)
+		return
+	frames.call(&"record", &"play_requested", 0, run_seed)
 
 
 ## Where the next stress enemy stands (world pixels): somewhere in the stress room's ENEMY_AREA.
@@ -959,6 +975,10 @@ func _teardown_scenario() -> void:
 	for bot in _bots:
 		bot.leave()
 	_bots.clear()
+	# The run's recording ends with it (`_record_run`; nothing when a runner built on this one stopped it).
+	var frames: Node = get_tree().root.get_node_or_null("Frames")
+	if frames != null:
+		frames.call(&"stop_recording")
 	if _flow != null:
 		_flow.call("stop_run")
 	_enemies.clear()

@@ -63,6 +63,9 @@ const ROOM_CELL: int = 128
 const MOUTH_CELL: int = 64
 ## The bits below the two marks count the solid shots on a cell, up to this many.
 const SOLID_MOST: int = 63
+## ROOM_CELL and MOUTH_CELL in each of eight cells read as one number (`_change_marks`).
+const ROOM_EIGHT: int = ROOM_CELL * 0x0101010101010101
+const MOUTH_EIGHT: int = MOUTH_CELL * 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
 const PAST_MOUTHS: int = 255 & ~MOUTH_CELL
 
@@ -263,23 +266,37 @@ func has_walls() -> bool:
 ## from (`RoomGridView`). A new layer's writer calls it and cannot miss that rule
 ## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
 ## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
-## never change a mark. A run and not a cell, so a room's walls cost no call a cell.
+## never change a mark. A run and not a cell, so a room's walls cost no call a cell; and a wall's
+## run (the room's mark added, nothing asked of the cell) is written eight cells a step where none
+## of the eight is a mouth, since no shut mouth can come of those.
 func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, bar: int = 0) -> void:
 	var both: int = ROOM_CELL | MOUTH_CELL
 	add &= both
 	var keep: int = 255 & ~(take & both)
-	for cell in range(first, first + count):
+	var cell: int = first
+	var end: int = first + count
+	if add == ROOM_CELL and keep == 255 and need == 0 and bar == 0:
+		# A wall laid (`add_wall`, `wall_outside`: a room's bulk), eight cells a step: eight with
+		# no mouth among them gain the room's mark in one write and no cell of them becomes a shut
+		# mouth; eight with a mouth, and the run's last few, go cell by cell below.
+		var last: int = end - 8
+		while cell <= last:
+			var eight: int = _wall_cells.decode_s64(cell)
+			if (eight & MOUTH_EIGHT) != 0:
+				break
+			_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)
+			cell += 8
+	while cell < end:
 		var was: int = _wall_cells[cell]
-		if (was & need) != need or (was & bar) != 0:
-			continue
-		var now: int = (was | add) & keep
-		if now == was:
-			continue
-		_wall_cells[cell] = now
-		if (now & both) == both:
-			_shut_cells[cell] = true
-		elif (was & both) == both:
-			_shut_cells.erase(cell)
+		if (was & need) == need and (was & bar) == 0:
+			var now: int = (was | add) & keep
+			if now != was:
+				_wall_cells[cell] = now
+				if (now & both) == both:
+					_shut_cells[cell] = true
+				elif (was & both) == both:
+					_shut_cells.erase(cell)
+		cell += 1
 
 
 ## Every cell's marks and counts gone (`clear_walls`), and the shut mouths' cells with them: see

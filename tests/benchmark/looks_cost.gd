@@ -46,7 +46,7 @@ func _initialize() -> void:
 		kinds.append(load(path) as EnemyBase)
 	for index in 4:
 		var wizard: Actor = world.players[index]
-		wizard.position = Vector2(-60.0 + 40.0 * index, 0.0)
+		Actor.set_local_place_of(wizard, Vector2(-60.0 + 40.0 * index, 0.0))
 		wizard.health.protect(1.0e9)
 		wizard.ticking = false
 	for index in count:
@@ -84,8 +84,8 @@ func _initialize() -> void:
 		for index in world.players.size():
 			var wizard: Actor = world.players[index]
 			var next: Vector2 = Vector2.from_angle(float(step) * 0.05 + TAU * float(index) / 4.0) * 50.0
-			wizard.velocity = (next - wizard.position) / DT
-			wizard.position = next
+			wizard.velocity = (next - Actor.local_place_of(wizard)) / DT
+			Actor.set_local_place_of(wizard, next)
 			wizard.tick_step(DT, true)
 		for body in world.enemies:
 			if is_instance_valid(body) and body.is_inside_tree():

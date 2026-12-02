@@ -243,7 +243,7 @@ func _add_imp(at: Vector2) -> void:
 	ArtDetail.fit(sprite)
 	imp.add_child(sprite)
 	world.add_child(imp)
-	imp.global_position = at
+	Actor.set_place_of(imp, at)
 	combat.register_actor(imp, IMP_HEALTH, IMP_RADIUS)
 	imps.append(imp)
 

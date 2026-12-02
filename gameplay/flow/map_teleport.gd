@@ -33,7 +33,7 @@ const ARRIVE_STYLE: StringName = &"materialize"
 
 const DERIVED: Array[StringName] = [&"events", &"_told"]
 
-var events: Node = null
+var events: EventBus = null
 ## By seat: the rooms it was last told it may go to, as a bit a room (-1: none told yet).
 var _told: PackedInt64Array = PackedInt64Array([NONE, NONE, NONE, NONE])
 
@@ -111,7 +111,7 @@ func go(seat: int, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap,
 ## Seat `seat`'s `wizard` put at `at` and materializing there (`Actor.spawn` for ARRIVE_SECONDS in
 ## ARRIVE_STYLE), `bus` (the events, or null) told where it left (`wizard_teleported`): a teleport's
 ## arrival, from the map or a secret rune (`SecretRunes`).
-static func arrive(seat: int, wizard: Actor, at: Vector2, bus: Node) -> void:
+static func arrive(seat: int, wizard: Actor, at: Vector2, bus: EventBus) -> void:
 	var from: Vector2 = wizard.local_place()
 	wizard.set_local_place(at)
 	wizard.velocity = Vector2.ZERO

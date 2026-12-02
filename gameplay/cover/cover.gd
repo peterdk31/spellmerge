@@ -120,7 +120,7 @@ func _ready() -> void:
 	# The tick steps it after the bodies moved (core/sim/tick.gd, core/sim/sim_area.gd).
 	SimArea.join(self, &"Cover").steps(&"Cover", step).renewed_by(begin_run)
 	if events == null:
-		events = get_node_or_null(^"/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if actors == null:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if registry == null:

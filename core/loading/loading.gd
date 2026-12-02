@@ -30,7 +30,7 @@ func _ready() -> void:
 	# Loads go on under a paused tree too.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 
 
 func _process(_delta: float) -> void:

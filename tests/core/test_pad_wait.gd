@@ -133,7 +133,7 @@ func _axis(device: int, axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 ## no stop, so a waiting seat never asks twice.
 func test_a_waiting_seat_asks_again_only_in_a_new_world() -> void:
 	var input: InputManagerScript = root.get_node("PlayerInput") as InputManagerScript
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var asked: Array[int] = []
 	var hear := func(player: int, on: int) -> void:
 		if on == 1:

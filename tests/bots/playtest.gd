@@ -55,7 +55,7 @@ var _built: bool = false
 var _split: int = SplitScreenSetting.DYNAMIC
 var _bots: Array[BotScript] = []
 var _flow: Node
-var _events: Node
+var _events: EventBus
 var _log: Logger = ErrorLogScript.new()
 var _ticks: int = 0
 var _ended: int = -1
@@ -126,7 +126,7 @@ func take() -> void:
 		elif arg == "--split=equal":
 			_split = SplitScreenSetting.EQUAL
 	_flow = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var feel: Node = root.get_node_or_null("Feel")
 	if feel != null:

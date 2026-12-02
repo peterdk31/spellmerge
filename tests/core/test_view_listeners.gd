@@ -14,6 +14,8 @@ extends "res://tests/support/suite.gd"
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 
+const EVENTS_HOST: String = "res://core/events/events_host.gd"
+
 ## The simulation's folders (tests/core/test_tick_nodes.gd's AREAS) and the bus: where an event
 ## heard in the steps comes from.
 const SIMULATION: Array[String] = [
@@ -83,9 +85,9 @@ func test_the_views_hear_the_steps_through_view_later() -> void:
 ## Every direct connection from the simulation to a view in the game as it stands, once each
 ## (by the signal and the listener's script and method), into `counts` by view area.
 func _count(counts: Dictionary[String, int], seen: Dictionary[String, String]) -> void:
-	var sources: Array[Node] = []
+	var sources: Array[Object] = []
 	_gather(tree.root, sources)
-	for source: Node in sources:
+	for source: Object in sources:
 		var script := source.get_script() as Script
 		var skip: Array = OUTSIDE_STEPS.get(script.resource_path, [])
 		for sig: Dictionary in source.get_signal_list():
@@ -107,10 +109,13 @@ func _count(counts: Dictionary[String, int], seen: Dictionary[String, String]) -
 				counts[area] = int(counts.get(area, 0)) + 1
 
 
-## The nodes of the simulation's scripts (not their looks), the bus among them.
-static func _gather(node: Node, into: Array[Node]) -> void:
+## The objects of the simulation's scripts (not their looks), the bus among them: the bus is no node,
+## so the autoload that holds it (`events_host.gd`) hands it over.
+static func _gather(node: Node, into: Array[Object]) -> void:
 	var script := node.get_script() as Script
-	if script != null and _in(script.resource_path, SIMULATION) and not _view_only(script):
+	if script != null and script.resource_path == EVENTS_HOST:
+		into.append(EventBus.of(node))
+	elif script != null and _in(script.resource_path, SIMULATION) and not _view_only(script):
 		into.append(node)
 	for child: Node in node.get_children():
 		_gather(child, into)

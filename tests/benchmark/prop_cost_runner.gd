@@ -65,7 +65,7 @@ func _ready() -> void:
 	var root: Window = get_tree().root
 	_tick = root.get_node_or_null("Tick") as TickScript
 	_flow = root.get_node_or_null("Flow")
-	var events: Node = root.get_node_or_null("Events")
+	var events: EventBus = EventBus.of(root)
 	var input: Node = root.get_node_or_null("PlayerInput")
 	var projectiles: Node = root.get_node_or_null("Projectiles")
 	if _tick == null or _flow == null or events == null or input == null:

@@ -55,7 +55,7 @@ func take() -> void:
 	await settle(40)
 	await shot("map_teleport_stood")
 	var beside: Vector2 = wizard.global_position + Vector2(56.0, 0.0)
-	root.get_node("Events").wizard_teleported.emit(0, beside, wizard.global_position)
+	EventBus.of(root).wizard_teleported.emit(0, beside, wizard.global_position)
 	var image: Image = await grab()
 	save_crop(image, on_screen(beside + Vector2(0, -10)), "map_teleport_column_1", Vector2i(32, 24))
 	await settle(10)

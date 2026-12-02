@@ -78,9 +78,9 @@ func _on_physics_frame() -> void:
 
 ## Every outside listener of a simulation signal under `root`, a probe put on each such signal.
 func scan(root: Node) -> void:
-	var sources: Array[Node] = []
+	var sources: Array[Object] = []
 	ViewListeners._gather(root, sources)
-	for source: Node in sources:
+	for source: Object in sources:
 		for sig: Dictionary in source.get_signal_list():
 			var sig_name: StringName = sig[&"name"]
 			for connection: Dictionary in source.get_signal_connection_list(sig_name):

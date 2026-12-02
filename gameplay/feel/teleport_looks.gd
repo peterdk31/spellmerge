@@ -37,7 +37,7 @@ func _ready() -> void:
 	z_index = Z
 
 
-func bind(events: Node) -> void:
+func bind(events: EventBus) -> void:
 	if events != null:
 		ViewLater.hear(events.wizard_teleported, _on_wizard_teleported)
 

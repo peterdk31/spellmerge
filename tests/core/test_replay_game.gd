@@ -105,7 +105,7 @@ func _hub_then_menu_then_hub(stand_in: PackedScene, keep: int) -> Array[Desync]:
 	_run.rack_item = ReplayRun.STORM_ITEM
 	_run.ticks = TICKS
 	_run.run_seed = 0x5eed
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	var flow: Node = root.get_node("Flow")
 	# A shot of the bot's in the air, so leaving has something of the run to end.
 	var projectiles: Node = root.get_node("Projectiles")

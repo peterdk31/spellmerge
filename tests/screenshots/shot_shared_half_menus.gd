@@ -18,7 +18,7 @@ const COIN: ItemContent = preload("res://content/coins/coin/coin.tres")
 const HEALING: ItemContent = preload("res://content/potions/healing/healing.tres")
 
 var _hud: Node = null
-var _events: Node = null
+var _events: EventBus = null
 
 
 func take() -> void:
@@ -30,7 +30,7 @@ func take() -> void:
 	var registry: Node = root.get_node("Registry")
 	var feel: Node = root.get_node("Feel")
 	_hud = root.get_node("Hud")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	feel.call("set_split_mode", SplitScreenSetting.EQUAL)
 	var map: BiomeMap = BiomeMaps.split(registry)
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST) - Vector2(120.0, 0.0)

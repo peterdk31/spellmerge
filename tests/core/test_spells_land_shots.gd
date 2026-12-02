@@ -234,7 +234,6 @@ func _run(together: bool, cap: int, set_index: int) -> Dictionary:
 	out["dropped"] = manager.dropped
 	spells.free()
 	manager.free()
-	bus.free()
 	return out
 
 

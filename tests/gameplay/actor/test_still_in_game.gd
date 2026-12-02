@@ -16,7 +16,7 @@ const BLAST_NOW: int = 1
 func test_the_tick_skips_still_props_and_steps_a_driven_one() -> void:
 	var tick: TickScript = root.get_node_or_null(^"Tick") as TickScript
 	var flow: Node = root.get_node_or_null(^"Flow")
-	var events: Node = root.get_node_or_null(^"Events")
+	var events: EventBus = EventBus.of(root)
 	var input: Node = root.get_node_or_null(^"PlayerInput")
 	if tick == null or flow == null or events == null or input == null:
 		check(false, "the game's autoloads are missing")

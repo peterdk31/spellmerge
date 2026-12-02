@@ -86,7 +86,7 @@ static func _card(kind: StringName, at: int) -> SpellComponent:
 
 ## Announce `ids` as `player`'s card bag (`bag_changed`, items I3): one entry a copy, so an id
 ## listed twice is counted twice; no limit.
-static func announce_bag(events: Node, player: int, ids: Array[StringName]) -> void:
+static func announce_bag(events: EventBus, player: int, ids: Array[StringName]) -> void:
 	var order: Array[StringName] = []
 	var counts := PackedInt32Array()
 	for card_id in ids:
@@ -101,7 +101,7 @@ static func announce_bag(events: Node, player: int, ids: Array[StringName]) -> v
 
 ## Announce `plans` as `player`'s staffs on its four hands, as the player does (items I3): staff
 ## number `at` on hand `at`, an empty plan an empty hand (`owned_staff_changed`, `hands_changed`).
-static func announce_staffs(events: Node, player: int, plans: Array[Dictionary]) -> void:
+static func announce_staffs(events: EventBus, player: int, plans: Array[Dictionary]) -> void:
 	var hands := PackedInt32Array()
 	for at in plans.size():
 		events.emit_signal(&"owned_staff_changed", player, at, plans[at])

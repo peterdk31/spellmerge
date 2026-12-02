@@ -26,7 +26,7 @@ const TICKS: int = 150
 const SNAPSHOT_AT: int = 60
 
 var flow: FlowScript
-var events: Node
+var events: EventBus
 var tick: TickScript
 var input: Node
 var frames: Node
@@ -40,7 +40,7 @@ var _statuses: Array = []
 
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	frames = root.get_node("Frames")

@@ -29,7 +29,7 @@ const DT: float = 1.0 / 60.0
 var flow: FlowScript
 var tick: TickScript
 var input: Node
-var events: Node
+var events: EventBus
 var frames: Node
 var registry: Node
 ## Each intro event heard: [kind, args...].
@@ -42,7 +42,7 @@ func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	frames = root.get_node("Frames")
 	registry = root.get_node("Registry")
 	flow.world_parent = own(Node.new()) as Node

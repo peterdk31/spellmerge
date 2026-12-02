@@ -188,6 +188,7 @@ The table of what a step does today had two rows that followed from the wrong on
 - `core/events/README.md`, `AGENTS.md`'s line on the bus if it says "Node".
 - **Unchanged: every `events.x.emit`, `.connect`, `.disconnect`, `.is_connected`, `ViewLater.hear(events.x, ...)`, `events.listen`, and every by-name call** (296 emit lines, about 350 listener lines in the game; 2,335 lines in tests).
 - A sonnet-level task with a scripted replace; the review is two patterns over about 200 files (most of them tests) and a handful of real changes.
+- **Built (2026-12-02):** `events.gd` is `class_name EventBus`, `extends RefCounted`; the autoload `Events` is `events_host.gd` (a Node holding `var bus`); one fetch, `EventBus.of(node)` (a static on the bus, which reads the host's `bus` by name so the two scripts do not preload each other), written once. See the PR for the counts of what differed.
 
 ### PR 2: a body's and the manager's own signals (one PR, or two cut at the manager)
 

@@ -187,7 +187,7 @@ func _ready() -> void:
 	if _party == 0:
 		_party = mini(_players * 2, Replay.SEATS)
 	_play = get_node_or_null(^"/root/NetPlay") as NetPlayScript
-	_events = get_node_or_null(^"/root/Events") as EventsScript
+	_events = EventBus.of(self)
 	_frames = get_node_or_null(^"/root/Frames") as FramesScript
 	if _play == null or _events == null or _frames == null:
 		_finish("the NetPlay, Events or Frames autoload is missing")

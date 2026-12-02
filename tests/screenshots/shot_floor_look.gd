@@ -19,7 +19,7 @@ const STRIP_HALF := Vector2i(28, 20)
 const LAKE_HALF := Vector2i(52, 36)
 const GAP: int = 2
 
-var _events: Node = null
+var _events: EventBus = null
 var _middle: Vector2 = Vector2.ZERO
 var _sheet: Array[Image] = []
 var _names: PackedStringArray = PackedStringArray()
@@ -31,7 +31,7 @@ func take() -> void:
 	settle_frames = 30
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	input.call("add_virtual_device", 0)
 	if not flow.call("start_run", 0):
 		fail("the run did not start")

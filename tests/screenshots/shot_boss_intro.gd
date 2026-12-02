@@ -19,7 +19,7 @@ const MOMENT_FRAMES: int = 60 * 8
 
 var _registry: Node = null
 var _flow: Node = null
-var _events: Node = null
+var _events: EventBus = null
 
 
 func _init() -> void:
@@ -32,7 +32,7 @@ func take() -> void:
 		return
 	_registry = root.get_node("Registry")
 	_flow = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
 	var bosses: Array[EnemyBase] = []
 	for id: StringName in _registry.call("get_ids", &"bosses"):

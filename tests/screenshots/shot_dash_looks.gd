@@ -30,7 +30,7 @@ func take() -> void:
 		return
 	var feel: Node = root.get_node("Feel")
 	var shots: Node = root.get_node("Projectiles")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	feel.set("drive_engine", false)
 	# Stepped by this script alone (its own _process would step it twice a frame).
 	feel.set_process(false)

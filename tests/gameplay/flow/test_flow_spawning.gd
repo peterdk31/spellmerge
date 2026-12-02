@@ -14,7 +14,7 @@ const Spawning := preload("res://tests/support/spawning.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const STEP: float = 1.0 / 60.0
 
-var events: Node
+var events: EventBus
 var flow: FlowScript
 var input: InputManagerScript
 var registry: Node
@@ -26,7 +26,7 @@ var pace: SpawnRules
 
 
 func before_each() -> void:
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput") as InputManagerScript
 	registry = root.get_node("Registry")

@@ -20,7 +20,7 @@ func take() -> void:
 		return
 	_input = root.get_node("PlayerInput")
 	_flow = root.get_node("Flow")
-	var events: Node = root.get_node("Events")
+	var events: EventBus = EventBus.of(root)
 	_input.call("add_virtual_device", 0)
 	events.emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return _flow.get("mode") == &"hub" and _flow.call("get_wizard", 0) != null):

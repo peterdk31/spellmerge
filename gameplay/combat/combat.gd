@@ -435,7 +435,7 @@ func setup() -> void:
 	# Absolute paths only work inside the tree (tests build combat outside it).
 	var in_tree: bool = is_inside_tree()
 	if events == null and in_tree:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 		if events == null:
 			push_warning("Combat: the Events autoload is missing, so combat hears and sends nothing.")
 	if projectiles == null and in_tree:

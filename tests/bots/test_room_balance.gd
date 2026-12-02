@@ -29,7 +29,7 @@ var _failures: Array[String] = []
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
-	var events: Node = root.get_node_or_null("Events")
+	var events: EventBus = EventBus.of(root)
 	var flow: Node = root.get_node_or_null("Flow")
 	var input: Node = root.get_node_or_null("PlayerInput")
 	if events == null or flow == null or input == null:
@@ -47,7 +47,7 @@ func _initialize() -> void:
 		quit(1)
 
 
-func _run(count: int, events: Node, flow: Node, input: Node) -> void:
+func _run(count: int, events: EventBus, flow: Node, input: Node) -> void:
 	var bots: Array[BotScript] = []
 	var joined: bool = true
 	for index in count:

@@ -180,6 +180,7 @@ func free_all() -> void:
 		if is_instance_valid(body):
 			body.free()
 	wizards.clear()
-	for node: Node in [combat, spells, registry, projectiles, frames, input, table, bus]:
+	for node: Node in [combat, spells, registry, projectiles, frames, input, table]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	bus = null

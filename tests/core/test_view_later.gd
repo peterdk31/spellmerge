@@ -55,7 +55,6 @@ func before_each() -> void:
 func after_each() -> void:
 	ViewLater.run()
 	TreeLater.run()
-	_bus.free()
 
 
 func test_outside_a_tick_a_view_hears_at_once() -> void:

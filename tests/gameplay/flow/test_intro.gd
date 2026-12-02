@@ -13,13 +13,13 @@ const STEP: float = 0.0625
 
 var flow: FlowScript
 var input: Node
-var events: Node
+var events: EventBus
 
 
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	DirAccess.remove_absolute(SAVE_PATH)
 	flow.save = SaveFile.new(SAVE_PATH)
 	flow.intro_enabled = true

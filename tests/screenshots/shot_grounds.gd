@@ -42,7 +42,7 @@ func take() -> void:
 	# The hub starts only once no run is going (Flow's `_on_hub_requested`).
 	flow.call("stop_run")
 	await settle(5)
-	root.get_node("Events").emit_signal("hub_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
 		fail("the hub did not start")
 		return

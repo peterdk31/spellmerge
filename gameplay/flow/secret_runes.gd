@@ -43,7 +43,7 @@ const PROP_CLEAR: float = 32.0
 ## found; told again after a restore).
 const DERIVED: Array[StringName] = [&"events", &"_told"]
 
-var events: Node = null
+var events: EventBus = null
 ## By seat: seconds before its wizard may take a rune again.
 var rest: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## Where each rune's ends lie and where a wizard taking it to that end arrives (by rune * 2 + end).

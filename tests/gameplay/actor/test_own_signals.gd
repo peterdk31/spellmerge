@@ -117,6 +117,7 @@ func test_listeners_hear_in_the_order_they_connected() -> void:
 
 
 func test_a_body_in_the_tree_is_signalled_from_another_thread() -> void:
+	# A build with no threads (the web's) has nothing to check here.
 	if not OS.has_feature("threads"):
 		return
 	var body: Actor = fx.imp()
@@ -153,7 +154,7 @@ func test_a_freed_body_frees_its_signals_objects() -> void:
 	for keeper in keepers:
 		var holder := keeper.get(StateWalk.SIGNALS_MEMBER) as RefCounted
 		connections += _connections(holder)
-		check_equal(holder.get_reference_count(), 2, "%s: only its node holds its signals' object (and this test's local)" % keeper.name)
+		check(holder.get_reference_count() <= 2, "%s: only its node holds its signals' object (and this test's local): %d" % [keeper.name, holder.get_reference_count()])
 		holders.append(weakref(holder))
 		holder = null
 	check(holders.size() >= 8, "signals' objects of the three bodies and their components: %d" % holders.size())

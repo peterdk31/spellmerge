@@ -73,7 +73,7 @@ class Signals extends RefCounted:
 	signal staff_built(at: int)
 
 
-## Not state: the object of its signals (`Signals`), made with it and its for as long as it lives; a
+## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
 ## listener's connection is to that object.
 var signals: Signals = Signals.new()
 var cast_done: Signal:

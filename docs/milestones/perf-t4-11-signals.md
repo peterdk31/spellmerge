@@ -196,6 +196,8 @@ The table of what a step does today had two rows that followed from the wrong on
 - Form 2: the script keeps a small RefCounted of its signals (made with the body, listed `DERIVED`) and a property a signal that hands it. The 96 lines in the simulation, the 7 looks' `ViewLater.hear` and the typed lines in tests stay; a test connecting one by name changes (not counted apart: under 144 lines in 60 files).
 - **Unsure:** how `test_state_declared.gd` and the state walk take a property of type `Signal` with only a getter (it may need one line that leaves `Signal` members out, or 19 names in `DERIVED`); whether form 1 (`actor.signals.died`) reads better to the owner, at 96 + 144 edited lines.
 
+- **Built, the manager's two (2026-12-02):** form 2 as written: `core/projectiles/projectile_signals.gd` (`ProjectileSignals`, a RefCounted declaring `shot_ended` and `wall_met`), the manager's `_signals` and two getter-only `Signal` properties of the signals' names, all three listed `DERIVED`; no call site changed and no use by name was found (the `_spells.call("shot_ended", ...)` of `test_spell_tags.gd` calls the runtime's method). The guard's budgets held no line of these two. A freed manager frees the holder (`test_projectiles_ends.gd`). Cost of an emit with two listeners, scratch loop: 0.45 us on a Node's own signal, 0.9 us through the property (about 0.05 ms a tick at 110 ends).
+
 ### What guards it
 
 - `tests/core/test_tick_thread_guard.gd` (the PR's check): both games waited with the state hash equal every tick; after PR 1 it can also run with the checks on as far as the non-signal refusals allow.

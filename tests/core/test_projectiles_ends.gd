@@ -244,3 +244,26 @@ func test_exclude_is_cleared_when_the_slot_is_reused() -> void:
 	_mgr.spawn(0, Vector2(-5, 0), Vector2.ZERO, 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, TAG, ManagerScript.MOTION_STILL)
 	_step(2)
 	check_equal(_hits, 1, "the new shot in the old slot hits it")
+
+
+## The two signals the steps send are an object's that is no Node (`ProjectileSignals`, perf plan
+## T4-11): no Node in the tree, listeners heard in the order they connected, and a freed manager
+## frees its holder.
+func test_the_steps_signals_are_no_nodes_and_die_with_the_manager() -> void:
+	var order: Array[int] = []
+	var made: ManagerScript = ManagerScript.new()
+	var holder: Object = made.shot_ended.get_object()
+	check(holder is RefCounted and not holder is Node, "shot_ended's object is no Node")
+	check(made.wall_met.get_object() == holder, "both signals are the one holder's")
+	made.shot_ended.connect(func(tag: int) -> void: order.append(tag))
+	made.shot_ended.connect(func(tag: int) -> void: order.append(tag * 10))
+	made.shot_ended.emit(3)
+	check_equal(order, [3, 30] as Array[int], "listeners are heard in connection order")
+	var walls: Array[int] = []
+	made.wall_met.connect(func(caster: int, _at: Vector2, _heading: Vector2, tag: int, shot: int) -> void: walls.append(caster + tag + shot))
+	made.wall_met.emit(1, Vector2.ZERO, Vector2.RIGHT, 20, 300)
+	check_equal(walls, [321] as Array[int], "wall_met's arguments arrive through the property")
+	var ref: WeakRef = weakref(holder)
+	holder = null
+	made.free()
+	check(ref.get_ref() == null, "a freed manager frees the holder of its signals")

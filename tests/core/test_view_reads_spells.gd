@@ -52,10 +52,10 @@ const NO_CARRIER: Array[String] = ["CarrierCard", "CarrierTraits", "CarrierNumbe
 ## The runtime's own questions left in the view's code: the named allowances.
 const ALLOWED: Dictionary[String, Dictionary] = {
 	ViewReads.MOMENT: {
-		# `_winding_moment` (`carrier_landing`, as the wind-up is sent), `_moves_along` (`profile`)
+		# `_winding_moment` (`carrier_landing` and, since T4-11f, `carrier_pass`, as the wind-up is sent), `_moves_along` (`profile`)
 		# and `_staff_of_tag` (`staff_of`), the helpers of the moments of a carrier shown and a
 		# move ended, and `_cast_left_moment` (`leaving_cast`, `staff_of`, `aim_origin_of`, `aim_of`).
-		"res://gameplay/feel/feel_casts.gd": {"_winding_moment": 1, "_moves_along": 1, "_staff_of_tag": 1, "_cast_left_moment": 4},
+		"res://gameplay/feel/feel_casts.gd": {"_winding_moment": 2, "_moves_along": 1, "_staff_of_tag": 1, "_cast_left_moment": 4},
 		# `_cue_tag` (`cue_tag`, true only as the event is sent: the moments' helper) and
 		# `_staff_shown_moment` (`current_tag`, `profile`).
 		"res://gameplay/feel/feel_cues.gd": {"_cue_tag": 1, "_staff_shown_moment": 2},

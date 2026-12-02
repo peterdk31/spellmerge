@@ -157,7 +157,7 @@ func _status_moment(args: Array) -> Array:
 	var target: Node = args[1] as Node
 	if target == null or not is_instance_valid(target) or feel.combat == null:
 		return [&""]
-	return [_status_of(target, feel.combat)]
+	return [_status_of(target, feel.combat, feel.preset.status_order)]
 
 
 ## Read the statuses now and then; end the flash of a status that ended.
@@ -170,7 +170,7 @@ func _step_statuses(real_delta: float) -> void:
 		if keep:
 			if _status_age[at] >= _status_next_poll[at]:
 				_status_next_poll[at] = _status_age[at] + FeelScript.STATUS_POLL
-				var shown: StringName = _status_of(enemy, _combat_seen())
+				var shown: StringName = _status_of(enemy, _combat_seen(), feel.preset.status_order)
 				if shown != _status_shown[at]:
 					_status_shown[at] = shown
 					_end_status_effect(at)
@@ -204,10 +204,11 @@ func _combat_seen() -> Object:
 
 ## The status to show on `enemy` (the first of `status_order` it has), or empty for none, asked of
 ## `seen`: Combat itself in a moment (the tick's steps), its view in a frame (`_combat_seen`).
-func _status_of(enemy: Node, seen: Object) -> StringName:
+## `order` is the preset's `status_order`. Static: a moment calls it, so it reads nothing of Feel.
+static func _status_of(enemy: Node, seen: Object, order: Array[StringName]) -> StringName:
 	if not is_instance_valid(enemy) or seen == null:
 		return &""
-	for id in feel.preset.status_order:
+	for id in order:
 		if (seen.call("status_left", enemy, id) as float) > 0.0:
 			return id
 	return &""
@@ -377,7 +378,7 @@ func _downed_moment(args: Array) -> Array:
 	if combat == null or not combat.has_method("home_actor_of"):
 		return [ActorsScript.NONE, "", Vector2.INF]
 	var actor: int = combat.home_actor_of(args[0] as int) as int
-	var table: ActorsScript = feel._actor_table()
+	var table: ActorsScript = feel._moment_table()
 	if actor == ActorsScript.NONE or table == null:
 		return [actor, "", Vector2.INF]
 	var note: String = combat.downed_note_of(actor) as String

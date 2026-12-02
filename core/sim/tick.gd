@@ -511,6 +511,7 @@ func _show_stop() -> void:
 ## RUN_ORDER, and the actor table last. So a run plays the same whatever ran before it in this
 ## game, and a replay recorded in any run plays the same in any other.
 func begin_run() -> void:
+	assert(not SimDoors.watched or SimDoors.called(&"Tick.begin_run"))
 	sim.tick = 0
 	# The last run's stops and hold end with it (a new run starts with the game going).
 	sim.hold_left = 0

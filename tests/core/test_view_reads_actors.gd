@@ -116,6 +116,106 @@ func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
 		check(false, problem)
 
 
+## The moments' rule (perf plan T4-11f; `ViewReads.moment_rule_problems`): a moment, a moments'
+## helper and the statics they call read of their view only its services, write none of its
+## members, call none of its functions but helpers and statics, and call no node built-in.
+func test_the_moments_read_their_views_services_only_and_call_no_node() -> void:
+	for problem in ViewReads.moment_rule_problems():
+		check(false, problem)
+
+
+## The mutation check of the moments' rule: a scratch view whose moment breaks each clause, each
+## found at its line, and the rule's own way passes.
+func test_a_scratch_moment_that_breaks_each_clause_is_caught() -> void:
+	var scratch: String = "res://gameplay/feel/feel_casts.gd"
+	var feel: String = "res://gameplay/feel/feel.gd"
+	var fine: String = "\n".join([
+		"extends Object",
+		"const FeelScript := preload(\"res://gameplay/feel/feel.gd\")",
+		"var feel: FeelScript = null",
+		"var _job_cues: FeelCues = null",
+		"var _seen: int = 0",
+		"func link(owner: FeelScript) -> void:",
+		"\tfeel = owner",
+		"func _winding_moment(args: Array) -> Array:",
+		"\tvar spells: Node = feel.spells",
+		"\tvar table: Object = feel._moment_table()",
+		"\tvar position: Vector2 = Vector2.ZERO",
+		"\treturn [spells, table, _staff_of_tag(args[0] as int), FeelScript._pure(3), position, \"feel._clock = 3 # get_node()\"]",
+		"func _staff_of_tag(tag: int) -> int:",
+		"\treturn tag if feel.projectiles != null else 0",
+		"func _frame() -> void:",
+		"\t_seen += 1",
+	])
+	var feel_text: String = "\n".join([
+		"extends Node",
+		"var spells: Node = null",
+		"var projectiles: Node = null",
+		"var actors: Node = null",
+		"var _moment_actors: Node = null",
+		"var events: Object = null",
+		"var registry: Object = null",
+		"var combat: Node = null",
+		"var preset: Resource = null",
+		"var _job_hits: Object = null",
+		"var _job_cues: Object = null",
+		"var _job_casts: Object = null",
+		"var _clock: float = 0.0",
+		"func _ready() -> void:",
+		"\tspells = get_node(\"/root/Spells\")",
+		"\t_moment_actors = get_node(\"/root/Actors\")",
+		"func _moment_table() -> Node:",
+		"\treturn actors if actors != null else _moment_actors",
+		"static func _pure(n: int) -> int:",
+		"\treturn n + 1",
+		"func _actor_table() -> Node:",
+		"\treturn actors",
+	])
+	var moments := PackedStringArray(["_winding_moment"])
+	var none: Dictionary[String, int] = {}
+	check_equal(_rule(scratch, fine, feel, feel_text, moments, none), PackedStringArray(), "a moment that reads its services, calls helpers and statics, and names a node built-in only in a string, a comment or a local is none")
+	# Each clause, broken in one line.
+	var broken: Dictionary[String, Array] = {
+		"reads the view's member `_seen`, which is no service": ["\tvar spells: Node = feel.spells", "\tvar spells: Node = feel.spells if _seen > 0 else null"],
+		"reads the view's member `feel._clock`, which is no service": ["\tvar spells: Node = feel.spells", "\tvar spells: Node = feel.spells if feel._clock > 0.0 else null"],
+		"writes the view's member `_seen`": ["\tvar position: Vector2 = Vector2.ZERO", "\tvar position: Vector2 = Vector2.ZERO\n\t_seen = 3"],
+		"writes the view's member `feel._clock`": ["\tvar position: Vector2 = Vector2.ZERO", "\tvar position: Vector2 = Vector2.ZERO\n\tfeel._clock += 1.0"],
+		"calls `_actor_table`, a function of the view that is no moments' helper": ["feel._moment_table()", "feel._actor_table()"],
+		"calls `_frame`, a function of the view that is no moments' helper": ["\tvar position: Vector2 = Vector2.ZERO", "\tvar position: Vector2 = Vector2.ZERO\n\t_frame()"],
+		"calls the node built-in `is_inside_tree`": ["\tvar spells: Node = feel.spells", "\tvar spells: Node = feel.spells if feel.is_inside_tree() else null"],
+		"calls the node built-in `global_position`": ["Vector2.ZERO", "(args[1] as Node2D).global_position"],
+		"calls the node built-in `get_node`": ["\treturn tag if feel.projectiles != null else 0", "\treturn tag if get_node(\"x\") != null else 0"],
+	}
+	for what: String in broken:
+		var text: String = fine.replace(broken[what][0] as String, broken[what][1] as String)
+		var problems: PackedStringArray = _rule(scratch, text, feel, feel_text, moments, none)
+		check(not problems.is_empty() and problems[0].contains(what) and problems[0].contains("feel_casts.gd:"), "a moment that %s is refused, with its file and line (%s)" % [what, problems])
+	# A static a moment calls is held too; one only the frame calls is not.
+	var static_reads: String = feel_text.replace("\treturn n + 1", "\treturn n + int(Engine.get_main_loop().root.get_child_count())")
+	check(not _rule(scratch, fine, feel, static_reads, moments, none).is_empty(), "a static function a moment calls is held to the rule")
+	check_equal(_rule(scratch, fine.replace("FeelScript._pure(3)", "3"), feel, static_reads, moments, none), PackedStringArray(), "and is the frame's own when no moment calls it")
+	# A service is set only where its line says.
+	var set_late: String = feel_text.replace("func _actor_table() -> Node:", "func _actor_table() -> Node:\n\t_moment_actors = null")
+	var late: PackedStringArray = _rule(scratch, fine, feel, set_late, moments, none)
+	check(late.size() == 1 and late[0].contains("sets the service `_moment_actors`"), "a service set outside its set-up is refused (%s)" % [late])
+	var through: PackedStringArray = _rule(scratch, fine.replace("\t_seen += 1", "\tfeel.spells = null"), feel, feel_text, moments, none)
+	check(through.size() == 1 and through[0].contains("sets the service `spells`"), "and one set through a link by another frame's script (%s)" % [through])
+	# An allowance is an exact count.
+	var one: String = fine.replace("\tvar spells: Node = feel.spells", "\tvar spells: Node = feel.spells if feel.is_inside_tree() else null")
+	var key: String = "feel_casts.gd|_winding_moment|calls the node built-in `is_inside_tree`"
+	var allowed: Dictionary[String, int] = {key: 1}
+	check_equal(_rule(scratch, one, feel, feel_text, moments, allowed), PackedStringArray(), "a problem its allowance names is none")
+	allowed[key] = 2
+	check(_rule(scratch, one, feel, feel_text, moments, allowed)[0].contains("lower it"), "an allowance of more than there are fails")
+	check(_rule(scratch, fine, feel, feel_text, moments, allowed)[0].contains("take it out"), "and one with nothing left")
+
+
+## `ViewReads.moment_rule_problems_of` for two scratch scripts at the paths of two of Feel's.
+func _rule(path: String, text: String, other: String, other_text: String, moments: PackedStringArray, allowed: Dictionary[String, int]) -> PackedStringArray:
+	var texts: Dictionary[String, String] = {path: text, other: other_text}
+	return ViewReads.moment_rule_problems_of(texts, moments, allowed)
+
+
 ## The table's own functions and members (but its view), by name.
 func _table_api() -> PackedStringArray:
 	return ViewReads.api_of(ACTORS, ["view"])

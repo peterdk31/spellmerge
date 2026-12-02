@@ -384,23 +384,47 @@ func carrier_pass(tag: int, actor: int) -> float:
 ## (`SpellRuntime.carrier_landing`: the point, and how wide it strikes round it in z; z 0 for
 ## none): while it winds up, where it would land (round its feet for a landing picked only as it
 ## leaves); once it has left, where its move goes, until the body lands. Detached, as the last
-## hand-over found it, as `is_winding` is.
+## hand-over found it, as `is_winding` is. While its staff winds up, only the winding cast's own
+## tag has a landing, attached and detached alike (perf plan T4-11f): another tag of that staff (a
+## ring kept from its last cast) answers none here, and asks `carrier_goal` once its cast left.
 func carrier_landing(tag: int, actor: int) -> Vector3:
 	if _rt == null:
 		return Vector3.ZERO
+	var staff: int = SpellTag.staff_of(tag)
 	if not detached:
+		# A tag that is not its staff's winding cast's has no landing while that staff winds, as
+		# detached (the class doc, "The lanes' body": no row), so both ways show one picture.
+		if _in_range(actor, staff) and is_winding(actor, staff) and _rt._job_casts.winding_tag(actor * SpellLimits.STAFFS + staff) != tag:
+			return Vector3.ZERO
 		return _rt.carrier_landing(tag, actor)
-	var spell: CompiledSpell = _profiles.get(tag)
-	if spell == null or actor < 0 or actor >= _move_goal.size() or _rt.projectiles == null:
-		return Vector3.ZERO
-	var wide: float = _rt._carrier_of(spell).landing_radius(spell)
+	if not is_winding(actor, staff):
+		return carrier_goal(tag, actor)
+	var row: int = _wound_row(tag)
+	return _wound_landing[row] if row >= 0 and SpellTag.caster_of(tag) == actor and _landing_wide(tag, actor) > 0.0 else Vector3.ZERO
+
+
+## The ring of the cast `tag` once it has left its staff: where the move of `actor`'s body goes
+## (`CasterMoves.move_goal`: a homing one's target) and how wide it strikes round it (z), until the
+## body lands; z 0 for none. What a telegraph's ring asks once its own cast left (`Lanes.left`),
+## whatever its staff winds up since (perf plan T4-11f: `carrier_landing` answers a winding staff
+## for its winding cast alone). Detached, as the last hand-over found it.
+func carrier_goal(tag: int, actor: int) -> Vector3:
+	var wide: float = _landing_wide(tag, actor)
 	if wide <= 0.0:
 		return Vector3.ZERO
-	if not is_winding(actor, SpellTag.staff_of(tag)):
-		var goal: Vector2 = _move_goal[actor]
-		return Vector3(goal.x, goal.y, wide) if goal.is_finite() else Vector3.ZERO
-	var row: int = _wound_row(tag)
-	return _wound_landing[row] if row >= 0 and SpellTag.caster_of(tag) == actor else Vector3.ZERO
+	if detached and actor >= _move_goal.size():
+		return Vector3.ZERO
+	var goal: Vector2 = _move_goal[actor] if detached else _rt._moves.move_goal[actor]
+	return Vector3(goal.x, goal.y, wide) if goal.is_finite() else Vector3.ZERO
+
+
+## How wide the cast `tag` strikes where it sets `actor`'s body down (`Carrier.landing_radius`), 0
+## for none: its carrier's answer about the compiled spell alone.
+func _landing_wide(tag: int, actor: int) -> float:
+	if _rt == null or _rt.projectiles == null or actor < 0 or actor >= SpellRuntime.ACTORS:
+		return 0.0
+	var spell: CompiledSpell = _profiles.get(tag)
+	return _rt._carrier_of(spell).landing_radius(spell) if spell != null else 0.0
 
 
 ## The row of `_wound` for the winding cast `tag`, -1 for none.

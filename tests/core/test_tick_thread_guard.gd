@@ -3,10 +3,14 @@ extends "res://tests/support/thread_guard_games.gd"
 ## games are played in the Tick's waited mode (core/sim/tick.gd: the steps on the tick's own thread,
 ## the main thread waiting, the engine's checks of a node's calls off for it): the recorded run of
 ## tests/core/test_tick_nodes_game.gd (two fighter bots, seed 11) and the four-bot smoke run
-## (tests/smoke/four_bot_runner.gd). Each is played on one thread first, then waited:
+## (tests/smoke/four_bot_runner.gd). Each is played on one thread first, recorded, and its
+## recording is played waited (the four bots watching theirs: a live four-bot game is the same
+## twice only at a fixed frame rate, tests/support/thread_guard_games.gd's header):
 ##
 ## - **The game computes the same.** The waited run's state hash equals the one-thread run's at
 ##   every tick, the four bots win, and nothing is logged.
+## - **Whatever the frames do.** The four-bot recording played with shaken frames (no tick in one
+##   drawn frame, three in the next) has the live run's state hash at every tick.
 ## - **(b) The outside listeners are counted:** every listener a simulation signal runs on the
 ##   tick's thread whose script is neither the simulation's nor a view's that
 ##   test_view_listeners.gd holds (tests/support/thread_listeners.gd), held to LISTENERS by name.
@@ -32,6 +36,10 @@ extends "res://tests/support/thread_guard_games.gd"
 
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const ThreadListeners := preload("res://tests/support/thread_listeners.gd")
+
+## The ticks a drawn frame runs, round and round, asked of the engine in the shaken play of the four-bot recording: ten
+## ticks in ten frames, so the runner's limits (drawn frames) hold.
+const SHAKEN: PackedInt32Array = [0, 2, 1, 0, 3, 1, 0, 0, 2, 1]
 
 ## (b) The outside listeners run on the tick's thread, by game: "signal -> script.gd.method".
 const LISTENERS: Dictionary[String, Array] = {
@@ -79,14 +87,13 @@ func test_the_recorded_game_waited_computes_the_same() -> void:
 func test_the_four_bot_run_waited_computes_the_same_and_is_won() -> void:
 	if not has_threads():
 		return
-	var plain := Desync.new()
-	await play_smoke(false, false, -1, plain)
-	check(smoke_failures.is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_failures))
+	var recording: Replay = await smoke_live()
+	check(smoke_live_failures().is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_live_failures()))
 	var listeners := ThreadListeners.new()
 	var waited := Desync.new()
 	# After the game is made fresh inside `play_smoke`: its autoloads are new nodes.
 	replays.at_fresh = func() -> void: listeners.watch(tree)
-	await play_smoke(true, false, -1, waited)
+	await play_smoke(true, false, -1, waited, recording)
 	replays.at_fresh = Callable()
 	listeners.stop()
 	check(smoke_failures.is_empty(), "the four bots win the waited run, nothing logged: %s" % "; ".join(smoke_failures))
@@ -95,10 +102,22 @@ func test_the_four_bot_run_waited_computes_the_same_and_is_won() -> void:
 	if thread != null:
 		print("TICK THREAD GUARD: %s waited: %d ticks handed, %d on_main served" % [SMOKE, thread.handed, thread.asked])
 		check(thread.asked > 0, "the run's world swap was served by the main thread inside the one wait")
-	# The run's length is the runner's (drawn frames to its settle), a tick more or less without
-	# `--fixed-fps`: every tick both runs played is compared.
-	var both: int = mini(plain.hashes.size(), waited.hashes.size())
-	var parting: int = Desync.first_parting(plain, waited)
-	check(both > 600, "both runs were hashed tick by tick (%d and %d ticks)" % [plain.hashes.size(), waited.hashes.size()])
-	check(parting == -1 or parting == both, "the waited run's state hash equals the one-thread run's at every tick both played (it parts at tick %d of %d)" % [parting, both])
+	check(smoke_whole(waited), "both runs were hashed tick by tick to the end (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), waited.hashes.size()])
+	check_equal(smoke_parting(waited), -1, "the waited run's state hash equals the one-thread run's at every tick both played (the first tick that parts)")
 	hold("listeners run on the tick's thread", SMOKE, listeners.runs(), LISTENERS[SMOKE])
+
+
+## The four-bot run's recording played with the frames shaken (tests/support/shaken_frames.gd: no
+## tick in one drawn frame, three in the next, where the live run had one a frame under the unit
+## runner): the same game at every tick. The simulation takes nothing from the frame; the bots'
+## own presses do (the HUD's poll), which is why the run is compared as a recording
+## (tests/support/thread_guard_games.gd's header).
+func test_the_four_bot_recording_plays_the_same_whatever_the_frames_do() -> void:
+	var recording: Replay = await smoke_live()
+	check(recording != null and recording.tick_count() > 600, "the live run was recorded")
+	var shaken := Desync.new()
+	await play_smoke(false, false, -1, shaken, recording, SHAKEN)
+	check(smoke_failures.is_empty(), "the four bots win the recording played with shaken frames: %s" % "; ".join(smoke_failures))
+	check(smoke_bursts > 100 and smoke_empty > 100, "the frames were shaken: %d ran two or more ticks, %d none" % [smoke_bursts, smoke_empty])
+	check(smoke_whole(shaken), "both runs were hashed tick by tick to the end (%d and %d ticks)" % [smoke_live_hashes().hashes.size(), shaken.hashes.size()])
+	check_equal(smoke_parting(shaken), -1, "with shaken frames (%d of two or more ticks, %d of none) the state hash equals the live run's at every tick both played (the first tick that parts)" % [smoke_bursts, smoke_empty])

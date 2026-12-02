@@ -32,8 +32,10 @@ extends Node2D
 ##   caster dies or is freed, the runtime is cleared, or a new cast of the same staff takes its
 ##   place: over `END_TIME` and at least `END_FRAMES` frames, where it is. A ring closes onto its
 ##   middle, the whole ring smaller each frame. A lane's tail runs forward into its arrowhead: it is
-##   the same lane from further along (a cone's edges where they were, its dots too: by `DOT`
-##   pixels), as if what was cast takes it along, and its arrowhead stays where it is to the last.
+##   a shorter lane from further along (a cone's edges where they were, its dots too: by `DOT`
+##   pixels; its gradient from its caster's end is the shorter lane's own, so it starts where the
+##   tail is now), as if what was cast takes it along, and its arrowhead stays where it is to the
+##   last. An opening lane is a shorter lane likewise, its gradient over half of what is drawn.
 ##   One that ends while it opens ends from what it had reached.
 ## - A lane that ends answers for no caster any more and asks nothing of the runtime, so the next
 ##   lane of the same caster and staff (a second hop's ring, a second shot's lane) opens beside it.
@@ -169,7 +171,7 @@ func _ready() -> void:
 
 
 ## A lane for the cast `tag` of `caster` winding up for `seconds`, in `tint`, `reach` times as long
-## as its carrier reaches. A new lane of the same caster's staff takes over its old one. `landing` is
+## as its carrier reaches. A new lane of the same caster's staff ends its old one and opens beside it. `landing` is
 ## its landing ring (`Spells.carrier_landing`) as the wind-up was sent; INF reads it now.
 func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF) -> void:
 	if spells == null or seconds <= 0.0 or _sprites.is_empty():
@@ -279,7 +281,7 @@ func step(delta: float = 0.0) -> void:
 			shown = _close(i, delta)
 		else:
 			if spells != null:
-				# A ring stays until its caster has landed; a lane goes as its cast leaves.
+				# A ring stays until its caster has landed; a lane ends as its cast leaves.
 				shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
 				if shown:
 					_grow(i, delta)
@@ -344,7 +346,8 @@ func _whole_of(i: int) -> float:
 
 
 ## How many pixels a lane `size` pixels whole opens or ends by in a frame of `delta` seconds: its
-## share of `seconds`, no more than an END_FRAMES-th of what it has to go, and a whole pixel at least.
+## share of `seconds`, no more than an END_FRAMES-th of its size over `END_LEAST`, and a whole pixel
+## at least.
 func _pace(size: float, delta: float, seconds: float) -> float:
 	var by: float = floorf((size - END_LEAST) / float(END_FRAMES))
 	if delta > 0.0 and seconds > 0.0:
@@ -353,8 +356,8 @@ func _pace(size: float, delta: float, seconds: float) -> float:
 
 
 ## Lane `i` drawn as much as it is shown now: a ring that wide; a lane the stretch of its run that is
-## left (from its caster's end to `_shown`; ending, the last `_end` pixels of that), as the same lane
-## from further along: as wide there, its arrowhead at its far end.
+## left (from its caster's end to `_shown`; ending, the last `_end` pixels of that), as a shorter
+## lane from further along: as wide there, its arrowhead at its far end.
 func _shape(i: int) -> void:
 	var sprite: Sprite2D = _sprites[i]
 	var material: ShaderMaterial = sprite.material as ShaderMaterial

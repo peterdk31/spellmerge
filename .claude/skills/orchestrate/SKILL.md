@@ -49,6 +49,15 @@ Then:
 - Don't busy-wait. It slows the machine.
 - Wait in the background with `python3 -c "import time;time.sleep(N)"` (`run_in_background`), or end your turn; a notification wakes you.
 - Before a long wait, tell the owner in one line what you are waiting for.
+- Bound your own waits too: `timeout 580 gh pr checks <n> --watch --interval 30` or `gh run watch` in the background.
+
+## A waiting session must be waiting on something (the owner, 2026-12-02)
+Sessions have waited on each other, on a hung run, and on a wait loop that matched itself. When a session says it is waiting on its own work, and whenever the owner asks, look from outside instead of trusting it:
+- `ps -eo pid,etimes,pcpu,args` for Godot, `gh`, build and `timeout` processes; `readlink /proc/<pid>/cwd` says whose they are.
+- A process is stuck when its CPU seconds don't move between two samples (`awk '{print ($14+$15)/100}' /proc/<pid>/stat`) and it writes no log. `ps`'s pcpu is a lifetime average: 0.0 on a benchmark means it never ran.
+- Read what the waiting shell waits for: `tr '\0' ' ' < /proc/<pid>/cmdline`.
+- Tell the session what you saw and what to run instead. Tell the owner in one line.
+- Sessions that measure at the same time share the lock in the footer; say so in both briefs.
 
 ## Watching the owner's builds
 - **The web preview** (`preview.yml`) builds and deploys in about 4 minutes after each merge. Its screenshots run beside it, and a second deploy adds the gallery about 15 minutes later.

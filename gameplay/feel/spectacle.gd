@@ -412,7 +412,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	_fade_layers(delta)
 	cards.new_frame()
 	_trail_motes()
-	streams.step(now, projectiles, births, motes_on())
+	streams.step(now, projectiles.shot_view if projectiles != null else null, births, motes_on())
 	# A jet throws through the motes player, so it pours only while motes are thrown.
 	if motes_on():
 		jets.step(now)
@@ -976,7 +976,7 @@ func play_stream_part(part: StreamsScript.Part, cue: CueContextScript) -> void:
 	if projectiles == null or cue.caster < 0:
 		return
 	# From where its caster was as its event was sent (`CueContext.anchor`), else where it is now.
-	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.get_anchor(cue.caster)
+	var from: Vector2 = cue.anchor if cue.anchor.is_finite() else projectiles.shot_view.get_anchor(cue.caster)
 	streams.start(part, cue.caster, cue.tag, cue.ramp, cue.look, cue.tint, from, cue.aim, _clock)
 
 

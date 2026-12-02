@@ -113,14 +113,11 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 		"res://gameplay/feel/feel_view.gd": 1,
 		# A moment (`_wall_moment`: `sim_time`); the drawing's sparks (`spark_births`,
 		# `spark_birth_count`, 4, the drawing's own: VIEW) and its tails' numbers (`spark_motes`,
-		# `tail_births_on`, `tail_births_cap`, 3); a stream's caster's anchor (`get_anchor`); the
-		# bounds (`bounds`, 2); `still_shots_drawn` unhooked.
-		"res://gameplay/feel/spectacle.gd": 12,
+		# `tail_births_on`, `tail_births_cap`, 3); the bounds (`bounds`, 2).
+		"res://gameplay/feel/spectacle.gd": 11,
 		# The shots' light rows of the last drawing (`batch_count`, `light_count`, `light_rows`,
 		# `batch_mesh`: the drawing's own, VIEW).
 		"res://gameplay/feel/spell_light.gd": 4,
-		# A stream's caster's anchor each frame (`get_anchor`).
-		"res://gameplay/feel/streams.gd": 1,
 	},
 	"writes": {
 		# The bolt texture, set once if the manager has none (`_ready`).

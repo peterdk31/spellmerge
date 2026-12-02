@@ -8,14 +8,13 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out"]
+const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out"]
 
 var pm: Manager = null
 var _nodes: Array[MultiMeshInstance2D]
 var _rooms: PackedInt32Array
 var _buffers: Array[PackedFloat32Array]
 var _mirrors: Array[MultiMesh]
-var _still_views: Array[StillShotView]
 var _batch_counts: PackedInt32Array
 var _body_shaders: Array[Shader]
 var _body_meshes: PackedInt32Array
@@ -36,7 +35,7 @@ func link(manager: Manager) -> void:
 
 ## The body number (from 1) of a card's own shader drawing `mesh` (MESH_QUAD for still shots,
 ## MESH_HEAD for flying or orbiting ones), numbered the first time the pair is asked for: a pair of
-## batches is made with them (`batches_grown`), and the shader is handed to the shader warm-up
+## batches is made with them (`batches_grown` says so; a view asks `ShotView.batch_count`), and the shader is handed to the shader warm-up
 ## (`ShaderWarmup.want`, drawn as a batch), so it is compiled before the first room when it is
 ## asked for before then (Spells numbers every carrier card's when it starts). The same shader under
 ## the other mesh is another body. 0 for none, and for one past MOST_BODIES (an error names it; its

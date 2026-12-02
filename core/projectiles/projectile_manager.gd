@@ -681,8 +681,9 @@ const RAMP_LIGHT_COLORS: Array[Color] = [
 const GROUND_FLOOR: int = 1
 const GROUND_MERGES: int = 2
 
-## There are more draw batches now (`register_body` numbered a card body): `count` in all. Whoever
-## mirrors the batches (Feel's spell light) adds theirs for the new ones.
+## There are more draw batches now (`register_body` numbered a card body): `count` in all. Sent
+## where the body is numbered, which may be a step, so no view hears it: a view asks its
+## `ShotView.batch_count()` each frame (Feel's still motes, perf plan T4-10f).
 signal batches_grown(count: int)
 ## The still shots of a watched card body's batch (`ShotView.watch_body`) were drawn this frame: `view` says
 ## where each is, its size, colours and still clock (read from the rows by `row_*`), read now and not

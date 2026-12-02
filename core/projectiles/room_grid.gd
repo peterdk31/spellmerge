@@ -171,7 +171,7 @@ func size_to(rect: Rect2) -> void:
 	_bounds = rect
 	_wall_w = maxi(ceili(rect.size.x / WALL_CELL), 1)
 	_wall_h = maxi(ceili(rect.size.y / WALL_CELL), 1)
-	_wall_cells.resize(_wall_w * _wall_h)
+	_drop_marks(_wall_w * _wall_h)
 	_hole_cells.resize(_wall_w * _wall_h)
 	_hole_cells.fill(0)
 	_has_holes = false
@@ -255,7 +255,7 @@ func has_walls() -> bool:
 	return _has_walls
 
 
-## The room's and the mouth's marks of the `count` wall cells from `first` (a run in a row) change:
+## The room's and the mouth's marks of the `count` wall cells from `first` (a run of cells one after another) change:
 ## each cell that has every mark of `need` and none of `bar` is given the marks `add` and loses the
 ## marks `take` (ROOM_CELL, MOUTH_CELL, both or neither each); the solid shots' count in a cell's low
 ## bits stays. THE ONLY WRITER of a cell's marks, with `_drop_marks` for all of them at once: it
@@ -283,8 +283,11 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 
 
 ## Every cell's marks and counts gone (`clear_walls`), and the shut mouths' cells with them: see
-## `_change_marks`.
-func _drop_marks() -> void:
+## `_change_marks`. With `cells`, the wall grid is `cells` long from now on (`size_to`): a grid
+## sized anew keeps no cell either.
+func _drop_marks(cells: int = -1) -> void:
+	if cells >= 0:
+		_wall_cells.resize(cells)
 	_wall_cells.fill(0)
 	_shut_cells.clear()
 
@@ -505,7 +508,7 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
 			for cx in range(maxi(ceili(low.x - 0.5), 0), mini(ceili(high.x - 0.5), _wall_w)):
 				inside[cy * _wall_w + cx] = 1
-	# Each run of cells outside the pieces, a row at a time.
+	# Each run of cells outside the pieces, one after another (a run may pass a row's end).
 	var cell: int = 0
 	var cells: int = inside.size()
 	while cell < cells:

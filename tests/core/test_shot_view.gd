@@ -446,6 +446,10 @@ func test_the_view_answers_for_single_shots_as_the_manager_does() -> void:
 func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	var mgr: ManagerScript = _manager(false)
 	var view: ShotView = mgr.shot_view
+	var quad := Shader.new()
+	quad.code = "shader_type canvas_item;\n// a still card's body\n"
+	var quad_body: int = mgr.register_body(quad, ManagerScript.MESH_QUAD)
+	check(_body[0] > 0 and quad_body > 0 and quad_body != _body[0], "a head body and a quad body are numbered")
 	check(not ("spark_motes" in mgr) and not ("light_rows_wanted" in mgr), "the manager holds neither switch")
 	view.spark_motes = false
 	for step in 3:
@@ -471,7 +475,8 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 		lit += view.light_count(batch)
 		same = same and view.batch_mesh(batch) == mgr.batch_mesh(batch) and view.light_count(batch) == mgr.light_count(batch) and view.light_rows(batch) == mgr.light_rows(batch)
 	check(same and lit == mgr.drawn, "each batch's mesh and light rows as the manager has them (%d rows, %d shots drawn)" % [lit, mgr.drawn])
-	check_equal(view.batch_mesh(ManagerScript.BATCH_BODY_FIRST + 2 * (_body[1] - 1)), ManagerScript.MESH_HEAD, "a card body's batch draws its body's mesh")
+	check_equal(view.batch_mesh(ManagerScript.body_batch(_body[0], false)), ManagerScript.MESH_HEAD, "a head body's batch draws heads")
+	check_equal(view.batch_mesh(ManagerScript.body_batch(quad_body, true)), ManagerScript.MESH_QUAD, "a quad body's batch draws quads")
 	mgr.detach_shot_view()
 	check(view.spark_motes and view.light_rows_wanted, "detached, the switches stand")
 	var batches: int = view.batch_count()
@@ -487,5 +492,6 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	check(lit == mgr.drawn and lit > 0, "a frame drawn from the copy: its light rows by the copy's batches (%d)" % lit)
 	view.copy_from(mgr)
 	check(view.batch_count() == batches + 2 and view.spark_motes and view.light_rows_wanted, "copied: the batches as they are now, the switches as the frame set them")
+	check(view.batch_mesh(ManagerScript.body_batch(_body[0], false)) == ManagerScript.MESH_HEAD and view.batch_mesh(ManagerScript.body_batch(quad_body, false)) == ManagerScript.MESH_QUAD and view.batch_mesh(ManagerScript.body_batch(late_body, false)) == ManagerScript.MESH_QUAD, "and each body's mesh from the copy")
 	mgr.attach_shot_view()
 	check(view.spark_motes and view.light_rows_wanted, "attached again, the switches stand")

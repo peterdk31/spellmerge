@@ -558,3 +558,99 @@ func test_a_profile_times_each_step_with_the_clock_it_is_handed() -> void:
 	_tick.run(TickScript.DT)
 	check_equal(_tick.step_profile.size(), 8, "a sum for the step added")
 	check_equal(_tick.step_profile[0], 10, "the sums started again")
+
+
+## A tick is three parts (perf plan T4-11b): the open (the frames, the stop, which areas may step),
+## the steps and nothing else, the close (the hand-overs, what the views hear, the clock, `ticked`).
+## `run` is the three in order.
+func test_a_tick_is_its_open_its_steps_and_its_close_in_order() -> void:
+	_body("a")
+	var hear := func() -> void: calls.append(["heard", 0.0])
+	ViewLater.hear(told, hear)
+	_tick.add_area(&"Cover", _stand_in("Cover")).steps(&"Cover", func(_delta: float) -> void: told.emit()).fresh_because("a stand-in")
+	_tick.area(&"Projectiles").hands_views(func() -> void: calls.append(["handed", 0.0]))
+	_tick.ticked.connect(func() -> void: calls.append(["ticked", 0.0]))
+	var the_steps: Array[String] = ["Projectiles.step", "Spells.step", "Combat.step", "Entities.step", "body a", "Flow.step", "Coop.step_rules"]
+	check(_tick.open(TickScript.DT), "an open tick that goes has steps")
+	check_equal(_names(), ["Frames.tick"], "the open: the frames, no step")
+	check(ViewLater.holding and not TreeLater.holding, "the views' calls are kept from the open on; the tree's changes only in the steps")
+	check_equal(_tick.count, 0, "the clock stands until the close")
+	calls.clear()
+	_tick.steps(TickScript.DT)
+	check_equal(_names(), the_steps, "the steps: every step, and nothing handed, heard or told of the tick")
+	check(ViewLater.holding and TreeLater.holding, "what the steps asked for waits for the close")
+	check(not TreeLater.after_main.is_valid() and Sim.stepping == null and not Actor.views_later, "the steps' own flags end with them")
+	check_equal(_tick.count, 0, "the clock stands until the close")
+	calls.clear()
+	_tick.close()
+	check_equal(_names(), ["handed", "heard", "ticked"], "the close: handed over, heard, then ticked")
+	check(not ViewLater.holding and not TreeLater.holding, "nothing is kept after the close")
+	check_equal(_tick.count, 1, "the close moves the clock on")
+	calls.clear()
+	_tick.run(TickScript.DT)
+	var whole: Array[String] = ["Frames.tick"]
+	whole.append_array(the_steps)
+	whole.append_array(["handed", "heard", "ticked"])
+	check_equal(_names(), whole, "run is the three parts in order")
+	ViewLater.unhear(told, hear)
+
+
+## A held tick has no steps (its open says so): its close hands nothing over, and the presses carry.
+## A stopped tick has the steps through its stops; its presses carry after the hand-overs, as before
+## the tick was cut in three.
+func test_a_held_tick_has_no_steps_and_a_stopped_one_those_through_its_stop() -> void:
+	_body("a")
+	_tick.area(&"Projectiles").hands_views(func() -> void: calls.append(["handed", 0.0]))
+	_tick.ticked.connect(func() -> void: calls.append(["ticked", 0.0]))
+	_tick.sim.hold(1)
+	check(not _tick.open(TickScript.DT), "a held tick has no steps")
+	check_equal(_tick.sim.hold_left, 0, "the open counts the hold down")
+	_tick.close()
+	check_equal(_names(), ["Frames.tick", "Frames.stood", "ticked"], "held: the frames, their presses kept, ticked; nothing handed over")
+	check_equal(_tick.count, 1, "a held tick counts")
+	calls.clear()
+	_tick.sim.stop(OWN_STOP)
+	check(_tick.open(TickScript.DT), "a stopped tick has its steps")
+	_tick.steps(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Flow.step"], "stopped: only the step through its own stop")
+	_tick.close()
+	check_equal(_names(), ["Frames.tick", "Flow.step", "handed", "Frames.stood", "ticked"], "its close hands over, then the presses carry")
+	calls.clear()
+	_tick.sim.hold(1)
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Flow.step", "handed", "Frames.stood", "ticked"], "a stop comes before a hold: the hold waits")
+	check_equal(_tick.sim.hold_left, 1, "and is not counted down meanwhile")
+	_tick.sim.go(OWN_STOP)
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Frames.stood", "ticked"], "run: a held tick is its open and its close")
+
+
+## Which areas' nodes may step is asked of the tree at the open, never in the steps; the work of an
+## `on_main` (a world swapped) may change it, so it is asked again after it: an area turned off
+## inside one is not stepped later in that tick, and one turned on is.
+func test_an_area_turned_off_inside_an_on_main_is_not_stepped_that_tick() -> void:
+	_stand_in("Coop").process_mode = Node.PROCESS_MODE_DISABLED
+	var swap := func(_delta: float) -> void:
+		calls.append(["swap", 0.0])
+		TreeLater.on_main(func() -> void:
+			_stand_in("Combat").process_mode = Node.PROCESS_MODE_DISABLED
+			_stand_in("Coop").process_mode = Node.PROCESS_MODE_INHERIT)
+	_tick.add_area(&"Swapper", _stand_in("Swapper")).steps(&"Spells", swap).fresh_because("a stand-in")
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Projectiles.step", "Spells.step", "swap", "Entities.step", "Flow.step", "Coop.step_rules"], "Combat, turned off by the work, is not stepped; Coop, turned on, is")
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Projectiles.step", "Spells.step", "swap", "Entities.step", "Flow.step", "Coop.step_rules"], "and so the next tick's open finds them")
+
+
+## `ticking` is the area's own word, no node's: a step that turns another area off (or on) is heard
+## at once, with no `on_main`.
+func test_an_areas_ticking_turned_in_a_step_holds_at_once() -> void:
+	_tick.set_ticking(_stand_in("Coop"), false)
+	var turn := func(_delta: float) -> void:
+		_tick.set_ticking(_stand_in("Combat"), false)
+		_tick.set_ticking(_stand_in("Coop"), true)
+	_tick.add_area(&"Turner", _stand_in("Turner")).steps(&"Projectiles", turn).fresh_because("a stand-in")
+	_tick.run(TickScript.DT)
+	check_equal(_names(), ["Frames.tick", "Projectiles.step", "Spells.step", "Entities.step", "Flow.step", "Coop.step_rules"], "Combat off and Coop on from the step that said so")

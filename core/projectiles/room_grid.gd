@@ -41,6 +41,12 @@ extends RefCounted
 ## footprints again, and the manager lays its solid shots' cells back (`relay_solid`). The native
 ## hit pass reads its wall cells (`ShotKernel`, `GRID_FIELDS`), and `WallSlide` is handed them for a
 ## body's move.
+##
+## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
+## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
+## (today) it is the grid's own; detached (`detach_view`, for the tick's thread) a copy the tick's
+## end fills (`hand_view`, which the manager calls): the seals, the sleep and the shut mouths' cells
+## (`_shut_cells`, kept beside the wall grid as its cells change), never the wall grid.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -74,7 +80,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -95,6 +101,13 @@ var _wall_cells: PackedByteArray = PackedByteArray()
 var _has_walls: bool = false
 ## True while a mouth lies in the wall grid (`add_mouth`).
 var _has_mouths: bool = false
+## The cells that are a shut mouth (`is_shut_mouth`: MOUTH_CELL and ROOM_CELL both), kept as the
+## wall grid's cells change (`shut_mouth`, a wall laid over a mouth, `cut`, `clear_walls`): the
+## small live set the views' copy takes in place of the wall grid (`RoomGridView`). Read by no step.
+var _shut_cells: Dictionary[int, bool] = {}
+## What the views read of the live answers (perf plan T4-10f, core/projectiles/room_grid_view.gd):
+## the grid's own arrays attached (today), a copy filled at each tick's end detached (`hand_view`).
+var view: RoomGridView = null
 ## The ground (`set_footprint`): per wall cell, how many footprints lie on it; per actor, its
 ## footprint's centre and half its size (a circle: its radius twice, and `_footprint_round` 1;
 ## nothing laid: no size); how many are laid (the walk asks it first); and the cells a footprint
@@ -144,6 +157,7 @@ var _place_whole: PackedByteArray = PackedByteArray()
 var _whole_due: bool = true
 
 func _init() -> void:
+	view = RoomGridView.new(self)
 	_footprint_at.resize(ACTORS)
 	_footprint_half.resize(ACTORS)
 	_footprint_round.resize(ACTORS)
@@ -178,10 +192,29 @@ func size_to(rect: Rect2) -> void:
 ## again at their next step).
 func clear_walls() -> void:
 	_wall_cells.fill(0)
+	_shut_cells.clear()
 	_has_walls = false
 	_has_mouths = false
 	clear_places()
 	_drop_holes()
+
+
+## The views' copy holds the live answers as they are now (perf plan T4-10f): the manager calls it
+## at each tick's end (`SimArea.hands_views`), and the grid where its places or walls are laid anew.
+## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
+## asks first writes nothing. Nothing more while the view is attached: it is the grid's own.
+func hand_view() -> void:
+	if _whole_due:
+		_whole_due = false
+		_work_out_whole()
+	if view.detached:
+		view.copy_from(self)
+
+
+## The views read a copy of the live answers from now on (`RoomGridView.detach`), filled by
+## `hand_view`: for a tick on a thread of its own (perf plan T4-11). Nothing in the game detaches yet.
+func detach_view() -> void:
+	view.detach(self)
 
 
 ## After a snapshot was restored (core/sim/README.md, "Snapshots"): the grids worked out from the
@@ -349,7 +382,10 @@ func add_wall(rect: Rect2) -> void:
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	for y in range(y0, y1):
 		for x in range(x0, x1):
-			_wall_cells[y * _wall_w + x] |= ROOM_CELL
+			var cell: int = y * _wall_w + x
+			if (_wall_cells[cell] & MOUTH_CELL) != 0:
+				_shut_cells[cell] = true
+			_wall_cells[cell] |= ROOM_CELL
 			_has_walls = true
 
 
@@ -392,8 +428,10 @@ func shut_mouth(rect: Rect2, shut: bool) -> void:
 				continue
 			if shut:
 				_wall_cells[cell] |= ROOM_CELL
+				_shut_cells[cell] = true
 			else:
 				_wall_cells[cell] &= ~ROOM_CELL
+				_shut_cells.erase(cell)
 
 
 ## True when the cell at `point` is a shut mouth (`shut_mouth`).
@@ -425,6 +463,8 @@ func cut(rect: Rect2) -> void:
 		for x in range(x0, x1):
 			var cell: int = y * _wall_w + x
 			_wall_cells[cell] &= SOLID_MOST
+			if not _shut_cells.is_empty():
+				_shut_cells.erase(cell)
 			_hole_cells[cell] = 0
 			_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
 
@@ -443,6 +483,8 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 				inside[cy * _wall_w + cx] = 1
 	for cell in inside.size():
 		if inside[cell] == 0:
+			if (_wall_cells[cell] & MOUTH_CELL) != 0:
+				_shut_cells[cell] = true
 			_wall_cells[cell] |= ROOM_CELL
 			_has_walls = true
 
@@ -521,6 +563,7 @@ func clear_places() -> void:
 	_whole_due = true
 	_place_w = 0
 	_place_h = 0
+	hand_view()
 
 
 ## How many places are laid (0 in a world with none).

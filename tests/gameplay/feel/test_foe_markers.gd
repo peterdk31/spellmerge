@@ -179,6 +179,22 @@ func test_no_marker_outside_a_sealed_fight() -> void:
 	check_equal(_markers.count, 1, "sealed, a seat here: a marker")
 
 
+## The seal is read from the grid's view (perf plan T4-10f): detached, a room opened by the tick
+## keeps its markers until the hand-over.
+func test_the_seal_is_the_grids_views() -> void:
+	_wizard(MIDDLE, 0)
+	_foe(Vector2(1500.0, 180.0))
+	_grid.detach_view()
+	_settle(_one())
+	check_equal(_markers.count, 1, "sealed as the view was detached: a marker")
+	_grid.set_sealed(_room, false)
+	_settle(_one())
+	check_equal(_markers.count, 1, "opened with no hand-over: the marker stays")
+	_grid.hand_view()
+	_settle(_one())
+	check_equal(_markers.count, 0, "handed over: it goes")
+
+
 func test_no_marker_for_a_foe_in_another_room() -> void:
 	_wizard(MIDDLE, 0)
 	_foe(NEXT_ROOM.position + Vector2(200.0, 2228.0))

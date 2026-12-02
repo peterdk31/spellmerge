@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## A static scan: every script of the view's folders, the looks in the simulation's folders (a
 ## script that says `VIEW_ONLY` or extends `ActorLook`) and the frame's functions of the
-## simulation's scripts (FRAME_FUNCTIONS) are read for a question asked of the table itself:
+## simulation's scripts (ViewReads.FRAME_FUNCTIONS) are read for a question asked of the table itself:
 ##
 ## - a member of the table's own (its functions and columns, read from core/actors/actors.gd) asked
 ##   of a name typed as the table (`table: ActorsScript`, a member, a parameter or a local), of
@@ -25,14 +25,7 @@ extends "res://tests/support/suite.gd"
 ## the runtime's view for a seat's body, `SpellsView.shown_of_seat`, which asks this table's view).
 
 const ACTORS: String = "res://core/actors/actors.gd"
-const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
-## Where the looks outside the view's folders are.
-const LOOK_FOLDERS: Array[String] = ["res://gameplay", "res://core"]
-## The frame's functions in the simulation's scripts: the Tick's drawn frame and the bodies' looks pass.
-const FRAME_FUNCTIONS: Dictionary[String, Array] = {
-	"res://core/sim/tick.gd": ["_process"],
-	"res://gameplay/actor/actor.gd": ["step_all_looks", "looks_due", "gd_looks_due", "step_looks_due", "_on_screen"],
-}
+const ViewReads := preload("res://tests/support/view_reads.gd")
 ## The table's own questions left in the view's code, by file, each with why.
 const BUDGETS: Dictionary[String, int] = {
 	# Moments (in the tick's steps): `_body_of` (`node_of`), `_place_of` and `_staff_shown_moment`
@@ -58,37 +51,11 @@ func test_the_views_ask_the_actor_tables_view_not_the_table() -> void:
 	check(_api.has("node_of") and _api.has("places") and not _api.has("view"), "the table's own questions are read from %s" % ACTORS)
 	var counts: Dictionary[String, int] = {}
 	var found: Dictionary[String, PackedStringArray] = {}
-	for folder in VIEWS:
-		for path in _scripts(folder):
-			_scan(path, [], counts, found)
-	for folder in LOOK_FOLDERS:
-		for path in _scripts(folder):
-			if _in_views(path) or FRAME_FUNCTIONS.has(path):
-				continue
-			var text: String = FileAccess.get_file_as_string(path)
-			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook"):
-				_scan(path, [], counts, found)
-	for path: String in FRAME_FUNCTIONS:
-		_scan(path, FRAME_FUNCTIONS[path], counts, found)
-	var left: int = 0
-	for path: String in counts:
-		left += counts[path]
-		var where: String = "; ".join(found[path])
-		check(BUDGETS.has(path), "%s asks the actor table itself %d times with no budget: ask its view, `Actors.view` (core/actors/actors_view.gd; perf plan T4-10c): %s" % [path, counts[path], where])
-		if BUDGETS.has(path):
-			check(counts[path] <= BUDGETS[path], "%s asks the actor table itself %d times, over its budget of %d: ask its view, `Actors.view` (%s)" % [path, counts[path], BUDGETS[path], where])
-			check(counts[path] >= BUDGETS[path], "%s asks the actor table itself %d times, under its budget of %d: lower BUDGETS[\"%s\"]" % [path, counts[path], BUDGETS[path], path])
-	for path: String in BUDGETS:
-		if not counts.has(path):
-			check(false, "%s asks the actor table itself no more: take it out of BUDGETS" % path)
+	var frame: Dictionary[String, Array] = ViewReads.frame_scripts([])
+	for path: String in frame:
+		_scan(path, frame[path], counts, found)
+	var left: int = ViewReads.report(self, counts, found, BUDGETS, "asks the actor table itself", "ask its view, `Actors.view` (core/actors/actors_view.gd; perf plan T4-10c)")
 	print("VIEW READS OF THE ACTOR TABLE: %d left" % left)
-
-
-static func _in_views(path: String) -> bool:
-	for folder in VIEWS:
-		if path.begins_with(folder + "/"):
-			return true
-	return false
 
 
 ## The table's own functions and members (but its view), by name.
@@ -100,20 +67,6 @@ func _table_api() -> PackedStringArray:
 		if hit != null and hit.get_string(1) != "view" and not hit.get_string(1).begins_with("_init"):
 			names.append(hit.get_string(1))
 	return names
-
-
-## Every script under `folder`.
-func _scripts(folder: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var dir := DirAccess.open(folder)
-	if dir == null:
-		return out
-	for sub in dir.get_directories():
-		out.append_array(_scripts(folder.path_join(sub)))
-	for file in dir.get_files():
-		if file.ends_with(".gd"):
-			out.append(folder.path_join(file))
-	return out
 
 
 ## The table's own questions asked in `path` (in its functions `only`, or everywhere with none),

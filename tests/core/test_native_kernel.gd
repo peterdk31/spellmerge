@@ -954,7 +954,8 @@ func _compare_arrays(step: int) -> void:
 	# The room grid's too (the walls and the solid shots' stones on them; hit batch B1).
 	for prop: Dictionary in _mgrs[0].grid().get_property_list():
 		var member: StringName = prop["name"]
-		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
+		# Its view (`RoomGrid.view`) is an object of each grid's own: what it answers is the arrays below.
+		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0 or (prop["type"] as int) == TYPE_OBJECT:
 			continue
 		var a: Variant = _mgrs[0].grid().get(member)
 		var b: Variant = _mgrs[1].grid().get(member)

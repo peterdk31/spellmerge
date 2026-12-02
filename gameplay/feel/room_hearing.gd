@@ -294,7 +294,7 @@ func is_walkway(place: int) -> bool:
 
 ## The music's intensity for room `place`: a sealed fight's, else quiet.
 func intensity_of(place: int) -> int:
-	return INTENSE_FIGHT if _grid != null and _grid.is_sealed(place) else INTENSE_QUIET
+	return INTENSE_FIGHT if _grid != null and _grid.view.is_sealed(place) else INTENSE_QUIET
 
 
 ## The room the music follows (NONE: none yet).

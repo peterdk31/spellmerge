@@ -61,11 +61,27 @@ const WAIT_OWN: int = 1 << 8
 ## Without it (and not WAIT_OWN) the cast is a held button's repeat, kept only while it is held.
 const WAIT_PRESSED: int = 1 << 9
 
-## A staff was cast (`cast`): from `origin` along `direction` (`last_carrier_card(at)` names the carrier).
-## Sent before `actor_cast`.
-signal cast_done(at: int, origin: Vector2, direction: Vector2)
-## Staff `at` was built (`set_staff`): `cards_of(at)` and `plan_of(at)` say what it is now.
-signal staff_built(at: int)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`cast_done.emit(...)`,
+## `cast_done.connect(...)`), never by name on the node.
+class Signals extends RefCounted:
+	## A staff was cast (`cast`): from `origin` along `direction` (`last_carrier_card(at)` names the carrier).
+	## Sent before `actor_cast`.
+	signal cast_done(at: int, origin: Vector2, direction: Vector2)
+	## Staff `at` was built (`set_staff`): `cards_of(at)` and `plan_of(at)` say what it is now.
+	signal staff_built(at: int)
+
+
+## Not state: the object of its signals (`Signals`), made with it and its for as long as it lives; a
+## listener's connection is to that object.
+var signals: Signals = Signals.new()
+var cast_done: Signal:
+	get:
+		return signals.cast_done
+var staff_built: Signal:
+	get:
+		return signals.staff_built
 
 ## How many staffs (1-4): a wizard has four, an enemy one.
 @export_range(1, 4) var staff_count: int = 1
@@ -92,7 +108,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_cache", &"_trials", &"_held_scratch"]
+const DERIVED: Array[StringName] = [&"signals", &"_cache", &"_trials", &"_held_scratch"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}

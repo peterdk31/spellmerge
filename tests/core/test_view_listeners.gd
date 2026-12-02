@@ -110,13 +110,18 @@ func _count(counts: Dictionary[String, int], seen: Dictionary[String, String]) -
 
 
 ## The objects of the simulation's scripts (not their looks), the bus among them: the bus is no node,
-## so the autoload that holds it (`events_host.gd`) hands it over.
+## so the autoload that holds it (`events_host.gd`) hands it over; nor are a body's and its
+## components' own signals their node's, so each such node's `signals` object
+## (`StateWalk.SIGNALS_MEMBER`) is gathered beside it.
 static func _gather(node: Node, into: Array[Object]) -> void:
 	var script := node.get_script() as Script
 	if script != null and script.resource_path == EVENTS_HOST:
 		into.append(EventBus.of(node))
 	elif script != null and _in(script.resource_path, SIMULATION) and not _view_only(script):
 		into.append(node)
+		var own := node.get(StateWalk.SIGNALS_MEMBER) as RefCounted
+		if own != null:
+			into.append(own)
 	for child: Node in node.get_children():
 		_gather(child, into)
 

@@ -113,6 +113,7 @@ A new member of a simulation script, by what it holds:
 | the game: a value, an object of a simulation script, an actor it owns | none (state) | `Combat._health` |
 | a service, cache, scratch, instance id, `static var`, computed property | `DERIVED` | `Combat._row_by_node` |
 | another body the game would miss | `REFS` | `AIBrain.target` |
+| one of its own signals, kept on an object that is no Node (its `Signals`) | none: the property that hands it is no member (`StateWalk.handed_signals`); the object, `signals`, is `DERIVED` | `Actor.died` |
 | what only the drawing uses | `VIEW` | `Actor._looks` |
 | spare records set whole when taken | `SPARES` | `Spells._pending_free` |
 | a table by actor id | `BY_ACTOR` (state) | `Spells._installed` |

@@ -23,8 +23,24 @@ extends ActorComponent
 ## calls nobody). Flow stands them (how many by the players in play, under the entry's cap) and lets
 ## them crumble when the body dies; the next phase's adds replace the last's waves.
 
-## A phase began: its index in the data's `phases`, and the phase.
-signal started(index: int, phase: EnemyPhase)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`started.emit(...)`,
+## `started.connect(...)`), never by name on the node.
+class Signals extends RefCounted:
+	## A phase began: its index in the data's `phases`, and the phase.
+	signal started(index: int, phase: EnemyPhase)
+
+
+## Not state: the object of its signals (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"signals"]
+
+## Not state: the object of its signals (`Signals`), made with it and its for as long as it lives; a
+## listener's connection is to that object.
+var signals: Signals = Signals.new()
+var started: Signal:
+	get:
+		return signals.started
 
 ## The phases, in order (from the data).
 var list: Array[EnemyPhase] = []

@@ -20,7 +20,7 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - **Services:** `events`, `combat`, `projectiles`, `spells`, `actors` on the actor; tests set them before adding it.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
   - Sends: `adds_requested`, `boss_shown`, `boss_health_changed`, `boss_hidden`, `caster_move_finished`, `staff_shown`, `prop_state_changed`, `cue_shown`.
-  - Listens to: `caster_move_requested`, `target_move_requested`, `mana_refund_requested`, `cast_left`. Hits, statuses, reactions and touches come as the actor's own local signals, never from the bus.
+  - Listens to: `caster_move_requested`, `target_move_requested`, `mana_refund_requested`, `cast_left`. Hits, statuses, reactions and touches come as the actor's own local signals, never from the bus. They are no Node's ("A body's own signals").
 
 ## Rules
 
@@ -35,6 +35,18 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - Spawning and falling bodies are down to everything that asks (`is_down`) but not downed (`is_downed`).
 - A body made or ended in the Tick's steps enters and leaves play with `enter_play(parent)` and `leave_play()`, never `add_child` or `remove_child` (perf plan change 4, T4-7): it is in or out of the game at once (its id, its components' registrations, as the tree's enter and exit would do), and its node joins or leaves the tree after the steps (`TreeLater`). Its maker hands it its services first. A controller's own tree enter and exit (the AI's) still come with its node.
 - Looks are view only and never state; every other member follows the simulation rules ([core/sim/README.md](../../core/sim/README.md)).
+
+## A body's own signals
+
+A body's and its components' own signals are **no Node's** (perf plan T4-11, [docs/milestones/perf-t4-11-signals.md](../../docs/milestones/perf-t4-11-signals.md)): the engine refuses `emit`, `connect`, `disconnect` and `is_connected` on a Node in the tree from any thread but the main one, the tick is to run on its own, and these are sent and connected in its steps. An object that is no Node may be signalled from any thread.
+
+- **The form.** A script that has signals keeps them on a small object of its own: an inner `class Signals extends RefCounted` that declares them, a member `var signals: Signals = Signals.new()` (made with the body, before anything can connect; listed `DERIVED`), and for each signal a property of its name that only hands it: `var died: Signal: get: return signals.died` (on three lines, as written in `actor.gd`).
+- **Call sites are as with a signal of the script:** `died.emit(killer)`, `body.died.connect(...)`, `health.changed.is_connected(...)`, `ViewLater.hear(body.damaged, ...)`. **Never by name on the node** (`body.connect(&"died", ...)`, `emit_signal`, `has_signal`, `get_signal_connection_list`): the node has no such signal. A tool that walks listeners asks the `signals` object (`tests/core/test_view_listeners.gd`, `_gather`).
+- **A new signal:** one line in the script's `Signals`, one property under `signals`. A new script with signals: the three parts above. Nothing else lists it: a property that hands a signal of `Signals` is no member (`StateWalk.handed_signals`: neither state nor in a list), and `tests/core/test_state_declared.gd` holds the form and fails a signal declared on the node beside them.
+- **They are (17):** `Actor` `died`, `damaged`, `healed`, `status_gained`, `reacted`, `touched`; `Health` `changed`, `depleted`; `Caster` `cast_done`, `staff_built`; `Inventory` `bag_changed`, `staff_changed`, `hands_changed`, `quick_changed`, `recharge_changed`; `Phases` `started`; `PropStateTriggers` `entered`.
+- **Lifetime and snapshots:** only the node holds its `signals` object, so it goes with the node (`tests/gameplay/actor/test_own_signals.gd`); a listener's connection holds neither side. Do not keep the object anywhere else, and do not connect to it a lambda that captures it (a cycle, never freed). It is never made again: a body a restore keeps keeps its listeners, and a body it makes again is connected by the same lines as a new one (`attach`, `bind`, a look's `setup`), as before.
+- **Order and cost:** listeners hear in the order they connected, as a Node's. Reading the property is a call of its getter, about 0.1 us more than a Node's signal each `emit` or `connect` line; no site reads one each tick but to send it.
+- A listener runs on the thread that sends: one that is a step's may touch what a step may (script members, never the node).
 
 ## A body's view row
 
@@ -68,7 +80,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). A new ki
 
 ## Tests
 
-`tests/gameplay/actor/` (`test_spawn.gd`, `test_actor_stats.gd`, `test_prop_state_triggers.gd`, `test_prop_look.gd`, `test_damage_numbers.gd`, `test_inventory.gd`, `test_inventory_hands.gd`, `test_possess.gd`), `tests/gameplay/ai/test_ai_phases.gd`, `tests/gameplay/ai/test_ai_poses.gd`, `tests/gameplay/feel/test_remnants.gd`, `tests/screenshots/shot_possess.gd`, `tests/screenshots/shot_damage_numbers.gd`, `tests/core/test_body_walk.gd`, `test_looks_per_frame.gd`, `test_looks_kernel.gd` (the pass as each body asking, the kernel as its twin), `test_looks_pass_frames.gd` (two identical fights drawn the old way and by the pass, every drawn node frame for frame), `test_body_view.gd` (a body's view row: attached, detached, the looks and Feel's passes on detached rows), `tests/core/test_view_reads_bodies.gd` (the guard), `tests/benchmark/looks_cost.gd` (the pass's time).
+`tests/gameplay/actor/` (`test_own_signals.gd`, `test_spawn.gd`, `test_actor_stats.gd`, `test_prop_state_triggers.gd`, `test_prop_look.gd`, `test_damage_numbers.gd`, `test_inventory.gd`, `test_inventory_hands.gd`, `test_possess.gd`), `tests/gameplay/ai/test_ai_phases.gd`, `tests/gameplay/ai/test_ai_poses.gd`, `tests/gameplay/feel/test_remnants.gd`, `tests/screenshots/shot_possess.gd`, `tests/screenshots/shot_damage_numbers.gd`, `tests/core/test_body_walk.gd`, `test_looks_per_frame.gd`, `test_looks_kernel.gd` (the pass as each body asking, the kernel as its twin), `test_looks_pass_frames.gd` (two identical fights drawn the old way and by the pass, every drawn node frame for frame), `test_body_view.gd` (a body's view row: attached, detached, the looks and Feel's passes on detached rows), `tests/core/test_view_reads_bodies.gd` (the guard), `tests/benchmark/looks_cost.gd` (the pass's time).
 
 ## Validate
 

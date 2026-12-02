@@ -121,32 +121,60 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 
-## The actor died (`die`); `killer` is who landed the last hit (an event's player, or -1).
-signal died(killer: int)
-## Combat hurt this actor: sent with every `damage_dealt` that names it, right after it, for the
-## actor's own components and controller (`by` is the attacker's actor id or -1; `element` the
-## hit's first element, `&""` for a plain one). Listening here instead of on the bus keeps a hit to
-## this actor's listeners: a bus listener per enemy was called for every hit on anyone
-## (performance pass, 2026-10-28). An invincible actor's hits are sent too (they take nothing).
-signal damaged(by: int, amount: float, element: StringName)
-## Combat healed this actor by `amount` (what it gained) from the actor `by`: for its own listeners,
-## as `damaged`.
-signal healed(by: int, amount: float)
-## Combat put the status `status` on this actor from the actor `by` (with every `status_applied` that
-## names it): for its own listeners, as `damaged` (a prop's triggers, props W6).
-signal status_gained(by: int, status: StringName)
-## One of Combat's reactions between statuses, `reaction` (&"shatter"), happened on this actor, set
-## off by the actor `by` (with its `reaction_triggered`): for its own listeners, as `damaged`.
-signal reacted(by: int, reaction: StringName)
-## The body `by`, which walks, overlaps this actor's touch area (`Actors.set_touch_area`) after its
-## move this tick (boss plan OB5: a prop's `touched` trigger), told by that body (`move`): for its own
-## listeners, as `damaged`.
-signal touched(by: int)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`died.emit(...)`,
+## `died.connect(...)`), never by name on the node.
+class Signals extends RefCounted:
+	## The actor died (`die`); `killer` is who landed the last hit (an event's player, or -1).
+	signal died(killer: int)
+	## Combat hurt this actor: sent with every `damage_dealt` that names it, right after it, for the
+	## actor's own components and controller (`by` is the attacker's actor id or -1; `element` the
+	## hit's first element, `&""` for a plain one). Listening here instead of on the bus keeps a hit to
+	## this actor's listeners: a bus listener per enemy was called for every hit on anyone
+	## (performance pass, 2026-10-28). An invincible actor's hits are sent too (they take nothing).
+	signal damaged(by: int, amount: float, element: StringName)
+	## Combat healed this actor by `amount` (what it gained) from the actor `by`: for its own listeners,
+	## as `damaged`.
+	signal healed(by: int, amount: float)
+	## Combat put the status `status` on this actor from the actor `by` (with every `status_applied` that
+	## names it): for its own listeners, as `damaged` (a prop's triggers, props W6).
+	signal status_gained(by: int, status: StringName)
+	## One of Combat's reactions between statuses, `reaction` (&"shatter"), happened on this actor, set
+	## off by the actor `by` (with its `reaction_triggered`): for its own listeners, as `damaged`.
+	signal reacted(by: int, reaction: StringName)
+	## The body `by`, which walks, overlaps this actor's touch area (`Actors.set_touch_area`) after its
+	## move this tick (boss plan OB5: a prop's `touched` trigger), told by that body (`move`): for its own
+	## listeners, as `damaged`.
+	signal touched(by: int)
+
+
+## Not state: the object of its signals (`Signals`), made with it and its for as long as it lives; a
+## listener's connection is to that object.
+var signals: Signals = Signals.new()
+var died: Signal:
+	get:
+		return signals.died
+var damaged: Signal:
+	get:
+		return signals.damaged
+var healed: Signal:
+	get:
+		return signals.healed
+var status_gained: Signal:
+	get:
+		return signals.status_gained
+var reacted: Signal:
+	get:
+		return signals.reacted
+var touched: Signal:
+	get:
+		return signals.touched
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
+const DERIVED: Array[StringName] = [&"signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a

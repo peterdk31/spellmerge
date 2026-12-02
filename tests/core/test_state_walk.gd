@@ -321,6 +321,43 @@ func test_a_list_may_carry_a_name_of_its_own() -> void:
 	check_equal(StateWalk.listed(Extended, "DERIVED"), PackedStringArray(["scratch", "cache"]), "the lists of the script and its base")
 
 
+## A script's own signals on an object that is no Node (`StateWalk.handed_signals`).
+class Signalled:
+	class Signals extends RefCounted:
+		signal rang(times: int)
+
+	const DERIVED: Array[StringName] = [&"signals"]
+	var signals: Signals = Signals.new()
+	var rang: Signal:
+		get:
+			return signals.rang
+	## Not one of Signals': a member like any other.
+	var stray: Signal
+	var kept: int = 1
+
+
+class SignalledMore extends Signalled:
+	var more: int = 2
+
+
+func test_a_property_that_hands_a_signal_is_no_member() -> void:
+	check_equal(StateWalk.handed_signals(Signalled), PackedStringArray(["rang"]), "the signals of its Signals")
+	check_equal(StateWalk.handed_signals(SignalledMore), PackedStringArray(["rang"]), "and of the script it extends")
+	check_equal(StateWalk.declared(Signalled), PackedStringArray(["signals", "stray", "kept"]), "the property is not declared; the object and another Signal member are")
+	check_equal(StateWalk.members(SignalledMore), PackedStringArray(["more", "stray", "kept"]), "nor is it state in a script that extends it")
+	var a := Signalled.new()
+	var heard: Array[int] = []
+	a.rang.connect(func(times: int) -> void: heard.append(times))
+	var before: int = SimHash.of(a)
+	a.rang.emit(3)
+	check_equal(heard, [3] as Array[int], "the property hands the signal")
+	var walk := StateWalk.new()
+	walk.walk("a", a, func(_path: String, _value: Variant) -> void: pass)
+	check_equal(walk.problems.size(), 1, "only the stray Signal member is a problem: %s" % [walk.problems])
+	check(walk.problems.size() == 1 and walk.problems[0].contains("stray"), "named: %s" % [walk.problems])
+	check_equal(SimHash.of(a), before, "a listener changes no hash")
+
+
 func test_a_dictionary_keyed_by_an_object_is_a_problem() -> void:
 	var a := Plain.new()
 	a.table = {Plain.new(): 1}

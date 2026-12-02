@@ -11,10 +11,29 @@ extends ActorComponent
 ##
 ## Signals are local (to the actor's own components and controller), never on the bus.
 
-## The health changed (a hit, a heal, a reset): `health` of `max_health`.
-signal changed(health: float, max_health: float)
-## The health reached 0; `killer` is who landed the last hit (an event's player, or -1).
-signal depleted(killer: int)
+## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
+## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
+## own signals"). Each is read through the property of its name below (`changed.emit(...)`,
+## `changed.connect(...)`), never by name on the node.
+class Signals extends RefCounted:
+	## The health changed (a hit, a heal, a reset): `health` of `max_health`.
+	signal changed(health: float, max_health: float)
+	## The health reached 0; `killer` is who landed the last hit (an event's player, or -1).
+	signal depleted(killer: int)
+
+
+## Not state: the object of its signals (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"signals"]
+
+## Not state: the object of its signals (`Signals`), made with it and its for as long as it lives; a
+## listener's connection is to that object.
+var signals: Signals = Signals.new()
+var changed: Signal:
+	get:
+		return signals.changed
+var depleted: Signal:
+	get:
+		return signals.depleted
 
 ## Most health; an enemy's comes from its data (`EnemyBase.max_health`).
 @export var max_health: float = 100.0

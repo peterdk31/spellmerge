@@ -48,10 +48,19 @@ static var _gone: Dictionary[Node, bool] = {}
 ## party's return to the hub, Flow's `_swap_world`, its only caller). Inside it the steps' holding is
 ## lifted (what they had asked for done first, and the views' kept calls made, `ViewLater`), so every
 ## change is made, and every view's call, at once, as outside them; after it the Tick works out again
-## which areas step (`after_main`). On one thread (today) it runs at once;
-## with the tick on its own thread (perf plan change 4, T4-11) the tick thread hands it to the main
-## thread and waits, a stall of up to a frame, at those moments only.
+## which areas step (`after_main`). On one thread it runs at once; asked by
+## the tick's own thread in its steps (`TickThread.in_steps`, perf plan T4-11c) it is handed, whole,
+## to the main thread, which does it inside its one wait (`TickThread.wait`) while the asker is
+## parked: a stall of up to a frame once the main thread draws meanwhile (T4-11j), at those moments only.
 static func on_main(work: Callable) -> Variant:
+	if TickThread.in_steps():
+		# The tick's thread asks and parks; the main thread does all of it inside its one wait.
+		return TickThread.ask_main(_on_main_now.bind(work))
+	return _on_main_now(work)
+
+
+## `on_main`'s work as the main thread does it (and any caller on one thread).
+static func _on_main_now(work: Callable) -> Variant:
 	var held: bool = holding
 	var views_held: bool = ViewLater.holding
 	# What the steps told the views so far is heard first, and what they asked of the tree is done,

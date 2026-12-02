@@ -4,8 +4,9 @@ extends Object
 ## MultiMeshInstance2D each batch draws by, made, ordered and styled here, in the view alone (perf
 ## plan change 4, T4-5: the tick's steps touch no node). The simulation's side numbers the card bodies
 ## and keeps their looks (`ProjectileBatches`: `register_body`, `set_body_ground`) and says the nodes
-## are due (`ProjectileManager._batch_nodes_changed`); the nodes are brought up to date by `catch_up`,
-## at once outside the tick's steps, else at the drawing's start (`ProjectileDraw.update_draw`).
+## are due (`ProjectileManager._batch_nodes_changed`); the nodes are brought up to date by `catch_up`
+## (`ProjectileManager._catch_up_batches`, after the drawing's arrays are fitted), at once outside
+## the tick's steps, else at the tick's close (`hand_views`; perf plan T4-11g).
 
 const VIEW_ONLY: bool = true
 const Manager := preload("res://core/projectiles/projectile_manager.gd")

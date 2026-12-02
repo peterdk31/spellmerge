@@ -119,8 +119,11 @@ func update_draw(fraction: float = -1.0) -> void:
 	# What the steps told of the shots since the last frame, first: the drawing's own state as the
 	# steps left it.
 	take_log()
-	# The batch nodes the steps left due (a card body numbered mid-tick: perf plan change 4).
-	pm._batch_nodes.catch_up()
+	# The card bodies the steps left due, where no close caught up (a step by hand under the steps'
+	# flag). Only while the drawing shares the manager's arrays: a detached view's frame may be drawn
+	# beside the steps, and reads nothing of the manager's (the close caught up; perf plan T4-11g).
+	if not view.detached:
+		pm._catch_up_batches()
 	pm.spark_birth_count = 0
 	# Last frame's rows let go before this frame's are written (no copy of a buffer still held).
 	for batch in _light_rows.size():
@@ -430,8 +433,8 @@ func _lay_tail(slot: int, at: Vector2) -> void:
 ## its own phase, a jump moves it with no tail across, an ended shot lays its last stretch
 ## (`_lay_end`), a restyled one is drawn again from its batch. At the start of the drawing's frame
 ## (`update_draw`), before anything is drawn; a test that reads the tails' state with no frame
-## drawn calls it too, and so does the manager's step past the log's most (`ShotDrawLog.MOST_HELD`:
-## while the tick shares the drawing's thread). The rows are the view's (`ShotView.draw_log`): the
+## drawn calls it too, and so does the tick's close past the log's most (`ShotDrawLog.MOST_HELD`,
+## `ProjectileManager.hand_views`; a step only when it is stepped by hand, with no Tick). The rows are the view's (`ShotView.draw_log`): the
 ## manager's own log while attached, the rows handed over with each copy once detached.
 func take_log() -> void:
 	var told: ShotDrawLog = view.draw_log

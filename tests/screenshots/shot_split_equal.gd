@@ -46,12 +46,12 @@ func take() -> void:
 			wizards.append(wizard)
 		# Together in the nave first: one picture.
 		for seat in count:
-			wizards[seat].global_position = nave + Vector2(24.0 * float(seat), 0.0)
+			Actor.set_place_of(wizards[seat], nave + Vector2(24.0 * float(seat), 0.0))
 		await settle(90)
 		await shot("split_equal_%d_joined" % count)
 		# Parted: the panes.
 		for seat in count:
-			wizards[seat].global_position = apart[seat]
+			Actor.set_place_of(wizards[seat], apart[seat])
 		if count == 3:
 			var frames: Array[Image] = []
 			for i in 8:

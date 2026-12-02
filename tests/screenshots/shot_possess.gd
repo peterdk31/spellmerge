@@ -53,5 +53,5 @@ func _imp(at: Vector2) -> Actor:
 	var body := IMP_SCENE.instantiate() as Actor
 	body.data = IMP_DATA
 	root.add_child(body)
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	return body

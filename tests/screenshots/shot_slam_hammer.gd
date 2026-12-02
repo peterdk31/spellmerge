@@ -37,7 +37,7 @@ func take() -> void:
 	for p in 4:
 		var cards: Array[StringName] = []
 		cards.assign(CARDS[p])
-		row[p].global_position = start + Vector2(70.0 * p, 0.0)
+		Actor.set_place_of(row[p], start + Vector2(70.0 * p, 0.0))
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 		spells.call("install_staff", row[p].id, 3, spells.call("compile_staff", cards, STAFF))
 	# The camera follows the group: let it come round to the row.
@@ -46,7 +46,7 @@ func take() -> void:
 	for frame in longest:
 		for p in 4:
 			if longest - frame == SINCE[p]:
-				row[p].global_position = start + Vector2(70.0 * p, 0.0)
+				Actor.set_place_of(row[p], start + Vector2(70.0 * p, 0.0))
 				spells.call("cast_staff", row[p].id, 3, row[p].global_position, Vector2.RIGHT, 100.0)
 		await physics_frame
 	await snap(start + Vector2(110.0, -16.0), "slam_hammer", Vector2i(280, 56), 3)

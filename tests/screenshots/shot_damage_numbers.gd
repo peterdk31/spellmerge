@@ -30,7 +30,7 @@ func take() -> void:
 	# The camera follows the wizard and the room's banner is below the screen's middle: the rest
 	# stands above the wizard.
 	var centre: Vector2 = Vector2(320.0, 160.0)
-	wizard.global_position = centre + Vector2(-90.0, 50.0)
+	Actor.set_place_of(wizard, centre + Vector2(-90.0, 50.0))
 	var enemy: Actor = _stand(ENEMY.scene.instantiate() as Actor, wizard, centre + Vector2(-30.0, 0.0))
 	var prop: Actor = _stand(PROP_SCENE.instantiate() as Actor, wizard, centre + Vector2(30.0, 0.0))
 	var boss_body: Actor = ENEMY.scene.instantiate() as Actor
@@ -65,5 +65,5 @@ func _stand(body: Actor, wizard: Actor, at: Vector2) -> Actor:
 		body.data = ENEMY
 	wizard.get_parent().add_child(body)
 	body.ticking = false
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	return body

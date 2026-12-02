@@ -45,10 +45,10 @@ func take() -> void:
 		fail("the biome did not start")
 		return
 	await settle(30)
-	_wizard(flow, 0).global_position = west
-	_wizard(flow, 1).global_position = west + Vector2(40.0, 24.0)
-	_wizard(flow, 2).global_position = east
-	_wizard(flow, 3).global_position = east + Vector2(-40.0, 24.0)
+	Actor.set_place_of(_wizard(flow, 0), west)
+	Actor.set_place_of(_wizard(flow, 1), west + Vector2(40.0, 24.0))
+	Actor.set_place_of(_wizard(flow, 2), east)
+	Actor.set_place_of(_wizard(flow, 3), east + Vector2(-40.0, 24.0))
 	await settle(240)
 	if not _views_are(feel, 2, "two pairs"):
 		return
@@ -80,7 +80,7 @@ func take() -> void:
 		_hud.call("get_reward", seat).call("close_menu")
 	await settle(10)
 	# A pair and two alone: P4 walks off.
-	_wizard(flow, 3).global_position = nave + Vector2(0.0, 40.0)
+	Actor.set_place_of(_wizard(flow, 3), nave + Vector2(0.0, 40.0))
 	await settle(300)
 	if not _views_are(feel, 3, "a pair and two alone"):
 		return

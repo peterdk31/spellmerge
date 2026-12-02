@@ -38,9 +38,9 @@ func take() -> void:
 	await settle()
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
-	wizard.global_position = west - Vector2(64.0, 0.0)
+	Actor.set_place_of(wizard, west - Vector2(64.0, 0.0))
 	await settle(10)
-	(flow.call("get_wizard", 1) as Node2D).global_position = west - Vector2(110.0, 24.0)
+	Actor.set_place_of(flow.call("get_wizard", 1) as Node2D, west - Vector2(110.0, 24.0))
 	await settle(30)
 	_key(input, KEY_M, true)
 	await settle(20)

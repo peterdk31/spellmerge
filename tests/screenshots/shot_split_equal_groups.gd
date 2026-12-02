@@ -35,8 +35,8 @@ func take() -> void:
 	input.call("add_virtual_device", 2)
 	if not await _start(flow, map):
 		return
-	_wizard(flow, 0).global_position = west
-	_wizard(flow, 2).global_position = east
+	Actor.set_place_of(_wizard(flow, 0), west)
+	Actor.set_place_of(_wizard(flow, 2), east)
 	await settle(240)
 	if not _views_are(feel, 2, "P1 and P3"):
 		return
@@ -45,15 +45,15 @@ func take() -> void:
 	input.call("add_virtual_device", 1)
 	if not await _start(flow, map):
 		return
-	_wizard(flow, 0).global_position = west
-	_wizard(flow, 2).global_position = west + Vector2(40.0, 24.0)
-	_wizard(flow, 1).global_position = east
+	Actor.set_place_of(_wizard(flow, 0), west)
+	Actor.set_place_of(_wizard(flow, 2), west + Vector2(40.0, 24.0))
+	Actor.set_place_of(_wizard(flow, 1), east)
 	await settle(240)
 	if not _views_are(feel, 2, "three, two close"):
 		return
 	await shot("split_equal_groups_3_two_close")
 	# The three apart: the fourth quarter the void.
-	_wizard(flow, 2).global_position = nave + Vector2(0.0, 40.0)
+	Actor.set_place_of(_wizard(flow, 2), nave + Vector2(0.0, 40.0))
 	await settle(300)
 	if not _views_are(feel, 3, "three apart"):
 		return
@@ -67,15 +67,15 @@ func take() -> void:
 	input.call("add_virtual_device", 3)
 	if not await _start(flow, map):
 		return
-	_wizard(flow, 0).global_position = west
-	_wizard(flow, 1).global_position = west + Vector2(40.0, 24.0)
-	_wizard(flow, 2).global_position = east
-	_wizard(flow, 3).global_position = east + Vector2(-40.0, 24.0)
+	Actor.set_place_of(_wizard(flow, 0), west)
+	Actor.set_place_of(_wizard(flow, 1), west + Vector2(40.0, 24.0))
+	Actor.set_place_of(_wizard(flow, 2), east)
+	Actor.set_place_of(_wizard(flow, 3), east + Vector2(-40.0, 24.0))
 	await settle(240)
 	if not _views_are(feel, 2, "two pairs"):
 		return
 	await shot("split_equal_groups_4_pairs")
-	_wizard(flow, 3).global_position = nave + Vector2(0.0, 40.0)
+	Actor.set_place_of(_wizard(flow, 3), nave + Vector2(0.0, 40.0))
 	await settle(300)
 	if not _views_are(feel, 3, "a pair and two alone"):
 		return

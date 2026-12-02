@@ -42,7 +42,7 @@ func take() -> void:
 		fail("no wizard")
 		return
 	# Out of the lake's reach, so its lightning never downs it.
-	wizard.global_position += Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, Actor.place_of(wizard) + Vector2(-40.0, 0.0))
 	_middle = wizard.global_position + Vector2(130.0, 0.0)
 	_lake()
 	await settle(40)
@@ -81,7 +81,7 @@ func take() -> void:
 		return
 	await settle(30)
 	wizard = flow.call("get_wizard", 0) as Node2D
-	wizard.global_position += Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, Actor.place_of(wizard) + Vector2(-40.0, 0.0))
 	_middle = wizard.global_position + Vector2(130.0, 0.0)
 	_lake()
 	if not await wait_for(func() -> bool: return _state_here() == &"drying", 60 * 30):

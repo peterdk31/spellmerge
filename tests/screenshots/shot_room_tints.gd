@@ -45,9 +45,9 @@ func take() -> void:
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var court: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST)
 	# Into the court a moment, so it is entered (lit and tinted), then back onto the bridge.
-	wizard.global_position = court + Vector2(48.0, 0.0)
+	Actor.set_place_of(wizard, court + Vector2(48.0, 0.0))
 	await settle(30)
-	wizard.global_position = court - Vector2(40.0, 0.0)
+	Actor.set_place_of(wizard, court - Vector2(40.0, 0.0))
 	await shot("room_tint_side_by_side")
 
 
@@ -63,7 +63,7 @@ func _stage(flow: Node, registry: Node, feel: Node, kinds: Array[StringName], ki
 	await settle()
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var middle: Vector2 = (flow.get("biome") as BiomeWorld).room_rect(0).get_center()
-	wizard.global_position = middle
+	Actor.set_place_of(wizard, middle)
 	await settle(45)
 	var tints: Object = feel.call("room_tints")
 	var tint: Color = tints.call("tint_at", middle)

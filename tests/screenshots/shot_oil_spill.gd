@@ -45,7 +45,7 @@ func take() -> void:
 	# Kept from the room's foes while the slick plays out (it shows translucent).
 	Downed.of(wizard).protect(120.0)
 	var home: Vector2 = wizard.global_position
-	wizard.global_position += Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, Actor.place_of(wizard) + Vector2(-40.0, 0.0))
 	_middle = home + Vector2(90.0, 0.0)
 	# The states of one slick.
 	_slick(&"oil")
@@ -76,7 +76,7 @@ func take() -> void:
 	if wizard == null:
 		return
 	home = wizard.global_position
-	wizard.global_position += Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, Actor.place_of(wizard) + Vector2(-40.0, 0.0))
 	_middle = home + Vector2(90.0, 0.0)
 	_slick(&"oil")
 	await settle(30)
@@ -122,13 +122,13 @@ func _spills(spells: Node, wizard: Actor, home: Vector2) -> void:
 			cards = [&"water", &"spill", carrier]
 		var from: Vector2 = home + Vector2(-150.0 + 120.0 * float(at % 4), -100.0 + 70.0 * float(at / 4))
 		at += 1
-		wizard.global_position = from
+		Actor.set_place_of(wizard, from)
 		spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", cards, STAFF))
 		await settle(6)
-		wizard.global_position = from
+		Actor.set_place_of(wizard, from)
 		spells.call("cast_staff", wizard.id, 3, from, Vector2.RIGHT, 100.0)
 		await settle(50)
-		wizard.global_position = from + Vector2(0.0, 30.0)
+		Actor.set_place_of(wizard, from + Vector2(0.0, 30.0))
 		await settle(2)
 		var image: Image = await grab()
 		var crop: Image = crop_round(image, on_screen(from + Vector2(48.0, 0.0)), SPILL_HALF)

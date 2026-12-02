@@ -65,7 +65,7 @@ func _bridge() -> bool:
 	if not await _begin(map):
 		return false
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
-	(flow.call("get_wizard", 0) as Node2D).global_position = west + Vector2(96.0, 0.0)
+	Actor.set_place_of(flow.call("get_wizard", 0) as Node2D, west + Vector2(96.0, 0.0))
 	await settle(40)
 	await shot("secret_bridge_hidden")
 	_touch(1, (flow.get("locks") as LockDoors).rock_of(0).get_center())
@@ -87,7 +87,7 @@ func _wall() -> bool:
 		return false
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
 	var wizard := flow.call("get_wizard", 0) as Node2D
-	wizard.global_position = west + Vector2(96.0, 0.0)
+	Actor.set_place_of(wizard, west + Vector2(96.0, 0.0))
 	await settle(40)
 	await shot("secret_wall_hidden")
 	_touch(1, (flow.get("locks") as LockDoors).rock_of(0).get_center())
@@ -96,7 +96,7 @@ func _wall() -> bool:
 		fail("the cracked wall did not break")
 		return false
 	await shot("secret_wall_found")
-	wizard.global_position = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST) + Vector2(-48.0, 0.0)
+	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST) + Vector2(-48.0, 0.0))
 	await settle(60)
 	await shot("secret_wall_entered")
 	return true
@@ -111,7 +111,7 @@ func _rune(input: Node) -> bool:
 	var runes: SecretRunes = flow.get("runes") as SecretRunes
 	var at: Vector2 = runes.spot_of(0, 0)
 	var wizard := flow.call("get_wizard", 0) as Node2D
-	wizard.global_position = at + Vector2(-56.0, 24.0)
+	Actor.set_place_of(wizard, at + Vector2(-56.0, 24.0))
 	await settle(40)
 	var image: Image = await grab()
 	save(image, "secret_rune_hidden")
@@ -124,7 +124,7 @@ func _rune(input: Node) -> bool:
 	image = await grab()
 	save(image, "secret_rune_found")
 	save_crop(image, on_screen(at), "secret_rune_found_crop", Vector2i(24, 18))
-	wizard.global_position = at
+	Actor.set_place_of(wizard, at)
 	await settle(60)
 	if (wizard as Actor).room != 1:
 		fail("the rune did not teleport the wizard")

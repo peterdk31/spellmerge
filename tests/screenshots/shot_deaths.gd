@@ -58,7 +58,7 @@ func _kill(actor: int, at: Vector2, r: int) -> void:
 	var shots: ProjectilesScript = root.get_node("Projectiles") as ProjectilesScript
 	var shot: int = shots.spawn(actor, at + Vector2(0.0, 4000.0), Vector2.RIGHT, 0.5, 4.0, 0)
 	var body := Node2D.new()
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = BODIES[r]

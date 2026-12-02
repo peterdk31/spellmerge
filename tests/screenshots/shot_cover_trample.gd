@@ -45,7 +45,7 @@ func take() -> void:
 		fail("the room has no %d covered cells side by side" % RUN)
 		return
 	var middle: Vector2 = from + WALK * 0.5
-	wizard.global_position = from
+	Actor.set_place_of(wizard, from)
 	await settle()
 	var cell: Vector2i = HALF * 2
 	var strip := Image.create((cell.x + GAP) * FRAMES.size(), cell.y, false, Image.FORMAT_RGBA8)
@@ -54,7 +54,7 @@ func take() -> void:
 	for column in FRAMES.size():
 		while frame < FRAMES[column]:
 			frame += 1
-			wizard.global_position = from + WALK * minf(float(frame) / WALK.length(), 1.0)
+			Actor.set_place_of(wizard, from + WALK * minf(float(frame) / WALK.length(), 1.0))
 			await physics_frame
 			await process_frame
 		var image: Image = await grab()

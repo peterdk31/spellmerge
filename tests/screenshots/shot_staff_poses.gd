@@ -29,8 +29,8 @@ func take() -> void:
 	if slammer == null or swinger == null or lefty == null:
 		fail("the run has no wizards for players 1 to 3")
 		return
-	swinger.global_position = slammer.global_position + Vector2(70.0, 0.0)
-	lefty.global_position = slammer.global_position + Vector2(-50.0, 0.0)
+	Actor.set_place_of(swinger, slammer.global_position + Vector2(70.0, 0.0))
+	Actor.set_place_of(lefty, slammer.global_position + Vector2(-50.0, 0.0))
 	await settle(4)
 	var centre: Vector2 = slammer.global_position + Vector2(20.0, -12.0)
 	var slam_cards: Array[StringName] = [&"slam"]
@@ -62,14 +62,14 @@ func take() -> void:
 		row.append(wizard)
 	var start: Vector2 = slammer.global_position + Vector2(-60.0, 70.0)
 	for p in 4:
-		row[p].global_position = start + Vector2(60.0 * p, 0.0)
+		Actor.set_place_of(row[p], start + Vector2(60.0 * p, 0.0))
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 	await settle(30)
 	var middle: Vector2 = start + Vector2(90.0, -10.0)
 	var rounds: Array = [[&"bolt", &"slam", &"beam", &"pool"], [&"rune", &"dash", &"teleport", &"familiar"], [&"orbit", &"swap", &"wall", &"decoy"]]
 	for r in rounds.size():
 		for p in 4:
-			row[p].global_position = start + Vector2(60.0 * p, 0.0)
+			Actor.set_place_of(row[p], start + Vector2(60.0 * p, 0.0))
 		await settle(2)
 		for p in 4:
 			var cards: Array[StringName] = [rounds[r][p]]

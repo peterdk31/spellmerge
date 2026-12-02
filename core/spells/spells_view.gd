@@ -16,7 +16,9 @@ extends RefCounted
 ##   `cooldown_left`, `cast_index`, `firing_cast`, `staff_of`; an actor's aim, `aim_origin_of` and
 ##   `aim_of`; and the body a seat's HUD is about, `shown_of_seat` (the actor table's view's).
 ## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's hammer).
-## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read).
+## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read),
+##   and what a telegraph's lane asks of it alone: `carrier_reach`, `carrier_radius`,
+##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f).
 ##
 ## Two ways:
 ##
@@ -43,9 +45,9 @@ extends RefCounted
 ## What it does not answer is asked of the runtime still, and
 ## tests/core/test_view_reads_spells.gd holds each by file: what never changes (a card's name, icon
 ## and look, `look_of`, `component_*`, `staff_view`: content), the moments (read in the steps, as
-## an event is sent), and what a telegraph's lane asks by spell tag (`carrier_reach`, `carrier_pass`
-## and their kin, `carrier_landing`), which read the caster's body, its anchor and the room's walls
-## too (perf plan T4-10f).
+## an event is sent), and what a telegraph's lane asks of its caster's body (`carrier_pass`, a
+## dash's width; `carrier_landing`, a leap's ring: the body's anchor, its move's goal and the room's
+## walls), left with T4-10g.
 ##
 ## A view with no runtime (`SpellsView.new()`, a test's stand-in for Spells) holds what the test
 ## puts in its typed views and answers the staffs' questions with "nothing".
@@ -278,6 +280,31 @@ func profile(tag: int) -> CompiledSpell:
 ## `SpellRuntime.cards_of`. A new array each call.
 func cards_of(tag: int) -> Array[StringName]:
 	return SpellViews.cards_in(_profiles.get(tag))
+
+
+## What a telegraph's lane asks of the spell under `tag` (`SpellRuntime.carrier_reach`,
+## `carrier_radius`, `carrier_lane`, `carrier_pass_length`; perf plan T4-10f): how far it reaches,
+## how wide it strikes, how wide at its far end, and how far it moves its caster. Each is its
+## carrier's answer about the compiled spell alone (a carrier is the runtime's for good, and a
+## compiled spell never changes), so nothing of the live state is read.
+func carrier_reach(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return _rt._carrier_of(spell).reach_of(spell) if spell != null and _rt != null else 0.0
+
+
+func carrier_radius(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return spell.radius if spell != null else 0.0
+
+
+func carrier_lane(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return _rt._carrier_of(spell).lane_radius(spell) if spell != null and _rt != null else 0.0
+
+
+func carrier_pass_length(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return _rt._carrier_of(spell).pass_length(spell) if spell != null and _rt != null else 0.0
 
 
 ## `SpellRuntime.aim_origin_of` and `aim_of`.

@@ -1504,7 +1504,7 @@ func native_constants() -> Dictionary:
 			"RAMP_ENEMY": ActorsScript.RAMP_ENEMY, "TEAM_NONE": ActorsScript.NONE, "TEAM_WORLD": ActorsScript.TEAM_WORLD,
 			"REGION_SPAN_MOST": DrawRegionsScript.SPAN_MOST, "REGION_MOST": DrawRegionsScript.MOST,
 			"KERNEL_YIELD_BITS": ProjectileHits.KERNEL_YIELD_BITS, "KERNEL_YIELD_FOUND": ProjectileHits.KERNEL_YIELD_FOUND,
-			"KERNEL_YIELD_ASK": ProjectileHits.KERNEL_YIELD_ASK})
+			"KERNEL_YIELD_ASK": ProjectileHits.KERNEL_YIELD_ASK, "KERNEL_YIELD_WALL": ProjectileHits.KERNEL_YIELD_WALL})
 	return constants
 
 

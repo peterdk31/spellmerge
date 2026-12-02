@@ -13,7 +13,9 @@
 # - Batches: a Godot start compiles the whole game (seconds), so the suites are run TEST_BATCH
 #   (default 24) to a process, in batches by path (the same batches on every run of the same tree);
 #   the host starts each file on a fresh game. A file that needs a process of its own says
-#   `# unit-test-alone`. A file that fails in its batch (its part, a crash or timeout in it, or an
+#   `# unit-test-alone`. A file whose own count is the engine's errors says
+#   `# unit-test-logs-engine-errors`: it runs alone, and an `ERROR:` line in its log does not fail
+#   it (a `SCRIPT ERROR:` line still does). A file that fails in its batch (its part, a crash or timeout in it, or an
 #   error logged after its end) is run again alone, and fails either way: a failure seen only in a
 #   batch is still a failure, with a note in its log (`run_batch`).
 # - Fixed frames (`--fixed-fps 60`): every frame is 1/60 s of game time and none waits for the
@@ -91,7 +93,7 @@ runs() {
     shards=$(grep -m1 -oE '^# unit-test-shards: [0-9]+' "$test" | grep -oE '[0-9]+$' || true)
     if [[ -n "$shards" ]] && ((shards > 1)); then
       for ((k = 0; k < shards; k++)); do echo "alone $test $k/$shards"; done
-    elif ((BATCH > 1 && !heavy)) && is_suite "$test" && ! grep -qE '^# unit-test-alone' "$test"; then
+    elif ((BATCH > 1 && !heavy)) && is_suite "$test" && ! grep -qE '^# unit-test-(alone|logs-engine-errors)' "$test"; then
       batched+=("$test")
     else
       echo "alone $test -"
@@ -162,7 +164,14 @@ run_one() { # run_one <test> <K/N or ->: one file alone, into its own log; print
   rm -rf "$data" && mkdir -p "$data"
   XDG_DATA_HOME="$data" timeout 900 "$GODOT" --headless --fixed-fps 60 --path . "${args[@]}" \
     >"$log" 2>&1 || status=FAIL
-  grep -qE '^(SCRIPT )?ERROR:' "$log" && status=FAIL
+  # A file that says `# unit-test-logs-engine-errors` counts the engine's own errors itself (the
+  # tick's thread guard: each call the engine refuses is one), so an `ERROR:` line does not fail it;
+  # a script's error still does, and so do its exit and its end.
+  if grep -qE '^# unit-test-logs-engine-errors' "$test"; then
+    grep -qE '^SCRIPT ERROR:' "$log" && status=FAIL
+  else
+    grep -qE '^(SCRIPT )?ERROR:' "$log" && status=FAIL
+  fi
   # A suite passes only when the host saw it to its end.
   ((suite)) && ! grep -qF "SUITE END: res://$test PASS " "$log" && status=FAIL
   echo "$status $(awk "BEGIN { printf \"%.1f\", $EPOCHREALTIME - $started }") $test $shard $log"

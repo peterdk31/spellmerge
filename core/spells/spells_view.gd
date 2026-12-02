@@ -384,7 +384,9 @@ func carrier_pass(tag: int, actor: int) -> float:
 ## (`SpellRuntime.carrier_landing`: the point, and how wide it strikes round it in z; z 0 for
 ## none): while it winds up, where it would land (round its feet for a landing picked only as it
 ## leaves); once it has left, where its move goes, until the body lands. Detached, as the last
-## hand-over found it, as `is_winding` is.
+## hand-over found it, as `is_winding` is. While its staff winds up, only the winding cast's own
+## tag has a landing, attached and detached alike (perf plan T4-11f): another tag of that staff (a
+## ring kept from its last cast) answers none here, and asks `carrier_goal` once its cast left.
 func carrier_landing(tag: int, actor: int) -> Vector3:
 	if _rt == null:
 		return Vector3.ZERO

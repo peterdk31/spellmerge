@@ -384,7 +384,10 @@ const MOMENT_RULE_ALLOWED: Dictionary[String, int] = {
 ##
 ## What the scan does not see: a member reached through `get`, `call` or a `Callable`; a local
 ## that hides a member's name is read as the local from its `var` on; what a service (the
-## simulation's) does when asked; a service set by another script than its view's and its
+## simulation's) does when asked, and a service changed by a call of its own (`x.append(...)`); a
+## node's own property read bare in a moment of a node's script (`position` with no dot: only a
+## call or a dotted read is found), and a dotted `.position` of what is no node is found all the
+## same (name it in MOMENT_RULE_ALLOWED with why); a service set by another script than its view's and its
 ## links' (the game's set-up, a test).
 static func moment_rule_problems() -> PackedStringArray:
 	var texts: Dictionary[String, String] = {}

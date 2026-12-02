@@ -308,7 +308,8 @@ func step(delta: float = 0.0) -> void:
 
 ## The cast `caster`'s staff `staff` wound up has left (`cast_left`): its lane's own wind-up is
 ## over, so its ring follows its move from now (`_place_ring`), though the staff wind up another
-## cast at once. Nothing for a cast with no lane.
+## cast at once. Nothing for a cast with no lane. (A lane that is no ring is marked too and reads
+## nothing of it: it ends as its staff stops winding, as ever. Only `_place_ring` reads `_left`.)
 func left(caster: int, staff: int) -> void:
 	var i: int = _at_of(caster, staff)
 	if i >= 0:

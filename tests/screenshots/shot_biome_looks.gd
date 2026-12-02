@@ -27,7 +27,7 @@ func take() -> void:
 	await settle()
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
-	wizard.global_position = east - Vector2(56.0, 0.0)
+	Actor.set_place_of(wizard, east - Vector2(56.0, 0.0))
 	await settle(60)
 	var mouths: Node = feel.call("mouth_looks")
 	if int(mouths.call("mouths")) != 4:
@@ -38,7 +38,7 @@ func take() -> void:
 	save_crop(image, on_screen(east + Vector2(8.0, 0.0)), "biome_mouths_crop", Vector2i(48, 40))
 	# Into the antechamber's fight: it seals.
 	var west_room: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
-	wizard.global_position = west_room - Vector2(40.0, 0.0)
+	Actor.set_place_of(wizard, west_room - Vector2(40.0, 0.0))
 	await settle(60)
 	var grid: RoomGrid = root.get_node("Projectiles").call("grid") as RoomGrid
 	if not grid.is_sealed(1):
@@ -49,5 +49,5 @@ func take() -> void:
 	save_crop(image, on_screen(west_room + Vector2(8.0, 0.0)), "biome_seal_crop", Vector2i(48, 40))
 	# The court, entered, lit again.
 	var court: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST)
-	wizard.global_position = court + Vector2(64.0, 0.0)
+	Actor.set_place_of(wizard, court + Vector2(64.0, 0.0))
 	await shot("biome_lit")

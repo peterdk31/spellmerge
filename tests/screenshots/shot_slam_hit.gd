@@ -33,14 +33,14 @@ func take() -> void:
 		fail("there is no wizard for player 1")
 		return
 	var at: Vector2 = wizard.global_position + Vector2(-40.0, 20.0)
-	wizard.global_position = at
+	Actor.set_place_of(wizard, at)
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
 	var cards: Array[StringName] = [&"slam"]
 	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", cards, STAFF))
 	# The camera follows the group: let it come round.
 	await settle(40)
 	var strip := Image.create(HALF.x * 2 * FRAMES, HALF.y * 2, false, Image.FORMAT_RGBA8)
-	wizard.global_position = at
+	Actor.set_place_of(wizard, at)
 	spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
 	for frame in FIRST + FRAME_STEP * FRAMES:
 		var image: Image = await grab()

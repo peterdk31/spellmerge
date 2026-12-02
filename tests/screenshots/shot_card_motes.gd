@@ -120,7 +120,7 @@ func _make(row: int, actor: int, at: Vector2) -> void:
 ## A body showing `texture` at `at` (its `Sprite`), left on the sheet.
 func _body(texture: Texture2D, at: Vector2) -> Sprite2D:
 	var body := Node2D.new()
-	body.global_position = at
+	Actor.set_place_of(body, at)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = texture

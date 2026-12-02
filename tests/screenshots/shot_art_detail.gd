@@ -43,8 +43,8 @@ func take() -> void:
 		return
 	# Side by side, a little apart, in the room's middle.
 	var middle: Vector2 = (wizards[0].global_position + wizards[1].global_position) * 0.5
-	wizards[0].global_position = middle + Vector2(-18.0, 0.0)
-	wizards[1].global_position = middle + Vector2(18.0, 0.0)
+	Actor.set_place_of(wizards[0], middle + Vector2(-18.0, 0.0))
+	Actor.set_place_of(wizards[1], middle + Vector2(18.0, 0.0))
 	await settle()
 	var image: Image = await grab()
 	save(image, "art_detail_wizards")

@@ -31,7 +31,7 @@ func take() -> void:
 		row.append(wizard)
 	var start: Vector2 = row[0].global_position + Vector2(-80.0, 0.0)
 	for p in 4:
-		row[p].global_position = start + Vector2(0.0, 40.0 * p - 60.0)
+		Actor.set_place_of(row[p], start + Vector2(0.0, 40.0 * p - 60.0))
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 		var cards: Array[StringName] = []
 		cards.assign(ROWS[p])
@@ -40,7 +40,7 @@ func take() -> void:
 	await settle(20)
 	for volley in 3:
 		for p in 4:
-			row[p].global_position = start + Vector2(0.0, 40.0 * p - 60.0)
+			Actor.set_place_of(row[p], start + Vector2(0.0, 40.0 * p - 60.0))
 			spells.call("cast_staff", row[p].id, 3, row[p].global_position, Vector2.RIGHT, 100.0)
 		for frame in 8:
 			await physics_frame

@@ -120,7 +120,7 @@ func _stage(flow: Node) -> void:
 	for seat in 2:
 		var wizard := flow.call("get_wizard", seat) as Node2D
 		if wizard != null:
-			wizard.global_position = PILLAR + (IN_SHADOW_FROM_PILLAR if seat == 0 else IN_LIGHT_FROM_PILLAR)
+			Actor.set_place_of(wizard, PILLAR + (IN_SHADOW_FROM_PILLAR if seat == 0 else IN_LIGHT_FROM_PILLAR))
 
 
 ## Every pillar in the room brought down (its health to nothing): their shadows ease out.

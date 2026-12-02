@@ -37,7 +37,7 @@ func take() -> void:
 	var grid := root.get_node("Projectiles").call("grid") as RoomGrid
 	# On the nave's west bridge, by the antechamber's mouth: its sign risen, the room dark.
 	var west_mouth: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	await settle(40)
 	var symbols := feel.call(&"mouth_symbols") as MouthSymbolsScript
 	var mouths := feel.call(&"mouth_looks") as MouthLooksScript
@@ -55,9 +55,9 @@ func take() -> void:
 	var dark := feel.call(&"unseen_dark") as UnseenDarkScript
 	feel.process_mode = Node.PROCESS_MODE_DISABLED
 	var inside: Vector2 = BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) + Vector2(-24.0, 0.0)
-	wizard.global_position = inside
+	Actor.set_place_of(wizard, inside)
 	await settle(4)
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	dark.step(0.0, grid)
 	dark.advance()
 	dark.advance()
@@ -77,7 +77,7 @@ func take() -> void:
 	save_crop(image, on_screen(sign_at), "sign_cleared_crop", Vector2i(24, 24))
 	# The court's sign by the nave's east mouth, not cleared.
 	var east_mouth: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
-	wizard.global_position = east_mouth - Vector2(40.0, 0.0)
+	Actor.set_place_of(wizard, east_mouth - Vector2(40.0, 0.0))
 	await settle(40)
 	var into_east: int = -1
 	for mouth in mouths.mouths():

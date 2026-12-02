@@ -36,7 +36,7 @@ func take() -> void:
 	var edge: Vector2 = BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST)
 	# On the nave's west bridge, by the antechamber's mouth, long enough for the void's motes to fill
 	# the view (their life is 3 to 4 s).
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	await settle(300)
 	var dark := feel.call(&"unseen_dark") as UnseenDarkScript
 	if not dark.void_covers().has(grid.place_rect(WEST)):
@@ -51,9 +51,9 @@ func take() -> void:
 	save_crop(image, on_screen(edge + Vector2(-40.0, 0.0)), "unseen_void_crop", Vector2i(80, 45))
 	# Into the antechamber with Feel held, its dark stepped by hand to the reveal's middle stage.
 	feel.process_mode = Node.PROCESS_MODE_DISABLED
-	wizard.global_position = edge + Vector2(-24.0, 0.0)
+	Actor.set_place_of(wizard, edge + Vector2(-24.0, 0.0))
 	await settle(4)
-	wizard.global_position = west_mouth + Vector2(-40.0, 0.0)
+	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	dark.step(0.0, grid)
 	dark.advance()
 	dark.advance()

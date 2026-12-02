@@ -35,8 +35,8 @@ func take() -> void:
 		return
 	# Shots, hits and impacts name their caster by actor id: the actor wizard 1 opened (actors G3b).
 	var caster: int = int(behind.get("id"))
-	behind.global_position = Vector2(170.0, 118.0)
-	front.global_position = Vector2(184.0, 172.0)
+	Actor.set_place_of(behind, Vector2(170.0, 118.0))
+	Actor.set_place_of(front, Vector2(184.0, 172.0))
 	await settle()
 	var image: Image = await grab()
 	save(image, "crypt_pillars_torches")
@@ -63,7 +63,7 @@ func take() -> void:
 	await physics_frame
 	save_crop(await grab(), imp_at + Vector2(0.0, -12.0), "impact_hit_enemy")
 	await settle()
-	front.global_position = Vector2(400.0, 300.0)
+	Actor.set_place_of(front, Vector2(400.0, 300.0))
 	var front_at: Vector2 = front.get_global_transform_with_canvas().origin
 	events.call("emit_signal", "projectile_impact", -1, front, front.global_position + Vector2(8.0, -12.0), Vector2.LEFT)
 	combat.call("hit", -1, front, 5)

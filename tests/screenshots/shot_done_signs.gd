@@ -49,11 +49,11 @@ func take() -> void:
 	_into(EAST)
 	await settle(4)
 	wizard.health.health = wizard.health.max_health - 10.0
-	wizard.global_position = flow.get(&"biome").call(&"room_rect", EAST).get_center()
+	Actor.set_place_of(wizard, flow.get(&"biome").call(&"room_rect", EAST).get_center())
 	await settle(20)
 	await _at_mouth(EAST)
 	await _sign(EAST, "fountain_drawn_on_not_done_crop")
-	wizard.global_position = flow.get(&"biome").call(&"room_rect", EAST).get_center()
+	Actor.set_place_of(wizard, flow.get(&"biome").call(&"room_rect", EAST).get_center())
 	for i in 600:
 		if float(root.get_node("Rewards").call(&"pool_left", EAST)) <= 0.0:
 			break
@@ -71,9 +71,9 @@ func take() -> void:
 		return
 	await _at_mouth(WEST)
 	await _sign(WEST, "treasure_before_crop")
-	wizard.global_position = locks.key_at[0]
+	Actor.set_place_of(wizard, locks.key_at[0])
 	await settle(4)
-	wizard.global_position = BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 40.0
+	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 40.0)
 	await settle(4)
 	_into(WEST)
 	await settle(10)
@@ -150,13 +150,13 @@ func _biome(west: StringName, east: StringName) -> bool:
 ## The wizard just inside `room` by its socket facing the nave.
 func _into(room: int) -> void:
 	var facing: int = RoomSocket.Facing.EAST if room == WEST else RoomSocket.Facing.WEST
-	wizard.global_position = BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0
+	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, room, facing) - RoomSocket.way(facing) * 24.0)
 
 
 ## The wizard on the nave's bridge toward `room`, its sign risen.
 func _at_mouth(room: int) -> void:
 	var facing: int = RoomSocket.Facing.WEST if room == WEST else RoomSocket.Facing.EAST
-	wizard.global_position = BiomeMaps.socket_point(registry, map, 0, facing) + RoomSocket.way(facing) * 40.0
+	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, 0, facing) + RoomSocket.way(facing) * 40.0)
 	await settle(30)
 
 
@@ -188,7 +188,7 @@ func _sign(room: int, shot_name: String) -> void:
 
 ## The map held open (M), shot, and let go.
 func _map(shot_name: String) -> void:
-	wizard.global_position = flow.get(&"biome").call(&"room_rect", 0).get_center()
+	Actor.set_place_of(wizard, flow.get(&"biome").call(&"room_rect", 0).get_center())
 	await settle(10)
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_M

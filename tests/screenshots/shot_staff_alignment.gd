@@ -61,7 +61,7 @@ func take() -> void:
 		var ids: Array[StringName] = [card]
 		for r in AIMS.size() / 4:
 			for p in 4:
-				row[p].global_position = start + Vector2(APART * p, 0.0)
+				Actor.set_place_of(row[p], start + Vector2(APART * p, 0.0))
 				input.call("send_virtual_aim", p, Vector2.RIGHT.rotated(deg_to_rad(AIMS[r * 4 + p])))
 			await settle(20)
 			marks.tips.clear()

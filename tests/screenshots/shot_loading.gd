@@ -48,7 +48,7 @@ func _departing(flow: Node) -> void:
 	var screen: Node = root.get_node("Hud/Root/Loading")
 	await wait_for(func() -> bool: return not bool(screen.get("visible")))
 	var room: RoomBase = root.get_node("Registry").call("get_resource", &"rooms", &"hub") as RoomBase
-	(flow.call("get_wizard", 0) as Node2D).global_position = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center()
+	Actor.set_place_of(flow.call("get_wizard", 0) as Node2D, HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center())
 	await settle()
 	# Only the screen hears it: the shot is of its look, and the hub stays as it is under it.
 	root.get_node("Events").emit_signal("run_departure_changed", true)

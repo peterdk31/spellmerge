@@ -27,13 +27,13 @@ func take() -> void:
 	await settle()
 	var wizard := flow.call("get_wizard", 0) as Node2D
 	var east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
-	wizard.global_position = east - Vector2(40.0, 0.0)
+	Actor.set_place_of(wizard, east - Vector2(40.0, 0.0))
 	await settle(30)
 	var image: Image = await grab()
 	save(image, "party_map_symbol")
 	save_crop(image, on_screen(east + Vector2(24.0, 0.0)), "party_map_symbol_crop", Vector2i(48, 40))
 	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST)
-	wizard.global_position = west - Vector2(48.0, 0.0)
+	Actor.set_place_of(wizard, west - Vector2(48.0, 0.0))
 	await settle(30)
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_M

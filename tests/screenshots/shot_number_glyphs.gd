@@ -58,7 +58,6 @@ func _initialize() -> void:
 	for n in 2:
 		var view := SubViewport.new()
 		view.size = SIZE * ArtDetail.DETAIL
-		view.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * float(ArtDetail.DETAIL))
 		view.disable_3d = true
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var back := ColorRect.new()
@@ -66,6 +65,8 @@ func _initialize() -> void:
 		back.size = Vector2(SIZE)
 		view.add_child(back)
 		root.add_child(view)
+		# Once it is in the tree: a view has no canvas to scale before (the engine logs an error).
+		view.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * float(ArtDetail.DETAIL))
 		views.append(view)
 	var drawer: DrawerScript = DrawerScript.new()
 	views[0].add_child(drawer)

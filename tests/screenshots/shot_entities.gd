@@ -23,7 +23,7 @@ func take() -> void:
 	var centre: Vector2 = Vector2.ZERO
 	for index in 4:
 		var wizard: Node2D = flow.call("get_wizard", index) as Node2D
-		wizard.global_position = Vector2(220.0 + 60.0 * float(index), 190.0)
+		Actor.set_place_of(wizard, Vector2(220.0 + 60.0 * float(index), 190.0))
 		centre += wizard.global_position / 4.0
 	await settle()
 	for index in 4:

@@ -21,6 +21,8 @@ This folder is Claude's and the owner's only (the owner's decision of 2026-11-02
 
 ## Contract
 
+This is how the kernels of today are written, and what keeps them right. Since the owner's decision of 2026-12-02 ("What the module may do" below) none of it is a limit: a kernel that calls a script, sends an event or touches a node where that is faster or a better design may, and then says here what it does and how the game stays the same.
+
 - **Same results, to the bit.** Every kernel method does exactly what its GDScript does on the same arrays: same branches, same float rounding (GDScript `float` is double; `Vector2` and `PackedFloat32Array` single; `src/packed.h` has GDScript's helpers). Engine behaviour is called, not copied (`hash`, `wrapf`, `move_toward`, `RandomNumberGenerator`). A member the side-by-side compare leaves out is DERIVED or VIEW, never state (reviewed exceptions: `STATE_NOT_READ_BY_TYPE`).
 - **The object's arrays, in place, for one call.** A kernel takes the object and reads its packed arrays with `get` (held objects through their own field table: `GRID_FIELDS`, `BATCH_FIELDS`, checked by `check_fields`). It writes through the shared buffers and keeps no reference once it returns. The object sizes every array before a call; a kernel never grows one. No object keeps a copy of an array another holds for a kernel. A buffer handed to the renderer is written with `ptrw`. Between calls a kernel keeps only numbers it worked out, never an array of the object's.
 - **Hand back what needs GDScript.** Anything that sends an event stays in GDScript. The native hit pass hands back each shot that needs GDScript, in turn, so events go out in the same order; if it fails (logged) the manager finishes in GDScript. A dry run declines, writing nothing but its scratch, any shot GDScript must take (`HitPass::merge_hits`, `can_open`, `open_entry`); a shot whose hits wait only for Combat's answers (an ask is an event) is handed back for those alone (`YIELD_ASK`: the hit batch's `ask_target`), and the kernel takes up its hits when GDScript has asked. A shot that meets a wall is handed back for its events alone (`YIELD_WALL`, perf plan T4-11, 2026-12-02): the kernel cuts it short at the wall and searches its path that far, whatever the budget, as `_hit_slot` does, and GDScript hits what it found and ends or bounces the shot (`ProjectileHits._hit_walled`; `tests/core/test_native_kernel.gd`, the shots at a wall).
@@ -83,10 +85,14 @@ The profile `build_profile.json` (which engine classes godot-cpp generates) is C
 
 What stays is what AGENTS.md hard rule 4 bans in GDScript too, checked by `smbot.rules` (`check_native_source`):
 
-- it starts no program and reads no environment (`system`, `exec*`, `CreateProcess`, `OS.execute`, `shell_open`, `getenv`, by name too);
-- it reaches no network (sockets, the engine's HTTP, stream, packet, WebSocket, WebRTC, ENet and multiplayer classes);
-- it reads and writes no file (`fopen`, `fstream`, `filesystem`, `FileAccess`, `DirAccess`, `ResourceLoader`, an `Image`'s load and save): a path cannot be checked in C++ as a literal `user://` path is in GDScript, so what the module needs of a file it is handed by GDScript;
-- it loads no other code and makes or swaps none at runtime (`dlopen`, `LoadLibrary`, `set_script`, `ClassDB::instantiate`, `GDScript`, `Expression`, the extension manager).
+- it starts no program and reads no environment (`system`, `exec*`, `spawn*`, `CreateProcess`, `getenv`; `OS`'s `execute`, `create_process`, `shell_open`, `kill`, `get_environment`);
+- it reaches no network (sockets, the engine's `IP`, HTTP, TCP and TLS stream, packet, WebSocket, WebRTC, ENet and multiplayer classes; the browser's fetch and sockets on the web);
+- it reads and writes no file (`fopen`, `fstream`, `filesystem`, `mmap`, `FileAccess`, `DirAccess`, `ResourceLoader`, the format loaders, an `Image`'s load and save, `load_resource_pack`, `change_scene_to_file`): a path cannot be checked in C++ as a literal `user://` path is in GDScript, so what the module needs of a file it is handed by GDScript;
+- it loads no other code and makes or swaps none at runtime (`dlopen`, `LoadLibrary`, `set_script`, a class made by name through `ClassDBSingleton` or the raw interface, `GDScript`, `Expression`, the extension manager, JavaScript on the web: `EM_ASM`, `EM_JS`, `emscripten_run_script`).
+
+The engine's methods among these are banned as a member call and as their name in a string, so those names are reserved (`execute`, `kill`, `set_script`, ...: `_NATIVE_ENGINE_REACH` in `ci/smbot/rules.py`): the module's own classes and signals do not use them. A free `connect(...)` with a name first is a signal's and allowed; the system's `connect(fd, ...)` is not.
+
+The scan reads source text: it is best effort, never a sandbox. C++ reaches anything through a pointer, and a call by name through a string built at runtime. It catches the plain ways; the guard is who may write `native/` and the review of every PR.
 
 Who writes it is unchanged: Claude's and the owner's PRs only, built from source by `ci/build/native.sh`, the libraries committed with their stamp.
 

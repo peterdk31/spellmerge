@@ -185,10 +185,19 @@ class BannedApiTest(unittest.TestCase):
                 'obj->call("take_hit", amount); obj->callv("step", args); obj->call_deferred("redraw");\n'
                 'bus->connect("projectile_impact", callable); bus->emit_signal("projectile_impact", a, b);\n'
                 'RenderingServer::get_singleton()->canvas_item_set_transform(rid, xf); Engine::get_singleton();\n'
-                '::godot::gdextension_interface::classdb_construct_object(n);\n'
+                '::godot::gdextension_interface::object_method_bind_ptrcall(bind, o, args, ret);\n'
                 'int cores = OS::get_singleton()->get_processor_count();\n'
                 # threads in any file, SIMD, assembly
                 'std::thread t(f); std::atomic<int> n; std::mutex lock; std::async(f); thread_local int tl;\n'
+                # names that only look banned: a signal's connect (as a member, and on this with a
+                # name), an atomic read through a pointer, the erase-remove algorithm, own names
+                'this->connect("hit", callable); connect("hit", callable); connect(SNAME("hit"), c); Foo::connect(a);\n'
+                'int v = counter->load(); int w = counter->load(std::memory_order_relaxed);\n'
+                'list.erase(std::remove(list.begin(), list.end(), x), list.end()); callable.bind(1);\n'
+                'particle_system(a); file_system(b); my_socket(c); on_connect(d); do_fork_join(e);\n'
+                '#include <godot_cpp/classes/script.hpp>\n#include <godot_cpp/classes/stream_peer_buffer.hpp>\n'
+                '#include <godot_cpp/classes/project_settings.hpp>\n#include <godot_cpp/classes/packed_scene.hpp>\n'
+                'Node *made = scene->instantiate();\n'
                 'pthread_create(&t, 0, f, 0); __m128 v = _mm_add_ps(a, b); asm("nop");\n')
         self.assertEqual(native(good), [])
         self.assertEqual(native(good, "native/src/jobs.cpp"), [])
@@ -223,6 +232,25 @@ class BannedApiTest(unittest.TestCase):
                 '#include <godot_cpp/classes/gd_script.hpp>', '#include <godot_cpp/classes/expression.hpp>',
                 '#include <godot_cpp/classes/gd_extension_manager.hpp>', '#include <godot_cpp/classes/java_script_bridge.hpp>',
                 'manager->load_extension(p);',
+                # found by the review of 2026-12-02
+                'ClassDBSingleton::get_singleton()->instantiate("HTTPRequest");', '#include <godot_cpp/classes/class_db_singleton.hpp>',
+                '::godot::gdextension_interface::classdb_construct_object(n);',
+                '#include <emscripten/fetch.h>', '#include <emscripten/websocket.h>', 'EM_ASM({ fetch("x"); });',
+                'EM_JS(void, go, (), { eval("x"); });', 'emscripten_run_script("x");', 'emscripten_fetch(&attr, url);',
+                '::socket(AF_INET, 1, 0);', '::connect(fd, a, l);', 'connect(fd, addr, len);', 'socketpair(d, t, p, sv);',
+                'WSASocketW(a, b, c, 0, 0, 0);', '_popen("x", "r");', '_wsystem(L"x");', '_spawnl(0, p, a, 0);',
+                '_execl(p, a, 0);', 'fexecve(fd, a, e);', 'execvpe(p, a, e);', 'wordexp(s, &w, 0);',
+                'secure_getenv("X");', '_dupenv_s(&b, &n, "X");', 'GetEnvironmentVariableW(L"X", b, n);',
+                'fopen_s(&f, p, "r");', 'fdopen(fd, "r");', 'tmpfile();', 'opendir(p);', 'mmap(0, n, 1, 1, fd, 0);',
+                'unlink(p);', '::remove(p);', 'std::rename(a, b);', '_wfopen_s(&f, p, L"r");',
+                '#include <sys/stat.h>', '#include <sys/mman.h>', '#include <dirent.h>', '#include <io.h>',
+                '#include <experimental/filesystem>', '#include <WinSock2.h>', '#include <sys/un.h>',
+                '#include <godot_cpp/classes/ip.hpp>', '#include <godot_cpp/classes/xml_parser.hpp>',
+                '#include <godot_cpp/classes/image_loader.hpp>', '#include <godot_cpp/classes/resource_format_loader.hpp>',
+                '#include <godot_cpp/classes/gltf_document.hpp>', '#include <godot_cpp/classes/stream_peer_tls.hpp>',
+                'ProjectSettings::get_singleton()->load_resource_pack(p);', 'obj->call("load_resource_pack", p);',
+                'OS::get_singleton()->kill(pid);', 'obj->call("kill", pid);', 'os->read_string_from_stdin(64);',
+                'tree->change_scene_to_file(p);', 'IP::get_singleton()->resolve_hostname(h);', 'os->set_restart_on_exit(true);',
                 # a header from outside the module's folder
                 '#include "../../secret.h"']:
             with self.subTest(bad=bad):

@@ -98,35 +98,54 @@ NATIVE_STAMP = "native/bin/sources.sha256"
 # path cannot be checked in C++ as a literal `user://` path is in GDScript, so the module reads and
 # writes none; what it needs of a file it is handed by GDScript.) Who writes it is unchanged:
 # native/ is a BOT_PATH, so Claude's and the owner's PRs only.
+# A scan of source text is best effort, never a sandbox: C++ reaches anything through a pointer, and
+# a call by name through a string built at runtime. It catches the plain ways; the guard is who may
+# write native/ and the review of every PR.
 # Headers that reach those: sockets, files and loading code, the system's and the engine's.
 _NATIVE_BANNED_HEADER = re.compile(
-    r"sys/socket\.h|netinet/.+|arpa/.+|netdb\.h|winsock2?\.h|ws2tcpip\.h|wininet\.h|winhttp\.h|curl/.+|"
-    r"dlfcn\.h|spawn\.h|process\.h|fstream|filesystem|fcntl\.h|"
-    r"godot_cpp/classes/(http_\w+|stream_peer\w*|tcp_server|udp_server|packet_peer\w*|web_socket_\w+|"
+    # the system's: sockets, programs, files, loading code; the browser's fetch, sockets and JavaScript
+    r"sys/socket\.h|sys/un\.h|netinet/.+|arpa/.+|netdb\.h|winsock2?\.h|ws2tcpip\.h|ws2def\.h|wininet\.h|winhttp\.h|curl/.+|"
+    r"dlfcn\.h|spawn\.h|process\.h|wordexp\.h|"
+    r"fstream|filesystem|experimental/filesystem|fcntl\.h|sys/stat\.h|sys/mman\.h|dirent\.h|ftw\.h|glob\.h|io\.h|direct\.h|"
+    r"emscripten/(fetch|websocket|val|bind|em_js|em_asm)\.h|"
+    # the engine's
+    r"godot_cpp/classes/(http_\w+|ip|stream_peer_(tcp|tls)|tcp_server|udp_server|packet_peer\w*|web_socket_\w+|"
     r"web_rtc_\w+|e_net_\w+|multiplayer_\w+|scene_multiplayer|upnp\w*|dtls_server|"
-    r"file_access\w*|dir_access\w*|resource_loader|resource_saver|config_file|zip_\w+|pck_packer|"
-    r"gd_script\w*|script|script_extension|expression|gd_extension\w*|java_script_\w+|java_class\w*|jni_singleton)\.hpp")
+    r"file_access\w*|dir_access\w*|resource_loader|resource_saver|resource_format_\w+|resource_preloader|"
+    r"config_file|zip_\w+|pck_packer|xml_parser|image_loader|image_format_loader\w*|gltf_\w+|"
+    r"gd_script\w*|expression|gd_extension\w*|class_db_singleton|java_script_\w+|java_class\w*|jni_singleton)\.hpp",
+    re.IGNORECASE)
 _NATIVE_INCLUDE = re.compile(r"^\s*#\s*include\s*([<\"])([^>\"]+)[>\"]", re.MULTILINE)
-# Calls that reach them. A member call of the same name is not one (`signal.connect(...)`): the
-# system's are free functions.
+# Calls that reach them. The system's are free functions: a member of the same name is not one
+# (`bus->connect("hit", callable)` is a signal's). An engine method that reaches them is banned as a
+# member call and as its name in a string (a call by name reaches any method), so those names are
+# reserved: the module's own classes and signals do not use them.
+_NATIVE_ENGINE_REACH = (
+    r"execute|execute_with_pipe|create_process|create_instance|shell_open|shell_show_in_file_manager|open_with_program|"
+    r"kill|set_restart_on_exit|read_string_from_stdin|read_buffer_from_stdin|"
+    r"set_environment|get_environment|unset_environment|has_environment|"
+    r"resolve_hostname\w*|load_resource_pack|change_scene_to_file|append_from_file|set_script|load_extension")
 _NATIVE_BANNED = re.compile(
     # programs and the environment
-    r"\b(system|popen|fork|vfork|posix_spawnp?|execl|execlp|execle|execv|execvp|execve|WinExec|"
-    r"CreateProcess\w*|ShellExecute\w*|getenv|_wgetenv|setenv|putenv)\s*\(|"
-    r"(->|\.)\s*(execute|execute_with_pipe|create_process|create_instance|shell_open|shell_show_in_file_manager|"
-    r"set_environment|get_environment)\s*\(|"
+    r"\b(system|popen|fork|vfork|posix_spawnp?|fexecve|execveat|execl|execlp|execle|execv|execvp|execve|execvpe|"
+    r"wordexp|WinExec|CreateProcess\w*|ShellExecute\w*|"
+    r"getenv|secure_getenv|getenv_s|setenv|putenv|GetEnvironmentVariable\w*|GetCommandLine\w*)\s*\(|"
+    r"\b_w?(system|popen|spawn\w*|exec\w*|putenv|getenv\w*|dupenv_s)\s*\(|"
     # the network
-    r"(?<![\w.>:])(socket|connect|getaddrinfo|gethostbyname|WSAStartup)\s*\(|"
-    # loading other code, making or swapping code at runtime
-    r"\b(dlopen|dlsym|LoadLibrary\w*|GetProcAddress)\s*\(|\bClassDB::instantiate\b|\bset_script\s*\(|"
-    r"\bload_extension\s*\(|"
+    r"(?<![\w.>])(?<!\w::)(socket|socketpair|getaddrinfo|gethostbyname|WSAStartup|WSASocket\w*|WSAConnect)\s*\(|"
+    r"(?<![\w.>])(?<!\w::)connect\s*\((?!\s*(\"|&|StringName|SNAME|sname))|"
+    # loading other code, making or swapping code at runtime (JavaScript on the web is other code)
+    r"\b(dlopen|dlsym|LoadLibrary\w*|GetProcAddress)\s*\(|\bClassDBSingleton\b|\bClassDB::instantiate\b|"
+    r"\b(EM_ASM\w*|EM_JS|MAIN_THREAD_EM_ASM\w*|emscripten_(run_script\w*|fetch\w*|websocket_\w+|async_wget\w*|wget\w*))\b|"
+    r"\bgdextension_interface::(classdb_construct_object\w*|object_set_script\w*|file_access_\w+|get_library_path)\b|"
     # files: the system's, and an Image's (a kernel fills an Image's bytes, never reads or writes a file with it)
-    r"\b(fopen|freopen|_wfopen|CreateFile\w*)\s*\(|\bstd::(i|o|)fstream\b|\bstd::filesystem\b|"
+    r"\b(fopen\w*|freopen\w*|_wfopen\w*|_fsopen|fdopen|tmpfile|tmpnam|mkstemp|opendir|shm_open|mmap|unlink|rmdir|"
+    r"_wopen|_sopen\w*|CreateFile\w*|OpenFile|MapViewOfFile\w*)\s*\(|"
+    r"\bstd::(i|o|)fstream\b|\bstd::filesystem\b|\bstd::rename\b|(?<!\w)::remove\s*\(|"
     r"\b(save_(png|jpg|webp|exr|dds)\w*|load_from_file|load_\w+_from_buffer)\s*\(|"
-    r"\bImage::load\b|->\s*load\s*\(|"
-    # the same by name: a call by name reaches any method
-    r"\"(execute|execute_with_pipe|create_process|create_instance|shell_open|shell_show_in_file_manager|"
-    r"set_script|load_extension|set_environment)\"")
+    r"\bImage::load\b|->\s*load\s*\((?!\s*(\)|std::memory_order|memory_order))|"
+    # the engine's methods that reach them, as a member call and by name
+    r"(->|\.)\s*(" + _NATIVE_ENGINE_REACH + r")\s*\(|\"(" + _NATIVE_ENGINE_REACH + r")\"")
 # The room server (server/signal/README.md; the owner's decision 9 of 2026-11-10,
 # docs/milestones/online-lobby.md): a few hundred lines of JavaScript that run on Cloudflare, never
 # in the game, in server/signal/ only. Its JavaScript and its deploy settings are Claude's and the

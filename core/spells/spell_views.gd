@@ -10,12 +10,14 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_profiles", &"_looks", &"_look_drawers"]
+const DERIVED: Array[StringName] = [&"rt", &"_profiles", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers"]
 
 var rt: Runtime = null
 var _profiles: Dictionary
 var _looks: Dictionary
 var _look_drawers: Dictionary
+var _late_looks: Dictionary
+var _late_drawers: Dictionary
 
 
 ## Takes the runtime's arrays and jobs, by the names in DERIVED: again whenever the runtime's
@@ -55,10 +57,22 @@ func register_bodies() -> void:
 ## another area (a bolt's zap is a beam, but a bolt's shader draws heads) and for an id that is no
 ## carrier card (a chain's jump). So no area reads the card (docs/milestones/card-looks.md). Shared
 ## and read only; allocates nothing once the card was read.
+##
+## Every card's look is read before play (`register_bodies`, as the runtime starts), and asking
+## writes nothing a step reads (perf plan T4-11g): `_looks` is the simulation's too (a launch reads
+## it in a step, `_shape_body`), so a frame that asks never adds to it. A card the start did not
+## read (a runtime never made ready, a registry handed in or a card added after: tests and
+## stand-ins; none in the game, tests/core/test_shot_shared.gd) is read into the asker's own
+## `_late_looks` instead, which no step reads; a launch of such a card finds no look to shape its
+## body by (`_shape_body`), as before when nobody had asked. The other writers of `_looks` are
+## set-up calls (`register_bodies`, `look_shaders`, `still_mote_cards`: an area as it is ready, a
+## run's start), the main thread's with no step open.
 func look_of(carrier_card: StringName, drawer: int) -> CardLook:
-	if not _looks.has(carrier_card) and not _read_look(carrier_card):
+	if _looks.has(carrier_card):
+		return _looks[carrier_card] as CardLook if int(_look_drawers[carrier_card]) == drawer else CardLook.PLAIN
+	if not _late_looks.has(carrier_card) and not _read_late_look(carrier_card):
 		return CardLook.PLAIN
-	return _looks[carrier_card] as CardLook if int(_look_drawers[carrier_card]) == drawer else CardLook.PLAIN
+	return _late_looks[carrier_card] as CardLook if int(_late_drawers[carrier_card]) == drawer else CardLook.PLAIN
 
 
 ## Every carrier card's own shader the area `drawer` draws (Carrier.LOOK_*), so that area warms them
@@ -91,16 +105,18 @@ func still_mote_cards() -> Array[StringName]:
 	return found
 
 
-## Reads the card `carrier_card` into `_looks`: false when there is no such carrier card (not kept, so a
-## card the registry has not scanned yet is read once it has).
-func _read_look(carrier_card: StringName) -> bool:
+## Reads the card `carrier_card`, which the start did not read, into `_late_looks` (`look_of`):
+## false when there is no such carrier card (not kept, so a card the registry has not scanned yet is
+## read once it has).
+func _read_late_look(carrier_card: StringName) -> bool:
 	var source: Node = rt.registry_node()
 	if carrier_card == &"" or source == null or not source.has_method(&"get_resource"):
 		return false
 	var card := source.call(&"get_resource", &"spells", carrier_card) as CarrierCard
 	if card == null:
 		return false
-	_remember_look(card)
+	_late_looks[card.id] = CardLook.from_card(card)
+	_late_drawers[card.id] = Carriers.of(card.carrier).look_drawer()
 	return true
 
 

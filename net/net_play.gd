@@ -189,10 +189,24 @@ func _ready() -> void:
 	events.online_answer_requested.connect(_on_answer_requested)
 	events.online_leave_requested.connect(_on_leave_requested)
 	events.main_menu_requested.connect(_on_main_menu_requested)
-	events.loading_started.connect(func() -> void: _loading = true)
-	events.loading_finished.connect(func() -> void: _loading = false)
-	events.hub_changed.connect(func(in_hub: bool) -> void: _in_lobby = in_hub)
+	# What the simulation tells is heard as a view hears it (`ViewLater`: after the tick's steps, on
+	# the main thread, before `ticked`), never on the tick's thread (perf plan T4-11e).
+	ViewLater.hear(events.loading_started, _on_loading_started)
+	ViewLater.hear(events.loading_finished, _on_loading_finished)
+	ViewLater.hear(events.hub_changed, _on_hub_changed)
 	frames.recorded_anew.connect(_on_recorded_anew)
+
+
+func _on_loading_started() -> void:
+	_loading = true
+
+
+func _on_loading_finished() -> void:
+	_loading = false
+
+
+func _on_hub_changed(in_hub: bool) -> void:
+	_in_lobby = in_hub
 
 
 func _physics_process(_delta: float) -> void:

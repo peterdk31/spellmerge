@@ -336,8 +336,9 @@ var _stop_due: bool = false
 ## `_hand_stops`), so a tick with none asks no body.
 static var _stops_ticked: int = 0
 ## The bodies whose stop's pose is due (the frame's: filled at a tick's end by the main thread,
-## `_hand_stops`; emptied by the looks pass, `_play_stops`), by actor id.
-static var _stop_ids: PackedInt32Array = PackedInt32Array()
+## `_hand_stops`; emptied by the looks pass, `_play_stops`), by the body's instance id: whichever
+## table it is of (a test's second world), and never another body once it is gone.
+static var _stop_ids: PackedInt64Array = PackedInt64Array()
 ## Its view row (perf plan T4-10d, gameplay/actor/body_view.gd): what its looks, Feel's passes and
 ## the HUD read of it in the drawn frame, in its place. Made once, never replaced.
 var seen: BodyView = BodyView.new(self)
@@ -700,9 +701,13 @@ func _parent_xform() -> Transform2D:
 func parent_xform_now() -> Transform2D:
 	if _entered_early:
 		var joining := (_play_parent if is_instance_valid(_play_parent) else null) as CanvasItem
-		return TickThread.ask_main(joining.get_global_transform) if joining != null else Transform2D.IDENTITY
-	var parent := get_parent() as CanvasItem
-	return parent.get_global_transform() if parent != null else Transform2D.IDENTITY
+		return TickThread.ask_main(_xform_of.bind(joining)) if joining != null else Transform2D.IDENTITY
+	return _xform_of(get_parent() as CanvasItem)
+
+
+## `item`'s global transform as its node has it (the identity for none): the main thread's to read.
+static func _xform_of(item: CanvasItem) -> Transform2D:
+	return item.get_global_transform() if item != null else Transform2D.IDENTITY
 
 
 ## Where its node stands (global): as the tree has it, or, entering play in the steps before its node
@@ -804,18 +809,18 @@ static func _hand_stops(nodes: PackedInt64Array, ids: PackedInt32Array, count: i
 		body._stop_ticked = false
 		if not body._stop_due:
 			body._stop_due = true
-			_stop_ids.append(at)
+			_stop_ids.append(nodes[at])
 
 
 ## The stops' poses due (`_stop_ids`), played by the frame's looks pass before the looks due
 ## (`step_all_looks`): each body's looks step the ticks before its stop (`_look_time`, taken), then
 ## once more for no time, so the stop shows the moment it began, not the step before; as a body
 ## stepped by hand does in its step (`step`). On screen or off: once a stop.
-static func _play_stops(nodes: PackedInt64Array) -> void:
-	for at in _stop_ids:
-		var body: Actor = instance_from_id(nodes[at]) as Actor if at < nodes.size() and nodes[at] != 0 else null
+static func _play_stops() -> void:
+	for node in _stop_ids:
+		var body: Actor = instance_from_id(node) as Actor
 		if body == null or not body._stop_due:
-			# Gone since, or another body under its id: nothing to show.
+			# Gone since: nothing to show.
 			continue
 		body._stop_due = false
 		if not body.is_inside_tree():
@@ -917,7 +922,7 @@ static func step_all_looks(table: ActorsView, ids: PackedInt32Array, count: int,
 	var screen: Rect2 = view.get_visible_rect().grow(ON_SCREEN_MARGIN) if view != null else Rect2()
 	var nodes: PackedInt64Array = table.nodes()
 	if not _stop_ids.is_empty():
-		_play_stops(nodes)
+		_play_stops()
 	var listed: int = looks_due(nodes, ids, count, view, views, split, screen, _due_ids, _due_seconds)
 	if listed <= 0:
 		return

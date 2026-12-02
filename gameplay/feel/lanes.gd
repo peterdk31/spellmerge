@@ -93,12 +93,13 @@ const OPEN_SHARE: float = 0.25
 ## lane's start moves on by so many, and its dots stay where they are.
 const DOT: float = 3.0
 
-## The spell runtime (`Spells`), read only: asked as a lane starts how wide its caster's body
-## strikes (`carrier_pass`), and each frame where its landing ring goes (`carrier_landing`). What
-## the lane asks of the spell alone (its reach, its radius) is asked of the runtime's view (`_seen`).
+## The spell runtime (`Spells`), never asked itself: everything a lane asks is asked of its view
+## (`_seen`; tests/core/test_view_reads_spells.gd).
 var spells: Node = null
-## What answers the staffs' numbers each frame (a wind-up, its seconds left, a caster's aim): the
-## runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step (`play`, `step`: the
+## What answers a lane: the staffs' numbers each frame (a wind-up, its seconds left, a caster's
+## aim), what it asks of its spell (its reach, its radius), and of its caster's body, how wide it
+## strikes as it starts (`carrier_pass`) and each frame where its landing ring goes
+## (`carrier_landing`): the runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step (`play`, `step`: the
 ## only callers of `_place` and `_place_ring`, which ask it).
 var _seen: Object = null
 ## The z a lane of a body's pass (a dash's) is drawn at: on the floor, under every body, as if
@@ -178,13 +179,13 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 		return
 	_seen = SpellsView.seen_of(spells)
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
-	var wide: float = float(spells.call("carrier_pass", tag, caster))
+	var wide: float = float(_seen.call("carrier_pass", tag, caster))
 	var length: float = float(_seen.call("carrier_reach", tag)) * maxf(reach, 0.0)
 	if wide > 0.0:
 		length = (float(_seen.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
 	# A move that strikes where it lands shows a ring there, whatever its reach along the aim.
 	if not landing.is_finite():
-		landing = spells.call("carrier_landing", tag, caster)
+		landing = _seen.call("carrier_landing", tag, caster)
 	if landing.z <= 0.0 and length <= START:
 		return
 	var staff: int = SpellTag.staff_of(tag)
@@ -431,7 +432,7 @@ func _place(i: int) -> bool:
 ## pixels, and its progress: its wind-up's, then whole while its caster is in the air. False when
 ## there is no landing to show any more (it landed, or the cast was cancelled).
 func _place_ring(i: int, delta: float) -> bool:
-	var landing: Vector3 = spells.call("carrier_landing", _tag[i], _caster[i])
+	var landing: Vector3 = _seen.call("carrier_landing", _tag[i], _caster[i])
 	if landing.z <= 0.0:
 		return false
 	var goal := Vector2(landing.x, landing.y)

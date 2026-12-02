@@ -25,8 +25,8 @@ extends "res://tests/support/suite.gd"
 ##
 ## Each file is held to a budget (BUDGETS: what is left and why): over it fails, under it fails
 ## naming the new budget. What is left are the moments (`ViewLater.hear_at`: made in the tick's
-## steps, as the event is sent, so they must read the runtime as it is then) and a telegraph lane's
-## questions of its caster's body (a dash's width, a leap's landing: T4-10g).
+## steps, as the event is sent, so they must read the runtime as it is then). A telegraph lane's
+## questions of its caster's body (a dash's width, a leap's landing) are the view's since T4-10g.
 
 const SPELLS: String = "res://core/spells/spells.gd"
 const ViewReads := preload("res://tests/support/view_reads.gd")
@@ -41,13 +41,6 @@ const CONTENT: Array[String] = [
 ]
 ## The runtime's own questions left in the view's code, by file, each with why.
 const BUDGETS: Dictionary[String, int] = {
-	# A telegraph lane's questions of its caster's body, as it starts (`play`: `carrier_pass`, a
-	# dash's pass as wide as its body; `carrier_landing`, only for a lane played outside its
-	# wind-up's moment, which hands the landing over) and its landing ring's each frame
-	# (`_place_ring`: `carrier_landing`). They read the caster's body, its anchor, its move's goal
-	# and the room's walls: the runtime must work them out at its hand-over (T4-10g). What the
-	# lane asks of the spell alone is the view's (`carrier_reach` and its kin, T4-10f).
-	"res://gameplay/feel/lanes.gd": 3,
 	# Moments: `_winding_moment` (`carrier_landing`), `_moves_along` (`profile`), `_staff_of_tag`
 	# (`staff_of`), both asked by the moments of a carrier's end and a move's, and
 	# `_cast_left_moment` (`leaving_cast`, `staff_of`, `aim_origin_of`, `aim_of`).

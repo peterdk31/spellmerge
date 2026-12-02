@@ -18,7 +18,10 @@ extends RefCounted
 ## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's hammer).
 ## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read),
 ##   and what a telegraph's lane asks of it alone: `carrier_reach`, `carrier_radius`,
-##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f), `carrier_lands_on_target`.
+##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f), `carrier_lands_on_target`; and of
+##   its caster's body too, `carrier_pass` (a dash's width) and `carrier_landing` (a leap's ring),
+##   which the runtime works out for the casts winding up as it hands over (T4-10g: "The lanes'
+##   body" below).
 ##
 ## Two ways:
 ##
@@ -42,12 +45,20 @@ extends RefCounted
 ## after the runtime wrote them (a build begun or erased: `SpellRuntime._profile_edits`), so a
 ## tick that builds nothing copies none.
 ##
+## **The lanes' body** (T4-10g). A telegraph's lane asks two things of its caster's body: how wide
+## a dash's pass strikes (`carrier_pass`: the body's reach) and where a leap sets it down
+## (`carrier_landing`: its anchor, its aim, the room's walls, then its move's goal). Attached both
+## are the runtime's answers as asked. Detached the runtime's are taken at the hand-over, for what
+## the runtime itself knows is winding up (never a list the frame wrote): a row for each staff
+## winding a cast with a pass or a landing (`_wound`, by its tag: few, and none while nothing
+## winds), and the moves' goals (`CasterMoves.move_goal`) for a leap that has left. So a lane's
+## `is_winding` and its landing are of one hand-over. A tag that is not its staff's winding cast's
+## (a lane kept through another cast's wind-up of its staff) has no row: no pass, no landing.
+##
 ## What it does not answer is asked of the runtime still, and
 ## tests/core/test_view_reads_spells.gd holds each by file: what never changes (a card's name, icon
-## and look, `look_of`, `component_*`, `staff_view`: content), the moments (read in the steps, as
-## an event is sent), and what a telegraph's lane asks of its caster's body (`carrier_pass`, a
-## dash's width; `carrier_landing`, a leap's ring: the body's anchor, its move's goal and the room's
-## walls), left with T4-10g.
+## and look, `look_of`, `component_*`, `staff_view`: content) and the moments (read in the steps,
+## as an event is sent).
 ##
 ## A view with no runtime (`SpellsView.new()`, a test's stand-in for Spells) holds what the test
 ## puts in its typed views and answers the staffs' questions with "nothing".
@@ -81,6 +92,15 @@ var _swings: SwingView = SwingView.new()
 var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
 var _stand_ins: StandInView = StandInView.new()
+## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
+## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`)
+## and its pass (`carrier_pass`). The lists only grow.
+var _wound: int = 0
+var _wound_tag: PackedInt64Array = PackedInt64Array()
+var _wound_landing: PackedVector3Array = PackedVector3Array()
+var _wound_pass: PackedFloat32Array = PackedFloat32Array()
+## Detached, where each actor's move under way goes (`CasterMoves.move_goal`).
+var _move_goal: PackedVector2Array = PackedVector2Array()
 ## The carriers read, found once (`link`): the runtime keeps the same ones for good.
 var _beam_rows: CarrierBeam = null
 var _swing_rows: CarrierSwing = null
@@ -149,6 +169,8 @@ func detach() -> void:
 		set(name, own)
 	_profiles = {}
 	_profiles_at = -1
+	_move_goal = PackedVector2Array()
+	_wound = 0
 	_beams.hold_own()
 	_swings.hold_own()
 	if _poses_seen == null:
@@ -197,6 +219,37 @@ func hand() -> void:
 		_portal_rows.read_view(_portals)
 	_rt.read_stand_ins(_stand_ins)
 	_poses_seen.copy_from(_rt.poses(), _rt._clock, _rt._aim_dir)
+	_move_goal.clear()
+	_move_goal.append_array(_rt._moves.move_goal)
+	_hand_wound()
+
+
+## The lanes' body (see the class doc): a row for each staff winding a cast that has a pass or a
+## landing, as the runtime answers now. Nothing is looked at while nothing winds.
+func _hand_wound() -> void:
+	_wound = 0
+	if _rt._winding <= 0:
+		return
+	for index in _rt._cooldown_rows:
+		if _rt._wind_due[index] == INF:
+			continue
+		var tag: int = _rt._job_casts.winding_tag(index)
+		if tag < 0:
+			continue
+		@warning_ignore("integer_division")
+		var actor: int = index / SpellLimits.STAFFS
+		var landing: Vector3 = _rt.carrier_landing(tag, actor)
+		var wide: float = _rt.carrier_pass(tag, actor)
+		if landing.z <= 0.0 and wide <= 0.0:
+			continue
+		if _wound >= _wound_tag.size():
+			_wound_tag.resize(_wound + 8)
+			_wound_landing.resize(_wound + 8)
+			_wound_pass.resize(_wound + 8)
+		_wound_tag[_wound] = tag
+		_wound_landing[_wound] = landing
+		_wound_pass[_wound] = wide
+		_wound += 1
 
 
 # --- The carriers a view draws ---------------------------------------------------------
@@ -313,6 +366,49 @@ func carrier_pass_length(tag: int) -> float:
 func carrier_lands_on_target(tag: int) -> bool:
 	var spell: CompiledSpell = _profiles.get(tag)
 	return _rt._carrier_of(spell).lands_on_target(spell) if spell != null and _rt != null else false
+
+
+## How wide the cast `tag` of `actor`'s body strikes either side of its way when that is its body's
+## width (`SpellRuntime.carrier_pass`: a dash's pass); 0 for any other. Detached, of a cast its
+## staff winds up (a lane starts with its wind-up); see the class doc, "The lanes' body".
+func carrier_pass(tag: int, actor: int) -> float:
+	if _rt == null:
+		return 0.0
+	if not detached:
+		return _rt.carrier_pass(tag, actor)
+	var row: int = _wound_row(tag)
+	return _wound_pass[row] if row >= 0 and SpellTag.caster_of(tag) == actor else 0.0
+
+
+## The ring a telegraph shows where the cast `tag` sets the body of `actor` down
+## (`SpellRuntime.carrier_landing`: the point, and how wide it strikes round it in z; z 0 for
+## none): while it winds up, where it would land (round its feet for a landing picked only as it
+## leaves); once it has left, where its move goes, until the body lands. Detached, as the last
+## hand-over found it, as `is_winding` is.
+func carrier_landing(tag: int, actor: int) -> Vector3:
+	if _rt == null:
+		return Vector3.ZERO
+	if not detached:
+		return _rt.carrier_landing(tag, actor)
+	var spell: CompiledSpell = _profiles.get(tag)
+	if spell == null or actor < 0 or actor >= _move_goal.size() or _rt.projectiles == null:
+		return Vector3.ZERO
+	var wide: float = _rt._carrier_of(spell).landing_radius(spell)
+	if wide <= 0.0:
+		return Vector3.ZERO
+	if not is_winding(actor, SpellTag.staff_of(tag)):
+		var goal: Vector2 = _move_goal[actor]
+		return Vector3(goal.x, goal.y, wide) if goal.is_finite() else Vector3.ZERO
+	var row: int = _wound_row(tag)
+	return _wound_landing[row] if row >= 0 and SpellTag.caster_of(tag) == actor else Vector3.ZERO
+
+
+## The row of `_wound` for the winding cast `tag`, -1 for none.
+func _wound_row(tag: int) -> int:
+	for row in _wound:
+		if _wound_tag[row] == tag:
+			return row
+	return -1
 
 
 ## `SpellRuntime.aim_origin_of` and `aim_of`.

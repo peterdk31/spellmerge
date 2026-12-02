@@ -883,6 +883,8 @@ var _kick: Vector2 = Vector2.ZERO
 var _last_usec: int = 0
 ## The cues and radius read from the carrier cards, by card id (see `_carrier_card_cues_of`).
 var _carrier_card_cues: Dictionary = {}
+## A carrier card's impact cue as a hit plays it, by card id (`FeelCues.play_impact`, `CuePlan.HitLook`).
+var _impact_looks: Dictionary = {}
 ## The cues read from `content/cues`, by id (see `cue_of`).
 var _cue_cache: Dictionary = {}
 ## The cues that play at most `every` seconds apart (`CueBase.every`): each one's first index in

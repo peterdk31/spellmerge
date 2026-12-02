@@ -9,13 +9,16 @@
 # A suite (a script extending tests/support/suite.gd) is run by the host tests/support/run.gd; any
 # other test file is a SceneTree script of its own. Each Godot process has a data folder of its own
 # (user:// is under $XDG_DATA_HOME), up to TEST_JOBS at once (default: the cores). A file fails on a
-# non-zero exit or an ERROR line in its log.
+# non-zero exit or an ERROR line in its log (but for a suite that says
+# `# unit-test-logs-engine-errors`, below).
 # - Batches: a Godot start compiles the whole game (seconds), so the suites are run TEST_BATCH
 #   (default 24) to a process, in batches by path (the same batches on every run of the same tree);
 #   the host starts each file on a fresh game. A file that needs a process of its own says
-#   `# unit-test-alone`. A file that fails in its batch (its part, a crash or timeout in it, or an
-#   error logged after its end) is run again alone, and fails either way: a failure seen only in a
-#   batch is still a failure, with a note in its log (`run_batch`).
+#   `# unit-test-alone`. A suite whose own count is the engine's errors says
+#   `# unit-test-logs-engine-errors`: it runs alone, and an `ERROR:` line in its log does not
+#   fail it (a `SCRIPT ERROR:` line still does). A file that fails in its batch (its part, a crash
+#   or timeout in it, or an error logged after its end) is run again alone, and fails either way: a
+#   failure seen only in a batch is still a failure, with a note in its log (`run_batch`).
 # - Fixed frames (`--fixed-fps 60`): every frame is 1/60 s of game time and none waits for the
 #   clock, so a test of 600 physics ticks takes what they cost, not 10 s.
 # - Shards: a test file with a line `# unit-test-shards: N` runs alone as N processes, each with the
@@ -91,7 +94,7 @@ runs() {
     shards=$(grep -m1 -oE '^# unit-test-shards: [0-9]+' "$test" | grep -oE '[0-9]+$' || true)
     if [[ -n "$shards" ]] && ((shards > 1)); then
       for ((k = 0; k < shards; k++)); do echo "alone $test $k/$shards"; done
-    elif ((BATCH > 1 && !heavy)) && is_suite "$test" && ! grep -qE '^# unit-test-alone' "$test"; then
+    elif ((BATCH > 1 && !heavy)) && is_suite "$test" && ! grep -qE '^# unit-test-(alone|logs-engine-errors)' "$test"; then
       batched+=("$test")
     else
       echo "alone $test -"
@@ -162,7 +165,15 @@ run_one() { # run_one <test> <K/N or ->: one file alone, into its own log; print
   rm -rf "$data" && mkdir -p "$data"
   XDG_DATA_HOME="$data" timeout 900 "$GODOT" --headless --fixed-fps 60 --path . "${args[@]}" \
     >"$log" 2>&1 || status=FAIL
-  grep -qE '^(SCRIPT )?ERROR:' "$log" && status=FAIL
+  # A suite that says `# unit-test-logs-engine-errors` counts the engine's own errors itself (the
+  # tick's thread guard: each call the engine refuses is one), so an `ERROR:` line does not fail it;
+  # a script's error still does, and so do its exit and its end. Only a suite: the host's
+  # `SUITE END ... PASS` line is what says such a file loaded and ran to its end.
+  if ((suite)) && grep -qE '^# unit-test-logs-engine-errors' "$test"; then
+    grep -qE '^SCRIPT ERROR:' "$log" && status=FAIL
+  else
+    grep -qE '^(SCRIPT )?ERROR:' "$log" && status=FAIL
+  fi
   # A suite passes only when the host saw it to its end.
   ((suite)) && ! grep -qF "SUITE END: res://$test PASS " "$log" && status=FAIL
   echo "$status $(awk "BEGIN { printf \"%.1f\", $EPOCHREALTIME - $started }") $test $shard $log"

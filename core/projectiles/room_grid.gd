@@ -204,7 +204,7 @@ func clear_walls() -> void:
 ## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
 ## asks first writes nothing. Nothing more while the view is attached: it is the grid's own.
 func hand_view() -> void:
-	if _whole_due and not _place_rects.is_empty():
+	if _whole_due:
 		_whole_due = false
 		_work_out_whole()
 	if view.detached:

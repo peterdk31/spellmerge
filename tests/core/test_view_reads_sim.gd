@@ -9,7 +9,7 @@ extends "res://tests/support/suite.gd"
 ## the frame's functions of the simulation's scripts), as tests/core/test_view_reads_actors.gd
 ## scans for the actor table. Each line is read for:
 ##
-## - `combat`: a member of Combat's own asked of a name that holds it (`combat`, `_combat`, also
+## - `combat`: a member of Combat's own asked of a name that holds it (`combat`, `_combat`, `Combat`, also
 ##   through `feel.` or `actor.`, a name typed `CombatScript`), by its name or through `call` or
 ##   `get` (`feel.combat.call("status_left"`: Feel holds Combat untyped);
 ## - the room grid, a member of its own asked of a name that holds it (`grid`, `_grid`,
@@ -31,7 +31,8 @@ extends "res://tests/support/suite.gd"
 ## What the scan does not see: a function of the manager's own `VIEW` list reading the manager's
 ## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a node's own
 ## properties set by a view (`body.visible`, unseen_standing.gd); a grid or a manager kept under
-## another name with no type.
+## another name with no type; a member named through a constant (`call(NAME)`). A typed name holds
+## for its whole file, and a line's trailing comment is read too: both can only count too much.
 
 const ViewReads := preload("res://tests/support/view_reads.gd")
 const COMBAT: String = "res://gameplay/combat/combat.gd"
@@ -190,8 +191,9 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 	var names: Dictionary[String, String] = _holders(PackedStringArray([
 		"func lay(outside: RoomGrid, manager: ProjectileManagerScript) -> void:",
 		"	var held: CombatScript = null",
+		"	var here := projectiles.grid()",
 	]))
-	check_equal(names, {"outside": "grid", "manager": "shots", "held": "combat"}, "a name typed as the grid, the manager or Combat holds it")
+	check_equal(names, {"outside": "grid", "manager": "shots", "held": "combat", "here": "grid"}, "a name typed as the grid, the manager or Combat holds it")
 	var cases: Dictionary[String, String] = {
 		"		if (feel.combat.call(\"status_left\", enemy, id) as float) > 0.0:": "combat",
 		"			if actor.combat.has_status(actor, status):": "combat",
@@ -214,6 +216,10 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	if projectiles.spark_motes == on:": "shots",
 		"		_projectiles.light_rows_wanted = true": "writes",
 		"		projectiles.watch_body(body, true)": "writes",
+		"	var left: float = Combat.status_left(enemy, id)": "combat",
+		"	var at: Vector2 = Projectiles.get_anchor(caster)": "shots",
+		"	if here.is_sealed(place):": "grid_live",
+		"	return room_grid.is_sealed(place)": "grid_live",
 		"	var room: int = Flow.current_room()": "areas",
 		"	var cover: Node = get_node_or_null(^\"/root/Cover\")": "areas",
 	}
@@ -244,8 +250,11 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 ## beside the usual ones (`_asked`).
 func _holders(lines: PackedStringArray) -> Dictionary[String, String]:
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): (RoomGrid|ProjectileManagerScript|ProjectilesScript|CombatScript)\\b")
+	var from_grid := RegEx.create_from_string("\\b([A-Za-z_0-9]+) := [^#]*\\.grid\\(\\)")
 	var names: Dictionary[String, String] = {}
 	for line in lines:
+		for hit in from_grid.search_all(line):
+			names[hit.get_string(1)] = "grid"
 		for hit in typed.search_all(line):
 			var kind: String = "grid" if hit.get_string(2) == "RoomGrid" else ("combat" if hit.get_string(2) == "CombatScript" else "shots")
 			names[hit.get_string(1)] = kind
@@ -254,7 +263,7 @@ func _holders(lines: PackedStringArray) -> Dictionary[String, String]:
 
 ## The reads the line `line` makes, by kind; `names` are the typed names of its file (`_holders`).
 func _asked(line: String, names: Dictionary[String, String]) -> Dictionary[String, int]:
-	var who: Dictionary[String, String] = {"combat": "_?combat", "grid": "_?grid|_room_grid|grid\\(\\)", "shots": "_?projectiles"}
+	var who: Dictionary[String, String] = {"combat": "_?combat|Combat", "grid": "_?grid|_?room_grid|grid\\(\\)", "shots": "_?projectiles|Projectiles"}
 	for name: String in names:
 		who[names[name]] += "|" + name
 	var here: Dictionary[String, int] = {}

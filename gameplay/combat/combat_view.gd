@@ -105,7 +105,8 @@ func health_of(actor: Variant) -> float:
 
 ## The row of `actor` in the copy, as `Combat._row_of` finds it in Combat: an actor id (the row
 ## itself, or the row of the body the actor table's view keeps under that id) or a node. NONE when
-## not registered, or freed since.
+## not registered, or freed since. (An id with no row of its own asks the actor table's view for
+## its body: the table is a service Combat found at set-up, not a row a step writes.)
 func _row_of(actor: Variant) -> int:
 	if actor is int:
 		var id: int = actor

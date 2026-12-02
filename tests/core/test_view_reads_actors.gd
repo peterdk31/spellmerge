@@ -17,67 +17,123 @@ extends "res://tests/support/suite.gd"
 ##   `.local_place()`): the view's is `ActorsView.place_of`;
 ## - a seat's body asked of Spells (`shown_of_seat`), which asks the table.
 ##
-## Each file is held to a budget (BUDGETS: what is left and why), as tests/core/test_view_listeners.gd
-## holds the listeners: over it fails, under it fails naming the new budget. What is left are the
-## moments (`ViewLater.hear_at`: made in the tick's steps, as the event is sent, so they must read
-## the table as it is then). A body's own members are held by tests/core/test_view_reads_bodies.gd
-## (T4-10d), and the spell runtime's by tests/core/test_view_reads_spells.gd (T4-10e: the HUD asks
-## the runtime's view for a seat's body, `SpellsView.shown_of_seat`, which asks this table's view).
+## What may stay is a named allowance (ALLOWED: its category, file, function and exact count;
+## tests/support/view_reads.gd, "The rule"): here only moments (`ViewLater.hear_at`: made in the
+## tick's steps, as the event is sent, so they must read the table as it is then). Anything else is
+## a plain frame read and fails with its file, its line and the view to ask. A body's own members
+## are held by tests/core/test_view_reads_bodies.gd (T4-10d), and the spell runtime's by
+## tests/core/test_view_reads_spells.gd (T4-10e: the HUD asks the runtime's view for a seat's body,
+## `SpellsView.shown_of_seat`, which asks this table's view).
+##
+## The scan follows a name typed as the table (for its function, or its file for a member), a
+## name set from one (`var t := feel._actor_table()`), a cast (`(x as ActorsScript).node_of`) and a
+## member named through `call` or `get` (by a name the scan cannot read too: counted). What it does
+## not see: a table held under a name with no type that is set from another such name.
 
 const ACTORS: String = "res://core/actors/actors.gd"
 const ViewReads := preload("res://tests/support/view_reads.gd")
-## The table's own questions left in the view's code, by file, each with why.
-const BUDGETS: Dictionary[String, int] = {
-	# Moments (in the tick's steps): `_body_of` (`node_of`), `_place_of` and `_staff_shown_moment`
-	# (`Actor.place_of`).
-	"res://gameplay/feel/feel_cues.gd": 3,
-	# Moments: `_spell_cast_moment` (`actor_of_seat`), `_winding_moment` (`team_of`).
-	"res://gameplay/feel/feel_casts.gd": 2,
-	# A moment: `_downed_moment` (`node_of`, `Actor.place_of`).
-	"res://gameplay/feel/feel_statuses.gd": 2,
-	# A moment: `_death_moment` (`Actor.place_of`).
-	"res://gameplay/feel/feel_hits.gd": 1,
-	# Moments: the dummy's `_reaction_moment` and the damage numbers' `start_position` (twice) read
-	# where the body stands as the event is sent (`Actor.place_of`).
-	"res://gameplay/ai/dummy_look.gd": 1,
-	"res://gameplay/actor/damage_numbers.gd": 2,
+const ASKS: String = "asks the actor table itself"
+const FIX: String = "ask its view, `Actors.view` (core/actors/actors_view.gd; perf plan T4-10c)"
+## The table's own questions left in the view's code: the named allowances.
+const ALLOWED: Dictionary[String, Dictionary] = {
+	ViewReads.MOMENT: {
+		# `actor_of_seat` (the actor the seat drives as it casts) and `team_of` (whose wind-up).
+		"res://gameplay/feel/feel_casts.gd": {"_spell_cast_moment": 1, "_winding_moment": 1},
+		# A moment's body and where it stands (`node_of`, `Actor.place_of`: the moments' helpers),
+		# and the body a staff is shown on (`Actor.place_of`).
+		"res://gameplay/feel/feel_cues.gd": {"_body_of": 1, "_place_of": 1, "_staff_shown_moment": 1},
+		# Who went down and where (`node_of`, `Actor.place_of`).
+		"res://gameplay/feel/feel_statuses.gd": {"_downed_moment": 2},
+		# Where it died (`Actor.place_of`).
+		"res://gameplay/feel/feel_hits.gd": {"_death_moment": 1},
+		# Where the body stands as the event is sent (`Actor.place_of`): the dummy's reaction label
+		# and a damage number's start (twice).
+		"res://gameplay/ai/dummy_look.gd": {"_reaction_moment": 1},
+		"res://gameplay/actor/damage_numbers.gd": {"start_position": 2},
+	},
 }
 
 var _api: PackedStringArray = PackedStringArray()
 
 
-func test_the_views_ask_the_actor_tables_view_not_the_table() -> void:
+func before_each() -> void:
+	super.before_each()
 	_api = _table_api()
+
+
+func test_the_views_ask_the_actor_tables_view_not_the_table() -> void:
 	check(_api.has("node_of") and _api.has("places") and not _api.has("view"), "the table's own questions are read from %s" % ACTORS)
-	var counts: Dictionary[String, int] = {}
-	var found: Dictionary[String, PackedStringArray] = {}
+	var reads: Array[Array] = []
 	var frame: Dictionary[String, Array] = ViewReads.frame_scripts([])
 	for path: String in frame:
-		_scan(path, frame[path], counts, found)
-	var left: int = ViewReads.report(self, counts, found, BUDGETS, "asks the actor table itself", "ask its view, `Actors.view` (core/actors/actors_view.gd; perf plan T4-10c)")
-	print("VIEW READS OF THE ACTOR TABLE: %d left" % left)
+		reads.append_array(_reads_of(path, FileAccess.get_file_as_string(path), frame[path]))
+	ViewReads.hold(self, reads, ALLOWED, "VIEW READS OF THE ACTOR TABLE", ASKS, FIX)
+	for problem in ViewReads.moment_problems(ALLOWED):
+		check(false, problem)
+
+
+## The mutation check: a scratch frame read of each kind is caught, each a failure with its file,
+## its line and the view to ask, and the view's own way passes.
+func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
+	var text: String = "\n".join([
+		"extends Node",
+		"var table: ActorsScript = null",
+		"func _process(_delta: float) -> void:",
+		"\tvar body: Node = table.node_of(3)",
+		"\tvar at: Vector2 = Actor.place_of(body)",
+		"\tvar held := feel._actor_table()",
+		"\tvar team: int = held.team_of(3)",
+		"\tvar seat: int = (feel.actors as ActorsScript).seat_of(3)",
+		"\tvar other: int = body.actors.key_of(body)",
+		"\tvar named: int = table.call(\"ramp_of\", 3)",
+		"\tvar unread: Variant = table.call(NAME, 3)",
+		"\tvar wizard: int = spells.shown_of_seat(0)",
+		"\tvar here: Vector2 = body.place()",
+		"func fine(seen: ActorsView) -> void:",
+		"\tvar view: ActorsView = table.view",
+		"\tvar team: int = seen.team_of(3) + view.ramp_of(3)",
+		"\tother.actors = table",
+		"\tvar at: Vector2 = seen.place_of(body)",
+	])
+	var reads: Array[Array] = _reads_of("res://gameplay/feel/scratch.gd", text, [])
+	var lines: Array[int] = []
+	for found: Array in reads:
+		lines.append(found[1] as int)
+	check_equal(lines, [4, 5, 7, 8, 9, 10, 11, 12, 13] as Array[int], "each scratch read is found at its line, and the view's own way is none (%s)" % [reads])
+	var problems: PackedStringArray = ViewReads.problems(reads, {}, ASKS, FIX)
+	check_equal(problems.size(), reads.size(), "each is a failure: no allowance names it")
+	for at in problems.size():
+		check(problems[at].contains("scratch.gd:%d" % lines[at]) and problems[at].contains("plain frame read") and problems[at].contains("Actors.view"), "the failure names the file, the line and the view to ask: %s" % problems[at])
+	# The rule holds an allowance to its exact count, and to its function.
+	var allowed: Dictionary = {ViewReads.MOMENT: {"res://gameplay/feel/scratch.gd": {"_process": 8}}}
+	check(ViewReads.problems(reads, allowed, ASKS, FIX)[0].contains("over the 8"), "a ninth read of an allowance of 8 fails")
+	allowed[ViewReads.MOMENT]["res://gameplay/feel/scratch.gd"]["_process"] = 10
+	check(ViewReads.problems(reads, allowed, ASKS, FIX)[0].contains("lower ALLOWED"), "and so does one fewer, naming the allowance to lower")
+	allowed[ViewReads.MOMENT]["res://gameplay/feel/scratch.gd"] = {"_process": 9, "gone": 1}
+	check(ViewReads.problems(reads, allowed, ASKS, FIX)[0].contains("take ALLOWED"), "and an allowance with nothing left")
+	check(not ViewReads.moment_problems(allowed).is_empty(), "a moment's allowance for a function no view hears a moment with is refused")
+	for problem in ViewReads.helper_problems():
+		check(false, problem)
 
 
 ## The table's own functions and members (but its view), by name.
 func _table_api() -> PackedStringArray:
-	var names := PackedStringArray()
-	var member := RegEx.create_from_string("^(?:static )?(?:func|var) ([a-z_0-9]+)")
-	for line in FileAccess.get_file_as_string(ACTORS).split("\n"):
-		var hit: RegExMatch = member.search(line)
-		if hit != null and hit.get_string(1) != "view" and not hit.get_string(1).begins_with("_init"):
-			names.append(hit.get_string(1))
-	return names
+	return ViewReads.api_of(ACTORS, ["view"])
 
 
-## The table's own questions asked in `path` (in its functions `only`, or everywhere with none),
-## counted into `counts` and named into `found`.
-func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Dictionary[String, PackedStringArray]) -> void:
-	var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+## The table's own questions asked in the script `text` at `path` (in its functions `only`, or
+## everywhere with none), each a `ViewReads.read`.
+func _reads_of(path: String, text: String, only: Array) -> Array[Array]:
+	var out: Array[Array] = []
+	var lines: PackedStringArray = text.split("\n")
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): ActorsScript\\b")
 	var typed_view := RegEx.create_from_string("\\b([A-Za-z_0-9]+): ActorsView\\b")
+	# A name set from the table (not from its view).
+	var set_from := RegEx.create_from_string("^\\s*(?:var )?([A-Za-z_0-9]+)(?:: [A-Za-z_0-9]+)? :?= (?:[A-Za-z_0-9.]+\\.)?(?:_actor_table\\(\\)|_?actors|_auto_actors|Actors)(?: as [A-Za-z]+)?\\s*$")
 	var func_start := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
 	var asked := RegEx.create_from_string("\\b([A-Za-z_0-9]+|_actor_table\\(\\))\\.([a-z_0-9]+)\\b")
 	var held := RegEx.create_from_string("\\.(?:actors|_auto_actors)\\.([a-z_0-9]+)\\b")
+	var cast := RegEx.create_from_string("as ActorsScript\\)\\.([a-z_0-9]+)\\b")
 	var places := RegEx.create_from_string("\\bActor\\.(?:local_)?place_of\\(|\\.(?:local_)?place\\(\\)|\\bspells\\.shown_of_seat\\(")
 	# The names typed as the table: the script's members, then each function's own (a name typed as
 	# the view in a function is the view there).
@@ -104,19 +160,29 @@ func _scan(path: String, only: Array, counts: Dictionary[String, int], found: Di
 			names[hit.get_string(1)] = true
 		for hit in typed_view.search_all(line):
 			names.erase(hit.get_string(1))
+		var alias: RegExMatch = set_from.search(line)
+		if alias != null and not function.is_empty() and not ["actors", "_auto_actors"].has(alias.get_string(1)):
+			names[alias.get_string(1)] = true
 		if function.is_empty() or (not only.is_empty() and not only.has(function)):
 			continue
-		var here: int = 0
 		for hit in asked.search_all(line):
 			var who: String = hit.get_string(1)
-			if (names.has(who) or who == "_actor_table()" or who == "Actors") and _api.has(hit.get_string(2)):
-				here += 1
+			if not (names.has(who) or who == "_actor_table()" or who == "Actors"):
+				continue
+			var member: String = hit.get_string(2)
+			if member == "call" or member == "get":
+				# Named through `call` or `get`: by its name, or by one the scan cannot read.
+				var named: String = ViewReads.named_at(line, hit.get_end())
+				if named == "?" or _api.has(named):
+					out.append(ViewReads.read(path, at + 1, function, "%s.%s(%s)" % [who, member, named if named != "?" else "a name the scan cannot read"]))
+			elif _api.has(member):
+				out.append(ViewReads.read(path, at + 1, function, "%s.%s" % [who, member]))
 		for hit in held.search_all(line):
 			if _api.has(hit.get_string(1)):
-				here += 1
-		here += places.search_all(line).size()
-		if here > 0:
-			counts[path] = int(counts.get(path, 0)) + here
-			var list: PackedStringArray = found.get(path, PackedStringArray())
-			list.append("%s:%d (%s)" % [path.get_file(), at + 1, function])
-			found[path] = list
+				out.append(ViewReads.read(path, at + 1, function, "actors.%s" % hit.get_string(1)))
+		for hit in cast.search_all(line):
+			if _api.has(hit.get_string(1)):
+				out.append(ViewReads.read(path, at + 1, function, "(as ActorsScript).%s" % hit.get_string(1)))
+		for hit in places.search_all(line):
+			out.append(ViewReads.read(path, at + 1, function, hit.get_string(0)))
+	return out

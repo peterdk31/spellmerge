@@ -221,6 +221,53 @@ func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
 	_check_same(_answers(view), _runtime_answers(), "attached again, a step on")
 
 
+## What a telegraph's lane asks of its caster's body (perf plan T4-10g): a leap's landing through
+## its wind-up and its flight, and a dash's pass while it winds up, are the runtime's
+## answers as each hand-over found them, and stay so whatever the runtime does until the next.
+func test_detached_a_lanes_landing_and_pass_are_the_last_hand_overs() -> void:
+	var spells: SpellRuntime = _arena.spells
+	var view: SpellsView = spells.view
+	_arena.place_caster(1, Vector2(0.0, 80.0))
+	_arena.install_cards(0, 0, ["charge", "leap"])
+	_arena.install_cards(1, 0, ["charge", "dash"])
+	_aim(0)
+	_aim(1)
+	var leap: int = spells.current_tag(0, 0)
+	var dash: int = spells.current_tag(1, 0)
+	check_equal(view.carrier_landing(leap, 0), Vector3.ZERO, "attached, a leap not pressed has no landing")
+	spells.detach_view()
+	check(_arena.cast(0, 0) and _arena.cast(1, 0), "the leap and the dash are pressed")
+	check(spells.is_winding(0, 0) and spells.carrier_landing(leap, 0).z > 0.0 and spells.carrier_pass(dash, 1) > 0.0, "they wind up: the runtime has a landing and a pass")
+	check_equal(view.carrier_landing(leap, 0), Vector3.ZERO, "with no hand-over the view has no landing yet")
+	check_equal(view.carrier_pass(dash, 1), 0.0, "and no pass")
+	var wound: int = 0
+	var flown: int = 0
+	for n in 240:
+		_arena.run(STEP)
+		spells.hand_views()
+		var landing: Vector3 = spells.carrier_landing(leap, 0)
+		check_equal(view.carrier_landing(leap, 0), landing, "step %d: the leap's landing is the runtime's at the hand-over" % n)
+		check_equal(view.is_winding(0, 0), spells.is_winding(0, 0), "step %d: as its wind-up is" % n)
+		if spells.is_winding(1, 0):
+			check_equal(view.carrier_pass(dash, 1), spells.carrier_pass(dash, 1), "step %d: the dash's pass is the runtime's" % n)
+		check_equal(view.carrier_pass(leap, 0), spells.carrier_pass(leap, 0), "step %d: a leap has no pass" % n)
+		check_equal(view.carrier_landing(dash, 1), spells.carrier_landing(dash, 1), "step %d: a dash has no landing" % n)
+		if landing.z > 0.0 and spells.is_winding(0, 0):
+			wound += 1
+			if wound == 3:
+				# The caster turns between two hand-overs: the view holds the landing it was handed.
+				spells.set_aim(0, _arena._casters[0] + Vector2(0.0, 8.0), Vector2.DOWN, _arena._casters[0])
+				check(spells.carrier_landing(leap, 0) != landing, "the runtime's landing turned with its caster")
+				check_equal(view.carrier_landing(leap, 0), landing, "the view's is the last hand-over's")
+		elif landing.z > 0.0:
+			flown += 1
+			if flown > 5:
+				break
+	check(wound > 3 and flown > 5, "the leap wound up (%d steps) and left, its ring on its move's goal (%d)" % [wound, flown])
+	spells.attach_view()
+	check_equal(view.carrier_landing(leap, 0), spells.carrier_landing(leap, 0), "attached again, the runtime's as asked")
+
+
 func test_a_cleared_runtime_hands_its_detached_view_over_at_once() -> void:
 	var view: SpellsView = _arena.spells.view
 	_play()

@@ -244,6 +244,22 @@ func _release_winds() -> void:
 			return
 
 
+## The tag of the cast the staff of row `index` (actor x STAFFS + staff) winds up, as its
+## `cast_winding` told it: its first spell's. -1 for a staff that winds nothing. Read only (the
+## views' hand-over asks it: `SpellsView.hand`).
+func winding_tag(index: int) -> int:
+	if index < 0 or index >= _wind_due.size() or _wind_due[index] == INF:
+		return -1
+	var compiled: CompiledStaff = _installed[index]
+	if compiled == null or compiled.is_empty():
+		return -1
+	var cast: CompiledCast = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)]
+	if cast.group.is_empty():
+		return -1
+	@warning_ignore("integer_division")
+	return SpellTag.make(index / SpellLimits.STAFFS, index % SpellLimits.STAFFS, cast.group.spells[0].node, _current[index])
+
+
 ## `actor`'s winding casts leave no more and its staffs are free (a new driver took the body: the
 ## cast was the old one's; docs/milestones/cast-timing.md).
 func cancel_winds(actor: int) -> void:

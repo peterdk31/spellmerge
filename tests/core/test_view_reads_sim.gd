@@ -25,8 +25,10 @@ extends "res://tests/support/suite.gd"
 ##   frame writing what a step reads;
 ## - `areas`: any other area of the simulation by its autoload's name (`Flow.`, `/root/Flow`).
 ##
-## Each kind is held to a budget by file (BUDGETS: what is left and why): over it fails, under it
-## fails naming the new budget. T4-10g holds them at 0, or says what stays and why.
+## What may stay of each kind is a named allowance (ALLOWED: its category, file, function and exact
+## count; tests/support/view_reads.gd, "The rule"): a moment, a set-up read of a room's walls, the
+## grid's places (fixed content), and one frame's read of the walls that could not be moved.
+## Anything else is a plain frame read and fails with its file, its line and the view to ask.
 ##
 ## A view also writes a node's own drawn properties, which are no member of a simulation script
 ## (a body's `visible`, set where nobody has seen yet: gameplay/feel/unseen_standing.gd). That is
@@ -34,11 +36,17 @@ extends "res://tests/support/suite.gd"
 ## (`test_no_step_reads_what_a_view_shows`): outside the frame's scripts, no script of the
 ## simulation's folders reads a node's `visible` (SHOWN_READS: none).
 ##
-## What the scan does not see: a function of the manager's own `VIEW` list reading the manager's
-## members by their bare names (the shots' drawing: perf plan T4-10a, "left"); a grid or a manager
-## kept under another name with no type; a member named through a constant (`call(NAME)`). A typed
-## name holds for its whole file, and a line's trailing comment is read too: both can only count
-## too much.
+## The scan also follows a name set from a holder (`var m = feel.projectiles`), a cast
+## (`(x as RoomGrid).cell_at`), a member named by a name it cannot read (`combat.call(NAME)`:
+## counted), Combat handed on whole to a function (`_status_of(target, feel.combat)`: counted where
+## it is handed, since what is asked of it there is asked under a name with no type), the drawing's
+## own reads of its manager (`pm.` anywhere in core/projectiles/projectile_draw.gd, but the
+## members of the manager's `VIEW` list, which are the drawing's, and DRAW_OPEN) and the manager's
+## own members read by their bare names in its frame's functions.
+##
+## What the scan does not see: a grid or a manager handed on whole to a function that asks it
+## under a name with no type; a holder kept in a container. A typed name holds for its whole file,
+## and a line's trailing comment is read too: both can only count too much.
 
 const ViewReads := preload("res://tests/support/view_reads.gd")
 const COMBAT: String = "res://gameplay/combat/combat.gd"
@@ -63,58 +71,86 @@ const WRITERS: Array[String] = ["register_body", "mirror_batch", "set_tailless_p
 ## The other areas of the simulation, by their autoloads' names: no view names one.
 const AREAS: Array[String] = ["Flow", "Cover", "Items", "Rewards", "Coop", "Entities", "Run", "Difficulty"]
 
-## What is left in the frame's code, by kind and file, each with why.
-const BUDGETS: Dictionary[String, Dictionary] = {
+## The drawing's script: a job of the manager's, which it names `pm`.
+const DRAW: String = "res://core/projectiles/projectile_draw.gd"
+## The manager's members the drawing may read beside the manager's `VIEW` list: its services (the
+## native kernel, the batches' nodes: neither is a shot's state).
+const DRAW_OPEN: Array[String] = ["_kernel", "_batch_nodes"]
+## The manager's members its own frame's functions may name: the drawing and the view.
+const MANAGER_FRAME_OPEN: Array[String] = ["_job_draw", "shot_view", "update_draw", "_give_off_sparks", "_give_off_spark", "_process"]
+
+## What is left in the frame's code: the named allowances, by kind.
+const ALLOWED: Dictionary[String, Dictionary] = {
 	"combat": {
-		# A moment: `_downed_moment` (`home_actor_of`, `downed_note_of`). (`_status_moment` hands
-		# Combat itself to `_status_of`, which the frame's poll hands the view.)
-		"res://gameplay/feel/feel_statuses.gd": 2,
+		ViewReads.MOMENT: {
+			# `_downed_moment` (`home_actor_of`, `downed_note_of`), and `_status_moment`, which hands
+			# Combat itself to `_status_of` (the frame's poll hands it the view).
+			"res://gameplay/feel/feel_statuses.gd": {"_downed_moment": 2, "_status_moment": 1},
+		},
 	},
 	# The seals, the sleep and the shut mouths are asked of the grid's view (`RoomGrid.view`).
 	"grid_live": {
 	},
+	# The wall grid is megabytes and is not copied a tick (decided 2026-12-02): a reader reads it
+	# once as its room is set up, after the walls are laid.
 	"grid_walls": {
-		# The mouths of a room, found once as the places are laid (`has_mouths`, `is_mouth`).
-		"res://gameplay/feel/mouth_looks.gd": 4,
-		# A place's floor on the map, drawn once a place (`cell_at`, `is_hole`).
-		"res://gameplay/feel/party_map_view.gd": 2,
-		# The floor marks' walls, once a room (`wall_image`).
-		"res://gameplay/feel/spectacle.gd": 1,
-		# Where the void's edge shows (`cell_at`), asked for the motes given off each frame.
-		"res://gameplay/feel/void_edges.gd": 1,
+		ViewReads.SETUP: {
+			# The mouths of a biome, found once after its places are laid (`has_mouths`, `is_mouth`).
+			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 2, "_row_is_mouth": 1},
+			# A place's floor on the map, drawn once a place after a laying (`cell_at`, `is_hole`).
+			"res://gameplay/feel/party_map_view.gd": {"floor_of": 2},
+			# The floor marks' walls, once a room (`wall_image`).
+			"res://gameplay/feel/spectacle.gd": {"_fit_marks": 1},
+		},
+		ViewReads.OTHER: {
+			# Where the void's edge shows, asked for each mote the void gives off, every frame
+			# (`cell_at`: is there a room wall here that is no mouth). The answer changes only when
+			# a room or a piece is laid or a lip cut (ROOM_CELL off a mouth, MOUTH_CELL: a door
+			# shutting writes mouth cells only), but it is read from
+			# the wall grid's byte, whose low bits the solid shots' counts write each tick. It
+			# needs the walls' marks apart from the counts (a grid only a laying writes), which is
+			# a copy of the walls, not built here (perf plan T4-10g, list (d)).
+			"res://gameplay/feel/void_edges.gd": {"shows": 1},
+		},
 	},
 	# The places: how many, their rectangles, the place of a point and the squares (PLACES). Laid as
 	# a biome is built and fixed in a fight; `whole_places` is worked out at the tick's end
-	# (`RoomGrid.hand_view`) where it is due, so the frame that asks writes nothing.
+	# (`RoomGrid.hand_view`) where it is due, so the frame that asks writes nothing. They may stay
+	# direct on the rule that places are laid only when no frame draws (decided 2026-12-02; perf
+	# plan, "For T4-11").
 	"grid_places": {
-		"res://gameplay/feel/air_motes.gd": 1,
-		"res://gameplay/feel/feel.gd": 1,
-		"res://gameplay/feel/foe_markers.gd": 3,
-		"res://gameplay/feel/kind_air.gd": 2,
-		"res://gameplay/feel/marks.gd": 8,
-		"res://gameplay/feel/mote_regions.gd": 10,
-		"res://gameplay/feel/mouth_looks.gd": 3,
-		"res://gameplay/feel/mouth_symbols.gd": 4,
-		"res://gameplay/feel/party_map_view.gd": 4,
-		"res://gameplay/feel/room_hearing.gd": 5,
-		"res://gameplay/feel/room_tints.gd": 2,
-		"res://gameplay/feel/spectacle.gd": 1,
-		"res://gameplay/feel/unseen_dark.gd": 2,
-		"res://gameplay/feel/unseen_rooms.gd": 2,
-		"res://gameplay/feel/void_backdrop.gd": 1,
-		"res://core/projectiles/draw_regions.gd": 10,
+		ViewReads.PLACES: {
+			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
+			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
+			"res://gameplay/feel/foe_markers.gd": {ViewReads.ANY: 3},
+			"res://gameplay/feel/kind_air.gd": {ViewReads.ANY: 2},
+			"res://gameplay/feel/marks.gd": {ViewReads.ANY: 8},
+			"res://gameplay/feel/mote_regions.gd": {ViewReads.ANY: 10},
+			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 3},
+			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 4},
+			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
+			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
+			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},
+			"res://gameplay/feel/spectacle.gd": {ViewReads.ANY: 1},
+			"res://gameplay/feel/unseen_dark.gd": {ViewReads.ANY: 2},
+			"res://gameplay/feel/unseen_rooms.gd": {ViewReads.ANY: 2},
+			"res://gameplay/feel/void_backdrop.gd": {ViewReads.ANY: 1},
+			"res://core/projectiles/draw_regions.gd": {ViewReads.ANY: 10},
+		},
 	},
 	"shots": {
-		# A moment's `anchor_of` (a cue's or an ended carrier's caster, as its event is sent).
-		"res://gameplay/feel/feel_cues.gd": 1,
-		# Moments, each read as its event is sent (`_told`, `_impact_moment`, `_expired_moment`,
-		# `_deflected_moment`, `_blocked_moment`, `_death_moment`: the tick's hit table's `told`, the
-		# `impact_*` of the hit being told, and the shot's own numbers).
-		"res://gameplay/feel/feel_hits.gd": 22,
-		# A moment: `_reaction_moment` (the shot's tag and look).
-		"res://gameplay/feel/feel_statuses.gd": 2,
-		# A moment (`_wall_moment`: `sim_time`).
-		"res://gameplay/feel/spectacle.gd": 1,
+		ViewReads.MOMENT: {
+			# The moments' helper `anchor_of` (a cue's or an ended carrier's caster, as its event is
+			# sent).
+			"res://gameplay/feel/feel_cues.gd": {"anchor_of": 1},
+			# Each read as its event is sent: the tick's hit table's `told` (the moments' helper
+			# `_told`), the `impact_*` of the hit being told, and the shot's own numbers.
+			"res://gameplay/feel/feel_hits.gd": {"_told": 1, "_impact_moment": 4, "_expired_moment": 6, "_deflected_moment": 1, "_blocked_moment": 4, "_death_moment": 6},
+			# The shot's tag and look.
+			"res://gameplay/feel/feel_statuses.gd": {"_reaction_moment": 2},
+			# `sim_time`.
+			"res://gameplay/feel/spectacle.gd": {"_wall_moment": 1},
+		},
 	},
 	# The frame writes the manager nowhere: its switches of the drawing are the view's own
 	# (`ShotView`: `spark_motes`, `light_rows_wanted`, `texture`, `watch_body`).
@@ -128,22 +164,27 @@ const BUDGETS: Dictionary[String, Dictionary] = {
 ## `gameplay` but Feel's is simulation; `test_no_step_reads_what_a_view_shows`), and the reads of a node's
 ## `visible` left in their scripts outside the frame's, by file: none.
 const SIM_FOLDERS: Array[String] = ["res://core/actors", "res://core/projectiles", "res://core/spells", "res://core/sim", "res://gameplay"]
-const SHOWN_READS: Dictionary[String, int] = {
+const SHOWN_READS: Dictionary[String, Dictionary] = {
 }
+## The types a holder is cast to in place (`(x as RoomGrid).cell_at`).
+const CASTS: Dictionary[String, String] = {"combat": "CombatScript", "grid": "RoomGrid", "shots": "ProjectileManagerScript|ProjectilesScript"}
 ## What each kind is called in a failure, and the way to read instead.
 const WORDS: Dictionary[String, Array] = {
 	"combat": ["asks Combat itself", "ask its view, `Combat.view` (gameplay/combat/combat_view.gd; perf plan T4-10f)"],
 	"grid_live": ["asks the room grid's live answers", "ask its view, `RoomGrid.view` (core/projectiles/room_grid_view.gd; perf plan T4-10f)"],
-	"grid_walls": ["reads the room grid's walls", "left for T4-10g (the wall grid is not copied a tick; perf plan T4-10f)"],
-	"grid_places": ["asks the room grid's places", "left for T4-10g (fixed in a fight; perf plan T4-10f)"],
+	"grid_walls": ["reads the room grid's walls", "read them once as the room is set up (a set-up allowance), or ask `RoomGrid.view` for what a tick changes: the wall grid is not copied a tick (perf plan T4-10g)"],
+	"grid_places": ["asks the room grid's places", "name it under ALLOWED[\"grid_places\"] (the places are fixed content: perf plan T4-10g)"],
 	"shots": ["asks the projectile manager itself", "ask its view, `shot_view` (core/projectiles/shot_view.gd; perf plan T4-10f)"],
-	"writes": ["writes the projectile manager", "left for T4-10g (a look's switch is this machine's, never a command; perf plan T4-10f)"],
+	"writes": ["writes the projectile manager", "set the view's own switch, `shot_view` (a look's switch is this machine's, never a command; perf plan T4-10f)"],
 	"areas": ["names an area of the simulation", "hear its events (`ViewLater`), or give it a view (perf plan T4-10)"],
 }
 
 var _combat: PackedStringArray = PackedStringArray()
 var _grid: PackedStringArray = PackedStringArray()
 var _manager: PackedStringArray = PackedStringArray()
+## Every member of the manager's, and its `VIEW` list (the drawing's own).
+var _manager_all: PackedStringArray = PackedStringArray()
+var _manager_view: PackedStringArray = PackedStringArray()
 
 
 func before_each() -> void:
@@ -151,29 +192,143 @@ func before_each() -> void:
 	_combat = ViewReads.api_of(COMBAT, ["view", "has_method"])
 	_grid = ViewReads.api_of(GRID, ["view"])
 	_manager = ViewReads.api_of(MANAGER, MANAGER_OPEN)
+	_manager_all = ViewReads.api_of(MANAGER)
+	_manager_view = PackedStringArray()
+	var listed: RegExMatch = RegEx.create_from_string("(?m)^const VIEW: Array\\[StringName\\] = \\[(.*)\\]").search(FileAccess.get_file_as_string(MANAGER))
+	if listed != null:
+		for hit in RegEx.create_from_string("&\"([A-Za-z_0-9]+)\"").search_all(listed.get_string(1)):
+			_manager_view.append(hit.get_string(1))
 
 
 func test_the_views_ask_the_simulations_views() -> void:
 	check(_combat.has("status_left") and _combat.has("health_of") and not _combat.has("view"), "Combat's own questions are read from %s" % COMBAT)
 	check(_grid.has("is_sealed") and _grid.has("cell_at") and _grid.has("place_at") and not _grid.has("view"), "the grid's own questions are read from %s" % GRID)
 	check(_manager.has("get_shield_of") and _manager.has("tail_births_cap") and not _manager.has("spark_motes") and not _manager.has("shot_view"), "the manager's own questions are read from %s" % MANAGER)
-	var counts: Dictionary[String, Dictionary] = {}
-	var found: Dictionary[String, Dictionary] = {}
-	for kind: String in BUDGETS:
-		counts[kind] = {} as Dictionary[String, int]
-		found[kind] = {} as Dictionary[String, PackedStringArray]
+	check(_manager_view.has("tail_births_cap") and _manager_view.has("drawn") and not _manager_view.has("_pos"), "the drawing's own members are read from the manager's VIEW list")
+	var reads: Dictionary[String, Array] = {}
+	for kind: String in ALLOWED:
+		reads[kind] = [] as Array[Array]
 	var frame: Dictionary[String, Array] = ViewReads.frame_scripts(VIEW_SCRIPTS)
 	for path: String in frame:
-		var names: Dictionary[String, String] = _holders(FileAccess.get_file_as_string(path).split("\n"))
-		for row: Array in ViewReads.lines_of(path, frame[path]):
-			var here: Dictionary[String, int] = _asked(row[2] as String, names)
+		_reads_of(path, FileAccess.get_file_as_string(path), frame[path], reads)
+	print("VIEW READS OF THE SIMULATION, by kind:")
+	for kind: String in ALLOWED:
+		ViewReads.hold(self, reads[kind] as Array[Array], ALLOWED[kind], "  %s" % kind, WORDS[kind][0] as String, WORDS[kind][1] as String, "ALLOWED[\"%s\"]" % kind)
+		for problem in ViewReads.moment_problems(ALLOWED[kind], "ALLOWED[\"%s\"]" % kind):
+			check(false, problem)
+
+
+## The reads of the script `text` at `path` (in its functions `only`, or everywhere with none),
+## each a `ViewReads.read`, into `reads` by kind: what each line asks (`_asked`), and, for the
+## drawing's script and the manager's own, what they read of the manager (`_draw_asked`,
+## `_bare_asked`).
+func _reads_of(path: String, text: String, only: Array, reads: Dictionary[String, Array]) -> void:
+	var names: Dictionary[String, String] = _holders(text.split("\n"))
+	for row: Array in ViewReads.lines_of_text(text, only):
+		var here: Dictionary[String, int] = _asked(row[2] as String, names)
+		if path == MANAGER:
+			_add(here, _bare_asked(row[2] as String))
+		for kind: String in here:
+			for n in here[kind]:
+				(reads[kind] as Array).append(ViewReads.read(path, row[0] as int, row[1] as String, (row[2] as String).strip_edges()))
+	if path == DRAW:
+		# Every function of the drawing's: its helpers run in the frame too.
+		for row: Array in ViewReads.lines_of_text(text, []):
+			var here: Dictionary[String, int] = _draw_asked(row[2] as String)
 			for kind: String in here:
-				ViewReads.note(path, row[0] as int, row[1] as String, here[kind], counts[kind], found[kind])
-	var words: PackedStringArray = PackedStringArray()
-	for kind: String in BUDGETS:
-		var left: int = ViewReads.report(self, counts[kind], found[kind], BUDGETS[kind], WORDS[kind][0] as String, WORDS[kind][1] as String, "BUDGETS[\"%s\"]" % kind)
-		words.append("%s %d" % [kind, left])
-	print("VIEW READS OF THE SIMULATION LEFT: %s" % ", ".join(words))
+				for n in here[kind]:
+					(reads[kind] as Array).append(ViewReads.read(path, row[0] as int, row[1] as String, (row[2] as String).strip_edges()))
+
+
+## `more` counted into `into`, by kind.
+func _add(into: Dictionary[String, int], more: Dictionary[String, int]) -> void:
+	for kind: String in more:
+		into[kind] = int(into.get(kind, 0)) + more[kind]
+
+
+## What the line `line` of the drawing's script reads of its manager (`pm.`), by kind: a member
+## that is not the drawing's own (the manager's `VIEW` list) nor a service (DRAW_OPEN) is a shot's
+## state read ("shots"), or written ("writes").
+func _draw_asked(line: String) -> Dictionary[String, int]:
+	var here: Dictionary[String, int] = {}
+	for hit in RegEx.create_from_string("(?<![A-Za-z_0-9])pm\\.([a-z_0-9]+)\\b(?:\\[[^\\]]*\\])?(\\s*[-+*/]?=(?!=))?").search_all(line):
+		var member: String = hit.get_string(1)
+		if not _manager_all.has(member) or _manager_view.has(member) or DRAW_OPEN.has(member):
+			continue
+		var kind: String = "writes" if not hit.get_string(2).is_empty() else "shots"
+		here[kind] = int(here.get(kind, 0)) + 1
+	return here
+
+
+## What the line `line` of the manager's own frame's functions reads of the manager by a bare
+## name: a member that is not the drawing's own (its `VIEW` list) nor MANAGER_FRAME_OPEN.
+func _bare_asked(line: String) -> Dictionary[String, int]:
+	var here: Dictionary[String, int] = {}
+	var code: String = line.get_slice("#", 0)
+	for hit in RegEx.create_from_string("(?<![A-Za-z_0-9.\"])([a-z_][a-z_0-9]*)\\b").search_all(code):
+		var member: String = hit.get_string(1)
+		if _manager_all.has(member) and not _manager_view.has(member) and not MANAGER_FRAME_OPEN.has(member):
+			here["shots"] = int(here.get("shots", 0)) + 1
+	return here
+
+
+## The mutation check: a scratch frame read of each kind is caught, each a failure with its file,
+## its line and the view to ask, and the views' own way passes.
+func test_a_scratch_frame_read_of_each_kind_is_caught() -> void:
+	var text: String = "\n".join([
+		"extends Node2D",
+		"func _process(_delta: float) -> void:",
+		"\tvar left: float = combat.status_left(enemy, id)",
+		"\tvar shown: StringName = _status_of(enemy, feel.combat)",
+		"\tif grid.is_sealed(place):",
+		"\t\tvar cell: int = grid.cell_at(at)",
+		"\tvar place: int = grid.place_at(at)",
+		"\tvar charges: int = projectiles.get_shield_of(slot)",
+		"\tprojectiles.tail_births_cap = 0",
+		"\tprojectiles.merged_turns[slot] = 0",
+		"\tvar room: int = Flow.current_room()",
+		"\tvar m = feel.projectiles",
+		"\tvar at: Vector2 = m.get_position_of(slot)",
+		"\tvar hole: bool = (found as RoomGrid).is_hole(at)",
+		"\tvar unread: Variant = feel.combat.call(NAME, enemy)",
+		"func fine() -> void:",
+		"\tvar seen: CombatView = CombatView.of(feel.combat)",
+		"\tvar sealed: bool = grid.view.is_sealed(place)",
+		"\tvar charges: int = projectiles.shot_view.get_shield_of(slot)",
+		"\tkind_air.lay(grid)",
+	])
+	var kinds: Array[String] = ["combat", "combat", "grid_live", "grid_walls", "grid_places", "shots", "writes", "writes", "areas", "shots", "grid_walls", "combat"]
+	var lines: Array[int] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15]
+	var reads: Dictionary[String, Array] = {}
+	for kind: String in ALLOWED:
+		reads[kind] = [] as Array[Array]
+	_reads_of("res://gameplay/feel/scratch.gd", text, [], reads)
+	var got: Dictionary[int, String] = {}
+	var total: int = 0
+	for kind: String in reads:
+		for found: Array in reads[kind]:
+			got[found[1] as int] = kind
+			total += 1
+		var problems: PackedStringArray = ViewReads.problems(reads[kind] as Array[Array], {}, WORDS[kind][0] as String, WORDS[kind][1] as String)
+		check_equal(problems.size(), (reads[kind] as Array).size(), "each %s read is a failure: no allowance names it" % kind)
+		for problem in problems:
+			check(problem.contains("scratch.gd:") and problem.contains("plain frame read") and problem.contains(WORDS[kind][1] as String), "the failure names the file, the line and the fix: %s" % problem)
+	check_equal(total, lines.size(), "each scratch read is found once, and the views' own way is none (%s)" % [reads])
+	for at in lines.size():
+		check_equal(got.get(lines[at], ""), kinds[at], "line %d is a read of kind %s" % [lines[at], kinds[at]])
+	check_equal(_asked("	var unread: Variant = projectiles.call(&NAME, slot)", {}), {"shots": 1}, "a member named by a StringName the scan cannot read is counted")
+	# An allowance for a whole file (the places) takes its reads wherever they are, to its count.
+	var places: Array[Array] = reads["grid_places"]
+	var whole: Dictionary = {ViewReads.PLACES: {"res://gameplay/feel/scratch.gd": {ViewReads.ANY: 1}}}
+	check(ViewReads.problems(places, whole, "asks", "fix").is_empty(), "a file's allowance for any function takes its read")
+	places.append(ViewReads.read("res://gameplay/feel/scratch.gd", 20, "other", "grid.places()"))
+	check(ViewReads.problems(places, whole, "asks", "fix")[0].contains("over the 1"), "and one more, in any function, is over it")
+	# The drawing's reads of its manager, and the manager's own by a bare name.
+	check_equal(_draw_asked("	var at: Vector2 = pm._pos[slot]"), {"shots": 1}, "the drawing reading a shot's state off its manager is a read")
+	check_equal(_draw_asked("	pm._life[slot] = 0.0"), {"writes": 1}, "and writing it a write")
+	check_equal(_draw_asked("	pm.drawn = shots_out + pm.spark_birth_count + int(pm._kernel != null)"), {}, "the drawing's own members (the manager's VIEW list) and its services are none")
+	check_equal(_bare_asked("	var at: Vector2 = _pos[slot] # of _vel"), {"shots": 1}, "the manager's frame naming a shot's state by its bare name is a read")
+	check_equal(_bare_asked("	_job_draw.update_draw(fraction)"), {}, "handing the frame to the drawing is none")
 
 
 ## A view shows and hides nodes by their own `visible` (a body where nobody has seen yet,
@@ -182,8 +337,7 @@ func test_the_views_ask_the_simulations_views() -> void:
 ## simulation's folders reads `visible`, `is_visible()` or `is_visible_in_tree()`.
 func test_no_step_reads_what_a_view_shows() -> void:
 	var frame: Dictionary[String, Array] = ViewReads.frame_scripts()
-	var counts: Dictionary[String, int] = {}
-	var found: Dictionary[String, PackedStringArray] = {}
+	var reads: Array[Array] = []
 	for folder in SIM_FOLDERS:
 		for path in ViewReads.scripts(folder):
 			if frame.has(path) and (frame[path] as Array).is_empty():
@@ -191,10 +345,10 @@ func test_no_step_reads_what_a_view_shows() -> void:
 			var number: int = 0
 			for line: String in FileAccess.get_file_as_string(path).split("\n"):
 				number += 1
-				var reads: int = _shown_reads(line)
-				if reads > 0:
-					ViewReads.note(path, number, "", reads, counts, found)
-	ViewReads.report(self, counts, found, SHOWN_READS, "reads a node's `visible`", "a step never reads what a view shows or hides: keep what the game needs as state", "SHOWN_READS")
+				for n in _shown_reads(line):
+					reads.append(ViewReads.read(path, number, "", line.strip_edges()))
+	for problem in ViewReads.problems(reads, SHOWN_READS, "reads a node's `visible`", "a step never reads what a view shows or hides: keep what the game needs as state", "SHOWN_READS"):
+		check(false, problem)
 	for line: String in ["	if body.visible:", "	var shown: bool = not node.is_visible_in_tree() or visible", "	return sprite.is_visible() == on"]:
 		check(_shown_reads(line) > 0, "a read: %s" % line.strip_edges())
 	for line: String in ["	body.visible = false", "	visible = amount > 0.0", "	staff.visible = visible_now", "	# hidden while not visible", "	multimesh.visible_instance_count = 0"]:
@@ -277,8 +431,14 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 func _holders(lines: PackedStringArray) -> Dictionary[String, String]:
 	var typed := RegEx.create_from_string("\\b([A-Za-z_0-9]+): (RoomGrid|ProjectileManagerScript|ProjectilesScript|CombatScript)\\b")
 	var from_grid := RegEx.create_from_string("\\b([A-Za-z_0-9]+) := [^#]*\\.grid\\(\\)")
+	var set_from := RegEx.create_from_string("^\\s*(?:var )?([A-Za-z_0-9]+)(?:: [A-Za-z_0-9]+)? :?= (?:[a-z_]+\\.)?(_?combat|_?grid|_?room_grid|_?projectiles)(?: as [A-Za-z]+)?\\s*$")
+	var usual := RegEx.create_from_string("^(?:_?combat|_?grid|_?room_grid|_?projectiles)$")
 	var names: Dictionary[String, String] = {}
 	for line in lines:
+		var alias: RegExMatch = set_from.search(line)
+		if alias != null and usual.search(alias.get_string(1)) == null:
+			var from: String = alias.get_string(2).trim_prefix("_")
+			names[alias.get_string(1)] = "combat" if from == "combat" else ("shots" if from == "projectiles" else "grid")
 		for hit in from_grid.search_all(line):
 			names[hit.get_string(1)] = "grid"
 		for hit in typed.search_all(line):
@@ -294,8 +454,13 @@ func _asked(line: String, names: Dictionary[String, String]) -> Dictionary[Strin
 		who[names[name]] += "|" + name
 	var here: Dictionary[String, int] = {}
 	for holder: String in who:
-		var asks: Array[RegExMatch] = RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.([a-z_0-9]+)\\b(\\s*[-+*/]?=(?!=))?" % who[holder]).search_all(line)
+		var asks: Array[RegExMatch] = RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.([a-z_0-9]+)\\b(?:\\[[^\\]]*\\])?(\\s*[-+*/]?=(?!=))?" % who[holder]).search_all(line)
 		asks.append_array(RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.(?:call|get)\\(&?\"([a-z_0-9]+)\"" % who[holder]).search_all(line))
+		for hit in RegEx.create_from_string("(?<![A-Za-z_0-9])(?:%s)\\.(?:call|get)\\(\\s*(?:&(?!\")|[^\"&)\\s])" % who[holder]).search_all(line):
+			# Named by a name the scan cannot read: counted as the holder's.
+			var unread: String = "grid_walls" if holder == "grid" else holder
+			here[unread] = int(here.get(unread, 0)) + 1
+		asks.append_array(RegEx.create_from_string("as (?:%s)\\)\\.([a-z_0-9]+)\\b(\\s*[-+*/]?=(?!=))?" % CASTS[holder]).search_all(line))
 		for hit in asks:
 			var member: String = hit.get_string(1)
 			var kind: String = ""
@@ -310,6 +475,11 @@ func _asked(line: String, names: Dictionary[String, String]) -> Dictionary[Strin
 						kind = "writes" if WRITERS.has(member) or (hit.get_group_count() > 1 and not hit.get_string(2).is_empty()) else "shots"
 			if not kind.is_empty():
 				here[kind] = int(here.get(kind, 0)) + 1
+	# Combat handed on whole to a function (but to its view's `of`): what is asked of it there is
+	# asked under a name with no type.
+	for hit in RegEx.create_from_string("([A-Za-z_0-9.]*)\\((?:[^()]*,)?\\s*(?:[a-z_]+\\.)?(?:%s)\\s*[,)]" % who["combat"]).search_all(line):
+		if not hit.get_string(1).ends_with("View.of") and not hit.get_string(1).ends_with("seen_of") and not hit.get_string(1).is_empty():
+			here["combat"] = int(here.get("combat", 0)) + 1
 	var areas: int = RegEx.create_from_string("(?<![A-Za-z_0-9.])(?:%s)\\.[a-z_]|/root/(?:%s)\\b" % ["|".join(AREAS), "|".join(AREAS)]).search_all(line).size()
 	if areas > 0:
 		here["areas"] = areas

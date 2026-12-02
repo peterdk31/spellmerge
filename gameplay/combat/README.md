@@ -26,6 +26,8 @@ Damage pipeline, hit and hurt boxes, knockback, status effects, and applying ele
 
 ### Statuses
 
+**The views ask Combat's view** (perf plan T4-10f): `Combat.view` (`CombatView`, `combat_view.gd`) answers `status_left`, `has_status` and `health_of` for the drawn frame (Feel's poll of the shown statuses, the dummy's look), never Combat. Attached (today) it asks Combat as it is asked; detached (`detach_view`, for a tick on a thread of its own; nothing in the game detaches yet) it holds a copy of the statuses' seconds, the plain bodies' health and the rows by node, filled by `hand_view` at each tick's end (`SimArea.hands_views`), at a run's start and after a snapshot restored; a kit body's health is its view row's (`Actor.seen`). A moment (`ViewLater.hear_at`) and the simulation ask Combat. `tests/gameplay/combat/test_combat_view.gd`; the guard is `tests/core/test_view_reads_sim.gd`.
+
 burn, chill, gust, hex, static, soak (three chills make `freeze`); `pace` is 0 when frozen. **Every status is a row of one table:** two packed arrays, `_status_left` and `_status_power`, `STATUS_COUNT` entries a body at `row * STATUS_COUNT + ST_*`; apply, extend, spread, remove, count down, carry and clear are written once. A new plain status: its `StringName`, `ST_*`, entries in `STATUSES` and `STATUS_AT`, its row in each table (`STATUS_APPLIED`, `STATUS_STRENGTH_PER_POWER`), what it does in `_hit`/`_apply_spell`, and its name in `REACTING_STATUSES` and the validator's `KNOWN_STATUSES`.
 
 ### Reactions

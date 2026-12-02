@@ -107,7 +107,7 @@ func status_text() -> String:
 	var words: PackedStringArray = PackedStringArray()
 	if actor.combat != null:
 		for status: StringName in STATUSES:
-			if actor.combat.has_status(actor, status):
+			if actor.combat.view.has_status(actor, status):
 				words.append(String(status).capitalize())
 	if _reaction_left > 0.0:
 		words.append(_reaction + "!")
@@ -123,7 +123,7 @@ func _show() -> void:
 func _take_health() -> void:
 	if actor.combat == null:
 		return
-	var health: float = actor.combat.health_of(actor)
+	var health: float = actor.combat.view.health_of(actor)
 	if health < 0.0:
 		return
 	var taken: float = _health - health if _health >= 0.0 else 0.0

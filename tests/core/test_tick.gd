@@ -523,9 +523,13 @@ func test_every_simulation_autoload_joins_the_tick_and_starts_each_run_fresh_or_
 		check(state.has(String(name)), "%s is part of the state hash (Tick.state_areas)" % name)
 		for step in joined.step_list:
 			check(TickScript.STEPS.has(step.key) and step.key != TickScript.BODIES, "%s's step %s is one of Tick.STEPS" % [name, step.key])
-	# The projectile manager hands its hit rows to the view's table at each tick's end (T4-10b).
+	# The projectile manager hands its hit rows to the view's table at each tick's end (T4-10b),
+	# and its room grid's live answers (T4-10f): `hand_views` does both.
 	var shots: SimArea = game.area(&"Projectiles")
-	check(shots != null and shots.hand_views == Callable(shots.node, &"hand_hits"), "the projectile manager hands the views its hit rows (`hands_views(hand_hits)`)")
+	check(shots != null and shots.hand_views == Callable(shots.node, &"hand_views"), "the projectile manager hands the views its hit rows and its grid's view (`hands_views(hand_views)`)")
+	# Combat hands the views its view at each tick's end (T4-10f).
+	var hurt: SimArea = game.area(&"Combat")
+	check(hurt != null and hurt.hand_views == Callable(hurt.node, &"hand_view"), "Combat hands the views its view (`hands_views(hand_view)`)")
 	# The spell runtime hands the views its view at each tick's end (T4-10e).
 	var cast: SimArea = game.area(&"Spells")
 	check(cast != null and cast.hand_views == Callable(cast.node, &"hand_views"), "the spell runtime hands the views its view (`hands_views(hand_views)`)")

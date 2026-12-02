@@ -179,7 +179,8 @@ func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, d
 	_shown_beam_shader[slot] = _carrier_card_shader_of(carrier_card, Carrier.LOOK_BEAM, BEAM_SHADER)
 	var colour: Color = Color.WHITE
 	if feel.projectiles != null:
-		colour = feel.projectiles.tint_of(caster)
+		# The caster's ramp is the actor table's view's (`ProjectileManager.tint_of` asks the table).
+		colour = ProjectileManagerScript.ramp_tint(feel._ramp_of(caster))
 	_shown_beam_body[slot] = colour
 	_shown_beam_ramp[slot] = _beam_ramp(ramp)
 	_shown_beam_look[slot] = look

@@ -48,8 +48,9 @@ const BEAT_TIME: float = 0.2
 ## How fast a landing ring moves to where its jump goes once that is known (pixels a second).
 const RING_SPEED: float = 720.0
 
-## The spell runtime (`Spells`), read only: asked as a lane starts what its cast's carrier reaches
-## (by its spell tag), and each frame where its landing ring goes (`carrier_landing`).
+## The spell runtime (`Spells`), read only: asked as a lane starts how wide its caster's body
+## strikes (`carrier_pass`), and each frame where its landing ring goes (`carrier_landing`). What
+## the lane asks of the spell alone (its reach, its radius) is asked of the runtime's view (`_seen`).
 var spells: Node = null
 ## What answers the staffs' numbers each frame (a wind-up, its seconds left, a caster's aim): the
 ## runtime's view (`SpellsView.seen_of`), taken as a lane starts and each step (`play`, `step`: the
@@ -109,9 +110,9 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_seen = SpellsView.seen_of(spells)
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
 	var wide: float = float(spells.call("carrier_pass", tag, caster))
-	var length: float = float(spells.call("carrier_reach", tag)) * maxf(reach, 0.0)
+	var length: float = float(_seen.call("carrier_reach", tag)) * maxf(reach, 0.0)
 	if wide > 0.0:
-		length = (float(spells.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
+		length = (float(_seen.call("carrier_pass_length", tag)) + wide) * maxf(reach, 0.0)
 	# A move that strikes where it lands shows a ring there, whatever its reach along the aim.
 	if not landing.is_finite():
 		landing = spells.call("carrier_landing", tag, caster)
@@ -142,8 +143,8 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 		return
 	var sprite: Sprite2D = _sprites[at]
 	var run: float = length - START
-	var radius: float = float(spells.call("carrier_radius", tag))
-	var lane: float = float(spells.call("carrier_lane", tag))
+	var radius: float = float(_seen.call("carrier_radius", tag))
+	var lane: float = float(_seen.call("carrier_lane", tag))
 	var near: float = minf(radius + LANE_MARGIN * 0.5, NEAR_MOST)
 	# Only a cone widens (its lane wider than its hit radius); any other lane is as wide all along.
 	var far: float = maxf(lane + LANE_MARGIN * 0.5, near) if lane > radius else near

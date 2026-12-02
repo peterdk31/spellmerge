@@ -169,7 +169,7 @@ func test_attached_a_row_answers_as_its_body_at_once() -> void:
 	check_equal(seen.aim, body.aim, "its aim is the body's")
 	check_equal(seen.max_health, 50.0, "its health's most")
 	check_equal(seen.muzzle_position(), body.muzzle_position(), "the staff's tip")
-	check(seen.has_mover and not seen.has_phases, "what it is made of")
+	check(seen.has_mover and seen.has_health and not seen.has_phases, "what it is made of")
 	var before: Array = _answers(seen)
 	_change(body, null)
 	var after: Array = _answers(seen)

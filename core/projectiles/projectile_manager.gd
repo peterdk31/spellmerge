@@ -1521,7 +1521,7 @@ func is_native() -> bool:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_hits)
+	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views)
 	if events == null:
 		events = get_node_or_null("/root/Events") as EventsScript
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
@@ -3865,6 +3865,14 @@ func _send_hit(caster: int, node: Variant, at: Vector2, heading: Vector2, tag: i
 	_send_hit_row(row)
 	_event_slot = -1
 	impact_count = 1
+
+
+## A tick's end (`SimArea.hands_views`): what the views read of the manager is handed over, the hit
+## table's rows (`hand_hits`) and the room grid's live answers (`RoomGrid.hand_view`, perf plan
+## T4-10f).
+func hand_views() -> void:
+	hand_hits()
+	_room_grid.hand_view()
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

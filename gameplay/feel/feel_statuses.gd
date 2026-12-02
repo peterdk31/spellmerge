@@ -157,7 +157,7 @@ func _status_moment(args: Array) -> Array:
 	var target: Node = args[1] as Node
 	if target == null or not is_instance_valid(target) or feel.combat == null:
 		return [&""]
-	return [_status_of(target)]
+	return [_status_of(target, feel.combat)]
 
 
 ## Read the statuses now and then; end the flash of a status that ended.
@@ -170,7 +170,7 @@ func _step_statuses(real_delta: float) -> void:
 		if keep:
 			if _status_age[at] >= _status_next_poll[at]:
 				_status_next_poll[at] = _status_age[at] + FeelScript.STATUS_POLL
-				var shown: StringName = _status_of(enemy)
+				var shown: StringName = _status_of(enemy, _combat_seen())
 				if shown != _status_shown[at]:
 					_status_shown[at] = shown
 					_end_status_effect(at)
@@ -193,12 +193,22 @@ func _step_statuses(real_delta: float) -> void:
 		at -= 1
 
 
-## The status to show on `enemy` (the first of `status_order` it has), or empty for none.
-func _status_of(enemy: Node) -> StringName:
-	if not is_instance_valid(enemy):
+## What answers `status_left` in a frame: Combat's view (its member `view`,
+## gameplay/combat/combat_view.gd: Combat's rows today, a copy handed over at the tick's end for a
+## tick on a thread of its own, perf plan T4-10f), else what Feel holds itself (a test's stand-in,
+## which answers by the same name); null for none. By name: Feel names no other area.
+func _combat_seen() -> Object:
+	var view: Variant = feel.combat.get(&"view") if feel.combat != null else null
+	return view as Object if view is Object else feel.combat
+
+
+## The status to show on `enemy` (the first of `status_order` it has), or empty for none, asked of
+## `seen`: Combat itself in a moment (the tick's steps), its view in a frame (`_combat_seen`).
+func _status_of(enemy: Node, seen: Object) -> StringName:
+	if not is_instance_valid(enemy) or seen == null:
 		return &""
 	for id in feel.preset.status_order:
-		if (feel.combat.call("status_left", enemy, id) as float) > 0.0:
+		if (seen.call("status_left", enemy, id) as float) > 0.0:
 			return id
 	return &""
 

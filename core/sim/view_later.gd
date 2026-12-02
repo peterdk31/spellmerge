@@ -152,15 +152,12 @@ func relay(...args: Array) -> void:
 		listener.callv(args)
 		return
 	for at in args.size():
-		var value: Variant = args[at]
-		if value is Array:
-			args[at] = (value as Array).duplicate()
-		elif value is Dictionary:
-			args[at] = (value as Dictionary).duplicate()
-		elif typeof(value) >= TYPE_PACKED_BYTE_ARRAY and typeof(value) <= TYPE_PACKED_VECTOR4_ARRAY:
-			# A packed array is shared too (a sender may clear its own after sending: Cover's
-			# `cover_changed`).
-			args[at] = value.duplicate()
+		# A Dictionary, an Array and every packed array are shared (a sender may clear its own after
+		# sending: Cover's `cover_changed`); they are the types from TYPE_DICTIONARY to the last
+		# packed one, so one test tells them from the plain values most events send.
+		var type: int = typeof(args[at])
+		if type >= TYPE_DICTIONARY and type <= TYPE_PACKED_VECTOR4_ARRAY:
+			args[at] = args[at].duplicate()
 	_calls.append(listener)
 	_args.append(args)
 	kept_total += 1

@@ -748,6 +748,74 @@ func test_the_kernel_opens_a_spared_spells_hit_as_the_gdscript() -> void:
 	check_equal([batch._charges_used[0], batch._spent[0]], [1, 7.0], "spell 1's hit took a charge, spell 2's damage counted")
 
 
+## Shots at a wall (perf plan T4-11, the hit pass's wall hand-back): the kernel cuts each short at
+## the wall and searches its path that far, whatever the budget, and GDScript hits what it found and
+## ends or bounces the shot, as `_hit_slot` does alone. One row each, a body just before the wall on
+## all but the last: a shot its hit spends (it ends with the pass's spent shots: no wall), a piercing
+## one (its hit, then the wall), a bouncing one (its hit, then `wall_met`), a sticky one (it sticks:
+## no wall), one sparing the body it starts on (`exclude`: the wall alone), one that hits alone
+## (`F_ALONE`: its own merged hit), one the budget passed over the step before (its whole untested
+## path, back to a body behind it), and one with nothing on its way (the wall alone).
+func test_shots_at_a_wall_hit_and_end_like_the_gdscript() -> void:
+	if not _native_loaded():
+		return
+	const ROWS: int = 8
+	var slots: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	for side in 2:
+		var mgr: ManagerScript = _manager(side, 1, 64, ActorSeats.table())
+		mgr.set_walls([Rect2(304.0, 96.0, 16.0, 400.0)] as Array[Rect2])
+		mgr.events.projectile_hit.connect(_on_grow_hit.bind(side))
+		mgr.events.projectile_expired.connect(func(caster: int, position: Vector2, tag: int, shot: int) -> void:
+			_events[side].append("expired %d %s %d %d on wall %s" % [caster, var_to_str(position), tag, shot, mgr.expired_on_wall]))
+		mgr.events.projectile_impact.connect(func(caster: int, target: Node, position: Vector2, way: Vector2) -> void:
+			_events[side].append("impact %d %s %s %s" % [caster, target.name if target != null else &"wall", var_to_str(position), var_to_str(way)]))
+		mgr.wall_met.connect(func(caster: int, position: Vector2, way: Vector2, tag: int, shot: int) -> void:
+			_events[side].append("wall met %d %s %s %d %d" % [caster, var_to_str(position), var_to_str(way), tag, shot]))
+		for row in ROWS:
+			var y: float = 120.0 + 40.0 * float(row)
+			var body: Node2D = null
+			if row < ROWS - 1:
+				# The deferred shot's body stands behind where it starts this step: only its untested path reaches it.
+				body = _add_body(side, "row%d" % row, Vector2(282.0 if row == 6 else 297.0, y), 5.0, ManagerScript.LAYER_ENEMY, EventsScript.NO_PLAYER)
+			var from: Vector2 = Vector2(275.0 if row == 6 else 290.0, y)
+			var slot: int = mgr.spawn(0, from, Vector2(900.0, 0.0), 1.0, 3.0, ManagerScript.LAYER_ENEMY, 2 if row == 1 or row == 2 or row == 6 else 0, 10 + row)
+			slots[side].append(slot)
+			if row == 2:
+				mgr.set_bounce(slot, 1)
+			elif row == 3:
+				mgr.set_sticky(slot, 0.5)
+			elif row == 4:
+				mgr.exclude(slot, body)
+			elif row == 5:
+				mgr._flags[slot] |= ManagerScript.F_ALONE
+		# The first step under a budget of nothing: every shot but the far one is at the wall and tested
+		# all the same; the far one flies on untested (`_defer`) and meets the wall the step after.
+		mgr.work_per_step = 1
+	check_equal(slots[1], slots[0], "the same slots")
+	var said: Array = []
+	for step in 3:
+		for side in 2:
+			_events[side].clear()
+			_mgrs[side].work_per_step = 1 if step == 0 else ManagerScript.WORK_PER_STEP
+			_mgrs[side].step(DT)
+		check_equal(_events[1], _events[0], "step %d: the same events in the same order" % step)
+		_compare_arrays(step)
+		if step == 0:
+			check((_mgrs[0]._flags[slots[0][6]] & ManagerScript.F_DEFERRED) != 0, "the budget passed over the far shot")
+			check(not "row6" in "\n".join(_events[0]), "which hit nothing yet")
+		said.append_array(_events[0])
+	check(_differences == 0, "the two sides stayed alike")
+	var text: String = "\n".join(said)
+	for row in ROWS - 1:
+		if row != 4:
+			check("hit 0 row%d " % row in text, "row %d's shot hit the body before the wall" % row)
+	check(not "hit 0 row4 " in text, "the shot sparing its body did not hit it")
+	check(said.filter(func(e: String) -> bool: return e.begins_with("wall met")).size() == 1, "one shot bounced off the wall")
+	var ended: Array = said.filter(func(e: String) -> bool: return e.begins_with("expired") and e.ends_with("on wall true"))
+	check(ended.size() >= 3, "the piercing, the sparing and the lone-path shots ended on the wall (%d)" % ended.size())
+	check(_mgrs[0]._alive[slots[0][3]] != 0 and (_mgrs[0]._flags[slots[0][3]] & ManagerScript.F_STUCK) != 0, "the sticky shot stuck to its body and met no wall")
+
+
 func _on_grow_hit(caster: int, target: Node, position: Vector2, tag: int, shot: int, side: int) -> void:
 	_events[side].append("hit %d %s %s %d %d x%d" % [caster, (target as Node).name, var_to_str(position), tag, shot, _mgrs[side].impact_count])
 

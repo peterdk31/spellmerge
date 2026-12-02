@@ -8,13 +8,15 @@ extends Object
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## What the native hit pass's hand-back says (`ShotKernel.hits`: the shot's n shifted up by
-## KERNEL_YIELD_BITS, plus one of these): the whole shot is GDScript's, its hits found are, or only
-## Combat's answers for its hits' new entries are (hit batch A5). The kernel checks its copies
-## (`native_constants`).
+## KERNEL_YIELD_BITS, plus one of these): the whole shot is GDScript's, its hits found are, only
+## Combat's answers for its hits' new entries are (hit batch A5), or, for a shot that met a wall
+## (cut short there and its path searched by the kernel), its hits found and the wall's end are
+## (`_hit_walled`). The kernel checks its copies (`native_constants`).
 const KERNEL_YIELD_BITS: int = 2
 const KERNEL_YIELD_MASK: int = (1 << KERNEL_YIELD_BITS) - 1
 const KERNEL_YIELD_FOUND: int = 1
 const KERNEL_YIELD_ASK: int = 2
+const KERNEL_YIELD_WALL: int = 3
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
@@ -89,7 +91,8 @@ func link(manager: Manager) -> void:
 ## Pass 3: every shot in turn (from `_resume`, see WORK_PER_STEP): its end if a pass marked one,
 ## then the bounds, the walls on its path and its hits (`_hit_slot`). The native kernel walks the
 ## shots that need nothing of GDScript (no end, no wall, no hit) and hands back each one that does,
-## in turn, so the events are sent in the same order (a pass with solid shots runs here).
+## in turn, so the events are sent in the same order (a pass with solid shots runs here). Of a shot
+## at a wall it hands back only the events: the cut and the search of its path are the kernel's.
 func _pass_hits(top: int, delta: float) -> void:
 	var _kernel: Object = pm._kernel
 	var _hit_batch: HitBatch = pm._hit_batch
@@ -150,6 +153,8 @@ func _pass_hits_native(top: int, delta: float, limit: Rect2, resume: int) -> int
 			_hit_found(slot)
 		elif kind == KERNEL_YIELD_FOUND:
 			_hit_found(slot)
+		elif kind == KERNEL_YIELD_WALL:
+			_hit_walled(slot)
 		else:
 			_hit_slot(slot, delta, limit)
 		n += 1
@@ -193,13 +198,26 @@ func _ask_kernel_openings(slot: int) -> bool:
 
 
 ## The look of each entry the native hit pass opened (hit batch A4: it keeps no `StringName`),
-## from its shot's slot, before any handler can change the slot.
+## from its shot's slot, before any handler can change the slot: what `HitBatch.set_look` writes of
+## `_carrier_card_of` and `Manager._kind_of`, without a call an entry (about 100 a tick at the
+## desktop's caps; perf plan T4-11). Each local is the batch's own array, not a copy.
 func _look_kernel_entries() -> void:
-	var _hit_batch: HitBatch = pm._hit_batch
-	var batch: HitBatch = _hit_batch
+	var batch: HitBatch = pm._hit_batch
+	var slots: PackedInt32Array = batch.slot
+	var cards: Array[StringName] = batch.card
+	var bodies: PackedInt32Array = batch.body
+	var cores: PackedColorArray = batch.core
+	var looks: PackedInt32Array = batch.look
 	for entry in range(batch.looked, batch.entries):
-		var slot: int = batch.slot[entry]
-		batch.set_look(entry, _carrier_card_of(slot), pm._kind_of(slot), _core[slot], _look[slot])
+		var slot: int = slots[entry]
+		var rune: bool = (_flags[slot] & Manager.F_QUAD) != 0
+		var card: StringName = _carrier_card_ids[slot]
+		if card == &"":
+			card = &"rune" if rune else &"bolt"
+		cards[entry] = card
+		bodies[entry] = Manager.KIND_RUNE if rune else Manager.KIND_BOLT
+		cores[entry] = _core[slot]
+		looks[entry] = _look[slot]
 	batch.kernel_entries_looked(_targets.size())
 
 
@@ -289,10 +307,27 @@ func _hit_slot(slot: int, delta: float, limit: Rect2) -> void:
 	# A shot that stuck to a target this step stays stuck, even at a wall. One that met a
 	# guarding solid shot is turned or stopped by it instead (`_solid_guard`). One its hits spent
 	# meets no wall: it ends with the pass's spent shots.
-	if walled and _alive[slot] != 0 and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0 and not (pm._any_solid and _job_guards._solid_guard(slot)):
+	if walled and _meets_wall(slot):
 		_job_walls._wall_end(slot)
 	elif landed and _alive[slot] != 0 and _seq[slot] == seq_now and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0:
 		pm._expire(slot)
+
+
+## Whether the shot in `slot`, cut short at a wall and its hits done, meets that wall (it ends there
+## or bounces, `_wall_end`): not one that stuck to a target this step, nor one its hits spent, nor
+## one a guarding solid shot turned or stopped (see `_hit_slot`).
+func _meets_wall(slot: int) -> bool:
+	return _alive[slot] != 0 and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0 and not (pm._any_solid and _job_guards._solid_guard(slot))
+
+
+## The rest of the turn of a shot the native hit pass found at a wall: it did what `_hit_slot` does
+## up to the shot's hits (cut it short there, and searched its path that far whatever the budget,
+## `_cand_found` targets), so its hits, what its path left, and the wall are left, as there.
+func _hit_walled(slot: int) -> void:
+	if _layers[slot] != 0 and not _targets.is_empty():
+		_hit_found(slot)
+	if _meets_wall(slot):
+		_job_walls._wall_end(slot)
 
 
 ## A falling shot's step (`set_floor`): cut at its floor line if it reached it (true: it lands),

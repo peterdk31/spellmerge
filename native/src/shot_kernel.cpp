@@ -182,11 +182,15 @@ constexpr int64_t SLOT_SPAN = 512;
 constexpr int64_t STEP_THREADS_FROM = 65536;
 
 // What `hits` hands back to GDScript for the shot it stopped at (its n x 4 plus one of these).
-constexpr int64_t YIELD_WHOLE = 0; // the whole shot: its end, the bounds, a wall
+constexpr int64_t YIELD_WHOLE = 0; // the whole shot: its end, the bounds, a fall
 constexpr int64_t YIELD_FOUND = 1; // its hits (`_cand_*`, `_cand_found` of them), then what it left
 // Only Combat's answers its hits' new entries need (hit batch A5): the hit batch's `ask_target`,
 // `ask_n` of them, asked by GDScript; then `hits` again from the same shot with `merge_first`.
 constexpr int64_t YIELD_ASK = 2;
+// A shot that met a wall, cut short there and its path to the wall searched here (`_cand_*`,
+// `_cand_found` of them, 0 for one that hits nothing): GDScript hits them, then ends or bounces it
+// (`ProjectileHits._hit_walled`).
+constexpr int64_t YIELD_WALL = 3;
 // The bits of the kind below the shot's n (`ProjectileHits.KERNEL_YIELD_BITS`).
 constexpr int64_t YIELD_BITS = 2;
 constexpr int64_t YIELD_SHIFT = int64_t(1) << YIELD_BITS;
@@ -1533,7 +1537,8 @@ const Constant CONSTANTS[] = {
 	{ "THREAT_SPAN_MAX", (double)THREAT_SPAN_MAX },
 	{ "KERNEL_YIELD_BITS", (double)YIELD_BITS },
 	{ "KERNEL_YIELD_FOUND", (double)YIELD_FOUND },
-	{ "KERNEL_YIELD_ASK", (double)YIELD_ASK }
+	{ "KERNEL_YIELD_ASK", (double)YIELD_ASK },
+	{ "KERNEL_YIELD_WALL", (double)YIELD_WALL }
 };
 
 PackedStringArray ShotKernel::check(const Dictionary &constants) const {
@@ -1641,8 +1646,11 @@ void ShotKernel::pass_common(Object *m, int64_t top, double delta) {
 // `_pass_hits` from its `n`-th shot on (slot n + resume, wrapped at `top`): every shot that needs
 // no GDScript is done here (its state set to S_DONE, its hits looked for, what it left forgotten,
 // the hit work charged). The first that needs GDScript stops the walk and is returned as
-// n x 4 + YIELD_WHOLE (GDScript does all of that shot: its end, the bounds, a wall),
-// n x 4 + YIELD_FOUND (it found `_cand_found` targets in `_cand_*`: GDScript hits them) or
+// n x 4 + YIELD_WHOLE (GDScript does all of that shot: its end, the bounds, a fall),
+// n x 4 + YIELD_FOUND (it found `_cand_found` targets in `_cand_*`: GDScript hits them),
+// n x 4 + YIELD_WALL (it met a wall: cut short there and searched as far, as `_hit_slot` does
+// before the wall's end, whatever the budget; GDScript hits the `_cand_found` targets, then ends
+// or bounces it) or
 // n x 4 + YIELD_ASK (its hits wait only for Combat's answers, hit batch A5: GDScript asks for the
 // batch's `ask_target` and calls again from n with `merge_first`, which takes up that shot's hits
 // where they waited). -1 when every shot is done, HANDED_ERROR - n on an error (the manager does
@@ -1705,10 +1713,23 @@ int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, cons
 			h.save(m, 0, starved_before);
 			return n * YIELD_SHIFT + YIELD_WHOLE;
 		}
-		if (h.has_walls && (h.flags[slot] & F_GHOST) == 0 &&
-				h.wall_hit(h.prev[slot], h.pos[slot]) >= 0.0) {
-			h.save(m, 0, starved_before);
-			return n * YIELD_SHIFT + YIELD_WHOLE;
+		if (h.has_walls && (h.flags[slot] & F_GHOST) == 0) {
+			const double cut = h.wall_hit(h.prev[slot], h.pos[slot]);
+			if (cut >= 0.0) {
+				// As `_hit_slot`: cut short at the wall, and tested as far whatever the budget (H2: no
+				// lost damage). Its hits and the wall's end are events: GDScript's.
+				const bool tested = h.layers[slot] != 0 && any_targets;
+				if (tested && !h.targets_loaded) {
+					h.load_targets(m);
+					ERR_FAIL_COND_V(h.cand_target.n < h.target_id.n || h.target_mark.n < h.target_id.n, HANDED_ERROR - n);
+				}
+				h.state[slot] = S_DONE;
+				h.pos[slot] = h.prev[slot].lerp(h.pos[slot], (real_t)cut);
+				const int64_t found = tested ? h.scan(slot) : 0;
+				h.save(m, 0, starved_before);
+				m->set(names->cand_found, found);
+				return n * YIELD_SHIFT + YIELD_WALL;
+			}
 		}
 		h.state[slot] = S_DONE;
 		if (h.layers[slot] != 0 && any_targets) {

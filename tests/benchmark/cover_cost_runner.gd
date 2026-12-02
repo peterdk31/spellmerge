@@ -272,7 +272,7 @@ func _sway() -> void:
 	for i in _stand_ins.size():
 		var body: Actor = _stand_ins[i]
 		if is_instance_valid(body):
-			body.position = _homes[i] + Vector2(off, off * 0.5)
+			Actor.set_place_of(body, _homes[i] + Vector2(off, off * 0.5))
 
 
 func _clear() -> void:

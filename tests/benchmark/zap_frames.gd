@@ -58,7 +58,7 @@ func take() -> void:
 	for i in CROWD:
 		var node := Node2D.new()
 		root.add_child(node)
-		node.global_position = _crowd_at(i, 0)
+		Actor.set_place_of(node, _crowd_at(i, 0))
 		projectiles.call("add_target", node, 6.0, 1)
 		crowd.append(node)
 	var viewport: RID = root.get_viewport_rid()
@@ -85,7 +85,7 @@ func take() -> void:
 		var nodes_at: int = 0
 		for frame in WARM + FRAMES:
 			for i in crowd.size():
-				crowd[i].global_position = _crowd_at(i, frame)
+				Actor.set_place_of(crowd[i], _crowd_at(i, frame))
 			for seat in PLAYERS:
 				var origin: Vector2 = Vector2(120.0, 90.0 + 60.0 * seat)
 				var way: Vector2 = origin.direction_to(CROWD_CENTER + Vector2(0.0, 30.0 * (seat - 1.5)))

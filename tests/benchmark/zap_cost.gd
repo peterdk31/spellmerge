@@ -112,7 +112,7 @@ func _open(registry: Node, shot_cap: int, players: int) -> void:
 	for i in CROWD:
 		var node := Node2D.new()
 		root.add_child(node)
-		node.global_position = _crowd_at(i, 0)
+		Actor.set_place_of(node, _crowd_at(i, 0))
 		_mgr.add_target(node, 6.0, ManagerScript.LAYER_ENEMY)
 		_targets.append(node)
 
@@ -143,7 +143,7 @@ func _run(registry: Node, shot_cap: int, players: int, build: String) -> PackedF
 	if _hash:
 		for n in HASH_STEPS:
 			for i in _targets.size():
-				_targets[i].global_position = _crowd_at(i, n)
+				Actor.set_place_of(_targets[i], _crowd_at(i, n))
 			_cast_all(players)
 			_mgr.step(DT)
 			_spells.step(DT)
@@ -152,7 +152,7 @@ func _run(registry: Node, shot_cap: int, players: int, build: String) -> PackedF
 		return PackedFloat64Array([0.0, float(_zaps_seen)])
 	for n in WARM_UP + MEASURE:
 		for i in _targets.size():
-			_targets[i].global_position = _crowd_at(i, n)
+			Actor.set_place_of(_targets[i], _crowd_at(i, n))
 		_cast_all(players)
 		if n == WARM_UP:
 			zaps_at = _zaps_seen

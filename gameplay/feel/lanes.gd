@@ -7,7 +7,8 @@ extends Node2D
 ## that strikes what its body meets, a dash's pass: `Spells.carrier_pass`, the owner 2026-11-18),
 ## in the cast's tint: its arrowhead grows and
 ## the lane brightens as the wind-up runs out (`telegraph.gdshader`). It ends the step the cast
-## leaves or is cancelled (`Spells.is_winding`), so it always shows a cast that comes. A carrier
+## leaves or is cancelled (`Spells.is_winding`), so it always shows a cast that comes: its ending
+## begins then ("A lane never comes or goes in one frame", below). A carrier
 ## that is not aimed (a nova, an orbit) shows none. A move that strikes only where it sets its
 ## caster down (a leap; `Spells.carrier_landing`) shows a ring on the floor there in place of a
 ## lane, as wide as it will strike (the owner, 2026-11-30: "a ring on the floor where the enemy will
@@ -17,13 +18,27 @@ extends Node2D
 ## `SpellsView.carrier_lands_on_target`) has none to mark while it winds up, and the ring never shows
 ## a false one (the owner, 2026-12-02): the same ring is round its caster's feet then, closing as the
 ## wind-up runs out, and as the cast leaves it runs to the landing by whole pixels, over at least
-## `CHANGE_FRAMES` frames. A ring never goes in one frame (docs/STYLE.md, "Smooth"; the owner,
-## 2026-12-02): when its caster lands, or its cast is cancelled, its caster dies or is freed, or a
-## new cast of the same staff takes its place, it closes where it is, the whole ring smaller by
-## whole pixels each frame onto its middle, over `END_TIME` and at least `END_FRAMES` frames, and
-## only then goes; a ring that closes answers for no caster any more, so the next ring of the same
-## caster (a second hop's) opens beside it. When its caster's AI locks its aim (`beat`,
-## boss plan OB14) the lane flashes for BEAT_TIME, and from then on it no longer turns.
+## `CHANGE_FRAMES` frames. When its caster's AI locks its aim (`beat`, boss plan OB14) the lane
+## flashes for BEAT_TIME, and from then on it no longer turns.
+##
+## A lane never comes or goes in one frame (docs/STYLE.md, "Smooth"; the owner, 2026-12-02), by
+## whole pixels, its own art and no fade:
+## - It opens as its wind-up begins, over `END_TIME` or `OPEN_SHARE` of its wind-up if that is
+##   shorter, and at least `END_FRAMES` frames: a ring (a landing's, and the one round a homing
+##   leap's feet) from its middle out to its width, the ring that closes as the wind-up runs out
+##   inside it all the while; a lane from its caster's end out to its reach, its arrowhead at its
+##   front, still following the aim.
+## - It ends when its cast leaves (a ring: when its caster lands), or its cast is cancelled, its
+##   caster dies or is freed, the runtime is cleared, or a new cast of the same staff takes its
+##   place: over `END_TIME` and at least `END_FRAMES` frames, where it is. A ring closes onto its
+##   middle, the whole ring smaller each frame. A lane's tail runs forward into its arrowhead: it is
+##   the same lane from further along (a cone's edges where they were, its dots too: by `DOT`
+##   pixels), as if what was cast takes it along, and its arrowhead stays where it is to the last.
+##   One that ends while it opens ends from what it had reached.
+## - A lane that ends answers for no caster any more and asks nothing of the runtime, so the next
+##   lane of the same caster and staff (a second hop's ring, a second shot's lane) opens beside it.
+## - Only a new world stops them at once (`clear`: Feel, as a run's first room is entered or the
+##   menu is asked for), since what they marked is gone and nothing covers the picture then.
 ##
 ## It reads the runtime (`Spells`: where the caster holds its staff and aims, the carrier's reach,
 ## whether it still winds up) and keeps nothing the simulation reads. Feel owns one and steps it once
@@ -59,15 +74,22 @@ const RING_SPEED: float = 720.0
 ## The fewest frames a ring round its caster's feet takes to its landing as the cast leaves
 ## (docs/STYLE.md, "Smooth": at least 3 frames between two looks).
 const CHANGE_FRAMES: int = 4
-## A ring that ends closes onto its middle over this long, and never in fewer frames than
-## `END_FRAMES` ("Smooth": at least 3 frames between two looks), a whole pixel or more smaller each
-## frame; it goes once it would be narrower than `END_LEAST` (the least the shader draws). A ring
-## under `END_LEAST + END_FRAMES` pixels wide has fewer whole pixels to close by than that, so fewer
-## frames (no leap's is: a landing strikes far wider). And with `MOST` lanes under way one more still
-## takes the oldest's place at once, as ever, closing or not.
+## A lane that ends does so over this long (a ring closes onto its middle, a lane's tail runs into
+## its arrowhead), and never in fewer frames than `END_FRAMES` ("Smooth": at least 3 frames between
+## two looks), a whole pixel or more smaller each frame (a lane: `DOT` or more); it goes once it
+## would be smaller than `END_LEAST` (the least the shaders draw). One under `END_LEAST +
+## END_FRAMES` pixels (a lane: `DOT` times that) has fewer whole steps to end by than that, so fewer
+## frames (no leap's ring is: a landing strikes far wider). And with `MOST` lanes under way one more
+## still takes the oldest's place at once, as ever, ending or not.
 const END_TIME: float = 0.12
 const END_FRAMES: int = 4
 const END_LEAST: float = 2.0
+## A lane opens over `END_TIME`, or this share of its wind-up if that is shorter (a short wind-up
+## is not eaten by its opening), and never in fewer frames than `END_FRAMES`.
+const OPEN_SHARE: float = 0.25
+## A lane's edge is dotted every this many pixels from its start (`telegraph.gdshader`): an ending
+## lane's start moves on by so many, and its dots stay where they are.
+const DOT: float = 3.0
 
 ## The spell runtime (`Spells`), read only: asked as a lane starts how wide its caster's body
 ## strikes (`carrier_pass`), and each frame where its landing ring goes (`carrier_landing`). What
@@ -98,8 +120,17 @@ var _ring_at: PackedVector2Array = PackedVector2Array()
 ## landing.
 var _feet: PackedByteArray = PackedByteArray()
 var _ring_step: PackedFloat32Array = PackedFloat32Array()
-## For a ring that ends: how wide it is drawn now, closing (0: it does not end). Such a lane answers
-## for no caster (`_at_of`) and asks nothing of the runtime.
+## A lane's own shape (not a ring's), whole: how long it is drawn (its reach less `START`) and how
+## wide either side at its caster's end and at its far end.
+var _run: PackedFloat32Array = PackedFloat32Array()
+var _near: PackedFloat32Array = PackedFloat32Array()
+var _far: PackedFloat32Array = PackedFloat32Array()
+## How much of each lane is drawn now, in pixels: a ring's width, a lane's length from its caster's
+## end. It opens from `END_LEAST` to the whole (`_whole_of`), and stays as it was once it ends.
+var _shown: PackedFloat32Array = PackedFloat32Array()
+## For a lane that ends: how much of `_shown` is left drawn (0: it does not end): a ring's width now,
+## a lane's length now, its far end where it was. Such a lane answers for no caster (`_at_of`) and
+## asks nothing of the runtime.
 var _end: PackedFloat32Array = PackedFloat32Array()
 ## Seconds left of each lane's beat (0: none).
 var _beat: PackedFloat32Array = PackedFloat32Array()
@@ -114,6 +145,10 @@ func _ready() -> void:
 	_ring_at.resize(MOST)
 	_feet.resize(MOST)
 	_ring_step.resize(MOST)
+	_run.resize(MOST)
+	_near.resize(MOST)
+	_far.resize(MOST)
+	_shown.resize(MOST)
 	_end.resize(MOST)
 	_caster.resize(MOST)
 	_staff.resize(MOST)
@@ -152,7 +187,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 		return
 	var staff: int = SpellTag.staff_of(tag)
 	var at: int = _at_of(caster, staff)
-	# A ring taken over closes where it is, and the new lane is another (a second hop's wind-up).
+	# A lane taken over ends where it is, and the new one is another (a second hop's wind-up).
 	if at >= 0 and _begin_end(at):
 		at = -1
 	if at < 0:
@@ -172,8 +207,12 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_feet[at] = 0
 	_ring_step[at] = 0.0
 	_end[at] = 0.0
+	_run[at] = 0.0
+	_near[at] = 0.0
+	_far[at] = 0.0
 	if landing.z > 0.0:
 		_feet[at] = 1 if bool(_seen.call("carrier_lands_on_target", tag)) else 0
+		_shown[at] = minf(END_LEAST, landing.z)
 		_play_ring(at, tint)
 		return
 	var sprite: Sprite2D = _sprites[at]
@@ -192,17 +231,18 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	sprite.z_index = floor_z if wide > 0.0 else 0
 	# Tall enough for its widest end and its glow, its middle kept on the texture's middle row.
 	var high: float = HEIGHT if far <= NEAR_MOST else maxf(HEIGHT, 2.0 * ceilf(minf(far, LANE_MOST) + GLOW))
-	sprite.offset = Vector2(START, -high * 0.5)
 	sprite.region_rect = Rect2(0.0, (HEIGHT - high) * 0.5, run, high)
+	_run[at] = run
+	_near[at] = near
+	_far[at] = minf(far, LANE_MOST)
+	_shown[at] = minf(END_LEAST, run)
 	var material: ShaderMaterial = sprite.material as ShaderMaterial
 	material.shader = TELEGRAPH_SHADER
 	material.set_shader_parameter(&"ramp_base", tint)
 	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
-	material.set_shader_parameter(&"beam_length", run)
-	material.set_shader_parameter(&"telegraph_lane", near)
-	material.set_shader_parameter(&"telegraph_lane_end", far)
 	material.set_shader_parameter(&"telegraph_progress", 0.0)
 	material.set_shader_parameter(&"telegraph_beat", 0.0)
+	_shape(at)
 	_place(at)
 
 
@@ -220,7 +260,7 @@ func _play_ring(at: int, tint: Color) -> void:
 	material.shader = RING_SHADER
 	material.set_shader_parameter(&"ramp_base", tint)
 	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
-	material.set_shader_parameter(&"ring_radius", _ring[at])
+	material.set_shader_parameter(&"ring_radius", _shown[at])
 	material.set_shader_parameter(&"ring_side", side)
 	material.set_shader_parameter(&"telegraph_progress", 0.0)
 	material.set_shader_parameter(&"telegraph_beat", 0.0)
@@ -228,8 +268,8 @@ func _play_ring(at: int, tint: Color) -> void:
 
 
 ## Once a frame, `delta` real seconds on: each lane follows its caster's staff tip and aim and
-## shows how far its wind-up has run, and its beat fades; one whose cast left, or was cancelled,
-## goes: a lane at once, a ring by closing (`_begin_end`, `_close`).
+## shows how far its wind-up has run, opening first (`_grow`), and its beat fades; one whose cast
+## left, or was cancelled, ends (`_begin_end`, `_close`) and then goes.
 func step(delta: float = 0.0) -> void:
 	var i: int = 0
 	_seen = SpellsView.seen_of(spells)
@@ -241,6 +281,8 @@ func step(delta: float = 0.0) -> void:
 			if spells != null:
 				# A ring stays until its caster has landed; a lane goes as its cast leaves.
 				shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
+				if shown:
+					_grow(i, delta)
 			# Its first closing frame is this one: where it was, already smaller.
 			shown = shown or (_begin_end(i) and _close(i, delta))
 		if not shown:
@@ -280,7 +322,7 @@ func sprite_of(caster: int) -> Sprite2D:
 
 
 ## The lane of `caster` (of its staff `staff`; -1: any of its staffs) that still answers for it, or
-## -1: a ring that closes (`_end`) is no caster's any more.
+## -1: a lane that ends (`_end`) is no caster's any more.
 func _at_of(caster: int, staff: int = -1) -> int:
 	for i in count:
 		if _caster[i] == caster and _end[i] <= 0.0 and (staff < 0 or _staff[i] == staff):
@@ -288,25 +330,79 @@ func _at_of(caster: int, staff: int = -1) -> int:
 	return -1
 
 
-## Lane `i` ends. True for a ring on screen, which closes from now on (`_close`); false for
-## anything else, which goes at once.
+## Every lane goes now, with no ending: what they marked is gone with its world (Feel, as a run's
+## first room is entered or the menu is asked for; nothing covers the picture then).
+func clear() -> void:
+	for i in count:
+		_sprites[i].visible = false
+	count = 0
+
+
+## How much of lane `i` there is to draw, whole: a ring's width, a lane's length.
+func _whole_of(i: int) -> float:
+	return _ring[i] if _ring[i] > 0.0 else _run[i]
+
+
+## How many pixels a lane `size` pixels whole opens or ends by in a frame of `delta` seconds: its
+## share of `seconds`, no more than an END_FRAMES-th of what it has to go, and a whole pixel at least.
+func _pace(size: float, delta: float, seconds: float) -> float:
+	var by: float = floorf((size - END_LEAST) / float(END_FRAMES))
+	if delta > 0.0 and seconds > 0.0:
+		by = minf(by, size * delta / seconds)
+	return maxf(by, 1.0)
+
+
+## Lane `i` drawn as much as it is shown now: a ring that wide; a lane the stretch of its run that is
+## left (from its caster's end to `_shown`; ending, the last `_end` pixels of that), as the same lane
+## from further along: as wide there, its arrowhead at its far end.
+func _shape(i: int) -> void:
+	var sprite: Sprite2D = _sprites[i]
+	var material: ShaderMaterial = sprite.material as ShaderMaterial
+	if _ring[i] > 0.0:
+		material.set_shader_parameter(&"ring_radius", _end[i] if _end[i] > 0.0 else _shown[i])
+		return
+	var to: float = _shown[i]
+	var from: float = to - _end[i] if _end[i] > 0.0 else 0.0
+	var region: Rect2 = sprite.region_rect
+	region.size.x = to - from
+	sprite.region_rect = region
+	sprite.offset = Vector2(START + from, -region.size.y * 0.5)
+	material.set_shader_parameter(&"beam_length", to - from)
+	material.set_shader_parameter(&"telegraph_lane", lerpf(_near[i], _far[i], from / _run[i]))
+	material.set_shader_parameter(&"telegraph_lane_end", lerpf(_near[i], _far[i], to / _run[i]))
+
+
+## The opening lane `i` a frame on: a whole pixel or more larger, up to the whole of it. Nothing
+## for one that is whole.
+func _grow(i: int, delta: float) -> void:
+	var whole: float = _whole_of(i)
+	if _shown[i] >= whole:
+		return
+	_shown[i] = minf(roundf(_shown[i] + _pace(whole, delta, minf(END_TIME, _total[i] * OPEN_SHARE))), whole)
+	_shape(i)
+
+
+## Lane `i` ends. True for one on screen, which ends from now on, from what is drawn of it
+## (`_close`); false for one never drawn, which goes at once.
 func _begin_end(i: int) -> bool:
-	if _ring[i] < END_LEAST or _end[i] > 0.0 or not _sprites[i].visible:
+	if _shown[i] < END_LEAST or _end[i] > 0.0 or not _sprites[i].visible:
 		return false
-	_end[i] = _ring[i]
+	_end[i] = _shown[i]
 	return true
 
 
-## The closing ring `i` a frame on: where it was, a whole pixel or more smaller, its share of
-## END_TIME and no more than an END_FRAMES-th of what it closes by. False once it has closed.
+## The ending lane `i` a frame on: where it was, smaller by its share of END_TIME and no more than
+## an END_FRAMES-th of what it ends by; a ring a whole pixel or more narrower, a lane `DOT` pixels or
+## more shorter from its caster's end. False once it has gone.
 func _close(i: int, delta: float) -> bool:
-	var less: float = floorf((_ring[i] - END_LEAST) / float(END_FRAMES))
-	if delta > 0.0:
-		less = minf(less, _ring[i] * delta / END_TIME)
-	_end[i] = roundf(_end[i] - maxf(less, 1.0))
+	var by: float = _pace(_shown[i], delta, END_TIME)
+	if _ring[i] > 0.0:
+		_end[i] = roundf(_end[i] - by)
+	else:
+		_end[i] -= maxf(floorf(by / DOT), 1.0) * DOT
 	if _end[i] < END_LEAST:
 		return false
-	(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"ring_radius", _end[i])
+	_shape(i)
 	return true
 
 
@@ -379,9 +475,25 @@ func _ring_where(caster: int, feet: int) -> Vector3:
 ## none), for tests.
 func closing_ring_of(caster: int) -> Vector3:
 	for i in range(count - 1, -1, -1):
-		if _caster[i] == caster and _end[i] > 0.0:
+		if _caster[i] == caster and _end[i] > 0.0 and _ring[i] > 0.0:
 			return Vector3(_ring_at[i].x, _ring_at[i].y, _end[i])
 	return Vector3.ZERO
+
+
+## The stretch of its run the lane (not a ring) `caster`'s cast left behind is still drawn over, its
+## tail running into its arrowhead: from (x) and to (y), in pixels along it (ZERO for none), for tests.
+func closing_lane_of(caster: int) -> Vector2:
+	for i in range(count - 1, -1, -1):
+		if _caster[i] == caster and _end[i] > 0.0 and _ring[i] <= 0.0:
+			return Vector2(_shown[i] - _end[i], _shown[i])
+	return Vector2.ZERO
+
+
+## How much of the lane of `caster` is drawn now, opening: a ring's width, a lane's length (0 for
+## none), for tests.
+func shown_of(caster: int) -> float:
+	var i: int = _at_of(caster)
+	return _shown[i] if i >= 0 else 0.0
 
 
 ## Lane `i` goes; the last one takes its place.
@@ -402,5 +514,9 @@ func _remove(i: int) -> void:
 		_ring_at[i] = _ring_at[last]
 		_feet[i] = _feet[last]
 		_ring_step[i] = _ring_step[last]
+		_run[i] = _run[last]
+		_near[i] = _near[last]
+		_far[i] = _far[last]
+		_shown[i] = _shown[last]
 		_end[i] = _end[last]
 	count = last

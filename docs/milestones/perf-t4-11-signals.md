@@ -2,11 +2,13 @@
 
 Written 2026-12-02 on main 50232bd9 (T4-11c and the hit pass, #1082, merged). Facts for one decision of the owner's: whether the simulation's signals move to an object that is no Node (option A of [perf-t4-11.md](perf-t4-11.md), T4-11c "built"), so the tick may run on its own thread on the desktop. **Nothing is built: this file, the corrections of the plan's table, and scratch scripts outside the repository.**
 
+The words used. T4-11c found that Godot refuses a signal of a Node in the tree sent or connected from the tick's thread, and three ways out were named: **A**, the simulation's signals live on an object that is no Node; **B**, events kept by the tick's thread and sent at the close (rejected already: the simulation's own listeners would hear late, so it would compute another game); **C**, the engine's checks switched off for the tick's thread (not acceptable as it stands: it removes the detector the later proofs rest on). **R1 to R3** are the plan's three rules (its head). **The guard** is tests/core/tick_thread_refused.gd. **`on_main`** is `TreeLater.on_main`: a step hands work to the main thread and is parked until it is done; T4-11c measured one hand-over of a tick's steps at 37 us (two posts, two waits), and this file takes an `on_main` to cost the same, which is an assumption, not a measurement of `on_main`.
+
 ## The recommendation, in five lines
 
-1. **A, and it is smaller than it looked for the bus.** `core/events/events.gd` becomes a `RefCounted` and the autoload `Events` a small Node that holds it: **no emit, connect or `ViewLater.hear` line changes** (296 emit lines and about 350 listener lines in the game, 2,335 lines in tests); what changes is where each area fetches the bus (about 130 one-line edits, one pattern). One PR.
-2. **Then the bodies' and the manager's own signals** (19 signals of 7 scripts, 96 lines in the simulation): one PR, by a property that hands the signal of a holder, so those lines stay too. **Two PRs for A in all** (three if the second is cut at the projectile manager).
-3. **Nothing else works.** At the desktop's caps a tick sends **551 events of the bus on average (897 at most) and 23 of the bodies' own**; through `on_main` at 37 us each that is 21 ms a tick (33 ms at most), more than the frame the thread is to free. A mix (the 11 hot events moved, the rest through `on_main`) still costs about 1 ms a tick and keeps two mechanisms where one costs no call site.
+1. **A, and it is smaller than it looked for the bus.** `core/events/events.gd` becomes a `RefCounted` and the autoload `Events` a small Node that holds it: **no emit, connect or `ViewLater.hear` line changes** (296 emit lines and about 350 listener lines in the game, 2,335 lines in tests); what changes is where each area fetches the bus and the members typed `Node` that hold it (about 230 one-line edits, two patterns, most in tests). One PR. Tried: the real `events.gd` with its first line flipped works from a thread.
+2. **Then the bodies' and the manager's own signals** (19 signals of 7 scripts, about 90 lines in the simulation): one PR, by a property that hands the signal of a holder, so those lines stay too. **Two PRs for A in all** (three if the second is cut at the projectile manager).
+3. **The other ways cost more.** At the desktop's caps a tick sends **551 events of the bus on average (897 at most) and 23 of the bodies' own**; through `on_main` at 37 us each that is 21 ms a tick (33 ms at most), more than the frame the thread is to free. A mix (the 11 hot events moved, which are 97%; the rest through `on_main`) leaves about 17 of the bus's and the bodies' 23 a tick: about 1.5 ms a tick at the caps, and two mechanisms where one costs no call site.
 4. **A is also the safer end for the builds.** A Node's signals have no lock (the engine says "Node uses thread guards instead", and a release build has no guards); an object that is no Node locks its connection list in every build. So A is not only what the checks allow: with C the players' builds would have neither.
 5. **The probe found one refusal nobody had: a script-typed `Array` or `Dictionary` does not take a Node in the tree on the tick's thread** (the element is dropped, with errors). It is the non-signal half's (T4-11e), and after A's first PR the guard's list will grow, since the checked game then plays on: cut T4-11e's brief after that PR, not before.
 
@@ -27,11 +29,11 @@ Whether the thread itself is worth it is the owner's question of the plan (secti
 | Signals declared | 207 |
 | Emitted somewhere in the game | 191 (16 the count found no emit of: 9 settings' and `play_requested`, `run_started`, `run_ended`, `currency_changed`, `door_vote_requested`, `door_voted`, `unlock_gained`: sent by tests, the bots or nobody) |
 | Emitted from the simulation's folders | **139 signals at 229 sites in 57 files** (worst: `rewards.gd` 27, `flow.gd` 19, `combat.gd` 18, `player.gd` 16, `lock_doors.gd` 10, `items.gd` 9, `portal.gd` 7) |
-| Emitted elsewhere | the view 58 sites (the HUD's requests, main thread), `core/input`, `ui_focus`, `loading` 6, `net/` 3 |
+| Emitted elsewhere (296 emit lines in the game in all; the cards' tests under `content/` are counted with the tests) | the view 58 sites (the HUD's requests, main thread), `core/input`, `ui_focus`, `loading` 6, `net/` 3 |
 | Listeners in the game | 84 `connect` in the simulation; 160 through `ViewLater` (`hear` 136, `hear_at` 24, all the view's, and one `hear_at` of a look in `gameplay/actor`); 20 commands (`events.listen`, applied at the open); 9 `connect` in `core/` outside the simulation; 9 in `net/` |
-| Of the 139, who hears | 65 only views (relayed), 45 only the simulation, 16 both, 8 nobody in the game (`actor_cast`, `staff_cast`, `room_cleared`, `prop_state_changed`, `body_fell`, `body_returned`, `reward_rolled`, `reward_taken`: tests and bots), 6 a direct listener outside the simulation |
+| Of the 139, who hears | 65 only views (relayed), 45 only the simulation, 15 both, 8 nobody in the game (`actor_cast`, `staff_cast`, `room_cleared`, `prop_state_changed`, `body_fell`, `body_returned`, `reward_rolled`, `reward_taken`: tests and bots), 6 with a direct listener outside the simulation (4 of them with views too, 1 with both, 1 alone) |
 | Those direct outside listeners | `room_entered -> input_manager.gd`; `boss_shown`, `boss_hidden`, `boss_intro_opened`, `boss_intro_closed -> core/base/boss_intro_wait.gd` (by name); `hub_changed -> net/net_play.gd` (T4-11c's (b) list, and T4-11e's to move to `ViewLater.hear`) |
-| Connected, disconnected or tested in a step | `connect` 40, `disconnect` 23, `is_connected` 37 lines outside lifecycle hooks: `combat.gd` 17 + 17, `spells.gd` 13 + 13, `mover.gd` 3 + 3 + 6, `caster.gd` 2 + 2 + 4, `prop_state_triggers.gd` 3 + 3 + 6, `downed.gd`, `actor.gd`. **`Mover.attach`, `Caster.attach` and `Actor._listen` connect the bus, not a body's signal:** the guard's 32 refused `connect`/`is_connected` are all the bus's |
+| Connected, disconnected or tested in a step | `connect` 40, `disconnect` 23, `is_connected` 37 lines outside lifecycle hooks: `combat.gd` 17 + 17, `spells.gd` 13 + 13, `mover.gd` 3 + 3 + 6, `caster.gd` 2 + 2 + 4, `prop_state_triggers.gd` 3 + 3 + 6, `downed.gd`, `actor.gd`. **`Mover.attach`, `Caster.attach` and `Actor._listen` connect the bus, not a body's signal:** the guard's 32 refused `connect`/`is_connected` calls (at 6 sites) are all the bus's |
 | Live connections, the stress run at tick 900 | 1,038: bodies' components (`gameplay/actor`) 692, relayed views 214, the bus's own commands 21, the other areas 78, `net/` 9, `core/base` 8, input and focus 5, the bench 11 |
 | In tests, the bench and the cards' tests | 2,335 lines in 330 files (emit 1,595, connect 639, the rest); 172 `EventsScript.new()` (a test's own bus, mostly out of the tree) |
 
@@ -40,10 +42,11 @@ Whether the thread itself is worth it is the owner's question of the plan (secti
 | Run | Bus emits a tick | The most in one tick | Own signals a tick (most) |
 |---|---|---|---|
 | The four-bot run (1,508 ticks, a hub and a room cleared) | 3.4 (4.3 in the fight) | 35 | 0.2 (10) |
-| Stress, the web's caps (100 enemies, 1,000 shots) | 164 to 172 | 516 | 18 (269) |
-| **Stress, the desktop's caps (200 enemies, 6,000 shots; its last 600 ticks)** | **551** | **897** | **23 (267)** |
+| Stress, the web's caps (100 enemies, 1,000 shots; three scenarios, ticks 0 to 1,800) | 164 to 172 | 516 | 18 (269) |
+| Stress, ticks 1,800 to 2,400 (the web's last scenario, then the desktop's start) | 182 | 551 | 17 (144) |
+| **Stress, the desktop's caps (200 enemies, 6,000 shots; ticks 2,400 to 3,000)** | **551** | **897** | **23 (267)** |
 
-Over the whole stress run (3,119 ticks, 804,745 emits in steps, 41 names) six names are 89% and eleven are 97%: `projectile_impact` 216,862, `projectile_hit` 143,379, `hit_room_asked` 131,045, `cover_danger_looked` 123,998, `projectile_expired` 73,495, `hit_damage_asked` 24,221, `damage_dealt` 17,937, `hit_landed` 17,937, `actor_hurt` 17,919, `status_applied` 6,750, `floor_touched` 5,746. The other 30 names are 25,456 (8 a tick over the run). In the four-bot run `cover_danger_looked` alone is 2,857 of 5,128 (`AIBrain.look_harm`: the guard's 659).
+The counter prints a window of 600 ticks, which does not follow the scenarios: the desktop's began at about tick 2,340, so its window holds about two of its three seconds of warm-up, and the run's last 119 ticks are in no window. Over the whole stress run (3,119 ticks, 804,745 emits in steps, 41 names) six names are 89% and eleven are 97%: `projectile_impact` 216,862, `projectile_hit` 143,379, `hit_room_asked` 131,045, `cover_danger_looked` 123,998, `projectile_expired` 73,495, `hit_damage_asked` 24,221, `damage_dealt` 17,937, `hit_landed` 17,937, `actor_hurt` 17,919, `status_applied` 6,750, `floor_touched` 5,746. The other 30 names are 25,456 (8 a tick over the run). In the four-bot run `cover_danger_looked` alone is 2,857 of 5,128 (`AIBrain.look_harm`: the guard's 659).
 
 ### (ii) Each area's own signals
 
@@ -67,7 +70,7 @@ Over the whole stress run (3,119 ticks, 804,745 emits in steps, 41 names) six na
 | `prop_state_triggers.gd` | `entered` | emit 1; a look through `ViewLater` | 53 |
 | `intro.gd` (a look), `boss_intro_wait.gd` (`core/base`) | `finished`, `released` | the frame's | not the steps' |
 
-In all: 17 signals of six scripts of a body, 45 emit, 23 connect, 16 is_connected and 12 disconnect lines in 25 files of the simulation (the manager's, the Tick's and the frames service's among them), 144 lines in 60 test files. A body is a Node in the tree when its step sends them, so **each is refused as the bus's are**; the guard never met one because the checked games part before a hit lands.
+In all: 17 signals of six scripts of a body. With every script's own signal counted (the manager's four, `ticked` and `recorded_anew` among them) the simulation has 45 emit, 23 connect, 16 is_connected and 12 disconnect lines in 25 files, and the tests 144 lines in 60 files; the 19 that would move are about 90 of those lines. A body is a Node in the tree when its step sends them, so by the probe **each is refused as the bus's are** (an inference: the probe's node is a plain `Node2D` with a script, and the guard's budgets hold no line of a body's own signal; in the checked games no hit lands).
 
 ### (iv) Engine signals a step connects or waits on
 
@@ -129,7 +132,7 @@ _row("RefCounted: emit (3 listeners)", "... heard %d on %s" % [ear.heard, _who(e
 | 2. the Node hands each signal as a property (`var ping: Signal: get: return bus.ping`; `events.ping.emit(1)`) | **allowed**: the getter is a script member's; connect, emit, is_connected and disconnect all work; the signal's object is the bus, no Node | typed sites stay; **by name they break** (`events.connect(&"ping", ...)` and `events.has_signal` on the Node are refused, and the Node has no such signal: 5 in `core/`, 18 in the bench, about 330 in tests); 207 properties beside 207 signals |
 | 3. the bus is no Node at all, held by a static or handed by a Node (`Holder.bus.x.emit`) | allowed | **all stay, by name too**, when `events.gd` itself is the RefCounted: every area already keeps the bus in a member typed `EventsScript`, fetched once (`get_node_or_null("/root/Events") as EventsScript`). Only that fetch changes |
 
-**Form 3 keeps the most and is clean typed GDScript:** `events.gd` says `extends RefCounted` and is otherwise as it is (it uses nothing of a Node: its `_init` connects its commands by name on itself, which a RefCounted may); the autoload `Events` stays a Node (an autoload must be one) whose script holds `var bus: EventsScript`, and a static of `events.gd` hands it to who asks. Form 2 is the one for a body's own signals (`actor.died.connect(...)`, `died.emit(killer)` stay as written).
+**Form 3 keeps the most and is clean typed GDScript:** `events.gd` says `extends RefCounted` and is otherwise as it is (it uses nothing of a Node: its `_init` connects its commands by name on itself, which a RefCounted may); the autoload `Events` stays a Node (an autoload must be one) whose script holds `var bus: EventsScript`, and a static function of `events.gd` fetches it from that Node for who asks (on the main thread, in an area's `_ready`, as today). Form 2 is the one for a body's own signals (`actor.died.connect(...)`, `died.emit(killer)` stay as written).
 
 ### The main thread connecting while the tick's thread emits
 
@@ -164,7 +167,7 @@ The same probe, a `Node2D` with a script, in the tree, called from the thread. T
 | **not in the table:** `get_script()` | **refused** | **added** |
 | **not in the table:** `get_material()`, `material` read or written | **refused** | **added** |
 | **not in the table:** a Node in the tree put into a script-typed container (`Array[Actor].append(node)`, `.assign`, `Dictionary[int, Actor][k] = node`) | **refused: the typed check calls `get_script`; the array stays empty (three errors), the dictionary's write is a script error that ends its function.** `Array[Node2D]` (an engine type) takes it; a node out of the tree is taken | **added** (this is `RoomContents.with_role`'s refusal, and every such container a step fills) |
-| **not in the table:** `Texture2D.get_image()` | **with the main thread running: returns (1 ms). With the main thread parked on a semaphore (polled 5 s): never returns, and returns the moment the main thread goes on.** No engine error either way | **added** (T4-11c's hang, reproduced: the call is served by the main thread, headless; not verified with a window and the separate render thread) |
+| **not in the table:** `Texture2D.get_image()` | **with the main thread running: returns (1 ms asked before the first frame; 6 ms and one main frame asked at frame 10). With the main thread parked on a semaphore (polled 5 s; asked before the first frame, and again at frame 10): it did not return in the 5 s, and returned as the main thread went on.** No engine error either way | **added** (T4-11c's hang, met again: read as the call being served by the main thread, headless, which is an inference from these four runs; not verified with a window and the separate render thread) |
 | `Sprite2D.texture` read, `Texture2D.get_size()` | allowed | |
 
 The table of what a step does today had two rows that followed from the wrong one ("Events sent", "Signals connected in a step: stays"); each has a dated note now.
@@ -173,16 +176,17 @@ The table of what a step does today had two rows that followed from the wrong on
 
 ### PR 1: the bus is no Node (one PR, mechanical)
 
-- `core/events/events.gd`: `extends RefCounted`; a static that hands the game's bus. Its 207 declarations, `listen`, `apply_command`, `_on_command` unchanged.
+- `core/events/events.gd`: `extends RefCounted`; a static function that fetches the game's bus from the host (no static member: T4-11d must name every static, and a test's fresh game makes its own). Its 207 declarations, `listen`, `apply_command`, `_on_command` unchanged.
 - A new `core/events/events_host.gd` (a Node, about 15 lines) as the autoload `Events` in `project.godot`, holding the bus.
-- **The fetch, one pattern:** `get_node_or_null("/root/Events") as EventsScript` in 23 files of the game (every area's `_ready`), 5 in the bench, 104 in 92 test files. A scripted replace.
-- Members typed `events: Node`: 3 in the game (`join_gate.gd`, `map_teleport.gd`, `teleport_looks.gd`), 5 in the bench, about 13 in tests.
+- **The fetch, one pattern:** `get_node_or_null("/root/Events") as EventsScript` at 23 places in the game (every area's `_ready`), 5 in the bench, 104 in 92 test files. A scripted replace.
+- **Members, parameters and locals typed `Node` that hold the bus** (`events: Node`, `bus: Node`): 9 lines in 7 files of the game (`join_gate.gd`, `map_teleport.gd` 2, `secret_runes.gd`, `teleport_looks.gd`, `party_map_view.gd` 2, `map_legend.gd`, `core/base/boss_intro_wait.gd`), 6 in the bench, 83 in 79 test files: each becomes `EventsScript`. A second scripted replace.
+- **Tried** (`trial_bus.gd`, the first line of `events.gd` flipped in a throwaway edit, put back): the script loads as a RefCounted with its 207 signals; its `_init` makes its 21 command connections on itself; a bus let go is freed (its own connections are no cycle); fetched through a Node's member and used from a second thread, a command sent by name reached its `listen`er and an event its listener, both on the thread, no engine error. The rest of the game then fails to compile exactly where the two patterns are (21 casts, 5 `bind` arguments, 3 assignments in the game), which is the list above seen from the compiler. **Not done: the 230 edits themselves, so nothing of the game was run on the flipped bus.**
 - Tests that treat their own bus as a Node: 7 `root.add_child(bus)`, 7 `bus.free()`. `EventsScript.new()` (172) stays.
 - Tests that walk Nodes for their signals and must be handed the bus: `tests/core/test_view_listeners.gd` (`_gather`), `tests/support/thread_listeners.gd`, `tests/benchmark/shot_scale.gd`, `tests/core/test_frames.gd`.
 - `tests/core/tick_thread_refused.gd`: its `emit_signalp`, `connect` and `is_connected` lines of the bus go (36 of 47 lines), and **new lines appear**, since the checked games then play on.
 - `core/events/README.md`, `AGENTS.md`'s line on the bus if it says "Node".
 - **Unchanged: every `events.x.emit`, `.connect`, `.disconnect`, `.is_connected`, `ViewLater.hear(events.x, ...)`, `events.listen`, and every by-name call** (296 emit lines, about 350 listener lines in the game; 2,335 lines in tests).
-- A sonnet-level task with a scripted replace; the review is one pattern over about 125 files and four real changes.
+- A sonnet-level task with a scripted replace; the review is two patterns over about 200 files (most of them tests) and a handful of real changes.
 
 ### PR 2: a body's and the manager's own signals (one PR, or two cut at the manager)
 
@@ -215,7 +219,7 @@ The table of what a step does today had two rows that followed from the wrong on
 
 ## 5. What the non-signal refusals need
 
-For the session that does T4-11e's other half; one line each on the fix's shape.
+For the session that does T4-11e's other half; one line each on the fix's shape. **Shapes proposed from reading each site; none was tried.**
 
 - **`Tick.of` (`get_node_or_null("/root/Tick")` under `Sim.found`, twice a tick):** the Tick kept in a static (or a member) at its `_ready` and cleared at its exit; `of` reads that. `is_inside_tree()` is allowed and may stay.
 - **`RoomContents.with_role` (`get_script`):** not the call it looks like: `found.append(actor)` into `Array[Actor]` is what asks the node's script. Hand back `Array[Node2D]` (or `Array[Node]`) and let the caller cast, or keep the roles in a table filled as the room is filled (main thread). **The same for every script-typed array or dictionary of bodies a step fills** (`Array[Actor]` 6 declarations in 3 files of the simulation, `Array[ActorComponent]` 2, `Array[Health]` 1, and whatever of `GroundItem`, `BodyPart`, `Carrier` is a Node: to list from the guard after PR 1).
@@ -228,6 +232,9 @@ For the session that does T4-11e's other half; one line each on the fix's shape.
 
 ## What was not verified
 
+- Option A itself: the bus's first line was flipped and tried alone; the edits of PR 1 were counted by grep, not made.
+- An `on_main`'s cost: taken as T4-11c's 37 us of a tick's hand-over.
+- The fixes of section 5, and how many script-typed containers of nodes a step fills (counted by grep of declarations only).
 - That the release templates leave the guards out: read in the source's macros (`#ifdef DEBUG_ENABLED`), not run.
 - That the binary was built from the source read (the same tag, `4.7.2-stable`; the official build).
 - That connecting on one thread while another emits is safe: read in the source (a lock), and a stress run that did not crash. Not proven; a Node listener's own list is not locked.
@@ -239,4 +246,4 @@ For the session that does T4-11e's other half; one line each on the fix's shape.
 
 ## The scratch files
 
-Not in the repository: `/tmp/claude-1000/-src-spellmerge/767b2775-4d3e-45bc-bc40-ba0b7eb3fad8/scratchpad/signals/` holds `probe.gd` and its `project.godot` (run as `godot --headless --path . --script res://probe.gd -- rows`, then `stress`, `image_free`, `image_wait`, each under `timeout`), `inventory.py` (the static count, run from the repository's root), `counter.gd` with `count_four_bots.gd` and `count_stress.gd` (the emits a tick), their logs, and `src/` (the four engine files read).
+Not in the repository: `/tmp/claude-1000/-src-spellmerge/767b2775-4d3e-45bc-bc40-ba0b7eb3fad8/scratchpad/signals/` holds `probe.gd` and its `project.godot` (run as `godot --headless --path . --script res://probe.gd -- rows`, then `stress`, `image_free`, `image_wait`, each under `timeout`), `inventory.py` (the static count, run from the repository's root), `counter.gd` with `count_four_bots.gd` and `count_stress.gd` (the emits a tick), their logs, `trial_bus.gd`, and `src/` (the four engine files read). The folder is the session's and will not outlive it: the essential lines are quoted above, and the counts are to be made again by whoever needs them.

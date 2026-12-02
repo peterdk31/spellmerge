@@ -39,6 +39,7 @@ const GRID: String = "res://core/projectiles/room_grid.gd"
 const MANAGER: String = "res://core/projectiles/projectile_manager.gd"
 ## The views themselves, which read what they copy.
 const VIEW_SCRIPTS: Array[String] = [
+	"res://gameplay/combat/combat_view.gd",
 	"res://core/projectiles/shot_view.gd",
 ]
 ## The grid's answers a tick's steps change.
@@ -56,11 +57,9 @@ const AREAS: Array[String] = ["Flow", "Cover", "Items", "Rewards", "Coop", "Enti
 ## What is left in the frame's code, by kind and file, each with why.
 const BUDGETS: Dictionary[String, Dictionary] = {
 	"combat": {
-		# `_status_of` (`status_left`), asked by the frame's poll and by a moment both; and a moment,
-		# `_downed_moment` (`home_actor_of`, `downed_note_of`).
-		"res://gameplay/feel/feel_statuses.gd": 3,
-		# The dummy's step: `has_status` (its status line) and `health_of` (its DPS).
-		"res://gameplay/ai/dummy_look.gd": 2,
+		# A moment: `_downed_moment` (`home_actor_of`, `downed_note_of`). (`_status_moment` hands
+		# Combat itself to `_status_of`, which the frame's poll hands the view.)
+		"res://gameplay/feel/feel_statuses.gd": 2,
 	},
 	"grid_live": {
 		# Which foes get an edge marker: only those of a sealed room (`is_sealed`, twice).

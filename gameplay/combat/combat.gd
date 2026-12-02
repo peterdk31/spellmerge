@@ -200,7 +200,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -359,6 +359,10 @@ var _auto_table: ActorsScript = null
 var _found_registry: RegistryScript = null
 ## True once `find_services` ran.
 var _services_found: bool = false
+## What the views read of Combat (perf plan T4-10f, gameplay/combat/combat_view.gd): the drawn
+## frame asks it the statuses and the health, never Combat. Attached (today) it asks Combat;
+## detached (`detach_view`) it holds a copy, filled at each tick's end (`hand_view`).
+var view: CombatView = null
 
 
 func _init() -> void:
@@ -370,6 +374,7 @@ func _init() -> void:
 	_live_at.fill(-1)
 	_seat_row.resize(PLAYER_SLOTS)
 	_seat_row.fill(ActorsScript.NONE)
+	view = CombatView.new(self)
 	# (Packed arrays are values: each is resized by name.)
 	_health.resize(ACTORS)
 	_max_health.resize(ACTORS)
@@ -410,7 +415,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view)
 	setup()
 
 
@@ -567,6 +572,22 @@ func begin_run() -> void:
 			unregister_actor(node)
 	# Its caches by node (DERIVED) went with the rows.
 	SimFresh.renew(self)
+	hand_view()
+
+
+## The views' copy holds Combat as it is now (perf plan T4-10f): the Tick calls it at each tick's
+## end, after the steps and before the views hear what the tick told (`SimArea.hands_views`), and
+## Combat where its rows change outside a tick's steps (a run's start, a snapshot restored).
+## Nothing while the view is attached: it asks Combat.
+func hand_view() -> void:
+	if view.detached:
+		view.copy_from(self)
+
+
+## The views read a copy of Combat's rows from now on (`CombatView.detach`), filled by `hand_view`:
+## for a tick on a thread of its own (perf plan T4-11). Nothing in the game detaches yet.
+func detach_view() -> void:
+	view.detach()
 
 
 # --- Bodies ------------------------------------------------------------------
@@ -2197,6 +2218,7 @@ func rebuild_derived() -> void:
 		if node != null and is_instance_valid(node):
 			_node_id[row] = node.get_instance_id()
 			_row_by_node[_node_id[row]] = row
+	hand_view()
 
 
 ## The row's body as a projectile target, unless it is down: a wizard on LAYER_PLAYER, the rest

@@ -94,10 +94,23 @@ jobs:
         run: >-
           python3 -m smbot.site --version "$VERSION" --preview --out site --screenshots screenshots
           --atlas published/atlas
+      - name: Name this deploy's Pages artifact
+        id: name
+        env:
+          GALLERY: ${{ inputs.gallery }}
+        run: |
+          if [ "$GALLERY" = "true" ]; then kind=gallery; else kind=build; fi
+          echo "artifact=github-pages-$kind-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          # A name of its own per deploy: preview.yml calls this twice in one run, and two
+          # artifacts both named github-pages make the second deploy fail ("Multiple artifacts
+          # named github-pages"). The attempt keeps a re-run from meeting its first try's.
+          name: ${{ steps.name.outputs.artifact }}
           path: site
           retention-days: 1
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ steps.name.outputs.artifact }}

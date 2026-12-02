@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
 var _hud: Node = null
-var _events: Node = null
+var _events: EventBus = null
 var _spells: Node = null
 var _cards: Array[StringName] = []
 
@@ -18,7 +18,7 @@ func take() -> void:
 	if not need(["PlayerInput", "Hud", "Flow", "Events", "Registry", "Spells"]):
 		return
 	_hud = root.get_node("Hud")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	_spells = root.get_node("Spells")
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")

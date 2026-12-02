@@ -114,7 +114,7 @@ func _ready() -> void:
 	if input == null:
 		input = get_node_or_null("/root/PlayerInput") as InputManagerScript
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if events != null:
 		events.device_left.connect(_on_device_left)
 

@@ -20,7 +20,7 @@ func take() -> void:
 	flow.set("intro_enabled", true)
 	for index in 4:
 		input.call("add_virtual_device", index)
-	root.get_node("Events").emit_signal("play_requested", 0)
+	EventBus.of(root).emit_signal("play_requested", 0)
 	var intro: Node = flow.get("intro") as Node
 	if intro == null:
 		fail("the intro did not start")

@@ -47,7 +47,6 @@ func before_each() -> void:
 	_frames.events = _bus
 	_frames.input = _input
 	_frames.auto_tick = false
-	root.add_child(_bus)
 	root.add_child(_input)
 	root.add_child(_frames)
 	_input.add_virtual_device(SEAT)

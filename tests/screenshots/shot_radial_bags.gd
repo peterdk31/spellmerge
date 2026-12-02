@@ -34,8 +34,6 @@ func take() -> void:
 	floor_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(floor_rect)
 	var bus := EventsScript.new()
-	root.add_child(bus)
-	_made.append(bus)
 	_input = InputManagerScript.new()
 	_input.events = bus
 	root.add_child(_input)

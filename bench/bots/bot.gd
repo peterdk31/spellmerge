@@ -139,7 +139,7 @@ var _waiting: Array[Dictionary] = []
 var _asked_offer: int = -1
 var _asked_choice: int = -1
 var _given_up: PackedInt32Array = PackedInt32Array()
-var _events: Node = null
+var _events: EventBus = null
 
 ## The cards of the last `build_random`, one per slot of the staff (empty before the first).
 var built_cards: Array[StringName] = []
@@ -176,7 +176,7 @@ func join(index: int, bot_mode: Mode, input: Node, flow: Node) -> bool:
 	if int(_input.call("add_virtual_device", player)) == int(_input.get("NO_DEVICE")):
 		return false
 	_frames = _input.get_tree().root.get_node_or_null("Frames")
-	use_events(_input.get_tree().root.get_node_or_null("Events"))
+	use_events(EventBus.of(_input.get_tree().root))
 	if _frames != null:
 		_frames.call("set_source", player, self)
 	return true
@@ -198,7 +198,7 @@ func tap_back() -> void:
 ## means the requests were sent; check the wizard's `caster.cards_of(BUILD_STAFF)`.
 func build_random(build_seed: int) -> bool:
 	var root: Node = _flow.get_tree().root
-	var events: Node = root.get_node_or_null("Events")
+	var events: EventBus = EventBus.of(root)
 	var spells: Node = root.get_node_or_null("Spells")
 	var wizard := _flow.call("get_wizard", player) as Actor
 	if events == null or spells == null or wizard == null or wizard.caster == null:
@@ -251,7 +251,7 @@ func draw(team: int) -> bool:
 ## lacks is refused (`build_refused`), as a person's would be. Returns false when the bot has no
 ## build or no wizard, or a hand of the build holds no staff.
 func send_build() -> bool:
-	var events: Node = _flow.get_tree().root.get_node_or_null("Events")
+	var events: EventBus = EventBus.of(_flow.get_tree().root)
 	var wizard := _flow.call("get_wizard", player) as Actor
 	if build.is_empty() or events == null or wizard == null or wizard.caster == null or wizard.inventory == null:
 		return false
@@ -362,7 +362,7 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 
 
 ## Hear the offers waiting from `events` (the `Events` autoload, as `join` does; a test's bus).
-func use_events(events: Node) -> void:
+func use_events(events: EventBus) -> void:
 	_events = events
 	if events != null and not events.is_connected(&"rewards_waiting_changed", _on_rewards_waiting_changed):
 		events.connect(&"rewards_waiting_changed", _on_rewards_waiting_changed)

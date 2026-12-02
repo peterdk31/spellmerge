@@ -50,7 +50,7 @@ func take() -> void:
 	if not await _shot_fitting(menu, "settings_graphics_effects"):
 		return
 	# Auto as feel says it draws the medium row (the owner, 2026-11-22: "Auto (Medium)").
-	(root.get_node("Events") as Object).emit_signal(&"effects_row_changed", EffectsSetting.MEDIUM)
+	(EventBus.of(root) as Object).emit_signal(&"effects_row_changed", EffectsSetting.MEDIUM)
 	await settle()
 	if not await _shot_fitting(menu, "settings_graphics_effects_auto_medium"):
 		return

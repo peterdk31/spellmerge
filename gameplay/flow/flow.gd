@@ -376,7 +376,7 @@ func _ready() -> void:
 	if CommandLine.scripted():
 		loading_enabled = false
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if registry == null:
 		registry = get_node_or_null("/root/Registry") as RegistryScript
 	if frames == null:

@@ -42,7 +42,7 @@ func take() -> void:
 	var projectiles: Node = root.get_node("Projectiles")
 	var tick: Node = root.get_node("Tick")
 	projectiles.call("set_bounds", Rect2(Vector2.ZERO, SCREEN))
-	root.get_node("Events").connect(&"carrier_shown", _on_shown)
+	EventBus.of(root).connect(&"carrier_shown", _on_shown)
 	var shots_dir: String = ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):

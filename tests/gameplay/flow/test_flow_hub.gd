@@ -22,7 +22,7 @@ const HUB_RACK: int = 11
 
 var flow: FlowScript
 var input: Node
-var events: Node
+var events: EventBus
 var frames: Node
 var combat: Node
 ## Every `start_stone_changed`, as (standing, wizards, lit).
@@ -33,7 +33,7 @@ var hits: int = 0
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	frames = root.get_node("Frames")
 	combat = root.get_node("Combat")
 	flow.world_parent = own(Node.new()) as Node

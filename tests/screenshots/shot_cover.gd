@@ -23,7 +23,7 @@ const FIRE_STRIP: PackedInt32Array = [0, 10, 20, 40, 60, 90, 130, 180]
 const STRIP_HALF := Vector2i(40, 28)
 const GAP: int = 2
 
-var _events: Node = null
+var _events: EventBus = null
 var _feel: FeelScript = null
 
 
@@ -35,7 +35,7 @@ func take() -> void:
 	var flow: Node = root.get_node("Flow")
 	var registry := root.get_node("Registry") as RegistryScript
 	_feel = root.get_node("Feel") as FeelScript
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	for index in 4:
 		input.call("add_virtual_device", index)
 	var templates: Array[RoomBase] = RoomScan.templates(registry)

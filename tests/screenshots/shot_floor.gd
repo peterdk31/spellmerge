@@ -18,7 +18,7 @@ const LAKE_RADIUS: float = 22.0
 const STRIP_HALF := Vector2i(56, 40)
 const GAP: int = 2
 
-var _events: Node = null
+var _events: EventBus = null
 
 
 func take() -> void:
@@ -27,7 +27,7 @@ func take() -> void:
 	settle_frames = 30
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	input.call("add_virtual_device", 0)
 	if not flow.call("start_run", 0):
 		fail("the run did not start")

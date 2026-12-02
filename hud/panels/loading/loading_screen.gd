@@ -68,7 +68,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if events != null:
 		ViewLater.hear(events.loading_started, _on_started)
 		ViewLater.hear(events.loading_progressed, _on_progressed)

@@ -157,7 +157,7 @@ func _teardown() -> void:
 	_stops = false
 	_cap_requests.clear()
 	_heard.clear()
-	for node: Node in [_hud, _focus, _input, _bus]:
+	for node: Node in [_hud, _focus, _input]:
 		if node != null and is_instance_valid(node):
 			if node.is_inside_tree():
 				node.get_parent().remove_child(node)

@@ -54,7 +54,7 @@ func _ready() -> void:
 	# Renewed at every run's start (core/sim/tick.gd, core/sim/sim_area.gd); it takes no step.
 	SimArea.join(self, &"Run").renewed_by(begin_run)
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if registry == null:
 		registry = get_node_or_null("/root/Registry") as RegistryScript
 	if frames == null:

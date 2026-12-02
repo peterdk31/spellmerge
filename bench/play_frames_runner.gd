@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 		return
 	_lake_water -= delta
 	_lake_strike -= delta
-	var events: Node = get_tree().root.get_node_or_null("Events")
+	var events: EventBus = EventBus.of(get_tree().root)
 	if events == null:
 		return
 	for each in _wizards:

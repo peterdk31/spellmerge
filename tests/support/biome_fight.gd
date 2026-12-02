@@ -182,7 +182,7 @@ func _start() -> BiomeMap:
 		return null
 	_tick.sim.run_seed = RUN_SEED
 	if special:
-		var events: Object = _root.get_node("Events")
+		var events: Object = EventBus.of(_root)
 		events.emit_signal(&"run_stats_ruled", [StatChange.make(&"start_coins", float(FUNDS))] as Array[StatChange])
 		var hurt: Actor = _flow.get_wizard(1) as Actor
 		hurt.health.take(60.0)

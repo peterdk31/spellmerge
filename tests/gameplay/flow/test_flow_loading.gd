@@ -14,7 +14,7 @@ const WarmUp := preload("res://tests/support/warm_up.gd")
 
 var flow: FlowScript
 var input: Node
-var events: Node
+var events: EventBus
 var screen: ScreenScript
 var loading: LoadingScript
 var _started: int = 0
@@ -25,7 +25,7 @@ var _finished: int = 0
 func before_each() -> void:
 	flow = root.get_node("Flow") as FlowScript
 	input = root.get_node("PlayerInput")
-	events = root.get_node("Events")
+	events = EventBus.of(root)
 	screen = root.get_node("Hud/Root/Loading") as ScreenScript
 	loading = root.get_node("Loading") as LoadingScript
 	WarmupScript.warmed = false

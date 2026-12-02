@@ -26,7 +26,7 @@ const SPAWN_EXTRA_FRAMES: int = 2
 
 var _input: Node
 var _flow: Node
-var _events: Node
+var _events: EventBus
 var _frames: Node
 var _bots: Array[BotScript] = []
 
@@ -34,7 +34,7 @@ var _bots: Array[BotScript] = []
 func before_each() -> void:
 	_input = root.get_node("PlayerInput")
 	_flow = root.get_node("Flow")
-	_events = root.get_node("Events")
+	_events = EventBus.of(root)
 	_frames = root.get_node("Frames")
 	_bots.clear()
 

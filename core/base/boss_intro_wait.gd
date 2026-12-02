@@ -33,7 +33,7 @@ var _open: int = ActorsScript.NONE
 
 
 ## Hear the bus's boss events (a null bus: nothing).
-func bind(events: Node) -> void:
+func bind(events: EventBus) -> void:
 	if events == null:
 		return
 	events.connect(&"boss_shown", _on_shown)

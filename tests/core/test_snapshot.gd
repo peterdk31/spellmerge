@@ -382,7 +382,7 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var fight := ContentFight.new(root, ContentFight.CARD, BoltCard)
 	var wizard: Actor = fight.fight.players[0]
 	var enemy: Actor = fight.fight.enemies[0]
-	var bus: Node = fight.fight.bus
+	var bus: EventBus = fight.fight.bus
 	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.DECOY, Vector2(20.0, 0.0), 6.0, 1, EntitiesScript.CASTER_BODY)
 	var own: Actor = fight.entities.decoy_of(wizard.id)
 	check(own != null, "the wizard's decoy is made")

@@ -174,9 +174,10 @@ func _teardown() -> void:
 	if _mist != null:
 		_mist.free()
 		_mist = null
-	for node: Node in [_mgr, _bus, _table]:
+	for node: Node in [_mgr, _table]:
 		if node != null and is_instance_valid(node):
 			node.free()
+	_bus = null
 	_mgr = null
 	_bus = null
 	_table = null

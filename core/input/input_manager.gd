@@ -220,7 +220,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	if events != null:
 		# Heard before Flow (the autoloads' order), so the run starts with the keyboard in.

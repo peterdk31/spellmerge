@@ -118,7 +118,7 @@ func _ready() -> void:
 	if registry == null:
 		registry = get_node_or_null("/root/Registry")
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	var hears: bool = hears_audio()
 	_world = Node.new()
 	_world.name = "World"

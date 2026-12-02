@@ -142,7 +142,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if events == null:
-		events = get_node_or_null("/root/Events") as EventsScript
+		events = EventBus.of(self)
 	if input == null:
 		input = get_node_or_null("/root/PlayerInput") as InputManagerScript
 	if registry == null:

@@ -125,7 +125,8 @@ func test_a_staff_that_names_its_own_wind_cue_plays_it_in_place_of_the_cards() -
 func test_line_is_as_long_as_the_shot_flies() -> void:
 	var imp: Actor = fx.imp_facing_player()
 	fx.with_feel()
-	fx.run(imp, 1)
+	# Once it has opened ("Smooth": `test_a_lane_opens_from_its_caster_s_end_over_frames`).
+	fx.run(imp, 6)
 	var bolt: CarrierCard = fx.registry.call("get_resource", &"spells", &"bolt") as CarrierCard
 	var reach: float = bolt.speed * bolt.lifetime
 	check(is_equal_approx(float(fx.lanes().call("reach_of", imp.id)), reach), "the far end is the real reach of its bolt (%.1f)" % float(fx.lanes().call("reach_of", imp.id)))
@@ -345,6 +346,9 @@ func test_a_leap_s_telegraph_is_a_ring_on_the_floor_where_it_will_land() -> void
 	var sprite: Sprite2D = _lane(leaper)
 	var material: ShaderMaterial = sprite.material as ShaderMaterial
 	check_equal(material.shader.resource_path, "res://gameplay/feel/telegraph_ring.gdshader", "drawn by the ring's own shader")
+	# Once it has opened ("Smooth": `test_a_ring_opens_from_its_middle_over_frames`).
+	fx.run(leaper, 4)
+	check(fx.spells.call("is_winding", leaper.id, 0), "still winding up")
 	check_equal(float(material.get_shader_parameter(&"ring_radius")), card.radius, "which is told how wide")
 	check(not sprite.z_as_relative and sprite.z_index == int(fx.lanes().get("floor_z")), "on the floor, under the bodies")
 
@@ -562,17 +566,18 @@ func test_a_ring_cut_short_closes_too() -> void:
 func test_a_second_ring_of_the_same_staff_opens_while_the_first_closes() -> void:
 	var leaper: Actor = _leaper()
 	fx.with_feel()
-	fx.run(leaper, 4)
+	fx.run(leaper, 7)
 	var first: Vector3 = fx.lanes().call("ring_of", leaper.id)
-	check(first.z > 0.0, "the first ring")
+	check(first.z > 0.0 and float(fx.lanes().call("shown_of", leaper.id)) == first.z, "the first ring, whole")
 	var tag: int = fx.spells.call("current_tag", leaper.id, 0)
 	fx.lanes().call("play", leaper.id, tag, 0.5, Color.WHITE, 1.0)
 	check_equal(fx.lanes().call("ring_of", leaper.id), first, "the second ring is its caster's now")
-	check_equal(float((_lane(leaper).material as ShaderMaterial).get_shader_parameter(&"ring_radius")), first.z, "whole")
+	check(float((_lane(leaper).material as ShaderMaterial).get_shader_parameter(&"ring_radius")) <= float(Lanes.END_LEAST), "opening from its middle")
 	check_equal(_rings_shown().size(), 2, "and the first is still drawn")
 	check_equal(fx.lanes().call("closing_ring_of", leaper.id), first, "whole until the next frame")
 	var frames: int = 0
 	var last: float = first.z
+	var opened: float = float(fx.lanes().call("shown_of", leaper.id))
 	while frames < 60:
 		fx.feel.call("step", Fixture.STEP)
 		var closing: Vector3 = fx.lanes().call("closing_ring_of", leaper.id)
@@ -580,6 +585,9 @@ func test_a_second_ring_of_the_same_staff_opens_while_the_first_closes() -> void
 			break
 		check(closing.z < last and Vector2(closing.x, closing.y) == Vector2(first.x, first.y), "frame %d: narrower, where it was: %s" % [frames, closing])
 		check(fx.lanes().call("ring_of", leaper.id) != Vector3.ZERO, "frame %d: beside its caster's new ring" % frames)
+		var wider: float = float(fx.lanes().call("shown_of", leaper.id))
+		check(wider > opened or wider == first.z, "frame %d: which opens: %.1f after %.1f" % [frames, wider, opened])
+		opened = wider
 		last = closing.z
 		frames += 1
 	check(frames >= 3, "it closes over at least three frames (%d)" % frames)
@@ -627,3 +635,275 @@ func test_a_homing_teleport_s_wind_up_marks_no_place() -> void:
 	fx.run(blinker, 2)
 	check(fx.spells.call("is_winding", blinker.id, 0), "it winds its homing teleport up")
 	check(_lane(blinker) == null and int(fx.lanes().get("count")) == 0, "with no lane and no ring")
+
+
+# --- A lane's start and end (the owner, 2026-12-02: "Smooth") ---------------------------------------
+
+const RING_SHADER_PATH: String = "res://gameplay/feel/telegraph_ring.gdshader"
+const LANE_SHADER_PATH: String = "res://gameplay/feel/telegraph.gdshader"
+
+## The lane sprites (not rings) on screen now.
+func _lanes_shown() -> Array[Sprite2D]:
+	var shown: Array[Sprite2D] = []
+	for child: Node in fx.lanes().get_children():
+		var sprite: Sprite2D = child as Sprite2D
+		if sprite != null and sprite.visible and (sprite.material as ShaderMaterial).shader.resource_path == LANE_SHADER_PATH:
+			shown.append(sprite)
+	return shown
+
+
+func _number(sprite: Sprite2D, name: StringName) -> float:
+	return float((sprite.material as ShaderMaterial).get_shader_parameter(name))
+
+
+## Steps `body` from before its wind-up until its warning is whole, checking each frame of its
+## opening: the one shape, in the same place, by whole pixels, larger than the frame before; a lane
+## from its caster's end. The frames it was drawn smaller than whole.
+func _opening_frames(body: Actor, what: String) -> int:
+	var frames: int = 0
+	var last: float = 0.0
+	var at: Vector2 = Vector2.INF
+	var guard: int = 0
+	while guard < 40:
+		fx.run(body, 1)
+		guard += 1
+		var sprite: Sprite2D = _lane(body)
+		if sprite == null:
+			continue
+		var ring: bool = (sprite.material as ShaderMaterial).shader.resource_path == RING_SHADER_PATH
+		var marked: Vector3 = fx.lanes().call("ring_of", body.id)
+		var feet: Vector3 = fx.lanes().call("feet_ring_of", body.id)
+		var whole: float = maxf(marked.z, feet.z) if ring else float(fx.lanes().call("reach_of", body.id)) - float(Lanes.START)
+		var drawn: float = _number(sprite, &"ring_radius") if ring else sprite.region_rect.size.x
+		var ok: bool = sprite.visible and _rings_shown().size() + _lanes_shown().size() == 1
+		ok = ok and drawn == float(fx.lanes().call("shown_of", body.id)) and drawn > last and drawn <= whole and (drawn == roundf(drawn) or drawn == whole)
+		ok = ok and (at == Vector2.INF or sprite.global_position.is_equal_approx(at))
+		if ring:
+			ok = ok and sprite.global_position == (Vector2(marked.x, marked.y) if marked.z > 0.0 else Vector2(feet.x, feet.y)).round()
+		else:
+			ok = ok and sprite.offset.x == float(Lanes.START) and _number(sprite, &"beam_length") == drawn
+			ok = ok and _number(sprite, &"telegraph_lane_end") >= _number(sprite, &"telegraph_lane")
+		if not ok:
+			check(false, "%s: frame %d of its opening is the one shape where it was (%s), a whole pixel or more larger than %.1f: drawn %.1f of %.1f at %s" % [what, frames, at, last, drawn, whole, sprite.global_position])
+			return frames
+		at = sprite.global_position
+		last = drawn
+		if drawn >= whole:
+			break
+		frames += 1
+	check(frames >= 3, "%s: it opens over at least three frames (%d)" % [what, frames])
+	check(frames + 1 >= Lanes.END_FRAMES, "%s: in no fewer steps than the lanes' own count (%d of %d)" % [what, frames + 1, Lanes.END_FRAMES])
+	check(last > 0.0 and last == float(fx.lanes().call("shown_of", body.id)), "%s: and then it is whole (%.1f)" % [what, last])
+	check(fx.spells.call("is_winding", body.id, 0), "%s: well before its wind-up has run out" % what)
+	return frames
+
+
+func test_a_ring_opens_from_its_middle_over_frames() -> void:
+	for cards: Array in [[&"leap"], [&"homing", &"leap"]]:
+		fx.players[0].set_local_place(Vector2(90.0 if cards.size() == 1 else 70.0, 0.0))
+		var leaper: Actor = fx.staffed_enemy([cards])
+		fx.with_feel()
+		_opening_frames(leaper, str(cards))
+		var sprite: Sprite2D = _lane(leaper)
+		check(_number(sprite, &"telegraph_progress") > 0.0 and _number(sprite, &"telegraph_progress") < 1.0, "%s: the ring that closes as the wind-up runs out is told how far all the while" % [cards])
+		fx.enemies.erase(leaper)
+		leaper.free()
+		fx.lanes().call("clear")
+
+
+## What a lane's ending is checked against: the lane as it was, whole or as far as it had opened.
+func _lane_as_it_is(sprite: Sprite2D) -> Dictionary:
+	return {
+		"at": sprite.global_position, "turn": sprite.rotation, "length": sprite.region_rect.size.x,
+		"head": sprite.offset.x + sprite.region_rect.size.x, "near": _number(sprite, &"telegraph_lane"),
+		"far": _number(sprite, &"telegraph_lane_end"), "progress": _number(sprite, &"telegraph_progress"),
+	}
+
+
+## Steps `body` until the lane `sprite` its caster `id` left behind is gone, checking each frame of
+## its ending against `was` (`_lane_as_it_is`): drawn where it was, its arrowhead where it was, its
+## tail `Lanes.DOT` pixels or more further along, its edges as wide there as the whole lane's were.
+## The frames.
+func _lane_ending_frames(body: Actor, sprite: Sprite2D, id: int, was: Dictionary, what: String) -> int:
+	var frames: int = 0
+	var last: float = was["length"]
+	var guard: int = 0
+	while guard < 60:
+		var closing: Vector2 = fx.lanes().call("closing_lane_of", id)
+		if closing == Vector2.ZERO:
+			break
+		var length: float = sprite.region_rect.size.x
+		var from: float = sprite.offset.x - float(Lanes.START)
+		var ok: bool = sprite.visible and _lanes_shown().has(sprite) and sprite.global_position == was["at"] and sprite.rotation == was["turn"]
+		ok = ok and is_equal_approx(sprite.offset.x + length, was["head"]) and closing == Vector2(from, from + length)
+		ok = ok and length < last and length >= float(Lanes.END_LEAST) and is_equal_approx(fmod(from, float(Lanes.DOT)), 0.0)
+		ok = ok and _number(sprite, &"beam_length") == length and _number(sprite, &"telegraph_progress") == was["progress"]
+		ok = ok and is_equal_approx(_number(sprite, &"telegraph_lane_end"), was["far"])
+		ok = ok and is_equal_approx(_number(sprite, &"telegraph_lane"), lerpf(was["near"], was["far"], from / float(was["length"])))
+		if not ok:
+			check(false, "%s: frame %d of its end is the lane where it was (%s), its head at %.1f, shorter than %.1f from its caster's end: %s, at %s, offset %.1f, length %.1f" % [what, frames, was, was["head"], last, closing, sprite.global_position, sprite.offset.x, length])
+			return frames
+		last = length
+		frames += 1
+		fx.run(body, 1)
+		guard += 1
+	check(frames >= 3, "%s: the lane ends over at least three frames (%d)" % [what, frames])
+	check(frames >= Lanes.END_FRAMES, "%s: and no fewer than the lanes' own count (%d of %d)" % [what, frames, Lanes.END_FRAMES])
+	check(last <= float(was["length"]) * 0.5, "%s: down to its arrowhead (%.1f of %.1f)" % [what, last, float(was["length"])])
+	return frames
+
+
+## An enemy whose one staff is `cards`, the first wizard `distance` px to its right, its lane whole.
+func _winding(cards: Array, distance: float = 60.0) -> Actor:
+	fx.players[0].set_local_place(Vector2(distance, 0.0))
+	var body: Actor = fx.staffed_enemy([cards])
+	fx.with_feel()
+	fx.run(body, 6)
+	var sprite: Sprite2D = _lane(body)
+	check(sprite != null and fx.spells.call("is_winding", body.id, 0) and sprite.region_rect.size.x == float(fx.lanes().call("shown_of", body.id)), "%s: a lane, whole, while it winds up" % [cards])
+	return body
+
+
+## A shot's lane, a cone's and a dash's pass each open from the caster's end to the head.
+func test_a_lane_opens_from_its_caster_s_end_over_frames() -> void:
+	for cards: Array in [[&"bolt"], [&"spray"], [&"dash"]]:
+		fx.players[0].set_local_place(Vector2(80.0, 0.0))
+		var body: Actor = fx.staffed_enemy([cards])
+		fx.with_feel()
+		_opening_frames(body, str(cards))
+		var sprite: Sprite2D = _lane(body)
+		check_equal(sprite.offset.x + sprite.region_rect.size.x, float(fx.lanes().call("reach_of", body.id)), "%s: whole, it ends where its cast reaches" % [cards])
+		if cards[0] == &"spray":
+			check(_number(sprite, &"telegraph_lane_end") > _number(sprite, &"telegraph_lane"), "the cone widens to its far end")
+		fx.enemies.erase(body)
+		body.free()
+		fx.lanes().call("clear")
+
+
+## The regression of the lane that went in one frame as its cast left: a shot's, a cone's, a dash's.
+func test_a_lane_s_tail_runs_into_its_arrowhead_when_its_cast_leaves() -> void:
+	for cards: Array in [[&"bolt"], [&"spray"], [&"dash"]]:
+		var body: Actor = _winding(cards)
+		var sprite: Sprite2D = _lane(body)
+		var was: Dictionary = {}
+		var guard: int = 0
+		while fx.lanes().call("closing_lane_of", body.id) == Vector2.ZERO and guard < 200:
+			was = _lane_as_it_is(sprite)
+			fx.run(body, 1)
+			guard += 1
+		check(_lane(body) != sprite, "%s: and the lane it left is no lane of its caster's any more" % [cards])
+		_lane_ending_frames(body, sprite, body.id, was, str(cards))
+		fx.enemies.erase(body)
+		body.free()
+		fx.lanes().call("clear")
+
+
+## A lane cut short ends the same way: its wind-up cancelled, its caster freed, the runtime cleared.
+func test_a_lane_cut_short_ends_over_frames_too() -> void:
+	for how: String in ["cancelled", "its caster freed", "the runtime cleared"]:
+		var body: Actor = _winding([&"bolt"])
+		var id: int = body.id
+		var sprite: Sprite2D = _lane(body)
+		var was: Dictionary = _lane_as_it_is(sprite)
+		match how:
+			"cancelled":
+				fx.spells.call("cancel_wind", id, 0)
+			"its caster freed":
+				fx.spells.call("close_caster", id)
+				fx.enemies.erase(body)
+				body.free()
+			_:
+				fx.spells.call("clear")
+		fx.feel.call("step", Fixture.STEP)
+		check(fx.lanes().call("sprite_of", id) == null, "%s: no lane of its caster's any more" % how)
+		var closing: Vector2 = fx.lanes().call("closing_lane_of", id)
+		check(closing.x > 0.0 and closing.y == float(was["length"]) and sprite.visible, "%s: and it ends, still drawn: %s" % [how, closing])
+		_lane_ending_frames(fx.players[0], sprite, id, was, how)
+		check_equal(int(fx.lanes().get("count")), 0, "%s: and then it is gone" % how)
+		if is_instance_valid(body):
+			fx.enemies.erase(body)
+			body.free()
+		fx.lanes().call("clear")
+
+
+## A second cast of the same staff: the first lane is not taken over in one frame; it ends while the
+## new one opens beside it.
+func test_a_second_lane_of_the_same_staff_opens_while_the_first_ends() -> void:
+	var body: Actor = _winding([&"bolt"])
+	var first: Sprite2D = _lane(body)
+	var was: Dictionary = _lane_as_it_is(first)
+	var tag: int = fx.spells.call("current_tag", body.id, 0)
+	fx.lanes().call("play", body.id, tag, 0.5, Color.WHITE, 1.0)
+	var second: Sprite2D = _lane(body)
+	check(second != null and second != first and first.visible and _lanes_shown().size() == 2, "two lanes drawn: the new one is its caster's")
+	check(second.region_rect.size.x <= float(Lanes.END_LEAST), "the new one opening from its caster's end (%.1f)" % second.region_rect.size.x)
+	check_equal(fx.lanes().call("closing_lane_of", body.id), Vector2(0.0, was["length"]), "the first whole until the next frame")
+	var frames: int = 0
+	var last: float = was["length"]
+	var opened: float = second.region_rect.size.x
+	while frames < 60:
+		fx.feel.call("step", Fixture.STEP)
+		var closing: Vector2 = fx.lanes().call("closing_lane_of", body.id)
+		if closing == Vector2.ZERO:
+			break
+		check(closing.y - closing.x < last and closing.y == float(was["length"]) and first.global_position == was["at"], "frame %d: shorter, its head where it was: %s" % [frames, closing])
+		check(_lane(body) == second and second.region_rect.size.x > opened, "frame %d: beside its caster's new lane, which opens: %.1f after %.1f" % [frames, second.region_rect.size.x, opened])
+		opened = second.region_rect.size.x
+		last = closing.y - closing.x
+		frames += 1
+	check(frames >= 3, "it ends over at least three frames (%d)" % frames)
+	check(_lanes_shown().size() == 1 and _lanes_shown()[0] == second, "and only the new lane is left")
+
+
+## A lane or a ring whose cast is cancelled while it still opens never shows whole: it ends from as
+## far as it had opened.
+func test_a_lane_cut_short_while_it_opens_ends_from_what_it_reached() -> void:
+	for cards: Array in [[&"bolt"], [&"leap"]]:
+		fx.players[0].set_local_place(Vector2(90.0, 0.0))
+		var body: Actor = fx.staffed_enemy([cards])
+		fx.with_feel()
+		var guard: int = 0
+		while _lane(body) == null and guard < 20:
+			fx.run(body, 1)
+			guard += 1
+		fx.run(body, 1)
+		var reached: float = float(fx.lanes().call("shown_of", body.id))
+		var ring: bool = cards[0] == &"leap"
+		var whole: float = (fx.lanes().call("ring_of", body.id) as Vector3).z if ring else float(fx.lanes().call("reach_of", body.id)) - float(Lanes.START)
+		check(reached > float(Lanes.END_LEAST) and reached < whole, "%s: still opening: %.1f of %.1f" % [cards, reached, whole])
+		fx.spells.call("cancel_wind", body.id, 0)
+		var last: float = reached
+		var frames: int = 0
+		while frames < 60:
+			fx.feel.call("step", Fixture.STEP)
+			var left: float = (fx.lanes().call("closing_ring_of", body.id) as Vector3).z
+			if not ring:
+				var closing: Vector2 = fx.lanes().call("closing_lane_of", body.id)
+				left = closing.y - closing.x
+				check((closing == Vector2.ZERO and frames > 0) or closing.y == reached, "%s: frame %d: its head where it had reached (%s)" % [cards, frames, closing])
+			if left <= 0.0:
+				break
+			check(left < last, "%s: frame %d: smaller than it was, never whole: %.1f after %.1f" % [cards, frames, left, last])
+			last = left
+			frames += 1
+		check(frames >= 3, "%s: it ends over at least three frames (%d)" % [cards, frames])
+		check_equal(int(fx.lanes().get("count")), 0, "%s: and then it is gone" % [cards])
+		fx.enemies.erase(body)
+		body.free()
+
+
+## A new world: what the lanes marked is gone, and nothing covers the picture, so Feel stops them at
+## once (a run's first room entered, the menu asked for), ending or not.
+func test_a_new_world_stops_every_lane_at_once() -> void:
+	for how: String in ["a run's first room", "the menu"]:
+		var body: Actor = _winding([&"bolt"])
+		var tag: int = fx.spells.call("current_tag", body.id, 0)
+		fx.lanes().call("play", body.id, tag, 0.5, Color.WHITE, 1.0)
+		check_equal(_lanes_shown().size(), 2, "%s: a lane that ends and one that opens" % how)
+		if how == "the menu":
+			fx.bus.main_menu_requested.emit(0)
+		else:
+			fx.bus.room_entered.emit(&"", EventsScript.FIRST_ROOM)
+		check(_lanes_shown().is_empty() and int(fx.lanes().get("count")) == 0, "%s: none is drawn any more" % how)
+		fx.enemies.erase(body)
+		body.free()

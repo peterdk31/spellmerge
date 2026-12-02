@@ -282,3 +282,5 @@ func _free(scene: Scene) -> void:
 		body.free()
 	scene.mgr.free()
 	scene.table.free()
+	# The bus's listener captures the scene, which holds the bus: let go of it so both are freed.
+	scene.bus = null

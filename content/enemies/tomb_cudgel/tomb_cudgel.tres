@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/rusher.tres" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="6_stats"]
+
+[sub_resource type="Resource" id="Resource_staff"]
+script = ExtResource("3_staff")
+id = &"tomb_cudgel"
+display_name = "Tomb Cudgel's staff"
+slots = 8
+draw = 1
+wind_up = 0.9
+cooldown = 0.0
+spread = 0.0
+max_mana = 50.0
+mana_regen = 8.0
+
+[sub_resource type="Resource" id="Resource_entry"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_staff")
+cards = Array[StringName]([&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"])
+uses = Array[StringName]([&"fight"])
+
+[sub_resource type="Resource" id="Resource_hop_staff"]
+script = ExtResource("3_staff")
+id = &"tomb_cudgel"
+display_name = "Tomb Cudgel's hop"
+slots = 2
+draw = 1
+wind_up = 0.5
+cooldown = 3.5
+spread = 0.0
+max_mana = 60.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="Resource_hop_entry"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_hop_staff")
+cards = Array[StringName]([&"leap", &"leap"])
+uses = Array[StringName]([&"hop"])
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("6_stats")
+mass = 2.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"tomb_cudgel"
+display_name = "Tomb Cudgel"
+max_health = 60.0
+move_speed = 0.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+stats = SubResource("Resource_stats")
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_entry"), SubResource("Resource_hop_entry")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"crypt"])
+cost = 4
+min_depth = 2
+coins = 2

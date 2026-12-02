@@ -16,6 +16,11 @@ extends "res://tests/support/screenshot.gd"
 ##   jump, coming down, the landing (its strike and the nova's bolts), and the bolts crawling out
 ##   half a second and a second and a half after. (`tomb_cudgel_hop` is the plain leap's ring, which
 ##   marks its landing from the wind-up on, as ever.)
+## - `tomb_cudgel_hop_ring_end`, `tomb_cudgel_leap_ring_end`: the end of the landing ring (the owner,
+##   2026-12-02, "Smooth": it never goes in one frame), frames in a row round the landing of its
+##   first hop (a plain leap's ring) and of its big leap: the last `END_BEFORE` frames in the air,
+##   the ring whole, the frame it lands in, and the `END_AFTER` frames after, the ring closing onto
+##   its middle by whole pixels, then gone.
 ## - `tomb_cudgel_nova_6x`: the nova half a second after the landing, enlarged.
 
 const CUDGEL := preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
@@ -42,6 +47,11 @@ const CHANGE_MOMENTS: int = 4
 ## The shares of its big jump it is shown at in the air after that: at the top, coming down. It is
 ## above the picture for nearly all of it.
 const SHARES: Array[float] = [0.5, 0.98]
+## The frames in a row shown of a ring's end: before the frame its caster lands in, and after it.
+const END_BEFORE: int = 2
+const END_AFTER: int = 10
+## The half size of a frame of a ring's end (layout pixels), round the landing.
+const END_MOMENT: Vector2i = Vector2i(56, 44)
 ## The frames after its landing the nova is shown at.
 const NOVA_FRAMES: Array[int] = [30, 60]
 
@@ -108,10 +118,11 @@ func _hop(wizard: Actor) -> void:
 			fail("it landed before the top of its hop was shot")
 			return
 		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
-		if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
+		var landed: Image = await _landing(body, "tomb_cudgel_hop_ring_end" if hop == 0 else "")
+		if landed == null:
 			fail("it did not land its hop")
 			return
-		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+		moments.append(crop_round(landed, on_screen(middle), MOMENT))
 	save(_strip(moments), "tomb_cudgel_hop")
 	body.queue_free()
 	await settle(30)
@@ -149,19 +160,46 @@ func _leap(wizard: Actor) -> void:
 			fail("it landed before %.2f of its jump was shot" % share)
 			return
 		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
-	if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
+	var landed: Image = await _landing(body, "tomb_cudgel_leap_ring_end")
+	if landed == null:
 		fail("it did not land")
 		return
-	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+	moments.append(crop_round(landed, on_screen(middle), MOMENT))
 	var waited: int = 0
 	for frames: int in NOVA_FRAMES:
-		await settle(frames)
+		# The frames of the ring's end, shot since it landed, count.
+		await settle(frames - (END_AFTER if waited == 0 else 0))
 		waited += frames
 		var image: Image = await grab()
 		moments.append(crop_round(image, on_screen(middle), MOMENT))
 		if waited == NOVA_FRAMES[0]:
 			save_crop(image, on_screen(body.global_position + Vector2(0.0, -10.0)), "tomb_cudgel_nova_6x", Vector2i(64, 50), 6)
 	save(_strip(moments), "tomb_cudgel_leap")
+
+
+## Waits until `body`, in the air, lands, and returns the screen of the frame it lands in (null
+## when it does not). With a `shot_name`, every frame from END_BEFORE before that one to END_AFTER
+## after it is saved side by side, cropped round where it landed: its ring's end.
+func _landing(body: Actor, shot_name: String) -> Image:
+	var frames: Array[Image] = []
+	var landed: int = -1
+	for frame in 400:
+		frames.append(await grab())
+		if landed < 0 and not body.is_airborne():
+			landed = frames.size() - 1
+		if landed < 0 and frames.size() > END_BEFORE:
+			frames.pop_front()
+		if landed >= 0 and (shot_name.is_empty() or frames.size() > landed + END_AFTER):
+			break
+	if landed < 0:
+		return null
+	if not shot_name.is_empty():
+		var at: Vector2 = on_screen(body.global_position)
+		var moments: Array[Image] = []
+		for image: Image in frames:
+			moments.append(crop_round(image, at, END_MOMENT))
+		save(_strip(moments), shot_name)
+	return frames[landed]
 
 
 ## `moments` side by side, in their order.

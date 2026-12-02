@@ -384,6 +384,9 @@ func test_a_wizard_s_own_leap_shows_no_ring() -> void:
 	check_equal(fx.lanes().call("ring_of", wizard.id), Vector3.ZERO, "only an enemy's cast is telegraphed")
 
 
+const Lanes := preload("res://gameplay/feel/lanes.gd")
+
+
 # --- A homing leap's ring (the owner, 2026-12-02) --------------------------------------------------
 
 ## An enemy whose one staff is a homing Leap, with the first wizard `at` (nearer than the leap is
@@ -418,6 +421,10 @@ func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing()
 	var card: CarrierCard = load("res://content/spells/carriers/leap/leap.tres") as CarrierCard
 	var leaper: Actor = _homing_leaper()
 	fx.with_feel()
+	var tags: Array[int] = [0]
+	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName) -> void:
+		if caster == leaper.id:
+			tags[0] = tag)
 	fx.run(leaper, 2)
 	var round_feet: Vector3 = fx.lanes().call("feet_ring_of", leaper.id)
 	check_equal(round_feet.z, card.radius, "the same ring, as wide as its landing strikes")
@@ -434,7 +441,7 @@ func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing()
 		guard += 1
 	check(leaper.is_airborne(), "the cast left: it is in the air")
 	# The change-over: the frames between the feet and the landing, by whole pixels.
-	var landing: Vector3 = fx.spells.call("carrier_landing", int(fx.lanes().get("_tag")[0]), leaper.id)
+	var landing: Vector3 = fx.spells.call("carrier_landing", tags[0], leaper.id)
 	var goal := Vector2(landing.x, landing.y)
 	check(goal.distance_to(from) > 30.0 and goal.distance_to(fx.players[0].global_position) < card.radius, "its landing is on the wizard, %0.f px from its feet" % goal.distance_to(from))
 	var between: int = 0
@@ -445,7 +452,7 @@ func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing()
 		var mark: Vector3 = fx.lanes().call("ring_of", leaper.id)
 		var drawn: Vector2 = _lane(leaper).global_position
 		check(mark.z == card.radius and fx.lanes().call("feet_ring_of", leaper.id) == Vector3.ZERO, "once it has left the ring marks its landing")
-		smooth = smooth and drawn == drawn.round() and drawn.distance_to(last) <= from.distance_to(goal) / float(fx.lanes().get("CHANGE_FRAMES")) + 1.0
+		smooth = smooth and drawn == drawn.round() and drawn.distance_to(last) <= from.distance_to(goal) / float(Lanes.CHANGE_FRAMES) + 1.0
 		if drawn.distance_to(goal) > 1.0:
 			between += 1
 		last = drawn

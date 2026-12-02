@@ -446,7 +446,8 @@ func landing_radius(_spell: CompiledSpell) -> float:
 
 ## True when where a cast of `spell` sets its caster down is picked only as the cast leaves: a move
 ## that is where it will be at once (`homes_at_once`: a leap, a teleport) with homing, whose target
-## is one within its homing reach then (`CarrierMove._aim_at_target`; the owner, 2026-11-06). Until
+## is one within its homing reach then (`CarrierMove._aim_at_target`; the owner, 2026-11-06); not a beam, which bends
+## at once too but moves nothing. Until
 ## then nothing knows its landing, so a telegraph marks none through its wind-up
 ## (`Spells.carrier_landing`; the owner, 2026-12-02).
 func lands_on_target(spell: CompiledSpell) -> bool:

@@ -32,14 +32,15 @@ class Runner extends "res://bench/stress_runner.gd":
 
 	func _finish(failed: Array[String]) -> void:
 		var found: Array[String] = failed.duplicate()
-		if seeds.size() != 2 or seeds[0] != seeds[1]:
-			found.append("the runs' seeds are %s, not one seed twice (the one dealt from the runner's RUN_SEED)" % [seeds])
+		# The seed a run takes is dealt from the runner's RUN_SEED (the replay's dealer), never 0.
+		if seeds.size() != 2 or seeds[0] != seeds[1] or seeds[0] == 0:
+			found.append("the runs' seeds are %s, not one seed twice" % [seeds])
 		if frame_hashes.size() != 2:
 			found.append("the scenario ran %d times, not 2" % frame_hashes.size())
 		else:
 			var first: PackedInt64Array = frame_hashes[0]
 			var second: PackedInt64Array = frame_hashes[1]
-			if first.size() < 5:
+			if first.size() < 5 or first[0] == 0:
 				found.append("only %d hashes taken in the first run" % first.size())
 			elif first != second:
 				var at: int = 0

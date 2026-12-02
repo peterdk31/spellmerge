@@ -220,7 +220,7 @@ func fingerprint() -> String:
 ## Frees everything the stage made.
 func free_all() -> void:
 	for object in _owned:
-		if is_instance_valid(object):
+		if is_instance_valid(object) and not object is RefCounted:
 			if object is Node and (object as Node).is_inside_tree():
 				(object as Node).get_parent().remove_child(object as Node)
 			object.free()

@@ -506,7 +506,7 @@ func _free_all() -> void:
 	if _bus != null and _bus.projectile_hit.is_connected(_on_hit):
 		_bus.projectile_hit.disconnect(_on_hit)
 	for object in _owned:
-		if is_instance_valid(object):
+		if is_instance_valid(object) and not object is RefCounted:
 			if object is Node and (object as Node).is_inside_tree():
 				(object as Node).get_parent().remove_child(object as Node)
 			object.free()

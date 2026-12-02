@@ -26,8 +26,9 @@ const SEED: int = 11
 const LIMIT: float = 240.0
 
 ## The most ticks one four-bot run may be longer than another of the same game: the runner ends it
-## by drawn frames (its settle), which shaken frames and a replay's start move by a few ticks.
-const SMOKE_SLACK: int = 30
+## by drawn frames (its settle), each of no tick or up to three (shaken frames; a busy machine at a
+## free frame rate).
+const SMOKE_SLACK: int = 3 * RunnerScript.SETTLE_FRAMES
 
 const GAME: String = "the recorded run"
 const SMOKE: String = "the four-bot run"

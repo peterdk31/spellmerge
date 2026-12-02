@@ -214,7 +214,9 @@ func _check_lane(at: int) -> void:
 	var move: float = body.caster.next_cast_sense(at).move_reach
 	fx.spells.call("ready_staff", body.id, at)
 	check(body.caster.cast(at), "it winds up staff %d" % at)
-	fx.run(body, 1)
+	# Once its lane has opened (it opens over frames: gameplay/feel/lanes.gd, "Smooth").
+	fx.run(body, 6)
+	check(body.caster.is_winding(at), "staff %d: still winding up" % at)
 	var lane: Sprite2D = fx.lanes().call("sprite_of", body.id) as Sprite2D
 	check(lane != null and lane.visible, "staff %d: its lane shows" % at)
 	if lane != null:

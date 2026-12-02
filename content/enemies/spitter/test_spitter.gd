@@ -184,6 +184,9 @@ func test_its_telegraph_widens_to_its_cone() -> void:
 	check(lane != null, "its wind-up shows a lane")
 	if lane == null:
 		return
+	# Once its lane has opened (it opens over frames: gameplay/feel/lanes.gd, "Smooth").
+	_world.run(body, 5)
+	check(_world.lanes().call("sprite_of", body.id) == lane, "still winding up")
 	var material: ShaderMaterial = lane.material as ShaderMaterial
 	var near: float = float(material.get_shader_parameter(&"telegraph_lane"))
 	var far: float = float(material.get_shader_parameter(&"telegraph_lane_end"))

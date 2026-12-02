@@ -269,3 +269,56 @@ func test_dense_frames_of_rows_ask_what_they_asked_row_by_row() -> void:
 	check(after.registry.asked.size() > 0, "sounds were asked for")
 	check(after.feel._react_count > 0, "bodies squashed")
 	check(after.bodies.size() < BODIES, "bodies died")
+
+
+## Every spell card's impact cue (and no card's, and an unknown card's), played for a hit whose
+## motes do not spray by `FeelCues.play_impact` and by `play_cue` as it was before: the same asked,
+## as a body's hit (counted toward the hit flashes' share, up to and past it) and as a wall's.
+func test_every_card_s_impact_cue_plays_as_play_cue_plays_it() -> void:
+	var before: Twin = _side(true)
+	var after: Twin = _side(false)
+	var cards: Array[StringName] = [&"", &"no_such_card"]
+	cards.append_array(after.registry.get_ids(&"spells"))
+	var alone: int = 0
+	var whole: int = 0
+	for hit_flash: bool in [true, false]:
+		for n in cards.size() * 3:
+			var card: StringName = cards[n % cards.size()]
+			var caster: int = n % 4
+			var at: Vector2 = Vector2(40.0 + float(n % 50) * 9.0, 60.0 + float(n % 7) * 30.0)
+			var way: Vector2 = Vector2.RIGHT.rotated(float(n))
+			var core: Color = Color.from_hsv(float(n % 9) / 9.0, 0.8, 1.0)
+			var tag: int = SpellTag.make(caster, n % 3, 1, 1)
+			for side: Twin in [before, after]:
+				var feel: FeelScript = side.feel
+				# A hit framed whose motes do not spray (`Spectacle.begin_hit_of` told no).
+				feel.spectacle()._hit_held = true
+				feel.spectacle()._hit_on = false
+				feel._hit_flash = hit_flash
+				if side.as_before:
+					var cues: Array = feel._job_cues._carrier_card_cues_of(card)
+					feel._job_cues.play_cue(cues[FeelScript.CUE_IMPACT] as StringName, caster, at, way, cues[FeelScript.CUE_RADIUS] as float, core, n % 32, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, caster)
+				else:
+					feel._job_cues.play_impact(card, caster, caster, at, way, core, n % 32, tag, true)
+				feel._hit_flash = false
+				feel.spectacle().end_hit()
+			var was: PackedStringArray = _asked(before)
+			var now: PackedStringArray = _asked(after)
+			was.append("cue flash %d" % before.feel._cue_flash)
+			now.append("cue flash %d" % after.feel._cue_flash)
+			for i in was.size():
+				if now[i] != was[i]:
+					check_equal(now[i], was[i], "card '%s' (hit flash %s): asked as play_cue asks" % [card, hit_flash])
+					return
+			if hit_flash and n == cards.size() * 3 - 1:
+				check(after.feel._job_flashes._hit_flashes_full(), "the hits' flashes ran past their share")
+		before.feel.step(DT)
+		after.feel.step(DT)
+	for card: StringName in cards:
+		if after.feel._impact_looks.has(card):
+			if (after.feel._impact_looks[card] as RefCounted).get(&"flashes").is_empty():
+				whole += 1
+			else:
+				alone += 1
+	check(alone > 0, "cards' impact cues were played as their flashes alone (%d)" % alone)
+	check(whole > 0, "and others whole, by play_cue (%d)" % whole)

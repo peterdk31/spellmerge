@@ -150,7 +150,8 @@ func _difference(a: ManagerScript, b: ManagerScript) -> String:
 			return String(member)
 	for prop: Dictionary in a.grid().get_property_list():
 		var member: StringName = prop["name"]
-		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and var_to_bytes(a.grid().get(member)) != var_to_bytes(b.grid().get(member)):
+		# Its view (`RoomGrid.view`) is an object of each grid's own: what it answers is its arrays.
+		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (prop["type"] as int) != TYPE_OBJECT and var_to_bytes(a.grid().get(member)) != var_to_bytes(b.grid().get(member)):
 			return "room grid " + String(member)
 	return ""
 

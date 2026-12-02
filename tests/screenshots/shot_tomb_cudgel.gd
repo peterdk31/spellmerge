@@ -1,14 +1,14 @@
 extends "res://tests/support/screenshot.gd"
 ## The Tomb Cudgel (content/enemies/tomb_cudgel/): a fat stray that does not walk. It hops about
-## with a small staff (a plain Leap) and fights with a big one: a slow, far, homing Leap with a Nova
-## of Slow bolts where it lands.
+## with a small staff (two plain Leaps, then a rest) and fights with a big one: a slow, far, homing
+## Leap with a Nova of Slow bolts where it lands.
 ##
 ## - `tomb_cudgel_scale_6x`: it stands between a Cinder Rod and a Bone Husk, a Bone Scepter beyond,
 ##   for its width against the other strays (all four held still: the `post` profile). `_1x` is the
 ##   same moment as a player sees it.
-## - `tomb_cudgel_hop`: one small hop toward player 1's wizard in the hub, from beyond its big
-##   leap's reach, five moments side by side: its wind-up (the ring on the floor where it will
-##   land), leaving the floor, the top of the hop, the landing, and a few frames after.
+## - `tomb_cudgel_hop`: its two small hops in a row toward player 1's wizard in the hub, from
+##   beyond its big leap's reach, six moments side by side: for each hop its wind-up (the ring on
+##   the floor where it will land), the top of the hop and the landing.
 ## - `tomb_cudgel_leap`: one big leap at the wizard, who stands nearer than the leap is long, seven
 ##   moments: its wind-up (the ring a whole leap along its aim: Homing has not picked yet), leaving
 ##   the floor (the ring now where it will land, on the wizard), the top of its jump, coming down,
@@ -29,7 +29,7 @@ const BIG: int = 0
 const HOP: int = 1
 ## How far from the wizard it starts its hop (beyond its big leap's reach) and its big leap (in its
 ## homing reach, nearer than the leap is long).
-const HOP_FROM: float = 280.0
+const HOP_FROM: float = 300.0
 const LEAP_FROM: float = 110.0
 ## The half size of a moment of a strip (layout pixels).
 const MOMENT: Vector2i = Vector2i(120, 80)
@@ -73,7 +73,7 @@ func _scale(wizard: Actor) -> void:
 	await settle(4)
 
 
-## One small hop toward the wizard, five moments in a strip.
+## Its two hops in a row toward the wizard, six moments in a strip.
 func _hop(wizard: Actor) -> void:
 	var stood: Vector2 = wizard.global_position
 	var body: Actor = _stray(CUDGEL, stood - Vector2(HOP_FROM, 0.0), CUDGEL.profile)
@@ -81,33 +81,31 @@ func _hop(wizard: Actor) -> void:
 	if sense == null or not sense.moves_caster:
 		fail("its small staff's cast does not move it")
 		return
-	var middle: Vector2 = stood - Vector2(HOP_FROM - sense.move_reach * 0.5, 30.0)
+	var middle: Vector2 = stood - Vector2(HOP_FROM - sense.move_reach, 30.0)
 	var moments: Array[Image] = []
-	if not await wait_for(func() -> bool: return body.caster.is_winding(HOP), 240):
-		fail("the Tomb Cudgel did not wind up a hop")
-		return
-	await settle(20)
-	if not body.caster.is_winding(HOP):
-		fail("its hop's wind-up was over before the shot")
-		return
-	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
-	if not await wait_for(func() -> bool: return body.is_airborne(), 240):
-		fail("it did not leave the floor")
-		return
-	for share: float in [0.1, 0.5]:
-		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= share, 200):
+	for hop in 2:
+		if not await wait_for(func() -> bool: return body.caster.is_winding(HOP), 90 if hop > 0 else 240):
+			fail("the Tomb Cudgel did not wind up hop %d%s" % [hop + 1, " right after the first" if hop > 0 else ""])
+			return
+		await settle(20)
+		if not body.caster.is_winding(HOP):
+			fail("its hop's wind-up was over before the shot")
+			return
+		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+		if not await wait_for(func() -> bool: return body.is_airborne(), 240):
+			fail("it did not leave the floor")
+			return
+		if not await wait_for(func() -> bool: return not body.is_airborne() or body.mover.air_share() >= 0.5, 200):
 			fail("the game stopped while it hopped")
 			return
 		if not body.is_airborne():
-			fail("it landed before %.2f of its hop was shot" % share)
+			fail("it landed before the top of its hop was shot")
 			return
 		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
-	if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
-		fail("it did not land its hop")
-		return
-	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
-	await settle(5)
-	moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
+		if not await wait_for(func() -> bool: return not body.is_airborne(), 120):
+			fail("it did not land its hop")
+			return
+		moments.append(crop_round(await grab(), on_screen(middle), MOMENT))
 	save(_strip(moments), "tomb_cudgel_hop")
 	body.queue_free()
 	await settle(30)

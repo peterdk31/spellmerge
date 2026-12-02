@@ -4,7 +4,8 @@ extends "res://tests/support/suite.gd"
 ## expire, slow, reach, homing, leap, nova, slow, bolt": one cast, a Leap made slow and far (the
 ## same way in more time, so a higher jump) that homes on a target in its reach, and where it lands
 ## a Nova of Slow bolts, eight ways, crawling out from the landing. Its small one, for getting about
-## (`uses`: `hop`), is a plain Leap: it hops into the big leap's reach and strikes from there
+## (`uses`: `hop`), is two plain Leaps and a rest after them (the owner, 2026-12-02: "Two hops in a
+## row"): it hops into the big leap's reach, two hops and a pause, and strikes from there
 ## (gameplay/ai/README.md, "Moves" and "Uses"). Each staff has its own mana, so its hops never cost
 ## the big leap anything. Its telegraph is a leap's ring on the floor, through its wind-up and its
 ## time in the air. It is in the crypt's pool from the third row on.
@@ -24,7 +25,7 @@ const BIG: int = 0
 const HOP: int = 1
 ## The big staff's row as the owner gave it, in his order, and the small staff's.
 const ROW: Array[StringName] = [&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"]
-const HOP_ROW: Array[StringName] = [&"leap"]
+const HOP_ROW: Array[StringName] = [&"leap", &"leap"]
 ## The same row without Homing and the two Slows: what the cast costs without them.
 const PLAIN_ROW: Array[StringName] = [&"on_expire", &"reach", &"leap", &"nova", &"bolt"]
 
@@ -76,7 +77,8 @@ func _compiled(at: int = BIG, cards: Array[StringName] = []) -> CompiledStaff:
 
 ## A Tomb Cudgel at the origin played for `seconds`, or until `after` seconds past its first big
 ## leap's landing, the player at `player_at` (and, with `flee`, walking away along +y from the
-## moment the big leap leaves the floor). What happened: its presses by staff; when the big leap
+## moment the big leap leaves the floor). What happened: its presses by staff, and when each hop
+## was pressed (seconds); when the big leap
 ## first telegraphed, left the floor and landed (seconds; -1 never) and where, and where the player
 ## stood as it left the floor; the hits on the
 ## player by card id after the big leap was pressed, and the hop staff's landings that hit; the
@@ -96,8 +98,11 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 	var early: Array[bool] = [false]
 	var first_hit: Array[float] = [-1.0]
 	var now: Array[float] = [0.0]
+	var hop_times: Array[float] = []
 	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _direction: Vector2) -> void:
-		presses[at] += 1)
+		presses[at] += 1
+		if at == HOP:
+			hop_times.append(now[0]))
 	_world.bus.hit_landed.connect(func(_caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, _shot: int, card: StringName) -> void:
 		if target == body:
 			own[0] += 1
@@ -144,7 +149,7 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 		if landed >= 0.0 and now[0] > landed + after:
 			break
 	return {
-		"presses": presses, "telegraphed": telegraphed, "left": left, "landed": landed, "at": body.position, "hits": hits,
+		"presses": presses, "hop_times": hop_times, "telegraphed": telegraphed, "left": left, "landed": landed, "at": body.position, "hits": hits,
 		"hop_hits": hop_hits[0], "own": own[0], "shots": shots, "early": early[0], "first_hit": first_hit[0],
 		"lost": start - player.health.health, "least": least, "walked": walked, "later": later, "stood": stood, "body": body,
 	}
@@ -158,7 +163,7 @@ func test_its_data_is_a_sound_fat_stray_with_the_owner_s_two_staffs() -> void:
 		return
 	check_equal(CUDGEL.staffs[BIG].cards, ROW, "the big staff: the owner's row, card for card, in his order")
 	check_equal(CUDGEL.staffs[BIG].uses, [StaffUses.FIGHT] as Array[StringName], "for fighting")
-	check_equal(CUDGEL.staffs[HOP].cards, HOP_ROW, "the small staff: only a plain Leap")
+	check_equal(CUDGEL.staffs[HOP].cards, HOP_ROW, "the small staff: only plain Leaps, two of them")
 	check_equal(CUDGEL.staffs[HOP].uses, [StaffUses.HOP] as Array[StringName], "for getting about")
 	for at in 2:
 		var staff: StaffBase = CUDGEL.staffs[at].staff
@@ -242,21 +247,48 @@ func test_its_big_row_compiles_to_a_slow_far_homing_leap_and_a_nova_of_slow_bolt
 	check(is_equal_approx(sense.home_reach, HOMING.behaviour_reach), "and that homes: it lands on a target within %.0f px" % sense.home_reach)
 
 
-func test_its_small_staff_is_a_plain_leap_with_its_own_mana() -> void:
+func test_its_small_staff_is_two_plain_leaps_and_a_rest_with_its_own_mana() -> void:
 	var compiled: CompiledStaff = _compiled(HOP)
-	check(compiled.wasted.is_empty() and compiled.casts.size() == 1 and compiled.nodes.size() == 1, "one cast of one spell")
-	if compiled.casts.size() != 1 or compiled.nodes.size() != 1:
+	check(compiled.wasted.is_empty() and compiled.casts.size() == 2 and compiled.nodes.size() == 2, "two casts of one spell each")
+	if compiled.casts.size() != 2 or compiled.nodes.size() != 2:
 		return
-	var leap: CompiledSpell = compiled.nodes[0]
-	check(leap.carrier_card_id == &"leap" and leap.modifier_ids.is_empty(), "a Leap with nothing on it")
-	check(is_equal_approx(leap.ray_length, LEAP.ray_length), "a smaller step than the big leap (%.0f px of %.0f)" % [leap.ray_length, _jump()])
-	var cast: CompiledCast = compiled.casts[0]
 	var staff: StaffBase = CUDGEL.staffs[HOP].staff
-	check(cast.mana <= staff.max_mana, "its own pool pays for a hop (%.1f of %.1f mana)" % [cast.mana, staff.max_mana])
-	check(cast.mana * 2.0 > staff.max_mana, "and never for two with no pause between")
-	check(cast.wind_up >= 0.5, "a hop is telegraphed too: its landing strikes (%.2f s)" % cast.wind_up)
-	check(cast.sense.moves_caster and not cast.sense.homing, "the AI reads it as a move it can send where it wants to stand")
+	var spent: float = 0.0
+	for at in 2:
+		var leap: CompiledSpell = compiled.nodes[at]
+		check(leap.carrier_card_id == &"leap" and leap.modifier_ids.is_empty(), "hop %d: a Leap with nothing on it" % at)
+		check(is_equal_approx(leap.ray_length, LEAP.ray_length), "a smaller step than the big leap (%.0f px of %.0f)" % [leap.ray_length, _jump()])
+		var cast: CompiledCast = compiled.casts[at]
+		spent += cast.mana
+		check(cast.wind_up >= 0.5, "a hop is telegraphed too: its landing strikes (%.2f s)" % cast.wind_up)
+		check(cast.sense.moves_caster and not cast.sense.homing, "the AI reads it as a move it can send where it wants to stand")
+	check(spent <= staff.max_mana, "its own pool pays for the two hops in a row (%.1f of %.1f mana)" % [spent, staff.max_mana])
+	check(spent + compiled.casts[0].mana > staff.max_mana, "and not for a third")
+	check(staff.cooldown >= 3.0, "after the two it rests (%.1f s)" % staff.cooldown)
+	check(staff.mana_regen * staff.cooldown < spent, "longer than its mana alone would make it (%.0f a second)" % staff.mana_regen)
 	check(CUDGEL.staffs[HOP].staff != CUDGEL.staffs[BIG].staff, "the two staffs are two pools: a hop spends none of the big leap's mana")
+
+
+func test_it_hops_twice_in_a_row_then_rests_and_never_three() -> void:
+	# Far out of every reach, so it only hops: pairs of hops, a rest between the pairs.
+	var out: Dictionary = _play(Vector2(1500.0, 0.0), 22.0)
+	var times: Array[float] = out["hop_times"]
+	check(times.size() >= 6, "it hopped on for 22 s (%d hops)" % times.size())
+	if times.size() < 6:
+		return
+	var hop: float = _compiled(HOP).casts[0].wind_up + LEAP.ray_length / LEAP.speed + LEAP.wind_down
+	var rest: float = CUDGEL.staffs[HOP].staff.cooldown
+	for at in range(1, 6):
+		var gap: float = times[at] - times[at - 1]
+		if at % 2 == 1:
+			check(gap <= hop + 0.25, "hop %d follows hop %d at once (%.2f s after; a hop is %.2f s)" % [at + 1, at, gap, hop])
+		else:
+			check(gap >= rest + LEAP.wind_down, "and never a third in a row: hop %d comes after the staff's rest (%.2f s after, a rest of %.1f s)" % [at + 1, gap, rest])
+	check((times[4] - times[0]) / 4.0 <= 3.5, "about a hop every three seconds over all (%.2f s)" % ((times[4] - times[0]) / 4.0))
+	check_equal((out["presses"] as Array[int])[BIG], 0, "out of reach it did not press the big leap")
+	var pool: float = CUDGEL.staffs[BIG].staff.max_mana
+	check(is_equal_approx(float(out["least"]), pool), "whose pool the hops never touched (%.1f of %.1f mana at the least)" % [float(out["least"]), pool])
+	check(float(out["walked"]) <= 0.5, "it moved only in the air (%.1f px on the floor)" % float(out["walked"]))
 
 
 func test_it_joins_the_crypt_pool_from_its_depth_on() -> void:

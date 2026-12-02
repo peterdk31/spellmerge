@@ -37,7 +37,7 @@ const CARDS: Array[Array] = [
 	[[&"frost", &"bolt"], [&"frost", &"pull", &"bolt"]],
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],
 	[[&"spray"]],
-	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap"]],
+	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap", &"leap"]],
 ]
 const FRAME: int = 32
 

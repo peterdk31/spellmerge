@@ -29,18 +29,18 @@ uses = Array[StringName]([&"fight"])
 script = ExtResource("3_staff")
 id = &"tomb_cudgel"
 display_name = "Tomb Cudgel's hop"
-slots = 1
+slots = 2
 draw = 1
 wind_up = 0.5
-cooldown = 0.0
+cooldown = 3.5
 spread = 0.0
-max_mana = 30.0
+max_mana = 60.0
 mana_regen = 10.0
 
 [sub_resource type="Resource" id="Resource_hop_entry"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_hop_staff")
-cards = Array[StringName]([&"leap"])
+cards = Array[StringName]([&"leap", &"leap"])
 uses = Array[StringName]([&"hop"])
 
 [sub_resource type="Resource" id="Resource_stats"]

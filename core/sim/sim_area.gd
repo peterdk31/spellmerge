@@ -71,6 +71,7 @@ func _init(area_name: StringName, area_node: Node) -> void:
 ## area, out of the tree or under a node of its own) gets an entry no Tick holds, so the same
 ## `_ready` runs everywhere and only the game's areas are stepped by the game's clock.
 static func join(node: Node, name: StringName) -> SimArea:
+	assert(not SimDoors.watched or SimDoors.called(&"SimArea.join"))
 	var tick: TickScript = TickScript.of(node) as TickScript
 	if tick != null and node.get_path() == NodePath("/root/" + String(name)):
 		return tick.add_area(name, node)

@@ -702,7 +702,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1146,6 +1146,10 @@ var _batch_total: int = BATCH_BODY_FIRST
 var _draw_out: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## The shots' mesh (`head_mesh`), made once.
 static var _head_mesh: ArrayMesh = null
+## `SimDoors.watched` for this script's doors, kept here because they are hot: a static of the
+## door's own class costs a tenth of another class's to test (core/sim/sim_doors.gd; perf plan
+## T4-11f). Written by `SimDoors.watch` alone.
+static var doors_watched: bool = false
 ## The length of the last step, so the drawing knows when its heads are (see `update_draw`).
 var _last_delta: float = 0.0
 ## True inside step(): the grid is in use, so a target removed then is only
@@ -1563,6 +1567,7 @@ func _catch_up_batches() -> void:
 
 ## See `ProjectileBatches.register_body`.
 func register_body(shader: Shader, mesh: int = MESH_QUAD) -> int:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.register_body"))
 	return _job_batches.register_body(shader, mesh)
 
 
@@ -1573,11 +1578,13 @@ func body_of(shader: Shader, mesh: int = MESH_QUAD) -> int:
 
 ## See `ProjectileBatches.set_body_shape`.
 func set_body_shape(body: int, shape: Vector2, clock: Vector2) -> void:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.set_body_shape"))
 	_job_batches.set_body_shape(body, shape, clock)
 
 
 ## See `ProjectileBatches.set_body_ground`.
 func set_body_ground(body: int, on_floor: bool, merges: bool) -> void:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.set_body_ground"))
 	_job_batches.set_body_ground(body, on_floor, merges)
 
 
@@ -2039,6 +2046,7 @@ func footprint_of(actor: int) -> Rect2:
 
 ## Remove every projectile (targets stay registered).
 func clear() -> void:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.clear"))
 	# What a pass merged and holds (never set between steps; a handler may clear mid-pass).
 	_finding = false
 	_hit_batch.empty()
@@ -2224,6 +2232,7 @@ func get_target_count() -> int:
 ## `motion` is MOTION_STRAIGHT or MOTION_STILL (then `velocity` is ignored).
 ## `tag` is stored and sent back with every hit of this projectile. A full cap never refuses: see the class doc.
 func spawn(caster: int, origin: Vector2, velocity: Vector2, lifetime: float, radius: float = 4.0, hit_layers: int = LAYER_ENEMY, pierce: int = 0, tag: int = 0, motion: int = MOTION_STRAIGHT) -> int:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.spawn"))
 	if motion != MOTION_STRAIGHT and motion != MOTION_STILL:
 		return -1
 	if not is_caster(caster):
@@ -2751,6 +2760,7 @@ func has_room_for(count: int) -> bool:
 
 ## See `ProjectileRows.spawn_batch`.
 func spawn_batch(caster: int, origin: Vector2, velocities: PackedVector2Array, lifetime: float, radius: float, hit_layers: int, pierce: int, tag: int, slots: PackedInt32Array) -> int:
+	assert(not doors_watched or SimDoors.called(&"ProjectileManager.spawn_batch"))
 	return _job_rows.spawn_batch(caster, origin, velocities, lifetime, radius, hit_layers, pierce, tag, slots)
 
 

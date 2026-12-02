@@ -101,9 +101,10 @@ var _wall_cells: PackedByteArray = PackedByteArray()
 var _has_walls: bool = false
 ## True while a mouth lies in the wall grid (`add_mouth`).
 var _has_mouths: bool = false
-## The cells that are a shut mouth (`is_shut_mouth`: MOUTH_CELL and ROOM_CELL both), kept as the
-## wall grid's cells change (`shut_mouth`, a wall laid over a mouth, `cut`, `clear_walls`): the
-## small live set the views' copy takes in place of the wall grid (`RoomGridView`). Read by no step.
+## The cells that are a shut mouth (`is_shut_mouth`: MOUTH_CELL and ROOM_CELL both), kept by the one
+## writer of a cell's marks (`_change_marks`, and `_drop_marks` for all at once), whoever asks it
+## (`shut_mouth`, a wall laid over a mouth, `cut`, `clear_walls`): the small live set the views'
+## copy takes in place of the wall grid (`RoomGridView`). Read by no step.
 var _shut_cells: Dictionary[int, bool] = {}
 ## What the views read of the live answers (perf plan T4-10f, core/projectiles/room_grid_view.gd):
 ## the grid's own arrays attached (today), a copy filled at each tick's end detached (`hand_view`).
@@ -191,8 +192,7 @@ func size_to(rect: Rect2) -> void:
 ## walls (`set_holes`). The manager forgets which cells its solid shots lay on (they lay themselves
 ## again at their next step).
 func clear_walls() -> void:
-	_wall_cells.fill(0)
-	_shut_cells.clear()
+	_drop_marks()
 	_has_walls = false
 	_has_mouths = false
 	clear_places()
@@ -225,9 +225,9 @@ func detach_view() -> void:
 func rebuild_derived() -> void:
 	if _wall_cells.size() != _wall_w * _wall_h:
 		size_to(_bounds)
-	var marks: int = ROOM_CELL | MOUTH_CELL
+	# The counts alone: every mark stays (`_change_marks`).
 	for cell in _wall_cells.size():
-		_wall_cells[cell] &= marks
+		_wall_cells[cell] &= ROOM_CELL | MOUTH_CELL
 	_ground_cells.fill(0)
 	_footprint_missed.clear()
 	for cell in _walk_cells.size():
@@ -253,6 +253,40 @@ func relay_solid(cells: PackedInt32Array) -> void:
 ## True while anything lies in the wall grid (a room wall, a solid shot's stone).
 func has_walls() -> bool:
 	return _has_walls
+
+
+## The room's and the mouth's marks of the `count` wall cells from `first` (a run in a row) change:
+## each cell that has every mark of `need` and none of `bar` is given the marks `add` and loses the
+## marks `take` (ROOM_CELL, MOUTH_CELL, both or neither each); the solid shots' count in a cell's low
+## bits stays. THE ONLY WRITER of a cell's marks, with `_drop_marks` for all of them at once: it
+## keeps the shut mouths' cells (`_shut_cells`: both marks) with them, which the views' copy answers
+## from (`RoomGridView`). A new layer's writer calls it and cannot miss that rule
+## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
+## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
+## never change a mark. A run and not a cell, so a room's walls cost no call a cell.
+func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, bar: int = 0) -> void:
+	var both: int = ROOM_CELL | MOUTH_CELL
+	add &= both
+	var keep: int = 255 & ~(take & both)
+	for cell in range(first, first + count):
+		var was: int = _wall_cells[cell]
+		if (was & need) != need or (was & bar) != 0:
+			continue
+		var now: int = (was | add) & keep
+		if now == was:
+			continue
+		_wall_cells[cell] = now
+		if (now & both) == both:
+			_shut_cells[cell] = true
+		elif (was & both) == both:
+			_shut_cells.erase(cell)
+
+
+## Every cell's marks and counts gone (`clear_walls`), and the shut mouths' cells with them: see
+## `_change_marks`.
+func _drop_marks() -> void:
+	_wall_cells.fill(0)
+	_shut_cells.clear()
 
 
 ## A solid shot's stone from `a` to `b`, `reach` pixels round the segment, laid on every cell whose
@@ -380,13 +414,11 @@ func add_wall(rect: Rect2) -> void:
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
+	if x1 <= x0:
+		return
 	for y in range(y0, y1):
-		for x in range(x0, x1):
-			var cell: int = y * _wall_w + x
-			if (_wall_cells[cell] & MOUTH_CELL) != 0:
-				_shut_cells[cell] = true
-			_wall_cells[cell] |= ROOM_CELL
-			_has_walls = true
+		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL, 0)
+		_has_walls = true
 
 
 ## The world rectangle `rect` a mouth (connected biomes CB2; parts outside the grid ignored): a wall
@@ -398,15 +430,16 @@ func add_mouth(rect: Rect2) -> void:
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
+	if x1 <= x0:
+		return
 	for y in range(y0, y1):
+		# A cell that is a wall already stays one (no mouth): a gather door opened
+		# (`shut_mouth`) never opens a wall.
+		_change_marks(y * _wall_w + x0, x1 - x0, MOUTH_CELL, 0, 0, ROOM_CELL)
 		for x in range(x0, x1):
-			# A cell that is a wall already stays one (no mouth): a gather door opened
-			# (`shut_mouth`) never opens a wall.
-			if (_wall_cells[y * _wall_w + x] & ROOM_CELL) != 0:
-				continue
-			_wall_cells[y * _wall_w + x] |= MOUTH_CELL
-			_has_walls = true
-			_has_mouths = true
+			if (_wall_cells[y * _wall_w + x] & MOUTH_CELL) != 0:
+				_has_walls = true
+				_has_mouths = true
 
 
 ## Shut the mouth cells in the world rectangle `rect`, or open them again (connected biomes CB7: a
@@ -421,17 +454,10 @@ func shut_mouth(rect: Rect2, shut: bool) -> void:
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
+	if x1 <= x0:
+		return
 	for y in range(y0, y1):
-		for x in range(x0, x1):
-			var cell: int = y * _wall_w + x
-			if (_wall_cells[cell] & MOUTH_CELL) == 0:
-				continue
-			if shut:
-				_wall_cells[cell] |= ROOM_CELL
-				_shut_cells[cell] = true
-			else:
-				_wall_cells[cell] &= ~ROOM_CELL
-				_shut_cells.erase(cell)
+		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL if shut else 0, 0 if shut else ROOM_CELL, MOUTH_CELL)
 
 
 ## True when the cell at `point` is a shut mouth (`shut_mouth`).
@@ -460,11 +486,9 @@ func cut(rect: Rect2) -> void:
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	for y in range(y0, y1):
+		_change_marks(y * _wall_w + x0, maxi(x1 - x0, 0), 0, ROOM_CELL | MOUTH_CELL)
 		for x in range(x0, x1):
 			var cell: int = y * _wall_w + x
-			_wall_cells[cell] &= SOLID_MOST
-			if not _shut_cells.is_empty():
-				_shut_cells.erase(cell)
 			_hole_cells[cell] = 0
 			_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
 
@@ -481,12 +505,19 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
 			for cx in range(maxi(ceili(low.x - 0.5), 0), mini(ceili(high.x - 0.5), _wall_w)):
 				inside[cy * _wall_w + cx] = 1
-	for cell in inside.size():
-		if inside[cell] == 0:
-			if (_wall_cells[cell] & MOUTH_CELL) != 0:
-				_shut_cells[cell] = true
-			_wall_cells[cell] |= ROOM_CELL
-			_has_walls = true
+	# Each run of cells outside the pieces, a row at a time.
+	var cell: int = 0
+	var cells: int = inside.size()
+	while cell < cells:
+		if inside[cell] != 0:
+			cell += 1
+			continue
+		var end: int = inside.find(1, cell)
+		if end < 0:
+			end = cells
+		_change_marks(cell, end - cell, ROOM_CELL, 0)
+		_has_walls = true
+		cell = end
 
 
 ## The room's walls as an image (FORMAT_L8), one pixel a WALL_CELL square from the corner of

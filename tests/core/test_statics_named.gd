@@ -120,7 +120,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/caster.gd:_trials": [TICK, "the builds an AI tried (`sense_of_build`: `PickUp` alone, in its think)"],
 	"res://gameplay/actor/caster.gd:_held_scratch": [TICK, "`_as_held`'s scratch (`at_rest`: a walk's, a step's)"],
 	"res://gameplay/actor/elite_look.gd:_rings": [FRAME, "a look's cache by texture frame, filled as the look steps: in the frame's looks pass, or a step by hand (no Tick's step steps a look, perf plan T4-11e)"],
-	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up"],
+	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up (on the main thread: a body entering play in a step has its looks set up at the close, `Actor._set_up_looks`, T4-11i)"],
 	"res://gameplay/actor/face.gd:_shared_page": [FRAME, "as `_shared`"],
 	"res://gameplay/ai/ai.gd:think_every": [BEFORE, "a test's switch (tests/gameplay/ai/ai_fixture.gd)", []],
 	"res://gameplay/ai/behaviours.gd:_all": [TICK, "the behaviours, made by the first brain set up (`AIBrain` alone asks)"],
@@ -140,8 +140,6 @@ const FULL_AT_BOOT: Array[String] = [
 ## off the tick's thread (docs/milestones/perf-t4-11.md). Until then they are filled by both sides;
 ## nothing in the game runs the steps on a thread before T4-11j.
 const OWED: Dictionary[String, String] = {
-	"res://gameplay/actor/face.gd:_shared": "T4-11i: a look set up in a step (`Actor._set_up` of a body made there)",
-	"res://gameplay/actor/face.gd:_shared_page": "T4-11i: as `_shared`",
 }
 
 ## An assignment, plain or compound (`=`, `+=`, `|=`, `<<=`), as a pattern: never `==`.

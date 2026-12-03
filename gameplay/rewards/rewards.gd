@@ -715,11 +715,10 @@ func _drop_loot(body: Actor, position: Vector2) -> void:
 	var tiers := PackedInt32Array()
 	for id: StringName in cards.ids:
 		tiers.append(spells.component_tier(id) if spells != null else LootTier.COMMON)
-	var held: Array[StringName] = _party_cards()
-	var lean: float = _party_stat(&"loot_lean")
+	var weights: PackedFloat64Array = LootLean.weigh(cards, _party_cards(), loot.depth_of(room), _party_stat(&"loot_lean"))
 	var luck: float = _party_stat(&"loot_luck")
 	for i in count:
-		var id: StringName = loot.card(room, _sim(), cards, tiers, held, lean, luck)
+		var id: StringName = loot.card(room, _sim(), cards, tiers, weights, luck)
 		if id != &"":
 			events.loot_drop_requested.emit(ItemStack.card(id), position, room)
 

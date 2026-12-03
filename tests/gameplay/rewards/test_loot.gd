@@ -125,7 +125,7 @@ func test_a_card_is_of_the_tier_rolled() -> void:
 		var loot := Loot.new()
 		var sim: Sim = Sim.seeded(seed)
 		var rolled: int = LootRules.tier_of(LootRules.FIGHT_WEIGHTS, sim.chance(Loot.TIER_PURPOSE, ROOM, 0))
-		var id: StringName = loot.card(ROOM, sim, cards, tiers, held, 2.0, 0.0)
+		var id: StringName = loot.card(ROOM, sim, cards, tiers, LootLean.weigh(cards, held, 0, 2.0), 0.0)
 		var tier: int = tiers[cards.ids.find(id)]
 		var wanted: int = rolled
 		while wanted > LootTier.COMMON and not tiers.has(wanted):
@@ -134,6 +134,20 @@ func test_a_card_is_of_the_tier_rolled() -> void:
 			check_equal(tier, wanted, "seed %d: %s is of the tier rolled" % [seed, id])
 			return
 	check(true, "every card is of the tier rolled")
+
+
+func test_a_tier_with_no_card_falls_lower_then_higher() -> void:
+	var cards := RewardCards.new()
+	cards.ids = [&"a", &"b"] as Array[StringName]
+	cards.kinds = [&"modifier", &"modifier"] as Array[StringName]
+	cards.complexities = PackedInt32Array([2, 3])
+	var weights := PackedFloat64Array([1.0, 1.0])
+	for seed in 50:
+		var id: StringName = Loot.new().card(ROOM, Sim.seeded(seed), cards, PackedInt32Array([LootTier.UNCOMMON, LootTier.RARE]), weights, 0.0)
+		if id == &"":
+			check(false, "seed %d: no common card, yet a card drops" % seed)
+			return
+	check(true, "with no common card every roll still gives a card (the next higher)")
 
 
 func test_a_fight_drops_exactly_one_card_a_player_whatever_the_order() -> void:
@@ -215,7 +229,7 @@ func test_the_lean_prefers_the_partys_element() -> void:
 	for party in 2:
 		for seed in 3000:
 			var loot := Loot.new()
-			if loot.card(ROOM, Sim.seeded(seed), cards, tiers, held_by[party], 2.0, 0.0) == &"fire":
+			if loot.card(ROOM, Sim.seeded(seed), cards, tiers, LootLean.weigh(cards, held_by[party], 0, 2.0), 0.0) == &"fire":
 				picks[party] += 1
 	check(float(picks[1]) > float(picks[0]) * 1.8, "fire falls more often for a party of fire (%d against %d of 3000)" % [picks[1], picks[0]])
 

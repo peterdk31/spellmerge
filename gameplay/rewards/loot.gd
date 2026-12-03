@@ -89,25 +89,38 @@ func draw(room: int, sim: Sim) -> int:
 
 ## The card a drop of home room `room` is (empty for none): its tier rolled by `luck`'s weights, then
 ## one of that tier's (`tiers`: each card of `cards`' tier, by its index; a tier with none falls to the
-## next lower) by the lean of a party holding `held`, `lean` strong.
-func card(room: int, sim: Sim, cards: RewardCards, tiers: PackedInt32Array, held: Array[StringName], lean: float, luck: float) -> StringName:
-	if cards == null or cards.size() == 0 or tiers.size() != cards.size():
+## next lower, and with none below either to the next higher) by `weights` (`LootLean.weigh` for the
+## party and `depth_of(room)`, worked out once a death).
+func card(room: int, sim: Sim, cards: RewardCards, tiers: PackedInt32Array, weights: PackedFloat64Array, luck: float) -> StringName:
+	if cards == null or cards.size() == 0 or tiers.size() != cards.size() or weights.size() != cards.size():
 		return &""
 	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck), sim.chance(TIER_PURPOSE, room, _tier_rolls))
 	_tier_rolls += 1
-	var among := PackedInt32Array()
-	while true:
-		for at in tiers.size():
-			if tiers[at] == tier:
-				among.append(at)
-		if not among.is_empty() or tier <= LootTier.COMMON:
-			break
-		tier -= 1
-	var depth: int = _depth[room] if room >= 0 and room < _depth.size() else 0
-	var weights: PackedFloat64Array = LootLean.weigh(cards, held, depth, lean)
+	var among := _of_tier(tiers, tier, -1)
+	if among.is_empty():
+		among = _of_tier(tiers, tier + 1, 1)
 	var picked: int = LootLean.pick(weights, among, sim.chance(CARD_PURPOSE, room, _card_rolls))
 	_card_rolls += 1
 	return cards.ids[picked] if picked >= 0 else &""
+
+
+## The fights begun before room `room`'s (the lean's depth; 0 for a room with none begun).
+func depth_of(room: int) -> int:
+	return _depth[room] if room >= 0 and room < _depth.size() else 0
+
+
+## The cards of `tiers` (their indices) of the first tier from `tier` on, stepping `way` (-1 down,
+## 1 up), that has any; none past the tiers.
+static func _of_tier(tiers: PackedInt32Array, tier: int, way: int) -> PackedInt32Array:
+	var among := PackedInt32Array()
+	while tier >= LootTier.COMMON and tier <= LootTier.FABLED:
+		for at in tiers.size():
+			if tiers[at] == tier:
+				among.append(at)
+		if not among.is_empty():
+			break
+		tier += way
+	return among
 
 
 ## Room `room`'s cards still to drop (NOT_BEGUN before its fight).

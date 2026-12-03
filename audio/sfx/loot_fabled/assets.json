@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/loot_fabled/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_fabled/loot_fabled.sound.json",
+			"recipe_hash": "sha256:7b5ff935efe4582a4b94f51172731318bde917c9d308a4e7d00aefc2c6f3fb26",
+			"audio_hash": "sha256:5ffe20fc5cae1a9076acb5e5755e0d5bb5b62724868a6d43d6590e184fa655f1",
+			"loudness": -16.7,
+			"peak": -4.6
+		},
+		{
+			"path": "audio/sfx/loot_fabled/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_fabled/loot_fabled.sound.json",
+			"recipe_hash": "sha256:7b5ff935efe4582a4b94f51172731318bde917c9d308a4e7d00aefc2c6f3fb26",
+			"audio_hash": "sha256:b01cf3b3b74a0365c891e77b86899dafc2fe0d9eb494e72fb88e90b6f1358a23",
+			"loudness": -16.7,
+			"peak": -5.2
+		},
+		{
+			"path": "audio/sfx/loot_fabled/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_fabled/loot_fabled.sound.json",
+			"recipe_hash": "sha256:7b5ff935efe4582a4b94f51172731318bde917c9d308a4e7d00aefc2c6f3fb26",
+			"audio_hash": "sha256:e72344f0956383b720b580221bda8b6db1a38fa0690e327ede3adea2e8d5dbb6",
+			"loudness": -17.7,
+			"peak": -6.5
+		}
+	]
+}

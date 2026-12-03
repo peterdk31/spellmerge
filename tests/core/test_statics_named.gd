@@ -60,8 +60,10 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/tree_later.gd:_entering": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_leaving": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_gone": [TICK, "as `_kinds`"],
+	"res://core/sim/tree_later.gd:_running": [TICK, "set and lifted by `run` (the close's, or an `on_main`'s), on the main thread, the tick parked"],
 	"res://core/sim/sim.gd:stepping": [TICK, "set by `Tick.steps` as they begin and end; read where `TreeLater.held` said yes"],
 	"res://core/sim/sim.gd:_still": [TICK, "made by `found` only where no Tick is in the tree (a test's node); the game makes none"],
+	"res://core/sim/tick.gd:_game": [BEFORE, "the Tick autoload, as it enters and leaves the tree: `of` reads it, so a step looks up no node (perf plan T4-11e)", ["_enter_tree", "_exit_tree"]],
 	"res://core/sim/sim.gd:doors_watched": [TICK, "R2's check (`SimDoors.watch`): written by the main thread at a hand-over's two ends, the tick's thread parked; read by whoever calls a door, which is how a frame's call is found"],
 	"res://core/sim/sim_doors.gd:watched": [TICK, "as `Sim.doors_watched`"],
 	"res://core/sim/sim_doors.gd:told": [BEFORE, "a test's sink for the check's problems; invalid in the game", []],
@@ -101,7 +103,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/spells/card_look.gd:PLAIN": [BEFORE, "a constant look, made as the script loads", []],
 	"res://core/spells/carriers/carriers.gd:_shared": [BEFORE, "every carrier, made at first use: the Spells autoload's set-up reads every card's (`register_bodies`), so before play (FULL_AT_BOOT)", ["of", "exists", "ids"]],
 	"res://core/spells/carriers/carriers.gd:_none": [BEFORE, "made as the script loads", []],
-	"res://core/spells/infusion_table.gd:published": [FRAME, "`publish`: the shaders' table, read by Feel's light"],
+	"res://core/spells/infusion_table.gd:published": [FRAME, "`publish`: the shaders' table, read by Feel's light; published as the Spells autoload is ready (`register_bodies`, its one caller in the game), on the main thread before play, never in a step"],
 	"res://core/spells/infusion_table.gd:published_version": [FRAME, "as `published`"],
 	"res://core/spells/staff_compiler.gd:keep_wasted": [BEFORE, "a test's switch (tests/core/test_card_rules.gd)", []],
 	"res://core/spells/staff_poses.gd:looks_native": [BEFORE, "a test's switch", []],
@@ -110,14 +112,16 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd:views_later_for": [TICK, "as `ViewLater.holding_for`"],
 	"res://gameplay/actor/actor.gd:_due_ids": [FRAME, "the looks pass's scratch (`step_all_looks`)"],
 	"res://gameplay/actor/actor.gd:_due_seconds": [FRAME, "as `_due_ids`"],
+	"res://gameplay/actor/actor.gd:_stops_ticked": [TICK, "counted by a step that meets a local stop not yet shown (`step`), taken at the tick's end (`_hand_stops`, the main thread, the tick parked) and by a marked body's id closing (`_close_id`, `_unmark_stop`: the close's, or a step's)"],
+	"res://gameplay/actor/actor.gd:_stop_ids": [FRAME, "filled at a tick's end by the main thread (`_hand_stops`, with `show_places`), emptied by the looks pass (`_play_stops`)"],
 	"res://gameplay/actor/actor.gd:looks_native": [BEFORE, "a test's switch", []],
 	"res://gameplay/actor/actor.gd:_NO_CELL_POINTS": [BEFORE, "an empty array, never written", []],
 	"res://gameplay/actor/actor.gd:_NO_CELL_COUNTS": [BEFORE, "an empty array, never written", []],
 	"res://gameplay/actor/caster.gd:_cache": [TICK, "every compiled staff: filled by `_install` (a body's set-up, a build's command at the open, a step); no view asks for a build"],
 	"res://gameplay/actor/caster.gd:_trials": [TICK, "the builds an AI tried (`sense_of_build`: `PickUp` alone, in its think)"],
 	"res://gameplay/actor/caster.gd:_held_scratch": [TICK, "`_as_held`'s scratch (`at_rest`: a walk's, a step's)"],
-	"res://gameplay/actor/elite_look.gd:_rings": [FRAME, "a look's cache by texture frame, filled as the look steps"],
-	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up"],
+	"res://gameplay/actor/elite_look.gd:_rings": [FRAME, "a look's cache by texture frame, filled as the look steps: in the frame's looks pass, or a step by hand (no Tick's step steps a look, perf plan T4-11e)"],
+	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up (on the main thread: a body entering play in a step has its looks set up at the close, `Actor._set_up_looks`, T4-11i)"],
 	"res://gameplay/actor/face.gd:_shared_page": [FRAME, "as `_shared`"],
 	"res://gameplay/ai/ai.gd:think_every": [BEFORE, "a test's switch (tests/gameplay/ai/ai_fixture.gd)", []],
 	"res://gameplay/ai/behaviours.gd:_all": [TICK, "the behaviours, made by the first brain set up (`AIBrain` alone asks)"],
@@ -130,17 +134,13 @@ const STATICS: Dictionary[String, Array] = {
 const FULL_AT_BOOT: Array[String] = [
 	"res://core/spells/carriers/carriers.gd:_shared",
 	"res://gameplay/ai/entities.gd:found",
+	"res://core/sim/tick.gd:_game",
 ]
 
 ## FRAME statics a step still writes today, each with the step of the plan that moves the writer
 ## off the tick's thread (docs/milestones/perf-t4-11.md). Until then they are filled by both sides;
 ## nothing in the game runs the steps on a thread before T4-11j.
 const OWED: Dictionary[String, String] = {
-	"res://core/spells/infusion_table.gd:published": "T4-11e: `InfusionTable.publish` called in a step (the plan's list)",
-	"res://core/spells/infusion_table.gd:published_version": "T4-11e: as `published`",
-	"res://gameplay/actor/elite_look.gd:_rings": "T4-11e: a look a step steps itself (a decoy's `tick_step`)",
-	"res://gameplay/actor/face.gd:_shared": "T4-11i: a look set up in a step (`Actor._set_up` of a body made there)",
-	"res://gameplay/actor/face.gd:_shared_page": "T4-11i: as `_shared`",
 }
 
 ## An assignment, plain or compound (`=`, `+=`, `|=`, `<<=`), as a pattern: never `==`.

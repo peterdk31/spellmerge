@@ -166,9 +166,21 @@ func setup(owner_actor: Actor) -> void:
 	# hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
 		ViewLater.hear(actor.damaged, _on_damaged)
+	# A boss's phase restyles it: heard as a view (after the tick's steps), never set by the step
+	# that starts the phase (perf plan T4-11e).
+	if seen.has_phases:
+		var phase_started: Signal = actor.phases.started
+		if not ViewLater.hears(phase_started, _on_phase_started):
+			ViewLater.hear(phase_started, _on_phase_started)
 
 
-## A boss's phase changes the face (`Phases`): `new_style` (a `Style` as a number; -1 keeps it),
+## A boss's phase began (`Phases.started`): the face takes its look's style, glow and row.
+func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
+	if phase != null and phase.look != null:
+		restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
+
+
+## A boss's phase changes the face (`_on_phase_started`): `new_style` (a `Style` as a number; -1 keeps it),
 ## `new_glow` (alpha 0 keeps it) and `new_row` (the row of its own art, `art_row`; -1 keeps it).
 func restyle(new_style: int, new_glow: Color, new_row: int = -1) -> void:
 	if new_style >= 0 and new_style < Style.size():

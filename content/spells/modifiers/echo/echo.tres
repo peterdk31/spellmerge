@@ -10,6 +10,7 @@ id = &"echo"
 display_name = "Echo"
 description = "Fires the next shot again a moment later, at half damage."
 complexity = 1
+rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 behaviour_id = &"echo"

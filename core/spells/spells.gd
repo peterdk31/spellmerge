@@ -648,7 +648,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views)
+	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).detaches_views(detach_view)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, EventBus.of(self))
 	find_services()
@@ -839,6 +839,12 @@ func component_icon(id: StringName) -> Texture2D:
 ## Card `id`'s 1x icon (`icon_small`, the HUD's small cells), null for none.
 func component_icon_small(id: StringName) -> Texture2D:
 	return _job_views.component_icon_small(id)
+
+
+## Card `id`'s rarity tier as it drops (`LootTier.of_card` of its `rarity` and `complexity`; common
+## for an unknown id). `LootTier.of_item` steps it by a card's level.
+func component_tier(id: StringName) -> int:
+	return _job_views.component_tier(id)
 
 
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its

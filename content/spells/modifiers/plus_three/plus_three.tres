@@ -10,6 +10,7 @@ id = &"plus_three"
 display_name = "+3"
 description = "Three more shots, each at full strength."
 complexity = 3
+rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 shot_add = 3

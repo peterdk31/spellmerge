@@ -187,7 +187,8 @@ static func stone_area(flow: Node) -> Rect2:
 	var contents: RoomContents = flow.get(&"contents") as RoomContents
 	if contents == null:
 		return Rect2()
-	for stone: Actor in contents.with_role(HubRules.ROLE_RUN_START):
+	for body: Node2D in contents.with_role(HubRules.ROLE_RUN_START):
+		var stone := body as Actor
 		return HubRules.area_at(stone.prop, stone.position)
 	return Rect2()
 

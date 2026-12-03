@@ -811,6 +811,15 @@ func _report_tick_parts(label: String) -> void:
 		if int(row[0]) > 0:
 			parts.append("%s %.3f" % [row[1], float(row[0]) / ticks / 1000.0])
 	print("BENCH: stress %s tick parts (ms a tick over %d ticks, total %.3f): %s" % [label, int(ticks), float(total) / ticks / 1000.0, ", ".join(parts)])
+	# The close's hand-overs by part (perf plan T4-11i, gate 1): each area's, the bodies' rows, the
+	# actor table's; their sum is the tick parts' `close.hand_overs`.
+	var hand_names: PackedStringArray = tick.hand_names()
+	var hands := PackedStringArray()
+	var hand_total: int = 0
+	for i in mini(hand_names.size(), tick.hand_profile.size()):
+		hand_total += tick.hand_profile[i]
+		hands.append("%s %.3f" % [hand_names[i], float(tick.hand_profile[i]) / ticks / 1000.0])
+	print("BENCH: stress %s close hand-overs by part (ms a tick, total %.3f): %s" % [label, float(hand_total) / ticks / 1000.0, ", ".join(hands)])
 	if tick.ticked.is_connected(_add_projectile_parts):
 		tick.ticked.disconnect(_add_projectile_parts)
 	var prof: PackedInt64Array = _projectile_sums
@@ -825,6 +834,7 @@ func _report_tick_parts(label: String) -> void:
 		shown.append("merged hits it opened a tick %.1f" % (float(int(_projectiles.get(&"merged_opens")) - _merged_opens_at) / ticks))
 		print("BENCH: stress %s projectile parts (ms a tick): %s" % [label, ", ".join(shown)])
 	tick.step_profile = PackedInt64Array()
+	tick.hand_profile = PackedInt64Array()
 	_projectiles.set(&"step_profile", PackedInt64Array())
 
 

@@ -190,7 +190,7 @@ func _wall_end(slot: int) -> void:
 	var outer_slot: int = pm._event_slot
 	pm._event_slot = slot
 	pm._sent += 1
-	pm.wall_met.emit(_actor[slot], at, _vel[slot].normalized(), _tag[slot], slot)
+	pm._signals.wall_met.emit(_actor[slot], at, _vel[slot].normalized(), _tag[slot], slot)
 	pm._event_slot = outer_slot
 
 

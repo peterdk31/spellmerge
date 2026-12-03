@@ -13,6 +13,7 @@ extends "res://tests/support/suite.gd"
 # unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
+const DetachedViews := preload("res://tests/support/detached_views.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 
 const TICKS: int = 160
@@ -31,9 +32,15 @@ var _caught_spawning: int = 0
 ## The materializing bodies' looks at the snapshot and once restored, by actor id.
 var _looks_caught: Dictionary[int, PackedInt32Array] = {}
 var _looks_restored: Dictionary[int, PackedInt32Array] = {}
+## The views' switch as the run had it (tests/support/detached_views.gd), put back after each test.
+var _run_on: bool = false
+## What the restored game's detached views missed, as lines (the detached test's).
+var _views_restored: PackedStringArray = PackedStringArray()
 
 
 func before_each() -> void:
+	_run_on = DetachedViews.on
+	_views_restored.clear()
 	var biome_style := SpawnStyle.from_default()
 	biome_style.id = BIOME_STYLE
 	biome_style.seconds = 1.2
@@ -75,6 +82,7 @@ func after_each() -> void:
 	_run.spawning = null
 	_run.at_snapshot = Callable()
 	_run.at_restore = Callable()
+	DetachedViews.on = _run_on
 	await _run.fresh()
 
 
@@ -120,12 +128,27 @@ func test_a_room_of_two_styles_plays_the_same_through_a_snapshot() -> void:
 ## snapshot mid-spawn, and each body materializing at the snapshot is drawn by a fresh look in the
 ## restored game exactly as a fresh look drew it in the recorded one.
 func test_materialize_plays_and_draws_the_same_through_a_snapshot() -> void:
+	await _materialize_through_a_snapshot()
+
+
+## The same with every view detached (perf plan T4-11h): the restore hands the table's view over
+## after every body wrote its row (its flags), and a body the restore made again follows the
+## detached view, so the fresh look draws from the views as before the snapshot.
+func test_materialize_draws_the_same_through_a_snapshot_with_the_views_detached() -> void:
+	DetachedViews.on = true
+	await _materialize_through_a_snapshot()
+	check_equal(_views_restored, PackedStringArray(), "the restored game's views were handed over whole")
+
+
+func _materialize_through_a_snapshot() -> void:
 	for enemy in _given_own:
 		enemy.spawn_style = &"materialize"
 	_run.at_snapshot = func() -> void:
 		_caught()
 		_draw_materializing(_looks_caught)
-	_run.at_restore = func() -> void: _draw_materializing(_looks_restored)
+	_run.at_restore = func() -> void:
+		_views_of_the_restore()
+		_draw_materializing(_looks_restored)
 	var recorded := Desync.new()
 	_run.snapshot_at = SNAPSHOT_AT
 	var replay: Replay = await _run.record(&"play_requested", 0, 1, recorded)
@@ -143,6 +166,22 @@ func test_materialize_plays_and_draws_the_same_through_a_snapshot() -> void:
 	var tick: int = Desync.first_parting(recorded, resumed)
 	check(tick < 0, "the resumed run parts from the recorded one %d ticks after the snapshot" % (tick + 1))
 	check_equal(_looks_restored, _looks_caught, "each materializing body drawn alike from the restored state")
+
+
+## With the views detached, what the restored game's views miss just after the restore: the table's
+## view against the table, and each open body's row following it.
+func _views_of_the_restore() -> void:
+	if not DetachedViews.on:
+		return
+	var table: Node = root.get_node("Actors")
+	var view: ActorsView = table.get(&"view") as ActorsView
+	if view.body_flags != (table.get(&"body_flags") as PackedByteArray):
+		_views_restored.append("the table's view holds other body flags than the table")
+	var ids := PackedInt32Array()
+	for n in view.open_ids(ids):
+		var body := view.node_of(ids[n]) as Actor
+		if body != null and not body.seen.is_detached():
+			_views_restored.append("actor %d's view row follows no detached view" % ids[n])
 
 
 ## Every enemy of the game's Flow mid-spawn in materialize, drawn once by a fresh look over Feel's

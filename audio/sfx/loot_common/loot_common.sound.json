@@ -1,0 +1,41 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.05,
+		"seed": 1101
+	},
+	"layers": [
+		{
+			"source": "partials",
+			"pitch": 880,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.09
+				},
+				{
+					"ratio": 2.7,
+					"gain": -14,
+					"decay": 0.05
+				},
+				{
+					"ratio": 5.1,
+					"gain": -24,
+					"decay": 0.03
+				}
+			],
+			"amp": {
+				"attack": 0.015
+			}
+		}
+	],
+	"fx": {
+		"lowpass": 2500
+	},
+	"notes": "Common loot lands: a soft tick, a small dry click of a pebble set down, quieter than any pickup."
+}

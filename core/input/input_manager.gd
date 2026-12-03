@@ -227,7 +227,9 @@ func _ready() -> void:
 		events.play_requested.connect(_on_run_requested)
 		events.hub_requested.connect(_on_run_requested)
 		events.seat_leave_requested.connect(_on_seat_leave_requested)
-		events.room_entered.connect(_on_room_entered)
+		# Heard as a view hears (after the tick's steps, on the main thread: `ViewLater`): it is no
+		# part of the simulation, and what it asks is a command, the next tick's (perf plan T4-11e).
+		ViewLater.hear(events.room_entered, _on_room_entered)
 
 
 ## The pause menu's "Leave game" for seat `player`: its device goes (`leave`).

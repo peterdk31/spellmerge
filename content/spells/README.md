@@ -17,7 +17,7 @@ The **cards** players put in their staffs, read left to right (docs/milestones/M
 
 ### Fields every component has
 
-`id` (the folder name, unique across all kinds), `display_name`, `description` (one honest line, at most 60 characters, the tone of docs/STORY.md), `icon` (`icon@2x.svg`), `icon_small` (`icon.svg`), both listed in `assets.json`, and `complexity` (1–4, a rough measure of power).
+`id` (the folder name, unique across all kinds), `display_name`, `description` (one honest line, at most 60 characters, the tone of docs/STORY.md), `icon` (`icon@2x.svg`), `icon_small` (`icon.svg`), both listed in `assets.json`, and `complexity` (1–4, a rough measure of power). Optional `rarity` (`LootTier`: 0 common to 4 fabled; unset, -1, the tier comes from the complexity): set by hand only to fill the top tiers (docs/milestones/run-loop.md, "Rarity tiers"); fabled comes only from here.
 
 ### Fields and ranges per kind
 

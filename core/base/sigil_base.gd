@@ -19,6 +19,9 @@ const MOST_A_STAFF: int = 3
 @export var when: StringName = &"hurt"
 ## Its condition's amount: a share of its holder's most health for `hurt`, pixels for `close`.
 @export var amount: float = 0.5
+## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
+## tiers"), what its look on the ground and in a chest shows.
+@export_range(1, 2) var tier: int = 1
 ## Its words for the HUD and the builder, after "Casts by itself" ("when hurt").
 @export var words: String = ""
 
@@ -29,7 +32,7 @@ func shown_words() -> String:
 
 
 ## What is wrong with it, one line each: its item's, a condition it does not know, an amount that
-## means nothing.
+## means nothing, a tier no sigil has.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = super.problems()
 	if not WHENS.has(when):
@@ -38,4 +41,6 @@ func problems() -> PackedStringArray:
 		found.append("The sigil '%s' waits for a health share of %s; it must be above 0 and at most 1." % [id, amount])
 	elif when == &"close" and (amount <= 0.0 or amount > 512.0):
 		found.append("The sigil '%s' waits for a foe within %s px; it must be above 0 and at most 512." % [id, amount])
+	if tier < 1 or tier > 2:
+		found.append("The sigil '%s' has tier %d; a sigil is uncommon (1) or rare (2)." % [id, tier])
 	return found

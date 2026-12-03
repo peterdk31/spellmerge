@@ -9,9 +9,11 @@ extends Node
 ## The ticks stay the engine's own physics steps, as in a real game: a frame of `n` ticks is the
 ## engine's physics rate times `n` for that frame (each step ends as the engine ends one: its
 ## deferred calls made, the nodes freed in it deleted), and a frame of none is the Tick's physics
-## step switched off for it. Never several `Tick.step_physics` in one call: the engine deletes a
-## freed node at a physics step's end, so a body that died in the first of them would live through
-## the rest, and the game would not be the one a machine plays.
+## step switched off for it. Never several `Tick.step_physics` in one call: each physics step ends
+## as the engine ends one (its deferred calls, its timers), and the game would not be the one a
+## machine plays. (A body that dies is gone at its tick's close, not at the engine's deletion, so
+## several ticks in one physics step, as a live replay's catch-up runs, play the same game:
+## tests/core/test_dead_body_leaves.gd.)
 ##
 ##     const ShakenFrames := preload("res://tests/support/shaken_frames.gd")
 ##     var shaken := ShakenFrames.new()

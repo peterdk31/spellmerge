@@ -16,6 +16,9 @@ extends ItemContent
 
 ## Its changes to the holder's run stats, applied in this order.
 @export var stat_changes: Array[StatChange] = []
+## Its rarity tier (`LootTier`: a relic is rare, very rare or fabled; docs/milestones/run-loop.md,
+## "Rarity tiers"), what its look on the ground and in a chest shows.
+@export_range(2, 4) var tier: int = 2
 ## What a use of it does (null: none, a passive relic): an active relic's. Kept (an `ItemUse` is
 ## not consumed unless it says so, and a relic's never is), with a `cooldown` above 0.
 @export var active_use: ItemUse = null
@@ -39,6 +42,8 @@ func problems() -> PackedStringArray:
 			found.append("%s: an empty stat change." % name)
 		else:
 			found.append_array(change.problems(name))
+	if tier < 2 or tier > 4:
+		found.append("%s has tier %d; a relic is rare (2), very rare (3) or fabled (4)." % [name, tier])
 	found.append_array(use_problems())
 	if active_use != null and active_use.consumed:
 		found.append("%s (%s) has a consumed use, so a use would take the relic and its stat changes: a relic's use is kept, so set its consumed to false (and give it a cooldown above 0)." % [name, resource_path])

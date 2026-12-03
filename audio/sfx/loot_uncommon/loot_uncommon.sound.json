@@ -1,0 +1,71 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.45,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.05,
+		"seed": 1102
+	},
+	"layers": [
+		{
+			"source": "partials",
+			"pitch": 1047,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.22
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.121
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.066
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 1568,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.18
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.099
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.054
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.05,
+			"gain": -6
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.25,
+			"size": 0.6
+		},
+		"lowpass": 6000
+	},
+	"notes": "Uncommon loot lands: a light chime, two bright bell notes a fifth apart."
+}

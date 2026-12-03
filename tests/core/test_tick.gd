@@ -544,7 +544,8 @@ func test_a_profile_times_each_step_with_the_clock_it_is_handed() -> void:
 	_body("a")
 	_tick.run(TickScript.DT)
 	check(_tick.step_profile.is_empty(), "nothing is timed unless a benchmark asks")
-	check_equal(_tick.step_names(), PackedStringArray(["Projectiles.Projectiles", "Spells.Spells", "Combat.Combat", "Entities.Entities", "bodies", "Flow.Flow", "Coop.Coop"]), "the steps' names in their order")
+	check_equal(_tick.step_names(), PackedStringArray(["Projectiles.Projectiles", "Spells.Spells", "Combat.Combat", "Entities.Entities", "bodies", "Flow.Flow", "Coop.Coop",
+			"close.hand_overs", "close.rest"]), "the steps' names in their order, then the close's parts")
 	# A clock that goes on 10 us each time it is read: every step takes 10 us.
 	var now: Array[int] = [0]
 	_tick.profile_steps(func() -> int:
@@ -552,11 +553,18 @@ func test_a_profile_times_each_step_with_the_clock_it_is_handed() -> void:
 		return now[0])
 	for i in 3:
 		_tick.run(TickScript.DT)
-	check_equal(_tick.step_profile, PackedInt64Array([30, 30, 30, 30, 30, 30, 30]), "each step's sum over three ticks")
+	# The close reads the clock as it starts, around its hand-overs and between their parts (the
+	# bodies' rows, the table's: `hand_profile`, perf plan T4-11i) and as it ends: 30 us of hand-overs
+	# and 20 of the rest a tick.
+	check_equal(_tick.step_profile, PackedInt64Array([30, 30, 30, 30, 30, 30, 30, 90, 60]), "each step's sum over three ticks, then the close's parts")
+	var hand_names: PackedStringArray = _tick.hand_names()
+	check_equal(hand_names.slice(hand_names.size() - 2), PackedStringArray(["rows", "table"]), "the hand-overs' parts: each handing area's, then the rows and the table")
+	check_equal(_tick.hand_profile.size(), hand_names.size(), "a sum a part")
+	check_equal(_tick.hand_profile[hand_names.size() - 2] + _tick.hand_profile[hand_names.size() - 1], 60, "the rows' and the table's parts, 10 us each a tick")
 	# A step added since starts the sums again, so none names the wrong step.
 	_join("Items").steps(&"Items", _stand_in("Items").step).fresh_because("a stand-in")
 	_tick.run(TickScript.DT)
-	check_equal(_tick.step_profile.size(), 8, "a sum for the step added")
+	check_equal(_tick.step_profile.size(), 10, "a sum for the step added")
 	check_equal(_tick.step_profile[0], 10, "the sums started again")
 
 

@@ -294,6 +294,12 @@ func component_icon_small(id: StringName) -> Texture2D:
 	return component.icon_small if component != null else null
 
 
+## Card `id`'s rarity tier as it drops (`Spells.component_tier`).
+func component_tier(id: StringName) -> int:
+	var component: SpellComponent = _component(id)
+	return LootTier.of_card(component.rarity, component.complexity) if component != null else LootTier.COMMON
+
+
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its
 ## 2x one (`IconDetail.fitting`).
 func component_icon_for(id: StringName, side: float) -> Texture2D:

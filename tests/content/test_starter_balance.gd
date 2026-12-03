@@ -43,7 +43,10 @@ const TIME_LIMIT: float = 150.0
 ## How far off the set's median a build's number may be (a share of the median).
 const SPREAD: float = 0.15
 ## Whether the fights' clear time and damage taken are held to SPREAD of the median (reported only
-## while false: the owner's answer of 2026-12-03, until RL9b).
+## while false: the owner's answer of 2026-12-03, until RL9b). RL9b measured it with bots that shop
+## and merge: on this map they only take drops, the numbers did not move, and over 8 seeds one build's
+## clear time still spread far past SPREAD (the stormcaller alone 22 to 130 s, the builds' means 11 to
+## 35 s at 4 players), so they stay reported (the RL9b PR has the table).
 const HOLD_FIGHTS: bool = false
 ## The training dummy: how long every attack is fired at it, and from how far.
 const DUMMY_SECONDS: float = 12.0

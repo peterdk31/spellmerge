@@ -174,6 +174,8 @@ var _hub_pick: StringName = &""
 var shop: ShopScript = ShopScript.new()
 ## The other standing wizards' feet (`shop_way`'s, reused).
 var _others: PackedVector2Array = PackedVector2Array()
+## The shut rooms teammates wait at the doors of (`_fill_hops`'s, reused).
+var _door_rooms: PackedInt32Array = PackedInt32Array()
 var _items: Node = null
 var _rewards: Node = null
 var _registry: Node = null
@@ -740,9 +742,27 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, wizard: Actor
 	var tail: int = 0
 	var merge_now: String = ""
 	var coins: int = _coins() if shopping else 0
+	# A door a teammate already waits at (on a bridge to a shut room still to fight): the party's door,
+	# the bot's goal too, with the fights under way, so the party gathers at one door (a gather door, the
+	# boss's gate, opens only with every standing wizard at it) even when a shopping detour left it
+	# nearer another.
+	var party_door: bool = false
+	if not shopping and gates != null:
+		_door_rooms.clear()
+		for seat in ActorsScript.SEATS:
+			var mate: Actor = _wizard_of(seat) if seat != player else null
+			if mate == null or mate.is_down() or mate.room < map.rooms() or mate.room >= map.rooms() + map.bridges():
+				continue
+			for end in 2:
+				var shut: int = map.end_room(mate.room - map.rooms(), end)
+				if not gates.is_open(shut) and not life.has(shut, RoomLife.CLEARED) and life.fights[shut].has_enemies():
+					_door_rooms.append(shut)
+		party_door = not _door_rooms.is_empty()
 	for room in map.rooms():
 		var goal: bool = false
-		if not shopping:
+		if party_door:
+			goal = _door_rooms.has(room) or (life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies())
+		elif not shopping:
 			# A fight under way is a goal: a teammate who walked in first is fighting there (2026-11-19:
 			# the others stood still once it was entered).
 			goal = not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies()
@@ -788,7 +808,7 @@ func shop_way(wizard: Actor) -> Vector2:
 		return Vector2.INF
 	_others.clear()
 	for seat in ActorsScript.SEATS:
-		var other := _flow.call("get_wizard", seat) as Actor if seat != player else null
+		var other: Actor = _wizard_of(seat) if seat != player else null
 		if other != null and not other.is_down():
 			_others.append(other.global_position)
 	var area: Rect2 = biome.room_rect(here)
@@ -802,6 +822,11 @@ func shop_way(wizard: Actor) -> Vector2:
 	# Its route's name: the room, and past every room (`to` below zero) the errand and its thing.
 	var key: int = _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - (int(shop.errand) * 100003 + absi(shop.target)) % 1000003)
 	return _walk_to(wizard, area, here, point, ShopScript.REACH, key, point)
+
+
+## Seat `seat`'s wizard, read off its flow (null for none, or a stand-in flow with no wizards).
+func _wizard_of(seat: int) -> Actor:
+	return _flow.call("get_wizard", seat) as Actor if _flow.has_method(&"get_wizard") else null
 
 
 ## Its seat's coins (`Rewards.coins_of`, as its HUD shows them; 0 with no Rewards).

@@ -18,7 +18,6 @@ id = &"fight"
 display_name = "Fight"
 fill = &"enemies"
 ends = &"enemies_down"
-rewards = &"clear"
 light = &"spark"
 light_tint = 0.08
 air_motes = SubResource("Resource_air")

@@ -25,7 +25,7 @@ Run lifecycle: start, seed, the biome map, and later the end and the summary scr
 - Rolls only through `sim.chance(&"biome_map", ...)` via `MapDice`; secret ways under `SECRET_PURPOSE`, reward types under `REWARD_PURPOSE`, each keyed and counted so no other roll shifts.
 - A seed with no placement retries (`ATTEMPTS`); a map not made, or a definition with problems (`RunDefinition.biome_problems`, `MapRules.biome_problems`), says why. `rule_problems(map, rules, content, shapes)` checks a made map.
 - Rules every map keeps: places on the 32 px grid; a template once per biome (start room excepted); slab `GAP` clear of other rooms; a bridge over its two rooms only; every bridge's two ends meet two sockets facing each other; every socket without a bridge stays lip; boss deepest; enough fights on every way to it; each kind at a depth it takes; a secret room is a dead end that no loop or extra entrance joins; locked and gated rooms keep one door.
-- **Reward types:** a kind with `RoomKind.typed_rewards` gets a `RewardType` (`roll_type`), kept in the map; Flow tells it with `room_rewards_due` (`RewardType.LAYOUT_META`).
+- **Reward types:** a kind with `RoomKind.typed_rewards` (the reward room, a treasure chest of a type until RL6b) gets a `RewardType` (`roll_type`, from its kind's chest table), kept in the map; Flow tells it with `room_rewards_due` (`RewardType.LAYOUT_META`). Only the chest rooms (treasure, challenge, secret, boss, reward) name a table; an ordinary fight's clear is due nothing (docs/milestones/run-loop.md, RL3b).
 - **The crypt:** made from its own templates; its validator names nothing. `MapRules.start_only` makes the start room alone (a test's pinned room, `bench/pinned_run.gd`).
 
 ### Three ways into a secret room

@@ -23,6 +23,10 @@ const SHARED: Array[StringName] = [&"_pose_keys", &"_pose_spell"]
 ## The runtime's clock and each actor's live aim, as the last copy held them.
 var clock: float = 0.0
 var aims: PackedVector2Array = PackedVector2Array()
+## Which poses `_pose_keys` and `_pose_spell` were last taken from (its instance id) and at how many
+## of its writes (`StaffPoses._pose_edits`): taken again only when either is another.
+var _keys_of: int = 0
+var _keys_at: int = -1
 
 
 func _init() -> void:
@@ -39,8 +43,16 @@ func _aim(actor: int) -> Vector2:
 	return aims[actor]
 
 
+## The next `copy_from` takes `_pose_keys` and `_pose_spell` whatever the count of writes says (the
+## runtime's lists may be others: a run's start, a snapshot restored; `SpellsView.link`).
+func forget_lists() -> void:
+	_keys_at = -1
+
+
 ## Takes `from`'s animations as they are now, at the clock `now` with the aims `aim_dirs` (the
-## runtime's `_aim_dir`): each array filled in place (`clear` and `append_array`). `from`'s memo of
+## runtime's `_aim_dir`): each array filled in place (`clear` and `append_array`), the two lists of
+## each actor's pose and spell only when `from` wrote them since (`StaffPoses._pose_edits`, perf plan
+## T4-11i2: they change as a pose begins, the rest as it runs). `from`'s memo of
 ## the animations that are over is taken too (true of this state at any later clock, and cleared by
 ## `from` wherever the state is written); what was worked out here is forgotten.
 func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> void:
@@ -48,8 +60,11 @@ func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> vo
 		var mine: Variant = get(name)
 		mine.clear()
 		mine.append_array(from.get(name))
-	_pose_keys.assign(from._pose_keys)
-	_pose_spell.assign(from._pose_spell)
+	if _keys_of != from.get_instance_id() or _keys_at != from._pose_edits:
+		_keys_of = from.get_instance_id()
+		_keys_at = from._pose_edits
+		_pose_keys.assign(from._pose_keys)
+		_pose_spell.assign(from._pose_spell)
 	_pose_ended.clear()
 	_pose_ended.append_array(from._pose_ended)
 	aims.clear()

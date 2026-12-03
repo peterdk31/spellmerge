@@ -978,6 +978,21 @@ func carrier_pass(tag: int, actor: int) -> float:
 	return _job_launches._carrier_of(spell).pass_radius(spell, actor)
 
 
+## Both of a winding cast's marks at once, its landing (x, y, z: `carrier_landing`) and its pass (w:
+## `carrier_pass`), the spell and its carrier looked up once and a landing worked out only for a
+## carrier that has one: what a detached view hands its lanes each tick (`SpellsView._hand_wound`).
+func carrier_wound(tag: int, actor: int) -> Vector4:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or actor < 0 or actor >= ACTORS:
+		return Vector4.ZERO
+	var carrier: Carrier = _job_launches._carrier_of(spell)
+	var wide: float = carrier.pass_radius(spell, actor)
+	if carrier.landing_radius(spell) <= 0.0:
+		return Vector4(0.0, 0.0, 0.0, wide)
+	var landing: Vector3 = carrier_landing(tag, actor)
+	return Vector4(landing.x, landing.y, landing.z, wide)
+
+
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body
 ## (`Carrier.pass_length`: a dash's distance); 0 for any other.
 func carrier_pass_length(tag: int) -> float:

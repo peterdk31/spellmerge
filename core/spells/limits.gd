@@ -183,6 +183,9 @@ const HOLE_COLLAPSE_REACH: float = 0.5
 const HOLE_BEND_PER: float = 48.0
 ## The share of the damage of each shot a black hole ate that its collapse adds (H6).
 const HOLE_FEED_SHARE: float = 0.2
+## The share of a beam's damage that a black hole whose core it ends at is fed on each of its ticks
+## (H5, H6): HOLE_FEED_SHARE every POOL_TICK the beam stays, paid by the beam's ticks (BEAM_TICK).
+const HOLE_BEAM_FEED: float = HOLE_FEED_SHARE * BEAM_TICK / POOL_TICK
 ## A black hole's collapse strikes with at most this many times its damage, however much it ate (H6).
 const HOLE_FEED_MOST: float = 10.0
 ## The most wells open at once (the projectile manager's `open_well`, H7): a seventeenth black hole

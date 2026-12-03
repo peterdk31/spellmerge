@@ -35,8 +35,8 @@ extends Carrier
 ##   one early (its shot's life runs out at the next step, its well closed now).
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
-## them over its life (its pull reach follows its shot's radius). Beams pass it by for now (BH3 stops
-## them at its core).
+## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
+## ray's walk stops at its well, `ray_wells`) and feeds it every tick it stays (`take_feed`).
 ##
 ## Its rows (state, H7): each live hole's slot and its shot's birth, whose and which card it is, the
 ## time to its next crush, where its middle was and how much it had grown at its last step (for its
@@ -168,6 +168,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 ## on by `delta`; one whose shot is gone collapses and is dropped. In the order they were cast.
 func step(delta: float) -> void:
 	_eat()
+	_take_feeds()
 	var i: int = 0
 	while i < _bh_slot.size():
 		var slot: int = _bh_slot[i]
@@ -214,6 +215,12 @@ func _eat() -> void:
 			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
 
 
+## What the beams that ended at each hole's core fed its well (H5) is its own now.
+func _take_feeds() -> void:
+	for i in _bh_well.size():
+		_bh_fed[i] += kit.projectiles.take_feed(_bh_well[i])
+
+
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once
 ## there is room for it): its core is its shot, its reach its pull's, its bend `pull_strength /
 ## HOLE_BEND_PER` at its middle, falling to HOLE_EDGE_SHARE of it at its reach. One collapsing early
@@ -239,6 +246,7 @@ func _place_well(i: int, slot: int, spell: CompiledSpell) -> void:
 ## by now is passed by (its hole collapses at its step).
 func _make_room() -> void:
 	_eat()
+	_take_feeds()
 	var open: int = 0
 	for i in _bh_well.size():
 		if _bh_well[i] >= 0:

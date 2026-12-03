@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## between a beam's hits. Seeded rooms of walls and targets (round and boxed, on both layers, one
 ## freed while still listed), each walked in rounds with the targets' grid fresh and stale, rays
 ## straight and bent, cut by walls, spent on targets, cast from a target's body, through walls
-## (ghost), and the rays the kernel hands back to GDScript (one not cast, a caster that is no actor,
+## (ghost), stopped at a black hole's core (`ray_wells`: open wells, one closed, one moved), and the rays the kernel hands back to GDScript (one not cast, a caster that is no actor,
 ## more pierce than it keeps, a path longer than the manager's scratch): what each ray hands back and
 ## every member of the two managers after, byte for byte, and the room grid's. Without the module
 ## the GDScript is checked against `ray_points` alone (SPELLMERGE_NATIVE=required fails then).
@@ -19,6 +19,8 @@ const RAYS: int = 48
 const NOT_COMPARED: Array[StringName] = [&"_kernel", &"native", &"_kernel_nearest", &"_kernel_rays", &"_walk_skips"]
 
 var _rays_walked_natively: int = 0
+## Rays walked alone that stopped at a well's core (`ray_well`).
+var _rays_into_cores: int = 0
 
 
 func _manager(native: bool) -> ManagerScript:
@@ -44,10 +46,18 @@ func _room(managers: Array, rng: RandomNumberGenerator) -> Array[Node2D]:
 		var half: Vector2 = Vector2.ZERO if rng.randf() < 0.5 else Vector2(rng.randf_range(2.0, 24.0), rng.randf_range(2.0, 24.0))
 		shapes.append([rng.randf_range(2.0, 16.0), ManagerScript.LAYER_ENEMY if rng.randf() < 0.7 else ManagerScript.LAYER_PLAYER, half])
 		nodes.append(node)
+	# Black holes' wells (H5): a ray stops at a core; now and then one closed again (a free row).
+	var wells: Array = []
+	for n in rng.randi_range(0, 4):
+		wells.append([Vector2(rng.randf_range(-60.0, 460.0), rng.randf_range(-120.0, 280.0)), rng.randf_range(0.0, 30.0), rng.randf() < 0.2])
 	for m: ManagerScript in managers:
 		m.set_walls(walls)
 		for n in nodes.size():
 			m.add_target(nodes[n], shapes[n][0], shapes[n][1], -1, Vector2.ZERO, 0, shapes[n][2])
+		for well: Array in wells:
+			var row: int = m.open_well(well[0], well[1], well[1] * 4.0, 5.0, 1.0)
+			if well[2]:
+				m.close_well(row)
 	return nodes
 
 
@@ -125,8 +135,11 @@ func _walk_alone(m: ManagerScript, rays: Dictionary) -> Array:
 	var headings := PackedVector2Array()
 	for n in RAYS:
 		m.ray_gates = true
+		m.ray_wells = true
 		m.ray_air = 0.0
 		got.append(m.ray_points(rays["actors"][n], rays["points"], rays["offsets"][n], rays["counts"][n], rays["lengths"][n], rays["pierces"][n], ManagerScript.ACTOR_LAYERS, 0, rays["widths"][n], rays["sources"][n], false, 0, Callable(), rays["ghosts"][n] != 0))
+		if m.ray_well >= 0:
+			_rays_into_cores += 1
 		ends.append(m.ray_end)
 		headings.append(m.ray_end_heading)
 	return [got, ends, headings]
@@ -181,6 +194,13 @@ func test_the_kernel_walks_the_rays_as_ray_points_does() -> void:
 					node.global_position += Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(-30.0, 30.0))
 				for m: ManagerScript in managers:
 					m.remove_target(nodes[nodes.size() - 1])
+				# A well moves and grows with its hole.
+				var moved: Vector2 = Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(-30.0, 30.0))
+				for m: ManagerScript in managers:
+					for row in m._well_on.size():
+						if m.well_open(row):
+							m.move_well(row, m.well_position(row) + moved, m._well_core[row] * 1.5, m._well_reach[row], 5.0, 1.0)
+							break
 			var stride: int = ManagerScript.RAY_PATH_START + 12 if turn == 3 else 32
 			var rays: Dictionary = _rays(rng, nodes, stride)
 			var outs: Array = [_walk(managers[0], rays), _walk(managers[1], rays), _walk_alone(managers[2], rays)]
@@ -207,6 +227,7 @@ func test_the_kernel_walks_the_rays_as_ray_points_does() -> void:
 	check(walked > ROOMS * ROUNDS * RAYS / 2, "most rays walked (%d)" % walked)
 	check(spent > 100, "rays cut short by a wall or a target (%d)" % spent)
 	check(walled > ROOMS / 2, "rooms with walls (%d)" % walled)
+	check(_rays_into_cores > 20, "rays stopped at a core (%d)" % _rays_into_cores)
 
 
 func test_the_kernel_walks_plain_rays_itself() -> void:
@@ -259,3 +280,16 @@ func test_the_kernel_walks_plain_rays_itself() -> void:
 	m.add_target(target, 8.0)
 	stop = m._kernel.call(&"ray_walks", m, 0, fan, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), true, got, ends, headings)
 	check_equal(stop, 0, "a stale grid hands back the first ray that needs it")
+	# A black hole's core before the target (H5): the middle ray ends at its edge, the ray before it
+	# spent on nothing beyond, and the last ray walked says which well; one starting in a core leaves it.
+	m.nearest_target(Vector2.ZERO, 1.0, ManagerScript.ACTOR_LAYERS)
+	var well: int = m.open_well(Vector2(60.0, 0.0), 10.0, 40.0, 5.0, 1.0)
+	stop = m._kernel.call(&"ray_walks", m, 0, fan / 2 + 1, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), false, got, ends, headings)
+	check_equal(stop, fan / 2 + 1, "every ray walked in C++ with a well open")
+	check(absf(got[fan / 2] - 50.0) < 0.01, "the middle ray ends at the core's edge (%f)" % got[fan / 2])
+	check_equal(m.ray_well, well, "the last ray says the well it ended at")
+	check(not m.ray_wells, "ray_wells is used up")
+	points[fan / 2 * 2] = Vector2(60.0, 0.0)
+	stop = m._kernel.call(&"ray_walks", m, fan / 2, fan / 2 + 1, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), false, got, ends, headings)
+	check_equal(m.ray_well, -1, "a ray cast from inside a core leaves it")
+	check(got[fan / 2] <= 40.01, "and is spent on the target beyond (%f)" % got[fan / 2])

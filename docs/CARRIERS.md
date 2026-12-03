@@ -448,7 +448,10 @@ shot of any team in its reach is turned toward it, keeping its speed, and one th
 eaten with no end point (`swallow`: no blast, no `on expire`), feeding its collapse with a fifth of its
 damage, at most `SpellLimits.HOLE_FEED_MOST` times its own; a shot born in its core (its own payloads) is
 spared until it has left it. At most `SpellLimits.WELLS_MOST` wells are open: a hole cast past them
-collapses the oldest early. Beams pass it by until step BH3 stops them at its core.
+collapses the oldest early. A beam ends at its core (the ray's walk stops at a well when the beam asks,
+`ray_wells`, and says which, `ray_well`: drawn to the core's edge, nothing beyond it hit) and each of its
+ticks there feeds the well (`feed_well`, `SpellLimits.HOLE_BEAM_FEED`: a fifth of its damage every
+`POOL_TICK` it stays), which the hole takes into its collapse (`take_feed`).
 
 ### Portals: gates in the world
 

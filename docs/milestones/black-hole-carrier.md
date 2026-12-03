@@ -51,6 +51,16 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 
 **H7. The same on every machine.** Holes are rows on the carrier and wells rows of the projectile manager (state by default, core/sim/README.md: each hole's slot, birth, the damage it has eaten, the time to its next tick). Shots are bent in slot order, wells in row order, bodies in the order of Combat's target query. The turn goes through `DMath` (`DMath.angle`, `DMath.rotated`); the falloff is a straight line; nothing rolls a die but a Zap card's rolls (`sim.chance`, as on any carrier that stays). Snapshots save and restore it with no code of their own; a well row's lookup of its hole's slot is set up again in `rebuild_derived()`.
 
+**As built (BH3, 2026-12-03):** a ray stops at a core when its caller asks (`ray_wells`, the beam's
+alone: a zap or a jump passes wells by), at whichever of a core, a gate or a wall it meets first, and says
+which well (`ray_well`; -1 when it was spent on a target before it got there, or started inside the core:
+a beam cast from in a hole leaves it). `ProjectilePlaces.well_cut` is `gate_cut`'s sum on the cores, and
+`ShotKernel.ray_walks` has it to the bit, so open wells no longer keep the beams from walking together
+(`walks_batch`). A beam's tick that ends at a core feeds its well through the manager (`feed_well`), and
+the hole takes it into its collapse at its next step (`take_feed`): `SpellLimits.HOLE_BEAM_FEED`, a fifth
+of the beam's damage every `POOL_TICK` it stays, paid on its ticks (a beam ticks every `BEAM_TICK`, so a
+tick feeds 0.15 / 0.5 of that), so a hole fed by a beam and one fed by bolts grow alike.
+
 ## Its traits, and what every card does on it
 
 `traits()`: `OBJECT | HIT | DURATION | STEERABLE`, a rune's minus `GUARD`. It is not `GUARD`: a hole stops no shot it should stop. It eats what falls in, as a portal takes what goes in (not a shield's or a wall's block), so Shield, Deflect and `on block` do nothing on it, marked in the builder (as on a portal). It is not `PROJECTILE` (it does not fly), `RAY`, `WAVE`, `MOVEMENT`, `ATTACHED`, `GRANTS`, `MINION` or `GATE`.

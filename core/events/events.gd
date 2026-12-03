@@ -860,6 +860,15 @@ signal run_stats_told(player: int, stats: Dictionary)
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression. The balance of `currency_id` is now `amount`.
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: flow (docs/milestones/run-loop.md, RL3a). The biome's fight room `room` began its fight
+## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
+## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.
+signal room_fight_begun(room: int, seats: PackedInt32Array)
+## Sender: rewards (docs/milestones/run-loop.md, RL3a, "Drops"). A dying foe of the fight room
+## `room` (its home room) drops `stack` (a card, one copy) where it fell, `place` (world pixels):
+## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
+## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
+signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames

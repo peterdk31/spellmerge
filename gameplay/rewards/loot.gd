@@ -1,0 +1,128 @@
+class_name Loot
+extends RefCounted
+## The fights' drops (docs/milestones/run-loop.md, RL3a, "Drops: coins and a card for each player"; the
+## owner, 2026-12-02: coins the main reward, and a little loot in the world, "little but good", about
+## one card a player a fight, leaning toward the party's builds). A part of the Rewards area
+## (gameplay/rewards/rewards.gd), which calls it from its handlers; state like the area's, walked and
+## snapshotted member by member (core/sim/README.md); `new()` with no arguments makes a blank one.
+##
+## - **A room's card budget:** a fight room's foes that drop (`filled`: its enemies as the run filled
+##   it, `run_room_filled`, bosses left out, a refill counted from the start) and, as its fight
+##   begins (`begin`, from Flow's `room_fight_begun`), the cards it gives (`cards_due`: the present
+##   players' `loot_cards`, rounded), frozen then: a seat that joins or leaves later changes nothing.
+## - **A foe's death draws on its home room's budget** (`draw`): one roll (DROP_PURPOSE, keyed by the
+##   room, counted by `_drop_rolls`), `floor(due / left)` cards and one more with chance
+##   `frac(due / left)`; then `left` falls by one and `due` by what it gave. Drawing without
+##   replacement, so a fight gives exactly its budget whatever its size or the order of its deaths,
+##   and the last foe gives what is left. A foe that never dies takes its share with it.
+## - **Which card** (`card`): its tier first (TIER_PURPOSE, `LootRules`, `loot_luck`), a tier with no
+##   card falling to the next lower; then its card among that tier's by the build lean (CARD_PURPOSE,
+##   `LootLean`, `loot_lean`), the floor on complexity rising with the fights begun before the room's.
+##
+## It reads no node: the run's chance, the cards, their tiers and what the party holds are handed in.
+
+## The run's chance's purposes: whether a death drops one more card, a card's tier, which card. Each
+## keyed by the home room and counted on its own, so one never shifts another.
+const DROP_PURPOSE: StringName = &"loot_drop"
+const TIER_PURPOSE: StringName = &"loot_tier"
+const CARD_PURPOSE: StringName = &"loot_card"
+## No fight begun in a room (`_due`).
+const NOT_BEGUN: int = -1
+
+## By room: the foes that drop as the run filled it (`filled`).
+var _filled: PackedInt32Array = PackedInt32Array()
+## By room: the cards still to drop (NOT_BEGUN before its fight), the foes still to die and the fights
+## begun before its own (the lean's depth).
+var _due: PackedInt32Array = PackedInt32Array()
+var _left: PackedInt32Array = PackedInt32Array()
+var _depth: PackedInt32Array = PackedInt32Array()
+## The fights begun this run.
+var _fights: int = 0
+## The rolls made under each purpose this run (its counter).
+var _drop_rolls: int = 0
+var _tier_rolls: int = 0
+var _card_rolls: int = 0
+
+
+## Room `room` was filled with `foes` foes that drop (bosses and adds left out). A room filled again
+## (a new biome's) starts over.
+func filled(room: int, foes: int) -> void:
+	if room < 0:
+		return
+	_grow(room)
+	_filled[room] = maxi(foes, 0)
+	_due[room] = NOT_BEGUN
+	_left[room] = 0
+
+
+## Room `room`'s fight began, giving `cards_due` cards over its foes: its budget, frozen now. Once a
+## room; a room never filled has no foes to give them.
+func begin(room: int, cards_due: int) -> void:
+	if room < 0:
+		return
+	_grow(room)
+	if _due[room] != NOT_BEGUN:
+		return
+	_due[room] = maxi(cards_due, 0)
+	_left[room] = _filled[room]
+	_depth[room] = _fights
+	_fights += 1
+
+
+## A foe of home room `room` died: how many cards it drops (0 for a room with no fight begun, or no
+## foe left to count), drawn from the room's budget with one roll of `sim`.
+func draw(room: int, sim: Sim) -> int:
+	if room < 0 or room >= _due.size() or _due[room] == NOT_BEGUN or _left[room] <= 0:
+		return 0
+	var left: int = _left[room]
+	var due: int = _due[room]
+	@warning_ignore("integer_division")
+	var cards: int = due / left
+	var roll: float = sim.chance(DROP_PURPOSE, room, _drop_rolls)
+	_drop_rolls += 1
+	if roll * float(left) < float(due % left):
+		cards += 1
+	_left[room] = left - 1
+	_due[room] = due - cards
+	return cards
+
+
+## The card a drop of home room `room` is (empty for none): its tier rolled by `luck`'s weights, then
+## one of that tier's (`tiers`: each card of `cards`' tier, by its index; a tier with none falls to the
+## next lower) by the lean of a party holding `held`, `lean` strong.
+func card(room: int, sim: Sim, cards: RewardCards, tiers: PackedInt32Array, held: Array[StringName], lean: float, luck: float) -> StringName:
+	if cards == null or cards.size() == 0 or tiers.size() != cards.size():
+		return &""
+	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck), sim.chance(TIER_PURPOSE, room, _tier_rolls))
+	_tier_rolls += 1
+	var among := PackedInt32Array()
+	while true:
+		for at in tiers.size():
+			if tiers[at] == tier:
+				among.append(at)
+		if not among.is_empty() or tier <= LootTier.COMMON:
+			break
+		tier -= 1
+	var depth: int = _depth[room] if room >= 0 and room < _depth.size() else 0
+	var weights: PackedFloat64Array = LootLean.weigh(cards, held, depth, lean)
+	var picked: int = LootLean.pick(weights, among, sim.chance(CARD_PURPOSE, room, _card_rolls))
+	_card_rolls += 1
+	return cards.ids[picked] if picked >= 0 else &""
+
+
+## Room `room`'s cards still to drop (NOT_BEGUN before its fight).
+func due_of(room: int) -> int:
+	return _due[room] if room >= 0 and room < _due.size() else NOT_BEGUN
+
+
+## Room `room`'s foes still to die and draw on its budget.
+func left_of(room: int) -> int:
+	return _left[room] if room >= 0 and room < _left.size() else 0
+
+
+func _grow(room: int) -> void:
+	while _filled.size() <= room:
+		_filled.append(0)
+		_due.append(NOT_BEGUN)
+		_left.append(0)
+		_depth.append(0)

@@ -86,7 +86,7 @@ func _on_quick_bound(seat: int, slot: int, bag: StringName, id: StringName) -> v
 		_at_once[seat] = false
 
 
-func _on_bag_changed(seat: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int) -> void:
+func _on_bag_changed(seat: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
 	if seat < 0 or seat >= SEATS:
 		return
 	var copies: Dictionary = {}

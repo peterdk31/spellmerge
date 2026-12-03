@@ -15,7 +15,9 @@ extends ActorComponent
 ##   (`SessionRules.bag_capacity`, items I4; with no run, UNLIMITED). A kind that stacks keeps one
 ##   stack per id with its count (`count_of`); every other item is a stack of its own. `add` puts a
 ##   stack in its kind's bag, refused when that bag has no room (`has_room`); `take` takes copies
-##   out. `copies(bag)` is how full it is.
+##   out. `copies(bag)` is how full it is. **A card's stack is by (id, level)** (run loop RL6a,
+##   `ItemStack.joins`): a level 2 bolt and a level 1 bolt are two stacks; `count_of`, `take` and
+##   `drop` name a level, or ANY_LEVEL for every level of the id (lowest stacks first, in bag order).
 ## - **Staffs and hands:** every staff it owns has a number, stable while it owns it (`numbers`, in
 ##   the builder's order: the hands' by button, then the staff bag's). A hand (one per button, 0 RB,
 ##   1 RT, 2 LB, 3 LT) holds one staff or none (`hands`, `hand_of`); a staff on a hand is out of the
@@ -36,7 +38,8 @@ extends ActorComponent
 ##   rejoining wizard left with is set again after it is made (`staff_mana`, `set_staff_mana`: the
 ##   owner, 2026-11-19, Flow's `LeftPlayers`).
 ## - **Counted cards** (owner, 2026-11-13): `set_cards(number, cards)` (and `set_card`, one slot)
-##   is the builder's change to a staff's cards. A card put in takes one copy from the card bag, a
+##   is the builder's change to a staff's cards, with their levels by slot (`levels`; none: every card at
+##   the first level, run loop RL6a). A card put in takes one copy of its level from the card bag, a
 ##   card taken out gives it back; the change is refused, and nothing changes, when a card has no
 ##   copy left (NO_CARD), the staff is not owned (NO_STAFF) or the slot does not exist (NO_SLOT).
 ##   The answer is a `Refusal`; the words are the caller's. A card given back that the card bag has
@@ -91,6 +94,8 @@ const DERIVED: Array[StringName] = [&"_signals", &"registry", &"_recharged"]
 
 ## A bag with no limit.
 const UNLIMITED: int = -1
+## Every level of a card (`count_of`, `take`, `drop`): a stack's level is never this.
+const ANY_LEVEL: int = 0
 ## No staff (a hand that holds none, a number nobody has).
 const NO_STAFF: int = ItemStack.NO_NUMBER
 ## No hand: `set_hand`'s "into the staff bag".
@@ -252,7 +257,7 @@ func loadout() -> PlayerLoadout:
 	for bag: StringName in ItemKinds.BAGS:
 		for stack: ItemStack in _stacks(bag):
 			if stack.number == NO_STAFF:
-				made.add_stack(bag, stack.id, stack.count)
+				made.add_stack(bag, stack.id, stack.count, stack.level)
 	for slot in QUICK_SLOTS:
 		if _quick_ids[slot] != &"":
 			made.set_quick(slot, _quick_bags[slot], _quick_ids[slot])
@@ -264,6 +269,8 @@ func loadout() -> PlayerLoadout:
 static func _add_to_loadout(made: PlayerLoadout, stack: ItemStack) -> void:
 	if not made.add_staff(stack.number, stack.id, stack.cards):
 		return
+	if not made.set_staff_levels(stack.number, stack.levels):
+		push_warning("Inventory: the card levels of staff %d pass what a loadout carries; the next run's cards are at the first level." % stack.number)
 	if not made.set_staff_sigils(stack.number, stack.sigils):
 		push_warning("Inventory: the sigils of staff %d pass what a loadout carries; the next run's staff has none." % stack.number)
 	if not made.set_staff_rolled(stack.number, stack.rolled):
@@ -300,12 +307,16 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 			continue
 		var ids: Array[StringName] = loadout.stack_ids(bag)
 		var counts: PackedInt32Array = loadout.stack_counts(bag)
+		var stack_levels: PackedInt32Array = loadout.stack_levels(bag)
 		for at in ids.size():
 			var stack := ItemStack.new()
 			# A bag of several kinds (the currency) knows each stack's by its id.
 			stack.kind = ItemKinds.kind_in(bag, ids[at])
 			stack.id = ids[at]
 			stack.count = counts[at]
+			# A card's level (run loop RL6a); a loadout written before levels reads as the first.
+			if stack.kind == ItemKinds.CARD:
+				stack.level = CardLevels.level_at(stack_levels, at)
 			_put(stack)
 	for number: int in loadout.staff_numbers():
 		var base: StaffBase = staff_content(in_registry, loadout.staff_id(number))
@@ -314,6 +325,7 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 		# A rolled staff comes back with its numbers (run loop RL5a); a premade one, or one from a
 		# loadout written before them, with its content's.
 		var stack := ItemStack.of_rolled(base, loadout.staff_rolled(number), loadout.staff_cards(number))
+		stack.levels = stack.fit_levels(loadout.staff_levels(number))
 		stack.number = number
 		stack.sigils = _known_sigils(loadout.staff_sigils(number), in_registry)
 		_next_number = maxi(_next_number, number + 1)
@@ -385,6 +397,15 @@ func hand_cards() -> Array:
 	return out
 
 
+## By hand (button): the levels of the cards of the staff on it by slot (none for an empty hand), beside
+## `hand_cards` (`Caster.start_levels`, run loop RL6a).
+func hand_levels() -> Array:
+	var out: Array = []
+	for stack: ItemStack in _hands:
+		out.append(stack.levels.duplicate() if stack != null else PackedInt32Array())
+	return out
+
+
 # --- Bags -------------------------------------------------------------------------------
 
 ## The dev bag (the hub's, and a wizard's given none): DEV_COPIES of every card
@@ -434,11 +455,12 @@ func copies(bag: StringName) -> int:
 	return total
 
 
-## How many copies of `id` `bag` holds.
-func count_of(bag: StringName, id: StringName) -> int:
+## How many copies of `id` `bag` holds: at `level` (a card's, run loop RL6a), or of every level
+## (ANY_LEVEL).
+func count_of(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> int:
 	var total: int = 0
 	for stack: ItemStack in _stacks(bag):
-		if stack.id == id:
+		if stack.id == id and (level == ANY_LEVEL or stack.level == level):
 			total += stack.count
 	return total
 
@@ -540,14 +562,15 @@ func drop_taken(kind: StringName) -> int:
 ## Take `count` copies of `id` out of `bag` (a stack left empty goes; of a kind that does not
 ## stack, `count` stacks of that id, the least ready first (`_least_ready`; with none recharging, in
 ## bag order): a staff taken is said gone, `staff_changed`).
-## Returns false, and nothing changes, when it holds fewer.
-func take(bag: StringName, id: StringName, count: int = 1) -> bool:
-	if count <= 0 or count_of(bag, id) < count:
+## A card's copies are taken at `level` (run loop RL6a), or of any level (ANY_LEVEL: the stacks in bag
+## order). Returns false, and nothing changes, when it holds fewer.
+func take(bag: StringName, id: StringName, count: int = 1, level: int = ANY_LEVEL) -> bool:
+	if count <= 0 or count_of(bag, id, level) < count:
 		return false
 	var was: Vector2 = _recharge_of(bag, id)
 	var gone: PackedInt32Array = PackedInt32Array()
 	if ItemKinds.stacks(ItemKinds.kind_in(bag, id)):
-		_change_count(bag, id, -count)
+		_change_count(bag, id, -count, level)
 	else:
 		# The least ready copies go first (as a drop lets go), so the readiest is kept for a use.
 		var stacks: Array[ItemStack] = _bags[bag]
@@ -662,6 +685,13 @@ func staff(number: int) -> ItemStack:
 	return found.copy() if found != null else null
 
 
+## The levels of staff `number`'s cards by slot (a copy, run loop RL6a; empty for a staff it does not
+## own).
+func levels_of(number: int) -> PackedInt32Array:
+	var found: ItemStack = _staff(number)
+	return found.levels.duplicate() if found != null else PackedInt32Array()
+
+
 ## The cards of staff `number` by slot (a copy; empty for a staff it does not own).
 func cards_of(number: int) -> Array[StringName]:
 	var found: ItemStack = _staff(number)
@@ -677,45 +707,61 @@ func plan_of(number: int) -> Dictionary:
 	var found: ItemStack = _staff(number)
 	if found == null or found.staff == null or actor == null or actor.spells == null:
 		return {}
-	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff())
+	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff(), found.levels)
 	# Its sigils (staff-language L4), for the corner panel and the builder: ids in the order put on.
 	view["sigils"] = found.sigils.duplicate()
 	return view
 
 
-## Put `card_id` in slot `slot` of staff `number` (`&""` empties it), counted (see the class doc).
-func set_card(number: int, slot: int, card_id: StringName) -> Refusal:
+## Put `card_id` at `level` in slot `slot` of staff `number` (`&""` empties it), counted (see the class
+## doc); the other slots keep their cards and levels.
+func set_card(number: int, slot: int, card_id: StringName, level: int = CardLevels.FIRST) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
 		return Refusal.NO_STAFF
 	if slot < 0 or slot >= found.slots():
 		return Refusal.NO_SLOT
 	var row: Array[StringName] = found.cards.duplicate()
+	var row_levels: PackedInt32Array = found.fit_levels(found.levels)
 	row[slot] = card_id
-	return set_cards(number, row)
+	row_levels[slot] = CardLevels.clamp_level(level)
+	return set_cards(number, row, row_levels)
 
 
-## Make the cards of staff `number` `cards` by slot (fewer than its slots empties the rest),
-## counted: refused, and nothing changes, as the class doc says.
-func set_cards(number: int, cards: Array[StringName]) -> Refusal:
+## Make the cards of staff `number` `cards` by slot (fewer than its slots empties the rest) at `levels`
+## (by slot; none, or a slot past it: the first level), counted by (id, level): refused, and nothing
+## changes, as the class doc says.
+func set_cards(number: int, cards: Array[StringName], levels: PackedInt32Array = PackedInt32Array()) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
 		return Refusal.NO_STAFF
 	if cards.size() > found.slots():
 		return Refusal.NO_SLOT
 	var row: Array[StringName] = found.fit(cards)
+	var row_levels := PackedInt32Array()
+	for slot in row.size():
+		row_levels.append(CardLevels.level_at(levels, slot) if row[slot] != &"" else CardLevels.FIRST)
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
-	# What each card id changes by in the bag: + given back, - taken.
+	# What each card changes by in the bag, by `_card_key` (id and level): + given back, - taken.
 	var change: Dictionary = {}
-	for id: StringName in found.cards:
+	var change_ids: Dictionary = {}
+	var change_levels: Dictionary = {}
+	for slot in found.cards.size():
+		var id: StringName = found.cards[slot]
 		if id != &"":
-			change[id] = int(change.get(id, 0)) + 1
-	for id: StringName in row:
-		if id != &"":
-			change[id] = int(change.get(id, 0)) - 1
-	for id: StringName in change:
-		var by: int = int(change[id])
-		if by < 0 and count_of(bag, id) < -by:
+			var key: String = _card_key(id, found.level_at(slot))
+			change[key] = int(change.get(key, 0)) + 1
+			change_ids[key] = id
+			change_levels[key] = found.level_at(slot)
+	for slot in row.size():
+		if row[slot] != &"":
+			var key: String = _card_key(row[slot], row_levels[slot])
+			change[key] = int(change.get(key, 0)) - 1
+			change_ids[key] = row[slot]
+			change_levels[key] = row_levels[slot]
+	for key: String in change:
+		var by: int = int(change[key])
+		if by < 0 and count_of(bag, change_ids[key], change_levels[key]) < -by:
 			return Refusal.NO_CARD
 	var hand: int = hand_of(number)
 	var caster: Caster = actor.caster if actor != null else null
@@ -725,24 +771,25 @@ func set_cards(number: int, cards: Array[StringName]) -> Refusal:
 		return Refusal.NO_STAFF
 	var counted: bool = false
 	# The cards taken first, so the room they leave takes cards given back.
-	for id: StringName in change:
-		if int(change[id]) < 0:
-			_change_count(bag, id, int(change[id]))
+	for key: String in change:
+		if int(change[key]) < 0:
+			_change_count(bag, change_ids[key], int(change[key]), change_levels[key])
 			counted = true
 	var dropped: Array[ItemStack] = []
-	for id: StringName in change:
-		var back: int = int(change[id])
+	for key: String in change:
+		var back: int = int(change[key])
 		if back <= 0:
 			continue
 		var kept: int = back if capacity_of(bag) == UNLIMITED else clampi(capacity_of(bag) - copies(bag), 0, back)
 		if kept > 0:
-			_change_count(bag, id, kept)
+			_change_count(bag, change_ids[key], kept, change_levels[key])
 			counted = true
 		for _copy in back - kept:
-			dropped.append(ItemStack.card(id))
+			dropped.append(ItemStack.card(change_ids[key], 1, change_levels[key]))
 	found.cards = row
+	found.levels = row_levels
 	if hand >= 0 and caster != null:
-		caster.set_staff(hand, row)
+		caster.set_staff(hand, row, row_levels)
 	if counted:
 		_say_bag(bag)
 	_say_staff(number)
@@ -873,8 +920,9 @@ func put_on_hand(stack: ItemStack, hand: int) -> bool:
 	var made: ItemStack = stack.copy()
 	made.count = 1
 	made.cards = made.fit(made.cards)
+	made.levels = made.fit_levels(made.levels)
 	var caster: Caster = actor.caster if actor != null else null
-	if caster == null or not caster.fill_hand(hand, made.as_staff(), made.cards, made.mana):
+	if caster == null or not caster.fill_hand(hand, made.as_staff(), made.cards, made.mana, made.levels):
 		# Hands are a Caster's: with none, there is no hand to put it on.
 		return false
 	caster.set_sigils(hand, _sigil_contents(made.sigils))
@@ -1027,9 +1075,9 @@ func rolled_staffs() -> PackedInt32Array:
 
 ## Lay one copy of `id` from `bag` on the ground, as the class doc says. A staff is dropped by its
 ## number (`drop_staff`): asked here, it is NO_ITEM.
-func drop(bag: StringName, id: StringName) -> Refusal:
+func drop(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> Refusal:
 	var kind: StringName = ItemKinds.kind_in(bag, id)
-	if kind == &"" or kind == ItemKinds.STAFF or count_of(bag, id) < 1:
+	if kind == &"" or kind == ItemKinds.STAFF or count_of(bag, id, level) < 1:
 		return Refusal.NO_ITEM
 	if not ItemKinds.can(kind, ItemKinds.DROP) and not ItemKinds.can(kind, ItemKinds.DROP_ONE):
 		# A kind that is never dropped (none today: everything is, the owner, 2026-11-19): the simulation checks.
@@ -1041,9 +1089,11 @@ func drop(bag: StringName, id: StringName) -> Refusal:
 		lying.kind = kind
 		lying.id = id
 		lying.count = 1
+		# A card keeps its level (run loop RL6a): of ANY_LEVEL, the first stack's in bag order.
+		lying.level = _first_stack(bag, id, level).level
 		# The copy laid recharges as its stack does (the recharge is the item's).
 		lying.join_recharge(_readiest(bag, id))
-		_change_count(bag, id, -1)
+		_change_count(bag, id, -1, lying.level)
 	else:
 		# A kind that does not stack: that stack itself goes, with whatever it holds (its recharge
 		# too); of several copies, the least ready, so the readiest is kept for a use.
@@ -1089,7 +1139,7 @@ func _on_hand(stack: ItemStack, hand: int) -> void:
 	_hands[hand] = stack
 	var caster: Caster = actor.caster if actor != null else null
 	if caster != null:
-		caster.fill_hand(hand, stack.as_staff(), stack.cards, stack.mana)
+		caster.fill_hand(hand, stack.as_staff(), stack.cards, stack.mana, stack.levels)
 		caster.set_sigils(hand, _sigil_contents(stack.sigils))
 
 
@@ -1252,7 +1302,8 @@ func _put(stack: ItemStack) -> PackedInt32Array:
 	var stacks: Array[ItemStack] = _bags[ItemKinds.bag_of(stack.kind)]
 	if ItemKinds.stacks(stack.kind):
 		for held: ItemStack in stacks:
-			if held.id == stack.id:
+			# By (id, level): a card at another level is a stack of its own (run loop RL6a).
+			if held.joins(stack):
 				held.count += stack.count
 				held.join_recharge(stack)
 				return numbered
@@ -1265,6 +1316,7 @@ func _put(stack: ItemStack) -> PackedInt32Array:
 			made.number = _next_number
 			_next_number += 1
 			made.cards = made.fit(made.cards)
+			made.levels = made.fit_levels(made.levels)
 			numbered.append(made.number)
 		stacks.append(made)
 	return numbered
@@ -1296,21 +1348,45 @@ func _fits(bag: StringName, more: int) -> bool:
 	return most == UNLIMITED or copies(bag) + more <= most
 
 
-## Change the copies of `id` in `bag` (a kind that stacks) by `by`: a stack is made for one it had
-## none of, and goes when none are left. The caller has checked there are enough.
-func _change_count(bag: StringName, id: StringName, by: int) -> void:
+## Change the copies of `id` at `level` in `bag` (a kind that stacks) by `by`: a stack is made for one
+## it had none of, and goes when none are left. ANY_LEVEL (only to take: `by` below 0) takes from the
+## stacks of `id` in bag order. The caller has checked there are enough.
+func _change_count(bag: StringName, id: StringName, by: int, level: int = CardLevels.FIRST) -> void:
 	var stacks: Array[ItemStack] = _bags[bag]
-	for at in stacks.size():
-		if stacks[at].id == id:
-			stacks[at].count += by
-			if bag == _carried_bag and id == _carried_id:
-				_carried_kept = mini(_carried_kept, maxi(stacks[at].count, 0))
-			if stacks[at].count <= 0:
-				stacks.remove_at(at)
+	var at: int = 0
+	while at < stacks.size():
+		if stacks[at].id != id or (level != ANY_LEVEL and stacks[at].level != level):
+			at += 1
+			continue
+		var change: int = by if by >= 0 or level != ANY_LEVEL else maxi(by, -stacks[at].count)
+		stacks[at].count += change
+		by -= change
+		if bag == _carried_bag and id == _carried_id:
+			_carried_kept = mini(_carried_kept, maxi(count_of(bag, id), 0))
+		if stacks[at].count <= 0:
+			stacks.remove_at(at)
+		else:
+			at += 1
+		if by == 0:
 			return
 	if by > 0:
 		var made := ItemStack.new()
 		made.kind = ItemKinds.kind_in(bag, id)
 		made.id = id
 		made.count = by
+		if made.kind == ItemKinds.CARD:
+			made.level = CardLevels.clamp_level(level)
 		stacks.append(made)
+
+
+## The first stack of `id` in `bag` at `level` (ANY_LEVEL: of any level), in bag order; null for none.
+func _first_stack(bag: StringName, id: StringName, level: int) -> ItemStack:
+	for stack: ItemStack in _stacks(bag):
+		if stack.id == id and (level == ANY_LEVEL or stack.level == level):
+			return stack
+	return null
+
+
+## The key a card's change is counted by in `set_cards`: its id and level.
+static func _card_key(id: StringName, level: int) -> String:
+	return "%s|%d" % [id, level]

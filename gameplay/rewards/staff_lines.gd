@@ -56,9 +56,10 @@ static func price_of(stack: ItemStack, cards: RewardCards) -> int:
 	if stack == null or stack.staff == null:
 		return 1
 	var price: int = roundi(lerpf(float(PRICE_LOW), float(PRICE_HIGH), StaffRoll.value(stack.numbers())))
-	for id: StringName in stack.cards:
+	for slot in stack.cards.size():
+		var id: StringName = stack.cards[slot]
 		var at: int = cards.ids.find(id) if cards != null and id != &"" else -1
 		if at >= 0:
-			price += Altars.card_price(cards.complexities[at])
+			price += Altars.card_price(cards.complexities[at], stack.level_at(slot))
 	price += SIGIL_PRICE * stack.sigils.size()
 	return maxi(price, 1)

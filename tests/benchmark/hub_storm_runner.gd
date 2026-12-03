@@ -216,7 +216,7 @@ func _start() -> void:
 		var number: int = PlayerController.loadout_of(_wizard).hands()[STORM_STAFF]
 		# The hub's bag is Play's: every card is the cheat code's, applied first.
 		_events.emit_signal("all_cards_requested", PLAYER)
-		_events.emit_signal("staff_cards_requested", PLAYER, number, _cards, _wizard.key())
+		_events.emit_signal("staff_cards_requested", PLAYER, number, _cards, _wizard.key(), PackedInt32Array())
 		await _ticks(2)
 	if _wizard.caster.staffs.size() <= STORM_STAFF or _wizard.caster.staffs[STORM_STAFF] == null:
 		_finish(["the wizard did not take %s onto LB" % STORM_ITEM])

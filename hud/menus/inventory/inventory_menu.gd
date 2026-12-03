@@ -14,7 +14,9 @@ extends Control
 ##   puts the staff pointed at on that hand (from the bag the staff there goes into the bag; from
 ##   another hand the two change places); the button of the hand it is on takes it off into the bag.
 ##   X drops it on the ground.
-## - **Cards:** the kinds the bag holds, then (A or RT) a kind's cards with their counts; X drops one.
+## - **Cards:** the kinds the bag holds, then (A or RT) a kind's cards with their counts, a card at
+##   each level its own entry with its level's pips (run loop RL6a, `widgets/level_pips.gd`); X drops one
+##   (of that level).
 ## - **Sigils** (staff-language L4): the sigils held, and those on the hands' staffs (count 0 when
 ##   none is left in the bag). A hand's button puts the sigil pointed at on the staff on that hand, or
 ##   takes it off when that staff has it (`sigil_put_requested`, `sigil_take_requested`); what is
@@ -61,6 +63,7 @@ const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const RechargeShutter := preload("res://hud/widgets/recharge_shutter.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const LevelPips := preload("res://hud/widgets/level_pips.gd")
 
 const NONE: int = -1
 const HANDS: int = 4
@@ -380,7 +383,7 @@ func hub_lines() -> PackedStringArray:
 			if entry.is_empty():
 				lines.append_array([String(CardKindsScript.WORDS.get(_kind, _kind)), POINT_TEXT])
 			else:
-				lines.append_array([_card_name(entry["card"]), "x%d" % int(entry["count"])])
+				lines.append_array([_card_name(entry["card"]), _card_count_text(entry)])
 		Layer.ITEMS:
 			if entry.is_empty():
 				lines.append_array([_bag_word(_bag), _mirror.fill_text(_bag), EMPTY_TEXT if _entries.is_empty() else POINT_TEXT])
@@ -650,15 +653,15 @@ func drop_pointed() -> void:
 	if _layer == Layer.ITEMS:
 		if int(entry["count"]) > 0 and (_item_can(entry, ItemKinds.DROP) or _item_can(entry, ItemKinds.DROP_ONE)):
 			_sound(UiSounds.CHOOSE)
-			_events.bag_drop_requested.emit(index, _bag, entry["item"], NONE, _mirror.body)
+			_events.bag_drop_requested.emit(index, _bag, entry["item"], NONE, _mirror.body, 0)
 		return
 	if _layer == Layer.STAFFS or _layer == Layer.CARDS:
 		_sound(UiSounds.CHOOSE)
 	if _layer == Layer.STAFFS:
 		var base: StaffBase = _mirror.base_of(entry["staff"])
-		_events.bag_drop_requested.emit(index, _bag, base.id if base != null else &"", int(entry["staff"]), _mirror.body)
+		_events.bag_drop_requested.emit(index, _bag, base.id if base != null else &"", int(entry["staff"]), _mirror.body, 0)
 	elif _layer == Layer.CARDS:
-		_events.bag_drop_requested.emit(index, _bag, entry["card"], NONE, _mirror.body)
+		_events.bag_drop_requested.emit(index, _bag, entry["card"], NONE, _mirror.body, int(entry["level"]))
 
 
 # --- What it hears ----------------------------------------------------------------------
@@ -672,10 +675,10 @@ func _on_inventory_announced(player: int, body: int) -> void:
 	_refill()
 
 
-func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int) -> void:
+func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int, levels: PackedInt32Array) -> void:
 	if player != index:
 		return
-	_mirror.hear_bag(bag, ids, counts, capacity)
+	_mirror.hear_bag(bag, ids, counts, capacity, levels)
 	_refill()
 
 
@@ -781,8 +784,10 @@ func _show_layer() -> void:
 					_entries.append({"kind": card_kind, "count": count})
 		elif kind == ItemKinds.CARD:
 			_layer = Layer.CARDS
+			# A card at each level its own entry, lowest first (run loop RL6a).
 			for id: StringName in _cards_of_kind(_kind):
-				_entries.append({"card": id, "count": _mirror.count_of(_bag, id)})
+				for level: int in _mirror.levels_of_id(_bag, id):
+					_entries.append({"card": id, "level": level, "count": _mirror.count_of(_bag, id, level)})
 		else:
 			_layer = Layer.ITEMS
 			var ids: Array[StringName] = _mirror.ids_in(_bag)
@@ -810,6 +815,12 @@ func _show_layer() -> void:
 	_menu.lay_out(places, widths)
 	if _menu.pointed >= _entries.size():
 		_menu.pointed = NONE
+
+
+## A card entry's count, and its level above the first (run loop RL6a): "x3", "Level 2 x3".
+static func _card_count_text(entry: Dictionary) -> String:
+	var level: int = int(entry.get("level", CardLevels.FIRST))
+	return ("Level %d x%d" % [level, int(entry["count"])]) if level > CardLevels.FIRST else "x%d" % int(entry["count"])
 
 
 ## The card ids of kind `kind` in the card bag, A to Z by the name shown.
@@ -1030,7 +1041,9 @@ func _draw_info() -> void:
 		var id: StringName = entry["card"]
 		var kind: StringName = _spells.component_kind(id) if _spells != null else &""
 		_text(_fit(_card_name(id), box.size.x - 6.0), at, TEXT)
-		_text(String(CardKindsScript.WORDS.get(kind, "")), at + Vector2(0.0, LINE_STEP), CardKindsScript.COLORS.get(kind, MUTED))
+		var level: int = int(entry.get("level", CardLevels.FIRST))
+		var kind_word: String = String(CardKindsScript.WORDS.get(kind, ""))
+		_text(kind_word + (", level %d" % level if level > CardLevels.FIRST else ""), at + Vector2(0.0, LINE_STEP), CardKindsScript.COLORS.get(kind, MUTED))
 		var lines: PackedStringArray = _wrap(_spells.component_description(id) if _spells != null else "", box.size.x - 6.0)
 		var room: int = maxi(floori((box.end.y - 2.0 - (at.y + LINE_STEP * 2.0)) / LINE_STEP), 0)
 		for line in mini(lines.size(), room):
@@ -1111,6 +1124,8 @@ func _draw_entry(entry: int, middle: Vector2, size: float, picked: bool) -> void
 			draw_texture_rect(icon, Rect2((rect.get_center() - Vector2(side, side) * 0.5).round(), Vector2(side, side)), false)
 		var kind: StringName = _spells.component_kind(id) if _spells != null else &""
 		draw_rect(Rect2(rect.position.x, rect.end.y - 2.0, rect.size.x, 2.0), CardKindsScript.COLORS.get(kind, DIM))
+		if size >= SMALL_ICON:
+			LevelPips.draw(self, rect.position, int(data.get("level", CardLevels.FIRST)))
 	elif data.has("item"):
 		var look: Dictionary = _look(data["item"])
 		var side: float = floorf(minf(ICON_SIZE, rect.size.x - 2.0))

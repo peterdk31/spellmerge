@@ -324,3 +324,66 @@ func test_every_actor_has_an_inventory_and_one_with_no_caster_has_no_hands() -> 
 	var number: int = body.inventory.numbers()[0]
 	check_equal(body.inventory.set_hand(number, 0), Inventory.Refusal.NO_HAND, "and no hand takes it from the bag")
 	check(not body.inventory.at_rest(), "it is no longer as made")
+
+
+## Card levels (run loop RL6a): two stacks of one card at different levels never join; a card is put
+## in, taken out and counted at its level; the Caster holds the levels; a card given back keeps its.
+func test_cards_at_different_levels_never_join() -> void:
+	var inventory: Inventory = _wizard({&"bolt": 2}).inventory
+	check(inventory.add(ItemStack.card(&"bolt", 1, 2)), "a level 2 bolt taken")
+	check(inventory.add(ItemStack.card(&"bolt", 2, 2)), "two more")
+	check(inventory.add(ItemStack.card(&"bolt", 1, 1)), "and a level 1 one")
+	var stacks: Array[ItemStack] = inventory.stacks_in(CARDS)
+	check_equal(stacks.size(), 2, "two stacks: one a level")
+	check_equal([stacks[0].level, stacks[0].count, stacks[1].level, stacks[1].count], [1, 3, 2, 3], "each its own count")
+	check_equal([inventory.count_of(CARDS, &"bolt", 1), inventory.count_of(CARDS, &"bolt", 2), inventory.count_of(CARDS, &"bolt", 3), inventory.count_of(CARDS, &"bolt")], [3, 3, 0, 6], "counted by level, or of any")
+	check(not inventory.take(CARDS, &"bolt", 4, 2), "no fourth level 2 bolt to take")
+	check(inventory.take(CARDS, &"bolt", 1, 2) and inventory.count_of(CARDS, &"bolt", 2) == 2 and inventory.count_of(CARDS, &"bolt", 1) == 3, "a take at a level leaves the other")
+	check(inventory.take(CARDS, &"bolt", 4) and inventory.count_of(CARDS, &"bolt") == 1, "a take of any level takes in bag order")
+	check(not ItemStack.card(&"bolt", 1, 1).joins(ItemStack.card(&"bolt", 1, 2)) and ItemStack.card(&"bolt", 1, 2).joins(ItemStack.card(&"bolt", 5, 2)), "a stack joins by kind, id and level")
+	check_equal(ItemStack.card(&"bolt", 1, 2).copy().level, 2, "a copy keeps its level")
+
+
+func test_a_card_is_put_in_and_given_back_at_its_level() -> void:
+	var body: Actor = _wizard({&"fire": 1})
+	var inventory: Inventory = body.inventory
+	inventory.add(ItemStack.card(&"bolt", 1, 2))
+	check_equal(inventory.set_cards(2, _ids("fire bolt"), PackedInt32Array([1, 3])), Inventory.Refusal.NO_CARD, "no level 3 bolt held: refused")
+	check_equal(inventory.levels_of(2), PackedInt32Array([1, 1, 1]), "nothing changed")
+	check_equal(inventory.set_cards(2, _ids("fire bolt"), PackedInt32Array([1, 2])), Inventory.Refusal.NONE, "a level 2 bolt put in")
+	check_equal(inventory.levels_of(2), PackedInt32Array([1, 2, 1]), "the staff holds its level")
+	check_equal(body.caster.levels_of(2), PackedInt32Array([1, 2, 1]), "and its Caster")
+	check_equal(inventory.count_of(CARDS, &"bolt", 2), 0, "the copy taken from its level's stack")
+	check_equal(inventory.plan_of(2).get("levels"), PackedInt32Array([1, 2, 1]), "the builder's plan tells it")
+	check_equal(inventory.set_card(2, 2, &"fire"), Inventory.Refusal.NO_CARD, "one slot at a time: no second fire")
+	check_equal(inventory.set_card(2, 0, &""), Inventory.Refusal.NONE, "the fire taken out")
+	check_equal(inventory.levels_of(2), PackedInt32Array([1, 2, 1]), "the other slots keep their levels")
+	check_equal(inventory.set_cards(2, [] as Array[StringName]), Inventory.Refusal.NONE, "emptied")
+	check_equal([inventory.count_of(CARDS, &"bolt", 2), inventory.count_of(CARDS, &"bolt", 1)], [1, 0], "the level 2 bolt given back at its level")
+	var dropped: Array = []
+	_world.bus.item_drop_requested.connect(func(_actor: int, stack: ItemStack) -> void: dropped.append([stack.id, stack.level]))
+	check_equal(inventory.drop(CARDS, &"bolt", 3), Inventory.Refusal.NO_ITEM, "no level 3 bolt to drop")
+	check_equal(inventory.drop(CARDS, &"bolt", 2), Inventory.Refusal.NONE, "the level 2 bolt dropped")
+	check_equal(dropped, [[&"bolt", 2]], "at its level")
+
+
+func test_a_loadout_carries_the_cards_levels() -> void:
+	var inventory: Inventory = _wizard({&"fire": 1}).inventory
+	inventory.add(ItemStack.card(&"bolt", 2, 3))
+	inventory.add(ItemStack.card(&"fire", 1, 2))
+	check_equal(inventory.set_cards(2, _ids("bolt"), PackedInt32Array([3])), Inventory.Refusal.NONE, "a level 3 bolt on LB")
+	var loadout: PlayerLoadout = inventory.loadout()
+	check_equal(loadout.stack_levels(CARDS), PackedInt32Array([1, 3, 2]), "the bag's stacks' levels")
+	check_equal(loadout.staff_levels(2), PackedInt32Array([3, 1, 1]), "LB's cards' levels")
+	check_equal(loadout.staff_levels(0), PackedInt32Array(), "RB's at the first: nothing written")
+	var registry := _Staffs.new()
+	registry.staff = _staff
+	var body: Actor = Fixture.WizardScene.instantiate() as Actor
+	PlayerController.seat_loadout(body, 0, loadout, registry)
+	PlayerController.of(body).frames = _world.frames
+	PlayerController.of(body).registry = _world.registry
+	_world.add(body)
+	check(body.inventory.loadout().equals(loadout), "a wizard made from it holds the same")
+	check_equal([body.inventory.count_of(CARDS, &"bolt", 3), body.inventory.count_of(CARDS, &"fire", 2)], [1, 1], "its cards at their levels")
+	check_equal(body.caster.levels_of(2), PackedInt32Array([3, 1, 1]), "its Caster's hand too")
+	registry.free()

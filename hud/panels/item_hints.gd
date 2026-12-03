@@ -104,7 +104,7 @@ func shelf_of(player: int) -> int:
 
 ## What `player`'s A does at the shop thing shown (`shelf_of` it): `what` BUY_ACTION (the item `item`),
 ## or one of the view's `more` (`Rewards.MORE_REROLL` with the altar's `altar`, `Rewards.MORE_SELL`
-## with the card's `id`); empty for none.
+## with the card's `id` and `level`); empty for none.
 func shelf_action(player: int) -> Dictionary:
 	if shelf_of(player) < 0:
 		return {}

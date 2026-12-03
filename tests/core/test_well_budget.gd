@@ -16,9 +16,11 @@ const SHOTS: int = 4096
 const DT: float = 1.0 / 60.0
 const STEPS: int = 30
 ## In native references (tests/support/wall_clock.gd), so it holds on any machine and beside other
-## tests. The native pass measured about 0.03 of its reference (4096 shots, 16 wells) on a 4-core
-## container, 2026-12-03 (see the BUDGET lines); this is about three times that, loose on purpose.
-const WELL_BUDGET_REFERENCES: float = 0.1
+## tests. The native pass measured 0.079 to 0.083 of its reference, 570 to 600 us a step (4096
+## shots, 16 wells: most shots are in some well's reach, each turn a DMath atan2 and sincos), under
+## the shared bench lock on a 4-core container, 2026-12-03 (see the BUDGET lines); this is that times
+## the usual slack of 1.5 (tests/README.md).
+const WELL_BUDGET_REFERENCES: float = 0.12
 
 
 ## A manager with SHOTS straight shots flying every way over a screen and, with `wells`, the most

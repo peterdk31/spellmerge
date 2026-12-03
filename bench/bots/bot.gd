@@ -40,15 +40,15 @@ extends FrameSource
 ##
 ## The hub (the owner, 2026-11-20, after #886): a bot told its errand (`plan_hub`) plays the hub
 ## before a run, fighter and idler alike (`bot_hub.gd`): it draws its build (from the hub's dice),
-## walks to the rack staff the build names and takes it with A (`take`), sets its build, walks onto
-## the teleporter stone, and the starter presses A (`accept`) once the stone is lit, so the run starts
-## through the hub's own run start and its loadout (the rack staff, the builds) goes along. Its brain
+## asks for the premade staff the build names with the cheat code and puts it on its free hand (the
+## hub shows none since hub awakening HA-C; `_send_ask`), sets its build, walks onto the teleporter
+## stone, and the starter presses A (`accept`) once the stone is lit, so the run starts through the
+## hub's own run start and its loadout (the premade staff, the builds) goes along. Its brain
 ## plays nothing in the hub (the training dummies are no fight).
 ##
 ## Starting builds (the owner, 2026-11-20): `build_drawn(team)` sets the build drawn for its seat
 ## (bot_builds.gd: a fighter's strong staff on RT and a dash on RB, from the run's dice; in a team
-## of two or more, P2's mend on RB, a dash on RT and the hub's rack staff rebuilt as an attack on
-## LB), each staff as one `staff_cards_requested`, as the builder sends it. Its brain reads its teammates' health from a
+## of two or more, P2's mend on RB, a dash on RT and the premade Firebolt as an attack on LB), each staff as one `staff_cards_requested`, as the builder sends it. Its brain reads its teammates' health from a
 ## team board of the bot's own (`_report_mates`, as a person reads the health bars), so the AI's
 ## `heal ally` behaviour casts a heal at the most hurt teammate it reaches along a clear line; a
 ## heal heals whatever it hits, so the bot holds every heal while a foe's body stands near its line
@@ -143,7 +143,7 @@ var _events: EventBus = null
 
 ## The cards of the last `build_random`, one per slot of the staff (empty before the first).
 var built_cards: Array[StringName] = []
-## The build of the last `draw` (bot_builds.gd: its name, its rack staff and its staffs' cards; empty
+## The build of the last `draw` (bot_builds.gd: its name, its premade staff and its staffs' cards; empty
 ## before, and while a hub errand with no build to draw runs).
 var build: Dictionary = {}
 ## The team board its brain reads its teammates' health from (`AIBrain.hurt_mate`, the `heal ally`
@@ -268,12 +268,12 @@ func send_build() -> bool:
 
 
 ## True when `wizard`'s staffs hold the cards of its last build, hand by hand (each staff's slots
-## past the build's cards empty), and a rack staff in the build is on a hand.
+## past the build's cards empty), and a premade staff in the build is on a hand.
 func holds_build(wizard: Actor) -> bool:
 	if build.is_empty() or wizard == null or wizard.inventory == null:
 		return false
-	var rack: StaffItem = BuildsScript.rack_of(build)
-	if rack != null and not HubScript.holds_rack_staff(wizard, rack):
+	var premade: StaffItem = BuildsScript.premade_of(build)
+	if premade != null and not HubScript.holds_premade(wizard, premade):
 		return false
 	var hands: PackedInt32Array = wizard.inventory.hands()
 	for hand in BuildsScript.hands_of(build):
@@ -321,7 +321,8 @@ func tap(action: StringName) -> void:
 	_input.call("send_virtual", player, action, 0.0)
 
 
-## One step of the hub's errand for `wizard`: the walk, a tap, the build when its turn comes.
+## One step of the hub's errand for `wizard`: the walk, a tap, a request, the build when its turn
+## comes.
 func _step_hub(wizard: Actor) -> void:
 	_release()
 	if wizard != _hub_wizard:
@@ -334,10 +335,24 @@ func _step_hub(wizard: Actor) -> void:
 		if not build.is_empty():
 			send_build()
 		hub.built()
-	var items: Node = _flow.get_node_or_null(^"/root/Items")
-	_wanted.set_move(_axes(hub.step(player, wizard, build, _starter, _flow, items)))
+	_wanted.set_move(_axes(hub.step(player, wizard, build, _starter, _flow)))
 	if hub.tap != &"":
 		tap(hub.tap)
+	if hub.ask != HubScript.Ask.NONE:
+		_send_ask(wizard)
+
+
+## Send the request the hub's errand asks for (`HubScript.Ask`), as the HUD sends it for a person:
+## the cheat code as the CheatCode widget does, a staff onto its free hand as the inventory menu does.
+func _send_ask(wizard: Actor) -> void:
+	var events: EventBus = EventBus.of(_flow.get_tree().root)
+	if events == null:
+		return
+	match hub.ask:
+		HubScript.Ask.CODE:
+			events.emit_signal("all_cards_requested", player)
+		HubScript.Ask.HAND:
+			events.emit_signal("staff_hand_requested", player, hub.ask_staff, wizard.inventory.free_hand(), wizard.key())
 
 
 ## The wizard's card bag, one entry a copy.

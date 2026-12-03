@@ -148,7 +148,7 @@ func _card(id: StringName) -> Resource:
 	return null
 
 
-## Items I6: every premade item (the hub's rack) lies by a wizard, who takes it and casts it.
+## Items I6: every premade item (the cheat code's premade staffs) lies by a wizard, who takes it and casts it.
 func test_every_item_plays_the_same_twice_and_through_a_snapshot() -> void:
 	check(_premade().size() >= 1, "it finds the premade items (%d)" % _premade().size())
 	for item in _premade():

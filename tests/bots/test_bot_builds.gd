@@ -1,13 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the bots' starting builds (bench/bots/bot_builds.gd) and the mend bot (bench/bots/bot.gd,
 ## `build_drawn`, `foe_in_line`): every build of the table is valid by the card rules on the staffs
-## it goes on (the starter staffs, and the mender's rack staff: no card wasted, one cast a staff, the
+## it goes on (the starter staffs, and the mender's premade staff: no card wasted, one cast a staff, the
 ## attack hurts, the dash moves its caster, the mend heals and hurts nobody), the bag builds each,
 ## the draw is the run's dice (the same seed the same builds), only P2 of a team of two or more
 ## mends, and in a run the mend bot heals a hurt teammate with its heal, dashes from a shot with its
-## dash, fights with its rack staff (the Firebolt) and holds its heal while a foe stands in its line
-## of fire. Its rack staff is put on its LB
-## here as the hub's rack would give it (tests/bots/test_bot_hub.gd takes it from the rack).
+## dash, fights with its premade staff (the Firebolt) and holds its heal while a foe stands in its
+## line of fire. Its premade staff is put on its LB here as the hub's errand would (tests/bots/
+## test_bot_hub.gd asks for it with the cheat code, hub awakening HA-C).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
@@ -59,15 +59,15 @@ func after_each() -> void:
 
 
 ## The staff `build` sets hand `hand` of: Play's starter (Flow's STARTER_HEADS, RB's and RT's), or
-## past them its rack staff's.
+## past them its premade staff's.
 func _staff(build: Dictionary, hand: int) -> StaffBase:
 	if hand >= FlowScript.START_HANDS:
-		var rack: StaffItem = BuildsScript.rack_of(build)
-		return rack.staff if rack != null else null
+		var premade: StaffItem = BuildsScript.premade_of(build)
+		return premade.staff if premade != null else null
 	return root.get_node("Registry").call("get_resource", &"wizard", FlowScript.STARTER_HEADS[hand]) as StaffBase
 
 
-## The compiled staff of `build`'s hand `hand` (its rack staff's own cards past the build's list).
+## The compiled staff of `build`'s hand `hand` (its premade staff's own cards past the build's list).
 func _compiled(build: Dictionary, hand: int) -> CompiledStaff:
 	return root.get_node("Spells").call("compile_staff", BuildsScript.cards_held(build, hand), _staff(build, hand)) as CompiledStaff
 
@@ -91,7 +91,7 @@ func test_every_build_is_valid_by_the_card_rules() -> void:
 
 
 ## What the brain reads of each build: the fighters dash on RB and hurt on RT; the mender heals on
-## RB, hurting nobody, dashes on RT and hurts on LB with the rack's Firebolt (the owner, 2026-11-20:
+## RB, hurting nobody, dashes on RT and hurts on LB with the premade Firebolt (the owner, 2026-11-20:
 ## heal, dash and a fire bolt).
 func test_each_build_has_the_staffs_its_bot_plays() -> void:
 	for build: Dictionary in BuildsScript.all():
@@ -108,39 +108,37 @@ func test_each_build_has_the_staffs_its_bot_plays() -> void:
 		check(second.harms() and not second.heals and not second.moves_caster, "%s: RT hurts" % build["name"])
 
 
-## The owner, 2026-11-20, on #891: bots take only the rack's normal staffs, never a dev staff or
+## The owner, 2026-11-20, on #891: bots hold only the normal premade staffs, never a dev staff or
 ## the Wild star; each a different one, and each an attack that hurts.
-func test_the_bots_take_only_normal_rack_staffs() -> void:
+func test_the_bots_hold_only_normal_premade_staffs() -> void:
 	var taken: Dictionary = {}
 	for seat in 4:
-		var rack: StaffItem = BuildsScript.rack_of(BuildsScript.pick(Sim.seeded(7), seat, 4))
-		if rack == null:
+		var premade: StaffItem = BuildsScript.premade_of(BuildsScript.pick(Sim.seeded(7), seat, 4))
+		if premade == null:
 			continue
-		check(not taken.has(rack.id), "P%d takes a staff no other bot takes (%s)" % [seat + 1, rack.id])
-		taken[rack.id] = true
-		check(rack.staff.cooldown > 0.0 and rack.staff.max_mana <= 100.0, "%s is a fair staff, never the dev staff" % rack.id)
-		check(rack.id != &"wild_star", "never the Wild star")
-		var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", rack.cards, rack.staff) as CompiledStaff
+		check(not taken.has(premade.id), "P%d holds a staff no other bot holds (%s)" % [seat + 1, premade.id])
+		taken[premade.id] = true
+		check(premade.staff.cooldown > 0.0 and premade.staff.max_mana <= 100.0, "%s is a fair staff, never the dev staff" % premade.id)
+		check(premade.id != &"wild_star", "never the Wild star")
+		var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", premade.cards, premade.staff) as CompiledStaff
 		if seat != BuildsScript.MEND_SEAT:
-			check(compiled != null and not compiled.is_empty() and compiled.casts[0].sense.harms(), "%s hurts" % rack.id)
-	check_equal(taken.size(), 3, "P1, P2 (the mender) and P3 take one; P4 none")
-	check(BuildsScript.rack_of(BuildsScript.pick(Sim.seeded(7), 3, 4)) == null, "P4 takes none")
+			check(compiled != null and not compiled.is_empty() and compiled.casts[0].sense.harms(), "%s hurts" % premade.id)
+	check_equal(taken.size(), 3, "P1, P2 (the mender) and P3 hold one; P4 none")
+	check(BuildsScript.premade_of(BuildsScript.pick(Sim.seeded(7), 3, 4)) == null, "P4 holds none")
 
 
-func test_the_menders_rack_staff_lies_in_the_hub() -> void:
-	var rack: StaffItem = BuildsScript.rack_of(BuildsScript.MENDER)
-	check(rack != null and rack.problems().is_empty(), "the mender's rack staff is a valid premade staff")
-	# The owner, 2026-11-20, on #891: bots never take a dev staff or the Wild star.
-	check(rack != null and rack.staff.cooldown > 0.0 and rack.staff.max_mana <= 100.0, "a fair staff: a starter's mana and a cooldown, never the dev staff")
-	check(rack != null and rack.id != &"wild_star", "never the Wild star")
-	check(rack != null and rack.id == &"firebolt", "the Firebolt (fire on a bolt)")
-	var hub: Node = (load("res://content/rooms/hub/hub.tscn") as PackedScene).instantiate()
-	var laid: bool = false
-	for stand_in: Node in hub.get_node("Items").get_children():
-		if stand_in.get(&"item") == rack:
-			laid = true
-	hub.free()
-	check(laid, "and the hub's scene lays it on its rack")
+func test_the_menders_premade_staff_is_a_fair_one() -> void:
+	var premade: StaffItem = BuildsScript.premade_of(BuildsScript.MENDER)
+	check(premade != null and premade.problems().is_empty(), "the mender's staff is a valid premade staff")
+	# The owner, 2026-11-20, on #891: bots never hold a dev staff or the Wild star.
+	check(premade != null and premade.staff.cooldown > 0.0 and premade.staff.max_mana <= 100.0, "a fair staff: a starter's mana and a cooldown, never the dev staff")
+	check(premade != null and premade.id != &"wild_star", "never the Wild star")
+	check(premade != null and premade.id == &"firebolt", "the Firebolt (fire on a bolt)")
+	var given: bool = false
+	for stack: ItemStack in Inventory.dev_staffs(root.get_node("Registry")):
+		if BotScript.HubScript.is_premade(stack, premade):
+			given = true
+	check(given, "and the cheat code gives it (hub awakening HA-C)")
 
 
 func test_the_bag_builds_every_build() -> void:
@@ -210,11 +208,11 @@ func _built_pair() -> Array:
 		return []
 	for bot in _bots:
 		check(bot.draw(2), "P%d draws its build" % (bot.player + 1))
-		# Its rack staff on its free hand (LB), as the hub's rack gives it (Play has no rack).
-		var rack: StaffItem = BuildsScript.rack_of(bot.build)
+		# Its premade staff on its free hand (LB), as the hub's errand puts it there (Play has no hub).
+		var premade: StaffItem = BuildsScript.premade_of(bot.build)
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
-		if rack != null:
-			check(wizard.inventory.put_on_hand(rack.stack(), wizard.inventory.free_hand()), "P%d holds its rack staff" % (bot.player + 1))
+		if premade != null:
+			check(wizard.inventory.put_on_hand(premade.stack(), wizard.inventory.free_hand()), "P%d holds its premade staff" % (bot.player + 1))
 		check(bot.send_build(), "P%d sets its build" % (bot.player + 1))
 	await commands_applied()
 	await physics_frame
@@ -297,8 +295,8 @@ func test_the_mend_bot_dashes_from_a_shot() -> void:
 
 
 ## Out of reach of a hurt teammate and with no shot coming, the mend bot fights with its attack
-## (LB, the rack staff), never with the heal.
-func test_the_mend_bot_attacks_with_its_rack_staff() -> void:
+## (LB, the premade staff), never with the heal.
+func test_the_mend_bot_attacks_with_its_premade_staff() -> void:
 	var pair: Array = await _built_pair()
 	if pair.is_empty():
 		return

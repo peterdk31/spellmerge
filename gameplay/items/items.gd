@@ -316,7 +316,7 @@ func rebuild_derived() -> void:
 ## every machine; with no recording on the deck the ground was cleared at the run's start, so
 ## nothing), that is laid again;
 ## otherwise (a host starting it, a party back from a run, any other room) what its scene places,
-## one copy each, in its order: the rack is fresh then (owner, 2026-11-14).
+## one copy each, in its order: the ground is fresh then (owner, 2026-11-14; the hub places none since hub awakening HA-C).
 func _on_room_items_placed(room_id: StringName, room: int, items: Array[Resource], at: PackedVector2Array) -> void:
 	if room != EventsScript.FIRST_ROOM:
 		# A biome's later room (connected biomes CB3): its items join what lies on the ground.

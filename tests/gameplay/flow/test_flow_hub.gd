@@ -16,10 +16,8 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 
 const DT: float = 1.0 / 60.0
-## The items on the hub's rack: the three normal staffs (the owner, 2026-11-20, on #891), the Wild
-## star and the seven premade builds (content/items/staffs/; the two showcase builds of crypt rework
-## CR-S among them).
-const HUB_RACK: int = 11
+## The premade staff the hub tests put on LB from the cheat code's gift (content/items/staffs/).
+const WILD_STAR: StaffItem = preload("res://content/items/staffs/wild_star/wild_star.tres")
 
 var flow: FlowScript
 var input: Node
@@ -866,6 +864,33 @@ func test_the_cheat_code_gives_the_typers_wizard_every_card() -> void:
 	check_equal(_card_bag(1), plain, "the hub begun again hands out Play's bag again")
 
 
+## The cheat code gives the typer's wizard every premade staff too (hub awakening HA-C, the owner's
+## answer 5: "The chest code should give the staffs. They should not be in the hub"), once each into
+## its staff bag, however often it is typed, and no other wizard any.
+func test_the_cheat_code_gives_the_typers_wizard_every_premade_staff_once() -> void:
+	_start([0, 1])
+	var staffs: Array[ItemStack] = Inventory.dev_staffs(root.get_node("Registry"))
+	check(staffs.size() >= 11, "the registry's premade staffs, the rack's eleven (%d)" % staffs.size())
+	var held_before: int = (flow.get_wizard(0) as Actor).inventory.numbers().size()
+	events.call("apply_command", &"all_cards_requested", [1])
+	events.call("apply_command", &"all_cards_requested", [1])
+	var typer: Inventory = (flow.get_wizard(1) as Actor).inventory
+	for stack: ItemStack in staffs:
+		check_equal(_staffs_like(typer, stack), 1, "seat 1 holds %s with %s once" % [stack.id, stack.cards])
+	check_equal(typer.numbers().size(), held_before + staffs.size(), "its own staffs and every premade one, none twice")
+	check_equal((flow.get_wizard(0) as Actor).inventory.numbers().size(), held_before, "seat 0 gets none")
+
+
+## How many staffs `inventory` owns that are `stack`'s staff holding its cards.
+func _staffs_like(inventory: Inventory, stack: ItemStack) -> int:
+	var found: int = 0
+	for number in inventory.numbers():
+		var owned: ItemStack = inventory.staff(number)
+		if owned.id == stack.id and owned.cards == stack.cards:
+			found += 1
+	return found
+
+
 ## The cheat code gives only the typer's wizard: a seat joining after it gets Play's bag, and a seat
 ## with no wizard changes nothing.
 func test_a_seat_joining_after_the_cheat_code_gets_plays_bag() -> void:
@@ -884,8 +909,10 @@ func test_the_cheat_code_does_nothing_in_a_run() -> void:
 	events.emit_signal("play_requested", 0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "a run")
 	var before: Array = _card_bag(0)
+	var staffs: int = (flow.get_wizard(0) as Actor).inventory.numbers().size()
 	events.call("apply_command", &"all_cards_requested", [0])
 	check_equal(_card_bag(0), before, "the run's bag is as it was")
+	check_equal((flow.get_wizard(0) as Actor).inventory.numbers().size(), staffs, "and no premade staff given")
 
 
 ## Where the altar stands is told for the view (online-lobby L5c: the room's code over it): the top
@@ -1080,69 +1107,67 @@ func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> vo
 	_stop()
 
 
-## Items I6: the hub's rack is ordinary items lying where the hub's scene places them (the Wild
-## star and the premade builds, HUB_RACK of them); a wizard by it takes it with A onto its first free hand (LB: players start with RB and
-## RT), and a run from the stone never takes it along (run loop RL8: the rack is for trying builds).
-func test_the_rack_lies_in_the_hub_and_a_takes_it_along() -> void:
+## Hub awakening HA-C (the owner's answer 5): the hub lays no item (no rack); the cheat code's Wild
+## star goes from the staff bag onto LB, the first free hand (players start with RB and RT), as the
+## inventory menu puts it, and a run from the stone never takes it along (run loop RL8: the run takes
+## the Armory's build).
+func test_the_hub_lays_no_rack_and_a_given_staff_stays_there() -> void:
 	var items: Node = root.get_node("Items")
 	_start([0])
-	check_equal((items.call("lying") as Array).size(), HUB_RACK, "the hub's rack lies there")
-	var rack: GroundItem = _wild_star(items)
-	check(rack != null, "the Wild star among it")
-	check_equal([rack.stack.kind, rack.stack.id, rack.title], [ItemKinds.STAFF, &"star", "Wild star"], "the Wild star")
+	check((items.call("lying") as Array).is_empty(), "nothing lies in the hub: no rack")
 	var wizard := flow.get_wizard(0) as Actor
-	Actor.set_local_place_of(wizard, rack.at + Vector2(6.0, 0.0))
-	items.call("step", DT)
-	check_equal(items.call("near_of", 0), rack.number, "in reach of the wizard by it")
-	events.call("apply_command", &"item_take_requested", [0, rack.number])
-	check(_wild_star(items) == null and (items.call("lying") as Array).size() == HUB_RACK - 1, "taken, the rest left")
+	events.call("apply_command", &"all_cards_requested", [0])
+	var star: int = _bagged(wizard, WILD_STAR)
+	check(star != Inventory.NO_STAFF, "the cheat code put the Wild star in the staff bag")
+	events.call("apply_command", &"staff_hand_requested", [0, star, 2, wizard.key()])
 	var hands: PackedInt32Array = wizard.inventory.hands()
-	check(hands[2] != Inventory.NO_STAFF, "onto LB, the first free hand (%s)" % hands)
-	check_equal(wizard.caster.cards_of(2), rack.stack.cards, "with its crazy build")
-	for seat in 1:
-		_place(seat, true)
+	check_equal(hands[2], star, "onto LB, the first free hand (%s)" % hands)
+	check_equal(wizard.caster.cards_of(2), WILD_STAR.stack().cards, "with its crazy build")
+	_place(0, true)
 	_tick()
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run starts")
 	var carried := flow.get_wizard(0) as Actor
-	check(not carried.caster.holds(2) or carried.caster.cards_of(2) != rack.stack.cards, "the run's wizard does not hold it")
+	check(not carried.caster.holds(2) or carried.caster.cards_of(2) != WILD_STAR.stack().cards, "the run's wizard does not hold it")
 	for stack: ItemStack in carried.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)):
-		check(stack.cards != rack.stack.cards, "nor carries it in its staff bag")
+		check(stack.cards != WILD_STAR.stack().cards, "nor carries it in its staff bag")
 	check((items.call("lying") as Array).is_empty(), "and the run's room has nothing lying")
 	_stop()
 
 
-## Owner, 2026-11-14: the hub's rack is fresh only when a host starts the hub or a party comes back
+## Owner, 2026-11-14: the hub's ground is fresh only when a host starts the hub or a party comes back
 ## to it from a run. Begun anew in place (a machine joining: the hub recorded anew), what lies there
-## stays as it was, also on a machine that only plays the recording; a run's end lays it fresh.
-func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_the_rack_again() -> void:
+## (a staff dropped by a wizard: the hub lays nothing of its own since hub awakening HA-C) stays as it
+## was, also on a machine that only plays the recording; a run's end lays it fresh, bare.
+func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_it_fresh() -> void:
 	var items: Node = root.get_node("Items")
 	_start([0, 1])
-	var rack: GroundItem = _wild_star(items)
 	var wizard := flow.get_wizard(0) as Actor
-	Actor.set_local_place_of(wizard, rack.at)
-	events.call("apply_command", &"item_take_requested", [0, rack.number])
-	check(_wild_star(items) == null, "the Wild star taken")
+	var dropped: int = wizard.inventory.hands()[1]
+	var dropped_cards: Array[StringName] = wizard.inventory.cards_of(dropped)
+	events.call("apply_command", &"bag_drop_requested", [0, ItemKinds.bag_of(ItemKinds.STAFF), wizard.inventory.staff(dropped).id, dropped, wizard.key(), Inventory.ANY_LEVEL])
+	check_equal((items.call("lying") as Array).size(), 1, "the dropped staff lies in the hub")
 	# A machine joins: the hub is recorded anew, its start sent once the header is written.
 	var replay: Replay = frames.call(&"record", &"hub_requested", 0) as Replay
-	check_equal([replay.ground.room, replay.ground.count()], [FlowScript.HUB_ROOM_ID, HUB_RACK - 1], "the recording's header says what is left on the hub's ground")
+	check_equal([replay.ground.room, replay.ground.count()], [FlowScript.HUB_ROOM_ID, 1], "the recording's header says what lies on the hub's ground")
 	from_frames()
-	check(_wild_star(items) == null and (items.call("lying") as Array).size() == HUB_RACK - 1, "the hub begun anew under the recording: the Wild star does not lie there again")
-	check((flow.get_wizard(0) as Actor).caster.cards_of(2) == rack.stack.cards, "and the wizard still holds it")
+	check_equal((items.call("lying") as Array).size(), 1, "the hub begun anew under the recording: the staff still lies there")
+	check(((items.call("lying") as Array)[0] as GroundItem).stack.cards == dropped_cards, "the one dropped")
 	frames.call(&"stop_recording")
-	# A machine that plays the recording from its start, whose hub had a rack.
+	# A machine that plays the recording from its start, whose hub lays nothing.
 	flow.stop_run()
 	for index in 4:
 		input.leave(index)
 	check(frames.call(&"play", replay), "the recording plays")
-	check(_wild_star(items) == null and (items.call("lying") as Array).size() == HUB_RACK - 1, "no Wild star there either")
+	check_equal((items.call("lying") as Array).size(), 1, "the dropped staff lies there too")
 	frames.call(&"stop_playing")
 	_stop()
-	# A run's end: the party back in the hub finds the rack again.
+	# A run's end: the party back in the hub finds bare ground.
 	_start([0])
-	rack = _wild_star(items)
-	Actor.set_local_place_of((flow.get_wizard(0) as Actor), rack.at)
-	events.call("apply_command", &"item_take_requested", [0, rack.number])
+	wizard = flow.get_wizard(0) as Actor
+	dropped = wizard.inventory.hands()[1]
+	events.call("apply_command", &"bag_drop_requested", [0, ItemKinds.bag_of(ItemKinds.STAFF), wizard.inventory.staff(dropped).id, dropped, wizard.key(), Inventory.ANY_LEVEL])
+	check_equal((items.call("lying") as Array).size(), 1, "a staff dropped in this hub")
 	_place(0, true)
 	_tick()
 	_press_a(0)
@@ -1152,13 +1177,16 @@ func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_the_rack_again
 	flow.step(FlowScript.RESTART_DELAY)
 	_home()
 	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
-	check_equal((items.call("lying") as Array).size(), HUB_RACK, "the whole rack lies there again")
+	check((items.call("lying") as Array).is_empty(), "nothing lies there: the hub laid fresh, bare")
 	_stop()
 
 
-## The Wild star lying on the hub's ground, or null.
-func _wild_star(items: Node) -> GroundItem:
-	for item: GroundItem in items.call("lying"):
-		if item.title == "Wild star":
-			return item
-	return null
+## The number of the staff in `wizard`'s staff bag (on no hand) that is `item` (its staff and its
+## cards), Inventory.NO_STAFF for none.
+func _bagged(wizard: Actor, item: StaffItem) -> int:
+	var wanted: ItemStack = item.stack()
+	for number in wizard.inventory.numbers():
+		var stack: ItemStack = wizard.inventory.staff(number)
+		if wizard.inventory.hand_of(number) < 0 and stack.staff == wanted.staff and stack.cards == wanted.cards:
+			return number
+	return Inventory.NO_STAFF

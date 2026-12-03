@@ -12,7 +12,7 @@ blend_mode = 1
 [sub_resource type="Resource" id="MoteSource_rim1"]
 script = ExtResource("4_motes")
 kind = &"rim_ember"
-rate = 437.5
+rate = 466.9
 from = 1
 colours = Array[StringName]([&"fire", &"spark", &"arc", &"ice", &"void"])
 band_length = 420
@@ -22,14 +22,14 @@ script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 0.6
 from = 1
-colours = Array[StringName]([&"void"])
+colours = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="MoteSource_drip2"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 1.4
 from = 1
-colours = Array[StringName]([&"ice"])
+colours = Array[StringName]([&"void"])
 
 [sub_resource type="Resource" id="MoteSource_drip3"]
 script = ExtResource("4_motes")
@@ -43,61 +43,61 @@ script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 6.4
 from = 1
-colours = Array[StringName]([&"arc"])
+colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip5"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 3.5
 from = 1
-colours = Array[StringName]([&"arc"])
+colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip6"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 1.5
 from = 1
-colours = Array[StringName]([&"arc"])
+colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip7"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 1.3
 from = 1
-colours = Array[StringName]([&"arc"])
+colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip8"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 0.9
 from = 1
-colours = Array[StringName]([&"arc"])
+colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip9"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 5.0
+rate = 2.8
 from = 1
-colours = Array[StringName]([&"spark"])
+colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip10"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 3.3
 from = 1
-colours = Array[StringName]([&"spark"])
+colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip11"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 1.7
 from = 1
-colours = Array[StringName]([&"spark"])
+colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip12"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 2.6
+rate = 2.0
 from = 1
 colours = Array[StringName]([&"spark"])
 
@@ -111,21 +111,21 @@ colours = Array[StringName]([&"spark"])
 [sub_resource type="Resource" id="MoteSource_drip14"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 1.3
+rate = 4.2
 from = 1
 colours = Array[StringName]([&"spark"])
 
 [sub_resource type="Resource" id="MoteSource_drip15"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 3.4
+rate = 6.2
 from = 1
-colours = Array[StringName]([&"fire"])
+colours = Array[StringName]([&"spark"])
 
 [sub_resource type="Resource" id="MoteSource_drip16"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 10.9
+rate = 4.7
 from = 1
 colours = Array[StringName]([&"fire"])
 
@@ -141,14 +141,14 @@ script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 2.5
 from = 1
-colours = Array[StringName]([&"void"])
+colours = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="MoteSource_drip19"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
 rate = 1.9
 from = 1
-colours = Array[StringName]([&"ice"])
+colours = Array[StringName]([&"void"])
 
 [sub_resource type="RectangleShape2D" id="Box_8x8"]
 size = Vector2(8, 8)
@@ -485,7 +485,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "ae0f5af36e2f5b01"
+metadata/ground_inputs = "9d7ebb498037973e"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -659,681 +659,741 @@ position = Vector2(1444, 188)
 shape = SubResource("Box_312x24")
 
 [node name="H37" type="CollisionShape2D" parent="Holes"]
+position = Vector2(924, 188)
+shape = SubResource("Box_24x8")
+
+[node name="H38" type="CollisionShape2D" parent="Holes"]
+position = Vector2(928, 196)
+shape = SubResource("Box_16x8")
+
+[node name="H39" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 204)
 shape = SubResource("Box_240x8")
 
-[node name="H38" type="CollisionShape2D" parent="Holes"]
+[node name="H40" type="CollisionShape2D" parent="Holes"]
+position = Vector2(932, 204)
+shape = SubResource("Box_8x8")
+
+[node name="H41" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1448, 208)
 shape = SubResource("Box_304x16")
 
-[node name="H39" type="CollisionShape2D" parent="Holes"]
+[node name="H42" type="CollisionShape2D" parent="Holes"]
 position = Vector2(116, 216)
 shape = SubResource("Box_232x16")
 
-[node name="H40" type="CollisionShape2D" parent="Holes"]
+[node name="H43" type="CollisionShape2D" parent="Holes"]
+position = Vector2(916, 212)
+shape = SubResource("Box_8x8")
+
+[node name="H44" type="CollisionShape2D" parent="Holes"]
+position = Vector2(944, 212)
+shape = SubResource("Box_16x8")
+
+[node name="H45" type="CollisionShape2D" parent="Holes"]
+position = Vector2(936, 220)
+shape = SubResource("Box_16x8")
+
+[node name="H46" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1452, 220)
 shape = SubResource("Box_296x8")
 
-[node name="H41" type="CollisionShape2D" parent="Holes"]
+[node name="H47" type="CollisionShape2D" parent="Holes"]
 position = Vector2(112, 240)
 shape = SubResource("Box_224x32")
 
-[node name="H42" type="CollisionShape2D" parent="Holes"]
+[node name="H48" type="CollisionShape2D" parent="Holes"]
+position = Vector2(940, 228)
+shape = SubResource("Box_8x8")
+
+[node name="H49" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1456, 232)
 shape = SubResource("Box_288x16")
 
-[node name="H43" type="CollisionShape2D" parent="Holes"]
+[node name="H50" type="CollisionShape2D" parent="Holes"]
+position = Vector2(948, 236)
+shape = SubResource("Box_24x8")
+
+[node name="H51" type="CollisionShape2D" parent="Holes"]
+position = Vector2(956, 244)
+shape = SubResource("Box_8x8")
+
+[node name="H52" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1464, 244)
 shape = SubResource("Box_272x8")
 
-[node name="H44" type="CollisionShape2D" parent="Holes"]
+[node name="H53" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1468, 252)
 shape = SubResource("Box_264x8")
 
-[node name="H45" type="CollisionShape2D" parent="Holes"]
+[node name="H54" type="CollisionShape2D" parent="Holes"]
 position = Vector2(116, 264)
 shape = SubResource("Box_232x16")
 
-[node name="H46" type="CollisionShape2D" parent="Holes"]
+[node name="H55" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1476, 260)
 shape = SubResource("Box_248x8")
 
-[node name="H47" type="CollisionShape2D" parent="Holes"]
+[node name="H56" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1472, 268)
 shape = SubResource("Box_256x8")
 
-[node name="H48" type="CollisionShape2D" parent="Holes"]
+[node name="H57" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 276)
 shape = SubResource("Box_240x8")
 
-[node name="H49" type="CollisionShape2D" parent="Holes"]
+[node name="H58" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1344, 284)
 shape = SubResource("Box_16x24")
 
-[node name="H50" type="CollisionShape2D" parent="Holes"]
+[node name="H59" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1480, 276)
 shape = SubResource("Box_240x8")
 
-[node name="H51" type="CollisionShape2D" parent="Holes"]
+[node name="H60" type="CollisionShape2D" parent="Holes"]
 position = Vector2(132, 284)
 shape = SubResource("Box_264x8")
 
-[node name="H52" type="CollisionShape2D" parent="Holes"]
+[node name="H61" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1484, 288)
 shape = SubResource("Box_232x16")
 
-[node name="H53" type="CollisionShape2D" parent="Holes"]
+[node name="H62" type="CollisionShape2D" parent="Holes"]
 position = Vector2(112, 292)
 shape = SubResource("Box_224x8")
 
-[node name="H54" type="CollisionShape2D" parent="Holes"]
+[node name="H63" type="CollisionShape2D" parent="Holes"]
 position = Vector2(240, 292)
 shape = SubResource("Box_16x8")
 
-[node name="H55" type="CollisionShape2D" parent="Holes"]
+[node name="H64" type="CollisionShape2D" parent="Holes"]
 position = Vector2(268, 292)
 shape = SubResource("Box_8x8")
 
-[node name="H56" type="CollisionShape2D" parent="Holes"]
+[node name="H65" type="CollisionShape2D" parent="Holes"]
 position = Vector2(116, 304)
 shape = SubResource("Box_232x16")
 
-[node name="H57" type="CollisionShape2D" parent="Holes"]
+[node name="H66" type="CollisionShape2D" parent="Holes"]
 position = Vector2(272, 300)
 shape = SubResource("Box_16x8")
 
-[node name="H58" type="CollisionShape2D" parent="Holes"]
+[node name="H67" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1340, 300)
 shape = SubResource("Box_8x8")
 
-[node name="H59" type="CollisionShape2D" parent="Holes"]
+[node name="H68" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1488, 308)
 shape = SubResource("Box_224x24")
 
-[node name="H60" type="CollisionShape2D" parent="Holes"]
+[node name="H69" type="CollisionShape2D" parent="Holes"]
 position = Vector2(300, 308)
 shape = SubResource("Box_24x8")
 
-[node name="H61" type="CollisionShape2D" parent="Holes"]
+[node name="H70" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1332, 308)
 shape = SubResource("Box_24x8")
 
-[node name="H62" type="CollisionShape2D" parent="Holes"]
+[node name="H71" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 320)
 shape = SubResource("Box_240x16")
 
-[node name="H63" type="CollisionShape2D" parent="Holes"]
+[node name="H72" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1328, 320)
 shape = SubResource("Box_16x16")
 
-[node name="H64" type="CollisionShape2D" parent="Holes"]
+[node name="H73" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1492, 328)
 shape = SubResource("Box_216x16")
 
-[node name="H65" type="CollisionShape2D" parent="Holes"]
+[node name="H74" type="CollisionShape2D" parent="Holes"]
 position = Vector2(124, 332)
 shape = SubResource("Box_248x8")
 
-[node name="H66" type="CollisionShape2D" parent="Holes"]
+[node name="H75" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1324, 332)
 shape = SubResource("Box_24x8")
 
-[node name="H67" type="CollisionShape2D" parent="Holes"]
+[node name="H76" type="CollisionShape2D" parent="Holes"]
 position = Vector2(128, 344)
 shape = SubResource("Box_256x16")
 
-[node name="H68" type="CollisionShape2D" parent="Holes"]
+[node name="H77" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1324, 340)
 shape = SubResource("Box_8x8")
 
-[node name="H69" type="CollisionShape2D" parent="Holes"]
+[node name="H78" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1496, 344)
 shape = SubResource("Box_208x16")
 
-[node name="H70" type="CollisionShape2D" parent="Holes"]
+[node name="H79" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1320, 348)
 shape = SubResource("Box_16x8")
 
-[node name="H71" type="CollisionShape2D" parent="Holes"]
+[node name="H80" type="CollisionShape2D" parent="Holes"]
 position = Vector2(132, 356)
 shape = SubResource("Box_264x8")
 
-[node name="H72" type="CollisionShape2D" parent="Holes"]
+[node name="H81" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1316, 356)
 shape = SubResource("Box_8x8")
 
-[node name="H73" type="CollisionShape2D" parent="Holes"]
+[node name="H82" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1504, 356)
 shape = SubResource("Box_192x8")
 
-[node name="H74" type="CollisionShape2D" parent="Holes"]
+[node name="H83" type="CollisionShape2D" parent="Holes"]
 position = Vector2(136, 380)
 shape = SubResource("Box_272x40")
 
-[node name="H75" type="CollisionShape2D" parent="Holes"]
+[node name="H84" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1308, 364)
 shape = SubResource("Box_8x8")
 
-[node name="H76" type="CollisionShape2D" parent="Holes"]
+[node name="H85" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1508, 364)
 shape = SubResource("Box_184x8")
 
-[node name="H77" type="CollisionShape2D" parent="Holes"]
+[node name="H86" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1312, 372)
 shape = SubResource("Box_16x8")
 
-[node name="H78" type="CollisionShape2D" parent="Holes"]
+[node name="H87" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1512, 372)
 shape = SubResource("Box_176x8")
 
-[node name="H79" type="CollisionShape2D" parent="Holes"]
+[node name="H88" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1316, 380)
 shape = SubResource("Box_8x8")
 
-[node name="H80" type="CollisionShape2D" parent="Holes"]
+[node name="H89" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1516, 380)
 shape = SubResource("Box_168x8")
 
-[node name="H81" type="CollisionShape2D" parent="Holes"]
+[node name="H90" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1532, 388)
 shape = SubResource("Box_136x8")
 
-[node name="H82" type="CollisionShape2D" parent="Holes"]
+[node name="H91" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1540, 396)
 shape = SubResource("Box_120x8")
 
-[node name="H83" type="CollisionShape2D" parent="Holes"]
+[node name="H92" type="CollisionShape2D" parent="Holes"]
 position = Vector2(128, 404)
 shape = SubResource("Box_256x8")
 
-[node name="H84" type="CollisionShape2D" parent="Holes"]
+[node name="H93" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1544, 404)
 shape = SubResource("Box_112x8")
 
-[node name="H85" type="CollisionShape2D" parent="Holes"]
+[node name="H94" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 412)
 shape = SubResource("Box_240x8")
 
-[node name="H86" type="CollisionShape2D" parent="Holes"]
+[node name="H95" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1548, 412)
 shape = SubResource("Box_104x8")
 
-[node name="H87" type="CollisionShape2D" parent="Holes"]
+[node name="H96" type="CollisionShape2D" parent="Holes"]
 position = Vector2(112, 420)
 shape = SubResource("Box_224x8")
 
-[node name="H88" type="CollisionShape2D" parent="Holes"]
+[node name="H97" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1552, 420)
 shape = SubResource("Box_96x8")
 
-[node name="H89" type="CollisionShape2D" parent="Holes"]
+[node name="H98" type="CollisionShape2D" parent="Holes"]
 position = Vector2(108, 432)
 shape = SubResource("Box_216x16")
 
-[node name="H90" type="CollisionShape2D" parent="Holes"]
+[node name="H99" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1560, 428)
 shape = SubResource("Box_80x8")
 
-[node name="H91" type="CollisionShape2D" parent="Holes"]
+[node name="H100" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1564, 436)
 shape = SubResource("Box_72x8")
 
-[node name="H92" type="CollisionShape2D" parent="Holes"]
+[node name="H101" type="CollisionShape2D" parent="Holes"]
 position = Vector2(100, 444)
 shape = SubResource("Box_200x8")
 
-[node name="H93" type="CollisionShape2D" parent="Holes"]
+[node name="H102" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1568, 452)
 shape = SubResource("Box_64x24")
 
-[node name="H94" type="CollisionShape2D" parent="Holes"]
+[node name="H103" type="CollisionShape2D" parent="Holes"]
 position = Vector2(88, 452)
 shape = SubResource("Box_176x8")
 
-[node name="H95" type="CollisionShape2D" parent="Holes"]
+[node name="H104" type="CollisionShape2D" parent="Holes"]
 position = Vector2(80, 460)
 shape = SubResource("Box_160x8")
 
-[node name="H96" type="CollisionShape2D" parent="Holes"]
+[node name="H105" type="CollisionShape2D" parent="Holes"]
 position = Vector2(76, 468)
 shape = SubResource("Box_152x8")
 
-[node name="H97" type="CollisionShape2D" parent="Holes"]
+[node name="H106" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1572, 472)
 shape = SubResource("Box_56x16")
 
-[node name="H98" type="CollisionShape2D" parent="Holes"]
+[node name="H107" type="CollisionShape2D" parent="Holes"]
 position = Vector2(72, 480)
 shape = SubResource("Box_144x16")
 
-[node name="H99" type="CollisionShape2D" parent="Holes"]
+[node name="H108" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1576, 500)
 shape = SubResource("Box_48x40")
 
-[node name="H100" type="CollisionShape2D" parent="Holes"]
+[node name="H109" type="CollisionShape2D" parent="Holes"]
 position = Vector2(68, 504)
 shape = SubResource("Box_136x32")
 
-[node name="H101" type="CollisionShape2D" parent="Holes"]
+[node name="H110" type="CollisionShape2D" parent="Holes"]
 position = Vector2(64, 524)
 shape = SubResource("Box_128x8")
 
-[node name="H102" type="CollisionShape2D" parent="Holes"]
+[node name="H111" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1580, 536)
 shape = SubResource("Box_40x32")
 
-[node name="H103" type="CollisionShape2D" parent="Holes"]
+[node name="H112" type="CollisionShape2D" parent="Holes"]
 position = Vector2(60, 532)
 shape = SubResource("Box_120x8")
 
-[node name="H104" type="CollisionShape2D" parent="Holes"]
+[node name="H113" type="CollisionShape2D" parent="Holes"]
 position = Vector2(56, 540)
 shape = SubResource("Box_112x8")
 
-[node name="H105" type="CollisionShape2D" parent="Holes"]
+[node name="H114" type="CollisionShape2D" parent="Holes"]
 position = Vector2(52, 548)
 shape = SubResource("Box_104x8")
 
-[node name="H106" type="CollisionShape2D" parent="Holes"]
+[node name="H115" type="CollisionShape2D" parent="Holes"]
 position = Vector2(48, 556)
 shape = SubResource("Box_96x8")
 
-[node name="H107" type="CollisionShape2D" parent="Holes"]
+[node name="H116" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1576, 560)
 shape = SubResource("Box_48x16")
 
-[node name="H108" type="CollisionShape2D" parent="Holes"]
+[node name="H117" type="CollisionShape2D" parent="Holes"]
 position = Vector2(44, 564)
 shape = SubResource("Box_88x8")
 
-[node name="H109" type="CollisionShape2D" parent="Holes"]
+[node name="H118" type="CollisionShape2D" parent="Holes"]
 position = Vector2(36, 572)
 shape = SubResource("Box_72x8")
 
-[node name="H110" type="CollisionShape2D" parent="Holes"]
+[node name="H119" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1568, 572)
 shape = SubResource("Box_64x8")
 
-[node name="H111" type="CollisionShape2D" parent="Holes"]
+[node name="H120" type="CollisionShape2D" parent="Holes"]
 position = Vector2(32, 580)
 shape = SubResource("Box_64x8")
 
-[node name="H112" type="CollisionShape2D" parent="Holes"]
+[node name="H121" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1560, 580)
 shape = SubResource("Box_80x8")
 
-[node name="H113" type="CollisionShape2D" parent="Holes"]
+[node name="H122" type="CollisionShape2D" parent="Holes"]
 position = Vector2(28, 592)
 shape = SubResource("Box_56x16")
 
-[node name="H114" type="CollisionShape2D" parent="Holes"]
+[node name="H123" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1556, 604)
 shape = SubResource("Box_88x40")
 
-[node name="H115" type="CollisionShape2D" parent="Holes"]
+[node name="H124" type="CollisionShape2D" parent="Holes"]
 position = Vector2(44, 608)
 shape = SubResource("Box_88x16")
 
-[node name="H116" type="CollisionShape2D" parent="Holes"]
+[node name="H125" type="CollisionShape2D" parent="Holes"]
 position = Vector2(32, 620)
 shape = SubResource("Box_64x8")
 
-[node name="H117" type="CollisionShape2D" parent="Holes"]
+[node name="H126" type="CollisionShape2D" parent="Holes"]
 position = Vector2(80, 620)
 shape = SubResource("Box_16x8")
 
-[node name="H118" type="CollisionShape2D" parent="Holes"]
+[node name="H127" type="CollisionShape2D" parent="Holes"]
 position = Vector2(108, 620)
 shape = SubResource("Box_8x8")
 
-[node name="H119" type="CollisionShape2D" parent="Holes"]
+[node name="H128" type="CollisionShape2D" parent="Holes"]
 position = Vector2(36, 636)
 shape = SubResource("Box_72x24")
 
-[node name="H120" type="CollisionShape2D" parent="Holes"]
+[node name="H129" type="CollisionShape2D" parent="Holes"]
 position = Vector2(104, 628)
 shape = SubResource("Box_48x8")
 
-[node name="H121" type="CollisionShape2D" parent="Holes"]
+[node name="H130" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1552, 632)
 shape = SubResource("Box_96x16")
 
-[node name="H122" type="CollisionShape2D" parent="Holes"]
+[node name="H131" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 636)
 shape = SubResource("Box_16x8")
 
-[node name="H123" type="CollisionShape2D" parent="Holes"]
+[node name="H132" type="CollisionShape2D" parent="Holes"]
 position = Vector2(152, 636)
 shape = SubResource("Box_32x8")
 
-[node name="H124" type="CollisionShape2D" parent="Holes"]
+[node name="H133" type="CollisionShape2D" parent="Holes"]
 position = Vector2(140, 644)
 shape = SubResource("Box_24x8")
 
-[node name="H125" type="CollisionShape2D" parent="Holes"]
+[node name="H134" type="CollisionShape2D" parent="Holes"]
 position = Vector2(172, 644)
 shape = SubResource("Box_8x8")
 
-[node name="H126" type="CollisionShape2D" parent="Holes"]
+[node name="H135" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1548, 648)
 shape = SubResource("Box_104x16")
 
-[node name="H127" type="CollisionShape2D" parent="Holes"]
+[node name="H136" type="CollisionShape2D" parent="Holes"]
 position = Vector2(40, 652)
 shape = SubResource("Box_80x8")
 
-[node name="H128" type="CollisionShape2D" parent="Holes"]
+[node name="H137" type="CollisionShape2D" parent="Holes"]
 position = Vector2(188, 652)
 shape = SubResource("Box_40x8")
 
-[node name="H129" type="CollisionShape2D" parent="Holes"]
+[node name="H138" type="CollisionShape2D" parent="Holes"]
 position = Vector2(44, 660)
 shape = SubResource("Box_88x8")
 
-[node name="H130" type="CollisionShape2D" parent="Holes"]
+[node name="H139" type="CollisionShape2D" parent="Holes"]
 position = Vector2(212, 660)
 shape = SubResource("Box_8x8")
 
-[node name="H131" type="CollisionShape2D" parent="Holes"]
+[node name="H140" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1540, 660)
 shape = SubResource("Box_120x8")
 
-[node name="H132" type="CollisionShape2D" parent="Holes"]
+[node name="H141" type="CollisionShape2D" parent="Holes"]
 position = Vector2(52, 668)
 shape = SubResource("Box_104x8")
 
-[node name="H133" type="CollisionShape2D" parent="Holes"]
+[node name="H142" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1408, 668)
 shape = SubResource("Box_16x8")
 
-[node name="H134" type="CollisionShape2D" parent="Holes"]
+[node name="H143" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1448, 668)
 shape = SubResource("Box_32x8")
 
-[node name="H135" type="CollisionShape2D" parent="Holes"]
+[node name="H144" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1484, 668)
 shape = SubResource("Box_24x8")
 
-[node name="H136" type="CollisionShape2D" parent="Holes"]
+[node name="H145" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1552, 668)
 shape = SubResource("Box_96x8")
 
-[node name="H137" type="CollisionShape2D" parent="Holes"]
+[node name="H146" type="CollisionShape2D" parent="Holes"]
 position = Vector2(60, 676)
 shape = SubResource("Box_120x8")
 
-[node name="H138" type="CollisionShape2D" parent="Holes"]
+[node name="H147" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1424, 676)
 shape = SubResource("Box_32x8")
 
-[node name="H139" type="CollisionShape2D" parent="Holes"]
+[node name="H148" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1468, 676)
 shape = SubResource("Box_24x8")
 
-[node name="H140" type="CollisionShape2D" parent="Holes"]
+[node name="H149" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1548, 684)
 shape = SubResource("Box_104x24")
 
-[node name="H141" type="CollisionShape2D" parent="Holes"]
+[node name="H150" type="CollisionShape2D" parent="Holes"]
 position = Vector2(64, 684)
 shape = SubResource("Box_128x8")
 
-[node name="H142" type="CollisionShape2D" parent="Holes"]
+[node name="H151" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1428, 684)
 shape = SubResource("Box_8x8")
 
-[node name="H143" type="CollisionShape2D" parent="Holes"]
+[node name="H152" type="CollisionShape2D" parent="Holes"]
 position = Vector2(60, 700)
 shape = SubResource("Box_120x24")
 
-[node name="H144" type="CollisionShape2D" parent="Holes"]
+[node name="H153" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1544, 700)
 shape = SubResource("Box_112x8")
 
-[node name="H145" type="CollisionShape2D" parent="Holes"]
+[node name="H154" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1540, 728)
 shape = SubResource("Box_120x48")
 
-[node name="H146" type="CollisionShape2D" parent="Holes"]
+[node name="H155" type="CollisionShape2D" parent="Holes"]
 position = Vector2(64, 716)
 shape = SubResource("Box_128x8")
 
-[node name="H147" type="CollisionShape2D" parent="Holes"]
+[node name="H156" type="CollisionShape2D" parent="Holes"]
 position = Vector2(68, 728)
 shape = SubResource("Box_136x16")
 
-[node name="H148" type="CollisionShape2D" parent="Holes"]
+[node name="H157" type="CollisionShape2D" parent="Holes"]
 position = Vector2(72, 740)
 shape = SubResource("Box_144x8")
 
-[node name="H149" type="CollisionShape2D" parent="Holes"]
+[node name="H158" type="CollisionShape2D" parent="Holes"]
 position = Vector2(80, 752)
 shape = SubResource("Box_160x16")
 
-[node name="H150" type="CollisionShape2D" parent="Holes"]
+[node name="H159" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1536, 760)
 shape = SubResource("Box_128x16")
 
-[node name="H151" type="CollisionShape2D" parent="Holes"]
+[node name="H160" type="CollisionShape2D" parent="Holes"]
 position = Vector2(88, 768)
 shape = SubResource("Box_176x16")
 
-[node name="H152" type="CollisionShape2D" parent="Holes"]
+[node name="H161" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1532, 772)
 shape = SubResource("Box_136x8")
 
-[node name="H153" type="CollisionShape2D" parent="Holes"]
+[node name="H162" type="CollisionShape2D" parent="Holes"]
 position = Vector2(92, 780)
 shape = SubResource("Box_184x8")
 
-[node name="H154" type="CollisionShape2D" parent="Holes"]
+[node name="H163" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1524, 780)
 shape = SubResource("Box_152x8")
 
-[node name="H155" type="CollisionShape2D" parent="Holes"]
+[node name="H164" type="CollisionShape2D" parent="Holes"]
 position = Vector2(96, 788)
 shape = SubResource("Box_192x8")
 
-[node name="H156" type="CollisionShape2D" parent="Holes"]
+[node name="H165" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1508, 788)
 shape = SubResource("Box_184x8")
 
-[node name="H157" type="CollisionShape2D" parent="Holes"]
+[node name="H166" type="CollisionShape2D" parent="Holes"]
 position = Vector2(100, 796)
 shape = SubResource("Box_200x8")
 
-[node name="H158" type="CollisionShape2D" parent="Holes"]
+[node name="H167" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1496, 796)
 shape = SubResource("Box_208x8")
 
-[node name="H159" type="CollisionShape2D" parent="Holes"]
+[node name="H168" type="CollisionShape2D" parent="Holes"]
 position = Vector2(108, 804)
 shape = SubResource("Box_216x8")
 
-[node name="H160" type="CollisionShape2D" parent="Holes"]
+[node name="H169" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1480, 804)
 shape = SubResource("Box_240x8")
 
-[node name="H161" type="CollisionShape2D" parent="Holes"]
+[node name="H170" type="CollisionShape2D" parent="Holes"]
 position = Vector2(116, 812)
 shape = SubResource("Box_232x8")
 
-[node name="H162" type="CollisionShape2D" parent="Holes"]
+[node name="H171" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1436, 812)
 shape = SubResource("Box_328x8")
 
-[node name="H163" type="CollisionShape2D" parent="Holes"]
+[node name="H172" type="CollisionShape2D" parent="Holes"]
 position = Vector2(120, 820)
 shape = SubResource("Box_240x8")
 
-[node name="H164" type="CollisionShape2D" parent="Holes"]
+[node name="H173" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1428, 820)
 shape = SubResource("Box_344x8")
 
-[node name="H165" type="CollisionShape2D" parent="Holes"]
+[node name="H174" type="CollisionShape2D" parent="Holes"]
 position = Vector2(124, 828)
 shape = SubResource("Box_248x8")
 
-[node name="H166" type="CollisionShape2D" parent="Holes"]
+[node name="H175" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1380, 828)
 shape = SubResource("Box_440x8")
 
-[node name="H167" type="CollisionShape2D" parent="Holes"]
+[node name="H176" type="CollisionShape2D" parent="Holes"]
 position = Vector2(136, 836)
 shape = SubResource("Box_272x8")
 
-[node name="H168" type="CollisionShape2D" parent="Holes"]
+[node name="H177" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1376, 836)
 shape = SubResource("Box_448x8")
 
-[node name="H169" type="CollisionShape2D" parent="Holes"]
+[node name="H178" type="CollisionShape2D" parent="Holes"]
 position = Vector2(140, 844)
 shape = SubResource("Box_280x8")
 
-[node name="H170" type="CollisionShape2D" parent="Holes"]
+[node name="H179" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1372, 844)
 shape = SubResource("Box_456x8")
 
-[node name="H171" type="CollisionShape2D" parent="Holes"]
+[node name="H180" type="CollisionShape2D" parent="Holes"]
 position = Vector2(148, 856)
 shape = SubResource("Box_296x16")
 
-[node name="H172" type="CollisionShape2D" parent="Holes"]
+[node name="H181" type="CollisionShape2D" parent="Holes"]
+position = Vector2(620, 852)
+shape = SubResource("Box_8x8")
+
+[node name="H182" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1356, 852)
 shape = SubResource("Box_488x8")
 
-[node name="H173" type="CollisionShape2D" parent="Holes"]
+[node name="H183" type="CollisionShape2D" parent="Holes"]
+position = Vector2(616, 864)
+shape = SubResource("Box_16x16")
+
+[node name="H184" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1348, 860)
 shape = SubResource("Box_504x8")
 
-[node name="H174" type="CollisionShape2D" parent="Holes"]
+[node name="H185" type="CollisionShape2D" parent="Holes"]
 position = Vector2(152, 872)
 shape = SubResource("Box_304x16")
 
-[node name="H175" type="CollisionShape2D" parent="Holes"]
+[node name="H186" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1340, 868)
 shape = SubResource("Box_520x8")
 
-[node name="H176" type="CollisionShape2D" parent="Holes"]
+[node name="H187" type="CollisionShape2D" parent="Holes"]
+position = Vector2(620, 876)
+shape = SubResource("Box_8x8")
+
+[node name="H188" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1332, 876)
 shape = SubResource("Box_536x8")
 
-[node name="H177" type="CollisionShape2D" parent="Holes"]
+[node name="H189" type="CollisionShape2D" parent="Holes"]
 position = Vector2(156, 896)
 shape = SubResource("Box_312x32")
 
-[node name="H178" type="CollisionShape2D" parent="Holes"]
+[node name="H190" type="CollisionShape2D" parent="Holes"]
+position = Vector2(604, 884)
+shape = SubResource("Box_24x8")
+
+[node name="H191" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1328, 884)
 shape = SubResource("Box_544x8")
 
-[node name="H179" type="CollisionShape2D" parent="Holes"]
+[node name="H192" type="CollisionShape2D" parent="Holes"]
 position = Vector2(588, 892)
 shape = SubResource("Box_8x8")
 
-[node name="H180" type="CollisionShape2D" parent="Holes"]
+[node name="H193" type="CollisionShape2D" parent="Holes"]
+position = Vector2(608, 892)
+shape = SubResource("Box_16x8")
+
+[node name="H194" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1320, 892)
 shape = SubResource("Box_560x8")
 
-[node name="H181" type="CollisionShape2D" parent="Holes"]
+[node name="H195" type="CollisionShape2D" parent="Holes"]
 position = Vector2(584, 900)
 shape = SubResource("Box_16x8")
 
-[node name="H182" type="CollisionShape2D" parent="Holes"]
+[node name="H196" type="CollisionShape2D" parent="Holes"]
+position = Vector2(612, 900)
+shape = SubResource("Box_8x8")
+
+[node name="H197" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1312, 900)
 shape = SubResource("Box_576x8")
 
-[node name="H183" type="CollisionShape2D" parent="Holes"]
+[node name="H198" type="CollisionShape2D" parent="Holes"]
 position = Vector2(568, 908)
 shape = SubResource("Box_48x8")
 
-[node name="H184" type="CollisionShape2D" parent="Holes"]
+[node name="H199" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1308, 908)
 shape = SubResource("Box_584x8")
 
-[node name="H185" type="CollisionShape2D" parent="Holes"]
+[node name="H200" type="CollisionShape2D" parent="Holes"]
 position = Vector2(164, 916)
 shape = SubResource("Box_328x8")
 
-[node name="H186" type="CollisionShape2D" parent="Holes"]
+[node name="H201" type="CollisionShape2D" parent="Holes"]
 position = Vector2(560, 916)
 shape = SubResource("Box_48x8")
 
-[node name="H187" type="CollisionShape2D" parent="Holes"]
+[node name="H202" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1300, 916)
 shape = SubResource("Box_600x8")
 
-[node name="H188" type="CollisionShape2D" parent="Holes"]
+[node name="H203" type="CollisionShape2D" parent="Holes"]
 position = Vector2(172, 924)
 shape = SubResource("Box_344x8")
 
-[node name="H189" type="CollisionShape2D" parent="Holes"]
+[node name="H204" type="CollisionShape2D" parent="Holes"]
 position = Vector2(372, 924)
 shape = SubResource("Box_24x8")
 
-[node name="H190" type="CollisionShape2D" parent="Holes"]
+[node name="H205" type="CollisionShape2D" parent="Holes"]
 position = Vector2(544, 924)
 shape = SubResource("Box_16x8")
 
-[node name="H191" type="CollisionShape2D" parent="Holes"]
+[node name="H206" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1288, 924)
 shape = SubResource("Box_624x8")
 
-[node name="H192" type="CollisionShape2D" parent="Holes"]
+[node name="H207" type="CollisionShape2D" parent="Holes"]
 position = Vector2(336, 932)
 shape = SubResource("Box_672x8")
 
-[node name="H193" type="CollisionShape2D" parent="Holes"]
+[node name="H208" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1284, 932)
 shape = SubResource("Box_632x8")
 
-[node name="H194" type="CollisionShape2D" parent="Holes"]
+[node name="H209" type="CollisionShape2D" parent="Holes"]
 position = Vector2(344, 940)
 shape = SubResource("Box_688x8")
 
-[node name="H195" type="CollisionShape2D" parent="Holes"]
+[node name="H210" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1268, 940)
 shape = SubResource("Box_664x8")
 
-[node name="H196" type="CollisionShape2D" parent="Holes"]
+[node name="H211" type="CollisionShape2D" parent="Holes"]
 position = Vector2(352, 948)
 shape = SubResource("Box_704x8")
 
-[node name="H197" type="CollisionShape2D" parent="Holes"]
+[node name="H212" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1264, 948)
 shape = SubResource("Box_672x8")
 
-[node name="H198" type="CollisionShape2D" parent="Holes"]
+[node name="H213" type="CollisionShape2D" parent="Holes"]
 position = Vector2(372, 956)
 shape = SubResource("Box_744x8")
 
-[node name="H199" type="CollisionShape2D" parent="Holes"]
+[node name="H214" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1256, 956)
 shape = SubResource("Box_688x8")
 
-[node name="H200" type="CollisionShape2D" parent="Holes"]
+[node name="H215" type="CollisionShape2D" parent="Holes"]
 position = Vector2(384, 964)
 shape = SubResource("Box_768x8")
 
-[node name="H201" type="CollisionShape2D" parent="Holes"]
+[node name="H216" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1244, 964)
 shape = SubResource("Box_712x8")
 
-[node name="H202" type="CollisionShape2D" parent="Holes"]
+[node name="H217" type="CollisionShape2D" parent="Holes"]
 position = Vector2(404, 972)
 shape = SubResource("Box_808x8")
 
-[node name="H203" type="CollisionShape2D" parent="Holes"]
+[node name="H218" type="CollisionShape2D" parent="Holes"]
 position = Vector2(1212, 972)
 shape = SubResource("Box_776x8")
 
-[node name="H204" type="CollisionShape2D" parent="Holes"]
+[node name="H219" type="CollisionShape2D" parent="Holes"]
 position = Vector2(800, 1032)
 shape = SubResource("Box_1600x112")
 
 [node name="Rim" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
 closed = true
-points = PackedVector2Array(806.5, 87.5, 810.5, 87.5, 814.5, 88.5, 818.5, 90.5, 822.5, 92.5, 826.5, 95.5, 830.5, 97.5, 834.5, 98.5, 838.5, 100.5, 842.5, 101.5, 846.5, 102.5, 850.5, 103.5, 854.5, 102.5, 858.5, 102.5, 862.5, 103.5, 866.5, 104.5, 870.5, 106.5, 874.5, 108.5, 878.5, 109.5, 882.5, 110.5, 886.5, 112.5, 890.5, 113.5, 894.5, 115.5, 898.5, 115.5, 902.5, 115.5, 906.5, 114.5, 910.5, 114.5, 914.5, 114.5, 917.5, 115.5, 916.5, 119.5, 914.5, 122.5, 910.5, 126.5, 909.5, 130.5, 908.5, 134.5, 907.5, 138.5, 907.5, 142.5, 909.5, 146.5, 912.5, 149.5, 914.5, 153.5, 917.5, 157.5, 918.5, 161.5, 918.5, 165.5, 917.5, 169.5, 917.5, 173.5, 917.5, 177.5, 917.5, 181.5, 916.5, 185.5, 919.5, 188.5, 923.5, 188.5, 927.5, 187.5, 931.5, 183.5, 932.5, 179.5, 929.5, 176.5, 932.5, 172.5, 933.5, 168.5, 934.5, 164.5, 933.5, 160.5, 931.5, 156.5, 930.5, 152.5, 929.5, 148.5, 929.5, 144.5, 926.5, 140.5, 925.5, 136.5, 927.5, 132.5, 928.5, 128.5, 931.5, 124.5, 931.5, 120.5, 930.5, 116.5, 926.5, 115.5, 926.5, 115.5, 930.5, 115.5, 934.5, 115.5, 938.5, 115.5, 942.5, 115.5, 946.5, 116.5, 950.5, 117.5, 954.5, 118.5, 958.5, 120.5, 962.5, 121.5, 966.5, 124.5, 970.5, 126.5, 974.5, 128.5, 978.5, 128.5, 982.5, 128.5, 986.5, 127.5, 990.5, 127.5, 994.5, 129.5, 998.5, 132.5, 1002.5, 134.5, 1006.5, 135.5, 1010.5, 136.5, 1014.5, 137.5, 1018.5, 137.5, 1022.5, 138.5, 1026.5, 138.5, 1030.5, 138.5, 1034.5, 138.5, 1038.5, 138.5, 1042.5, 138.5, 1046.5, 139.5, 1050.5, 140.5, 1054.5, 140.5, 1058.5, 139.5, 1062.5, 138.5, 1066.5, 137.5, 1070.5, 135.5, 1074.5, 134.5, 1078.5, 134.5, 1082.5, 134.5, 1086.5, 135.5, 1090.5, 135.5, 1094.5, 135.5, 1098.5, 135.5, 1102.5, 135.5, 1106.5, 135.5, 1110.5, 135.5, 1114.5, 135.5, 1118.5, 135.5, 1122.5, 134.5, 1126.5, 134.5, 1130.5, 134.5, 1134.5, 133.5, 1138.5, 133.5, 1142.5, 132.5, 1146.5, 132.5, 1150.5, 132.5, 1154.5, 132.5, 1158.5, 132.5, 1162.5, 132.5, 1166.5, 133.5, 1170.5, 133.5, 1174.5, 134.5, 1178.5, 134.5, 1182.5, 134.5, 1186.5, 134.5, 1190.5, 135.5, 1194.5, 135.5, 1198.5, 136.5, 1202.5, 137.5, 1206.5, 138.5, 1210.5, 139.5, 1214.5, 142.5, 1218.5, 145.5, 1222.5, 148.5, 1226.5, 152.5, 1229.5, 156.5, 1233.5, 159.5, 1237.5, 161.5, 1241.5, 162.5, 1245.5, 163.5, 1249.5, 163.5, 1253.5, 164.5, 1257.5, 164.5, 1261.5, 164.5, 1265.5, 164.5, 1269.5, 165.5, 1273.5, 165.5, 1277.5, 167.5, 1280.5, 171.5, 1283.5, 175.5, 1285.5, 179.5, 1285.5, 183.5, 1285.5, 187.5, 1286.5, 191.5, 1287.5, 195.5, 1290.5, 199.5, 1291.5, 203.5, 1292.5, 207.5, 1293.5, 211.5, 1295.5, 215.5, 1299.5, 218.5, 1303.5, 221.5, 1307.5, 225.5, 1309.5, 229.5, 1310.5, 233.5, 1313.5, 237.5, 1317.5, 240.5, 1321.5, 241.5, 1325.5, 243.5, 1329.5, 247.5, 1333.5, 251.5, 1337.5, 253.5, 1341.5, 253.5, 1345.5, 254.5, 1349.5, 255.5, 1353.5, 256.5, 1355.5, 260.5, 1354.5, 264.5, 1354.5, 268.5, 1353.5, 266.5, 1349.5, 263.5, 1345.5, 264.5, 1341.5, 267.5, 1339.5, 271.5, 1338.5, 275.5, 1337.5, 279.5, 1335.5, 283.5, 1336.5, 287.5, 1336.5, 291.5, 1337.5, 295.5, 1338.5, 299.5, 1335.5, 303.5, 1331.5, 304.5, 1327.5, 305.5, 1323.5, 307.5, 1319.5, 310.5, 1317.5, 314.5, 1316.5, 318.5, 1317.5, 322.5, 1317.5, 326.5, 1319.5, 330.5, 1316.5, 331.5, 1312.5, 331.5, 1308.5, 335.5, 1311.5, 339.5, 1315.5, 338.5, 1319.5, 336.5, 1318.5, 340.5, 1316.5, 344.5, 1314.5, 348.5, 1312.5, 352.5, 1308.5, 356.5, 1307.5, 360.5, 1307.5, 364.5, 1306.5, 368.5, 1307.5, 372.5, 1310.5, 376.5, 1311.5, 380.5, 1315.5, 381.5, 1319.5, 379.5, 1320.5, 375.5, 1317.5, 371.5, 1314.5, 367.5, 1314.5, 363.5, 1315.5, 359.5, 1319.5, 356.5, 1323.5, 356.5, 1327.5, 356.5, 1330.5, 353.5, 1329.5, 349.5, 1329.5, 345.5, 1331.5, 341.5, 1331.5, 337.5, 1332.5, 334.5, 1335.5, 330.5, 1337.5, 326.5, 1338.5, 322.5, 1339.5, 318.5, 1339.5, 314.5, 1341.5, 310.5, 1344.5, 306.5, 1346.5, 302.5, 1347.5, 298.5, 1350.5, 294.5, 1350.5, 290.5, 1349.5, 286.5, 1350.5, 282.5, 1352.5, 278.5, 1355.5, 274.5, 1356.5, 272.5, 1360.5, 274.5, 1364.5, 277.5, 1365.5, 281.5, 1365.5, 285.5, 1365.5, 289.5, 1367.5, 293.5, 1370.5, 297.5, 1372.5, 301.5, 1373.5, 305.5, 1373.5, 309.5, 1375.5, 313.5, 1379.5, 317.5, 1382.5, 320.5, 1384.5, 324.5, 1385.5, 328.5, 1386.5, 332.5, 1390.5, 336.5, 1393.5, 340.5, 1394.5, 344.5, 1393.5, 348.5, 1395.5, 352.5, 1399.5, 354.5, 1403.5, 356.5, 1407.5, 357.5, 1411.5, 360.5, 1413.5, 364.5, 1416.5, 368.5, 1420.5, 372.5, 1422.5, 376.5, 1426.5, 378.5, 1430.5, 380.5, 1434.5, 381.5, 1438.5, 381.5, 1442.5, 382.5, 1446.5, 383.5, 1450.5, 385.5, 1454.5, 386.5, 1458.5, 387.5, 1462.5, 388.5, 1466.5, 390.5, 1470.5, 391.5, 1474.5, 394.5, 1478.5, 397.5, 1482.5, 400.5, 1486.5, 403.5, 1490.5, 406.5, 1494.5, 409.5, 1498.5, 413.5, 1502.5, 417.5, 1506.5, 421.5, 1510.5, 423.5, 1514.5, 426.5, 1518.5, 430.5, 1522.5, 433.5, 1526.5, 436.5, 1530.5, 439.5, 1533.5, 443.5, 1535.5, 447.5, 1537.5, 451.5, 1538.5, 455.5, 1539.5, 459.5, 1540.5, 463.5, 1541.5, 467.5, 1542.5, 471.5, 1543.5, 475.5, 1545.5, 479.5, 1548.5, 483.5, 1549.5, 487.5, 1550.5, 491.5, 1551.5, 495.5, 1551.5, 499.5, 1550.5, 503.5, 1550.5, 507.5, 1551.5, 511.5, 1553.5, 515.5, 1556.5, 519.5, 1557.5, 523.5, 1558.5, 527.5, 1560.5, 531.5, 1560.5, 535.5, 1558.5, 539.5, 1557.5, 543.5, 1557.5, 547.5, 1556.5, 551.5, 1554.5, 555.5, 1552.5, 559.5, 1549.5, 563.5, 1545.5, 566.5, 1541.5, 568.5, 1537.5, 570.5, 1533.5, 572.5, 1529.5, 574.5, 1525.5, 577.5, 1521.5, 579.5, 1517.5, 581.5, 1513.5, 584.5, 1510.5, 588.5, 1511.5, 592.5, 1513.5, 596.5, 1514.5, 600.5, 1514.5, 604.5, 1514.5, 608.5, 1514.5, 612.5, 1513.5, 616.5, 1512.5, 620.5, 1510.5, 624.5, 1507.5, 628.5, 1504.5, 632.5, 1502.5, 636.5, 1499.5, 640.5, 1498.5, 644.5, 1497.5, 648.5, 1497.5, 652.5, 1495.5, 654.5, 1491.5, 654.5, 1487.5, 655.5, 1483.5, 656.5, 1479.5, 659.5, 1475.5, 663.5, 1472.5, 667.5, 1468.5, 668.5, 1464.5, 666.5, 1460.5, 665.5, 1457.5, 663.5, 1453.5, 660.5, 1449.5, 661.5, 1445.5, 662.5, 1441.5, 662.5, 1437.5, 665.5, 1434.5, 668.5, 1430.5, 672.5, 1426.5, 673.5, 1422.5, 670.5, 1418.5, 667.5, 1414.5, 664.5, 1411.5, 661.5, 1407.5, 660.5, 1403.5, 661.5, 1399.5, 661.5, 1398.5, 665.5, 1397.5, 669.5, 1400.5, 673.5, 1404.5, 674.5, 1408.5, 675.5, 1411.5, 678.5, 1415.5, 679.5, 1419.5, 682.5, 1423.5, 684.5, 1427.5, 686.5, 1431.5, 685.5, 1435.5, 684.5, 1439.5, 681.5, 1443.5, 677.5, 1447.5, 673.5, 1451.5, 671.5, 1455.5, 674.5, 1459.5, 678.5, 1463.5, 680.5, 1467.5, 681.5, 1471.5, 681.5, 1475.5, 680.5, 1479.5, 677.5, 1483.5, 675.5, 1487.5, 673.5, 1490.5, 670.5, 1494.5, 669.5, 1498.5, 668.5, 1500.5, 667.5, 1499.5, 671.5, 1496.5, 675.5, 1494.5, 679.5, 1495.5, 683.5, 1496.5, 687.5, 1495.5, 691.5, 1492.5, 695.5, 1488.5, 698.5, 1486.5, 702.5, 1483.5, 706.5, 1480.5, 710.5, 1478.5, 714.5, 1477.5, 718.5, 1477.5, 722.5, 1477.5, 726.5, 1479.5, 730.5, 1481.5, 734.5, 1482.5, 738.5, 1481.5, 742.5, 1480.5, 746.5, 1477.5, 750.5, 1475.5, 754.5, 1474.5, 758.5, 1471.5, 762.5, 1467.5, 766.5, 1463.5, 770.5, 1459.5, 773.5, 1455.5, 776.5, 1451.5, 778.5, 1447.5, 781.5, 1443.5, 782.5, 1439.5, 783.5, 1435.5, 784.5, 1431.5, 785.5, 1427.5, 785.5, 1423.5, 786.5, 1419.5, 787.5, 1415.5, 788.5, 1411.5, 790.5, 1407.5, 791.5, 1403.5, 792.5, 1399.5, 793.5, 1395.5, 794.5, 1391.5, 795.5, 1387.5, 797.5, 1383.5, 798.5, 1379.5, 798.5, 1375.5, 799.5, 1371.5, 799.5, 1367.5, 800.5, 1363.5, 800.5, 1359.5, 802.5, 1355.5, 805.5, 1351.5, 807.5, 1347.5, 808.5, 1343.5, 808.5, 1339.5, 808.5, 1335.5, 808.5, 1331.5, 808.5, 1327.5, 808.5, 1323.5, 808.5, 1319.5, 809.5, 1315.5, 809.5, 1311.5, 810.5, 1307.5, 810.5, 1303.5, 811.5, 1299.5, 811.5, 1295.5, 811.5, 1291.5, 811.5, 1287.5, 811.5, 1283.5, 811.5, 1279.5, 811.5, 1275.5, 811.5, 1271.5, 812.5, 1267.5, 814.5, 1263.5, 816.5, 1259.5, 817.5, 1255.5, 819.5, 1251.5, 820.5, 1247.5, 822.5, 1243.5, 823.5, 1239.5, 823.5, 1235.5, 824.5, 1231.5, 825.5, 1227.5, 825.5, 1223.5, 825.5, 1219.5, 825.5, 1215.5, 824.5, 1211.5, 823.5, 1207.5, 823.5, 1203.5, 823.5, 1199.5, 823.5, 1195.5, 824.5, 1191.5, 825.5, 1187.5, 825.5, 1183.5, 824.5, 1179.5, 823.5, 1175.5, 822.5, 1171.5, 821.5, 1167.5, 821.5, 1163.5, 821.5, 1159.5, 824.5, 1157.5, 828.5, 1154.5, 831.5, 1151.5, 835.5, 1147.5, 839.5, 1143.5, 842.5, 1139.5, 844.5, 1135.5, 846.5, 1131.5, 846.5, 1127.5, 846.5, 1123.5, 846.5, 1119.5, 847.5, 1115.5, 849.5, 1111.5, 853.5, 1107.5, 856.5, 1103.5, 857.5, 1099.5, 858.5, 1095.5, 860.5, 1091.5, 861.5, 1087.5, 863.5, 1083.5, 865.5, 1079.5, 867.5, 1075.5, 868.5, 1071.5, 869.5, 1067.5, 871.5, 1064.5, 875.5, 1061.5, 879.5, 1058.5, 882.5, 1054.5, 883.5, 1050.5, 884.5, 1046.5, 885.5, 1042.5, 887.5, 1038.5, 891.5, 1034.5, 895.5, 1030.5, 897.5, 1026.5, 899.5, 1022.5, 901.5, 1018.5, 904.5, 1014.5, 908.5, 1010.5, 911.5, 1006.5, 913.5, 1002.5, 915.5, 998.5, 917.5, 994.5, 920.5, 990.5, 921.5, 986.5, 922.5, 982.5, 923.5, 978.5, 924.5, 974.5, 926.5, 970.5, 929.5, 966.5, 931.5, 962.5, 933.5, 958.5, 934.5, 954.5, 935.5, 950.5, 936.5, 946.5, 937.5, 942.5, 938.5, 938.5, 938.5, 934.5, 939.5, 930.5, 942.5, 926.5, 946.5, 923.5, 950.5, 919.5, 954.5, 915.5, 955.5, 911.5, 956.5, 907.5, 957.5, 903.5, 958.5, 899.5, 959.5, 895.5, 961.5, 891.5, 963.5, 887.5, 964.5, 883.5, 965.5, 879.5, 966.5, 875.5, 966.5, 871.5, 966.5, 867.5, 966.5, 863.5, 967.5, 859.5, 967.5, 855.5, 967.5, 851.5, 968.5, 847.5, 968.5, 843.5, 969.5, 839.5, 970.5, 835.5, 971.5, 831.5, 971.5, 827.5, 971.5, 823.5, 972.5, 819.5, 972.5, 815.5, 972.5, 811.5, 971.5, 807.5, 970.5, 803.5, 967.5, 799.5, 965.5, 795.5, 964.5, 791.5, 964.5, 787.5, 964.5, 783.5, 965.5, 779.5, 966.5, 775.5, 965.5, 771.5, 965.5, 767.5, 964.5, 763.5, 963.5, 759.5, 962.5, 755.5, 961.5, 751.5, 959.5, 747.5, 957.5, 743.5, 955.5, 739.5, 954.5, 735.5, 954.5, 731.5, 953.5, 727.5, 952.5, 723.5, 952.5, 719.5, 951.5, 715.5, 951.5, 711.5, 951.5, 707.5, 950.5, 703.5, 948.5, 699.5, 946.5, 695.5, 944.5, 691.5, 942.5, 687.5, 940.5, 683.5, 938.5, 679.5, 936.5, 675.5, 934.5, 671.5, 932.5, 667.5, 930.5, 663.5, 928.5, 659.5, 927.5, 655.5, 926.5, 651.5, 925.5, 647.5, 924.5, 643.5, 924.5, 639.5, 924.5, 635.5, 925.5, 631.5, 926.5, 627.5, 926.5, 623.5, 926.5, 619.5, 926.5, 615.5, 926.5, 611.5, 926.5, 607.5, 927.5, 603.5, 928.5, 599.5, 929.5, 595.5, 930.5, 591.5, 930.5, 587.5, 930.5, 583.5, 929.5, 579.5, 928.5, 575.5, 928.5, 571.5, 927.5, 567.5, 927.5, 563.5, 927.5, 559.5, 926.5, 555.5, 927.5, 552.5, 926.5, 554.5, 922.5, 553.5, 918.5, 557.5, 917.5, 561.5, 918.5, 565.5, 918.5, 569.5, 919.5, 573.5, 919.5, 577.5, 919.5, 581.5, 918.5, 585.5, 916.5, 588.5, 912.5, 591.5, 908.5, 593.5, 904.5, 595.5, 900.5, 596.5, 896.5, 593.5, 892.5, 589.5, 890.5, 585.5, 890.5, 581.5, 893.5, 580.5, 897.5, 579.5, 901.5, 575.5, 903.5, 571.5, 905.5, 567.5, 906.5, 563.5, 906.5, 559.5, 905.5, 555.5, 905.5, 551.5, 904.5, 548.5, 907.5, 544.5, 911.5, 540.5, 914.5, 536.5, 918.5, 536.5, 922.5, 538.5, 926.5, 536.5, 926.5, 532.5, 926.5, 528.5, 926.5, 524.5, 927.5, 520.5, 927.5, 516.5, 926.5, 512.5, 925.5, 508.5, 924.5, 504.5, 924.5, 500.5, 924.5, 496.5, 924.5, 492.5, 924.5, 488.5, 925.5, 484.5, 925.5, 480.5, 926.5, 476.5, 926.5, 472.5, 927.5, 468.5, 928.5, 464.5, 929.5, 460.5, 929.5, 456.5, 930.5, 452.5, 930.5, 448.5, 931.5, 444.5, 931.5, 440.5, 931.5, 436.5, 931.5, 432.5, 931.5, 428.5, 930.5, 424.5, 929.5, 420.5, 928.5, 416.5, 927.5, 412.5, 927.5, 408.5, 927.5, 404.5, 926.5, 400.5, 926.5, 396.5, 926.5, 392.5, 925.5, 388.5, 924.5, 384.5, 923.5, 380.5, 922.5, 376.5, 922.5, 372.5, 922.5, 368.5, 922.5, 364.5, 923.5, 360.5, 923.5, 356.5, 924.5, 352.5, 924.5, 348.5, 924.5, 344.5, 923.5, 340.5, 921.5, 336.5, 919.5, 332.5, 917.5, 328.5, 915.5, 324.5, 914.5, 320.5, 913.5, 316.5, 910.5, 314.5, 906.5, 312.5, 902.5, 311.5, 898.5, 310.5, 894.5, 309.5, 890.5, 309.5, 886.5, 309.5, 882.5, 308.5, 878.5, 305.5, 874.5, 302.5, 870.5, 300.5, 866.5, 299.5, 862.5, 298.5, 858.5, 297.5, 854.5, 294.5, 850.5, 290.5, 847.5, 286.5, 845.5, 282.5, 843.5, 278.5, 839.5, 274.5, 836.5, 270.5, 834.5, 266.5, 833.5, 262.5, 832.5, 258.5, 831.5, 254.5, 830.5, 250.5, 829.5, 246.5, 826.5, 242.5, 823.5, 238.5, 820.5, 234.5, 816.5, 231.5, 812.5, 227.5, 809.5, 223.5, 807.5, 219.5, 804.5, 215.5, 802.5, 211.5, 800.5, 207.5, 798.5, 203.5, 796.5, 199.5, 793.5, 195.5, 791.5, 191.5, 788.5, 187.5, 785.5, 183.5, 781.5, 179.5, 777.5, 179.5, 773.5, 179.5, 769.5, 178.5, 765.5, 174.5, 762.5, 170.5, 760.5, 166.5, 759.5, 162.5, 757.5, 159.5, 753.5, 158.5, 749.5, 155.5, 745.5, 151.5, 743.5, 147.5, 740.5, 143.5, 737.5, 139.5, 733.5, 136.5, 729.5, 133.5, 725.5, 132.5, 721.5, 130.5, 717.5, 127.5, 713.5, 123.5, 709.5, 121.5, 705.5, 121.5, 701.5, 122.5, 697.5, 123.5, 693.5, 124.5, 689.5, 125.5, 685.5, 125.5, 681.5, 123.5, 677.5, 119.5, 674.5, 115.5, 671.5, 111.5, 669.5, 107.5, 667.5, 103.5, 666.5, 99.5, 664.5, 95.5, 663.5, 91.5, 661.5, 87.5, 657.5, 84.5, 653.5, 81.5, 649.5, 77.5, 646.5, 73.5, 643.5, 71.5, 639.5, 71.5, 635.5, 71.5, 631.5, 70.5, 627.5, 68.5, 623.5, 67.5, 619.5, 67.5, 616.5, 71.5, 617.5, 74.5, 620.5, 77.5, 624.5, 80.5, 628.5, 84.5, 631.5, 88.5, 634.5, 92.5, 634.5, 96.5, 632.5, 100.5, 634.5, 104.5, 632.5, 108.5, 632.5, 112.5, 633.5, 115.5, 637.5, 119.5, 640.5, 123.5, 643.5, 127.5, 645.5, 131.5, 647.5, 135.5, 649.5, 139.5, 650.5, 143.5, 647.5, 147.5, 646.5, 151.5, 643.5, 155.5, 644.5, 159.5, 643.5, 163.5, 643.5, 167.5, 646.5, 169.5, 649.5, 172.5, 653.5, 176.5, 656.5, 180.5, 656.5, 184.5, 657.5, 188.5, 658.5, 192.5, 658.5, 196.5, 656.5, 200.5, 656.5, 204.5, 660.5, 208.5, 663.5, 212.5, 663.5, 214.5, 659.5, 213.5, 655.5, 209.5, 651.5, 205.5, 649.5, 201.5, 648.5, 197.5, 649.5, 193.5, 649.5, 189.5, 649.5, 185.5, 646.5, 181.5, 645.5, 177.5, 643.5, 173.5, 640.5, 169.5, 637.5, 165.5, 633.5, 161.5, 631.5, 157.5, 631.5, 153.5, 631.5, 149.5, 633.5, 145.5, 634.5, 141.5, 635.5, 137.5, 636.5, 133.5, 637.5, 130.5, 634.5, 127.5, 630.5, 124.5, 626.5, 120.5, 623.5, 116.5, 621.5, 112.5, 619.5, 108.5, 619.5, 104.5, 619.5, 100.5, 621.5, 96.5, 621.5, 92.5, 621.5, 89.5, 617.5, 90.5, 613.5, 87.5, 610.5, 86.5, 606.5, 83.5, 603.5, 79.5, 602.5, 75.5, 601.5, 71.5, 600.5, 67.5, 599.5, 63.5, 598.5, 59.5, 600.5, 57.5, 602.5, 55.5, 598.5, 54.5, 594.5, 54.5, 590.5, 56.5, 586.5, 59.5, 582.5, 63.5, 579.5, 67.5, 577.5, 71.5, 574.5, 75.5, 572.5, 79.5, 569.5, 83.5, 567.5, 87.5, 564.5, 91.5, 562.5, 95.5, 559.5, 99.5, 556.5, 103.5, 552.5, 106.5, 548.5, 109.5, 544.5, 113.5, 541.5, 116.5, 537.5, 120.5, 533.5, 123.5, 529.5, 126.5, 525.5, 129.5, 521.5, 133.5, 517.5, 135.5, 513.5, 134.5, 509.5, 132.5, 505.5, 133.5, 501.5, 134.5, 497.5, 135.5, 493.5, 139.5, 489.5, 143.5, 486.5, 145.5, 482.5, 146.5, 478.5, 147.5, 474.5, 150.5, 470.5, 154.5, 467.5, 158.5, 463.5, 162.5, 461.5, 166.5, 459.5, 170.5, 457.5, 174.5, 455.5, 178.5, 453.5, 182.5, 451.5, 186.5, 449.5, 190.5, 448.5, 194.5, 446.5, 198.5, 446.5, 202.5, 445.5, 206.5, 444.5, 210.5, 443.5, 214.5, 442.5, 217.5, 438.5, 216.5, 434.5, 217.5, 430.5, 221.5, 426.5, 224.5, 422.5, 228.5, 418.5, 232.5, 416.5, 236.5, 413.5, 240.5, 411.5, 244.5, 409.5, 248.5, 407.5, 252.5, 406.5, 256.5, 404.5, 260.5, 403.5, 264.5, 401.5, 268.5, 400.5, 272.5, 399.5, 276.5, 396.5, 276.5, 392.5, 272.5, 388.5, 271.5, 384.5, 272.5, 380.5, 273.5, 376.5, 272.5, 372.5, 271.5, 368.5, 269.5, 364.5, 266.5, 360.5, 262.5, 356.5, 258.5, 353.5, 256.5, 349.5, 255.5, 345.5, 255.5, 341.5, 252.5, 337.5, 248.5, 333.5, 244.5, 329.5, 240.5, 325.5, 237.5, 321.5, 236.5, 317.5, 237.5, 313.5, 236.5, 309.5, 234.5, 305.5, 231.5, 301.5, 229.5, 297.5, 228.5, 293.5, 227.5, 289.5, 230.5, 291.5, 234.5, 293.5, 238.5, 294.5, 242.5, 294.5, 246.5, 293.5, 250.5, 291.5, 254.5, 290.5, 258.5, 289.5, 261.5, 293.5, 263.5, 296.5, 264.5, 300.5, 268.5, 303.5, 272.5, 306.5, 276.5, 308.5, 280.5, 307.5, 284.5, 307.5, 288.5, 307.5, 292.5, 309.5, 296.5, 308.5, 300.5, 311.5, 304.5, 311.5, 308.5, 310.5, 310.5, 306.5, 306.5, 303.5, 302.5, 302.5, 298.5, 301.5, 294.5, 300.5, 290.5, 301.5, 286.5, 301.5, 282.5, 300.5, 278.5, 298.5, 275.5, 295.5, 273.5, 291.5, 269.5, 288.5, 266.5, 285.5, 262.5, 283.5, 259.5, 279.5, 255.5, 280.5, 251.5, 281.5, 247.5, 280.5, 243.5, 280.5, 239.5, 279.5, 237.5, 276.5, 236.5, 272.5, 236.5, 268.5, 237.5, 264.5, 236.5, 260.5, 233.5, 256.5, 229.5, 255.5, 225.5, 257.5, 222.5, 259.5, 224.5, 255.5, 225.5, 251.5, 226.5, 247.5, 227.5, 243.5, 227.5, 239.5, 227.5, 235.5, 227.5, 231.5, 227.5, 227.5, 228.5, 223.5, 230.5, 219.5, 232.5, 215.5, 235.5, 211.5, 239.5, 207.5, 243.5, 203.5, 247.5, 200.5, 251.5, 198.5, 255.5, 194.5, 257.5, 190.5, 257.5, 186.5, 258.5, 182.5, 261.5, 179.5, 265.5, 177.5, 269.5, 175.5, 273.5, 172.5, 277.5, 168.5, 279.5, 164.5, 283.5, 160.5, 286.5, 156.5, 290.5, 152.5, 294.5, 149.5, 298.5, 148.5, 302.5, 147.5, 306.5, 146.5, 310.5, 144.5, 314.5, 141.5, 318.5, 139.5, 322.5, 136.5, 326.5, 134.5, 330.5, 133.5, 334.5, 131.5, 338.5, 129.5, 342.5, 127.5, 346.5, 123.5, 349.5, 120.5, 353.5, 118.5, 357.5, 116.5, 361.5, 115.5, 365.5, 114.5, 369.5, 113.5, 373.5, 112.5, 377.5, 112.5, 381.5, 112.5, 385.5, 112.5, 389.5, 113.5, 393.5, 113.5, 397.5, 113.5, 401.5, 114.5, 405.5, 114.5, 409.5, 115.5, 413.5, 116.5, 417.5, 116.5, 421.5, 117.5, 425.5, 117.5, 429.5, 118.5, 433.5, 118.5, 437.5, 118.5, 441.5, 118.5, 445.5, 118.5, 449.5, 119.5, 453.5, 120.5, 457.5, 120.5, 461.5, 121.5, 465.5, 121.5, 469.5, 120.5, 473.5, 119.5, 477.5, 118.5, 481.5, 117.5, 485.5, 117.5, 489.5, 118.5, 493.5, 119.5, 497.5, 120.5, 501.5, 121.5, 505.5, 121.5, 509.5, 120.5, 513.5, 118.5, 517.5, 115.5, 521.5, 114.5, 525.5, 113.5, 529.5, 113.5, 533.5, 113.5, 537.5, 112.5, 541.5, 109.5, 545.5, 106.5, 549.5, 104.5, 553.5, 103.5, 557.5, 104.5, 561.5, 105.5, 565.5, 106.5, 569.5, 107.5, 573.5, 108.5, 577.5, 109.5, 581.5, 110.5, 585.5, 111.5, 589.5, 111.5, 593.5, 112.5, 597.5, 113.5, 601.5, 113.5, 605.5, 113.5, 609.5, 112.5, 613.5, 111.5, 617.5, 109.5, 621.5, 107.5, 625.5, 105.5, 629.5, 104.5, 633.5, 103.5, 637.5, 101.5, 641.5, 100.5, 645.5, 100.5, 649.5, 99.5, 653.5, 99.5, 657.5, 98.5, 661.5, 98.5, 665.5, 98.5, 669.5, 98.5, 673.5, 98.5, 677.5, 98.5, 681.5, 97.5, 685.5, 96.5, 689.5, 95.5, 693.5, 94.5, 697.5, 95.5, 701.5, 97.5, 705.5, 98.5, 709.5, 99.5, 713.5, 99.5, 717.5, 99.5, 721.5, 100.5, 725.5, 100.5, 729.5, 101.5, 733.5, 100.5, 737.5, 99.5, 741.5, 99.5, 745.5, 99.5, 749.5, 99.5, 753.5, 100.5, 757.5, 100.5, 761.5, 99.5, 765.5, 99.5, 769.5, 98.5, 773.5, 97.5, 777.5, 96.5, 781.5, 94.5, 785.5, 93.5, 789.5, 91.5, 793.5, 90.5, 797.5, 89.5, 801.5, 88.5, 805.5, 88.5)
+points = PackedVector2Array(806.5, 87.5, 810.5, 87.5, 814.5, 88.5, 818.5, 90.5, 822.5, 92.5, 826.5, 95.5, 830.5, 97.5, 834.5, 98.5, 838.5, 100.5, 842.5, 101.5, 846.5, 102.5, 850.5, 103.5, 854.5, 102.5, 858.5, 102.5, 862.5, 103.5, 866.5, 104.5, 870.5, 106.5, 874.5, 108.5, 878.5, 109.5, 882.5, 110.5, 886.5, 112.5, 890.5, 113.5, 894.5, 115.5, 898.5, 115.5, 902.5, 115.5, 906.5, 114.5, 910.5, 114.5, 914.5, 114.5, 917.5, 115.5, 916.5, 119.5, 914.5, 122.5, 910.5, 126.5, 909.5, 130.5, 908.5, 134.5, 907.5, 138.5, 907.5, 142.5, 909.5, 146.5, 912.5, 149.5, 914.5, 153.5, 917.5, 157.5, 918.5, 161.5, 918.5, 165.5, 917.5, 169.5, 917.5, 173.5, 917.5, 177.5, 917.5, 181.5, 916.5, 185.5, 916.5, 189.5, 917.5, 193.5, 920.5, 197.5, 919.5, 201.5, 917.5, 204.5, 914.5, 207.5, 913.5, 211.5, 915.5, 215.5, 919.5, 215.5, 921.5, 211.5, 922.5, 207.5, 924.5, 204.5, 928.5, 203.5, 930.5, 207.5, 932.5, 211.5, 933.5, 215.5, 932.5, 219.5, 930.5, 223.5, 931.5, 227.5, 934.5, 231.5, 938.5, 234.5, 938.5, 238.5, 942.5, 239.5, 946.5, 241.5, 950.5, 243.5, 954.5, 245.5, 955.5, 249.5, 958.5, 252.5, 962.5, 250.5, 964.5, 246.5, 963.5, 242.5, 960.5, 238.5, 956.5, 235.5, 952.5, 233.5, 948.5, 231.5, 944.5, 228.5, 942.5, 224.5, 942.5, 220.5, 943.5, 216.5, 946.5, 217.5, 948.5, 220.5, 952.5, 221.5, 954.5, 218.5, 952.5, 214.5, 951.5, 210.5, 949.5, 206.5, 945.5, 205.5, 941.5, 204.5, 939.5, 201.5, 936.5, 197.5, 936.5, 193.5, 935.5, 189.5, 934.5, 185.5, 932.5, 183.5, 932.5, 179.5, 929.5, 176.5, 932.5, 172.5, 933.5, 168.5, 934.5, 164.5, 933.5, 160.5, 931.5, 156.5, 930.5, 152.5, 929.5, 148.5, 929.5, 144.5, 926.5, 140.5, 925.5, 136.5, 927.5, 132.5, 928.5, 128.5, 931.5, 124.5, 931.5, 120.5, 930.5, 116.5, 926.5, 115.5, 926.5, 115.5, 930.5, 115.5, 934.5, 115.5, 938.5, 115.5, 942.5, 115.5, 946.5, 116.5, 950.5, 117.5, 954.5, 118.5, 958.5, 120.5, 962.5, 121.5, 966.5, 124.5, 970.5, 126.5, 974.5, 128.5, 978.5, 128.5, 982.5, 128.5, 986.5, 127.5, 990.5, 127.5, 994.5, 129.5, 998.5, 132.5, 1002.5, 134.5, 1006.5, 135.5, 1010.5, 136.5, 1014.5, 137.5, 1018.5, 137.5, 1022.5, 138.5, 1026.5, 138.5, 1030.5, 138.5, 1034.5, 138.5, 1038.5, 138.5, 1042.5, 138.5, 1046.5, 139.5, 1050.5, 140.5, 1054.5, 140.5, 1058.5, 139.5, 1062.5, 138.5, 1066.5, 137.5, 1070.5, 135.5, 1074.5, 134.5, 1078.5, 134.5, 1082.5, 134.5, 1086.5, 135.5, 1090.5, 135.5, 1094.5, 135.5, 1098.5, 135.5, 1102.5, 135.5, 1106.5, 135.5, 1110.5, 135.5, 1114.5, 135.5, 1118.5, 135.5, 1122.5, 134.5, 1126.5, 134.5, 1130.5, 134.5, 1134.5, 133.5, 1138.5, 133.5, 1142.5, 132.5, 1146.5, 132.5, 1150.5, 132.5, 1154.5, 132.5, 1158.5, 132.5, 1162.5, 132.5, 1166.5, 133.5, 1170.5, 133.5, 1174.5, 134.5, 1178.5, 134.5, 1182.5, 134.5, 1186.5, 134.5, 1190.5, 135.5, 1194.5, 135.5, 1198.5, 136.5, 1202.5, 137.5, 1206.5, 138.5, 1210.5, 139.5, 1214.5, 142.5, 1218.5, 145.5, 1222.5, 148.5, 1226.5, 152.5, 1229.5, 156.5, 1233.5, 159.5, 1237.5, 161.5, 1241.5, 162.5, 1245.5, 163.5, 1249.5, 163.5, 1253.5, 164.5, 1257.5, 164.5, 1261.5, 164.5, 1265.5, 164.5, 1269.5, 165.5, 1273.5, 165.5, 1277.5, 167.5, 1280.5, 171.5, 1283.5, 175.5, 1285.5, 179.5, 1285.5, 183.5, 1285.5, 187.5, 1286.5, 191.5, 1287.5, 195.5, 1290.5, 199.5, 1291.5, 203.5, 1292.5, 207.5, 1293.5, 211.5, 1295.5, 215.5, 1299.5, 218.5, 1303.5, 221.5, 1307.5, 225.5, 1309.5, 229.5, 1310.5, 233.5, 1313.5, 237.5, 1317.5, 240.5, 1321.5, 241.5, 1325.5, 243.5, 1329.5, 247.5, 1333.5, 251.5, 1337.5, 253.5, 1341.5, 253.5, 1345.5, 254.5, 1349.5, 255.5, 1353.5, 256.5, 1355.5, 260.5, 1354.5, 264.5, 1354.5, 268.5, 1353.5, 266.5, 1349.5, 263.5, 1345.5, 264.5, 1341.5, 267.5, 1339.5, 271.5, 1338.5, 275.5, 1337.5, 279.5, 1335.5, 283.5, 1336.5, 287.5, 1336.5, 291.5, 1337.5, 295.5, 1338.5, 299.5, 1335.5, 303.5, 1331.5, 304.5, 1327.5, 305.5, 1323.5, 307.5, 1319.5, 310.5, 1317.5, 314.5, 1316.5, 318.5, 1317.5, 322.5, 1317.5, 326.5, 1319.5, 330.5, 1316.5, 331.5, 1312.5, 331.5, 1308.5, 335.5, 1311.5, 339.5, 1315.5, 338.5, 1319.5, 336.5, 1318.5, 340.5, 1316.5, 344.5, 1314.5, 348.5, 1312.5, 352.5, 1308.5, 356.5, 1307.5, 360.5, 1307.5, 364.5, 1306.5, 368.5, 1307.5, 372.5, 1310.5, 376.5, 1311.5, 380.5, 1315.5, 381.5, 1319.5, 379.5, 1320.5, 375.5, 1317.5, 371.5, 1314.5, 367.5, 1314.5, 363.5, 1315.5, 359.5, 1319.5, 356.5, 1323.5, 356.5, 1327.5, 356.5, 1330.5, 353.5, 1329.5, 349.5, 1329.5, 345.5, 1331.5, 341.5, 1331.5, 337.5, 1332.5, 334.5, 1335.5, 330.5, 1337.5, 326.5, 1338.5, 322.5, 1339.5, 318.5, 1339.5, 314.5, 1341.5, 310.5, 1344.5, 306.5, 1346.5, 302.5, 1347.5, 298.5, 1350.5, 294.5, 1350.5, 290.5, 1349.5, 286.5, 1350.5, 282.5, 1352.5, 278.5, 1355.5, 274.5, 1356.5, 272.5, 1360.5, 274.5, 1364.5, 277.5, 1365.5, 281.5, 1365.5, 285.5, 1365.5, 289.5, 1367.5, 293.5, 1370.5, 297.5, 1372.5, 301.5, 1373.5, 305.5, 1373.5, 309.5, 1375.5, 313.5, 1379.5, 317.5, 1382.5, 320.5, 1384.5, 324.5, 1385.5, 328.5, 1386.5, 332.5, 1390.5, 336.5, 1393.5, 340.5, 1394.5, 344.5, 1393.5, 348.5, 1395.5, 352.5, 1399.5, 354.5, 1403.5, 356.5, 1407.5, 357.5, 1411.5, 360.5, 1413.5, 364.5, 1416.5, 368.5, 1420.5, 372.5, 1422.5, 376.5, 1426.5, 378.5, 1430.5, 380.5, 1434.5, 381.5, 1438.5, 381.5, 1442.5, 382.5, 1446.5, 383.5, 1450.5, 385.5, 1454.5, 386.5, 1458.5, 387.5, 1462.5, 388.5, 1466.5, 390.5, 1470.5, 391.5, 1474.5, 394.5, 1478.5, 397.5, 1482.5, 400.5, 1486.5, 403.5, 1490.5, 406.5, 1494.5, 409.5, 1498.5, 413.5, 1502.5, 417.5, 1506.5, 421.5, 1510.5, 423.5, 1514.5, 426.5, 1518.5, 430.5, 1522.5, 433.5, 1526.5, 436.5, 1530.5, 439.5, 1533.5, 443.5, 1535.5, 447.5, 1537.5, 451.5, 1538.5, 455.5, 1539.5, 459.5, 1540.5, 463.5, 1541.5, 467.5, 1542.5, 471.5, 1543.5, 475.5, 1545.5, 479.5, 1548.5, 483.5, 1549.5, 487.5, 1550.5, 491.5, 1551.5, 495.5, 1551.5, 499.5, 1550.5, 503.5, 1550.5, 507.5, 1551.5, 511.5, 1553.5, 515.5, 1556.5, 519.5, 1557.5, 523.5, 1558.5, 527.5, 1560.5, 531.5, 1560.5, 535.5, 1558.5, 539.5, 1557.5, 543.5, 1557.5, 547.5, 1556.5, 551.5, 1554.5, 555.5, 1552.5, 559.5, 1549.5, 563.5, 1545.5, 566.5, 1541.5, 568.5, 1537.5, 570.5, 1533.5, 572.5, 1529.5, 574.5, 1525.5, 577.5, 1521.5, 579.5, 1517.5, 581.5, 1513.5, 584.5, 1510.5, 588.5, 1511.5, 592.5, 1513.5, 596.5, 1514.5, 600.5, 1514.5, 604.5, 1514.5, 608.5, 1514.5, 612.5, 1513.5, 616.5, 1512.5, 620.5, 1510.5, 624.5, 1507.5, 628.5, 1504.5, 632.5, 1502.5, 636.5, 1499.5, 640.5, 1498.5, 644.5, 1497.5, 648.5, 1497.5, 652.5, 1495.5, 654.5, 1491.5, 654.5, 1487.5, 655.5, 1483.5, 656.5, 1479.5, 659.5, 1475.5, 663.5, 1472.5, 667.5, 1468.5, 668.5, 1464.5, 666.5, 1460.5, 665.5, 1457.5, 663.5, 1453.5, 660.5, 1449.5, 661.5, 1445.5, 662.5, 1441.5, 662.5, 1437.5, 665.5, 1434.5, 668.5, 1430.5, 672.5, 1426.5, 673.5, 1422.5, 670.5, 1418.5, 667.5, 1414.5, 664.5, 1411.5, 661.5, 1407.5, 660.5, 1403.5, 661.5, 1399.5, 661.5, 1398.5, 665.5, 1397.5, 669.5, 1400.5, 673.5, 1404.5, 674.5, 1408.5, 675.5, 1411.5, 678.5, 1415.5, 679.5, 1419.5, 682.5, 1423.5, 684.5, 1427.5, 686.5, 1431.5, 685.5, 1435.5, 684.5, 1439.5, 681.5, 1443.5, 677.5, 1447.5, 673.5, 1451.5, 671.5, 1455.5, 674.5, 1459.5, 678.5, 1463.5, 680.5, 1467.5, 681.5, 1471.5, 681.5, 1475.5, 680.5, 1479.5, 677.5, 1483.5, 675.5, 1487.5, 673.5, 1490.5, 670.5, 1494.5, 669.5, 1498.5, 668.5, 1500.5, 667.5, 1499.5, 671.5, 1496.5, 675.5, 1494.5, 679.5, 1495.5, 683.5, 1496.5, 687.5, 1495.5, 691.5, 1492.5, 695.5, 1488.5, 698.5, 1486.5, 702.5, 1483.5, 706.5, 1480.5, 710.5, 1478.5, 714.5, 1477.5, 718.5, 1477.5, 722.5, 1477.5, 726.5, 1479.5, 730.5, 1481.5, 734.5, 1482.5, 738.5, 1481.5, 742.5, 1480.5, 746.5, 1477.5, 750.5, 1475.5, 754.5, 1474.5, 758.5, 1471.5, 762.5, 1467.5, 766.5, 1463.5, 770.5, 1459.5, 773.5, 1455.5, 776.5, 1451.5, 778.5, 1447.5, 781.5, 1443.5, 782.5, 1439.5, 783.5, 1435.5, 784.5, 1431.5, 785.5, 1427.5, 785.5, 1423.5, 786.5, 1419.5, 787.5, 1415.5, 788.5, 1411.5, 790.5, 1407.5, 791.5, 1403.5, 792.5, 1399.5, 793.5, 1395.5, 794.5, 1391.5, 795.5, 1387.5, 797.5, 1383.5, 798.5, 1379.5, 798.5, 1375.5, 799.5, 1371.5, 799.5, 1367.5, 800.5, 1363.5, 800.5, 1359.5, 802.5, 1355.5, 805.5, 1351.5, 807.5, 1347.5, 808.5, 1343.5, 808.5, 1339.5, 808.5, 1335.5, 808.5, 1331.5, 808.5, 1327.5, 808.5, 1323.5, 808.5, 1319.5, 809.5, 1315.5, 809.5, 1311.5, 810.5, 1307.5, 810.5, 1303.5, 811.5, 1299.5, 811.5, 1295.5, 811.5, 1291.5, 811.5, 1287.5, 811.5, 1283.5, 811.5, 1279.5, 811.5, 1275.5, 811.5, 1271.5, 812.5, 1267.5, 814.5, 1263.5, 816.5, 1259.5, 817.5, 1255.5, 819.5, 1251.5, 820.5, 1247.5, 822.5, 1243.5, 823.5, 1239.5, 823.5, 1235.5, 824.5, 1231.5, 825.5, 1227.5, 825.5, 1223.5, 825.5, 1219.5, 825.5, 1215.5, 824.5, 1211.5, 823.5, 1207.5, 823.5, 1203.5, 823.5, 1199.5, 823.5, 1195.5, 824.5, 1191.5, 825.5, 1187.5, 825.5, 1183.5, 824.5, 1179.5, 823.5, 1175.5, 822.5, 1171.5, 821.5, 1167.5, 821.5, 1163.5, 821.5, 1159.5, 824.5, 1157.5, 828.5, 1154.5, 831.5, 1151.5, 835.5, 1147.5, 839.5, 1143.5, 842.5, 1139.5, 844.5, 1135.5, 846.5, 1131.5, 846.5, 1127.5, 846.5, 1123.5, 846.5, 1119.5, 847.5, 1115.5, 849.5, 1111.5, 853.5, 1107.5, 856.5, 1103.5, 857.5, 1099.5, 858.5, 1095.5, 860.5, 1091.5, 861.5, 1087.5, 863.5, 1083.5, 865.5, 1079.5, 867.5, 1075.5, 868.5, 1071.5, 869.5, 1067.5, 871.5, 1064.5, 875.5, 1061.5, 879.5, 1058.5, 882.5, 1054.5, 883.5, 1050.5, 884.5, 1046.5, 885.5, 1042.5, 887.5, 1038.5, 891.5, 1034.5, 895.5, 1030.5, 897.5, 1026.5, 899.5, 1022.5, 901.5, 1018.5, 904.5, 1014.5, 908.5, 1010.5, 911.5, 1006.5, 913.5, 1002.5, 915.5, 998.5, 917.5, 994.5, 920.5, 990.5, 921.5, 986.5, 922.5, 982.5, 923.5, 978.5, 924.5, 974.5, 926.5, 970.5, 929.5, 966.5, 931.5, 962.5, 933.5, 958.5, 934.5, 954.5, 935.5, 950.5, 936.5, 946.5, 937.5, 942.5, 938.5, 938.5, 938.5, 934.5, 939.5, 930.5, 942.5, 926.5, 946.5, 923.5, 950.5, 919.5, 954.5, 915.5, 955.5, 911.5, 956.5, 907.5, 957.5, 903.5, 958.5, 899.5, 959.5, 895.5, 961.5, 891.5, 963.5, 887.5, 964.5, 883.5, 965.5, 879.5, 966.5, 875.5, 966.5, 871.5, 966.5, 867.5, 966.5, 863.5, 967.5, 859.5, 967.5, 855.5, 967.5, 851.5, 968.5, 847.5, 968.5, 843.5, 969.5, 839.5, 970.5, 835.5, 971.5, 831.5, 971.5, 827.5, 971.5, 823.5, 972.5, 819.5, 972.5, 815.5, 972.5, 811.5, 971.5, 807.5, 970.5, 803.5, 967.5, 799.5, 965.5, 795.5, 964.5, 791.5, 964.5, 787.5, 964.5, 783.5, 965.5, 779.5, 966.5, 775.5, 965.5, 771.5, 965.5, 767.5, 964.5, 763.5, 963.5, 759.5, 962.5, 755.5, 961.5, 751.5, 959.5, 747.5, 957.5, 743.5, 955.5, 739.5, 954.5, 735.5, 954.5, 731.5, 953.5, 727.5, 952.5, 723.5, 952.5, 719.5, 951.5, 715.5, 951.5, 711.5, 951.5, 707.5, 950.5, 703.5, 948.5, 699.5, 946.5, 695.5, 944.5, 691.5, 942.5, 687.5, 940.5, 683.5, 938.5, 679.5, 936.5, 675.5, 934.5, 671.5, 932.5, 667.5, 930.5, 663.5, 928.5, 659.5, 927.5, 655.5, 926.5, 651.5, 925.5, 647.5, 924.5, 643.5, 924.5, 639.5, 924.5, 635.5, 925.5, 631.5, 926.5, 627.5, 926.5, 623.5, 926.5, 619.5, 926.5, 615.5, 926.5, 611.5, 926.5, 607.5, 927.5, 603.5, 928.5, 599.5, 929.5, 595.5, 930.5, 591.5, 930.5, 587.5, 930.5, 583.5, 929.5, 579.5, 928.5, 575.5, 928.5, 571.5, 927.5, 567.5, 927.5, 563.5, 927.5, 559.5, 926.5, 555.5, 927.5, 552.5, 926.5, 554.5, 922.5, 553.5, 918.5, 557.5, 917.5, 561.5, 918.5, 565.5, 918.5, 569.5, 919.5, 573.5, 919.5, 577.5, 919.5, 581.5, 918.5, 585.5, 916.5, 588.5, 912.5, 591.5, 908.5, 593.5, 904.5, 595.5, 900.5, 596.5, 896.5, 596.5, 892.5, 600.5, 890.5, 604.5, 893.5, 606.5, 897.5, 608.5, 901.5, 611.5, 904.5, 615.5, 903.5, 619.5, 900.5, 617.5, 896.5, 614.5, 892.5, 610.5, 889.5, 610.5, 887.5, 614.5, 886.5, 618.5, 884.5, 621.5, 880.5, 622.5, 876.5, 623.5, 872.5, 623.5, 868.5, 621.5, 864.5, 621.5, 860.5, 622.5, 856.5, 625.5, 852.5, 624.5, 848.5, 620.5, 846.5, 616.5, 848.5, 614.5, 852.5, 612.5, 856.5, 610.5, 860.5, 609.5, 864.5, 611.5, 868.5, 612.5, 872.5, 612.5, 876.5, 608.5, 879.5, 604.5, 879.5, 600.5, 880.5, 597.5, 882.5, 593.5, 883.5, 589.5, 887.5, 585.5, 890.5, 581.5, 893.5, 580.5, 897.5, 579.5, 901.5, 575.5, 903.5, 571.5, 905.5, 567.5, 906.5, 563.5, 906.5, 559.5, 905.5, 555.5, 905.5, 551.5, 904.5, 548.5, 907.5, 544.5, 911.5, 540.5, 914.5, 536.5, 918.5, 536.5, 922.5, 538.5, 926.5, 536.5, 926.5, 532.5, 926.5, 528.5, 926.5, 524.5, 927.5, 520.5, 927.5, 516.5, 926.5, 512.5, 925.5, 508.5, 924.5, 504.5, 924.5, 500.5, 924.5, 496.5, 924.5, 492.5, 924.5, 488.5, 925.5, 484.5, 925.5, 480.5, 926.5, 476.5, 926.5, 472.5, 927.5, 468.5, 928.5, 464.5, 929.5, 460.5, 929.5, 456.5, 930.5, 452.5, 930.5, 448.5, 931.5, 444.5, 931.5, 440.5, 931.5, 436.5, 931.5, 432.5, 931.5, 428.5, 930.5, 424.5, 929.5, 420.5, 928.5, 416.5, 927.5, 412.5, 927.5, 408.5, 927.5, 404.5, 926.5, 400.5, 926.5, 396.5, 926.5, 392.5, 925.5, 388.5, 924.5, 384.5, 923.5, 380.5, 922.5, 376.5, 922.5, 372.5, 922.5, 368.5, 922.5, 364.5, 923.5, 360.5, 923.5, 356.5, 924.5, 352.5, 924.5, 348.5, 924.5, 344.5, 923.5, 340.5, 921.5, 336.5, 919.5, 332.5, 917.5, 328.5, 915.5, 324.5, 914.5, 320.5, 913.5, 316.5, 910.5, 314.5, 906.5, 312.5, 902.5, 311.5, 898.5, 310.5, 894.5, 309.5, 890.5, 309.5, 886.5, 309.5, 882.5, 308.5, 878.5, 305.5, 874.5, 302.5, 870.5, 300.5, 866.5, 299.5, 862.5, 298.5, 858.5, 297.5, 854.5, 294.5, 850.5, 290.5, 847.5, 286.5, 845.5, 282.5, 843.5, 278.5, 839.5, 274.5, 836.5, 270.5, 834.5, 266.5, 833.5, 262.5, 832.5, 258.5, 831.5, 254.5, 830.5, 250.5, 829.5, 246.5, 826.5, 242.5, 823.5, 238.5, 820.5, 234.5, 816.5, 231.5, 812.5, 227.5, 809.5, 223.5, 807.5, 219.5, 804.5, 215.5, 802.5, 211.5, 800.5, 207.5, 798.5, 203.5, 796.5, 199.5, 793.5, 195.5, 791.5, 191.5, 788.5, 187.5, 785.5, 183.5, 781.5, 179.5, 777.5, 179.5, 773.5, 179.5, 769.5, 178.5, 765.5, 174.5, 762.5, 170.5, 760.5, 166.5, 759.5, 162.5, 757.5, 159.5, 753.5, 158.5, 749.5, 155.5, 745.5, 151.5, 743.5, 147.5, 740.5, 143.5, 737.5, 139.5, 733.5, 136.5, 729.5, 133.5, 725.5, 132.5, 721.5, 130.5, 717.5, 127.5, 713.5, 123.5, 709.5, 121.5, 705.5, 121.5, 701.5, 122.5, 697.5, 123.5, 693.5, 124.5, 689.5, 125.5, 685.5, 125.5, 681.5, 123.5, 677.5, 119.5, 674.5, 115.5, 671.5, 111.5, 669.5, 107.5, 667.5, 103.5, 666.5, 99.5, 664.5, 95.5, 663.5, 91.5, 661.5, 87.5, 657.5, 84.5, 653.5, 81.5, 649.5, 77.5, 646.5, 73.5, 643.5, 71.5, 639.5, 71.5, 635.5, 71.5, 631.5, 70.5, 627.5, 68.5, 623.5, 67.5, 619.5, 67.5, 616.5, 71.5, 617.5, 74.5, 620.5, 77.5, 624.5, 80.5, 628.5, 84.5, 631.5, 88.5, 634.5, 92.5, 634.5, 96.5, 632.5, 100.5, 634.5, 104.5, 632.5, 108.5, 632.5, 112.5, 633.5, 115.5, 637.5, 119.5, 640.5, 123.5, 643.5, 127.5, 645.5, 131.5, 647.5, 135.5, 649.5, 139.5, 650.5, 143.5, 647.5, 147.5, 646.5, 151.5, 643.5, 155.5, 644.5, 159.5, 643.5, 163.5, 643.5, 167.5, 646.5, 169.5, 649.5, 172.5, 653.5, 176.5, 656.5, 180.5, 656.5, 184.5, 657.5, 188.5, 658.5, 192.5, 658.5, 196.5, 656.5, 200.5, 656.5, 204.5, 660.5, 208.5, 663.5, 212.5, 663.5, 214.5, 659.5, 213.5, 655.5, 209.5, 651.5, 205.5, 649.5, 201.5, 648.5, 197.5, 649.5, 193.5, 649.5, 189.5, 649.5, 185.5, 646.5, 181.5, 645.5, 177.5, 643.5, 173.5, 640.5, 169.5, 637.5, 165.5, 633.5, 161.5, 631.5, 157.5, 631.5, 153.5, 631.5, 149.5, 633.5, 145.5, 634.5, 141.5, 635.5, 137.5, 636.5, 133.5, 637.5, 130.5, 634.5, 127.5, 630.5, 124.5, 626.5, 120.5, 623.5, 116.5, 621.5, 112.5, 619.5, 108.5, 619.5, 104.5, 619.5, 100.5, 621.5, 96.5, 621.5, 92.5, 621.5, 89.5, 617.5, 90.5, 613.5, 87.5, 610.5, 86.5, 606.5, 83.5, 603.5, 79.5, 602.5, 75.5, 601.5, 71.5, 600.5, 67.5, 599.5, 63.5, 598.5, 59.5, 600.5, 57.5, 602.5, 55.5, 598.5, 54.5, 594.5, 54.5, 590.5, 56.5, 586.5, 59.5, 582.5, 63.5, 579.5, 67.5, 577.5, 71.5, 574.5, 75.5, 572.5, 79.5, 569.5, 83.5, 567.5, 87.5, 564.5, 91.5, 562.5, 95.5, 559.5, 99.5, 556.5, 103.5, 552.5, 106.5, 548.5, 109.5, 544.5, 113.5, 541.5, 116.5, 537.5, 120.5, 533.5, 123.5, 529.5, 126.5, 525.5, 129.5, 521.5, 133.5, 517.5, 135.5, 513.5, 134.5, 509.5, 132.5, 505.5, 133.5, 501.5, 134.5, 497.5, 135.5, 493.5, 139.5, 489.5, 143.5, 486.5, 145.5, 482.5, 146.5, 478.5, 147.5, 474.5, 150.5, 470.5, 154.5, 467.5, 158.5, 463.5, 162.5, 461.5, 166.5, 459.5, 170.5, 457.5, 174.5, 455.5, 178.5, 453.5, 182.5, 451.5, 186.5, 449.5, 190.5, 448.5, 194.5, 446.5, 198.5, 446.5, 202.5, 445.5, 206.5, 444.5, 210.5, 443.5, 214.5, 442.5, 217.5, 438.5, 216.5, 434.5, 217.5, 430.5, 221.5, 426.5, 224.5, 422.5, 228.5, 418.5, 232.5, 416.5, 236.5, 413.5, 240.5, 411.5, 244.5, 409.5, 248.5, 407.5, 252.5, 406.5, 256.5, 404.5, 260.5, 403.5, 264.5, 401.5, 268.5, 400.5, 272.5, 399.5, 276.5, 396.5, 276.5, 392.5, 272.5, 388.5, 271.5, 384.5, 272.5, 380.5, 273.5, 376.5, 272.5, 372.5, 271.5, 368.5, 269.5, 364.5, 266.5, 360.5, 262.5, 356.5, 258.5, 353.5, 256.5, 349.5, 255.5, 345.5, 255.5, 341.5, 252.5, 337.5, 248.5, 333.5, 244.5, 329.5, 240.5, 325.5, 237.5, 321.5, 236.5, 317.5, 237.5, 313.5, 236.5, 309.5, 234.5, 305.5, 231.5, 301.5, 229.5, 297.5, 228.5, 293.5, 227.5, 289.5, 230.5, 291.5, 234.5, 293.5, 238.5, 294.5, 242.5, 294.5, 246.5, 293.5, 250.5, 291.5, 254.5, 290.5, 258.5, 289.5, 261.5, 293.5, 263.5, 296.5, 264.5, 300.5, 268.5, 303.5, 272.5, 306.5, 276.5, 308.5, 280.5, 307.5, 284.5, 307.5, 288.5, 307.5, 292.5, 309.5, 296.5, 308.5, 300.5, 311.5, 304.5, 311.5, 308.5, 310.5, 310.5, 306.5, 306.5, 303.5, 302.5, 302.5, 298.5, 301.5, 294.5, 300.5, 290.5, 301.5, 286.5, 301.5, 282.5, 300.5, 278.5, 298.5, 275.5, 295.5, 273.5, 291.5, 269.5, 288.5, 266.5, 285.5, 262.5, 283.5, 259.5, 279.5, 255.5, 280.5, 251.5, 281.5, 247.5, 280.5, 243.5, 280.5, 239.5, 279.5, 237.5, 276.5, 236.5, 272.5, 236.5, 268.5, 237.5, 264.5, 236.5, 260.5, 233.5, 256.5, 229.5, 255.5, 225.5, 257.5, 222.5, 259.5, 224.5, 255.5, 225.5, 251.5, 226.5, 247.5, 227.5, 243.5, 227.5, 239.5, 227.5, 235.5, 227.5, 231.5, 227.5, 227.5, 228.5, 223.5, 230.5, 219.5, 232.5, 215.5, 235.5, 211.5, 239.5, 207.5, 243.5, 203.5, 247.5, 200.5, 251.5, 198.5, 255.5, 194.5, 257.5, 190.5, 257.5, 186.5, 258.5, 182.5, 261.5, 179.5, 265.5, 177.5, 269.5, 175.5, 273.5, 172.5, 277.5, 168.5, 279.5, 164.5, 283.5, 160.5, 286.5, 156.5, 290.5, 152.5, 294.5, 149.5, 298.5, 148.5, 302.5, 147.5, 306.5, 146.5, 310.5, 144.5, 314.5, 141.5, 318.5, 139.5, 322.5, 136.5, 326.5, 134.5, 330.5, 133.5, 334.5, 131.5, 338.5, 129.5, 342.5, 127.5, 346.5, 123.5, 349.5, 120.5, 353.5, 118.5, 357.5, 116.5, 361.5, 115.5, 365.5, 114.5, 369.5, 113.5, 373.5, 112.5, 377.5, 112.5, 381.5, 112.5, 385.5, 112.5, 389.5, 113.5, 393.5, 113.5, 397.5, 113.5, 401.5, 114.5, 405.5, 114.5, 409.5, 115.5, 413.5, 116.5, 417.5, 116.5, 421.5, 117.5, 425.5, 117.5, 429.5, 118.5, 433.5, 118.5, 437.5, 118.5, 441.5, 118.5, 445.5, 118.5, 449.5, 119.5, 453.5, 120.5, 457.5, 120.5, 461.5, 121.5, 465.5, 121.5, 469.5, 120.5, 473.5, 119.5, 477.5, 118.5, 481.5, 117.5, 485.5, 117.5, 489.5, 118.5, 493.5, 119.5, 497.5, 120.5, 501.5, 121.5, 505.5, 121.5, 509.5, 120.5, 513.5, 118.5, 517.5, 115.5, 521.5, 114.5, 525.5, 113.5, 529.5, 113.5, 533.5, 113.5, 537.5, 112.5, 541.5, 109.5, 545.5, 106.5, 549.5, 104.5, 553.5, 103.5, 557.5, 104.5, 561.5, 105.5, 565.5, 106.5, 569.5, 107.5, 573.5, 108.5, 577.5, 109.5, 581.5, 110.5, 585.5, 111.5, 589.5, 111.5, 593.5, 112.5, 597.5, 113.5, 601.5, 113.5, 605.5, 113.5, 609.5, 112.5, 613.5, 111.5, 617.5, 109.5, 621.5, 107.5, 625.5, 105.5, 629.5, 104.5, 633.5, 103.5, 637.5, 101.5, 641.5, 100.5, 645.5, 100.5, 649.5, 99.5, 653.5, 99.5, 657.5, 98.5, 661.5, 98.5, 665.5, 98.5, 669.5, 98.5, 673.5, 98.5, 677.5, 98.5, 681.5, 97.5, 685.5, 96.5, 689.5, 95.5, 693.5, 94.5, 697.5, 95.5, 701.5, 97.5, 705.5, 98.5, 709.5, 99.5, 713.5, 99.5, 717.5, 99.5, 721.5, 100.5, 725.5, 100.5, 729.5, 101.5, 733.5, 100.5, 737.5, 99.5, 741.5, 99.5, 745.5, 99.5, 749.5, 99.5, 753.5, 100.5, 757.5, 100.5, 761.5, 99.5, 765.5, 99.5, 769.5, 98.5, 773.5, 97.5, 777.5, 96.5, 781.5, 94.5, 785.5, 93.5, 789.5, 91.5, 793.5, 90.5, 797.5, 89.5, 801.5, 88.5, 805.5, 88.5)
 metadata/mote_source = SubResource("MoteSource_rim1")
 
 [node name="Drip1" type="Line2D" parent="." groups=["mote_source"]]
@@ -1378,7 +1438,7 @@ metadata/mote_source = SubResource("MoteSource_drip8")
 
 [node name="Drip9" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(677.5, 987, 675.5, 999, 671.5, 1006, 667.5, 992, 663.5, 975, 659.5, 965, 655.5, 966, 651.5, 973, 647.5, 980, 643.5, 983, 639.5, 978, 635.5, 972, 631.5, 968, 627.5, 963, 623.5, 950, 619.5, 941, 615.5, 939, 611.5, 941, 607.5, 945, 603.5, 948, 599.5, 948, 595.5, 945)
+points = PackedVector2Array(677.5, 987, 673.5, 1006, 669.5, 1000, 665.5, 983, 661.5, 969, 657.5, 964, 653.5, 968, 649.5, 976, 645.5, 983, 641.5, 981)
 metadata/mote_source = SubResource("MoteSource_drip9")
 
 [node name="Drip10" type="Line2D" parent="." groups=["mote_source"]]
@@ -1393,7 +1453,7 @@ metadata/mote_source = SubResource("MoteSource_drip11")
 
 [node name="Drip12" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(818.5, 1010, 816.5, 999, 812.5, 990, 808.5, 988, 804.5, 987, 800.5, 986, 796.5, 984, 792.5, 985, 788.5, 986, 784.5, 988, 780.5, 988, 776.5, 986, 772.5, 985, 768.5, 986, 764.5, 1003)
+points = PackedVector2Array(818.5, 1010, 816.5, 999, 812.5, 990, 808.5, 988, 804.5, 987, 800.5, 986, 796.5, 984, 792.5, 985, 788.5, 986, 784.5, 988, 780.5, 988, 776.5, 986, 772.5, 985, 768.5, 986)
 metadata/mote_source = SubResource("MoteSource_drip12")
 
 [node name="Drip13" type="Line2D" parent="." groups=["mote_source"]]
@@ -1403,17 +1463,17 @@ metadata/mote_source = SubResource("MoteSource_drip13")
 
 [node name="Drip14" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(962.5, 976, 961.5, 973, 957.5, 965, 953.5, 960, 949.5, 960, 945.5, 954, 941.5, 950, 937.5, 950, 933.5, 951)
+points = PackedVector2Array(1038.5, 948, 1036.5, 955, 1032.5, 954, 1028.5, 949, 1024.5, 945, 1020.5, 947, 1016.5, 952, 1012.5, 956, 1008.5, 960, 1004.5, 959, 1000.5, 955, 996.5, 953, 992.5, 953, 988.5, 953, 984.5, 951, 980.5, 950, 976.5, 955, 972.5, 966, 968.5, 978, 964.5, 979, 960.5, 971, 956.5, 963, 952.5, 961, 948.5, 958)
 metadata/mote_source = SubResource("MoteSource_drip14")
 
 [node name="Drip15" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1038.5, 948, 1035.5, 955, 1031.5, 953, 1027.5, 948, 1023.5, 945, 1019.5, 947, 1015.5, 953, 1011.5, 957, 1007.5, 961, 1003.5, 958, 999.5, 954, 995.5, 952, 991.5, 953, 987.5, 952, 983.5, 950, 979.5, 951, 975.5, 958, 971.5, 969, 967.5, 979, 963.5, 977)
+points = PackedVector2Array(1147.5, 886, 1143.5, 877, 1139.5, 865, 1135.5, 860, 1131.5, 862, 1127.5, 868, 1123.5, 876, 1119.5, 880, 1115.5, 891, 1111.5, 909, 1107.5, 924, 1103.5, 922, 1099.5, 913, 1095.5, 906, 1091.5, 904, 1087.5, 897, 1083.5, 888, 1079.5, 884, 1075.5, 884, 1071.5, 882, 1067.5, 882, 1063.5, 888, 1059.5, 893, 1055.5, 894, 1051.5, 895, 1047.5, 896, 1043.5, 912)
 metadata/mote_source = SubResource("MoteSource_drip15")
 
 [node name="Drip16" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1254.5, 854, 1251.5, 839, 1247.5, 834, 1243.5, 834, 1239.5, 835, 1235.5, 836, 1231.5, 837, 1227.5, 837, 1223.5, 837, 1219.5, 837, 1215.5, 836, 1211.5, 837, 1207.5, 840, 1203.5, 841, 1199.5, 839, 1195.5, 837, 1191.5, 837, 1187.5, 839, 1183.5, 850, 1179.5, 871, 1175.5, 878, 1171.5, 879, 1167.5, 882, 1163.5, 885, 1159.5, 886, 1155.5, 885, 1151.5, 884, 1147.5, 886, 1143.5, 877, 1139.5, 865, 1135.5, 860, 1131.5, 862, 1127.5, 868, 1123.5, 876, 1119.5, 880, 1115.5, 891, 1111.5, 909, 1107.5, 924, 1103.5, 922, 1099.5, 913, 1095.5, 906, 1091.5, 904, 1087.5, 897, 1083.5, 888, 1079.5, 884, 1075.5, 884, 1071.5, 882, 1067.5, 882, 1063.5, 888, 1059.5, 893, 1055.5, 894, 1051.5, 895, 1047.5, 896, 1043.5, 912)
+points = PackedVector2Array(1254.5, 854, 1252.5, 844, 1248.5, 833, 1244.5, 834, 1240.5, 835, 1236.5, 836, 1232.5, 837, 1228.5, 837, 1224.5, 837, 1220.5, 837, 1216.5, 836, 1212.5, 838, 1208.5, 839, 1204.5, 841, 1200.5, 839, 1196.5, 837, 1192.5, 837, 1188.5, 837, 1184.5, 846, 1180.5, 866, 1176.5, 878, 1172.5, 879, 1168.5, 882, 1164.5, 884, 1160.5, 886, 1156.5, 887, 1152.5, 885, 1148.5, 886)
 metadata/mote_source = SubResource("MoteSource_drip16")
 
 [node name="Drip17" type="Line2D" parent="." groups=["mote_source"]]

@@ -10,8 +10,8 @@ extends RefCounted
 ##   resource there must be to be one of it (`is_content`).
 ## - `actions`: what can be done with one held (`can`). Whether one is used is not a kind's: its
 ##   content has a use (`usable`, `use_of`).
-## - `premade`: the registry folders its premade items are found in (`premade_of`: the hub's rack,
-##   a `StaffItem`; items I6), apart from its content.
+## - `premade`: the registry folders its premade items are found in (`premade_of`: the cheat code's
+##   premade staffs, a `StaffItem`; items I6, hub awakening HA-C), apart from its content.
 ## - `ids` (only for a kind that shares its bag with another, the currency's coins, keys and rerolls): the ids
 ##   it has, so a stack named by its bag and id alone is known to be of it (`kind_in(bag, id)`).
 ##
@@ -136,7 +136,7 @@ static func is_content(kind: StringName, resource: Resource) -> bool:
 	return resource.is_class(String(type))
 
 
-## The registry folders the premade items of `kind` are found in (the hub's rack).
+## The registry folders the premade items of `kind` are found in (the cheat code's premade staffs).
 static func premade_of(kind: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for folder: Variant in _row(kind).get("premade", []):

@@ -321,6 +321,27 @@ func test_eating_plays_its_cue_once_a_step_a_hole() -> void:
 	check(not twice, "never twice in one step")
 
 
+func test_a_beam_feeding_it_plays_its_eat_cue_once_a_step() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["black_hole"])
+	var steps: Array = []
+	var manager := _arena.projectiles
+	_arena.bus.cue_shown.connect(func(_c: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void:
+		if cue == &"black_hole_eat":
+			steps.append(manager.step_count()))
+	# Three beams at once, each feeding it on the same ticks.
+	var beam: CompiledSpell = _arena.install_cards(0, 1, ["split", "beam"]).casts[0].group.spells[0]
+	check(_arena.cast(0, 1), "a split beam into it")
+	_arena.run(beam.lifetime)
+	check(_holes().hole_fed(0) > 0.0, "the beams fed it")
+	check(not steps.is_empty(), "its eat cue played")
+	check(steps.size() <= ceili(beam.lifetime / SpellLimits.BEAM_TICK), "once a tick at most, however many beams (%d)" % steps.size())
+	var seen: Dictionary = {}
+	for step in steps:
+		check(not seen.has(step), "never twice in step %d" % step)
+		seen[step] = true
+
+
 func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:
 	_arena = ArenaScript.new(root)
 	var hole_slot: int = _open_fully(["black_hole"])

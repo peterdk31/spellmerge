@@ -63,6 +63,8 @@ var _bh_age: PackedFloat32Array = PackedFloat32Array()
 var _bh_open: PackedFloat32Array = PackedFloat32Array()
 var _bh_well: PackedInt32Array = PackedInt32Array()
 var _bh_fed: PackedFloat32Array = PackedFloat32Array()
+## The manager's step each hole last played its eat cue in (`_show_eat`; -1 for none).
+var _bh_cued: PackedInt64Array = PackedInt64Array()
 ## The manager's step whose eaten shots were swallowed last (`step_count`), so each step's list is
 ## taken once, before a cast closes a well whose row a new hole would take (`_make_room`).
 var _bh_ate: int = -1
@@ -145,6 +147,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bh_open.append(_open_of(spell))
 	_bh_well.append(-1)
 	_bh_fed.append(0.0)
+	_bh_cued.append(-1)
 	_place_well(_bh_slot.size() - 1, slot, spell)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
@@ -209,7 +212,6 @@ func _eat() -> void:
 	var found: int = manager.wells_eaten()
 	if found == 0:
 		return
-	var ticked: int = 0
 	for n in found:
 		var row: int = _bh_well.find(manager.eaten_by(n))
 		var shot: int = manager.eaten_shot(n)
@@ -218,14 +220,17 @@ func _eat() -> void:
 		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
 		if manager.swallow(shot) and hit != null:
 			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
-			if ticked & (1 << row) == 0:
-				ticked |= 1 << row
-				_show_eat(row)
+			_show_eat(row)
 
 
 ## Its eat cue (`EAT_CUE`: a small inward spark and its soft suck) where row `row`'s hole ate: at most once
-## a step a hole, so a volley is one tick, not a stream (the cue's `every` holds it to a few a second).
+## a step a hole, whether a shot or a beam fed it, so a volley or a beam is one tick, not a stream (the
+## cue's `every` holds it to a few a second).
 func _show_eat(row: int) -> void:
+	var step: int = kit.projectiles.step_count()
+	if _bh_cued[row] == step:
+		return
+	_bh_cued[row] = step
 	var spell: CompiledSpell = kit.spell_of(_bh_tag[row])
 	if spell == null or kit.events == null:
 		return
@@ -234,10 +239,13 @@ func _show_eat(row: int) -> void:
 	kit.set_cue_tag(0)
 
 
-## What the beams that ended at each hole's core fed its well (H5) is its own now.
+## What the beams that ended at each hole's core fed its well (H5) is its own now, with its eat cue.
 func _take_feeds() -> void:
 	for i in _bh_well.size():
-		_bh_fed[i] += kit.projectiles.take_feed(_bh_well[i])
+		var fed: float = kit.projectiles.take_feed(_bh_well[i])
+		if fed > 0.0:
+			_bh_fed[i] += fed
+			_show_eat(i)
 
 
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once
@@ -369,6 +377,7 @@ func _drop(i: int) -> void:
 	_bh_open.remove_at(i)
 	_bh_well.remove_at(i)
 	_bh_fed.remove_at(i)
+	_bh_cued.remove_at(i)
 	# The last hole of a spell lets go of its hum, however it went (the first collapse does not).
 	if kit.events != null and not _bh_tag.has(tag):
 		kit.events.carrier_spell_ended.emit(actor, tag)
@@ -412,6 +421,7 @@ func clear() -> void:
 	_bh_open.resize(0)
 	_bh_well.resize(0)
 	_bh_fed.resize(0)
+	_bh_cued.resize(0)
 	_bh_ate = -1
 
 

@@ -59,7 +59,10 @@ a beam cast from in a hole leaves it). `ProjectilePlaces.well_cut` is `gate_cut`
 (`walks_batch`). A beam's tick that ends at a core feeds its well through the manager (`feed_well`), and
 the hole takes it into its collapse at its next step (`take_feed`): `SpellLimits.HOLE_BEAM_FEED`, a fifth
 of the beam's damage every `POOL_TICK` it stays, paid on its ticks (a beam ticks every `BEAM_TICK`, so a
-tick feeds 0.15 / 0.5 of that), so a hole fed by a beam and one fed by bolts grow alike.
+tick feeds 0.15 / 0.5 of that), so a hole fed by a beam and one fed by bolts grow alike. H5's "every `POOL_TICK` it stays" and H6's "each beam tick it took" were read as one rule, H5's
+(the orchestrator's answer on #1128, 2026-12-03; its tuning is BH7's playtest). A beam that feeds a hole
+plays its eat cue (`black_hole_eat`) as an eaten shot does, at most once a step a hole however many shots
+and beams fed it, and the cue's `every` holds it to a few a second.
 
 ## Its traits, and what every card does on it
 

@@ -46,9 +46,9 @@ extends Carrier
 ## whose slot ended, or holds another shot, collapses at its next step; one ended quietly (a revoked
 ## build, its caster gone, `clear`) is dropped with no collapse.
 
-## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
 ## The cue a hole plays where it swallows shots (`content/cues/black_hole_eat.tres`).
 const EAT_CUE: StringName = &"black_hole_eat"
+## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
 const WALL_GAP: float = 2.0
 
 var _bh_slot: PackedInt32Array = PackedInt32Array()
@@ -206,7 +206,9 @@ func _eat() -> void:
 		return
 	_bh_ate = manager.step_count()
 	var found: int = manager.wells_eaten()
-	var ticked: Dictionary = {}
+	if found == 0:
+		return
+	var ticked: int = 0
 	for n in found:
 		var row: int = _bh_well.find(manager.eaten_by(n))
 		var shot: int = manager.eaten_shot(n)
@@ -215,8 +217,8 @@ func _eat() -> void:
 		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
 		if manager.swallow(shot) and hit != null:
 			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
-			if not ticked.has(row):
-				ticked[row] = true
+			if ticked & (1 << row) == 0:
+				ticked |= 1 << row
 				_show_eat(row)
 
 

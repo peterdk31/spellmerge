@@ -30,6 +30,16 @@ const FABLED: int = 4
 const TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 ## Each tier's name in words, as the HUD shows it.
 const NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Very rare", "Fabled"]
+## Each tier's colours (shadow, base, light; three a tier) from the palette (docs/STYLE.md), never a
+## player's: common Bone, uncommon Arc, rare Ice, very rare Void, fabled Spark. For the views only
+## (Feel's looks, the HUD's hint); nothing in the game reads them.
+const RAMPS: PackedColorArray = [
+	Color("a39fb8"), Color("d4d0e0"), Color("f4f1ea"),
+	Color("3f6b10"), Color("b4e82a"), Color("eeffa6"),
+	Color("1f7080"), Color("4fd6dc"), Color("c4f6f2"),
+	Color("4a1450"), Color("a0309a"), Color("e08ad8"),
+	Color("b8801f"), Color("f2c230"), Color("fff3a6"),
+]
 ## A card's `rarity` left unset: its tier comes from its complexity.
 const UNSET: int = -1
 ## A card's tier by complexity (index: its complexity, clamped to the table), when its rarity is unset.
@@ -82,6 +92,11 @@ static func best(tiers: PackedInt32Array) -> int:
 	for tier: int in tiers:
 		found = maxi(found, clamp_tier(tier))
 	return found
+
+
+## `tier`'s base colour (RAMPS).
+static func colour_of(tier: int) -> Color:
+	return RAMPS[clamp_tier(tier) * 3 + 1]
 
 
 ## `tier`'s name in words ("Very rare").

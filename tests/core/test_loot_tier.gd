@@ -117,3 +117,4 @@ func test_an_offer_takes_its_best_choice() -> void:
 	check_equal(offer.tier(_registry(), _spells()), LootTier.VERY_RARE, "its best choice's")
 	offer.add(ItemKinds.CARD, &"penta", 1)
 	check_equal(offer.tier(_registry(), _spells()), LootTier.FABLED, "a chest holding a fabled thing is fabled")
+

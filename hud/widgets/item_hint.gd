@@ -4,7 +4,8 @@ extends Control
 ## button's glyph (A; F or Enter on the keyboard) with "Take" and the item's name, and a small tooltip under it: for
 ## a staff its numbers (slots, cooldown, mana) and its row of cards, for a card its name alone. When
 ## a take is refused (`item_refused`: no room in its bag) it shakes and goes red for a moment; it
-## names no bag (owner, 2026-11-13: the player sees what the item is).
+## names no bag (owner, 2026-11-13: the player sees what the item is). Its edge is in the item's tier
+## colour from uncommon up (the view's `tier`, `LootTier.colour_of`; docs/milestones/run-loop.md, RL1).
 ##
 ## Display only: it reads no input (the HUD's panels send A as `item_take_requested`) and sends
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
@@ -64,6 +65,8 @@ var _icons: Array[Texture2D] = []
 var _note: bool = false
 ## Seconds of the refused shake left.
 var _shake_left: float = 0.0
+## The edge it is drawn with now (`edge_of` its view).
+var _edge: Color = EDGE
 ## Where its owner put it, before the shake.
 var _placed: Vector2 = Vector2.ZERO
 
@@ -100,6 +103,7 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB) ->
 		_glyph.visible = true
 		_glyph.show_action(player, ACTION)
 	_title = String(view.get("name", "")) if verb == "" else "%s %s" % [verb, String(view.get("name", ""))]
+	_edge = edge_of(view)
 	if view.has("price"):
 		_title += " (%d)" % int(view["price"])
 	_line = tooltip_line(view)
@@ -109,6 +113,12 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB) ->
 			_icons.append(_spells.component_icon_for(StringName(id), ICON))
 	_lay_out()
 	queue_redraw()
+
+
+## The edge a hint for `view` is drawn with: its tier's colour from uncommon up (`LootTier`), else EDGE.
+static func edge_of(view: Dictionary) -> Color:
+	var tier: int = int(view.get("tier", LootTier.COMMON))
+	return LootTier.colour_of(tier) if tier > LootTier.COMMON else EDGE
 
 
 ## Show `words` alone for `player` (no button: A does nothing for it), as item NOTE.
@@ -222,7 +232,7 @@ func _draw() -> void:
 		return
 	var refused: bool = _shake_left > 0.0
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
-	draw_rect(Rect2(Vector2.ZERO, size), REFUSED if refused else EDGE, false, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), REFUSED if refused else _edge, false, 1.0)
 	var font: Font = _font()
 	var glyph_width: float = _glyph_width()
 	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0

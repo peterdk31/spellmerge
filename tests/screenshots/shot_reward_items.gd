@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the reward items and a shop's reroll sign (the owner's ask of 2026-11-19), in the
 ## hub, told to the view as the Rewards area tells them: four players' reward items lying in a row
-## under the middle of a room, each in its player's colours, P1 standing at its own with its hint
+## under the middle of a room, each in its player's colours and a tier (P1's common up to P4's very rare;
+## RL1), P1 standing at its own with its hint
 ## "Open reward" (reward_items); a shop's shelf of three items with its reroll sign under it, P1 at
 ## the sign with its hint "Reroll shelf (3)" (shop_sign), then the sign after two rerolls, its price
 ## risen to 8 (shop_sign_risen).
@@ -31,12 +32,12 @@ func take() -> void:
 	# Four reward items in a row, as Flow lays their spots; P1's under its feet.
 	var row: Array[Vector2] = [Vector2(-36, 32), Vector2(-12, 32), Vector2(12, 32), Vector2(36, 32)]
 	for seat in 4:
-		events.reward_item_changed.emit(seat, 100 + seat, feet + row[seat] - row[0] + Vector2(0, 2), true)
+		events.reward_item_changed.emit(seat, 100 + seat, feet + row[seat] - row[0] + Vector2(0, 2), true, seat)
 	events.reward_near_changed.emit(0, 100, feet + Vector2(0, 2))
 	await settle(30)
 	await shot("reward_items")
 	for seat in 4:
-		events.reward_item_changed.emit(seat, 100 + seat, Vector2.ZERO, false)
+		events.reward_item_changed.emit(seat, 100 + seat, Vector2.ZERO, false, seat)
 	events.reward_near_changed.emit(0, -1, Vector2.ZERO)
 	await settle(20)
 	# A shop's shelf of three and its sign under it, P1 at the sign.

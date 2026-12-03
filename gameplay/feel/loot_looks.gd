@@ -15,8 +15,8 @@ extends RefCounted
 ## | label, marker, map icon | - | label | all three | all, the marker pulsing | all, on every view |
 ## | flash / shake | - | - | - | a flash | a flash and a small shake |
 ##
-## The tier colours are the palette's (docs/STYLE.md), never a player's: common Bone, uncommon Arc,
-## rare Ice, very rare Void, fabled Spark, whose outline cycles through the spell hues (Fire, Spark,
+## The tier colours are the palette's (docs/STYLE.md; `LootTier.RAMPS`), never a player's: common
+## Bone, uncommon Arc, rare Ice, very rare Void, fabled Spark, whose outline cycles through the spell hues (Fire, Spark,
 ## Arc, Ice, Void) a whole step at a time, each held HUE_SECONDS (at least 3 frames: docs/STYLE.md,
 ## "Smooth"). Static only; it keeps nothing. View only: nothing in the game reads it.
 
@@ -26,14 +26,8 @@ const RARE: int = 2
 const VERY_RARE: int = 3
 const FABLED: int = 4
 
-## Each tier's ramp (shadow, base, light; three a tier), from the palette.
-const RAMPS: PackedColorArray = [
-	Color("a39fb8"), Color("d4d0e0"), Color("f4f1ea"),
-	Color("3f6b10"), Color("b4e82a"), Color("eeffa6"),
-	Color("1f7080"), Color("4fd6dc"), Color("c4f6f2"),
-	Color("4a1450"), Color("a0309a"), Color("e08ad8"),
-	Color("b8801f"), Color("f2c230"), Color("fff3a6"),
-]
+## Each tier's ramp (shadow, base, light; three a tier), from the palette: `LootTier.RAMPS`.
+const RAMPS: PackedColorArray = LootTier.RAMPS
 ## The spell hues the fabled outline cycles through, each a ramp as above (Fire, Spark, Arc, Ice, Void).
 const FABLED_HUES: PackedColorArray = [
 	Color("8f2d2a"), Color("e0592f"), Color("ffa23c"),

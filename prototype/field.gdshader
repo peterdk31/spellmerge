@@ -38,6 +38,8 @@ ivec2 level_at(vec2 w, vec4 m) {
 		if (mode == 0) {
 			level = pattern ? 1 : 0;
 			if (m.b * 255.0 < 6.0) { level = max(level, 1); }
+		} else if (mode == 2 && pattern) {
+			level = 1;
 		} else {
 			if (m.b * 255.0 < 4.0) { level = 1; }
 		}
@@ -50,7 +52,7 @@ ivec2 level_at(vec2 w, vec4 m) {
 		if (f >= 0.0 && f < 3.0) { level = 4; }
 		else if (f >= 3.0 && f < 14.0) { level = max(level, 3); }
 		else if (f >= 14.0 && f < 70.0 && ring_level == 3) { level = max(level, 2); }
-		else if (f >= 70.0 && ring_level == 3) { level = (mode == 0 && pattern) ? 1 : 0; }
+		else if (f >= 70.0 && ring_level == 3) { level = (mode != 1 && pattern) ? 1 : 0; }
 	}
 	for (int i = 0; i < 16; i++) {
 		if (i >= trail_count) { break; }
@@ -101,7 +103,7 @@ void fragment() {
 		ivec2 ls = level_at(w, m);
 		if (ls.x == 0) { discard; }
 		COLOR = vec4(colour_of(ls.x, ls.y, int(round(m.g * 255.0 / 60.0))), 1.0);
-	} else if (mode == 1) {
+	} else if (mode >= 1) {
 		// a neighbouring excited mote may spill onto this pixel, one step dimmer
 		vec2 dirs[4] = vec2[](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
 		bool hit = false;
@@ -109,7 +111,7 @@ void fragment() {
 		for (int k = 0; k < 4; k++) {
 			vec2 q = UV - dirs[k] * px;
 			vec4 n = texture(mask, q);
-			if (n.a >= 0.5 && !hit) {
+			if (n.a >= 0.5 && n.r > 0.9 && !hit) {
 				int dir = (int(n.b * 255.0) + int(t * 6.0)) % 4;
 				if (dir == k) {
 					ivec2 ls = level_at(q * room_size, n);

@@ -137,6 +137,12 @@ func _build_v10() -> void:
 	# The comparison (the owner, 2026-12-03): `-- small motes` draws the mote field in place of the runes.
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_mode = args[1] if args.size() > 1 else "runes"
+	if _mode == "hybrid":
+		_ground.texture = _tex("ground_black.png")
+		_field.texture = _tex("hybrid_mask.png")
+		_mat.set_shader_parameter("mask", _field.texture)
+		_mat.set_shader_parameter("mode", 2)
+		_mat.set_shader_parameter("t", 0.4)
 	if _mode == "motes":
 		_ground.texture = _tex("ground_black.png")
 		_field.texture = _tex("mote_mask.png")

@@ -108,6 +108,15 @@ for cy in range(0, H, 6):
                 mc += 1
 print('motes', mc)
 Image.fromarray(motes).save(f'{OUT}/mote_mask.png')
+# ---- the hybrid (the owner's pick, 2026-12-03): the motes, plus the places' rune rings (pattern runes)
+hybrid = motes.copy()
+pat = mask[:, :, 0] == 200
+ys, xs = np.nonzero(pat)
+for y, x in zip(ys, xs):
+    hybrid[max(0, y - 1):y + 2, max(0, x - 1):x + 2] = 0
+hybrid[pat] = mask[pat]
+Image.fromarray(hybrid).save(f'{OUT}/hybrid_mask.png')
+print('hybrid pattern px', int(pat.sum()))
 Image.fromarray(mask).save(f'{OUT}/rune_mask.png')
 
 # ---- the Runekeeper (2x): a bent old staff, carved runes, a rune disc on its crook

@@ -12,3 +12,4 @@ proto/hub_awakening/; proto_hub_awakening.gd has the shared staging, proto_hub_v
 
 The comparison (2026-12-03): `-- small runes` or `-- small motes` (proto_hub_v10.gd, proto_spell_runes.gd)
 draws the rune field or the mote field (ground_black.png, mote_mask.png; field.gdshader mode 1).
+The hybrid (the owner's pick, 2026-12-03): `-- small hybrid` (hybrid_mask.png: the motes and the places' rune rings; field.gdshader mode 2). The awakening_* shots are the hybrid.

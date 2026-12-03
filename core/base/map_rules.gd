@@ -70,7 +70,7 @@ const SECRET_WAYS: int = 3
 ## its rolled staff (`elite_staff`) in front of its own cards. Needed when a room may hold elites.
 @export var elite_cards: Array[StringName] = []
 ## The roll tier (`content/staff_rolls/<id>.tres`, `StaffRollRules`) each elite's staff is rolled by as
-## its room is filled (docs/milestones/run-loop.md, RL5b): it fights with it, its elite card on it, and
+## its room is filled (the run's first biome's, as its pace and budget are) (docs/milestones/run-loop.md, RL5b): it fights with it, its elite card on it, and
 ## drops it. Empty or a tier there is none of: elites get no staff.
 @export var elite_staff: StringName = &"elite"
 

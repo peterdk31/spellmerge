@@ -238,7 +238,16 @@ func test_the_same_seed_gives_the_same_staffs_and_a_snapshot_keeps_them() -> voi
 		_chest(room + 1)
 		_open_shop(50 + room)
 	check_equal([_chest_staffs(), _shop_staffs()], first, "the same seed: the same staffs")
+	# One more chest and shop past the snapshot, as an uninterrupted run rolls them.
+	_chest(9)
+	_open_shop(58)
+	var going_on: Array = [_chest_staffs(), _shop_staffs()]
 	_rewards.altars.clear()
 	_rewards._offers.clear()
+	_rewards._staff_rolls.fill(0)
+	_rewards.altars._staff_rolls = 0
 	check_equal(snapshot.restore({"rewards": _rewards}), PackedStringArray(), "restored")
 	check_equal([_chest_staffs(), _shop_staffs()], first, "through a snapshot")
+	_chest(9)
+	_open_shop(58)
+	check_equal([_chest_staffs(), _shop_staffs()], going_on, "the staff counts restored: the next ones the same")

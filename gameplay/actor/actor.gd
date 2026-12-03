@@ -241,8 +241,10 @@ var room_level: float = 1.0
 ## more health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
 var elite_card: StringName = &""
 ## An elite's rolled staff (docs/milestones/run-loop.md, RL5b; null: none), its elite card on it: set by
-## Flow before the actor is added, from what Run rolled as the room was filled. It is held on the hand
-## after its own staffs (`elite_hand`), a stack of its inventory like any staff it holds, so its AI
+## Flow before the actor is added, from what Run rolled as the room was filled: what its Caster and
+## Inventory are made with (a body made again from a snapshot is made with it again, its Inventory
+## restored as saved). It is held on the hand after its own staffs, or on its last hand when its own fill
+## every hand (`elite_hand`), a stack of its inventory like any staff it holds, so its AI
 ## plays it as any; it is dropped as the elite dies (the Rewards area, `Inventory.rolled_staffs`).
 var elite_staff: ItemStack = null
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set

@@ -820,8 +820,8 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		lay_coin(spot)
 
 
-## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b) drop where it
-## fell as it held them, its cards and sigils on them (`Inventory.drop_staff`, `item_drop_requested`,
+## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b; or one it took
+## while possessed) drop where it fell as it held them, its cards and sigils on them (`Inventory.drop_staff`, `item_drop_requested`,
 ## laid by Items): shared, first come. A boss's staffs never drop.
 func _drop_rolled_staffs(body: Actor) -> void:
 	if body.data != null and body.data.boss:

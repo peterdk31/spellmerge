@@ -81,7 +81,9 @@ func begin_run() -> void:
 ## The staff of an elite of room `room` whose card is `card` (docs/milestones/run-loop.md, RL5b), as
 ## plain values (`StaffRow`): rolled by `rules` with the run's chance under ELITE_STAFF_PURPOSE, keyed
 ## by the room, the `filled`th elite filled this run; its elite card in front of the cards rolled on it
-## (cut to its slots), so it fights with what it will drop. Empty when nothing rolls.
+## (cut to its slots), so it fights with what it will drop. The count runs over the whole map in room
+## order, so an elite more in an earlier room gives the later ones other staffs (the same on every
+## machine). Empty for rules that roll nothing (no heads).
 static func elite_staff_row(rules: StaffRollRules, card: StringName, sim: Sim, room: int, filled: int) -> Array:
 	var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, ELITE_STAFF_PURPOSE, room, filled))
 	if stack == null:

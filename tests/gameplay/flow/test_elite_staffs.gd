@@ -178,6 +178,9 @@ func test_an_elite_fights_with_its_rolled_staff_and_lays_it_with_its_cards_and_s
 			check_equal(body.caster.slot_count(0), plain.staffs[0].staff.slots, "its own staff takes no card more now")
 			check_equal(body.caster.cards_of(0), plain.staffs[0].cards, "and keeps its own cards")
 	var snapshot: Snapshot = null
+	# The elites standing, saved: after they die and the save is restored they hold their staffs again.
+	var living: Snapshot = Snapshot.take(tick.state_areas(), root)
+	check_equal(living.problems, PackedStringArray(), "the living elites: nothing it cannot save")
 	for body: Actor in stood:
 		EventBus.of(root).emit_signal("enemy_died", 0, body, body.position, -1)
 	_ticks(2)
@@ -200,6 +203,23 @@ func test_an_elite_fights_with_its_rolled_staff_and_lays_it_with_its_cards_and_s
 	check_equal(after, before, "a dropped elite staff keeps its numbers, cards and sigils through a snapshot")
 	var back: Array[GroundItem] = _staffs_lying()
 	check(not back.is_empty() and back[0].stack.rolled != null, "rolled again after the restore")
+	check_equal(living.restore(tick.state_areas(), root), PackedStringArray(), "the living elites restored")
+	_ticks(1)
+	var again: int = 0
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body == null or body.room != EAST or not body.is_elite():
+			continue
+		var want: ItemStack = StaffRow.stack_of(staffs[0 if body.data.id == SPITTER else 1], registry)
+		var held: PackedInt32Array = body.inventory.rolled_staffs()
+		check(held.size() == 1 and body.inventory.staff(held[0]).rolled.same_as(want.rolled), "%s holds its rolled staff again" % body.data.id)
+		var hand: int = body.elite_hand()
+		if hand >= 0:
+			check_equal(body.caster.cards_of(hand), want.cards, "%s's Caster casts its cards again" % body.data.id)
+			check_equal(body.caster.slot_count(hand), want.rolled.slots, "with its slots")
+			check_equal(body.caster.sigils_of(hand), want.sigils, "and its sigils")
+		again += 1
+	check_equal(again, 2, "both elites stand again")
 
 
 func test_a_boss_s_staffs_never_drop() -> void:

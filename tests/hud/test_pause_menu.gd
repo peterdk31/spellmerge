@@ -2042,3 +2042,30 @@ func test_on_the_web_the_simulation_thread_takes_hold_after_a_reload() -> void:
 	_press(0, "Settings")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On"), "on and running: no note: %s" % _text_of("SimThread"))
 	tick.set(&"threaded", was)
+
+
+func test_a_simulation_thread_that_would_not_start_says_so() -> void:
+	var tick: Node = root.get_node(^"Tick")
+	var was_threaded: bool = bool(tick.get(&"threaded"))
+	var was_thread: TickThread = tick.get(&"thread") as TickThread
+	# A thread whose start was given up (the web's bounded start; here its stand-in, held).
+	var late := TickThread.new()
+	late.bounded = true
+	late.hold_start = true
+	check(not late.start(), "its start is given up")
+	tick.set(&"threaded", false)
+	tick.set(&"thread", late)
+	_settings()
+	_press(0, "SimThread")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (would not start)"), "saved on, the start given up: %s" % _text_of("SimThread"))
+	_press(0, "SimThread")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): Off"), "saved off: no note: %s" % _text_of("SimThread"))
+	tick.set(&"thread", was_thread)
+	tick.set(&"threaded", was_threaded)
+	late.release_start()
+	for i in 2000:
+		if not late.is_alive():
+			break
+		OS.delay_usec(1000)
+	late.end()
+	check(late.is_joined(), "the late thread ended and joined")

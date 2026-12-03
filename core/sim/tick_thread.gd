@@ -201,6 +201,16 @@ func is_late() -> bool:
 	return _late
 
 
+## True while the thread made by `start` is running (a late one too, once it starts): a test's.
+func is_alive() -> bool:
+	return _thread != null and _thread.is_alive()
+
+
+## True once the thread made by `start` has been joined (`end`), or none was made.
+func is_joined() -> bool:
+	return _thread == null
+
+
 ## The thread's id (`OS.get_thread_caller_id` as it reads it), or NO_THREAD before `start`: whose
 ## the steps' flags are while it runs them (`Tick.run`, perf plan T4-11d).
 func id() -> int:

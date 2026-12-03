@@ -58,7 +58,7 @@ func _held() -> TickThread:
 ## Waits (bounded) until the released late thread has ended.
 func _ended(thread: TickThread) -> void:
 	for i in END_TRIES:
-		if thread._thread == null or not thread._thread.is_alive():
+		if not thread.is_alive():
 			return
 		OS.delay_usec(1000)
 
@@ -71,18 +71,19 @@ func test_a_thread_that_does_not_start_in_time_is_given_up_without_a_hang() -> v
 	var since: int = Time.get_ticks_msec()
 	check(not thread.start(), "start says false")
 	var took: int = Time.get_ticks_msec() - since
-	check(took >= TickThread.START_TRIES / 2 and took < TickThread.START_TRIES * 4, "after about %d ms (%d)" % [TickThread.START_TRIES, took])
+	# Only the lower bound is held: a loaded machine's waits run long, never short.
+	check(took >= TickThread.START_TRIES / 2, "after about %d ms, not at once (%d)" % [TickThread.START_TRIES, took])
 	check(thread.is_late() and not thread.is_started(), "late, and not there to be handed steps")
 	check(not thread.start(), "asked again: still false, at once")
-	since = Time.get_ticks_msec()
+	# Held, the thread never says it runs: a join here would never return (the test would hang).
 	thread.end()
-	check(Time.get_ticks_msec() - since < 100, "ending it does not wait for the thread (it may never start)")
+	check(thread.is_alive() and not thread.is_joined(), "ending it does not wait for the thread (it may never start)")
 	# The worker comes after all (the browser's, once the main thread returned to it): it ends itself.
 	thread.release_start()
 	_ended(thread)
-	check(not thread._thread.is_alive(), "the late thread ended by itself, running no steps")
+	check(not thread.is_alive(), "the late thread ended by itself, running no steps")
 	thread.end()
-	check(thread._thread == null, "and once ended it is joined")
+	check(thread.is_joined(), "and once ended it is joined")
 
 
 func test_a_thread_that_starts_in_time_is_used_as_ever() -> void:

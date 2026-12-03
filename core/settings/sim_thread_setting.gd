@@ -31,7 +31,7 @@ static var _read: bool = false
 static var _on: bool = false
 
 
-## Whether this build may have the line and the thread at all: a desktop build with threads.
+## Whether this build may have the line and the thread at all: any build with threads (the web's too).
 static func shown() -> bool:
 	return TickThread.available()
 

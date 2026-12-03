@@ -58,11 +58,23 @@ var _frame: int = 0
 var _watching: bool = false
 var _detached_game: bool = false
 var _told: Array[String] = []
+## The frames each freed body was held in by a detached view (FREED_AFTER_CLOSE), by its node's id.
+var _freed_frames: Dictionary[int, int] = {}
+## The switch as the run had it (`--detached` runs the whole suite detached): put back after each
+## test, so the files after this one stay detached; the attached runs here are attached either way.
+var _run_on: bool = false
+
+
+func before_each() -> void:
+	super.before_each()
+	_run_on = DetachedViews.on
+	DetachedViews.on = false
 
 
 func after_each() -> void:
 	_stop_watching()
-	DetachedViews.on = false
+	# Before the fresh game: it is made as the run asks.
+	DetachedViews.on = _run_on
 	SimDoors.told = Callable()
 	await super.after_each()
 
@@ -71,6 +83,7 @@ func after_each() -> void:
 func _watch(detached: bool) -> void:
 	_now = {}
 	_attached = {}
+	_freed_frames = {}
 	_frame = 0
 	_detached_game = detached
 	DetachedViews.on = detached
@@ -95,7 +108,10 @@ func _on_frame() -> void:
 		if not _attached.has(view):
 			_attached[view] = _frame
 	var lines: PackedStringArray = ViewsNow.differences(root)
-	var freed: bool = not lines.is_empty() and ViewsNow.freed_after_close(root)
+	var freed_nodes: PackedInt64Array = ViewsNow.freed_after_close(root) if not lines.is_empty() else PackedInt64Array()
+	var freed: bool = not freed_nodes.is_empty()
+	for node_id in freed_nodes:
+		_freed_frames[node_id] = _freed_frames.get(node_id, 0) + 1
 	for line in lines:
 		var key: String = line.get_slice(": ", 0) + ": " + line.get_slice(": ", 1)
 		if freed and FREED_AFTER_CLOSE.has(key):
@@ -109,6 +125,12 @@ func _on_frame() -> void:
 func _hold_views(game: String) -> void:
 	check(_frame > 100, "%s: its frames were looked at (%d)" % [game, _frame])
 	check(_attached.is_empty(), "%s: every view stayed detached (found attached, by frame: %s)" % [game, _attached])
+	# A body freed after the close is gone from the views at the next close: one drawn frame, two
+	# where a frame ran no tick.
+	for node_id: int in _freed_frames:
+		check(_freed_frames[node_id] <= 2, "%s: a freed body is held by the detached views for %d frames (at most 2)" % [game, _freed_frames[node_id]])
+	if not _freed_frames.is_empty():
+		print("VIEWS NOW: %s: %d bodies freed after the close, held by the views for %s frames" % [game, _freed_frames.size(), _freed_frames.values()])
 	var keys: Array = _now.keys()
 	keys.sort()
 	for key: String in keys:

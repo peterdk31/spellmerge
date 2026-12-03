@@ -381,6 +381,12 @@ func births() -> int:
 	return _births
 
 
+## The open id `id`'s birth (its number among the ids opened since the run began, `births`), or 0
+## for an id not open.
+func birth_of(id: int) -> int:
+	return _birth[id] if is_open(id) else 0
+
+
 ## The open actor whose key is `key` (`key_of`), or NONE: closed since, or never.
 func id_of_key(key: int) -> int:
 	if key <= 0:

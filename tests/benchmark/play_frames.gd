@@ -25,8 +25,8 @@ const RunnerScript := preload("res://bench/play_frames_runner.gd")
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
-	root.add_child(RunnerScript.new())
 	if OS.get_cmdline_user_args().has(DetachedViews.ARGUMENT):
 		DetachedViews.on = true
 		DetachedViews.apply(root)
 		print("BENCH: the views detached (tests/support/detached_views.gd)")
+	root.add_child(RunnerScript.new())

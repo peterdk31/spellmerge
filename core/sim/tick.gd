@@ -448,13 +448,15 @@ func _hand_views() -> void:
 ## is written as its id opens, before the rest of its set-up), and the table's.
 func _hand_views_again(births: int) -> void:
 	var since: int = _profile_now()
+	# Every area's again, whole (the shots' view copied a second time): only in a close whose tree
+	# changes opened or closed an id.
 	for area in _handing:
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
 	var n: int = actors.open_ids(_ids)
 	_born_ids.resize(0)
 	for i in n:
-		if actors.key_of(_ids[i]) / ActorsScript.ACTORS > births:
+		if actors.birth_of(_ids[i]) > births:
 			_born_ids.append(_ids[i])
 	if actors.view != null and actors.view.detached and not _born_ids.is_empty():
 		Actor.write_views(actors, _born_ids, _born_ids.size())

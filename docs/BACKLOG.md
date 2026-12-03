@@ -179,6 +179,15 @@ Weak spots found in the architecture review of 2026-10-20 (docs/ARCHITECTURE.md)
 - **The discharge arc is a straight-segment zigzag (polish).** At the clip's 2x scale it reads as bracket-like corners; a thinner line with more corners, or a short flicker (two frames of a different jag), would look more like lightning.
 - **The Shield icon fails `test_svg_art` (found 2026-10-29).** `content/spells/modifiers/shield/icon.svg` uses `<path>` (only `<rect>` is allowed) and has gaps in its outline; redraw it with rects like the Blast icon.
 
+## The square view (owner, 2026-12-03)
+
+The floor stays square; depth comes from front faces, rims and shadows (docs/STYLE.md, "The view").
+
+- **More depth in the square view (a later art pass).**
+  - *What exists:* a body that walks stands on a cast shadow while spell light and "Shadows" are on (`gameplay/feel/body_shadows.gd`; smaller under a body in the air, `AirRules.shadow_share`). With them off, only a staff holder keeps one: the soft oval its staff's look draws under it (`gameplay/player/staff_look.gd`, `_draw_shadow`, the group `LightSpot.DRAWN_SHADOW`, kept on the floor during a jump by `gameplay/feel/leap_look.gd`). Staffs and items on the ground have a small one (`ground_items.gd`), coins a 5×1 strip (`coins.gd`).
+  - *What does not:* shots cast no shadow (no shadow in `core/projectiles/`), and bodies that hold no staff have none while "Shadows" is off.
+  - *The pass:* a game-drawn shadow under shots (cheap enough for thousands: one batch, or in the shot shaders) and anything else that floats; taller, clear wall faces; raised props redrawn with a visible front side, darker along their bottom edge.
+
 ## Ideas from the community
 
 - **Ring multicast (owner, 2026-10-30, idea). Done (2026-11-09)** as the Nova modifier: any carrier cast eight ways round its caster (docs/milestones/carrier-modifiers.md, Part 1).

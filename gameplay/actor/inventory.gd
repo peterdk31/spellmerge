@@ -194,10 +194,11 @@ func attach() -> void:
 	for stack: ItemStack in _hands:
 		if stack != null and not stack.sigils.is_empty():
 			_tell_sigils(stack.number)
-	# Its wards (run loop RL7b): told now, and again whenever Combat asks (a body registered, a snapshot).
+	# What its relics do (run loop RL7b, RL7c): told now, and again whenever Combat asks (a body
+	# registered, a snapshot).
 	if actor.events != null and not actor.events.relics_asked.is_connected(_on_relics_asked):
 		actor.events.relics_asked.connect(_on_relics_asked)
-	_tell_wards()
+	_tell_relics()
 
 
 func detach() -> void:
@@ -442,6 +443,39 @@ static func dev_relics(content_registry: Node) -> Array[StringName]:
 			if ItemKinds.is_content(ItemKinds.RELIC, content_registry.call(&"get_resource", folder, id) as Resource):
 				out.append(id)
 	return out
+
+
+## Every premade staff of `content_registry` (`ItemKinds.premade_of` the staff kind: content/items/
+## staffs, its folder's ids in its order) as the stack it is taken as (`StaffItem.stack`): what the
+## hub's cheat code gives besides every card and relic (hub awakening HA-C, `give_staffs`).
+static func dev_staffs(content_registry: Node) -> Array[ItemStack]:
+	var out: Array[ItemStack] = []
+	if content_registry == null:
+		return out
+	for folder: StringName in ItemKinds.premade_of(ItemKinds.STAFF):
+		for id: StringName in content_registry.call(&"get_ids", folder):
+			var resource := content_registry.call(&"get_resource", folder, id) as Resource
+			if ItemKinds.kind_of(resource) == ItemKinds.STAFF:
+				out.append(ItemKinds.stack_of(resource))
+	return out
+
+
+## Each staff of `stacks` it holds none like (`holds_staff_like`), into the staff bag (one the bag
+## has no room for is left out), so a second cheat code gives none twice.
+func give_staffs(stacks: Array[ItemStack]) -> void:
+	for stack: ItemStack in stacks:
+		if stack != null and not holds_staff_like(stack):
+			add(stack)
+
+
+## True when a staff it owns (on a hand or in the bag) is `stack`'s staff (and roll) holding the same cards. A
+## premade staff taken is a staff like any other (`StaffItem`), so this is how one is known again.
+func holds_staff_like(stack: ItemStack) -> bool:
+	for number in numbers():
+		var owned: ItemStack = _staff(number)
+		if owned != null and owned.id == stack.id and owned.rolled == stack.rolled and owned.cards == stack.cards:
+			return true
+	return false
 
 
 ## One of each relic of `ids` it holds none of, in the relics bag (one the bag has no room for is left
@@ -884,8 +918,8 @@ func sigils_of(number: int) -> Array[StringName]:
 
 
 ## The relics it holds (the relics bag's, as `RelicBase`), each copy (copies stack: the owner, 2026-12-03), in the bag's
-## order; one the registry does not have is left out. What its Caster compiles its staffs with (run loop
-## RL7a, `Caster.set_relics`).
+## order; one the registry does not have is left out. What its relics do is worked out from it
+## (`relic_effects`, RL7c).
 func relics() -> Array[RelicBase]:
 	var out: Array[RelicBase] = []
 	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.RELIC)):
@@ -896,21 +930,22 @@ func relics() -> Array[RelicBase]:
 	return out
 
 
-## The elements its relics ward (run loop RL7b, `RelicBase.ward_bits`: a bit an element).
-func wards() -> int:
-	return RelicBase.ward_bits(relics())
+## What its relics do (run loop RL7c, `RelicEffects`): worked out from the bag, each copy counted.
+func relic_effects() -> RelicEffects:
+	return RelicEffects.of(relics())
 
 
-## Tell its wards (`relics_changed`): Combat keeps them, the HUD shows them.
-func _tell_wards() -> void:
+## Tell what its relics do (`relics_changed`): Combat and the HUD each read their part. `effects`: the
+## summary already worked out (null: worked out here).
+func _tell_relics(effects: RelicEffects = null) -> void:
 	if actor != null and actor.id >= 0 and actor.events != null:
-		actor.events.relics_changed.emit(actor.id, wards())
+		actor.events.relics_changed.emit(actor.id, effects if effects != null else relic_effects())
 
 
-## Combat asks for the wards of `asked` (-1: every actor's).
+## Combat asks for the relics' effects of `asked` (-1: every actor's).
 func _on_relics_asked(asked: int) -> void:
 	if actor != null and (asked < 0 or asked == actor.id):
-		_tell_wards()
+		_tell_relics()
 
 
 ## Its Caster's hand holding staff `number` casts by that staff's sigils now.
@@ -1343,15 +1378,18 @@ func _say_recharge_since(bag: StringName, id: StringName, was: Vector2) -> void:
 func _say_bag(bag: StringName) -> void:
 	_edited = _edited or _started
 	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
-		# The relics shape its spells (run loop RL7a): its Caster builds its staffs with them at once, and
-		# every staff's plan (a builder's view: grafts, and the wards that strike its warning signs, RL7b)
-		# is told again.
+		# What its relics do, worked out once (RL7c, `RelicEffects`): its own body's Caster is handed it and
+		# builds its staffs with their grafts and changes at once (RL7a); the other areas hear it in the
+		# one event (`relics_changed`: Combat its wards and passes, the HUD its signs); then every staff's
+		# plan (a builder's view: grafts, and the wards that strike its warning signs, RL7b) is told again.
+		# (A re-tell asked after a snapshot, `relics_asked`, reaches the event only: the Caster reads the
+		# bag in its own `rebuild_derived`, and its compiled staffs are Spells' state.)
+		var effects: RelicEffects = relic_effects()
 		if actor != null and actor.caster != null:
-			actor.caster.set_relics(relics())
+			actor.caster.set_relic_effects(effects)
+		_tell_relics(effects)
 		for number: int in numbers():
 			_signals.staff_changed.emit(number)
-		# Its wards (RL7b) to Combat and the HUD.
-		_tell_wards()
 	_signals.bag_changed.emit(bag)
 
 

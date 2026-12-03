@@ -75,7 +75,7 @@ func _step_zaps(delta: float) -> void:
 			_drop_zaps(slot)
 			continue
 		var at: Vector2 = projectiles.get_position_of(slot)
-		var near: int = projectiles.targets_near(at, spell.zap_reach, Runtime.HITS, rt._team(SpellTag.caster_of(tag)), _zap_near, _zap_centres, _zap_radii)
+		var near: int = projectiles.targets_near(at, spell.zap_reach, projectiles.hits_of(SpellTag.caster_of(tag)), rt._team(SpellTag.caster_of(tag)), _zap_near, _zap_centres, _zap_radii)
 		# Only a shot with zaps waiting has any to make (a call for none cost a look 4 us).
 		if _rec_due_count[slot] > 0:
 			_zaps_due(slot, spell, near)

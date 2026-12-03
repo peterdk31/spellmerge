@@ -1,12 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the bots' hub errand (bench/bots/bot_hub.gd; the owner, 2026-11-20, after #886: the
-## bots' runs start in the hub, where each takes a staff from the rack as a player would): two bots
-## started in the hub (the hub recorded, as the runners start it) draw their builds there, the mender
-## walks to the rack's Firebolt and takes it with A, both walk onto the teleporter stone and P1
-## starts the run with A, and the run's wizards carry the builds in (the rack staff on the mender's
-## LB, its cards as they lay). The same replay seed plays the same errand, tick for tick. A bot with
-## no build only walks to the stone. A bot picks the starter build its errand names at the Armory
-## (run loop RL9b), else the run takes the default.
+## bots' runs start in the hub, where each sets up its build as a player would): two bots started in
+## the hub (the hub recorded, as the runners start it) draw their builds there; the mender asks for
+## its premade Firebolt with the cheat code (the hub shows no premade staff since hub awakening HA-C,
+## the owner's answer 5) and puts it on its LB; both walk onto the
+## stone and P1 starts the run with A, and the run's wizards hold the Armory's default starter build
+## (run loop RL8: never the hub's staffs). No staff lies in the hub to be taken. The same replay seed plays
+## the same errand, tick for tick. A bot with no build only walks to the stone. A bot picks the starter
+## build its errand names at the Armory (run loop RL9b), else the run takes the default.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
@@ -51,8 +52,10 @@ func after_each() -> void:
 
 
 ## What a hub errand of `teams` (each bot's team for its build: 0 none) came to: the frame the run
-## started on (-1: never), whether the mender held its rack staff while still in the hub, and each
-## bot's build name and whether its wizard holds the build as the run starts.
+## started on (-1: never), whether the mender held its premade staff on a hand while still in the hub,
+## whether a staff ever lay on the hub's ground, and each bot's build name, whether its wizard holds
+## the build as the run starts, whether it holds the default starter build, how many staffs it holds
+## and where it stands.
 func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = HUB_FRAMES) -> Dictionary:
 	for index in teams.size():
 		var bot := BotScript.new()
@@ -61,9 +64,8 @@ func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = H
 			_bots.append(bot)
 	check_equal(_bots.size(), teams.size(), "every bot joined")
 	root.get_node("Frames").call("record", &"hub_requested", 0, REPLAY_SEED)
-	var out: Dictionary = {"started": -1, "rack_in_hub": false, "taken_from_ground": false}
-	var rack: StaffItem = BuildsScript.RACK_STAFF
-	var lay_count: int = -1
+	var out: Dictionary = {"started": -1, "premade_in_hub": false, "staff_lay": false}
+	var wanted: StaffItem = BuildsScript.MENDER_STAFF
 	for frame in frames:
 		await physics_frame
 		if _flow.get(&"mode") == _flow.get(&"MODE_RUN") and _flow.get(&"world") != null and _flow.call("get_wizard", 0) != null:
@@ -71,20 +73,17 @@ func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = H
 			break
 		if _flow.get(&"mode") != _flow.get(&"MODE_HUB"):
 			continue
-		var lying: int = 0
 		for row: GroundItem in _items.call("lying"):
-			if HubScript.is_rack_staff(row.stack, rack):
-				lying += 1
-		if lay_count > 0 and lying == 0:
-			out["taken_from_ground"] = true
-		lay_count = lying
-		if teams.size() > BuildsScript.MEND_SEAT and HubScript.holds_rack_staff(_flow.call("get_wizard", BuildsScript.MEND_SEAT) as Actor, rack):
-			out["rack_in_hub"] = true
+			if row.stack.kind == ItemKinds.STAFF:
+				out["staff_lay"] = true
+		if teams.size() > BuildsScript.MEND_SEAT and HubScript.holds_premade(_flow.call("get_wizard", BuildsScript.MEND_SEAT) as Actor, wanted):
+			out["premade_in_hub"] = true
 	await physics_frame
 	for bot in _bots:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		out["build %d" % bot.player] = bot.build.get("name", "")
 		out["holds %d" % bot.player] = bot.holds_build(wizard)
+		out["staffs %d" % bot.player] = wizard.inventory.numbers().size() if wizard != null else -1
 		out["starter %d" % bot.player] = bot.holds_starter(wizard)
 		for starter: StarterBuild in StarterBuild.all_of(root.get_node("Registry")):
 			if bot.holds_starter(wizard, starter.id):
@@ -94,11 +93,11 @@ func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = H
 	return out
 
 
-func test_the_mender_takes_its_rack_staff_in_the_hub_and_the_run_takes_the_starter_build() -> void:
+func test_the_mender_asks_for_its_premade_staff_in_the_hub_and_the_run_takes_the_starter_build() -> void:
 	var got: Dictionary = await _play_hub([2, 2] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the hub's stone")
-	check(bool(got["rack_in_hub"]), "the mender held the rack's staff in the hub")
-	check(bool(got["taken_from_ground"]), "taken off the ground (with A, as a player takes it), not given")
+	check(not bool(got["staff_lay"]), "no staff lay in the hub: none was taken from a rack")
+	check(bool(got["premade_in_hub"]), "the mender held its premade staff on a hand in the hub")
 	check_equal(got["build 1"], "mender", "P2 drew the mender's build")
 	# The run takes each seat's Armory build (run loop RL8), never the hub's staffs: the default.
 	check(bool(got["starter 0"]), "P1 went into the run with the default starter build")
@@ -106,7 +105,7 @@ func test_the_mender_takes_its_rack_staff_in_the_hub_and_the_run_takes_the_start
 	var mender := _flow.call("get_wizard", 1) as Actor
 	if mender == null:
 		return
-	check(not HubScript.holds_rack_staff(mender, BuildsScript.RACK_STAFF), "the rack staff stayed in the hub")
+	check(not HubScript.holds_premade(mender, BuildsScript.MENDER_STAFF), "the premade staff stayed in the hub")
 
 
 ## Run loop RL9b: a bot seat picks at the Armory the build its hub errand names (walking to that
@@ -132,10 +131,10 @@ func test_the_same_replay_seed_plays_the_same_errand() -> void:
 func test_a_bot_with_no_build_only_walks_to_the_stone() -> void:
 	var got: Dictionary = await _play_hub([0, 0] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the stone")
-	check(not bool(got["taken_from_ground"]), "no bot took the rack's staff")
 	check_equal(got["build 1"], "", "and P2 drew no build")
+	check_equal(got["staffs 1"], BuildsScript.START_HANDS, "P2 holds only its start staffs: it entered no code")
 	var wizard := _flow.call("get_wizard", 1) as Actor
-	check(wizard != null and not HubScript.holds_rack_staff(wizard, BuildsScript.RACK_STAFF), "P2 holds no rack staff")
+	check(wizard != null and not HubScript.holds_premade(wizard, BuildsScript.MENDER_STAFF), "P2 holds no premade staff")
 
 
 func test_the_seats_stand_apart_on_the_stone() -> void:
@@ -149,22 +148,22 @@ func test_the_seats_stand_apart_on_the_stone() -> void:
 		spots.append(spot)
 
 
-func test_only_the_firebolt_is_the_menders_rack_staff() -> void:
-	var rack: StaffItem = BuildsScript.RACK_STAFF
-	check(HubScript.is_rack_staff(rack.stack(), rack), "the Firebolt is")
+func test_only_the_firebolt_is_the_menders_premade_staff() -> void:
+	var wanted: StaffItem = BuildsScript.MENDER_STAFF
+	check(HubScript.is_premade(wanted.stack(), wanted), "the Firebolt is")
 	var wild: StaffItem = load("res://content/items/staffs/wild_star/wild_star.tres") as StaffItem
-	check(not HubScript.is_rack_staff(wild.stack(), rack), "the Wild star is not")
-	var same_staff_other_cards: ItemStack = ItemStack.of_staff(rack.staff, [&"bolt"] as Array[StringName])
-	check(not HubScript.is_rack_staff(same_staff_other_cards, rack), "its staff with other cards is not")
+	check(not HubScript.is_premade(wild.stack(), wanted), "the Wild star is not")
+	var same_staff_other_cards: ItemStack = ItemStack.of_staff(wanted.staff, [&"bolt"] as Array[StringName])
+	check(not HubScript.is_premade(same_staff_other_cards, wanted), "its staff with other cards is not")
 	var sentry: StaffItem = load("res://content/items/staffs/patient_sentry/patient_sentry.tres") as StaffItem
-	check(not HubScript.is_rack_staff(sentry.stack(), rack), "another premade staff is not")
+	check(not HubScript.is_premade(sentry.stack(), wanted), "another premade staff is not")
 
 
 ## Regression (the review of 2026-11-20): the stone lights once every wizard is in its area, so a bot
 ## still walking to its corner departs with the party; its errand is done all the same, never begun
 ## again in a later hub.
 func test_leaving_the_hub_from_any_stage_ends_the_errand() -> void:
-	for stage: HubScript.Stage in [HubScript.Stage.ARMORY, HubScript.Stage.RACK, HubScript.Stage.BUILD, HubScript.Stage.STONE, HubScript.Stage.WAIT]:
+	for stage: HubScript.Stage in [HubScript.Stage.ARMORY, HubScript.Stage.CODE, HubScript.Stage.BUILD, HubScript.Stage.STONE, HubScript.Stage.WAIT]:
 		var errand := HubScript.new()
 		errand.stage = stage
 		errand.left_hub()

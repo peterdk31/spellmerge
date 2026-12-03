@@ -92,6 +92,22 @@ static func all_of(run_changes: Array[StatChange] = [], relics: Array[Resource] 
 	return out
 
 
+## `stat` for one player whose relics do `effects` (`RelicEffects`, run loop RL7c: their stat changes,
+## each copy, in the bag's order): `value_of`, the relics' changes after the run's (null: none).
+static func value_with(stat: StringName, run_changes: Array[StatChange], effects: RelicEffects) -> float:
+	if effects == null or effects.stat_changes.is_empty():
+		return value_of(stat, run_changes)
+	return value_of(stat, run_changes + effects.stat_changes)
+
+
+## Every row's value for one player whose relics do `effects` (`value_with`), by name.
+static func all_with(run_changes: Array[StatChange], effects: RelicEffects) -> Dictionary:
+	var out: Dictionary = {}
+	for stat: StringName in names():
+		out[stat] = value_with(stat, run_changes, effects)
+	return out
+
+
 ## `stat` for one player as a whole number (`value_of`, rounded).
 static func whole_of(stat: StringName, run_changes: Array[StatChange] = [], relics: Array[Resource] = []) -> int:
 	return roundi(value_of(stat, run_changes, relics))

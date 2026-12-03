@@ -851,7 +851,8 @@ func relics_of(actor: int) -> Array[RelicBase]:
 ## (the radial builder shows what a card would change before it is put in). With `relics` (its holder's,
 ## `relics_of`; run loop RL7a) the staff is compiled with them: each tree row lists the cards they grafted
 ## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
-## `staff` is.
+## `staff` is; `wards` are their ward bits (`RelicBase.ward_bits`) and `passes` their pass bits
+## (RL7c, `RelicEffects.passes`: a self ward strikes every warning sign).
 func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
 	return _job_views.staff_view(cards, staff, levels, relics)
 

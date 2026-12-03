@@ -164,7 +164,7 @@ func test_is_content_goes_by_the_rows_class() -> void:
 
 
 ## Items I6: every premade folder a row names is there, and the registry finds premade items of
-## that kind in it, each a stack of the kind (the hub's rack among them).
+## that kind in it, each a stack of the kind (the cheat code's premade staffs among them).
 func test_every_premade_folder_holds_items_of_its_kind() -> void:
 	var registry: Node = root.get_node("Registry")
 	for kind: StringName in ItemKinds.kinds():

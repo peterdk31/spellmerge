@@ -285,6 +285,9 @@ var _status_power: PackedFloat32Array = PackedFloat32Array()
 # Burn's own: the fraction of a point not yet dealt, and who set it. Chill's: its stacks.
 var _burn_carry: PackedFloat32Array = PackedFloat32Array()
 var _burn_by: PackedInt32Array = PackedInt32Array()
+## Who put each row's static charge on (run loop RL7c): its discharge passes through what that
+## caster's spells pass through (`_discharge`).
+var _static_by: PackedInt32Array = PackedInt32Array()
 var _chill_stacks: PackedInt32Array = PackedInt32Array()
 ## REACTING_STATUSES as ST_* (`_status_bits`). Not state: made from the constants.
 var _reacting_at: PackedInt32Array = _reacting_indices()
@@ -396,6 +399,8 @@ func _init() -> void:
 	_max_health.resize(ACTORS)
 	_contact_damage.resize(ACTORS)
 	_burn_by.resize(ACTORS)
+	_static_by.resize(ACTORS)
+	_static_by.fill(EventsScript.NO_PLAYER)
 	_chill_stacks.resize(ACTORS)
 	_shield.resize(ACTORS)
 	_shield_tag.resize(ACTORS)
@@ -775,7 +780,7 @@ func apply_status(caster: int, actor: Variant, status_id: StringName, duration: 
 ## `apply_status` on a row already known to hold a body (a spell's hit, which has its row): the
 ## same, less the lookup of the actor.
 func _apply_status_row(caster: int, row: int, status_id: StringName, duration: float, strength: float) -> bool:
-	if duration <= 0.0 or not is_instance_valid(_nodes[row]) or _is_down(row) or _air[row] != 0:
+	if duration <= 0.0 or not is_instance_valid(_nodes[row]) or _is_down(row) or _air[row] != 0 or _passes(caster, row):
 		return false
 	var st: int = STATUS_AT.get(status_id, -1)
 	if st < 0 or not STATUS_APPLIED[st]:
@@ -800,6 +805,8 @@ func _apply_status_row(caster: int, row: int, status_id: StringName, duration: f
 			_burn_carry[row] = 0.0
 	if st == ST_BURN:
 		_burn_by[row] = caster
+	elif st == ST_STATIC:
+		_static_by[row] = caster
 	elif st == ST_CHILL:
 		# A frozen actor takes no chill; the third in a row freezes it.
 		if _status_left[at + ST_FREEZE] > 0.0:
@@ -948,7 +955,7 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 	var own_team: int = table.team_of(caster) if table != null else ActorsScript.NONE
 	var near: Array[Node2D] = _take_scratch()
 	var end: Vector2 = to if to.is_finite() else position
-	var count: int = projectiles.targets_in(position, radius, ProjectileManagerScript.ACTOR_LAYERS, near, end)
+	var count: int = projectiles.targets_in(position, radius, projectiles.hits_of(caster), near, end)
 	for i in count:
 		var row: int = _row_of_node(near[i])
 		if row == ActorsScript.NONE:
@@ -1046,7 +1053,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	_discharged = false
 	# In the air nothing from outside lands (`_air`); what is already on the body goes on: a
 	# burn's tick is the body's own (the owner, 2026-11-30: "Burn should obviously still tick!").
-	if amount <= 0.0 or not _can_hurt(row) or (_air[row] != 0 and kind != KIND_STATUS):
+	if amount <= 0.0 or not _can_hurt(row) or (_air[row] != 0 and kind != KIND_STATUS) or _passes(by, row):
 		return false
 	var node: Node2D = _nodes[row]
 	var where: Vector2 = _position_of(node)
@@ -1066,6 +1073,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			_send_barrier(row, direction if direction != Vector2.ZERO else Vector2.DOWN)
 		return false
 	var discharge_share: float = 0.0
+	var charger: int = EventsScript.NO_PLAYER
 	if team == TEAM_UNREAD:
 		team = _team(row)
 	var centre: Vector2 = where + _hurt_offset[row]
@@ -1076,6 +1084,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		# A charge goes off on any hit and is always spent (not by a discharge's own damage).
 		if _status_left[at + ST_STATIC] > 0.0 and not _discharging:
 			discharge_share = _status_power[at + ST_STATIC]
+			charger = _static_by[row]
 			_remove_status(row, STATIC)
 	# The ward's share is taken out of what it takes, never out of the hit (RL7b).
 	var kept: float = amount
@@ -1119,7 +1128,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		_die(row, by, where, team)
 	if discharge_share > 0.0:
 		# A charged actor is a lightning rod: the charge leaves in one step to the other teams near.
-		_discharge(actor, team, node, centre, amount * one_share * discharge_share / 100.0)
+		_discharge(actor, team, node, centre, amount * one_share * discharge_share / 100.0, charger)
 	_discharged = discharge_share > 0.0
 	return true
 
@@ -1172,10 +1181,15 @@ static func _reaction_wards(reaction: ReactionRow) -> int:
 	return RelicBase.bit_of(reaction.element_id) | RelicBase.bit_of(StringName(STATUS_ELEMENTS.get(reaction.status_id, &"")))
 
 
-## The actor `actor`'s wards are `wards` (its Inventory's `relics_changed`).
-func _on_relics_changed(actor: int, wards: int) -> void:
-	if actor >= 0 and actor < _wards.size():
-		_wards[actor] = wards
+## What the actor `actor`'s relics do now (its Inventory's `relics_changed`, `RelicEffects`): Combat's
+## parts, its wards (RL7b) and what its spells pass through (RL7c), which it hands the projectile
+## manager's mask (`set_pass_through`). Both DERIVED, told again after a snapshot (`relics_asked`).
+func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
+	if actor < 0 or actor >= _wards.size() or effects == null:
+		return
+	_wards[actor] = effects.wards
+	if projectiles != null:
+		projectiles.set_pass_through(actor, effects.passes_self(), effects.passes_team())
 
 
 ## The wards of the body `actor` (its relics' elements, as bits), 0 for none.
@@ -1448,7 +1462,7 @@ func _apply_hit(caster: int, target: Node, position: Vector2, tag: int, shot: in
 	if row == ActorsScript.NONE:
 		return
 	var profile: HitProfile = spells.hit_profile(tag, shot) if spells != null else null
-	if profile == null:
+	if profile == null or _passes(caster, row):
 		return
 	# A shot never hits a body it carries again (Plow, `Plow.rides_on`).
 	if shot >= 0 and spells.plow().carried_count() > 0 and spells.plow().rides_on(row, shot):
@@ -1655,15 +1669,16 @@ func _gust_power(row: int, profile: HitProfile) -> float:
 ## A charged actor (`actor`, of `team`, the body `victim`) was hit: every foe of it
 ## (`Actors.is_foe`) within STATIC_RANGE of `from` takes `amount`, credited to the charged actor, and
 ## `reaction_triggered(actor, &"discharge", ...)` and `discharge_arc(actor, from, to)` are sent for
-## each. One step: the damage sets off nothing else (`_discharging`), and is no spell's kill.
-func _discharge(actor: int, team: int, victim: Node2D, from: Vector2, amount: float) -> void:
+## each. One step: the damage sets off nothing else (`_discharging`), and is no spell's kill. Its arcs
+## pass through what the spells of `charger` (who put the charge on) pass through (run loop RL7c).
+func _discharge(actor: int, team: int, victim: Node2D, from: Vector2, amount: float, charger: int = EventsScript.NO_PLAYER) -> void:
 	if projectiles == null or _discharging:
 		return
 	_discharging = true
 	var spell_tag: int = _tag
 	_tag = 0
 	var near: Array[Node2D] = _take_scratch()
-	var count: int = projectiles.targets_in(from, STATIC_RANGE, ProjectileManagerScript.ACTOR_LAYERS, near)
+	var count: int = projectiles.targets_in(from, STATIC_RANGE, projectiles.hits_of(charger), near)
 	for i in count:
 		var other_node: Node2D = near[i]
 		if other_node == victim or not is_instance_valid(other_node):
@@ -1815,7 +1830,8 @@ func _burst(by: int, row: int, centre: Vector2, reaction: ReactionRow) -> void:
 		_hit(by, row, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 		return
 	var near: Array[Node2D] = _take_scratch()
-	var count: int = projectiles.targets_in(centre, reaction.radius, ProjectileManagerScript.ACTOR_LAYERS, near)
+	# Less what `by`'s spells pass through (run loop RL7c), as every reaction's circle.
+	var count: int = projectiles.targets_in(centre, reaction.radius, projectiles.hits_of(by), near)
 	for i in count:
 		var other_node: Node2D = near[i]
 		if not is_instance_valid(other_node):
@@ -1865,7 +1881,7 @@ func _conduct(by: int, row: int, centre: Vector2, reaction: ReactionRow, spell_t
 	var node: Node2D = _nodes[row]
 	if projectiles != null:
 		var near: Array[Node2D] = _take_scratch()
-		var count: int = projectiles.targets_in(centre, reaction.radius, ProjectileManagerScript.ACTOR_LAYERS, near)
+		var count: int = projectiles.targets_in(centre, reaction.radius, projectiles.hits_of(by), near)
 		for i in count:
 			var other_node: Node2D = near[i]
 			if other_node == node or not is_instance_valid(other_node):
@@ -1902,7 +1918,7 @@ func _spread(by: int, row: int, centre: Vector2, reaction: ReactionRow) -> void:
 	if left <= 0.0 or projectiles == null:
 		return
 	var near: Array[Node2D] = _take_scratch()
-	var count: int = projectiles.targets_in(centre, reaction.radius, ProjectileManagerScript.ACTOR_LAYERS, near)
+	var count: int = projectiles.targets_in(centre, reaction.radius, projectiles.hits_of(by), near)
 	for i in count:
 		if near[i] != node and is_instance_valid(near[i]):
 			var other: int = _row_of_node(near[i])
@@ -1956,7 +1972,7 @@ func _on_floor_strike_requested(caster: int, target: Node, element: StringName, 
 	if element == &"" or damage <= 0.0 or target == null or not is_instance_valid(target):
 		return
 	var row: int = _row_of_node(target)
-	if row == ActorsScript.NONE:
+	if row == ActorsScript.NONE or _passes(caster, row):
 		return
 	var profile: HitProfile = _floor_hits.get(element)
 	if profile == null:
@@ -2377,14 +2393,13 @@ func rebuild_derived() -> void:
 	hand_view()
 
 
-## The row's body as a projectile target, unless it is down: a wizard on LAYER_PLAYER, the rest
-## by team (the layers merge later), owned by the actor it casts as (or the actor it belongs to:
-## `Actor.belongs_to`, a decoy's caster), so those shots skip it.
+## The row's body as a projectile target, unless it is down: on its layer (`_target_layer_of`), owned
+## by the actor it casts as (or the actor it belongs to: `Actor.belongs_to`, a decoy's caster), so
+## those shots skip it.
 func _add_target(row: int) -> void:
 	if projectiles == null or _is_down(row) or _air[row] != 0:
 		return
-	var wizards: bool = _body[row] == BODY_ACTOR and _team(row) == ActorsScript.TEAM_WIZARDS
-	var layer: int = ProjectileManagerScript.LAYER_PLAYER if wizards else ProjectileManagerScript.LAYER_ENEMY
+	var layer: int = _target_layer_of(row)
 	var owner: int = _cast_id(row)
 	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).belongs_to != ActorsScript.NONE:
 		owner = (_nodes[row] as Actor).belongs_to
@@ -2392,6 +2407,29 @@ func _add_target(row: int) -> void:
 	var table: ActorsScript = _table()
 	var key: int = table.key_of(row) if table != null else 0
 	projectiles.add_target(_nodes[row], _hurt_radius[row], layer, owner, _hurt_offset[row], key, _hurt_half[row])
+
+
+## The target layer of the row's body: a seat's own wizard on its seat's layer (run loop RL7c, so the
+## spells of a caster with a self or team ward pass it by, `ProjectileManager.passed_by`), another body
+## of the wizards' team on LAYER_PLAYER, the rest on LAYER_ENEMY (the layers merge later).
+func _target_layer_of(row: int) -> int:
+	if _body[row] != BODY_ACTOR or _team(row) != ActorsScript.TEAM_WIZARDS:
+		return ProjectileManagerScript.LAYER_ENEMY
+	var home: ActorController = (_nodes[row] as Actor).home_controller
+	if home != null and home.seat >= 0 and home.seat < PLAYER_SLOTS:
+		return ProjectileManagerScript.seat_layer(home.seat)
+	return ProjectileManagerScript.LAYER_PLAYER
+
+
+## Whether what caster `by` casts passes through the row's body (run loop RL7c: a self or team ward of
+## `by`'s, `ProjectileManager.passed_by`): no damage, status, push or hit of its lands there. The
+## manager's targeting already passes it by; this is the rule for Combat's own effects (a status sent
+## by hand, the floor's strike, a reaction's, a discharge's) and its last word on every hit.
+func _passes(by: int, row: int) -> bool:
+	if projectiles == null or by < 0:
+		return false
+	var passed: int = projectiles.passed_by(by)
+	return passed != 0 and is_instance_valid(_nodes[row]) and (_target_layer_of(row) & passed) != 0
 
 
 ## Forget the row: its target, its node and, if Combat opened it, its actor id. O(1).
@@ -2419,6 +2457,8 @@ func _free_row(row: int) -> void:
 	_owned[row] = 0
 	_air[row] = 0
 	_wards[row] = 0
+	if projectiles != null:
+		projectiles.set_pass_through(row, false, false)
 	_nodes[row] = null
 	_node_id[row] = 0
 	_clear_state(row)
@@ -2432,6 +2472,7 @@ func _clear_state(row: int) -> void:
 		_status_power[row * STATUS_COUNT + st] = 0.0
 	_burn_carry[row] = 0.0
 	_burn_by[row] = EventsScript.NO_PLAYER
+	_static_by[row] = EventsScript.NO_PLAYER
 	_chill_stacks[row] = 0
 	_react_wait[row] = 0.0
 	var shielded: bool = _shield_left[row] > 0.0

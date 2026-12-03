@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Run lifecycle: start, seed, the biome map, and later the end and the summary screen (M3). A run has one seed: the same seed gives the same map, rooms and rolls.
+Run lifecycle: start, seed, the biome map, the run's tally and its end (the summary's panels are the HUD's). A run has one seed: the same seed gives the same map, rooms and rolls.
 
 ## The area
 
@@ -12,6 +12,7 @@ Run lifecycle: start, seed, the biome map, and later the end and the summary scr
 - **Pace:** `group`, `refill_at`, `stagger` come from the biome's `MapRules.spawning` (`SpawnRules`) via `RoomFill.pace`; send plain numbers in `run_room_filled`, never the Resource.
 - **State:** `map` (a `BiomeMap`) is run state, hashed and snapshotted; joins the Tick with no step, renewed at each run's start (`Tick.RUN_ORDER`). In the hub there is no map. Flow keeps its own copy (`BiomeWorld.map`).
 - **Unlocks:** the map is made by `RunDefinition.changed_by(sim.unlocks)`. Unlocks are the run start's (`Sim.unlocks`, from the host's save in the replay header), never this machine's save during a run. `unlocks_now` (the frames service's source, `Frames.set_unlocks_source`) gives only the save's flags some `RunDefinition.flags` names.
+- **The run's end** (docs/milestones/run-loop.md, RL9): `RunTally` (`run_tally.gd`, the member `tally`: state, hashed and snapshotted, renewed at each run's start) counts by seat, in one fixed-size array added to in place: foes downed (`enemy_died`), damage dealt and taken (`damage_dealt`: on a seat's wizard it is taken, else the hitter's dealt), coins gathered (`item_picked_up` of a coin, `card_sold`) and spent (`coins_spent`), cards picked up (`item_picked_up` of a card, `reward_taken` of one), merges (`card_merged`), rooms cleared (`room_cleared`, every standing seat's) and times downed (`player_downed`); and the run's seed, definition, biome style, ticks and outcome. An actor is mapped to its seat through the actor table (the seat whose own body it is, else the seat driving it), never taken as a seat. On Flow's `run_outcome_reached(victory)` the tally ends and Run sends `run_ended(victory)`, then `run_summary_told(rows)` (`RunTally.rows`: plain values, a row a seat that took part, the party's best of each stat worked out once here), before the restart to the hub clears the run. Out of a run, and a second time, it says nothing.
 - **No map:** an unknown definition or `BiomeMap.not_made` answers nothing, with a warning; Flow starts no run.
 
 ## The biome map
@@ -41,8 +42,8 @@ A rune counts as a join wherever joins are read. `rule_problems` names a seam or
 - **Public entry script:** `gameplay/run/run.gd`, the autoload `Run`. Nothing else in the folder is public (tests may read the map scripts).
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Use `core/` and the registry only.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
-  - Sends: `run_stats_ruled`, `run_room_filled`, `run_biome_chosen`; later `run_started`, `run_ended`.
-  - Listens to: `run_begun`; later `room_cleared`, `player_downed`, `pause_requested`.
+  - Sends: `run_stats_ruled`, `run_room_filled`, `run_biome_chosen`, `run_ended`, `run_summary_told`; later `run_started`.
+  - Listens to: `run_begun`, `run_outcome_reached`, and for the tally `enemy_died`, `damage_dealt`, `item_picked_up`, `reward_taken`, `coins_spent`, `card_sold`, `card_merged`, `room_cleared`, `player_downed`.
 - Areas never call each other directly; they talk through events. Shared rules: [gameplay/README.md](../README.md).
 
 ## Allowed files
@@ -55,7 +56,7 @@ A rune counts as a join wherever joins are read. `rule_problems` names a seam or
 
 ## Tests
 
-`tests/gameplay/run/test_run.gd`, `test_biome_map.gd`, `test_biome_generator.gd` (on `tests/support/made_up_biome.gd`: every style over many seeds, the crypt, bridges and doorways, secret ways).
+`tests/gameplay/run/test_run.gd`, `test_run_tally.gd` (the tally, the end's events, the summary panel's timing), `test_biome_map.gd`, `test_biome_generator.gd` (on `tests/support/made_up_biome.gd`: every style over many seeds, the crypt, bridges and doorways, secret ways).
 
 ```sh
 tools/check.sh

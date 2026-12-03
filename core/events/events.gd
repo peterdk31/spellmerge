@@ -214,8 +214,8 @@ signal shelf_buy_requested(player: int, item: int)
 ## seats pressing on one tick turn one page.
 signal boss_intro_next_requested(player: int, page: int)
 ## Sender: hud (the cheat code, `hud/widgets/cheat_code.gd`; owner, 2026-11-19). `player` typed the
-## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card. A command: heard by flow at
-## the next tick's start, which fills their card bags only while the hub runs.
+## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at
+## the next tick's start, which fills their bags only while the hub runs.
 signal all_cards_requested(player: int)
 ## `player` opened (`on` 1) or closed (`on` 0) the pause menu: offline the game stops while it is
 ## open (online-ready N4). A command: heard by the Tick (core/sim/tick.gd, `Sim.stop`), which pauses
@@ -508,7 +508,7 @@ signal player_left(player: int)
 
 ## Sender: run. A run began with `player_count` players.
 signal run_started(player_count: int)
-## Sender: run. The run is over; `victory` is true if the players won.
+## Sender: run, on `run_outcome_reached` (run loop RL9): the run is over; `victory` is true if the players won. Sent before the restart to the hub clears the run (Entities clear their decoys and familiars on it); `run_summary_told` follows.
 signal run_ended(victory: bool)
 ## Sender: flow. A run of the run definition `run_id` (content/runs) begins, on the run's fresh
 ## state (its seed dealt; run generation RG3), for `players` players (the seats joined at its start,
@@ -989,15 +989,17 @@ func _on_command(...args: Array) -> void:
 		apply_command(command, args)
 
 
-# --- The wards (run loop RL7b; sender: actor) -------------------------------
+# --- The relics' effects (run loop RL7b, RL7c; sender: actor) ---------------
 
 ## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
-## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
-## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED). (The HUD's
-## ward icons read the seat's relics bag, `bag_changed`, as the rest of its panel does.)
-signal relics_changed(actor: int, wards: int)
-## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
-## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.
+## (`relics_asked`): `effects` is what its relics do, worked out once (`RelicEffects`, core/base: each
+## copy counted; never changed by a listener). The one channel of every relic effect; each listener
+## reads its own part (its own body's Caster is handed the same summary by the Inventory: `shaping`,
+## `key`, the grafts and card changes its staffs compile with): combat (`wards`, and `passes`, which it hands the projectile manager), the HUD's corner panel
+## (`sign_bits`). All of it is DERIVED from the bag.
+signal relics_changed(actor: int, effects: RelicEffects)
+## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its relics' effects
+## again (`relics_changed`): as a body is registered and after a snapshot restored, what they do being DERIVED.
 signal relics_asked(actor: int)
 ## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
 ## colour, in place of a number.
@@ -1020,3 +1022,19 @@ signal armory_shown(places: PackedVector2Array, builds: Array[StringName])
 ## `build` standing at `at` (world pixels; `&""`: of none). Sent when it changes, as the hub begins and
 ## after a restore. Heard by hud (the armory hint; A there sends `starter_pick_requested`).
 signal armory_near_changed(player: int, build: StringName, at: Vector2)
+# --- The run's end (run loop RL9, docs/milestones/run-loop.md, "The run's end") ------------------
+
+## Sender: flow. The run reached its outcome: won (`victory`: the portal home taken) or lost (the last
+## wizard down). Sent as the party's departure for the hub comes due, under the loading screen and
+## before the hub's restart clears the run, so what clears on the run's end goes unseen. Heard by run,
+## which ends its tally and sends `run_ended`, then `run_summary_told`.
+signal run_outcome_reached(victory: bool)
+## Sender: run, right after `run_ended`. The run's summary in plain values (`RunTally.rows`): a row for
+## each seat that took part, in seat order, each with `seat`, `victory`, `ticks`, `seed`, `run`,
+## `biome`, `players`, its `stats` (`RunTally.KEYS` to whole numbers) and the party's best of each
+## (`best`, `best_seat`, `leads`). Sent before the restart to the hub clears the run. Heard by hud,
+## which keeps it (the view's only) and, back in the hub, shows each player their end panel.
+signal run_summary_told(rows: Array[Dictionary])
+## Sender: rewards. `player` paid `coins` from the coin stack of the body it drives: a shelf item
+## bought, a shop's reroll sign, a merge at the Spellmerger. Heard by run (the tally's coins spent).
+signal coins_spent(player: int, coins: int)

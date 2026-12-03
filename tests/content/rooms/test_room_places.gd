@@ -74,6 +74,13 @@ func test_a_props_stand_in_draws_what_the_game_draws() -> void:
 				check_equal(shown[i].visible, drawn[i].visible, "%s, layer %d: shown" % [where, i])
 
 
+## No room names the prop yard's zone (hub awakening HA-C: the owner's answer 5 took the yard out of the
+## hub, and with it the zone kind; nothing in the game gives it a meaning now).
+func test_no_room_names_the_prop_yard() -> void:
+	for room in _rooms():
+		check(not room.places().zone_names.has(&"prop_yard"), "%s names no prop yard" % room.id)
+
+
 func test_the_room_the_game_shows_has_no_placements_or_zones() -> void:
 	for room in _rooms():
 		var layout: Node = own(room.build())
@@ -91,7 +98,7 @@ func test_a_cover_field_is_read_with_its_data_and_taken_out() -> void:
 	zones.position = Vector2(10, 20)
 	layout.add_child(zones)
 	var plain := RoomZone.new()
-	plain.zone_name = &"prop_yard"
+	plain.zone_name = &"fountain"
 	plain.offset_right = 30
 	plain.offset_bottom = 30
 	zones.add_child(plain)
@@ -112,7 +119,7 @@ func test_a_cover_field_is_read_with_its_data_and_taken_out() -> void:
 	check(patch != null and patch.kind == &"grass" and is_equal_approx(patch.density, 0.4), "its kind and density")
 	check_equal(places.zone_rects[1], Rect2(15, 26, 100, 50), "its rectangle, through its holder")
 	check_equal(places.zone(&""), Rect2(), "no zone is found by no name")
-	check_equal(places.zone(&"prop_yard"), Rect2(10, 20, 30, 30), "a named zone still is")
+	check_equal(places.zone(&"fountain"), Rect2(10, 20, 30, 30), "a named zone still is")
 	zones.add_child(RoomZone.new())
 	check_equal(RoomPlaces.read(layout).problems().size(), 1, "a plain zone with no name is a problem")
 	RoomPlaces.strip(layout)

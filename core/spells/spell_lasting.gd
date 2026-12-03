@@ -192,7 +192,7 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 	if team == Runtime.ActorsScript.NONE:
 		team = _lc_team[i]
 	var at: Vector2 = _lc_at[i]
-	var foe: Node2D = projectiles.nearest_target(at, trigger.reach, Runtime.HITS, null, null, team)
+	var foe: Node2D = projectiles.nearest_target(at, trigger.reach, projectiles.hits_of(SpellTag.caster_of(_lc_tag[i])), null, null, team)
 	if foe == null:
 		_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
 		return

@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## The Firebolt (content/items/staffs/firebolt): one of the hub rack's normal premade staffs (the owner,
+## The Firebolt (content/items/staffs/firebolt): one of the normal premade staffs (the cheat code's) (the owner,
 ## 2026-11-20, on #891: real, balanced builds beside the crazy ones), a fire bolt: the simplest elemental attack, on the moon
 ## staff, a starter staff's numbers. Its data is sound, every card it names is a card, its build
 ## wastes none of them, and it is a fair staff: no dev staff's endless mana or missing cooldown.

@@ -13,11 +13,12 @@ extends "res://tests/support/screenshot.gd"
 ## bot. The arguments are in tests/README.md (`bots/`). The bots start in the hub (the owner,
 ## 2026-11-20, after #886), as players do: each plays its hub errand (bench/bots/bot_hub.gd), drawing
 ## its build from the hub's dice (bench/bots/bot_builds.gd: a fighter's strong staff and a dash, and
-## with two or more P2's mend, dash and the rack's Firebolt taken as its attack), and all walk onto
+## with two or more P2's mend, dash and the premade Firebolt as its attack, asked for with the cheat
+## code since the hub shows no premade staff: hub awakening HA-C), and all walk onto
 ## the teleporter stone, where P1 starts the run; `PLAYTEST heals` says what each bot's heals gave to
 ## teammates and to foes. `--plain` plays the starter staffs instead and `--build` the smoke test's
 ## old random staffs (set as the run starts); with either the bots only walk to the stone. With `--shots` (on a display) it saves screenshots as `playtest_<seed>_<players>_<what>`
-## in the hub as the rack's staff is taken and as the party stands on the lit stone, at the first
+## in the hub as a premade staff is put on a hand and as the party stands on the lit stone, at the first
 ## room of each kind, the first reward offer, the boss's intro, every stuck spot and long fight, and
 ## with `--every=S` one every S game seconds.
 ##
@@ -164,18 +165,19 @@ func take() -> void:
 	frames.call("record", &"hub_requested", 0, _seed)
 	var tick: Node = root.get_node("Tick")
 	print("PLAYTEST start in the hub: %d players, replay seed %d, split %d" % [_players, _seed, _split])
-	var rack_shot: bool = false
+	var premade_shot: bool = false
 	while not _run_started and float(_ticks) / 60.0 < HUB_LIMIT:
 		await process_frame
 		_ticks += 1
-		# In the hub: a shot as the rack's staff is taken and one as the party stands in the rune circle.
+		# In the hub: a shot as a premade staff is put on a hand (the cheat code gave it) and one as the
+		# party stands in the rune circle.
 		for bot in _bots:
 			var wizard := _flow.call("get_wizard", bot.player) as Actor
-			var rack: StaffItem = BuildsScript.rack_of(bot.build)
-			if not rack_shot and rack != null and BotScript.HubScript.holds_rack_staff(wizard, rack):
-				rack_shot = true
-				_say("P%d took the rack's %s" % [bot.player + 1, rack.id])
-				_queue_shot("hub_rack")
+			var premade: StaffItem = BuildsScript.premade_of(bot.build)
+			if not premade_shot and premade != null and BotScript.HubScript.holds_premade(wizard, premade):
+				premade_shot = true
+				_say("P%d holds the premade %s, from the cheat code" % [bot.player + 1, premade.id])
+				_queue_shot("hub_premade")
 		if bool(_flow.call("is_stone_lit")) and not _kinds_shot.has(&"rune_circle"):
 			_kinds_shot[&"rune_circle"] = true
 			_say("the party stands in the lit rune circle")

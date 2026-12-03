@@ -43,7 +43,12 @@ extends Resource
 ## between the two looks (each a strip played once, held on its last frame) and its `cue` plays as
 ## it starts; once its layers rest, this look shows as entered (its own cue too). A look entered
 ## from a state no row names shows at once, as it always did. View only, as the rest.
-@export var passages: Array[PropStateLook] = []
+##
+## Typed `Resource`, not `PropStateLook`: a script whose member is a typed array of its own class
+## holds itself, so Godot never frees it (and the scripts it names, `PropLayer` and `MoteSource`)
+## and every process ends with "resources still in use at exit". Each row is a `PropStateLook`
+## (`problems` names any other); read them through `passage_at` and `passage_from`.
+@export var passages: Array[Resource] = []
 ## Its answer to a hit (hub awakening HA3, the owner, 2026-12-03: "the circle always reacts"): a strip
 ## played once over the look each time a hit lands on the prop in this state, from its first frame
 ## again on each hit, its last frame clear, so it ends where the look at rest is (null: none, and
@@ -52,11 +57,17 @@ extends Resource
 @export var flare: PropLayer = null
 
 
+## The row `i` of `passages` (null: none, or not a look).
+func passage_at(i: int) -> PropStateLook:
+	return passages[i] as PropStateLook if i >= 0 and i < passages.size() else null
+
+
 ## The row of `passages` played on the way in from the state `from` (null: none).
 func passage_from(from: StringName) -> PropStateLook:
 	if from == &"":
 		return null
-	for passage in passages:
+	for i in passages.size():
+		var passage: PropStateLook = passage_at(i)
 		if passage != null and passage.state_id == from:
 			return passage
 	return null
@@ -106,9 +117,10 @@ func problems(owner: String) -> PackedStringArray:
 		if flare.has_mask() or flare.drawn == PropLayer.Drawn.HIDDEN:
 			found.append("%s, its flare: drawn, and no mask." % name)
 	var froms: Dictionary[StringName, bool] = {}
-	for passage in passages:
+	for i in passages.size():
+		var passage: PropStateLook = passage_at(i)
 		if passage == null:
-			found.append("%s: a passage is empty." % name)
+			found.append("%s: a passage is empty, or not a look." % name)
 			continue
 		var way: String = "%s, the way in from %s" % [name, passage.state_id]
 		if passage.state_id == &"" or passage.state_id == state_id:

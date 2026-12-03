@@ -30,7 +30,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, rod, unit  # noqa: E402
+from sprite_rules import OUTLINE, PALETTE, Hit, Part, _seg, ball, box, poly, ring, rod, unit  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROOT = sr.ROOT
@@ -614,6 +614,260 @@ def crypt_collapsing(frame: int) -> list[Part]:
     return parts
 
 
+# --- the Runekeeper -----------------------------------------------------------------------------
+# A bent old staff planted in the landing (hub awakening HA2, docs/milestones/hub-awakening.md, "The
+# Runekeeper"): a knotted shaft carved with the island's runes, its crook curled round a disc of
+# stone carved with its larger rune (its ember), small heavy-lidded eyes in a burl under grey
+# brows. Asleep it smoulders (its rune a dim ember breathing, its eyes half shut); each pulse lights
+# its rune hotter, a step more of the runes down its shaft and opens its eyes a step; awake, its
+# runes glow and it blinks and lifts its brows. Its levels: 0 smoulder, 1 stirred, 2 roused, 3 awake.
+
+KEEPER_W, KEEPER_H = 32, 56
+# The shaft from its foot up to where the crook leaves it, swaying a little as old wood grows.
+KEEPER_SHAFT: list[Point] = [(16.0, 53.4), (16.7, 47.0), (15.7, 40.6), (16.5, 34.4), (15.5, 28.6), (15.4, 23.0), (14.4, 17.4)]
+# The crook: round its disc from the shaft's top, over and down its right, curling in to touch it.
+KEEPER_DISC: Point = (19.4, 11.2)
+KEEPER_DISC_R = 3.7
+KEEPER_CROOK_R = 5.3
+# Knots on the shaft (centre, size): the bark gathered where a branch was.
+KEEPER_KNOTS: list[tuple[float, float, float]] = [(17.6, 44.0, 0.9), (14.6, 37.4, 0.8), (17.4, 31.6, 0.8)]
+# The runes carved down the shaft, from the foot up (where, glyph): stirred lights two, roused four,
+# awake all six.
+KEEPER_RUNES: list[tuple[Point, int]] = [((16.2, 50.4), 0), ((16.5, 46.0), 1), ((16.0, 41.8), 2), ((16.1, 37.6), 3), ((16.3, 33.4), 4), ((15.9, 29.4), 5)]
+KEEPER_LIT_RUNES = (0, 2, 4, 6)
+# The small glyphs, strokes from their centre (world units); the island's own runes' kind of marks.
+KEEPER_GLYPHS: list[list[list[Point]]] = [
+    [[(0.0, -0.9), (0.0, 0.9)], [(-0.7, -0.2), (0.0, 0.4), (0.7, -0.2)]],
+    [[(-0.6, -0.9), (0.6, 0.0), (-0.6, 0.9)]],
+    [[(-0.7, -0.8), (0.7, -0.8)], [(0.0, -0.8), (0.0, 0.9)]],
+    [[(-0.7, 0.9), (0.0, -0.9), (0.7, 0.9)]],
+    [[(0.0, -0.9), (0.0, 0.9)], [(-0.7, 0.0), (0.7, 0.0)]],
+    [[(-0.7, -0.9), (0.7, -0.9), (-0.7, 0.9), (0.7, 0.9)]],
+]
+# Its own larger rune, on the disc: a stem through a crown and a hook (its ember).
+KEEPER_RUNE: list[list[Point]] = [
+    [(0.0, -2.5), (0.0, 2.5)],
+    [(-1.9, -1.1), (0.0, 0.3), (1.9, -1.1)],
+    [(-1.6, 2.2), (0.0, 1.2), (1.6, 2.2)],
+]
+# The face: a burl on the shaft, the eyes in it (left, right), the brows over them.
+KEEPER_BURL: Point = (15.4, 24.4)
+KEEPER_EYES: list[float] = [13.2, 17.6]
+KEEPER_EYE_Y = 24.6
+# An eye's openness: 0 shut, 1 heavy (asleep), 2 half, 3 most, 4 open; a level's own, and how
+# lit the whites are (asleep they are dim).
+KEEPER_OPEN = (1, 2, 3, 4)
+# The ember's two shades a level breathes between (the rune's lines), and its hot core at a flare.
+# Where a waking burst's sparks leave the crook, and their way a frame (world units).
+KEEPER_SPARKS: list[tuple[Point, Point]] = [((18.6, 5.4), (-1.5, -1.2)), ((23.6, 7.6), (1.4, -1.0)), ((14.4, 10.0), (-1.6, -0.2)), ((24.6, 13.2), (1.3, 0.4))]
+KEEPER_EMBER: list[tuple[str, str]] = [
+    (PALETTE["Fire"][0], PALETTE["Fire"][1]),
+    (PALETTE["Fire"][2], PALETTE["Spark"][1]),
+    (PALETTE["Spark"][1], PALETTE["Spark"][2]),
+    (PALETTE["Spark"][2], PALETTE["Bone"][2]),
+]
+
+
+def spine(points: list[Point], r0: float, r1: float, **kw: object) -> Part:
+    """One smooth rod along the line `points` (a bent staff), `r0` thick at the first point and
+    `r1` at the last, round across all its length and round at its ends: no joints to show."""
+    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
+    total = sum(lengths) or 1.0
+
+    def test(x: float, y: float) -> Hit | None:
+        best: tuple[float, float, float, float, float] | None = None
+        done = 0.0
+        for (a, b), step in zip(zip(points, points[1:]), lengths):
+            t, across, _ = _seg(x, y, a, b)
+            tc = min(1.0, max(0.0, t))
+            d = math.hypot(x - (a[0] + (b[0] - a[0]) * tc), y - (a[1] + (b[1] - a[1]) * tc))
+            if best is None or d < best[0]:
+                # The signed distance across (the nearer side's sign at a joint or an end).
+                best = (d, done + step * tc, math.copysign(d, across), (b[0] - a[0]) / (step or 1.0), (b[1] - a[1]) / (step or 1.0))
+            done += step
+        assert best is not None
+        d, along, across, dx, dy = best
+        radius = r0 + (r1 - r0) * along / total
+        if d > radius:
+            return None
+        sv = across / radius
+        if along <= 1e-6 or along >= total - 1e-6:
+            # A round end, shaded as a ball's.
+            return Hit(unit(-dy * sv * 1.2, dx * sv * 1.2, 0.6), along, sv)
+        return Hit(unit(-dy * sv, dx * sv, 0.75), along, sv)
+
+    return Part(test, **kw)  # type: ignore[arg-type]
+
+
+def _crook_points() -> list[Point]:
+    """The crook's line: from the shaft's top round the disc (over its top, down its right side),
+    then in toward the disc, its tip resting on it."""
+    cx, cy = KEEPER_DISC
+    points: list[Point] = [KEEPER_SHAFT[-1]]
+    for i in range(29):
+        a = math.radians(150.0 + i * 7.5)
+        r = KEEPER_CROOK_R - max(0, i - 22) * 0.22
+        points.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    return points
+
+
+def _glyph(strokes: list[list[Point]], at: Point, colour: str, scale: float = 1.0, r: float = 0.3) -> list[Part]:
+    parts: list[Part] = []
+    for stroke in strokes:
+        parts += line([(at[0] + x * scale, at[1] + y * scale) for x, y in stroke], colour, r)
+    return parts
+
+
+def _keeper_eye(x: float, openness: int, white: str) -> list[Part]:
+    """One eye: a white under a bark lid that hides `openness` of it (0 shut: the lid's line only)."""
+    y = KEEPER_EYE_Y
+    parts: list[Part] = [ball((x, y), 1.75, 1.45, colour=OUTLINE, seam=False)]
+    if openness == 0:
+        parts.append(rod((x - 1.3, y + 0.3), (x + 1.3, y + 0.3), 0.35, colour=PALETTE["Wood"][0], seam=False))
+        return parts
+    parts.append(ball((x, y + 0.1), 1.35, 1.1, colour=white, seam=False))
+    # The pupil, round, a catchlight in it, looking a little down as a sleepy old thing does.
+    parts.append(ball((x, y + 0.45), 0.75, 0.75, colour=OUTLINE, seam=False))
+    parts.append(box(x - 0.5, y - 0.05, x, y + 0.45, bevel=0.0, colour=white, seam=False))
+    # The lid: bark down to how shut the eye is, its edge a dark line.
+    edge = y + 1.25 - openness * 0.6
+    lid = ball((x, y), 1.5, 1.25, colour=PALETTE["Wood"][2], seam=False)
+    parts.append(Part(lambda px, py: lid.test(px, py) if py <= edge else None, colour=PALETTE["Wood"][2], seam=False))
+    parts.append(rod((x - 1.3, edge), (x + 1.3, edge), 0.3, colour=PALETTE["Wood"][0], seam=False))
+    return parts
+
+
+def _keeper_brows(lift: float, frown: float) -> list[Part]:
+    """Its grey brows: bushy, drooping at the outer ends; `lift` raises them, `frown` knits them."""
+    parts: list[Part] = []
+    for x, side in zip(KEEPER_EYES, (-1.0, 1.0)):
+        inner = (x - side * 0.9, KEEPER_EYE_Y - 2.4 - lift + frown)
+        peak = (x + side * 0.6, KEEPER_EYE_Y - 2.7 - lift)
+        outer = (x + side * 2.1, KEEPER_EYE_Y - 1.3 - lift * 0.5)
+        parts.append(spine([inner, peak, outer], 0.75, 0.4, material="Bone", colour=PALETTE["Bone"][0], seam=True))
+        parts.append(rod((inner[0], inner[1] - 0.3), (peak[0], peak[1] - 0.3), 0.3, colour=PALETTE["Bone"][1], seam=False))
+    return parts
+
+
+def keeper(level: int, ember: int = 0, openness: int | None = None, lit_runes: int | None = None, flare: int = 0,
+           lift: float = 0.0, frown: float = 0.0, sparks: int = -1) -> list[Part]:
+    """The Runekeeper at `level` (0 smoulder to 3 awake). `ember` picks the shade its rune breathes
+    at (0 or 1); `openness` and `lit_runes` override the level's eyes and its shaft's lit runes;
+    `flare` 1-2: the newest runes flaring (a pulse), the ember's core white-hot; `lift` and `frown`
+    move its brows; `sparks` 0-3: the sparks a waking burst throws off (frame by frame)."""
+    eyes = KEEPER_OPEN[level] if openness is None else openness
+    lit = KEEPER_LIT_RUNES[level] if lit_runes is None else lit_runes
+    wood = dict(material="Wood", surface="grain")
+    parts: list[Part] = []
+    # Roots gripping the landing's rock, and two stones they hold.
+    parts.append(ball((10.6, 53.9), 2.0, 1.25, lean=0.8, surface="pores", seed=71, **STONE))  # type: ignore[arg-type]
+    parts.append(ball((22.0, 54.0), 1.6, 1.1, lean=0.8, surface="pores", seed=72, **STONE))  # type: ignore[arg-type]
+    for end, mid in (((9.0, 54.6), (12.6, 53.0)), ((23.4, 54.7), (20.0, 53.4)), ((13.6, 54.8), (14.8, 54.0)), ((19.2, 54.8), (17.8, 54.1))):
+        parts.append(spine([(16.0, 52.2), mid, end], 1.1, 0.5, seed=73, **wood))  # type: ignore[arg-type]
+    # The shaft, thick at its foot, and its knots.
+    parts.append(spine(KEEPER_SHAFT, 2.3, 1.7, seed=74, **wood))  # type: ignore[arg-type]
+    for i, (x, y, r) in enumerate(KEEPER_KNOTS):
+        parts.append(ball((x, y), r * 1.3, r, lean=0.9, seed=75 + i, **wood))  # type: ignore[arg-type]
+    # The crook, curled round its disc of stone.
+    parts.append(spine(_crook_points(), 1.7, 1.15, seed=78, **wood))  # type: ignore[arg-type]
+    parts.append(ball(KEEPER_DISC, KEEPER_DISC_R, KEEPER_DISC_R, lean=0.5, surface="worn", seed=79, **STONE))  # type: ignore[arg-type]
+    parts.append(ring(KEEPER_DISC, KEEPER_DISC_R, KEEPER_DISC_R - 0.6, material="Stone", raised=True, seam=False))
+    # Its rune: carved dark, lit as the level's ember; at a flare its stem burns white.
+    dim, bright = KEEPER_EMBER[level]
+    shade = bright if ember else dim
+    parts += _glyph(KEEPER_RUNE, KEEPER_DISC, shade, r=0.42)
+    if flare:
+        parts += line([(KEEPER_DISC[0], KEEPER_DISC[1] - 2.0), (KEEPER_DISC[0], KEEPER_DISC[1] + 2.0)], PALETTE["Bone"][2], 0.42)
+        if flare > 1:
+            parts += _glyph(KEEPER_RUNE[1:], KEEPER_DISC, PALETTE["Bone"][2], r=0.42)
+    # The face's burl, its eyes and brows.
+    parts.append(ball(KEEPER_BURL, 4.6, 3.9, lean=0.85, seed=80, **wood))  # type: ignore[arg-type]
+    white = (PALETTE["Bone"][0], PALETTE["Bone"][1], PALETTE["Bone"][2], PALETTE["Bone"][2], PALETTE["Bone"][2])[eyes]
+    for x in KEEPER_EYES:
+        parts += _keeper_eye(x, eyes, white)
+    parts += _keeper_brows(lift, frown)
+    # The runes down the shaft: carved dark, the lit ones Ice; the newest flare white then Ice light.
+    for i, (at, glyph) in enumerate(KEEPER_RUNES):
+        colour = PALETTE["Wood"][0]
+        if i < lit:
+            newest = flare and i >= KEEPER_LIT_RUNES[max(0, level - 1)]
+            colour = (PALETTE["Bone"][2] if flare > 1 else PALETTE["Ice"][2]) if newest else PALETTE["Ice"][1]
+        parts += _glyph(KEEPER_GLYPHS[glyph], at, colour, 0.9, 0.3)
+    # A waking burst's sparks, flung out of the crook and falling, cooling a shade a frame.
+    if sparks >= 0:
+        t = float(sparks + 1)
+        colour = (PALETTE["Bone"][2], PALETTE["Spark"][2], PALETTE["Spark"][1], PALETTE["Fire"][2])[sparks]
+        for (sx, sy), (vx, vy) in KEEPER_SPARKS:
+            x, y = sx + vx * t, sy + vy * t + 0.3 * t * t
+            parts.append(box(x - 0.5, y - 0.5, x + 0.5, y + 0.5, bevel=0.0, colour=colour, seam=False))
+    return parts
+
+
+def _keeper_rest(level: int) -> Callable[[int], list[Part]]:
+    """A level at rest: its rune breathing between its two shades."""
+    return lambda frame: keeper(level, frame)
+
+
+def _keeper_pulse(level: int) -> Callable[[int], list[Part]]:
+    """A pulse into `level` (1-2): from the level below at rest, its rune flaring and the next runes
+    down its shaft lighting over three frames while its eyes open a step, to the level at rest."""
+    below = level - 1
+    frames = [
+        lambda: keeper(below, 0),
+        lambda: keeper(level, 1, openness=KEEPER_OPEN[below], lit_runes=KEEPER_LIT_RUNES[below] + 1, flare=1),
+        lambda: keeper(level, 1, flare=2),
+        lambda: keeper(level, 1, flare=1),
+        lambda: keeper(level, 0),
+    ]
+    return lambda frame: frames[frame]()
+
+
+def _keeper_wake(frame: int) -> list[Part]:
+    """The third pulse: its rune and every rune down its shaft flare white-hot, sparks fly from the
+    crook, its eyes open wide and its brows go up, then it settles awake."""
+    frames = [
+        lambda: keeper(2, 0),
+        lambda: keeper(3, 1, openness=3, lit_runes=5, flare=2, lift=0.5, sparks=0),
+        lambda: keeper(3, 1, flare=2, lift=1.0, sparks=1),
+        lambda: keeper(3, 1, flare=2, lift=1.0, sparks=2),
+        lambda: keeper(3, 1, flare=1, lift=1.0, sparks=3),
+        lambda: keeper(3, 1, lift=0.5),
+        lambda: keeper(3, 0),
+    ]
+    return frames[frame]()
+
+
+# Awake: its rune breathing, a lift of its brows as if about to speak, and a blink (open, half,
+# shut, half), a step a frame; it starts where the third pulse settles.
+KEEPER_AWAKE: list[tuple[int, int, float]] = [
+    (0, 4, 0.0), (0, 4, 0.0), (1, 4, 0.0), (1, 4, 0.0), (1, 4, 0.5), (1, 4, 1.0),
+    (0, 4, 1.0), (0, 4, 0.5), (0, 4, 0.0), (0, 2, 0.0), (0, 0, 0.0), (0, 2, 0.0),
+]
+
+
+def _keeper_awake(frame: int) -> list[Part]:
+    ember, openness, lift = KEEPER_AWAKE[frame]
+    return keeper(3, ember, openness=openness, lift=lift)
+
+
+def keeper_frame(state: str, frame: int) -> list[list[str | None]]:
+    """Frame `frame` of the look of `state`, drawn (its pixels), for the tests."""
+    look = next(f for s, f, _count in KEEPER_LOOKS if s == state)
+    return sr.draw(look(frame), KEEPER_W, KEEPER_H).pixels
+
+
+# Its looks by state: (state, its frames, how many).
+KEEPER_LOOKS: list[tuple[str, Callable[[int], list[Part]], int]] = [
+    ("smoulder", _keeper_rest(0), 2),
+    ("pulse_1", _keeper_pulse(1), 5),
+    ("stirred", _keeper_rest(1), 2),
+    ("pulse_2", _keeper_pulse(2), 5),
+    ("roused", _keeper_rest(2), 2),
+    ("pulse_3", _keeper_wake, 7),
+    ("awake", _keeper_awake, len(KEEPER_AWAKE)),
+]
+
+
 # --- the files ----------------------------------------------------------------------------------
 
 
@@ -663,6 +917,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "fountain/welling@2x.svg": _one(fountain_welling, 32, 32),
         p / "fountain/still_motes.svg": _mask(32, 32, FOUNTAIN_STILL_MASK),
         p / "fountain/welling_motes.svg": _mask(32, 32, FOUNTAIN_WELLING_MASK),
+        **{p / f"runekeeper/{state}@2x.png": _strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS},
     }
 
 

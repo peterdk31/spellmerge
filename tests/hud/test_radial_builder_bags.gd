@@ -39,7 +39,7 @@ func before_each() -> void:
 	_focus.events = _bus
 	_focus._ready()
 	_spells = own(SpellsScript.new()) as SpellsScript
-	_bus.staff_change_requested.connect(func(player: int, staff: int, slot: int, card: StringName, _body: int) -> void: _single.append([player, staff, slot, card]))
+	_bus.staff_change_requested.connect(func(player: int, staff: int, slot: int, card: StringName, _body: int, _level: int = 1) -> void: _single.append([player, staff, slot, card]))
 
 
 ## Open player 1's radial with a bag of the first `count` made-up cards (all of `kind` if set)
@@ -218,5 +218,43 @@ func test_a_wizard_said_anew_forgets_the_staffs_before() -> void:
 	FakeCards.announce_bag(_bus, 0, FakeCards.ids(1))
 	check_equal(_radial.ring_entries().size(), 1, "and the new wizard's card bag")
 	var staffs: Array[StringName] = [&"test"]
-	_bus.bag_changed.emit(0, ItemKinds.bag_of(ItemKinds.STAFF), staffs, PackedInt32Array([1]), -1)
+	_bus.bag_changed.emit(0, ItemKinds.bag_of(ItemKinds.STAFF), staffs, PackedInt32Array([1]), -1, PackedInt32Array())
 	check_equal(_radial.ring_entries().size(), 1, "another bag leaves the card ring as it was")
+
+
+## Card levels (run loop RL6a): one card at three levels is three tiles, side by side, each picked
+## apart; RT puts the one pointed at in at its level, a push sends the staff's levels by slot, and the
+## slots show what the player announced.
+func test_a_card_at_each_level_is_a_tile_of_its_own_put_in_at_its_level() -> void:
+	_open(2)
+	var asked: Array = []
+	_bus.staff_change_requested.connect(func(_player: int, _staff: int, slot: int, card: StringName, _body: int, level: int) -> void: asked.append([slot, card, level]))
+	var whole: Array = []
+	_bus.staff_cards_requested.connect(func(_player: int, _staff: int, cards: Array[StringName], _body: int, levels: PackedInt32Array) -> void: whole.append([cards.slice(0, 3), levels.slice(0, 3)]))
+	var card: StringName = FakeCards.id(0)
+	FakeCards.announce_stacks(_bus, 0, [card, FakeCards.id(1), card, card] as Array[StringName], PackedInt32Array([2, 1, 1, 1]), PackedInt32Array([1, 1, 3, 2]))
+	var entries: Array[Dictionary] = _radial.ring_entries()
+	var levels: Array = entries.filter(func(entry: Dictionary) -> bool: return entry["id"] == card).map(func(entry: Dictionary) -> Array: return [entry["level"], entry["count"]])
+	check_equal(levels, [[1, 2], [2, 1], [3, 1]], "a tile a level, lowest first, each its own count")
+	_aim(_radial.direction_to(card, 2))
+	check_equal([_radial.pointed_id(), _radial.pointed_level()], [card, 2], "the level 2 tile is picked apart")
+	_tap(&"staff_2")
+	check_equal(asked, [[0, card, 2]], "RT puts it in at its level")
+	var plan: Dictionary = _radial.call(&"_plan", 1).duplicate()
+	var cards: Array[StringName] = _radial.cards_of(1)
+	cards[0] = card
+	var told := PackedInt32Array()
+	told.resize(cards.size())
+	told.fill(1)
+	told[0] = 2
+	plan["cards"] = cards
+	plan["levels"] = told
+	_bus.owned_staff_changed.emit(0, 1, plan)
+	check_equal(_radial.levels_of(1).slice(0, 2), PackedInt32Array([2, 1]), "the slots hold what the player announced")
+	_radial.mark_slot(0)
+	_aim(_radial.direction_to(card, 3))
+	_tap(&"staff_2")
+	check_equal(whole.size(), 1, "a push onto a card sends the whole staff")
+	if whole.size() == 1:
+		check_equal(whole[0], [[card, card, &""], PackedInt32Array([3, 2, 1])], "the level 3 card in front, the level 2 one pushed on with its level")
+	check(RadialScript.level_line(&"carrier", 2).begins_with("Level 2: damage x1.3"), "the info says what a level does (%s)" % RadialScript.level_line(&"carrier", 2))

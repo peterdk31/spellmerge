@@ -139,21 +139,21 @@ func test_each_panel_shows_its_own_bodys_keys() -> void:
 	root.add_child(hud)
 	own(hud)
 	var ids: Array[StringName] = [CoinBase.ID, KeyBase.ID]
-	bus.bag_changed.emit(0, &"currency", ids, PackedInt32Array([5, 2]), -1)
+	bus.bag_changed.emit(0, &"currency", ids, PackedInt32Array([5, 2]), -1, PackedInt32Array())
 	check_equal(hud.get_panel(0).key_count().shown_count(), 2, "panel 0 shows its body's 2 keys")
 	check_equal(hud.get_panel(0).purse_text(), "5 coins", "beside its coins, from the same bag")
 	for seat in [1, 2, 3]:
 		check_equal(hud.get_panel(seat).key_count().shown_count(), 0, "panel %d shows its own body's: none" % seat)
-	bus.bag_changed.emit(1, &"currency", [KeyBase.ID] as Array[StringName], PackedInt32Array([1]), -1)
+	bus.bag_changed.emit(1, &"currency", [KeyBase.ID] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array())
 	check_equal(hud.get_panel(1).key_count().shown_count(), 1, "seat 1's one key, on its own panel")
 	check_equal(hud.get_panel(0).key_count().shown_count(), 2, "seat 0's unchanged")
-	bus.bag_changed.emit(0, &"potions", [] as Array[StringName], PackedInt32Array(), -1)
+	bus.bag_changed.emit(0, &"potions", [] as Array[StringName], PackedInt32Array(), -1, PackedInt32Array())
 	check_equal(hud.get_panel(0).key_count().shown_count(), 2, "another bag says nothing of keys")
 	# A body shown anew (a possession): the count plays from the last body's to the new one's.
 	hud.get_panel(0).key_count().advance(1.0)
 	bus.inventory_announced.emit(0, 99)
 	check_equal(hud.get_panel(0).key_count().playing(), KeyCountScript.Play.NONE, "the announcement alone changes nothing: the new body's bag follows")
-	bus.bag_changed.emit(0, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([3]), -1)
+	bus.bag_changed.emit(0, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([3]), -1, PackedInt32Array())
 	check_equal(hud.get_panel(0).key_count().playing(), KeyCountScript.Play.LEAVE, "a body with none: the keys sink out, never one jump")
 	await process_frame
 	check(hud.get_panel(0).key_count().is_processing(), "and steps itself each frame while it plays")

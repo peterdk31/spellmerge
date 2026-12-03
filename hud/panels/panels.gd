@@ -602,7 +602,7 @@ func poll() -> void:
 
 ## Seat `player`'s A at the shop thing its hint shows: the action the hint shows (`ItemHints.shelf_action`):
 ## a buy (`shelf_buy_requested`), an altar's reward reroll (`altar_reroll_requested`) or a sale
-## (`card_sell_requested`, level 1 until card levels).
+## (`card_sell_requested`, the card at its level: run loop RL6a).
 func _do_shelf_action(player: int) -> void:
 	var action: Dictionary = _item_hints.shelf_action(player)
 	match StringName(action.get("what", &"")):
@@ -611,7 +611,7 @@ func _do_shelf_action(player: int) -> void:
 		ItemHintsScript.REROLL_ACTION:
 			events.altar_reroll_requested.emit(player, int(action["altar"]))
 		ItemHintsScript.SELL_ACTION:
-			events.card_sell_requested.emit(player, StringName(action.get("id", &"")), 1)
+			events.card_sell_requested.emit(player, StringName(action.get("id", &"")), int(action.get("level", CardLevels.FIRST)))
 
 
 ## The d-pad arms (`quick_*`) seat `player` pressed since the last poll, a bit a slot (several presses
@@ -687,7 +687,7 @@ func get_reward(player: int) -> RewardMenuScript:
 
 ## A bag of the seat's shown body changed: its currency bag is the purse's coins, its keys and its
 ## reward rerolls.
-func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int) -> void:
+func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
 	if player < 0 or player >= PLAYER_COUNT or bag != ItemKinds.bag_of(ItemKinds.COIN):
 		return
 	var at: int = ids.find(CoinBase.ID)

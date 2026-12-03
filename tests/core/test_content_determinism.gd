@@ -15,6 +15,7 @@ extends "res://tests/support/suite.gd"
 ## The runner plays it in processes side by side (tests/support/suite.gd, "shards"):
 # unit-test-shards: 14
 
+const CardLevel := preload("res://tests/support/card_level.gd")
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BiomeFight := preload("res://tests/support/biome_fight.gd")
@@ -31,8 +32,14 @@ var _registry: RegistryScript
 
 
 func before_each() -> void:
+	# At the level CARD_LEVEL asks for (run loop RL6a; tests/support/card_level.gd): 1 unless set.
+	CardLevel.begin()
 	_registry = own(RegistryScript.new()) as RegistryScript
 	_registry.scan()
+
+
+func after_each() -> void:
+	CardLevel.end()
 
 
 func test_it_finds_the_content_itself() -> void:

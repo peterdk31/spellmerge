@@ -57,7 +57,7 @@ func _fight(room: int, foes: int, seats: PackedInt32Array) -> void:
 	var enemies: Array[StringName] = []
 	for i in foes:
 		enemies.append(IMP.id)
-	_world.bus.run_room_filled.emit(room, enemies, 1.0, 1, 0, 0.0, [] as Array[StringName])
+	_world.bus.run_room_filled.emit(room, enemies, 1.0, 1, 0, 0.0, [] as Array[StringName], [])
 	_world.bus.room_fight_begun.emit(room, seats)
 
 

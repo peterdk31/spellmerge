@@ -67,7 +67,7 @@ const SECRET_WAYS: int = 3
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into
-## its first staff past its own cards. Needed when a room may hold elites.
+## its first staff past its own cards (its rolled staffs are `EliteStaffs`', RL5b). Needed when a room may hold elites.
 @export var elite_cards: Array[StringName] = []
 
 

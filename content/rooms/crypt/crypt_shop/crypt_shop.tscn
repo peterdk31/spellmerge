@@ -141,9 +141,20 @@ zone_name = &"shelf"
 
 [node name="Shelf7" type="ReferenceRect" parent="Zones"]
 script = ExtResource("4_zone")
-offset_left = 216.0
+offset_left = 200.0
 offset_top = 144.0
-offset_right = 232.0
+offset_right = 216.0
+offset_bottom = 160.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf7b" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 232.0
+offset_top = 144.0
+offset_right = 248.0
 offset_bottom = 160.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)

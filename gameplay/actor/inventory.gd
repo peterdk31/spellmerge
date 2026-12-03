@@ -201,6 +201,13 @@ func setup(owner_actor: Actor) -> void:
 		for bag: StringName in ItemKinds.BAGS:
 			_capacity[bag] = actor.sim.rules.bag_capacity(bag)
 	var caster: Caster = actor.caster
+	if not _staffs_given:
+		for at in actor.elite_staffs.size():
+			if actor.rolled_hand(at) < 0:
+				# An elite's rolled staff past its hands (or with no Caster) is carried in its bag (run
+				# loop RL5b): it drops all the same.
+				add(actor.elite_staffs[at])
+				_edited = true
 	if caster == null or _staffs_given:
 		return
 	for at in mini(HANDS, caster.staff_count):
@@ -211,9 +218,16 @@ func setup(owner_actor: Actor) -> void:
 			for id: Variant in caster.start_cards[at]:
 				cards.append(StringName(str(id)))
 		var stack := ItemStack.of_staff(caster.staff_of(at), cards)
+		var rolled: int = at - (actor.data.staffs.size() if actor.data != null else 0)
+		if rolled >= 0 and actor.rolled_hand(rolled) == at:
+			# An elite's rolled staff (run loop RL5b): its own stack as rolled, its numbers and sigils on
+			# it (told to the Caster as it attaches). Two elites made alike hold staffs rolled apart.
+			stack = actor.elite_staffs[rolled].copy()
+			_edited = true
+		else:
+			# An enemy's staff entry may name sigils (`StaffCards.sigils`): the Caster holds them already.
+			stack.sigils = caster.sigils_of(at)
 		stack.number = at
-		# An enemy's staff entry may name sigils (`StaffCards.sigils`): the Caster holds them already.
-		stack.sigils = caster.sigils_of(at)
 		_hands[at] = stack
 
 
@@ -960,8 +974,9 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 
 
 ## Lay staff `number` on the ground (off its hand first, with the mana it had), as the class doc
-## says.
-func drop_staff(number: int) -> Refusal:
+## says. `with_sigils`: its sigils stay on it (a dying elite's staff, run loop RL5b: it drops as it
+## held it), else they come off into the sigils bag.
+func drop_staff(number: int, with_sigils: bool = false) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
 		return Refusal.NO_STAFF
@@ -978,6 +993,9 @@ func drop_staff(number: int) -> Refusal:
 	_say_staff(number)
 	var lying: ItemStack = found.copy()
 	lying.number = NO_STAFF
+	if with_sigils:
+		_drop(lying)
+		return Refusal.NONE
 	# Its sigils come off into the sigils bag as it leaves the hand (staff-language L4): a staff on the
 	# ground holds none (the ground's recording carries none), and what the bag has no room for is
 	# laid beside it.
@@ -992,6 +1010,19 @@ func drop_staff(number: int) -> Refusal:
 		_say_bag(sigil_bag)
 	_drop(lying)
 	return Refusal.NONE
+
+
+## The numbers of the rolled staffs it owns (run loop RL5b, `ItemStack.rolled`: an elite's), the
+## hands' first by button, then the staff bag's.
+func rolled_staffs() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for stack: ItemStack in _hands:
+		if stack != null and stack.rolled != null:
+			out.append(stack.number)
+	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.STAFF)):
+		if stack.rolled != null:
+			out.append(stack.number)
+	return out
 
 
 ## Lay one copy of `id` from `bag` on the ground, as the class doc says. A staff is dropped by its

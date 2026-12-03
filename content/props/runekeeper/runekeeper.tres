@@ -1,0 +1,295 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=48 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper_states.tres" id="2"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="6"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="7"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="8"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="9"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/smoulder@2x.png" id="10"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/pulse_1@2x.png" id="11"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/stirred@2x.png" id="12"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/pulse_2@2x.png" id="13"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/roused@2x.png" id="14"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/pulse_3@2x.png" id="15"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/awake@2x.png" id="16"]
+
+[sub_resource type="Resource" id="staff_1"]
+script = ExtResource("3")
+id = &"runekeeper"
+display_name = "Runekeeper's first pulse"
+slots = 1
+cooldown = 0.0
+max_mana = 10.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="staff_1_cards"]
+script = ExtResource("4")
+staff = SubResource("staff_1")
+cards = Array[StringName]([&"pulse"])
+
+[sub_resource type="Resource" id="staff_2"]
+script = ExtResource("3")
+id = &"runekeeper"
+display_name = "Runekeeper's second pulse"
+slots = 5
+cooldown = 0.0
+max_mana = 10.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="staff_2_cards"]
+script = ExtResource("4")
+staff = SubResource("staff_2")
+cards = Array[StringName]([&"faster", &"faster", &"faster", &"bigger", &"pulse"])
+
+[sub_resource type="Resource" id="staff_3"]
+script = ExtResource("3")
+id = &"runekeeper"
+display_name = "Runekeeper's void wave"
+slots = 9
+cooldown = 0.0
+max_mana = 10.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="staff_3_cards"]
+script = ExtResource("4")
+staff = SubResource("staff_3")
+cards = Array[StringName]([&"void", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
+
+[sub_resource type="Resource" id="staff_4"]
+script = ExtResource("3")
+id = &"runekeeper"
+display_name = "Runekeeper's fire wave"
+slots = 9
+cooldown = 0.0
+max_mana = 10.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="staff_4_cards"]
+script = ExtResource("4")
+staff = SubResource("staff_4")
+cards = Array[StringName]([&"fire", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("5")
+power = 0.0
+spell_scale = 2.0
+resist_chill = 1.0
+
+[sub_resource type="Resource" id="smoulder_0_motes_0"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 0.6
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"fire"])
+
+[sub_resource type="Resource" id="smoulder_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("10")
+frames = 2
+fps = 1.5
+motes = Array[ExtResource("9")]([SubResource("smoulder_0_motes_0")])
+
+[sub_resource type="Resource" id="smoulder_look"]
+script = ExtResource("7")
+state_id = &"smoulder"
+layers = Array[ExtResource("6")]([SubResource("smoulder_layer_0")])
+light_reach = 20.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.35
+light_flicker = 0.3
+light_tint = Color(0.8784, 0.3490, 0.1843, 1)
+
+[sub_resource type="Resource" id="pulse_1_0_motes_0"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 6.0
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"spark", &"fire"])
+
+[sub_resource type="Resource" id="pulse_1_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("11")
+frames = 5
+fps = 10.0
+loop_from = 4
+motes = Array[ExtResource("9")]([SubResource("pulse_1_0_motes_0")])
+
+[sub_resource type="Resource" id="pulse_1_look"]
+script = ExtResource("7")
+state_id = &"pulse_1"
+layers = Array[ExtResource("6")]([SubResource("pulse_1_layer_0")])
+light_reach = 48.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.7
+light_flicker = 0.1
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+cue = &"awaken_pulse_1"
+
+[sub_resource type="Resource" id="stirred_0_motes_0"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 1.5
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"fire", &"spark"])
+
+[sub_resource type="Resource" id="stirred_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("12")
+frames = 2
+fps = 2.0
+motes = Array[ExtResource("9")]([SubResource("stirred_0_motes_0")])
+
+[sub_resource type="Resource" id="stirred_look"]
+script = ExtResource("7")
+state_id = &"stirred"
+layers = Array[ExtResource("6")]([SubResource("stirred_layer_0")])
+light_reach = 30.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.5
+light_flicker = 0.2
+light_tint = Color(0.8784, 0.3490, 0.1843, 1)
+
+[sub_resource type="Resource" id="pulse_2_0_motes_0"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 10.0
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"spark", &"fire"])
+
+[sub_resource type="Resource" id="pulse_2_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("13")
+frames = 5
+fps = 10.0
+loop_from = 4
+motes = Array[ExtResource("9")]([SubResource("pulse_2_0_motes_0")])
+
+[sub_resource type="Resource" id="pulse_2_look"]
+script = ExtResource("7")
+state_id = &"pulse_2"
+layers = Array[ExtResource("6")]([SubResource("pulse_2_layer_0")])
+light_reach = 72.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.8
+light_flicker = 0.1
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+cue = &"awaken_pulse_2"
+
+[sub_resource type="Resource" id="roused_0_motes_0"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 3.0
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"spark", &"fire"])
+
+[sub_resource type="Resource" id="roused_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("14")
+frames = 2
+fps = 2.5
+motes = Array[ExtResource("9")]([SubResource("roused_0_motes_0")])
+
+[sub_resource type="Resource" id="roused_look"]
+script = ExtResource("7")
+state_id = &"roused"
+layers = Array[ExtResource("6")]([SubResource("roused_layer_0")])
+light_reach = 40.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.6
+light_flicker = 0.2
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+
+[sub_resource type="Resource" id="pulse_3_0_motes_0"]
+script = ExtResource("9")
+kind = &"spark"
+rate = 160.0
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(9, 9)
+stop = 0.4
+colours = Array[StringName]([&"spark", &"bone"])
+
+[sub_resource type="Resource" id="pulse_3_0_motes_1"]
+script = ExtResource("9")
+kind = &"ember"
+rate = 4.0
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(5, 5)
+colours = Array[StringName]([&"spark"])
+
+[sub_resource type="Resource" id="pulse_3_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("15")
+frames = 7
+fps = 10.0
+loop_from = 6
+motes = Array[ExtResource("9")]([SubResource("pulse_3_0_motes_0"), SubResource("pulse_3_0_motes_1")])
+
+[sub_resource type="Resource" id="pulse_3_look"]
+script = ExtResource("7")
+state_id = &"pulse_3"
+layers = Array[ExtResource("6")]([SubResource("pulse_3_layer_0")])
+light_reach = 128.0
+light_at = Vector2(3.5, -45)
+light_strength = 1.0
+light_flicker = 0.05
+light_tint = Color(1.0000, 0.9529, 0.6510, 1)
+cue = &"awaken_pulse_3"
+
+[sub_resource type="Resource" id="awake_0_motes_0"]
+script = ExtResource("9")
+kind = &"glimmer"
+rate = 2.5
+from = 2
+at = Vector2(3.5, -45)
+size = Vector2(8, 8)
+colours = Array[StringName]([&"spark", &"ice"])
+
+[sub_resource type="Resource" id="awake_layer_0"]
+script = ExtResource("6")
+texture = ExtResource("16")
+frames = 12
+fps = 5.0
+motes = Array[ExtResource("9")]([SubResource("awake_0_motes_0")])
+
+[sub_resource type="Resource" id="awake_look"]
+script = ExtResource("7")
+state_id = &"awake"
+layers = Array[ExtResource("6")]([SubResource("awake_layer_0")])
+light_reach = 56.0
+light_at = Vector2(3.5, -45)
+light_strength = 0.7
+light_flicker = 0.15
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+
+[resource]
+script = ExtResource("8")
+id = &"runekeeper"
+display_name = "Runekeeper"
+scene = ExtResource("1")
+max_health = 10.0
+invincible = true
+role = &"guide"
+size = Vector2(14, 40)
+offset = Vector2(0, -20)
+footprint_size = Vector2(12, 6)
+footprint_offset = Vector2(0, -3)
+staffs = Array[ExtResource("4")]([SubResource("staff_1_cards"), SubResource("staff_2_cards"), SubResource("staff_3_cards"), SubResource("staff_4_cards")])
+stats = SubResource("stats")
+states = ExtResource("2")
+looks = Array[ExtResource("7")]([SubResource("smoulder_look"), SubResource("pulse_1_look"), SubResource("stirred_look"), SubResource("pulse_2_look"), SubResource("roused_look"), SubResource("pulse_3_look"), SubResource("awake_look")])

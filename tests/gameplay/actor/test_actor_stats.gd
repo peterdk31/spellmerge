@@ -110,6 +110,26 @@ func test_power_scales_a_spell_hit_read_at_the_hit() -> void:
 	check(is_equal_approx(before - target.health.health, 5.0), "a plain hit (contact, a reaction) is not scaled")
 
 
+## A caster of power 0 only touches (`Combat._powerless_touch`, hub awakening HA2: the Runekeeper's
+## rings): its fire hit does no damage, no shove, no burn and sends no hit on the bus, and the body's
+## own listeners hear it as a hit of 0 of its element (what fires a prop's `element_hit`).
+func test_power_0_only_touches() -> void:
+	var caster: Actor = _caster([&"fire", &"bolt"], _stats(0.0))
+	var target: Actor = _target()
+	var heard: Array = []
+	target.damaged.connect(func(by: int, amount: float, element: StringName) -> void: heard.append([by, amount, element]))
+	var landed: Array[int] = [0]
+	_world.bus.hit_landed.connect(func(_by: int, _node: Node2D, _amount: float, _at: Vector2, _kind: StringName, _slot: int, _card: StringName) -> void: landed[0] += 1)
+	check_equal(_hit_by(caster.id, _tag(caster), target), 0.0, "no damage")
+	check_equal(heard, [[caster.id, 0.0, &"fire"]], "its body hears a touch of fire, of 0")
+	check(not _world.combat.has_status(target, CombatScript.BURN), "no burn")
+	check_equal(landed[0], 0, "no hit on the bus (no number, no flash, no on-hit)")
+	_world.run(4)
+	check(target.velocity.length() < 0.01, "no shove")
+	caster.stats.power = 1.0
+	check(_hit_by(caster.id, _tag(caster), target) > 0.0, "power 1 hurts again")
+
+
 ## Cast `body`'s staff 0 to the right and step once, so its shot is in the air.
 func _fire(body: Actor) -> void:
 	body.aim = Vector2.RIGHT

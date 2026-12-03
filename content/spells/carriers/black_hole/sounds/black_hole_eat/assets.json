@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
+			"audio_hash": "sha256:d707f1218312b7194a2e62fa30192cf8b0ade255b03cfdcf1b415d0d1d6e3f84",
+			"loudness": -38.3,
+			"peak": -20.0
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
+			"audio_hash": "sha256:2d60cf39171fb9d9b919ebaca8909d815ce6f79303a7c2661c46fc02145c0010",
+			"loudness": -37.8,
+			"peak": -19.9
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
+			"audio_hash": "sha256:3b9fc35a915605102b43b9f8418e0736bcfd9eccd9c879e17290bf5fd2815466",
+			"loudness": -37.9,
+			"peak": -20.8
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
+			"audio_hash": "sha256:2bc2068955cbad1e2957c836e1533c0db3d0a60509c7351c8b634a192ff9af76",
+			"loudness": -37.9,
+			"peak": -20.9
+		}
+	]
+}

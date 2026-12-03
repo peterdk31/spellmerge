@@ -1210,6 +1210,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.carrier_shown, _job_beams._on_carrier_shown, _job_beams._carrier_shown_moment)
 	ViewLater.hear_at(events.cast_winding, _job_casts._on_cast_winding, _job_casts._winding_moment)
 	ViewLater.hear(events.aim_locked, _job_casts._on_aim_locked)
+	ViewLater.hear(events.carrier_spell_ended, _on_carrier_spell_ended)
 	ViewLater.hear_at(events.carrier_ended, _job_cues._on_carrier_ended, _job_cues._cue_moment)
 	ViewLater.hear_at(events.cast_left, _job_casts._on_cast_left, _job_casts._cast_left_moment)
 	ViewLater.hear_at(events.caster_move_finished, _job_casts._on_caster_move_finished, _job_casts._move_moment)
@@ -1607,6 +1608,12 @@ func set_flash_native(on: bool) -> void:
 ## number taken.
 func set_effect_slots(slots: int) -> int:
 	return _job_flashes.set_effect_slots(slots)
+
+
+## A spell's last carrier is gone (`carrier_spell_ended`): the held sounds that last as long as any of them end.
+func _on_carrier_spell_ended(caster: int, tag: int) -> void:
+	if _held != null:
+		_held.end_spell(caster, tag)
 
 
 func _on_effect_slots_changed(slots: int) -> void:

@@ -23,23 +23,66 @@ shader_type canvas_item;
 #include "res://gameplay/feel/light_views.gdshaderinc"
 #include "res://gameplay/feel/light_apply.gdshaderinc"
 uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
+// The warp circles (SpellLight.set_warps; a hole's lens, gameplay/feel/hole_looks.gd): `warp_count` of
+// `warps`, each a world point (x, y), the radius of the core round it (z, world pixels) and how far in
+// its lens draws the floor (w, whole world pixels at its innermost band). Outside the core, in
+// WARP_BANDS bands each WARP_BAND of its radius wide (at least WARP_BAND_LEAST pixels), a pixel shows
+// the picture w, two thirds of w and a third of w (rounded to whole pixels) further out along its ray
+// from the point: the floor drawn in toward it in steps, by whole art pixels, nearest, no blending (no
+// blur). The first circle a pixel is in is the one it shows. A fixed loop with no return inside it
+// (both renderers, D1). MAX_WARPS is SpellLight.MAX_WARPS.
+#define MAX_WARPS 8
+#define WARP_BANDS 3.0
+#define WARP_BAND 0.5
+#define WARP_BAND_LEAST 2.0
+uniform vec4 warps[MAX_WARPS];
+uniform int warp_count = 0;
 // Where the pixel is in the world (the rect's own place through its transform: the world's).
 varying vec2 world_at;
+// The viewport's pixels a world pixel, each way (the canvas's scale): how far a warp's read moves
+// (a varying, not a derivative: a derivative of SCREEN_UV is not one on every GPU's Compatibility path).
+varying flat vec2 screen_per_world;
 
 void vertex() {
 	LIGHT_VIEW_FIND;
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	screen_per_world = vec2(length(CANVAS_MATRIX[0].xy), length(CANVAS_MATRIX[1].xy));
+}
+
+// The world point whose picture the art pixel `at` shows: `at` itself outside every warp circle.
+vec2 warp_source(vec2 at) {
+	vec2 from = at;
+	for (int k = 0; k < MAX_WARPS; k++) {
+		if (k >= warp_count) {
+			break;
+		}
+		vec4 w = warps[k];
+		vec2 off = at - w.xy;
+		float d = length(off);
+		float band = max(WARP_BAND_LEAST, floor(w.z * WARP_BAND + 0.5));
+		float out_by = d - w.z;
+		if (d > 0.0 && out_by >= 0.0 && out_by < band * WARP_BANDS) {
+			float push = floor(w.w * (WARP_BANDS - floor(out_by / band)) / WARP_BANDS + 0.5);
+			from = at + floor(off / d * push * ART_DETAIL + 0.5) / ART_DETAIL;
+			// Found (a break, not a return from inside the loop).
+			break;
+		}
+	}
+	return from;
 }
 
 void fragment() {
 	// An art pixel at a time (whole-pixel bands at any size of picture, as the mist and the tints; ART3:
 	// a light's pool on the floor steps by the art's finer pixel).
 	vec2 at = art_centre(world_at);
+	vec2 uv_per_world = screen_per_world * SCREEN_PIXEL_SIZE;
+	vec2 from = warp_count > 0 ? warp_source(at) : at;
+	bool warped = from != at;
 	bool unchanged;
 	vec3 factor = light_factor(view_light(at), at, unchanged);
-	if (unchanged) {
+	if (unchanged && !warped) {
 		discard;
 	}
-	vec3 under = texture(screen, SCREEN_UV).rgb;
+	vec3 under = texture(screen, warped ? SCREEN_UV + (from - world_at) * uv_per_world : SCREEN_UV).rgb;
 	COLOR = vec4(under * factor, 1.0);
 }

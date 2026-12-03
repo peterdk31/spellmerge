@@ -1,4 +1,4 @@
-extends "res://tests/screenshots/proto_hub_awakening.gd"
+extends "res://tests/screenshots/proto_hub_v10.gd"
 ## THROWAWAY: the rune field answering spells (the owner's answer 21): a real fire bolt cast by a
 ## hub wizard over the awakened field, its runes lit behind it in fire's colours, and a fire blast's
 ## ripple ring going out through the runes.
@@ -23,19 +23,20 @@ func take() -> void:
 	await wait_for(func() -> bool: return _flow.call("get_wizard", 1) != null)
 	await settle()
 	_build()
+	_build_v10()
 	_keeper_look(2)
 	_circle_look(1)
 	_state(-1.0, 0, -1.0, -1.0, 1)
-	var caster_at := Vector2(640.0, 690.0)
+	var caster_at := Vector2(690.0, 660.0)
 	_place(0, caster_at)
-	_place(1, Vector2(700.0, 760.0))
+	_place(1, Vector2(760.0, 720.0))
 	await settle(20)
 	var actor := _flow.call("get_wizard", 0) as Actor
 	actor.caster.set_staff(0, [&"fire", &"bolt"] as Array[StringName])
-	actor.aim = Vector2(1.0, -0.25).normalized()
+	actor.aim = Vector2(1.0, -0.12).normalized()
 	await settle(4)
 	actor.caster.cast(0)
-	var blast_at := Vector2(800.0, 700.0)
+	var blast_at := Vector2(880.0, 670.0)
 	var blasted := false
 	var elem_base: Vector3 = _v("e0592f")
 	var elem_light: Vector3 = _v("ffa23c")
@@ -75,6 +76,6 @@ func take() -> void:
 	print("BOLT ", history.slice(-3))
 	var img: Image = await grab()
 	save(img, "proto_spell_runes")
-	save_crop(img, on_screen(Vector2(720.0, 690.0)), "proto_spell_runes_4x", Vector2i(160, 90), 4)
+	save_crop(img, on_screen(Vector2(800.0, 650.0)), "proto_spell_runes_4x", Vector2i(160, 90), 4)
 	_flow.call("stop_run")
 	await settle(3)

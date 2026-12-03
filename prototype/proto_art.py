@@ -5,6 +5,7 @@ import math, random, sys
 import numpy as np
 from PIL import Image
 REPO, OUT = sys.argv[1], sys.argv[2]
+VARIANT = sys.argv[3] if len(sys.argv) > 3 else 'small'
 def hexc(s): s = s.lstrip('#'); return tuple(int(s[i:i+2], 16) for i in (0, 2, 4))
 P = {k: hexc(v) for k, v in dict(outline='14121f', stone_s='2b2840', stone='4a4663', stone_l='7a7694',
      bone_s='a39fb8', bone='d4d0e0', bone_l='f4f1ea', wood_s='3d2a2e', wood='7a4a35', wood_l='b27a4a',
@@ -31,6 +32,8 @@ GL = ["01110 10001 10001 10001 01110", "00100 00100 11111 00100 00100", "10001 0
 GLY = [np.array([[c == '1' for c in row] for row in gl.split()]) for gl in GL]
 mask = np.zeros((H, W, 4), np.uint8)
 CX, CY = 800, 548
+KX, KY = 800, 430   # the Runekeeper
+CCX, CCY = 800, 560  # the great rune circle
 def band_of(x, y):  # the coast's five colours by angle round the centre (world units)
     return int(((math.atan2(y - CY, x - CX) + math.pi) / (2 * math.pi)) * 5) % 5
 count = 0
@@ -52,7 +55,10 @@ def put_rune(ax, ay, k=None, rot=None, flag=255):
         mask[ay + y, ax + x] = (flag, fam * 60, ph, 255)
         ground[ay + y, ax + x] = (27, 24, 42, 255)
     count += 1
-places = [(800, 404, 26), (640, 420, 30), (410, 548, 70), (1168, 548, 56), (800, 836, 90), (CX, CY, 70)]
+# the compact island's places: the Runekeeper, the Armory, the dummies, the campfire, the altar, the circle
+places = [(KX, KY, 26), (595, 525, 58), (1010, 560, 62), (640, 690, 32), (960, 690, 40), (CCX, CCY, 70)]
+if VARIANT == 'subs':
+    places += [(300, 215, 30), (1330, 290, 30), (1300, 905, 34), (290, 890, 28)]
 # patterns: concentric rings of aligned runes round each place (denser, ordered)
 for (px, py, r0) in places:
     for ring in range(4):
@@ -70,9 +76,9 @@ def curve(pts, n=40):
         for t in np.linspace(0, 1, n, endpoint=False):
             out.append((pts[i][0] * (1 - t) + pts[i + 1][0] * t, pts[i][1] * (1 - t) + pts[i + 1][1] * t))
     return out
-ways = [[(800, 430), (790, 470), (805, 500)], [(770, 410), (720, 400), (676, 414)], [(612, 446), (560, 470), (500, 500)],
-        [(845, 420), (930, 440), (1010, 470), (1100, 520)], [(560, 560), (640, 560), (700, 552)], [(900, 552), (980, 540), (1100, 548)],
-        [(800, 630), (790, 700), (805, 760)]]
+ways = [[(770, 440), (700, 470), (650, 500)], [(830, 440), (900, 470), (960, 520)], [(730, 600), (690, 640), (665, 670)],
+        [(870, 600), (910, 640), (940, 665)], [(800, 640), (795, 700), (805, 770)], [(660, 540), (700, 556), (725, 560)],
+        [(875, 560), (920, 560), (950, 560)]]
 for w in ways:
     for (x, y) in curve(w, 60):
         for _ in range(2):
@@ -218,4 +224,111 @@ for y in range(150):
         if 0 <= X < 120 and ((y + x) % 3 != 0 or abs(x) < half // 3):
             col[219 - y, X] = c + (255,)
 Image.fromarray(col).save(f'{OUT}/circle_column.png')
-print('done')
+
+
+# ---- stand-ins the plan has but the game has not yet: the Armory's stands and the campfire (2x)
+def stand(colour, colour_l):
+    a = canvas(24, 64)
+    rect(a, 3, 54, 21, 60, P['outline']); rect(a, 4, 55, 20, 59, P['stone']); rect(a, 4, 55, 20, 56, P['stone_l'])
+    rect(a, 10, 6, 14, 55, P['outline']); rect(a, 11, 8, 13, 54, P['wood']); rect(a, 11, 8, 12, 54, P['wood_l'])
+    rect(a, 7, 2, 17, 12, P['outline']); rect(a, 8, 3, 16, 11, colour); rect(a, 9, 4, 12, 7, colour_l)
+    gl = canvas(24, 64); rect(gl, 9, 4, 15, 10, colour_l)
+    return a, gl
+for i, (c, cl) in enumerate([(P['fire'], P['fire_l']), (P['ice'], P['ice_l']), (P['arc'], P['arc_l']), (P['void'], P['void_l'])]):
+    a, gl = stand(c, cl)
+    Image.fromarray(a).save(f'{OUT}/stand_{i}.png'); Image.fromarray(gl).save(f'{OUT}/stand_glow_{i}.png')
+fp = canvas(56, 40)
+for (x, y) in [(4, 26), (12, 30), (22, 32), (32, 32), (42, 30), (48, 26), (40, 22), (26, 21), (12, 22)]:
+    rect(fp, x - 1, y - 1, x + 7, y + 7, P['outline']); rect(fp, x, y, x + 6, y + 6, P['stone']); rect(fp, x, y, x + 6, y + 2, P['stone_l'])
+rect(fp, 14, 26, 42, 30, P['wood_s']); rect(fp, 16, 24, 40, 27, P['wood'])
+Image.fromarray(fp).save(f'{OUT}/campfire.png')
+fl = canvas(56, 56)
+for (y0, half, c) in [(46, 12, P['fire']), (38, 9, P['fire_l']), (30, 6, P['spark']), (22, 3, P['spark_l']), (16, 1, P['bone_l'])]:
+    for y in range(y0 - 10, y0):
+        hw = half - (y0 - y) // 4
+        if hw > 0: rect(fl, 28 - hw, y, 28 + hw, y + 1, c)
+Image.fromarray(fl).save(f'{OUT}/campfire_flame.png')
+
+# ---- the void (2x, 3600 x 2600 to spare round the room): its depth in layers
+VW, VH = 3600, 2600
+vr = np.random.default_rng(21)
+def save(a, name): Image.fromarray(a).save(f'{OUT}/{name}.png')
+# far: tiny stars, most 1 px and dim, a few brighter crosses, in the void's cool colours
+far = canvas(VW, VH)
+for _ in range(2600):
+    x, y = vr.integers(2, VW - 3), vr.integers(2, VH - 3)
+    c = [(46, 40, 78), (58, 50, 98), (40, 52, 90), (70, 48, 92)][vr.integers(4)]
+    far[y, x] = c + (255,)
+for _ in range(90):
+    x, y = vr.integers(3, VW - 4), vr.integers(3, VH - 4)
+    c = [P['mana_l'], P['void_l'], P['ice_l'], P['bone']][vr.integers(4)]
+    far[y, x] = c + (255,)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        far[y + dy, x + dx] = tuple(int(v * 0.45) for v in c) + (255,)
+save(far, 'void_far')
+# huge slow shapes: two colossal rune rings far behind, barely lighter than the void, and slabs of
+# far debris (rock silhouettes with a thin rim of the coast's colours), smaller the farther
+shapes = canvas(VW, VH)
+yy, xx = np.mgrid[0:VH, 0:VW]
+for (cx, cy, r, w, col) in [(700, 600, 520, 6, (30, 25, 54)), (2900, 2000, 700, 8, (27, 23, 50))]:
+    q = np.sqrt((xx - cx) ** 2 + ((yy - cy) / 0.8) ** 2)
+    ang = np.arctan2(yy - cy, xx - cx)
+    ring = (q >= r) & (q < r + w) & ((np.floor((ang + math.pi) / (2 * math.pi) * 96) % 3) != 0)
+    shapes[ring] = col + (255,)
+    ring2 = (q >= r - 40) & (q < r - 36)
+    shapes[ring2] = (18, 15, 33, 255)
+    for k in range(48):
+        aa = k / 48 * 2 * math.pi
+        gx, gy = cx + (r - 20) * math.cos(aa), cy + (r - 20) * 0.8 * math.sin(aa)
+        gm = np.kron(GLY[k % len(GLY)], np.ones((3, 3), bool))
+        ys, xs = np.nonzero(gm)
+        for y, x in zip(ys, xs):
+            X, Y = int(gx + x), int(gy + y)
+            if 0 <= X < VW and 0 <= Y < VH: shapes[Y, X] = col + (255,)
+def rock(a, cx, cy, rx, ry, seed, rim):
+    rr = np.random.default_rng(seed)
+    n = 18; pts = []
+    for i in range(n):
+        t = i / n * 2 * math.pi
+        k = 1 + rr.normal(0, 0.12)
+        pts.append((cx + rx * k * math.cos(t), cy + ry * k * math.sin(t) * (0.6 if math.sin(t) < 0 else 1.4)))
+    from PIL import ImageDraw
+    im = Image.fromarray(a); d = ImageDraw.Draw(im)
+    d.polygon(pts, fill=(30, 26, 48, 255))
+    low = [(x, y + ry * 0.35) for (x, y) in pts if y > cy]
+    if len(low) > 2: d.polygon([(cx - rx, cy)] + low + [(cx + rx, cy)], fill=(22, 19, 37, 255))
+    top = [p for p in pts if p[1] <= cy]
+    d.line(top, fill=rim + (255,), width=2 if rx > 30 else 1)
+    d.polygon([(x, y + 2) for (x, y) in top] + [(cx + rx * 0.8, cy), (cx - rx * 0.8, cy)], fill=(40, 36, 62, 255))
+    a[:] = np.array(im)
+cols = [P['fire'], P['spark'], P['arc'], P['ice'], P['void']]
+for i, (cx, cy, rx) in enumerate([(300, 1500, 70), (3300, 500, 90), (2500, 300, 36), (1100, 2350, 40), (3350, 1500, 28), (520, 320, 22), (2000, 2450, 26), (180, 2300, 50), (2350, 1250, 0)]):
+    if rx: rock(shapes, cx, cy, rx, rx * 0.45, 40 + i, cols[i % 5])
+save(shapes, 'void_shapes')
+# near: drifting motes, bigger and sparse, in the coast's colours
+near = canvas(VW, VH)
+for _ in range(260):
+    x, y = vr.integers(3, VW - 4), vr.integers(3, VH - 4)
+    c = cols[vr.integers(5)]
+    near[y, x] = c + (255,); near[y, x + 1] = c + (255,); near[y + 1, x] = c + (255,); near[y + 1, x + 1] = c + (255,)
+save(near, 'void_near')
+if VARIANT == 'subs':
+    # bridges of light between the main island and the islets: a winding band of runes over the void
+    br = canvas(3200, 2176)
+    for (a0, a1) in [((520, 330), (430, 300)), ((1130, 400), (1210, 360)), ((1080, 760), (1150, 830)), ((520, 760), (410, 830))]:
+        pass
+    links = [[(500, 330), (440, 285), (380, 250)], [(1110, 400), (1180, 350), (1250, 320)], [(1080, 770), (1150, 820), (1215, 865)], [(520, 780), (430, 830), (360, 860)]]
+    for w in links:
+        pts = curve(w, 80)
+        for j, (x, y) in enumerate(pts):
+            for off in (-12, -6, 0, 6, 12):
+                gx, gy = int(x * 2 + off), int(y * 2 + (off * 0.4))
+                if j % 3 == 0 and 0 < gx < 3194 and 0 < gy < 2170:
+                    gm = GLY[(j + off) % len(GLY)]
+                    ys, xs = np.nonzero(gm)
+                    for yv, xv in zip(ys, xs):
+                        br[gy + yv, gx + xv] = (P['ice_l'] if off == 0 else P['void_l']) + (255,)
+            gx, gy = int(x * 2), int(y * 2)
+            br[gy - 16:gy + 20, gx - 16:gx + 20][(br[gy - 16:gy + 20, gx - 16:gx + 20, 3] == 0)] = (36, 32, 64, 255)
+    save(br, 'bridges')
+print('done', VARIANT)

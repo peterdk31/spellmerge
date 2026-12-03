@@ -7,8 +7,8 @@ extends "res://tests/support/screenshot.gd"
 const D := "res://proto/hub_awakening/"
 const RingScript := preload("res://proto/hub_awakening/ring.gd")
 const FieldShader := preload("res://proto/hub_awakening/field.gdshader")
-const KEEPER := Vector2(800.0, 404.0)
-const CIRCLE := Vector2(800.0, 548.0)
+const KEEPER := Vector2(800.0, 430.0)
+const CIRCLE := Vector2(800.0, 560.0)
 const EMISSIVE_Z := 40
 
 var _flow: Node = null
@@ -136,7 +136,7 @@ func take() -> void:
 	await settle(30)
 	await frame_drawn()
 	var island: Image = whole.get_texture().get_image()
-	save(island, "proto_overview")
+	save(island, "proto_overview_old")
 	_flow.call("stop_run")
 	await settle(3)
 

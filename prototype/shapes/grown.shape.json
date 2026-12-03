@@ -1,0 +1,61 @@
+{
+ "about": "The hub's island (docs/milestones/hub-rework.md, HR2): a magic island in the void, its coast of bays and points, seven cracks running in from it, kept 110 px clear of everything the room's scene places (tools/ground_shape.py reads hub.tscn); the void round it and the cracks are holes (HR-H2: a body falls in). tools/ground_shape.py draws hub_ground.tscn and its art from this.",
+ "size": [
+  1600,
+  1088
+ ],
+ "seed": 7,
+ "edge": "magic",
+ "ground": "turf",
+ "void": "hole",
+ "outlines": [
+  {
+   "centre": [
+    800,
+    544
+   ],
+   "radii": [
+    680,
+    440
+   ],
+   "waves": [
+    [
+     3,
+     0.07,
+     1.3
+    ],
+    [
+     5,
+     0.05,
+     0.2
+    ],
+    [
+     8,
+     0.035,
+     2.1
+    ]
+   ],
+   "rough": [
+    [
+     260,
+     0.07
+    ],
+    [
+     110,
+     0.05
+    ],
+    [
+     40,
+     0.02
+    ],
+    [
+     14,
+     0.007
+    ]
+   ],
+   "seed": 3
+  }
+ ],
+ "cracks": [],
+ "keep_clear_round": 110
+}

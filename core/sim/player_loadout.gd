@@ -174,13 +174,14 @@ func set_staff_sigils(number: int, ids: Array[StringName]) -> bool:
 
 ## Staff `number` was rolled with `numbers` (run loop RL5a). False, and nothing changes, when it owns
 ## no such staff, it has its numbers already, they are out of a staff's ranges or its name is not
-## one (`StaffNumbers.problems`), or it would pass MAX_BYTES. None (a premade staff): nothing to write.
+## one (`StaffNumbers.problems`), its cards are more than their slots, or it would pass MAX_BYTES. None (a premade staff): nothing to write.
 func set_staff_rolled(number: int, numbers: StaffNumbers) -> bool:
 	if numbers == null:
 		return true
 	if not _numbers.has(number) or _rolled_numbers.has(number) or not numbers.problems().is_empty():
 		return false
-	if numbers.slots > MAX_CARDS:
+	# As a rolled staff's stack holds them: no more cards than its slots.
+	if numbers.slots > MAX_CARDS or (_staff_cards[_numbers.find(number)] as Array).size() > numbers.slots:
 		return false
 	var more: int = 2 + _ROLLED_BYTES + numbers.name.length()
 	if _size + more > MAX_BYTES:

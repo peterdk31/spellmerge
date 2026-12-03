@@ -63,7 +63,7 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 
 
 ## The tier of the item `kind` `id` at card level `level` (1: a card as it drops; only a card has
-## levels).
+## levels). A staff's tier needs its stack (its numbers, its sigils): ask `of`; here a staff is common.
 static func of_item(kind: StringName, id: StringName, registry: RegistryScript, spells: SpellsScript, level: int = 1) -> int:
 	if kind == ItemKinds.CARD:
 		var base: int = spells.component_tier(id) if spells != null else COMMON

@@ -360,3 +360,53 @@ func test_items_view_of_a_lying_rolled_staff_shows_its_numbers() -> void:
 	check_equal(view["max_mana"], 250.0, "its pool")
 	check_equal(view["cooldown"], 0.9, "its cooldown")
 	check_equal(view["tier"], StaffRoll.tier_of(numbers), "its tier by its value")
+
+
+func test_the_split_spends_exactly_what_fits() -> void:
+	var rules: StaffRollRules = _rules(&"common")
+	var whole: float = 0.0
+	for field: StringName in StaffNumbers.FIELDS:
+		whole += rules.weight_of(field)
+	# A high spend with lopsided dice: several numbers held at 1, what they could not take given on.
+	var dice := PackedFloat64Array([0.99, 0.0, 1.0, 0.9, 0.95, 0.02, 0.03, 0.04, 0.01, 0.9, 0.0, 0.9, 0.0])
+	var quality: Dictionary = StaffRoll._split(rules, dice)
+	var spend: float = (rules.spend_low + (rules.spend_high - rules.spend_low) * DMath.pow(0.99, rules.spend_ease)) * whole
+	var spent: float = 0.0
+	var held: int = 0
+	for field: StringName in quality:
+		check(float(quality[field]) <= 1.0, "%s at most 1" % field)
+		spent += rules.weight_of(field) * float(quality[field])
+		held += 1 if float(quality[field]) >= 1.0 else 0
+	check(held >= 2, "several numbers held at the top (%d)" % held)
+	check(absf(spent - spend) < 0.000001, "the qualities add up to the spend: %s of %s" % [spent, spend])
+
+
+func test_a_head_with_no_staff_name_leaves_the_roll_unnamed() -> void:
+	var head: StaffBase = (root.get_node("Registry").get_resource(&"wizard", &"curl") as StaffBase).duplicate() as StaffBase
+	head.display_name = "Sun's staff"
+	var rules: StaffRollRules = _rules(&"common").duplicate() as StaffRollRules
+	rules.heads = [head] as Array[StaffBase]
+	rules.words = {}
+	var stack: ItemStack = StaffRoll.roll(rules, PackedFloat64Array([0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.9, 0.0, 0.9, 0.0]))
+	check_equal(stack.rolled.name, "", "unnamed")
+	check(stack.rolled.problems().is_empty(), "so its numbers have no problem: %s" % [stack.rolled.problems()])
+	check_equal(stack.shown_name(), "Sun's staff", "shown by its head's name")
+	var loadout := PlayerLoadout.new()
+	loadout.add_staff(0, head.id, stack.cards)
+	check(loadout.set_staff_rolled(0, stack.rolled), "a loadout carries it")
+
+
+func test_a_four_section_loadout_reads_as_premade_and_cards_past_the_slots_are_refused() -> void:
+	var made := PlayerLoadout.new()
+	made.add_staff(0, &"moon", [&"bolt", &"bolt", &"bolt"] as Array[StringName])
+	var bytes := PackedByteArray()
+	made.encode_into(bytes)
+	# Four sections: the empty SIGILS and ROLLED (4 bytes each) gone.
+	var old: PackedByteArray = bytes.slice(0, bytes.size() - 8)
+	old[0] = 4
+	var read := PlayerLoadout.new()
+	check_equal(read.decode_at(old, 0), "", "a four-section loadout is read")
+	check_equal(read.staff_rolled(0), null, "premade")
+	var two := StaffNumbers.new()
+	two.slots = 2
+	check(not made.set_staff_rolled(0, two), "three cards on a staff of two slots are refused")

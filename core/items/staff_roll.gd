@@ -209,13 +209,17 @@ static func _stepped(field: StringName, number: float, span: Vector2) -> Variant
 
 
 ## The name of a staff with `head` whose best number is `best`: its word before the head's name
-## ("Quick Curl staff"); the head's name alone with no word, or one too long.
+## ("Quick Curl staff"); the head's name alone with no word, or one too long; "" when even that is no
+## staff name (`StaffNumbers.is_name`).
 static func _name_of(rules: StaffRollRules, best: StringName, head: StaffBase) -> String:
+	# A head's name that is no staff name (a digit, an apostrophe) leaves the staff unnamed: its stack
+	# shows its head's name then (`ItemStack.shown_name`), and a loadout still carries its numbers.
 	var plain: String = head.shown_name()
-	if best == &"":
-		return plain
-	var named: String = "%s %s" % [str(rules.words[String(best)]), plain]
-	return named if StaffNumbers.is_name(named) else plain
+	if best != &"":
+		var named: String = "%s %s" % [str(rules.words[String(best)]), plain]
+		if StaffNumbers.is_name(named):
+			return named
+	return plain if StaffNumbers.is_name(plain) else ""
 
 
 ## A die's pick of `count` things (0 to count - 1).

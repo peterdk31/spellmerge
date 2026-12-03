@@ -51,7 +51,10 @@ var sigils: Array[StringName] = []
 var _as_staff: StaffBase = null
 var _as_staff_of: StaffNumbers = null
 var _as_staff_on: StaffBase = null
-const DERIVED: Array[StringName] = [&"_as_staff", &"_as_staff_of", &"_as_staff_on"]
+## Not state: a premade staff's numbers as `numbers()` read them, and the staff they were read off.
+var _base_numbers: StaffNumbers = null
+var _base_numbers_of: StaffBase = null
+const DERIVED: Array[StringName] = [&"_as_staff", &"_as_staff_of", &"_as_staff_on", &"_base_numbers", &"_base_numbers_of"]
 ## Seconds before its use can be used again (0: ready), and the whole cooldown it recharges for
 ## (0: not recharging): `start_recharge`, `step_recharge`.
 var recharge_left: float = 0.0
@@ -106,12 +109,18 @@ func slots() -> int:
 	return staff.slots if staff != null else 0
 
 
-## Its numbers (a staff's; run loop RL5a): the rolled ones, else its `staff`'s (a new object each
-## call: read it, never keep it to change). Null for anything but a staff.
+## Its numbers (a staff's; run loop RL5a): the rolled ones, else its `staff`'s (read once and kept,
+## so a view asking every tick allocates nothing). Never changed: read them only. Null for anything
+## but a staff.
 func numbers() -> StaffNumbers:
 	if rolled != null:
 		return rolled
-	return StaffNumbers.of_base(staff) if staff != null else null
+	if staff == null:
+		return null
+	if _base_numbers == null or _base_numbers_of != staff:
+		_base_numbers = StaffNumbers.of_base(staff)
+		_base_numbers_of = staff
+	return _base_numbers
 
 
 ## The staff as it casts and shows (a staff's): its `staff`, or for a rolled one a `StaffBase` made of
@@ -156,6 +165,11 @@ func copy() -> ItemStack:
 	made.number = number
 	made.staff = staff
 	made.rolled = rolled
+	# The staff it casts as goes along (the same numbers, the same look), so a rolled staff moved
+	# between hands keeps one compiled staff in the Caster's cache.
+	made._as_staff = _as_staff
+	made._as_staff_of = _as_staff_of
+	made._as_staff_on = _as_staff_on
 	made.cards = cards.duplicate()
 	made.sigils = sigils.duplicate()
 	made.mana = mana

@@ -819,7 +819,8 @@ func test_each_reward_room_is_given_its_type_from_the_seed() -> void:
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
 	var untyped: RunContent = RunContent.gather(registry.get_all(&"room_kinds"), registry.get_all(&"rooms"), registry.get_all(&"enemies") + registry.get_all(&"bosses"))
 	var seen: Dictionary = {}
-	var table := registry.get_resource(&"rewards", &"reward") as RewardTable
+	# The reward room's table: a treasure chest until RL6b (docs/milestones/run-loop.md, RL3b).
+	var table := registry.get_resource(&"rewards", (registry.get_resource(&"room_kinds", &"reward") as RoomKind).rewards) as RewardTable
 	var items: Array[StringName] = []
 	for entry: RewardEntry in table.entries:
 		items.append(entry.kind)

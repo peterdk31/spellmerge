@@ -50,7 +50,7 @@ func _tick() -> void:
 	_rewards.step(Fixture.STEP)
 
 
-func _clear(room: int, table: StringName = &"clear") -> void:
+func _clear(room: int, table: StringName = &"treasure") -> void:
 	_world.bus.room_cleared.emit(&"test_room", room)
 	_world.bus.room_rewards_due.emit(room, table, PackedStringArray(), PackedVector2Array())
 	_rewards.step(Fixture.STEP)
@@ -111,7 +111,7 @@ func test_a_reward_reroll_spends_one_and_changes_only_that_players_offer() -> vo
 	check_equal(_choices_of(0)[0].size(), before[0].size(), "the same number of choices")
 	check_equal(_choices_of(1), others, "only that player's offer changes")
 	check_equal(int(_rewards.waiting_of(0)[0]["offer"]), offer, "the same offer, still waiting")
-	check_equal(_rewards._offers[0].table, &"clear", "rolled from the table it came from")
+	check_equal(_rewards._offers[0].table, &"treasure", "rolled from the table it came from")
 	_reroll(0, offer)
 	check_equal(_refused, [[0, offer]], "with none left it is refused")
 	check_equal(_rerolled.size(), 1, "and nothing changes")
@@ -161,7 +161,7 @@ func test_the_same_seed_rerolls_the_same_and_through_a_snapshot() -> void:
 	var problems: PackedStringArray = snapshot.restore(areas)
 	check(problems.is_empty(), "restored: %s" % [problems])
 	_rewards.rebuild_derived()
-	check_equal(_rewards._offers[0].table, &"clear", "the offer's table is state")
+	check_equal(_rewards._offers[0].table, &"treasure", "the offer's table is state")
 	var again: Array = []
 	for i in 3:
 		_reroll(0, offer)

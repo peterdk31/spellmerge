@@ -330,11 +330,11 @@ func _show(player: int) -> void:
 func _show_armory(player: int) -> void:
 	var build_id: StringName = _armory[player]
 	var build: StarterBuild = registry.call(&"get_resource", StarterBuild.FOLDER, build_id) as StarterBuild if registry != null else null
-	var name: String = build.shown_name() if build != null else String(build_id)
+	var build_name: String = build.shown_name() if build != null else String(build_id)
 	if _picked[player] == build_id:
-		_hints[player].show_note(player, ItemHintScript.BUILD_PICKED % name)
+		_hints[player].show_note(player, ItemHintScript.BUILD_PICKED % build_name)
 		return
-	_hints[player].show_item(player, ItemHintScript.ARMORY, {"name": name, "line": build.play_word if build != null else ""}, ItemHintScript.TAKE_BUILD)
+	_hints[player].show_item(player, ItemHintScript.ARMORY, {"name": build_name, "line": build.play_word if build != null else ""}, ItemHintScript.TAKE_BUILD)
 
 
 ## Player `player`'s shop thing: a sign's "Reroll shelf"; an altar's action A does now (`_options`),

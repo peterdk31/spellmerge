@@ -72,6 +72,14 @@ func _start(seats: Array) -> void:
 	events.emit_signal("hub_requested", seats[0])
 
 
+## The last stand seat `seat` was told it is at (`&"?"`: never told).
+func _near_of(seat: int) -> StringName:
+	for at in range(near.size() - 1, -1, -1):
+		if int(near[at][0]) == seat:
+			return near[at][1]
+	return &"?"
+
+
 func _builds() -> Array[StarterBuild]:
 	return StarterBuild.all_of(registry)
 
@@ -144,10 +152,10 @@ func test_the_stands_hold_the_builds_in_order_and_say_who_is_at_one() -> void:
 			check((stands[0] as PackedVector2Array)[at].x > (stands[0] as PackedVector2Array)[at - 1].x, "left to right")
 	near.clear()
 	_to_stand(0, &"marksman")
-	check_equal(near.back()[1] if not near.is_empty() else &"", &"marksman", "the seat at a stand is told its build")
+	check_equal(_near_of(0), &"marksman", "the seat at a stand is told its build")
 	Actor.set_local_place_of(flow.get_wizard(0), (stands[0] as PackedVector2Array)[0] + Vector2(0.0, 200.0))
 	_tick()
-	check_equal(near.back()[1], &"", "and told when it walks off")
+	check_equal(_near_of(0), &"", "and told when it walks off")
 	flow.stop_run()
 	_tick()
 	check_equal((shown.back()[1] as Array).size(), 0, "out of the hub no stands are told")
@@ -218,6 +226,33 @@ func test_nothing_from_the_rack_or_the_hubs_bag_reaches_a_run() -> void:
 	_holds_build(0, _builds()[1], "in the run")
 	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
+
+
+func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void:
+	_start([0])
+	_tick()
+	_to_stand(0, &"brawler")
+	check_equal(_near_of(0), &"brawler", "at the Brawler's stand")
+	shown.clear()
+	near.clear()
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	_tick()
+	check(not shown.is_empty() and (shown.back()[1] as Array).is_empty(), "the stands are told gone in the run")
+	check_equal(_near_of(0), &"", "and seat 0 at no stand")
+	check_equal(flow.armory.picks[0], &"", "a seat that took the default has no pick")
+
+
+func test_a_seat_leaving_the_hub_takes_its_pick_with_it() -> void:
+	_start([0, 1])
+	_tick()
+	_to_stand(1, &"warden")
+	_pick(1, &"warden")
+	check_equal(flow.armory.picks[1], &"warden", "seat 1 picked")
+	input.leave(1)
+	await commands_applied()
+	check_equal(flow.armory.picks[1], &"", "gone with it")
+	check(picked.has([1, &""]), "and told")
 
 
 func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_under_3_s() -> void:
@@ -297,4 +332,4 @@ func test_the_stands_and_picks_are_told_again_after_a_restore() -> void:
 	_tick()
 	check_equal(shown.size(), 1, "the stands told again")
 	check(picked.has([0, &"brawler"]), "the pick told again")
-	check(not near.is_empty() and near.back()[1] == &"brawler", "the stand in reach told again")
+	check_equal(_near_of(0), &"brawler", "the stand in reach told again")

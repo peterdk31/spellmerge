@@ -636,7 +636,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		tick.begin_run()
 	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
 	# run's builds); none without one.
-	armory.begin(party, registry)
+	armory.begin(party, registry, mode == MODE_RUN)
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -1192,12 +1192,12 @@ func _on_player_joined(player: int) -> void:
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
 	var loadout: PlayerLoadout = left_players.take(player)
-	if loadout == null and mode == MODE_RUN and armory.any_pick():
-		# A seat joining a run from the Armory starts with the default build (run loop RL8).
+	if loadout == null and mode == MODE_RUN and armory.from_armory:
+		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
 		var build: StarterBuild = armory.default_of(registry)
 		if build != null:
 			loadout = build.loadout(registry)
-			armory.take(player, build.id, events)
+			loadout.set_starter(&"")
 	_add_wizard(world, _room, player, at, loadout)
 	var back := get_wizard(player) as Actor
 	if back != null and back.inventory != null:
@@ -1234,6 +1234,9 @@ func _on_player_left(player: int) -> void:
 		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
+	if mode == MODE_HUB:
+		# A seat gone from the hub takes its pick with it: whoever takes the seat next picks anew.
+		armory.take(player, &"", events)
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
 	var body_left := wizard as Actor
 	if body_left != null:

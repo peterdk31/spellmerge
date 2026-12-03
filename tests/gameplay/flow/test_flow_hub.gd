@@ -669,7 +669,7 @@ func test_the_run_takes_the_starter_build_not_the_hubs_staffs_and_nothing_comes_
 	check_equal(_card_bag(1), _bag_of(default), "the run's card bag is the build's, not the one held in the hub")
 	input.add_virtual_device(2)
 	check_equal((flow.get_wizard(2) as Actor).caster.cards_of(1).slice(0, default.staffs[1].cards.size()), default.staffs[1].cards, "a seat joining mid-run starts with the default build")
-	check_equal(flow.armory.picks[2], default.id, "and takes it as its pick")
+	check_equal(flow.armory.picks[2], &"", "and no pick of its own")
 	input.leave(2)
 	for wizard in _wizards():
 		wizard.health.take(wizard.health.max_health)
@@ -960,7 +960,7 @@ func test_a_seat_that_joins_the_hub_appears_beside_the_altar() -> void:
 ## The hub begun anew for a joining machine (net/ records it from its start) keeps every wizard's
 ## loadout (items I4): every bag, staff and hand the hub's wizards hold is written into the recording's header, so a machine that
 ## plays the recording from its start builds the same staffs. A run's end, recorded anew, takes
-## nothing along (owner, 2026-11-10) but each seat's pick at the Armory (run loop RL8).
+## nothing along (owner, 2026-11-10) but a seat's pick at the Armory (run loop RL8; none here).
 func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> void:
 	_start([0, 1])
 	var built: Array[StringName] = [&"bolt", &"dash", &"bolt"]
@@ -1013,8 +1013,7 @@ func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> vo
 	_home()
 	check_equal(anew.size(), 1, "back in the hub, recorded anew")
 	if anew.size() == 1:
-		check(anew[0].party.of(0).only_starter() and anew[0].party.of(1).only_starter(), "its header takes nothing along but the picks")
-		check_equal(anew[0].party.of(1).starter(), default.id, "the build each seat started with")
+		check(anew[0].party.is_empty(), "its header takes nothing along (nobody picked at the Armory)")
 	check_equal(_cards(1, 1), fresh_rt, "and seat 1's staff is the hub's own again")
 	frames.disconnect(&"recorded_anew", hear)
 	frames.call(&"stop_recording")

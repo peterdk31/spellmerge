@@ -3,9 +3,9 @@ extends RefCounted
 ## drawn (the owner, 2026-11-21, after the report of worse performance: "hide unvisited rooms, and
 ## simply render the background everywhere", then "also hide rooms out of view").
 ##
-## **Unvisited:** such a
-## room is covered whole by the void's dark (`unseen_dark.gd`, its `covers_whole`: unvisited, its
-## reveal not begun), so its layout (its floor, walls and decor: the node `room_built` hands over), its
+## **The void:** a room covered whole by the void's dark (`unseen_dark.gd`, its `covers_whole`:
+## since run loop RL10 only a secret room not found, or its reveal not begun; every unvisited room
+## before), so its layout (its floor, walls and decor: the node `room_built` hands over), its
 ## floor marks' layer (`Marks.set_layer_shown`), its motes' chunks (`MoteRegions.set_region_shown`,
 ## the motes' pool's, never the void's, which drift over it) and its ground cover
 ## (`CoverRooms.view_of`) are switched off, and nothing is drawn there but the void's own black and
@@ -29,6 +29,11 @@ extends RefCounted
 ## a rectangle against the views' boxes a place) and switches only those that changed; all of them
 ## again when something was made anew: the dark's stages laid, the places the motes are drawn by,
 ## the marks' layers, the cover's rooms, or a layout handed over.
+##
+## **Dimmed** (run loop RL10, the owner, 2026-12-02): a room not entered that is not the void (not a
+## secret room still hidden) is drawn under the dark's dim (`UnseenDark.is_dim`): its layout, its
+## floor marks and its cover on, its motes' chunks off (the void's do not drift over it either: it
+## is no longer in `void_covers`). Out of view it is off as any place.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
@@ -43,6 +48,8 @@ const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const SHOWN: int = 0
 const OFF: int = 1
 const WAY_HIDDEN: int = 2
+## A room drawn dimmed: its layout, marks and cover on, its motes off.
+const DIMMED: int = 3
 ## How far past a view's box a place still counts as in view (world px; see above).
 const MARGIN: float = 160.0
 
@@ -107,6 +114,8 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 			want = OFF
 		elif dark.build_of(place) == UnseenDarkScript.HIDDEN:
 			want = WAY_HIDDEN
+		elif dark.is_dim(place):
+			want = DIMMED
 		_wanted[place] = want
 	if _hidden.size() != places:
 		_hidden.resize(places)
@@ -117,20 +126,27 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 		_switch(place, _wanted[place], marks, regions, cover)
 
 
-## Place `place`'s drawing switched to `state` (SHOWN, OFF, or WAY_HIDDEN: all but its layout).
+## Place `place`'s drawing switched to `state` (SHOWN, OFF, WAY_HIDDEN: all but its layout, or
+## DIMMED: all but its motes).
 func _switch(place: int, state: int, marks: MarksScript, regions: MoteRegionsScript, cover: CoverRoomsScript) -> void:
 	var shown: bool = state == SHOWN
+	var ground: bool = shown or state == DIMMED
 	if place < _layouts.size() and is_instance_valid(_layouts[place]):
 		_layouts[place].visible = state != OFF
 	if marks != null:
-		marks.set_layer_shown(place, shown)
+		marks.set_layer_shown(place, ground)
 	if regions != null:
 		regions.set_region_shown(place + 1, shown)
 	var room: Node = cover.view_of(place) if cover != null else null
 	if room is CanvasItem:
-		(room as CanvasItem).visible = shown
+		(room as CanvasItem).visible = ground
 
 
 ## Whether place `place`'s drawing is switched off now, wholly or as a hidden secret way (for tests).
 func is_hidden(place: int) -> bool:
-	return place >= 0 and place < _hidden.size() and _hidden[place] != SHOWN
+	return place >= 0 and place < _hidden.size() and _hidden[place] != SHOWN and _hidden[place] != DIMMED
+
+
+## Place `place`'s drawing now (SHOWN, OFF, WAY_HIDDEN, DIMMED; SHOWN for one it does not know).
+func state_of(place: int) -> int:
+	return _hidden[place] if place >= 0 and place < _hidden.size() else SHOWN

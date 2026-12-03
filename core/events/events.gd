@@ -663,7 +663,7 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it
-## changes; (0, 0, false) when the hub is left. Heard by hud (the stone line; A on the lit stone).
+## changes; (0, 0, false) when the hub is left. Heard by hud (A on the lit stone starts the run).
 ## The stone's look is the prop standing on it, which flow puts in its state `lit` or `unlit`
 ## (props W8, `prop_state_requested`), so feel needs no word of it.
 signal start_stone_changed(standing: int, wizards: int, lit: bool)

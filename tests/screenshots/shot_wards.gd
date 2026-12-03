@@ -48,10 +48,6 @@ func take() -> void:
 		fail("RB's staff was not built")
 		return
 	await settle(10)
-	# The hub's gathering line sits where the tree's numbers and signs are: out of the way.
-	for line: Node in _hud.find_children("*", "Control", true, false):
-		if line.get_script() != null and (line.get_script() as Script).resource_path.ends_with("stone_line.gd"):
-			(line as Control).modulate = Color.TRANSPARENT
 	if not await _open_tree(rb):
 		return
 	await settle(20)

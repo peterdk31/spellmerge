@@ -364,3 +364,18 @@ func test_an_offer_lying_nowhere_comes_before_the_box() -> void:
 	_a(1)
 	check(_hud.get_reward(1).is_open(), "an offer lying nowhere: A opens it")
 	check_equal(box.line_of(1), LINES.intro[0], "and the box keeps its line")
+
+
+## The owner, 2026-12-03 (#1145): the hub's top-of-screen prompt was a developer's text and is gone;
+## the Runekeeper's intro says how to start. The rule stays: A on the lit circle starts the run.
+func test_no_prompt_tells_the_circle_on_screen() -> void:
+	_panels()
+	_bus.start_stone_changed.emit(1, 2, false)
+	_bus.start_stone_changed.emit(2, 2, true)
+	for node: Node in _hud.find_children("*", "Label", true, false):
+		var label := node as Label
+		check(not (label.visible and label.text.to_lower().contains("circle")), "no line about the circle: %s" % label.text)
+	var runs: Array[int] = []
+	_bus.run_requested.connect(func(player: int) -> void: runs.append(player))
+	_a(0)
+	check_equal(runs, [0] as Array[int], "A on the lit circle still starts the run")

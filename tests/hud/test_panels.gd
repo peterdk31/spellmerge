@@ -129,8 +129,7 @@ func test_the_hud_is_an_autoload() -> void:
 	check_equal(autoload, "*res://hud/panels/panels.tscn", "autoload Hud is registered")
 
 
-## The loading screen covers every line and overlay of the HUD (the stone line was drawn over it
-## while the party departed from the stone). The pause menu and the pad line are over it: either stops
+## The loading screen covers every line and overlay of the HUD. The pause menu and the pad line are over it: either stops
 ## the game, and a departure with it, so the screen stays down under them until the run starts.
 func test_the_loading_screen_is_under_only_the_pause_menu_the_pad_line_and_the_frame_rate() -> void:
 	var hud_root: Control = _make_hud().get_node("Root") as Control

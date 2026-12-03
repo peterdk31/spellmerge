@@ -346,6 +346,8 @@ static func collapse_share(damage: float, fed: float) -> float:
 
 ## Takes row `i` off, its well closed, keeping the others in the order they were cast.
 func _drop(i: int) -> void:
+	var tag: int = _bh_tag[i]
+	var actor: int = _bh_actor[i]
 	kit.projectiles.close_well(_bh_well[i])
 	_bh_slot.remove_at(i)
 	_bh_seq.remove_at(i)
@@ -359,6 +361,9 @@ func _drop(i: int) -> void:
 	_bh_open.remove_at(i)
 	_bh_well.remove_at(i)
 	_bh_fed.remove_at(i)
+	# The last hole of a spell lets go of its hum, however it went (the first collapse does not).
+	if kit.events != null and not _bh_tag.has(tag):
+		kit.events.carrier_spell_ended.emit(actor, tag)
 
 
 ## Its holes of `tag` end quietly (a revoked build): no collapse.
@@ -381,8 +386,10 @@ func end_actor(actor: int) -> void:
 
 ## Every hole gone at once (`Spells.clear`): their shots go with the manager's.
 func clear() -> void:
-	for well in _bh_well:
-		kit.projectiles.close_well(well)
+	for i in _bh_well.size():
+		kit.projectiles.close_well(_bh_well[i])
+		if kit.events != null:
+			kit.events.carrier_spell_ended.emit(_bh_actor[i], _bh_tag[i])
 	_bh_slot.resize(0)
 	_bh_seq.resize(0)
 	_bh_actor.resize(0)

@@ -187,6 +187,16 @@ func test_it_collapses_where_it_was() -> void:
 	check_equal(_arena.lost(away), 0, "past half its reach, nothing")
 
 
+func test_a_collapse_tells_its_hum_only_with_its_spells_last_hole() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["black_hole"])
+	var told: Array = []
+	_arena.bus.carrier_spell_ended.connect(func(_c: int, t: int) -> void: told.append(t))
+	_arena.run(HOLE.lifetime + 0.5)
+	check_equal(_holes().hole_count(), 0, "it collapsed")
+	check_equal(told.size(), 1, "its spell's end is told once, as the hole goes")
+
+
 func test_a_revoked_hole_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(20.0, 30.0))
@@ -194,7 +204,10 @@ func test_a_revoked_hole_ends_quietly() -> void:
 	# As a revoked build ends its shots (`Spells.install_staff`): the manager's, then each carrier's.
 	var tag: int = _arena.projectiles.get_tag_of(slot)
 	_arena.projectiles.remove_by_tag(tag)
+	var ended: Array = []
+	_arena.bus.carrier_spell_ended.connect(func(_c: int, t: int) -> void: ended.append(t))
 	_holes().end_of(tag)
+	check_equal(ended, [tag], "its hum is told its spell has no hole left")
 	check_equal(_arena.projectiles.well_count(), 0, "its well closes")
 	_arena.run(0.2)
 	check_equal(_holes().hole_count(), 0, "its row is gone")
@@ -380,7 +393,10 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(40.0, 30.0))
 	_open(["black_hole"])
+	var ended: Array = []
+	_arena.bus.carrier_spell_ended.connect(func(c: int, _t: int) -> void: ended.append(c))
 	_holes().end_actor(0)
+	check_equal(ended, [0], "its caster gone: its hum is told")
 	check_equal(_holes().hole_count(), 0, "its caster gone: its row goes")
 	check_equal(_arena.projectiles.well_count(), 0, "and its well closes")
 	_arena.run(HOLE.lifetime + 0.5)
@@ -389,7 +405,10 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
 	imp = _arena.add_imp(Vector2(40.0, 30.0))
 	_open(["black_hole"])
+	var told: Array = []
+	_arena.bus.carrier_spell_ended.connect(func(c: int, _t: int) -> void: told.append(c))
 	_arena.spells.clear()
+	check_equal(told, [0], "cleared: its hum is told")
 	check_equal(_holes().hole_count(), 0, "cleared: its row goes")
 	check_equal(_arena.projectiles.well_count(), 0, "and its well closes")
 	_arena.run(HOLE.lifetime + 0.5)

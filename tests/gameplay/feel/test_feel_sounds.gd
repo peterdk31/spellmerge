@@ -215,10 +215,11 @@ func test_a_black_holes_hum_lasts_until_its_hole_ends() -> void:
 	_step(feel, 4.0)
 	check(sounds.is_held(body.id, &"black_hole_hum"), "it goes on past the old fixed seconds while the hole lives")
 	fx.spells.set(&"cue_tag", SpellTag.make(body.id, 1, 0, 0))
+	fx.bus.carrier_spell_ended.emit(body.id, SpellTag.make(body.id, 1, 0, 0))
+	check(sounds.is_held(body.id, &"black_hole_hum"), "another spell's holes ending lets it be")
 	fx.bus.carrier_ended.emit(body.id, &"black_hole", Vector2(90.0, 20.0), Vector2.RIGHT, 40.0, Color.WHITE, 0)
-	check(sounds.is_held(body.id, &"black_hole_hum"), "another spell's hole ending lets it be")
-	fx.spells.set(&"cue_tag", tag)
-	fx.bus.carrier_ended.emit(body.id, &"black_hole", Vector2(90.0, 20.0), Vector2.RIGHT, 40.0, Color.WHITE, 0)
+	check(sounds.is_held(body.id, &"black_hole_hum"), "one hole's collapse alone does not end the shared hum")
+	fx.bus.carrier_spell_ended.emit(body.id, tag)
 	check(not sounds.is_held(body.id, &"black_hole_hum"), "its hole collapsed: the hum is let go")
 
 

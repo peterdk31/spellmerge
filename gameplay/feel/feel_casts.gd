@@ -131,7 +131,7 @@ func _play_held(part: Variant, cue: CueContextScript) -> void:
 		until = HeldSoundsScript.Until.CARRIER
 		key = feel._cue_move
 	if bool(held.get("with_carrier", false)) and cue.tag != 0:
-		until = HeldSoundsScript.Until.CARRIER
+		until = HeldSoundsScript.Until.SPELL
 		key = cue.tag
 	var follow: Node2D = cue.follow
 	if follow == null and until != HeldSoundsScript.Until.SECONDS and not bool(held.get("with_carrier", false)):

@@ -28,8 +28,8 @@ extends Resource
 ##   `sound`      its sound id (required; silent until an `.ogg` exists)
 ##   `seconds`    the most it lasts
 ##   `volume`     decibels on top of the sound's own (0 when not given; a louder scrape, +4)
-##   `with_carrier` true: it lasts until the carrier the cue shows ends (`carrier_ended` of its caster and
-##                spell tag), `seconds` the most, and it sounds where the cue played, not from its caster
+##   `with_carrier` true: it lasts until the spell the cue shows has no carrier left (`carrier_spell_ended`
+##                of its caster and spell tag: the last of a black hole's holes, however it ends), `seconds` the most, and it sounds where the cue played, not from its caster
 ##                (a black hole's hum)
 ## A held sound the same caster already holds is taken over (its end and seconds the new part's). Feel plays it
 ## (`gameplay/feel/held_sounds.gd`, on core/audio).

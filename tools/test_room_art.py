@@ -21,10 +21,11 @@ SIZES = {
     "door": (32, 32, 1), "torch": (32, 32, 1), "torch_flame": (32, 32, 4), "torch_glow": (64, 64, 1),
     "torch_glow_core": (32, 32, 3), "candles": (32, 32, 1), "candle_flame": (32, 32, 4), "skull": (32, 32, 1),
     "rubble": (32, 32, 1), "bone_pile": (32, 16, 1), "sarcophagus": (64, 32, 1), "fallen_column": (64, 32, 1),
-    "ossuary_wall": (128, 32, 1), "void": (32, 32, 1), "stone": (96, 96, 1), "stone_lit": (96, 96, 1),
+    "ossuary_wall": (128, 32, 1), "void": (32, 32, 1),
     "altar": (96, 96, 1), "beam": (64, 224, 1), "beam_pool": (80, 32, 1),
 }
-MASKS = {"stone_lit_motes": (96, 96)}
+# The 1x mote masks among them (none since the stone went, hub awakening HA3).
+MASKS: dict[str, tuple[int, int]] = {}
 
 
 class RoomArtTest(unittest.TestCase):
@@ -103,23 +104,6 @@ class RoomArtTest(unittest.TestCase):
         self.assertGreater(flat.count(room_art.S1) / len(flat), 0.85, "mostly Stone base")
         edge = p[0] + p[-1] + [r[0] for r in p] + [r[-1] for r in p]
         self.assertTrue(all(c == room_art.S1 for c in edge), "nothing on its outer edge")
-
-    def test_the_lit_runes_lie_on_the_carved_ones(self) -> None:
-        stone = self.pictures[room_art.PROPS / "hub_stone/stone@2x.png"].pixels
-        lit = self.pictures[room_art.PROPS / "hub_stone/stone_lit@2x.svg"].pixels
-        glowing = [(x, y) for y, row in enumerate(lit) for x, c in enumerate(row) if c is not None]
-        self.assertTrue(glowing)
-        for x, y in glowing:
-            self.assertEqual(stone[y][x], room_art.S0, f"({x}, {y}): carved where it glows")
-
-    def test_every_mote_point_lies_on_the_lit_runes(self) -> None:
-        mask = self.pictures[room_art.PROPS / "hub_stone/stone_lit_motes.svg"]
-        lit = self.pictures[room_art.PROPS / "hub_stone/stone_lit@2x.svg"].pixels
-        points = [(x, y) for y, row in enumerate(mask.pixels) for x, c in enumerate(row) if c is not None]
-        self.assertGreater(len(points), 100, "the runes, rings and star")
-        for x, y in points:
-            block = [lit[y * 2 + j][x * 2 + i] for j in (0, 1) for i in (0, 1)]
-            self.assertTrue(any(c is not None for c in block), f"({x}, {y}) on the lit runes")
 
     def test_the_ossuary_skulls_are_a_shade_down(self) -> None:
         """The owner, 2026-11-27 (#968): no Bone light on the background wall, its skulls dimmed."""

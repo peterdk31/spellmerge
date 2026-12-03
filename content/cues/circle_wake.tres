@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"circle_wake"
+sound = &"circle_wake"
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 6, "seconds": 0.9, "bare": true, "way": &"right"}, {"part": &"motes", "kind": &"glimmer", "count": 48, "radius": 64.0, "spread": 360.0, "ring": true, "up": 3.0, "life": 1.2}, {"part": &"motes", "kind": &"circle_rise", "count": 36, "radius": 34.0, "spread": 30.0, "up": 3.0, "life": 1.6}])

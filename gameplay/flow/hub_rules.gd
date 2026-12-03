@@ -5,7 +5,8 @@ extends RefCounted
 ## standing in the room by what they are (`PropBase.role`: ROLE_RUN_START, ROLE_PARTY_ALTAR), each
 ## stood on where its own area is (`PropBase.area_rect`), never by a content id; the stone lit while
 ## every wizard of the hub stands on one, asked of each stone by the bus (`prop_state_requested`:
-## LIT, UNLIT, the states a `run_start` prop has). It tells the party where it is (`hub_changed`),
+## LIT, UNLIT, the states a `run_start` prop has; one ASLEEP, the great rune circle before the hub
+## is woken, is asked only for LIT: hub awakening HA3). It tells the party where it is (`hub_changed`),
 ## the HUD who stands on the altar (`altar_changed`), the view where the altar is (`altar_placed`)
 ## and the stone's count (`start_stone_changed`). (The lectern of run generation RG7 and its start
 ## depth went with the row map, connected biomes CB8: a biome's run starts in its start room.)
@@ -19,6 +20,11 @@ const ROLE_RUN_START: StringName = &"run_start"
 const ROLE_PARTY_ALTAR: StringName = &"party_altar"
 const LIT: StringName = &"lit"
 const UNLIT: StringName = &"unlit"
+## The state a `run_start` prop may start in, asleep until something wakes it (the great rune circle,
+## woken by void: hub awakening HA3). Asleep it still starts a run: it is asked for LIT when every
+## wizard is in, and otherwise left alone, so the first tick never wakes it; once lit and left, it is
+## asked for UNLIT, so a circle that was used stays awake. A prop with no ASLEEP state never is.
+const ASLEEP: StringName = &"asleep"
 const SEATS: int = 4
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
@@ -99,11 +105,14 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		events.altar_placed.emit(stands, place)
 	var lit: bool = is_lit()
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it
-	# by its own triggers, follows at once).
+	# by its own triggers, follows at once); an asleep one only to light.
 	var want: StringName = LIT if lit else UNLIT
 	for body in stones:
 		var stone := body as Actor
-		if stone.state_triggers != null and stone.state_triggers.state_id() != want:
+		if stone.state_triggers == null:
+			continue
+		var at: StringName = stone.state_triggers.state_id()
+		if at != want and (lit or at != ASLEEP):
 			events.prop_state_requested.emit(stone.id, want)
 	var now := Vector2i(standing, wizards)
 	if now != _stone_sent:

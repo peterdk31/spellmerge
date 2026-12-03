@@ -163,7 +163,7 @@ func take() -> void:
 	while not _run_started and float(_ticks) / 60.0 < HUB_LIMIT:
 		await process_frame
 		_ticks += 1
-		# In the hub: a shot as the rack's staff is taken and one as the party stands on the stone.
+		# In the hub: a shot as the rack's staff is taken and one as the party stands in the rune circle.
 		for bot in _bots:
 			var wizard := _flow.call("get_wizard", bot.player) as Actor
 			var rack: StaffItem = BuildsScript.rack_of(bot.build)
@@ -171,10 +171,10 @@ func take() -> void:
 				rack_shot = true
 				_say("P%d took the rack's %s" % [bot.player + 1, rack.id])
 				_queue_shot("hub_rack")
-		if bool(_flow.call("is_stone_lit")) and not _kinds_shot.has(&"hub_stone"):
-			_kinds_shot[&"hub_stone"] = true
-			_say("the party stands on the lit stone")
-			_queue_shot("hub_stone")
+		if bool(_flow.call("is_stone_lit")) and not _kinds_shot.has(&"rune_circle"):
+			_kinds_shot[&"rune_circle"] = true
+			_say("the party stands in the lit rune circle")
+			_queue_shot("hub_circle")
 		while not _shot_queue.is_empty():
 			var what: String = _shot_queue.pop_front()
 			save(await grab(), "playtest_%d_%d%s_%s" % [_seed, _players, "e" if _split == SplitScreenSetting.EQUAL else "", what])

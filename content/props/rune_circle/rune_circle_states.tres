@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PropStates" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="1_trigger"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="2_state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="3_states"]
+
+[sub_resource type="Resource" id="woken_by_void"]
+script = ExtResource("1_trigger")
+element = &"void"
+then = &"unlit"
+
+[sub_resource type="Resource" id="asleep"]
+script = ExtResource("2_state")
+state_id = &"asleep"
+triggers = Array[ExtResource("1_trigger")]([SubResource("woken_by_void")])
+blocks = false
+
+[sub_resource type="Resource" id="unlit"]
+script = ExtResource("2_state")
+state_id = &"unlit"
+blocks = false
+
+[sub_resource type="Resource" id="lit"]
+script = ExtResource("2_state")
+state_id = &"lit"
+blocks = false
+
+[resource]
+script = ExtResource("3_states")
+list = Array[ExtResource("2_state")]([SubResource("asleep"), SubResource("unlit"), SubResource("lit")])

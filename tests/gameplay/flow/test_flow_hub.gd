@@ -2,7 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The hub (docs/milestones/online-lobby.md, L1): `hub_requested` (the main menu's Play) starts the
 ## hub room with three training dummies and no enemies; players join and leave in any order; hits hurt,
 ## but a wizard downed there stands up by itself at full health a moment later and nothing restarts
-## (owner, 2026-11-13); the teleporter stone is lit only while every wizard stands on it (put out by
+## (owner, 2026-11-13); the run starter (the great rune circle, hub awakening HA3; "the stone" in
+## Flow's names) is lit only while every wizard stands on it (put out by
 ## one stepping off or by a new join at once), and then the command `run_requested` (a seat's A)
 ## starts a run, every seat keeping its staffs, whose end (won or lost) brings everyone back to the hub.
 ## Uses the real autoloads; time moves through Flow.step(), and commands are applied as the frames
@@ -116,10 +117,11 @@ func _tick() -> void:
 
 
 ## Seat `seat` presses A on the stone: the command as a tick's start applies it, and the ticks of
-## the party's departure pass (on a lit stone the run starts on the last; Departure.TICKS).
+## the party's departure pass (on a lit stone the run starts on the last: the rise, then the loading
+## screen's ticks, `Departure.ticks_to`).
 func _press_a(seat: int) -> void:
 	_press_a_only(seat)
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 
 
@@ -198,45 +200,79 @@ func test_the_stone_lights_only_with_every_wizard_on_it() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "A in the tick a wizard joined starts nothing")
 
 
-## The hub's stone and altar are props (props W8) standing where the room places them; the stone
-## prop lights with the stone and goes out with it, playing its cue once as it lights.
-func test_the_stone_prop_follows_the_stone() -> void:
+## The hub's run starter and altar are props (props W8) standing where the room places them; the
+## run starter is the great rune circle (hub awakening HA3), asleep at first and left asleep until
+## every wizard stands in it: then it lights (waking on the way, its chord), goes back to awake (never
+## to sleep) as one steps out, and lights again with its column's cue.
+func test_the_rune_circle_follows_the_stone() -> void:
 	var cues: Array[StringName] = []
 	var hear := func(_caster: int, cue: StringName, _at: Vector2, _dir: Vector2, _size: float, _tint: Color, _look: int) -> void: cues.append(cue)
 	events.connect("cue_shown", hear)
 	_start([0, 1])
 	var ids: Array[StringName] = []
-	var stone_prop: Actor = null
+	var circle: Actor = null
 	for node: Node in flow.room_props():
 		var prop := node as Actor
 		ids.append(prop.prop.id)
-		if prop.prop.id == &"hub_stone":
-			stone_prop = prop
-	check_equal(ids, [&"hub_stone", &"hub_altar"] as Array[StringName], "the stone and the altar stand")
-	check(stone_prop != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(stone_prop.position), "the stone prop on the stone")
-	if stone_prop == null:
+		if prop.prop.role == HubRules.ROLE_RUN_START:
+			circle = prop
+	check_equal(ids, [&"rune_circle", &"hub_altar"] as Array[StringName], "the circle and the altar stand")
+	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
+	if circle == null:
 		events.disconnect("cue_shown", hear)
 		return
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "dark at the start")
+	check_equal(circle.state_triggers.state_id(), HubRules.ASLEEP, "asleep at the start")
+	_tick()
 	_place(0, true)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "dark with one of two on it")
+	check_equal(circle.state_triggers.state_id(), HubRules.ASLEEP, "still asleep with one of two in it")
+	check(cues.is_empty(), "and silent")
 	_place(1, true)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.LIT, "lit with both")
+	check_equal(circle.state_triggers.state_id(), HubRules.LIT, "lit with both")
 	_tick()
-	check_equal(cues.count(&"stone_lit"), 1, "its cue once as it lights")
+	check_equal(cues.count(&"circle_wake"), 1, "it woke on the way, once")
+	check_equal(cues.count(&"stone_lit"), 0, "its column waits for the waking")
+	# The waking plays on the view's clock (real time): run it to its end.
+	(circle.get_node("PropLook") as PropLook)._process(circle.prop.look_of(HubRules.LIT).passage_from(HubRules.ASLEEP).settle_seconds() + 0.01)
+	check_equal(cues.count(&"stone_lit"), 1, "then the column rises with its cue")
 	_place(1, false)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "out as one steps off")
+	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "awake as one steps out, not asleep")
+	(circle.get_node("PropLook") as PropLook)._process(circle.prop.look_of(HubRules.UNLIT).passage_from(HubRules.LIT).settle_seconds() + 0.01)
 	_place(1, true)
 	_tick()
+	_tick()
+	check_equal(cues.count(&"stone_lit"), 2, "its column's cue again as it lights again")
 	input.add_virtual_device(2)
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "out at once under a joiner")
-	check_equal(cues.count(&"stone_lit"), 2, "its cue again as it lit again")
+	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "out at once under a joiner")
+	check_equal(cues.count(&"circle_wake"), 1, "and it never wakes twice")
 	events.disconnect("cue_shown", hear)
 	flow.stop_run()
 	check(flow.room_props().is_empty(), "the props go with the hub")
+
+
+## Nobody waits for the dark (hub awakening, "Nothing waits for the dark"): with the circle asleep and
+## nothing hit, every wizard standing in it lights it at the next count, and A starts the run as
+## many ticks later as on an awake circle (`Departure.ticks_to`): the awakening adds no tick to death to
+## a new run, at 1, 2 and 4 players.
+func test_an_asleep_circle_starts_a_run_with_nothing_hit() -> void:
+	for count: int in [1, 2, 4]:
+		_start(range(count))
+		var circles: Array[Node2D] = flow.contents.with_role(HubRules.ROLE_RUN_START)
+		check_equal((circles[0] as Actor).state_triggers.state_id(), HubRules.ASLEEP, "%d: asleep" % count)
+		check_equal(hits, 0, "%d: nothing hit" % count)
+		for seat in count:
+			_place(seat, true)
+		_tick()
+		check(flow.is_stone_lit(), "%d: lit at the next count" % count)
+		_press_a_only(0)
+		for i in Departure.ticks_to(Departure.To.RUN) - 1:
+			_tick()
+		check_equal(flow.mode, FlowScript.MODE_HUB, "%d: the departure's ticks" % count)
+		_tick()
+		check_equal(flow.mode, FlowScript.MODE_RUN, "%d: the run starts on the last, as from an awake circle" % count)
+		_stop()
 
 
 ## The stone follows the rules whenever it is out of step (props W8c, review): knocked out of `lit`
@@ -313,19 +349,28 @@ func test_a_sent_by_the_hud_starts_the_run_at_the_next_tick() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "a command waits for the tick's start")
 	await commands_applied()
 	check(flow.departure.is_under_way(), "the party departs there")
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "and the run starts when it is done")
 
 
-## A on the lit stone starts the party's departure (the loading screen comes down over the hub), and
-## the run starts Departure.TICKS ticks later, on that tick and no other: a second A, a
-## wizard stepping off the stone and a joiner change nothing. `run_departure_changed` is told as it
-## begins and as it ends.
+## A on the lit stone starts the party's departure: the party rises first (`party_rising`,
+## Departure.RISE_TICKS, the hub still on screen: hub awakening HA3), then the loading screen comes
+## down (`run_departure_changed`) and the run starts Departure.TICKS ticks later, on that tick and
+## no other: a second A, a wizard stepping off the stone and a joiner change nothing. Each is told as
+## it begins and as it ends.
 func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	var told: Array[bool] = []
-	var hear := func(departing: bool) -> void: told.append(departing)
+	var rising: Array[bool] = []
+	var order: Array[StringName] = []
+	var hear := func(departing: bool) -> void:
+		told.append(departing)
+		order.append(&"cover")
+	var hear_rise := func(up: bool) -> void:
+		rising.append(up)
+		order.append(&"rise")
 	events.connect("run_departure_changed", hear)
+	events.connect("party_rising", hear_rise)
 	_start([0, 1])
 	_place(0, true)
 	_place(1, true)
@@ -333,11 +378,19 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	_press_a_only(1)
 	check(flow.departure.is_under_way(), "A on the lit stone: the party departs")
 	check_equal(flow.departure.seat, 1, "for the seat that pressed")
-	check_equal(told, [true] as Array[bool], "and the HUD is told at once")
+	check_equal(rising, [true] as Array[bool], "rising, told at once")
+	check_equal(told, [] as Array[bool], "the loading screen not yet")
 	_press_a_only(0)
 	check_equal(flow.departure.seat, 1, "a second A changes nothing")
 	_place(0, false)
 	input.add_virtual_device(2)
+	for i in Departure.RISE_TICKS - 1:
+		_tick()
+	check_equal(told, [] as Array[bool], "the whole rise on screen")
+	_tick()
+	check_equal(rising, [true, false] as Array[bool], "the rise ends")
+	check_equal(told, [true] as Array[bool], "as the loading screen comes down")
+	check_equal(order, [&"rise", &"cover", &"rise"] as Array[StringName], "the cover told before the rise's end, so the view holds it")
 	for i in Departure.TICKS - 1:
 		_tick()
 		check_equal(flow.mode, FlowScript.MODE_HUB, "tick %d: still the hub" % (i + 1))
@@ -348,7 +401,9 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	check_equal(flow.get_wizard(2) != null, true, "the joiner goes along")
 	check(not flow.departure.is_under_way(), "nothing departs in the run")
 	check_equal(told, [true, false] as Array[bool], "and the HUD is told the departure is over")
+	check_equal(rising, [true, false] as Array[bool], "no rise told again")
 	events.disconnect("run_departure_changed", hear)
+	events.disconnect("party_rising", hear_rise)
 
 
 ## The seat that pressed A leaves during the departure: the run starts for a seat still there.
@@ -360,7 +415,7 @@ func test_the_presser_leaving_hands_the_run_to_a_seat_still_there() -> void:
 	_press_a_only(0)
 	input.leave(0)
 	await commands_applied()
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run starts")
 	check(flow.get_wizard(1) != null and flow.get_wizard(0) == null, "with the seat left")
@@ -440,8 +495,11 @@ func test_the_main_menu_while_the_hub_is_asked_for_drops_the_screen() -> void:
 
 ## The main menu under a departure (the pause menu's): no run starts, and the HUD is told it ended.
 func test_the_main_menu_under_a_departure_starts_no_run() -> void:
+	var rising: Array[bool] = []
 	var told: Array[bool] = []
+	var hear_rise := func(up: bool) -> void: rising.append(up)
 	var hear := func(departing: bool) -> void: told.append(departing)
+	events.connect("party_rising", hear_rise)
 	events.connect("run_departure_changed", hear)
 	_start([0])
 	_place(0, true)
@@ -450,10 +508,12 @@ func test_the_main_menu_under_a_departure_starts_no_run() -> void:
 	_tick()
 	events.emit_signal("main_menu_requested", 0)
 	check(not flow.departure.is_under_way(), "the departure ends")
-	check_equal(told, [true, false] as Array[bool], "and the HUD is told")
-	for i in Departure.TICKS:
+	check_equal(rising, [true, false] as Array[bool], "and the rise is told it ends")
+	check_equal(told, [] as Array[bool], "the loading screen was never wanted")
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.state, FlowScript.State.IDLE, "and no run starts")
+	events.disconnect("party_rising", hear_rise)
 	events.disconnect("run_departure_changed", hear)
 
 

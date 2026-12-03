@@ -91,7 +91,9 @@ func test_a_run_in_every_room_restored_plays_on_the_same() -> void:
 ## resumed game starts the run on the same tick (the press after the snapshot) and plays on
 ## the same.
 func test_the_hub_restored_starts_its_run_on_the_same_tick() -> void:
-	_run.stone_press_at = SNAPSHOT_AT + 20
+	# After the snapshot, early enough for the departure (its rise and its cover) to end in the recording.
+	_run.stone_press_at = mini(SNAPSHOT_AT + 20, TICKS - Departure.ticks_to(Departure.To.RUN) - 10)
+	check(_run.stone_press_at > SNAPSHOT_AT, "the press comes after the snapshot")
 	await _check_resumed(&"hub_requested", 0, 1)
 	_run.stone_press_at = -1
 	check_equal(root.get_node("Flow").get(&"mode"), &"run", "the resumed game started the run from the stone")

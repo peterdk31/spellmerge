@@ -92,6 +92,11 @@ func test_no_state_member_is_typed_as_something_it_cannot_save() -> void:
 			check(why.is_empty(), "%s: %s holds %s; add it to DERIVED (a service, set up again), REFS (another body, state) or VIEW (only the drawing reads it) (core/sim/README.md, \"Steps\")" % [entry["name"], name, why])
 
 
+## The signals a script keeps on its node beside its `Signals`, because the drawn frame sends them
+## on the main thread, never a step (core/README.md, the projectile manager).
+const DRAWN_FRAME_SIGNALS: Dictionary = {"res://core/projectiles/projectile_manager.gd": ["batches_grown", "still_shots_drawn"]}
+
+
 ## A script's own signals kept on an object that is no Node (its inner class `Signals`,
 ## gameplay/actor/README.md, "A body's own signals"): the object is the member `_signals`, made with
 ## the script's object and listed DERIVED; each signal has a property of its name that only hands it
@@ -111,7 +116,11 @@ func test_a_scripts_own_signals_are_handed_by_getters() -> void:
 			types[String(info["name"])] = int(info["type"])
 		check(source.contains("\nvar %s: Signals = Signals.new()\n" % StateWalk.SIGNALS_MEMBER), "%s: its signals' object is made with it: `var %s: Signals = Signals.new()`" % [entry["name"], StateWalk.SIGNALS_MEMBER])
 		check(StateWalk.listed(script, "DERIVED").has(String(StateWalk.SIGNALS_MEMBER)), "%s: DERIVED lists %s (the signals' object is never state)" % [entry["name"], StateWalk.SIGNALS_MEMBER])
-		check(script.get_script_signal_list().is_empty(), "%s keeps its signals in Signals, and declares none on its node beside them: move it there" % entry["name"])
+		var beside: Array[String] = []
+		for info: Dictionary in script.get_script_signal_list():
+			if not DRAWN_FRAME_SIGNALS.get(String(entry["name"]), PackedStringArray()).has(info["name"]):
+				beside.append(String(info["name"]))
+		check(beside.is_empty(), "%s keeps its signals in Signals, and declares %s on its node beside them: move them there" % [entry["name"], beside])
 		for info: Dictionary in holder.get_script_signal_list():
 			var name: String = info["name"]
 			var form: String = "var %s: Signal:\n\tget:\n\t\treturn %s.%s\n" % [name, StateWalk.SIGNALS_MEMBER, name]

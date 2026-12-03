@@ -223,12 +223,27 @@ const NativeScript := preload("res://core/native/native.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const NativePoolScript := preload("res://core/projectiles/native_pool.gd")
 
-## The two signals the steps send, held by an object that is no Node (`ProjectileSignals`; perf plan
-## T4-11, docs/milestones/perf-t4-11-signals.md: the engine refuses a Node's signal from the tick's
-## thread). Made with the manager and freed with it (the holder keeps nothing of the manager).
-## DERIVED, with the two properties below (a Signal is no state): its listeners are no state;
-## a snapshot's restore keeps the holder, so they hear on.
-var _signals: ProjectileSignals = ProjectileSignals.new()
+## The two signals the steps send. They are an object's that is no Node, so a step may send and
+## connect them on the tick's thread, which the engine refuses of a Node in the tree (perf plan
+## T4-11, docs/milestones/perf-t4-11-signals.md). Each is read through the property of its name
+## below (`shot_ended.connect(...)`, `shot_ended.emit(tag)`), never by name on the manager; the
+## manager's own sends, and its helper scripts', go to the object itself
+## (`_signals.<name>.emit(...)`: no call of the getter). Listeners are called in the order they
+## connected. The object keeps no reference to the manager: do not connect a lambda that captures
+## it to its own signal (a cycle, never freed).
+class Signals extends RefCounted:
+	## A shot with a non-zero tag ended (see "Ends").
+	@warning_ignore("unused_signal")
+	signal shot_ended(tag: int)
+	## Something met a wall and was not over (`wall_met`).
+	@warning_ignore("unused_signal")
+	signal wall_met(caster: int, position: Vector2, heading: Vector2, tag: int, shot: int)
+
+
+## Not state: the object of its signals (`Signals`), made with the manager and freed with it; a
+## snapshot's restore keeps it, so listeners hear on. The two properties below hand its signals
+## and are no members (core/sim/README.md).
+var _signals: Signals = Signals.new()
 
 ## A shot with a non-zero tag ended; see "Ends" above. `shot_ended.connect(...)` and
 ## `shot_ended.emit(tag)` are written as for a signal declared here.
@@ -715,7 +730,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"shot_ended", &"wall_met", &"_body_asks", &"_view_cleared", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -2070,7 +2085,7 @@ func clear() -> void:
 	for slot in _high:
 		if _alive[slot] != 0 and _tag[slot] != 0:
 			_sent += 1
-			shot_ended.emit(_tag[slot])
+			_signals.shot_ended.emit(_tag[slot])
 	for slot: int in _solids.keys():
 		_job_walls._drop_solid(slot)
 	_alive.fill(0)
@@ -3560,7 +3575,7 @@ func _kill(slot: int, announce: bool = true) -> void:
 			_hit_batch.keep_end(_tag[slot])
 		else:
 			_sent += 1
-			shot_ended.emit(_tag[slot])
+			_signals.shot_ended.emit(_tag[slot])
 	if _kinds[slot] != 0:
 		_job_moves._leave_all(slot)
 	_alive[slot] = 0
@@ -3658,7 +3673,7 @@ func _expire(slot: int) -> void:
 			_hit_batch.keep_end(tag)
 		else:
 			_sent += 1
-			shot_ended.emit(tag)
+			_signals.shot_ended.emit(tag)
 
 
 ## See `ProjectileRows.remove_by_tag`.

@@ -246,7 +246,7 @@ func test_exclude_is_cleared_when_the_slot_is_reused() -> void:
 	check_equal(_hits, 1, "the new shot in the old slot hits it")
 
 
-## The two signals the steps send are an object's that is no Node (`ProjectileSignals`, perf plan
+## The two signals the steps send are an object's that is no Node (`ProjectileManager.Signals`, perf plan
 ## T4-11): no Node in the tree, listeners heard in the order they connected, and a freed manager
 ## frees its holder.
 func test_the_steps_signals_are_no_nodes_and_die_with_the_manager() -> void:

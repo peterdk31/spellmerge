@@ -45,6 +45,11 @@ extends Resource
 ## Degrees a shot may leave off its line, either side, at random (seeded per cast); 0 aims true.
 ## The carriers of a multicast leave along one aim, so only this sets them apart.
 @export var spread: float = 0.0
+## Its rarity tier (`LootTier`: 0 common to 4 fabled) as an item, or -1 (the default): from its numbers
+## as a rolled staff's (`StaffRoll.tier_of`; run loop RL5a), as a card's `rarity` overrides its
+## complexity. The dev staff's is common: its numbers are past every scale on purpose, for trying
+## builds out, never a find. A rolled staff's tier is always its roll's.
+@export_range(-1, 4) var rarity: int = -1
 ## The staff's own mana pool, full when its holder enters play, and the mana it gets back a
 ## second (owner, 2026-11-01: every staff has its own pool; a cast of this staff pays from it
 ## alone, its sustained cards hold part of it, siphon on its shots refills it).

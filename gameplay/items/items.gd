@@ -238,14 +238,15 @@ func view_of(row: GroundItem) -> Dictionary:
 	var stack: ItemStack = row.stack
 	var view: Dictionary = {"kind": stack.kind, "id": stack.id, "name": row.title, "icon": null, "tier": LootTier.of(stack, registry, spells)}
 	if stack.staff != null:
-		var base: StaffBase = stack.staff
+		# Its numbers through the stack: a rolled staff's own (run loop RL5a), else its staff's.
+		var numbers: StaffNumbers = stack.numbers()
 		if row.title == "":
-			view["name"] = base.shown_name()
-		view["head"] = base.head
-		view["slots"] = base.slots
-		view["cooldown"] = base.cooldown
-		view["max_mana"] = base.max_mana
-		view["mana_regen"] = base.mana_regen
+			view["name"] = stack.shown_name()
+		view["head"] = stack.staff.head
+		view["slots"] = numbers.slots
+		view["cooldown"] = numbers.cooldown
+		view["max_mana"] = numbers.max_mana
+		view["mana_regen"] = numbers.mana_regen
 		view["cards"] = stack.cards.duplicate()
 		return view
 	# Any other kind looks as it does everywhere (`ItemLooks`: a card's name and icon are Spells', a

@@ -557,12 +557,16 @@ func layout_parts() -> Dictionary:
 
 ## What the card info panel shows: the card under the slot marker. `id` (`&""` for an empty
 ## slot), `name`, `kind` (the kind's word), `lines` (its lore line, wrapped to the panel) and
-## `stats` (its numbers; none for a trigger). An empty slot's `name` is "Empty slot".
+## `stats` (its numbers; none for a trigger). An empty slot's `name` is "Empty slot", its `lines` the
+## staff's name and its `stats` the staff's numbers (`staff_lines`; run loop RL5a: a rolled staff's
+## own).
 func card_info() -> Dictionary:
 	var cards: Array[StringName] = cards_of(_viewed)
 	var id: StringName = cards[_slot] if _slot < cards.size() else NO_CARD
 	if id == NO_CARD or _spells == null:
-		return {"id": NO_CARD, "name": EMPTY_SLOT_TEXT, "kind": "", "lines": PackedStringArray(), "stats": PackedStringArray()}
+		var base: StaffBase = _mirror.base_of(_viewed)
+		var named := PackedStringArray([base.shown_name()]) if base != null else PackedStringArray()
+		return {"id": NO_CARD, "name": EMPTY_SLOT_TEXT, "kind": "", "lines": named, "stats": staff_lines(_viewed)}
 	var kind: StringName = _spells.component_kind(id)
 	var stats: PackedStringArray = _spells.component_stats(id) if kind != &"trigger" else PackedStringArray()
 	return {
@@ -614,6 +618,13 @@ func _staff_label(staff: int) -> String:
 		return "Staff %d" % (hand + 1)
 	var shown: String = str(_plan(staff).get("name", ""))
 	return shown if shown != "" else "Staff"
+
+
+## Staff `staff`'s own numbers in words (`StaffNumbers.lines`: its slots, pool, regen, cooldown,
+## wind-up...), as its view holds them: a rolled staff's are its roll's. None for one not owned.
+func staff_lines(staff: int) -> PackedStringArray:
+	var base: StaffBase = _mirror.base_of(staff)
+	return StaffNumbers.of_base(base).lines() if base != null else PackedStringArray()
 
 
 ## The numbers under the slots, with what RT would make of them.
@@ -1635,6 +1646,7 @@ func _draw_info() -> void:
 	if info["id"] == NO_CARD:
 		HudArt.rule(self, rule_at, box.size.x, LINE)
 		_text(info["name"], box.position + Vector2(3.0, 2.0), DIM)
+		_draw_info_lines(box, info["lines"], info["stats"])
 	else:
 		var kind: StringName = _spells.component_kind(info["id"]) if _spells != null else &""
 		var color: Color = KIND_COLORS.get(kind, DIM)
@@ -1643,26 +1655,30 @@ func _draw_info() -> void:
 		var kind_x: float = box.end.x - 3.0 - _text_width(kind_word)
 		_text(_fit(info["name"], kind_x - box.position.x - 6.0), box.position + Vector2(3.0, 2.0), TEXT)
 		_text(kind_word, Vector2(kind_x, box.position.y + 2.0), color)
-		var stats: PackedStringArray = info["stats"]
-		var stats_y: float = box.end.y - 2.0 - stats.size() * LINE_STEP
-		var first_y: float = box.position.y + 2.0 + LINE_STEP
-		var bottom: float = stats_y - 2.0 if not stats.is_empty() else box.end.y - 2.0
-		var lines: PackedStringArray = info["lines"]
-		var room: int = maxi(floori((bottom - first_y) / LINE_STEP), 0)
-		for at in mini(lines.size(), room):
-			var line: String = lines[at]
-			if at == room - 1 and lines.size() > room:
-				line = _fit(line + "..", box.size.x - 6.0)
-			_text(line, Vector2(box.position.x + 3.0, first_y + at * LINE_STEP), MUTED)
-		if not stats.is_empty():
-			HudArt.rule(self, Vector2(box.position.x + 2.0, stats_y - 2.0), box.size.x - 4.0, LINE)
-			for at in stats.size():
-				_text(stats[at], Vector2(box.position.x + 3.0, stats_y + at * LINE_STEP), TEXT)
+		_draw_info_lines(box, info["lines"], info["stats"])
 	if note_text() != "":
 		var note := Rect2(box.position, Vector2(box.size.x, LINE_STEP + 3.0))
 		draw_rect(note, OUTLINE)
 		HudArt.rule(self, Vector2(note.position.x, note.end.y - HudArt.A), note.size.x, WARN)
 		_text(_fit(_note, box.size.x - 6.0), note.position + Vector2(3.0, 1.0), WARN)
+
+
+## The info panel's lines under its name (muted, cut to the room left) and its numbers at its foot,
+## over a rule.
+func _draw_info_lines(box: Rect2, lines: PackedStringArray, stats: PackedStringArray) -> void:
+	var stats_y: float = box.end.y - 2.0 - stats.size() * LINE_STEP
+	var first_y: float = box.position.y + 2.0 + LINE_STEP
+	var bottom: float = stats_y - 2.0 if not stats.is_empty() else box.end.y - 2.0
+	var room: int = maxi(floori((bottom - first_y) / LINE_STEP), 0)
+	for at in mini(lines.size(), room):
+		var line: String = lines[at]
+		if at == room - 1 and lines.size() > room:
+			line = _fit(line + "..", box.size.x - 6.0)
+		_text(line, Vector2(box.position.x + 3.0, first_y + at * LINE_STEP), MUTED)
+	if not stats.is_empty():
+		HudArt.rule(self, Vector2(box.position.x + 2.0, stats_y - 2.0), box.size.x - 4.0, LINE)
+		for at in stats.size():
+			_text(_fit(stats[at], box.size.x - 6.0), Vector2(box.position.x + 3.0, stats_y + at * LINE_STEP), TEXT)
 
 
 ## `text` broken into lines of at most `width` pixels, at spaces (a word too long is cut).

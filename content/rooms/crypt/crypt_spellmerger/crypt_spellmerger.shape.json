@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Reliquary (docs/milestones/connected-biomes.md, CB11): A reward room: a small floating slab where each wizard is offered a reward as the party steps in. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides for the bridges. tools/ground_shape.py draws crypt_reward_ground.tscn and its art from this.",
+	"about": "The crypt's Merging Hall (docs/milestones/run-loop.md, RL6b; once the reward room's Reliquary, connected biomes CB11): the Spellmerger's room, a small floating slab with the merging stone, where each wizard merges two copies of a card into one a level up. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides for the bridges. tools/ground_shape.py draws crypt_spellmerger_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320

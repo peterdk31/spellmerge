@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg1cjjw2dptfh"
-path="res://.godot/imported/crypt_reward_ground_floor.png-de1f6e1bd8783d7eecbe3deb1da10958.ctex"
+uid="uid://b8hgdfimrmsb4"
+path="res://.godot/imported/crypt_spellmerger_ground_glow.png-8fe1363afb423a8aa4e2c1663517bbc7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/grounds/crypt_reward/crypt_reward_ground_floor.png"
-dest_files=["res://.godot/imported/crypt_reward_ground_floor.png-de1f6e1bd8783d7eecbe3deb1da10958.ctex"]
+source_file="res://art/grounds/crypt_spellmerger/crypt_spellmerger_ground_glow.png"
+dest_files=["res://.godot/imported/crypt_spellmerger_ground_glow.png-8fe1363afb423a8aa4e2c1663517bbc7.ctex"]
 
 [params]
 

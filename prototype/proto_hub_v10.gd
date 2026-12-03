@@ -11,6 +11,7 @@ const DUMMIES: Array[Vector2] = [Vector2(990.0, 530.0), Vector2(1045.0, 575.0), 
 const SPAWNS: Array[Vector2] = [Vector2(754.0, 456.0), Vector2(782.0, 458.0), Vector2(818.0, 458.0), Vector2(846.0, 456.0)]
 
 var _variant: String = "small"
+var _mode: String = "runes"
 var _flash: ColorRect = null
 
 
@@ -133,6 +134,15 @@ func take() -> void:
 
 
 func _build_v10() -> void:
+	# The comparison (the owner, 2026-12-03): `-- small motes` draws the mote field in place of the runes.
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_mode = args[1] if args.size() > 1 else "runes"
+	if _mode == "motes":
+		_ground.texture = _tex("ground_black.png")
+		_field.texture = _tex("mote_mask.png")
+		_mat.set_shader_parameter("mask", _field.texture)
+		_mat.set_shader_parameter("mode", 1)
+		_mat.set_shader_parameter("t", 0.4)
 	# The void's depth: far stars, huge slow shapes and far debris, near motes, over the room's void.
 	var void_node: Sprite2D = null
 	for n: Node in root.find_children("Void", "Sprite2D", true, false):

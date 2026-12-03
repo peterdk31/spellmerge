@@ -9,3 +9,6 @@ proto/hub_awakening/; proto_hub_awakening.gd has the shared staging, proto_hub_v
   cp shapes/small.shape.json content/rooms/hub/hub.shape.json && python3 tools/ground_shape.py content/rooms/hub/hub.shape.json
   python3 proto_art.py . proto/hub_awakening small
   xvfb-run godot --path . --rendering-method gl_compatibility --fixed-fps 60 --script res://tests/screenshots/proto_hub_v10.gd -- small
+
+The comparison (2026-12-03): `-- small runes` or `-- small motes` (proto_hub_v10.gd, proto_spell_runes.gd)
+draws the rune field or the mote field (ground_black.png, mote_mask.png; field.gdshader mode 1).

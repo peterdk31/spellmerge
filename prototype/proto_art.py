@@ -91,6 +91,23 @@ for cy in range(0, H, cell):
             put_rune(cx + rng.integers(0, cell - 5), cy + rng.integers(0, cell - 5))
 print('runes', count)
 Image.fromarray(ground).save(f'{OUT}/ground_dark.png')
+# ---- the mote field option (the owner's idea, 2026-12-03): the ground all black, a hidden dense field
+# of single-pixel motes on it (one in about 6 by 6 art px, jittered), each with its family and phase
+black = np.zeros((H, W, 4), np.uint8)
+black[turf] = (13, 11, 22, 255)
+Image.fromarray(black).save(f'{OUT}/ground_black.png')
+motes = np.zeros((H, W, 4), np.uint8)
+mr = np.random.default_rng(31)
+mc = 0
+for cy in range(0, H, 6):
+    for cx in range(0, W, 6):
+        if mr.random() < 0.85:
+            x, y = cx + mr.integers(0, 6), cy + mr.integers(0, 6)
+            if y < H and x < W and turf[y, x]:
+                motes[y, x] = (255, band_of(x / 2, y / 2) * 60, mr.integers(1, 255), 255)
+                mc += 1
+print('motes', mc)
+Image.fromarray(motes).save(f'{OUT}/mote_mask.png')
 Image.fromarray(mask).save(f'{OUT}/rune_mask.png')
 
 # ---- the Runekeeper (2x): a bent old staff, carved runes, a rune disc on its crook

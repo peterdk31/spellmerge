@@ -17,6 +17,8 @@ var _feel: Node = null
 var _bodies: Node2D = null
 var _floor: Node2D = null
 var _mat: ShaderMaterial = null
+var _ground: Sprite2D = null
+var _field: Sprite2D = null
 var _keeper_glow: Sprite2D = null
 var _keeper_eyes: Sprite2D = null
 var _keeper: Sprite2D = null
@@ -200,6 +202,7 @@ func _build() -> void:
 	# The ground: plain dark with its tiny carved runes, over the turf (the coast's lip and seam stay).
 	var ground := Sprite2D.new()
 	ground.texture = _tex("ground_dark.png")
+	_ground = ground
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ground.centered = false
 	ground.scale = Vector2(0.5, 0.5)
@@ -210,6 +213,7 @@ func _build() -> void:
 	# The field's light: the mask through the prototype's shader, above the dark.
 	var field := Sprite2D.new()
 	field.texture = _tex("rune_mask.png")
+	_field = field
 	field.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	field.centered = false
 	field.scale = Vector2(0.5, 0.5)

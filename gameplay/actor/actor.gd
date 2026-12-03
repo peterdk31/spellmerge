@@ -1491,6 +1491,10 @@ func rebuild_derived() -> void:
 		actors.velocities[id] = _velocity
 		keep_parent_xform()
 	write_row()
+	# A body the restore made again opened no id of its own (`_open_id`): its view row follows the
+	# table's view from here (perf plan T4-11h: a detached one too).
+	if actors != null:
+		seen.follow(actors.view)
 	seen.retake_shape()
 	write_view()
 	for look in _looks:

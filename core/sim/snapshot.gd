@@ -479,6 +479,11 @@ class Restorer:
 		for object in _restored:
 			if is_instance_valid(object) and object.has_method(&"rebuild_derived"):
 				object.call(&"rebuild_derived")
+		if _table != null:
+			# The table's view once more, after every body wrote its row in its own `rebuild_derived`
+			# (its flags): the table's own came in whichever order the restore called them (perf plan
+			# T4-11h; nothing while attached).
+			_table.hand_view()
 
 	## Step 1: the world's bodies matched, freed or made.
 	func _restore_bodies() -> void:

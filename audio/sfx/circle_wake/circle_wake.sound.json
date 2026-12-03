@@ -2,7 +2,7 @@
 	"version": 1,
 	"kind": "sfx",
 	"family": "big",
-	"seconds": 2.6,
+	"seconds": 2.1,
 	"vary": {
 		"pitch": 0.015,
 		"time": 0.02,
@@ -16,7 +16,7 @@
 				"to": 147,
 				"curve": "exp"
 			},
-			"length": 1.7,
+			"length": 1.4,
 			"amp": {
 				"shape": "swell",
 				"power": 1.6,
@@ -32,7 +32,7 @@
 				"curve": "exp"
 			},
 			"start": 0.15,
-			"length": 1.5,
+			"length": 1.2,
 			"amp": {
 				"shape": "swell",
 				"power": 1.8,
@@ -49,8 +49,8 @@
 				"curve": "exp",
 				"q": 1.4
 			},
-			"start": 0.9,
-			"length": 1.6,
+			"start": 0.75,
+			"length": 1.2,
 			"amp": {
 				"attack": 0.35,
 				"shape": "perc",
@@ -61,32 +61,32 @@
 		{
 			"source": "partials",
 			"pitch": 220,
-			"start": 1.25,
+			"start": 1.0,
 			"partials": [
 				{
 					"ratio": 1,
 					"gain": 0,
-					"decay": 1.2
+					"decay": 0.96
 				},
 				{
 					"ratio": 1.5,
 					"gain": -3,
-					"decay": 1.1
+					"decay": 0.88
 				},
 				{
 					"ratio": 2,
 					"gain": -6,
-					"decay": 0.9
+					"decay": 0.72
 				},
 				{
 					"ratio": 2.52,
 					"gain": -10,
-					"decay": 0.7
+					"decay": 0.56
 				},
 				{
 					"ratio": 3,
 					"gain": -14,
-					"decay": 0.5
+					"decay": 0.4
 				}
 			],
 			"amp": {
@@ -98,7 +98,7 @@
 	"fx": {
 		"reverb": {
 			"mix": 0.38,
-			"size": 1.9
+			"size": 1.4
 		}
 	},
 	"notes": "The great rune circle waking (hub awakening HA3): a low hum and a glassy tone rising together as its runes light round it, opening into a soft roar of light and a held open chord as its disc fills."

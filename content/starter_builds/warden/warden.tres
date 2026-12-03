@@ -17,12 +17,12 @@ cards = Array[StringName]([&"dash"])
 script = ExtResource("4_staff")
 id = &"star"
 display_name = "Ward staff"
-slots = 4
+slots = 2
 draw = 1
-cooldown = 0.25
+cooldown = 0.5
 spread = 3.0
 max_mana = 100.0
-mana_regen = 16.0
+mana_regen = 12.0
 head = ExtResource("5_head_star")
 tip = 16.0
 face_style = 1
@@ -32,13 +32,13 @@ resting_mood = 1
 script = ExtResource("2_item")
 id = &"warden_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"timer", &"familiar", &"frost", &"bolt"])
+cards = Array[StringName]([&"familiar", &"decoy"])
 
 [sub_resource type="Resource" id="staff_2"]
 script = ExtResource("4_staff")
 id = &"crystal"
 display_name = "Frost wall staff"
-slots = 3
+slots = 2
 draw = 1
 cooldown = 0.8
 spread = 3.0
@@ -53,7 +53,7 @@ resting_mood = 2
 script = ExtResource("2_item")
 id = &"warden_2"
 staff = SubResource("staff_2")
-cards = Array[StringName]([&"decoy", &"frost", &"wall"])
+cards = Array[StringName]([&"frost", &"wall"])
 
 [resource]
 script = ExtResource("1_build")

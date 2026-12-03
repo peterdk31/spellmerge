@@ -12,10 +12,11 @@ extends "res://tests/support/suite.gd"
 ## What it holds (`hold_fights` false, see the PR of RL8): each build's damage a second on the dummy
 ## within SPREAD of the set's median (a build whose strength is not its damage, `StarterBuild.
 ## measured_damage` false: the Warden's summons and control, is not held on it), every bot run
-## measuring a fight, and no build able to hit its own caster. The bots' fights are chaotic (one seed's
-## numbers move a lot with a small change; their mean over RUN_SEEDS less, but still past SPREAD):
-## with `HOLD_FIGHTS` the clear time and damage taken are held to SPREAD of the median too, as the
-## milestone asks, once the owner says how (the PR's open question).
+## measuring a fight. The bots' fights are chaotic (one seed's numbers move a lot with a small change;
+## their mean over RUN_SEEDS less, but still past SPREAD), so the clear time and damage taken are
+## reported, not held (the owner, 2026-12-03: report only until bots shop and merge, RL9b; `HOLD_FIGHTS`
+## holds them to SPREAD of the median when that changes). A build may hit its own caster (the owner
+## dropped that rule on 2026-12-03).
 ## Deterministic: the bots' brains are seeded by seat and the run's seed is the biome's own. Run it
 ## under the shared bench lock (it measures).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -25,7 +26,6 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
-const StarterChecks := preload("res://tests/support/starter_checks.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
 const DT: float = 1.0 / 60.0
@@ -43,7 +43,7 @@ const TIME_LIMIT: float = 150.0
 ## How far off the set's median a build's number may be (a share of the median).
 const SPREAD: float = 0.15
 ## Whether the fights' clear time and damage taken are held to SPREAD of the median (reported only
-## while false; the PR of RL8's open question).
+## while false: the owner's answer of 2026-12-03, until RL9b).
 const HOLD_FIGHTS: bool = false
 ## The training dummy: how long every attack is fired at it, and from how far.
 const DUMMY_SECONDS: float = 12.0
@@ -98,12 +98,6 @@ func _on_damage_dealt(caster: int, target: Node, amount: float, _at: Vector2) ->
 		_friendly += amount
 
 
-
-func test_no_build_can_hit_its_own_caster() -> void:
-	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript
-	spells.registry = _registry
-	for build: StarterBuild in StarterBuild.all_of(_registry):
-		check_equal(StarterChecks.self_hits(build, spells, _registry), PackedStringArray(), "%s: no cast hits its own caster" % build.id)
 
 
 func test_every_build_deals_within_its_spread_of_the_median() -> void:

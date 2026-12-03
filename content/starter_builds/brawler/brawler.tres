@@ -16,7 +16,7 @@ cards = Array[StringName]([&"shield", &"dash"])
 script = ExtResource("4_staff")
 id = &"moon"
 display_name = "Maul staff"
-slots = 4
+slots = 2
 draw = 1
 cooldown = 0.05
 spread = 3.0
@@ -31,7 +31,7 @@ resting_mood = 0
 script = ExtResource("2_item")
 id = &"brawler_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"overcharge", &"swing", &"bigger", &"slam"])
+cards = Array[StringName]([&"swing", &"slam"])
 
 [resource]
 script = ExtResource("1_build")

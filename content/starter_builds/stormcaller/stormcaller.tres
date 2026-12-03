@@ -17,9 +17,9 @@ cards = Array[StringName]([&"dash"])
 script = ExtResource("4_staff")
 id = &"crystal"
 display_name = "Storm staff"
-slots = 6
+slots = 4
 draw = 1
-cooldown = 7.0
+cooldown = 5.0
 spread = 3.0
 max_mana = 120.0
 mana_regen = 9.0
@@ -32,15 +32,15 @@ resting_mood = 2
 script = ExtResource("2_item")
 id = &"stormcaller_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"lightning", &"chain", &"bolt", &"lightning", &"nova", &"bolt"])
+cards = Array[StringName]([&"lightning", &"nova", &"chain", &"bolt"])
 
 [sub_resource type="Resource" id="staff_2"]
 script = ExtResource("4_staff")
 id = &"moon"
 display_name = "Rune staff"
-slots = 2
+slots = 1
 draw = 1
-cooldown = 4.5
+cooldown = 4.0
 spread = 3.0
 max_mana = 100.0
 mana_regen = 10.0
@@ -53,7 +53,7 @@ resting_mood = 0
 script = ExtResource("2_item")
 id = &"stormcaller_2"
 staff = SubResource("staff_2")
-cards = Array[StringName]([&"lightning", &"rune"])
+cards = Array[StringName]([&"rune"])
 
 [resource]
 script = ExtResource("1_build")

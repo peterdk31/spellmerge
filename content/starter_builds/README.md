@@ -10,15 +10,15 @@ The Armory's builds (run loop RL8, [docs/milestones/run-loop.md](../../docs/mile
 - **`StarterBuild`:** `id` (the folder name), `display_name`, `play_word` (one word under its stand: melee, ranged, area, summons), `description`, `order` (its place in the row; the lowest is the default build, which a seat with no pick takes), `staffs` (1 to 4 `StaffItem`s, staff `i` on hand `i`: RB, RT, LB, LT), `bag` (card ids, each a copy), `measured_damage` (false for a build whose strength is not its damage: the balance test does not hold its damage a second). `problems()` must be empty.
 - **A staff** is a content staff of `content/wizard/staffs/` as it is, or a `StaffBase` of the build's own in its file whose `id` names the content staff it is drawn as and whose name (letters and spaces) and numbers are the build's: it travels as a rolled staff's numbers (`PlayerLoadout.set_staff_rolled`).
 - **The run takes the build itself** (`StarterBuild.loadout`): its staffs, hands and bag as a `PlayerLoadout`, with its id as the pick. Nothing is rolled; a recording carries the staffs and cards, so a later change to a build never changes an old recording.
-- **Every build has Play's dash** (a player always has a move), fair staffs (a starter's pool and a cooldown, never the dev staff), wastes no card, and **none of its casts can hit its own caster** (the builder's self-hit test: no blast on the caster, no `return` or `orbit`; `starter_checks.gd`, `test_starter_balance.gd`).
-- **Balance** (`tests/content/test_starter_balance.gd`, the daily suite, under the shared bench lock): fighter bots play every build through one fixed set of waves at 1 and 4 players and a training dummy is struck by each; each build's damage a second on the dummy is within 15% of the set's median (not the Warden's), and the bots' clear time and damage taken are printed (`STARTER BALANCE:` lines; held to 15% too with `HOLD_FIGHTS`, the owner's open question of RL8).
+- **Every build has Play's dash** (a player always has a move), fair staffs (a starter's pool and a cooldown, never the dev staff) and wastes no card (`starter_checks.gd`). A build may hit its own caster (the owner dropped that rule on 2026-12-03).
+- **Balance** (`tests/content/test_starter_balance.gd`, the daily suite, under the shared bench lock): fighter bots play every build through one fixed set of waves at 1 and 4 players and a training dummy is struck by each; each build's damage a second on the dummy is within 15% of the set's median (not the Warden's), and the bots' clear time and damage taken are printed (`STARTER BALANCE:` lines), not held, until the bots shop and merge (RL9b; the owner, 2026-12-03).
 
 | Build | Play | Staffs (RB, RT, LB) | Bag |
 |---|---|---|---|
-| `brawler` (the default) | melee | Curl: shield, dash · Maul staff (4 slots, cooldown 0.05): overcharge, swing, bigger, slam | heavy |
-| `marksman` | ranged | Curl: dash · Long staff (3 slots, cooldown 0.2): faster, pierce, bolt | homing |
-| `stormcaller` | area | Curl: dash · Storm staff (6 slots, cooldown 7): lightning, chain, bolt, lightning, nova, bolt · Rune staff (2 slots, cooldown 4.5): lightning, rune | bigger |
-| `warden` | summons | Curl: dash · Ward staff (4 slots): timer, familiar, frost, bolt · Frost wall staff (3 slots): decoy, frost, wall | slow |
+| `brawler` (the default) | melee | Curl: shield, dash · Maul staff (2 slots, cooldown 0.05): swing, slam | heavy |
+| `marksman` | ranged | Curl: dash · Long staff (3 slots, cooldown 0.35): faster, pierce, bolt | homing |
+| `stormcaller` | area | Curl: dash · Storm staff (4 slots, cooldown 5): lightning, nova, chain, bolt · Rune staff (1 slot, cooldown 4): rune | bigger |
+| `warden` | summons | Curl: dash · Ward staff (2 slots): familiar, decoy · Frost wall staff (2 slots): frost, wall | slow |
 
 ## Allowed files
 

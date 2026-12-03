@@ -62,6 +62,10 @@ const GATE: int = 1 << 14
 ## `on hurt` hears nothing on it; and a body in the air casts nothing until it lands (the owner,
 ## 2026-12-01), so `on any cast` hears nothing on it either.
 const AIRBORNE: int = 1 << 15
+## It pulls foes in toward it while it lasts and bends and eats the shots that fly near it (a black
+## hole, a well of the projectile manager). Read by the AI's summary (`CastSense.pulls`): an enemy
+## casts it into a crowd; no card's need names it (docs/milestones/black-hole-carrier.md, BH6).
+const WELL: int = 1 << 16
 
 ## Every tag.
-const ALL: int = (1 << 16) - 1
+const ALL: int = (1 << 17) - 1

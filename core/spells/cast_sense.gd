@@ -66,6 +66,10 @@ var blocks: bool = false
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
 var opens: bool = false
+## True when it pulls foes in toward a point (a black hole, `CarrierTraits.WELL`), and how far round
+## that point its widest pull reaches (`CompiledSpell.pull_reach`): an AI casts it at a crowd.
+var pulls: bool = false
+var pull_reach: float = 0.0
 ## True when its hits heal.
 var heals: bool = false
 ## True when its hits apply a status.
@@ -180,6 +184,9 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		spawns = true
 	if spell.has_trait(CarrierTraits.GATE):
 		opens = true
+	if spell.has_trait(CarrierTraits.WELL):
+		pulls = true
+		pull_reach = maxf(pull_reach, spell.pull_reach)
 	if spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0:
 		sustained = true
 	if carrier.ai_holds():

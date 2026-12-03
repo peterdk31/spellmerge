@@ -61,6 +61,9 @@ var _bh_age: PackedFloat32Array = PackedFloat32Array()
 var _bh_open: PackedFloat32Array = PackedFloat32Array()
 var _bh_well: PackedInt32Array = PackedInt32Array()
 var _bh_fed: PackedFloat32Array = PackedFloat32Array()
+## The manager's step whose eaten shots were swallowed last (`step_count`), so each step's list is
+## taken once, before a cast closes a well whose row a new hole would take (`_make_room`).
+var _bh_ate: int = -1
 
 
 func id() -> StringName:
@@ -197,6 +200,9 @@ func step(delta: float) -> void:
 ## the hole whose well ate it with HOLE_FEED_SHARE of its damage (H6), in the order they were found.
 func _eat() -> void:
 	var manager := kit.projectiles
+	if manager.step_count() == _bh_ate:
+		return
+	_bh_ate = manager.step_count()
 	var found: int = manager.wells_eaten()
 	for n in found:
 		var row: int = _bh_well.find(manager.eaten_by(n))
@@ -228,8 +234,11 @@ func _place_well(i: int, slot: int, spell: CompiledSpell) -> void:
 
 ## Before a hole opens: while SpellLimits.WELLS_MOST holes have wells open, the oldest of them
 ## collapses early (H7): its well closes now and its shot's life runs out at the manager's next step,
-## which plays its collapse.
+## which plays its collapse. The last step's eaten shots are taken first, so each feeds the hole
+## that ate it before its well's row is free for the new hole. A row whose slot holds another shot
+## by now is passed by (its hole collapses at its step).
 func _make_room() -> void:
+	_eat()
 	var open: int = 0
 	for i in _bh_well.size():
 		if _bh_well[i] >= 0:
@@ -239,7 +248,8 @@ func _make_room() -> void:
 		if _bh_well[i] >= 0:
 			kit.projectiles.close_well(_bh_well[i])
 			_bh_well[i] = -1
-			kit.projectiles.end_life(_bh_slot[i])
+			if kit.projectiles.is_alive(_bh_slot[i]) and kit.projectiles.get_seq_of(_bh_slot[i]) == _bh_seq[i]:
+				kit.projectiles.end_life(_bh_slot[i])
 			open -= 1
 		i += 1
 
@@ -366,6 +376,7 @@ func clear() -> void:
 	_bh_open.resize(0)
 	_bh_well.resize(0)
 	_bh_fed.resize(0)
+	_bh_ate = -1
 
 
 # --- For tests ---------------------------------------------------------------------------------

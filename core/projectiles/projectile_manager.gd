@@ -3268,6 +3268,11 @@ func _pass_wells(delta: float) -> int:
 	return _job_places._pass_wells(delta)
 
 
+## How many steps the manager has taken (what tells one step's well list from the next).
+func step_count() -> int:
+	return _step_index
+
+
 ## How many shots the last step's well pass found in a core (each once).
 func wells_eaten() -> int:
 	return _well_count

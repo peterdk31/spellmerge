@@ -554,7 +554,9 @@ func test_the_well_pass_bends_and_eats_like_the_gdscript() -> void:
 	check(eaten > 15, "shots were eaten (%d)" % eaten)
 	check(bent > 200, "shots were bent (%d)" % bent)
 	check(spared > 5, "shots born in a core left it uneaten (%d)" % spared)
-	check_equal(pair[1]._pass_wells(DT), pair[0]._pass_wells(DT), "the GDScript on the kernel's side finds as many")
+	# The pass alone once more, the kernel's against the GDScript's: as many found, the same turns.
+	check_equal(pair[1]._kernel.call(&"well_pass", pair[1], DT), pair[0]._pass_wells(DT), "the kernel's pass alone finds as many as the GDScript's")
+	check_equal(var_to_bytes(pair[1]._vel), var_to_bytes(pair[0]._vel), "and turns the shots alike")
 	for m in pair:
 		m.free()
 

@@ -49,6 +49,15 @@ extends Node
 ## 2026-12-02). The rest of the run varies only with frame timing, like the 4-bot test, unless the
 ## run is on the fixed clock (`fixed_frames`, fixed_steps.gd: one tick a drawn frame), where it plays
 ## the same every run (tests/benchmark/test_fixed_stress.gd plays one twice).
+##
+## **The Tick's threaded mode** (`--sim-thread`, the game's own argument: core/sim/tick.gd, perf plan
+## T4-11j): the tick's steps run on a thread of their own while the frame is drawn, so the runner
+## works on the game (the wizards kept up, the crowd and the shots topped up and counted, a scenario
+## begun and ended, the crowd's timed pass) only with the steps parked: each frame's work, and each
+## tick's, is done at the next tick's close (`Tick.ticked`, before the next tick opens), which is
+## where it falls on one thread too (after the frame's ticks, before the next frame's); what it only
+## times or draws stays in the frame. Its start waits for the steps (`Tick.settle`) and its end ends
+## the Tick's thread before it quits (`Tick.end_thread`).
 
 const HashLabel := preload("res://bench/hash_label.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
@@ -79,6 +88,11 @@ var fixed_frames: bool = false
 var hash_every: int = 0
 var frame_hashes: Array[PackedInt64Array] = []
 var _fixed: Node = null
+## The game's Tick (its threaded mode, the class doc), and the frames' work owed to its next close
+## while it is threaded (the frames' seconds, summed).
+var _tick: TickScript = null
+var _frame_due: bool = false
+var _due_delta: float = 0.0
 ## The frames measured so far this scenario.
 var _measured_frames: int = 0
 ## The scenarios: label, enemies, shots, and (variants only) whether the scene is drawn and
@@ -261,6 +275,11 @@ func _ready() -> void:
 	_input = root.get_node_or_null("PlayerInput")
 	_projectiles = root.get_node_or_null("Projectiles")
 	_feel = root.get_node_or_null("Feel")
+	_tick = root.get_node_or_null("Tick") as TickScript
+	if _tick != null:
+		# Set up between ticks (the class doc, "threaded mode"); each close then does the owed work.
+		_tick.settle()
+		_tick.ticked.connect(_on_closed)
 	if _events == null or _flow == null or _input == null or _projectiles == null:
 		_finish(["the Events, PlayerInput, Flow and Projectiles autoloads must exist"])
 		return
@@ -499,6 +518,35 @@ func _stress_enemy_data() -> EnemyBase:
 
 
 func _process(delta: float) -> void:
+	if _threaded():
+		# Done at the next close, the steps parked (the class doc, "threaded mode").
+		_frame_due = true
+		_due_delta += delta
+		return
+	_frame_work(delta)
+
+
+## True while the Tick runs its steps beside the frame (the class doc, "threaded mode").
+func _threaded() -> bool:
+	return _tick != null and _tick.threaded
+
+
+## A tick closed: in the threaded mode, the tick's work (`_tick_work`) and the frame's owed since the
+## last close (`_frame_work`), with the steps parked; on one thread nothing (each is done where it is).
+func _on_closed() -> void:
+	if not _threaded():
+		return
+	_tick_work()
+	if _frame_due:
+		_frame_due = false
+		var delta: float = _due_delta
+		_due_delta = 0.0
+		_frame_work(delta)
+
+
+## A drawn frame's work on the game: the windows counted, the wizards kept up, the crowd topped up,
+## the measuring begun and the scenario ended at their times. `_process`'s on one thread.
+func _frame_work(delta: float) -> void:
 	if not _active:
 		return
 	# On the fixed clock a frame is one tick (fixed_steps.gd), so the windows are counted in ticks.
@@ -570,13 +618,14 @@ func _time_parts() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not fixed_frames:
+	if not fixed_frames and not _threaded():
 		_tick_work()
 
 
-## On the fixed clock, right after each tick (fixed_steps.gd's `stepped`).
+## On the fixed clock, right after each tick (fixed_steps.gd's `stepped`; threaded: `_on_closed`).
 func _on_fixed_tick() -> void:
-	_tick_work()
+	if not _threaded():
+		_tick_work()
 
 
 ## A physics step's work: the shots topped up and counted.
@@ -820,6 +869,10 @@ func _report_tick_parts(label: String) -> void:
 		hand_total += tick.hand_profile[i]
 		hands.append("%s %.3f" % [hand_names[i], float(tick.hand_profile[i]) / ticks / 1000.0])
 	print("BENCH: stress %s close hand-overs by part (ms a tick, total %.3f): %s" % [label, float(hand_total) / ticks / 1000.0, ", ".join(hands)])
+	# The main thread's own parts of a tick (perf plan T4-11j): its open, and in the threaded mode its
+	# wait for the steps that ran beside the frame (`--sim-thread`).
+	var thread: TickThread = tick.thread
+	print("BENCH: stress %s the main thread (ms a tick): open %.3f, wait for the steps %.3f; %s" % [label, float(tick.open_usec) / ticks / 1000.0, float(tick.wait_usec) / ticks / 1000.0, ("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served" % [thread.handed, tick.frames_beside, thread.asked]) if tick.threaded and thread != null else "one thread"])
 	if tick.ticked.is_connected(_add_projectile_parts):
 		tick.ticked.disconnect(_add_projectile_parts)
 	var prof: PackedInt64Array = _projectile_sums
@@ -1036,6 +1089,9 @@ func _finish(failed: Array[String]) -> void:
 ## A runner that ends otherwise (the shipped benchmark's results screen, bench/benchmark.gd)
 ## overrides it.
 func _finished(failed: Array[String]) -> void:
+	# The tree is taken down from its last node first: the Tick's thread ends before it.
+	if _tick != null and is_instance_valid(_tick):
+		_tick.end_thread()
 	if failed.is_empty():
 		print("%s OK: %d scenarios, players with built spells, enemies and shots at the targets, no errors logged" % [result_word, scenarios.size()])
 		get_tree().quit(0)

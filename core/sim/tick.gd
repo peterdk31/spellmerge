@@ -178,6 +178,11 @@ var profile_clock: Callable = Callable()
 ## The close's hand-overs' time in the close being timed (microseconds; `_hand_views` and
 ## `_hand_views_again`), for `step_profile`'s CLOSE_PARTS.
 var _close_handing: int = 0
+## Under the same profile, summed since `profile_steps` (microseconds): the opens' time (the main
+## thread's, `open`) and, in the threaded mode, the main thread's waits for the steps beside it
+## (`_wait_steps`: the steps' time left when the frame's work was done first).
+var open_usec: int = 0
+var wait_usec: int = 0
 ## The bodies' looks are stepped once a drawn frame, after its ticks (`_process`,
 ## `Actor.step_looks_due`), not in every tick (performance, 2026-11-17: a slow frame runs several
 ## ticks, and each one's look was drawn over by the next). Off: in every tick, as a body stepped by
@@ -410,7 +415,9 @@ func _wait_steps() -> bool:
 		return true
 	if TickThread.in_steps() or (thread != null and thread.is_waiting()):
 		return false
+	var since: int = _profile_now()
 	var done: bool = thread.wait() if thread != null else true
+	wait_usec += _profile_now() - since
 	_steps_waited = true
 	_steps_end()
 	_flags_for(ViewLater.ANYONE)
@@ -499,6 +506,13 @@ func _notification(what: int) -> void:
 ## or stopped decided, and which areas may step. True when the tick has steps (`steps` is its next
 ## part), false for a held tick, which has none; `close` ends either.
 func open(delta: float) -> bool:
+	var since: int = _profile_now()
+	var steps_due: bool = _open(delta)
+	open_usec += _profile_now() - since
+	return steps_due
+
+
+func _open(delta: float) -> bool:
 	opened += 1
 	_stepped = false
 	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
@@ -740,6 +754,8 @@ func profile_steps(clock: Callable) -> void:
 	if _steps_seen != _steps_known():
 		_build_order()
 	profile_clock = clock
+	open_usec = 0
+	wait_usec = 0
 	step_profile = PackedInt64Array()
 	step_profile.resize(_order.size() + CLOSE_PARTS.size())
 	hand_profile = PackedInt64Array()

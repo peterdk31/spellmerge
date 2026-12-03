@@ -10,7 +10,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `bot_route.gd`: the walk over the wall grid between rooms (and in the hub).
 - `staff_fuzzer.gd`: seeded random staffs (`build_random`, the spell fuzz test).
 - `playtest.gd`: a whole crypt biome played by 1-4 fighters, with a report.
-- Tests: `test_bot.gd`, `test_bot_builds.gd`, `test_bot_hub.gd`, `test_bot_travel.gd`, `test_room_balance.gd`, `test_spell_fuzz.gd`.
+- Tests: `test_bot.gd`, `test_bot_builds.gd`, `test_bot_hub.gd`, `test_bot_travel.gd`, `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
 
 ## Rules
 

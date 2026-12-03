@@ -553,9 +553,14 @@ func test_a_profile_times_each_step_with_the_clock_it_is_handed() -> void:
 		return now[0])
 	for i in 3:
 		_tick.run(TickScript.DT)
-	# The close reads the clock as it starts, around its hand-overs and as it ends: 10 us of hand-overs
+	# The close reads the clock as it starts, around its hand-overs and between their parts (the
+	# bodies' rows, the table's: `hand_profile`, perf plan T4-11i) and as it ends: 30 us of hand-overs
 	# and 20 of the rest a tick.
-	check_equal(_tick.step_profile, PackedInt64Array([30, 30, 30, 30, 30, 30, 30, 30, 60]), "each step's sum over three ticks, then the close's parts")
+	check_equal(_tick.step_profile, PackedInt64Array([30, 30, 30, 30, 30, 30, 30, 90, 60]), "each step's sum over three ticks, then the close's parts")
+	var hand_names: PackedStringArray = _tick.hand_names()
+	check_equal(hand_names.slice(hand_names.size() - 2), PackedStringArray(["rows", "table"]), "the hand-overs' parts: each handing area's, then the rows and the table")
+	check_equal(_tick.hand_profile.size(), hand_names.size(), "a sum a part")
+	check_equal(_tick.hand_profile[hand_names.size() - 2] + _tick.hand_profile[hand_names.size() - 1], 60, "the rows' and the table's parts, 10 us each a tick")
 	# A step added since starts the sums again, so none names the wrong step.
 	_join("Items").steps(&"Items", _stand_in("Items").step).fresh_because("a stand-in")
 	_tick.run(TickScript.DT)

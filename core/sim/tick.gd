@@ -156,6 +156,11 @@ var _body_names: PackedStringArray = PackedStringArray()
 ## microseconds) and calls `profile_steps`: the Tick never reads real time itself
 ## (core/sim/README.md), as the projectile manager's `step_profile`.
 var step_profile: PackedInt64Array = PackedInt64Array()
+## The close's hand-overs by part, under the same profile (perf plan T4-11i, gate 1: where the
+## hand-overs' time goes): each handing area's `hands_views` in `_handing`'s order, then the bodies'
+## rows (`Actor.write_views`) and the actor table's (`Actors.hand_view`), summed over `_hand_views`
+## and `_hand_views_again`; named by `hand_names()`. Empty with no profile.
+var hand_profile: PackedInt64Array = PackedInt64Array()
 var profile_clock: Callable = Callable()
 ## The close's hand-overs' time in the close being timed (microseconds; `_hand_views` and
 ## `_hand_views_again`), for `step_profile`'s CLOSE_PARTS.
@@ -447,13 +452,18 @@ func _show_steps() -> void:
 ## is detached.
 func _hand_views() -> void:
 	var since: int = _profile_now()
-	for area in _handing:
+	var at: int = since
+	for i in _handing.size():
+		var area: SimArea = _handing[i]
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
+		at = _hand_part(i, at)
 	if actors != null:
 		if actors.view != null and actors.view.detached:
 			Actor.write_views(actors, _ids, actors.open_ids(_ids))
+		at = _hand_part(_handing.size(), at)
 		actors.hand_view()
+		_hand_part(_handing.size() + 1, at)
 	_close_handing += _profile_now() - since
 
 
@@ -462,11 +472,14 @@ func _hand_views() -> void:
 ## is written as its id opens, before the rest of its set-up), and the table's.
 func _hand_views_again(births: int) -> void:
 	var since: int = _profile_now()
+	var at: int = since
 	# Every area's again, whole (the shots' view copied a second time): only in a close whose tree
 	# changes opened or closed an id.
-	for area in _handing:
+	for i in _handing.size():
+		var area: SimArea = _handing[i]
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
+		at = _hand_part(i, at)
 	var n: int = actors.open_ids(_ids)
 	_born_ids.resize(0)
 	for i in n:
@@ -474,8 +487,33 @@ func _hand_views_again(births: int) -> void:
 			_born_ids.append(_ids[i])
 	if actors.view != null and actors.view.detached and not _born_ids.is_empty():
 		Actor.write_views(actors, _born_ids, _born_ids.size())
+	at = _hand_part(_handing.size(), at)
 	actors.hand_view()
+	_hand_part(_handing.size() + 1, at)
 	_close_handing += _profile_now() - since
+
+
+## `hand_profile`'s part `part` takes the time since `at` (the profile's clock), which it returns as
+## the next part's start; 0, and nothing summed, with no profile on.
+func _hand_part(part: int, at: int) -> int:
+	if hand_profile.is_empty() or step_profile.is_empty():
+		return 0
+	var now: int = int(profile_clock.call())
+	if part < hand_profile.size():
+		hand_profile[part] += now - at
+	return now
+
+
+## Each part of `hand_profile`, in its order: the handing areas' names, then "rows" and "table".
+func hand_names() -> PackedStringArray:
+	if _steps_seen != _steps_known():
+		_build_order()
+	var names := PackedStringArray()
+	for area in _handing:
+		names.append(String(area.name))
+	names.append("rows")
+	names.append("table")
+	return names
 
 
 ## The profile's clock now (microseconds), 0 when no profile is on: the game reads no clock.
@@ -519,6 +557,8 @@ func profile_steps(clock: Callable) -> void:
 	profile_clock = clock
 	step_profile = PackedInt64Array()
 	step_profile.resize(_order.size() + CLOSE_PARTS.size())
+	hand_profile = PackedInt64Array()
+	hand_profile.resize(_handing.size() + 2)
 
 
 ## Each step's name, in the order it runs (and `step_profile`'s): "area.key", or BODIES; then the
@@ -570,6 +610,8 @@ func _build_order() -> void:
 		# The order was made again under a profile: its sums could name the wrong steps, so they restart.
 		step_profile.resize(_order.size() + CLOSE_PARTS.size())
 		step_profile.fill(0)
+		hand_profile.resize(_handing.size() + 2)
+		hand_profile.fill(0)
 
 
 func _steps_known() -> int:

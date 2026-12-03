@@ -92,6 +92,14 @@ var _hurt_radius: float = -1.0
 var _hurt_top: float = -INF
 var _foot_offset: Vector2 = Vector2.ZERO
 var _foot_half: Vector2 = Vector2.ZERO
+## The hand above the feet (`Actor.hand_offset`): `aim_pivot` is the row's place plus it.
+var _hand_offset: Vector2 = Vector2.ZERO
+## What the staff part was last taken at (`take_changed`): its caster's hands, which of them hold a
+## staff and the actor's own reach. The staff itself and the hand on show are `_staff` and
+## `_staff_current`.
+var _hands_at: int = -1
+var _empty_at: int = -1
+var _own_reach_at: float = NAN
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
 ## move), a Footprint, a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
@@ -356,15 +364,116 @@ func _bars_now() -> bool:
 	return held.driver.seat >= 0 and _body.home_controller != held.driver
 
 
-## The row takes the body as it is now (`Actor.write_view`; see the class doc): every answer above,
-## read from the body and kept. Nothing is allocated.
+## The row takes the body as it is now, whole (`Actor.write_view`: as its id opens, after a snapshot
+## restored; see the class doc): every answer above, read from the body and kept. Nothing is
+## allocated. What `take_changed` leaves as it was is what this would write again.
 func take() -> void:
 	var body: Actor = _body
+	_take_hot(body, body.velocity)
+	_take_staff(body, body.caster.staff_of(body.caster.current) if body.caster != null else null)
+	_take_cold(body)
+	_aim_pivot = body.aim_pivot()
+	_muzzle = _aim_pivot + _aim * _reach
+
+
+## The row takes what changed of the body since its last take (the hand-over, `Actor.write_views`,
+## perf plan T4-11i2), its place and velocity being its row of the body table (`place`, `velocity`:
+## the table's columns, as `Actor.place` and `velocity` read them). In three parts:
+##
+##     hot    what a body changes most ticks (its aim, its walk and moves, its health, its mana, its
+##            controller's telegraph): read every hand-over, member by member, as cheaply as each is
+##            read (a call only where the answer is worked out).
+##     staff  the staff on show, its most mana and the reach to its tip: taken again only when the
+##            hand on show, the staff it holds, which hands hold one or the actor's own reach is not
+##            what it was last taken at (a staff is never changed in place: one is replaced whole).
+##     cold   everything else (its size and hand, spawning, falling, down, dying, its footprint and
+##            shape, a possession, a boss's phase, a prop's state, a revive): taken when its body
+##            marked it (`cold_due`, `Actor.view_due`: set by the writers of what it holds; see
+##            `Actor.view_due`), while one of its clocks runs (spawning, falling, possessed: the
+##            row's own copy says so, so the clock's end is taken too) and when its shape is to be
+##            taken again (`retake_shape`).
+##
+## `aim_pivot` and `muzzle_position` are worked out from the row's place, hand and reach, never read.
+func take_changed(place: Vector2, velocity: Vector2, cold_due: bool) -> void:
+	var body: Actor = _body
+	_take_hot(body, velocity)
+	var caster: Caster = body.caster
+	var shown: StaffBase = caster.staff_of(caster.current) if caster != null else null
+	if shown != _staff or body.staff_reach != _own_reach_at or (caster != null and (caster.current != _staff_current or caster.staff_count != _hands_at or caster.empty_hands != _empty_at)):
+		_take_staff(body, shown)
+	if cold_due or _spawning or _falling or _possessed or _shape_size != _size:
+		_take_cold(body)
+	_aim_pivot = place + _hand_offset
+	_muzzle = _aim_pivot + _aim * _reach
+
+
+## The hot part (`take_changed`).
+func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_aim = body.aim
-	_velocity = body.velocity
+	_velocity = velocity
 	_intent_move = body.intent.move
+	var mover: Mover = body.mover
+	if mover != null:
+		# `Mover.is_moving` and `move_direction` written out (a count and a vector): asked of every
+		# body each hand-over. A dash or a jump is a move, so neither is looked for with none.
+		var moving: bool = mover._count > 0
+		_moving = moving
+		_dashing = moving and mover.is_dashing()
+		_airborne = moving and mover.is_airborne()
+		_move_direction = mover._moved.normalized()
+	else:
+		_moving = false
+		_dashing = false
+		_airborne = false
+		_move_direction = Vector2.ZERO
+	_air_height = body.air_height() if _airborne else 0.0
+	var life: Health = body.health
+	if life != null:
+		_health = life.health
+		_max_health = life.max_health
+		_protect_left = life._protect_left
+	else:
+		_health = 0.0
+		_max_health = 0.0
+		_protect_left = 0.0
+	var caster: Caster = body.caster
+	if caster != null:
+		var pools: PackedFloat32Array = caster._mana
+		var at: int = caster.current
+		_mana = pools[at] if at >= 0 and at < pools.size() else 0.0
+	else:
+		_mana = 0.0
+	var driver: ActorController = body.controller
+	_telegraphing = driver != null and driver.is_telegraphing()
+	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
+	_transitioning = driver != null and driver.is_transitioning()
+
+
+## The staff part (`take_changed`), `shown` being the staff on show (`Caster.staff_of` its current).
+func _take_staff(body: Actor, shown: StaffBase) -> void:
+	var caster: Caster = body.caster
+	_own_reach_at = body.staff_reach
+	if caster != null:
+		_staff_current = caster.current
+		_staff = shown
+		_hands_at = caster.staff_count
+		_empty_at = caster.empty_hands
+		_max_mana = shown.max_mana if caster.holds(_staff_current) else 0.0
+		_reach = shown.tip if shown.tip > 0.0 else _own_reach_at
+	else:
+		_staff_current = 0
+		_staff = null
+		_hands_at = -1
+		_empty_at = -1
+		_max_mana = 0.0
+		_reach = _own_reach_at
+
+
+## The cold part (`take_changed`).
+func _take_cold(body: Actor) -> void:
 	_size = body.size
 	_spawn_style = body.spawn_style
+	_hand_offset = body.hand_offset
 	# The body's small answers written out, as the attached answers above are (`Actor.is_downed`,
 	# `is_spawning`, `is_falling`, `is_down`, `is_dying`): no call a body a tick for what is a member.
 	_downed = body._down
@@ -374,12 +483,6 @@ func take() -> void:
 	_dying = body._dying
 	_spawn_share = body.spawn_share() if _spawning else 1.0
 	_fall_share = body.fall_share() if _falling else 0.0
-	var mover: Mover = body.mover
-	_moving = mover != null and mover.is_moving()
-	_dashing = mover != null and mover.is_dashing()
-	_move_direction = mover.move_direction() if mover != null else Vector2.ZERO
-	_airborne = mover != null and mover.is_airborne()
-	_air_height = body.air_height() if _airborne else 0.0
 	var ground: Footprint = body.footprint
 	if ground != null:
 		_foot_radius = ground.radius
@@ -389,34 +492,18 @@ func take() -> void:
 		_foot_solid = false
 	if _size != _shape_size:
 		_take_shape()
-	var life: Health = body.health
-	_health = life.health if life != null else 0.0
-	_max_health = life.max_health if life != null else 0.0
-	_protect_left = life.protect_left() if life != null else 0.0
-	var caster: Caster = body.caster
-	if caster != null:
-		_staff_current = caster.current
-		_staff = caster.staff_of(_staff_current)
-		_mana = caster.mana_of(_staff_current)
-		_max_mana = caster.max_mana_of(_staff_current)
-	else:
-		_staff_current = 0
-		_staff = null
-		_mana = 0.0
-		_max_mana = 0.0
-	_reach = body.reach()
-	_aim_pivot = body.aim_pivot()
-	_muzzle = _aim_pivot + _aim * _reach
-	var driver: ActorController = body.controller
-	_telegraphing = driver != null and driver.is_telegraphing()
-	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
-	_transitioning = driver != null and driver.is_transitioning()
 	var held: Possession = body.possessed_by
 	_possessed = held != null
-	_possess_left = held.left if held != null else 0.0
-	_possess_seconds = held.seconds if held != null else 0.0
-	_possess_bars = _bars_now()
-	_possess_ramp = held.driver_ramp() if held != null else ActorsScript.RAMP_ENEMY
+	if held != null:
+		_possess_left = held.left
+		_possess_seconds = held.seconds
+		_possess_bars = _bars_now()
+		_possess_ramp = held.driver_ramp()
+	else:
+		_possess_left = 0.0
+		_possess_seconds = 0.0
+		_possess_bars = false
+		_possess_ramp = ActorsScript.RAMP_ENEMY
 	_phase = body.phases.current if body.phases != null else -1
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
@@ -444,6 +531,7 @@ func _take_shape() -> void:
 		_foot_offset = Vector2.ZERO
 
 
-## The shape is taken anew at the next `take`, whatever the size (see `_take_shape`).
+## The shape is taken anew at the next `take` or hand-over (`take_changed`), whatever the size (see
+## `_take_shape`).
 func retake_shape() -> void:
 	_shape_size = NAN

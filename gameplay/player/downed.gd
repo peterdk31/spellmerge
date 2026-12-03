@@ -125,3 +125,4 @@ func _on_depleted(_killer: int) -> void:
 func _on_revive_progress(player: int, progress: float) -> void:
 	if player == seat():
 		_revive_progress = clampf(progress, 0.0, 1.0)
+		actor.view_due = true

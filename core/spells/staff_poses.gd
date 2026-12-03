@@ -10,7 +10,7 @@ extends RefCounted
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a
 ## restore (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native"]
+const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits"]
 
 ## actor -> its body's last staff animation (`staff_pose`): when it began (INF for none), the
 ## carrier's wind-up and strike in seconds (its strike ends early when its last shot does: the tag
@@ -38,6 +38,10 @@ var _pose_land: PackedVector2Array = PackedVector2Array()
 var _pose_turned: PackedFloat32Array = PackedFloat32Array()
 ## The card each animation plays for (its carrier's `strike_point` along the live aim).
 var _pose_spell: Array[CompiledSpell] = []
+## How many times `_pose_keys` and `_pose_spell` were written (a pose begun, `clear`, a restore): a
+## copy takes those two lists only when it changed (`StaffPosesSeen.copy_from`, perf plan T4-11i2).
+## Not state: a count of writes, never read by the simulation.
+var _pose_edits: int = 0
 ## The blow of each animation: its last wind key, which keeps its card's own pace however long the
 ## wind-up is (a charged slam still comes down fast), or -1 when none does (a single wind key, a
 ## spell timed for no wind-up); and the seconds each wind key before it is at a fraction of 1,
@@ -117,6 +121,7 @@ func _aim(actor: int) -> Vector2:
 func clear() -> void:
 	_pose_start.fill(INF)
 	_pose_spell.fill(null)
+	_pose_edits += 1
 	_pose_turned.fill(0.0)
 	_forget_worked_out()
 
@@ -124,6 +129,8 @@ func clear() -> void:
 ## After a snapshot gave the state back: nothing is known worked out (the clock may be earlier).
 func rebuild_derived() -> void:
 	_forget_worked_out()
+	# Its lists are the snapshot's now: a copy takes them again.
+	_pose_edits += 1
 
 
 ## The memos (DERIVED) forgotten: the next ask works the pose out from the state.
@@ -184,6 +191,7 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 	_pose_keys[actor] = spell.staff_pose
 	_pose_tint[actor] = spell.tint
 	_pose_spell[actor] = spell
+	_pose_edits += 1
 	_pose_land[actor] = _land_point(actor, spell, dir)
 	_time_wind(actor, spell, wind)
 

@@ -191,7 +191,7 @@ var looks_asked: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -357,6 +357,13 @@ static var _stop_ids: PackedInt64Array = PackedInt64Array()
 ## Its view row (perf plan T4-10d, gameplay/actor/body_view.gd): what its looks, Feel's passes and
 ## the HUD read of it in the drawn frame, in its place. Made once, never replaced.
 var seen: BodyView = BodyView.new(self)
+## Its view row's cold part is to be taken at the next hand-over (`BodyView.take_changed`, perf plan
+## T4-11i2): set by whatever writes what that part holds, as it writes it (`write_row`, which every
+## change of its size, hand, spawn, fall, down or death calls; `Footprint.set_solid`; a possession's
+## start; `Phases.begin`; `PropStateTriggers._enter`; `Downed`'s revive) and taken by the
+## hand-over (`write_views`). Set whatever the switch, so it is never missed by a view detached later.
+## The view's (VIEW): written by the steps, read only by the main thread's hand-over.
+var view_due: bool = true
 ## Scratch of `_touch`: the actors whose touch area it overlaps.
 var _touching: PackedInt32Array = PackedInt32Array()
 ## Whether the Tick steps this body (core/sim/tick.gd, by actor id): off for a body another
@@ -876,6 +883,7 @@ static func _play_stops() -> void:
 ## spawn and its landing, a down, a fall and its end, a death, a new size, a new room). Its place and
 ## its velocity are the state (C6, C6e): every move and every velocity set writes them.
 func write_row() -> void:
+	view_due = true
 	if id == ActorsScript.NONE or actors == null:
 		return
 	var flags: int = 0
@@ -892,34 +900,47 @@ func write_row() -> void:
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 
-## Its view row takes it as it is now (perf plan T4-10d, `BodyView.take`), and the seconds its
-## steps left for its looks (`_look_ticked`) are the frame's from here (`_look_time`): only while
-## the views read copies (the table's view detached). Called at the hand-over (`write_views`), as
-## its id opens and after a snapshot gave it its state back.
+## Its view row takes it as it is now, whole (perf plan T4-10d, `BodyView.take`), and the seconds
+## its steps left for its looks (`_look_ticked`) are the frame's from here (`_look_time`): only while
+## the views read copies (the table's view detached). Called as its id opens and after a snapshot
+## gave it its state back; the hand-over takes what changed (`write_views`).
 func write_view() -> void:
 	if not seen.is_detached():
 		return
 	seen.take()
+	view_due = false
+	_hand_look_time()
+
+
+## The seconds its steps left for its looks are the frame's (see `write_view`).
+func _hand_look_time() -> void:
 	if _look_ticked > 0.0:
 		_look_time += _look_ticked
 		_look_ticked = 0.0
 
 
 ## The hand-over of the bodies' view rows (perf plan T4-10d): every body among the first `count`
-## of `ids` (the open ids of `table`) writes its row (`write_view`). The Tick calls it at each
-## tick's end, after the steps and just before the table's own hand-over (`Actors.hand_view`), so a
-## frame sees the rows and the table of one tick. Nothing while the table's view is attached: the
-## rows read the bodies then.
+## of `ids` (the open ids of `table`) gives its row what changed since the last hand-over
+## (`BodyView.take_changed`, T4-11i2: its place and velocity from the table's columns, its cold part
+## when `view_due`), and its looks' seconds to the frame. The Tick calls it at each tick's end, after
+## the steps and just before the table's own hand-over (`Actors.hand_view`), so a frame sees the rows
+## and the table of one tick. Nothing while the table's view is attached: the rows read the bodies
+## then.
 static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) -> void:
 	assert(not SimDoors.watched or SimDoors.handed(&"Actor.write_views"))
 	if table.view == null or not table.view.detached:
 		return
 	var nodes: PackedInt64Array = table.nodes()
+	var places: PackedVector2Array = table.places
+	var velocities: PackedVector2Array = table.velocities
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body != null:
-			body.write_view()
+		if body == null:
+			continue
+		body.seen.take_changed(places[at], velocities[at], body.view_due)
+		body.view_due = false
+		body._hand_look_time()
 
 
 ## The looks' share of the drawn frame (the Tick's `_process`, after the frame's ticks): its looks

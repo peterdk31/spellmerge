@@ -34,7 +34,7 @@ func _check_relic(id: StringName) -> RelicBase:
 	check(relic.graft_problems(known).is_empty(), "%s: %s" % [id, relic.graft_problems(known)])
 	check(relic.icon != null and relic.icon_small != null, "%s has both icons" % id)
 	check(relic.description.strip_edges() != "", "%s says what it does" % id)
-	check(relic.shapes_spells(), "%s shapes its holder's spells" % id)
+	check(relic.shapes_spells() or relic.ward != &"", "%s shapes its holder's spells or wards an element" % id)
 	check(relic.active_use == null, "%s is passive" % id)
 	return relic
 
@@ -74,3 +74,26 @@ func _shots_of_cast(body: Actor) -> Array:
 					seen[key] = projectiles._radius[slot]
 		_world.run(1, false)
 	return [seen.size(), seen.values()]
+
+
+## The ward `id` (run loop RL7b) wards `element` and nothing else: its holder takes none of that
+## element's damage on the floor (the hit lands: a hit of 0 its number shows as the ward's sign) and
+## all of another's; Combat knows its wards from the bag, and forgets them once it is dropped.
+func _check_ward(id: StringName, element: StringName) -> void:
+	var relic: RelicBase = _check_relic(id)
+	check(relic != null and relic.ward == element and relic.tier == LootTier.RARE, "%s wards %s, rare" % [id, element])
+	var body: Actor = _wizard([&"bolt"], id)
+	check_equal(_world.combat.wards_of(body), RelicBase.bit_of(element), "Combat knows its ward from the bag")
+	var hits: Array = []
+	body.damaged.connect(func(_by: int, amount: float, hit_element: StringName) -> void: hits.append([amount, hit_element]))
+	var full: float = body.health.health
+	_world.bus.floor_strike_requested.emit(-1, body, element, 5.0, 0)
+	check_equal(body.health.health, full, "%s's damage takes nothing" % element)
+	check_equal(hits, [[0.0, element]], "the hit lands, as one of 0 in the ward's element")
+	var other: StringName = &"void"
+	_world.bus.floor_strike_requested.emit(-1, body, other, 5.0, 0)
+	check_equal(body.health.health, full - 5.0, "another element's damage hurts as ever")
+	check(body.inventory.take(ItemKinds.bag_of(ItemKinds.RELIC), id), "the ward is let go")
+	check_equal(_world.combat.wards_of(body), 0, "Combat forgets it")
+	_world.bus.floor_strike_requested.emit(-1, body, element, 5.0, 0)
+	check_equal(body.health.health, full - 10.0, "without it, %s hurts" % element)

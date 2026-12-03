@@ -15,6 +15,10 @@ extends ItemContent
 ## holder's Caster hands them over on every change of the relics bag), so a relic taken changes its
 ## holder's spells at once, and compiling stays pure.
 ##
+## - `ward` (RL7b): an element its holder takes no damage of, from any source (Combat's wards: the
+##   hit still lands, its status, push and stop as ever; only that element's share of its damage is 0).
+##   Its holder's Inventory tells Combat its wards as bits (`ward_bits`, `relics_changed`).
+##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,
 ## 2026-11-20) is one with an `active_use` (`use_of`): usable, so it binds to a d-pad arm and is used
 ## from there or the inventory. Its use is kept (`ItemUse.consumed`, false by default; the checker
@@ -23,6 +27,12 @@ extends ItemContent
 ## the relic's own (`ItemStack.recharge_left`): dropped, it keeps recharging on the ground, and
 ## whoever takes it takes it mid-recharge; a use pressed while it recharges is refused.
 
+## The elements a ward may be of (the owner's answer Q: fire, frost and lightning), each a bit of a
+## holder's wards (`bit_of`) by its place here.
+const WARD_ELEMENTS: Array[StringName] = [&"fire", &"frost", &"lightning"]
+
+## The element its holder takes no damage of (one of WARD_ELEMENTS; `&""`: no ward).
+@export var ward: StringName = &""
 ## The cards it adds to its holder's casts (`CardGraft`), applied in this order.
 @export var grafts: Array[CardGraft] = []
 ## The numbers it changes on its holder's cards (`CardChange`), applied in this order.
@@ -63,6 +73,8 @@ func problems() -> PackedStringArray:
 			found.append("%s: an empty card change." % name)
 		else:
 			found.append_array(change.problems(name))
+	if ward != &"" and not WARD_ELEMENTS.has(ward):
+		found.append("%s wards '%s'; a ward is of fire, frost or lightning (RelicBase.WARD_ELEMENTS)." % [name, ward])
 	if tier < 2 or tier > 4:
 		found.append("%s has tier %d; a relic is rare (2), very rare (3) or fabled (4)." % [name, tier])
 	found.append_array(use_problems())
@@ -84,3 +96,26 @@ func graft_problems(known: Dictionary) -> PackedStringArray:
 		if graft != null:
 			found.append_array(graft.problems("The relic '%s'" % id, known))
 	return found
+
+
+## The ward bit of the element `element` (WARD_ELEMENTS' place); 0 for one no ward is of.
+static func bit_of(element: StringName) -> int:
+	var at: int = WARD_ELEMENTS.find(element)
+	return 1 << at if at >= 0 else 0
+
+
+## The ward bits of `relics` together (each one's `ward`, `bit_of`): what Combat is told.
+static func ward_bits(relics: Array[RelicBase]) -> int:
+	var bits: int = 0
+	for relic: RelicBase in relics:
+		if relic != null:
+			bits |= bit_of(relic.ward)
+	return bits
+
+
+## The element of the ward bit `bit` (one bit), `&""` for none.
+static func element_of_bit(bit: int) -> StringName:
+	for at in WARD_ELEMENTS.size():
+		if bit == 1 << at:
+			return WARD_ELEMENTS[at]
+	return &""

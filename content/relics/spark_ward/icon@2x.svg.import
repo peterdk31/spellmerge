@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8ku0x783rqds"
-path="res://.godot/imported/crypt_reward_ground_floor@2x.png-699216b7e3a5d7de4d00ac4b74904c41.ctex"
+uid="uid://cyf65443rupwb"
+path="res://.godot/imported/icon@2x.svg-4779e89ff820ac40a0d8f1a79ea801d5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/grounds/crypt_reward/crypt_reward_ground_floor@2x.png"
-dest_files=["res://.godot/imported/crypt_reward_ground_floor@2x.png-699216b7e3a5d7de4d00ac4b74904c41.ctex"]
+source_file="res://content/relics/spark_ward/icon@2x.svg"
+dest_files=["res://.godot/imported/icon@2x.svg-4779e89ff820ac40a0d8f1a79ea801d5.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

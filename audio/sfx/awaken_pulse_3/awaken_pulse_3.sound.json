@@ -2,7 +2,7 @@
 	"version": 1,
 	"kind": "sfx",
 	"family": "boss",
-	"seconds": 2.6,
+	"seconds": 2.1,
 	"vary": {
 		"pitch": 0.015,
 		"time": 0.03,
@@ -45,7 +45,7 @@
 				"from": 41.2,
 				"to": 82.41
 			},
-			"length": 2.2,
+			"length": 2.0,
 			"gain": -9
 		},
 		{
@@ -54,7 +54,7 @@
 				"from": 41.2,
 				"to": 82.41
 			},
-			"length": 2.3,
+			"length": 2.1,
 			"amp": {
 				"shape": "arch",
 				"power": 1.2,
@@ -66,37 +66,37 @@
 			"patch": "glass_pluck",
 			"pitch": 164.81,
 			"start": 0.2,
-			"length": 2.2,
+			"length": 1.9,
 			"gain": -9
 		},
 		{
 			"patch": "glass_pluck",
 			"pitch": 196.0,
-			"start": 0.45,
-			"length": 2.0,
+			"start": 0.4,
+			"length": 1.7,
 			"gain": -10
 		},
 		{
 			"patch": "glass_pluck",
 			"pitch": 246.94,
-			"start": 0.7,
-			"length": 1.8,
+			"start": 0.6,
+			"length": 1.5,
 			"gain": -11
 		},
 		{
 			"patch": "glass_pluck",
 			"pitch": 329.63,
-			"start": 0.95,
-			"length": 1.6,
+			"start": 0.8,
+			"length": 1.3,
 			"gain": -12
 		}
 	],
 	"fx": {
 		"reverb": {
 			"mix": 0.45,
-			"size": 2.0
+			"size": 1.2
 		}
 	},
-	"notes": "The Runekeeper's third pulse, the island waking (hub awakening HA2): a big whoomph (a falling rush of air on a deep beat, a roar of fire under it) and a rising chord of E minor on soft glass bells (E, G, B, E, each a quarter second after the last) over a swell climbing an octave, the loudest sound in the hub (the boss family's level). 1 dB under it: its deep beat peaks high for its loudness.",
+	"notes": "The Runekeeper's third pulse, the island waking (hub awakening HA2): a big whoomph (a falling rush of air on a deep beat, a roar of fire under it) and a rising chord of E minor on soft glass bells (E, G, B, E, each a fifth of a second after the last) over a swell climbing an octave, the loudest sound in the hub (the boss family's level). 1 dB under it: its deep beat peaks high for its loudness. Kept under 3 s with its tail (the sound room's limit for a one-shot): 2.1 s and a room of 1.2.",
 	"gain": -1
 }

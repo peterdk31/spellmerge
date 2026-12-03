@@ -189,7 +189,7 @@ const EVENTS: Dictionary = {
 	&"floor_touched": [["caster", TYPE_INT], ["element", TYPE_STRING_NAME], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"cover_changed": [["room", TYPE_INT], ["cells", TYPE_PACKED_INT32_ARRAY], ["states", TYPE_PACKED_INT32_ARRAY]],
 	&"room_cleared": [["room_id", TYPE_STRING_NAME], ["room", TYPE_INT]],
-	&"room_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["type", TYPE_PACKED_STRING_ARRAY], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
+	&"room_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"special_room_opened": [["room", TYPE_INT], ["fill", TYPE_STRING_NAME], ["table", TYPE_STRING_NAME], ["area", TYPE_RECT2], ["spots", TYPE_PACKED_VECTOR2_ARRAY], ["board", TYPE_VECTOR2]],
 	&"rooms_seen": [["seen", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
 	&"rooms_cleared": [["cleared", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
@@ -245,6 +245,8 @@ const EVENTS: Dictionary = {
 	&"merger_shown": [["room", TYPE_INT], ["at", TYPE_VECTOR2], ["shown", TYPE_BOOL]],
 	&"merger_near_changed": [["player", TYPE_INT], ["near", TYPE_BOOL], ["at", TYPE_VECTOR2], ["pairs", TYPE_ARRAY]],
 	&"card_sell_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
+	&"relics_changed": [["actor", TYPE_INT], ["wards", TYPE_INT]],
+	&"relics_asked": [["actor", TYPE_INT]],
 }
 
 ## Events about the run, a room or the account, with no seat and no actor.

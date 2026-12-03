@@ -1,6 +1,6 @@
 [gd_scene load_steps=7 format=3]
 
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_reward/crypt_reward_ground.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_spellmerger/crypt_spellmerger_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]

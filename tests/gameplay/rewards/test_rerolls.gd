@@ -52,7 +52,7 @@ func _tick() -> void:
 
 func _clear(room: int, table: StringName = &"treasure") -> void:
 	_world.bus.room_cleared.emit(&"test_room", room)
-	_world.bus.room_rewards_due.emit(room, table, PackedStringArray(), PackedVector2Array())
+	_world.bus.room_rewards_due.emit(room, table, PackedVector2Array())
 	_rewards.step(Fixture.STEP)
 
 

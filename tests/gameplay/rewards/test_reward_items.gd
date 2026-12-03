@@ -63,7 +63,7 @@ func _tick() -> void:
 ## Room `room` cleared, each seat's reward item due at its spot of SPOTS.
 func _clear(room: int) -> void:
 	_world.bus.room_cleared.emit(&"test_room", room)
-	_world.bus.room_rewards_due.emit(room, &"treasure", PackedStringArray(), SPOTS)
+	_world.bus.room_rewards_due.emit(room, &"treasure", SPOTS)
 	_rewards.step(Fixture.STEP)
 
 
@@ -182,7 +182,7 @@ func test_a_coin_walked_over_says_its_pickup() -> void:
 ## old world's spots in the new one.
 func test_a_clear_due_across_a_new_world_waits() -> void:
 	_world.wizard(0, Vector2(200, 0))
-	_world.bus.room_rewards_due.emit(4, &"treasure", PackedStringArray(), SPOTS)
+	_world.bus.room_rewards_due.emit(4, &"treasure", SPOTS)
 	_world.bus.room_entered.emit(&"next_biome", EventsScript.FIRST_ROOM)
 	_rewards.step(Fixture.STEP)
 	var offer: Dictionary = _offer_of(0)

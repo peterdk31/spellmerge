@@ -37,7 +37,7 @@ func _make(seed: int) -> RewardsScript:
 
 ## Room `room`'s chest from `table` due and rolled.
 func _chest(room: int, table: StringName = &"treasure") -> void:
-	_world.bus.room_rewards_due.emit(room, table, PackedStringArray(), PackedVector2Array())
+	_world.bus.room_rewards_due.emit(room, table, PackedVector2Array())
 	_rewards.step(Fixture.STEP)
 
 
@@ -144,7 +144,7 @@ func test_a_chests_cards_roll_a_tier_richer() -> void:
 	var rolls: int = 3000
 	for seed in rolls:
 		var offer := RewardOffer.new()
-		RewardRoll.fill(offer, table, 1, Sim.seeded(seed), 0, 0, cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], null, odds)
+		RewardRoll.fill(offer, table, 1, Sim.seeded(seed), 0, 0, cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds)
 		counts[odds.tiers[cards.ids.find(offer.ids[0])]] += 1
 	check_equal(counts[LootTier.COMMON], 0, "never a common card from a chest")
 	var uncommon: float = float(counts[LootTier.UNCOMMON]) / float(rolls)

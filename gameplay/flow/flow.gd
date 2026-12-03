@@ -311,6 +311,9 @@ var _places: RoomPlaces = RoomPlaces.new()
 var contents: RoomContents = RoomContents.new()
 var yard: PropYard = PropYard.new()
 var hub: HubRules = HubRules.new()
+## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
+## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
+var armory: Armory = Armory.new()
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
 var departure: Departure = Departure.new()
 ## Not state (DERIVED): the loading screen is held down over a return to the hub after its
@@ -415,6 +418,7 @@ func _ready() -> void:
 	events.listen(&"boss_intro_next_requested", _on_boss_intro_next_requested)
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
+	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -443,6 +447,7 @@ func step(delta: float) -> void:
 		# The run ended in its step (the portal home): nothing more of it steps.
 		return
 	_count_stand_ups(delta)
+	_count_armory()
 	if mode == MODE_HUB and state == State.RUNNING:
 		_count_stone()
 		_tell_departure()
@@ -503,9 +508,12 @@ func _tell_departure() -> void:
 		events.party_rising.emit(rising)
 
 
-## The party goes back to the hub, for seat `starter`, with nothing of the run (the run's end); with
-## `party`, each seat as it says (a run from the stone that never started).
+## The party goes back to the hub, for seat `starter`, with nothing of the run but each seat's pick at
+## the Armory (the run's end; run loop RL8); with `party`, each seat as it says (a run from the stone
+## that never started).
 func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
+	if party == null:
+		party = armory.kept()
 	if frames != null:
 		# The hub is a run's start of its own: asked of the frames service, which sends it
 		# between ticks, the same on every machine, and begins a new recording there
@@ -636,6 +644,9 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		push_error("Flow: the Tick autoload is missing, so the run starts on the last run's state.")
 	else:
 		tick.begin_run()
+	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
+	# run's builds); none without one.
+	armory.begin(party, registry, mode == MODE_RUN)
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -714,6 +725,8 @@ func rebuild_derived() -> void:
 		_keep_world_xf(world)
 	# A departure the snapshot holds (or none) is told to this machine's HUD.
 	_tell_departure()
+	# The Armory's stands, reach and picks are told again at the next count.
+	armory.tell_all()
 	# Who waits to join is told as the snapshot has it, in a biome or not.
 	joins.tell_all()
 	if mode == MODE_RUN:
@@ -1050,7 +1063,9 @@ func _on_all_cards_requested(player: int) -> void:
 ## is, with every bag, its staffs and its hands (owner, 2026-11-13: what a run's start takes along
 ## is the whole player), and the run's end brings everyone back to the hub.
 func _start_run_from_stone(seat: int) -> void:
-	var party: PartyLoadout = _party_of()
+	# The party as it stands in the hub, should the run not start; the run takes each seat's build.
+	var in_hub: PartyLoadout = _party_of()
+	var party: PartyLoadout = armory.party(_seats_of_wizards(), registry)
 	mode = MODE_RUN
 	_biome_given = false
 	if not start_run(seat, party):
@@ -1059,7 +1074,7 @@ func _start_run_from_stone(seat: int) -> void:
 			# wizard as it went, the loading screen held down until it stands.
 			push_warning("Flow: the run from the stone did not start, so the party goes back to the hub.")
 			_cover_held = true
-			_return_to_hub(seat, party)
+			_return_to_hub(seat, in_hub)
 			return
 		# It refused before freeing anything (content missing): the hub stands as it was.
 		push_warning("Flow: the run from the stone did not start, so the party stays in the hub.")
@@ -1085,15 +1100,28 @@ func _party_of() -> PartyLoadout:
 	for wizard: Node2D in _wizards:
 		var seat: int = _seat_of(wizard) if is_instance_valid(wizard) else -1
 		if seat >= 0 and seat < PLAYER_SLOTS:
-			out.put(seat, PlayerScript.loadout_of(wizard as Actor))
+			var loadout: PlayerLoadout = PlayerScript.loadout_of(wizard as Actor)
+			# The Armory's pick rides along with the hub's own loadout (run loop RL8).
+			loadout.set_starter(armory.picks[seat])
+			out.put(seat, loadout)
 	return out
+
+
+## The seats whose wizards are in the world now, lowest first.
+func _seats_of_wizards() -> Array[int]:
+	var seats: Array[int] = []
+	for seat in PLAYER_SLOTS:
+		if get_wizard(seat) != null:
+			seats.append(seat)
+	return seats
 
 
 ## What a run that starts now takes along (the frames service asks, and writes it into a recording's
 ## header; core/sim/party_loadout.gd): in the hub, every wizard's loadout, so the hub begun anew for a
-## joining machine keeps them, on every machine; on the way back from a run from the stone that never
-## started, the party that went (`_party_back`); anywhere else nothing, since nothing comes back
-## from a run (owner, 2026-11-10).
+## joining machine keeps them, on every machine; on the way back to the hub (`_party_back`), from a run
+## from the stone that never started the party that went, and from a run's end each seat's pick at
+## the Armory alone (run loop RL8), since nothing else comes back from a run (owner, 2026-11-10);
+## anywhere else nothing.
 func _party_now() -> PartyLoadout:
 	if mode == MODE_HUB and state == State.RUNNING:
 		return _party_of()
@@ -1119,6 +1147,20 @@ func _wizard_count() -> int:
 ## True while the hub's stone is lit: every wizard of the hub stands on it, and there is one.
 func is_stone_lit() -> bool:
 	return mode == MODE_HUB and hub.is_lit()
+
+
+## The Armory counts each seat's wizard at its stands (none out of the hub) and tells what changed.
+func _count_armory() -> void:
+	var in_hub: bool = mode == MODE_HUB and state != State.IDLE and _room != null
+	armory.count(in_hub, _wizards, contents, registry, events)
+
+
+## The command `starter_pick_requested` (a seat's A at an Armory stand; the HUD sends it, heard at
+## the tick's start): seat `player` takes `build` for the next run while its wizard stands at that
+## build's stand in the hub (`Armory.pick`).
+func _on_starter_pick_requested(player: int, build: StringName) -> void:
+	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
+	armory.pick(player, build, get_wizard(player), in_hub, contents, registry, events)
 
 
 ## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
@@ -1160,7 +1202,14 @@ func _on_player_joined(player: int) -> void:
 	# What still recharged of its relics recharges on from where it was (the recharge is the item's).
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
-	_add_wizard(world, _room, player, at, left_players.take(player))
+	var loadout: PlayerLoadout = left_players.take(player)
+	if loadout == null and mode == MODE_RUN and armory.from_armory:
+		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
+		var build: StarterBuild = armory.default_of(registry)
+		if build != null:
+			loadout = build.loadout(registry)
+			loadout.set_starter(&"")
+	_add_wizard(world, _room, player, at, loadout)
 	var back := get_wizard(player) as Actor
 	if back != null and back.inventory != null:
 		for number: int in mana:
@@ -1196,6 +1245,9 @@ func _on_player_left(player: int) -> void:
 		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
+	if mode == MODE_HUB:
+		# A seat gone from the hub takes its pick with it: whoever takes the seat next picks anew.
+		armory.take(player, &"", events)
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
 	var body_left := wizard as Actor
 	if body_left != null:
@@ -1368,7 +1420,9 @@ func _spawn_players(parent: Node2D, room: RoomBase, players: Array[int], party: 
 	for index in PLAYER_SLOTS:
 		_downed[index] = false
 	for index: int in players:
-		_add_wizard(parent, room, index, Vector2.INF, party.of(index) if party != null else null)
+		var loadout: PlayerLoadout = party.of(index) if party != null else null
+		# A pick at the Armory alone (back in the hub from a run) is no loadout: the mode's staffs and bag.
+		_add_wizard(parent, room, index, Vector2.INF, null if loadout != null and loadout.only_starter() else loadout)
 
 
 ## The player spawn for a mid-run joiner: the one farthest from every enemy and

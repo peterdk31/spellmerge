@@ -120,6 +120,8 @@ extends CanvasLayer
 ##   opens the seat's own merge menu, in its reward menu's room under the middle; it pauses nothing, so four
 ##   players merge at once. Its rows send `card_merge_requested`; `back`, `pause` and a boss's intro
 ##   close it.
+## - The Armory (run loop RL8): at a stand in the hub, A (the item hints' `armory_of`, after the merge
+##   menu's) sends `starter_pick_requested` with the stand's build; the hint says when it is the pick.
 ## - The cheat code (`hud/widgets/cheat_code.gd`, node CheatCode, made here; owner, 2026-11-19):
 ##   the word `CheatCode.CODE` typed on the keyboard, or `CheatCode.PAD_CODE` on a gamepad, sends `all_cards_requested` (every card, in
 ##   the hub).
@@ -411,6 +413,7 @@ func _ready() -> void:
 	_item_hints.name = "ItemHints"
 	root_control.add_child(_item_hints)
 	root_control.move_child(_item_hints, 1)
+	_item_hints.registry = get_node_or_null(^"/root/Registry")
 	_item_hints.bind(events, input, spells)
 	_map_picker.bind(events)
 	# The map's legend: over the map (Feel's layer, under this one), under the panels and menus.
@@ -600,6 +603,9 @@ func poll() -> void:
 					# At a Spellmerger's stone with a pair to merge (run loop RL6b): A opens the seat's
 					# own merge menu, which pauses nothing.
 					_open_merge(player)
+				elif take_now and _item_hints.armory_of(player) != &"":
+					# At an Armory stand in the hub (run loop RL8): A takes its starter build for the next run.
+					events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
 				elif start_now and _altar_seats & (1 << player) != 0:
 					events.online_open_requested.emit(player)
 				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():

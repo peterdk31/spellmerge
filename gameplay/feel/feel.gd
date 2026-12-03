@@ -162,6 +162,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
 const SpecialRoomLooksScript := preload("res://gameplay/feel/special_room_looks.gd")
+const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -397,6 +398,8 @@ var registry: RegistryScript = null:
 			_numbers.registry = value
 		if _intro_sound != null:
 			_intro_sound.registry = value
+		if _armory != null:
+			_armory.registry = value
 		_card_sounds.registry = value
 		if _ambience != null:
 			_ambience.registry = value
@@ -658,6 +661,9 @@ var _coins: CoinsScript = null
 ## The shops' shelves, the fountains' pools and the keys on the floor (`special_room_looks.gd`,
 ## connected biomes CB11).
 var _special_rooms: SpecialRoomLooksScript = null
+## The hub's Armory: each stand's build's staffs, its play word and the seats' picks (`armory_looks.gd`,
+## run loop RL8).
+var _armory: ArmoryLooksScript = null
 ## The players' reward items on the floor (`reward_items.gd`; the owner's ask of 2026-11-19).
 var _reward_items: RewardItemsScript = null
 ## The health bars over wizards whose seat drives another body (`away_bars.gd`, items I8).
@@ -1152,6 +1158,11 @@ func _ready() -> void:
 	add_child(_special_rooms)
 	_special_rooms.icon_of = _card_icon
 	_special_rooms.bind(events)
+	_armory = ArmoryLooksScript.new()
+	_armory.name = "ArmoryLooks"
+	_armory.registry = registry
+	add_child(_armory)
+	_armory.bind(events)
 	_reward_items = RewardItemsScript.new()
 	_reward_items.name = "RewardItems"
 	add_child(_reward_items)
@@ -1659,6 +1670,11 @@ func coins() -> CoinsScript:
 ## Card `id`'s icon, from Spells (null without it): the merge look's (`special_room_looks.gd`).
 func _card_icon(id: StringName) -> Texture2D:
 	return spells.call(&"component_icon", id) as Texture2D if spells != null and spells.has_method(&"component_icon") else null
+
+
+## The Armory's looks (for tests).
+func armory_looks() -> ArmoryLooksScript:
+	return _armory
 
 
 ## The special rooms' look: shelves, pools and keys (connected biomes CB11; for tests).

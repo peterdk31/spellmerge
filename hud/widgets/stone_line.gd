@@ -1,6 +1,7 @@
 extends Label
 ## The stone line (docs/milestones/online-lobby.md, L1): one line of small type at the top middle
-## while the party is in the hub, saying how to start a run from the teleporter stone. It shows
+## while the party is in the hub, saying how to start a run from the run starter (the great rune
+## circle since hub awakening HA3; "the stone" stays the code's name). It shows
 ## what `start_stone_changed` says, as words: how many of the wizards stand on the stone, or, once
 ## it is lit, that A starts the run. Out of the hub (no wizards) it is hidden. Display only: it
 ## reads no input (the HUD's panels send A as `run_requested`).
@@ -9,10 +10,10 @@ const EventsScript := preload("res://core/events/events.gd")
 
 const FONT_SIZE: int = 8
 const OUTLINE: int = 3
-## The two lines: while some are still off the stone, and once every wizard is on it.
-const GATHER_TEXT: String = "Everyone onto the stone to start: %d of %d"
+## The two lines: while some are still out of the circle, and once every wizard is in it.
+const GATHER_TEXT: String = "Everyone into the circle to start: %d of %d"
 ## One line for every player, so it names the button on a pad and on the keyboard (`accept`).
-const LIT_TEXT: String = "Everyone is on the stone: A (Enter) starts the run"
+const LIT_TEXT: String = "Everyone is in the circle: A (Enter) starts the run"
 
 ## What was last told: the stone's count.
 var _standing: int = 0

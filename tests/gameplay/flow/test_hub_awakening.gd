@@ -332,6 +332,8 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 	_tick(RING_3_TICKS)
 	check_equal(_state(keeper), &"awake", "awake")
 	var look: PropLook = _look_of(keeper)
+	# Before talking, its awake frames have run on: talking starts them over from the first.
+	look.call(&"_process", 0.7)
 	var body := keeper.get_node(^"Sprite") as Sprite2D
 	var awake: PropStateLook = KEEPER.look_of(&"awake")
 	check(look != null and body.texture == awake.layers[0].texture, "its awake frames")
@@ -341,6 +343,7 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 	var before: int = SimHash.whole(SimHash.areas(tick.state_areas()))
 	events.speech_changed.emit(1, keeper.id, "Mm? ...Again.")
 	check_equal(body.texture, awake.talk.texture, "a box open on it: it talks")
+	check_equal(body.frame, 0, "from its first talking frame, the awake look's first")
 	check_equal(cues, [awake.talk_cue] as Array[StringName], "and mumbles the line")
 	var frames: Array[int] = []
 	for i in 12:
@@ -351,6 +354,14 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 	events.speech_changed.emit(1, keeper.id, "")
 	check_equal(body.texture, awake.talk.texture, "another seat's box still open: it still talks")
 	events.speech_changed.emit(2, ActorsScript.NONE, "")
-	check_equal(body.texture, awake.layers[0].texture, "every box shut: its awake frames again")
+	var settled: int = -1
+	for i in 40:
+		if body.texture == awake.layers[0].texture:
+			settled = i
+			break
+		check_equal(body.texture, awake.talk.texture, "every box shut: its talking frames play on")
+		look.call(&"_process", 1.0 / 30.0)
+	check(settled >= 0, "then its awake frames again")
+	check_equal(body.frame, 0, "from their first, where the talking frames end (Smooth)")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), before, "talking changed nothing in the game's hash")
 	events.cue_shown.disconnect(hear)

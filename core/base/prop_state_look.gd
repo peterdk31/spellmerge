@@ -61,7 +61,8 @@ extends Resource
 ## it keeps its look while talked to). A look only, as the rest.
 @export var talk: PropLayer = null
 ## The cue played where the prop stands as each line it says shows in a seat's box (`speech_changed`:
-## a soft mumble a line). Empty: none.
+## a soft mumble a line), while this look shows (a look with a cue and no `talk` mumbles and keeps its
+## frames: the Runekeeper's pulses, as it says its stir lines). Empty: none.
 @export var talk_cue: StringName = &""
 
 

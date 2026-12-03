@@ -236,7 +236,10 @@ func _place(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scr
 
 func _on_guide_placed(guide: int, at: Vector2, lines: GuideLines) -> void:
 	if guide != _guide or lines != _lines:
+		# Another guide (or none): what was said is forgotten; its level is told next.
 		_shut_all()
+		_awake = false
+		_wake_left = 0.0
 	_guide = guide
 	_at = at
 	_lines = lines
@@ -294,7 +297,7 @@ class Bubble:
 	## The size it steps from and to, the stage it is at (STAGES: there), and the stage's clock.
 	var _from: Vector2 = Vector2.ZERO
 	var _to: Vector2 = Vector2.ZERO
-	var _stage: int = 0
+	var _stage: int = STAGES
 	var _clock: float = 0.0
 	var _glyph: Control = null
 

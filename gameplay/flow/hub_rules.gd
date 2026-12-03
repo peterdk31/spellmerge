@@ -160,6 +160,9 @@ func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 		at = Actor.place_of(guide) + Vector2(0.0, guide.prop.hurt_rect().position.y if guide.prop != null else 0.0)
 		lines = guide.prop.lines if guide.prop != null else null
 	if id != _guide_sent or at != _guide_at_sent or lines != _lines_sent:
+		if id != _guide_sent:
+			# Another guide: its level is told as a start (the view forgets the last one's).
+			_level_sent = -1
 		_guide_sent = id
 		_guide_at_sent = at
 		_lines_sent = lines
@@ -180,6 +183,7 @@ func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 		return
 	if level == _level_sent:
 		return
+	# A pulse re-simulated after a restore to the level before it is told again (a view replays it).
 	if pulsed and level == _level_sent + 1:
 		events.awakening_pulsed.emit(level, Actor.place_of(guide))
 	else:

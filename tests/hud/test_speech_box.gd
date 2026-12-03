@@ -157,6 +157,51 @@ func test_a_restore_awake_tells_no_stir_and_no_ring() -> void:
 	check_equal(_box.line_of(0), LINES.intro[0], "a machine joining an awake hub: the intro, no stir line first")
 
 
+func test_a_during_a_stir_line_shuts_it() -> void:
+	_land(0b0001)
+	_bus.awakening_pulsed.emit(1, AT)
+	check(_box.wants_accept(0), "a stir line open: A is the box's")
+	_box.press(0)
+	check_equal(_box.line_of(0), "", "A shuts it")
+	check(not _box.wants_accept(0), "asleep again for A: not the box's")
+
+
+func test_another_guide_shuts_the_boxes_and_forgets_it_was_awake() -> void:
+	_land(0b0001)
+	_wake()
+	check_equal(_box.line_of(0), LINES.intro[0], "the intro")
+	_bus.guide_placed.emit(GUIDE + 1, AT, LINES)
+	check_equal(_box.line_of(0), "", "another guide: the box shut")
+	_frames(1.0)
+	check_equal(_box.line_of(0), "", "and nothing said until its own level is told")
+	_bus.guide_placed.emit(-1, Vector2.ZERO, null)
+	check(not _box.wants_accept(0), "no guide: A is never the box's")
+
+
+func test_a_level_told_mid_intro_shuts_it() -> void:
+	_land(0b0001)
+	_wake()
+	_bus.awakening_level.emit(3)
+	check_equal(_said.back(), [0, GUIDE, ""], "a restore mid-intro shuts the box")
+	_frames(1.0)
+	check_equal(_box.line_of(0), "", "heard already: not said again by itself")
+
+
+func test_a_box_shuts_over_three_frames() -> void:
+	_land(0b0001)
+	_bus.awakening_pulsed.emit(1, AT)
+	_frames(0.5)
+	var bubble: Control = _box.box_of(0)
+	var full: float = bubble.size.y
+	_box.press(0)
+	var heights: Array[float] = []
+	for i in 4:
+		_box.step(SpeechBoxScript.STAGE_SECONDS, [false, false, false, false], Transform2D.IDENTITY)
+		heights.append(bubble.size.y if bubble.visible else 0.0)
+	check(full > heights[0] and heights[0] > heights[1], "it shrinks a stage at a time: %s from %s" % [heights, full])
+	check(not bubble.visible, "and is gone after %d stages" % SpeechBoxScript.STAGES)
+
+
 func test_each_line_and_each_shut_is_told_to_the_guides_look() -> void:
 	_land(0b0001)
 	_bus.awakening_pulsed.emit(1, AT)

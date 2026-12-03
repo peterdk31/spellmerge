@@ -134,6 +134,7 @@ light_strength = 0.7
 light_flicker = 0.1
 light_tint = Color(0.9490, 0.7608, 0.1882, 1)
 cue = &"awaken_pulse_1"
+talk_cue = &"guide_talk"
 
 [sub_resource type="Resource" id="stirred_0_motes_0"]
 script = ExtResource("9")
@@ -188,6 +189,7 @@ light_strength = 0.8
 light_flicker = 0.1
 light_tint = Color(0.9490, 0.7608, 0.1882, 1)
 cue = &"awaken_pulse_2"
+talk_cue = &"guide_talk"
 
 [sub_resource type="Resource" id="roused_0_motes_0"]
 script = ExtResource("9")

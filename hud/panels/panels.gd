@@ -153,6 +153,7 @@ const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
+const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
@@ -199,6 +200,14 @@ var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
 var _rewards: Array[RewardMenuScript] = []
 var _merges: Array[MergeMenuScript] = []
+## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
+## emptied once shown), whether it waits for the hub to stand, whether the party is in the hub
+## (`hub_changed`) and whether the loading screen is wanted (`run_departure_changed`).
+var _ends: Array[EndPanelScript] = []
+var _end_rows: Array[Dictionary] = []
+var _end_due: bool = false
+var _in_hub: bool = false
+var _departing: bool = false
 ## Where each seat's panel and menus sit (`hud_corners_changed`: the equal split's panes move them,
 ## the owner, 2026-11-20; `seat_corners.gd`), and each seat's quarter as last handed to its menus.
 var _corners: SeatCornersScript = SeatCornersScript.new()
@@ -206,6 +215,11 @@ var _menus_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF
 ## By seat: the coins in its currency bag and its offers waiting (`bag_changed`,
 ## `rewards_waiting_changed`), for its corner panel.
 var _coins: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## The corner panel's ward slots of each actor's relics, as their summary says them (`relics_changed`,
+## `RelicEffects.sign_bits`, run loop RL7c), by actor id; and what each seat's panel was told last
+## (-1: nothing yet). A panel shows its shown body's (`step_staffs`), a possessed foe's while possessing.
+var _relic_signs: Dictionary[int, int] = {}
+var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
@@ -310,6 +324,14 @@ func _ready() -> void:
 		merge.index = player
 		root_control.add_child(merge)
 		_merges.append(merge)
+	for player in PLAYER_COUNT:
+		var end := EndPanelScript.new()
+		end.name = "End%d" % (player + 1)
+		end.index = player
+		root_control.add_child(end)
+		# Under the corner panels and the menus (it stops nothing, and a menu opened over it is on top).
+		root_control.move_child(end, _panels[0].get_index())
+		_ends.append(end)
 	if events == null:
 		events = EventBus.of(self)
 	if ui_focus == null:
@@ -343,6 +365,8 @@ func _ready() -> void:
 	_cheat_code.bind(events, input)
 	_pause_menu.save = save
 	_pause_menu.bind(events, ui_focus, input)
+	for end in _ends:
+		end.bind(input)
 	for radial in _radials:
 		radial.bind(events, ui_focus, spells, input)
 	for inventory in _inventories:
@@ -436,10 +460,14 @@ func _ready() -> void:
 		ViewLater.hear(events.player_stats_changed, _on_stats_changed)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
+		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
+		ViewLater.hear(events.hub_changed, _on_hub_changed)
+		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 		ViewLater.hear(events.altar_changed, func(seats: int) -> void: _altar_seats = seats)
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
+		ViewLater.hear(events.relics_changed, _on_relics_changed)
 		ViewLater.hear(events.staff_mana_changed, _on_staff_mana_changed)
 		ViewLater.hear(events.staff_sigils_live, _on_staff_sigils_live)
 		ViewLater.hear(events.mana_reserved, _on_mana_reserved)
@@ -474,6 +502,7 @@ func _process(delta: float) -> void:
 		reward.step()
 	for merge in _merges:
 		merge.step()
+	step_ends()
 
 
 ## Every seat's corner panel on its spot (slid there by whole pixels when it changed), and its
@@ -491,6 +520,7 @@ func step_corners() -> void:
 			_inventories[player].move_quarter(at)
 			_rewards[player].move_room(reward_room(player))
 			_merges[player].move_room(reward_room(player))
+			_ends[player].move_room(reward_room(player))
 		_refresh_in(player, view)
 
 
@@ -585,6 +615,9 @@ func poll() -> void:
 				if start_now and not had_menu and not _has_menu(player):
 					_boss_intro.press(player)
 			elif not map_took and (start_now or take_now) and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
+				# The seat's end panel (run loop RL9): its A closes it, and still does what A does there
+				# (a pick at the Armory, an item taken), so no press is lost to it.
+				_ends[player].close_panel()
 				if _stone_lit:
 					if start_now:
 						events.run_requested.emit(player)
@@ -730,10 +763,6 @@ func get_reward(player: int) -> RewardMenuScript:
 func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
-	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
-		# The wards of its relics (run loop RL7b), each relic's `ward`.
-		_panels[player].set_wards(_wards_in(ids), false)
-		return
 	if bag != ItemKinds.bag_of(ItemKinds.COIN):
 		return
 	var at: int = ids.find(CoinBase.ID)
@@ -741,17 +770,6 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	_panels[player].set_purse(_coins[player], _unspent[player])
 	_panels[player].set_keys(_count_in(ids, counts, KeyBase.ID), false)
 	_panels[player].set_rerolls(_count_in(ids, counts, RerollBase.REWARD), false)
-
-
-## The ward bits of the relics `ids` (`RelicBase.ward_bits`), each the registry's relic.
-func _wards_in(ids: Array[StringName]) -> int:
-	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
-	var bits: int = 0
-	for id: StringName in ids:
-		var relic := ItemKinds.content(ItemKinds.RELIC, id, registry) as RelicBase
-		if relic != null:
-			bits |= RelicBase.bit_of(relic.ward)
-	return bits
 
 
 ## The count of `id` in a bag's `ids` and `counts` (0 when it holds none).
@@ -963,12 +981,16 @@ func _on_player_left(player: int) -> void:
 	_joined[player] = false
 	_panels[player].reset()
 	_panels[player].clear_staffs()
+	_ends[player].close_panel()
 	_refresh(player)
 
 
 ## The hub's stone lit or out: while lit, a seat's `accept` with no menu open starts the run.
-func _on_start_stone_changed(_standing: int, _wizards: int, lit: bool) -> void:
+func _on_start_stone_changed(standing: int, _wizards: int, lit: bool) -> void:
 	_stone_lit = lit
+	if standing > 0:
+		# Anyone stepping on the teleporter closes every end panel (run loop RL9).
+		close_ends()
 
 
 func _on_room_entered(_room_id: StringName, _room: int) -> void:
@@ -1014,6 +1036,11 @@ func step_staffs() -> void:
 			continue
 		# Spells keeps staffs by caster (actors G3b): the body the seat drives, else its wizard.
 		var actor: int = seen.shown_of_seat(player)
+		# Its wards (RL7b, RL7c), as the shown body's relics' summary says them.
+		var signs: int = _relic_signs.get(actor, 0)
+		if signs != _signs_told[player]:
+			panel.set_wards(signs, false)
+			_signs_told[player] = signs
 		for staff in PlayerPanelScript.STAFF_COUNT:
 			# The cast a press would fire with the staff's mana (one it cannot pay is skipped;
 			# docs/milestones/cast-timing.md); unknown until the staff's mana was told.
@@ -1046,6 +1073,9 @@ func _on_run_ended(_victory: bool) -> void:
 ## here asks Flow or net/: each does its own part of leaving.
 func _on_main_menu_requested(_player: int) -> void:
 	_on_run_ended(false)
+	_end_rows.clear()
+	_end_due = false
+	close_ends()
 	# The run's stops went with it (Flow); a seat still waiting says so again in the next room.
 	_pad_line.show_seats(0)
 	_pause_menu.set_waiting_seats(0)
@@ -1090,6 +1120,14 @@ func _on_stats_changed(player: int, health: float, max_health: float, _mana: flo
 		if health <= 0.0:
 			_radials[player].close_builder()
 			_inventories[player].close_inventory()
+
+
+## What the relics of the actor `actor` do now (`relics_changed`, run loop RL7c): its ward slots kept
+## (`RelicEffects.sign_bits`), shown by the panel of the seat that shows it (`step_staffs`).
+func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
+	if effects == null:
+		return
+	_relic_signs[actor] = effects.sign_bits()
 
 
 ## The seat says its things anew (the body shown changed, items I8, or its wizard was made again):
@@ -1148,3 +1186,57 @@ func _on_cast_fizzled(caster: int, staff: int) -> void:
 		if spells.view.shown_of_seat(player) == caster:
 			_panels[player].staff_fizzled(staff)
 
+
+
+# --- The end panels (run loop RL9, docs/milestones/run-loop.md, "The run's end") -------------------
+
+## The run's summary (`run_summary_told`, before the restart to the hub): kept until the hub stands.
+func _on_run_summary_told(rows: Array[Dictionary]) -> void:
+	_end_rows = rows.duplicate(true)
+	_end_due = not _end_rows.is_empty()
+
+
+func _on_hub_changed(in_hub: bool) -> void:
+	_in_hub = in_hub
+	if not in_hub:
+		# Off for a run: the panels of the run before go.
+		close_ends()
+
+
+func _on_run_departure_changed(departing: bool) -> void:
+	_departing = departing
+
+
+## One frame of the end panels: each steps, and once the hub stands and the loading screen is gone,
+## each joined seat of the summary gets its panel (not one another machine plays while online: its player
+## sees it there, as the ONLINE word says), in its own room of the view; the summary is then
+## forgotten (a machine that joins later has none). Called every frame; tests call it.
+func step_ends() -> void:
+	_open_ends_when_due()
+	for end in _ends:
+		end.step()
+
+
+func _open_ends_when_due() -> void:
+	if not _end_due or not _in_hub or _departing:
+		return
+	_end_due = false
+	for summary: Dictionary in _end_rows:
+		var seat: int = int(summary.get("seat", -1))
+		if seat < 0 or seat >= PLAYER_COUNT or not _joined[seat] or (_online and input != null and not _plays_here(seat)):
+			continue
+		var end: EndPanelScript = _ends[seat]
+		end.room = reward_room(seat)
+		end.open_panel(summary)
+	_end_rows.clear()
+
+
+## Close every seat's end panel (each rolls up).
+func close_ends() -> void:
+	for end in _ends:
+		end.close_panel()
+
+
+## The end panel of seat `player` (for tests and screenshots).
+func get_end_panel(player: int) -> EndPanelScript:
+	return _ends[player]

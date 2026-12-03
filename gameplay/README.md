@@ -69,7 +69,10 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `revive_progress` | `coop` | `player` (Downed) |
 | `player_stats_changed` | `player` | `hud` |
 | `player_joined`, `player_left` | `coop` | `difficulty`, `flow`, `hud` |
-| `run_started`, `run_ended` | `run` | `run_started`: `difficulty`, `flow`; `run_ended`: `progression` |
+| `run_started`, `run_ended` | `run` | `run_started`: `difficulty`, `flow`; `run_ended`: `progression`, `ai` (Entities clear), `hud` |
+| `run_outcome_reached` | `flow` | `run` |
+| `run_summary_told` | `run` | `hud` |
+| `coins_spent` | `rewards` | `run` |
 | `run_begun` | `flow` | `run` |
 | `run_room_filled` | `run` | `flow`, `rewards` |
 | `run_biome_chosen` | `run` | `flow` |
@@ -142,7 +145,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `card_merged` | `rewards` | `feel` (the merge look), HUD (the merge menu) |
 | `card_merge_refused`, `merger_near_changed` | `rewards` | HUD |
 | `merger_shown` | `rewards` | `feel` |
-| `relics_changed` | `actor` (an Inventory) | `combat` (wards) |
+| `relics_changed` | `actor` (an Inventory: its relics' summary, `RelicEffects`) | `combat` (wards, passes), `hud` (the corner panel's icons) |
 | `relics_asked` | `combat` | `actor` (each Inventory) |
 | `cover_danger_looked` | `ai` | `cover` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |

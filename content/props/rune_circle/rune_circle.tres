@@ -216,7 +216,7 @@ light_strength = 0.6
 light_flicker = 0.1
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 flare = SubResource("flare")
-passages = Array[ExtResource("4_look")]([SubResource("waking"), SubResource("sinking")])
+passages = Array[Resource]([SubResource("waking"), SubResource("sinking")])
 
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("4_look")
@@ -229,7 +229,7 @@ light_flicker = 0.15
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 cue = &"stone_lit"
 flare = SubResource("flare")
-passages = Array[ExtResource("4_look")]([SubResource("waking")])
+passages = Array[Resource]([SubResource("waking")])
 
 [resource]
 script = ExtResource("1_base")

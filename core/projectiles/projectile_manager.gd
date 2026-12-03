@@ -690,10 +690,25 @@ const GRID_CELL: float = 64.0
 const BOUNDS_MARGIN: float = 128.0
 ## Target layers (bit mask): the hurtboxes of wizards' and enemies' bodies, kept apart for now
 ## (actors G3a); every spell hits both (ACTOR_LAYERS). They say nothing about aim: teams do.
+## LAYER_PLAYER is a body of the wizards' team that is no seat's own (a decoy, a possessed foe); a
+## seat's own wizard is on its seat's layer (`seat_layer`, run loop RL7c), so the spells of a caster
+## whose relics pass through it (`set_pass_through`) leave that layer out (`hits_of`): a mask, never a
+## test of its own, so the native kernels pass it by as they pass any layer a shot does not hit.
 const LAYER_ENEMY: int = 1
 const LAYER_PLAYER: int = 2
-## What every shot and beam hits, added to the layers it was given (actors G3c).
-const ACTOR_LAYERS: int = LAYER_ENEMY | LAYER_PLAYER
+## The first seat's layer; seat `s`'s is this shifted up by `s` (`seat_layer`).
+const LAYER_SEAT_FIRST: int = 4
+## Every seat's layer together.
+const SEAT_LAYERS: int = LAYER_SEAT_FIRST * 15
+## Every layer of the wizards' team.
+const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
+## What every shot and beam hits, added to the layers it was given (actors G3c), less the layers its
+## caster passes through (`hits_of`).
+const ACTOR_LAYERS: int = LAYER_ENEMY | PLAYER_LAYERS
+## What a caster's spells pass through (`set_pass_through`, run loop RL7c, a relic's): its own seat's
+## wizard, and every other seat's.
+const PASS_SELF: int = 1
+const PASS_TEAM: int = 2
 ## The base colour of each ramp (docs/STYLE.md), by `Actors.ramp_of`: the four hat colours, then
 ## the enemy ramp (Blight ochre, `Actors.RAMP_ENEMY`). The one home of these colours.
 const RAMP_COLORS: Array[Color] = [
@@ -730,7 +745,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1096,6 +1111,10 @@ var _target_next: PackedInt32Array = PackedInt32Array()
 ## The most any registered target's shape reaches from its centre along an axis (`HitShape.axis_reach`);
 ## sets how far hits are searched.
 var _max_target_reach: float = 0.0
+## Not state (DERIVED, run loop RL7c): by actor id, what its spells pass through (PASS_SELF, PASS_TEAM),
+## worked out from its relics bag (the state) and told by Combat from the relics' summary
+## (`RelicEffects.passes`, `relics_changed`) on every change of it and after a snapshot.
+var _pass_through: PackedByteArray = PackedByteArray()
 ## True when targets were added since the grid was filled (a query refreshes it).
 var _grid_stale: bool = false
 
@@ -2302,6 +2321,60 @@ func add_target(node: Node2D, radius: float, layer: int = LAYER_ENEMY, owner: in
 ## See `ProjectileTargets.set_target_owner`.
 func set_target_owner(node: Node2D, owner: int) -> bool:
 	return _job_targets.set_target_owner(node, owner)
+
+
+## The target layer of seat `seat`'s own wizard (0-3; any other: LAYER_PLAYER).
+static func seat_layer(seat: int) -> int:
+	return LAYER_SEAT_FIRST << seat if seat >= 0 and seat < ActorsScript.SEATS else LAYER_PLAYER
+
+
+## Caster `actor`'s spells pass through its own seat's wizard (`self_too`) and every other seat's
+## (`team_too`), from now (run loop RL7c: the self and team wards, told by Combat from its relics' summary). Its
+## shots in the air keep what they hit as they were cast; what it casts from now hits as said here.
+func set_pass_through(actor: int, self_too: bool, team_too: bool) -> void:
+	if actor < 0 or actor >= ActorsScript.ACTORS:
+		return
+	if _pass_through.size() < ActorsScript.ACTORS:
+		_pass_through.resize(ActorsScript.ACTORS)
+	_pass_through[actor] = (PASS_SELF if self_too else 0) | (PASS_TEAM if team_too else 0)
+
+
+## The layers caster `actor`'s spells pass through (`set_pass_through`): its seat's layer for its own
+## wizard, the other seats' for its team. Only a seat's own wizard is passed through, so a caster that
+## is no seat's own body passes through nothing (0, also with nothing set).
+func passed_by(actor: int) -> int:
+	if actor < 0 or actor >= _pass_through.size():
+		return 0
+	var bits: int = _pass_through[actor]
+	if bits == 0:
+		return 0
+	var table: ActorsScript = actor_table()
+	var seat: int = table.home_seat_of(actor) if table != null else ActorsScript.NONE
+	if seat == ActorsScript.NONE:
+		return 0
+	var own: int = seat_layer(seat)
+	var passed: int = own if (bits & PASS_SELF) != 0 else 0
+	if (bits & PASS_TEAM) != 0:
+		passed |= SEAT_LAYERS & ~own
+	return passed
+
+
+## What a spell of caster `actor` given `layers` hits: those and ACTOR_LAYERS, less what it passes
+## through (`passed_by`). Every shot, beam, sweep and homing pick of the manager is masked by it.
+func hits_of(actor: int, layers: int = ACTOR_LAYERS) -> int:
+	return (layers | ACTOR_LAYERS) & ~passed_by(actor)
+
+
+## Whether a spell of caster `actor` passes through a body on target layer `layer` (`passed_by`).
+func passes_layer(actor: int, layer: int) -> bool:
+	return layer != 0 and (layer & passed_by(actor)) == layer
+
+
+## Whether a spell of caster `actor` passes through the registered target `node` (false for one not
+## registered).
+func passes_target(actor: int, node: Object) -> bool:
+	var row: int = _target_row(node)
+	return row >= 0 and passes_layer(actor, _target_layer[row])
 
 
 ## See `ProjectileTargets.remove_target`.

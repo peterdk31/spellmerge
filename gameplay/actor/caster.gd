@@ -114,7 +114,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_relics"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -124,10 +124,11 @@ static var _trials: Dictionary = {}
 ## One float32, to round a value as a pool holds it (`_as_held`).
 static var _held_scratch: PackedFloat32Array = PackedFloat32Array([0.0])
 
-## Not state: the relics its holder holds that its staffs are compiled with (run loop RL7a), worked out
-## from the relics bag (`set_relics`, its Inventory's; `rebuild_derived` reads the bag again). Spells is
-## told them (`Spells.sense_relics`) and compiles with what it was told (`Spells.relics_of`).
-var _relics: Array[RelicBase] = []
+## Not state: what its holder's relics do (`RelicEffects`, run loop RL7c), worked out from the relics bag
+## (handed by its own body's Inventory, `set_relic_effects`; `set_relics` by hand; `rebuild_derived` reads
+## the bag again). Its part is the relics that shape spells (RL7a), which Spells is told (`Spells.sense_relics`)
+## and compiles with (`Spells.relics_of`), and their key, which its compile caches key on.
+var _effects: RelicEffects = RelicEffects.new()
 
 ## The card ids of each staff, `slots` long (`&""` is an empty slot), and whether it can cast.
 var _cards: Array = []
@@ -984,12 +985,19 @@ func own_hurtbox() -> void:
 		actor.projectiles.set_target_owner(actor, actor.belongs_to if actor.belongs_to >= 0 else number)
 
 
-## Its holder holds `relics` now (its Inventory, on every change of its relics bag; run loop RL7a): Spells
-## is told, and when what shapes its spells changed every staff it holds is built again with them
-## (`rebuild`: `staff_built` for each), so a relic taken changes its spells at once. Returns whether it
-## changed.
+## Its holder holds `relics` now (each copy, in the bag's order; run loop RL7a): what they do is worked
+## out (`RelicEffects.of`) and taken as its Inventory's would be (`set_relic_effects`). For a body with no
+## Inventory (a test, a tool). Returns whether what shapes its spells changed.
 func set_relics(relics: Array[RelicBase]) -> bool:
-	_relics = relics.duplicate()
+	return set_relic_effects(RelicEffects.of(relics))
+
+
+## What its holder's relics do now (RL7c, handed by its own body's Inventory on every change of the relics
+## bag, the summary the bag's `relics_changed` carries): Spells is told its part, and when what shapes its spells
+## changed every staff it holds is built again with it (`rebuild`: `staff_built` for each), so a relic
+## taken changes its spells at once. Returns whether it changed.
+func set_relic_effects(effects: RelicEffects) -> bool:
+	_effects = effects if effects != null else RelicEffects.new()
 	if not _sense_relics(false):
 		return false
 	rebuild()
@@ -1002,15 +1010,15 @@ func rebuild_derived() -> void:
 	_sense_relics(true)
 
 
-## Tells Spells its relics (`Spells.sense_relics`): read from its Inventory's bag first (`from_bag`, when
-## it has one), else what it was handed last (`set_relics`). True when that changed what its staffs
-## compile with.
+## Tells Spells the relics that shape its spells (`Spells.sense_relics`, `RelicEffects.shaping`): worked out
+## from its Inventory's bag first (`from_bag`, when it has one), else what it was told last. True when
+## that changed what its staffs compile with.
 func _sense_relics(from_bag: bool) -> bool:
 	if from_bag and actor.inventory != null:
-		_relics = actor.inventory.relics()
+		_effects = actor.inventory.relic_effects()
 	if actor.spells == null or number < 0:
 		return false
-	return actor.spells.sense_relics(number, _relics)
+	return actor.spells.sense_relics(number, _effects.shaping)
 
 
 ## Compile (or find) and install staff `at`.
@@ -1026,7 +1034,7 @@ func _install(at: int) -> void:
 
 func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
 	var relics: Array[RelicBase] = actor.spells.relics_of(number)
-	var key: String = _key(cards, base, slots, levels, relics)
+	var key: String = _key(cards, base, slots, levels, _effects.key)
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found != null:
 		return found
@@ -1043,7 +1051,7 @@ func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 	# The first staff of an elite reads its slot more (connected biomes CB11).
 	var slots: int = base.slots + (extra_slots if base == staff_of(0) else 0)
 	var relics: Array[RelicBase] = actor.spells.relics_of(number)
-	var key: String = _key(cards, base, slots, PackedInt32Array(), relics)
+	var key: String = _key(cards, base, slots, PackedInt32Array(), _effects.key)
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found == null:
 		found = _trials.get(key) as CompiledStaff
@@ -1058,17 +1066,15 @@ func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 
 ## The caches' key of `cards` at `levels` on `base` with `slots` slots (-1: the staff's own) at the
 ## body's spell scale: "spells id|staff id|slots|scale|cards", and "|levels" when a card is above the
-## first level (run loop RL6a: a level 2 bolt never reads as a level 1), and "|relics:..." with the relics
-## that shape its spells (RL7a: a bolt with Splitting Seed never reads as one without).
-func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> String:
+## first level (run loop RL6a: a level 2 bolt never reads as a level 1), and "|relics:..." with the key of
+## the relics that shape its spells (RL7a: a bolt with Splitting Seed never reads as one without;
+## `RelicEffects.key`, RL7c).
+func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relic_key: String = "") -> String:
 	var key: String = "%d|%d|%d|%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), ",".join(PackedStringArray(cards))]
 	if CardLevels.any_above(levels):
 		key += "|" + ",".join(PackedStringArray(Array(levels)))
-	if not relics.is_empty():
-		var ids := PackedStringArray()
-		for relic: RelicBase in relics:
-			ids.append(String(relic.id))
-		key += "|relics:" + ",".join(ids)
+	if relic_key != "":
+		key += "|relics:" + relic_key
 	return key
 
 

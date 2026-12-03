@@ -363,7 +363,7 @@ func step(delta: float) -> void:
 ## (CB9's map, CB11's fountain) hears `run_stats_ruled` itself and works it out with `RunStats`, as
 ## areas never call each other.
 func stat_of(seat: int, stat: StringName) -> float:
-	return RunStats.value_of(stat, _run_changes, _relics_of(seat))
+	return RunStats.value_with(stat, _run_changes, _effects_of(seat))
 
 
 ## The coins seat `seat`'s own wizard holds: the coin stack in its currency bag (0 with no wizard).
@@ -684,6 +684,7 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 			events.shelf_refused.emit(player, item)
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
+	_say_spent(player, price)
 	_took(player, altars.item_kinds[at])
 	_say_picked(body.id, altars.item_kinds[at], altars.item_ids[at], altars.item_at[at])
 	_say_item(at, false)
@@ -778,6 +779,7 @@ func _on_card_merge_requested(player: int, card: StringName, level: int) -> void
 	if answer != Merger.MERGED:
 		_refuse_merge(player, answer)
 		return
+	_say_spent(player, price)
 	if events != null:
 		events.card_merged.emit(player, card, level + 1, price, merger.stone_at[stone])
 
@@ -951,9 +953,11 @@ func _ward_lean(seats: int) -> Dictionary[StringName, float]:
 			continue
 		var body: Actor = _wizard_of(seat)
 		if body != null and spells != null:
-			# A ward it holds already wards as a second would (copies count once): no lean to it.
-			var held: int = body.inventory.wards() if body.inventory != null else 0
-			bits |= spells.caster_wards(body.id) & ~held
+			# A ward it holds already wards as a second would (copies count once): no lean to it; a self
+			# ward held covers every element (RL7c): no lean at all.
+			var held: RelicEffects = _effects_of(seat)
+			if not held.passes_self():
+				bits |= spells.caster_wards(body.id) & ~held.wards
 	if bits == 0 or registry == null:
 		var none: Dictionary[StringName, float] = {}
 		return none
@@ -1126,19 +1130,13 @@ static func _coins_in(body: Actor) -> int:
 	return body.inventory.count_of(COIN_BAG, CoinBase.ID) if body != null and body.inventory != null else 0
 
 
-## The relics seat `seat`'s wizard holds, one entry a copy, in the bag's order (each a `RelicBase`
-## the registry has; an id it has none of is left out).
-func _relics_of(seat: int) -> Array[Resource]:
-	var out: Array[Resource] = []
+## What the relics of seat `seat`'s wizard do (`RelicEffects`, run loop RL7c, its Inventory's: each copy
+## counted); none for no wizard. Rewards reads its stat changes (`RunStats.value_with`) and its wards.
+func _effects_of(seat: int) -> RelicEffects:
 	var body: Actor = _wizard_of(seat)
-	if body == null or body.inventory == null or registry == null:
-		return out
-	for stack: ItemStack in body.inventory.stacks_in(RELIC_BAG):
-		var relic: RelicBase = registry.get_resource(RELICS, stack.id) as RelicBase
-		if relic != null:
-			for copy in maxi(stack.count, 1):
-				out.append(relic)
-	return out
+	if body == null or body.inventory == null:
+		return RelicEffects.new()
+	return body.inventory.relic_effects()
 
 
 ## The cards a reward may give (every card the registry has, in id order), with each one's kind
@@ -1261,6 +1259,7 @@ func _reroll_shelf(player: int, board: int, body: Actor) -> void:
 			events.shelf_refused.emit(player, altars.sign_numbers[board])
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
+	_say_spent(player, price)
 	_say_restocked(gone)
 	_say_sign(board, true)
 	for seat in SEATS:
@@ -1546,7 +1545,7 @@ func _say_item(at: int, lying: bool) -> void:
 
 func _say_stats(seat: int) -> void:
 	if events != null:
-		events.run_stats_told.emit(seat, RunStats.all_of(_run_changes, _relics_of(seat)))
+		events.run_stats_told.emit(seat, RunStats.all_with(_run_changes, _effects_of(seat)))
 
 
 ## Say seat `seat`'s shelf thing in reach (`shelf_near_changed`): a sign's view and its price for the
@@ -1689,6 +1688,12 @@ func _say_reward_near(seat: int) -> void:
 			events.reward_near_changed.emit(seat, offer.number, offer.at)
 			return
 	events.reward_near_changed.emit(seat, -1, Vector2.ZERO)
+
+
+## Seat `player` paid `coins` (a buy, a reroll sign, a merge): `coins_spent`, for the run's tally (RL9).
+func _say_spent(player: int, coins: int) -> void:
+	if events != null and coins > 0:
+		events.coins_spent.emit(player, coins)
 
 
 ## Actor `actor` picked up an item of `kind` `id` at `at` (for its sound: `item_picked_up`).

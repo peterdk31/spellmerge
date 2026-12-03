@@ -349,6 +349,11 @@ func set_home(id: int, seat: int) -> void:
 	_home_seat[id] = seat
 
 
+## The seat whose own body `id` is (`set_home`: its wizard's), or NONE.
+func home_seat_of(id: int) -> int:
+	return _home_seat[id] if is_open(id) else NONE
+
+
 ## A seat's own body (its wizard, also while the seat drives another actor or another controller
 ## drives it), or NONE.
 func home_of_seat(seat: int) -> int:

@@ -25,6 +25,9 @@ const RISE_TICKS: int = 48
 var seat: int = -1
 var to: To = To.RUN
 var left: int = 0
+## For a departure to the hub at a run's end: whether the run was won (run loop RL9: Flow tells the
+## outcome as the departure comes due, `run_outcome_reached`).
+var won: bool = false
 
 
 ## True while a departure is under way.
@@ -32,13 +35,14 @@ func is_under_way() -> bool:
 	return seat >= 0
 
 
-## Depart for `where`, for seat `for_seat`, TICKS from now. False, and nothing changes, while one is
-## already under way.
-func begin(for_seat: int, where: To) -> bool:
+## Depart for `where`, for seat `for_seat`, TICKS from now (`victory`: a run's end won). False, and
+## nothing changes, while one is already under way.
+func begin(for_seat: int, where: To, victory: bool = false) -> bool:
 	if is_under_way() or for_seat < 0:
 		return false
 	seat = for_seat
 	to = where
+	won = victory
 	left = ticks_to(where)
 	return true
 
@@ -77,3 +81,4 @@ func take() -> int:
 func cancel() -> void:
 	seat = -1
 	left = 0
+	won = false

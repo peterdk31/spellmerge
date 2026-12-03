@@ -92,6 +92,9 @@ public:
 	int64_t trail_pass(Object *manager, int64_t top);
 	// `_pass_fields`: the shots that came into a field this step, handed back in `_field_out`.
 	int64_t field_pass(Object *manager, const PackedInt32Array &fields, int64_t count);
+	// `_pass_wells`: the shots in reach of a well bent toward it, those that came into a core handed
+	// back in `_well_out`.
+	int64_t well_pass(Object *manager, double delta);
 	// The draw regions' hand-out (`DrawRegions`: `_count`, `_write`): each region's rows counted, and
 	// each row copied into its region's buffer, by the place its square lies in.
 	void region_counts(Object *regions, const PackedFloat32Array &rows, int64_t count);

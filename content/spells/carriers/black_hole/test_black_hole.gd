@@ -5,9 +5,15 @@ extends "res://tests/support/suite.gd"
 ## harder near its core (H2); its core crushes any body in it, its caster's too once it has left it,
 ## again every tick (H3); it collapses where it was when its shot ends, three times its damage within
 ## half its pull reach, throwing what is there outward (H6), and not when it is ended quietly; Bigger
-## widens its pull with its core; homing creeps it. Shots pass it by until BH2.
+## widens its pull with its core; homing creeps it. Its shots part (step BH2): it is a well of the
+## projectile manager that follows it; a flying shot of any team in its reach is bent toward it,
+## keeping its speed, and slingshots past; one that comes into its core is eaten with no end point and
+## feeds its collapse, up to HOLE_FEED_MOST times its damage; one born in its core is spared until it
+## has left it; still, circling, held and falling shots are left be; past WELLS_MOST holes the oldest
+## collapses early.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const HOLE: CarrierCard = preload("res://content/spells/carriers/black_hole/black_hole.tres")
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
 const STEP: float = 1.0 / 60.0
 
@@ -189,6 +195,7 @@ func test_a_revoked_hole_ends_quietly() -> void:
 	var tag: int = _arena.projectiles.get_tag_of(slot)
 	_arena.projectiles.remove_by_tag(tag)
 	_holes().end_of(tag)
+	check_equal(_arena.projectiles.well_count(), 0, "its well closes")
 	_arena.run(0.2)
 	check_equal(_holes().hole_count(), 0, "its row is gone")
 	check_equal(_arena.lost(imp), 0, "with no collapse")
@@ -203,14 +210,124 @@ func test_homing_creeps_it_toward_a_foe() -> void:
 	check(_arena.projectiles.get_position_of(slot).y > was.y, "it creeps toward the imp (%s, %s)" % [was, _arena.projectiles.get_position_of(slot)])
 
 
-func test_shots_pass_it_by_for_now() -> void:
+func test_a_bolt_into_it_is_eaten_with_no_end_point_and_feeds_it() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.add_imp(Vector2(150.0, 0.0))
-	_open_fully(["black_hole"])
-	_arena.install_cards(0, 1, ["bolt"])
-	check(_arena.cast(0, 1), "a bolt through it")
+	var imp: Node2D = _arena.add_imp(Vector2(150.0, 0.0))
+	var hole_slot: int = _open_fully(["black_hole"])
+	var expired: Array = []
+	_arena.bus.projectile_expired.connect(func(_c: int, _at: Vector2, tag: int, _shot: int) -> void: expired.append(tag))
+	var bolt: CompiledSpell = _arena.install_cards(0, 1, ["bolt"]).casts[0].group.spells[0]
+	check(_arena.cast(0, 1), "a bolt into it")
 	_arena.run(0.6)
-	check(_arena.lost(_arena.imps[0]) > 0, "the bolt flies on through and hits the imp beyond (BH2 bends and eats it)")
+	check_equal(_arena.lost(imp), 0, "the bolt never comes out the far side")
+	check_equal(_arena.projectiles.get_count(), 1, "only the hole's own shot is left")
+	check(expired.is_empty(), "no end point: no expiry (no blast, no on expire)")
+	check(is_equal_approx(_holes().hole_fed(0), bolt.hit.damage * SpellLimits.HOLE_FEED_SHARE), "it fed the hole a fifth of its damage (%.2f)" % _holes().hole_fed(0))
+	check(_arena.projectiles.well_open(_holes().hole_well(0)), "its well is open")
+	check(_arena.projectiles.well_position(_holes().hole_well(0)).is_equal_approx(_at(hole_slot)), "where the hole is")
+
+
+func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var centre: Vector2 = _at(hole_slot)
+	var manager := _arena.projectiles
+	# Any team's (the owner's answer 3): a shot of no actor flies past 40 px off its middle.
+	var shot: int = manager.spawn(9, centre + Vector2(-120.0, -50.0), Vector2(600.0, 0.0), 2.0, 2.0, 0)
+	_arena.run(0.15)
+	var going: Vector2 = manager.get_velocity_of(shot)
+	check(manager.is_alive(shot), "it is not eaten")
+	check(going.y > 0.0, "turned toward the hole (%s)" % going)
+	check(absf(going.length() - 600.0) < 1.0, "keeping its speed (%.2f)" % going.length())
+	_arena.run(0.3)
+	check(manager.is_alive(shot) and manager.get_position_of(shot).x > centre.x + 72.0, "it slingshots on past (%s)" % manager.get_position_of(shot))
+	var later: Vector2 = manager.get_velocity_of(shot)
+	_arena.run(0.1)
+	check_equal(manager.get_velocity_of(shot), later, "out of its reach it flies straight")
+
+
+func test_a_weaker_bend_at_its_edge() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var centre: Vector2 = _at(hole_slot)
+	var manager := _arena.projectiles
+	var near: int = manager.spawn(9, centre + Vector2(0.0, -20.0), Vector2(300.0, 0.0), 2.0, 2.0, 0)
+	var edge: int = manager.spawn(9, centre + Vector2(0.0, -66.0), Vector2(300.0, 0.0), 2.0, 2.0, 0)
+	_arena.run(STEP)
+	var near_turn: float = absf(manager.get_velocity_of(near).angle())
+	var edge_turn: float = absf(manager.get_velocity_of(edge).angle())
+	var most: float = HOLE.pull_strength / SpellLimits.HOLE_BEND_PER * STEP
+	check(near_turn > edge_turn and edge_turn > 0.0, "turned harder near its core than at its edge (%.4f, %.4f)" % [near_turn, edge_turn])
+	check(near_turn <= most + 0.0001 and edge_turn >= most * SpellLimits.HOLE_EDGE_SHARE - 0.0001, "between its bend at the core and at its edge")
+
+
+func test_a_shot_born_in_its_core_is_spared_until_it_has_left() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var manager := _arena.projectiles
+	var shot: int = manager.spawn(9, _at(hole_slot), Vector2(0.0, 200.0), 3.0, 2.0, 0)
+	_arena.run(0.2)
+	check(manager.is_alive(shot), "born in its middle, it leaves (as its own payloads do)")
+	# Turned back in once out, it is eaten.
+	manager.pass_shot(shot, manager.get_position_of(shot), (_at(hole_slot) - manager.get_position_of(shot)).normalized() * 200.0)
+	_arena.run(0.4)
+	check(not manager.is_alive(shot), "coming back into its core, it is eaten")
+
+
+func test_still_circling_held_and_falling_shots_are_left_be() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var centre: Vector2 = _at(hole_slot)
+	var manager := _arena.projectiles
+	var still: int = manager.spawn(9, centre + Vector2(0.0, 30.0), Vector2.ZERO, 3.0, 4.0, 0, 0, 0, ManagerScript.MOTION_STILL)
+	var circling: int = manager.spawn(9, centre, Vector2(200.0, 0.0), 3.0, 2.0, 0)
+	manager.set_orbit(circling, 40.0, 0.0, 2.0, centre)
+	var held: int = manager.spawn(9, centre + Vector2(-30.0, 0.0), Vector2(200.0, 0.0), 3.0, 2.0, 0)
+	manager.freeze_shot(held, 1.0)
+	var falling: int = manager.spawn(9, centre + Vector2(0.0, -40.0), Vector2(0.0, 300.0), 3.0, 2.0, 0)
+	manager.set_floor(falling, centre.y + 200.0)
+	_arena.run(0.5)
+	check(manager.is_alive(still) and manager.get_position_of(still).is_equal_approx(centre + Vector2(0.0, 30.0)), "a still shot stays")
+	check(manager.is_alive(circling), "a circling shot circles on through")
+	check(manager.is_alive(held) and manager.get_velocity_of(held) == Vector2(200.0, 0.0), "a held shot is not turned")
+	check(manager.is_alive(falling) and manager.get_velocity_of(falling) == Vector2(0.0, 300.0), "a falling shot falls through, not turned nor eaten")
+
+
+func test_its_collapse_is_fed_up_to_its_most() -> void:
+	check_equal(CarrierBlackHole.collapse_share(2.0, 0.0), SpellLimits.HOLE_COLLAPSE, "fed nothing: three times its damage")
+	check_equal(CarrierBlackHole.collapse_share(2.0, 1.0), SpellLimits.HOLE_COLLAPSE + 0.5, "plus what it ate")
+	check_equal(CarrierBlackHole.collapse_share(2.0, 100.0), SpellLimits.HOLE_FEED_MOST, "at most ten times")
+	_arena = ArenaScript.new(root)
+	var slot: int = _open(["black_hole"])
+	_arena.install_cards(0, 1, ["bolt"])
+	for n in 2:
+		check(_arena.cast(0, 1), "bolt %d into it" % n)
+		_arena.run(0.6)
+	var fed: float = _holes().hole_fed(0)
+	check(fed > 0.0, "it ate the bolts (%.2f)" % fed)
+	_arena.run(_arena.projectiles.get_life_of(slot) - 0.25)
+	var end: Vector2 = _at(slot) + Vector2(HOLE.speed * 0.25, 0.0)
+	var imp: Node2D = _arena.add_imp(end + Vector2(0.0, 30.0))
+	_arena.run(0.5)
+	check_equal(_holes().hole_count(), 0, "it has collapsed")
+	check_equal(_arena.lost(imp), int(HOLE.base_damage * CarrierBlackHole.collapse_share(HOLE.base_damage, fed)), "harder for what it ate (%d)" % _arena.lost(imp))
+	check(_arena.lost(imp) > int(HOLE.base_damage * SpellLimits.HOLE_COLLAPSE), "than a plain collapse")
+
+
+func test_past_its_most_wells_the_oldest_hole_collapses_early() -> void:
+	_arena = ArenaScript.new(root)
+	var collapsed: Array = []
+	_arena.bus.carrier_ended.connect(func(_actor: int, card: StringName, _at: Vector2, _way: Vector2, _reach: float, _tint: Color, _look: int) -> void: collapsed.append(card))
+	for staff in 4:
+		_arena.install_cards(0, staff, ["penta", "black_hole"])
+		check(_arena.cast(0, staff), "five holes from staff %d" % staff)
+		_arena.run(HOLE.wind_up + STEP * 2.0)
+		check(_arena.projectiles.well_count() <= SpellLimits.WELLS_MOST, "never past the most wells (%d)" % _arena.projectiles.well_count())
+	check_equal(_arena.projectiles.well_count(), SpellLimits.WELLS_MOST, "the most wells open")
+	check_equal(collapsed.size(), 20 - SpellLimits.WELLS_MOST, "the oldest four collapsed early, with their collapse")
+	check_equal(_holes().hole_count(), SpellLimits.WELLS_MOST, "and are gone")
+	_arena.run(HOLE.lifetime + 0.5)
+	check_equal(_arena.projectiles.well_count(), 0, "every well closes with its hole")
 
 
 func test_growth_widens_its_pull_over_its_life() -> void:
@@ -244,6 +361,7 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	_open(["black_hole"])
 	_holes().end_actor(0)
 	check_equal(_holes().hole_count(), 0, "its caster gone: its row goes")
+	check_equal(_arena.projectiles.well_count(), 0, "and its well closes")
 	_arena.run(HOLE.lifetime + 0.5)
 	check_equal(_arena.lost(imp), 0, "with no collapse")
 	_arena.free_all()
@@ -252,5 +370,6 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	_open(["black_hole"])
 	_arena.spells.clear()
 	check_equal(_holes().hole_count(), 0, "cleared: its row goes")
+	check_equal(_arena.projectiles.well_count(), 0, "and its well closes")
 	_arena.run(HOLE.lifetime + 0.5)
 	check_equal(_arena.lost(imp), 0, "with no collapse")

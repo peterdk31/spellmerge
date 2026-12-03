@@ -1,0 +1,42 @@
+{
+	"id": "black_hole_feed",
+	"name": "Feed the hole",
+	"does": "A black hole drifts out; a triple bolt is fired into it and eaten, and the hole collapses harder for it, hurting an imp beside its end more than a plain collapse would.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"black_hole"
+			]
+		},
+		{
+			"staff": 1,
+			"cards": [
+				"triple",
+				"bolt"
+			],
+			"at": 1.0
+		}
+	],
+	"imps": [
+		[
+			66,
+			-30
+		]
+	],
+	"seconds": 4.0,
+	"needs": "black_hole",
+	"checks": [
+		{
+			"kind": "lost_at_least",
+			"imps": [
+				0
+			],
+			"min": 7
+		},
+		{
+			"kind": "max_shots",
+			"max": 6
+		}
+	]
+}

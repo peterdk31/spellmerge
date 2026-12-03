@@ -99,6 +99,21 @@ func test_a_seat_that_took_a_sigil_is_owed_none_and_a_rejoin_keeps_it() -> void:
 	check_equal(_rewards._sigil_given, 0, "a new run owes every seat its sigil again")
 
 
+func test_a_reroll_of_the_first_chest_keeps_its_sigil() -> void:
+	_world.bus.run_stats_ruled.emit([StatChange.make(&"start_reward_rerolls", 5.0)] as Array[StatChange])
+	_world.wizard(0)
+	_world.frames.tick(Fixture.STEP)
+	_rewards.step(Fixture.STEP)
+	_chest(1)
+	var offer: int = int(_rewards.waiting_of(0)[0]["offer"])
+	for i in 4:
+		_world.bus.reward_reroll_requested.emit(0, offer)
+		_world.frames.tick(Fixture.STEP)
+		_rewards.step(Fixture.STEP)
+		check_equal(_kinds_of_last(0)[0], ItemKinds.SIGIL, "reroll %d: its first choice still a sigil" % i)
+	check_equal(_rewards._rerolls[0], 4, "four rerolls spent")
+
+
 func test_the_guarantee_goes_through_a_snapshot() -> void:
 	_world.wizard(0)
 	var areas: Dictionary = {"Rewards": _rewards, "Actors": _world.table}

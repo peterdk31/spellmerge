@@ -136,6 +136,7 @@ func test_deeper_rooms_shift_the_tiers_up() -> void:
 		check(weights[LootTier.COMMON] < last, "depth %d: less common than the depth before" % depth)
 		last = weights[LootTier.COMMON]
 	var chest: PackedFloat64Array = LootRules.tier_weights(0.0, 0, LootRules.CHEST_RICHER)
+	check_equal(LootRules.tier_of(LootRules.tier_weights(-1.0, 0, LootRules.CHEST_RICHER), 0.5), LootTier.COMMON, "no luck at all in a chest: nothing weighs, common")
 	var wanted := PackedFloat64Array([0.0, 66.6, 23.0, 7.0, 3.4])
 	for tier in wanted.size():
 		check(absf(chest[tier] - wanted[tier]) < 0.001, "a chest a tier richer: every weight a tier up, fabled keeping very rare's: %s" % [chest])

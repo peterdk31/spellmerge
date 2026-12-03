@@ -20,7 +20,8 @@ extends RefCounted
 ## a line of any card by its tier and the build lean (`ChestOdds.pick`, the tier under the odds' own
 ## purpose with the card's counter); a roll with none (a shop's shelf) picks evenly. **A first kind**
 ## (`first_kind`: a seat's first chest, its guaranteed sigil): the first choice is rolled among the
-## lines of that item kind only (same purposes, keys and counters), any line once none of them gives.
+## lines of that item kind only (same purposes, keys and counters), any line once none of them gives;
+## before a room's type, which the other choices keep.
 
 ## The chance's purposes: which line, and which card of a line of any card.
 const PURPOSE: StringName = &"reward"

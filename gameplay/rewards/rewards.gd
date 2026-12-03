@@ -18,7 +18,9 @@ extends Node
 ##   A chest's card of any card rolls its tier a tier richer than a drop, at the depth of the fights
 ##   begun so far, then its card by the build lean (`ChestOdds`, `LootRules`, `LootLean`). A seat's
 ##   first chest, while it has taken no sigil (`_sigil_given`, kept all run, so on a rejoin too),
-##   rolls its first choice from the table's sigil lines only (decision 7: sigils found).
+##   rolls its first choice from the table's sigil lines only (decision 7: sigils found), in a typed
+##   room too; a reroll of that chest keeps it (`RewardOffer.first_kind`). Offered is enough: a seat
+##   that picks something else is owed no second one.
 ##   A seat whose wizard was in the room (`here`) has it lie as an item at its spot of the room
 ##   (`room_rewards_due`'s spots; the owner, 2026-11-19: nothing pops up; `reward_item_changed`), and
 ##   its own driven body in reach (REWARD_REACH; `reward_near_changed`) opens it with A (the HUD's);
@@ -520,6 +522,7 @@ func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: Packe
 		offer.at = spots[seat] if offer.lying else Vector2.ZERO
 		offer.table = table_id
 		offer.type_row = type.to_row() if type != null else PackedStringArray()
+		offer.first_kind = first
 		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], type, odds, first)
 		_rolls[seat] += 1
 		if offer.size() == 0:
@@ -590,7 +593,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	var fresh := RewardOffer.new()
 	var type: RewardType = RewardType.from_row(row.type_row) if not row.type_row.is_empty() else null
 	var cards: RewardCards = _cards()
-	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], type, _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE))
+	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], type, _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE), row.first_kind)
 	_rerolls[player] += 1
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)

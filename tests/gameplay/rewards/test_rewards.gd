@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the Rewards area (connected biomes CB10, gameplay/rewards/rewards.gd): a room's clear
-## rolls each player's own offer of `reward_choices` (3) distinct choices from the clear's table,
+## rolls each player's own offer of `reward_choices` (3) distinct choices from its chest's table,
 ## `here` for a wizard in the room and waiting for one who was not; a run rule change or a relic
 ## changes a player's number of choices; every choice wraps an item (the owner, 2026-11-19): a pick
 ## (a command naming its offer) puts it into the picker's inventory (a card into the card bag,

@@ -103,6 +103,13 @@ func ray_points(caster: int, points: PackedVector2Array, offset: int, count: int
 ## the caller's to see (`walks_batch`).
 func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, offsets: PackedInt32Array, counts: PackedInt32Array, lengths: PackedFloat64Array, pierces: PackedInt32Array, widths: PackedFloat64Array, ghosts: PackedByteArray, sources: Array[Node], layers: int, got: PackedFloat64Array, ends: PackedVector2Array, headings: PackedVector2Array) -> void:
 	var kernel: Object = pm._kernel if pm._kernel_rays and walks_batch() else null
+	# The kernel takes one mask for every ray: a batch with a ray whose caster passes through a body
+	# (run loop RL7c) walks each ray here, masked by its own caster (`_ray_path`), as the kernel would.
+	if kernel != null:
+		for n in rays:
+			if pm.passed_by(actors[n]) != 0:
+				kernel = null
+				break
 	var at: int = 0
 	# The rows below are read again only after a ray here may have filled a stale grid.
 	var skips_read: bool = false
@@ -226,7 +233,8 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	if not is_finite(reach) or reach <= 0.0 or not is_finite(from_angle) or not is_finite(to_angle) or to_angle < from_angle or _targets.is_empty():
 		return 0
 	_job_targets._query_ready()
-	layers |= Manager.ACTOR_LAYERS
+	# Less what its caster passes through (run loop RL7c).
+	layers = pm.hits_of(caster, layers)
 	var base: float = DMath.angle(direction)
 	var turn: float = 1.0 if side >= 0 else -1.0
 	var whole: bool = to_angle - from_angle >= TAU
@@ -284,6 +292,9 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 func strike(caster: int, target: Node, point: Vector2, heading: Vector2, tag: int, carrier_card: StringName) -> bool:
 	var events: Manager.EventsScript = pm.events
 	if events == null or not is_instance_valid(target) or not Manager.is_caster(caster):
+		return false
+	# A body its caster's spells pass through is never struck (run loop RL7c).
+	if pm.passes_target(caster, target):
 		return false
 	pm._ray_depth += 1
 	var outer_slot: int = pm._event_slot
@@ -458,7 +469,8 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	var found: int = 0
 	if not _targets.is_empty() and reach > 0.0:
 		_job_targets._query_ready()
-		layers |= Manager.ACTOR_LAYERS
+		# Less what its caster passes through (run loop RL7c).
+		layers = pm.hits_of(caster, layers)
 		var wide: float = maxf(width, 0.0)
 		var pad: Vector2 = Vector2.ONE * (wide + pm._max_target_reach)
 		var start: float = 0.0

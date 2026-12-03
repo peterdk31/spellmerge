@@ -753,7 +753,8 @@ func homing_point(caster: int, origin: Vector2, direction: Vector2, max_angle: f
 	if not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx() or not is_finite(max_angle) or not is_finite(within) or within <= 0.0:
 		return Vector2.INF
 	_job_targets._query_ready()
-	var t: int = _home_pick(caster, pm._team_of(caster), origin, direction, max_angle, layers, within, keep, pick_seed, -1)
+	# Never a body its caster's spells pass through (run loop RL7c).
+	var t: int = _home_pick(caster, pm._team_of(caster), origin, direction, max_angle, pm.hits_of(caster, layers), within, keep, pick_seed, -1)
 	if t < 0:
 		return Vector2.INF
 	pm.homing_target = _target_key[t]

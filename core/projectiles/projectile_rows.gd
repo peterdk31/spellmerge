@@ -150,7 +150,8 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_team[slot] = team
 	_ramp[slot] = ramp
 	_budget[slot] = budget
-	_layers[slot] = hit_layers | Manager.ACTOR_LAYERS
+	# Less what its caster passes through (run loop RL7c), kept with the shot as it was cast.
+	_layers[slot] = pm.hits_of(caster, hit_layers)
 	_pierce[slot] = maxi(pierce, 0)
 	_tag[slot] = tag
 	_core[slot] = Color.WHITE

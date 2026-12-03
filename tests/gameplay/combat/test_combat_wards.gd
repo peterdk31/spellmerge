@@ -135,7 +135,7 @@ var _damaged: Array = []
 
 
 func _ward(body: Node2D, bits: int) -> void:
-	_bus.relics_changed.emit(_combat.actor_of(body), bits)
+	_bus.relics_changed.emit(_combat.actor_of(body), RelicEffects.of_bits(bits))
 
 
 func _elemental(damage: int, elements: Array[StringName], knockback: float = 0.0) -> HitProfile:
@@ -243,7 +243,7 @@ func test_wards_are_asked_as_a_body_registers_and_after_a_snapshot() -> void:
 	# A snapshot restored: the wards (DERIVED) are emptied and asked of every Inventory.
 	_bus.relics_asked.connect(func(actor: int) -> void:
 		if actor < 0:
-			_bus.relics_changed.emit(id, LIGHTNING))
+			_bus.relics_changed.emit(id, RelicEffects.of_bits(LIGHTNING)))
 	_combat.rebuild_derived()
 	check(asked.has(-1), "every Inventory asked")
 	check_equal(_combat.wards_of(wizard), LIGHTNING, "the wards as its bag tells them now")

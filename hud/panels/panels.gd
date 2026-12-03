@@ -206,6 +206,11 @@ var _menus_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF
 ## By seat: the coins in its currency bag and its offers waiting (`bag_changed`,
 ## `rewards_waiting_changed`), for its corner panel.
 var _coins: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## The corner panel's ward slots of each actor's relics, as their summary says them (`relics_changed`,
+## `RelicEffects.sign_bits`, run loop RL7c), by actor id; and what each seat's panel was told last
+## (-1: nothing yet). A panel shows its shown body's (`step_staffs`), a possessed foe's while possessing.
+var _relic_signs: Dictionary[int, int] = {}
+var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
@@ -440,6 +445,7 @@ func _ready() -> void:
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
+		ViewLater.hear(events.relics_changed, _on_relics_changed)
 		ViewLater.hear(events.staff_mana_changed, _on_staff_mana_changed)
 		ViewLater.hear(events.staff_sigils_live, _on_staff_sigils_live)
 		ViewLater.hear(events.mana_reserved, _on_mana_reserved)
@@ -730,10 +736,6 @@ func get_reward(player: int) -> RewardMenuScript:
 func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
-	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
-		# The wards of its relics (run loop RL7b), each relic's `ward`.
-		_panels[player].set_wards(_wards_in(ids), false)
-		return
 	if bag != ItemKinds.bag_of(ItemKinds.COIN):
 		return
 	var at: int = ids.find(CoinBase.ID)
@@ -741,17 +743,6 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	_panels[player].set_purse(_coins[player], _unspent[player])
 	_panels[player].set_keys(_count_in(ids, counts, KeyBase.ID), false)
 	_panels[player].set_rerolls(_count_in(ids, counts, RerollBase.REWARD), false)
-
-
-## The ward bits of the relics `ids` (`RelicBase.ward_bits`), each the registry's relic.
-func _wards_in(ids: Array[StringName]) -> int:
-	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
-	var bits: int = 0
-	for id: StringName in ids:
-		var relic := ItemKinds.content(ItemKinds.RELIC, id, registry) as RelicBase
-		if relic != null:
-			bits |= RelicBase.bit_of(relic.ward)
-	return bits
 
 
 ## The count of `id` in a bag's `ids` and `counts` (0 when it holds none).
@@ -1014,6 +1005,11 @@ func step_staffs() -> void:
 			continue
 		# Spells keeps staffs by caster (actors G3b): the body the seat drives, else its wizard.
 		var actor: int = seen.shown_of_seat(player)
+		# Its wards (RL7b, RL7c), as the shown body's relics' summary says them.
+		var signs: int = _relic_signs.get(actor, 0)
+		if signs != _signs_told[player]:
+			panel.set_wards(signs, false)
+			_signs_told[player] = signs
 		for staff in PlayerPanelScript.STAFF_COUNT:
 			# The cast a press would fire with the staff's mana (one it cannot pay is skipped;
 			# docs/milestones/cast-timing.md); unknown until the staff's mana was told.
@@ -1090,6 +1086,14 @@ func _on_stats_changed(player: int, health: float, max_health: float, _mana: flo
 		if health <= 0.0:
 			_radials[player].close_builder()
 			_inventories[player].close_inventory()
+
+
+## What the relics of the actor `actor` do now (`relics_changed`, run loop RL7c): its ward slots kept
+## (`RelicEffects.sign_bits`), shown by the panel of the seat that shows it (`step_staffs`).
+func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
+	if effects == null:
+		return
+	_relic_signs[actor] = effects.sign_bits()
 
 
 ## The seat says its things anew (the body shown changed, items I8, or its wizard was made again):

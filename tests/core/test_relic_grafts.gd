@@ -85,6 +85,22 @@ func test_a_modifier_graft_rides_on_the_carriers_it_fits_free_of_mana() -> void:
 	check(beam.grafts.is_empty(), "a beam is no projectile: nothing grafted")
 
 
+func test_a_staff_s_own_card_stays_apart_from_a_graft_of_it() -> void:
+	# Echo in the staff before the payload's bolt, and Echoing Bell's echo grafted there too: the staff's
+	# own echo still costs its mana and is no graft.
+	var cards: Array[StringName] = [&"on_hit", &"bolt", &"echo", &"bolt"]
+	var payload_echo: Array[RelicBase] = [_graft_relic(&"echo", 0, CardGraft.Where.PAYLOAD)]
+	var plain: CompiledStaff = _compiled(cards)
+	var grafted: CompiledStaff = _compiled(cards, payload_echo)
+	check(is_equal_approx(grafted.casts[0].mana, plain.casts[0].mana), "the staff's echo costs what it did (%s, %s)" % [grafted.casts[0].mana, plain.casts[0].mana])
+	var payload: CompiledSpell = grafted.casts[0].group.spells[0].triggers[0].payload.spells[0]
+	check_equal(payload.grafts, [&"echo"] as Array[StringName], "the graft is listed once")
+	check_equal(payload.modifier_ids.count(&"echo"), 2, "and both echoes ride on the payload's bolt")
+	var cast_echo: Array[RelicBase] = [_graft_relic(&"echo", 0, CardGraft.Where.CAST)]
+	var lone: Array[StringName] = [&"echo", &"bolt"]
+	check(is_equal_approx(_compiled(lone, cast_echo).casts[0].mana, _compiled(lone).casts[0].mana), "nor does a cast's own echo with a cast's graft of it go free")
+
+
 func test_a_graft_is_wasted_where_its_card_is() -> void:
 	# Homing does nothing on a swing: grafted there, it is simply not there.
 	var relics: Array[RelicBase] = [_graft_relic(&"homing")]

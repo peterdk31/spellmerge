@@ -986,11 +986,14 @@ func own_hurtbox() -> void:
 
 ## Its holder holds `relics` now (its Inventory, on every change of its relics bag; run loop RL7a): Spells
 ## is told, and when what shapes its spells changed every staff it holds is built again with them
-## (`rebuild`: `staff_built` for each), so a relic taken changes its spells at once.
-func set_relics(relics: Array[RelicBase]) -> void:
+## (`rebuild`: `staff_built` for each), so a relic taken changes its spells at once. Returns whether it
+## changed.
+func set_relics(relics: Array[RelicBase]) -> bool:
 	_relics = relics.duplicate()
-	if _sense_relics(false):
-		rebuild()
+	if not _sense_relics(false):
+		return false
+	rebuild()
+	return true
 
 
 ## After a snapshot (core/sim/README.md, "Snapshots"): Spells is told its relics again, from its

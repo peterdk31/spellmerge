@@ -147,7 +147,9 @@ func _take_relics(relics: Array[RelicBase]) -> void:
 				var graft := Graft.new()
 				graft.how = how
 				graft.relic = relic.id
-				graft.card = card
+				# Its own copy: a staff's card of the same id stays apart from it (it pays its mana, it is
+				# no graft), as two relics' grafts of one card do.
+				graft.card = card.duplicate() as SpellComponent
 				_grafts.append(graft)
 
 

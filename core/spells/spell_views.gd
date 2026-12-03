@@ -228,10 +228,13 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## With `relics` (run loop RL7a) it is compiled with them: a row's `grafts`, `relic_icons` and `relics`
 ## (`SpellRuntime.staff_view`).
 func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
-	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels, relics)
+	var shaping: Array[RelicBase] = []
 	var relic_icons: Dictionary = {}
 	for relic: RelicBase in relics:
-		relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
+		if relic != null and relic.shapes_spells():
+			shaping.append(relic)
+			relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
+	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels, shaping)
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
@@ -243,7 +246,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 		})
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": relics.duplicate(), "relic_icons": relic_icons}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": shaping, "relic_icons": relic_icons}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,

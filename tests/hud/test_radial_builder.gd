@@ -799,8 +799,11 @@ func test_the_tree_shows_a_relic_s_grafted_card_on_its_carrier_s_row() -> void:
 	check_equal(view.slot_at(at), -1, "a graft is no slot")
 	check(view.graft_stage() < TreeViewScript.GRAFT_STAGES, "new: it opens (stage %d)" % view.graft_stage())
 	var stages: Array[int] = [view.graft_stage()]
-	for _beat in TreeViewScript.GRAFT_STAGES:
+	for beat in TreeViewScript.GRAFT_STAGES:
 		view.step(TreeViewScript.GRAFT_BEAT, 0.0)
+		if beat == 0:
+			# The plan told again mid-opening (an edit): it opens on, neither restarted nor whole at once.
+			view.set_plan(_players[0].caster.plan_of(1), 100.0)
 		stages.append(view.graft_stage())
 	check(stages.size() >= 3 and stages[stages.size() - 1] == TreeViewScript.GRAFT_STAGES, "it opens a stage at a time to whole (%s)" % [stages])
 	for i in range(1, stages.size()):

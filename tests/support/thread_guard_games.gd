@@ -2,15 +2,18 @@ extends "res://tests/support/suite.gd"
 ## What the two files of the tick's thread guard share (perf plan T4-11c:
 ## tests/core/test_tick_thread_guard.gd, in the unit suite, and tests/core/tick_thread_refused.gd, run
 ## by hand): the two games played in the Tick's waited mode, the watchdog over their waits, and a
-## budget of names. No test of its own.
+## budget of names. No test of its own (tests/smoke/test_four_bot_frames.gd plays its four-bot runs
+## too).
 ##
 ## **The four-bot run is compared as a recording.** The bots press A and B through the HUD, as a
 ## person does (the rack staff's take, the stone's start, the idler's builder), and the HUD reads
 ## its presses once a drawn frame (`Panels.poll`), so the tick a bot's command lands on is the
-## frame's: two live games play the same only where every frame has one tick (`--fixed-fps 60`).
-## What the frames service recorded of a live game is the game's whole input, and that replayed
-## (`play_smoke`'s `played`, the bots watching) is the same game at any frame rate (found
-## 2026-12-02: docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
+## frame's: two live games play the same only where no frame runs two ticks, which the runner sees
+## to for a live run since 2026-12-03 (four_bot_runner.gd, "Reproducibility";
+## tests/smoke/test_four_bot_frames.gd). What the frames service recorded of a live game is the
+## game's whole input, and that replayed (`play_smoke`'s `played`, the bots watching) is the same
+## game at any frame rate, whatever the runner does (found 2026-12-02:
+## docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const TickScript := preload("res://core/sim/tick.gd")

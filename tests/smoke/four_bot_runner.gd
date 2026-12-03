@@ -80,8 +80,9 @@ extends Node
 ##    stepped in the frame that ran them, never by the frame's delta or the drawn frames.
 ## A run's recording played (`played`) takes nothing from the frame (the bots watch; nothing is
 ## pressed), so the node holds no frame to one tick for it. tests/smoke/test_four_bot_frames.gd
-## plays the live run with the frames shaken against the unit runner's. Started with Play alone, a run takes a random
-## seed (`SimSeed.fresh`), and about one seed in eleven made a fight the bots lose (a fighter
+## plays the live run with the frames shaken against the unit runner's.
+##
+## Started with Play alone, a run takes a random seed (`SimSeed.fresh`), and about one seed in eleven made a fight the bots lose (a fighter
 ## downed and never revived, as the bots did not revive then, or a stalemate past TIME_LIMIT), which
 ## made this test fail by chance until the seed was pinned (tests/smoke/test_four_bot_seed.gd). The
 ## bots revive since 2026-11-19 (gameplay/ai/behaviours/revive.gd): the sweep of replay seeds 1-100

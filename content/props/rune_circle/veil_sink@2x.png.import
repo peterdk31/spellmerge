@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5wrsm7er2br5"
-path="res://.godot/imported/stone@2x.png-6f473ce66054452a77900138f6468bbd.ctex"
+uid="uid://dv64pu5705m1n"
+path="res://.godot/imported/veil_sink@2x.png-f5248f97be2f754426bf00fd82b0c094.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/hub_stone/stone@2x.png"
-dest_files=["res://.godot/imported/stone@2x.png-6f473ce66054452a77900138f6468bbd.ctex"]
+source_file="res://content/props/rune_circle/veil_sink@2x.png"
+dest_files=["res://.godot/imported/veil_sink@2x.png-f5248f97be2f754426bf00fd82b0c094.ctex"]
 
 [params]
 

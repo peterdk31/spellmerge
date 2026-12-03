@@ -669,8 +669,9 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## The stone's look is the prop standing on it, which flow puts in its state `lit` or `unlit`
 ## (props W8, `prop_state_requested`), so feel needs no word of it.
 signal start_stone_changed(standing: int, wizards: int, lit: bool)
-## Sender: flow. The party is departing (`departing` true): for a run from the hub's stone (A was
-## pressed on it while lit, and the run starts Departure.TICKS later), or for the hub at the run's
+## Sender: flow. The party is departing behind the loading screen (`departing` true): for a run from
+## the hub's stone (A was pressed on it while lit; after the party's rise, `party_rising`, the run
+## starts Departure.TICKS later), or for the hub at the run's
 ## end (lost or won; true until the hub stands); or no longer is (the next world stands, or will
 ## not, or the game left for the main menu). Sent when it changes. Heard by hud (the loading screen
 ## covers the game while the next world is made); the simulation never reads it back.
@@ -929,6 +930,12 @@ signal merger_shown(room: int, at: Vector2, shown: bool)
 ## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
 ## hud (A at the stone opens the merge menu).
 signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
+## Sender: flow. The party rises into the rune circle's column of light (`rising` true: a departure
+## for a run is under way and still in its Departure.RISE_TICKS, before the loading screen), or no
+## longer does (the loading screen comes down, or the departure was called off). Sent when it
+## changes. Heard by feel (the departure's rise, `departure_rise.gd`); the
+## simulation never reads it back. Hub awakening HA3.
+signal party_rising(rising: bool)
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames

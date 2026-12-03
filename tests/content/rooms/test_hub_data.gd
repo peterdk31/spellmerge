@@ -1,11 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## The hub room (content/rooms/hub, docs/milestones/online-lobby.md, L1): a large island floating
 ## in the void (its ground drawn from a shape: hub rework HR2), the void round it and its cracks all
-## holes (HR-H2: a body falls in; a fall there costs nothing), the teleporter stone in the middle, three dummies
-## together off to one side and the multiplayer altar, both props (props W8: content/props/hub_stone,
-## hub_altar), the prop yard and the rack of premade staffs (items I6; the two showcase
+## holes (HR-H2: a body falls in; a fall there costs nothing), the great rune circle in the middle (the
+## run starter, hub awakening HA3: "the stone" in the rules' names), three dummies together off to
+## one side and the multiplayer altar, both props (props W8: content/props/rune_circle, hub_altar), the prop yard and the rack of premade staffs (items I6; the two showcase
 ## builds of crypt rework CR-S among them), all placed in its scene (props W8a: `RoomPlaces`). No
-## scripts; the stone's art lies on the stone in both its states; nothing starts on the stone or in a
+## scripts; the circle's art lies round its area in every state; nothing starts on the stone or in a
 ## wall; the yard is open floor; the rack lies on open floor.
 
 const RoomData := preload("res://content/rooms/hub/hub.tres")
@@ -89,32 +89,48 @@ func _layer_rect(layer: PropLayer, feet: Vector2) -> Rect2:
 	return Rect2(feet + layer.offset - Vector2(size.x * 0.5, size.y), size)
 
 
-## The stone is a prop (props W8), the one Flow lights (`Flow.STONE_PROP`), stood on where its own
-## ground is (W8b), in the states Flow puts it in, its slab's art on its ground in both, on the floor (its runes' mote mask hidden); walked onto (it blocks nothing and takes no hit),
-## invincible, never in the yard, and its lit look plays the stone's cue.
-func test_the_stone_is_a_prop_on_the_stone() -> void:
-	var stone: PropBase = _prop(&"hub_stone")
-	check(stone != null, "the room stands the hub's stone")
-	if stone == null:
+## The run starter is a prop (props W8): the great rune circle (hub awakening HA3, in the stone's
+## place), the one Flow lights, stood on where its own area is (W8b, the stone's 96 x 96), asleep at
+## first; its art centred on its area in every look, wider than it (136 across, its glyph ring round
+## the area), its lit runes on the floor over its carving, its column of light standing in it (the
+## pillar on the floor, its veil of sparks over the bodies) and its mote mask never drawn; walked onto (it blocks nothing), invincible, never in the yard,
+## and its lit look plays the stone's cue. Round it, room for its art: no wall under it.
+func test_the_rune_circle_is_a_prop_on_its_area() -> void:
+	var circle: PropBase = _prop(&"rune_circle")
+	check(circle != null, "the room stands the great rune circle")
+	if circle == null:
 		return
-	var feet: Vector2 = _prop_at(&"hub_stone")
-	check(HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(feet), "it stands on the stone")
-	check_equal(stone.states.list[0].state_id, HubRules.UNLIT, "it starts unlit")
-	check(stone.states.state_at(HubRules.LIT) >= 0, "it can be lit")
-	for state in stone.states.list:
-		check(not state.blocks and not state.hittable, "%s: walked onto, never hit" % state.state_id)
-		var look: PropStateLook = stone.look_of(state.state_id)
+	var feet: Vector2 = _prop_at(&"rune_circle")
+	var area: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START)
+	check_equal(area, Rect2(feet - Vector2(48, 48), Vector2(96, 96)), "the stone's 96 x 96 round its feet")
+	check_equal(circle.states.list[0].state_id, HubRules.ASLEEP, "it starts asleep")
+	check(circle.states.state_at(HubRules.LIT) >= 0 and circle.states.state_at(HubRules.UNLIT) >= 0, "it can be lit and go out")
+	for state in circle.states.list:
+		check(not state.blocks, "%s: walked onto" % state.state_id)
+		var look: PropStateLook = circle.look_of(state.state_id)
 		check(look != null, "%s has a look" % state.state_id)
 		if look == null:
 			continue
+		var art: Rect2 = _layer_rect(look.layers[0], feet)
+		check_equal(art.get_center(), area.get_center(), "%s: its carving centred on its area" % state.state_id)
+		check(art.encloses(area), "%s: and round it" % state.state_id)
 		for layer in look.layers:
-			check_equal(_layer_rect(layer, feet), HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START), "%s: its art lies on the stone" % state.state_id)
-			# Drawn on the floor; its lit runes' mote mask (1x, ART3) is never drawn.
-			if layer.drawn != PropLayer.Drawn.HIDDEN or not layer.has_mask():
-				check_equal(layer.drawn, PropLayer.Drawn.ON_FLOOR, "%s: on the floor" % state.state_id)
-	check(stone.invincible and stone.role == HubRules.ROLE_RUN_START, "invincible, the hub's run_start (so never in the yard)")
-	check_equal(stone.look_of(HubRules.LIT).cue, &"stone_lit", "it plays the stone's cue as it lights")
-	check_equal(stone.look_of(HubRules.UNLIT).cue, &"", "and none as it goes out")
+			if layer.drawn == PropLayer.Drawn.HIDDEN:
+				check(layer.has_mask(), "%s: a hidden layer is a mote mask" % state.state_id)
+				continue
+			var drawn_at: Rect2 = _layer_rect(layer, feet)
+			check_equal(drawn_at.get_center().x, area.get_center().x, "%s: every layer centred on it" % state.state_id)
+			if layer.frame_size() == look.layers[0].frame_size():
+				check_equal(layer.drawn, PropLayer.Drawn.ON_FLOOR, "%s: its lit runes on the floor" % state.state_id)
+				check_equal(drawn_at, art, "%s: and on its carving" % state.state_id)
+			elif layer.drawn != PropLayer.Drawn.OVER_BODIES:
+				check(art.has_point(drawn_at.end - Vector2(0.5, 0.5)), "%s: its column stands in it" % state.state_id)
+	check(circle.invincible and circle.role == HubRules.ROLE_RUN_START, "invincible, the hub's run_start (so never in the yard)")
+	check_equal(circle.look_of(HubRules.LIT).cue, &"stone_lit", "it plays the stone's cue as it lights")
+	check_equal(circle.look_of(HubRules.UNLIT).cue, &"", "and none as it goes out")
+	var drawn: Rect2 = _layer_rect(circle.look_of(HubRules.ASLEEP).layers[0], feet)
+	for wall: Rect2 in _void_rects():
+		check(not wall.intersects(drawn), "its art lies on the island, clear of %s" % wall)
 
 
 ## The yard (props W8): open floor on the island, clear of the walls, the stone, the altar and

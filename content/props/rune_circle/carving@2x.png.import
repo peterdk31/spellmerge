@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8yb8k8bmsg68"
-path="res://.godot/imported/stone_lit_motes.svg-81bedf9d8afac8ffd5246beceb5e71c2.ctex"
+uid="uid://djwehgcp1vot8"
+path="res://.godot/imported/carving@2x.png-7786d0d98a0c51451252425eaf178a33.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/hub_stone/stone_lit_motes.svg"
-dest_files=["res://.godot/imported/stone_lit_motes.svg-81bedf9d8afac8ffd5246beceb5e71c2.ctex"]
+source_file="res://content/props/rune_circle/carving@2x.png"
+dest_files=["res://.godot/imported/carving@2x.png-7786d0d98a0c51451252425eaf178a33.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -81,8 +81,9 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 	if feel._mouth_symbols != null:
 		feel._mouth_symbols.step(real_delta, table, seats_here, grid)
 	if unseen != null:
-		unseen.step(real_delta, grid)
-		# An unvisited room is the void (the owner, 2026-11-21): the void's motes drift over its dark.
+		unseen.step(real_delta, grid, table.view if table != null else null)
+		# What is still secret is the void (a secret room not found, its way; RL10: an unvisited room is
+		# drawn dimmed): the void's motes drift over it.
 		if spectacle != null:
 			spectacle.set_void_covers(unseen.void_covers())
 		# What those rooms hold is not drawn under the dark, nor what lies out of every view (the

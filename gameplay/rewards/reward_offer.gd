@@ -72,12 +72,13 @@ func add(kind: StringName, id: StringName, count: int) -> void:
 	stacks.append(null)
 
 
-## Choice `choice`'s rolled staff (RL5b), or null for any other choice.
+## Choice `choice`'s stack: a rolled staff (RL5b) or a card of a higher level (RL6a, `RewardEntry.level`),
+## or null for any other choice (given as its kind, id and count).
 func stack_of(choice: int) -> ItemStack:
 	return stacks[choice] if choice >= 0 and choice < stacks.size() else null
 
 
-## Choice `choice` gives the rolled staff `stack`.
+## Choice `choice` gives `stack` (a rolled staff, a card of a higher level).
 func set_stack(choice: int, stack: ItemStack) -> void:
 	while stacks.size() < kinds.size():
 		stacks.append(null)

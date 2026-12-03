@@ -53,9 +53,11 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## commands with `quick_bind_requested` and `quick_use_requested`, `InputFrame.VERSION` 12, and the
 ## players' loadouts' quick-use slots, the d-pad's quick-use; 20: the frames' commands with
 ## `sigil_put_requested` and `sigil_take_requested`, `InputFrame.VERSION` 13, and the players'
-## loadouts' staffs' sigils and the rule `bag_sigils`, staff-language L4).
+## loadouts' staffs' sigils and the rule `bag_sigils`, staff-language L4; 21: the frames' commands
+## with the cards' levels, `InputFrame.VERSION` 15, and the players' loadouts' LEVELS section, run loop
+## RL6a).
 ## A replay of another format is refused.
-const FORMAT: int = 20
+const FORMAT: int = 21
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

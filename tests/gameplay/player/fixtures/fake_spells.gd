@@ -37,10 +37,11 @@ func _init() -> void:
 		_first.append(&"")
 
 
-func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1) -> CompiledStaff:
+func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
 	var out := CompiledStaff.new()
 	out.staff = staff
 	out.cards = cards.duplicate()
+	out.levels = levels.duplicate()
 	for id in cards:
 		if id != &"":
 			out.casts.append(CompiledCast.new())
@@ -48,8 +49,8 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: flo
 	return out
 
 
-func staff_view(cards: Array[StringName], _staff: StaffBase) -> Dictionary:
-	return {"empty": cards.is_empty(), "cards": cards.duplicate(), "casts": [], "wasted": {}}
+func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
+	return {"empty": cards.is_empty(), "cards": cards.duplicate(), "levels": levels.duplicate(), "casts": [], "wasted": {}}
 
 
 func install_staff(player: int, staff: int, compiled: CompiledStaff) -> int:

@@ -406,3 +406,57 @@ func test_an_element_altar_rerolled_keeps_its_element_first() -> void:
 			check(not before.has(row), "new ones, not what it held (%s)" % [row])
 		before = after
 	check_equal(_rewards.altars_view().filter(func(view: Dictionary) -> bool: return int(view["number"]) == number)[0]["title"], altar["title"], "still named for its element")
+
+
+## Card levels (run loop RL6a): a card of a higher level costs what merging it would (two of the level
+## below and the merge's price), sells for a fifth of that, and a line of a level 2 card stocks an altar
+## with one, priced by its level, shown as one (a tier up) and bought as one.
+func test_a_cards_level_prices_it_at_an_altar_and_in_a_sale() -> void:
+	check_equal([Altars.card_price(1, 1), Altars.card_price(1, 2), Altars.card_price(1, 3)], [8, 31, 102], "a level up costs two of the level below and the merge's price (15, then 40)")
+	check_equal(Altars.card_price(4, 2), 2 * 26 + 15, "for any complexity")
+	check_equal(Altars.card_price(1, 9), Altars.card_price(1, 3), "past the top: the top's")
+	check_equal(Altars.sell_price(1, 1.0, 2), 31 / 5, "a sale a fifth of its level's price")
+	var table := RewardTable.new()
+	table.id = &"levelled"
+	var line := RewardEntry.make(ItemKinds.CARD, &"bolt")
+	line.level = 2
+	table.entries = [line] as Array[RewardEntry]
+	check(line.problems("a level 2 bolt").is_empty(), "a card line of level 2 is a line")
+	var potion := RewardEntry.make(ItemKinds.POTION, &"healing")
+	potion.level = 2
+	check(not potion.problems("a potion").is_empty(), "a level on any other line is not")
+	check(_world.registry.add(&"rewards", table), "the table given")
+	var one: Actor = _world.wizard(0, Vector2(-400, 0))
+	_fund(200)
+	_world.bus.special_room_opened.emit(2, RoomKind.FILL_SHOP, &"levelled", Rect2(), PackedVector2Array([Vector2(0, 0)]), FAR)
+	var shelf: Array[Dictionary] = _rewards.shelf()
+	check_equal(shelf.size(), 1, "the altar holds the bolt")
+	if shelf.size() != 1:
+		return
+	var choice: Dictionary = shelf[0]["choice"]
+	check_equal([choice["id"], choice["level"]], [&"bolt", 2], "a level 2 bolt")
+	check_equal(int(shelf[0]["price"]), Altars.card_price(_complexity_of(&"bolt"), 2), "priced by its level")
+	check_equal(String(choice["name"]).ends_with("level 2"), true, "named with its level")
+	check_equal(int(choice["tier"]), LootTier.of_item(ItemKinds.CARD, &"bolt", _world.registry, _world.spells, 2), "its tier a step up")
+	_empty_cards(one)
+	Actor.set_local_place_of(one, Vector2(0, 0))
+	_tick()
+	_world.bus.shelf_buy_requested.emit(0, int(shelf[0]["number"]))
+	_tick()
+	check_equal([one.inventory.count_of(CARDS, &"bolt", 2), one.inventory.count_of(CARDS, &"bolt", 1)], [1, 0], "bought as a level 2 bolt")
+	check_equal(_rewards.coins_of(0), 200 - Altars.card_price(_complexity_of(&"bolt"), 2), "for its level's price")
+	one.inventory.add(ItemStack.card(&"bolt"))
+	var more: Array = _rewards.call(&"_more_of", 0)
+	var sells: Array = more.filter(func(entry: Dictionary) -> bool: return entry["what"] == RewardsScript.MORE_SELL and entry["id"] == &"bolt")
+	check_equal(sells.size(), 2, "each level held its own sale")
+	check_equal([int(sells[0]["level"]), int(sells[1]["level"])], [2, 1], "the bag's stacks in order: the bought one first")
+	check_equal([int(sells[0]["coins"]), int(sells[1]["coins"])], [_rewards.sell_price_for(0, &"bolt", 2), _rewards.sell_price_for(0, &"bolt", 1)], "each for its level's price")
+	var coins: int = _rewards.coins_of(0)
+	_world.bus.card_sell_requested.emit(0, &"bolt", 2)
+	_tick()
+	check_equal(_sold.back(), [0, &"bolt", _rewards.sell_price_for(0, &"bolt", 2)], "a level 2 bolt sold for its level's fifth")
+	check_equal([one.inventory.count_of(CARDS, &"bolt", 2), one.inventory.count_of(CARDS, &"bolt", 1)], [0, 1], "that copy gone, the level 1 one kept")
+	check_equal(_rewards.coins_of(0), coins + _rewards.sell_price_for(0, &"bolt", 2), "paid")
+	_world.bus.card_sell_requested.emit(0, &"bolt", 3)
+	_tick()
+	check_equal(_sell_refused.back(), [0, Altars.REFUSED_NO_CARD], "a level it holds none of: refused")

@@ -4,13 +4,14 @@ extends RefCounted
 ## (`hud/builder/`, items I7b) each keep one, filled by the same events, so the two menus read the
 ## seat's inventory through one set of rules, and a test can fill one by hand.
 ##
-## - **Bags** (`bag_changed`): each bag's stack ids with their copies and its capacity
-##   (`copies`, `capacity`, `fill_text`: "2/4", or "2/∞" with no limit; `count_of`, `ids_in`).
+## - **Bags** (`bag_changed`): each bag's stack ids with their copies, their levels and its capacity
+##   (`copies`, `capacity`, `fill_text`: "2/4", or "2/∞" with no limit; `count_of`, `ids_in`,
+##   `levels_of_id`). A card at another level is a stack of its own (run loop RL6a).
 ## - **Staffs** (`owned_staff_changed`): every staff owned by its number, its plain view
-##   (`plan_of`, `base_of`), and **hands** (`hands_changed`): which number is on which hand
+##   (`plan_of`, `base_of`, `cards_of`, `levels_of`), and **hands** (`hands_changed`): which number is on which hand
 ##   (`hand_of`). `staffs()` is the menu's order: the hands' by button, then the rest by number.
 ##
-##     mirror.hear_bag(bag, ids, counts, capacity)
+##     mirror.hear_bag(bag, ids, counts, capacity, levels)
 ##     mirror.hear_staff(number, plan)        # an empty plan: no longer owned
 ##     mirror.hear_hands(hands)
 ##
@@ -21,10 +22,13 @@ extends RefCounted
 
 const NONE: int = -1
 const HANDS: int = 4
+## Every level of a card (`count_of`): as `Inventory.ANY_LEVEL`.
+const ANY_LEVEL: int = 0
 ## What `fill_text` writes for a bag with no limit.
 const NO_LIMIT: String = "∞"
 
-## By bag: {"ids": Array[StringName], "counts": PackedInt32Array, "capacity": int}.
+## By bag: {"ids": Array[StringName], "counts": PackedInt32Array, "capacity": int, "levels":
+## PackedInt32Array}.
 var _bags: Dictionary = {}
 ## By staff number: its plain view (`Spells.staff_view`, with its `StaffBase` under "staff").
 var _plans: Dictionary = {}
@@ -37,9 +41,13 @@ var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
 var body: int = 0
 
 
-## Bag `bag` holds `ids` with `counts` copies each and has room for `capacity` copies (-1: no limit).
-func hear_bag(bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int) -> void:
-	_bags[bag] = {"ids": ids.duplicate(), "counts": counts.duplicate(), "capacity": capacity}
+## Bag `bag` holds `ids` with `counts` copies each, each stack at `levels` (beside `ids`; none, or a
+## stack past it: the first level), and has room for `capacity` copies (-1: no limit).
+func hear_bag(bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int, levels: PackedInt32Array = PackedInt32Array()) -> void:
+	var by_stack := PackedInt32Array()
+	for at in ids.size():
+		by_stack.append(CardLevels.level_at(levels, at))
+	_bags[bag] = {"ids": ids.duplicate(), "counts": counts.duplicate(), "capacity": capacity, "levels": by_stack}
 
 
 ## Staff `number` is as `plan` says, or (an empty plan) is no longer owned.
@@ -116,16 +124,30 @@ func ids_in(bag: StringName) -> Array[StringName]:
 	return out
 
 
-## How many copies of `id` bag `bag` holds.
-func count_of(bag: StringName, id: StringName) -> int:
+## How many copies of `id` bag `bag` holds: at `level` (a card's), or of every level (ANY_LEVEL).
+func count_of(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> int:
 	var data: Dictionary = _bag(bag)
 	var ids: Array = data["ids"]
 	var counts: PackedInt32Array = data["counts"]
+	var levels: PackedInt32Array = data["levels"]
 	var total: int = 0
 	for at in mini(ids.size(), counts.size()):
-		if ids[at] == id:
+		if ids[at] == id and (level == ANY_LEVEL or CardLevels.level_at(levels, at) == level):
 			total += counts[at]
 	return total
+
+
+## The levels bag `bag` holds `id` at, each once, lowest first (none for an id it holds none of).
+func levels_of_id(bag: StringName, id: StringName) -> PackedInt32Array:
+	var data: Dictionary = _bag(bag)
+	var ids: Array = data["ids"]
+	var out := PackedInt32Array()
+	for at in ids.size():
+		var level: int = CardLevels.level_at(data["levels"], at)
+		if ids[at] == id and not out.has(level):
+			out.append(level)
+	out.sort()
+	return out
 
 
 # --- Staffs and hands -------------------------------------------------------------------
@@ -191,7 +213,17 @@ func cards_of(number: int) -> Array[StringName]:
 	return out
 
 
+## Staff `number`'s cards' levels by slot (run loop RL6a: as long as `cards_of`, 1 for an empty slot
+## and for a plan that names none).
+func levels_of(number: int) -> PackedInt32Array:
+	var said: PackedInt32Array = plan_of(number).get("levels", PackedInt32Array())
+	var out := PackedInt32Array()
+	for slot in cards_of(number).size():
+		out.append(CardLevels.level_at(said, slot))
+	return out
+
+
 func _bag(bag: StringName) -> Dictionary:
 	if _bags.has(bag):
 		return _bags[bag]
-	return {"ids": [], "counts": PackedInt32Array(), "capacity": -1}
+	return {"ids": [], "counts": PackedInt32Array(), "capacity": -1, "levels": PackedInt32Array()}

@@ -239,6 +239,7 @@ static func seat_loadout(body: Actor, seat_index: int, loadout: PlayerLoadout, r
 		caster.staff = null
 		caster.staffs = inventory.hand_staffs() if inventory != null else ([null, null, null, null] as Array[StaffBase])
 		caster.start_cards = inventory.hand_cards() if inventory != null else []
+		caster.start_levels = inventory.hand_levels() if inventory != null else []
 		caster.empty_hands = _empty_hands(caster.staffs)
 	return controller
 
@@ -608,10 +609,12 @@ func _on_bag_changed(bag: StringName) -> void:
 		return
 	var ids: Array[StringName] = []
 	var counts := PackedInt32Array()
+	var levels := PackedInt32Array()
 	for stack: ItemStack in body.inventory.stacks_in(bag):
 		ids.append(stack.id)
 		counts.append(stack.count)
-	body.events.bag_changed.emit(seat, bag, ids, counts, body.inventory.capacity_of(bag))
+		levels.append(stack.level)
+	body.events.bag_changed.emit(seat, bag, ids, counts, body.inventory.capacity_of(bag), levels)
 
 
 ## `owned_staff_changed` for this seat: staff `number` of the shown body as it is now.
@@ -674,8 +677,8 @@ func _menu_refusal(key: int) -> String:
 	return ""
 
 
-## A builder asked to put `card_id` into `slot` of staff number `number` (`&""` empties it).
-func _on_staff_change_requested(player: int, number: int, slot: int, card_id: StringName, body: int) -> void:
+## A builder asked to put `card_id` at `level` into `slot` of staff number `number` (`&""` empties it).
+func _on_staff_change_requested(player: int, number: int, slot: int, card_id: StringName, body: int, level: int) -> void:
 	if player != seat:
 		return
 	var why: String = _menu_refusal(body)
@@ -683,12 +686,13 @@ func _on_staff_change_requested(player: int, number: int, slot: int, card_id: St
 		_refuse(why)
 		return
 	var inventory: Inventory = _builder_inventory()
-	_answer(inventory.set_card(number, slot, card_id) if inventory != null else Inventory.Refusal.NO_STAFF)
+	_answer(inventory.set_card(number, slot, card_id, level) if inventory != null else Inventory.Refusal.NO_STAFF)
 
 
-## A builder asked to set every slot of staff number `number` at once (`cards` by slot; fewer than
-## the staff's slots empties the rest). Refused, and nothing changes, as `Inventory.set_cards` says.
-func _on_staff_cards_requested(player: int, number: int, cards: Array[StringName], body: int) -> void:
+## A builder asked to set every slot of staff number `number` at once (`cards` by slot, at `levels`;
+## fewer than the staff's slots empties the rest). Refused, and nothing changes, as
+## `Inventory.set_cards` says.
+func _on_staff_cards_requested(player: int, number: int, cards: Array[StringName], body: int, levels: PackedInt32Array) -> void:
 	if player != seat:
 		return
 	var why: String = _menu_refusal(body)
@@ -696,7 +700,7 @@ func _on_staff_cards_requested(player: int, number: int, cards: Array[StringName
 		_refuse(why)
 		return
 	var inventory: Inventory = _builder_inventory()
-	_answer(inventory.set_cards(number, cards) if inventory != null else Inventory.Refusal.NO_STAFF)
+	_answer(inventory.set_cards(number, cards, levels) if inventory != null else Inventory.Refusal.NO_STAFF)
 
 
 ## A refusal's words to the seat (`build_refused`); nothing for a change that was made.
@@ -720,7 +724,7 @@ func _on_staff_hand_requested(player: int, number: int, hand: int, body: int) ->
 
 ## The inventory menu asked to drop staff number `number`, or with -1 one copy of `id` from `bag`
 ## (items I7): `Inventory.drop_staff` or `drop`, refused as they say.
-func _on_bag_drop_requested(player: int, bag: StringName, id: StringName, number: int, body: int) -> void:
+func _on_bag_drop_requested(player: int, bag: StringName, id: StringName, number: int, body: int, level: int) -> void:
 	if player != seat:
 		return
 	var why: String = _menu_refusal(body)
@@ -730,7 +734,7 @@ func _on_bag_drop_requested(player: int, bag: StringName, id: StringName, number
 	var inventory: Inventory = _builder_inventory()
 	var refusal: Inventory.Refusal = Inventory.Refusal.NO_ITEM
 	if inventory != null:
-		refusal = inventory.drop_staff(number) if number != Inventory.NO_STAFF else inventory.drop(bag, id)
+		refusal = inventory.drop_staff(number) if number != Inventory.NO_STAFF else inventory.drop(bag, id, level)
 	_answer_inventory(refusal)
 
 

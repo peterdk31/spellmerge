@@ -103,6 +103,9 @@ static func _choose(offer: RewardOffer, table: RewardTable, sim: Sim, seat: int,
 				continue
 		if not offer.offers(entry.kind, id, entry.count):
 			offer.add(entry.kind, id, entry.count)
+			if entry.kind == ItemKinds.CARD and entry.level > CardLevels.FIRST:
+				# A card of a higher level (run loop RL6a) is given as its stack, its level on it.
+				offer.set_stack(offer.size() - 1, ItemStack.card(id, entry.count, entry.level))
 			lines.append(entry)
 			return true
 	return false

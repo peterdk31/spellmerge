@@ -184,7 +184,12 @@ static func _take_card(brain: AIBrain, item: int, id: StringName, where: int) ->
 		return
 	var inventory: Inventory = brain.actor.inventory
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
-	var had: int = inventory.count_of(bag, id)
+	var had := PackedInt32Array()
+	for level in range(CardLevels.FIRST, CardLevels.TOP + 1):
+		had.append(inventory.count_of(bag, id, level))
 	brain.take_item(item)
-	if inventory.count_of(bag, id) > had:
-		inventory.set_card(floori(float(where) / float(SLOTS)), where % SLOTS, id)
+	# Into the slot at the level it came at (run loop RL6a: a card of a higher level stays one).
+	for level in range(CardLevels.FIRST, CardLevels.TOP + 1):
+		if inventory.count_of(bag, id, level) > had[level - CardLevels.FIRST]:
+			inventory.set_card(floori(float(where) / float(SLOTS)), where % SLOTS, id, level)
+			return

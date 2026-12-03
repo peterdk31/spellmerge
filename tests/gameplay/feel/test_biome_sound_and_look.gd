@@ -500,8 +500,8 @@ func test_the_void_and_its_motes_reach_a_pieces_slab_inside_its_rectangle() -> v
 	var grid: RoomGrid = _grid()
 	var room: Rect2 = grid.place_rect(0)
 	var corner: Vector2 = room.position + Vector2(4.0, 4.0)
-	check(edges.count(0) > 0 and edges.shows(corner, 0, grid), "the nave's corner lies off its slab (%d edge walls)" % edges.count(0))
-	check(not edges.shows(_wizard(0).global_position, 0, grid), "its floor does not")
+	check(edges.count(0) > 0 and edges.shows(corner, 0, grid.view), "the nave's corner lies off its slab (%d edge walls)" % edges.count(0))
+	check(not edges.shows(_wizard(0).global_position, 0, grid.view), "its floor does not")
 	# Every wall cell and mouth of the nave: a wall standing on its floor (its sarcophagus) and a
 	# mouth are never the void.
 	var standing: int = 0
@@ -511,7 +511,7 @@ func test_the_void_and_its_motes_reach_a_pieces_slab_inside_its_rectangle() -> v
 		for x in range(4, int(room.size.x), int(RoomGrid.WALL_CELL)):
 			var at: Vector2 = room.position + Vector2(x, y)
 			var cell: int = grid.cell_at(at)
-			var shown: bool = edges.shows(at, 0, grid)
+			var shown: bool = edges.shows(at, 0, grid.view)
 			mouths += int((cell & RoomGrid.MOUTH_CELL) != 0)
 			standing += int((cell & RoomGrid.ROOM_CELL) != 0 and not shown)
 			wrong += int(shown and ((cell & RoomGrid.ROOM_CELL) == 0 or (cell & RoomGrid.MOUTH_CELL) != 0))
@@ -521,7 +521,7 @@ func test_the_void_and_its_motes_reach_a_pieces_slab_inside_its_rectangle() -> v
 	for place in range(map.room_templates.size(), grid.places()):
 		var bridge: Rect2 = grid.place_rect(place)
 		bridges += 1
-		check(edges.shows(bridge.position + Vector2(4.0, 4.0), place, grid) and not edges.shows(bridge.get_center(), place, grid), "bridge %d: its corner is the void, its walkway is not" % place)
+		check(edges.shows(bridge.position + Vector2(4.0, 4.0), place, grid.view) and not edges.shows(bridge.get_center(), place, grid.view), "bridge %d: its corner is the void, its walkway is not" % place)
 	check(bridges > 0, "the map's bridges are laid (%d)" % bridges)
 	check(AirMotesScript.is_void(corner, grid, [], edges) and not AirMotesScript.is_void(corner, grid, []), "the air asks the edges")
 	# The void's motes leave from the strip off the slab, none from the floor beside it.

@@ -27,7 +27,8 @@ extends "res://tests/support/suite.gd"
 ##
 ## What may stay of each kind is a named allowance (ALLOWED: its category, file, function and exact
 ## count; tests/support/view_reads.gd, "The rule"): a moment, a set-up read of a room's walls, the
-## grid's places (fixed content), and one frame's read of the walls that could not be moved.
+## grid's places (fixed content). (The one frame's read of the walls that could not be moved, the
+## void's edge, reads the void's own grid through the grid's view since T4-11i.)
 ## Anything else is a plain frame read and fails with its file, its line and the view to ask.
 ##
 ## A view also writes a node's own drawn properties, which are no member of a simulation script
@@ -102,16 +103,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			# The floor marks' walls, once a room (`wall_image`).
 			"res://gameplay/feel/spectacle.gd": {"_fit_marks": 1},
 		},
-		ViewReads.OTHER: {
-			# Where the void's edge shows, asked for each mote the void gives off, every frame
-			# (`cell_at`: is there a room wall here that is no mouth). The answer changes only when
-			# a room or a piece is laid or a lip cut (ROOM_CELL off a mouth, MOUTH_CELL: a door
-			# shutting writes mouth cells only), but it is read from
-			# the wall grid's byte, whose low bits the solid shots' counts write each tick. It
-			# needs the walls' marks apart from the counts (a grid only a laying writes), which is
-			# a copy of the walls, not built here (perf plan T4-10g, list (d)).
-			"res://gameplay/feel/void_edges.gd": {"shows": 1},
-		},
+		# (Where the void's edge shows, which void_edges.gd asked of the wall grid every frame, is
+		# asked of the grid's view now: `RoomGridView.is_void_wall`, the void's own grid, which only
+		# a laying writes; perf plan T4-11i.)
 	},
 	# The places: how many, their rectangles, the place of a point and the squares (PLACES). Laid as
 	# a biome is built and fixed in a fight; `whole_places` is worked out at the tick's end

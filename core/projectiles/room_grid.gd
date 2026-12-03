@@ -68,6 +68,8 @@ const SOLID_MOST: int = 63
 ## which tests/core/test_room_grid_view.gd holds by the bytes laid.
 const ROOM_EIGHT: int = ROOM_CELL * 0x0101010101010101
 const MOUTH_EIGHT: int = MOUTH_CELL * 0x0101010101010101
+## A 1 in each of eight cells of the void's grid (`_void_cells`, `_change_marks`).
+const VOID_EIGHT: int = 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
 const PAST_MOUTHS: int = 255 & ~MOUTH_CELL
 
@@ -85,7 +87,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -111,6 +113,13 @@ var _has_mouths: bool = false
 ## (`shut_mouth`, a wall laid over a mouth, `cut`, `clear_walls`): the small live set the views'
 ## copy takes in place of the wall grid (`RoomGridView`). Read by no step.
 var _shut_cells: Dictionary[int, bool] = {}
+## By wall cell, 1 where it is a room's wall that is no mouth (its marks are ROOM_CELL alone): the
+## void's own grid (perf plan T4-11i), which the frame reads every frame (`RoomGridView.is_void_wall`,
+## where a laid piece shows the void: gameplay/feel/void_edges.gd). Kept by the one writer of the
+## marks (`_change_marks`, `_drop_marks`), so only a laying writes it: a door (`shut_mouth`) changes
+## mouth cells alone, which it never holds, and the solid shots' counts are not in it. A byte a cell
+## beside the wall grid, never copied.
+var _void_cells: PackedByteArray = PackedByteArray()
 ## What the views read of the live answers (perf plan T4-10f, core/projectiles/room_grid_view.gd):
 ## the grid's own arrays attached (today), a copy filled at each tick's end detached (`hand_view`).
 var view: RoomGridView = null
@@ -266,7 +275,7 @@ func has_walls() -> bool:
 ## marks `take` (ROOM_CELL, MOUTH_CELL, both or neither each); the solid shots' count in a cell's low
 ## bits stays. THE ONLY WRITER of a cell's marks, with `_drop_marks` for all of them at once: it
 ## keeps the shut mouths' cells (`_shut_cells`: both marks) with them, which the views' copy answers
-## from (`RoomGridView`). A new layer's writer calls it and cannot miss that rule
+## from (`RoomGridView`), and the void's grid (`_void_cells`: the room's mark alone). A new layer's writer calls it and cannot miss that rule
 ## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
 ## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
 ## never change a mark. A run and not a cell, so a room's walls cost no call a cell; and a wall's
@@ -285,11 +294,15 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 		var last: int = end - 8
 		while cell <= last:
 			var eight: int = _wall_cells.decode_s64(cell)
-			if (eight & MOUTH_EIGHT) != 0:
+			var mouths: int = eight & MOUTH_EIGHT
+			if mouths != 0:
 				# The mouths among these eight first, a cell at a time (each becomes a shut
 				# mouth, kept below); the write after gives all eight the room's mark.
 				_change_marks(cell, 8, ROOM_CELL, 0, MOUTH_CELL)
 			_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)
+			# The void's: each of the eight that is no mouth is a room's wall now (a mouth's bit 6
+			# shifted to its byte's bit 0; MOUTH_EIGHT leaves the sign bit alone).
+			_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))
 			cell += 8
 	while cell < end:
 		var was: int = _wall_cells[cell]
@@ -301,6 +314,10 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 					_shut_cells[cell] = true
 				elif (was & both) == both:
 					_shut_cells.erase(cell)
+				# The void's, written only where its answer changes (a door's mouth cells never).
+				var walled: int = 1 if (now & both) == ROOM_CELL else 0
+				if walled != _void_cells[cell]:
+					_void_cells[cell] = walled
 		cell += 1
 
 
@@ -310,7 +327,9 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 func _drop_marks(cells: int = -1) -> void:
 	if cells >= 0:
 		_wall_cells.resize(cells)
+		_void_cells.resize(cells)
 	_wall_cells.fill(0)
+	_void_cells.fill(0)
 	_shut_cells.clear()
 
 
@@ -493,6 +512,15 @@ func is_shut_mouth(point: Vector2) -> bool:
 ## True while a mouth lies in the grid (`add_mouth`).
 func has_mouths() -> bool:
 	return _has_mouths
+
+
+## True when the cell at `point` is a room's wall that is no mouth (the void's grid, `_void_cells`:
+## written by layings alone; outside the grid: no). The frame asks it through `view`
+## (`RoomGridView.is_void_wall`).
+func is_void_wall(point: Vector2) -> bool:
+	var x: int = floori((point.x - _bounds.position.x) / WALL_CELL)
+	var y: int = floori((point.y - _bounds.position.y) / WALL_CELL)
+	return x >= 0 and x < _wall_w and y >= 0 and y < _wall_h and _void_cells[y * _wall_w + x] != 0
 
 
 ## True when the cell at `point` is a mouth (`add_mouth`; outside the grid: no).

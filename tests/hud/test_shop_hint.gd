@@ -177,3 +177,16 @@ func test_x_at_an_altar_steps_a_to_a_reroll_and_a_sale() -> void:
 	_bus.shelf_near_changed.emit(0, 6, Vector2(40, 40), {"kind": &"altar", "id": &"", "count": 1, "name": "Carrier altar", "icon": null, "altar": 6, "altar_title": "Carrier altar", "more": []})
 	_hud.step_hints(0.016)
 	check(bool(hint.call("is_note")) and String(hint.call("title")) == "Carrier altar", "nothing to do there: the altar's name alone")
+
+
+## The review's: with a ground item shown over an altar, X steps nothing (A takes the ground item).
+func test_x_steps_nothing_while_a_ground_item_is_shown() -> void:
+	var more: Array[Dictionary] = [{"what": &"sell", "id": &"fire", "name": "Fire", "icon": null, "coins": 2}]
+	_bus.shelf_near_changed.emit(0, 7, Vector2(40, 40), {"kind": &"card", "id": &"bolt", "count": 1, "name": "Bolt", "icon": null, "price": 8, "altar": 6, "altar_title": "Carrier altar", "more": more})
+	_bus.item_near_changed.emit(0, 9, Vector2(60, 40), {"kind": &"card", "id": &"fire", "name": "Fire"})
+	_hud.step_hints(0.016)
+	check(not bool(_hud.get_item_hints().call("cycle", 0)), "X steps nothing")
+	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
+	_hud.step_hints(0.016)
+	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "the altar's first action still")

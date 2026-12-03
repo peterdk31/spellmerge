@@ -155,7 +155,7 @@ const ALTAR_REROLL_NAME: String = "Reroll altar"
 const ELEMENT_ALTAR: String = "%s altar"
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_taker_at", &"_takers"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_taker_at", &"_takers", &"_cards_found"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -225,6 +225,8 @@ var _said_rewards: Dictionary = {}
 ## By seat: what it might do at the altar in reach as last said (`_more_key`), so a change of what it
 ## may sell or reroll there is said again. Not state: what was said here.
 var _said_more: Array[Array] = [[], [], [], []]
+## The cards a reward may give (`_cards`), gathered once from the registry. Not state: content.
+var _cards_found: RewardCards = null
 ## Scratch: each seat's standing body's place this tick, a bit a seat with one (`_find_takers`).
 var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
@@ -675,18 +677,22 @@ func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
 	if level != 1 or price < 0:
 		_refuse_sale(player, Altars.REFUSED_NO_CARD)
 		return
-	if body.inventory.count_of(bag, card) <= 0:
-		var slot: Vector2i = _staff_slot_of(body, card)
-		if slot.x < 0:
-			_refuse_sale(player, Altars.REFUSED_NO_CARD)
-			return
-		if not body.inventory.has_room(ItemStack.card(card)) or body.inventory.set_card(slot.x, slot.y, &"") != Inventory.Refusal.NONE:
-			_refuse_sale(player, Altars.REFUSED_NO_ROOM)
-			return
-	if not body.inventory.take(bag, card, 1):
+	# Everything checked before anything changes: the coins must fit, and a card on a staff only comes
+	# out through the bag (`Inventory.set_card` gives it back there), so the bag must have room for it.
+	var coins: ItemStack = ItemStack.of(ItemKinds.COIN, CoinBase.ID, price)
+	var in_bag: bool = body.inventory.count_of(bag, card) > 0
+	var slot: Vector2i = Vector2i(-1, -1) if in_bag else _staff_slot_of(body, card)
+	if not in_bag and slot.x < 0:
 		_refuse_sale(player, Altars.REFUSED_NO_CARD)
 		return
-	body.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, price))
+	if not body.inventory.has_room(coins) or (not in_bag and not body.inventory.has_room(ItemStack.card(card))):
+		_refuse_sale(player, Altars.REFUSED_NO_ROOM)
+		return
+	if not in_bag and body.inventory.set_card(slot.x, slot.y, &"") != Inventory.Refusal.NONE:
+		_refuse_sale(player, Altars.REFUSED_NO_CARD)
+		return
+	body.inventory.take(bag, card, 1)
+	body.inventory.add(coins)
 	if events != null:
 		events.card_sold.emit(player, card, price)
 
@@ -1019,7 +1025,10 @@ func _relics_of(seat: int) -> Array[Resource]:
 func _cards() -> RewardCards:
 	if registry == null:
 		return RewardCards.new()
-	return RewardCards.gather(registry.get_all(ItemKinds.content_of(ItemKinds.CARD)[0]))
+	if _cards_found == null:
+		# Content never changes in a run: gathered once (an altar's hint asks every tick).
+		_cards_found = RewardCards.gather(registry.get_all(ItemKinds.content_of(ItemKinds.CARD)[0]))
+	return _cards_found
 
 
 ## The first seat (in order) whose driven wizard, standing, reaches `at` with its feet (as

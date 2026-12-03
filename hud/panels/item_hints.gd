@@ -51,8 +51,11 @@ var _ground_view: Array[Dictionary] = [{}, {}, {}, {}]
 var _shelf: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _shelf_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _shelf_view: Array[Dictionary] = [{}, {}, {}, {}]
-## By player: which of the altar's actions A does now (`_options`' index; 0 the first).
+## By player: which of the altar's actions A does now (`_options`' index; 0 the first), and that
+## action's `what` and `id`, so the choice stays on it as the list changes (a sale, another spot of the
+## same altar); a choice no longer there goes to the one now in its place.
 var _choice: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _choice_key: Array[String] = ["", "", "", ""]
 ## By player: its own reward item in reach (its offer, -1: none) and where it lies.
 var _reward: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _reward_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -117,12 +120,13 @@ func shelf_action(player: int) -> Dictionary:
 ## X at an altar: A's next action there (back to the first after the last); false, nothing done, with
 ## fewer than two or no altar shown.
 func cycle(player: int) -> bool:
-	if shelf_of(player) < 0:
+	if shelf_of(player) < 0 or _ground[player] >= 0:
 		return false
 	var options: Array[Dictionary] = _options(player)
 	if options.size() < 2:
 		return false
 	_choice[player] = (_choice[player] + 1) % options.size()
+	_choice_key[player] = _key_of(options[_choice[player]])
 	_show(player)
 	return true
 
@@ -194,12 +198,14 @@ func _on_item_near_changed(player: int, item: int, at: Vector2, view: Dictionary
 func _on_shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
-	var was: int = _shelf[player]
+	var was: int = int(_shelf_view[player].get("altar", -1)) if _shelf[player] >= 0 else -1
 	_shelf[player] = item if not view.is_empty() else -1
 	_shelf_at[player] = at
 	_shelf_view[player] = view
-	if _shelf[player] != was:
+	if _shelf[player] < 0 or int(view.get("altar", -1)) != was or was < 0:
+		# Another altar (or none): its first action.
 		_choice[player] = 0
+		_choice_key[player] = ""
 	if _ground[player] < 0:
 		# A ground item shown stays as it is (its refused shake too).
 		_show(player)
@@ -256,6 +262,9 @@ func _show_shelf(player: int) -> void:
 		_hints[player].show_note(player, String(view.get("name", "")))
 		return
 	var at: int = clampi(_choice[player], 0, options.size() - 1)
+	for index in options.size():
+		if _choice_key[player] != "" and _key_of(options[index]) == _choice_key[player]:
+			at = index
 	_choice[player] = at
 	var shown: Dictionary = _option_view(view, options[at])
 	var next: String = ""
@@ -289,6 +298,11 @@ static func _option_view(view: Dictionary, option: Dictionary) -> Dictionary:
 	if what == REROLL_ACTION:
 		return {"verb": REROLL_VERB, "name": String(view.get("altar_title", "")), "line": REROLLS_LEFT % int(option.get("count", 0))}
 	return {"verb": SELL_VERB, "name": "%s +%d" % [String(option.get("name", "")), int(option.get("coins", 0))], "line": SELL_LINE}
+
+
+## What names `option` whatever its place in the list: its `what` and `id`.
+static func _key_of(option: Dictionary) -> String:
+	return "%s|%s" % [option.get("what", &""), option.get("id", &"")]
 
 
 ## The short words of `option` beside the X glyph ("Sell Spark +2").

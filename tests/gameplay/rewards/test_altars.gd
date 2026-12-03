@@ -348,3 +348,30 @@ static func _rows(shelf: Array[Dictionary]) -> Array:
 	for item: Dictionary in shelf:
 		out.append([item["altar"], (item["choice"] as Dictionary)["kind"], (item["choice"] as Dictionary)["id"], item["price"]])
 	return out
+
+
+## The review's: a sale whose coins do not fit is refused before the card goes (nothing changed), and
+## a refused altar reroll leaves the roll count as it was.
+func test_a_refused_sale_or_reroll_changes_nothing() -> void:
+	var one: Actor = _world.wizard(0, Vector2(SHOP_SPOTS[0]))
+	_fund(0, 0)
+	_open_shop(2)
+	_empty_cards(one)
+	one.inventory.add(ItemStack.card(&"bolt"))
+	var number: int = one.inventory.numbers()[0]
+	one.inventory.add(ItemStack.card(&"leap"))
+	one.inventory.set_card(number, 0, &"leap")
+	one.inventory.set_capacity(BAG, one.inventory.copies(BAG))
+	_tick()
+	_world.bus.card_sell_requested.emit(0, &"bolt", 1)
+	_world.bus.card_sell_requested.emit(0, &"leap", 1)
+	_tick()
+	check_equal(_sell_refused, [[0, Altars.REFUSED_NO_ROOM], [0, Altars.REFUSED_NO_ROOM]], "no room for the coins: refused")
+	check_equal(one.inventory.count_of(CARDS, &"bolt"), 1, "the card kept")
+	check(one.inventory.cards_of(number).has(&"leap"), "the staff's card kept in its slot")
+	check(_sold.is_empty(), "nothing sold")
+	var rolls: int = _rewards.altars._rolls
+	_world.bus.altar_reroll_requested.emit(0, int(_altar("Carrier altar")["number"]))
+	_tick()
+	check_equal(_reroll_refused, [[0, Altars.REFUSED_NO_REROLL]], "no reward reroll: refused")
+	check_equal(_rewards.altars._rolls, rolls, "and no roll counted")

@@ -13,7 +13,8 @@ extends RefCounted
 ##   from its own lines (purpose SHOP_PURPOSE, keyed by the room, counted by `_rolls`), a card by the
 ##   build lean (`LootLean`'s weights, handed in). An element altar's element is rolled first
 ##   (ELEMENT_PURPOSE, keyed by the room, counted by `_element_rolls`), leaning toward the party's
-##   elements; its first spot is that element's card, the rest other elements. A table with no altars
+##   elements; as it opens its first spot is that element's card, the rest other elements (a reroll
+##   brings other elements; the altar keeps its element's name). A table with no altars
 ##   is one altar of any line on every spot, as the shelf was before.
 ## - **Prices** (`price_of`): a card's by its complexity (`card_price`), anything else its line's
 ##   `price`; times the buyer's `price_scale`, 1 at least. Later steps add staffs', levels' and relics'.
@@ -173,7 +174,9 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 ## its lines (FILL_PURPOSE). False, and nothing changes, when the roll finds nothing.
 func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> bool:
 	var done: bool = _restock(at, table, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE)
-	_rolls += 1
+	if done:
+		# A refused reroll changes nothing, the count of rolls neither.
+		_rolls += 1
 	return done
 
 
@@ -421,7 +424,9 @@ func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardC
 		item_ids.append(id)
 		item_counts.append(stock.counts[given])
 		var card: int = cards.ids.find(id) if kind == ItemKinds.CARD else -1
-		item_prices.append(card_price(cards.complexities[card]) if card >= 0 else lines[given].price)
+		# `RewardRoll` gives one line an item, in order (each item's line by the same index).
+		assert(given < lines.size(), "Altars: an item with no line")
+		item_prices.append(card_price(cards.complexities[card]) if card >= 0 else (lines[given].price if given < lines.size() else 1))
 		item_altars.append(number)
 		given += 1
 

@@ -880,14 +880,14 @@ signal card_sell_requested(player: int, card: StringName, level: int)
 ## tick's start, the first seat in a tick (`altar_rerolled`), else `altar_reroll_refused`.
 signal altar_reroll_requested(player: int, altar: int)
 ## Sender: rewards. Altar `altar` was stocked anew by a reward reroll (its items said by
-## `shelf_changed`). Heard by hud and feel (later: its look).
+## `shelf_changed`). Heard by nobody yet (tests; later Feel's look and sound).
 signal altar_rerolled(altar: int)
 ## Sender: rewards. `player`'s altar reroll was refused, nothing spent: `reason` one of the names in
 ## gameplay/rewards/altars.gd (`reach`, `no_reroll`, `taken`: another seat rerolled it this tick,
 ## `nothing`). Heard by hud (the hint's red shake).
 signal altar_reroll_refused(player: int, reason: StringName)
 ## Sender: rewards. `player` sold one copy of card `card` for `coins`, into the coin stack of the body
-## it drives (the run's tally counts them as coins from sales). Heard by hud and feel.
+## it drives. Heard by nobody yet (tests; the run's tally, RL9, will count them as coins from sales).
 signal card_sold(player: int, card: StringName, coins: int)
 ## Sender: rewards. `player`'s sale was refused, nothing changed: `reason` one of the names in
 ## gameplay/rewards/altars.gd (`reach`, `no_card`, `no_room`). Heard by hud (the hint's red shake).

@@ -108,6 +108,12 @@ var waited: bool = false
 ## With `waited`: the engine's checks of a node's calls kept on for the tick's thread
 ## (`Tick.waited_checked`: what a step calls of the main thread's is refused, so the game parts).
 var waited_checked: bool = false
+## The runs played (`play`) and recorded (`record`) in the Tick's threaded mode (perf plan T4-11j: each tick's steps on the
+## tick's own thread while the main thread draws the frame): set on the game's Tick each time the
+## game is made fresh (`Tick.go_threaded`). Its ticks are hashed at their close (`Tick.ticked`, the
+## main thread, the steps parked), never at a physics step's start, when the next tick's steps may
+## already run.
+var threaded: bool = false
 ## Called each time the game was made fresh (`fresh`), its autoloads new nodes; invalid for none.
 var at_fresh: Callable = Callable()
 ## Called after each tick `record` plays, with the tick's index (0 the first) and the bus, before
@@ -241,8 +247,14 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 	# At the start of a physics step, before the tick: the run starts and its first tick is this step's.
 	var replay: Replay = _frames.call("record", start, 0, run_seed)
 	var events: EventBus = EventBus.of(_root)
+	var tick := _root.get_node("Tick") as TickScript
 	for i in ticks:
 		await _tree.physics_frame
+		# Threaded, the last tick's steps ran beside the frame just drawn: waited for and closed here,
+		# at the physics step's start, as the Tick itself would next, so the script and the hash meet
+		# the game between ticks, as on one thread.
+		if threaded:
+			tick.settle()
 		_capture(into)
 		if i == snapshot_at:
 			snapshot = Snapshot.take(areas(), _root)
@@ -301,12 +313,23 @@ func play(replay: Replay, bots: int, into: Desync) -> void:
 	await _tree.physics_frame
 	if not bool(_frames.call("play", replay)):
 		problems.append("%s: the replay did not play" % replay.start)
+	var tick := _root.get_node("Tick") as TickScript
+	# Threaded, each tick is hashed as it closes (see `threaded`): the replay's first is this step's.
 	var paused_run: bool = has_command(replay, &"pause_requested")
+	var at_close: Callable = _at_close.bind(into, replay.start + " played", paused_run)
+	if threaded:
+		tick.ticked.connect(at_close)
 	for i in replay.tick_count():
 		await _tree.physics_frame
+		if threaded:
+			continue
 		_capture(into)
 		if paused_run:
 			_check_stopped(replay.start + " played", i)
+	if threaded:
+		# The last tick's steps ran beside the last frame: closed (and hashed) now.
+		tick.settle()
+		tick.ticked.disconnect(at_close)
 	# Played out: it ends as the next step starts (its last tick stepped with its own seats).
 	if int(_frames.call("play_tick")) != replay.tick_count():
 		problems.append("%s: the replay did not run out after its last tick" % replay.start)
@@ -469,6 +492,8 @@ func _item_lying_at(at: Vector2) -> int:
 ## Whatever runs stops, and the game starts afresh (with `fresh_game`; else it goes on in the same
 ## game, idle).
 func fresh() -> void:
+	# What follows reads and ends the game: between ticks (a threaded game's steps waited for and closed).
+	(_root.get_node("Tick") as TickScript).settle()
 	_frames.call("stop_recording")
 	_frames.call("stop_playing")
 	_flow.call("stop_run")
@@ -482,9 +507,20 @@ func fresh() -> void:
 	_find()
 	(_root.get_node("Tick") as TickScript).waited = waited
 	(_root.get_node("Tick") as TickScript).waited_checked = waited_checked
+	if threaded:
+		(_root.get_node("Tick") as TickScript).go_threaded()
 	if at_fresh.is_valid():
 		at_fresh.call()
 	await _tree.physics_frame
+
+
+## A threaded play's tick closed (`play`): hashed, and, in a run the pause menu stops, checked
+## stopped or not as one thread checks it, by the tick's index.
+func _at_close(into: Desync, run: String, paused_run: bool) -> void:
+	var i: int = into.hashes.size()
+	_capture(into)
+	if paused_run:
+		_check_stopped(run, i)
 
 
 ## The game's areas by name, as the Tick names them (`state_areas`): the run's time and chance,

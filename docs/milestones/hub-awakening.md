@@ -389,6 +389,7 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 - **The rings' times are the cards'**, not the plan's numbers: no card sets a ring's life to 0.5 or 0.8 s, so rings 1 and 2 last a plain pulse's 0.4 s (about 96 and 275 units) and rings 3 and 4 Slow's 1.2 s (about 560); each cooldown still outlasts its ring. The reaches are `spell_scale` 2 and Faster, Bigger and Slow (content/props/README.md, "The Runekeeper").
 - **A hit's stop holds it a step:** a real hit on it stops its body for `HitStop.SECONDS` (0.04 s), its timers too, so a hit in a cooldown can stretch it by a step; the rings' touches stop nothing.
 - **Mend is no hit** (it heals), so "any hit" is plain and the seven elements that strike.
+- **Answered (2026-12-03):** the owner keeps the ember on the crook and the cyan runes down the shaft, and finds the art good; the orchestrator accepted the power-0 touch rule (gameplay/combat/README.md's contract), the rings' times and reaches as built, and the hit stop's stretch of a step.
 
 ## Fit with the design
 

@@ -11,8 +11,8 @@ extends RefCounted
 ##   each level above 1 (card levels, RL6a), at most fabled. A card's fields are Spells' to read
 ##   (`Spells.component_tier`), so this script is handed numbers, never the card.
 ## - **a staff** (a stack's: `of`): rolled or premade, from how good its numbers are
-##   (`StaffRoll.tier_of`: its value against `StaffRoll.TIER_AT`), or a premade staff's own
-##   `StaffBase.rarity` when set (the dev staff: common); one tier up with a sigil on it.
+##   (`StaffRoll.tier_of`: its value against `StaffRoll.TIER_AT`; the dev staff's builds fabled), one
+##   tier up with a sigil on it.
 ## - **a sigil:** its own `SigilBase.tier`; **a relic:** its own `RelicBase.tier`.
 ##
 ## Static only; it keeps nothing.
@@ -53,12 +53,10 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 	if stack == null:
 		return COMMON
 	if stack.kind == ItemKinds.STAFF and stack.staff != null:
-		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it; a
-		# premade staff's own `rarity` when it sets one (the dev staff's: common).
-		var with_sigil: int = 0 if stack.sigils.is_empty() else 1
-		if stack.rolled == null and stack.staff.rarity != UNSET:
-			return stepped(clamp_tier(stack.staff.rarity), with_sigil)
-		return StaffRoll.tier_of(stack.numbers(), with_sigil == 1)
+		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it: the
+		# hub rack's dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
+		# common drops").
+		return StaffRoll.tier_of(stack.numbers(), not stack.sigils.is_empty())
 	return of_item(stack.kind, stack.id, registry, spells)
 
 

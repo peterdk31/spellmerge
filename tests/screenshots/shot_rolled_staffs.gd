@@ -1,5 +1,6 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of rolled staffs (docs/milestones/run-loop.md, RL5a), in the hub: a rolled staff of each
+## Screenshots of rolled staffs (docs/milestones/run-loop.md, RL5a), in the hub: the hub's rack as its
+## staffs rate (rolled_rack: the dev-staff builds fabled); a rolled staff of each
 ## rarity tier lying on the floor in a row, laid by Items as any dropped staff is, each with its tier's
 ## look and its rolled name (rolled_staffs, then a crop of each: rolled_common ... rolled_fabled); then
 ## one of them on P1's RT with the radial builder open on it, the slot marker on an empty slot, so the
@@ -27,7 +28,10 @@ func take() -> void:
 	if not await wait_for(func() -> bool: return flow.call("get_wizard", 0) != null):
 		fail("the hub did not start")
 		return
-	await settle(10)
+	await settle(90)
+	# The hub's rack as it lies: the normal builds uncommon by their staff's numbers, the dev-staff
+	# builds fabled (the owner, 2026-12-03).
+	await shot("rolled_rack")
 	var wizard: Actor = flow.call("get_wizard", 0)
 	var feet: Vector2 = wizard.global_position
 	var staffs: Array[ItemStack] = []

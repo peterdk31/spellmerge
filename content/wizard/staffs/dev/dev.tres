@@ -13,6 +13,5 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 1000000.0
 mana_regen = 1000000.0
-rarity = 0
 head = ExtResource("2_head")
 tip = 18.0

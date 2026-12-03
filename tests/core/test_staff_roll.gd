@@ -167,18 +167,15 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 	var dev: StaffBase = registry.get_resource(&"wizard", &"dev") as StaffBase
 	var curl: StaffBase = registry.get_resource(&"wizard", &"curl") as StaffBase
 	check_equal(StaffRoll.value(StaffNumbers.of_base(dev)), 1.0, "the dev staff is the best on every number")
-	check_equal(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")), LootTier.COMMON, "but its own rarity says common: the hub's rack is not a find")
+	check_equal(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")), LootTier.FABLED, "the hub rack's dev-staff builds are fabled (the owner, 2026-12-03)")
 	var premade: StaffBase = curl.duplicate() as StaffBase
 	premade.cooldown = 0.05
 	premade.slots = 12
 	premade.max_mana = 300.0
 	premade.mana_regen = 40.0
 	premade.spread = 0.0
-	check_equal(LootTier.of(ItemStack.of_staff(premade), registry, root.get_node("Spells")), LootTier.FABLED, "a premade staff with no rarity of its own has a tier by its numbers")
-	premade.rarity = LootTier.RARE
-	var lifted := ItemStack.of_staff(premade)
-	lifted.sigils.append(&"cast_when_hurt")
-	check_equal(LootTier.of(lifted, registry, root.get_node("Spells")), LootTier.VERY_RARE, "its own rarity, a sigil one up")
+	check_equal(LootTier.of(ItemStack.of_staff(premade), registry, root.get_node("Spells")), LootTier.FABLED, "a premade staff has a tier by its numbers")
+	check_equal(LootTier.of(ItemStack.of_staff(curl), registry, root.get_node("Spells")), LootTier.UNCOMMON, "a starter staff is uncommon")
 	var worst := StaffNumbers.new()
 	worst.slots = 1
 	worst.max_mana = 10.0

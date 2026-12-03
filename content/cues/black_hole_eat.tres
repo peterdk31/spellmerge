@@ -7,3 +7,4 @@ script = ExtResource("1_base")
 id = &"black_hole_eat"
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"glimmer", "count": 3, "radius": 8.0, "spread": 360.0, "life": 0.25}])
 sound = &"black_hole_eat"
+every = 0.15

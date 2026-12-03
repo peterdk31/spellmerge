@@ -227,6 +227,27 @@ func test_a_bolt_into_it_is_eaten_with_no_end_point_and_feeds_it() -> void:
 	check(_arena.projectiles.well_position(_holes().hole_well(0)).is_equal_approx(_at(hole_slot)), "where the hole is")
 
 
+func test_eating_plays_its_cue_once_a_step_a_hole() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["black_hole"])
+	var steps: Array = []
+	var manager := _arena.projectiles
+	_arena.bus.cue_shown.connect(func(_c: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void:
+		if cue == &"black_hole_eat":
+			steps.append(manager.step_count()))
+	_arena.install_cards(0, 1, ["split", "bolt"])
+	check(_arena.cast(0, 1), "a split bolt into it")
+	_arena.run(0.6)
+	check(_holes().hole_fed(0) > 0.0, "it ate")
+	check(not steps.is_empty(), "its eat cue played")
+	var seen: Dictionary = {}
+	var twice: bool = false
+	for step in steps:
+		twice = twice or seen.has(step)
+		seen[step] = true
+	check(not twice, "never twice in one step")
+
+
 func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:
 	_arena = ArenaScript.new(root)
 	var hole_slot: int = _open_fully(["black_hole"])

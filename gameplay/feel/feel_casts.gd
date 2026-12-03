@@ -130,8 +130,11 @@ func _play_held(part: Variant, cue: CueContextScript) -> void:
 	elif feel._cue_move != 0:
 		until = HeldSoundsScript.Until.CARRIER
 		key = feel._cue_move
+	if bool(held.get("with_carrier", false)) and cue.tag != 0:
+		until = HeldSoundsScript.Until.CARRIER
+		key = cue.tag
 	var follow: Node2D = cue.follow
-	if follow == null and until != HeldSoundsScript.Until.SECONDS:
+	if follow == null and until != HeldSoundsScript.Until.SECONDS and not bool(held.get("with_carrier", false)):
 		var table: ActorsView = feel._actor_view()
 		follow = table.node_of(cue.caster) as Node2D if table != null and table.is_open(cue.caster) else null
 	feel._held.spells = feel.spells

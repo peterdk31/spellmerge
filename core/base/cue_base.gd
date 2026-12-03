@@ -28,6 +28,9 @@ extends Resource
 ##   `sound`      its sound id (required; silent until an `.ogg` exists)
 ##   `seconds`    the most it lasts
 ##   `volume`     decibels on top of the sound's own (0 when not given; a louder scrape, +4)
+##   `with_carrier` true: it lasts until the carrier the cue shows ends (`carrier_ended` of its caster and
+##                spell tag), `seconds` the most, and it sounds where the cue played, not from its caster
+##                (a black hole's hum)
 ## A held sound the same caster already holds is taken over (its end and seconds the new part's). Feel plays it
 ## (`gameplay/feel/held_sounds.gd`, on core/audio).
 ##
@@ -197,7 +200,7 @@ const MARK_KEYS: Array[String] = ["part", "mark", "reach", "radius", "rot", "car
 const LIGHT_KEYS: Array[String] = ["part", "strength", "reach", "radius", "seconds", "color", "plain", "bare", "along"]
 const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "feet_layers", "below", "seconds"]
 const LANE_KEYS: Array[String] = ["part", "reach"]
-const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume"]
+const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 ## The most seconds a `held` part lasts, and its volume's range in decibels.
 const HELD_SECONDS: float = 30.0
 const HELD_VOLUME: float = 24.0

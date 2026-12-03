@@ -202,6 +202,26 @@ func test_a_staffs_dash_swishes_until_it_lands() -> void:
 	check(not sounds.is_held(body.id, &"swish"), "the pulse it sets off at the wall does not swish again")
 
 
+func test_a_black_holes_hum_lasts_until_its_hole_ends() -> void:
+	_know([&"black_hole_hum"])
+	var feel: FeelScript = _world()
+	var body: Actor = _moments_body()
+	var sounds: HeldSoundsScript = feel.held_sounds()
+	var tag: int = SpellTag.make(body.id, 0, 0, 0)
+	fx.spells.set(&"cue_tag", tag)
+	fx.bus.carrier_shown.emit(body.id, &"black_hole", Vector2(90.0, 20.0), Vector2.RIGHT, 10.0, Color.WHITE, 0)
+	check(sounds.is_held(body.id, &"black_hole_hum"), "its open cue holds the hum")
+	check(sounds.held_at(body.id, &"black_hole_hum").is_equal_approx(Vector2(90.0, 20.0)), "it sounds where the hole opened, not from its caster")
+	_step(feel, 4.0)
+	check(sounds.is_held(body.id, &"black_hole_hum"), "it goes on past the old fixed seconds while the hole lives")
+	fx.spells.set(&"cue_tag", SpellTag.make(body.id, 1, 0, 0))
+	fx.bus.carrier_ended.emit(body.id, &"black_hole", Vector2(90.0, 20.0), Vector2.RIGHT, 40.0, Color.WHITE, 0)
+	check(sounds.is_held(body.id, &"black_hole_hum"), "another spell's hole ending lets it be")
+	fx.spells.set(&"cue_tag", tag)
+	fx.bus.carrier_ended.emit(body.id, &"black_hole", Vector2(90.0, 20.0), Vector2.RIGHT, 40.0, Color.WHITE, 0)
+	check(not sounds.is_held(body.id, &"black_hole_hum"), "its hole collapsed: the hum is let go")
+
+
 ## The tag of the spell of `body`'s first staff whose carrier card is `card` (0: none).
 func _tag_of(body: Actor, card: StringName) -> int:
 	for node in 8:

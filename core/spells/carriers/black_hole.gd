@@ -47,6 +47,8 @@ extends Carrier
 ## build, its caster gone, `clear`) is dropped with no collapse.
 
 ## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
+## The cue a hole plays where it swallows shots (`content/cues/black_hole_eat.tres`).
+const EAT_CUE: StringName = &"black_hole_eat"
 const WALL_GAP: float = 2.0
 
 var _bh_slot: PackedInt32Array = PackedInt32Array()
@@ -204,6 +206,7 @@ func _eat() -> void:
 		return
 	_bh_ate = manager.step_count()
 	var found: int = manager.wells_eaten()
+	var ticked: Dictionary = {}
 	for n in found:
 		var row: int = _bh_well.find(manager.eaten_by(n))
 		var shot: int = manager.eaten_shot(n)
@@ -212,6 +215,20 @@ func _eat() -> void:
 		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
 		if manager.swallow(shot) and hit != null:
 			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
+			if not ticked.has(row):
+				ticked[row] = true
+				_show_eat(row)
+
+
+## Its eat cue (`EAT_CUE`: a small inward spark and its soft suck) where row `row`'s hole ate: at most once
+## a step a hole, so a volley is one tick, not a stream (the cue's `every` holds it to a few a second).
+func _show_eat(row: int) -> void:
+	var spell: CompiledSpell = kit.spell_of(_bh_tag[row])
+	if spell == null or kit.events == null:
+		return
+	kit.set_cue_tag(_bh_tag[row])
+	kit.events.cue_shown.emit(_bh_actor[row], EAT_CUE, _bh_at[row], Vector2.RIGHT, spell.radius * _bh_grown[row], spell.tint, spell.look)
+	kit.set_cue_tag(0)
 
 
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once

@@ -14,6 +14,10 @@ extends "res://tests/support/thread_guard_games.gd"
 ##   (`Tick.frames_beside`), so the proofs above are of two threads at work, not of a wait.
 ## - **The main thread waits only through the one wait:** a request the HUD sends in a drawn frame
 ##   that is no command (`hub_requested`: Flow's, `Tick.settle`) waits for the steps beside it.
+## - **Seats join and leave in a drawn frame:** a pad dropping in mid-run and a seat leaving (the input
+##   manager's device events, the frames service's `seat_joined` and `seat_left`, which Coop and Flow
+##   hear as sent) wait for the steps beside the frame first (`Frames.settle_tick`): the game is the
+##   one-thread game at every tick, and no door is called beside open steps.
 ## - **Quitting** while the steps are open, and while they ask the main thread for work
 ##   (`TreeLater.on_main`), as the window's close does it (`NOTIFICATION_WM_CLOSE_REQUEST`,
 ##   `Tick.end_thread`), and then the game taken down in the engine's order (the last node first):
@@ -163,6 +167,68 @@ func test_a_request_sent_beside_open_steps_waits_for_them() -> void:
 	check_equal(String(root.get_node("Flow").get(&"mode")), "hub", "the hub started")
 	check_equal(SimDoors.found - doors_before, 0, "no door was called beside open steps (SimDoors.found)")
 	check_equal(errors.total(), 0, "nothing is logged: %s %s" % [errors.refused.keys(), errors.others.keys()])
+
+
+## Ticks into the run a second seat drops in, and leaves.
+const JOIN_AT: int = 60
+const LEAVE_AT: int = 150
+const SEAT_TICKS: int = 220
+
+
+func test_a_seat_joins_and_leaves_mid_run_threaded_as_on_one_thread() -> void:
+	if not has_threads():
+		return
+	var plain := Desync.new()
+	await _seat_game(false, plain)
+	var errors := ThreadErrors.new()
+	OS.add_logger(errors)
+	var doors_before: int = SimDoors.found
+	watch_waits()
+	var threaded := Desync.new()
+	await _seat_game(true, threaded)
+	waits_done()
+	OS.remove_logger(errors)
+	check(game_tick().threaded and game_tick().frames_beside > SEAT_TICKS / 2, "the threaded game's frames ran beside open steps (%d)" % game_tick().frames_beside)
+	check(plain.hashes.size() >= SEAT_TICKS and threaded.hashes.size() >= SEAT_TICKS, "both games were hashed tick by tick (%d and %d)" % [plain.hashes.size(), threaded.hashes.size()])
+	check_equal(Desync.first_parting(plain, threaded), -1, "the threaded game's state hash equals the one-thread game's at every tick both played (the first tick that parts)")
+	check_equal(SimDoors.found - doors_before, 0, "no door was called beside open steps (SimDoors.found)")
+	check_equal(errors.total(), 0, "nothing is logged: %s %s" % [errors.refused.keys(), errors.others.keys()])
+
+
+## A run of seat 0 recorded from a fresh game (one thread, or `threaded`), a second pad dropping in
+## JOIN_AT ticks in and leaving at LEAVE_AT, as a person's would: in a drawn frame, by the ticks the
+## Tick opened (the same tick on both). Each tick hashed at its close.
+func _seat_game(threaded: bool, into: Desync) -> void:
+	await replays.fresh()
+	var tick := game_tick()
+	if threaded:
+		check(tick.go_threaded(), "the game goes threaded")
+	var input: Node = root.get_node("PlayerInput")
+	var frames: Node = root.get_node("Frames")
+	input.call("add_virtual_device", 0)
+	await physics_frame
+	frames.call("record", &"play_requested", 0, SEED)
+	var from: int = tick.opened
+	var at_close: Callable = func() -> void: into.capture(tick.state_areas())
+	tick.ticked.connect(at_close)
+	var joined: bool = false
+	var left: bool = false
+	for frame in SEAT_TICKS * 3:
+		await process_frame
+		var opened: int = tick.opened - from
+		if not joined and opened >= JOIN_AT:
+			joined = true
+			check(input.call("add_virtual_device", 1) >= 0, "a second pad drops in")
+		if joined and not left and opened >= LEAVE_AT:
+			left = true
+			check(bool(input.call("leave", 1)), "the second seat leaves")
+		if opened >= SEAT_TICKS:
+			break
+	tick.settle()
+	tick.ticked.disconnect(at_close)
+	check(joined and left, "the seat joined and left in the run")
+	frames.call("stop_recording")
+	check(root.get_node("Flow").call("get_wizard", 1) == null, "the second seat's wizard is gone after it left")
 
 
 func test_quitting_while_the_steps_are_open() -> void:

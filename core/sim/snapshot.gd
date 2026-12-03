@@ -496,7 +496,7 @@ class Restorer:
 				continue
 			var body: Body = wanted.get(String(name)) as Body
 			# A body on its way out (it died this frame: `queue_free`) is gone already.
-			var going: bool = (node as Node).is_queued_for_deletion()
+			var going: bool = TreeLater.is_freeing(node as Node)
 			# A body built in code is known by its name too (a pool's row: Entities' decoys), since
 			# actor ids are handed out again: another row's body may hold the id now.
 			var same_name: bool = body != null and (body.scene != "" or (node as Node).name == body.name)

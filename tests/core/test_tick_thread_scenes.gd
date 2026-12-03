@@ -47,11 +47,16 @@ const PHASE_AT: int = 300
 ## After the builds: a wizard away possessing changes no build.
 const POSSESS_AT: Array[int] = [930, 1010]
 const WEAKEN_AT: int = 960
+## After every other scene: the boss dies (its presence hidden in a step, `boss_hidden`, which the
+## HUD's and Feel's intro waits hear at the close).
+const BOSS_DIES_AT: int = 1060
 const BOTS: int = 2
 
 ## What the run in play saw of its scenes.
 var _seen: Dictionary[String, int] = {}
 var _boss: Actor = null
+## Whether the script emptied the boss's health (BOSS_DIES_AT).
+var _boss_emptied: bool = false
 
 
 func before_each() -> void:
@@ -96,13 +101,49 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	check_equal(_seen, seen_plain, "both runs saw the same scenes")
 	print("TICK THREAD SCENES: %s" % _seen)
 	check_equal(int(_seen.get("builds", 0)), BUILDS.size(), "every build was taken onto the staff")
-	for scene: String in ["decoys", "familiars", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops"]:
+	for scene: String in ["decoys", "familiars", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths"]:
 		check(int(_seen.get(scene, 0)) > 0, "the run played the scene: %s (%s)" % [scene, _seen])
+
+
+## The same scenes recorded in the Tick's threaded mode (perf plan T4-11j: the steps on the tick's
+## own thread while the frame is drawn, the engine's checks on, the views detached): the one-thread
+## run's state hash at every tick, the same scenes (the boss's death among them: its presence hidden
+## in a step, which the HUD's and Feel's intro waits hear at the close), nothing logged, and no door
+## of the simulation called beside open steps.
+func test_the_scenes_threaded_compute_the_same() -> void:
+	if not has_threads():
+		return
+	replays.at_tick = _script
+	var plain := Desync.new()
+	_begin()
+	await replays.record(&"play_requested", BOTS, 1, plain)
+	var seen_plain: Dictionary[String, int] = _seen.duplicate()
+	var errors := ThreadErrors.new()
+	var doors_before: int = SimDoors.found
+	replays.threaded = true
+	var threaded := Desync.new()
+	_begin()
+	OS.add_logger(errors)
+	watch_waits()
+	await replays.record(&"play_requested", BOTS, 1, threaded)
+	waits_done()
+	OS.remove_logger(errors)
+	replays.at_tick = Callable()
+	var tick := game_tick()
+	check(tick.threaded and tick.thread != null and tick.thread.handed >= replays.ticks, "the threaded run's steps ran on the tick's thread")
+	check(tick.frames_beside >= replays.ticks / 2, "its drawn frames ran beside open steps (%d)" % tick.frames_beside)
+	check_equal(errors.total(), 0, "nothing is logged threaded: %s %s" % [errors.refused.keys(), errors.others.keys()])
+	check_equal(SimDoors.found - doors_before, 0, "no door of the simulation was called beside open steps (SimDoors.found)")
+	check_equal(Desync.first_parting(plain, threaded), -1, "the threaded run's state hash equals the one-thread run's at every tick (the first tick that parts)")
+	check_equal(_seen, seen_plain, "both runs saw the same scenes")
+	check(int(_seen.get("boss deaths", 0)) > 0, "the boss died in the threaded run (%s)" % _seen)
+	check(replays.problems.is_empty(), "the threaded run played: %s" % ", ".join(replays.problems))
 
 
 func _begin() -> void:
 	_seen = {}
 	_boss = null
+	_boss_emptied = false
 
 
 func _note(scene: String, by: int = 1) -> void:
@@ -130,6 +171,11 @@ func _script(i: int, events: EventBus) -> void:
 		_boss = flow.call("_stand_enemy", flow.get("world"), BROOM, wizard.place() + Vector2(110.0, 0.0)) as Actor
 	if i == PHASE_AT and _alive(_boss):
 		_boss.health.health = _boss.health.max_health * 0.5
+	if i == BOSS_DIES_AT and _alive(_boss):
+		_boss_emptied = true
+		_boss.health.empty()
+	if i == BOSS_DIES_AT + 30 and _boss_emptied and not _alive(_boss):
+		_note("boss deaths")
 	if POSSESS_AT.has(i):
 		for enemy: Actor in _foes(2):
 			events.emit_signal("possess_requested", wizard.id, enemy.id, 2.0, 0)
@@ -161,8 +207,11 @@ func _staff_of(build: int) -> int:
 	return LAST_STAFFS[last] if last >= 0 else STAFF
 
 
-func _alive(body: Actor) -> bool:
-	return body != null and is_instance_valid(body) and not body.is_dying() and TreeLater.in_play(body)
+func _alive(body: Variant) -> bool:
+	if not is_instance_valid(body):
+		return false
+	var actor := body as Actor
+	return actor != null and not actor.is_dying() and TreeLater.in_play(actor)
 
 
 ## The first `most` enemies in play that are no boss, by actor id.
@@ -170,6 +219,8 @@ func _foes(most: int) -> Array[Actor]:
 	var found: Array[Actor] = []
 	var by_id: Dictionary[int, Actor] = {}
 	for node: Node in root.get_node("Flow").get("_enemies") as Array[Node]:
+		if not is_instance_valid(node):
+			continue
 		var enemy := node as Actor
 		if _alive(enemy) and enemy != _boss and enemy.id >= 0:
 			by_id[enemy.id] = enemy

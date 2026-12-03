@@ -1955,25 +1955,33 @@ func test_a_waiting_seats_builder_closes() -> void:
 # takes hold at the next start. Never made where the thread cannot be (the web).
 
 
+## The row's words for `on` saved, as the game runs now (threaded or not: the suite may run threaded).
+func _sim_thread_words(on: bool) -> String:
+	var running: bool = _menu().sim_thread_running()
+	return "Simulation thread (experimental): %s%s" % ["On" if on else "Off", " (next start)" if on != running else ""]
+
+
 func test_the_simulation_thread_row_is_off_and_marked_experimental() -> void:
 	_settings()
-	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): Off", "the row at the start (this process runs on one thread)")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "the row at the start (off saved)")
+	check(_text_of("SimThread").begins_with("> Simulation thread (experimental): Off") or _text_of("SimThread").begins_with("Simulation thread (experimental): Off"), "off by default, marked experimental")
 
 
 func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run() -> void:
 	var tick: Node = root.get_node(^"Tick")
 	var asked: bool = bool(tick.get(&"thread_asked"))
 	var threaded: bool = bool(tick.get(&"threaded"))
+	var at_start: bool = SimThreadSetting.at_start()
 	_settings()
 	var heard_before: Dictionary = _heard.duplicate(true)
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): On (next start)", "flipped on: it takes hold at the next start")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped on: it takes hold at the next start, if the game runs otherwise")
 	check(SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it")
 	check_equal(_heard, heard_before, "nothing is sent")
-	check(not SimThreadSetting.at_start(), "the game's own reading is as it started")
+	check(SimThreadSetting.at_start() == at_start, "the game's own reading is as it started")
 	check(bool(tick.get(&"thread_asked")) == asked and bool(tick.get(&"threaded")) == threaded, "the game's Tick is as it was")
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): Off", "flipped back: as the game runs, no note")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped back")
 	check(not SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it off")
 
 
@@ -1984,7 +1992,7 @@ func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
 	_open()
 	_press(0, "Settings")
 	check(_menu().sim_thread, "a later menu starts with the saved choice")
-	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): On (next start)", "and says when it takes hold")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "and says when it takes hold")
 
 
 func test_no_simulation_thread_row_where_threads_are_not() -> void:
@@ -1994,3 +2002,21 @@ func test_no_simulation_thread_row_where_threads_are_not() -> void:
 	check(_menu().button("SimThread") == null, "no row is made (the web)")
 	_reach(0, "EffectSlots")
 	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"], "the Performance tab without it")
+
+
+func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:
+	var tick: Node = root.get_node(^"Tick")
+	var was: bool = bool(tick.get(&"threaded"))
+	_settings()
+	_press(0, "SimThread")
+	# The game's Tick runs threaded (as a machine whose thread started): saved on, no note.
+	tick.set(&"threaded", true)
+	_do(0, &"back")
+	_press(0, "Settings")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On"), "on and running: no note: %s" % _text_of("SimThread"))
+	# Asked on, but the thread did not start: the note stays.
+	tick.set(&"threaded", false)
+	_do(0, &"back")
+	_press(0, "Settings")
+	check(_text_of("SimThread").ends_with("On (next start)"), "on saved, the game on one thread: the note: %s" % _text_of("SimThread"))
+	tick.set(&"threaded", was)

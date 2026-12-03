@@ -185,7 +185,7 @@ static func _check_dropped(now: Variant, where: String, problems: PackedStringAr
 		TYPE_OBJECT:
 			if now != null and is_instance_valid(now) and now is Node:
 				var node: Node = now
-				if node.get_parent() == null and not node.is_queued_for_deletion():
+				if node.get_parent() == null and not TreeLater.is_freeing(node):
 					problems.append("%s drops %s, a node out of the tree that nothing frees (it would leak); free it before `renew`" % [where, node.name])
 		TYPE_ARRAY:
 			var items: Array = now

@@ -242,6 +242,9 @@ func _ready() -> void:
 		events = EventBus.of(self)
 	if frames == null:
 		frames = get_node_or_null(^"/root/Frames") as FramesScript
+	if frames != null:
+		# Its seats' and runs' changes on the main thread meet the game between ticks (`settle`).
+		frames.settle_tick = settle
 	if actors == null:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if events != null:
@@ -332,11 +335,12 @@ func step_physics() -> int:
 	# (the replay waits).
 	if get_tree().paused and not _shown_stopped:
 		return 0
-	# The looks stepped in the steps (`looks_per_frame` off, a test's) are the main thread's: one thread.
-	var beside: bool = threaded and looks_per_frame and thread != null and thread.is_started()
 	for i in due:
-		if beside:
-			settle()
+		settle()
+		# Asked each tick: a catch-up's close (its `ticked`) may have ended the thread (a quitter's
+		# `end_thread`). The looks stepped in the steps (`looks_per_frame` off, a test's) are the main
+		# thread's: one thread.
+		if threaded and looks_per_frame and thread != null and thread.is_started():
 			_open_beside(DT)
 		else:
 			run(DT)
@@ -355,6 +359,7 @@ func _decide_thread() -> void:
 		push_warning("Tick: the simulation's thread would not start; the game runs on one thread for this session (core/sim/tick.gd)")
 		return
 	threaded = true
+	TreeLater.frees_owed = true
 	if not views_detached:
 		detach_views()
 
@@ -374,6 +379,8 @@ func go_threaded() -> bool:
 func go_one_thread() -> void:
 	settle()
 	threaded = false
+	TreeLater.free_owed()
+	TreeLater.frees_owed = false
 
 
 ## A tick opened and its steps handed to the tick's own thread, which runs them while the main
@@ -382,6 +389,11 @@ func go_one_thread() -> void:
 ## the tick's thread writes none of them (perf plan T4-11d, "for T4-11j").
 func _open_beside(delta: float) -> void:
 	if not open(delta):
+		close()
+		return
+	if thread == null or not thread.is_started() or thread.is_open():
+		# No thread to hand to after all (ended or lost since): this tick on one thread.
+		steps(delta)
 		close()
 		return
 	thread.checked = true
@@ -408,6 +420,9 @@ func settle() -> void:
 	# Steps given up (a watchdog's) may still run on the thread left behind: no close beside them.
 	if done:
 		close()
+		# What was freed outside the steps meanwhile goes now, after the close, as the engine's
+		# deletion at the physics step's end does on one thread.
+		TreeLater.free_owed()
 
 
 ## True where the caller may wait for open steps: not the tick's thread itself, and not the main
@@ -496,6 +511,9 @@ func _join_thread(leaving: bool) -> void:
 		ViewLater.holding = false
 		TreeLater.holding = false
 	threaded = false
+	if TreeLater.frees_owed:
+		TreeLater.frees_owed = false
+		TreeLater.free_owed()
 	if thread != null:
 		thread.end()
 		thread = null

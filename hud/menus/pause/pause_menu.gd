@@ -276,10 +276,9 @@ var environment_interaction: bool = EnvironmentInteraction.default_on()
 var volumes: Array[int] = [AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT]
 ## The "Tailless motes" dev setting (see the top): `TaillessMotes.DEFAULT` by default.
 var tailless_motes: int = TaillessMotes.DEFAULT
-## The "Simulation thread" setting's saved choice (see the top), and whether the game this menu is
-## in runs that way (`SimThreadSetting.at_start`, read once): the row says when they differ.
+## The "Simulation thread" setting's saved choice (see the top); the row says when it differs from
+## how the game runs (the game's Tick's `threaded`: on only once its thread started).
 var sim_thread: bool = SimThreadSetting.DEFAULT
-var sim_thread_running: bool = SimThreadSetting.at_start()
 ## Whether the "Simulation thread" row is made (the desktop's; a test sets it before the menu is
 ## ready, as it sets `save`).
 var sim_thread_shown: bool = SimThreadSetting.shown()
@@ -701,6 +700,9 @@ func _show_page(next: Page) -> void:
 			control.visible = on_page == next and (on_page != Page.SETTINGS or tab_of(control) == tab)
 	for settings_part: Control in [_tabs, _body, _hint_row]:
 		settings_part.visible = next == Page.SETTINGS
+	if next == Page.SETTINGS:
+		# How the game runs is the Tick's, decided after the menu was made.
+		_show_sim_thread()
 	_leave_waiting.visible = next == Page.MAIN and _waiting_seats != 0
 	_leave_waiting.set_meta(BASE_TEXT_META, LEAVE_WAITING_TEXT % (waiting_seat() + 1))
 	_mark_focus()
@@ -1312,7 +1314,14 @@ func _show_sim_thread() -> void:
 
 ## The row's words: the saved choice, and "(next start)" while the game runs the other way.
 func _sim_thread_text() -> String:
-	return SIM_THREAD_TEXT % (_word(sim_thread) + (NEXT_START if sim_thread != sim_thread_running else ""))
+	return SIM_THREAD_TEXT % (_word(sim_thread) + (NEXT_START if sim_thread != sim_thread_running() else ""))
+
+
+## True when the game runs its tick on a thread of its own now (the Tick's threaded mode): what the
+## row compares the saved choice with, asked each time it is shown.
+func sim_thread_running() -> bool:
+	var tick: Node = get_node_or_null(^"/root/Tick") if is_inside_tree() else null
+	return tick != null and bool(tick.get(&"threaded"))
 
 
 ## Read the saved "Show FPS" choice and show it (panels reads `show_fps` after binding).

@@ -214,7 +214,7 @@ func test_the_rune_circle_follows_the_stone() -> void:
 		ids.append(prop.prop.id)
 		if prop.prop.role == HubRules.ROLE_RUN_START:
 			circle = prop
-	check_equal(ids, [&"rune_circle", &"hub_altar", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the altar and the Armory's four stands stand")
+	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"hub_altar", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the Runekeeper, the fire pit, the altar and the Armory's four stands stand")
 	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
 	if circle == null:
 		events.disconnect("cue_shown", hear)
@@ -1027,18 +1027,20 @@ func _cards(seat: int, staff: int) -> Array[StringName]:
 
 
 ## A machine joining the party (online lobby, decision 4): a seat that joins the hub under way
-## appears beside the altar, at the hub's spawn for joiners of its seat, not at the room's player
+## appears at the hub's spawn for joiners of its seat (south of the circle, between the campfire and
+## the altar since hub awakening HA4, within 96 units of the circle's area), not at the room's player
 ## spawns, and not on the altar itself (where A opens the room).
-func test_a_seat_that_joins_the_hub_appears_beside_the_altar() -> void:
+func test_a_seat_that_joins_the_hub_appears_at_its_joiners_spawn() -> void:
 	_start([0])
 	var room: RoomBase = _room()
 	check_equal(flow.get_wizard(0).position, room.places().player_spawns[0], "the seat the hub began with stands at its spawn")
+	var stone: Rect2 = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START)
 	for seat: int in [2, 1, 3]:
 		input.add_virtual_device(seat)
 		var at: Vector2 = flow.get_wizard(seat).position
 		check_equal(at, room.places().joiner_spawns[seat], "seat %d appears at its joiners' spawn" % seat)
 		check(not HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).has_point(at), "seat %d is not on the altar" % seat)
-		check(at.distance_to(HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).get_center()) < 128.0, "seat %d is beside it (%s)" % [seat, at])
+		check(at.distance_to(at.clamp(stone.position, stone.end)) <= 96.0, "seat %d is a step from the circle (%s)" % [seat, at])
 	_tick()
 	check_equal(flow.hub.get(&"_altar_sent"), 0, "nobody stands on the altar")
 	_stop()

@@ -12,7 +12,9 @@ extends "res://tests/support/suite.gd"
 ## its 1x pixel is. And the baked art as the game shows it (its imported textures, the sprites'
 ## filters) is the drawing as applied (`GroundShape.apply`), so an unmirrored room keeps its baked art
 ## and is never drawn at layout (#972, ground_layout.gd): every pixel the same, but the colour of a
-## clear one in a sprite sampled nearest (never seen).
+## clear one in a sprite sampled nearest (never seen). The hub's floors are the drawing with its magic
+## field's runes painted in where its mask says (tools/magic_field.py; hub awakening HA4), the one
+## pass outside the mirrored drawing: the hub is never drawn mirrored (tests/content/rooms/test_hub_data.gd).
 ##
 ## A baked PNG is read from its file (its import fills the colour of clear pixels, `fix_alpha_border`):
 ## every pixel's alpha must be the same, and the colour of every pixel that is not clear.
@@ -28,6 +30,8 @@ const Island := preload("res://tests/gameplay/feel/fixtures/ground_island.shape.
 ## The fixtures' drawing by tools/ground_shape.py, as hashes (`--fixtures`).
 const FixtureHashes := preload("res://tests/gameplay/feel/fixtures/ground_fixtures.json")
 const RegistryScript := preload("res://core/registry/registry.gd")
+## The hub's magic field's masks (tools/magic_field.py), by the floor each lies beside.
+const FIELD_MASKS: Dictionary = {"floor": "res://art/grounds/hub/hub_ground_field.png", "fine_floor": "res://art/grounds/hub/hub_ground_field@2x.png"}
 
 const ROOMS: StringName = &"rooms"
 ## The baked art's sprites, by what the drawing calls them.
@@ -113,6 +117,8 @@ func test_the_gdscript_drawing_is_the_baked_art() -> void:
 
 ## `art` against the baked art of `room`: each image, and the rims' and drips' lines.
 func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
+	if (room["shape"] as Dictionary).has("field"):
+		art = _with_field(art, room["shape"])
 	var baked: Node = (room["scene"] as PackedScene).instantiate()
 	var ground := baked.get_node("Floor") as Sprite2D
 	for kind: String in SPRITES:
@@ -139,6 +145,44 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 		check(why == "", "%s: the baked %s as shown is the drawn one (%s)" % [room["id"], kind, why])
 	drawn_ground.free()
 	baked.free()
+
+
+## `art` with its magic field's runes painted into its floors as `tools/magic_field.py` paints them
+## into the baked art (hub awakening HA4: a pass outside the drawing, never drawn at layout): every
+## pixel the field's mask (`<room>_ground_field.png`, `@2x`) calls a rune's stroke takes its family's
+## dim colour: its shadow taken the field's `dim_toward_floor` per cent of the way to the bare floor
+## (the families the edge style's seam colours, in order). So the hub's baked floor is held to
+## the drawing everywhere, and its runes to the mask.
+func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
+	var painted: Dictionary = art.duplicate()
+	var edge: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/edges/%s/edge.json" % shape["edge"]))
+	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/grounds/%s/ground.json" % shape["ground"]))
+	var bare := Color(ground["base"])
+	var percent: int = int(shape["field"].get("dim_toward_floor", 0))
+	var dims: Array[PackedByteArray] = []
+	for family: String in edge["seam"]["colours"]:
+		var shadow: Color = Palette.shades_of(StringName(family))[0]
+		# The shadow taken `percent` per cent of the way to the bare floor, as tools/magic_field.py's `dim_colour`.
+		var dim := PackedByteArray()
+		for pair: Vector2i in [Vector2i(shadow.r8, bare.r8), Vector2i(shadow.g8, bare.g8), Vector2i(shadow.b8, bare.b8)]:
+			@warning_ignore("integer_division")
+			dim.append((pair.x * (100 - percent) + pair.y * percent + 50) / 100)
+		dims.append(dim)
+	for kind: String in ["floor", "fine_floor"]:
+		var mask := Image.new()
+		mask.load_png_from_buffer(FileAccess.get_file_as_bytes(FIELD_MASKS[kind]))
+		mask.convert(Image.FORMAT_LA8)
+		var la: PackedByteArray = mask.get_data()
+		var rgba: PackedByteArray = (art[kind] as PackedByteArray).duplicate()
+		check_equal(la.size() * 2, rgba.size(), "the %s's mask is the floor's size" % kind)
+		for p in mini(la.size() / 2, rgba.size() / 4):
+			if la[p * 2 + 1] != 0 and la[p * 2] & 3 == 2:
+				var dim: PackedByteArray = dims[la[p * 2] >> 2 & 7]
+				rgba[p * 4] = dim[0]
+				rgba[p * 4 + 1] = dim[1]
+				rgba[p * 4 + 2] = dim[2]
+		painted[kind] = rgba
+	return painted
 
 
 ## Where two RGBA images part ("" when every alpha is the same, and every colour that is not clear).

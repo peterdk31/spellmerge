@@ -13,7 +13,7 @@ A kind of ground cover ([docs/milestones/ground-cover.md](../../docs/milestones/
 - **A status a body stands in** is asked again every `status_every` seconds; keep a chill shorter than that so cover alone never stacks it into a freeze.
 - **Rooms place it** (content/rooms/README.md): each biome's fill, then a room's `CoverField`s over it. A field naming a kind that does not exist is a problem the rooms' test names.
 
-The kinds now: `hub_grass` (the hub: fire lights, spreads, burns, ash, grows back; frost and water put it out; wet grass soaks), `floor` (every open cell no other kind took, `fills_floor`, flat: water, live water under lightning, ice, steam, oil that burns and scorches; docs/milestones/floor.md, docs/milestones/oil-spill.md), `cobweb` (the crypt, sparse: chills; fire burns it away for good). Their states are in their `.tres` files.
+The kinds now: `floor` (every open cell no other kind took, `fills_floor`, flat: water, live water under lightning, ice, steam, oil that burns and scorches; docs/milestones/floor.md, docs/milestones/oil-spill.md), `cobweb` (the crypt, sparse: chills; fire burns it away for good). Their states are in their `.tres` files. The hub is bare (hub awakening HA4: its grass, `hub_grass`, went with it).
 
 ## Allowed files
 
@@ -21,13 +21,13 @@ The kinds now: `hub_grass` (the hub: fire lights, spreads, burns, ash, grows bac
 
 ## Steps
 
-- **A new kind:** copy `hub_grass/`, rename the folder, the `.tres` and the test to its new id, set `id`, draw its frames in `tufts.grid.json` and run `tools/pixel_grid.py content/cover/<id>/tufts.grid.json`, list the sheet in `assets.json`, name the biomes it fills, and test its states. Place it in a room by its biome or a `CoverField` (content/rooms/README.md).
+- **A new kind:** copy `cobweb/`, rename the folder, the `.tres` and the test to its new id, set `id`, draw its frames in `tufts.grid.json` and run `tools/pixel_grid.py content/cover/<id>/tufts.grid.json`, list the sheet in `assets.json`, name the biomes it fills, and test its states. Place it in a room by its biome or a `CoverField` (content/rooms/README.md).
 - **A new state of the floor:** its fields on `floor`'s `.tres`.
 - **A new kind of trigger** is engine work: gameplay/cover/README.md.
 
 ## Example to copy
 
-`hub_grass/`: a kind with eleven states (each change animated, each tuft its own strip), a spread, a status, motes and a regrowth.
+`cobweb/`: a kind with its states (each change animated), a spread, a status and motes.
 
 ## Tests
 

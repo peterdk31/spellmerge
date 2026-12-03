@@ -121,7 +121,7 @@ class GroundShapeTest(unittest.TestCase):
                     self.assertEqual(cells[(cx, cy)], "hole" if d.ground.crack[middle] > 0.0 else "wall", f"cell {cx},{cy}: a hole in the crack, wall in the void")
 
     def test_a_void_of_holes_has_no_walls(self) -> None:
-        # An island in the void (the hub): the void is the same void as in the cracks.
+        # An island in the void (as the hub, whose island has no cracks now): the void is the same void as in a crack.
         d = gs.Drawing(dict(ISLAND, void="hole"))
         self.assertEqual(d.walls, [], "no walls")
         cells: dict = {}
@@ -282,15 +282,37 @@ class GroundShapeTest(unittest.TestCase):
         grid = (gs.ROOT / "core/projectiles/room_grid.gd").read_text(encoding="utf-8")
         self.assertIn(f"const WALL_CELL: float = {float(gs.CELL)}", grid)
 
-    def test_the_hubs_mark_colours_are_its_turfs(self) -> None:
-        # The hub names its floor-mark colours (its art is too large to sample): they must be its turf's.
-        turf = gs.load_ground("turf")
+    def test_the_hubs_mark_colours_are_its_grounds(self) -> None:
+        # The hub names its floor-mark colours (its art is too large to sample): its black ground's own
+        # colour for the shadow, and two steps up from it that still read on the black.
+        black = gs.load_ground("black")
         mats = gs.materials()
         tres = (gs.ROOT / "content/rooms/hub/hub.tres").read_text(encoding="utf-8")
         numbers = [float(v) for v in re.search(r"floor_mark_colors = PackedColorArray\(([^)]*)\)", tres).group(1).split(",")]
         shades = [tuple(round(numbers[i + c] * 255) for c in range(3)) for i in (0, 4, 8)]
-        self.assertEqual(shades[1], gs.colour(turf["patches"]["colour"], mats), "base: the turf's patches")
-        self.assertEqual(shades[2], gs.colour(turf["base"], mats), "shadow: the turf's own colour")
+        self.assertEqual(shades[2], gs.colour(black["base"], mats), "shadow: the black ground's own colour")
+        self.assertGreater(sum(shades[1]), sum(shades[2]), "base: a step up from it")
+        self.assertGreater(sum(shades[0]), sum(shades[1]), "light: a step up from that")
+
+    def test_the_black_ground_is_one_flat_colour_drawn_the_same_each_time(self) -> None:
+        # Hub awakening HA4 ("The ground"): the hub's floor is one flat near-black at both details, a
+        # step off the void's own dark, nothing else on it; drawn twice, the same pixels.
+        black = gs.load_ground("black")
+        mats = gs.materials()
+        base = gs.colour(black["base"], mats)
+        self.assertEqual(base, (0x0D, 0x0B, 0x16))
+        self.assertEqual(set(black) - {"about", "base"}, set(), "nothing but its colour")
+        shape = dict(ISLAND, ground="black", cracks=[], areas=[], keep_clear=[])
+        first, again = gs.Drawing(shape), gs.Drawing(shape)
+        self.assertEqual(first.floor, again.floor, "the same floor each time")
+        self.assertEqual(first.fine.floor, again.fine.floor, "and at 2x")
+        # Away from the coast (its seam, lip and pebbles: within 12 px of open ground), black alone.
+        far = first._edge_distance(12)
+        for d in (first, first.fine):
+            k = d.w // first.w
+            inner = {bytes(d.floor[p * 4:p * 4 + 3]) for p in range(d.w * d.h)
+                     if d.floor[p * 4 + 3] == 255 and far[(p // d.w // k) * first.w + (p % d.w) // k] > 12}
+            self.assertEqual(inner, {bytes(base)}, "away from the coast, black alone")
 
     def test_a_polygon_outline_is_land_inside_its_corners_only(self) -> None:
         # A corner walkway's L (connected biomes CB13): `points`, taken as they are.

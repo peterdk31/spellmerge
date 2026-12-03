@@ -1,9 +1,9 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of ground cover (ground cover GC3 and GC8, docs/milestones/ground-cover.md): every room
 ## template a run's map can pick (content/rooms, found by folder, as `shot_rooms.gd`), each just after
-## its run starts with four wizards in it, and the hub, under the game's own cover (content/cover:
+## its run starts with four wizards in it, under the game's own cover (content/cover:
 ## each biome's fill and the rooms' fields), a moment of its wind; then a fire lit in each, its
-## embers and smoke rising (GC8). A new room or a new cover kind shows up here with no edit.
+## embers and smoke rising (GC8). The hub is bare (hub awakening HA4), so it is not here. A new room or a new cover kind shows up here with no edit.
 ##
 ## Shots: `cover_<id>`, one a room; `cover_<id>_close`, its first player spawn's corner at 4×;
 ## `cover_<id>_fire`, a fire lit in the cover nearest that spawn, a moment later, at 4×;
@@ -49,13 +49,6 @@ func take() -> void:
 			return
 		if not await _shots(room):
 			return
-	flow.call("stop_run")
-	await settle(3)
-	_events.emit_signal("hub_requested", 0)
-	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null):
-		fail("the hub did not start")
-		return
-	await _shots(registry.get_resource(&"rooms", &"hub") as RoomBase)
 	flow.call("stop_run")
 
 

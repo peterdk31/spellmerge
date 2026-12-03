@@ -1,5 +1,5 @@
 {
-	"about": "The hub's magic edge (docs/milestones/hub-rework.md): a seam of the elements' light in long bands round the coast, a turf lip, a banded rock face hanging into the void with roots, embers rising off it and drips falling from the rock; a crack has the whole edge where it is full_width wide and fades to a hairline.",
+	"about": "The hub's magic edge (docs/milestones/hub-rework.md): a seam of the elements' light in long bands round the coast, a thin dark stone lip (hub awakening HA4: the bare island's black ground has no turf), a banded rock face hanging into the void with roots, embers rising off it and drips falling from the rock; a crack has the whole edge where it is full_width wide and fades to a hairline.",
 	"full_width": 14,
 	"deep": "#08091a",
 	"seam": {
@@ -9,7 +9,7 @@
 	},
 	"lip": {
 		"width": 3,
-		"shades": ["leaf.base", "leaf.light"],
+		"shades": ["#1a1726", "stone.shadow"],
 		"pebbles": {"every": 37, "shades": ["#14121f", "stone.base", "stone.light"]}
 	},
 	"rock": {

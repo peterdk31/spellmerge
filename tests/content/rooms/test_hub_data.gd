@@ -1,12 +1,14 @@
 extends "res://tests/support/suite.gd"
-## The hub room (content/rooms/hub, docs/milestones/online-lobby.md, L1): a large island floating
-## in the void (its ground drawn from a shape: hub rework HR2), the void round it and its cracks all
-## holes (HR-H2: a body falls in; a fall there costs nothing), the great rune circle in the middle (the
-## run starter, hub awakening HA3: "the stone" in the rules' names), three dummies together off to
-## one side and the multiplayer altar, both props (props W8: content/props/rune_circle, hub_altar),
-## all placed in its scene (props W8a: `RoomPlaces`); no premade staff and no prop yard (hub
-## awakening HA-C: the cheat code gives the staffs). No scripts; the circle's art lies round its area
-## in every state; nothing starts on the stone or in a wall.
+## The hub room (content/rooms/hub, docs/milestones/online-lobby.md, L1): a small, bare island
+## floating in the void (hub awakening HA4, docs/milestones/hub-awakening.md, "The layout of the small
+## island": its ground drawn from a shape, hub rework HR2, about 25 by 17 tiles, no cracks), the void
+## round it all holes (HR-H2: a body falls in; a fall there costs nothing), the great rune circle in
+## the middle (the run starter, hub awakening HA3: "the stone" in the rules' names), the Runekeeper on
+## the landing north of it with the four spawns, the Armory's stands west, three dummies east, the
+## fire pit (unlit) south-west and the multiplayer altar south-east, the joiners' spawns between them,
+## each place a few steps from the next, all placed in its scene (props W8a: `RoomPlaces`); no premade
+## staff and no prop yard (hub awakening HA-C: the cheat code gives the staffs). No scripts; the
+## circle's art lies round its area in every state; nothing starts on the stone or in a wall.
 
 const RoomData := preload("res://content/rooms/hub/hub.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
@@ -25,7 +27,7 @@ func _room() -> RoomBase:
 	return RoomData as RoomBase
 
 
-## The void's rectangles: the room's holes (the void round the island and its cracks, HR-H2) and any
+## The void's rectangles: the room's holes (the void round the island, HR-H2) and any
 ## walls (none: the island has no wall).
 func _void_rects() -> Array[Rect2]:
 	var found: Array[Rect2] = RoomScan.wall_rects(room_root)
@@ -134,7 +136,8 @@ func test_the_rune_circle_is_a_prop_on_its_area() -> void:
 
 ## No rack and no prop yard (hub awakening HA-C, the owner's answer 5: "The chest code should give the
 ## staffs. They should not be in the hub", and no demo props): the hub places no item, every prop it
-## places means something to the game (a `PropBase.role`), and it has no zone.
+## places means something to the game (a `PropBase.role`, or the campfire, which the awakening's fire
+## ring lights: hub awakening HA4), and it has no zone.
 func test_the_hub_has_no_rack_staff_and_no_yard_prop() -> void:
 	var places: RoomPlaces = _room().places()
 	for i in places.placed.size():
@@ -142,7 +145,7 @@ func test_the_hub_has_no_rack_staff_and_no_yard_prop() -> void:
 		check(thing is not StaffItem and ItemKinds.kind_of(thing) == &"", "no item lies in the hub: %s" % thing.resource_path)
 		var prop := thing as PropBase
 		if prop != null:
-			check(prop.role != &"", "%s means something to the hub (no yard prop)" % prop.id)
+			check(prop.role != &"" or prop.id == &"fire_pit", "%s means something to the hub (no yard prop; the campfire, ring 4's to light)" % prop.id)
 	for name: StringName in places.zone_names:
 		check_equal(name, &"", "no named zone")
 
@@ -187,10 +190,10 @@ func test_the_room_is_large_and_the_void_round_the_island_is_holes() -> void:
 	check_equal(floor_sprite.z_index, RoomBase.FLOOR_Z, "its floor under the marks")
 	check_equal(floor_sprite.texture.get_size(), size, "the ground's art is the whole room")
 	var image: Image = _floor_image()
-	check_equal(RoomScan.wall_rects(room_root).size(), 0, "no wall: the void is holes, the same void as in the cracks (question 9)")
+	check_equal(RoomScan.wall_rects(room_root).size(), 0, "no wall: the void is holes (question 9)")
 	var walls: Dictionary = _wall_cells(RoomScan.wall_rects(room_root))
 	var holes: Dictionary = _wall_cells(RoomPlaces.hole_rects(room_root))
-	check(holes.size() > 1000, "the void and the cracks are holes (%d cells)" % holes.size())
+	check(holes.size() > 1000, "the void is holes (%d cells)" % holes.size())
 	# Every 8-pixel cell of the room is floor, wall or hole, exactly one: the way off the island is a fall.
 	var bad: int = 0
 	for cy in int(size.y / 8.0):
@@ -278,7 +281,7 @@ func test_the_dummies_stand_together_away_from_the_stone() -> void:
 	var spawns: PackedVector2Array = _room().places().placed_at_of(EnemyBase)
 	var centre: Vector2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).get_center()
 	for i in spawns.size():
-		check(spawns[i].distance_to(centre) > 200.0, "dummy %s is off to one side" % spawns[i])
+		check(spawns[i].distance_to(centre) > 160.0, "dummy %s is off to one side" % spawns[i])
 		for j in range(i + 1, spawns.size()):
 			var gap: float = spawns[i].distance_to(spawns[j])
 			check(gap >= BODY_RADIUS * 4.0 and gap <= 160.0, "dummies %s and %s stand together, apart" % [spawns[i], spawns[j]])
@@ -299,21 +302,172 @@ func test_the_altar_stands_on_the_island() -> void:
 		check(not wall.intersects(area), "the altar is clear of the wall %s" % wall)
 
 
-## A joining machine's wizards arrive beside the altar (online lobby, decision 4): a spawn for each
-## seat, on the island, clear of the walls, the stone, the altar (where A opens the room) and each
-## other.
-func test_joiners_arrive_beside_the_altar() -> void:
+## A joining machine's wizards arrive between the campfire and the altar, south of the circle (online
+## lobby, decision 4; hub awakening HA4, "The layout of the small island"): a spawn for each seat, on
+## the island, within 96 units of the circle's area (about a second's walk), clear of the walls, the
+## stone, the altar (where A opens the room) and each other.
+func test_joiners_arrive_south_of_the_circle() -> void:
 	var room: RoomBase = _room()
 	check_equal(room.places().joiner_spawns.size(), 4, "one for each seat")
 	var walls: Array[Rect2] = _void_rects()
+	var stone: Rect2 = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START)
 	for i in room.places().joiner_spawns.size():
 		var point: Vector2 = room.places().joiner_spawns[i]
 		check(not HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).intersects(_body(point)), "joiner spawn %s is off the altar" % point)
-		check(point.distance_to(HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).get_center()) < 128.0, "joiner spawn %s is beside it" % point)
-		check(not HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).intersects(_body(point)), "joiner spawn %s is off the stone" % point)
+		check(point.y > stone.end.y, "joiner spawn %s is south of the circle" % point)
+		check(point.x > _prop_at(&"fire_pit").x and point.x < _prop_at(&"hub_altar").x, "joiner spawn %s is between the campfire and the altar" % point)
+		check(not stone.intersects(_body(point)), "joiner spawn %s is off the stone" % point)
 		for wall: Rect2 in walls:
 			check(not wall.intersects(_body(point)), "joiner spawn %s is clear of the wall %s" % [point, wall])
 		for j in range(i + 1, room.places().joiner_spawns.size()):
 			check(not _body(point).intersects(_body(room.places().joiner_spawns[j])), "joiner spawns %s and %s do not overlap" % [point, room.places().joiner_spawns[j]])
 	for path: String in ["res://content/rooms/crypt/arena_01.tres", "res://content/rooms/crypt/arena_02.tres"]:
 		check((load(path) as RoomBase).places().joiner_spawns.is_empty(), "%s has none: a joiner comes in away from danger" % path)
+
+
+# --- The small island (hub awakening HA4) --------------------------------------------------------
+
+## How far a point is from a rectangle (0 inside it).
+static func _distance_to_rect(point: Vector2, rect: Rect2) -> float:
+	return point.distance_to(point.clamp(rect.position, rect.end))
+
+
+## Every spawn, player and joiner, is a step from the run starter: within 96 units of the circle's area
+## (about a second at a wizard's 90 px a second: death to a new run stays about 3 seconds, "Nothing waits
+## for the dark"), and every player spawn within 64 of the Runekeeper, on the landing with it.
+func test_every_spawn_is_a_step_from_the_circle_and_the_runekeeper() -> void:
+	var places: RoomPlaces = _room().places()
+	var stone: Rect2 = HubRules.area_of(places, HubRules.ROLE_RUN_START)
+	var keeper: Vector2 = _prop_at(&"runekeeper")
+	check(keeper.is_finite(), "the Runekeeper stands in the hub")
+	var spawns := PackedVector2Array()
+	spawns.append_array(places.player_spawns)
+	spawns.append_array(places.joiner_spawns)
+	check_equal(spawns.size(), 8, "four player spawns and four joiners'")
+	for point: Vector2 in spawns:
+		check(_distance_to_rect(point, stone) <= 96.0, "spawn %s within 96 of the circle's area (%.0f)" % [point, _distance_to_rect(point, stone)])
+	for point: Vector2 in places.player_spawns:
+		check(point.distance_to(keeper) <= 64.0, "player spawn %s within 64 of the Runekeeper (%.0f)" % [point, point.distance_to(keeper)])
+		check(point.y > keeper.y, "and south of it, on the landing")
+		check(not _prop_body(&"runekeeper").intersects(_body(point)), "player spawn %s clear of the Runekeeper's body" % point)
+
+
+## The rectangle the body of the prop of `id` fills where it stands (its `size` round its feet and offset).
+func _prop_body(id: StringName) -> Rect2:
+	var prop: PropBase = _prop(id)
+	var feet: Vector2 = _prop_at(id)
+	return Rect2(feet + prop.offset - prop.size * 0.5, prop.size)
+
+
+## The Runekeeper on the landing, in its middle north of the circle, asleep (smoulder: the awakening's
+## start); the fire pit placed unlit (ring 3's fire lights it by its own rule); the Armory's four stands
+## together west of the circle; each on the island, clear of the void, off the circle's area.
+func test_the_runekeeper_the_fire_pit_and_the_armory_stand_in_their_places() -> void:
+	var stone: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START)
+	var keeper: PropBase = _prop(&"runekeeper")
+	check(keeper != null and keeper.role == PropBase.ROLE_GUIDE, "the Runekeeper, the hub's guide")
+	if keeper == null:
+		return
+	check_equal(keeper.states.list[0].state_id, &"smoulder", "it starts asleep")
+	var at: Vector2 = _prop_at(&"runekeeper")
+	check(absf(at.x - stone.get_center().x) < 1.0 and at.y < stone.position.y, "north of the circle, in line with it: %s" % at)
+	var pit: PropBase = _prop(&"fire_pit")
+	check(pit != null, "the fire pit stands in the hub")
+	if pit != null:
+		check_equal(pit.states.list[0].state_id, &"unlit", "placed unlit")
+	var stands: PackedVector2Array = PackedVector2Array()
+	var places: RoomPlaces = _room().places()
+	for i in places.of_kind(PropBase):
+		if (places.placed[i] as PropBase).role == &"armory_stand":
+			stands.append(places.placed_at[i])
+	check_equal(stands.size(), 4, "the Armory's four stands")
+	for point: Vector2 in stands:
+		check(point.x < stone.position.x, "stand %s west of the circle" % point)
+		for other: Vector2 in stands:
+			check(point.distance_to(other) <= 128.0, "stands %s and %s together" % [point, other])
+	var walls: Array[Rect2] = _void_rects()
+	for id: StringName in [&"runekeeper", &"fire_pit", &"armory_stand", &"hub_altar"]:
+		for i in places.of_kind(PropBase):
+			var prop := places.placed[i] as PropBase
+			if prop.id != id:
+				continue
+			var art: Rect2 = _layer_rect(prop.look_of(prop.states.list[0].state_id).layers[0], places.placed_at[i])
+			check(not art.intersects(stone) or id == &"runekeeper" and not _prop_body(id).intersects(stone), "%s at %s off the circle's area" % [id, places.placed_at[i]])
+			for wall: Rect2 in walls:
+				check(not wall.intersects(art), "%s at %s: its art on the island, clear of %s" % [id, places.placed_at[i], wall])
+
+
+## The island is small (about 25 by 17 tiles of floor, one outline, no cracks: the owner's answer 22,
+## "remove the edge rifts for now"), every place of the shape file (the field's rings round each) on
+## its floor at the thing it rings, and the room's only holes the void round the island: every hole
+## cell is joined to the room's border through hole cells (no hole inside the island).
+func test_the_island_is_small_with_no_cracks_and_its_places_on_its_floor() -> void:
+	var shape: Dictionary = (load("res://content/rooms/hub/hub.shape.json") as JSON).data
+	check_equal((shape["outlines"] as Array).size(), 1, "one outline")
+	check_equal((shape.get("cracks", []) as Array).size(), 0, "no cracks")
+	var image: Image = _floor_image()
+	var used: Rect2i = image.get_used_rect()
+	check(absf(used.size.x / 32.0 - 25.0) <= 1.5 and absf(used.size.y / 32.0 - 17.0) <= 1.5, "about 25 by 17 tiles: %s" % (Vector2(used.size) / 32.0))
+	var things: Dictionary = {
+		&"circle": _prop_at(&"rune_circle"), &"landing": _prop_at(&"runekeeper"), &"campfire": _prop_at(&"fire_pit"),
+		&"altar": _prop_at(&"hub_altar"), &"armory": _mean(_placed_at_role(&"armory_stand")),
+		&"training": _mean(_room().places().placed_at_of(EnemyBase)),
+	}
+	for place: Dictionary in shape["places"]:
+		var at := Vector2(place["at"][0], place["at"][1])
+		check(_ground_at(image, at), "the %s's place %s is on the floor" % [place["name"], at])
+		var thing: Vector2 = things.get(StringName(place["name"]), Vector2.INF)
+		# A prop's place is its feet; the Armory's and the training ring's the middle of their bodies.
+		var near: float = 12.0 if place["name"] in ["armory", "training"] else 1.0
+		check(thing.is_finite() and thing.distance_to(at) <= near, "the %s's rings round it (%s, the place %s)" % [place["name"], thing, at])
+	check_equal(things.size(), (shape["places"] as Array).size(), "a place for each")
+	var size: Vector2 = RoomPlaces.read(room_root).size
+	var columns: int = int(size.x / 8.0)
+	var rows: int = int(size.y / 8.0)
+	var holes: Dictionary = _wall_cells(RoomPlaces.hole_rects(room_root))
+	var reached: Dictionary = {}
+	var frontier: Array[Vector2i] = []
+	for cell: Vector2i in holes:
+		if cell.x == 0 or cell.y == 0 or cell.x == columns - 1 or cell.y == rows - 1:
+			reached[cell] = true
+			frontier.append(cell)
+	while not frontier.is_empty():
+		var cell: Vector2i = frontier.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = cell + step
+			if holes.has(next) and not reached.has(next):
+				reached[next] = true
+				frontier.append(next)
+	check_equal(reached.size(), holes.size(), "every hole is the void round the island (%d of %d reached from the border)" % [reached.size(), holes.size()])
+
+
+func _placed_at_role(role: StringName) -> PackedVector2Array:
+	var found := PackedVector2Array()
+	var places: RoomPlaces = _room().places()
+	for i in places.of_kind(PropBase):
+		if (places.placed[i] as PropBase).role == role:
+			found.append(places.placed_at[i])
+	return found
+
+
+static func _mean(points: PackedVector2Array) -> Vector2:
+	if points.is_empty():
+		return Vector2.INF
+	var sum := Vector2.ZERO
+	for point: Vector2 in points:
+		sum += point
+	return sum / float(points.size())
+
+
+## The hub is never drawn mirrored (hub awakening HA4: its field's runes are painted into its baked
+## art): no run's pool names it (no room kind) and it names no shape to be drawn again at layout.
+func test_the_hub_is_never_drawn_mirrored() -> void:
+	check(_room().kinds.is_empty(), "no room kind: no run's pool names the hub")
+	check(_room().ground_shape == null, "it keeps its baked ground, never drawn at layout")
+
+
+## No candle, lantern or decor stands in the hub (hub awakening, "What stands in the hub"): every prop
+## it places has a role.
+func test_no_candle_stands_in_the_hub() -> void:
+	for prop: PropBase in _room().places().placed_of(PropBase):
+		check(not String(prop.id).contains("candle") and not String(prop.id).contains("lantern"), "no %s" % prop.id)

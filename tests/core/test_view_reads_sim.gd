@@ -107,6 +107,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# asked of the grid's view now: `RoomGridView.is_void_wall`, the void's own grid, which only
 		# a laying writes; perf plan T4-11i.)
 	},
+	# (mouth_looks.gd and party_map_view.gd one more each since T4-11i: `laid`, the laying's event.)
 	# The places: how many, their rectangles, the place of a point and the squares (PLACES). Laid as
 	# a biome is built and fixed in a fight; `whole_places` is worked out at the tick's end
 	# (`RoomGrid.hand_view`) where it is due, so the frame that asks writes nothing. They may stay
@@ -120,9 +121,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/kind_air.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/marks.gd": {ViewReads.ANY: 8},
 			"res://gameplay/feel/mote_regions.gd": {ViewReads.ANY: 10},
-			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 3},
+			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 4},
-			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
+			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/spectacle.gd": {ViewReads.ANY: 1},

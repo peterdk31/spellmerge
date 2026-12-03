@@ -13,6 +13,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
+const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
@@ -162,6 +163,27 @@ func test_a_kinds_music_and_air_come_first() -> void:
 	check(hearing.air() == bed, "and its air")
 	kind.music = music_before
 	kind.air = air_before
+
+
+## The walls' set-up readers read a world at its laying's event (perf plan T4-11i; core/sim/README.md,
+## "Laying"): the mouths and the held map's floors are found as the biome is laid, before any frame,
+## and a door shut in play after it (a step's) finds no mouth again at the next frame.
+func test_the_mouths_and_the_maps_floors_are_read_at_the_laying_not_in_a_frame() -> void:
+	var mouths: MouthLooksScript = feel.call(&"mouth_looks") as MouthLooksScript
+	var map: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	# What an earlier test's world left found is forgotten (no grid: nothing).
+	mouths.laid(null)
+	map.laid(null)
+	check(mouths.mouths() == 0 and map.places() == 0, "nothing found to begin with")
+	_start(1)
+	check_equal(mouths.mouths(), 4, "the mouths were found at the laying's event, before any frame")
+	check(map.places() > 0 and map._floors.size() == map.places() and map._floors[0] != null, "and the map's floors were read then (%d places)" % map.places())
+	var area := Rect2(mouths.area_of(0))
+	_grid().shut_mouth(area, true)
+	mouths.step(0.0, _grid())
+	check_equal(mouths.mouths(), 4, "a door shut after: the mouths are not found again in the frame")
+	check(_grid().view.is_shut_mouth(area.get_center()), "(the mouth is shut)")
+	_grid().shut_mouth(area, false)
 
 
 func test_each_mouth_shimmers_and_flares_where_a_shot_stops() -> void:

@@ -1,6 +1,6 @@
 # Black Hole: a carrier that pulls foes and shots in, and crushes what reaches it
 
-**Status: planned, awaiting the owner's approval (2026-12-03).** A black hole was proposed as the hub's run starter. The owner: "I'm not sure the black hole actually fits this game. I do want it as a new carrier though", and asked for its design to start now, beside the hub plan (#1099, which it does not touch). This note is the design; no code is written until the owner answers the questions at the end.
+**Status: approved by the owner (2026-12-03), with the answers below; to be built in steps BH1 to BH7, beside the hub awakening where files do not overlap.** A black hole was proposed as the hub's run starter. The owner: "I'm not sure the black hole actually fits this game. I do want it as a new carrier though", and asked for its design to start now, beside the hub plan (#1099, which it does not touch). This note is the design; the owner's answers are at the end.
 
 Mockups (composed from the game's own art, on the branch `shots/design/black-hole-carrier`, not for merging): `shots/black-hole-carrier/black_hole_pull.png` (a crypt fight: player 4's hole drags foes in and bends every shot toward it), `black_hole_collapse.png` (its collapse and the frames of each stage) and `black_hole_closeup.png` (its look close up, by infusion, and the painted fallback).
 
@@ -28,7 +28,7 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 | `shots` / `spread` | 1 / 30° | more holes are fanned, as for any carrier that fires `shots` |
 | `base_damage` | 2 | each crush, every `SpellLimits.POOL_TICK` while a body is in its core |
 | `knockback` | 160 | the collapse throws what is left outward |
-| `complexity` / `rarity` | 4 / 3 (very rare) | see "Balance" |
+| `complexity` / `rarity` | 4 / 4 (fabled, the owner's answer 6) | see "Balance" |
 
 `pull_reach` and `pull_strength` are new general `CarrierCard` fields (0 on every other card; their ranges in `ranges()`, required for a hole in `required_fields()`), so a later carrier or relic can pull by data. Bigger and Growth scale `radius` and `pull_reach` together (the card's size factor); Reach moves it further ahead and does not widen it.
 
@@ -117,7 +117,7 @@ None of it knows about holes: a well is a circle that pulls and eats, and any la
 ## Balance
 
 - **Among the carriers:** a rune or a pool hits what walks into it; a hole brings them in, which is worth more and costs more (mana 24, a long wind-down). Its damage is low until it is fed: alone, its collapse is 3 times its damage; fed by a party's bolts, up to 10 times. It makes no other card obsolete: Magnet on any carrier still pulls further and cheaper, and a portal still moves things across the room.
-- **Rarity:** very rare (`rarity = 3`), beside `triple`, `burst` and `echo` in run-loop's proposed list; fabled holds `possess`, `penta` and `portal` (docs/milestones/run-loop.md, "Rarity tiers"). It needs no edit to any loot table: `RewardCards` finds it by folder. It is not a starting card, and not in an Armory starter build.
+- **Rarity:** fabled (`rarity = 4`, the owner's answer 6 of 2026-12-03), beside `possess`, `penta` and `portal` (docs/milestones/run-loop.md, "Rarity tiers", which lists it there): about 1.2% of a fight's cards in today's crypt, so it is a run's big moment, not a plan. Its look and sound on the floor are the fabled tier's. It needs no edit to any loot table: `RewardCards` finds it by folder. It is not a starting card, and not in an Armory starter build.
 - **Co-op:** its core hurts teammates (everything hurts everything), but it never drags them; it bends their shots, which their own aim can use (curve a bolt round a pillar) or lose. A teammate standing in a hole is a choice, not an accident.
 - **Bosses:** pulled by mass, as by Magnet now: the Old Broom (mass 6) is slowed at most to a sixth of the pull, its charge and its sweep go on. A hole eats the boss's shots like any other, so it is a fair shield against a volley and no answer to a charge.
 - **Enemies with holes:** once the AI reads it (BH6), an enemy staff may hold one: a pulling trap the players see by its Blight ring. Not added to any enemy in this plan.
@@ -149,7 +149,20 @@ None of it knows about holes: a well is a circle that pulls and eats, and any la
 | BH6 | The AI: `CarrierTraits.WELL`, `CastSense.pulls`; enemies cast it into crowds, bots steer out of its reach | `core/spells/carriers/carrier_traits.gd`, `core/spells/carriers/black_hole.gd`, the AI's `CastSense` and steering, `docs/CARRIERS.md`, their tests | BH1 |
 | BH7 | The owner's playtest, then tuning by data | the card's `.tres`, `SpellLimits` | BH1 to BH6 |
 
-## Open questions for the owner
+## The owner's answers (2026-12-03)
+
+The owner approved the plan on PR #1115 with these answers:
+
+1. **Name and look:** Black Hole, drawn as magic (A).
+2. **Its pull:** foes only, as Magnet (A); its core still hurts anyone in it.
+3. **Shots:** every team's are bent and eaten (A).
+4. **Eaten shots** feed its collapse (A).
+5. **Bosses:** pulled by mass (A).
+6. **Rarity: fabled** (B), not the very rare first proposed: `rarity = 4`, beside Possess, Penta and Portal.
+7. **Beams** stop at its core and feed it (A).
+
+The questions as they were asked:
+
 
 1. **Does "fits the game" mean a different name or look?** A literal black hole is space, and the game is staffs in a crypt; void's voice ("quiet and a little rude, it takes things away", docs/STORY.md) suits it either way.
    - **A. Black Hole, drawn as magic (pick):** the plain name, a dark core with a rim in the caster's colour and swirling arcs, as in the mockups. Plain words, and players know what it does at once.

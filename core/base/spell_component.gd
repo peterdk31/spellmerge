@@ -34,6 +34,10 @@ extends Resource
 ## Its icon at 1x (16 by 16 art pixels, `icon.svg`), for the HUD's small cells until the HUD is
 ## redrawn at 2x (`IconDetail.fitting`); null when it has none.
 @export var icon_small: Texture2D
+## What its level improves (run loop RL6c, `CardLevel`: a number, how, and the amount at level 2 and
+## 3); empty: its kind's row (`CardLevels.rules_of`). A level never changes what a card does, only how
+## much.
+@export var levels: Array[CardLevel] = []
 
 ## The smallest and largest allowed complexity of one component.
 const COMPLEXITY_MIN: int = 1

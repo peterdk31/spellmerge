@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="PropStates" load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="1"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="2"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="3"]
+
+[sub_resource type="Resource" id="smoulder_hit_plain"]
+script = ExtResource("1")
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_fire"]
+script = ExtResource("1")
+element = &"fire"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_frost"]
+script = ExtResource("1")
+element = &"frost"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_lightning"]
+script = ExtResource("1")
+element = &"lightning"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_oil"]
+script = ExtResource("1")
+element = &"oil"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_storm"]
+script = ExtResource("1")
+element = &"storm"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_void"]
+script = ExtResource("1")
+element = &"void"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="smoulder_hit_water"]
+script = ExtResource("1")
+element = &"water"
+then = &"pulse_1"
+
+[sub_resource type="Resource" id="pulse_1_entered_1"]
+script = ExtResource("1")
+when = 5
+cast = 1
+
+[sub_resource type="Resource" id="pulse_1_timer"]
+script = ExtResource("1")
+when = 9
+seconds = 0.7
+then = &"stirred"
+
+[sub_resource type="Resource" id="stirred_hit_plain"]
+script = ExtResource("1")
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_fire"]
+script = ExtResource("1")
+element = &"fire"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_frost"]
+script = ExtResource("1")
+element = &"frost"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_lightning"]
+script = ExtResource("1")
+element = &"lightning"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_oil"]
+script = ExtResource("1")
+element = &"oil"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_storm"]
+script = ExtResource("1")
+element = &"storm"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_void"]
+script = ExtResource("1")
+element = &"void"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="stirred_hit_water"]
+script = ExtResource("1")
+element = &"water"
+then = &"pulse_2"
+
+[sub_resource type="Resource" id="pulse_2_entered_2"]
+script = ExtResource("1")
+when = 5
+cast = 2
+
+[sub_resource type="Resource" id="pulse_2_timer"]
+script = ExtResource("1")
+when = 9
+seconds = 1.0
+then = &"roused"
+
+[sub_resource type="Resource" id="roused_hit_plain"]
+script = ExtResource("1")
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_fire"]
+script = ExtResource("1")
+element = &"fire"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_frost"]
+script = ExtResource("1")
+element = &"frost"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_lightning"]
+script = ExtResource("1")
+element = &"lightning"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_oil"]
+script = ExtResource("1")
+element = &"oil"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_storm"]
+script = ExtResource("1")
+element = &"storm"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_void"]
+script = ExtResource("1")
+element = &"void"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="roused_hit_water"]
+script = ExtResource("1")
+element = &"water"
+then = &"pulse_3"
+
+[sub_resource type="Resource" id="pulse_3_entered_3"]
+script = ExtResource("1")
+when = 5
+cast = 3
+
+[sub_resource type="Resource" id="pulse_3_entered_4"]
+script = ExtResource("1")
+when = 5
+cast = 4
+
+[sub_resource type="Resource" id="pulse_3_timer"]
+script = ExtResource("1")
+when = 9
+seconds = 1.4
+then = &"awake"
+
+[sub_resource type="Resource" id="smoulder"]
+script = ExtResource("2")
+state_id = &"smoulder"
+triggers = Array[ExtResource("1")]([SubResource("smoulder_hit_plain"), SubResource("smoulder_hit_fire"), SubResource("smoulder_hit_frost"), SubResource("smoulder_hit_lightning"), SubResource("smoulder_hit_oil"), SubResource("smoulder_hit_storm"), SubResource("smoulder_hit_void"), SubResource("smoulder_hit_water")])
+
+[sub_resource type="Resource" id="pulse_1"]
+script = ExtResource("2")
+state_id = &"pulse_1"
+triggers = Array[ExtResource("1")]([SubResource("pulse_1_entered_1"), SubResource("pulse_1_timer")])
+
+[sub_resource type="Resource" id="stirred"]
+script = ExtResource("2")
+state_id = &"stirred"
+triggers = Array[ExtResource("1")]([SubResource("stirred_hit_plain"), SubResource("stirred_hit_fire"), SubResource("stirred_hit_frost"), SubResource("stirred_hit_lightning"), SubResource("stirred_hit_oil"), SubResource("stirred_hit_storm"), SubResource("stirred_hit_void"), SubResource("stirred_hit_water")])
+
+[sub_resource type="Resource" id="pulse_2"]
+script = ExtResource("2")
+state_id = &"pulse_2"
+triggers = Array[ExtResource("1")]([SubResource("pulse_2_entered_2"), SubResource("pulse_2_timer")])
+
+[sub_resource type="Resource" id="roused"]
+script = ExtResource("2")
+state_id = &"roused"
+triggers = Array[ExtResource("1")]([SubResource("roused_hit_plain"), SubResource("roused_hit_fire"), SubResource("roused_hit_frost"), SubResource("roused_hit_lightning"), SubResource("roused_hit_oil"), SubResource("roused_hit_storm"), SubResource("roused_hit_void"), SubResource("roused_hit_water")])
+
+[sub_resource type="Resource" id="pulse_3"]
+script = ExtResource("2")
+state_id = &"pulse_3"
+triggers = Array[ExtResource("1")]([SubResource("pulse_3_entered_3"), SubResource("pulse_3_entered_4"), SubResource("pulse_3_timer")])
+
+[sub_resource type="Resource" id="awake"]
+script = ExtResource("2")
+state_id = &"awake"
+triggers = Array[ExtResource("1")]([])
+
+[resource]
+script = ExtResource("3")
+list = Array[ExtResource("2")]([SubResource("smoulder"), SubResource("pulse_1"), SubResource("stirred"), SubResource("pulse_2"), SubResource("roused"), SubResource("pulse_3"), SubResource("awake")])

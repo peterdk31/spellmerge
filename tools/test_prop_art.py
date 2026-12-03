@@ -18,9 +18,10 @@ BLIGHT = set(sr.PALETTE["Blight"])
 # Each look's frame in world units (its 1x art's size) and its frames: they never change.
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
-    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1),
+    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "runekeeper": (32, 56, 1),
 }
-FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3}
+FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3,
+          "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12}
 
 
 class PropArtTest(unittest.TestCase):
@@ -78,6 +79,30 @@ class PropArtTest(unittest.TestCase):
             for i in range(1, count - 1):
                 kept = sum(a == b for ra, rb in zip(frames[i - 1], frames[i]) for a, b in zip(ra, rb))
                 self.assertGreater(kept, 0.75 * 96 * 128, f"{name} {i}: most pixels kept")
+
+    def test_the_runekeepers_looks_hand_over_frame_to_frame(self) -> None:
+        """docs/STYLE.md, "Smooth": each pulse starts where the state before it rests and ends where
+        the state after it starts, so its states play as one movement (hub awakening HA2)."""
+        looks = {state: [prop_art.keeper_frame(state, i) for i in range(count)] for state, _frame, count in prop_art.KEEPER_LOOKS}
+        order = [state for state, _frame, _count in prop_art.KEEPER_LOOKS]
+        for before, after in zip(order, order[1:]):
+            if after.startswith("pulse"):
+                self.assertEqual(looks[after][0], looks[before][0], f"{after} starts where {before} rests")
+            else:
+                self.assertEqual(looks[after][0], looks[before][-1], f"{after} starts where {before} ends")
+
+    def test_the_runekeeper_changes_a_little_each_frame(self) -> None:
+        """No frame of its looks jumps to a new picture: its eyes, brows and runes move by steps."""
+        for state, _frame, count in prop_art.KEEPER_LOOKS:
+            frames = [prop_art.keeper_frame(state, i) for i in range(count)]
+            for i in range(1, count):
+                kept = sum(a == b for ra, rb in zip(frames[i - 1], frames[i]) for a, b in zip(ra, rb))
+                self.assertGreater(kept, 0.9 * 64 * 112, f"{state} {i}: most pixels kept")
+
+    def test_its_eyes_open_and_its_runes_light_a_step_a_level(self) -> None:
+        self.assertEqual(list(prop_art.KEEPER_OPEN), sorted(set(prop_art.KEEPER_OPEN)))
+        self.assertEqual(list(prop_art.KEEPER_LIT_RUNES), sorted(set(prop_art.KEEPER_LIT_RUNES)))
+        self.assertEqual(prop_art.KEEPER_LIT_RUNES[-1], len(prop_art.KEEPER_RUNES), "awake, every rune down its shaft lit")
 
     def test_every_mask_point_lies_on_its_look(self) -> None:
         bodies = {

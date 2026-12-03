@@ -1,0 +1,80 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.4,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.04,
+		"seed": 132
+	},
+	"layers": [
+		{
+			"patch": "soft_kick",
+			"pitch": {
+				"from": 96,
+				"to": 36.7
+			},
+			"length": 0.5,
+			"gain": -2
+		},
+		{
+			"source": "sine",
+			"pitch": 61.74,
+			"length": 1.2,
+			"amp": {
+				"shape": "arch",
+				"power": 1.3,
+				"attack": 0.03
+			},
+			"gain": -4
+		},
+		{
+			"patch": "void_swell",
+			"pitch": {
+				"from": 61.74,
+				"to": 82.41
+			},
+			"length": 1.0,
+			"gain": -9
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 329.63,
+			"start": 0.08,
+			"length": 1.2,
+			"gain": -9
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 493.88,
+			"start": 0.16,
+			"length": 1.1,
+			"gain": -14
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 250,
+				"to": 1100,
+				"q": 1.6
+			},
+			"length": 0.7,
+			"amp": {
+				"shape": "swell",
+				"power": 1.6,
+				"attack": 0.03
+			},
+			"gain": -15
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.4,
+			"size": 1.6
+		}
+	},
+	"gain": -2,
+	"notes": "The Runekeeper's second pulse (hub awakening HA2): a deeper thrum on B, a fifth under the first, out of a heavier beat, and a glassy chime over it (E and B on soft glass) as ring 2 goes out; 2 dB under the big family's level, louder than the first."
+}

@@ -367,7 +367,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 		var words: Dictionary = {
 			ModifierBase.Behaviour.HOMING: "Homes in", ModifierBase.Behaviour.CHAIN: "Chains %s",
 			ModifierBase.Behaviour.SHIELD: "Blocks %s", ModifierBase.Behaviour.BOUNCE: "Bounces %s",
-			ModifierBase.Behaviour.BARRIER: "Barrier %s",
+			ModifierBase.Behaviour.BARRIER: "Barrier %s", ModifierBase.Behaviour.ECHO: "Echo after %ss",
 		}
 		if words.has(modifier.behaviour):
 			var word: String = words[modifier.behaviour]
@@ -427,6 +427,13 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 func component_description(id: StringName) -> String:
 	var component: SpellComponent = _component(id)
 	return component.description if component != null else ""
+
+
+## What card `id` at `level` does more, in words, for the builder (run loop RL6c, `CardLevels.line`:
+## its own level rules, else its kind's): "Level 3: jumps +2"; empty at the first level or for an
+## unknown id.
+func component_level_line(id: StringName, level: int) -> String:
+	return CardLevels.line(_component(id), level)
 
 
 func component_kind(id: StringName) -> StringName:

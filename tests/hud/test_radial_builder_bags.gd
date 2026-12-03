@@ -257,4 +257,4 @@ func test_a_card_at_each_level_is_a_tile_of_its_own_put_in_at_its_level() -> voi
 	check_equal(whole.size(), 1, "a push onto a card sends the whole staff")
 	if whole.size() == 1:
 		check_equal(whole[0], [[card, card, &""], PackedInt32Array([3, 2, 1])], "the level 3 card in front, the level 2 one pushed on with its level")
-	check(RadialScript.level_line(&"carrier", 2).begins_with("Level 2: damage x1.3"), "the info says what a level does (%s)" % RadialScript.level_line(&"carrier", 2))
+	check(_spells.component_level_line(card, 2).begins_with("Level 2: damage x1.3"), "the info says what a level does (%s)" % _spells.component_level_line(card, 2))

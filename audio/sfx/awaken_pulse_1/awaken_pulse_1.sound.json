@@ -1,0 +1,66 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.0,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.04,
+		"seed": 131
+	},
+	"layers": [
+		{
+			"patch": "soft_kick",
+			"pitch": {
+				"from": 110,
+				"to": 41.2
+			},
+			"length": 0.4,
+			"gain": -4
+		},
+		{
+			"source": "sine",
+			"pitch": 82.41,
+			"length": 0.95,
+			"amp": {
+				"shape": "arch",
+				"power": 1.4,
+				"attack": 0.03
+			},
+			"gain": -5
+		},
+		{
+			"patch": "void_swell",
+			"pitch": {
+				"from": 82.41,
+				"to": 110
+			},
+			"length": 0.8,
+			"gain": -10
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 300,
+				"to": 900,
+				"q": 1.6
+			},
+			"length": 0.5,
+			"amp": {
+				"shape": "swell",
+				"power": 1.6,
+				"attack": 0.03
+			},
+			"gain": -16
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.35,
+			"size": 1.4
+		}
+	},
+	"gain": -5,
+	"notes": "The Runekeeper's first pulse (hub awakening HA2): a soft, low thrum on E, the hub's key, swelling out of a muffled beat as ring 1 leaves it, with a breath of air rising under it; 5 dB under the big family's level, the first and softest of three."
+}

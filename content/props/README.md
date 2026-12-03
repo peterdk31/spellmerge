@@ -5,7 +5,7 @@
 Things in the world that stand, block, take hits, react by casting spell cards and give off motes ([docs/milestones/props.md](../../docs/milestones/props.md)). A prop is an **actor with no controller**: health, hurt shape, statuses, possession and casting are the actor kit's. If it acts on its own it is an enemy; if it only stands and reacts, it is a prop.
 
 - **Placing one in a room:** add a `PropStandIn` (tools/prop_stand_in.gd, a `RoomPlacement`) to the room's scene and pick the prop in the Inspector.
-- **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`) and its `area_size` / `area_offset`.
+- **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `guide`, `PropBase.ROLE_GUIDE`, the hub's Runekeeper) and its `area_size` / `area_offset`.
 - **The hub's prop yard** (`RoomZone` `prop_yard`) stands every prop with no `role`, by id; a new prop appears there with no other edit.
 
 ## Contract
@@ -58,7 +58,23 @@ fusing   entered              → cast 1
 broken   blocks off, hittable off (rubble)
 ```
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `hub_stone`, `hub_altar`.
+## The Runekeeper, written out
+
+The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of any element and by anyone, sends a pulse; its `pulse_N` states are the cooldown, so a hit while it pulses matches no row and counts for nothing (one multicast or three players at once make one pulse). Its staffs are rings of **power 0** (`stats.power`): they only touch what they strike (gameplay/combat/README.md), so a prop hears its element and a wizard feels nothing; their reach is its `spell_scale` (2) and their cards' numbers (Faster, Bigger, Slow). It resists chill fully, so frost never slows its timers.
+
+```
+staffs   1: pulse (~100 units, 0.4 s)        2: faster x3 · bigger · pulse (~275, 0.4 s)
+         3: void · slow · faster x5 · bigger · pulse (~560, 1.2 s)    4: the same, fire
+smoulder   element_hit (plain and each element)  → then pulse_1
+pulse_1    entered → cast 1;  timer 0.7 → then stirred
+stirred    element_hit (any)                     → then pulse_2
+pulse_2    entered → cast 2;  timer 1.0 → then roused
+roused     element_hit (any)                     → then pulse_3
+pulse_3    entered → cast 3;  entered → cast 4;  timer 1.4 → then awake
+awake      (no rows: awake until the next landing)
+```
+
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `hub_stone`, `hub_altar`, `runekeeper` (cooldown states, rings of power 0).
 
 ## Allowed files
 

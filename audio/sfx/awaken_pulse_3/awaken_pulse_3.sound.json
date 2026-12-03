@@ -1,0 +1,102 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "boss",
+	"seconds": 2.6,
+	"vary": {
+		"pitch": 0.015,
+		"time": 0.03,
+		"seed": 133
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1400,
+				"to": 180,
+				"q": 1.4
+			},
+			"length": 0.9,
+			"amp": {
+				"attack": 0.05,
+				"shape": "perc",
+				"power": 1.1
+			},
+			"gain": -4
+		},
+		{
+			"patch": "soft_kick",
+			"pitch": {
+				"from": 90,
+				"to": 30
+			},
+			"length": 0.7,
+			"gain": -7
+		},
+		{
+			"patch": "fire_roar",
+			"length": 1.2,
+			"gain": -8
+		},
+		{
+			"patch": "void_swell",
+			"pitch": {
+				"from": 41.2,
+				"to": 82.41
+			},
+			"length": 2.2,
+			"gain": -9
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 41.2,
+				"to": 82.41
+			},
+			"length": 2.3,
+			"amp": {
+				"shape": "arch",
+				"power": 1.2,
+				"attack": 0.05
+			},
+			"gain": -10
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 164.81,
+			"start": 0.2,
+			"length": 2.2,
+			"gain": -9
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 196.0,
+			"start": 0.45,
+			"length": 2.0,
+			"gain": -10
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 246.94,
+			"start": 0.7,
+			"length": 1.8,
+			"gain": -11
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 329.63,
+			"start": 0.95,
+			"length": 1.6,
+			"gain": -12
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.45,
+			"size": 2.0
+		}
+	},
+	"notes": "The Runekeeper's third pulse, the island waking (hub awakening HA2): a big whoomph (a falling rush of air on a deep beat, a roar of fire under it) and a rising chord of E minor on soft glass bells (E, G, B, E, each a quarter second after the last) over a swell climbing an octave, the loudest sound in the hub (the boss family's level). 1 dB under it: its deep beat peaks high for its loudness.",
+	"gain": -1
+}

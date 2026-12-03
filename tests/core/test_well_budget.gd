@@ -15,6 +15,8 @@ const WallClock := preload("res://tests/support/wall_clock.gd")
 const SHOTS: int = 4096
 const DT: float = 1.0 / 60.0
 const STEPS: int = 30
+## A storm of split beams (#972: a beam split four times is 81).
+const BEAMS: int = 81
 ## In native references (tests/support/wall_clock.gd), so it holds on any machine and beside other
 ## tests. The native pass measured 0.079 to 0.083 of its reference, 570 to 600 us a step (4096
 ## shots, 16 wells: most shots are in some well's reach, each turn a DMath atan2 and sincos), under
@@ -100,6 +102,67 @@ func test_the_storms_step_with_and_without_wells() -> void:
 			took.append(WallClock.fastest_usec(func() -> void: m.step(DT), STEPS))
 			m.free()
 		print("BUDGET: a step of %d shots, %s: %d us with no well, %d us with %d wells" % [SHOTS, "native" if native else "GDScript", took[0], took[1], SpellLimits.WELLS_MOST])
+
+
+## A beam storm's rays walked together between their hits (`ProjectileRays.ray_walks`, natively
+## `ShotKernel.ray_walks`): BEAMS rays fanned over the screen, with no well and with the most, each ray
+## stopping at the first core it comes into (H5): printed for the PR (what holes add to a beam storm),
+## not held. The holes stop rays short, so with them a walk has less to search for targets.
+func test_a_beam_storms_walk_with_and_without_wells() -> void:
+	var sides: Array[bool] = [false]
+	if NativeScript.loaded():
+		sides.append(true)
+	var rays: int = BEAMS
+	var actors := PackedInt32Array()
+	var points := PackedVector2Array()
+	var offsets := PackedInt32Array()
+	var counts := PackedInt32Array()
+	var lengths := PackedFloat64Array()
+	var pierces := PackedInt32Array()
+	var widths := PackedFloat64Array()
+	var ghosts := PackedByteArray()
+	var sources: Array[Node] = []
+	for n in rays:
+		var from: Vector2 = Vector2(float(n % 9) * 70.0, float(n / 9) * 40.0)
+		actors.append(0)
+		points.append(from)
+		points.append(from + Vector2.from_angle(float(n) * 0.37) * 400.0)
+		offsets.append(n * 2)
+		counts.append(2)
+		lengths.append(400.0)
+		pierces.append(0)
+		widths.append(3.0)
+		ghosts.append(0)
+		sources.append(null)
+	var got := PackedFloat64Array()
+	var ends := PackedVector2Array()
+	var headings := PackedVector2Array()
+	got.resize(rays)
+	ends.resize(rays)
+	headings.resize(rays)
+	for native: bool in sides:
+		var took: Array[int] = []
+		var walked: Array[float] = []
+		for wells: bool in [false, true]:
+			var m: ManagerScript = _manager(native, wells)
+			var imps: Array[Node2D] = []
+			for n in 40:
+				var imp: Node2D = own(Node2D.new()) as Node2D
+				root.add_child(imp)
+				imp.global_position = Vector2(float(n % 8) * 80.0 + 20.0, float(n / 8) * 70.0 + 10.0)
+				m.add_target(imp, 10.0)
+				imps.append(imp)
+			m.nearest_target(Vector2.ZERO, 1.0, ManagerScript.ACTOR_LAYERS)
+			var walk := func() -> void: m.ray_walks(rays, actors, points, offsets, counts, lengths, pierces, widths, ghosts, sources, ManagerScript.LAYER_ENEMY, got, ends, headings)
+			walk.call()
+			var sum: float = 0.0
+			for n in rays:
+				sum += got[n]
+			walked.append(sum)
+			took.append(WallClock.fastest_usec(walk, STEPS))
+			m.free()
+		check(walked[1] < walked[0], "the holes stop rays short (%.0f against %.0f pixels)" % [walked[1], walked[0]])
+		print("BUDGET: %d beams' rays walked together, %s: %d us with no well, %d us with %d wells" % [rays, "native" if native else "GDScript", took[0], took[1], SpellLimits.WELLS_MOST])
 
 
 func test_no_well_costs_nothing() -> void:

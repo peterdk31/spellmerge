@@ -34,8 +34,10 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
 - Describe the effect truthfully first. A description must never promise something the component does not do.
 - Humour is aimed at the in-world guild, its wizards and the magic. It never mocks the real player for playing badly or losing, and never targets real groups of people.
 - No swearing, no real-world politics or religion, no graphic violence; fights are about spells and imps.
-- Speech, if there is any, is in short lines of at most 60 characters. The first speech is a boss's intro (docs/milestones/boss-intro.md): the boss alone speaks, at most three lines.
+- Speech, if there is any, is in short lines of at most 60 characters. The first speech is a boss's intro (docs/milestones/boss-intro.md): the boss alone speaks, at most three lines. The second is the Runekeeper's (docs/milestones/hub-awakening.md): a line as each of its first two pulses goes out and a short intro once it is awake, in one box over it that any player moves on, stopping nothing (`content/story/runekeeper.tres`).
 - The 60-character description limit and the 60-character speech limit are constants of the story validator (`core/story/story_validator.gd`). The description limit is enforced since M2 part 23; the speech limit since the boss intro's BI2 (2026-11-16: `StoryValidator.check_speech`, on every boss's `BossIntro.lines`). The first words are the cards' descriptions, a line in each card's `.tres` (`description`, since 2026-11-05 part of the card's folder); the Story README has the rules.
+
+9. **The Runekeeper** (hub awakening, docs/milestones/hub-awakening.md, the owner's answers 12 and 18): an old staff the wizard dropped long before anyone else, so long ago it has stopped being sour about it, mostly. Bent, knotted and carved all over with the island's runes, it stands on the Landing at the bottom of the shaft, where every dropped staff ends up. The runes answer it: strike it and they wake, and it has been struck awake for every staff that ever dropped. The great circle is the rune it keeps most of all. It never fights, never moves and never climbs: it has decided the bottom is fine. Dry, helpful the way a tired neighbour is.
 
 ## Not fixed yet
 

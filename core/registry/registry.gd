@@ -353,6 +353,12 @@ func validate_story() -> Array[Dictionary]:
 				problems.append_array(StoryValidator.check_lore(enemy.resource_path, enemy.lore, enemy.boss))
 				if enemy.boss_intro != null:
 					problems.append_array(StoryValidator.check_speech(enemy.resource_path, enemy.boss_intro.lines))
+	# What a guide says (hub awakening HA-N): a prop of the role `guide`, or any naming lines.
+	for res: Resource in get_all(&"props"):
+		var prop := res as PropBase
+		if prop != null and (prop.role == PropBase.ROLE_GUIDE or prop.lines != null):
+			var file: String = prop.lines.resource_path if prop.lines != null else prop.resource_path
+			problems.append_array(StoryValidator.check_guide(file, prop.lines))
 	return problems
 
 

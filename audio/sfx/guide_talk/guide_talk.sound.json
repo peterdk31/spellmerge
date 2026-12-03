@@ -1,0 +1,77 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.32,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.08,
+		"seed": 977
+	},
+	"layers": [
+		{
+			"source": "triangle",
+			"pitch": {
+				"from": 174.6,
+				"to": 146.8
+			},
+			"length": 0.11,
+			"filter": {
+				"type": "low",
+				"from": 900,
+				"to": 500,
+				"q": 1.2
+			},
+			"amp": {
+				"shape": "arch",
+				"power": 1.3,
+				"attack": 0.015
+			}
+		},
+		{
+			"source": "triangle",
+			"start": 0.13,
+			"pitch": {
+				"from": 164.8,
+				"to": 196
+			},
+			"length": 0.14,
+			"filter": {
+				"type": "low",
+				"from": 600,
+				"to": 1000,
+				"q": 1.2
+			},
+			"amp": {
+				"shape": "arch",
+				"power": 1.3,
+				"attack": 0.015
+			},
+			"gain": -2
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 500,
+				"to": 300,
+				"q": 2.0
+			},
+			"length": 0.27,
+			"amp": {
+				"shape": "arch",
+				"power": 2.0,
+				"attack": 0.02
+			},
+			"gain": -22
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.15,
+			"size": 0.6
+		}
+	},
+	"gain": -12,
+	"notes": "The Runekeeper's mumble (hub awakening HA-N), a blip as each line it says shows: two soft, low syllables, a drop and a lift round E, the hub's key, muffled as an old staff talking to itself; 12 dB under the combat family's level, so four seats' boxes at once never shout."
+}

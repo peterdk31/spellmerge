@@ -255,6 +255,12 @@ const EVENTS: Dictionary = {
 	&"run_outcome_reached": [["victory", TYPE_BOOL]],
 	&"run_summary_told": [["rows", TYPE_ARRAY]],
 	&"coins_spent": [["player", TYPE_INT], ["coins", TYPE_INT]],
+	# The guide's speech and the awakening (hub awakening HA-N).
+	&"guide_placed": [["actor", TYPE_INT], ["at", TYPE_VECTOR2], ["lines", TYPE_OBJECT]],
+	&"guide_near_changed": [["seats", TYPE_INT]],
+	&"awakening_pulsed": [["level", TYPE_INT], ["origin", TYPE_VECTOR2]],
+	&"awakening_level": [["level", TYPE_INT]],
+	&"speech_changed": [["actor", TYPE_INT], ["line", TYPE_STRING]],
 }
 
 ## Events about the run, a room or the account, with no seat and no actor.
@@ -263,6 +269,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_reached", &"run_summary_told",
+	&"guide_near_changed", &"awakening_pulsed", &"awakening_level",
 	&"hit_room_asked", &"hit_damage_asked",
 	&"loading_started", &"loading_progressed", &"loading_finished",
 	&"play_load_requested", &"online_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed",

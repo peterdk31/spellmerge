@@ -2,14 +2,14 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the hub (docs/milestones/online-lobby.md, L1), the island in the void that the
 ## main menu's Play goes to.
 ##
-## Shots: one player just arrived on the landing (the rune circle asleep, the stone line counting); a
+## Shots: one player just arrived on the landing (the rune circle asleep); a
 ## close look at the landing (hub awakening HA4: the Runekeeper in its middle, the four spawns south of
 ## it, the great rune circle a step south, the places' rune rings painted dim on the black ground,
 ## hub_landing at 2x); the same player by the
 ## island's south-west edge, its rim of embers rising off it; the same player after the cheat code
 ## (hub awakening HA-C: the hub shows no rack and no prop yard, the code gives every premade staff),
 ## its inventory open on the staff bag (hub_cheat_staffs); two players in the rune circle (the hub's
-## run starter, hub awakening HA3) and two out of it; all four in it lit ("A starts the run"), the
+## run starter, hub awakening HA3) and two out of it; all four in it lit, the
 ## column of light rising; the whole island from
 ## above (hub rework HR2; the small, bare island of hub awakening HA4), at rest on arrival
 ## (`hub_island_rest`) and lit at the end (`hub_island`), each at half size and alone at full size

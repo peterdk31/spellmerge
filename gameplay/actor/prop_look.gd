@@ -27,6 +27,12 @@ extends ActorLook
 ## - **its flare** (`PropStateLook.flare`): a strip played once over the look each time a hit lands
 ##   on the body (`Actor.damaged`), again from its first frame on each hit, hidden on its last; the
 ##   body sprite says so (`OWN_HIT`), so Feel's hit flash and squash leave it alone.
+## - **its talking frames** (`PropStateLook.talk`, hub awakening HA-N): while the speech box is
+##   open on the body (`speech_changed` naming it), the body's layer loops the look's talking strip
+##   instead, from its first frame each time it starts (the body's layer starting again from its own
+##   first frame, which the strip's first is); once the box shuts the strip plays on to its
+##   first frame and the body's layer takes over from its first (Smooth: no jump either way). Each line
+##   shown plays the look's talk cue (`talk_cue`) where the body stands.
 ## - **layers that run on:** a layer that the look before showed too, at the same place in its list
 ##   with the same picture, runs on from the frame it was on (a turning ring keeps turning across a
 ##   change of state; its speed may change), never back to its first (a whole frame carried: the
@@ -65,6 +71,12 @@ var _ahead: PackedFloat32Array = PackedFloat32Array()
 ## The flare playing over the look (null: none since the look was shown) and its clock (s).
 var _flare: Sprite2D = null
 var _flare_clock: float = 0.0
+## True while the speech box is open on the body (`speech_changed`), and how long its talking frames
+## have played (s).
+var _talked: bool = false
+var _talk_clock: float = 0.0
+## True while the talking frames play on to their first after every box shut.
+var _talk_ending: bool = false
 
 
 func setup(owner_actor: Actor) -> void:
@@ -74,6 +86,8 @@ func setup(owner_actor: Actor) -> void:
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
 	if not ViewLater.hears(actor.damaged, _on_damaged):
 		ViewLater.hear(actor.damaged, _on_damaged)
+	if actor.events != null and not ViewLater.hears(actor.events.speech_changed, _on_speech_changed):
+		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
 	sync()
 
 
@@ -94,7 +108,11 @@ func show_state(state_id: StringName, entered: bool) -> void:
 ## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
 func _show(look: PropStateLook, entered: bool) -> void:
 	if look != shown or look == null:
+		if not _talked:
+			_talk_ending = false
 		_build(look, entered)
+		if _talking():
+			_dress_body()
 		_show_frames()
 		set_process(_animated())
 	if entered and look != null and look.cue != &"" and actor.events != null:
@@ -217,7 +235,7 @@ func _clear() -> void:
 func _animated() -> bool:
 	if shown == null:
 		return false
-	if _next != &"" or _flaring():
+	if _next != &"" or _flaring() or _talking():
 		return true
 	for i in shown.layers.size():
 		var layer: PropLayer = shown.layers[i]
@@ -239,6 +257,13 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_clock += delta
+	if _talking():
+		_talk_clock += delta
+		if _talk_ending and shown.talk.frame_at(_talk_clock) == 0:
+			# Back on its first frame: the body's own layer from its first.
+			_talk_ending = false
+			_restart_body_layer()
+			_dress_body()
 	_step_flare(delta)
 	# A passage played to its rest: the look of the state it led into shows, as entered.
 	if _next != &"" and _clock + PropLayer.FRAME_SLACK >= shown.settle_seconds():
@@ -255,7 +280,9 @@ func _show_frames() -> void:
 		return
 	for i in _sprites.size():
 		var layer: PropLayer = shown.layers[i] if i < shown.layers.size() else null
-		if layer != null and _sprites[i] != null and layer.is_animated():
+		if i == 0 and _talking():
+			_sprites[0].frame = shown.talk.frame_at(_talk_clock)
+		elif layer != null and _sprites[i] != null and layer.is_animated():
 			_sprites[i].frame = layer.frame_at(_layer_clock(i))
 	var shine: bool = shown.light_reach > 0.0
 	if shine and not _rested:
@@ -301,6 +328,63 @@ func _step_flare(delta: float) -> void:
 	_flare.frame = layer.frame_at(_flare_clock)
 	if _flare_clock + PropLayer.FRAME_SLACK >= float(layer.frames) / layer.fps:
 		_flare.visible = false
+
+
+## The speech box shows `line` said by `speaker` (empty: shut): the body talks while the box is open
+## on it, and each line shown plays the look's talk cue.
+func _on_speech_changed(speaker: int, line: String) -> void:
+	if actor == null or speaker != actor.id:
+		return
+	var was: bool = _talked
+	var says: bool = line != ""
+	_talked = says
+	if says and shown != null and shown.talk_cue != &"" and actor.events != null:
+		actor.events.cue_shown.emit(actor.id, shown.talk_cue, seen.place_seen() + actor.body_offset, Vector2.UP, 8.0, Color.WHITE, 0)
+	if was == _talked:
+		return
+	if not _talked:
+		# The box shut: the talking frames play on to their first, then the body's layer.
+		_talk_ending = _talking_look()
+		if not _talk_ending:
+			_dress_body()
+		set_process(_animated())
+		return
+	if _talk_ending:
+		# Talked to again before it settled: it talks on.
+		_talk_ending = false
+		return
+	_talk_clock = 0.0
+	_restart_body_layer()
+	_dress_body()
+	_show_frames()
+	set_process(_animated())
+
+
+## True while the body talks: a seat's box is open on it (or its frames play on to their first) and
+## the look shown has talking frames.
+func _talking() -> bool:
+	return (_talked or _talk_ending) and _talking_look()
+
+
+## True when the look shown has talking frames and a body sprite to play them on.
+func _talking_look() -> bool:
+	return shown != null and shown.talk != null and not _sprites.is_empty() and _sprites[0] != null
+
+
+## The body's layer's clock back to its first frame (where the talking frames start and end).
+func _restart_body_layer() -> void:
+	if not _ahead.is_empty():
+		_ahead[0] = -_clock
+
+
+## The body's sprite dressed as its talking frames while it talks, else as the look's first layer.
+func _dress_body() -> void:
+	if shown == null or _sprites.is_empty() or _sprites[0] == null:
+		return
+	if _talking():
+		shown.talk.dress(_sprites[0])
+	elif not shown.layers.is_empty() and shown.layers[0] != null:
+		shown.layers[0].dress(_sprites[0])
 
 
 func _on_entered(state_id: StringName) -> void:

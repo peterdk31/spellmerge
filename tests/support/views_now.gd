@@ -99,7 +99,17 @@ static func _actors(table: ActorsScript, out: PackedStringArray) -> void:
 
 static func _shots(pm: ManagerScript, out: PackedStringArray) -> void:
 	var view: ShotView = pm.shot_view
-	for name: StringName in ShotView.SIM:
+	# A shot's slots as far as one was ever written (`ShotView._slots`, perf plan T4-11i2): the
+	# manager's to there, its zeros past it.
+	_same("ShotView", &"_slots", view._slots, mini(pm._slots_used, pm._cap), out)
+	for name: StringName in ShotView.SLOTS:
+		var whole: Variant = pm.get(name)
+		_same("ShotView", name, view.get(name), whole.slice(0, view._slots), out)
+		var past: Variant = whole.slice(view._slots)
+		var zeros: Variant = whole.slice(0, 0)
+		zeros.resize(past.size())
+		_same("ShotView", StringName("%s past the slots written" % name), past, zeros, out)
+	for name: StringName in ShotView.WHOLE:
 		_same("ShotView", name, view.get(name), pm.get(name), out)
 	for name: StringName in [&"_high", &"sim_time", &"_last_delta", &"_group_live", &"_any_solid", &"_batch_total", &"_cap", &"_bounds"]:
 		_same("ShotView", name, view.get(name), pm.get(name), out)

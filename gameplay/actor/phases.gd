@@ -81,6 +81,7 @@ func begin(index: int) -> void:
 	if index < 0 or index >= list.size() or list[index] == null:
 		return
 	current = index
+	actor.view_due = true
 	var phase: EnemyPhase = list[index]
 	# The stats first: the staffs below are built at their spell scale.
 	var rescaled: bool = phase.stats != null and actor.stats != null and actor.stats.apply(phase.stats)

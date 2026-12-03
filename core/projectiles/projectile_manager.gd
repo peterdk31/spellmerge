@@ -730,7 +730,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -840,6 +840,13 @@ var _count: int = 0
 var sim_time: float = 0.0
 ## One past the highest slot in use.
 var _high: int = 0
+## One past the highest slot a shot was ever written into since the arrays were fresh (a run's start,
+## `begin_run`), past which every per-slot array holds its zeros: as far as a detached shots' view
+## copies (`ShotView.copy_from`, perf plan T4-11i2). Raised with `_high` (`ProjectileRows._write_row`),
+## lowered only by fresh arrays (0) and a smaller cap (`set_cap`); the cap after a snapshot restored
+## (its rows may lie anywhere, so a detached view copies them whole until the next run).
+## Not state: the view's bound, which the state's arrays hold.
+var _slots_used: int = 0
 var _next_seq: int = 0
 var _bounds: Rect2 = Rect2(-1024.0, -1024.0, 2048.0, 2048.0)
 ## What a growing shot grows to at most, set apart from the bounds (`set_room_size`; 0: the bounds').
@@ -1728,6 +1735,7 @@ func set_cap(value: int) -> void:
 	if _cap > 0 and _alive.size() == _cap:
 		clear()
 	_cap = maxi(value, 1)
+	_slots_used = mini(_slots_used, _cap)
 	_pos.resize(_cap)
 	_prev.resize(_cap)
 	_untested.resize(_cap)
@@ -2142,6 +2150,8 @@ func begin_run() -> void:
 	var bounds: Rect2 = _bounds
 	# The blank's arrays as big as this one's: the cap is kept (RUN_KEEPS).
 	SimFresh.renew(self, func(blank: Object) -> void: blank.call(&"set_cap", _cap))
+	# Fresh arrays: no slot written yet.
+	_slots_used = 0
 	_link_jobs()
 	set_bounds(bounds)
 
@@ -2207,6 +2217,8 @@ func find_services() -> void:
 ## The room grid's layers are not state (connected biomes CB2, `RoomGrid`): the grid, restored first,
 ## took the solid shots' counts out, and each solid shot's cells (state) are laid back in it here.
 func rebuild_derived() -> void:
+	# The restored arrays may hold rows in any slot: a detached view copies them whole.
+	_slots_used = _cap
 	_link_jobs()
 	_job_walls.relay_solids()
 	var table: ActorsScript = actor_table()

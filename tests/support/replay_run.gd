@@ -12,7 +12,8 @@ extends RefCounted
 ##   the cheat code for it (CODE_AT, the command `all_cards_requested`: the hub shows no premade staff
 ##   since hub awakening HA-C, the code gives them) and puts the storm, `premade_item`, from its staff
 ##   bag onto its first free hand, LB (HAND_AT, the command `staff_hand_requested`, as the inventory
-##   menu sends it), dropping the relics the code gave (`bag_drop_requested`).
+##   menu sends it), dropping the relics the code gave (`bag_drop_requested`), while it walks to where
+##   the rack laid the storm (`SpotWalker`).
 ## - **Fighter bots** (bench/bots/bot.gd) play a run's room. A bot reads the game through
 ##   queries that fill the services' caches, and those count as state (the projectile manager's
 ##   threat grid and target table), so its run replays exactly with the bots watching again
@@ -191,6 +192,34 @@ class StoneWalker:
 		tick += 1
 
 
+## The hub's scripted player given a premade staff (crypt rework CR-S: the storm), reading nothing of
+## the game either: from its seat's spawn in the hub it walks at full tilt to SPOT (where the hub's
+## rack laid the storm until hub awakening HA-C, so the run plays where it always did) and stands;
+## after that it plays as `Scripted` does. The cheat code and the hand (CODE_AT, HAND_AT) are sent
+## while it walks.
+class SpotWalker:
+	extends FrameSource
+	const HUB := preload("res://content/rooms/hub/hub.tres")
+	const SPOT: Vector2 = Vector2(800.0, 784.0)
+	const STEP: float = 1.5
+	var way: Vector2
+	var walk: int
+	var tick: int = 0
+	var then: Scripted = Scripted.new()
+
+	func _init(seat: int) -> void:
+		var to: Vector2 = SPOT - (HUB as RoomBase).places().player_spawns[seat]
+		way = to.normalized()
+		walk = floori((to.length() - 4.0) / STEP)
+
+	func fill_frame(frame: InputFrame, delta: float) -> void:
+		if tick < walk:
+			frame.set_move(way)
+		elif tick > walk + 1:
+			then.fill_frame(frame, delta)
+		tick += 1
+
+
 func _init(tree: SceneTree) -> void:
 	_tree = tree
 	_root = tree.root
@@ -202,11 +231,13 @@ func _init(tree: SceneTree) -> void:
 func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay:
 	await fresh()
 	var players: Array[BotScript] = _join_bots(bots)
+	var takes_premade: bool = scripted > 0 and _takes_premade(start)
 	for at in scripted:
 		_input.call("add_virtual_device", bots + at)
 		var source: FrameSource = Scripted.new() if stone_press_at < 0 else StoneWalker.new(stone_press_at)
+		if at == 0 and takes_premade:
+			source = SpotWalker.new(bots)
 		_frames.call("set_source", bots + at, source)
-	var takes_premade: bool = scripted > 0 and _takes_premade(start)
 	# One physics step after the game is fresh, as `play` takes.
 	await _tree.physics_frame
 	# At the start of a physics step, before the tick: the run starts and its first tick is this step's.

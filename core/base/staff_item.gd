@@ -1,7 +1,8 @@
 class_name StaffItem
 extends Resource
 ## A premade staff (items I6, docs/milestones/items.md, "The model"): a staff and the cards in it,
-## as data, lying in a room for anyone to take (the hub's rack). One folder each under
+## as data, given by the hub's cheat code (`Inventory.dev_staffs`; the hub's rack until hub awakening
+## HA-C) or lying where a room places it. One folder each under
 ## `content/items/staffs/<id>/` with its own test; the registry finds it under `items` by `id`
 ## (`ItemKinds.premade_of`). Taken, it is a staff like any other: its stack's id is its staff's
 ## (`stack()`), so nothing downstream knows it was premade.

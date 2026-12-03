@@ -203,7 +203,7 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 	var dev: StaffBase = registry.get_resource(&"wizard", &"dev") as StaffBase
 	var curl: StaffBase = registry.get_resource(&"wizard", &"curl") as StaffBase
 	check_equal(StaffRoll.value(StaffNumbers.of_base(dev)), 1.0, "the dev staff is the best on every number")
-	check_equal(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")), LootTier.FABLED, "the hub rack's dev-staff builds are fabled (the owner, 2026-12-03)")
+	check_equal(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")), LootTier.FABLED, "the premade dev-staff builds are fabled (the owner, 2026-12-03)")
 	var premade: StaffBase = curl.duplicate() as StaffBase
 	premade.cooldown = 0.05
 	premade.slots = 12

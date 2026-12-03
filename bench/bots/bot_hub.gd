@@ -1,18 +1,22 @@
 extends RefCounted
 ## A bot's errand in the hub (the owner, 2026-11-20, after #886: the bots' runs start in the hub,
-## where each bot takes a staff from the hub's rack as a player would, and the run starts through the
-## hub's own run start, so what it carries in is its loadout). Bot code, never the game's: it reads
-## what a person reads off the screen (where the rack's staffs lie, `Items.lying`; which one is in
-## reach, `Items.near_of`, the hint; where the teleporter stone stands, the room's props by role, and
-## whether it is lit, `Flow.is_stone_lit`), and the bot (bench/bots/bot.gd) plays it through its seat's
-## input only: the walk, and A as the gamepad's (`take` for the item in reach, `accept` on the lit
-## stone, which the HUD's panels turn into the commands `item_take_requested` and `run_requested`).
+## where each bot sets up its build as a player would, and the run starts through the hub's own run
+## start, so what it carries in is its loadout). Bot code, never the game's: it reads what a person
+## reads off the screen (its own staffs and bags, the inventory menu; where the teleporter stone
+## stands, the room's props by role, and whether it is lit, `Flow.is_stone_lit`), and the bot
+## (bench/bots/bot.gd) plays it through its seat's input and the requests a person's HUD sends: the
+## walk, A as the gamepad's (`accept` on the lit stone, which the HUD's panels turn into the command
+## `run_requested`), and the requests `ask` names.
 ##
 ## The stages, in order (`stage`):
-## - RACK: with a rack staff in its build (`BuildsScript.rack_of`), walk to where it lies and press
-##   `take` once it is the item in reach (again every RETRY ticks while it is not taken yet, at most
-##   TAKE_TRIES times). Taken (one of its hands holds it), no longer lying there (taken by another)
-##   or refused every time: on to BUILD.
+## - CODE: with a premade staff in its build (`BuildsScript.premade_of`) that no hand of it holds,
+##   the bot asks for it as the owner would since the hub shows none (hub awakening HA-C, the owner's
+##   answer 5; until the Armory, run loop RL8, gives builds): the cheat code once (Ask.CODE, the
+##   command `all_cards_requested` the HUD's CheatCode sends: every card, relic and premade staff),
+##   then that staff, found in its staff bag, onto its free hand (Ask.HAND, `staff_hand_requested`,
+##   as the inventory menu). The relics and cards the code gives too stay in the hub: a run takes
+##   each seat's Armory build (run loop RL8), and bots fight nothing in the hub. One request every
+##   RETRY ticks, at most REQUESTS in all. Done, or out of requests: on to BUILD.
 ## - BUILD: the bot sets its build (`bot.gd`, `send_build`: each staff as one `staff_cards_requested`,
 ##   as the builder does), then STONE. A bot with no build (an idler, a playtest's `--plain`) has
 ##   nothing to set.
@@ -24,66 +28,65 @@ extends RefCounted
 ## - DONE: the party left the hub (a run started; `left_hub`, from any stage). A later hub (the
 ##   run's end) is played as a bot plays a room with no fight: the runners are over by then.
 ##
-## Bot code: while it walks to the rack it reads the ground's rows each step (`Items.lying`, a copy);
-## nothing after that.
+## Bot code: it allocates only while it asks (its staffs' numbers).
 
-enum Stage { RACK, BUILD, STONE, WAIT, DONE }
+enum Stage { CODE, BUILD, STONE, WAIT, DONE }
+## A request of the HUD's the bot sends this step (`ask`; bot.gd sends it): none, the cheat code, a
+## staff of its bag (`ask_staff`) onto its free hand.
+enum Ask { NONE, CODE, HAND }
 
 const RouteScript := preload("res://bench/bots/bot_route.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
-## How near the rack staff a bot walks before it presses `take` (pixels; inside the pickup rule's
-## reach, `PickupRule.REACH`, 24 px, with a margin for the step it overshoots by).
-const RACK_REACH: float = 10.0
 ## How near its spot on the stone a bot stops (pixels; the stone's area is 96 px across).
 const SPOT_REACH: float = 6.0
 ## How far apart the seats' spots on the stone are from its middle (pixels, each axis).
 const SPOT_APART: float = 18.0
-## Ticks between two presses of one button that changed nothing yet (a take, a start).
+## Ticks between two presses of one button, or two requests, that changed nothing yet (a request, a
+## start).
 const RETRY: int = 30
-## Presses of `take` before it gives the rack staff up (a take refused: no free hand).
-const TAKE_TRIES: int = 5
-## The route's names for its two walks (`bot_route.gd`, `aim`'s `key`).
-const KEY_RACK: int = -2
+## Requests it sends for its premade staff before it goes on without it (the code and the hand, and a
+## few more for a request refused).
+const REQUESTS: int = 6
+## The route's name for its walk to the stone (`bot_route.gd`, `aim`'s `key`).
 const KEY_STONE: int = -3
 ## How far a detour round a wall looks where the route has no way (`AISight.detour`).
 const DETOUR_PROBE: float = 32.0
 
-## No ground item found yet.
-const NO_ITEM: int = -1
-
-var stage: Stage = Stage.RACK
-## The button to tap this step (`&""`: none), as the bot's gamepad would: `take` or `accept`.
+var stage: Stage = Stage.CODE
+## The button to tap this step (`&""`: none), as the bot's gamepad would: `accept`.
 var tap: StringName = &""
-## The ground item it walks to (its number, where it lies), NO_ITEM until found.
-var _item: int = NO_ITEM
-var _item_at: Vector2 = Vector2.ZERO
+## The request to send this step (Ask.NONE: none), with the staff number it puts on its free hand
+## (Ask.HAND).
+var ask: Ask = Ask.NONE
+var ask_staff: int = Inventory.NO_STAFF
 var _route: RouteScript = RouteScript.new()
 var _since_tap: int = RETRY
-var _takes: int = 0
+var _requests: int = 0
 
 
 ## Start the errand afresh (a new hub, a new wizard).
 func reset() -> void:
-	stage = Stage.RACK
+	stage = Stage.CODE
 	tap = &""
-	_item = NO_ITEM
+	ask = Ask.NONE
 	_route.reset()
 	_since_tap = RETRY
-	_takes = 0
+	_requests = 0
 
 
 ## One step of the errand for the wizard of `seat` with `build` (empty: none): the way to walk (unit
-## length, or ZERO), with `tap` set to the button to tap now. `flow` is the Flow autoload, `items`
-## the Items autoload; `starter` true for the bot that starts the run. BUILD is left to the bot
-## (`built` moves it on).
-func step(seat: int, wizard: Actor, build: Dictionary, starter: bool, flow: Node, items: Node) -> Vector2:
+## length, or ZERO), with `tap` set to the button to tap now and `ask` to the request to send now.
+## `flow` is the Flow autoload; `starter` true for the bot that starts the run. BUILD is left to the
+## bot (`built` moves it on).
+func step(seat: int, wizard: Actor, build: Dictionary, starter: bool, flow: Node) -> Vector2:
 	tap = &""
+	ask = Ask.NONE
 	_since_tap += 1
 	match stage:
-		Stage.RACK:
-			return _to_rack(seat, wizard, build, items)
+		Stage.CODE:
+			_ask_for_premade(wizard, build)
 		Stage.STONE:
 			var stone: Rect2 = stone_area(flow)
 			if not stone.has_area():
@@ -115,50 +118,30 @@ func built() -> void:
 		stage = Stage.STONE
 
 
-## The walk to the rack staff of `build`, and its take.
-func _to_rack(seat: int, wizard: Actor, build: Dictionary, items: Node) -> Vector2:
-	var wanted: StaffItem = BuildsScript.rack_of(build)
-	if wanted == null or items == null:
+## The requests for the premade staff of `build` (CODE): the code, then the staff on a hand, one at a
+## time, each once its step's RETRY ticks are up; on to BUILD once done.
+func _ask_for_premade(wizard: Actor, build: Dictionary) -> void:
+	var wanted: StaffItem = BuildsScript.premade_of(build)
+	if wanted == null or wizard.inventory == null or _requests >= REQUESTS:
 		stage = Stage.BUILD
-		return Vector2.ZERO
-	if holds_rack_staff(wizard, wanted):
+		return
+	if _since_tap < RETRY:
+		return
+	if holds_premade(wizard, wanted):
 		stage = Stage.BUILD
-		return Vector2.ZERO
-	if _item == NO_ITEM or not _still_lies(items):
-		_item = NO_ITEM
-		var rows: Array[GroundItem] = items.call("lying")
-		if rows.is_empty():
-			# The room's items are not laid yet (the hub's first tick).
-			return Vector2.ZERO
-		for row: GroundItem in rows:
-			if is_rack_staff(row.stack, wanted):
-				_item = row.number
-				_item_at = row.at
-				break
-		if _item == NO_ITEM:
-			# Not lying in the hub (another took it): the build goes on without it.
-			stage = Stage.BUILD
-			return Vector2.ZERO
-	if int(items.call("near_of", seat)) == _item:
-		if _takes >= TAKE_TRIES:
-			# Refused every time (no free hand): the build goes on without it.
-			stage = Stage.BUILD
-		elif _since_tap >= RETRY:
-			_takes += 1
-			_press(&"take")
-		return Vector2.ZERO
-	# Close enough but another item is the one in reach: on to the staff's own spot.
-	var reach: float = RACK_REACH if wizard.global_position.distance_to(_item_at) > RACK_REACH else 1.0
-	return _walk(wizard, _item_at, reach, KEY_RACK)
+		return
+	var bagged: int = bagged_premade(wizard, wanted)
+	if bagged != Inventory.NO_STAFF:
+		ask_staff = bagged
+		_send(Ask.HAND)
+		return
+	_send(Ask.CODE)
 
 
-## True while its item still lies on the ground (read through `near_of`'s numbers would need it in
-## reach; the rows are read only while it walks, a short while).
-func _still_lies(items: Node) -> bool:
-	for row: GroundItem in items.call("lying"):
-		if row.number == _item:
-			return true
-	return false
+func _send(request: Ask) -> void:
+	ask = request
+	_requests += 1
+	_since_tap = 0
 
 
 func _press(button: StringName) -> void:
@@ -199,15 +182,26 @@ static func spot_on(stone: Rect2, seat: int) -> Vector2:
 	return stone.get_center() + side * SPOT_APART
 
 
-## True when `stack` is the rack staff `wanted` (its staff and its cards), as a person knows it by
+## True when `stack` is the premade staff `wanted` (its staff and its cards), as a person knows it by
 ## its look and its name.
-static func is_rack_staff(stack: ItemStack, wanted: StaffItem) -> bool:
+static func is_premade(stack: ItemStack, wanted: StaffItem) -> bool:
 	return stack != null and wanted != null and stack.staff == wanted.staff and stack.cards == stack.fit(wanted.cards)
 
 
-## True when a hand of `wizard` holds a staff of `wanted`'s staff past the start hands (the rack
-## staff, taken; its cards may be rebuilt since).
-static func holds_rack_staff(wizard: Actor, wanted: StaffItem) -> bool:
+## The number of a staff of `wizard`'s staff bag (on no hand) that is the premade staff `wanted`,
+## Inventory.NO_STAFF for none.
+static func bagged_premade(wizard: Actor, wanted: StaffItem) -> int:
+	if wizard == null or wizard.inventory == null:
+		return Inventory.NO_STAFF
+	for number in wizard.inventory.numbers():
+		if wizard.inventory.hand_of(number) < 0 and is_premade(wizard.inventory.staff(number), wanted):
+			return number
+	return Inventory.NO_STAFF
+
+
+## True when a hand of `wizard` holds a staff of `wanted`'s staff past the start hands (the premade
+## staff, put there; its cards may be rebuilt since).
+static func holds_premade(wizard: Actor, wanted: StaffItem) -> bool:
 	if wizard == null or wizard.inventory == null or wanted == null:
 		return false
 	var hands: PackedInt32Array = wizard.inventory.hands()

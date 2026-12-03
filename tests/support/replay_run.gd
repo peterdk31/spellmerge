@@ -8,9 +8,12 @@ extends RefCounted
 ## - **A scripted player** (`Scripted`: a frame source that reads nothing of the game, as a
 ##   person's input) walks, dashes, aims and casts its staffs (the storm on LB, the bolt) while the
 ##   "HUD" rebuilds a staff mid-run (a command): its replay plays with nobody watching, and its
-##   frames are the same on every platform. In the hub (with no stone press) it first walks to the
-##   rack and takes the storm, `rack_item` (`RackWalker`; the "HUD" sends A by it, the command
-##   `item_take_requested`), onto its first free hand, LB, as a player takes it.
+##   frames are the same on every platform. In the hub (with no stone press) the "HUD" first enters
+##   the cheat code for it (CODE_AT, the command `all_cards_requested`: the hub shows no premade staff
+##   since hub awakening HA-C, the code gives them) and puts the storm, `premade_item`, from its staff
+##   bag onto its first free hand, LB (HAND_AT, the command `staff_hand_requested`, as the inventory
+##   menu sends it), dropping the relics the code gave (`bag_drop_requested`), while it walks to where
+##   the rack laid the storm (`SpotWalker`).
 ## - **Fighter bots** (bench/bots/bot.gd) play a run's room. A bot reads the game through
 ##   queries that fill the services' caches, and those count as state (the projectile manager's
 ##   threat grid and target table), so its run replays exactly with the bots watching again
@@ -47,10 +50,16 @@ const REBUILT: Array[StringName] = [&"triple", &"fire", &"bolt"]
 ## stands stopped between, and a replay stands stopped there too (online-ready N4).
 const PAUSE_AT: int = 150
 const RESUME_AT: int = 170
-## The premade staff the hub's scripted player takes from the rack first (content/items/staffs/): the
-## Frostfire Cascade, a fire nova split three times whose every shot fires a frost nova split three
-## times as it ends, far past the projectile cap.
+## The premade staff the hub's scripted player puts on LB first (content/items/staffs/, given by the
+## cheat code): the Frostfire Cascade, a fire nova split three times whose every shot fires a frost
+## nova split three times as it ends, far past the projectile cap.
 const STORM_ITEM: StringName = &"frostfire_cascade"
+## The ticks the hub's "HUD" enters the cheat code for the scripted player and puts `premade_item`
+## on its LB (each applied at the next tick's start, so the staff is in its bag by HAND_AT).
+const CODE_AT: int = 0
+const HAND_AT: int = 2
+## The hand the premade staff goes on: LB, the first free one (a wizard starts with RB and RT).
+const PREMADE_HAND: int = 2
 
 ## Ticks recorded and played (four seconds of game by default).
 var ticks: int = 240
@@ -92,9 +101,9 @@ var at_restore: Callable = Callable()
 ## after whatever ran before, as a player starts one run after another (N3b: the run starts from
 ## a fresh game's state all the same).
 var fresh_game: bool = true
-## The premade staff the first scripted player of a hub with no stone press walks to and takes
-## (`RackWalker`); empty: it plays as `Scripted` from its spawn.
-var rack_item: StringName = STORM_ITEM
+## The premade staff the first scripted player of a hub with no stone press is given by the cheat code
+## and puts on LB (CODE_AT, HAND_AT); empty: none.
+var premade_item: StringName = STORM_ITEM
 ## Cover kinds the game's cover area and Feel lay instead of the registry's (ground cover GC5; empty:
 ## the registry's), given again in every fresh game. The snapshot test puts cover in its rooms so.
 var cover: Array[CoverKind] = []
@@ -183,42 +192,30 @@ class StoneWalker:
 		tick += 1
 
 
-## The hub's player who takes a premade staff from the rack (crypt rework CR-S: the storm the
-## showcase builds left there), reading nothing of the game either: from its seat's spawn in the hub
-## it walks towards the item at full tilt until it is in reach (`PickupRule.REACH`) and stands; the
-## "HUD" sends A by it at `take_at`, and after that it plays as `Scripted` does. Where the spawn and
-## the item lie is the room's data.
-class RackWalker:
+## The hub's scripted player given a premade staff (crypt rework CR-S: the storm), reading nothing of
+## the game either: from its seat's spawn in the hub it walks at full tilt to SPOT (where the hub's
+## rack laid the storm until hub awakening HA-C, so the run plays where it always did) and stands;
+## after that it plays as `Scripted` does. The cheat code and the hand (CODE_AT, HAND_AT) are sent
+## while it walks.
+class SpotWalker:
 	extends FrameSource
 	const HUB := preload("res://content/rooms/hub/hub.tres")
+	const SPOT: Vector2 = Vector2(800.0, 784.0)
 	const STEP: float = 1.5
-	var at: Vector2
 	var way: Vector2
 	var walk: int
-	var take_at: int
 	var tick: int = 0
 	var then: Scripted = Scripted.new()
 
-	func _init(seat: int, item: StringName) -> void:
-		at = place_of(item)
-		var to: Vector2 = at - (HUB as RoomBase).places().player_spawns[seat]
+	func _init(seat: int) -> void:
+		var to: Vector2 = SPOT - (HUB as RoomBase).places().player_spawns[seat]
 		way = to.normalized()
 		walk = floori((to.length() - 4.0) / STEP)
-		take_at = walk + 1
-
-	## Where the hub's scene lays the premade item `item` (Vector2.INF where it lays none).
-	static func place_of(item: StringName) -> Vector2:
-		var places: RoomPlaces = (HUB as RoomBase).places()
-		for i in places.placed.size():
-			var data := places.placed[i] as StaffItem
-			if data != null and data.id == item:
-				return places.placed_at[i]
-		return Vector2.INF
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
 		if tick < walk:
 			frame.set_move(way)
-		elif tick > take_at:
+		elif tick > walk + 1:
 			then.fill_frame(frame, delta)
 		tick += 1
 
@@ -234,13 +231,12 @@ func _init(tree: SceneTree) -> void:
 func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay:
 	await fresh()
 	var players: Array[BotScript] = _join_bots(bots)
-	var walker: RackWalker = null
+	var takes_premade: bool = scripted > 0 and _takes_premade(start)
 	for at in scripted:
 		_input.call("add_virtual_device", bots + at)
 		var source: FrameSource = Scripted.new() if stone_press_at < 0 else StoneWalker.new(stone_press_at)
-		if at == 0 and _takes_from_rack(start):
-			walker = RackWalker.new(bots, rack_item)
-			source = walker
+		if at == 0 and takes_premade:
+			source = SpotWalker.new(bots)
 		_frames.call("set_source", bots + at, source)
 	# One physics step after the game is fresh, as `play` takes.
 	await _tree.physics_frame
@@ -272,9 +268,18 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 				# a command of its own on the same tick, applied before the rebuild.
 				events.emit_signal("all_cards_requested", bots)
 			events.emit_signal("staff_cards_requested", bots, 0, REBUILT, standing.key() if standing != null else 0, PackedInt32Array())
-		if walker != null and i == walker.take_at:
-			# As the HUD's panels send A by an item in reach: applied at the next tick's start.
-			events.emit_signal("item_take_requested", bots, _item_lying_at(walker.at))
+		if takes_premade and i == CODE_AT:
+			# As the HUD's cheat code sends it: applied at the next tick's start.
+			events.emit_signal("all_cards_requested", bots)
+		if takes_premade and i == HAND_AT:
+			# As the inventory menu sends it for the staff in the bag: applied at the next tick's start.
+			var holder: Actor = _flow.call("get_wizard", bots) as Actor
+			events.emit_signal("staff_hand_requested", bots, _bagged_premade(holder), PREMADE_HAND, holder.key() if holder != null else 0)
+			# And the relics the code gave dropped, so the storm plays as it did before the rebuild's
+			# code (REBUILD_AT) gives them again.
+			if holder != null:
+				for relic: ItemStack in holder.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.RELIC)):
+					events.emit_signal("bag_drop_requested", bots, ItemKinds.bag_of(ItemKinds.RELIC), relic.id, Inventory.NO_STAFF, holder.key(), Inventory.ANY_LEVEL)
 		if i == stone_press_at and scripted > 0:
 			# As the HUD's panels send A on the lit stone: applied at the next tick's start.
 			events.emit_signal("run_requested", bots)
@@ -288,15 +293,15 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 			_check_stopped(start + " recorded", i)
 	replay = _frames.call("stop_recording")
 	# The hub's bag holds every card once the cheat code is typed; Play's only its own.
-	if scripted > 0 and ticks > REBUILD_AT + 1 and _takes_from_rack(start):
+	if scripted > 0 and ticks > REBUILD_AT + 1 and takes_premade:
 		var wizard: Actor = _flow.call("get_wizard", bots) as Actor
 		if wizard == null or wizard.caster.cards_of(0).slice(0, REBUILT.size()) != REBUILT:
 			problems.append("%s: the rebuild did not apply in the recorded run" % start)
-	if walker != null and ticks > walker.take_at + 1:
+	if takes_premade and ticks > HAND_AT + 1:
 		var taker: Actor = _flow.call("get_wizard", bots) as Actor
-		var item := _root.get_node("Registry").call("get_resource", &"items", rack_item) as StaffItem
-		if taker == null or item == null or taker.caster.cards_of(2).slice(0, item.cards.size()) != item.cards:
-			problems.append("%s: the scripted player did not take %s onto LB" % [start, rack_item])
+		var item := _premade()
+		if taker == null or item == null or taker.caster.cards_of(PREMADE_HAND).slice(0, item.cards.size()) != item.cards:
+			problems.append("%s: the scripted player did not put %s onto LB" % [start, premade_item])
 	if room != null and start == &"play_requested" and StringName(_flow.get(&"room_id")) != PinnedRun.room_id(room, spawning):
 		problems.append("%s: the run is in %s, not %s" % [start, _flow.get(&"room_id"), PinnedRun.room_id(room, spawning)])
 	_check_settings(start)
@@ -474,19 +479,24 @@ static func has_command(replay: Replay, command_name: StringName = &"staff_cards
 	return false
 
 
-## True when the first scripted player of a run started by `start` takes `rack_item` first: in the
-## hub, with no stone press.
-func _takes_from_rack(start: StringName) -> bool:
-	return start == &"hub_requested" and stone_press_at < 0 and rack_item != &""
+## True when the first scripted player of a run started by `start` is given `premade_item` first: in
+## the hub, with no stone press.
+func _takes_premade(start: StringName) -> bool:
+	return start == &"hub_requested" and stone_press_at < 0 and premade_item != &""
 
 
-## The number of the item lying at `at` (the HUD knows it from `item_near_changed`), or -1.
-func _item_lying_at(at: Vector2) -> int:
-	for item: GroundItem in _root.get_node("Items").call("lying"):
-		if item.at.is_equal_approx(at):
-			return item.number
-	problems.append("no item lies at %s to take" % at)
-	return -1
+## The premade staff `premade_item` (null when the registry has none).
+func _premade() -> StaffItem:
+	return _root.get_node("Registry").call("get_resource", &"items", premade_item) as StaffItem
+
+
+## The number of the staff in `wizard`'s staff bag (on no hand) that is `premade_item`, its staff and
+## its cards (the HUD knows it from `owned_staff_changed`; the bots' test, `bot_hub.gd`), or -1.
+func _bagged_premade(wizard: Actor) -> int:
+	var number: int = BotScript.HubScript.bagged_premade(wizard, _premade())
+	if number == Inventory.NO_STAFF:
+		problems.append("no %s in the scripted player's staff bag to put on LB" % premade_item)
+	return number
 
 
 ## Whatever runs stops, and the game starts afresh (with `fresh_game`; else it goes on in the same

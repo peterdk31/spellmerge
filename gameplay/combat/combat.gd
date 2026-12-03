@@ -905,7 +905,7 @@ func shield(actor: Variant) -> int:
 ## With a finite `to`, within `radius` of the line from `position` to `to`, toward the nearest
 ## point of the line (a beam's magnet). A pull replaces the push an actor had, so a magnet each
 ## step does not pile speed up; where two pulls reach a body in one step, the stronger at that body
-## wins (ties: the first, `_take_pull`; shared with `pull_well`). `caster` is who pulls (a pull does
+## wins (ties: the last, as a magnet always had it, `_take_pull`; shared with `pull_well`). `caster` is who pulls (a pull does
 ## no damage); a body it newly catches (not pulled in the last PULL_GAP_STEPS steps) plays PULL_CUE.
 ## With `foes_only`, only the caster's foes are pulled (`Actors.is_foe`): actors on its team (the
 ## caster too) and the world's props are left alone, their push and slam arming included; a caster
@@ -949,13 +949,13 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 
 
 ## The pull of `caster` at `strength` (pixels per second, before mass) along `toward` takes the
-## body on `row` (its middle at `body`), unless a pull at least as strong took it already this step:
-## the one compare every pull shares, so the answer never depends on which is sent first but for a
-## tie, which the first keeps (the older: the runtime sends its pulls in the order they were cast).
+## body on `row` (its middle at `body`), unless a stronger pull took it already this step: the one
+## compare every pull shares, so the answer never depends on which is sent first but for a tie, which
+## the last sent takes (as a magnet's pulls always had it: each replaced the one before).
 func _take_pull(row: int, caster: int, body: Vector2, toward: Vector2, strength: float) -> void:
 	if strength <= 0.0:
 		return
-	if _pulled_at[row] == _steps and strength <= _pull_force[row]:
+	if _pulled_at[row] == _steps and strength < _pull_force[row]:
 		return
 	_knock[row] = toward * strength / _mass(row)
 	_slam[row] = 0

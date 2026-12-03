@@ -644,7 +644,7 @@ func test_a_well_pulls_only_foes() -> void:
 
 
 ## Where two pulls reach a body in one step, the stronger at that body wins, whichever was sent
-## first (H2): a magnet and a well, two wells; a tie keeps the first.
+## first (H2): a magnet and a well, two wells; a tie goes to the last sent, as Magnet's always did.
 func test_the_stronger_pull_wins_whatever_the_order() -> void:
 	var enemy := _enemy(Vector2(40.0, 0.0))
 	_projectiles.step(STEP)
@@ -662,11 +662,11 @@ func test_the_stronger_pull_wins_whatever_the_order() -> void:
 	_combat.step(STEP)
 	_bus.well_pulled.emit(0, Vector2(80.0, 0.0), 80.0, 140.0, 140.0, 1)
 	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
-	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(140.0, 0.0)), "a tie keeps the first (%s)" % _combat.knockback_of(enemy))
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-140.0, 0.0)), "a tie: the last sent takes it (%s)" % _combat.knockback_of(enemy))
 	_combat.step(STEP)
 	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 150.0, 1, Vector2(80.0, 0.0))
 	_bus.pull_requested.emit(0, Vector2.ZERO, 80.0, 150.0, 1, Vector2.ZERO)
-	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(150.0, 0.0)), "two equal magnets: the first keeps it (%s)" % _combat.knockback_of(enemy))
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-150.0, 0.0)), "two equal magnets: the last takes it, as a magnet always had it (%s)" % _combat.knockback_of(enemy))
 	_combat.step(STEP)
 	_bus.well_pulled.emit(0, Vector2(80.0, 0.0), 80.0, 50.0, 50.0, 1)
 	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(50.0, 0.0)), "a new step starts afresh: a weak pull takes it alone (%s)" % _combat.knockback_of(enemy))

@@ -1,9 +1,10 @@
 extends "res://tests/support/suite.gd"
 ## The black hole carrier, its bodies part (docs/milestones/black-hole-carrier.md, step BH1): it opens
-## `ray_length` ahead, short of a wall (H1); it pulls its caster's foes and no teammate, its caster
-## or a prop, harder near its core (H2); its core crushes any body in it, its caster's too, again
-## every tick (H3); it collapses where it was when its shot ends, three times its damage within half
-## its pull reach, throwing what is there outward (H6), and not when it is ended quietly; Bigger
+## small at its origin, drifts on at its speed and grows to its full size, stopping short of a wall
+## (H1, the owner's answer of 2026-12-03); it pulls its caster's foes and no teammate or its caster,
+## harder near its core (H2); its core crushes any body in it, its caster's too once it has left it,
+## again every tick (H3); it collapses where it was when its shot ends, three times its damage within
+## half its pull reach, throwing what is there outward (H6), and not when it is ended quietly; Bigger
 ## widens its pull with its core; homing creeps it. Shots pass it by until BH2.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const HOLE: CarrierCard = preload("res://content/spells/carriers/black_hole/black_hole.tres")
@@ -35,6 +36,18 @@ func _open(cards: Array, dir: Vector2 = Vector2.RIGHT) -> int:
 	return _holes().hole_slot(0) if _holes().hole_count() > 0 else -1
 
 
+## Casts `cards` and runs on until the hole is fully open (`grow_time`); its slot.
+func _open_fully(cards: Array) -> int:
+	var slot: int = _open(cards)
+	_arena.run(HOLE.grow_time + STEP)
+	return slot
+
+
+## Where the hole in `slot` is now.
+func _at(slot: int) -> Vector2:
+	return _arena.projectiles.get_position_of(slot)
+
+
 func test_the_card() -> void:
 	check_equal(HOLE.carrier, &"black_hole", "the card names the black hole carrier")
 	check_equal(HOLE.rarity, 4, "fabled (the owner's answer 6 of 2026-12-03)")
@@ -45,7 +58,8 @@ func test_the_card() -> void:
 	var carrier: Carrier = Carriers.of(&"black_hole")
 	var traits: int = CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
 	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block")
-	check(carrier.uses(CarrierNumbers.REACH) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.SPEED) and not carrier.uses(CarrierNumbers.PIERCE), "reach and shots count, speed and pierce do not")
+	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
+	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.grow_time > 0.0, "it opens small and grows")
 	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.SPIRAL]:
 		check(not carrier.works(behaviour), "behaviour %d does nothing on it" % behaviour)
 	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]:
@@ -72,72 +86,92 @@ func test_bigger_widens_its_pull_with_its_core() -> void:
 	check(big.pull_reach > plain.pull_reach, "wider")
 
 
-func test_it_opens_ahead_short_of_a_wall() -> void:
+func test_it_opens_small_at_its_origin_drifts_and_grows() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open(["black_hole"])
-	var at: Vector2 = _arena.projectiles.get_position_of(slot)
-	check(at.distance_to(Vector2(HOLE.ray_length, 0.0)) < 1.0, "ray_length ahead (%s)" % at)
-	check_equal(_arena.projectiles.get_radius_of(slot), HOLE.radius, "its core as big as its card")
-	_arena.free_all()
+	check(_at(slot).length() < 1.0, "it opens where it is cast from (%s)" % _at(slot))
+	check(_arena.projectiles.get_radius_of(slot) < HOLE.radius * (HOLE.grow_from + 0.05), "small (%.2f)" % _arena.projectiles.get_radius_of(slot))
+	_arena.run(HOLE.grow_time * 0.5)
+	var half: float = _arena.projectiles.get_radius_of(slot)
+	check(half > HOLE.radius * HOLE.grow_from and half < HOLE.radius, "half way open (%.2f)" % half)
+	_arena.run(HOLE.grow_time)
+	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius), "then its full core (%.2f)" % _arena.projectiles.get_radius_of(slot))
+	var at: Vector2 = _at(slot)
+	check(absf(at.y) < 0.01 and absf(at.x - HOLE.speed * HOLE.grow_time * 1.5) < HOLE.speed * 0.1, "drifted on along its aim at its speed (%s)" % at)
+
+
+func test_it_stops_short_of_a_wall() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.add_wall(Rect2(50.0, -40.0, 20.0, 80.0))
-	slot = _open(["black_hole"])
-	at = _arena.projectiles.get_position_of(slot)
-	check(at.x <= 50.0, "short of the wall (%s)" % at)
+	_arena.add_wall(Rect2(30.0, -40.0, 20.0, 80.0))
+	var slot: int = _open(["black_hole"])
+	_arena.run(HOLE.lifetime - 0.5)
+	check_equal(_holes().hole_count(), 1, "still open")
+	check(_at(slot).x < 30.0 and _at(slot).x > 20.0, "it stopped short of the wall (%s)" % _at(slot))
 
 
 func test_it_pulls_foes_and_not_its_caster_or_a_teammate() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.pushable = true
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 50.0))
-	var mate: Node2D = _arena.add_guard(1, Vector2(HOLE.ray_length, -50.0))
 	var caster: Node2D = _arena.add_guard(0, Vector2.ZERO)
-	_open(["black_hole"])
+	var slot: int = _open_fully(["black_hole"])
+	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 50.0))
+	var mate: Node2D = _arena.add_guard(1, _at(slot) + Vector2(0.0, -50.0))
 	_arena.run(STEP)
 	check(_arena.combat.knockback_of(imp).y < 0.0, "the imp is pulled toward it (%s)" % _arena.combat.knockback_of(imp))
 	check_equal(_arena.combat.knockback_of(mate), Vector2.ZERO, "the teammate is not")
 	check_equal(_arena.combat.knockback_of(caster), Vector2.ZERO, "nor its caster")
+	_arena.pushable = true
 	_arena.run(0.5)
-	check(imp.global_position.y < 50.0, "the imp is drawn in (%s)" % imp.global_position)
+	check(imp.global_position.y < _at(slot).y + 50.0, "the imp is drawn in (%s)" % imp.global_position)
 
 
-func test_its_pull_is_stronger_near_its_core() -> void:
+func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	_arena = ArenaScript.new(root)
-	var near: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 24.0))
-	var far: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, -68.0))
-	var out: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 120.0))
-	_open(["black_hole"])
+	var slot: int = _open(["black_hole"])
+	# Past its pull while it is small, within it once it is open.
+	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, -HOLE.pull_reach))
+	_arena.run(STEP)
+	check_equal(_arena.combat.knockback_of(late), Vector2.ZERO, "small, it does not reach far")
+	_arena.run(HOLE.grow_time)
+	var near: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 24.0))
+	var out: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 120.0))
 	_arena.run(STEP)
 	var strong: float = _arena.combat.knockback_of(near).length()
-	var weak: float = _arena.combat.knockback_of(far).length()
-	check(strong > weak and weak > 0.0, "near its core harder than near its edge (%.1f, %.1f)" % [strong, weak])
+	var weak: float = _arena.combat.knockback_of(late).length()
+	check(strong > weak and weak > 0.0, "open, it reaches far, near its core harder than near its edge (%.1f, %.1f)" % [strong, weak])
 	check(strong <= HOLE.pull_strength and weak >= HOLE.pull_strength * SpellLimits.HOLE_EDGE_SHARE - 0.01, "between its core's and its edge's strength")
 	check_equal(_arena.combat.knockback_of(out), Vector2.ZERO, "past its reach nothing")
 
 
 func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:
 	_arena = ArenaScript.new(root)
-	var caster: Node2D = _arena.add_guard(0, Vector2(HOLE.ray_length, 0.0))
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length + 4.0, 0.0))
-	_arena.install_cards(0, 0, ["black_hole"])
-	check(_arena.cast(0, 0), "cast from beside it")
-	_arena.run(HOLE.wind_up + 0.1)
+	_arena.pushable = true
+	var caster: Node2D = _arena.add_guard(0, Vector2(0.0, -60.0))
+	var imp: Node2D = _arena.add_imp(Vector2(30.0, 0.0))
+	var slot: int = _open(["black_hole"])
+	_arena.run(1.5)
 	var first: int = _arena.lost(imp)
-	check(first > 0, "the imp in its core is crushed (%d)" % first)
-	check(_arena.lost(caster) > 0, "its caster in its core too (everything hurts everything)")
+	check(first > 0, "the imp it drifts into is crushed (%d)" % first)
 	_arena.run(SpellLimits.POOL_TICK * 2.0)
-	check(_arena.lost(imp) >= first + 2 * int(HOLE.base_damage), "and again every tick (%d, %d)" % [first, _arena.lost(imp)])
+	check(_arena.lost(imp) >= first + 2 * int(HOLE.base_damage), "and again every tick, held in its core by its pull (%d, %d)" % [first, _arena.lost(imp)])
+	# Its caster is spared only while the hole has not yet left it (as any shot spares the body it was
+	# cast from): stepping into it later, it is crushed too.
+	Actor.set_place_of(caster, _at(slot))
+	_arena.run(SpellLimits.POOL_TICK + STEP)
+	check(_arena.lost(caster) > 0, "its caster too (everything hurts everything)")
 
 
 func test_it_collapses_where_it_was() -> void:
 	_arena = ArenaScript.new(root)
-	# Half its pull reach out (36 px), clear of its core: only the collapse reaches it.
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
-	var away: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, -60.0))
-	_open(["black_hole"])
-	_arena.run(HOLE.lifetime - 0.2)
+	var slot: int = _open_fully(["black_hole"])
+	_arena.run(HOLE.lifetime - HOLE.grow_time - 0.2)
+	# Where it will end (it drifts on 0.2 s more), half its pull reach out (36 px), clear of its core:
+	# only the collapse reaches it.
+	var end: Vector2 = _at(slot) + Vector2(HOLE.speed * 0.2, 0.0)
+	var imp: Node2D = _arena.add_imp(end + Vector2(0.0, 30.0))
+	var away: Node2D = _arena.add_imp(end + Vector2(0.0, -60.0))
+	_arena.run(0.1)
 	check_equal(_arena.lost(imp), 0, "nothing while it is open, out of its core")
-	_arena.run(0.4)
+	_arena.run(0.3)
 	check_equal(_holes().hole_count(), 0, "it has collapsed")
 	check_equal(_arena.lost(imp), int(HOLE.base_damage * SpellLimits.HOLE_COLLAPSE), "three times its damage")
 	check(_arena.combat.knockback_of(imp).y > 0.0, "thrown outward (%s)" % _arena.combat.knockback_of(imp))
@@ -146,7 +180,7 @@ func test_it_collapses_where_it_was() -> void:
 
 func test_a_revoked_hole_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
+	var imp: Node2D = _arena.add_imp(Vector2(20.0, 30.0))
 	var slot: int = _open(["black_hole"])
 	# As a revoked build ends its shots (`Spells.install_staff`): the manager's, then each carrier's.
 	var tag: int = _arena.projectiles.get_tag_of(slot)
@@ -159,7 +193,7 @@ func test_a_revoked_hole_ends_quietly() -> void:
 
 func test_homing_creeps_it_toward_a_foe() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.add_imp(Vector2(HOLE.ray_length, 60.0))
+	_arena.add_imp(Vector2(30.0, 60.0))
 	var slot: int = _open(["homing", "black_hole"])
 	var was: Vector2 = _arena.projectiles.get_position_of(slot)
 	_arena.run(1.0)
@@ -168,8 +202,8 @@ func test_homing_creeps_it_toward_a_foe() -> void:
 
 func test_shots_pass_it_by_for_now() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.add_imp(Vector2(HOLE.ray_length * 2.0, 0.0))
-	_open(["black_hole"])
+	_arena.add_imp(Vector2(150.0, 0.0))
+	_open_fully(["black_hole"])
 	_arena.install_cards(0, 1, ["bolt"])
 	check(_arena.cast(0, 1), "a bolt through it")
 	_arena.run(0.6)
@@ -178,12 +212,12 @@ func test_shots_pass_it_by_for_now() -> void:
 
 func test_growth_widens_its_pull_over_its_life() -> void:
 	_arena = ArenaScript.new(root)
-	# Past a plain hole's pull (its reach and the imp's radius), at first.
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, HOLE.pull_reach + 16.0))
-	_open(["growth", "black_hole"])
+	var slot: int = _open_fully(["growth", "black_hole"])
+	_arena.run(HOLE.lifetime - HOLE.grow_time - 0.5)
+	check(_arena.projectiles.get_radius_of(slot) > HOLE.radius, "Growth widens its core past its full size (%.1f)" % _arena.projectiles.get_radius_of(slot))
+	# Past a plain hole's full pull (its reach and the imp's radius).
+	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, HOLE.pull_reach + 16.0))
 	_arena.run(STEP)
-	check_equal(_arena.combat.knockback_of(imp), Vector2.ZERO, "out of reach as it opens")
-	_arena.run(HOLE.lifetime - 0.5)
 	check(_arena.combat.knockback_of(imp).y < 0.0, "grown, it reaches the imp (%s)" % _arena.combat.knockback_of(imp))
 
 
@@ -203,7 +237,7 @@ func test_two_holes_each_pull_and_collapse_in_turn() -> void:
 
 func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
-	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
+	var imp: Node2D = _arena.add_imp(Vector2(40.0, 30.0))
 	_open(["black_hole"])
 	_holes().end_actor(0)
 	check_equal(_holes().hole_count(), 0, "its caster gone: its row goes")
@@ -211,7 +245,7 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	check_equal(_arena.lost(imp), 0, "with no collapse")
 	_arena.free_all()
 	_arena = ArenaScript.new(root)
-	imp = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
+	imp = _arena.add_imp(Vector2(40.0, 30.0))
 	_open(["black_hole"])
 	_arena.spells.clear()
 	check_equal(_holes().hole_count(), 0, "cleared: its row goes")

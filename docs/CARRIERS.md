@@ -432,13 +432,16 @@ each). Its numbers shape the field itself. No other carrier knows of it.
 ### Black holes: wells that pull foes in
 
 A black hole (`black_hole.gd`, docs/milestones/black-hole-carrier.md) is a still shot of the projectile
-manager that crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
+manager that opens small where it is cast from (the staff's tip, a payload's or a Penta copy's point)
+and drifts on along its aim at its `speed`, growing to its full core and pull over `grow_time` (the
+owner, 2026-12-03; the carrier moves and sizes it each step, `move_shot` and `set_radius`, and stops it
+short of a wall). It crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
 where it was when its shot ends (three times its damage within half its pull reach, thrown outward).
 Each step it lives it sends `Events.well_pulled`, which Combat answers with `pull_well`: every foe of
 its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_strength`; Bigger and
 Growth widen it with its radius) is pulled toward its middle, harder near its core, the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
-every pull shares). It is a rune's traits but `GUARD`: it eats what falls in, it blocks nothing.
+every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD`: it eats what falls in, it blocks nothing.
 Shots pass it by until step BH2 bends and eats them.
 
 ### Portals: gates in the world

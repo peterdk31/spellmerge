@@ -22,7 +22,8 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 | `wind_up` / `wind_down` | 0.35 s / 0.8 s | a slow, deliberate cast (docs/milestones/cast-timing.md) |
 | `lifetime` | 3 s | open, then it collapses |
 | `radius` | 10 | its core: what is in it is crushed, a shot whose middle enters it is eaten |
-| `ray_length` | 96 | how far ahead it opens (short of a wall, as a pool and a portal) |
+| `speed` | 24 | how fast it drifts on from where it opens, px/s (H1, the owner's answer of 2026-12-03); it opens at its origin, so it has no `ray_length` |
+| `grow_from` / `grow_time` (new) | 0.4 / 1.2 s | it opens at this share of its full core and pull and grows to them over this long (H1) |
 | `pull_reach` (new) | 72 | where its pull begins, from its middle (2.25 cells) |
 | `pull_strength` (new) | 240 | the pull at its core, px/s; it falls off in a straight line to `SpellLimits.HOLE_EDGE_SHARE` (1/6: 40 px/s) at the reach |
 | `shots` / `spread` | 1 / 30° | more holes are fanned, as for any carrier that fires `shots` |
@@ -30,15 +31,15 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 | `knockback` | 160 | the collapse throws what is left outward |
 | `complexity` / `rarity` | 4 / 4 (fabled, the owner's answer 6) | see "Balance" |
 
-`pull_reach` and `pull_strength` are new general `CarrierCard` fields (0 on every other card; their ranges in `ranges()`, required for a hole in `required_fields()`), so a later carrier or relic can pull by data. Bigger and Growth scale `radius` and `pull_reach` together (the card's size factor); Reach moves it further ahead and does not widen it.
+`pull_reach`, `pull_strength`, `grow_from` and `grow_time` are new general `CarrierCard` fields (0 on every other card; their ranges in `ranges()`, required for a hole in `required_fields()`), so a later carrier or relic can pull, or open small, by data. Bigger and Growth scale `radius` and `pull_reach` together (the card's size factor); Faster makes it drift faster. Reach does nothing on it: it opens at its origin.
 
 **Description** (60 characters at most, docs/STORY.md): "A small hole that drags foes in and eats shots."
 
 ## The rules
 
-**H1. One cast opens one hole `ray_length` ahead.** It opens a step ahead of the staff tip along the aim, short of a wall (`clip_to_walls`, as a pool and a portal), as a still shot (`MOTION_STILL`) of the projectile manager, so homing creeps it toward a target as it creeps a rune (`SpellLimits.HOMING_DRIFT`). Cast as a payload, it opens where the payload fires (`on hit · bolt · black_hole` opens one where the bolt hit).
+**H1. One cast opens one hole at its origin, which drifts on and grows** (the owner's answer of 2026-12-03, on PR #1119: "Open on the ring point. A black hole should always start at the origin point, not ahead. And then it grows a bit while flying forward."). It opens where it is cast from: the staff's tip, the point a payload fires from (`on hit · bolt · black_hole` opens one where the bolt hit) or a multicast's own point (a Penta copy on its ring). It opens at `grow_from` (0.4) of its full size and grows in a straight line to its full core and pull over `grow_time` (1.2 s), while it drifts on along its aim at its `speed` (24 px/s, about 72 px over its life). It stops just short of a wall and stays open there. It is a still shot (`MOTION_STILL`) of the projectile manager that the carrier moves each step (`move_shot`, `set_radius`), so homing creeps it toward a target as it creeps a rune (`SpellLimits.HOMING_DRIFT`) and Orbit circles it (an orbiting hole does not drift). As any shot, it spares the body it was cast from until it has left it, so a hole opened at a staff's tip never crushes its own caster as it opens.
 
-**H2. It pulls foes.** Every step, every body of a team foe to the caster's whose middle is within `pull_reach` is pulled toward the hole's middle at `pull_strength` at the core, falling in a straight line to `HOLE_EDGE_SHARE` of it at the reach (240 × 1/6 = 40 px/s; that a mass-6 body at the core also feels 40 px/s is a coincidence of the numbers) (no curve: no `pow`, nothing platform-dependent). A pull is Combat's (`Combat.pull`, the push that the next pull replaces): its force is divided by the body's mass, so a heavy body is slowed, never pinned (the Old Broom's mass 6 makes 40 px/s at the core). Where two pulls reach a body in one step (two holes, or a hole and a Magnet), the stronger at that body wins (ties: the older one), one compare shared by `Combat.pull` and `Combat.pull_well`, so the answer never depends on the order of events. A foe is a foe of the caster's team (`Actors.is_foe`): an enemy's hole drags players. The pull reaches over walls and pits as Magnet's does (it is cheap and readable); a prop, which cannot move, is never pulled. A pulled body walking straight out at the edge gets away; near the core it does not.
+**H2. It pulls foes.** Every step, every body of a team foe to the caster's whose middle is within `pull_reach` is pulled toward the hole's middle at `pull_strength` at the core, falling in a straight line to `HOLE_EDGE_SHARE` of it at the reach (240 × 1/6 = 40 px/s; that a mass-6 body at the core also feels 40 px/s is a coincidence of the numbers) (no curve: no `pow`, nothing platform-dependent). A pull is Combat's (`Combat.pull`, the push that the next pull replaces): its force is divided by the body's mass, so a heavy body is slowed, never pinned (the Old Broom's mass 6 makes 40 px/s at the core). Where two pulls reach a body in one step (two holes, or a hole and a Magnet), the stronger at that body wins (ties: the last sent, as Magnet's pulls always had it; decided on PR #1119, 2026-12-03), one compare shared by `Combat.pull` and `Combat.pull_well`, so the answer never depends on the order of events but for a tie. A foe is a foe of the caster's team (`Actors.is_foe`): an enemy's hole drags players. The pull reaches over walls and pits as Magnet's does (it is cheap and readable); a prop, which cannot move, is never pulled. A pulled body walking straight out at the edge gets away; near the core it does not.
 
 **H3. It crushes what is in its core.** A body whose hit circle touches the core is struck every `SpellLimits.POOL_TICK` (as a pool strikes), any team, its caster too (everything hurts everything). Its hits never spend it. This is its `CarrierTraits.HIT`, so every hit card works on it.
 
@@ -54,7 +55,7 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 
 `traits()`: `OBJECT | HIT | DURATION | STEERABLE`, a rune's minus `GUARD`. It is not `GUARD`: a hole stops no shot it should stop. It eats what falls in, as a portal takes what goes in (not a shield's or a wall's block), so Shield, Deflect and `on block` do nothing on it, marked in the builder (as on a portal). It is not `PROJECTILE` (it does not fly), `RAY`, `WAVE`, `MOVEMENT`, `ATTACHED`, `GRANTS`, `MINION` or `GATE`.
 
-`numbers()`: `REACH | SHOTS | SPREAD`. Not `SPEED` (it stands where it opens; its `lifetime` counts because it is `DURATION`), not `PIERCE` (its hits never spend it).
+`numbers()`: `SPEED | SHOTS | SPREAD` (its drift; the owner's answer of 2026-12-03). Not `REACH` (it opens at its origin; its `lifetime` counts because it is `DURATION`), not `PIERCE` (its hits never spend it).
 
 The table names every card whose answer is not plain; any other number card counts where its number is one the hole uses. Worked out from `ModifierBase.RULES` "needs" and `TriggerBase.NEEDS`, with no row added and no special case, so `tests/core/test_card_rules.gd` plays every card on it as on any carrier:
 
@@ -126,7 +127,8 @@ None of it knows about holes: a well is a circle that pulls and eats, and any la
 
 - `black_hole_fire_rune`: staff 0 `fire · rune`, staff 1 `black_hole` cast past the rune: two imps are drawn over the fire rune and burn (`checks`: `status` burning, `damaged`).
 - `black_hole_feed`: staff 0 `black_hole`, staff 1 `split · bolt` into it: the bolts are eaten and the collapse kills an imp a plain collapse would not (`checks`: `damaged` more than a plain hole's collapse, `max_shots`).
-- `black_hole_frost_cage`: `on hit · bolt · penta · frost · black_hole` at an imp: where the bolt hits, five holes ring it (Penta rings its caster, here the hit) and hold it chilled (`checks`: `status` chilled, `lost_at_least`).
+- `black_hole_frost_cage`: `on hit · bolt · penta · frost · black_hole` at an imp: where the bolt hits, five holes open on a ring round it (Penta rings its caster, here the hit; each opens on its ring point, H1) and drag it into a core, chilled (`checks`: `status` chilled, `lost_at_least`).
+- `black_hole_fire_pool` (BH1, for the fire rune above: a rune lies too near the staff for a hole drifting from it to pull across): staff 0 `fire · pool`, staff 1 `black_hole`: the hole opens at the staff and drifts toward the pool, and drags two imps beyond it back in through the flames (`checks`: `status` burning).
 
 ## Tests
 
@@ -160,6 +162,11 @@ The owner approved the plan on PR #1115 with these answers:
 5. **Bosses:** pulled by mass (A).
 6. **Rarity: fabled** (B), not the very rare first proposed: `rarity = 4`, beside Possess, Penta and Portal.
 7. **Beams** stop at its core and feed it (A).
+
+On PR #1119 (step BH1, 2026-12-03):
+
+8. **Where it opens:** "Open on the ring point. A black hole should always start at the origin point, not ahead. And then it grows a bit while flying forward." H1 above: it opens at its origin, `grow_from` of its size, and drifts on at its `speed`, growing over `grow_time`; it stops short of a wall (the build step's call).
+9. **Equal pulls in one step** (the orchestrator's call): the last sent wins, as Magnet's did before.
 
 The questions as they were asked:
 

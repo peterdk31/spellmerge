@@ -64,6 +64,10 @@ var ray_length: float = 0.0
 ## and its strength at the core (`CarrierCard.pull_strength`); 0 for one that does not pull.
 var pull_reach: float = 0.0
 var pull_strength: float = 0.0
+## A carrier that opens small: the share of its full size it opens at and the seconds it takes to open
+## fully (`CarrierCard.grow_from`, `grow_time`); 0 for one that opens full.
+var grow_from: float = 0.0
+var grow_time: float = 0.0
 ## SWING: degrees its sweep hits over (`CarrierCard.arc`). `wind_up`: the seconds its cast winds up
 ## before it leaves, its carrier card's plus its modifiers' `wind_up_add`, times their `wind_up_mult`
 ## (docs/milestones/cast-timing.md).

@@ -413,8 +413,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# Its exit: what stands there goes through to the mouth.
 			return carrier_card.ray_length
 		&"black_hole":
-			# In its core: it opens `ray_length` ahead and crushes what touches its `radius`.
-			return carrier_card.ray_length
+			# In its way: it opens at the staff's tip and drifts on at its `speed`, crushing what its
+			# core touches.
+			return carrier_card.speed
 		&"field":
 			# Past it: what stands there is where the shots through it go on to, and a wall at a share
 			# of it stands past where the field's middle is, or the field lies short of it.

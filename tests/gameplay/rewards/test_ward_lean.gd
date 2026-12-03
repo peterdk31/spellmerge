@@ -63,7 +63,7 @@ func _share(table: RewardTable, odds: ChestOdds) -> float:
 	var found: int = 0
 	for seed_value in SEEDS:
 		var offer := RewardOffer.new()
-		RewardRoll.fill(offer, table, 1, Sim.seeded(seed_value), 0, 0, null, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], null, odds)
+		RewardRoll.fill(offer, table, 1, Sim.seeded(seed_value), 0, 0, null, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds)
 		if offer.size() > 0 and offer.ids[0] == &"ember_ward":
 			found += 1
 	return float(found) / float(SEEDS)

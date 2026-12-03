@@ -50,7 +50,7 @@ func _fresh(seed: int) -> Actor:
 
 
 func _chest(room: int, table: StringName = &"boss") -> void:
-	_world.bus.room_rewards_due.emit(room, table, PackedStringArray(), PackedVector2Array())
+	_world.bus.room_rewards_due.emit(room, table, PackedVector2Array())
 	_rewards.step(Fixture.STEP)
 
 

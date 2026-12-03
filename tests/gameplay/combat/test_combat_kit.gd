@@ -664,6 +664,10 @@ func test_the_stronger_pull_wins_whatever_the_order() -> void:
 	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
 	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(140.0, 0.0)), "a tie keeps the first (%s)" % _combat.knockback_of(enemy))
 	_combat.step(STEP)
+	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 150.0, 1, Vector2(80.0, 0.0))
+	_bus.pull_requested.emit(0, Vector2.ZERO, 80.0, 150.0, 1, Vector2.ZERO)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(150.0, 0.0)), "two equal magnets: the first keeps it (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
 	_bus.well_pulled.emit(0, Vector2(80.0, 0.0), 80.0, 50.0, 50.0, 1)
 	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(50.0, 0.0)), "a new step starts afresh: a weak pull takes it alone (%s)" % _combat.knockback_of(enemy))
 

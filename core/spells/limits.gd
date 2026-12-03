@@ -176,6 +176,8 @@ const HOLE_EDGE_SHARE: float = 1.0 / 6.0
 ## A black hole's collapse strikes every body within half its `pull_reach` with this many times its
 ## damage, and throws it outward with its knockback (H6).
 const HOLE_COLLAPSE: float = 3.0
+## How far a black hole's collapse reaches, as a share of its pull reach (H6).
+const HOLE_COLLAPSE_REACH: float = 0.5
 ## Pixels of slack on "a payload starts touching the body that fired it": a payload starts where
 ## the shot that hit was, whose centre may stand its own radius off the body, more than the
 ## payload's when that shot was bigger (a `bigger` bolt's 8 px against an atom's 1.5).

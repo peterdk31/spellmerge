@@ -174,3 +174,46 @@ func test_shots_pass_it_by_for_now() -> void:
 	check(_arena.cast(0, 1), "a bolt through it")
 	_arena.run(0.6)
 	check(_arena.lost(_arena.imps[0]) > 0, "the bolt flies on through and hits the imp beyond (BH2 bends and eats it)")
+
+
+func test_growth_widens_its_pull_over_its_life() -> void:
+	_arena = ArenaScript.new(root)
+	# Past a plain hole's pull (its reach and the imp's radius), at first.
+	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, HOLE.pull_reach + 16.0))
+	_open(["growth", "black_hole"])
+	_arena.run(STEP)
+	check_equal(_arena.combat.knockback_of(imp), Vector2.ZERO, "out of reach as it opens")
+	_arena.run(HOLE.lifetime - 0.5)
+	check(_arena.combat.knockback_of(imp).y < 0.0, "grown, it reaches the imp (%s)" % _arena.combat.knockback_of(imp))
+
+
+func test_two_holes_each_pull_and_collapse_in_turn() -> void:
+	_arena = ArenaScript.new(root)
+	_open(["black_hole"])
+	_arena.run(1.0)
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole")
+	_arena.run(HOLE.wind_up + 0.1)
+	check_equal(_holes().hole_count(), 2, "two open")
+	_arena.run(HOLE.lifetime - 1.0)
+	check_equal(_holes().hole_count(), 1, "the older collapsed, the younger stays")
+	_arena.run(1.5)
+	check_equal(_holes().hole_count(), 0, "then it too")
+
+
+func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
+	_arena = ArenaScript.new(root)
+	var imp: Node2D = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
+	_open(["black_hole"])
+	_holes().end_actor(0)
+	check_equal(_holes().hole_count(), 0, "its caster gone: its row goes")
+	_arena.run(HOLE.lifetime + 0.5)
+	check_equal(_arena.lost(imp), 0, "with no collapse")
+	_arena.free_all()
+	_arena = ArenaScript.new(root)
+	imp = _arena.add_imp(Vector2(HOLE.ray_length, 30.0))
+	_open(["black_hole"])
+	_arena.spells.clear()
+	check_equal(_holes().hole_count(), 0, "cleared: its row goes")
+	_arena.run(HOLE.lifetime + 0.5)
+	check_equal(_arena.lost(imp), 0, "with no collapse")

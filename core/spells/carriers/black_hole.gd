@@ -164,7 +164,8 @@ func step(delta: float) -> void:
 		i += 1
 
 
-## Row `i`'s hole collapses where it last was (H6): its end cue, and a strike of every body within
+## Row `i`'s hole collapses where it last was at its last step (H6: a still shot's place; one that
+## creeps or grows is a step behind, as a pool's last touch is): its end cue, and a strike of every body within
 ## half its pull reach with HOLE_COLLAPSE times what it hits with, thrown outward with its knockback.
 func _collapse(i: int) -> void:
 	var tag: int = _bh_tag[i]
@@ -173,7 +174,7 @@ func _collapse(i: int) -> void:
 		return
 	var actor: int = _bh_actor[i]
 	var at: Vector2 = _bh_at[i]
-	var reach: float = spell.pull_reach * _bh_grown[i] * 0.5
+	var reach: float = spell.pull_reach * _bh_grown[i] * SpellLimits.HOLE_COLLAPSE_REACH
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, at, Vector2.RIGHT, reach, spell.tint, spell.look)

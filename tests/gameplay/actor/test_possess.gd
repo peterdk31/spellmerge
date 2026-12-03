@@ -297,6 +297,48 @@ func test_an_enemy_that_dies_goes_on_driving_the_wizard_until_the_time_is_up() -
 	check(not is_instance_valid(brain), "the homeless controller is freed")
 
 
+## In the tick's steps: the dead imp stays in play to their end, its controller moving on at once,
+## and at the close the imp is gone (its id closed) while its controller, in the tree beside it,
+## still drives the wizard (tests/core/test_dead_body_leaves.gd).
+func test_an_enemy_that_dies_in_the_steps_leaves_at_their_close_its_controller_driving_on() -> void:
+	var imp := _imp(Vector2(0.0, 60.0))
+	var brain := _brain(imp)
+	var wizard := _world.wizard(0)
+	var parent: Node = imp.get_parent()
+	Possession.begin(imp, wizard, 1.0)
+	var id: int = imp.id
+	TreeLater.holding = true
+	imp.die(-1)
+	check(TreeLater.in_play(imp) and _world.table.is_open(id), "the dead imp in play to the steps' end")
+	check(wizard.controller == brain, "its controller drives the wizard on")
+	TreeLater.run()
+	check(not is_instance_valid(imp) and not _world.table.is_open(id), "the imp gone at the close, its id closed")
+	check(is_instance_valid(brain) and brain.get_parent() == parent and brain.is_inside_tree(), "its controller in the tree beside where it stood")
+	check(wizard.controller == brain and _ended.is_empty(), "still driving the wizard, nothing ended")
+	_world.run(int(1.0 / Fixture.STEP) + 1)
+	check(wizard.controller == _seat(wizard), "the wizard's seat is back at the end")
+	check_equal(_ended, [[id, wizard.id]], "possess_ended")
+	# Its body freed already: no typed call is handed a freed body (`Possession.move_on`).
+	check(not is_instance_valid(brain) or brain.is_queued_for_deletion(), "the homeless controller is freed")
+
+
+## A possessed body that dies in the steps: the possession ends at once, and the body leaves at the
+## close with its puppet (the seat drives an older body), its ring and its id.
+func test_a_possessed_body_that_dies_in_the_steps_leaves_at_their_close() -> void:
+	var wizard := _world.wizard(0)
+	var imp := _imp(Vector2(0.0, 60.0))
+	Possession.begin(wizard, imp, SECONDS)
+	var id: int = imp.id
+	TreeLater.holding = true
+	imp.health.take(500, 0)
+	check(imp.is_dying() and TreeLater.in_play(imp), "the imp dies, in play to the steps' end")
+	check(wizard.controller == _seat(wizard), "the seat is home at once")
+	check_equal(_ended.size(), 1, "possess_ended")
+	TreeLater.run()
+	check(not is_instance_valid(imp) and not _world.table.is_open(id), "gone at the close, its id closed")
+	check(wizard.controller == _seat(wizard) and wizard.is_inside_tree(), "the seat drives its own wizard")
+
+
 func test_a_newer_possession_of_an_actor_ends_the_other_drivers_older_first() -> void:
 	var first := _world.wizard(0)
 	var second := _world.wizard(1, Vector2(40.0, 0.0))

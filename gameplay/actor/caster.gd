@@ -324,7 +324,7 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	_sigil_ids[at] = ids
 	_sigil_whens[at] = whens
 	_sigil_amounts[at] = amounts
-	# A staff's beat counts from when its sigils were put on.
+	# A staff's beat counts from when its sigils were put on or changed.
 	_beat_since[at] = 0.0
 	if ids.is_empty():
 		_sigil_bits &= ~(1 << at)
@@ -441,10 +441,9 @@ func _auto_cast(intent: ActorIntent) -> void:
 			continue
 		if not actor.spells.cast_ready(number, at, 0.0, free_mana(at)) or not sigil_holds(at):
 			continue
-		# The body's own cast, no driver's: its wind-up goes on when the driver changes (`own`). Its
-		# beat counts from here (`beat`).
-		if cast(at, false, true):
-			_beat_since[at] = 0.0
+		# The body's own cast, no driver's: its wind-up goes on when the driver changes (`own`); its
+		# beat counts from when it is made (`cast`), on a landing too.
+		cast(at, false, true)
 
 
 ## As its scene and data made it (props W2, `ActorComponent.at_rest`): its start cards unchanged
@@ -544,6 +543,9 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	if spent == SpellsScript.REFUSED:
 		return false
 	_mana[at] = maxf(_mana[at] - spent, 0.0)
+	if own and _sigil_bits & (1 << at) != 0:
+		# A cast by itself, made now or on the landing it waited for: its staff's beat counts from here.
+		_beat_since[at] = 0.0
 	_signals.cast_done.emit(at, origin, direction)
 	if actor.events != null:
 		actor.events.actor_cast.emit(actor.id, actor)

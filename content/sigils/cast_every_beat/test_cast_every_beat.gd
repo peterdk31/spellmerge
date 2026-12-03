@@ -18,7 +18,7 @@ func test_it_casts_once_each_beat() -> void:
 	check(not body.caster.sigil_holds(0), "just cast: it does not hold")
 
 
-func test_each_staff_keeps_its_own_beat() -> void:
+func test_put_on_again_its_beat_starts_over() -> void:
 	var body: Actor = _wizard(ID)
 	_run(2.0)
 	# Taken off and put on again: its beat counts from then.
@@ -32,3 +32,13 @@ func test_its_clock_is_state() -> void:
 	var body: Actor = _wizard(ID)
 	_run(1.5)
 	_check_through_snapshot(body, 2.5)
+
+
+func test_a_cast_by_itself_made_later_still_starts_its_beat() -> void:
+	# A cast by itself kept for a landing is made by `cast` with `own`, not by the auto cast's own call.
+	var body: Actor = _wizard(ID)
+	_run(3.0)
+	check(not body.caster.sigil_holds(0), "the beat's own cast reset it")
+	_run(2.0)
+	check(body.caster.cast(0, false, true), "a cast by itself, made as a landing makes it")
+	check_equal(_casts_in(2.875), 0, "its beat counts from that cast")

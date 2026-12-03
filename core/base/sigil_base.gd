@@ -14,7 +14,7 @@ extends ItemContent
 ## holder killed a foe; `still`, its holder has not moved for `amount` seconds; `dash`, for `amount`
 ## seconds after a move its holder's spell made ended; `full`, its staff's pool full (`amount` unused);
 ## `drained`, its staff's pool below `amount` of its most; `beat`, once each `amount` seconds of its
-## staff's own (since its last cast by itself). A new condition is a name here, its amount's bounds in
+## staff's own (since its last cast by itself, or since its sigils were put on or changed). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
 const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"dash", &"full", &"drained", &"beat"]
 ## Each condition's amount: above its first number and at most its second, and what it is.

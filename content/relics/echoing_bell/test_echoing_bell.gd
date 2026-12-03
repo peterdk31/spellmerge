@@ -21,6 +21,13 @@ func test_the_payload_is_cast_a_second_time() -> void:
 	check_equal(rung[0], 3, "with the bell: the payload's bolt and its echo")
 
 
+func test_two_bells_echo_twice() -> void:
+	# Copies stack (the owner, 2026-12-03): the payload's bolt and two echoes.
+	var body: Actor = _wizard(CARDS, ID)
+	body.inventory.add(ItemStack.of(ItemKinds.RELIC, ID, 1))
+	check_equal(_shots_of_cast(body)[0], 4, "the bolt, its payload's and two echoes")
+
+
 func test_only_payloads_are_echoed_free_of_mana() -> void:
 	var body: Actor = _wizard(CARDS, ID)
 	var compiled: CompiledStaff = _installed(body)

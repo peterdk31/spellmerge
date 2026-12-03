@@ -19,8 +19,11 @@ extends RefCounted
 ## free of mana: a modifier joins the carrier's own and is kept or wasted by the same rules
 ## (`_modifiers_on`), a trigger rides on it when it would fire there (`_trigger_fires`) with its payload
 ## read as a staff's cards are (`_read_graft`). A grafted card has no slot: what it did is on its spell
-## (`CompiledSpell.grafts`), and a card it wastes is simply not there. Nothing grafts onto what a graft
-## added (`_grafting`).
+## (`CompiledSpell.grafts`), and a card it wastes is simply not there. Each copy of a relic stacks (the owner,
+## 2026-12-03): a modifier's graft is one more card a copy (an echo's copies each echo once more,
+## `CompiledSpell.echoes`), a card change applies once a copy, and a trigger's graft goes one generation
+## deeper a copy, up to SpellLimits.GRAFT_COPIES (`_grafts_on`, `_graft_depth`). Nothing else grafts onto
+## what a graft added.
 
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -46,6 +49,9 @@ class Graft:
 	var how: CardGraft = null
 	var relic: StringName = &""
 	var card: SpellComponent = null
+	## The copies of its relic held (each copy of a relic stacks: the owner, 2026-12-03), at most
+	## SpellLimits.GRAFT_COPIES.
+	var count: int = 1
 
 ## id -> SpellComponent (or null for an unknown id).
 var _lookup: Callable
@@ -71,8 +77,9 @@ var _spell_scale: float = 1.0
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
 var _changes: Array[CardChange] = []
-## True while a graft's payload is read: its cards have no slots, and nothing grafts onto them.
-var _grafting: bool = false
+## How many grafts' payloads deep the reading is (0: the staff's own cards). Inside one the cards have no
+## slots, and only a trigger's graft of more copies than that depth grafts again (`_grafts_on`).
+var _graft_depth: int = 0
 
 
 func _init(lookup: Callable) -> void:
@@ -130,7 +137,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 func _take_relics(relics: Array[RelicBase]) -> void:
 	_grafts.clear()
 	_changes.clear()
-	_grafting = false
+	_graft_depth = 0
 	for relic: RelicBase in relics:
 		if relic == null:
 			continue
@@ -142,6 +149,11 @@ func _take_relics(relics: Array[RelicBase]) -> void:
 		if relic == null:
 			continue
 		for how: CardGraft in relic.grafts:
+			# Another copy of a relic already read: its graft counts one more copy.
+			var known: Graft = _graft_of(how)
+			if known != null:
+				known.count = mini(known.count + 1, SpellLimits.GRAFT_COPIES)
+				continue
 			var card: SpellComponent = _changed(_lookup.call(how.card) as SpellComponent) if how != null else null
 			if card is ModifierBase or (card is TriggerBase and how.has_payload()):
 				var graft := Graft.new()
@@ -151,6 +163,14 @@ func _take_relics(relics: Array[RelicBase]) -> void:
 				# no graft), as two relics' grafts of one card do.
 				graft.card = card.duplicate() as SpellComponent
 				_grafts.append(graft)
+
+
+## The graft read of `how` (another copy of its relic), null for none yet.
+func _graft_of(how: CardGraft) -> Graft:
+	for graft: Graft in _grafts:
+		if graft.how == how:
+			return graft
+	return null
 
 
 ## `card` as the holder's relics change it (`CardChange`, in order): itself when none names it, else a
@@ -239,21 +259,28 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 			if not grafts.is_empty():
 				with_grafts = modifiers.duplicate()
 				for graft: Graft in grafts:
-					with_grafts.append(graft.card as ModifierBase)
+					# Each copy of its relic is one more card, as two in the staff stack; but an echo's
+					# copies each echo once more (`CompiledSpell.echoes`), where a second echo card only
+					# waits longer.
+					for copy in graft.count if not _echoes(graft) else 1:
+						with_grafts.append(graft.card as ModifierBase)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
 			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
 			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused)
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
-			spell.slot = slot if not _grafting else -1
+			spell.slot = slot if _graft_depth == 0 else -1
 			_use(slot)
 			_land(spell, kept, kept_modifiers, kept_elements, slot)
-			if not _grafting:
+			if _graft_depth == 0:
 				spell.card_slots.append(slot)
 			for graft: Graft in grafts:
 				if kept_modifiers.has(graft.card):
-					spell.grafts.append(graft.card.id)
-					spell.graft_relics.append(graft.relic)
+					for copy in graft.count:
+						spell.grafts.append(graft.card.id)
+						spell.graft_relics.append(graft.relic)
+					if _echoes(graft):
+						spell.echoes += graft.count - 1
 			for t in triggers.size():
 				_read_trigger(spell, triggers[t], trigger_slots[t], carrier_card, kept_elements, kept_modifiers)
 			for graft: Graft in _grafts_on(on, payload, true):
@@ -307,7 +334,7 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int)
 			_waste(slot)
 			continue
 		group.multicast_ids.append(multicast.id)
-		if not _grafting:
+		if _graft_depth == 0:
 			group.multicast_slots.append(slot)
 		_use(slot)
 		_cast.mana += multicast.mana_cost
@@ -367,15 +394,25 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 
 
 ## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
-## `triggers`, else its modifiers'. None while a graft's payload is read (nothing grafts onto a graft).
+## `triggers`, else its modifiers'. Inside a graft's payload, only the triggers' of more copies than its
+## depth.
 func _grafts_on(on: Carrier, payload: bool, triggers: bool) -> Array[Graft]:
 	var out: Array[Graft] = []
-	if _grafting:
+	if _graft_depth > 0 and not triggers:
 		return out
 	for graft: Graft in _grafts:
+		# Inside a graft's payload only a trigger's graft of more copies than that depth grafts again: each
+		# copy of its relic is one more generation (a split shot splits again), bounded by its copies.
+		if _graft_depth > 0 and graft.count <= _graft_depth:
+			continue
 		if (graft.card is TriggerBase) == triggers and graft.how.fits(on.traits(), on.id(), payload):
 			out.append(graft)
 	return out
+
+
+## True when `graft` adds an echo (its copies each echo once more).
+static func _echoes(graft: Graft) -> bool:
+	return graft.card is ModifierBase and (graft.card as ModifierBase).behaviour == ModifierBase.Behaviour.ECHO
 
 
 ## Reads the trigger of `graft` on the carrier `spell` (from `carrier_card`, with these kept infusions
@@ -432,9 +469,9 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	_used = PackedByteArray()
 	_used.resize(_count)
 	_pos = 0
-	_grafting = true
+	_graft_depth += 1
 	var group: CompiledGroup = _read_group(1, true, wind_up)
-	_grafting = false
+	_graft_depth -= 1
 	_cards = saved_cards
 	_count = saved_count
 	_used = saved_used
@@ -501,7 +538,7 @@ func _land(spell: CompiledSpell, kept: PackedInt32Array, modifiers: Array[Modifi
 			_waste(at)
 		else:
 			_attach(at, target)
-			if not _grafting:
+			if _graft_depth == 0:
 				spell.card_slots.append(at)
 
 
@@ -892,7 +929,7 @@ func _next_slot() -> int:
 			return -1
 		_used[slot] = 1
 		_pos += 1
-		if not _grafting:
+		if _graft_depth == 0:
 			_cast.slots.append(slot)
 		if crossed:
 			_cast.wrapped = true
@@ -908,21 +945,21 @@ func _has_card_from(from: int) -> bool:
 	return false
 
 
-## A graft's payload's cards have no slots: nothing of them is told by slot (`_grafting`).
+## A graft's payload's cards have no slots: nothing of them is told by slot (`_graft_depth`).
 func _attach(slot: int, target: int) -> void:
-	if _grafting:
+	if _graft_depth > 0:
 		return
 	_cast.targets[slot] = target
 	_useful[slot] = true
 
 
 func _use(slot: int) -> void:
-	if not _grafting:
+	if _graft_depth == 0:
 		_useful[slot] = true
 
 
 func _waste(slot: int) -> void:
-	if not _grafting:
+	if _graft_depth == 0:
 		_cast.wasted[slot] = true
 
 

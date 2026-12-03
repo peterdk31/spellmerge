@@ -5,7 +5,9 @@ extends Resource
 ## card (`card`: a modifier rides on that carrier; a trigger rides on it with a payload after it,
 ## `payload` and a copy of the carrier, `copy_shots`). The compiler reads a graft by the ordinary rules
 ## (`StaffCompiler`): it does what its card does on that carrier and is wasted where the card is
-## (docs/CARRIERS.md), and nothing grafts onto what a graft added (a split shot splits no more).
+## (docs/CARRIERS.md). Each copy of its relic stacks (the owner, 2026-12-03): a modifier's is one more
+## card (an echo one more echo), a trigger's one more generation (a split shot splits again), up to
+## `SpellLimits.GRAFT_COPIES`; nothing else grafts onto what a graft added.
 ## Read-only content, shared like a card: a relic's list holds these (`RelicBase.grafts`).
 ##
 ## Splitting Seed's: on every projectile, `on_expire` with one copy of the carrier, smaller and split in

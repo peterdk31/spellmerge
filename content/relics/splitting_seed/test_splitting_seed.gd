@@ -22,6 +22,14 @@ func test_a_bolt_splits_in_two_smaller_shots_as_it_ends() -> void:
 		check(float(radii[1]) < float(radii[0]) and float(radii[2]) < float(radii[0]), "the two are smaller (%s)" % [radii])
 
 
+func test_two_seeds_split_the_split_shots_again() -> void:
+	# Copies stack (the owner, 2026-12-03): the bolt, its two, and their two each.
+	var body: Actor = _wizard([&"bolt"], ID)
+	body.inventory.add(ItemStack.of(ItemKinds.RELIC, ID, 1))
+	var shots: Array = _shots_of_cast(body)
+	check_equal(shots[0], 7, "1 + 2 + 4 shots")
+
+
 func test_the_split_shots_split_no_more_and_cost_nothing() -> void:
 	var body: Actor = _wizard([&"bolt"], ID)
 	var compiled: CompiledStaff = _installed(body)

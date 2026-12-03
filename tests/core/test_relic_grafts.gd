@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Relics' cards in the compiler (docs/milestones/run-loop.md, RL7a, "Relics"; core/base/card_graft.gd,
 ## card_change.gd): a graft adds its card to the carriers it fits, as if it stood in the staff, free of
 ## mana and wasted where its card is; a trigger's graft fires its payload and a copy of its carrier, and
-## nothing grafts onto that; a card change changes only the cards it names, after their level; Spells
+## only its next generation grafts onto that (copies stack, the owner 2026-12-03); a card change changes only the cards it names, after their level; Spells
 ## keeps each caster's relics (`sense_relics`), the Caster builds its staffs again when they change, and
 ## a snapshot keeps them. (Every graft on every carrier: tests/core/test_card_rules.gd; each relic: its
 ## folder's test.)
@@ -151,6 +151,47 @@ func test_a_trigger_graft_fires_a_smaller_split_copy_and_nothing_grafts_onto_it(
 	check(beam.triggers.is_empty(), "a beam is no projectile")
 
 
+## The depth of trigger grafts under `spell`: 0 with none, 1 for a payload with none of its own, ...
+static func _generations(spell: CompiledSpell) -> int:
+	var deepest: int = 0
+	for fires: CompiledSpell.Trigger in spell.triggers:
+		deepest = maxi(deepest, 1 + _generations(fires.payload.spells[0]))
+	return deepest
+
+
+func test_copies_of_a_relic_stack_and_stay_bounded() -> void:
+	# Copies stack (the owner, 2026-12-03): a trigger's graft one generation deeper a copy, at most
+	# SpellLimits.GRAFT_COPIES; an echo's one more echo a copy; a card change once a copy.
+	var seed: RelicBase = _graft_relic(&"on_expire", CarrierTraits.PROJECTILE, CardGraft.Where.EVERY, 2, 0.5)
+	for copies in [1, 2, 3, SpellLimits.GRAFT_COPIES, SpellLimits.GRAFT_COPIES + 3]:
+		var relics: Array[RelicBase] = []
+		for n in copies:
+			relics.append(seed)
+		check_equal(_generations(_first([&"bolt"], relics)), mini(copies, SpellLimits.GRAFT_COPIES), "%d seeds: that many generations of splits, at most %d" % [copies, SpellLimits.GRAFT_COPIES])
+	var two_seeds: CompiledSpell = _first([&"bolt"], [seed, seed] as Array[RelicBase])
+	var first: CompiledSpell = two_seeds.triggers[0].payload.spells[0]
+	var second: CompiledSpell = first.triggers[0].payload.spells[0]
+	check(second.radius < first.radius, "each generation smaller again")
+	check(second.triggers.is_empty(), "and two seeds split twice, no more")
+	var bell: RelicBase = _graft_relic(&"echo", 0, CardGraft.Where.PAYLOAD)
+	var payload_of: Callable = func(relics: Array[RelicBase]) -> CompiledSpell: return _first([&"on_hit", &"bolt", &"bolt"], relics).triggers[0].payload.spells[0]
+	var one_bell: CompiledSpell = payload_of.call([bell] as Array[RelicBase])
+	var two_bells: CompiledSpell = payload_of.call([bell, bell] as Array[RelicBase])
+	check_equal(one_bell.echoes, 1, "one bell: one echo")
+	check_equal(two_bells.echoes, 2, "two bells: two echoes")
+	check(is_equal_approx(two_bells.behaviour(ModifierBase.Behaviour.ECHO), one_bell.behaviour(ModifierBase.Behaviour.ECHO)), "each after the same wait")
+	check_equal(two_bells.grafts, [&"echo", &"echo"] as Array[StringName], "both copies listed")
+	var many: Array[RelicBase] = []
+	for n in SpellLimits.GRAFT_COPIES + 5:
+		many.append(bell)
+	check_equal((payload_of.call(many) as CompiledSpell).echoes, SpellLimits.GRAFT_COPIES, "echoes bounded too")
+	var bolt: float = _first([&"bolt"]).damage
+	var double: RelicBase = _change_relic(&"base_damage", 2.0, [], [&"bolt"])
+	check(is_equal_approx(_first([&"bolt"], [double, double] as Array[RelicBase]).damage, bolt * 4.0), "a card change twice: x2 x2")
+	var plus: RelicBase = _change_relic(&"base_damage", 3.0, [], [&"bolt"], StatChange.How.ADD)
+	check(is_equal_approx(_first([&"bolt"], [plus, plus] as Array[RelicBase]).damage, bolt + 6.0), "+3 twice: +6")
+
+
 func test_a_trigger_graft_that_never_fires_there_is_not_there() -> void:
 	# On hit on a decoy never fires (it hits nothing itself).
 	var graft: RelicBase = _graft_relic(&"on_hit", 0, CardGraft.Where.EVERY, 1)
@@ -244,7 +285,8 @@ func test_a_relic_taken_or_dropped_builds_its_holder_s_staffs_again() -> void:
 	check((plan["relic_icons"] as Dictionary).has(&"splitting_seed"), "with its relic's icon")
 	built.clear()
 	body.inventory.add(ItemStack.of(ItemKinds.RELIC, &"splitting_seed", 1))
-	check(built.is_empty(), "a second copy changes nothing")
+	check(built.has(0), "a second copy stacks: the staff is built again")
+	check_equal(world.spells.relics_of(body.caster.number).size(), 2, "Spells knows both copies")
 	body.inventory.take(ItemKinds.bag_of(ItemKinds.RELIC), &"splitting_seed", 2)
 	check_equal(_bolt_triggers(world, body), 0, "dropped: a plain bolt again")
 	check(world.spells.relics_of(body.caster.number).is_empty(), "and Spells knows none")

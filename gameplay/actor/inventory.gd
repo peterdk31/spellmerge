@@ -873,15 +873,16 @@ func sigils_of(number: int) -> Array[StringName]:
 	return out
 
 
-## The relics it holds (the relics bag's, as `RelicBase`), each once however many copies, in the bag's
+## The relics it holds (the relics bag's, as `RelicBase`), each copy (copies stack: the owner, 2026-12-03), in the bag's
 ## order; one the registry does not have is left out. What its Caster compiles its staffs with (run loop
 ## RL7a, `Caster.set_relics`).
 func relics() -> Array[RelicBase]:
 	var out: Array[RelicBase] = []
 	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.RELIC)):
 		var found := ItemKinds.content(ItemKinds.RELIC, stack.id, _registry()) as RelicBase
-		if found != null and not out.has(found):
-			out.append(found)
+		if found != null:
+			for copy in stack.count:
+				out.append(found)
 	return out
 
 

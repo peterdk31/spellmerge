@@ -17,12 +17,13 @@
 	"cracks": [],
 	"keep_clear_round": 110,
 	"field": {
-		"about": "The magic field (tools/magic_field.py): a mote one in about `mote_every` x `mote_every` art pixels at 2x, jittered; round each place four rings of tiny runes, `ring_gap` world units apart from its `inner` radius, a rune every `rune_every` units along a ring.",
+		"about": "The magic field (tools/magic_field.py): a mote one in about `mote_every` x `mote_every` art pixels at 2x, jittered; round each place four rings of tiny runes, `ring_gap` world units apart from its `inner` radius, a rune every `rune_every` units along a ring, painted in at its family's shadow taken `dim_toward_floor` per cent of the way to the floor. The rings are provisional (the owner, 2026-12-03: they may be removed later).",
 		"seed": 11,
 		"mote_every": 6,
 		"ring_gap": 7,
 		"rune_every": 4.5,
-		"rings": 4
+		"rings": 4,
+		"dim_toward_floor": 50
 	},
 	"places": [
 		{"name": "circle", "at": [800, 560], "inner": 74},

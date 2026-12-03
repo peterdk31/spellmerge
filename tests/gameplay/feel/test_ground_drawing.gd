@@ -150,14 +150,24 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 ## `art` with its magic field's runes painted into its floors as `tools/magic_field.py` paints them
 ## into the baked art (hub awakening HA4: a pass outside the drawing, never drawn at layout): every
 ## pixel the field's mask (`<room>_ground_field.png`, `@2x`) calls a rune's stroke takes its family's
-## shadow (the families the edge style's seam colours, in order). So the hub's baked floor is held to
+## dim colour: its shadow taken the field's `dim_toward_floor` per cent of the way to the bare floor
+## (the families the edge style's seam colours, in order). So the hub's baked floor is held to
 ## the drawing everywhere, and its runes to the mask.
 func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
 	var painted: Dictionary = art.duplicate()
 	var edge: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/edges/%s/edge.json" % shape["edge"]))
-	var shadows: Array[Color] = []
+	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/grounds/%s/ground.json" % shape["ground"]))
+	var bare := Color(ground["base"])
+	var percent: int = int(shape["field"].get("dim_toward_floor", 0))
+	var dims: Array[PackedByteArray] = []
 	for family: String in edge["seam"]["colours"]:
-		shadows.append(Palette.shades_of(StringName(family))[0])
+		var shadow: Color = Palette.shades_of(StringName(family))[0]
+		# The shadow taken `percent` per cent of the way to the bare floor, as tools/magic_field.py's `dim_colour`.
+		var dim := PackedByteArray()
+		for pair: Vector2i in [Vector2i(shadow.r8, bare.r8), Vector2i(shadow.g8, bare.g8), Vector2i(shadow.b8, bare.b8)]:
+			@warning_ignore("integer_division")
+			dim.append((pair.x * (100 - percent) + pair.y * percent + 50) / 100)
+		dims.append(dim)
 	for kind: String in ["floor", "fine_floor"]:
 		var mask := Image.new()
 		mask.load_png_from_buffer(FileAccess.get_file_as_bytes(FIELD_MASKS[kind]))
@@ -167,10 +177,10 @@ func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
 		check_equal(la.size() * 2, rgba.size(), "the %s's mask is the floor's size" % kind)
 		for p in mini(la.size() / 2, rgba.size() / 4):
 			if la[p * 2 + 1] != 0 and la[p * 2] & 3 == 2:
-				var shadow: Color = shadows[la[p * 2] >> 2 & 7]
-				rgba[p * 4] = shadow.r8
-				rgba[p * 4 + 1] = shadow.g8
-				rgba[p * 4 + 2] = shadow.b8
+				var dim: PackedByteArray = dims[la[p * 2] >> 2 & 7]
+				rgba[p * 4] = dim[0]
+				rgba[p * 4 + 1] = dim[1]
+				rgba[p * 4 + 2] = dim[2]
 		painted[kind] = rgba
 	return painted
 

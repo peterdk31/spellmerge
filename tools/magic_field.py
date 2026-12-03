@@ -14,7 +14,8 @@ no run's pool), so its baked art is what is shown.
 
 What it writes, beside each floor image (`<room>_ground_floor.png`, `@2x`):
 
-- **the places' runes painted into the floor** at their dim colour (their family's shadow): the rest
+- **the places' runes painted into the floor** at their dim colour (their family's shadow taken
+  `dim_toward_floor` per cent of the way to the bare floor: a step fainter than the shadow): the rest
   look once the island is awake, under full light. Each rune is one of the island's twelve
   (`room_art.RUNES`), upright, 5 art pixels a side at 2x and 3 at 1x, never touching another rune;
   a ring's runes are spaced `rune_every` world units round it, the rings `ring_gap` apart from the
@@ -96,7 +97,7 @@ class Field:
     `floor` and `fine_floor` are the floor's RGBA bytes at 1x (`w` by `h`) and 2x; `bare` is the
     floor material's own colour; `families` the seam's colours, in order (their names); `rim` the
     coast's points (as the ground traced them) and `rim_bands` the seam's band at each (the drawing's own);
-    `shadows` each family's shadow colour; `unit(*values)` the generator's hash to [0, 1)."""
+    `shadows` each family's shadow colour (the runes are painted a step under it, `dims`); `unit(*values)` the generator's hash to [0, 1)."""
 
     def __init__(self, shape: dict, w: int, h: int, floor: bytearray, fine_floor: bytearray, bare: tuple[int, int, int],
                  families: list[str], rim: list[tuple[float, float]], rim_bands: list[int],
@@ -111,6 +112,9 @@ class Field:
         self.bare = bare
         self.families = families
         self.shadows = shadows
+        # The runes' dim colour: each family's shadow taken `dim_toward_floor` per cent of the way to the
+        # bare floor (the owner, 2026-12-03: a step fainter than the shadow, still read on the black).
+        self.dims = [dim_colour(s, bare, int(self.spec.get("dim_toward_floor", 0))) for s in shadows]
         self.unit = unit
         self.seed = int(self.spec.get("seed", 0))
         self._bands(rim, rim_bands)
@@ -207,7 +211,7 @@ class Field:
 
     def _put_rune(self, d: int, ox: int, oy: int, family: int, which: int) -> None:
         image, mask, width = (self.floor, self.mask, self.w) if d == 1 else (self.fine_floor, self.fine_mask, self.fw)
-        r, g, b = self.shadows[family]
+        r, g, b = self.dims[family]
         size = GLYPH[d]
         reserved = self.reserved[d]
         for y in range(max(0, oy - 1), min(len(reserved) // width, oy + size + 1)):
@@ -244,6 +248,16 @@ class Field:
                 self.mask[p * 2] = KIND_MOTE | family << 2
                 self.mask[p * 2 + 1] = phase
                 self.motes_1x += 1
+
+
+def dim_colour(shadow: tuple[int, int, int], floor: tuple[int, int, int], percent: int) -> tuple[int, int, int]:
+    """`shadow` taken `percent` per cent of the way to `floor`, rounded to the nearest whole value
+    (integers only, so tests/gameplay/feel/test_ground_drawing.gd works it out to the same bytes)."""
+    return (
+        (shadow[0] * (100 - percent) + floor[0] * percent + 50) // 100,
+        (shadow[1] * (100 - percent) + floor[1] * percent + 50) // 100,
+        (shadow[2] * (100 - percent) + floor[2] * percent + 50) // 100,
+    )
 
 
 def png_grey_alpha(width: int, height: int, la: bytearray) -> bytes:

@@ -4,7 +4,7 @@
 The hub's field as drawn from its shape (and so as committed: tools/test_ground_shape.py holds every
 room's files to what is drawn): written the same each time; about 31,000 motes, on the bare floor
 only, none touching another or a rune; about 1,800 runes in four rings round each place, painted into
-the floor at their dim colour exactly where the mask says; each rune pixel's offset leads to its
+the floor at their dim colour (a step under the family's shadow) exactly where the mask says; each rune pixel's offset leads to its
 anchor; every mask pixel's kind, family and phase in range; each rune and mote in the family of the
 coast's band in its direction; both details agree (the 1x field the 2x one thinned); each mask under
 1 MB. On a small island: a place moved in the shape moves its rings.
@@ -136,12 +136,19 @@ class HubFieldTest(unittest.TestCase):
                 rune = mask[p * 2 + 1] and mask[p * 2] & 3 == mf.KIND_RUNE
                 if rune:
                     family = mask[p * 2] >> 2 & 7
-                    self.assertEqual(tuple(floor[p * 4:p * 4 + 3]), self.field.shadows[family], f"{p % w},{p // w} at {d}x: its family's shadow")
+                    self.assertEqual(tuple(floor[p * 4:p * 4 + 3]), self.field.dims[family], f"{p % w},{p // w} at {d}x: its family's dim colour")
                     self.assertEqual(tuple(drawn[p * 4:p * 4 + 4]), self.field.bare + (255,), f"{p % w},{p // w} at {d}x: on the bare floor")
                 elif floor[p * 4:p * 4 + 4] != drawn[p * 4:p * 4 + 4]:
                     self.fail(f"{p % w},{p // w} at {d}x: the floor changed where no rune is")
         mats = gs.materials()
         self.assertEqual(self.field.shadows, [tuple(mats[name][0]) for name in ("fire", "spark", "arc", "ice", "void")], "the seam's five, their shadows")
+        # A step fainter than the shadow (the owner, 2026-12-03), still off the black.
+        percent = int(self.shape["field"]["dim_toward_floor"])
+        self.assertTrue(30 <= percent <= 70, f"{percent}% of the way to the floor")
+        for shadow, dim in zip(self.field.shadows, self.field.dims):
+            self.assertEqual(dim, mf.dim_colour(shadow, self.field.bare, percent))
+            self.assertLess(sum(dim), sum(shadow), "fainter than the shadow")
+            self.assertGreater(max(abs(a - b) for a, b in zip(dim, self.field.bare)), 24, f"{dim} still reads on the black")
 
     def test_each_family_is_the_coasts_band_in_its_direction(self) -> None:
         # Where a ray from the centre meets the coast, the seam's band there (the drawing's own band

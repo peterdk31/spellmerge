@@ -57,3 +57,5 @@ biomes = Array[StringName]([&"crypt"])
 cost = 3
 min_depth = 1
 spawn_style = &"materialize"
+coins = 2
+coins_most = 3

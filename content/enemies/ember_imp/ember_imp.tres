@@ -35,3 +35,5 @@ staffs = Array[ExtResource("4_entry")]([SubResource("Resource_entry")])
 profile = ExtResource("5_profile")
 biomes = Array[StringName]([&"crypt"])
 cost = 2
+coins = 2
+coins_most = 3

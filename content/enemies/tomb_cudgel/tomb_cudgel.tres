@@ -61,4 +61,5 @@ profile = ExtResource("5_profile")
 biomes = Array[StringName]([&"crypt"])
 cost = 4
 min_depth = 2
-coins = 2
+coins = 4
+coins_most = 6

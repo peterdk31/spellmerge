@@ -601,6 +601,7 @@ func _panel_source() -> String:
 	source = source.replace("events.altar_reroll_requested.emit(player, int(action[\"altar\"]))", "")
 	source = source.replace("events.card_sell_requested.emit(player, StringName(action.get(\"id\", &\"\")), int(action.get(\"level\", CardLevels.FIRST)))", "")
 	source = source.replace("events.quick_use_requested.emit(player, slot)", "")
+	source = source.replace("events.starter_pick_requested.emit(player, _item_hints.armory_of(player))", "")
 	source += FileAccess.get_file_as_string("res://hud/panels/quick_slots.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/map_legend.gd")
 	source += FileAccess.get_file_as_string("res://hud/widgets/quick_cross.gd")
@@ -618,7 +619,7 @@ func _panel_source() -> String:
 ## itself sends nothing. (Tested in test_quick.gd.)
 func test_the_panel_scripts_send_only_the_player_intents() -> void:
 	# A staff row's own `live_changed` (its live parts over the cached picture) is no bus event.
-	check(not _panel_source().replace("live_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, an item or its altar")
+	check(not _panel_source().replace("live_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, an item, its altar or an Armory stand")
 
 
 func test_the_panel_scripts_read_no_input() -> void:

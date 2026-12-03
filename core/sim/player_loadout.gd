@@ -26,6 +26,10 @@ extends RefCounted
 ## - **Card levels** (run loop RL6a, `CardLevels`): a counted stack's level (`add_stack`'s `level`,
 ##   `stack_levels`) and a staff's cards' levels by slot (`set_staff_levels`, `staff_levels`). Only what
 ##   is above the first level is written; a loadout written before them reads as every card at the first.
+## - **The Armory's pick** (run loop RL8, `set_starter`, `starter`): the id of the starter build the seat
+##   picked in the hub (`&""`: none). It rides along with the hub's own loadout, so a restart to the hub
+##   gives it back; a loadout that holds nothing else (`only_starter`) is a pick alone, which the hub
+##   seats with its own staffs and bag. A loadout written before it reads as no pick.
 ##
 ## **The bytes** (`encode_into`, `decode_at`) are tagged sections: a count, then each section as its
 ## tag, its length and its payload, every one of SECTIONS once, in order. A later section (a name,
@@ -51,7 +55,10 @@ const ROLLED: int = 6
 ## Card levels (run loop RL6a): the counted stacks above the first level, then the staffs with a card
 ## above it. A loadout written before it (four to six sections) is read as every card at the first.
 const LEVELS: int = 7
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS]
+## The Armory's pick (run loop RL8): the starter build's id (length 0: none). A loadout written before
+## it (four to seven sections) is read as one with no pick.
+const STARTER: int = 8
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER]
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
 ## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
@@ -75,8 +82,8 @@ const MAX_BYTES: int = 16384
 ## A hand with no staff, as its bytes.
 const _NO_STAFF_BYTES: int = 0xffff
 ## The bytes of an empty loadout: the section count, and each section's tag, length and count of none
-## (LEVELS has two counts: its stacks' in 16 bits, its staffs').
-const _EMPTY_BYTES: int = 1 + 4 * 6 + 3 + 3
+## (LEVELS has two counts: its stacks' in 16 bits, its staffs'; STARTER an id's length of 0).
+const _EMPTY_BYTES: int = 1 + 4 * 6 + 3 + 3 + 4
 ## The bytes of one stack's level in LEVELS: its bag's place, its place in the bag (16 bits), its level.
 const _STACK_LEVEL_BYTES: int = 4
 
@@ -106,6 +113,8 @@ var _staff_levels: Array = []
 ## By quick-use slot: the bag and the id bound to it (`&""`: none).
 var _quick_bags: Array[StringName] = [&"", &"", &"", &""]
 var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
+## The starter build picked at the Armory (`&""`: none).
+var _starter: StringName = &""
 ## How many bytes it takes now (`size`).
 var _size: int = _EMPTY_BYTES
 ## Where the last `decode_at` stopped reading (scratch).
@@ -293,6 +302,30 @@ func set_quick(slot: int, bag: StringName, id: StringName) -> bool:
 	return true
 
 
+## The seat picked the starter build `id` at the Armory (run loop RL8; `&""`: none). False, and
+## nothing changes, when `id` is not a name, or a limit is passed.
+func set_starter(id: StringName) -> bool:
+	if id != &"" and not _is_name(id):
+		return false
+	var more: int = _id_bytes(id) - _id_bytes(_starter)
+	if _size + more > MAX_BYTES:
+		return false
+	_size += more
+	_starter = id
+	return true
+
+
+## The starter build picked at the Armory (`&""`: none).
+func starter() -> StringName:
+	return _starter
+
+
+## True when it holds a pick at the Armory and nothing else: no stack, no staff, no hand and no
+## quick-use binding (the hub seats such a seat with its own staffs and bag).
+func only_starter() -> bool:
+	return _starter != &"" and _holds_nothing()
+
+
 func _quick_bytes(slot: int) -> int:
 	return 0 if _quick_ids[slot] == &"" else 1 + _id_bytes(_quick_bags[slot]) + _id_bytes(_quick_ids[slot])
 
@@ -365,8 +398,12 @@ func hand_of(number: int) -> int:
 	return _hands.find(number) if number != NO_STAFF else -1
 
 
-## True when it holds nothing: no stack, no staff, no hand and no quick-use binding.
+## True when it holds nothing: no stack, no staff, no hand, no quick-use binding and no pick.
 func is_empty() -> bool:
+	return _starter == &"" and _holds_nothing()
+
+
+func _holds_nothing() -> bool:
 	return _bags.is_empty() and _numbers.is_empty() and _hands.is_empty() and _quick_ids == [&"", &"", &"", &""]
 
 
@@ -400,6 +437,7 @@ func copy() -> PlayerLoadout:
 		made._staff_levels.append(levels.duplicate())
 	made._quick_bags = _quick_bags.duplicate()
 	made._quick_ids = _quick_ids.duplicate()
+	made._starter = _starter
 	made._size = _size
 	return made
 
@@ -431,6 +469,7 @@ func equals(other: PlayerLoadout) -> bool:
 ## - LEVELS: the count of counted stacks above the first level (16 bits), then each one's bag (its place
 ##   among this loadout's bags, as BAGS writes them), its place in that bag (16 bits) and its level; then the count of staffs with a card
 ##   above the first level, then each one's number (16 bits), its level count and each level.
+## - STARTER: the Armory's pick, an id (length 0: none).
 func encode_into(out: PackedByteArray) -> void:
 	out.append(SECTIONS.size())
 	for tag in SECTIONS:
@@ -515,6 +554,8 @@ func encode_into(out: PackedByteArray) -> void:
 					out.append(levels.size())
 					for level: int in levels:
 						out.append(level)
+			STARTER:
+				_encode_id(out, _starter)
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -542,6 +583,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_staff_levels = read._staff_levels
 	_quick_bags = read._quick_bags
 	_quick_ids = read._quick_ids
+	_starter = read._starter
 	_size = read._size
 	read_to = read.read_to
 	return ""
@@ -581,6 +623,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_rolled(bytes, at, end)
 			LEVELS:
 				problem = _read_levels(bytes, at, end)
+			STARTER:
+				problem = _read_starter(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -752,6 +796,15 @@ func _read_levels(bytes: PackedByteArray, at: int, end: int) -> String:
 	return ""
 
 
+## The STARTER section's payload, as `_read_bags`.
+func _read_starter(bytes: PackedByteArray, at: int, end: int) -> String:
+	var id: Array = _decode_id(bytes, at, end)
+	if id.is_empty() or not set_starter(id[0]):
+		return "the Armory's pick is cut short or not an id"
+	read_to = id[1]
+	return ""
+
+
 ## The HANDS section's payload, as `_read_bags`.
 func _read_hands(bytes: PackedByteArray, at: int, end: int) -> String:
 	if at >= end:
@@ -846,4 +899,4 @@ func _to_string() -> String:
 		parts.append("%s %s x%s" % [_bags[at], _stack_ids[at], _stack_counts[at]])
 	for at in _numbers.size():
 		parts.append("staff %d %s %s" % [_numbers[at], _staff_ids[at], _staff_cards[at]])
-	return "PlayerLoadout(%s, hands %s, quick %s %s)" % [", ".join(parts), _hands, _quick_bags, _quick_ids]
+	return "PlayerLoadout(%s, hands %s, quick %s %s, starter %s)" % [", ".join(parts), _hands, _quick_bags, _quick_ids, _starter]

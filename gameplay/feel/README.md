@@ -79,6 +79,8 @@ Loot's look and sound follow the tier the simulation told (`LootTier`, core/item
 
 `special_room_looks.gd` draws a Spellmerger's stone (docs/milestones/run-loop.md, RL6b; `merger_shown`): an anvil-like stone at its room's middle, a slab with a horn on a waist and a foot, coming in from its foot up by stages, a mana rune on its face stepping through its shades; gone with its world, kept through a restore that says it again. A merge (`card_merged`) plays at the stone: the card's two copies (its icon, asked of Spells through Feel's `_card_icon`) drawn in from either side over `MERGE_OFFSETS` stages into one, a gold ring bursting from where they met, the merged card held with its level's pips, then sinking into the stone by the stages; `MERGE_FRAMES` frames a stage, whole pixels, each merge its own (four at once). Test: `tests/gameplay/feel/test_merger_looks.gd`.
 
+`armory_looks.gd` draws the hub's Armory (docs/milestones/run-loop.md, RL8; `armory_shown`, `starter_picked`): over each stand (its plinth and rack are the `armory_stand` prop's art) the staffs of its build standing in the rack, their heads over the bar (each staff's head, its sheet's first frame), rising by stages as the stands are shown; the build's play word under the stand in the game's font (size 8, outline 2); and a small pip in a seat's colour on the plinth of the build it picked, growing in by stages and shrinking away first when the pick moves. Whole pixels, view only. Test: `tests/gameplay/feel/test_armory_looks.gd`.
+
 ### Damage numbers
 
 One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`); no object or node per hit.

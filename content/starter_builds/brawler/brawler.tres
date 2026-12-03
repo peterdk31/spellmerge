@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
+[ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="4_staff"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/moon/head@2x.png" id="5_head_moon"]
+
+[sub_resource type="Resource" id="item_0"]
+script = ExtResource("2_item")
+id = &"brawler_0"
+staff = ExtResource("3_curl")
+cards = Array[StringName]([&"shield", &"dash"])
+
+[sub_resource type="Resource" id="staff_1"]
+script = ExtResource("4_staff")
+id = &"moon"
+display_name = "Maul staff"
+slots = 4
+draw = 1
+cooldown = 0.05
+spread = 3.0
+max_mana = 100.0
+mana_regen = 12.0
+head = ExtResource("5_head_moon")
+tip = 15.0
+face_style = 2
+resting_mood = 0
+
+[sub_resource type="Resource" id="item_1"]
+script = ExtResource("2_item")
+id = &"brawler_1"
+staff = SubResource("staff_1")
+cards = Array[StringName]([&"overcharge", &"swing", &"bigger", &"slam"])
+
+[resource]
+script = ExtResource("1_build")
+id = &"brawler"
+display_name = "Brawler"
+play_word = "melee"
+description = "Up close: a heavy swing and a ground slam on a slow staff, and a shielded dash to get in."
+order = 0
+staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
+bag = Array[StringName]([&"heavy"])
+measured_damage = true

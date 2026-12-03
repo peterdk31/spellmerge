@@ -1,0 +1,300 @@
+extends "res://tests/support/suite.gd"
+## The hub's Armory (run loop RL8, docs/milestones/run-loop.md, "The start: the Armory";
+## gameplay/flow/armory.gd): a stand a starter build in the hub, told to the view; a seat's A at a
+## stand (the command `starter_pick_requested`) picks its build, which changes the party source; the
+## run from the stone takes each seat's build as its staffs and cards (a seat with no pick the default),
+## never the rack's staffs or the hub's bag; a restart after a death keeps each pick and a new run
+## starts under 3 seconds; a run played from a recording carries each build.
+## Uses the real autoloads; time moves through Flow.step(), commands as a tick's start applies them.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
+
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+
+const DT: float = 1.0 / 60.0
+
+var flow: FlowScript
+var input: Node
+var events: EventBus
+var frames: Node
+var registry: Node
+## Every `armory_shown`, `armory_near_changed` and `starter_picked`, as told.
+var shown: Array[Array] = []
+var near: Array[Array] = []
+var picked: Array[Array] = []
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	input = root.get_node("PlayerInput")
+	events = EventBus.of(root)
+	frames = root.get_node("Frames")
+	registry = root.get_node("Registry")
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	shown.clear()
+	near.clear()
+	picked.clear()
+	events.connect("armory_shown", _on_shown)
+	events.connect("armory_near_changed", _on_near)
+	events.connect("starter_picked", _on_picked)
+
+
+func after_each() -> void:
+	events.disconnect("armory_shown", _on_shown)
+	events.disconnect("armory_near_changed", _on_near)
+	events.disconnect("starter_picked", _on_picked)
+	if frames.call(&"is_playing"):
+		frames.call(&"stop_playing")
+	frames.call(&"stop_recording")
+	flow.stop_run()
+	flow.world_parent = null
+	for index in 4:
+		input.leave(index)
+	await commands_applied()
+
+
+func _on_shown(places: PackedVector2Array, builds: Array[StringName]) -> void:
+	shown.append([places, builds])
+
+
+func _on_near(player: int, build: StringName, at: Vector2) -> void:
+	near.append([player, build, at])
+
+
+func _on_picked(player: int, build: StringName) -> void:
+	picked.append([player, build])
+
+
+func _start(seats: Array) -> void:
+	for seat: int in seats:
+		input.add_virtual_device(seat)
+	events.emit_signal("hub_requested", seats[0])
+
+
+func _builds() -> Array[StarterBuild]:
+	return StarterBuild.all_of(registry)
+
+
+## The stands as Flow told them last: [places, builds].
+func _stands() -> Array:
+	return shown.back() if not shown.is_empty() else [PackedVector2Array(), []]
+
+
+## Put seat `seat`'s wizard at the stand of `build`.
+func _to_stand(seat: int, build: StringName) -> void:
+	var stands: Array = _stands()
+	var at: int = (stands[1] as Array).find(build)
+	Actor.set_local_place_of(flow.get_wizard(seat), (stands[0] as PackedVector2Array)[at] + Vector2(0.0, 12.0))
+	_tick()
+
+
+func _pick(seat: int, build: StringName) -> void:
+	events.call("apply_command", &"starter_pick_requested", [seat, build])
+
+
+func _tick() -> void:
+	flow.step(DT)
+
+
+## Every wizard onto the stone, and seat 0's A there: the run starts after the departure.
+func _run_from_stone() -> void:
+	var centre: Vector2 = HubRules.area_of((registry.call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
+	for seat in 4:
+		var wizard: Node2D = flow.get_wizard(seat)
+		if wizard != null:
+			Actor.set_local_place_of(wizard, centre + Vector2(-24.0 + 16.0 * seat, 8.0))
+	_tick()
+	events.call("apply_command", &"run_requested", [0])
+	for i in Departure.TICKS:
+		_tick()
+
+
+## Seat `seat`'s wizard holds `build`'s staffs on their hands, its bag's cards and nothing else.
+func _holds_build(seat: int, build: StarterBuild, where: String) -> void:
+	var wizard := flow.get_wizard(seat) as Actor
+	check(wizard != null, "seat %d has a wizard %s" % [seat, where])
+	if wizard == null:
+		return
+	for at in 4:
+		var has: bool = at < build.staffs.size()
+		check_equal(wizard.caster.holds(at), has, "seat %d's hand %d %s %s" % [seat, at, "holds a staff" if has else "is empty", where])
+		if has:
+			check_equal(wizard.caster.cards_of(at).slice(0, build.staffs[at].cards.size()), build.staffs[at].cards, "seat %d's hand %d holds %s's staff %s" % [seat, at, build.id, where])
+			check_equal(wizard.caster.staff_of(at).slots, build.staffs[at].staff.slots, "with its slots %s" % where)
+	var bag: Array[StringName] = []
+	for stack: ItemStack in wizard.inventory.stacks_in(&"cards"):
+		for copy in stack.count:
+			bag.append(stack.id)
+	check_equal(bag, build.bag, "seat %d's bag is %s's %s" % [seat, build.id, where])
+	check(wizard.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)).is_empty(), "seat %d carries no other staff %s" % [seat, where])
+
+
+func test_the_stands_hold_the_builds_in_order_and_say_who_is_at_one() -> void:
+	_start([0])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	check_equal(builds.size(), 4, "four builds")
+	check_equal([builds[0].id, builds[1].id, builds[2].id, builds[3].id], [&"brawler", &"marksman", &"stormcaller", &"warden"], "in the Armory's order, the Brawler first")
+	var stands: Array = _stands()
+	check_equal((stands[1] as Array).size(), builds.size(), "a stand for each build")
+	for at in builds.size():
+		check_equal((stands[1] as Array)[at], builds[at].id, "stand %d holds the %s" % [at, builds[at].id])
+		if at > 0:
+			check((stands[0] as PackedVector2Array)[at].x > (stands[0] as PackedVector2Array)[at - 1].x, "left to right")
+	near.clear()
+	_to_stand(0, &"marksman")
+	check_equal(near.back()[1] if not near.is_empty() else &"", &"marksman", "the seat at a stand is told its build")
+	Actor.set_local_place_of(flow.get_wizard(0), (stands[0] as PackedVector2Array)[0] + Vector2(0.0, 200.0))
+	_tick()
+	check_equal(near.back()[1], &"", "and told when it walks off")
+	flow.stop_run()
+	_tick()
+	check_equal((shown.back()[1] as Array).size(), 0, "out of the hub no stands are told")
+
+
+func test_a_pick_at_its_stand_changes_the_party_source() -> void:
+	_start([0, 1])
+	_tick()
+	check_equal(flow.armory.picks, [&"", &"", &"", &""] as Array[StringName], "nobody has picked")
+	check_equal((frames.call(&"next_run_party") as PartyLoadout).of(0).starter(), &"", "the party source has no pick")
+	_pick(0, &"warden")
+	check_equal(flow.armory.picks[0], &"", "a pick away from the stand is refused")
+	_to_stand(0, &"warden")
+	_pick(0, &"stormcaller")
+	check_equal(flow.armory.picks[0], &"", "a pick of another stand's build is refused")
+	_pick(0, &"no_such_build")
+	check_equal(flow.armory.picks[0], &"", "a build that is none is refused")
+	_pick(0, &"warden")
+	check_equal(flow.armory.picks[0], &"warden", "a pick at its stand is kept")
+	check(picked.has([0, &"warden"]), "and told")
+	check_equal((frames.call(&"next_run_party") as PartyLoadout).of(0).starter(), &"warden", "the party source carries it")
+	check_equal((frames.call(&"next_run_party") as PartyLoadout).of(1).starter(), &"", "seat 1's has none")
+	_to_stand(0, &"marksman")
+	_pick(0, &"marksman")
+	check_equal(flow.armory.picks[0], &"marksman", "a pick changed any time in the hub")
+
+
+func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
+	for count: int in [1, 2, 4]:
+		_start(range(count))
+		_tick()
+		var builds: Array[StarterBuild] = _builds()
+		# Seat 0 the Warden, seat 2 the Stormcaller; the others pick nothing.
+		_to_stand(0, &"warden")
+		_pick(0, &"warden")
+		if count > 2:
+			_to_stand(2, &"stormcaller")
+			_pick(2, &"stormcaller")
+		_run_from_stone()
+		check_equal(flow.mode, FlowScript.MODE_RUN, "%d players: the run started" % count)
+		_holds_build(0, builds[3], "(%d players, picked the Warden)" % count)
+		for seat in range(1, count):
+			_holds_build(seat, builds[2] if seat == 2 else builds[0], "(%d players)" % count)
+		flow.stop_run()
+		for index in 4:
+			input.leave(index)
+		await commands_applied()
+
+
+func test_nothing_from_the_rack_or_the_hubs_bag_reaches_a_run() -> void:
+	var items: Node = root.get_node("Items")
+	_start([0])
+	_tick()
+	var wizard := flow.get_wizard(0) as Actor
+	var rack: GroundItem = null
+	for item: GroundItem in items.call("lying"):
+		if item.stack.kind == ItemKinds.STAFF:
+			rack = item
+	Actor.set_local_place_of(wizard, rack.at + Vector2(6.0, 0.0))
+	items.call("step", DT)
+	events.call("apply_command", &"item_take_requested", [0, rack.number])
+	events.call("apply_command", &"all_cards_requested", [0])
+	check(wizard.inventory.stacks_in(&"cards").size() > 2, "the hub's bag holds every card")
+	_to_stand(0, &"marksman")
+	_pick(0, &"marksman")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	_holds_build(0, _builds()[1], "in the run")
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
+
+
+func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_under_3_s() -> void:
+	_start([0, 1])
+	_tick()
+	_to_stand(0, &"stormcaller")
+	_pick(0, &"stormcaller")
+	_to_stand(1, &"warden")
+	_pick(1, &"warden")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	var builds: Array[StarterBuild] = _builds()
+	# Everyone down: the clock runs from the death to the next run's start.
+	for seat in 2:
+		var wizard := flow.get_wizard(seat) as Actor
+		wizard.health.take(wizard.health.max_health)
+	var seconds: float = 0.0
+	var world: Node = flow.world
+	var back: bool = false
+	while seconds < 3.0 and not (flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world and back):
+		_tick()
+		frames.call(&"begin_step", DT)
+		seconds += DT
+		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING and not back:
+			back = true
+			check_equal(flow.armory.picks.slice(0, 2), [&"stormcaller", &"warden"], "back in the hub each pick stands")
+			# The teleporter at once: everyone onto the stone, A.
+			var centre: Vector2 = HubRules.area_of((registry.call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
+			for seat in 2:
+				Actor.set_local_place_of(flow.get_wizard(seat), centre + Vector2(-8.0 + 16.0 * seat, 8.0))
+			_tick()
+			seconds += DT
+			events.call("apply_command", &"run_requested", [0])
+	check(back, "the party went back to the hub")
+	check(flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world, "a new run started")
+	check(seconds < 3.0, "under 3 seconds from the death to the new run (%.2f s)" % seconds)
+	_holds_build(0, builds[2], "in the new run")
+	_holds_build(1, builds[3], "in the new run")
+
+
+func test_a_run_started_from_a_recording_carries_each_build() -> void:
+	_start([0, 1])
+	_tick()
+	_to_stand(1, &"warden")
+	_pick(1, &"warden")
+	var replay: Replay = frames.call(&"record", &"hub_requested", 0) as Replay
+	check_equal(replay.party.of(1).starter(), &"warden", "the recording's header carries the pick")
+	frames.call(&"begin_step", DT)
+	_tick()
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the recorded run started")
+	frames.call(&"stop_recording")
+	var builds: Array[StarterBuild] = _builds()
+	_holds_build(1, builds[3], "in the recorded run")
+	# A machine that never had the pick plays the recording from its start.
+	flow.stop_run()
+	for index in 4:
+		input.leave(index)
+	await commands_applied()
+	check(frames.call(&"play", replay), "the recording plays")
+	check_equal(flow.armory.picks[1], &"warden", "the pick comes from the header")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the replayed run started")
+	_holds_build(0, builds[0], "replayed, the default")
+	_holds_build(1, builds[3], "replayed, the Warden")
+
+
+func test_the_stands_and_picks_are_told_again_after_a_restore() -> void:
+	_start([0])
+	_tick()
+	_to_stand(0, &"brawler")
+	_pick(0, &"brawler")
+	shown.clear()
+	picked.clear()
+	near.clear()
+	flow.rebuild_derived()
+	_tick()
+	check_equal(shown.size(), 1, "the stands told again")
+	check(picked.has([0, &"brawler"]), "the pick told again")
+	check(not near.is_empty() and near.back()[1] == &"brawler", "the stand in reach told again")

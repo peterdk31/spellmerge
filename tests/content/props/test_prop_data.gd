@@ -85,10 +85,10 @@ func test_every_cast_a_prop_reacts_with_is_paid_from_a_full_pool() -> void:
 
 ## What a prop is to the game's rules (props W8c, `PropBase.role`): a role is one the rules read
 ## (`HubRules`), and a prop of a role has what those rules need: a `run_start` stone the states `lit`
-## and `unlit` and an area to stand on, a `party_altar` an area. A prop with no role stands in the
+## and `unlit` and an area to stand on, a `party_altar` an area, an `armory_stand` (run loop RL8) an area. A prop with no role stands in the
 ## hub's yard. (The row run's `room_exit` and the lectern's `start_lectern` went with CB8.)
 func test_every_props_role_is_kept() -> void:
-	var roles: Array[StringName] = [HubRules.ROLE_RUN_START, HubRules.ROLE_PARTY_ALTAR]
+	var roles: Array[StringName] = [HubRules.ROLE_RUN_START, HubRules.ROLE_PARTY_ALTAR, Armory.ROLE_STAND]
 	for data in _props():
 		if data.role == &"":
 			continue

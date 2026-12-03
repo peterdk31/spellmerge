@@ -24,6 +24,10 @@ extends Control
 ## At a Spellmerger's stone (`merger_near_changed`, run loop RL6b) the hint says "Merge cards", when no
 ## ground, shop or reward item is in reach, or with nothing to merge a note ("Two copies merge here");
 ## `merger_of(player)` is true while A there opens the seat's merge menu (the panels open it).
+## At one of the hub's Armory stands (`armory_near_changed`, run loop RL8) the hint says "Take" and the
+## build's name, its play word under it, when nothing above is in reach; once that build is the seat's
+## pick (`starter_picked`) a note says so ("Brawler picked"). `armory_of(player)` is the build A takes
+## (the panels send `starter_pick_requested`).
 ## Display only: it reads no input.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -69,6 +73,14 @@ var _merger_pairs: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _merger_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## By player: true while its body is at a shut key door with no key, and the door's mouth.
 var _needs_key: Array[bool] = [false, false, false, false]
+## By player: the build of the Armory stand its body is at (`&""`: none), the stand's place, and the
+## build it picked.
+var _armory: Array[StringName] = [&"", &"", &"", &""]
+var _armory_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _picked: Array[StringName] = [&"", &"", &"", &""]
+## Finds a build's name and play word by its id (the HUD's: the registry's `get_resource`); unset,
+## the hint shows the id.
+var registry: Node = null
 var _door_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
@@ -95,6 +107,8 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.merger_near_changed, _on_merger_near_changed)
 		ViewLater.hear(events.card_sell_refused, _on_altar_refused)
 		ViewLater.hear(events.altar_reroll_refused, _on_altar_refused)
+		ViewLater.hear(events.armory_near_changed, _on_armory_near_changed)
+		ViewLater.hear(events.starter_picked, _on_starter_picked)
 
 
 ## The item `player`'s A takes now (shown, and no menu of theirs open), -1 for none.
@@ -156,6 +170,14 @@ func merger_of(player: int) -> bool:
 	return _merger[player] and _merger_pairs[player] > 0
 
 
+## The starter build `player`'s A takes now at an Armory stand (shown, not yet its pick, nothing else in
+## reach and no menu open), `&""` for none.
+func armory_of(player: int) -> StringName:
+	if player < 0 or player >= PLAYER_COUNT or not _hints[player].visible or _hints[player].item() != ItemHintScript.ARMORY:
+		return &""
+	return _armory[player]
+
+
 ## Player `player`'s hint (for tests).
 func hint_of(player: int) -> ItemHintScript:
 	return _hints[player]
@@ -168,6 +190,7 @@ func clear() -> void:
 		_shelf[player] = -1
 		_reward[player] = -1
 		_merger[player] = false
+		_armory[player] = &""
 		_needs_key[player] = false
 		_hints[player].show_item(player, -1, {})
 
@@ -248,6 +271,23 @@ func _on_merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[
 		_show(player)
 
 
+func _on_armory_near_changed(player: int, build: StringName, at: Vector2) -> void:
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	_armory[player] = build
+	_armory_at[player] = at
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player]:
+		_show(player)
+
+
+func _on_starter_picked(player: int, build: StringName) -> void:
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	_picked[player] = build
+	if _armory[player] != &"" and _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player]:
+		_show(player)
+
+
 func _on_key_needed_shown(player: int, at: Vector2, needed: bool) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
@@ -276,11 +316,25 @@ func _show(player: int) -> void:
 			_hints[player].show_item(player, ItemHintScript.MERGER, {"name": ItemHintScript.MERGER_NAME}, ItemHintScript.MERGE)
 		else:
 			_hints[player].show_note(player, ItemHintScript.NOTHING_TO_MERGE)
+	elif _armory[player] != &"":
+		_at[player] = _armory_at[player]
+		_show_armory(player)
 	elif _needs_key[player]:
 		_at[player] = _door_at[player]
 		_hints[player].show_note(player, ItemHintScript.NEEDS_KEY)
 	else:
 		_hints[player].show_item(player, -1, {})
+
+
+## Player `player`'s Armory stand: "Take" its build, its play word under it; a note once it is the pick.
+func _show_armory(player: int) -> void:
+	var build_id: StringName = _armory[player]
+	var build: StarterBuild = registry.call(&"get_resource", StarterBuild.FOLDER, build_id) as StarterBuild if registry != null else null
+	var name: String = build.shown_name() if build != null else String(build_id)
+	if _picked[player] == build_id:
+		_hints[player].show_note(player, ItemHintScript.BUILD_PICKED % name)
+		return
+	_hints[player].show_item(player, ItemHintScript.ARMORY, {"name": name, "line": build.play_word if build != null else ""}, ItemHintScript.TAKE_BUILD)
 
 
 ## Player `player`'s shop thing: a sign's "Reroll shelf"; an altar's action A does now (`_options`),

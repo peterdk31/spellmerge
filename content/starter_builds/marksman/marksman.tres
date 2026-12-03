@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
+[ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="4_staff"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/star/head@2x.png" id="5_head_star"]
+
+[sub_resource type="Resource" id="item_0"]
+script = ExtResource("2_item")
+id = &"marksman_0"
+staff = ExtResource("3_curl")
+cards = Array[StringName]([&"dash"])
+
+[sub_resource type="Resource" id="staff_1"]
+script = ExtResource("4_staff")
+id = &"star"
+display_name = "Long staff"
+slots = 3
+draw = 1
+cooldown = 0.2
+spread = 3.0
+max_mana = 100.0
+mana_regen = 10.0
+head = ExtResource("5_head_star")
+tip = 16.0
+face_style = 1
+resting_mood = 1
+
+[sub_resource type="Resource" id="item_1"]
+script = ExtResource("2_item")
+id = &"marksman_1"
+staff = SubResource("staff_1")
+cards = Array[StringName]([&"faster", &"pierce", &"bolt"])
+
+[resource]
+script = ExtResource("1_build")
+id = &"marksman"
+display_name = "Marksman"
+play_word = "ranged"
+description = "From afar: fast piercing bolts down a long staff, and a dash to keep the distance."
+order = 1
+staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
+bag = Array[StringName]([&"homing"])
+measured_damage = true

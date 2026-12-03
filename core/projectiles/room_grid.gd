@@ -284,7 +284,8 @@ func has_walls() -> bool:
 ## marks `take` (ROOM_CELL, MOUTH_CELL, both or neither each); the solid shots' count in a cell's low
 ## bits stays. THE ONLY WRITER of a cell's marks, with `_drop_marks` for all of them at once: it
 ## keeps the shut mouths' cells (`_shut_cells`: both marks) with them, which the views' copy answers
-## from (`RoomGridView`), and the void's grid (`_void_cells`: the room's mark alone). A new layer's writer calls it and cannot miss that rule
+## from (`RoomGridView`), and the void's grid (`_void_cells`: the room's mark alone). A new layer's
+## writer calls it and cannot miss that rule
 ## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
 ## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
 ## never change a mark. A run and not a cell, so a room's walls cost no call a cell; and a wall's

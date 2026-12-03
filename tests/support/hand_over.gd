@@ -7,7 +7,7 @@ extends RefCounted
 ## hands such writes over, so the test does it where a game's close would; attached it does nothing
 ## (the views read the simulation itself).
 ##
-## It runs the Tick's own hand-over (`Tick._hand_views`: every area's, the bodies' rows, the actor
+## It runs the Tick's own hand-over (`Tick.hand_views_now`: every area's, the bodies' rows, the actor
 ## table's), so it stays what the close does.
 
 const TickScript := preload("res://core/sim/tick.gd")
@@ -17,4 +17,4 @@ const TickScript := preload("res://core/sim/tick.gd")
 static func now(root: Window) -> void:
 	var tick: TickScript = root.get_node_or_null(^"Tick") as TickScript
 	if tick != null and tick.views_detached:
-		tick._hand_views()
+		tick.hand_views_now()

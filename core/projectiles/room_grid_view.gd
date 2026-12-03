@@ -5,7 +5,8 @@ extends RefCounted
 ## places are sealed (`is_sealed`) and awake (`is_awake`), and which mouths are shut
 ## (`is_shut_mouth`), the three things a tick's steps change that the drawn frame asks (the foes'
 ## edge markers, the mouths' doors, a room's music); and where a room's wall is no mouth
-## (`is_void_wall`, the void's own grid, which only a laying writes: read from the grid as it is). Feel asks it, never the grid, so a tick on a
+## (`is_void_wall`, the void's own grid, which only a laying writes: read from the grid as it
+## is). Feel asks it, never the grid, so a tick on a
 ## thread of its own can seal a room and shut a door while a frame is drawn. The grid holds its one
 ## view (`RoomGrid.view`); the simulation keeps asking the grid.
 ##

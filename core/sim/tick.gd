@@ -504,10 +504,9 @@ func _hand_part(part: int, at: int) -> int:
 	return now
 
 
-## Each part of `hand_profile`, in its order: the handing areas' names, then "rows" and "table".
+## Each part of `hand_profile`, in its order: the handing areas' names, then "rows" and "table" (as the
+## order stands: asking changes nothing, so the sums are read as they were).
 func hand_names() -> PackedStringArray:
-	if _steps_seen != _steps_known():
-		_build_order()
 	var names := PackedStringArray()
 	for area in _handing:
 		names.append(String(area.name))
@@ -519,6 +518,13 @@ func hand_names() -> PackedStringArray:
 ## The profile's clock now (microseconds), 0 when no profile is on: the game reads no clock.
 func _profile_now() -> int:
 	return int(profile_clock.call()) if not step_profile.is_empty() else 0
+
+
+## The views handed over now, as the close does (`_hand_views`): for a test that writes the simulation
+## by hand between ticks and reads a view after (tests/support/hand_over.gd). The main thread's, the
+## tick parked.
+func hand_views_now() -> void:
+	_hand_views()
 
 
 ## Every view reads copies of its own from now on (`views_detached`; perf plan T4-11h): each area's

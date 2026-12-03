@@ -309,7 +309,9 @@ func _stop_logging() -> void:
 
 
 ## A tick ran: counted for the frame's `_process`, and while the bots play live, the frame's
-## further physics steps run none (the class doc, "Reproducibility").
+## further physics steps run none (the class doc, "Reproducibility"). One physics step is one tick
+## here: only a live replay's feed runs several in one (`Frames.begin_step`), and a run the bots
+## play live is a recording, never a live replay.
 func _on_ticked() -> void:
 	_ticks_new += 1
 	if _one_tick and not _gate_shut:
@@ -335,7 +337,7 @@ func _open_gate() -> void:
 func _process(_delta: float) -> void:
 	var ticks: int = _ticks_new
 	_ticks_new = 0
-	for i in ticks:
+	for _i in ticks:
 		if not _started or _stopped:
 			return
 		_step(TickScript.DT)

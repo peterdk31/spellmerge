@@ -38,7 +38,7 @@ func test_the_live_run_plays_the_same_whatever_the_frames_do() -> void:
 	await smoke_live()
 	check(smoke_live_failures().is_empty(), "the four bots win with one tick a frame: %s" % "; ".join(smoke_live_failures()))
 	var live: Desync = smoke_live_hashes()
-	for pattern in PATTERNS:
+	for pattern: PackedInt32Array in PATTERNS:
 		var frames: String = "frames %s" % str(pattern)
 		var shaken := Desync.new()
 		await play_smoke(false, false, -1, shaken, null, pattern)

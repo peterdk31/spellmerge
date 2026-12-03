@@ -179,3 +179,76 @@ func test_a_second_drawing_before_a_step_is_read_alone() -> void:
 func test_its_lens_starts_at_its_art_as_it_is_born() -> void:
 	check_equal(HoleLooksScript.core_of(10.0, 0), 6.0, "born at 0.6 of its size, as its art")
 	check_equal(HoleLooksScript.core_of(10.0, 7), HoleLooksScript.POINT, "collapsed to its point")
+
+
+func test_a_hole_is_drawn_at_its_exact_size_as_it_grows() -> void:
+	var slot: int = _place(HOLE, Vector2(200.0, 150.0))
+	var reaches: Array[float] = []
+	mgr.still_shots_drawn.connect(func(view: StillShotView) -> void: reaches.append(view.reach(0)))
+	for radius: float in [2.5, 3.1, 6.0, 9.999]:
+		mgr.set_radius(slot, radius)
+		_run(1)
+		check(absf(reaches.back() - radius) < 0.001, "drawn as large as it hits, every size: %s for %s" % [reaches.back(), radius])
+
+
+func test_a_hole_that_ends_early_still_collapses() -> void:
+	var slot: int = _place(HOLE, Vector2(200.0, 150.0))
+	_run(90)
+	mgr.end_life(slot)
+	_run(1)
+	check_equal(holes.ends_playing(), 1, "its collapse plays on where it was")
+	check(holes._after_node.visible and holes._after_node.multimesh.visible_instance_count == 1, "drawn by its card's shader")
+	var stages: Array[int] = []
+	for n in 30:
+		_run(1)
+		if holes.ends_playing() > 0:
+			stages.append(HoleLooksScript.stage_of(Vector2(ManagerScript.STILL_START, holes._after_left[0]), HOLE.look_open, HOLE.look_fade))
+	check(stages.size() >= 6, "over at least a frame a stage: %d frames" % stages.size())
+	check(stages.front() == 5 and stages.back() == 10, "from its collapse's first frame to its crush ring's last: %s" % [stages])
+	check_equal(holes.ends_playing(), 0, "then gone")
+	check(not holes._after_node.visible, "and no longer drawn")
+
+
+func test_an_end_code_runs_the_still_clock_on() -> void:
+	var coded: float = 1.0 - (3.0 + ManagerScript.still_code(0.2, 3.0)) / ManagerScript.KIND_STEPS
+	var ended: float = HoleLooksScript.end_code(coded, 0.1)
+	var code: float = (1.0 - ended) * ManagerScript.KIND_STEPS
+	check_equal(roundf(code), 3.0, "the kind is kept")
+	check(absf(code - 3.0 - ManagerScript.still_code(ManagerScript.STILL_START, 0.1)) < 0.0001, "and its clock is its end's")
+
+
+## A manager drawing natively or not (`native`), with one hole of radius `radius` at its exact size:
+## its row as drawn (none without the native module, when `native`).
+func _hole_row(native: bool, radius: float) -> PackedFloat32Array:
+	var drawn := PackedFloat32Array()
+	var manager := own(ManagerScript.new()) as ManagerScript
+	manager.native = native
+	manager.actors = own(ActorSeats.table()) as ActorsScript
+	manager.events = own(EventsScript.new()) as EventsScript
+	manager.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	manager.set_cap(64)
+	root.add_child(manager)
+	if native and not manager.is_native():
+		return drawn
+	var body: int = manager.register_body(HOLE.look_shader, ManagerScript.MESH_QUAD, true)
+	manager.shot_view.watch_body(body, true)
+	manager.still_shots_drawn.connect(func(view: StillShotView) -> void:
+		drawn.resize(ManagerScript.DRAW_STRIDE)
+		view.copy_row(0, drawn, 0))
+	var slot: int = manager.spawn(0, Vector2(100.0, 80.0), Vector2.ZERO, 5.0, radius, ManagerScript.LAYER_ENEMY, 0, 0, ManagerScript.MOTION_STILL)
+	manager.set_carrier_card(slot, HOLE.id, body)
+	manager.step(1.0 / 60.0)
+	manager.update_draw(1.0)
+	return drawn
+
+
+func test_its_exact_size_is_drawn_the_same_natively() -> void:
+	for radius: float in [2.5, 7.3, 9.999]:
+		var native: PackedFloat32Array = _hole_row(true, radius)
+		var script: PackedFloat32Array = _hole_row(false, radius)
+		check_equal(script.size(), ManagerScript.DRAW_STRIDE, "drawn without the native module")
+		check(absf(Vector2(script[0], script[4]).length() * ManagerScript.STILL_HIT - radius) < 0.001, "at its exact size: %s" % radius)
+		if native.is_empty():
+			check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+			continue
+		check_equal(native, script, "the native kernel draws it to the bit, radius %s" % radius)

@@ -23,9 +23,14 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
+const BatchesScript := preload("res://core/projectiles/batches.gd")
 
-## The most holes it keeps a frame (the rest are drawn by their art alone).
+## The most holes it keeps a frame (the rest are drawn by their art alone), and the most that ended
+## early it plays the collapse of at once.
 const MOST_HOLES: int = 16
+const MOST_AFTER: int = 8
+## How far a hole may have moved between two frames and still be the same one (world pixels).
+const SAME_HOLE: float = 8.0
 ## The frames a second its stages step at (black_hole.gdshader's FPS), the frames it opens over and
 ## those of its collapse and crush ring together (OPEN_FRAMES, END_FRAMES).
 const FPS: float = 12.0
@@ -68,6 +73,39 @@ var _source: PackedInt32Array = PackedInt32Array()
 var _core: PackedColorArray = PackedColorArray()
 var _key: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
+## Each hole's row as the manager drew it (DRAW_STRIDE floats a hole) and its card's look, for one
+## that ends early (`_end_early`).
+var _rows: PackedFloat32Array = PackedFloat32Array()
+var _look_of: Array[CardLook] = []
+## The holes of the last step (as `_at`... above, `_last_count` of them), to tell which ended.
+var _last_at: PackedVector2Array = PackedVector2Array()
+var _last_reach: PackedFloat32Array = PackedFloat32Array()
+var _last_stage: PackedInt32Array = PackedInt32Array()
+var _last_source: PackedInt32Array = PackedInt32Array()
+var _last_core: PackedColorArray = PackedColorArray()
+var _last_key: PackedFloat32Array = PackedFloat32Array()
+var _last_rows: PackedFloat32Array = PackedFloat32Array()
+var _last_look: Array[CardLook] = []
+var _last_count: int = 0
+## The holes that ended before their collapse (a held one let go, a revoked build): each plays its
+## collapse and crush ring here (Smooth: never gone in one frame), its row as last drawn with its
+## still clock run on (`_after_left`, the seconds of its end left, from its card's `look_fade`), in a
+## batch of its card's shader (`_after_node`).
+var _after_count: int = 0
+var _after_left: PackedFloat32Array = PackedFloat32Array()
+var _after_at: PackedVector2Array = PackedVector2Array()
+var _after_reach: PackedFloat32Array = PackedFloat32Array()
+var _after_source: PackedInt32Array = PackedInt32Array()
+var _after_core: PackedColorArray = PackedColorArray()
+var _after_key: PackedFloat32Array = PackedFloat32Array()
+var _after_rows: PackedFloat32Array = PackedFloat32Array()
+var _after_look: Array[CardLook] = []
+var _after_drawn: PackedFloat32Array = PackedFloat32Array()
+var _after_node: MultiMeshInstance2D = null
+## Feel's clock at the last step, and the manager's as it last drew the holes run on since (the
+## shader's `sim_time` for the collapses drawn here).
+var _last_now: float = -1.0
+var _shot_clock: float = 0.0
 ## The manager's clock of the drawing the holes were read from (`StillShotView.time`).
 var _seen_time: float = -1.0
 ## The warp circles handed to the light, two in turn (a circle list the light's material still holds
@@ -88,12 +126,47 @@ func _init() -> void:
 	_source.resize(MOST_HOLES)
 	_core.resize(MOST_HOLES)
 	_key.resize(MOST_HOLES)
+	_rows.resize(MOST_HOLES * ProjectilesScript.DRAW_STRIDE)
+	_look_of.resize(MOST_HOLES)
+	_last_at.resize(MOST_HOLES)
+	_last_reach.resize(MOST_HOLES)
+	_last_stage.resize(MOST_HOLES)
+	_last_source.resize(MOST_HOLES)
+	_last_core.resize(MOST_HOLES)
+	_last_key.resize(MOST_HOLES)
+	_last_rows.resize(MOST_HOLES * ProjectilesScript.DRAW_STRIDE)
+	_last_look.resize(MOST_HOLES)
+	_after_left.resize(MOST_AFTER)
+	_after_at.resize(MOST_AFTER)
+	_after_reach.resize(MOST_AFTER)
+	_after_source.resize(MOST_AFTER)
+	_after_core.resize(MOST_AFTER)
+	_after_key.resize(MOST_AFTER)
+	_after_rows.resize(MOST_AFTER * ProjectilesScript.DRAW_STRIDE)
+	_after_look.resize(MOST_AFTER)
+	_after_drawn.resize(MOST_AFTER * ProjectilesScript.DRAW_STRIDE)
 	for turn in 2:
 		var circles := PackedVector4Array()
 		circles.resize(SpellLightScript.MAX_WARPS)
 		_warps.append(circles)
 	_placed = PlacedMotesScript.new(MOTE_Z, "HoleMotes", MOTES * 4)
 	add_child(_placed)
+	_after_node = MultiMeshInstance2D.new()
+	_after_node.name = "HoleEnds"
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	var multimesh: MultiMesh = BatchesScript.multimesh()
+	multimesh.use_colors = true
+	multimesh.use_custom_data = true
+	multimesh.mesh = quad
+	multimesh.instance_count = MOST_AFTER
+	multimesh.visible_instance_count = 0
+	_after_node.multimesh = multimesh
+	_after_node.material = ShaderMaterial.new()
+	_after_node.top_level = true
+	_after_node.z_index = ProjectilesScript.DRAW_Z
+	_after_node.visible = false
+	add_child(_after_node)
 
 
 ## Watch the body of every still card whose shots are holes (`spells.hole_cards()`; `shots` the view of
@@ -112,6 +185,11 @@ func attach(shots: ShotView, spells: SpellRuntime) -> void:
 			continue
 		_looks[body] = look
 		shots.watch_body(body, true)
+		# The ends played here are drawn by the hole card's own shader (one batch: the first card's).
+		var material := _after_node.material as ShaderMaterial
+		if material.shader == null:
+			material.shader = look.shader
+			material.set_shader_parameter(&"look_clock", Vector2(look.open, look.fade))
 
 
 ## True while it watches card body `body`.
@@ -129,6 +207,7 @@ func see(view: StillShotView) -> void:
 	if view.time != _seen_time:
 		_count = 0
 		_seen_time = view.time
+		_shot_clock = view.time
 	for n in view.count:
 		if _count >= MOST_HOLES:
 			return
@@ -139,6 +218,8 @@ func see(view: StillShotView) -> void:
 		_core[_count] = view.core(n)
 		# A key of its batch's, not of the shot's place in it: a hole ending never moves another's motes.
 		_key[_count] = 17.0 if view.enemy else 0.0
+		view.copy_row(n, _rows, _count * ProjectilesScript.DRAW_STRIDE)
+		_look_of[_count] = look
 		_count += 1
 
 
@@ -185,6 +266,12 @@ static func core_of(reach: float, stage: int) -> float:
 ## no spell light, no lens) up to `warps` of them (the Effects row's), their motes placed into `pool`
 ## (null: particles off) at `share` of MOTES; then the next frame's are read afresh.
 func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, share: float) -> void:
+	var delta: float = clampf(now - _last_now, 0.0, 0.1) if _last_now >= 0.0 else 0.0
+	_last_now = now
+	_shot_clock += delta
+	_end_early()
+	_keep_last()
+	_step_ends(delta)
 	warps_drawn = 0
 	var circles: PackedVector4Array = _warps[_warp_turn]
 	var most: int = mini(warps, SpellLightScript.MAX_WARPS)
@@ -211,6 +298,117 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 	_placed.finish()
 	motes_placed = _placed.rows
 	_count = 0
+
+
+## The holes of the last step not drawn now, and not yet in their crush ring: they ended early (a held
+## one let go, a revoked build, a cleared room), so each plays its collapse here, from where it was,
+## MOST_AFTER at most.
+func _end_early() -> void:
+	var stride: int = ProjectilesScript.DRAW_STRIDE
+	for h in _last_count:
+		if _last_stage[h] >= 8 or _after_count >= MOST_AFTER:
+			continue
+		var found: bool = false
+		for n in _count:
+			if _at[n].distance_squared_to(_last_at[h]) <= SAME_HOLE * SAME_HOLE:
+				found = true
+				break
+		if found:
+			continue
+		var look: CardLook = _last_look[h]
+		var a: int = _after_count
+		# From the collapse's first frame, or as far into it as it was.
+		var into: float = float(maxi(_last_stage[h] - 5, 0)) / END_FRAMES
+		_after_left[a] = look.fade * (1.0 - into)
+		_after_at[a] = _last_at[h]
+		_after_reach[a] = _last_reach[h]
+		_after_source[a] = _last_source[h]
+		_after_core[a] = _last_core[h]
+		_after_key[a] = _last_key[h]
+		_after_look[a] = look
+		for f in stride:
+			_after_rows[a * stride + f] = _last_rows[h * stride + f]
+		_after_count += 1
+
+
+## This step's holes kept as the last step's, for the next to tell which ended.
+func _keep_last() -> void:
+	var stride: int = ProjectilesScript.DRAW_STRIDE
+	_last_count = _count
+	for h in _count:
+		_last_at[h] = _at[h]
+		_last_reach[h] = _reach[h]
+		_last_stage[h] = _stage[h]
+		_last_source[h] = _source[h]
+		_last_core[h] = _core[h]
+		_last_key[h] = _key[h]
+		_last_look[h] = _look_of[h]
+		for f in stride:
+			_last_rows[h * stride + f] = _rows[h * stride + f]
+
+
+## The early ends run on by `delta`: each one's still clock in its row, drawn by its card's shader, and
+## it joins this step's holes (its lens and motes collapse with it); one whose end has run out goes.
+func _step_ends(delta: float) -> void:
+	var stride: int = ProjectilesScript.DRAW_STRIDE
+	var a: int = 0
+	var drawn: int = 0
+	while a < _after_count:
+		_after_left[a] -= delta
+		if _after_left[a] <= 0.0:
+			_after_count -= 1
+			_move_end(_after_count, a)
+			continue
+		var look: CardLook = _after_look[a]
+		var left: float = _after_left[a]
+		var stage: int = stage_of(Vector2(ProjectilesScript.STILL_START, left), look.open, look.fade)
+		for f in stride:
+			_after_drawn[drawn * stride + f] = _after_rows[a * stride + f]
+		_after_drawn[drawn * stride + 15] = end_code(_after_rows[a * stride + 15], left)
+		drawn += 1
+		if _count < MOST_HOLES:
+			_at[_count] = _after_at[a]
+			_reach[_count] = _after_reach[a]
+			_stage[_count] = stage
+			_source[_count] = _after_source[a]
+			_core[_count] = _after_core[a]
+			_key[_count] = _after_key[a]
+			_count += 1
+		a += 1
+	var material := _after_node.material as ShaderMaterial
+	_after_node.visible = drawn > 0 and material.shader != null
+	_after_node.multimesh.visible_instance_count = drawn
+	if drawn > 0:
+		_after_node.multimesh.buffer = _after_drawn
+		material.set_shader_parameter(&"sim_time", _shot_clock)
+
+
+## Early end `from` moved to `to` (the last one into a gap).
+func _move_end(from: int, to: int) -> void:
+	if from == to:
+		return
+	var stride: int = ProjectilesScript.DRAW_STRIDE
+	_after_left[to] = _after_left[from]
+	_after_at[to] = _after_at[from]
+	_after_reach[to] = _after_reach[from]
+	_after_source[to] = _after_source[from]
+	_after_core[to] = _after_core[from]
+	_after_key[to] = _after_key[from]
+	_after_look[to] = _after_look[from]
+	for f in stride:
+		_after_rows[to * stride + f] = _after_rows[from * stride + f]
+
+
+## A still shot's last row float (its kind and still clock, `ProjectileDraw._write_quad`) as it was,
+## `coded`, with its clock run on to `left` seconds of life (past every second of its placing).
+static func end_code(coded: float, left: float) -> float:
+	var kind: float = roundf((1.0 - coded) * ProjectilesScript.KIND_STEPS)
+	return 1.0 - (kind + ProjectilesScript.still_code(ProjectilesScript.STILL_START, left)) / ProjectilesScript.KIND_STEPS
+
+
+## How many early ends it is playing (for tests).
+func ends_playing() -> int:
+	return _after_count
 
 
 ## Hole `h`'s `many` motes of kind `kind` at Feel's clock `now`: each spirals in from far out to its rim

@@ -68,7 +68,7 @@ const SLOTS: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_lif
 		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_group",
 		# What only the questions about single shots read (ASKED in the class doc).
 		&"_shield", &"_actor"]
-const WHOLE: Array[StringName] = [&"_body_meshes", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
+const WHOLE: Array[StringName] = [&"_body_meshes", &"_body_exact", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
 const SIM: Array[StringName] = SLOTS + WHOLE
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
 const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
@@ -96,6 +96,7 @@ var _born: PackedFloat32Array
 var _orbit_centre: PackedVector2Array
 var _body: PackedByteArray
 var _body_meshes: PackedInt32Array
+var _body_exact: PackedByteArray
 var _look_light_intensity: PackedFloat32Array
 var _look_light_reach: PackedFloat32Array
 var _group: PackedInt32Array

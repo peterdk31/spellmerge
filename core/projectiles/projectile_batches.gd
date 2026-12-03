@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out", &"_body_asks"]
+const DERIVED: Array[StringName] = [&"pm", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_batch_counts", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_out", &"_body_asks"]
 
 var pm: Manager = null
 var _nodes: Array[MultiMeshInstance2D]
@@ -18,6 +18,7 @@ var _mirrors: Array[MultiMesh]
 var _batch_counts: PackedInt32Array
 var _body_shaders: Array[Shader]
 var _body_meshes: PackedInt32Array
+var _body_exact: PackedByteArray
 var _body_shapes: Dictionary
 var _body_ground: Dictionary
 var _merges: Dictionary
@@ -48,8 +49,10 @@ func link(manager: Manager) -> void:
 ## (`ProjectileManager._catch_up_batches`): at once outside the tick's steps, so Spells' numbering of
 ## every carrier card's as it starts has the batches made and the shaders warmed before the first
 ## room; for a body numbered in a step (a launch of a card the start did not know) at the tick's
-## close, so a step never resizes an array the frame draws by (perf plan T4-11g).
-func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
+## close, so a step never resizes an array the frame draws by (perf plan T4-11g). With `exact`, a
+## still body's shots are drawn at their exact size (`Manager.exact_size`: a hole that grows by every
+## pixel), not at a whole zoom (`look_size`); a body is its shader, so the first to number it says.
+func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD, exact: bool = false) -> int:
 	if shader == null:
 		return 0
 	for at in _body_shaders.size():
@@ -60,6 +63,7 @@ func register_body(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 		return 0
 	_body_shaders.append(shader)
 	_body_meshes.append(Manager.MESH_HEAD if mesh == Manager.MESH_HEAD else Manager.MESH_QUAD)
+	_body_exact.append(1 if exact and mesh != Manager.MESH_HEAD else 0)
 	var body: int = _body_shaders.size()
 	pm._batch_total = Manager.BATCH_BODY_FIRST + 2 * body
 	pm._batch_nodes_changed()

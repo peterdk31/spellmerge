@@ -28,9 +28,12 @@ render_mode blend_premul_alpha;
 // alone. Blending is premultiplied: its pixels are opaque.
 //
 // It knows its time since it was placed, and its life left, from its still clock (`still_since`,
-// `still_left`: the code beside its kind, `ProjectileManager.still_code`). Its quad is GRID x zoom
-// pixels square round its centre, from the projectile manager's instance data (`_write_quad`); it turns
-// with its shot, the drawing stays upright (its glint top-left).
+// `still_left`: the code beside its kind, `ProjectileManager.still_code`). Its quad is drawn at its
+// exact size (its card is a hole: `ProjectileManager.exact_size`, its hit size as drawn its radius,
+// whatever it is), so it grows by every pixel; its side is read from the instance's transform
+// (`_write_quad`). It turns with its shot; the drawing stays upright (its glint top-left). Feel draws
+// the same rows again for a hole that ended early, its clock run on through its collapse
+// (gameplay/feel/hole_looks.gd).
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
@@ -40,7 +43,6 @@ render_mode blend_premul_alpha;
 // every shot's particles drawn this frame.
 uniform float particle_share = 1.0;
 
-const float GRID = 24.0;
 // The frames a second its stages step at: its opening, its swirl loop and its turning point.
 const float FPS = 12.0;
 // The frames of its swirl loop, of its opening, and of its collapse and crush ring together.
@@ -62,6 +64,8 @@ uniform vec2 look_clock = vec2(0.4, 0.36);
 varying flat vec4 phase;
 // The quad's +x on the screen (it turns with a drifting hole; the drawing stays upright).
 varying flat vec2 axis;
+// Its quad's side in world pixels (its exact size: the instance's transform).
+varying flat float side;
 // Its palette (`palette_floats`): the materials of its infusions, -1 past them.
 varying flat vec4 pal;
 
@@ -85,7 +89,8 @@ void vertex() {
 	float swirl = mod(floor(sim_time * FPS + L.seed * LOOP), LOOP);
 	phase = vec4(stage, swirl, L.player == ENEMY_PLAYER ? 1.0 : 0.0, L.seed);
 	pal = palette_floats(L.core, L.bits);
-	axis = length(MODEL_MATRIX[0].xy) > 0.0001 ? normalize(MODEL_MATRIX[0].xy) : vec2(1.0, 0.0);
+	side = length(MODEL_MATRIX[0].xy);
+	axis = side > 0.0001 ? MODEL_MATRIX[0].xy / side : vec2(1.0, 0.0);
 }
 
 // The angle from `a` to `b` round the circle, -PI to PI.
@@ -94,7 +99,7 @@ float turn_between(float a, float b) {
 }
 
 vec4 hole_look(vec2 uv) {
-	vec2 size = vec2(GRID) * zoom * ART_DETAIL;
+	vec2 size = vec2(side * ART_DETAIL);
 	vec2 local = uv * size - size * 0.5;
 	// The art pixel, upright on the screen, its centre at 0.
 	vec2 p = floor(vec2(axis.x * local.x - axis.y * local.y, axis.y * local.x + axis.x * local.y));

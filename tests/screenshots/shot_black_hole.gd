@@ -9,7 +9,11 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_full`: at its full size close up, the lens round it (4x);
 ## - `black_hole_collapse`: its collapse to a point and its crush ring as a strip, every 3 frames, the last the hole gone (3x);
 ## - `black_hole_void`: a void and fire hole at its full size (4x), its infusions' shades;
-## - `black_hole_low`: with the Effects row low, its painted art alone, fewer motes and no lens (4x).
+## - `black_hole_low`: with the Effects row low, its painted art alone, fewer motes and no lens (4x);
+## - `black_hole_growth`: its growth as a strip, every 8 frames from its birth to its full size: by every
+##   pixel, drawn at its exact size (3x);
+## - `black_hole_let_go`: a hole ended early (its shot ended in its life, as a held one let go) still
+##   collapses and sends out its crush ring, as a strip every 2 frames (3x).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 ## Mana enough for any cast.
@@ -137,6 +141,36 @@ func take() -> void:
 	for frame in FULL_SHOT:
 		await physics_frame
 	await snap(_hole_at(origin), "black_hole_low", Vector2i(48, 34), 4)
+	_feel.call("set_effects_mode", EffectsSetting.HIGH)
+	await _strip([24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104], "black_hole_growth", -1)
+	var after: Array[int] = []
+	for n in 12:
+		after.append(78 + 2 * n)
+	await _strip(after, "black_hole_let_go", 80)
+
+
+## A plain hole cast with the foes away, pictured at each of `frames` (from its opening) as a strip
+## `shot_name`; its shot ended at frame `end_at` (none for -1).
+func _strip(frames: Array[int], shot_name: String, end_at: int) -> void:
+	await _ready_cast([&"black_hole"], false)
+	var holes: CarrierBlackHole = CarrierBlackHole.of(_spells as SpellRuntime)
+	var slot: int = holes.hole_slot(0)
+	var last: Vector2 = _hole_at(_at + TIP)
+	var strip := Image.create(CELL * frames.size(), CELL, false, Image.FORMAT_RGBA8)
+	var start: int = Engine.get_physics_frames()
+	var cell: int = 0
+	while cell < frames.size() and Engine.get_physics_frames() - start <= frames.back() + 4:
+		var frame: int = Engine.get_physics_frames() - start
+		if frame >= end_at and end_at >= 0 and holes.hole_count() > 0:
+			_shots.call("end_life", slot)
+		if frame < frames[cell]:
+			await physics_frame
+			continue
+		var image: Image = await grab()
+		last = _hole_at(last)
+		_blit(strip, image, last, cell)
+		cell += 1
+	_save_strip(strip, shot_name)
 
 
 ## The living foes of the wizard (bodies of another team, not props).

@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
-## Loot's name labels (docs/milestones/run-loop.md, RL1; the owner, 2026-12-03): seven fabled cards
-## lying close in a rack in the hub, none in reach (loot_labels_none: no label, no overlap), then P1's
-## wizard has the middle one in reach (loot_labels_near: only its name, no tier suffix).
+## The name of loot (docs/milestones/run-loop.md, RL1; the owner, 2026-12-03): seven fabled cards
+## lying close in a rack in the hub, none in reach (loot_labels_none: no names), then P1's
+## wizard has the middle one in reach (loot_labels_near: its name once, in the pickup hint, tier-coloured).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const Tiers := preload("res://tests/screenshots/shot_loot_tiers.gd")

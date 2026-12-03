@@ -9,8 +9,9 @@ extends Node2D
 ## its outline, its ring on the floor, its drop (a hop up to a high arc with a hang and bounces), its
 ## pillar of light rising by stages and its burst as it lands are `LootLooks`' table. As it lands it
 ## says so (`landed`): Feel plays the tier's sound, flash and shake (`loot_landings.gd`). An item said
-## again in the frame it went (a restore says everything again) lies still, with no drop. Its name
-## label, edge marker and Y map icon are `loot_markers.gd`'s and the map's, from `spots`.
+## again in the frame it went (a restore says everything again) lies still, with no drop. Its edge
+## marker and Y map icon are `loot_markers.gd`'s and the map's, from `spots`; it has no name label: the
+## pickup hint names the item in reach (the owner, 2026-12-03).
 ##
 ## A child of Feel, in world space. View only, on real time: never state, nothing in the game reads
 ## it. It allocates only as items come and go.
@@ -46,8 +47,7 @@ const RING_HALF: Vector2 = Vector2(11.0, 4.0)
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
-## By item number: [where, the view, its tier, its drop's start on `_clock` (-INF: lies still), landed,
-## its label's text (`label_of`)].
+## By item number: [where, the view, its tier, its drop's start on `_clock` (-INF: lies still), landed].
 var _items: Dictionary = {}
 var _clock: float = 0.0
 var _shadow: PackedVector2Array = PackedVector2Array()
@@ -92,17 +92,6 @@ func lift_of(item: int) -> float:
 	return LootLooksScript.drop_lift(int((_items[item] as Array)[2]), _clock - float((_items[item] as Array)[3]))
 
 
-## Item `item`'s name label as `loot_markers.gd` draws it ("" for none).
-func label_of(item: int) -> String:
-	return String((_items[item] as Array)[5]) if _items.has(item) else ""
-
-
-## The label of an item named `name`: its name alone; its tier shows by the label's colour (the
-## owner, 2026-12-03: "Drop the suffixes! The colors already shows the rarity.").
-static func label_text(name: String) -> String:
-	return name
-
-
 ## Whether item `item` has landed (or lies still from the start; for tests).
 func has_landed(item: int) -> bool:
 	return _items.has(item) and bool((_items[item] as Array)[4])
@@ -131,7 +120,7 @@ func _on_ground_item_changed(item: int, at: Vector2, view: Dictionary) -> void:
 	else:
 		var tier: int = LootLooksScript.tier_of(int(view.get("tier", LootLooksScript.COMMON)))
 		var still: bool = _items.has(item) or _gone_now.has(item)
-		_items[item] = [at, view, tier, -INF if still else _clock, still, label_text(String(view.get("name", "")))]
+		_items[item] = [at, view, tier, -INF if still else _clock, still]
 	queue_redraw()
 
 

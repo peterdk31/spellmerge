@@ -20,7 +20,7 @@ const PLAYER_BASES: PackedColorArray = [Color("3b73c9"), Color("d9477a"), Color(
 func test_every_table_has_a_row_a_tier() -> void:
 	check_equal(LootLooksScript.RAMPS.size(), TIERS * 3, "a ramp of three a tier")
 	check_equal(LootTier.TIERS.size(), TIERS, "as many as LootTier's")
-	for table: Variant in [LootLooksScript.OUTLINE_PX, LootLooksScript.HOP_HEIGHT, LootLooksScript.HANG, LootLooksScript.BOUNCES, LootLooksScript.PILLAR_CELLS, LootLooksScript.PILLAR_SECONDS, LootLooksScript.PILLAR_MOTES, LootLooksScript.BURST_MOTES, LootLooksScript.BURST_REACH, LootLooksScript.LABEL_SIZE, LootLooksScript.SOUNDS]:
+	for table: Variant in [LootLooksScript.OUTLINE_PX, LootLooksScript.HOP_HEIGHT, LootLooksScript.HANG, LootLooksScript.BOUNCES, LootLooksScript.PILLAR_CELLS, LootLooksScript.PILLAR_SECONDS, LootLooksScript.PILLAR_MOTES, LootLooksScript.BURST_MOTES, LootLooksScript.BURST_REACH, LootLooksScript.SOUNDS]:
 		check_equal((table as Variant).size(), TIERS, "a row a tier")
 
 

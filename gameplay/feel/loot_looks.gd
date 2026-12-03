@@ -2,7 +2,7 @@ extends RefCounted
 ## How loot looks and sounds by its rarity tier (docs/milestones/run-loop.md, RL1, "How it lands, by
 ## tier"; the owner, 2026-12-02: "Reward chests are difficult to spot." and "When loot drops, it should
 ## feel and look impactful. Depending on rarity and level ofc."). The one table the floor's items
-## (`ground_items.gd`), the chests (`reward_items.gd`), the markers and labels (`loot_markers.gd`) and
+## (`ground_items.gd`), the chests (`reward_items.gd`), the markers (`loot_markers.gd`) and
 ## the held Y map (`party_map_view.gd`) read, by the tier the simulation told (`LootTier`, in Items' and
 ## Rewards' views), never worked out again here.
 ##
@@ -12,7 +12,7 @@ extends RefCounted
 ## | drop | a short hop | a hop, a bounce | an arc, two bounces | a high arc, a hang, two bounces | a rise, a hang, a slow fall |
 ## | pillar | none | 1 cell, a few seconds | 3 cells | 6 cells, motes | to the view's top, motes |
 ## | burst | none | a few motes | a ring | a ring and its colour | the largest |
-## | label (in reach only), marker, map icon | - | label | all three | all, the marker pulsing | all, on every view |
+## | marker, map icon | - | - | both | both, the marker pulsing | both, on every view |
 ## | flash / shake | - | - | - | a flash | a flash and a small shake |
 ##
 ## The tier colours are the palette's (docs/STYLE.md; `LootTier.RAMPS`), never a player's: common
@@ -84,11 +84,6 @@ const BURST_MOTES: PackedInt32Array = [0, 4, 8, 12, 20]
 const BURST_REACH: PackedFloat32Array = [0.0, 8.0, 14.0, 20.0, 30.0]
 const BURST_STAGES: int = 5
 
-## The name label (layout pixels on the marker layer): from which tier and its font size by tier. A
-## label is the item's name in the tier's colour and nothing else, and only the item about to be
-## picked up has one (`loot_markers.gd`).
-const LABEL_FROM: int = UNCOMMON
-const LABEL_SIZE: PackedInt32Array = [0, 8, 8, 12, 12]
 ## An edge marker off view and a Y map icon from this tier up (a chest always has both); the marker
 ## pulses from PULSE_FROM up, and from EVERY_VIEW_FROM up it shows on every view of this machine
 ## (below that, only on the views whose wizards are within MARK_REACH of it).

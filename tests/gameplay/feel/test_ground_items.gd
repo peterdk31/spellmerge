@@ -81,10 +81,3 @@ func test_one_said_again_as_it_went_lies_still() -> void:
 	check(_look.has_landed(4), "lies still at once")
 	_look._process(1.0 / 60.0)
 	check(landed.is_empty(), "no landing said again")
-
-
-func test_a_label_is_the_name_alone_at_every_tier() -> void:
-	_bus.ground_item_changed.emit(2, Vector2.ZERO, {"kind": ItemKinds.CARD, "id": &"penta", "name": "Penta", "icon": null, "tier": LootTier.FABLED})
-	check_equal(_look.label_of(2), "Penta", "the fabled's label has no tier suffix")
-	_bus.ground_item_changed.emit(3, Vector2.ZERO, _card(LootTier.RARE))
-	check_equal(_look.label_of(3), "Bolt", "a rare one's only its name")

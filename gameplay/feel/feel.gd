@@ -1083,6 +1083,7 @@ func _ready() -> void:
 	_altar_code.name = "AltarCode"
 	add_child(_altar_code)
 	_altar_code.bind(events)
+	_loot_markers.bind(events)
 	_gather_doors = GatherDoorLooksScript.new()
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)

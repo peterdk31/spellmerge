@@ -97,11 +97,9 @@ func label_of(item: int) -> String:
 	return String((_items[item] as Array)[5]) if _items.has(item) else ""
 
 
-## The label of an item named `name` of `tier`: its name, and from `LootLooks.LABEL_TIER_NAME_FROM`
-## up the tier's name after it.
-static func label_text(name: String, tier: int) -> String:
-	if tier >= LootLooksScript.LABEL_TIER_NAME_FROM:
-		return "%s (%s)" % [name, LootTier.name_of(tier)]
+## The label of an item named `name`: its name alone; its tier shows by the label's colour (the
+## owner, 2026-12-03: "Drop the suffixes! The colors already shows the rarity.").
+static func label_text(name: String) -> String:
 	return name
 
 
@@ -133,7 +131,7 @@ func _on_ground_item_changed(item: int, at: Vector2, view: Dictionary) -> void:
 	else:
 		var tier: int = LootLooksScript.tier_of(int(view.get("tier", LootLooksScript.COMMON)))
 		var still: bool = _items.has(item) or _gone_now.has(item)
-		_items[item] = [at, view, tier, -INF if still else _clock, still, label_text(String(view.get("name", "")), tier)]
+		_items[item] = [at, view, tier, -INF if still else _clock, still, label_text(String(view.get("name", "")))]
 	queue_redraw()
 
 

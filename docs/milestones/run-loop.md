@@ -179,10 +179,12 @@ Areas talk through `core/` events only (below, "Events"); no area calls another.
 | Pillar of light | none | 1 cell tall, a few seconds | 3 cells, until taken | 6 cells, until taken, motes rising up it | to the top of the view, until taken, motes spiralling up it |
 | Burst as it lands | none | a few motes | a ring of motes | a ring of motes and a burst of its colour | the largest burst the limits allow, and the room's light tinted toward its colour for a moment |
 | Sound | a soft tick | a light chime | its own rising sting | its own big sting, heard from any view on this machine | its own fanfare-like sting, the music ducked under it |
-| Name label | none | in the tier's colour, near it | in the tier's colour | in the tier's colour, larger | in its cycling colour, larger, with the tier's name |
+| Name label (only for the item in reach) | none | in the tier's colour, near it | in the tier's colour | in the tier's colour, larger | in its cycling colour, larger |
 | Edge marker off-view | no | no | yes | yes, pulsing by whole pixels | yes, pulsing, on every view of this machine |
 | Y map icon | no | no | yes | yes | yes |
 | Flash or shake | no | no | no | a short flash for the view that shows it | a short flash and a small shake for the view that shows it (the screen-shake setting holds) |
+
+  **Name labels** (the owner, 2026-12-03, seeing the hub rack's seven fabled staffs' labels overlap: "Drop the suffixes! The colors already shows the rarity. Only show names for the item that is about to be picked up."): a label is the name alone, never a tier suffix; only the item in a driven body's reach (the one `PickupRule` would take, told by `item_near_changed`) has one, for each player their own, and it grows in and shrinks out over 3 stepped looks (letters a stage at a time, rising whole pixels). Every other lying item keeps its outline, ring, pillar and marker and has no label.
 
   Only the fabled tier shakes; very rare flashes only (the owner's second answer A). Every stepped look (the fabled outline's hues, the rings, the pillars rising) holds each step at least 3 frames (docs/STYLE.md, "Smooth"); a pillar is drawn in its own view only, and the fabled sting ducks the music once, never stacking, so 4 views with many drops stay readable. A flash is a stepped brightening and back over at least 3 frames, never a full-screen white; a **flash setting** beside the screen-shake one turns flashes off (photosensitivity), a view setting only. The tier colours come from the palette (docs/STYLE.md), never a player's colour. A chest's look takes the tier of its best choice, so a chest holding a fabled thing bursts open as one. Each tier's sound is a recipe in tools/ baked to `.ogg`, listed in `audio/manifest.json`.
 

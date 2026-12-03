@@ -12,7 +12,7 @@ extends RefCounted
 ## | drop | a short hop | a hop, a bounce | an arc, two bounces | a high arc, a hang, two bounces | a rise, a hang, a slow fall |
 ## | pillar | none | 1 cell, a few seconds | 3 cells | 6 cells, motes | to the view's top, motes |
 ## | burst | none | a few motes | a ring | a ring and its colour | the largest |
-## | label, marker, map icon | - | label | all three | all, the marker pulsing | all, on every view |
+## | label (in reach only), marker, map icon | - | label | all three | all, the marker pulsing | all, on every view |
 ## | flash / shake | - | - | - | a flash | a flash and a small shake |
 ##
 ## The tier colours are the palette's (docs/STYLE.md; `LootTier.RAMPS`), never a player's: common
@@ -84,11 +84,11 @@ const BURST_MOTES: PackedInt32Array = [0, 4, 8, 12, 20]
 const BURST_REACH: PackedFloat32Array = [0.0, 8.0, 14.0, 20.0, 30.0]
 const BURST_STAGES: int = 5
 
-## The name label (layout pixels on the marker layer): from which tier, its font size and whether
-## the tier's name is shown after it.
+## The name label (layout pixels on the marker layer): from which tier and its font size by tier. A
+## label is the item's name in the tier's colour and nothing else, and only the item about to be
+## picked up has one (`loot_markers.gd`).
 const LABEL_FROM: int = UNCOMMON
 const LABEL_SIZE: PackedInt32Array = [0, 8, 8, 12, 12]
-const LABEL_TIER_NAME_FROM: int = FABLED
 ## An edge marker off view and a Y map icon from this tier up (a chest always has both); the marker
 ## pulses from PULSE_FROM up, and from EVERY_VIEW_FROM up it shows on every view of this machine
 ## (below that, only on the views whose wizards are within MARK_REACH of it).

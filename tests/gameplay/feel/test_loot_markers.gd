@@ -57,6 +57,7 @@ func before_each() -> void:
 	root.add_child(chests)
 	root.add_child(markers)
 	ground.bind(loot_bus)
+	markers.bind(loot_bus)
 	chests.bind(loot_bus)
 
 
@@ -187,18 +188,31 @@ func test_a_chest_is_marked_on_its_players_view_only_and_loot_by_tier() -> void:
 	check(markers.marker_count() <= LootMarkersScript.MOST_A_VIEW, "at most a view's most")
 
 
-func test_a_label_shows_for_loot_in_view() -> void:
+func test_only_the_item_in_reach_has_a_label() -> void:
 	_start()
 	markers.sight = _map_view()
 	var nave: Vector2 = _grid().place_rect(0).get_center()
-	loot_bus.ground_item_changed.emit(2, nave, {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt", "icon": null, "tier": LootTier.RARE})
-	loot_bus.ground_item_changed.emit(3, nave + Vector2(30, 0), {"kind": ItemKinds.COIN, "id": &"coin", "name": "Coin", "icon": null, "tier": LootTier.COMMON})
-	_step()
-	check_equal(markers.label_count(), 0, "no label while it is still dropping")
+	var card: Dictionary = {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt", "icon": null, "tier": LootTier.RARE}
+	loot_bus.ground_item_changed.emit(2, nave, card)
+	loot_bus.ground_item_changed.emit(4, nave + Vector2(30, 0), card)
+	loot_bus.ground_item_changed.emit(3, nave + Vector2(60, 0), {"kind": ItemKinds.COIN, "id": &"coin", "name": "Coin", "icon": null, "tier": LootTier.COMMON})
 	for frame in 90:
 		ground._process(1.0 / 60.0)
 	_step()
-	check_equal(markers.label_count(), 1, "the rare card in view is labelled; the coin is not")
+	check_equal(markers.label_count(), 0, "nothing in reach: no label on any lying item")
+	loot_bus.item_near_changed.emit(0, 2, nave, card)
+	markers.step(0.05, actors, 3, _view(1), ground, chests)
+	check_equal(markers.label_count(), 1, "the item in reach is labelled; the other is not")
+	check(markers.label_look(2) < LootMarkersScript.STAGES, "it grows in by looks, not at once")
+	for frame in 20:
+		_step()
+	check_equal(markers.label_look(2), LootMarkersScript.STAGES, "it grows in by whole looks")
+	loot_bus.item_near_changed.emit(0, 4, nave, card)
+	for frame in 20:
+		_step()
+	check_equal(markers.label_look(2), 0, "the one left behind has shrunk out")
+	check_equal(markers.label_look(4), LootMarkersScript.STAGES, "the new one in reach is labelled")
+	check_equal(markers.label_count(), 1, "one label for one player")
 	check(not markers.marks(2, false), "and in view it needs no marker")
 
 

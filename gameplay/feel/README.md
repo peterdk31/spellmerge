@@ -81,7 +81,7 @@ One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_d
 
 ### The dark of unvisited rooms
 
-`unseen_dark.gd`: a room the party's map (`rooms_seen`) has not entered is the void; it opens by shrinking blocks. What unseen places hold is switched off (`unseen_rooms.gd`) or hidden one by one (`unseen_mask.gd`'s `hides(point)`, `unseen_standing.gd`).
+`unseen_dark.gd`: a room the party's map (`rooms_seen`) has not entered is drawn dimmed (run loop RL10, the owner, 2026-12-02): its floor, walls, props and cover times `DIM`, two shades down Stone's ramp, by a multiply blend at `DIM_Z` (under the spell light, no screen read of its own); entered, the dim lifts from where the party came in, in bands of 32 px cells, each pixel through the shrinking-block stages. Only what is still secret is the void: a secret room not found and its hidden way (`void_covers`, the void's motes over them); found, the room opens from the void by shrinking blocks into its dim. What unseen places hold is switched off (`unseen_rooms.gd`: a dimmed room's motes; the void's whole drawing) or hidden one by one (`unseen_mask.gd`'s `hides(point)`, `unseen_standing.gd`): foes and standing bodies, lying loot, chests, mists and light spots in a dimmed room as in the void; a player's wizard only in the void (`hides_void`).
 
 ## Allowed files
 

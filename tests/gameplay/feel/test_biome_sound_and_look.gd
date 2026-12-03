@@ -215,35 +215,74 @@ func test_a_seals_bars_drop_in_over_frames_then_its_rune_lights() -> void:
 			check_equal(mouths.seal_of(mouth), 0, "mouth %d into an open room is not sealed" % mouth)
 
 
-func test_unvisited_rooms_are_dark_and_lighten_in_stages() -> void:
+## Run loop RL10 (the owner, 2026-12-02: "Yes, dimmed"): an unvisited room is drawn dimmed, not the
+## void: no black over it, none of it in the void's covers, while what stands there stays hidden (the
+## mask). Entered, the dim lifts from where the wizard came in, a band a frame, each pixel through
+## every stage (Smooth: 3 frames between dim and lit), the far side last.
+func test_unvisited_rooms_are_dimmed_and_lift_from_the_doorway_in_stages() -> void:
 	var map: BiomeMap = _start(1)
 	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
 	dark.step(0.0, _grid())
-	var darkest: int = UnseenDarkScript.BLOCK_SIDES.size() - 1
+	var last: int = UnseenDarkScript.BLOCK_SIDES.size() - 1
 	check_equal(dark.places(), 5, "every piece")
-	check_equal(dark.stage_of(0), 0, "the start room, entered, is lit")
-	check_equal(dark.stage_of(1), darkest, "the antechamber, unvisited, is dark")
-	check_equal(dark.stage_of(2), darkest, "and the court")
-	check_equal(dark.stage_of(3), 0, "a bridge is never dark")
-	var block: int = UnseenDarkScript.BLOCK * UnseenDarkScript.BLOCK
-	check_equal(dark.dark_of(1), block, "dark wholly, no dither")
-	check_equal(dark.covered_of(1), _grid().place_rect(1), "the dark covers the whole unvisited room")
-	check_equal(dark.covered_of(2), _grid().place_rect(2), "and the whole court")
-	check_equal(dark.covered_of(0), Rect2(), "the start room is not covered")
-	check_equal(UnseenDarkScript.DARK, VoidBackdropScript.COLOUR, "in the void's black")
-	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
-	dark.step(0.0, _grid())
-	check_equal(dark.stage_of(1), darkest, "a wizard standing there is not yet the party's map")
+	check(not dark.is_dim(0) and dark.is_dim(1) and dark.is_dim(2), "the start room, entered, is lit; the antechamber and the court dim")
+	check(not dark.is_dim(3), "a bridge is never dim")
+	for place in 5:
+		check_equal(dark.stage_of(place), 0, "no void over place %d" % place)
+		check_equal(dark.covered_of(place), Rect2(), "nothing of place %d covered in black" % place)
+	check(not dark.void_covers().has(_grid().place_rect(1)), "an unvisited room is not the void")
+	var room: Rect2 = _grid().place_rect(1)
+	check(dark.mask.hides(room.get_center()) and not dark.mask.hides_void(room.get_center()), "what stands there is hidden, the room itself is not the void")
+	check_equal(dark.dim_stage_at(1, room.get_center()), last, "dim whole")
+	var door: Vector2 = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), door)
+	dark.step(0.0, _grid(), (feel.call(&"_actor_table") as ActorsScript).view)
+	check(dark.is_dim(1), "a wizard standing there is not yet the party's map")
 	tick.run(DT)
-	dark.step(0.0, _grid())
-	var stages: Array[int] = []
+	dark.step(0.0, _grid(), (feel.call(&"_actor_table") as ActorsScript).view)
+	var far := Vector2(room.position.x + 4.0, room.get_center().y)
+	var near_stages: Array[int] = []
+	var far_stages: Array[int] = []
 	while dark.is_moving():
 		dark.advance()
-		stages.append(dark.stage_of(1))
-	check_equal(stages, [3, 2, 1, 0] as Array[int], "visited, it opens a stage a frame (Smooth: 3 frames between)")
-	check_equal(dark.covered_of(1), Rect2(), "and is no longer covered")
-	check(not dark.void_covers().has(_grid().place_rect(1)) and dark.void_covers().has(_grid().place_rect(2)), "it is no longer the void; the court still is")
-	check_equal(dark.stage_of(2), darkest, "the court stays dark")
+		near_stages.append(dark.dim_stage_at(1, door))
+		far_stages.append(dark.dim_stage_at(1, far))
+	check(not dark.is_dim(1) and dark.lift_of(1) == dark.lift_at(1), "lit")
+	check_equal(near_stages.slice(0, 4), [3, 2, 1, 0] as Array[int], "by the doorway it lifts a stage a frame from the first")
+	var lifts: int = far_stages.find(last - 1)
+	check(lifts > 0 and far_stages.slice(lifts, lifts + 4) == [3, 2, 1, 0], "the far side lifts later, every stage drawn: %s" % [far_stages])
+	check(not dark.mask.hides(room.get_center()), "what stands there is drawn again")
+	check(dark.is_dim(2), "the court stays dim")
+
+
+## The dim is whole pixels: each stage's tile a square of DIM round a block's middle on white
+## (multiplied: white leaves a pixel as it is), DIM two shades down Stone's ramp, drawn over the room
+## and under the spell light, which reads the screen.
+func test_the_dim_is_whole_pixels_of_stones_dark_ramp() -> void:
+	check_equal(UnseenDarkScript.DIM, Color(Color("#2b2840").r / Color("#7a7694").r, Color("#2b2840").g / Color("#7a7694").g, Color("#2b2840").b / Color("#7a7694").b, 1.0), "Stone shadow over Stone light")
+	check(UnseenDarkScript.DIM.r < 1.0 and UnseenDarkScript.DIM.b > UnseenDarkScript.DIM.r, "darker, leaning to Stone's cool grey")
+	check(UnseenDarkScript.DIM_Z < SpectacleScript.LIGHT_Z and UnseenDarkScript.DIM_Z > 3, "over the room and its looks, under the light")
+	check(UnseenDarkScript.LIFT_CELL % UnseenDarkScript.BLOCK == 0 and 32 % UnseenDarkScript.LIFT_CELL == 0, "cells on the 32 px grid, whole blocks")
+	for stage in UnseenDarkScript.BLOCK_SIDES.size():
+		var side: int = UnseenDarkScript.BLOCK_SIDES[stage]
+		var texture: ImageTexture = UnseenDarkScript.dim_texture(side)
+		if side == 0 or side >= UnseenDarkScript.BLOCK:
+			check(texture == null, "a lit stage and the solid one need no texture (stage %d)" % stage)
+			continue
+		var image: Image = texture.get_image()
+		var dim: int = 0
+		for y in image.get_height():
+			for x in image.get_width():
+				var pixel: Color = image.get_pixel(x, y)
+				var dim_pixel: bool = absf(pixel.r - UnseenDarkScript.DIM.r) < 0.004 and absf(pixel.g - UnseenDarkScript.DIM.g) < 0.004 and absf(pixel.b - UnseenDarkScript.DIM.b) < 0.004 and pixel.a == 1.0
+				check(pixel == Color.WHITE or dim_pixel, "a pixel wholly dim or wholly clear")
+				dim += 0 if pixel == Color.WHITE else 1
+		check_equal(dim, side * side, "stage %d is a %d px square" % [stage, side])
+	_start(1)
+	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
+	var drawn := dark.get_node("Dim") as CanvasItem
+	check(drawn != null and (drawn.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_MUL, "multiplied, no screen read of its own")
+	check_equal(drawn.z_index, UnseenDarkScript.DIM_Z, "at its z")
 
 
 ## The owner's secret ways (2026-11-20): a secret room standing wall to wall with the nave, joined by
@@ -423,7 +462,7 @@ func test_a_dark_stage_is_a_shrinking_block_of_whole_black_pixels() -> void:
 
 
 ## Fine and quick (the owner, 2026-11-20, #883): 8 px blocks, opening over `reveal_seconds()` of real
-## frames, still a stage a frame of FPS (stepped, never a fade).
+## frames, still a stage a frame of FPS (stepped, never a fade): the dim's lift by the doorway (RL10).
 func test_the_reveal_is_fine_and_quick_and_stepped() -> void:
 	check_equal(UnseenDarkScript.BLOCK, 8, "8 px blocks")
 	check(32 % UnseenDarkScript.BLOCK == 0, "a whole number of them on the 32 px grid")
@@ -432,26 +471,29 @@ func test_the_reveal_is_fine_and_quick_and_stepped() -> void:
 		check(UnseenDarkScript.BLOCK_SIDES[stage] % 2 == 0, "stage %d's square sits whole at the block's middle" % stage)
 	var map: BiomeMap = _start(1)
 	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
-	dark.step(0.0, _grid())
-	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
+	var table: ActorsView = (feel.call(&"_actor_table") as ActorsScript).view
+	dark.step(0.0, _grid(), table)
+	var door: Vector2 = _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0)
+	Actor.set_place_of(_wizard(0), door)
 	tick.run(DT)
 	var frame: float = 1.0 / 60.0
-	var stages: Array[int] = [dark.stage_of(1)]
+	var stages: Array[int] = [dark.dim_stage_at(1, door)]
 	var frames: int = 0
-	while dark.stage_of(1) > 0 and frames < 120:
-		dark.step(frame, _grid())
+	while dark.dim_stage_at(1, door) > 0 and frames < 120:
+		dark.step(frame, _grid(), table)
 		frames += 1
-		if dark.stage_of(1) != stages[stages.size() - 1]:
-			stages.append(dark.stage_of(1))
+		if dark.dim_stage_at(1, door) != stages[stages.size() - 1]:
+			stages.append(dark.dim_stage_at(1, door))
 	check_equal(stages, [4, 3, 2, 1, 0] as Array[int], "a stage at a time")
 	check(absf(frames * frame - UnseenDarkScript.reveal_seconds()) <= frame * 1.5, "open in %d frames, about %.3f s" % [frames, UnseenDarkScript.reveal_seconds()])
 	# A slow machine (10 fps): every stage is still drawn, one a frame.
-	Actor.set_place_of(_wizard(0), _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0))
+	var west_door: Vector2 = _by_socket(map, 2, RoomSocket.Facing.WEST, 24.0)
+	Actor.set_place_of(_wizard(0), west_door)
 	tick.run(DT)
-	var slow: Array[int] = [dark.stage_of(2)]
+	var slow: Array[int] = [dark.dim_stage_at(2, west_door)]
 	for i in 8:
-		dark.step(0.1, _grid())
-		slow.append(dark.stage_of(2))
+		dark.step(0.1, _grid(), table)
+		slow.append(dark.dim_stage_at(2, west_door))
 	check_equal(slow.slice(0, 5), [4, 3, 2, 1, 0] as Array[int], "a slow frame skips no stage")
 
 
@@ -553,42 +595,50 @@ func test_the_void_and_its_motes_reach_a_pieces_slab_inside_its_rectangle() -> v
 	check(edges.count(0) == ground.size() and edges.count(1) == 0, "a new world's first piece alone is kept")
 
 
-## The owner, 2026-11-21: an unvisited room is not black, it looks like the void round it, the void's
-## motes drifting over it, until it is revealed. Nothing is drawn over it (what it holds is hidden one
-## by one: test_unseen_hidden.gd); the void's motes are given off over the rooms the dark covers whole
-## as over the void (into a pool of their own, at the motes' z, so they cross a room's edge without
-## stopping), never over a room entered; the void's motes over a hidden room are drawn by that room's
-## chunk of the void's pool (#892), none in the room's chunks of the motes' pool; and the reveal still
-## opens a stage a frame, the void's motes given off there no more once it begins.
-func test_an_unvisited_room_is_the_void_with_its_motes_drifting_over_it() -> void:
-	var map: BiomeMap = _start(1)
+## Since RL10 an unvisited room is drawn dimmed, not the void: none of the void's motes are given off
+## over it (it is not in the void's covers, the one array Feel hands the spectacle). A secret room
+## not found still is the void, its motes drifting over it, drawn by its own chunk of the void's pool
+## (#892) at the motes' z; found, it opens from the void in stages and is the void no more.
+func test_an_unvisited_room_is_dimmed_and_only_a_hidden_secret_room_is_the_void() -> void:
+	_start(1)
 	feel.call(&"_step_rooms", 0.0, 1)
 	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
 	var spectacle: Node = feel.call(&"spectacle")
-	var room: Rect2 = _grid().place_rect(1)
-	check_equal(UnseenDarkScript.DARK, VoidBackdropScript.COLOUR, "the cover is the void's own colour")
 	var covers: Array[Rect2] = spectacle.get(&"void_covers")
 	check(is_same(covers, dark.void_covers()), "Feel hands the spectacle what the dark covers (the one array)")
-	check(covers.has(room) and covers.has(_grid().place_rect(2)) and not covers.has(_grid().place_rect(0)), "the unvisited rooms, not the start room")
-	var void_pool: MotesScript = spectacle.get(&"void_pool") as MotesScript
-	var pool: MotesScript = spectacle.get(&"pool") as MotesScript
-	check(void_pool != null and void_pool != pool, "the void's motes have a pool of their own")
+	check(not covers.has(_grid().place_rect(1)) and not covers.has(_grid().place_rect(2)), "an unvisited room is not the void")
 	var air: AirMotesScript = spectacle.get(&"void_air") as AirMotesScript
-	check(void_pool.kind_index(air.look.kind) >= 0, "the void's pool has the void's kind")
-	var inside := Rect2(room.get_center() - Vector2(48.0, 48.0), Vector2(96.0, 96.0))
+	var void_pool: MotesScript = spectacle.get(&"void_pool") as MotesScript
+	var room: Rect2 = _grid().place_rect(1)
 	var seen := ViewBoxesScript.new()
-	seen.set_one(inside)
-	var rows_before: int = pool.next_row()
+	seen.set_one(Rect2(room.get_center() - Vector2(48.0, 48.0), Vector2(96.0, 96.0)))
 	air.given = 0
 	var now: float = spectacle.get(&"_clock")
 	for i in 200:
 		now += 0.1
 		void_pool.step(now)
 		spectacle.call(&"_give_off_void", now, seen)
-	check(air.given > 0, "the void's motes are given off over the unvisited room (%d)" % air.given)
+	check_equal(air.given, 0, "no void's motes over a dimmed room")
+	flow.stop_run()
+	tick.begin_run()
+	# A secret room not found: the void.
+	var map: BiomeMap = BiomeMaps.split(registry)
+	map.room_kinds[1] = &"secret"
+	check(flow.start_biome(0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome starts")
+	tick.run(DT)
+	feel.call(&"_step_rooms", 0.0, 1)
+	room = _grid().place_rect(1)
+	check(dark.covers_whole(1) and dark.void_covers().has(room), "the secret room is the void")
+	check(not dark.is_dim(1) or dark.covers_whole(1), "covered whole, nothing of it drawn")
+	check(dark.mask.hides_void(room.get_center()), "the void itself: no wizard drawn there either")
+	seen.set_one(Rect2(room.get_center() - Vector2(48.0, 48.0), Vector2(96.0, 96.0)))
+	air.given = 0
+	for i in 200:
+		now += 0.1
+		void_pool.step(now)
+		spectacle.call(&"_give_off_void", now, seen)
+	check(air.given > 0, "the void's motes are given off over it (%d)" % air.given)
 	check(room.encloses(air.given_box), "from points inside it (%s)" % air.given_box)
-	check_equal(pool.next_row(), rows_before, "none into the motes' pool")
-	# Drawn by the room's own chunk of the void's pool (#892), none by the motes' pool's for it.
 	void_pool.use_places(_grid())
 	void_pool.step(now)
 	var in_room: int = 0
@@ -598,40 +648,25 @@ func test_an_unvisited_room_is_the_void_with_its_motes_drifting_over_it() -> voi
 		var chunk: int = void_pool.regions.chunk_of_row(row)
 		if void_pool.regions.region_of_chunk(chunk) == 2:
 			in_room += 1
-			check_equal(void_pool.regions.node_of(chunk).z_index, SpectacleScript.MOTE_Z, "its chunk is drawn at the motes' z, no layer of its own (#897's 21 is gone)")
+			check_equal(void_pool.regions.node_of(chunk).z_index, SpectacleScript.MOTE_Z, "its chunk is drawn at the motes' z")
 			break
 	check(in_room > 0, "the void's motes over the room are drawn by its chunk of the void's pool")
-	# Entered: the reveal begins, and from its first stage the room is the void no more.
-	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
-	tick.run(DT)
+	# Found: it opens from the void in stages into its dim, and is the void no more.
+	flow.locks.open(1, _grid())
 	dark.step(0.0, _grid())
-	dark.advance()
-	check_equal(dark.stage_of(1), UnseenDarkScript.BLOCK_SIDES.size() - 2, "a stage into the reveal")
-	feel.call(&"_step_rooms", 0.0, 1)
-	var under: int = 0
-	for c in void_pool.regions.chunks_made():
-		if void_pool.regions.region_of_chunk(c) == 2:
-			under += 1
-			check_equal(void_pool.regions.node_of(c).z_index, SpectacleScript.MOTE_Z, "under its opening blocks, then under its telegraphs")
-	check(under > 0, "its chunk is there")
-	air.given = 0
-	for i in 200:
-		now += 0.1
-		void_pool.step(now)
-		spectacle.call(&"_give_off_void", now, seen)
-	check_equal(air.given, 0, "no void's motes are given off over a room being revealed")
 	var stages: Array[int] = []
-	while dark.is_moving():
+	while dark.stage_of(1) > 0:
 		dark.advance()
 		stages.append(dark.stage_of(1))
-	check_equal(stages, [2, 1, 0] as Array[int], "the reveal still opens a stage a frame")
+	check_equal(stages, [3, 2, 1, 0] as Array[int], "found, it opens a stage a frame")
+	check(dark.is_dim(1), "into its dim, not yet entered")
+	check(not dark.void_covers().has(room) and not dark.mask.hides_void(room.get_center()), "the void no more")
 
 
-## A room nobody has entered draws nothing of its own under its dark (the owner, 2026-11-21, after
-## the report of worse performance): its layout, its floor marks' layer, its motes' chunks and its
-## ground cover are switched off, the start room's and the bridges' never; from its reveal's first
-## stage all of it is drawn again, under the opening blocks.
-func test_an_unvisited_room_draws_nothing_of_its_own_until_its_reveal() -> void:
+## A room nobody has entered is drawn dimmed (RL10): its layout, its floor marks' layer and its ground
+## cover on, its motes' chunks off (written still, not drawn), the start room's and the bridges' all
+## on; from its lift's first frame its motes are drawn again as they stand.
+func test_an_unvisited_room_draws_its_ground_but_not_its_motes_until_its_lift() -> void:
 	var map: BiomeMap = _start(1)
 	var spectacle: Node = feel.call(&"spectacle")
 	var pool: MotesScript = spectacle.get(&"pool") as MotesScript
@@ -642,22 +677,21 @@ func test_an_unvisited_room_draws_nothing_of_its_own_until_its_reveal() -> void:
 	var marks: Object = spectacle.get(&"marks")
 	var cover: Object = feel.get(&"_cover_rooms")
 	var bridge: int = map.rooms()
-	check(dark.covers_whole(1) and dark.covers_whole(2) and not dark.covers_whole(0), "the unvisited rooms are covered whole, the start room not")
-	check(not dark.covers_whole(bridge), "nor a bridge")
+	check(dark.is_dim(1) and dark.is_dim(2) and not dark.is_dim(0), "the unvisited rooms are dim, the start room not")
 	for place: int in [0, 1, 2, bridge]:
-		var off: bool = place == 1 or place == 2
-		check_equal(rooms.is_hidden(place), off, "place %d switched %s" % [place, "off" if off else "on"])
+		var dim: bool = place == 1 or place == 2
+		check_equal(rooms.state_of(place), UnseenRoomsScript.DIMMED if dim else UnseenRoomsScript.SHOWN, "place %d's drawing" % place)
+		check(not rooms.is_hidden(place), "place %d not switched off" % place)
 		var layout := flow.biome.room_layout(place) as CanvasItem if place < map.rooms() else null
-		check(layout != null or place >= map.rooms(), "room %d has a layout" % place)
 		if layout != null:
-			check_equal(layout.visible, not off, "place %d's layout drawn: %s" % [place, not off])
-		check_equal(pool.regions.region_shown(place + 1), not off, "place %d's motes drawn: %s" % [place, not off])
+			check(layout.visible, "place %d's layout drawn" % place)
+		check_equal(pool.regions.region_shown(place + 1), not dim, "place %d's motes drawn: %s" % [place, not dim])
 		if marks != null and int(marks.call(&"layer_count")) > place:
-			check_equal(bool(marks.call(&"layer_shown", place)), not off, "place %d's marks drawn: %s" % [place, not off])
+			check(bool(marks.call(&"layer_shown", place)), "place %d's marks drawn" % place)
 		var room_cover: Object = cover.call(&"view_of", place) if cover != null else null
 		if room_cover is CanvasItem:
-			check_equal((room_cover as CanvasItem).visible, not off, "place %d's cover drawn: %s" % [place, not off])
-	# A mote of the hidden room is still copied to its chunk, which is not drawn.
+			check((room_cover as CanvasItem).visible, "place %d's cover drawn" % place)
+	# A mote of the dim room is still copied to its chunk, which is not drawn.
 	var inside: Vector2 = _grid().place_rect(1).get_center()
 	pool.throw_part(0, inside, Vector2.RIGHT, 0, Color.WHITE, 4, 2.0, 0.0, 0.0, false)
 	var now: float = spectacle.get(&"_clock") + 0.01
@@ -669,17 +703,16 @@ func test_an_unvisited_room_draws_nothing_of_its_own_until_its_reveal() -> void:
 			copied += 1
 			if pool.regions.node_of(c).visible:
 				drawn += 1
-	check(copied > 0, "the hidden room's motes are copied to its chunk (%d)" % copied)
+	check(copied > 0, "the dim room's motes are copied to its chunk (%d)" % copied)
 	check_equal(drawn, 0, "and not drawn")
-	# Entered: from the reveal's first stage its drawing is on again, the court's still off.
+	# Entered: from the lift's first frame its motes are on again, the court's still off.
 	Actor.set_place_of(_wizard(0), _by_socket(map, 1, RoomSocket.Facing.EAST, 24.0))
 	tick.run(DT)
 	dark.step(0.0, _grid())
 	dark.advance()
-	check(not dark.covers_whole(1), "a stage into the reveal it is not covered whole")
+	check(not dark.is_dim(1), "a frame into its lift it is not dim whole")
 	feel.call(&"_step_rooms", 0.0, 1)
-	check(not rooms.is_hidden(1) and rooms.is_hidden(2), "its drawing on, the court's off")
-	check((flow.biome.room_layout(1) as CanvasItem).visible, "its layout drawn under the opening blocks")
+	check(rooms.state_of(1) == UnseenRoomsScript.SHOWN and rooms.state_of(2) == UnseenRoomsScript.DIMMED, "its drawing all on, the court's still dimmed")
 	check(pool.regions.region_shown(2), "its motes drawn")
 	var shown: int = 0
 	for c in pool.regions.chunks_made():
@@ -718,18 +751,18 @@ func test_a_place_out_of_every_view_draws_nothing_of_its_own() -> void:
 	rooms.step(dark, _grid(), seen, marks, pool.regions, cover)
 	check(not rooms.is_hidden(0), "within the margin it is on")
 	check((flow.biome.room_layout(0) as CanvasItem).visible and pool.regions.region_shown(1), "its layout and motes drawn again")
-	# A split: any view showing a place keeps it on; an unvisited room in view stays off.
+	# A split: any view showing a place keeps it on; an unvisited room in view is drawn dimmed.
 	seen.count = 2
 	seen.boxes[0] = far
 	seen.boxes[1] = _grid().place_rect(1)
 	rooms.step(dark, _grid(), seen, marks, pool.regions, cover)
 	var near_second: bool = _grid().place_rect(1).grow(UnseenRoomsScript.MARGIN).intersects(start)
 	check_equal(rooms.is_hidden(0), not near_second, "the start room is on only if the second view reaches it")
-	check(rooms.is_hidden(1), "the unvisited room in the second view stays off (its dark)")
+	check_equal(rooms.state_of(1), UnseenRoomsScript.DIMMED, "the unvisited room in the second view is drawn dimmed")
 	check(not rooms.is_hidden(bridge) or not _grid().place_rect(bridge).grow(UnseenRoomsScript.MARGIN).intersects(_grid().place_rect(1)), "a bridge by the second view is on")
 	seen.set_one(Rect2())
 	rooms.step(dark, _grid(), seen, marks, pool.regions, cover)
-	check(not rooms.is_hidden(0) and not rooms.is_hidden(bridge) and rooms.is_hidden(1), "with no view box none is out of view")
+	check(not rooms.is_hidden(0) and not rooms.is_hidden(bridge) and rooms.state_of(1) == UnseenRoomsScript.DIMMED, "with no view box none is out of view")
 
 
 ## What counts as on screen for that follows the party camera as it was moved this frame, not the

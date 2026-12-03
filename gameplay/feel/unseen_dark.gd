@@ -1,7 +1,28 @@
 extends Node2D
-## The dark over a biome's rooms nobody has been in yet (connected biomes CB12, decision 30; the
-## owner, 2026-11-19: "unseen rooms are completely covered in darkness"). View only: nothing in the
-## game reads it.
+## The dark over a biome's rooms nobody has been in yet (connected biomes CB12, decision 30), and
+## since run loop RL10 (decision 12; the owner, 2026-12-02: "Yes, dimmed") the dim over them: view
+## only, nothing in the game reads it.
+##
+## **The dim (RL10):** a room the party has not entered is drawn, its floor, walls, props and cover,
+## a shade darker and cooler: its pixels times DIM, two shades down Stone's ramp (Stone shadow over
+## Stone light, docs/STYLE.md, "Palette"), by a multiply blend over its rectangle at DIM_Z (over the
+## room and under the spell light, which reads the screen above it). Whole pixels: no blur, no fade,
+## no screen read of its own. What stands and lies there stays hidden one by one as before (its
+## rectangle is in the `mask` while it is dim whole: foes and standing bodies, lying loot, chests,
+## its mist and its lights' spots), and its motes stay off (`unseen_rooms.gd`). **On first entry** the
+## dim lifts from where the party came in (`_lay_lift`: the seat's wizard nearest the room, its point
+## in the room, the doorway it walked through): the room's LIFT_CELL px cells in bands LIFT_BAND px
+## deep by their distance from there, each band stepping through BLOCK_SIDES' squares (now of DIM, not
+## black) a frame after the band before it, so every pixel has 3 frames between dim and lit (Smooth).
+## What stands there is drawn from the frame the lift begins, under the dim still lifting.
+##
+## **The void** (what is below) is now only what stays secret: a secret room not yet found
+## (`KindSymbol.hidden_until_opened`, Flow's `rooms_opened`) and the hidden way to it. Found, the room
+## opens from the void into its dim by shrinking blocks, then lifts on entry as any room.
+##
+## What follows is the void's dark as it was before RL10, where every unvisited room was the void
+## (the owner, 2026-11-19: "unseen rooms are completely covered in darkness"; 2026-11-21, hidden for
+## performance before out-of-view culling existed).
 ##
 ## A room (not a walkway) is visited once the party's map says it was entered (`rooms_seen`, Flow's
 ## state, connected biomes CB9: a room shown on the map but never entered stays dark), so a machine
@@ -46,6 +67,18 @@ const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 
 ## Over the bodies and the world's looks, under the labels (22) and the screen's layers.
 const Z: int = 20
+## The dim's z: over the room, its floor marks and cover and what lies on its floor (all hidden or
+## dimmed alike), under the spell light (Spectacle.LIGHT_Z, 15: it reads the screen, so it sees the
+## dim) and the motes and shots above it.
+const DIM_Z: int = 14
+## What an unvisited room's pixels are multiplied by: two shades down Stone's ramp, its light drawn
+## as its shadow (Stone shadow #2b2840 over Stone light #7a7694, channel by channel): darker, and
+## leaning to Stone's cool grey (docs/STYLE.md, "Palette").
+const DIM: Color = Color(43.0 / 122.0, 40.0 / 118.0, 64.0 / 148.0, 1.0)
+## The cells the dim lifts by on entry (pixels: the 32 px grid, a whole number of BLOCKs), and how
+## deep a band of them lifts a frame after the band before (pixels from where the party came in).
+const LIFT_CELL: int = 32
+const LIFT_BAND: float = 64.0
 ## Frames a second it lightens at.
 const FPS: float = 24.0
 ## The side of the blocks a room's dark opens by (pixels; a whole number of them on the 32 px grid).
@@ -84,6 +117,22 @@ var _stage: PackedInt32Array = PackedInt32Array()
 var _seen: PackedByteArray = PackedByteArray()
 var _as_stands: bool = false
 var _textures: Array[ImageTexture] = []
+## The dim's stages' tiles (`dim_texture`: DIM squares on white, multiplied).
+var _dim_textures: Array[ImageTexture] = []
+## By place: whether it is a secret room (a hidden way's far end: the void until opened).
+var _secret_room: PackedByteArray = PackedByteArray()
+## By place (rooms only): its dim's lift (HIDDEN: dim whole; else frames since it began, up to
+## `_lift_at`: lit), its LIFT_CELL cells' bands and how many columns of them.
+var _lift: PackedInt32Array = PackedInt32Array()
+var _lift_at: PackedInt32Array = PackedInt32Array()
+var _lift_bands: Array[PackedInt32Array] = []
+var _lift_columns: PackedInt32Array = PackedInt32Array()
+## What the mask hides, by place: what the void covers, and each room dim whole (written in place).
+var _hidden_rects: Array[Rect2] = []
+## The actor table's view this frame (`step`; null: none), for where the party came in, and its ids.
+var _table: ActorsView = null
+var _ids: PackedInt32Array = PackedInt32Array()
+var _dim: Node2D = null
 ## By place (bridges only; -1 elsewhere): the room its secret room is (-1: none), what its dark
 ## covers (`_covers`: the bridge's rectangle short of the room it leaves), its build (HIDDEN, or
 ## frames since it was found, up to `_built_at`) and its cells' bands.
@@ -124,6 +173,19 @@ func _ready() -> void:
 	_landings.z_index = LANDING_Z
 	_landings.draw.connect(_draw_landings)
 	add_child(_landings)
+	for stage in BLOCK_SIDES.size():
+		_dim_textures.append(dim_texture(BLOCK_SIDES[stage]))
+	_dim = Node2D.new()
+	_dim.name = "Dim"
+	_dim.z_as_relative = false
+	_dim.z_index = DIM_Z
+	_dim.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_dim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var multiply := CanvasItemMaterial.new()
+	multiply.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	_dim.material = multiply
+	_dim.draw.connect(_draw_dim)
+	add_child(_dim)
 
 
 ## How long a room's dark takes to open, from covered to lit (seconds): a stage a frame at FPS.
@@ -150,6 +212,20 @@ static func block_texture(side: int) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## A BLOCK × BLOCK texture to tile for the dim, a DIM square of side `side` at its middle on white
+## (multiplied: white leaves the pixel as it is); null for none and for solid, as `block_texture`.
+static func dim_texture(side: int) -> ImageTexture:
+	if side <= 0 or side >= BLOCK:
+		return null
+	var image := Image.create(BLOCK, BLOCK, false, Image.FORMAT_RGBA8)
+	var low: int = (BLOCK - side) / 2
+	for y in BLOCK:
+		for x in BLOCK:
+			var inside: bool = x >= low and x < low + side and y >= low and y < low + side
+			image.set_pixel(x, y, DIM if inside else Color.WHITE)
+	return ImageTexture.create_from_image(image)
+
+
 ## How many places it knows, and place `place`'s stage (0 lit ... BLOCK_SIDES.size() - 1; -1: none).
 func places() -> int:
 	return _rects.size()
@@ -165,8 +241,8 @@ func dark_of(place: int) -> int:
 	return BLOCK_SIDES[stage] * BLOCK_SIDES[stage] if stage >= 0 else 0
 
 
-## The rectangle place `place`'s dark covers whole (the place's while it is unvisited, or a secret
-## room's bridge while hidden; none else).
+## The rectangle place `place`'s dark covers whole, the void (a secret room's while not found, its
+## bridge's while hidden; none else).
 func covered_of(place: int) -> Rect2:
 	var stage: int = stage_of(place)
 	if stage >= 0 and BLOCK_SIDES[stage] >= BLOCK:
@@ -174,12 +250,44 @@ func covered_of(place: int) -> Rect2:
 	return _covers[place] if build_of(place) == HIDDEN else Rect2()
 
 
-## Whether room `place` is covered whole now (unvisited, its reveal not begun): nothing of it is
-## drawn (unseen_rooms.gd switches its own drawing off; what stands in it is hidden by the `mask`). A
+## Whether room `place` is covered whole by the void now (a secret room not found, or its reveal
+## not begun): nothing of it is drawn (unseen_rooms.gd switches its own drawing off; what stands in it is hidden by the `mask`). A
 ## secret room's hidden bridge is not (its hidden part is a part of its place).
 func covers_whole(place: int) -> bool:
 	var stage: int = stage_of(place)
 	return stage >= 0 and BLOCK_SIDES[stage] >= BLOCK
+
+
+## Whether room `place` is dim whole now (not entered, its lift not begun): drawn dimmed, what
+## stands and lies there hidden by the `mask`.
+func is_dim(place: int) -> bool:
+	return place >= 0 and place < _lift.size() and _room[place] != 0 and _lift[place] == HIDDEN
+
+
+## Room `place`'s lift (HIDDEN while dim whole, else frames since it began, `lift_at` once lit); 0
+## for any other place.
+func lift_of(place: int) -> int:
+	return _lift[place] if place >= 0 and place < _lift.size() else 0
+
+
+## The lift at which room `place` is lit (0 for any other place, and for a room lit as it stands).
+func lift_at(place: int) -> int:
+	return _lift_at[place] if place >= 0 and place < _lift_at.size() else 0
+
+
+## The dim's stage at world point `at` of room `place` now (0 lit ... the last: dim).
+func dim_stage_at(place: int, at: Vector2) -> int:
+	if place < 0 or place >= _lift.size() or _room[place] == 0 or not _rects[place].has_point(at):
+		return 0
+	var last: int = BLOCK_SIDES.size() - 1
+	if _lift[place] == HIDDEN:
+		return last
+	var bands: PackedInt32Array = _lift_bands[place]
+	var cell: Vector2i = Vector2i(((at - _rects[place].position) / float(LIFT_CELL)).floor())
+	var index: int = cell.y * _lift_columns[place] + cell.x
+	if index < 0 or index >= bands.size():
+		return 0
+	return clampi(last - (_lift[place] - bands[index]), 0, last)
 
 
 ## Bridge `place`'s build (a secret room's bridge: HIDDEN, or frames since found, `built_at` once
@@ -220,10 +328,12 @@ func _on_rooms_seen(seen: PackedByteArray, again: bool) -> void:
 	_as_stands = _as_stands or again
 
 
-## Once a frame, `delta` real seconds on, from `grid` (null: no places): the places read again for a
-## new biome, and each room's dark stepped toward what the party's map wants at FPS (drawn as it
+## Once a frame, `delta` real seconds on, from `grid` (null: no places) and the actor table's view
+## `table` (null: none; where the party came in from, for a lift): the places read again for a new
+## biome, and each room's dark and dim stepped toward what the party's map wants at FPS (drawn as it
 ## stands after a restore).
-func step(delta: float, grid: RoomGrid) -> void:
+func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
+	_table = table
 	var places: int = grid.places() if grid != null else 0
 	if places != _laid_places or _laid_world != _world_now():
 		_lay(grid, places)
@@ -237,6 +347,7 @@ func step(delta: float, grid: RoomGrid) -> void:
 		for place in _rects.size():
 			_stage[place] = _wanted(place)
 			_build[place] = _build_wanted(place)
+			_lift_as_stands(place)
 		_changed()
 	if _rects.is_empty():
 		return
@@ -251,12 +362,21 @@ func step(delta: float, grid: RoomGrid) -> void:
 		advance()
 
 
-## True while a room's dark still changes, or a secret room's bridge still builds.
+## True while a room's dark or dim still changes, or a secret room's bridge still builds.
 func is_moving() -> bool:
 	for place in _rects.size():
-		if _stage[place] != _wanted(place) or _build[place] != _build_wanted(place):
+		if _stage[place] != _wanted(place) or _build[place] != _build_wanted(place) or _lifting(place):
 			return true
 	return false
+
+
+## Whether room `place`'s dim is not yet what the party's map wants.
+func _lifting(place: int) -> bool:
+	if _room[place] == 0:
+		return false
+	if _dim_wanted(place):
+		return _lift[place] != HIDDEN
+	return _lift[place] == HIDDEN or _lift[place] < _lift_at[place]
 
 
 ## One stage of every change (a frame at FPS): a bridge found builds a band on, one hidden again (a
@@ -267,7 +387,67 @@ func advance() -> void:
 		var wanted: int = _build_wanted(place)
 		# Frames since found: the first frame after it is frame 1 (its nearest band a stage in).
 		_build[place] = HIDDEN if wanted == HIDDEN else mini(maxi(_build[place], 0) + 1, wanted)
+		_advance_lift(place)
 	_changed()
+
+
+## One frame of room `place`'s dim: entered, it lifts a band on (its bands laid from where the party
+## came in on the first frame); one dim again (a new world's) is dim whole at once.
+func _advance_lift(place: int) -> void:
+	if _room[place] == 0:
+		return
+	if _dim_wanted(place):
+		_lift[place] = HIDDEN
+		return
+	if _lift[place] == HIDDEN:
+		_lay_lift(place)
+		_lift[place] = 0
+	# Frames since entered: the first frame after it is frame 1 (its nearest band a stage in).
+	_lift[place] = mini(_lift[place] + 1, _lift_at[place])
+
+
+## Room `place`'s dim as it stands (a new world, a restore): dim whole, or lit.
+func _lift_as_stands(place: int) -> void:
+	_lift[place] = HIDDEN if _room[place] != 0 and _dim_wanted(place) else 0
+	if _lift[place] != HIDDEN:
+		_lift_at[place] = 0
+		_lift_bands[place] = PackedInt32Array()
+
+
+## Room `place`'s cells' bands for its lift, from where the party came in: the point in its rectangle
+## nearest the seat's wizard nearest it (its middle with none), the doorway just walked through.
+func _lay_lift(place: int) -> void:
+	var rect: Rect2 = _rects[place]
+	var from: Vector2 = rect.get_center()
+	var nearest: float = INF
+	if _table != null and _table.alive():
+		var open: int = _table.open_ids(_ids)
+		for at in open:
+			var id: int = _ids[at]
+			if _table.seat_of(id) < 0:
+				continue
+			var body := _table.node_of(id) as Node2D
+			if body == null:
+				continue
+			var point: Vector2 = body.global_position.clamp(rect.position, rect.end)
+			var away: float = point.distance_squared_to(body.global_position)
+			if away < nearest:
+				nearest = away
+				from = point
+	var columns: int = ceili(rect.size.x / float(LIFT_CELL))
+	var rows: int = ceili(rect.size.y / float(LIFT_CELL))
+	var bands: PackedInt32Array = _lift_bands[place]
+	bands.resize(columns * rows)
+	var most: int = 0
+	for y in rows:
+		for x in columns:
+			var middle: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * float(LIFT_CELL)
+			var band: int = floori((absf(middle.x - from.x) + absf(middle.y - from.y)) / LIFT_BAND)
+			bands[y * columns + x] = band
+			most = maxi(most, band)
+	_lift_bands[place] = bands
+	_lift_columns[place] = columns
+	_lift_at[place] = most + BLOCK_SIDES.size() - 1
 
 
 ## A secret room's bridge's build wanted: HIDDEN while its room is not opened, else whole.
@@ -277,9 +457,20 @@ func _build_wanted(place: int) -> int:
 	return _built_at[place] if pieces != null and pieces.is_opened(_secret_of[place]) else HIDDEN
 
 
+## Room `place`'s void wanted: the darkest stage for a secret room not found (nor entered), else none.
 func _wanted(place: int) -> int:
-	var entered: bool = place < _seen.size() and _seen[place] >= ENTERED
-	return 0 if _room[place] == 0 or entered else BLOCK_SIDES.size() - 1
+	if _room[place] == 0 or _entered(place) or _secret_room[place] == 0:
+		return 0
+	return 0 if pieces != null and pieces.is_opened(place) else BLOCK_SIDES.size() - 1
+
+
+## Whether room `place`'s dim is wanted: a room the party's map has not entered.
+func _dim_wanted(place: int) -> bool:
+	return _room[place] != 0 and not _entered(place)
+
+
+func _entered(place: int) -> bool:
+	return place < _seen.size() and _seen[place] >= ENTERED
 
 
 ## A new biome's places, every room dark but those entered already (drawn as it stands: a new world
@@ -297,22 +488,33 @@ func _lay(grid: RoomGrid, places: int) -> void:
 	_build.resize(places)
 	_built_at.resize(places)
 	_built_at.fill(0)
+	_secret_room.resize(places)
+	_secret_room.fill(0)
+	_lift.resize(places)
+	_lift_at.resize(places)
+	_lift_at.fill(0)
+	_lift_columns.resize(places)
+	_lift_columns.fill(0)
+	_lift_bands.clear()
 	_read_again = pieces.done_again() if pieces != null else 0
 	for place in places:
 		_rects.append(grid.place_rect(place))
 		_room[place] = 0 if pieces != null and pieces.is_walkway(place) else 1
-		_stage[place] = _wanted(place)
+		_lift_bands.append(PackedInt32Array())
 	for place in places:
 		_bands.append(PackedInt32Array())
 		_covers.append(Rect2())
 		if _room[place] == 0:
 			_lay_secret_bridge(place)
 		_build[place] = _build_wanted(place)
+	for place in places:
+		_stage[place] = _wanted(place)
+		_lift_as_stands(place)
 	_changed()
 
 
-## The rectangles the dark covers whole now, by place (each unvisited room's, each hidden secret
-## room's bridge's: `covered_of`; an empty one for a place it does not), where an unseen room is the
+## The rectangles the dark covers whole now, by place (each secret room's not found, each hidden
+## secret room's bridge's: `covered_of`; an empty one for a place it does not), where it is the
 ## void itself: nothing is drawn there (`mask`) and the spectacle gives the void's motes off over them
 ## (`Spectacle.void_air`, `void_pool`). The same array every call, written in place when a stage
 ## changes (`void_changes` counts the writes); read only.
@@ -325,15 +527,20 @@ func void_changes() -> int:
 
 
 ## A stage changed: drawn again, and what it covers whole read again (in place: nothing is made).
+## The mask hides the void's covers and each room dim whole.
 func _changed() -> void:
 	if _void_rects.size() != _rects.size():
 		_void_rects.resize(_rects.size())
+		_hidden_rects.resize(_rects.size())
 	for place in _rects.size():
 		_void_rects[place] = covered_of(place)
+		_hidden_rects[place] = _rects[place] if is_dim(place) and not _void_rects[place].has_area() else _void_rects[place]
 	_void_changes += 1
-	mask.lay(_void_rects)
+	mask.lay(_hidden_rects, _void_rects)
 	_lay_landings()
 	queue_redraw()
+	if _dim != null:
+		_dim.queue_redraw()
 
 
 ## The neighbours' floors in what it covers whole, from the covers now (in place).
@@ -373,6 +580,8 @@ func _lay_secret_bridge(place: int) -> void:
 	if secret_end < 0:
 		return
 	_secret_of[place] = pieces.end_room(place, secret_end)
+	if _secret_of[place] >= 0 and _secret_of[place] < _secret_room.size():
+		_secret_room[_secret_of[place]] = 1
 	var from: int = 1 - secret_end
 	var at: Vector2 = pieces.end_at(place, from)
 	var cover: Rect2 = _rects[place]
@@ -414,6 +623,32 @@ func _draw() -> void:
 		var texture: ImageTexture = _textures[stage] if stage < _textures.size() else null
 		if texture != null:
 			draw_texture_rect(texture, _rects[place], true)
+
+
+## The dim over each room not entered: its rectangle whole, or its cells as it lifts (multiplied).
+func _draw_dim() -> void:
+	var last: int = BLOCK_SIDES.size() - 1
+	for place in _rects.size():
+		if _room[place] == 0 or covers_whole(place):
+			continue
+		var lift: int = _lift[place]
+		if lift == HIDDEN:
+			_dim.draw_rect(_rects[place], DIM)
+			continue
+		if lift >= _lift_at[place]:
+			continue
+		var rect: Rect2 = _rects[place]
+		var columns: int = _lift_columns[place]
+		var bands: PackedInt32Array = _lift_bands[place]
+		for index in bands.size():
+			var stage: int = clampi(last - (lift - bands[index]), 0, last)
+			if stage <= 0:
+				continue
+			var cell := Rect2(rect.position + Vector2(index % columns, index / columns) * float(LIFT_CELL), Vector2(LIFT_CELL, LIFT_CELL)).intersection(rect)
+			if stage >= last:
+				_dim.draw_rect(cell, DIM)
+			elif _dim_textures[stage] != null:
+				_dim.draw_texture_rect(_dim_textures[stage], cell, true)
 
 
 ## A secret room's bridge: whole while hidden, else cell by cell as it builds.

@@ -949,10 +949,9 @@ func test_a_machine_that_joins_mid_run_has_the_map_and_the_dark_right() -> void:
 	check(snapshot.restore(tick.state_areas(), root).is_empty(), "restored")
 	dark.step(0.0, _grid())
 	view.step(0.0, actors, 1, _grid(), _two_views())
-	var darkest: int = UnseenDarkScript.BLOCK_SIDES.size() - 1
-	check_equal(dark.stage_of(0), 0, "the start room lit")
-	check_equal(dark.stage_of(WEST), 0, "the antechamber, entered before the join, lit at once")
-	check_equal(dark.stage_of(EAST), darkest, "the court dark")
+	check(not dark.is_dim(0), "the start room lit")
+	check(not dark.is_dim(WEST) and dark.lift_of(WEST) == dark.lift_at(WEST), "the antechamber, entered before the join, lit at once")
+	check(dark.is_dim(EAST), "the court dim (RL10)")
 	check(not dark.is_moving(), "drawn as it stands, nothing played in")
 	check(view.draws(0) and view.shade_of(WEST) == 3 and view.shade_of(EAST) == 1, "the joiner's map: the rooms entered before it came lit, the court only led to in shadow")
 
@@ -962,7 +961,6 @@ func test_a_restore_into_the_world_shown_draws_the_dark_as_it_stands() -> void:
 	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
 	dark.step(0.0, _grid())
 	var later_entered := Snapshot.take(tick.state_areas(), root)
-	var darkest: int = UnseenDarkScript.BLOCK_SIDES.size() - 1
 	_into(map, WEST, RoomSocket.Facing.EAST)
 	_into(map, EAST, RoomSocket.Facing.WEST)
 	var both := Snapshot.take(tick.state_areas(), root)
@@ -970,11 +968,11 @@ func test_a_restore_into_the_world_shown_draws_the_dark_as_it_stands() -> void:
 	dark.step(0.0, _grid())
 	while dark.is_moving():
 		dark.advance()
-	check_equal(dark.stage_of(EAST), darkest, "the court dark")
+	check(dark.is_dim(EAST), "the court dim (RL10)")
 	check(both.restore(tick.state_areas(), root).is_empty(), "a restore into the same world, both rooms entered")
 	dark.step(0.0, _grid())
-	check_equal(dark.stage_of(WEST), 0, "the antechamber lit at once")
-	check_equal(dark.stage_of(EAST), 0, "the court too")
+	check(not dark.is_dim(WEST) and dark.lift_of(WEST) == dark.lift_at(WEST), "the antechamber lit at once")
+	check(not dark.is_dim(EAST) and dark.lift_of(EAST) == dark.lift_at(EAST), "the court too")
 	check(not dark.is_moving(), "nothing played in")
 
 

@@ -17,6 +17,7 @@ const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const DT: float = 1.0 / 60.0
 const WEST: int = 1
 const EAST: int = 2
@@ -143,6 +144,32 @@ func test_no_marker_or_map_icon_in_an_unseen_room_or_an_unfound_secret_room() ->
 	_step()
 	check(_map_view().reveals_loot(east, 2), "found: its loot shows to every seat")
 	check(markers.marks(6, true), "its chest is marked")
+
+
+## Run loop RL10 (decision 12): an unvisited room is drawn dimmed now, not the void, but being drawn
+## gives nothing away: its loot gets no edge marker and no Y map icon until the party enters it or the
+## map shows it, and its loot is still hidden by the dark's mask; the dim alone reveals nothing.
+func test_a_dimmed_unvisited_room_gives_no_loot_away() -> void:
+	_start()
+	markers.sight = _map_view()
+	var dark := feel.call(&"unseen_dark") as UnseenDarkScript
+	dark.step(0.0, _grid())
+	var west: Vector2 = _grid().place_rect(WEST).get_center()
+	_seen(WEST, 0)
+	dark.step(0.0, _grid())
+	check(dark.is_dim(WEST) and not dark.covers_whole(WEST), "the west room is drawn dimmed, not the void")
+	check(dark.mask.hides(west) and not dark.mask.hides_void(west), "what lies there is hidden, though the room is drawn")
+	loot_bus.reward_item_changed.emit(0, 5, west, true, LootTier.COMMON)
+	loot_bus.ground_item_changed.emit(7, west + Vector2(20, 0), {"kind": ItemKinds.CARD, "id": &"penta", "name": "Penta", "icon": null, "tier": LootTier.FABLED})
+	_step()
+	check(not _map_view().reveals_loot(west, 1), "a dimmed room the map does not show gives nothing away on the map")
+	check(not markers.marks(5, true) and not markers.marks(7, false), "no marker for a chest or fabled loot in a dimmed room")
+	# Shown by the map (still not entered, still dimmed): the map's rule, not the dim, reveals it.
+	_seen(WEST, PartyMapViewScript.SHOWN)
+	dark.step(0.0, _grid())
+	_step()
+	check(dark.is_dim(WEST), "still dimmed")
+	check(_map_view().reveals_loot(west, 1) and markers.marks(5, true), "the map showing it reveals its loot")
 
 
 func test_a_chest_is_marked_on_its_players_view_only_and_loot_by_tier() -> void:

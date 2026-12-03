@@ -3,9 +3,9 @@ extends "res://tests/support/suite.gd"
 ## cover over an unvisited room, no layer of void motes over it), on the real autoloads and the split
 ## test map (the nave the start room, the antechamber west, the ossuary court east;
 ## tests/support/biome_maps.gd), Feel's parts stepped by hand: nothing in an unvisited room is drawn
-## (its bodies, what lies on its floor, its mist, its light spots), only the bridges' ends reaching
-## into it lie under the void's black, and all of it is drawn again from its reveal's first stage; a
-## secret room's hidden way stays hidden until found.
+## (its bodies, what lies on its floor, its mist, its light spots), though since run loop RL10 the
+## room itself is drawn dimmed (no black over its bridges' ends), and all of it is drawn again from
+## its lift's first frame; a secret room and its hidden way stay the void until found.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -15,6 +15,7 @@ const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const DT: float = 1.0 / 60.0
 const IMP: StringName = &"ember_imp"
 const START: int = 0
@@ -101,65 +102,55 @@ func test_an_unvisited_rooms_bodies_and_what_lies_there_are_hidden_until_its_rev
 	check(in_start.visible, "a foe in the start room is drawn")
 	check(not in_west.visible and not in_east.visible, "the foes in the unvisited rooms are not")
 	check(standing.hides_body(in_west.id) and not standing.hides_body(in_start.id), "hidden by what stands unseen")
+	# The antechamber's props (the world's team: its pillars) are part of its look: drawn, dimmed.
+	var view: ActorsView = (feel.call(&"_actor_table") as Object).get(&"view") as ActorsView
+	var ids := PackedInt32Array()
+	var props: int = 0
+	for at in view.open_ids(ids):
+		var body := view.node_of(ids[at]) as Node2D
+		if view.team_of(ids[at]) == ActorsScript.TEAM_WORLD and body != null and _grid().place_rect(WEST).has_point(body.global_position):
+			props += 1
+			check(body.visible and not standing.hides_body(ids[at]), "a prop in the dimmed antechamber is drawn")
+	check(props > 0, "the antechamber has props (%d)" % props)
 	# Every look that draws what lies on a floor leaves out what lies there.
 	var looks: Array[CanvasItem] = feel.get(&"_masked_looks")
 	check(looks.size() >= 8, "the looks of what lies on a floor (%d)" % looks.size())
 	for look in looks:
 		check(look.get(&"unseen") == mask, "%s is told the dark's mask" % look.name)
-	# Nothing over the rooms but the bridges' ends reaching into them, under everything else.
-	var bridge: int = map.rooms()
-	var landings: Array[Rect2] = dark.landing_rects()
-	for landing in landings:
-		check(_grid().place_rect(WEST).encloses(landing) or _grid().place_rect(EAST).encloses(landing), "a landing lies in an unvisited room: %s" % landing)
-		check(landing.get_area() < _grid().place_rect(WEST).get_area() / 4.0, "only a bridge's end, never the room: %s" % landing)
-	var west_end: Rect2 = _grid().place_rect(WEST).intersection(_grid().place_rect(bridge))
-	var east_end: Rect2 = _grid().place_rect(EAST).intersection(_grid().place_rect(bridge + 1))
-	check(landings.has(west_end) and landings.has(east_end), "each bridge's end in an unvisited room is under the void's black")
+	# A dimmed room is drawn: no void's black over the bridges' ends reaching into it (RL10).
+	check(dark.landing_rects().is_empty(), "no black over a dimmed room's floor: %s" % [dark.landing_rects()])
 	check(UnseenDarkScript.LANDING_Z < 1 and UnseenDarkScript.LANDING_Z > RoomBase.FLOOR_Z, "over the floors, under the bodies and every look")
-	# The antechamber entered: from its reveal's first stage all of it is drawn again; the court not.
+	# The antechamber entered: from its lift's first frame all of it is drawn again; the court not.
 	var wizard := flow.get_wizard(0) as Actor
 	Actor.set_place_of(wizard, _grid().nearest_ground(_grid().place_rect(WEST).get_center() + Vector2(24.0, 0.0), 10.0))
 	tick.run(DT)
 	dark.step(0.0, _grid())
 	dark.advance()
-	check(dark.stage_of(WEST) > 0 and not dark.covers_whole(WEST), "a stage into its reveal")
+	check(dark.lift_of(WEST) > 0 and not dark.is_dim(WEST), "a frame into its lift")
 	_step()
 	check(not mask.hides(_grid().place_rect(WEST).get_center()), "the antechamber is no longer hidden")
-	check(in_west.visible, "its foe is drawn again, under the opening blocks")
+	check(in_west.visible, "its foe is drawn again, under the lifting dim")
 	check(not in_east.visible, "the court's still is not")
-	check(not dark.landing_rects().has(west_end), "its bridge's end is no longer under black")
-	check(dark.landing_rects().has(east_end), "the court's still is")
 
 
 ## A player's wizard on a bridge's end inside an unvisited room's rectangle (still the bridge's
-## place, the room not entered) is hidden there as the dark covered it (the owner, 2026-11-21, on
-## #901), and drawn again from the room's reveal; on the bridge outside the rectangle it is drawn.
-func test_a_wizard_on_a_bridges_end_inside_an_unvisited_room_is_hidden_like_under_the_dark() -> void:
+## place, the room not entered) was hidden there as the dark covered it (the owner, 2026-11-21, on
+## #901); since RL10 the room is drawn dimmed, so the wizard walking over its lip is drawn (dimmed with
+## it), while a foe standing there stays hidden.
+func test_a_wizard_on_a_bridges_end_inside_a_dimmed_room_is_drawn() -> void:
 	var map: BiomeMap = BiomeMaps.split(registry)
 	_start(map)
 	var bridge: int = map.rooms()
 	var end_of: Rect2 = _grid().place_rect(WEST).intersection(_grid().place_rect(bridge))
 	var wizard := flow.get_wizard(0) as Actor
 	Actor.set_place_of(wizard, _grid().nearest_ground(end_of.get_center(), 4.0))
+	var imp: Actor = _imp_in(WEST)
 	tick.run(DT)
 	_step()
-	check(_dark().mask.hides(wizard.global_position), "its feet are in the unvisited room's rectangle")
-	check(_dark().covers_whole(WEST), "the room not entered")
-	check(not wizard.visible, "the wizard is not drawn there")
-	# Back onto the bridge, outside the rectangle: drawn again.
-	Actor.set_place_of(wizard, _grid().nearest_ground(Vector2(end_of.end.x + 24.0, end_of.get_center().y), 4.0))
-	tick.run(DT)
-	_step()
-	check(not _dark().mask.hides(wizard.global_position), "out of the rectangle")
-	check(wizard.visible, "drawn on the bridge")
-	# Into the room: drawn from its reveal's first stage.
-	Actor.set_place_of(wizard, _grid().nearest_ground(_grid().place_rect(WEST).get_center(), 10.0))
-	tick.run(DT)
-	_dark().step(0.0, _grid())
-	_dark().advance()
-	_step()
-	check(not _dark().covers_whole(WEST), "a stage into its reveal")
-	check(wizard.visible, "drawn again under the opening blocks")
+	check(_dark().mask.hides(wizard.global_position) and not _dark().mask.hides_void(wizard.global_position), "its feet are in the dimmed room's rectangle, not the void")
+	check(_dark().is_dim(WEST), "the room not entered")
+	check(wizard.visible, "the wizard is drawn there")
+	check(not imp.visible, "a foe in the dimmed room is not")
 
 
 func test_items_coins_and_light_spots_in_an_unvisited_room_are_left_out() -> void:
@@ -241,6 +232,7 @@ func test_a_secret_rooms_hidden_way_stays_hidden() -> void:
 	check(dark.mask.rects.has(cover), "in the mask: nothing on it is drawn")
 	check(dark.landing_rects().has(cover), "its floor under the void's black")
 	check(dark.mask.hides(_grid().place_rect(1).get_center()), "the secret room hidden")
+	check(dark.covers_whole(1) and dark.mask.hides_void(_grid().place_rect(1).get_center()), "the void itself, not dimmed")
 	check(not dark.mask.hides(_grid().place_rect(0).get_center()), "the nave not")
 	var imp: Actor = _imp_in(1)
 	tick.run(DT)
@@ -254,6 +246,7 @@ func test_a_secret_rooms_hidden_way_stays_hidden() -> void:
 	feel.call(&"step", 0.0)
 	var regions: MoteRegionsScript = pool.get(&"regions") as MoteRegionsScript
 	check(bool(rooms.call(&"is_hidden", seam)), "the way's drawing is switched off")
+	check(bool(rooms.call(&"is_hidden", 1)), "and the secret room's")
 	check(regions != null and regions.places > seam, "the motes are drawn by place")
 	if regions != null and regions.places > seam:
 		check(not regions.region_shown(seam + 1), "its motes are not drawn")
@@ -272,3 +265,10 @@ func test_the_mask_hides_points_in_its_rectangles() -> void:
 	covers[1] = Rect2()
 	mask.lay(covers)
 	check(mask.is_empty() and mask.changes == changes + 1, "laid again: none hidden, counted")
+	# The void apart: hidden, and where no wizard is drawn either.
+	var voids: Array[Rect2] = [Rect2(Vector2(40.0, 40.0), Vector2(8.0, 8.0))]
+	covers[1] = Rect2(Vector2(10.0, 10.0), Vector2(20.0, 20.0))
+	covers[2] = voids[0]
+	mask.lay(covers, voids)
+	check(mask.hides(Vector2(15.0, 15.0)) and not mask.hides_void(Vector2(15.0, 15.0)), "a dimmed room's point: hidden, not the void")
+	check(mask.hides(Vector2(44.0, 44.0)) and mask.hides_void(Vector2(44.0, 44.0)), "the void's point: both")

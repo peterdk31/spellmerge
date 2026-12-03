@@ -113,3 +113,20 @@ func test_a_reroll_changes_its_tier_and_spots_list_it() -> void:
 	var players := PackedInt32Array()
 	check_equal(_looks.spots(offers, places, tiers, players), 1, "one chest lying")
 	check_equal([offers[0], places[0], tiers[0], players[0]], [4, Vector2(5, 6), LootTier.VERY_RARE, 1], "its offer, place, tier and player")
+
+
+func test_a_chest_in_reach_is_outlined_by_looks() -> void:
+	_bus.reward_item_changed.emit(0, 6, Vector2(10, 10), true, LootTier.RARE)
+	for frame in 30:
+		_looks._process(1.0 / 60.0)
+	check_equal(_looks.outline_of(6), 0, "no outline out of reach")
+	_bus.reward_near_changed.emit(0, 6, Vector2(10, 10))
+	_looks._process(1.0 / 60.0)
+	check(_looks.outline_of(6) > 0 and _looks.outline_of(6) < 3, "it steps in")
+	for frame in 20:
+		_looks._process(1.0 / 60.0)
+	check_equal(_looks.outline_of(6), 3, "and is whole")
+	_bus.reward_near_changed.emit(0, -1, Vector2.ZERO)
+	for frame in 20:
+		_looks._process(1.0 / 60.0)
+	check_equal(_looks.outline_of(6), 0, "and goes when left")

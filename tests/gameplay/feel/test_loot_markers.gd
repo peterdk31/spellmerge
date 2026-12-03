@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## Loot's edge markers, labels and flashes, and the Y map's loot rule (docs/milestones/run-loop.md, RL1;
+## Loot's edge markers and flashes, and the Y map's loot rule (docs/milestones/run-loop.md, RL1;
 ## gameplay/feel/loot_markers.gd, party_map_view.gd's `reveals_loot`): a chest or rare loot lying out
 ## of a view gets a marker only in a room the party has seen (entered, or shown by the map), and in a
 ## secret room only once it is found or sensed; never in an unseen room or an unfound secret room, and
@@ -185,21 +185,6 @@ func test_a_chest_is_marked_on_its_players_view_only_and_loot_by_tier() -> void:
 	_step(2)
 	check(markers.marks(5, true), "on seat 1's own view it is marked")
 	check(markers.marker_count() <= LootMarkersScript.MOST_A_VIEW, "at most a view's most")
-
-
-func test_a_label_shows_for_loot_in_view() -> void:
-	_start()
-	markers.sight = _map_view()
-	var nave: Vector2 = _grid().place_rect(0).get_center()
-	loot_bus.ground_item_changed.emit(2, nave, {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt", "icon": null, "tier": LootTier.RARE})
-	loot_bus.ground_item_changed.emit(3, nave + Vector2(30, 0), {"kind": ItemKinds.COIN, "id": &"coin", "name": "Coin", "icon": null, "tier": LootTier.COMMON})
-	_step()
-	check_equal(markers.label_count(), 0, "no label while it is still dropping")
-	for frame in 90:
-		ground._process(1.0 / 60.0)
-	_step()
-	check_equal(markers.label_count(), 1, "the rare card in view is labelled; the coin is not")
-	check(not markers.marks(2, false), "and in view it needs no marker")
 
 
 func test_a_flash_steps_up_and_back_and_the_setting_turns_it_off() -> void:

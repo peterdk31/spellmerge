@@ -5,7 +5,10 @@ extends Control
 ## a staff its numbers (slots, cooldown, mana) and its row of cards, for a card its name alone. When
 ## a take is refused (`item_refused`: no room in its bag) it shakes and goes red for a moment; it
 ## names no bag (owner, 2026-11-13: the player sees what the item is). Its edge is in the item's tier
-## colour from uncommon up (the view's `tier`, `LootTier.colour_of`; docs/milestones/run-loop.md, RL1).
+## colour from uncommon up (the view's `tier`, `LootTier.colour_of`; docs/milestones/run-loop.md, RL1),
+## and the item's name in the words is in that colour too (common keeps the text colour; the owner,
+## 2026-12-03: "The colors already shows the rarity. Only show names for the item that is about to
+## be picked up."): the hint is the one name label, so loot has no floating label of its own.
 ##
 ## Display only: it reads no input (the HUD's panels send A as `item_take_requested`) and sends
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
@@ -59,6 +62,9 @@ var _item: int = -1
 var _view: Dictionary = {}
 ## The words and the tooltip's line, and the cards' icons, made when the item changes.
 var _title: String = ""
+## The part of `_title` before the item's name ("Take "), and the colour the rest is drawn in.
+var _lead: String = ""
+var _name_tint: Color = TEXT
 var _line: String = ""
 var _icons: Array[Texture2D] = []
 ## True while it shows a note (`show_note`): words alone, no button.
@@ -102,7 +108,9 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB) ->
 	if _glyph != null:
 		_glyph.visible = true
 		_glyph.show_action(player, ACTION)
-	_title = String(view.get("name", "")) if verb == "" else "%s %s" % [verb, String(view.get("name", ""))]
+	_lead = "" if verb == "" else verb + " "
+	_title = _lead + String(view.get("name", ""))
+	_name_tint = name_tint_of(view)
 	_edge = edge_of(view)
 	if view.has("price"):
 		_title += " (%d)" % int(view["price"])
@@ -121,6 +129,17 @@ static func edge_of(view: Dictionary) -> Color:
 	return LootTier.colour_of(tier) if tier > LootTier.COMMON else EDGE
 
 
+## The colour the item's name is drawn in for `view`: its tier's colour from uncommon up, else TEXT.
+static func name_tint_of(view: Dictionary) -> Color:
+	var tier: int = int(view.get("tier", LootTier.COMMON))
+	return LootTier.colour_of(tier) if tier > LootTier.COMMON else TEXT
+
+
+## The colour the name is drawn in now (for tests).
+func name_tint() -> Color:
+	return _name_tint
+
+
 ## Show `words` alone for `player` (no button: A does nothing for it), as item NOTE.
 func show_note(player: int, words: String) -> void:
 	_edge = EDGE
@@ -133,6 +152,8 @@ func show_note(player: int, words: String) -> void:
 	if _glyph != null:
 		_glyph.visible = false
 	_title = words
+	_lead = ""
+	_name_tint = TEXT
 	_line = ""
 	_icons.clear()
 	_lay_out()
@@ -237,7 +258,11 @@ func _draw() -> void:
 	var font: Font = _font()
 	var glyph_width: float = _glyph_width()
 	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0
-	draw_string(font, Vector2(PAD + glyph_width + GAP, y), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	var words_at: float = PAD + glyph_width + GAP
+	var lead_width: float = font.get_string_size(_lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x if _lead != "" else 0.0
+	if _lead != "":
+		draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
 	y += 2.0
 	if _line != "":
 		y += GAP + float(FONT_SIZE)

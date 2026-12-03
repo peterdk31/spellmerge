@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
+const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
@@ -126,3 +127,13 @@ func test_a_shut_key_door_with_no_key_says_a_key_is_needed() -> void:
 	_hud.step_hints(0.016)
 	check(not hint.visible, "away from the door (or holding a key): no hint")
 	check(bought.is_empty(), "nothing bought")
+
+
+func test_the_hint_names_the_item_in_its_tier_colour() -> void:
+	var hint: ItemHintScript = own(ItemHintScript.new()) as ItemHintScript
+	root.add_child(hint)
+	hint.show_item(0, 1, {"name": "Penta", "tier": LootTier.FABLED})
+	check_equal(hint.title(), "Take Penta", "no tier suffix")
+	check_equal(hint.name_tint(), LootTier.colour_of(LootTier.FABLED), "a fabled name in its tier's colour")
+	hint.show_item(0, 2, {"name": "Coin", "tier": LootTier.COMMON})
+	check_equal(hint.name_tint(), ItemHintScript.TEXT, "common keeps the text colour")

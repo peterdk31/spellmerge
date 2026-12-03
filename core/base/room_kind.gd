@@ -73,9 +73,10 @@ const LAYOUT_META: StringName = &"room_kind"
 ## True when a room of the kind, cleared, opens the portal home (connected biomes CB7, decision 7):
 ## a gather door in it that ends the run, back to the hub, once every standing wizard is in it.
 @export var portal_home: bool = false
-## The reward table (`RewardTable` id, content/rewards) a room of the kind rolls each player's reward
-## from as it is cleared (connected biomes CB11; decision 16, rule 3): a fight's `clear`, the boss's
-## `boss`, a reward room's `reward`. Empty: its clear rewards nobody (the start room, a shop).
+## The chest table (`RewardTable` id, content/rewards) a room of the kind rolls each player's chest
+## from as it is cleared (connected biomes CB11; decision 16, rule 3; docs/milestones/run-loop.md,
+## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
+## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
 ## A shop's shelf (`FILL_SHOP`): the reward table its items are rolled from, each line's `price` what
 ## it costs. Read for no other fill.

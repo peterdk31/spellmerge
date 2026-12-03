@@ -131,7 +131,7 @@ func _carrying(coins: int, chance: float = 1.0, most: int = 0) -> EnemyBase:
 
 ## Room `room` cleared, its kind rewarding it from `table` (Flow's `room_rewards_due`), then a step
 ## rolls for it.
-func _clear(room: int, table: StringName = &"clear", type: RewardType = null, spots: PackedVector2Array = PackedVector2Array()) -> void:
+func _clear(room: int, table: StringName = &"treasure", type: RewardType = null, spots: PackedVector2Array = PackedVector2Array()) -> void:
 	_world.bus.room_cleared.emit(&"test_room", room)
 	_world.bus.room_rewards_due.emit(room, table, type.to_row() if type != null else PackedStringArray(), spots)
 	_rewards.step(Fixture.STEP)
@@ -167,13 +167,13 @@ func test_only_a_clear_its_kind_rewards_rolls_and_from_its_own_table() -> void:
 	_rewards.step(Fixture.STEP)
 	check(_rolled.is_empty(), "a clear whose kind names no table (the start room, a shop) rewards nobody")
 	# Connected biomes CB11 (the owner, 2026-11-19): however its foes left it (one killed elsewhere,
-	# none dying in it at all), a fight's clear rolls.
+	# none dying in it at all), a chest room's clear rolls (an ordinary fight's names no table, RL3b).
 	_foe_dies(Vector2(500, 500), 2)
-	_world.bus.room_rewards_due.emit(1, &"clear", PackedStringArray(), PackedVector2Array())
+	_world.bus.room_rewards_due.emit(1, &"treasure", PackedStringArray(), PackedVector2Array())
 	check(_rolled.is_empty(), "not before the area's step")
 	_rewards.step(Fixture.STEP)
-	check_equal(_rolled.size(), 1, "a fight's clear rolls whoever its foes died by and wherever")
-	# Each kind rolls from its own table: the treasure's never offers what only the clear's has.
+	check_equal(_rolled.size(), 1, "a chest room's clear rolls whoever its foes died by and wherever")
+	# Each kind rolls from its own table.
 	var treasure := registry_table(&"treasure")
 	_world.bus.room_rewards_due.emit(4, &"treasure", PackedStringArray(), PackedVector2Array())
 	_rewards.step(Fixture.STEP)
@@ -188,6 +188,17 @@ func test_only_a_clear_its_kind_rewards_rolls_and_from_its_own_table() -> void:
 ## The reward table `id` of the registry.
 func registry_table(id: StringName) -> RewardTable:
 	return _world.registry.get_resource(&"rewards", id) as RewardTable
+
+
+## A table to roll typed rooms from (the policy's tests, apart from the content's tables): cards of
+## at most complexity 2, any card, coins and four potions.
+static func typed_table() -> RewardTable:
+	var table := RewardTable.new()
+	table.id = &"typed"
+	var simple := RewardEntry.make(ItemKinds.CARD, &"", 1, 4.0)
+	simple.max_complexity = 2
+	table.entries = [simple, RewardEntry.make(ItemKinds.CARD, &"", 1, 3.0), RewardEntry.make(ItemKinds.COIN, CoinBase.ID, 8, 2.0), RewardEntry.make(ItemKinds.POTION, &"max_health", 1, 1.0), RewardEntry.make(ItemKinds.POTION, &"healing", 1, 0.5), RewardEntry.make(ItemKinds.POTION, &"large_healing", 1, 0.5), RewardEntry.make(ItemKinds.POTION, &"vigor", 1, 0.5)] as Array[RewardEntry]
+	return table
 
 
 func test_a_player_who_was_not_there_finds_it_waiting() -> void:
@@ -779,7 +790,7 @@ func test_a_player_who_leaves_and_joins_again_gets_no_second_start() -> void:
 ## it always did.
 func test_a_reward_rooms_rolls_stay_within_its_type() -> void:
 	var cards: RewardCards = RewardCards.gather(_world.registry.get_all(&"spells"))
-	var table := registry_table(&"reward")
+	var table := typed_table()
 	for seed in 12:
 		for type: RewardType in [RewardType.make(ItemKinds.CARD, &"modifier"), RewardType.make(ItemKinds.CARD, &"carrier"), RewardType.make(ItemKinds.CARD, &"element", &"fire"), RewardType.make(ItemKinds.POTION)]:
 			var offer := RewardOffer.new()
@@ -805,7 +816,9 @@ func test_a_reward_rooms_rolls_stay_within_its_type() -> void:
 func test_the_area_rolls_each_player_within_the_rooms_type() -> void:
 	_wizard(0)
 	_wizard(1, Vector2(40, 0))
-	_clear(2, &"reward", RewardType.make(ItemKinds.CARD, &"trigger"))
+	# Their first chests' sigils are had (the guarantee is tested apart).
+	_rewards._sigil_given = 0b1111
+	_clear(2, &"treasure", RewardType.make(ItemKinds.CARD, &"trigger"))
 	check_equal(_rolled.size(), 2, "each player rolls their own")
 	var cards: RewardCards = RewardCards.gather(_world.registry.get_all(&"spells"))
 	for row: Array in _rolled:
@@ -818,7 +831,7 @@ func test_the_area_rolls_each_player_within_the_rooms_type() -> void:
 ## it), so a multicast room now and then offered another kind while multicasts remained.
 func test_a_typed_room_widens_only_when_its_type_has_nothing_left() -> void:
 	var cards: RewardCards = RewardCards.gather(_world.registry.get_all(&"spells"))
-	var table := registry_table(&"reward")
+	var table := typed_table()
 	var type := RewardType.make(ItemKinds.CARD, &"multicast")
 	var wrong: int = 0
 	for seed in 200:

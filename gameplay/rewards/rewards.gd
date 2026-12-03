@@ -4,15 +4,21 @@ extends Node
 ## shelves and the fountains' pools. State like any area's, the same on every machine,
 ## saved and restored with everything else.
 ##
-## - **A roll per player** (DESIGN rule 3): as a room whose kind rewards a clear is cleared
-##   (`room_rewards_due`, Flow's, with the kind's table: a fight's `clear`, the boss's `boss`, a
-##   reward room's `reward`, ...; rolled at the area's next step), however its foes left it (the
+## - **A chest per player** (DESIGN rule 3; docs/milestones/run-loop.md, RL3b): as a room whose kind
+##   holds a chest is cleared (`room_rewards_due`, Flow's, with the kind's table: a treasure room's
+##   `treasure`, a challenge room's `challenge`, a secret room's `secret`, the boss's `boss`, and until
+##   RL6b the reward room's `treasure` too; rolled at the area's next step; an ordinary fight's clear
+##   gives nothing, the owner's decision 3: only its foes' drops), however its foes left it (the
 ##   owner, 2026-11-19: a possessed foe killed elsewhere too), every seat with a wizard gets an offer
 ##   of its own (`RewardOffer`), its choices rolled from that table (content/rewards, `RewardRoll`),
 ##   as many as that player's `reward_choices` (`RunStats`: "pick 1 of 3", decision 17, the owner's 3 of 2026-11-19), said by
 ##   `reward_rolled`. A reward room's rolls are of its type (`RewardType`, the owner's ask of
 ##   2026-11-19: decided as its biome is made, told with `room_rewards_due`): each choice among the
 ##   items of the type, widened a level while it has none left (`RewardRoll`).
+##   A chest's card of any card rolls its tier a tier richer than a drop, at the depth of the fights
+##   begun so far, then its card by the build lean (`ChestOdds`, `LootRules`, `LootLean`). A seat's
+##   first chest, while it has taken no sigil (`_sigil_given`, kept all run, so on a rejoin too),
+##   rolls its first choice from the table's sigil lines only (decision 7: sigils found).
 ##   A seat whose wizard was in the room (`here`) has it lie as an item at its spot of the room
 ##   (`room_rewards_due`'s spots; the owner, 2026-11-19: nothing pops up; `reward_item_changed`), and
 ##   its own driven body in reach (REWARD_REACH; `reward_near_changed`) opens it with A (the HUD's);
@@ -79,8 +85,7 @@ extends Node
 ##   a card for each player present as its fight began (`room_fight_begun`, Flow's), shared, first
 ##   come: the budget by the foe's home room (`Actor.home_room`), the tier and the build lean are
 ##   `Loot`'s (loot.gd); each card is laid where its foe fell by the Items area
-##   (`loot_drop_requested`). A boss and an add drop none. Beside the clears' offers until RL3b moves
-##   the offers to chests.
+##   (`loot_drop_requested`). A boss and an add drop none. The drops are a fight's whole reward.
 ## - **Said:** `coin_changed` as a coin is laid and goes (a player's coin stack is said by its
 ##   Inventory, `bag_changed`, as any bag), `shelf_changed` and `fountain_changed` as a shelf and a pool change. After a snapshot is
 ##   restored it says everything again (`rebuild_derived`).
@@ -99,8 +104,6 @@ const SEATS: int = 4
 ## The registry folders of the reward tables (content/rewards) and of the relics (content/relics).
 const TABLES: StringName = &"rewards"
 const RELICS: StringName = &"relics"
-## The table a fight's clear rolls from (each kind names its own, `RoomKind.rewards`; CB11).
-const CLEAR_TABLE: StringName = &"clear"
 ## A shop's shelf (CB11): the chance's purposes it is rolled under (keyed by its room), and how near a
 ## wizard's feet must come to an item to buy it, in pixels.
 const SHOP_PURPOSE: StringName = &"shop"
@@ -162,6 +165,9 @@ var sim: Sim = null
 
 ## The fights' drops: each room's card budget and the loot rolls (loot.gd).
 var loot: Loot = Loot.new()
+## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
+## of a seat that has taken none rolls one choice from the sigil lines only).
+var _sigil_given: int = 0
 ## The run's own changes of the run stats (`run_stats_ruled`), in order.
 var _run_changes: Array[StatChange] = []
 ## The offers not yet picked, in the order rolled (numbers rising), every seat's.
@@ -499,10 +505,12 @@ func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: Packe
 		push_warning("Rewards: no reward table '%s' (content/rewards), so a clear rewards nobody." % table_id)
 		return
 	var cards: RewardCards = _cards()
+	var odds: ChestOdds = _chest_odds(cards, ChestOdds.TIER_PURPOSE)
 	for seat in SEATS:
 		var body: Actor = _wizard_of(seat)
 		if body == null:
 			continue
+		var first: StringName = ItemKinds.SIGIL if _sigil_given & (1 << seat) == 0 else &""
 		var offer := RewardOffer.new()
 		offer.number = _next_offer
 		offer.seat = seat
@@ -512,10 +520,12 @@ func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: Packe
 		offer.at = spots[seat] if offer.lying else Vector2.ZERO
 		offer.table = table_id
 		offer.type_row = type.to_row() if type != null else PackedStringArray()
-		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], type)
+		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], type, odds, first)
 		_rolls[seat] += 1
 		if offer.size() == 0:
 			continue
+		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
+			_sigil_given |= 1 << seat
 		_next_offer += 1
 		_offers.append(offer)
 		if events != null:
@@ -547,6 +557,7 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 			events.reward_refused.emit(player, offer)
 		return
 	_offers.remove_at(at)
+	_took(player, row.kinds[choice])
 	var wizard: Actor = _wizard_of(player)
 	if row.lying:
 		_say_reward_item(row, false)
@@ -578,7 +589,8 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		return
 	var fresh := RewardOffer.new()
 	var type: RewardType = RewardType.from_row(row.type_row) if not row.type_row.is_empty() else null
-	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], _cards(), REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], type)
+	var cards: RewardCards = _cards()
+	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], type, _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE))
 	_rerolls[player] += 1
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)
@@ -634,6 +646,7 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 			events.shelf_refused.emit(player, item)
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
+	_took(player, _item_kinds[at])
 	_say_picked(body.id, _item_kinds[at], _item_ids[at], _item_at[at])
 	_say_item(at, false)
 	_remove_item(at)
@@ -712,15 +725,40 @@ func _drop_loot(body: Actor, position: Vector2) -> void:
 	if count <= 0:
 		return
 	var cards: RewardCards = _cards()
-	var tiers := PackedInt32Array()
-	for id: StringName in cards.ids:
-		tiers.append(spells.component_tier(id) if spells != null else LootTier.COMMON)
+	var tiers: PackedInt32Array = _tiers_of(cards)
 	var weights: PackedFloat64Array = LootLean.weigh(cards, _party_cards(), loot.depth_of(room), _party_stat(&"loot_lean"))
 	var luck: float = _party_stat(&"loot_luck")
 	for i in count:
 		var id: StringName = loot.card(room, _sim(), cards, tiers, weights, luck)
 		if id != &"":
 			events.loot_drop_requested.emit(ItemStack.card(id), position, room)
+
+
+## The odds a chest's cards are picked by (`ChestOdds`), its tier under `purpose`: a tier richer
+## than a drop at the depth of the fights begun so far, with the party's highest `loot_luck`, and the
+## build lean at that depth with the party's highest `loot_lean`.
+func _chest_odds(cards: RewardCards, purpose: StringName) -> ChestOdds:
+	var odds := ChestOdds.new()
+	odds.tier_purpose = purpose
+	odds.tier_weights = LootRules.tier_weights(_party_stat(&"loot_luck"), loot.fights(), LootRules.CHEST_RICHER)
+	odds.tiers = _tiers_of(cards)
+	odds.lean = LootLean.weigh(cards, _party_cards(), loot.fights(), _party_stat(&"loot_lean"))
+	return odds
+
+
+## Each card of `cards`' tier (`LootTier`), by its index.
+func _tiers_of(cards: RewardCards) -> PackedInt32Array:
+	var tiers := PackedInt32Array()
+	for id: StringName in cards.ids:
+		tiers.append(spells.component_tier(id) if spells != null else LootTier.COMMON)
+	return tiers
+
+
+## Seat `player` took an item of `kind` (a chest's choice, a shelf's item): a sigil ends its first
+## chest's guarantee.
+func _took(player: int, kind: StringName) -> void:
+	if kind == ItemKinds.SIGIL and player >= 0 and player < SEATS:
+		_sigil_given |= 1 << player
 
 
 ## Every card the party's wizards hold now (one entry a copy): each seat's wizard's staffs' cards and

@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The reward tables (content/rewards, connected biomes CB10): each one the registry finds has no
 ## problem (`RewardTable.problems`), every line wraps an item that is there (the owner, 2026-11-19:
-## a card it names is a card, a potion a potion, the coin the coin), and the table a room's clear
-## rolls from is there.
+## a card it names is a card, a potion a potion, the coin the coin), and the chests (docs/milestones/
+## run-loop.md, RL3b): only the treasure, challenge, secret and boss rooms (and the reward room until
+## RL6b) hold one, each kind's table is there, and a third of each chest's weight is sigils.
 
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 
@@ -30,8 +31,38 @@ func test_every_reward_table_is_sound() -> void:
 			check(item != null, "%s names the %s '%s', which is one" % [table.id, entry.kind, entry.id])
 
 
-func test_a_clear_has_its_table() -> void:
-	check(_registry.call(&"get_resource", RewardsScript.TABLES, RewardsScript.CLEAR_TABLE) is RewardTable, "the clear's table is there")
+## The chest tables (RL3b).
+const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss"]
+
+
+func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void:
+	var holding := PackedStringArray()
+	for found: Resource in _registry.call(&"get_all", &"room_kinds"):
+		var kind := found as RoomKind
+		if kind == null or kind.rewards == &"":
+			continue
+		holding.append(String(kind.id))
+		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
+		check(CHESTS.has(kind.rewards), "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
+	holding.sort()
+	check_equal(holding, PackedStringArray(["boss", "challenge", "reward", "secret", "treasure"]), "the chest rooms (the reward room's a treasure chest until RL6b); an ordinary fight none")
+	for gone: StringName in [&"clear", &"reward"]:
+		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
+
+
+func test_a_third_of_every_chest_is_sigils() -> void:
+	for id: StringName in CHESTS:
+		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
+		check(table != null, "the %s chest" % id)
+		if table == null:
+			continue
+		var sigils: float = 0.0
+		var total: float = 0.0
+		for entry: RewardEntry in table.entries:
+			total += entry.weight
+			if entry.kind == ItemKinds.SIGIL:
+				sigils += entry.weight
+		check(absf(sigils / total - 1.0 / 3.0) < 0.001, "%s: sigils %s of %s" % [id, sigils, total])
 
 
 func test_a_tables_problems_are_named() -> void:

@@ -183,7 +183,7 @@ func test_a_reward_room_rewards_each_wizard_as_the_party_steps_in() -> void:
 	check(due.is_empty(), "the start room rewards nobody")
 	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
 	check(flow.life.has(EAST, RoomLife.CLEARED), "a reward room is cleared as it is entered")
-	check_equal(due, [[EAST, &"reward"]], "its rewards are due, from its kind's table")
+	check_equal(due, [[EAST, &"treasure"]], "its chest is due, a treasure chest until the Spellmerger takes its place (RL3b, RL6b)")
 	check(RewardType.from_row(due_types[0]).is_any(), "a map not typed: of any type")
 	# Each seat's reward item lies at its own spot round the room's middle (the owner's ask of
 	# 2026-11-19), on clear ground, apart from the others.
@@ -204,7 +204,9 @@ func test_a_reward_room_rewards_each_wizard_as_the_party_steps_in() -> void:
 	check(not bool((theirs[0] as Dictionary)["lying"]), "lying nowhere")
 
 
-func test_a_fight_rewards_its_clear_however_its_foes_left_it() -> void:
+## An ordinary fight's clear gives nothing extra (docs/milestones/run-loop.md, RL3b; the owner's
+## decision 3 of 2026-12-02: only what its foes dropped), however its foes left it.
+func test_a_fights_clear_gives_no_chest_however_its_foes_left_it() -> void:
 	var map: BiomeMap = _start(1, &"fight", &"fight", [IMP], [])
 	_ticks(1)
 	_put(0, _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
@@ -219,7 +221,7 @@ func test_a_fight_rewards_its_clear_however_its_foes_left_it() -> void:
 			body.free()
 	_ticks(2)
 	check(flow.life.has(WEST, RoomLife.CLEARED), "cleared")
-	check_equal(due, [[WEST, &"clear"]], "the owner's answer of 2026-11-19: its rewards are due all the same")
+	check(due.is_empty(), "no chest, no offer: a fight's foes' drops are its reward")
 
 
 func test_a_shop_is_stocked_once_as_it_is_entered_and_a_fountain_filled() -> void:
@@ -501,12 +503,14 @@ func test_a_reward_rooms_type_comes_with_its_rewards() -> void:
 	var map: BiomeMap = _start(1, &"fight", &"reward")
 	_ticks(1)
 	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
-	check_equal(due, [[EAST, &"reward"]], "its rewards are due")
+	check_equal(due, [[EAST, &"treasure"]], "its chest is due (a treasure chest until RL6b)")
 	check(RewardType.from_row(due_types[0]).same_as(east_type), "of the room's own type: %s" % [due_types[0]])
 	_ticks(1)
 	var waiting: Array = rewards.call(&"waiting_of", 0) as Array
 	check_equal(waiting.size(), 1, "the wizard's offer")
-	for choice: Dictionary in waiting[0]["choices"]:
+	var choices: Array = waiting[0]["choices"]
+	check_equal(StringName(choices[0]["kind"]), ItemKinds.SIGIL, "its first chest's first choice the guaranteed sigil (RL3b)")
+	for choice: Dictionary in choices.slice(1):
 		check_equal((registry.call(&"get_resource", &"spells", choice["id"]) as SpellComponent).kind(), &"modifier", "a modifier room offers modifiers")
 
 

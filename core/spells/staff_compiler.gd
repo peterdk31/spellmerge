@@ -23,8 +23,13 @@ const WHEN: Array[String] = ["on hit", "when it ends", "every %s s", "when its s
 ## alone decides what it does and the test can see whether a W cell really changes nothing.
 static var keep_wasted: bool = false
 
+## Test only (tests/core/test_card_rules.gd and test_content_determinism.gd, run with CARD_LEVEL=2 or 3:
+## tests/support/card_level.gd): above 0, every card is read at this level whatever its slot's, so the
+## tests that play every card play them at each level (run loop RL6a).
+static var test_level: int = 0
+
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_lookup", &"keep_wasted"]
+const DERIVED: Array[StringName] = [&"_lookup", &"keep_wasted", &"test_level"]
 
 ## id -> SpellComponent (or null for an unknown id).
 var _lookup: Callable
@@ -32,6 +37,8 @@ var _lookup: Callable
 # Per compile.
 var _out: CompiledStaff = null
 var _cards: Array[SpellComponent] = []
+## The cards' levels by slot (run loop RL6a; empty: every card at the first level).
+var _levels: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
 # Per cast.
 var _cast: CompiledCast = null
@@ -54,12 +61,17 @@ func _init(lookup: Callable) -> void:
 ## The cycle of `cards` (ids by slot, `&""` for empty) in `staff`, for a body of `spell_scale`
 ## (its stats': every spell's size times it, `Carrier.scale_size`; 1 as the cards say). Cards past
 ## `staff.slots` (or `slots`, when 0 or more: an elite's staff has one more) are ignored; an unknown id
-## is wasted.
-func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1) -> CompiledStaff:
+## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
+## level, its numbers scaled; empty, or a slot past it, the first level).
+func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
+	_levels = levels
+	_out.levels = PackedInt32Array()
+	for slot in cards.size():
+		_out.levels.append(_level_of(slot) if cards[slot] != &"" else CardLevels.FIRST)
 	_count = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
 	_cards.clear()
 	_useful.clear()
@@ -70,6 +82,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			card = _lookup.call(cards[slot]) as SpellComponent
 			if card == null:
 				unknown[slot] = true
+			else:
+				# Its numbers at its level (run loop RL6a): the card itself at the first.
+				card = CardLevels.leveled(card, _level_of(slot))
 		_cards.append(card)
 	var cursor: int = 0
 	while _has_card_from(cursor) and _out.casts.size() < _count + 1:
@@ -84,6 +99,11 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 				_out.wasted[slot] = true
 	_out.wasted.merge(unknown)
 	return _out
+
+
+## The level the card in slot `slot` is read at: its slot's (`_levels`), or `test_level` when set.
+func _level_of(slot: int) -> int:
+	return CardLevels.clamp_level(test_level) if test_level > 0 else CardLevels.level_at(_levels, slot)
 
 
 func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
@@ -246,6 +266,11 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 			if not _cast.wasted.has(at):
 				_waste(at)
 	else:
+		# A trigger's level lowers the mana of what it fires (run loop RL6a, `CardLevels`); at the first
+		# level the mana is left exactly as read.
+		var trigger_level: int = _level_of(trigger_slot)
+		if trigger_level > CardLevels.FIRST:
+			_cast.mana = mana + CardLevels.payload_mana(_cast.mana - mana, trigger_level)
 		_attach(trigger_slot, spell.slot)
 		var fires := CompiledSpell.Trigger.new()
 		fires.id = trigger.id

@@ -152,6 +152,8 @@ constexpr int DRAW_TAIL = 5;
 constexpr int DRAW_OUT_FIRST = 6;
 constexpr int LOOK_GRID = 24;
 constexpr double LOOK_CELL_PER_RADIUS = 0.25;
+// A still shot's hit size as drawn, a share of its quad (the manager's STILL_HIT).
+constexpr double STILL_HIT = 0.15;
 constexpr int LOOK_ZOOM_MAX = 15;
 constexpr double SPECK_RADIUS = 2.0;
 constexpr int64_t LOOK_ENEMY_RAMP = 1 << 28;
@@ -295,6 +297,7 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(born, "_born", PACKED_FLOAT32_ARRAY) \
 	X(body, "_body", PACKED_BYTE_ARRAY) \
 	X(body_meshes, "_body_meshes", PACKED_INT32_ARRAY) \
+	X(body_exact, "_body_exact", PACKED_BYTE_ARRAY) \
 	X(look_light_intensity, "_look_light_intensity", PACKED_FLOAT32_ARRAY) \
 	X(look_light_reach, "_look_light_reach", PACKED_FLOAT32_ARRAY) \
 	X(batch_total, "_batch_total", INT) \
@@ -1533,6 +1536,7 @@ const Constant CONSTANTS[] = {
 	{ "DRAW_OUT_FIRST", (double)DRAW_OUT_FIRST },
 	{ "LOOK_GRID", (double)LOOK_GRID },
 	{ "LOOK_CELL_PER_RADIUS", (double)LOOK_CELL_PER_RADIUS },
+	{ "STILL_HIT", (double)STILL_HIT },
 	{ "LOOK_ZOOM_MAX", (double)LOOK_ZOOM_MAX },
 	{ "SPECK_RADIUS", (double)SPECK_RADIUS },
 	{ "LOOK_ENEMY_RAMP", (double)LOOK_ENEMY_RAMP },
@@ -1797,6 +1801,7 @@ inline int64_t look_zoom(double radius) {
 }
 inline int64_t look_core_zoom(double radius) { return radius < SPECK_RADIUS ? 0 : look_zoom(radius); }
 inline double look_size(double radius) { return (double)(LOOK_GRID * look_zoom(radius)); }
+inline double exact_size(double radius) { return radius / STILL_HIT; }
 inline int64_t particles_of(int64_t look) {
 	if (look == 0) {
 		return 0;
@@ -2168,7 +2173,7 @@ constexpr int64_t DRAW_THREADS_FROM = 32768;
 // `_count_batches` (no solid shots): `_batch_counts` and every live shot's drawn data.
 void ShotKernel::count_draw(Object *m) {
 	const Names &k = *names;
-	Arr<PackedByteArray> alive, motion, drawn_batch, body;
+	Arr<PackedByteArray> alive, motion, drawn_batch, body, body_exact;
 	Arr<PackedInt64Array> seq, drawn_seq;
 	Arr<PackedFloat32Array> radius, drawn_radius, drawn_size;
 	Arr<PackedInt32Array> look, drawn_look, drawn_particles, ramp, batch_counts, body_meshes, flags;
@@ -2178,6 +2183,7 @@ void ShotKernel::count_draw(Object *m) {
 	flags.load(m, k.flags);
 	body.load(m, k.body);
 	body_meshes.load(m, k.body_meshes);
+	body_exact.load(m, k.body_exact);
 	drawn_batch.load(m, k.drawn_batch);
 	seq.load(m, k.seq);
 	drawn_seq.load(m, k.drawn_seq);
@@ -2223,7 +2229,9 @@ void ShotKernel::count_draw(Object *m) {
 				}
 				drawn_batch[slot] = (uint8_t)batch;
 				drawn_color[slot] = look_color(rmp, look_core_zoom(r), look[slot]);
-				drawn_size[slot] = (float)look_size(r);
+				// `exact_size` for a card body drawn at its exact size (a hole), else `look_size`.
+				const bool exact = batch >= BATCH_BODY_FIRST && b > 0 && b <= body_exact.n && body_exact[b - 1] != 0;
+				drawn_size[slot] = (float)(exact ? exact_size(r) : look_size(r));
 				drawn_particles[slot] = (int32_t)particles_of(look[slot]);
 			}
 			counts[drawn_batch[slot]] += 1;

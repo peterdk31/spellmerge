@@ -4,7 +4,9 @@ extends RefCounted
 ## ground. A kind (`ItemKinds`), an id (the content's own: `bolt` under the spells, `curl` under the
 ## wizard's staffs) and a count; for a staff also its `number` in its inventory, the staff itself
 ## (`staff`), its rolled numbers when it was rolled (`rolled`, run loop RL5a: read through `numbers()`),
-## its cards by slot and the mana it keeps while it is on no hand; and, for an item whose
+## its cards by slot (with their levels, `levels`) and the mana it keeps while it is on no hand; for a
+## card its level (`level`, run loop RL6a: two stacks of one card at different levels never join); and,
+## for an item whose
 ## use is kept (an active relic), how long it still recharges (`recharge_left`).
 ##
 ## **The recharge travels with the item** (the owner, 2026-11-20): it is the stack's own, never its
@@ -39,6 +41,12 @@ var number: int = NO_NUMBER
 var staff: StaffBase = null
 var cards: Array[StringName] = []
 var mana: float = 0.0
+## A card's level (run loop RL6a, `CardLevels`: FIRST to TOP), 1 for anything but a card. Stacks join by
+## (kind, id, level) (`joins`), never across levels.
+var level: int = CardLevels.FIRST
+## A staff's cards' levels by slot, beside `cards` (exactly as long: `fit_levels`; 1 for an empty slot,
+## and for every slot of a staff made before levels, a premade one's or an old loadout's).
+var levels: PackedInt32Array = PackedInt32Array()
 ## A rolled staff's numbers (run loop RL5a, `StaffRoll`): its slots and how it casts, and its name;
 ## null for a premade or content staff, whose numbers are its `staff`'s. Never changed after the roll
 ## (FROZEN), shared by its copies. Read a staff's numbers through `numbers()`, never `staff`'s fields.
@@ -71,12 +79,13 @@ static func of(of_kind: StringName, of_id: StringName, copies: int = 1) -> ItemS
 	return made
 
 
-## `count` copies of the card `card_id`.
-static func card(card_id: StringName, copies: int = 1) -> ItemStack:
+## `count` copies of the card `card_id` at level `at_level` (clamped, `CardLevels`).
+static func card(card_id: StringName, copies: int = 1, at_level: int = CardLevels.FIRST) -> ItemStack:
 	var made := ItemStack.new()
 	made.kind = ItemKinds.CARD
 	made.id = card_id
 	made.count = copies
+	made.level = CardLevels.clamp_level(at_level)
 	return made
 
 
@@ -87,6 +96,7 @@ static func of_staff(base: StaffBase, with_cards: Array[StringName] = []) -> Ite
 	made.staff = base
 	made.id = base.id if base != null else &""
 	made.cards = made.fit(with_cards)
+	made.levels = made.fit_levels(PackedInt32Array())
 	made.mana = base.max_mana if base != null else 0.0
 	return made
 
@@ -97,6 +107,7 @@ static func of_rolled(base: StaffBase, numbers: StaffNumbers, with_cards: Array[
 	var made := ItemStack.of_staff(base)
 	made.rolled = numbers
 	made.cards = made.fit(with_cards)
+	made.levels = made.fit_levels(PackedInt32Array())
 	if numbers != null:
 		made.mana = numbers.max_mana
 	return made
@@ -151,6 +162,27 @@ func fit(row: Array[StringName]) -> Array[StringName]:
 	return out
 
 
+## `row` (levels by slot) cut or padded to exactly `slots()`, each clamped (`CardLevels`), an empty
+## slot's 1 (a copy).
+func fit_levels(row: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(slots())
+	for slot in out.size():
+		out[slot] = CardLevels.level_at(row, slot) if slot < cards.size() and cards[slot] != &"" else CardLevels.FIRST
+	return out
+
+
+## The level of the card in slot `slot` (a staff's; 1 for an empty slot or one past its slots).
+func level_at(slot: int) -> int:
+	return CardLevels.level_at(levels, slot) if slot >= 0 and slot < cards.size() and cards[slot] != &"" else CardLevels.FIRST
+
+
+## True when `other` is the same item as it, so the two join into one stack where its kind stacks:
+## the same kind, id and level (run loop RL6a: a level 2 bolt is never a level 1 one).
+func joins(other: ItemStack) -> bool:
+	return other != null and other.kind == kind and other.id == id and other.level == level
+
+
 ## How many of the card `card_id` its cards hold.
 func holds_card(card_id: StringName) -> int:
 	return cards.count(card_id)
@@ -162,6 +194,8 @@ func copy() -> ItemStack:
 	made.kind = kind
 	made.id = id
 	made.count = count
+	made.level = level
+	made.levels = levels.duplicate()
 	made.number = number
 	made.staff = staff
 	made.rolled = rolled

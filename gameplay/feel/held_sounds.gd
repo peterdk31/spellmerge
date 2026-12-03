@@ -23,6 +23,8 @@ enum Until {
 	WIND,
 	## Its carrier, the spell tagged `key`, ending (`end_carrier`).
 	CARRIER,
+	## Its spell, the one tagged `key`, having no carrier left (`end_spell`): a hum that lasts as long as any of its holes.
+	SPELL,
 	## Being let go (`release`): a phase's sound, `key` the phase.
 	PHASE,
 }
@@ -85,6 +87,13 @@ func hold(id: StringName, until: int, caster: int, key: int, follow: Node2D, at:
 func end_carrier(caster: int, tag: int) -> void:
 	for i in count:
 		if _until[i] == Until.CARRIER and _caster[i] == caster and _key[i] == tag:
+			audio.release(_handle[i])
+
+
+## The spell tagged `tag` that `caster` cast has no carrier left (`carrier_spell_ended`): its held sounds fade.
+func end_spell(caster: int, tag: int) -> void:
+	for i in count:
+		if _until[i] == Until.SPELL and _caster[i] == caster and _key[i] == tag:
 			audio.release(_handle[i])
 
 

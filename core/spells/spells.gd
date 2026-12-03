@@ -721,6 +721,12 @@ func still_mote_cards() -> Array[StringName]:
 	return _job_views.still_mote_cards()
 
 
+## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`), by id, for
+## Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`). A new array each call: once, at start.
+func hole_cards() -> Array[StringName]:
+	return _job_views.hole_cards()
+
+
 ## What one launch's shots are drawn as (`_launch_look_of`), filled for each launch and reused: a
 ## launch allocates nothing (DERIVED scratch).
 var _launch_look: LaunchLook = LaunchLook.new()
@@ -795,20 +801,22 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## staff", and `StaffCompiler`). It never errors and refuses nothing: an unknown or useless
 ## card is listed in `wasted`. `spell_scale` is the casting body's (boss plan OB7, its `Stats`):
 ## × every spell's size (`Carrier.scale_size`), 1 as the cards say. `slots`: the slots it reads (-1:
-## the staff's own; an elite's first staff has one more, connected biomes CB11).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1) -> CompiledStaff:
-	return _job_views.compile_staff(cards, staff, spell_scale, slots)
+## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
+## levels by slot (run loop RL6a, `CardLevels`: a level 2 bolt does ×1.3 damage; empty: all at the first).
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels)
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
-## reads a compiled staff: `empty`; `cards` (the card ids by slot, `&""` for an empty slot); `casts`, one Dictionary per cast of the cycle with `slots`
+## reads a compiled staff: `empty`; `cards` (the card ids by slot, `&""` for an empty slot); `levels` (their
+## levels by slot, run loop RL6a: `levels` given, 1 for none); `casts`, one Dictionary per cast of the cycle with `slots`
 ## (read order), `text`, `mana`, `wind_up` (the seconds it winds up before it leaves), `wind_down` (the seconds its staff is busy after it), `delay` (the wait in all: the wind-down, and the staff's cooldown when the cycle ends with it), `damage` (each carrier's hit times its shots and the group's repeats, payloads left out), `ends_cycle`, `wrapped`, `targets` (card slot -> the
 ## carrier's slot) and `wasted` (slot ->
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
 ## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
 ## (the radial builder shows what a card would change before it is put in).
-func staff_view(cards: Array[StringName], staff: StaffBase) -> Dictionary:
-	return _job_views.staff_view(cards, staff)
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
+	return _job_views.staff_view(cards, staff, levels)
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -856,9 +864,10 @@ func component_icon_for(id: StringName, side: float) -> Texture2D:
 ## The card's own numbers for the builder, as short lines of at most three (none for an unknown
 ## id): a carrier's damage (times its shots), mana and delay ("Dmg 3x8", "Mana 10", "Delay 1s");
 ## a modifier's changes ("Dmg x0.5", "Shots x3", "Homes in"); an element's status and how long it
-## lasts ("Burn 3s"); when a trigger fires its payload ("On hit"); a multicast's draws.
-func component_stats(id: StringName) -> PackedStringArray:
-	return _job_views.component_stats(id)
+## lasts ("Burn 3s"); when a trigger fires its payload ("On hit"); a multicast's draws. At `level`
+## (run loop RL6a): its numbers as that level compiles them (`CardLevels.leveled`).
+func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStringArray:
+	return _job_views.component_stats(id, level)
 
 
 ## A number as the builder writes it: at most two decimals and no trailing zeros, keeping the

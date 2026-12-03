@@ -24,7 +24,7 @@ func before_each() -> void:
 	_refused.clear()
 	_purses.clear()
 	_world.bus.inventory_refused.connect(func(_player: int, reason: String) -> void: _refused.append(reason))
-	_world.bus.bag_changed.connect(func(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int) -> void:
+	_world.bus.bag_changed.connect(func(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array = PackedInt32Array()) -> void:
 		if bag == COINS:
 			_purses.append([player, counts[ids.find(CoinBase.ID)] if ids.has(CoinBase.ID) else 0]))
 
@@ -87,7 +87,7 @@ func test_a_coin_is_dropped_one_at_a_time() -> void:
 	var dropped: Array = []
 	_world.bus.item_drop_requested.connect(func(_actor: int, stack: ItemStack) -> void: dropped.append(stack))
 	_world.run(1)
-	_world.bus.bag_drop_requested.emit(0, COINS, CoinBase.ID, Inventory.NO_STAFF, wizard.key())
+	_world.bus.bag_drop_requested.emit(0, COINS, CoinBase.ID, Inventory.NO_STAFF, wizard.key(), 0)
 	_world.run(1)
 	check(_refused.is_empty(), "nothing refused: %s" % [_refused])
 	check_equal(dropped.size(), 1, "one stack laid")

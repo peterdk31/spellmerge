@@ -48,7 +48,7 @@ func register_bodies() -> void:
 			continue
 		var mesh: int = _shot_mesh(_remember_look(carrier_card))
 		if carrier_card.look_shader != null and mesh != Runtime.NO_SHOT_MESH and projectiles != null:
-			_shape_body(projectiles.register_body(carrier_card.look_shader, mesh), carrier_card.id, mesh)
+			_shape_body(projectiles.register_body(carrier_card.look_shader, mesh, _exact_of(carrier_card.id)), carrier_card.id, mesh)
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams or swing
@@ -105,6 +105,21 @@ func still_mote_cards() -> Array[StringName]:
 	return found
 
 
+## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`, drawn by a
+## shader of its own), by id, for Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`,
+## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
+func hole_cards() -> Array[StringName]:
+	var found: Array[StringName] = []
+	var source: Node = rt.registry_node()
+	if source == null or not source.has_method(&"get_all"):
+		return found
+	for card: Resource in source.call(&"get_all", &"spells"):
+		var carrier_card := card as CarrierCard
+		if carrier_card != null and carrier_card.look_shader != null and carrier_card.look_hole and _remember_look(carrier_card) == Carrier.LOOK_STILL:
+			found.append(carrier_card.id)
+	return found
+
+
 ## Reads the card `carrier_card`, which the start did not read, into `_late_looks` (`look_of`):
 ## false when there is no such carrier card (not kept, so a card the registry has not scanned yet is
 ## read once it has).
@@ -148,7 +163,7 @@ func _body_of(carrier_card: StringName, shader: Shader, mesh: int) -> int:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var body: int = projectiles.body_of(shader, mesh)
 	if body == 0 and shader != null:
-		body = projectiles.register_body(shader, mesh)
+		body = projectiles.register_body(shader, mesh, _exact_of(carrier_card))
 		_shape_body(body, carrier_card, mesh)
 	return body
 
@@ -165,6 +180,12 @@ func _shape_body(body: int, carrier_card: StringName, mesh: int) -> void:
 	var look: CardLook = _looks[carrier_card]
 	projectiles.set_body_shape(body, look.shape, Vector2(look.open, look.fade))
 	projectiles.set_body_ground(body, look.on_floor, look.merges)
+
+
+## Whether the carrier card `carrier_card`'s still shots are drawn at their exact size: a hole's are
+## (`CardLook.hole`), so it grows by every pixel (`ProjectileManager.register_body`'s `exact`).
+func _exact_of(carrier_card: StringName) -> bool:
+	return _looks.has(carrier_card) and (_looks[carrier_card] as CardLook).hole
 
 
 ## The projectile manager's mesh (`MESH_HEAD` or `MESH_QUAD`) the shots of a carrier drawn by
@@ -190,9 +211,10 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## staff", and `StaffCompiler`). It never errors and refuses nothing: an unknown or useless
 ## card is listed in `wasted`. `spell_scale` is the casting body's (boss plan OB7, its `Stats`):
 ## × every spell's size (`Carrier.scale_size`), 1 as the cards say. `slots`: the slots it reads (-1:
-## the staff's own; an elite's first staff has one more, connected biomes CB11).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1) -> CompiledStaff:
-	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots)
+## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
+## levels by slot (run loop RL6a, `CardLevels`; empty: all at the first).
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels)
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
@@ -202,8 +224,8 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
 ## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
 ## (the radial builder shows what a card would change before it is put in).
-func staff_view(cards: Array[StringName], staff: StaffBase) -> Dictionary:
-	var compiled: CompiledStaff = rt.compile_staff(cards, staff)
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
+	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels)
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
@@ -215,7 +237,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase) -> Dictionary:
 		})
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -310,10 +332,11 @@ func component_icon_for(id: StringName, side: float) -> Texture2D:
 ## The card's own numbers for the builder, as short lines of at most three (none for an unknown
 ## id): a carrier's damage (times its shots), mana and delay ("Dmg 3x8", "Mana 10", "Delay 1s");
 ## a modifier's changes ("Dmg x0.5", "Shots x3", "Homes in"); an element's status and how long it
-## lasts ("Burn 3s"); when a trigger fires its payload ("On hit"); a multicast's draws.
-func component_stats(id: StringName) -> PackedStringArray:
+## lasts ("Burn 3s"); when a trigger fires its payload ("On hit"); a multicast's draws. At `level`
+## (run loop RL6a): its numbers as that level compiles them (`CardLevels.leveled`).
+func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStringArray:
 	var out := PackedStringArray()
-	var component: SpellComponent = _component(id)
+	var component: SpellComponent = CardLevels.leveled(_component(id), level)
 	if component is CarrierCard:
 		var carrier_card: CarrierCard = component
 		var hits: int = maxi(carrier_card.shots, 1) * Carriers.of(carrier_card.carrier).hits_per_target(carrier_card.lifetime)

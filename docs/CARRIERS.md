@@ -443,7 +443,12 @@ its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_st
 Growth widen it with its radius) is pulled toward its middle, harder near its core, the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
 every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD`: it eats what falls in, it blocks nothing.
-Shots pass it by until step BH2 bends and eats them.
+Each hole is also a well of the projectile manager (`open_well`, moved with it each step): every flying
+shot of any team in its reach is turned toward it, keeping its speed, and one that comes into its core is
+eaten with no end point (`swallow`: no blast, no `on expire`), feeding its collapse with a fifth of its
+damage, at most `SpellLimits.HOLE_FEED_MOST` times its own; a shot born in its core (its own payloads) is
+spared until it has left it. At most `SpellLimits.WELLS_MOST` wells are open: a hole cast past them
+collapses the oldest early. Beams pass it by until step BH3 stops them at its core.
 
 ### Portals: gates in the world
 

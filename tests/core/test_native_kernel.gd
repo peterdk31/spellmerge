@@ -475,6 +475,90 @@ func test_the_field_pass_hands_back_like_the_gdscript() -> void:
 		m.free()
 
 
+## The well pass (docs/milestones/black-hole-carrier.md H4): two wells, one that moves and grows every
+## step, bend straight, homing, returning and spiralling shots alike and list the ones their cores ate
+## alike (each once, with the first well it came into, in the same order); still and circling shots
+## are passed by; one born inside a core is spared until it has left it. The eaten are swallowed on
+## both sides, and every shot's velocity and place are compared to the bit after every step.
+func test_the_well_pass_bends_and_eats_like_the_gdscript() -> void:
+	if not _native_loaded():
+		return
+	var pair: Array[ManagerScript] = []
+	for side in 2:
+		var m := ManagerScript.new()
+		m.native = side == 1
+		m.set_cap(256)
+		m.set_bounds(Rect2(Vector2(-200.0, -200.0), ROOM + Vector2(400.0, 400.0)))
+		root.add_child(m)
+		pair.append(m)
+	check(pair[1].is_native(), "the kernel runs one side")
+	var still_at := Vector2(300.0, 270.0)
+	var wells := PackedInt32Array()
+	for m in pair:
+		wells.append(m.open_well(still_at, 12.0, 110.0, 5.0, 5.0 / 6.0))
+		wells.append(m.open_well(Vector2(650.0, 200.0), 4.0, 40.0, 4.0, 1.0))
+	check_equal(wells[2], wells[0], "the same rows")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 47
+	var eaten: int = 0
+	var bent: int = 0
+	var spared: int = 0
+	var kinds := {}
+	for step in 180:
+		# The second well drifts and grows, as a hole does.
+		var moving := Vector2(650.0 - step * 1.5, 200.0 + step * 0.5)
+		for m in pair:
+			m.move_well(wells[1], moving, 4.0 + step * 0.05, 40.0 + step * 0.4, 4.0, 1.0)
+		var from := Vector2(rng.randf_range(0.0, ROOM.x), rng.randf_range(0.0, ROOM.y))
+		var kind: int = rng.randi() % 7
+		if kind == 6:
+			from = still_at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 8.0)
+		var toward: Vector2 = (still_at if rng.randf() < 0.6 else moving) - from
+		var velocity := toward.normalized().rotated(rng.randf_range(-0.3, 0.3)) * rng.randf_range(60.0, 900.0)
+		if kind == 6:
+			velocity = Vector2.from_angle(rng.randf() * TAU) * 120.0
+		for m in pair:
+			var slot: int = m.spawn(0, from, velocity, 2.0, 3.0, ManagerScript.LAYER_ENEMY, 0, 0, ManagerScript.MOTION_STILL if kind == 4 else ManagerScript.MOTION_STRAIGHT)
+			if slot < 0:
+				continue
+			if m == pair[0]:
+				kinds[slot] = kind
+			if kind == 1:
+				m.set_homing(slot, 3.0, 150.0)
+			if kind == 2:
+				m.set_return(slot)
+			if kind == 3:
+				m.set_spiral(slot, 6.0)
+			if kind == 5:
+				m.set_orbit(slot, 50.0, 0.0, 2.0, from)
+		var before: PackedVector2Array = pair[0]._vel.duplicate()
+		for m in pair:
+			m.step(DT)
+		check_equal(pair[1].wells_eaten(), pair[0].wells_eaten(), "step %d: as many eaten" % step)
+		for n in mini(pair[0].wells_eaten(), pair[1].wells_eaten()):
+			check_equal(pair[1].eaten_shot(n), pair[0].eaten_shot(n), "step %d: the same shot %d" % [step, n])
+			check_equal(pair[1].eaten_by(n), pair[0].eaten_by(n), "step %d: by the same well %d" % [step, n])
+			var shot: int = pair[0].eaten_shot(n)
+			check(pair[0]._motion[shot] == ManagerScript.MOTION_STRAIGHT, "step %d: only flying shots eaten" % step)
+		check_equal(var_to_bytes(pair[1]._vel), var_to_bytes(pair[0]._vel), "step %d: the same velocities" % step)
+		check_equal(var_to_bytes(pair[1]._pos), var_to_bytes(pair[0]._pos), "step %d: the same places" % step)
+		for slot in pair[0]._high:
+			if pair[0]._alive[slot] != 0 and pair[0]._motion[slot] == ManagerScript.MOTION_STRAIGHT and pair[0]._vel[slot] != before[slot]:
+				bent += 1
+			if pair[0]._alive[slot] != 0 and kinds.get(slot, -1) == 6 and pair[0]._pos[slot].distance_to(still_at) > 12.0:
+				spared += 1
+		eaten += pair[0].wells_eaten()
+		for m in pair:
+			for n in m.wells_eaten():
+				m.swallow(m.eaten_shot(n))
+	check(eaten > 15, "shots were eaten (%d)" % eaten)
+	check(bent > 200, "shots were bent (%d)" % bent)
+	check(spared > 5, "shots born in a core left it uneaten (%d)" % spared)
+	check_equal(pair[1]._pass_wells(DT), pair[0]._pass_wells(DT), "the GDScript on the kernel's side finds as many")
+	for m in pair:
+		m.free()
+
+
 ## The merged scene reached the kernel's own merging: shots whose hits it merged itself, among the
 ## ones handed back to GDScript.
 func _check_the_kernel_merged() -> void:

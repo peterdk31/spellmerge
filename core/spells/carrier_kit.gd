@@ -55,6 +55,12 @@ func spell_of(tag: int) -> CompiledSpell:
 	return _rt._profiles.get(tag)
 
 
+## What one hit of the live shot in `slot`, of the spell `tag`, does (a relay shot's own; null for a
+## shot of no spell): `SpellRuntime.hit_profile`.
+func shot_hit(tag: int, slot: int) -> HitProfile:
+	return _rt.hit_profile(tag, slot)
+
+
 ## The carrier that runs `spell`: the one its `carrier` names, or the one that runs nothing.
 func carrier_of(spell: CompiledSpell) -> Carrier:
 	return _rt._carrier_of(spell)

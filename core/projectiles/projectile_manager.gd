@@ -730,7 +730,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1255,6 +1255,24 @@ var _gate_group: PackedInt64Array = PackedInt64Array()
 var _gate_tag: PackedInt64Array = PackedInt64Array()
 var _gate_mouth: PackedByteArray = PackedByteArray()
 var _gate_live: int = 0
+## The wells (the `black_hole` carrier, docs/milestones/black-hole-carrier.md H4 and H7): circles that
+## bend the flying shots in reach toward their middle and eat the ones that come into their core.
+## A row each: on or not, its middle, its core's radius, its reach, its bend at the core and at the
+## reach (radians a second; it falls in a straight line between). The carrier that opens one moves
+## it each step (`move_well`) and closes it; the well pass (`_pass_wells`, after every step's moves
+## and hits) reads them here. `_well_live` counts the rows on; with none nothing is walked.
+var _well_on: PackedByteArray = PackedByteArray()
+var _well_pos: PackedVector2Array = PackedVector2Array()
+var _well_core: PackedFloat32Array = PackedFloat32Array()
+var _well_reach: PackedFloat32Array = PackedFloat32Array()
+var _well_bend: PackedFloat32Array = PackedFloat32Array()
+var _well_edge: PackedFloat32Array = PackedFloat32Array()
+var _well_live: int = 0
+## Scratch: what the last step's well pass found (`wells_eaten`): each shot that came into a core,
+## in slot order, and the well it came into. Sized to the cap once; written in place.
+var _well_out: PackedInt32Array = PackedInt32Array()
+var _well_out_well: PackedInt32Array = PackedInt32Array()
+var _well_count: int = 0
 ## With `ray_gates` set, the next rays stop where they enter a gate (a beam, which goes on from the
 ## other side: `CarrierBeam`); every other ray (a zap, a jump, a sweep) passes gates by. After a ray
 ## that stopped at one, `ray_gate` is that gate (-1 for none), `ray_gate_at` where it went in,
@@ -1781,6 +1799,8 @@ func set_cap(value: int) -> void:
 	_trail_out.resize(_cap)
 	_field_out.resize(_cap)
 	_field_out_field.resize(_cap)
+	_well_out.resize(_cap)
+	_well_out_well.resize(_cap)
 	_curve_to.resize(_cap)
 	_curve_ease.resize(_cap)
 	_curve_speed.resize(_cap)
@@ -2113,6 +2133,9 @@ func clear() -> void:
 	_group_live = 0
 	_gate_on.fill(0)
 	_gate_live = 0
+	_well_on.fill(0)
+	_well_live = 0
+	_well_count = 0
 	_end_count = 0
 	_end_wanted = 0.0
 	draw_log.clear()
@@ -2876,6 +2899,13 @@ func step(delta: float) -> void:
 			_trail_count = _job_moves._pass_trail(_high)
 	else:
 		_trail_count = _job_moves._pass_trail(_high)
+	# The wells bend the shots in reach and list the ones their cores ate, once every move and hit of
+	# the step is made (the carrier that opened them ends those after the step).
+	_well_count = 0
+	if _well_live > 0:
+		_well_count = _kernel.call(&"well_pass", self, delta) if _kernel != null else -1
+		if _well_count < 0:
+			_well_count = _job_places._pass_wells(delta)
 	_step_index += 1
 	_stepping = false
 	_profiled(PROF_AFTER, at)
@@ -3201,6 +3231,76 @@ func gate_cut(a: Vector2, b: Vector2, pad: float = 0.0) -> float:
 ## See `ProjectilePlaces.shots_into_gates`.
 func shots_into_gates() -> int:
 	return _job_places.shots_into_gates()
+
+
+## See `ProjectilePlaces.open_well`.
+func open_well(at: Vector2, core: float, reach: float, bend: float, edge: float) -> int:
+	return _job_places.open_well(at, core, reach, bend, edge)
+
+
+## See `ProjectilePlaces.move_well`.
+func move_well(well: int, at: Vector2, core: float, reach: float, bend: float, edge: float) -> bool:
+	return _job_places.move_well(well, at, core, reach, bend, edge)
+
+
+## See `ProjectilePlaces.close_well`.
+func close_well(well: int) -> void:
+	_job_places.close_well(well)
+
+
+## True while well `well` is open.
+func well_open(well: int) -> bool:
+	return well >= 0 and well < _well_on.size() and _well_on[well] != 0
+
+
+## How many wells are open.
+func well_count() -> int:
+	return _well_live
+
+
+## Where well `well`'s middle is (INF for one not open).
+func well_position(well: int) -> Vector2:
+	return _well_pos[well] if well_open(well) else Vector2.INF
+
+
+## See `ProjectilePlaces._pass_wells`.
+func _pass_wells(delta: float) -> int:
+	return _job_places._pass_wells(delta)
+
+
+## How many shots the last step's well pass found in a core (each once).
+func wells_eaten() -> int:
+	return _well_count
+
+
+## The `n`th shot the last step's well pass found in a core (its slot; in slot order).
+func eaten_shot(n: int) -> int:
+	return _well_out[n]
+
+
+## The well the `n`th shot the last step's well pass found came into.
+func eaten_by(n: int) -> int:
+	return _well_out_well[n]
+
+
+## The shot in `slot` is swallowed now (a well's core ate it, H4): it ends where it is with no end
+## point (no expiry event, so no blast and no `on expire`; no hit), only its spell told its shot
+## ended. Not in a step. False when there is no such shot.
+func swallow(slot: int) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or _stepping:
+		return false
+	_end_tail(slot, _pos[slot])
+	_kill(slot)
+	return true
+
+
+## The life of the shot in `slot` runs out at the next step, which ends it as any shot whose life ran
+## out (its expiry event: a blast, `on expire`). False when there is no such shot.
+func end_life(slot: int) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0:
+		return false
+	_life[slot] = 0.0
+	return true
 
 
 ## See `ProjectilePlaces.set_field`.

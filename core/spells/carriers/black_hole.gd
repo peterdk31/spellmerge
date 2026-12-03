@@ -19,18 +19,30 @@ extends Carrier
 ## - **H3, it crushes what is in its core.** Its shot hits every body touching its `radius`, any team,
 ##   its caster too, again every `SpellLimits.POOL_TICK` (it forgets what it touched, as a pool does);
 ##   its hits never spend it.
+## - **H4, it bends shots and eats them.** Each hole is a well of the projectile manager
+##   (`open_well`), moved with it every step (its middle, its core, its reach as it grows): every
+##   flying shot of any team in its reach is turned toward it by `pull_strength /
+##   SpellLimits.HOLE_BEND_PER` radians a second at its middle, falling off as its pull does, and one
+##   whose middle comes into its core is eaten (`wells_eaten`): it ends there with no end point
+##   (`ProjectileManager.swallow`: no blast, no `on expire`, no hit). A shot born in its core (its own
+##   payloads) is spared until it has left it.
 ## - **H6, it collapses.** When its shot ends (its life out, a held one let go) every body within half
-##   its pull reach is struck with `SpellLimits.HOLE_COLLAPSE` times its damage and thrown outward
-##   with its knockback; its blast and `on expire` are its shot's, at its middle.
+##   its pull reach is struck with `SpellLimits.HOLE_COLLAPSE` times its damage, plus
+##   `SpellLimits.HOLE_FEED_SHARE` of the damage of every shot it ate, at most
+##   `SpellLimits.HOLE_FEED_MOST` times its damage, and thrown outward with its knockback; its blast
+##   and `on expire` are its shot's, at its middle.
+## - **H7, at most `SpellLimits.WELLS_MOST` wells.** A hole cast past them collapses the oldest open
+##   one early (its shot's life runs out at the next step, its well closed now).
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
-## them over its life (its pull reach follows its shot's radius). Shots pass it by for now (BH2 bends
-## and eats them).
+## them over its life (its pull reach follows its shot's radius). Beams pass it by for now (BH3 stops
+## them at its core).
 ##
 ## Its rows (state, H7): each live hole's slot and its shot's birth, whose and which card it is, the
 ## time to its next crush, where its middle was and how much it had grown at its last step (for its
 ## collapse once its shot is gone), the way it drifts, its age and how far open it is (its share of
-## its full size, `grow_from` to 1), in the order they were cast. A row
+## its full size, `grow_from` to 1), its well's row in the projectile manager (-1 once closed: it is
+## collapsing early) and the damage it ate (already its feed's share), in the order they were cast. A row
 ## whose slot ended, or holds another shot, collapses at its next step; one ended quietly (a revoked
 ## build, its caster gone, `clear`) is dropped with no collapse.
 
@@ -47,6 +59,8 @@ var _bh_grown: PackedFloat32Array = PackedFloat32Array()
 var _bh_way: PackedVector2Array = PackedVector2Array()
 var _bh_age: PackedFloat32Array = PackedFloat32Array()
 var _bh_open: PackedFloat32Array = PackedFloat32Array()
+var _bh_well: PackedInt32Array = PackedInt32Array()
+var _bh_fed: PackedFloat32Array = PackedFloat32Array()
 
 
 func id() -> StringName:
@@ -105,6 +119,7 @@ func scale_size(spell: CompiledSpell, factor: float) -> void:
 ## One hole of the launch along `heading`: its still shot, set up as a shot (`land_shot`), joining
 ## the live holes.
 func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, heading: Vector2, n: int, count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	_make_room()
 	var slot: int = spawn_row(spell, tag, actor, origin, direction, heading, n, count, lifetime)
 	if slot < 0:
 		return 0
@@ -123,6 +138,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bh_way.append(heading)
 	_bh_age.append(0.0)
 	_bh_open.append(_open_of(spell))
+	_bh_well.append(-1)
+	_bh_fed.append(0.0)
+	_place_well(_bh_slot.size() - 1, slot, spell)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_shown.emit(actor, spell.carrier_card_id, lies, heading, spell.radius, spell.tint, spell.look)
@@ -146,6 +164,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 ## Every live hole opens further, drifts on (`_drift`), pulls (`well_pulled`) and its crush clock runs
 ## on by `delta`; one whose shot is gone collapses and is dropped. In the order they were cast.
 func step(delta: float) -> void:
+	_eat()
 	var i: int = 0
 	while i < _bh_slot.size():
 		var slot: int = _bh_slot[i]
@@ -163,6 +182,7 @@ func step(delta: float) -> void:
 		_bh_at[i] = at
 		if spell.radius > 0.0:
 			_bh_grown[i] = kit.projectiles.get_radius_of(slot) / spell.radius
+		_place_well(i, slot, spell)
 		var reach: float = spell.pull_reach * _bh_grown[i]
 		if kit.events != null and reach > 0.0 and spell.pull_strength > 0.0:
 			kit.events.well_pulled.emit(_bh_actor[i], at, reach, spell.pull_strength, spell.pull_strength * SpellLimits.HOLE_EDGE_SHARE, _bh_tag[i])
@@ -170,6 +190,57 @@ func step(delta: float) -> void:
 		if _bh_clock[i] <= 0.0:
 			_bh_clock[i] += SpellLimits.POOL_TICK
 			kit.projectiles.forget_hits(slot)
+		i += 1
+
+
+## The shots the manager's last step found in a hole's core (`wells_eaten`) are swallowed, each feeding
+## the hole whose well ate it with HOLE_FEED_SHARE of its damage (H6), in the order they were found.
+func _eat() -> void:
+	var manager := kit.projectiles
+	var found: int = manager.wells_eaten()
+	for n in found:
+		var row: int = _bh_well.find(manager.eaten_by(n))
+		var shot: int = manager.eaten_shot(n)
+		if row < 0 or not manager.is_alive(shot):
+			continue
+		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
+		if manager.swallow(shot) and hit != null:
+			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
+
+
+## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once
+## there is room for it): its core is its shot, its reach its pull's, its bend `pull_strength /
+## HOLE_BEND_PER` at its middle, falling to HOLE_EDGE_SHARE of it at its reach. One collapsing early
+## (its life run out) has none.
+func _place_well(i: int, slot: int, spell: CompiledSpell) -> void:
+	var manager := kit.projectiles
+	var at: Vector2 = manager.get_position_of(slot)
+	var core: float = manager.get_radius_of(slot)
+	var reach: float = maxf(spell.pull_reach * _bh_grown[i], 0.0)
+	var bend: float = maxf(spell.pull_strength, 0.0) / SpellLimits.HOLE_BEND_PER
+	var well: int = _bh_well[i]
+	if well >= 0 and manager.move_well(well, at, core, reach, bend, bend * SpellLimits.HOLE_EDGE_SHARE):
+		return
+	_bh_well[i] = -1
+	if manager.get_life_of(slot) > 0.0:
+		_bh_well[i] = manager.open_well(at, core, reach, bend, bend * SpellLimits.HOLE_EDGE_SHARE)
+
+
+## Before a hole opens: while SpellLimits.WELLS_MOST holes have wells open, the oldest of them
+## collapses early (H7): its well closes now and its shot's life runs out at the manager's next step,
+## which plays its collapse.
+func _make_room() -> void:
+	var open: int = 0
+	for i in _bh_well.size():
+		if _bh_well[i] >= 0:
+			open += 1
+	var i: int = 0
+	while open >= SpellLimits.WELLS_MOST and i < _bh_well.size():
+		if _bh_well[i] >= 0:
+			kit.projectiles.close_well(_bh_well[i])
+			_bh_well[i] = -1
+			kit.projectiles.end_life(_bh_slot[i])
+			open -= 1
 		i += 1
 
 
@@ -216,7 +287,8 @@ func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 
 ## Row `i`'s hole collapses where it last was at its last step (H6: a still shot's place; one that
 ## creeps or grows is a step behind, as a pool's last touch is): its end cue, and a strike of every body within
-## half its pull reach with HOLE_COLLAPSE times what it hits with, thrown outward with its knockback.
+## half its pull reach with HOLE_COLLAPSE times what it hits with and what it ate (`_collapse_share`),
+## thrown outward with its knockback.
 func _collapse(i: int) -> void:
 	var tag: int = _bh_tag[i]
 	var spell: CompiledSpell = kit.spell_of(tag)
@@ -232,11 +304,20 @@ func _collapse(i: int) -> void:
 	if reach <= 0.0:
 		return
 	var base: HitProfile = spell.echo_hit if kit.is_echo(spell) and spell.echo_hit != null else spell.hit
-	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(SpellLimits.HOLE_COLLAPSE, 1.0))
+	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i]), 1.0))
 
 
-## Takes row `i` off, keeping the others in the order they were cast.
+## How many times a hole's own `damage` its collapse strikes with, having eaten `fed` (the share of
+## the damage of what it ate that feeds it): HOLE_COLLAPSE, plus what it ate, at most HOLE_FEED_MOST.
+static func collapse_share(damage: float, fed: float) -> float:
+	if damage <= 0.0:
+		return SpellLimits.HOLE_COLLAPSE
+	return minf(SpellLimits.HOLE_COLLAPSE + fed / damage, SpellLimits.HOLE_FEED_MOST)
+
+
+## Takes row `i` off, its well closed, keeping the others in the order they were cast.
 func _drop(i: int) -> void:
+	kit.projectiles.close_well(_bh_well[i])
 	_bh_slot.remove_at(i)
 	_bh_seq.remove_at(i)
 	_bh_actor.remove_at(i)
@@ -247,6 +328,8 @@ func _drop(i: int) -> void:
 	_bh_way.remove_at(i)
 	_bh_age.remove_at(i)
 	_bh_open.remove_at(i)
+	_bh_well.remove_at(i)
+	_bh_fed.remove_at(i)
 
 
 ## Its holes of `tag` end quietly (a revoked build): no collapse.
@@ -269,6 +352,8 @@ func end_actor(actor: int) -> void:
 
 ## Every hole gone at once (`Spells.clear`): their shots go with the manager's.
 func clear() -> void:
+	for well in _bh_well:
+		kit.projectiles.close_well(well)
 	_bh_slot.resize(0)
 	_bh_seq.resize(0)
 	_bh_actor.resize(0)
@@ -279,6 +364,8 @@ func clear() -> void:
 	_bh_way.resize(0)
 	_bh_age.resize(0)
 	_bh_open.resize(0)
+	_bh_well.resize(0)
+	_bh_fed.resize(0)
 
 
 # --- For tests ---------------------------------------------------------------------------------
@@ -295,3 +382,13 @@ func hole_count() -> int:
 ## The slot of open hole `i` (in the order they were cast).
 func hole_slot(i: int) -> int:
 	return _bh_slot[i]
+
+
+## The well of open hole `i` in the projectile manager (-1 for one collapsing early).
+func hole_well(i: int) -> int:
+	return _bh_well[i]
+
+
+## What open hole `i` has eaten (its feed: HOLE_FEED_SHARE of each eaten shot's damage).
+func hole_fed(i: int) -> float:
+	return _bh_fed[i]

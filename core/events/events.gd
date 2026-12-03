@@ -1004,3 +1004,21 @@ signal relics_asked(actor: int)
 ## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
 ## colour, in place of a number.
 const NUMBER_WARDED: StringName = &"warded"
+# --- The Armory (run loop RL8, docs/milestones/run-loop.md, "The start: the Armory") -------------
+
+## Sender: hud. `player` asked, at one of the hub's Armory stands (the armory hint), to take the
+## starter build `build` (its id) for the next run. A command: heard by flow at the next tick's start,
+## which keeps the pick (`starter_picked`) while that seat's wizard stands at that build's stand.
+signal starter_pick_requested(player: int, build: StringName)
+## Sender: flow. Seat `player` picked the starter build `build` (`&""`: none, a seat gone or a hub
+## begun with no pick), told as it changes and again as the hub begins and after a restore. Heard by
+## hud (the armory hint) and feel (the stand's mark).
+signal starter_picked(player: int, build: StringName)
+## Sender: flow. The Armory's stands: by stand, where it stands (`places`, world pixels, its foot) and
+## the build on it (`builds`, its id); both empty when there are none (out of the hub). Told as the hub
+## is laid out and after a restore. For the view only. Heard by feel (the builds' staffs over the stands).
+signal armory_shown(places: PackedVector2Array, builds: Array[StringName])
+## Sender: flow. Seat `player`'s driven standing body is in reach of the Armory's stand of build
+## `build` standing at `at` (world pixels; `&""`: of none). Sent when it changes, as the hub begins and
+## after a restore. Heard by hud (the armory hint; A there sends `starter_pick_requested`).
+signal armory_near_changed(player: int, build: StringName, at: Vector2)

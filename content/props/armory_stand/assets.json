@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/armory_stand/idle@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; run loop RL8, 2026-12-03)",
+			"prompt": "The Armory's stand: a low worn stone plinth, its top tilted to the light, a joint across its front, and at its back a wooden rack of two posts and a crossbar with three pegs, where a starter build's staffs are shown (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain and boards, worn stone), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

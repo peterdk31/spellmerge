@@ -280,10 +280,11 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 				_bots[index].build_random(2026 + index)
 				_say("P%d built %s" % [index + 1, _bots[index].built_cards])
 			else:
-				# Built in the hub: it carried its build in (or says it did not).
+				# Built in the hub, but the run takes the Armory's default build (run loop RL8; bots pick
+				# none yet): it says which it holds.
 				var bot: BotScript = _bots[index]
-				var carried: bool = bot.holds_build(_flow.call("get_wizard", index) as Actor)
-				_say("P%d carried %s %s%s" % [index + 1, bot.build.get("name", "none"), bot.build.get("staffs", []), "" if carried else " NOT on its staffs"])
+				var carried: bool = bot.holds_starter(_flow.call("get_wizard", index) as Actor)
+				_say("P%d holds %s" % [index + 1, "the default starter build" if carried else "NOT the default starter build"])
 	_started_at[room] = _ticks
 	if not _kinds_shot.has(kind):
 		_kinds_shot[kind] = true

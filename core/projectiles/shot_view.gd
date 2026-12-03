@@ -61,12 +61,15 @@ const VIEW_ONLY: bool = true
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 const Walls := preload("res://core/projectiles/projectile_walls.gd")
 
-## The simulation's arrays the drawing reads (see the class doc), by the manager's names.
-const SIM: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
-		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_body_meshes", &"_look_light_intensity", &"_look_light_reach",
-		&"_group", &"_group_count", &"_groups", &"_group_at",
+## The simulation's arrays the drawing reads (see the class doc), by the manager's names: SLOTS,
+## one entry a shot's slot (as long as the cap), then the others (a card body's, a tail group's, an
+## actor's).
+const SLOTS: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
+		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_group",
 		# What only the questions about single shots read (ASKED in the class doc).
-		&"_shield", &"_actor", &"_anchors"]
+		&"_shield", &"_actor"]
+const WHOLE: Array[StringName] = [&"_body_meshes", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
+const SIM: Array[StringName] = SLOTS + WHOLE
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
 const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
 		&"_tail_from", &"_tail_carry", &"_tail_n", &"_by_group", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing",
@@ -127,6 +130,10 @@ var _group_live: int = 0
 var _any_solid: bool = false
 var _batch_total: int = 0
 var _cap: int = 0
+## How many slots of each SLOTS array a detached view holds (`copy_from`): the slots a shot was ever
+## written into (the manager's `_slots_used`), past which the manager's arrays hold their zeros. The
+## cap while attached (the manager's own arrays).
+var _slots: int = 0
 
 var _drawn_seq: PackedInt64Array
 var _drawn_radius: PackedFloat32Array
@@ -184,6 +191,7 @@ func link(pm: Manager) -> void:
 		return
 	for name: StringName in SIM:
 		set(name, pm.get(name))
+	_slots = pm._cap
 	_solids = pm._solids
 	_body_shaders = pm._body_shaders
 	draw_log = pm.draw_log
@@ -228,13 +236,22 @@ func attach(pm: Manager) -> void:
 ## holds them now, and the rows its steps told since the last copy, added after the rows not yet
 ## drawn. Each array is filled in place (the draw job's aliases stay good) and is a copy at once,
 ## never one made at the next write: the native kernel's steps write the manager's arrays where
-## they lie, which a copy still sharing them would follow. In GDScript for now; a native copy of the
-## slots below `_high` can come with the thread (T4-11).
+## they lie, which a copy still sharing them would follow. A SLOTS array is copied only as far as a
+## shot was ever written (`_slots`, the manager's `_slots_used`, perf plan T4-11i2): past it the
+## manager's hold their zeros, which the answers below give, and no drawing reads past `_high`. In
+## GDScript for now; a native copy of the slots below `_high` can come with the thread (T4-11).
 func copy_from(pm: Manager) -> void:
 	assert(not SimDoors.watched or SimDoors.handed(&"ShotView.copy_from"))
 	if not detached:
 		return
-	for name: StringName in SIM:
+	var used: int = mini(pm._slots_used, pm._cap)
+	_slots = used
+	for name: StringName in SLOTS:
+		var into: Variant = get(name)
+		var from: Variant = pm.get(name)
+		into.clear()
+		into.append_array(from if used >= from.size() else from.slice(0, used))
+	for name: StringName in WHOLE:
 		var into: Variant = get(name)
 		into.clear()
 		into.append_array(pm.get(name))
@@ -292,8 +309,10 @@ func guarded_slot(n: int) -> int:
 	return _pm.guarded_slot(n)
 
 
-## Every per-slot array here is as long as the manager's cap (`set_cap` sizes them, a copy takes
-## them whole), so a slot is checked against the array's own length: no number read through.
+## Attached, every per-slot array here is the manager's, as long as its cap (`set_cap` sizes them),
+## so a slot is checked against the array's own length: no number read through. Detached they hold
+## the slots a shot was written into (`_slots`): a slot past them and under the cap answers the
+## zeros the manager's arrays hold there (an empty slot, sequence 0, actor 0).
 func is_alive(slot: int) -> bool:
 	return slot >= 0 and slot < _alive.size() and _alive[slot] != 0
 
@@ -305,17 +324,27 @@ func get_shield_of(slot: int) -> int:
 
 ## The sequence number of the shot in `slot` (kept after it ended; -1 for no slot).
 func get_seq_of(slot: int) -> int:
-	return _seq[slot] if slot >= 0 and slot < _alive.size() else -1
+	if slot < 0 or slot >= _slot_count():
+		return -1
+	return _seq[slot] if slot < _seq.size() else 0
 
 
 ## The tag of the shot in `slot` (kept after it ended; 0 for no slot).
 func get_tag_of(slot: int) -> int:
-	return _tag[slot] if slot >= 0 and slot < _alive.size() else 0
+	return _tag[slot] if slot >= 0 and slot < _tag.size() else 0
 
 
 ## The actor whose shot the shot in `slot` is now (kept after it ended; -1 for no slot).
 func get_actor_of(slot: int) -> int:
-	return _actor[slot] if slot >= 0 and slot < _alive.size() else -1
+	if slot < 0 or slot >= _slot_count():
+		return -1
+	return _actor[slot] if slot < _actor.size() else 0
+
+
+## How many slots the manager has, as the answers above count them: its cap as the last copy held it
+## detached, its arrays' own length attached.
+func _slot_count() -> int:
+	return _cap if detached else _alive.size()
 
 
 func get_position_of(slot: int) -> Vector2:

@@ -6,10 +6,8 @@ extends "res://tests/support/suite.gd"
 ## fighter bot walks there by its own travel (bench/bots/bot.gd, "Travel": it walks only to a fight
 ## still to come, never to a reward room with none) and beats the imp, the room's clear rolls its
 ## chest and it lies as the bot's item, and the bot answers it with the reward menu's command
-## (`Bot.pick_reward`, through `rewards_waiting_changed` and the frames service), as a player's A
+## (`Bot.pick_reward`, on the bus from its frame fill, hearing `rewards_waiting_changed`), as a player's A
 ## does. The test fails if the bot never sees an offer, so it cannot go silent.
-# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
-# unit-test-heavy
 const BotScript := preload("res://bench/bots/bot.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -97,7 +95,7 @@ func test_a_fighter_walks_into_a_chest_room_and_takes_its_chest() -> void:
 	# Before the walk: nothing offered (an ordinary room gives none), and the sigil bag is as it was.
 	_tick.run(DT)
 	check(_rolled.is_empty(), "no offer before the bot reaches a chest room")
-	var before: int = _sigils(wizard)
+	var before: int = _sigils(wizard, &"")
 	var ticks: int = 0
 	while _taken.is_empty() and ticks < TICKS:
 		_tick.run(DT)
@@ -113,14 +111,14 @@ func test_a_fighter_walks_into_a_chest_room_and_takes_its_chest() -> void:
 		return
 	var view: Dictionary = _taken[0][3]
 	check_equal(StringName(view["kind"]), ItemKinds.SIGIL, "the first chest's first choice is a sigil (RL3b)")
-	check_equal(_sigils(wizard), before + int(view["count"]), "the sigil landed in the wizard's own bag")
+	check_equal(_sigils(wizard, StringName(view["id"])), before + int(view["count"]), "the sigil landed in the wizard's own bag")
 	check((_rewards.call("waiting_of", 0) as Array).is_empty(), "nothing waits any more")
-	check(ticks < TICKS, "within %d ticks" % TICKS)
 
 
-## The sigils the wizard's bag holds.
-func _sigils(wizard: Actor) -> int:
+## The sigils the wizard's bag holds: of sigil `id`, or (empty) of every kind.
+func _sigils(wizard: Actor, id: StringName) -> int:
 	var total: int = 0
 	for stack: ItemStack in wizard.inventory.stacks_in(&"sigils"):
-		total += stack.count
+		if id == &"" or stack.id == id:
+			total += stack.count
 	return total

@@ -184,7 +184,7 @@ var look_asked: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -340,7 +340,8 @@ var _looks_later: bool = false
 var _stop_ticked: bool = false
 var _stop_due: bool = false
 ## How many bodies' `_stop_ticked` wait for the tick's end (the tick's: counted by a step, taken by
-## `_hand_stops`), so a tick with none asks no body.
+## `_hand_stops` one body at a time, and by a body whose id closes marked), so a tick with none asks
+## no body. Exactly the marked bodies: a mark in another table's bodies waits for that table's end.
 static var _stops_ticked: int = 0
 ## The bodies whose stop's pose is due (the frame's: filled at a tick's end by the main thread,
 ## `_hand_stops`; emptied by the looks pass, `_play_stops`), by the body's instance id: whichever
@@ -807,16 +808,22 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 ## `count` of `ids` whose step met a local stop not yet shown (`_stop_ticked`) is due its stop's pose
 ## (`_stop_due`, its id in `_stop_ids`), which the frame's looks pass plays (`_play_stops`).
 static func _hand_stops(nodes: PackedInt64Array, ids: PackedInt32Array, count: int) -> void:
-	_stops_ticked = 0
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
 		if body == null or not body._stop_ticked:
 			continue
-		body._stop_ticked = false
+		body._unmark_stop()
 		if not body._stop_due:
 			body._stop_due = true
 			_stop_ids.append(nodes[at])
+
+
+## Its stop's mark taken off (`_stop_ticked`), and out of the count of the marked.
+func _unmark_stop() -> void:
+	if _stop_ticked:
+		_stop_ticked = false
+		_stops_ticked -= 1
 
 
 ## The stops' poses due (`_stop_ids`), played by the frame's looks pass before the looks due
@@ -1599,7 +1606,8 @@ func rebuild_derived() -> void:
 ## heard through `ViewLater`): its looks are the frame's, and a look in the tree is the main
 ## thread's (perf plan T4-11e).
 func add_look(look: ActorLook) -> void:
-	if look == null:
+	# Already its look (in the tree: `_looks.has` would be refused in a step, a typed array's).
+	if look == null or look.get_parent() == self:
 		return
 	if not ViewLater.hears(_signals.look_asked, _on_look_asked):
 		ViewLater.hear(_signals.look_asked, _on_look_asked)
@@ -1922,6 +1930,9 @@ func _open_id() -> void:
 
 
 func _close_id() -> void:
+	# A stop not shown yet is no stop of its next life (a pooled decoy opens again).
+	_unmark_stop()
+	_stop_due = false
 	if id != ActorsScript.NONE and actors != null and is_instance_valid(actors):
 		# It keeps its velocity with no id (`velocity`), and its node shows where its row has it (its
 		# row empties, and opens again from the node: a move this tick wrote the row alone).

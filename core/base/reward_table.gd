@@ -10,6 +10,10 @@ extends Resource
 @export var id: StringName = &""
 ## Its lines.
 @export var entries: Array[RewardEntry] = []
+## A shop's table only (docs/milestones/run-loop.md, RL4): its altars, each a few of the shop's spots
+## selling one type of its lines (`ShelfAltar`), in the order they take the spots. Empty: one shelf of
+## any line, as before altars.
+@export var altars: Array[ShelfAltar] = []
 
 
 ## The sum of its lines' weights (lines that weigh nothing or less count nothing).
@@ -34,4 +38,9 @@ func problems() -> PackedStringArray:
 			found.append("%s: an empty line." % name)
 		else:
 			found.append_array(entry.problems(name))
+	for altar: ShelfAltar in altars:
+		if altar == null:
+			found.append("%s: an empty altar." % name)
+		else:
+			found.append_array(altar.problems(name))
 	return found

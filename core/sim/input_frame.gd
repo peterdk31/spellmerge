@@ -39,8 +39,9 @@ extends RefCounted
 ## gone with the room rerolls and `map_teleport_requested` added, a teleport from the Y map, the
 ## owner's of 2026-11-19; 12: `quick_bind_requested` and `quick_use_requested` added, the d-pad's
 ## quick-use slots, the owner's of 2026-11-20; 13: `sigil_put_requested` and `sigil_take_requested`
-## added, a sigil put on a staff and taken off, staff-language L4).
-const VERSION: int = 13
+## added, a sigil put on a staff and taken off, staff-language L4; 14: `card_sell_requested` and
+## `altar_reroll_requested` added, a card sold and an altar rerolled, run-loop RL4).
+const VERSION: int = 14
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -87,6 +88,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"map_teleport_requested",
 	&"quick_bind_requested", &"quick_use_requested",
 	&"sigil_put_requested", &"sigil_take_requested",
+	&"card_sell_requested", &"altar_reroll_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -106,6 +108,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"i",
 	"issi", "i",
 	"isi", "isi",
+	"si", "i",
 ]
 
 var seat: int = 0

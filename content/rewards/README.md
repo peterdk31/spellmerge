@@ -16,7 +16,7 @@ A reward table is what a chest offers its choices from (connected biomes CB10, d
 | `challenge` | a challenge room's chest, the bigger reward of an elite fight: a card (6), two cards (2), 20 coins (1), two max health potions (1), each of the eight sigils (0.625) |
 | `secret` | a secret room's chest (behind its cracked rock): a card (6), two cards (1), 20 coins (1), two max health potions (1), two healing potions (1), each of the eight sigils (0.625) |
 | `boss` | the boss's chest, each player's: a card (5), two cards (3), 25 coins (1), two max health potions (1), each of the eight sigils (0.625) |
-| `shelf` | a shop's shelf (`RoomKind.shelf`): one item a spot, never one twice, each at its line's `price`; the potions small healing (3), healing (6), vigor (9), large healing (11), max health (12); and a reward reroll (8), one copy, weight 1.5 (the owner's answer of 2026-11-19; the room reroll it sold is gone with the room rerolls) |
+| `shelf` | a shop's altars (`RoomKind.shelf`; docs/milestones/run-loop.md, RL4): its `altars` (`ShelfAltar`, `core/base/shelf_altar.gd`) take the shop's spots in order, each selling one type of its lines, never one item twice: a carrier altar (2), a modifier altar (2: modifiers, triggers, multicasts), an element altar (2: an element rolled as the shop opens, leaning toward the party's, then other elements), a sigil altar (1: each of the eight sigils, 15), a general altar (2: the potions small healing (3), healing (6), vigor (9), large healing (11), max health (12), and a reward reroll (8), weight 1.5). A card's price is its complexity's (gameplay/rewards/altars.gd), so the card lines' `price` is unread |
 
 ## Allowed files
 

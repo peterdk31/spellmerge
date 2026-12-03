@@ -9,7 +9,8 @@ extends Control
 ##
 ## Display only: it reads no input (the HUD's panels send A as `item_take_requested`) and sends
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
-## shows it now. The shake runs on real time (`step`).
+## shows it now. The shake runs on real time (`step`). At an altar (docs/milestones/run-loop.md, RL4)
+## it may show a second row: the X glyph (`alternate`) and what X steps A to (`show_item`'s `alt`).
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -32,6 +33,8 @@ const NEEDS_KEY: String = "Needs a key"
 const NOTE: int = -2
 ## The button that takes it (A; F or Enter on the keyboard, never Space, which casts).
 const ACTION: StringName = &"take"
+## The button of its second row (an altar's next action).
+const ALT_ACTION: StringName = &"alternate"
 const FONT_SIZE: int = 8
 const PAD: float = 3.0
 const GAP: float = 3.0
@@ -53,6 +56,9 @@ const DIM: Color = Color(0.7, 0.72, 0.8)
 var _input: InputManagerScript = null
 var _spells: SpellsScript = null
 var _glyph: ActionGlyphScript = null
+var _alt_glyph: ActionGlyphScript = null
+## The second row's words (empty: no second row).
+var _alt: String = ""
 var _player: int = 0
 ## The item shown (-1: none) and its view (`ground_item_changed`'s).
 var _item: int = -1
@@ -78,6 +84,10 @@ func _init() -> void:
 	_glyph = ActionGlyphScript.new()
 	_glyph.name = "Glyph"
 	add_child(_glyph)
+	_alt_glyph = ActionGlyphScript.new()
+	_alt_glyph.name = "AltGlyph"
+	_alt_glyph.visible = false
+	add_child(_alt_glyph)
 
 
 ## Use this input manager (for the glyph) and Spells (the cards' icons); null: the autoloads.
@@ -85,18 +95,24 @@ func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 	_input = input
 	_spells = spells
 	_glyph.bind(input)
+	_alt_glyph.bind(input)
 
 
 ## Show `view` (the item `item`) for `player`; item -1 or an empty view hides it. `verb` is what A
 ## does (VERB, or BUY for a shop's item, whose view's `price` follows its name; empty: the name alone,
-## a shop's reroll sign's "Reroll shelf").
-func show_item(player: int, item: int, view: Dictionary, verb: String = VERB) -> void:
+## a shop's reroll sign's "Reroll shelf"). `alt`: the second row's words beside the X glyph (empty: none).
+func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, alt: String = "") -> void:
 	_player = player
 	_item = item if not view.is_empty() else -1
 	_view = view if _item >= 0 else {}
 	_shake_left = 0.0
 	_note = false
 	visible = _item >= 0
+	_alt = alt if visible else ""
+	if _alt_glyph != null:
+		_alt_glyph.visible = _alt != ""
+		if _alt != "":
+			_alt_glyph.show_action(player, ALT_ACTION)
 	if not visible:
 		return
 	if _glyph != null:
@@ -130,6 +146,9 @@ func show_note(player: int, words: String) -> void:
 	_shake_left = 0.0
 	_note = true
 	visible = true
+	_alt = ""
+	if _alt_glyph != null:
+		_alt_glyph.visible = false
 	if _glyph != null:
 		_glyph.visible = false
 	_title = words
@@ -158,13 +177,21 @@ func line() -> String:
 	return _line
 
 
+## The second row's words beside X ("Sell Spark +2"; empty: none) (for tests).
+func alt() -> String:
+	return _alt
+
+
 ## True while it shakes red after a refused take.
 func is_refused() -> bool:
 	return _shake_left > 0.0
 
 
-## The tooltip's numbers for `view`: a staff's slots, cooldown and mana; nothing for anything else.
+## The tooltip's line for `view`: its own `line` (an altar's title, an action's words), else a staff's
+## slots, cooldown and mana; nothing for anything else.
 static func tooltip_line(view: Dictionary) -> String:
+	if view.has("line"):
+		return String(view["line"])
 	if not view.has("slots"):
 		return ""
 	return "%d slots  %.2f s  %d mana" % [int(view["slots"]), float(view.get("cooldown", 0.0)), int(view.get("max_mana", 0.0))]
@@ -223,9 +250,15 @@ func _lay_out() -> void:
 	if not _icons.is_empty():
 		width = maxf(width, float(_icons.size()) * (ICON + ICON_GAP) - ICON_GAP)
 		height += GAP + ICON
+	if _alt != "":
+		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
+		width = maxf(width, alt_width + GAP + font.get_string_size(_alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+		height += GAP + float(ActionGlyphScript.GLYPH_HEIGHT)
 	size = Vector2(ceilf(width + PAD * 2.0), ceilf(height + PAD * 2.0))
 	if _glyph != null:
 		_glyph.position = Vector2(PAD, PAD)
+	if _alt_glyph != null:
+		_alt_glyph.position = Vector2(PAD, size.y - PAD - float(ActionGlyphScript.GLYPH_HEIGHT))
 
 
 func _draw() -> void:
@@ -249,3 +282,7 @@ func _draw() -> void:
 			if icon != null:
 				draw_texture_rect(icon, Rect2(Vector2(x, y), Vector2(ICON, ICON)), false)
 			x += ICON + ICON_GAP
+	if _alt != "":
+		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
+		var alt_y: float = size.y - PAD - 2.0
+		draw_string(font, Vector2(PAD + alt_width + GAP, alt_y), _alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)

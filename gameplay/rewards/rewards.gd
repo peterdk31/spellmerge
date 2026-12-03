@@ -45,9 +45,13 @@ extends Node
 ##   of `ItemKinds.RULES`): a card's copies, potions (a heal, more most health: drunk from the
 ##   inventory when the player likes, gameplay/player), coins. Its look is the item's own
 ##   (`ItemLooks`). A card upgrade waits for card levels.
-## - **A shop** (CB11, decision 19): as a shop room opens (`special_room_opened`, its shelf table and
-##   its spots), its shelf is rolled once (purpose SHOP_PURPOSE, keyed by its room): one item a spot,
-##   each a different line's, at its line's `price`. The item nearest a standing wizard's own feet,
+## - **A shop** (CB11, decision 19; its altars since RL4, docs/milestones/run-loop.md): as a shop room
+##   opens (`special_room_opened`, its shelf table and its spots), its spots are dealt to the table's
+##   altars and each altar's items rolled once, of its type (`Altars`, altars.gd: purpose `shop`, keyed
+##   by its room; a card priced by its complexity, anything else its line's `price`). At an altar a
+##   seat may also sell a card it holds (`card_sell_requested`: a fifth of its price, `card_sold`) or
+##   spend a reward reroll on the altar (`altar_reroll_requested`: stocked anew, `altar_rerolled`), each
+##   refused with a reason and nothing changed (`card_sell_refused`, `altar_reroll_refused`). The item nearest a standing wizard's own feet,
 ##   within SHELF_REACH, is in their reach (`shelf_near_changed`), and A buys it (the owner,
 ##   2026-11-19: `shelf_buy_requested`, a command at the tick's start, so the first seat to ask
 ##   takes it; nobody waits): the standing body the seat drives (its wizard, or a foe it possesses:
@@ -57,7 +61,7 @@ extends Node
 ##   over an item buys nothing. The shelf keeps what is left all run (`shelf_changed`).
 ##   Its reroll sign (the owner, 2026-11-19; one a shop, numbered with its items, so A at it is a
 ##   `shelf_buy_requested` too): for `sign_price` of its uses (3, 5, 8, ...) times the player's
-##   `price_scale`, every spot is stocked anew with items the shelf did not hold (`_reroll_shelf`).
+##   `price_scale`, every altar is stocked anew with items it did not hold (`_reroll_shelf`).
 ## - **A fountain** (CB11, decision 20): as a fountain room opens, its pool fills with POOL_HEALTH
 ##   times the highest `fountain_pool` of the players then, shared: every hurt standing wizard whose
 ##   own feet are in it draws DRAW_RATE health a second from it until they are whole or it runs dry
@@ -106,10 +110,8 @@ const SEATS: int = 4
 ## The registry folders of the reward tables (content/rewards) and of the relics (content/relics).
 const TABLES: StringName = &"rewards"
 const RELICS: StringName = &"relics"
-## A shop's shelf (CB11): the chance's purposes it is rolled under (keyed by its room), and how near a
-## wizard's feet must come to an item to buy it, in pixels.
-const SHOP_PURPOSE: StringName = &"shop"
-const SHOP_CARD_PURPOSE: StringName = &"shop_card"
+## A shop's altars (CB11; RL4, altars.gd): how near a wizard's feet must come to an item to buy it, or
+## to an altar's spot to sell a card or reroll the altar there, in pixels.
 const SHELF_REACH: float = 12.0
 ## A fountain (CB11): the healing its pool holds (times the highest `fountain_pool`), and how fast a
 ## wizard in it draws on it, health a second.
@@ -140,20 +142,20 @@ const REROLL_CARD_PURPOSE: StringName = &"reward_reroll_card"
 ## How near the feet of the body a seat drives must come to its own reward item to open it, in pixels
 ## (the owner's ask of 2026-11-19).
 const REWARD_REACH: float = 14.0
-## A shop's reroll sign (the owner's ask of 2026-11-19): the chance's purposes a reroll of its shelf
-## rolls under (keyed by its room, counted by the sign's uses; the FILL ones only when the table has
-## too few items the shelf did not hold), its price by its uses before (in coins, before a buyer's
-## `price_scale`: 3, 5, 8, then each the sum of the two before: `sign_price`), and its view's words.
-const SIGN_PURPOSE: StringName = &"shop_sign"
-const SIGN_CARD_PURPOSE: StringName = &"shop_sign_card"
-const SIGN_FILL_PURPOSE: StringName = &"shop_sign_fill"
-const SIGN_FILL_CARD_PURPOSE: StringName = &"shop_sign_fill_card"
-const SIGN_PRICES: PackedInt32Array = [3, 5, 8]
+## A shop's reroll sign's view's words (the owner's ask of 2026-11-19; its purposes and prices are
+## the altars', altars.gd).
 const SIGN_NAME: String = "Reroll shelf"
 const SIGN_TEXT: String = "New items on this shop's shelf. Costs more each time."
+## The view's kind of an altar spot standing empty (a seat there may still sell and reroll), and the
+## kinds of the further actions a near altar's view offers (`more`: a reward reroll, a sale).
+const ALTAR_KIND: StringName = &"altar"
+const MORE_REROLL: StringName = &"reroll"
+const MORE_SELL: StringName = &"sell"
+const ALTAR_REROLL_NAME: String = "Reroll altar"
+const ELEMENT_ALTAR: String = "%s altar"
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_taker_at", &"_takers"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_taker_at", &"_takers"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -167,6 +169,8 @@ var sim: Sim = null
 
 ## The fights' drops: each room's card budget and the loot rolls (loot.gd).
 var loot: Loot = Loot.new()
+## The shops' altars, their items, spots and reroll signs, and their rolls (altars.gd).
+var altars: Altars = Altars.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -183,28 +187,6 @@ var _due_tables: Array[StringName] = []
 var _due_types: PackedStringArray = PackedStringArray()
 ## And where each seat's reward item lies in it (SEATS a room, one after the other; Vector2.INF: none).
 var _due_spots: PackedVector2Array = PackedVector2Array()
-## The shops' shelves: each item's number, room, place, what it is (an item: kind, id, count) and
-## price (before a buyer's `price_scale`), by the same index, in the order stocked.
-var _item_numbers: PackedInt32Array = PackedInt32Array()
-var _item_rooms: PackedInt32Array = PackedInt32Array()
-var _item_at: PackedVector2Array = PackedVector2Array()
-var _item_kinds: Array[StringName] = []
-var _item_ids: Array[StringName] = []
-var _item_counts: PackedInt32Array = PackedInt32Array()
-var _item_prices: PackedInt32Array = PackedInt32Array()
-## The number the next shelf item (or reroll sign) gets.
-var _next_item: int = 0
-## The shops' reroll signs (the owner's ask of 2026-11-19; one a shop): each one's number (from the
-## shelf items' numbers), room, place, the shelf table it rerolls from and how many times it was used,
-## by the same index.
-var _sign_numbers: PackedInt32Array = PackedInt32Array()
-var _sign_rooms: PackedInt32Array = PackedInt32Array()
-var _sign_at: PackedVector2Array = PackedVector2Array()
-var _sign_tables: Array[StringName] = []
-var _sign_uses: PackedInt32Array = PackedInt32Array()
-## The shops' shelf spots (a reroll restocks every one): each spot's room and place, in order.
-var _spot_rooms: PackedInt32Array = PackedInt32Array()
-var _spot_at: PackedVector2Array = PackedVector2Array()
 ## The fountains: each one's room, pool, healing left and most, by the same index.
 var _pool_rooms: PackedInt32Array = PackedInt32Array()
 var _pool_areas: Array[Rect2] = []
@@ -214,8 +196,8 @@ var _pool_most: PackedFloat32Array = PackedFloat32Array()
 var _rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the reward rerolls it has spent this run (REROLL_PURPOSE's counter, `RewardRoll`).
 var _rerolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-## By seat: the shelf item (its number) in reach of its standing wizard, last said
-## (`shelf_near_changed`), -1 for none.
+## By seat: the shelf item, empty altar spot (its altar's number) or sign in reach of the standing body
+## it drives, last said (`shelf_near_changed`), -1 for none.
 var _shelf_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## By seat: its own reward item (its offer's number) in reach of the standing body it drives, last
 ## said (`reward_near_changed`), -1 for none.
@@ -240,6 +222,9 @@ var _said_items: Dictionary = {}
 ## The reward items (offer numbers) this machine's looks were last told lie there
 ## (`reward_item_changed`), as `_said_coins`.
 var _said_rewards: Dictionary = {}
+## By seat: what it might do at the altar in reach as last said (`_more_key`), so a change of what it
+## may sell or reroll there is said again. Not state: what was said here.
+var _said_more: Array[Array] = [[], [], [], []]
 ## Scratch: each seat's standing body's place this tick, a bit a seat with one (`_find_takers`).
 var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
@@ -272,6 +257,8 @@ func _ready() -> void:
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
 	events.listen(&"reward_reroll_requested", _on_reward_reroll_requested)
+	events.listen(&"card_sell_requested", _on_card_sell_requested)
+	events.listen(&"altar_reroll_requested", _on_altar_reroll_requested)
 
 
 ## A run's start: every offer, coin, shelf and pool goes (each said), and the area is a fresh one's.
@@ -342,6 +329,7 @@ func step(delta: float) -> void:
 	_look_at_shelves()
 	_look_at_rewards()
 	_draw_on_pools(delta)
+	altars.end_tick()
 
 
 # --- Asked ------------------------------------------------------------------------------
@@ -370,45 +358,58 @@ func spend(seat: int, amount: int) -> bool:
 
 
 ## The shelf items lying in shops: each one's view (`number`, `room`, `at`, `price` as the run's own
-## `price_scale` makes it, and `choice`, a choice's view), in the order stocked.
+## `price_scale` makes it, `altar` its altar's number and `choice`, a choice's view), in the order
+## stocked.
 func shelf() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for at in _item_numbers.size():
-		out.append({"number": _item_numbers[at], "room": _item_rooms[at], "at": _item_at[at], "price": _shown_price(at), "choice": _item_view(at)})
+	for at in altars.item_numbers.size():
+		out.append({"number": altars.item_numbers[at], "room": altars.item_rooms[at], "at": altars.item_at[at], "price": _shown_price(at), "altar": altars.item_altars[at], "choice": _item_view(at)})
+	return out
+
+
+## The shops' altars: each one's view (`number`, `room`, `title`, `element`: an element altar's, and
+## `spots`: its spots' places), in the order stocked.
+func altars_view() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for at in altars.altar_numbers.size():
+		var spots := PackedVector2Array()
+		for spot in altars.spot_at.size():
+			if altars.spot_altars[spot] == altars.altar_numbers[at]:
+				spots.append(altars.spot_at[spot])
+		out.append({"number": altars.altar_numbers[at], "room": altars.altar_rooms[at], "title": _altar_title(at), "element": altars.altar_elements[at], "spots": spots})
 	return out
 
 
 ## What seat `seat` pays for shelf item `item` (by number): its price times the player's
 ## `price_scale`, 1 at least; -1 for no such item.
 func price_for(seat: int, item: int) -> int:
-	var at: int = _item_numbers.find(item)
+	var at: int = altars.item_numbers.find(item)
 	if at < 0:
-		var board: int = _sign_numbers.find(item)
-		return _sign_price_of(board, stat_of(seat, &"price_scale")) if board >= 0 else -1
-	return _price_of(at, stat_of(seat, &"price_scale"))
+		var board: int = altars.sign_numbers.find(item)
+		return altars.sign_price_of(board, stat_of(seat, &"price_scale")) if board >= 0 else -1
+	return altars.price_of(at, stat_of(seat, &"price_scale"))
+
+
+## What seat `seat` gets for selling card `card` (its price at an altar to them, a fifth, 1 at least;
+## `Altars.sell_price`); -1 for no such card.
+func sell_price_for(seat: int, card: StringName) -> int:
+	var cards: RewardCards = _cards()
+	var at: int = cards.ids.find(card)
+	return Altars.sell_price(cards.complexities[at], stat_of(seat, &"price_scale")) if at >= 0 else -1
 
 
 ## The shops' reroll signs: each one's view (`number`, `room`, `at`, `uses` and `price` as the run's
 ## own `price_scale` makes it), in the order stocked.
 func signs() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for at in _sign_numbers.size():
-		out.append({"number": _sign_numbers[at], "room": _sign_rooms[at], "at": _sign_at[at], "uses": _sign_uses[at], "price": _sign_shown_price(at)})
+	for at in altars.sign_numbers.size():
+		out.append({"number": altars.sign_numbers[at], "room": altars.sign_rooms[at], "at": altars.sign_at[at], "uses": altars.sign_uses[at], "price": _sign_shown_price(at)})
 	return out
 
 
-## A reroll sign's price after `uses` rerolls of its shelf, before a buyer's `price_scale`: 3, 5, 8,
-## then each the sum of the two before.
+## A reroll sign's price after `uses` rerolls of its shelf, before a buyer's `price_scale` (`Altars`).
 static func sign_price(uses: int) -> int:
-	if uses < SIGN_PRICES.size():
-		return SIGN_PRICES[maxi(uses, 0)]
-	var before: int = SIGN_PRICES[SIGN_PRICES.size() - 2]
-	var last: int = SIGN_PRICES[SIGN_PRICES.size() - 1]
-	for _i in uses - SIGN_PRICES.size() + 1:
-		var next: int = before + last
-		before = last
-		last = next
-	return last
+	return Altars.sign_price(uses)
 
 
 ## The healing left in room `room`'s fountain (-1: no fountain there).
@@ -456,12 +457,12 @@ func rebuild_derived() -> void:
 	for at in _coin_numbers.size():
 		_say_coin(_coin_numbers[at], _coin_at[at], true)
 	for number: int in _said_items.keys():
-		if not _item_numbers.has(number) and not _sign_numbers.has(number):
+		if not altars.item_numbers.has(number) and not altars.sign_numbers.has(number):
 			_said_items.erase(number)
 			events.shelf_changed.emit(number, Vector2.ZERO, {}, 0, false)
-	for at in _item_numbers.size():
+	for at in altars.item_numbers.size():
 		_say_item(at, true)
-	for at in _sign_numbers.size():
+	for at in altars.sign_numbers.size():
 		_say_sign(at, true)
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
@@ -635,31 +636,117 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 	if player < 0 or player >= SEATS:
 		return
 	var body: Actor = _driven_of(player)
-	var board: int = _sign_numbers.find(item)
+	var board: int = altars.sign_numbers.find(item)
 	if board >= 0:
-		if body != null and not body.is_down() and body.local_place().distance_squared_to(_sign_at[board]) <= SHELF_REACH * SHELF_REACH:
+		if body != null and not body.is_down() and body.local_place().distance_squared_to(altars.sign_at[board]) <= SHELF_REACH * SHELF_REACH:
 			_reroll_shelf(player, board, body)
 		return
-	var at: int = _item_numbers.find(item)
-	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(_item_at[at]) > SHELF_REACH * SHELF_REACH:
+	var at: int = altars.item_numbers.find(item)
+	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
 		return
-	var price: int = _price_of(at, stat_of(player, &"price_scale"))
-	if _coins_in(body) < price or not _give_to(body, _item_kinds[at], _item_ids[at], _item_counts[at]):
+	var price: int = altars.price_of(at, stat_of(player, &"price_scale"))
+	if _coins_in(body) < price or not _give_to(body, altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at]):
 		if events != null:
 			events.shelf_refused.emit(player, item)
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
-	_took(player, _item_kinds[at])
-	_say_picked(body.id, _item_kinds[at], _item_ids[at], _item_at[at])
+	_took(player, altars.item_kinds[at])
+	_say_picked(body.id, altars.item_kinds[at], altars.item_ids[at], altars.item_at[at])
 	_say_item(at, false)
-	_remove_item(at)
+	altars.remove_item(at)
 	_look_at_shelves()
 
 
-## A special room opened (Flow's, CB11): a shop's shelf is stocked from `table` at `spots` with its
+## Seat `player` asked to sell one copy of card `card` at level `level` (a command; docs/milestones/
+## run-loop.md, RL4, the owner's answer 7): the standing body the seat drives, within an altar's reach,
+## holding the card (in its card bag, else in a slot of a staff of its own, which gives it back first),
+## loses that copy and gains `sell_price_for` coins in its own stack (`card_sold`); else
+## `card_sell_refused` with the reason (`Altars.REFUSED_*`), nothing changed. Level 1 only until card
+## levels (RL6a). A sold card is gone, never put on the shelf.
+func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
+	if player < 0 or player >= SEATS:
+		return
+	var body: Actor = _driven_of(player)
+	if body == null or body.is_down() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
+		_refuse_sale(player, Altars.REFUSED_REACH)
+		return
+	var price: int = sell_price_for(player, card)
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	if level != 1 or price < 0:
+		_refuse_sale(player, Altars.REFUSED_NO_CARD)
+		return
+	if body.inventory.count_of(bag, card) <= 0:
+		var slot: Vector2i = _staff_slot_of(body, card)
+		if slot.x < 0:
+			_refuse_sale(player, Altars.REFUSED_NO_CARD)
+			return
+		if not body.inventory.has_room(ItemStack.card(card)) or body.inventory.set_card(slot.x, slot.y, &"") != Inventory.Refusal.NONE:
+			_refuse_sale(player, Altars.REFUSED_NO_ROOM)
+			return
+	if not body.inventory.take(bag, card, 1):
+		_refuse_sale(player, Altars.REFUSED_NO_CARD)
+		return
+	body.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, price))
+	if events != null:
+		events.card_sold.emit(player, card, price)
+
+
+## Seat `player` asked to reroll altar `altar` (by number, or one of its items' numbers; a command, the
+## owner's answer N): the standing body the seat drives, within its reach, holding a reward reroll
+## (`RerollBase.REWARD`, its currency bag), spends one and the altar's items are rolled anew
+## (`Altars.reroll_altar`; `altar_rerolled`), the first seat in a tick; else `altar_reroll_refused`
+## with the reason, nothing spent.
+func _on_altar_reroll_requested(player: int, altar: int) -> void:
+	if player < 0 or player >= SEATS:
+		return
+	var at: int = altars.altar_of(altar)
+	var body: Actor = _driven_of(player)
+	if at < 0 or body == null or body.is_down() or body.inventory == null or not altars.reaches(at, body.local_place(), SHELF_REACH):
+		_refuse_altar_reroll(player, Altars.REFUSED_REACH)
+		return
+	var number: int = altars.altar_numbers[at]
+	if altars.rerolled_now(number):
+		_refuse_altar_reroll(player, Altars.REFUSED_TAKEN)
+		return
+	if body.inventory.count_of(COIN_BAG, RerollBase.REWARD) <= 0:
+		_refuse_altar_reroll(player, Altars.REFUSED_NO_REROLL)
+		return
+	var gone: Array[int] = _items_of_altar(number)
+	if not altars.reroll_altar(at, _table(altars.altar_tables[at]), _sim(), _cards(), _shop_lean()):
+		_refuse_altar_reroll(player, Altars.REFUSED_NOTHING)
+		return
+	body.inventory.take(COIN_BAG, RerollBase.REWARD, 1)
+	altars.mark_rerolled(number)
+	_say_restocked(gone)
+	if events != null:
+		events.altar_rerolled.emit(number)
+
+
+func _refuse_sale(player: int, reason: StringName) -> void:
+	if events != null:
+		events.card_sell_refused.emit(player, reason)
+
+
+func _refuse_altar_reroll(player: int, reason: StringName) -> void:
+	if events != null:
+		events.altar_reroll_refused.emit(player, reason)
+
+
+## The first slot of a staff of `body`'s own holding card `card`: (its staff's number, the slot), or
+## (-1, -1) for none.
+static func _staff_slot_of(body: Actor, card: StringName) -> Vector2i:
+	for number: int in body.inventory.numbers():
+		var cards: Array[StringName] = body.inventory.cards_of(number)
+		var slot: int = cards.find(card)
+		if slot >= 0:
+			return Vector2i(number, slot)
+	return Vector2i(-1, -1)
+
+
+## A special room opened (Flow's, CB11): a shop's altars are stocked from `table` at `spots` with its
 ## reroll sign at `board`, a fountain's pool filled at `area`. Once a room.
 func _on_special_room_opened(room: int, fill: StringName, table: StringName, area: Rect2, spots: PackedVector2Array, board: Vector2) -> void:
-	if fill == RoomKind.FILL_SHOP and not _sign_rooms.has(room) and not _item_rooms.has(room):
+	if fill == RoomKind.FILL_SHOP and not altars.has_shop(room):
 		_stock_shelf(room, table, spots, board)
 	elif fill == RoomKind.FILL_FOUNTAIN and not _pool_rooms.has(room):
 		var most: float = 0.0
@@ -980,127 +1067,91 @@ func _clear_coins() -> void:
 		_say_coin(numbers[i], at[i], false)
 
 
-## Room `room`'s shelf stocked from the table `table_id`: one item a spot of `spots`, rolled once,
-## and its reroll sign at `board`.
+## Room `room`'s shop stocked from the table `table_id`: its altars, one item a spot of `spots`, rolled
+## once (`Altars.stock`), and its reroll sign at `board`.
 func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, board: Vector2) -> void:
-	var table: RewardTable = registry.get_resource(TABLES, table_id) as RewardTable if registry != null else null
+	var table: RewardTable = _table(table_id)
 	if table == null:
 		push_warning("Rewards: no shelf table '%s' (content/rewards), so the shop stands empty." % table_id)
 		return
-	var stock := RewardOffer.new()
-	var lines: Array[RewardEntry] = []
-	RewardRoll.fill(stock, table, spots.size(), _sim(), room, 0, _cards(), SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines)
-	for at in spots.size():
-		_spot_rooms.append(room)
-		_spot_at.append(spots[at])
-	_put_on_shelf(room, stock, lines, spots)
-	_sign_numbers.append(_next_item)
-	_next_item += 1
-	_sign_rooms.append(room)
-	_sign_at.append(board)
-	_sign_tables.append(table_id)
-	_sign_uses.append(0)
-	_say_sign(_sign_numbers.size() - 1, true)
+	var items: int = altars.item_numbers.size()
+	altars.stock(room, table_id, table, spots, board, _sim(), _cards(), _shop_lean())
+	for at in range(items, altars.item_numbers.size()):
+		_say_item(at, true)
+	_say_sign(altars.sign_numbers.size() - 1, true)
 
 
-## The items of `stock` (each its line of `lines`, by the same index) put on room `room`'s shelf, one
-## a spot of `spots`, each said.
-func _put_on_shelf(room: int, stock: RewardOffer, lines: Array[RewardEntry], spots: PackedVector2Array) -> void:
-	for at in mini(stock.size(), spots.size()):
-		_item_numbers.append(_next_item)
-		_next_item += 1
-		_item_rooms.append(room)
-		_item_at.append(spots[at])
-		_item_kinds.append(stock.kinds[at])
-		_item_ids.append(stock.ids[at])
-		_item_counts.append(stock.counts[at])
-		_item_prices.append(lines[at].price)
-		_say_item(_item_numbers.size() - 1, true)
+## The shelf table `id` (content/rewards), or null.
+func _table(id: StringName) -> RewardTable:
+	return registry.get_resource(TABLES, id) as RewardTable if registry != null else null
 
 
-## Seat `player`'s body `body`, at reroll sign `board` (its index), asked to reroll its shop's shelf
-## (the owner's ask of 2026-11-19): with the sign's price (`sign_price` of its uses, times the
-## player's `price_scale`) in the body's own coins, the price comes off its coin stack, everything on
-## the shelf goes and every spot is stocked anew from the shop's table under SIGN_PURPOSE (keyed by
-## the room, counted by the sign's uses), with items the shelf did not hold while the table has them;
-## the sign's price rises. Else `shelf_refused`.
+## The build lean an altar's cards are picked by (`LootLean.weigh`, by the cards' index): what the party
+## holds now, at the depth of the fights begun so far, with its highest `loot_lean`.
+func _shop_lean() -> PackedFloat64Array:
+	return LootLean.weigh(_cards(), _party_cards(), loot.fights(), _party_stat(&"loot_lean"))
+
+
+## The numbers of altar `number`'s items, before a restock (each said gone after it, `_say_restocked`).
+func _items_of_altar(number: int) -> Array[int]:
+	var out: Array[int] = []
+	for at in altars.item_numbers.size():
+		if altars.item_altars[at] == number:
+			out.append(altars.item_numbers[at])
+	return out
+
+
+## After a restock of altars: each item of `gone` (numbers) no longer there said gone, each item now
+## there said lying, and the seats' items in reach found again.
+func _say_restocked(gone: Array[int]) -> void:
+	for number: int in gone:
+		if not altars.item_numbers.has(number):
+			_said_items.erase(number)
+			if events != null:
+				events.shelf_changed.emit(number, Vector2.ZERO, {}, 0, false)
+	for at in altars.item_numbers.size():
+		if not _said_items.has(altars.item_numbers[at]):
+			_say_item(at, true)
+	_look_at_shelves()
+
+
+## Seat `player`'s body `body`, at reroll sign `board` (its index), asked to reroll its shop's altars
+## (the owner's ask of 2026-11-19): with the sign's price (`Altars.sign_price` of its uses, times the
+## player's `price_scale`) in the body's own coins, the price comes off its coin stack and every altar
+## of the shop is stocked anew (`Altars.reroll_shelf`); the sign's price rises. Else `shelf_refused`.
 func _reroll_shelf(player: int, board: int, body: Actor) -> void:
-	var room: int = _sign_rooms[board]
-	var price: int = _sign_price_of(board, stat_of(player, &"price_scale"))
-	var table: RewardTable = registry.get_resource(TABLES, _sign_tables[board]) as RewardTable if registry != null else null
-	var spots := PackedVector2Array()
-	for at in _spot_rooms.size():
-		if _spot_rooms[at] == room:
-			spots.append(_spot_at[at])
-	var fresh := RewardOffer.new()
-	var lines: Array[RewardEntry] = []
-	if table != null and _coins_in(body) >= price:
-		# The roll keeps off what the shelf holds now, so a reroll brings new items.
-		var held := RewardOffer.new()
-		for at in _item_numbers.size():
-			if _item_rooms[at] == room:
-				held.add(_item_kinds[at], _item_ids[at], _item_counts[at])
-		var before: int = held.size()
-		RewardRoll.fill(held, table, spots.size(), _sim(), room, _sign_uses[board], _cards(), SIGN_PURPOSE, SIGN_CARD_PURPOSE, lines)
-		for at in range(before, held.size()):
-			fresh.add(held.kinds[at], held.ids[at], held.counts[at])
-		if fresh.size() < spots.size():
-			# Too few new ones in the table: the rest from all of it, apart from the new ones.
-			RewardRoll.fill(fresh, table, spots.size() - fresh.size(), _sim(), room, _sign_uses[board], _cards(), SIGN_FILL_PURPOSE, SIGN_FILL_CARD_PURPOSE, lines)
-	if fresh.size() == 0:
+	var room: int = altars.sign_rooms[board]
+	var price: int = altars.sign_price_of(board, stat_of(player, &"price_scale"))
+	var gone: Array[int] = []
+	for at in altars.item_numbers.size():
+		if altars.item_rooms[at] == room:
+			gone.append(altars.item_numbers[at])
+	if _coins_in(body) < price or not altars.reroll_shelf(board, _table(altars.sign_tables[board]), _sim(), _cards(), _shop_lean()):
 		if events != null:
-			events.shelf_refused.emit(player, _sign_numbers[board])
+			events.shelf_refused.emit(player, altars.sign_numbers[board])
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
-	_sign_uses[board] += 1
-	var at: int = 0
-	while at < _item_numbers.size():
-		if _item_rooms[at] == room:
-			_say_item(at, false)
-			_remove_item(at)
-		else:
-			at += 1
-	_put_on_shelf(room, fresh, lines, spots)
+	_say_restocked(gone)
 	_say_sign(board, true)
-	_look_at_shelves()
 	for seat in SEATS:
-		if _shelf_near[seat] == _sign_numbers[board]:
+		if _shelf_near[seat] == altars.sign_numbers[board]:
 			# Its price for them rose.
 			_say_shelf_near(seat)
 
 
-## Shelf item `at` gone from the lists.
-func _remove_item(at: int) -> void:
-	_item_numbers.remove_at(at)
-	_item_rooms.remove_at(at)
-	_item_at.remove_at(at)
-	_item_kinds.remove_at(at)
-	_item_ids.remove_at(at)
-	_item_counts.remove_at(at)
-	_item_prices.remove_at(at)
-
-
-## Each seat's shelf item (or reroll sign) in reach: the one nearest the own feet of the standing
-## body it drives within SHELF_REACH (the first stocked of two as near; an item before a sign), said
-## as it changes.
+## Each seat's shelf item, empty altar spot or reroll sign in reach: the one nearest the own feet of
+## the standing body it drives within SHELF_REACH (`Altars.nearest`), said as it changes, and said
+## again as what it may sell or reroll there changes.
 func _look_at_shelves() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
 		if body != null and not body.is_down():
-			var best: float = SHELF_REACH * SHELF_REACH
-			for at in _item_numbers.size():
-				var gap: float = body.local_place().distance_squared_to(_item_at[at])
-				if gap <= best and (near < 0 or gap < best):
-					best = gap
-					near = _item_numbers[at]
-			for at in _sign_numbers.size():
-				var gap: float = body.local_place().distance_squared_to(_sign_at[at])
-				if gap <= best and (near < 0 or gap < best):
-					best = gap
-					near = _sign_numbers[at]
+			near = altars.nearest(body.local_place(), SHELF_REACH)
 		if near != _shelf_near[seat]:
 			_shelf_near[seat] = near
+			_say_shelf_near(seat)
+		elif near >= 0 and altars.altar_of(near) >= 0 and _more_key(seat) != _said_more[seat]:
 			_say_shelf_near(seat)
 
 
@@ -1181,50 +1232,36 @@ func _draw_on_pools(delta: float) -> void:
 			_say_pool(at)
 
 
-## Shelf item `at`'s price for a player whose `price_scale` is `scale`: 1 at least.
-func _price_of(at: int, scale: float) -> int:
-	return maxi(roundi(float(_item_prices[at]) * scale), 1)
-
-
 ## Shelf item `at`'s price as shown: the run's own `price_scale` (a buyer's relics may change theirs).
 func _shown_price(at: int) -> int:
-	return _price_of(at, RunStats.value_of(&"price_scale", _run_changes))
-
-
-## Reroll sign `at`'s price for a player whose `price_scale` is `scale`: 1 at least.
-func _sign_price_of(at: int, scale: float) -> int:
-	return maxi(roundi(float(sign_price(_sign_uses[at])) * scale), 1)
+	return altars.price_of(at, RunStats.value_of(&"price_scale", _run_changes))
 
 
 ## Reroll sign `at`'s price as shown (the run's own `price_scale`).
 func _sign_shown_price(at: int) -> int:
-	return _sign_price_of(at, RunStats.value_of(&"price_scale", _run_changes))
+	return altars.sign_price_of(at, RunStats.value_of(&"price_scale", _run_changes))
+
+
+## Altar `at`'s (its index) words ("Carrier altar"; an element altar's its element's, "Fire altar";
+## empty for a table with no altars).
+func _altar_title(at: int) -> String:
+	var element: StringName = altars.altar_elements[at]
+	if element != &"":
+		return ELEMENT_ALTAR % String(ItemLooks.of(ItemKinds.CARD, element, registry, spells)["name"])
+	return altars.title_of(at, _table(altars.altar_tables[at]))
 
 
 ## Every shelf, reroll sign and pool gone (each said gone).
 func _clear_rooms() -> void:
-	for at in _item_numbers.size():
+	for at in altars.item_numbers.size():
 		_say_item(at, false)
-	for at in _sign_numbers.size():
+	for at in altars.sign_numbers.size():
 		_say_sign(at, false)
+	altars.clear()
 	for seat in SEATS:
 		if _shelf_near[seat] >= 0:
 			_shelf_near[seat] = -1
 			_say_shelf_near(seat)
-	_item_numbers.clear()
-	_item_rooms.clear()
-	_item_at.clear()
-	_item_kinds.clear()
-	_item_ids.clear()
-	_item_counts.clear()
-	_item_prices.clear()
-	_sign_numbers.clear()
-	_sign_rooms.clear()
-	_sign_at.clear()
-	_sign_tables.clear()
-	_sign_uses.clear()
-	_spot_rooms.clear()
-	_spot_at.clear()
 	if not _pool_rooms.is_empty() and events != null:
 		events.fountain_changed.emit(-1, Rect2(), 0.0, 0.0)
 	_pool_rooms.clear()
@@ -1253,7 +1290,7 @@ func _choice_view(offer: RewardOffer, choice: int) -> Dictionary:
 
 ## The plain view of shelf item `at` (as a choice's).
 func _item_view(at: int) -> Dictionary:
-	return _view_of(_item_kinds[at], _item_ids[at], _item_counts[at])
+	return _view_of(altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at])
 
 
 ## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, the item's
@@ -1273,13 +1310,13 @@ func _say_waiting(seat: int) -> void:
 
 
 func _say_item(at: int, lying: bool) -> void:
-	var number: int = _item_numbers[at]
+	var number: int = altars.item_numbers[at]
 	if lying:
 		_said_items[number] = true
 	else:
 		_said_items.erase(number)
 	if events != null:
-		events.shelf_changed.emit(number, _item_at[at], _item_view(at) if lying else {}, _shown_price(at), lying)
+		events.shelf_changed.emit(number, altars.item_at[at], _item_view(at) if lying else {}, _shown_price(at), lying)
 
 
 func _say_stats(seat: int) -> void:
@@ -1287,22 +1324,94 @@ func _say_stats(seat: int) -> void:
 		events.run_stats_told.emit(seat, RunStats.all_of(_run_changes, _relics_of(seat)))
 
 
+## Say seat `seat`'s shelf thing in reach (`shelf_near_changed`): a sign's view and its price for the
+## seat; an item's view and its price for the seat; at an altar (an item of one, or a spot of it
+## standing empty: kind ALTAR_KIND) also the altar's `altar` number and `altar_title`, and `more`, what
+## else the seat may do there (`_more_of`: a reward reroll of the altar, a sale of each card it holds).
 func _say_shelf_near(seat: int) -> void:
+	_said_more[seat] = []
 	if events == null:
 		return
-	var at: int = _item_numbers.find(_shelf_near[seat])
-	var board: int = _sign_numbers.find(_shelf_near[seat])
+	var near: int = _shelf_near[seat]
+	var at: int = altars.item_numbers.find(near)
+	var board: int = altars.sign_numbers.find(near)
 	if board >= 0:
 		var shown: Dictionary = _sign_view()
-		shown["price"] = _sign_price_of(board, stat_of(seat, &"price_scale"))
-		events.shelf_near_changed.emit(seat, _shelf_near[seat], _sign_at[board], shown)
+		shown["price"] = altars.sign_price_of(board, stat_of(seat, &"price_scale"))
+		events.shelf_near_changed.emit(seat, near, altars.sign_at[board], shown)
 		return
-	if at < 0:
+	var altar: int = altars.altar_of(near)
+	if near < 0 or altar < 0:
 		events.shelf_near_changed.emit(seat, -1, Vector2.ZERO, {})
 		return
-	var view: Dictionary = _item_view(at)
-	view["price"] = _price_of(at, stat_of(seat, &"price_scale"))
-	events.shelf_near_changed.emit(seat, _shelf_near[seat], _item_at[at], view)
+	var view: Dictionary = {}
+	var place: Vector2 = Vector2.ZERO
+	if at >= 0:
+		view = _item_view(at)
+		view["price"] = altars.price_of(at, stat_of(seat, &"price_scale"))
+		place = altars.item_at[at]
+	else:
+		view = {"kind": ALTAR_KIND, "id": &"", "count": 1, "name": _altar_title(altar), "icon": null, "description": ""}
+		place = _spot_near(altar, seat)
+	view["altar"] = altars.altar_numbers[altar]
+	view["altar_title"] = _altar_title(altar)
+	_said_more[seat] = _more_key(seat)
+	view["more"] = _more_of(seat)
+	events.shelf_near_changed.emit(seat, near, place, view)
+
+
+## The spot of altar `at` (its index) nearest the body seat `seat` drives.
+func _spot_near(at: int, seat: int) -> Vector2:
+	var body: Actor = _driven_of(seat)
+	var found: Vector2 = Vector2.ZERO
+	var best: float = INF
+	for spot in altars.spot_at.size():
+		if altars.spot_altars[spot] != altars.altar_numbers[at]:
+			continue
+		var gap: float = body.local_place().distance_squared_to(altars.spot_at[spot]) if body != null else 0.0
+		if gap < best:
+			best = gap
+			found = altars.spot_at[spot]
+	return found
+
+
+## What seat `seat`'s driven body may do at an altar besides buying, in order: a reward reroll of the
+## altar while it holds any (`what` MORE_REROLL, `count` held), then a sale of each card it holds (bag
+## first, then its staffs' slots; `what` MORE_SELL, `id`, `name`, `icon`, `coins`).
+func _more_of(seat: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var key: Array = _more_key(seat)
+	for at in range(0, key.size(), 3):
+		if key[at] == MORE_REROLL:
+			out.append({"what": MORE_REROLL, "name": ALTAR_REROLL_NAME, "count": int(key[at + 2])})
+		else:
+			var look: Dictionary = ItemLooks.of(ItemKinds.CARD, key[at + 1], registry, spells)
+			out.append({"what": MORE_SELL, "id": key[at + 1], "name": look["name"], "icon": look["icon"], "coins": int(key[at + 2])})
+	return out
+
+
+## `_more_of`'s actions as a flat row (what, id, a number; three a action), cheap to compare each tick.
+func _more_key(seat: int) -> Array:
+	var out: Array = []
+	var body: Actor = _driven_of(seat)
+	if body == null or body.inventory == null:
+		return out
+	var rerolls: int = body.inventory.count_of(COIN_BAG, RerollBase.REWARD)
+	if rerolls > 0:
+		out.append_array([MORE_REROLL, &"", rerolls])
+	var seen: Array[StringName] = []
+	for stack: ItemStack in body.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
+		if not seen.has(stack.id):
+			seen.append(stack.id)
+	for number: int in body.inventory.numbers():
+		for id: StringName in body.inventory.cards_of(number):
+			if id != &"" and not seen.has(id):
+				seen.append(id)
+	for id: StringName in seen:
+		var coins: int = sell_price_for(seat, id)
+		if coins > 0:
+			out.append_array([MORE_SELL, id, coins])
+	return out
 
 
 ## A reroll sign's view, as a shelf item's choice (its `kind` SHELF_SIGN, no icon: the view draws a sign).
@@ -1311,13 +1420,13 @@ static func _sign_view() -> Dictionary:
 
 
 func _say_sign(at: int, lying: bool) -> void:
-	var number: int = _sign_numbers[at]
+	var number: int = altars.sign_numbers[at]
 	if lying:
 		_said_items[number] = true
 	else:
 		_said_items.erase(number)
 	if events != null:
-		events.shelf_changed.emit(number, _sign_at[at], _sign_view() if lying else {}, _sign_shown_price(at), lying)
+		events.shelf_changed.emit(number, altars.sign_at[at], _sign_view() if lying else {}, _sign_shown_price(at), lying)
 
 
 ## Say `offer` lying or gone; gone `quietly` (lost with its world, not picked: its look goes with

@@ -30,6 +30,11 @@ var blast: float = 0.0
 ## True when a blast of it goes off where it was cast, on its caster, wherever its target is: a
 ## carrier that goes out all round its cast point (`CarrierTraits.WAVE`, a Pulse's ring) blasts at its centre.
 var blast_on_caster: bool = false
+## The ward elements (`RelicBase.ward_bits`: fire, frost, lightning) of its hits that can come back
+## onto its own caster (run loop RL7b): a blast on its caster (`blast_on_caster`), a carrier that
+## returns, one that circles it (orbit), a nova round it. The builder's warning signs and the loot's
+## `ward_lean` read it. 0 for none.
+var caster_wards: int = 0
 ## True when it hits round a point or round its caster rather than along a line (a nova, a ring,
 ## an orbit, a fall from the sky, a rune).
 var area: bool = false
@@ -130,6 +135,16 @@ func _read_group(group: CompiledGroup) -> void:
 		close_reach = reach
 
 
+## `spell`'s hits can strike its caster: their ward elements join `caster_wards` (a heal's none).
+func _ward_caster(spell: CompiledSpell) -> void:
+	var hit: HitProfile = spell.hit
+	if hit == null or hit.heal > 0:
+		return
+	caster_wards |= RelicBase.bit_of(hit.element_id)
+	for id: StringName in hit.element_ids:
+		caster_wards |= RelicBase.bit_of(id)
+
+
 func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 	var shield: bool = spell.behaviour(ModifierBase.Behaviour.SHIELD) > 0.0 or spell.behaviour(ModifierBase.Behaviour.DEFLECT) > 0.0
 	var carrier: Carrier = Carriers.of(spell.carrier)
@@ -162,6 +177,9 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		var blast_of: float = spell.behaviour(ModifierBase.Behaviour.BLAST)
 		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell_reach > 0.0 and spell_reach < blast_of)):
 			blast_on_caster = true
+			_ward_caster(spell)
+	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0:
+		_ward_caster(spell)
 	if spell.homing_range > 0.0:
 		homing = true
 	if spell.has_trait(CarrierTraits.MOVEMENT):

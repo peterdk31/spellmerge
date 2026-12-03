@@ -988,8 +988,8 @@ func _on_command(...args: Array) -> void:
 
 ## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
 ## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
-## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED) and the HUD
-## (the corner panel's ward icons).
+## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED). (The HUD's
+## ward icons read the seat's relics bag, `bag_changed`, as the rest of its panel does.)
 signal relics_changed(actor: int, wards: int)
 ## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
 ## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.

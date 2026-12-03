@@ -514,6 +514,22 @@ func next_cast_sense(actor: int, staff: int, mana: float = INF) -> CastSense:
 	return cast.sense if cast != null else null
 
 
+## The ward elements of every cast of caster `actor`'s staffs whose hits can strike it (run loop RL7b,
+## `CastSense.caster_wards`, OR'd over its installed staffs; 0 for none or no caster).
+func caster_wards(actor: int) -> int:
+	var bits: int = 0
+	for staff in SpellLimits.STAFFS:
+		if not _in_range(actor, staff):
+			return bits
+		var compiled: CompiledStaff = _installed[actor * SpellLimits.STAFFS + staff]
+		if compiled == null:
+			continue
+		for cast: CompiledCast in compiled.casts:
+			if cast.sense != null:
+				bits |= cast.sense.caster_wards
+	return bits
+
+
 ## The hit radius of the next cast's first carrier (0 for none), for the width of a telegraph.
 func next_cast_radius(actor: int, staff: int, mana: float = INF) -> float:
 	var first: CompiledSpell = _next_carrier(actor, staff, mana)

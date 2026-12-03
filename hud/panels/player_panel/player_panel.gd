@@ -16,7 +16,8 @@ extends PanelContainer
 ## with the seat's coins and its unspent rewards, connected biomes CB10; hidden while both are 0),
 ## `set_keys` (the shown body's keys before the coins, on the same row: `key_count.gd`, Smooth; hidden
 ## while there are none), `set_rerolls` (its reward rerolls after the keys, a `key_count.gd` of its
-## own picture, the same way; the owner, 2026-11-19),
+## own picture, the same way; the owner, 2026-11-19), `set_wards` (the wards it holds after them, a
+## small shield an element: `ward_icons.gd`, run loop RL7b),
 ## `set_staff_plan`, `set_staff_mana`,
 ## `set_staff_timing` and the dev switch `set_reload_style` are called by `hud/panels/panels.gd`,
 ## which hears the events and reads the staffs' timing from `Spells`. The panel takes no input and listens to nothing itself, so it is
@@ -48,6 +49,7 @@ extends PanelContainer
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
 const KeyCountScript := preload("res://hud/widgets/key_count.gd")
+const WardIconsScript := preload("res://hud/widgets/ward_icons.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
 const CachedViewScript := preload("res://hud/widgets/cached_view.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -90,6 +92,8 @@ var _purse: Label = null
 var _purse_row: HBoxContainer = null
 var _keys: KeyCountScript = null
 var _reward_rerolls: KeyCountScript = null
+## The wards the shown body holds, after the rerolls (`set_wards`, run loop RL7b).
+var _wards: WardIconsScript = null
 var _coins: int = 0
 var _unspent: int = 0
 ## The staff rows and the quick-use cross beside them (`set_quick`).
@@ -138,6 +142,10 @@ func _ready() -> void:
 	_keys.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_purse_row.add_child(_keys)
 	_reward_rerolls = _count_of("RewardRerolls", KeyCountScript.REWARD_REROLL, &"void")
+	_wards = WardIconsScript.new()
+	_wards.name = "Wards"
+	_wards.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_purse_row.add_child(_wards)
 	_purse_row.add_child(_purse)
 	_staffs.get_parent().add_child(_purse_row)
 	_staffs.get_parent().move_child(_purse_row, _staffs.get_index())
@@ -293,6 +301,18 @@ func set_keys(count: int, at_once: bool) -> void:
 ## the keys are; `at_once`: drawn as they stand).
 func set_rerolls(reward: int, at_once: bool) -> void:
 	_reward_rerolls.set_count(reward, at_once)
+
+
+## Show the wards the seat's shown body holds (`RelicBase.ward_bits`), after its rerolls, each a
+## small shield in its element's colour sliding in and out by whole pixels (`ward_icons.gd`; `at_once`:
+## drawn as they stand).
+func set_wards(bits: int, at_once: bool) -> void:
+	_wards.set_wards(bits, at_once)
+
+
+## The ward icons it shows (its widget, for tests and screenshots).
+func ward_icons() -> WardIconsScript:
+	return _wards
 
 
 ## The reward reroll count it shows (its widget, for tests).

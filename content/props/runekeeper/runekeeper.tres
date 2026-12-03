@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=48 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=50 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper_states.tres" id="2"]
@@ -16,6 +16,8 @@
 [ext_resource type="Texture2D" path="res://content/props/runekeeper/roused@2x.png" id="14"]
 [ext_resource type="Texture2D" path="res://content/props/runekeeper/pulse_3@2x.png" id="15"]
 [ext_resource type="Texture2D" path="res://content/props/runekeeper/awake@2x.png" id="16"]
+[ext_resource type="Resource" path="res://content/story/runekeeper.tres" id="17"]
+[ext_resource type="Texture2D" path="res://content/props/runekeeper/talk@2x.png" id="18"]
 
 [sub_resource type="Resource" id="staff_1"]
 script = ExtResource("3")
@@ -267,6 +269,12 @@ frames = 12
 fps = 5.0
 motes = Array[ExtResource("9")]([SubResource("awake_0_motes_0")])
 
+[sub_resource type="Resource" id="awake_talk"]
+script = ExtResource("6")
+texture = ExtResource("18")
+frames = 8
+fps = 8.0
+
 [sub_resource type="Resource" id="awake_look"]
 script = ExtResource("7")
 state_id = &"awake"
@@ -276,6 +284,8 @@ light_at = Vector2(3.5, -45)
 light_strength = 0.7
 light_flicker = 0.15
 light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+talk = SubResource("awake_talk")
+talk_cue = &"guide_talk"
 
 [resource]
 script = ExtResource("8")
@@ -285,6 +295,7 @@ scene = ExtResource("1")
 max_health = 10.0
 invincible = true
 role = &"guide"
+lines = ExtResource("17")
 size = Vector2(14, 40)
 offset = Vector2(0, -20)
 footprint_size = Vector2(12, 6)

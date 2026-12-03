@@ -104,6 +104,12 @@ extends CanvasLayer
 ##   shows the keys in that same currency bag (keys are each body's own, the owner's of 2026-11-19:
 ##   a possessed foe's while possessing; `PlayerPanel.set_keys`, `hud/widgets/key_count.gd`, Smooth:
 ##   a change of body plays from the count shown to the new body's).
+## - The speech box (`speech_box.gd`, node Root/SpeechBox, made here; hub awakening HA-N): what the
+##   hub's guide (the Runekeeper) says to each seat in its reach, a box a seat over it, edged in the
+##   seat's colour. A seat's `accept` is its box's last of all: only when nothing above wants A (the lit
+##   stone, an item, a shop's item, a reward, the merge stone, the Armory's stands, the altar, an offer
+##   lying nowhere) and its box is open or it stands beside the awake guide (`SpeechBox.wants_accept`).
+##   It pauses nothing and is off while the game is automated (`CommandLine.automated()`).
 ## - The item hints (`item_hints.gd`, node Root/ItemHints, made here; items I6): over the item in
 ##   reach of each player's driven body (`item_near_changed`), its name and the A glyph, a staff's
 ##   numbers and cards under it, shaking red when a take is refused (`item_refused`). `take` (A; F or
@@ -147,6 +153,7 @@ const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const StoneLineScript := preload("res://hud/widgets/stone_line.gd")
 const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
+const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
@@ -254,6 +261,7 @@ var _stone_line: StoneLineScript = null
 ## Every player's hint over the item in reach (items I6), and by player whether a menu hides it
 ## (filled each frame in place).
 var _item_hints: ItemHintsScript = null
+var _speech: SpeechBoxScript = null
 ## The pick on each seat's open Y map: a room to teleport to (the owner, 2026-11-19; `map_picker.gd`).
 var _map_picker: MapPickerScript = MapPickerScript.new()
 ## Each seat's quick-use slots on its corner panel (the owner, 2026-11-20; `quick_slots.gd`).
@@ -439,6 +447,13 @@ func _ready() -> void:
 	root_control.move_child(_item_hints, 1)
 	_item_hints.registry = get_node_or_null(^"/root/Registry")
 	_item_hints.bind(events, input, spells)
+	# The speech box: in the world's picture with the hints, over them.
+	_speech = SpeechBoxScript.new()
+	_speech.name = "SpeechBox"
+	root_control.add_child(_speech)
+	root_control.move_child(_speech, _item_hints.get_index() + 1)
+	_speech.enabled = not CommandLine.automated()
+	_speech.bind(events, input)
 	_map_picker.bind(events)
 	# The map's legend: over the map (Feel's layer, under this one), under the panels and menus.
 	_map_legend = MapLegendScript.new()
@@ -539,6 +554,7 @@ func step_hints(delta: float) -> void:
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
 	for player in PLAYER_COUNT:
 		if _map_picker.picking(player):
@@ -554,6 +570,11 @@ func get_map_picker() -> MapPickerScript:
 ## The open Y map's legend (for tests and screenshots).
 func get_map_legend() -> MapLegendScript:
 	return _map_legend
+
+
+## The speech box (for tests and screenshots).
+func get_speech_box() -> SpeechBoxScript:
+	return _speech
 
 
 ## The item hints (for tests and screenshots).
@@ -644,6 +665,9 @@ func poll() -> void:
 				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():
 					# An offer lying nowhere (rolled while away): A anywhere opens it.
 					_open_reward(player)
+				elif start_now and _speech.wants_accept(player):
+					# Last of all: the guide's speech box (its next line, or beside it the intro again).
+					_speech.press(player)
 			if alternate_now and not map_held and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
 				_item_hints.cycle(player)
 			if paused_now:

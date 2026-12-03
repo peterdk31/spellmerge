@@ -62,6 +62,15 @@
 			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
 			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Stirred, two frames that loop: its rune lit Fire's light and Spark, its eyes half open, two runes at its foot lit Ice. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/talk@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA-N, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Talking, eight frames that loop, played in place of its awake look while it speaks: its rune glowing and its shaft's runes lit Ice as awake, its eyes open; its rune brightens from Spark to Bone and dims again while its brows work up and down a pixel at a time, as if mumbling. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
 		}
 	]
 }

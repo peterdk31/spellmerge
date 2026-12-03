@@ -29,6 +29,10 @@ extends Resource
 ## `guide` (ROLE_GUIDE): the hub's Runekeeper, whose pulses wake the island and who talks
 ## (docs/milestones/hub-awakening.md).
 @export var role: StringName = &""
+## What it says, for a prop of the role `guide` (hub awakening HA-N: a `GuideLines` file of its own
+## under `content/story/`, checked by the story validator, `StoryValidator.check_guide`); null for a
+## prop that never talks. Words only: the HUD's speech box shows them, nothing in the game reads them.
+@export var lines: GuideLines = null
 ## Where standing on it counts (props W8c), a box `area_size` across round `area_offset` from its
 ## feet, apart from the ground that blocks (`footprint_*`): the stone's slab is stood on. It is also
 ## where a body walking into it touches it (a `touched` trigger, boss plan OB5: a dust heap), so a

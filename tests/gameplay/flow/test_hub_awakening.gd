@@ -177,3 +177,180 @@ func test_a_landing_after_a_run_starts_at_level_0_again() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
 	check_equal([_state(_prop(&"runekeeper")), _state(_prop(&"rune_circle")), _state(_prop(&"fire_pit"))],
 		[&"smoulder", HubRules.ASLEEP, &"unlit"], "a new landing, all asleep again")
+
+
+# --- What the guide tells the view (hub awakening HA-N, "The Runekeeper": its speech) -----------
+
+
+## Every `guide_near_changed`, `awakening_pulsed` and `awakening_level` heard, in order, as
+## [name, value...].
+var told: Array[Array] = []
+
+
+func _hear_guide() -> void:
+	told.clear()
+	events.guide_near_changed.connect(_on_near)
+	events.awakening_pulsed.connect(_on_pulsed)
+	events.awakening_level.connect(_on_level)
+
+
+func _unhear_guide() -> void:
+	events.guide_near_changed.disconnect(_on_near)
+	events.awakening_pulsed.disconnect(_on_pulsed)
+	events.awakening_level.disconnect(_on_level)
+
+
+func _on_near(seats: int) -> void:
+	told.append([&"near", seats])
+
+
+func _on_pulsed(level: int, origin: Vector2) -> void:
+	told.append([&"pulsed", level, origin])
+
+
+func _on_level(level: int) -> void:
+	told.append([&"level", level])
+
+
+func _told(kind: StringName) -> Array[Array]:
+	var found: Array[Array] = []
+	for row: Array in told:
+		if row[0] == kind:
+			found.append(row)
+	return found
+
+
+## Seat `seat`'s wizard `away` from the Runekeeper's feet, or beside it (within its reach).
+func _stand(seat: int, keeper: Actor, near: bool) -> void:
+	var offset: Vector2 = Vector2(-24.0 + 16.0 * seat, 24.0) if near else Vector2(0.0, 200.0 + 20.0 * seat)
+	Actor.set_place_of(flow.get_wizard(seat) as Node2D, Actor.place_of(keeper) + offset)
+
+
+func test_the_guide_is_placed_with_its_lines() -> void:
+	var placed: Array = []
+	var hear := func(guide: int, at: Vector2, lines: GuideLines) -> void: placed.append([guide, at, lines])
+	events.guide_placed.connect(hear)
+	_start()
+	_tick()
+	var keeper: Actor = _prop(&"runekeeper")
+	check(not placed.is_empty(), "told")
+	if not placed.is_empty() and keeper != null:
+		check_equal(placed.back()[0], keeper.id, "the Runekeeper is the guide")
+		check_equal(placed.back()[2], KEEPER.lines, "with its lines")
+		var at: Vector2 = placed.back()[1]
+		check(at.y < Actor.place_of(keeper).y and absf(at.x - Actor.place_of(keeper).x) < 1.0, "its box sits over its head (%s)" % at)
+	flow.stop_run()
+	check_equal(placed.back()[0], ActorsScript.NONE, "the hub left: no guide")
+	events.guide_placed.disconnect(hear)
+
+
+func test_seats_near_the_guide_are_told_as_they_come_and_go() -> void:
+	for seat in 4:
+		input.add_virtual_device(seat)
+	_hear_guide()
+	events.emit_signal("hub_requested", 0)
+	var keeper: Actor = _prop(&"runekeeper")
+	for seat in 4:
+		check(flow.get_wizard(seat) != null, "seat %d's wizard in the hub" % seat)
+	for seat in 4:
+		_stand(seat, keeper, false)
+	_tick()
+	check_equal(_told(&"near").back(), [&"near", 0], "nobody near")
+	var want: int = 0
+	for seat in 4:
+		_stand(seat, keeper, true)
+		_tick()
+		want |= 1 << seat
+		check_equal(_told(&"near").back(), [&"near", want], "seat %d comes near" % seat)
+	for seat in 4:
+		_stand(seat, keeper, false)
+		_tick()
+		want &= ~(1 << seat)
+		check_equal(_told(&"near").back(), [&"near", want], "seat %d walks off" % seat)
+	var count: int = _told(&"near").size()
+	_tick(5)
+	check_equal(_told(&"near").size(), count, "told only as it changes")
+	_unhear_guide()
+
+
+func test_the_awakening_is_told_pulse_by_pulse() -> void:
+	_hear_guide()
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	_tick()
+	check_equal(_told(&"level"), [[&"level", 0]] as Array[Array], "level 0 as the hub starts")
+	var origin: Vector2 = Actor.place_of(keeper)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_2)
+	_bolt(keeper)
+	_tick(RING_3_TICKS)
+	check_equal(_told(&"pulsed"), [[&"pulsed", 1, origin], [&"pulsed", 2, origin], [&"pulsed", 3, origin]] as Array[Array], "each pulse once, from the Runekeeper")
+	check_equal(_told(&"level").size(), 1, "and no level but the start's")
+	_unhear_guide()
+
+
+func test_what_was_told_is_told_again_after_a_restore() -> void:
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	_stand(0, keeper, true)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_hear_guide()
+	# A snapshot puts the state back under a game that told something else (as test_flow_hub.gd's
+	# stone): what was told is only drawn, so it is told again; a level reached is no pulse.
+	flow.hub.set(&"_near_sent", 0)
+	flow.hub.set(&"_level_sent", 0)
+	_tick()
+	check_equal(told, [[&"near", 1], [&"level", 1]] as Array[Array], "the seat near and the level, no ring")
+	# A machine that never told anything (one joining) is told the same.
+	told.clear()
+	flow.hub.set(&"_near_sent", -1)
+	flow.hub.set(&"_level_sent", -1)
+	_tick()
+	check_equal(told, [[&"near", 1], [&"level", 1]] as Array[Array], "told from nothing")
+	_unhear_guide()
+
+
+## The Runekeeper's look (`PropLook`).
+func _look_of(keeper: Actor) -> PropLook:
+	for child: Node in keeper.get_children():
+		if child is PropLook:
+			return child as PropLook
+	return null
+
+
+func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_2)
+	_bolt(keeper)
+	_tick(RING_3_TICKS)
+	check_equal(_state(keeper), &"awake", "awake")
+	var look: PropLook = _look_of(keeper)
+	var body := keeper.get_node(^"Sprite") as Sprite2D
+	var awake: PropStateLook = KEEPER.look_of(&"awake")
+	check(look != null and body.texture == awake.layers[0].texture, "its awake frames")
+	var cues: Array[StringName] = []
+	var hear := func(_actor: int, cue: StringName, _at: Vector2, _dir: Vector2, _size: float, _colour: Color, _flags: int) -> void: cues.append(cue)
+	events.cue_shown.connect(hear)
+	var before: int = SimHash.whole(SimHash.areas(tick.state_areas()))
+	events.speech_changed.emit(1, keeper.id, "Mm? ...Again.")
+	check_equal(body.texture, awake.talk.texture, "a box open on it: it talks")
+	check_equal(cues, [awake.talk_cue] as Array[StringName], "and mumbles the line")
+	var frames: Array[int] = []
+	for i in 12:
+		look.call(&"_process", 1.0 / 30.0)
+		frames.append(body.frame)
+	check(frames.max() > frames.min(), "its talking frames play: %s" % [frames])
+	events.speech_changed.emit(2, keeper.id, "Oh. Another one.")
+	events.speech_changed.emit(1, keeper.id, "")
+	check_equal(body.texture, awake.talk.texture, "another seat's box still open: it still talks")
+	events.speech_changed.emit(2, ActorsScript.NONE, "")
+	check_equal(body.texture, awake.layers[0].texture, "every box shut: its awake frames again")
+	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), before, "talking changed nothing in the game's hash")
+	events.cue_shown.disconnect(hear)

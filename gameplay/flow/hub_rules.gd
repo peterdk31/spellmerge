@@ -8,12 +8,18 @@ extends RefCounted
 ## LIT, UNLIT, the states a `run_start` prop has; one ASLEEP, the great rune circle before the hub
 ## is woken, is asked only for LIT: hub awakening HA3). It tells the party where it is (`hub_changed`),
 ## the HUD who stands on the altar (`altar_changed`), the view where the altar is (`altar_placed`)
-## and the stone's count (`start_stone_changed`). (The lectern of run generation RG7 and its start
-## depth went with the row map, connected biomes CB8: a biome's run starts in its start room.)
+## and the stone's count (`start_stone_changed`). The guide (ROLE_GUIDE, the Runekeeper: hub awakening
+## HA-N) is read the same way: where it stands and what it says (`guide_placed`), which seats' wizards
+## stand in its talking reach (`guide_near_changed`), and its pulses as it enters each
+## (`awakening_pulsed`), or the level it is at when no pulse was just told (`awakening_level`: 0 as the
+## hub starts, a restore). All of that is for the view: talking changes nothing in the game. (The
+## lectern of run generation RG7 and its start depth went with the row map, connected biomes CB8: a
+## biome's run starts in its start room.)
 ## Flow's state (it holds one), counted by Flow each tick and as a wizard joins or leaves.
 
 const EventsScript := preload("res://core/events/events.gd")
 const PlayerScript := preload("res://gameplay/player/player.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## What a prop is to these rules (`PropBase.role`), and the states a `run_start` prop has.
 const ROLE_RUN_START: StringName = &"run_start"
@@ -26,10 +32,18 @@ const UNLIT: StringName = &"unlit"
 ## asked for UNLIT, so a circle that was used stays awake. A prop with no ASLEEP state never is.
 const ASLEEP: StringName = &"asleep"
 const SEATS: int = 4
+## The prop that guides the staffs that land, and talks (`PropBase.ROLE_GUIDE`).
+const ROLE_GUIDE: StringName = PropBase.ROLE_GUIDE
+## The guide's states by the awakening's level: its pulses (level 1 to 3, each told as it is entered)
+## and its rests (level 0 to 3), the Runekeeper's (content/props/runekeeper/).
+const PULSES: Array[StringName] = [&"pulse_1", &"pulse_2", &"pulse_3"]
+const RESTS: Array[StringName] = [&"smoulder", &"stirred", &"roused", &"awake"]
+## `_guide_sent` before anything was told (no actor has it).
+const UNTOLD: int = -2
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
-const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands"]
+const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent"]
 
 ## The wizards on a stone and in the hub at the last count (none out of the hub).
 var standing: int = 0
@@ -39,6 +53,13 @@ var _altar_sent: int = -1
 var _hub_sent: bool = false
 var _place_stands: bool = false
 var _place_sent: Vector2 = Vector2.ZERO
+## The guide last told (its actor id, where its box sits, its lines), the seats last told in its reach
+## and the awakening's level last told (-1: none, so the next is told as the hub's start).
+var _guide_sent: int = UNTOLD
+var _guide_at_sent: Vector2 = Vector2.ZERO
+var _lines_sent: GuideLines = null
+var _near_sent: int = -1
+var _level_sent: int = -1
 
 
 ## True while every wizard of the hub stands on a stone, and there is one.
@@ -67,12 +88,17 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	standing = 0
 	wizards = 0
 	var at_altar: int = 0
+	var near_guide: int = 0
 	# Props, each an Actor (`RoomContents.with_role`: an engine-typed array, filled in a step).
 	var stones: Array[Node2D] = []
 	var altars: Array[Node2D] = []
+	var guide: Actor = null
 	if in_hub:
 		stones = contents.with_role(ROLE_RUN_START)
 		altars = contents.with_role(ROLE_PARTY_ALTAR)
+		var guides: Array[Node2D] = contents.with_role(ROLE_GUIDE)
+		guide = guides[0] as Actor if not guides.is_empty() else null
+		var reach: float = guide.prop.lines.reach if guide != null and guide.prop != null and guide.prop.lines != null else -1.0
 		for wizard: Node2D in party:
 			if not is_instance_valid(wizard):
 				continue
@@ -83,6 +109,8 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 			var seat: int = controller.seat if controller != null else -1
 			if seat >= 0 and seat < SEATS and _on_any(altars, Actor.local_place_of(wizard)):
 				at_altar |= 1 << seat
+			if seat >= 0 and seat < SEATS and reach >= 0.0 and Actor.place_of(wizard).distance_to(Actor.place_of(guide)) <= reach:
+				near_guide |= 1 << seat
 	if events == null:
 		return
 	# Where the party is, for whoever lets other machines join it (net/): told as it changes.
@@ -103,6 +131,7 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		_place_stands = stands
 		_place_sent = place
 		events.altar_placed.emit(stands, place)
+	_tell_guide(guide, near_guide, events)
 	var lit: bool = is_lit()
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it
 	# by its own triggers, follows at once); an asleep one only to light.
@@ -118,6 +147,44 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	if now != _stone_sent:
 		_stone_sent = now
 		events.start_stone_changed.emit(standing, wizards, lit)
+
+
+## Tell what changed of the guide `guide` (null: none, or out of the hub) with `near` the seats in its
+## reach: where it stands and its lines, who is near, and the awakening's level (a pulse just entered
+## from the level before it as `awakening_pulsed`, any other change as `awakening_level`).
+func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
+	var id: int = guide.id if guide != null else ActorsScript.NONE
+	var at: Vector2 = Vector2.ZERO
+	var lines: GuideLines = null
+	if guide != null:
+		at = Actor.place_of(guide) + Vector2(0.0, guide.prop.hurt_rect().position.y if guide.prop != null else 0.0)
+		lines = guide.prop.lines if guide.prop != null else null
+	if id != _guide_sent or at != _guide_at_sent or lines != _lines_sent:
+		_guide_sent = id
+		_guide_at_sent = at
+		_lines_sent = lines
+		events.guide_placed.emit(id, at, lines)
+	if near != _near_sent:
+		_near_sent = near
+		events.guide_near_changed.emit(near)
+	var level: int = -1
+	var pulsed: bool = false
+	if guide != null and guide.state_triggers != null:
+		var state: StringName = guide.state_triggers.state_id()
+		var pulse: int = PULSES.find(state)
+		pulsed = pulse >= 0
+		level = pulse + 1 if pulsed else RESTS.find(state)
+	if level < 0:
+		# No guide (or one in no state of the awakening's): the next level told is a start.
+		_level_sent = -1
+		return
+	if level == _level_sent:
+		return
+	if pulsed and level == _level_sent + 1:
+		events.awakening_pulsed.emit(level, Actor.place_of(guide))
+	else:
+		events.awakening_level.emit(level)
+	_level_sent = level
 
 
 static func _on_any(props: Array[Node2D], point: Vector2) -> bool:

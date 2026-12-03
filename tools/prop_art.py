@@ -873,9 +873,23 @@ def _keeper_awake(frame: int) -> list[Part]:
     return keeper(3, ember, openness=openness, lift=lift)
 
 
+# Talking (hub awakening HA-N: while a seat's speech box is open on it, in place of its body's frames):
+# eyes open, its rune brightening and dimming as it speaks and its brows working up and down, a step a
+# frame; it starts on its first awake frame and its last leads back to its first, so it loops.
+KEEPER_TALK: list[tuple[int, int, float]] = [
+    (0, 4, 0.0), (1, 4, 0.5), (1, 4, 1.0), (1, 4, 0.5), (1, 4, 0.0), (0, 4, 0.5), (0, 4, 1.0), (0, 4, 0.5),
+]
+
+
+def _keeper_talk(frame: int) -> list[Part]:
+    ember, openness, lift = KEEPER_TALK[frame]
+    return keeper(3, ember, openness=openness, lift=lift)
+
+
 def keeper_frame(state: str, frame: int) -> list[list[str | None]]:
-    """Frame `frame` of the look of `state`, drawn (its pixels), for the tests."""
-    look = next(f for s, f, _count in KEEPER_LOOKS if s == state)
+    """Frame `frame` of the look of `state` (or "talk", its talking frames), drawn (its pixels), for
+    the tests."""
+    look = next(f for s, f, _count in KEEPER_LOOKS + [KEEPER_TALK_LOOK] if s == state)
     return sr.draw(look(frame), KEEPER_W, KEEPER_H).pixels
 
 
@@ -889,6 +903,8 @@ KEEPER_LOOKS: list[tuple[str, Callable[[int], list[Part]], int]] = [
     ("pulse_3", _keeper_wake, 7),
     ("awake", _keeper_awake, len(KEEPER_AWAKE)),
 ]
+# Its talking frames, a strip of the awake look's own (`PropStateLook.talk`), apart from its states.
+KEEPER_TALK_LOOK: tuple[str, Callable[[int], list[Part]], int] = ("talk", _keeper_talk, len(KEEPER_TALK))
 
 
 # --- the files ----------------------------------------------------------------------------------
@@ -970,7 +986,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "fountain/welling@2x.svg": _one(fountain_welling, 32, 32),
         p / "fountain/still_motes.svg": _mask(32, 32, FOUNTAIN_STILL_MASK),
         p / "fountain/welling_motes.svg": _mask(32, 32, FOUNTAIN_WELLING_MASK),
-        **{p / f"runekeeper/{state}@2x.png": _strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS},
+        **{p / f"runekeeper/{state}@2x.png": _strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS + [KEEPER_TALK_LOOK]},
     }
 
 

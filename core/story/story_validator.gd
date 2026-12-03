@@ -11,7 +11,8 @@ extends RefCounted
 ## cards' descriptions are checked with it by `SpellValidator.check_descriptions` (only
 ## `core/spells` reads a card's fields), and the enemies' lore by `check_lore`. What a boss says
 ## in its intro (`BossIntro.lines`, docs/milestones/boss-intro.md) is speech (`check_speech`): one
-## line each of at most `MAX_SPEECH_CHARS`, at most `BossIntro.MAX_LINES` of them.
+## line each of at most `MAX_SPEECH_CHARS`, at most `BossIntro.MAX_LINES` of them. What a guide says
+## (`GuideLines`, a prop's `lines`: hub awakening HA-N) is speech too (`check_guide`).
 
 const MAX_LORE_CHARS: int = 60
 ## The speech limit of docs/STORY.md: a line a boss says in its intro (`check_speech`).
@@ -48,15 +49,46 @@ static func check_speech(file: String, lines: Array[String]) -> Array[Dictionary
 	var problems: Array[Dictionary] = []
 	if lines.size() > BossIntro.MAX_LINES:
 		problems.append(_problem("too-many-lines", file, "boss_intro.lines", "Keep at most %d lines; it has %d." % [BossIntro.MAX_LINES, lines.size()]))
+	problems.append_array(_check_spoken(file, "boss_intro.lines", lines, "the boss"))
+	return problems
+
+
+## The most stir lines a guide has (`GuideLines.stirs`): one a pulse before the last, of the
+## Runekeeper's three.
+const MAX_STIRS: int = 2
+
+
+## The problems with what a guide says (`lines`, a `GuideLines`, in the file `file`), or none: no
+## lines at all (`missing-lines`), no intro (`no-intro`), more than `MAX_STIRS` stir lines
+## (`too-many-lines`), or a line that is empty, longer than `MAX_SPEECH_CHARS` or not one line
+## (`stirs[0]`, `intro[2]`).
+static func check_guide(file: String, lines: GuideLines) -> Array[Dictionary]:
+	var problems: Array[Dictionary] = []
+	if lines == null:
+		problems.append(_problem("missing-lines", file, "lines", "Name the guide's lines (a GuideLines file under content/story/)."))
+		return problems
+	if lines.intro.is_empty():
+		problems.append(_problem("no-intro", file, "intro", "Write at least one line of the intro."))
+	if lines.stirs.size() > MAX_STIRS:
+		problems.append(_problem("too-many-lines", file, "stirs", "Keep at most %d stir lines (one a pulse before the last); it has %d." % [MAX_STIRS, lines.stirs.size()]))
+	problems.append_array(_check_spoken(file, "stirs", lines.stirs, "the guide"))
+	problems.append_array(_check_spoken(file, "intro", lines.intro, "the guide"))
+	return problems
+
+
+## Each spoken line of `lines` (the field `field`, numbered): empty, longer than `MAX_SPEECH_CHARS`
+## or not one line; `who` says the line.
+static func _check_spoken(file: String, field: String, lines: Array[String], who: String) -> Array[Dictionary]:
+	var problems: Array[Dictionary] = []
 	for at in lines.size():
 		var line: String = lines[at]
-		var field: String = "boss_intro.lines[%d]" % at
+		var named: String = "%s[%d]" % [field, at]
 		if line.strip_edges().is_empty():
-			problems.append(_problem("empty-text", file, field, "Write what the boss says, or take the line out."))
+			problems.append(_problem("empty-text", file, named, "Write what %s says, or take the line out." % who))
 		elif line.length() > MAX_SPEECH_CHARS:
-			problems.append(_problem("speech-too-long", file, field, "Cut it from %d to at most %d characters." % [line.length(), MAX_SPEECH_CHARS]))
+			problems.append(_problem("speech-too-long", file, named, "Cut it from %d to at most %d characters." % [line.length(), MAX_SPEECH_CHARS]))
 		elif line != line.strip_edges() or line.contains("\n"):
-			problems.append(_problem("text-not-a-line", file, field, "Keep it one line, with no spaces or breaks at either end."))
+			problems.append(_problem("text-not-a-line", file, named, "Keep it one line, with no spaces or breaks at either end."))
 	return problems
 
 

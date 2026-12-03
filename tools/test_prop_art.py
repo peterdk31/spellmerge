@@ -21,7 +21,7 @@ SIZES = {
     "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3,
-          "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12,
+          "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "column_rise": 12,
           "column_sink": 7, "veil_rise": 12, "veil_sink": 7, "flare": 6, "flare_dim": 6}
 # Looks whose frame is not their prop's size: the rune circle's column of light stands above it.
@@ -102,6 +102,18 @@ class PropArtTest(unittest.TestCase):
             for i in range(1, count):
                 kept = sum(a == b for ra, rb in zip(frames[i - 1], frames[i]) for a, b in zip(ra, rb))
                 self.assertGreater(kept, 0.9 * 64 * 112, f"{state} {i}: most pixels kept")
+
+    def test_the_runekeeper_talks_from_where_it_rests_awake_and_loops(self) -> None:
+        """Its talking frames (hub awakening HA-N) start on its first awake frame, change a little each
+        frame and their last leads back to their first (docs/STYLE.md, "Smooth")."""
+        state, _frame, count = prop_art.KEEPER_TALK_LOOK
+        frames = [prop_art.keeper_frame(state, i) for i in range(count)]
+        self.assertEqual(frames[0], prop_art.keeper_frame("awake", 0), "it starts where it rests awake")
+        for i in range(count):
+            a, b = frames[i - 1], frames[i]
+            self.assertNotEqual(a, b, f"talk {i}: it moves")
+            kept = sum(x == y for ra, rb in zip(a, b) for x, y in zip(ra, rb))
+            self.assertGreater(kept, 0.9 * 64 * 112, f"talk {i}: most pixels kept")
 
     def test_its_eyes_open_and_its_runes_light_a_step_a_level(self) -> None:
         self.assertEqual(list(prop_art.KEEPER_OPEN), sorted(set(prop_art.KEEPER_OPEN)))

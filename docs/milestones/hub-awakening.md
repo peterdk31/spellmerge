@@ -1,6 +1,6 @@
 # Hub awakening: a dark island woken by three hits
 
-**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document); HA2 built (the Runekeeper and its pulses: see "HA2 as built"). Phase HA.
+**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document); HA2 built (the Runekeeper and its pulses: see "HA2 as built"); HA-N built (its speech: see "HA-N as built"). Phase HA.
 
 History: planned with the owner on 2026-12-03 and reworked ten times on their answers (1 to 25, at the end: "The owner's answers"), to the Runekeeper and its three hits, the great rune circle as the run starter, a small island with no rifts in a deep void, the wow beat by beat, spells lighting the field, growth by sub-islands, and the magic field (the owner's hybrid of motes and the places' rune rings). The mockups are rendered in the game ("Mockups").
 
@@ -409,6 +409,16 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 - **No change to the twins:** the black material is a plain `base`, which `ground_materials.py`, `ground_drawing.gd` and `GroundKernel` already draw, so `native/` is untouched and `native/bin/` not rebuilt (its stamp unchanged); `test_ground_drawing.gd` draws the hub natively and holds its baked floors to the drawing with the field's runes painted in from the mask.
 
 - **Answered (2026-12-03, on #1144):** the owner keeps the Armory's 2 by 2 block, the figure 8 where the landing's rings meet the circle's, and the joiners south of the circle; and asked for the rings **a step fainter at rest**, so a rune's dim colour is now its family's shadow taken half the way to the black ground (`field.dim_toward_floor` 50 in the shape file; `tools/magic_field.py`'s `dim_colour`, which `test_ground_drawing.gd` works out to the same bytes). **The rune rings are provisional** (the owner: "Not really sure about the rings in general. Keep them for now. They might be removed later."): HA-R keeps them easy to drop, the rings and the motes separable in the mask (a rune's stroke is its own kind) and in the shader (a rune's path apart from a mote's), so taking them out is the shape file's `places` rings and one branch of the shader, never the motes.
+
+## HA-N as built
+
+- **Two more events than the plan named:** `guide_placed(actor, at, lines)` (flow: the guide's actor id, where its box sits, the top of its hurt box, and its lines; the HUD needs all three and never reads a prop) and `speech_changed(player, speaker, line)` (the HUD's one view event, each line shown and each box shut). The HUD never plays a sound nor reaches a body, so the talking frames and the blip are the guide's **look's**: `PropStateLook.talk` (a strip that loops in place of the body's layer while any seat's box is open on it) and `talk_cue` (`guide_talk`, played by `PropLook` as each line shows), not Feel's `hub_dark.gd`. Any prop may talk so, in any room; only the hub's rules tell a guide today.
+- **The awakening's messages** are HubRules' (`_tell_guide`): `awakening_pulsed` as the guide enters `pulse_N` from the level before it, `awakening_level` for any other change (0 as the hub starts, a restore, a machine joining). What was told is DERIVED, so a restore that changes it tells it again.
+- **The intro starts 1.5 s after pulse 3** (`SpeechBox.WAKE_SECONDS`, as the third pulse's cooldown settles awake), so the box never covers the flash and the ring; a stir line still open shuts at pulse 3.
+- **A** is the box's after every other use of A in `panels.gd` (the lit circle, an item, a shop's item, a reward, the merge stone, the Armory's stands, the altar, an offer lying nowhere), on `accept` as the altar's is.
+- **The box:** words wrapped at 120 layout pixels, written out at 50 letters a second, A's glyph after them; it opens, shuts and steps to a new line's size over 3 stages of 0.05 s (Smooth). The talking frames (8, at 8 a second) start on the awake look's first frame and loop.
+- **The lines** (each within 60 characters): the plan's samples, but the Armory is **west** of the Runekeeper, not south (HA4's places), and "Down is the only way" was dropped: canon 4 says home is up. STORY.md gains the Runekeeper as canon 9.
+- **Tests:** `tests/content/story/test_guide_lines.gd`, `tests/hud/test_speech_box.gd`, the guide's part of `tests/gameplay/flow/test_hub_awakening.gd` (the seats near it for 1 to 4 seats, the pulses told once each, told again after a restore, and talking changing nothing in the game's hash), `tools/test_prop_art.py` (the talking frames); screenshots `shot_hub_speech.gd`.
 
 ## Fit with the design
 

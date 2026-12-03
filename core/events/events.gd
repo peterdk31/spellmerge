@@ -1038,3 +1038,29 @@ signal run_summary_told(rows: Array[Dictionary])
 ## Sender: rewards. `player` paid `coins` from the coin stack of the body it drives: a shelf item
 ## bought, a shop's reroll sign, a merge at the Spellmerger. Heard by run (the tally's coins spent).
 signal coins_spent(player: int, coins: int)
+# --- The guide's speech and the awakening (hub awakening HA-N, docs/milestones/hub-awakening.md) ---
+
+## Sender: flow. In the hub (`HubRules`): the guide standing there (the first prop of the role `guide`,
+## `PropBase.ROLE_GUIDE`: the Runekeeper), its actor id `actor` (`Actors.NONE`: none, or the hub left),
+## `at` the top middle of its hurt box in world pixels (where a speech box sits over it) and what it
+## says (`lines`; null: nothing). Sent as it changes, and again once a restore changes what was sent.
+## For the view only. Heard by hud (the speech box).
+signal guide_placed(actor: int, at: Vector2, lines: GuideLines)
+## Sender: flow. In the hub: the seats whose wizards stand within the guide's talking reach
+## (`GuideLines.reach`, from its feet), a bit each; 0 with no guide or out of the hub. Sent as it
+## changes. For the view only. Heard by hud (a seat in reach is talked to).
+signal guide_near_changed(seats: int)
+## Sender: flow. In the hub: the guide entered its pulse `level` (1 to 3: its states `pulse_1`,
+## `pulse_2`, `pulse_3`), its ring going out from `origin` (world pixels, its feet). Told once a pulse.
+## For the view only. Heard by hud (the stir lines at 1 and 2, the intro after 3); Feel draws from it
+## later (HA5).
+signal awakening_pulsed(level: int, origin: Vector2)
+## Sender: flow. In the hub: the awakening's level (0 asleep to 3 awake) with no ring to play: 0 as the
+## hub starts, and the level reached when it was not reached by a pulse just told (a restore, a machine
+## joining). For the view only. Heard by hud (awake at 3, so the intro is there to say); Feel later.
+signal awakening_level(level: int)
+## Sender: hud. Seat `player`'s speech box shows `line`, said by the actor `speaker` (an empty line:
+## its box closed). The HUD's own, each machine's: nothing in the game hears it. Heard by the
+## speaker's look (`PropLook`: its talking frames while any seat's box is open on it, its talk cue as
+## each line shows; `PropStateLook.talk`).
+signal speech_changed(player: int, speaker: int, line: String)

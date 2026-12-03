@@ -43,8 +43,9 @@ extends RefCounted
 ## `altar_reroll_requested` added, a card sold and an altar rerolled, run-loop RL4; 15: card levels, run
 ## loop RL6a: `staff_change_requested` and `bag_drop_requested` end with the card's level, and
 ## `staff_cards_requested` with the cards' levels by slot, a `B` list; 16: `card_merge_requested`
-## added, a merge at the Spellmerger, run loop RL6b).
-const VERSION: int = 16
+## added, a merge at the Spellmerger, run loop RL6b; 17: `starter_pick_requested` added, the Armory's
+## pick, run loop RL8).
+const VERSION: int = 17
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -94,6 +95,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"sigil_put_requested", &"sigil_take_requested",
 	&"card_sell_requested", &"altar_reroll_requested",
 	&"card_merge_requested",
+	&"starter_pick_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -115,6 +117,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"isi", "isi",
 	"si", "i",
 	"si",
+	"s",
 ]
 
 var seat: int = 0

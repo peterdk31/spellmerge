@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
+[ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="4_staff"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/star/head@2x.png" id="5_head_star"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/crystal/head@2x.png" id="6_head_crystal"]
+
+[sub_resource type="Resource" id="item_0"]
+script = ExtResource("2_item")
+id = &"warden_0"
+staff = ExtResource("3_curl")
+cards = Array[StringName]([&"dash"])
+
+[sub_resource type="Resource" id="staff_1"]
+script = ExtResource("4_staff")
+id = &"star"
+display_name = "Ward staff"
+slots = 2
+draw = 1
+cooldown = 0.5
+spread = 3.0
+max_mana = 100.0
+mana_regen = 12.0
+head = ExtResource("5_head_star")
+tip = 16.0
+face_style = 1
+resting_mood = 1
+
+[sub_resource type="Resource" id="item_1"]
+script = ExtResource("2_item")
+id = &"warden_1"
+staff = SubResource("staff_1")
+cards = Array[StringName]([&"familiar", &"decoy"])
+
+[sub_resource type="Resource" id="staff_2"]
+script = ExtResource("4_staff")
+id = &"crystal"
+display_name = "Frost wall staff"
+slots = 2
+draw = 1
+cooldown = 0.8
+spread = 3.0
+max_mana = 100.0
+mana_regen = 10.0
+head = ExtResource("6_head_crystal")
+tip = 14.0
+face_style = 3
+resting_mood = 2
+
+[sub_resource type="Resource" id="item_2"]
+script = ExtResource("2_item")
+id = &"warden_2"
+staff = SubResource("staff_2")
+cards = Array[StringName]([&"frost", &"wall"])
+
+[resource]
+script = ExtResource("1_build")
+id = &"warden"
+display_name = "Warden"
+play_word = "summons"
+description = "Others fight for you: a familiar and a decoy, frost walls to hold foes back, and a dash."
+order = 3
+staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1"), SubResource("item_2")])
+bag = Array[StringName]([&"slow"])
+measured_damage = false

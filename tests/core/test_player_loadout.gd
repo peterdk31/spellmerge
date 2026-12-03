@@ -172,7 +172,7 @@ func test_the_decoder_refuses_what_is_not_whole_and_in_bounds() -> void:
 		cases[name] = bytes
 	change.call("two sections", 0, 2)
 	change.call("three sections", 0, 3)
-	change.call("eight sections", 0, 8)
+	change.call("more sections than it knows", 0, PlayerLoadout.SECTIONS.size() + 1)
 	change.call("a section it does not know", bags, 9)
 	change.call("a section out of its place", bags, PlayerLoadout.STAFFS)
 	change.call("a later section it does not know", at[3], 9)
@@ -368,7 +368,7 @@ func test_card_levels_come_back_and_an_older_loadout_reads_as_the_first() -> voi
 	var older: PackedByteArray = _bytes(plain)
 	var levels_at: int = _sections(older)[PlayerLoadout.SECTIONS.find(PlayerLoadout.LEVELS)]
 	older = older.slice(0, levels_at)
-	older[0] = PlayerLoadout.SECTIONS.size() - 1
+	older[0] = PlayerLoadout.SECTIONS.find(PlayerLoadout.LEVELS)
 	var old := PlayerLoadout.new()
 	check_equal(old.decode_at(older, 0), "", "an older loadout is read")
 	check(old.equals(plain), "as the same loadout, every card at the first level")
@@ -391,3 +391,36 @@ func test_card_levels_come_back_and_an_older_loadout_reads_as_the_first() -> voi
 		var refused := PlayerLoadout.new()
 		check(refused.decode_at(cases[name], 0) != "", "%s is refused" % name)
 		check(refused.is_empty(), "%s changes nothing" % name)
+
+
+## The Armory's pick (run loop RL8): an id of its own, kept through the bytes; a pick alone is
+## `only_starter`, and an older loadout reads as none.
+func test_the_armorys_pick_comes_back_and_an_older_loadout_has_none() -> void:
+	var made: PlayerLoadout = _player()
+	check_equal(made.starter(), &"", "no pick at first")
+	check(made.set_starter(&"brawler"), "a pick is written")
+	check(not made.set_starter(&"not a name"), "a pick that is not an id is refused")
+	check_equal(made.starter(), &"brawler", "and the pick kept")
+	var bytes: PackedByteArray = _bytes(made)
+	check_equal(made.size(), bytes.size(), "its size counts the pick")
+	var back := PlayerLoadout.new()
+	check_equal(back.decode_at(bytes, 0), "", "it is read back")
+	check_equal(back.starter(), &"brawler", "with its pick")
+	check(back.equals(made) and not back.only_starter(), "the same loadout, more than a pick")
+	var pick := PlayerLoadout.new()
+	check(pick.is_empty() and not pick.only_starter(), "an empty loadout is no pick")
+	pick.set_starter(&"warden")
+	check(pick.only_starter() and not pick.is_empty(), "a pick alone")
+	check(pick.copy().only_starter() and pick.copy().starter() == &"warden", "a copy keeps it")
+	pick.set_starter(&"")
+	check(pick.is_empty() and pick.size() == _bytes(pick).size(), "taken back, nothing again")
+	# A loadout of seven sections (before the pick) is read as one with none.
+	var older: PackedByteArray = _bytes(made)
+	older = older.slice(0, _sections(older)[PlayerLoadout.SECTIONS.find(PlayerLoadout.STARTER)])
+	older[0] = PlayerLoadout.SECTIONS.find(PlayerLoadout.STARTER)
+	var old := PlayerLoadout.new()
+	check_equal(old.decode_at(older, 0), "", "an older loadout is read")
+	check_equal(old.starter(), &"", "with no pick")
+	var bad: PackedByteArray = _bytes(made)
+	bad[_sections(bad)[PlayerLoadout.SECTIONS.find(PlayerLoadout.STARTER)] + 4] = 0x2f
+	check(PlayerLoadout.new().decode_at(bad, 0) != "", "a pick that is not an id is refused by the decoder")

@@ -84,26 +84,25 @@ func _play_hub(teams: Array[int]) -> Dictionary:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		out["build %d" % bot.player] = bot.build.get("name", "")
 		out["holds %d" % bot.player] = bot.holds_build(wizard)
+		out["starter %d" % bot.player] = bot.holds_starter(wizard)
 		out["at %d" % bot.player] = wizard.global_position if wizard != null else Vector2.INF
 	out["run seed"] = int((root.get_node("Tick").get(&"sim") as Sim).run_seed)
 	return out
 
 
-func test_the_mender_takes_its_rack_staff_in_the_hub_and_carries_it_into_the_run() -> void:
+func test_the_mender_takes_its_rack_staff_in_the_hub_and_the_run_takes_the_starter_build() -> void:
 	var got: Dictionary = await _play_hub([2, 2] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the hub's stone")
 	check(bool(got["rack_in_hub"]), "the mender held the rack's staff in the hub")
 	check(bool(got["taken_from_ground"]), "taken off the ground (with A, as a player takes it), not given")
 	check_equal(got["build 1"], "mender", "P2 drew the mender's build")
-	check(bool(got["holds 0"]), "P1 carried its build into the run (%s)" % got["build 0"])
-	check(bool(got["holds 1"]), "P2 carried its three staffs into the run")
+	# The run takes each seat's Armory build (run loop RL8), never the hub's staffs: the default.
+	check(bool(got["starter 0"]), "P1 went into the run with the default starter build")
+	check(bool(got["starter 1"]), "P2 too")
 	var mender := _flow.call("get_wizard", 1) as Actor
 	if mender == null:
 		return
-	var hands: PackedInt32Array = mender.inventory.hands()
-	check(hands.size() > 2 and hands[2] != Inventory.NO_STAFF, "the rack staff is on the mender's LB")
-	if hands.size() > 2 and hands[2] != Inventory.NO_STAFF:
-		check(HubScript.is_rack_staff(mender.inventory.staff(hands[2]), BuildsScript.RACK_STAFF), "the Firebolt, its cards as they lay on the rack")
+	check(not HubScript.holds_rack_staff(mender, BuildsScript.RACK_STAFF), "the rack staff stayed in the hub")
 
 
 func test_the_same_replay_seed_plays_the_same_errand() -> void:

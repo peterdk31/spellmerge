@@ -21,9 +21,9 @@ extends Node
 ##  - bot 4's builder opened and was not seen closed afterwards (polled every frame). Bot 4
 ##    stands still and can be downed; it is not checked for that, and
 ##    a close while it was downed is printed as a note, not a failure, and
-##  - every fighter carried its build into the run (each staff holds the cards of the bot's build,
-##    the mender's rack staff on a hand, as the run starts and at the end) and no `build_refused`
-##    arrived, and
+##  - every fighter went into the run with the default starter build (run loop RL8: the run takes
+##    each seat's Armory build, never the build a bot set or the rack staff it took in the hub; the
+##    bots pick none yet), as the run starts, and no `build_refused` arrived, and
 ##  - the log has no `push_error` call, no line starting `ERROR:` and no "the
 ##    restart failed" warning (bench/error_log.gd, which has a unit test; it
 ##    starts after the autoloads load, so errors during startup are not covered), and
@@ -412,8 +412,8 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	for index in IDLER:
 		var wizard := _flow.call("get_wizard", index) as Actor
 		var bot: BotScript = _bots[index]
-		if bot.build.is_empty() or not bot.holds_build(wizard):
-			_builds_failed.append("bot %d did not carry its build into the run (%s)" % [index + 1, bot.build.get("name", "none drawn")])
+		if not bot.holds_starter(wizard):
+			_builds_failed.append("bot %d did not go into the run with the default starter build" % (index + 1))
 
 
 func _on_room_cleared(_room_id: StringName, room: int) -> void:
@@ -473,11 +473,6 @@ func _check() -> Array[String]:
 		failed.append("no bot ever cast a spell")
 	failed.append_array(_builds_failed)
 	failed.append_array(_refusals)
-	for index in IDLER:
-		var wizard := _flow.call("get_wizard", index) as Actor
-		var bot: BotScript = _bots[index]
-		if wizard != null and not bot.build.is_empty() and not bot.holds_build(wizard):
-			failed.append("bot %d: its staffs are not the build it drew (%s)" % [index + 1, bot.build["name"]])
 	if not _builder_seen_open:
 		failed.append("the builder of bot %d never opened" % (IDLER + 1))
 	elif _builder_closed_at >= 0.0:

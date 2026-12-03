@@ -324,15 +324,17 @@ func _stop_logging() -> void:
 		OS.remove_logger(_log)
 
 
-## A tick ran: counted for the frame's `_process`.
+## A tick ran: counted for the frame's `_process`; the gate shut if a tick opened this frame (on one
+## thread, this one: at once, as before the threaded mode).
 func _on_ticked() -> void:
 	_ticks_new += 1
+	_on_physics_step_begins()
 
 
-## A physics step begins: while the bots play live, none runs a tick once one this drawn frame
-## opened one (the class doc, "Reproducibility"). One physics step opens one tick here: only a live
-## replay's feed runs several in one (`Frames.begin_step`), and a run the bots play live is a
-## recording, never a live replay.
+## A physics step begins (or a tick closed): while the bots play live, no later physics step of this
+## drawn frame runs a tick once one opened one (the class doc, "Reproducibility"). One physics step
+## opens one tick here: only a live replay's feed runs several in one (`Frames.begin_step`), and a
+## run the bots play live is a recording, never a live replay.
 func _on_physics_step_begins() -> void:
 	if _one_tick and not _gate_shut and is_instance_valid(_tick) and _tick.opened > _opened_at_frame:
 		_gate_shut = true

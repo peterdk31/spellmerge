@@ -17,7 +17,7 @@ extends ActorComponent
 ##   stack in its kind's bag, refused when that bag has no room (`has_room`); `take` takes copies
 ##   out. `copies(bag)` is how full it is. **A card's stack is by (id, level)** (run loop RL6a,
 ##   `ItemStack.joins`): a level 2 bolt and a level 1 bolt are two stacks; `count_of`, `take` and
-##   `drop` name a level, or ANY_LEVEL for every level of the id (lowest stacks first, in bag order).
+##   `drop` name a level, or ANY_LEVEL for every level of the id (its stacks in bag order).
 ## - **Staffs and hands:** every staff it owns has a number, stable while it owns it (`numbers`, in
 ##   the builder's order: the hands' by button, then the staff bag's). A hand (one per button, 0 RB,
 ##   1 RT, 2 LB, 3 LT) holds one staff or none (`hands`, `hand_of`); a staff on a hand is out of the

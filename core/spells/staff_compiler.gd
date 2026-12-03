@@ -266,8 +266,11 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 			if not _cast.wasted.has(at):
 				_waste(at)
 	else:
-		# A trigger's level lowers the mana of what it fires (run loop RL6a, `CardLevels`).
-		_cast.mana = mana + CardLevels.payload_mana(_cast.mana - mana, _level_of(trigger_slot))
+		# A trigger's level lowers the mana of what it fires (run loop RL6a, `CardLevels`); at the first
+		# level the mana is left exactly as read.
+		var trigger_level: int = _level_of(trigger_slot)
+		if trigger_level > CardLevels.FIRST:
+			_cast.mana = mana + CardLevels.payload_mana(_cast.mana - mana, trigger_level)
 		_attach(trigger_slot, spell.slot)
 		var fires := CompiledSpell.Trigger.new()
 		fires.id = trigger.id

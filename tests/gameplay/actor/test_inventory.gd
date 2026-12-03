@@ -387,3 +387,16 @@ func test_a_loadout_carries_the_cards_levels() -> void:
 	check_equal([body.inventory.count_of(CARDS, &"bolt", 3), body.inventory.count_of(CARDS, &"fire", 2)], [1, 1], "its cards at their levels")
 	check_equal(body.caster.levels_of(2), PackedInt32Array([3, 1, 1]), "its Caster's hand too")
 	registry.free()
+
+
+## Cards moved between slots keep their levels and change nothing in the bag (run loop RL6a).
+func test_cards_moved_between_slots_keep_their_levels() -> void:
+	var inventory: Inventory = _wizard({}).inventory
+	inventory.add(ItemStack.card(&"bolt", 1, 2))
+	inventory.add(ItemStack.card(&"fire", 1, 3))
+	check_equal(inventory.set_cards(2, _ids("bolt fire"), PackedInt32Array([2, 3])), Inventory.Refusal.NONE, "both in")
+	check_equal(inventory.set_cards(2, _ids("fire - bolt"), PackedInt32Array([3, 1, 2])), Inventory.Refusal.NONE, "swapped round")
+	check_equal(inventory.levels_of(2), PackedInt32Array([3, 1, 2]), "each kept its level")
+	check_equal(inventory.copies(CARDS), 0, "nothing taken from or given to the bag")
+	check_equal(inventory.set_cards(2, _ids("fire - bolt"), PackedInt32Array([3, 1, 1])), Inventory.Refusal.NO_CARD, "a level the slot's card is not at, and none in the bag: refused")
+	check_equal(inventory.levels_of(2), PackedInt32Array([3, 1, 2]), "nothing changed")

@@ -429,7 +429,7 @@ func equals(other: PlayerLoadout) -> bool:
 ## - ROLLED: the count of rolled staffs, then each one's number (16 bits), its slots, its other numbers
 ##   (`StaffNumbers.FIELDS` in order, each a 64-bit float) and its name (its length and letters).
 ## - LEVELS: the count of counted stacks above the first level (16 bits), then each one's bag (its place
-##   in BAGS' order), its place in that bag (16 bits) and its level; then the count of staffs with a card
+##   among this loadout's bags, as BAGS writes them), its place in that bag (16 bits) and its level; then the count of staffs with a card
 ##   above the first level, then each one's number (16 bits), its level count and each level.
 func encode_into(out: PackedByteArray) -> void:
 	out.append(SECTIONS.size())

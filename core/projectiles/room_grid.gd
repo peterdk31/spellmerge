@@ -42,6 +42,13 @@ extends RefCounted
 ## hit pass reads its wall cells (`ShotKernel`, `GRID_FIELDS`), and `WallSlide` is handed them for a
 ## body's move.
 ##
+## **Laying** (perf plan T4-11i; core/sim/README.md, "Laying"): the room's layers (its bounds, walls,
+## mouths, holes and places) are laid on the main thread with the tick parked (a world swapped inside
+## `TreeLater.on_main`, a run begun at the open, a snapshot restored, between ticks), never in a step,
+## so the frame may read them as they are. Each laying function begins with its check
+## (`SimDoors.LAYINGS`, `SimDoors.laid`). A door shut or opened (`shut_mouth`) is no laying: it is
+## state, written in the steps, and the frame asks it of the view.
+##
 ## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
 ## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
 ## (today) it is the grid's own; detached (`detach_view`, for the tick's thread) a copy the tick's
@@ -182,6 +189,7 @@ func _init() -> void:
 ## The grid over `rect` (the manager's `set_bounds`): every wall and hole gone; the footprints laid
 ## again in the new grid (they keep their place in the world).
 func size_to(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.size_to"))
 	_bounds = rect
 	_wall_w = maxi(ceili(rect.size.x / WALL_CELL), 1)
 	_wall_h = maxi(ceili(rect.size.y / WALL_CELL), 1)
@@ -206,6 +214,7 @@ func size_to(rect: Rect2) -> void:
 ## walls (`set_holes`). The manager forgets which cells its solid shots lay on (they lay themselves
 ## again at their next step).
 func clear_walls() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_walls"))
 	_drop_marks()
 	_has_walls = false
 	_has_mouths = false
@@ -364,6 +373,7 @@ func mark_cells(cells: PackedInt32Array, by: int) -> void:
 ## shots, rays, sight and the walls' checks never see it. Parts outside the bounds are ignored.
 ## Call it after `set_walls` or `clear_walls`, which remove the holes.
 func set_holes(rects: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.set_holes"))
 	_drop_holes()
 	for rect in rects:
 		add_hole(rect)
@@ -381,6 +391,7 @@ func _drop_holes() -> void:
 
 ## The world rectangle `rect` a hole (parts outside the grid ignored).
 func add_hole(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_hole"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -399,6 +410,7 @@ func add_hole(rect: Rect2) -> void:
 ## dash off the edge falls). Nothing in a room with no holes. Flow calls it after laying the room's
 ## holes; the margin round the room the bounds keep for shots is the void too.
 func set_holes_outside(room: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.set_holes_outside"))
 	if not _has_holes:
 		return
 	for cy in _wall_h:
@@ -452,6 +464,7 @@ func has_holes() -> bool:
 
 ## The world rectangle `rect` a wall (parts outside the grid ignored).
 func add_wall(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_wall"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -468,6 +481,7 @@ func add_wall(rect: Rect2) -> void:
 ## The world rectangle `rect` a mouth (connected biomes CB2; parts outside the grid ignored): a wall
 ## to shots and to bodies no wizard drives, open to a wizard's walk and to sight (see the class doc).
 func add_mouth(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_mouth"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -532,6 +546,7 @@ func is_mouth(point: Vector2) -> bool:
 ## before the bridge): its room walls, mouths and holes taken out, the cells whose any part it covers
 ## (parts outside the grid ignored). Solid shots' stones and footprints stay.
 func cut(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.cut"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -549,6 +564,7 @@ func cut(rect: Rect2) -> void:
 ## Make every cell of the grid whose middle lies in none of `pieces` (world rectangles) a room wall
 ## (connected biomes CB2: the dark between a biome's rooms and bridges, where nothing stands or flies).
 func wall_outside(pieces: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.wall_outside"))
 	var inside := PackedByteArray()
 	inside.resize(_wall_w * _wall_h)
 	for piece: Rect2 in pieces:
@@ -591,6 +607,7 @@ func wall_image(holes: bool = false) -> Image:
 ## of the room its end meets, past the room's mouth: a body crosses from a bridge into a room only by
 ## its mouth, connected biomes CB8).
 func add_place(rect: Rect2, over: bool = false) -> int:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_place"))
 	_place_rects.append(rect)
 	_sealed.append(0)
 	_asleep.append(0)
@@ -636,6 +653,7 @@ func add_place(rect: Rect2, over: bool = false) -> int:
 
 ## Every place gone (a row run's room has none): `place_at` is NO_PLACE everywhere.
 func clear_places() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_places"))
 	_place_rects.clear()
 	_sealed.resize(0)
 	_asleep.resize(0)

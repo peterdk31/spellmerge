@@ -323,6 +323,66 @@ def cast_when_hurt() -> list[Part]:
     ]
 
 
+def cast_on_kill() -> list[Part]:
+    """A skull in a ring: right after its bearer's kill."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Void"),
+        ball((8.0, 7.2), 4.2, 3.8, material="Bone", glint=True),
+        box(6.2, 9.6, 9.8, 12.2, bevel=0.4, material="Bone", seam=False),
+        ball((6.5, 7.4), 1.0, 1.2, colour=OUTLINE),
+        ball((9.5, 7.4), 1.0, 1.2, colour=OUTLINE),
+    ]
+
+
+def cast_when_still() -> list[Part]:
+    """Two standing stones in a ring: while its bearer stands still."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Leaf"),
+        box(4.6, 4.0, 7.0, 12.4, bevel=0.6, material="Stone", glint=True),
+        box(9.0, 4.0, 11.4, 12.4, bevel=0.6, material="Stone"),
+    ]
+
+
+def cast_after_dash() -> list[Part]:
+    """An arrow out of a ring, speed lines behind it: right after its bearer's move."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Ice", surface="streak"),
+        box(2.4, 5.8, 5.4, 6.8, bevel=0.3, material="Stone", seam=False),
+        box(2.0, 9.2, 5.4, 10.2, bevel=0.3, material="Stone", seam=False),
+        poly([(5.6, 6.4), (8.6, 6.4), (8.6, 4.0), (13.4, 8.0), (8.6, 12.0), (8.6, 9.6), (5.6, 9.6)], bevel=0.7, material="Bone", glint=True),
+    ]
+
+
+def cast_when_full() -> list[Part]:
+    """A brimming bead of mana in a ring: while its staff's pool is full."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Stone"),
+        ball((8.0, 8.0), 5.0, 5.0, material="Mana", glint=True),
+        ball((8.0, 2.6), 1.0, 1.0, material="Spark", seam=False),
+    ]
+
+
+def cast_when_drained() -> list[Part]:
+    """A hollow bead in a ring, a little mana left at its foot: while its staff's pool runs low."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Stone"),
+        ball((8.0, 8.0), 5.0, 5.0, colour=sr.PALETTE["Void"][0]),
+        poly([(4.4, 10.2), (11.6, 10.2), (10.0, 12.6), (6.0, 12.6)], bevel=0.6, material="Mana", seam=False),
+    ]
+
+
+def cast_every_beat() -> list[Part]:
+    """A ring with a beat struck on it, two sparks either side: once every few seconds."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Wood", surface="streak"),
+        ball((8.0, 8.0), 3.0, 3.0, material="Spark", glint=True),
+        rod((3.0, 8.0), (4.4, 8.0), 0.6, material="Spark", seam=False),
+        rod((11.6, 8.0), (13.0, 8.0), 0.6, material="Spark", seam=False),
+        rod((8.0, 3.0), (8.0, 4.4), 0.6, material="Spark", seam=False),
+        rod((8.0, 11.6), (8.0, 13.0), 0.6, material="Spark", seam=False),
+    ]
+
+
 # --- modifiers ------------------------------------------------------------------------------------
 # A shot is a pale bead (`_shot`) unless the card is about something else; Spark marks power.
 
@@ -900,6 +960,12 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "on_wall": (SPELLS / "triggers/on_wall", on_wall),
     "timer": (SPELLS / "triggers/timer", timer),
     "cast_when_close": (SIGILS / "cast_when_close", cast_when_close), "cast_when_hurt": (SIGILS / "cast_when_hurt", cast_when_hurt),
+    "cast_on_kill": (SIGILS / "cast_on_kill", cast_on_kill),
+    "cast_when_still": (SIGILS / "cast_when_still", cast_when_still),
+    "cast_after_dash": (SIGILS / "cast_after_dash", cast_after_dash),
+    "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
+    "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
+    "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
 }
 
 

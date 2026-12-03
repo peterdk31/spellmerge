@@ -21,7 +21,7 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - **Services:** `events`, `combat`, `projectiles`, `spells`, `actors` on the actor; tests set them before adding it.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
   - Sends: `adds_requested`, `boss_shown`, `boss_health_changed`, `boss_hidden`, `caster_move_finished`, `staff_shown`, `prop_state_changed`, `cue_shown`.
-  - Listens to: `caster_move_requested`, `target_move_requested`, `mana_refund_requested`, `cast_left`. Hits, statuses, reactions and touches come as the actor's own local signals, never from the bus. They are no Node's ("A body's own signals").
+  - Listens to: `caster_move_requested`, `target_move_requested`, `mana_refund_requested`, `cast_left`, and, for the sigils' clocks (the Caster), `enemy_died` (its own kill) and `caster_move_finished` (its own move ended). Hits, statuses, reactions and touches come as the actor's own local signals, never from the bus. They are no Node's ("A body's own signals").
 
 ## Rules
 

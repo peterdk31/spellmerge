@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/sigils/cast_after_dash/icon.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py, at 1x), written by Claude",
+			"prompt": "The cast after dash icon at 1x for the HUD's small cells, 16x16 art pixels, from the same parts as its 2x icon: An arrow out of a ring, speed lines behind it: right after its bearer's move. Lit from the top-left in at most three palette shades a material, a one-pixel outline; palette colours from docs/STYLE.md only."
+		},
+		{
+			"path": "content/sigils/cast_after_dash/icon@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+			"prompt": "The cast after dash icon, 16x16 world units drawn at 2x detail (32x32 art pixels): An arrow out of a ring, speed lines behind it: right after its bearer's move. Its own shapes, lit from the top-left in at most three palette shades a material, seams between parts, a one-art-pixel outline; palette colours from docs/STYLE.md only."
+		}
+	]
+}

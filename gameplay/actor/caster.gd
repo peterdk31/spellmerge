@@ -60,6 +60,9 @@ const WAIT_OWN: int = 1 << 8
 ## It was pressed in the air (a press edge, `cast`'s `pressed`): kept whatever the button does after.
 ## Without it (and not WAIT_OWN) the cast is a held button's repeat, kept only while it is held.
 const WAIT_PRESSED: int = 1 << 9
+## The most seconds a sigil's clock counts (`_kill_since`, `_dash_since`, `_still_for`, `_beat_since`):
+## past every condition's amount (`SigilBase.AMOUNTS`), and where each starts.
+const SIGIL_CLOCK_MOST: float = 60.0
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -140,6 +143,19 @@ var _plain: StaffBase = null
 var _sigil_ids: Array = []
 var _sigil_whens: Array = []
 var _sigil_amounts: Array = []
+## The hands whose staff holds a sigil, a bit each (1 << hand): set with the sigils (`set_sigils`). The
+## sigils' clocks below run only while it is not 0, and stand at their start while it is.
+var _sigil_bits: int = 0
+## The sigils' clocks (docs/milestones/run-loop.md, "Sigils found, and new conditions"), seconds of the
+## simulation's own time (`step`'s delta), at most SIGIL_CLOCK_MOST: since the body's last kill
+## (`enemy_died`'s killer, for `kill`), since the last move its spell made ended (`caster_move_finished`,
+## for `dash`), how long it has stood where it is (`still`; `_still_from` is where its last step found
+## it) and, by hand, since that staff last cast by itself (`beat`). State: hashed and snapshotted.
+var _kill_since: float = SIGIL_CLOCK_MOST
+var _dash_since: float = SIGIL_CLOCK_MOST
+var _still_for: float = 0.0
+var _still_from: Vector2 = Vector2.INF
+var _beat_since: PackedFloat64Array = PackedFloat64Array()
 ## The sigils each staff of an enemy's or a prop's data names (`StaffCards.sigils`, by button), put
 ## on its hands as the actor enters play.
 var start_sigils: Array = []
@@ -175,6 +191,7 @@ func setup(owner_actor: Actor) -> void:
 	_sigil_ids.resize(MAX_STAFFS)
 	_sigil_whens.resize(MAX_STAFFS)
 	_sigil_amounts.resize(MAX_STAFFS)
+	_beat_since.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		var sigils: Array[SigilBase] = []
 		if at < start_sigils.size() and start_sigils[at] is Array:
@@ -188,6 +205,11 @@ func attach() -> void:
 		actor.events.mana_refund_requested.connect(_on_mana_refund)
 	if actor.events != null and not actor.events.mana_spend_requested.is_connected(_on_mana_spend):
 		actor.events.mana_spend_requested.connect(_on_mana_spend)
+	# The sigils' `kill` and `dash` clocks (`_on_kill`, `_on_move_finished`).
+	if actor.events != null and not actor.events.enemy_died.is_connected(_on_kill):
+		actor.events.enemy_died.connect(_on_kill)
+	if actor.events != null and not actor.events.caster_move_finished.is_connected(_on_move_finished):
+		actor.events.caster_move_finished.connect(_on_move_finished)
 	if number < 0:
 		return
 	own_hurtbox()
@@ -223,6 +245,10 @@ func detach() -> void:
 		actor.events.mana_refund_requested.disconnect(_on_mana_refund)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.mana_spend_requested.is_connected(_on_mana_spend):
 		actor.events.mana_spend_requested.disconnect(_on_mana_spend)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.enemy_died.is_connected(_on_kill):
+		actor.events.enemy_died.disconnect(_on_kill)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.caster_move_finished.is_connected(_on_move_finished):
+		actor.events.caster_move_finished.disconnect(_on_move_finished)
 	_close_number()
 
 
@@ -246,6 +272,8 @@ func step(delta: float) -> void:
 			continue
 		var base: StaffBase = staffs[at] if at < staffs.size() and staffs[at] != null else _staff_or_plain()
 		_mana[at] = minf(_mana[at] + base.mana_regen * delta, base.max_mana)
+	if _sigil_bits != 0:
+		_step_sigil_clocks(delta)
 	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
 		# Only when the body moved, turned or showed another staff: the systems still hold what
 		# was sent (performance pass, 2026-10-28).
@@ -296,6 +324,14 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	_sigil_ids[at] = ids
 	_sigil_whens[at] = whens
 	_sigil_amounts[at] = amounts
+	# A staff's beat counts from when its sigils were put on.
+	_beat_since[at] = 0.0
+	if ids.is_empty():
+		_sigil_bits &= ~(1 << at)
+	else:
+		_sigil_bits |= 1 << at
+	if _sigil_bits == 0:
+		_reset_sigil_clocks()
 	if number >= 0 and holds(at):
 		# The corner panel's row shows its sigils (`plan_of`).
 		_signals.staff_built.emit(at)
@@ -312,22 +348,84 @@ func sigils_of(at: int) -> Array[StringName]:
 ## True when one of hand `at`'s sigils holds now: the one rule the auto cast and the HUD's glow read.
 ## `hurt`: the body's health below the amount's share of its most; `close`: a foe's hit shape within
 ## the amount's pixels of its body (`ProjectileManager.has_foe_near`, the grid brought up to date as
-## any query in the tick). Read from the simulation only (core/sim/README.md); asked in the tick only
-## (the auto cast, the player controller's `announce_stats`), never by the HUD.
+## any query in the tick); `kill`, `dash`: less than the amount's seconds since its last kill or the end
+## of its last spell's move; `still`: it has stood where it is for the amount's seconds; `full`: that
+## staff's pool full; `drained`: that staff's pool below the amount's share of its most; `beat`: the
+## amount's seconds since that staff last cast by itself. Read from the simulation only
+## (core/sim/README.md); asked in the tick only (the auto cast, the player controller's
+## `announce_stats`), never by the HUD.
 func sigil_holds(at: int) -> bool:
 	if at < 0 or at >= _sigil_whens.size() or not (_sigil_whens[at] is Array):
 		return false
 	var whens: Array = _sigil_whens[at]
 	var amounts: PackedFloat32Array = _sigil_amounts[at]
 	for i in whens.size():
+		var amount: float = amounts[i]
 		match whens[i]:
 			&"hurt":
-				if actor.health != null and actor.health.max_health > 0.0 and actor.health.health < amounts[i] * actor.health.max_health:
+				if actor.health != null and actor.health.max_health > 0.0 and actor.health.health < amount * actor.health.max_health:
 					return true
 			&"close":
-				if actor.projectiles != null and actor.actors != null and actor.projectiles.has_foe_near(actor.place() + actor.body_offset, amounts[i], SpellsScript.HITS, actor.actors.team_of(actor.id), true):
+				if actor.projectiles != null and actor.actors != null and actor.projectiles.has_foe_near(actor.place() + actor.body_offset, amount, SpellsScript.HITS, actor.actors.team_of(actor.id), true):
+					return true
+			&"kill":
+				if _kill_since < amount:
+					return true
+			&"dash":
+				if _dash_since < amount:
+					return true
+			&"still":
+				if _still_for >= amount:
+					return true
+			&"full":
+				if holds(at) and _mana[at] >= _as_held(max_mana_of(at)):
+					return true
+			&"drained":
+				if holds(at) and _mana[at] < amount * max_mana_of(at):
+					return true
+			&"beat":
+				if _beat_since[at] >= amount:
 					return true
 	return false
+
+
+## The sigils' clocks a step on (`_sigil_bits` not 0): the kill's and the move's, how long the body has
+## stood where it is (moved since the last step: from 0 again) and each staff's beat.
+func _step_sigil_clocks(delta: float) -> void:
+	_kill_since = minf(_kill_since + delta, SIGIL_CLOCK_MOST)
+	_dash_since = minf(_dash_since + delta, SIGIL_CLOCK_MOST)
+	var feet: Vector2 = actor.place()
+	if feet == _still_from:
+		_still_for = minf(_still_for + delta, SIGIL_CLOCK_MOST)
+	else:
+		_still_for = 0.0
+		_still_from = feet
+	for at in staff_count:
+		_beat_since[at] = minf(_beat_since[at] + delta, SIGIL_CLOCK_MOST)
+
+
+## The sigils' clocks at their start (no staff holds a sigil): so a body without sigils keeps them as it
+## was made (`at_rest`).
+func _reset_sigil_clocks() -> void:
+	_kill_since = SIGIL_CLOCK_MOST
+	_dash_since = SIGIL_CLOCK_MOST
+	_still_for = 0.0
+	_still_from = Vector2.INF
+	_beat_since.fill(0.0)
+
+
+## A foe died (combat's `enemy_died`): the body's own kill starts its `kill` clock, while a staff of it
+## holds a sigil.
+func _on_kill(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void:
+	if _sigil_bits != 0 and killer == number and number >= 0:
+		_kill_since = 0.0
+
+
+## A move a spell asked of a body ended (`caster_move_finished`): the body's own starts its `dash`
+## clock, while a staff of it holds a sigil.
+func _on_move_finished(caster: int, _mode: StringName, _position: Vector2, _tag: int, _walled: bool) -> void:
+	if _sigil_bits != 0 and caster == number and number >= 0:
+		_dash_since = 0.0
 
 
 ## Each step: every staff on a hand with a sigil that holds, which its driver neither presses nor
@@ -337,20 +435,23 @@ func sigil_holds(at: int) -> bool:
 ## enemy's telegraph).
 func _auto_cast(intent: ActorIntent) -> void:
 	for at in staff_count:
-		if _has_build[at] == 0 or (_sigil_whens[at] as Array).is_empty():
+		if _has_build[at] == 0 or _sigil_bits & (1 << at) == 0:
 			continue
 		if intent.is_pressed(at) or intent.is_held(at) or actor.spells.is_holding(number, at):
 			continue
 		if not actor.spells.cast_ready(number, at, 0.0, free_mana(at)) or not sigil_holds(at):
 			continue
-		# The body's own cast, no driver's: its wind-up goes on when the driver changes (`own`).
-		cast(at, false, true)
+		# The body's own cast, no driver's: its wind-up goes on when the driver changes (`own`). Its
+		# beat counts from here (`beat`).
+		if cast(at, false, true):
+			_beat_since[at] = 0.0
 
 
 ## As its scene and data made it (props W2, `ActorComponent.at_rest`): its start cards unchanged
-## and every pool full. The staff on show is in the actor's `rest_leaf`.
+## and every pool full, and no staff holds a sigil (its clocks run). The staff on show is in the
+## actor's `rest_leaf`.
 func at_rest() -> bool:
-	if _edited or _own_winds != 0 or _wait_count != 0:
+	if _edited or _own_winds != 0 or _wait_count != 0 or _sigil_bits != 0:
 		return false
 	for at in staff_count:
 		if _mana[at] != _as_held(max_mana_of(at)):

@@ -3,9 +3,9 @@ extends RefCounted
 ## drawn (the owner, 2026-11-21, after the report of worse performance: "hide unvisited rooms, and
 ## simply render the background everywhere", then "also hide rooms out of view").
 ##
-## **The void:** a room
-## covered whole by the void's dark (`unseen_dark.gd`, its `covers_whole`: since run loop RL10 only a
-## secret room not found, or its reveal not begun; every unvisited room before), so its layout (its floor, walls and decor: the node `room_built` hands over), its
+## **The void:** a room covered whole by the void's dark (`unseen_dark.gd`, its `covers_whole`:
+## since run loop RL10 only a secret room not found, or its reveal not begun; every unvisited room
+## before), so its layout (its floor, walls and decor: the node `room_built` hands over), its
 ## floor marks' layer (`Marks.set_layer_shown`), its motes' chunks (`MoteRegions.set_region_shown`,
 ## the motes' pool's, never the void's, which drift over it) and its ground cover
 ## (`CoverRooms.view_of`) are switched off, and nothing is drawn there but the void's own black and

@@ -15,6 +15,7 @@ const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const DT: float = 1.0 / 60.0
 const IMP: StringName = &"ember_imp"
 const START: int = 0
@@ -101,6 +102,16 @@ func test_an_unvisited_rooms_bodies_and_what_lies_there_are_hidden_until_its_rev
 	check(in_start.visible, "a foe in the start room is drawn")
 	check(not in_west.visible and not in_east.visible, "the foes in the unvisited rooms are not")
 	check(standing.hides_body(in_west.id) and not standing.hides_body(in_start.id), "hidden by what stands unseen")
+	# The antechamber's props (the world's team: its pillars) are part of its look: drawn, dimmed.
+	var view: ActorsView = (feel.call(&"_actor_table") as Object).get(&"view") as ActorsView
+	var ids := PackedInt32Array()
+	var props: int = 0
+	for at in view.open_ids(ids):
+		var body := view.node_of(ids[at]) as Node2D
+		if view.team_of(ids[at]) == ActorsScript.TEAM_WORLD and body != null and _grid().place_rect(WEST).has_point(body.global_position):
+			props += 1
+			check(body.visible and not standing.hides_body(ids[at]), "a prop in the dimmed antechamber is drawn")
+	check(props > 0, "the antechamber has props (%d)" % props)
 	# Every look that draws what lies on a floor leaves out what lies there.
 	var looks: Array[CanvasItem] = feel.get(&"_masked_looks")
 	check(looks.size() >= 8, "the looks of what lies on a floor (%d)" % looks.size())

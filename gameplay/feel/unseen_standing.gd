@@ -8,9 +8,10 @@ extends RefCounted
 ## before them). A player's wizard is hidden there too, as the dark covered it (the owner,
 ## 2026-11-21, on #901): one on a bridge's end inside an unvisited room's rectangle (still the
 ## bridge's place until it passes the mouth) is not drawn until the room's reveal begins. Since run
-## loop RL10 an unvisited room is drawn dimmed, so a wizard is hidden only where the void itself is
-## (`UnseenMask.hides_void`: a secret room not found, its hidden way): one walking over a dimmed
-## room's lip is drawn, dimmed with it.
+## loop RL10 an unvisited room is drawn dimmed, so a wizard and a prop (the world's team: a pillar, a
+## barrel, part of the room's look) are hidden only where the void itself is (`UnseenMask.hides_void`:
+## a secret room not found, its hidden way): a wizard walking over a dimmed room's lip and the room's
+## props are drawn, dimmed with it; foes and every other body stay hidden.
 ##
 ## View only: it sets `visible` (no member of any simulation script, and no step reads it back:
 ## tests/core/test_view_reads_sim.gd holds that) and reads the bodies' places. It shows again only what it hid, so a body another look hides
@@ -69,7 +70,10 @@ func _step_bodies(mask: UnseenMaskScript, actor_table: ActorsScript) -> void:
 			_hid[id] = 0
 			_hidden_count -= 1
 		var mine: bool = _hid[id] != 0
-		var hide: bool = not mask.is_empty() and (mask.hides_void(body.global_position) if table.seat_of(id) >= 0 else mask.hides(body.global_position))
+		# A wizard and a prop (the world's team: a pillar, a barrel) are hidden only in the void: a
+		# dimmed room shows its props and a wizard on its lip, dimmed (RL10); a foe stays hidden.
+		var in_dim_too: bool = table.seat_of(id) >= 0 or table.team_of(id) == ActorsScript.TEAM_WORLD
+		var hide: bool = not mask.is_empty() and (mask.hides_void(body.global_position) if in_dim_too else mask.hides(body.global_position))
 		if hide and not mine:
 			if body.visible:
 				body.visible = false

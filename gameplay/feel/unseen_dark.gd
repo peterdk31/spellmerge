@@ -8,12 +8,13 @@ extends Node2D
 ## Stone light, docs/STYLE.md, "Palette"), by a multiply blend over its rectangle at DIM_Z (over the
 ## room and under the spell light, which reads the screen above it). Whole pixels: no blur, no fade,
 ## no screen read of its own. What stands and lies there stays hidden one by one as before (its
-## rectangle is in the `mask` while it is dim whole: foes and standing bodies, lying loot, chests,
-## its mist and its lights' spots), and its motes stay off (`unseen_rooms.gd`). **On first entry** the
-## dim lifts from where the party came in (`_lay_lift`: the seat's wizard nearest the room, its point
-## in the room, the doorway it walked through): the room's LIFT_CELL px cells in bands LIFT_BAND px
-## deep by their distance from there, each band stepping through BLOCK_SIDES' squares (now of DIM, not
-## black) a frame after the band before it, so every pixel has 3 frames between dim and lit (Smooth).
+## rectangle is in the `mask` while it is dim whole: foes and every body but props, lying loot,
+## chests, its mist and its lights' spots), and its motes stay off (`unseen_rooms.gd`). **On first entry** the
+## dim lifts from where the party came in (`_lay_lift`: the point in the room nearest the seat's
+## wizard nearest it, a step in from the doorway it walked through): the room's LIFT_CELL px cells
+## in bands LIFT_BAND px deep by their distance from there, each band stepping through BLOCK_SIDES'
+## squares (now of DIM, not black) a frame after the band before it, so every pixel has 3 frames
+## between dim and lit (Smooth).
 ## What stands there is drawn from the frame the lift begins, under the dim still lifting.
 ##
 ## **The void** (what is below) is now only what stays secret: a secret room not yet found
@@ -251,8 +252,9 @@ func covered_of(place: int) -> Rect2:
 
 
 ## Whether room `place` is covered whole by the void now (a secret room not found, or its reveal
-## not begun): nothing of it is drawn (unseen_rooms.gd switches its own drawing off; what stands in it is hidden by the `mask`). A
-## secret room's hidden bridge is not (its hidden part is a part of its place).
+## not begun): nothing of it is drawn (unseen_rooms.gd switches its own drawing off; what stands in
+## it is hidden by the `mask`). A secret room's hidden bridge is not (its hidden part is a part of
+## its place).
 func covers_whole(place: int) -> bool:
 	var stage: int = stage_of(place)
 	return stage >= 0 and BLOCK_SIDES[stage] >= BLOCK
@@ -409,13 +411,13 @@ func _advance_lift(place: int) -> void:
 ## Room `place`'s dim as it stands (a new world, a restore): dim whole, or lit.
 func _lift_as_stands(place: int) -> void:
 	_lift[place] = HIDDEN if _room[place] != 0 and _dim_wanted(place) else 0
-	if _lift[place] != HIDDEN:
-		_lift_at[place] = 0
-		_lift_bands[place] = PackedInt32Array()
+	_lift_at[place] = 0
+	_lift_bands[place] = PackedInt32Array()
 
 
 ## Room `place`'s cells' bands for its lift, from where the party came in: the point in its rectangle
-## nearest the seat's wizard nearest it (its middle with none), the doorway just walked through.
+## nearest the seat's wizard nearest it (its middle with none): by the doorway just walked through,
+## the wizard a step or two in.
 func _lay_lift(place: int) -> void:
 	var rect: Rect2 = _rects[place]
 	var from: Vector2 = rect.get_center()

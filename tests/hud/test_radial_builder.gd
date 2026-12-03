@@ -613,10 +613,38 @@ func test_the_card_info_shows_the_marked_card() -> void:
 	_let_go(0)
 	radial.mark_slot(5)
 	check_equal(radial.card_info()["name"], RadialScript.EMPTY_SLOT_TEXT, "an empty slot says so")
+	check(not (radial.card_info()["stats"] as PackedStringArray).is_empty(), "and shows the staff's numbers")
 	_bus.staff_cards_requested.emit(0, 1, _ids("on_hit bolt atom"), _world.body_key(0))
 	radial.mark_slot(0)
 	check_equal(radial.card_info()["kind"], "Trigger", "a trigger")
 	check((radial.card_info()["stats"] as PackedStringArray).is_empty(), "shows no numbers")
+
+
+## Regression for rolled staffs (run loop RL5a): an empty slot shows the viewed staff's own numbers and
+## name as its view holds them, a rolled staff's its roll's.
+func test_an_empty_slot_shows_a_rolled_staff_s_numbers() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	var base: StaffBase = StaffBase.new()
+	base.id = &"curl"
+	base.display_name = "Curl staff"
+	var numbers := StaffNumbers.of_base(base)
+	numbers.slots = 9
+	numbers.max_mana = 215.0
+	numbers.mana_regen = 22.5
+	numbers.cooldown = 0.45
+	numbers.wind_up = 0.1
+	numbers.name = "Brimming Curl staff"
+	var stack := ItemStack.of_rolled(base, numbers)
+	var plan: Dictionary = _spells.staff_view(stack.cards, stack.as_staff())
+	var viewed: int = radial.viewed_staff()
+	_bus.owned_staff_changed.emit(0, viewed, plan)
+	radial.mark_slot(8)
+	var info: Dictionary = radial.card_info()
+	check_equal(info["name"], RadialScript.EMPTY_SLOT_TEXT, "an empty slot")
+	check_equal(info["lines"], PackedStringArray(["Brimming Curl staff"]), "named by its roll")
+	check_equal(info["stats"], PackedStringArray(["9 slots, 215 mana", "+22.5/s, cooldown 0.45s", "Wind-up 0.1s"]), "its numbers: %s" % [info["stats"]])
+	check_equal(radial.staff_lines(viewed), info["stats"], "as staff_lines says")
 
 
 func test_four_quarters_are_laid_out_alike_and_fit_the_view() -> void:

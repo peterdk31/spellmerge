@@ -3,7 +3,8 @@ extends RefCounted
 ## A stack (items I3, docs/milestones/items.md, "The model"): anything held or, later, lying on the
 ## ground. A kind (`ItemKinds`), an id (the content's own: `bolt` under the spells, `curl` under the
 ## wizard's staffs) and a count; for a staff also its `number` in its inventory, the staff itself
-## (`staff`), its cards by slot and the mana it keeps while it is on no hand; and, for an item whose
+## (`staff`), its rolled numbers when it was rolled (`rolled`, run loop RL5a: read through `numbers()`),
+## its cards by slot and the mana it keeps while it is on no hand; and, for an item whose
 ## use is kept (an active relic), how long it still recharges (`recharge_left`).
 ##
 ## **The recharge travels with the item** (the owner, 2026-11-20): it is the stack's own, never its
@@ -38,9 +39,22 @@ var number: int = NO_NUMBER
 var staff: StaffBase = null
 var cards: Array[StringName] = []
 var mana: float = 0.0
+## A rolled staff's numbers (run loop RL5a, `StaffRoll`): its slots and how it casts, and its name;
+## null for a premade or content staff, whose numbers are its `staff`'s. Never changed after the roll
+## (FROZEN), shared by its copies. Read a staff's numbers through `numbers()`, never `staff`'s fields.
+var rolled: StaffNumbers = null
 ## A staff's sigils (staff-language L4): the ids of the sigils put on it, in the order put on (at most
 ## `SigilBase.MOST_A_STAFF`, no two the same). They go wherever the staff goes.
 var sigils: Array[StringName] = []
+## Not state: the staff `as_staff` made of `rolled` on `staff`, and what it was made of (made again
+## when either is another).
+var _as_staff: StaffBase = null
+var _as_staff_of: StaffNumbers = null
+var _as_staff_on: StaffBase = null
+## Not state: a premade staff's numbers as `numbers()` read them, and the staff they were read off.
+var _base_numbers: StaffNumbers = null
+var _base_numbers_of: StaffBase = null
+const DERIVED: Array[StringName] = [&"_as_staff", &"_as_staff_of", &"_as_staff_on", &"_base_numbers", &"_base_numbers_of"]
 ## Seconds before its use can be used again (0: ready), and the whole cooldown it recharges for
 ## (0: not recharging): `start_recharge`, `step_recharge`.
 var recharge_left: float = 0.0
@@ -77,9 +91,56 @@ static func of_staff(base: StaffBase, with_cards: Array[StringName] = []) -> Ite
 	return made
 
 
+## The rolled staff `numbers` on the look `base` holding `with_cards`, its pool full (as `StaffRoll`
+## makes one, and a loadout's rolled staff is made again).
+static func of_rolled(base: StaffBase, numbers: StaffNumbers, with_cards: Array[StringName] = []) -> ItemStack:
+	var made := ItemStack.of_staff(base)
+	made.rolled = numbers
+	made.cards = made.fit(with_cards)
+	if numbers != null:
+		made.mana = numbers.max_mana
+	return made
+
+
 ## How many slots it has (a staff's; 0 for anything else).
 func slots() -> int:
+	if rolled != null:
+		return rolled.slots
 	return staff.slots if staff != null else 0
+
+
+## Its numbers (a staff's; run loop RL5a): the rolled ones, else its `staff`'s (read once and kept,
+## so a view asking every tick allocates nothing). Never changed: read them only. Null for anything
+## but a staff.
+func numbers() -> StaffNumbers:
+	if rolled != null:
+		return rolled
+	if staff == null:
+		return null
+	if _base_numbers == null or _base_numbers_of != staff:
+		_base_numbers = StaffNumbers.of_base(staff)
+		_base_numbers_of = staff
+	return _base_numbers
+
+
+## The staff as it casts and shows (a staff's): its `staff`, or for a rolled one a `StaffBase` made of
+## its numbers and name on that look (`StaffNumbers.applied_to`), made once and kept. A Caster's hand,
+## the builder's and the inventory's views, and an AI's guess of a build take this.
+func as_staff() -> StaffBase:
+	if rolled == null or staff == null:
+		return staff
+	if _as_staff == null or _as_staff_of != rolled or _as_staff_on != staff:
+		_as_staff = rolled.applied_to(staff)
+		_as_staff_of = rolled
+		_as_staff_on = staff
+	return _as_staff
+
+
+## Its name as shown (a staff's): a rolled one's own, else its staff's; "" for anything else.
+func shown_name() -> String:
+	if rolled != null and rolled.name != "":
+		return rolled.name
+	return staff.shown_name() if staff != null else ""
 
 
 ## `row` cut or padded with empty slots to exactly `slots()` (a copy).
@@ -103,6 +164,12 @@ func copy() -> ItemStack:
 	made.count = count
 	made.number = number
 	made.staff = staff
+	made.rolled = rolled
+	# The staff it casts as goes along (the same numbers, the same look), so a rolled staff moved
+	# between hands keeps one compiled staff in the Caster's cache.
+	made._as_staff = _as_staff
+	made._as_staff_of = _as_staff_of
+	made._as_staff_on = _as_staff_on
 	made.cards = cards.duplicate()
 	made.sigils = sigils.duplicate()
 	made.mana = mana

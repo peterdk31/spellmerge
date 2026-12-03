@@ -226,13 +226,10 @@ func loadout() -> PlayerLoadout:
 	var made := PlayerLoadout.new()
 	# The staffs and the hands first, so a loadout at its limit loses a stack, never a hand.
 	for stack: ItemStack in _hands:
-		if stack != null and made.add_staff(stack.number, stack.id, stack.cards):
-			if not made.set_staff_sigils(stack.number, stack.sigils):
-				push_warning("Inventory: the sigils of staff %d pass what a loadout carries; the next run's staff has none." % stack.number)
+		if stack != null:
+			_add_to_loadout(made, stack)
 	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.STAFF)):
-		if made.add_staff(stack.number, stack.id, stack.cards):
-			if not made.set_staff_sigils(stack.number, stack.sigils):
-				push_warning("Inventory: the sigils of staff %d pass what a loadout carries; the next run's staff has none." % stack.number)
+		_add_to_loadout(made, stack)
 	var held: PackedInt32Array = hands()
 	for at in held.size():
 		if held[at] != NO_STAFF and made.staff_id(held[at]) == &"":
@@ -246,6 +243,17 @@ func loadout() -> PlayerLoadout:
 		if _quick_ids[slot] != &"":
 			made.set_quick(slot, _quick_bags[slot], _quick_ids[slot])
 	return made
+
+
+## The staff `stack` written into `made`: its number, id and cards, its sigils and, when rolled, its
+## numbers (run loop RL5a). What passes the loadout's limits is left out, with a warning.
+static func _add_to_loadout(made: PlayerLoadout, stack: ItemStack) -> void:
+	if not made.add_staff(stack.number, stack.id, stack.cards):
+		return
+	if not made.set_staff_sigils(stack.number, stack.sigils):
+		push_warning("Inventory: the sigils of staff %d pass what a loadout carries; the next run's staff has none." % stack.number)
+	if not made.set_staff_rolled(stack.number, stack.rolled):
+		push_warning("Inventory: the rolled numbers of staff %d pass what a loadout carries; the next run's staff has its look's." % stack.number)
 
 
 ## Hold exactly what `loadout` says (before the actor is ready, in place of the start staffs and
@@ -289,7 +297,9 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 		var base: StaffBase = staff_content(in_registry, loadout.staff_id(number))
 		if base == null:
 			continue
-		var stack := ItemStack.of_staff(base, loadout.staff_cards(number))
+		# A rolled staff comes back with its numbers (run loop RL5a); a premade one, or one from a
+		# loadout written before them, with its content's.
+		var stack := ItemStack.of_rolled(base, loadout.staff_rolled(number), loadout.staff_cards(number))
 		stack.number = number
 		stack.sigils = _known_sigils(loadout.staff_sigils(number), in_registry)
 		_next_number = maxi(_next_number, number + 1)
@@ -322,11 +332,11 @@ func set_staff_mana(number: int, mana: float) -> void:
 			if caster != null and caster.holds(hand):
 				caster.set_mana(hand, mana)
 			else:
-				_hands[hand].mana = clampf(mana, 0.0, _hands[hand].staff.max_mana if _hands[hand].staff != null else mana)
+				_hands[hand].mana = clampf(mana, 0.0, _hands[hand].numbers().max_mana if _hands[hand].staff != null else mana)
 			return
 	var stack: ItemStack = _staff(number)
 	if stack != null:
-		stack.mana = clampf(mana, 0.0, stack.staff.max_mana if stack.staff != null else mana)
+		stack.mana = clampf(mana, 0.0, stack.numbers().max_mana if stack.staff != null else mana)
 
 
 ## The staff `content_registry` has of the id `id` in the staff kind's content folders, or null.
@@ -345,7 +355,7 @@ static func staff_content(content_registry: Node, id: StringName) -> StaffBase:
 func hand_staffs() -> Array[StaffBase]:
 	var out: Array[StaffBase] = []
 	for stack: ItemStack in _hands:
-		out.append(stack.staff if stack != null else null)
+		out.append(stack.as_staff() if stack != null else null)
 	return out
 
 
@@ -653,7 +663,7 @@ func plan_of(number: int) -> Dictionary:
 	var found: ItemStack = _staff(number)
 	if found == null or found.staff == null or actor == null or actor.spells == null:
 		return {}
-	var view: Dictionary = actor.spells.staff_view(found.cards, found.staff)
+	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff())
 	# Its sigils (staff-language L4), for the corner panel and the builder: ids in the order put on.
 	view["sigils"] = found.sigils.duplicate()
 	return view
@@ -850,7 +860,7 @@ func put_on_hand(stack: ItemStack, hand: int) -> bool:
 	made.count = 1
 	made.cards = made.fit(made.cards)
 	var caster: Caster = actor.caster if actor != null else null
-	if caster == null or not caster.fill_hand(hand, made.staff, made.cards, made.mana):
+	if caster == null or not caster.fill_hand(hand, made.as_staff(), made.cards, made.mana):
 		# Hands are a Caster's: with none, there is no hand to put it on.
 		return false
 	caster.set_sigils(hand, _sigil_contents(made.sigils))
@@ -1048,7 +1058,7 @@ func _on_hand(stack: ItemStack, hand: int) -> void:
 	_hands[hand] = stack
 	var caster: Caster = actor.caster if actor != null else null
 	if caster != null:
-		caster.fill_hand(hand, stack.staff, stack.cards, stack.mana)
+		caster.fill_hand(hand, stack.as_staff(), stack.cards, stack.mana)
 		caster.set_sigils(hand, _sigil_contents(stack.sigils))
 
 

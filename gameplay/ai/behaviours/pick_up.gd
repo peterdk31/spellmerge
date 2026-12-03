@@ -97,7 +97,7 @@ func act(brain: AIBrain) -> void:
 ## full, `weakest`'s (of strength `lowest`: `weakest_hand`) when its first cast is stronger and the
 ## staff bag has room for the staff it puts there; NONE when it is not worth taking.
 static func staff_hand(actor: Actor, stack: ItemStack, weakest: int, lowest: float) -> int:
-	var gain: float = strength(actor.caster.sense_of_build(stack.staff, stack.cards))
+	var gain: float = strength(actor.caster.sense_of_build(stack.as_staff(), stack.cards))
 	if gain <= 0.0:
 		return NONE
 	var free: int = actor.inventory.free_hand()

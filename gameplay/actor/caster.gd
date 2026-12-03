@@ -2,7 +2,9 @@ class_name Caster
 extends ActorComponent
 ## The caster (actors G4, docs/milestones/M2-actors.md, "The components"): an actor's staffs and
 ## mana. It has 1-4 buttons (`staff_count`, a wizard's hands), each a `StaffBase` (`staffs`, one per
-## button; a button without one is `staff`) and a row of card ids, or none: an empty hand
+## button; a button without one is `staff`; a rolled staff's is made of its stack's numbers,
+## `ItemStack.as_staff`, run loop RL5a, so it casts by them and compiles apart from its look's) and a
+## row of card ids, or none: an empty hand
 ## (`empty_hands`, items I2) holds no staff, no cards and no mana, casts nothing and is never put
 ## on show while another hand holds a staff (`holds`). `set_staff(at, cards)` builds one and
 ## installs it in `Spells` under the actor's caster number (`number`). `current` is the staff on

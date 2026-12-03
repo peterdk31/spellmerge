@@ -545,7 +545,7 @@ func test_an_idler_picks_nothing() -> void:
 	_events.disconnect("reward_pick_requested", hear)
 
 
-## In a run, through the real Rewards area and the frames service: an offer rolled for the fighters'
+## In a run, through the real Rewards area and the frames service: a chest rolled for the fighters'
 ## room is picked within a few ticks, and its choice goes into the wizard's inventory.
 func test_fighters_in_a_run_take_their_rewards() -> void:
 	var wizard := await _fighters_in_a_run() as Actor
@@ -555,7 +555,7 @@ func test_fighters_in_a_run_take_their_rewards() -> void:
 	var taken: Array = []
 	var hear := func(player: int, _offer: int, _choice: int, _reward: Dictionary) -> void: taken.append(player)
 	_events.connect("reward_taken", hear)
-	_events.emit_signal("room_rewards_due", wizard.room, &"clear", PackedStringArray(), PackedVector2Array())
+	_events.emit_signal("room_rewards_due", wizard.room, &"treasure", PackedStringArray(), PackedVector2Array())
 	for i in 6:
 		await physics_frame
 	_events.disconnect("reward_taken", hear)

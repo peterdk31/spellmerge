@@ -843,7 +843,8 @@ var _high: int = 0
 ## One past the highest slot a shot was ever written into since the arrays were fresh (a run's start,
 ## `begin_run`), past which every per-slot array holds its zeros: as far as a detached shots' view
 ## copies (`ShotView.copy_from`, perf plan T4-11i2). Raised with `_high` (`ProjectileRows._write_row`),
-## never lowered but by fresh arrays; the cap after a snapshot restored (its rows may lie anywhere).
+## lowered only by fresh arrays (0) and a smaller cap (`set_cap`); the cap after a snapshot restored
+## (its rows may lie anywhere, so a detached view copies them whole until the next run).
 ## Not state: the view's bound, which the state's arrays hold.
 var _slots_used: int = 0
 var _next_seq: int = 0

@@ -144,6 +144,46 @@ Decided 2026-12-02: the places (59 reads) and the walls' set-up readers stay dir
 - **Three modes** of the Tick (`core/sim`, a new `tick_thread.gd`): **one thread** (attached; the web, the tests, the fallback); **waited** (the steps on the thread, the main thread waiting for them: no two threads ever run at once, so it is safe from T4-11c on and is what the guard plays; a test's hook parks a step so the main thread can act while the steps are open); **threaded** (the main thread goes on).
 - **The switch is a machine setting,** as `native_threads` is: never a `SessionRules` field, since it does not change the game (the hash test is the proof) and two machines of one online game may differ. Off by default until gate 2 and the owner's playtest. Set by a command-line argument, the settings file and, from the day the thread exists (T4-11j), a line of the settings menu marked experimental (the owner, 2026-12-02: "In the menu from the start"). Read once at start: the mode never changes in a run, so the menu's line takes hold at the next start and says so.
 
+### Web spike (2026-12-03, after T4-11j; the owner's "Spike after T4-11j")
+
+The question: can the web build start the tick's thread from the browser's fixed pool of workers without hanging, and is a threaded web frame clearly faster? **Answered: yes, it starts, with no worker to spare. Faster: not measured.** The real-GPU harness could not run from this session.
+
+- **The test-only switch.** `--sim-thread-web`, a page argument (`TickThread.WEB_SPIKE_ARGUMENT`). `TickThread.available()` is true on the web only with it, and only in a build that has the tests (`res://tests/support/run.gd`, the Web Test export). It is a pure `web_spike_of`, held by tests/core/test_sim_thread_web_spike.gd. The shipped Web build has no tests and its page passes no arguments, so it cannot turn on there. It is no menu line (`SimThreadSetting.shown()` is `TickThread.on_desktop()`) and it is never saved. The desktop and the one-thread web are unchanged. export_presets.cfg is unchanged.
+- **A bounded start on the web.** `TickThread.start` waits at most 500 times 1 ms (`try_wait`, `OS.delay_usec`) for the thread to say it runs (`_started_on_web`). If it does not, the thread is marked lost and told to end once it starts. It is never joined (`_late`). The Tick then plays on one thread with its usual warning. On the desktop the start is the same blocking wait as before.
+- **The storm runner is threaded-aware** (tests/benchmark/hub_storm_runner.gd), as bench/stress_runner.gd is. Its set-up settles first, and that found a real fault: `set_cap` from `--cap` cleared the projectile manager beside open steps, and `SimDoors` caught it at `--fixed-fps 20`. Its tick's work runs at each close (`Tick.ticked`), hits and casts are heard through `ViewLater`, and it ends the Tick's thread before it quits. It now prints `BENCH: storm tick` (the main thread's open and wait, the steps, the close; ms a tick). With `--thread-probe` it also prints `BENCH: storm threads` (tests/benchmark/thread_probe.gd: how many more threads start within 500 ms each, and the native module's width).
+- **The pool, counted in a browser** (the Web Test export in headless Chromium, `smbot.websmoke`, no window; Godot 4.7.2's threaded template, `emscriptenPoolSize` 10, `godotPoolSize` 4):
+
+| | Threads |
+|---|---|
+| The engine's pool (`threads/godot_pool_size`) | 4 |
+| The native module's own workers (width 4 at any machine with 5 or more cores: `jobs::WEB_MAX_WIDTH` less the caller) | 3 |
+| The engine's others (by subtraction; `test_export_presets.gd`'s `ENGINE_OTHER_THREADS` says 2) | 2 |
+| **Free at play, thread off** (the probe: 1 started in 1.3 to 2.4 ms, the next given up at 505 ms) | **1** |
+| Free at play, `--sim-thread-web` (the tick's thread took it) | **0** |
+
+  - A machine whose browser reports 4 cores or fewer runs fewer native workers and has more free.
+  - Godot's `OS.get_processor_count()` says at most 2 on the web (the template's `godot_js_os_hw_concurrency_get`). The native module reads `navigator.hardwareConcurrency` itself.
+- **What started and what hung.**
+  - **Started:** the tick's thread from the pool, at the first physics step. It is the same game: three plays threaded and three on one thread, all `4 casts, 9120 shots made, alive mean 548, 36 hits, 345 damage`. The steps ran beside the frame: 387 ticks handed, 129 drawn frames beside open steps, 0 asks.
+  - **Would hang, and does not:** a thread asked for past the pool. In the template's Emscripten (`spawnThread` → `getNewWorker` → `allocateUnusedWorker`) a new Worker is made when the pool is empty. It starts only once the main thread returns to the browser: the probe's next thread never started in 500 ms of the main thread's wait.
+  - **The bounded start, tried in a full pool.** A Web Test exported with `emscripten_pool_size=9` (a temporary change, not committed) logged "the simulation's thread would not start" after about 0.5 s, played on one thread and passed `STORM OK`.
+  - **A plain `Thread` and a blocking `_back.wait()`, as on the desktop, would have hung in that pool.**
+  - No WorkerThreadPool task or larger pool was needed while one worker is free.
+- **Counts that differ are the frames, not the thread.** "Dropped by the cap" is 6,828 or 6,853 from run to run. Both values were seen on one thread too, on the desktop at `--fixed-fps 20` (three ticks a frame), so the storm's game follows the frames there, as the four-bot game does (T4-11k).
+- **Numbers.**
+  - **The harness could not run.** `wingpu.sh` starts `chrome.exe` from WSL, and this session's WSL has no Windows interop: `/proc/sys/fs/binfmt_misc/WSLInterop` is missing, and `chrome.exe` and `cmd.exe` fail with "Exec format error". No Chrome window opened, so none of the four runs was spent. The one attempt built and exported, then failed at Chrome's start ("no STORM OK line").
+  - **Headless Chromium's frame times say nothing about the GPU.** SwiftShader draws on the CPU at about 660 ms a frame, three ticks a frame. There, on the web, the tick's steps were 6.3 to 7.0 ms a tick on one thread and 6.8 to 7.4 ms on their own thread, which is slower there, as on the desktop (T4-11j: about 20%). The close was 0.72 ms on one thread against 1.18 to 1.26 ms threaded (the views detached). The main thread waited 4.5 to 4.9 ms a tick for the steps, a catch-up's waits.
+  - **The desktop, headless, for scale** (6 s, one run each). The storm's frame was 7.74 ms avg, p95 17.62 on one thread, and 6.89 avg, p95 10.53 threaded.
+- **The risk.**
+  - **No slack.** The thread takes the pool's last worker. Anything the engine or the module starts later would find none. A wide native loop would then wait on the main thread for a worker that never comes, a hang the bounded start does not cover. Examples: a native width raised past 4, an engine thread made on demand, a new library.
+  - **The guards are off in the release export.** The engine's thread checks and `SimDoors`' asserts are debug-only. A race the debug desktop would catch passes silently on the web. The desktop's tests are the web's only guard.
+  - **A browser's main thread spins in its waits.** Emscripten cannot block it, so the wait for the steps burns a core while it lasts (0.06 ms a tick in the desktop's 4p fight).
+  - **Two web threads of GDScript are slower each.** The web build also has fewer cores to give.
+- **Recommendation (the owner's call).** Keep the web on one thread. Nothing here says it is clearly better, and it would leave the pool with no spare worker. If the owner wants the numbers:
+  1. Restore the session's Windows interop (WSL's `WSLInterop` binfmt entry, which systemd's binfmt service can clear; a `wsl --shutdown` restores it).
+  2. Run the four harness runs this was cut for, in the order O T T O: `WEBSTORM_LOCK=<the shared gpu.lock> ~/spellmerge-gpu-harness/webstorm.sh <checkout> --seconds=10 --thread-probe [--sim-thread-web]`. Read `BENCH: frames`, `BENCH: frame parts` and `BENCH: storm tick`.
+  3. If they are clearly better, raise `threads/emscripten_pool_size` by at least one in **both** Web presets (`test_export_presets.gd` holds the pair equal and counts the pool) before any player gets the switch.
+
 ## 5. The worth of it
 
 From perf-plan.md's own tables (headless, x86, a cloud container of 4 vCPUs, before T4 and C6 were finished). **Measured again on 2026-12-02 (T4-11a): section 6a,** on the owner's PC, where the 4p fight is S 3.9 + V 5.2 and the desktop's caps S 13.4 a tick. The table below is the old one, kept to read the plan by:

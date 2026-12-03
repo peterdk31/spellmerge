@@ -94,9 +94,6 @@ const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 
-## Which number a level scales, by card kind (`CardLevels.ROWS`), and its words, by row.
-const LEVEL_ROWS: Dictionary = {&"carrier": CardLevels.DAMAGE, &"modifier": CardLevels.BEHAVIOUR, &"element": CardLevels.STATUS, &"trigger": CardLevels.MANA, &"multicast": CardLevels.MANA}
-const LEVEL_WORDS: PackedStringArray = ["damage", "strength", "status", "mana"]
 
 ## How the ring shows the bag: every card at once, or one kind at a time.
 enum Layout { ALL, KIND }
@@ -591,19 +588,14 @@ func card_info() -> Dictionary:
 	var stats: PackedStringArray = _spells.component_stats(id, level) if kind != &"trigger" else PackedStringArray()
 	var lines: PackedStringArray = _wrap(_spells.component_description(id), _info.size.x - 6.0)
 	if level > CardLevels.FIRST:
-		# What its level does (run loop RL6a); its numbers below are at its level.
-		lines.insert(0, level_line(kind, level))
+		# What its level does (run loop RL6a, its own rules RL6c); its numbers below are at its level.
+		var leveled: PackedStringArray = _wrap(_spells.component_level_line(id, level), _info.size.x - 6.0)
+		leveled.append_array(lines)
+		lines = leveled
 	return {
 		"id": id, "name": _name_of(id), "kind": String(KIND_WORDS.get(kind, "")), "level": level,
 		"lines": lines, "stats": stats,
 	}
-
-
-## What a card of `kind` at `level` does more, in words (run loop RL6a, `CardLevels`): "Level 2:
-## damage x1.3".
-static func level_line(kind: StringName, level: int) -> String:
-	var row: int = int(LEVEL_ROWS.get(kind, CardLevels.DAMAGE))
-	return "Level %d: %s x%s" % [level, LEVEL_WORDS[row], String.num(CardLevels.factor(row, level), 2)]
 
 
 ## The wizard's health and the viewed staff's mana as the bars show them: shares of the

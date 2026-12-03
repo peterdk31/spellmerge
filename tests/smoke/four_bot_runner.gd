@@ -67,10 +67,14 @@ extends Node
 ##    once a drawn frame (`Panels.poll`, and a reward menu's `step`), after the frame's ticks: in a
 ##    frame of two or three ticks a command landed a tick or two later and the game was another
 ##    (found 2026-12-02: docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
-##    So the node switches the Tick's physics step off once a frame has run a tick (`Tick.ticked`)
-##    and on again as the next drawn frame begins (`SceneTree.process_frame`, before any node's
+##    So the node switches the Tick's physics step off once a frame has opened a tick (a physics
+##    step begins, `SceneTree.physics_frame`, after one that opened a tick: `Tick.opened`) and on
+##    again as the next drawn frame begins (`SceneTree.process_frame`, before any node's
 ##    `_process`): a press made in a tick is polled before the next tick, as at the fixed rate, and
-##    a frame with no tick changes nothing. A slow frame's further physics steps run no tick: it
+##    a frame with no tick changes nothing. Counted by the ticks opened, not closed, so it holds in
+##    the Tick's threaded mode too (core/sim/tick.gd: a physics step closes the last frame's tick
+##    and opens the next, whose steps run while the frame is drawn; the first opens one and closes
+##    none), where `ticked` comes a physics step after its tick opened. A slow frame's further physics steps run no tick: it
 ##    drops game time instead of catching up (the run takes longer by the clock on a busy machine or
 ##    in a slow browser; the game is the same). Not the engine's `max_physics_steps_per_frame`: set
 ##    to 1, frames under `--fixed-fps` still ran two and three ticks (measured 2026-12-03), and the
@@ -78,6 +82,11 @@ extends Node
 ##  - **Its own clock is the ticks:** the game seconds (the hub's limit, the run's limit and its
 ##    time in the `SMOKE OK` line) and the settle are counted a tick at a time (`Tick.ticked`),
 ##    stepped in the frame that ran them, never by the frame's delta or the drawn frames.
+##  - **What it hears of the game** (a room entered or cleared, a cast, a wizard downed or revived,
+##    a build refused) it hears as a view does (`ViewLater.hear`: at the tick's close, on the main
+##    thread), and it reads the game only between ticks: its checks and its end wait for a tick
+##    whose steps run beside the frame (`Tick.settle`), and its own end ends the Tick's thread
+##    before it quits (`Tick.end_thread`: the engine takes the tree down from its last node first).
 ## A run's recording played (`played`) takes nothing from the frame (the bots watch; nothing is
 ## pressed), so the node holds no frame to one tick for it. tests/smoke/test_four_bot_frames.gd
 ## plays the live run with the frames shaken against the unit runner's.
@@ -190,6 +199,8 @@ var _ticks_new: int = 0
 ## while the Tick's physics step is switched off by the node for the rest of this drawn frame.
 var _one_tick: bool = false
 var _gate_shut: bool = false
+## The Tick's `opened` as this drawn frame began: a physics step after one that opened a tick runs none.
+var _opened_at_frame: int = 0
 
 
 func _ready() -> void:
@@ -208,19 +219,24 @@ func _ready() -> void:
 	if _events == null or _flow == null or _input == null or _frames == null or _hud == null or _tick == null:
 		_finish(["the Events, PlayerInput, Frames, Flow, Hud and Tick autoloads must exist"])
 		return
+	# The game is read and set up between ticks: the steps the Tick runs beside this frame, if any,
+	# are waited for and closed first.
+	_tick.settle()
 	_tick.ticked.connect(_on_ticked)
 	if played == null:
 		_one_tick = true
+		_opened_at_frame = _tick.opened
 		get_tree().process_frame.connect(_on_frame_begins)
+		get_tree().physics_frame.connect(_on_physics_step_begins)
 	_play_unscaled(root)
 	_bag_had = BuildsScript.stock(_flow)
 	_bag_stocked = true
-	_events.connect("room_entered", _on_room_entered)
-	_events.connect("room_cleared", _on_room_cleared)
-	_events.connect("player_downed", _on_player_downed)
-	_events.connect("player_revived", _on_player_revived)
-	_events.connect("spell_cast", _on_spell_cast)
-	_events.connect("build_refused", _on_build_refused)
+	ViewLater.hear(_events.room_entered, _on_room_entered)
+	ViewLater.hear(_events.room_cleared, _on_room_cleared)
+	ViewLater.hear(_events.player_downed, _on_player_downed)
+	ViewLater.hear(_events.player_revived, _on_player_revived)
+	ViewLater.hear(_events.spell_cast, _on_spell_cast)
+	ViewLater.hear(_events.build_refused, _on_build_refused)
 	for index in PLAYERS:
 		var bot := BotScript.new()
 		var mode: BotScript.Mode = BotScript.Mode.IDLER if index == IDLER else BotScript.Mode.FIGHTER
@@ -308,13 +324,17 @@ func _stop_logging() -> void:
 		OS.remove_logger(_log)
 
 
-## A tick ran: counted for the frame's `_process`, and while the bots play live, the frame's
-## further physics steps run none (the class doc, "Reproducibility"). One physics step is one tick
-## here: only a live replay's feed runs several in one (`Frames.begin_step`), and a run the bots
-## play live is a recording, never a live replay.
+## A tick ran: counted for the frame's `_process`.
 func _on_ticked() -> void:
 	_ticks_new += 1
-	if _one_tick and not _gate_shut:
+
+
+## A physics step begins: while the bots play live, none runs a tick once one this drawn frame
+## opened one (the class doc, "Reproducibility"). One physics step opens one tick here: only a live
+## replay's feed runs several in one (`Frames.begin_step`), and a run the bots play live is a
+## recording, never a live replay.
+func _on_physics_step_begins() -> void:
+	if _one_tick and not _gate_shut and is_instance_valid(_tick) and _tick.opened > _opened_at_frame:
 		_gate_shut = true
 		_tick.set_physics_process(false)
 
@@ -323,6 +343,8 @@ func _on_ticked() -> void:
 ## switches the Tick's step in its own, a test's shaken frames, has the last word).
 func _on_frame_begins() -> void:
 	_open_gate()
+	if is_instance_valid(_tick):
+		_opened_at_frame = _tick.opened
 
 
 ## The Tick's physics step on again, if the node switched it off.
@@ -430,6 +452,9 @@ static func counts_as_a_fight(life: RoomLife, room: int) -> bool:
 
 ## The failures of the finished run.
 func _check() -> Array[String]:
+	# It reads the game: between ticks.
+	if is_instance_valid(_tick):
+		_tick.settle()
 	var failed: Array[String] = _failures.duplicate()
 	if not _in_run:
 		failed.append("the run never started from the hub's stone within %d game seconds (the bots' errands: %s)" % [int(HUB_LIMIT), _errands_text()])
@@ -485,6 +510,8 @@ func _plain(value: Variant) -> Variant:
 func stop() -> void:
 	if _stopped:
 		return
+	if is_instance_valid(_tick):
+		_tick.settle()
 	_stopped = true
 	set_process(false)
 	_let_go()
@@ -502,6 +529,8 @@ func _let_go() -> void:
 		_tick.ticked.disconnect(_on_ticked)
 	if is_inside_tree() and get_tree().process_frame.is_connected(_on_frame_begins):
 		get_tree().process_frame.disconnect(_on_frame_begins)
+	if is_inside_tree() and get_tree().physics_frame.is_connected(_on_physics_step_begins):
+		get_tree().physics_frame.disconnect(_on_physics_step_begins)
 	if not _bots_left and is_instance_valid(_input) and _input.is_inside_tree():
 		_bots_left = true
 		for bot in _bots:
@@ -510,6 +539,7 @@ func _let_go() -> void:
 
 
 func _finish(failed: Array[String]) -> void:
+	# Its checks read the game: between ticks (`stop` waits for steps beside the frame first).
 	stop()
 	if _probe != null:
 		_probe.call("report")
@@ -521,6 +551,13 @@ func _finish(failed: Array[String]) -> void:
 	if not standalone:
 		finished.emit(failed, _replay_seed, _run_seed)
 		return
+	# The tree is taken down from its last node first: the Tick's thread ends before it.
+	if is_instance_valid(_tick):
+		if _tick.threaded:
+			print("SMOKE: " + thread_text())
+			if SimDoors.found > 0:
+				failed.append("the main thread called %d of the simulation's doors beside open steps (SimDoors.found; each logged with its stack)" % SimDoors.found)
+		_tick.end_thread()
 	if failed.is_empty():
 		print("SMOKE OK: " + summary())
 		get_tree().quit(0)
@@ -530,6 +567,14 @@ func _finish(failed: Array[String]) -> void:
 		print("SMOKE builds: " + _built_text())
 		print("SMOKE seeds: " + _seeds_text())
 		get_tree().quit(1)
+
+
+## How the Tick's threaded mode ran (core/sim/tick.gd; the argument `--sim-thread`): the ticks whose
+## steps were handed to its thread, the drawn frames that ran beside open steps, what the main thread
+## did for the thread inside its wait (`TreeLater.on_main`, a body's parent read), and R2's check.
+func thread_text() -> String:
+	var thread: TickThread = _tick.thread
+	return "the tick's thread: %d ticks handed, %d drawn frames beside open steps, %d asks served, SimDoors.found %d" % [thread.handed if thread != null else 0, _tick.frames_beside, thread.asked if thread != null else 0, SimDoors.found]
 
 
 ## What the run came to, as the `SMOKE OK` line says it (a test compares two runs' by it): the

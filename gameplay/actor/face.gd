@@ -233,7 +233,17 @@ func show_mood(mood: Mood, seconds: float) -> void:
 
 ## Look toward `direction` with the brows raised for `seconds` (a call to a teammate): over the
 ## aim's look and the idle habits; down and a windup still win the brows. A newer one replaces it.
+## Asked by a brain in the tick's steps, it is made after them with the views' kept calls
+## (`ViewLater.call_later`): the look's members are the frame's, which may run beside the steps on
+## the tick's own thread (perf plan T4-11j); at once anywhere else.
 func glance(direction: Vector2, seconds: float) -> void:
+	if ViewLater.held():
+		ViewLater.call_later(_glance_now, [direction, seconds])
+		return
+	_glance_now(direction, seconds)
+
+
+func _glance_now(direction: Vector2, seconds: float) -> void:
 	var way: Vector2 = direction.normalized()
 	_call_look = Vector2i(_lean(way.x), _lean(way.y))
 	_call_left = seconds

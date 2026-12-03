@@ -27,12 +27,25 @@ extends Node
 ## step calls that is the main thread's, each with an error, and the game goes another way: that is
 ## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
 ##
-## **The views detached** (`detach_views`, perf plan T4-11h; a test's mode of the game, never a menu's
-## or a setting's): every view reads copies of its own, filled by the hand-overs above and nothing
-## else, as a frame drawn beside the tick's own thread will. Rule R3 (core/sim/README.md, "The
+## **The threaded mode** (`threaded`, perf plan T4-11j; core/sim/README.md, "The tick's thread"): the
+## machine's "Simulation thread" setting (`SimThreadSetting`, desktop only, off by default), read
+## once as the game starts. Each physics step (`step_physics`) first waits for the tick whose steps
+## ran beside the last drawn frame and closes it (`settle`), then opens the next and hands its steps
+## to the tick's own thread, and returns: the frame is drawn while they run, from the views as the
+## last close left them (one tick older than on one thread). The engine's checks stay on for the
+## tick's thread. Decided once, at the first physics step (`_decide_thread`): the thread started,
+## then every view detached; a thread that will not start leaves the game on one thread, attached,
+## for the session. The main thread touches the simulation beside open steps only after `settle`
+## (a request the HUD sends that is no command, a load's end: Flow's), and ends the thread before
+## the tree is taken down (`end_thread`: the window's close, and whoever quits by code first). `run`
+## (a test's, a tool's) is always the one-thread path.
+##
+## **The views detached** (`detach_views`, perf plan T4-11h; the threaded mode's, and a test's mode of
+## the game on one thread): every view reads copies of its own, filled by the hand-overs above and
+## nothing else, as a frame drawn beside the tick's own thread does. Rule R3 (core/sim/README.md, "The
 ## hand-over"): a hand-over is the main thread's (the close, a run's start, a snapshot restored,
 ## `TreeLater.on_main`'s work), never a step's; `SimDoors.handed` tells one called in the steps.
-## Attached (the game today, and the web for good) the views read the simulation itself.
+## Attached (the game on one thread, and the web for good) the views read the simulation itself.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
@@ -180,8 +193,30 @@ var waited: bool = false
 ## (`TickThread.checked`): what a step calls of the main thread's is refused and logged, so the game
 ## no longer computes the same. Only the guard's count sets it.
 var waited_checked: bool = false
-## The tick's own thread, made at the first waited tick and ended as the Tick goes (`end_thread`).
+## The tick's own thread, made at the first waited or threaded tick and ended as the Tick goes
+## (`end_thread`).
 var thread: TickThread = null
+## Whether this Tick asks for the threaded mode (the class doc): for the game's Tick the machine's
+## setting (`SimThreadSetting.at_start`, read as it enters the tree); for any other (a test's own)
+## false unless its test sets it. Taken at the first physics step (`_decide_thread`); a test may
+## switch between ticks with `go_threaded` and `go_one_thread`.
+var thread_asked: bool = false
+## The threaded mode (the class doc): each physics step's last tick runs its steps on the tick's own
+## thread while the frame is drawn. Only `_decide_thread` and `go_one_thread` set it.
+var threaded: bool = false
+## Whether the first physics step has taken `thread_asked`.
+var _thread_decided: bool = false
+## A tick whose steps were handed beside the frame and whose close is owed (`settle`), and whether
+## those steps were waited for already (`_wait_steps`: the flags given back).
+var _close_owed: bool = false
+var _steps_waited: bool = true
+## Drawn frames whose scripts began while a tick's steps ran beside them (`_process`): the threaded
+## mode's overlap, counted since the game began. Tests and benchmarks read it; the game never does.
+var frames_beside: int = 0
+## Ticks opened since the game began (`open`), held ones too: who follows the ticks from outside
+## counts their starts by it (a test's runner keeping one tick a drawn frame,
+## tests/smoke/four_bot_runner.gd); the game never reads it.
+var opened: int = 0
 ## Whether every view reads copies of its own (`detach_views`): a test's mode of the game.
 var views_detached: bool = false
 ## The ids opened in a close's tree changes (`_hand_views_again`; reused).
@@ -226,6 +261,8 @@ static var _game: Node = null
 func _enter_tree() -> void:
 	if name == &"Tick" and get_parent() == get_tree().root:
 		_game = self
+		if not _thread_decided:
+			thread_asked = SimThreadSetting.at_start()
 
 
 ## Add `node` as the area `name` (`SimArea.join` does this for the game's autoloads; tests call it with
@@ -255,6 +292,8 @@ func set_ticking(node: Node, on: bool) -> bool:
 
 ## The drawn frame (view): every body's looks, once, for the ticks since they last were.
 func _process(_delta: float) -> void:
+	if _close_owed and not _steps_waited:
+		frames_beside += 1
 	if not looks_per_frame or actors == null:
 		return
 	# The frame reads the table's view (perf plan T4-10c), never the table a tick writes.
@@ -272,21 +311,120 @@ func _physics_process(_delta: float) -> void:
 ## One physics step: the ticks the frames service says are due, each `run`; returns how many ran.
 ## The engine's physics step calls it; a benchmark's fixed clock calls it once a drawn frame instead
 ## (bench/fixed_steps.gd, the engine's step switched off), never the game.
+##
+## In the threaded mode (the class doc) the tick whose steps ran beside the last drawn frame is waited
+## for and closed first (`settle`), and the last due tick's steps are handed to the tick's own
+## thread and left to run while the frame is drawn; a catch-up's earlier ticks are each opened,
+## waited for and closed in turn. So the close runs only here (or in `settle`), never inside a
+## frame's passes, and a frame with no new tick draws the same views again.
 func step_physics() -> int:
+	if not _thread_decided:
+		_decide_thread()
+	settle()
 	# First, also under a picture's pause: a live replay's feed reads what arrived and sends.
 	var due: int = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
 	# A pause not the sim's (the pause menu while a replay plays): the picture's alone, so no tick
 	# (the replay waits).
 	if get_tree().paused and not _shown_stopped:
 		return 0
+	# The looks stepped in the steps (`looks_per_frame` off, a test's) are the main thread's: one thread.
+	var beside: bool = threaded and looks_per_frame and thread != null and thread.is_started()
 	for i in due:
-		run(DT)
+		if beside:
+			settle()
+			_open_beside(DT)
+		else:
+			run(DT)
 	return due
+
+
+## Takes `thread_asked` (the first physics step's: every area of the game has joined by then): the
+## thread started, then every view detached (a frame drawn beside the steps reads copies alone). A
+## thread that will not start leaves the game on one thread, attached, with a warning; the web never
+## asks (`SimThreadSetting.shown`).
+func _decide_thread() -> void:
+	_thread_decided = true
+	if not thread_asked or not TickThread.available():
+		return
+	if not _thread_started():
+		push_warning("Tick: the simulation's thread would not start; the game runs on one thread for this session (core/sim/tick.gd)")
+		return
+	threaded = true
+	if not views_detached:
+		detach_views()
+
+
+## The threaded mode from the next physics step (a test's; the game's is decided once, at its first):
+## the thread started and the views detached as `_decide_thread` does. The main thread's, between
+## ticks. False where no thread can be had.
+func go_threaded() -> bool:
+	settle()
+	thread_asked = true
+	_decide_thread()
+	return threaded
+
+
+## Back to one thread from the next physics step (a test's): the steps in hand waited for and closed
+## first. The thread is kept until the Tick goes (`end_thread`), and the views stay detached.
+func go_one_thread() -> void:
+	settle()
+	threaded = false
+
+
+## A tick opened and its steps handed to the tick's own thread, which runs them while the main
+## thread goes on (the threaded mode); a held tick has no steps and is closed at once. The steps'
+## flags are said here, on the main thread, before the hand-over, and given back by `_wait_steps`:
+## the tick's thread writes none of them (perf plan T4-11d, "for T4-11j").
+func _open_beside(delta: float) -> void:
+	if not open(delta):
+		close()
+		return
+	thread.checked = true
+	_flags_for(thread.id())
+	TreeLater.flags_to = _flags_for
+	_steps_begin()
+	_close_owed = true
+	_steps_waited = false
+	thread.hand(_step_areas.bind(delta))
+
+
+## The main thread's one wait for the threaded mode's open steps: the tick whose steps run on the
+## tick's own thread is waited for (`TickThread.wait`, which serves meanwhile what that thread asks,
+## `TreeLater.on_main`) and closed now. From its return until the next physics step the simulation
+## is the main thread's, as between ticks on one thread: whatever on the main thread touches the
+## simulation outside a tick (a request the HUD sends that is no command, a load's end, a test, a
+## benchmark's set-up) calls it first. Nothing when no steps are open, on the tick's thread, and
+## inside the wait itself (an `on_main`'s work the main thread does there is the steps' own).
+func settle() -> void:
+	if not _close_owed or not _wait_steps():
+		return
+	_close_owed = false
+	close()
+
+
+## The open steps waited for and their flags given back (`settle`'s first half; `end_thread`'s,
+## where no close may follow): true once they are done, false where this caller may not wait (the
+## tick's thread itself, or the main thread inside the wait).
+func _wait_steps() -> bool:
+	if _steps_waited:
+		return true
+	if TickThread.in_steps() or (thread != null and thread.is_waiting()):
+		return false
+	var done: bool = thread.wait() if thread != null else true
+	_steps_waited = true
+	_steps_end()
+	_flags_for(ViewLater.ANYONE)
+	TreeLater.flags_to = Callable()
+	if not done:
+		push_error("Tick: the wait for the steps on the tick's thread was given up (a step that never returns); the thread is left behind (core/sim/tick.gd)")
+	return true
 
 
 ## One tick of `delta` seconds (the game's is always DT), in the written order (see the class doc):
 ## its three parts one after another, on the caller's thread.
 func run(delta: float) -> void:
+	# A threaded tick's steps still open (a test's run by hand between physics steps): closed first.
+	settle()
 	if open(delta):
 		if waited and _thread_started():
 			thread.checked = waited_checked
@@ -316,9 +454,14 @@ func _thread_started() -> bool:
 	return thread.start()
 
 
-## Ends the tick's own thread, if one was made: its steps in hand are waited for, then it is joined.
-## The Tick's as it leaves the tree or is freed, so quitting never leaves a thread parked.
+## Ends the tick's own thread, if one was made: its steps in hand are waited for (their close is
+## left to the next physics step, if the game goes on: one thread from here), then it is joined.
+## The Tick's as it leaves the tree or is freed and as the window is closed; whoever quits by code
+## (`SceneTree.quit`) calls it first, since the engine takes the tree down from its last node
+## first, and the areas after the Tick would leave it while the steps still run.
 func end_thread() -> void:
+	_wait_steps()
+	threaded = false
 	if thread != null:
 		thread.end()
 		thread = null
@@ -333,12 +476,16 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and thread != null:
 		end_thread()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# The window closes: the tree goes after this frame, from its last node first.
+		end_thread()
 
 
 ## A tick's first part (the main thread's): the input frames and the commands, the stop shown, held
 ## or stopped decided, and which areas may step. True when the tick has steps (`steps` is its next
 ## part), false for a held tick, which has none; `close` ends either.
 func open(delta: float) -> bool:
+	opened += 1
 	_stepped = false
 	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
 	ViewLater.holding = true
@@ -365,13 +512,33 @@ func open(delta: float) -> bool:
 ## A tick's second part: every step in order and nothing else; while the game is stopped, only those
 ## that run through its stops. It asks the scene tree nothing of an area (`_may_step`, the open's).
 func steps(delta: float) -> void:
-	var timed: bool = not step_profile.is_empty()
-	var since: int = 0
-	# The steps write the bodies' rows alone; their nodes are shown after (perf plan C6f).
+	_steps_begin()
+	_step_areas(delta)
+	_steps_end()
+
+
+## The steps' words, said as they begin (`steps`; the threaded mode's on the main thread, before the
+## hand-over): the steps write the bodies' rows alone, their nodes shown after (perf plan C6f); the
+## tree's changes wait for the close; after an `on_main`'s work the areas that step are found again.
+func _steps_begin() -> void:
 	Actor.views_later = true
 	TreeLater.holding = true
 	TreeLater.after_main = _mark_may_step
 	Sim.stepping = sim
+
+
+## The steps' words given back as they end (`steps`; the threaded mode's once they were waited for).
+func _steps_end() -> void:
+	Actor.views_later = false
+	TreeLater.after_main = Callable()
+	Sim.stepping = null
+	_stepped = true
+
+
+## The steps' loop alone: on the caller's thread, or the tick's own.
+func _step_areas(delta: float) -> void:
+	var timed: bool = not step_profile.is_empty()
+	var since: int = 0
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if _stopped and not step.runs_through(sim.stops):
@@ -384,10 +551,6 @@ func steps(delta: float) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
-	Actor.views_later = false
-	TreeLater.after_main = Callable()
-	Sim.stepping = null
-	_stepped = true
 
 
 ## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
@@ -558,6 +721,8 @@ func _mark_may_step() -> void:
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums
 ## in `step_profile` from 0, one a step of `step_names()`.
 func profile_steps(clock: Callable) -> void:
+	# Its sums are resized here: never under open steps that add to them.
+	settle()
 	if _steps_seen != _steps_known():
 		_build_order()
 	profile_clock = clock

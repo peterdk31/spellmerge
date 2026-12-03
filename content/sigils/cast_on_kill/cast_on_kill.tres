@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SigilBase" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/sigil_base.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://content/sigils/cast_on_kill/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/sigils/cast_on_kill/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"cast_on_kill"
+display_name = "Cast on Kill"
+description = "Put on a staff: it casts by itself for a moment after you kill a foe."
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+when = &"kill"
+amount = 0.5
+tier = 2
+words = "after a kill"

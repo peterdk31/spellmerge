@@ -25,7 +25,7 @@ The shared services every other area stands on.
 - `items/`: `ItemKinds.RULES`, `ItemStack`. See `items/README.md`.
 - `sim/`: `InputFrame`, the `Frames` autoload, `Replay`, `StateWalk`, `SimHash`, `Desync`, `SimSeed`. See [sim/README.md](sim/README.md).
 - `ui_focus/`: `UIFocus` autoload, per-player panels (`open`, `focus`, `set_navigator`). Never `grab_focus`, never pauses.
-- `settings/`: machine settings more than one area reads (`ShotCap`, `MoteCap`, `AudioVolumes`, ...); a stepped one uses `SettingStops.nearest`. Never a run's rules.
+- `settings/`: machine settings more than one area reads (`ShotCap`, `MoteCap`, `AudioVolumes`, `SimThreadSetting`: the Tick's threaded mode, read once at start, core/sim/README.md, "The tick's thread", ...); a stepped one uses `SettingStops.nearest`. Never a run's rules.
 - `audio/`: `Audio` autoload, view only, the only code that makes an `AudioStreamPlayer` (`play`, `hold`/`release`, `play_track`, `play_over`). Tests: `tests/core/audio/`.
 - `loading/`: `Loading` autoload: `run(tasks, done)` runs `LoadTask`s one unit a frame behind the loading screen. To load more before playing, write a LoadTask and add it to `Flow.play_tasks()`.
 - `display/`: `Display`, `ScreenViews` (split views, view only), `PictureGrid` (the 1280×720 picture), `ArtDetail` (`@2x` art), `PixelShape` (a small shape at the art's detail baked once into runs, its Outline and light worked out from its mask: the HUD's glyphs and Feel's markers; `tests/core/test_pixel_shape.gd`).

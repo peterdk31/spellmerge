@@ -59,6 +59,14 @@ static var _entering: Dictionary[Node, bool] = {}
 static var _leaving: Dictionary[Node, bool] = {}
 ## The nodes freed at once for the simulation during the steps (`free_at_once`), freed after them.
 static var _gone: Dictionary[Node, bool] = {}
+## The threaded mode's frees (perf plan T4-11j; set by the Tick alone, `Tick._decide_thread`): a node
+## freed outside the steps (`free_node` on the main thread: a command at the open, a set-up between
+## ticks, a frame's work) is not left to the engine, which deletes at the physics step's end, beside
+## the steps the step just handed; it is owed (`_owed`) and freed right after the next tick's close
+## (`free_owed`, the Tick's `settle`), which is where the engine's deletion falls on one thread.
+static var frees_owed: bool = false
+## The nodes owed a free (`frees_owed`), in the order asked: the main thread's alone.
+static var _owed: Dictionary[Node, bool] = {}
 ## True while `run` makes the changes: a node freed meanwhile (asked by an exit it runs) joins them.
 static var _running: bool = false
 
@@ -133,12 +141,37 @@ static func free_node(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
 	if not held() and not _running:
+		if frees_owed:
+			_owed[node] = true
+			return
 		node.queue_free()
 		return
 	for at in _nodes.size():
 		if _nodes[at] == node and _kinds[at] == FREE:
 			return
 	_ask(FREE, node, null)
+
+
+## The nodes owed a free in the threaded mode (`frees_owed`) freed now, in the order asked: each out
+## of its parent (its exit runs), then deleted, as the engine's deletion does them. The Tick's, on the
+## main thread with the steps parked, after a tick's close and as the mode ends.
+static func free_owed() -> void:
+	if _owed.is_empty():
+		return
+	var nodes: Array[Node] = _owed.keys()
+	_owed.clear()
+	for node in nodes:
+		if is_instance_valid(node):
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.free()
+
+
+## True for a node on its way out outside the steps: queued for deletion by the engine, or owed a
+## free in the threaded mode (`frees_owed`). What the simulation's tools ask in place of
+## `is_queued_for_deletion()`.
+static func is_freeing(node: Node) -> bool:
+	return node.is_queued_for_deletion() or _owed.has(node)
 
 
 ## Free `node` as `free()` does, at once for the simulation: outside the steps (or for a node out of

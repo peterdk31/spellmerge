@@ -145,8 +145,9 @@ func _start_play(scenario: Dictionary) -> void:
 	super(scenario)
 
 
-## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on).
-func _process(delta: float) -> void:
+## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work
+## on the game (stress_runner.gd's `_frame_work`: with the steps parked in the threaded mode).
+func _frame_work(delta: float) -> void:
 	super(delta)
 	if not _lake or not _active:
 		return

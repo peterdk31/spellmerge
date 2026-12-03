@@ -206,6 +206,7 @@ func _clear() -> void:
 	_light = null
 	var body: Sprite2D = actor.get_node_or_null(NodePath(BODY_SPRITE)) as Sprite2D if actor != null else null
 	if body != null:
+		body.set_meta(OWN_HIT, false)
 		body.texture = null
 		body.hframes = 1
 		body.frame = 0

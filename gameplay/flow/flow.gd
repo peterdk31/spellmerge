@@ -487,15 +487,16 @@ func _hub_stands() -> void:
 func _tell_departure() -> void:
 	if events == null:
 		return
+	# The loading screen first, then the rise's end: on the tick the rise gives way to the cover the
+	# view hears the cover come down while the party is still drawn risen (held under it).
+	var want: bool = departure.covers() or _cover_held
+	if want != _departure_told:
+		_departure_told = want
+		events.run_departure_changed.emit(want)
 	var rising: bool = departure.is_rising()
 	if rising != _rising_told:
 		_rising_told = rising
 		events.party_rising.emit(rising)
-	var want: bool = departure.covers() or _cover_held
-	if want == _departure_told:
-		return
-	_departure_told = want
-	events.run_departure_changed.emit(want)
 
 
 ## The party goes back to the hub, for seat `starter`, with nothing of the run (the run's end); with

@@ -362,8 +362,13 @@ func test_a_sent_by_the_hud_starts_the_run_at_the_next_tick() -> void:
 func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	var told: Array[bool] = []
 	var rising: Array[bool] = []
-	var hear := func(departing: bool) -> void: told.append(departing)
-	var hear_rise := func(up: bool) -> void: rising.append(up)
+	var order: Array[StringName] = []
+	var hear := func(departing: bool) -> void:
+		told.append(departing)
+		order.append(&"cover")
+	var hear_rise := func(up: bool) -> void:
+		rising.append(up)
+		order.append(&"rise")
 	events.connect("run_departure_changed", hear)
 	events.connect("party_rising", hear_rise)
 	_start([0, 1])
@@ -385,6 +390,7 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	_tick()
 	check_equal(rising, [true, false] as Array[bool], "the rise ends")
 	check_equal(told, [true] as Array[bool], "as the loading screen comes down")
+	check_equal(order, [&"rise", &"cover", &"rise"] as Array[StringName], "the cover told before the rise's end, so the view holds it")
 	for i in Departure.TICKS - 1:
 		_tick()
 		check_equal(flow.mode, FlowScript.MODE_HUB, "tick %d: still the hub" % (i + 1))

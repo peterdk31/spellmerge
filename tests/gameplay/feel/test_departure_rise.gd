@@ -64,6 +64,7 @@ func test_a_rise_draws_every_seat_then_holds_under_the_cover() -> void:
 	check(wizards[0].scale.x < first.x, "further each step")
 	check_equal(wizards[0].scale, DepartureRise.scale_at(wizards[0].seen.size, DepartureRise.STEPS), "at its last step as the rise ends")
 	check_equal(_thrown, DepartureRise.MOTES_A_STEP * DepartureRise.STEPS * 2, "motes off each wizard at each step")
+	# In Flow's order (`_tell_departure`): the cover, then the rise's end.
 	_rise.on_departure(true)
 	_rise.on_rising(false)
 	_frames(Departure.TICKS)

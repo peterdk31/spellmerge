@@ -137,6 +137,10 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `card_sell_requested`, `altar_reroll_requested` | HUD (a command) | `rewards` |
 | `card_sell_refused`, `altar_reroll_refused` | `rewards` | HUD |
 | `card_sold`, `altar_rerolled` | `rewards` | nobody yet (the run's tally, RL9; Feel) |
+| `card_merge_requested` | HUD (a command) | `rewards` |
+| `card_merged` | `rewards` | `feel` (the merge look), HUD (the merge menu) |
+| `card_merge_refused`, `merger_near_changed` | `rewards` | HUD |
+| `merger_shown` | `rewards` | `feel` |
 | `cover_danger_looked` | `ai` | `cover` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |

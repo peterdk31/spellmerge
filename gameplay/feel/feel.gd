@@ -1146,6 +1146,7 @@ func _ready() -> void:
 	_special_rooms = SpecialRoomLooksScript.new()
 	_special_rooms.name = "SpecialRoomLooks"
 	add_child(_special_rooms)
+	_special_rooms.icon_of = _card_icon
 	_special_rooms.bind(events)
 	_reward_items = RewardItemsScript.new()
 	_reward_items.name = "RewardItems"
@@ -1644,6 +1645,11 @@ func reward_items() -> RewardItemsScript:
 
 func coins() -> CoinsScript:
 	return _coins
+
+
+## Card `id`'s icon, from Spells (null without it): the merge look's (`special_room_looks.gd`).
+func _card_icon(id: StringName) -> Texture2D:
+	return spells.call(&"component_icon", id) as Texture2D if spells != null and spells.has_method(&"component_icon") else null
 
 
 ## The special rooms' look: shelves, pools and keys (connected biomes CB11; for tests).

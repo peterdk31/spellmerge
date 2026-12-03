@@ -108,6 +108,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/spells/infusion_table.gd:published": [FRAME, "`publish`: the shaders' table, read by Feel's light; published as the Spells autoload is ready (`register_bodies`, its one caller in the game), on the main thread before play, never in a step"],
 	"res://core/spells/infusion_table.gd:published_version": [FRAME, "as `published`"],
 	"res://core/spells/staff_compiler.gd:keep_wasted": [BEFORE, "a test's switch (tests/core/test_card_rules.gd)", []],
+	"res://core/spells/staff_compiler.gd:test_level": [BEFORE, "a test's switch (tests/support/card_level.gd, tests/core/test_card_levels.gd)", []],
 	"res://core/spells/staff_poses.gd:looks_native": [BEFORE, "a test's switch", []],
 	# gameplay/
 	"res://gameplay/actor/actor.gd:views_later": [TICK, "the Tick's word: set by `Tick.steps` as they begin and end"],

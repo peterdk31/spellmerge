@@ -64,6 +64,7 @@ const TimedMotesScript := preload("res://tests/benchmark/timed_motes.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ThreadProbeScript := preload("res://tests/benchmark/thread_probe.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 const PLAYER: int = 0
 ## The premade staff the storm is, from the hub's rack, and the hand it is taken onto (LB: a hub
@@ -464,8 +465,11 @@ func _report() -> void:
 		var waits := PackedStringArray()
 		for usec: int in probe.get(&"waits"):
 			waits.append("%.1f" % (float(usec) / 1000.0))
-		print("BENCH: storm threads: %d more threads started (of at most %d tried), %d cores, the tick %s; each start's wait (ms, the last a give-up's if fewer than tried): %s" % [
-			free, ThreadProbeScript.MOST, OS.get_processor_count(), "threaded" if _threaded() else "on one thread", " ".join(waits)])
+		# The native module's loops run this wide (its pool: one less, the caller is the other).
+		var kernel: Object = NativeScript.light_kernel()
+		var width: int = int(kernel.get(&"threads")) if kernel != null else 0
+		print("BENCH: storm threads: %d more threads started (of at most %d tried), the native module's width %d (%d workers of its own), the engine's %d cores, the tick %s; each start's wait (ms, the last a give-up's if fewer than tried): %s" % [
+			free, ThreadProbeScript.MOST, width, maxi(width - 1, 0), OS.get_processor_count(), "threaded" if _threaded() else "on one thread", " ".join(waits)])
 
 
 ## The Tick's parts over the measuring (ms a tick): the main thread's open and its wait for the

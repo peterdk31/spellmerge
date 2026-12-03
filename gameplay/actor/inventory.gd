@@ -445,6 +445,39 @@ static func dev_relics(content_registry: Node) -> Array[StringName]:
 	return out
 
 
+## Every premade staff of `content_registry` (`ItemKinds.premade_of` the staff kind: content/items/
+## staffs, its folder's ids in its order) as the stack it is taken as (`StaffItem.stack`): what the
+## hub's cheat code gives besides every card and relic (hub awakening HA-C, `give_staffs`).
+static func dev_staffs(content_registry: Node) -> Array[ItemStack]:
+	var out: Array[ItemStack] = []
+	if content_registry == null:
+		return out
+	for folder: StringName in ItemKinds.premade_of(ItemKinds.STAFF):
+		for id: StringName in content_registry.call(&"get_ids", folder):
+			var resource := content_registry.call(&"get_resource", folder, id) as Resource
+			if ItemKinds.kind_of(resource) == ItemKinds.STAFF:
+				out.append(ItemKinds.stack_of(resource))
+	return out
+
+
+## Each staff of `stacks` it holds none like (`holds_staff_like`), into the staff bag (one the bag
+## has no room for is left out), so a second cheat code gives none twice.
+func give_staffs(stacks: Array[ItemStack]) -> void:
+	for stack: ItemStack in stacks:
+		if stack != null and not holds_staff_like(stack):
+			add(stack)
+
+
+## True when a staff it owns (on a hand or in the bag) is `stack`'s staff (and roll) holding the same cards. A
+## premade staff taken is a staff like any other (`StaffItem`), so this is how one is known again.
+func holds_staff_like(stack: ItemStack) -> bool:
+	for number in numbers():
+		var owned: ItemStack = _staff(number)
+		if owned != null and owned.id == stack.id and owned.rolled == stack.rolled and owned.cards == stack.cards:
+			return true
+	return false
+
+
 ## One of each relic of `ids` it holds none of, in the relics bag (one the bag has no room for is left
 ## out); its Caster builds its staffs with them at once (`_say_bag`).
 func give_relics(ids: Array[StringName]) -> void:

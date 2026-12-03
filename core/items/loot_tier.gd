@@ -54,7 +54,7 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 		return COMMON
 	if stack.kind == ItemKinds.STAFF and stack.staff != null:
 		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it: the
-		# hub rack's dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
+		# premade dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
 		# common drops").
 		return StaffRoll.tier_of(stack.numbers(), not stack.sigils.is_empty())
 	# A card's level steps it up (run loop RL6a: a merged common shows as uncommon).

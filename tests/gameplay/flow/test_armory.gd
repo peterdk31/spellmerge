@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## gameplay/flow/armory.gd): a stand a starter build in the hub, told to the view; a seat's A at a
 ## stand (the command `starter_pick_requested`) picks its build, which changes the party source; the
 ## run from the stone takes each seat's build as its staffs and cards (a seat with no pick the default),
-## never the rack's staffs or the hub's bag; a restart after a death keeps each pick and a new run
+## never the cheat code's staffs or the hub's bag; a restart after a death keeps each pick and a new run
 ## starts in about 3 seconds (the departure's rise over it); a run played from a recording carries each build.
 ## Uses the real autoloads; time moves through Flow.step(), commands as a tick's start applies them.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -205,20 +205,14 @@ func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
 		await commands_applied()
 
 
-func test_nothing_from_the_rack_or_the_hubs_bag_reaches_a_run() -> void:
-	var items: Node = root.get_node("Items")
+func test_nothing_of_the_cheat_code_or_the_hubs_bag_reaches_a_run() -> void:
 	_start([0])
 	_tick()
 	var wizard := flow.get_wizard(0) as Actor
-	var rack: GroundItem = null
-	for item: GroundItem in items.call("lying"):
-		if item.stack.kind == ItemKinds.STAFF:
-			rack = item
-	Actor.set_local_place_of(wizard, rack.at + Vector2(6.0, 0.0))
-	items.call("step", DT)
-	events.call("apply_command", &"item_take_requested", [0, rack.number])
+	# The cheat code: every card, relic and premade staff (hub awakening HA-C: the hub has no rack).
 	events.call("apply_command", &"all_cards_requested", [0])
 	check(wizard.inventory.stacks_in(&"cards").size() > 2, "the hub's bag holds every card")
+	check(wizard.inventory.numbers().size() > FlowScript.START_HANDS, "and the premade staffs")
 	_to_stand(0, &"marksman")
 	_pick(0, &"marksman")
 	_run_from_stone()
@@ -226,6 +220,7 @@ func test_nothing_from_the_rack_or_the_hubs_bag_reaches_a_run() -> void:
 	_holds_build(0, _builds()[1], "in the run")
 	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
+	check_equal((flow.get_wizard(0) as Actor).inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)).size(), 0, "nor a premade staff in its staff bag")
 
 
 func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void:

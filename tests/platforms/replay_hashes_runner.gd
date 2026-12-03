@@ -1,6 +1,6 @@
 extends Node
 ## The same game on every platform, a first look (online-ready N2b, docs/milestones/online-ready.md):
-## a scripted hub fight (the storm taken from its rack) and a run's room of two bots are recorded and played back on the real game
+## a scripted hub fight (the storm from the cheat code) and a run's room of two bots are recorded and played back on the real game
 ## (tests/support/replay_run.gd), and every tick's state hash, per area, is printed, so the runs on
 ## Linux, Windows and the web can be compared line by line. `tools/platform_hashes.py` exports the
 ## three builds, runs each and names the first tick and area that part (tools/README.md).

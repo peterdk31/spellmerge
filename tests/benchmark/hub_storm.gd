@@ -1,6 +1,6 @@
 extends SceneTree
 ## The hub storm (hub_storm_runner.gd, which has the scene and what it prints) as a script: the
-## Frostfire Cascade's split-and-nova build (a premade staff of the hub's rack) cast again and again
+## Frostfire Cascade's split-and-nova build (a premade staff, given by the cheat code) cast again and again
 ## from among the hub's training dummies, counting how many of its shots hit each dummy. Adds the runner to the root; it quits
 ## with 0 or 1. Not a unit test.
 ##

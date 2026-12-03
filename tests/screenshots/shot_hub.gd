@@ -3,9 +3,9 @@ extends "res://tests/support/screenshot.gd"
 ## main menu's Play goes to.
 ##
 ## Shots: one player just arrived (the rune circle asleep, the stone line counting); the same player by the
-## island's south-west edge, its rim of embers rising off it; the same player by the rack's row of
-## premade builds, the Glacier Engine's hint up (content/items/staffs/); by the row of normal staffs
-## ending at the Wild star, the Frost seeker's hint up; two players in the rune circle (the hub's
+## island's south-west edge, its rim of embers rising off it; the same player after the cheat code
+## (hub awakening HA-C: the hub shows no rack and no prop yard, the code gives every premade staff),
+## its inventory open on the staff bag (hub_cheat_staffs); two players in the rune circle (the hub's
 ## run starter, hub awakening HA3) and two out of it; all four in it lit ("A starts the run"), the
 ## column of light rising; the whole island from
 ## above (hub rework HR2).
@@ -34,15 +34,16 @@ func take() -> void:
 	_place(0, Vector2(200.0, 592.0))
 	await create_timer(3.0).timeout
 	await shot("hub_edge")
-	# The rack's row of premade builds, the first one in reach.
-	_place(0, Vector2(480.0, 796.0))
-	await settle(8)
-	await shot("hub_builds")
-	# The rack's normal staffs (the owner, 2026-11-20, on #891), the Frost seeker's hint up.
-	_place(0, Vector2(480.0, 732.0))
-	await settle(8)
-	await shot("hub_normal_staffs")
+	# The cheat code (hub awakening HA-C): every premade staff in P1's staff bag, shown in its inventory.
 	_place(0, room_spawn())
+	events.emit_signal("all_cards_requested", 0)
+	await settle(4)
+	if not await _show_staff_bag(0):
+		return
+	await shot("hub_cheat_staffs")
+	tap(0, &"back")
+	tap(0, &"inventory")
+	await settle(8)
 	for index in range(1, 4):
 		_input.call("add_virtual_device", index)
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 3) != null):
@@ -101,3 +102,23 @@ func _stone() -> Rect2:
 
 func _place(seat: int, at: Vector2) -> void:
 	Actor.set_place_of(_flow.call("get_wizard", seat) as Node2D, at)
+
+
+## Open seat `seat`'s inventory and enter its staff bag (its right stick at the bag, then A), as
+## tests/screenshots/shot_inventory.gd does; false (and failed) when it did not open.
+func _show_staff_bag(seat: int) -> bool:
+	var hud: Node = root.get_node("Hud")
+	tap(seat, &"inventory")
+	if not await wait_for(func() -> bool: return hud.call("get_inventory", seat).call("is_open")):
+		fail("P%d's inventory did not open" % (seat + 1))
+		return false
+	var menu: Node = hud.call("get_inventory", seat)
+	var entry: int = menu.call("entry_of", "bag", &"staffs")
+	if entry < 0:
+		fail("the staff bag is not on P%d's ring" % (seat + 1))
+		return false
+	_input.call("send_virtual_aim", seat, menu.call("menu").call("direction_to", entry))
+	await settle(6)
+	tap(seat, &"accept")
+	await settle(8)
+	return true

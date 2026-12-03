@@ -87,6 +87,8 @@ var _last_key: PackedFloat32Array = PackedFloat32Array()
 var _last_rows: PackedFloat32Array = PackedFloat32Array()
 var _last_look: Array[CardLook] = []
 var _last_count: int = 0
+## Which of this step's holes a last step's hole was matched to (`_end_early`).
+var _taken: PackedByteArray = PackedByteArray()
 ## The holes that ended before their collapse (a held one let go, a revoked build): each plays its
 ## collapse and crush ring here (Smooth: never gone in one frame), its row as last drawn with its
 ## still clock run on (`_after_left`, the seconds of its end left, from its card's `look_fade`), in a
@@ -106,6 +108,10 @@ var _after_node: MultiMeshInstance2D = null
 ## shader's `sim_time` for the collapses drawn here).
 var _last_now: float = -1.0
 var _shot_clock: float = 0.0
+## Whether a drawing was read since the last step, and the manager's count of drawings then
+## (`ShotView.draws`): a step with no drawing since keeps the holes it had (none ended).
+var _seen_since: bool = false
+var _last_draws: int = -1
 ## The manager's clock of the drawing the holes were read from (`StillShotView.time`).
 var _seen_time: float = -1.0
 ## The warp circles handed to the light, two in turn (a circle list the light's material still holds
@@ -136,6 +142,7 @@ func _init() -> void:
 	_last_key.resize(MOST_HOLES)
 	_last_rows.resize(MOST_HOLES * ProjectilesScript.DRAW_STRIDE)
 	_last_look.resize(MOST_HOLES)
+	_taken.resize(MOST_HOLES)
 	_after_left.resize(MOST_AFTER)
 	_after_at.resize(MOST_AFTER)
 	_after_reach.resize(MOST_AFTER)
@@ -208,6 +215,7 @@ func see(view: StillShotView) -> void:
 		_count = 0
 		_seen_time = view.time
 		_shot_clock = view.time
+		_seen_since = true
 	for n in view.count:
 		if _count >= MOST_HOLES:
 			return
@@ -265,12 +273,19 @@ static func core_of(reach: float, stage: int) -> float:
 ## Feel's step, at Feel's clock `now`: the holes read since the last step lensed through `light` (null:
 ## no spell light, no lens) up to `warps` of them (the Effects row's), their motes placed into `pool`
 ## (null: particles off) at `share` of MOTES; then the next frame's are read afresh.
-func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, share: float) -> void:
+func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, share: float, draws: int = -1) -> void:
 	var delta: float = clampf(now - _last_now, 0.0, 0.1) if _last_now >= 0.0 else 0.0
 	_last_now = now
-	_shot_clock += delta
-	_end_early()
-	_keep_last()
+	if not _seen_since:
+		_shot_clock += delta
+	_seen_since = false
+	if draws >= 0 and draws == _last_draws:
+		# Nothing drawn since the last step: the holes it had are still there.
+		_use_last()
+	else:
+		_end_early()
+		_keep_last()
+	_last_draws = draws
 	_step_ends(delta)
 	warps_drawn = 0
 	var circles: PackedVector4Array = _warps[_warp_turn]
@@ -301,19 +316,24 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 
 
 ## The holes of the last step not drawn now, and not yet in their crush ring: they ended early (a held
-## one let go, a revoked build, a cleared room), so each plays its collapse here, from where it was,
-## MOST_AFTER at most.
+## one let go, a revoked build, a cleared room), so each plays the rest of its collapse here, from where
+## it was, MOST_AFTER at most. Each hole drawn now is the last step's nearest within SAME_HOLE, each
+## taken once (two holes side by side are two).
 func _end_early() -> void:
 	var stride: int = ProjectilesScript.DRAW_STRIDE
+	_taken.fill(0)
 	for h in _last_count:
-		if _last_stage[h] >= 8 or _after_count >= MOST_AFTER:
-			continue
-		var found: bool = false
+		var nearest: int = -1
+		var best: float = SAME_HOLE * SAME_HOLE
 		for n in _count:
-			if _at[n].distance_squared_to(_last_at[h]) <= SAME_HOLE * SAME_HOLE:
-				found = true
-				break
-		if found:
+			var d: float = _at[n].distance_squared_to(_last_at[h])
+			if _taken[n] == 0 and d <= best:
+				best = d
+				nearest = n
+		if nearest >= 0:
+			_taken[nearest] = 1
+			continue
+		if _last_stage[h] >= 8 or _after_count >= MOST_AFTER:
 			continue
 		var look: CardLook = _last_look[h]
 		var a: int = _after_count
@@ -329,6 +349,22 @@ func _end_early() -> void:
 		for f in stride:
 			_after_rows[a * stride + f] = _last_rows[h * stride + f]
 		_after_count += 1
+
+
+## The last step's holes are this step's again (nothing was drawn since).
+func _use_last() -> void:
+	var stride: int = ProjectilesScript.DRAW_STRIDE
+	_count = _last_count
+	for h in _last_count:
+		_at[h] = _last_at[h]
+		_reach[h] = _last_reach[h]
+		_stage[h] = _last_stage[h]
+		_source[h] = _last_source[h]
+		_core[h] = _last_core[h]
+		_key[h] = _last_key[h]
+		_look_of[h] = _last_look[h]
+		for f in stride:
+			_rows[h * stride + f] = _last_rows[h * stride + f]
 
 
 ## This step's holes kept as the last step's, for the next to tell which ended.

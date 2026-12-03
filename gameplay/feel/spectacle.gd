@@ -452,7 +452,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	if barriers != null:
 		barriers.step(now, pool if motes_on() else null, table, projectiles)
 	if hole_looks != null:
-		hole_looks.step(now, light, quality.hole_warps, pool if motes_on() else null, quality.hole_motes)
+		hole_looks.step(now, light, quality.hole_warps, pool if motes_on() else null, quality.hole_motes, projectiles.shot_view.draws() if projectiles != null else -1)
 	if pool != null:
 		var drawn: ShaderMaterial = pool.draw_material()
 		if drawn != _stirred_material or stirs.version != _stirred_version:

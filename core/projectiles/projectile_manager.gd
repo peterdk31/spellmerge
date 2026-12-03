@@ -736,7 +736,7 @@ const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -821,6 +821,9 @@ var impact_heading: Vector2 = Vector2.ZERO
 var wall_hits: int = 0
 ## Projectiles written into the batch by the last update_draw().
 var drawn: int = 0
+## How many times the shots were drawn (`update_draw`), with or without any shot: a viewer tells a
+## frame that drew no still shot of a body from one that drew nothing (`ShotView.draws`).
+var draws: int = 0
 ## What the drawn shots asked of the pool in the last update_draw(): particles.
 var particle_demand: int = 0
 ## The share of the particles the pool gave off in the last update_draw() (1.0 is all of them).
@@ -1165,7 +1168,7 @@ var _body_shaders: Array[Shader] = []
 ## Each card body's mesh (MESH_HEAD or MESH_QUAD), body `n` at `n - 1` (`register_body`).
 var _body_meshes: PackedInt32Array = PackedInt32Array()
 ## Whether each card body's still shots are drawn at their exact size (1) or at a whole zoom (0),
-## body `n` at `n - 1` (`register_body`'s `exact`; `drawn_size_of`): a hole that grows smoothly.
+## body `n` at `n - 1` (`register_body`'s `exact`; `exact_size`): a hole that grows smoothly.
 var _body_exact: PackedByteArray = PackedByteArray()
 ## The card bodies shaped by their card (`set_body_shape`: its `look_shape`, and its `look_open` and
 ## `look_fade`), handed to their batches' shader as `look_shape` and `look_clock`: {body: [shape,

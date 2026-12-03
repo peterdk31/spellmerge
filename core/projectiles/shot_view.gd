@@ -388,6 +388,12 @@ func spark_birth_count() -> int:
 	return _pm.spark_birth_count
 
 
+## How many times the shots were drawn (`ProjectileManager.draws`): the frame's own count, so a viewer
+## tells a frame that drew none of a body's still shots from one that drew nothing.
+func draws() -> int:
+	return _pm.draws
+
+
 ## The rows the tails laid as motes may take a frame: the drawing's most, none while it lays none.
 func tail_rows() -> int:
 	return _pm.tail_births_cap if _pm.tail_births_on else 0

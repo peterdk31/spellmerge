@@ -115,6 +115,7 @@ func link(manager: Manager) -> void:
 
 func update_draw(fraction: float = -1.0) -> void:
 	var _kernel: Object = pm._kernel
+	pm.draws += 1
 	# The simulation's numbers, while the view is the manager's own arrays (a copy has its own).
 	view.publish(pm)
 	# What the steps told of the shots since the last frame, first: the drawing's own state as the

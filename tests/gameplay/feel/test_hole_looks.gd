@@ -59,7 +59,7 @@ func _run(frames: int, warps: int = SpellLightScript.MAX_WARPS, share: float = 1
 	for n in frames:
 		mgr.step(1.0 / 60.0)
 		mgr.update_draw(1.0)
-		holes.step(mgr.sim_time, null, warps, motes, share)
+		holes.step(mgr.sim_time, null, warps, motes, share, mgr.shot_view.draws())
 
 
 func test_only_the_hole_card_is_a_hole() -> void:
@@ -160,7 +160,7 @@ func test_the_light_is_handed_the_circles_two_lists_in_turn() -> void:
 	for n in 2:
 		mgr.step(1.0 / 60.0)
 		mgr.update_draw(1.0)
-		holes.step(mgr.sim_time, light, SpellLightScript.MAX_WARPS, motes, 1.0)
+		holes.step(mgr.sim_time, light, SpellLightScript.MAX_WARPS, motes, 1.0, mgr.shot_view.draws())
 		handed.append(holes._warps[1 - holes._warp_turn])
 	check_equal(light.warp_count, 1, "the hole's circle")
 	check(not is_same(handed[0], handed[1]), "the list handed last frame is not written again")
@@ -172,7 +172,7 @@ func test_a_second_drawing_before_a_step_is_read_alone() -> void:
 	mgr.update_draw(1.0)
 	mgr.step(1.0 / 60.0)
 	mgr.update_draw(1.0)
-	holes.step(mgr.sim_time, null, SpellLightScript.MAX_WARPS, motes, 1.0)
+	holes.step(mgr.sim_time, null, SpellLightScript.MAX_WARPS, motes, 1.0, mgr.shot_view.draws())
 	check_equal(holes.warps_drawn, 1, "the hole once, not once a drawing")
 
 
@@ -252,3 +252,26 @@ func test_its_exact_size_is_drawn_the_same_natively() -> void:
 			check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
 			continue
 		check_equal(native, script, "the native kernel draws it to the bit, radius %s" % radius)
+
+
+func test_a_step_with_no_drawing_since_ends_no_hole() -> void:
+	_place(HOLE, Vector2(200.0, 150.0))
+	_run(30)
+	holes.step(mgr.sim_time + 1.0 / 60.0, null, SpellLightScript.MAX_WARPS, motes, 1.0, mgr.shot_view.draws())
+	check_equal(holes.ends_playing(), 0, "nothing drawn since is no hole ended")
+	check_equal(holes.warps_drawn, 1, "its lens is still drawn")
+	_run(1)
+	check_equal(holes.ends_playing(), 0, "and the next drawing finds it again")
+
+
+func test_of_two_holes_side_by_side_only_the_one_that_ended_collapses() -> void:
+	var first: int = _place(HOLE, Vector2(200.0, 150.0))
+	_place(HOLE, Vector2(205.0, 150.0))
+	_run(90)
+	mgr.end_life(first)
+	_run(1)
+	check_equal(holes.ends_playing(), 1, "one end, though the other is beside it")
+
+
+func test_a_detached_view_draws_at_the_exact_size_too() -> void:
+	check(ShotView.WHOLE.has(&"_body_exact"), "the bodies' exactness is copied into a detached view")

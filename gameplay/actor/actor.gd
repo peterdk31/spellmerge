@@ -1606,8 +1606,9 @@ func rebuild_derived() -> void:
 ## heard through `ViewLater`): its looks are the frame's, and a look in the tree is the main
 ## thread's (perf plan T4-11e).
 func add_look(look: ActorLook) -> void:
-	# Already its look (in the tree: `_looks.has` would be refused in a step, a typed array's).
-	if look == null or look.get_parent() == self:
+	# Already its look: set up by it, or in play or joining it (`_looks.has`, a typed array's, would be
+	# refused in a step for a look in the tree).
+	if look == null or look.actor == self or TreeLater.in_play(look):
 		return
 	if not ViewLater.hears(_signals.look_asked, _on_look_asked):
 		ViewLater.hear(_signals.look_asked, _on_look_asked)

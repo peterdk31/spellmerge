@@ -174,7 +174,7 @@ func test_a_stop_marked_then_closed_leaves_no_mark_and_the_next_stop_is_played()
 	check_equal(look.steps, steps + 2, "and played by the frame's pass: the ticks before it, then the pose")
 
 
-## A look asked twice joins its body once (`add_look`: the look already the body's child). Without the
+## A look asked twice joins its body once (`add_look`: the look already set up by it). Without the
 ## guard the second `add_child` logs the engine's "already has a parent", which fails the file in
 ## the unit runner (tests/README.md).
 func test_a_look_added_twice_joins_once() -> void:

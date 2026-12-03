@@ -28,7 +28,7 @@ Starting cards: carriers (bolt, beam, rune, dash, teleport, swap, wall, decoy, f
 
 Spell rules (chosen on 2026-10-26, the pivot at C2):
 
-- **Everything hurts everything** (the owner, 2026-10-28): a spell hurts every body it hits, its caster's included. Players' spells hurt each other, and enemies' spells hurt enemies; there is no friendly-fire setting. Teams only decide whom things aim at (the AI, homing), never whom a hit hurts. A ward relic makes its holder immune to one element, from any source (the owner's decision of 2026-12-02: "if a player wants builds that would otherwise hurt them, they need to look for relics + a matching modifier"; [docs/milestones/run-loop.md](milestones/run-loop.md)).
+- **Everything hurts everything** (the owner, 2026-10-28): a spell hurts every body it hits, its caster's included. Players' spells hurt each other, and enemies' spells hurt enemies; there is no friendly-fire setting. Teams only decide whom things aim at (the AI, homing), never whom a hit hurts. A ward relic blocks one element's damage to its holder, from any source, while the hit still lands (the owner's decision of 2026-12-02: "if a player wants builds that would otherwise hurt them, they need to look for relics + a matching modifier"; [docs/milestones/run-loop.md](milestones/run-loop.md)).
 - **Every staff has its own mana pool** (the owner, 2026-11-01; was one pool per player): the staff sets its size and regen, a cast pays from its own staff's pool, and sustained spells reserve part of that pool.
 - **No build limits** beyond what the engine needs to run; limits are added only when measurements ask for them.
 - **Small shots:** a shot is a small core; its cards add its look in layers.

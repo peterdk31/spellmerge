@@ -28,8 +28,8 @@ extends Node
 ## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
 ##
 ## **The threaded mode** (`threaded`, perf plan T4-11j; core/sim/README.md, "The tick's thread"): the
-## machine's "Simulation thread" setting (`SimThreadSetting`, desktop only, off by default), read
-## once as the game starts. Each physics step (`step_physics`) first waits for the tick whose steps
+## machine's "Simulation thread" setting (`SimThreadSetting`, off by default; on the web its start
+## is bounded), read once as the game starts. Each physics step (`step_physics`) first waits for the tick whose steps
 ## ran beside the last drawn frame and closes it (`settle`), then opens the next and hands its steps
 ## to the tick's own thread, and returns: the frame is drawn while they run, from the views as the
 ## last close left them (one tick older than on one thread). The engine's checks stay on for the
@@ -45,7 +45,7 @@ extends Node
 ## nothing else, as a frame drawn beside the tick's own thread does. Rule R3 (core/sim/README.md, "The
 ## hand-over"): a hand-over is the main thread's (the close, a run's start, a snapshot restored,
 ## `TreeLater.on_main`'s work), never a step's; `SimDoors.handed` tells one called in the steps.
-## Attached (the game on one thread, and the web for good) the views read the simulation itself.
+## Attached (the game on one thread) the views read the simulation itself.
 ##
 ## The Tick knows no area. Each joins it in its `_ready` (`SimArea.join`, core/sim/sim_area.gd)
 ## and names its steps, its run's start and the rules it takes; the Tick calls those, in the order
@@ -191,8 +191,8 @@ var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
 ## The waited mode (the class doc): each tick's steps run on the tick's own thread while the main
-## thread waits. A test sets it; where the thread cannot be made (the web, a build without threads)
-## or was lost, the steps run on the caller's thread as ever.
+## thread waits. A test sets it; where the thread cannot be made (a build without threads, a web
+## start given up) or was lost, the steps run on the caller's thread as ever.
 var waited: bool = false
 ## In the waited mode, the engine's checks of a node's calls kept on for the tick's thread
 ## (`TickThread.checked`): what a step calls of the main thread's is refused and logged, so the game
@@ -349,8 +349,8 @@ func step_physics() -> int:
 
 ## Takes `thread_asked` (the first physics step's: every area of the game has joined by then): the
 ## thread started, then every view detached (a frame drawn beside the steps reads copies alone). A
-## thread that will not start leaves the game on one thread, attached, with a warning; the web never
-## asks (`SimThreadSetting.shown`).
+## thread that will not start (on the web: not within the bounded start, core/sim/tick_thread.gd "The
+## web") leaves the game on one thread, attached, with a warning, for the session.
 func _decide_thread() -> void:
 	_thread_decided = true
 	if not thread_asked or not TickThread.available():

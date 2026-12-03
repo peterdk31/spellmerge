@@ -14,9 +14,10 @@ extends RefCounted
 ## file (hud/menus/pause/pause_menu.gd, Performance). So the mode never changes in a run: the menu's
 ## line takes hold at the next start, and says so.
 ##
-## **Desktop only** (`shown`): the web never starts this thread (its threads are a fixed pool made
-## before the game starts, native/README.md, "How many"), so there the menu has no line and the
-## setting is never read.
+## **The desktop and the web** (`shown`: any build with threads; the web's since the owner's word of
+## 2026-12-03, "allow me to test the thread in a browser"). On the web the save is the browser's
+## (`user://`), a reload is the next start, and the thread's start is bounded: one that does not
+## start leaves the game on one thread for the session (core/sim/tick_thread.gd, "The web").
 
 ## The saved setting's key.
 const KEY: StringName = &"sim_thread"
@@ -30,7 +31,7 @@ static var _read: bool = false
 static var _on: bool = false
 
 
-## Whether this build may have the line and the thread at all: a desktop build with threads.
+## Whether this build may have the line and the thread at all: any build with threads (the web's too).
 static func shown() -> bool:
 	return TickThread.available()
 

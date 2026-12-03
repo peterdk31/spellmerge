@@ -45,8 +45,8 @@ extends Node
 ## CPU time of the mote pool's calls, each a frame and per 60th of a game second (a frame at
 ## 60 FPS; a headless run draws more frames than that).
 ##
-## **The Tick's threaded mode** (`--sim-thread` on the desktop; `--sim-thread-web` in the Web Test
-## export, the web spike, docs/milestones/perf-t4-11.md section 4): the tick's steps run on a thread
+## **The Tick's threaded mode** (`--sim-thread`, the game's own argument, on the desktop and in the
+## Web Test export's page arguments; docs/milestones/perf-t4-11.md section 4): the tick's steps run on a thread
 ## of their own while the frame is drawn, so the runner works on the game only with the steps
 ## parked, as bench/stress_runner.gd does: its set-up waits for the steps (`Tick.settle`), each
 ## tick's work (the wizard kept up, the shots sampled, the report) is done at the tick's close

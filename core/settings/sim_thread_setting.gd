@@ -14,11 +14,10 @@ extends RefCounted
 ## file (hud/menus/pause/pause_menu.gd, Performance). So the mode never changes in a run: the menu's
 ## line takes hold at the next start, and says so.
 ##
-## **Desktop only** (`shown`): the web never starts this thread (its threads are a fixed pool made
-## before the game starts, native/README.md, "How many"), so there the menu has no line and the
-## setting is never read. One exception, a measurement's (2026-12-03, perf-t4-11.md section 4, "Web
-## spike"): the Web Test export started with `TickThread.WEB_SPIKE_ARGUMENT` asks for the thread
-## (`at_start`); still no menu line, no save, never a player's.
+## **The desktop and the web** (`shown`: any build with threads; the web's since the owner's word of
+## 2026-12-03, "allow me to test the thread in a browser"). On the web the save is the browser's
+## (`user://`), a reload is the next start, and the thread's start is bounded: one that does not
+## start leaves the game on one thread for the session (core/sim/tick_thread.gd, "The web").
 
 ## The saved setting's key.
 const KEY: StringName = &"sim_thread"
@@ -34,16 +33,16 @@ static var _on: bool = false
 
 ## Whether this build may have the line and the thread at all: a desktop build with threads.
 static func shown() -> bool:
-	return TickThread.on_desktop()
+	return TickThread.available()
 
 
 ## Whether the game asked for the thread as it started: the argument, else the save, read the first
 ## time it is asked and never again (a choice made since takes hold at the next start). Always
-## false where the thread is not `shown`, but for the web's spike (`TickThread.web_spike`).
+## false where the thread is not `shown`.
 static func at_start() -> bool:
 	if not _read:
 		_read = true
-		_on = (shown() and chosen(CommandLine.user_arguments(), saved(SaveFile.new()))) or TickThread.web_spike()
+		_on = shown() and chosen(CommandLine.user_arguments(), saved(SaveFile.new()))
 	return _on
 
 

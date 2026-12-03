@@ -100,9 +100,10 @@ var _pose_packed: bool = false
 @export var pull_reach: float = 0.0
 @export var pull_strength: float = 0.0
 ## A carrier that opens small and grows as it goes (a black hole: the owner, 2026-12-03): the share
-## of its full size it opens at (0 to 1; 0, the default, for one that opens full) and the seconds it
-## takes to open fully.
+## of its full size it opens at (0 to 1; 0, the default, for one that opens full), the seconds it is
+## born for, still and that small where it opens, and then the seconds it takes to open fully.
 @export var grow_from: float = 0.0
+@export var birth_time: float = 0.0
 @export var grow_time: float = 0.0
 ## The cues this carrier plays at its moments (`content/cues/`, by id; `gameplay/feel` plays them,
 ## docs/milestones/spell-spectacle-2.md, S6 2), so how a carrier looks is cue files, not keys of its
@@ -293,6 +294,7 @@ func ranges() -> Dictionary:
 		"pull_strength": Vector2(0.0, 2000.0),
 		"grow_from": Vector2(0.0, 1.0),
 		"grow_time": Vector2(0.0, 20.0),
+		"birth_time": Vector2(0.0, 5.0),
 		"look_light_intensity": Vector2(0.0, 2.0),
 		"look_light_reach": Vector2(0.25, 2.0),
 	})

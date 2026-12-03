@@ -36,10 +36,10 @@ func _open(cards: Array, dir: Vector2 = Vector2.RIGHT) -> int:
 	return _holes().hole_slot(0) if _holes().hole_count() > 0 else -1
 
 
-## Casts `cards` and runs on until the hole is fully open (`grow_time`); its slot.
+## Casts `cards` and runs on until the hole is born and fully open (`birth_time`, `grow_time`); its slot.
 func _open_fully(cards: Array) -> int:
 	var slot: int = _open(cards)
-	_arena.run(HOLE.grow_time + STEP)
+	_arena.run(HOLE.birth_time + HOLE.grow_time + STEP)
 	return slot
 
 
@@ -59,7 +59,7 @@ func test_the_card() -> void:
 	var traits: int = CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
 	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block")
 	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
-	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.grow_time > 0.0, "it opens small and grows")
+	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and HOLE.grow_time > 0.0, "it is born small, then grows")
 	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.SPIRAL]:
 		check(not carrier.works(behaviour), "behaviour %d does nothing on it" % behaviour)
 	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]:
@@ -86,18 +86,21 @@ func test_bigger_widens_its_pull_with_its_core() -> void:
 	check(big.pull_reach > plain.pull_reach, "wider")
 
 
-func test_it_opens_small_at_its_origin_drifts_and_grows() -> void:
+func test_it_is_born_at_its_origin_then_drifts_and_grows() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open(["black_hole"])
 	check(_at(slot).length() < 1.0, "it opens where it is cast from (%s)" % _at(slot))
-	check(_arena.projectiles.get_radius_of(slot) < HOLE.radius * (HOLE.grow_from + 0.05), "small (%.2f)" % _arena.projectiles.get_radius_of(slot))
-	_arena.run(HOLE.grow_time * 0.5)
+	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius * HOLE.grow_from), "a point (%.2f)" % _arena.projectiles.get_radius_of(slot))
+	_arena.run(HOLE.birth_time - 0.1)
+	check(_at(slot).length() < 0.01, "still while it is born (%s)" % _at(slot))
+	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius * HOLE.grow_from), "and as small (%.2f)" % _arena.projectiles.get_radius_of(slot))
+	_arena.run(0.1 + HOLE.grow_time * 0.5)
 	var half: float = _arena.projectiles.get_radius_of(slot)
 	check(half > HOLE.radius * HOLE.grow_from and half < HOLE.radius, "half way open (%.2f)" % half)
 	_arena.run(HOLE.grow_time)
 	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius), "then its full core (%.2f)" % _arena.projectiles.get_radius_of(slot))
 	var at: Vector2 = _at(slot)
-	check(absf(at.y) < 0.01 and absf(at.x - HOLE.speed * HOLE.grow_time * 1.5) < HOLE.speed * 0.1, "drifted on along its aim at its speed (%s)" % at)
+	check(absf(at.y) < 0.01 and absf(at.x - HOLE.speed * HOLE.grow_time * 1.5) < HOLE.speed * 0.1, "drifted on along its aim at its speed once born (%s)" % at)
 
 
 func test_it_stops_short_of_a_wall() -> void:
@@ -130,8 +133,8 @@ func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	# Past its pull while it is small, within it once it is open.
 	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, -HOLE.pull_reach))
 	_arena.run(STEP)
-	check_equal(_arena.combat.knockback_of(late), Vector2.ZERO, "small, it does not reach far")
-	_arena.run(HOLE.grow_time)
+	check_equal(_arena.combat.knockback_of(late), Vector2.ZERO, "being born, it does not reach far")
+	_arena.run(HOLE.birth_time + HOLE.grow_time)
 	var near: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 24.0))
 	var out: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 120.0))
 	_arena.run(STEP)
@@ -163,7 +166,7 @@ func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:
 func test_it_collapses_where_it_was() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.grow_time - 0.2)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.2)
 	# Where it will end (it drifts on 0.2 s more), half its pull reach out (36 px), clear of its core:
 	# only the collapse reaches it.
 	var end: Vector2 = _at(slot) + Vector2(HOLE.speed * 0.2, 0.0)
@@ -213,7 +216,7 @@ func test_shots_pass_it_by_for_now() -> void:
 func test_growth_widens_its_pull_over_its_life() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["growth", "black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.grow_time - 0.5)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.5)
 	check(_arena.projectiles.get_radius_of(slot) > HOLE.radius, "Growth widens its core past its full size (%.1f)" % _arena.projectiles.get_radius_of(slot))
 	# Past a plain hole's full pull (its reach and the imp's radius).
 	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, HOLE.pull_reach + 16.0))

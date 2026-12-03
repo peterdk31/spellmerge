@@ -4,11 +4,13 @@ extends Carrier
 ## 2026-12-03): a dark core, a still shot of the projectile manager, so its life, Hold, Split, Orbit,
 ## homing's creep, its triggers and its end are the shots' own.
 ##
-## - **H1, it opens at its origin and drifts.** It opens where it is cast from (the staff's tip, the
-##   point a payload or a Penta copy fires from), `grow_from` of its full size, drifts on along its aim
-##   at its `speed` and grows to its full core and pull over `grow_time` seconds (the owner,
-##   2026-12-03: "A black hole should always start at the origin point, not ahead. And then it grows a
-##   bit while flying forward."). It stops just short of a wall and stays open there.
+## - **H1, it is born at its origin, then grows and drifts.** It opens where it is cast from (the
+##   staff's tip, the point a payload or a Penta copy fires from), a point `grow_from` of its full size,
+##   and is born there for `birth_time`: still, its pull as small as it is. Then it drifts on along its
+##   aim at its `speed` and grows to its full core and pull over `grow_time` (the owner, 2026-12-03: "A
+##   black hole should always start at the origin point, not ahead. And then it grows a bit while
+##   flying forward."; "So it starts as a rotating point sucking in motes in a spiral and then it grows
+##   and flies forward."). It stops just short of a wall and stays open there.
 ## - **H2, it pulls foes.** Every step it lives it sends `Events.well_pulled`: every foe of its
 ##   caster's team within its `pull_reach` is pulled toward its middle at its `pull_strength` at the
 ##   core, falling in a straight line to `SpellLimits.HOLE_EDGE_SHARE` of it at the reach (Combat's
@@ -176,28 +178,34 @@ static func _open_of(spell: CompiledSpell) -> float:
 	return clampf(spell.grow_from, 0.01, 1.0) if spell.grow_from > 0.0 else 1.0
 
 
-## Row `i`'s hole, in `slot`, ages by `delta` and opens on in a straight line from `grow_from` to its
-## full size over `grow_time`: its radius is scaled by the share it opened by, on top of whatever
-## else grows it (Growth), which keeps its own part.
+## True while row `i`'s hole of `spell` is being born: still and small where it opened.
+func _being_born(i: int, spell: CompiledSpell) -> bool:
+	return _bh_age[i] < spell.birth_time
+
+
+## Row `i`'s hole, in `slot`, ages by `delta` and, once born (`birth_time`), opens on in a straight line
+## from `grow_from` to its full size over `grow_time`: its radius is scaled by the share it opened by,
+## on top of whatever else grows it (Growth), which keeps its own part.
 func _open_up(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 	_bh_age[i] += delta
 	var was: float = _bh_open[i]
-	if was >= 1.0:
+	if was >= 1.0 or _being_born(i, spell):
 		return
 	var from: float = _open_of(spell)
 	var now: float = 1.0
 	if spell.grow_time > 0.0:
-		now = minf(from + (1.0 - from) * _bh_age[i] / spell.grow_time, 1.0)
+		now = minf(from + (1.0 - from) * (_bh_age[i] - maxf(spell.birth_time, 0.0)) / spell.grow_time, 1.0)
 	_bh_open[i] = now
 	kit.projectiles.set_radius(slot, kit.projectiles.get_radius_of(slot) / was * now)
 
 
 ## Row `i`'s hole, in `slot`, drifts on along its way at `spell.speed` for `delta` (a move of the
 ## manager's next step, `move_shot`), unless that would bring its middle within WALL_GAP of a wall:
-## then it stays where it is. A hole that circles its caster (Orbit) does not drift.
+## then it stays where it is; nor while it is being born. A hole that circles its caster (Orbit) does
+## not drift.
 func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 	var step: Vector2 = _bh_way[i] * spell.speed * delta
-	if step == Vector2.ZERO:
+	if step == Vector2.ZERO or _being_born(i, spell):
 		return
 	var at: Vector2 = kit.projectiles.get_position_of(slot)
 	var ahead: Vector2 = at + step + _bh_way[i] * WALL_GAP

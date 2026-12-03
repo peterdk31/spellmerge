@@ -116,6 +116,54 @@ func test_the_tiers_fall_by_their_weights() -> void:
 	check_equal(LootRules.tier_of(LootRules.tier_weights(-1.0), 0.999), LootTier.COMMON, "no luck at all: only common")
 
 
+## RL3b (the owner, 2026-12-03): deeper rooms shift a few points from common toward rare and up,
+## drops and chests alike, at most DEPTH_SHIFT_MOST; a chest a tier richer; the total kept.
+func test_deeper_rooms_shift_the_tiers_up() -> void:
+	var total: float = 0.0
+	for weight: float in LootRules.FIGHT_WEIGHTS:
+		total += weight
+	var deep: PackedFloat64Array = LootRules.tier_weights(0.0, 8)
+	check(absf(deep[LootTier.COMMON] - 60.6) < 0.001 and absf(deep[LootTier.UNCOMMON] - 23.0) < 0.001, "eight fights in: 6 points off common, uncommon as it is: %s" % [deep])
+	check(absf(deep[LootTier.RARE] - 11.2) < 0.001 and absf(deep[LootTier.VERY_RARE] - 3.7) < 0.001 and absf(deep[LootTier.FABLED] - 1.5) < 0.001, "shared to rare, very rare and fabled: %s" % [deep])
+	check_equal(LootRules.tier_weights(0.0, 30), deep, "never more than the most")
+	var last: float = LootRules.FIGHT_WEIGHTS[LootTier.COMMON] + 1.0
+	for depth in 9:
+		var weights: PackedFloat64Array = LootRules.tier_weights(0.0, depth)
+		var sum: float = 0.0
+		for weight: float in weights:
+			sum += weight
+		check(absf(sum - total) < 0.001, "depth %d keeps the total" % depth)
+		check(weights[LootTier.COMMON] < last, "depth %d: less common than the depth before" % depth)
+		last = weights[LootTier.COMMON]
+	var chest: PackedFloat64Array = LootRules.tier_weights(0.0, 0, LootRules.CHEST_RICHER)
+	check_equal(LootRules.tier_of(LootRules.tier_weights(-1.0, 0, LootRules.CHEST_RICHER), 0.5), LootTier.COMMON, "no luck at all in a chest: nothing weighs, common")
+	var wanted := PackedFloat64Array([0.0, 66.6, 23.0, 7.0, 3.4])
+	for tier in wanted.size():
+		check(absf(chest[tier] - wanted[tier]) < 0.001, "a chest a tier richer: every weight a tier up, fabled keeping very rare's: %s" % [chest])
+
+
+func test_a_deeper_rooms_drop_rolls_by_its_depth() -> void:
+	var cards: RewardCards = _cards()
+	var tiers: PackedInt32Array = _tiers(cards)
+	var held: Array[StringName] = []
+	for seed in 200:
+		var loot := Loot.new()
+		for room in 8:
+			loot.filled(room, 1)
+			loot.begin(room, 1)
+		var sim: Sim = Sim.seeded(seed)
+		check_equal(loot.depth_of(7), 7, "seven fights before the room's")
+		var rolled: int = LootRules.tier_of(LootRules.tier_weights(0.0, 7), sim.chance(Loot.TIER_PURPOSE, 7, 0))
+		var id: StringName = loot.card(7, sim, cards, tiers, LootLean.weigh(cards, held, 7, 2.0), 0.0)
+		var wanted: int = rolled
+		while wanted > LootTier.COMMON and not tiers.has(wanted):
+			wanted -= 1
+		if tiers[cards.ids.find(id)] != wanted:
+			check_equal(tiers[cards.ids.find(id)], wanted, "seed %d: %s is of the tier rolled at depth 7" % [seed, id])
+			return
+	check(true, "a deep room's card is of the tier its depth's weights roll")
+
+
 func test_a_card_is_of_the_tier_rolled() -> void:
 	var cards: RewardCards = _cards()
 	var tiers: PackedInt32Array = _tiers(cards)

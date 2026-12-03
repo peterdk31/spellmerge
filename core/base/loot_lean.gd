@@ -17,7 +17,8 @@ extends RefCounted
 ## **The ward lean** (run loop RL7b, `ward_lean`): a relic that wards an element the seat's own casts can
 ## hit it with (`CastSense.caster_wards`: a return, an orbit, a nova, a blast on its caster) weighs
 ## WARD_LEAN times as much in a chest's or an altar's relic lines, so a self-hitting fire staff finds
-## Ember Ward sooner.
+## Ember Ward sooner; a self ward (RL7c, `RelicBase.passes` `self`: nothing its holder casts touches
+## them) covers every element, so any such staff finds it sooner too.
 ##
 ## A pure function of its arguments: it reads no node and keeps nothing (`loot_lean`, a `RunStats`
 ## row, is handed in, so a relic may sharpen it).
@@ -83,15 +84,16 @@ static func weigh(cards: RewardCards, held: Array[StringName], depth: int, lean:
 	return out
 
 
-## Each relic of `relics` that wards an element of `caster_wards` (`CastSense.caster_wards`, ward bits)
-## by its id, with WARD_LEAN: what a chest's or an altar's relic lines are weighed by (any relic not
+## Each relic of `relics` that wards an element of `caster_wards` (`CastSense.caster_wards`, ward bits),
+## or passes its holder's spells through its holder (a self ward, any element), by its id, with WARD_LEAN: what a chest's or an altar's relic lines are weighed by (any relic not
 ## in it weighs as its line says).
 static func ward_lean(relics: Array[RelicBase], caster_wards: int) -> Dictionary[StringName, float]:
 	var out: Dictionary[StringName, float] = {}
 	if caster_wards == 0:
 		return out
 	for relic: RelicBase in relics:
-		if relic != null and (RelicBase.bit_of(relic.ward) & caster_wards) != 0:
+		# What the relic does, read from its summary (`RelicEffects.covers_self_hits`, RL7c).
+		if relic != null and RelicEffects.of([relic] as Array[RelicBase]).covers_self_hits(caster_wards):
 			out[relic.id] = WARD_LEAN
 	return out
 

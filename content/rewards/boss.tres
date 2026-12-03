@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=24 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -7,7 +7,7 @@
 script = ExtResource("2_entry")
 kind = &"card"
 count = 1
-weight = 2.8
+weight = 2.2
 max_complexity = 0
 
 [sub_resource type="Resource" id="Resource_card_level_2"]
@@ -138,6 +138,20 @@ id = &"spark_ward"
 count = 1
 weight = 0.3
 
+[sub_resource type="Resource" id="Resource_relic_hollow_mantle"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"hollow_mantle"
+count = 1
+weight = 0.3
+
+[sub_resource type="Resource" id="Resource_relic_kindred_braid"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"kindred_braid"
+count = 1
+weight = 0.3
+
 [sub_resource type="Resource" id="Resource_relic_splitting_seed"]
 script = ExtResource("2_entry")
 kind = &"relic"
@@ -155,4 +169,4 @@ weight = 0.2
 [resource]
 script = ExtResource("1_table")
 id = &"boss"
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_card_level_2"), SubResource("Resource_card_level_3"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat"), SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_card_level_2"), SubResource("Resource_card_level_3"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat"), SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_hollow_mantle"), SubResource("Resource_relic_kindred_braid"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell")])

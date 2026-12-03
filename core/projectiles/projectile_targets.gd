@@ -81,12 +81,12 @@ func _relink_targets() -> void:
 
 ## The team a target aims as: its owner actor's. A target no actor owns (until actors G6 every
 ## enemy that casts nothing, and the dummies) is on the team of its layer's bodies: the wizards'
-## for LAYER_PLAYER, else the enemies'.
+## for PLAYER_LAYERS (LAYER_PLAYER or a seat's), else the enemies'.
 func _team_of_target(owner: int, layer: int) -> int:
 	var team: int = pm._team_of(owner) if owner >= 0 else Manager.ActorsScript.NONE
 	if team != Manager.ActorsScript.NONE:
 		return team
-	return Manager.ActorsScript.TEAM_WIZARDS if (layer & Manager.LAYER_PLAYER) != 0 else Manager.ActorsScript.TEAM_ENEMIES
+	return Manager.ActorsScript.TEAM_WIZARDS if (layer & Manager.PLAYER_LAYERS) != 0 else Manager.ActorsScript.TEAM_ENEMIES
 
 
 ## Register a Node2D as something projectiles can hit (`layer` is a non-zero
@@ -278,7 +278,7 @@ func _refresh_targets() -> void:
 		var owner: int = _target_owner[i]
 		var team: int = teams[owner] if owner >= 0 and owner < team_rows else Manager.ActorsScript.NONE
 		if team == Manager.ActorsScript.NONE:
-			team = Manager.ActorsScript.TEAM_WIZARDS if (_target_layer[i] & Manager.LAYER_PLAYER) != 0 else Manager.ActorsScript.TEAM_ENEMIES
+			team = Manager.ActorsScript.TEAM_WIZARDS if (_target_layer[i] & Manager.PLAYER_LAYERS) != 0 else Manager.ActorsScript.TEAM_ENEMIES
 		_target_team[i] = team
 		if team == Manager.ActorsScript.TEAM_WORLD:
 			_world_rows.append(i)

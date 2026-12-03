@@ -229,7 +229,7 @@ func _zap(at: int) -> void:
 	var tag: int = _pt_tag[at]
 	for k in _pt_gates_used[at]:
 		var where: Vector2 = kit.projectiles.gate_position(_pt_gates[at * _pt_stride + k])
-		var found: int = kit.projectiles.targets_near(where, spell.zap_reach, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, kit.team(_pt_actor[at]), _near, _near_centres, _near_radii)
+		var found: int = kit.projectiles.targets_near(where, spell.zap_reach, kit.projectiles.hits_of(_pt_actor[at]), kit.team(_pt_actor[at]), _near, _near_centres, _near_radii)
 		for n in found:
 			if not kit.zap_room():
 				return

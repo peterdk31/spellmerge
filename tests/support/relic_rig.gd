@@ -2,7 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The rig of a relic's own test (`content/relics/<id>/test_<id>.gd`; docs/milestones/run-loop.md,
 ## "Relics"): the relic as content (`_check_relic`), a wizard holding a staff of the given cards on RB
 ## with the relic in its bag or not (`_wizard`), and the shots its casts make (`_shots_of_cast`: every
-## shot of the wizard's seen while the world runs, each once).
+## shot of the wizard's seen while the world runs, each once). For the self and team wards (RL7c): a
+## foe's plain body (`_foe`), what lands on a body (`_watch`, `_landed_on`) and a cast run out
+## (`_cast_out`).
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 
 ## The longest a cast's shots are watched.
@@ -34,20 +36,21 @@ func _check_relic(id: StringName) -> RelicBase:
 	check(relic.graft_problems(known).is_empty(), "%s: %s" % [id, relic.graft_problems(known)])
 	check(relic.icon != null and relic.icon_small != null, "%s has both icons" % id)
 	check(relic.description.strip_edges() != "", "%s says what it does" % id)
-	check(relic.shapes_spells() or relic.ward != &"", "%s shapes its holder's spells or wards an element" % id)
+	check(relic.shapes_spells() or relic.ward != &"" or relic.passes != &"", "%s shapes its holder's spells, wards an element or passes its spells through" % id)
 	check(relic.active_use == null, "%s is passive" % id)
 	return relic
 
 
-## A wizard holding a staff of `cards` on RB (`slots` slots, a deep pool), `relic` in its bag (&"": none).
-func _wizard(cards: Array[StringName], relic: StringName = &"") -> Actor:
+## A wizard of seat `seat` at `at` holding a staff of `cards` on RB (`slots` slots, a deep pool), `relic`
+## in its bag (&"": none).
+func _wizard(cards: Array[StringName], relic: StringName = &"", seat: int = 0, at: Vector2 = Vector2.ZERO) -> Actor:
 	var staff := StaffBase.new()
 	staff.id = &"test"
 	staff.slots = maxi(cards.size(), 1)
 	staff.cooldown = 0.0
 	staff.max_mana = 200.0
 	var hands: Array[StaffBase] = [staff, null, null, null]
-	var body: Actor = _world.wizard(0, Vector2.ZERO, [cards, [], [], []], null, false, hands)
+	var body: Actor = _world.wizard(seat, at, [cards, [], [], []], null, false, hands)
 	_world.add(body)
 	body.inventory.registry = _world.registry
 	if relic != &"":
@@ -97,3 +100,48 @@ func _check_ward(id: StringName, element: StringName) -> void:
 	check_equal(_world.combat.wards_of(body), 0, "Combat forgets it")
 	_world.bus.floor_strike_requested.emit(-1, body, element, 5.0, 0)
 	check_equal(body.health.health, full - 10.0, "without it, %s hurts" % element)
+
+
+## A foe's plain body at `at` (`health`), registered in Combat: on the enemies' layer and team.
+func _foe(at: Vector2, health: float = 200.0) -> Node2D:
+	var foe := Node2D.new()
+	foe.position = at
+	root.add_child(foe)
+	_world.combat.register_actor(foe, health, 10.0)
+	return foe
+
+
+## What lands on `body` from now, counted: `hits` (`hit_landed`), `statuses` (`status_applied`) and
+## `lost` (health, read by `_landed_on`). Read with `_landed_on`.
+func _watch(body: Node2D) -> Dictionary:
+	var seen: Dictionary = {"hits": 0, "statuses": 0, "body": body, "health": _health_of(body)}
+	_world.bus.hit_landed.connect(func(_by: int, target: Node, _amount: int, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+		if target == body:
+			seen["hits"] = int(seen["hits"]) + 1)
+	_world.bus.status_applied.connect(func(_by: int, target: Node, _status: StringName) -> void:
+		if target == body:
+			seen["statuses"] = int(seen["statuses"]) + 1)
+	return seen
+
+
+## What landed on the body `seen` watches (`_watch`): [hits, statuses, health lost].
+func _landed_on(seen: Dictionary) -> Array:
+	return [int(seen["hits"]), int(seen["statuses"]), float(seen["health"]) - _health_of(seen["body"] as Node2D)]
+
+
+## Whether nothing landed on the body `seen` watches.
+func _untouched(seen: Dictionary) -> bool:
+	return _landed_on(seen) == [0, 0, 0.0]
+
+
+## `body`'s health now (an actor's own, else Combat's row's).
+func _health_of(body: Node2D) -> float:
+	if body is Actor:
+		return (body as Actor).health.health
+	return _world.combat.health_of(body)
+
+
+## `body` casts RB once (along its aim: down, +y, unless turned), and the world runs `seconds` with nothing moving by input.
+func _cast_out(body: Actor, seconds: float = 3.0) -> void:
+	check(body.caster.cast(0), "it casts")
+	_world.run(roundi(seconds / Fixture.STEP), false)

@@ -189,7 +189,8 @@ func look_problems() -> PackedStringArray:
 		seen[look.state_id] = true
 		if look.state_id != &"" and states != null and states.state_at(look.state_id) < 0:
 			found.append("%s: a look for the state '%s', which it does not have." % [id, look.state_id])
-		for passage in look.passages:
+		for k in look.passages.size():
+			var passage: PropStateLook = look.passage_at(k)
 			if passage != null and passage.state_id != &"" and states != null and states.state_at(passage.state_id) < 0:
 				found.append("%s: a way into '%s' from '%s', which it does not have." % [id, look.state_id, passage.state_id])
 		found.append_array(look.problems(String(id)))

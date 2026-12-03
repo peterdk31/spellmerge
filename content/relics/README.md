@@ -14,8 +14,20 @@ Passive items found during runs. Some add a small bonus; the best change how spe
   - **`card_changes`** (`CardChange`, core/base/card_change.gd): a number changed on the cards it names (`kinds`, `ids`; `number`, `how`, `amount`), after a card's own numbers and its level.
   - `stat_changes` (`StatChange`, `RunStats` rows), for the few relics that bend the run rather than the spells.
   - **`ward`** (RL7b, an element of `RelicBase.WARD_ELEMENTS`: fire, frost, lightning): its holder takes none of that element's damage from any source (Combat's wards: told by the holder's Inventory, `relics_changed`); the hit still lands, its status, push and stop as ever, and a mixed hit loses only the warded share; burn's ticks, static's discharge and a reaction with the element in it are warded too. Its number shows the ward's sign. The corner panel shows each ward held, and the builder marks a cast that can hit its caster with the element's warning sign, struck through while a ward covers it. Ember Ward, Rime Ward and Spark Ward; **two copies of one ward ward as one** (a ward already takes all of its element).
-- **Copies stack** (the owner, 2026-12-03; a ward's copies count once, above): a modifier's graft is one more card a copy (an echo's copies each echo once more), a card change applies once a copy, and a trigger's graft goes one generation deeper a copy (two Splitting Seeds: a split shot splits again); copies past `SpellLimits.GRAFT_COPIES` count for nothing, so nothing splits without end.
-- Its holder's grafts and changes reach the compiler through Spells (`Spells.sense_relics`, told by the holder's Caster on every change of the relics bag), so a relic taken changes its holder's spells at once.
+  - **`passes`** (RL7c, one of `RelicBase.PASSES`: `self`, `team`): what its holder's own spells pass through, in the full sense: no damage, status, push or hit lands there, so the holder's triggers never fire there and homing never aims there (unlike a ward, whose hit still lands). `self`: its holder (Hollow Mantle: "Nothing you cast can touch you."); `team`: every other seat's wizard (Kindred Braid: "Your spells pass through your allies.": the holder's spells spare the team, the team's still hit the holder, and the holder is still hit by their own). Carried by its holder's relics' summary (`RelicEffects.passes`), which Combat hands the projectile manager; **two copies pass as one**. The corner panel shows each beside the wards (a hole through its shield, two figures), and a self ward strikes every warning sign in the builder. There is no friendly-fire setting (the owner, 2026-12-03): friendly fire is always on but for these.
+- **Copies stack** (the owner, 2026-12-03; a ward's or a pass's copies count once, above): a modifier's graft is one more card a copy (an echo's copies each echo once more), a card change applies once a copy, and a trigger's graft goes one generation deeper a copy (two Splitting Seeds: a split shot splits again); copies past `SpellLimits.GRAFT_COPIES` count for nothing, so nothing splits without end.
+- **One summary, one channel** (RL7c, the owner, 2026-12-03): what a holder's relics do is worked out once from the bag, each copy counted (`RelicEffects`, core/base/relic_effects.gd), and told in one event (`relics_changed(actor, effects)`, by the holder's Inventory; `relics_asked` asks again after a snapshot); the holder's own Caster, in the same body, is handed the same summary by the Inventory (`Caster.set_relic_effects`), so a re-tell after a snapshot never rebuilds its staffs. Each consumer reads its part:
+
+  | Effect | Field | Read by |
+  | --- | --- | --- |
+  | grafts and card changes | `shaping`, `key` | the holder's Caster (its compile caches key on `key`), which tells Spells (`Spells.sense_relics`) |
+  | element wards | `wards` | Combat (`_wards`); the builder's plan (`staff_view`'s `wards`) |
+  | self and team wards | `passes` | Combat, which hands the projectile manager its mask (`set_pass_through`); the builder's plan (`passes`) |
+  | run stats | `stat_changes` | Rewards (`RunStats.value_with`, `all_with`) |
+  | the corner panel's icons | `sign_bits()` | the HUD (`panels.gd`) |
+  | the loot lean | `covers_self_hits()` | `LootLean.ward_lean`, of each relic on offer |
+
+  A new kind of effect is a field of the summary, filled in `RelicEffects.of`, and its one consumer. A relic taken changes its holder's spells at once.
 - Content is discovered by folder through `core/registry`; no central list to edit.
 - **An active relic** (the owner, 2026-11-20): a relic (`RelicBase`, an `ItemContent`) with an `active_use` (`ItemUse`: its heal and most health added, and its `cooldown` in seconds, **above 0**; a use is kept by default, so leave `consumed` unset) is usable: it binds to a d-pad arm and is used from there or the inventory. A use keeps it (its stat changes stay) and it recharges for its cooldown, a use pressed meanwhile refused ("That is still recharging."); the corner panel's cross and the inventory's ring show the recharge as a shutter sinking a whole row at a time. **The recharge is the relic's**, not its holder's: dropped mid-recharge it keeps recharging on the ground, whoever takes it takes it mid-recharge, a rejoining player keeps it, and a run's start begins ready. The content validator checks the use (`Registry.validate_items`) and refuses, naming the relic and the fix, a relic use that is consumed (a use would take the relic and its stat changes) and a kept use with a cooldown of 0.
 - **Its tier** (`RelicBase.tier`, `LootTier`): 2 rare (the default), 3 very rare or 4 fabled; how it looks lying on the floor and in a chest (docs/milestones/run-loop.md, "Rarity tiers"). The checker refuses any other.
@@ -32,13 +44,13 @@ Passive items found during runs. Some add a small bonus; the best change how spe
 1. Copy the example folder and rename it (the folder, the `.tres`, its `id`, the test and its `ID`).
 2. Edit the `.tres` values: name, description (one line, understandable alone), `tier`, its grafts and card changes. A new kind of thing a card does is engine work in `core/`, not a relic's.
 3. Replace the icons (Claude's are drawn by `tools/icon_art.py`, a function and a line in its `ICONS`) and their lines in the folder's `assets.json`.
-4. Write its test on the relic rig (`tests/support/relic_rig.gd`: `_check_relic`, `_wizard`, `_shots_of_cast`; a ward's `_check_ward`): what it changes in play, and where it does nothing.
+4. Write its test on the relic rig (`tests/support/relic_rig.gd`: `_check_relic`, `_wizard`, `_shots_of_cast`; a ward's `_check_ward`; a pass's `_foe`, `_watch`, `_landed_on`, `_cast_out`): what it changes in play, and where it does nothing.
 5. Give it a line in each chest table and the shelf (content/rewards, at its tier).
 6. Run the checks below, then open a PR using the template.
 
 ## Example to copy
 
-`content/relics/echoing_bell/`: `echoing_bell.tres` (one graft: `echo` on every payload's carrier), `icon@2x.svg`, `icon.svg`, `assets.json` and `test_echoing_bell.gd`. A trigger's graft with a copy of its carrier: `content/relics/splitting_seed/`. A ward: `content/relics/ember_ward/`.
+`content/relics/echoing_bell/`: `echoing_bell.tres` (one graft: `echo` on every payload's carrier), `icon@2x.svg`, `icon.svg`, `assets.json` and `test_echoing_bell.gd`. A trigger's graft with a copy of its carrier: `content/relics/splitting_seed/`. A ward: `content/relics/ember_ward/`. A pass (the self and team wards): `content/relics/hollow_mantle/`.
 
 ## Validate
 

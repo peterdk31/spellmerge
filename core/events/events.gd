@@ -989,15 +989,17 @@ func _on_command(...args: Array) -> void:
 		apply_command(command, args)
 
 
-# --- The wards (run loop RL7b; sender: actor) -------------------------------
+# --- The relics' effects (run loop RL7b, RL7c; sender: actor) ---------------
 
 ## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
-## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
-## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED). (The HUD's
-## ward icons read the seat's relics bag, `bag_changed`, as the rest of its panel does.)
-signal relics_changed(actor: int, wards: int)
-## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
-## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.
+## (`relics_asked`): `effects` is what its relics do, worked out once (`RelicEffects`, core/base: each
+## copy counted; never changed by a listener). The one channel of every relic effect; each listener
+## reads its own part (its own body's Caster is handed the same summary by the Inventory: `shaping`,
+## `key`, the grafts and card changes its staffs compile with): combat (`wards`, and `passes`, which it hands the projectile manager), the HUD's corner panel
+## (`sign_bits`). All of it is DERIVED from the bag.
+signal relics_changed(actor: int, effects: RelicEffects)
+## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its relics' effects
+## again (`relics_changed`): as a body is registered and after a snapshot restored, what they do being DERIVED.
 signal relics_asked(actor: int)
 ## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
 ## colour, in place of a number.

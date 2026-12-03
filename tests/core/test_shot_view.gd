@@ -262,9 +262,11 @@ func test_the_view_shares_the_managers_arrays_until_it_is_detached() -> void:
 	mgr.detach_shot_view()
 	for name: StringName in ShotView.SIM + ShotView.DRAWN:
 		var size: int = mgr.get(name).size()
-		check_equal(view.get(name).size(), size, "%s detached: all of the manager's" % name)
+		# A shot's slots as far as one was written (none yet), the rest whole (perf plan T4-11i2).
+		var held: int = view._slots if name in ShotView.SLOTS else size
+		check_equal(view.get(name).size(), held, "%s detached: all of the manager's" % name)
 		mgr.get(name).resize(size + 3)
-		check_equal(view.get(name).size(), size + (3 if name in ShotView.DRAWN else 0), "%s detached: %s" % [name, "the drawing's own, still shared" if name in ShotView.DRAWN else "a copy"])
+		check_equal(view.get(name).size(), held + (3 if name in ShotView.DRAWN else 0), "%s detached: %s" % [name, "the drawing's own, still shared" if name in ShotView.DRAWN else "a copy"])
 		mgr.get(name).resize(size)
 	mgr.attach_shot_view()
 	for name: StringName in ShotView.SIM:
@@ -495,3 +497,96 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	check(view.batch_mesh(ManagerScript.body_batch(_body[0], false)) == ManagerScript.MESH_HEAD and view.batch_mesh(ManagerScript.body_batch(quad_body, false)) == ManagerScript.MESH_QUAD and view.batch_mesh(ManagerScript.body_batch(late_body, false)) == ManagerScript.MESH_QUAD, "and each body's mesh from the copy")
 	mgr.attach_shot_view()
 	check(view.spark_motes and view.light_rows_wanted, "attached again, the switches stand")
+
+
+## A detached copy takes a shot's slots only as far as a shot was ever written (the manager's
+## `_slots_used`, perf plan T4-11i2), every slot past it the manager's zeros: a slot whose shot
+## ended keeps its numbers in the copy as in the manager, a run's start writes none, a restore's
+## rows may lie anywhere (the whole cap).
+func test_a_copy_holds_the_slots_a_shot_was_written_into() -> void:
+	var mgr: ManagerScript = _manager(false)
+	var view: ShotView = mgr.shot_view
+	mgr.detach_shot_view()
+	check_equal(view._slots, 0, "no shot yet: no slot copied")
+	var slots: PackedInt32Array = PackedInt32Array()
+	for n in 6:
+		slots.append(mgr.spawn(n % 4, Vector2(100.0 + n, 100.0), Vector2(300.0, 0.0), 1.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 700 + n))
+	mgr.step(DT)
+	view.copy_from(mgr)
+	check_equal(view._slots, mgr._slots_used, "the copy holds the slots written")
+	check(view._slots >= 6 and view._slots < CAP, "six of the cap (%d)" % view._slots)
+	for name: StringName in ShotView.SLOTS:
+		check_equal(view.get(name), mgr.get(name).slice(0, view._slots), "%s: the manager's as far as a shot was written" % name)
+		var past: Variant = mgr.get(name).slice(view._slots)
+		var zeros: Variant = mgr.get(name).slice(0, 0)
+		zeros.resize(past.size())
+		check_equal(past, zeros, "%s: the manager's zeros past it" % name)
+	# The last shots end: the manager's high drops, their slots keep their numbers.
+	for n in range(3, 6):
+		mgr._kill(slots[n])
+	mgr.step(DT)
+	view.copy_from(mgr)
+	check(mgr.get_high() <= slots[3], "the high dropped (%d)" % mgr.get_high())
+	check_equal(view._slots, mgr._slots_used, "the slots written are still copied")
+	check(_asks_as(view, mgr, "ended shots past the high"), "every answer is the manager's, ended slots too")
+	check_equal(view.get_seq_of(slots[5]), mgr.get_seq_of(slots[5]), "an ended shot's number is kept")
+	check_equal(view.get_actor_of(CAP - 1), mgr.get_actor_of(CAP - 1), "a slot never written answers the manager's zero")
+	check_equal(view.get_seq_of(CAP - 1), 0, "sequence 0, as the manager's")
+	# A restore's rows may lie anywhere: the whole cap is copied after one.
+	mgr.rebuild_derived()
+	check_equal(view._slots, CAP, "after a restore the whole cap")
+	check(_asks_as(view, mgr, "restored"), "every answer the manager's")
+	# A run's start: fresh arrays, no slot written.
+	mgr.begin_run()
+	check_equal(mgr._slots_used, 0, "a run's start writes no slot")
+	check_equal(view._slots, 0, "and the copy holds none")
+	# The room's bounds are set again after the renewed arrays are linked: the next hand-over's.
+	view.copy_from(mgr)
+	check(_asks_as(view, mgr, "a run's start"), "every answer the manager's")
+
+
+## A log takes another's rows whole and in order (perf plan T4-11i2, `ShotDrawLog.take_from`): by
+## swapping arrays while it holds none, after its own rows while it holds some, growing past its
+## size; the other is left with none.
+func test_a_draw_log_takes_the_rows_in_order() -> void:
+	var held := ShotDrawLog.new()
+	var told := ShotDrawLog.new()
+	var expected: Array = []
+	var fill: Callable = func(count: int, first: int) -> void:
+		for n in count:
+			var k: int = first + n
+			if k % 2 == 0:
+				told.born(k, Vector2(k, -k), 1000 + k)
+				expected.append([ShotDrawLog.BORN, k, Vector2(k, -k), 1000 + k])
+			else:
+				told.ended(k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k)
+				expected.append([ShotDrawLog.ENDED, k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k])
+	var same: Callable = func() -> bool:
+		if held.rows != expected.size():
+			return false
+		for row in held.rows:
+			var want: Array = expected[row]
+			var got: Array = [held.kind[row], held.slot[row], held.at[row], held.seq[row]]
+			if want[0] == ShotDrawLog.ENDED:
+				got.append_array([held.core[row], held.group[row], held.ramp[row], held.look[row], held.tag[row]])
+			if got != want:
+				return false
+		return true
+	fill.call(5, 0)
+	held.take_from(told)
+	check(same.call() and told.rows == 0, "an empty log takes the rows whole (swapped)")
+	fill.call(300, 5)
+	held.take_from(told)
+	check(same.call() and told.rows == 0, "a log holding rows takes the next after them, past its first size (%d rows)" % held.rows)
+	fill.call(2, 305)
+	held.take_from(told)
+	check(same.call(), "and again")
+	for name: StringName in ShotDrawLog.ARRAYS:
+		check(held.get(name).size() >= held.rows and held.get(name).size() == held.kind.size(), "%s as long as the others and the rows" % name)
+	held.take_from(told)
+	check(same.call(), "nothing to take changes nothing")
+	held.clear()
+	expected.clear()
+	fill.call(3, 0)
+	held.take_from(told)
+	check(same.call(), "a log the frame emptied takes the next rows")

@@ -304,6 +304,7 @@ func _moment(kind: PropTrigger.When, name: StringName, amount: float, before: fl
 ## entered it, so their wind-ups go on.
 func _enter(at: int, cast_bits: int) -> void:
 	state = at
+	actor.view_due = true
 	clock = 0.0
 	_entries += 1
 	var entries: int = _entries

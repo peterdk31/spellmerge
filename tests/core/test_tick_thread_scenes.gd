@@ -135,7 +135,10 @@ func test_the_scenes_threaded_compute_the_same() -> void:
 	check(tick.threaded and tick.thread != null and tick.thread.handed >= replays.ticks, "the threaded run's steps ran on the tick's thread")
 	# Of the frames drawn, not of the ticks: a machine slower than the game's time draws one frame for
 	# up to `max_physics_steps_per_frame` ticks (3: 373 frames for its 1120 ticks), all beside open steps.
-	check(tick.frames_beside >= frames / 2, "its drawn frames ran beside open steps (%d of %d drawn, %d ticks)" % [tick.frames_beside, frames, replays.ticks])
+	# A frame draws at most that many ticks, so at least ticks / 3 frames were drawn: half of those is
+	# a floor that holds on any machine, and the check never passes on frames not drawn.
+	var floor_beside: int = replays.ticks / (2 * Engine.max_physics_steps_per_frame)
+	check(tick.frames_beside >= maxi(frames / 2, floor_beside), "its drawn frames ran beside open steps (%d of %d drawn, %d ticks)" % [tick.frames_beside, frames, replays.ticks])
 	check_equal(errors.total(), 0, "nothing is logged threaded: %s %s" % [errors.refused.keys(), errors.others.keys()])
 	check_equal(SimDoors.found - doors_before, 0, "no door of the simulation was called beside open steps (SimDoors.found)")
 	check_equal(Desync.first_parting(plain, threaded), -1, "the threaded run's state hash equals the one-thread run's at every tick (the first tick that parts)")

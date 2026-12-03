@@ -3,7 +3,7 @@ extends Node2D
 ## shop's items on their shelf, a fountain's pool and a key on the floor. It shows what the bus says
 ## (`shelf_changed`, `fountain_changed`, `key_shown`) and nothing else; nothing in the game reads it.
 ##
-## - **A shelf item:** a stone plinth with the item over it (a card's icon, else a mark of its kind:
+## - **A shelf item:** a stone plinth with the item over it (a staff's head, RL5b; a card's icon, else a mark of its kind:
 ##   a red cross for health) bobbing a pixel, and its price under it in small gold digits.
 ## - **A fountain:** a stone basin round its pool, the water in it a band of the water's shades whose
 ##   height follows the healing left, a ripple running along its top while any is left.
@@ -35,6 +35,10 @@ const BOB_RATE: float = 1.2
 const ICON: float = 16.0
 const ICON_LIFT: float = 22.0
 const PLINTH: Vector2 = Vector2(14.0, 5.0)
+## A staff's head sheet frame (world units, as the ground draws it: gameplay/feel/ground_items.gd), and
+## how much bigger than an icon its frame is drawn over the plinth (the head fills about a third of it).
+const HEAD_FRAME: Vector2 = Vector2(48.0, 48.0)
+const HEAD_SCALE: float = 2.0
 ## The digits' size (3 by 5 pixels, a pixel apart).
 const DIGIT: Vector2i = Vector2i(3, 5)
 ## Each digit's pixels, row by row (3 bits a row, the top row first).
@@ -276,8 +280,15 @@ func _draw_item(item: int, row: Array) -> void:
 	var size: float = maxf(roundf(ICON * share), 1.0)
 	var middle: Vector2 = at + Vector2(0.0, -ICON_LIFT + _bob(item))
 	var icon: Texture2D = choice.get("icon") as Texture2D
+	var head: Texture2D = choice.get("head") as Texture2D
 	var rect := Rect2((middle - Vector2(size, size) * 0.5).round(), Vector2(size, size))
-	if icon != null:
+	if head != null:
+		# A staff (a rolled one on the staff and sigil altar, RL5b): its head as it lies on the ground
+		# (the first frame of its sheet), its frame HEAD_SCALE times the icon's, by the same stages.
+		var side: float = size * HEAD_SCALE
+		var box := Rect2((middle - Vector2(side, side) * 0.5).round(), Vector2(side, side))
+		draw_texture_rect_region(head, box, Rect2(Vector2.ZERO, ArtDetail.to_art(head, HEAD_FRAME)))
+	elif icon != null:
 		draw_texture_rect(icon, rect, false)
 	else:
 		var kind: StringName = StringName(str(choice.get("kind", "")))

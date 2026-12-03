@@ -339,4 +339,4 @@ None.
 13. **When the NPC's intro plays:** (a) in full until a seat on this machine has heard it to the end, then one short line a landing to each seat that comes near, and A on that line plays it all again (the plan's pick). (b) In full on every landing, to each seat that comes near (walking off skips it). (c) Only on the game's first start, then never again unless a player asks (presses A beside it).
 14. **How lit the hub is once the candles have lit it** ("the dawn": the moment the black hole wakes and the light spreads): (a) a dim, cool light everywhere (the room's ambient light at 0.62, tinted blue), so on the dark rock the candles stay the light and their pools show (the plan's pick, mockups c to f). (b) Full light (ambient 1.0, as the owner chose for the hub rework on 2026-11-16): every corner clear, the candles only decoration.
 
-(8 to 10 were the owner's own words, not questions.)
+(Question 8, on DESIGN.md's hub line, is answer 9; answers 8 and 10 were the owner's own words.)

@@ -1,0 +1,89 @@
+class_name LootTier
+extends RefCounted
+## An item's rarity tier (docs/milestones/run-loop.md, "Rarity tiers"; the owner's answer 9 and second
+## answer A): common, uncommon, rare, very rare and, far rarer, fabled. Every item that can drop or lie
+## in a chest has one; coins, keys, rerolls, potions and (until staffs are rolled, RL5a) staffs are
+## common. **The one place a tier is worked out:** a pure function of the item, so Items' and Rewards'
+## views carry it as a plain int and Feel and the HUD draw what the simulation decided, never working
+## it out again.
+##
+## - **a card:** its own `SpellComponent.rarity` when set, else from its complexity (`of_card`: 0-1
+##   common, 2 uncommon, 3 rare, 4 and up very rare; fabled only by its own rarity); one tier up for
+##   each level above 1 (card levels, RL6a), at most fabled. A card's fields are Spells' to read
+##   (`Spells.component_tier`), so this script is handed numbers, never the card.
+## - **a sigil:** its own `SigilBase.tier`; **a relic:** its own `RelicBase.tier`.
+##
+## Static only; it keeps nothing.
+##
+##     var tier: int = LootTier.of(stack, registry, spells)
+##     LootTier.name_of(tier)   # "Very rare"
+
+const SpellsScript := preload("res://core/spells/spells.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+
+const COMMON: int = 0
+const UNCOMMON: int = 1
+const RARE: int = 2
+const VERY_RARE: int = 3
+const FABLED: int = 4
+## The tiers by number, lowest first (`TIERS[tier]`).
+const TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
+## Each tier's name in words, as the HUD shows it.
+const NAMES: PackedStringArray = ["Common", "Uncommon", "Rare", "Very rare", "Fabled"]
+## A card's `rarity` left unset: its tier comes from its complexity.
+const UNSET: int = -1
+## A card's tier by complexity (index: its complexity, clamped to the table), when its rarity is unset.
+const BY_COMPLEXITY: PackedInt32Array = [COMMON, COMMON, UNCOMMON, RARE, VERY_RARE]
+
+
+## The tier of `stack` (null: common).
+static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript) -> int:
+	if stack == null:
+		return COMMON
+	return of_item(stack.kind, stack.id, registry, spells)
+
+
+## The tier of the item `kind` `id` at card level `level` (1: a card as it drops; only a card has
+## levels).
+static func of_item(kind: StringName, id: StringName, registry: RegistryScript, spells: SpellsScript, level: int = 1) -> int:
+	if kind == ItemKinds.CARD:
+		var base: int = spells.component_tier(id) if spells != null else COMMON
+		return stepped(base, level - 1)
+	var content: Resource = ItemKinds.content(kind, id, registry)
+	if content is SigilBase:
+		return clamp_tier((content as SigilBase).tier)
+	if content is RelicBase:
+		return clamp_tier((content as RelicBase).tier)
+	return COMMON
+
+
+## A card's tier from its own numbers: its `rarity` (UNSET: from its `complexity`), one up for each
+## `level` above 1, at most fabled.
+static func of_card(rarity: int, complexity: int, level: int = 1) -> int:
+	var base: int = rarity
+	if base == UNSET:
+		base = BY_COMPLEXITY[clampi(complexity, 0, BY_COMPLEXITY.size() - 1)]
+	return stepped(clamp_tier(base), level - 1)
+
+
+## `tier` stepped up `steps` tiers (none for 0 or fewer), at most fabled.
+static func stepped(tier: int, steps: int) -> int:
+	return clamp_tier(tier + maxi(steps, 0))
+
+
+## `tier` kept to a real tier (common to fabled).
+static func clamp_tier(tier: int) -> int:
+	return clampi(tier, COMMON, FABLED)
+
+
+## The best of `tiers` (common for none).
+static func best(tiers: PackedInt32Array) -> int:
+	var found: int = COMMON
+	for tier: int in tiers:
+		found = maxi(found, clamp_tier(tier))
+	return found
+
+
+## `tier`'s name in words ("Very rare").
+static func name_of(tier: int) -> String:
+	return NAMES[clamp_tier(tier)]

@@ -448,7 +448,7 @@ func rebuild_derived() -> void:
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
 			_said_rewards.erase(number)
-			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false)
+			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, LootTier.COMMON)
 	for offer: RewardOffer in _offers:
 		if offer.lying:
 			_say_reward_item(offer, true)
@@ -576,6 +576,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
+	if row.lying:
+		# Its look follows its best choice's tier.
+		_say_reward_item(row, true)
 	if events != null:
 		var choices: Array[Dictionary] = []
 		choices.assign(_offer_view(row)["choices"])
@@ -1116,12 +1119,12 @@ func _item_view(at: int) -> Dictionary:
 	return _view_of(_item_kinds[at], _item_ids[at], _item_counts[at])
 
 
-## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, and the item's
+## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, the item's
 ## own name, icon and description (`ItemLooks`; the reward menu's card shows only these), its name
-## with the count when there are more than one.
+## with the count when there are more than one, and its rarity `tier` (`LootTier`).
 func _view_of(kind: StringName, id: StringName, count: int) -> Dictionary:
 	var look: Dictionary = ItemLooks.of(kind, id, registry, spells)
-	var view: Dictionary = {"kind": kind, "id": id, "count": count, "name": look["name"], "icon": look["icon"], "description": look["description"]}
+	var view: Dictionary = {"kind": kind, "id": id, "count": count, "name": look["name"], "icon": look["icon"], "description": look["description"], "tier": LootTier.of_item(kind, id, registry, spells)}
 	if count > 1:
 		view["name"] = "%s x%d" % [view["name"], count]
 	return view
@@ -1186,7 +1189,7 @@ func _say_reward_item(offer: RewardOffer, lying: bool) -> void:
 	else:
 		_said_rewards.erase(offer.number)
 	if events != null:
-		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying)
+		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, offer.tier(registry, spells))
 
 
 func _say_reward_near(seat: int) -> void:

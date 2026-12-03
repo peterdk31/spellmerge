@@ -11,6 +11,7 @@ id = &"portal"
 display_name = "Portal"
 description = "Open a way through: what goes in comes out of its exits."
 complexity = 3
+rarity = 4
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 0.1

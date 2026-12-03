@@ -743,7 +743,8 @@ signal ground_looked(actor: int, feet: Vector2, reach: float, sight: GroundSight
 signal actor_take_requested(actor: int, item: int)
 ## Sender: items. The item `item` (its number on the ground, never handed out again in a run) lies at
 ## `at` as `view` says, or (an empty `view`) is gone: taken, or the ground cleared at a run's start. `view` is plain
-## values for the looks (`Items.view_of`): `kind`, `id`, `name`, `icon` (a Texture2D or null), and
+## values for the looks (`Items.view_of`): `kind`, `id`, `name`, `icon` (a Texture2D or null), `tier`
+## (its rarity tier, `LootTier`), and
 ## for a staff `head` (its head sheet), `slots`, `cooldown`, `max_mana`, `mana_regen` and `cards`
 ## (card ids by slot). Sent as each one is laid and as it goes. Heard by feel (the look on the ground).
 signal ground_item_changed(item: int, at: Vector2, view: Dictionary)
@@ -817,9 +818,10 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## Sender: rewards (the owner's ask of 2026-11-19). Seat `player`'s reward offer `offer` lies as an
 ## item at `at` (world pixels) in the room whose clear rolled it (`lying`), or lies there no more
 ## (picked, or the world went: it waits on the player's corner panel then). After a snapshot is
-## restored, said again for every one (and gone for those no longer lying). For the view only.
-## Heard by feel (the reward item's look).
-signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool)
+## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
+## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it. For the
+## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
+signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer
 ## `offer`, lying at `at`, or none (-1). Sent when it changes, at a run's start (-1) and after a
 ## snapshot is restored. Heard by hud (the hint; A opens that offer's reward menu).

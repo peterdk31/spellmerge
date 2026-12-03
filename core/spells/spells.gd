@@ -841,6 +841,12 @@ func component_icon_small(id: StringName) -> Texture2D:
 	return _job_views.component_icon_small(id)
 
 
+## Card `id`'s rarity tier as it drops (`LootTier.of_card` of its `rarity` and `complexity`; common
+## for an unknown id). `LootTier.of_item` steps it by a card's level.
+func component_tier(id: StringName) -> int:
+	return _job_views.component_tier(id)
+
+
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its
 ## 2x one (`IconDetail.fitting`).
 func component_icon_for(id: StringName, side: float) -> Texture2D:

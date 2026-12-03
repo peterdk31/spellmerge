@@ -10,6 +10,7 @@ id = &"penta"
 display_name = "Penta"
 description = "Casts the next spell five times from a ring, aimed in."
 complexity = 3
+rarity = 4
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 0.4

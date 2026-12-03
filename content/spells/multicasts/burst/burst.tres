@@ -10,6 +10,7 @@ id = &"burst"
 display_name = "Burst"
 description = "The next group fires three times in quick succession."
 complexity = 3
+rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 extra_draws = 0

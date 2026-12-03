@@ -35,6 +35,9 @@ const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/ai/entities.gd": ["_make_decoy"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
 	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_tell_controllers_leaving", "_join_out_of_tree"],
+	# A prop's body filled from its data as it is made (`PropBody.make`, its one caller), before it
+	# is added anywhere.
+	"res://gameplay/actor/prop_body.gd": ["fill"],
 }
 ## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none
@@ -65,7 +68,7 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://core/items": [0, 0, 0, 0],
 	"res://core/projectiles": [0, 0, 0, 0],
 	"res://core/spells": [0, 0, 0, 0],
-	"res://gameplay/actor": [7, 15, 0, 25],
+	"res://gameplay/actor": [7, 12, 0, 25],
 	"res://gameplay/ai": [0, 0, 0, 0],
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],

@@ -186,10 +186,22 @@ func _ready() -> void:
 
 ## The game's Tick for a node in the game's tree (the autoload), else null. Typed callers take it
 ## `as TickScript`.
+## Kept as the autoload enters the tree (`_game`), not looked up: a step asks it (`Sim.found`), and
+## the tick's thread looks up no node (perf plan T4-11e).
 static func of(node: Node) -> Node:
 	if node == null or not node.is_inside_tree():
 		return null
-	return node.get_node_or_null(^"/root/Tick")
+	return _game
+
+
+## The game's Tick (`of`): the node at `/root/Tick` while it is in the tree. Written by the main
+## thread alone, as that node enters and leaves the tree.
+static var _game: Node = null
+
+
+func _enter_tree() -> void:
+	if name == &"Tick" and get_parent() == get_tree().root:
+		_game = self
 
 
 ## Add `node` as the area `name` (`SimArea.join` does this for the game's autoloads; tests call it with
@@ -289,6 +301,8 @@ func end_thread() -> void:
 
 
 func _exit_tree() -> void:
+	if _game == self:
+		_game = null
 	end_thread()
 
 

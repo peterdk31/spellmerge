@@ -14,14 +14,18 @@ extends "res://tests/support/thread_guard_games.gd"
 ## - **(b) The outside listeners are counted:** every listener a simulation signal runs on the
 ##   tick's thread whose script is neither the simulation's nor a view's that
 ##   test_view_listeners.gd holds (tests/support/thread_listeners.gd), held to LISTENERS by name.
-##   Each line is a listener T4-11e moves to `ViewLater.hear`; one that is gone fails the test
-##   until its line is deleted, and a new one fails it: hear it through `ViewLater`, never add a
-##   line. The counts beside the names are these runs' ("at least": thread_listeners.gd).
+##   The game's own are gone (T4-11e: the input manager's and `net/`'s hear through
+##   `ViewLater`); the lines left are the benchmark's own, which stay: a bot is a controller (the
+##   simulation's side: its listener writes its own members, which its `think` reads in the
+##   bodies' step), and the runner's three count and note for its verdict, writing only its own
+##   members (its `room_entered` comes inside a world's swap, on the main thread). A new line fails:
+##   a listener outside the simulation hears through `ViewLater`, never on the tick's thread. The
+##   counts beside the names are these runs' ("at least": thread_listeners.gd).
 ##
-## **(a) The calls the engine refuses** on the tick's thread with its checks on are counted by
-## tests/core/tick_thread_refused.gd, by hand: each refusal is an engine error in the log, and the
-## unit runner fails a file whose log has one, so that count cannot be in the unit suite before it is 0
-## (T4-11e).
+## **(a) The calls the engine refuses** on the tick's thread with its checks on are
+## tests/core/test_tick_thread_refused.gd's: none, held by that test (R1), and the checked game is
+## the one-thread game at every tick. tests/core/test_tick_thread_scenes.gd plays the scenes these
+## two games miss the same way.
 ##
 ## The one-thread run comes first for a second reason: a creature's look reads its texture's pixels
 ## at set-up (`TexturePage.regions_of`), and that read never returns on the tick's thread while the
@@ -44,13 +48,11 @@ const SHAKEN: PackedInt32Array = [0, 2, 1, 0, 3, 1, 0, 0, 2, 1]
 ## (b) The outside listeners run on the tick's thread, by game: "signal -> script.gd.method".
 const LISTENERS: Dictionary[String, Array] = {
 	GAME: [
-		"room_entered -> input_manager.gd._on_room_entered",  # 1
 	],
 	SMOKE: [
 		"rewards_waiting_changed -> bot.gd._on_rewards_waiting_changed",  # 4
 		"room_cleared -> four_bot_runner.gd._on_room_cleared",  # 1
 		"room_entered -> four_bot_runner.gd._on_room_entered",  # 1
-		"room_entered -> input_manager.gd._on_room_entered",  # 1
 		"spell_cast -> four_bot_runner.gd._on_spell_cast",  # 56
 	],
 }

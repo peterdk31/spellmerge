@@ -51,8 +51,9 @@ static func differences(root: Window) -> PackedStringArray:
 	return out
 
 
-## True when the game's detached actor table under `root` holds an open id whose node is freed
-## already: a body freed after the close's hand-overs (the engine's flush of `queue_free`).
+## True when the game's detached actor table under `root` holds an open id whose node is queued for
+## deletion or freed already: a body freed after the close's hand-overs (the engine's flush of
+## `queue_free`).
 static func freed_after_close(root: Window) -> bool:
 	var table: ActorsScript = root.get_node_or_null(^"Actors") as ActorsScript
 	if table == null:
@@ -62,7 +63,10 @@ static func freed_after_close(root: Window) -> bool:
 	var n: int = seen.open_ids(ids)
 	for i in n:
 		var node_id: int = seen.nodes()[ids[i]]
-		if node_id != 0 and not is_instance_id_valid(node_id):
+		if node_id == 0:
+			continue
+		var node: Node = instance_from_id(node_id) as Node if is_instance_id_valid(node_id) else null
+		if node == null or node.is_queued_for_deletion():
 			return true
 	return false
 

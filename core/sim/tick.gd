@@ -100,6 +100,10 @@ const STEPS: Array[StringName] = [&"Projectiles", &"Spells", &"Combat", &"Entiti
 const RUN_ORDER: Array[StringName] = [&"Entities", &"Projectiles", &"Spells", &"Combat", &"Cover", &"Items", &"Rewards", &"Run", &"Difficulty"]
 ## The name the actor table is part of the state under.
 const ACTORS: StringName = &"Actors"
+## The close's parts in `step_profile` and `step_names()`, after the steps': the hand-overs (perf plan
+## T4-11h: the views' copies once detached), and the rest of the close but `ticked`'s listeners (the
+## views hearing what the steps told, the tree's changes, the bodies' places).
+const CLOSE_PARTS: PackedStringArray = ["close.hand_overs", "close.rest"]
 
 ## A tick has stepped (the last thing `run` does: its frames, its steps, the clock moved on). For
 ## whoever follows the game tick by tick from outside the simulation (the netcode's sessions, net/:
@@ -147,11 +151,15 @@ var _ids: PackedInt32Array = PackedInt32Array()
 ## the areas every tick).
 var _body_names: PackedStringArray = PackedStringArray()
 ## Each step's time, summed over the ticks run since it was sized (microseconds; by `step_names()`
-## index, the bodies' step among them). Empty in the game, where a tick reads no clock and pays one
-## check. A benchmark hands the clock (`profile_clock`, microseconds) and calls `profile_steps`: the
-## Tick never reads real time itself (core/sim/README.md), as the projectile manager's `step_profile`.
+## index, the bodies' step among them, then the close's two parts, CLOSE_PARTS). Empty in the game,
+## where a tick reads no clock and pays one check. A benchmark hands the clock (`profile_clock`,
+## microseconds) and calls `profile_steps`: the Tick never reads real time itself
+## (core/sim/README.md), as the projectile manager's `step_profile`.
 var step_profile: PackedInt64Array = PackedInt64Array()
 var profile_clock: Callable = Callable()
+## The close's hand-overs' time in the close being timed (microseconds; `_hand_views` and
+## `_hand_views_again`), for `step_profile`'s CLOSE_PARTS.
+var _close_handing: int = 0
 ## The bodies' looks are stepped once a drawn frame, after its ticks (`_process`,
 ## `Actor.step_looks_due`), not in every tick (performance, 2026-11-17: a slow frame runs several
 ## ticks, and each one's look was drawn over by the next). Off: in every tick, as a body stepped by
@@ -379,6 +387,9 @@ func _flags_for(thread: int) -> void:
 ## clock moves on and `ticked` is sent. A held tick has no steps, and hands over only to detached
 ## views (what its open's commands changed; attached views read it already).
 func close() -> void:
+	var timed: bool = step_profile.size() == _order.size() + CLOSE_PARTS.size()
+	var since: int = int(profile_clock.call()) if timed else 0
+	_close_handing = 0
 	if _stepped:
 		_stepped = false
 		_show_steps()
@@ -388,6 +399,9 @@ func close() -> void:
 		frames.stood()
 	# A tick held or stopped without steps: what it told is heard now.
 	ViewLater.run()
+	if timed:
+		step_profile[_order.size()] += _close_handing
+		step_profile[_order.size() + 1] += int(profile_clock.call()) - since - _close_handing
 	sim.tick += 1
 	ticked.emit()
 
@@ -418,6 +432,7 @@ func _show_steps() -> void:
 ## area), so a frame sees the rows and the table of one tick. The rows only while the table's view
 ## is detached.
 func _hand_views() -> void:
+	var since: int = _profile_now()
 	for area in _handing:
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
@@ -425,12 +440,14 @@ func _hand_views() -> void:
 		if actors.view != null and actors.view.detached:
 			Actor.write_views(actors, _ids, actors.open_ids(_ids))
 		actors.hand_view()
+	_close_handing += _profile_now() - since
 
 
 ## The views handed over again after the close's tree changes opened or closed an id (`births`: the
 ## ids opened before them): each area's, the rows of the bodies whose ids opened there (a body's row
 ## is written as its id opens, before the rest of its set-up), and the table's.
 func _hand_views_again(births: int) -> void:
+	var since: int = _profile_now()
 	for area in _handing:
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
@@ -442,6 +459,12 @@ func _hand_views_again(births: int) -> void:
 	if actors.view != null and actors.view.detached and not _born_ids.is_empty():
 		Actor.write_views(actors, _born_ids, _born_ids.size())
 	actors.hand_view()
+	_close_handing += _profile_now() - since
+
+
+## The profile's clock now (microseconds), 0 when no profile is on: the game reads no clock.
+func _profile_now() -> int:
+	return int(profile_clock.call()) if not step_profile.is_empty() else 0
 
 
 ## Every view reads copies of its own from now on (`views_detached`; perf plan T4-11h): each area's
@@ -479,10 +502,11 @@ func profile_steps(clock: Callable) -> void:
 		_build_order()
 	profile_clock = clock
 	step_profile = PackedInt64Array()
-	step_profile.resize(_order.size())
+	step_profile.resize(_order.size() + CLOSE_PARTS.size())
 
 
-## Each step's name, in the order it runs (and `step_profile`'s): "area.key", or BODIES.
+## Each step's name, in the order it runs (and `step_profile`'s): "area.key", or BODIES; then the
+## close's parts (CLOSE_PARTS).
 func step_names() -> PackedStringArray:
 	if _steps_seen != _steps_known():
 		_build_order()
@@ -492,6 +516,7 @@ func step_names() -> PackedStringArray:
 			names.append(String(BODIES))
 		else:
 			names.append("%s.%s" % [_order_area[i].name, _order[i].key])
+	names.append_array(CLOSE_PARTS)
 	return names
 
 
@@ -527,7 +552,7 @@ func _build_order() -> void:
 	_steps_seen = _steps_known()
 	if not step_profile.is_empty():
 		# The order was made again under a profile: its sums could name the wrong steps, so they restart.
-		step_profile.resize(_order.size())
+		step_profile.resize(_order.size() + CLOSE_PARTS.size())
 		step_profile.fill(0)
 
 

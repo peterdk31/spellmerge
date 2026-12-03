@@ -40,8 +40,10 @@ extends RefCounted
 ## owner's of 2026-11-19; 12: `quick_bind_requested` and `quick_use_requested` added, the d-pad's
 ## quick-use slots, the owner's of 2026-11-20; 13: `sigil_put_requested` and `sigil_take_requested`
 ## added, a sigil put on a staff and taken off, staff-language L4; 14: `card_sell_requested` and
-## `altar_reroll_requested` added, a card sold and an altar rerolled, run-loop RL4).
-const VERSION: int = 14
+## `altar_reroll_requested` added, a card sold and an altar rerolled, run-loop RL4; 15: card levels, run
+## loop RL6a: `staff_change_requested` and `bag_drop_requested` end with the card's level, and
+## `staff_cards_requested` with the cards' levels by slot, a `B` list).
+const VERSION: int = 15
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -67,7 +69,8 @@ const MAX_BYTES: int = 16384
 const JOIN: StringName = &"join"
 const LEAVE: StringName = &"leave"
 ## The commands, by kind (the byte on the wire), and the shape of each one's arguments after the
-## seat: `i` an int (32 bits), `s` an id (a StringName), `S` a list of ids. The HUD's requests are
+## seat: `i` an int (32 bits), `s` an id (a StringName), `S` a list of ids, `B` a list of bytes (0 to 255,
+## a PackedInt32Array: a staff's cards' levels by slot). The HUD's requests are
 ## the `*_requested` events of core/events the simulation hears (`EventsScript.COMMANDS`, the same
 ## names); a kind is only ever added at the end.
 const COMMAND_NAMES: Array[StringName] = [
@@ -92,14 +95,14 @@ const COMMAND_NAMES: Array[StringName] = [
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
-	"iisi", "iSi",
+	"iisii", "iSiB",
 	"ii", "i",
 	"i",
 	"i",
 	"",
 	"i",
 	"i",
-	"iii", "ssii",
+	"iii", "ssiii",
 	"i",
 	"",
 	"i",
@@ -219,6 +222,15 @@ func add_command(name: StringName, args: Array = []) -> bool:
 						return false
 					ids.append(StringName(item))
 				command.append(ids)
+			"B":
+				if not (value is Array or value is PackedInt32Array) or value.size() > MAX_LIST:
+					return false
+				var bytes := PackedInt32Array()
+				for item: Variant in value:
+					if typeof(item) != TYPE_INT or int(item) < 0 or int(item) > 255:
+						return false
+					bytes.append(int(item))
+				command.append(bytes)
 	commands.append(command)
 	return true
 
@@ -258,7 +270,7 @@ func to_bytes() -> PackedByteArray:
 
 ## Append the frame's bytes to `out`: the head (HEAD_BYTES), then each command's kind and
 ## arguments (an int as 4 bytes, little-endian; an id as its length and UTF-8 bytes; a list as its
-## count and ids).
+## count and ids; a list of bytes as its count and bytes).
 func encode_into(out: PackedByteArray) -> void:
 	var at: int = out.size()
 	out.resize(at + HEAD_BYTES)
@@ -289,6 +301,11 @@ func encode_into(out: PackedByteArray) -> void:
 					out.append(ids.size())
 					for id: Variant in ids:
 						_encode_id(out, id)
+				"B":
+					var bytes: PackedInt32Array = value
+					out.append(bytes.size())
+					for byte: int in bytes:
+						out.append(byte)
 
 
 static func _encode_id(out: PackedByteArray, id: Variant) -> void:
@@ -377,6 +394,15 @@ func _decode(bytes: PackedByteArray) -> String:
 						ids.append(read[0])
 						at = read[1]
 					command.append(ids)
+				"B":
+					if at >= bytes.size() or bytes[at] > MAX_LIST or at + 1 + bytes[at] > bytes.size():
+						return "command %d has a bad list" % i
+					var size: int = bytes[at]
+					var list := PackedInt32Array()
+					for item in size:
+						list.append(bytes[at + 1 + item])
+					at += 1 + size
+					command.append(list)
 		commands.append(command)
 	if at != bytes.size():
 		return "%d bytes left over" % (bytes.size() - at)

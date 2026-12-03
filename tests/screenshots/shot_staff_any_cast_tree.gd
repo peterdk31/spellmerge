@@ -27,7 +27,7 @@ func take() -> void:
 		fail("the hub did not start with a wizard")
 		return
 	_hud.call("_on_builder_options_changed", 0, true)
-	events.emit_signal("staff_cards_requested", 0, 1, CARDS, (flow.call("get_wizard", 0) as Actor).key())
+	events.emit_signal("staff_cards_requested", 0, 1, CARDS, (flow.call("get_wizard", 0) as Actor).key(), PackedInt32Array())
 	tap(0, &"back")
 	if not await wait_for(func() -> bool: return _hud.call("get_radial", 0).call("is_open")):
 		fail("the radial builder did not open")

@@ -166,7 +166,7 @@ func _script(i: int, events: EventBus) -> void:
 	if i >= FIRST_BUILD_AT and (i - FIRST_BUILD_AT) % BUILD_TICKS == 0 and build < BUILDS.size():
 		var cards: Array[StringName] = []
 		cards.assign(BUILDS[build])
-		events.emit_signal("staff_cards_requested", BOTS, _staff_of(build), cards, wizard.key())
+		events.emit_signal("staff_cards_requested", BOTS, _staff_of(build), cards, wizard.key(), PackedInt32Array())
 	if i == BOSS_AT:
 		_boss = flow.call("_stand_enemy", flow.get("world"), BROOM, wizard.place() + Vector2(110.0, 0.0)) as Actor
 	if i == PHASE_AT and _alive(_boss):

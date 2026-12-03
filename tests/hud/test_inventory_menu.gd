@@ -59,7 +59,7 @@ func before_each() -> void:
 	_drop_asks.clear()
 	_dropped.clear()
 	_bus.staff_hand_requested.connect(func(player: int, staff: int, hand: int, _body: int) -> void: _hand_asks.append([player, staff, hand]))
-	_bus.bag_drop_requested.connect(func(player: int, bag: StringName, id: StringName, staff: int, _body: int) -> void: _drop_asks.append([player, bag, id, staff]))
+	_bus.bag_drop_requested.connect(func(player: int, bag: StringName, id: StringName, staff: int, _body: int, _level: int = 0) -> void: _drop_asks.append([player, bag, id, staff]))
 	_bus.item_drop_requested.connect(func(_actor: int, stack: ItemStack) -> void: _dropped.append(stack))
 	_hud = own((load(HUD_SCENE_PATH) as PackedScene).instantiate()) as HudScript
 	_hud.events = _bus
@@ -575,3 +575,30 @@ func test_a_sigil_goes_on_and_off_a_staff_in_the_bag() -> void:
 	_tap(&"back")
 	_frame()
 	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "B: back to the Sigils bag")
+
+
+## Card levels (run loop RL6a): a card at each level is an entry of its own, its count its level's, its
+## hub line its level, and X drops a copy of that level.
+func test_a_card_at_each_level_is_its_own_entry_and_x_drops_that_level() -> void:
+	_start()
+	check(_wizard.inventory.add(ItemStack.card(&"bolt", 2, 2)), "two level 2 bolts")
+	var levelled: Array = []
+	_bus.bag_drop_requested.connect(func(_player: int, _bag: StringName, id: StringName, _staff: int, _body: int, level: int) -> void: levelled.append([id, level]))
+	var inventory: InventoryScript = _open()
+	_enter(CARDS)
+	_point("kind", &"carrier")
+	_tap(&"accept")
+	_frame()
+	_input.send_virtual_aim(0, Vector2.ZERO)
+	_frame()
+	var bolts: Array = inventory.entries().filter(func(entry: Dictionary) -> bool: return entry["card"] == &"bolt")
+	check_equal(bolts.map(func(entry: Dictionary) -> Array: return [entry["level"], entry["count"]]), [[1, _wizard.inventory.count_of(CARDS, &"bolt", 1)], [2, 2]], "a bolt entry a level, each its own count")
+	var at: int = inventory.entries().find(bolts[1])
+	_input.send_virtual_aim(0, inventory.menu().direction_to(at))
+	_frame()
+	check_equal(int(inventory.pointed().get("level", 0)), 2, "the level 2 bolt pointed at")
+	check(Array(inventory.hub_lines()).has("Level 2 x2"), "its line says its level and count (%s)" % inventory.hub_lines())
+	_tap(&"alternate")
+	_frame()
+	check_equal(levelled, [[&"bolt", 2]], "X drops one at its level")
+	check_equal(_wizard.inventory.count_of(CARDS, &"bolt", 2), 1, "one level 2 bolt fewer")

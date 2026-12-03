@@ -352,7 +352,7 @@ func _built() -> Array:
 		return []
 	var bot: BotScript = _bots[0]
 	var builds: Array = []
-	var on_build := func(player: int, staff: int, slot: int, id: StringName, _body: int) -> void: builds.append([player, staff, slot, id])
+	var on_build := func(player: int, staff: int, slot: int, id: StringName, _body: int, _level: int) -> void: builds.append([player, staff, slot, id])
 	_events.connect("staff_change_requested", on_build)
 	var before: int = bot.requests_sent
 	check(bot.build_random(5), "a bot with a wizard builds")

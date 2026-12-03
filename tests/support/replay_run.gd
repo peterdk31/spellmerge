@@ -271,7 +271,7 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 				# The hub's bag is Play's: the cheat code gives every card first (owner, 2026-11-19),
 				# a command of its own on the same tick, applied before the rebuild.
 				events.emit_signal("all_cards_requested", bots)
-			events.emit_signal("staff_cards_requested", bots, 0, REBUILT, standing.key() if standing != null else 0)
+			events.emit_signal("staff_cards_requested", bots, 0, REBUILT, standing.key() if standing != null else 0, PackedInt32Array())
 		if walker != null and i == walker.take_at:
 			# As the HUD's panels send A by an item in reach: applied at the next tick's start.
 			events.emit_signal("item_take_requested", bots, _item_lying_at(walker.at))

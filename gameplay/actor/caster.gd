@@ -126,6 +126,9 @@ static var _held_scratch: PackedFloat32Array = PackedFloat32Array([0.0])
 
 ## The card ids of each staff, `slots` long (`&""` is an empty slot), and whether it can cast.
 var _cards: Array = []
+## The levels of each staff's cards by slot, as long as its `_cards` (run loop RL6a, `CardLevels`; 1 for
+## an empty slot): a PackedInt32Array a staff.
+var _levels: Array = []
 ## The mana each staff holds now, by button (`mana_of`).
 var _mana: PackedFloat32Array = PackedFloat32Array()
 var _has_build: PackedByteArray = PackedByteArray()
@@ -161,6 +164,9 @@ var _beat_since: PackedFloat64Array = PackedFloat64Array()
 ## The sigils each staff of an enemy's or a prop's data names (`StaffCards.sigils`, by button), put
 ## on its hands as the actor enters play.
 var start_sigils: Array = []
+## By button: the levels of `start_cards` by slot (run loop RL6a: a PackedInt32Array a staff, a loadout's
+## hands' through `Inventory.hand_levels`; none, or a button past it: every card at the first level).
+var start_levels: Array = []
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
 var _placed_feet: Vector2 = Vector2.INF
@@ -186,9 +192,11 @@ func setup(owner_actor: Actor) -> void:
 		_mana[at] = max_mana_of(at)
 	_waits.resize(MAX_STAFFS)
 	_cards.resize(MAX_STAFFS)
+	_levels.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		var empty: Array[StringName] = []
 		_cards[at] = empty
+		_levels[at] = PackedInt32Array()
 	_has_build.resize(MAX_STAFFS)
 	_sigil_ids.resize(MAX_STAFFS)
 	_sigil_whens.resize(MAX_STAFFS)
@@ -228,7 +236,7 @@ func attach() -> void:
 			if at < start_cards.size() and start_cards[at] is Array:
 				for id: Variant in start_cards[at]:
 					cards.append(StringName(str(id)))
-			set_staff(at, cards)
+			set_staff(at, cards, start_levels[at] if at < start_levels.size() and start_levels[at] is PackedInt32Array else PackedInt32Array())
 			# A staff it enters play with may wait before its first cast (boss plan OB14).
 			var held: StaffBase = staff_of(at)
 			if held != null and held.first_wait > 0.0 and actor.spells != null:
@@ -722,6 +730,12 @@ func cards_of(at: int) -> Array[StringName]:
 	return out
 
 
+## The levels of staff `at`'s cards by slot as a copy (run loop RL6a; 1 for an empty slot; empty for an
+## empty hand).
+func levels_of(at: int) -> PackedInt32Array:
+	return (_levels[at] as PackedInt32Array).duplicate() if holds(at) else PackedInt32Array()
+
+
 ## How many slots staff `at` has (0 for an empty hand).
 func slot_count(at: int = 0) -> int:
 	return staff_of(at).slots + (extra_slots if at == 0 else 0) if holds(at) else 0
@@ -758,7 +772,7 @@ func _show(at: int) -> void:
 func plan_of(at: int) -> Dictionary:
 	if actor.spells == null or not holds(at):
 		return {}
-	var view: Dictionary = actor.spells.staff_view(cards_of(at), staff_of(at))
+	var view: Dictionary = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at))
 	# Its sigils (staff-language L4), for the corner panel: ids in the order put on.
 	view["sigils"] = sigils_of(at)
 	return view
@@ -796,17 +810,21 @@ func hold_staffs(entries: Array[StaffCards], extra_card: StringName = &"") -> vo
 	start_cards = cards
 
 
-## Build `cards` (card ids by slot) into staff `at`: cut or padded to the staff's slots, compiled
-## (once per staff and cards, for every caster) and installed in Spells; `staff_built` follows.
+## Build `cards` (card ids by slot) at `levels` (their levels by slot, run loop RL6a; empty: all at the
+## first) into staff `at`: cut or padded to the staff's slots, compiled (once per staff, cards and
+## levels, for every caster) and installed in Spells; `staff_built` follows.
 ## Nothing is refused for what the cards do; an empty staff casts nothing. Returns false only for
 ## a staff that does not exist (no such button, or an empty hand).
-func set_staff(at: int, cards: Array[StringName]) -> bool:
+func set_staff(at: int, cards: Array[StringName], levels: PackedInt32Array = PackedInt32Array()) -> bool:
 	if not holds(at):
 		return false
 	var row: Array[StringName] = []
+	var row_levels := PackedInt32Array()
 	for slot in slot_count(at):
 		row.append(cards[slot] if slot < cards.size() else &"")
+		row_levels.append(CardLevels.level_at(levels, slot) if row[slot] != &"" else CardLevels.FIRST)
 	_cards[at] = row
+	_levels[at] = row_levels
 	_edited = true
 	_install(at)
 	_signals.staff_built.emit(at)
@@ -820,7 +838,7 @@ func set_staff(at: int, cards: Array[StringName]) -> bool:
 ## show.
 ## Returns false, and nothing changes, for a button it has not, a hand that holds a staff, or no
 ## staff.
-func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float) -> bool:
+func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float, levels: PackedInt32Array = PackedInt32Array()) -> bool:
 	if base == null or at < 0 or at >= staff_count or holds(at):
 		return false
 	var none_held: bool = not holds(current)
@@ -829,7 +847,7 @@ func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float) 
 	staffs[at] = base
 	empty_hands &= ~(1 << at)
 	_mana[at] = clampf(mana, 0.0, base.max_mana)
-	set_staff(at, cards)
+	set_staff(at, cards, levels)
 	# Drawn: it waits its own cooldown before it casts (items I7), whatever the hand waited for.
 	if actor.spells != null and number >= 0:
 		actor.spells.hold_staff(number, at, base.cooldown)
@@ -853,6 +871,7 @@ func empty_hand(at: int) -> float:
 	if at < staffs.size():
 		staffs[at] = null
 	_cards[at] = [] as Array[StringName]
+	_levels[at] = PackedInt32Array()
 	_mana[at] = 0.0
 	set_sigils(at, [] as Array[SigilBase])
 	_edited = true
@@ -896,6 +915,7 @@ func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 				actor.spells.ready_staff(number, at)
 		else:
 			_cards[at] = [] as Array[StringName]
+			_levels[at] = PackedInt32Array()
 			_install(at)
 			_signals.staff_built.emit(at)
 
@@ -964,18 +984,18 @@ func _install(at: int) -> void:
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return
-	var compiled: CompiledStaff = _compiled(_cards[at], staff_of(at), slot_count(at))
+	var compiled: CompiledStaff = _compiled(_cards[at], staff_of(at), slot_count(at), _levels[at])
 	_has_build[at] = 1 if actor.spells.install_staff(number, at, compiled) != 0 else 0
 
 
-func _compiled(cards: Array[StringName], base: StaffBase, slots: int) -> CompiledStaff:
-	var key: String = _key(cards, base, slots)
+func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+	var key: String = _key(cards, base, slots, levels)
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found != null:
 		return found
 	if _cache.size() >= CACHE_SIZE:
 		_cache.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots)
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels)
 	_cache[key] = found
 	return found
 
@@ -998,10 +1018,14 @@ func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 	return found
 
 
-## The caches' key of `cards` on `base` with `slots` slots (-1: the staff's own) at the body's spell
-## scale: "spells id|staff id|slots|scale|cards".
-func _key(cards: Array[StringName], base: StaffBase, slots: int = -1) -> String:
-	return "%d|%d|%d|%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), ",".join(PackedStringArray(cards))]
+## The caches' key of `cards` at `levels` on `base` with `slots` slots (-1: the staff's own) at the
+## body's spell scale: "spells id|staff id|slots|scale|cards", and "|levels" when a card is above the
+## first level (run loop RL6a: a level 2 bolt never reads as a level 1).
+func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> String:
+	var key: String = "%d|%d|%d|%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), ",".join(PackedStringArray(cards))]
+	if CardLevels.any_above(levels):
+		key += "|" + ",".join(PackedStringArray(Array(levels)))
+	return key
 
 
 ## The size its spells are built at (boss plan OB7): its body's `Stats.spell_scale`, 1 without.

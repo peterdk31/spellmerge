@@ -96,7 +96,13 @@ static func announce_bag(events: EventBus, player: int, ids: Array[StringName]) 
 			counts.append(1)
 		else:
 			counts[at] += 1
-	events.emit_signal(&"bag_changed", player, ItemKinds.bag_of(ItemKinds.CARD), order, counts, -1)
+	events.emit_signal(&"bag_changed", player, ItemKinds.bag_of(ItemKinds.CARD), order, counts, -1, PackedInt32Array())
+
+
+## Announce `player`'s card bag as stacks (`bag_changed`): `ids` with `counts` copies each, at `levels`
+## (beside `ids`; run loop RL6a: one card at two levels is two stacks); no limit.
+static func announce_stacks(events: EventBus, player: int, ids: Array[StringName], counts: PackedInt32Array, levels: PackedInt32Array) -> void:
+	events.emit_signal(&"bag_changed", player, ItemKinds.bag_of(ItemKinds.CARD), ids, counts, -1, levels)
 
 
 ## Announce `plans` as `player`'s staffs on its four hands, as the player does (items I3): staff

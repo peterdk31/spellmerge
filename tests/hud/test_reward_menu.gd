@@ -398,13 +398,13 @@ func test_it_stays_inside_a_low_room() -> void:
 
 
 func test_the_panel_says_the_coins() -> void:
-	_bus.bag_changed.emit(1, &"potions", [&"healing"] as Array[StringName], PackedInt32Array([3]), -1)
+	_bus.bag_changed.emit(1, &"potions", [&"healing"] as Array[StringName], PackedInt32Array([3]), -1, PackedInt32Array())
 	check_equal(_hud.get_panel(1).purse_text(), "", "another bag is not the purse")
-	_bus.bag_changed.emit(1, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([12]), -1)
+	_bus.bag_changed.emit(1, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([12]), -1, PackedInt32Array())
 	check_equal(_hud.get_panel(1).purse_text(), "12 coins", "the coin stack in the seat's currency bag")
 	_bus.inventory_announced.emit(1, 77)
 	check_equal(_hud.get_panel(1).purse_text(), "", "another body shown (a possession): 0 until its currency bag is said, and a body with none says nothing")
-	_bus.bag_changed.emit(1, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([12]), -1)
+	_bus.bag_changed.emit(1, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([12]), -1, PackedInt32Array())
 	_roll(1, 3, false)
 	check_equal(_hud.get_panel(1).purse_text(), "12 coins  1 to pick", "and its rewards waiting")
 
@@ -462,7 +462,7 @@ func test_x_with_no_reward_reroll_says_why_and_changes_nothing() -> void:
 
 func test_the_panel_counts_the_reward_rerolls() -> void:
 	var ids: Array[StringName] = [CoinBase.ID, RerollBase.REWARD]
-	_bus.bag_changed.emit(0, &"currency", ids, PackedInt32Array([2, 3]), -1)
+	_bus.bag_changed.emit(0, &"currency", ids, PackedInt32Array([2, 3]), -1, PackedInt32Array())
 	var panel: Node = _hud.get_panel(0)
 	check_equal(panel.reward_reroll_count().shown_count(), 3, "its reward rerolls")
 	check_equal(_hud.get_panel(1).reward_reroll_count().shown_count(), 0, "each panel its own body's")
@@ -470,7 +470,7 @@ func test_the_panel_counts_the_reward_rerolls() -> void:
 	check(panel.key_count().get_index() < panel.reward_reroll_count().get_index(), "after the keys, on the purse row")
 	check(not panel.has_method(&"room_reroll_count") and panel.get_node_or_null("PurseRow/RoomRerolls") == null, "no room reroll count (the room rerolls are gone, the owner's of 2026-11-19)")
 	panel.reward_reroll_count().advance(1.0)
-	_bus.bag_changed.emit(0, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([2]), -1)
+	_bus.bag_changed.emit(0, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([2]), -1, PackedInt32Array())
 	check_equal(panel.reward_reroll_count().playing(), 4, "the last one spent sinks out (Play.LEAVE)")
 
 

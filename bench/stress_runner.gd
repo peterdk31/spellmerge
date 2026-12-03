@@ -991,6 +991,13 @@ func _teardown_scenario() -> void:
 		frames.call(&"stop_recording")
 	if _flow != null:
 		_flow.call("stop_run")
+	# Every service as a fresh game's, as the main menu leaves them (Flow's `_on_main_menu_requested`):
+	# the next scenario starts as a player's Play does. Without it what this run left on the ground (a
+	# foe's dropped card, RL3a) went into the next recording's header (`Frames.record`, the ground
+	# source) and lay in its room as it began, so the second run of one scenario was not the first's.
+	var tick: TickScript = get_tree().root.get_node_or_null("Tick") as TickScript
+	if tick != null:
+		tick.begin_run()
 	_enemies.clear()
 	_restore_diagnostics()
 	if _probe != null:

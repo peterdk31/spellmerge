@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The card and sigil icons drawn at 2x detail from their own shapes (ART2; the owner, 2026-11-26:
+"""The card, sigil and relic icons drawn at 2x detail from their own shapes (ART2; the owner, 2026-11-26:
 real new detail, hand-drawn per sprite, never a 2x upscale).
 
 Each icon below is its parts in world units on its 1x icon's 16 x 16 grid (so it keeps its idea and
@@ -11,7 +11,7 @@ one-art-pixel outline. The 1x `icon.svg` stays beside it for the HUD's small cel
 
     tools/icon_art.py           # writes every icon
     tools/icon_art.py --check   # fails when a file differs from what the rules draw
-    tools/icon_art.py fire bolt # only these (a card's or a sigil's folder name)
+    tools/icon_art.py fire bolt # only these (a card's, a sigil's or a relic's folder name)
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ ROOT = sr.ROOT
 SIZE = 16
 SPELLS = ROOT / "content/spells"
 SIGILS = ROOT / "content/sigils"
+RELICS = ROOT / "content/relics"
 
 
 def _star(c: tuple[float, float], outer: float, inner: float, points: int, turn: float = 0.0) -> list[tuple[float, float]]:
@@ -395,6 +396,33 @@ def cast_every_beat() -> list[Part]:
         rod((11.6, 8.0), (13.0, 8.0), 0.6, material="Spark", seam=False),
         rod((8.0, 3.0), (8.0, 4.4), 0.6, material="Spark", seam=False),
         rod((8.0, 11.6), (8.0, 13.0), 0.6, material="Spark", seam=False),
+    ]
+
+
+# --- relics ---------------------------------------------------------------------------------------
+
+
+def splitting_seed() -> list[Part]:
+    """A seed split open down its middle, two small sprouts leaning apart from the crack."""
+    return [
+        ball((5.6, 10.0), 3.6, 4.8, material="Wood", surface="grain"),
+        ball((10.4, 10.0), 3.6, 4.8, material="Wood", surface="grain"),
+        rod((7.0, 5.6), (4.0, 1.8), 0.7, material="Leaf", seam=False),
+        rod((9.0, 5.6), (12.0, 1.8), 0.7, material="Leaf", seam=False),
+        ball((3.8, 1.8), 1.3, 1.1, material="Leaf", glint=True),
+        ball((12.2, 1.8), 1.3, 1.1, material="Leaf", glint=True),
+    ]
+
+
+def echoing_bell() -> list[Part]:
+    """A small bell, its clapper below, two rings of its ring going out to one side."""
+    return [
+        rod((5.4, 1.4), (5.4, 3.0), 0.8, material="Stone", seam=False),
+        poly([(2.0, 11.6), (3.4, 4.2), (5.4, 2.8), (7.4, 4.2), (8.8, 11.6)], bevel=0.7, material="Spark", glint=True),
+        box(1.2, 11.0, 9.6, 12.6, bevel=0.5, corner=0.6, material="Spark"),
+        ball((5.4, 13.8), 1.3, 1.3, material="Stone"),
+        ring((8.6, 7.6), 3.8, 2.9, material="Arc"),
+        ring((8.6, 7.6), 6.0, 5.1, material="Arc"),
     ]
 
 
@@ -982,6 +1010,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
+    "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
+    "echoing_bell": (RELICS / "echoing_bell", echoing_bell),
 }
 
 

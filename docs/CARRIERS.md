@@ -89,6 +89,14 @@ answers yes or no to "does this card do anything on this carrier on its own?" be
 placed, with the same rules as a compile; for the builder, a reward screen or a bot.
 `tests/core/test_carriers.gd` checks it against a real compile for every card on every carrier.
 
+**A relic's grafts follow the same answer** (run loop RL7a, `CardGraft`): a relic that adds a card to
+every carrier it fits (Splitting Seed's `on expire` on every projectile, Echoing Bell's `echo` on every
+payload's carrier) is compiled as if the card stood in the staff, so it does what the card does on that
+carrier and is simply not there where the card would be wasted. `test_card_rules.gd` plays every graft
+of every relic on every carrier (`test_every_graft_works_or_is_wasted_on_every_carrier`), so a new
+relic or carrier is checked the day it lands; a graft's tags (`CardGraft.on_traits`) are named as the
+carriers' are here.
+
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
 

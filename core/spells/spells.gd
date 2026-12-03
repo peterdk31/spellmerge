@@ -205,8 +205,14 @@ class PendingLaunch:
 ## What `cast` returns when the spell did not fire (cooling down, too little mana, no spell).
 const REFUSED: float = -1.0
 
+## Not state (DERIVED): each caster's relics that shape its spells (run loop RL7a, `sense_relics`: their
+## grafts and card changes), by actor id; none for a caster not in it. Worked out from the holder's
+## relics bag, which is the state: its Caster hands them over on every change of the bag and again after
+## a snapshot (`Caster.rebuild_derived`), as a body hands its health over.
+var _relics: Dictionary = {}
+
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -803,8 +809,36 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## × every spell's size (`Carrier.scale_size`), 1 as the cards say. `slots`: the slots it reads (-1:
 ## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
 ## levels by slot (run loop RL6a, `CardLevels`: a level 2 bolt does ×1.3 damage; empty: all at the first).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
-	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels)
+## `relics`: its holder's relics (run loop RL7a: their grafts and card changes, `relics_of`; none: the
+## cards alone). Pure: a function of what it is handed.
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
+	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics)
+
+
+## Caster `actor` holds `relics` now (run loop RL7a; its Caster tells it on every change of its relics bag
+## and after a snapshot): those that shape spells (`RelicBase.shapes_spells`) are what its staffs are
+## compiled with (`relics_of`). Returns true when that changed, so its staffs are built again.
+func sense_relics(actor: int, relics: Array[RelicBase]) -> bool:
+	var shaping: Array[RelicBase] = []
+	for relic: RelicBase in relics:
+		if relic != null and relic.shapes_spells():
+			shaping.append(relic)
+	var before: Array[RelicBase] = relics_of(actor)
+	if shaping.is_empty():
+		_relics.erase(actor)
+	else:
+		_relics[actor] = shaping
+	return shaping != before
+
+
+## The relics caster `actor`'s staffs are compiled with (`sense_relics`), in the bag's order; empty for
+## none. Shared: read it, never change it.
+func relics_of(actor: int) -> Array[RelicBase]:
+	var found: Variant = _relics.get(actor)
+	if found is Array:
+		return found as Array[RelicBase]
+	var none: Array[RelicBase] = []
+	return none
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
@@ -814,9 +848,12 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## carrier's slot) and `wasted` (slot ->
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
 ## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
-## (the radial builder shows what a card would change before it is put in).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
-	return _job_views.staff_view(cards, staff, levels)
+## (the radial builder shows what a card would change before it is put in). With `relics` (its holder's,
+## `relics_of`; run loop RL7a) the staff is compiled with them: each tree row lists the cards they grafted
+## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
+## `staff` is.
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
+	return _job_views.staff_view(cards, staff, levels, relics)
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -1787,6 +1824,7 @@ func cast_by_open(tag: int) -> bool:
 ## closes its actor id in the table itself.
 func close_caster(actor: int) -> void:
 	_job_casts.close_caster(actor)
+	_relics.erase(actor)
 
 
 ## Which cast of this actor's staff's cycle a press with `mana` fires (an unaffordable one is

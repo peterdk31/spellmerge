@@ -2,11 +2,12 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the hub (docs/milestones/online-lobby.md, L1), the island in the void that the
 ## main menu's Play goes to.
 ##
-## Shots: one player just arrived (the stone dark, the stone line counting); the same player by the
+## Shots: one player just arrived (the rune circle asleep, the stone line counting); the same player by the
 ## island's south-west edge, its rim of embers rising off it; the same player by the rack's row of
 ## premade builds, the Glacier Engine's hint up (content/items/staffs/); by the row of normal staffs
-## ending at the Wild star, the Frost seeker's hint up; two players on the stone and two off
-## it; all four on the lit stone ("A starts the run"), the stone's cue playing; the whole island from
+## ending at the Wild star, the Frost seeker's hint up; two players in the rune circle (the hub's
+## run starter, hub awakening HA3) and two out of it; all four in it lit ("A starts the run"), the
+## column of light rising; the whole island from
 ## above (hub rework HR2).
 
 const STEP_FRAMES := 3
@@ -61,7 +62,7 @@ func take() -> void:
 		fail("the stone did not light with all four on it")
 		return
 	await settle(8)
-	await shot("hub_stone_lit")
+	await shot("hub_circle_lit")
 	# The whole island (hub rework HR2): its coast, cracks, rock face and motes, through a view of
 	# the shot's own on the same world (Feel's party camera drives only the screen's camera, and
 	# never shows more than the room at zoom 0.5), at half size.

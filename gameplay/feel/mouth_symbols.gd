@@ -2,15 +2,12 @@ extends Node2D
 ## What a bridge's mouth tells of what lies behind it (connected biomes CB9, "What the players see":
 ## "A bridge mouth tells what lies behind it (a kind symbol)"): the symbol of the kind of the room the
 ## mouth leads into (`RoomKind.symbol`, drawn by `kind_symbol.gd`), on the bridge just outside the
-## mouth, centred along it. A kind with no symbol tells nothing. A reward room's mouth also tells its
-## type (`RewardType`, the owner's ask of 2026-11-19; `reward_glyphs.gd`): its glyphs beside the
-## symbol, in a row on its right for a mouth across the bridge's way, else in a column under it, rising
-## with it by rows (each glyph's SIDE rows). View only: it reads Feel's mouths
+## mouth, centred along it. A kind with no symbol tells nothing. View only: it reads Feel's mouths
 ## (`mouth_looks.gd`: each mouth's area and room), the rooms' kinds (Feel's room hearing) and where
 ## this machine's wizards stand; nothing in the game reads it.
 ##
 ## **Big and lit** (the owner, 2026-11-19: "room types must be much easier to see"): the sign is
-## drawn SCALE screen pixels a symbol pixel (a 7 px symbol is 21 px, its glyphs 15 px), whole pixels
+## drawn SCALE screen pixels a symbol pixel (a 7 px symbol is 21 px), whole pixels
 ## with a dark edge as wide, and lit: a light spot of the kind's light stands on it (`LightSpot`, a
 ## marker a sign that tells; the spell light draws it while "Dynamic lighting" is on), so it reads in
 ## a dark crypt from the far side of a room. It rises in by rows, a row a frame at FPS, while one of
@@ -37,13 +34,12 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
-const RewardGlyphsScript := preload("res://gameplay/feel/reward_glyphs.gd")
 
 ## Over the mouths' looks (1), under the bodies.
 const Z: int = 2
 ## Frames a second it rises and sinks at, a row a frame.
 const FPS: float = 12.0
-## Screen pixels a symbol pixel (and a glyph pixel).
+## Screen pixels a symbol pixel.
 const SCALE: int = 3
 ## How near a mouth one of this machine's wizards must stand for its sign to rise in (pixels).
 const SHOW_REACH: float = 320.0
@@ -78,12 +74,6 @@ var _waits_on: PackedInt32Array = PackedInt32Array()
 var _done: PackedInt32Array = PackedInt32Array()
 ## The room hearing's `done_again` as read last (a change: the rooms done drawn as they stand).
 var _read_again: int = 0
-## By mouth: its reward type's glyphs (each an Array[PackedByteArray] and an
-## Array[PackedColorArray]; empty: none), their first's corner and whether they run in a row.
-var _glyph_pixels: Array = []
-var _glyph_shades: Array = []
-var _glyph_at: PackedVector2Array = PackedVector2Array()
-var _glyph_across: PackedByteArray = PackedByteArray()
 ## By mouth: the light spot on its sign (null: it tells nothing).
 var _lights: Array[Marker2D] = []
 ## What each mouth wants this frame (1: shown).
@@ -117,15 +107,6 @@ func done_of(mouth: int) -> int:
 
 func corner_of(mouth: int) -> Vector2:
 	return _at[mouth] if mouth >= 0 and mouth < _at.size() else Vector2.INF
-
-
-## How many glyphs of its room's reward type mouth `mouth` tells (0: none), and their first's corner.
-func glyphs_of(mouth: int) -> int:
-	return (_glyph_pixels[mouth] as Array).size() if mouth >= 0 and mouth < _glyph_pixels.size() else 0
-
-
-func glyph_corner_of(mouth: int) -> Vector2:
-	return _glyph_at[mouth] if mouth >= 0 and mouth < _glyph_at.size() else Vector2.INF
 
 
 ## True when mouth `mouth` has a symbol to tell.
@@ -250,10 +231,6 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	_read_world = world_now
 	_pixels.clear()
 	_shades.clear()
-	_glyph_pixels.clear()
-	_glyph_shades.clear()
-	_glyph_at.resize(found)
-	_glyph_across.resize(found)
 	_at.resize(found)
 	_middle.resize(found)
 	_walkway.resize(found)
@@ -278,16 +255,6 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 		if secret_end >= 0:
 			_waits_on[mouth] = pieces.end_room(_walkway[mouth], secret_end)
 		_at[mouth] = corner_beside(area, grid.place_rect(room) if grid != null else Rect2())
-		var type: RewardType = pieces.type_of(room) if pieces != null and kind != null else null
-		var glyphs: Array[PackedByteArray] = []
-		var glyph_shades: Array[PackedColorArray] = []
-		var element: Resource = pieces.content(RewardGlyphsScript.card_folder(), type.element) if type != null else null
-		RewardGlyphsScript.glyphs_of(type, element, glyphs, glyph_shades)
-		_glyph_pixels.append(glyphs)
-		_glyph_shades.append(glyph_shades)
-		var across: bool = area.size.x > area.size.y
-		_glyph_across[mouth] = 1 if across else 0
-		_glyph_at[mouth] = glyphs_beside(_at[mouth], across)
 	_see(table, seats_here, grid)
 	for mouth in found:
 		_rows[mouth] = _wanted(mouth)
@@ -347,21 +314,7 @@ static func corner_beside(area: Rect2i, room: Rect2) -> Vector2:
 	return Vector2(near.position.x - GAP - side, y) if towards.x > 0.0 else Vector2(near.end.x + GAP, y)
 
 
-## The corner of a reward type's first glyph beside a symbol whose box's corner is `symbol`: on its
-## right, feet level with its foot, for a mouth across the bridge's way (`across`); else under it,
-## centred.
-static func glyphs_beside(symbol: Vector2, across: bool) -> Vector2:
-	var side: int = RoomKind.SYMBOL_SIDE * SCALE
-	var glyph: int = RewardGlyphsScript.SIDE * SCALE
-	var gap: int = RewardGlyphsScript.GAP * SCALE
-	if across:
-		return symbol + Vector2(side + gap, side - glyph)
-	return symbol + Vector2((side - glyph) / 2, side + gap)
-
-
 func _draw() -> void:
 	for mouth in _rows.size():
 		if _rows[mouth] > 0:
 			KindSymbolScript.draw(self, _pixels[mouth], _shades[mouth], _at[mouth], _rows[mouth], SCALE, RoomKind.SYMBOL_SIDE, _done[mouth])
-			# Each a typed array as made in `_read` (nothing allocated here).
-			RewardGlyphsScript.draw(self, _glyph_pixels[mouth], _glyph_shades[mouth], _glyph_at[mouth], _glyph_across[mouth] != 0, _rows[mouth], SCALE)

@@ -730,7 +730,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1273,6 +1273,9 @@ var _well_core: PackedFloat32Array = PackedFloat32Array()
 var _well_reach: PackedFloat32Array = PackedFloat32Array()
 var _well_bend: PackedFloat32Array = PackedFloat32Array()
 var _well_edge: PackedFloat32Array = PackedFloat32Array()
+## What the beams that stopped at each well's core fed it since its opener last took it (H5, H6:
+## `feed_well`, `take_feed`), in damage already its feed's share.
+var _well_feed: PackedFloat64Array = PackedFloat64Array()
 var _well_live: int = 0
 ## Scratch: what the last step's well pass found (`wells_eaten`): each shot that came into a core,
 ## in slot order, and the well it came into. Sized to the cap once; written in place.
@@ -1288,6 +1291,14 @@ var ray_gates: bool = false
 ## Pixels at the start of the next ray that are in the air (a falling beam, Skyfall): it walks them
 ## touching nothing, then hits and meets walls as usual. Used up by that ray, like `ray_gates`.
 var ray_air: float = 0.0
+## With `ray_wells` set, the next ray stops where it comes into a well's core (a beam, H5: it feeds the
+## hole); every other ray passes wells by. Used up by that ray, like `ray_gates`. After a ray,
+## `ray_well` is the well it stopped at (-1 for none, or one spent on a target before it got there).
+## Read right after the call, like `ray_end`.
+var ray_wells: bool = false
+var ray_well: int = -1
+## The well the last `well_cut` found (-1 for none). Scratch, read right after the call.
+var well_hit: int = -1
 var ray_gate: int = -1
 var ray_gate_at: Vector2 = Vector2.INF
 var ray_gate_heading: Vector2 = Vector2.ZERO
@@ -3252,6 +3263,27 @@ func move_well(well: int, at: Vector2, core: float, reach: float, bend: float, e
 ## See `ProjectilePlaces.close_well`.
 func close_well(well: int) -> void:
 	_job_places.close_well(well)
+
+
+## See `ProjectilePlaces.well_cut`.
+func well_cut(a: Vector2, b: Vector2) -> float:
+	return _job_places.well_cut(a, b)
+
+
+## Well `well` is fed `amount` (a beam's tick into its core, already its feed's share): its opener
+## takes it with `take_feed`. Nothing for a well not open or a bad amount.
+func feed_well(well: int, amount: float) -> void:
+	if well_open(well) and amount > 0.0 and is_finite(amount):
+		_well_feed[well] += amount
+
+
+## What well `well` was fed since this was last asked (0 for one not open); it starts again from 0.
+func take_feed(well: int) -> float:
+	if not well_open(well):
+		return 0.0
+	var fed: float = _well_feed[well]
+	_well_feed[well] = 0.0
+	return fed
 
 
 ## True while well `well` is open.

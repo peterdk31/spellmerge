@@ -16,7 +16,7 @@ const BAG: StringName = &"currency"
 const CARDS: StringName = &"cards"
 ## A whole shop's spots (the crypt's shop has ten: every altar of content/rewards/shelf.tres).
 const SHOP_SPOTS: PackedVector2Array = [Vector2(0, 0), Vector2(32, 0), Vector2(64, 0), Vector2(96, 0), Vector2(128, 0), Vector2(160, 0), Vector2(192, 0), Vector2(224, 0), Vector2(256, 0), Vector2(288, 0)]
-const STAFF_ALTAR: String = "Staff and sigil altar"
+const STAFF_ALTAR: String = "Staff, sigil and relic altar"
 
 var _world: Fixture
 var _rewards: RewardsScript
@@ -121,7 +121,7 @@ func test_each_altar_sells_its_type() -> void:
 			if wanted.has(title):
 				check(row[0] == ItemKinds.CARD and (wanted[title] as Array).has(_kind_of(row[1])), "%s sells %s only (got %s)" % [title, wanted[title], row])
 			elif title == STAFF_ALTAR:
-				check(row[0] == ItemKinds.SIGIL or row[0] == ItemKinds.STAFF, "the staff and sigil altar sells sigils and staffs (got %s)" % [row])
+				check(row[0] == ItemKinds.SIGIL or row[0] == ItemKinds.STAFF or row[0] == ItemKinds.RELIC, "the staff, sigil and relic altar sells sigils, staffs and relics (got %s)" % [row])
 			elif title == "General altar":
 				check(row[0] == ItemKinds.POTION or row[0] == ItemKinds.REROLL, "the general altar sells potions and the reward reroll (got %s)" % [row])
 			else:

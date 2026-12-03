@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## changes what a card does, a level read from anywhere is kept to 1 to 3, and the Caster's cache keeps
 ## a staff's levels apart.
 
-const CardLevel := preload("res://tests/support/card_level.gd")
+const TestLevel := preload("res://tests/support/card_level.gd")
 
 
 func _spells() -> Node:
@@ -26,7 +26,7 @@ func _first_spell(cards: Array[StringName], levels: PackedInt32Array) -> Compile
 
 
 func after_each() -> void:
-	CardLevel.end()
+	TestLevel.end()
 
 
 func test_a_level_2_bolt_does_1_3_times_the_damage() -> void:
@@ -40,12 +40,12 @@ func test_a_level_2_bolt_does_1_3_times_the_damage() -> void:
 
 
 func test_each_kind_scales_its_own_number() -> void:
-	var bounce: int = ModifierBase.Behaviour.BOUNCE
-	var strength: float = _first_spell([&"bounce", &"bolt"], PackedInt32Array([1, 1])).behaviour(bounce)
-	check(strength > 0.0, "bounce bounces")
-	check(is_equal_approx(_first_spell([&"bounce", &"bolt"], PackedInt32Array([2, 1])).behaviour(bounce), strength * 1.25), "a modifier's strength x1.25 at level 2")
-	check(is_equal_approx(_first_spell([&"bounce", &"bolt"], PackedInt32Array([3, 1])).behaviour(bounce), strength * 1.5), "x1.5 at level 3")
-	check(is_equal_approx(_first_spell([&"bounce", &"bolt"], PackedInt32Array([1, 2])).behaviour(bounce), strength), "the carrier's level leaves it")
+	var heavy: int = ModifierBase.Behaviour.HEAVY
+	var strength: float = _first_spell([&"heavy", &"bolt"], PackedInt32Array([1, 1])).behaviour(heavy)
+	check(strength > 0.0, "heavy knocks back")
+	check(is_equal_approx(_first_spell([&"heavy", &"bolt"], PackedInt32Array([2, 1])).behaviour(heavy), strength * 1.25), "a modifier with no rules of its own: its strength x1.25 at level 2")
+	check(is_equal_approx(_first_spell([&"heavy", &"bolt"], PackedInt32Array([3, 1])).behaviour(heavy), strength * 1.5), "x1.5 at level 3")
+	check(is_equal_approx(_first_spell([&"heavy", &"bolt"], PackedInt32Array([1, 2])).behaviour(heavy), strength), "the carrier's level leaves it")
 	var fire: CompiledSpell = _first_spell([&"fire", &"bolt"], PackedInt32Array([1, 1]))
 	var hot: CompiledSpell = _first_spell([&"fire", &"bolt"], PackedInt32Array([2, 1]))
 	check(fire.status_strength > 0.0 and fire.status_duration > 0.0, "fire burns")
@@ -100,4 +100,4 @@ func test_a_tests_level_reads_every_card_at_it() -> void:
 	check(is_equal_approx(_first_spell([&"bolt"], PackedInt32Array()).damage, one * 1.6), "CARD_LEVEL's level, whatever the slot's")
 	StaffCompiler.test_level = 0
 	check(is_equal_approx(_first_spell([&"bolt"], PackedInt32Array()).damage, one), "and back")
-	check(CardLevel.asked() >= 1 and CardLevel.asked() <= 3, "the level asked is a level")
+	check(TestLevel.asked() >= 1 and TestLevel.asked() <= 3, "the level asked is a level")

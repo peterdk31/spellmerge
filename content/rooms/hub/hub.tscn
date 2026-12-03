@@ -17,7 +17,7 @@
 [ext_resource type="Resource" path="res://content/items/staffs/firebolt/firebolt.tres" id="25_firebolt"]
 [ext_resource type="Resource" path="res://content/items/staffs/frost_seeker/frost_seeker.tres" id="26_frost_seeker"]
 [ext_resource type="Resource" path="res://content/items/staffs/twin_bolt/twin_bolt.tres" id="27_twin_bolt"]
-[ext_resource type="Resource" path="res://content/props/hub_stone/hub_stone.tres" id="12_stone"]
+[ext_resource type="Resource" path="res://content/props/rune_circle/rune_circle.tres" id="12_circle"]
 [ext_resource type="Resource" path="res://content/props/hub_altar/hub_altar.tres" id="13_altar"]
 [ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand.tres" id="28_armory_stand"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
@@ -69,10 +69,10 @@ position = Vector2(1228, 624)
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="Stone" type="Node2D" parent="Props"]
+[node name="RuneCircle" type="Node2D" parent="Props"]
 position = Vector2(800, 544)
 script = ExtResource("10_prop_stand_in")
-prop = ExtResource("12_stone")
+prop = ExtResource("12_circle")
 
 [node name="Altar" type="Node2D" parent="Props"]
 position = Vector2(1168, 544)

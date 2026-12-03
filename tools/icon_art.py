@@ -426,6 +426,36 @@ def echoing_bell() -> list[Part]:
     ]
 
 
+def _ward_shield() -> Part:
+    """A ward's shield: a stone kite shield, its point down."""
+    return poly([(2.0, 1.4), (14.0, 1.4), (14.0, 8.4), (8.0, 15.0), (2.0, 8.4)], bevel=1.0, material="Stone", surface="streak")
+
+
+def ember_ward() -> list[Part]:
+    """A stone shield with a small flame on its face."""
+    return [
+        _ward_shield(),
+        poly([(8.0, 3.4), (11.0, 7.6), (10.6, 10.4), (8.0, 12.2), (5.4, 10.4), (5.0, 7.6), (6.6, 8.4)], bevel=0.7, material="Fire", seam=False),
+        ball((8.0, 10.0), 1.2, 1.0, material="Spark", glint=True),
+    ]
+
+
+def rime_ward() -> list[Part]:
+    """A stone shield with a small ice crystal on its face."""
+    return [
+        _ward_shield(),
+        poly([(8.0, 3.2), (11.4, 7.6), (8.0, 12.4), (4.6, 7.6)], bevel=0.8, material="Ice", seam=False, glint=True),
+    ]
+
+
+def spark_ward() -> list[Part]:
+    """A stone shield with a small bolt of lightning on its face."""
+    return [
+        _ward_shield(),
+        poly(_bolt(0.0, -0.4, 0.62), bevel=0.5, material="Arc", seam=False, glint=True),
+    ]
+
+
 # --- modifiers ------------------------------------------------------------------------------------
 # A shot is a pale bead (`_shot`) unless the card is about something else; Spark marks power.
 
@@ -1012,6 +1042,9 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),
+    "ember_ward": (RELICS / "ember_ward", ember_ward),
+    "rime_ward": (RELICS / "rime_ward", rime_ward),
+    "spark_ward": (RELICS / "spark_ward", spark_ward),
 }
 
 

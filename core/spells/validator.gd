@@ -142,6 +142,11 @@ static func check_component(component: SpellComponent, manifest: Dictionary) -> 
 	for line in component.range_problems():
 		var field: String = line.get_slice(":", 0)
 		problems.append(_problem("range", file, field, "%s. Change it to a value inside the range (documented next to the field)." % line))
+	for rule: CardLevel in component.levels:
+		# What its level improves (run loop RL6c): a number it has, raised or multiplied.
+		var lines: PackedStringArray = rule.problems(component) if rule != null else PackedStringArray(["levels: an empty level rule."])
+		for line in lines:
+			problems.append(_problem("levels", file, "levels", "%s Fix the rule in its `levels` (core/base/card_level.gd)." % line))
 	if component is CarrierCard:
 		problems.append_array(_check_carrier(component as CarrierCard))
 	elif component is ElementBase:

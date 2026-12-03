@@ -3,7 +3,8 @@ extends "res://tests/support/suite.gd"
 ## core/sim/ground_loadout.gd): it comes back from its bytes as it was, every place and mana to the
 ## bit; the writers refuse what the decoder would; the decoder refuses every cut, bad id, bad name
 ## and count out of range, changing nothing; a replay's header carries it (since format 8), and the
-## frames service gives the replay's on the deck, else the game's.
+## frames service gives the replay's on the deck, else the game's. Its levels (run loop RL6c, format 22):
+## a card's and a staff's cards', so a level 2 card left lying comes back at level 2.
 const FramesScript := preload("res://core/sim/frames.gd")
 
 
@@ -107,3 +108,45 @@ func test_a_recordings_ground_goes_into_its_first_run_only() -> void:
 	tape.next_run_seed()
 	check_equal(tape.run_ground().room, &"", "a later run takes nothing along")
 	check(replay.ground.equals(_sample()), "the replay itself is as it was")
+
+
+## Regression (run loop RL6c): a level 2 card left lying came back as level 1. A card's level and a
+## staff's cards' levels come back from the bytes, a copy and a replay's header.
+func test_levels_come_back_from_its_bytes() -> void:
+	var ground := GroundLoadout.new()
+	ground.set_room(&"hub")
+	check(ground.add_item(&"card", &"chain", "", 2, Vector2(1, 2), 0.0, [] as Array[StringName], 2), "a level 2 card")
+	check(ground.add_item(&"staff", &"star", "", 1, Vector2(3, 4), 9.0, [&"echo", &"", &"bolt"] as Array[StringName], 1, PackedInt32Array([3, 1, 2])), "a staff with its cards' levels")
+	check(ground.add_item(&"staff", &"star", "", 1, Vector2(3, 4), 9.0, [&"echo", &"bolt"] as Array[StringName], 1, PackedInt32Array([2])), "levels shorter than its cards")
+	check_equal(ground.levels_of(2), PackedInt32Array([2, 1]), "padded with the first level")
+	var bytes := PackedByteArray()
+	ground.encode_into(bytes)
+	check_equal(bytes.size(), ground.size(), "its size is its bytes'")
+	var read := GroundLoadout.new()
+	check_equal(read.decode_at(bytes, 0), "", "read")
+	check(read.equals(ground), "the same")
+	check_equal([read.level_of(0), read.levels_of(1)], [2, PackedInt32Array([3, 1, 2])], "the card's level and the staff's cards'")
+	check_equal(ground.copy().level_of(0), 2, "a copy keeps it")
+	var replay := Replay.new()
+	replay.ground = ground
+	var back: Replay = Replay.from_bytes(replay.to_bytes())
+	check(back != null and back.ground.level_of(0) == 2, "a replay's header keeps it")
+	var other: GroundLoadout = ground.copy()
+	var level_one := GroundLoadout.new()
+	level_one.set_room(&"hub")
+	level_one.add_item(&"card", &"chain", "", 2, Vector2(1, 2), 0.0, [] as Array[StringName], 1)
+	check(not level_one.equals(other), "a level 1 card is not the level 2 one")
+
+
+func test_the_writers_and_the_decoder_refuse_a_level_past_the_top() -> void:
+	var ground := GroundLoadout.new()
+	check(not ground.add_item(&"card", &"bolt", "", 1, Vector2.ZERO, 0.0, [] as Array[StringName], 0), "level 0")
+	check(not ground.add_item(&"card", &"bolt", "", 1, Vector2.ZERO, 0.0, [] as Array[StringName], CardLevels.TOP + 1), "past the top")
+	check(not ground.add_item(&"staff", &"star", "", 1, Vector2.ZERO, 0.0, [&"bolt"] as Array[StringName], 1, PackedInt32Array([1, 2])), "more levels than cards")
+	check(not ground.add_item(&"staff", &"star", "", 1, Vector2.ZERO, 0.0, [&"bolt"] as Array[StringName], 1, PackedInt32Array([4])), "a card's level past the top")
+	check_equal(ground.count(), 0, "nothing added")
+	ground.add_item(&"card", &"bolt", "", 1, Vector2.ZERO, 0.0, [] as Array[StringName], 3)
+	var bytes := PackedByteArray()
+	ground.encode_into(bytes)
+	bytes[bytes.size() - 1] = 4
+	check(GroundLoadout.new().decode_at(bytes, 0) != "", "a level 4 read off the wire refused")

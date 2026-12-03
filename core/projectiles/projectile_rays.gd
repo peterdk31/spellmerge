@@ -90,7 +90,8 @@ func ray_points(caster: int, points: PackedVector2Array, offset: int, count: int
 
 ## Many beams' rays between their hits at once (the beam carrier's, `CarrierBeam.step`: a fan of
 ## split beams walks dozens a step, #972), each as `ray_points` walks it, with `hit` false, no bounce
-## and no steer, after `ray_gates` is set (the carrier's call for a beam between its hits): ray `n` of
+## and no steer, after `ray_gates` and `ray_wells` are set (the carrier's call for a beam between its
+## hits, which stops at a well's core, H5): ray `n` of
 ## `rays` is the `counts[n]` points of `points` from `offsets[n]`, `lengths[n]` pixels long, cast by
 ## `actors[n]` on `layers`, `widths[n]` either side, spent on its `pierces[n] + 1`th target, sparing
 ## `sources[n]` (null: none), through walls when `ghosts[n]` is 1. It sends nothing: how far each got
@@ -128,6 +129,7 @@ func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, 
 				break
 		# One ray here: the kernel handed it back, or there is none.
 		pm.ray_gates = true
+		pm.ray_wells = true
 		pm.ray_air = 0.0
 		got[at] = ray_points(actors[at], points, offsets[at], counts[at], lengths[at], pierces[at], layers, 0, widths[at], sources[at], false, 0, Callable(), ghosts[at] != 0)
 		ends[at] = pm.ray_end
@@ -136,7 +138,8 @@ func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, 
 
 
 ## True when `ray_walks` may walk rays together: no gate is open (a ray would stop at one, P4) and no
-## ray caster is set (a wall's own ray lifts its stone, `ray_cast_by`).
+## ray caster is set (a wall's own ray lifts its stone, `ray_cast_by`). Open wells are walked together
+## (the kernel stops at their cores too).
 func walks_batch() -> bool:
 	return pm._gate_live <= 0 and pm._ray_caster < 0
 
@@ -182,8 +185,10 @@ func ray_curve(caster: int, origin: Vector2, bend: Vector2, end: Vector2, pierce
 func _no_ray() -> float:
 	pm._ray_caster = -1
 	pm.ray_gates = false
+	pm.ray_wells = false
 	pm.ray_air = 0.0
 	_set_ray_gate(-1, Vector2.INF, Vector2.ZERO, 0.0)
+	pm.ray_well = -1
 	return 0.0
 
 
@@ -323,6 +328,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	pm.ray_gate_at = Vector2.INF
 	pm.ray_gate_heading = Vector2.ZERO
 	pm.ray_gate_left = 0.0
+	pm.ray_well = -1
 	# The flag is for this ray alone: a ray its hit handlers send (a zap, a jump) passes gates by.
 	var gates: bool = pm.ray_gates and pm._gate_live > 0
 	pm.ray_gates = false
@@ -330,6 +336,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	var g_at: Vector2 = Vector2.INF
 	var g_heading: Vector2 = Vector2.ZERO
 	var g_left: float = 0.0
+	# The same for the wells' cores (a beam stops at one and feeds it, H5): the well it stopped at.
+	var wells: bool = pm.ray_wells and pm._well_live > 0
+	pm.ray_wells = false
+	var w_well: int = -1
 	# A wall's own ray leaves it: its row is lifted while the ray walks (`ray_cast_by`).
 	var own: Manager.Solid = _job_walls._solid_of(pm._ray_caster, pm._ray_caster_seq)
 	pm._ray_caster = -1
@@ -362,6 +372,19 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		# A gate before the wall (or with no wall): the ray stops where it goes in, and its beam
 		# goes on from the other side (`ray_gate`).
 		var gate_at: float = _job_places.gate_cut(a, b) if gates else -1.0
+		# A well's core before the gate (or with no gate): the ray ends at the core's edge.
+		var well_at: float = _job_places.well_cut(a, b) if wells else -1.0
+		if well_at >= 0.0 and (gate_at < 0.0 or well_at < gate_at):
+			gate_at = -1.0
+		else:
+			well_at = -1.0
+		if well_at >= 0.0:
+			var wall_first: float = _room_grid.wall_hit(a, b) if not ghost else -1.0
+			if wall_first < 0.0 or well_at <= wall_first:
+				w_well = pm.well_hit
+				_path[at_piece + 1] = a.lerp(b, well_at)
+				reach += piece * well_at
+				break
 		if gate_at >= 0.0:
 			var wall_at: float = _room_grid.wall_hit(a, b) if not ghost else -1.0
 			if wall_at < 0.0 or gate_at <= wall_at:
@@ -484,8 +507,9 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		got = alongs[found - 1]
 		walled = false
 		if got < reach - 0.001:
-			# Spent before the gate: it never got there.
+			# Spent before the gate or the core: it never got there.
 			g_gate = -1
+			w_well = -1
 	var end: Vector2 = _path_point(used, got)
 	var end_heading: Vector2 = pm._path_heading
 	# What it walked, kept for `ray_path` (and its turns' events) past the hit handlers' rays.
@@ -503,6 +527,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		pm.ray_end_heading = end_heading
 		_keep_ray_path(walk, walked)
 		_set_ray_gate(g_gate, g_at, g_heading, g_left)
+		pm.ray_well = w_well
 		return got
 	pm._ray_depth += 1
 	var outer_slot: int = pm._event_slot
@@ -582,6 +607,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	pm.ray_end_heading = end_heading
 	_keep_ray_path(walk, walked)
 	_set_ray_gate(g_gate, g_at, g_heading, g_left)
+	pm.ray_well = w_well
 	return got
 
 

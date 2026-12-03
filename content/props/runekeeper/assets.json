@@ -1,0 +1,67 @@
+{
+	"assets": [
+		{
+			"path": "content/props/runekeeper/awake@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Awake, twelve frames that loop: its rune glowing Spark and Bone, every rune down its shaft lit Ice, its eyes open; it lifts its brows a pixel at a time and lowers them, and blinks (open, half, shut, half). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/pulse_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Its first pulse, five frames played once: from asleep, its rune flaring Spark and its stem white-hot, the lowest runes down its shaft lighting Ice, its eyes opening a step, to stirred. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/pulse_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Its second pulse, five frames played once: its rune flaring, two more runes lighting Ice, its eyes opening a step, to roused. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/pulse_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Its third pulse, the island waking, seven frames played once: its rune and every rune down its shaft flaring white-hot, its eyes opening wide and its brows going up, sparks flung from its crook and falling and cooling a shade a frame, then settling awake. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/roused@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Roused, two frames that loop: its rune Spark bright, its eyes most of the way open, four runes lit Ice. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/smoulder@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Asleep, two frames that loop: its rune a dim ember breathing between Fire's dark and base shades, its eyes dim and half shut, the shaft's runes dark carvings. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/runekeeper/stirred@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; hub awakening HA2, 2026-12-03)",
+			"prompt": "The Runekeeper, an old staff planted in the hub's landing, 32x56 units: a knotted, gently swaying Wood shaft with grain, three knots and roots gripping two raised-Stone pebbles at its foot; its crook curled round a disc of worn Stone carved with its larger rune (a stem through a crown and a hook); a burl on the shaft below the crook holding two small heavy-lidded eyes (Bone whites, round dark pupils with a catchlight, lids of light Wood bark) under bushy drooping Bone-grey brows; six small runes carved down the shaft. Stirred, two frames that loop: its rune lit Fire's light and Spark, its eyes half open, two runes at its foot lit Ice. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with its material's surface (wood grain, stone pores and wear), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

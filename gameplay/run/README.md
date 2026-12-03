@@ -17,15 +17,15 @@ Run lifecycle: start, seed, the biome map, and later the end and the summary scr
 ## The biome map
 
 - **`BiomeMap`** (`biome_map.gd`): one biome as a continuous world: rooms (template id, place on the 32 px grid, mirroring, kind), bridges (walkway template, place, mirroring, `bridge_ends`), runes (`add_rune`), each room's depth (`work_out_depths`). Plain packed rows, hashed and snapshotted as is; a joining machine never makes its own.
-- API: `problems(shapes)`, `room_scales`, `enemies_of`, `fill_room`, `style`, `not_made`, `is_made`, `elites_of`, `reward_type_of`, `neighbours`, `joins_of`. Test maps: `tests/support/biome_maps.gd`.
+- API: `problems(shapes)`, `room_scales`, `enemies_of`, `fill_room`, `style`, `not_made`, `is_made`, `elites_of`, `neighbours`, `joins_of`. Test maps: `tests/support/biome_maps.gd`.
 
 ## The biome generator
 
-- **`BiomeGenerator.generate(definition, content, shapes, sim, players)`** (`biome_generator.gd`): a pure function to a `BiomeMap`; it reads no node. Its steps (style, kinds, the way, rooms off it, loops, extra entrances, fill and elites, reward types) and their `MapRules` / `MapStyle` numbers are in the script's class doc. `joins_left` is 0 for a made map.
-- Rolls only through `sim.chance(&"biome_map", ...)` via `MapDice`; secret ways under `SECRET_PURPOSE`, reward types under `REWARD_PURPOSE`, each keyed and counted so no other roll shifts.
+- **`BiomeGenerator.generate(definition, content, shapes, sim, players)`** (`biome_generator.gd`): a pure function to a `BiomeMap`; it reads no node. Its steps (style, kinds, the way, rooms off it, loops, extra entrances, fill and elites) and their `MapRules` / `MapStyle` numbers are in the script's class doc. `joins_left` is 0 for a made map.
+- Rolls only through `sim.chance(&"biome_map", ...)` via `MapDice`; secret ways under `SECRET_PURPOSE`, keyed and counted so no other roll shifts.
 - A seed with no placement retries (`ATTEMPTS`); a map not made, or a definition with problems (`RunDefinition.biome_problems`, `MapRules.biome_problems`), says why. `rule_problems(map, rules, content, shapes)` checks a made map.
 - Rules every map keeps: places on the 32 px grid; a template once per biome (start room excepted); slab `GAP` clear of other rooms; a bridge over its two rooms only; every bridge's two ends meet two sockets facing each other; every socket without a bridge stays lip; boss deepest; enough fights on every way to it; each kind at a depth it takes; a secret room is a dead end that no loop or extra entrance joins; locked and gated rooms keep one door.
-- **Reward types:** a kind with `RoomKind.typed_rewards` (none of the crypt's since RL6b took the reward room out) gets a `RewardType` (`roll_type`, from its kind's chest table), kept in the map; Flow tells it with `room_rewards_due` (`RewardType.LAYOUT_META`). Only the chest rooms (treasure, challenge, secret, boss) name a table; an ordinary fight's clear is due nothing (docs/milestones/run-loop.md, RL3b).
+- **Rewards:** Flow tells a cleared room's chest table with `room_rewards_due`. Only the chest rooms (treasure, challenge, secret, boss) name a table; an ordinary fight's clear is due nothing (docs/milestones/run-loop.md, RL3b).
 - **The crypt:** made from its own templates; its validator names nothing. `MapRules.start_only` makes the start room alone (a test's pinned room, `bench/pinned_run.gd`).
 
 ### Three ways into a secret room

@@ -57,6 +57,8 @@ func test_a_props_stand_in_draws_what_the_game_draws() -> void:
 			var body: Actor = _world.add(PropBody.make(data), Vector2(100, 100))
 			if state != data.states.list[0]:
 				body.state_triggers.enter(state.state_id)
+				# At rest, as the stand-in shows it: a look's way in (`PropStateLook.passages`) plays first.
+				(body.get_node("PropLook") as PropLook).sync()
 			var drawn: Array[Sprite2D] = []
 			for child in [body.get_node("Sprite")] + body.get_node("PropLook").get_children():
 				if child is Sprite2D and not child.is_queued_for_deletion():

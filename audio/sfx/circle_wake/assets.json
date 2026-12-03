@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/circle_wake/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
+			"recipe_hash": "sha256:3f2c8631d62b508e9b79d3478f0ed114422eed1f339c510d35bbccec4f466f12",
+			"audio_hash": "sha256:442cfa4d7b309da2a76ac665be40f1890557f3604667f946c430c81c3a6caec8",
+			"loudness": -16.7,
+			"peak": -6.9
+		},
+		{
+			"path": "audio/sfx/circle_wake/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
+			"recipe_hash": "sha256:3f2c8631d62b508e9b79d3478f0ed114422eed1f339c510d35bbccec4f466f12",
+			"audio_hash": "sha256:3ec0d4210fd32841b710620501ab788558d0476a0c40bb1477caf3669f587d4d",
+			"loudness": -17.5,
+			"peak": -7.3
+		},
+		{
+			"path": "audio/sfx/circle_wake/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
+			"recipe_hash": "sha256:3f2c8631d62b508e9b79d3478f0ed114422eed1f339c510d35bbccec4f466f12",
+			"audio_hash": "sha256:6e02107732669fffeb76cbd4ed303252aa8f3c671a8ab7a8ae653dd73a4be1d3",
+			"loudness": -16.8,
+			"peak": -7.1
+		}
+	]
+}

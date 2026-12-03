@@ -383,6 +383,25 @@ func test_a_recordings_ground_is_laid_again_as_it_was() -> void:
 	check(_items.ground_now().equals(ground) == false, "the missing card is not said to lie there")
 
 
+## Regression (run loop RL6c): a level 2 card left lying came back as level 1 into the next run. The
+## ground the game says lies there keeps a card's level and a staff's cards' levels, and laying it again
+## gives them back.
+func test_levels_on_the_ground_are_carried_and_laid_again() -> void:
+	_items.lay(ItemStack.card(&"frost", 2, 2), Vector2(40, 5))
+	var staff: ItemStack = ItemStack.of_staff(WILD_STAR.staff, [&"bolt", &"fire"] as Array[StringName])
+	staff.levels = staff.fit_levels(PackedInt32Array([3, 2]))
+	_items.lay(staff, Vector2(4, 5))
+	var ground: GroundLoadout = _items.ground_now()
+	check_equal([ground.level_of(0), ground.levels_of(1).slice(0, 2)], [2, PackedInt32Array([3, 2])], "the ground says the levels")
+	_items.begin_run()
+	_items.lay_ground(ground)
+	var lying: Array[GroundItem] = _items.lying()
+	check_equal(lying.size(), 2, "both laid again")
+	check_equal([lying[0].stack.id, lying[0].stack.level, lying[0].stack.count], [&"frost", 2, 2], "the card at level 2")
+	check_equal(lying[1].stack.levels.slice(0, 3), PackedInt32Array([3, 2, 1]), "the staff's cards at their levels")
+	check(_items.ground_now().equals(ground), "and the ground the same again")
+
+
 func test_a_runs_start_clears_the_ground() -> void:
 	_wizard(0, Vector2.ZERO)
 	var item: int = _items.lay(ItemStack.card(&"bolt"), Vector2(5, 0))

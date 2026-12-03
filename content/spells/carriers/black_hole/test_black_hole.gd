@@ -10,7 +10,8 @@ extends "res://tests/support/suite.gd"
 ## keeping its speed, and slingshots past; one that comes into its core is eaten with no end point and
 ## feeds its collapse, up to HOLE_FEED_MOST times its damage; one born in its core is spared until it
 ## has left it; still, circling, held and falling shots are left be; past WELLS_MOST holes the oldest
-## collapses early.
+## collapses early. Its beams part (step BH3): a beam ends at its core, drawn to its edge, hitting
+## nothing beyond it, and feeds it every tick it stays (H5).
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const HOLE: CarrierCard = preload("res://content/spells/carriers/black_hole/black_hole.tres")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -259,6 +260,46 @@ func test_a_bolt_into_it_is_eaten_with_no_end_point_and_feeds_it() -> void:
 	check(_arena.projectiles.well_position(_holes().hole_well(0)).is_equal_approx(_at(hole_slot)), "where the hole is")
 
 
+func test_a_beam_ends_at_its_core_and_feeds_it() -> void:
+	_arena = ArenaScript.new(root)
+	var imp: Node2D = _arena.add_imp(Vector2(150.0, 0.0))
+	var hole_slot: int = _open_fully(["black_hole"])
+	var beam: CompiledSpell = _arena.install_cards(0, 1, ["beam"]).casts[0].group.spells[0]
+	check(_arena.cast(0, 1), "a beam into it")
+	_arena.run(STEP * 2.0)
+	var beams: CarrierBeam = CarrierBeam.of(_arena.spells)
+	var row: int = -1
+	for at in beams.beam_slots():
+		if beams.beam_on(at):
+			row = at
+	check(row >= 0, "the beam is on")
+	if row < 0:
+		return
+	var edge: float = _at(hole_slot).x - _arena.projectiles.get_radius_of(hole_slot)
+	var tip: float = beams.beam_origin(row).x + beams.beam_reach(row)
+	check(absf(tip - edge) < 1.0, "it is drawn to the core's edge (%.2f, the edge at %.2f)" % [tip, edge])
+	check(beams.beam_reach(row) < beam.ray_length, "short of its length")
+	_arena.run(beam.lifetime)
+	check_equal(_arena.lost(imp), 0, "nothing beyond the hole is hit")
+	var ticks: int = ceili(beam.lifetime / SpellLimits.BEAM_TICK)
+	var fed: float = _holes().hole_fed(0)
+	check(fed > 0.0, "it fed the hole (%.3f)" % fed)
+	var share: float = beam.hit.damage * SpellLimits.HOLE_BEAM_FEED
+	check(fed >= (ticks - 1) * share - 0.001 and fed <= ticks * share + 0.001, "a share of its damage every tick it stayed (%.3f, about %d ticks of %.3f)" % [fed, ticks, share])
+
+
+func test_a_beam_spent_on_a_foe_before_its_core_does_not_feed_it() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["black_hole"])
+	var imp: Node2D = _arena.add_imp(_arena.projectiles.get_position_of(_holes().hole_slot(0)) - Vector2(16.0 + 12.0, 0.0))
+	_arena.install_cards(0, 1, ["beam"])
+	check(_arena.cast(0, 1), "a beam into the imp before it")
+	# Its first tick, before the pull drags the imp into the core.
+	_arena.run(STEP * 3.0)
+	check(_arena.lost(imp) > 0, "the imp before the hole is hit")
+	check_equal(_holes().hole_fed(0), 0.0, "the beam spent on it never fed the hole")
+
+
 func test_eating_plays_its_cue_once_a_step_a_hole() -> void:
 	_arena = ArenaScript.new(root)
 	_open_fully(["black_hole"])
@@ -278,6 +319,27 @@ func test_eating_plays_its_cue_once_a_step_a_hole() -> void:
 		twice = twice or seen.has(step)
 		seen[step] = true
 	check(not twice, "never twice in one step")
+
+
+func test_a_beam_feeding_it_plays_its_eat_cue_once_a_step() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["black_hole"])
+	var steps: Array = []
+	var manager := _arena.projectiles
+	_arena.bus.cue_shown.connect(func(_c: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void:
+		if cue == &"black_hole_eat":
+			steps.append(manager.step_count()))
+	# Three beams at once, each feeding it on the same ticks.
+	var beam: CompiledSpell = _arena.install_cards(0, 1, ["split", "beam"]).casts[0].group.spells[0]
+	check(_arena.cast(0, 1), "a split beam into it")
+	_arena.run(beam.lifetime)
+	check(_holes().hole_fed(0) > 0.0, "the beams fed it")
+	check(not steps.is_empty(), "its eat cue played")
+	check(steps.size() <= ceili(beam.lifetime / SpellLimits.BEAM_TICK), "once a tick at most, however many beams (%d)" % steps.size())
+	var seen: Dictionary = {}
+	for step in steps:
+		check(not seen.has(step), "never twice in step %d" % step)
+		seen[step] = true
 
 
 func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:

@@ -565,6 +565,10 @@ var _ground_layout: GroundLayoutScript = null
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
+## The departure's rise (hub awakening HA3): each wizard drawn rising into the rune circle's column
+## of light as the party departs for a run, and its motes' thrower (made once).
+var _departure_rise: DepartureRise = DepartureRise.new()
+var _rise_motes: Callable = Callable()
 ## The look of a jump (`LeapLook`): a body in the air drawn up its arc, stepped once a frame.
 var _leap_look: LeapLook = LeapLook.new()
 var _fall_motes: Callable = Callable()
@@ -1206,6 +1210,8 @@ func _ready() -> void:
 	ViewLater.hear_at(events.damage_dealt, _job_hits._on_damage_dealt, _job_hits._damage_moment)
 	ViewLater.hear_at(events.hit_landed, _job_hits._on_hit_landed, _job_hits._hit_landed_moment)
 	ViewLater.hear(events.heal_dealt, _job_cues._on_heal_dealt)
+	ViewLater.hear(events.party_rising, _departure_rise.on_rising)
+	ViewLater.hear(events.run_departure_changed, _departure_rise.on_departure)
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
@@ -1380,6 +1386,9 @@ func step(real_delta: float) -> void:
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
 	_leap_look.step(_actor_table())
+	if not _rise_motes.is_valid():
+		_rise_motes = _throw_rise_motes
+	_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	_profile_mark(2)
@@ -1968,6 +1977,11 @@ func _place_now(body: Node2D) -> Vector2:
 func _place_seen(body: Node2D) -> Vector2:
 	var table: ActorsView = _actor_view()
 	return table.place_of(body) if table != null else body.global_position
+
+
+## A rising wizard's motes (`DepartureRise`): light off it, up into the column.
+func _throw_rise_motes(at: Vector2, count: int) -> void:
+	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, DepartureRise.MOTE_COLOUR, count)
 
 
 ## The actor table: `actors`, else the "Actors" autoload, kept once found while it is still in the

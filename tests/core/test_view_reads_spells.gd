@@ -41,7 +41,7 @@ const ViewReads := preload("res://tests/support/view_reads.gd")
 ## ids for the builder, which touches no caster).
 const CONTENT: Array[String] = [
 	"view", "has_method", "registry", "registry_node",
-	"component_name", "component_icon", "component_icon_small", "component_icon_for", "component_stats", "component_description", "component_kind",
+	"component_name", "component_icon", "component_icon_small", "component_icon_for", "component_stats", "component_level_line", "component_description", "component_kind",
 	"card_works", "compile_staff", "staff_view", "cast_tree", "_short",
 	"look_of", "look_shaders", "still_mote_cards", "hole_cards",
 ]

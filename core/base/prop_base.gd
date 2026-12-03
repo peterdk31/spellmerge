@@ -26,6 +26,8 @@ extends Resource
 ## hub's prop yard), else a name the rules read (`run_start`: the teleporter stone the hub's rules
 ## light and start a run from; `party_altar`: where a seat opens the party to other machines).
 ## A prop with a role never stands in the yard, so a new role is added with the rule that reads it.
+## `guide` (ROLE_GUIDE): the hub's Runekeeper, whose pulses wake the island and who talks
+## (docs/milestones/hub-awakening.md).
 @export var role: StringName = &""
 ## Where standing on it counts (props W8c), a box `area_size` across round `area_offset` from its
 ## feet, apart from the ground that blocks (`footprint_*`): the stone's slab is stood on. It is also
@@ -72,6 +74,9 @@ extends Resource
 
 ## The most staffs a prop holds (the staff buttons), as an enemy.
 const MAX_STAFFS: int = EnemyBase.MAX_STAFFS
+## The role of the prop that guides the staffs that land (hub awakening HA2: the Runekeeper): its
+## pulses wake the hub, and it talks to each seat near it.
+const ROLE_GUIDE: StringName = &"guide"
 
 
 ## Its name for people: `display_name`, else its id in words.
@@ -184,6 +189,9 @@ func look_problems() -> PackedStringArray:
 		seen[look.state_id] = true
 		if look.state_id != &"" and states != null and states.state_at(look.state_id) < 0:
 			found.append("%s: a look for the state '%s', which it does not have." % [id, look.state_id])
+		for passage in look.passages:
+			if passage != null and passage.state_id != &"" and states != null and states.state_at(passage.state_id) < 0:
+				found.append("%s: a way into '%s' from '%s', which it does not have." % [id, look.state_id, passage.state_id])
 		found.append_array(look.problems(String(id)))
 	if states != null:
 		for state in states.list:

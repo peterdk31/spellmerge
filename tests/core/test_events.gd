@@ -189,7 +189,7 @@ const EVENTS: Dictionary = {
 	&"floor_touched": [["caster", TYPE_INT], ["element", TYPE_STRING_NAME], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"cover_changed": [["room", TYPE_INT], ["cells", TYPE_PACKED_INT32_ARRAY], ["states", TYPE_PACKED_INT32_ARRAY]],
 	&"room_cleared": [["room_id", TYPE_STRING_NAME], ["room", TYPE_INT]],
-	&"room_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["type", TYPE_PACKED_STRING_ARRAY], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
+	&"room_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"special_room_opened": [["room", TYPE_INT], ["fill", TYPE_STRING_NAME], ["table", TYPE_STRING_NAME], ["area", TYPE_RECT2], ["spots", TYPE_PACKED_VECTOR2_ARRAY], ["board", TYPE_VECTOR2]],
 	&"rooms_seen": [["seen", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
 	&"rooms_cleared": [["cleared", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
@@ -208,6 +208,7 @@ const EVENTS: Dictionary = {
 	&"key_needed_shown": [["player", TYPE_INT], ["at", TYPE_VECTOR2], ["needed", TYPE_BOOL]],
 	&"hub_changed": [["in_hub", TYPE_BOOL]],
 	&"run_departure_changed": [["departing", TYPE_BOOL]],
+	&"party_rising": [["rising", TYPE_BOOL]],
 	&"door_voted": [["player", TYPE_INT], ["door", TYPE_INT]],
 	&"difficulty_changed": [["level", TYPE_FLOAT]],
 	# Rewards and progression.
@@ -244,6 +245,8 @@ const EVENTS: Dictionary = {
 	&"merger_shown": [["room", TYPE_INT], ["at", TYPE_VECTOR2], ["shown", TYPE_BOOL]],
 	&"merger_near_changed": [["player", TYPE_INT], ["near", TYPE_BOOL], ["at", TYPE_VECTOR2], ["pairs", TYPE_ARRAY]],
 	&"card_sell_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
+	&"relics_changed": [["actor", TYPE_INT], ["wards", TYPE_INT]],
+	&"relics_asked": [["actor", TYPE_INT]],
 	&"starter_pick_requested": [["player", TYPE_INT], ["build", TYPE_STRING_NAME]],
 	&"starter_picked": [["player", TYPE_INT], ["build", TYPE_STRING_NAME]],
 	&"armory_shown": [["places", TYPE_PACKED_VECTOR2_ARRAY], ["builds", TYPE_ARRAY]],
@@ -253,7 +256,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed",
-	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"hub_changed", &"run_departure_changed", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown",
 	&"hit_room_asked", &"hit_damage_asked",

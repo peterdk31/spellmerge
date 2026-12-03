@@ -628,12 +628,10 @@ signal room_cleared(room_id: StringName, room: int)
 ## Sender: flow (connected biomes CB11). The biome's room `room` was cleared and its kind rewards a
 ## clear: each player rolls a reward from the table `table` (`RoomKind.rewards`, content/rewards),
 ## however its foes left it (the owner, 2026-11-19: a possessed foe killed elsewhere too). Sent right
-## after `room_cleared`, once a room. `type`: the room's reward type (`RewardType.to_row`: item kind,
-## card kind, element; empty names for any), a reward room's decided as its biome was made (the
-## owner's ask of 2026-11-19), every other room's any. `spots`: where each seat's reward item lies
-## (by seat, world pixels, on clear ground apart from the room's things; the owner's ask of
-## 2026-11-19: a reward is an item in the room, opened with A at it). Heard by rewards.
-signal room_rewards_due(room: int, table: StringName, type: PackedStringArray, spots: PackedVector2Array)
+## after `room_cleared`, once a room. `spots`: where each seat's reward item lies (by seat, world
+## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
+## an item in the room, opened with A at it). Heard by rewards.
+signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
 ## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`) was entered for the first time: `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
@@ -669,8 +667,9 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## The stone's look is the prop standing on it, which flow puts in its state `lit` or `unlit`
 ## (props W8, `prop_state_requested`), so feel needs no word of it.
 signal start_stone_changed(standing: int, wizards: int, lit: bool)
-## Sender: flow. The party is departing (`departing` true): for a run from the hub's stone (A was
-## pressed on it while lit, and the run starts Departure.TICKS later), or for the hub at the run's
+## Sender: flow. The party is departing behind the loading screen (`departing` true): for a run from
+## the hub's stone (A was pressed on it while lit; after the party's rise, `party_rising`, the run
+## starts Departure.TICKS later), or for the hub at the run's
 ## end (lost or won; true until the hub stands); or no longer is (the next world stands, or will
 ## not, or the game left for the main menu). Sent when it changes. Heard by hud (the loading screen
 ## covers the game while the next world is made); the simulation never reads it back.
@@ -929,6 +928,12 @@ signal merger_shown(room: int, at: Vector2, shown: bool)
 ## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
 ## hud (A at the stone opens the merge menu).
 signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
+## Sender: flow. The party rises into the rune circle's column of light (`rising` true: a departure
+## for a run is under way and still in its Departure.RISE_TICKS, before the loading screen), or no
+## longer does (the loading screen comes down, or the departure was called off). Sent when it
+## changes. Heard by feel (the departure's rise, `departure_rise.gd`); the
+## simulation never reads it back. Hub awakening HA3.
+signal party_rising(rising: bool)
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames
@@ -984,6 +989,19 @@ func _on_command(...args: Array) -> void:
 		apply_command(command, args)
 
 
+# --- The wards (run loop RL7b; sender: actor) -------------------------------
+
+## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
+## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
+## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED). (The HUD's
+## ward icons read the seat's relics bag, `bag_changed`, as the rest of its panel does.)
+signal relics_changed(actor: int, wards: int)
+## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
+## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.
+signal relics_asked(actor: int)
+## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
+## colour, in place of a number.
+const NUMBER_WARDED: StringName = &"warded"
 # --- The Armory (run loop RL8, docs/milestones/run-loop.md, "The start: the Armory") -------------
 
 ## Sender: hud. `player` asked, at one of the hub's Armory stands (the armory hint), to take the

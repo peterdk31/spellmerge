@@ -728,13 +728,30 @@ func get_reward(player: int) -> RewardMenuScript:
 ## A bag of the seat's shown body changed: its currency bag is the purse's coins, its keys and its
 ## reward rerolls.
 func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
-	if player < 0 or player >= PLAYER_COUNT or bag != ItemKinds.bag_of(ItemKinds.COIN):
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
+		# The wards of its relics (run loop RL7b), each relic's `ward`.
+		_panels[player].set_wards(_wards_in(ids), false)
+		return
+	if bag != ItemKinds.bag_of(ItemKinds.COIN):
 		return
 	var at: int = ids.find(CoinBase.ID)
 	_coins[player] = counts[at] if at >= 0 and at < counts.size() else 0
 	_panels[player].set_purse(_coins[player], _unspent[player])
 	_panels[player].set_keys(_count_in(ids, counts, KeyBase.ID), false)
 	_panels[player].set_rerolls(_count_in(ids, counts, RerollBase.REWARD), false)
+
+
+## The ward bits of the relics `ids` (`RelicBase.ward_bits`), each the registry's relic.
+func _wards_in(ids: Array[StringName]) -> int:
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
+	var bits: int = 0
+	for id: StringName in ids:
+		var relic := ItemKinds.content(ItemKinds.RELIC, id, registry) as RelicBase
+		if relic != null:
+			bits |= RelicBase.bit_of(relic.ward)
+	return bits
 
 
 ## The count of `id` in a bag's `ids` and `counts` (0 when it holds none).

@@ -109,6 +109,13 @@ const STATUS_APPLIED: Array[bool] = [true, true, false, true, true, true, true]
 const STATUS_STRENGTH_PER_POWER: Array[float] = [1.0, 100.0, 0.0, 1.0, 1.0, 1.0, 1.0]
 ## The id a discharge is announced with on `reaction_triggered`, at each actor it hits.
 const DISCHARGE: StringName = &"discharge"
+## The element of each status an element puts on (its `ElementBase.status_id`; freeze, three chills),
+## for a reaction's wards (run loop RL7b, `_reaction_wards`).
+const STATUS_ELEMENTS: Dictionary[StringName, StringName] = {BURN: &"fire", CHILL: &"frost", FREEZE: &"frost", STATIC: &"lightning", GUST: &"storm", HEX: &"void", SOAK: &"water"}
+## The ward bits of a burn's tick (fire, `RelicBase.WARD_ELEMENTS`' first) and a static discharge's
+## (lightning, its third): Ember Ward and Spark Ward take them.
+const BURN_WARDS: int = 1
+const DISCHARGE_WARDS: int = 4
 
 ## The kinds of a hit (M2-staffs.md, "Self-harm and hits"). A shot, beam or swing of a spell, a
 ## slam's ring (`burst`), a reaction's damage, damage over time, and a heal.
@@ -200,7 +207,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -264,6 +271,11 @@ var _contact_left: PackedFloat32Array = PackedFloat32Array()
 ## and goes on: its statuses run (a burn ticks, a chill slows its jump: the Mover), its barrier and
 ## its push; and what it takes itself still lands (a potion's heal, `health_gift_requested`).
 var _air: PackedByteArray = PackedByteArray()
+## Each actor's wards (run loop RL7b, `RelicBase.ward_bits`: a bit an element it takes no damage of),
+## by actor id. Not state (DERIVED): worked out from its relics bag, which is the state; told by its
+## Inventory (`relics_changed`), asked again as a body is registered and after a snapshot
+## (`relics_asked`), and 0 once its row is freed.
+var _wards: PackedInt32Array = PackedInt32Array()
 
 # Statuses, STATUS_COUNT a row (`row * STATUS_COUNT + ST_*`): seconds left (0: off) and power
 # (burn's damage a second, chill's share of speed taken, the percent more a gust shoves, a hex
@@ -404,6 +416,7 @@ func _init() -> void:
 	_hurt_half.resize(ACTORS)
 	_contact_left.resize(ACTORS)
 	_air.resize(ACTORS)
+	_wards.resize(ACTORS)
 	_status_left.resize(ACTORS * STATUS_COUNT)
 	_status_power.resize(ACTORS * STATUS_COUNT)
 	_burn_carry.resize(ACTORS)
@@ -495,6 +508,8 @@ func setup() -> void:
 		events.hit_room_asked.connect(_on_hit_room_asked)
 	if not events.hit_damage_asked.is_connected(_on_hit_damage_asked):
 		events.hit_damage_asked.connect(_on_hit_damage_asked)
+	if not events.relics_changed.is_connected(_on_relics_changed):
+		events.relics_changed.connect(_on_relics_changed)
 
 
 ## What `target` can still take from hits, for the projectile manager's merged hits
@@ -510,7 +525,8 @@ func _on_hit_room_asked(target: Node, room: HitRoom) -> void:
 	if room == null or target == null or not is_instance_valid(target) or spells == null:
 		return
 	var row: int = _row_of_node(target)
-	if row == ActorsScript.NONE:
+	# A warded body (RL7b) takes less than a spell's damage, which the pass cannot foresee: unknown.
+	if row == ActorsScript.NONE or _wards[row] != 0:
 		return
 	var health: float = _health[row]
 	if _body[row] == BODY_ACTOR:
@@ -1018,7 +1034,13 @@ func hit(caster: int, target: Variant, amount: float, direction: Vector2 = Vecto
 ## barrier, a hex, a static charge or `actor_hurt`. `amount` may be part of a point (an atom's
 ## speck takes 0.3 health). `team` is the row's team when the caller read it already (a spell's
 ## hit, `_apply_spell`), else TEAM_UNREAD. Sets `_discharged`.
-func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float, kind: StringName, profile: HitProfile, quiet: bool, team: int = TEAM_UNREAD) -> bool:
+##
+## **A ward** (run loop RL7b, `_ward_share`): the share of the damage of the elements the body wards
+## is 0 (a spell's by its profile's elements, a hit with no profile by `elements`, ward bits: a burn's
+## tick, a discharge, a reaction); the hit still lands whole: its push, events, stop, discharge and,
+## after it, its statuses. `actor_hurt` (`on hurt`) only when some damage was left; a hit warded whole
+## tells its actor a hit of 0 in the ward's element, which its number shows as the ward's sign.
+func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float, kind: StringName, profile: HitProfile, quiet: bool, team: int = TEAM_UNREAD, elements: int = 0) -> bool:
 	var one_share: float = _merged_one
 	_merged_one = 1.0
 	_discharged = false
@@ -1055,12 +1077,21 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		if _status_left[at + ST_STATIC] > 0.0 and not _discharging:
 			discharge_share = _status_power[at + ST_STATIC]
 			_remove_status(row, STATIC)
+	# The ward's share is taken out of what it takes, never out of the hit (RL7b).
+	var kept: float = amount
+	var element: StringName = profile.element_id if profile != null else &""
+	if _wards[row] != 0:
+		var share: float = _ward_share(row, profile, elements)
+		if share > 0.0:
+			kept = 0.0 if share >= 1.0 else amount * (1.0 - share)
+			if kept == 0.0:
+				element = _warded_element(row, profile, elements)
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
 	_last_kind[row] = kind
 	_last_name[row] = profile.source_name if profile != null else ""
-	var left: float = _take(row, by, amount, quiet)
+	var left: float = _take(row, by, kept, quiet) if kept > 0.0 else _left_of(row)
 	# Nobody hears a quiet hit that does not kill (a wizard's went to it directly, `_take`).
 	if events != null and not (quiet and left != 0.0):
 		var card: StringName = profile.card if profile != null else &""
@@ -1068,19 +1099,21 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		var rows: HitTable = _view_rows()
 		var outer: int = rows.told if rows != null else -1
 		if rows != null:
-			rows.told = rows.write_damage(by, node, _actor_of(node), where, amount, kind, _slot, card, _own_colour(node))
-		events.hit_landed.emit(by, node, amount, where, kind, _slot, card)
-		events.damage_dealt.emit(by, node, amount, where)
+			rows.told = rows.write_damage(by, node, _actor_of(node), where, kept, kind, _slot, card, _own_colour(node))
+		events.hit_landed.emit(by, node, kept, where, kind, _slot, card)
+		events.damage_dealt.emit(by, node, kept, where)
 		if rows != null:
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
 		hit_stop.hit(by, row, kind, _slot)
 		if node is Actor:
 			# The actor's own listeners (its AI's grudge, its look's hurt pose) hear it directly.
-			(node as Actor).damaged.emit(by, amount, profile.element_id if profile != null else &"")
-		# A burn tick is not a hit: cards that fire on hurt are not set off by it.
-		if not tick:
-			events.actor_hurt.emit(actor, amount, where, _tag, kind)
+			# (A hit its ward took whole is one of 0 in the ward's element: its number is the ward's sign.)
+			(node as Actor).damaged.emit(by, kept, element)
+		# A burn tick is not a hit: cards that fire on hurt are not set off by it; nor a hit that hurt
+		# nothing (a ward took it all).
+		if not tick and kept > 0.0:
+			events.actor_hurt.emit(actor, kept, where, _tag, kind)
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
@@ -1089,6 +1122,66 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		_discharge(actor, team, node, centre, amount * one_share * discharge_share / 100.0)
 	_discharged = discharge_share > 0.0
 	return true
+
+
+## What the row's body has left now, as `_take` would return it (-1 for a kit Actor with no Health).
+func _left_of(row: int) -> float:
+	if _body[row] == BODY_ACTOR:
+		var kit: Actor = _nodes[row] as Actor
+		return kit.health.health if kit.health != null else -1.0
+	return _health[row]
+
+
+# --- Wards (run loop RL7b) -----------------------------------------------------
+
+## The share (0 to 1) of a hit's damage the row's wards take: a spell's hit (`profile`) its warded
+## elements' share of its elements (each element an equal share, so a mixed hit loses only the warded
+## one's); a hit with no profile all of it when any of its `elements` (ward bits) is warded.
+func _ward_share(row: int, profile: HitProfile, elements: int) -> float:
+	var wards: int = _wards[row]
+	if profile == null:
+		return 1.0 if (elements & wards) != 0 else 0.0
+	var count: int = profile.element_ids.size()
+	if count == 0:
+		return 1.0 if (RelicBase.bit_of(profile.element_id) & wards) != 0 else 0.0
+	var warded: int = 0
+	for id: StringName in profile.element_ids:
+		if (RelicBase.bit_of(id) & wards) != 0:
+			warded += 1
+	return float(warded) / float(count)
+
+
+## The element of the ward that took a hit whole (its first warded element), for its number's sign.
+func _warded_element(row: int, profile: HitProfile, elements: int) -> StringName:
+	var wards: int = _wards[row]
+	if profile != null:
+		if (RelicBase.bit_of(profile.element_id) & wards) != 0:
+			return profile.element_id
+		for id: StringName in profile.element_ids:
+			if (RelicBase.bit_of(id) & wards) != 0:
+				return id
+		return &""
+	var both: int = elements & wards
+	return RelicBase.element_of_bit(both & -both)
+
+
+## The ward bits of a reaction's damage: of the element that set it off and of the status's element
+## it reacted with (a reaction with fire in it is fire: overload is warded by Ember Ward and by Spark
+## Ward, Current by Spark Ward, a shatter of a chill by Rime Ward).
+static func _reaction_wards(reaction: ReactionRow) -> int:
+	return RelicBase.bit_of(reaction.element_id) | RelicBase.bit_of(StringName(STATUS_ELEMENTS.get(reaction.status_id, &"")))
+
+
+## The actor `actor`'s wards are `wards` (its Inventory's `relics_changed`).
+func _on_relics_changed(actor: int, wards: int) -> void:
+	if actor >= 0 and actor < _wards.size():
+		_wards[actor] = wards
+
+
+## The wards of the body `actor` (its relics' elements, as bits), 0 for none.
+func wards_of(actor: Variant) -> int:
+	var row: int = _row_of(actor)
+	return _wards[row] if row != ActorsScript.NONE else 0
 
 
 ## Take `amount` off the body's health; returns what is left (-1 for a kit Actor with no
@@ -1400,6 +1493,9 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var table: ActorsScript = _table()
 	# The caster's power (boss plan OB7), read now from its body: its hit, its slam and its burn.
 	var power: float = _power_in(table, _tag) if _caster_open(_tag) else 1.0
+	if power <= 0.0:
+		_powerless_touch(by, node, profile)
+		return
 	var damage: float = profile.damage * power
 	var strength: float = profile.knockback
 	# Away from the hit, measured to the hurt circle's centre (shots, beams and swings strike it at
@@ -1483,6 +1579,15 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			# (A discharge replaces the first status, so a lightning hit does not charge again at once.)
 			# A burn is the hit's damage over time: as strong as the caster's power makes its hit.
 			_apply_status_row(by, row, status_id, duration, status_power * power if status_id == BURN else status_power)
+
+
+## A spell's hit by a caster of no power (its `Stats.power` 0: the Runekeeper's rings, hub awakening
+## HA2) only touches the body it strikes: no damage, push, status or reaction, no event on the bus,
+## and no barrier charge spent. Only the body's own listeners hear it, as a hit of 0 of its element
+## (`Actor.damaged`), so a prop's `element_hit` fires and a wizard inside the ring feels nothing.
+func _powerless_touch(by: int, node: Node2D, profile: HitProfile) -> void:
+	if node is Actor:
+		(node as Actor).damaged.emit(by, 0.0, profile.element_id)
 
 
 ## The slam a spell hit of `profile` dealing `damage` (its caster's `power` in it) arms on a body it
@@ -1575,7 +1680,7 @@ func _discharge(actor: int, team: int, victim: Node2D, from: Vector2, amount: fl
 			# A listener may have changed the registrations.
 			other = _row_of_node(other_node)
 		if other != ActorsScript.NONE:
-			_hit(actor, other, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false)
+			_hit(actor, other, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, DISCHARGE_WARDS)
 	_give_scratch()
 	_tag = spell_tag
 	_discharging = false
@@ -1648,7 +1753,7 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 				amount *= FROZEN_BONUS
 				_remove_status(row, CHILL)
 			_remove_status(row, reaction.status_id)
-			_hit(by, row, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false)
+			_hit(by, row, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 		ReactionRow.Effect.BURST:
 			if reaction.consume_status:
 				_remove_status(row, reaction.status_id)
@@ -1707,7 +1812,7 @@ func _tell_reacted(by: int, node: Node2D, reaction_id: StringName) -> void:
 ## toward the centre when the row has one.
 func _burst(by: int, row: int, centre: Vector2, reaction: ReactionRow) -> void:
 	if projectiles == null:
-		_hit(by, row, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false)
+		_hit(by, row, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 		return
 	var near: Array[Node2D] = _take_scratch()
 	var count: int = projectiles.targets_in(centre, reaction.radius, ProjectileManagerScript.ACTOR_LAYERS, near)
@@ -1719,7 +1824,7 @@ func _burst(by: int, row: int, centre: Vector2, reaction: ReactionRow) -> void:
 		if other == ActorsScript.NONE:
 			continue
 		var toward: Vector2 = (centre - _position_of(other_node)).normalized() if reaction.pull > 0.0 else Vector2.ZERO
-		_hit(by, other, reaction.damage, toward, reaction.pull, KIND_REACTION, null, false)
+		_hit(by, other, reaction.damage, toward, reaction.pull, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 	_give_scratch()
 
 
@@ -1777,14 +1882,14 @@ func _conduct(by: int, row: int, centre: Vector2, reaction: ReactionRow, spell_t
 				# A listener may have changed the registrations.
 				other = _row_of_node(other_node)
 			if other != ActorsScript.NONE:
-				var landed: bool = _hit(by, other, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false)
+				var landed: bool = _hit(by, other, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 				# The body the Current ran to and hurt is struck as the hit of the spell that set it
 				# off (the owner, 2026-11-25: its Siphon pays for it, whatever the carrier).
 				if landed and spell_tag != 0 and events != null and is_instance_valid(other_node):
 					events.reaction_struck.emit(by, reaction.reaction_id, other_node, spell_tag)
 		_give_scratch()
 	if _same(row, node):
-		_hit(by, row, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false)
+		_hit(by, row, reaction.damage, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 
 
 ## SPREAD: the status, as it is now, goes on every other actor in the circle.
@@ -2030,7 +2135,7 @@ func _send_burns() -> void:
 	while sent < _due_node.size():
 		var row: int = _row_of_node(_due_node[sent])
 		if row != ActorsScript.NONE:
-			_hit(_due_by[sent], row, _due_amount[sent], Vector2.ZERO, 0.0, KIND_STATUS, null, true)
+			_hit(_due_by[sent], row, _due_amount[sent], Vector2.ZERO, 0.0, KIND_STATUS, null, true, TEAM_UNREAD, BURN_WARDS)
 		sent += 1
 	_due_node.clear()
 	_due_by.clear()
@@ -2248,6 +2353,9 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 	# A body registered while it is in the air (its hurt shape back on mid-jump) is out of reach still.
 	_air[row] = 1 if body == BODY_ACTOR and (node as Actor).is_airborne() else 0
 	_add_target(row)
+	if body == BODY_ACTOR and events != null:
+		# Its wards (RL7b), from its Inventory, which may have told them before the body was here.
+		events.relics_asked.emit(row)
 	return row
 
 
@@ -2262,6 +2370,10 @@ func rebuild_derived() -> void:
 		if node != null and is_instance_valid(node):
 			_node_id[row] = node.get_instance_id()
 			_row_by_node[_node_id[row]] = row
+	# The wards (DERIVED, RL7b) asked again of every body's Inventory, from its bag as restored.
+	_wards.fill(0)
+	if events != null:
+		events.relics_asked.emit(-1)
 	hand_view()
 
 
@@ -2306,6 +2418,7 @@ func _free_row(row: int) -> void:
 	_body[row] = BODY_NONE
 	_owned[row] = 0
 	_air[row] = 0
+	_wards[row] = 0
 	_nodes[row] = null
 	_node_id[row] = 0
 	_clear_state(row)

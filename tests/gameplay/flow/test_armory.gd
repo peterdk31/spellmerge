@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## stand (the command `starter_pick_requested`) picks its build, which changes the party source; the
 ## run from the stone takes each seat's build as its staffs and cards (a seat with no pick the default),
 ## never the rack's staffs or the hub's bag; a restart after a death keeps each pick and a new run
-## starts under 3 seconds; a run played from a recording carries each build.
+## starts in about 3 seconds (the departure's rise over it); a run played from a recording carries each build.
 ## Uses the real autoloads; time moves through Flow.step(), commands as a tick's start applies them.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
@@ -114,7 +114,7 @@ func _run_from_stone() -> void:
 			Actor.set_local_place_of(wizard, centre + Vector2(-24.0 + 16.0 * seat, 8.0))
 	_tick()
 	events.call("apply_command", &"run_requested", [0])
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 
 
@@ -255,7 +255,10 @@ func test_a_seat_leaving_the_hub_takes_its_pick_with_it() -> void:
 	check(picked.has([1, &""]), "and told")
 
 
-func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_under_3_s() -> void:
+## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,
+## 2026-12-03): at most 3 s and the rise.
+func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_in_about_3_s() -> void:
+	var limit: float = 3.0 + float(Departure.RISE_TICKS) * DT
 	_start([0, 1])
 	_tick()
 	_to_stand(0, &"stormcaller")
@@ -272,7 +275,7 @@ func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_under_3_s
 	var seconds: float = 0.0
 	var world: Node = flow.world
 	var back: bool = false
-	while seconds < 3.0 and not (flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world and back):
+	while seconds < limit and not (flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world and back):
 		_tick()
 		frames.call(&"begin_step", DT)
 		seconds += DT
@@ -288,7 +291,7 @@ func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_under_3_s
 			events.call("apply_command", &"run_requested", [0])
 	check(back, "the party went back to the hub")
 	check(flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world, "a new run started")
-	check(seconds < 3.0, "under 3 seconds from the death to the new run (%.2f s)" % seconds)
+	check(seconds < limit, "about 3 seconds from the death to the new run, the rise over it (%.2f s, at most %.2f)" % [seconds, limit])
 	_holds_build(0, builds[2], "in the new run")
 	_holds_build(1, builds[3], "in the new run")
 

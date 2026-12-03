@@ -921,6 +921,12 @@ func component_description(id: StringName) -> String:
 	return _job_views.component_description(id)
 
 
+## What card `id` at `level` does more, in words (run loop RL6c, its level rules: `CardLevels.line`):
+## "Level 3: jumps +2"; empty at the first level or for an unknown id.
+func component_level_line(id: StringName, level: int) -> String:
+	return _job_views.component_level_line(id, level)
+
+
 func component_kind(id: StringName) -> StringName:
 	return _job_views.component_kind(id)
 
@@ -1863,6 +1869,11 @@ func next_cast_reach(actor: int, staff: int, mana: float = INF) -> float:
 ## with no build.
 func next_cast_sense(actor: int, staff: int, mana: float = INF) -> CastSense:
 	return _job_casts.next_cast_sense(actor, staff, mana)
+
+
+## The ward elements of caster `actor`'s casts that can strike it (run loop RL7b: `ward_lean`).
+func caster_wards(actor: int) -> int:
+	return _job_casts.caster_wards(actor)
 
 
 ## The hit radius of the next cast's first carrier (0 for none), for the width of a telegraph.

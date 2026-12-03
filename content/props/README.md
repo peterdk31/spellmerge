@@ -5,7 +5,7 @@
 Things in the world that stand, block, take hits, react by casting spell cards and give off motes ([docs/milestones/props.md](../../docs/milestones/props.md)). A prop is an **actor with no controller**: health, hurt shape, statuses, possession and casting are the actor kit's. If it acts on its own it is an enemy; if it only stands and reacts, it is a prop.
 
 - **Placing one in a room:** add a `PropStandIn` (tools/prop_stand_in.gd, a `RoomPlacement`) to the room's scene and pick the prop in the Inspector.
-- **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `armory_stand`, read by Flow's `Armory`, run loop RL8: the hub's stands, a starter build on each, left to right) and its `area_size` / `area_offset`.
+- **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `guide`, `PropBase.ROLE_GUIDE`, the hub's Runekeeper; `armory_stand`, read by Flow's `Armory`, run loop RL8: the hub's stands, a starter build on each, left to right; a `run_start` prop has `lit` and `unlit` states and may start `asleep`, asked only for `lit`: `HubRules.ASLEEP`) and its `area_size` / `area_offset`.
 - **The hub's prop yard** (`RoomZone` `prop_yard`) stands every prop with no `role`, by id; a new prop appears there with no other edit.
 
 ## Contract
@@ -18,8 +18,11 @@ Things in the world that stand, block, take hits, react by casting spell cards a
   - **The first layer is the body** (the scene's `Sprite`, flashed by hits): never `HIDDEN` nor `OVER_BODIES`. A mote mask is a still layer of its own, never the body's nor a multi-frame one.
   - a light (`light_reach` above 0, `light_*`).
   - `cue`: played as the state is entered (not the start state).
+  - `passages` (hub awakening HA3): looks played on the way in from another state, each row's `state_id` the state it comes from: its frames once (at least one layer that plays once and holds its last frame, the end waited for) and its cue, then the look as entered. A state entered while a passage plays shows when it ends. The rune circle wakes on the way from `asleep` and sinks its column on the way from `lit`.
+  - `flare` (hub awakening HA3): a strip played once over the look each time a hit lands on the prop in that state, from its first frame again on each hit, its last frame clear; a look only, no state changes, and Feel's hit flash and squash leave the body alone. The rune circle's always answers.
+  - A layer the look before showed too, at the same place in its list with the same picture, **runs on** from the frame it was on (its fps may differ): a turning ring keeps turning across a change.
 - **Changes of state play their frames** (docs/STYLE.md, "Smooth").
-- **Art at 2x detail, from parts:** a prop's looks are drawn by `tools/prop_art.py` (on `tools/sprite_rules.py`: each prop its own shapes and light rules) as `<name>@2x.svg` (a strip: `<name>@2x.png`), 64 art pixels a 32-unit cell, drawn at half size (`ArtDetail`; `PropLayer.frame_size` is in world units, `frame_px` in the picture's pixels). Change a prop's art in its rules and run the tool; `tools/test_prop_art.py` fails when a file differs. A mote mask (`<name>_motes.svg`) stays at 1x, a lit pixel a world pixel, written by the same tool from the prop's glowing points. The hub's stone and altar are drawn the same way by `tools/room_art.py` with the room's set pieces; the stone's lit runes give off their glimmers from a hidden 1x mask (`stone_lit_motes.svg`), the same carving drawn at 1x.
+- **Art at 2x detail, from parts:** a prop's looks are drawn by `tools/prop_art.py` (on `tools/sprite_rules.py`: each prop its own shapes and light rules) as `<name>@2x.svg` (a strip: `<name>@2x.png`), 64 art pixels a 32-unit cell, drawn at half size (`ArtDetail`; `PropLayer.frame_size` is in world units, `frame_px` in the picture's pixels). Change a prop's art in its rules and run the tool; `tools/test_prop_art.py` fails when a file differs. A mote mask (`<name>_motes.svg`) stays at 1x, a lit pixel a world pixel, written by the same tool from the prop's glowing points. The hub's altar is drawn the same way by `tools/room_art.py` with the room's set pieces. The great rune circle (`rune_circle`) is drawn ring by ring by `tools/rune_circle_art.py`, written by `tools/prop_art.py` with the rest; its lit runes, disc and column are light (`prop_art.LIGHTS`: flat colours over its carving, no outline of their own).
 - **`PropStates`:** `list` of `PropState`, the first the start state. **`PropState`:** `state_id`, `triggers` (in order), `blocks`, `hittable`, `gone` (entering it frees the prop).
 - **`PropTrigger`:** `when` and its numbers, then `cast` (staff 1–4; 0 none) and `then` (a state id; empty stays).
 
@@ -58,7 +61,23 @@ fusing   entered              → cast 1
 broken   blocks off, hittable off (rubble)
 ```
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `hub_stone`, `hub_altar`.
+## The Runekeeper, written out
+
+The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of any element and by anyone, sends a pulse; its `pulse_N` states are the cooldown, so a hit while it pulses matches no row and counts for nothing (one multicast or three players at once make one pulse). Its staffs are rings of **power 0** (`stats.power`): they only touch what they strike (gameplay/combat/README.md), so a prop hears its element and a wizard feels nothing; their reach is its `spell_scale` (2) and their cards' numbers (Faster, Bigger, Slow). It resists chill fully, so frost never slows its timers.
+
+```
+staffs   1: pulse (~100 units, 0.4 s)        2: faster x3 · bigger · pulse (~275, 0.4 s)
+         3: void · slow · faster x5 · bigger · pulse (~560, 1.2 s)    4: the same, fire
+smoulder   element_hit (plain and each element)  → then pulse_1
+pulse_1    entered → cast 1;  timer 0.7 → then stirred
+stirred    element_hit (any)                     → then pulse_2
+pulse_2    entered → cast 2;  timer 1.0 → then roused
+roused     element_hit (any)                     → then pulse_3
+pulse_3    entered → cast 3;  entered → cast 4;  timer 1.4 → then awake
+awake      (no rows: awake until the next landing)
+```
+
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (cooldown states, rings of power 0).
 
 ## Allowed files
 

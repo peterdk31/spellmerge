@@ -229,8 +229,11 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## (`SpellRuntime.staff_view`).
 func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
 	var shaping: Array[RelicBase] = []
+	var held: Array[RelicBase] = []
 	var relic_icons: Dictionary = {}
 	for relic: RelicBase in relics:
+		if relic != null:
+			held.append(relic)
 		if relic != null and relic.shapes_spells():
 			shaping.append(relic)
 			relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
@@ -243,10 +246,12 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 			"ends_cycle": cast.ends_cycle, "wrapped": cast.wrapped,
 			"targets": cast.targets.duplicate(), "wasted": cast.wasted.duplicate(),
 			"tree": rt.cast_tree(cast),
+			# The ward elements of its hits that can strike its caster (run loop RL7b, the builder's signs).
+			"caster_wards": cast.sense.caster_wards if cast.sense != null else 0,
 		})
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": shaping, "relic_icons": relic_icons}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": RelicBase.ward_bits(held)}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -362,7 +367,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 		var words: Dictionary = {
 			ModifierBase.Behaviour.HOMING: "Homes in", ModifierBase.Behaviour.CHAIN: "Chains %s",
 			ModifierBase.Behaviour.SHIELD: "Blocks %s", ModifierBase.Behaviour.BOUNCE: "Bounces %s",
-			ModifierBase.Behaviour.BARRIER: "Barrier %s",
+			ModifierBase.Behaviour.BARRIER: "Barrier %s", ModifierBase.Behaviour.ECHO: "Echo after %ss",
 		}
 		if words.has(modifier.behaviour):
 			var word: String = words[modifier.behaviour]
@@ -422,6 +427,13 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 func component_description(id: StringName) -> String:
 	var component: SpellComponent = _component(id)
 	return component.description if component != null else ""
+
+
+## What card `id` at `level` does more, in words, for the builder (run loop RL6c, `CardLevels.line`:
+## its own level rules, else its kind's): "Level 3: jumps +2"; empty at the first level or for an
+## unknown id.
+func component_level_line(id: StringName, level: int) -> String:
+	return CardLevels.line(_component(id), level)
 
 
 func component_kind(id: StringName) -> StringName:

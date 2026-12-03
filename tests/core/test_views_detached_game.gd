@@ -12,9 +12,9 @@ extends "res://tests/support/thread_guard_games.gd"
 ##   start every detached view is compared with the simulation as it is then. On one thread nothing
 ##   of the simulation changes between the close and the frame, so a line is a view handed over too
 ##   early or a member its copy misses: each is held in KNOWN by name (none today), and a new one
-##   fails the test with its first frame and values. The one difference allowed is a body freed
-##   after the close (FREED_AFTER_CLOSE, listed for the step that makes a dying body leave play at
-##   the close), in a frame where an open id of the detached table has its node freed.
+##   fails the test with its first frame and values. No frame finds an open id of the detached
+##   table whose node is freed or queued for deletion: a body that dies is gone at its tick's close,
+##   before the close's last hand-over (core/sim/tree_later.gd, `run`).
 ## - **The picture is not compared here:** headless, two attached runs of one recording already draw
 ##   their flashes, motes and looks differently (Feel and the looks read real time and dice of the
 ##   frame's own), even with Feel's frame fixed at a sixtieth and the dice seeded; the views'
@@ -34,21 +34,6 @@ const ViewsNow := preload("res://tests/support/views_now.gd")
 ## The differences of a detached view from the simulation at a frame's start allowed, "view: member"
 ## to why (none: every view answers as the simulation but in the frames below).
 const KNOWN: Dictionary[String, String] = {}
-## **A body freed after the close** (perf plan T4-11h, listed): `TreeLater.run` frees a body the
-## steps freed with `queue_free`, and the engine frees it at its flush after the physics step, after
-## the close's hand-overs: its `_exit_tree` closes its id and lets go of its rows in the spell
-## runtime and the shots (its anchor) then. Attached, the next frame sees it gone; detached, the
-## views hold it one drawn frame more (its node answers null), until the next close. A later step
-## makes a dying body leave play at the close (as `leave_play` does), which ends it. In a frame where
-## the detached actor table holds an open id whose node is queued for deletion or freed
-## (`ViewsNow.freed_after_close`) these members (the ones the four-bot recording shows) may differ
-## and are counted under FREED; anything else fails.
-const FREED: String = "freed after the close: "
-const FREED_AFTER_CLOSE: Array[String] = ["ActorsView: _open", "ActorsView: _team", "ActorsView: _ramp", "ActorsView: _node", "ActorsView: _birth",
-		"ActorsView: places", "ActorsView: radii", "ActorsView: body_flags", "ActorsView: _high", "ActorsView: _count", "ShotView: _anchors",
-		"SpellsView: _cooldown", "SpellsView: _wind_due", "SpellsView: _installed", "SpellsView: _aim_origin", "SpellsView: _aim_dir",
-		"SpellsView: _aim_seen", "SpellsView: _profiles", "SpellsView.poses: _pose_start", "SpellsView.poses: aims"]
-
 ## What the frames of a game under way saw: by "view: member", [frames it differed in, first frame,
 ## first line].
 var _now: Dictionary[String, Array] = {}
@@ -58,7 +43,8 @@ var _frame: int = 0
 var _watching: bool = false
 var _detached_game: bool = false
 var _told: Array[String] = []
-## The frames each freed body was held in by a detached view (FREED_AFTER_CLOSE), by its node's id.
+## The frames each freed body was held in by a detached view, by its node's id (none: T4-11h found
+## a body the engine freed after the close held one frame; a body that dies is now gone at the close).
 var _freed_frames: Dictionary[int, int] = {}
 ## The switch as the run had it (`--detached` runs the whole suite detached): put back after each
 ## test, so the files after this one stay detached; the attached runs here are attached either way.
@@ -108,14 +94,10 @@ func _on_frame() -> void:
 		if not _attached.has(view):
 			_attached[view] = _frame
 	var lines: PackedStringArray = ViewsNow.differences(root)
-	var freed_nodes: PackedInt64Array = ViewsNow.freed_after_close(root) if not lines.is_empty() else PackedInt64Array()
-	var freed: bool = not freed_nodes.is_empty()
-	for node_id in freed_nodes:
+	for node_id in ViewsNow.freed_after_close(root):
 		_freed_frames[node_id] = _freed_frames.get(node_id, 0) + 1
 	for line in lines:
 		var key: String = line.get_slice(": ", 0) + ": " + line.get_slice(": ", 1)
-		if freed and FREED_AFTER_CLOSE.has(key):
-			key = FREED + key
 		if not _now.has(key):
 			_now[key] = [0, _frame, line]
 		_now[key][0] = int(_now[key][0]) + 1
@@ -125,17 +107,14 @@ func _on_frame() -> void:
 func _hold_views(game: String) -> void:
 	check(_frame > 100, "%s: its frames were looked at (%d)" % [game, _frame])
 	check(_attached.is_empty(), "%s: every view stayed detached (found attached, by frame: %s)" % [game, _attached])
-	# A body freed after the close is gone from the views at the next close: one drawn frame, two
-	# where a frame ran no tick.
-	for node_id: int in _freed_frames:
-		check(_freed_frames[node_id] <= 2, "%s: a freed body is held by the detached views for %d frames (at most 2)" % [game, _freed_frames[node_id]])
-	if not _freed_frames.is_empty():
-		print("VIEWS NOW: %s: %d bodies freed after the close, held by the views for %s frames" % [game, _freed_frames.size(), _freed_frames.values()])
+	# A body that dies is gone at its tick's close, before the close's last hand-over: no frame finds
+	# its id open in a detached view.
+	check(_freed_frames.is_empty(), "%s: no detached view holds a freed body at a frame's start (frames held, by node id: %s)" % [game, _freed_frames])
 	var keys: Array = _now.keys()
 	keys.sort()
 	for key: String in keys:
 		print("VIEWS NOW: %s: %s in %d of %d frames, first at frame %d: %s" % [game, key, _now[key][0], _frame, _now[key][1], _now[key][2]])
-		check(KNOWN.has(key) or key.begins_with(FREED), "%s: a detached view differs from the simulation at a frame's start: %s (in %d of %d frames, first at frame %d: %s)" % [game, key, _now[key][0], _frame, _now[key][1], _now[key][2]])
+		check(KNOWN.has(key), "%s: a detached view differs from the simulation at a frame's start: %s (in %d of %d frames, first at frame %d: %s)" % [game, key, _now[key][0], _frame, _now[key][1], _now[key][2]])
 	for key: String in KNOWN:
 		if not _now.has(key):
 			print("VIEWS NOW: %s: %s no longer differs (KNOWN may lose it if no game shows it)" % [game, key])

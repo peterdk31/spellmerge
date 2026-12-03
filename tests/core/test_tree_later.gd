@@ -1,7 +1,12 @@
 extends "res://tests/support/suite.gd"
 ## TreeLater (core/sim/tree_later.gd, perf plan change 4): a node the simulation frees during the
-## tick's steps is freed after them, once, in order; outside the steps at once. And a body Combat
-## frees as it dies in a step (a plain body, no kit) waits for the steps' end.
+## tick's steps is freed after them, once, in order; outside the steps at once. A node freed in the
+## steps stays in play to their end and is gone at the tick's close (its exit run in its place in
+## the order, then deleted), never left for the engine's deletion at the physics step's end, which
+## may come after more ticks (tests/core/test_dead_body_leaves.gd); a free its exit asks is made in
+## the same close, a node added under it then goes with it, and an `on_main`'s work leaves the frees
+## for the close. And a body Combat frees as it dies in a step (a plain body, no kit) waits for the
+## steps' end.
 
 
 const CombatScript := preload("res://gameplay/combat/combat.gd")
@@ -38,7 +43,7 @@ func test_a_node_freed_in_the_steps_waits_for_their_end() -> void:
 	gone.free()
 	TreeLater.run()
 	check(not TreeLater.holding, "the steps' end lets changes go at once again")
-	check(first.is_queued_for_deletion() and second.is_queued_for_deletion(), "freed at the steps' end")
+	check(not is_instance_valid(first) and not is_instance_valid(second), "freed at the steps' end, not left for the engine")
 	check_equal(TreeLater.waiting(), 0, "nothing left waiting")
 
 
@@ -56,8 +61,75 @@ func test_combat_frees_a_plain_body_it_kills_in_the_steps_after_them() -> void:
 	check(not body.is_queued_for_deletion(), "not freed in the steps")
 	check_equal(TreeLater.waiting(), 1, "handed to TreeLater")
 	TreeLater.run()
-	check(body.is_queued_for_deletion(), "freed after the steps")
+	check(not is_instance_valid(body), "freed after the steps")
 	combat.free()
+
+
+## A node that tells as it leaves the tree, and frees `then` through TreeLater as it does (a body's
+## exit ending its possessions frees a puppet elsewhere).
+class Leaving:
+	extends Node
+	var left: Array[String] = []
+	var then: Node = null
+
+	func _exit_tree() -> void:
+		left.append("%s %s" % [name, "in the tree" if is_inside_tree() else "out"])
+		if then != null:
+			TreeLater.free_node(then)
+
+
+func test_a_node_freed_in_the_steps_leaves_the_tree_in_order_at_their_end() -> void:
+	var dying := Leaving.new()
+	dying.name = "Dying"
+	var puppet := Leaving.new()
+	puppet.name = "Puppet"
+	puppet.left = dying.left
+	dying.then = puppet
+	var parent := own(Node.new()) as Node
+	var added := Node.new()
+	root.add_child(dying)
+	root.add_child(puppet)
+	root.add_child(parent)
+	var left: Array[String] = dying.left
+	TreeLater.holding = true
+	TreeLater.free_node(dying)
+	TreeLater.add(parent, added)
+	check(dying.is_inside_tree() and TreeLater.in_play(dying), "in play to the steps' end")
+	check(left.is_empty(), "nothing left the tree in the steps")
+	TreeLater.run()
+	check_equal(left, ["Dying in the tree", "Puppet in the tree"] as Array[String], "it left the tree at their end, and the node its exit freed in the same close")
+	check(not is_instance_valid(dying) and not is_instance_valid(puppet), "both gone at the close, not at the engine's deletion")
+	check(added.get_parent() == parent, "the other changes made in their order")
+	check_equal(TreeLater.waiting(), 0, "nothing left waiting")
+
+
+func test_a_node_added_under_one_freed_in_the_same_steps_goes_with_it() -> void:
+	var dying := Node.new()
+	var child := Node.new()
+	root.add_child(dying)
+	TreeLater.holding = true
+	TreeLater.free_node(dying)
+	TreeLater.add(dying, child)
+	TreeLater.run()
+	check(not is_instance_valid(dying) and not is_instance_valid(child), "the node added under it goes with it, as with a queued parent")
+
+
+func test_work_on_the_main_thread_leaves_the_steps_frees_for_the_close() -> void:
+	var dying := Node.new()
+	var removed := Node.new()
+	root.add_child(dying)
+	root.add_child(removed)
+	TreeLater.holding = true
+	TreeLater.free_node(dying)
+	TreeLater.remove(removed)
+	var seen: Array = []
+	TreeLater.on_main(func() -> void:
+		seen.append_array([dying.is_inside_tree(), removed.is_inside_tree()]))
+	check_equal(seen, [true, false], "the work meets the removal made, the body that died this tick still there")
+	check(TreeLater.held() and TreeLater.waiting() == 1, "the free waits for the close")
+	TreeLater.run()
+	check(not is_instance_valid(dying), "gone at the close")
+	removed.free()
 
 
 func test_adds_and_removes_in_the_steps_keep_their_order_and_play() -> void:

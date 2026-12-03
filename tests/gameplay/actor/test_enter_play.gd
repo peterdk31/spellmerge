@@ -135,6 +135,40 @@ func test_a_body_whose_parent_is_gone_leaves_the_play_it_entered() -> void:
 	check_equal(_world.combat.actor_count(), count, "nothing left registered")
 
 
+## A body that dies in the steps (`Actor.die`) stays in play to their end, as before, and leaves at
+## the tick's close (TreeLater's run): its id closed and out of Combat, its node gone, before the
+## next tick, however many ticks the physics step runs (tests/core/test_dead_body_leaves.gd). Killed
+## twice in the tick, it dies once and leaves once.
+func test_a_body_that_dies_in_the_steps_leaves_play_at_their_close() -> void:
+	var body: Actor = _made()
+	_room.add_child(body)
+	var died: Array[int] = []
+	body.died.connect(func(killer: int) -> void: died.append(killer))
+	var count: int = _world.combat.actor_count()
+	var open: int = _world.table.open_count()
+	var id: int = body.id
+	TreeLater.holding = true
+	body.die(3)
+	body.die(4)
+	check_equal(died, [3] as Array[int], "it dies once")
+	check(body.is_dying() and body.id == id and TreeLater.in_play(body), "in play to the steps' end, its id open")
+	check(_world.combat.is_registered(body) and _world.table.is_open(id), "still in the tables in its tick")
+	check_equal(TreeLater.waiting(), 1, "its leaving asked once")
+	TreeLater.run()
+	check(not is_instance_valid(body), "gone at the close, not left for the engine's deletion")
+	check(not _world.table.is_open(id), "its id closed")
+	check_equal(_world.table.open_count(), open - 1, "once")
+	check_equal(_world.combat.actor_count(), count - 1, "out of Combat")
+
+
+## Outside the steps (a test, a run's start) a body that dies is freed by the engine as before.
+func test_a_body_that_dies_outside_the_steps_is_the_engines_to_free() -> void:
+	var body: Actor = _made()
+	_room.add_child(body)
+	body.die(-1)
+	check(body.is_queued_for_deletion() and body.is_inside_tree(), "queued, still in the tree until the frame's end")
+
+
 ## A controller that counts what it hears of its body's play.
 class Listener:
 	extends ActorController

@@ -1563,7 +1563,10 @@ func is_downed() -> bool:
 
 
 ## The actor is dead: the possession holding it ends, a home controller that is away possessing
-## goes on without it, and it sends `died` and frees itself (once).
+## goes on without it, and it sends `died` and frees itself (once). In the tick's steps it stays in
+## play to their end (its id open, in every table, `is_dying`) and is gone at the tick's close
+## (`TreeLater.free_node`: its node leaves the tree there, its id closing in its `_exit_tree`), never
+## at the engine's deletion, which a physics step of several ticks puts after the next one.
 func die(killer: int) -> void:
 	if _dying:
 		return
@@ -1581,7 +1584,8 @@ func die(killer: int) -> void:
 		TreeLater.remove(away)
 		TreeLater.add(onward, away)
 	_signals.died.emit(killer)
-	# Freed at the frame's end either way; asked of TreeLater, so the tick's steps change no node.
+	# Out of play and freed at the tick's close in the steps (outside them, at the frame's end):
+	# asked of TreeLater, so the tick's steps change no node.
 	TreeLater.free_node(self)
 
 

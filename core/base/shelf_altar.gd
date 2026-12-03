@@ -9,8 +9,8 @@ extends Resource
 ##
 ## - `kinds`: the item kinds (rows of `ItemKinds.RULES`) of the table's lines it sells; empty: any.
 ## - `card_kinds`: for a card line, the card kinds (`SpellComponent.kind`) it sells; empty: any.
-## - `random_element`: its element is rolled as the shop opens (an element card, `RewardType.ELEMENT`),
-##   its first spot that element's card and the rest other elements' (`RewardRoll`'s widening).
+## - `random_element`: its element is rolled as the shop opens (an element card), its first spot that
+##   element's card and the rest other elements'.
 ## - `spots`: how many of the shop's spots it takes, in order (a shop with fewer spots than its altars
 ##   ask leaves the last altars out).
 ## - `first_kind`: the item kind its first spot is rolled among first (the staff and sigil altar's

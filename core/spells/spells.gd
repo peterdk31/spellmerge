@@ -1871,6 +1871,11 @@ func next_cast_sense(actor: int, staff: int, mana: float = INF) -> CastSense:
 	return _job_casts.next_cast_sense(actor, staff, mana)
 
 
+## The ward elements of caster `actor`'s casts that can strike it (run loop RL7b: `ward_lean`).
+func caster_wards(actor: int) -> int:
+	return _job_casts.caster_wards(actor)
+
+
 ## The hit radius of the next cast's first carrier (0 for none), for the width of a telegraph.
 func next_cast_radius(actor: int, staff: int, mana: float = INF) -> float:
 	return _job_casts.next_cast_radius(actor, staff, mana)

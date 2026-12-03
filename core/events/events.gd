@@ -628,12 +628,10 @@ signal room_cleared(room_id: StringName, room: int)
 ## Sender: flow (connected biomes CB11). The biome's room `room` was cleared and its kind rewards a
 ## clear: each player rolls a reward from the table `table` (`RoomKind.rewards`, content/rewards),
 ## however its foes left it (the owner, 2026-11-19: a possessed foe killed elsewhere too). Sent right
-## after `room_cleared`, once a room. `type`: the room's reward type (`RewardType.to_row`: item kind,
-## card kind, element; empty names for any), a reward room's decided as its biome was made (the
-## owner's ask of 2026-11-19), every other room's any. `spots`: where each seat's reward item lies
-## (by seat, world pixels, on clear ground apart from the room's things; the owner's ask of
-## 2026-11-19: a reward is an item in the room, opened with A at it). Heard by rewards.
-signal room_rewards_due(room: int, table: StringName, type: PackedStringArray, spots: PackedVector2Array)
+## after `room_cleared`, once a room. `spots`: where each seat's reward item lies (by seat, world
+## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
+## an item in the room, opened with A at it). Heard by rewards.
+signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
 ## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`) was entered for the first time: `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
@@ -989,3 +987,18 @@ func _on_command(...args: Array) -> void:
 		command_sink.call(command, args)
 	else:
 		apply_command(command, args)
+
+
+# --- The wards (run loop RL7b; sender: actor) -------------------------------
+
+## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
+## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
+## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED). (The HUD's
+## ward icons read the seat's relics bag, `bag_changed`, as the rest of its panel does.)
+signal relics_changed(actor: int, wards: int)
+## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
+## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.
+signal relics_asked(actor: int)
+## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
+## colour, in place of a number.
+const NUMBER_WARDED: StringName = &"warded"

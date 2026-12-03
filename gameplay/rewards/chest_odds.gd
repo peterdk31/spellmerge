@@ -22,8 +22,18 @@ var tier_weights: PackedFloat64Array = PackedFloat64Array()
 var tiers: PackedInt32Array = PackedInt32Array()
 ## Each card's weight (`LootLean.weigh`), by the same index; empty: even.
 var lean: PackedFloat64Array = PackedFloat64Array()
+## How many times its line's weight each relic weighs (`LootLean.ward_lean`, run loop RL7b), by relic id;
+## a relic not in it weighs as its line says.
+var relic_lean: Dictionary[StringName, float] = {}
 ## The purpose the tier is rolled under (`TIER_PURPOSE` or `REROLL_TIER_PURPOSE`).
 var tier_purpose: StringName = TIER_PURPOSE
+
+
+## What the line `entry` weighs in this roll: its own weight, a relic's times its `relic_lean`.
+func weight_of(entry: RewardEntry) -> float:
+	if entry.kind == ItemKinds.RELIC:
+		return entry.weight * float(relic_lean.get(entry.id, 1.0))
+	return entry.weight
 
 
 ## The card (its index) picked among `allowed` (indices the line allows; none: -1): the tier `tier_roll`

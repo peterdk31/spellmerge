@@ -14,7 +14,10 @@ extends Control
 ## - **a relic's grafted cards** (run loop RL7a, `CardGraft`): after a row's own tiles, a tile of each
 ##   card its holder's relics grafted on that carrier (the row's `grafts`), framed in the relic's gold
 ##   with the relic's small icon in its corner (`relic_icons`). It is no slot: the marker never stops on
-##   it. A graft first shown (a relic just taken) opens in GRAFT_STAGES stepped frames, its tile rising
+##   it. A cast whose hits can strike its own caster (`caster_wards`, run loop RL7b) shows each such
+##   element's warning sign on its first row before its numbers, struck through while a ward the
+##   wizard holds covers it (the plan's `wards`), rising from its foot in GRAFT_STAGES as a graft does.
+##   A graft first shown (a relic just taken) opens in GRAFT_STAGES stepped frames, its tile rising
 ##   from its foot by whole pixels (the smooth rule, docs/STYLE.md), on a clock of its own that a plan
 ##   told again or a preview never restarts.
 ##
@@ -26,6 +29,7 @@ extends Control
 ## shown staff's view and the marked slot, and asks `slot_at` for P1's clicks. Its rows are
 ## rebuilt only when the staff changes, so drawing allocates nothing new per frame.
 
+const WardMarks := preload("res://hud/widgets/ward_marks.gd")
 const NO_CARD: StringName = &""
 const NONE: int = -1
 
@@ -107,6 +111,7 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 	_rows.clear()
 	_cards.assign(plan.get("cards", []))
 	_relic_icons = plan.get("relic_icons", {})
+	var wards: int = int(plan.get("wards", 0))
 	var casts: Variant = plan.get("casts", [])
 	if casts is Array:
 		for c in (casts as Array).size():
@@ -116,6 +121,18 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 			var tree: Variant = (cast as Dictionary).get("tree", [])
 			if not tree is Array:
 				continue
+			# Its warning signs (run loop RL7b): an element its hits can strike its caster with, struck
+			# through while a ward covers it; each opens in stages as a graft does, struck or not anew.
+			var signs: Array[Dictionary] = []
+			var caster_wards: int = int((cast as Dictionary).get("caster_wards", 0))
+			for e in RelicBase.WARD_ELEMENTS.size():
+				if (caster_wards & (1 << e)) == 0:
+					continue
+				var struck: bool = (wards & (1 << e)) != 0
+				var sign_key: String = "sign|%d|%d|%s" % [c, e, struck]
+				if not _opened_at.has(sign_key):
+					_opened_at[sign_key] = _graft_clock
+				signs.append({"element": RelicBase.WARD_ELEMENTS[e], "struck": struck, "key": sign_key})
 			for at in (tree as Array).size():
 				var row: Dictionary = (tree as Array)[at]
 				var grafts: Array[Dictionary] = []
@@ -130,7 +147,7 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 					"cast": c, "first": at == 0, "depth": int(row.get("depth", 0)), "trigger": int(row.get("trigger", NONE)),
 					"slots": PackedInt32Array(row.get("slots", PackedInt32Array())), "name": str(row.get("name", "")),
 					"mana": roundi(float(row.get("mana", 0.0)) / maxf(max_mana, 1.0) * 100.0), "damage": float(row.get("damage", 0.0)),
-					"grafts": grafts,
+					"grafts": grafts, "signs": signs if at == 0 else ([] as Array[Dictionary]),
 				})
 	_lay_out()
 	_scroll = clampf(_scroll, 0.0, max_scroll())
@@ -207,6 +224,8 @@ func graft_stage() -> int:
 	for row in _rows:
 		for graft: Dictionary in row["grafts"]:
 			lowest = mini(lowest, stage_of(String(graft["key"])))
+		for ward_sign: Dictionary in row["signs"]:
+			lowest = mini(lowest, stage_of(String(ward_sign["key"])))
 	return lowest
 
 
@@ -383,6 +402,7 @@ func _draw() -> void:
 			numbers = "%d%% %sdmg" % [int(row["mana"]), _short(float(row["damage"]))]
 			right -= _text_width(numbers) + 3.0
 			_text(numbers, Vector2(width - 1.0 - _text_width(numbers), top + 5.0), WARN if int(row["mana"]) > 100 else MUTED)
+			right = _draw_signs(row["signs"], right, top)
 		var end_x: float = _row_x[at]
 		var grafts: Array = row["grafts"]
 		var cut: bool = false
@@ -457,6 +477,28 @@ func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 		draw_texture_rect_region(relic_icon, inside, Rect2(0.0, size.y * (1.0 - share), size.x, size.y * share))
 	else:
 		draw_rect(inside, GRAFT_FRAME)
+
+
+## The warning signs of a cast's first row (`signs`), right to left from `right`, rising from their
+## foot by their stage; returns the room left of them.
+func _draw_signs(signs: Array, right: float, top: float) -> float:
+	for at in range(signs.size() - 1, -1, -1):
+		var ward_sign: Dictionary = signs[at]
+		right -= float(WardMarks.WARNING_SIZE.x) + 2.0
+		var stage: int = stage_of(String(ward_sign["key"]))
+		var hidden: int = roundi(float(WardMarks.WARNING_SIZE.y) * float(GRAFT_STAGES - stage) / float(GRAFT_STAGES))
+		var y: float = top + roundf((ROW_HEIGHT - float(WardMarks.WARNING_SIZE.y)) * 0.5)
+		WardMarks.draw_warning(self, StringName(ward_sign["element"]), Vector2(right + 1.0, y), bool(ward_sign["struck"]), hidden)
+	return right
+
+
+## The warning signs shown, as [element, struck] by cast's first row in order (for tests).
+func signs_shown() -> Array:
+	var out: Array = []
+	for row in _rows:
+		for ward_sign: Dictionary in row["signs"]:
+			out.append([ward_sign["element"], ward_sign["struck"]])
+	return out
 
 
 ## The key a graft is known by across plans (`_opened_at`): its card and its relic.

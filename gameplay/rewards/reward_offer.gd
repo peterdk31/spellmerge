@@ -25,9 +25,6 @@ var lying: bool = false
 var at: Vector2 = Vector2.ZERO
 ## The reward table it was rolled from (content/rewards; a reward reroll rolls from it again).
 var table: StringName = &""
-## The reward room's type it was rolled among (`RewardType.to_row`; empty: none), rolled among again
-## by a reward reroll.
-var type_row: PackedStringArray = PackedStringArray()
 ## The item kind its first choice was rolled among first (a seat's first chest: `ItemKinds.SIGIL`,
 ## docs/milestones/run-loop.md, RL3b; empty: none), so a reward reroll keeps the guarantee.
 var first_kind: StringName = &""

@@ -180,3 +180,19 @@ func test_a_storm_on_200_actors_makes_nothing_per_frame() -> void:
 	check_equal(Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nodes, "no node made")
 	check_equal(drawer.live(), DrawerScript.SLOTS, "the pool full, the oldest giving way")
 	world.free_all()
+
+
+## Run loop RL7b: a hit a ward took whole (a hit of 0, `NUMBER_WARDED`) shows the ward's sign in its
+## element's colour in place of a number, and rises and ends as a number does; a plain hit of 0 none.
+func test_a_warded_hit_shows_the_ward_s_sign() -> void:
+	var drawer: DrawerScript = _drawer()
+	var fire := _registry.get_resource(&"spells", &"fire") as ElementBase
+	var at: int = drawer.next_slot()
+	_show(0.0, &"fire", EventsScript.NUMBER_WARDED)
+	_show(0.0)
+	drawer.step(0.0)
+	check_equal(drawer.shown_texts(), PackedStringArray(["ward"]), "the sign, and no number for a plain 0")
+	check(drawer.is_warded(at), "its slot is a sign")
+	check_equal(drawer.colour_of_slot(at), Color(fire.tint, 1.0), "in fire's tint")
+	drawer.step(SECONDS + 0.05)
+	check_equal(drawer.live(), 0, "gone after its seconds")

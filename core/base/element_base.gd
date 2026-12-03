@@ -54,8 +54,7 @@ func kind() -> StringName:
 
 
 ## The palette material nearest its tint (a player's own colours and the owned ones never: docs/
-## STYLE.md), or `fallback` when the palette has none: the light a view draws the element in (a
-## reward room's element glyph, gameplay/feel/reward_glyphs.gd).
+## STYLE.md), or `fallback` when the palette has none: the light a view draws the element in.
 func light(fallback: StringName = &"spark") -> StringName:
 	var best: StringName = fallback
 	var nearest: float = INF

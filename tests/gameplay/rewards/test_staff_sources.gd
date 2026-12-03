@@ -9,7 +9,7 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const FAR: Vector2 = Vector2(0, 4000)
-const STAFF_ALTAR: String = "Staff and sigil altar"
+const STAFF_ALTAR: String = "Staff, sigil and relic altar"
 ## A whole shop's spots (content/rewards/shelf.tres's altars).
 const SHOP_SPOTS: PackedVector2Array = [Vector2(0, 0), Vector2(32, 0), Vector2(64, 0), Vector2(96, 0), Vector2(128, 0), Vector2(160, 0), Vector2(192, 0), Vector2(224, 0), Vector2(256, 0), Vector2(288, 0)]
 
@@ -50,7 +50,7 @@ func _fresh(seed: int) -> Actor:
 
 
 func _chest(room: int, table: StringName = &"boss") -> void:
-	_world.bus.room_rewards_due.emit(room, table, PackedStringArray(), PackedVector2Array())
+	_world.bus.room_rewards_due.emit(room, table, PackedVector2Array())
 	_rewards.step(Fixture.STEP)
 
 

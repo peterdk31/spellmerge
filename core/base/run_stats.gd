@@ -22,6 +22,10 @@ extends RefCounted
 ## - `fountain_pool`: what a fountain's pool is multiplied by (CB11).
 ## - `start_reward_rerolls`: the reward rerolls put into a player's currency bag as a run starts
 ##   (`RerollBase`; the owner, 2026-11-19: 1 for now).
+## - `loot_cards`: the cards a fight's foes drop for each player present as it begins (docs/milestones/
+##   run-loop.md, RL3a: the room's budget is the present players' sum, rounded).
+## - `loot_lean`: how strongly a dropped card leans toward the party's builds (`LootLean`).
+## - `loot_luck`: how far a dropped card's tier roll shifts toward the rarer tiers (`LootRules`).
 const ROWS: Dictionary = {
 	&"reward_choices": {"base": 3.0, "low": 1.0, "high": 4.0, "whole": true},
 	&"start_coins": {"base": 0.0, "low": 0.0, "high": 999.0, "whole": true},
@@ -30,6 +34,9 @@ const ROWS: Dictionary = {
 	&"secret_sense": {"base": 0.0, "low": 0.0, "high": 1024.0, "whole": false},
 	&"fountain_pool": {"base": 1.0, "low": 0.0, "high": 10.0, "whole": false},
 	&"start_reward_rerolls": {"base": 1.0, "low": 0.0, "high": 99.0, "whole": true},
+	&"loot_cards": {"base": 1.0, "low": 0.0, "high": 8.0, "whole": false},
+	&"loot_lean": {"base": 2.0, "low": 0.0, "high": 20.0, "whole": false},
+	&"loot_luck": {"base": 0.0, "low": -0.9, "high": 10.0, "whole": false},
 }
 
 

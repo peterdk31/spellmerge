@@ -36,10 +36,16 @@ extends FrameSource
 ## stands waiting in a reward room. An offer every choice of which was refused is passed over for the
 ## next one waiting (all asked again once the offers change); with nothing left to ask while a menu
 ## holds its seat (the reward menu opens again on a refusal) it closes it with `back`, as a person would.
+## Shopping (run loop RL9b; the owner's answer O): out of a fight a fighter takes the drops that fit
+## its build, buys at a shop's altars, merges at a Spellmerger and sells a useless card when its bag is
+## full (`bot_shop.gd`: what it decides, each decision a pure function of what its seat sees; `shop`),
+## each through its seat's commands as the HUD sends them. Its travel counts a shop it has not visited
+## and a Spellmerger where it could merge as rooms to go to while no fight is under way (`wants_visit`).
 ## Idler: stands still; it only opens its builder.
 ##
 ## The hub (the owner, 2026-11-20, after #886): a bot told its errand (`plan_hub`) plays the hub
-## before a run, fighter and idler alike (`bot_hub.gd`): it draws its build (from the hub's dice),
+## before a run, fighter and idler alike (`bot_hub.gd`): it picks the starter build its errand names at
+## the Armory (run loop RL9b; none named: the default, the set's first), draws its build (from the hub's dice),
 ## walks to the rack staff the build names and takes it with A (`take`), sets its build, walks onto
 ## the teleporter stone, and the starter presses A (`accept`) once the stone is lit, so the run starts
 ## through the hub's own run start and its loadout (the rack staff, the builds) goes along. Its brain
@@ -71,6 +77,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const RouteScript := preload("res://bench/bots/bot_route.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const HubScript := preload("res://bench/bots/bot_hub.gd")
+const ShopScript := preload("res://bench/bots/bot_shop.gd")
 ## How a bot plays (the brain's numbers).
 const PROFILE: AIProfile = preload("res://bench/bots/bot_profile.tres")
 
@@ -92,6 +99,8 @@ const ROUTE_ON_BRIDGE: int = 0
 const ROUTE_OFF_BRIDGE: int = 1
 const ROUTE_IN_ROOM: int = 2
 const ROUTE_TO_DOOR: int = 3
+## A walk to a shopping errand's spot in its room (`bot_shop.gd`): its route's `to`, past every room.
+const ROUTE_ERRAND_TO: int = -1
 ## How near a shut door's mouth a traveller waits, on its bridge (`GatherDoors` counts it there).
 const DOOR_REACH: float = 48.0
 ## How far a detour round a wall looks (`AISight.detour`).
@@ -159,6 +168,17 @@ var requests_sent: int = 0
 var hub: HubScript = null
 var _hub_team: int = 0
 var _starter: bool = false
+## The starter build its hub errand picks at the Armory (`&""`: none, the default).
+var _hub_pick: StringName = &""
+## Its shopping out of a fight (`bot_shop.gd`): what it decides and remembers.
+var shop: ShopScript = ShopScript.new()
+## The other standing wizards' feet (`shop_way`'s, reused).
+var _others: PackedVector2Array = PackedVector2Array()
+var _items: Node = null
+var _rewards: Node = null
+var _registry: Node = null
+## The step's delta, for the shop's clock (seconds it waits and walks).
+var _delta: float = 0.0
 ## The wizard its errand is for (a new one starts it again).
 var _hub_wizard: Actor = null
 
@@ -289,29 +309,36 @@ func holds_build(wizard: Actor) -> bool:
 	return true
 
 
-## True when `wizard` holds the default starter build's staffs on their hands (run loop RL8: a run
-## from the hub's stone takes each seat's Armory build, never what the bot built or took in the hub;
-## a bot picks none yet, so it takes the set's first, `StarterBuild.all_of`).
-func holds_starter(wizard: Actor) -> bool:
+## True when `wizard` holds starter build `id`'s staffs on their hands (`&""`: the default, the set's
+## first, `StarterBuild.all_of`; run loop RL8: a run from the hub's stone takes each seat's Armory build,
+## its pick or else the default, never what the bot built or took in the hub).
+func holds_starter(wizard: Actor, id: StringName = &"") -> bool:
 	if wizard == null or wizard.caster == null or _flow == null:
 		return false
 	var all: Array[StarterBuild] = StarterBuild.all_of(_flow.get_tree().root.get_node_or_null("Registry"))
-	if all.is_empty():
+	var wanted: StarterBuild = null
+	for starter: StarterBuild in all:
+		if starter.id == id or (id == &"" and wanted == null):
+			wanted = starter
+	if wanted == null:
 		return false
-	for at in all[0].staffs.size():
-		var want: Array[StringName] = all[0].staffs[at].cards
+	for at in wanted.staffs.size():
+		var want: Array[StringName] = wanted.staffs[at].cards
 		if not wizard.caster.holds(at) or wizard.caster.cards_of(at).slice(0, want.size()) != want:
 			return false
 	return true
 
 
-## Play the hub before a run (`bot_hub.gd`): draw a build for a team of `team` fighting bots and set
-## it there (0: none, as an idler or a playtest's `--plain`), and start the run from the stone when
-## `starter`. Call it before the hub starts; each new wizard in the hub does it again.
-func plan_hub(team: int, starter: bool) -> void:
+## Play the hub before a run (`bot_hub.gd`): pick the starter build `pick` at the Armory (`&""`: none,
+## the run takes the default), draw a build for a team of `team` fighting bots and set it there (0:
+## none, as an idler or a playtest's `--plain`), and start the run from the stone when `starter`. Call
+## it before the hub starts; each new wizard in the hub does it again.
+func plan_hub(team: int, starter: bool, pick: StringName = &"") -> void:
 	hub = HubScript.new()
+	hub.pick = pick
 	_hub_team = team
 	_starter = starter
+	_hub_pick = pick
 	_hub_wizard = null
 
 
@@ -327,6 +354,7 @@ func _step_hub(wizard: Actor) -> void:
 	if wizard != _hub_wizard:
 		_hub_wizard = wizard
 		hub.reset()
+		hub.pick = _hub_pick
 		build = {}
 		if _hub_team > 0:
 			draw(_hub_team)
@@ -338,6 +366,9 @@ func _step_hub(wizard: Actor) -> void:
 	_wanted.set_move(_axes(hub.step(player, wizard, build, _starter, _flow, items)))
 	if hub.tap != &"":
 		tap(hub.tap)
+	if hub.command != &"" and _events != null:
+		# The armory hint's A: the command the HUD sends there (the frames service puts it in the frame).
+		_events.emit_signal(hub.command, player, hub.pick)
 
 
 ## The wizard's card bag, one entry a copy.
@@ -380,8 +411,30 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 ## Hear the offers waiting from `events` (the `Events` autoload, as `join` does; a test's bus).
 func use_events(events: EventBus) -> void:
 	_events = events
+	shop.use_events(player, events)
 	if events != null and not events.is_connected(&"rewards_waiting_changed", _on_rewards_waiting_changed):
 		events.connect(&"rewards_waiting_changed", _on_rewards_waiting_changed)
+		events.connect(&"armory_shown", _on_armory_shown)
+		events.connect(&"armory_near_changed", _on_armory_near_changed)
+		events.connect(&"starter_picked", _on_starter_picked)
+
+
+func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> void:
+	if hub == null:
+		return
+	hub.stands.clear()
+	for at in mini(places.size(), builds.size()):
+		hub.stands[builds[at]] = places[at]
+
+
+func _on_armory_near_changed(seat: int, near: StringName, _at: Vector2) -> void:
+	if hub != null and seat == player:
+		hub.near_stand = near
+
+
+func _on_starter_picked(seat: int, picked: StringName) -> void:
+	if hub != null and seat == player:
+		hub.picked = picked
 
 
 func _on_rewards_waiting_changed(seat: int, offers: Array[Dictionary]) -> void:
@@ -454,11 +507,21 @@ func step(delta: float) -> void:
 		_board.clear()
 		_board_slots.fill(-1)
 		_forget_rewards()
+		shop.reset()
 	_report_mates(wizard, delta)
 	intent.begin_step()
 	brain.think(delta, intent)
 	# A revive under way (the brain's `revive` behaviour) goes first: it would walk off its teammate.
-	var way: Vector2 = Vector2.ZERO if brain.behaviour is ReviveScript else travel(wizard)
+	# Out of a fight a shopping errand comes before the travel on (`shop_way`).
+	var way: Vector2 = Vector2.ZERO
+	if not brain.behaviour is ReviveScript:
+		_delta = delta
+		way = shop_way(wizard)
+		if way == Vector2.INF:
+			way = travel(wizard)
+		elif way == Vector2.ZERO:
+			# At its errand's spot: it stands there.
+			intent.move = Vector2.ZERO
 	if way != Vector2.ZERO:
 		intent.move = way
 	var reach: float = INF
@@ -617,29 +680,16 @@ func travel(wizard: Actor) -> Vector2:
 	if _hops.size() != map.rooms():
 		_hops.resize(map.rooms())
 		_hops_queue.resize(map.rooms())
-	_hops.fill(-1)
-	var head: int = 0
-	var tail: int = 0
+	# While no fight is under way, a shop not visited and a Spellmerger where it could merge come first
+	# (`bot_shop.gd`, `wants_visit`), each behind an open door only; with none, or none it can reach from
+	# where it stands, the fights still to come.
+	var under_way: bool = false
 	for room in map.rooms():
-		# A room behind a shut door (the boss's gate) is a goal too: the bot walks to its door and
-		# waits there with the party; no way leads through it.
-		# A fight under way is one too: a teammate who walked in first is fighting there (2026-11-19:
-		# the others stood still once it was entered).
-		if not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
-			_hops[room] = 0
-			_hops_queue[tail] = room
-			tail += 1
-	while head < tail:
-		var room: int = _hops_queue[head]
-		head += 1
-		for bridge in map.bridges():
-			for end in 2:
-				if map.end_room(bridge, end) == room:
-					var other: int = map.end_room(bridge, 1 - end)
-					if _hops[other] < 0 and (gates == null or gates.is_open(other)):
-						_hops[other] = _hops[room] + 1
-						_hops_queue[tail] = other
-						tail += 1
+		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
+			under_way = true
+			break
+	if under_way or not _fill_hops(map, life, gates, wizard, true):
+		_fill_hops(map, life, gates, wizard, false)
 	var feet: Vector2 = wizard.global_position
 	if biome.map != _route_map:
 		# A new biome: its places are numbered afresh.
@@ -677,6 +727,105 @@ func travel(wizard: Actor) -> Vector2:
 			var area: Rect2 = biome.room_rect(here).merge(over).merge(_inside(biome.room_rect(other), over))
 			return _walk_to(wizard, area, other, Vector2.ZERO, INF, _route_key(ROUTE_ON_BRIDGE, here, bridge), _landing(biome, bridge, 1 - end))
 	return Vector2.ZERO
+
+
+## Fill `_hops` with how far each room is from the nearest goal, over open doors: with `shopping`, the
+## special rooms its shopping wants (`bot_shop.gd`, `wants_visit`), else the fights still to come or
+## under way (a room behind a shut door, the boss's gate, is one too: the bot walks to its door and
+## waits there with the party; no way leads through it). True when a goal can be reached from where
+## `wizard` stands (a room, or either end of the bridge it stands on).
+func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, wizard: Actor, shopping: bool) -> bool:
+	_hops.fill(-1)
+	var head: int = 0
+	var tail: int = 0
+	var merge_now: String = ""
+	var coins: int = _coins() if shopping else 0
+	for room in map.rooms():
+		var goal: bool = false
+		if not shopping:
+			# A fight under way is a goal: a teammate who walked in first is fighting there (2026-11-19:
+			# the others stood still once it was entered).
+			goal = not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies()
+		elif gates == null or gates.is_open(room):
+			var fill: StringName = shop.fill_of(map, room, _registry_node())
+			if fill == RoomKind.FILL_MERGER and merge_now == "":
+				merge_now = ShopScript.merge_key(wizard, coins)
+			goal = fill != &"" and shop.wants_visit(room, fill, merge_now, coins)
+		if goal:
+			_hops[room] = 0
+			_hops_queue[tail] = room
+			tail += 1
+	if tail == 0:
+		return false
+	while head < tail:
+		var room: int = _hops_queue[head]
+		head += 1
+		for bridge in map.bridges():
+			for end in 2:
+				if map.end_room(bridge, end) == room:
+					var other: int = map.end_room(bridge, 1 - end)
+					if _hops[other] < 0 and (gates == null or gates.is_open(other)):
+						_hops[other] = _hops[room] + 1
+						_hops_queue[tail] = other
+						tail += 1
+	var here: int = wizard.room
+	if here >= 0 and here < map.rooms():
+		return _hops[here] >= 0
+	var bridge: int = here - map.rooms()
+	return bridge >= 0 and bridge < map.bridges() and (_hops[map.end_room(bridge, 0)] >= 0 or _hops[map.end_room(bridge, 1)] >= 0)
+
+
+## Out of a fight, the way to its shopping errand's spot in the room it stands in (`bot_shop.gd`;
+## ZERO once there: it acts or stands), or Vector2.INF with none (its travel goes on). A special room
+## it has nothing more to do in is marked visited here.
+func shop_way(wizard: Actor) -> Vector2:
+	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
+	var life: RoomLife = _flow.get(&"life") as RoomLife
+	if biome == null or life == null or biome.map == null or wizard.projectiles == null:
+		return Vector2.INF
+	var here: int = wizard.room
+	if here < 0 or here >= biome.map.rooms() or (life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED)):
+		return Vector2.INF
+	_others.clear()
+	for seat in ActorsScript.SEATS:
+		var other := _flow.call("get_wizard", seat) as Actor if seat != player else null
+		if other != null and not other.is_down():
+			_others.append(other.global_position)
+	var area: Rect2 = biome.room_rect(here)
+	var point: Vector2 = shop.step(wizard, here, area, _others, _node(&"Items"), _node(&"Rewards"), _registry_node(), _delta)
+	if point == Vector2.INF:
+		var fill: StringName = shop.fill_of(biome.map, here, _registry_node())
+		if fill != &"":
+			var coins: int = _coins()
+			shop.finish_visit(here, fill, ShopScript.merge_key(wizard, coins) if fill == RoomKind.FILL_MERGER else "", coins)
+		return Vector2.INF
+	# Its route's name: the room, and past every room (`to` below zero) the errand and its thing.
+	var key: int = _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - (int(shop.errand) * 100003 + absi(shop.target)) % 1000003)
+	return _walk_to(wizard, area, here, point, ShopScript.REACH, key, point)
+
+
+## Its seat's coins (`Rewards.coins_of`, as its HUD shows them; 0 with no Rewards).
+func _coins() -> int:
+	var rewards: Node = _node(&"Rewards")
+	return int(rewards.call(&"coins_of", player)) if rewards != null else 0
+
+
+## The autoload `name` (Items, Rewards), found once; null with none (a test's stand-in flow).
+func _node(name: StringName) -> Node:
+	var cached: Node = _items if name == &"Items" else _rewards
+	if cached == null or not is_instance_valid(cached):
+		cached = _flow.get_node_or_null(NodePath("/root/" + String(name))) if _flow.is_inside_tree() else null
+		if name == &"Items":
+			_items = cached
+		else:
+			_rewards = cached
+	return cached
+
+
+func _registry_node() -> Node:
+	if _registry == null or not is_instance_valid(_registry):
+		_registry = _flow.get_node_or_null(^"/root/Registry") if _flow.is_inside_tree() else null
+	return _registry
 
 
 ## The way for `wizard` to walk inside `area` to place `place` (within `reach` of `point`; INF:

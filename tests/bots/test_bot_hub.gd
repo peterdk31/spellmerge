@@ -5,7 +5,8 @@ extends "res://tests/support/suite.gd"
 ## walks to the rack's Firebolt and takes it with A, both walk onto the teleporter stone and P1
 ## starts the run with A, and the run's wizards carry the builds in (the rack staff on the mender's
 ## LB, its cards as they lay). The same replay seed plays the same errand, tick for tick. A bot with
-## no build only walks to the stone.
+## no build only walks to the stone. A bot picks the starter build its errand names at the Armory
+## (run loop RL9b), else the run takes the default.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
@@ -52,18 +53,18 @@ func after_each() -> void:
 ## What a hub errand of `teams` (each bot's team for its build: 0 none) came to: the frame the run
 ## started on (-1: never), whether the mender held its rack staff while still in the hub, and each
 ## bot's build name and whether its wizard holds the build as the run starts.
-func _play_hub(teams: Array[int]) -> Dictionary:
+func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = HUB_FRAMES) -> Dictionary:
 	for index in teams.size():
 		var bot := BotScript.new()
 		if bot.join(index, BotScript.Mode.FIGHTER, _input, _flow):
-			bot.plan_hub(teams[index], index == 0)
+			bot.plan_hub(teams[index], index == 0, picks[index] if index < picks.size() else &"")
 			_bots.append(bot)
 	check_equal(_bots.size(), teams.size(), "every bot joined")
 	root.get_node("Frames").call("record", &"hub_requested", 0, REPLAY_SEED)
 	var out: Dictionary = {"started": -1, "rack_in_hub": false, "taken_from_ground": false}
 	var rack: StaffItem = BuildsScript.RACK_STAFF
 	var lay_count: int = -1
-	for frame in HUB_FRAMES:
+	for frame in frames:
 		await physics_frame
 		if _flow.get(&"mode") == _flow.get(&"MODE_RUN") and _flow.get(&"world") != null and _flow.call("get_wizard", 0) != null:
 			out["started"] = frame
@@ -85,6 +86,9 @@ func _play_hub(teams: Array[int]) -> Dictionary:
 		out["build %d" % bot.player] = bot.build.get("name", "")
 		out["holds %d" % bot.player] = bot.holds_build(wizard)
 		out["starter %d" % bot.player] = bot.holds_starter(wizard)
+		for starter: StarterBuild in StarterBuild.all_of(root.get_node("Registry")):
+			if bot.holds_starter(wizard, starter.id):
+				out["holds starter %d" % bot.player] = starter.id
 		out["at %d" % bot.player] = wizard.global_position if wizard != null else Vector2.INF
 	out["run seed"] = int((root.get_node("Tick").get(&"sim") as Sim).run_seed)
 	return out
@@ -103,6 +107,16 @@ func test_the_mender_takes_its_rack_staff_in_the_hub_and_the_run_takes_the_start
 	if mender == null:
 		return
 	check(not HubScript.holds_rack_staff(mender, BuildsScript.RACK_STAFF), "the rack staff stayed in the hub")
+
+
+## Run loop RL9b: a bot seat picks at the Armory the build its hub errand names (walking to that
+## build's stand and pressing A there, the command the armory hint sends), and the run takes it; a bot
+## whose errand names none takes the default.
+func test_a_bot_picks_the_build_its_errand_names_at_the_armory() -> void:
+	var got: Dictionary = await _play_hub([2, 2] as Array[int], [&"marksman", &""] as Array[StringName], HUB_FRAMES * 2)
+	check(int(got["started"]) >= 0, "the bots started the run from the hub's stone")
+	check_equal(got.get("holds starter 0"), &"marksman", "P1 went into the run with the Marksman it picked")
+	check(bool(got["starter 1"]), "P2, naming none, with the default")
 
 
 func test_the_same_replay_seed_plays_the_same_errand() -> void:
@@ -150,7 +164,7 @@ func test_only_the_firebolt_is_the_menders_rack_staff() -> void:
 ## still walking to its corner departs with the party; its errand is done all the same, never begun
 ## again in a later hub.
 func test_leaving_the_hub_from_any_stage_ends_the_errand() -> void:
-	for stage: HubScript.Stage in [HubScript.Stage.RACK, HubScript.Stage.BUILD, HubScript.Stage.STONE, HubScript.Stage.WAIT]:
+	for stage: HubScript.Stage in [HubScript.Stage.ARMORY, HubScript.Stage.RACK, HubScript.Stage.BUILD, HubScript.Stage.STONE, HubScript.Stage.WAIT]:
 		var errand := HubScript.new()
 		errand.stage = stage
 		errand.left_hub()
@@ -164,4 +178,4 @@ func test_an_errand_not_begun_is_not_ended_by_an_idle_flow() -> void:
 	bot.plan_hub(2, true)
 	_flow.call("stop_run")
 	bot.step(1.0 / 60.0)
-	check_equal(bot.hub.stage, HubScript.Stage.RACK, "the errand waits for the hub")
+	check_equal(bot.hub.stage, HubScript.Stage.ARMORY, "the errand waits for the hub")

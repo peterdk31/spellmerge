@@ -9,6 +9,12 @@ extends RefCounted
 ## stone, which the HUD's panels turn into the commands `item_take_requested` and `run_requested`).
 ##
 ## The stages, in order (`stage`):
+## - ARMORY (run loop RL9b): with a build named for it (`pick`, a starter build's id, `plan_hub`'s), walk
+##   to that build's stand (where the Armory shows it, `armory_shown`: `stands`) and press A there
+##   (`starter_pick_requested`, the command the armory hint's A sends) once the stand in reach is that
+##   build's (`armory_near_changed`: `near_stand`), again every RETRY ticks until the pick is told back
+##   (`starter_picked`: `picked`), at most TAKE_TRIES times. With none named the run takes the default
+##   (the set's first; nothing to press): on to RACK.
 ## - RACK: with a rack staff in its build (`BuildsScript.rack_of`), walk to where it lies and press
 ##   `take` once it is the item in reach (again every RETRY ticks while it is not taken yet, at most
 ##   TAKE_TRIES times). Taken (one of its hands holds it), no longer lying there (taken by another)
@@ -27,7 +33,7 @@ extends RefCounted
 ## Bot code: while it walks to the rack it reads the ground's rows each step (`Items.lying`, a copy);
 ## nothing after that.
 
-enum Stage { RACK, BUILD, STONE, WAIT, DONE }
+enum Stage { ARMORY, RACK, BUILD, STONE, WAIT, DONE }
 
 const RouteScript := preload("res://bench/bots/bot_route.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -47,15 +53,25 @@ const TAKE_TRIES: int = 5
 ## The route's names for its two walks (`bot_route.gd`, `aim`'s `key`).
 const KEY_RACK: int = -2
 const KEY_STONE: int = -3
+const KEY_ARMORY: int = -4
 ## How far a detour round a wall looks where the route has no way (`AISight.detour`).
 const DETOUR_PROBE: float = 32.0
 
 ## No ground item found yet.
 const NO_ITEM: int = -1
 
-var stage: Stage = Stage.RACK
+var stage: Stage = Stage.ARMORY
 ## The button to tap this step (`&""`: none), as the bot's gamepad would: `take` or `accept`.
 var tap: StringName = &""
+## The starter build it picks at the Armory (`&""`: none, the default), and the command to send this
+## step for it (`&""`: none; `starter_pick_requested`, as the armory hint's A).
+var pick: StringName = &""
+var command: StringName = &""
+## What it sees of the Armory: each build's stand (by id, where it stands), the stand in reach of its
+## wizard (`&""`: none) and its seat's pick as told.
+var stands: Dictionary = {}
+var near_stand: StringName = &""
+var picked: StringName = &""
 ## The ground item it walks to (its number, where it lies), NO_ITEM until found.
 var _item: int = NO_ITEM
 var _item_at: Vector2 = Vector2.ZERO
@@ -66,8 +82,9 @@ var _takes: int = 0
 
 ## Start the errand afresh (a new hub, a new wizard).
 func reset() -> void:
-	stage = Stage.RACK
+	stage = Stage.ARMORY
 	tap = &""
+	command = &""
 	_item = NO_ITEM
 	_route.reset()
 	_since_tap = RETRY
@@ -80,8 +97,11 @@ func reset() -> void:
 ## (`built` moves it on).
 func step(seat: int, wizard: Actor, build: Dictionary, starter: bool, flow: Node, items: Node) -> Vector2:
 	tap = &""
+	command = &""
 	_since_tap += 1
 	match stage:
+		Stage.ARMORY:
+			return _to_armory(wizard)
 		Stage.RACK:
 			return _to_rack(seat, wizard, build, items)
 		Stage.STONE:
@@ -113,6 +133,24 @@ func left_hub() -> void:
 func built() -> void:
 	if stage == Stage.BUILD:
 		stage = Stage.STONE
+
+
+## The walk to the stand of the build it picks, and its pick.
+func _to_armory(wizard: Actor) -> Vector2:
+	if pick == &"" or picked == pick or _takes >= TAKE_TRIES:
+		stage = Stage.RACK
+		_takes = 0
+		return Vector2.ZERO
+	if not stands.has(pick):
+		# The stands are not shown yet (the hub's first tick), or no stand holds it.
+		return Vector2.ZERO
+	if near_stand == pick:
+		if _since_tap >= RETRY:
+			_takes += 1
+			command = &"starter_pick_requested"
+			_since_tap = 0
+		return Vector2.ZERO
+	return _walk(wizard, stands[pick], RACK_REACH, KEY_ARMORY)
 
 
 ## The walk to the rack staff of `build`, and its take.

@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
+const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
@@ -190,3 +191,13 @@ func test_x_steps_nothing_while_a_ground_item_is_shown() -> void:
 	_hud.step_hints(0.016)
 	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
 	check_equal(String(hint.call("title")), "Buy Bolt (8)", "the altar's first action still")
+
+
+func test_the_hint_names_the_item_in_its_tier_colour() -> void:
+	var hint: ItemHintScript = own(ItemHintScript.new()) as ItemHintScript
+	root.add_child(hint)
+	hint.show_item(0, 1, {"name": "Penta", "tier": LootTier.FABLED})
+	check_equal(hint.title(), "Take Penta", "no tier suffix")
+	check_equal(hint.name_tint(), LootTier.colour_of(LootTier.FABLED), "a fabled name in its tier's colour")
+	hint.show_item(0, 2, {"name": "Coin", "tier": LootTier.COMMON})
+	check_equal(hint.name_tint(), ItemHintScript.TEXT, "common keeps the text colour")

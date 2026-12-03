@@ -12,6 +12,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const TrainingData := preload("res://content/enemies/training_dummy/training_dummy.tres")
 const ShootingData := preload("res://content/enemies/shooting_dummy/shooting_dummy.tres")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+## What the tests write between ticks (hits, statuses) handed to the views as a close would (a
+## detached suite run: the dummy is stepped by hand, so no tick closes).
+const HandOver := preload("res://tests/support/hand_over.gd")
 
 var combat: Node
 var events: EventBus
@@ -49,6 +52,13 @@ func _look(dummy: Actor) -> DummyLook:
 	return dummy.get_node("DummyLook") as DummyLook
 
 
+## `dummy` stepped by hand `seconds` on, what was written since its last step handed to the views
+## first (its look reads Combat's view).
+func _step(dummy: Actor, seconds: float) -> void:
+	HandOver.now(root)
+	dummy.step(seconds)
+
+
 func test_the_data_names_its_scene() -> void:
 	check_equal(TrainingData.id, &"training_dummy", "training dummy id")
 	check_equal(ShootingData.id, &"shooting_dummy", "shooting dummy id")
@@ -63,7 +73,7 @@ func test_the_training_dummy_plays_by_the_ai_and_stands() -> void:
 	check_equal(dummy.team(), ActorsScript.TEAM_ENEMIES, "on the enemies' team, so enemies never target it")
 	check(dummy.caster == null and dummy.mover == null, "no staff to cast and no legs to walk")
 	for i in 20:
-		dummy.step(0.1)
+		_step(dummy, 0.1)
 	check_equal(dummy.position, Vector2(100.0, 100.0), "so it stands where it was put")
 
 
@@ -80,7 +90,7 @@ func test_it_never_moves() -> void:
 	combat.call("hit", 0, dummy, 5, Vector2.RIGHT, 400.0)
 	events.emit_signal("target_move_requested", 0, dummy, Vector2(300.0, 300.0))
 	events.emit_signal("pull_requested", 0, Vector2(140.0, 100.0), 80.0, 300.0, 0, Vector2(140.0, 100.0))
-	dummy.step(0.5)
+	_step(dummy, 0.5)
 	check_equal(dummy.position, Vector2(100.0, 100.0), "knockback, a swap and a pull leave it where it is")
 
 
@@ -105,10 +115,10 @@ func test_dps_covers_the_last_five_seconds() -> void:
 	# 10 damage every half second for 5 seconds: 20 per second.
 	for i in 10:
 		combat.call("hit", 0, dummy, 10)
-		dummy.step(0.5)
+		_step(dummy, 0.5)
 	check(absf(_look(dummy).dps() - 20.0) < 2.5, "steady 20 a second reads about 20, got %s" % _look(dummy).dps())
 	check_equal(_look(dummy).total_damage, 100, "the total")
-	dummy.step(DummyLook.DPS_WINDOW + 0.5)
+	_step(dummy, DummyLook.DPS_WINDOW + 0.5)
 	check_equal(_look(dummy).dps(), 0.0, "five quiet seconds bring it back to 0")
 
 
@@ -116,7 +126,7 @@ func test_a_short_burst_is_not_watered_down() -> void:
 	var dummy := _training()
 	combat.call("hit", 0, dummy, 30)
 	# Feel holds a body in a hit for a few hundredths of a second (a local stop): it runs the rest.
-	dummy.step(1.0 + _held_seconds(dummy))
+	_step(dummy, 1.0 + _held_seconds(dummy))
 	check(absf(_look(dummy).dps() - 30.0) < 0.5, "30 in the first second reads 30, not 6, got %s" % _look(dummy).dps())
 
 
@@ -125,13 +135,14 @@ func test_burn_ticks_count() -> void:
 	combat.call("apply_status", 0, dummy, &"burn", 2.0, 10.0)
 	for i in 20:
 		combat.call("step", 0.1)
-		dummy.step(0.1)
+		_step(dummy, 0.1)
 	check(_look(dummy).total_damage > 0, "burn damage, which sends no damage_dealt, reaches the total")
 
 
 func test_statuses_and_reactions_show() -> void:
 	var dummy := _training()
 	combat.call("apply_status", 0, dummy, &"chill", 2.0, 30.0)
+	HandOver.now(root)
 	check(_look(dummy).status_text().contains("Chill"), "a status is named, got '%s'" % _look(dummy).status_text())
 	events.emit_signal("reaction_triggered", 0, &"shatter", dummy.position + dummy.body_offset, -1)
 	check(_look(dummy).status_text().contains("Shatter!"), "a reaction on it is named")
@@ -149,7 +160,7 @@ func test_statuses_and_reactions_show() -> void:
 	check(not _look(dummy).status_text().contains("Flare"), "one on it waits for the steps' end")
 	ViewLater.run()
 	check(_look(dummy).status_text().contains("Flare!"), "and is named after them")
-	dummy.step(DummyLook.REACTION_TIME + 0.1 + _held_seconds(dummy))
+	_step(dummy, DummyLook.REACTION_TIME + 0.1 + _held_seconds(dummy))
 	check(not _look(dummy).status_text().contains("Shatter"), "the reaction's name goes after a while")
 
 
@@ -170,11 +181,11 @@ func test_the_shooting_dummy_fires_slow_telegraphed_shots_at_the_nearest_wizard(
 	var ai := dummy.get_node("AIController") as AIController
 	# Stepped by hand, one decision a step (the AI's tests' rate; `after_each` puts the game's back).
 	AIController.think_every = 1
-	dummy.step(0.05)
+	_step(dummy, 0.05)
 	check(ai.is_telegraphing(), "a wizard 200 px away is in range: the telegraph shows")
 	check(dummy.aim.is_equal_approx(Vector2.DOWN), "it aims at the nearest wizard")
 	check(ai.windup_time >= 1.0, "the telegraph is long (%s s)" % ai.windup_time)
-	dummy.step(ai.windup_time)
+	_step(dummy, ai.windup_time)
 	# The cast winds up in Spells (docs/milestones/cast-timing.md): it leaves as Spells steps on.
 	(root.get_node("Spells") as Node).call("step", ai.windup_time)
 	check_equal(projectiles.call("get_count") as int, 1, "the shot flies")

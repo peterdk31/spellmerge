@@ -152,6 +152,10 @@ class Signals extends RefCounted:
 	## joins its looks (`add`) or leaves them (`add_look`, `remove_look`). A step changes no list the
 	## frame's looks pass walks and sets up no look (perf plan T4-11e).
 	signal look_asked(look: ActorLook, add: bool)
+	## The body's own, heard by itself as a view hears (`ViewLater`): its looks are set up
+	## (`_set_up_looks`). Sent by `_set_up` in the Tick's steps (a body entering play there), so the
+	## looks are set up at the close, on the main thread, never in a step (perf plan T4-11i).
+	signal looks_asked()
 
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
@@ -178,13 +182,16 @@ var touched: Signal:
 var look_asked: Signal:
 	get:
 		return _signals.look_asked
+var looks_asked: Signal:
+	get:
+		return _signals.looks_asked
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"write_view", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -424,6 +431,7 @@ func _ready() -> void:
 
 ## Its components found and set up, its id opened, its controller started and its components
 ## attached: as it is first in the tree (`_ready`), or as it enters play in the steps (`enter_play`).
+## Its looks are set up here too outside the steps; in them they are the close's (`_set_up_looks`).
 func _set_up() -> void:
 	_find_services()
 	_find_components()
@@ -433,9 +441,16 @@ func _set_up() -> void:
 		component.setup(self)
 	if health != null and not health.depleted.is_connected(_on_depleted):
 		health.depleted.connect(_on_depleted)
-	for look in _looks:
-		look.setup(self)
-	damage_numbers.setup(self)
+	if TreeLater.held():
+		# Entering play in the Tick's steps: its looks are the frame's, set up after the steps
+		# (heard through `ViewLater`, in order with what the steps told the views after it), on the
+		# main thread with the tick parked (perf plan T4-11i: a look's set-up reads its art's pixels,
+		# `TexturePage`, which never returns on the tick's thread, and hooks its body's signals).
+		if not ViewLater.hears(_signals.looks_asked, _set_up_looks):
+			ViewLater.hear(_signals.looks_asked, _set_up_looks)
+		_signals.looks_asked.emit()
+	else:
+		_set_up_looks()
 	controller = home_controller
 	if home_controller != null:
 		home_controller.home_actor = self
@@ -1635,6 +1650,17 @@ func remove_look(look: ActorLook) -> void:
 	_signals.look_asked.emit(look, false)
 	if is_instance_valid(look):
 		TreeLater.free_node(look)
+
+
+## Its looks set up (`ActorLook.setup`, and its damage numbers'): in `_set_up` outside the Tick's
+## steps, at the close for a body that entered play in them (`looks_asked`). Not for a body that left
+## play meanwhile (entered and left in the same steps).
+func _set_up_looks() -> void:
+	if _leaving:
+		return
+	for look in _looks:
+		look.setup(self)
+	damage_numbers.setup(self)
 
 
 ## `add_look` and `remove_look`, made: at once outside the Tick's steps, after them when asked there.

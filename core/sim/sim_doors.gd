@@ -75,6 +75,32 @@ const HAND_OVERS: Dictionary[StringName, String] = {
 	&"ShotView.copy_from": "res://core/projectiles/shot_view.gd",
 }
 
+## The laying rule's check (perf plan T4-11i; core/sim/README.md, "Laying"): **a laying runs on the
+## main thread with the tick parked** (a world swapped, inside `TreeLater.on_main`'s work; a run begun
+## at the open; a snapshot restored; between ticks). The room grid's laying functions by name, each
+## with its script. A laying writes what the frame reads directly (the walls' marks, the void's grid,
+## the holes, the places: never copied a tick), so it is stricter than a door: the tick's thread in
+## its steps may not lay either (it asks `TreeLater.on_main`). Each begins with one line, a door's
+## twin:
+##
+##     assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_wall"))
+##
+## Silent on one thread, as a door is (`watched`): there a laying in a step is caught by its
+## callers' own checks (`BiomeWorld._lay_now`, `clear`: `TreeLater.held()`).
+const LAYINGS: Dictionary[StringName, String] = {
+	&"RoomGrid.size_to": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.clear_walls": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.add_wall": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.add_mouth": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.cut": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.wall_outside": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.add_hole": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.set_holes": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.set_holes_outside": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.add_place": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.clear_places": "res://core/projectiles/room_grid.gd",
+}
+
 ## The scripts whose doors test a static of their own (`doors_watched`): thousands of calls a tick
 ## at the caps (a roll, an id opened, a shot spawned).
 const HOT: Array[Script] = [preload("res://core/sim/sim.gd"), preload("res://core/actors/actors.gd"), preload("res://core/projectiles/projectile_manager.gd")]
@@ -120,6 +146,22 @@ static func handed(hand_over: StringName) -> bool:
 		return true
 	found += 1
 	var line: String = "SimDoors: %s was called by the tick's thread in its steps (R3, core/sim/README.md \"The hand-over\"): a view is handed over by the main thread, at the close\n%s" % [hand_over, _stack()]
+	if told.is_valid():
+		told.call(line)
+	else:
+		push_error(line)
+	return true
+
+
+## The laying `laying` (LAYINGS) is called while steps are open on a tick's own thread: an error with
+## its stack unless the caller is the main thread inside an `on_main`'s work (the tick's thread itself
+## in its steps is told too: a laying is the main thread's). Always true, as `called`: written inside
+## a laying's `assert`.
+static func laid(laying: StringName) -> bool:
+	if not TickThread.steps_open() or (TreeLater.on_main_running and not TickThread.in_steps()):
+		return true
+	found += 1
+	var line: String = "SimDoors: %s was laid while the tick's steps are open, outside TreeLater.on_main's work (the laying rule, core/sim/README.md \"Laying\"): lay on the main thread with the tick parked (inside TreeLater.on_main, at the open, or between ticks)\n%s" % [laying, _stack()]
 	if told.is_valid():
 		told.call(line)
 	else:

@@ -26,10 +26,13 @@ extends "res://tests/support/thread_guard_games.gd"
 ## plays the scenes they miss (a decoy, a local stop, a boss's phase, a possession's end) the same
 ## way; a new kind of thing a step does to a node needs its scene there.
 ##
-## The one-thread game comes first for a second reason: a creature's look reads its texture's
-## pixels at set-up, and that read never returns on the tick's thread while the main thread waits
-## (test_tick_thread_guard.gd's header). Where a build has no threads (the web) the tests say so
-## and pass.
+## **No look is set up in a step** (perf plan T4-11i): a creature's look reads its texture's pixels
+## at set-up (`TexturePage`, `Face.shared_sheets`: `Texture2D.get_image()`), and that read never
+## returns on the tick's thread while the main thread waits. Every look of the checked game is made
+## fresh (`fresh_looks`: the one-thread game's pages forgotten), so a look set up in a step would hang
+## the checked game, which the watchdog fails; the looks of a body entering play in the steps are
+## set up at the close (`Actor._set_up_looks`). Where a build has no threads (the web) the tests say
+## so and pass.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
@@ -46,11 +49,13 @@ func test_the_recorded_game_checked_refuses_nothing_and_computes_the_same() -> v
 	replays.waited = true
 	replays.waited_checked = true
 	var checked := Desync.new()
+	check(fresh_looks() > 0, "the one-thread game made texture pages, now forgotten")
 	OS.add_logger(errors)
 	watch_waits()
 	await replays.play(replay, 2, checked)
 	waits_done()
 	OS.remove_logger(errors)
+	check(pages_made() > 0, "the checked game made its looks' pages afresh (%d)" % pages_made())
 	var thread: TickThread = game_tick().thread
 	check(thread != null and thread.handed >= TICKS and thread.checked and not thread.is_lost(), "the checked run's steps ran on the tick's thread, the engine's checks on")
 	_nothing_refused(GAME, errors)
@@ -67,9 +72,11 @@ func test_the_four_bot_run_checked_refuses_nothing_computes_the_same_and_is_won(
 	check(smoke_live_failures().is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_live_failures()))
 	var errors := ThreadErrors.new()
 	var checked := Desync.new()
+	check(fresh_looks() > 0, "the one-thread run made texture pages, now forgotten")
 	OS.add_logger(errors)
 	await play_smoke(true, true, -1, checked, recording)
 	OS.remove_logger(errors)
+	check(pages_made() > 0, "the checked run made its looks' pages afresh (%d)" % pages_made())
 	check(smoke_failures.is_empty(), "the four bots win the checked run, nothing logged: %s" % "; ".join(smoke_failures))
 	var thread: TickThread = game_tick().thread
 	check(thread != null and thread.handed > 0 and thread.checked and not thread.is_lost(), "its steps ran on the tick's thread, the engine's checks on")

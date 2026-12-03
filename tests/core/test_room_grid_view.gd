@@ -7,7 +7,9 @@ extends "res://tests/support/suite.gd"
 ## the view, the mouths' doors and a room's music still show the first state, then the second once
 ## it is handed over. The shut mouths are answered from the few cells the grid keeps beside its wall
 ## grid (`_shut_cells`), which must say what the wall grid says for every cell, however the cells
-## were laid.
+## were laid. So must the void's own grid (`_void_cells`, perf plan T4-11i: a room's wall that is no
+## mouth), which the view answers from the grid itself, attached or detached, since only a laying
+## writes it: a door shut or opened, or solid shots counted, leave it as it was.
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
@@ -29,12 +31,15 @@ func before_each() -> void:
 	_grid.add_mouth(MOUTH)
 
 
-## Every cell of the grid: its middle, asked of the view and of the grid; and the kept cells
-## against the wall grid's bytes.
+## Every cell of the grid: its middle, asked of the view and of the grid; and the kept cells and the
+## void's grid against the wall grid's bytes.
 func _check_shut(what: String) -> int:
 	var wrong: int = 0
 	var shut: int = 0
+	var walled: int = 0
+	var void_wrong: int = 0
 	var both: int = RoomGrid.MOUTH_CELL | RoomGrid.ROOM_CELL
+	check_equal(_grid._void_cells.size(), _grid._wall_cells.size(), "%s: the void's grid is the wall grid's size" % what)
 	for cell in _grid._wall_cells.size():
 		var is_shut: bool = (_grid._wall_cells[cell] & both) == both
 		shut += 1 if is_shut else 0
@@ -43,7 +48,12 @@ func _check_shut(what: String) -> int:
 		var middle: Vector2 = AREA.position + (Vector2(cell % _grid._wall_w, cell / _grid._wall_w) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL
 		if _grid.view.is_shut_mouth(middle) != _grid.is_shut_mouth(middle):
 			wrong += 1
+		var is_wall: bool = (_grid._wall_cells[cell] & both) == RoomGrid.ROOM_CELL
+		walled += 1 if is_wall else 0
+		if is_wall != (_grid._void_cells[cell] == 1) or _grid.view.is_void_wall(middle) != is_wall:
+			void_wrong += 1
 	check_equal(wrong, 0, "%s: the kept cells and the view say what the wall grid says, every cell (%d shut)" % [what, shut])
+	check_equal(void_wrong, 0, "%s: the void's grid and the view's answer say what the wall grid's marks say, every cell (%d a room's wall alone)" % [what, walled])
 	return shut
 
 
@@ -166,12 +176,38 @@ func test_a_walls_bulk_is_laid_as_a_cell_at_a_time_would() -> void:
 	_check_shut("the dark walled over mouths")
 
 
+## The void's grid (perf plan T4-11i) is written by layings alone: a door shut or opened, solid shots
+## counted on its cells and a restore's recount leave it byte for byte as it was, and the view
+## answers from it whether attached or detached, with no hand-over, across a grid sized anew.
+func test_the_voids_grid_is_written_by_layings_alone() -> void:
+	_grid.wall_outside([ROOM, BRIDGE])
+	_grid.add_wall(Rect2(ROOM.position, Vector2(ROOM.size.x, 16.0)))
+	var laid: PackedByteArray = _grid._void_cells.duplicate()
+	check(laid.count(1) > 0, "the dark and the room's top wall are the void's walls")
+	check(not _grid.view.is_void_wall(MOUTH.get_center()), "a mouth is none")
+	_grid.shut_mouth(MOUTH, true)
+	check(_grid._void_cells == laid, "a door shut writes nothing of it")
+	_grid.shut_mouth(MOUTH, false)
+	var counted := PackedInt32Array([0, 1, 2, _grid._wall_w + 3])
+	_grid.mark_cells(counted, 3)
+	_grid.rebuild_derived()
+	check(_grid._void_cells == laid, "nor a door opened, solid shots counted or a restore's recount")
+	_grid.detach_view()
+	_grid.cut(Rect2(ROOM.position, Vector2(16.0, 16.0)))
+	check(not _grid.view.is_void_wall(ROOM.position + Vector2(4.0, 4.0)), "detached, a cut shows with no hand-over (only a laying writes it)")
+	_check_shut("detached, after a cut")
+	_grid.size_to(Rect2(AREA.position, AREA.size * 0.5))
+	check(_grid._void_cells.count(1) == 0 and not _grid.view.is_void_wall(ROOM.position + Vector2(4.0, 20.0)), "a grid sized anew has none")
+	_grid.wall_outside([Rect2(-192.0, -192.0, 64.0, 64.0)])
+	check(_grid.view.is_void_wall(AREA.position + Vector2(4.0, 4.0)), "and its next laying shows at once")
+
+
 ## A cell's room and mouth marks have one writer (`RoomGrid._change_marks`, and `_drop_marks` for all
 ## at once), which keeps the shut mouths' cells: no other line of the grid's script writes a mark or
 ## the kept cells, so a new layer's writer cannot miss the rule. The solid shots' counts are added
 ## and taken (`+=`), the grid is sized in `_drop_marks`, and a restore keeps both marks of every cell (`&= ROOM_CELL | MOUTH_CELL`).
 func test_a_cells_marks_have_one_writer() -> void:
-	var write := RegEx.create_from_string("\\b_wall_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort|encode_[a-z0-9]+)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
+	var write := RegEx.create_from_string("\\b_(?:wall|void)_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort|encode_[a-z0-9]+)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
 	var counts := RegEx.create_from_string("^\\s*_wall_cells\\[[a-z_ *+]+\\] (\\+= (1|by)|&= ROOM_CELL \\| MOUTH_CELL)$")
 	var inside: String = ""
 	var writers: Dictionary[String, int] = {}
@@ -187,7 +223,8 @@ func test_a_cells_marks_have_one_writer() -> void:
 		else:
 			others.append("%s: %s" % [inside, code.strip_edges()])
 	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
-	check(writers.get("_change_marks", 0) == 4 and writers.get("_drop_marks", 0) == 3, "and the scan finds the writes in the two (%s)" % writers)
+	check(writers.get("_change_marks", 0) == 6 and writers.get("_drop_marks", 0) == 5, "and the scan finds the writes in the two (%s)" % writers)
+	check(write.search("\t\t\t\t\t_void_cells[cell] = walled") != null and write.search("\t\t\t_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))") != null, "the scan knows a write of the void's grid")
 	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)") != null, "the scan knows a write")
 	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null and write.search("\t\t\tvar eight: int = _wall_cells.decode_s64(cell)") == null, "and passes a read")
 

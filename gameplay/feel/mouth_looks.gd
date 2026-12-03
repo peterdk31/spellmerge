@@ -156,8 +156,16 @@ func mouth_at(at: Vector2, reach: float = 0.0) -> int:
 	return -1
 
 
-## Once a frame, `delta` real seconds on, from `grid` (null: no mouths): the mouths found again for a
-## new biome, what each wants read, and every change stepped at FPS.
+## A world was laid on `grid` (perf plan T4-11i; core/sim/README.md, "Laying"): its mouths found now,
+## at the laying's event (Feel's: `room_entered` of a new world, `rooms_seen` again after a restore),
+## on the main thread with the tick parked, not in the first frame after it.
+func laid(grid: RoomGrid) -> void:
+	_find(grid, grid.places() if grid != null else 0)
+
+
+## Once a frame, `delta` real seconds on, from `grid` (null: no mouths): what each mouth wants read,
+## and every change stepped at FPS. A world laid with no laying's event told (a test's grid laid by
+## hand) has its mouths found here, as before (`laid` does it in the game).
 func step(delta: float, grid: RoomGrid) -> void:
 	var places: int = grid.places() if grid != null else 0
 	if places != _found_places or _found_world != _world_now():

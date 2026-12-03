@@ -79,6 +79,27 @@ func _unshake() -> void:
 	_shaker = null
 
 
+## Every look's texture pages forgotten (perf plan T4-11i): the next game's creatures put their art on
+## pages made afresh (`TexturePage`, `Face.shared_sheets`), which reads the textures' pixels
+## (`Texture2D.get_image()`, which never returns on the tick's thread while the main thread waits).
+## A checked game played after it proves no look is set up in a step: one that were would hang
+## there (the watchdog fails it). Returns how many pages were known, for the test to see the next
+## game make them again (`pages_made`).
+func fresh_looks() -> int:
+	var known: int = TexturePage._made.size()
+	TexturePage._made.clear()
+	TexturePage._source.clear()
+	TexturePage._images.clear()
+	Face._shared.clear()
+	Face._shared_page = null
+	return known
+
+
+## How many texture pages are made now (see `fresh_looks`).
+func pages_made() -> int:
+	return TexturePage._made.size()
+
+
 ## A waited game starts: its waits are under the watchdog until `waits_done`.
 func watch_waits() -> void:
 	waits_done()

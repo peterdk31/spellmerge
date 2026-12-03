@@ -15,8 +15,10 @@ extends "res://tests/support/thread_guard_games.gd"
 ##
 ## The script is the test's own (`ReplayRun.at_tick`): commands as the HUD sends them, and bodies
 ## stood, hurt and possessed between ticks, the same in both runs. **A new kind of thing a step
-## does to a body or its nodes gets its scene here.** The one-thread run comes first: it makes the
-## looks' texture pages (test_tick_thread_guard.gd's header).
+## does to a body or its nodes gets its scene here.** The checked run's looks are made fresh
+## (`fresh_looks`): the spawns, the boss's adds and the possessions' bodies enter play in a step, and
+## a look set up there would hang the run on its texture's pixels (perf plan T4-11i; the watchdog
+## fails it).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
@@ -71,11 +73,13 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	replays.waited_checked = true
 	var checked := Desync.new()
 	_begin()
+	check(fresh_looks() > 0, "the one-thread run made texture pages, now forgotten")
 	OS.add_logger(errors)
 	watch_waits()
 	await replays.record(&"play_requested", BOTS, 1, checked)
 	waits_done()
 	OS.remove_logger(errors)
+	check(pages_made() > 0, "the checked run made its looks' pages afresh (%d)" % pages_made())
 	replays.at_tick = Callable()
 	var thread: TickThread = game_tick().thread
 	check(thread != null and thread.handed >= replays.ticks and thread.checked and not thread.is_lost(), "the checked run's steps ran on the tick's thread, the engine's checks on")

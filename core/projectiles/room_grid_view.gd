@@ -4,7 +4,9 @@ extends RefCounted
 ## docs/milestones/perf-plan.md; the owner's decision of 2026-12-01, a copy by object): which
 ## places are sealed (`is_sealed`) and awake (`is_awake`), and which mouths are shut
 ## (`is_shut_mouth`), the three things a tick's steps change that the drawn frame asks (the foes'
-## edge markers, the mouths' doors, a room's music). Feel asks it, never the grid, so a tick on a
+## edge markers, the mouths' doors, a room's music); and where a room's wall is no mouth
+## (`is_void_wall`, the void's own grid, which only a laying writes: read from the grid as it
+## is). Feel asks it, never the grid, so a tick on a
 ## thread of its own can seal a room and shut a door while a frame is drawn. The grid holds its one
 ## view (`RoomGrid.view`); the simulation keeps asking the grid.
 ##
@@ -97,6 +99,16 @@ func is_sealed(place: int) -> bool:
 ## True while place `place` is awake (`RoomGrid.is_awake`: always for a place out of them all).
 func is_awake(place: int) -> bool:
 	return place < 0 or place >= _asleep.size() or _asleep[place] == 0
+
+
+## True when the cell at `point` is a room's wall that is no mouth (`RoomGrid.is_void_wall`): where a
+## laid piece shows the void (gameplay/feel/void_edges.gd). Asked of the grid's own void grid,
+## attached or detached: only a laying writes it (perf plan T4-11i; core/sim/README.md, "Laying"),
+## which runs on the main thread with the tick parked, never beside a drawn frame, so nothing is
+## copied.
+func is_void_wall(point: Vector2) -> bool:
+	var grid: RoomGrid = _grid.get_ref() as RoomGrid
+	return grid != null and grid.is_void_wall(point)
 
 
 ## True when the cell at `point` is a shut mouth (`RoomGrid.is_shut_mouth`).

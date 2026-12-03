@@ -1,0 +1,276 @@
+extends "res://tests/support/suite.gd"
+## An elite's rolled staffs (docs/milestones/run-loop.md, RL5b, "Rolled staffs"; the owner, 2026-12-03:
+## "The staffs they use are the staffs that can drop - no extra logic for moving cards etc."; gameplay/
+## run/elite_staffs.gd, gameplay/flow, gameplay/actor, gameplay/rewards): Run rolls each elite's staffs
+## as the room is filled (more and richer by depth, each a full build: `EliteStaffs`, `staff_roll_elite`,
+## keyed by the room, counted by the elite staffs filled) and tells them as plain values in
+## `run_room_filled`; the elite stands holding exactly those staffs beside its own (its elite card on its
+## own first staff, none moved onto a rolled one) and fights with them; on its death it lays each as it
+## was, cards and sigils on (a boss's staffs never); a staff lying keeps its numbers through a snapshot,
+## and a living elite restored holds its staffs again. On the real autoloads, in CB3's split test map
+## (tests/support/biome_maps.gd), as test_special_rooms.gd.
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const RunScript := preload("res://gameplay/run/run.gd")
+const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const DT: float = 1.0 / 60.0
+const SPITTER: StringName = &"spitter"
+const MITE: StringName = &"crypt_mite"
+const WEST: int = 1
+const EAST: int = 2
+## A depth that gives an elite two staffs.
+const DEEP: int = EliteStaffs.SECOND_AT
+
+var flow: FlowScript
+var tick: TickScript
+var input: Node
+var frames: Node
+var registry: Node
+var items: Node
+var _sources: Array[Walk] = []
+
+
+## A seat's frames: it walks `move`, nothing else.
+class Walk:
+	extends FrameSource
+	var move: Vector2 = Vector2.ZERO
+
+	func fill_frame(frame: InputFrame, _delta: float) -> void:
+		frame.set_move(move)
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	tick = root.get_node("Tick") as TickScript
+	input = root.get_node("PlayerInput")
+	frames = root.get_node("Frames")
+	registry = root.get_node("Registry")
+	items = root.get_node("Items")
+	_sources.clear()
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+
+
+func after_each() -> void:
+	flow.stop_run()
+	flow.world_parent = null
+	flow.mode = FlowScript.MODE_RUN
+	for seat in 4:
+		frames.call("set_source", seat, null)
+		input.leave(seat)
+	frames.call("begin_step", DT)
+	flow.stop_run()
+	flow.mode = FlowScript.MODE_RUN
+	tick.begin_run()
+
+
+## The roll tiers' rules by id, as Run hands them to `EliteStaffs`.
+func _rules() -> Dictionary:
+	return RunScript.elite_rules(registry)
+
+
+func _cards() -> RewardCards:
+	return (registry.call(&"run_content") as RunContent).cards
+
+
+## One elite's staffs at depth `depth` (rows, as Run tells them), the first the `counter`th of the run,
+## with the sigil `sigil` added to the first when given.
+func _rows(depth: int, counter: int, sigil: StringName = &"") -> Array:
+	var rows: Array = EliteStaffs.rows_of(_rules(), _cards(), Sim.seeded(5), EAST, depth, counter)
+	if sigil != &"" and not rows.is_empty():
+		var row: Array = rows[0]
+		var sigils: PackedStringArray = row[StaffRow.SIGILS]
+		if not sigils.has(String(sigil)):
+			sigils.append(String(sigil))
+		row[StaffRow.SIGILS] = sigils
+	return rows
+
+
+## The split map, the court's fight `east` with elites `elites` holding `staffs` (rows), one seat.
+func _start(east: Array[StringName], elites: Array[StringName], staffs: Array) -> BiomeMap:
+	var map: BiomeMap = BiomeMaps.split(registry)
+	map.room_kinds[WEST] = &"fight"
+	map.room_kinds[EAST] = &"challenge"
+	input.add_virtual_device(0)
+	var walk := Walk.new()
+	_sources.append(walk)
+	frames.call("set_source", 0, walk)
+	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.of([]), RoomFight.of(east, 0, 0, 0.0, 0.0, elites, staffs)]
+	check(flow.start_biome(0, map, fights), "the biome starts")
+	return map
+
+
+func _ticks(count: int) -> void:
+	for _i in count:
+		tick.run(DT)
+
+
+## The court's elites standing, its gather door passed.
+func _stand(map: BiomeMap) -> Array[Actor]:
+	_ticks(1)
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0)
+	_ticks(2)
+	flow.stand_all_now()
+	var stood: Array[Actor] = []
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body != null and body.room == EAST:
+			stood.append(body)
+	return stood
+
+
+## The staffs lying on the ground.
+func _staffs_lying() -> Array[GroundItem]:
+	var out: Array[GroundItem] = []
+	for row: GroundItem in items.call(&"lying"):
+		if row.stack.kind == ItemKinds.STAFF:
+			out.append(row)
+	return out
+
+
+func test_an_elite_s_staffs_are_full_builds_more_and_richer_by_depth() -> void:
+	var sim := Sim.seeded(9)
+	check_equal([EliteStaffs.count_at(3), EliteStaffs.count_at(EliteStaffs.SECOND_AT), EliteStaffs.count_at(EliteStaffs.THIRD_AT)], [1, 2, 3], "one staff, a second from depth 5, a third from depth 8")
+	var rows: Array = EliteStaffs.rows_of(_rules(), _cards(), sim, 3, DEEP, 2)
+	check_equal(rows.size(), 2, "two staffs at depth %d" % DEEP)
+	var cards: RewardCards = _cards()
+	for at in rows.size():
+		var stack: ItemStack = StaffRow.stack_of(rows[at], registry)
+		check(stack != null and stack.rolled != null, "staff %d: a rolled staff, told as plain values" % at)
+		var tier: int = LootRules.tier_of(EliteStaffs.tier_weights(DEEP), sim.chance(EliteStaffs.TIER_PURPOSE, 3, 2 + at))
+		var want: ItemStack = StaffRoll.roll(_rules()[EliteStaffs.TIER_RULES[tier]], StaffRoll.dice_of(sim, EliteStaffs.PURPOSE, 3, 2 + at))
+		check(stack.rolled.same_as(want.rolled), "staff %d: its tier's numbers, staff_roll_elite by room, counted on" % at)
+		var built: Array[StringName] = stack.cards.filter(func(id: StringName) -> bool: return id != &"")
+		check_equal(built.size(), mini(EliteStaffs.BUILD_CARDS[tier], stack.slots()), "staff %d: a build of its tier's cards" % at)
+		check_equal(cards.kind_of(built.back()), EliteStaffs.CARRIER, "staff %d: its last card a carrier, so it casts" % at)
+	var other: Array = EliteStaffs.rows_of(_rules(), _cards(), sim, 4, DEEP, 2)
+	check(other[0] != rows[0], "another room: other staffs")
+	# Deeper, richer: the chests' depth shift (RL3b), measured.
+	var shallow: float = 0.0
+	var deep: float = 0.0
+	for n in 400:
+		shallow += float(LootRules.tier_of(EliteStaffs.tier_weights(3), sim.chance(EliteStaffs.TIER_PURPOSE, 1, n)))
+		deep += float(LootRules.tier_of(EliteStaffs.tier_weights(9), sim.chance(EliteStaffs.TIER_PURPOSE, 1, n)))
+	check(deep > shallow, "deeper elites roll richer staffs (%s against %s)" % [deep / 400.0, shallow / 400.0])
+	check_equal(EliteStaffs.tier_weights(6), LootRules.tier_weights(0.0, 6, LootRules.CHEST_RICHER), "by the chests' weights at the room's depth")
+
+
+func test_a_staff_row_is_the_stack_again() -> void:
+	var stack: ItemStack = StaffRoll.roll(registry.call(&"get_resource", StaffRoll.FOLDER, &"fabled") as StaffRollRules, StaffRoll.dice_of(Sim.seeded(3), &"staff_roll_chest", 0, 0))
+	stack.sigils.append(&"cast_on_kill")
+	var again: ItemStack = StaffRow.stack_of(StaffRow.of(stack), registry)
+	check(again.rolled.same_as(stack.rolled), "its numbers and name")
+	check_equal(again.staff, stack.staff, "its head")
+	check_equal(again.cards, stack.cards, "its cards")
+	check_equal(again.sigils, stack.sigils, "its sigils")
+	var bad: Array = StaffRow.of(stack)
+	var numbers: PackedFloat64Array = bad[StaffRow.NUMBERS]
+	numbers[1] = -5.0
+	bad[StaffRow.NUMBERS] = numbers
+	check_equal(StaffRow.stack_of(bad, registry), null, "numbers out of a staff's ranges: none")
+	check_equal(StaffRow.stack_of([], registry), null, "an empty row: no staff")
+
+
+## Checks that `body` holds exactly the staffs of `rows`, as rolled, its own staffs as its data has them.
+func _holds_exactly(body: Actor, rows: Array, plain: EnemyBase) -> void:
+	var held: PackedInt32Array = body.inventory.rolled_staffs()
+	check_equal(held.size(), rows.size(), "%s holds each of its rolled staffs" % body.data.id)
+	for at in rows.size():
+		var want: ItemStack = StaffRow.stack_of(rows[at], registry)
+		var found: bool = false
+		for number in held:
+			var stack: ItemStack = body.inventory.staff(number)
+			if stack.rolled.same_as(want.rolled) and stack.cards == want.cards and stack.sigils == want.sigils:
+				found = true
+		check(found, "%s's staff %d as rolled: its numbers, cards and sigils, nothing moved onto it" % [body.data.id, at])
+		var hand: int = body.rolled_hand(at)
+		if hand < 0:
+			continue
+		check_equal(body.caster.cards_of(hand), want.cards, "%s fights with staff %d's cards exactly" % [body.data.id, at])
+		check_equal(body.caster.slot_count(hand), want.rolled.slots, "with its slots")
+		check_equal(body.caster.max_mana_of(hand), want.rolled.max_mana, "and its pool")
+		check_equal(body.caster.sigils_of(hand), want.sigils, "and its sigils")
+	if plain != null and body.caster != null:
+		check_equal(body.caster.cards_of(0)[0], body.elite_card, "its elite card stays in front of its own first staff's cards")
+		check_equal(body.caster.slot_count(0), plain.staffs[0].staff.slots + 1, "in its slot more, as before")
+
+
+func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -> void:
+	var spitter_rows: Array = _rows(DEEP, 0, &"cast_on_kill")
+	var mite_rows: Array = _rows(3, 2)
+	var staffs: Array = [spitter_rows, mite_rows]
+	var map: BiomeMap = _start([SPITTER, MITE], [&"faster", &"pierce"], staffs)
+	var stood: Array[Actor] = _stand(map)
+	check_equal(stood.size(), 2, "both stand")
+	var plain: EnemyBase = registry.call(&"get_resource", &"enemies", SPITTER) as EnemyBase
+	for body: Actor in stood:
+		if body.data.id == SPITTER:
+			check_equal(spitter_rows.size(), 2, "the spitter has two staffs at depth %d" % DEEP)
+			check_equal([body.rolled_hand(0), body.rolled_hand(1)], [plain.staffs.size(), plain.staffs.size() + 1], "on the hands after its own")
+			check(body.caster.next_cast_sense(body.rolled_hand(0)) != null, "it casts with them: its AI plays them as any staff")
+			_holds_exactly(body, spitter_rows, plain)
+		else:
+			check(body.caster == null and body.rolled_hand(0) == -1, "the mite casts nothing: its staff in its bag")
+			_holds_exactly(body, mite_rows, null)
+	var living: Snapshot = Snapshot.take(tick.state_areas(), root)
+	check_equal(living.problems, PackedStringArray(), "the living elites: nothing it cannot save")
+	for body: Actor in stood:
+		EventBus.of(root).emit_signal("enemy_died", 0, body, body.position, -1)
+	_ticks(2)
+	var lying: Array[GroundItem] = _staffs_lying()
+	check_equal(lying.size(), spitter_rows.size() + mite_rows.size(), "each elite laid each of its staffs")
+	for row: Array in spitter_rows + mite_rows:
+		var want: ItemStack = StaffRow.stack_of(row, registry)
+		var found: bool = false
+		for ground: GroundItem in lying:
+			if ground.stack.rolled != null and ground.stack.rolled.same_as(want.rolled) and ground.stack.cards == want.cards and ground.stack.sigils == want.sigils:
+				found = true
+		check(found, "%s lies as it was used: its numbers, cards and sigils" % want.shown_name())
+	var snapshot: Snapshot = Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "nothing it cannot save")
+	var before: Array = lying.map(func(row: GroundItem) -> Array: return StaffRow.of(row.stack))
+	items.call(&"clear")
+	check(_staffs_lying().is_empty(), "the ground cleared")
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "restored")
+	var after: Array = _staffs_lying().map(func(row: GroundItem) -> Array: return StaffRow.of(row.stack))
+	check_equal(after, before, "a dropped elite staff keeps its numbers, cards and sigils through a snapshot")
+	check_equal(living.restore(tick.state_areas(), root), PackedStringArray(), "the living elites restored")
+	_ticks(1)
+	var again: int = 0
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body == null or body.room != EAST or not body.is_elite():
+			continue
+		_holds_exactly(body, spitter_rows if body.data.id == SPITTER else mite_rows, plain if body.data.id == SPITTER else null)
+		again += 1
+	check_equal(again, 2, "both elites stand again, holding their staffs")
+
+
+func test_a_boss_s_staffs_never_drop() -> void:
+	# A boss holding a rolled staff drops nothing of it.
+	var boss_id: StringName = &""
+	for found: Resource in registry.call(&"get_all", &"bosses"):
+		boss_id = (found as EnemyBase).id
+		break
+	if boss_id == &"":
+		check(false, "a boss to stand")
+		return
+	var map: BiomeMap = _start([boss_id], [], [])
+	_ticks(1)
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0)
+	_ticks(2)
+	var boss: Actor = null
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body != null and body.data != null and body.data.boss:
+			boss = body
+	check(boss != null, "the boss stands")
+	if boss == null:
+		return
+	boss.inventory.add(StaffRow.stack_of(_rows(3, 0)[0], registry))
+	check_equal(boss.inventory.rolled_staffs().size(), 1, "it holds a rolled staff")
+	EventBus.of(root).emit_signal("enemy_died", 0, boss, boss.position, -1)
+	_ticks(2)
+	check(_staffs_lying().is_empty(), "a boss's staffs never drop")

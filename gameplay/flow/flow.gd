@@ -752,12 +752,12 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 
 ## The run area's fight of room `room` (`run_room_filled`), kept as a `RoomFight`. Heard only while
 ## Flow asks (`_begin_run_of_rooms`).
-func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName]) -> void:
+func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array) -> void:
 	if not _asking or room < 0:
 		return
 	while _chosen_fights.size() <= room:
 		_chosen_fights.append(null)
-	_chosen_fights[room] = RoomFight.of(enemies, group, refill_at, stagger, scale, elites)
+	_chosen_fights[room] = RoomFight.of(enemies, group, refill_at, stagger, scale, elites, elite_staffs)
 
 
 ## The run's own changes of the run stats (`run_stats_ruled`): how far past a room entered the party's
@@ -1460,11 +1460,12 @@ func stand_all_now() -> void:
 			continue
 		var queue: RoomSpawning = life.fights[room].queue
 		var cards: Array[StringName] = queue.cards.duplicate()
+		var staffs: Array = queue.staffs.duplicate(true)
 		var ids: Array[StringName] = queue.take_all()
 		if not ids.is_empty():
 			_scale_for(room)
 		for at in ids.size():
-			_stand_queued(ids[at], biome.room_places(room), queue, room, cards[at] if at < cards.size() else &"")
+			_stand_queued(ids[at], biome.room_places(room), queue, room, cards[at] if at < cards.size() else &"", staffs[at] if at < staffs.size() else [])
 		_check_biome_room(room)
 
 
@@ -1472,8 +1473,9 @@ func stand_all_now() -> void:
 ## farthest from every standing wizard first, none over a hole nor within `RoomSpawning.NEAR` of a
 ## wizard), stacked where one is used again and moved to the nearest clear ground. An id with no
 ## enemy, or a room with no spawns, stands nothing: it is dropped (it was taken off the queue).
-## `elite_card`: an elite's card (connected biomes CB11; empty: no elite).
-func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room: int, elite_card: StringName = &"") -> void:
+## `elite_card`: an elite's card (connected biomes CB11; empty: no elite); `elite_staffs`: its rolled
+## staffs as plain values (`StaffRow`s, RL5b; empty: none).
+func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room: int, elite_card: StringName = &"", elite_staffs: Array = []) -> void:
 	var data: EnemyBase = _enemy_data_of(id)
 	var spawns: PackedVector2Array = places.enemy_spawns
 	if data == null or data.scene == null or spawns.is_empty():
@@ -1488,7 +1490,7 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 		# A body stacked beside its spawn may reach a wall or a hole's edge: the nearest clear ground
 		# (the spot itself when it is clear; hub rework HR-H2).
 		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
-	_stand_enemy(world, data, at, true, elite_card, false, room)
+	_stand_enemy(world, data, at, true, elite_card, false, room, elite_staffs)
 
 
 ## What the room's enemies standing or spawning cost together (`EnemyBase.cost`): how busy the room is
@@ -1537,9 +1539,10 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## room, run generation RG5), both before its data is applied. With `spawn_in` it spawns in (enemy
 ## spawning EA3: `Actor.spawn`, set before it enters the tree, so its hurt shape is never registered
 ## while it spawns in), in the style `spawn_style_for` picks; `is_add` for an add (`Actor.is_add`);
-## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a).
-## Null when no body could be made.
-func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE) -> Actor:
+## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a);
+## `elite_staffs`: an elite's rolled staffs as plain values (`StaffRow`s, RL5b; empty: none), made into
+## its stacks (`Actor.elite_staffs`). Null when no body could be made.
+func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = []) -> Actor:
 	var enemy := RoomContents.make_body(data) as Actor
 	if enemy == null:
 		return null
@@ -1550,6 +1553,12 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	# An elite (connected biomes CB11, decision 24): its card and its look are the body's, its health
 	# Difficulty's (it hears `enemy_standing`).
 	enemy.elite_card = elite_card
+	if elite_card != &"":
+		# Its rolled staffs (RL5b): it fights with them as rolled and drops them.
+		for row: Variant in elite_staffs:
+			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
+			if stack != null:
+				enemy.elite_staffs.append(stack)
 	enemy.players = _players_in_play()
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data)
@@ -2073,6 +2082,7 @@ func _enter_biome_room(room: int) -> void:
 	var queued: Array[StringName] = []
 	var queued_costs := PackedInt32Array()
 	var queued_cards: Array[StringName] = []
+	var queued_staffs: Array = []
 	var bosses: int = 0
 	var stood: Array[Node] = []
 	for at in fight.enemies.size():
@@ -2091,7 +2101,8 @@ func _enter_biome_room(room: int) -> void:
 			queued.append(id)
 			queued_costs.append(data.cost)
 			queued_cards.append(fight.elite_of(at))
-	fight.queue.begin(queued, queued_costs, fight.group, fight.refill_at, fight.stagger, queued_cards)
+			queued_staffs.append(fight.elite_staff_of(at))
+	fight.queue.begin(queued, queued_costs, fight.group, fight.refill_at, fight.stagger, queued_cards, queued_staffs)
 	_call_room_spawning(room, 0.0)
 	if events != null:
 		for wizard: Node2D in _wizards:
@@ -2140,7 +2151,7 @@ func _call_room_spawning(room: int, delta: float) -> void:
 	if id != &"":
 		_scale_for(room)
 	while id != &"":
-		_stand_queued(id, places, queue, room, queue.card)
+		_stand_queued(id, places, queue, room, queue.card, queue.staff)
 		id = queue.next(0.0, _standing_cost(room))
 
 

@@ -72,8 +72,11 @@ extends PanelContainer
 ##   in the menu from the start, marked experimental), a switch, the last row: the game's steps on
 ##   a thread of their own while the frame is drawn (`SimThreadSetting`). Saved (`sim_thread`) and
 ##   sent nowhere: the game reads it once as it starts, so it changes nothing in the run it is set
-##   in, and while the saved choice differs from the game's it says so ("On (next start)"). Only on
-##   a desktop with threads (`sim_thread_shown`; never the web): elsewhere the row is never made.
+##   in, and while the saved choice differs from the game's it says so ("On (next start)"; on the
+##   web "On (after reload)", where a reload is the next start and the save is the browser's). Also
+##   "On (would not start)" when the thread was asked but its start was given up (the web's bounded
+##   start: no free worker): the game runs on one thread for the session. Only in a build with threads (`sim_thread_shown`; the desktop's and, since
+##   the owner's word of 2026-12-03, the web's): elsewhere the row is never made.
 ## - **Audio** tab: "Music volume: 100%", "Sound volume: 100%", "Ambience volume: 100%" and "UI
 ##   volume: 100%" (sound plan AU8, docs/milestones/sound.md, section 5), sliders like those, each
 ##   from `AmbienceVolume.MIN` to MAX by its STEP (0% to 100% by 10%; `AmbienceVolume.DEFAULT`,
@@ -200,8 +203,13 @@ const VOLUME_KEYS: Array[StringName] = [AudioVolumes.MUSIC_KEY, AudioVolumes.SOU
 const TAILLESS_TEXT: String = "Tailless motes: %s"
 const TAILLESS_SETTING: StringName = &"tailless_motes"
 const SIM_THREAD_TEXT: String = "Simulation thread (experimental): %s"
-## After the switch's word while the saved choice is not the game's (it takes hold at the next start).
+## After the switch's word while the saved choice is not the game's (it takes hold at the next start;
+## on the web a reload is that).
 const NEXT_START: String = " (next start)"
+const AFTER_RELOAD: String = " (after reload)"
+## After "On" when the game asked for the thread but it would not start (the web's bounded start: no
+## free worker in the browser's pool): the game runs on one thread for this session.
+const WOULD_NOT_START: String = " (would not start)"
 const FPS_TEXT: String = "Show FPS: %s"
 const FPS_SETTING: StringName = &"show_fps"
 ## The slider bar beside the words: this wide, at the right of the row.
@@ -282,6 +290,9 @@ var sim_thread: bool = SimThreadSetting.DEFAULT
 ## Whether the "Simulation thread" row is made (the desktop's; a test sets it before the menu is
 ## ready, as it sets `save`).
 var sim_thread_shown: bool = SimThreadSetting.shown()
+## The words after the switch's while it is not the game's (NEXT_START, AFTER_RELOAD on the web; a
+## test sets it before the menu is ready).
+var sim_thread_later: String = AFTER_RELOAD if OS.has_feature("web") else NEXT_START
 ## The save that keeps settings; made when the menu is bound, unless a test set its own first.
 var save: SaveFile = null
 ## The window service (`core/display`, the `Display` autoload); tests may set their own first.
@@ -358,7 +369,7 @@ func _fit_widths() -> void:
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
 	if _sim_thread != null:
-		needs[_sim_thread] = maxf(needs[_sim_thread], _width_of(_sim_thread, _worded(SIM_THREAD_TEXT, ["On" + NEXT_START, "Off" + NEXT_START])))
+		needs[_sim_thread] = maxf(needs[_sim_thread], _width_of(_sim_thread, _worded(SIM_THREAD_TEXT, ["On" + sim_thread_later, "Off" + sim_thread_later, "On" + WOULD_NOT_START])))
 	needs[_ring_style] = maxf(needs[_ring_style], _width_of(_ring_style, _worded(RING_TEXT, RING_WORDS)))
 	needs[_put_style] = maxf(needs[_put_style], _width_of(_put_style, _worded(PUT_TEXT, ["Push right", "Replace"])))
 	needs[_reload_style] = maxf(needs[_reload_style], _width_of(_reload_style, _worded(RELOAD_TEXT, ["Button", "Next cast"])))
@@ -1314,7 +1325,10 @@ func _show_sim_thread() -> void:
 
 ## The row's words: the saved choice, and "(next start)" while the game runs the other way.
 func _sim_thread_text() -> String:
-	return SIM_THREAD_TEXT % (_word(sim_thread) + (NEXT_START if sim_thread != sim_thread_running() else ""))
+	var note: String = ""
+	if sim_thread != sim_thread_running():
+		note = WOULD_NOT_START if sim_thread and sim_thread_refused() else sim_thread_later
+	return SIM_THREAD_TEXT % (_word(sim_thread) + note)
 
 
 ## True when the game runs its tick on a thread of its own now (the Tick's threaded mode): what the
@@ -1322,6 +1336,13 @@ func _sim_thread_text() -> String:
 func sim_thread_running() -> bool:
 	var tick: Node = get_node_or_null(^"/root/Tick") if is_inside_tree() else null
 	return tick != null and bool(tick.get(&"threaded"))
+
+
+## True when the game's Tick asked for its thread and gave up on its start (`TickThread.is_late`).
+func sim_thread_refused() -> bool:
+	var tick: Node = get_node_or_null(^"/root/Tick") if is_inside_tree() else null
+	var thread: TickThread = tick.get(&"thread") as TickThread if tick != null else null
+	return thread != null and thread.is_late()
 
 
 ## Read the saved "Show FPS" choice and show it (panels reads `show_fps` after binding).

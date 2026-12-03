@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -36,58 +36,72 @@ script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_hurt"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_when_close"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_close"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_on_kill"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_on_kill"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_when_still"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_still"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_after_move"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_after_move"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_when_full"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_full"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_when_drained"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_drained"
 count = 1
-weight = 0.625
+weight = 0.75
 
 [sub_resource type="Resource" id="Resource_sigil_cast_every_beat"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_every_beat"
 count = 1
-weight = 0.625
+weight = 0.75
+
+[sub_resource type="Resource" id="Resource_staff_very_rare"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"very_rare"
+count = 1
+weight = 1.4
+
+[sub_resource type="Resource" id="Resource_staff_fabled"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"fabled"
+count = 1
+weight = 0.6
 
 [resource]
 script = ExtResource("1_table")
 id = &"boss"
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat"), SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled")])

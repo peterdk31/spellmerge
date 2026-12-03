@@ -13,6 +13,8 @@ extends Resource
 ##   its first spot that element's card and the rest other elements' (`RewardRoll`'s widening).
 ## - `spots`: how many of the shop's spots it takes, in order (a shop with fewer spots than its altars
 ##   ask leaves the last altars out).
+## - `first_kind`: the item kind its first spot is rolled among first (the staff and sigil altar's
+##   sigil); empty: none.
 ##
 ## Read-only content, a sub-resource of its table. The Rewards area (gameplay/rewards/altars.gd)
 ## rolls and keeps the altars.
@@ -27,6 +29,9 @@ extends Resource
 @export var random_element: bool = false
 ## The shop's spots it takes.
 @export_range(1, 8) var spots: int = 1
+## The item kind its first spot is rolled among first, as it is stocked and restocked (the staff and
+## sigil altar's sigil, docs/milestones/run-loop.md, RL5b: every shop has one); empty: none.
+@export var first_kind: StringName = &""
 
 
 ## True when it sells the table line `entry`.
@@ -50,6 +55,8 @@ func problems(what: String) -> PackedStringArray:
 	for kind: StringName in kinds:
 		if not ItemKinds.has(kind):
 			found.append("%s: the altar '%s' sells '%s', which is none of the item kinds %s." % [what, title, kind, ItemKinds.kinds()])
+	if first_kind != &"" and not (kinds.is_empty() or kinds.has(first_kind)):
+		found.append("%s: the altar '%s' rolls its first spot among '%s' lines, which it does not sell." % [what, title, first_kind])
 	if random_element and not kinds.is_empty() and not kinds.has(ItemKinds.CARD):
 		found.append("%s: the altar '%s' rolls an element but sells no cards." % [what, title])
 	return found

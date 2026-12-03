@@ -3,7 +3,8 @@ extends RefCounted
 ## One player's reward not yet picked (connected biomes CB10): a row of the Rewards area
 ## (gameplay/rewards/rewards.gd). Its number (handed out once a run), whose it is, the room whose
 ## clear rolled it and whether the player's wizard was there (`here`), and its choices, one entry of
-## each list a choice (an item: its kind, `ItemKinds.RULES`, its id and a count). State, walked and snapshotted member
+## each list a choice (an item: its kind, `ItemKinds.RULES`, its id and a count; a rolled staff its
+## stack too, RL5b). State, walked and snapshotted member
 ## by member (core/sim/README.md); `new()` with no arguments makes a blank one.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -34,6 +35,9 @@ var first_kind: StringName = &""
 var kinds: Array[StringName] = []
 var ids: Array[StringName] = []
 var counts: PackedInt32Array = PackedInt32Array()
+## By the same index: a rolled staff's stack (docs/milestones/run-loop.md, RL5b: a line naming a roll
+## tier, `StaffLines`), null for any other choice.
+var stacks: Array[ItemStack] = []
 
 
 ## How many choices it offers.
@@ -55,7 +59,8 @@ func offers(kind: StringName, id: StringName, count: int) -> bool:
 func tier(registry: RegistryScript, spells: SpellsScript) -> int:
 	var found: int = LootTier.COMMON
 	for choice in kinds.size():
-		found = maxi(found, LootTier.of_item(kinds[choice], ids[choice], registry, spells))
+		var stack: ItemStack = stack_of(choice)
+		found = maxi(found, LootTier.of(stack, registry, spells) if stack != null else LootTier.of_item(kinds[choice], ids[choice], registry, spells))
 	return found
 
 
@@ -64,3 +69,17 @@ func add(kind: StringName, id: StringName, count: int) -> void:
 	kinds.append(kind)
 	ids.append(id)
 	counts.append(count)
+	stacks.append(null)
+
+
+## Choice `choice`'s rolled staff (RL5b), or null for any other choice.
+func stack_of(choice: int) -> ItemStack:
+	return stacks[choice] if choice >= 0 and choice < stacks.size() else null
+
+
+## Choice `choice` gives the rolled staff `stack`.
+func set_stack(choice: int, stack: ItemStack) -> void:
+	while stacks.size() < kinds.size():
+		stacks.append(null)
+	if choice >= 0 and choice < stacks.size():
+		stacks[choice] = stack

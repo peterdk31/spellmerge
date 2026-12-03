@@ -76,7 +76,7 @@ const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
-	# "SimThread": a desktop's (the unit tests' machines): never made on the web.
+	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
@@ -115,7 +115,7 @@ func after_each() -> void:
 
 ## The HUD for `count` seats on virtual devices, in a room; it reads and writes the test's own save
 ## (empty unless a test wrote it).
-func _setup(count: int, sim_thread_shown: bool = true) -> void:
+func _setup(count: int, sim_thread_shown: bool = true, sim_thread_later: String = PauseMenuScript.NEXT_START) -> void:
 	_teardown()
 	_bus = EventsScript.new()
 	_input = InputManagerScript.new()
@@ -141,6 +141,8 @@ func _setup(count: int, sim_thread_shown: bool = true) -> void:
 	_hud.save = SaveFile.new(SAVE_PATH)
 	# As on a desktop (the default) or the web, before the menu is ready.
 	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_shown = sim_thread_shown
+	# The desktop's words for "it takes hold later" (the default) or the web's.
+	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_later = sim_thread_later
 	_hud.main_menu = _stand_in()
 	root.add_child(_hud)
 	for index in count:
@@ -1952,7 +1954,8 @@ func test_a_waiting_seats_builder_closes() -> void:
 # "Simulation thread (experimental): Off" on the Performance tab of a desktop: accept flips it and
 # saves it, nothing is sent and nothing in the game changes (the game read the setting as it
 # started: `SimThreadSetting.at_start`); while the saved choice is not the game's the row says it
-# takes hold at the next start. Never made where the thread cannot be (the web).
+# takes hold at the next start (on the web: after a reload). Never made where the thread cannot be
+# (a build without threads).
 
 
 ## The row's words for `on` saved, as the game runs now (threaded or not: the suite may run threaded).
@@ -1999,7 +2002,7 @@ func test_no_simulation_thread_row_where_threads_are_not() -> void:
 	_setup(1, false)
 	_open()
 	_press(0, "Settings")
-	check(_menu().button("SimThread") == null, "no row is made (the web)")
+	check(_menu().button("SimThread") == null, "no row is made (a build without threads)")
 	_reach(0, "EffectSlots")
 	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"], "the Performance tab without it")
 
@@ -2020,3 +2023,49 @@ func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:
 	_press(0, "Settings")
 	check(_text_of("SimThread").ends_with("On (next start)"), "on saved, the game on one thread: the note: %s" % _text_of("SimThread"))
 	tick.set(&"threaded", was)
+
+
+func test_on_the_web_the_simulation_thread_takes_hold_after_a_reload() -> void:
+	var tick: Node = root.get_node(^"Tick")
+	var was: bool = bool(tick.get(&"threaded"))
+	# The web's words (a reload is its next start; the save is the browser's).
+	_setup(1, true, PauseMenuScript.AFTER_RELOAD)
+	_open()
+	_press(0, "Settings")
+	tick.set(&"threaded", false)
+	_reach(0, "SimThread")
+	_press(0, "SimThread")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (after reload)"), "saved on, the game on one thread (not started yet, or its start given up): %s" % _text_of("SimThread"))
+	check(SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it")
+	tick.set(&"threaded", true)
+	_do(0, &"back")
+	_press(0, "Settings")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On"), "on and running: no note: %s" % _text_of("SimThread"))
+	tick.set(&"threaded", was)
+
+
+func test_a_simulation_thread_that_would_not_start_says_so() -> void:
+	var tick: Node = root.get_node(^"Tick")
+	var was_threaded: bool = bool(tick.get(&"threaded"))
+	var was_thread: TickThread = tick.get(&"thread") as TickThread
+	# A thread whose start was given up (the web's bounded start; here its stand-in, held).
+	var late := TickThread.new()
+	late.bounded = true
+	late.hold_start = true
+	check(not late.start(), "its start is given up")
+	tick.set(&"threaded", false)
+	tick.set(&"thread", late)
+	_settings()
+	_press(0, "SimThread")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (would not start)"), "saved on, the start given up: %s" % _text_of("SimThread"))
+	_press(0, "SimThread")
+	check(_text_of("SimThread").ends_with("Simulation thread (experimental): Off"), "saved off: no note: %s" % _text_of("SimThread"))
+	tick.set(&"thread", was_thread)
+	tick.set(&"threaded", was_threaded)
+	late.release_start()
+	for i in 2000:
+		if not late.is_alive():
+			break
+		OS.delay_usec(1000)
+	late.end()
+	check(late.is_joined(), "the late thread ended and joined")

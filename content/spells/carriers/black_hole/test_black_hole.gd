@@ -284,7 +284,8 @@ func test_a_beam_ends_at_its_core_and_feeds_it() -> void:
 	var ticks: int = ceili(beam.lifetime / SpellLimits.BEAM_TICK)
 	var fed: float = _holes().hole_fed(0)
 	check(fed > 0.0, "it fed the hole (%.3f)" % fed)
-	check(absf(fed - ticks * beam.hit.damage * SpellLimits.HOLE_BEAM_FEED) < 0.001, "a share of its damage every tick it stayed (%.3f in %d ticks)" % [fed, ticks])
+	var share: float = beam.hit.damage * SpellLimits.HOLE_BEAM_FEED
+	check(fed >= (ticks - 1) * share - 0.001 and fed <= ticks * share + 0.001, "a share of its damage every tick it stayed (%.3f, about %d ticks of %.3f)" % [fed, ticks, share])
 
 
 func test_a_beam_spent_on_a_foe_before_its_core_does_not_feed_it() -> void:

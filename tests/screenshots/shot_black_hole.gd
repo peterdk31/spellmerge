@@ -13,12 +13,16 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_growth`: its growth as a strip, every 8 frames from its birth to its full size: by every
 ##   pixel, drawn at its exact size (3x);
 ## - `black_hole_let_go`: a hole ended early (its shot ended in its life, as a held one let go) still
-##   collapses and sends out its crush ring, as a strip every 2 frames (3x).
+##   collapses and sends out its crush ring, as a strip every 2 frames (3x);
+## - `black_hole_beam`: a beam cast into a full hole ends at its core's edge (BH3, H5), the foe beyond
+##   it untouched (3x).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 ## Mana enough for any cast.
 const MANA: float = 1000.0
 const SLOT: int = 3
+## The staff slot the beam into a hole is cast from (`black_hole_beam`).
+const BEAM_SLOT: int = 2
 ## Where the wizard stands from where it starts, the foes from the wizard (pulled in toward its path).
 const FROM: Vector2 = Vector2(-60.0, -50.0)
 const FOES: Array[Vector2] = [Vector2(70.0, -40.0), Vector2(100.0, 34.0), Vector2(50.0, 44.0)]
@@ -147,6 +151,24 @@ func take() -> void:
 	for n in 12:
 		after.append(78 + 2 * n)
 	await _strip(after, "black_hole_let_go", 80)
+	await _beam_into_hole()
+
+
+## A full hole, a foe asleep beyond it, and a beam from another slot of the staff cast through it: the
+## beam ends at the core (H5).
+func _beam_into_hole() -> void:
+	await _ready_cast([&"black_hole"], false)
+	for frame in FULL_SHOT:
+		await physics_frame
+	var hole: Vector2 = _hole_at(_at + TIP)
+	var foes: Array[Actor] = _foes()
+	if not foes.is_empty():
+		Actor.set_place_of(foes[0], hole + Vector2(90.0, 0.0))
+	_spells.call("install_staff", _wizard.id, BEAM_SLOT, _spells.call("compile_staff", [&"beam"] as Array[StringName], STAFF))
+	_spells.call("cast_staff", _wizard.id, BEAM_SLOT, _at + TIP, Vector2.RIGHT, MANA)
+	for frame in 6:
+		await physics_frame
+	await snap(_hole_at(hole) + Vector2(10.0, 0.0), "black_hole_beam", Vector2i(150, 50), 3)
 
 
 ## A plain hole cast with the foes away, pictured at each of `frames` (from its opening) as a strip

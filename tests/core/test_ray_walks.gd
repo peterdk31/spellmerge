@@ -280,8 +280,9 @@ func test_the_kernel_walks_plain_rays_itself() -> void:
 	m.add_target(target, 8.0)
 	stop = m._kernel.call(&"ray_walks", m, 0, fan, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), true, got, ends, headings)
 	check_equal(stop, 0, "a stale grid hands back the first ray that needs it")
-	# A black hole's core before the target (H5): the middle ray ends at its edge, the ray before it
-	# spent on nothing beyond, and the last ray walked says which well; one starting in a core leaves it.
+	# A black hole's core before the target (H5): the middle ray ends at the core's edge and never
+	# reaches the target beyond it, and the last ray walked says which well; one cast from inside a
+	# core leaves it (in C++, and in the GDScript walk below).
 	m.nearest_target(Vector2.ZERO, 1.0, ManagerScript.ACTOR_LAYERS)
 	var well: int = m.open_well(Vector2(60.0, 0.0), 10.0, 40.0, 5.0, 1.0)
 	stop = m._kernel.call(&"ray_walks", m, 0, fan / 2 + 1, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), false, got, ends, headings)
@@ -293,3 +294,14 @@ func test_the_kernel_walks_plain_rays_itself() -> void:
 	stop = m._kernel.call(&"ray_walks", m, fan / 2, fan / 2 + 1, zeros, points, offsets, counts, lengths, zeros, widths, ghosts, skips, ManagerScript.ACTOR_LAYERS, m._targets.size(), false, got, ends, headings)
 	check_equal(m.ray_well, -1, "a ray cast from inside a core leaves it")
 	check(got[fan / 2] <= 40.01, "and is spent on the target beyond (%f)" % got[fan / 2])
+	var gd: ManagerScript = _manager(false)
+	gd.add_target(target, 8.0)
+	gd.open_well(Vector2(60.0, 0.0), 10.0, 40.0, 5.0, 1.0)
+	gd.ray_wells = true
+	var inside: float = gd.ray_points(0, points, fan / 2 * 2, 2, 300.0, 0, ManagerScript.ACTOR_LAYERS, 0, 3.0, null, false)
+	check(gd.ray_well == -1 and inside <= 40.01, "the GDScript walk too: cast from inside a core, it leaves it (%f)" % inside)
+	gd.ray_wells = true
+	gd.ray_points(0, PackedVector2Array([Vector2.ZERO, Vector2(300.0, 0.0)]), 0, 2, 300.0, 0, ManagerScript.ACTOR_LAYERS, 0, 3.0, null, false)
+	check(gd.ray_well == 0 and absf(gd.ray_end.x - 50.0) < 0.01, "and from outside it ends at the core's edge (%s)" % gd.ray_end)
+	gd.ray_points(0, PackedVector2Array([Vector2.ZERO, Vector2(300.0, 0.0)]), 0, 2, 300.0, 0, ManagerScript.ACTOR_LAYERS, 0, 3.0, null, false)
+	check(gd.ray_well == -1, "a ray not asking (a zap, a jump) passes the well by")

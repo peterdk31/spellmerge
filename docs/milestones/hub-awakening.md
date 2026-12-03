@@ -1,6 +1,8 @@
 # Hub awakening: a dark island woken by three hits
 
-**Status (2026-12-03): planned; reworked a tenth time on the owner's words on the ninth version (answer 22): "This really needs to be well made! It is a player's first interaction in the game. It should give a wow effect and be awe inspiring! The hub island can start out small, and then we can either add sub islands as content unlocks or make it grow. Also remove the edge rifts for now. They don't look very good." So **the island starts small** (about a player's view and a little more, every place close together, the void far more present: "The layout of the small island"), **its rifts are gone** (the shape's cracks), **the moments are pushed further** ("The wow, beat by beat"), **the void is made deep** ("The void"), and **how it grows later** is designed in short, the pick an open question ("Start small, grow later"). The earlier versions stand, with the ground now **the magic field** (answer 25: black ground, a hidden field of motes and faint rune rings round each place) woken by three hits on **the Runekeeper**, lit after the awakening **under walking wizards** and **under spells** (answer 21), the run starter **the great rune circle**. The mockups are rendered in the game ("Mockups"). The growth is answered (sub-islands, 23) and the field picked (the hybrid, 25); nothing is open; ready for the owner's approval to build.** Phase HA.
+**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document), HA2 next. Phase HA.
+
+History: planned with the owner on 2026-12-03 and reworked ten times on their answers (1 to 25, at the end: "The owner's answers"), to the Runekeeper and its three hits, the great rune circle as the run starter, a small island with no rifts in a deep void, the wow beat by beat, spells lighting the field, growth by sub-islands, and the magic field (the owner's hybrid of motes and the places' rune rings). The mockups are rendered in the game ("Mockups").
 
 > "After falling into the hole, the staff wakes up in a completely dark room. Only its eyes can be seen. The player can then cast a firebolt, which ignites small candle props located all over (spreading) that then light up the whole hub. This should give a wow effect and showcase some of the games mechanics.
 > The hub needs to be more "empty" in the beginning. Meta upgrades will fill it up and make it flourish.
@@ -420,10 +422,11 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 23. **How the hub grows later** (2026-12-03): **(a), sub-islands joined by bridges of light and runes**, appearing as content unlocks; the first island stays small ("Start small, grow later").
 24. On the tenth version, an idea to compare (2026-12-03): **"Would the hub look better being all black, no runes. And then the whole hub has a hidden mote layer that reacts to spells. So sort of like an excitation in the mote (magic) field when a staff walks/casts spells on it."** The owner asked to see both side by side before the plan changes; at rest the mote field would show a very faint, slow shimmer, not pure black (answered by 25; the comparison shots `compare_*`).
 25. On the comparison (2026-12-03): **the hybrid**: "the mote field everywhere (black ground, about 1 in 60 motes as a faint shimmer at rest, excited by the pulses, walking and spells, with the jitter you built), plus faint rune rings round each place and the great circle's own carved runes, so the places still read at rest. The rune rings are excited by the same stamps as the motes." Done as "The magic field: motes and the places' runes" (the comparison shots stay on `shots/hub-awakening` as `compare_*`).
+26. On the plan (2026-12-03): **"Approved, start building."**
 
 ## Open questions for the owner
 
-None. The plan is ready for the owner's approval.
+None. Approved by the owner on 2026-12-03.
 
 ## The questions (answered above)
 

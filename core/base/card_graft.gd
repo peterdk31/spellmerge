@@ -26,7 +26,7 @@ enum Where {
 ## The carriers it goes on: those with every one of these tags (`CarrierTraits`, bit for bit in the
 ## order there: projectile, ray, object, ...; `tests/core/test_relic_grafts.gd` checks the names); 0:
 ## any carrier.
-@export_flags("projectile", "ray", "object", "duration", "wave", "hit", "steerable", "guard", "movement", "travel", "attached", "repeating", "grants", "minion", "gate", "airborne") var on_traits: int = 0
+@export_flags("projectile", "ray", "object", "duration", "wave", "hit", "steerable", "guard", "movement", "travel", "attached", "repeating", "grants", "minion", "gate", "airborne", "well") var on_traits: int = 0
 ## Only these carriers (`Carrier.id`, a carrier card's `carrier`), as well as the tags; empty: any.
 @export var on_carriers: Array[StringName] = []
 ## A cast's own carriers, a payload's, or both.

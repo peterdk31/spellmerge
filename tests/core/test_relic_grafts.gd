@@ -63,7 +63,12 @@ func test_the_graft_s_tag_names_are_the_carriers_tags() -> void:
 			hint = property["hint_string"]
 	var names: PackedStringArray = hint.split(",")
 	var constants: Dictionary = (load("res://core/spells/carriers/carrier_traits.gd") as Script).get_script_constant_map()
-	check_equal(names.size(), 16, "a name for every tag (%s)" % hint)
+	var tags: int = 0
+	var all: int = int(constants.get("ALL", 0))
+	while all > 0:
+		tags += all & 1
+		all >>= 1
+	check_equal(names.size(), tags, "a name for every tag (%s): a new tag needs its name in CardGraft.on_traits" % hint)
 	for bit in names.size():
 		var named: String = names[bit].get_slice(":", 0).to_upper()
 		check_equal(int(constants.get(named, -1)), 1 << bit, "the tag %s is bit %d" % [named, bit])

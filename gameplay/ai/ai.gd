@@ -257,8 +257,10 @@ func _on_staff_built(_at: int) -> void:
 
 
 ## Someone hurt the actor it drives.
-func _on_damaged(caster: int, _amount: float, _element: StringName) -> void:
-	brain.hurt_by(caster)
+func _on_damaged(caster: int, amount: float, _element: StringName) -> void:
+	# A touch of no power (`Combat._powerless_touch`: the Runekeeper's rings) hurts nobody, so it is no grudge.
+	if amount > 0.0:
+		brain.hurt_by(caster)
 
 
 ## `entities` (else the "Entities" autoload, found as it enters the tree).

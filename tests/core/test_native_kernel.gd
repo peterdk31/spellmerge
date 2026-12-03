@@ -188,7 +188,7 @@ func _manager(side: int, threads: int, cap: int, table: ActorSeats.ActorsScript)
 ## an event and put back after it); a new one fails until it is compared or added here.
 const STATE_NOT_READ_BY_TYPE: Array[StringName] = [&"impact_carrier_card", &"impact_carrier", &"impact_core", &"_bounds",
 		&"_carrier_card_ids", &"_stuck_to", &"_catching_up", &"expired_on_wall", &"_grid_stale", &"_solids", &"_any_solid",
-		&"_room_grid", &"_stepping", &"ray_gates"]
+		&"_room_grid", &"_stepping", &"ray_gates", &"ray_wells"]
 
 
 func test_every_member_left_out_of_the_compare_is_outside_the_state() -> void:

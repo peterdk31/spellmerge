@@ -10,7 +10,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_places_found", &"_well_on", &"_well_pos", &"_well_core", &"_well_reach", &"_well_bend", &"_well_edge", &"_well_out", &"_well_out_well"]
+const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_places_found", &"_well_on", &"_well_pos", &"_well_core", &"_well_reach", &"_well_bend", &"_well_edge", &"_well_feed", &"_well_out", &"_well_out_well"]
 
 var pm: Manager = null
 var _pos: PackedVector2Array
@@ -50,6 +50,7 @@ var _well_core: PackedFloat32Array
 var _well_reach: PackedFloat32Array
 var _well_bend: PackedFloat32Array
 var _well_edge: PackedFloat32Array
+var _well_feed: PackedFloat64Array
 var _well_out: PackedInt32Array
 var _well_out_well: PackedInt32Array
 
@@ -154,6 +155,40 @@ func gate_cut(a: Vector2, b: Vector2, pad: float = 0.0) -> float:
 			best = t
 			pm.gate_hit = row
 	return best if pm.gate_hit >= 0 else -1.0
+
+
+## The share (0 to 1) of the segment from `a` to `b` at which it first goes into an open well's core,
+## starting outside it (a segment that starts inside a core is leaving it, as a shot born in one is
+## spared); -1.0 for none. `well_hit` says which well (the lower row of two met at the same point).
+## `gate_cut`'s sum on the wells' cores; the native `ShotKernel.ray_walks` is this, to the bit.
+func well_cut(a: Vector2, b: Vector2) -> float:
+	pm.well_hit = -1
+	if pm._well_live <= 0:
+		return -1.0
+	var d: Vector2 = b - a
+	var dd: float = d.length_squared()
+	if dd <= 0.0:
+		return -1.0
+	var best: float = 2.0
+	for row in _well_on.size():
+		if _well_on[row] == 0:
+			continue
+		var r: float = _well_core[row]
+		var f: Vector2 = a - _well_pos[row]
+		var c: float = f.length_squared() - r * r
+		if c <= 0.0:
+			continue
+		var bq: float = f.dot(d)
+		if bq >= 0.0:
+			continue
+		var disc: float = bq * bq - dd * c
+		if disc < 0.0:
+			continue
+		var t: float = (-bq - sqrt(disc)) / dd
+		if t >= 0.0 and t <= 1.0 and t < best:
+			best = t
+			pm.well_hit = row
+	return best if pm.well_hit >= 0 else -1.0
 
 
 ## The flying shots whose centre went into a gate on their last step (from where they were to
@@ -300,11 +335,12 @@ func open_well(at: Vector2, core: float, reach: float, bend: float, edge: float)
 	if row < 0:
 		row = _well_on.size()
 		var size: int = maxi(4, row * 2)
-		for column: Variant in [_well_on, _well_pos, _well_core, _well_reach, _well_bend, _well_edge]:
+		for column: Variant in [_well_on, _well_pos, _well_core, _well_reach, _well_bend, _well_edge, _well_feed]:
 			column.resize(size)
 		for n in range(row, size):
 			_well_on[n] = 0
 	_well_on[row] = 1
+	_well_feed[row] = 0.0
 	pm._well_live += 1
 	move_well(row, at, core, reach, bend, edge)
 	return row

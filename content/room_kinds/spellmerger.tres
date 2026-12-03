@@ -6,21 +6,19 @@
 [sub_resource type="Resource" id="Resource_air"]
 script = ExtResource("2_air")
 kind = &"air_glimmer"
-rate = 5.0
+rate = 4.0
 way = Vector2(0, -1)
 spread = 360.0
 reach = 0.0
-colours = Array[StringName]([&"spark"])
+colours = Array[StringName]([&"mana", &"spark"])
 
 [resource]
 script = ExtResource("1_kind")
-id = &"reward"
-display_name = "Reward"
-fill = &"none"
+id = &"spellmerger"
+display_name = "Spellmerger"
+fill = &"merger"
 ends = &"enemies_down"
-rewards = &"treasure"
-typed_rewards = true
-light = &"spark"
+light = &"mana"
 light_tint = 0.2
 air_motes = SubResource("Resource_air")
-symbol = "...#...\n..#+#..\n.#+++#.\n#+++++#\n.#+++#.\n..#+#..\n...#..."
+symbol = ".......\n#######\n.##+++#\n...#+#.\n...#+#.\n..#####\n......."

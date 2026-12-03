@@ -31,6 +31,12 @@ const OPEN: String = "Open"
 const REWARD_NAME: String = "reward"
 ## A note's words (`show_note`): at a shut key door with no key of one's own (the owner, 2026-11-19).
 const NEEDS_KEY: String = "Needs a key"
+## At a Spellmerger's stone (run loop RL6b): A opens the merge menu; with no pair to merge, a note.
+const MERGE: String = "Merge"
+const MERGER_NAME: String = "cards"
+const NOTHING_TO_MERGE: String = "Two copies merge here"
+## The item number the stone's hint is shown as (past any item's number: no other hint stacks with it).
+const MERGER: int = 1 << 30
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

@@ -830,8 +830,10 @@ func _beam_cast(at: int, hit: bool) -> void:
 		kit.projectiles.ray_cast_by(_bm_caster[at])
 	# Every portal it meets takes it (no cap: owner, 2026-11-09); a leg out of one walks from the next
 	# step on (`step`) with the length the beam had left, so a loop of portals paces itself and ends.
+	# It ends at a black hole's core (H5): drawn to its edge, nothing beyond it hit.
 	if not hit:
 		kit.projectiles.ray_gates = true
+		kit.projectiles.ray_wells = true
 		kit.projectiles.ray_air = _air(at)
 		_bm_reach[at] = kit.projectiles.ray_points(actor, _bm_points, at * _bm_stride, _bm_count[at], _bm_length[at], spell.pierce, SpellRuntime.HITS, tag, width, source, false, bounces, steer, ghost)
 		_bm_tip[at] = kit.projectiles.ray_end
@@ -842,8 +844,10 @@ func _beam_cast(at: int, hit: bool) -> void:
 		return
 	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], _bm_hit[at], -1)
 	kit.projectiles.ray_gates = true
+	kit.projectiles.ray_wells = true
 	kit.projectiles.ray_air = _air(at)
 	var got: float = kit.projectiles.ray_points(actor, _bm_points, at * _bm_stride, _bm_count[at], _bm_length[at], spell.pierce, SpellRuntime.HITS, tag, width, source, true, bounces, steer, ghost)
+	var well: int = kit.projectiles.ray_well
 	var gate: int = kit.projectiles.ray_gate
 	var gate_heading: Vector2 = kit.projectiles.ray_gate_heading
 	var gate_left: float = kit.projectiles.ray_gate_left
@@ -853,6 +857,11 @@ func _beam_cast(at: int, hit: bool) -> void:
 	# What relay took on stays for its later hits.
 	var took: HitProfile = ray.hit
 	kit.ray_end()
+	# A tick that ended at a core feeds its hole (H5, H6), with what it hit with.
+	if well >= 0:
+		var fed_by: HitProfile = took if took != null else kit.shot_hit(tag, -1)
+		if fed_by != null:
+			kit.projectiles.feed_well(well, fed_by.damage * SpellLimits.HOLE_BEAM_FEED)
 	# A hit handler may have ended this beam (a rebuild) or reused its row.
 	if _bm_on[at] != 0 and _bm_spell[at] == spell and _bm_tag[at] == tag:
 		# Its zaps take on what relay took on, too (a shot's do, `Spells._relay`).

@@ -20,6 +20,7 @@ render_mode blend_premul_alpha;
 // - **Its collapse** (its card's `look_fade`, the last seconds of its life): it shrinks to a point in 3
 //   frames, its arcs drawn tight round it, then its crush ring goes out in 3, thinner a frame and
 //   broken at the last (its end cue, `black_hole_collapse`, throws the last ring and the motes on).
+// Its cards' particles (their looks') are born round it past its arcs once it is open.
 // Every stage is whole frames and whole art pixels (docs/STYLE.md, "Smooth"): no fades, no blur. Its size is
 // its shot's (it opens as a point a quarter of its size and grows), so every stage scales with it.
 // The floor round it drawn in toward it (the lens) is Feel's light apply's warp list, and the motes
@@ -33,6 +34,11 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/shot_particle.gdshaderinc"
+
+// The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
+// every shot's particles drawn this frame.
+uniform float particle_share = 1.0;
 
 const float GRID = 24.0;
 // The frames a second its stages step at: its opening, its swirl loop and its turning point.
@@ -61,7 +67,7 @@ varying flat vec4 pal;
 
 void vertex() {
 	float code = coded_code(INSTANCE_CUSTOM.a);
-	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, false);
+	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, true);
 	SET_LOOK(L);
 	float since = still_since(code);
 	float left = still_left(code);
@@ -146,6 +152,27 @@ vec4 hole_look(vec2 uv) {
 					bool run = opening > 2.5 && collapse < 0.5 && abs(out_by - runner) < 0.75;
 					colour = vec4(run ? hot : (out_by < 1.5 ? rim : arc), 1.0);
 				}
+			}
+		}
+	}
+	// What its cards give off (their looks' particles), born round it past its arcs, once it is open.
+	if (opening > 2.5 && collapse < 0.5 && emit_count() > 0.5) {
+		// The same rule as `particles_of` in projectile_manager.gd; keep the two equal.
+		float asked = min(4.0 + 2.0 * emit_count(), float(MAX_PARTICLES));
+		// Each shot rounds its share by its own seed, so the pool's total stays near the share.
+		int count = int(floor(asked * particle_share + fract(seed)));
+		for (int k = 0; k < MAX_PARTICLES; k++) {
+			if (k >= count) {
+				break;
+			}
+			float i = float(k);
+			float t = sim_time * (1.5 + 1.0 * hash(i, 0.0, 3.0)) + hash(i, 0.0, 4.0);
+			float cyc = floor(t);
+			float look = emitter(int(min(floor(hash(i, cyc, 7.0) * emit_count()), emit_count() - 1.0)));
+			float at_ang = hash(i, cyc, 8.0) * TAU;
+			vec4 q = particle(look, vec2(cos(at_ang), sin(at_ang)) * r * (1.0 + ARC_REACH) / ART_DETAIL, fract(t), i, cyc, floor(p / ART_DETAIL), zoom);
+			if (q.a > 0.0 && colour.a == 0.0) {
+				colour = q;
 			}
 		}
 	}

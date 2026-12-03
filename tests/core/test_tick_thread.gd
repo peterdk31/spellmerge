@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## test's own and record which thread stepped them; every wait is under a watchdog
 ## (tests/support/watchdog.gd), so a deadlock fails the test in seconds and hangs nothing.
 ##
-## Where a build has no threads (the web) the thread is never made: the tests say so and pass.
+## Where a build has no threads the thread is never made: the tests say so and pass.
 
 const TickScript := preload("res://core/sim/tick.gd")
 const Watchdog := preload("res://tests/support/watchdog.gd")
@@ -92,7 +92,7 @@ func test_without_the_waited_mode_no_thread_is_made() -> void:
 
 func test_a_build_without_threads_steps_on_the_callers_thread() -> void:
 	if TickThread.available():
-		check(OS.has_feature("threads") and not OS.has_feature("web"), "a thread only on a desktop build with threads")
+		check(OS.has_feature("threads"), "a thread in any build with threads (the web's start bounded)")
 		return
 	_tick.waited = true
 	_tick.run(TickScript.DT)

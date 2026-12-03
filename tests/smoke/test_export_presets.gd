@@ -128,13 +128,19 @@ func test_the_web_build_is_threaded_and_cross_origin_isolated() -> void:
 
 ## A browser's threads are workers made before the game starts (`threads/emscripten_pool_size`); the
 ## engine's pool takes `threads/godot_pool_size` of them and its audio and loading threads a few
-## more, and the native module's loops at most WEB_MAX_WIDTH - 1 (native/src/jobs.h). A thread asked
-## for past the pool would never start while the main thread waits for it, so the pool holds them all.
+## more, the native module's loops at most WEB_MAX_WIDTH - 1 (native/src/jobs.h), and the tick's own
+## thread one (the "Simulation thread" setting, on the web since the owner's word of 2026-12-03;
+## core/sim/tick_thread.gd, "The web"). A thread asked for past the pool would never start while the
+## main thread waits for it, so the pool holds them all and SPARE_THREADS more: counted in a browser
+## at play on 2026-12-03 (perf-t4-11.md section 4, "Web spike"), the game used 9 of 10 workers
+## (4, 3 and 2) and the tick's thread took the last.
 const ENGINE_OTHER_THREADS: int = 2
+const TICK_THREADS: int = 1
+const SPARE_THREADS: int = 2
 const JOBS_HEADER: String = "res://native/src/jobs.h"
 
 
-func test_the_web_pool_holds_the_native_modules_threads() -> void:
+func test_the_web_pool_holds_the_native_modules_and_the_ticks_threads() -> void:
 	var web: String = _section_of("Web") + ".options"
 	var header: String = FileAccess.get_file_as_string(JOBS_HEADER)
 	var found: RegExMatch = RegEx.create_from_string("constexpr int WEB_MAX_WIDTH = (\\d+);").search(header)
@@ -145,4 +151,4 @@ func test_the_web_pool_holds_the_native_modules_threads() -> void:
 	var pool: int = config.get_value(web, "threads/emscripten_pool_size", 0)
 	var engine: int = config.get_value(web, "threads/godot_pool_size", 0)
 	check(engine >= 1, "the engine's pool is set (%d)" % engine)
-	check(pool >= engine + ENGINE_OTHER_THREADS + native_workers, "the pool of %d holds the engine's %d, %d more of its own and the module's %d" % [pool, engine, ENGINE_OTHER_THREADS, native_workers])
+	check(pool >= engine + ENGINE_OTHER_THREADS + native_workers + TICK_THREADS + SPARE_THREADS, "the pool of %d holds the engine's %d, %d more of its own, the module's %d, the tick's %d and %d spare" % [pool, engine, ENGINE_OTHER_THREADS, native_workers, TICK_THREADS, SPARE_THREADS])

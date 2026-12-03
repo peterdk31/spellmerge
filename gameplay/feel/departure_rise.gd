@@ -34,9 +34,9 @@ const MOTE_COLOUR: Color = Color(0.7686275, 0.9647059, 0.9490196, 1.0)
 var _lit: bool = false
 var _rising: bool = false
 var _clock: float = 0.0
-## The step last drawn (-1: none), and the bodies drawn rising (by instance id) with the scale each had.
+## The step last drawn (-1: none), and the bodies drawn rising (by instance id).
 var _step_drawn: int = -1
-var _drawn: Dictionary[int, Vector2] = {}
+var _drawn: Dictionary[int, bool] = {}
 
 
 ## `start_stone_changed`: whether everyone stands in the lit circle.
@@ -45,7 +45,8 @@ func on_stone(_standing: int, _wizards: int, lit: bool) -> void:
 
 
 ## `run_departure_changed`: a departure from the lit circle starts the rise; its end puts the bodies
-## back.
+## back. The count's lit is spent as the departure starts: the hub is not counted in a run, so a
+## run's end (a departure for the hub) finds it false and draws nothing.
 func on_departure(departing: bool) -> void:
 	if departing and _lit:
 		_rising = true
@@ -53,6 +54,7 @@ func on_departure(departing: bool) -> void:
 		_step_drawn = -1
 	elif not departing:
 		_rising = false
+	_lit = false
 
 
 ## The step of the rise `seconds` into it (0 at its start, STEPS at its height).
@@ -87,19 +89,19 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 		if body == null or not body.is_inside_tree() or body.is_queued_for_deletion():
 			continue
 		var key: int = body.get_instance_id()
-		if not _drawn.has(key):
-			_drawn[key] = body.scale
+		_drawn[key] = true
 		body.scale = scale_at(body.seen.size, now)
 		if stepped and throw.is_valid():
 			throw.call(body.global_position + body.body_offset, MOTES_A_STEP)
 
 
-## Every body drawn rising has its own scale back (those still there).
+## Every body drawn rising has its own scale back (those still there): its size, as `FallLook` puts
+## one back, never a scale another look had written as the rise began.
 func _put_back() -> void:
 	for key: int in _drawn.keys():
 		var body := instance_from_id(key) as Actor
 		if body != null and is_instance_valid(body):
-			body.scale = _drawn[key]
+			body.scale = Vector2.ONE * body.seen.size
 	_drawn.clear()
 	_step_drawn = -1
 

@@ -26,7 +26,8 @@ extends ActorLook
 ##   its own: the passage under way already leads out of the look before).
 ## - **layers that run on:** a layer that the look before showed too, at the same place in its list
 ##   with the same picture, runs on from the frame it was on (a turning ring keeps turning across a
-##   change of state; its speed may change), never back to its first.
+##   change of state; its speed may change), never back to its first (a whole frame carried: the
+##   picture shown; a strip with fewer frames holds its last).
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -219,6 +220,7 @@ func _layer_clock(i: int) -> float:
 ## The animated layers' frames, on this look's own clock.
 func _process(delta: float) -> void:
 	if shown == null:
+		set_process(false)
 		return
 	_clock += delta
 	# A passage played to its rest: the look of the state it led into shows, as entered.

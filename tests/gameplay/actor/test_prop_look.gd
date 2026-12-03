@@ -361,7 +361,6 @@ func test_the_problems_of_looks() -> void:
 		check(lines.contains(words), "names %s: %s" % [words, lines])
 
 
-
 ## The way into a state (hub awakening HA3, `PropStateLook.passages`): a passage names another state
 ## the prop has, one passage a state, none of its own, and an end to wait for.
 func test_the_problems_of_passages() -> void:

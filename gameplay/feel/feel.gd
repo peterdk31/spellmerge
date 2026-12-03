@@ -1957,14 +1957,14 @@ func _place_seen(body: Node2D) -> Vector2:
 	return table.place_of(body) if table != null else body.global_position
 
 
-## The actor table: `actors`, else the "Actors" autoload, kept once found while it is still in the
-## tree (performance, 2026-11-02: every hit asks for it, and a lookup by path was the largest part
-## of Feel's work for a hit).
 ## A rising wizard's motes (`DepartureRise`): light off it, up into the column.
 func _throw_rise_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, DepartureRise.MOTE_COLOUR, count)
 
 
+## The actor table: `actors`, else the "Actors" autoload, kept once found while it is still in the
+## tree (performance, 2026-11-02: every hit asks for it, and a lookup by path was the largest part
+## of Feel's work for a hit).
 func _actor_table() -> ActorsScript:
 	if actors != null:
 		return actors if is_instance_valid(actors) else null

@@ -125,8 +125,7 @@ func test_its_looks_play_the_way_in() -> void:
 	check_equal(_shown(body)[1], WAKE_GLYPHS, "the waking plays first")
 	check_equal(_cues, [&"circle_wake"] as Array[StringName], "with its cue")
 	check(_look(body).is_processing(), "and runs")
-	for i in 30:
-		_look(body)._process(0.1)
+	_look(body)._process(_waking().settle_seconds() + 0.01)
 	check_equal(_shown(body)[1], GLYPHS, "then it rests awake")
 	check_equal(_in_group(body, LightSpot.GROUP), 1, "its light")
 	check_equal(_in_group(body, MoteSource.GROUP), 1, "its motes rising")
@@ -137,8 +136,7 @@ func test_its_looks_play_the_way_in() -> void:
 	check(body.state_triggers.enter(HubRules.UNLIT), "out")
 	check_equal(_shown(body)[4], COLUMN_SINK, "the column sinks")
 	check_equal(_cues.size(), 2, "with no cue")
-	for i in 10:
-		_look(body)._process(0.1)
+	_look(body)._process(CIRCLE.look_of(HubRules.UNLIT).passage_from(HubRules.LIT).settle_seconds() + 0.01)
 	check_equal(_shown(body).size(), CIRCLE.look_of(HubRules.UNLIT).layers.size(), "then it rests awake")
 
 
@@ -149,8 +147,7 @@ func test_lit_straight_from_asleep_wakes_on_the_way() -> void:
 	check(body.state_triggers.enter(HubRules.LIT), "lit while asleep")
 	check_equal(_shown(body)[1], WAKE_GLYPHS, "the waking plays first")
 	check_equal(_cues, [&"circle_wake"] as Array[StringName], "its chord")
-	for i in 30:
-		_look(body)._process(0.1)
+	_look(body)._process(_waking().settle_seconds() + 0.01)
 	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "then the lit look")
 	check_equal(_cues, [&"circle_wake", &"stone_lit"] as Array[StringName], "and the column's cue")
 
@@ -160,25 +157,62 @@ func test_lit_straight_from_asleep_wakes_on_the_way() -> void:
 func test_its_turning_runs_on_across_a_change() -> void:
 	var body: Actor = _circle()
 	body.state_triggers.enter(HubRules.UNLIT)
-	for i in 30:
-		_look(body)._process(0.1)
-	_look(body)._process(0.55)
-	var runes := _look(body).get_node("Layer2") as Sprite2D
+	_look(body)._process(_waking().settle_seconds() + 0.01)
+	# The tiny runes: the layer whose picture is theirs, in both looks.
+	var at: int = _layer_of(CIRCLE.look_of(HubRules.UNLIT), RUNES)
+	check_equal(at, _layer_of(CIRCLE.look_of(HubRules.LIT), RUNES), "at the same place in both looks")
+	var slow: PropLayer = CIRCLE.look_of(HubRules.UNLIT).layers[at]
+	var fast: PropLayer = CIRCLE.look_of(HubRules.LIT).layers[at]
+	check(fast.fps > slow.fps, "turning faster lit")
+	_look(body)._process(5.5 / slow.fps)
+	var runes := _look(body).get_node("Layer%d" % at) as Sprite2D
 	var before: int = runes.frame
 	check(before > 0, "turned some way: frame %d" % before)
 	body.state_triggers.enter(HubRules.LIT)
-	runes = _look(body).get_node("Layer2") as Sprite2D
+	runes = _look(body).get_node("Layer%d" % at) as Sprite2D
 	check_equal(runes.frame, before, "the same frame as it lights")
-	_look(body)._process(1.0 / 14.0 + 0.001)
-	check_equal(runes.frame, (before + 1) % 12, "and on from there")
+	_look(body)._process(1.0 / fast.fps + 0.001)
+	check_equal(runes.frame, fast.frame_at(float(before + 1) / fast.fps), "and on from there")
 
 
+## A snapshot given back mid-waking: the look of its state at rest at once, the waking dropped, no
+## cue of its own, and nothing left to play its way in later.
 func test_a_snapshot_shows_its_state_at_rest() -> void:
 	var body: Actor = _circle()
 	body.state_triggers.enter(HubRules.LIT)
+	check_equal(_shown(body)[1], WAKE_GLYPHS, "waking on the way")
 	_look(body).sync()
 	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "the lit look at once, no waking")
-	check(not _look(body).is_processing() or _look(body).shown == CIRCLE.look_of(HubRules.LIT), "nothing played on the way")
+	_look(body)._process(_waking().settle_seconds() + 1.0)
+	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "and it stays")
+	check_equal(_cues, [&"circle_wake"] as Array[StringName], "no cue for the state given back, then or later")
+
+
+## A state entered while a passage plays waits for its end (PropLook, "the way in"): lit, out and lit
+## again during the waking show the lit look once it ends, with the column's cue once.
+func test_a_change_during_the_waking_waits_for_it() -> void:
+	var body: Actor = _circle()
+	body.state_triggers.enter(HubRules.LIT)
+	body.state_triggers.enter(HubRules.UNLIT)
+	body.state_triggers.enter(HubRules.LIT)
+	check_equal(_shown(body)[1], WAKE_GLYPHS, "the waking plays on")
+	check_equal(_cues, [&"circle_wake"] as Array[StringName], "its chord once")
+	_look(body)._process(_waking().settle_seconds() + 0.01)
+	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "then the state the body is in")
+	check_equal(_cues, [&"circle_wake", &"stone_lit"] as Array[StringName], "and its cue, once")
+
+
+## The waking: the passage from asleep.
+func _waking() -> PropStateLook:
+	return CIRCLE.look_of(HubRules.UNLIT).passage_from(HubRules.ASLEEP)
+
+
+## The place of the layer showing `texture` in `look` (-1: none).
+func _layer_of(look: PropStateLook, texture: Texture2D) -> int:
+	for i in look.layers.size():
+		if look.layers[i].texture == texture:
+			return i
+	return -1
 
 
 ## The hub's rules (`HubRules.ASLEEP`): an asleep circle nobody fills stays asleep; with every wizard

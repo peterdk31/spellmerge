@@ -67,6 +67,21 @@ func test_a_departure_from_the_lit_circle_draws_every_seat_rising() -> void:
 	check_equal(wizards[1].scale, Vector2.ONE, "both")
 
 
+## The count's lit is spent by the departure: the run's end (a departure for the hub, with no count
+## in the run to say the circle is dark) draws nothing.
+func test_the_return_after_a_run_draws_nothing() -> void:
+	var wizard: Actor = _wizard(Vector2(100, 100), 0)
+	_rise.on_stone(1, 1, true)
+	_rise.on_departure(true)
+	_frames(2)
+	_rise.on_departure(false)
+	_frames(1)
+	_rise.on_departure(true)
+	_frames(10)
+	check(not _rise.is_rising(), "no rise on the return")
+	check_equal(wizard.scale, Vector2.ONE, "drawn as it is")
+
+
 func test_a_departure_with_no_circle_lit_draws_nothing() -> void:
 	var wizard: Actor = _wizard(Vector2(100, 100), 0)
 	_rise.on_stone(0, 1, false)

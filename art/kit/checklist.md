@@ -20,6 +20,7 @@ One page. Full rules: docs/STYLE.md (the Style Guide page on the website shows t
 - [ ] No baked drop shadow, no glow halo; the background is fully transparent (tiles are fully opaque).
 - [ ] Reads as a black silhouette at its size in the world, and next to four players; a one-pixel line still reads at the resting zoom 0.8.
 - [ ] Floors are flat; walls and raised props have the lit top-left edge. Tiles repeat without a seam.
+- [ ] A flat thing on the floor is drawn round; depth from front faces, rims and shadows, never a squashed floor (docs/STYLE.md, "The view").
 - [ ] Imports with filtering off (nearest neighbour).
 - [ ] Manifest entry in `art/manifest.json` with the honest origin (`human` or `ai`; for AI also tool and prompt).
 - [ ] Smooth: a change of look has the frames between (at least 3), each stage ends where the next begins, and a variant keeps its own shape (docs/STYLE.md, "Smooth").

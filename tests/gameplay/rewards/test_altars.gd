@@ -14,8 +14,9 @@ const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const FAR: Vector2 = Vector2(0, 4000)
 const BAG: StringName = &"currency"
 const CARDS: StringName = &"cards"
-## A whole shop's spots (the crypt's shop has nine: every altar of content/rewards/shelf.tres).
-const SHOP_SPOTS: PackedVector2Array = [Vector2(0, 0), Vector2(32, 0), Vector2(64, 0), Vector2(96, 0), Vector2(128, 0), Vector2(160, 0), Vector2(192, 0), Vector2(224, 0), Vector2(256, 0)]
+## A whole shop's spots (the crypt's shop has ten: every altar of content/rewards/shelf.tres).
+const SHOP_SPOTS: PackedVector2Array = [Vector2(0, 0), Vector2(32, 0), Vector2(64, 0), Vector2(96, 0), Vector2(128, 0), Vector2(160, 0), Vector2(192, 0), Vector2(224, 0), Vector2(256, 0), Vector2(288, 0)]
+const STAFF_ALTAR: String = "Staff and sigil altar"
 
 var _world: Fixture
 var _rewards: RewardsScript
@@ -111,7 +112,7 @@ func test_each_altar_sells_its_type() -> void:
 	for room in 24:
 		_open_shop(room)
 	var altars: Array[Dictionary] = _rewards.altars_view()
-	check_equal(altars.size(), 24 * 5, "five altars a shop of nine spots")
+	check_equal(altars.size(), 24 * 5, "five altars a shop of ten spots")
 	for altar: Dictionary in altars:
 		var title: String = altar["title"]
 		var items: Array = _items_of(int(altar["number"]))
@@ -119,12 +120,14 @@ func test_each_altar_sells_its_type() -> void:
 		for row: Array in items:
 			if wanted.has(title):
 				check(row[0] == ItemKinds.CARD and (wanted[title] as Array).has(_kind_of(row[1])), "%s sells %s only (got %s)" % [title, wanted[title], row])
-			elif title == "Sigil altar":
-				check(row[0] == ItemKinds.SIGIL, "the sigil altar sells sigils (got %s)" % [row])
+			elif title == STAFF_ALTAR:
+				check(row[0] == ItemKinds.SIGIL or row[0] == ItemKinds.STAFF, "the staff and sigil altar sells sigils and staffs (got %s)" % [row])
 			elif title == "General altar":
 				check(row[0] == ItemKinds.POTION or row[0] == ItemKinds.REROLL, "the general altar sells potions and the reward reroll (got %s)" % [row])
 			else:
 				check(StringName(altar["element"]) != &"" and row[0] == ItemKinds.CARD and _kind_of(row[1]) == &"element", "an element altar sells elements (got %s)" % [row])
+		if title == STAFF_ALTAR:
+			check_equal(items[0][0], ItemKinds.SIGIL, "its first item a sigil: every shop has one (RL5b)")
 		if StringName(altar["element"]) != &"":
 			check_equal(items[0], [ItemKinds.CARD, altar["element"]], "an element altar's first item is its element")
 			check(title.ends_with(" altar") and title != "Element altar", "an element altar is named for its element (%s)" % title)
@@ -179,7 +182,7 @@ func test_a_sale_gives_a_fifth_to_the_sellers_own_stack_and_the_card_is_gone() -
 	check_equal(one.inventory.count_of(CARDS, &"bolt"), 1, "one copy gone")
 	check_equal([_rewards.coins_of(0), _rewards.coins_of(1)], [price, 0], "the coins into the seller's own stack only")
 	var shelf: int = _rewards.shelf().size()
-	check_equal(shelf, 9, "a sold card is never put on the shelf")
+	check_equal(shelf, SHOP_SPOTS.size(), "a sold card is never put on the shelf")
 	_world.bus.card_sell_requested.emit(0, &"no_such_card", 1)
 	_world.bus.card_sell_requested.emit(0, &"bolt", 2)
 	_tick()
@@ -257,7 +260,7 @@ func test_selling_and_rerolling_work_at_an_altar_bought_empty() -> void:
 	var one: Actor = _world.wizard(0, Vector2(-400, 0))
 	_fund(200, 1)
 	_open_shop(2)
-	var altar: Dictionary = _altar("Sigil altar")
+	var altar: Dictionary = _altar(STAFF_ALTAR)
 	var spot: Vector2 = (altar["spots"] as PackedVector2Array)[0]
 	var near: Array = []
 	_world.bus.shelf_near_changed.connect(func(seat: int, item: int, _at: Vector2, view: Dictionary) -> void:
@@ -272,7 +275,7 @@ func test_selling_and_rerolling_work_at_an_altar_bought_empty() -> void:
 	var view: Dictionary = near.back()[1]
 	check_equal(near.back()[0], int(altar["number"]), "its spot empty: the altar itself in reach")
 	check_equal(view["kind"], RewardsScript.ALTAR_KIND, "a spot standing empty")
-	check_equal(view["name"], "Sigil altar", "named for its altar")
+	check_equal(view["name"], STAFF_ALTAR, "named for its altar")
 	var more: Array = view["more"]
 	check(more.size() >= 1 and more[0]["what"] == RewardsScript.MORE_REROLL, "a reward reroll of the altar offered while one is held")
 	one.inventory.add(ItemStack.card(&"bolt"))
@@ -286,7 +289,7 @@ func test_selling_and_rerolling_work_at_an_altar_bought_empty() -> void:
 	_tick()
 	check_equal(_sold.size(), 1, "sold at the empty spot")
 	check_equal(_rerolled, [int(altar["number"])], "rerolled from the empty spot: stocked again")
-	check_equal(_items_of(int(altar["number"])).size(), 1, "its spot holds an item again")
+	check_equal(_items_of(int(altar["number"])).size(), (altar["spots"] as PackedVector2Array).size(), "its spots hold items again")
 
 
 func test_the_element_altar_leans_toward_the_partys_element() -> void:

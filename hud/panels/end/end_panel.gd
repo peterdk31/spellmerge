@@ -5,7 +5,8 @@ extends Control
 ## up, merges, rooms cleared, times downed) and, while several played, the party's best of each beside
 ## them ("best: you" where the player holds it, else the best and whose; words, never colour alone).
 ## `hud/panels/panels.gd` makes one a seat (nodes Root/End1 to Root/End4), hands it its row of
-## `run_summary_told` and opens it once the hub stands; that player's A closes it, and anyone stepping
+## `run_summary_told` and opens it once the hub stands; that player's A closes it (and does what A
+## does there as ever), and anyone stepping
 ## on the teleporter closes every one. It takes no focus and stops nothing: the hub plays on under it,
 ## so the player walks, casts and leaves for the next run with it up.
 ##
@@ -53,8 +54,6 @@ const OWN_RIGHT: float = 92.0
 const BEST_LEFT: float = 98.0
 ## Frames to unroll (or roll up).
 const OPEN_FRAMES: int = 5
-## How far outside its top-left corner the player's corner mark starts.
-const MARK_OUT: float = 3.0
 ## How far under its room's top it sits.
 const TOP_GAP: float = 4.0
 const OUTLINE: Color = Color("#14121f")
@@ -197,7 +196,7 @@ func _draw() -> void:
 	# A dark field under the words (the boss's dialog box's way, ART4), the player's corner mark at
 	# its top left, a rule under the title and above the close line.
 	draw_rect(Rect2(Vector2.ZERO, Vector2(WIDTH, _full_height)), FIELD)
-	HudArt.corner_mark(self, Vector2(-MARK_OUT, -MARK_OUT) + Vector2(1.0, 1.0), ramp)
+	HudArt.corner_mark(self, Vector2(1.0, 1.0), ramp)
 	var font: Font = get_theme_default_font()
 	var won: bool = bool(_row.get("victory", false))
 	var title: String = title_text()

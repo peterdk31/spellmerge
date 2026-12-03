@@ -609,10 +609,10 @@ func poll() -> void:
 				if start_now and not had_menu and not _has_menu(player):
 					_boss_intro.press(player)
 			elif not map_took and (start_now or take_now) and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
-				if _ends[player].is_open():
-					# The seat's end panel (run loop RL9): its A closes it, and does nothing else.
-					_ends[player].close_panel()
-				elif _stone_lit:
+				# The seat's end panel (run loop RL9): its A closes it, and still does what A does there
+				# (a pick at the Armory, an item taken), so no press is lost to it.
+				_ends[player].close_panel()
+				if _stone_lit:
 					if start_now:
 						events.run_requested.emit(player)
 				elif take_now and _item_hints.item_of(player) >= 0:
@@ -1204,7 +1204,8 @@ func _on_run_departure_changed(departing: bool) -> void:
 
 
 ## One frame of the end panels: each steps, and once the hub stands and the loading screen is gone,
-## each joined seat of the summary gets its panel, in its own room of the view; the summary is then
+## each joined seat of the summary gets its panel (not one another machine plays while online: its player
+## sees it there, as the ONLINE word says), in its own room of the view; the summary is then
 ## forgotten (a machine that joins later has none). Called every frame; tests call it.
 func step_ends() -> void:
 	_open_ends_when_due()
@@ -1218,7 +1219,7 @@ func _open_ends_when_due() -> void:
 	_end_due = false
 	for summary: Dictionary in _end_rows:
 		var seat: int = int(summary.get("seat", -1))
-		if seat < 0 or seat >= PLAYER_COUNT or not _joined[seat]:
+		if seat < 0 or seat >= PLAYER_COUNT or not _joined[seat] or (_online and input != null and not _plays_here(seat)):
 			continue
 		var end: EndPanelScript = _ends[seat]
 		end.room = reward_room(seat)

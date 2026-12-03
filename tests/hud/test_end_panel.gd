@@ -116,6 +116,28 @@ func test_that_player_s_a_closes_it_and_no_other_s() -> void:
 	check(not _hud.get_end_panel(0).visible, "and is gone")
 
 
+## The review's case: back in the hub, A at an Armory stand both closes the panel and picks the build.
+func test_a_with_the_panel_up_still_does_what_a_does_there() -> void:
+	var picks: Array = []
+	_bus.starter_pick_requested.connect(func(seat: int, build: StringName) -> void: picks.append([seat, build]))
+	_back_in_hub(true)
+	_hud.step_ends()
+	_bus.armory_near_changed.emit(0, &"warden", Vector2(40, 30))
+	_hud.step_hints(1.0 / 60.0)
+	_tap(0, &"take")
+	_tap(0, &"accept")
+	_hud.poll()
+	check(not _hud.get_end_panel(0).is_open(), "A closed the panel")
+	check_equal(picks, [[0, &"warden"]], "and took the Armory's build all the same")
+
+
+func test_a_seat_another_machine_plays_gets_no_panel_here() -> void:
+	_bus.online_changed.emit(EventsScript.ONLINE_PLAYING, "", &"", {})
+	_back_in_hub(true)
+	_hud.step_ends()
+	check(not _hud.get_end_panel(0).is_open() and not _hud.get_end_panel(1).is_open(), "virtual seats played online have their panels on their own machines")
+
+
 func test_stepping_on_the_teleporter_closes_every_panel() -> void:
 	_back_in_hub(true)
 	_hud.step_ends()

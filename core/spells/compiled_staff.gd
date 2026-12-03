@@ -21,6 +21,8 @@ var nodes: Array[CompiledSpell] = []
 ## Slots whose card did nothing in any cast that read it -> true, for the builder to
 ## grey out. A card that is useful in one cast and wasted in another is not listed.
 var wasted: Dictionary = {}
+## The relics it was compiled with (run loop RL7a, `RelicBase`: their grafts and card changes), by id.
+var relics: Array[StringName] = []
 
 
 func is_empty() -> bool:

@@ -213,8 +213,9 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## × every spell's size (`Carrier.scale_size`), 1 as the cards say. `slots`: the slots it reads (-1:
 ## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
 ## levels by slot (run loop RL6a, `CardLevels`; empty: all at the first).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
-	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels)
+## `relics`: its holder's (run loop RL7a: their grafts and card changes).
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
+	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels, relics)
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
@@ -224,8 +225,16 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
 ## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
 ## (the radial builder shows what a card would change before it is put in).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
-	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels)
+## With `relics` (run loop RL7a) it is compiled with them: a row's `grafts`, `relic_icons` and `relics`
+## (`SpellRuntime.staff_view`).
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
+	var shaping: Array[RelicBase] = []
+	var relic_icons: Dictionary = {}
+	for relic: RelicBase in relics:
+		if relic != null and relic.shapes_spells():
+			shaping.append(relic)
+			relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
+	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels, shaping)
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
@@ -237,7 +246,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 		})
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": shaping, "relic_icons": relic_icons}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -270,11 +279,16 @@ func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: Str
 		slots.append_array(spell.card_slots)
 		var by_trigger: bool = at == 0 and trigger >= 0
 		var shown: String = rt.component_name(trigger_id) if by_trigger else _tree_carrier_name(spell)
-		rows.append({"depth": depth, "trigger": trigger if by_trigger else -1, "slots": slots, "name": shown})
-		# A trigger row's carrier keeps its own payloads one level further in.
+		# The cards a relic grafted on it (run loop RL7a), each with its relic: on its row, after its own.
+		var grafts: Array[Dictionary] = []
+		for g in spell.grafts.size():
+			grafts.append({"card": spell.grafts[g], "relic": spell.graft_relics[g]})
+		rows.append({"depth": depth, "trigger": trigger if by_trigger else -1, "slots": slots, "name": shown, "grafts": grafts})
+		# A trigger row's carrier keeps its own payloads one level further in; a grafted trigger's is
+		# its tile on this row.
 		var inner: int = depth + 1
 		for fires in spell.triggers:
-			if fires.payload != null and not fires.payload.is_empty():
+			if fires.payload != null and not fires.payload.is_empty() and fires.relic == &"":
 				_tree_group(fires.payload, inner, fires.slot, fires.id, rows)
 
 

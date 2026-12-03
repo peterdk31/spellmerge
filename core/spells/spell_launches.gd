@@ -321,7 +321,9 @@ func _fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, 
 			_job_fires._fire(trigger.payload, actor, staff, generation, origin, heading, source, _live_caster(rt._caster, rt._caster_seq))
 	var echo: float = spell.behaviour(ModifierBase.Behaviour.ECHO)
 	if launched > 0 and not echoed and not again and echo > 0.0:
-		_job_fires._delay(echo, null, spell, actor, staff, generation, origin, heading, source, from_caster).echoed = true
+		# The k-th echo after k waits (a relic's copies echo more: `CompiledSpell.echoes`).
+		for k in range(1, spell.echoes + 1):
+			_job_fires._delay(echo * k, null, spell, actor, staff, generation, origin, heading, source, from_caster).echoed = true
 	return launched
 
 

@@ -37,7 +37,7 @@ func _init() -> void:
 		_first.append(&"")
 
 
-func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = []) -> CompiledStaff:
 	var out := CompiledStaff.new()
 	out.staff = staff
 	out.cards = cards.duplicate()
@@ -49,7 +49,7 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: flo
 	return out
 
 
-func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32Array = PackedInt32Array()) -> Dictionary:
+func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = []) -> Dictionary:
 	return {"empty": cards.is_empty(), "cards": cards.duplicate(), "levels": levels.duplicate(), "casts": [], "wasted": {}}
 
 

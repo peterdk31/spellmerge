@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RelicBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/relic_base.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/base/card_graft.gd" id="2_graft"]
+[ext_resource type="Texture2D" path="res://content/relics/echoing_bell/icon@2x.svg" id="3_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/relics/echoing_bell/icon.svg" id="3_icon"]
+
+[sub_resource type="Resource" id="Resource_echo"]
+script = ExtResource("2_graft")
+where = 2
+card = &"echo"
+
+[resource]
+script = ExtResource("1_script")
+id = &"echoing_bell"
+display_name = "Echoing Bell"
+description = "Every payload is cast a second time, a moment later."
+icon = ExtResource("3_icon_2x")
+icon_small = ExtResource("3_icon")
+grafts = Array[ExtResource("2_graft")]([SubResource("Resource_echo")])
+tier = 3

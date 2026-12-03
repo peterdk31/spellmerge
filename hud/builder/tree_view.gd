@@ -11,6 +11,13 @@ extends Control
 ##   trigger's tile, a small arrow, the tiles of the first carrier it fires and the trigger
 ##   card's name in the trigger colour. A payload's further carriers are rows of their own.
 ##
+## - **a relic's grafted cards** (run loop RL7a, `CardGraft`): after a row's own tiles, a tile of each
+##   card its holder's relics grafted on that carrier (the row's `grafts`), framed in the relic's gold
+##   with the relic's small icon in its corner (`relic_icons`). It is no slot: the marker never stops on
+##   it. A graft first shown (a relic just taken) opens in GRAFT_STAGES stepped frames, its tile rising
+##   from its foot by whole pixels (the smooth rule, docs/STYLE.md), on a clock of its own that a plan
+##   told again or a preview never restarts.
+##
 ## The row holding the marked slot is banded and that card's tile gets the gold marker frame;
 ## moving the marker scrolls its row into view. A tree taller than its space scrolls (`scroll_by`:
 ## the right stick, P1's mouse wheel), with a 2 px bar on its right edge. The timing replay: a
@@ -34,6 +41,13 @@ const BAR_WIDTH: float = 2.0
 const FONT_SIZE: int = 8
 ## Seconds a beat of the timing replay lasts (a first guess, owner 2026-10-31).
 const TREE_BEAT: float = 0.4
+## The stages a new graft's tile opens in, and the seconds each lasts.
+const GRAFT_STAGES: int = 4
+const GRAFT_BEAT: float = 0.06
+## A grafted tile's relic badge: its size (the relic's 1x icon at one art pixel a pixel: half a layout
+## pixel) and its frame's colour (a relic's gold, `LootTier`'s very rare).
+const BADGE_SIZE: float = 8.0
+const GRAFT_FRAME: Color = Color("#e0a93a")
 ## Pixels a second the right stick scrolls at full tilt, and one notch of the mouse wheel.
 const SCROLL_SPEED: float = 160.0
 const WHEEL_STEP: float = ROW_HEIGHT
@@ -72,6 +86,15 @@ var _cards: Array[StringName] = []
 var _marked: int = NONE
 var _scroll: float = 0.0
 var _clock: float = 0.0
+## Per row, the x of each grafted tile (after the row's own; its `grafts`).
+var _graft_x: Array[PackedFloat32Array] = []
+## The relics' small icons by relic id (the plan's `relic_icons`).
+var _relic_icons: Dictionary = {}
+## Each graft ever shown, by "card|relic" (`_graft_key`), and when it first was, on the grafts' own clock
+## (`_graft_clock`, stepped by `step`): its stage is from then (`stage_of`). Kept for as long as the view
+## lives (one entry a relic's card), so a plan told again mid-opening, or a preview, never restarts it.
+var _opened_at: Dictionary = {}
+var _graft_clock: float = 0.0
 
 
 func _init() -> void:
@@ -83,6 +106,7 @@ func _init() -> void:
 func set_plan(plan: Dictionary, max_mana: float) -> void:
 	_rows.clear()
 	_cards.assign(plan.get("cards", []))
+	_relic_icons = plan.get("relic_icons", {})
 	var casts: Variant = plan.get("casts", [])
 	if casts is Array:
 		for c in (casts as Array).size():
@@ -94,10 +118,19 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 				continue
 			for at in (tree as Array).size():
 				var row: Dictionary = (tree as Array)[at]
+				var grafts: Array[Dictionary] = []
+				for graft: Variant in row.get("grafts", []):
+					if not graft is Dictionary:
+						continue
+					var key: String = _graft_key(graft as Dictionary)
+					if not _opened_at.has(key):
+						_opened_at[key] = _graft_clock
+					grafts.append({"card": StringName((graft as Dictionary).get("card", &"")), "relic": StringName((graft as Dictionary).get("relic", &"")), "key": key})
 				_rows.append({
 					"cast": c, "first": at == 0, "depth": int(row.get("depth", 0)), "trigger": int(row.get("trigger", NONE)),
 					"slots": PackedInt32Array(row.get("slots", PackedInt32Array())), "name": str(row.get("name", "")),
 					"mana": roundi(float(row.get("mana", 0.0)) / maxf(max_mana, 1.0) * 100.0), "damage": float(row.get("damage", 0.0)),
+					"grafts": grafts,
 				})
 	_lay_out()
 	_scroll = clampf(_scroll, 0.0, max_scroll())
@@ -122,10 +155,15 @@ func restart() -> void:
 	queue_redraw()
 
 
-## Advance the replay and scroll by the right stick's push (`tilt`, -1 to 1 down).
+## Advance the replay (and a new graft's opening) and scroll by the right stick's push (`tilt`, -1 to 1
+## down).
 func step(delta: float, tilt: float) -> void:
 	var beat: int = replay_row()
+	var stage: int = graft_stage()
 	_clock += delta
+	_graft_clock += delta
+	if graft_stage() != stage:
+		queue_redraw()
 	if absf(tilt) > 0.2:
 		scroll_by(tilt * SCROLL_SPEED * delta)
 	if replay_row() != beat:
@@ -160,6 +198,32 @@ func rows() -> Array[Dictionary]:
 	for row in _rows:
 		out.append(row.duplicate())
 	return out
+
+
+## The stage a new graft's tile is drawn at: 1 (its foot) to GRAFT_STAGES (whole).
+## The lowest stage of the grafts shown (GRAFT_STAGES: all whole, or none).
+func graft_stage() -> int:
+	var lowest: int = GRAFT_STAGES
+	for row in _rows:
+		for graft: Dictionary in row["grafts"]:
+			lowest = mini(lowest, stage_of(String(graft["key"])))
+	return lowest
+
+
+## The stage of the graft known by `key` (`_graft_key`): 1 (its foot) to GRAFT_STAGES (whole).
+func stage_of(key: String) -> int:
+	var opened: float = _graft_clock - float(_opened_at.get(key, -INF))
+	if opened >= GRAFT_BEAT * GRAFT_STAGES:
+		return GRAFT_STAGES
+	return clampi(int(floorf(opened / GRAFT_BEAT)) + 1, 1, GRAFT_STAGES)
+
+
+## The middle of grafted tile `graft` of row `row`, in the view's pixels (for tests and screenshots), or
+## (-1, -1) when there is none.
+func graft_center(row: int, graft: int) -> Vector2:
+	if row < 0 or row >= _graft_x.size() or graft < 0 or graft >= _graft_x[row].size():
+		return Vector2(-1.0, -1.0)
+	return position + Vector2(_graft_x[row][graft], _row_top(row) + 1.0) + Vector2(TILE_SIZE, TILE_SIZE) * 0.5
 
 
 ## The rows holding the marked slot (a slot read by two casts is in both).
@@ -223,6 +287,7 @@ func _row_has(at: int, slot: int) -> bool:
 func _lay_out() -> void:
 	_tile_slots.clear()
 	_tile_x.clear()
+	_graft_x.clear()
 	_row_x.resize(_rows.size())
 	_parent.resize(_rows.size())
 	for at in _rows.size():
@@ -248,6 +313,11 @@ func _lay_out() -> void:
 			x += TILE_STEP
 		_tile_slots.append(slots)
 		_tile_x.append(xs)
+		var graft_xs := PackedFloat32Array()
+		for graft in (row["grafts"] as Array).size():
+			graft_xs.append(x)
+			x += TILE_STEP
+		_graft_x.append(graft_xs)
 
 
 func _scroll_to_marked() -> void:
@@ -314,16 +384,25 @@ func _draw() -> void:
 			right -= _text_width(numbers) + 3.0
 			_text(numbers, Vector2(width - 1.0 - _text_width(numbers), top + 5.0), WARN if int(row["mana"]) > 100 else MUTED)
 		var end_x: float = _row_x[at]
+		var grafts: Array = row["grafts"]
+		var cut: bool = false
 		for tile in slots.size():
 			var x: float = xs[tile]
 			if x + TILE_SIZE > right:
-				_text("+%d" % (slots.size() - tile), Vector2(x, top + 5.0), DIM)
-				end_x = x + _text_width("+%d" % (slots.size() - tile))
+				end_x = _draw_more(slots.size() - tile + grafts.size(), x, top)
+				cut = true
 				break
 			_draw_tile(slots[tile], Rect2(x, top + 1.0, TILE_SIZE, TILE_SIZE))
 			end_x = x + TILE_SIZE
 			if trigger and tile == 0:
 				_draw_arrow(Vector2(x + TILE_SIZE + 1.0, top + 1.0 + TILE_SIZE * 0.5))
+		for graft in grafts.size() if not cut else 0:
+			var x: float = _graft_x[at][graft]
+			if x + TILE_SIZE > right:
+				end_x = _draw_more(grafts.size() - graft, x, top)
+				break
+			_draw_graft(grafts[graft] as Dictionary, Rect2(x, top + 1.0, TILE_SIZE, TILE_SIZE))
+			end_x = x + TILE_SIZE
 		var color: Color = kind_colors.get(&"trigger" if trigger else &"carrier", TEXT)
 		_text(_fit(String(row["name"]), right - end_x - 4.0), Vector2(end_x + 4.0, top + 5.0), color)
 		if at == replay:
@@ -334,6 +413,55 @@ func _draw() -> void:
 	if _rows.is_empty():
 		_text(EMPTY_TEXT, Vector2(GUTTER, HEADER_HEIGHT + 4.0), DIM)
 	_draw_bar()
+
+
+## "+n" at `x` on the row at `top` (`count` tiles that did not fit); returns where it ends.
+func _draw_more(count: int, x: float, top: float) -> float:
+	_text("+%d" % count, Vector2(x, top + 5.0), DIM)
+	return x + _text_width("+%d" % count)
+
+
+## A grafted card's tile (`graft`: its card, its relic, its key) in `rect`: the card's icon and kind bar in
+## the relic's gold frame, the relic's small icon in its top-right corner. While it opens it is drawn up to
+## its stage (`stage_of`): its lower part, badge and all, more whole pixel lines each stage.
+func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
+	var id: StringName = graft.get("card", NO_CARD)
+	var shown: Rect2 = rect
+	var stage: int = stage_of(String(graft.get("key", "")))
+	if stage < GRAFT_STAGES:
+		var height: float = roundf(rect.size.y * float(stage) / float(GRAFT_STAGES))
+		shown = Rect2(rect.position.x, rect.end.y - height, rect.size.x, height)
+	draw_rect(shown, TILE)
+	var icon: Texture2D = spells.call("component_icon", id) if spells != null and id != NO_CARD else null
+	if icon != null:
+		# The icon's lower part only, while it opens: its source cut as the tile is.
+		var share: float = shown.size.y / rect.size.y
+		var size: Vector2 = icon.get_size()
+		draw_texture_rect_region(icon, shown, Rect2(0.0, size.y * (1.0 - share), size.x, size.y * share))
+	var kind: StringName = spells.call("component_kind", id) if spells != null and id != NO_CARD else &""
+	draw_rect(Rect2(rect.position.x, rect.end.y - 2.0, rect.size.x, 2.0), kind_colors.get(kind, DIM))
+	draw_rect(shown.grow(1.0), GRAFT_FRAME, false, 1.0)
+	# The relic's badge rises with the tile: the part of it the tile has reached.
+	var badge := Rect2(rect.end.x - BADGE_SIZE, rect.position.y, BADGE_SIZE, BADGE_SIZE)
+	var frame: Rect2 = badge.grow(1.0).intersection(shown.grow(1.0))
+	if frame.size.y <= 0.0:
+		return
+	draw_rect(frame, OUTLINE)
+	var inside: Rect2 = badge.intersection(shown)
+	if inside.size.y <= 0.0:
+		return
+	var relic_icon: Texture2D = _relic_icons.get(StringName(graft.get("relic", &""))) as Texture2D
+	if relic_icon != null:
+		var size: Vector2 = relic_icon.get_size()
+		var share: float = inside.size.y / badge.size.y
+		draw_texture_rect_region(relic_icon, inside, Rect2(0.0, size.y * (1.0 - share), size.x, size.y * share))
+	else:
+		draw_rect(inside, GRAFT_FRAME)
+
+
+## The key a graft is known by across plans (`_opened_at`): its card and its relic.
+static func _graft_key(graft: Dictionary) -> String:
+	return "%s|%s" % [str(graft.get("card", "")), str(graft.get("relic", ""))]
 
 
 ## The line from the row's parent: down from under the parent's first tile, then across to it.

@@ -421,6 +421,28 @@ static func dev_cards(content_registry: Node) -> Dictionary:
 	return out
 
 
+## Every relic of `content_registry` (the relics folder's ids, in its order): what the hub's cheat code
+## gives (run loop RL7a, `give_relics`).
+static func dev_relics(content_registry: Node) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if content_registry == null:
+		return out
+	for folder: StringName in ItemKinds.content_of(ItemKinds.RELIC):
+		for id: StringName in content_registry.call(&"get_ids", folder):
+			if ItemKinds.is_content(ItemKinds.RELIC, content_registry.call(&"get_resource", folder, id) as Resource):
+				out.append(id)
+	return out
+
+
+## One of each relic of `ids` it holds none of, in the relics bag (one the bag has no room for is left
+## out); its Caster builds its staffs with them at once (`_say_bag`).
+func give_relics(ids: Array[StringName]) -> void:
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	for id: StringName in ids:
+		if count_of(bag, id) == 0:
+			add(ItemStack.of(ItemKinds.RELIC, id, 1))
+
+
 ## Give the card bag `counts` (card id to copies; before the actor is ready, or to start it over):
 ## what it holds is exactly that, in the order given.
 func give_cards(counts: Dictionary) -> void:
@@ -707,7 +729,7 @@ func plan_of(number: int) -> Dictionary:
 	var found: ItemStack = _staff(number)
 	if found == null or found.staff == null or actor == null or actor.spells == null:
 		return {}
-	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff(), found.levels)
+	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff(), found.levels, relics())
 	# Its sigils (staff-language L4), for the corner panel and the builder: ids in the order put on.
 	view["sigils"] = found.sigils.duplicate()
 	return view
@@ -848,6 +870,19 @@ func sigils_of(number: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if found != null:
 		out.assign(found.sigils)
+	return out
+
+
+## The relics it holds (the relics bag's, as `RelicBase`), each copy (copies stack: the owner, 2026-12-03), in the bag's
+## order; one the registry does not have is left out. What its Caster compiles its staffs with (run loop
+## RL7a, `Caster.set_relics`).
+func relics() -> Array[RelicBase]:
+	var out: Array[RelicBase] = []
+	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.RELIC)):
+		var found := ItemKinds.content(ItemKinds.RELIC, stack.id, _registry()) as RelicBase
+		if found != null:
+			for copy in stack.count:
+				out.append(found)
 	return out
 
 
@@ -1280,6 +1315,12 @@ func _say_recharge_since(bag: StringName, id: StringName, was: Vector2) -> void:
 ## as made (`at_rest`).
 func _say_bag(bag: StringName) -> void:
 	_edited = _edited or _started
+	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
+		# The relics shape its spells (run loop RL7a): its Caster builds its staffs with them at once, and
+		# every staff's plan (a builder's view, grafts and all) is told again.
+		if actor != null and actor.caster != null and actor.caster.set_relics(relics()):
+			for number: int in numbers():
+				_signals.staff_changed.emit(number)
 	_signals.bag_changed.emit(bag)
 
 

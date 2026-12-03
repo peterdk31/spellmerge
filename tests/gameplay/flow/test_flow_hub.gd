@@ -821,6 +821,15 @@ func test_the_cheat_code_gives_the_typers_wizard_every_card() -> void:
 	check_equal(_card_bag(1), every, "seat 1, who typed it, holds every card, DEV_COPIES of each")
 	check_equal(_card_bag(0), plain, "seat 0 keeps Play's bag")
 	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(0).slice(0, 1), [&"dash"] as Array[StringName], "the staffs keep their cards")
+	# And one of every relic (run loop RL7a), once however often it is typed.
+	var relics: Array[StringName] = Inventory.dev_relics(root.get_node("Registry"))
+	check(relics.has(&"splitting_seed") and relics.has(&"echoing_bell"), "the registry's relics (%s)" % [relics])
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	for id: StringName in relics:
+		check_equal((flow.get_wizard(1) as Actor).inventory.count_of(bag, id), 1, "seat 1 holds %s" % id)
+		check_equal((flow.get_wizard(0) as Actor).inventory.count_of(bag, id), 0, "seat 0 does not")
+	events.call("apply_command", &"all_cards_requested", [1])
+	check_equal((flow.get_wizard(1) as Actor).inventory.count_of(bag, &"splitting_seed"), 1, "typed again: still one")
 	_place(0, true)
 	_place(1, true)
 	_tick()

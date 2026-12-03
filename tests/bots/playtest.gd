@@ -51,6 +51,8 @@ var _shots: bool = false
 var _sturdy: bool = false
 var _build: bool = false
 var _plain: bool = false
+## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
+var _picks: Array[StringName] = []
 var _bag_had: Array[StringName] = []
 var _built: bool = false
 var _split: int = SplitScreenSetting.DYNAMIC
@@ -124,6 +126,9 @@ func take() -> void:
 			_build = true
 		elif arg == "--plain":
 			_plain = true
+		elif arg.begins_with("--pick="):
+			for id: String in arg.trim_prefix("--pick=").split(","):
+				_picks.append(StringName(id))
 		elif arg == "--split=equal":
 			_split = SplitScreenSetting.EQUAL
 	_flow = root.get_node("Flow")
@@ -140,7 +145,7 @@ func take() -> void:
 			fail("bot %d could not join" % (index + 1))
 			return
 		# The hub's errand: a drawn build for the whole team (none with `--plain` or `--build`); P1 starts.
-		bot.plan_hub(0 if _plain or _build else _players, index == 0)
+		bot.plan_hub(0 if _plain or _build else _players, index == 0, _picks[index] if index < _picks.size() else &"")
 		_bots.append(bot)
 		_last_at.append(Vector2.INF)
 		_last_tick.append(0)
@@ -229,6 +234,7 @@ func take() -> void:
 	for seat in _bots.size():
 		if _heals[seat] > 0:
 			print("PLAYTEST heals: P%d healed %d times, %.0f health to teammates, %.0f to props, %.0f to foes" % [seat + 1, _heals[seat], _healed_mates[seat], _healed_world[seat], _healed_foes[seat]])
+	_say_builds("at the end")
 	for line: String in _log.call("get_lines"):
 		print("PLAYTEST error: " + line)
 	if _ended < 0 and map != null:
@@ -246,6 +252,17 @@ func take() -> void:
 	var errors: int = _log.call("get_lines").size()
 	if _fail_on_errors and errors + unwarmed.size() > 0:
 		fail("%d engine errors logged (PLAYTEST error lines), %d font sizes drew glyphs in play (PLAYTEST glyphs lines: list them in GlyphWarmup)" % [errors, unwarmed.size()])
+
+
+## A `PLAYTEST builds` line a bot (run loop RL9b): what its shopping did (`bot_shop.gd`: takes, buys,
+## merges, sales sent) and how its build grew (card levels above the first, relics), with its coins.
+func _say_builds(when: String) -> void:
+	var rewards: Node = root.get_node_or_null("Rewards")
+	for bot in _bots:
+		var wizard := _flow.call("get_wizard", bot.player) as Actor
+		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
+		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
+		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, int(grown["levels"]), int(grown["relics"]), coins])
 
 
 ## A report line, with the game time.
@@ -282,11 +299,14 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 				_bots[index].build_random(2026 + index)
 				_say("P%d built %s" % [index + 1, _bots[index].built_cards])
 			else:
-				# Built in the hub, but the run takes the Armory's default build (run loop RL8; bots pick
-				# none yet): it says which it holds.
+				# Built in the hub, but the run takes the Armory's build it picked, else the default (run
+				# loop RL8, RL9b): it says whether it holds it.
 				var bot: BotScript = _bots[index]
-				var carried: bool = bot.holds_starter(_flow.call("get_wizard", index) as Actor)
-				_say("P%d holds %s" % [index + 1, "the default starter build" if carried else "NOT the default starter build"])
+				var pick: StringName = _picks[index] if index < _picks.size() else &""
+				var carried: bool = bot.holds_starter(_flow.call("get_wizard", index) as Actor, pick)
+				_say("P%d holds %s%s" % [index + 1, "" if carried else "NOT ", "the default starter build" if pick == &"" else "the %s it picked" % pick])
+	if kind == &"boss" and not _started_at.has(room):
+		_say_builds("at the boss")
 	_started_at[room] = _ticks
 	if not _kinds_shot.has(kind):
 		_kinds_shot[kind] = true

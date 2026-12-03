@@ -9,6 +9,12 @@ extends RefCounted
 ## `run_requested`), and the requests `ask` names.
 ##
 ## The stages, in order (`stage`):
+## - ARMORY (run loop RL9b): with a build named for it (`pick`, a starter build's id, `plan_hub`'s), walk
+##   to that build's stand (where the Armory shows it, `armory_shown`: `stands`) and press A there
+##   (`starter_pick_requested`, the command the armory hint's A sends: `command`) once the stand in
+##   reach is that build's (`armory_near_changed`: `near_stand`), again every RETRY ticks until the pick
+##   is told back (`starter_picked`: `picked`), at most PICK_TRIES times and ARMORY_TICKS in all. With
+##   none named the run takes the default (the set's first; nothing to press): on to CODE.
 ## - CODE: with a premade staff in its build (`BuildsScript.premade_of`) that no hand of it holds,
 ##   the bot asks for it as the owner would since the hub shows none (hub awakening HA-C, the owner's
 ##   answer 5; until the Armory, run loop RL8, gives builds): the cheat code once (Ask.CODE, the
@@ -30,7 +36,7 @@ extends RefCounted
 ##
 ## Bot code: it allocates only while it asks (its staffs' numbers).
 
-enum Stage { CODE, BUILD, STONE, WAIT, DONE }
+enum Stage { ARMORY, CODE, BUILD, STONE, WAIT, DONE }
 ## A request of the HUD's the bot sends this step (`ask`; bot.gd sends it): none, the cheat code, a
 ## staff of its bag (`ask_staff`) onto its free hand.
 enum Ask { NONE, CODE, HAND }
@@ -51,16 +57,36 @@ const RETRY: int = 30
 const REQUESTS: int = 6
 ## The route's name for its walk to the stone (`bot_route.gd`, `aim`'s `key`).
 const KEY_STONE: int = -3
+## The route's name for its walk to its pick's stand at the Armory.
+const KEY_ARMORY: int = -4
+## How near its pick's stand it walks before it presses A (pixels; inside the stand's area).
+const STAND_REACH: float = 10.0
+## Presses of A at its pick's stand before it goes on without the pick.
+const PICK_TRIES: int = 5
+## Ticks it gives the Armory (no stand shown for its pick, a stand it cannot reach) before the run
+## takes the default.
+const ARMORY_TICKS: int = 1200
 ## How far a detour round a wall looks where the route has no way (`AISight.detour`).
 const DETOUR_PROBE: float = 32.0
 
-var stage: Stage = Stage.CODE
+var stage: Stage = Stage.ARMORY
 ## The button to tap this step (`&""`: none), as the bot's gamepad would: `accept`.
 var tap: StringName = &""
 ## The request to send this step (Ask.NONE: none), with the staff number it puts on its free hand
 ## (Ask.HAND).
 var ask: Ask = Ask.NONE
 var ask_staff: int = Inventory.NO_STAFF
+## The starter build it picks at the Armory (`&""`: none, the default), and the command to send this
+## step for it (`&""`: none; `starter_pick_requested`, as the armory hint's A).
+var pick: StringName = &""
+var command: StringName = &""
+## What it sees of the Armory: each build's stand (by id, where it stands), the stand in reach of its
+## wizard (`&""`: none) and its seat's pick as told.
+var stands: Dictionary = {}
+var near_stand: StringName = &""
+var picked: StringName = &""
+var _picks_sent: int = 0
+var _armory_ticks: int = 0
 var _route: RouteScript = RouteScript.new()
 var _since_tap: int = RETRY
 var _requests: int = 0
@@ -68,9 +94,13 @@ var _requests: int = 0
 
 ## Start the errand afresh (a new hub, a new wizard).
 func reset() -> void:
-	stage = Stage.CODE
+	stage = Stage.ARMORY
 	tap = &""
 	ask = Ask.NONE
+	command = &""
+	near_stand = &""
+	_picks_sent = 0
+	_armory_ticks = 0
 	_route.reset()
 	_since_tap = RETRY
 	_requests = 0
@@ -83,8 +113,11 @@ func reset() -> void:
 func step(seat: int, wizard: Actor, build: Dictionary, starter: bool, flow: Node) -> Vector2:
 	tap = &""
 	ask = Ask.NONE
+	command = &""
 	_since_tap += 1
 	match stage:
+		Stage.ARMORY:
+			return _to_armory(wizard)
 		Stage.CODE:
 			_ask_for_premade(wizard, build)
 		Stage.STONE:
@@ -116,6 +149,24 @@ func left_hub() -> void:
 func built() -> void:
 	if stage == Stage.BUILD:
 		stage = Stage.STONE
+
+
+## The walk to the stand of the build it picks, and its pick (ARMORY).
+func _to_armory(wizard: Actor) -> Vector2:
+	_armory_ticks += 1
+	if pick == &"" or picked == pick or _picks_sent >= PICK_TRIES or _armory_ticks > ARMORY_TICKS:
+		stage = Stage.CODE
+		return Vector2.ZERO
+	if not stands.has(pick):
+		# The stands are not shown yet (the hub's first tick), or no stand holds it.
+		return Vector2.ZERO
+	if near_stand == pick:
+		if _since_tap >= RETRY:
+			_picks_sent += 1
+			command = &"starter_pick_requested"
+			_since_tap = 0
+		return Vector2.ZERO
+	return _walk(wizard, stands[pick], STAND_REACH, KEY_ARMORY)
 
 
 ## The requests for the premade staff of `build` (CODE): the code, then the staff on a hand, one at a

@@ -1,10 +1,11 @@
 extends Node
 ## The hub storm: a showcase of how many shots the game holds, and a count of how many of them
-## land. One wizard in the real hub (Flow's MODE_HUB: its room, its dummies and its rack) takes the
-## Frostfire Cascade from the rack (STORM_ITEM, content/items/staffs/frostfire_cascade: the `dev`
+## land. One wizard in the real hub (Flow's MODE_HUB: its room and its dummies) holds the
+## Frostfire Cascade (STORM_ITEM, content/items/staffs/frostfire_cascade: the `dev`
 ## staff holding a fire nova split three times, 216 shots, whose every shot fires a frost nova split
-## three times when it ends; one of crypt rework CR-S's two showcase builds) as a player does (A by
-## it: the command `item_take_requested`, onto its first free hand, LB), stands among the training
+## three times when it ends; one of crypt rework CR-S's two showcase builds) as the owner gets it
+## (the cheat code, `all_cards_requested`, then the inventory menu's `staff_hand_requested` onto its
+## first free hand, LB: the hub shows no premade staff since hub awakening HA-C), stands among the training
 ## dummies and casts it with its button held through the real input path (a virtual device, as a bot
 ## holds it), so it casts whenever the staff is ready: about every three seconds, the cast delay its
 ## cards add. One cast asks
@@ -35,7 +36,7 @@ extends Node
 ## "--storm --seconds=10"`; the page's `args` are read like the user arguments. Its frame time is the
 ## real one (no `--fixed-fps` there), uncapped when Chrome runs without vsync.
 ##
-## The wizard is placed by the rack to take the staff, then among the dummies, and kept up (mana
+## The wizard is placed among the dummies once it holds the staff, and kept up (mana
 ## full, revived and protected).
 ##
 ## Motes (docs/milestones/spell-spectacle.md, P1c): `--motes=N` sets Feel's "Particles" cap (0
@@ -65,9 +66,10 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ThreadProbeScript := preload("res://tests/benchmark/thread_probe.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const BotScript := preload("res://bench/bots/bot.gd")
 
 const PLAYER: int = 0
-## The premade staff the storm is, from the hub's rack, and the hand it is taken onto (LB: a hub
+## The premade staff the storm is, given by the cheat code, and the hand it is put on (LB: a hub
 ## wizard holds RB and RT, so LB is its first free hand).
 const STORM_ITEM: StringName = &"frostfire_cascade"
 const STORM_STAFF: int = 2
@@ -213,8 +215,8 @@ func _exit_tree() -> void:
 func _on_loaded(_room_id: StringName, _room: int) -> void:
 	ViewLater.unhear(_events.room_entered, _on_loaded)
 	# Flow lays the room's items after it says the room is entered (`room_items_placed` follows
-	# `room_entered`, in the same call): the wait lets that finish, and the rack's staff lies. Without it a run that
-	# loads over frames (the web export, a window) found no staff on the rack.
+	# `room_entered`, in the same call): the wait lets that finish, so the hub stands whole before the
+	# cheat code is sent, also in a run that loads over frames (the web export, a window).
 	await _ticks(1)
 	_start()
 
@@ -231,20 +233,28 @@ func _start() -> void:
 		_finish(["player %d's wizard is missing" % (PLAYER + 1)])
 		return
 	_downed = Downed.of(_wizard)
-	# Commands apply at the next tick's start: the take, then (`--cards`) the build.
-	var item: GroundItem = _rack_item()
-	if item == null:
-		_finish(["the hub's rack has no %s" % STORM_ITEM])
+	# Commands apply at the next tick's start: the cheat code (every premade staff into the staff bag,
+	# hub awakening HA-C: the hub shows none), then the storm onto LB as the inventory menu puts it
+	# (the relics the code gave dropped, unless `--cards` builds with every card, as it always did),
+	# then (`--cards`) the build.
+	var storm := get_tree().root.get_node("Registry").call("get_resource", &"items", STORM_ITEM) as StaffItem
+	_events.emit_signal("all_cards_requested", PLAYER)
+	await _ticks(2)
+	_settle()
+	var bagged: int = BotScript.HubScript.bagged_premade(_wizard, storm)
+	if bagged == Inventory.NO_STAFF:
+		_finish(["the cheat code gave no %s" % STORM_ITEM])
 		return
-	Actor.set_place_of(_wizard, item.at)
-	_events.emit_signal("item_take_requested", PLAYER, item.number)
+	_events.emit_signal("staff_hand_requested", PLAYER, bagged, STORM_STAFF, _wizard.key())
+	if not _own_cards:
+		var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+		for relic: ItemStack in _wizard.inventory.stacks_in(relics):
+			_events.emit_signal("bag_drop_requested", PLAYER, relics, relic.id, Inventory.NO_STAFF, _wizard.key(), Inventory.ANY_LEVEL)
 	await _ticks(2)
 	_settle()
 	if _own_cards:
 		# By the staff's number (the inventory's), as the builder names it: the one on LB.
 		var number: int = PlayerController.loadout_of(_wizard).hands()[STORM_STAFF]
-		# The hub's bag is Play's: every card is the cheat code's, applied first.
-		_events.emit_signal("all_cards_requested", PLAYER)
 		_events.emit_signal("staff_cards_requested", PLAYER, number, _cards, _wizard.key(), PackedInt32Array())
 		await _ticks(2)
 		_settle()
@@ -499,14 +509,6 @@ func _report_tick() -> void:
 ## start config (`args`) hands them over in the Web Test export (`--storm`, the main menu).
 static func _arguments() -> PackedStringArray:
 	return OS.get_cmdline_user_args() + OS.get_cmdline_args()
-
-
-## The rack's STORM_ITEM lying in the hub (null when it lies there no more).
-func _rack_item() -> GroundItem:
-	var items: Node = get_tree().root.get_node_or_null("Items")
-	var data := get_tree().root.get_node("Registry").call("get_resource", &"items", STORM_ITEM) as StaffItem
-	if items == null or data == null:
-		return null
 	for item: GroundItem in items.call("lying"):
 		if item.title == data.shown_name():
 			return item

@@ -3,8 +3,9 @@ extends Node
 ## The cheat code (owner, 2026-11-19): a way for the owner to try every card. Typing CODE on the
 ## keyboard, or pressing PAD_CODE on a gamepad (up, down, left, right on the d-pad, then A, B, X,
 ## Y), sends the command `all_cards_requested` (core/events). Flow hears it at the next tick's
-## start and, only while the party is in the hub, fills the card bag of that seat's wizard (and no
-## other's) with every card
+## start and, only while the party is in the hub, gives that seat's wizard (and no other) every card,
+## every relic and every premade staff (content/items/staffs: the hub shows none since hub awakening
+## HA-C, the owner's answer 5), a relic or staff it already holds not again
 ## (gameplay/flow, `_on_all_cards_requested`). Anywhere else the command does nothing, so this node
 ## does not need to know where the party is. Being a command, the request reaches every machine of
 ## an online party and a replay, on the same tick.
@@ -19,7 +20,7 @@ extends Node
 ##   pad pressing the code usually has joined by then).
 ## - **Both do what their keys do, too:** the letters walk and cast as they are pressed, the d-pad
 ##   uses what its arms are bound to (quick-use, the owner's of 2026-11-20; it never walks), and A, B, X, Y act as ever (A on the lit stone starts the run, so the code then
-##   does nothing; B opens the builder). Type it standing clear of the stone and the rack.
+##   does nothing; B opens the builder). Type it standing clear of the stone.
 ##
 ## Made by `hud/panels/panels.gd` (node CheatCode), `bind`. It allocates only on a key or a button.
 

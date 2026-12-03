@@ -3,14 +3,13 @@ extends "res://tests/support/suite.gd"
 ## in the void (its ground drawn from a shape: hub rework HR2), the void round it and its cracks all
 ## holes (HR-H2: a body falls in; a fall there costs nothing), the great rune circle in the middle (the
 ## run starter, hub awakening HA3: "the stone" in the rules' names), three dummies together off to
-## one side and the multiplayer altar, both props (props W8: content/props/rune_circle, hub_altar), the prop yard and the rack of premade staffs (items I6; the two showcase
-## builds of crypt rework CR-S among them), all placed in its scene (props W8a: `RoomPlaces`). No
-## scripts; the circle's art lies round its area in every state; nothing starts on the stone or in a
-## wall; the yard is open floor; the rack lies on open floor.
+## one side and the multiplayer altar, both props (props W8: content/props/rune_circle, hub_altar),
+## all placed in its scene (props W8a: `RoomPlaces`); no premade staff and no prop yard (hub
+## awakening HA-C: the cheat code gives the staffs). No scripts; the circle's art lies round its area
+## in every state; nothing starts on the stone or in a wall.
 
 const RoomData := preload("res://content/rooms/hub/hub.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
-const FlowScript := preload("res://gameplay/flow/flow.gd")
 
 ## Half the size of a body (a wizard, a dummy), in pixels.
 const BODY_RADIUS: float = 12.0
@@ -93,7 +92,7 @@ func _layer_rect(layer: PropLayer, feet: Vector2) -> Rect2:
 ## place), the one Flow lights, stood on where its own area is (W8b, the stone's 96 x 96), asleep at
 ## first; its art centred on its area in every look, wider than it (136 across, its glyph ring round
 ## the area), its lit runes on the floor over its carving, its column of light standing in it (the
-## pillar on the floor, its veil of sparks over the bodies) and its mote mask never drawn; walked onto (it blocks nothing), invincible, never in the yard,
+## pillar on the floor, its veil of sparks over the bodies) and its mote mask never drawn; walked onto (it blocks nothing), invincible,
 ## and its lit look plays the stone's cue. Round it, room for its art: no wall under it.
 func test_the_rune_circle_is_a_prop_on_its_area() -> void:
 	var circle: PropBase = _prop(&"rune_circle")
@@ -125,7 +124,7 @@ func test_the_rune_circle_is_a_prop_on_its_area() -> void:
 				check_equal(drawn_at, art, "%s: and on its carving" % state.state_id)
 			elif layer.drawn != PropLayer.Drawn.OVER_BODIES:
 				check(art.has_point(drawn_at.end - Vector2(0.5, 0.5)), "%s: its column stands in it" % state.state_id)
-	check(circle.invincible and circle.role == HubRules.ROLE_RUN_START, "invincible, the hub's run_start (so never in the yard)")
+	check(circle.invincible and circle.role == HubRules.ROLE_RUN_START, "invincible, the hub's run_start")
 	check_equal(circle.look_of(HubRules.LIT).cue, &"stone_lit", "it plays the stone's cue as it lights")
 	check_equal(circle.look_of(HubRules.UNLIT).cue, &"", "and none as it goes out")
 	var drawn: Rect2 = _layer_rect(circle.look_of(HubRules.ASLEEP).layers[0], feet)
@@ -133,22 +132,19 @@ func test_the_rune_circle_is_a_prop_on_its_area() -> void:
 		check(not wall.intersects(drawn), "its art lies on the island, clear of %s" % wall)
 
 
-## The yard (props W8): open floor on the island, clear of the walls, the stone, the altar and
-## every spawn, with room round it.
-func test_the_prop_yard_is_open_floor() -> void:
-	var room: RoomBase = _room()
-	var yard: Rect2 = room.places().zone(FlowScript.ZONE_PROP_YARD)
-	check(yard.has_area(), "the hub has a prop yard")
-	check(yard.size.x >= 256.0 and yard.size.y >= 96.0, "room for a row of props and to try spells: %s" % yard)
-	for wall: Rect2 in _void_rects():
-		check(not wall.intersects(yard), "clear of the wall %s" % wall)
-	check(not yard.intersects(HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).grow(32.0)), "clear of the stone")
-	check(not yard.intersects(HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).grow(32.0)), "clear of the altar")
-	for spawns: PackedVector2Array in [room.places().player_spawns, room.places().joiner_spawns, room.places().placed_at_of(EnemyBase)]:
-		for point: Vector2 in spawns:
-			check(not yard.intersects(_body(point).grow(32.0)), "clear of the spawn %s" % point)
-	for other: String in ["res://content/rooms/crypt/arena_01.tres", "res://content/rooms/crypt/arena_02.tres"]:
-		check(not (load(other) as RoomBase).places().zone(FlowScript.ZONE_PROP_YARD).has_area(), "%s has none" % other)
+## No rack and no prop yard (hub awakening HA-C, the owner's answer 5: "The chest code should give the
+## staffs. They should not be in the hub", and no demo props): the hub places no item, every prop it
+## places means something to the game (a `PropBase.role`), and it has no zone.
+func test_the_hub_has_no_rack_staff_and_no_yard_prop() -> void:
+	var places: RoomPlaces = _room().places()
+	for i in places.placed.size():
+		var thing: Resource = places.placed[i]
+		check(thing is not StaffItem and ItemKinds.kind_of(thing) == &"", "no item lies in the hub: %s" % thing.resource_path)
+		var prop := thing as PropBase
+		if prop != null:
+			check(prop.role != &"", "%s means something to the hub (no yard prop)" % prop.id)
+	for name: StringName in places.zone_names:
+		check_equal(name, &"", "no named zone")
 
 
 ## The room's ground is drawn from its shape (hub rework HR2, tools/ground_shape.py): the room's
@@ -293,7 +289,7 @@ func test_the_altar_stands_on_the_island() -> void:
 	check(altar != null, "the room stands the hub's altar")
 	if altar == null:
 		return
-	check(altar.invincible and altar.role == HubRules.ROLE_PARTY_ALTAR, "invincible, the hub's party_altar (so never in the yard)")
+	check(altar.invincible and altar.role == HubRules.ROLE_PARTY_ALTAR, "invincible, the hub's party_altar")
 	for state in altar.states.list:
 		check(not state.blocks and not state.hittable, "%s: walked onto, never hit" % state.state_id)
 	var area: Rect2 = _layer_rect(altar.look_of(altar.states.list[0].state_id).layers[0], _prop_at(&"hub_altar"))
@@ -321,55 +317,3 @@ func test_joiners_arrive_beside_the_altar() -> void:
 			check(not _body(point).intersects(_body(room.places().joiner_spawns[j])), "joiner spawns %s and %s do not overlap" % [point, room.places().joiner_spawns[j]])
 	for path: String in ["res://content/rooms/crypt/arena_01.tres", "res://content/rooms/crypt/arena_02.tres"]:
 		check((load(path) as RoomBase).places().joiner_spawns.is_empty(), "%s has none: a joiner comes in away from danger" % path)
-
-
-## The rack (items I6): the Wild star, and under it one row of the premade builds RACK_STEP apart,
-## the two showcase builds of crypt rework CR-S at its ends, each on open floor: a body taking one
-## stands clear of every hole, the stone, the altar and the yard.
-const RACK_STEP: float = 64.0
-const RACK_ROW: Array[StringName] = [&"patient_sentry", &"glacier_engine", &"hammer_of_the_faithless", &"corpse_bloom", &"death_from_every_sky", &"the_mutiny", &"frostfire_cascade"]
-
-
-func test_the_rack_is_one_row_on_open_floor() -> void:
-	var places: RoomPlaces = _room().places()
-	var row: Array[Vector2] = []
-	var ids: Array[StringName] = []
-	for i in places.placed.size():
-		var item := places.placed[i] as StaffItem
-		if item == null:
-			continue
-		var at: Vector2 = places.placed_at[i]
-		for hole: Rect2 in _void_rects():
-			check(not hole.intersects(_body(at)), "%s at %s is clear of the hole %s" % [item.id, at, hole])
-		check(not _body(at).intersects(HubRules.area_of(places, HubRules.ROLE_RUN_START)), "%s is off the stone" % item.id)
-		check(not _body(at).intersects(HubRules.area_of(places, HubRules.ROLE_PARTY_ALTAR)), "%s is off the altar" % item.id)
-		check(not _body(at).intersects(places.zone(FlowScript.ZONE_PROP_YARD)), "%s is out of the yard" % item.id)
-		if RACK_ROW.has(item.id):
-			row.append(at)
-			ids.append(item.id)
-	check_equal(ids, RACK_ROW, "the premade builds lie in one row, in this order")
-	for i in range(1, row.size()):
-		check_equal(row[i] - row[i - 1], Vector2(RACK_STEP, 0.0), "%s lies %d px right of %s" % [ids[i], int(RACK_STEP), ids[i - 1]])
-
-
-## The rack's normal staffs (the owner, 2026-11-20, on #891: real, balanced builds beside the crazy
-## ones, so players and bots have real choices): one row RACK_STEP apart ending left of the Wild
-## star, each on a starter staff (a starter's mana and a cooldown, never the dev staff).
-const NORMAL_ROW: Array[StringName] = [&"twin_bolt", &"frost_seeker", &"firebolt", &"wild_star"]
-
-
-func test_the_normal_staffs_lie_in_a_row_by_the_wild_star() -> void:
-	var places: RoomPlaces = _room().places()
-	var row: Array[Vector2] = []
-	var ids: Array[StringName] = []
-	for i in places.placed.size():
-		var item := places.placed[i] as StaffItem
-		if item == null or not NORMAL_ROW.has(item.id):
-			continue
-		row.append(places.placed_at[i])
-		ids.append(item.id)
-		if item.id != &"wild_star":
-			check(item.staff.cooldown > 0.0 and item.staff.max_mana <= 100.0, "%s is a fair staff" % item.id)
-	check_equal(ids, NORMAL_ROW, "the normal staffs lie in one row, in this order, the Wild star last")
-	for i in range(1, row.size()):
-		check_equal(row[i] - row[i - 1], Vector2(RACK_STEP, 0.0), "%s lies %d px right of %s" % [ids[i], int(RACK_STEP), ids[i - 1]])

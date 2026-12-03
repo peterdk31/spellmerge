@@ -17,26 +17,26 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - A bot plays through its seat's input frames only. It reads no spell field and changes no simulation state of its own.
 - No game rule is the bots' own: everything they do is a player's way.
 - A bot never uses the d-pad (quick-use items), the map's teleport or a reroll.
-- A bot never takes a dev staff or the Wild star; only the rack's normal staffs.
+- A bot never holds a dev staff or the Wild star; only the normal premade staffs.
 - Play's bag is a test-settable member of Flow, not a run rule: a recording made by a runner that stocked it plays back only with the same bag.
 - **The pinned seed:** the 4-bot smoke test must win `REPLAY_SEED` (tests/smoke/four_bot_runner.gd). A change to the bots' builds that loses it moves the pin to a seed they win and says why.
 
 ## The hub
 
-The bots' runs start in the hub, where each bot takes a staff from the rack as a player would.
+The bots' runs start in the hub, where each bot sets up its build as a player would. The hub shows no premade staff (hub awakening HA-C), so a bot whose build names one asks for it with the cheat code, until the Armory (run loop RL8) gives builds.
 
 - **The runners start the hub:** the smoke runner, the sweep and the playtest record `hub_requested` (`Frames.record`), not `play_requested`. The replay seed deals the hub's seed then the run's (`ReplayTape.next_run_seed`); the run seed a runner prints is the run's.
-- **The errand** (`bot_hub.gd`, `bot.plan_hub(team, starter)`): draw a build from the hub's dice, walk to the rack staff it names (`rack`, found in `Items.lying`), press A (`take`) once it is the item in reach (`Items.near_of`), set the build (`send_build`), walk to its own corner of the teleporter stone (`spot_on`); the starter (P1) presses A (`accept`) once the stone is lit. The walk is `bot_route.gd`'s field. The brain plays nothing in the hub.
+- **The errand** (`bot_hub.gd`, `bot.plan_hub(team, starter)`): draw a build from the hub's dice; with a premade staff in it (`premade`), send the cheat code (`all_cards_requested`), put that staff from its staff bag on its free hand (`staff_hand_requested`) and drop the relics the code gave (`bag_drop_requested`, so it fights as it did with none), one request every `RETRY` ticks (`HubScript.Ask`, sent by `bot.gd`); set the build (`send_build`), walk to its own corner of the teleporter stone (`spot_on`); the starter (P1) presses A (`accept`) once the stone is lit. The walk is `bot_route.gd`'s field. The brain plays nothing in the hub.
 - **The run takes the whole player along:** the runners check each bot carried its build in.
 - **Once:** after the party departs the errand is done; a later hub is a room with no fight.
 
 ## Starting builds
 
-- **The table** (`bot_builds.gd`) is the bots' own, never player content: a build is its rack staff (`rack`) and the cards of each hand's staff (RB, RT, then LB). `FIGHTERS` put a strong attack on RT and a dash on RB. `MENDER` heals on RB, dashes on RT and holds the Firebolt on LB. `FIGHTER_RACKS` gives each seat a different rack staff (P4 none).
+- **The table** (`bot_builds.gd`) is the bots' own, never player content: a build is its premade staff (`premade`) and the cards of each hand's staff (RB, RT, then LB). `FIGHTERS` put a strong attack on RT and a dash on RB. `MENDER` heals on RB, dashes on RT and holds the Firebolt on LB. `FIGHTER_STAFFS` gives each seat a different premade staff (P4 none).
 - **Picking the staff:** the brain plays every hand by what each staff casts next (`CastSense`), never by its button.
 - **The draw:** `Sim.chance_int`, purpose `bot_build`, the seat the key, counter 0, from the hub's dice. In a team of two or more fighting bots, P2 (`MEND_SEAT`) carries `MENDER`.
 - **Building:** `bot.draw(team)` picks the build, `send_build()` sends each hand's staff as one `staff_cards_requested`; `build_drawn(team)` is both. A bot run starts with `bot_builds.bag()` as Play's bag (`stock` returns the old bag to put back). `holds_build(wizard)` checks it.
-- **Valid:** `test_bot_builds.gd` compiles every build on the staffs it goes on (no card wasted, one cast a staff, the attack hurts, the dash moves, the mend heals and hurts nobody) and holds every rack staff to a starter's mana and a cooldown.
+- **Valid:** `test_bot_builds.gd` compiles every build on the staffs it goes on (no card wasted, one cast a staff, the attack hurts, the dash moves, the mend heals and hurts nobody) and holds every premade staff of a build to a starter's mana and a cooldown.
 
 ## The mend staff
 

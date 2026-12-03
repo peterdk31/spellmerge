@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ## too).
 ##
 ## **The four-bot run is compared as a recording.** The bots press A and B through the HUD, as a
-## person does (the rack staff's take, the stone's start, the idler's builder), and the HUD reads
+## person does (the cheat code and the premade staff's hand, the stone's start, the idler's builder), and the HUD reads
 ## its presses once a drawn frame (`Panels.poll`), so the tick a bot's command lands on is the
 ## frame's: two live games play the same only where no frame runs two ticks, which the runner sees
 ## to for a live run since 2026-12-03 (four_bot_runner.gd, "Reproducibility";

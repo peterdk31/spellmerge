@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## A live replay on the real game (netcode spike S1, docs/milestones/netcode-spike.md): a scripted
-## hub run (the storm it takes from the rack, a rebuild and a pause by commands) recorded by the Frames autoload, then
+## hub run (the storm the cheat code gives it, a rebuild and a pause by commands) recorded by the Frames autoload, then
 ## played from a fresh game twice: whole, as a replay file, and live, its ticks arriving as over a
 ## link with jitter and stalls (`ReplayRun.play_live`), its own player's seat this machine's and
 ## driven otherwise (those frames are sent, never played). The Tick runs no tick while the next has

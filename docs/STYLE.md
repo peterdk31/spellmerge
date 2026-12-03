@@ -51,16 +51,16 @@ How to redraw a sprite at 64×64: art/README.md, "Redrawing a sprite at 64x64".
 
 ## The view
 
-The floor is seen **square**, straight down: floor tiles are square and never squashed, and walls and upright things are seen from the front (today's look; the owner's decision of 2026-12-03).
+The floor is seen **square**, straight down: floor tiles are square and never squashed, and walls and upright things are seen from the front, so a wall shows its face (the look the game has now, and it stays: the owner's decision of 2026-12-03).
 
-- **Flat things on the floor are drawn round**, as the simulation's circles are: rings, glyphs, blasts, pulses, wells, rune rings. Never an ellipse for a tilt.
+- **Flat things on the floor are drawn round**, as the simulation's circles are: rings, glyphs, blasts, pulses, wells, rune rings. Never an ellipse for a tilt. A contact shadow under a body or an item is the one flat oval: it is a shadow, not a floor marking.
 - **Depth comes from within the square view**, never from squashing the floor:
   - taller, clear **wall faces**;
   - **raised props** with a visible front side, darker along their bottom edge;
   - a soft **shadow under floating things** (staffs, shots), drawn by the game, never baked ("No baked drop shadow", "Light and shading");
   - **floor pieces with rims**;
   - **the void's layered depth**.
-- **Why:** in a spell game with many shots a distance and a blast must read the same in every direction, a squashed floor breaks whole pixels, and the square view is the genre's norm. A squashed (isometric or tilted-camera) floor was considered and rejected.
+- **Why:** in a spell game with many shots a distance and a blast must read the same in every direction, a squashed floor breaks whole pixels, and the square view is the genre's common one. A squashed (isometric or tilted-camera) floor was considered and rejected.
 
 ## Palette
 

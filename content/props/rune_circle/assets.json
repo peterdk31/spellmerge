@@ -1,0 +1,111 @@
+{
+	"assets": [
+		{
+			"path": "content/props/rune_circle/carving@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The great rune circle asleep: a circle of runes 136 units across cut into dark ground: an outer ring, six original glyphs between it and a band ring, a channel of 24 tiny runes, an inner ring, and a disc with a hexagram and a small ring at its heart; each groove's floor in Stone shadow, its lower-right wall in Stone base, a dark outline round it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/glyphs@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's six glyphs and its rings lit, laid exactly over their grooves: each glyph in one of the coast's colours (fire, spark, arc, frost, void) and mana, its heart its light shade, its edge its base, a glow of its shadow shade round it; the rings in frost over mana. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/runes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's channel of 24 tiny runes lit (bone light over mana), turning slowly: 12 frames, a rune's spacing a loop, a dark channel under them. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/disc@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's disc of light, a portal's banded swirl: a white-hot heart, three arms a step brighter swirling out to a mana rim, the hexagram in bone light over it; 12 frames, the bands turning a loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/wake_glyphs@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle waking, its glyphs and rings: a sweep from the north round both sides to the south, each glyph and each stretch of ring lighting in three steps (dim, half, full); 16 frames, played once. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/wake_runes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle waking, its tiny runes: lit where they are carved in the same sweep, three steps each, the channel darkening under them; 16 frames, played once. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/wake_disc@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle waking, its disc: filling with light from its rim inward, each pixel climbing a level a frame to its place in the bands, the hexagram last; 16 frames, played once. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/column_rise@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "A column of light standing in the circle, on the floor behind the bodies: streaks two pixels wide a pixel apart, mirrored about its middle, of frost and bone light rising from the disc's rim as a drum, its dashes shorter as it rises, its top ragged; 6 frames rising, then 6 frames of its light running up it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/column_sink@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's column of light sinking back into its disc: 7 frames, a sixth a frame, the last clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/veil_rise@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The veil in front of the column of light: a few short sparks of bone and frost light running up over the bodies in the circle, so they stand inside the light and still show; 6 frames rising, then 6 frames running. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/veil_sink@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The veil of sparks sinking with the column: 7 frames, the last clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/rise_motes.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (written by tools/prop_art.py from tools/rune_circle_art.py's mote points, hub awakening HA3, 2026-12-03)",
+			"prompt": "The mote points of the great rune circle (1x, a point a world pixel, in Bone light): a jittered lattice over its disc and the six glyphs' hearts."
+		}
+	]
+}

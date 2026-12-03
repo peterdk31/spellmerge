@@ -361,6 +361,29 @@ func test_the_problems_of_looks() -> void:
 		check(lines.contains(words), "names %s: %s" % [words, lines])
 
 
+
+## The way into a state (hub awakening HA3, `PropStateLook.passages`): a passage names another state
+## the prop has, one passage a state, none of its own, and an end to wait for.
+func test_the_problems_of_passages() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var fusing: PropStateLook = data.look_of(&"fusing").duplicate()
+	var still := PropStateLook.new()
+	still.state_id = &"fusing"
+	still.layers = [data.look_of(&"idle").layers[0]]
+	var nowhere := PropStateLook.new()
+	nowhere.state_id = &"nowhere"
+	nowhere.layers = still.layers
+	nowhere.passages = [still]
+	var from_idle := PropStateLook.new()
+	from_idle.state_id = &"idle"
+	from_idle.layers = still.layers
+	fusing.passages = [still, from_idle, from_idle, nowhere]
+	data.looks = [data.look_of(&"idle"), fusing, data.look_of(&"broken")]
+	var found := "\n".join(data.look_problems())
+	for words: String in ["another than its own", "two passages from one state", "no end to wait for", "has no passages of its own", "from 'nowhere', which it does not have"]:
+		check(found.contains(words), "names %s: %s" % [words, found])
+
+
 func _areas() -> Dictionary:
 	var areas: Dictionary = {"Actors": _world.table, "Projectiles": _world.projectiles, "Spells": _world.spells, "Combat": _world.combat}
 	for body in _world.actors:

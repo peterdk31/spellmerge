@@ -2,7 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The hub (docs/milestones/online-lobby.md, L1): `hub_requested` (the main menu's Play) starts the
 ## hub room with three training dummies and no enemies; players join and leave in any order; hits hurt,
 ## but a wizard downed there stands up by itself at full health a moment later and nothing restarts
-## (owner, 2026-11-13); the teleporter stone is lit only while every wizard stands on it (put out by
+## (owner, 2026-11-13); the run starter (the great rune circle, hub awakening HA3; "the stone" in
+## Flow's names) is lit only while every wizard stands on it (put out by
 ## one stepping off or by a new join at once), and then the command `run_requested` (a seat's A)
 ## starts a run, every seat keeping its staffs, whose end (won or lost) brings everyone back to the hub.
 ## Uses the real autoloads; time moves through Flow.step(), and commands are applied as the frames
@@ -198,45 +199,79 @@ func test_the_stone_lights_only_with_every_wizard_on_it() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "A in the tick a wizard joined starts nothing")
 
 
-## The hub's stone and altar are props (props W8) standing where the room places them; the stone
-## prop lights with the stone and goes out with it, playing its cue once as it lights.
-func test_the_stone_prop_follows_the_stone() -> void:
+## The hub's run starter and altar are props (props W8) standing where the room places them; the
+## run starter is the great rune circle (hub awakening HA3), asleep at first and left asleep until
+## every wizard stands in it: then it lights (waking on the way, its chord), goes back to awake (never
+## to sleep) as one steps out, and lights again with its column's cue.
+func test_the_rune_circle_follows_the_stone() -> void:
 	var cues: Array[StringName] = []
 	var hear := func(_caster: int, cue: StringName, _at: Vector2, _dir: Vector2, _size: float, _tint: Color, _look: int) -> void: cues.append(cue)
 	events.connect("cue_shown", hear)
 	_start([0, 1])
 	var ids: Array[StringName] = []
-	var stone_prop: Actor = null
+	var circle: Actor = null
 	for node: Node in flow.room_props():
 		var prop := node as Actor
 		ids.append(prop.prop.id)
-		if prop.prop.id == &"hub_stone":
-			stone_prop = prop
-	check_equal(ids, [&"hub_stone", &"hub_altar"] as Array[StringName], "the stone and the altar stand")
-	check(stone_prop != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(stone_prop.position), "the stone prop on the stone")
-	if stone_prop == null:
+		if prop.prop.role == HubRules.ROLE_RUN_START:
+			circle = prop
+	check_equal(ids, [&"rune_circle", &"hub_altar"] as Array[StringName], "the circle and the altar stand")
+	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
+	if circle == null:
 		events.disconnect("cue_shown", hear)
 		return
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "dark at the start")
+	check_equal(circle.state_triggers.state_id(), HubRules.ASLEEP, "asleep at the start")
+	_tick()
 	_place(0, true)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "dark with one of two on it")
+	check_equal(circle.state_triggers.state_id(), HubRules.ASLEEP, "still asleep with one of two in it")
+	check(cues.is_empty(), "and silent")
 	_place(1, true)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.LIT, "lit with both")
+	check_equal(circle.state_triggers.state_id(), HubRules.LIT, "lit with both")
 	_tick()
-	check_equal(cues.count(&"stone_lit"), 1, "its cue once as it lights")
+	check_equal(cues.count(&"circle_wake"), 1, "it woke on the way, once")
+	check_equal(cues.count(&"stone_lit"), 0, "its column waits for the waking")
+	# The waking plays on the view's clock (real time): run it to its end.
+	(circle.get_node("PropLook") as PropLook)._process(2.0)
+	check_equal(cues.count(&"stone_lit"), 1, "then the column rises with its cue")
 	_place(1, false)
 	_tick()
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "out as one steps off")
+	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "awake as one steps out, not asleep")
+	(circle.get_node("PropLook") as PropLook)._process(1.0)
 	_place(1, true)
 	_tick()
+	_tick()
+	check_equal(cues.count(&"stone_lit"), 2, "its column's cue again as it lights again")
 	input.add_virtual_device(2)
-	check_equal(stone_prop.state_triggers.state_id(), HubRules.UNLIT, "out at once under a joiner")
-	check_equal(cues.count(&"stone_lit"), 2, "its cue again as it lit again")
+	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "out at once under a joiner")
+	check_equal(cues.count(&"circle_wake"), 1, "and it never wakes twice")
 	events.disconnect("cue_shown", hear)
 	flow.stop_run()
 	check(flow.room_props().is_empty(), "the props go with the hub")
+
+
+## Nobody waits for the dark (hub awakening, "Nothing waits for the dark"): with the circle asleep and
+## nothing hit, every wizard standing in it lights it at the next count, and A starts the run as
+## many ticks later as on an awake circle (Departure.TICKS): the awakening adds no tick to death to
+## a new run, at 1, 2 and 4 players.
+func test_an_asleep_circle_starts_a_run_with_nothing_hit() -> void:
+	for count: int in [1, 2, 4]:
+		_start(range(count))
+		var circles: Array[Node2D] = flow.contents.with_role(HubRules.ROLE_RUN_START)
+		check_equal((circles[0] as Actor).state_triggers.state_id(), HubRules.ASLEEP, "%d: asleep" % count)
+		check_equal(hits, 0, "%d: nothing hit" % count)
+		for seat in count:
+			_place(seat, true)
+		_tick()
+		check(flow.is_stone_lit(), "%d: lit at the next count" % count)
+		_press_a_only(0)
+		for i in Departure.TICKS - 1:
+			_tick()
+		check_equal(flow.mode, FlowScript.MODE_HUB, "%d: the departure's ticks" % count)
+		_tick()
+		check_equal(flow.mode, FlowScript.MODE_RUN, "%d: the run starts on the last, as from an awake circle" % count)
+		_stop()
 
 
 ## The stone follows the rules whenever it is out of step (props W8c, review): knocked out of `lit`

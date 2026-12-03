@@ -37,6 +37,33 @@ extends Resource
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
 @export var cue: StringName = &""
+## The looks played on the way into this state from another (hub awakening HA3, the great rune
+## circle: a circle lit while still asleep wakes on the way, and one left sinks its column of light
+## before it rests): a row's `state_id` names the state it comes from, its layers are the frames
+## between the two looks (each a strip played once, held on its last frame) and its `cue` plays as
+## it starts; once its layers rest, this look shows as entered (its own cue too). A look entered
+## from a state no row names shows at once, as it always did. View only, as the rest.
+@export var passages: Array[PropStateLook] = []
+
+
+## The row of `passages` played on the way in from the state `from` (null: none).
+func passage_from(from: StringName) -> PropStateLook:
+	if from == &"":
+		return null
+	for passage in passages:
+		if passage != null and passage.state_id == from:
+			return passage
+	return null
+
+
+## When, on its clock from when it is shown, every one of its layers has come to rest (s): how long a
+## passage plays before the look it leads into shows.
+func settle_seconds() -> float:
+	var most: float = 0.0
+	for layer in layers:
+		if layer != null:
+			most = maxf(most, layer.settle_seconds())
+	return most
 
 
 ## What is wrong with it, one line each after `owner` (empty when nothing is): no layers, a first
@@ -66,4 +93,24 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s: its light ends (%s s) before it starts (%s s)." % [name, light_until, light_after])
 		if light_tint.a <= 0.0 and (light_layer < 0 or light_layer >= layers.size()):
 			found.append("%s: its light takes its colour from layer %d, which it does not have." % [name, light_layer])
+	var froms: Dictionary[StringName, bool] = {}
+	for passage in passages:
+		if passage == null:
+			found.append("%s: a passage is empty." % name)
+			continue
+		var way: String = "%s, the way in from %s" % [name, passage.state_id]
+		if passage.state_id == &"" or passage.state_id == state_id:
+			found.append("%s: a passage names the state it comes from, another than its own." % way)
+		elif froms.has(passage.state_id):
+			found.append("%s: two passages from one state." % way)
+		froms[passage.state_id] = true
+		if not passage.passages.is_empty():
+			found.append("%s: a passage has no passages of its own." % way)
+		var ends: bool = false
+		for layer in passage.layers:
+			if layer != null and layer.is_animated() and layer.rest_frame() == layer.frames - 1:
+				ends = true
+		if not ends:
+			found.append("%s: no layer plays once and holds its last frame (loop_from the last), so it has no end to wait for." % way)
+		found.append_array(passage.problems("%s, the way into %s" % [owner, state_id]))
 	return found

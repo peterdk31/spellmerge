@@ -153,6 +153,15 @@ A new prop, `content/props/rune_circle/`, in the stone's place (the stone's fold
 - **Light:** its colours' light (`light_reach` about 140) awake, stronger lit; none asleep.
 - **The ripples' goal:** the rings go out from the Runekeeper, and the circle is the biggest rune they reach; ring 3's sweep lights it last of the runes near it, the disc filling as the ring passes, so the awakening reads as waking the circle.
 
+**HA3 done (2026-12-03).** Built as written, with these choices (the plan left them open):
+
+- **Hit only while asleep:** `asleep` is hittable (so void wakes it); `unlit` and `lit` are not, as the stone was, so bolts cross the awake circle and nothing in it eats a shot.
+- **The way in** is a general piece of a prop's look, not the circle's: `PropStateLook.passages` (a look played on the way in from a named state: its frames once, its cue, then the state's look as entered) and layers that **run on** across a change (same place, same picture: the frame they were on). The circle's waking is the passage from `asleep` into `unlit` and `lit` (so "asked `lit` straight from `asleep`" wakes on the way with its chord, then the column rises with `stone_lit`), and its column sinks on the passage from `lit` into `unlit`.
+- **The six glyphs' colours:** the coast's five (fire, spark, arc, frost, void) and the portal's mana between frost and void, so six glyphs are six colours.
+- **The column** is two layers: the pillar on the floor behind the bodies, and a sparse veil of sparks over them, so the four wizards in it stand inside the light and still show.
+- **The art** is drawn by `tools/rune_circle_art.py` (its own module; `tools/prop_art.py` writes its files), at 136 units across; the runes' sweep runs from the north round both sides to the south, as ring 3 comes from the Runekeeper.
+- **Run start under 3 s:** an asleep circle with everyone in lights at the next count and A departs as on an awake one (`test_flow_hub.gd`); the spawns' distance to it is HA4's, with the island.
+
 ## The awakening: three hits, three pulses
 
 All of it is the Runekeeper's own states and casts: data, no new code in the simulation (content/props/README.md: triggers, `timer`, casts).

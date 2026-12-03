@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, rod, unit  # noqa: E402
 from staff_art import Canvas  # noqa: E402
+import rune_circle_art as circle  # noqa: E402
 
 ROOT = sr.ROOT
 PROPS = ROOT / "content/props"
@@ -629,9 +630,36 @@ def _mask(w: int, h: int, points: list[tuple[int, int]]) -> Callable[[], Canvas]
     return lambda: mask_canvas(w, h, points)
 
 
+def _circle_files() -> dict[Path, Callable[[], Canvas]]:
+    """The great rune circle's looks (tools/rune_circle_art.py draws them)."""
+    c = PROPS / "rune_circle"
+    return {
+        c / "carving@2x.png": circle.carving,
+        c / "glyphs@2x.png": circle.glyphs,
+        c / "runes@2x.png": circle.runes,
+        c / "disc@2x.png": circle.disc,
+        c / "wake_glyphs@2x.png": circle.wake_glyphs,
+        c / "wake_runes@2x.png": circle.wake_runes,
+        c / "wake_disc@2x.png": circle.wake_disc,
+        c / "column_rise@2x.png": circle.column_rise,
+        c / "column_sink@2x.png": circle.column_sink,
+        c / "veil_rise@2x.png": circle.veil_rise,
+        c / "veil_sink@2x.png": circle.veil_sink,
+        c / "rise_motes.svg": _mask(circle.WORLD, circle.WORLD, circle.mote_points()),
+    }
+
+
+# Looks that are light, not things: flat colours laid over a prop's own art, with no outline of
+# their own (the rune circle's lit runes, its disc and its column).
+LIGHTS = {PROPS / "rune_circle" / name for name in (
+    "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
+    "column_rise@2x.png", "column_sink@2x.png", "veil_rise@2x.png", "veil_sink@2x.png")}
+
+
 def files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
+        **_circle_files(),
         p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
         p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),
         p / "arc_lodestone/spent@2x.svg": _one(lodestone_spent, 24, 32),

@@ -18,9 +18,12 @@ BLIGHT = set(sr.PALETTE["Blight"])
 # Each look's frame in world units (its 1x art's size) and its frames: they never change.
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
-    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1),
+    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1),
 }
-FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3}
+FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3, "runes": 12, "disc": 12, "wake_glyphs": 16,
+          "wake_runes": 16, "wake_disc": 16, "column_rise": 12, "column_sink": 7, "veil_rise": 12, "veil_sink": 7}
+# Looks whose frame is not their prop's size: the rune circle's column of light stands above it.
+OWN_SIZE = {name: (64, 144) for name in ("column_rise", "column_sink", "veil_rise", "veil_sink")}
 
 
 class PropArtTest(unittest.TestCase):
@@ -36,7 +39,7 @@ class PropArtTest(unittest.TestCase):
             self.assertTrue(colours <= palette, f"{path.name}: palette colours only")
             self.assertFalse(colours & PLAYER, f"{path.name}: no player colour")
             self.assertFalse(colours & BLIGHT, f"{path.name}: no Blight (the enemies' spells)")
-            if path.name.endswith("_motes.svg"):
+            if path.name.endswith("_motes.svg") or path in prop_art.LIGHTS:
                 continue
             for y in range(picture.height):
                 for x in range(picture.width):
@@ -61,7 +64,7 @@ class PropArtTest(unittest.TestCase):
             self.assertEqual(picture.width % (frames * sr.DETAIL), 0, f"{path.name}: {frames} frames of whole world units")
             self.assertEqual(picture.height % sr.DETAIL, 0, path.name)
             if path.parent.name in SIZES:
-                w, h, _ = SIZES[path.parent.name]
+                w, h = OWN_SIZE.get(stem, SIZES[path.parent.name][:2])
                 self.assertEqual((picture.width // frames, picture.height), (w * sr.DETAIL, h * sr.DETAIL), path.name)
 
     def test_each_crumble_starts_where_the_stage_before_rests(self) -> None:

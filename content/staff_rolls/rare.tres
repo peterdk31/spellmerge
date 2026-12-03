@@ -29,7 +29,7 @@ weights = {
 "wind_up": 1.0
 }
 spend_low = 0.55
-spend_high = 0.95
+spend_high = 0.93
 spend_ease = 1.3
 card_chance = 0.45
 cards = Array[StringName]([&"bolt", &"atom", &"beam", &"pulse"])

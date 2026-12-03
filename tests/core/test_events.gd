@@ -178,7 +178,7 @@ const EVENTS: Dictionary = {
 	&"run_started": [["player_count", TYPE_INT]],
 	&"run_ended": [["victory", TYPE_BOOL]],
 	&"run_begun": [["run_id", TYPE_STRING_NAME], ["players", TYPE_INT]],
-	&"run_room_filled": [["room", TYPE_INT], ["enemies", TYPE_ARRAY], ["scale", TYPE_FLOAT], ["group", TYPE_INT], ["refill_at", TYPE_INT], ["stagger", TYPE_FLOAT], ["elites", TYPE_ARRAY]],
+	&"run_room_filled": [["room", TYPE_INT], ["enemies", TYPE_ARRAY], ["scale", TYPE_FLOAT], ["group", TYPE_INT], ["refill_at", TYPE_INT], ["stagger", TYPE_FLOAT], ["elites", TYPE_ARRAY], ["elite_staffs", TYPE_ARRAY]],
 	&"run_biome_chosen": [["map", TYPE_OBJECT]],
 	&"run_room_scaled": [["scale", TYPE_FLOAT]],
 	&"run_room_leveled": [["level", TYPE_FLOAT]],

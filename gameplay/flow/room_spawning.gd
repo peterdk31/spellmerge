@@ -27,6 +27,10 @@ var costs: PackedInt32Array = PackedInt32Array()
 ## `next` gave last.
 var cards: Array[StringName] = []
 var card: StringName = &""
+## Each waiting id's rolled staffs (docs/milestones/run-loop.md, RL5b: an elite's, an Array of
+## `StaffRow`s; empty: none), and the staffs of the id `next` gave last.
+var staffs: Array = []
+var staff: Array = []
 ## The run's numbers for the room (`run_room_filled`): a group's cost (0: the whole list at once), the
 ## cost standing at or below which the next group comes, the seconds between two bodies of a group.
 var group: int = 0
@@ -44,13 +48,15 @@ var order: PackedInt32Array = PackedInt32Array()
 
 ## The room's list `ids` (each costing `cost_of[i]`) comes in at the run's pace (`group`, `refill_at`,
 ## `stagger`): the first group starts now (its first body is the next `next` returns). `elite_cards`:
-## each id's elite card by the same index (short or empty: none past its end).
-func begin(ids: Array[StringName], cost_of: PackedInt32Array, group_cost: int, refill_cost: int, seconds_apart: float, elite_cards: Array[StringName] = []) -> void:
+## each id's elite card by the same index (short or empty: none past its end); `elite_staffs`: each
+## id's rolled staffs (`StaffRow`s) the same way.
+func begin(ids: Array[StringName], cost_of: PackedInt32Array, group_cost: int, refill_cost: int, seconds_apart: float, elite_cards: Array[StringName] = [], elite_staffs: Array = []) -> void:
 	clear()
 	waiting = ids.duplicate()
 	costs = cost_of.duplicate()
 	for at in ids.size():
 		cards.append(elite_cards[at] if at < elite_cards.size() else &"")
+		staffs.append((elite_staffs[at] as Array).duplicate(true) if at < elite_staffs.size() and elite_staffs[at] is Array else [])
 	group = maxi(group_cost, 0)
 	refill_at = maxi(refill_cost, 0)
 	stagger = seconds_apart if is_finite(seconds_apart) and seconds_apart > 0.0 else 0.0
@@ -59,7 +65,7 @@ func begin(ids: Array[StringName], cost_of: PackedInt32Array, group_cost: int, r
 
 ## The id to stand now, `delta` seconds on, with `standing_cost` of the room's enemies standing or
 ## spawning (Flow's count); &"" for none this time. Call it again with `delta` 0 until it gives &"":
-## a group with no stagger stands all at once. Its elite card is `card` then.
+## a group with no stagger stands all at once. Its elite card is `card` then, its rolled staffs `staff`.
 func next(delta: float, standing_cost: int) -> StringName:
 	if waiting.is_empty():
 		group_left = 0
@@ -75,6 +81,7 @@ func next(delta: float, standing_cost: int) -> StringName:
 	group_left -= 1
 	costs.remove_at(0)
 	card = cards.pop_front() if not cards.is_empty() else &""
+	staff = staffs.pop_front() if not staffs.is_empty() else []
 	return waiting.pop_front()
 
 
@@ -84,6 +91,7 @@ func take_all() -> Array[StringName]:
 	waiting.clear()
 	costs.clear()
 	cards.clear()
+	staffs.clear()
 	group_left = 0
 	return taken
 
@@ -104,6 +112,8 @@ func clear() -> void:
 	costs.clear()
 	cards.clear()
 	card = &""
+	staffs.clear()
+	staff = []
 	group = 0
 	refill_at = 0
 	stagger = 0.0

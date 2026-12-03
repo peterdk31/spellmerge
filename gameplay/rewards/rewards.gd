@@ -196,6 +196,9 @@ var _pool_most: PackedFloat32Array = PackedFloat32Array()
 var _rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the reward rerolls it has spent this run (REROLL_PURPOSE's counter, `RewardRoll`).
 var _rerolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Rolled staffs made for each seat's chests and their rerolls (`StaffLines.CHEST_PURPOSE`'s roll
+## number, keyed by the seat; docs/milestones/run-loop.md, RL5b).
+var _staff_rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the shelf item, empty altar spot (its altar's number) or sign in reach of the standing body
 ## it drives, last said (`shelf_near_changed`), -1 for none.
 var _shelf_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
@@ -528,6 +531,7 @@ func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: Packe
 		offer.first_kind = first
 		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], type, odds, first)
 		_rolls[seat] += 1
+		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
 		if offer.size() == 0:
 			continue
 		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
@@ -558,7 +562,8 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 	var row: RewardOffer = _offers[at]
 	if choice < 0 or choice >= row.size():
 		return
-	if not _give(player, row.kinds[choice], row.ids[choice], row.counts[choice]):
+	var given: bool = _give_stack_to(_wizard_of(player), row.stack_of(choice)) if row.stack_of(choice) != null else _give(player, row.kinds[choice], row.ids[choice], row.counts[choice])
+	if not given:
 		if events != null:
 			events.reward_refused.emit(player, offer)
 		return
@@ -601,9 +606,12 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)
 		return
+	# Its staff choices rolled anew (RL5b: `staff_roll_chest`, counted on).
+	_staff_rolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, player, _staff_rolls[player])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
+	row.stacks = fresh.stacks
 	if row.lying:
 		# Its look follows its best choice's tier.
 		_say_reward_item(row, true)
@@ -647,7 +655,8 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
 		return
 	var price: int = altars.price_of(at, stat_of(player, &"price_scale"))
-	if _coins_in(body) < price or not _give_to(body, altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at]):
+	var staff: ItemStack = altars.item_stacks[at]
+	if _coins_in(body) < price or not (_give_stack_to(body, staff) if staff != null else _give_to(body, altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at])):
 		if events != null:
 			events.shelf_refused.emit(player, item)
 		return
@@ -718,7 +727,7 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		_refuse_altar_reroll(player, Altars.REFUSED_NO_REROLL)
 		return
 	var gone: Array[int] = _items_of_altar(number)
-	if not altars.reroll_altar(at, _table(altars.altar_tables[at]), _sim(), _cards(), _shop_lean()):
+	if not altars.reroll_altar(at, _table(altars.altar_tables[at]), _sim(), _cards(), _shop_lean(), registry):
 		_refuse_altar_reroll(player, Altars.REFUSED_NOTHING)
 		return
 	body.inventory.take(COIN_BAG, RerollBase.REWARD, 1)
@@ -781,6 +790,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		# never lost; only what it came carrying follows the shared rule below.
 		body.inventory.drop_taken(ItemKinds.COIN)
 		_drop_keys(body)
+		_drop_rolled_staffs(body)
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
@@ -808,6 +818,16 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		if projectiles != null and (projectiles.grid().circle_blocked(spot, COIN_RADIUS) or not projectiles.grid().line_clear(position, spot)):
 			spot = position
 		lay_coin(spot)
+
+
+## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b; or one it took
+## while possessed) drop where it fell as it held them, its cards and sigils on them (`Inventory.drop_staff`, `item_drop_requested`,
+## laid by Items): shared, first come. A boss's staffs never drop.
+func _drop_rolled_staffs(body: Actor) -> void:
+	if body.data != null and body.data.boss:
+		return
+	for number in body.inventory.rolled_staffs():
+		body.inventory.drop_staff(number, true)
 
 
 ## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it
@@ -890,7 +910,7 @@ func _party_stat(stat: StringName) -> float:
 
 ## The run filled room `room` with `enemies`: its foes that drop cards (not a boss) are its budget's
 ## count (`Loot.filled`); an id the registry has no enemy of never stands, so never counts.
-func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName]) -> void:
+func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName], _elite_staffs: Array) -> void:
 	var foes: int = 0
 	for id: StringName in enemies:
 		var data: EnemyBase = _enemy_data_of(id)
@@ -969,6 +989,18 @@ func _give_to(body: Actor, kind: StringName, id: StringName, count: int) -> bool
 	if stack == null or not body.inventory.has_room(stack):
 		return false
 	return body.inventory.add(stack)
+
+
+## A copy of the rolled staff `stack` (RL5b: a chest's or an altar's) into `body`'s inventory. False, and
+## nothing changes, with no body, no staff or no room in its staff bag.
+func _give_stack_to(body: Actor, stack: ItemStack) -> bool:
+	if body == null or body.inventory == null or stack == null or stack.staff == null:
+		return false
+	var made: ItemStack = stack.copy()
+	made.number = ItemStack.NO_NUMBER
+	if not body.inventory.has_room(made):
+		return false
+	return body.inventory.add(made)
 
 
 ## `count` of the item `kind` `id` as a stack: a staff its content empty (copies, one a stack), any
@@ -1084,7 +1116,7 @@ func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, bo
 		push_warning("Rewards: no shelf table '%s' (content/rewards), so the shop stands empty." % table_id)
 		return
 	var items: int = altars.item_numbers.size()
-	altars.stock(room, table_id, table, spots, board, _sim(), _cards(), _shop_lean())
+	altars.stock(room, table_id, table, spots, board, _sim(), _cards(), _shop_lean(), registry)
 	for at in range(items, altars.item_numbers.size()):
 		_say_item(at, true)
 	_say_sign(altars.sign_numbers.size() - 1, true)
@@ -1135,7 +1167,7 @@ func _reroll_shelf(player: int, board: int, body: Actor) -> void:
 	for at in altars.item_numbers.size():
 		if altars.item_rooms[at] == room:
 			gone.append(altars.item_numbers[at])
-	if _coins_in(body) < price or not altars.reroll_shelf(board, _table(altars.sign_tables[board]), _sim(), _cards(), _shop_lean()):
+	if _coins_in(body) < price or not altars.reroll_shelf(board, _table(altars.sign_tables[board]), _sim(), _cards(), _shop_lean(), registry):
 		if events != null:
 			events.shelf_refused.emit(player, altars.sign_numbers[board])
 		return
@@ -1292,14 +1324,43 @@ func _offer_view(offer: RewardOffer) -> Dictionary:
 	return {"offer": offer.number, "here": offer.here, "lying": offer.lying, "choices": choices}
 
 
-## The plain view of choice `choice` of `offer`: its kind, id, count, name and icon.
+## The plain view of choice `choice` of `offer`: its kind, id, count, name and icon (a rolled staff's
+## its stack's, `_staff_view`).
 func _choice_view(offer: RewardOffer, choice: int) -> Dictionary:
+	var stack: ItemStack = offer.stack_of(choice)
+	if stack != null:
+		return _staff_view(stack)
 	return _view_of(offer.kinds[choice], offer.ids[choice], offer.counts[choice])
 
 
 ## The plain view of shelf item `at` (as a choice's).
 func _item_view(at: int) -> Dictionary:
+	if altars.item_stacks[at] != null:
+		return _staff_view(altars.item_stacks[at])
 	return _view_of(altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at])
+
+
+## The plain view of the rolled staff `stack` (RL5b), as a choice's: its kind and head's id, its name
+## (its roll's: "Quick Curl staff"), its head (the look Feel and the HUD draw it by, as Items' view of a
+## lying staff), its numbers, cards and sigils, its numbers in words for the description
+## (`StaffNumbers.lines`, then what is on it) and its tier (`LootTier.of`: its worth, a sigil one up).
+func _staff_view(stack: ItemStack) -> Dictionary:
+	var numbers: StaffNumbers = stack.numbers()
+	var words := PackedStringArray(numbers.lines())
+	var on := PackedStringArray()
+	for id: StringName in stack.cards:
+		if id != &"":
+			on.append(String(ItemLooks.of(ItemKinds.CARD, id, registry, spells)["name"]))
+	for id: StringName in stack.sigils:
+		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
+	if not on.is_empty():
+		words.append("Holds %s" % ", ".join(on))
+	return {
+		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
+		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
+		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
+		"cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+	}
 
 
 ## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, the item's

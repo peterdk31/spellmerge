@@ -12,6 +12,8 @@ const FONT_SIZE: int = 8
 const LINE_STEP: float = 9.0
 ## The icon's size, and the air inside the card's frame.
 const ICON: float = 32.0
+## A staff's head sheet frame (world units, as the ground draws it).
+const HEAD_FRAME: Vector2 = Vector2(48.0, 48.0)
 const PAD: float = 4.0
 ## Air between the icon, the name and the description.
 const SPACE: float = 3.0
@@ -112,7 +114,14 @@ func _draw() -> void:
 	var y: float = top + PAD
 	var icon_at := Vector2(floorf((size.x - ICON) * 0.5), y)
 	var icon: Texture2D = choice.get("icon") as Texture2D
-	if icon != null:
+	var head: Texture2D = choice.get("head") as Texture2D
+	if head != null:
+		# A rolled staff (docs/milestones/run-loop.md, RL5b): the icon's square of the middle of its head
+		# sheet's first frame (HEAD_FRAME world units, the head about a third of it), at its own detail.
+		var frame: Vector2 = ArtDetail.to_art(head, HEAD_FRAME)
+		var crop: Vector2 = ArtDetail.to_art(head, Vector2(ICON, ICON))
+		draw_texture_rect_region(head, Rect2(icon_at, Vector2(ICON, ICON)), Rect2(((frame - crop) * 0.5).floor(), crop))
+	elif icon != null:
 		draw_texture_rect(icon, Rect2(icon_at, Vector2(ICON, ICON)), false)
 	y += ICON + SPACE
 	for line: String in _name_lines:

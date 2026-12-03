@@ -435,11 +435,19 @@ func validate_runs() -> PackedStringArray:
 ## something, its cooldown is 0 or more), named with its fix. Empty when all is well.
 func validate_items() -> PackedStringArray:
 	var found := PackedStringArray()
+	var cards: Dictionary = {}
 	for kind: StringName in ItemKinds.kinds():
 		for folder: StringName in ItemKinds.content_of(kind):
 			for res: Resource in get_all(folder):
 				if res is ItemContent and ItemKinds.is_content(kind, res):
 					found.append_array((res as ItemContent).problems())
+				if res is RelicBase:
+					# A relic's grafts name spell cards (run loop RL7a), by id and kind.
+					if cards.is_empty():
+						for card: Resource in get_all(&"spells"):
+							if card is SpellComponent:
+								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
+					found.append_array((res as RelicBase).graft_problems(cards))
 	return found
 
 

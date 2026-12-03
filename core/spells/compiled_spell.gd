@@ -181,6 +181,15 @@ var slot: int = -1
 ## attaches them; its triggers are in `triggers` and a group's multicasts in the group. For the
 ## builder's tree (docs/milestones/M2-builder-tree.md, part T3).
 var card_slots: PackedInt32Array = PackedInt32Array()
+## The cards its holder's relics grafted on it (run loop RL7a, `CardGraft`: a modifier that works here, a
+## trigger that fires here), by id, and the relic of each (`graft_relics`, as long): what the builder
+## shows on its row with the relic's small icon.
+var grafts: Array[StringName] = []
+var graft_relics: Array[StringName] = []
+## How many times it echoes when it has the echo behaviour (each `echo_hit`, the k-th after k times its
+## echo's wait): 1, and one more for each further copy of a relic grafting echo (run loop RL7a; a second
+## echo card in the staff only waits longer).
+var echoes: int = 1
 ## The behaviours that make a hit not plain (`plain_hit`), and its answer once worked out (-1 not yet).
 const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW]
 var _plain_hit: int = -1
@@ -265,5 +274,7 @@ class Trigger:
 	## 0 for the other triggers.
 	var reach: float = 0.0
 	var payload: CompiledGroup = null
-	## The trigger card's slot in the staff.
+	## The trigger card's slot in the staff (-1: a relic's graft, `relic`).
 	var slot: int = -1
+	## The relic that grafted it (run loop RL7a), &"" for a staff's own trigger.
+	var relic: StringName = &""

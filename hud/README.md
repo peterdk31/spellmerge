@@ -45,7 +45,7 @@ Everything the players see and click: panels, the radial spell builder, menus, s
 
 - A menu button: `hud/menus/main_menu/` (Play sends `hub_requested(0)` and nothing else; test `tests/gameplay/flow/test_flow.gd`).
 - A panel: `hud/panels/player_panel/` (gets numbers through methods, listens to nothing, styles through theme variations); container `hud/panels/panels.gd`; tests `tests/hud/test_panels.gd`, `tests/hud/test_staff_strip.gd`.
-- The builder: `hud/builder/` (`tests/hud/test_radial_*.gd`). A ring style is one file in `builder/rings/`, its test, and its entry in `PauseMenu.Ring` and `panels.gd`.
+- The builder: `hud/builder/` (`tests/hud/test_radial_*.gd`). Its tree shows each card a relic grafted on a carrier (run loop RL7a: a row's `grafts`) after that row's own tiles, framed in gold with the relic's small icon in its corner (the view's `relic_icons`); a graft is no slot, and a new one opens in stepped frames (`tree_view.gd`, `GRAFT_STAGES`). Its preview hands the plan's `relics` back to `Spells.staff_view`. A ring style is one file in `builder/rings/`, its test, and its entry in `PauseMenu.Ring` and `panels.gd`.
 - A ring menu: `hud/menus/inventory/` (`tests/hud/test_inventory_menu.gd`).
 - A page menu: `hud/menus/pause/` (one UIFocus list, answering only signals naming its player; `tests/hud/test_pause_menu.gd`).
 - More tests: `tests/hud/` (`test_quick_use`, `test_map_picker`, `test_key_count`, `test_cheat_code`, `test_boss_intro`, ...); screenshots `tests/screenshots/shot_*.gd`.

@@ -1,10 +1,19 @@
 class_name RelicBase
 extends ItemContent
-## A relic (connected biomes CB10, decision 26: only its hook for now; the relics themselves come
-## with M3's relic work): a passive a player holds in their relics bag (`ItemKinds.RELIC`), found by
-## the registry under `relics` (content/relics). What it does to the run's numbers is data: its list
-## of stat changes (`stat_changes`), which `RunStats` applies for the player holding it, after the
-## run's rule changes. A relic that changes how cards behave brings its own code with M3.
+## A relic (connected biomes CB10, decision 26; the run loop's relics, docs/milestones/run-loop.md,
+## "Relics"): a passive a player holds in their relics bag (`ItemKinds.RELIC`), found by the registry
+## under `relics` (content/relics). **What it does is mostly to cards**, all of it data:
+##
+## - `grafts` (`CardGraft`, RL7a): cards it adds to every cast that matches, as if they stood in the
+##   staff, free of mana, compiled by the ordinary rules (wasted where the card is);
+## - `card_changes` (`CardChange`, RL7a): numbers changed on the cards it names, after a card's own
+##   numbers and its level;
+## - `stat_changes`: its changes to the run's numbers, which `RunStats` applies for the player holding
+##   it, after the run's rule changes (kept for the few relics that bend the run, not the spells).
+##
+## The holder's grafts and changes reach the compiler through Spells (`Spells.sense_relics`: the
+## holder's Caster hands them over on every change of the relics bag), so a relic taken changes its
+## holder's spells at once, and compiling stays pure.
 ##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,
 ## 2026-11-20) is one with an `active_use` (`use_of`): usable, so it binds to a d-pad arm and is used
@@ -14,6 +23,10 @@ extends ItemContent
 ## the relic's own (`ItemStack.recharge_left`): dropped, it keeps recharging on the ground, and
 ## whoever takes it takes it mid-recharge; a use pressed while it recharges is refused.
 
+## The cards it adds to its holder's casts (`CardGraft`), applied in this order.
+@export var grafts: Array[CardGraft] = []
+## The numbers it changes on its holder's cards (`CardChange`), applied in this order.
+@export var card_changes: Array[CardChange] = []
 ## Its changes to the holder's run stats, applied in this order.
 @export var stat_changes: Array[StatChange] = []
 ## Its rarity tier (`LootTier`: a relic is rare, very rare or fabled; docs/milestones/run-loop.md,
@@ -42,9 +55,32 @@ func problems() -> PackedStringArray:
 			found.append("%s: an empty stat change." % name)
 		else:
 			found.append_array(change.problems(name))
+	for graft: CardGraft in grafts:
+		if graft == null:
+			found.append("%s: an empty graft." % name)
+	for change: CardChange in card_changes:
+		if change == null:
+			found.append("%s: an empty card change." % name)
+		else:
+			found.append_array(change.problems(name))
 	if tier < 2 or tier > 4:
 		found.append("%s has tier %d; a relic is rare (2), very rare (3) or fabled (4)." % [name, tier])
 	found.append_array(use_problems())
 	if active_use != null and active_use.consumed:
 		found.append("%s (%s) has a consumed use, so a use would take the relic and its stat changes: a relic's use is kept, so set its consumed to false (and give it a cooldown above 0)." % [name, resource_path])
+	return found
+
+
+## True when it changes its holder's spells (a graft or a card change): what Spells is handed of it.
+func shapes_spells() -> bool:
+	return not grafts.is_empty() or not card_changes.is_empty()
+
+
+## What is wrong with its grafts against the spell cards there are (`known`: a card id to its kind,
+## `SpellComponent.kind`), one line each (`CardGraft.problems`; `Registry.validate_items`).
+func graft_problems(known: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	for graft: CardGraft in grafts:
+		if graft != null:
+			found.append_array(graft.problems("The relic '%s'" % id, known))
 	return found

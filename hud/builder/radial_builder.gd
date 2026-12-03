@@ -1077,7 +1077,10 @@ func _refresh_preview() -> void:
 	else:
 		cards[_slot] = id
 		levels[_slot] = level
-	_preview_view = _spells.staff_view(cards, staff, levels)
+	# Compiled with the holder's relics the plan hands back (run loop RL7a), so a graft shows in the preview.
+	var relics: Array[RelicBase] = []
+	relics.assign(plan.get("relics", []))
+	_preview_view = _spells.staff_view(cards, staff, levels, relics)
 	_preview_cards = cards
 	_preview_levels = levels
 	_preview = _numbers(_preview_view)

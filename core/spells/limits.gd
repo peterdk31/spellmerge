@@ -28,6 +28,10 @@ const FIRE_SHOTS_PER_STEP: int = 256
 const PENDING_START: int = 128
 ## Damage of an echo's second firing, as a share of the carrier's.
 const ECHO_DAMAGE: float = 0.5
+## The most copies of one relic that count (run loop RL7a: copies stack, the owner 2026-12-03): a
+## trigger's graft goes one generation deeper a copy (a split shot splits again) and an echo's echoes once
+## more a copy, so this bounds both. Past it a copy adds nothing.
+const GRAFT_COPIES: int = 4
 ## Reach in pixels of a chain's jump to the next target.
 const CHAIN_RANGE: float = 96.0
 ## Share of its shot's damage a `zap` hits for (the shot's infusions come along).

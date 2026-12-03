@@ -215,7 +215,8 @@ static func has_number(card: SpellComponent, number: StringName) -> bool:
 
 
 ## What `card` at `level` does more, in words, for the builder (empty at the first level): "Level 3:
-## jumps +2", "Level 2: turn x0.8, reach x1.25".
+## jumps +2", "Level 2: turn x0.8, reach x1.25"; a factor (`*_mult`) as the factor it becomes ("Level 3:
+## size x2" for bigger's 1.6 + 0.4).
 static func line(card: SpellComponent, level: int) -> String:
 	var at: int = clamp_level(level)
 	if card == null or at == FIRST:
@@ -226,7 +227,11 @@ static func line(card: SpellComponent, level: int) -> String:
 		var word: String = String(row[2]) if not row.is_empty() else String(rule.number).replace("_", " ")
 		var unit: String = String(row[3]) if not row.is_empty() else ""
 		var amount: float = rule.amount_at(at)
-		if rule.how == StatChange.How.ADD:
+		if String(rule.number).ends_with("_mult"):
+			# A factor of the carrier's reads as the factor it becomes ("size x2"), never as an amount
+			# added to a factor ("size +0.4" would read as pixels).
+			parts.append("%s x%s" % [word, _short(rule.changed(float(card.get(rule.number)), at))])
+		elif rule.how == StatChange.How.ADD:
 			parts.append("%s %s%s%s" % [word, "+" if amount >= 0.0 else "-", _short(absf(amount)), unit])
 		else:
 			parts.append("%s x%s" % [word, _short(amount)])

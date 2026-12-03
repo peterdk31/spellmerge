@@ -59,6 +59,65 @@ func test_every_card_is_strictly_better_at_each_level() -> void:
 		check(SpellValidator.check_component(card, {}).filter(func(problem: Dictionary) -> bool: return problem["rule"] == "levels").is_empty(), "%s's level rules are sound" % id)
 
 
+## What the game reads changes too: every card compiled at level 2 and 3 (on a carrier it works on)
+## makes a cast whose numbers differ from its level 1 cast's, so no rule names a number the compiler
+## ignores.
+func test_every_cards_level_changes_its_compiled_cast() -> void:
+	var cards: Array = Inventory.dev_cards(root.get_node("Registry")).keys()
+	for id: Variant in cards:
+		var card := StringName(id)
+		var row: Array[StringName] = _row_for(card)
+		if row.is_empty():
+			check(false, "%s works on none of the test carriers" % card)
+			continue
+		var one: Array = _numbers(row, 1)
+		for level in [2, 3]:
+			check(_numbers(row, level) != one, "%s at level %d compiles differently from level 1 (%s)" % [card, level, row])
+
+
+## A row of cards that plays `card`, unwasted, on a carrier: the card alone for a carrier, a multicast
+## with two bolts, else the card before the first carrier it works on (with fire or a shield between
+## where it needs one: spill an element, on block a guard; a trigger with a bolt as its payload).
+func _row_for(card: StringName) -> Array[StringName]:
+	var kind: StringName = _card(card).kind()
+	if kind == &"carrier":
+		return [card]
+	if kind == &"multicast":
+		return [card, &"bolt", &"bolt"]
+	for between: Array in [[], [&"fire"], [&"shield"]]:
+		for carrier: StringName in [&"bolt", &"beam", &"pulse", &"swing", &"rune", &"pool", &"dash"]:
+			var row: Array[StringName] = [card]
+			row.append_array(between)
+			row.append(carrier)
+			if kind == &"trigger":
+				row.append(&"bolt")
+			var levels := PackedInt32Array()
+			levels.resize(row.size())
+			levels.fill(1)
+			var compiled := _spells().call(&"compile_staff", row, _staff(), 1.0, -1, levels) as CompiledStaff
+			if not compiled.wasted.has(0):
+				return row
+	return []
+
+
+## The numbers of `row`'s first cast with its first card at `level`.
+func _numbers(row: Array[StringName], level: int) -> Array:
+	var levels := PackedInt32Array()
+	levels.resize(row.size())
+	levels.fill(1)
+	levels[0] = level
+	var compiled := _spells().call(&"compile_staff", row, _staff(), 1.0, -1, levels) as CompiledStaff
+	var cast: CompiledCast = compiled.casts[0]
+	var out: Array = [snappedf(cast.mana, 0.0001), snappedf(cast.wind_down, 0.0001)]
+	for spell: CompiledSpell in cast.group.spells:
+		out.append_array([spell.damage, spell.mana_cost, spell.wind_down, spell.wind_up, spell.speed, spell.lifetime, spell.radius,
+			spell.shots, spell.spread_mult, spell.pierce, spell.ray_length, spell.orbit_radius, spell.homing_curve, spell.homing_range,
+			spell.chain_jumps, spell.status_duration, spell.status_strength, spell.zap_chance, Array(spell.behaviours)])
+		if spell.hit != null:
+			out.append_array([spell.hit.damage, spell.hit.heal])
+	return out
+
+
 ## The check above catches what a flat row does wrong: a count that rounds back down, a wait that grows.
 func test_the_check_catches_a_flat_row() -> void:
 	var chain := ModifierBase.new()
@@ -103,6 +162,7 @@ func test_a_card_with_no_rules_keeps_its_kinds_row() -> void:
 	check_equal(String(_spells().call(&"component_level_line", &"bolt", 2)), "Level 2: damage x1.3", "a carrier: its damage")
 	check_equal(String(_spells().call(&"component_level_line", &"on_hit", 3)), "Level 3: payload mana x0.7", "a trigger: its payload's mana")
 	check_equal(String(_spells().call(&"component_level_line", &"bolt", 1)), "", "nothing at the first level")
+	check_equal(String(_spells().call(&"component_level_line", &"bigger", 3)), "Level 3: size x2", "a factor reads as the factor it becomes")
 	check(_card(&"bolt").levels.is_empty(), "bolt has no rules of its own")
 
 

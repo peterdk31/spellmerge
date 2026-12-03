@@ -9,7 +9,7 @@
 script = ExtResource("9_level")
 number = &"mana_mult"
 how = 1
-at_two = -0.125
+at_two = -0.15
 at_three = -0.25
 
 [resource]

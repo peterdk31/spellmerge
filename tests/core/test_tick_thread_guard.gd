@@ -4,8 +4,8 @@ extends "res://tests/support/thread_guard_games.gd"
 ## the main thread waiting, the engine's checks of a node's calls off for it): the recorded run of
 ## tests/core/test_tick_nodes_game.gd (two fighter bots, seed 11) and the four-bot smoke run
 ## (tests/smoke/four_bot_runner.gd). Each is played on one thread first, recorded, and its
-## recording is played waited (the four bots watching theirs: a live four-bot game is the same
-## twice only at a fixed frame rate, tests/support/thread_guard_games.gd's header):
+## recording is played waited (the four bots watching theirs: a recording is the same game whatever
+## the frames do, tests/support/thread_guard_games.gd's header):
 ##
 ## - **The game computes the same.** The waited run's state hash equals the one-thread run's at
 ##   every tick, the four bots win, and nothing is logged.

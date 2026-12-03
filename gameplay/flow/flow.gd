@@ -1473,7 +1473,7 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 		# A body stacked beside its spawn may reach a wall or a hole's edge: the nearest clear ground
 		# (the spot itself when it is clear; hub rework HR-H2).
 		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
-	_stand_enemy(world, data, at, true, elite_card)
+	_stand_enemy(world, data, at, true, elite_card, false, room)
 
 
 ## What the room's enemies standing or spawning cost together (`EnemyBase.cost`): how busy the room is
@@ -1521,15 +1521,17 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## play (`Actor.players`, boss plan OB13) and told to difficulty (`enemy_standing`: scaled to the
 ## room, run generation RG5), both before its data is applied. With `spawn_in` it spawns in (enemy
 ## spawning EA3: `Actor.spawn`, set before it enters the tree, so its hurt shape is never registered
-## while it spawns in), in the style `spawn_style_for` picks; `is_add` for an add (`Actor.is_add`).
+## while it spawns in), in the style `spawn_style_for` picks; `is_add` for an add (`Actor.is_add`);
+## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a).
 ## Null when no body could be made.
-func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false) -> Actor:
+func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE) -> Actor:
 	var enemy := RoomContents.make_body(data) as Actor
 	if enemy == null:
 		return null
 	enemy.position = at
 	# An add (boss plan OB13) is one before it comes: it carries no coins (`Actor.is_add`).
 	enemy.is_add = is_add
+	enemy.home_room = home
 	# An elite (connected biomes CB11, decision 24): its card and its look are the body's, its health
 	# Difficulty's (it hears `enemy_standing`).
 	enemy.elite_card = elite_card
@@ -2050,6 +2052,7 @@ func _enter_biome_room(room: int) -> void:
 	life.set_flag(room, RoomLife.SEALED, true)
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
+	_tell_fight_begun(room)
 	_scale_for(room)
 	var places: RoomPlaces = biome.room_places(room)
 	var queued: Array[StringName] = []
@@ -2065,7 +2068,7 @@ func _enter_biome_room(room: int) -> void:
 			continue
 		if data.boss:
 			var spawn: int = bosses % places.enemy_spawns.size()
-			var boss: Actor = _stand_enemy(world, data, stacked_position(places.enemy_spawns[spawn], bosses / places.enemy_spawns.size()), false)
+			var boss: Actor = _stand_enemy(world, data, stacked_position(places.enemy_spawns[spawn], bosses / places.enemy_spawns.size()), false, &"", false, room)
 			if boss != null:
 				stood.append(boss)
 			bosses += 1
@@ -2082,6 +2085,21 @@ func _enter_biome_room(room: int) -> void:
 				events.cue_shown.emit(actor.id, ROOM_START_CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 	_check_biome_room(room)
 	_open_biome_boss_intro(stood)
+
+
+## Room `room`'s fight began (it sealed; before its foes stand): `room_fight_begun` with the seats
+## whose wizards (their own bodies, standing or down) are in it now, for the Rewards area's card
+## budget (docs/milestones/run-loop.md, RL3a).
+func _tell_fight_begun(room: int) -> void:
+	if events == null or actors == null:
+		return
+	var seats := PackedInt32Array()
+	for seat in PLAYER_SLOTS:
+		var id: int = actors.home_of_seat(seat)
+		var body := actors.node_of(id) as Actor if id != ActorsScript.NONE else null
+		if body != null and body.room == room:
+			seats.append(seat)
+	events.room_fight_begun.emit(room, seats)
 
 
 ## A biome's room's fight began with `bosses` standing (connected biomes CB7; docs/milestones/

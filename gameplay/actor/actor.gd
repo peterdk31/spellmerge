@@ -402,6 +402,10 @@ var spawn_style: StringName = &""
 ## Flow's room life each tick (for a body that never moves, and one stood or put somewhere), so it changes only as it crosses a mouth (a body crosses nowhere else) or is put
 ## somewhere (a teleport, a swap, a portal). State: what Flow's room life reads (waking, fights).
 var room: int = RoomGrid.NO_PLACE
+## The fight room it was filled into (docs/milestones/run-loop.md, RL3a: its drops draw on that room's
+## card budget wherever it dies), set by Flow as it stands; NO_PLACE for a body no room's fight stood
+## (a wizard, an add, a placed dummy). State.
+var home_room: int = RoomGrid.NO_PLACE
 
 
 func _enter_tree() -> void:

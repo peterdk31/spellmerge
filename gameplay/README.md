@@ -71,7 +71,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `player_joined`, `player_left` | `coop` | `difficulty`, `flow`, `hud` |
 | `run_started`, `run_ended` | `run` | `run_started`: `difficulty`, `flow`; `run_ended`: `progression` |
 | `run_begun` | `flow` | `run` |
-| `run_room_filled` | `run` | `flow` |
+| `run_room_filled` | `run` | `flow`, `rewards` |
 | `run_biome_chosen` | `run` | `flow` |
 | `run_room_scaled` | `flow` | `difficulty` |
 | `enemy_standing` | `flow` | `difficulty` |
@@ -88,6 +88,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |
 | `key_door_shown`, `secret_rock_shown`, `key_shown` | `flow` | `feel` |
 | `secret_rune_shown` | `flow` | `feel` |
@@ -132,6 +133,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_stats_told` | `rewards` | `feel` |
 | `room_items_placed` | `flow` | `items` |
 | `item_drop_requested` | `actor` (an Inventory) | `items` |
+| `loot_drop_requested` | `rewards` | `items` |
 | `cover_danger_looked` | `ai` | `cover` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |

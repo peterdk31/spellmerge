@@ -16,9 +16,10 @@ Per-player rolls from loot tables, unspent rewards, shops, fountains, coins and 
 - **A shop:** on `special_room_opened` the shelf is rolled once (purpose `shop`, keyed by room; one item a spot, each at its line's `price`). `shelf_near_changed` within `SHELF_REACH`; `shelf_buy_requested(player, item)` (command; the first seat in a tick takes it): the buyer is the standing body the seat drives (its coins, reach, room); price times `price_scale`; `shelf_changed` or `shelf_refused`. Walking over an item buys nothing. **Reroll sign** (`SHELF_SIGN`, `sign_price(uses)`, purposes `shop_sign`, `shop_sign_fill`; `signs()`).
 - **A fountain:** on `special_room_opened` its pool fills with `POOL_HEALTH` × highest `fountain_pool`; hurt standing wizards in it draw `DRAW_RATE` per second via `health_gift_requested` (`fountain_changed`).
 - **Coins:** one stack in the wizard's currency bag (`CoinBase.ID`; `coins_of(seat)`; `spend(seat, amount)` from one's own only). A foe carries its coins in its own bag (`EnemyBase.coins`, `coins_most`). On `enemy_died`, by `coin_drop_chance` (purpose `coin_drop`, `_drops`) its carried coins (`Inventory.carried_kept`) land round it; the first standing wizard within `COIN_REACH` takes one and every player's stack gains one. A boss's always go to every player's stack; an add's never drop. Coins it took later drop as plain items (`Inventory.drop_taken`, `item_drop_requested`): no coin is made or lost. Keys it holds drop all or none by `EnemyBase.key_drop_chance` (purpose `key_drop`, `_key_drops`). A rejoining seat keeps its inventory and gets no second `start_coins`.
+- **Drops** (`loot.gd`, `Loot`; docs/milestones/run-loop.md, RL3a): a fight room's budget is its foes as filled (`run_room_filled`, bosses left out) and, as its fight begins (`room_fight_begun`, Flow's), the present seats' `loot_cards` summed and rounded, frozen then. Each foe's death (`enemy_died`; not an add, not a boss) draws on its **home room's** budget (`Actor.home_room`, wherever it dies): `floor(due / left)` cards and one more with chance `frac(due / left)` (purpose `loot_drop`), so a fight gives exactly its budget. Each card's tier (`loot_tier`, `LootRules.tier_weights` with the party's highest `loot_luck`; a tier with no card falls to the next lower), then its card among that tier's (`loot_card`, `LootLean.weigh` with the party's highest `loot_lean`: its element, a carrier's wanted modifiers, a copy held; a complexity floor rising with the fights begun). All three keyed by the home room and counted. Each card goes out as `loot_drop_requested` for the Items area to lay where the foe fell: shared, first come. Until RL3b the clears' offers stay beside the drops.
 - **Rooms with rewards left:** `rooms_rewards_left(left, again)`, read from the offers (`rewards_left()`), kept nowhere; `again` after a restore.
 - **Pickups said:** `item_picked_up` (coin, shelf item, reward: `EventsScript.PICKUP_REWARD`).
-- **State:** offers, rewards in reach, signs, shelves, roll/reroll/drop counters, funded seats, coins on the floor, pools, the run's changes: all hashed and snapshotted. `rebuild_derived` re-tells everything after a restore. Coins and potions are the wizard's inventory's.
+- **State:** the drops' budgets and counters (`loot`), offers, rewards in reach, signs, shelves, roll/reroll/drop counters, funded seats, coins on the floor, pools, the run's changes: all hashed and snapshotted. `rebuild_derived` re-tells everything after a restore. Coins and potions are the wizard's inventory's.
 - **Performance:** feet are found once a tick for all lying coins (`_find_takers`), not per coin.
 
 ## Contract
@@ -26,8 +27,8 @@ Per-player rolls from loot tables, unspent rewards, shops, fountains, coins and 
 - **Public entry script:** `gameplay/rewards/rewards.gd`. Nothing else in the folder is public.
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Use `core/` and the registry only.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
-  - Sends: `rooms_rewards_left`, `reward_item_changed`, `reward_near_changed`, `item_picked_up`, `reward_rolled`, `reward_taken`, `reward_rerolled`, `reward_reroll_refused`, `rewards_waiting_changed`, `coin_changed`, `shelf_changed`, `shelf_near_changed`, `shelf_refused`, `fountain_changed`, `run_stats_told`, `health_gift_requested`, `reward_refused`.
-  - Listens to: `room_rewards_due`, `special_room_opened`, `room_entered`, `enemy_died`, `run_stats_ruled`, and the HUD's commands `reward_pick_requested`, `reward_reroll_requested`, `shelf_buy_requested`.
+  - Sends: `loot_drop_requested`, `rooms_rewards_left`, `reward_item_changed`, `reward_near_changed`, `item_picked_up`, `reward_rolled`, `reward_taken`, `reward_rerolled`, `reward_reroll_refused`, `rewards_waiting_changed`, `coin_changed`, `shelf_changed`, `shelf_near_changed`, `shelf_refused`, `fountain_changed`, `run_stats_told`, `health_gift_requested`, `reward_refused`.
+  - Listens to: `room_rewards_due`, `run_room_filled`, `room_fight_begun`, `special_room_opened`, `room_entered`, `enemy_died`, `run_stats_ruled`, and the HUD's commands `reward_pick_requested`, `reward_reroll_requested`, `shelf_buy_requested`.
 - Every roll uses the run's chance under its own purpose, keyed and counted; never shift another roll.
 - Areas never call each other directly; they talk through events. Shared rules: [gameplay/README.md](../README.md).
 
@@ -41,7 +42,7 @@ Per-player rolls from loot tables, unspent rewards, shops, fountains, coins and 
 
 ## Tests
 
-`tests/gameplay/rewards/test_rewards.gd`.
+`tests/gameplay/rewards/test_rewards.gd`, `tests/gameplay/rewards/test_loot.gd` (the drops).
 
 ```sh
 tools/check.sh

@@ -130,6 +130,9 @@ const MAX_BLOCKERS: int = 32
 ## The most rooms whose own light the apply rect tints at once (`set_room_tints`; light_apply.gdshaderinc's
 ## MAX_TINTS): a biome's rooms at most (`MapRules.rooms_max` 32, and its start room).
 const MAX_TINTS: int = 40
+## The most warp circles the apply rect draws at once (`set_warps`; light_apply.gdshader's MAX_WARPS):
+## past them a hole is drawn by its art alone.
+const MAX_WARPS: int = 8
 ## Whether the shots' and runes' lights are blocked too. Not: there are thousands of them; a shot's
 ## light is small and moves on, its glow passes over a pillar as the shot itself is drawn over it.
 ## Flashes, cues, spots and carried lights are blocked.
@@ -144,6 +147,8 @@ var shade: Color = Color.WHITE
 var bands: int = DEFAULT_BANDS
 ## How many rooms' tints the apply rect reads (`set_room_tints`). Read only.
 var tint_count: int = 0
+## The warp circles drawn now (`set_warps`).
+var warp_count: int = 0
 ## Whether the grid is read smoothed between the cells' middles (`set_grid_smooth`; the owner's default,
 ## 2026-11-21: smoothed, its bands still hard), and how many times it was worked out (for tests). Read only.
 var grid_smooth: bool = true
@@ -667,6 +672,20 @@ func set_room_tints(rects: PackedVector4Array, tints: PackedVector4Array, count:
 	_set_apply(&"tint_rects", rects)
 	_set_apply(&"tint_hues", tints)
 	_set_apply(&"tint_count", tint_count)
+
+
+## The floor drawn in round `count` circles of `circles` (each a world point x, y, the radius of the
+## core round it and how far in its lens draws, whole pixels: light_apply.gdshader's `warps`),
+## MAX_WARPS at most, read at the next draw: a hole's lens (gameplay/feel/hole_looks.gd). This node
+## knows nothing of holes. Only set when the circles change, or while there are any.
+func set_warps(circles: PackedVector4Array, count: int) -> void:
+	var now: int = clampi(count, 0, mini(MAX_WARPS, circles.size()))
+	if now == 0 and warp_count == 0:
+		return
+	warp_count = now
+	if now > 0:
+		_set_apply(&"warps", circles)
+	_set_apply(&"warp_count", warp_count)
 
 
 ## The carried lights this frame: `count` spot rows (ROWS_SPOT, STRIDE floats each) of `rows`, read at

@@ -183,6 +183,10 @@ var _pose_packed: bool = false
 ## at most, the uniforms `merge_count`, `merge_place` and `merge_seed`), and draws each pixel from
 ## the one nearest (copy `carriers/pool/pool.gdshader`).
 @export var look_merges: bool = false
+## A still card's shots are holes in the world (a black hole): Feel draws the floor round each drawn in
+## toward it (a lens in its light apply) and motes spiralling into it, by its look's own numbers
+## (gameplay/feel/hole_looks.gd), its `look_open` its birth and its `look_fade` its collapse.
+@export var look_hole: bool = false
 ## The old names of renamed look fields this card was loaded with (`_set`), each still taken (a
 ## `shot_shader` is its `look_shader`), and named by `look_problems` so the card is fixed.
 var _renamed: PackedStringArray = PackedStringArray()
@@ -224,6 +228,8 @@ func look_problems() -> PackedStringArray:
 		found.append("%s: look_shader '%s' is never drawn: its carrier `%s` has no look of its own (Carrier.look_drawer)" % [id, look_shader.resource_path, carrier])
 	if not look_motes.is_empty() and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
 		found.append("%s: look_motes are never given off: only a still carrier's shots drawn by a look_shader of the card's own give them off" % id)
+	if look_hole and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
+		found.append("%s: look_hole is a still look's: only a still carrier's shots drawn by a look_shader of the card's own are holes" % id)
 	if (look_on_floor or look_merges) and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
 		found.append("%s: look_on_floor and look_merges are a still look's: only a still carrier's shots drawn by a look_shader of the card's own lie on the floor or merge" % id)
 	for stream: CardMoteStream in look_motes:

@@ -29,7 +29,7 @@ o#o
 
 ## Kinds
 
-By look layer: `spark` (0, 5), `ember` (1), `fleck` (2), `wisp` (3), `murk` (4), `glimmer` (6), `droplet` (22), `oil_drip` (23). By card: `grit` (`heavy`). Surface: `chip`. Dash: `streak`. Tails: `tail`, `tail_streak` (default), `tail_long`. Named by cues: `dust`, `bit`, `ash`, `glob`, `drain`. Still cards: `rising`, `seam`, `drip`. Barriers: `ward`. `MoteSource`s and rooms: `rim_ember`, `pit_dust`, `falling_dust`, `rim_drip`, `air_dust`, `air_glimmer` (lit only), `void_drift`. Cover: `smoke`. Each file says what it is.
+By look layer: `spark` (0, 5), `ember` (1), `fleck` (2), `wisp` (3), `murk` (4), `glimmer` (6), `droplet` (22), `oil_drip` (23). By card: `grit` (`heavy`). Surface: `chip`. Dash: `streak`. Tails: `tail`, `tail_streak` (default), `tail_long`. Named by cues: `dust`, `bit`, `ash`, `glob`, `drain`. Still cards: `rising`, `seam`, `drip`. Barriers: `ward`. Holes: `hole_drift` (placed spiralling into a black hole, `gameplay/feel/hole_looks.gd`). `MoteSource`s and rooms: `rim_ember`, `pit_dust`, `falling_dust`, `rim_drip`, `air_dust`, `air_glimmer` (lit only), `void_drift`. Cover: `smoke`. Each file says what it is.
 
 ## How to make something in the world give off motes
 

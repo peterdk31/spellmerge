@@ -454,13 +454,26 @@ func _thread_started() -> bool:
 	return thread.start()
 
 
-## Ends the tick's own thread, if one was made: its steps in hand are waited for (their close is
-## left to the next physics step, if the game goes on: one thread from here), then it is joined.
-## The Tick's as it leaves the tree or is freed and as the window is closed; whoever quits by code
-## (`SceneTree.quit`) calls it first, since the engine takes the tree down from its last node
+## Ends the tick's own thread, if one was made: its steps in hand are waited for and their tick
+## closed (`settle`), then it is joined; the game goes on on one thread. As the window is closed
+## (`NOTIFICATION_WM_CLOSE_REQUEST`), and whoever quits by code (`SceneTree.quit`) or takes the game
+## down (a test's fresh game) calls it first: the engine takes the tree down from its last node
 ## first, and the areas after the Tick would leave it while the steps still run.
 func end_thread() -> void:
+	settle()
+	_join_thread(false)
+
+
+## The thread joined and the threaded mode over; steps still open waited for first. With `leaving`
+## (the Tick leaving the tree or freed: the areas after it may be gone already, so no close can be
+## made) a close still owed is dropped, and the steps' words with it, so nothing of them outlives
+## this Tick (the flags are static).
+func _join_thread(leaving: bool) -> void:
 	_wait_steps()
+	if _close_owed and leaving:
+		_close_owed = false
+		ViewLater.holding = false
+		TreeLater.holding = false
 	threaded = false
 	if thread != null:
 		thread.end()
@@ -470,12 +483,13 @@ func end_thread() -> void:
 func _exit_tree() -> void:
 	if _game == self:
 		_game = null
-	end_thread()
+	# Leaving the tree (its close cannot be made here): `end_thread` is the quitter's, before.
+	_join_thread(true)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and thread != null:
-		end_thread()
+		_join_thread(true)
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# The window closes: the tree goes after this frame, from its last node first.
 		end_thread()

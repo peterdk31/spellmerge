@@ -45,6 +45,13 @@ static func at_start() -> bool:
 	return _on
 
 
+## What `at_start` answers from now on, as if read so (`on` where the thread is `shown`): the unit
+## host's switch for a whole run (tests/support/run.gd, `SPELLMERGE_SIM_THREAD=1`). Never the game's.
+static func take(on: bool) -> void:
+	_read = true
+	_on = on and shown()
+
+
 ## The choice the arguments `args` and the saved choice `saved_on` make together: the last
 ## ARGUMENT among `args` wins, else the save.
 static func chosen(args: PackedStringArray, saved_on: bool) -> bool:

@@ -68,6 +68,12 @@ extends PanelContainer
 ##   2026-11-02) steps through `ShotCap.STOPS` from the platform's cap (`ShotCap.default_cap()`),
 ##   sends `projectile_cap_changed`, which the projectile manager applies at once (the shots in the
 ##   air end), asks for it in the run playing (`shot_cap_requested`) and is saved (`projectile_cap`).
+##   "Simulation thread (experimental): Off" (or On; perf plan T4-11j, the owner's Q5 of 2026-12-02:
+##   in the menu from the start, marked experimental), a switch, the last row: the game's steps on
+##   a thread of their own while the frame is drawn (`SimThreadSetting`). Saved (`sim_thread`) and
+##   sent nowhere: the game reads it once as it starts, so it changes nothing in the run it is set
+##   in, and while the saved choice differs from the game's it says so ("On (next start)"). Only on
+##   a desktop with threads (`sim_thread_shown`; never the web): elsewhere the row is never made.
 ## - **Audio** tab: "Music volume: 100%", "Sound volume: 100%", "Ambience volume: 100%" and "UI
 ##   volume: 100%" (sound plan AU8, docs/milestones/sound.md, section 5), sliders like those, each
 ##   from `AmbienceVolume.MIN` to MAX by its STEP (0% to 100% by 10%; `AmbienceVolume.DEFAULT`,
@@ -193,6 +199,9 @@ const VOLUME_TEXTS: Array[String] = ["Music volume: %s", "Sound volume: %s", "Am
 const VOLUME_KEYS: Array[StringName] = [AudioVolumes.MUSIC_KEY, AudioVolumes.SOUND_KEY, AudioVolumes.AMBIENCE_KEY, AudioVolumes.UI_KEY]
 const TAILLESS_TEXT: String = "Tailless motes: %s"
 const TAILLESS_SETTING: StringName = &"tailless_motes"
+const SIM_THREAD_TEXT: String = "Simulation thread (experimental): %s"
+## After the switch's word while the saved choice is not the game's (it takes hold at the next start).
+const NEXT_START: String = " (next start)"
 const FPS_TEXT: String = "Show FPS: %s"
 const FPS_SETTING: StringName = &"show_fps"
 ## The slider bar beside the words: this wide, at the right of the row.
@@ -267,6 +276,13 @@ var environment_interaction: bool = EnvironmentInteraction.default_on()
 var volumes: Array[int] = [AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT]
 ## The "Tailless motes" dev setting (see the top): `TaillessMotes.DEFAULT` by default.
 var tailless_motes: int = TaillessMotes.DEFAULT
+## The "Simulation thread" setting's saved choice (see the top), and whether the game this menu is
+## in runs that way (`SimThreadSetting.at_start`, read once): the row says when they differ.
+var sim_thread: bool = SimThreadSetting.DEFAULT
+var sim_thread_running: bool = SimThreadSetting.at_start()
+## Whether the "Simulation thread" row is made (the desktop's; a test sets it before the menu is
+## ready, as it sets `save`).
+var sim_thread_shown: bool = SimThreadSetting.shown()
 ## The save that keeps settings; made when the menu is bound, unless a test set its own first.
 var save: SaveFile = null
 ## The window service (`core/display`, the `Display` autoload); tests may set their own first.
@@ -302,6 +318,8 @@ var display: Node = null
 @onready var _tailless_bar: HSlider = _add_slider(_tailless, 0, TaillessMotes.STOPS.size() - 1, 1, TaillessMotes.index_of(tailless_motes), TAILLESS_TEXT % TaillessMotes.STOPS[-1])
 @onready var _shots: Button = _add_setting(Tab.PERFORMANCE, "ShotCap", SHOT_CAP_TEXT % shot_cap)
 @onready var _shots_bar: HSlider = _add_slider(_shots, 0, ShotCap.STOPS.size() - 1, 1, ShotCap.index_of(shot_cap), SHOT_CAP_TEXT % ShotCap.STOPS[-1])
+## Null where the row is not shown (`sim_thread_shown`).
+@onready var _sim_thread: Button = _add_setting(Tab.PERFORMANCE, "SimThread", _sim_thread_text()) if sim_thread_shown else null
 ## The Audio tab's volume rows and their bars, by `Volume`.
 var _volume_bars: Array[HSlider] = []
 @onready var _volume_rows: Array[Button] = _add_volumes()
@@ -340,6 +358,8 @@ func _fit_widths() -> void:
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
+	if _sim_thread != null:
+		needs[_sim_thread] = maxf(needs[_sim_thread], _width_of(_sim_thread, _worded(SIM_THREAD_TEXT, ["On" + NEXT_START, "Off" + NEXT_START])))
 	needs[_ring_style] = maxf(needs[_ring_style], _width_of(_ring_style, _worded(RING_TEXT, RING_WORDS)))
 	needs[_put_style] = maxf(needs[_put_style], _width_of(_put_style, _worded(PUT_TEXT, ["Push right", "Replace"])))
 	needs[_reload_style] = maxf(needs[_reload_style], _width_of(_reload_style, _worded(RELOAD_TEXT, ["Button", "Next cast"])))
@@ -421,6 +441,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_atmosphere()
 	_load_volumes()
 	_load_tailless_motes()
+	_load_sim_thread()
 	_load_fps()
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
@@ -879,6 +900,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_numbers(not damage_numbers)
 	elif control == _fps:
 		_set_fps(not show_fps)
+	elif _sim_thread != null and control == _sim_thread:
+		_set_sim_thread(not sim_thread)
 
 
 ## `back` goes up a page; on the main page it resumes.
@@ -1264,6 +1287,32 @@ func _set_floor_marks(on: bool) -> void:
 	save.set_setting(MARKS_SETTING, on)
 	if _events != null:
 		_events.floor_marks_changed.emit(on)
+
+
+## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at
+## its start).
+func _load_sim_thread() -> void:
+	sim_thread = SimThreadSetting.saved(save)
+	_show_sim_thread()
+
+
+## Flip the "Simulation thread" switch: show it and save it. Nothing else: it takes hold at the next
+## start (`SimThreadSetting.at_start`).
+func _set_sim_thread(on: bool) -> void:
+	sim_thread = on
+	save.set_setting(SimThreadSetting.KEY, on)
+	_show_sim_thread()
+
+
+func _show_sim_thread() -> void:
+	if _sim_thread != null:
+		_sim_thread.set_meta(BASE_TEXT_META, _sim_thread_text())
+		_mark_focus()
+
+
+## The row's words: the saved choice, and "(next start)" while the game runs the other way.
+func _sim_thread_text() -> String:
+	return SIM_THREAD_TEXT % (_word(sim_thread) + (NEXT_START if sim_thread != sim_thread_running else ""))
 
 
 ## Read the saved "Show FPS" choice and show it (panels reads `show_fps` after binding).

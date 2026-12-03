@@ -14,9 +14,9 @@ extends RefCounted
 ##   answer 5; until the Armory, run loop RL8, gives builds): the cheat code once (Ask.CODE, the
 ##   command `all_cards_requested` the HUD's CheatCode sends: every card, relic and premade staff),
 ##   then that staff, found in its staff bag, onto its free hand (Ask.HAND, `staff_hand_requested`,
-##   as the inventory menu), then each relic the code gave dropped (Ask.DROP_RELIC,
-##   `bag_drop_requested`), so it fights as strong as it did with no relic. One request every RETRY
-##   ticks, at most REQUESTS in all. Done, or out of requests: on to BUILD.
+##   as the inventory menu). The relics and cards the code gives too stay in the hub: a run takes
+##   each seat's Armory build (run loop RL8), and bots fight nothing in the hub. One request every
+##   RETRY ticks, at most REQUESTS in all. Done, or out of requests: on to BUILD.
 ## - BUILD: the bot sets its build (`bot.gd`, `send_build`: each staff as one `staff_cards_requested`,
 ##   as the builder does), then STONE. A bot with no build (an idler, a playtest's `--plain`) has
 ##   nothing to set.
@@ -28,12 +28,12 @@ extends RefCounted
 ## - DONE: the party left the hub (a run started; `left_hub`, from any stage). A later hub (the
 ##   run's end) is played as a bot plays a room with no fight: the runners are over by then.
 ##
-## Bot code: it allocates only while it asks (a copy of its relics bag).
+## Bot code: it allocates only while it asks (its staffs' numbers).
 
 enum Stage { CODE, BUILD, STONE, WAIT, DONE }
 ## A request of the HUD's the bot sends this step (`ask`; bot.gd sends it): none, the cheat code, a
-## staff of its bag (`ask_staff`) onto its free hand, a relic (`ask_relic`) dropped.
-enum Ask { NONE, CODE, HAND, DROP_RELIC }
+## staff of its bag (`ask_staff`) onto its free hand.
+enum Ask { NONE, CODE, HAND }
 
 const RouteScript := preload("res://bench/bots/bot_route.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -46,9 +46,9 @@ const SPOT_APART: float = 18.0
 ## Ticks between two presses of one button, or two requests, that changed nothing yet (a request, a
 ## start).
 const RETRY: int = 30
-## Requests it sends for its premade staff before it goes on without it (the code, the hand, a drop
-## each relic: a few more than those, for a request refused).
-const REQUESTS: int = 12
+## Requests it sends for its premade staff before it goes on without it (the code and the hand, and a
+## few more for a request refused).
+const REQUESTS: int = 6
 ## The route's name for its walk to the stone (`bot_route.gd`, `aim`'s `key`).
 const KEY_STONE: int = -3
 ## How far a detour round a wall looks where the route has no way (`AISight.detour`).
@@ -58,15 +58,12 @@ var stage: Stage = Stage.CODE
 ## The button to tap this step (`&""`: none), as the bot's gamepad would: `accept`.
 var tap: StringName = &""
 ## The request to send this step (Ask.NONE: none), with the staff number it puts on its free hand
-## (Ask.HAND) or the relic it drops (Ask.DROP_RELIC).
+## (Ask.HAND).
 var ask: Ask = Ask.NONE
 var ask_staff: int = Inventory.NO_STAFF
-var ask_relic: StringName = &""
 var _route: RouteScript = RouteScript.new()
 var _since_tap: int = RETRY
 var _requests: int = 0
-## Whether it sent the cheat code (only then are its relics the code's, to drop).
-var _coded: bool = false
 
 
 ## Start the errand afresh (a new hub, a new wizard).
@@ -77,7 +74,6 @@ func reset() -> void:
 	_route.reset()
 	_since_tap = RETRY
 	_requests = 0
-	_coded = false
 
 
 ## One step of the errand for the wizard of `seat` with `build` (empty: none): the way to walk (unit
@@ -122,8 +118,8 @@ func built() -> void:
 		stage = Stage.STONE
 
 
-## The requests for the premade staff of `build` (CODE): the code, the staff on a hand, the code's
-## relics dropped, one at a time, each once its step's RETRY ticks are up; on to BUILD once done.
+## The requests for the premade staff of `build` (CODE): the code, then the staff on a hand, one at a
+## time, each once its step's RETRY ticks are up; on to BUILD once done.
 func _ask_for_premade(wizard: Actor, build: Dictionary) -> void:
 	var wanted: StaffItem = BuildsScript.premade_of(build)
 	if wanted == null or wizard.inventory == null or _requests >= REQUESTS:
@@ -132,19 +128,13 @@ func _ask_for_premade(wizard: Actor, build: Dictionary) -> void:
 	if _since_tap < RETRY:
 		return
 	if holds_premade(wizard, wanted):
-		var relics: Array[ItemStack] = wizard.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.RELIC))
-		if not _coded or relics.is_empty():
-			stage = Stage.BUILD
-			return
-		ask_relic = relics[0].id
-		_send(Ask.DROP_RELIC)
+		stage = Stage.BUILD
 		return
 	var bagged: int = bagged_premade(wizard, wanted)
 	if bagged != Inventory.NO_STAFF:
 		ask_staff = bagged
 		_send(Ask.HAND)
 		return
-	_coded = true
 	_send(Ask.CODE)
 
 

@@ -3,9 +3,9 @@ extends "res://tests/support/suite.gd"
 ## bots' runs start in the hub, where each sets up its build as a player would): two bots started in
 ## the hub (the hub recorded, as the runners start it) draw their builds there; the mender asks for
 ## its premade Firebolt with the cheat code (the hub shows no premade staff since hub awakening HA-C,
-## the owner's answer 5), puts it on its LB and drops the relics the code gave; both walk onto the
-## stone and P1 starts the run with A, and the run's wizards carry the builds in (the Firebolt on the
-## mender's LB, its cards as given). No staff lies in the hub to be taken. The same replay seed plays
+## the owner's answer 5) and puts it on its LB; both walk onto the
+## stone and P1 starts the run with A, and the run's wizards hold the Armory's default starter build
+## (run loop RL8: never the hub's staffs). No staff lies in the hub to be taken. The same replay seed plays
 ## the same errand, tick for tick. A bot with no build only walks to the stone.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
@@ -53,7 +53,8 @@ func after_each() -> void:
 ## What a hub errand of `teams` (each bot's team for its build: 0 none) came to: the frame the run
 ## started on (-1: never), whether the mender held its premade staff on a hand while still in the hub,
 ## whether a staff ever lay on the hub's ground, and each bot's build name, whether its wizard holds
-## the build as the run starts, how many relics it carries in and where it stands.
+## the build as the run starts, whether it holds the default starter build, how many staffs it holds
+## and where it stands.
 func _play_hub(teams: Array[int]) -> Dictionary:
 	for index in teams.size():
 		var bot := BotScript.new()
@@ -81,30 +82,26 @@ func _play_hub(teams: Array[int]) -> Dictionary:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		out["build %d" % bot.player] = bot.build.get("name", "")
 		out["holds %d" % bot.player] = bot.holds_build(wizard)
-		out["relics %d" % bot.player] = wizard.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.RELIC)).size() if wizard != null else -1
 		out["staffs %d" % bot.player] = wizard.inventory.numbers().size() if wizard != null else -1
+		out["starter %d" % bot.player] = bot.holds_starter(wizard)
 		out["at %d" % bot.player] = wizard.global_position if wizard != null else Vector2.INF
 	out["run seed"] = int((root.get_node("Tick").get(&"sim") as Sim).run_seed)
 	return out
 
 
-func test_the_mender_asks_for_its_premade_staff_in_the_hub_and_carries_it_into_the_run() -> void:
+func test_the_mender_asks_for_its_premade_staff_in_the_hub_and_the_run_takes_the_starter_build() -> void:
 	var got: Dictionary = await _play_hub([2, 2] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the hub's stone")
 	check(not bool(got["staff_lay"]), "no staff lay in the hub: none was taken from a rack")
 	check(bool(got["premade_in_hub"]), "the mender held its premade staff on a hand in the hub")
 	check_equal(got["build 1"], "mender", "P2 drew the mender's build")
-	check(bool(got["holds 0"]), "P1 carried its build into the run (%s)" % got["build 0"])
-	check(bool(got["holds 1"]), "P2 carried its three staffs into the run")
-	check_equal(got["relics 1"], 0, "the relics the cheat code gave were dropped in the hub")
-	check_equal(got["relics 0"], 0, "and P1 carries none")
+	# The run takes each seat's Armory build (run loop RL8), never the hub's staffs: the default.
+	check(bool(got["starter 0"]), "P1 went into the run with the default starter build")
+	check(bool(got["starter 1"]), "P2 too")
 	var mender := _flow.call("get_wizard", 1) as Actor
 	if mender == null:
 		return
-	var hands: PackedInt32Array = mender.inventory.hands()
-	check(hands.size() > 2 and hands[2] != Inventory.NO_STAFF, "the premade staff is on the mender's LB")
-	if hands.size() > 2 and hands[2] != Inventory.NO_STAFF:
-		check(HubScript.is_premade(mender.inventory.staff(hands[2]), BuildsScript.MENDER_STAFF), "the Firebolt, its cards as the code gave them")
+	check(not HubScript.holds_premade(mender, BuildsScript.MENDER_STAFF), "the premade staff stayed in the hub")
 
 
 func test_the_same_replay_seed_plays_the_same_errand() -> void:

@@ -37,6 +37,12 @@ const MERGER_NAME: String = "cards"
 const NOTHING_TO_MERGE: String = "Two copies merge here"
 ## The item number the stone's hint is shown as (past any item's number: no other hint stacks with it).
 const MERGER: int = 1 << 30
+## At an Armory stand (run loop RL8): A takes the stand's starter build ("Take Brawler", its play word
+## under it); once it is the seat's pick, a note ("Brawler picked"). Shown as item ARMORY (past any
+## item's number, apart from the stone's).
+const TAKE_BUILD: String = "Take"
+const BUILD_PICKED: String = "%s picked"
+const ARMORY: int = MERGER + 1
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

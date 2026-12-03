@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand_states.tres" id="3_states"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="4_look"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="5_layer"]
+[ext_resource type="Texture2D" path="res://content/props/armory_stand/idle@2x.svg" id="6_stand"]
+
+[sub_resource type="Resource" id="stand"]
+script = ExtResource("5_layer")
+texture = ExtResource("6_stand")
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("4_look")
+layers = Array[ExtResource("5_layer")]([SubResource("stand")])
+
+[resource]
+script = ExtResource("1_base")
+id = &"armory_stand"
+display_name = "Armory stand"
+scene = ExtResource("2_scene")
+invincible = true
+role = &"armory_stand"
+radius = 14.0
+offset = Vector2(0, -8)
+area_size = Vector2(56, 48)
+area_offset = Vector2(0, 8)
+states = ExtResource("3_states")
+looks = Array[ExtResource("4_look")]([SubResource("look")])

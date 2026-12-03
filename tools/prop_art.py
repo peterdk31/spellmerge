@@ -615,6 +615,28 @@ def crypt_collapsing(frame: int) -> list[Part]:
     return parts
 
 
+# --- the Armory's stand (run loop RL8) -----------------------------------------------------------
+
+
+def stand_idle() -> list[Part]:
+    """The Armory's stand: a low worn stone plinth, its top caught by the light, and at its back a
+    wooden rack of two posts and a crossbar with pegs, where a starter build's staffs are shown."""
+    parts: list[Part] = []
+    # The rack at the back: two posts and the bar, pegs along it.
+    parts.append(rod((5.0, 19.0), (5.0, 3.4), 1.3, material="Wood", surface="grain", seed=41))
+    parts.append(rod((27.0, 19.0), (27.0, 3.4), 1.3, material="Wood", surface="grain", seed=42))
+    parts.append(box(3.0, 3.0, 29.0, 5.6, bevel=0.5, material="Wood", surface="board", seed=43))
+    for x in (10.0, 16.0, 22.0):
+        parts.append(ball((x, 6.4), 0.9, 0.8, material="Wood"))
+    # The plinth: its top tilted to the light, its front in its own shade, a joint across it.
+    top = tilted(box(1.6, 16.0, 30.4, 21.6, bevel=0.6, corner=1.2, **STONE, seed=44), 0.0, -0.9)
+    parts.append(box(1.6, 20.6, 30.4, 30.4, bevel=0.6, corner=1.0, **STONE, seed=45))
+    parts.append(top)
+    parts += line([(2.2, 25.6), (29.8, 25.6)], OUTLINE, 0.34)
+    parts += line([(16.0, 25.8), (16.0, 30.0)], OUTLINE, 0.3)
+    return parts
+
+
 # --- the Runekeeper -----------------------------------------------------------------------------
 # A bent old staff planted in the landing (hub awakening HA2, docs/milestones/hub-awakening.md, "The
 # Runekeeper"): a knotted shaft carved with the island's runes, its crook curled round a disc of
@@ -915,6 +937,7 @@ LIGHTS = {PROPS / "rune_circle" / name for name in (
 def files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
+        p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),
         **_circle_files(),
         p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
         p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),

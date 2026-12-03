@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/void@2x.svg" id="1_void"]
 [ext_resource type="PackedScene" path="res://content/rooms/hub/hub_ground.tscn" id="3_ground"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="11_enemy_stand_in"]
 [ext_resource type="Resource" path="res://content/props/rune_circle/rune_circle.tres" id="12_circle"]
 [ext_resource type="Resource" path="res://content/props/hub_altar/hub_altar.tres" id="13_altar"]
+[ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand.tres" id="28_armory_stand"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="gc_field"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
@@ -64,6 +65,26 @@ prop = ExtResource("12_circle")
 position = Vector2(1168, 544)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("13_altar")
+
+[node name="Armory1" type="Node2D" parent="Props"]
+position = Vector2(1072, 736)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory2" type="Node2D" parent="Props"]
+position = Vector2(1152, 736)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory3" type="Node2D" parent="Props"]
+position = Vector2(1232, 736)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory4" type="Node2D" parent="Props"]
+position = Vector2(1312, 736)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
 
 [node name="Dummies" type="Node2D" parent="."]
 
@@ -135,6 +156,17 @@ offset_left = 1104.0
 offset_top = 480.0
 offset_right = 1232.0
 offset_bottom = 608.0
+mouse_filter = 2
+border_color = Color(0.83, 0.82, 0.88, 1)
+border_width = 2.0
+density = 0.0
+
+[node name="ClearArmory" type="ReferenceRect" parent="Cover"]
+script = ExtResource("gc_field")
+offset_left = 1024.0
+offset_top = 688.0
+offset_right = 1360.0
+offset_bottom = 784.0
 mouse_filter = 2
 border_color = Color(0.83, 0.82, 0.88, 1)
 border_width = 2.0

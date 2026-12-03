@@ -289,6 +289,22 @@ func holds_build(wizard: Actor) -> bool:
 	return true
 
 
+## True when `wizard` holds the default starter build's staffs on their hands (run loop RL8: a run
+## from the hub's stone takes each seat's Armory build, never what the bot built or took in the hub;
+## a bot picks none yet, so it takes the set's first, `StarterBuild.all_of`).
+func holds_starter(wizard: Actor) -> bool:
+	if wizard == null or wizard.caster == null or _flow == null:
+		return false
+	var all: Array[StarterBuild] = StarterBuild.all_of(_flow.get_tree().root.get_node_or_null("Registry"))
+	if all.is_empty():
+		return false
+	for at in all[0].staffs.size():
+		var want: Array[StringName] = all[0].staffs[at].cards
+		if not wizard.caster.holds(at) or wizard.caster.cards_of(at).slice(0, want.size()) != want:
+			return false
+	return true
+
+
 ## Play the hub before a run (`bot_hub.gd`): draw a build for a team of `team` fighting bots and set
 ## it there (0: none, as an idler or a playtest's `--plain`), and start the run from the stone when
 ## `starter`. Call it before the hub starts; each new wizard in the hub does it again.
@@ -327,8 +343,7 @@ func _step_hub(wizard: Actor) -> void:
 
 
 ## Send the request the hub's errand asks for (`HubScript.Ask`), as the HUD sends it for a person:
-## the cheat code as the CheatCode widget does, a staff onto its free hand and a relic dropped as the
-## inventory menu does.
+## the cheat code as the CheatCode widget does, a staff onto its free hand as the inventory menu does.
 func _send_ask(wizard: Actor) -> void:
 	var events: EventBus = EventBus.of(_flow.get_tree().root)
 	if events == null:
@@ -338,8 +353,6 @@ func _send_ask(wizard: Actor) -> void:
 			events.emit_signal("all_cards_requested", player)
 		HubScript.Ask.HAND:
 			events.emit_signal("staff_hand_requested", player, hub.ask_staff, wizard.inventory.free_hand(), wizard.key())
-		HubScript.Ask.DROP_RELIC:
-			events.emit_signal("bag_drop_requested", player, ItemKinds.bag_of(ItemKinds.RELIC), hub.ask_relic, Inventory.NO_STAFF, wizard.key(), Inventory.ANY_LEVEL)
 
 
 ## The wizard's card bag, one entry a copy.

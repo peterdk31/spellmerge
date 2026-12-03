@@ -154,8 +154,8 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	carry_seats[carry_at] = 0x14
 	cases["a loadout of a seat past the four"] = carry_seats
 	var sections: PackedByteArray = good.duplicate()
-	sections[carry_at + 1] = 8
-	cases["a loadout of eight sections"] = sections
+	sections[carry_at + 1] = PlayerLoadout.SECTIONS.size() + 1
+	cases["a loadout of more sections than it knows"] = sections
 	var unknown: PackedByteArray = good.duplicate()
 	unknown[carry_at + 2] = 9
 	cases["a section nobody knows"] = unknown

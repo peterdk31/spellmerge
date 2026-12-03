@@ -214,7 +214,7 @@ func test_the_rune_circle_follows_the_stone() -> void:
 		ids.append(prop.prop.id)
 		if prop.prop.role == HubRules.ROLE_RUN_START:
 			circle = prop
-	check_equal(ids, [&"rune_circle", &"hub_altar"] as Array[StringName], "the circle and the altar stand")
+	check_equal(ids, [&"rune_circle", &"hub_altar", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the altar and the Armory's four stands stand")
 	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
 	if circle == null:
 		events.disconnect("cue_shown", hear)
@@ -704,30 +704,30 @@ func test_a_won_run_from_the_stone_goes_back_to_the_hub() -> void:
 	(registry.call("get_resource", &"room_kinds", PinnedRun.room_id(ARENA)) as RoomKind).portal_home = false
 
 
-## Owner, 2026-11-10: the hub is the arsenal a run's tools are picked from. What a seat built in
-## the hub is in its staffs in the run; a seat that joins mid-run starts with Play's cards; and
-## back in the hub after the run (lost or won) nothing of the run comes with the party, its
-## staffs neither: it is ready for a new run.
-func test_staffs_built_in_the_hub_follow_into_the_run_and_nothing_comes_back() -> void:
+## The run takes each seat's starter build (run loop RL8, the Armory), never what it built in the hub:
+## the hub is where builds are tried. A seat that joins mid-run starts with the default build; back
+## in the hub after the run (lost or won) nothing of the run comes with the party, its staffs neither.
+func test_the_run_takes_the_starter_build_not_the_hubs_staffs_and_nothing_comes_back() -> void:
 	_start([0, 1])
 	var built: Array[StringName] = [&"bolt", &"dash", &"bolt"]
 	events.emit_signal("staff_cards_requested", 1, 1, built, (flow.get_wizard(1) as Actor).key(), PackedInt32Array())
 	await commands_applied()
 	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(1).slice(0, 3), built, "seat 1 built its RT staff in the hub")
 	var fresh_rt: Array[StringName] = (flow.get_wizard(0) as Actor).caster.cards_of(1)
-	var hub_bag: Array = _card_bag(1)
+	var default: StarterBuild = flow.armory.default_of(_registry())
 	_place(0, true)
 	_place(1, true)
 	_tick()
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(1).slice(0, 3), built, "seat 1's staff came into the run")
-	# The whole player goes into the run (owner, I1 decision 11; confirmed 2026-11-14): its card
-	# bag is the one it held in the hub.
-	check_equal(_card_bag(1), hub_bag, "the run's card bag is the one held in the hub")
-	check_equal((flow.get_wizard(0) as Actor).caster.cards_of(1), fresh_rt, "seat 0's staff is as it was")
+	for seat in [0, 1]:
+		var wizard := flow.get_wizard(seat) as Actor
+		for at in default.staffs.size():
+			check_equal(wizard.caster.cards_of(at).slice(0, default.staffs[at].cards.size()), default.staffs[at].cards, "seat %d's hand %d holds the default build's staff" % [seat, at])
+	check_equal(_card_bag(1), _bag_of(default), "the run's card bag is the build's, not the one held in the hub")
 	input.add_virtual_device(2)
-	check_equal((flow.get_wizard(2) as Actor).caster.cards_of(0).slice(0, 1), [&"dash"] as Array[StringName], "a seat joining mid-run starts with Play's cards")
+	check_equal((flow.get_wizard(2) as Actor).caster.cards_of(1).slice(0, default.staffs[1].cards.size()), default.staffs[1].cards, "a seat joining mid-run starts with the default build")
+	check_equal(flow.armory.picks[2], &"", "and no pick of its own")
 	input.leave(2)
 	for wizard in _wizards():
 		wizard.health.take(wizard.health.max_health)
@@ -739,10 +739,9 @@ func test_staffs_built_in_the_hub_follow_into_the_run_and_nothing_comes_back() -
 	check_equal((flow.get_wizard(0) as Actor).caster.cards_of(1), fresh_rt, "seat 0's neither")
 
 
-## The hands go into the run as they are (items I2): RB and RT hold Play's staffs in the hub, LB
-## and LT are empty, and so they are in the run; a seat joining mid-run holds the same; back in the
-## hub, the hub's own again. (The whole player is carried, its loadout: below.)
-func test_the_hands_held_in_the_hub_go_into_the_run_as_they_are() -> void:
+## The hands (items I2): RB and RT hold Play's staffs in the hub, LB and LT are empty; in the run each
+## hand holds its build's staff (run loop RL8); back in the hub, the hub's own again.
+func test_the_hub_holds_plays_hands_and_the_run_the_builds() -> void:
 	_start([0, 1])
 	for seat in [0, 1]:
 		_check_two_hands(seat, "in the hub")
@@ -751,17 +750,35 @@ func test_the_hands_held_in_the_hub_go_into_the_run_as_they_are() -> void:
 	_tick()
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	var default: StarterBuild = flow.armory.default_of(_registry())
 	for seat in [0, 1]:
-		_check_two_hands(seat, "in the run")
-	input.add_virtual_device(2)
-	_check_two_hands(2, "joining mid-run")
-	input.leave(2)
+		var wizard := flow.get_wizard(seat) as Actor
+		for at in 4:
+			check_equal(wizard.caster.holds(at), at < default.staffs.size(), "seat %d's hand %d holds its build's staff or nothing" % [seat, at])
 	for wizard in _wizards():
 		wizard.health.take(wizard.health.max_health)
 	flow.step(FlowScript.RESTART_DELAY)
 	_home()
 	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
 	_check_two_hands(1, "back in the hub")
+
+
+## A build's bag as `_card_bag` reads one: each card and its copies, in order.
+func _bag_of(build: StarterBuild) -> Array:
+	var out: Array = []
+	for card: StringName in build.bag:
+		var found: bool = false
+		for row: Array in out:
+			if row[0] == card:
+				row[1] = int(row[1]) + 1
+				found = true
+		if not found:
+			out.append([card, 1])
+	return out
+
+
+func _registry() -> Node:
+	return root.get_node("Registry")
 
 
 ## Seat `seat`'s wizard holds Play's first two staffs on RB and RT and nothing on LB and LT.
@@ -802,7 +819,8 @@ func test_the_hub_and_its_command_are_ignored_elsewhere() -> void:
 ## The hub hands out Play's bag (owner, 2026-11-19), and the cheat code's command
 ## `all_cards_requested` fills the card bag of the sending seat's wizard, and no other's (owner:
 ## only the typer's wizard), with Inventory.DEV_COPIES of every card, at the tick's start; the run
-## from the stone takes them along, and the hub begun again after the run hands out Play's bag again.
+## from the stone never takes them along (run loop RL8: it takes the starter build), and the hub begun
+## again after the run hands out Play's bag again.
 func test_the_cheat_code_gives_the_typers_wizard_every_card() -> void:
 	_start([0, 1])
 	var plain: Array = [[&"dash", 1], [&"bolt", 1]]
@@ -833,8 +851,11 @@ func test_the_cheat_code_gives_the_typers_wizard_every_card() -> void:
 	_tick()
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	check_equal(_card_bag(1), every, "the run takes every card along with the whole player")
-	check_equal(_card_bag(0), plain, "and seat 0's bag as it was")
+	var default: StarterBuild = flow.armory.default_of(_registry())
+	check_equal(_card_bag(1), _bag_of(default), "the run takes none of the cheat code's cards: the build's bag")
+	check_equal(_card_bag(0), _bag_of(default), "nor seat 0's hub bag")
+	for id: StringName in relics:
+		check_equal((flow.get_wizard(1) as Actor).inventory.count_of(bag, id), 0, "nor its relic %s" % id)
 	for wizard in _wizards():
 		wizard.health.take(wizard.health.max_health)
 	flow.step(FlowScript.RESTART_DELAY)
@@ -1026,7 +1047,7 @@ func test_a_seat_that_joins_the_hub_appears_beside_the_altar() -> void:
 ## The hub begun anew for a joining machine (net/ records it from its start) keeps every wizard's
 ## loadout (items I4): every bag, staff and hand the hub's wizards hold is written into the recording's header, so a machine that
 ## plays the recording from its start builds the same staffs. A run's end, recorded anew, takes
-## nothing along (owner, 2026-11-10).
+## nothing along (owner, 2026-11-10) but a seat's pick at the Armory (run loop RL8; none here).
 func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> void:
 	_start([0, 1])
 	var built: Array[StringName] = [&"bolt", &"dash", &"bolt"]
@@ -1071,14 +1092,15 @@ func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> vo
 	_tick()
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run from the stone")
-	check_equal(_cards(1, 1).slice(0, 3), built, "with the staff")
+	var default: StarterBuild = flow.armory.default_of(_registry())
+	check_equal(_cards(1, 1).slice(0, default.staffs[1].cards.size()), default.staffs[1].cards, "with the default build's staff, not the one built")
 	for wizard in _wizards():
 		wizard.health.take(wizard.health.max_health)
 	flow.step(FlowScript.RESTART_DELAY)
 	_home()
 	check_equal(anew.size(), 1, "back in the hub, recorded anew")
 	if anew.size() == 1:
-		check(anew[0].party.is_empty(), "its header takes nothing along")
+		check(anew[0].party.is_empty(), "its header takes nothing along (nobody picked at the Armory)")
 	check_equal(_cards(1, 1), fresh_rt, "and seat 1's staff is the hub's own again")
 	frames.disconnect(&"recorded_anew", hear)
 	frames.call(&"stop_recording")
@@ -1087,8 +1109,9 @@ func test_the_hub_begun_anew_keeps_every_wizards_staffs_in_its_recording() -> vo
 
 ## Hub awakening HA-C (the owner's answer 5): the hub lays no item (no rack); the cheat code's Wild
 ## star goes from the staff bag onto LB, the first free hand (players start with RB and RT), as the
-## inventory menu puts it, and a run from the stone takes it along with the rest of the player.
-func test_the_hub_lays_no_rack_and_a_given_staff_goes_along() -> void:
+## inventory menu puts it, and a run from the stone never takes it along (run loop RL8: the run takes
+## the Armory's build).
+func test_the_hub_lays_no_rack_and_a_given_staff_stays_there() -> void:
 	var items: Node = root.get_node("Items")
 	_start([0])
 	check((items.call("lying") as Array).is_empty(), "nothing lies in the hub: no rack")
@@ -1105,7 +1128,9 @@ func test_the_hub_lays_no_rack_and_a_given_staff_goes_along() -> void:
 	_press_a(0)
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run starts")
 	var carried := flow.get_wizard(0) as Actor
-	check_equal(carried.caster.cards_of(2), WILD_STAR.stack().cards, "the run's wizard holds it on LB")
+	check(not carried.caster.holds(2) or carried.caster.cards_of(2) != WILD_STAR.stack().cards, "the run's wizard does not hold it")
+	for stack: ItemStack in carried.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)):
+		check(stack.cards != WILD_STAR.stack().cards, "nor carries it in its staff bag")
 	check((items.call("lying") as Array).is_empty(), "and the run's room has nothing lying")
 	_stop()
 

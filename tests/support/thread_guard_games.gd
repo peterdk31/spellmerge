@@ -2,15 +2,18 @@ extends "res://tests/support/suite.gd"
 ## What the two files of the tick's thread guard share (perf plan T4-11c:
 ## tests/core/test_tick_thread_guard.gd, in the unit suite, and tests/core/tick_thread_refused.gd, run
 ## by hand): the two games played in the Tick's waited mode, the watchdog over their waits, and a
-## budget of names. No test of its own.
+## budget of names. No test of its own (tests/smoke/test_four_bot_frames.gd plays its four-bot runs
+## too).
 ##
 ## **The four-bot run is compared as a recording.** The bots press A and B through the HUD, as a
 ## person does (the rack staff's take, the stone's start, the idler's builder), and the HUD reads
 ## its presses once a drawn frame (`Panels.poll`), so the tick a bot's command lands on is the
-## frame's: two live games play the same only where every frame has one tick (`--fixed-fps 60`).
-## What the frames service recorded of a live game is the game's whole input, and that replayed
-## (`play_smoke`'s `played`, the bots watching) is the same game at any frame rate (found
-## 2026-12-02: docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
+## frame's: two live games play the same only where no frame runs two ticks, which the runner sees
+## to for a live run since 2026-12-03 (four_bot_runner.gd, "Reproducibility";
+## tests/smoke/test_four_bot_frames.gd). What the frames service recorded of a live game is the
+## game's whole input, and that replayed (`play_smoke`'s `played`, the bots watching) is the same
+## game at any frame rate, whatever the runner does (found 2026-12-02:
+## docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -26,9 +29,9 @@ const SEED: int = 11
 const LIMIT: float = 240.0
 
 ## The most ticks one four-bot run may be longer than another of the same game: the runner ends it
-## by drawn frames (its settle), each of no tick or up to three (shaken frames; a busy machine at a
-## free frame rate).
-const SMOKE_SLACK: int = 3 * RunnerScript.SETTLE_FRAMES
+## by ticks (its settle), checked in the drawn frame after them, and a frame of a played recording
+## runs up to three (shaken frames; a live run is held to one).
+const SMOKE_SLACK: int = 2
 
 const GAME: String = "the recorded run"
 const SMOKE: String = "the four-bot run"
@@ -36,8 +39,10 @@ const SMOKE: String = "the four-bot run"
 var replays: ReplayRun
 var _dog: Watchdog
 var _smoke_done: bool = false
-## The last four-bot run's verdict (empty: the bots won, nothing logged).
+## The last four-bot run's verdict (empty: the bots won, nothing logged), and what it came to (the
+## runner's `summary`, its `SMOKE OK` line).
 var smoke_failures: Array[String] = []
+var smoke_summary: String = ""
 var _smoke_hashes: Desync = null
 ## The last four-bot run's input: the recording a live run made, or the one it played.
 var smoke_recording: Replay = null
@@ -52,6 +57,7 @@ var _shaker: ShakenFrames = null
 var _live_recording: Replay = null
 var _live_hashes: Desync = null
 var _live_failures: Array[String] = []
+var _live_summary: String = ""
 
 
 func before_each() -> void:
@@ -166,6 +172,7 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	tick.waited = false
 	tick.waited_checked = false
 	runner.call("stop")
+	smoke_summary = str(runner.call("summary"))
 	runner.queue_free()
 	smoke_bursts = _shaker.bursts if _shaker != null else 0
 	smoke_empty = _shaker.empty if _shaker != null else 0
@@ -183,6 +190,7 @@ func smoke_live() -> Replay:
 		await play_smoke(false, false, -1, _live_hashes)
 		_live_recording = smoke_recording
 		_live_failures = smoke_failures.duplicate()
+		_live_summary = smoke_summary
 	return _live_recording
 
 
@@ -192,6 +200,10 @@ func smoke_live_hashes() -> Desync:
 
 func smoke_live_failures() -> Array[String]:
 	return _live_failures
+
+
+func smoke_live_summary() -> String:
+	return _live_summary
 
 
 ## The first tick at which a four-bot run's hashes `played` part from the live run's, or -1: over

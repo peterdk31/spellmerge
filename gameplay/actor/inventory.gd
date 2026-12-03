@@ -194,6 +194,16 @@ func attach() -> void:
 	for stack: ItemStack in _hands:
 		if stack != null and not stack.sigils.is_empty():
 			_tell_sigils(stack.number)
+	# Its wards (run loop RL7b): told now, and again whenever Combat asks (a body registered, a snapshot).
+	if actor.events != null and not actor.events.relics_asked.is_connected(_on_relics_asked):
+		actor.events.relics_asked.connect(_on_relics_asked)
+	_tell_wards()
+
+
+func detach() -> void:
+	if actor != null and actor.events != null and actor.events.relics_asked.is_connected(_on_relics_asked):
+		actor.events.relics_asked.disconnect(_on_relics_asked)
+	super.detach()
 
 
 func setup(owner_actor: Actor) -> void:
@@ -886,6 +896,23 @@ func relics() -> Array[RelicBase]:
 	return out
 
 
+## The elements its relics ward (run loop RL7b, `RelicBase.ward_bits`: a bit an element).
+func wards() -> int:
+	return RelicBase.ward_bits(relics())
+
+
+## Tell its wards (`relics_changed`): Combat keeps them, the HUD shows them.
+func _tell_wards() -> void:
+	if actor != null and actor.id >= 0 and actor.events != null:
+		actor.events.relics_changed.emit(actor.id, wards())
+
+
+## Combat asks for the wards of `asked` (-1: every actor's).
+func _on_relics_asked(asked: int) -> void:
+	if actor != null and (asked < 0 or asked == actor.id):
+		_tell_wards()
+
+
 ## Its Caster's hand holding staff `number` casts by that staff's sigils now.
 func _tell_sigils(number: int) -> void:
 	var hand: int = hand_of(number)
@@ -1321,6 +1348,8 @@ func _say_bag(bag: StringName) -> void:
 		if actor != null and actor.caster != null and actor.caster.set_relics(relics()):
 			for number: int in numbers():
 				_signals.staff_changed.emit(number)
+		# Its wards (RL7b) to Combat and the HUD.
+		_tell_wards()
 	_signals.bag_changed.emit(bag)
 
 

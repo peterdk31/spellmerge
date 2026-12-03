@@ -982,3 +982,18 @@ func _on_command(...args: Array) -> void:
 		command_sink.call(command, args)
 	else:
 		apply_command(command, args)
+
+
+# --- The wards (run loop RL7b; sender: actor) -------------------------------
+
+## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
+## (`relics_asked`): `wards` are the elements its relics ward (`RelicBase.ward_bits`, a bit an element of
+## `RelicBase.WARD_ELEMENTS`; 0 for none). Heard by combat (each actor's wards, DERIVED) and the HUD
+## (the corner panel's ward icons).
+signal relics_changed(actor: int, wards: int)
+## Sender: combat. Combat asks the actor `actor`'s Inventory (-1: every actor's) to tell its wards again
+## (`relics_changed`): as a body is registered and after a snapshot restored, its wards being DERIVED.
+signal relics_asked(actor: int)
+## `damage_number_shown`'s kind for a hit a ward took whole (RL7b): the ward's sign in its element's
+## colour, in place of a number.
+const NUMBER_WARDED: StringName = &"warded"

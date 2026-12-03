@@ -15,6 +15,10 @@ const COMMON_FIELDS: String = "(id|damage|speed|complexity|shots|radius|pierce|t
 ## The classes a variable may be declared as. `HitProfile` is left out on purpose: `gameplay/combat`
 ## reads it, which is what it is for.
 const SPELL_CLASSES: String = "(SpellComponent|CarrierCard|ElementBase|ModifierBase|TriggerBase|CompiledSpell)"
+## The classes that are not spells but share a unique field's name (a staff's `display_name`): a
+## variable declared as one is no spell, so its fields never count (StaffNumbers names the staff it
+## makes, RL5a).
+const NOT_SPELL_CLASSES: String = "(StaffBase)"
 ## Folders that are not game scripts, and the three that may read spell fields.
 const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", "build", "ci", "docs", "content/spells", "core/base", "core/spells"]
 ## Fixtures that build or check cards, so they read and set card fields as the test_*.gd files may
@@ -63,6 +67,11 @@ func test_the_scanner_catches_fields_of_declared_variables() -> void:
 	check(_reads_field("if e.status_id != &\"\":", names), "caught: a status id on an element")
 	check(not _reads_field("pick.kind()", names), "not flagged: kind() on a declared variable")
 	check(not _reads_field("var d: int = p.damage", names), "not flagged: a HitProfile field")
+	var staffs: PackedStringArray = _typed_names("var made: StaffBase = base.duplicate() as StaffBase", NOT_SPELL_CLASSES)
+	check_equal(staffs, PackedStringArray(["made"]), "variables declared as a staff are found")
+	check(not _reads_field("made.display_name = name", names, staffs), "not flagged: a staff's own name")
+	check(_reads_field("label.text = made.display_name", names), "caught: the same name on a variable not declared a staff")
+	check(_reads_field("x = made.display_name + spell.display_name", names, staffs), "caught: a spell's name beside a staff's")
 
 
 func test_no_script_reads_spell_fields() -> void:
@@ -75,9 +84,14 @@ func test_no_script_reads_spell_fields() -> void:
 
 ## True when a line reads a spell field: a unique field name on any receiver, or a common one
 ## on a variable named like a spell or one of `typed_names` (variables the file declares as a
-## spell class). Comments and declarations do not count.
-func _reads_field(line: String, typed_names: PackedStringArray = PackedStringArray()) -> bool:
+## spell class). A field of one of `not_spells` (variables it declares as NOT_SPELL_CLASSES) never
+## counts. Comments and declarations do not count.
+func _reads_field(line: String, typed_names: PackedStringArray = PackedStringArray(), not_spells: PackedStringArray = PackedStringArray()) -> bool:
 	var code: String = line.get_slice("#", 0)
+	for not_spell in not_spells:
+		var own := RegEx.new()
+		own.compile("\\b" + not_spell + "\\s*\\.\\s*\\w+")
+		code = own.sub(code, "", true)
 	var named := RegEx.new()
 	named.compile("(?i)\\w*spell\\w*\\s*\\.\\s*" + COMMON_FIELDS + "\\b")
 	if named.search(code) != null:
@@ -92,11 +106,12 @@ func _reads_field(line: String, typed_names: PackedStringArray = PackedStringArr
 	return unique.search(code.replace("burst.lifetime", "")) != null
 
 
-## Names of the variables, parameters and loop variables a script declares as a spell class.
-func _typed_names(text: String) -> PackedStringArray:
+## Names of the variables, parameters and loop variables a script declares as one of `classes` (a
+## spell class by default).
+func _typed_names(text: String, classes: String = SPELL_CLASSES) -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
 	var declared := RegEx.new()
-	declared.compile("(\\w+)\\s*:\\s*" + SPELL_CLASSES + "\\b")
+	declared.compile("(\\w+)\\s*:\\s*" + classes + "\\b")
 	for found in declared.search_all(text):
 		var declared_name: String = found.get_string(1)
 		if not names.has(declared_name):
@@ -126,9 +141,10 @@ func _scan_dir(path: String, offenders: PackedStringArray) -> int:
 		var number: int = 0
 		var text: String = FileAccess.get_file_as_string(file_path)
 		var typed_names: PackedStringArray = _typed_names(text)
+		var not_spells: PackedStringArray = _typed_names(text, NOT_SPELL_CLASSES)
 		for line in text.split("\n"):
 			number += 1
-			if _reads_field(line, typed_names):
+			if _reads_field(line, typed_names, not_spells):
 				offenders.append("%s:%d" % [file_path, number])
 	return count
 

@@ -4,10 +4,10 @@ extends RefCounted
 ## card's `cast_sound` and `hit_sound` and an infusion's `cast_hint` (Feel's cast sounds), an enemy's
 ## `death_sound`, its phases' held `look.sound` and its music, a room's music and its ambience's
 ## layers and accents, and the ids Feel names itself (`feel_names`: its preset's `hit_sound` and each
-## hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot landings' by tier) and the HUD's menu sounds (`UiSounds.IDS`, played
-## on the UI bus; sound plan AU8), which the room hands to `read`. Each id has the
-## kind it is played as (the first that names it wins) and every place it is named; every music track
-## and ambience is kept too, with its owner.
+## hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot landings' by tier) and
+## the HUD's menu sounds (`UiSounds.IDS`, played on the UI bus; sound plan AU8), which the room
+## hands to `read`. Each id has the kind it is played as (the first that names it wins) and every
+## place it is named; every music track and ambience is kept too, with its owner.
 ##
 ##     var names := SoundNames.new()
 ##     names.read(registry, SoundNames.feel_names(preset, &"cast"))

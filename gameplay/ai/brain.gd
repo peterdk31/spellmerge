@@ -736,10 +736,11 @@ func foes_round(point: Vector2, radius: float) -> int:
 		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
 			continue
 		var node: Node2D = table.node_of(id) as Node2D
-		if node == null or not can_target(node):
+		if node == null:
 			continue
+		# The row first (cheap; an Actor's place), then whether it is a target at all.
 		var at: Vector2 = places[id] if node is Actor else Actor.place_of(node)
-		if at.distance_squared_to(point) <= reach_squared:
+		if at.distance_squared_to(point) <= reach_squared and can_target(node):
 			found += 1
 	return found
 
@@ -1337,11 +1338,12 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 ## full speed, straight away from its middle or the nearest of the eight ways to that whose line is
 ## clear of walls (none clear: it walks straight out as it can); walking, a move whose next HARM_PROBE
 ## pixels come into one (`AISight.well_along`) turns to the nearest of the eight ways that does not and
-## whose line is clear, on the side it turned last first, at the same speed (none: it walks on). Costs
-## one count while no well is open.
+## whose line is clear, on the side it turned last first, at the same speed (none: it walks on). Not in
+## a phase's turn (TRANSITION). Costs one count while no well is open.
 func _steer_off_wells(intent: ActorIntent) -> void:
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	if projectiles == null or projectiles.well_count() == 0:
+	if projectiles == null or projectiles.well_count() == 0 or state == State.TRANSITION:
+		# A phase's turn (a boss's) stands where it is put.
 		_well_side = 0.0
 		return
 	var feet: Vector2 = actor.place()

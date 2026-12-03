@@ -103,6 +103,7 @@ func test_an_enemy_walks_round_a_well_and_never_shoots_into_it() -> void:
 			through += 1
 		nearest = minf(nearest, (imp.place() + imp.body_offset).distance_to(middle))
 	check_equal(through, 0, "it never fires through the well (%d casts)" % casts[0])
+	check(casts[0] > 0, "it finds a line round the well and fires: %d casts" % casts[0])
 	check(nearest > keep * 0.75, "it never walks deep into the well: %.1f (keep %.1f)" % [nearest, keep])
 
 

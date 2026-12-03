@@ -867,6 +867,6 @@ func _send_merged() -> void:
 	var i: int = 0
 	while i < batch.ended_count():
 		pm._sent += 1
-		pm.shot_ended.emit(batch.ended_tag(i))
+		pm._signals.shot_ended.emit(batch.ended_tag(i))
 		i += 1
 	batch.forget_ended()

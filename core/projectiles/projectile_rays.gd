@@ -572,10 +572,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 			break
 		var turn: Vector2 = walk[n]
 		pm._sent += 1
-		pm.wall_met.emit(caster, turn, turn.direction_to(walk[n + 1]), tag, -1)
+		pm._signals.wall_met.emit(caster, turn, turn.direction_to(walk[n + 1]), tag, -1)
 	if walled:
 		pm._sent += 1
-		pm.wall_met.emit(caster, end - end_heading * 0.5, end_heading, tag, -1)
+		pm._signals.wall_met.emit(caster, end - end_heading * 0.5, end_heading, tag, -1)
 	pm._ray_depth -= 1
 	pm._event_slot = outer_slot
 	pm.ray_end = end

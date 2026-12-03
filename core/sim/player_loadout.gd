@@ -20,6 +20,9 @@ extends RefCounted
 ##   A staff on no hand is in the staff bag.
 ## - **Quick-use slots** (`set_quick`, `quick_bag`, `quick_id`; the owner, 2026-11-20): by d-pad
 ##   arm (0 to QUICK_SLOTS - 1), the bag and id of the item bound to it, or none.
+## - **Sigils** (`set_staff_sigils`, `staff_sigils`) and **rolled numbers** (`set_staff_rolled`,
+##   `staff_rolled`; run loop RL5a): by staff number, what is put on it and, for a rolled staff, its
+##   numbers and name (a premade staff has none: its numbers are its content's).
 ##
 ## **The bytes** (`encode_into`, `decode_at`) are tagged sections: a count, then each section as its
 ## tag, its length and its payload, every one of SECTIONS once, in order. A later section (a name,
@@ -39,9 +42,15 @@ const QUICK: int = 4
 ## A staff's sigils (staff-language L4): by staff number, its sigil ids. A loadout written before it
 ## (four sections) is read as one with no sigils.
 const SIGILS: int = 5
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS]
+## A rolled staff's numbers (run loop RL5a, `StaffNumbers`): by staff number, its numbers and name. A
+## loadout written before it (four or five sections) is read as one whose staffs are all premade.
+const ROLLED: int = 6
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED]
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
+## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
+## `StaffNumbers.FIELDS` as a 64-bit float (exactly as rolled), then its name (its length and letters).
+const _ROLLED_BYTES: int = 1 + 8 * 6 + 1
 
 ## The limits, the writers' and the decoder's: bags, counted stacks in all bags together, copies
 ## in a stack, staffs owned, a staff's number, the slots of a staff (StaffBase's range), hands.
@@ -60,7 +69,7 @@ const MAX_BYTES: int = 16384
 ## A hand with no staff, as its bytes.
 const _NO_STAFF_BYTES: int = 0xffff
 ## The bytes of an empty loadout: the section count, and each section's tag, length and count of none.
-const _EMPTY_BYTES: int = 1 + 4 * 5
+const _EMPTY_BYTES: int = 1 + 4 * 6
 
 ## The bags that hold something, by name, and beside each its stacks' ids (an `Array[StringName]`)
 ## and their copies (a PackedInt32Array).
@@ -77,6 +86,9 @@ var _hands: PackedInt32Array = PackedInt32Array()
 ## The staffs with sigils, by number, and beside each its sigil ids (an `Array[StringName]`).
 var _sigil_numbers: PackedInt32Array = PackedInt32Array()
 var _sigil_ids: Array = []
+## By rolled staff: its number, and beside it its numbers (a `StaffNumbers`, never changed).
+var _rolled_numbers: PackedInt32Array = PackedInt32Array()
+var _rolled: Array[StaffNumbers] = []
 ## By quick-use slot: the bag and the id bound to it (`&""`: none).
 var _quick_bags: Array[StringName] = [&"", &"", &"", &""]
 var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
@@ -158,6 +170,32 @@ func set_staff_sigils(number: int, ids: Array[StringName]) -> bool:
 	_sigil_ids.append(ids.duplicate())
 	_size += more
 	return true
+
+
+## Staff `number` was rolled with `numbers` (run loop RL5a). False, and nothing changes, when it owns
+## no such staff, it has its numbers already, they are out of a staff's ranges or its name is not
+## one (`StaffNumbers.problems`), its cards are more than their slots, or it would pass MAX_BYTES. None (a premade staff): nothing to write.
+func set_staff_rolled(number: int, numbers: StaffNumbers) -> bool:
+	if numbers == null:
+		return true
+	if not _numbers.has(number) or _rolled_numbers.has(number) or not numbers.problems().is_empty():
+		return false
+	# As a rolled staff's stack holds them: no more cards than its slots.
+	if numbers.slots > MAX_CARDS or (_staff_cards[_numbers.find(number)] as Array).size() > numbers.slots:
+		return false
+	var more: int = 2 + _ROLLED_BYTES + numbers.name.length()
+	if _size + more > MAX_BYTES:
+		return false
+	_rolled_numbers.append(number)
+	_rolled.append(numbers)
+	_size += more
+	return true
+
+
+## The rolled numbers of staff `number`, or null for a premade staff or one it does not own.
+func staff_rolled(number: int) -> StaffNumbers:
+	var at: int = _rolled_numbers.find(number)
+	return _rolled[at] if at >= 0 else null
 
 
 ## The sigil ids of staff `number` (none for a staff it does not own or without any).
@@ -298,6 +336,8 @@ func copy() -> PlayerLoadout:
 	made._sigil_numbers = _sigil_numbers.duplicate()
 	for ids: Array[StringName] in _sigil_ids:
 		made._sigil_ids.append(ids.duplicate())
+	made._rolled_numbers = _rolled_numbers.duplicate()
+	made._rolled = _rolled.duplicate()
 	made._quick_bags = _quick_bags.duplicate()
 	made._quick_ids = _quick_ids.duplicate()
 	made._size = _size
@@ -325,6 +365,9 @@ func equals(other: PlayerLoadout) -> bool:
 ##   card's id (an id is its length and its letters; length 0 an empty slot).
 ## - HANDS: the hand count, then each hand's staff number (16 bits; 0xffff for none).
 ## - QUICK: the count of bound slots, then each one's slot, its bag's name and its item's id.
+## - SIGILS: the count of staffs with sigils, then each one's number (16 bits), its sigil count and ids.
+## - ROLLED: the count of rolled staffs, then each one's number (16 bits), its slots, its other numbers
+##   (`StaffNumbers.FIELDS` in order, each a 64-bit float) and its name (its length and letters).
 func encode_into(out: PackedByteArray) -> void:
 	out.append(SECTIONS.size())
 	for tag in SECTIONS:
@@ -374,6 +417,20 @@ func encode_into(out: PackedByteArray) -> void:
 					out.append(ids.size())
 					for id: StringName in ids:
 						_encode_id(out, id)
+			ROLLED:
+				out.append(_rolled_numbers.size())
+				for at in _rolled_numbers.size():
+					_encode_u16(out, _rolled_numbers[at])
+					var numbers: StaffNumbers = _rolled[at]
+					out.append(numbers.slots)
+					for field: StringName in StaffNumbers.FIELDS:
+						if field != &"slots":
+							var place: int = out.size()
+							out.resize(place + 8)
+							out.encode_double(place, numbers.value_of(field))
+					var text: PackedByteArray = numbers.name.to_ascii_buffer()
+					out.append(text.size())
+					out.append_array(text)
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -394,6 +451,8 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_hands = read._hands
 	_sigil_numbers = read._sigil_numbers
 	_sigil_ids = read._sigil_ids
+	_rolled_numbers = read._rolled_numbers
+	_rolled = read._rolled
 	_quick_bags = read._quick_bags
 	_quick_ids = read._quick_ids
 	_size = read._size
@@ -407,8 +466,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 	if at < 0 or at >= bytes.size():
 		return "the loadout is cut short"
 	var sections: int = bytes[at]
-	if sections != SECTIONS.size() and sections != FIRST_SECTIONS:
-		return "%d sections, not %d" % [sections, SECTIONS.size()]
+	if sections < FIRST_SECTIONS or sections > SECTIONS.size():
+		return "%d sections, not %d to %d" % [sections, FIRST_SECTIONS, SECTIONS.size()]
 	at += 1
 	for tag in SECTIONS.slice(0, sections):
 		if at + 3 > bytes.size():
@@ -431,6 +490,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_quick(bytes, at, end)
 			SIGILS:
 				problem = _read_sigils(bytes, at, end)
+			ROLLED:
+				problem = _read_rolled(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -518,6 +579,40 @@ func _read_sigils(bytes: PackedByteArray, at: int, end: int) -> String:
 			at = id[1]
 		if ids.is_empty() or not set_staff_sigils(number, ids):
 			return "the sigils of staff %d are none, past a limit, given twice or of a staff it does not own" % number
+	read_to = at
+	return ""
+
+
+## The ROLLED section's payload, as `_read_bags`: each staff it names must be one of its staffs, its
+## numbers within a staff's ranges and its name letters and spaces (`StaffNumbers.problems`).
+func _read_rolled(bytes: PackedByteArray, at: int, end: int) -> String:
+	if at >= end:
+		return "the rolled staffs are cut short"
+	var count: int = bytes[at]
+	at += 1
+	for staff in count:
+		if at + 2 + _ROLLED_BYTES > end:
+			return "rolled staff %d is cut short" % staff
+		var number: int = bytes.decode_u16(at)
+		var numbers := StaffNumbers.new()
+		numbers.slots = bytes[at + 2]
+		var place: int = at + 3
+		for field: StringName in StaffNumbers.FIELDS:
+			if field != &"slots":
+				numbers.set(field, bytes.decode_double(place))
+				place += 8
+		var length: int = bytes[place]
+		if length > StaffNumbers.MOST_NAME or place + 1 + length > end:
+			return "the name of rolled staff %d is cut short or too long" % number
+		var text: PackedByteArray = bytes.slice(place + 1, place + 1 + length)
+		for byte in text:
+			# Letters and spaces only, checked before it is read as text.
+			if not ((byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte == 32):
+				return "the name of rolled staff %d is not letters and spaces" % number
+		numbers.name = text.get_string_from_ascii()
+		at = place + 1 + length
+		if not set_staff_rolled(number, numbers):
+			return "the numbers of staff %d are out of range, given twice or of a staff it does not own" % number
 	read_to = at
 	return ""
 

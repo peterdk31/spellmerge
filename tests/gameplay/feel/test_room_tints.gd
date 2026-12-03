@@ -19,7 +19,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const DT: float = 1.0 / 60.0
 const FRAME: float = 1.0 / 12.0
 ## The crypt's kinds, every one with a tint and air motes (CB12b).
-const KINDS: Array[StringName] = [&"fight", &"boss", &"start", &"reward", &"shop", &"fountain", &"treasure", &"secret", &"challenge"]
+const KINDS: Array[StringName] = [&"fight", &"boss", &"start", &"spellmerger", &"shop", &"fountain", &"treasure", &"secret", &"challenge"]
 
 var flow: FlowScript
 var events: EventBus
@@ -139,7 +139,7 @@ func test_a_hue_is_its_lights_base_shade_never_brighter() -> void:
 	var water: Color = Palette.shades_of(&"water")[1]
 	check(is_equal_approx(hue.g / hue.b, water.g / water.b), "in the water's base hue")
 	var none := RoomKind.new()
-	check(RoomTintsScript.hue_of(none).is_equal_approx(RoomTintsScript.hue_of(_kind(&"reward"))), "a kind naming no light leans toward the spark's")
+	check(RoomTintsScript.hue_of(none).is_equal_approx(RoomTintsScript.hue_of(_kind(&"shop"))), "a kind naming no light leans toward the spark's")
 
 
 # --- In the biome ---------------------------------------------------------------------------------

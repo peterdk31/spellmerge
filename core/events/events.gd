@@ -635,12 +635,13 @@ signal room_cleared(room_id: StringName, room: int)
 ## 2026-11-19: a reward is an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, type: PackedStringArray, spots: PackedVector2Array)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
-## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`) was entered for the first time: `table` the shop's
+## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`) was entered for the first time: `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
 ## (its template's zone `fountain`, else round the room's middle), `spots` where a shop's items lie
 ## (its zones `shelf`, in order, else spots round its middle), `board` where a shop's reroll sign
-## stands (its zone `shelf_sign`, else under its shelf; the owner's ask of 2026-11-19). Sent once a
-## room, never by a restore. Heard by rewards, which stocks the shelf and fills the pool.
+## stands (its zone `shelf_sign`, else under its shelf; the owner's ask of 2026-11-19), or where a
+## Spellmerger's stone stands (its room's middle, on clear ground; run loop RL6b). Sent once a room,
+## never by a restore. Heard by rewards, which stocks the shelf, fills the pool or sets the stone.
 signal special_room_opened(room: int, fill: StringName, table: StringName, area: Rect2, spots: PackedVector2Array, board: Vector2)
 ## Sender: flow (connected biomes CB9). The party's map of the biome: `seen[room]` for each room by
 ## its number (0 unseen, 1 shown on the map but never entered, 2 entered; `PartyMap`), a copy. Sent as
@@ -901,6 +902,32 @@ signal card_sold(player: int, card: StringName, coins: int)
 ## Sender: rewards. `player`'s sale was refused, nothing changed: `reason` one of the names in
 ## gameplay/rewards/altars.gd (`reach`, `no_card`, `no_room`). Heard by hud (the hint's red shake).
 signal card_sell_refused(player: int, reason: StringName)
+## Sender: hud (docs/milestones/run-loop.md, RL6b, "The Spellmerger"). `player` asked, at a
+## Spellmerger's stone (its merge menu), to merge two copies of card `card` at level `level` (among
+## the bag and the staffs of the body it drives, never another seat's) into one copy at `level + 1`,
+## for coins. A command: heard by rewards at the next tick's start, which merges them (`card_merged`)
+## or says `card_merge_refused`.
+signal card_merge_requested(player: int, card: StringName, level: int)
+## Sender: rewards. `player` merged two copies of card `card` into one at `level` (the new level),
+## for `coins`, at the stone standing at `at` (world pixels). Heard by feel (the merge look) and hud
+## (the merge menu, which closes).
+signal card_merged(player: int, card: StringName, level: int, coins: int, at: Vector2)
+## Sender: rewards. `player`'s merge was refused, nothing changed: `reason` one of the names in
+## gameplay/rewards/merger.gd (`reach`, `no_card`: two copies at that level not held, or the level is
+## the top, `no_coins`). Heard by hud (the merge menu's title).
+signal card_merge_refused(player: int, reason: StringName)
+## Sender: rewards (RL6b). The Spellmerger's stone of room `room` stands at `at` (world pixels), as
+## its room opens and after a snapshot is restored; room -1 (`shown` false): every stone forgotten (the
+## world went; a restore, before each is said again). For the view only. Heard by feel.
+signal merger_shown(room: int, at: Vector2, shown: bool)
+## Sender: rewards (RL6b). Seat `player`'s driven standing body is in reach of a Spellmerger's stone
+## standing at `at` (`near`), and `pairs` is what it may merge there: one view a card and level it
+## holds two copies of below the top (as a reward choice's view, of the card at the merged level:
+## `kind`, `id`, `level`, `name`, `icon`, `description`, `tier`; with `from`, the level merged, and
+## `price`, its coins for this player), the staff's cards first; or it is in reach of none (`near`
+## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
+## hud (A at the stone opens the merge menu).
+signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames

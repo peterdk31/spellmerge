@@ -201,6 +201,9 @@ const ZONE_PROP_YARD: StringName = &"prop_yard"
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
 const PORTAL_GROUND: float = 16.0
+## The fills a room is opened for on its first entering (`special_room_opened`): a shop, a fountain
+## and a Spellmerger (RL6b).
+const SPECIAL_FILLS: Array[StringName] = [RoomKind.FILL_SHOP, RoomKind.FILL_FOUNTAIN, RoomKind.FILL_MERGER]
 ## The run modes (`mode`): a run in a biome, the hub.
 const MODE_RUN: StringName = &"run"
 const MODE_HUB: StringName = &"hub"
@@ -2199,11 +2202,12 @@ func _clear_biome_room(room: int) -> void:
 		_open_portal_home(room)
 
 
-## Room `room` of a special fill (a shop, a fountain; connected biomes CB11) is entered for the first
-## time: the Rewards area is told where its shelf or its pool is (`special_room_opened`).
+## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
+## RL6b) is entered for the first time: the Rewards area is told where its shelf, its pool or its
+## stone is (`special_room_opened`).
 func _open_special_room(room: int) -> void:
 	var kind: RoomKind = _kind_of(room)
-	if kind == null or events == null or (kind.fill != RoomKind.FILL_SHOP and kind.fill != RoomKind.FILL_FOUNTAIN):
+	if kind == null or events == null or not SPECIAL_FILLS.has(kind.fill):
 		return
 	var places: RoomPlaces = biome.room_places(room)
 	var middle: Vector2 = biome.room_rect(room).get_center()
@@ -2214,6 +2218,9 @@ func _open_special_room(room: int) -> void:
 		spots = SpecialPlaces.shelf(places, middle)
 		# Its reroll sign (the owner's ask of 2026-11-19), on clear ground.
 		board = _on_ground(SpecialPlaces.sign_spot(places, middle), PORTAL_GROUND * 0.5)
+	elif kind.fill == RoomKind.FILL_MERGER:
+		# The Spellmerger's stone, at the room's middle on clear ground (RL6b).
+		board = _on_ground(middle, PORTAL_GROUND * 0.5)
 	else:
 		pool = SpecialPlaces.pool(places, middle)
 	events.special_room_opened.emit(room, kind.fill, kind.shelf, pool, spots, board)

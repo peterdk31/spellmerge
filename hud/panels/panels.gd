@@ -115,6 +115,11 @@ extends CanvasLayer
 ##   (docs/milestones/run-loop.md, RL4) X (`alternate`, no menu open) steps what A does there
 ##   (`ItemHints.cycle`): buy, reroll the altar with a reward reroll (`altar_reroll_requested`), sell a
 ##   card held (`card_sell_requested`).
+## - The merge menus (`hud/menus/merge/`, nodes Root/Merge1 to Root/Merge4, made here; run loop RL6b):
+##   at a Spellmerger's stone with a pair to merge, A (the item hints' `merger_of`, after a reward item)
+##   opens the seat's own merge menu, in its reward menu's room under the middle; it pauses nothing, so four
+##   players merge at once. Its rows send `card_merge_requested`; `back`, `pause` and a boss's intro
+##   close it.
 ## - The cheat code (`hud/widgets/cheat_code.gd`, node CheatCode, made here; owner, 2026-11-19):
 ##   the word `CheatCode.CODE` typed on the keyboard, or `CheatCode.PAD_CODE` on a gamepad, sends `all_cards_requested` (every card, in
 ##   the hub).
@@ -145,6 +150,7 @@ const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
+const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
@@ -190,6 +196,7 @@ var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
 var _rewards: Array[RewardMenuScript] = []
+var _merges: Array[MergeMenuScript] = []
 ## Where each seat's panel and menus sit (`hud_corners_changed`: the equal split's panes move them,
 ## the owner, 2026-11-20; `seat_corners.gd`), and each seat's quarter as last handed to its menus.
 var _corners: SeatCornersScript = SeatCornersScript.new()
@@ -295,6 +302,12 @@ func _ready() -> void:
 		reward.index = player
 		root_control.add_child(reward)
 		_rewards.append(reward)
+	for player in PLAYER_COUNT:
+		var merge := MergeMenuScript.new()
+		merge.name = "Merge%d" % (player + 1)
+		merge.index = player
+		root_control.add_child(merge)
+		_merges.append(merge)
 	if events == null:
 		events = EventBus.of(self)
 	if ui_focus == null:
@@ -334,6 +347,8 @@ func _ready() -> void:
 		inventory.bind(events, ui_focus, spells, input)
 	for reward in _rewards:
 		reward.bind(events, ui_focus)
+	for merge in _merges:
+		merge.bind(events, ui_focus)
 	_pause_menu.builder_options_changed.connect(_on_builder_options_changed)
 	_pause_menu.reload_style_changed.connect(_on_reload_style_changed)
 	# The frame rate readout: over everything, at the bottom middle.
@@ -454,6 +469,8 @@ func _process(delta: float) -> void:
 	step_corners()
 	for reward in _rewards:
 		reward.step()
+	for merge in _merges:
+		merge.step()
 
 
 ## Every seat's corner panel on its spot (slid there by whole pixels when it changed), and its
@@ -470,6 +487,7 @@ func step_corners() -> void:
 			_radials[player].move_quarter(at)
 			_inventories[player].move_quarter(at)
 			_rewards[player].move_room(reward_room(player))
+			_merges[player].move_room(reward_room(player))
 		_refresh_in(player, view)
 
 
@@ -578,6 +596,10 @@ func poll() -> void:
 					# The seat's own reward item where its body stands: A opens its pick (the owner,
 					# 2026-11-19: rewards never pop up by themselves).
 					_open_reward(player, _item_hints.reward_of(player))
+				elif take_now and _item_hints.merger_of(player) and not _panels[player].is_downed():
+					# At a Spellmerger's stone with a pair to merge (run loop RL6b): A opens the seat's
+					# own merge menu, which pauses nothing.
+					_open_merge(player)
 				elif start_now and _altar_seats & (1 << player) != 0:
 					events.online_open_requested.emit(player)
 				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():
@@ -648,7 +670,7 @@ func _may_open_menu(player: int, had_menu: bool) -> bool:
 
 ## Whether `player` has a menu open: their builder, their inventory, or the pause menu they work.
 func _has_menu(player: int) -> bool:
-	return _radials[player].is_open() or _inventories[player].is_open() or _rewards[player].is_open() or _pause_menu.owner_player == player
+	return _radials[player].is_open() or _inventories[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
 
 
 
@@ -660,6 +682,18 @@ func _open_reward(player: int, offer: int = -1) -> void:
 	var reward: RewardMenuScript = _rewards[player]
 	reward.room = reward_room(player)
 	reward.open_menu(offer)
+
+
+## Open seat `player`'s merge menu (run loop RL6b), in the room its reward menu would lie in.
+func _open_merge(player: int) -> void:
+	var merge: MergeMenuScript = _merges[player]
+	merge.room = reward_room(player)
+	merge.open_menu()
+
+
+## The merge menu of seat `player` (for tests and screenshots).
+func get_merge(player: int) -> MergeMenuScript:
+	return _merges[player]
 
 
 ## The room seat `player`'s reward menu lays its cards out in (view pixels).
@@ -722,6 +756,8 @@ func _on_pause_pressed(player: int) -> void:
 		_inventories[player].close_inventory()
 	elif _rewards[player].is_open():
 		_rewards[player].close_menu()
+	elif _merges[player].is_open():
+		_merges[player].close_menu()
 	elif _pause_menu.is_open():
 		if _pause_menu.owner_player == player:
 			_pause_menu.close_menu()
@@ -826,6 +862,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_rewards[player].close_menu()
+		_merges[player].close_menu()
 
 
 ## The red vignette (for tests).
@@ -865,6 +902,9 @@ func _covered(player: int, view: Vector2) -> bool:
 	var at := Rect2(panel.position, panel.size)
 	var reward: RewardMenuScript = _rewards[player]
 	if reward.visible and Rect2(reward.position, Vector2(reward.size.x, reward.full_height())).intersects(at):
+		return true
+	var merge: MergeMenuScript = _merges[player]
+	if merge.visible and Rect2(merge.position, merge.size).intersects(at):
 		return true
 	if not _radials[player].visible and not _inventories[player].visible:
 		return false
@@ -1011,6 +1051,7 @@ func _reset_all() -> void:
 	for player in PLAYER_COUNT:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
+		_merges[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)
 

@@ -3,13 +3,13 @@ extends Resource
 ## What a guide says (hub awakening HA-N, docs/milestones/hub-awakening.md, "The Runekeeper"): the
 ## lines of a prop with the role `guide` (`PropBase.ROLE_GUIDE`), named by its `lines` field, a file of
 ## their own under `content/story/` (`content/story/runekeeper.tres`). Words only: nothing in the game
-## reads them. The HUD's speech box shows them (hud/panels/speech_box.gd), one seat at a time, each
-## seat's own box, so talking stops nothing and nobody waits.
+## reads them. The HUD's speech box shows them (hud/panels/speech_box.gd), one box for the party that
+## moves on by itself or by any seat's A, so talking stops nothing and nobody waits.
 ##
 ## - `stirs`: one line a pulse before the last (the Runekeeper's first and second hits), shown for a
-##   moment to each seat in its reach as the pulse goes out.
-## - `intro`: what it says once it is awake, line by line, to each seat in its reach, and to a seat
-##   that comes near later, once a landing (A beside it says it again).
+##   moment as the pulse goes out, with any seat in its reach.
+## - `intro`: what it says once it is awake, line by line, once a landing to the party, as soon as any
+##   seat is in its reach (A beside it says it again).
 ##
 ## Every line is speech: one line of at most `StoryValidator.MAX_SPEECH_CHARS` characters
 ## (`StoryValidator.check_guide`, run with the rest of the story by `Registry.validate_story`). It has

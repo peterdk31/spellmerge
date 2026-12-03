@@ -1,32 +1,33 @@
 extends Control
 ## The speech box (hub awakening HA-N, docs/milestones/hub-awakening.md, "The Runekeeper": "How it
 ## talks"; node Root/SpeechBox, made by `panels.gd`): what a guide (a prop of the role `guide`, the
-## Runekeeper) says to each seat on its own. One box a seat, over the guide as the camera shows it now,
-## edged in the seat's colour; the boxes of several seats stack over it, each at its own line, and in a
-## split view each seat's box is in its own pane (a seat of another machine's, in the pane that shows
-## the guide). Nothing pauses, nothing waits, and no seat's box is touched by another seat.
+## Runekeeper) says to the party. **One box for the whole party** (the owner, 2026-12-03: "P1's box is
+## always enough"), over the guide as the camera shows it now, edged in gold; in a split view it is in
+## the pane of the first seat near the guide (or the pane that shows it). Nothing pauses and nobody
+## waits: its lines move on by themselves, and **any seat's A** moves it on sooner (as the boss
+## intro's, the owner's decision of 2026-11-16).
 ##
 ## What it hears (all view only, from flow's `HubRules`): where the guide stands and its lines
 ## (`guide_placed`), the seats whose wizards stand in its reach (`guide_near_changed`), its pulses
 ## (`awakening_pulsed`) and the level it is at when no pulse was told (`awakening_level`: 0 as the hub
 ## starts, a restore). From those:
 ##
-## - **The stir lines:** as pulse 1 and pulse 2 go out (`GuideLines.stirs`), each seat in its reach is
-##   shown that pulse's line, gone after STIR_SECONDS or as the seat walks off. Nothing is said before
-##   the first pulse.
-## - **The intro:** WAKE_SECONDS after pulse 3 (as the guide settles awake), each seat in its reach is
-##   told the intro (`GuideLines.intro`), and each seat that comes near later, once a landing (no save
-##   flag: `awakening_level(0)` starts a new landing). Each line moves on by itself after LINE_SECONDS.
-## - **A** (`press`, the panels' `accept`, which hand it here last: `wants_accept`): the seat's next
-##   line (the last, or a stir line, shuts the box); beside the awake guide with its box shut, the
-##   intro again.
-## - **Walking off** (out of reach) shuts the seat's box, skipping the rest; the intro counts as heard.
+## - **The stir lines:** as pulse 1 and pulse 2 go out (`GuideLines.stirs`), with any seat in its
+##   reach, the box shows that pulse's line, gone after STIR_SECONDS. Nothing is said before the first
+##   pulse.
+## - **The intro:** WAKE_SECONDS after pulse 3 (as the guide settles awake), or later as soon as any
+##   seat comes near, the box tells the intro (`GuideLines.intro`), once a landing for the party (no
+##   save flag: `awakening_level(0)` starts a new landing). Each line moves on after LINE_SECONDS.
+## - **A** (`press`, the panels' `accept`, which hand it here last: `wants_accept`): any seat's A while
+##   the box is open shows the next line (the last, or a stir line, shuts it); a seat's A beside the
+##   awake guide with the box shut tells the intro again.
+## - **Walking off:** once every seat is out of reach the box shuts, the rest skipped.
 ##
-## Each line shown, and each box shut, is told (`speech_changed`), so the guide's look talks while any
+## Each line shown, and the box shut, is told (`speech_changed`), so the guide's look talks while the
 ## box is open on it and mumbles a line (`PropStateLook.talk`, `talk_cue`). It holds no state of the
 ## game and reads no input but the presses the panels hand it: nothing in the game's hash changes by
 ## it. Off (`enabled` false) while the game is automated (`CommandLine.automated()`: tests turn it on).
-## Its clock is the HUD's (`step`'s real time). Smooth (docs/STYLE.md): a box opens and shuts over
+## Its clock is the HUD's (`step`'s real time). Smooth (docs/STYLE.md): the box opens and shuts over
 ## STAGES frames by whole pixels, a new line's box steps to its new size the same way, and its words
 ## are written out a letter at a time.
 
@@ -42,15 +43,15 @@ const STIR_SECONDS: float = 3.0
 const LINE_SECONDS: float = 4.0
 ## How long after pulse 3 the intro starts (the guide's third pulse settles awake: its cooldown).
 const WAKE_SECONDS: float = 1.5
-## The button that moves a seat's box on (the menus' A).
+## The button that moves the box on (the menus' A).
 const ACTION: StringName = &"accept"
-## A box opening, shutting or changing size: its stages, one a STAGE_SECONDS (Smooth: at least 3).
+## The box opening, shutting or changing size: its stages, one a STAGE_SECONDS (Smooth: at least 3).
 const STAGES: int = 3
 const STAGE_SECONDS: float = 0.05
 ## How fast its words are written out, letters a second.
 const LETTERS_PER_SECOND: float = 50.0
-## Its words' size and the widest a line runs before it wraps, its padding and the gap between two
-## stacked boxes, and how far over the guide's head the lowest box's lower edge sits (layout pixels).
+## Its words' size and the widest a line runs before it wraps, its padding and gaps, and how far over
+## the guide's head its lower edge sits (layout pixels).
 const FONT_SIZE: int = 8
 const WRAP: float = 120.0
 const PAD: float = 4.0
@@ -59,12 +60,12 @@ const LIFT: float = 18.0
 const BACK: Color = Color(0.06, 0.06, 0.1, 0.85)
 const TEXT: Color = Color(0.95, 0.96, 0.98)
 
-## What a seat's box says: nothing, a stir line, the intro.
+## What the box says: nothing, a stir line, the intro.
 enum Says { NOTHING, STIR, INTRO }
 
 ## Off while the game is automated (the panels set it); a test turns it on.
 var enabled: bool = false
-var _input: InputManagerScript = null
+var events: EventsScript = null
 ## The guide told (its actor id; NONE: none), where its box sits (world pixels) and its lines.
 var _guide: int = ActorsScript.NONE
 var _at: Vector2 = Vector2.ZERO
@@ -75,35 +76,27 @@ var _near: int = 0
 ## after the pulse (`_wake_left`, s) is over.
 var _awake: bool = false
 var _wake_left: float = 0.0
-## By seat: what its box says, which line (of the stirs or the intro; -1: shut), how long the line
-## has left, whether it heard the intro this landing, and its box.
-var _says: Array[Says] = [Says.NOTHING, Says.NOTHING, Says.NOTHING, Says.NOTHING]
-var _line: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
-var _left: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-var _heard: Array[bool] = [false, false, false, false]
-var _boxes: Array[Bubble] = []
-## By view (-1: one shared view), how high the boxes placed this frame stand (scratch, kept).
-var _stacked: Dictionary[int, float] = {}
-var events: EventsScript = null
+## What the box says, which line (of the stirs or the intro; -1: shut), how long the line has left,
+## and whether the party heard the intro this landing.
+var _says: Says = Says.NOTHING
+var _line: int = -1
+var _left: float = 0.0
+var _heard: bool = false
+var _box: Bubble = null
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for player in PLAYER_COUNT:
-		var box := Bubble.new()
-		box.name = "Box%d" % (player + 1)
-		box.player = player
-		add_child(box)
-		_boxes.append(box)
+	_box = Bubble.new()
+	_box.name = "Box"
+	add_child(_box)
 
 
-## Hear the guide's messages on `events` and show A's glyph from `input` (null: the autoload).
+## Hear the guide's messages on `bus` and show A's glyph from `input` (null: the autoload).
 func bind(bus: EventsScript, input: InputManagerScript = null) -> void:
 	events = bus
-	_input = input
-	for box in _boxes:
-		box.bind(input)
+	_box.bind(input)
 	if events == null:
 		return
 	if not ViewLater.hears(events.guide_placed, _on_guide_placed):
@@ -113,56 +106,56 @@ func bind(bus: EventsScript, input: InputManagerScript = null) -> void:
 		ViewLater.hear(events.awakening_level, _on_awakening_level)
 
 
-## True while seat `player`'s A is the box's: its box is open, or it stands beside the awake guide.
-## The panels ask it last, after every other use of A (the lit circle, an item, an offer, the altar,
-## the Armory's stands).
+## True while seat `player`'s A is the box's: the box is open (any seat's), or the seat stands beside
+## the awake guide. The panels ask it last, after every other use of A (the lit circle, an item, an
+## offer, the altar, the Armory's stands).
 func wants_accept(player: int) -> bool:
 	if not enabled or player < 0 or player >= PLAYER_COUNT:
 		return false
-	return _line[player] >= 0 or (_intro_ready() and _near & (1 << player) != 0)
+	return _line >= 0 or (_intro_ready() and _near & (1 << player) != 0)
 
 
-## Seat `player` pressed A, its box's (`wants_accept`): its next line, or the intro again.
+## Seat `player` pressed A, the box's (`wants_accept`): the next line, or the intro again.
 func press(player: int) -> void:
 	if not wants_accept(player):
 		return
-	if _line[player] < 0:
-		_open(player, Says.INTRO, 0)
-	elif _says[player] == Says.INTRO and _line[player] + 1 < _lines.intro.size():
-		_open(player, Says.INTRO, _line[player] + 1)
+	if _line < 0:
+		_open(Says.INTRO, 0)
+	elif _says == Says.INTRO and _line + 1 < _lines.intro.size():
+		_open(Says.INTRO, _line + 1)
 	else:
-		_shut(player)
+		_shut()
 
 
-## The line seat `player`'s box shows ("" while it is shut).
-func line_of(player: int) -> String:
-	if player < 0 or player >= PLAYER_COUNT or _line[player] < 0 or _lines == null:
+## The line the box shows ("" while it is shut).
+func line() -> String:
+	if _line < 0 or _lines == null:
 		return ""
-	var lines: Array[String] = _lines.stirs if _says[player] == Says.STIR else _lines.intro
-	return lines[_line[player]] if _line[player] < lines.size() else ""
+	var lines: Array[String] = _lines.stirs if _says == Says.STIR else _lines.intro
+	return lines[_line] if _line < lines.size() else ""
 
 
-## Seat `player`'s box (for tests and screenshots).
-func box_of(player: int) -> Control:
-	return _boxes[player]
+## The box (for tests and screenshots).
+func box() -> Control:
+	return _box
 
 
-## A frame of `delta` seconds (real time, the HUD's clock): each line's time, the intro's start, and
-## each box over the guide. `menus` holds, by seat, whether a menu covers its box (it hides, its line
-## going on); `to_screen` turns world pixels into this layer's (the camera now); while the screen is
-## split (`views`) a box is put where its seat's own view shows the guide (`layer`: the screen's pixels
-## into this layer's), hidden when that view's cell does not hold it.
+## A frame of `delta` seconds (real time, the HUD's clock): the line's time, the intro's start, and the
+## box over the guide. `menus` holds, by seat, whether a menu covers the view (the box hides while every
+## seat's is covered: out of a room, the pause menu); `to_screen` turns world pixels into this layer's
+## (the camera now); while the screen is split (`views`) the box is put where the first near seat's view
+## shows the guide (`layer`: the screen's pixels into this layer's), hidden when that cell does not
+## hold it.
 func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
 	if _awake and _wake_left > 0.0:
 		_wake_left = maxf(_wake_left - delta, 0.0)
-	for player in PLAYER_COUNT:
-		if _line[player] >= 0:
-			_left[player] -= delta
-			if _left[player] <= 0.0:
-				_next_by_itself(player)
-		elif _intro_ready() and enabled and not _heard[player] and _near & (1 << player) != 0:
-			# The intro to a seat in reach that has not heard it this landing (after pulse 3, or near later).
-			_open(player, Says.INTRO, 0)
+	if _line >= 0:
+		_left -= delta
+		if _left <= 0.0:
+			_next_by_itself()
+	elif _intro_ready() and enabled and not _heard and _near != 0:
+		# The intro to the party once a landing (after pulse 3, or as the first seat comes near later).
+		_open(Says.INTRO, 0)
 	_place(delta, menus, to_screen, views, layer)
 
 
@@ -172,72 +165,66 @@ func _intro_ready() -> bool:
 
 
 ## A line's time is up: the intro's next line, else the box shuts.
-func _next_by_itself(player: int) -> void:
-	if _says[player] == Says.INTRO and _line[player] + 1 < _lines.intro.size():
-		_open(player, Says.INTRO, _line[player] + 1)
+func _next_by_itself() -> void:
+	if _says == Says.INTRO and _line + 1 < _lines.intro.size():
+		_open(Says.INTRO, _line + 1)
 	else:
-		_shut(player)
+		_shut()
 
 
-## Seat `player`'s box shows line `at` of what it `says`, and the guide is told it talks.
-func _open(player: int, says: Says, at: int) -> void:
-	_says[player] = says
-	_line[player] = at
-	_left[player] = STIR_SECONDS if says == Says.STIR else LINE_SECONDS
+## The box shows line `at` of what it `says`, and the guide is told it talks.
+func _open(says: Says, at: int) -> void:
+	_says = says
+	_line = at
+	_left = STIR_SECONDS if says == Says.STIR else LINE_SECONDS
 	if says == Says.INTRO:
-		_heard[player] = true
-	var line: String = line_of(player)
-	_boxes[player].say(line)
+		_heard = true
+	var said: String = line()
+	_box.say(said)
 	if events != null:
-		events.speech_changed.emit(player, _guide, line)
+		events.speech_changed.emit(_guide, said)
 
 
-## Seat `player`'s box shuts (if open), and the guide is told.
-func _shut(player: int) -> void:
-	if _line[player] < 0:
+## The box shuts (if open), and the guide is told.
+func _shut() -> void:
+	if _line < 0:
 		return
-	_says[player] = Says.NOTHING
-	_line[player] = -1
-	_boxes[player].say("")
+	_says = Says.NOTHING
+	_line = -1
+	_box.say("")
 	if events != null:
-		events.speech_changed.emit(player, _guide, "")
+		events.speech_changed.emit(_guide, "")
 
 
-func _shut_all() -> void:
-	for player in PLAYER_COUNT:
-		_shut(player)
-
-
-## Each box over the guide, stacked by seat among those shown at the same place.
+## The box over the guide.
 func _place(delta: float, menus: Array[bool], to_screen: Transform2D, views: ScreenViews, layer: Transform2D) -> void:
-	var split: bool = views != null and views.is_split()
-	_stacked.clear()
+	_box.step(delta)
+	var covered: bool = true
 	for player in PLAYER_COUNT:
-		var box: Bubble = _boxes[player]
-		box.step(delta)
-		box.visible = box.shows() and not menus[player]
-		if not box.visible:
-			continue
-		var point: Vector2 = to_screen * _at
+		covered = covered and menus[player]
+	_box.visible = _box.shows() and not covered
+	if not _box.visible:
+		return
+	var point: Vector2 = to_screen * _at
+	if views != null and views.is_split():
 		var view: int = -1
-		if split:
-			view = views.view_of_seat(player)
-			if view < 0:
-				view = views.view_showing(_at)
-			var on_screen: Vector2 = views.to_screen[view] * _at if view >= 0 else Vector2.INF
-			box.visible = view >= 0 and views.cell_holds(view, on_screen, 0.0)
-			if not box.visible:
-				continue
-			point = layer * on_screen
-		var below: float = _stacked.get(view, 0.0)
-		box.position = Vector2(roundf(point.x - box.size.x * 0.5), roundf(point.y - LIFT - below - box.size.y))
-		_stacked[view] = below + box.size.y + GAP
+		for player in PLAYER_COUNT:
+			if view < 0 and _near & (1 << player) != 0:
+				view = views.view_of_seat(player)
+		if view < 0:
+			view = views.view_showing(_at)
+		var on_screen: Vector2 = views.to_screen[view] * _at if view >= 0 else Vector2.INF
+		_box.visible = view >= 0 and views.cell_holds(view, on_screen, 0.0)
+		if not _box.visible:
+			return
+		point = layer * on_screen
+	_box.position = Vector2(roundf(point.x - _box.size.x * 0.5), roundf(point.y - LIFT - _box.size.y))
 
 
 func _on_guide_placed(guide: int, at: Vector2, lines: GuideLines) -> void:
 	if guide != _guide or lines != _lines:
 		# Another guide (or none): what was said is forgotten; its level is told next.
-		_shut_all()
+		_shut()
 		_awake = false
 		_wake_left = 0.0
 	_guide = guide
@@ -246,48 +233,42 @@ func _on_guide_placed(guide: int, at: Vector2, lines: GuideLines) -> void:
 
 
 func _on_guide_near_changed(seats: int) -> void:
-	for player in PLAYER_COUNT:
-		if seats & (1 << player) == 0:
-			# Walking off shuts its box, the rest skipped (the intro counts as heard).
-			_shut(player)
 	_near = seats
+	if seats == 0:
+		# Every seat walked off: the box shuts, the rest skipped (the intro counts as heard).
+		_shut()
 
 
 func _on_awakening_pulsed(level: int, _origin: Vector2) -> void:
 	if _lines == null:
 		return
 	if level < 3:
-		var line: String = _lines.stir_of(level)
-		if line == "" or not enabled:
-			return
-		for player in PLAYER_COUNT:
-			if _near & (1 << player) != 0:
-				_open(player, Says.STIR, level - 1)
+		if _lines.stir_of(level) != "" and enabled and _near != 0:
+			_open(Says.STIR, level - 1)
 		return
-	# The third pulse: the stirs end and the intro comes once it settles awake.
-	for player in PLAYER_COUNT:
-		if _says[player] == Says.STIR:
-			_shut(player)
+	# The third pulse: a stir line ends, and the intro comes once it settles awake.
+	if _says == Says.STIR:
+		_shut()
 	_awake = true
 	_wake_left = WAKE_SECONDS
 
 
 func _on_awakening_level(level: int) -> void:
-	_shut_all()
+	_shut()
 	_awake = level >= 3
 	_wake_left = 0.0
 	if level == 0:
-		# A new landing: everyone hears the intro again.
-		for player in PLAYER_COUNT:
-			_heard[player] = false
+		# A new landing: the party hears the intro again.
+		_heard = false
 
 
-## One seat's box: its frame in the seat's colour, its words written out a letter at a time and A's
+## The box: its frame in the guide's gold, its words written out a letter at a time and A's
 ## glyph in its corner; it opens and shuts over STAGES frames, and steps to a new line's size the same
 ## way. Display only.
 class Bubble:
 	extends Control
 
+	## Whose A glyph it shows (the first seat's: any seat's A moves it on).
 	var player: int = 0
 	## The line shown (empty: shutting or shut), the letters of it written so far, and the full size of
 	## its box.
@@ -377,7 +358,7 @@ class Bubble:
 			return
 		var rect := Rect2(Vector2.ZERO, size)
 		draw_rect(rect, BACK)
-		HudArt.frame(self, rect, HudArt.player_ramp(player))
+		HudArt.frame(self, rect, HudArt.SPARK)
 		if not is_open():
 			return
 		var font: Font = get_theme_default_font()

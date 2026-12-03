@@ -105,10 +105,10 @@ extends CanvasLayer
 ##   a possessed foe's while possessing; `PlayerPanel.set_keys`, `hud/widgets/key_count.gd`, Smooth:
 ##   a change of body plays from the count shown to the new body's).
 ## - The speech box (`speech_box.gd`, node Root/SpeechBox, made here; hub awakening HA-N): what the
-##   hub's guide (the Runekeeper) says to each seat in its reach, a box a seat over it, edged in the
-##   seat's colour. A seat's `accept` is its box's last of all: only when nothing above wants A (the lit
-##   stone, an item, a shop's item, a reward, the merge stone, the Armory's stands, the altar, an offer
-##   lying nowhere) and its box is open or it stands beside the awake guide (`SpeechBox.wants_accept`).
+##   hub's guide (the Runekeeper) says, one box for the party over it. Any seat's `accept` moves it on,
+##   last of all: only when nothing above wants that seat's A (the lit stone, an item, a shop's item, a
+##   reward, the merge stone, the Armory's stands, the altar, an offer lying nowhere) and the box is
+##   open or the seat stands beside the awake guide (`SpeechBox.wants_accept`).
 ##   It pauses nothing and is off while the game is automated (`CommandLine.automated()`).
 ## - The item hints (`item_hints.gd`, node Root/ItemHints, made here; items I6): over the item in
 ##   reach of each player's driven body (`item_near_changed`), its name and the A glyph, a staff's

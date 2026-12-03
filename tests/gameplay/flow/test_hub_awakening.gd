@@ -341,7 +341,7 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 	var hear := func(_actor: int, cue: StringName, _at: Vector2, _dir: Vector2, _size: float, _colour: Color, _flags: int) -> void: cues.append(cue)
 	events.cue_shown.connect(hear)
 	var before: int = SimHash.whole(SimHash.areas(tick.state_areas()))
-	events.speech_changed.emit(1, keeper.id, "Mm? ...Again.")
+	events.speech_changed.emit(keeper.id, "Mm? ...Again.")
 	check_equal(body.texture, awake.talk.texture, "a box open on it: it talks")
 	check_equal(body.frame, 0, "from its first talking frame, the awake look's first")
 	check_equal(cues, [awake.talk_cue] as Array[StringName], "and mumbles the line")
@@ -350,16 +350,18 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 		look.call(&"_process", 1.0 / 30.0)
 		frames.append(body.frame)
 	check(frames.max() > frames.min(), "its talking frames play: %s" % [frames])
-	events.speech_changed.emit(2, keeper.id, "Oh. Another one.")
-	events.speech_changed.emit(1, keeper.id, "")
-	check_equal(body.texture, awake.talk.texture, "another seat's box still open: it still talks")
-	events.speech_changed.emit(2, ActorsScript.NONE, "")
+	events.speech_changed.emit(keeper.id, "Oh. Another one.")
+	check_equal(body.texture, awake.talk.texture, "the next line: it talks on")
+	check_equal(cues.size(), 2, "and mumbles it")
+	events.speech_changed.emit(keeper.id + 1, "")
+	check_equal(body.texture, awake.talk.texture, "another speaker's box shut: it still talks")
+	events.speech_changed.emit(keeper.id, "")
 	var settled: int = -1
 	for i in 40:
 		if body.texture == awake.layers[0].texture:
 			settled = i
 			break
-		check_equal(body.texture, awake.talk.texture, "every box shut: its talking frames play on")
+		check_equal(body.texture, awake.talk.texture, "the box shut: its talking frames play on")
 		look.call(&"_process", 1.0 / 30.0)
 	check(settled >= 0, "then its awake frames again")
 	check_equal(body.frame, 0, "from their first, where the talking frames end (Smooth)")

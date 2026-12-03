@@ -1059,8 +1059,8 @@ signal awakening_pulsed(level: int, origin: Vector2)
 ## hub starts, and the level reached when it was not reached by a pulse just told (a restore, a machine
 ## joining). For the view only. Heard by hud (awake at 3, so the intro is there to say); Feel later.
 signal awakening_level(level: int)
-## Sender: hud. Seat `player`'s speech box shows `line`, said by the actor `speaker` (an empty line:
-## its box closed). The HUD's own, each machine's: nothing in the game hears it. Heard by the
-## speaker's look (`PropLook`: its talking frames while any seat's box is open on it, its talk cue as
-## each line shows; `PropStateLook.talk`).
-signal speech_changed(player: int, speaker: int, line: String)
+## Sender: hud. The speech box (one for the party) shows `line`, said by the actor `actor` (an empty
+## line: the box shut). The HUD's own, each machine's: nothing in the game hears it. Heard by the
+## speaker's look (`PropLook`: its talking frames while the box is open on it, its talk cue as each
+## line shows; `PropStateLook.talk`).
+signal speech_changed(actor: int, line: String)

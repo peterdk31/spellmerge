@@ -4,11 +4,9 @@ extends "res://tests/support/screenshot.gd"
 ## dark comes (HA5).
 ##
 ## Shots, each a close look at the landing: `hub_speech_asleep` (nothing said before the first hit);
-## `hub_speech_hit_1` and `hub_speech_hit_2` (each pulse's stir line to the seat in reach);
-## `hub_speech_hit_3` (the third pulse, the stirs gone); `hub_speech_one` (awake, the intro to one
-## seat, the Runekeeper talking); `hub_speech_two` (a second seat comes near and is told the intro
-## too, its own box stacked over the first's, each in its seat's colour; the first seat pressed A, so
-## its box is a line on).
+## `hub_speech_hit_1` and `hub_speech_hit_2` (each pulse's stir line); `hub_speech_hit_3` (the third
+## pulse, the stir gone); `hub_speech_one` (awake, the intro, the Runekeeper talking); `hub_speech_two`
+## (a second seat near: still the one box for the party, a line on since the first seat pressed A).
 
 ## Frames after each hit before its shot (a stir line written out; the third's ring going out), and
 ## after the shot before the next hit (past the cooldowns: 0.7 s, 1.0 s).
@@ -50,7 +48,7 @@ func take() -> void:
 	# Awake: the intro to the seat in reach, its words written out.
 	await settle(150)
 	await snap(AT, "hub_speech_one", HALF, 2)
-	# Seat 0's A: its own next line (the second seat's box starts at the first).
+	# Seat 0's A: the party's box a line on.
 	tap(0, &"accept")
 	input.call("add_virtual_device", 1)
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 1) != null):

@@ -120,6 +120,8 @@ const FOE_CLEAR: float = 40.0
 ## the staff's tip, ahead of the body, and a foe pressed against the caster is hit as it leaves; a
 ## bone husk on top of the mender took a heal in the playtest of 2026-11-20).
 const FOE_CLOSE: float = 32.0
+## Ticks a menu it did not open may hold a fighter's seat before it presses `back` (`_close_menus`).
+const MENU_RETRY: int = 30
 
 var player: int = 0
 var mode: Mode = Mode.FIGHTER
@@ -179,6 +181,8 @@ var _door_rooms: PackedInt32Array = PackedInt32Array()
 var _items: Node = null
 var _rewards: Node = null
 var _registry: Node = null
+## Ticks a menu it did not open has held its seat (`_close_menus`).
+var _menu_ticks: int = 0
 ## The step's delta, for the shop's clock (seconds it waits and walks).
 var _delta: float = 0.0
 ## The wizard its errand is for (a new one starts it again).
@@ -408,6 +412,20 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	_wanted.pressed_bits = 0
 	if mode == Mode.FIGHTER:
 		pick_reward()
+		_close_menus()
+
+
+## A fighter never stands in a menu it did not open for an offer (`pick_reward` handles those): with
+## one holding its seat (the frames service then drops its walk and its casts), it presses `back`
+## every MENU_RETRY ticks, as a person closes a menu that came up under them.
+func _close_menus() -> void:
+	_menu_ticks += 1
+	if not _waiting.is_empty() or _input == null or not bool(_input.call("is_captured", player)):
+		_menu_ticks = 0
+		return
+	if _menu_ticks >= MENU_RETRY:
+		_menu_ticks = 0
+		tap_back()
 
 
 ## Hear the offers waiting from `events` (the `Events` autoload, as `join` does; a test's bus).

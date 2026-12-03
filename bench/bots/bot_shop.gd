@@ -59,6 +59,8 @@ const TRIES: int = 2
 ## How near a drop, an altar's item or spot, or a stone it walks before it acts (pixels: inside the
 ## pickup rule's reach, 24 px, and the altars' and the stone's, with a margin for the step it overshoots).
 const REACH: float = 10.0
+## How far from a Spellmerger's stone's middle it walks to (pixels; with REACH, inside its reach, 20 px).
+const STONE_SIDE: float = 6.0
 
 const CARD_BAG: StringName = &"cards"
 
@@ -486,8 +488,9 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 		return
 	if _stones.has(room):
 		if not _merger_near:
-			if merge_key(wizard, coins) != "" and not _given_up.has(_key_of(Kind.MERGE, room, &"", CardLevels.FIRST)):
-				_start(Kind.MERGE, room, _stones[room])
+			var merge_now: String = merge_key(wizard, coins)
+			if merge_now != "" and merge_now != str(_done_mergers.get(room, "")) and not _given_up.has(_key_of(Kind.MERGE, room, &"", CardLevels.FIRST)):
+				_start(Kind.MERGE, room, stone_side(_stones[room], feet))
 			return
 		at = pick_merge(_pairs, coins, staff_cards_of(inventory), _given_up)
 		if at >= 0:
@@ -503,6 +506,13 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 			_start(Kind.SELL, -1, spot)
 			card = bag[at].id
 			level = bag[at].level
+
+
+## Where to stand by a Spellmerger's stone at `stone` coming from `feet`: STONE_SIDE from its middle on
+## its near side, well inside its reach (a walk to its middle pushes against its ground).
+static func stone_side(stone: Vector2, feet: Vector2) -> Vector2:
+	var away: Vector2 = feet - stone
+	return stone + (away.normalized() if away.length() > 0.5 else Vector2.DOWN) * STONE_SIDE
 
 
 ## The nearest spot of an altar of room `room` to `feet` (`Rewards.altars_view`), INF for none.

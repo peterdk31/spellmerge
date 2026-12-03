@@ -16,7 +16,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
 ## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
 ## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
-const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_light_rows", &"_light_counts", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_light_rows", &"_light_counts", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
 ## and the arrays the sparks are rolled from (SPARK_ARRAYS).
@@ -71,6 +71,7 @@ var _draw_regions: Manager.DrawRegionsScript
 var _no_rows: PackedFloat32Array
 var _batch_counts: PackedInt32Array
 var _body_meshes: PackedInt32Array
+var _body_exact: PackedByteArray
 var _draw_out: PackedInt32Array
 var spark_births: PackedFloat32Array
 var _tail_from: PackedVector2Array
@@ -114,6 +115,7 @@ func link(manager: Manager) -> void:
 
 func update_draw(fraction: float = -1.0) -> void:
 	var _kernel: Object = pm._kernel
+	pm.draws += 1
 	# The simulation's numbers, while the view is the manager's own arrays (a copy has its own).
 	view.publish(pm)
 	# What the steps told of the shots since the last frame, first: the drawing's own state as the
@@ -629,7 +631,10 @@ func _remember_drawn(slot: int) -> void:
 	_drawn_look[slot] = _look[slot]
 	_drawn_batch[slot] = _batch_of(slot)
 	_drawn_color[slot] = Manager.look_color(_ramp[slot], Manager.look_core_zoom(_radius[slot]), _look[slot])
-	_drawn_size[slot] = Manager.look_size(_radius[slot])
+	var batch: int = _drawn_batch[slot]
+	var body: int = _body[slot]
+	var exact: bool = batch >= Manager.BATCH_BODY_FIRST and body > 0 and body <= _body_exact.size() and _body_exact[body - 1] != 0
+	_drawn_size[slot] = Manager.exact_size(_radius[slot]) if exact else Manager.look_size(_radius[slot])
 	_drawn_particles[slot] = particles_of(_look[slot])
 
 

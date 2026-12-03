@@ -35,6 +35,14 @@ func open(rows: PackedFloat32Array, shots: int, now: float) -> void:
 	time = now
 
 
+## Copies shot `n`'s whole row (DRAW_STRIDE floats, as the manager wrote it) into `into` from `at`:
+## for a viewer that draws it again (Feel's holes, playing the collapse of one that ended early).
+func copy_row(n: int, into: PackedFloat32Array, at: int) -> void:
+	var from: int = n * ManagerScript.DRAW_STRIDE
+	for f in ManagerScript.DRAW_STRIDE:
+		into[at + f] = _rows[from + f]
+
+
 ## Handed out no more: it lets the batch's rows go (so writing them next frame copies nothing).
 func close() -> void:
 	# An empty packed array holds no buffer: letting go allocates nothing.

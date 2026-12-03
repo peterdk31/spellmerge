@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"black_hole_collapse"
-parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 1}, {"flash": &"ring_out", "zoom": 2}, {"part": &"motes", "kind": &"spell", "count": 12, "radius": 24.0, "spread": 360.0}])
+parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 1}, {"flash": &"ring_out", "zoom": 2}, {"part": &"motes", "kind": &"spell", "count": 24, "radius": 36.0, "spread": 360.0}])
+sound = &"black_hole_collapse"

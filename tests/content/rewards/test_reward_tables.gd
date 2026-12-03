@@ -50,6 +50,19 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
 
+func test_every_sigil_can_be_found_in_every_chest() -> void:
+	var sigils: Array[Resource] = _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.SIGIL)[0])
+	check(sigils.size() >= 8, "the eight sigils (%d)" % sigils.size())
+	for id: StringName in CHESTS:
+		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
+		var named: Array[StringName] = []
+		for entry: RewardEntry in table.entries:
+			if entry.kind == ItemKinds.SIGIL:
+				named.append(entry.id)
+		for sigil: Resource in sigils:
+			check(named.has(StringName(str(sigil.get(&"id")))), "%s names the sigil %s" % [id, sigil.get(&"id")])
+
+
 func test_a_third_of_every_chest_is_sigils() -> void:
 	for id: StringName in CHESTS:
 		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable

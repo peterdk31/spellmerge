@@ -6,11 +6,14 @@ extends Node2D
 ## (an empty view), it is drawn no more.
 ##
 ## **By its tier** (docs/milestones/run-loop.md, RL1; the view's `tier`, `LootTier`, told by Items):
-## its outline, its ring on the floor, its drop (a hop up to a high arc with a hang and bounces), its
+## its ring on the floor, its drop (a hop up to a high arc with a hang and bounces), its
 ## pillar of light rising by stages and its burst as it lands are `LootLooks`' table. As it lands it
 ## says so (`landed`): Feel plays the tier's sound, flash and shake (`loot_landings.gd`). An item said
-## again in the frame it went (a restore says everything again) lies still, with no drop. Its name
-## label, edge marker and Y map icon are `loot_markers.gd`'s and the map's, from `spots`.
+## again in the frame it went (a restore says everything again) lies still, with no drop. Its edge
+## marker and Y map icon are `loot_markers.gd`'s and the map's, from `spots`; it has no name label: the
+## pickup hint names the item in reach. **Only the item in reach is outlined** (the owner, 2026-12-03: "The colored
+## squares on an item needs to go. Can it be an outline on the highlighted item instead?"), by its sprite's
+## shape in the tier's colour (`LootLooks.draw_silhouette`), stepping in and out over 3 looks.
 ##
 ## A child of Feel, in world space. View only, on real time: never state, nothing in the game reads
 ## it. It allocates only as items come and go.
@@ -47,8 +50,10 @@ const RING_HALF: Vector2 = Vector2(11.0, 4.0)
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
 ## By item number: [where, the view, its tier, its drop's start on `_clock` (-INF: lies still), landed,
-## its label's text (`label_of`)].
+## its outline's progress (`LootLooks.outline_progress`)].
 var _items: Dictionary = {}
+## By seat: the item in reach (-1: none).
+var _near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _clock: float = 0.0
 var _shadow: PackedVector2Array = PackedVector2Array()
 ## The item numbers gone this frame: one said again in the same frame (a restore) lies still.
@@ -68,6 +73,18 @@ func _ready() -> void:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.ground_item_changed, _on_ground_item_changed)
+		ViewLater.hear(events.item_near_changed, _on_item_near_changed)
+
+
+## The item each seat's driven body has in reach (-1: none): the one with the outline.
+func _on_item_near_changed(player: int, item: int, _at: Vector2, _view: Dictionary) -> void:
+	if player >= 0 and player < _near.size():
+		_near[player] = item
+
+
+## Item `item`'s outline look now, 0 .. LootLooks.OUTLINE_STEPS (0: none; for tests).
+func outline_of(item: int) -> int:
+	return LootLooksScript.outline_look(float((_items[item] as Array)[5])) if _items.has(item) else 0
 
 
 ## How many items it draws (for tests).
@@ -90,19 +107,6 @@ func lift_of(item: int) -> float:
 	if not _items.has(item):
 		return 0.0
 	return LootLooksScript.drop_lift(int((_items[item] as Array)[2]), _clock - float((_items[item] as Array)[3]))
-
-
-## Item `item`'s name label as `loot_markers.gd` draws it ("" for none).
-func label_of(item: int) -> String:
-	return String((_items[item] as Array)[5]) if _items.has(item) else ""
-
-
-## The label of an item named `name` of `tier`: its name, and from `LootLooks.LABEL_TIER_NAME_FROM`
-## up the tier's name after it.
-static func label_text(name: String, tier: int) -> String:
-	if tier >= LootLooksScript.LABEL_TIER_NAME_FROM:
-		return "%s (%s)" % [name, LootTier.name_of(tier)]
-	return name
 
 
 ## Whether item `item` has landed (or lies still from the start; for tests).
@@ -133,7 +137,8 @@ func _on_ground_item_changed(item: int, at: Vector2, view: Dictionary) -> void:
 	else:
 		var tier: int = LootLooksScript.tier_of(int(view.get("tier", LootLooksScript.COMMON)))
 		var still: bool = _items.has(item) or _gone_now.has(item)
-		_items[item] = [at, view, tier, -INF if still else _clock, still, label_text(String(view.get("name", "")), tier)]
+		var shown: float = float((_items[item] as Array)[5]) if _items.has(item) else 0.0
+		_items[item] = [at, view, tier, -INF if still else _clock, still, shown]
 	queue_redraw()
 
 
@@ -145,6 +150,7 @@ func _process(delta: float) -> void:
 	_landed_now.clear()
 	for item: int in _items:
 		var row: Array = _items[item]
+		row[5] = LootLooksScript.outline_progress(float(row[5]), _near.has(item), delta * 60.0)
 		if not bool(row[4]) and _clock - float(row[3]) >= LootLooksScript.land_seconds(int(row[2])):
 			row[4] = true
 			_landed_now.append(item)
@@ -172,15 +178,17 @@ func _draw() -> void:
 		LootLooksScript.draw_pillar(self, Vector2.ZERO, tier, _clock, LootLooksScript.pillar_share(tier, _pillar_seconds(row, landed_since)), item)
 		LootLooksScript.draw_ring(self, Vector2.ZERO, RING_HALF, tier, _clock)
 		draw_colored_polygon(_shadow, SHADOW)
+		var look: int = LootLooksScript.outline_look(float(row[5]))
 		var head: Texture2D = view.get("head") as Texture2D
 		var icon: Texture2D = view.get("icon") as Texture2D
 		if head != null:
 			var box := Rect2(Vector2(-HEAD_GRIP.x, -HEAD_GRIP.y - lift + 4.0), HEAD_FRAME)
-			LootLooksScript.draw_outline(self, Rect2(box.position + HEAD_FRAME * 0.25, HEAD_FRAME * 0.5), tier, _clock)
-			draw_texture_rect_region(head, box, head_region(head))
+			var region: Rect2 = head_region(head)
+			LootLooksScript.draw_silhouette(self, head, box, region, tier, _clock, look)
+			draw_texture_rect_region(head, box, region)
 		elif icon != null:
 			var box := Rect2(Vector2(-ICON_SIZE.x * 0.5, -ICON_SIZE.y - lift + 4.0), ICON_SIZE)
-			LootLooksScript.draw_outline(self, box, tier, _clock)
+			LootLooksScript.draw_silhouette(self, icon, box, Rect2(), tier, _clock, look)
 			draw_texture_rect(icon, box, false)
 		if float(row[3]) != -INF:
 			LootLooksScript.draw_burst(self, Vector2.ZERO, tier, _clock, landed_since)

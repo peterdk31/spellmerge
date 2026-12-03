@@ -68,8 +68,10 @@ const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.35)
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
 ## By offer number: [where, its player, frames come in, going, forgotten, its tier, frames bursting
-## open (-1: not opening), frames since it came].
+## open (-1: not opening), frames since it came, its outline's progress (`LootLooks.outline_progress`)].
 var _items: Dictionary = {}
+## By seat: the chest in reach (-1: none).
+var _near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _clock: float = 0.0
 ## Scratch: the items gone this frame (reused, no allocation a frame).
 var _gone: Array[int] = []
@@ -83,6 +85,18 @@ func _ready() -> void:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.reward_item_changed, _on_reward_item_changed)
+		ViewLater.hear(events.reward_near_changed, _on_reward_near_changed)
+
+
+## The chest each seat's body has in reach (-1: none): the one outlined (the owner, 2026-12-03).
+func _on_reward_near_changed(player: int, offer: int, _at: Vector2) -> void:
+	if player >= 0 and player < _near.size():
+		_near[player] = offer
+
+
+## Chest `offer`'s outline look now, 0 .. LootLooks.OUTLINE_STEPS (for tests).
+func outline_of(offer: int) -> int:
+	return LootLooksScript.outline_look(float((_items[offer] as Array)[8])) if _items.has(offer) else 0
 
 
 ## How many reward items it draws, going ones too (for tests).
@@ -152,7 +166,7 @@ func _on_reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, 
 			row[5] = at_tier
 			row[6] = -1.0
 		else:
-			_items[offer] = [at, player, 0.0, false, false, at_tier, -1.0, 0.0]
+			_items[offer] = [at, player, 0.0, false, false, at_tier, -1.0, 0.0, 0.0]
 	elif _items.has(offer):
 		var row: Array = _items[offer]
 		if not bool(row[3]):
@@ -176,6 +190,7 @@ func _process(delta: float) -> void:
 	for offer: int in _items:
 		var row: Array = _items[offer]
 		row[7] = float(row[7]) + frames
+		row[8] = LootLooksScript.outline_progress(float(row[8]), _near.has(offer) and not bool(row[3]), frames)
 		if bool(row[4]):
 			row[4] = false
 			if not bool(row[3]):
@@ -241,7 +256,7 @@ func _draw_item(offer: int, row: Array) -> void:
 	var lid := Rect2(box.position, Vector2(box.size.x, LID))
 	if stage >= 0:
 		lid = Rect2(lid.position + Vector2(0.0, LID - OPEN_LID[stage] - OPEN_LIFT[stage]), Vector2(lid.size.x, OPEN_LID[stage]))
-	LootLooksScript.draw_outline(self, Rect2(lid.position, Vector2(box.size.x, body.end.y - lid.position.y)).grow(1.0), tier, _clock)
+	LootLooksScript.draw_outline(self, Rect2(lid.position, Vector2(box.size.x, body.end.y - lid.position.y)).grow(1.0), tier, _clock, LootLooksScript.outline_look(float(row[8])))
 	# The body: outlined, lit along its top, shaded along its bottom, two bands and corners in the trim.
 	draw_rect(body.grow(1.0), OUTLINE)
 	draw_rect(body, PLAYER_RAMPS[first + 1])

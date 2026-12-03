@@ -657,9 +657,9 @@ KEEPER_EYE_Y = 24.6
 # An eye's openness: 0 shut, 1 heavy (asleep), 2 half, 3 most, 4 open; a level's own, and how
 # lit the whites are (asleep they are dim).
 KEEPER_OPEN = (1, 2, 3, 4)
-# The ember's two shades a level breathes between (the rune's lines), and its hot core at a flare.
 # Where a waking burst's sparks leave the crook, and their way a frame (world units).
 KEEPER_SPARKS: list[tuple[Point, Point]] = [((18.6, 5.4), (-1.5, -1.2)), ((23.6, 7.6), (1.4, -1.0)), ((14.4, 10.0), (-1.6, -0.2)), ((24.6, 13.2), (1.3, 0.4))]
+# The ember's two shades a level breathes between (its rune's lines); a flare burns them white.
 KEEPER_EMBER: list[tuple[str, str]] = [
     (PALETTE["Fire"][0], PALETTE["Fire"][1]),
     (PALETTE["Fire"][2], PALETTE["Spark"][1]),
@@ -737,11 +737,11 @@ def _keeper_eye(x: float, openness: int, white: str) -> list[Part]:
     return parts
 
 
-def _keeper_brows(lift: float, frown: float) -> list[Part]:
-    """Its grey brows: bushy, drooping at the outer ends; `lift` raises them, `frown` knits them."""
+def _keeper_brows(lift: float) -> list[Part]:
+    """Its grey brows: bushy, drooping at the outer ends; `lift` raises them."""
     parts: list[Part] = []
     for x, side in zip(KEEPER_EYES, (-1.0, 1.0)):
-        inner = (x - side * 0.9, KEEPER_EYE_Y - 2.4 - lift + frown)
+        inner = (x - side * 0.9, KEEPER_EYE_Y - 2.4 - lift)
         peak = (x + side * 0.6, KEEPER_EYE_Y - 2.7 - lift)
         outer = (x + side * 2.1, KEEPER_EYE_Y - 1.3 - lift * 0.5)
         parts.append(spine([inner, peak, outer], 0.75, 0.4, material="Bone", colour=PALETTE["Bone"][0], seam=True))
@@ -750,11 +750,11 @@ def _keeper_brows(lift: float, frown: float) -> list[Part]:
 
 
 def keeper(level: int, ember: int = 0, openness: int | None = None, lit_runes: int | None = None, flare: int = 0,
-           lift: float = 0.0, frown: float = 0.0, sparks: int = -1) -> list[Part]:
+           lift: float = 0.0, sparks: int = -1) -> list[Part]:
     """The Runekeeper at `level` (0 smoulder to 3 awake). `ember` picks the shade its rune breathes
     at (0 or 1); `openness` and `lit_runes` override the level's eyes and its shaft's lit runes;
-    `flare` 1-2: the newest runes flaring (a pulse), the ember's core white-hot; `lift` and `frown`
-    move its brows; `sparks` 0-3: the sparks a waking burst throws off (frame by frame)."""
+    `flare` 1-2: the newest runes flaring (a pulse), the ember's core white-hot; `lift` raises its
+    brows; `sparks` 0-3: the sparks a waking burst throws off (frame by frame)."""
     eyes = KEEPER_OPEN[level] if openness is None else openness
     lit = KEEPER_LIT_RUNES[level] if lit_runes is None else lit_runes
     wood = dict(material="Wood", surface="grain")
@@ -785,7 +785,7 @@ def keeper(level: int, ember: int = 0, openness: int | None = None, lit_runes: i
     white = (PALETTE["Bone"][0], PALETTE["Bone"][1], PALETTE["Bone"][2], PALETTE["Bone"][2], PALETTE["Bone"][2])[eyes]
     for x in KEEPER_EYES:
         parts += _keeper_eye(x, eyes, white)
-    parts += _keeper_brows(lift, frown)
+    parts += _keeper_brows(lift)
     # The runes down the shaft: carved dark, the lit ones Ice; the newest flare white then Ice light.
     for i, (at, glyph) in enumerate(KEEPER_RUNES):
         colour = PALETTE["Wood"][0]

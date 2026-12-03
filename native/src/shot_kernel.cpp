@@ -266,6 +266,14 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(trail_out, "_trail_out", PACKED_INT32_ARRAY) \
 	X(field_out, "_field_out", PACKED_INT32_ARRAY) \
 	X(field_out_field, "_field_out_field", PACKED_INT32_ARRAY) \
+	X(well_on, "_well_on", PACKED_BYTE_ARRAY) \
+	X(well_pos, "_well_pos", PACKED_VECTOR2_ARRAY) \
+	X(well_core, "_well_core", PACKED_FLOAT32_ARRAY) \
+	X(well_reach, "_well_reach", PACKED_FLOAT32_ARRAY) \
+	X(well_bend, "_well_bend", PACKED_FLOAT32_ARRAY) \
+	X(well_edge, "_well_edge", PACKED_FLOAT32_ARRAY) \
+	X(well_out, "_well_out", PACKED_INT32_ARRAY) \
+	X(well_out_well, "_well_out_well", PACKED_INT32_ARRAY) \
 	X(caster_seq, "_caster_seq", PACKED_INT64_ARRAY) \
 	X(floor_y, "_floor", PACKED_FLOAT32_ARRAY) \
 	X(draw_regions, "_draw_regions", OBJECT) \
@@ -3261,6 +3269,114 @@ int64_t ShotKernel::field_pass(Object *m, const PackedInt32Array &fields, int64_
 	return found;
 }
 
+// The well pass (`_pass_wells`, docs/milestones/black-hole-carrier.md H4): every live flying shot
+// (MOTION_STRAIGHT; not falling, held, stuck or stopped) whose middle came into an open well's core in
+// the step from outside it is written to `_well_out`, with the first such well in row order in
+// `_well_out_well`, in slot order, at most as many as `_well_out` holds; every other one that flies is
+// turned toward each open well whose reach its middle is within, in row order, by the well's bend
+// falling in a straight line from its middle to its edge, times `delta`, never past the way to it
+// (dmath.h). Returns how many it listed, or -1 on bad sizes (GDScript then runs the pass itself).
+// One thread: each shot reads the wells and writes only its own velocity.
+int64_t ShotKernel::well_pass(Object *m, double delta) {
+	const Names &k = *names;
+	Arr<PackedByteArray> alive, state, motion, well_on;
+	Arr<PackedVector2Array> pos, prev, vel, well_pos;
+	Arr<PackedInt32Array> flags, out, out_well;
+	Arr<PackedFloat32Array> freeze, hold, well_core, well_reach, well_bend, well_edge;
+	alive.load(m, k.alive);
+	state.load(m, k.state);
+	motion.load(m, k.motion);
+	freeze.load(m, k.freeze);
+	hold.load(m, k.hold);
+	pos.load(m, k.pos);
+	prev.load(m, k.prev);
+	vel.load(m, k.vel);
+	flags.load(m, k.flags);
+	out.load(m, k.well_out);
+	out_well.load(m, k.well_out_well);
+	well_on.load(m, k.well_on);
+	well_pos.load(m, k.well_pos);
+	well_core.load(m, k.well_core);
+	well_reach.load(m, k.well_reach);
+	well_bend.load(m, k.well_bend);
+	well_edge.load(m, k.well_edge);
+	const int64_t high = m->get(k.high);
+	const int64_t wells = well_on.n;
+	ERR_FAIL_COND_V(high < 0 || high > alive.n || high > state.n || high > motion.n || high > freeze.n || high > hold.n || high > pos.n || high > prev.n || high > vel.n || high > flags.n || out_well.n < out.n || well_pos.n < wells || well_core.n < wells || well_reach.n < wells || well_bend.n < wells || well_edge.n < wells, -1);
+	const int64_t most = out.n;
+	int64_t found = 0;
+	for (int64_t s = 0; s < high; s++) {
+		if (alive[s] == 0 || motion[s] != MOTION_STRAIGHT || (flags[s] & F_FALLING) != 0) {
+			continue;
+		}
+		const int st = state[s];
+		if (st == S_FROZEN || st == S_STUCK || st == S_HELD || freeze[s] > 0.0f || hold[s] > 0.0f) {
+			continue;
+		}
+		const Vector2 to = pos[s];
+		const Vector2 from = prev[s];
+		if (!from.is_finite() || !to.is_finite()) {
+			continue;
+		}
+		int64_t eaten = -1;
+		for (int64_t w = 0; w < wells; w++) {
+			if (well_on[w] == 0) {
+				continue;
+			}
+			const Vector2 centre = well_pos[w];
+			const double within = (double)well_core[w] * (double)well_core[w];
+			// Born or left inside the core: spared until it has left it.
+			if ((double)from.distance_squared_to(centre) <= within) {
+				continue;
+			}
+			if ((double)to.distance_squared_to(centre) > within) {
+				// Not inside now: eaten only if it went through it in this step (a fast shot).
+				if (from == to) {
+					continue;
+				}
+				const Vector2 way = to - from;
+				const double t = clampf((double)(centre - from).dot(way) / (double)way.dot(way), 0.0, 1.0);
+				if ((double)(from + way * (real_t)t).distance_squared_to(centre) > within) {
+					continue;
+				}
+			}
+			eaten = w;
+			break;
+		}
+		if (eaten >= 0) {
+			if (found < most) {
+				out[found] = (int32_t)s;
+				out_well[found] = (int32_t)eaten;
+				found++;
+			}
+			continue;
+		}
+		Vector2 velocity = vel[s];
+		if (velocity == Vector2()) {
+			continue;
+		}
+		for (int64_t w = 0; w < wells; w++) {
+			if (well_on[w] == 0) {
+				continue;
+			}
+			const double reach = (double)well_reach[w];
+			const double far = (double)to.distance_squared_to(well_pos[w]);
+			if (far >= reach * reach) {
+				continue;
+			}
+			const Vector2 want = well_pos[w] - to;
+			if (want == Vector2()) {
+				continue;
+			}
+			const double bend = (double)well_bend[w];
+			const double turn = (bend + ((double)well_edge[w] - bend) * (std::sqrt(far) / reach)) * delta;
+			velocity = dmath::rotated(velocity, clampf(dmath::angle_to(velocity, want), -turn, turn));
+		}
+		vel[s] = velocity;
+	}
+	return found;
+}
+
 // --- The draw regions --------------------------------------------------------------------------
 
 namespace {
@@ -3377,6 +3493,7 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("shot_places", "manager", "from"), &ShotKernel::shot_places);
 	ClassDB::bind_method(D_METHOD("trail_pass", "manager", "top"), &ShotKernel::trail_pass);
 	ClassDB::bind_method(D_METHOD("field_pass", "manager", "fields", "count"), &ShotKernel::field_pass);
+	ClassDB::bind_method(D_METHOD("well_pass", "manager", "delta"), &ShotKernel::well_pass);
 	ClassDB::bind_method(D_METHOD("region_counts", "regions", "rows", "count"), &ShotKernel::region_counts);
 	ClassDB::bind_method(D_METHOD("region_rows", "regions", "rows", "count"), &ShotKernel::region_rows);
 	ClassDB::bind_method(D_METHOD("spark_configure", "config"), &ShotKernel::spark_configure);

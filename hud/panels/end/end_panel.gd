@@ -170,13 +170,18 @@ func _best_words(key: StringName) -> String:
 	return BEST_TEXT % [int((_row.get("best", {}) as Dictionary).get(key, 0)), int((_row.get("best_seat", {}) as Dictionary).get(key, 0)) + 1]
 
 
-## At its room's top middle, kept inside it.
+## At its room's top: in the middle of a room as wide as the view, else against the room's side
+## toward the view's middle line (clear of its corner panel's staff rows), kept inside it.
 func _place() -> void:
+	var view: Vector2 = PictureGrid.layout_of(get_viewport() if is_inside_tree() else null)
 	var space: Rect2 = room
 	if not space.has_area():
-		space = Rect2(Vector2.ZERO, PictureGrid.layout_of(get_viewport() if is_inside_tree() else null))
+		space = Rect2(Vector2.ZERO, view)
 	var whole := Vector2(WIDTH, _full_height)
-	var at: Vector2 = Vector2(space.get_center().x - whole.x * 0.5, space.position.y + TOP_GAP).round()
+	var x: float = space.get_center().x - whole.x * 0.5
+	if space.size.x < view.x - 1.0:
+		x = space.end.x - whole.x - TOP_GAP if space.get_center().x < view.x * 0.5 else space.position.x + TOP_GAP
+	var at: Vector2 = Vector2(x, space.position.y + TOP_GAP).round()
 	position = at.min(space.end - whole).max(space.position)
 
 

@@ -122,3 +122,30 @@ func test_every_chest_has_a_modest_line_of_a_card_a_level_up() -> void:
 				top = maxi(top, entry.level)
 		check(higher > 0.0 and higher <= total * 0.1, "%s: a card of a higher level, modest (%s of %s)" % [id, higher, total])
 		check_equal(top, int(tops[id]), "%s: its highest level" % id)
+
+
+## Run loop RL7b: every relic can be found in every chest and at the staff, sigil and relic altar, at
+## its tier's weight (a ward rare, Splitting Seed and Echoing Bell very rare, rarer than the wards),
+## each altar line with its price; no relic drops from a foe (no other table names one).
+func test_every_relic_lies_in_every_chest_and_on_the_altar() -> void:
+	var relics: Array[Resource] = _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.RELIC)[0])
+	check(relics.size() >= 5, "the five relics (%d)" % relics.size())
+	for id: StringName in CHESTS + ([&"shelf"] as Array[StringName]):
+		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
+		var weights: Dictionary = {}
+		for entry: RewardEntry in table.entries:
+			if entry.kind == ItemKinds.RELIC:
+				weights[entry.id] = entry.weight
+				if id == &"shelf":
+					check(entry.price > 0, "%s prices %s" % [id, entry.id])
+		for found: Resource in relics:
+			var relic := found as RelicBase
+			check(weights.has(relic.id), "%s names the relic %s" % [id, relic.id])
+			if relic.ward != &"" and weights.has(relic.id) and weights.has(&"echoing_bell"):
+				check(float(weights[relic.id]) > float(weights[&"echoing_bell"]), "%s: a ward (rare) weighs more than a very rare relic" % id)
+	var shelf := _registry.call(&"get_resource", RewardsScript.TABLES, &"shelf") as RewardTable
+	var sells: bool = false
+	for altar: ShelfAltar in shelf.altars:
+		if altar.kinds.has(ItemKinds.RELIC):
+			sells = true
+	check(sells, "an altar sells the relic lines")

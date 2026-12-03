@@ -155,6 +155,9 @@ func test_a_clear_rolls_each_players_own_offer_of_three() -> void:
 		check(row[3], "a wizard in the room is there for it")
 		for choice: Dictionary in choices:
 			check(ItemKinds.has(choice["kind"]), "an item kind: every reward is an item")
+			if choice["kind"] == ItemKinds.STAFF:
+				# A rolled staff (RL5b) is named and described by its rolled numbers (test_staff_sources.gd).
+				continue
 			var look: Dictionary = ItemLooks.of(choice["kind"], choice["id"], _world.registry, _world.spells)
 			check(String(choice["name"]).begins_with(String(look["name"])) and String(look["name"]) != "", "the item's own name for the menu")
 			check_equal(choice["icon"], look["icon"], "the item's own icon")

@@ -21,7 +21,8 @@ extends RefCounted
 ## purpose with the card's counter); a roll with none (a shop's shelf) picks evenly. **A first kind**
 ## (`first_kind`: a seat's first chest, its guaranteed sigil): the first choice is rolled among the
 ## lines of that item kind only (same purposes, keys and counters), any line once none of them gives;
-## before a room's type, which the other choices keep.
+## before a room's type, which the other choices keep. **A relic line** weighs by the odds' ward lean
+## (`ChestOdds.weight_of`, run loop RL7b).
 
 ## The chance's purposes: which line, and which card of a line of any card.
 const PURPOSE: StringName = &"reward"
@@ -74,7 +75,7 @@ static func _choose(offer: RewardOffer, table: RewardTable, sim: Sim, seat: int,
 		var entry: RewardEntry = table.entries[at]
 		var weight: float = 0.0
 		if entry != null and entry.weight > 0.0 and (only == &"" or entry.kind == only) and (level == RewardType.ANY or (type.line_fits(entry, level) and _left(offer, entry, cards, type, level, allowed))):
-			weight = entry.weight
+			weight = odds.weight_of(entry) if odds != null else entry.weight
 		weights[at] = weight
 		total += weight
 	if total <= 0.0:

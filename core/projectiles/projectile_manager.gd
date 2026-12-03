@@ -3269,6 +3269,21 @@ func well_position(well: int) -> Vector2:
 	return _well_pos[well] if well_open(well) else Vector2.INF
 
 
+## How many well rows there are (open or not): `well_open` of each of 0 to this.
+func well_rows() -> int:
+	return _well_on.size()
+
+
+## Well `well`'s core and its reach (pixels from its middle; 0 for one not open): what an AI keeps out
+## of and shoots round (gameplay/ai, `AISight.wells_clear`).
+func well_core(well: int) -> float:
+	return _well_core[well] if well_open(well) else 0.0
+
+
+func well_reach(well: int) -> float:
+	return _well_reach[well] if well_open(well) else 0.0
+
+
 ## See `ProjectilePlaces._pass_wells`.
 func _pass_wells(delta: float) -> int:
 	return _job_places._pass_wells(delta)

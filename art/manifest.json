@@ -573,8 +573,8 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
-      "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16)",
-      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: dark turf in soft patches flecked with Leaf (content/grounds/turf), its coast of bays and points with a seam of the elements' light in long bands, a turf lip and pebbles inside it, and seven cracks running in from the coast, their seam and lip thinning with their width (content/edges/magic); clear wherever a body may not stand."
+      "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; the runes by tools/magic_field.py, hub awakening HA4, 2026-12-03)",
+      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small, bare island (hub awakening HA4): one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/hub/hub_ground_floor@2x.png",
@@ -582,8 +582,8 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
-      "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; drawn at 2x detail for ART3, 2026-11-27)",
-      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: dark turf in soft patches flecked with Leaf (content/grounds/turf), its coast of bays and points with a seam of the elements' light in long bands, a turf lip and pebbles inside it, and seven cracks running in from the coast, their seam and lip thinning with their width (content/edges/magic); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; drawn at 2x detail for ART3, 2026-11-27; the runes by tools/magic_field.py, hub awakening HA4, 2026-12-03)",
+      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small, bare island (hub awakening HA4): one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/hub/hub_ground_under@2x.png",
@@ -592,7 +592,25 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; drawn at 2x detail for ART3, 2026-11-27)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots, darker and shallower down a crack as it narrows (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+    },
+    {
+      "path": "art/grounds/hub/hub_ground_field.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "placeholder",
+      "tool": "Claude (tools/magic_field.py, a procedural generator written for hub awakening HA4, 2026-12-03)",
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+    },
+    {
+      "path": "art/grounds/hub/hub_ground_field@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "placeholder",
+      "tool": "Claude (tools/magic_field.py, a procedural generator written for hub awakening HA4, 2026-12-03)",
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
     },
     {
       "path": "art/grounds/hub/hub_ground_glow.png",

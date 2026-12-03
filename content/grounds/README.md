@@ -21,7 +21,8 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 
 | Material | Used by | Look |
 |---|---|---|
-| `turf` | the hub's floor | dark turf, a meadow at night, in soft patches, flecked with Leaf |
+| `black` | the hub's floor (hub awakening HA4) | one flat near-black, a step off the void's dark; the magic field lives on it (`tools/magic_field.py`) |
+| `turf` | none now (the hub's floor until hub awakening HA4) | dark turf, a meadow at night, in soft patches, flecked with Leaf |
 | `earth` | areas (clearings, paths) | trodden earth in Wood's shades, flecked with pebbles |
 | `flagstone` | the crypt's floor | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |
 | `dust` | areas (drifts) | dust and grit lying thick enough to hide the stone, a shade darker than the swept stone, in soft patches, heaped a little paler toward the floor's edge (`toward_edge`) |

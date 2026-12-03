@@ -8,8 +8,8 @@
 [ext_resource type="Resource" path="res://content/props/hub_altar/hub_altar.tres" id="13_altar"]
 [ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand.tres" id="28_armory_stand"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
-[ext_resource type="Script" path="res://core/base/cover_field.gd" id="gc_field"]
-[ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
+[ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper.tres" id="15_keeper"]
+[ext_resource type="Resource" path="res://content/props/fire_pit/fire_pit.tres" id="16_fire_pit"]
 
 [node name="Hub" type="Node2D"]
 
@@ -29,159 +29,86 @@ region_rect = Rect2(0, 0, 3200, 2176)
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="P1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(720, 688)
+position = Vector2(750, 468)
 
 [node name="P2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(768, 688)
+position = Vector2(784, 472)
 
 [node name="P3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(832, 688)
+position = Vector2(816, 472)
 
 [node name="P4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(880, 688)
+position = Vector2(850, 468)
 
 [node name="JoinerSpawns" type="Node2D" parent="."]
 
 [node name="J1" type="Marker2D" parent="JoinerSpawns"]
-position = Vector2(1108, 624)
+position = Vector2(740, 650)
 
 [node name="J2" type="Marker2D" parent="JoinerSpawns"]
-position = Vector2(1148, 624)
+position = Vector2(780, 656)
 
 [node name="J3" type="Marker2D" parent="JoinerSpawns"]
-position = Vector2(1188, 624)
+position = Vector2(820, 656)
 
 [node name="J4" type="Marker2D" parent="JoinerSpawns"]
-position = Vector2(1228, 624)
+position = Vector2(860, 650)
 
 [node name="Props" type="Node2D" parent="."]
 
 [node name="RuneCircle" type="Node2D" parent="Props"]
-position = Vector2(800, 544)
+position = Vector2(800, 560)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("12_circle")
 
+[node name="Runekeeper" type="Node2D" parent="Props"]
+position = Vector2(800, 430)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("15_keeper")
+
+[node name="FirePit" type="Node2D" parent="Props"]
+position = Vector2(640, 690)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("16_fire_pit")
+
 [node name="Altar" type="Node2D" parent="Props"]
-position = Vector2(1168, 544)
+position = Vector2(960, 690)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("13_altar")
 
 [node name="Armory1" type="Node2D" parent="Props"]
-position = Vector2(1072, 736)
+position = Vector2(559, 495)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("28_armory_stand")
 
 [node name="Armory2" type="Node2D" parent="Props"]
-position = Vector2(1152, 736)
+position = Vector2(567, 559)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("28_armory_stand")
 
 [node name="Armory3" type="Node2D" parent="Props"]
-position = Vector2(1232, 736)
+position = Vector2(623, 495)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("28_armory_stand")
 
 [node name="Armory4" type="Node2D" parent="Props"]
-position = Vector2(1312, 736)
+position = Vector2(631, 559)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("28_armory_stand")
 
 [node name="Dummies" type="Node2D" parent="."]
 
 [node name="Dummy1" type="Node2D" parent="Dummies"]
-position = Vector2(416, 496)
+position = Vector2(990, 530)
 script = ExtResource("11_enemy_stand_in")
 enemy = ExtResource("14_dummy")
 
 [node name="Dummy2" type="Node2D" parent="Dummies"]
-position = Vector2(368, 576)
+position = Vector2(1045, 575)
 script = ExtResource("11_enemy_stand_in")
 enemy = ExtResource("14_dummy")
 
 [node name="Dummy3" type="Node2D" parent="Dummies"]
-position = Vector2(464, 576)
+position = Vector2(985, 600)
 script = ExtResource("11_enemy_stand_in")
 enemy = ExtResource("14_dummy")
-
-[node name="Cover" type="Node2D" parent="."]
-
-[node name="Meadow" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 320.0
-offset_top = 448.0
-offset_right = 512.0
-offset_bottom = 624.0
-mouse_filter = 2
-border_color = Color(0.56, 0.68, 0.33, 1)
-border_width = 2.0
-kind = &"hub_grass"
-density = 0.85
-
-[node name="ClearStone" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 720.0
-offset_top = 464.0
-offset_right = 880.0
-offset_bottom = 624.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="ClearSpawnPath" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 704.0
-offset_top = 624.0
-offset_right = 896.0
-offset_bottom = 720.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="ClearAltarPath" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 880.0
-offset_top = 512.0
-offset_right = 1104.0
-offset_bottom = 640.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="ClearAltar" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 1104.0
-offset_top = 480.0
-offset_right = 1232.0
-offset_bottom = 608.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="ClearArmory" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 1024.0
-offset_top = 688.0
-offset_right = 1360.0
-offset_bottom = 784.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="ClearJoiners" type="ReferenceRect" parent="Cover"]
-script = ExtResource("gc_field")
-offset_left = 1088.0
-offset_top = 608.0
-offset_right = 1248.0
-offset_bottom = 648.0
-mouse_filter = 2
-border_color = Color(0.83, 0.82, 0.88, 1)
-border_width = 2.0
-density = 0.0
-
-[node name="CoverPreview" type="Node2D" parent="."]
-script = ExtResource("gc_preview")

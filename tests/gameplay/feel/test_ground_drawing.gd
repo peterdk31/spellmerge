@@ -12,7 +12,9 @@ extends "res://tests/support/suite.gd"
 ## its 1x pixel is. And the baked art as the game shows it (its imported textures, the sprites'
 ## filters) is the drawing as applied (`GroundShape.apply`), so an unmirrored room keeps its baked art
 ## and is never drawn at layout (#972, ground_layout.gd): every pixel the same, but the colour of a
-## clear one in a sprite sampled nearest (never seen).
+## clear one in a sprite sampled nearest (never seen). The hub's floors are the drawing with its magic
+## field's runes painted in where its mask says (tools/magic_field.py; hub awakening HA4), the one
+## pass outside the mirrored drawing: the hub is never drawn mirrored (tests/content/rooms/test_hub_data.gd).
 ##
 ## A baked PNG is read from its file (its import fills the colour of clear pixels, `fix_alpha_border`):
 ## every pixel's alpha must be the same, and the colour of every pixel that is not clear.
@@ -28,6 +30,8 @@ const Island := preload("res://tests/gameplay/feel/fixtures/ground_island.shape.
 ## The fixtures' drawing by tools/ground_shape.py, as hashes (`--fixtures`).
 const FixtureHashes := preload("res://tests/gameplay/feel/fixtures/ground_fixtures.json")
 const RegistryScript := preload("res://core/registry/registry.gd")
+## The hub's magic field's masks (tools/magic_field.py), by the floor each lies beside.
+const FIELD_MASKS: Dictionary = {"floor": "res://art/grounds/hub/hub_ground_field.png", "fine_floor": "res://art/grounds/hub/hub_ground_field@2x.png"}
 
 const ROOMS: StringName = &"rooms"
 ## The baked art's sprites, by what the drawing calls them.
@@ -113,6 +117,8 @@ func test_the_gdscript_drawing_is_the_baked_art() -> void:
 
 ## `art` against the baked art of `room`: each image, and the rims' and drips' lines.
 func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
+	if (room["shape"] as Dictionary).has("field"):
+		art = _with_field(art, room["shape"])
 	var baked: Node = (room["scene"] as PackedScene).instantiate()
 	var ground := baked.get_node("Floor") as Sprite2D
 	for kind: String in SPRITES:
@@ -139,6 +145,34 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 		check(why == "", "%s: the baked %s as shown is the drawn one (%s)" % [room["id"], kind, why])
 	drawn_ground.free()
 	baked.free()
+
+
+## `art` with its magic field's runes painted into its floors as `tools/magic_field.py` paints them
+## into the baked art (hub awakening HA4: a pass outside the drawing, never drawn at layout): every
+## pixel the field's mask (`<room>_ground_field.png`, `@2x`) calls a rune's stroke takes its family's
+## shadow (the families the edge style's seam colours, in order). So the hub's baked floor is held to
+## the drawing everywhere, and its runes to the mask.
+func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
+	var painted: Dictionary = art.duplicate()
+	var edge: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/edges/%s/edge.json" % shape["edge"]))
+	var shadows: Array[Color] = []
+	for family: String in edge["seam"]["colours"]:
+		shadows.append(Palette.shades_of(StringName(family))[0])
+	for kind: String in ["floor", "fine_floor"]:
+		var mask := Image.new()
+		mask.load_png_from_buffer(FileAccess.get_file_as_bytes(FIELD_MASKS[kind]))
+		mask.convert(Image.FORMAT_LA8)
+		var la: PackedByteArray = mask.get_data()
+		var rgba: PackedByteArray = (art[kind] as PackedByteArray).duplicate()
+		check_equal(la.size() * 2, rgba.size(), "the %s's mask is the floor's size" % kind)
+		for p in mini(la.size() / 2, rgba.size() / 4):
+			if la[p * 2 + 1] != 0 and la[p * 2] & 3 == 2:
+				var shadow: Color = shadows[la[p * 2] >> 2 & 7]
+				rgba[p * 4] = shadow.r8
+				rgba[p * 4 + 1] = shadow.g8
+				rgba[p * 4 + 2] = shadow.b8
+		painted[kind] = rgba
+	return painted
 
 
 ## Where two RGBA images part ("" when every alpha is the same, and every colour that is not clear).

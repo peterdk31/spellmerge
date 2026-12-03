@@ -1,0 +1,179 @@
+extends "res://tests/support/suite.gd"
+## The hub's awakening in the real hub (hub awakening HA4, docs/milestones/hub-awakening.md, "The
+## awakening: three hits, three pulses"; "The layout of the small island"): three plain bolts at the
+## Runekeeper on the landing, each after its cooldown, send its three pulses; rings 1 and 2 leave the
+## great rune circle asleep and the fire pit unlit, ring 3's void wakes the circle and ring 4's fire
+## lights the campfire (each prop by its own rule); ring 3 reaches the island's farthest floor; and a
+## landing after a run starts at level 0 again (the Runekeeper asleep, the circle asleep, the pit unlit).
+## Uses the real autoloads; time moves through the simulation's whole tick (`Tick.run`: the bodies,
+## their shots and the rooms' rules), and commands are applied as the frames service applies them at a
+## tick's start (`Events.apply_command`).
+# unit-test-heavy
+
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const KEEPER: PropBase = preload("res://content/props/runekeeper/runekeeper.tres")
+
+const DT: float = 1.0 / 60.0
+## The ticks after a hit before the next counts: the cooldowns (0.7 s and 1.0 s) and a little more
+## for the hit's stop.
+const AFTER_PULSE_1: int = 48
+const AFTER_PULSE_2: int = 66
+## The most ticks the third pulse's rings take to reach the circle and the campfire.
+const RING_3_TICKS: int = 300
+
+var flow: FlowScript
+var input: Node
+var events: EventBus
+var frames: Node
+var combat: Node
+var tick: TickScript
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	input = root.get_node("PlayerInput")
+	events = EventBus.of(root)
+	frames = root.get_node("Frames")
+	combat = root.get_node("Combat")
+	tick = root.get_node("Tick") as TickScript
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+
+
+func after_each() -> void:
+	flow.stop_run()
+	flow.world_parent = null
+	for index in 4:
+		input.leave(index)
+	await commands_applied()
+
+
+func _room() -> RoomBase:
+	return root.get_node("Registry").call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase
+
+
+func _start() -> void:
+	input.add_virtual_device(0)
+	events.emit_signal("hub_requested", 0)
+
+
+func _tick(count: int = 1) -> void:
+	for i in count:
+		tick.run(DT)
+
+
+## The hub's prop of `id` standing now (null for none).
+func _prop(id: StringName) -> Actor:
+	for node: Node in flow.room_props():
+		var prop := node as Actor
+		if prop != null and prop.prop.id == id:
+			return prop
+	return null
+
+
+func _state(body: Actor) -> StringName:
+	return body.state_triggers.state_id() if body != null else &""
+
+
+## A plain bolt lands on the Runekeeper: a hit of no element, as a bolt's (`Combat.hit` with no
+## caster, the shot's kind), heard at once.
+func _bolt(keeper: Actor) -> void:
+	combat.call("hit", ActorsScript.NONE, keeper, 1.0)
+
+
+func test_three_bolts_wake_the_circle_and_light_the_campfire() -> void:
+	_start()
+	check_equal(flow.mode, FlowScript.MODE_HUB, "the hub")
+	var keeper: Actor = _prop(&"runekeeper")
+	var circle: Actor = _prop(&"rune_circle")
+	var pit: Actor = _prop(&"fire_pit")
+	check(keeper != null and circle != null and pit != null, "the Runekeeper, the circle and the fire pit stand in the hub")
+	if keeper == null or circle == null or pit == null:
+		return
+	check_equal([_state(keeper), _state(circle), _state(pit)], [&"smoulder", HubRules.ASLEEP, &"unlit"], "all asleep at the landing")
+	_bolt(keeper)
+	_tick()
+	check_equal(_state(keeper), &"pulse_1", "the first bolt sends the first pulse")
+	_tick(AFTER_PULSE_1)
+	check_equal(_state(keeper), &"stirred", "stirred after its cooldown")
+	check_equal([_state(circle), _state(pit)], [HubRules.ASLEEP, &"unlit"], "ring 1 leaves the circle and the campfire alone")
+	_bolt(keeper)
+	_tick()
+	check_equal(_state(keeper), &"pulse_2", "the second bolt sends the second pulse")
+	_tick(AFTER_PULSE_2)
+	check_equal(_state(keeper), &"roused", "roused after its cooldown")
+	check_equal([_state(circle), _state(pit)], [HubRules.ASLEEP, &"unlit"], "ring 2 leaves them alone too")
+	_bolt(keeper)
+	_tick()
+	check_equal(_state(keeper), &"pulse_3", "the third bolt sends the third pulse")
+	var woke: int = -1
+	var lit: int = -1
+	for i in RING_3_TICKS:
+		_tick()
+		if woke < 0 and _state(circle) != HubRules.ASLEEP:
+			woke = i
+		if lit < 0 and _state(pit) == &"lit":
+			lit = i
+	check(woke >= 0, "ring 3's void wakes the circle")
+	check_equal(_state(circle), HubRules.UNLIT, "awake, unlit (nobody stands in it)")
+	check(lit >= 0, "ring 4's fire lights the campfire")
+	check(woke >= 0 and lit >= 0 and woke <= lit, "the circle first, the campfire farther out (%d, %d)" % [woke, lit])
+	check_equal(_state(keeper), &"awake", "the Runekeeper awake")
+
+
+## Ring 3's reach (its speed for its life, the staff compiled as the prop casts it) covers the
+## island's farthest floor pixel from the Runekeeper, so the whole island wakes.
+func test_ring_3_reaches_the_islands_farthest_floor() -> void:
+	var held: StaffCards = KEEPER.staffs[2]
+	var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", held.cards, held.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	var spell: CompiledSpell = compiled.nodes[0]
+	var reach: float = spell.speed * spell.lifetime
+	var places: RoomPlaces = _room().places()
+	var keeper: Vector2 = Vector2.INF
+	for i in places.of_kind(PropBase):
+		if (places.placed[i] as PropBase).id == &"runekeeper":
+			keeper = places.placed_at[i]
+	check(keeper.is_finite(), "the Runekeeper stands in the hub")
+	var floor_sprite := (own(_room().scene.instantiate()) as Node).get_node("Floor") as Sprite2D
+	var image: Image = floor_sprite.texture.get_image()
+	var farthest: float = 0.0
+	for y in range(0, image.get_height(), 4):
+		for x in range(0, image.get_width(), 4):
+			if image.get_pixel(x, y).a > 0.5:
+				farthest = maxf(farthest, keeper.distance_to(Vector2(x + 2, y + 2)))
+	check(farthest > 300.0, "the island's floor is found (%.0f)" % farthest)
+	check(reach > farthest + 8.0, "ring 3's reach %.0f covers the farthest floor %.0f" % [reach, farthest])
+
+
+## A landing after a run is a new awakening: the Runekeeper asleep, the circle asleep and the fire pit
+## unlit again (each prop's first state as the hub stands them).
+func test_a_landing_after_a_run_starts_at_level_0_again() -> void:
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_2)
+	_bolt(keeper)
+	_tick(RING_3_TICKS)
+	check_equal(_state(keeper), &"awake", "awake before the run")
+	# The run and the way home step Flow alone, as tests/gameplay/flow/test_flow_hub.gd does.
+	var centre: Vector2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).get_center()
+	Actor.set_local_place_of(flow.get_wizard(0), centre)
+	flow.step(DT)
+	events.call("apply_command", &"run_requested", [0])
+	for i in Departure.ticks_to(Departure.To.RUN):
+		flow.step(DT)
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.health.take(wizard.health.max_health)
+	check(flow.is_restarting(), "everyone down ends the run")
+	flow.step(FlowScript.RESTART_DELAY)
+	for i in Departure.TICKS:
+		flow.step(DT)
+	frames.call(&"begin_step", DT)
+	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
+	check_equal([_state(_prop(&"runekeeper")), _state(_prop(&"rune_circle")), _state(_prop(&"fire_pit"))],
+		[&"smoulder", HubRules.ASLEEP, &"unlit"], "a new landing, all asleep again")

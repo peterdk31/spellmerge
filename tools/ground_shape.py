@@ -1400,6 +1400,11 @@ def inputs_hash(shape_path: Path) -> str:
     digest.update(Path(__file__).read_bytes())
     digest.update(Path(ground_materials.__file__).read_bytes())
     digest.update(Path(ground_walls.__file__).read_bytes())
+    if "field" in shape:
+        import magic_field
+
+        digest.update(Path(magic_field.__file__).read_bytes())
+        digest.update(repr(magic_field.runes()).encode())
     digest.update(shape_path.read_bytes())
     digest.update(repr(placements(shape_path)).encode())
     digest.update(repr(clear_points(shape_path)).encode())
@@ -1426,6 +1431,8 @@ def outputs_of(shape_path: Path) -> dict[str, Path]:
         "under": art / f"{stem}_ground_under@2x.png",
         "glow": art / f"{stem}_ground_glow.png",
         "wall": art / f"{stem}_ground_wall@2x.png",
+        "field": art / f"{stem}_ground_field.png",
+        "fine_field": art / f"{stem}_ground_field@2x.png",
     }
 
 
@@ -1539,6 +1546,13 @@ def files_of(drawing: "Drawing", shape_path: Path) -> dict[str, bytes]:
     }
     if fine.wall_art is not None:
         found["wall"] = png(fine.w, fine.h, fine.wall_art)
+    shape = json.loads(shape_path.read_text(encoding="utf-8"))
+    if "field" in shape:
+        # The magic field: its runes painted into the floors and its masks beside them (a pass of its
+        # own, outside the drawing the game mirrors: tools/magic_field.py).
+        import magic_field
+
+        found.update(magic_field.files(drawing, shape))
     for kind, data in found.items():
         if len(data) > MOST_BYTES:
             raise ValueError(f"{outs[kind].name} would be {len(data)} bytes, over the {MOST_BYTES} a file may be (AGENTS.md, hard rule 3)")
@@ -1577,6 +1591,8 @@ def stale(shape_path: Path) -> str | None:
     if match is None or match.group(1) != inputs_hash(shape_path):
         return f"{scene.relative_to(ROOT)} is older than its shape, edge style, ground materials or the generator"
     kinds = ["floor", "fine_floor", "under", "glow"] + (["wall"] if "_ground_wall@2x.png" in scene.read_text(encoding="utf-8") else [])
+    if "field" in json.loads(shape_path.read_text(encoding="utf-8")):
+        kinds += ["field", "fine_field"]
     for kind in kinds:
         if not outputs_of(shape_path)[kind].exists():
             return f"{outputs_of(shape_path)[kind].relative_to(ROOT)} is missing"

@@ -17,7 +17,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 
 - A bot plays through its seat's input frames only. It reads no spell field and changes no simulation state of its own.
 - No game rule is the bots' own: everything they do is a player's way.
-- A bot never uses the d-pad (quick-use items), the map's teleport or a reroll.
+- A bot never uses the d-pad (quick-use items), the map's teleport or a chest's reroll. At a shop it rerolls an altar (its reward reroll, `altar_reroll_requested`) at most once an altar a visit, only when nothing there fits its build (the owner, on #1143).
 - A bot never holds a dev staff or the Wild star; only the normal premade staffs.
 - Play's bag is a test-settable member of Flow, not a run rule: a recording made by a runner that stocked it plays back only with the same bag.
 - **The pinned seed:** the 4-bot smoke test must win `REPLAY_SEED` (tests/smoke/four_bot_runner.gd). A change to the bots' builds that loses it moves the pin to a seed they win and says why.
@@ -37,6 +37,7 @@ Run loop RL9b (the owner's answer O: bots keep up with the players' builds). Out
 
 - **Take** (`pick_drop`): a card lying in its room whose fit for its build (`fits_of`: `LootLean.weigh`'s fit over its own cards, no depth floor) is above `TAKE_FIT`, or any card while its bag has room to spare. Never a race: while another wizard stands nearer the drop it leaves it, and takes it only if it still lies there after `BOT_TAKE_WAIT` (5 s) of its waiting.
 - **Buy** (`pick_buy`): in a shop, the altar item of best fit per coin it can pay for keeping `BOT_RESERVE` (a merge's price), one buy a visit at each altar; a relic is worth `RELIC_FIT`, a staff, a sigil, a potion or a reroll nothing; no card with its card bag full.
+- **Reroll** (`pick_reroll`; the owner, on #1143): in a shop, an altar none of whose wares it would buy (fit above 0, payable keeping its reserve), with a reward reroll to spend (an altar's reroll costs one, no coins), at most once an altar a visit; restocked, the altar is weighed for a buy again.
 - **Merge** (`pick_merge`): at a Spellmerger's stone, every pair it can pay for (`merger_near_changed`), a card on its staffs first.
 - **Sell** (`pick_sale`): at an altar, while its card bag is full, a card of fit 0 with its own copy counted out.
 - **Ties** go to the lowest number or id; no dice. Every action is its seat's command, as the HUD sends it (`item_take_requested`, `shelf_buy_requested`, `card_merge_requested`, `card_sell_requested`), which the frames service puts in its seat's frame. A thing pressed `TRIES` times, or walked to for `GIVE_UP` seconds, is given up.

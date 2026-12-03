@@ -58,6 +58,7 @@ func before_each() -> void:
 	_events.connect("card_sold", _on_sold)
 	_events.connect("shelf_changed", _on_shelf_changed)
 	_events.connect("item_picked_up", _on_picked_up)
+	_events.connect("altar_rerolled", _on_rerolled)
 
 
 func after_each() -> void:
@@ -65,6 +66,7 @@ func after_each() -> void:
 	_events.disconnect("card_sold", _on_sold)
 	_events.disconnect("shelf_changed", _on_shelf_changed)
 	_events.disconnect("item_picked_up", _on_picked_up)
+	_events.disconnect("altar_rerolled", _on_rerolled)
 	if _bot != null:
 		_bot.leave()
 		_bot = null
@@ -89,6 +91,10 @@ func _on_sold(player: int, card: StringName, coins: int) -> void:
 func _on_shelf_changed(item: int, _at: Vector2, _choice: Dictionary, _price: int, lying: bool) -> void:
 	if not lying:
 		_log.append(["bought", _ticks, item])
+
+
+func _on_rerolled(altar: int) -> void:
+	_log.append(["rerolled", _ticks, altar])
 
 
 func _on_picked_up(player: int, kind: StringName, id: StringName, _at: Vector2) -> void:
@@ -237,3 +243,26 @@ func test_a_bot_merges_the_same_card_twice() -> void:
 	_run(func() -> bool: return _count("merged") >= 2)
 	check_equal(_count("merged"), 2, "two merges of the homing at level 1")
 	check_equal(wizard.inventory.count_of(CARDS, &"homing", 2), 2, "two homings at level 2")
+
+
+## The owner, on #1143: with a reward reroll and coins past its reserve, but no ware that fits it (its
+## build wants nothing a shop holds: every card's fit counted against a build that holds them all), a
+## bot rerolls an altar, once an altar a visit.
+func test_a_bot_rerolls_an_altar_where_nothing_fits() -> void:
+	var wizard: Actor = _start(&"shop", &"fight", 60, [] as Array[StringName])
+	if wizard == null:
+		return
+	wizard.inventory.add(ItemStack.of(ItemKinds.REROLL, RerollBase.REWARD, 3))
+	# Nothing it would buy: a fit above 0 is out of reach with its reserve.
+	wizard.inventory.take(&"currency", CoinBase.ID, 60 - ShopScript.BOT_RESERVE)
+	# Too poor to want a shop's visit: it is put inside it (through its door from the start room).
+	var map: BiomeMap = _flow.biome.map
+	wizard.set_place(BiomeMaps.socket_point(root.get_node("Registry"), map, WEST, RoomSocket.Facing.EAST) - RoomSocket.way(RoomSocket.Facing.EAST) * 40.0)
+	_run(func() -> bool: return _count("rerolled") > 0 and _ticks > 600)
+	check(_count("rerolled") > 0, "the bot rerolled an altar")
+	var altars: Dictionary = {}
+	for row: Array in _log:
+		if row[0] == "rerolled":
+			check(not altars.has(row[2]), "altar %d rerolled once this visit" % int(row[2]))
+			altars[row[2]] = true
+	check_equal(_bot.shop.buys, 0, "it bought nothing past its reserve")

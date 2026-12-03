@@ -20,6 +20,10 @@ extends RefCounted
 ##   BOT_RESERVE coins (a merge's price), one buy a visit at each altar. A card's fit is its build's; a
 ##   relic's RELIC_FIT (a ward or a stat: always some use); anything else (a staff, a sigil, a potion,
 ##   a reroll) none: a bot never uses the d-pad or a reroll (tests/bots/README.md).
+## - **Reroll** (`pick_reroll`; the owner's answer on #1143): in a shop, an altar where nothing it could
+##   buy fits its build (no ware of fit above 0 it can pay for keeping its reserve), with a reward reroll
+##   to spend (`altar_reroll_requested`: an altar's reroll costs one, no coins, so its reserve is kept),
+##   at most once an altar a visit; stocked anew, the altar is weighed for a buy again.
 ## - **Merge** (`pick_merge`): at a Spellmerger, every pair it holds that it can pay for, a card on its
 ##   staffs first.
 ## - **Sell** (`pick_sale`): at an altar, a card of fit 0 for its build (its fit counted without that
@@ -33,7 +37,7 @@ extends RefCounted
 ## counts a fight still to come; the room is done once it stood there SETTLE ticks with nothing left
 ## to do. A Spellmerger is wanted again only once what it could merge changed.
 
-enum Kind { NONE, TAKE, BUY, MERGE, SELL }
+enum Kind { NONE, TAKE, BUY, MERGE, SELL, REROLL }
 
 const AltarsScript := preload("res://gameplay/rewards/altars.gd")
 
@@ -63,6 +67,8 @@ const REACH: float = 10.0
 const STONE_SIDE: float = 6.0
 
 const CARD_BAG: StringName = &"cards"
+## The bag a wizard's coins and reward rerolls are in.
+const COIN_BAG: StringName = &"currency"
 
 ## The errand under way: what, the thing's number (a drop's, an altar item's; -1 for none) and where
 ## it walks (Vector2.INF: nowhere, it acts where it stands).
@@ -78,6 +84,7 @@ var takes: int = 0
 var buys: int = 0
 var merges: int = 0
 var sales: int = 0
+var altar_rerolls: int = 0
 
 var _seat: int = 0
 var _events: EventBus = null
@@ -86,8 +93,9 @@ var _waited: Dictionary = {}
 ## How many times each thing was pressed for (a key of `_key_of`), and what it gave up on.
 var _tries: Dictionary = {}
 var _given_up: Dictionary = {}
-## The altars it bought at during this visit to its room.
+## The altars it bought at, and rerolled, during this visit to its room.
 var _bought_altars: PackedInt32Array = PackedInt32Array()
+var _rerolled_altars: PackedInt32Array = PackedInt32Array()
 ## The room it stands in, and the ticks it has stood there.
 var _room: int = -1
 var _in_room: int = 0
@@ -134,6 +142,7 @@ func reset() -> void:
 	_tries.clear()
 	_given_up.clear()
 	_bought_altars.clear()
+	_rerolled_altars.clear()
 	_room = -1
 	_in_room = 0
 	_done_shops.clear()
@@ -187,6 +196,7 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 		_room = room
 		_in_room = 0
 		_bought_altars.clear()
+		_rerolled_altars.clear()
 		_drop_errand()
 	_in_room += 1
 	_since += 1
@@ -409,6 +419,34 @@ static func pick_buy(items: Array[Dictionary], coins: int, reserve: int, fits: D
 	return best
 
 
+## The altar (its number) among `altars` (the shop's, in order) to reroll, or -1: the first, not in
+## `rerolled` (once an altar a visit) nor `bought` (something there fitted), that holds wares (`items`,
+## each `altar`, `price`, `kind`, `id`) none of which it would buy (fit above 0 within `coins` keeping
+## `reserve`, `item_fit` over `fits`; a card only with `card_room`), while it has `rerolls` to spend and
+## the reroll's `cost` in coins leaves its reserve. Pure.
+static func pick_reroll(items: Array[Dictionary], altars: PackedInt32Array, coins: int, reserve: int, fits: Dictionary, rerolls: int, cost: int, rerolled: PackedInt32Array, bought: PackedInt32Array, card_room: bool = true) -> int:
+	if rerolls <= 0 or coins - cost < reserve:
+		return -1
+	for altar: int in altars:
+		if rerolled.has(altar) or bought.has(altar):
+			continue
+		var wares: int = 0
+		var fitting: bool = false
+		for item: Dictionary in items:
+			if int(item["altar"]) != altar:
+				continue
+			wares += 1
+			var price: int = int(item["price"])
+			if not card_room and item["kind"] == ItemKinds.CARD:
+				continue
+			if price > 0 and price <= coins - reserve and item_fit(item["kind"], item["id"], fits) > 0.0:
+				fitting = true
+				break
+		if wares > 0 and not fitting:
+			return altar
+	return -1
+
+
 ## The index among `pairs` (each `id`, `from`: the level merged, `price`) of the pair to merge with
 ## `coins`, or -1: one it can pay for, not in `given_up`; a card on its staffs (`on_staffs`) first, then
 ## the lowest id, then the lowest level. Pure.
@@ -511,6 +549,15 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	if at >= 0:
 		_start(Kind.BUY, int(items[at]["number"]), items[at]["at"])
 		return
+	var altars := PackedInt32Array()
+	for altar: Dictionary in rewards.call(&"altars_view"):
+		if int(altar["room"]) == room and not _given_up.has(_key_of(Kind.REROLL, int(altar["number"]), &"", CardLevels.FIRST)):
+			altars.append(int(altar["number"]))
+	var rerolls: int = inventory.count_of(COIN_BAG, RerollBase.REWARD)
+	var reroll: int = pick_reroll(items, altars, coins, BOT_RESERVE, fits, rerolls, 0, _rerolled_altars, _bought_altars, not full)
+	if reroll >= 0:
+		_start(Kind.REROLL, reroll, _altar_spot(rewards, room, feet, reroll))
+		return
 	if _stones.has(room):
 		if not _merger_near:
 			var merge_now: String = merge_key(wizard, coins)
@@ -540,11 +587,12 @@ static func stone_side(stone: Vector2, feet: Vector2) -> Vector2:
 	return stone + (away.normalized() if away.length() > 0.5 else Vector2.DOWN) * STONE_SIDE
 
 
-## The nearest spot of an altar of room `room` to `feet` (`Rewards.altars_view`), INF for none.
-static func _altar_spot(rewards: Node, room: int, feet: Vector2) -> Vector2:
+## The nearest spot to `feet` of an altar of room `room` (`Rewards.altars_view`; of altar `only`, -1:
+## any), INF for none.
+static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1) -> Vector2:
 	var found: Vector2 = Vector2.INF
 	for altar: Dictionary in rewards.call(&"altars_view"):
-		if int(altar["room"]) != room:
+		if int(altar["room"]) != room or (only >= 0 and int(altar["number"]) != only):
 			continue
 		for spot: Vector2 in altar["spots"]:
 			if found == Vector2.INF or feet.distance_squared_to(spot) < feet.distance_squared_to(found):
@@ -595,6 +643,12 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 				# At the stone: what it may merge is in sight now, chosen at the next decision.
 				_drop_errand()
 				return Vector2.INF
+		Kind.REROLL:
+			if int(_shelf_view.get("altar", -1)) == target:
+				_rerolled_altars.append(target)
+				_send(&"altar_reroll_requested", [_seat, target])
+				altar_rerolls += 1
+				return wizard.global_position
 		Kind.SELL:
 			if _shelf_view.has("altar"):
 				_send(&"card_sell_requested", [_seat, card, level])

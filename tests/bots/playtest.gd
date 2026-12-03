@@ -262,7 +262,7 @@ func _say_builds(when: String) -> void:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
-		_say("builds %s: P%d took %d, bought %d, merged %d, sold %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.merges, bot.shop.sales, int(grown["levels"]), int(grown["relics"]), coins])
+		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, int(grown["levels"]), int(grown["relics"]), coins])
 
 
 ## A report line, with the game time.

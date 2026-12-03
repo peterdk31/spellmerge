@@ -38,7 +38,7 @@ func take() -> void:
 	var places: Array[Vector2] = []
 	for tier in cards.size():
 		var id: StringName = cards[tier]
-		var at: Vector2 = feet + Vector2(-96.0 + 48.0 * tier, 56.0)
+		var at: Vector2 = feet + Vector2(-176.0 + 88.0 * tier, 56.0)
 		places.append(at)
 		events.ground_item_changed.emit(900 + tier, at, _view(spells, registry, id))
 	await settle(90)
@@ -57,7 +57,7 @@ func take() -> void:
 	events.ground_item_changed.emit(910, Vector2.ZERO, {})
 	await settle(10)
 	# P1's chest, very rare: closed, then bursting open.
-	var chest_at: Vector2 = feet + Vector2(0, 44)
+	var chest_at: Vector2 = feet + Vector2(0, 80)
 	events.reward_item_changed.emit(0, 920, chest_at, true, LootTier.VERY_RARE)
 	await settle(40)
 	await snap(chest_at + Vector2(0, -24), "chest_closed", Vector2i(48, 56), 3)

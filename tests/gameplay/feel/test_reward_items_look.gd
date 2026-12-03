@@ -89,6 +89,20 @@ func test_a_forgotten_one_goes_quietly() -> void:
 	check(bursts.is_empty(), "with no burst")
 
 
+func test_one_lost_with_its_world_goes_quietly() -> void:
+	var bursts: Array = []
+	_looks.burst.connect(func(tier: int, at: Vector2) -> void: bursts.append(tier))
+	_bus.reward_item_changed.emit(0, 8, Vector2.ZERO, true, LootTier.FABLED)
+	for frame in 12:
+		_looks._process(1.0 / 60.0)
+	_bus.reward_item_changed.emit(0, 8, Vector2.ZERO, false, EventsScript.GONE_QUIETLY)
+	check_equal(_looks.open_frames_of(8), -1.0, "not opening")
+	for frame in 60:
+		_looks._process(1.0 / 60.0)
+	check_equal(_looks.count(), 0, "gone")
+	check(bursts.is_empty(), "with no burst, sound, flash or shake")
+
+
 func test_a_reroll_changes_its_tier_and_spots_list_it() -> void:
 	_bus.reward_item_changed.emit(1, 4, Vector2(5, 6), true, LootTier.COMMON)
 	_bus.reward_item_changed.emit(1, 4, Vector2(5, 6), true, LootTier.VERY_RARE)

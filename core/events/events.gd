@@ -45,6 +45,9 @@ const FIRST_ROOM: int = 0
 ## `item_picked_up`'s kind for a reward item's offer taken (not an `ItemKinds` kind: the reward item
 ## on the floor, gameplay/rewards).
 const PICKUP_REWARD: StringName = &"reward"
+## `reward_item_changed`'s tier for a reward item gone without being picked (lost with its world, or
+## forgotten by a restore): its look goes quietly, with no burst open.
+const GONE_QUIETLY: int = -1
 ## `shelf_changed`'s and `shelf_near_changed`'s view kind for a shop's reroll sign (not an item kind).
 const SHELF_SIGN: StringName = &"shelf_sign"
 const ALL_ROOMS: int = -1
@@ -823,7 +826,9 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## item at `at` (world pixels) in the room whose clear rolled it (`lying`), or lies there no more
 ## (picked, or the world went: it waits on the player's corner panel then). After a snapshot is
 ## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
-## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it. For the
+## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it; gone with
+## the tier `GONE_QUIETLY`, it was not picked (lost with its world, or forgotten by a restore), so its
+## look goes with no burst. For the
 ## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
 signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer

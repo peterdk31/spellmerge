@@ -123,6 +123,7 @@ static func edge_of(view: Dictionary) -> Color:
 
 ## Show `words` alone for `player` (no button: A does nothing for it), as item NOTE.
 func show_note(player: int, words: String) -> void:
+	_edge = EDGE
 	_player = player
 	_item = NOTE
 	_view = {}

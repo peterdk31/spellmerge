@@ -120,6 +120,7 @@ func test_a_pick_takes_it_off_the_floor_and_its_pickup_is_said() -> void:
 	_tick()
 	check(_rewards.waiting_of(0).is_empty(), "taken")
 	check_equal(_items, [[0, mine, SPOTS[0], false]], "off the floor")
+	check(int(_tiers.back()) >= LootTier.COMMON, "picked, with its tier: its look bursts open")
 	check(_picked.has([one.id, EventsScript.PICKUP_REWARD]), "the reward's pickup said, for its sound")
 	check_equal(_near.back(), [0, -1], "nothing in reach any more")
 
@@ -135,6 +136,7 @@ func test_a_new_world_loses_an_unopened_chest_but_a_waiting_offer_waits() -> voi
 	_items.clear()
 	_world.bus.room_entered.emit(&"next_biome", EventsScript.FIRST_ROOM)
 	check_equal(_items, [[0, mine, SPOTS[0], false]], "gone from the floor with its world")
+	check_equal(int(_tiers.back()), EventsScript.GONE_QUIETLY, "quietly, never picked: its look bursts not open (RL1's review)")
 	check(_rewards.waiting_of(0).is_empty(), "and its offer lost with it")
 	var theirs: Dictionary = _offer_of(1)
 	check(not theirs.is_empty() and not bool(theirs["lying"]), "the absent player's offer still waits")

@@ -167,6 +167,10 @@ func test_a_label_shows_for_loot_in_view() -> void:
 	loot_bus.ground_item_changed.emit(2, nave, {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt", "icon": null, "tier": LootTier.RARE})
 	loot_bus.ground_item_changed.emit(3, nave + Vector2(30, 0), {"kind": ItemKinds.COIN, "id": &"coin", "name": "Coin", "icon": null, "tier": LootTier.COMMON})
 	_step()
+	check_equal(markers.label_count(), 0, "no label while it is still dropping")
+	for frame in 90:
+		ground._process(1.0 / 60.0)
+	_step()
 	check_equal(markers.label_count(), 1, "the rare card in view is labelled; the coin is not")
 	check(not markers.marks(2, false), "and in view it needs no marker")
 

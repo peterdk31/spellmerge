@@ -782,7 +782,7 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 
 ## The loot icons on seat `seat`'s map: each chest of that seat and each item of rare or better
 ## (`LootLooks.on_map`) lying in a room its map reveals (`reveals_loot`), in its tier's colour over the
-## Outline (a chest a small chest, an item a diamond), MAP_LOOT map pixels across.
+## Outline (a chest a small chest, an item a diamond), 4 map pixels across.
 func _draw_loot(canvas: Control, seat: int, origin: Vector2, scale: int) -> void:
 	if loot == null:
 		return

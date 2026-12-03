@@ -1833,8 +1833,11 @@ func _on_screen_flash_changed(enabled: bool) -> void:
 ## Loot of `tier` landed at `at`, or a chest of `tier` burst open there (world pixels): its sound
 ## (`loot_landings.gd`), its flash for the views that show it (very rare and up; the flash setting
 ## holds) and, for the fabled, a small shake where this machine's picture shows it (the screen-shake
-## setting holds).
+## setting holds); nothing for loot in a room the party has not seen (`PartyMapView.reveals_loot`).
 func _on_loot_shown(tier: int, at: Vector2) -> void:
+	if _party_map != null and not _party_map.reveals_loot(at, LootMarkersScript.ALL_SEATS):
+		# A room the party has not seen never gives its loot away (docs/milestones/run-loop.md, RL1).
+		return
 	_loot_landings.land(tier, at, Engine.get_process_frames())
 	if _loot_markers != null:
 		_loot_markers.flash(at, tier, flash_enabled)

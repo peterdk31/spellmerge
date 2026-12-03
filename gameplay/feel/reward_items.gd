@@ -12,8 +12,9 @@ extends Node2D
 ## **Smooth** (docs/STYLE.md): it comes in by STAGES (a sliver, half, whole), STAGE_FRAMES frames
 ## each. Taken (said not lying), it **bursts open**: its lid lifts through OPEN_STAGES looks (light
 ## spilling out between), its tier's burst flies, it says so (`burst`: Feel plays the tier's sound,
-## flash and shake), it holds open BURST_FRAMES, then goes back down its STAGES. A restore's
-## forgetting (-1) lets those not said again go quietly, with no burst. The glint runs through its 3
+## flash and shake), it holds open BURST_FRAMES, then goes back down its STAGES. One gone
+## without being picked (the tier `GONE_QUIETLY`: lost with its world, or dropped by a restore) and a
+## forgetting (offer -1) not said again go quietly, with no burst. The glint runs through its 3
 ## frames and rests. Whole pixels, never a fade. After a restore the Rewards area says gone each it
 ## no longer holds and each lying one again; one said again keeps how far it had come in.
 ##
@@ -67,7 +68,7 @@ const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.35)
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
 ## By offer number: [where, its player, frames come in, going, forgotten, its tier, frames bursting
-## open (-1: not opening), quiet (going with no burst: forgotten), frames since it came].
+## open (-1: not opening), frames since it came].
 var _items: Dictionary = {}
 var _clock: float = 0.0
 ## Scratch: the items gone this frame (reused, no allocation a frame).
@@ -150,15 +151,15 @@ func _on_reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, 
 			row[4] = false
 			row[5] = at_tier
 			row[6] = -1.0
-			row[7] = false
 		else:
-			_items[offer] = [at, player, 0.0, false, false, at_tier, -1.0, false, 0.0]
+			_items[offer] = [at, player, 0.0, false, false, at_tier, -1.0, 0.0]
 	elif _items.has(offer):
 		var row: Array = _items[offer]
 		if not bool(row[3]):
 			row[3] = true
-			# Opened only once whole (one taken while still coming in just goes back down).
-			row[6] = 0.0 if float(row[2]) >= _whole_frames() else -1.0
+			# Opened only when picked (`GONE_QUIETLY`: lost with its world or forgotten, it just goes)
+			# and once whole (one taken while still coming in just goes back down).
+			row[6] = 0.0 if tier != EventsScript.GONE_QUIETLY and float(row[2]) >= _whole_frames() else -1.0
 	queue_redraw()
 
 
@@ -174,12 +175,13 @@ func _process(delta: float) -> void:
 	_gone.clear()
 	for offer: int in _items:
 		var row: Array = _items[offer]
-		row[8] = float(row[8]) + frames
+		row[7] = float(row[7]) + frames
 		if bool(row[4]):
-			row[3] = true
 			row[4] = false
-			row[7] = true
-			row[6] = -1.0
+			if not bool(row[3]):
+				# Forgotten and not said again: it goes quietly (one already bursting open finishes).
+				row[3] = true
+				row[6] = -1.0
 		if bool(row[3]):
 			var opening: float = float(row[6])
 			if opening >= 0.0 and opening < _open_frames() + BURST_FRAMES:
@@ -219,7 +221,7 @@ func _draw_item(offer: int, row: Array) -> void:
 	var bob: float = roundf(sin((_clock * BOB_RATE + float(offer) * 0.37) * PI) * BOB) if opening < 0.0 else 0.0
 	# Its pillar (standing while it lies, rising by stages as it comes in) and its ring on the floor.
 	if not bool(row[3]):
-		var seconds: float = float(row[8]) / 60.0
+		var seconds: float = float(row[7]) / 60.0
 		LootLooksScript.draw_pillar(self, at, tier, _clock, LootLooksScript.pillar_share(LootLooksScript.FABLED, seconds), offer, LootLooksScript.CHEST_PILLAR_CELLS)
 	if share >= 1.0:
 		LootLooksScript.draw_ring(self, at + Vector2(0.0, 1.0), RING_HALF, tier, _clock)
@@ -245,7 +247,8 @@ func _draw_item(offer: int, row: Array) -> void:
 	draw_rect(body, PLAYER_RAMPS[first + 1])
 	draw_rect(Rect2(body.position, Vector2(body.size.x, 1.0)), PLAYER_RAMPS[first + 2])
 	draw_rect(Rect2(body.position + Vector2(0.0, body.size.y - 2.0), Vector2(body.size.x, 2.0)), PLAYER_RAMPS[first])
-	for band_x: float in [5.0, body.size.x - 7.0]:
+	for band in 2:
+		var band_x: float = 5.0 if band == 0 else body.size.x - 7.0
 		draw_rect(Rect2(body.position + Vector2(band_x, 0.0), Vector2(2.0, body.size.y)), trim[1])
 		draw_rect(Rect2(body.position + Vector2(band_x, 0.0), Vector2(1.0, body.size.y)), trim[2])
 	if stage >= 0:
@@ -260,7 +263,8 @@ func _draw_item(offer: int, row: Array) -> void:
 	draw_rect(lid, PLAYER_RAMPS[first + 1])
 	draw_rect(Rect2(lid.position, Vector2(lid.size.x, 2.0)), PLAYER_RAMPS[first + 2])
 	draw_rect(Rect2(lid.position + Vector2(0.0, lid.size.y - 1.0), Vector2(lid.size.x, 1.0)), trim[1])
-	for band_x: float in [5.0, lid.size.x - 7.0]:
+	for band in 2:
+		var band_x: float = 5.0 if band == 0 else lid.size.x - 7.0
 		draw_rect(Rect2(lid.position + Vector2(band_x, 0.0), Vector2(2.0, lid.size.y)), trim[1])
 	if stage < 0:
 		var clasp := Rect2(Vector2(at.x - 2.0, body.position.y - 2.0), Vector2(4.0, 5.0))

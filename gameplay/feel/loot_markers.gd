@@ -49,6 +49,8 @@ const LABEL_RISE: float = 30.0
 const LABEL_OUTLINE: int = 2
 ## A flash's levels (how much of its light is laid over the view), up and back down.
 const FLASH_LEVELS: PackedFloat32Array = [0.06, 0.12, 0.18, 0.12, 0.06]
+## Every seat, a bit each.
+const ALL_SEATS: int = (1 << ActorsScript.SEATS) - 1
 ## The most things it gathers a frame (more lie unmarked: the floor's cap keeps far fewer).
 const MOST_SPOTS: int = 64
 
@@ -131,7 +133,8 @@ func flashing(view_id: int) -> bool:
 
 ## A drawn frame, `delta` real seconds on: gather the loot lying (`ground`'s items, `chests`), then
 ## label what each of `views` (in layout pixels) shows and mark what it does not, for the seats of
-## this machine (`seats_here`, a bit a seat), their wizards from `actor_table`.
+## this machine (`seats_here`, a bit a seat; none: the one picture shows every seat's, `_seats_of`),
+## their wizards from `actor_table`.
 func step(delta: float, actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, ground: GroundItemsScript, chests: RewardItemsScript) -> void:
 	_clock += maxf(delta, 0.0)
 	_views = views
@@ -139,7 +142,7 @@ func step(delta: float, actor_table: ActorsScript, seats_here: int, views: Scree
 	for key: int in _markers:
 		(_markers[key] as Array)[5] = false
 	_label_count = 0
-	if views != null and seats_here != 0:
+	if views != null and views.count > 0:
 		_per_view.fill(0)
 		# Chests first, so a chest always has its marker where a view has too many.
 		for turn in 2:
@@ -225,14 +228,15 @@ func _place(spot: int, actor_table: ActorsScript, seats_here: int, views: Screen
 	var tier: int = spot_tier[spot]
 	var chest: bool = spot_chest[spot] != 0
 	for view in views.count:
-		var seats: int = views.seats[view] & seats_here
+		var seats: int = _seats_of(views, view, seats_here)
 		if seats == 0 or views.corners(view) < 3:
 			continue
 		if sight != null and not bool(sight.call(&"reveals_loot", world, seats)):
 			continue
 		var drawn: Vector2 = views.to_screen[view] * world
 		if views.cell_holds(view, drawn, 0.0):
-			if not chest and ground != null and _label_count < MOST_SPOTS:
+			# A label once it has landed (never left behind at its resting place mid-drop).
+			if not chest and ground != null and _label_count < MOST_SPOTS and ground.has_landed(spot_number[spot]):
 				_label_at[_label_count] = (views.to_screen[view] * (world - Vector2(0.0, LABEL_RISE))).round()
 				_label_tier[_label_count] = tier
 				_label_text[_label_count] = ground.label_of(spot_number[spot])
@@ -259,6 +263,14 @@ func _place(spot: int, actor_table: ActorsScript, seats_here: int, views: Screen
 		row[3] = tier
 		row[5] = true
 		_per_view[view] += 1
+
+
+## The seats view `view` shows for loot: its seats played here; the one picture with no seat played
+## here (bots, a benchmark, a screenshot: every seat's a virtual device) shows every seat's.
+static func _seats_of(views: ScreenViewsScript, view: int, seats_here: int) -> int:
+	if seats_here == 0:
+		return ALL_SEATS if views.count == 1 else 0
+	return views.seats[view] & seats_here
 
 
 ## Whether view `view` (its seats here `seats`) wants a marker for a thing of `tier` at `world`: a

@@ -448,7 +448,7 @@ func rebuild_derived() -> void:
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
 			_said_rewards.erase(number)
-			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, LootTier.COMMON)
+			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY)
 	for offer: RewardOffer in _offers:
 		if offer.lying:
 			_say_reward_item(offer, true)
@@ -996,7 +996,7 @@ func _unlay_rewards() -> void:
 	while at < _offers.size():
 		var offer: RewardOffer = _offers[at]
 		if offer.lying:
-			_say_reward_item(offer, false)
+			_say_reward_item(offer, false, true)
 			changed |= 1 << offer.seat
 			_offers.remove_at(at)
 		else:
@@ -1183,13 +1183,16 @@ func _say_sign(at: int, lying: bool) -> void:
 		events.shelf_changed.emit(number, _sign_at[at], _sign_view() if lying else {}, _sign_shown_price(at), lying)
 
 
-func _say_reward_item(offer: RewardOffer, lying: bool) -> void:
+## Say `offer` lying or gone; gone `quietly` (lost with its world, not picked: its look goes with
+## no burst) is told by the tier `EventsScript.GONE_QUIETLY`.
+func _say_reward_item(offer: RewardOffer, lying: bool, quietly: bool = false) -> void:
 	if lying:
 		_said_rewards[offer.number] = true
 	else:
 		_said_rewards.erase(offer.number)
 	if events != null:
-		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, offer.tier(registry, spells))
+		var tier: int = EventsScript.GONE_QUIETLY if quietly and not lying else offer.tier(registry, spells)
+		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier)
 
 
 func _say_reward_near(seat: int) -> void:

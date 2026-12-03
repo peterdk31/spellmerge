@@ -79,7 +79,7 @@ var spot_number: PackedInt32Array = PackedInt32Array()
 var _markers: Dictionary = {}
 ## By item number, the seats whose driven body has it in reach (`item_near_changed`), a bit a seat.
 var _near_seats: Dictionary = {}
-## The labels' looks by item number: [look 0..STAGES, wanted this frame].
+## The labels' looks by item number and view id (`number << 4 | id`): [look 0..STAGES, wanted this frame].
 var _label_looks: Dictionary = {}
 ## Labels this frame: by label, its place (layout pixels), its tier, its text and its look.
 var _label_count: int = 0
@@ -217,9 +217,13 @@ func label_count() -> int:
 	return _label_count
 
 
-## The look (0..STAGES) of item `item`'s label now (0: none; for tests).
+## The greatest look (0..STAGES) of item `item`'s label in any view now (0: none; for tests).
 func label_look(item: int) -> int:
-	return int((_label_looks[item] as Array)[0]) if _label_looks.has(item) else 0
+	var most: int = 0
+	for key: int in _label_looks:
+		if key >> 4 == item:
+			most = maxi(most, int((_label_looks[key] as Array)[0]))
+	return most
 
 
 func _step_labels(change: bool) -> void:
@@ -320,11 +324,13 @@ func _place(spot: int, actor_table: ActorsScript, seats_here: int, views: Screen
 ## landed), and for the looks it shrinks out by after.
 func _label(number: int, view: int, seats: int, world: Vector2, tier: int, ground: GroundItemsScript, views: ScreenViewsScript) -> void:
 	var near: bool = int(_near_seats.get(number, 0)) & seats != 0 and ground.has_landed(number)
-	var look: int = label_look(number)
+	# A look by item and view: a label shows only in the views of the seat that has it in reach.
+	var key: int = (number << 4) | (views.ids[view] & 15)
+	var look: int = int((_label_looks[key] as Array)[0]) if _label_looks.has(key) else 0
 	if near:
-		if not _label_looks.has(number):
-			_label_looks[number] = [0, true]
-		(_label_looks[number] as Array)[1] = true
+		if not _label_looks.has(key):
+			_label_looks[key] = [0, true]
+		(_label_looks[key] as Array)[1] = true
 	if (look == 0 and not near) or _label_count >= MOST_SPOTS:
 		return
 	_label_at[_label_count] = (views.to_screen[view] * (world - Vector2(0.0, LABEL_RISE))).round()

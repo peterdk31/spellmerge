@@ -35,7 +35,8 @@ mote stands at its 2x pixel halved, kept where that pixel is bare floor and touc
 the 1x mask is the 2x one's thinned (the same places, families and phases).
 
 **A mote's or rune's family is the coast's**: the family of the seam's band where a ray from the
-outline's centre through it meets the coast (the rim the ground drew, banded as its seam is), so the
+outline's centre through it meets the coast (the rim the ground drew, each point the band its seam
+was drawn in there), so the
 field's colours sweep round the island as the coast's do; a rune takes its ring's family at its anchor.
 
 Python 3.10 and the standard library only (tools/README.md); the same inputs give the same files.
@@ -43,6 +44,7 @@ Python 3.10 and the standard library only (tools/README.md); the same inputs giv
 
 from __future__ import annotations
 
+import bisect
 import math
 import struct
 import sys
@@ -93,11 +95,11 @@ class Field:
 
     `floor` and `fine_floor` are the floor's RGBA bytes at 1x (`w` by `h`) and 2x; `bare` is the
     floor material's own colour; `families` the seam's colours, in order (their names); `rim` the
-    coast's points (clockwise, as the ground traced them) and `band_length` its seam's bands;
+    coast's points (as the ground traced them) and `rim_bands` the seam's band at each (the drawing's own);
     `shadows` each family's shadow colour; `unit(*values)` the generator's hash to [0, 1)."""
 
     def __init__(self, shape: dict, w: int, h: int, floor: bytearray, fine_floor: bytearray, bare: tuple[int, int, int],
-                 families: list[str], rim: list[tuple[float, float]], band_length: float,
+                 families: list[str], rim: list[tuple[float, float]], rim_bands: list[int],
                  shadows: list[tuple[int, int, int]], unit) -> None:
         self.spec = shape["field"]
         self.places = shape.get("places", [])
@@ -111,7 +113,7 @@ class Field:
         self.shadows = shadows
         self.unit = unit
         self.seed = int(self.spec.get("seed", 0))
-        self._bands(rim, band_length)
+        self._bands(rim, rim_bands)
         self.mask = bytearray(w * h * 2)
         self.fine_mask = bytearray(self.fw * self.fh * 2)
         # Every rune's box and a pixel round it, at each detail: no mote stands there.
@@ -128,25 +130,16 @@ class Field:
 
     # --- the coast's families --------------------------------------------------------------------
 
-    def _bands(self, rim: list[tuple[float, float]], band_length: float) -> None:
-        """Each rim point's angle round the centre and its band (by how far along the rim it lies,
-        as the ground's seam is banded), sorted by angle, for `family_at`."""
+    def _bands(self, rim: list[tuple[float, float]], rim_bands: list[int]) -> None:
+        """Each rim point's angle round the centre and its band, sorted by angle, for `family_at`."""
         cx, cy = self.centre
-        run = 0.0
-        marks: list[tuple[float, int]] = []
-        for i, (x, y) in enumerate(rim):
-            if i:
-                run += math.sqrt((x - rim[i - 1][0]) ** 2 + (y - rim[i - 1][1]) ** 2)
-            marks.append((math.atan2(y - cy, x - cx), int(run / band_length) % len(self.families)))
-        marks.sort()
+        marks = sorted((math.atan2(y - cy, x - cx), band) for (x, y), band in zip(rim, rim_bands))
         self._angles = [a for a, _ in marks]
         self._band_of = [b for _, b in marks]
 
     def family_at(self, x: float, y: float) -> int:
         """The family of the coast's band in the direction of (x, y) from the centre: the band of
         the rim point nearest that direction."""
-        import bisect
-
         a = math.atan2(y - self.centre[1], x - self.centre[0])
         i = bisect.bisect_left(self._angles, a)
         n = len(self._angles)
@@ -277,8 +270,11 @@ def field_of(drawing, shape: dict) -> Field:
     families = list(seam["colours"])
     bare = gs.colour(gs.load_ground(shape["ground"])["base"], mats)
     fine = drawing.fine
-    return Field(shape, drawing.w, drawing.h, drawing.floor, fine.floor, bare, families, drawing.rims[0],
-                 float(seam["band_length"]), [tuple(mats[name][0]) for name in families], gs.unit)
+    rim = drawing.rims[0]
+    # The seam's band the ground drew at each rim point (one banding: the drawing's).
+    bands = [drawing.band[int(y) * drawing.w + int(x)] for x, y in rim]
+    return Field(shape, drawing.w, drawing.h, drawing.floor, fine.floor, bare, families, rim, bands,
+                 [tuple(mats[name][0]) for name in families], gs.unit)
 
 
 def files(drawing, shape: dict) -> dict[str, bytes]:

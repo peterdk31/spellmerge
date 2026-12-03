@@ -149,7 +149,7 @@ static func distances(marked: PackedByteArray, w: int, h: int, edge: bool) -> Pa
 
 ## The void outside a room's walls is wall too: open cells and holes joined to the grid's edge through
 ## open cells and holes, never from a hole onto open floor (a floating room's dark round its slab's
-## edge walls; the hub's sea, holes round its island, and the cracks running in from it) are set in
+## edge walls; the hub's sea, holes round its island) are set in
 ## `wall` and taken out of `hole`, so no mist lies out over the dark and none pours into the sea as
 ## into a pit; returned (empty for none). A room walled to its edge (its slab's dark drawn as walls
 ## out to its rectangle, as most of the crypt's templates are) has as its void the walls joined to the

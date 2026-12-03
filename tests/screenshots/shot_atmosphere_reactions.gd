@@ -5,9 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## Shots: `reactions_candle`, a shot passing just under a crypt candle (its light ducks and leans
 ## away, then eases back) and `reactions_candle_still`, the same with the room's lights' stirs held
 ## at rest (what it adds); `reactions_shaft`, shots through a light shaft's falling dust (dragged
-## along their way, drifting back); `reactions_grass` and `reactions_grass_still`, a blast in the
-## hub's grass (the tufts pushed out as its wave passes and swaying back), and the same blast with
-## the stirs held at rest. The HUD is hidden.
+## along their way, drifting back). The HUD is hidden. (The hub's grass, which `reactions_grass`
+## showed a blast in, went with hub awakening HA4.)
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
@@ -28,8 +27,6 @@ const CANDLE_CROP: Vector2i = Vector2i(40, 26)
 ## Where the shots cross the shaft (up from its foot), and the crop round it.
 const SHAFT_UP: float = 60.0
 const SHAFT_CROP: Vector2i = Vector2i(40, 40)
-const GRASS_CROP: Vector2i = Vector2i(48, 30)
-const BLAST_RADIUS: float = 16.0
 
 
 func take() -> void:
@@ -86,7 +83,6 @@ func take() -> void:
 		frames.append(crop_round(await grab(), on_screen(through), SHAFT_CROP))
 		await settle(GAP - 1)
 	_save_strip(frames, "reactions_shaft")
-	await _hub(flow, feel, spectacle)
 
 
 ## A shot from left of `candle` passing UNDER px below it; FRAMES frames GAP apart from as it nears.
@@ -106,44 +102,6 @@ func _fire(wizard: Node2D, from: Vector2, way: Vector2) -> void:
 	shots.call("spawn", int(wizard.get("id")), from, way * SPEED, 3.0, 4.0, 0)
 
 
-## The hub's grass and a blast in it, with the stirs and with them held still.
-func _hub(flow: Node, feel: Node, spectacle: Node) -> void:
-	flow.call("stop_run")
-	EventBus.of(root).emit_signal("hub_requested", 0)
-	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
-		fail("the hub did not start")
-		return
-	await settle(90)
-	var hud := root.get_node_or_null("Hud") as CanvasLayer
-	if hud != null:
-		hud.visible = false
-	var cover: Node = feel.call("cover")
-	var at: Vector2 = _grass_near(cover, root.get_canvas_transform().affine_inverse() * (root.get_visible_rect().size * 0.5))
-	if not at.is_finite():
-		fail("no grass in view in the hub")
-		return
-	await _blast_strip(at, "reactions_grass")
-	await settle(90)
-	var real: StirsScript = spectacle.get("stirs")
-	spectacle.set("stirs", StirsScript.new())
-	await settle(2)
-	var still: StirsScript = spectacle.get("stirs")
-	await _blast_strip(at, "reactions_grass_still", still)
-	spectacle.set("stirs", real)
-
-
-func _blast_strip(at: Vector2, shot_name: String, held: StirsScript = null) -> void:
-	var events: EventBus = EventBus.of(root)
-	events.emit_signal(&"cue_shown", 0, &"blast", at, Vector2.ZERO, BLAST_RADIUS, Color.WHITE, 0)
-	var frames: Array[Image] = []
-	for frame in FRAMES:
-		if held != null:
-			held.clear()
-		frames.append(crop_round(await grab(), on_screen(at), GRASS_CROP))
-		await settle(GAP - 1)
-	_save_strip(frames, shot_name)
-
-
 ## The frames side by side, a pixel of black between, at ZOOM.
 func _save_strip(frames: Array[Image], shot_name: String) -> void:
 	if frames.is_empty():
@@ -156,21 +114,6 @@ func _save_strip(frames: Array[Image], shot_name: String) -> void:
 		strip.blit_rect(frames[k], Rect2i(Vector2i.ZERO, Vector2i(w, h)), Vector2i(k * (w + 1), 0))
 	strip.resize(strip.get_width() * ZOOM, strip.get_height() * ZOOM, Image.INTERPOLATE_NEAREST)
 	save(strip, shot_name)
-
-
-## A covered spot of the hub's cover nearest `to` (INF: none).
-func _grass_near(cover: Node, to: Vector2) -> Vector2:
-	var layout: CoverLayout = cover.get("layout")
-	if layout == null:
-		return Vector2.INF
-	var best: Vector2 = Vector2.INF
-	for cell in layout.cells.size():
-		if layout.cells[cell] == 0:
-			continue
-		var middle := (Vector2(cell % layout.columns, cell / layout.columns) + Vector2(0.5, 0.5)) * float(CoverLayout.CELL)
-		if best == Vector2.INF or middle.distance_to(to) < best.distance_to(to):
-			best = middle
-	return best
 
 
 ## The room's candle (a light spot not a shaft's) nearest `to`, or null.

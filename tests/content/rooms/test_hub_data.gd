@@ -417,7 +417,9 @@ func test_the_island_is_small_with_no_cracks_and_its_places_on_its_floor() -> vo
 		var at := Vector2(place["at"][0], place["at"][1])
 		check(_ground_at(image, at), "the %s's place %s is on the floor" % [place["name"], at])
 		var thing: Vector2 = things.get(StringName(place["name"]), Vector2.INF)
-		check(thing.is_finite() and thing.distance_to(at) <= 40.0, "the %s's rings round it (%s, the place %s)" % [place["name"], thing, at])
+		# A prop's place is its feet; the Armory's and the training ring's the middle of their bodies.
+		var near: float = 12.0 if place["name"] in ["armory", "training"] else 1.0
+		check(thing.is_finite() and thing.distance_to(at) <= near, "the %s's rings round it (%s, the place %s)" % [place["name"], thing, at])
 	check_equal(things.size(), (shape["places"] as Array).size(), "a place for each")
 	var size: Vector2 = RoomPlaces.read(room_root).size
 	var columns: int = int(size.x / 8.0)

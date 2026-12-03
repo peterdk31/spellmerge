@@ -60,6 +60,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/tree_later.gd:_entering": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_leaving": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_gone": [TICK, "as `_kinds`"],
+	"res://core/sim/tree_later.gd:_running": [TICK, "set and lifted by `run` (the close's, or an `on_main`'s), on the main thread, the tick parked"],
 	"res://core/sim/sim.gd:stepping": [TICK, "set by `Tick.steps` as they begin and end; read where `TreeLater.held` said yes"],
 	"res://core/sim/sim.gd:_still": [TICK, "made by `found` only where no Tick is in the tree (a test's node); the game makes none"],
 	"res://core/sim/tick.gd:_game": [BEFORE, "the Tick autoload, as it enters and leaves the tree: `of` reads it, so a step looks up no node (perf plan T4-11e)", ["_enter_tree", "_exit_tree"]],

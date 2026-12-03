@@ -15,7 +15,7 @@ extends RefCounted
 ##   `frac(due / left)`; then `left` falls by one and `due` by what it gave. Drawing without
 ##   replacement, so a fight gives exactly its budget whatever its size or the order of its deaths,
 ##   and the last foe gives what is left. A foe that never dies takes its share with it.
-## - **Which card** (`card`): its tier first (TIER_PURPOSE, `LootRules`, `loot_luck`), a tier with no
+## - **Which card** (`card`): its tier first (TIER_PURPOSE, `LootRules` at the room's depth, `loot_luck`), a tier with no
 ##   card falling to the next lower; then its card among that tier's by the build lean (CARD_PURPOSE,
 ##   `LootLean`, `loot_lean`), the floor on complexity rising with the fights begun before the room's.
 ##
@@ -87,40 +87,56 @@ func draw(room: int, sim: Sim) -> int:
 	return cards
 
 
-## The card a drop of home room `room` is (empty for none): its tier rolled by `luck`'s weights, then
+## The card a drop of home room `room` is (empty for none): its tier rolled by the weights at the
+## room's depth (`depth_of`) with `luck` (RL3b: deeper rooms shift a few points up), then
 ## one of that tier's (`tiers`: each card of `cards`' tier, by its index; a tier with none falls to the
 ## next lower, and with none below either to the next higher) by `weights` (`LootLean.weigh` for the
 ## party and `depth_of(room)`, worked out once a death).
 func card(room: int, sim: Sim, cards: RewardCards, tiers: PackedInt32Array, weights: PackedFloat64Array, luck: float) -> StringName:
 	if cards == null or cards.size() == 0 or tiers.size() != cards.size() or weights.size() != cards.size():
 		return &""
-	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck), sim.chance(TIER_PURPOSE, room, _tier_rolls))
+	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck, depth_of(room)), sim.chance(TIER_PURPOSE, room, _tier_rolls))
 	_tier_rolls += 1
-	var among := _of_tier(tiers, tier, -1)
-	if among.is_empty():
-		among = _of_tier(tiers, tier + 1, 1)
+	var among := of_tier(tiers, tier)
 	var picked: int = LootLean.pick(weights, among, sim.chance(CARD_PURPOSE, room, _card_rolls))
 	_card_rolls += 1
 	return cards.ids[picked] if picked >= 0 else &""
 
 
-## The fights begun before room `room`'s (the lean's depth; 0 for a room with none begun).
+## The fights begun before room `room`'s (the lean's and the tiers' depth; 0 for a room with none begun).
 func depth_of(room: int) -> int:
 	return _depth[room] if room >= 0 and room < _depth.size() else 0
 
 
-## The cards of `tiers` (their indices) of the first tier from `tier` on, stepping `way` (-1 down,
-## 1 up), that has any; none past the tiers.
-static func _of_tier(tiers: PackedInt32Array, tier: int, way: int) -> PackedInt32Array:
-	var among := PackedInt32Array()
+## The fights begun this run (a chest's depth: what it rolls its cards' tiers at, RL3b).
+func fights() -> int:
+	return _fights
+
+
+## The cards of `tiers` (their indices) of tier `tier`; with none, of the first lower tier that has
+## any, and with none below either, of the first higher one. `among`, when given: only those indices.
+static func of_tier(tiers: PackedInt32Array, tier: int, among: PackedInt32Array = PackedInt32Array()) -> PackedInt32Array:
+	var found := _of_tier(tiers, tier, -1, among)
+	return found if not found.is_empty() else _of_tier(tiers, tier + 1, 1, among)
+
+
+## The cards of `tiers` (their indices; only those of `among` when it holds any) of the first tier
+## from `tier` on, stepping `way` (-1 down, 1 up), that has any; none past the tiers.
+static func _of_tier(tiers: PackedInt32Array, tier: int, way: int, among: PackedInt32Array) -> PackedInt32Array:
+	var found := PackedInt32Array()
 	while tier >= LootTier.COMMON and tier <= LootTier.FABLED:
-		for at in tiers.size():
-			if tiers[at] == tier:
-				among.append(at)
-		if not among.is_empty():
+		if among.is_empty():
+			for at in tiers.size():
+				if tiers[at] == tier:
+					found.append(at)
+		else:
+			for at: int in among:
+				if tiers[at] == tier:
+					found.append(at)
+		if not found.is_empty():
 			break
 		tier += way
-	return among
+	return found
 
 
 ## Room `room`'s cards still to drop (NOT_BEGUN before its fight).

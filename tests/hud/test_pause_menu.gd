@@ -5,7 +5,8 @@ extends "res://tests/support/suite.gd"
 ## `pause` again close it and the game goes on; Settings is one
 ## page of tabs (owner, 2026-11-18): Graphics (Fullscreen, Dynamic lighting, Shadows, Fog, Ambient
 ## particles, Environment interaction, Floor marks), Performance (Effect slots, Particles, Particle
-## amount, Tailless motes, Max shots), Audio (Music, Sound, Ambience and UI volume) and Interface (Screen shake, Damage
+## amount, Tailless motes, Max shots, and on a desktop "Simulation thread (experimental)", which
+## is saved, sent nowhere and changes nothing in the run it is set in), Audio (Music, Sound, Ambience and UI volume) and Interface (Screen shake, Damage
 ## numbers, Show FPS, and the switches of the builder and of where the staff rows show the reload),
 ## LB and RB (Z and C) paging them round from either end with their glyphs at the row's ends, a switch
 ## focusing the tab's first row, the box sliding and the rows stepping in by whole pixels, the panel
@@ -75,7 +76,8 @@ const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
-	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"],
+	# "SimThread": a desktop's (the unit tests' machines): never made on the web.
+	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
 }
@@ -113,7 +115,7 @@ func after_each() -> void:
 
 ## The HUD for `count` seats on virtual devices, in a room; it reads and writes the test's own save
 ## (empty unless a test wrote it).
-func _setup(count: int) -> void:
+func _setup(count: int, sim_thread_shown: bool = true) -> void:
 	_teardown()
 	_bus = EventsScript.new()
 	_input = InputManagerScript.new()
@@ -137,6 +139,8 @@ func _setup(count: int) -> void:
 	_hud.input = _input
 	# Tests never touch the real save: an empty one of their own.
 	_hud.save = SaveFile.new(SAVE_PATH)
+	# As on a desktop (the default) or the web, before the menu is ready.
+	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_shown = sim_thread_shown
 	_hud.main_menu = _stand_in()
 	root.add_child(_hud)
 	for index in count:
@@ -1942,3 +1946,51 @@ func test_a_waiting_seats_builder_closes() -> void:
 	check(_hud.get_radial(1).is_open(), "seat 1's builder is open")
 	_bus.pad_wait_changed.emit(1 << 1)
 	check(not _hud.get_radial(1).is_open() and not _input.is_captured(1), "a waiting seat's builder closes and frees it")
+
+
+# --- Simulation thread (perf plan T4-11j) ---------------------------------------------------------
+# "Simulation thread (experimental): Off" on the Performance tab of a desktop: accept flips it and
+# saves it, nothing is sent and nothing in the game changes (the game read the setting as it
+# started: `SimThreadSetting.at_start`); while the saved choice is not the game's the row says it
+# takes hold at the next start. Never made where the thread cannot be (the web).
+
+
+func test_the_simulation_thread_row_is_off_and_marked_experimental() -> void:
+	_settings()
+	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): Off", "the row at the start (this process runs on one thread)")
+
+
+func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run() -> void:
+	var tick: Node = root.get_node(^"Tick")
+	var asked: bool = bool(tick.get(&"thread_asked"))
+	var threaded: bool = bool(tick.get(&"threaded"))
+	_settings()
+	var heard_before: Dictionary = _heard.duplicate(true)
+	_press(0, "SimThread")
+	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): On (next start)", "flipped on: it takes hold at the next start")
+	check(SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it")
+	check_equal(_heard, heard_before, "nothing is sent")
+	check(not SimThreadSetting.at_start(), "the game's own reading is as it started")
+	check(bool(tick.get(&"thread_asked")) == asked and bool(tick.get(&"threaded")) == threaded, "the game's Tick is as it was")
+	_press(0, "SimThread")
+	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): Off", "flipped back: as the game runs, no note")
+	check(not SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it off")
+
+
+func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
+	_settings()
+	_press(0, "SimThread")
+	_setup(1)
+	_open()
+	_press(0, "Settings")
+	check(_menu().sim_thread, "a later menu starts with the saved choice")
+	check_equal(_text_of("SimThread").trim_prefix("> "), "Simulation thread (experimental): On (next start)", "and says when it takes hold")
+
+
+func test_no_simulation_thread_row_where_threads_are_not() -> void:
+	_setup(1, false)
+	_open()
+	_press(0, "Settings")
+	check(_menu().button("SimThread") == null, "no row is made (the web)")
+	_reach(0, "EffectSlots")
+	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"], "the Performance tab without it")

@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## many seeds; the roll a pure function of its rules and dice; the common rules' tiers in the plan's
 ## shares; a staff's tier from its value (a premade's too) and a sigil's step; every roll tier's rules
 ## sound; a rolled staff casts with its numbers; a snapshot and a loadout keep them; Items' view of a
-## lying one shows them.
+## lying one shows them; the balance check (RL5b): no tier best at everything, the tiers rising.
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 
 const TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
@@ -107,6 +107,43 @@ func test_every_rolled_number_is_in_range_on_its_steps_and_the_budget_holds() ->
 				if bad < 5:
 					check(false, "%s roll %d: %s, %d cards for %d slots" % [id, roll, numbers.problems(), stack.cards.size(), numbers.slots])
 		check_equal(bad, 0, "every %s roll in range, on its steps, within its budget" % id)
+
+
+## The balance check (docs/milestones/run-loop.md, RL5b: "no tier's staffs are best at everything and
+## the budget holds"): over many seeds, no tier's staff (the elites' too) has every number at BEST_AT_ALL
+## or better on the one scale (`StaffRoll.SCALE`), so each has a weak side to trade for; no tier spends
+## past a share of BEST_AT_ALL a step's slack over it; and each richer tier is worth more on average
+## (`StaffRoll.value`) than the one below, by at least TIER_STEP, so a rarer line is a better staff.
+const BEST_AT_ALL: float = 0.9
+const MOST_SPEND: float = 0.94
+const TIER_STEP: float = 0.05
+
+
+func test_no_tier_s_staffs_are_best_at_everything_and_the_tiers_rise() -> void:
+	var rng := RandomNumberGenerator.new()
+	var worth_before: float = -1.0
+	for id: StringName in TIERS + ([&"elite"] as Array[StringName]):
+		var rules: StaffRollRules = _rules(id)
+		if rules == null:
+			check(false, "no %s rules" % id)
+			continue
+		check(rules.spend_high <= MOST_SPEND, "%s spends at most %s of the whole (%s)" % [id, MOST_SPEND, rules.spend_high])
+		rng.seed = 17
+		var best_at_all: int = 0
+		var worth: float = 0.0
+		for roll in ROLLS:
+			var numbers: StaffNumbers = StaffRoll.roll(rules, _dice(rng)).rolled
+			var weakest: float = 1.0
+			for field: StringName in StaffNumbers.FIELDS:
+				weakest = minf(weakest, StaffRoll.quality_on(numbers.value_of(field), StaffRoll.SCALE[field]))
+			if weakest >= BEST_AT_ALL:
+				best_at_all += 1
+			worth += StaffRoll.value(numbers)
+		worth /= float(ROLLS)
+		check_equal(best_at_all, 0, "no %s staff is best at everything" % id)
+		if TIERS.has(id):
+			check(worth >= worth_before + TIER_STEP, "%s staffs are worth more than the tier below's: %s after %s" % [id, worth, worth_before])
+			worth_before = worth
 
 
 static func span_of(rules: StaffRollRules, field: StringName) -> float:

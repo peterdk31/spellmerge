@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of a shop's altars (docs/milestones/run-loop.md, RL4), in the hub: the Rewards area
-## stocks a shop of the crypt's nine spots from content/rewards/shelf.tres (as Flow's
+## stocks a shop of the crypt's ten spots from content/rewards/shelf.tres (as Flow's
 ## `special_room_opened` asks), so its altars, items and prices are the real ones. P1 at the carrier
 ## altar, its hint "Buy ... (price)" with the altar under it and X's next action beside it
 ## (altar_hint); X stepped to a sale, "Sell ... +coins" (altar_sell); the sale made, the coins in P1's
@@ -10,7 +10,7 @@ const DevHub := preload("res://tests/support/dev_hub.gd")
 ## The crypt shop's spots and sign from its middle (content/rooms/crypt/crypt_shop/crypt_shop.tscn).
 const SPOTS: Array[Vector2] = [
 	Vector2(-88, -48), Vector2(-56, -48), Vector2(56, -48), Vector2(88, -48),
-	Vector2(-88, 48), Vector2(-56, 48), Vector2(0, -8), Vector2(56, 48), Vector2(88, 48),
+	Vector2(-88, 48), Vector2(-56, 48), Vector2(-16, -8), Vector2(16, -8), Vector2(56, 48), Vector2(88, 48),
 ]
 const SIGN: Vector2 = Vector2(0, 40)
 const ROOM: int = 900

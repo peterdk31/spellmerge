@@ -27,6 +27,9 @@ func test_every_reward_table_is_sound() -> void:
 		for entry: RewardEntry in table.entries:
 			if entry == null or (entry.kind == ItemKinds.CARD and entry.id == &""):
 				continue
+			if StaffLines.rules_of(entry.kind, entry.id, _registry) != null:
+				# A staff line naming a roll tier (RL5b): a staff rolled by its rules.
+				continue
 			var item: Resource = ItemLooks.content_of(entry.kind, entry.id, _registry)
 			check(item != null, "%s names the %s '%s', which is one" % [table.id, entry.kind, entry.id])
 

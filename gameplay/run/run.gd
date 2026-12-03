@@ -5,7 +5,8 @@ extends Node
 ## biome map once from the run's definition (`RUN_FOLDER`, content/runs), the content there is
 ## (`Registry.run_content`), its templates' shapes (`Registry.run_shapes`) and the run's chance
 ## (`BiomeGenerator.generate`), and answers with each room's fight (`run_room_filled`: its enemies,
-## its scale, run generation RG5, its elites, connected biomes CB11, and the pace they come in at, enemy spawning EA4, worked out from
+## its scale, run generation RG5, its elites, connected biomes CB11, each elite's rolled staff, run
+## loop RL5b, and the pace they come in at, enemy spawning EA4, worked out from
 ## its biome's `MapRules.spawning` at its scaled budget), then the map itself (`run_biome_chosen`),
 ## which Flow lays and plays. Areas never call each other: Flow knows the run by these events only,
 ## and this area knows nothing of a world, a body or a scene.
@@ -35,6 +36,9 @@ const FramesScript := preload("res://core/sim/frames.gd")
 
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
+## The run's chance's purpose an elite's staff is rolled under (docs/milestones/run-loop.md, RL5b),
+## apart from a chest's and a shop's, so no source's roll shifts another's.
+const ELITE_STAFF_PURPOSE: StringName = &"staff_roll_elite"
 
 ## Not state: services (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save"]
@@ -74,6 +78,22 @@ func begin_run() -> void:
 	SimFresh.renew(self)
 
 
+## The staff of an elite of room `room` whose card is `card` (docs/milestones/run-loop.md, RL5b), as
+## plain values (`StaffRow`): rolled by `rules` with the run's chance under ELITE_STAFF_PURPOSE, keyed
+## by the room, the `filled`th elite filled this run; its elite card in front of the cards rolled on it
+## (cut to its slots), so it fights with what it will drop. Empty when nothing rolls.
+static func elite_staff_row(rules: StaffRollRules, card: StringName, sim: Sim, room: int, filled: int) -> Array:
+	var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, ELITE_STAFF_PURPOSE, room, filled))
+	if stack == null:
+		return []
+	var cards: Array[StringName] = [card]
+	for id: StringName in stack.cards:
+		if id != &"":
+			cards.append(id)
+	stack.cards = stack.fit(cards)
+	return StaffRow.of(stack)
+
+
 ## The save flags this machine's save has unlocked now (`save`): those some run definition's rule
 ## change names (`RunDefinition.flags`), so a run's start carries nothing else of the save. The
 ## frames service asks it at a run's start with no replay on the deck, and as a recording begins.
@@ -109,10 +129,20 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
 	var rules: MapRules = played.biomes[0]
+	var staff_rules: StaffRollRules = registry.get_resource(StaffRoll.FOLDER, rules.elite_staff) as StaffRollRules if rules.elite_staff != &"" else null
+	var filled: int = 0
 	for room in made.rooms():
 		var enemies: Array[StringName] = made.enemies_of(room)
 		var scale: float = made.room_scales[room]
 		var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
-		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], made.elites_of(room))
+		var elites: Array[StringName] = made.elites_of(room)
+		var staffs: Array = []
+		for card: StringName in elites:
+			var row: Array = []
+			if card != &"" and staff_rules != null:
+				row = elite_staff_row(staff_rules, card, sim, room, filled)
+				filled += 1
+			staffs.append(row)
+		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())

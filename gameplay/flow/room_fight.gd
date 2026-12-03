@@ -19,15 +19,19 @@ var level: float = 0.0
 ## Each enemy's elite card by the same index as `enemies` (connected biomes CB11; empty: no elite,
 ## a short list: none past its end).
 var elites: Array[StringName] = []
+## Each enemy's rolled staff by the same index (docs/milestones/run-loop.md, RL5b): an elite's as plain
+## values (`StaffRow`), an empty Array for one that is no elite; a short list: none past its end.
+var elite_staffs: Array = []
 var queue: RoomSpawning = RoomSpawning.new()
 
 
 ## A fight of `ids` (one a body), at the pace given and scaled by `room_scale` (0: unscaled), the
-## elites' cards `elite_cards` by the same index.
-static func of(ids: Array[StringName], group_cost: int = 0, refill_cost: int = 0, seconds_apart: float = 0.0, room_scale: float = 0.0, elite_cards: Array[StringName] = []) -> RoomFight:
+## elites' cards `elite_cards` and their staffs `staffs` (`StaffRow`s) by the same index.
+static func of(ids: Array[StringName], group_cost: int = 0, refill_cost: int = 0, seconds_apart: float = 0.0, room_scale: float = 0.0, elite_cards: Array[StringName] = [], staffs: Array = []) -> RoomFight:
 	var fight := RoomFight.new()
 	fight.enemies = ids.duplicate()
 	fight.elites = elite_cards.duplicate()
+	fight.elite_staffs = staffs.duplicate(true)
 	fight.group = group_cost
 	fight.refill_at = refill_cost
 	fight.stagger = seconds_apart
@@ -42,7 +46,7 @@ func has_enemies() -> bool:
 
 ## A copy as it was given (its queue not begun), for a run started again.
 func fresh() -> RoomFight:
-	var made: RoomFight = of(enemies, group, refill_at, stagger, scale, elites)
+	var made: RoomFight = of(enemies, group, refill_at, stagger, scale, elites, elite_staffs)
 	made.level = level
 	return made
 
@@ -50,3 +54,8 @@ func fresh() -> RoomFight:
 ## The elite card of the fight's enemy `at` (empty: no elite).
 func elite_of(at: int) -> StringName:
 	return elites[at] if at >= 0 and at < elites.size() else &""
+
+
+## The rolled staff of the fight's enemy `at` as plain values (`StaffRow`; empty: none).
+func elite_staff_of(at: int) -> Array:
+	return elite_staffs[at] if at >= 0 and at < elite_staffs.size() and elite_staffs[at] is Array else []

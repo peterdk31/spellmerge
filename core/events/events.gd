@@ -519,9 +519,13 @@ signal run_begun(run_id: StringName, players: int)
 ## room drops to `refill_at` or below, the bodies of a group `stagger` seconds apart (enemy spawning
 ## EA4: plain costs, the run works them out from its biome's `SpawnRules` shares at the room's scaled
 ## budget). `elites` (connected biomes CB11, decision 24), by the same index as `enemies`: the card
-## an elite enemy gets in its staff, empty for one that is no elite (an empty list: none is). Sent for
-## every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`).
-signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName])
+## an elite enemy gets on its rolled staff, empty for one that is no elite (an empty list: none is).
+## `elite_staffs` (docs/milestones/run-loop.md, RL5b), by the same index: each elite's rolled staff as
+## plain values (a `StaffRow`: its head, numbers, name, cards and sigils; rolled under
+## `staff_roll_elite`, keyed by the room, counted by the elites filled), an empty Array for one that is
+## no elite; it fights with that staff and drops it. Sent for every room before `run_biome_chosen`.
+## Heard by flow (the room's `RoomFight`) and rewards (the drops' budget).
+signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array)
 ## Sender: run, in answer to `run_begun`, after every room's `run_room_filled` (connected biomes
 ## CB8). The run's biome map, `map`: a `BiomeMap` (gameplay/run; typed here as what it extends, since
 ## core names no area's class), a copy of the run's own. Heard by flow, which keeps a copy as its

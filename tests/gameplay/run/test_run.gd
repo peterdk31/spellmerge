@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
+const RunScript := preload("res://gameplay/run/run.gd")
 
 var run: Node
 var flow: FlowScript
@@ -18,6 +19,8 @@ var input: Node
 ## What the area answered: `["filled", room, enemies, scale, group, refill_at, stagger]` and
 ## `["chosen", map]`, in order.
 var answers: Array = []
+## By room: [its elites' cards, its elites' staffs' rows] as `run_room_filled` told them (RL5b).
+var filled_elites: Dictionary = {}
 
 
 func before_each() -> void:
@@ -27,6 +30,7 @@ func before_each() -> void:
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	answers.clear()
+	filled_elites.clear()
 	events.connect("run_room_filled", _on_filled)
 	events.connect("run_biome_chosen", _on_chosen)
 	flow.world_parent = own(Node.new()) as Node
@@ -44,8 +48,9 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, _elites: Array[StringName]) -> void:
+func _on_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], staffs: Array) -> void:
 	answers.append([&"filled", room, enemies.duplicate(), scale, group, refill_at, stagger])
+	filled_elites[room] = [elites.duplicate(), staffs.duplicate(true)]
 
 
 func _on_chosen(map: RefCounted) -> void:
@@ -90,6 +95,42 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 	var chosen: Array = answers.back()
 	check_equal(chosen[0], &"chosen", "the map last")
 	check(chosen[1] != map and SimHash.of(chosen[1]) == SimHash.of(map), "a copy of the run's own map")
+
+
+## Each elite's staff (docs/milestones/run-loop.md, RL5b): rolled by the biome's `elite_staff` tier as
+## the room is filled, under `staff_roll_elite`, keyed by the room, counted by the elites filled, its
+## elite card first, told by the same index as the elites as plain values; none for an enemy that is
+## no elite.
+func test_each_elite_s_staff_is_rolled_as_its_room_is_filled_and_told_plainly() -> void:
+	var rules_by: StaffRollRules = _registry().call("get_resource", StaffRoll.FOLDER, _crypt().biomes[0].elite_staff) as StaffRollRules
+	check(rules_by != null, "the crypt's elite staff tier is there")
+	var elites_seen: int = 0
+	for seed_value: int in [41, 42, 43, 44, 45, 46]:
+		tick.begin_run()
+		tick.sim.run_seed = seed_value
+		filled_elites.clear()
+		events.emit_signal("run_begun", &"crypt", 1)
+		var map: BiomeMap = run.get(&"map") as BiomeMap
+		if map == null:
+			check(false, "seed %d: a map" % seed_value)
+			continue
+		var filled: int = 0
+		for room in map.rooms():
+			var told: Array = filled_elites.get(room, [[], []])
+			var cards: Array = told[0]
+			var staffs: Array = told[1]
+			check_equal(staffs.size(), cards.size(), "room %d: a staff entry an elite entry" % room)
+			for at in cards.size():
+				if StringName(cards[at]) == &"":
+					check((staffs[at] as Array).is_empty(), "room %d: no staff for one that is no elite" % room)
+					continue
+				elites_seen += 1
+				var want: Array = RunScript.elite_staff_row(rules_by, cards[at], tick.sim, room, filled)
+				filled += 1
+				check_equal(staffs[at], want, "room %d: the elite's staff, keyed by the room, the %dth filled" % [room, filled])
+				var stack: ItemStack = StaffRow.stack_of(staffs[at], _registry())
+				check(stack != null and stack.cards[0] == StringName(cards[at]), "room %d: its elite card first on it" % room)
+	check(elites_seen > 0, "some seed's map holds elites (%d)" % elites_seen)
 
 
 func test_the_same_seed_gives_the_same_map_and_another_seed_another() -> void:

@@ -180,7 +180,7 @@ func test_a_shop_sells_the_reward_reroll() -> void:
 	var seen: bool = false
 	# A whole shop's spots, so its general altar (potions and the reward reroll) has its own (RL4).
 	var spots := PackedVector2Array()
-	for at in 9:
+	for at in 10:
 		spots.append(Vector2(300 + 20 * at, 0))
 	for room in 12:
 		_world.bus.special_room_opened.emit(room, RoomKind.FILL_SHOP, &"shelf", Rect2(), spots, FAR)

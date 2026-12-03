@@ -236,10 +236,15 @@ var stat_scale: float = 1.0
 ## (`AimTuning`, enemy aim 2026-11-19).
 var room_level: float = 1.0
 ## An elite's card (connected biomes CB11, decision 24; empty: no elite): set by Flow before the
-## actor is added. Its first staff holds it in a slot more, in front of its own cards
-## (`Caster.hold_staffs`), it is drawn with an outline (`EliteLook`), and Difficulty gives it more
-## health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
+## actor is added. With no rolled staff its first staff holds it in a slot more, in front of its own
+## cards (`Caster.hold_staffs`); it is drawn with an outline (`EliteLook`), and Difficulty gives it
+## more health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
 var elite_card: StringName = &""
+## An elite's rolled staff (docs/milestones/run-loop.md, RL5b; null: none), its elite card on it: set by
+## Flow before the actor is added, from what Run rolled as the room was filled. It is held on the hand
+## after its own staffs (`elite_hand`), a stack of its inventory like any staff it holds, so its AI
+## plays it as any; it is dropped as the elite dies (the Rewards area, `Inventory.rolled_staffs`).
+var elite_staff: ItemStack = null
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.
 var players: int = 1
@@ -1877,11 +1882,18 @@ func _apply_data() -> void:
 		_looks.append(presence)
 	if caster == null:
 		return
-	if not data.has_staffs():
+	var held: Array[StaffCards] = data.staffs
+	var extra_card: StringName = elite_card
+	if elite_hand() >= 0:
+		# Its rolled staff on the hand after its own (RL5b), its elite card on it already.
+		held = data.staffs.slice(0, elite_hand())
+		held.append(StaffCards.make(elite_staff.as_staff(), elite_staff.cards))
+		extra_card = &""
+	if held.is_empty():
 		_components.erase(caster)
 		caster = null
 		return
-	caster.hold_staffs(data.staffs, elite_card)
+	caster.hold_staffs(held, extra_card)
 
 
 ## An enemy's coins into its own currency bag as it first comes (the owner, 2026-11-19: its data's
@@ -1906,6 +1918,14 @@ func _carry_coins() -> void:
 ## True for an elite (connected biomes CB11: it has an `elite_card`).
 func is_elite() -> bool:
 	return elite_card != &""
+
+
+## The hand its rolled staff is on (RL5b: after its data's own staffs, the last a Caster has when they
+## fill every hand), or -1 with no rolled staff or no Caster (it carries it in its bag then).
+func elite_hand() -> int:
+	if elite_staff == null or elite_staff.staff == null or data == null or caster == null:
+		return -1
+	return mini(data.staffs.size(), Caster.MAX_STAFFS - 1)
 
 
 ## The elite's outline (`EliteLook`), or null.

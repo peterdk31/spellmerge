@@ -16,8 +16,13 @@ extends RefCounted
 ##   elements; its first spot is that element's card, the rest other elements, as it opens and after
 ##   every reroll (the owner, 2026-12-03: it keeps its identity). A table with no altars
 ##   is one altar of any line on every spot, as the shelf was before.
-## - **Prices** (`price_of`): a card's by its complexity (`card_price`), anything else its line's
-##   `price`; times the buyer's `price_scale`, 1 at least. Later steps add staffs', levels' and relics'.
+## - **Prices** (`price_of`): a card's by its complexity (`card_price`), a rolled staff's by its worth
+##   (`StaffLines.price_of`, RL5b), anything else its line's `price`; times the buyer's `price_scale`, 1
+##   at least. Later steps add levels' and relics'.
+## - **Rolled staffs** (RL5b): a line naming a roll tier (`StaffLines`) gives a staff rolled as the altar
+##   is stocked or restocked (`StaffLines.SHOP_PURPOSE`, keyed by the room, counted by `_staff_rolls`),
+##   kept beside the item (`item_stacks`). An altar's `first_kind` (the staff and sigil altar's sigil)
+##   rolls its first spot among that kind's lines first, so every shop has a sigil.
 ## - **Selling** (`sell_price`): a fifth of what the card would cost the seller at an altar, 1 at least
 ##   (the owner's second answer D), so a sale never pays for a reroll by itself.
 ## - **A reward reroll refreshes an altar** (`reroll_altar`): its spots stocked anew, apart from what it
@@ -28,6 +33,8 @@ extends RefCounted
 ##
 ## It reads no node and says nothing: the run's chance, the tables, the cards and the lean are handed
 ## in, and the area tells the views. Its lists are read by the area; only this script changes them.
+
+const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The run's chance's purposes: an altar's line, a card of a line of any card, a card's tier (one tier:
 ## a shop prices by complexity, not by tier), an element altar's element, and an altar reroll's lines
@@ -77,6 +84,9 @@ var item_ids: Array[StringName] = []
 var item_counts: PackedInt32Array = PackedInt32Array()
 var item_prices: PackedInt32Array = PackedInt32Array()
 var item_altars: PackedInt32Array = PackedInt32Array()
+## By the same index: a rolled staff's stack (RL5b: a line naming a roll tier, `StaffLines`), null for
+## any other item.
+var item_stacks: Array[ItemStack] = []
 ## The altars: each one's number, room, shelf table, row in it (`RewardTable.altars`; NO_ROW: none)
 ## and element (an element altar's, else empty), by the same index, in the order stocked.
 var altar_numbers: PackedInt32Array = PackedInt32Array()
@@ -99,6 +109,8 @@ var next_number: int = 0
 ## The altar rolls made this run (SHOP_PURPOSE's roll number) and the elements rolled (ELEMENT_PURPOSE's).
 var _rolls: int = 0
 var _element_rolls: int = 0
+## The staffs rolled this run (`StaffLines.SHOP_PURPOSE`'s roll number, keyed by the room).
+var _staff_rolls: int = 0
 ## The altars (numbers) rerolled this tick: a second seat's reroll of one in the same tick is refused.
 var _rerolled: PackedInt32Array = PackedInt32Array()
 
@@ -113,6 +125,7 @@ func clear() -> void:
 	item_counts.clear()
 	item_prices.clear()
 	item_altars.clear()
+	item_stacks.clear()
 	altar_numbers.clear()
 	altar_rooms.clear()
 	altar_tables.clear()
@@ -135,8 +148,9 @@ func has_shop(room: int) -> bool:
 
 ## Room `room`'s shop stocked from `table` (its id `table_id`): its spots `spots` dealt to its altars
 ## in order, each altar's items rolled with `sim` among `cards`, a card by `lean` (`LootLean.weigh`'s
-## weights by the cards' index; empty: even), and its reroll sign at `board`.
-func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array, board: Vector2, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> void:
+## weights by the cards' index; empty: even), and its reroll sign at `board`. A line naming a roll tier
+## gives a staff rolled by `registry`'s rules of it (`StaffLines`, RL5b).
+func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array, board: Vector2, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null) -> void:
 	var given: int = 0
 	var rows: int = table.altars.size()
 	for row in maxi(rows, 1):
@@ -160,6 +174,7 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 		var lines: Array[RewardEntry] = []
 		_fill(at, table, held, count, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines, true)
 		_rolls += 1
+		_staff_rolls = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, _staff_rolls)
 		_put(at, held, lines, cards)
 	sign_numbers.append(next_number)
 	next_number += 1
@@ -172,8 +187,8 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 ## Altar `at` (its index) stocked anew from `table` (a reward reroll, the owner's answer N): every spot,
 ## with items it did not hold while its lines have them (SHOP_PURPOSE, counted on), the rest from all
 ## its lines (FILL_PURPOSE). False, and nothing changes, when the roll finds nothing.
-func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> bool:
-	var done: bool = _restock(at, table, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE)
+func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null) -> bool:
+	var done: bool = _restock(at, table, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE, registry)
 	if done:
 		# A refused reroll changes nothing, the count of rolls neither.
 		_rolls += 1
@@ -183,7 +198,7 @@ func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lea
 ## Reroll sign `board`'s (its index) shop stocked anew from `table`: every altar of it, as
 ## `reroll_altar`, under the sign's purposes; its uses rise. False, and nothing changes, when no altar's
 ## roll finds anything.
-func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> bool:
+func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null) -> bool:
 	var done: bool = false
 	var place: int = 0
 	for at in altar_numbers.size():
@@ -191,7 +206,7 @@ func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, 
 			continue
 		var roll: int = sign_uses[board] * MOST_A_SHOP + place
 		place += 1
-		if _restock(at, table, sim, cards, lean, roll, SIGN_PURPOSE, SIGN_CARD_PURPOSE, SIGN_FILL_PURPOSE, SIGN_FILL_CARD_PURPOSE):
+		if _restock(at, table, sim, cards, lean, roll, SIGN_PURPOSE, SIGN_CARD_PURPOSE, SIGN_FILL_PURPOSE, SIGN_FILL_CARD_PURPOSE, registry):
 			done = true
 	if done:
 		sign_uses[board] += 1
@@ -208,6 +223,7 @@ func remove_item(at: int) -> void:
 	item_counts.remove_at(at)
 	item_prices.remove_at(at)
 	item_altars.remove_at(at)
+	item_stacks.remove_at(at)
 
 
 ## The number of the thing nearest `place` within `reach` (pixels): an item, an altar spot standing
@@ -339,8 +355,9 @@ static func sign_price(uses: int) -> int:
 
 ## Altar `at` stocked anew: what it holds goes and every spot of it is rolled under `purpose` (roll
 ## `roll`), apart from what it held; once its lines have too few new, the rest under `fill_purpose`,
-## apart from the new ones. False, and nothing changes, when nothing is rolled.
-func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, fill_purpose: StringName, fill_card_purpose: StringName) -> bool:
+## apart from the new ones. False, and nothing changes, when nothing is rolled. A staff line's staff is
+## rolled anew (`StaffLines.SHOP_PURPOSE`, counted on).
+func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, fill_purpose: StringName, fill_card_purpose: StringName, registry: RegistryScript = null) -> bool:
 	if table == null or sim == null:
 		return false
 	var number: int = altar_numbers[at]
@@ -366,6 +383,7 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 		_fill(at, table, fresh, count - fresh.size(), sim, cards, lean, roll, fill_purpose, fill_card_purpose, lines, false)
 	if fresh.size() == 0:
 		return false
+	_staff_rolls = StaffLines.roll_into(fresh, 0, registry, sim, StaffLines.SHOP_PURPOSE, altar_rooms[at], _staff_rolls)
 	var item: int = 0
 	while item < item_numbers.size():
 		if item_altars[item] == number:
@@ -396,11 +414,12 @@ func _fill(at: int, table: RewardTable, offer: RewardOffer, count: int, sim: Sim
 	if lean.size() == cards.size():
 		for index: int in among:
 			odds.lean.append(lean[index])
-	RewardRoll.fill(offer, sold, count, sim, altar_rooms[at], roll, own, purpose, card_purpose, lines, null, odds)
+	RewardRoll.fill(offer, sold, count, sim, altar_rooms[at], roll, own, purpose, card_purpose, lines, null, odds, shelf.first_kind)
 
 
 ## The items of `stock` (each its line of `lines`, by the same index) put on altar `at`'s spots that
-## hold nothing, in order, each priced: a card by its complexity among `cards`, anything else its line's.
+## hold nothing, in order, each priced: a card by its complexity among `cards`, a rolled staff by its
+## worth (`StaffLines.price_of`), anything else its line's.
 func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardCards) -> void:
 	var number: int = altar_numbers[at]
 	var given: int = 0
@@ -419,10 +438,15 @@ func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardC
 		item_ids.append(id)
 		item_counts.append(stock.counts[given])
 		var card: int = cards.ids.find(id) if kind == ItemKinds.CARD else -1
+		var staff: ItemStack = stock.stack_of(given)
 		# `RewardRoll` gives one line an item, in order (each item's line by the same index).
 		assert(given < lines.size(), "Altars: an item with no line")
-		item_prices.append(card_price(cards.complexities[card]) if card >= 0 else (lines[given].price if given < lines.size() else 1))
+		if staff != null:
+			item_prices.append(StaffLines.price_of(staff, cards))
+		else:
+			item_prices.append(card_price(cards.complexities[card]) if card >= 0 else (lines[given].price if given < lines.size() else 1))
 		item_altars.append(number)
+		item_stacks.append(staff)
 		given += 1
 
 

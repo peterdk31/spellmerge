@@ -237,7 +237,8 @@ func _play_both() -> Array:
 ## The review of RL9b: a merge that worked is no failed try, so a bot merges the same card and level
 ## again (four copies, two merges).
 func test_a_bot_merges_the_same_card_twice() -> void:
-	var wizard: Actor = _start(&"shop", &"spellmerger", 20 + 15, [&"homing", &"homing", &"homing", &"homing"] as Array[StringName])
+	# No shop on the way: its coins are the two merges'.
+	var wizard: Actor = _start(&"fight", &"spellmerger", 15 + 15, [&"homing", &"homing", &"homing", &"homing"] as Array[StringName])
 	if wizard == null:
 		return
 	_run(func() -> bool: return _count("merged") >= 2)
@@ -245,9 +246,9 @@ func test_a_bot_merges_the_same_card_twice() -> void:
 	check_equal(wizard.inventory.count_of(CARDS, &"homing", 2), 2, "two homings at level 2")
 
 
-## The owner, on #1143: with a reward reroll and coins past its reserve, but no ware that fits it (its
-## build wants nothing a shop holds: every card's fit counted against a build that holds them all), a
-## bot rerolls an altar, once an altar a visit.
+## The owner, on #1143: with reward rerolls but nothing it would buy (its coins down to its reserve, so
+## no ware that fits is one it can pay for), a bot rerolls the shop's altars, each once this visit, and
+## keeps its coins (an altar's reroll spends a reward reroll).
 func test_a_bot_rerolls_an_altar_where_nothing_fits() -> void:
 	var wizard: Actor = _start(&"shop", &"fight", 60, [] as Array[StringName])
 	if wizard == null:
@@ -266,3 +267,5 @@ func test_a_bot_rerolls_an_altar_where_nothing_fits() -> void:
 			check(not altars.has(row[2]), "altar %d rerolled once this visit" % int(row[2]))
 			altars[row[2]] = true
 	check_equal(_bot.shop.buys, 0, "it bought nothing past its reserve")
+	check_equal(_coins(wizard), ShopScript.BOT_RESERVE, "its reserve kept")
+	check(_count("rerolled") <= 3, "no more rerolls than it held")

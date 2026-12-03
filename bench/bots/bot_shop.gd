@@ -19,7 +19,7 @@ extends RefCounted
 ## - **Buy** (`pick_buy`): in a shop, the altar item of best fit per coin it can pay for keeping
 ##   BOT_RESERVE coins (a merge's price), one buy a visit at each altar. A card's fit is its build's; a
 ##   relic's RELIC_FIT (a ward or a stat: always some use); anything else (a staff, a sigil, a potion,
-##   a reroll) none: a bot never uses the d-pad or a reroll (tests/bots/README.md).
+##   a reroll to buy) none: a bot never uses the d-pad (tests/bots/README.md).
 ## - **Reroll** (`pick_reroll`; the owner's answer on #1143): in a shop, an altar where nothing it could
 ##   buy fits its build (no ware of fit above 0 it can pay for keeping its reserve), with a reward reroll
 ##   to spend (`altar_reroll_requested`: an altar's reroll costs one, no coins, so its reserve is kept),
@@ -69,6 +69,8 @@ const STONE_SIDE: float = 6.0
 const CARD_BAG: StringName = &"cards"
 ## The bag a wizard's coins and reward rerolls are in.
 const COIN_BAG: StringName = &"currency"
+## What an altar's reroll costs in coins (none: it spends a reward reroll, gameplay/rewards).
+const ALTAR_REROLL_COINS: int = 0
 
 ## The errand under way: what, the thing's number (a drop's, an altar item's; -1 for none) and where
 ## it walks (Vector2.INF: nowhere, it acts where it stands).
@@ -96,6 +98,8 @@ var _given_up: Dictionary = {}
 ## The altars it bought at, and rerolled, during this visit to its room.
 var _bought_altars: PackedInt32Array = PackedInt32Array()
 var _rerolled_altars: PackedInt32Array = PackedInt32Array()
+## Altar spots it could not reach this visit (a sale or a reroll walks to the next nearest instead).
+var _bad_spots: PackedVector2Array = PackedVector2Array()
 ## The room it stands in, and the ticks it has stood there.
 var _room: int = -1
 var _in_room: int = 0
@@ -132,6 +136,7 @@ func use_events(seat: int, events: EventBus) -> void:
 		events.connect(&"shelf_near_changed", _on_shelf_near_changed)
 		events.connect(&"card_merged", _on_card_merged)
 		events.connect(&"card_sold", _on_card_sold)
+		events.connect(&"altar_reroll_refused", _on_altar_reroll_refused)
 
 
 ## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
@@ -143,6 +148,7 @@ func reset() -> void:
 	_given_up.clear()
 	_bought_altars.clear()
 	_rerolled_altars.clear()
+	_bad_spots.clear()
 	_room = -1
 	_in_room = 0
 	_done_shops.clear()
@@ -176,6 +182,12 @@ func _on_card_sold(seat: int, sold: StringName, _coins: int) -> void:
 			_forget_tries(_key_of(Kind.SELL, -1, sold, at_level))
 
 
+## A refused reroll leaves the altar's one reroll a visit unspent (its tries still give it up).
+func _on_altar_reroll_refused(seat: int, _reason: StringName) -> void:
+	if seat == _seat and not _rerolled_altars.is_empty():
+		_rerolled_altars.remove_at(_rerolled_altars.size() - 1)
+
+
 func _forget_tries(key: String) -> void:
 	_tries.erase(key)
 	_given_up.erase(key)
@@ -197,6 +209,7 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 		_in_room = 0
 		_bought_altars.clear()
 		_rerolled_altars.clear()
+		_bad_spots.clear()
 		_drop_errand()
 	_in_room += 1
 	_since += 1
@@ -215,8 +228,7 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 	if errand != Kind.NONE:
 		_walked += delta
 		if _walked > GIVE_UP:
-			_give_up(_key_of(errand, target, card, level))
-			_drop_errand()
+			_unreached()
 	if errand == Kind.NONE and _since >= RETRY:
 		_decide(wizard, room, drops, feet, others, rewards)
 	if errand == Kind.NONE:
@@ -421,10 +433,10 @@ static func pick_buy(items: Array[Dictionary], coins: int, reserve: int, fits: D
 
 ## The altar (its number) among `altars` (the shop's, in order) to reroll, or -1: the first, not in
 ## `rerolled` (once an altar a visit) nor `bought` (something there fitted), that holds wares (`items`,
-## each `altar`, `price`, `kind`, `id`) none of which it would buy (fit above 0 within `coins` keeping
-## `reserve`, `item_fit` over `fits`; a card only with `card_room`), while it has `rerolls` to spend and
+## each `number`, `altar`, `price`, `kind`, `id`) none of which it would buy (fit above 0 within `coins`
+## keeping `reserve`, `item_fit` over `fits`; a card only with `card_room`; none in `given_up`), while it has `rerolls` to spend and
 ## the reroll's `cost` in coins leaves its reserve. Pure.
-static func pick_reroll(items: Array[Dictionary], altars: PackedInt32Array, coins: int, reserve: int, fits: Dictionary, rerolls: int, cost: int, rerolled: PackedInt32Array, bought: PackedInt32Array, card_room: bool = true) -> int:
+static func pick_reroll(items: Array[Dictionary], altars: PackedInt32Array, coins: int, reserve: int, fits: Dictionary, rerolls: int, cost: int, rerolled: PackedInt32Array, bought: PackedInt32Array, given_up: Dictionary, card_room: bool = true) -> int:
 	if rerolls <= 0 or coins - cost < reserve:
 		return -1
 	for altar: int in altars:
@@ -438,6 +450,8 @@ static func pick_reroll(items: Array[Dictionary], altars: PackedInt32Array, coin
 			wares += 1
 			var price: int = int(item["price"])
 			if not card_room and item["kind"] == ItemKinds.CARD:
+				continue
+			if given_up.has(_key_of(Kind.BUY, int(item["number"]), &"", CardLevels.FIRST)):
 				continue
 			if price > 0 and price <= coins - reserve and item_fit(item["kind"], item["id"], fits) > 0.0:
 				fitting = true
@@ -554,10 +568,14 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 		if int(altar["room"]) == room and not _given_up.has(_key_of(Kind.REROLL, int(altar["number"]), &"", CardLevels.FIRST)):
 			altars.append(int(altar["number"]))
 	var rerolls: int = inventory.count_of(COIN_BAG, RerollBase.REWARD)
-	var reroll: int = pick_reroll(items, altars, coins, BOT_RESERVE, fits, rerolls, 0, _rerolled_altars, _bought_altars, not full)
+	# A card it would sell (a full bag) makes room: no reroll for want of room it is about to have.
+	var selling: bool = pick_sale(inventory.stacks_in(CARD_BAG), full, _cards, held, _given_up) >= 0
+	var reroll: int = pick_reroll(items, altars, coins, BOT_RESERVE, fits, rerolls, ALTAR_REROLL_COINS, _rerolled_altars, _bought_altars, _given_up, not full or selling)
 	if reroll >= 0:
-		_start(Kind.REROLL, reroll, _altar_spot(rewards, room, feet, reroll))
-		return
+		var spot: Vector2 = _altar_spot(rewards, room, feet, reroll, _bad_spots)
+		if spot != Vector2.INF:
+			_start(Kind.REROLL, reroll, spot)
+			return
 	if _stones.has(room):
 		if not _merger_near:
 			var merge_now: String = merge_key(wizard, coins)
@@ -573,7 +591,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var bag: Array[ItemStack] = inventory.stacks_in(CARD_BAG)
 	at = pick_sale(bag, full, _cards, held, _given_up)
 	if at >= 0:
-		var spot: Vector2 = _altar_spot(rewards, room, feet)
+		var spot: Vector2 = _altar_spot(rewards, room, feet, -1, _bad_spots)
 		if spot != Vector2.INF:
 			_start(Kind.SELL, -1, spot)
 			card = bag[at].id
@@ -589,12 +607,14 @@ static func stone_side(stone: Vector2, feet: Vector2) -> Vector2:
 
 ## The nearest spot to `feet` of an altar of room `room` (`Rewards.altars_view`; of altar `only`, -1:
 ## any), INF for none.
-static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1) -> Vector2:
+static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1, bad: PackedVector2Array = PackedVector2Array()) -> Vector2:
 	var found: Vector2 = Vector2.INF
 	for altar: Dictionary in rewards.call(&"altars_view"):
 		if int(altar["room"]) != room or (only >= 0 and int(altar["number"]) != only):
 			continue
 		for spot: Vector2 in altar["spots"]:
+			if bad.has(spot):
+				continue
 			if found == Vector2.INF or feet.distance_squared_to(spot) < feet.distance_squared_to(found):
 				found = spot
 	return found
@@ -658,9 +678,8 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 		return point
 	_there += 1
 	if _there >= RETRY:
-		# There a while, and nothing in reach came of it: given up.
-		_give_up(_key_of(errand, target, card, level))
-		_drop_errand()
+		# There a while, and nothing in reach came of it.
+		_unreached()
 		return Vector2.INF
 	return point
 
@@ -676,6 +695,17 @@ func _send(name: StringName, args: Array) -> void:
 	if _events != null:
 		_events.callv(&"emit_signal", [name] + args)
 	_since = 0
+	_drop_errand()
+
+
+## The errand's spot came to nothing (not reached, or nothing in reach there): a sale's or a reroll's
+## altar spot is marked unreachable for this visit (the next decision walks to another), anything else
+## is given up.
+func _unreached() -> void:
+	if (errand == Kind.SELL or errand == Kind.REROLL) and point != Vector2.INF and not _bad_spots.has(point):
+		_bad_spots.append(point)
+	else:
+		_give_up(_key_of(errand, target, card, level))
 	_drop_errand()
 
 

@@ -117,12 +117,17 @@ func test_a_bot_rerolls_an_altar_only_when_nothing_there_fits() -> void:
 	var fits: Dictionary = {&"fire": 0.0, &"frost": 0.0, &"homing": 0.5}
 	var altars := PackedInt32Array([1, 2])
 	var none_fit: Array[Dictionary] = [_item(10, 1, 8, &"fire"), _item(11, 1, 8, &"frost"), _item(12, 2, 8, &"homing")]
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array()), 1, "the altar where nothing fits")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), 1, "the altar where nothing fits")
 	var one_fits: Array[Dictionary] = [_item(10, 1, 8, &"fire"), _item(11, 1, 8, &"homing")]
-	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array()), -1, "not where something fits")
-	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 20, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array()), 1, "what fits but is past its reserve counts as nothing")
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array([1]), PackedInt32Array()), -1, "once an altar a visit (altar 2's homing fits)")
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 0, 0, PackedInt32Array(), PackedInt32Array()), -1, "never without a reroll to spend")
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 20, 15, fits, 1, 10, PackedInt32Array(), PackedInt32Array()), -1, "never when its price would break its reserve")
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 14, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array()), -1, "never below its reserve")
-	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array([1])), -1, "not an altar it bought at")
+	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), -1, "not where something fits")
+	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 20, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), 1, "what fits but is past its reserve counts as nothing")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array([1]), PackedInt32Array(), {}), -1, "once an altar a visit (altar 2's homing fits)")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 0, 0, PackedInt32Array(), PackedInt32Array(), {}), -1, "never without a reroll to spend")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 20, 15, fits, 1, 10, PackedInt32Array(), PackedInt32Array(), {}), -1, "never when its price would break its reserve")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 14, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), -1, "never below its reserve")
+	check_equal(ShopScript.pick_reroll(none_fit, altars, 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array([1]), {}), -1, "not an altar it bought at")
+	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}, false), 1, "a fitting card with no room for it counts as nothing")
+	check_equal(ShopScript.pick_reroll(one_fits, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {ShopScript._key_of(ShopScript.Kind.BUY, 11, &"", CardLevels.FIRST): true}), 1, "a fitting ware it gave up on counts as nothing")
+	check_equal(ShopScript.pick_reroll(none_fit, PackedInt32Array([7, 1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), 1, "never an altar standing empty")
+	var relic: Array[Dictionary] = [_item(20, 1, 30, &"ember_ward", ItemKinds.RELIC)]
+	check_equal(ShopScript.pick_reroll(relic, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), -1, "a relic it can pay for fits")

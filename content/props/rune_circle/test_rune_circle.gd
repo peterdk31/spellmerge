@@ -97,12 +97,13 @@ func test_it_is_walked_onto_and_lies_on_the_floor() -> void:
 	check(body.is_still(), "it stands still, never stepped")
 	check(not body.footprint.solid, "nobody bumps into it")
 	check(body.health.invincible, "invincible")
-	check(body.hurtbox.is_on(), "asleep, a hit lands on it (so void can wake it)")
+	check(body.hurtbox.is_on(), "a hit lands on it (so void can wake it, and it always answers)")
 	check_equal((body.get_node("Sprite") as Sprite2D).z_index, RoomBase.FLOOR_Z, "its carving on the floor")
 	check_equal(_in_group(body, LightSpot.GROUP) + _in_group(body, MoteSource.GROUP), 0, "asleep: no light, no motes")
 	for state in CIRCLE.states.list:
 		check(not state.blocks, "%s: walked onto" % state.state_id)
-		check_equal(state.hittable, state.state_id == HubRules.ASLEEP, "%s: hit only while asleep" % state.state_id)
+		check(state.hittable, "%s: a hit lands on it" % state.state_id)
+		check(CIRCLE.look_of(state.state_id).flare != null, "%s: and its look answers it" % state.state_id)
 
 
 func test_a_void_hit_wakes_it_and_nothing_else_does() -> void:
@@ -114,7 +115,49 @@ func test_a_void_hit_wakes_it_and_nothing_else_does() -> void:
 	check_equal(_world.shoot(body, &"void").slice(0, 1), [&"void"] as Array[StringName], "a void hit lands")
 	check_equal(body.state_triggers.state_id(), HubRules.UNLIT, "and wakes it")
 	check_equal(_cues, [&"circle_wake"] as Array[StringName], "its waking chord")
-	check(not body.hurtbox.is_on() and not body.footprint.solid, "awake: walked through, no hit lands")
+	check(body.hurtbox.is_on() and not body.footprint.solid, "awake: walked through, still hit")
+
+
+## The owner (2026-12-03): the circle always reacts. Awake or lit, a hit of any element changes no
+## state; its look flares (a ring of light running out, whole pixels, ending clear on its last frame
+## where the look at rest is), again from its start on the next hit, and Feel's flash and squash
+## leave the carving alone. Asleep, a hit that does not wake it stirs it (its dim flare).
+func test_a_hit_on_it_awake_flares_and_changes_no_state() -> void:
+	var body: Actor = _circle()
+	check_equal(_world.shoot(body, &"fire").slice(0, 1), [&"fire"] as Array[StringName], "a fire hit asleep")
+	check_equal(body.state_triggers.state_id(), HubRules.ASLEEP, "still asleep")
+	var flare := _look(body).get_node_or_null("Flare") as Sprite2D
+	check(flare != null and flare.visible and flare.texture == CIRCLE.look_of(HubRules.ASLEEP).flare.texture, "its dim stir")
+	for state: StringName in [HubRules.UNLIT, HubRules.LIT]:
+		body.state_triggers.enter(state)
+		_look(body)._process(_waking().settle_seconds() + 0.01)
+		_look(body)._process(1.0)
+		var cues: int = _cues.size()
+		for element: StringName in [&"", &"fire", &"void", &"frost"]:
+			check_equal(_world.shoot(body, element).slice(0, 1), [element] as Array[StringName], "%s: a %s hit lands" % [state, element])
+			check_equal(body.state_triggers.state_id(), state, "%s: a %s hit changes no state" % [state, element])
+		check_equal(_cues.size(), cues, "%s: and plays no state's cue" % state)
+		flare = _look(body).get_node_or_null("Flare") as Sprite2D
+		var layer: PropLayer = CIRCLE.look_of(state).flare
+		check(flare != null and flare.visible and flare.texture == layer.texture, "%s: its flare plays" % state)
+		check_equal(flare.frame, 0, "%s: from its first frame" % state)
+		check((body.get_node("Sprite") as Sprite2D).get_meta(PropLook.OWN_HIT, false), "%s: Feel leaves the carving alone" % state)
+		var seen: Array[int] = []
+		for i in layer.frames + 2:
+			_look(body)._process(1.0 / layer.fps)
+			if flare.visible:
+				seen.append(flare.frame)
+		check(seen.size() >= 3, "%s: at least three frames (%s)" % [state, seen])
+		check(not flare.visible, "%s: then gone, the look at rest" % state)
+	var last: Image = layer_last_frame(CIRCLE.look_of(HubRules.UNLIT).flare)
+	check(last.is_invisible(), "its last frame is clear: it ends where the look at rest is")
+
+
+## The last frame of `layer`'s strip.
+func layer_last_frame(layer: PropLayer) -> Image:
+	var strip: Image = layer.texture.get_image()
+	var w: int = strip.get_width() / layer.frames
+	return strip.get_region(Rect2i(strip.get_width() - w, 0, w, strip.get_height()))
 
 
 ## Woken, it plays its waking (the passage from asleep), then rests awake with its light and motes;

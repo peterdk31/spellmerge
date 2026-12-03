@@ -44,6 +44,12 @@ extends Resource
 ## it starts; once its layers rest, this look shows as entered (its own cue too). A look entered
 ## from a state no row names shows at once, as it always did. View only, as the rest.
 @export var passages: Array[PropStateLook] = []
+## Its answer to a hit (hub awakening HA3, the owner, 2026-12-03: "the circle always reacts"): a strip
+## played once over the look each time a hit lands on the prop in this state, from its first frame
+## again on each hit, its last frame clear, so it ends where the look at rest is (null: none, and
+## Feel flashes and squashes the body as any). A look only: no state changes. With one, Feel's
+## flash and squash leave the body alone (`PropLook.OWN_HIT`).
+@export var flare: PropLayer = null
 
 
 ## The row of `passages` played on the way in from the state `from` (null: none).
@@ -93,6 +99,12 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s: its light ends (%s s) before it starts (%s s)." % [name, light_until, light_after])
 		if light_tint.a <= 0.0 and (light_layer < 0 or light_layer >= layers.size()):
 			found.append("%s: its light takes its colour from layer %d, which it does not have." % [name, light_layer])
+	if flare != null:
+		found.append_array(flare.problems("%s, its flare" % name))
+		if not flare.is_animated() or flare.rest_frame() != flare.frames - 1:
+			found.append("%s, its flare: a strip played once that holds its last frame (loop_from the last), so it ends." % name)
+		if flare.has_mask() or flare.drawn == PropLayer.Drawn.HIDDEN:
+			found.append("%s, its flare: drawn, and no mask." % name)
 	var froms: Dictionary[StringName, bool] = {}
 	for passage in passages:
 		if passage == null:

@@ -21,7 +21,7 @@ SIZES = {
     "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3, "runes": 12, "disc": 12, "wake_glyphs": 16,
-          "wake_runes": 16, "wake_disc": 16, "column_rise": 12, "column_sink": 7, "veil_rise": 12, "veil_sink": 7}
+          "wake_runes": 16, "wake_disc": 16, "column_rise": 12, "column_sink": 7, "veil_rise": 12, "veil_sink": 7, "flare": 6, "flare_dim": 6}
 # Looks whose frame is not their prop's size: the rune circle's column of light stands above it.
 OWN_SIZE = {name: (64, 144) for name in ("column_rise", "column_sink", "veil_rise", "veil_sink")}
 

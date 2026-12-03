@@ -97,6 +97,9 @@ func _react(target: Node) -> void:
 	var sprite := target.get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
+	# A prop whose look answers hits with a flare of its own (`PropStateLook.flare`).
+	if sprite.get_meta(PropLook.OWN_HIT, false):
+		return
 	var id: int = sprite.get_instance_id()
 	var actor: int = FeelScript._actor_of(target)
 	var at: int = _find_reaction(id, actor)

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
@@ -17,6 +17,8 @@
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/column_sink@2x.png" id="t_column_sink"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/veil_rise@2x.png" id="t_veil_rise"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/veil_sink@2x.png" id="t_veil_sink"]
+[ext_resource type="Texture2D" path="res://content/props/rune_circle/flare@2x.png" id="t_flare"]
+[ext_resource type="Texture2D" path="res://content/props/rune_circle/flare_dim@2x.png" id="t_flare_dim"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/rise_motes.svg" id="t_rise_motes"]
 
 [sub_resource type="Resource" id="rise_calm"]
@@ -144,6 +146,24 @@ fps = 18.0
 loop_from = 6
 drawn = 1
 
+[sub_resource type="Resource" id="flare"]
+script = ExtResource("5_layer")
+texture = ExtResource("t_flare")
+offset = Vector2(0, 68)
+frames = 6
+fps = 20.0
+loop_from = 5
+drawn = 2
+
+[sub_resource type="Resource" id="flare_dim"]
+script = ExtResource("5_layer")
+texture = ExtResource("t_flare_dim")
+offset = Vector2(0, 68)
+frames = 6
+fps = 20.0
+loop_from = 5
+drawn = 2
+
 [sub_resource type="Resource" id="mask_calm"]
 script = ExtResource("5_layer")
 texture = ExtResource("t_rise_motes")
@@ -162,6 +182,7 @@ motes = Array[ExtResource("6_motes")]([SubResource("rise_strong")])
 script = ExtResource("4_look")
 state_id = &"asleep"
 layers = Array[ExtResource("5_layer")]([SubResource("carving")])
+flare = SubResource("flare_dim")
 
 [sub_resource type="Resource" id="waking"]
 script = ExtResource("4_look")
@@ -194,6 +215,7 @@ light_at = Vector2(0, 0)
 light_strength = 0.6
 light_flicker = 0.1
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
+flare = SubResource("flare")
 passages = Array[ExtResource("4_look")]([SubResource("waking"), SubResource("sinking")])
 
 [sub_resource type="Resource" id="lit_look"]
@@ -206,6 +228,7 @@ light_strength = 0.85
 light_flicker = 0.15
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 cue = &"stone_lit"
+flare = SubResource("flare")
 passages = Array[ExtResource("4_look")]([SubResource("waking")])
 
 [resource]

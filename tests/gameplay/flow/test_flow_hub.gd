@@ -117,10 +117,11 @@ func _tick() -> void:
 
 
 ## Seat `seat` presses A on the stone: the command as a tick's start applies it, and the ticks of
-## the party's departure pass (on a lit stone the run starts on the last; Departure.TICKS).
+## the party's departure pass (on a lit stone the run starts on the last: the rise, then the loading
+## screen's ticks, `Departure.ticks_to`).
 func _press_a(seat: int) -> void:
 	_press_a_only(seat)
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 
 
@@ -253,7 +254,7 @@ func test_the_rune_circle_follows_the_stone() -> void:
 
 ## Nobody waits for the dark (hub awakening, "Nothing waits for the dark"): with the circle asleep and
 ## nothing hit, every wizard standing in it lights it at the next count, and A starts the run as
-## many ticks later as on an awake circle (Departure.TICKS): the awakening adds no tick to death to
+## many ticks later as on an awake circle (`Departure.ticks_to`): the awakening adds no tick to death to
 ## a new run, at 1, 2 and 4 players.
 func test_an_asleep_circle_starts_a_run_with_nothing_hit() -> void:
 	for count: int in [1, 2, 4]:
@@ -266,7 +267,7 @@ func test_an_asleep_circle_starts_a_run_with_nothing_hit() -> void:
 		_tick()
 		check(flow.is_stone_lit(), "%d: lit at the next count" % count)
 		_press_a_only(0)
-		for i in Departure.TICKS - 1:
+		for i in Departure.ticks_to(Departure.To.RUN) - 1:
 			_tick()
 		check_equal(flow.mode, FlowScript.MODE_HUB, "%d: the departure's ticks" % count)
 		_tick()
@@ -348,19 +349,23 @@ func test_a_sent_by_the_hud_starts_the_run_at_the_next_tick() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "a command waits for the tick's start")
 	await commands_applied()
 	check(flow.departure.is_under_way(), "the party departs there")
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "and the run starts when it is done")
 
 
-## A on the lit stone starts the party's departure (the loading screen comes down over the hub), and
-## the run starts Departure.TICKS ticks later, on that tick and no other: a second A, a
-## wizard stepping off the stone and a joiner change nothing. `run_departure_changed` is told as it
-## begins and as it ends.
+## A on the lit stone starts the party's departure: the party rises first (`party_rising`,
+## Departure.RISE_TICKS, the hub still on screen: hub awakening HA3), then the loading screen comes
+## down (`run_departure_changed`) and the run starts Departure.TICKS ticks later, on that tick and
+## no other: a second A, a wizard stepping off the stone and a joiner change nothing. Each is told as
+## it begins and as it ends.
 func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	var told: Array[bool] = []
+	var rising: Array[bool] = []
 	var hear := func(departing: bool) -> void: told.append(departing)
+	var hear_rise := func(up: bool) -> void: rising.append(up)
 	events.connect("run_departure_changed", hear)
+	events.connect("party_rising", hear_rise)
 	_start([0, 1])
 	_place(0, true)
 	_place(1, true)
@@ -368,11 +373,18 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	_press_a_only(1)
 	check(flow.departure.is_under_way(), "A on the lit stone: the party departs")
 	check_equal(flow.departure.seat, 1, "for the seat that pressed")
-	check_equal(told, [true] as Array[bool], "and the HUD is told at once")
+	check_equal(rising, [true] as Array[bool], "rising, told at once")
+	check_equal(told, [] as Array[bool], "the loading screen not yet")
 	_press_a_only(0)
 	check_equal(flow.departure.seat, 1, "a second A changes nothing")
 	_place(0, false)
 	input.add_virtual_device(2)
+	for i in Departure.RISE_TICKS - 1:
+		_tick()
+	check_equal(told, [] as Array[bool], "the whole rise on screen")
+	_tick()
+	check_equal(rising, [true, false] as Array[bool], "the rise ends")
+	check_equal(told, [true] as Array[bool], "as the loading screen comes down")
 	for i in Departure.TICKS - 1:
 		_tick()
 		check_equal(flow.mode, FlowScript.MODE_HUB, "tick %d: still the hub" % (i + 1))
@@ -383,7 +395,9 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	check_equal(flow.get_wizard(2) != null, true, "the joiner goes along")
 	check(not flow.departure.is_under_way(), "nothing departs in the run")
 	check_equal(told, [true, false] as Array[bool], "and the HUD is told the departure is over")
+	check_equal(rising, [true, false] as Array[bool], "no rise told again")
 	events.disconnect("run_departure_changed", hear)
+	events.disconnect("party_rising", hear_rise)
 
 
 ## The seat that pressed A leaves during the departure: the run starts for a seat still there.
@@ -395,7 +409,7 @@ func test_the_presser_leaving_hands_the_run_to_a_seat_still_there() -> void:
 	_press_a_only(0)
 	input.leave(0)
 	await commands_applied()
-	for i in Departure.TICKS:
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run starts")
 	check(flow.get_wizard(1) != null and flow.get_wizard(0) == null, "with the seat left")
@@ -475,8 +489,11 @@ func test_the_main_menu_while_the_hub_is_asked_for_drops_the_screen() -> void:
 
 ## The main menu under a departure (the pause menu's): no run starts, and the HUD is told it ended.
 func test_the_main_menu_under_a_departure_starts_no_run() -> void:
+	var rising: Array[bool] = []
 	var told: Array[bool] = []
+	var hear_rise := func(up: bool) -> void: rising.append(up)
 	var hear := func(departing: bool) -> void: told.append(departing)
+	events.connect("party_rising", hear_rise)
 	events.connect("run_departure_changed", hear)
 	_start([0])
 	_place(0, true)
@@ -485,10 +502,12 @@ func test_the_main_menu_under_a_departure_starts_no_run() -> void:
 	_tick()
 	events.emit_signal("main_menu_requested", 0)
 	check(not flow.departure.is_under_way(), "the departure ends")
-	check_equal(told, [true, false] as Array[bool], "and the HUD is told")
-	for i in Departure.TICKS:
+	check_equal(rising, [true, false] as Array[bool], "and the rise is told it ends")
+	check_equal(told, [] as Array[bool], "the loading screen was never wanted")
+	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.state, FlowScript.State.IDLE, "and no run starts")
+	events.disconnect("party_rising", hear_rise)
 	events.disconnect("run_departure_changed", hear)
 
 

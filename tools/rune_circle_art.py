@@ -33,6 +33,8 @@ Its files (`content/props/rune_circle/`):
   light sinking back into the disc, ending clear): a column of light standing in the circle, drawn
   on the floor behind the bodies; `veil_rise@2x.png` and `veil_sink@2x.png`: a few sparks running
   up in front of them, so the wizards in it stand inside the light and still show.
+- `flare@2x.png` and `flare_dim@2x.png`: its answer to a hit, awake and asleep: a ring of light
+  running out over it in five frames, the sixth clear.
 - `rise_motes.svg` (1x): the mote points (the disc and the six glyphs' hearts), never drawn.
 
 Every pixel is a palette colour, fully clear or opaque, and moves by whole pixels; nothing fades.
@@ -533,6 +535,36 @@ def veil_rise() -> Canvas:
 def veil_sink() -> Canvas:
     """The veil sinking with the pillar."""
     return _sink(True)
+
+
+# --- the flare: its answer to a hit ---------------------------------------------------------------
+
+FLARE_FRAMES = 6
+FLARE_RADII = (74.0, 86.0, 98.0, 110.0, 122.0)
+
+
+def _flare(colours: tuple[str, ...]) -> Canvas:
+    """A ring of light running out from the disc's rim to the outer ring, a frame a step (two pixels
+    thick, in `colours` by frame, cooling as it goes), its last frame clear: a hit answered, nothing
+    changed."""
+    canvas = _canvas(FLARE_FRAMES)
+    for f, radius in enumerate(FLARE_RADII):
+        for y in range(SIZE):
+            for x in range(SIZE):
+                r, _ = _polar(x, y)
+                if abs(r - radius) <= 1.0:
+                    canvas.pixels[y][f * SIZE + x] = colours[f]
+    return canvas
+
+
+def flare() -> Canvas:
+    """Awake: white-hot to frost to mana."""
+    return _flare((PALETTE["Bone"][2], PALETTE["Bone"][2], PALETTE["Ice"][2], PALETTE["Ice"][1], PALETTE["Mana"][2]))
+
+
+def flare_dim() -> Canvas:
+    """Asleep: a faint stir through the carving, in its stone and the night's mana."""
+    return _flare((PALETTE["Stone"][2], PALETTE["Stone"][2], PALETTE["Stone"][1], PALETTE["Mana"][1], PALETTE["Mana"][0]))
 
 
 # --- the mote points -------------------------------------------------------------------------------

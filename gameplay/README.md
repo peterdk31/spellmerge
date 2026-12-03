@@ -112,6 +112,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `hub_requested` | HUD | `flow`, `core/input` |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
+| `party_rising` | `flow` (view only) | `feel` |
 | `staff_change_requested` | HUD | `player` |
 | `reward_pick_requested` | HUD | `rewards` |
 | `reward_reroll_requested` | HUD (a command) | `rewards` |

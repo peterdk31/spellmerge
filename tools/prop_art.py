@@ -645,6 +645,8 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
         c / "column_sink@2x.png": circle.column_sink,
         c / "veil_rise@2x.png": circle.veil_rise,
         c / "veil_sink@2x.png": circle.veil_sink,
+        c / "flare@2x.png": circle.flare,
+        c / "flare_dim@2x.png": circle.flare_dim,
         c / "rise_motes.svg": _mask(circle.WORLD, circle.WORLD, circle.mote_points()),
     }
 
@@ -653,7 +655,7 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 # their own (the rune circle's lit runes, its disc and its column).
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
-    "column_rise@2x.png", "column_sink@2x.png", "veil_rise@2x.png", "veil_sink@2x.png")}
+    "column_rise@2x.png", "column_sink@2x.png", "veil_rise@2x.png", "veil_sink@2x.png", "flare@2x.png", "flare_dim@2x.png")}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:

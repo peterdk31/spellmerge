@@ -1198,7 +1198,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.damage_dealt, _job_hits._on_damage_dealt, _job_hits._damage_moment)
 	ViewLater.hear_at(events.hit_landed, _job_hits._on_hit_landed, _job_hits._hit_landed_moment)
 	ViewLater.hear(events.heal_dealt, _job_cues._on_heal_dealt)
-	ViewLater.hear(events.start_stone_changed, _departure_rise.on_stone)
+	ViewLater.hear(events.party_rising, _departure_rise.on_rising)
 	ViewLater.hear(events.run_departure_changed, _departure_rise.on_departure)
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)

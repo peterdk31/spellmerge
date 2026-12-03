@@ -100,6 +100,24 @@
 			"tier": "good"
 		},
 		{
+			"path": "content/props/rune_circle/flare@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's answer to a hit while awake: a ring of light two pixels thick running out from its disc's rim to its outer ring, white-hot cooling to frost and mana; 5 frames, the sixth clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/rune_circle/flare_dim@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
+			"prompt": "The circle's answer to a hit while asleep: the same ring as a faint stir in stone and dark mana; 5 frames, the sixth clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
+			"tier": "good"
+		},
+		{
 			"path": "content/props/rune_circle/rise_motes.svg",
 			"origin": "ai",
 			"author": "Claude",

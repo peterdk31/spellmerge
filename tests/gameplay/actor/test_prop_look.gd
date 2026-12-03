@@ -362,7 +362,8 @@ func test_the_problems_of_looks() -> void:
 
 
 ## The way into a state (hub awakening HA3, `PropStateLook.passages`): a passage names another state
-## the prop has, one passage a state, none of its own, and an end to wait for.
+## the prop has, one passage a state, none of its own, and an end to wait for; a flare (its answer
+## to a hit) plays once and ends.
 func test_the_problems_of_passages() -> void:
 	var data: PropBase = EXPLODING_BARREL.duplicate()
 	var fusing: PropStateLook = data.look_of(&"fusing").duplicate()
@@ -379,7 +380,13 @@ func test_the_problems_of_passages() -> void:
 	fusing.passages = [still, from_idle, from_idle, nowhere]
 	data.looks = [data.look_of(&"idle"), fusing, data.look_of(&"broken")]
 	var found := "\n".join(data.look_problems())
-	for words: String in ["another than its own", "two passages from one state", "no end to wait for", "has no passages of its own", "from 'nowhere', which it does not have"]:
+	var looping := PropLayer.new()
+	looping.texture = load(ART % "idle") as Texture2D
+	looping.frames = 2
+	looping.fps = 10.0
+	fusing.flare = looping
+	found = "\n".join(data.look_problems())
+	for words: String in ["its flare: a strip played once", "another than its own", "two passages from one state", "no end to wait for", "has no passages of its own", "from 'nowhere', which it does not have"]:
 		check(found.contains(words), "names %s: %s" % [words, found])
 
 

@@ -24,6 +24,9 @@ extends ActorLook
 ##   from (`PropStateLook.passages`): its frames play once, with its cue, and then the look shows as
 ##   entered. A state entered while a passage plays waits for its end, then shows (no passage of
 ##   its own: the passage under way already leads out of the look before).
+## - **its flare** (`PropStateLook.flare`): a strip played once over the look each time a hit lands
+##   on the body (`Actor.damaged`), again from its first frame on each hit, hidden on its last; the
+##   body sprite says so (`OWN_HIT`), so Feel's hit flash and squash leave it alone.
 ## - **layers that run on:** a layer that the look before showed too, at the same place in its list
 ##   with the same picture, runs on from the frame it was on (a turning ring keeps turning across a
 ##   change of state; its speed may change), never back to its first (a whole frame carried: the
@@ -36,6 +39,9 @@ extends ActorLook
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
 const BODY_SPRITE: StringName = &"Sprite"
+## The body sprite's metadata while the look shown answers hits with a flare of its own
+## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
+const OWN_HIT: StringName = &"prop_own_hit"
 
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
@@ -56,6 +62,9 @@ var _next: StringName = &""
 ## How far each layer's clock is ahead of the look's (s): at rest when the look was only shown, on
 ## from the frame it was on when the look before showed it too, else 0.
 var _ahead: PackedFloat32Array = PackedFloat32Array()
+## The flare playing over the look (null: none since the look was shown) and its clock (s).
+var _flare: Sprite2D = null
+var _flare_clock: float = 0.0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -63,6 +72,8 @@ func setup(owner_actor: Actor) -> void:
 	set_process(false)
 	if actor.state_triggers != null and not ViewLater.hears(actor.state_triggers.entered, _on_entered):
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
+	if not ViewLater.hears(actor.damaged, _on_damaged):
+		ViewLater.hear(actor.damaged, _on_damaged)
 	sync()
 
 
@@ -122,6 +133,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		var sprite: Sprite2D = _sprite_for(i)
 		_draw_layer(sprite, layer)
 		_sprites.append(sprite)
+		if i == 0:
+			sprite.set_meta(OWN_HIT, look.flare != null)
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
@@ -185,6 +198,8 @@ func _clear() -> void:
 	_parts.clear()
 	_sprites.clear()
 	_ahead.clear()
+	_flare = null
+	_flare_clock = 0.0
 	shown = null
 	_clock = 0.0
 	_rested = false
@@ -201,7 +216,7 @@ func _clear() -> void:
 func _animated() -> bool:
 	if shown == null:
 		return false
-	if _next != &"":
+	if _next != &"" or _flaring():
 		return true
 	for i in shown.layers.size():
 		var layer: PropLayer = shown.layers[i]
@@ -223,6 +238,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_clock += delta
+	_step_flare(delta)
 	# A passage played to its rest: the look of the state it led into shows, as entered.
 	if _next != &"" and _clock + PropLayer.FRAME_SLACK >= shown.settle_seconds():
 		show_state(_next, true)
@@ -252,6 +268,38 @@ func _show_frames() -> void:
 		remove_child(_light)
 		_light.queue_free()
 		_light = null
+
+
+## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).
+func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
+	if shown == null or shown.flare == null or actor == null:
+		return
+	if _flare == null:
+		_flare = Sprite2D.new()
+		_flare.name = "Flare"
+		add_child(_flare)
+		_parts.append(_flare)
+		shown.flare.dress(_flare)
+	_flare_clock = 0.0
+	_flare.frame = 0
+	_flare.visible = true
+	set_process(true)
+
+
+## True while a flare plays (not yet on its last, clear frame).
+func _flaring() -> bool:
+	return _flare != null and _flare.visible
+
+
+## The flare on by `delta`: its frame at its clock, hidden once it rests on its last (clear) frame.
+func _step_flare(delta: float) -> void:
+	if not _flaring() or shown == null or shown.flare == null:
+		return
+	_flare_clock += delta
+	var layer: PropLayer = shown.flare
+	_flare.frame = layer.frame_at(_flare_clock)
+	if _flare_clock + PropLayer.FRAME_SLACK >= float(layer.frames) / layer.fps:
+		_flare.visible = false
 
 
 func _on_entered(state_id: StringName) -> void:

@@ -19,13 +19,11 @@ blocks = false
 script = ExtResource("2_state")
 state_id = &"unlit"
 blocks = false
-hittable = false
 
 [sub_resource type="Resource" id="lit"]
 script = ExtResource("2_state")
 state_id = &"lit"
 blocks = false
-hittable = false
 
 [resource]
 script = ExtResource("3_states")

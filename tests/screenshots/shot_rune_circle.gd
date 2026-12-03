@@ -7,8 +7,9 @@ extends "res://tests/support/screenshot.gd"
 ##   glyphs and runes lighting in a sweep from the north, its disc filling from the rim;
 ## - `circle_awake`: a portal of light, its tiny runes and its disc's bands turning;
 ## - `circle_lit`: all four wizards in it, its column of light standing;
-## - `circle_departure_1` to `_3`: A pressed, the wizards rising into the column, step by step, as
-##   the loading screen comes down.
+## - `circle_flare_1`, `_2`: a hit on the awake circle, its ring of light running out;
+## - `circle_departure_1` to `_3`: A pressed, the wizards rising into the column, step by step,
+##   before the loading screen comes down.
 
 var _flow: Node = null
 var _input: Node = null
@@ -43,6 +44,17 @@ func take() -> void:
 	save_crop(await grab(), on_screen(middle + Vector2(0.0, -20.0)), "circle_waking", Vector2i(84, 84), 3)
 	await settle(60)
 	await _both(middle, "circle_awake")
+	# A hit on the awake circle: it flares and stays awake (the owner, 2026-12-03). The hit's own
+	# moment, as Combat tells it, so only the look answers (a shot staged here would need an aim).
+	circle.damaged.emit(0, 1.0, &"fire")
+	await settle(2)
+	save_crop(await grab(), on_screen(middle + Vector2(0.0, -20.0)), "circle_flare_1", Vector2i(84, 84), 3)
+	await settle(4)
+	save_crop(await grab(), on_screen(middle + Vector2(0.0, -20.0)), "circle_flare_2", Vector2i(84, 84), 3)
+	if circle.state_triggers.state_id() != HubRules.UNLIT:
+		fail("a hit changed the awake circle's state")
+		return
+	await settle(20)
 	for seat in range(1, 4):
 		_input.call("add_virtual_device", seat)
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 3) != null):
@@ -57,9 +69,11 @@ func take() -> void:
 	await settle(40)
 	await _both(middle, "circle_lit")
 	_events.call("apply_command", &"run_requested", [0])
-	for i in 3:
-		await settle(1)
-		save_crop(await grab(), on_screen(middle + Vector2(0.0, -20.0)), "circle_departure_%d" % (i + 1), Vector2i(84, 84), 3)
+	# The rise, step by step (Departure.RISE_TICKS), before the loading screen.
+	var waits: Array[int] = [6, 18, 20]
+	for i in waits.size():
+		await settle(waits[i])
+		save_crop(await grab(), on_screen(middle + Vector2(0.0, -30.0)), "circle_departure_%d" % (i + 1), Vector2i(84, 84), 3)
 	await settle(30)
 	_flow.call("stop_run")
 	await settle(3)

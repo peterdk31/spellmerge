@@ -32,8 +32,9 @@ extends RefCounted
 ## view's table once a drawn frame and forgets its rows (`read_done`); it never reads or writes
 ## the tick's. `tick` stamps each row with the ticks begun so far, so the reader tells one tick's
 ## rows from the next. At most MOST_HELD rows wait for a reader that never reads (a frame that
-## never comes): past that, a tick's start forgets the view's rows. With no reader nothing is
-## handed over.
+## never comes): past that, the next hand-over (and a tick's start, stepped by hand) forgets the
+## view's rows. With no reader nothing is handed over. In a Tick's steps the tick's start hands
+## nothing (`begin_tick`): the hand-over is the close's, on the main thread (perf plan T4-11h, R3).
 ##
 ## A row keeps its number through the hand-over: `first` is the number of a table's row 0 among all
 ## the rows ever written (`number_of`), so a reader that heard of a row as it was sent (a death,
@@ -126,8 +127,16 @@ func empty() -> void:
 
 ## A tick begins (the manager's step, the tick's first): the rows are forgotten, handed to the
 ## view's table first if a reader holds it (`hand`: those written since the tick's end). A view's
-## table that waits with MOST_HELD rows or more forgets them.
-func begin_tick() -> void:
+## table that waits with MOST_HELD rows or more forgets them. In a Tick's steps (`hands` false,
+## perf plan T4-11h, R3) the view's table is the frame's and the step touches nothing of it: rows
+## written since the tick's end (outside a tick, a test's) are kept for a reader that holds the
+## view's table, and the close hands them with the tick's own (`hand`).
+func begin_tick(hands: bool = true) -> void:
+	if not hands:
+		ticks += 1
+		if view == null or not view.held:
+			empty()
+		return
 	hand()
 	ticks += 1
 	empty()
@@ -159,9 +168,14 @@ func number_of(row: int) -> int:
 ## being sent (`told`, `sending`: it is handed once sent). Every column but `target` (a body is
 ## named by `target_id` after the tick; the view's `target` is never written).
 func hand() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"HitTable.hand"))
 	var to: HitTable = view
 	if rows == 0 or to == null or not to.held or told >= 0 or sending >= 0:
 		return
+	if to.rows >= MOST_HELD:
+		# No frame read them (see the class doc): the view's table is bounded here too, since a tick's
+		# start leaves it alone in a Tick's steps (`begin_tick`).
+		to.empty()
 	if to.rows > 0 and to.first + to.rows != first:
 		# Rows between its last and these were forgotten unhanded (`empty`, a test's): its own would
 		# be numbered wrong, so they are forgotten too.

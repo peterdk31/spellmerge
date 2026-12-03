@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## Items says lies somewhere, by the view it was given, and draws it no more once it is gone; Feel
 ## has one, bound to its bus.
 
+const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const WILD_STAR: StaffItem = preload("res://content/items/staffs/wild_star/wild_star.tres")
@@ -81,3 +82,23 @@ func test_one_said_again_as_it_went_lies_still() -> void:
 	check(_look.has_landed(4), "lies still at once")
 	_look._process(1.0 / 60.0)
 	check(landed.is_empty(), "no landing said again")
+
+
+func test_only_the_item_in_reach_is_outlined_by_looks() -> void:
+	_bus.ground_item_changed.emit(7, Vector2.ZERO, _card(LootTier.RARE))
+	_bus.ground_item_changed.emit(8, Vector2(40, 0), _card(LootTier.RARE))
+	for frame in 90:
+		_look._process(1.0 / 60.0)
+	check_equal(_look.outline_of(7), 0, "no outline while nothing is in reach")
+	_bus.item_near_changed.emit(0, 7, Vector2.ZERO, {})
+	_look._process(1.0 / 60.0)
+	check(_look.outline_of(7) > 0 and _look.outline_of(7) < LootLooksScript.OUTLINE_STEPS, "it steps in, not at once")
+	for frame in 20:
+		_look._process(1.0 / 60.0)
+	check_equal(_look.outline_of(7), LootLooksScript.OUTLINE_STEPS, "the item in reach is fully outlined")
+	check_equal(_look.outline_of(8), 0, "the other has none")
+	_bus.item_near_changed.emit(0, 8, Vector2.ZERO, {})
+	for frame in 20:
+		_look._process(1.0 / 60.0)
+	check_equal(_look.outline_of(7), 0, "it steps out when the item is left")
+	check_equal(_look.outline_of(8), LootLooksScript.OUTLINE_STEPS, "and the new one in reach has it")

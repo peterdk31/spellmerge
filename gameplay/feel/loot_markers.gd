@@ -137,7 +137,7 @@ func step(delta: float, actor_table: ActorsScript, seats_here: int, views: Scree
 			var chest_first: bool = turn == 0
 			for spot in spot_count:
 				if (spot_chest[spot] != 0) == chest_first:
-					_place(spot, actor_table, seats_here, views, ground)
+					_place(spot, actor_table, seats_here, views)
 	_since += maxf(delta, 0.0)
 	var change: bool = _since >= STAGE_SECONDS
 	if change:
@@ -206,7 +206,7 @@ static func _spot_key(number: int, chest: bool) -> int:
 
 
 ## Mark spot `spot` at the edge of the views it is out of that want it.
-func _place(spot: int, actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, ground: GroundItemsScript) -> void:
+func _place(spot: int, actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript) -> void:
 	var world: Vector2 = spot_at[spot]
 	var tier: int = spot_tier[spot]
 	var chest: bool = spot_chest[spot] != 0

@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## | | Common | Uncommon | Rare | Very rare | Fabled |
 ## | --- | --- | --- | --- | --- | --- |
-## | outline | none | 1 px | 1 px, a ring | 2 px, its ring stepping | 2 px cycling the spell hues, ring stepping |
+## | outline (only the item in reach) | 1 px, light | 1 px | 1 px, a ring | 2 px, its ring stepping | 2 px cycling the spell hues, ring stepping |
 ## | drop | a short hop | a hop, a bounce | an arc, two bounces | a high arc, a hang, two bounces | a rise, a hang, a slow fall |
 ## | pillar | none | 1 cell, a few seconds | 3 cells | 6 cells, motes | to the view's top, motes |
 ## | burst | none | a few motes | a ring | a ring and its colour | the largest |
@@ -46,7 +46,7 @@ const OUTLINE: Color = Color("14121f")
 
 ## The outline's width (world pixels), and whether a ring lies round it on the floor, stepping in and
 ## out by a pixel from very rare up.
-const OUTLINE_PX: PackedInt32Array = [0, 1, 1, 2, 2]
+const OUTLINE_PX: PackedInt32Array = [1, 1, 1, 2, 2]
 const RING_FROM: int = RARE
 const RING_STEPS_FROM: int = VERY_RARE
 
@@ -246,18 +246,95 @@ static func _gravity_down(tier: int) -> float:
 
 # --- Drawing (world pixels, on the canvas handed in) -----------------------------------------------
 
-## The outline round an icon or chest box `box` (world pixels) for `tier` at `clock`: none for common.
-static func draw_outline(canvas: CanvasItem, box: Rect2, tier: int, clock: float) -> void:
-	var width: float = float(OUTLINE_PX[tier_of(tier)])
-	if width <= 0.0:
+## The outline of the item in reach (the owner, 2026-12-03: "The colored squares on an item needs to
+## go. Can it be an outline on the highlighted item instead?"): `OUTLINE_STEPS` looks it steps in and
+## out by, each held 3 frames (docs/STYLE.md, "Smooth"); `progress` runs 0 .. OUTLINE_STEPS.
+const OUTLINE_STEPS: int = 3
+## Common's outline: a neutral light one, so the highlight still reads.
+const OUTLINE_COMMON: Color = Color("e8ebf2")
+
+
+## `progress` (0 .. OUTLINE_STEPS, in looks) moved `frames` frames toward in (`wanted`) or out.
+static func outline_progress(progress: float, wanted: bool, frames: float) -> float:
+	var step: float = frames / 3.0
+	return minf(progress + step, float(OUTLINE_STEPS)) if wanted else maxf(progress - step, 0.0)
+
+
+## The look (0 .. OUTLINE_STEPS) an outline of `progress` is drawn by.
+static func outline_look(progress: float) -> int:
+	return ceili(progress)
+
+
+## The outline's colour for `tier`: the tier's (the fabled's cycling), common's neutral.
+static func outline_colour(tier: int, clock: float) -> Color:
+	return OUTLINE_COMMON if tier_of(tier) == COMMON else base(tier, clock)
+
+
+## The offsets (a width's multiples) the silhouette is drawn at for `look`: the one below, then the
+## one above, then the sides, then the corners.
+const OUTLINE_WAYS: PackedVector2Array = [
+	Vector2(0, 1), Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0),
+	Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1),
+]
+const OUTLINE_WAYS_BY_LOOK: PackedInt32Array = [0, 1, 4, 8]
+
+## Each texture's silhouette (white where it has any alpha), made once, by the texture's instance id.
+static var _silhouettes: Dictionary = {}
+
+
+## `texture`'s silhouette as a texture of the same size (null for none).
+static func silhouette_of(texture: Texture2D) -> Texture2D:
+	var key: int = texture.get_instance_id()
+	if _silhouettes.has(key):
+		return _silhouettes[key]
+	var image: Image = texture.get_image()
+	var made: ImageTexture = null
+	if image != null:
+		image.convert(Image.FORMAT_RGBA8)
+		var data: PackedByteArray = image.get_data()
+		for at in range(0, data.size(), 4):
+			var solid: bool = data[at + 3] > 25
+			data[at] = 255
+			data[at + 1] = 255
+			data[at + 2] = 255
+			data[at + 3] = 255 if solid else 0
+		made = ImageTexture.create_from_image(Image.create_from_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, data))
+	_silhouettes[key] = made
+	return made
+
+
+## The outline following `texture`'s shape, behind it: `box` where it is drawn (world pixels), `region`
+## its part of the sheet (an empty one: the whole), by `look` (OUTLINE_PX wide for `tier`).
+static func draw_silhouette(canvas: CanvasItem, texture: Texture2D, box: Rect2, region: Rect2, tier: int, clock: float, look: int) -> void:
+	if look <= 0:
 		return
-	var colour: Color = base(tier, clock)
+	var sil: Texture2D = silhouette_of(texture)
+	if sil == null:
+		return
+	var width: float = float(OUTLINE_PX[tier_of(tier)])
+	var colour: Color = outline_colour(tier, clock)
+	for way in OUTLINE_WAYS_BY_LOOK[mini(look, OUTLINE_STEPS)]:
+		var moved := Rect2(box.position + OUTLINE_WAYS[way] * width, box.size)
+		if region.has_area():
+			canvas.draw_texture_rect_region(sil, moved, region, colour)
+		else:
+			canvas.draw_texture_rect(sil, moved, false, colour)
+
+
+## The outline round a chest's box `box` (world pixels) for `tier` at `clock` by `look`: its bottom,
+## then its top, then its sides.
+static func draw_outline(canvas: CanvasItem, box: Rect2, tier: int, clock: float, look: int) -> void:
+	if look <= 0:
+		return
+	var width: float = float(OUTLINE_PX[tier_of(tier)])
+	var colour: Color = outline_colour(tier, clock)
 	var outer: Rect2 = box.grow(width)
-	# Four bars, the corners cut by a pixel as a sprite's are.
-	canvas.draw_rect(Rect2(outer.position + Vector2(1.0, 0.0), Vector2(outer.size.x - 2.0, width)), colour)
 	canvas.draw_rect(Rect2(Vector2(outer.position.x + 1.0, outer.end.y - width), Vector2(outer.size.x - 2.0, width)), colour)
-	canvas.draw_rect(Rect2(outer.position + Vector2(0.0, 1.0), Vector2(width, outer.size.y - 2.0)), colour)
-	canvas.draw_rect(Rect2(Vector2(outer.end.x - width, outer.position.y + 1.0), Vector2(width, outer.size.y - 2.0)), colour)
+	if look >= 2:
+		canvas.draw_rect(Rect2(outer.position + Vector2(1.0, 0.0), Vector2(outer.size.x - 2.0, width)), colour)
+	if look >= 3:
+		canvas.draw_rect(Rect2(outer.position + Vector2(0.0, 1.0), Vector2(width, outer.size.y - 2.0)), colour)
+		canvas.draw_rect(Rect2(Vector2(outer.end.x - width, outer.position.y + 1.0), Vector2(width, outer.size.y - 2.0)), colour)
 
 
 ## The ring on the floor round `feet` for `tier` at `clock`: `half` its half size (world pixels), a

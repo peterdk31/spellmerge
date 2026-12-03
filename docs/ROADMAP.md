@@ -46,6 +46,8 @@ A twenty-first, planned with the owner on 2026-12-02 and approved on 2026-12-03:
 
 **The open world** follows after that playtest: bigger biomes with a direct way and riches off it, gates and puzzles, open ground, biomes joined with a way back and pocket worlds, planned with the owner on 2026-12-02 and to be planned again from the playtest ([open-world.md](milestones/open-world.md)).
 
+A carrier planned on 2026-12-03, at the owner's word ("I do want it as a new carrier"): **the Black Hole**, a hole that drags foes in, bends and eats every shot, crushes what reaches its core and collapses harder for what it ate, its pull a general well in core/ (Combat's pull for bodies, the projectile manager and `ShotKernel` for shots, mirrored to the bit) ([black-hole-carrier.md](milestones/black-hole-carrier.md), phase BH). **Planned, awaiting the owner's approval.**
+
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
 | M0 | [Foundation](milestones/M0-foundation.md) | **Closed early** on 2026-10-16 by the owner; its dry runs and release streak carry into M1 | 3 daily releases in a row work and every pipeline part passes its dry run |

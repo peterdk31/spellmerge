@@ -1,0 +1,178 @@
+# Black Hole: a carrier that pulls foes and shots in, and crushes what reaches it
+
+**Status: planned, awaiting the owner's approval (2026-12-03).** A black hole was proposed as the hub's run starter. The owner: "I'm not sure the black hole actually fits this game. I do want it as a new carrier though", and asked for its design to start now, beside the hub plan (#1099, which it does not touch). This note is the design; no code is written until the owner answers the questions at the end.
+
+Mockups (composed from the game's own art, on the branch `shots/design/black-hole-carrier`, not for merging): `shots/black-hole-carrier/black_hole_pull.png` (a crypt fight: player 4's hole drags foes in and bends every shot toward it), `black_hole_collapse.png` (its collapse and the frames of each stage) and `black_hole_closeup.png` (its look close up, by infusion, and the painted fallback).
+
+## Why it fits the pillars
+
+- **Deep spell building (pillar 1).** A hole is a place on the floor that changes where everything else goes: foes walk into a fire rune behind it, a teammate's bolts curve into its core, an enemy's volley is eaten. Its cards do what they do on any carrier that stays and hits (a rune, a pool): no rule of its own for any card.
+- **Surprising combos.** It works across systems: magnet, growth, zap, triggers, Orbit, Penta, Skyfall and every infusion do something new with it (the table below). A hole fed with shots collapses harder, so a party firing into its own hole is a play.
+- **Everything hurts everything.** Its core crushes any body in it, the caster's and teammates' included, and bends every team's shots. The pull itself drags only foes, as Magnet's does (`Combat.pull`, `foes_only`), so it is a trap you set, not a trap you fall into by walking past.
+- **Nobody waits (pillar 2).** It never stops anyone's turn: a pulled body still walks, at a cost, and can walk out at its edge.
+- **Readable chaos (pillar 4).** Its reach is a dotted ring in the caster's colour (Blight for an enemy's, docs/STYLE.md "Palette"), so everyone sees where the pull begins; the core is the darkest colour of the palette, nothing else on the floor is that dark and round.
+
+## The card
+
+A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`, a new `core/spells/carriers/black_hole.gd` (`CarrierBlackHole`). Starting numbers, for the owner's playtest:
+
+| Field | Value | What it means on a hole |
+| --- | --- | --- |
+| `mana_cost` | 24 | above the portal (20) and the field (18): it is crowd control and damage |
+| `wind_up` / `wind_down` | 0.35 s / 0.8 s | a slow, deliberate cast (docs/milestones/cast-timing.md) |
+| `lifetime` | 3 s | open, then it collapses |
+| `radius` | 10 | its core: what is in it is crushed, a shot whose middle enters it is eaten |
+| `ray_length` | 96 | how far ahead it opens (short of a wall, as a pool and a portal) |
+| `pull_reach` (new) | 72 | where its pull begins, from its middle (2.25 cells) |
+| `pull_strength` (new) | 240 | the pull at its core, px/s; it falls off in a straight line to `SpellLimits.HOLE_EDGE_SHARE` (1/6: 40 px/s) at the reach |
+| `shots` / `spread` | 1 / 30° | more holes are fanned, as for any carrier that fires `shots` |
+| `base_damage` | 2 | each crush, every `SpellLimits.POOL_TICK` while a body is in its core |
+| `knockback` | 160 | the collapse throws what is left outward |
+| `complexity` / `rarity` | 4 / 3 (very rare) | see "Balance" |
+
+`pull_reach` and `pull_strength` are new general `CarrierCard` fields (0 on every other card; their ranges in `ranges()`, required for a hole in `required_fields()`), so a later carrier or relic can pull by data. Bigger and Growth scale `radius` and `pull_reach` together (the card's size factor); Reach moves it further ahead and does not widen it.
+
+**Description** (60 characters at most, docs/STORY.md): "A small hole that drags foes in and eats shots."
+
+## The rules
+
+**H1. One cast opens one hole `ray_length` ahead.** It opens a step ahead of the staff tip along the aim, short of a wall (`clip_to_walls`, as a pool and a portal), as a still shot (`MOTION_STILL`) of the projectile manager, so homing creeps it toward a target as it creeps a rune (`SpellLimits.HOMING_DRIFT`). Cast as a payload, it opens where the payload fires (`on hit · bolt · black_hole` opens one where the bolt hit).
+
+**H2. It pulls foes.** Every step, every body of a team foe to the caster's whose middle is within `pull_reach` is pulled toward the hole's middle at `pull_strength` at the core, falling in a straight line to an edge share at the reach (no curve: no `pow`, nothing platform-dependent). A pull is Combat's (`Combat.pull`, the push that the next pull replaces): its force is divided by the body's mass, so a heavy body is slowed, never pinned (the Old Broom's mass 6 makes 40 px/s at the core). Where two pulls reach a body in one step, the stronger wins (ties: the older hole). The pull reaches over walls and pits as Magnet's does (it is cheap and readable); a prop, which cannot move, is never pulled. A pulled body walking straight out at the edge gets away; near the core it does not.
+
+**H3. It crushes what is in its core.** A body whose hit circle touches the core is struck every `SpellLimits.POOL_TICK` (as a pool strikes), any team, its caster too (everything hurts everything). Its hits never spend it. This is its `CarrierTraits.HIT`, so every hit card works on it.
+
+**H4. It bends shots and eats them.** Every flying shot (`MOTION_STRAIGHT`: a bolt, a swap, a dash's shot, a homing or returning one; any team) within `pull_reach` is turned toward the hole, by up to `pull_strength / SpellLimits.HOLE_BEND_PER` radians a second at the core (240 / 48 = 5 rad/s), falling off as the pull does, keeping its speed (as homing keeps it: its reach and damage stay what its cards made them). Bent past, it slingshots on; bent in, a shot whose middle enters the core is **eaten**: it ends there with no end point (no blast, no `on expire`, no hit: nothing of it comes out), and its damage feeds the hole (H6). Still shots (a rune, a pool, a wall's stones, a lingering shot), orbiting shots, a field's held shots and Skyfall's falling ones do not travel, so a hole neither bends nor eats them (as a portal passes them by, docs/milestones/portal.md P5).
+
+**H5. Beams stop at its core.** A beam's ray that meets a core stops there (as it stops at a portal's mouth, `ray_gates`) and feeds the hole every `POOL_TICK` it stays (H6); a beam's ray is not bent (a bent ray is a curve of many legs; it can come later, a question below).
+
+**H6. It collapses.** At its life's end it shrinks in three frames to a point and a crush ring goes out: every body within half its `pull_reach` takes `SpellLimits.HOLE_COLLAPSE` (3) times its damage, plus a fifth of the damage of every shot it ate (and of each beam tick it took), at most `SpellLimits.HOLE_FEED_MOST` (10) times its damage, and is thrown outward with its `knockback`. Its end point is its middle: `blast`, `on expire`, its `end_cue` and a Spill's touch of the floor happen there. With `hold` it stays while the button is held and reserves its mana, and collapses when let go.
+
+**H7. The same on every machine.** Holes are rows on the carrier and wells rows of the projectile manager (state by default, core/sim/README.md: each hole's slot, birth, the damage it has eaten, the time to its next tick). Shots are bent in slot order, wells in row order, bodies in the order of Combat's target query. The turn goes through `DMath` (`DMath.angle`, `DMath.rotated`); the falloff is a straight line; nothing rolls a die but a Zap card's rolls (`sim.chance`, as on any carrier that stays). Snapshots save and restore it with no code of their own; a well row's lookup of its hole's slot is set up again in `rebuild_derived()`.
+
+## Its traits, and what every card does on it
+
+`traits()`: `OBJECT | HIT | DURATION | STEERABLE`, a rune's minus `GUARD`. It is not `GUARD`: a hole stops no shot it should stop. It eats what falls in, as a portal takes what goes in (not a shield's or a wall's block), so Shield, Deflect and `on block` do nothing on it, marked in the builder (as on a portal). It is not `PROJECTILE` (it does not fly), `RAY`, `WAVE`, `MOVEMENT`, `ATTACHED`, `GRANTS`, `MINION` or `GATE`.
+
+`numbers()`: `REACH | SHOTS | SPREAD`. Not `SPEED` (it stands where it opens; its `lifetime` counts because it is `DURATION`), not `PIERCE` (its hits never spend it).
+
+Worked out from `ModifierBase.RULES` "needs" and `TriggerBase.NEEDS`, with no row added and no special case, so `tests/core/test_card_rules.gd` plays every card on it as on any carrier:
+
+| Card | On a hole | Why (its need) |
+| --- | --- | --- |
+| fire, frost, storm, void, lightning, water | its crushes and its collapse carry the element and its status | it hits (`takes_element`) |
+| mend | it heals what is in its core, and its collapse heals: a mend hole drags foes in and heals them, a joke the rules tell honestly | it hits |
+| homing | it creeps toward the nearest foe | `STEERABLE` |
+| split, double, triple, burst, scatter | more holes, fanned | `SHOTS`, `SPREAD` |
+| mirror, nova, penta, echo | more holes: behind, all round, in a ring round its caster (round the hit, as a payload: a cage), or a second one later | none |
+| reach | it opens further ahead | `REACH` |
+| bigger, growth | a wider core and pull; Growth widens them over its life | size; `OBJECT` |
+| slow, hold | it stays open longer; it stays while held | `DURATION` |
+| magnet | Magnet's own pull on top, from Magnet's reach: foes beyond the hole's edge are drawn to it | `OBJECT` |
+| zap | it zaps foes near it | `OBJECT` |
+| blast | a blast where it collapses, on top of the crush ring, with its infusion | none |
+| chain, heavy, siphon, relay, possess, barrier, pull, overcharge | on its crushes and its crush ring, as on any hit | `HIT` |
+| on hit, on kill, on reaction | from its crushes and its crush ring | `HIT` |
+| timer, on near, on recast, on hurt, on any cast | its payload fires from its middle while it lives | `DURATION` |
+| on expire | its payload fires from its middle as it collapses | none |
+| orbit | it circles its caster: a moving well that drags foes round you | `OBJECT`, not `GATE` |
+| skyfall | it falls from the sky and opens where it lands | not `ATTACHED` |
+| spill | its collapse touches the floor wide with its element | not `MINION`, `GATE`, `GRANTS`; infused |
+| on cast, recoil | as on any carrier | none |
+| faster and the speed curves, pierce | nothing: it has no speed and its hits never spend it | numbers |
+| bounce, linger, sticky, ghost, spiral, return, plow, on wall | nothing: it does not fly | `PROJECTILE`, `RAY`, `TRAVEL` |
+| shield, deflect, on block | nothing: it eats, it does not block | `GUARD` |
+
+The AI needs one more thing from it: that it pulls, so an enemy casts it into a crowd of players and a bot steers out of its reach. A new tag, `CarrierTraits.WELL`, read only by the AI's summary (`CastSense.pulls`), as `GATE` and `MINION` are; no card's need names it (step BH6).
+
+## Pull as general engine work
+
+None of it knows about holes: a well is a circle that pulls and eats, and any later carrier, relic or boss move can open one.
+
+**Bodies: Combat, through an event.** A hole sends `Events.well_pulled(caster, position, reach, core_strength, edge_strength, tag)` every step it lives (beside `pull_requested`, Magnet's, which keeps its own constant pull). Combat hears it and calls `Combat.pull_well`, which shares `Combat.pull`'s body (foes only, mass, who moved it last, the pull cue) with the straight-line falloff and the stronger-wins rule (H2). The push is the knock the body already walks with, so the mover and **`BodyKernel` do not change**: a body's walk against the walls is the same code, the same bits. Cost: one target query per hole a step (`targets_in`, the grid the hits use), as Magnet's.
+
+**Shots: the projectile manager and `ShotKernel`, mirrored to the bit.** Wells are rows of the projectile manager, as gates and fields are (`open_well(position, core, reach, bend, tag) -> row`, `move_well`, `close_well`; `_well_on`, `_well_pos`, `_well_core`, `_well_reach`, `_well_bend`, state). In the move of a straight shot, after its homing turn and before it moves, each live well in reach turns its velocity toward the well's middle by the well's bend times its falloff times `delta`, never past the way to the well (`DMath.angle`, `DMath.rotated`); a shot whose middle is then inside a core is listed (`wells_eaten`: pairs of a shot and its well, in slot order, each shot once), and the hole ends it in GDScript after the manager's step, as the field carrier does with `shots_into_fields`. **`ShotKernel` gets the same bend in its move loop and the same list** (each span of `jobs::for_spans` reads the wells and writes only its own shots), so `tests/core/test_native_kernel.gd` gets wells in its world (straight, homing, returning, still and circling shots; two wells; a well that moves; a shot born inside a core), and `native/bin/` is rebuilt for all three platforms with its stamp. Beams: the ray's walk stops at a core when its caller asks (`ray_wells`, as `ray_gates`), in the GDScript walk and `ShotKernel.ray_walks`, compared by `tests/core/test_ray_walks.gd`.
+
+**The cost at scale.** Nothing runs while no well is open (one count checked a step). With wells open, each straight shot checks each well: at the cap of `SpellLimits.WELLS_MOST` (16; a seventeenth hole collapses the oldest early, which plays its collapse) and 4096 shots, 65,536 distance checks a step, which the native kernel does in an estimated 60 to 100 µs (the field's pass, 2048 shots against 16 fields, measures about 150 µs with more work per pair). `tests/core/test_well_budget.gd` holds it natively and prints the GDScript fallback's (`BUDGET:` lines), run under the shared bench lock.
+
+**Motes: drawn only, MoteKernel unchanged.** A hole's motes are born on its reach ring and aimed in with a sideways part along the converge look's path (look 20, shared with magnet, siphon and possess), so they spiral in by themselves; no new force on motes, so the motes' kernel and `test_native_motes.gd` do not change. Bending the room's air motes as well would be a mote force mirrored in `MoteKernel`: left for later.
+
+## How it looks and sounds
+
+- **The art** (`black_hole@2x.png`, 64×64 frames, the palette only): a core of Outline (`#14121f`, the darkest colour, nothing else on the floor is that dark and round), a 1 px inner edge in its first infusion's shadow shade (Void's with none), a 1 px rim in the caster's light shade and three short arcs in the caster's base shade swirling in (a portal mouth's language, turned inward), and a two-pixel glint top-left (light from the top-left, docs/STYLE.md). An enemy's is ringed in Blight.
+- **Smooth** (docs/STYLE.md): it opens from a point in 3 frames, swirls in an 8-frame loop, collapses to a point in 3 and its crush ring goes out in 3; each stage's last frame is the next one's first. Whole pixels, no fades: the collapse mockup shows the strip.
+- **The lens.** A canvas shader shows the floor round the core drawn in toward it: in three bands outside the core, each picture pixel shows the floor 3, 2 or 1 whole pixels further out along its ray, with nearest filtering and no blending (no blur). Reading the screen twice costs a full-screen copy a view, so the lens does not read it itself: Feel's light apply, which already reads the screen once (`gameplay/feel/light_apply.gdshader`), gets a short list of warp circles (at most 8 a view, a uniform array, a fixed loop with no `return`), which any look may fill; the hole's look fills one. It compiles and looks the same on Mobile and Compatibility (a few uniforms, no new varyings), and `renderer_shaders.gd` draws it. The hole's own quad shader (`content/spells/carriers/black_hole/black_hole.gdshader`, its rim, arcs and frames) is listed with `ShaderWarmup.want`. **Fallback:** with the Effects row low, or a view past its warp budget, the painted art alone is drawn (the close-up mockup shows both).
+- **Shots being eaten** stretch to a sliver at the rim over 3 frames and are gone; a small inward spark (`black_hole_eat`, a cue) marks it.
+- **Motes:** at most 24 a hole at a time, 48 at the collapse, within the motes' limits; the Effects row scales them as it scales every look.
+- **Light:** its rim casts a dim light of the caster's colour; its core takes light away from its cell (`gameplay/feel/light_grid.gd` reads a negative light, a band at a time), so the hole reads as a hole in the light too. Optional; dropped if the light grid has no subtracting light (a question for the build step, not the owner).
+- **Cues** (`content/cues/`): `cast_gather` (as the portal's), `black_hole_open` (`shown_cue`), `black_hole_eat`, `black_hole_collapse` (`end_cue`).
+- **Sound** (recipes in `tools/sound.py`, baked `.ogg`, `audio/manifest.json`; deep, never piercing): `black_hole_cast` (combat: a soft, muffled pop drawn backwards), `black_hole_open` (combat: a low whump that rises), `black_hole_hum` (held: a sub drone with filtered noise rushing in, its filter turning slowly; one loop a hole, the nearest two heard), `black_hole_eat` (combat: a short soft suck, quieter when it comes again soon), `black_hole_collapse` (big: a swell drawn in, then a dull thump; void's voice, quiet and a little rude).
+- **Staff pose:** the rune's (placing), with a slow pull back as it opens.
+- **Icon:** 16×16 and 32×32 (`tools/icon_art.py`): a dark disc with a rim and three in-swirling arcs.
+
+## Balance
+
+- **Among the carriers:** a rune or a pool hits what walks into it; a hole brings them in, which is worth more and costs more (mana 24, a long wind-down). Its damage is low until it is fed: alone, its collapse is 3 times its damage; fed by a party's bolts, up to 10 times. It makes no other card obsolete: Magnet on any carrier still pulls further and cheaper, and a portal still moves things across the room.
+- **Rarity:** very rare (`rarity = 3`), beside `triple`, `burst` and `echo` in run-loop's proposed list; fabled holds `possess`, `penta` and `portal` (docs/milestones/run-loop.md, "Rarity tiers"). It needs no edit to any loot table: `RewardCards` finds it by folder. It is not a starting card, and not in an Armory starter build.
+- **Co-op:** its core hurts teammates (everything hurts everything), but it never drags them; it bends their shots, which their own aim can use (curve a bolt round a pillar) or lose. A teammate standing in a hole is a choice, not an accident.
+- **Bosses:** pulled by mass, as by Magnet now: the Old Broom (mass 6) is slowed at most to a sixth of the pull, its charge and its sweep go on. A hole eats the boss's shots like any other, so it is a fair shield against a volley and no answer to a charge.
+- **Enemies with holes:** once the AI reads it (BH6), an enemy staff may hold one: a pulling trap the players see by its Blight ring. Not added to any enemy in this plan.
+
+## The combos (each in the card's `combos/` folder)
+
+- `black_hole_fire_rune`: staff 0 `fire · rune`, staff 1 `black_hole` cast past the rune: two imps are drawn over the fire rune and burn (`checks`: `status` burning, `damaged`).
+- `black_hole_feed`: staff 0 `black_hole`, staff 1 `split · bolt` into it: the bolts are eaten and the collapse kills an imp a plain collapse would not (`checks`: `damaged` more than a plain hole's collapse, `max_shots`).
+- `black_hole_frost_cage`: `on hit · bolt · penta · frost · black_hole` at an imp: where the bolt hits, five holes ring it (Penta rings its caster, here the hit) and hold it chilled (`checks`: `status` chilled, `lost_at_least`).
+
+## Tests
+
+- `content/spells/carriers/black_hole/test_black_hole.gd`: the card; a hole opens ahead, short of a wall; it pulls a foe and not a teammate or its caster; the pull falls off with distance and is divided by mass; a prop is not pulled; two holes, the stronger wins; its core crushes any team, its caster too, every tick; a straight shot is bent, keeps its speed and slingshots past; one bent in is eaten with no end point and feeds the collapse; still, orbiting, held and falling shots are left be; a beam stops at its core and feeds it; the collapse's damage, its cap and its throw; hold keeps it open; homing creeps it; the seventeenth hole collapses the oldest.
+- `tests/core/test_card_rules.gd`, `tests/core/test_carriers.gd`, `tests/core/test_behaviour_table.gd`: every card on it, by the traits alone.
+- `tests/core/test_native_kernel.gd` (wells), `tests/core/test_ray_walks.gd` (`ray_wells`), `tests/core/test_well_budget.gd` (the cost).
+- `test_determinism.gd`, `test_content_determinism.gd`, `test_snapshot.gd`, `test_snapshot_game.gd`: the card and its combos twice and through a snapshot, by themselves.
+- `tests/smoke/renderer_shaders.gd` (the lens and the hole's shader on both renderers), the warmup test (its shader listed).
+- Screenshots `tests/screenshots/shot_black_hole.gd`: a hole pulling foes and shots, its collapse, the close-up by infusion, the fallback.
+
+## The work, in order (one session a step)
+
+| Step | What | Files | Waits on |
+| --- | --- | --- | --- |
+| BH1 | The card and the carrier, bodies only: H1-H3, H6, H7 (no shot bending yet: shots pass it), the two card fields, `well_pulled` and `Combat.pull_well`, a placeholder look (a still quad and the cues), icons, two combos | `core/base/carrier_card.gd`, `core/spells/validator.gd`, `core/spells/limits.gd`, `core/spells/carriers/black_hole.gd`, `core/events/events.gd`, `gameplay/combat/combat.gd`, `content/spells/carriers/black_hole/`, `content/cues/`, `tools/icon_art.py`, `docs/CARRIERS.md` | the owner's answers |
+| BH2 | Shots bend and are eaten (H4): wells in the projectile manager, the mirror in `ShotKernel`, `native/bin/` rebuilt; `black_hole_feed` | `core/projectiles/projectile_manager.gd` (and its move job), `native/src/shot_kernel.*`, `native/bin/`, `core/spells/carriers/black_hole.gd`, `tests/core/test_native_kernel.gd`, `tests/core/test_well_budget.gd` | BH1 |
+| BH3 | Beams stop at a core and feed it (H5): `ray_wells` in the walk and `ShotKernel.ray_walks` | `core/projectiles/`, `core/spells/carriers/beam.gd`, `native/src/shot_kernel.*`, `native/bin/`, `tests/core/test_ray_walks.gd` | BH2 (the same kernel files) |
+| BH4 | The look: the art and its frames, the hole's shader and warmup, the warp list in the light apply, the motes, the fallback, screenshots | `content/spells/carriers/black_hole/` (art, shader), `gameplay/feel/` (a hole look, `light_apply.gdshader`, the warp list), `core/projectiles/shader_warmup.gd`, `tests/screenshots/shot_black_hole.gd` | BH1 (beside BH2 and BH3) |
+| BH5 | The sound: five recipes, baked, listed | `tools/sound.py` recipes, `content/spells/carriers/black_hole/sounds/`, `audio/manifest.json` or its `assets.json` | BH1 (beside BH2 to BH4) |
+| BH6 | The AI: `CarrierTraits.WELL`, `CastSense.pulls`; enemies cast it into crowds, bots steer out of its reach | `core/spells/carriers/carrier_traits.gd`, `core/spells/carriers/black_hole.gd`, the AI's `CastSense` and steering, `docs/CARRIERS.md`, their tests | BH2 |
+| BH7 | The owner's playtest, then tuning by data | the card's `.tres`, `SpellLimits` | BH1 to BH6 |
+
+## Open questions for the owner
+
+1. **Does "fits the game" mean a different name or look?** A literal black hole is space, and the game is staffs in a crypt; void's voice ("quiet and a little rude, it takes things away", docs/STORY.md) suits it either way.
+   - **A. Black Hole, drawn as magic (pick):** the plain name, a dark core with a rim in the caster's colour and swirling arcs, as in the mockups. Plain words, and players know what it does at once.
+   - **B. Vortex:** the same rules, drawn as a void-coloured whirl with no dark core.
+   - **C. Sinkhole:** a hole torn in the crypt floor, rubble and dust falling in; it reads as the crypt's, but looks like the pits players fall into.
+   - **D. Singularity Rune:** a rune drawn on the floor that pulls; it fits the staffs-and-runes tone, but reads like the Rune card.
+2. **What does its pull drag?**
+   - **A. Foes only (pick):** as Magnet; its core still hurts anyone in it.
+   - **B. Every body but its caster:** teammates are dragged too.
+   - **C. Every body:** the caster as well; the purest "everything hurts everything", and the hardest to play near.
+3. **Which shots does it bend and eat?**
+   - **A. Every team's (pick):** a teammate's bolts curve in and feed it, an enemy's volley is eaten.
+   - **B. Only foes' shots:** a shield against enemies, which yours ignore.
+   - **C. None:** it pulls bodies only; simplest, and no change to the shot kernel (BH2 and BH3 go).
+4. **What happens to the shots it eats?**
+   - **A. They feed its collapse (pick):** a fifth of each one's damage, up to 10 times its own.
+   - **B. They are spat out at the collapse,** all round, as a burst: close to the Field's own idea.
+   - **C. Nothing:** eaten and gone.
+5. **Bosses?**
+   - **A. By mass, as Magnet (pick):** the Old Broom is slowed, never stopped.
+   - **B. Not at all:** bosses ignore every pull.
+   - **C. Fully:** a boss is pulled as an imp is.
+6. **Its rarity?**
+   - **A. Very rare (pick):** beside Triple, Burst and Echo.
+   - **B. Fabled:** beside Possess, Penta and Portal.
+   - **C. Rare.**
+7. **Should it bend beams too?**
+   - **A. No: a beam stops at its core and feeds it (pick):** one more stop in the ray's walk.
+   - **B. Yes, beams curve round it:** a ray of many short legs; costly in the kernel and harder to read.
+   - **C. Beams pass it by.**

@@ -1169,7 +1169,7 @@ func _warded_element(row: int, profile: HitProfile, elements: int) -> StringName
 ## it reacted with (a reaction with fire in it is fire: overload is warded by Ember Ward and by Spark
 ## Ward, Current by Spark Ward, a shatter of a chill by Rime Ward).
 static func _reaction_wards(reaction: ReactionRow) -> int:
-	return RelicBase.bit_of(reaction.element_id) | RelicBase.bit_of(STATUS_ELEMENTS.get(reaction.status_id, &""))
+	return RelicBase.bit_of(reaction.element_id) | RelicBase.bit_of(StringName(STATUS_ELEMENTS.get(reaction.status_id, &"")))
 
 
 ## The actor `actor`'s wards are `wards` (its Inventory's `relics_changed`).

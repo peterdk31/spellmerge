@@ -941,7 +941,8 @@ func _took(player: int, kind: StringName) -> void:
 
 
 ## The ward lean of the seats in `seats` (a bit a seat; RL7b, `LootLean.ward_lean`): every relic that
-## wards an element their wizards' own casts can hit them with (`Spells.caster_wards`), by id. An altar
+## wards an element their wizards' own casts can hit them with (`Spells.caster_wards`) and which they do
+## not hold already, by id. An altar
 ## is the party's (ALL_SEATS), a chest its seat's.
 func _ward_lean(seats: int) -> Dictionary[StringName, float]:
 	var bits: int = 0
@@ -950,7 +951,9 @@ func _ward_lean(seats: int) -> Dictionary[StringName, float]:
 			continue
 		var body: Actor = _wizard_of(seat)
 		if body != null and spells != null:
-			bits |= spells.caster_wards(body.id)
+			# A ward it holds already wards as a second would (copies count once): no lean to it.
+			var held: int = body.inventory.wards() if body.inventory != null else 0
+			bits |= spells.caster_wards(body.id) & ~held
 	if bits == 0 or registry == null:
 		var none: Dictionary[StringName, float] = {}
 		return none

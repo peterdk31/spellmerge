@@ -30,9 +30,21 @@ const OUTLINE: Color = Color("#14121f")
 const STRIKE: Color = Color("#f4f1ea")
 
 
-## The shades of `element`'s material (shadow, base, light; empty for an element no ward is of).
+## The pictures' characters, as code points (read with `unicode_at`: no string a pixel).
+const DOT: int = 46
+const DARK: int = 100
+const LIGHT: int = 108
+
+## Each element's shades, read once (view only).
+static var _shades: Dictionary[StringName, PackedColorArray] = {}
+
+
+## The shades of `element`'s material (shadow, base, light; empty for an element no ward is of), read
+## from the palette once.
 static func shades_of(element: StringName) -> PackedColorArray:
-	return Palette.shades_of(MATERIALS.get(element, &""))
+	if not _shades.has(element):
+		_shades[element] = Palette.shades_of(StringName(MATERIALS.get(element, &"")))
+	return _shades[element]
 
 
 ## Draw `picture` onto `canvas` with its top left at `at` (whole layout pixels) in `shades`, a pixel
@@ -44,15 +56,15 @@ static func draw_picture(canvas: CanvasItem, picture: PackedStringArray, at: Vec
 	for y in range(from_row, picture.size()):
 		var row: String = picture[y]
 		for x in row.length():
-			if row[x] != ".":
+			if row.unicode_at(x) != DOT:
 				canvas.draw_rect(Rect2(at + Vector2(x - 1, y - 1), Vector2(3.0, 3.0)), OUTLINE)
 	for y in range(from_row, picture.size()):
 		var row: String = picture[y]
 		for x in row.length():
-			var c: String = row[x]
-			if c == ".":
+			var c: int = row.unicode_at(x)
+			if c == DOT:
 				continue
-			var shade: Color = shades[0] if c == "d" else (shades[2] if c == "l" else shades[1])
+			var shade: Color = shades[0] if c == DARK else (shades[2] if c == LIGHT else shades[1])
 			canvas.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), shade)
 
 

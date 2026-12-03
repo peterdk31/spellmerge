@@ -45,6 +45,9 @@ const LANES: PackedVector2Array = [Vector2(-5.0, 0.0), Vector2(5.0, -7.0), Vecto
 ## The ward's sign (RL7b), a pixel a character: `X` its element's colour, `o` lighter, `.` none;
 ## drawn in its outline as the numbers are, a pixel per plain text size.
 const WARD_SIGN: PackedStringArray = ["XXXXXXX", "XoooooX", "XoXXXoX", "XoXXXoX", ".XoXoX.", ".XoXoX.", "..XoX..", "...X..."]
+## The sign's `.` and `o`, as code points (read with `unicode_at`: no string a pixel).
+const SIGN_NONE: int = 46
+const SIGN_LIGHT: int = 111
 ## How much lighter the sign's inner line is.
 const WARD_LIGHT: float = 0.45
 ## The registry folder the element cards are in.
@@ -279,15 +282,16 @@ func _draw_sign(sheet: NumberGlyphsScript, texture: Texture2D, slot: int, at: Ve
 	for y in WARD_SIGN.size():
 		var row: String = WARD_SIGN[y]
 		for x in row.length():
-			if row[x] != ".":
+			if row.unicode_at(x) != SIGN_NONE:
 				draw_texture_rect_region(texture, Rect2(top + Vector2(float(x) - 1.0, float(y) - 1.0) * px, Vector2(3.0, 3.0) * px), white, outline)
 	var base: Color = _tinted(_colour[slot], alpha)
 	var light: Color = _tinted(_colour[slot].lerp(Color.WHITE, WARD_LIGHT), alpha)
 	for y in WARD_SIGN.size():
 		var row: String = WARD_SIGN[y]
 		for x in row.length():
-			if row[x] != ".":
-				draw_texture_rect_region(texture, Rect2(top + Vector2(float(x), float(y)) * px, Vector2(px, px)), white, light if row[x] == "o" else base)
+			var c: int = row.unicode_at(x)
+			if c != SIGN_NONE:
+				draw_texture_rect_region(texture, Rect2(top + Vector2(float(x), float(y)) * px, Vector2(px, px)), white, light if c == SIGN_LIGHT else base)
 
 
 ## How many layout pixels a pixel of `slot`'s sign is: one at the plain size, more for bigger text.

@@ -110,9 +110,9 @@ func test_every_rolled_number_is_in_range_on_its_steps_and_the_budget_holds() ->
 
 
 ## The balance check (docs/milestones/run-loop.md, RL5b: "no tier's staffs are best at everything and
-## the budget holds"): over many seeds, no tier's staff (the elites' too) has every number at BEST_AT_ALL
-## or better on the one scale (`StaffRoll.SCALE`), so each has a weak side to trade for; no tier spends
-## past a share of BEST_AT_ALL a step's slack over it; and each richer tier is worth more on average
+## the budget holds"): over many seeds, no tier's staff (an elite's are these tiers' too) has every
+## number at BEST_AT_ALL or better on the one scale (`StaffRoll.SCALE`), so each has a weak side to
+## trade for; no tier spends past MOST_SPEND; and each richer tier is worth more on average
 ## (`StaffRoll.value`) than the one below, by at least TIER_STEP, so a rarer line is a better staff.
 const BEST_AT_ALL: float = 0.9
 const MOST_SPEND: float = 0.94
@@ -122,7 +122,7 @@ const TIER_STEP: float = 0.05
 func test_no_tier_s_staffs_are_best_at_everything_and_the_tiers_rise() -> void:
 	var rng := RandomNumberGenerator.new()
 	var worth_before: float = -1.0
-	for id: StringName in TIERS + ([&"elite"] as Array[StringName]):
+	for id: StringName in TIERS:
 		var rules: StaffRollRules = _rules(id)
 		if rules == null:
 			check(false, "no %s rules" % id)
@@ -141,9 +141,8 @@ func test_no_tier_s_staffs_are_best_at_everything_and_the_tiers_rise() -> void:
 			worth += StaffRoll.value(numbers)
 		worth /= float(ROLLS)
 		check_equal(best_at_all, 0, "no %s staff is best at everything" % id)
-		if TIERS.has(id):
-			check(worth >= worth_before + TIER_STEP, "%s staffs are worth more than the tier below's: %s after %s" % [id, worth, worth_before])
-			worth_before = worth
+		check(worth >= worth_before + TIER_STEP, "%s staffs are worth more than the tier below's: %s after %s" % [id, worth, worth_before])
+		worth_before = worth
 
 
 static func span_of(rules: StaffRollRules, field: StringName) -> float:

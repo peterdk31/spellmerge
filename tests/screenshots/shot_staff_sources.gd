@@ -1,11 +1,12 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of where staffs come from (docs/milestones/run-loop.md, RL5b), with the real areas:
 ## - elite_staff: on the split test map (tests/support/biome_maps.gd) the court a challenge room of two
-##   elites, each holding a staff Run's rules rolled (`Run.elite_staff_row`, its elite card on it), P1
+##   elites holding the staffs `EliteStaffs` rolls (the spitter two, as at depth 5; the storm fork one;
+##   an enemy draws no staff it holds, the owner's call of 2026-12-03), P1
 ##   in the room with them;
 ## - elite_staff_dropped: the elites gone, each one's staff lying where it fell, P1 at one (its name in
 ##   the pickup hint, in its tier's colour);
-## - elite_staff_0, elite_staff_1: each elite close up, its rolled staff in hand;
+## - elite_staff_0, elite_staff_1: each elite close up;
 ## - staff_altar_plinth: close up, the staff and sigil altar's sigil and staff on their plinths;
 ## - staff_altar: in the hub, a shop of the crypt's ten spots stocked by the Rewards area from
 ##   content/rewards/shelf.tres until its staff and sigil altar holds a staff, P1 at the staff (its
@@ -57,9 +58,10 @@ func _elites() -> bool:
 	var map: BiomeMap = BiomeMaps.split(registry)
 	map.room_kinds[WEST] = &"fight"
 	map.room_kinds[EAST] = &"challenge"
-	var rules := registry.call(&"get_resource", StaffRoll.FOLDER, &"elite") as StaffRollRules
+	var rules: Dictionary = RunScript.elite_rules(registry)
+	var cards: RewardCards = (registry.call(&"run_content") as RunContent).cards
 	var sim := Sim.seeded(12)
-	var staffs: Array = [RunScript.elite_staff_row(rules, &"faster", sim, EAST, 0), RunScript.elite_staff_row(rules, &"homing", sim, EAST, 1)]
+	var staffs: Array = [EliteStaffs.rows_of(rules, cards, sim, EAST, EliteStaffs.SECOND_AT, 0), EliteStaffs.rows_of(rules, cards, sim, EAST, 3, 2)]
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.of([&"spitter", &"storm_fork"], 0, 0, 0.0, 0.0, [&"faster", &"homing"], staffs)]
 	if not flow.call("start_biome", 0, map, fights):
 		fail("the biome did not start")
@@ -93,8 +95,8 @@ func _elites() -> bool:
 		events.enemy_died.emit(0, body, body.position, -1)
 	await settle(30)
 	var lying: Array = (root.get_node("Items").call("lying") as Array).filter(func(row: GroundItem) -> bool: return row.stack.rolled != null)
-	if lying.size() != 2:
-		fail("the elites laid %d staffs, not 2" % lying.size())
+	if lying.size() != 3:
+		fail("the elites laid %d staffs, not 3" % lying.size())
 		return false
 	Actor.set_local_place_of(wizard, (lying[0] as GroundItem).at + Vector2(0, 6))
 	await settle(40)

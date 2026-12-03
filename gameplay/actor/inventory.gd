@@ -201,11 +201,13 @@ func setup(owner_actor: Actor) -> void:
 		for bag: StringName in ItemKinds.BAGS:
 			_capacity[bag] = actor.sim.rules.bag_capacity(bag)
 	var caster: Caster = actor.caster
-	if actor.elite_staff != null and actor.elite_hand() < 0 and not _staffs_given:
-		# An elite that casts nothing (no Caster) carries its rolled staff in its bag (run loop RL5b):
-		# it drops it all the same.
-		add(actor.elite_staff)
-		_edited = true
+	if not _staffs_given:
+		for at in actor.elite_staffs.size():
+			if actor.rolled_hand(at) < 0:
+				# An elite's rolled staff past its hands (or with no Caster) is carried in its bag (run
+				# loop RL5b): it drops all the same.
+				add(actor.elite_staffs[at])
+				_edited = true
 	if caster == null or _staffs_given:
 		return
 	for at in mini(HANDS, caster.staff_count):
@@ -216,18 +218,17 @@ func setup(owner_actor: Actor) -> void:
 			for id: Variant in caster.start_cards[at]:
 				cards.append(StringName(str(id)))
 		var stack := ItemStack.of_staff(caster.staff_of(at), cards)
-		if at == actor.elite_hand():
-			# An elite's rolled staff (run loop RL5b): its own stack, its numbers and sigils on it.
-			stack = actor.elite_staff.copy()
-			stack.cards = stack.fit(cards)
+		var rolled: int = at - (actor.data.staffs.size() if actor.data != null else 0)
+		if rolled >= 0 and actor.rolled_hand(rolled) == at:
+			# An elite's rolled staff (run loop RL5b): its own stack as rolled, its numbers and sigils on
+			# it (told to the Caster as it attaches). Two elites made alike hold staffs rolled apart.
+			stack = actor.elite_staffs[rolled].copy()
+			_edited = true
 		else:
 			# An enemy's staff entry may name sigils (`StaffCards.sigils`): the Caster holds them already.
 			stack.sigils = caster.sigils_of(at)
 		stack.number = at
 		_hands[at] = stack
-		if at == actor.elite_hand():
-			# Two elites made alike hold staffs rolled apart: not as its data made it.
-			_edited = true
 
 
 # --- The player loadout ------------------------------------------------------------------

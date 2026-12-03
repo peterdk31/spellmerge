@@ -67,12 +67,8 @@ const SECRET_WAYS: int = 3
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into
-## its rolled staff (`elite_staff`) in front of its own cards. Needed when a room may hold elites.
+## its first staff past its own cards (its rolled staffs are `EliteStaffs`', RL5b). Needed when a room may hold elites.
 @export var elite_cards: Array[StringName] = []
-## The roll tier (`content/staff_rolls/<id>.tres`, `StaffRollRules`) each elite's staff is rolled by as
-## its room is filled (the run's first biome's, as its pace and budget are) (docs/milestones/run-loop.md, RL5b): it fights with it, its elite card on it, and
-## drops it. Empty or a tier there is none of: elites get no staff.
-@export var elite_staff: StringName = &"elite"
 
 
 ## A copy of its own, its kind rules too (`KindRule.copied`), so changing it changes nothing else

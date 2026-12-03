@@ -27,8 +27,8 @@ var costs: PackedInt32Array = PackedInt32Array()
 ## `next` gave last.
 var cards: Array[StringName] = []
 var card: StringName = &""
-## Each waiting id's rolled staff (docs/milestones/run-loop.md, RL5b: an elite's, as a `StaffRow`;
-## empty: none), and the staff of the id `next` gave last.
+## Each waiting id's rolled staffs (docs/milestones/run-loop.md, RL5b: an elite's, an Array of
+## `StaffRow`s; empty: none), and the staffs of the id `next` gave last.
 var staffs: Array = []
 var staff: Array = []
 ## The run's numbers for the room (`run_room_filled`): a group's cost (0: the whole list at once), the
@@ -49,7 +49,7 @@ var order: PackedInt32Array = PackedInt32Array()
 ## The room's list `ids` (each costing `cost_of[i]`) comes in at the run's pace (`group`, `refill_at`,
 ## `stagger`): the first group starts now (its first body is the next `next` returns). `elite_cards`:
 ## each id's elite card by the same index (short or empty: none past its end); `elite_staffs`: each
-## id's rolled staff (`StaffRow`) the same way.
+## id's rolled staffs (`StaffRow`s) the same way.
 func begin(ids: Array[StringName], cost_of: PackedInt32Array, group_cost: int, refill_cost: int, seconds_apart: float, elite_cards: Array[StringName] = [], elite_staffs: Array = []) -> void:
 	clear()
 	waiting = ids.duplicate()
@@ -65,7 +65,7 @@ func begin(ids: Array[StringName], cost_of: PackedInt32Array, group_cost: int, r
 
 ## The id to stand now, `delta` seconds on, with `standing_cost` of the room's enemies standing or
 ## spawning (Flow's count); &"" for none this time. Call it again with `delta` 0 until it gives &"":
-## a group with no stagger stands all at once. Its elite card is `card` then, its rolled staff `staff`.
+## a group with no stagger stands all at once. Its elite card is `card` then, its rolled staffs `staff`.
 func next(delta: float, standing_cost: int) -> StringName:
 	if waiting.is_empty():
 		group_left = 0

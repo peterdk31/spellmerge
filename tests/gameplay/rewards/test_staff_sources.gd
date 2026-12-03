@@ -8,7 +8,6 @@ extends "res://tests/support/suite.gd"
 ## staffs.
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
-const RunScript := preload("res://gameplay/run/run.gd")
 const FAR: Vector2 = Vector2(0, 4000)
 const STAFF_ALTAR: String = "Staff and sigil altar"
 ## A whole shop's spots (content/rewards/shelf.tres's altars).
@@ -218,8 +217,8 @@ func test_the_three_sources_never_shift_each_other() -> void:
 	check_equal(_chest_staffs(), chests_alone, "the chests' staffs, shops stocked first or not")
 	check_equal(shops_after, shops_alone, "the shops' staffs, chests rolled first or not")
 	# An elite's roll is its own purpose's: the same room and count under the other two give others.
-	var rules: StaffRollRules = _rules(&"elite")
-	var elite: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(_rewards.sim, RunScript.ELITE_STAFF_PURPOSE, 3, 0))
+	var rules: StaffRollRules = _rules(&"rare")
+	var elite: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(_rewards.sim, EliteStaffs.PURPOSE, 3, 0))
 	var chest: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(_rewards.sim, StaffLines.CHEST_PURPOSE, 3, 0))
 	var shop: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(_rewards.sim, StaffLines.SHOP_PURPOSE, 3, 0))
 	check(not elite.rolled.same_as(chest.rolled) and not elite.rolled.same_as(shop.rolled) and not chest.rolled.same_as(shop.rolled), "three purposes, three staffs")

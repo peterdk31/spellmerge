@@ -1458,9 +1458,9 @@ func stand_all_now() -> void:
 ## farthest from every standing wizard first, none over a hole nor within `RoomSpawning.NEAR` of a
 ## wizard), stacked where one is used again and moved to the nearest clear ground. An id with no
 ## enemy, or a room with no spawns, stands nothing: it is dropped (it was taken off the queue).
-## `elite_card`: an elite's card (connected biomes CB11; empty: no elite); `elite_staff`: its rolled
-## staff as plain values (`StaffRow`, RL5b; empty: none).
-func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room: int, elite_card: StringName = &"", elite_staff: Array = []) -> void:
+## `elite_card`: an elite's card (connected biomes CB11; empty: no elite); `elite_staffs`: its rolled
+## staffs as plain values (`StaffRow`s, RL5b; empty: none).
+func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room: int, elite_card: StringName = &"", elite_staffs: Array = []) -> void:
 	var data: EnemyBase = _enemy_data_of(id)
 	var spawns: PackedVector2Array = places.enemy_spawns
 	if data == null or data.scene == null or spawns.is_empty():
@@ -1475,7 +1475,7 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 		# A body stacked beside its spawn may reach a wall or a hole's edge: the nearest clear ground
 		# (the spot itself when it is clear; hub rework HR-H2).
 		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
-	_stand_enemy(world, data, at, true, elite_card, false, room, elite_staff)
+	_stand_enemy(world, data, at, true, elite_card, false, room, elite_staffs)
 
 
 ## What the room's enemies standing or spawning cost together (`EnemyBase.cost`): how busy the room is
@@ -1525,9 +1525,9 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## spawning EA3: `Actor.spawn`, set before it enters the tree, so its hurt shape is never registered
 ## while it spawns in), in the style `spawn_style_for` picks; `is_add` for an add (`Actor.is_add`);
 ## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a);
-## `elite_staff`: an elite's rolled staff as plain values (`StaffRow`, RL5b; empty: none), made into
-## its stack (`Actor.elite_staff`). Null when no body could be made.
-func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staff: Array = []) -> Actor:
+## `elite_staffs`: an elite's rolled staffs as plain values (`StaffRow`s, RL5b; empty: none), made into
+## its stacks (`Actor.elite_staffs`). Null when no body could be made.
+func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = []) -> Actor:
 	var enemy := RoomContents.make_body(data) as Actor
 	if enemy == null:
 		return null
@@ -1538,9 +1538,12 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	# An elite (connected biomes CB11, decision 24): its card and its look are the body's, its health
 	# Difficulty's (it hears `enemy_standing`).
 	enemy.elite_card = elite_card
-	if elite_card != &"" and not elite_staff.is_empty():
-		# Its rolled staff (RL5b), its elite card on it: it fights with it and drops it.
-		enemy.elite_staff = StaffRow.stack_of(elite_staff, registry)
+	if elite_card != &"":
+		# Its rolled staffs (RL5b): it fights with them as rolled and drops them.
+		for row: Variant in elite_staffs:
+			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
+			if stack != null:
+				enemy.elite_staffs.append(stack)
 	enemy.players = _players_in_play()
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data)

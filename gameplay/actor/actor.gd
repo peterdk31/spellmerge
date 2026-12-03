@@ -236,17 +236,19 @@ var stat_scale: float = 1.0
 ## (`AimTuning`, enemy aim 2026-11-19).
 var room_level: float = 1.0
 ## An elite's card (connected biomes CB11, decision 24; empty: no elite): set by Flow before the
-## actor is added. With no rolled staff its first staff holds it in a slot more, in front of its own
-## cards (`Caster.hold_staffs`); it is drawn with an outline (`EliteLook`), and Difficulty gives it
-## more health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
+## actor is added. Its first staff holds it in a slot more, in front of its own cards
+## (`Caster.hold_staffs`), it is drawn with an outline (`EliteLook`), and Difficulty gives it more
+## health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
 var elite_card: StringName = &""
-## An elite's rolled staff (docs/milestones/run-loop.md, RL5b; null: none), its elite card on it: set by
-## Flow before the actor is added, from what Run rolled as the room was filled: what its Caster and
-## Inventory are made with (a body made again from a snapshot is made with it again, its Inventory
-## restored as saved). It is held on the hand after its own staffs, or on its last hand when its own fill
-## every hand (`elite_hand`), a stack of its inventory like any staff it holds, so its AI
-## plays it as any; it is dropped as the elite dies (the Rewards area, `Inventory.rolled_staffs`).
-var elite_staff: ItemStack = null
+## An elite's rolled staffs (docs/milestones/run-loop.md, RL5b, `EliteStaffs`; the owner, 2026-12-03:
+## "The staffs they use are the staffs that can drop"): set by Flow before the actor is added, from what
+## Run rolled as the room was filled; what its Caster and Inventory are made with (a body made again
+## from a snapshot is made with them again, its Inventory restored as saved). Each is held as it was
+## rolled, nothing moved onto it, on the hands after its own staffs while they last (`rolled_hand`),
+## the rest in its bag (all of them for a body with no Caster); stacks of its inventory like any staff
+## it holds, so its AI plays them as any, and each is dropped as it was as the elite dies (the Rewards
+## area, `Inventory.rolled_staffs`).
+var elite_staffs: Array[ItemStack] = []
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.
 var players: int = 1
@@ -1884,18 +1886,17 @@ func _apply_data() -> void:
 		_looks.append(presence)
 	if caster == null:
 		return
-	var held: Array[StaffCards] = data.staffs
-	var extra_card: StringName = elite_card
-	if elite_hand() >= 0:
-		# Its rolled staff on the hand after its own (RL5b), its elite card on it already.
-		held = data.staffs.slice(0, elite_hand())
-		held.append(StaffCards.make(elite_staff.as_staff(), elite_staff.cards))
-		extra_card = &""
+	var held: Array[StaffCards] = data.staffs.duplicate()
+	for stack: ItemStack in elite_staffs:
+		# Its rolled staffs (RL5b) on the hands after its own, as rolled: their cards are theirs alone.
+		if held.size() < Caster.MAX_STAFFS:
+			held.append(StaffCards.make(stack.as_staff(), stack.cards))
 	if held.is_empty():
 		_components.erase(caster)
 		caster = null
 		return
-	caster.hold_staffs(held, extra_card)
+	# The elite card goes on its own first staff only, never on a rolled one.
+	caster.hold_staffs(held, elite_card if data.has_staffs() else &"")
 
 
 ## An enemy's coins into its own currency bag as it first comes (the owner, 2026-11-19: its data's
@@ -1922,12 +1923,13 @@ func is_elite() -> bool:
 	return elite_card != &""
 
 
-## The hand its rolled staff is on (RL5b: after its data's own staffs, the last a Caster has when they
-## fill every hand), or -1 with no rolled staff or no Caster (it carries it in its bag then).
-func elite_hand() -> int:
-	if elite_staff == null or elite_staff.staff == null or data == null or caster == null:
+## The hand its rolled staff `at` (of `elite_staffs`) is on (RL5b: after its data's own staffs), or -1
+## for one past its hands, or with no Caster (in its bag then).
+func rolled_hand(at: int) -> int:
+	if at < 0 or at >= elite_staffs.size() or data == null or caster == null:
 		return -1
-	return mini(data.staffs.size(), Caster.MAX_STAFFS - 1)
+	var hand: int = data.staffs.size() + at
+	return hand if hand < Caster.MAX_STAFFS else -1
 
 
 ## The elite's outline (`EliteLook`), or null.

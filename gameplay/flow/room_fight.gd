@@ -19,8 +19,9 @@ var level: float = 0.0
 ## Each enemy's elite card by the same index as `enemies` (connected biomes CB11; empty: no elite,
 ## a short list: none past its end).
 var elites: Array[StringName] = []
-## Each enemy's rolled staff by the same index (docs/milestones/run-loop.md, RL5b): an elite's as plain
-## values (`StaffRow`), an empty Array for one that is no elite; a short list: none past its end.
+## Each enemy's rolled staffs by the same index (docs/milestones/run-loop.md, RL5b): an elite's an Array
+## of plain values (`StaffRow`s), an empty Array for one that is no elite; a short list: none past its
+## end.
 var elite_staffs: Array = []
 var queue: RoomSpawning = RoomSpawning.new()
 
@@ -56,6 +57,6 @@ func elite_of(at: int) -> StringName:
 	return elites[at] if at >= 0 and at < elites.size() else &""
 
 
-## The rolled staff of the fight's enemy `at` as plain values (`StaffRow`; empty: none).
+## The rolled staffs of the fight's enemy `at` as plain values (`StaffRow`s; empty: none).
 func elite_staff_of(at: int) -> Array:
 	return elite_staffs[at] if at >= 0 and at < elite_staffs.size() and elite_staffs[at] is Array else []

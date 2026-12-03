@@ -97,13 +97,13 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 	check(chosen[1] != map and SimHash.of(chosen[1]) == SimHash.of(map), "a copy of the run's own map")
 
 
-## Each elite's staff (docs/milestones/run-loop.md, RL5b): rolled by the biome's `elite_staff` tier as
-## the room is filled, under `staff_roll_elite`, keyed by the room, counted by the elites filled, its
-## elite card first, told by the same index as the elites as plain values; none for an enemy that is
-## no elite.
-func test_each_elite_s_staff_is_rolled_as_its_room_is_filled_and_told_plainly() -> void:
-	var rules_by: StaffRollRules = _registry().call("get_resource", StaffRoll.FOLDER, _crypt().biomes[0].elite_staff) as StaffRollRules
-	check(rules_by != null, "the crypt's elite staff tier is there")
+## Each elite's staffs (docs/milestones/run-loop.md, RL5b, `EliteStaffs`): rolled as the room is
+## filled, more and richer by its depth, counted by the elite staffs filled before, told by the same
+## index as the elites as plain values, none put on them; none for an enemy that is no elite.
+func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly() -> void:
+	var rules: Dictionary = RunScript.elite_rules(_registry())
+	check_equal(rules.size(), EliteStaffs.TIER_RULES.size(), "every tier's rules are there")
+	var cards: RewardCards = (_registry().call("run_content") as RunContent).cards
 	var elites_seen: int = 0
 	for seed_value: int in [41, 42, 43, 44, 45, 46]:
 		tick.begin_run()
@@ -117,19 +117,19 @@ func test_each_elite_s_staff_is_rolled_as_its_room_is_filled_and_told_plainly() 
 		var filled: int = 0
 		for room in map.rooms():
 			var told: Array = filled_elites.get(room, [[], []])
-			var cards: Array = told[0]
+			var elite_cards: Array = told[0]
 			var staffs: Array = told[1]
-			check_equal(staffs.size(), cards.size(), "room %d: a staff entry an elite entry" % room)
-			for at in cards.size():
-				if StringName(cards[at]) == &"":
+			check_equal(staffs.size(), elite_cards.size(), "room %d: a staff entry an elite entry" % room)
+			for at in elite_cards.size():
+				if StringName(elite_cards[at]) == &"":
 					check((staffs[at] as Array).is_empty(), "room %d: no staff for one that is no elite" % room)
 					continue
 				elites_seen += 1
-				var want: Array = RunScript.elite_staff_row(rules_by, cards[at], tick.sim, room, filled)
-				filled += 1
-				check_equal(staffs[at], want, "room %d: the elite's staff, keyed by the room, the %dth filled" % [room, filled])
-				var stack: ItemStack = StaffRow.stack_of(staffs[at], _registry())
-				check(stack != null and stack.cards[0] == StringName(cards[at]), "room %d: its elite card first on it" % room)
+				var depth: int = map.depths[room]
+				var want: Array = EliteStaffs.rows_of(rules, cards, tick.sim, room, depth, filled)
+				filled += EliteStaffs.count_at(depth)
+				check_equal(staffs[at], want, "room %d: the elite's staffs by its depth %d, counted on" % [room, depth])
+				check_equal((staffs[at] as Array).size(), EliteStaffs.count_at(depth), "room %d: as many as its depth gives" % room)
 	check(elites_seen > 0, "some seed's map holds elites (%d)" % elites_seen)
 
 

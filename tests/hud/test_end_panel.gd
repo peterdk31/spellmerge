@@ -1,0 +1,158 @@
+extends "res://tests/support/suite.gd"
+## The end panels (docs/milestones/run-loop.md, RL9, "The run's end"; hud/panels/end/end_panel.gd,
+## hud/panels): the HUD keeps the run's summary (`run_summary_told`) and, once the hub stands and the
+## loading screen is gone, opens each joined player's panel (victory or defeat, the stats, the party's
+## best in words); it unrolls over several frames (Smooth); that player's A closes it and no other
+## player's; anyone stepping on the teleporter closes every one; it opens no menu and takes no focus;
+## a machine that never heard the summary shows none; going to the main menu forgets it.
+
+const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
+const HudScript := preload("res://hud/panels/panels.gd")
+const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
+const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+
+var _bus: EventsScript
+var _input: InputManagerScript
+var _focus: UIFocusScript
+var _hud: HudScript
+
+
+func before_each() -> void:
+	_bus = own(EventsScript.new()) as EventsScript
+	_input = own(InputManagerScript.new()) as InputManagerScript
+	_input.events = _bus
+	_focus = own(UIFocusScript.new()) as UIFocusScript
+	_focus.input = _input
+	_focus.events = _bus
+	_focus._ready()
+	for seat in 2:
+		_input.add_virtual_device(seat)
+	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
+	_hud.events = _bus
+	_hud.ui_focus = _focus
+	_hud.input = _input
+	_hud.save = SaveFile.new("user://test_end_panel_save.cfg")
+	root.add_child(_hud)
+	own(_hud)
+	for seat in 2:
+		_bus.player_joined.emit(seat)
+	_bus.room_entered.emit(&"test_room", 0)
+
+
+func _tap(seat: int, action: StringName) -> void:
+	_input.send_virtual(seat, action, 1.0)
+	_input.send_virtual(seat, action, 0.0)
+
+
+func _rows(victory: bool) -> Array[Dictionary]:
+	var tally := RunTally.new()
+	tally.begin(5, &"crypt", &"stone", 0)
+	tally.add(0, RunTally.Stat.FOES, 9.0)
+	tally.add(1, RunTally.Stat.FOES, 4.0)
+	tally.add(1, RunTally.Stat.DEALT, 310.0)
+	tally.add(0, RunTally.Stat.DEALT, 120.0)
+	tally.finish(victory, 60 * 95)
+	return tally.rows()
+
+
+## The run ends and the party is back in the hub, as the events say it: the summary under the loading
+## screen, the hub standing, the screen gone.
+func _back_in_hub(victory: bool) -> void:
+	_bus.run_departure_changed.emit(true)
+	_bus.run_ended.emit(victory)
+	_bus.run_summary_told.emit(_rows(victory))
+	_bus.hub_changed.emit(true)
+	_bus.room_entered.emit(&"hub", 0)
+	_hud.step_ends()
+	check(not _hud.get_end_panel(0).visible, "no panel while the loading screen covers the hub")
+	_bus.run_departure_changed.emit(false)
+
+
+func _settle(panel: EndPanelScript, most: int = 30) -> int:
+	var frames: int = 0
+	while panel.is_moving() and frames < most:
+		_hud.step_ends()
+		frames += 1
+	return frames
+
+
+func test_back_in_the_hub_each_player_s_panel_unrolls() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	var panel: EndPanelScript = _hud.get_end_panel(0)
+	check(panel.is_open() and _hud.get_end_panel(1).is_open(), "each joined player's panel opens")
+	check(not _hud.get_end_panel(2).is_open(), "none for a seat not in the game")
+	check(panel.size.y > 0.0 and panel.is_moving(), "it unrolls, a step a frame")
+	check(_settle(panel) >= 3, "over at least 3 frames (Smooth)")
+	check_equal(panel.title_text(), "VICTORY", "it says the run was won")
+	check_equal(panel.line_words(&"foes"), PackedStringArray(["Foes downed", "9", "best: you"]), "seat 0's foes, the party's best")
+	check_equal(panel.line_words(&"dealt"), PackedStringArray(["Damage dealt", "120", "best 310 P2"]), "seat 0's damage, the best and whose")
+	check_equal(_hud.get_end_panel(1).line_words(&"dealt")[2], "best: you", "seat 1 holds the best damage dealt")
+	check(not _focus.is_open(0), "it takes no focus")
+	check(Rect2(Vector2.ZERO, (_hud.get_node("Root") as Control).size).encloses(Rect2(panel.position, panel.size)), "it lies inside the view")
+
+
+func test_a_defeat_says_so() -> void:
+	_back_in_hub(false)
+	_hud.step_ends()
+	check_equal(_hud.get_end_panel(1).title_text(), "DEFEAT", "it says the run was lost")
+
+
+func test_that_player_s_a_closes_it_and_no_other_s() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	_settle(_hud.get_end_panel(0))
+	_tap(1, &"accept")
+	_hud.poll()
+	check(_hud.get_end_panel(0).is_open(), "seat 1's A leaves seat 0's panel")
+	check(not _hud.get_end_panel(1).is_open(), "and closes its own")
+	_tap(0, &"accept")
+	_hud.poll()
+	check(not _hud.get_end_panel(0).is_open(), "seat 0's A closes seat 0's")
+	var frames: int = _settle(_hud.get_end_panel(0))
+	check(frames >= 3, "it rolls up over at least 3 frames")
+	check(not _hud.get_end_panel(0).visible, "and is gone")
+
+
+func test_stepping_on_the_teleporter_closes_every_panel() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	_bus.start_stone_changed.emit(1, 2, false)
+	check(not _hud.get_end_panel(0).is_open() and not _hud.get_end_panel(1).is_open(), "anyone on the stone closes every panel")
+
+
+func test_a_panel_stops_nothing() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	_tap(0, &"back")
+	_hud.poll()
+	check(_hud.get_end_panel(0).is_open(), "the panel stays up")
+	check(_focus.is_open(0), "and the player's builder opened over it as ever")
+
+
+func test_a_machine_that_never_heard_the_summary_shows_none() -> void:
+	_bus.hub_changed.emit(true)
+	_bus.room_entered.emit(&"hub", 0)
+	_hud.step_ends()
+	for seat in 4:
+		check(not _hud.get_end_panel(seat).is_open(), "no panel for seat %d" % seat)
+
+
+func test_the_main_menu_forgets_the_summary() -> void:
+	_bus.run_summary_told.emit(_rows(true))
+	_bus.main_menu_requested.emit(0)
+	_bus.hub_changed.emit(true)
+	_hud.step_ends()
+	check(not _hud.get_end_panel(0).is_open(), "after the main menu, no panel")
+
+
+func test_the_summary_opens_once() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	_hud.close_ends()
+	_bus.hub_changed.emit(false)
+	_bus.hub_changed.emit(true)
+	_hud.step_ends()
+	check(not _hud.get_end_panel(0).is_open(), "a later hub shows the summary no more")

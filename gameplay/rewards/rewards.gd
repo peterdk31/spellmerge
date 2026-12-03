@@ -684,6 +684,7 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 			events.shelf_refused.emit(player, item)
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
+	_say_spent(player, price)
 	_took(player, altars.item_kinds[at])
 	_say_picked(body.id, altars.item_kinds[at], altars.item_ids[at], altars.item_at[at])
 	_say_item(at, false)
@@ -778,6 +779,7 @@ func _on_card_merge_requested(player: int, card: StringName, level: int) -> void
 	if answer != Merger.MERGED:
 		_refuse_merge(player, answer)
 		return
+	_say_spent(player, price)
 	if events != null:
 		events.card_merged.emit(player, card, level + 1, price, merger.stone_at[stone])
 
@@ -1261,6 +1263,7 @@ func _reroll_shelf(player: int, board: int, body: Actor) -> void:
 			events.shelf_refused.emit(player, altars.sign_numbers[board])
 		return
 	body.inventory.take(COIN_BAG, CoinBase.ID, price)
+	_say_spent(player, price)
 	_say_restocked(gone)
 	_say_sign(board, true)
 	for seat in SEATS:
@@ -1689,6 +1692,12 @@ func _say_reward_near(seat: int) -> void:
 			events.reward_near_changed.emit(seat, offer.number, offer.at)
 			return
 	events.reward_near_changed.emit(seat, -1, Vector2.ZERO)
+
+
+## Seat `player` paid `coins` (a buy, a reroll sign, a merge): `coins_spent`, for the run's tally (RL9).
+func _say_spent(player: int, coins: int) -> void:
+	if events != null and coins > 0:
+		events.coins_spent.emit(player, coins)
 
 
 ## Actor `actor` picked up an item of `kind` `id` at `at` (for its sound: `item_picked_up`).

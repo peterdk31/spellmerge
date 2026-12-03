@@ -460,13 +460,13 @@ func step(delta: float) -> void:
 		# A run lost goes back to the hub (connected biomes CB7, decision 14). Back in the hub the
 		# party is ready for a new run: nothing of the run comes back with it, its staffs neither
 		# (owner, 2026-11-10). The hub is the arsenal the next run's tools are picked from.
-		_depart_for_hub()
+		_depart_for_hub(false)
 
 
-## The run is over (lost, or won through the portal home): the party departs for the hub, which
-## stands Departure.TICKS later behind the loading screen (`_depart`). The run steps on meanwhile.
-func _depart_for_hub() -> void:
-	if departure.begin(maxi(_starter, 0), Departure.To.HUB):
+## The run is over (lost, or won through the portal home: `victory`): the party departs for the hub,
+## which stands Departure.TICKS later behind the loading screen (`_depart`). The run steps on meanwhile.
+func _depart_for_hub(victory: bool) -> void:
+	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
 		_tell_departure()
 
 
@@ -474,11 +474,16 @@ func _depart_for_hub() -> void:
 ## or the party goes back to the hub, the loading screen held down until it stands.
 func _depart() -> void:
 	var to: Departure.To = departure.to
+	var won: bool = departure.won
 	var seat: int = departure.take()
 	if to == Departure.To.RUN:
 		_start_run_from_stone(_seat_still_here(seat))
 	else:
 		_cover_held = true
+		# The run's outcome (run loop RL9), under the loading screen and before the hub's restart
+		# clears the run: Run ends its tally and tells the run's end and its summary.
+		if events != null and mode == MODE_RUN:
+			events.run_outcome_reached.emit(won)
 		_return_to_hub(seat)
 	_tell_departure()
 
@@ -2119,7 +2124,7 @@ func _open_gate(room: int) -> void:
 ## Every standing wizard stands in the portal home (connected biomes CB7, decision 7): the run is won
 ## and ends back in the hub, nothing of it coming along (as a row run's end from the stone).
 func _take_portal_home() -> void:
-	_depart_for_hub()
+	_depart_for_hub(true)
 
 
 ## Room `room` is entered for the first time: `room_entered`, and its fight starts (its bosses stand,

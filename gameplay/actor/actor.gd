@@ -2017,7 +2017,11 @@ func _open_id() -> void:
 func _close_id() -> void:
 	# A stop not shown yet is no stop of its next life (a pooled decoy opens again).
 	_unmark_stop()
-	_stop_due = false
+	# `_stop_due` is the frame's (its looks pass reads and clears it): not written by the tick's own
+	# thread, which may run beside that pass (perf plan T4-11j). There the pass clears it anyway, a
+	# frame after the close that set it, whatever the body has become.
+	if not TickThread.in_steps():
+		_stop_due = false
 	if id != ActorsScript.NONE and actors != null and is_instance_valid(actors):
 		# It keeps its velocity with no id (`velocity`), and its node shows where its row has it (its
 		# row empties, and opens again from the node: a move this tick wrote the row alone).

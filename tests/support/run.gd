@@ -17,7 +17,12 @@ extends SceneTree
 ##   SUITE END: res://tests/a/test_x.gd PASS 1234 ms
 ## A user argument `--shard=K/N` goes to every suite (tests/support/suite.gd, "shards").
 ## `--detached` (or the environment's `SPELLMERGE_VIEWS_DETACHED=1`) plays every file's game with its
-## views detached (tests/support/detached_views.gd, perf plan T4-11h).
+## views detached (tests/support/detached_views.gd, perf plan T4-11h). `--sim-thread` (the game's own
+## argument, `SimThreadSetting`; or the environment's `SPELLMERGE_SIM_THREAD=1`, for tools/ptest.sh)
+## plays every file's game in the Tick's threaded mode (perf plan T4-11j: its steps on the tick's own
+## thread beside the drawn frames, the views detached). The host ends the game's thread before it
+## takes a file's game down and before it quits (`Tick.end_thread`: the engine and `FreshGame`
+## free the last node first, and the areas after the Tick would go while its steps run).
 ##
 ## **Its own user://:** the runner gives every process a data folder of its own (`XDG_DATA_HOME`),
 ## and what a file saved is cleared before the next (`_clear_user_data`). Godot takes only an
@@ -33,13 +38,21 @@ const FreshGame := preload("res://tests/support/fresh_game.gd")
 const DetachedViews := preload("res://tests/support/detached_views.gd")
 const SuiteScript := preload("res://tests/support/suite.gd")
 
+## The environment's word for the threaded mode in every file (see the top).
+const SIM_THREAD_ENVIRONMENT: String = "SPELLMERGE_SIM_THREAD"
 const START: String = "SUITE START: "
 const END: String = "SUITE END: "
 
 
 func _initialize() -> void:
+	# Before the autoloads enter the tree (the root joins it after this returns): the game's Tick takes
+	# the machine's setting as it enters.
+	if OS.get_environment(SIM_THREAD_ENVIRONMENT) == "1":
+		SimThreadSetting.take(true)
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
+	if SimThreadSetting.at_start():
+		print("run.gd: the game's Tick runs threaded in every file (SimThreadSetting, perf plan T4-11j)")
 	var files: PackedStringArray = PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.ends_with(".gd"):
@@ -67,7 +80,15 @@ func _initialize() -> void:
 		if not passed:
 			failed += 1
 		print("%s%s %s %d ms" % [END, files[at], "PASS" if passed else "FAIL", Time.get_ticks_msec() - started])
+	_end_tick_thread()
 	quit(1 if failed > 0 else 0)
+
+
+## The game's Tick's thread ended (its steps in hand waited for), before the game is taken down.
+func _end_tick_thread() -> void:
+	var tick: Node = root.get_node_or_null(^"Tick")
+	if tick != null and tick.has_method(&"end_thread"):
+		tick.call(&"end_thread")
 
 
 ## Runs the suite in `path`; whether every test passed.
@@ -97,6 +118,7 @@ static func _is_suite(script: Script) -> bool:
 ## What a file left is cleared and every autoload made again, so the next file starts as in a
 ## process of its own.
 func _fresh_game(autoloads: Array[String]) -> void:
+	_end_tick_thread()
 	paused = false
 	current_scene = null
 	for child: Node in root.get_children():

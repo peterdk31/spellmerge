@@ -836,6 +836,7 @@ func stop_run() -> void:
 ## This machine goes back to the main menu (`main_menu_requested`, the pause menu): the run, the
 ## intro or the loading stops and its world goes; the HUD shows the menu.
 func _on_main_menu_requested(_player: int) -> void:
+	_settle_tick()
 	stop_run()
 	_hub_stands()
 	# Every service as a fresh game's (as a run's start makes them, after its bodies left with the
@@ -846,6 +847,7 @@ func _on_main_menu_requested(_player: int) -> void:
 
 
 func _on_play_requested(player: int) -> void:
+	_settle_tick()
 	if state != State.IDLE:
 		return
 	if not _load_then(_start_play.bind(player)):
@@ -945,8 +947,19 @@ func _load_then(next: Callable) -> bool:
 
 
 func _on_loaded(next: Callable) -> void:
+	_settle_tick()
 	state = State.IDLE
 	next.call()
+
+
+## Before Flow acts on a request the main thread sends in a drawn frame (the HUD's run requests,
+## which are no commands; a load's end): the tick's steps, if they run beside the frame on the
+## tick's own thread, are waited for and closed (`Tick.settle`, perf plan T4-11j), so the run is
+## started or ended between ticks, as on one thread. Nothing on one thread, or when sent in a step.
+func _settle_tick() -> void:
+	var tick: TickScript = TickScript.of(self) as TickScript
+	if tick != null:
+		tick.settle()
 
 
 ## True when nobody is playing (core/base/command_line.gd).
@@ -959,11 +972,13 @@ func _is_automated() -> bool:
 ## screen, and Flow is idle again after. With nothing to load, or a run or a load under way,
 ## nothing happens.
 func _on_play_load_requested() -> void:
+	_settle_tick()
 	if state == State.IDLE:
 		_load_then(func() -> void: pass)
 
 
 func _on_hub_requested(player: int) -> void:
+	_settle_tick()
 	# What the hub's wizards take along (the recording's, read before the hub it was made in goes).
 	var party: PartyLoadout = frames.next_run_party() if frames != null else null
 	# Read once: a hub that then fails to start leaves no party behind for a later recording.

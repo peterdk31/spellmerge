@@ -82,6 +82,8 @@ var _line: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _left: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _heard: Array[bool] = [false, false, false, false]
 var _boxes: Array[Bubble] = []
+## By view (-1: one shared view), how high the boxes placed this frame stand (scratch, kept).
+var _stacked: Dictionary[int, float] = {}
 var events: EventsScript = null
 
 
@@ -209,7 +211,7 @@ func _shut_all() -> void:
 ## Each box over the guide, stacked by seat among those shown at the same place.
 func _place(delta: float, menus: Array[bool], to_screen: Transform2D, views: ScreenViews, layer: Transform2D) -> void:
 	var split: bool = views != null and views.is_split()
-	var stacked: Dictionary[int, float] = {}
+	_stacked.clear()
 	for player in PLAYER_COUNT:
 		var box: Bubble = _boxes[player]
 		box.step(delta)
@@ -227,9 +229,9 @@ func _place(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scr
 			if not box.visible:
 				continue
 			point = layer * on_screen
-		var below: float = stacked.get(view, 0.0)
+		var below: float = _stacked.get(view, 0.0)
 		box.position = Vector2(roundf(point.x - box.size.x * 0.5), roundf(point.y - LIFT - below - box.size.y))
-		stacked[view] = below + box.size.y + GAP
+		_stacked[view] = below + box.size.y + GAP
 
 
 func _on_guide_placed(guide: int, at: Vector2, lines: GuideLines) -> void:

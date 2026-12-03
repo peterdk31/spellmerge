@@ -224,9 +224,12 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 	var linger: float = spell.behaviour(ModifierBase.Behaviour.LINGER)
 	var growth: float = spell.behaviour(ModifierBase.Behaviour.GROWTH)
 	var sticky: float = spell.behaviour(ModifierBase.Behaviour.STICKY)
-	# A shot with `shield` blocks that many enemy shots; with deflect it turns them back.
-	var shield: float = spell.behaviour(ModifierBase.Behaviour.SHIELD)
-	var deflect: bool = spell.behaviour(ModifierBase.Behaviour.DEFLECT) > 0.0
+	# A shot with `shield` blocks that many enemy shots; with deflect it turns them back: only a shot
+	# of a carrier that guards (`CarrierTraits.GUARD`, what both cards need: a black hole eats, it
+	# blocks nothing).
+	var guards: bool = _carrier_of(spell).has(CarrierTraits.GUARD)
+	var shield: float = spell.behaviour(ModifierBase.Behaviour.SHIELD) if guards else 0.0
+	var deflect: bool = guards and spell.behaviour(ModifierBase.Behaviour.DEFLECT) > 0.0
 	for n in count:
 		var slot: int = slots[n]
 		if slot < 0:

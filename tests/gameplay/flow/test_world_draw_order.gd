@@ -62,7 +62,7 @@ func test_the_hub_sorts_its_wizards_and_props_together() -> void:
 	flow.mode = FlowScript.MODE_HUB
 	flow.start_run(0)
 	_check_world("the hub", func(body: Node) -> bool: return (body as Actor).prop != null)
-	check(not flow.yard_props().is_empty() and not flow.room_props().is_empty(), "the yard's props and the room's own")
+	check(not flow.room_props().is_empty(), "the room's props")
 	check_equal(flow.get_wizard(0).get_parent(), flow.world, "a wizard among them")
 
 

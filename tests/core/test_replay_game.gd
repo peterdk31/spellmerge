@@ -52,7 +52,7 @@ func test_a_run_started_from_the_hub_replays_tick_for_tick() -> void:
 ## A run starts from a fresh game's state (online-ready N3b): a replay recorded in a fresh game
 ## plays the same after other runs in the same game, and a run recorded after other runs plays the
 ## same as the one recorded fresh (the same frames and seed). The other runs between use what the
-## run does not (a room's AI, the hub's dummies and rack), and every service's clocks, counters,
+## run does not (a room's AI, the hub's dummies), and every service's clocks, counters,
 ## pools and slots. Without `Tick.begin_run` the runs part at tick 0.
 func test_a_hub_replay_plays_the_same_after_other_runs() -> void:
 	await _check_after_other_runs(&"hub_requested", 0, 1, [&"play_requested", &"play_requested"])
@@ -98,11 +98,7 @@ func _hub_then_menu_then_hub(stand_in: PackedScene, keep: int) -> Array[Desync]:
 	hud.set(&"main_menu", stand_in)
 	_run.run_seed = 0x0dd
 	_run.ticks = TICKS / 2
-	# The hub begun anew in the same game keeps its ground (items I6): the storm the first took is
-	# not on the rack, so this player plays from its spawn.
-	_run.rack_item = &""
 	await _run.record(&"hub_requested", 1, 1, Desync.new())
-	_run.rack_item = ReplayRun.STORM_ITEM
 	_run.ticks = TICKS
 	_run.run_seed = 0x5eed
 	var events: EventBus = EventBus.of(root)

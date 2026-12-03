@@ -214,8 +214,8 @@ signal shelf_buy_requested(player: int, item: int)
 ## seats pressing on one tick turn one page.
 signal boss_intro_next_requested(player: int, page: int)
 ## Sender: hud (the cheat code, `hud/widgets/cheat_code.gd`; owner, 2026-11-19). `player` typed the
-## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card. A command: heard by flow at
-## the next tick's start, which fills their card bags only while the hub runs.
+## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at
+## the next tick's start, which fills their bags only while the hub runs.
 signal all_cards_requested(player: int)
 ## `player` opened (`on` 1) or closed (`on` 0) the pause menu: offline the game stops while it is
 ## open (online-ready N4). A command: heard by the Tick (core/sim/tick.gd, `Sim.stop`), which pauses

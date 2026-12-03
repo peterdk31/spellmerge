@@ -4,7 +4,7 @@ extends Node
 ## after #886; `Frames.record` of `hub_requested`), as players do: each bot plays its hub errand
 ## (bench/bots/bot_hub.gd): bots 1-3 draw their starting builds from the hub's dice
 ## (bench/bots/bot_builds.gd: a fighter's strong staff and a dash, and bot 2's three staffs: its
-## mend, a dash and the rack's Firebolt taken with A as its attack), each staff set with
+## mend, a dash and the premade Firebolt as its attack, asked for with the cheat code), each staff set with
 ## `staff_cards_requested` from a bag stocked for it (`BuildsScript.stock`, put back when the node
 ## goes), and all four walk onto the teleporter stone, where bot 1 presses A once it is lit: the run
 ## starts from the stone and every wizard carries its loadout in. The run is the crypt's biome
@@ -22,7 +22,7 @@ extends Node
 ##    stands still and can be downed; it is not checked for that, and
 ##    a close while it was downed is printed as a note, not a failure, and
 ##  - every fighter went into the run with the default starter build (run loop RL8: the run takes
-##    each seat's Armory build, never the build a bot set or the rack staff it took in the hub; the
+##    each seat's Armory build, never the build a bot set or the premade staff it got in the hub; the
 ##    bots pick none yet), as the run starts, and no `build_refused` arrived, and
 ##  - the log has no `push_error` call, no line starting `ERROR:` and no "the
 ##    restart failed" warning (bench/error_log.gd, which has a unit test; it
@@ -63,7 +63,7 @@ extends Node
 ## drawn frame) and an exported build's real one (`--four-bot`) alike, because the node keeps the
 ## frames to the fixed rate's order while the bots play live:
 ##  - **One tick a drawn frame at most.** The bots press A and B through the HUD, as a person does
-##    (the rack staff's take, the stone's start, the idler's builder), and the HUD reads its presses
+##    (the cheat code and the premade staff's hand, the stone's start, the idler's builder), and the HUD reads its presses
 ##    once a drawn frame (`Panels.poll`, and a reward menu's `step`), after the frame's ticks: in a
 ##    frame of two or three ticks a command landed a tick or two later and the game was another
 ##    (found 2026-12-02: docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").

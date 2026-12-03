@@ -6,7 +6,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 
 - **Placing one in a room:** add a `PropStandIn` (tools/prop_stand_in.gd, a `RoomPlacement`) to the room's scene and pick the prop in the Inspector.
 - **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `guide`, `PropBase.ROLE_GUIDE`, the hub's Runekeeper; `armory_stand`, read by Flow's `Armory`, run loop RL8: the hub's stands, a starter build on each, left to right; a `run_start` prop has `lit` and `unlit` states and may start `asleep`, asked only for `lit`: `HubRules.ASLEEP`) and its `area_size` / `area_offset`.
-- **The hub's prop yard** (`RoomZone` `prop_yard`) stands every prop with no `role`, by id; a new prop appears there with no other edit.
+- **The hub shows no prop yard** (the owner, 2026-12-03, docs/milestones/hub-awakening.md, HA-C): a prop with no `role` stands only where a room places it (the Vaults' rooms) and in the tests (`tests/core/test_content_determinism.gd` plays every prop).
 
 ## Contract
 

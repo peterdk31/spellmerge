@@ -32,7 +32,7 @@ What lies on the ground, and picking it up ([docs/milestones/items.md](../../doc
 
 ## Example to copy
 
-`content/items/staffs/wild_star/` (the hub's rack) and the hub's scene's `Items/Rack`.
+`content/items/staffs/wild_star/` (a premade staff), laid by an `ItemStandIn` (tools/item_stand_in.gd) in a room's scene; the hub places none since hub awakening HA-C.
 
 ## Validate
 

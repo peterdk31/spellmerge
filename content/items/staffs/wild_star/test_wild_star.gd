@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## The Wild star (items I6, content/items/staffs/wild_star): the hub's rack, a premade staff with a
+## The Wild star (items I6, content/items/staffs/wild_star): a premade staff (the cheat code's) with a
 ## crazy build lying there for anyone to take. Its data is sound, every card it names is a card,
 ## and its build wastes none of them.
 const SpellsScript := preload("res://core/spells/spells.gd")

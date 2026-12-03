@@ -93,7 +93,7 @@ extends Node
 ## `RoomBase.stand_up_after` seconds later (owner, 2026-11-13: duels between parties and test builds
 ## without consequences), and everyone down restarts nothing. Its wizards
 ## have Play's staffs (two, RB and RT: START_HANDS; items I2 took the `dev` staff off RT, the
-## rack of items I6 replaces it: its premade staffs are built on the `dev` staff, content/items),
+## premade staffs of items I6 replace it, built on the `dev` staff, content/items: the cheat code's since hub awakening HA-C),
 ## Play's start cards, and Play's bag (above). Its teleporter stone (a
 ## prop of the role `run_start`, stood on where its area is) is lit while every wizard stands on it:
 ## counted each tick and whenever a wizard joins or leaves (`hub`, `HubRules`), told by
@@ -114,9 +114,8 @@ extends Node
 ## spawns, doors, placements, zones, its size). The placements' stand-ins and the zones are taken out
 ## (`RoomPlaces.strip`), and the room's contents stand the real bodies (`contents`, `RoomContents`:
 ## props and dummies alike, by their data). The items it places (an `ItemStandIn`'s: items I6) are
-## no bodies: Flow hands them to the Items area as the room starts (`room_items_placed`). The zone ZONE_PROP_YARD is the prop yard (`yard`,
-## `PropYard`, props W8). The hub's rules (`hub`, `HubRules`) read the props by what they are
-## (`PropBase.role`), never by id.
+## no bodies: Flow hands them to the Items area as the room starts (`room_items_placed`). The hub's
+## rules (`hub`, `HubRules`) read the props by what they are (`PropBase.role`), never by id.
 ##
 ## Back to the main menu (`main_menu_requested`, the pause menu's "Main menu"): `stop_run`, so the
 ## world goes and Flow is idle, then the services are renewed as at a run's start
@@ -195,9 +194,6 @@ const DEFAULT_START_CARDS: Array = [[&"dash"], [&"bolt"], [], []]
 const PLAY_BAG: Array[StringName] = [&"dash", &"bolt"]
 ## The hub's room (which dummies it stands is its scene's, `RoomPlaces.dummies`).
 const HUB_ROOM_ID: StringName = &"hub"
-## The zone of a room's scene Flow gives a meaning (`RoomPlaces.zone`; a place that is no thing):
-## the prop yard (props W8).
-const ZONE_PROP_YARD: StringName = &"prop_yard"
 ## The zone of a biome room's template where its portal home opens (connected biomes CB7; none: the
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
@@ -307,9 +303,8 @@ var _stand_up_left: Array[float] = [-1.0, -1.0, -1.0, -1.0]
 ## joining machine builds the same room by the same `start_run` before a snapshot, so nothing
 ## rebuilds it).
 var _places: RoomPlaces = RoomPlaces.new()
-## The bodies its placements stand, its prop yard and the hub's rules (props W8c).
+## The bodies its placements stand and the hub's rules (props W8c).
 var contents: RoomContents = RoomContents.new()
-var yard: PropYard = PropYard.new()
 var hub: HubRules = HubRules.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
@@ -431,7 +426,7 @@ func _ready() -> void:
 	events.floor_touched.connect(_on_floor_touched)
 
 
-## Advance the intro and the run's end (restart) timer by `delta` seconds; the prop yard; in the hub,
+## Advance the intro and the run's end (restart) timer by `delta` seconds; in the hub,
 ## the stone.
 func step(delta: float) -> void:
 	if intro != null:
@@ -441,7 +436,6 @@ func step(delta: float) -> void:
 		_swap_world(_depart)
 		return
 	if world != null and state != State.IDLE:
-		yard.tend(delta, world, registry, _actor_services())
 		_crumble_orphans()
 	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
 		# The run ended in its step (the portal home): nothing more of it steps.
@@ -573,12 +567,6 @@ func room_props() -> Array[Node]:
 	return contents.of_kind(PropBase)
 
 
-## The props standing in the prop yard now, by slot (null for a slot whose prop went and is not
-## back yet).
-func yard_props() -> Array[Node]:
-	return yard.bodies()
-
-
 ## The wizard of player `index` in the current world (the actor whose home seat it is), or
 ## null. It stays the seat's wizard body while the seat drives another actor (possess, G9).
 func get_wizard(index: int) -> Node2D:
@@ -679,7 +667,6 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 			contents.stand_more(new_world, biome.room_places(other), registry, false)
 	for problem in contents.problems:
 		push_warning("Flow: the room's bodies: %s" % problem)
-	yard.fill(new_world, _places.zone(ZONE_PROP_YARD), registry)
 	world = new_world
 	room_id = room.id
 	state = State.RUNNING
@@ -1052,9 +1039,10 @@ func _on_run_requested(player: int) -> void:
 ## The command `all_cards_requested` (the HUD's cheat code; owner, 2026-11-19): while the hub
 ## runs, the own card bag of seat `player`'s wizard, and only that one (owner: only the typer's
 ## wizard), holds Inventory.DEV_COPIES of every card of the registry from now on (what it held is
-## replaced; its staffs keep their cards), and its relics bag one of every relic of the registry it
-## holds none of (run loop RL7a; `Inventory.dev_relics`). Anywhere else, or for a seat with no wizard,
-## it does nothing.
+## replaced; its staffs keep their cards), its relics bag one of every relic of the registry it
+## holds none of (run loop RL7a; `Inventory.dev_relics`), and its staff bag every premade staff it
+## holds none like (hub awakening HA-C, the owner's answer 5: the hub shows none; `Inventory.dev_staffs`).
+## Anywhere else, or for a seat with no wizard, it does nothing.
 func _on_all_cards_requested(player: int) -> void:
 	if mode != MODE_HUB or state != State.RUNNING:
 		return
@@ -1062,6 +1050,7 @@ func _on_all_cards_requested(player: int) -> void:
 	if wizard != null and wizard.inventory != null:
 		wizard.inventory.give_cards(Inventory.dev_cards(registry))
 		wizard.inventory.give_relics(Inventory.dev_relics(registry))
+		wizard.inventory.give_staffs(Inventory.dev_staffs(registry))
 
 
 ## The run, from the hub's stone, for seat `seat`: every wizard goes in as the player it
@@ -1796,7 +1785,6 @@ func _clear_run() -> void:
 		projectiles.grid().clear_places()
 	_forget_enemies()
 	contents.clear()
-	yard.clear()
 	biome.clear()
 	life.clear()
 	gates.clear()

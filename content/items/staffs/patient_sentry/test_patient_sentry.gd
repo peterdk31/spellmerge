@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The Patient Sentry (crypt rework CR-S, content/items/staffs/patient_sentry): a decoy turret, on
-## the hub's rack. Every 0.5 s it fires a homing fire, frost and lightning bolt (the lightning one
+## from the cheat code. Every 0.5 s it fires a homing fire, frost and lightning bolt (the lightning one
 ## sets off a chaining lightning atom on hit), and when it is hurt a void nova of bolts. Its data is
 ## sound, every card it names is a card, and its build wastes none of them.
 const SpellsScript := preload("res://core/spells/spells.gd")

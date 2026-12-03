@@ -11,9 +11,9 @@
 [resource]
 script = ExtResource("1_base")
 id = &"crypt_reward"
-display_name = "Reliquary"
+display_name = "Merging Hall"
 biome = &"crypt"
-kinds = Array[StringName]([&"reward"])
+kinds = Array[StringName]([&"spellmerger"])
 scene = ExtResource("2_scene")
 ground_shape = ExtResource("20_shape")
 ambient = 0.65

@@ -4,7 +4,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 
 ## Contract
 
-- `fill`, one of `RoomKind.FILLS`: `enemies` (an enemy budget spent on the biome's enemies whose `min_depth` the room has reached; elites from `MapRules.elite_depth` by `elite_chance`), `elites` (every enemy an elite), `boss` (one of the biome's bosses), `shop` (a shelf rolled from `shelf`, each item bought by the first wizard to step on it with its price in their own coins), `fountain` (a pool of healing shared by every hurt wizard in it) or `none` (a safe room).
+- `fill`, one of `RoomKind.FILLS`: `enemies` (an enemy budget spent on the biome's enemies whose `min_depth` the room has reached; elites from `MapRules.elite_depth` by `elite_chance`), `elites` (every enemy an elite), `boss` (one of the biome's bosses), `shop` (a shelf rolled from `shelf`, each item bought by the first wizard to step on it with its price in their own coins), `fountain` (a pool of healing shared by every hurt wizard in it), `merger` (a Spellmerger's stone at the room's middle, where each wizard merges two copies of a card into one a level up, for coins; no foes; docs/milestones/run-loop.md, RL6b) or `none` (a safe room).
 - `ends`, one of `RoomKind.ENDS`: `enemies_down`.
 - `door`, one of `RoomKind.DOORS`: none (free), `gather` (shut until every standing wizard is on its bridge), `gate` (the boss's: a gather door that also waits for sealed fights, then brings everyone), `key` (its key dropped in the room its bridge hangs off as that room is cleared) or `secret` (cracked rock broken by the element rolled for the room).
 - `rewards`: the chest table (content/rewards) each player's chest rolls from as a room of the kind is cleared; empty rewards nobody (an ordinary fight: its foes' drops are its reward, docs/milestones/run-loop.md, RL3b). `shelf`: a shop's table of items (each line's `price`).
@@ -19,9 +19,9 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | `fight` | `enemies` | a fight, cleared when its enemies are down; no chest, only its foes' drops |
 | `boss` | `boss` | the boss's room: its gate (`door = gate`) and, cleared, the portal home; each player's chest from `boss` |
 | `start` | `none` | a biome's start room (`MapRules.start_kind`), cleared as it is entered |
-| `reward` | `none` | each wizard's chest as the party steps in: a treasure chest (`treasure`) of the room's type, until RL6b puts the Spellmerger in its place |
 | `shop` | `shop` | the shop: its shelf from `shelf` |
 | `fountain` | `fountain` | a shared pool of healing |
+| `spellmerger` | `merger` | the Spellmerger (RL6b): its stone at the middle, a merge menu for each wizard there; exactly one a biome, at a middle depth (the run's kind table) |
 | `treasure` | `none` | behind a key door: each player's chest from `treasure` |
 | `secret` | `none` | behind cracked rock: each player's chest from `secret` |
 | `challenge` | `elites` | behind a gather door: an elite fight, each player's chest from `challenge` |

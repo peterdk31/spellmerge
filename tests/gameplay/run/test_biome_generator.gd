@@ -362,7 +362,8 @@ func test_the_crypt_is_made() -> void:
 	var least: Dictionary = {}
 	for rule: KindRule in rules.kinds:
 		least[rule.kind] = rule.least
-	check(least.get(&"reward", 0) == 1 and least.get(&"shop", 0) == 1 and least.get(&"secret", 0) == 1 and least.get(&"fight", 0) == 4 and least.get(&"boss", 0) == 1, "decision 1's fixed kinds: a reward room, a shop, a secret room, 4 fights and the boss: %s" % [least])
+	check(least.get(&"spellmerger", 0) == 1 and least.get(&"shop", 0) == 1 and least.get(&"secret", 0) == 1 and least.get(&"fight", 0) == 4 and least.get(&"boss", 0) == 1, "decision 1's fixed kinds, the reward room's place the Spellmerger's (RL6b): a Spellmerger, a shop, a secret room, 4 fights and the boss: %s" % [least])
+	check(not least.has(&"reward"), "the reward room is out of the kind table (RL6b)")
 	var styles: Dictionary = {}
 	var chance_kinds: Dictionary = {}
 	var elites: int = 0
@@ -376,7 +377,7 @@ func test_the_crypt_is_made() -> void:
 		check_equal(map.room_kinds[0], &"start", "seed %d: the start room first" % seed_value)
 		check(map.room_kinds.has(&"boss"), "seed %d: the boss stands" % seed_value)
 		check(map.rooms() >= rules.rooms_min + 1 and map.rooms() <= rules.rooms_max + 1, "seed %d: %d rooms and the start room" % [seed_value, map.rooms() - 1])
-		for kind: StringName in [&"reward", &"shop", &"secret"]:
+		for kind: StringName in [&"spellmerger", &"shop", &"secret"]:
 			check(map.room_kinds.has(kind), "seed %d: a %s room (a fixed kind)" % [seed_value, kind])
 		check_equal(map.room_kinds.count(&"shop"), 1, "seed %d: exactly one shop" % seed_value)
 		check(map.room_kinds.count(&"fight") >= 4, "seed %d: four fights at least" % seed_value)
@@ -807,24 +808,72 @@ func _dead_ends(map: BiomeMap, shapes: Dictionary) -> PackedStringArray:
 	return found
 
 
-## The reward rooms' types (the owner's ask of 2026-11-19, step 7): every crypt reward room gets one,
-## a line of its table's item kind, a card's kind among its cards' kinds and an infusion's element
-## among the element cards; every other room none; the same seed the same types (and the same rooms
-## as a map made without them); the seeds vary them.
-func test_each_reward_room_is_given_its_type_from_the_seed() -> void:
+## Run loop RL6b: the Spellmerger takes the reward room's place in the crypt's kind table, exactly one a
+## biome at a middle depth (from 2 bridges deep to 3 short of the deepest), over many seeds; no room of
+## the reward kind is left, and no crypt room is typed (`typed_rewards` was the reward room's alone).
+func test_the_crypt_has_one_spellmerger_a_biome_at_a_middle_depth() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
-	var untyped: RunContent = RunContent.gather(registry.get_all(&"room_kinds"), registry.get_all(&"rooms"), registry.get_all(&"enemies") + registry.get_all(&"bosses"))
+	check(registry.get_resource(&"room_kinds", &"reward") == null, "the reward room kind is gone")
+	var kind := registry.get_resource(&"room_kinds", &"spellmerger") as RoomKind
+	check(kind != null and kind.fill == RoomKind.FILL_MERGER, "the Spellmerger's kind, filled by its stone")
+	check(kind != null and kind.symbol_pixels().size() == RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "its symbol, for the mouths and the Y map")
+	var depths: Dictionary = {}
+	var made: int = 0
+	for seed_value in 64:
+		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
+		check(map.is_made(), "seed %d: made (%s)" % [seed_value, "\n".join(map.not_made)])
+		if not map.is_made():
+			continue
+		made += 1
+		check_equal(map.room_kinds.count(&"spellmerger"), 1, "seed %d: exactly one Spellmerger" % seed_value)
+		check(not map.room_kinds.has(&"reward"), "seed %d: no reward room" % seed_value)
+		var deepest: int = 0
+		for room in map.rooms():
+			deepest = maxi(deepest, map.depths[room])
+		var at: int = map.room_kinds.find(&"spellmerger")
+		if at >= 0:
+			var depth: int = map.depths[at]
+			check(depth >= 2 and depth <= deepest - 2, "seed %d: the Spellmerger at a middle depth (%d of %d)" % [seed_value, depth, deepest])
+			depths[depth] = true
+			check(map.enemies_of(at).is_empty(), "seed %d: no foes in it" % seed_value)
+		for room in map.rooms():
+			check(map.reward_type_of(room).is_any(), "seed %d: room %d untyped" % [seed_value, room])
+	check_equal(made, 64, "every seed made")
+	check(depths.size() >= 2, "the seeds put it at more than one depth: %s" % [depths.keys()])
+
+
+## The rooms' reward types (the owner's ask of 2026-11-19, step 7; no crypt kind has them since RL6b,
+## so a treasure room typed here): every room of a typed kind gets one, a line of its table's item
+## kind, a card's kind among its cards' kinds and an infusion's element among the element cards; every
+## other room none; the same seed the same types (and the same rooms as a map made without them); the
+## seeds vary them.
+func test_each_typed_room_is_given_its_type_from_the_seed() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var kinds: Array[Resource] = []
+	for found: Resource in registry.get_all(&"room_kinds"):
+		var kind := found as RoomKind
+		if kind != null and kind.id == &"treasure":
+			kind = kind.duplicate() as RoomKind
+			kind.typed_rewards = true
+		kinds.append(kind)
+	var enemies: Array[Resource] = []
+	for folder: StringName in EnemyBase.FOLDERS:
+		enemies.append_array(registry.get_all(folder))
+	var content: RunContent = RunContent.gather(kinds, registry.get_all(&"rooms"), enemies, registry.get_all(&"rewards"), registry.get_all(ItemKinds.content_of(ItemKinds.CARD)[0]))
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var untyped: RunContent = RunContent.gather(kinds, registry.get_all(&"rooms"), enemies)
 	var seen: Dictionary = {}
-	# The reward room's table: a treasure chest until RL6b (docs/milestones/run-loop.md, RL3b).
-	var table := registry.get_resource(&"rewards", (registry.get_resource(&"room_kinds", &"reward") as RoomKind).rewards) as RewardTable
+	var table := registry.get_resource(&"rewards", &"treasure") as RewardTable
 	var items: Array[StringName] = []
 	for entry: RewardEntry in table.entries:
 		items.append(entry.kind)
-	for seed_value in 32:
+	for seed_value in 48:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
 		if not map.is_made():
 			continue
@@ -835,17 +884,17 @@ func test_each_reward_room_is_given_its_type_from_the_seed() -> void:
 		check(plain.room_kinds == map.room_kinds and plain.room_places == map.room_places and plain.room_enemies == map.room_enemies, "seed %d: the types shift no other roll" % seed_value)
 		for room in map.rooms():
 			var type: RewardType = map.reward_type_of(room)
-			if map.room_kinds[room] != &"reward":
+			if map.room_kinds[room] != &"treasure":
 				check(type.is_any(), "seed %d: a %s room has no type" % [seed_value, map.room_kinds[room]])
 				continue
-			check(items.has(type.item), "seed %d: the reward room's item kind is a line of its table's: %s" % [seed_value, type.to_row()])
+			check(items.has(type.item), "seed %d: the typed room's item kind is a line of its table's: %s" % [seed_value, type.to_row()])
 			if type.item == ItemKinds.CARD:
 				check(type.card_kind != &"", "seed %d: a card room names its card kind" % seed_value)
 				check_equal(type.element != &"", type.card_kind == RewardType.ELEMENT_KIND, "seed %d: an infusion room, and only one, names its element" % seed_value)
 				if type.element != &"":
 					check_equal(content.cards.kind_of(type.element), RewardType.ELEMENT_KIND, "its element is an element card")
 			seen[",".join(type.to_row())] = true
-	check(seen.size() >= 3, "the seeds give the reward room different types: %s" % [seen.keys()])
+	check(seen.size() >= 3, "the seeds give the typed rooms different types: %s" % [seen.keys()])
 
 
 ## The owner, 2026-11-20: a secret room is reached by a hidden bridge, wall to wall or by a secret

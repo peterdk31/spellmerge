@@ -24,11 +24,11 @@ max_per_run = 1
 least = 1
 dead_end = true
 
-[sub_resource type="Resource" id="reward"]
+[sub_resource type="Resource" id="spellmerger"]
 script = ExtResource("3_kind")
-kind = &"reward"
-first_row = 1
-last_row = -2
+kind = &"spellmerger"
+first_row = 2
+last_row = -3
 max_per_run = 1
 least = 1
 
@@ -117,7 +117,7 @@ script = ExtResource("2_rules")
 biome = &"crypt"
 room_budget = 16
 spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("reward"), SubResource("shop"), SubResource("secret"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge")])
+kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge")])
 rooms_min = 12
 rooms_max = 16
 start_kind = &"start"

@@ -5,7 +5,8 @@ extends Resource
 ## per kind, `content/room_kinds/<id>.tres`, found by the registry under `room_kinds`; a room template
 ## says which kinds it can host (`RoomBase.kinds`) and a run's map rules where each kind may stand
 ## (`KindRule`). Today: `fight`, `boss`, `start` (a biome's start room) and connected biomes CB11's
-## special rooms (`reward`, `shop`, `fountain`, `treasure`, `secret`, `challenge`). A new kind is a
+## special rooms (`shop`, `fountain`, `treasure`, `secret`, `challenge`) and run loop RL6b's
+## `spellmerger`. A new kind is a
 ## new file, and a new way of filling or of entering is engine work (one more of `FILLS` or `DOORS`,
 ## and the behaviour it names), never a change to the generator.
 
@@ -14,7 +15,7 @@ const FILL_ENEMIES: StringName = &"enemies"
 ## How a room of the kind is filled: one boss of the biome's boss pool (`RunContent.boss_pool`).
 const FILL_BOSS: StringName = &"boss"
 ## How a room of the kind is filled: with nothing, a safe room (a biome's start room, connected
-## biomes CB5; a reward room, a treasure room and a secret room, CB11, whose clear on entering rolls
+## biomes CB5; a treasure room and a secret room, CB11, whose clear on entering rolls
 ## each player's reward from the kind's `rewards`).
 const FILL_NONE: StringName = &"none"
 ## How a room of the kind is filled: as `FILL_ENEMIES`, every enemy an elite (a challenge room,
@@ -28,8 +29,12 @@ const FILL_SHOP: StringName = &"shop"
 ## How a room of the kind is filled: a fountain (decision 20), a shared pool of healing that every
 ## hurt wizard standing in it draws on until it runs dry (the Rewards area's).
 const FILL_FOUNTAIN: StringName = &"fountain"
+## How a room of the kind is filled: a Spellmerger's stone at its middle (docs/milestones/run-loop.md,
+## RL6b, decision 4), where each wizard merges two copies of a card into one a level up, for coins
+## (the Rewards area's). No foes.
+const FILL_MERGER: StringName = &"merger"
 ## Every way of filling the game knows.
-const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN]
+const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER]
 ## What ends a room of the kind: every enemy in it down.
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
 ## Every way of ending the game knows.
@@ -83,7 +88,8 @@ const LAYOUT_META: StringName = &"room_kind"
 @export var shelf: StringName = &""
 ## Its rewards are of one type (the owner's ask of 2026-11-19, `RewardType`): decided from its
 ## `rewards` table as the biome is made, told at its mouths and on the held map, and every wizard's
-## roll there made among items of it. A reward room's; every other kind's rewards are of any type.
+## roll there made among items of it. No kind of the crypt's has it since the reward room went (run
+## loop RL6b); a kind without it rolls rewards of any type.
 @export var typed_rewards: bool = false
 
 @export_group("Look and sound")

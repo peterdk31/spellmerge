@@ -37,7 +37,16 @@ extends RefCounted
 ## the game computes the same. Never to be off while the main thread works meanwhile: that is its
 ## caller's to keep (the Tick sets it for its waited mode alone).
 ##
-## **No real time here.** A wait is a semaphore's; nothing reads a clock. A wait that must end (a
+## **The web, a spike's only** (2026-12-03; docs/milestones/perf-t4-11.md, section 4, "Web spike"):
+## the web build's threads are a fixed pool of workers made before the game starts, and a thread
+## asked for past them starts only once the main thread returns to the browser, so a start that
+## waits for it would never end. `available` is true there only for WEB_SPIKE_ARGUMENT in a build
+## that has the tests (the Web Test export: never the shipped Web build, whose page passes no
+## arguments and which has no tests), and `start` there waits a bounded time for the thread
+## (`_started_on_web`): one that has not started by then is left to end itself, the game on one
+## thread.
+##
+## **No real time here** but that bounded start. A wait is a semaphore's; nothing reads a clock. A wait that must end (a
 ## test's, with a watchdog: tests/support/watchdog.gd) is ended from a third thread by `give_up`,
 ## and `wait` then returns false, now and ever after: the steps are lost, the thread is left behind
 ## (not joined while it hangs), and this object hands nothing more.
@@ -48,6 +57,14 @@ extends RefCounted
 
 ## No thread's id.
 const NO_THREAD: int = -1
+## The test-only argument that lets the web start the tick's thread (the class doc, "The web"):
+## never a menu line, never on by default. With it the web asks for the thread too
+## (`SimThreadSetting.at_start`).
+const WEB_SPIKE_ARGUMENT: String = "--sim-thread-web"
+## A script only the builds with the tests have (the Web Test export, not the shipped Web one).
+const TESTS_MARK: String = "res://tests/support/run.gd"
+## The web's bounded start (`_started_on_web`): this many looks, a millisecond apart.
+const WEB_START_TRIES: int = 500
 ## The tick's thread's id while its steps are open (`OS.get_thread_caller_id`), else NO_THREAD: read
 ## by any thread, written only at a hand-over's two ends (the main thread's, the tick's parked).
 static var _open_id: int = NO_THREAD
@@ -86,12 +103,31 @@ var _lost: bool = false
 ## True while the main thread is inside `wait` (the one wait, serving what the tick's thread asks
 ## meanwhile): what is asked there must not wait again (`is_waiting`).
 var _waiting: bool = false
+## True when the web's bounded start gave up on the thread (`_started_on_web`).
+var _late: bool = false
 
 
 ## Whether this build may run the tick on a thread of its own: a desktop build with threads (the
-## owner's decision of 2026-12-02: never the web).
+## owner's decision of 2026-12-02: never the web), or the web's spike (`web_spike`).
 static func available() -> bool:
+	return on_desktop() or web_spike()
+
+
+## A desktop build with threads: where the setting is a player's (`SimThreadSetting.shown`).
+static func on_desktop() -> bool:
 	return OS.has_feature("threads") and not OS.has_feature("web")
+
+
+## True on a threaded web build that has the tests and was started with WEB_SPIKE_ARGUMENT (the
+## class doc, "The web"): a measurement's, never a player's.
+static func web_spike() -> bool:
+	return web_spike_of(OS.has_feature("web"), OS.has_feature("threads"), CommandLine.user_arguments(), ResourceLoader.exists(TESTS_MARK))
+
+
+## `web_spike` from what it reads: a web build with threads, the argument among `args`, and the
+## tests in the build.
+static func web_spike_of(web: bool, threads: bool, args: PackedStringArray, has_tests: bool) -> bool:
+	return web and threads and has_tests and args.has(WEB_SPIKE_ARGUMENT)
 
 
 ## True when the caller is a tick's thread in its steps.
@@ -147,8 +183,27 @@ func start() -> bool:
 	_thread = made
 	_kept.append(self)
 	# It tells its id first, so `in_steps` never compares with one not yet known.
+	if OS.has_feature("web"):
+		return _started_on_web()
 	_back.wait()
 	return true
+
+
+## The web's start (the class doc, "The web"): true once the thread has told its id, within
+## WEB_START_TRIES milliseconds. Else it is lost and told to end as soon as it starts (it starts
+## once the main thread returns to the browser, and ends at once), and `start` says false.
+func _started_on_web() -> bool:
+	for i in WEB_START_TRIES:
+		if _back.try_wait():
+			return true
+		OS.delay_usec(1000)
+	_lock.lock()
+	_lost = true
+	_ending = true
+	_lock.unlock()
+	_late = true
+	_go.post()
+	return false
 
 
 ## The thread's id (`OS.get_thread_caller_id` as it reads it), or NO_THREAD before `start`: whose
@@ -264,7 +319,9 @@ func is_lost() -> bool:
 func end() -> void:
 	if _thread == null:
 		return
-	if not wait():
+	# A web thread that did not start in time (`_started_on_web`) may not have started yet: it can
+	# only once the main thread returns to the browser, so a join here would never end.
+	if not wait() or _late:
 		if not _thread.is_alive():
 			_join()
 		return

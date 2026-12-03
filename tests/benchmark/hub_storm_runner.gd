@@ -44,6 +44,17 @@ extends Node
 ## gives the motes written, the bursts the frame's FRAME_ROWS cut, the chunks uploaded and the
 ## CPU time of the mote pool's calls, each a frame and per 60th of a game second (a frame at
 ## 60 FPS; a headless run draws more frames than that).
+##
+## **The Tick's threaded mode** (`--sim-thread` on the desktop; `--sim-thread-web` in the Web Test
+## export, the web spike, docs/milestones/perf-t4-11.md section 4): the tick's steps run on a thread
+## of their own while the frame is drawn, so the runner works on the game only with the steps
+## parked, as bench/stress_runner.gd does: its set-up waits for the steps (`Tick.settle`), each
+## tick's work (the wizard kept up, the shots sampled, the report) is done at the tick's close
+## (`Tick.ticked`), its hits and casts are heard at the close (`ViewLater.hear`, on one thread too)
+## and its end ends the Tick's thread (`Tick.end_thread`). `BENCH: storm tick` gives the main
+## thread's open, its wait for the steps, the steps and the close (ms a tick) either way.
+## `--thread-probe` adds `BENCH: storm threads`: how many more threads could start after the
+## measuring (tests/benchmark/thread_probe.gd; the web's free workers).
 
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const ProbeScript := preload("res://bench/probe.gd")
@@ -51,6 +62,8 @@ const TreeProfileScript := preload("res://bench/tree_profile.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TimedMotesScript := preload("res://tests/benchmark/timed_motes.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const ThreadProbeScript := preload("res://tests/benchmark/thread_probe.gd")
 
 const PLAYER: int = 0
 ## The premade staff the storm is, from the hub's rack, and the hand it is taken onto (LB: a hub
@@ -79,6 +92,9 @@ var _projectiles: Node = null
 var _combat: Node = null
 var _spells: Node = null
 var _feel: Node = null
+## The game's Tick (its threaded mode: the class doc), and its clock when the measuring began.
+var _tick: TickScript = null
+var _ticks_at: int = 0
 var _motes_written_at: int = 0
 var _motes_cut_at: int = 0
 var _mote_uploads_at: int = 0
@@ -128,6 +144,7 @@ func _ready() -> void:
 	_combat = root.get_node_or_null("Combat")
 	_spells = root.get_node_or_null("Spells")
 	_feel = root.get_node_or_null("Feel")
+	_tick = root.get_node_or_null("Tick") as TickScript
 	if _events == null or _flow == null or _input == null or _projectiles == null or _combat == null:
 		_finish(["the Events, Flow, PlayerInput, Projectiles and Combat autoloads must exist"])
 		return
@@ -161,8 +178,11 @@ func _ready() -> void:
 	if int(_input.call("add_virtual_device", PLAYER)) == int(_input.get("NO_DEVICE")):
 		_finish(["player %d's virtual device is taken" % (PLAYER + 1)])
 		return
-	_events.connect("projectile_hit", _on_projectile_hit)
-	_events.connect("spell_cast", _on_spell_cast)
+	# At the tick's close (the class doc, "threaded mode"): a hit is sent in the steps.
+	ViewLater.hear(_events.projectile_hit, _on_projectile_hit)
+	ViewLater.hear(_events.spell_cast, _on_spell_cast)
+	if _tick != null:
+		_tick.ticked.connect(_on_closed)
 	if DisplayServer.get_name() != "headless":
 		var layer := CanvasLayer.new()
 		layer.layer = 100
@@ -175,7 +195,8 @@ func _ready() -> void:
 	_events.emit_signal("hub_requested", PLAYER)
 	var loading: Node = root.get_node_or_null("Loading")
 	if loading != null and bool(loading.call("is_loading")):
-		_events.connect("room_entered", _on_loaded, CONNECT_ONE_SHOT)
+		# At a tick's close, on the main thread (the class doc, "threaded mode").
+		ViewLater.hear(_events.room_entered, _on_loaded)
 		return
 	_start()
 
@@ -187,6 +208,7 @@ func _exit_tree() -> void:
 
 
 func _on_loaded(_room_id: StringName, _room: int) -> void:
+	ViewLater.unhear(_events.room_entered, _on_loaded)
 	# Flow lays the room's items after it says the room is entered (`room_items_placed` follows
 	# `room_entered`, in the same call): the wait lets that finish, and the rack's staff lies. Without it a run that
 	# loads over frames (the web export, a window) found no staff on the rack.
@@ -195,6 +217,9 @@ func _on_loaded(_room_id: StringName, _room: int) -> void:
 
 
 func _start() -> void:
+	_settle()
+	if _tick != null:
+		print("BENCH: storm tick thread: %s" % ("threaded" if _threaded() else "one thread"))
 	if _flow.get("mode") != FlowScript.MODE_HUB or _flow.get("world") == null:
 		_finish(["the hub did not start"])
 		return
@@ -211,6 +236,7 @@ func _start() -> void:
 	Actor.set_place_of(_wizard, item.at)
 	_events.emit_signal("item_take_requested", PLAYER, item.number)
 	await _ticks(2)
+	_settle()
 	if _own_cards:
 		# By the staff's number (the inventory's), as the builder names it: the one on LB.
 		var number: int = PlayerController.loadout_of(_wizard).hands()[STORM_STAFF]
@@ -218,6 +244,7 @@ func _start() -> void:
 		_events.emit_signal("all_cards_requested", PLAYER)
 		_events.emit_signal("staff_cards_requested", PLAYER, number, _cards, _wizard.key())
 		await _ticks(2)
+		_settle()
 	if _wizard.caster.staffs.size() <= STORM_STAFF or _wizard.caster.staffs[STORM_STAFF] == null:
 		_finish(["the wizard did not take %s onto LB" % STORM_ITEM])
 		return
@@ -261,10 +288,37 @@ func _start() -> void:
 				if _events.has_signal(name):
 					names.append(name)
 			_tree_profile.call(&"time_signals", _events, names)
+	if _tick != null:
+		_tick.profile_steps(Time.get_ticks_usec)
+		_ticks_at = _tick.count
 	_active = true
 
 
+## One thread: each physics step's work, after the Tick's (its tick closed by then).
 func _physics_process(delta: float) -> void:
+	if not _threaded():
+		_tick_work(delta)
+
+
+## A tick closed: in the threaded mode its work, with the steps parked (the class doc).
+func _on_closed() -> void:
+	if _threaded():
+		_tick_work(TickScript.DT)
+
+
+## True while the Tick runs its steps beside the frame (the class doc, "threaded mode").
+func _threaded() -> bool:
+	return _tick != null and _tick.threaded
+
+
+## The steps waited for, so the game is the main thread's until the next physics step.
+func _settle() -> void:
+	if _tick != null:
+		_tick.settle()
+
+
+## A tick's work on the game: the wizard kept up, the shots sampled, the report at the end.
+func _tick_work(delta: float) -> void:
 	if not _active:
 		return
 	_keep_wizard_up()
@@ -317,8 +371,9 @@ func _keep_wizard_up() -> void:
 		_downed.protect(1.0)
 
 
-func _on_projectile_hit(_caster: int, target: Node, _position: Vector2, _tag: int, _shot: int) -> void:
-	if _reported or target == null:
+## Heard at the tick's close (`ViewLater`): the target may be gone by then.
+func _on_projectile_hit(_caster: int, target: Variant, _position: Vector2, _tag: int, _shot: int) -> void:
+	if _reported or not is_instance_valid(target):
 		return
 	for i in _dummies.size():
 		var dummy: Actor = _dummies[i]
@@ -400,6 +455,38 @@ func _report() -> void:
 		_probe.call("report")
 	if _tree_profile != null:
 		_tree_profile.call(&"report")
+	_report_tick()
+	if _arguments().has("--thread-probe"):
+		var probe: RefCounted = ThreadProbeScript.new()
+		var free: int = probe.call(&"count")
+		var waits := PackedStringArray()
+		for usec: int in probe.get(&"waits"):
+			waits.append("%.1f" % (float(usec) / 1000.0))
+		print("BENCH: storm threads: %d more threads started (of at most %d tried), %d cores, the tick %s; each start's wait (ms, the last a give-up's if fewer than tried): %s" % [
+			free, ThreadProbeScript.MOST, OS.get_processor_count(), "threaded" if _threaded() else "on one thread", " ".join(waits)])
+
+
+## The Tick's parts over the measuring (ms a tick): the main thread's open and its wait for the
+## steps, the steps (on the tick's thread when threaded) and the close.
+func _report_tick() -> void:
+	if _tick == null or _tick.step_profile.is_empty():
+		return
+	var ticks: float = maxf(1.0, float(_tick.count - _ticks_at))
+	var steps: int = 0
+	var close: int = 0
+	var parts: int = _tick.step_profile.size()
+	for i in parts:
+		if i >= parts - TickScript.CLOSE_PARTS.size():
+			close += _tick.step_profile[i]
+		else:
+			steps += _tick.step_profile[i]
+	var thread: TickThread = _tick.thread
+	print("BENCH: storm tick (ms a tick over %d ticks): open %.3f, wait for the steps %.3f, steps %.3f, close %.3f; %s" % [
+		int(ticks), float(_tick.open_usec) / ticks / 1000.0, float(_tick.wait_usec) / ticks / 1000.0,
+		float(steps) / ticks / 1000.0, float(close) / ticks / 1000.0,
+		("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served" % [thread.handed, _tick.frames_beside, thread.asked]) if _threaded() and thread != null else "one thread"])
+	_tick.step_profile = PackedInt64Array()
+	_tick.hand_profile = PackedInt64Array()
 
 
 ## The run's arguments: the user ones (after "--") and the plain ones, which is how a web page's
@@ -446,6 +533,9 @@ func _failures() -> Array[String]:
 
 func _finish(failed: Array[String]) -> void:
 	_active = false
+	# The tree is taken down from its last node first: the Tick's thread ends before it.
+	if _tick != null and is_instance_valid(_tick):
+		_tick.end_thread()
 	if failed.is_empty():
 		print("STORM OK: %d casts, %d hits on %d dummies" % [_casts, _hits, _dummies.size()])
 		get_tree().quit(0)

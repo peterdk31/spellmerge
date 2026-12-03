@@ -16,15 +16,16 @@ extends RefCounted
 ##   elements; its first spot is that element's card, the rest other elements, as it opens and after
 ##   every reroll (the owner, 2026-12-03: it keeps its identity). A table with no altars
 ##   is one altar of any line on every spot, as the shelf was before.
-## - **Prices** (`price_of`): a card's by its complexity (`card_price`), a rolled staff's by its worth
-##   (`StaffLines.price_of`, RL5b), anything else its line's `price`; times the buyer's `price_scale`, 1
-##   at least. Later steps add levels' and relics'.
+## - **Prices** (`price_of`): a card's by its complexity and level (`card_price`; RL6a: a level up costs
+##   what merging it would, two copies of the level below and the merge's price, `LEVEL_PRICES`), a
+##   rolled staff's by its worth (`StaffLines.price_of`, RL5b), anything else its line's `price`; times
+##   the buyer's `price_scale`, 1 at least. A later step adds relics'.
 ## - **Rolled staffs** (RL5b): a line naming a roll tier (`StaffLines`) gives a staff rolled as the altar
 ##   is stocked or restocked (`StaffLines.SHOP_PURPOSE`, keyed by the room, counted by `_staff_rolls`),
 ##   kept beside the item (`item_stacks`). An altar's `first_kind` (the staff and sigil altar's sigil)
 ##   rolls its first spot among that kind's lines first, so every shop has a sigil.
-## - **Selling** (`sell_price`): a fifth of what the card would cost the seller at an altar, 1 at least
-##   (the owner's second answer D), so a sale never pays for a reroll by itself.
+## - **Selling** (`sell_price`): a fifth of what the card, at its level, would cost the seller at an
+##   altar, 1 at least (the owner's second answer D), so a sale never pays for a reroll by itself.
 ## - **A reward reroll refreshes an altar** (`reroll_altar`): its spots stocked anew, apart from what it
 ##   held while its lines have other items (SHOP_PURPOSE, the same key, counted on; the rest under
 ##   FILL_PURPOSE; an element altar's element card first again), the first seat in a tick (`mark_rerolled`, `rerolled_now`, cleared each step).
@@ -58,6 +59,10 @@ const MOST_A_SHOP: int = 16
 ## A card's price by its complexity (`SpellComponent.complexity`: 0 and 1 the first, the last for more),
 ## in coins before a buyer's `price_scale`.
 const CARD_PRICES: PackedInt32Array = [8, 8, 12, 18, 26]
+## What making a card's level costs above two copies of the level below, by level (index: the level
+## less one): the Spellmerger's merge prices (the owner's answer 8: 15 for level 2, 40 for level 3), so
+## a card of a higher level costs at an altar what merging it would (`card_price`).
+const LEVEL_PRICES: PackedInt32Array = [0, 15, 40]
 ## A sale gives a fifth of the price.
 const SELL_SHARE: int = 5
 ## Why a sale or an altar's reroll was refused (`card_sell_refused`, `altar_reroll_refused`): out of an
@@ -73,7 +78,8 @@ const REFUSED_NOTHING: StringName = &"nothing"
 ## An altar of no row (`altar_rows`): a table with no altars, one altar of any line.
 const NO_ROW: int = -1
 
-## The items on the altars: each one's number, room, place, what it is (an item: kind, id, count),
+## The items on the altars: each one's number, room, place, what it is (an item: kind, id, count; a
+## rolled staff or a card of a higher level also its stack, `item_stacks`),
 ## price (before a buyer's `price_scale`) and altar (its number), by the same index, in the order
 ## stocked.
 var item_numbers: PackedInt32Array = PackedInt32Array()
@@ -84,8 +90,8 @@ var item_ids: Array[StringName] = []
 var item_counts: PackedInt32Array = PackedInt32Array()
 var item_prices: PackedInt32Array = PackedInt32Array()
 var item_altars: PackedInt32Array = PackedInt32Array()
-## By the same index: a rolled staff's stack (RL5b: a line naming a roll tier, `StaffLines`), null for
-## any other item.
+## By the same index: a rolled staff's stack (RL5b: a line naming a roll tier, `StaffLines`) or a card's
+## of a higher level (RL6a, `RewardEntry.level`), null for any other item.
 var item_stacks: Array[ItemStack] = []
 ## The altars: each one's number, room, shelf table, row in it (`RewardTable.altars`; NO_ROW: none)
 ## and element (an element altar's, else empty), by the same index, in the order stocked.
@@ -325,16 +331,26 @@ static func scaled(price: int, scale: float) -> int:
 	return maxi(roundi(float(price) * scale), 1)
 
 
-## A card's price at an altar by its complexity, before a buyer's `price_scale`.
-static func card_price(complexity: int) -> int:
+## A card's price at an altar by its complexity and level (run loop RL6a), before a buyer's
+## `price_scale`: at the first level CARD_PRICES', each level above it two of the level below and that
+## level's LEVEL_PRICES (8, 31, 102 for a card of complexity 1).
+static func card_price(complexity: int, level: int = CardLevels.FIRST) -> int:
+	var at: int = CardLevels.clamp_level(level)
+	if at > CardLevels.FIRST:
+		return 2 * card_price(complexity, at - 1) + LEVEL_PRICES[at - CardLevels.FIRST]
+	return _first_level_price(complexity)
+
+
+## A card's price at the first level by its complexity (CARD_PRICES).
+static func _first_level_price(complexity: int) -> int:
 	return CARD_PRICES[clampi(complexity, 0, CARD_PRICES.size() - 1)]
 
 
-## What a card of complexity `complexity` sells for to a seller whose `price_scale` is `scale`: a fifth
-## of its price to them, 1 at least.
-static func sell_price(complexity: int, scale: float) -> int:
+## What a card of complexity `complexity` at `level` sells for to a seller whose `price_scale` is
+## `scale`: a fifth of its price to them, 1 at least.
+static func sell_price(complexity: int, scale: float, level: int = CardLevels.FIRST) -> int:
 	@warning_ignore("integer_division")
-	return maxi(scaled(card_price(complexity), scale) / SELL_SHARE, 1)
+	return maxi(scaled(card_price(complexity, level), scale) / SELL_SHARE, 1)
 
 
 ## A reroll sign's price after `uses` rerolls of its shelf, before a buyer's `price_scale`: 3, 5, 8,
@@ -438,15 +454,16 @@ func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardC
 		item_ids.append(id)
 		item_counts.append(stock.counts[given])
 		var card: int = cards.ids.find(id) if kind == ItemKinds.CARD else -1
-		var staff: ItemStack = stock.stack_of(given)
+		var stack: ItemStack = stock.stack_of(given)
 		# `RewardRoll` gives one line an item, in order (each item's line by the same index).
 		assert(given < lines.size(), "Altars: an item with no line")
-		if staff != null:
-			item_prices.append(StaffLines.price_of(staff, cards))
+		if stack != null and kind == ItemKinds.STAFF:
+			item_prices.append(StaffLines.price_of(stack, cards))
 		else:
-			item_prices.append(card_price(cards.complexities[card]) if card >= 0 else (lines[given].price if given < lines.size() else 1))
+			var level: int = stack.level if stack != null else CardLevels.FIRST
+			item_prices.append(card_price(cards.complexities[card], level) if card >= 0 else (lines[given].price if given < lines.size() else 1))
 		item_altars.append(number)
-		item_stacks.append(staff)
+		item_stacks.append(stack)
 		given += 1
 
 

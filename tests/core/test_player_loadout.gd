@@ -172,7 +172,7 @@ func test_the_decoder_refuses_what_is_not_whole_and_in_bounds() -> void:
 		cases[name] = bytes
 	change.call("two sections", 0, 2)
 	change.call("three sections", 0, 3)
-	change.call("seven sections", 0, 7)
+	change.call("eight sections", 0, 8)
 	change.call("a section it does not know", bags, 9)
 	change.call("a section out of its place", bags, PlayerLoadout.STAFFS)
 	change.call("a later section it does not know", at[3], 9)
@@ -261,8 +261,10 @@ func test_random_bytes_never_break_the_decoder() -> void:
 		var loadout := PlayerLoadout.new()
 		if loadout.decode_at(bytes, 0) == "":
 			read += 1
-			check_equal(_bytes(loadout), bytes.slice(0, loadout.read_to), "what is read is exactly its bytes")
-			check_equal(loadout.size(), loadout.read_to, "and its size")
+			# A loadout of an older format (fewer sections) is written back in the new one.
+			if bytes[0] == PlayerLoadout.SECTIONS.size():
+				check_equal(_bytes(loadout), bytes.slice(0, loadout.read_to), "what is read is exactly its bytes")
+				check_equal(loadout.size(), loadout.read_to, "and its size")
 	check(read > 0, "some changed loadouts are still loadouts (%d)" % read)
 
 
@@ -335,3 +337,57 @@ func test_a_run_takes_the_games_party_or_the_replays() -> void:
 	run.put(1, null)
 	check_equal(replay.party.seats(), 0b0010, "a copy: the run's change is not the replay's")
 	frames.free()
+
+
+## Card levels (run loop RL6a): a counted stack's level and a staff's cards' levels come back from the
+## bytes; only what is above the first level is written; a loadout written before them (six sections)
+## reads as every card at the first; a level out of range, given twice or of a staff it does not own is
+## refused by the writer and the decoder alike.
+func test_card_levels_come_back_and_an_older_loadout_reads_as_the_first() -> void:
+	var plain: PlayerLoadout = _player()
+	var made: PlayerLoadout = _player()
+	check(made.add_stack(&"cards", &"bolt", 2, 3), "a stack of level 3 bolts")
+	check(made.set_staff_levels(0, PackedInt32Array([2, 1, 3])), "RB's cards' levels")
+	check(made.set_staff_levels(7, PackedInt32Array()), "none above the first: nothing to write, and no refusal")
+	check(made.size() > plain.size() + 2 * 4, "the levels take bytes")
+	check_equal(_bytes(made).size(), made.size(), "its bytes are its size")
+	var back := PlayerLoadout.new()
+	check_equal(back.decode_at(_bytes(made), 0), "", "read")
+	check(back.equals(made) and made.copy().equals(made), "the same, and a copy too")
+	check_equal(back.stack_ids(&"cards"), _ids("bolt fire bolt"), "two stacks of bolts: one a level")
+	check_equal(back.stack_levels(&"cards"), PackedInt32Array([1, 1, 3]), "each its level")
+	check_equal(back.stack_levels(&"relics"), PackedInt32Array([1]), "anything else at the first")
+	check_equal(back.staff_levels(0), PackedInt32Array([2, 1, 3]), "a staff's cards' levels by slot")
+	check_equal([back.staff_levels(7), back.staff_levels(2), back.staff_levels(5)], [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()], "none for one all at the first, or a staff it does not own")
+	check(not made.add_stack(&"cards", &"bolt", 1, 4) and not made.add_stack(&"cards", &"bolt", 1, 0), "no level past the top, nor below the first")
+	check(not made.set_staff_levels(0, PackedInt32Array([2])), "a staff's levels given twice")
+	check(not made.set_staff_levels(5, PackedInt32Array([2])), "of a staff it does not own")
+	check(not made.set_staff_levels(2, PackedInt32Array([2, 2])), "more levels than its cards")
+	check(not made.set_staff_levels(7, PackedInt32Array([4])), "a level past the top")
+	# A loadout of six sections (before levels) is read as every card at the first level.
+	var older: PackedByteArray = _bytes(plain)
+	var levels_at: int = _sections(older)[PlayerLoadout.SECTIONS.find(PlayerLoadout.LEVELS)]
+	older = older.slice(0, levels_at)
+	older[0] = PlayerLoadout.SECTIONS.size() - 1
+	var old := PlayerLoadout.new()
+	check_equal(old.decode_at(older, 0), "", "an older loadout is read")
+	check(old.equals(plain), "as the same loadout, every card at the first level")
+	check_equal(old.stack_levels(&"cards"), PackedInt32Array([1, 1]), "its stacks at the first")
+	# The decoder refuses what the writer would.
+	var good: PackedByteArray = _bytes(made)
+	var at: int = _sections(good)[PlayerLoadout.SECTIONS.find(PlayerLoadout.LEVELS)] + 3
+	var cases: Dictionary = {}
+	var change: Callable = func(name: String, index: int, value: int) -> void:
+		var bytes: PackedByteArray = good.duplicate()
+		bytes[index] = value
+		cases[name] = bytes
+	change.call("a stack level of a bag it has not", at + 2, 9)
+	change.call("a stack level of a stack it has not", at + 3, 9)
+	change.call("a stack level past the top", at + 5, 4)
+	change.call("a stack level at the first", at + 5, 1)
+	change.call("a staff's levels of a staff it does not own", at + 7, 5)
+	change.call("a staff's level past the top", at + 10, 7)
+	for name: String in cases:
+		var refused := PlayerLoadout.new()
+		check(refused.decode_at(cases[name], 0) != "", "%s is refused" % name)
+		check(refused.is_empty(), "%s changes nothing" % name)

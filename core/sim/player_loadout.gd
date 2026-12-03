@@ -23,6 +23,9 @@ extends RefCounted
 ## - **Sigils** (`set_staff_sigils`, `staff_sigils`) and **rolled numbers** (`set_staff_rolled`,
 ##   `staff_rolled`; run loop RL5a): by staff number, what is put on it and, for a rolled staff, its
 ##   numbers and name (a premade staff has none: its numbers are its content's).
+## - **Card levels** (run loop RL6a, `CardLevels`): a counted stack's level (`add_stack`'s `level`,
+##   `stack_levels`) and a staff's cards' levels by slot (`set_staff_levels`, `staff_levels`). Only what
+##   is above the first level is written; a loadout written before them reads as every card at the first.
 ##
 ## **The bytes** (`encode_into`, `decode_at`) are tagged sections: a count, then each section as its
 ## tag, its length and its payload, every one of SECTIONS once, in order. A later section (a name,
@@ -45,7 +48,10 @@ const SIGILS: int = 5
 ## A rolled staff's numbers (run loop RL5a, `StaffNumbers`): by staff number, its numbers and name. A
 ## loadout written before it (four or five sections) is read as one whose staffs are all premade.
 const ROLLED: int = 6
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED]
+## Card levels (run loop RL6a): the counted stacks above the first level, then the staffs with a card
+## above it. A loadout written before it (four to six sections) is read as every card at the first.
+const LEVELS: int = 7
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS]
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
 ## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
@@ -68,14 +74,19 @@ const MAX_SIGILS: int = 8
 const MAX_BYTES: int = 16384
 ## A hand with no staff, as its bytes.
 const _NO_STAFF_BYTES: int = 0xffff
-## The bytes of an empty loadout: the section count, and each section's tag, length and count of none.
-const _EMPTY_BYTES: int = 1 + 4 * 6
+## The bytes of an empty loadout: the section count, and each section's tag, length and count of none
+## (LEVELS has two counts: its stacks' in 16 bits, its staffs').
+const _EMPTY_BYTES: int = 1 + 4 * 6 + 3 + 3
+## The bytes of one stack's level in LEVELS: its bag's place, its place in the bag (16 bits), its level.
+const _STACK_LEVEL_BYTES: int = 4
 
 ## The bags that hold something, by name, and beside each its stacks' ids (an `Array[StringName]`)
 ## and their copies (a PackedInt32Array).
 var _bags: Array[StringName] = []
 var _stack_ids: Array = []
 var _stack_counts: Array = []
+## Beside each bag's stacks: their levels (a PackedInt32Array; 1 for all but a card above the first).
+var _stack_levels: Array = []
 var _stacks: int = 0
 ## The staffs: each one's number, id and cards (an `Array[StringName]`).
 var _numbers: PackedInt32Array = PackedInt32Array()
@@ -89,6 +100,9 @@ var _sigil_ids: Array = []
 ## By rolled staff: its number, and beside it its numbers (a `StaffNumbers`, never changed).
 var _rolled_numbers: PackedInt32Array = PackedInt32Array()
 var _rolled: Array[StaffNumbers] = []
+## The staffs with a card above the first level, by number, and beside each its levels by slot.
+var _level_numbers: PackedInt32Array = PackedInt32Array()
+var _staff_levels: Array = []
 ## By quick-use slot: the bag and the id bound to it (`&""`: none).
 var _quick_bags: Array[StringName] = [&"", &"", &"", &""]
 var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
@@ -100,13 +114,16 @@ var read_to: int = 0
 
 # --- Writing ----------------------------------------------------------------------------
 
-## Bag `bag` holds `copies` more of `id`, after what it holds. False, and nothing changes, when
-## `bag` or `id` is not a name (or is empty), `copies` is not 1 to MAX_COPIES, or a limit is passed.
-func add_stack(bag: StringName, id: StringName, copies: int) -> bool:
+## Bag `bag` holds `copies` more of `id` at `level` (a card's, run loop RL6a), after what it holds.
+## False, and nothing changes, when `bag` or `id` is not a name (or is empty), `copies` is not 1 to
+## MAX_COPIES, `level` is not a card's (`CardLevels.FIRST` to `TOP`), or a limit is passed.
+func add_stack(bag: StringName, id: StringName, copies: int, level: int = CardLevels.FIRST) -> bool:
 	if not _is_name(bag) or not _is_name(id) or copies < 1 or copies > MAX_COPIES or _stacks >= MAX_STACKS:
 		return false
+	if level < CardLevels.FIRST or level > CardLevels.TOP:
+		return false
 	var at: int = _bags.find(bag)
-	var more: int = _id_bytes(id) + 2
+	var more: int = _id_bytes(id) + 2 + (_STACK_LEVEL_BYTES if level > CardLevels.FIRST else 0)
 	if at < 0:
 		more += _id_bytes(bag) + 2
 		if _bags.size() >= MAX_BAGS:
@@ -119,11 +136,15 @@ func add_stack(bag: StringName, id: StringName, copies: int) -> bool:
 		var ids: Array[StringName] = []
 		_stack_ids.append(ids)
 		_stack_counts.append(PackedInt32Array())
+		_stack_levels.append(PackedInt32Array())
 	var held: Array[StringName] = _stack_ids[at]
 	held.append(id)
 	var counts: PackedInt32Array = _stack_counts[at]
 	counts.append(copies)
 	_stack_counts[at] = counts
+	var levels: PackedInt32Array = _stack_levels[at]
+	levels.append(level)
+	_stack_levels[at] = levels
 	_stacks += 1
 	_size += more
 	return true
@@ -190,6 +211,35 @@ func set_staff_rolled(number: int, numbers: StaffNumbers) -> bool:
 	_rolled.append(numbers)
 	_size += more
 	return true
+
+
+## Staff `number`'s cards are at `levels` by slot (run loop RL6a). False, and nothing changes, when
+## it owns no such staff, it has its levels already, there are more than its cards, a level is not a
+## card's (`CardLevels.FIRST` to `TOP`), or it would pass MAX_BYTES. All at the first level: nothing to
+## write.
+func set_staff_levels(number: int, levels: PackedInt32Array) -> bool:
+	if not CardLevels.any_above(levels):
+		return true
+	var at: int = _numbers.find(number)
+	if at < 0 or _level_numbers.has(number) or levels.size() > (_staff_cards[at] as Array).size():
+		return false
+	for level: int in levels:
+		if level < CardLevels.FIRST or level > CardLevels.TOP:
+			return false
+	var more: int = 2 + 1 + levels.size()
+	if _size + more > MAX_BYTES:
+		return false
+	_level_numbers.append(number)
+	_staff_levels.append(levels.duplicate())
+	_size += more
+	return true
+
+
+## The levels of staff `number`'s cards by slot (a copy; empty when all are at the first level, or for a
+## staff it does not own).
+func staff_levels(number: int) -> PackedInt32Array:
+	var at: int = _level_numbers.find(number)
+	return (_staff_levels[at] as PackedInt32Array).duplicate() if at >= 0 else PackedInt32Array()
 
 
 ## The rolled numbers of staff `number`, or null for a premade staff or one it does not own.
@@ -279,6 +329,12 @@ func stack_counts(bag: StringName) -> PackedInt32Array:
 	return (_stack_counts[at] as PackedInt32Array).duplicate() if at >= 0 else PackedInt32Array()
 
 
+## Beside `stack_ids`: each stack's level (run loop RL6a; 1 for all but a card above the first).
+func stack_levels(bag: StringName) -> PackedInt32Array:
+	var at: int = _bags.find(bag)
+	return (_stack_levels[at] as PackedInt32Array).duplicate() if at >= 0 else PackedInt32Array()
+
+
 ## The numbers of the staffs it owns, in the order they were written.
 func staff_numbers() -> PackedInt32Array:
 	return _numbers.duplicate()
@@ -327,6 +383,7 @@ func copy() -> PlayerLoadout:
 		made._bags.append(_bags[at])
 		made._stack_ids.append(ids)
 		made._stack_counts.append((_stack_counts[at] as PackedInt32Array).duplicate())
+		made._stack_levels.append((_stack_levels[at] as PackedInt32Array).duplicate())
 	made._stacks = _stacks
 	made._numbers = _numbers.duplicate()
 	made._staff_ids = _staff_ids.duplicate()
@@ -338,6 +395,9 @@ func copy() -> PlayerLoadout:
 		made._sigil_ids.append(ids.duplicate())
 	made._rolled_numbers = _rolled_numbers.duplicate()
 	made._rolled = _rolled.duplicate()
+	made._level_numbers = _level_numbers.duplicate()
+	for levels: PackedInt32Array in _staff_levels:
+		made._staff_levels.append(levels.duplicate())
 	made._quick_bags = _quick_bags.duplicate()
 	made._quick_ids = _quick_ids.duplicate()
 	made._size = _size
@@ -368,6 +428,9 @@ func equals(other: PlayerLoadout) -> bool:
 ## - SIGILS: the count of staffs with sigils, then each one's number (16 bits), its sigil count and ids.
 ## - ROLLED: the count of rolled staffs, then each one's number (16 bits), its slots, its other numbers
 ##   (`StaffNumbers.FIELDS` in order, each a 64-bit float) and its name (its length and letters).
+## - LEVELS: the count of counted stacks above the first level (16 bits), then each one's bag (its place
+##   among this loadout's bags, as BAGS writes them), its place in that bag (16 bits) and its level; then the count of staffs with a card
+##   above the first level, then each one's number (16 bits), its level count and each level.
 func encode_into(out: PackedByteArray) -> void:
 	out.append(SECTIONS.size())
 	for tag in SECTIONS:
@@ -431,6 +494,27 @@ func encode_into(out: PackedByteArray) -> void:
 					var text: PackedByteArray = numbers.name.to_ascii_buffer()
 					out.append(text.size())
 					out.append_array(text)
+			LEVELS:
+				var above: int = 0
+				for levels: PackedInt32Array in _stack_levels:
+					for level: int in levels:
+						if level > CardLevels.FIRST:
+							above += 1
+				_encode_u16(out, above)
+				for bag_at in _stack_levels.size():
+					var levels: PackedInt32Array = _stack_levels[bag_at]
+					for stack in levels.size():
+						if levels[stack] > CardLevels.FIRST:
+							out.append(bag_at)
+							_encode_u16(out, stack)
+							out.append(levels[stack])
+				out.append(_level_numbers.size())
+				for at in _level_numbers.size():
+					_encode_u16(out, _level_numbers[at])
+					var levels: PackedInt32Array = _staff_levels[at]
+					out.append(levels.size())
+					for level: int in levels:
+						out.append(level)
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -444,6 +528,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_bags = read._bags
 	_stack_ids = read._stack_ids
 	_stack_counts = read._stack_counts
+	_stack_levels = read._stack_levels
 	_stacks = read._stacks
 	_numbers = read._numbers
 	_staff_ids = read._staff_ids
@@ -453,6 +538,8 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_sigil_ids = read._sigil_ids
 	_rolled_numbers = read._rolled_numbers
 	_rolled = read._rolled
+	_level_numbers = read._level_numbers
+	_staff_levels = read._staff_levels
 	_quick_bags = read._quick_bags
 	_quick_ids = read._quick_ids
 	_size = read._size
@@ -492,6 +579,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_sigils(bytes, at, end)
 			ROLLED:
 				problem = _read_rolled(bytes, at, end)
+			LEVELS:
+				problem = _read_levels(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -613,6 +702,52 @@ func _read_rolled(bytes: PackedByteArray, at: int, end: int) -> String:
 		at = place + 1 + length
 		if not set_staff_rolled(number, numbers):
 			return "the numbers of staff %d are out of range, given twice or of a staff it does not own" % number
+	read_to = at
+	return ""
+
+
+## The LEVELS section's payload, as `_read_bags`: each stack it names must be one of its stacks, at the
+## first level till then, each staff one of its staffs; every level above the first, at most TOP.
+func _read_levels(bytes: PackedByteArray, at: int, end: int) -> String:
+	if at + 2 > end:
+		return "the levels are cut short"
+	var stacks: int = bytes.decode_u16(at)
+	at += 2
+	for each in stacks:
+		if at + _STACK_LEVEL_BYTES > end:
+			return "stack level %d is cut short" % each
+		var bag_at: int = bytes[at]
+		var stack: int = bytes.decode_u16(at + 1)
+		var level: int = bytes[at + 3]
+		at += _STACK_LEVEL_BYTES
+		if bag_at >= _stack_levels.size() or stack >= (_stack_levels[bag_at] as PackedInt32Array).size():
+			return "stack level %d names a stack it does not hold" % each
+		var levels: PackedInt32Array = _stack_levels[bag_at]
+		if levels[stack] != CardLevels.FIRST or level <= CardLevels.FIRST or level > CardLevels.TOP:
+			return "stack level %d is given twice or is %d" % [each, level]
+		if _size + _STACK_LEVEL_BYTES > MAX_BYTES:
+			return "stack level %d is past a limit" % each
+		levels[stack] = level
+		_stack_levels[bag_at] = levels
+		_size += _STACK_LEVEL_BYTES
+	if at >= end:
+		return "the staffs' levels are cut short"
+	var staffs: int = bytes[at]
+	at += 1
+	for each in staffs:
+		if at + 3 > end:
+			return "the levels of staff %d are cut short" % each
+		var number: int = bytes.decode_u16(at)
+		var many: int = bytes[at + 2]
+		at += 3
+		if at + many > end:
+			return "the levels of staff %d are cut short" % number
+		var levels := PackedInt32Array()
+		for slot in many:
+			levels.append(bytes[at + slot])
+		at += many
+		if not CardLevels.any_above(levels) or not set_staff_levels(number, levels):
+			return "the levels of staff %d are none above the first, out of range, given twice or of a staff it does not own" % number
 	read_to = at
 	return ""
 

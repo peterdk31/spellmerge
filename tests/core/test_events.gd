@@ -12,8 +12,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const EVENTS: Dictionary = {
 	# Player intent from the HUD.
 	&"play_requested": [["player", TYPE_INT]],
-	&"staff_change_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["slot", TYPE_INT], ["card_id", TYPE_STRING_NAME], ["body", TYPE_INT]],
-	&"staff_cards_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["cards", TYPE_ARRAY], ["body", TYPE_INT]],
+	&"staff_change_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["slot", TYPE_INT], ["card_id", TYPE_STRING_NAME], ["body", TYPE_INT], ["level", TYPE_INT]],
+	&"staff_cards_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["cards", TYPE_ARRAY], ["body", TYPE_INT], ["levels", TYPE_PACKED_INT32_ARRAY]],
 	&"reward_pick_requested": [["player", TYPE_INT], ["offer", TYPE_INT], ["choice", TYPE_INT]],
 	&"reward_reroll_requested": [["player", TYPE_INT], ["offer", TYPE_INT]],
 	&"map_teleport_requested": [["player", TYPE_INT], ["room", TYPE_INT]],
@@ -86,7 +86,7 @@ const EVENTS: Dictionary = {
 	&"item_refused": [["player", TYPE_INT], ["item", TYPE_INT]],
 	# The inventory menu (items I7).
 	&"staff_hand_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["hand", TYPE_INT], ["body", TYPE_INT]],
-	&"bag_drop_requested": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["staff", TYPE_INT], ["body", TYPE_INT]],
+	&"bag_drop_requested": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["staff", TYPE_INT], ["body", TYPE_INT], ["level", TYPE_INT]],
 	&"bag_use_requested": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["body", TYPE_INT]],
 	&"inventory_refused": [["player", TYPE_INT], ["reason", TYPE_STRING]],
 	&"inventory_announced": [["player", TYPE_INT], ["body", TYPE_INT]],
@@ -106,7 +106,7 @@ const EVENTS: Dictionary = {
 	&"carrier_spell_ended": [["caster", TYPE_INT], ["tag", TYPE_INT]],
 	&"cue_shown": [["caster", TYPE_INT], ["cue", TYPE_STRING_NAME], ["at", TYPE_VECTOR2], ["direction", TYPE_VECTOR2], ["size", TYPE_FLOAT], ["tint", TYPE_COLOR], ["look", TYPE_INT]],
 	&"build_refused": [["player", TYPE_INT], ["reason", TYPE_STRING]],
-	&"bag_changed": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["ids", TYPE_ARRAY], ["counts", TYPE_PACKED_INT32_ARRAY], ["capacity", TYPE_INT]],
+	&"bag_changed": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["ids", TYPE_ARRAY], ["counts", TYPE_PACKED_INT32_ARRAY], ["capacity", TYPE_INT], ["levels", TYPE_PACKED_INT32_ARRAY]],
 	&"owned_staff_changed": [["player", TYPE_INT], ["staff", TYPE_INT], ["plan", TYPE_DICTIONARY]],
 	&"hands_changed": [["player", TYPE_INT], ["hands", TYPE_PACKED_INT32_ARRAY]],
 	&"quick_bound": [["player", TYPE_INT], ["slot", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME]],

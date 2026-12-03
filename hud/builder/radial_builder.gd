@@ -12,8 +12,9 @@ extends Control
 ##   layout `KIND`, one kind at a time, flipped with the d-pad (`kind_prev`, `kind_next`). Any
 ##   number of cards fits: the tiles shrink with the count and, below `ICON_MIN` pixels, become
 ##   plain marks; the card pointed at is always drawn full size. A card the player has several
-##   of shows the count, and one of a higher level its level (cards are counted, items I3: a card
-##   with none left is not on the ring; levels come with M3's rewards).
+##   of shows the count, and one of a higher level its level as pips (`widgets/level_pips.gd`; run
+##   loop RL6a: a card at another level is a tile of its own, put in at its level; cards are counted,
+##   items I3: a card with none left is not on the ring). A slot's card shows its pips too.
 ## - **Pointing:** the right stick (P1's mouse) points at a card: it pops out with a double gold
 ##   frame and the middle of the ring (the hub) shows its icon, name, kind and own numbers
 ##   (`Spells.component_stats`). Landing on a card rumbles the pad briefly; a gap rumbles
@@ -91,6 +92,11 @@ const CardKindsScript := preload("res://hud/widgets/card_kinds.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const LevelPips := preload("res://hud/widgets/level_pips.gd")
+
+## Which number a level scales, by card kind (`CardLevels.ROWS`), and its words, by row.
+const LEVEL_ROWS: Dictionary = {&"carrier": CardLevels.DAMAGE, &"modifier": CardLevels.BEHAVIOUR, &"element": CardLevels.STATUS, &"trigger": CardLevels.MANA, &"multicast": CardLevels.MANA}
+const LEVEL_WORDS: PackedStringArray = ["damage", "strength", "status", "mana"]
 
 ## How the ring shows the bag: every card at once, or one kind at a time.
 enum Layout { ALL, KIND }
@@ -263,6 +269,8 @@ var _preview: Dictionary = {}
 ## wasted), shown in the slots while pointing ([] and {} when nothing is pointed at or RT would
 ## be refused).
 var _preview_cards: Array[StringName] = []
+## Beside `_preview_cards`: their levels by slot.
+var _preview_levels: PackedInt32Array = PackedInt32Array()
 var _preview_view: Dictionary = {}
 ## The press counts of the buttons read here, at the last poll.
 var _seen: Dictionary = {}
@@ -492,15 +500,26 @@ func pointed_id() -> StringName:
 	return _entries[_menu.pointed]["id"] if _menu.pointed != NONE else NO_CARD
 
 
+## The level of the card pointed at (run loop RL6a), or 0 for none.
+func pointed_level() -> int:
+	return int(_entries[_menu.pointed]["level"]) if _menu.pointed != NONE else 0
+
+
+## The card levels of staff number `staff` by slot, as the player announced them (a copy).
+func levels_of(staff: int) -> PackedInt32Array:
+	return _mirror.levels_of(staff)
+
+
 ## The kind the ring shows with the layout KIND.
 func shown_kind() -> StringName:
 	return _kinds[_kind_page] if not _kinds.is_empty() else &""
 
 
-## The direction the right stick must point to land on card `id` (zero if it is not on the ring).
-func direction_to(id: StringName) -> Vector2:
+## The direction the right stick must point to land on card `id` at `level` (zero if it is not on the
+## ring).
+func direction_to(id: StringName, level: int = CardLevels.FIRST) -> Vector2:
 	for entry in _menu.place_entries():
-		if entry != NONE and _entries[entry]["id"] == id:
+		if entry != NONE and _entries[entry]["id"] == id and int(_entries[entry]["level"]) == level:
 			return _menu.direction_to(entry)
 	return Vector2.ZERO
 
@@ -568,11 +587,23 @@ func card_info() -> Dictionary:
 		var named := PackedStringArray([base.shown_name()]) if base != null else PackedStringArray()
 		return {"id": NO_CARD, "name": EMPTY_SLOT_TEXT, "kind": "", "lines": named, "stats": staff_lines(_viewed)}
 	var kind: StringName = _spells.component_kind(id)
-	var stats: PackedStringArray = _spells.component_stats(id) if kind != &"trigger" else PackedStringArray()
+	var level: int = CardLevels.level_at(levels_of(_viewed), _slot)
+	var stats: PackedStringArray = _spells.component_stats(id, level) if kind != &"trigger" else PackedStringArray()
+	var lines: PackedStringArray = _wrap(_spells.component_description(id), _info.size.x - 6.0)
+	if level > CardLevels.FIRST:
+		# What its level does (run loop RL6a); its numbers below are at its level.
+		lines.insert(0, level_line(kind, level))
 	return {
-		"id": id, "name": _name_of(id), "kind": String(KIND_WORDS.get(kind, "")),
-		"lines": _wrap(_spells.component_description(id), _info.size.x - 6.0), "stats": stats,
+		"id": id, "name": _name_of(id), "kind": String(KIND_WORDS.get(kind, "")), "level": level,
+		"lines": lines, "stats": stats,
 	}
+
+
+## What a card of `kind` at `level` does more, in words (run loop RL6a, `CardLevels`): "Level 2:
+## damage x1.3".
+static func level_line(kind: StringName, level: int) -> String:
+	var row: int = int(LEVEL_ROWS.get(kind, CardLevels.DAMAGE))
+	return "Level %d: %s x%s" % [level, LEVEL_WORDS[row], String.num(CardLevels.factor(row, level), 2)]
 
 
 ## The wizard's health and the viewed staff's mana as the bars show them: shares of the
@@ -589,7 +620,7 @@ func hub_lines() -> PackedStringArray:
 	if pointed != NONE:
 		var id: StringName = _entries[pointed]["id"]
 		var lines := PackedStringArray([_name_of(id), String(KIND_WORDS.get(_entries[pointed]["kind"], ""))])
-		lines.append_array(_spells.component_stats(id) if _spells != null else PackedStringArray())
+		lines.append_array(_spells.component_stats(id, int(_entries[pointed]["level"])) if _spells != null else PackedStringArray())
 		return lines
 	var lines := PackedStringArray([_staff_label(_viewed)])
 	lines.append_array(_number_lines(_numbers(_plan(_viewed)), {}))
@@ -866,18 +897,22 @@ func _put_in() -> void:
 		_say(POINT_NOTE)
 		return
 	var cards: Array[StringName] = cards_of(_viewed)
+	var levels: PackedInt32Array = levels_of(_viewed)
 	if _slot >= cards.size():
 		return
 	var id: StringName = _entries[pointed]["id"]
+	var level: int = int(_entries[pointed]["level"])
 	if put == Put.PUSH and cards[_slot] != NO_CARD:
 		if cards[cards.size() - 1] != NO_CARD:
 			_say(FULL_NOTE)
 			return
 		cards.insert(_slot, id)
 		cards.resize(cards.size() - 1)
-		_ask_all(cards)
+		levels.insert(_slot, level)
+		levels.resize(cards.size())
+		_ask_all(cards, levels)
 	else:
-		_ask_one(_slot, id)
+		_ask_one(_slot, id, level)
 	_fly(_spells.component_icon(id) if _spells != null else null, _menu.tile_center(_menu.angle_of_entry(pointed), RING_RADIUS), _slot_rect(_slot).get_center(), false)
 	_rumble(UiHaptics.PUT)
 	if _slot + 1 < cards.size():
@@ -912,6 +947,7 @@ func _take_out() -> void:
 		_say(EMPTY_NOTE)
 		return
 	var cards: Array[StringName] = cards_of(_viewed)
+	var levels: PackedInt32Array = levels_of(_viewed)
 	var at: int = _slot
 	if action == LT_UNDO:
 		at = _slot - 1
@@ -921,9 +957,11 @@ func _take_out() -> void:
 	if put == Put.PUSH:
 		cards.remove_at(at)
 		cards.append(NO_CARD)
-		_ask_all(cards)
+		levels.remove_at(at)
+		levels.append(CardLevels.FIRST)
+		_ask_all(cards, levels)
 	else:
-		_ask_one(at, NO_CARD)
+		_ask_one(at, NO_CARD, CardLevels.FIRST)
 	if id != NO_CARD:
 		_fly(_spells.component_icon(id) if _spells != null else null, _slot_rect(at).get_center(), _menu.center, true)
 	_rumble(UiHaptics.TAKE)
@@ -942,7 +980,7 @@ func _clear() -> void:
 		return
 	_fading = cards
 	_fade_start = _clock
-	_ask_all([] as Array[StringName])
+	_ask_all([] as Array[StringName], PackedInt32Array())
 	_rumble(UiHaptics.CLEAR)
 	_slot = 0
 	_first_row = 0
@@ -951,16 +989,16 @@ func _clear() -> void:
 	_changed()
 
 
-func _ask_one(slot: int, id: StringName) -> void:
+func _ask_one(slot: int, id: StringName, level: int) -> void:
 	_note = ""
 	if _events != null:
-		_events.staff_change_requested.emit(index, _viewed, slot, id, _mirror.body)
+		_events.staff_change_requested.emit(index, _viewed, slot, id, _mirror.body, level)
 
 
-func _ask_all(cards: Array[StringName]) -> void:
+func _ask_all(cards: Array[StringName], levels: PackedInt32Array) -> void:
 	_note = ""
 	if _events != null:
-		_events.staff_cards_requested.emit(index, _viewed, cards, _mirror.body)
+		_events.staff_cards_requested.emit(index, _viewed, cards, _mirror.body, levels)
 
 
 ## A refusal's note shown over the card info panel for a moment, with the refusal's rumble while
@@ -1017,6 +1055,7 @@ func _scroll_to_marker() -> void:
 func _refresh_preview() -> void:
 	_preview = {}
 	_preview_cards = []
+	_preview_levels = PackedInt32Array()
 	_preview_view = {}
 	if _menu.pointed == NONE or _spells == null:
 		return
@@ -1026,15 +1065,21 @@ func _refresh_preview() -> void:
 	if staff == null or _slot >= cards.size():
 		return
 	var id: StringName = _entries[_menu.pointed]["id"]
+	var level: int = int(_entries[_menu.pointed]["level"])
+	var levels: PackedInt32Array = levels_of(_viewed)
 	if put == Put.PUSH and cards[_slot] != NO_CARD:
 		if cards[cards.size() - 1] != NO_CARD:
 			return
 		cards.insert(_slot, id)
 		cards.resize(cards.size() - 1)
+		levels.insert(_slot, level)
+		levels.resize(cards.size())
 	else:
 		cards[_slot] = id
-	_preview_view = _spells.staff_view(cards, staff)
+		levels[_slot] = level
+	_preview_view = _spells.staff_view(cards, staff, levels)
 	_preview_cards = cards
+	_preview_levels = levels
 	_preview = _numbers(_preview_view)
 
 
@@ -1122,28 +1167,30 @@ func _on_hands_changed(player: int, hands: PackedInt32Array) -> void:
 	_changed()
 
 
-func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int) -> void:
+func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, capacity: int, levels: PackedInt32Array) -> void:
 	if player != index:
 		return
-	_mirror.hear_bag(bag, ids, counts, capacity)
+	_mirror.hear_bag(bag, ids, counts, capacity, levels)
 	if bag != ItemKinds.bag_of(ItemKinds.CARD):
 		return
 	var keep: StringName = pointed_id()
-	var copies: Dictionary = {}
-	for id in _mirror.ids_in(bag):
-		var count: int = _mirror.count_of(bag, id)
-		if count > 0:
-			copies[id] = count
-	_entries.clear()
+	var keep_level: int = pointed_level()
 	var held: Array[StringName] = []
-	held.assign(copies.keys())
+	for id in _mirror.ids_in(bag):
+		if _mirror.count_of(bag, id) > 0:
+			held.append(id)
+	_entries.clear()
 	var ordered: Array[StringName] = ring_order(held)
-	# Every card at level 1, counted (items I3). Levels come with M3's rewards.
+	# A tile per card and level, counted (items I3; run loop RL6a): a card's levels side by side,
+	# lowest first.
 	for kind in KINDS:
 		for id in ordered:
 			if _spells == null or _spells.component_kind(id) != kind:
 				continue
-			_entries.append({"id": id, "level": 1, "count": int(copies[id]), "kind": kind})
+			for level: int in _mirror.levels_of_id(bag, id):
+				var count: int = _mirror.count_of(bag, id, level)
+				if count > 0:
+					_entries.append({"id": id, "level": level, "count": count, "kind": kind})
 	_kinds.clear()
 	for kind in KINDS:
 		if _entries.any(func(entry: Dictionary) -> bool: return entry["kind"] == kind):
@@ -1152,7 +1199,7 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	_build_ring()
 	_menu.pointed = NONE
 	for at in _entries.size():
-		if _entries[at]["id"] == keep:
+		if _entries[at]["id"] == keep and int(_entries[at]["level"]) == keep_level:
 			_menu.pointed = at
 	_refresh_preview()
 	_changed()
@@ -1510,6 +1557,7 @@ func _draw_slots() -> void:
 	# at the marker, the rest pushed on, and that staff's casts and wasted cards (owner, 2026-10-27).
 	var previewing: bool = not _preview_cards.is_empty()
 	var cards: Array[StringName] = _preview_cards if previewing else cards_of(_viewed)
+	var levels: PackedInt32Array = _preview_levels if previewing else levels_of(_viewed)
 	var plan: Dictionary = _preview_view if previewing else _plan(_viewed)
 	var wasted: Dictionary = plan.get("wasted", {}) as Dictionary
 	var fade: float = 1.0 - clampf((_clock - _fade_start) / FADE_TIME, 0.0, 1.0) if not _fading.is_empty() else 0.0
@@ -1535,6 +1583,10 @@ func _draw_slots() -> void:
 		if fade > 0.0 and slot < _fading.size() and _fading[slot] != NO_CARD:
 			_draw_card(_fading[slot], rect, fade)
 	_draw_groups(_groups_of(plan, cards.size()))
+	# The cards' levels over the casts' frames, so a frame's corner never hides a pip.
+	for slot in cards.size():
+		if _slot_shown(slot) and cards[slot] != NO_CARD and not landing.has(slot) and not (previewing and slot == _slot):
+			LevelPips.draw(self, _slot_rect(slot).position, CardLevels.level_at(levels, slot))
 	# The marked slot: the pointed card faded in it (drawn above when previewing; a caret where a
 	# push is refused, the staff being full), then the gold marker with corner ticks, so it reads
 	# without its colour.
@@ -1744,11 +1796,7 @@ func _draw_ring_card(entry: int, middle: Vector2, size: float, picked: bool) -> 
 		var badge := Rect2(rect.end - Vector2(_text_width(number) + 2.0, 8.0), Vector2(_text_width(number) + 2.0, 8.0))
 		draw_rect(badge, OUTLINE)
 		_text(number, badge.position + Vector2(1.0, -1.0), TEXT)
-	var level: int = int(_entries[entry]["level"])
-	if level > 1:
-		var word: String = "L%d" % level
-		draw_rect(Rect2(rect.position, Vector2(_text_width(word) + 2.0, 8.0)), OUTLINE)
-		_text(word, rect.position + Vector2(1.0, -1.0), GOLD)
+	LevelPips.draw(self, rect.position, int(_entries[entry]["level"]))
 
 
 func _draw_kind_tabs() -> void:

@@ -57,7 +57,8 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 		# hub rack's dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
 		# common drops").
 		return StaffRoll.tier_of(stack.numbers(), not stack.sigils.is_empty())
-	return of_item(stack.kind, stack.id, registry, spells)
+	# A card's level steps it up (run loop RL6a: a merged common shows as uncommon).
+	return of_item(stack.kind, stack.id, registry, spells, stack.level)
 
 
 ## The tier of the item `kind` `id` at card level `level` (1: a card as it drops; only a card has

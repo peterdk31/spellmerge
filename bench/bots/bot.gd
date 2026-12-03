@@ -222,7 +222,7 @@ func build_random(build_seed: int) -> bool:
 			card = &""
 		left.erase(card)
 		built_cards.append(card)
-		events.emit_signal("staff_change_requested", player, BUILD_STAFF, slot, built_cards[slot], wizard.key())
+		events.emit_signal("staff_change_requested", player, BUILD_STAFF, slot, built_cards[slot], wizard.key(), 1)
 		requests_sent += 1
 	return true
 
@@ -262,7 +262,7 @@ func send_build() -> bool:
 		if number == Inventory.NO_STAFF:
 			all_set = false
 			continue
-		events.emit_signal("staff_cards_requested", player, number, BuildsScript.cards_of(build, hand), wizard.key())
+		events.emit_signal("staff_cards_requested", player, number, BuildsScript.cards_of(build, hand), wizard.key(), PackedInt32Array())
 		requests_sent += 1
 	return all_set
 

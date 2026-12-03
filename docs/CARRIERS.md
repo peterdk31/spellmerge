@@ -34,6 +34,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy, familiar |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
+| `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -452,6 +453,10 @@ collapses the oldest early. A beam ends at its core (the ray's walk stops at a w
 `ray_wells`, and says which, `ray_well`: drawn to the core's edge, nothing beyond it hit) and each of its
 ticks there feeds the well (`feed_well`, `SpellLimits.HOLE_BEAM_FEED`: a fifth of its damage every
 `POOL_TICK` it stays), which the hole takes into its collapse (`take_feed`).
+It is `WELL`, so the AI reads that it pulls (`CastSense.pulls`, `pull_reach`): an enemy's fight wants it
+most where foes stand together round its target. Every AI reads the open wells of the projectile manager
+(`well_core`, `well_reach`): its line of fire is not clear through one, and it walks out of and round a
+well's core and the inner part of its pull (`AISight.WELL_KEEP_SHARE`), whoever cast it (gameplay/ai/README.md).
 
 ### Portals: gates in the world
 

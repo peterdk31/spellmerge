@@ -24,6 +24,9 @@ extends Resource
 ## `price_scale` run stat; read only by a shelf's table (`RoomKind.shelf`). A card's price is its
 ## complexity's (docs/milestones/run-loop.md, RL4: gameplay/rewards/altars.gd), so a card line's is unread.
 @export_range(1, 999) var price: int = 10
+## For a card line: the level of the card it gives (run loop RL6a, `CardLevels`; 1 as a card drops), a
+## chest's or an altar's "card of a higher level"; read by no other line.
+@export_range(1, 3) var level: int = 1
 
 
 ## A line of `of_kind` (`of_id`, `of_count` of it) at `of_weight`.
@@ -51,6 +54,8 @@ func problems(what: String) -> PackedStringArray:
 		found.append("%s: a line costs %d; at least 1." % [what, price])
 	if kind != ItemKinds.CARD and id == &"":
 		found.append("%s: a %s line names no item; only a card line may leave its id empty (any card)." % [what, kind])
+	if level < CardLevels.FIRST or level > CardLevels.TOP or (level > CardLevels.FIRST and kind != ItemKinds.CARD):
+		found.append("%s: a line at level %d; a card line's level is %d to %d, any other line's %d." % [what, level, CardLevels.FIRST, CardLevels.TOP, CardLevels.FIRST])
 	if kind == ItemKinds.COIN and id != &"" and id != CoinBase.ID:
 		found.append("%s: a coin line names '%s'; the coin is '%s'." % [what, id, CoinBase.ID])
 	return found

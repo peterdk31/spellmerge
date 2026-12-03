@@ -151,6 +151,8 @@ const SIGN_TEXT: String = "New items on this shop's shelf. Costs more each time.
 const ALTAR_KIND: StringName = &"altar"
 const MORE_REROLL: StringName = &"reroll"
 const MORE_SELL: StringName = &"sell"
+## How many values each action takes in `_more_key`'s row: what, id, a number, a card's level.
+const MORE_WIDTH: int = 4
 const ALTAR_REROLL_NAME: String = "Reroll altar"
 const ELEMENT_ALTAR: String = "%s altar"
 
@@ -395,12 +397,12 @@ func price_for(seat: int, item: int) -> int:
 	return altars.price_of(at, stat_of(seat, &"price_scale"))
 
 
-## What seat `seat` gets for selling card `card` (its price at an altar to them, a fifth, 1 at least;
-## `Altars.sell_price`); -1 for no such card.
-func sell_price_for(seat: int, card: StringName) -> int:
+## What seat `seat` gets for selling card `card` at `level` (its price at an altar to them, a fifth, 1 at
+## least; `Altars.sell_price`; run loop RL6a: by its level); -1 for no such card.
+func sell_price_for(seat: int, card: StringName, level: int = CardLevels.FIRST) -> int:
 	var cards: RewardCards = _cards()
 	var at: int = cards.ids.find(card)
-	return Altars.sell_price(cards.complexities[at], stat_of(seat, &"price_scale")) if at >= 0 else -1
+	return Altars.sell_price(cards.complexities[at], stat_of(seat, &"price_scale"), level) if at >= 0 else -1
 
 
 ## The shops' reroll signs: each one's view (`number`, `room`, `at`, `uses` and `price` as the run's
@@ -671,9 +673,9 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 ## Seat `player` asked to sell one copy of card `card` at level `level` (a command; docs/milestones/
 ## run-loop.md, RL4, the owner's answer 7): the standing body the seat drives, within an altar's reach,
 ## holding the card (in its card bag, else in a slot of a staff of its own, which gives it back first),
-## loses that copy and gains `sell_price_for` coins in its own stack (`card_sold`); else
-## `card_sell_refused` with the reason (`Altars.REFUSED_*`), nothing changed. Level 1 only until card
-## levels (RL6a). A sold card is gone, never put on the shelf.
+## loses that copy (of that level, run loop RL6a) and gains `sell_price_for` coins (by its level) in its
+## own stack (`card_sold`); else `card_sell_refused` with the reason (`Altars.REFUSED_*`), nothing
+## changed. A sold card is gone, never put on the shelf.
 func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
 	if player < 0 or player >= SEATS:
 		return
@@ -681,26 +683,26 @@ func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
 	if body == null or body.is_down() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
 		_refuse_sale(player, Altars.REFUSED_REACH)
 		return
-	var price: int = sell_price_for(player, card)
+	var price: int = sell_price_for(player, card, level)
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
-	if level != 1 or price < 0:
+	if level < CardLevels.FIRST or level > CardLevels.TOP or price < 0:
 		_refuse_sale(player, Altars.REFUSED_NO_CARD)
 		return
 	# Everything checked before anything changes: the coins must fit, and a card on a staff only comes
 	# out through the bag (`Inventory.set_card` gives it back there), so the bag must have room for it.
 	var coins: ItemStack = ItemStack.of(ItemKinds.COIN, CoinBase.ID, price)
-	var in_bag: bool = body.inventory.count_of(bag, card) > 0
-	var slot: Vector2i = Vector2i(-1, -1) if in_bag else _staff_slot_of(body, card)
+	var in_bag: bool = body.inventory.count_of(bag, card, level) > 0
+	var slot: Vector2i = Vector2i(-1, -1) if in_bag else _staff_slot_of(body, card, level)
 	if not in_bag and slot.x < 0:
 		_refuse_sale(player, Altars.REFUSED_NO_CARD)
 		return
-	if not body.inventory.has_room(coins) or (not in_bag and not body.inventory.has_room(ItemStack.card(card))):
+	if not body.inventory.has_room(coins) or (not in_bag and not body.inventory.has_room(ItemStack.card(card, 1, level))):
 		_refuse_sale(player, Altars.REFUSED_NO_ROOM)
 		return
 	if not in_bag and body.inventory.set_card(slot.x, slot.y, &"") != Inventory.Refusal.NONE:
 		_refuse_sale(player, Altars.REFUSED_NO_CARD)
 		return
-	body.inventory.take(bag, card, 1)
+	body.inventory.take(bag, card, 1, level)
 	body.inventory.add(coins)
 	if events != null:
 		events.card_sold.emit(player, card, price)
@@ -747,14 +749,15 @@ func _refuse_altar_reroll(player: int, reason: StringName) -> void:
 		events.altar_reroll_refused.emit(player, reason)
 
 
-## The first slot of a staff of `body`'s own holding card `card`: (its staff's number, the slot), or
-## (-1, -1) for none.
-static func _staff_slot_of(body: Actor, card: StringName) -> Vector2i:
+## The first slot of a staff of `body`'s own holding card `card` at `level`: (its staff's number, the
+## slot), or (-1, -1) for none.
+static func _staff_slot_of(body: Actor, card: StringName, level: int) -> Vector2i:
 	for number: int in body.inventory.numbers():
 		var cards: Array[StringName] = body.inventory.cards_of(number)
-		var slot: int = cards.find(card)
-		if slot >= 0:
-			return Vector2i(number, slot)
+		var levels: PackedInt32Array = body.inventory.levels_of(number)
+		for slot in cards.size():
+			if cards[slot] == card and CardLevels.level_at(levels, slot) == level:
+				return Vector2i(number, slot)
 	return Vector2i(-1, -1)
 
 
@@ -991,10 +994,11 @@ func _give_to(body: Actor, kind: StringName, id: StringName, count: int) -> bool
 	return body.inventory.add(stack)
 
 
-## A copy of the rolled staff `stack` (RL5b: a chest's or an altar's) into `body`'s inventory. False, and
-## nothing changes, with no body, no staff or no room in its staff bag.
+## A copy of `stack` (a chest's or an altar's: a rolled staff, RL5b, or a card of a higher level, RL6a)
+## into `body`'s inventory. False, and nothing changes, with no body, no item (a staff with no staff) or
+## no room in its bag.
 func _give_stack_to(body: Actor, stack: ItemStack) -> bool:
-	if body == null or body.inventory == null or stack == null or stack.staff == null:
+	if body == null or body.inventory == null or stack == null or (stack.kind == ItemKinds.STAFF and stack.staff == null):
 		return false
 	var made: ItemStack = stack.copy()
 	made.number = ItemStack.NO_NUMBER
@@ -1328,16 +1332,17 @@ func _offer_view(offer: RewardOffer) -> Dictionary:
 ## its stack's, `_staff_view`).
 func _choice_view(offer: RewardOffer, choice: int) -> Dictionary:
 	var stack: ItemStack = offer.stack_of(choice)
-	if stack != null:
+	if stack != null and stack.kind == ItemKinds.STAFF:
 		return _staff_view(stack)
-	return _view_of(offer.kinds[choice], offer.ids[choice], offer.counts[choice])
+	return _view_of(offer.kinds[choice], offer.ids[choice], offer.counts[choice], stack.level if stack != null else CardLevels.FIRST)
 
 
 ## The plain view of shelf item `at` (as a choice's).
 func _item_view(at: int) -> Dictionary:
-	if altars.item_stacks[at] != null:
-		return _staff_view(altars.item_stacks[at])
-	return _view_of(altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at])
+	var stack: ItemStack = altars.item_stacks[at]
+	if stack != null and stack.kind == ItemKinds.STAFF:
+		return _staff_view(stack)
+	return _view_of(altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at], stack.level if stack != null else CardLevels.FIRST)
 
 
 ## The plain view of the rolled staff `stack` (RL5b), as a choice's: its kind and head's id, its name
@@ -1363,12 +1368,15 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	}
 
 
-## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, the item's
-## own name, icon and description (`ItemLooks`; the reward menu's card shows only these), its name
-## with the count when there are more than one, and its rarity `tier` (`LootTier`).
-func _view_of(kind: StringName, id: StringName, count: int) -> Dictionary:
+## The plain view of a choice of `kind` `id`, `count` of it, at `level` (a card's, run loop RL6a): its
+## kind, id, count and `level`, the item's own name, icon and description (`ItemLooks`; the reward
+## menu's card shows only these), its name with its level above the first ("Bolt, level 2") and the
+## count when there are more than one, and its rarity `tier` (`LootTier`: a level steps it up).
+func _view_of(kind: StringName, id: StringName, count: int, level: int = CardLevels.FIRST) -> Dictionary:
 	var look: Dictionary = ItemLooks.of(kind, id, registry, spells)
-	var view: Dictionary = {"kind": kind, "id": id, "count": count, "name": look["name"], "icon": look["icon"], "description": look["description"], "tier": LootTier.of_item(kind, id, registry, spells)}
+	var view: Dictionary = {"kind": kind, "id": id, "count": count, "level": level, "name": look["name"], "icon": look["icon"], "description": look["description"], "tier": LootTier.of_item(kind, id, registry, spells, level)}
+	if level > CardLevels.FIRST:
+		view["name"] = "%s, level %d" % [view["name"], level]
 	if count > 1:
 		view["name"] = "%s x%d" % [view["name"], count]
 	return view
@@ -1451,16 +1459,19 @@ func _spot_near(at: int, seat: int) -> Vector2:
 func _more_of(seat: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var key: Array = _more_key(seat)
-	for at in range(0, key.size(), 3):
+	for at in range(0, key.size(), MORE_WIDTH):
 		if key[at] == MORE_REROLL:
 			out.append({"what": MORE_REROLL, "name": ALTAR_REROLL_NAME, "count": int(key[at + 2])})
 		else:
+			var level: int = int(key[at + 3])
 			var look: Dictionary = ItemLooks.of(ItemKinds.CARD, key[at + 1], registry, spells)
-			out.append({"what": MORE_SELL, "id": key[at + 1], "name": look["name"], "icon": look["icon"], "coins": int(key[at + 2])})
+			var named: String = ("%s, level %d" % [look["name"], level]) if level > CardLevels.FIRST else String(look["name"])
+			out.append({"what": MORE_SELL, "id": key[at + 1], "level": level, "name": named, "icon": look["icon"], "coins": int(key[at + 2])})
 	return out
 
 
-## `_more_of`'s actions as a flat row (what, id, a number; three a action), cheap to compare each tick.
+## `_more_of`'s actions as a flat row (what, id, a number, a card's level; MORE_WIDTH a action), cheap to
+## compare each tick. A card is sold by its level (run loop RL6a): each level it holds is its own action.
 func _more_key(seat: int) -> Array:
 	var out: Array = []
 	var body: Actor = _driven_of(seat)
@@ -1468,20 +1479,32 @@ func _more_key(seat: int) -> Array:
 		return out
 	var rerolls: int = body.inventory.count_of(COIN_BAG, RerollBase.REWARD)
 	if rerolls > 0:
-		out.append_array([MORE_REROLL, &"", rerolls])
+		out.append_array([MORE_REROLL, &"", rerolls, 0])
+	# Each card held once a level, in the order met (the bag first, then the staffs' slots).
 	var seen: Array[StringName] = []
+	var seen_levels := PackedInt32Array()
 	for stack: ItemStack in body.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
-		if not seen.has(stack.id):
-			seen.append(stack.id)
+		_see_card(seen, seen_levels, stack.id, stack.level)
 	for number: int in body.inventory.numbers():
-		for id: StringName in body.inventory.cards_of(number):
-			if id != &"" and not seen.has(id):
-				seen.append(id)
-	for id: StringName in seen:
-		var coins: int = sell_price_for(seat, id)
+		var cards: Array[StringName] = body.inventory.cards_of(number)
+		var levels: PackedInt32Array = body.inventory.levels_of(number)
+		for slot in cards.size():
+			if cards[slot] != &"":
+				_see_card(seen, seen_levels, cards[slot], CardLevels.level_at(levels, slot))
+	for at in seen.size():
+		var coins: int = sell_price_for(seat, seen[at], seen_levels[at])
 		if coins > 0:
-			out.append_array([MORE_SELL, id, coins])
+			out.append_array([MORE_SELL, seen[at], coins, seen_levels[at]])
 	return out
+
+
+## Note the card `id` at `level` in `seen` (and its level beside it) unless it is there already.
+static func _see_card(seen: Array[StringName], seen_levels: PackedInt32Array, id: StringName, level: int) -> void:
+	for at in seen.size():
+		if seen[at] == id and seen_levels[at] == level:
+			return
+	seen.append(id)
+	seen_levels.append(level)
 
 
 ## A reroll sign's view, as a shelf item's choice (its `kind` SHELF_SIGN, no icon: the view draws a sign).

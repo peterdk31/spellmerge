@@ -79,9 +79,9 @@ func look_drawer() -> int:
 	return LOOK_STILL
 
 
-## A rune's minus GUARD: it eats what falls in, it blocks nothing.
+## A rune's minus GUARD: it eats what falls in, it blocks nothing. WELL: it pulls (the AI's summary).
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
 
 
 ## SPEED: how fast it drifts. Not REACH (it opens at its origin), not PIERCE (its hits never spend it).

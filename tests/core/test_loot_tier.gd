@@ -34,6 +34,8 @@ func test_a_level_steps_a_tier_up_never_past_fabled() -> void:
 	check_equal(LootTier.of_card(LootTier.FABLED, 1, 2), LootTier.FABLED, "fabled stays fabled")
 	check_equal(LootTier.of_card(LootTier.RARE, 1, 0), LootTier.RARE, "no level below 1 steps down")
 	check_equal(LootTier.of_item(ItemKinds.CARD, &"echo", _registry(), _spells(), 2), LootTier.FABLED, "a level 2 very rare card is fabled")
+	# A stack's own level (RL6a): the tier of the stack, as Items' and Rewards' views carry it.
+	check_equal(LootTier.of(ItemStack.card(&"bolt", 1, 2), _registry(), _spells()), LootTier.stepped(LootTier.of(ItemStack.card(&"bolt"), _registry(), _spells()), 1), "a level 2 bolt's stack is a tier up")
 
 
 func test_every_card_is_its_rarity_or_its_complexity() -> void:

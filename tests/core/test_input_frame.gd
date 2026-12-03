@@ -13,8 +13,8 @@ func _full() -> InputFrame:
 	frame.hold(0, true)
 	frame.hold(3, true)
 	frame.captured = true
-	check(frame.add_command(&"staff_change_requested", [1, 4, &"fire", 9]), "a staff change is a command")
-	check(frame.add_command(&"staff_cards_requested", [2, [&"plus_two", &"", &"nova"] as Array[StringName], 9]), "a whole staff is a command")
+	check(frame.add_command(&"staff_change_requested", [1, 4, &"fire", 9, 1]), "a staff change is a command")
+	check(frame.add_command(&"staff_cards_requested", [2, [&"plus_two", &"", &"nova"] as Array[StringName], 9, PackedInt32Array()]), "a whole staff is a command")
 	check(frame.add_command(&"door_vote_requested", [-2]), "a door vote is a command")
 	check(frame.add_command(InputFrame.JOIN), "a join is a command")
 	return frame
@@ -64,7 +64,7 @@ func test_a_frame_comes_back_from_its_bytes() -> void:
 	check(back.is_pressed(0) and back.is_held(0) and back.is_held(3) and not back.is_held(1), "the buttons")
 	check(back.captured, "captured")
 	check_equal(back.commands.size(), 4, "every command")
-	check_equal(back.commands[0], [&"staff_change_requested", 1, 4, &"fire", 9], "a staff change with its arguments")
+	check_equal(back.commands[0], [&"staff_change_requested", 1, 4, &"fire", 9, 1], "a staff change with its arguments")
 	check_equal(back.commands[2], [&"door_vote_requested", -2], "a negative int survives")
 	var cards: Array = back.commands[1][2]
 	check_equal(cards, [&"plus_two", &"", &"nova"], "a list of ids, an empty one too")
@@ -77,9 +77,9 @@ func test_a_frame_comes_back_from_its_bytes() -> void:
 func test_add_command_refuses_what_the_decoder_would() -> void:
 	var frame := InputFrame.new()
 	check(not frame.add_command(&"play_requested", []), "no such command")
-	check(not frame.add_command(&"staff_change_requested", [1, 2]), "too few arguments")
-	check(not frame.add_command(&"staff_change_requested", [1, 2.0, &"fire", 9]), "a float for an int")
-	check(not frame.add_command(&"staff_change_requested", [1, 2, &"../x", 9]), "a path for an id")
+	check(not frame.add_command(&"staff_change_requested", [1, 2, 1]), "too few arguments")
+	check(not frame.add_command(&"staff_change_requested", [1, 2.0, &"fire", 9, 1]), "a float for an int")
+	check(not frame.add_command(&"staff_change_requested", [1, 2, &"../x", 9, 1]), "a path for an id")
 	check(not frame.add_command(&"reward_pick_requested", [0, 1 << 40]), "an int past 32 bits")
 	check(frame.commands.is_empty(), "nothing was added")
 	for i in InputFrame.MAX_COMMANDS:
@@ -118,7 +118,7 @@ func test_the_decoder_rejects_bad_frames() -> void:
 	aimed.encode_u16(6, 5)
 	cases["an aim beside keep"] = aimed
 	var frame := InputFrame.new()
-	frame.add_command(&"bag_drop_requested", [&"cards", &"fire", 0, 1])
+	frame.add_command(&"bag_drop_requested", [&"cards", &"fire", 0, 1, 0])
 	var text: PackedByteArray = frame.to_bytes()
 	text[InputFrame.HEAD_BYTES + 2] = 47
 	cases["a slash in an id"] = text
@@ -158,3 +158,31 @@ func test_copy_from() -> void:
 	check_equal(frame.commands[0][3], &"fire", "and its commands are its own")
 	copy.clear()
 	check(copy.commands.is_empty() and copy.aim == InputFrame.AIM_KEEP and copy.seat == 2, "clear keeps the seat only")
+
+
+## Card levels (run loop RL6a, VERSION 15): a staff's cards' levels by slot travel as a list of bytes
+## (`B`), a single change and a drop with the card's level; a level list out of range or too long is
+## refused by the writer, and one cut short by the decoder.
+func test_a_staffs_levels_travel_as_a_list_of_bytes() -> void:
+	var frame := InputFrame.new()
+	check(frame.add_command(&"staff_cards_requested", [1, [&"bolt", &"fire"] as Array[StringName], 9, PackedInt32Array([2, 3])]), "a whole staff with its levels")
+	check(frame.add_command(&"staff_change_requested", [1, 0, &"bolt", 9, 3]), "a slot with its card's level")
+	check(frame.add_command(&"bag_drop_requested", [&"cards", &"bolt", -1, 9, 2]), "a card dropped at its level")
+	var back: InputFrame = InputFrame.from_bytes(frame.to_bytes())
+	check(back != null, "read back")
+	if back != null:
+		check_equal(back.commands[0][4], PackedInt32Array([2, 3]), "the levels by slot")
+		check(back.commands[0][4] is PackedInt32Array, "as the event's type")
+		check_equal(back.commands[1], [&"staff_change_requested", 1, 0, &"bolt", 9, 3], "the slot's level")
+		check_equal(back.commands[2][5], 2, "the drop's level")
+	check(not frame.add_command(&"staff_cards_requested", [1, [] as Array[StringName], 9, PackedInt32Array([256])]), "a byte past 255 refused")
+	check(not frame.add_command(&"staff_cards_requested", [1, [] as Array[StringName], 9, [1.5]]), "a float refused")
+	var long := PackedInt32Array()
+	long.resize(InputFrame.MAX_LIST + 1)
+	check(not frame.add_command(&"staff_cards_requested", [1, [] as Array[StringName], 9, long]), "a list past MAX_LIST refused")
+	var cut := InputFrame.new()
+	cut.add_command(&"staff_cards_requested", [1, [] as Array[StringName], 9, PackedInt32Array([2, 2])])
+	var bytes: PackedByteArray = cut.to_bytes()
+	check(InputFrame.from_bytes(bytes.slice(0, bytes.size() - 1)) == null, "a list cut short is rejected")
+	bytes[bytes.size() - 3] = InputFrame.MAX_LIST + 1
+	check(InputFrame.from_bytes(bytes) == null, "a list longer than MAX_LIST is rejected")

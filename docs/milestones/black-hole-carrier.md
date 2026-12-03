@@ -188,6 +188,12 @@ On PR #1119 (step BH1, 2026-12-03):
 8. **Where it opens:** "Open on the ring point. A black hole should always start at the origin point, not ahead. And then it grows a bit while flying forward." And: "So it starts as a rotating point sucking in motes in a spiral and then it grows and flies forward." H1 above: it is born a still point at its origin for `birth_time`, its pull as small as it is (the build step's call), then grows over `grow_time` while it drifts on at its `speed`; it stops short of a wall (the build step's call). Its look: "How it looks and sounds".
 9. **Equal pulls in one step** (the orchestrator's call): the last sent wins, as Magnet's did before.
 
+On PR #1129 (step BH6, the orchestrator's calls of 2026-12-03):
+
+10. **Every AI keeps out of every hole,** whoever cast it (a well carries no team): its core crushes any team and it eats every team's shots. A keep-out that knows the hole's team (teammates minding only the core) can come with BH7's tuning if the playtest asks for it.
+11. **BH7 tunes the AI's numbers as data:** the keep-out circle (`AISight.WELL_KEEP_SHARE`, 0.6 of the way from the core to the pull's edge) and the crowd worth of a pulling cast (`fight.gd`: `PULL_ALONE` 0.5, `PULL_CROWD` 0.5 a foe, at most `PULL_CROWD_MOST` 3).
+12. **Feeding a hole is later:** a well is no line of fire to the AI, so no AI feeds a hole with its shots; teaching bots to feed one is a refinement for after this plan.
+
 The questions as they were asked:
 
 

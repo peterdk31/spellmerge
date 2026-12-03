@@ -137,3 +137,64 @@ func test_the_pass_draws_every_body_as_each_asking_did() -> void:
 			if after.spells.poses().may_play(body.id):
 				posing += 1
 	check(posing > 100, "the bodies played staff animations (%d body frames)" % posing)
+
+
+## A body met by a local stop (a hit-stop) shows the stop's pose as before (perf plan T4-11e): the
+## Tick's step no longer steps its looks for it (a step calls nothing of a look, a node); it marks
+## the body, the tick's end hands the mark to the frame (`Actor.show_places`), and the looks pass
+## plays it (the ticks before the stop, then once more for no time). Two identical fights, bodies
+## stopped now and then in both: one stepping the looks right after the stopped body's own step,
+## as its step did before, one by the mark; every drawn node of every body is equal **after the
+## same frame**, never a frame later.
+func test_a_stops_pose_played_by_the_pass_is_drawn_as_the_step_drew_it() -> void:
+	var before: Fixture = _fight()
+	var after: Fixture = _fight()
+	var view: Viewport = root.get_viewport()
+	var ids := PackedInt32Array()
+	var stops: int = 0
+	var marked: int = 0
+	for frame in FRAMES:
+		if frame % 17 == 5:
+			# Stopped after their own steps, as a hit stops them: a wizard, a stray and the boss.
+			for world: Fixture in [before, after]:
+				world.actors.hold(world.players[frame % 4].id, 0.12)
+				world.actors.hold(world.enemies[frame % 10].id, 0.12)
+				world.actors.hold(world.enemies[10].id, 0.05)
+		_tick(before, frame)
+		# Before: the step itself stepped the looks of a body it found stopped, with nothing of the
+		# body between (its step returns there, and it does not move).
+		for body in before.players + before.enemies:
+			if not bool(body.get(&"_stop_ticked")):
+				continue
+			body.set(&"_stop_ticked", false)
+			stops += 1
+			var looks: Array = body.get(&"_looks")
+			var waiting: float = float(body.get(&"_look_time"))
+			if waiting > 0.0:
+				for look: ActorLook in looks:
+					look.step(waiting)
+				body.set(&"_look_time", 0.0)
+			for look: ActorLook in looks:
+				look.step(0.0)
+		Actor.show_places(before.actors, ids, before.actors.open_ids(ids))
+		_tick(after, frame)
+		for body in after.players + after.enemies:
+			marked += 1 if bool(body.get(&"_stop_ticked")) else 0
+		# After: the tick's end hands the marks over, the frame's pass plays them.
+		var n: int = after.actors.open_ids(ids)
+		Actor.show_places(after.actors, ids, n)
+		var screen: Rect2 = view.get_visible_rect().grow(Actor.ON_SCREEN_MARGIN)
+		for body in before.players + before.enemies:
+			if is_instance_valid(body) and body.is_inside_tree():
+				body.step_looks_due(view, screen)
+		Actor.step_all_looks(after.actors.view, ids, n, view)
+		var was: Array = _drawn(before)
+		var now: Array = _drawn(after)
+		check_equal(now.size(), was.size(), "frame %d: as many drawn nodes" % frame)
+		for i in mini(was.size(), now.size()):
+			if now[i] != was[i]:
+				check_equal(now[i], was[i], "frame %d: drawn node %d as the step drew it" % [frame, i])
+				break
+	check(stops >= 20, "bodies were stopped, and their looks caught up (%d stops)" % stops)
+	check_equal(marked, stops, "each stop the step met was marked for the pass")
+	check(((Actor as Script).get(&"_stop_ids") as PackedInt64Array).is_empty(), "and the pass played every one")

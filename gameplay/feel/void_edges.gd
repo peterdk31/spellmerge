@@ -9,7 +9,9 @@ extends RefCounted
 ## (`lay_piece`, from `room_built`; a new world forgets the last one's). A wall of the room's own (a
 ## sarcophagus, a wall of bones against the rim) is none of them, and a ground that draws its walls
 ## (a tiled hall's wall art) has none. A cell opened since (a bridge's lip cut into a room's edge)
-## is asked of the grid as it is now (`shows`).
+## is asked of the grid's view as it is now (`shows`: `RoomGridView.is_void_wall`, the void's own
+## grid, which only a laying writes; never the wall grid, whose bytes a tick writes: perf plan
+## T4-11i).
 ##
 ## View only: nothing in the game reads it. Nothing is allocated after a piece is laid.
 
@@ -29,13 +31,13 @@ func lay_piece(number: int, layout_root: Node, first: bool) -> void:
 	_walls[number] = PieceShape.laid_ground_walls(layout_root)
 
 
-## Whether world point `at`, in `grid`'s place `place` (`RoomGrid.place_at`), shows the void: off the
-## piece's slab as laid, and a room wall there still (no mouth, no cell cut open).
-func shows(at: Vector2, place: int, grid: RoomGrid) -> bool:
+## Whether world point `at`, in the grid's place `place` (`RoomGrid.place_at`), shows the void: off
+## the piece's slab as laid, and a room wall there still (no mouth, no cell cut open: `seen`, the
+## grid's view).
+func shows(at: Vector2, place: int, seen: RoomGridView) -> bool:
 	if place < 0 or place >= _walls.size():
 		return false
-	var cell: int = grid.cell_at(at)
-	if (cell & RoomGrid.ROOM_CELL) == 0 or (cell & RoomGrid.MOUTH_CELL) != 0:
+	if not seen.is_void_wall(at):
 		return false
 	var walls: Array[Rect2] = _walls[place]
 	for wall in walls:

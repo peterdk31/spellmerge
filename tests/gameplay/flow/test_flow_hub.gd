@@ -245,15 +245,16 @@ func test_a_stone_out_of_step_is_asked_back() -> void:
 	_start([0])
 	_place(0, true)
 	_tick()
-	var stones: Array[Actor] = flow.contents.with_role(HubRules.ROLE_RUN_START)
+	var stones: Array[Node2D] = flow.contents.with_role(HubRules.ROLE_RUN_START)
 	check_equal(stones.size(), 1, "one stone")
 	if stones.is_empty():
 		return
-	check_equal(stones[0].state_triggers.state_id(), HubRules.LIT, "lit")
-	events.emit_signal("prop_state_requested", stones[0].id, HubRules.UNLIT)
-	check_equal(stones[0].state_triggers.state_id(), HubRules.UNLIT, "knocked out of step")
+	var stone := stones[0] as Actor
+	check_equal(stone.state_triggers.state_id(), HubRules.LIT, "lit")
+	events.emit_signal("prop_state_requested", stone.id, HubRules.UNLIT)
+	check_equal(stone.state_triggers.state_id(), HubRules.UNLIT, "knocked out of step")
 	_tick()
-	check_equal(stones[0].state_triggers.state_id(), HubRules.LIT, "asked back at the next count")
+	check_equal(stone.state_triggers.state_id(), HubRules.LIT, "asked back at the next count")
 
 
 func test_a_join_and_a_leave_in_one_tick_put_the_stone_out() -> void:

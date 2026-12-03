@@ -9,6 +9,11 @@ extends "res://tests/support/suite.gd"
 ## Every wait is under a watchdog (tests/support/watchdog.gd). Where a build has no threads (the
 ## web) the thread is never made: the tests say so and pass.
 ##
+## The layings (perf plan T4-11i, `SimDoors.LAYINGS`: the room grid's laying functions) are doors of
+## their own kind, stricter: a laying runs on the main thread with the tick parked, so the tick's
+## thread in its steps is told as well; inside an `on_main`'s work, on one thread and between ticks
+## nothing is.
+##
 ## Mutation checks (each made by hand, 2026-12-02, and failing here): `SimDoors.watch(true)` taken
 ## out of `TickThread.hand` (no door tells); `TreeLater.on_main_running` taken out of
 ## `SimDoors.called` (every door tells inside `on_main`); `TickThread.in_steps()` taken out of it
@@ -234,6 +239,82 @@ func test_steps_given_up_leave_no_door_watched() -> void:
 	thread.end()
 
 
+## Every laying, each called once on a grid of its own: [its name in `SimDoors.LAYINGS`, the call].
+func _layings() -> Array[Array]:
+	var grid := RoomGrid.new()
+	var piece: Array[Rect2] = [Rect2(64.0, 64.0, 128.0, 96.0)]
+	var out: Array[Array] = [
+		[&"RoomGrid.size_to", func() -> void: grid.size_to(Rect2(0.0, 0.0, 640.0, 360.0))],
+		[&"RoomGrid.clear_walls", func() -> void: grid.clear_walls()],
+		[&"RoomGrid.add_wall", func() -> void: grid.add_wall(Rect2(0.0, 0.0, 64.0, 16.0))],
+		[&"RoomGrid.add_mouth", func() -> void: grid.add_mouth(Rect2(184.0, 96.0, 8.0, 32.0))],
+		[&"RoomGrid.cut", func() -> void: grid.cut(Rect2(0.0, 0.0, 16.0, 16.0))],
+		[&"RoomGrid.wall_outside", func() -> void: grid.wall_outside(piece)],
+		[&"RoomGrid.add_hole", func() -> void: grid.add_hole(Rect2(96.0, 96.0, 16.0, 16.0))],
+		[&"RoomGrid.set_holes", func() -> void: grid.set_holes(piece)],
+		[&"RoomGrid.set_holes_outside", func() -> void: grid.set_holes_outside(piece[0])],
+		[&"RoomGrid.add_place", func() -> void: grid.add_place(piece[0])],
+		[&"RoomGrid.clear_places", func() -> void: grid.clear_places()],
+	]
+	return out
+
+
+func test_each_laying_beside_a_parked_step_or_in_the_steps_is_told_and_inside_on_main_none() -> void:
+	if not _waited():
+		return
+	var layings: Array[Array] = _layings()
+	var names: Array[StringName] = _names_of(layings)
+	check_equal(names.size(), SimDoors.LAYINGS.size(), "a case for every laying of SimDoors.LAYINGS")
+	for name: StringName in SimDoors.LAYINGS:
+		check(names.has(name), "a case for the laying %s" % name)
+	var seen: Dictionary = {}
+	_told.clear()
+	_steps(&"Spells", func(_delta: float) -> void:
+		# The tick's thread in its steps: a laying is the main thread's.
+		var in_steps: Array[StringName] = []
+		for laying: Array in layings:
+			var before: int = _told.size()
+			(laying[1] as Callable).call()
+			if _told.size() > before and _told[before].begins_with("SimDoors: %s " % laying[0]):
+				in_steps.append(laying[0] as StringName)
+		seen["in steps"] = in_steps
+		# The main thread beside the parked step.
+		TickThread.park(func() -> void:
+			var beside: Array[StringName] = []
+			for laying: Array in layings:
+				var before: int = _told.size()
+				(laying[1] as Callable).call()
+				if _told.size() > before and _told[before].begins_with("SimDoors: %s " % laying[0]):
+					beside.append(laying[0] as StringName)
+			seen["beside"] = beside)
+		# Inside an on_main's work, asked by the tick's thread: nothing.
+		TreeLater.on_main(func() -> void:
+			seen["told before on_main"] = _told.size()
+			for laying: Array in layings:
+				(laying[1] as Callable).call()
+			seen["told after on_main"] = _told.size()))
+	_tick.run(TickScript.DT)
+	check_equal(seen.get("in steps"), names, "each laying by the tick's thread in its steps is told")
+	check_equal(seen.get("beside"), names, "each laying by the main thread beside the parked step is told")
+	check_equal(seen.get("told after on_main"), seen.get("told before on_main"), "inside an on_main's work none is told")
+	check(not _told.is_empty() and _told[0].contains("test_sim_doors.gd") and _told[0].contains("Laying"), "a problem names its caller's stack and the rule: %s" % (_told[0] if not _told.is_empty() else ""))
+	# On one thread and between ticks: nothing watched, nothing told.
+	_told.clear()
+	for laying: Array in layings:
+		(laying[1] as Callable).call()
+	check_equal(_told_doors(), [] as Array[StringName], "the main thread between ticks is told nothing")
+
+
+func test_on_one_thread_no_laying_is_told() -> void:
+	var layings: Array[Array] = _layings()
+	_told.clear()
+	_steps(&"Combat", func(_delta: float) -> void:
+		for laying: Array in layings:
+			(laying[1] as Callable).call())
+	_tick.run(TickScript.DT)
+	check_equal(_told_doors(), [] as Array[StringName], "on one thread no laying is told (the steps' own callers check it: TreeLater.held())")
+
+
 ## The line is each door's first, and a line names a door of DOORS: read in the scripts.
 func test_every_door_has_its_line_and_every_line_is_a_door() -> void:
 	check_equal(_line_problems(_texts()), PackedStringArray(), "every door of SimDoors.DOORS has the check as its first line, and no other function has one")
@@ -250,17 +331,30 @@ func test_every_door_has_its_line_and_every_line_is_a_door() -> void:
 	check(not _line_problems(texts).is_empty(), "the check outside an assert (left in a release build) is refused")
 
 
-## The doors' scripts and every other simulation script that calls the check, by path.
-func _texts() -> Dictionary[String, String]:
+## The same for the layings (`SimDoors.LAYINGS`, `SimDoors.laid`).
+func test_every_laying_has_its_line_and_every_line_is_a_laying() -> void:
+	check_equal(_line_problems(_texts(&"laid", SimDoors.LAYINGS), &"laid", SimDoors.LAYINGS), PackedStringArray(), "every laying of SimDoors.LAYINGS has the check as its first line, and no other function has one")
+	var texts: Dictionary[String, String] = _texts(&"laid", SimDoors.LAYINGS)
+	var grid: String = "res://core/projectiles/room_grid.gd"
+	texts[grid] = texts[grid].replace("\tassert(not SimDoors.watched or SimDoors.laid(&\"RoomGrid.cut\"))\n", "")
+	check(not _line_problems(texts, &"laid", SimDoors.LAYINGS).is_empty(), "a laying without its line is refused")
+	texts = _texts(&"laid", SimDoors.LAYINGS)
+	texts[grid] = texts[grid].replace("SimDoors.laid(&\"RoomGrid.cut\")", "SimDoors.laid(&\"RoomGrid.carve\")")
+	check_equal(_line_problems(texts, &"laid", SimDoors.LAYINGS).size(), 2, "a line that names no laying is refused, and its laying is without one")
+
+
+## The doors' scripts (`table`, checked by `check_name`) and every other simulation script that calls
+## the check, by path.
+func _texts(check_name: StringName = &"called", table: Dictionary[StringName, String] = SimDoors.DOORS) -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
-	for name: StringName in SimDoors.DOORS:
-		out[SimDoors.DOORS[name]] = FileAccess.get_file_as_string(SimDoors.DOORS[name])
+	for name: StringName in table:
+		out[table[name]] = FileAccess.get_file_as_string(table[name])
 	for folder: String in ["res://core", "res://gameplay", "res://net", "res://hud", "res://content"]:
 		for path in ViewReads.scripts(folder):
 			if out.has(path) or path == "res://core/sim/sim_doors.gd":
 				continue
 			var text: String = FileAccess.get_file_as_string(path)
-			if text.contains("SimDoors.called("):
+			if text.contains("SimDoors.%s(" % check_name):
 				out[path] = text
 	return out
 
@@ -268,30 +362,32 @@ func _texts() -> Dictionary[String, String]:
 const ViewReads := preload("res://tests/support/view_reads.gd")
 
 
-## What is wrong with the doors' lines in `texts` (path to script text): a door of DOORS whose
-## function does not begin with its line, and a call of the check that is no door's line.
-func _line_problems(texts: Dictionary[String, String]) -> PackedStringArray:
+## What is wrong with the doors' lines in `texts` (path to script text): a door of `table` (DOORS,
+## checked by `SimDoors.called`; LAYINGS by `laid`) whose function does not begin with its line, and a
+## call of the check that is no door's line.
+func _line_problems(texts: Dictionary[String, String], check_name: StringName = &"called", table: Dictionary[StringName, String] = SimDoors.DOORS) -> PackedStringArray:
 	var out := PackedStringArray()
 	var seen: Dictionary[StringName, bool] = {}
-	var line_of := RegEx.create_from_string("^\\tassert\\(not (?:SimDoors\\.watched|doors_watched) or SimDoors\\.called\\(&\"([A-Za-z_.0-9]+)\"\\)\\)$")
+	var call: String = "SimDoors.%s(" % check_name
+	var line_of := RegEx.create_from_string("^\\tassert\\(not (?:SimDoors\\.watched|doors_watched) or SimDoors\\.%s\\(&\"([A-Za-z_.0-9]+)\"\\)\\)$" % check_name)
 	var func_of := RegEx.create_from_string("^(?:static )?func ([A-Za-z_0-9]+)")
 	for path: String in texts:
 		var lines: PackedStringArray = texts[path].split("\n")
 		for at in lines.size():
-			if not lines[at].contains("SimDoors.called(") or lines[at].strip_edges().begins_with("#"):
+			if not lines[at].contains(call) or lines[at].strip_edges().begins_with("#"):
 				continue
 			var hit: RegExMatch = line_of.search(lines[at])
 			var name: StringName = StringName(hit.get_string(1)) if hit != null else &""
 			var start: RegExMatch = func_of.search(lines[at - 1]) if at > 0 else null
 			if hit == null:
-				out.append("%s:%d calls SimDoors.called outside a door's line (`assert(not SimDoors.watched or SimDoors.called(&\"Class.function\"))`): only the assert is gone from a release build" % [path, at + 1])
-			elif not SimDoors.DOORS.has(name) or SimDoors.DOORS[name] != path:
-				out.append("%s:%d names the door %s, which SimDoors.DOORS does not name for this script" % [path, at + 1, name])
+				out.append("%s:%d calls %s outside a door's line (`assert(not SimDoors.watched or %s&\"Class.function\"))`): only the assert is gone from a release build" % [path, at + 1, call, call])
+			elif not table.has(name) or table[name] != path:
+				out.append("%s:%d names the door %s, which SimDoors does not name for this script" % [path, at + 1, name])
 			elif start == null or start.get_string(1) != String(name).get_slice(".", 1):
 				out.append("%s:%d the door %s's line is not the first of its function `%s`" % [path, at + 1, name, String(name).get_slice(".", 1)])
 			else:
 				seen[name] = true
-	for name: StringName in SimDoors.DOORS:
+	for name: StringName in table:
 		if not seen.has(name):
-			out.append("SimDoors.DOORS names %s, but %s has no function `%s` that begins with its line" % [name, SimDoors.DOORS[name], String(name).get_slice(".", 1)])
+			out.append("SimDoors names %s, but %s has no function `%s` that begins with its line" % [name, table[name], String(name).get_slice(".", 1)])
 	return out

@@ -385,4 +385,5 @@ func _downed_moment(args: Array) -> Array:
 	var wizard: Node2D = table.node_of(actor) as Node2D
 	if note.is_empty() or wizard == null:
 		return [actor, note, Vector2.INF]
-	return [actor, note, Actor.place_of(wizard) if wizard.is_inside_tree() else wizard.position]
+	# Its row's place (its id is open: the table named it), never its node's (perf plan T4-11e).
+	return [actor, note, Actor.place_of(wizard)]

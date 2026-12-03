@@ -360,12 +360,12 @@ const NODE_BUILTINS: Array[String] = [
 ## "file|function|what" (as a problem names it) and an exact count: more fail, fewer fail naming
 ## the new count.
 const MOMENT_RULE_ALLOWED: Dictionary[String, int] = {
-	# A body's own node asked whether it is in the tree, and its node's place where it is not: the
-	# simulation's body, not the view's, so R1's to move with the bodies' other node calls
-	# (perf plan T4-11e: `TreeLater.in_play` asks the same). The listener asks again at the close.
+	# A body's own node asked whether it is in the tree: the simulation's body, not the view's. Kept
+	# (perf plan T4-11e): the engine allows `is_inside_tree()` from the tick's thread, a body joins
+	# and leaves the tree only at a tick's end with that thread parked, and `TreeLater.in_play`
+	# would answer yes for a body entering play in these steps, whose staff shown as it is set up
+	# plays no cue today. The listener asks again at the close.
 	"feel_cues.gd|_staff_shown_moment|calls the node built-in `is_inside_tree`": 1,
-	"feel_statuses.gd|_downed_moment|calls the node built-in `is_inside_tree`": 1,
-	"feel_statuses.gd|_downed_moment|calls the node built-in `position`": 1,
 }
 
 

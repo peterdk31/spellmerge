@@ -166,9 +166,11 @@ static func move_on(driver: ActorController) -> void:
 		next.target.drive(driver)
 		next._free_puppet()
 		return
-	var home: Actor = driver.home_actor
+	# Its body freed already (it died and left play at its tick's close): none, never handed on as a
+	# typed argument, which a freed object fails.
+	var home: Actor = driver.home_actor if is_instance_valid(driver.home_actor) else null
 	if not can_hold(home):
-		if home == null or not is_instance_valid(home) or home.is_dying():
+		if home == null or home.is_dying():
 			# Its body died meanwhile: nothing to come home to.
 			TreeLater.free_node(driver)
 		return

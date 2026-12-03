@@ -17,6 +17,13 @@ const GLOW: float = 0.6
 var sprite: Sprite2D = null
 var hat: Sprite2D = null
 
+## Its own ask, an object's that is no Node, so a step may send it on the tick's thread
+## (`copy_look`).
+class Asks extends RefCounted:
+	signal copy_asked(body: Node2D)
+
+var _asks: Asks = Asks.new()
+
 
 func _init() -> void:
 	sprite = Sprite2D.new()
@@ -67,8 +74,18 @@ func glow(amount: float) -> void:
 
 
 ## Look like `body` does now (its `Sprite`, and a `Sprite/Hat` if it has one); plain when it has
-## none.
+## none. Asked in the Tick's steps (a decoy placed by a cast), it is copied after them: `body` is a
+## node in the tree, the main thread's to read (perf plan T4-11e), so the ask is heard as a view
+## hears (`ViewLater`), before the decoy's node joins the tree. Outside the steps, at once.
 func copy_look(body: Node2D) -> void:
+	if not ViewLater.hears(_asks.copy_asked, _copy_look):
+		ViewLater.hear(_asks.copy_asked, _copy_look)
+	_asks.copy_asked.emit(body)
+
+
+func _copy_look(body: Node2D) -> void:
+	if body != null and not is_instance_valid(body):
+		body = null
 	var from: Sprite2D = body.get_node_or_null("Sprite") as Sprite2D if body != null else null
 	_copy(sprite, from)
 	_copy(hat, from.get_node_or_null("Hat") as Sprite2D if from != null else null)

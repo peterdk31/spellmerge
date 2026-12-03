@@ -457,7 +457,16 @@ func draws_symbol(place: int) -> bool:
 	return false
 
 
-## Once a frame, `delta` real seconds on: the biome read again when a new one is laid (`grid`), each of
+## A world was laid on `grid` (perf plan T4-11i; core/sim/README.md, "Laying"): its places' floors read
+## now, at the laying's event (Feel's: `room_entered` of a new world, `rooms_seen` again after a
+## restore), on the main thread with the tick parked, before a step may shut or open a door's mouth
+## (`RoomGrid.shut_mouth` writes the room's mark `floor_of` reads).
+func laid(grid: RoomGrid) -> void:
+	_lay(grid, grid.places() if grid != null else 0, pieces.world() if pieces != null else 0)
+
+
+## Once a frame, `delta` real seconds on: the biome read again when a new one is laid with no laying's
+## event told (a test's grid laid by hand; `laid` does it in the game) (`grid`), each of
 ## this machine's seats (`seats_here`) held or not, each opening stepped at FPS, and each open map put
 ## inside its seat's view's cell of `views` (the screen's views now), its wizards from `table`.
 func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, views: ScreenViewsScript) -> void:

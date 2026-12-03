@@ -1226,6 +1226,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.shot_deflected, _job_hits._on_shot_deflected, _job_hits._deflected_moment)
 	ViewLater.hear_at(events.shot_blocked, _job_hits._on_shot_blocked, _job_hits._blocked_moment)
 	ViewLater.hear(events.room_entered, _job_view._on_room_entered)
+	ViewLater.hear(events.rooms_seen, _job_view._on_rooms_seen)
 	ViewLater.hear(events.main_menu_requested, _job_view._on_main_menu_requested)
 	if combat == null:
 		combat = get_node_or_null("/root/Combat")

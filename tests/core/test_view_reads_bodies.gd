@@ -49,8 +49,10 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		"res://gameplay/actor/damage_numbers.gd": {"start_position": 5, "_damaged_moment": 2},
 	},
 	ViewReads.SETUP: {
-		# It hears its Caster's `cast_done` through `ViewLater` (a signal's hook, no value read).
-		"res://gameplay/actor/face.gd": {"setup": 3},
+		# It hears its Caster's `cast_done` through `ViewLater` (a signal's hook, no value read), and
+		# its Phases' `started` the same way (one read more: perf plan T4-11e, a phase restyles the
+		# face after the steps, where `Phases` set it in its step; whether it has phases is its row's).
+		"res://gameplay/actor/face.gd": {"setup": 4},
 		# It hears its Phases' `started`.
 		"res://gameplay/ai/creature_look.gd": {"setup": 3},
 		# It hears its body's `state_triggers.entered`. Its state and its hurt shape's reach are

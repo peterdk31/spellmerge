@@ -14,11 +14,19 @@ extends SceneTree
 ## ... -- --quality=each                    every scenario at each row ("1p near low", ... "high")
 ## ... -- --lake                          a big lake beside each wizard, cycling wet, live, spent
 ## ... -- --picture=1280x720                 the picture drawn at that size (the world drawn finer)
+## ... -- --detached                        every view detached (perf plan T4-11h,
+##                                           tests/support/detached_views.gd); the Tick's step
+##                                           profile's last two parts are the close's
 
+const DetachedViews := preload("res://tests/support/detached_views.gd")
 const RunnerScript := preload("res://bench/play_frames_runner.gd")
 
 
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
+	if OS.get_cmdline_user_args().has(DetachedViews.ARGUMENT):
+		DetachedViews.on = true
+		DetachedViews.apply(root)
+		print("BENCH: the views detached (tests/support/detached_views.gd)")
 	root.add_child(RunnerScript.new())

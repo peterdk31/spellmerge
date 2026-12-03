@@ -4,9 +4,12 @@ extends RefCounted
 ## run starts from a fresh game's state anyway (`Tick.begin_run`, online-ready N3b); the replay
 ## test (tests/core/test_replay_game.gd) starts runs from a fresh game and in the same game after
 ## others, and compares them. Static members (caches) stay. The current scene is left alone: stop
-## the run first.
+## the run first. With the views detached for the run (tests/support/detached_views.gd) the fresh
+## game's are detached too.
 ##
 ##     FreshGame.restart(root)
+
+const DetachedViews := preload("res://tests/support/detached_views.gd")
 
 
 ## Free every autoload under `root` and make each again from project.godot, in order.
@@ -36,3 +39,4 @@ static func restart(root: Window) -> void:
 			continue
 		made.name = names[at]
 		root.add_child(made)
+	DetachedViews.apply(root)

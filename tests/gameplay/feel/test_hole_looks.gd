@@ -141,3 +141,41 @@ func test_nothing_is_drawn_once_it_is_gone() -> void:
 func test_the_light_apply_holds_as_many_circles_as_the_light_hands() -> void:
 	var text: String = SpellLightScript.APPLY_SHADER.code
 	check(text.contains("#define MAX_WARPS %d" % SpellLightScript.MAX_WARPS), "light_apply.gdshader's MAX_WARPS is SpellLight.MAX_WARPS")
+
+
+func test_the_light_is_handed_the_circles_two_lists_in_turn() -> void:
+	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var material := light.apply.material as ShaderMaterial
+	light.set_warps(PackedVector4Array(), 0)
+	check_equal(light.warp_count, 0, "none")
+	var many := PackedVector4Array()
+	many.resize(SpellLightScript.MAX_WARPS + 1)
+	light.set_warps(many, many.size())
+	check_equal(light.warp_count, SpellLightScript.MAX_WARPS, "never more than the apply holds")
+	check_equal(int(material.get_shader_parameter(&"warp_count")), SpellLightScript.MAX_WARPS, "the apply told")
+	light.set_warps(many, 0)
+	check_equal(int(material.get_shader_parameter(&"warp_count")), 0, "and told when they are gone")
+	_place(HOLE, Vector2(200.0, 150.0))
+	var handed: Array[PackedVector4Array] = []
+	for n in 2:
+		mgr.step(1.0 / 60.0)
+		mgr.update_draw(1.0)
+		holes.step(mgr.sim_time, light, SpellLightScript.MAX_WARPS, motes, 1.0)
+		handed.append(holes._warps[1 - holes._warp_turn])
+	check_equal(light.warp_count, 1, "the hole's circle")
+	check(not is_same(handed[0], handed[1]), "the list handed last frame is not written again")
+
+
+func test_a_second_drawing_before_a_step_is_read_alone() -> void:
+	_place(HOLE, Vector2(200.0, 150.0))
+	mgr.step(1.0 / 60.0)
+	mgr.update_draw(1.0)
+	mgr.step(1.0 / 60.0)
+	mgr.update_draw(1.0)
+	holes.step(mgr.sim_time, null, SpellLightScript.MAX_WARPS, motes, 1.0)
+	check_equal(holes.warps_drawn, 1, "the hole once, not once a drawing")
+
+
+func test_its_lens_starts_at_its_art_as_it_is_born() -> void:
+	check_equal(HoleLooksScript.core_of(10.0, 0), 6.0, "born at 0.6 of its size, as its art")
+	check_equal(HoleLooksScript.core_of(10.0, 7), HoleLooksScript.POINT, "collapsed to its point")

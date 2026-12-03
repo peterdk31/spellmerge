@@ -52,6 +52,10 @@ const LIFE: float = 1.0
 const FAR_AGE: float = 0.7
 ## Holes draw where the motes do (Spectacle.MOTE_Z).
 const MOTE_Z: int = 16
+## Its art's sizes (black_hole.gdshader): born at BORN_SHARE of its size, and its point (world pixels:
+## 3 art pixels).
+const BORN_SHARE: float = 0.6
+const POINT: float = 1.5
 
 ## Each watched card body's look: {body: CardLook}.
 var _looks: Dictionary = {}
@@ -64,6 +68,8 @@ var _source: PackedInt32Array = PackedInt32Array()
 var _core: PackedColorArray = PackedColorArray()
 var _key: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
+## The manager's clock of the drawing the holes were read from (`StillShotView.time`).
+var _seen_time: float = -1.0
 ## The warp circles handed to the light, two in turn (a circle list the light's material still holds
 ## is never written again: no copy a frame).
 var _warps: Array[PackedVector4Array] = []
@@ -119,6 +125,10 @@ func see(view: StillShotView) -> void:
 	var look: CardLook = _looks.get(view.body) as CardLook
 	if look == null:
 		return
+	# Drawn again before Feel stepped (a frame with no step): the newer drawing's holes only.
+	if view.time != _seen_time:
+		_count = 0
+		_seen_time = view.time
 	for n in view.count:
 		if _count >= MOST_HOLES:
 			return
@@ -127,7 +137,8 @@ func see(view: StillShotView) -> void:
 		_stage[_count] = stage_of(view.clock(n), look.open, look.fade)
 		_source[_count] = MotesScript.spell_source(view.ramp(n), view.look(n))
 		_core[_count] = view.core(n)
-		_key[_count] = float((n * 37 + (17 if view.enemy else 0)) % 101)
+		# A key of its batch's, not of the shot's place in it: a hole ending never moves another's motes.
+		_key[_count] = 17.0 if view.enemy else 0.0
 		_count += 1
 
 
@@ -160,12 +171,14 @@ static func lens_depth(reach: float, stage: int) -> int:
 	return maxi(roundi(float(full * (OPEN_FRAMES - mini(stage - 4, OPEN_FRAMES))) / OPEN_FRAMES), 0)
 
 
-## Its core as drawn at stage `stage`, for a hit size as drawn `reach`: smaller a frame as it
+## Its core as drawn at stage `stage`, as its art draws it, for a hit size as drawn `reach`: smaller a frame as it
 ## collapses (the art's).
 static func core_of(reach: float, stage: int) -> float:
+	if stage <= 0:
+		return minf(reach, maxf(POINT, roundf(reach * BORN_SHARE * 2.0) / 2.0))
 	if stage < 5:
 		return reach
-	return maxf(reach * (1.0 - float(mini(stage - 4, OPEN_FRAMES)) / OPEN_FRAMES), 1.5)
+	return maxf(lerpf(reach, POINT, float(mini(stage - 4, OPEN_FRAMES)) / OPEN_FRAMES), POINT)
 
 
 ## Feel's step, at Feel's clock `now`: the holes read since the last step lensed through `light` (null:

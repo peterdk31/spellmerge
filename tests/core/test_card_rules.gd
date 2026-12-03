@@ -71,7 +71,7 @@ extends "res://tests/support/suite.gd"
 ## The runner plays it in six processes side by side (tests/support/suite.gd, "shards"):
 # unit-test-shards: 6
 
-const CardLevel := preload("res://tests/support/card_level.gd")
+const TestLevel := preload("res://tests/support/card_level.gd")
 const World := preload("res://tests/support/card_rules_world.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -173,7 +173,7 @@ var _grafting: Array[RelicBase] = []
 
 func before_each() -> void:
 	# At the level CARD_LEVEL asks for (run loop RL6a; tests/support/card_level.gd): 1 unless set.
-	CardLevel.begin()
+	TestLevel.begin()
 	_registry = own(RegistryScript.new()) as Node
 	_registry.call("scan")
 	_shelf = own(World.Shelf.new()) as World.Shelf
@@ -190,7 +190,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	CardLevel.end()
+	TestLevel.end()
 
 
 func _discover() -> void:

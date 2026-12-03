@@ -921,6 +921,12 @@ func component_description(id: StringName) -> String:
 	return _job_views.component_description(id)
 
 
+## What card `id` at `level` does more, in words (run loop RL6c, its level rules: `CardLevels.line`):
+## "Level 3: jumps +2"; empty at the first level or for an unknown id.
+func component_level_line(id: StringName, level: int) -> String:
+	return _job_views.component_level_line(id, level)
+
+
 func component_kind(id: StringName) -> StringName:
 	return _job_views.component_kind(id)
 

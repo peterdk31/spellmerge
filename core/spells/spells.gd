@@ -817,7 +817,9 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 
 ## Caster `actor` holds `relics` now (run loop RL7a; its Caster tells it on every change of its relics bag
 ## and after a snapshot): those that shape spells (`RelicBase.shapes_spells`) are what its staffs are
-## compiled with (`relics_of`). Returns true when that changed, so its staffs are built again.
+## compiled with (`relics_of`). Returns true when that changed, so its staffs are built again. What its
+## spells pass through (RL7c: `RelicBase.passes`, the self and team wards) goes to the projectile
+## manager (`ProjectileManager.set_pass_through`), whatever changed.
 func sense_relics(actor: int, relics: Array[RelicBase]) -> bool:
 	var shaping: Array[RelicBase] = []
 	for relic: RelicBase in relics:
@@ -828,6 +830,10 @@ func sense_relics(actor: int, relics: Array[RelicBase]) -> bool:
 		_relics.erase(actor)
 	else:
 		_relics[actor] = shaping
+	# What its spells pass through (run loop RL7c, the self and team wards): the manager's, DERIVED as this.
+	if projectiles != null:
+		var passes: int = RelicBase.pass_bits(relics)
+		projectiles.set_pass_through(actor, (passes & RelicBase.PASS_SELF) != 0, (passes & RelicBase.PASS_TEAM) != 0)
 	return shaping != before
 
 
@@ -851,7 +857,8 @@ func relics_of(actor: int) -> Array[RelicBase]:
 ## (the radial builder shows what a card would change before it is put in). With `relics` (its holder's,
 ## `relics_of`; run loop RL7a) the staff is compiled with them: each tree row lists the cards they grafted
 ## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
-## `staff` is.
+## `staff` is; `wards` are their ward bits (`RelicBase.ward_bits`) and `passes` their pass bits
+## (`RelicBase.pass_bits`, RL7c: a self ward strikes every warning sign).
 func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
 	return _job_views.staff_view(cards, staff, levels, relics)
 
@@ -1831,6 +1838,8 @@ func cast_by_open(tag: int) -> bool:
 func close_caster(actor: int) -> void:
 	_job_casts.close_caster(actor)
 	_relics.erase(actor)
+	if projectiles != null:
+		projectiles.set_pass_through(actor, false, false)
 
 
 ## Which cast of this actor's staff's cycle a press with `mana` fires (an unaffordable one is

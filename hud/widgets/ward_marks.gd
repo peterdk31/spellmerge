@@ -1,19 +1,24 @@
 extends RefCounted
 ## The HUD's small pictures of the wards (run loop RL7b, docs/milestones/run-loop.md, "Relics"): a
-## ward's shield (the corner panel's icon of a ward held, `ward_icons.gd`) and an element's warning
+## ward's shield (the corner panel's icon of a ward held, `ward_icons.gd`; the self and team wards' too,
+## RL7c) and an element's warning
 ## sign (the builder's mark on a staff whose cast can hit its own caster, struck through when a ward
 ## covers it). Each element has its own mark inside (a flame, a crystal, a bolt), so neither is told by
 ## colour alone, and is drawn in its element's palette shades (Fire, Ice, Arc) inside the palette's
 ## Outline, a picture pixel a layout pixel. Pictures, a row a string: `d` the shadow, `m` the base, `l`
 ## the light, `.` nothing.
 
-## The elements a ward is of, in `RelicBase.WARD_ELEMENTS`' order, and each one's palette material.
-const MATERIALS: Dictionary[StringName, StringName] = {&"fire": &"fire", &"frost": &"ice", &"lightning": &"arc"}
-## A ward's shield, by element (7 × 8).
+## The elements a ward is of, in `RelicBase.WARD_ELEMENTS`' order, and each one's palette material;
+## then the passes (`RelicBase.PASSES`, run loop RL7c: the self and team wards), Mana and Bone.
+const MATERIALS: Dictionary[StringName, StringName] = {&"fire": &"fire", &"frost": &"ice", &"lightning": &"arc", &"self": &"mana", &"team": &"bone"}
+## A ward's shield, by element (7 × 8); a self ward's has a hole through it (its spells pass through
+## its holder), a team ward's two figures joined.
 const SHIELDS: Dictionary[StringName, PackedStringArray] = {
 	&"fire": ["mmmmmmm", "mddlddm", "mdllddm", "mdllldm", ".mlllm.", ".mdldm.", "..mdm..", "...m..."],
 	&"frost": ["mmmmmmm", "mddlddm", "mdllldm", "mlllllm", ".mlllm.", ".mdldm.", "..mdm..", "...m..."],
 	&"lightning": ["mmmmmmm", "mdddldm", "mddlddm", "mdllldm", ".mdldm.", ".mlddm.", "..mdm..", "...m..."],
+	&"self": ["mmmmmmm", "mlllldm", "mll.ldm", "ml...dm", ".ml.dm.", ".mlldm.", "..mdm..", "...m..."],
+	&"team": ["mmmmmmm", "mdddddm", "mdldldm", "mdldldm", ".mlllm.", ".mdddm.", "..mdm..", "...m..."],
 }
 ## An element's warning sign, by element (9 × 8): a triangle with the element's mark in it.
 const WARNINGS: Dictionary[StringName, PackedStringArray] = {

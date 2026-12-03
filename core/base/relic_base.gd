@@ -18,6 +18,10 @@ extends ItemContent
 ## - `ward` (RL7b): an element its holder takes no damage of, from any source (Combat's wards: the
 ##   hit still lands, its status, push and stop as ever; only that element's share of its damage is 0).
 ##   Its holder's Inventory tells Combat its wards as bits (`ward_bits`, `relics_changed`).
+## - `passes` (RL7c): what its holder's own spells pass through, `self` (the holder) or `team` (the other
+##   seats' wizards): no damage, status, push or hit of theirs lands there, so it is no target of them at
+##   all (unlike a ward, whose hit still lands). Told to the projectile manager by Spells with the rest
+##   of the relics (`pass_bits`, `Spells.sense_relics`); two copies pass as one.
 ##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,
 ## 2026-11-20) is one with an `active_use` (`use_of`): usable, so it binds to a d-pad arm and is used
@@ -31,8 +35,18 @@ extends ItemContent
 ## holder's wards (`bit_of`) by its place here.
 const WARD_ELEMENTS: Array[StringName] = [&"fire", &"frost", &"lightning"]
 
+## What a relic's holder's spells may pass through (`passes`, RL7c): its holder, its teammates.
+const PASSES: Array[StringName] = [&"self", &"team"]
+## The bits of `pass_bits`, by PASSES' place.
+const PASS_SELF: int = 1
+const PASS_TEAM: int = 2
+## Every ward the corner panel shows, a slot each (`sign_bits_of`): the elements, then the passes.
+const SIGNS: Array[StringName] = [&"fire", &"frost", &"lightning", &"self", &"team"]
+
 ## The element its holder takes no damage of (one of WARD_ELEMENTS; `&""`: no ward).
 @export var ward: StringName = &""
+## What its holder's own spells pass through (one of PASSES; `&""`: nothing).
+@export var passes: StringName = &""
 ## The cards it adds to its holder's casts (`CardGraft`), applied in this order.
 @export var grafts: Array[CardGraft] = []
 ## The numbers it changes on its holder's cards (`CardChange`), applied in this order.
@@ -75,6 +89,8 @@ func problems() -> PackedStringArray:
 			found.append_array(change.problems(name))
 	if ward != &"" and not WARD_ELEMENTS.has(ward):
 		found.append("%s wards '%s'; a ward is of fire, frost or lightning (RelicBase.WARD_ELEMENTS)." % [name, ward])
+	if passes != &"" and not PASSES.has(passes):
+		found.append("%s passes '%s'; a relic's spells pass through 'self' or 'team' (RelicBase.PASSES)." % [name, passes])
 	if tier < 2 or tier > 4:
 		found.append("%s has tier %d; a relic is rare (2), very rare (3) or fabled (4)." % [name, tier])
 	found.append_array(use_problems())
@@ -119,3 +135,26 @@ static func element_of_bit(bit: int) -> StringName:
 		if bit == 1 << at:
 			return WARD_ELEMENTS[at]
 	return &""
+
+
+## The pass bit of `through` (one of PASSES: PASS_SELF, PASS_TEAM), 0 for none.
+static func pass_bit_of(through: StringName) -> int:
+	var at: int = PASSES.find(through)
+	return 1 << at if at >= 0 else 0
+
+
+## What the spells of the holder of `relics` pass through, together (each one's `passes`): what the
+## projectile manager is told (`Spells.sense_relics`). Two copies pass as one.
+static func pass_bits(relics: Array[RelicBase]) -> int:
+	var bits: int = 0
+	for relic: RelicBase in relics:
+		if relic != null:
+			bits |= pass_bit_of(relic.passes)
+	return bits
+
+
+## The corner panel's slots (SIGNS) of `relic`: its ward's element, then its pass.
+static func sign_bits_of(relic: RelicBase) -> int:
+	if relic == null:
+		return 0
+	return bit_of(relic.ward) | (pass_bit_of(relic.passes) << WARD_ELEMENTS.size())

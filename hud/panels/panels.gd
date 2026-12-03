@@ -725,7 +725,7 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
-		# The wards of its relics (run loop RL7b), each relic's `ward`.
+		# The wards of its relics (run loop RL7b), each relic's `ward` and `passes` (RL7c).
 		_panels[player].set_wards(_wards_in(ids), false)
 		return
 	if bag != ItemKinds.bag_of(ItemKinds.COIN):
@@ -737,14 +737,14 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	_panels[player].set_rerolls(_count_in(ids, counts, RerollBase.REWARD), false)
 
 
-## The ward bits of the relics `ids` (`RelicBase.ward_bits`), each the registry's relic.
+## The corner panel's ward slots of the relics `ids` (`RelicBase.sign_bits_of`), each the registry's relic.
 func _wards_in(ids: Array[StringName]) -> int:
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	var bits: int = 0
 	for id: StringName in ids:
 		var relic := ItemKinds.content(ItemKinds.RELIC, id, registry) as RelicBase
 		if relic != null:
-			bits |= RelicBase.bit_of(relic.ward)
+			bits |= RelicBase.sign_bits_of(relic)
 	return bits
 
 

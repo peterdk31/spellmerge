@@ -153,7 +153,7 @@ func _jump(spell: CompiledSpell, tag: int, actor: int, position: Vector2, target
 	var before: Node2D = null
 	if prev != 0:
 		before = projectiles.target_of_key(prev)
-	var best: Node2D = projectiles.nearest_target(position, SpellLimits.CHAIN_RANGE, Runtime.HITS, target, before, rt._team(actor))
+	var best: Node2D = projectiles.nearest_target(position, SpellLimits.CHAIN_RANGE, projectiles.hits_of(actor), target, before, rt._team(actor))
 	if best == null:
 		return
 	var aim: Vector2 = projectiles.nearest_point

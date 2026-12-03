@@ -251,7 +251,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 		})
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": RelicBase.ward_bits(held)}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": RelicBase.ward_bits(held), "passes": RelicBase.pass_bits(held)}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,

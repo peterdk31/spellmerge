@@ -16,7 +16,8 @@ extends Control
 ##   with the relic's small icon in its corner (`relic_icons`). It is no slot: the marker never stops on
 ##   it. A cast whose hits can strike its own caster (`caster_wards`, run loop RL7b) shows each such
 ##   element's warning sign on its first row before its numbers, struck through while a ward the
-##   wizard holds covers it (the plan's `wards`), rising from its foot in GRAFT_STAGES as a graft does.
+##   wizard holds covers it (the plan's `wards`; every sign while it holds a self ward, the plan's
+##   `passes`, RL7c), rising from its foot in GRAFT_STAGES as a graft does.
 ##   A graft first shown (a relic just taken) opens in GRAFT_STAGES stepped frames, its tile rising
 ##   from its foot by whole pixels (the smooth rule, docs/STYLE.md), on a clock of its own that a plan
 ##   told again or a preview never restarts.
@@ -112,6 +113,9 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 	_cards.assign(plan.get("cards", []))
 	_relic_icons = plan.get("relic_icons", {})
 	var wards: int = int(plan.get("wards", 0))
+	# A self ward (run loop RL7c: its spells pass through their caster) covers every element's sign.
+	if (int(plan.get("passes", 0)) & RelicBase.PASS_SELF) != 0:
+		wards = (1 << RelicBase.WARD_ELEMENTS.size()) - 1
 	var casts: Variant = plan.get("casts", [])
 	if casts is Array:
 		for c in (casts as Array).size():

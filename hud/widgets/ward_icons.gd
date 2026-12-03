@@ -2,9 +2,10 @@ extends Control
 ## The wards a seat's shown body holds (run loop RL7b, docs/milestones/run-loop.md, "Relics": "the
 ## corner panel shows each ward held as a small icon in its element's colour"), on the corner panel's
 ## purse row after the rerolls (`player_panel.gd`, `set_wards`): a small shield an element
-## (`WardMarks.SHIELDS`: a flame, a crystal, a bolt on it, so never told by colour alone), in
-## `RelicBase.WARD_ELEMENTS`' order. `panels.gd` tells it from the relics bag (`bag_changed`: each
-## relic's `ward`), a possessed foe's while possessing.
+## (`WardMarks.SHIELDS`: a flame, a crystal, a bolt on it, so never told by colour alone), then the
+## self and team wards' (RL7c: a hole through it, two figures), in `RelicBase.SIGNS`' order, a bit each
+## (`RelicBase.sign_bits_of`). `panels.gd` tells it from the relics bag (`bag_changed`: each relic's
+## `ward` and `passes`), a possessed foe's while possessing.
 ##
 ## Smooth (docs/STYLE.md): a ward taken slides its shield up into view from under the row's edge, and
 ## one let go sinks out; each a play of POSE_COUNT poses held POSE_TIME each, by whole pixels, cut by
@@ -30,10 +31,10 @@ const EDGE: int = 1
 var _target: int = 0
 var _shown: int = 0
 ## Each slot's play: 0 none, 1 in, -1 out; its pose and the seconds in it.
-var _play: PackedInt32Array = PackedInt32Array([0, 0, 0])
-var _pose: PackedInt32Array = PackedInt32Array([0, 0, 0])
-var _time: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
-## Each element's shades, read once.
+var _play: PackedInt32Array = PackedInt32Array()
+var _pose: PackedInt32Array = PackedInt32Array()
+var _time: PackedFloat32Array = PackedFloat32Array()
+## Each slot's shades, read once.
 var _shades: Array[PackedColorArray] = []
 
 
@@ -42,14 +43,18 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 	visible = false
-	for element: StringName in RelicBase.WARD_ELEMENTS:
-		_shades.append(WardMarks.shades_of(element))
+	for sign_name: StringName in RelicBase.SIGNS:
+		_shades.append(WardMarks.shades_of(sign_name))
+	_play.resize(RelicBase.SIGNS.size())
+	_pose.resize(RelicBase.SIGNS.size())
+	_time.resize(RelicBase.SIGNS.size())
 
 
-## The shown body holds the wards `bits` (`RelicBase.ward_bits`). `at_once`: drawn as they stand.
+## The shown body holds the wards `bits` (`RelicBase.sign_bits_of`, a bit a slot of `RelicBase.SIGNS`).
+## `at_once`: drawn as they stand.
 func set_wards(bits: int, at_once: bool) -> void:
 	_target = bits
-	for slot in RelicBase.WARD_ELEMENTS.size():
+	for slot in RelicBase.SIGNS.size():
 		var bit: int = 1 << slot
 		var want: bool = (bits & bit) != 0
 		var has: bool = (_shown & bit) != 0
@@ -141,6 +146,6 @@ func _draw() -> void:
 	for slot in _play.size():
 		if (_shown & (1 << slot)) == 0:
 			continue
-		var element: StringName = RelicBase.WARD_ELEMENTS[slot]
-		WardMarks.draw_picture(self, WardMarks.SHIELDS[element], Vector2(x + EDGE, EDGE + offset_of(slot)), _shades[slot])
+		var sign_name: StringName = RelicBase.SIGNS[slot]
+		WardMarks.draw_picture(self, WardMarks.SHIELDS[sign_name], Vector2(x + EDGE, EDGE + offset_of(slot)), _shades[slot])
 		x += _room_of(slot)

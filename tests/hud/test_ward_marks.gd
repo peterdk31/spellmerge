@@ -92,3 +92,40 @@ func test_the_tree_shows_the_sign_struck_while_warded_and_rising() -> void:
 	tree.set_plan(_world.spells.staff_view([&"fire", &"return", &"bolt"] as Array[StringName], staff, PackedInt32Array(), [ward] as Array[RelicBase]), 100.0)
 	check_equal(tree.signs_shown(), [[&"fire", true]], "struck through once warded")
 	check_equal(tree.graft_stage(), 1, "the struck sign plays its stages anew")
+
+
+func test_the_self_and_team_wards_have_shields_of_their_own() -> void:
+	# The self and team wards (run loop RL7c): a slot each on the corner panel, after the elements.
+	for sign_name: StringName in RelicBase.SIGNS:
+		check(WardMarks.shades_of(sign_name).size() == 3, "%s has its shades" % sign_name)
+		_check_size(WardMarks.SHIELDS[sign_name], WardMarks.SHIELD_SIZE, "%s's shield" % sign_name)
+	check(WardMarks.SHIELDS[&"self"] != WardMarks.SHIELDS[&"team"], "each its own mark")
+	_world = WizardFixture.new(root)
+	var mantle := ItemKinds.content(ItemKinds.RELIC, &"hollow_mantle", _world.registry) as RelicBase
+	var braid := ItemKinds.content(ItemKinds.RELIC, &"kindred_braid", _world.registry) as RelicBase
+	var both: int = RelicBase.sign_bits_of(mantle) | RelicBase.sign_bits_of(braid)
+	check_equal(both, 8 | 16, "their slots follow the elements'")
+	var icons := own(WardIconsScript.new()) as WardIconsScript
+	root.add_child(icons)
+	icons.set_wards(both | FIRE, false)
+	for i in WardIconsScript.POSE_COUNT:
+		icons.advance(WardIconsScript.POSE_TIME)
+	check_equal(icons.shown_wards(), both | FIRE, "all three show")
+	var three: float = float((WardMarks.SHIELD_SIZE.x + WardIconsScript.EDGE * 2 + WardIconsScript.GAP) * 3)
+	check_equal(icons.custom_minimum_size.x, three, "side by side")
+
+
+func test_a_self_ward_strikes_every_sign() -> void:
+	_world = WizardFixture.new(root)
+	var staff: StaffBase = _world.registry.get_resource(&"wizard", &"dev") as StaffBase
+	var mantle := ItemKinds.content(ItemKinds.RELIC, &"hollow_mantle", _world.registry) as RelicBase
+	var braid := ItemKinds.content(ItemKinds.RELIC, &"kindred_braid", _world.registry) as RelicBase
+	var tree := own(TreeViewScript.new()) as TreeViewScript
+	tree.size = Vector2(200.0, 120.0)
+	root.add_child(tree)
+	var plan: Dictionary = _world.spells.staff_view([&"frost", &"return", &"bolt"] as Array[StringName], staff, PackedInt32Array(), [mantle] as Array[RelicBase])
+	check_equal(int(plan["passes"]), RelicBase.PASS_SELF, "the plan says what its spells pass through")
+	tree.set_plan(plan, 100.0)
+	check_equal(tree.signs_shown(), [[&"frost", true]], "the frost sign struck: nothing it casts touches it")
+	tree.set_plan(_world.spells.staff_view([&"frost", &"return", &"bolt"] as Array[StringName], staff, PackedInt32Array(), [braid] as Array[RelicBase]), 100.0)
+	check_equal(tree.signs_shown(), [[&"frost", false]], "a team ward strikes none: its holder is still hit")

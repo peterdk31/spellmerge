@@ -456,6 +456,30 @@ def spark_ward() -> list[Part]:
     ]
 
 
+def hollow_mantle() -> list[Part]:
+    """A hooded mantle, hollow inside, a spark passing clean through its hollow."""
+    return [
+        poly([(8.0, 1.2), (12.6, 4.4), (14.2, 14.6), (1.8, 14.6), (3.4, 4.4)], bevel=0.9, material="Mana", surface="streak"),
+        ball((8.0, 4.6), 1.8, 1.6, colour=sr.PALETTE["Void"][0]),
+        ball((8.0, 10.8), 2.8, 2.2, colour=sr.PALETTE["Void"][0]),
+        rod((5.4, 10.8), (10.6, 10.8), 0.5, material="Spark", seam=False),
+        ball((11.8, 10.8), 1.2, 1.2, material="Spark", glint=True),
+    ]
+
+
+def kindred_braid() -> list[Part]:
+    """A braided cord tied in a loop, three beads strung on it."""
+    return [
+        ring((8.0, 8.4), 6.6, 4.6, material="Wood", surface="grain"),
+        rod((3.0, 5.0), (5.4, 3.0), 0.5, material="Bone", seam=False),
+        rod((10.6, 3.0), (13.0, 5.0), 0.5, material="Bone", seam=False),
+        rod((5.4, 13.8), (10.6, 13.8), 0.5, material="Bone", seam=False),
+        ball((2.6, 9.8), 1.6, 1.6, material="Mana", glint=True),
+        ball((13.4, 9.8), 1.6, 1.6, material="Mana", glint=True),
+        ball((8.0, 2.0), 1.6, 1.6, material="Mana", glint=True),
+    ]
+
+
 # --- modifiers ------------------------------------------------------------------------------------
 # A shot is a pale bead (`_shot`) unless the card is about something else; Spark marks power.
 
@@ -1045,6 +1069,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "ember_ward": (RELICS / "ember_ward", ember_ward),
     "rime_ward": (RELICS / "rime_ward", rime_ward),
     "spark_ward": (RELICS / "spark_ward", spark_ward),
+    "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
+    "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
 }
 
 

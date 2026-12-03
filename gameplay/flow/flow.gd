@@ -233,7 +233,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_driven", &"_world_xf", &"_world_inv"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -318,6 +318,8 @@ var departure: Departure = Departure.new()
 ## a step later, or later still on a machine playing another's run live); and what was last told.
 var _cover_held: bool = false
 var _departure_told: bool = false
+## Whether the party's rise was last told rising (`party_rising`): what was told, not state (DERIVED).
+var _rising_told: bool = false
 ## The adds standing, each with the body that called it (boss plan OB13).
 var adds: RoomAdds = RoomAdds.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
@@ -483,14 +485,22 @@ func _hub_stands() -> void:
 	_tell_departure()
 
 
-## Tells the HUD whether the loading screen is wanted (`run_departure_changed`): while a departure
-## is under way, and over a return until the hub stands (`_hub_stands`). Sent when it changes.
+## Tells the view whether the party rises (`party_rising`: a run's departure, its first
+## Departure.RISE_TICKS) and the HUD whether the loading screen is wanted (`run_departure_changed`:
+## past the rise, and over a return until the hub stands, `_hub_stands`). Each sent when it changes.
 func _tell_departure() -> void:
-	var want: bool = departure.is_under_way() or _cover_held
-	if want == _departure_told or events == null:
+	if events == null:
 		return
-	_departure_told = want
-	events.run_departure_changed.emit(want)
+	# The loading screen first, then the rise's end: on the tick the rise gives way to the cover the
+	# view hears the cover come down while the party is still drawn risen (held under it).
+	var want: bool = departure.covers() or _cover_held
+	if want != _departure_told:
+		_departure_told = want
+		events.run_departure_changed.emit(want)
+	var rising: bool = departure.is_rising()
+	if rising != _rising_told:
+		_rising_told = rising
+		events.party_rising.emit(rising)
 
 
 ## The party goes back to the hub, for seat `starter`, with nothing of the run (the run's end); with
@@ -1010,8 +1020,9 @@ func _start_hub(player: int, party: PartyLoadout = null) -> void:
 
 
 ## The command `run_requested` (a seat pressed A on the lit stone; the HUD sends it, heard at the
-## tick's start): the party departs, for that seat, while the stone is lit, and the run starts
-## Departure.TICKS later (`step`), behind the loading screen (`run_departure_changed`). The
+## tick's start): the party departs, for that seat, while the stone is lit: it rises
+## (`party_rising`, Departure.RISE_TICKS), then the run starts Departure.TICKS later (`step`), behind
+## the loading screen (`run_departure_changed`). The
 ## stone's count is the last tick's, made again when a wizard joined or left since, so it is exact here.
 func _on_run_requested(player: int) -> void:
 	if not is_stone_lit() or state != State.RUNNING or get_wizard(player) == null:
@@ -2198,8 +2209,7 @@ func _clear_biome_room(room: int) -> void:
 		events.room_cleared.emit(biome.map.room_templates[room], room)
 		if kind != null and kind.rewards != &"":
 			# Each player's reward (connected biomes CB11): however its foes left it.
-			# A reward room's of its type, decided as the biome was made (the owner, 2026-11-19).
-			events.room_rewards_due.emit(room, kind.rewards, biome.map.reward_type_of(room).to_row(), _reward_spots(room))
+			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	_drop_keys(room)
 	if gates.opens_home(room):
 		_open_portal_home(room)

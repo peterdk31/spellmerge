@@ -112,6 +112,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `hub_requested` | HUD | `flow`, `core/input` |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
+| `party_rising` | `flow` (view only) | `feel` |
 | `staff_change_requested` | HUD | `player` |
 | `reward_pick_requested` | HUD | `rewards` |
 | `reward_reroll_requested` | HUD (a command) | `rewards` |
@@ -141,6 +142,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `card_merged` | `rewards` | `feel` (the merge look), HUD (the merge menu) |
 | `card_merge_refused`, `merger_near_changed` | `rewards` | HUD |
 | `merger_shown` | `rewards` | `feel` |
+| `relics_changed` | `actor` (an Inventory) | `combat` (wards) |
+| `relics_asked` | `combat` | `actor` (each Inventory) |
 | `cover_danger_looked` | `ai` | `cover` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |

@@ -18,8 +18,9 @@ outline. On top of that:
   glow: a glow is one or two flat rings of the light shade (docs/STYLE.md, "Light and shading").
 - **The shaft of light** (decor/beam, beam_pool) is a room's soft light (docs/STYLE.md, "Rooms"):
   one pale colour in a few steps of alpha, whole pixels, drawn as an indexed PNG.
-- **The hub's stone and its lit runes** share one carving: the lit look is the same lines in Ice,
-  so it lies exactly over the carved one.
+- **The island's runes** (`RUNES`): the strokes of twelve small runes, kept for the places' rings
+  (the hub's stone that carried them went with hub awakening HA3; the great rune circle that
+  replaced it is drawn by tools/rune_circle_art.py).
 
     tools/room_art.py           # writes every file
     tools/room_art.py --check   # fails when a file differs from what the rules draw
@@ -530,13 +531,11 @@ def void() -> list[Part]:
     return parts
 
 
-# --- the hub's stone ----------------------------------------------------------------------------
+# --- the island's runes -------------------------------------------------------------------------
 
-STONE_C: Point = (48.0, 45.6)
-RUNE_R = 30.4
-RUNE_STEP = math.tau / 12.0
-
-# Twelve abstract runes, each strokes in a 4 x 4 box round its middle (world units).
+# Twelve abstract runes, each strokes in a 4 x 4 box round its middle (world units). The stone that
+# carried them went with hub awakening HA3 (the great rune circle, tools/rune_circle_art.py); they
+# stay for the places' rings of tiny runes, which tools/magic_field.py takes in HA4.
 RUNES: list[list[list[Point]]] = [
     [[(-1.6, 1.4), (0.0, -1.4), (1.6, 1.4), (-1.6, 1.4)]],
     [[(-1.4, -1.4), (0.0, 0.0), (1.4, -1.4)], [(0.0, 0.0), (0.0, 1.6)]],
@@ -551,74 +550,6 @@ RUNES: list[list[list[Point]]] = [
     [[(-1.4, -1.4), (0.0, -0.4), (-1.4, 0.6), (0.0, 1.6)], [(1.0, -1.4), (1.0, 1.4)]],
     [[(-1.6, 1.2), (-0.4, 1.2), (0.4, -1.2), (1.6, -1.2)], [(-1.6, -1.2), (-0.8, -1.2)]],
 ]
-
-
-def _rune_strokes() -> list[list[Point]]:
-    strokes: list[list[Point]] = []
-    for i, rune in enumerate(RUNES):
-        a = -math.pi / 2.0 + i * RUNE_STEP
-        cx, cy = STONE_C[0] + math.cos(a) * RUNE_R, STONE_C[1] + math.sin(a) * RUNE_R
-        for stroke in rune:
-            strokes.append([(cx + x, cy + y) for x, y in stroke])
-    return strokes
-
-
-def _sigil_star() -> list[Point]:
-    cx, cy = STONE_C
-    points: list[Point] = []
-    for i in range(8):
-        a = -math.pi / 2.0 + i * math.pi / 4.0
-        r = 6.4 if i % 2 == 0 else 2.2
-        points.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
-    return points + [points[0]]
-
-
-def _carving(colour: str, light: str) -> list[Part]:
-    """The stone's carving in `colour` (its runes, its inner ring, the sigil's ring and star) and the
-    star's heart and tips in `light`: carved Stone shadow on the stone, glowing Ice when it is lit."""
-    parts: list[Part] = [
-        ring(STONE_C, 23.0, 22.0, material="Stone", colour=colour, seam=False),
-        ring(STONE_C, 10.0, 9.0, material="Stone", colour=colour, seam=False),
-    ]
-    for stroke in _rune_strokes():
-        parts += line(stroke, colour, 0.5)
-    parts += line(_sigil_star(), colour, 0.45)
-    cx, cy = STONE_C
-    parts.append(dot(cx, cy, light, 0.55))
-    for i in range(4):
-        a = -math.pi / 2.0 + i * math.pi / 2.0
-        parts.append(dot(cx + math.cos(a) * 6.4, cy + math.sin(a) * 6.4, light, 0.4))
-    return parts
-
-
-def hub_stone() -> list[Part]:
-    """The teleporter stone: a round platform of dark dressed stone set in the floor, its rim
-    rounded (lit on its top-left, shaded on its bottom-right, its inner face the other way), its
-    front edge's thickness in shadow, worn cracks across it and its runes carved round a sigil."""
-    cx, cy = STONE_C
-    face = ball((cx, cy), 39.0, 39.0, lean=0.0, seed=281, cracks=[[(30.0, 70.0), (33.4, 72.6), (33.0, 76.0)], [(68.6, 18.6), (71.4, 21.2), (74.6, 21.6)], [(18.4, 34.0), (16.2, 37.6)]], **STONE)  # type: ignore[arg-type]
-    parts: list[Part] = [
-        ball((cx, cy + 2.6), 44.0, 44.0, lean=0.9, surface="worn", seed=282, **STONE),  # type: ignore[arg-type]
-        ring((cx, cy), 44.0, 39.0, surface="worn", seed=283, **STONE),  # type: ignore[arg-type]
-        pa.tilted(face, 0.0, 0.0),
-        ring((cx, cy), 41.0, 40.4, material="Stone", colour=S0, seam=False),
-    ]
-    return parts + _carving(S0, S0)
-
-
-def hub_stone_lit() -> list[Part]:
-    """What glows when the stone is lit, over the same pixels as its carving: the runes, rings and
-    star in Ice, the star's heart and tips Ice's light."""
-    return _carving(PALETTE["Ice"][1], PALETTE["Ice"][2])
-
-
-def hub_stone_motes() -> Canvas:
-    """The lit runes' mote mask (content/props/README.md): where the stone's glimmer leaves from,
-    one a world pixel as before, so its motes are as many and stand on whole world pixels. It is
-    the same carving drawn at 1x (`sr.draw_1x`), every pixel it lights in Bone light."""
-    drawn = sr.draw_1x(_carving(PALETTE["Ice"][1], PALETTE["Ice"][2]), 96, 96)
-    points = [(x, y) for y, row in enumerate(drawn.pixels) for x, c in enumerate(row) if c not in (None, OUTLINE)]
-    return pa.mask_canvas(96, 96, points)
 
 
 # --- the hub's altar ----------------------------------------------------------------------------
@@ -837,9 +768,6 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
         HUB / "void@2x.svg": _one(void, 32, 32, False),
-        PROPS / "hub_stone/stone@2x.png": _one(hub_stone, 96, 96),
-        PROPS / "hub_stone/stone_lit@2x.svg": _one(hub_stone_lit, 96, 96, False),
-        PROPS / "hub_stone/stone_lit_motes.svg": hub_stone_motes,
         PROPS / "hub_altar/altar@2x.png": _over(hub_altar, hub_altar_motes, 96, 96),
         DECOR / "beam@2x.png": beam,
         DECOR / "beam_pool@2x.png": beam_pool,

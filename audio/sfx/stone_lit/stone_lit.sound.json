@@ -1,0 +1,84 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.6,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 173
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 320,
+				"to": 1800,
+				"curve": "exp",
+				"q": 1.6
+			},
+			"length": 0.9,
+			"amp": {
+				"shape": "swell",
+				"power": 1.5,
+				"attack": 0.02
+			},
+			"gain": -9
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 147,
+				"to": 294,
+				"curve": "exp"
+			},
+			"length": 0.85,
+			"amp": {
+				"shape": "swell",
+				"power": 2.0,
+				"attack": 0.02
+			},
+			"gain": -6
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 392,
+			"start": 0.72,
+			"gain": -12
+		},
+		{
+			"source": "partials",
+			"pitch": 147,
+			"start": 0.75,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.8
+				},
+				{
+					"ratio": 2,
+					"gain": -5,
+					"decay": 0.6
+				},
+				{
+					"ratio": 3,
+					"gain": -11,
+					"decay": 0.4
+				}
+			],
+			"amp": {
+				"attack": 0.01
+			},
+			"gain": -10
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.32,
+			"size": 1.6
+		}
+	},
+	"notes": "The great rune circle lit as everyone stands in it (hub awakening HA3; the stone's name kept): a rush of air and a tone rising together with its column of light, settling on a soft glass note and a low warm chord."
+}

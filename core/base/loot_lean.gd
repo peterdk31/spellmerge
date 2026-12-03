@@ -14,6 +14,11 @@ extends RefCounted
 ## fights begun before this one), a card under the complexity floor (`floor_of`) weighs `DULL` times
 ## as much, so the dull cards fall back without ever being all there is.
 ##
+## **The ward lean** (run loop RL7b, `ward_lean`): a relic that wards an element the seat's own casts can
+## hit it with (`CastSense.caster_wards`: a return, an orbit, a nova, a blast on its caster) weighs
+## WARD_LEAN times as much in a chest's or an altar's relic lines, so a self-hitting fire staff finds
+## Ember Ward sooner.
+##
 ## A pure function of its arguments: it reads no node and keeps nothing (`loot_lean`, a `RunStats`
 ## row, is handed in, so a relic may sharpen it).
 ##
@@ -29,6 +34,8 @@ const FLOOR_DEPTHS: int = 3
 const FLOOR_MOST: int = 2
 ## What a card under the floor weighs, times its weight.
 const DULL: float = 0.25
+## How many times as much a relic weighs that wards an element its seeker's casts can hit it with.
+const WARD_LEAN: float = 3.0
 ## The kinds a carrier wants (`SpellComponent.kind`).
 const WANTED_KINDS: Array[StringName] = [&"modifier", &"trigger", &"multicast"]
 
@@ -73,6 +80,19 @@ static func weigh(cards: RewardCards, held: Array[StringName], depth: int, lean:
 		if cards.complexities[at] < floor_now:
 			weight *= DULL
 		out.append(weight)
+	return out
+
+
+## Each relic of `relics` that wards an element of `caster_wards` (`CastSense.caster_wards`, ward bits)
+## by its id, with WARD_LEAN: what a chest's or an altar's relic lines are weighed by (any relic not
+## in it weighs as its line says).
+static func ward_lean(relics: Array[RelicBase], caster_wards: int) -> Dictionary[StringName, float]:
+	var out: Dictionary[StringName, float] = {}
+	if caster_wards == 0:
+		return out
+	for relic: RelicBase in relics:
+		if relic != null and (RelicBase.bit_of(relic.ward) & caster_wards) != 0:
+			out[relic.id] = WARD_LEAN
 	return out
 
 

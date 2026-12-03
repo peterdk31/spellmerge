@@ -145,7 +145,7 @@ func _chest() -> bool:
 	var hud: Node = root.get_node("Hud")
 	var offer: Dictionary = {}
 	for room in 40:
-		events.room_rewards_due.emit(ROOM + 100 + room, &"boss", PackedStringArray(), PackedVector2Array())
+		events.room_rewards_due.emit(ROOM + 100 + room, &"boss", PackedVector2Array())
 		await settle(2)
 		var waiting: Array = rewards.call(&"waiting_of", 0)
 		if waiting.is_empty():

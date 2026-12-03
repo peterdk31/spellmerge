@@ -27,11 +27,8 @@ var registry: Node
 var projectiles: Node
 var rewards: Node
 var due: Array = []
-## Each `room_rewards_due`'s type and reward items' spots, by the same index.
-var due_types: Array[PackedStringArray] = []
+## Each `room_rewards_due`'s reward items' spots, by the same index.
 var due_spots: Array[PackedVector2Array] = []
-## The type the next `_start` gives its east room (any: none).
-var east_type: RewardType = RewardType.new()
 var keys: Array = []
 var key_doors: Array = []
 var rocks: Array = []
@@ -58,9 +55,7 @@ func before_each() -> void:
 	projectiles = root.get_node("Projectiles")
 	rewards = root.get_node("Rewards")
 	due.clear()
-	due_types.clear()
 	due_spots.clear()
-	east_type = RewardType.new()
 	keys.clear()
 	key_doors.clear()
 	rocks.clear()
@@ -93,9 +88,8 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_due(room: int, table: StringName, type: PackedStringArray, spots: PackedVector2Array) -> void:
+func _on_due(room: int, table: StringName, spots: PackedVector2Array) -> void:
 	due.append([room, table])
-	due_types.append(type)
 	due_spots.append(spots)
 
 
@@ -121,8 +115,6 @@ func _start(players: int, west_kind: StringName, east_kind: StringName, west: Ar
 	var map: BiomeMap = BiomeMaps.split(registry)
 	map.room_kinds[WEST] = west_kind
 	map.room_kinds[EAST] = east_kind
-	if not east_type.is_any():
-		map.type_room(EAST, east_type)
 	for seat in players:
 		input.add_virtual_device(seat)
 		var walk := Walk.new()
@@ -186,7 +178,6 @@ func test_a_chest_room_rewards_each_wizard_as_the_party_steps_in() -> void:
 	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
 	check(flow.life.has(EAST, RoomLife.CLEARED), "a treasure room is cleared as it is entered")
 	check_equal(due, [[EAST, &"treasure"]], "its chest is due")
-	check(RewardType.from_row(due_types[0]).is_any(), "a map not typed: of any type")
 	# Each seat's reward item lies at its own spot round the room's middle (the owner's ask of
 	# 2026-11-19), on clear ground, apart from the others.
 	var spots: PackedVector2Array = due_spots[0]
@@ -517,26 +508,6 @@ func test_a_challenge_rooms_elites_stand_with_more_health_a_card_more_and_an_out
 	_beat(EAST)
 	_ticks(2)
 	check_equal(due.back(), [EAST, &"challenge"], "the bigger reward of the challenge's own table")
-
-
-## A room's reward type (the owner's ask of 2026-11-19; a typed room, no crypt kind's since RL6b) comes
-## with its rewards due, from the map.
-func test_a_typed_rooms_type_comes_with_its_rewards() -> void:
-	east_type = RewardType.make(ItemKinds.CARD, &"modifier")
-	var map: BiomeMap = _start(1, &"fight", &"treasure")
-	# Its key door opened: these tests are about its chest, not its door.
-	flow.locks.open(EAST, _grid())
-	_ticks(1)
-	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
-	check_equal(due, [[EAST, &"treasure"]], "its chest is due")
-	check(RewardType.from_row(due_types[0]).same_as(east_type), "of the room's own type: %s" % [due_types[0]])
-	_ticks(1)
-	var waiting: Array = rewards.call(&"waiting_of", 0) as Array
-	check_equal(waiting.size(), 1, "the wizard's offer")
-	var choices: Array = waiting[0]["choices"]
-	check_equal(StringName(choices[0]["kind"]), ItemKinds.SIGIL, "its first chest's first choice the guaranteed sigil (RL3b)")
-	for choice: Dictionary in choices.slice(1):
-		check_equal((registry.call(&"get_resource", &"spells", choice["id"]) as SpellComponent).kind(), &"modifier", "a modifier room offers modifiers")
 
 
 ## The owner's answers on #888: a secret room's symbol shows once it is found (its rock broken). Flow

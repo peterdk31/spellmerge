@@ -20,6 +20,17 @@ extends ActorLook
 ## - **its cue,** played on the bus where the body stands as its state is entered (never for the
 ##   state it starts in, nor for one a snapshot gave it back: `sync`, after which it shows the state
 ##   with no cue). Entering a state of the same look plays the cue and keeps what is shown.
+## - **the way in** (hub awakening HA3): a look may name a passage from the state the body comes
+##   from (`PropStateLook.passages`): its frames play once, with its cue, and then the look shows as
+##   entered. A state entered while a passage plays waits for its end, then shows (no passage of
+##   its own: the passage under way already leads out of the look before).
+## - **its flare** (`PropStateLook.flare`): a strip played once over the look each time a hit lands
+##   on the body (`Actor.damaged`), again from its first frame on each hit, hidden on its last; the
+##   body sprite says so (`OWN_HIT`), so Feel's hit flash and squash leave it alone.
+## - **layers that run on:** a layer that the look before showed too, at the same place in its list
+##   with the same picture, runs on from the frame it was on (a turning ring keeps turning across a
+##   change of state; its speed may change), never back to its first (a whole frame carried: the
+##   picture shown; a strip with fewer frames holds its last).
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -28,6 +39,9 @@ extends ActorLook
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
 const BODY_SPRITE: StringName = &"Sprite"
+## The body sprite's metadata while the look shown answers hits with a flare of its own
+## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
+const OWN_HIT: StringName = &"prop_own_hit"
 
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
@@ -41,6 +55,16 @@ var _clock: float = 0.0
 var _rested: bool = false
 ## The look's light while it shines (null: not now).
 var _light: Marker2D = null
+## The state the body was last seen entering (or shown in), for the way in (`passages`); while a
+## passage plays, the state whose look follows it (empty: none).
+var _was: StringName = &""
+var _next: StringName = &""
+## How far each layer's clock is ahead of the look's (s): at rest when the look was only shown, on
+## from the frame it was on when the look before showed it too, else 0.
+var _ahead: PackedFloat32Array = PackedFloat32Array()
+## The flare playing over the look (null: none since the look was shown) and its clock (s).
+var _flare: Sprite2D = null
+var _flare_clock: float = 0.0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -48,21 +72,29 @@ func setup(owner_actor: Actor) -> void:
 	set_process(false)
 	if actor.state_triggers != null and not ViewLater.hears(actor.state_triggers.entered, _on_entered):
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
+	if not ViewLater.hears(actor.damaged, _on_damaged):
+		ViewLater.hear(actor.damaged, _on_damaged)
 	sync()
 
 
 ## Show the look of the state the body is in now, with no cue (set up, or a snapshot gave the body
 ## its state back).
 func sync() -> void:
-	show_state(seen.state_id() if actor != null else &"", false)
+	_was = seen.state_id() if actor != null else &""
+	show_state(_was, false)
 
 
-## Show the look of the state `state_id` (`entered`: it was just entered, so its cue plays).
+## Show the look of the state `state_id` (`entered`: it was just entered, so its cue plays); a
+## passage under way ends here.
 func show_state(state_id: StringName, entered: bool) -> void:
-	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
+	_next = &""
+	_show(actor.prop.look_of(state_id) if actor != null and actor.prop != null else null, entered)
+
+
+## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
+func _show(look: PropStateLook, entered: bool) -> void:
 	if look != shown or look == null:
-		_build(look)
-		_rested = not entered
+		_build(look, entered)
 		_show_frames()
 		set_process(_animated())
 	if entered and look != null and look.cue != &"" and actor.events != null:
@@ -71,21 +103,38 @@ func show_state(state_id: StringName, entered: bool) -> void:
 		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.body_offset, Vector2.UP, size, Color.WHITE, 0)
 
 
-## What is shown made anew for `look` (null: nothing).
-func _build(look: PropStateLook) -> void:
+## What is shown made anew for `look` (null: nothing); `entered`: just entered, so its layers play
+## from their first frame (or run on, those the look before showed too), else they rest.
+func _build(look: PropStateLook, entered: bool) -> void:
+	# What the look before showed, for the layers that run on.
+	var before: Array[PropLayer] = []
+	var frames_before: PackedInt32Array = PackedInt32Array()
+	if shown != null and entered:
+		for i in _sprites.size():
+			before.append(shown.layers[i] if i < shown.layers.size() else null)
+			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
 	_clear()
 	shown = look
+	_rested = not entered
 	if look == null:
 		return
+	_ahead.resize(look.layers.size())
 	for i in look.layers.size():
 		var layer: PropLayer = look.layers[i]
+		_ahead[i] = 0.0
 		if layer == null:
 			# Kept in line with the layers (`PropStateLook.problems` names it).
 			_sprites.append(null)
 			continue
+		if _rested:
+			_ahead[i] = layer.settle_seconds()
+		elif i < before.size() and before[i] != null and before[i].texture == layer.texture and layer.is_animated():
+			_ahead[i] = float(mini(frames_before[i], layer.frames - 1)) / layer.fps
 		var sprite: Sprite2D = _sprite_for(i)
 		_draw_layer(sprite, layer)
 		_sprites.append(sprite)
+		if i == 0:
+			sprite.set_meta(OWN_HIT, look.flare != null)
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
@@ -148,12 +197,16 @@ func _clear() -> void:
 			node.queue_free()
 	_parts.clear()
 	_sprites.clear()
+	_ahead.clear()
+	_flare = null
+	_flare_clock = 0.0
 	shown = null
 	_clock = 0.0
 	_rested = false
 	_light = null
 	var body: Sprite2D = actor.get_node_or_null(NodePath(BODY_SPRITE)) as Sprite2D if actor != null else null
 	if body != null:
+		body.set_meta(OWN_HIT, false)
 		body.texture = null
 		body.hframes = 1
 		body.frame = 0
@@ -164,24 +217,33 @@ func _clear() -> void:
 func _animated() -> bool:
 	if shown == null:
 		return false
-	for layer in shown.layers:
-		if layer != null and layer.is_animated() and not (layer.rest_frame() == layer.frames - 1 and _layer_clock(layer) >= layer.settle_seconds()):
+	if _next != &"" or _flaring():
+		return true
+	for i in shown.layers.size():
+		var layer: PropLayer = shown.layers[i]
+		if layer != null and layer.is_animated() and not (layer.rest_frame() == layer.frames - 1 and _layer_clock(i) >= layer.settle_seconds()):
 			return true
 	if shown.light_reach > 0.0 and not _rested:
 		return _clock < shown.light_after or (shown.light_until > 0.0 and _clock < shown.light_until)
 	return false
 
 
-## `layer`'s own clock: the look's, from its rest when the look was only shown.
-func _layer_clock(layer: PropLayer) -> float:
-	return _clock + (layer.settle_seconds() if _rested else 0.0)
+## Layer `i`'s own clock: the look's, ahead by where it starts (`_ahead`).
+func _layer_clock(i: int) -> float:
+	return _clock + (_ahead[i] if i < _ahead.size() else 0.0)
 
 
 ## The animated layers' frames, on this look's own clock.
 func _process(delta: float) -> void:
 	if shown == null:
+		set_process(false)
 		return
 	_clock += delta
+	_step_flare(delta)
+	# A passage played to its rest: the look of the state it led into shows, as entered.
+	if _next != &"" and _clock + PropLayer.FRAME_SLACK >= shown.settle_seconds():
+		show_state(_next, true)
+		return
 	_show_frames()
 	# Every strip held on its last frame and the light settled: nothing moves any more.
 	set_process(_animated())
@@ -194,7 +256,7 @@ func _show_frames() -> void:
 	for i in _sprites.size():
 		var layer: PropLayer = shown.layers[i] if i < shown.layers.size() else null
 		if layer != null and _sprites[i] != null and layer.is_animated():
-			_sprites[i].frame = layer.frame_at(_layer_clock(layer))
+			_sprites[i].frame = layer.frame_at(_layer_clock(i))
 	var shine: bool = shown.light_reach > 0.0
 	if shine and not _rested:
 		shine = _clock + PropLayer.FRAME_SLACK >= shown.light_after and (shown.light_until <= 0.0 or _clock < shown.light_until)
@@ -209,6 +271,50 @@ func _show_frames() -> void:
 		_light = null
 
 
+## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).
+func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
+	if shown == null or shown.flare == null or actor == null:
+		return
+	if _flare == null:
+		_flare = Sprite2D.new()
+		_flare.name = "Flare"
+		add_child(_flare)
+		_parts.append(_flare)
+		shown.flare.dress(_flare)
+	_flare_clock = 0.0
+	_flare.frame = 0
+	_flare.visible = true
+	set_process(true)
+
+
+## True while a flare plays (not yet on its last, clear frame).
+func _flaring() -> bool:
+	return _flare != null and _flare.visible
+
+
+## The flare on by `delta`: its frame at its clock, hidden once it rests on its last (clear) frame.
+func _step_flare(delta: float) -> void:
+	if not _flaring() or shown == null or shown.flare == null:
+		return
+	_flare_clock += delta
+	var layer: PropLayer = shown.flare
+	_flare.frame = layer.frame_at(_flare_clock)
+	if _flare_clock + PropLayer.FRAME_SLACK >= float(layer.frames) / layer.fps:
+		_flare.visible = false
+
+
 func _on_entered(state_id: StringName) -> void:
-	show_state(state_id, true)
+	var was: StringName = _was
+	_was = state_id
+	if _next != &"":
+		_next = state_id
+		return
+	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
+	var passage: PropStateLook = look.passage_from(was) if look != null else null
+	if passage == null:
+		show_state(state_id, true)
+		return
+	_show(passage, true)
+	_next = state_id
+	set_process(true)
 

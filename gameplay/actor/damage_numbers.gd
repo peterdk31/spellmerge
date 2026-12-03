@@ -12,6 +12,9 @@ extends ActorLook
 ## view (`ViewLater.hear_at`, perf plan T4-9b): a hit in a tick is told after the tick's steps, from
 ## where the actor stood and as it was (its id, spared or not) as the hit landed.
 ##
+## A hit a ward took whole (run loop RL7b: Combat tells a hit of 0 in the ward's element) is told as
+## warded, its sign in place of a number.
+##
 ## A hit that took nothing (the actor is invincible: one of the hub's props) is told as spared, so
 ## a test there still reads what it would have done. View only, as every look.
 
@@ -50,7 +53,12 @@ func start_position() -> Vector2:
 ## moves on, and may leave play, before a kept call is made): its id, where its number starts, and
 ## whether the hit was spared. Null (no number) for a hit of nothing.
 func _damaged_moment(args: Array) -> Variant:
-	if (args[1] as float) <= 0.0 or actor.events == null:
+	if actor.events == null:
+		return null
+	if (args[1] as float) <= 0.0:
+		# A hit of 0 in an element is one its ward took whole (run loop RL7b, Combat): the ward's sign.
+		if (args[2] as StringName) != &"":
+			return [actor.id, start_position(), EventsScript.NUMBER_WARDED]
 		return null
 	var spared: bool = actor.health != null and actor.health.invincible
 	return [actor.id, start_position(), EventsScript.NUMBER_SPARED if spared else EventsScript.NUMBER_HIT]

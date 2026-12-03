@@ -314,10 +314,12 @@ func _drop_zaps(at: int) -> void:
 ## beam `at`'s caster within `reach` of its line, as far as it got; returns how many.
 func _zap_reach_of(at: int, reach: float) -> int:
 	var team: int = kit.team(SpellTag.caster_of(_bm_tag[at]))
+	# Never a body its caster's spells pass through (run loop RL7c).
+	var layers: int = kit.projectiles.hits_of(SpellTag.caster_of(_bm_tag[at]))
 	var base: int = at * _bm_stride
 	_zap_near.clear()
 	if _bm_count[at] == 1:
-		return kit.projectiles.targets_near(_bm_points[base], reach, SpellRuntime.HITS, team, _zap_near, _zap_centres, _zap_radii)
+		return kit.projectiles.targets_near(_bm_points[base], reach, layers, team, _zap_near, _zap_centres, _zap_radii)
 	var walked: float = 0.0
 	for n in _bm_count[at] - 1:
 		if walked >= _bm_reach[at]:
@@ -327,7 +329,7 @@ func _zap_reach_of(at: int, reach: float) -> int:
 		var piece: float = a.distance_to(b)
 		if walked + piece > _bm_reach[at]:
 			b = a.move_toward(b, _bm_reach[at] - walked)
-		kit.projectiles.targets_near(a, reach, SpellRuntime.HITS, team, _zap_near, _zap_centres, _zap_radii, b, true)
+		kit.projectiles.targets_near(a, reach, layers, team, _zap_near, _zap_centres, _zap_radii, b, true)
 		walked += piece
 	return _zap_near.size()
 

@@ -92,7 +92,8 @@ static func ward_lean(relics: Array[RelicBase], caster_wards: int) -> Dictionary
 	if caster_wards == 0:
 		return out
 	for relic: RelicBase in relics:
-		if relic != null and ((RelicBase.bit_of(relic.ward) & caster_wards) != 0 or relic.passes == &"self"):
+		# What the relic does, read from its summary (`RelicEffects.covers_self_hits`, RL7c).
+		if relic != null and RelicEffects.of([relic] as Array[RelicBase]).covers_self_hits(caster_wards):
 			out[relic.id] = WARD_LEAN
 	return out
 

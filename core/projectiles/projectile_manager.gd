@@ -1112,8 +1112,8 @@ var _target_next: PackedInt32Array = PackedInt32Array()
 ## sets how far hits are searched.
 var _max_target_reach: float = 0.0
 ## Not state (DERIVED, run loop RL7c): by actor id, what its spells pass through (PASS_SELF, PASS_TEAM),
-## worked out from its relics bag (the state) and told by Spells (`Spells.sense_relics`) on every change
-## of it and after a snapshot (the Caster's `rebuild_derived`).
+## worked out from its relics bag (the state) and told by Combat from the relics' summary
+## (`RelicEffects.passes`, `relics_changed`) on every change of it and after a snapshot.
 var _pass_through: PackedByteArray = PackedByteArray()
 ## True when targets were added since the grid was filled (a query refreshes it).
 var _grid_stale: bool = false
@@ -2329,7 +2329,7 @@ static func seat_layer(seat: int) -> int:
 
 
 ## Caster `actor`'s spells pass through its own seat's wizard (`self_too`) and every other seat's
-## (`team_too`), from now (run loop RL7c: the self and team wards, told by Spells from its relics). Its
+## (`team_too`), from now (run loop RL7c: the self and team wards, told by Combat from its relics' summary). Its
 ## shots in the air keep what they hit as they were cast; what it casts from now hits as said here.
 func set_pass_through(actor: int, self_too: bool, team_too: bool) -> void:
 	if actor < 0 or actor >= ActorsScript.ACTORS:

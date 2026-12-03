@@ -249,9 +249,11 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 			# The ward elements of its hits that can strike its caster (run loop RL7b, the builder's signs).
 			"caster_wards": cast.sense.caster_wards if cast.sense != null else 0,
 		})
+	# Its wards and passes, read from the relics' summary (RL7c, `RelicEffects`).
+	var effects: RelicEffects = RelicEffects.of(held)
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": RelicBase.ward_bits(held), "passes": RelicBase.pass_bits(held)}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": effects.wards, "passes": effects.passes}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,

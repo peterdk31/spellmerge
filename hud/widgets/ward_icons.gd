@@ -4,8 +4,8 @@ extends Control
 ## purse row after the rerolls (`player_panel.gd`, `set_wards`): a small shield an element
 ## (`WardMarks.SHIELDS`: a flame, a crystal, a bolt on it, so never told by colour alone), then the
 ## self and team wards' (RL7c: a hole through it, two figures), in `RelicBase.SIGNS`' order, a bit each
-## (`RelicBase.sign_bits_of`). `panels.gd` tells it from the relics bag (`bag_changed`: each relic's
-## `ward` and `passes`), a possessed foe's while possessing.
+## (`RelicEffects.sign_bits`). `panels.gd` tells it from the shown body's relics' summary
+## (`relics_changed`), a possessed foe's while possessing.
 ##
 ## Smooth (docs/STYLE.md): a ward taken slides its shield up into view from under the row's edge, and
 ## one let go sinks out; each a play of POSE_COUNT poses held POSE_TIME each, by whole pixels, cut by
@@ -50,7 +50,7 @@ func _init() -> void:
 	_time.resize(RelicBase.SIGNS.size())
 
 
-## The shown body holds the wards `bits` (`RelicBase.sign_bits_of`, a bit a slot of `RelicBase.SIGNS`).
+## The shown body holds the wards `bits` (`RelicEffects.sign_bits`, a bit a slot of `RelicBase.SIGNS`).
 ## `at_once`: drawn as they stand.
 func set_wards(bits: int, at_once: bool) -> void:
 	_target = bits

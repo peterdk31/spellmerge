@@ -1181,10 +1181,15 @@ static func _reaction_wards(reaction: ReactionRow) -> int:
 	return RelicBase.bit_of(reaction.element_id) | RelicBase.bit_of(StringName(STATUS_ELEMENTS.get(reaction.status_id, &"")))
 
 
-## The actor `actor`'s wards are `wards` (its Inventory's `relics_changed`).
-func _on_relics_changed(actor: int, wards: int) -> void:
-	if actor >= 0 and actor < _wards.size():
-		_wards[actor] = wards
+## What the actor `actor`'s relics do now (its Inventory's `relics_changed`, `RelicEffects`): Combat's
+## parts, its wards (RL7b) and what its spells pass through (RL7c), which it hands the projectile
+## manager's mask (`set_pass_through`). Both DERIVED, told again after a snapshot (`relics_asked`).
+func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
+	if actor < 0 or actor >= _wards.size() or effects == null:
+		return
+	_wards[actor] = effects.wards
+	if projectiles != null:
+		projectiles.set_pass_through(actor, effects.passes_self(), effects.passes_team())
 
 
 ## The wards of the body `actor` (its relics' elements, as bits), 0 for none.
@@ -2452,6 +2457,8 @@ func _free_row(row: int) -> void:
 	_owned[row] = 0
 	_air[row] = 0
 	_wards[row] = 0
+	if projectiles != null:
+		projectiles.set_pass_through(row, false, false)
 	_nodes[row] = null
 	_node_id[row] = 0
 	_clear_state(row)

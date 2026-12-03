@@ -103,7 +103,7 @@ func test_the_self_and_team_wards_have_shields_of_their_own() -> void:
 	_world = WizardFixture.new(root)
 	var mantle := ItemKinds.content(ItemKinds.RELIC, &"hollow_mantle", _world.registry) as RelicBase
 	var braid := ItemKinds.content(ItemKinds.RELIC, &"kindred_braid", _world.registry) as RelicBase
-	var both: int = RelicBase.sign_bits_of(mantle) | RelicBase.sign_bits_of(braid)
+	var both: int = RelicEffects.of([mantle, braid] as Array[RelicBase]).sign_bits()
 	check_equal(both, 8 | 16, "their slots follow the elements'")
 	var icons := own(WardIconsScript.new()) as WardIconsScript
 	root.add_child(icons)

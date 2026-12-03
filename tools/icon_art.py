@@ -476,7 +476,7 @@ def kindred_braid() -> list[Part]:
         rod((5.4, 13.8), (10.6, 13.8), 0.5, material="Bone", seam=False),
         ball((2.6, 9.8), 1.6, 1.6, material="Mana", glint=True),
         ball((13.4, 9.8), 1.6, 1.6, material="Mana", glint=True),
-        ball((8.0, 2.0), 1.6, 1.6, material="Mana", glint=True),
+        ball((8.0, 2.8), 1.6, 1.6, material="Mana", glint=True),
     ]
 
 

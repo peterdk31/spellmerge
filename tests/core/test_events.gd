@@ -245,7 +245,7 @@ const EVENTS: Dictionary = {
 	&"merger_shown": [["room", TYPE_INT], ["at", TYPE_VECTOR2], ["shown", TYPE_BOOL]],
 	&"merger_near_changed": [["player", TYPE_INT], ["near", TYPE_BOOL], ["at", TYPE_VECTOR2], ["pairs", TYPE_ARRAY]],
 	&"card_sell_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
-	&"relics_changed": [["actor", TYPE_INT], ["wards", TYPE_INT]],
+	&"relics_changed": [["actor", TYPE_INT], ["effects", TYPE_OBJECT]],
 	&"relics_asked": [["actor", TYPE_INT]],
 }
 

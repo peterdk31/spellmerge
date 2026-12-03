@@ -238,3 +238,19 @@ func test_a_beam_passes_through_an_ally_to_the_foe_behind() -> void:
 			check_equal(_landed_on(theirs), [0, 0, 0.0], "with it the beam passes through the ally")
 			check(not _untouched(struck), "and strikes the foe behind: %s" % [_landed_on(struck)])
 		_fresh()
+
+
+func test_a_heal_passes_through_an_ally_too() -> void:
+	# The full sense (the owner's design: "no damage, status, knockback or hit"): a mend bolt is a hit,
+	# so a team ward's holder cannot mend its allies with it. Pinned here; an open question for the owner.
+	for relic: StringName in [&"", TEAM]:
+		var body: Actor = _wizard([&"mend", &"bolt"], relic)
+		var ally: Actor = _wizard([&"bolt"], &"", 1, Vector2(0.0, 60.0))
+		_world.hurt(ally, 20)
+		var low: float = ally.health.health
+		_cast_out(body, 1.0)
+		if relic == &"":
+			check(ally.health.health > low, "without the braid the mend bolt heals the ally")
+		else:
+			check_equal(ally.health.health, low, "with it the mend bolt passes through the ally")
+		_fresh()

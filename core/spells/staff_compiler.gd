@@ -12,6 +12,15 @@ extends RefCounted
 ## after them are wasted: the Pulse card is a ring out from where it is cast (props W9a; it
 ## replaced the fallback carriers this compiler once picked for them). Nothing is refused: a card that
 ## does nothing is listed as wasted (`wasted`); the builder shows it.
+##
+## **A relic's cards** (run loop RL7a, `RelicBase`): the holder's relics are handed in with the cards.
+## Each `CardChange` changes the numbers of the cards it names, after a card's own and its level
+## (`_card_at`). Each `CardGraft` adds its card to every carrier it fits, as if it stood in the staff,
+## free of mana: a modifier joins the carrier's own and is kept or wasted by the same rules
+## (`_modifiers_on`), a trigger rides on it when it would fire there (`_trigger_fires`) with its payload
+## read as a staff's cards are (`_read_graft`). A grafted card has no slot: what it did is on its spell
+## (`CompiledSpell.grafts`), and a card it wastes is simply not there. Nothing grafts onto what a graft
+## added (`_grafting`).
 
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -30,6 +39,13 @@ static var test_level: int = 0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_lookup", &"keep_wasted", &"test_level"]
+
+## A graft's card, its relic and what it grafts (`_grafts`).
+class Graft:
+	extends RefCounted
+	var how: CardGraft = null
+	var relic: StringName = &""
+	var card: SpellComponent = null
 
 ## id -> SpellComponent (or null for an unknown id).
 var _lookup: Callable
@@ -52,6 +68,11 @@ var _in_payload: bool = false
 var _useful: Dictionary = {}
 ## The casting body's spell scale (boss plan OB7: `Stats.spell_scale`), × every spell's size.
 var _spell_scale: float = 1.0
+## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
+var _grafts: Array[Graft] = []
+var _changes: Array[CardChange] = []
+## True while a graft's payload is read: its cards have no slots, and nothing grafts onto them.
+var _grafting: bool = false
 
 
 func _init(lookup: Callable) -> void:
@@ -62,12 +83,14 @@ func _init(lookup: Callable) -> void:
 ## (its stats': every spell's size times it, `Carrier.scale_size`; 1 as the cards say). Cards past
 ## `staff.slots` (or `slots`, when 0 or more: an elite's staff has one more) are ignored; an unknown id
 ## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
-## level, its numbers scaled; empty, or a slot past it, the first level).
-func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+## level, its numbers scaled; empty, or a slot past it, the first level). `relics`: its holder's relics
+## (run loop RL7a: their grafts and card changes; see the class doc).
+func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
+	_take_relics(relics)
 	_levels = levels
 	_out.levels = PackedInt32Array()
 	for slot in cards.size():
@@ -83,8 +106,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			if card == null:
 				unknown[slot] = true
 			else:
-				# Its numbers at its level (run loop RL6a): the card itself at the first.
-				card = CardLevels.leveled(card, _level_of(slot))
+				# Its numbers at its level (run loop RL6a), then as its holder's relics change them (RL7a):
+				# the card itself when neither does.
+				card = _changed(CardLevels.leveled(card, _level_of(slot)))
 		_cards.append(card)
 	var cursor: int = 0
 	while _has_card_from(cursor) and _out.casts.size() < _count + 1:
@@ -99,6 +123,44 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 				_out.wasted[slot] = true
 	_out.wasted.merge(unknown)
 	return _out
+
+
+## The grafts and card changes of `relics` (in their order), each graft's card looked up (an unknown one
+## is left out) and changed as a staff's card is; the relic ids into the compiled staff.
+func _take_relics(relics: Array[RelicBase]) -> void:
+	_grafts.clear()
+	_changes.clear()
+	_grafting = false
+	for relic: RelicBase in relics:
+		if relic == null:
+			continue
+		_out.relics.append(relic.id)
+		for change: CardChange in relic.card_changes:
+			if change != null:
+				_changes.append(change)
+	for relic: RelicBase in relics:
+		if relic == null:
+			continue
+		for how: CardGraft in relic.grafts:
+			var card: SpellComponent = _changed(_lookup.call(how.card) as SpellComponent) if how != null else null
+			if card is ModifierBase or (card is TriggerBase and how.has_payload()):
+				var graft := Graft.new()
+				graft.how = how
+				graft.relic = relic.id
+				graft.card = card
+				_grafts.append(graft)
+
+
+## `card` as the holder's relics change it (`CardChange`, in order): itself when none names it, else a
+## copy with the numbers changed.
+func _changed(card: SpellComponent) -> SpellComponent:
+	var made: SpellComponent = card
+	for change: CardChange in _changes:
+		if change.applies_to(made):
+			if made == card:
+				made = card.duplicate() as SpellComponent
+			change.apply(made)
+	return made
 
 
 ## The level the card in slot `slot` is read at: its slot's (`_levels`), or `test_level` when set.
@@ -168,17 +230,32 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 		elif card is CarrierCard:
 			var carrier_card := card as CarrierCard
 			var on: Carrier = Carriers.of(carrier_card.carrier)
+			# The holder's relics' modifiers on it (run loop RL7a), after the staff's own, kept or wasted
+			# by the same rules.
+			var grafts: Array[Graft] = _grafts_on(on, payload, false)
+			var with_grafts: Array[ModifierBase] = modifiers
+			if not grafts.is_empty():
+				with_grafts = modifiers.duplicate()
+				for graft: Graft in grafts:
+					with_grafts.append(graft.card as ModifierBase)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
-			var infused: bool = not _elements_on(on, elements, modifiers).is_empty()
-			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, modifiers, payload, carrier_card.wind_up, infused)
+			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
+			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused)
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
-			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers)
-			spell.slot = slot
-			_useful[slot] = true
+			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
+			spell.slot = slot if not _grafting else -1
+			_use(slot)
 			_land(spell, kept, kept_modifiers, kept_elements, slot)
-			spell.card_slots.append(slot)
+			if not _grafting:
+				spell.card_slots.append(slot)
+			for graft: Graft in grafts:
+				if kept_modifiers.has(graft.card):
+					spell.grafts.append(graft.card.id)
+					spell.graft_relics.append(graft.relic)
 			for t in triggers.size():
 				_read_trigger(spell, triggers[t], trigger_slots[t], carrier_card, kept_elements, kept_modifiers)
+			for graft: Graft in _grafts_on(on, payload, true):
+				_read_graft(spell, graft, carrier_card, kept_elements, kept_modifiers)
 			group.spells.append(spell)
 			group.wind_up += spell.wind_up
 			elements = []
@@ -228,8 +305,9 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int)
 			_waste(slot)
 			continue
 		group.multicast_ids.append(multicast.id)
-		group.multicast_slots.append(slot)
-		_useful[slot] = true
+		if not _grafting:
+			group.multicast_slots.append(slot)
+		_use(slot)
 		_cast.mana += multicast.mana_cost
 		if not _in_payload:
 			_cast.wind_down += multicast.wind_down
@@ -286,6 +364,87 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 		spell.triggers.append(fires)
 
 
+## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
+## `triggers`, else its modifiers'. None while a graft's payload is read (nothing grafts onto a graft).
+func _grafts_on(on: Carrier, payload: bool, triggers: bool) -> Array[Graft]:
+	var out: Array[Graft] = []
+	if _grafting:
+		return out
+	for graft: Graft in _grafts:
+		if (graft.card is TriggerBase) == triggers and graft.how.fits(on.traits(), on.id(), payload):
+			out.append(graft)
+	return out
+
+
+## Reads the trigger of `graft` on the carrier `spell` (from `carrier_card`, with these kept infusions
+## and modifiers), as `_read_trigger` reads a staff's: nothing when it would never fire there (wasted, as
+## its card is: `_trigger_fires`), else its payload, the graft's cards then the copy of the carrier
+## (`CardGraft.copy_shots`, `copy_size`), read as a staff's cards are and free of mana.
+func _read_graft(spell: CompiledSpell, graft: Graft, carrier_card: CarrierCard, elements: Array[ElementBase], modifiers: Array[ModifierBase]) -> void:
+	var trigger := graft.card as TriggerBase
+	if not keep_wasted and not _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers):
+		return
+	var cards: Array[SpellComponent] = []
+	for id: StringName in graft.how.payload:
+		var card: SpellComponent = _changed(_lookup.call(id) as SpellComponent)
+		if card != null:
+			cards.append(card)
+	if graft.how.copy_shots > 0:
+		var copy := carrier_card.duplicate() as CarrierCard
+		copy.base_damage *= graft.how.copy_size
+		copy.radius *= graft.how.copy_size
+		copy.shots = graft.how.copy_shots
+		cards.append(copy)
+	var held: CompiledGroup = _read_cards(cards, trigger.wind_up)
+	if held.is_empty():
+		return
+	var fires := CompiledSpell.Trigger.new()
+	fires.id = trigger.id
+	fires.event = trigger.event
+	var paced: bool = trigger.event == TriggerBase.Event.TIMER or trigger.event == TriggerBase.Event.NEAR
+	fires.interval = held.wind_up if paced else 0.0
+	if trigger.event == TriggerBase.Event.NEAR:
+		fires.reach = CastSense.reach_of(held)
+	fires.payload = held
+	fires.relic = graft.relic
+	spell.triggers.append(fires)
+	spell.grafts.append(trigger.id)
+	spell.graft_relics.append(graft.relic)
+
+
+## One payload group read from `cards` (a graft's, no slots) as a staff's cards are read, wanting one
+## carrier and starting its wind-up at `wind_up`, free of mana: the cast's reading (its slots, its place,
+## its wrap, its mana and wind-down) is as it was after.
+func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
+	var saved_cards: Array[SpellComponent] = _cards
+	var saved_count: int = _count
+	var saved_used: PackedByteArray = _used
+	var saved_pos: int = _pos
+	var saved_end: bool = _reached_end
+	var saved_wrapped: bool = _cast.wrapped
+	var saved_slots: int = _cast.slots.size()
+	var mana: float = _cast.mana
+	var wind_down: float = _cast.wind_down
+	_cards = cards
+	_count = cards.size()
+	_used = PackedByteArray()
+	_used.resize(_count)
+	_pos = 0
+	_grafting = true
+	var group: CompiledGroup = _read_group(1, true, wind_up)
+	_grafting = false
+	_cards = saved_cards
+	_count = saved_count
+	_used = saved_used
+	_pos = saved_pos
+	_reached_end = saved_end
+	_cast.wrapped = saved_wrapped
+	_cast.slots.resize(saved_slots)
+	_cast.mana = mana
+	_cast.wind_down = wind_down
+	return group
+
+
 ## The modifiers of `modifiers` that do something on the carrier `on`, in order (every one with
 ## `keep_wasted`): a behaviour it runs (`Carrier.works`; homing on a rune, return on a beam do
 ## nothing, and change nothing else either) and numbers it uses (`_numbers_count`). The one rule for
@@ -340,7 +499,8 @@ func _land(spell: CompiledSpell, kept: PackedInt32Array, modifiers: Array[Modifi
 			_waste(at)
 		else:
 			_attach(at, target)
-			spell.card_slots.append(at)
+			if not _grafting:
+				spell.card_slots.append(at)
 
 
 ## True when `trigger` can fire on the carrier `on` with these infusions and kept modifiers: all the
@@ -444,8 +604,9 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 	return not any
 
 
-## A compiled spell of the carrier `on` from its carrier card and the cards that attach to it.
-func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase], modifiers: Array[ModifierBase]) -> CompiledSpell:
+## A compiled spell of the carrier `on` from its carrier card and the cards that attach to it; those of
+## `grafts` (a relic's, run loop RL7a) cost no mana.
+func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase], modifiers: Array[ModifierBase], grafts: Array[Graft] = []) -> CompiledSpell:
 	var spell := CompiledSpell.new()
 	spell.node = _out.nodes.size()
 	_out.nodes.append(spell)
@@ -514,7 +675,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	for modifier in modifiers:
 		spell.modifier_ids.append(modifier.id)
 		damage *= modifier.damage_mult
-		mana *= modifier.mana_mult
+		if not _is_graft(modifier, grafts):
+			mana *= modifier.mana_mult
 		wind_down *= modifier.wind_down_mult
 		spell.wind_up += maxf(modifier.wind_up_add, 0.0)
 		wind_up_mult *= maxf(modifier.wind_up_mult, 0.0)
@@ -649,6 +811,14 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	return spell
 
 
+## True when `card` is one of `grafts`' (a relic's, free of mana).
+static func _is_graft(card: SpellComponent, grafts: Array[Graft]) -> bool:
+	for graft: Graft in grafts:
+		if graft.card == card:
+			return true
+	return false
+
+
 ## What a zap (`arc`) of a shot that hits with `hit` does: the same hit, ray kind, at ZAP_DAMAGE of
 ## its strength and knockback. Spells asks it again for a shot whose hit changed (`relay`).
 static func zap_hit(hit: HitProfile) -> HitProfile:
@@ -720,7 +890,8 @@ func _next_slot() -> int:
 			return -1
 		_used[slot] = 1
 		_pos += 1
-		_cast.slots.append(slot)
+		if not _grafting:
+			_cast.slots.append(slot)
 		if crossed:
 			_cast.wrapped = true
 		return slot
@@ -735,13 +906,22 @@ func _has_card_from(from: int) -> bool:
 	return false
 
 
+## A graft's payload's cards have no slots: nothing of them is told by slot (`_grafting`).
 func _attach(slot: int, target: int) -> void:
+	if _grafting:
+		return
 	_cast.targets[slot] = target
 	_useful[slot] = true
 
 
+func _use(slot: int) -> void:
+	if not _grafting:
+		_useful[slot] = true
+
+
 func _waste(slot: int) -> void:
-	_cast.wasted[slot] = true
+	if not _grafting:
+		_cast.wasted[slot] = true
 
 
 func _group_text(group: CompiledGroup) -> String:

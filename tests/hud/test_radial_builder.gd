@@ -772,6 +772,45 @@ func test_a_tall_tree_scrolls_and_follows_the_marker() -> void:
 	check(is_equal_approx(view.scroll(), view.max_scroll()), "the marker on the last bolt scrolls its row into view")
 
 
+## A relic's grafted card (run loop RL7a) shows on its carrier's row, after the row's own tiles, with the
+## relic's small icon; it is no slot, and a new one opens in stepped frames (the smooth rule).
+func test_the_tree_shows_a_relic_s_grafted_card_on_its_carrier_s_row() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	_bus.staff_cards_requested.emit(0, 1, _ids("on_hit bolt atom"), _world.body_key(0), PackedInt32Array())
+	_tap(0, &"extra")
+	_frame()
+	var view: TreeViewScript = radial.tree_view()
+	check((view.rows()[0]["grafts"] as Array).is_empty(), "no relic: no graft")
+	_players[0].inventory.add(ItemStack.of(ItemKinds.RELIC, &"splitting_seed", 1))
+	_frame()
+	var rows: Array[Dictionary] = view.rows()
+	check_equal(rows.size(), 2, "the bolt and its on hit, as before")
+	if rows.size() != 2:
+		return
+	var grafts: Array = rows[0]["grafts"]
+	check_equal(grafts.size(), 1, "the bolt's row shows Splitting Seed's graft")
+	if grafts.size() == 1:
+		check_equal([(grafts[0] as Dictionary)["card"], (grafts[0] as Dictionary)["relic"]], [&"on_expire", &"splitting_seed"], "on expire, the seed's")
+	var atom_grafts: Array = rows[1]["grafts"]
+	check_equal(atom_grafts.size(), 1, "the payload's atom is a projectile too: it splits")
+	var at: Vector2 = view.graft_center(0, 0)
+	check(at.x > view.tile_center(1).x, "after the bolt's own tile")
+	check_equal(view.slot_at(at), -1, "a graft is no slot")
+	check(view.graft_stage() < TreeViewScript.GRAFT_STAGES, "new: it opens (stage %d)" % view.graft_stage())
+	var stages: Array[int] = [view.graft_stage()]
+	for _beat in TreeViewScript.GRAFT_STAGES:
+		view.step(TreeViewScript.GRAFT_BEAT, 0.0)
+		stages.append(view.graft_stage())
+	check(stages.size() >= 3 and stages[stages.size() - 1] == TreeViewScript.GRAFT_STAGES, "it opens a stage at a time to whole (%s)" % [stages])
+	for i in range(1, stages.size()):
+		check(stages[i] - stages[i - 1] <= 1, "never two stages in one beat (%s)" % [stages])
+	# The same plan again (an edit elsewhere): the graft is no longer new.
+	_bus.staff_cards_requested.emit(0, 1, _ids("on_hit bolt atom"), _world.body_key(0), PackedInt32Array())
+	_frame()
+	check_equal(view.graft_stage(), TreeViewScript.GRAFT_STAGES, "known: shown whole at once")
+
+
 func test_the_replay_steps_through_the_rows_and_loops() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)

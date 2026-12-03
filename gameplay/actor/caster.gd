@@ -114,7 +114,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_relics"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -123,6 +123,11 @@ static var _cache: Dictionary = {}
 static var _trials: Dictionary = {}
 ## One float32, to round a value as a pool holds it (`_as_held`).
 static var _held_scratch: PackedFloat32Array = PackedFloat32Array([0.0])
+
+## Not state: the relics its holder holds that its staffs are compiled with (run loop RL7a), worked out
+## from the relics bag (`set_relics`, its Inventory's; `rebuild_derived` reads the bag again). Spells is
+## told them (`Spells.sense_relics`) and compiles with what it was told (`Spells.relics_of`).
+var _relics: Array[RelicBase] = []
 
 ## The card ids of each staff, `slots` long (`&""` is an empty slot), and whether it can cast.
 var _cards: Array = []
@@ -211,6 +216,8 @@ func setup(owner_actor: Actor) -> void:
 
 func attach() -> void:
 	_open_number()
+	# Its relics shape what it builds below (run loop RL7a).
+	_sense_relics(true)
 	if actor.events != null and not actor.events.mana_refund_requested.is_connected(_on_mana_refund):
 		actor.events.mana_refund_requested.connect(_on_mana_refund)
 	if actor.events != null and not actor.events.mana_spend_requested.is_connected(_on_mana_spend):
@@ -772,7 +779,7 @@ func _show(at: int) -> void:
 func plan_of(at: int) -> Dictionary:
 	if actor.spells == null or not holds(at):
 		return {}
-	var view: Dictionary = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at))
+	var view: Dictionary = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at), actor.spells.relics_of(number))
 	# Its sigils (staff-language L4), for the corner panel: ids in the order put on.
 	view["sigils"] = sigils_of(at)
 	return view
@@ -977,6 +984,32 @@ func own_hurtbox() -> void:
 		actor.projectiles.set_target_owner(actor, actor.belongs_to if actor.belongs_to >= 0 else number)
 
 
+## Its holder holds `relics` now (its Inventory, on every change of its relics bag; run loop RL7a): Spells
+## is told, and when what shapes its spells changed every staff it holds is built again with them
+## (`rebuild`: `staff_built` for each), so a relic taken changes its spells at once.
+func set_relics(relics: Array[RelicBase]) -> void:
+	_relics = relics.duplicate()
+	if _sense_relics(false):
+		rebuild()
+
+
+## After a snapshot (core/sim/README.md, "Snapshots"): Spells is told its relics again, from its
+## Inventory's bag (the state), as it was before; its compiled staffs are Spells' own state.
+func rebuild_derived() -> void:
+	_sense_relics(true)
+
+
+## Tells Spells its relics (`Spells.sense_relics`): read from its Inventory's bag first (`from_bag`, when
+## it has one), else what it was handed last (`set_relics`). True when that changed what its staffs
+## compile with.
+func _sense_relics(from_bag: bool) -> bool:
+	if from_bag and actor.inventory != null:
+		_relics = actor.inventory.relics()
+	if actor.spells == null or number < 0:
+		return false
+	return actor.spells.sense_relics(number, _relics)
+
+
 ## Compile (or find) and install staff `at`.
 func _install(at: int) -> void:
 	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
@@ -989,13 +1022,14 @@ func _install(at: int) -> void:
 
 
 func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
-	var key: String = _key(cards, base, slots, levels)
+	var relics: Array[RelicBase] = actor.spells.relics_of(number)
+	var key: String = _key(cards, base, slots, levels, relics)
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found != null:
 		return found
 	if _cache.size() >= CACHE_SIZE:
 		_cache.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels)
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics)
 	_cache[key] = found
 	return found
 
@@ -1005,7 +1039,8 @@ func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: Pa
 func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 	# The first staff of an elite reads its slot more (connected biomes CB11).
 	var slots: int = base.slots + (extra_slots if base == staff_of(0) else 0)
-	var key: String = _key(cards, base, slots)
+	var relics: Array[RelicBase] = actor.spells.relics_of(number)
+	var key: String = _key(cards, base, slots, PackedInt32Array(), relics)
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found == null:
 		found = _trials.get(key) as CompiledStaff
@@ -1013,18 +1048,24 @@ func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 		return found
 	if _trials.size() >= CACHE_SIZE:
 		_trials.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots)
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, PackedInt32Array(), relics)
 	_trials[key] = found
 	return found
 
 
 ## The caches' key of `cards` at `levels` on `base` with `slots` slots (-1: the staff's own) at the
 ## body's spell scale: "spells id|staff id|slots|scale|cards", and "|levels" when a card is above the
-## first level (run loop RL6a: a level 2 bolt never reads as a level 1).
-func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array()) -> String:
+## first level (run loop RL6a: a level 2 bolt never reads as a level 1), and "|relics:..." with the relics
+## that shape its spells (RL7a: a bolt with Splitting Seed never reads as one without).
+func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> String:
 	var key: String = "%d|%d|%d|%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), ",".join(PackedStringArray(cards))]
 	if CardLevels.any_above(levels):
 		key += "|" + ",".join(PackedStringArray(Array(levels)))
+	if not relics.is_empty():
+		var ids := PackedStringArray()
+		for relic: RelicBase in relics:
+			ids.append(String(relic.id))
+		key += "|relics:" + ",".join(ids)
 	return key
 
 

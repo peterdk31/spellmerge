@@ -56,6 +56,14 @@ extends "res://tests/support/suite.gd"
 ## column: a shield or a recoil there has no one to guard or push, which the waste table does not
 ## know (as for every carrier a point casts), still open with the owner (2026-11-12).
 ##
+## **A relic's grafts** (run loop RL7a, `CardGraft`): every graft of every relic of the registry is
+## played on every carrier card as its card is, the relic handed to the wizard's Caster
+## (`Caster.set_relics`) and the cast the carrier alone (a payload's graft: the carrier fired at once by
+## `on cast` on a plain shot, `_body_prefix`). A graft is kept exactly where it fits its carrier and its
+## card is not wasted there (W where its card is, – where it does not fit); kept, the trace must differ
+## from the cast without the relic (✓), and wasted, forced on, it must not
+## (`test_every_graft_works_or_is_wasted_on_every_carrier`).
+##
 ## It prints the matrix of every kind (✓ works, W wasted, ✗ silent no-op) so a PR shows coverage.
 ## Rule 2 (a card's effect survives a bounce, a jump, an echo, a payload) is checked by hand-written
 ## probes on the bolt: tests/core/test_card_rule_legs.gd.
@@ -157,6 +165,10 @@ const ON_IT_COLUMN: StringName = &"on it"
 var _one_carrier: bool = false
 ## Trace by scene key, for the casts without the card.
 var _baselines: Dictionary = {}
+## The relics the wizard's Caster is handed in `_run` (a graft's cells), none for every other cell.
+var _relics: Array[RelicBase] = []
+## Every relic of the registry with grafts.
+var _grafting: Array[RelicBase] = []
 
 
 func before_each() -> void:
@@ -198,6 +210,10 @@ func _discover() -> void:
 			_elements.append(card as ElementBase)
 		elif card is MulticastBase:
 			_multicasts.append(card as MulticastBase)
+	_grafting.clear()
+	for relic: Resource in _registry.call("get_all", &"relics"):
+		if relic is RelicBase and not (relic as RelicBase).grafts.is_empty():
+			_grafting.append(relic as RelicBase)
 	_payload = null
 	_shot = null
 	_lasting = null
@@ -533,6 +549,111 @@ func test_every_multicast_with_one_carrier_works_or_is_wasted_on_every_carrier()
 	_one_carrier = false
 
 
+func test_every_graft_works_or_is_wasted_on_every_carrier() -> void:
+	check(not _grafting.is_empty(), "the registry has relics with grafts")
+	if _payload == null or _shot == null:
+		return
+	var started: int = Time.get_ticks_msec()
+	var lines: PackedStringArray = PackedStringArray()
+	var header: PackedStringArray = PackedStringArray([""])
+	for carrier_card in _carrier_cards:
+		header.append(String(carrier_card.id))
+	lines.append("| %s |" % " | ".join(header))
+	var silent: int = 0
+	for relic in _grafting:
+		for at in relic.grafts.size():
+			var row: PackedStringArray = PackedStringArray(["%s: %s" % [relic.id, relic.grafts[at].card]])
+			for carrier_card in _carrier_cards:
+				var cell: String = _graft_cell(relic, at, carrier_card)
+				if cell == SILENT:
+					silent += 1
+				row.append(cell)
+			lines.append("| %s |" % " | ".join(row))
+	print("\nGrafts × carriers (%s works, %s wasted, %s does not fit, %s silent no-op), %d ✗, %d ms:\n%s\n" % [WORKS, WASTED, NOT_THERE, SILENT, silent, Time.get_ticks_msec() - started, "\n".join(lines)])
+
+
+# --- The grafts --------------------------------------------------------------------------------
+
+## The cell of graft `at` of `relic` on `carrier_card`: – where it does not fit the carrier, W where its
+## card is wasted there (and then the relic must change nothing, forced on), ✓ where it changes the cast,
+## ✗ (and a failure) where it is kept and changes nothing.
+func _graft_cell(relic: RelicBase, at: int, carrier_card: CarrierCard) -> String:
+	if reach(carrier_card) < 0.0 or (not ONLY_CARRIER.is_empty() and String(carrier_card.id) != ONLY_CARRIER):
+		return NO_PROBE
+	var graft: CardGraft = relic.grafts[at]
+	var card := _registry.call("get_resource", &"spells", graft.card) as SpellComponent
+	var scenes: Array[Dictionary] = _scenes_of(card)
+	if card == null or scenes.is_empty():
+		check(false, "no probe for the graft of %s (its card `%s`)" % [relic.id, graft.card])
+		return NO_PROBE
+	# The relic with this graft alone.
+	var one := relic.duplicate() as RelicBase
+	one.grafts.assign([graft])
+	one.card_changes.clear()
+	var in_payload: bool = graft.where == CardGraft.Where.PAYLOAD
+	var prefix: Array[StringName] = []
+	if in_payload:
+		prefix.assign(_body_prefix)
+	var cards: Array[StringName] = prefix.duplicate()
+	cards.append(carrier_card.id)
+	var on: Carrier = Carriers.of(carrier_card.carrier)
+	if not graft.fits(on.traits(), on.id(), in_payload):
+		check(not _grafted(one, cards, prefix.size()), "the graft of %s is on `%s`, which it does not fit" % [relic.id, carrier_card.id])
+		return NOT_THERE
+	# Where its card is wasted: the card itself in the staff, in the graft's place.
+	var alone: Array[StringName] = prefix.duplicate()
+	alone.append(card.id)
+	alone.append(carrier_card.id)
+	if card is TriggerBase:
+		alone.append(_payload.id)
+	var wasted: bool = _compiler.compile_staff(alone, _staff).wasted.has(prefix.size())
+	var kept: bool = _grafted(one, cards, prefix.size())
+	check(kept != wasted, "the graft of %s (`%s`) on `%s` is %s, but its card is %s there" % [relic.id, graft.card, carrier_card.id, "kept" if kept else "wasted", "wasted" if wasted else "kept"])
+	var names: PackedStringArray = PackedStringArray()
+	for scene in scenes:
+		names.append(scene["name"])
+		if not kept:
+			if _graft_changes(one, cards, carrier_card, scene, true):
+				check(false, "the graft of %s (`%s`) on `%s` is wasted but changes the cast (scene: %s)" % [relic.id, graft.card, carrier_card.id, scene["name"]])
+			continue
+		if _graft_changes(one, cards, carrier_card, scene, false):
+			return WORKS
+	if not kept:
+		return WASTED
+	check(false, "the graft of %s (`%s`) on `%s` does nothing and is kept (scene: %s)" % [relic.id, graft.card, carrier_card.id, "; ".join(names)])
+	return SILENT
+
+
+## True when `relic`'s graft is on the carrier in slot `slot` of `cards` compiled with it.
+func _grafted(relic: RelicBase, cards: Array[StringName], slot: int) -> bool:
+	var relics: Array[RelicBase] = [relic]
+	for spell: CompiledSpell in _compiler.compile_staff(cards, _staff, 1.0, -1, PackedInt32Array(), relics).nodes:
+		if spell.slot == slot and not spell.grafts.is_empty():
+			return true
+	return false
+
+
+## True when `cards` cast with `relic` writes another trace in `scene` than without it. `forced` compiles
+## both with `StaffCompiler.keep_wasted`.
+func _graft_changes(relic: RelicBase, cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary, forced: bool) -> bool:
+	StaffCompiler.keep_wasted = forced
+	var seconds: float = minf(carrier_card.wind_up + carrier_card.lifetime + AFTER_LIFE, LONGEST)
+	var key: String = "graft|%s|%s|%s|%s|%s" % [carrier_card.id, scene["name"], ",".join(PackedStringArray(cards)), seconds, forced]
+	var before: PackedStringArray
+	if _baselines.has(key):
+		before = _baselines[key]
+	else:
+		before = _run(cards, carrier_card, scene, seconds)
+		_baselines[key] = before
+	_relics = [relic]
+	var after: PackedStringArray = _run(cards, carrier_card, scene, seconds, before)
+	_relics = []
+	StaffCompiler.keep_wasted = false
+	if after != before and EXPLAIN:
+		print("graft %s on %s (%s%s): %s" % [relic.id, carrier_card.id, scene["name"], ", forced" if forced else "", _first_difference(before, after)])
+	return after != before
+
+
 # --- The matrix --------------------------------------------------------------------------------
 
 ## The modifiers' part `part` (from 0) of MODIFIER_PARTS: every MODIFIER_PARTS-th modifier by id,
@@ -797,6 +918,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	world.expect = expect
 	var r: float = reach(carrier_card)
 	world.add_wizard(cards)
+	if not _relics.is_empty():
+		# A graft's cell (run loop RL7a): the relic's cards on the wizard's casts.
+		world.wizard.caster.set_relics(_relics)
 	world.add_ally(ALLY_AT)
 	# On it is cast where `on hit`'s shot hits: always a target on the line for it.
 	if scene.get("line", false) or _cast_by_a_hit(carrier_card):

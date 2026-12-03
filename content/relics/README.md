@@ -4,11 +4,16 @@
 
 Passive items found during runs. Some add a small bonus; the best change how spell components behave and so open new builds. Each relic should push a run in a direction, not just add numbers.
 
-**Built in M3** (Run structure; see docs/ROADMAP.md). **The example to copy arrives with Claude's first relic in M3**; this README is updated then with its path.
+**Built in the run loop** (docs/milestones/run-loop.md, "Relics"). **The example to copy is `content/relics/echoing_bell/`** (below).
 
 ## Contract
 
-- A relic is one folder holding a `.tres` resource on the relic base class (arrives in M3), an optional `.gd` for new behaviour and an icon. Validators for missing or out-of-range values arrive with the base class.
+- A relic is one folder holding a `.tres` resource on the relic base class (`RelicBase`, core/base/relic_base.gd), its icons (`icon@2x.svg`, `icon.svg`), its `assets.json` and its own test `test_<id>.gd`. Its `problems()` and `graft_problems()` (`Registry.validate_items`) name what is missing or out of range.
+- **What a relic does is mostly to cards** (the owner's answers 6 and B), all of it data on `RelicBase`, no code of its own:
+  - **`grafts`** (`CardGraft`, core/base/card_graft.gd): a card added to every cast that matches, as if it stood in the staff, free of mana: on which carriers (`on_traits`, the carriers' tags; `on_carriers`; `where`: a cast's own carriers, a payload's, or both), which card (`card`: a modifier rides on that carrier; a trigger rides on it and fires its `payload` cards and a copy of the carrier, `copy_shots` and `copy_size`). It is compiled by the ordinary rules, so it does what its card does there and is wasted where its card is (docs/CARRIERS.md), and nothing grafts onto what a graft added. The builder shows each grafted card on its carrier's row with the relic's small icon.
+  - **`card_changes`** (`CardChange`, core/base/card_change.gd): a number changed on the cards it names (`kinds`, `ids`; `number`, `how`, `amount`), after a card's own numbers and its level.
+  - `stat_changes` (`StatChange`, `RunStats` rows), for the few relics that bend the run rather than the spells.
+- Its holder's grafts and changes reach the compiler through Spells (`Spells.sense_relics`, told by the holder's Caster on every change of the relics bag), so a relic taken changes its holder's spells at once.
 - Content is discovered by folder through `core/registry`; no central list to edit.
 - **An active relic** (the owner, 2026-11-20): a relic (`RelicBase`, an `ItemContent`) with an `active_use` (`ItemUse`: its heal and most health added, and its `cooldown` in seconds, **above 0**; a use is kept by default, so leave `consumed` unset) is usable: it binds to a d-pad arm and is used from there or the inventory. A use keeps it (its stat changes stay) and it recharges for its cooldown, a use pressed meanwhile refused ("That is still recharging."); the corner panel's cross and the inventory's ring show the recharge as a shutter sinking a whole row at a time. **The recharge is the relic's**, not its holder's: dropped mid-recharge it keeps recharging on the ground, whoever takes it takes it mid-recharge, a rejoining player keeps it, and a run's start begins ready. The content validator checks the use (`Registry.validate_items`) and refuses, naming the relic and the fix, a relic use that is consumed (a use would take the relic and its stat changes) and a kept use with a cooldown of 0.
 - **Its tier** (`RelicBase.tier`, `LootTier`): 2 rare (the default), 3 very rare or 4 fabled; how it looks lying on the floor and in a chest (docs/milestones/run-loop.md, "Rarity tiers"). The checker refuses any other.
@@ -22,20 +27,23 @@ Passive items found during runs. Some add a small bonus; the best change how spe
 
 ## Steps
 
-1. Copy the example folder and rename it.
-2. Edit the `.tres` values (name, description, effect parameters). Write a `.gd` only for new behaviour.
-3. Replace the icon and add its line to `art/manifest.json`.
-4. Run the checks below, then open a PR using the template.
+1. Copy the example folder and rename it (the folder, the `.tres`, its `id`, the test and its `ID`).
+2. Edit the `.tres` values: name, description (one line, understandable alone), `tier`, its grafts and card changes. A new kind of thing a card does is engine work in `core/`, not a relic's.
+3. Replace the icons (Claude's are drawn by `tools/icon_art.py`, a function and a line in its `ICONS`) and their lines in the folder's `assets.json`.
+4. Write its test on the relic rig (`tests/support/relic_rig.gd`: `_check_relic`, `_wizard`, `_shots_of_cast`): what it changes in play, and where it does nothing.
+5. Run the checks below, then open a PR using the template.
 
 ## Example to copy
 
-Arrives with Claude's first content in M3. Do not guess its layout before then.
+`content/relics/echoing_bell/`: `echoing_bell.tres` (one graft: `echo` on every payload's carrier), `icon@2x.svg`, `icon.svg`, `assets.json` and `test_echoing_bell.gd`. A trigger's graft with a copy of its carrier: `content/relics/splitting_seed/`.
 
 ## Validate
 
 ```sh
 tools/check.sh
-ci/build/build.sh --quick --tests
+ci/build/build.sh --quick
+godot --headless --path . --script res://tests/support/run.gd -- res://content/relics/<id>/test_<id>.gd
+godot --headless --path . --script res://tests/support/run.gd -- res://tests/core/test_card_rules.gd   # every graft on every carrier
 ```
 
 ## Review questions

@@ -910,11 +910,12 @@ signal card_sell_refused(player: int, reason: StringName)
 signal card_merge_requested(player: int, card: StringName, level: int)
 ## Sender: rewards. `player` merged two copies of card `card` into one at `level` (the new level),
 ## for `coins`, at the stone standing at `at` (world pixels). Heard by feel (the merge look) and hud
-## (the merge menu, which closes).
+## (the merge menu's title says it).
 signal card_merged(player: int, card: StringName, level: int, coins: int, at: Vector2)
 ## Sender: rewards. `player`'s merge was refused, nothing changed: `reason` one of the names in
 ## gameplay/rewards/merger.gd (`reach`, `no_card`: two copies at that level not held, or the level is
-## the top, `no_coins`). Heard by hud (the merge menu's title).
+## the top, `no_coins`, `no_room`: both copies on staffs and no room in the card bag for the one given
+## back on the way). Heard by hud (the merge menu's title).
 signal card_merge_refused(player: int, reason: StringName)
 ## Sender: rewards (RL6b). The Spellmerger's stone of room `room` stands at `at` (world pixels), as
 ## its room opens and after a snapshot is restored; room -1 (`shown` false): every stone forgotten (the

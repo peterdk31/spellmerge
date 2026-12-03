@@ -213,3 +213,17 @@ func test_the_price_is_the_altars_level_price_times_the_scale() -> void:
 	check_equal(Merger.merge_price(3), -1, "none past the top")
 	check_equal(Merger.price_for(1, 2.0), 30, "times the scale")
 	check_equal(Altars.card_price(1, 2), 2 * Altars.card_price(1, 1) + Merger.merge_price(1), "an altar's level 2 costs what merging it would")
+
+
+## The review of RL6b: an empty card id matches empty staff slots; it is refused, nothing taken, nothing
+## made.
+func test_an_empty_card_is_refused_and_changes_nothing() -> void:
+	var one: Actor = _world.wizard(0, STONE)
+	_fund(100)
+	_open_merger()
+	_empty_cards(one)
+	var copies: int = one.inventory.copies(CARDS)
+	_merge(0, &"", 1)
+	check_equal(_refused, [[0, Merger.REFUSED_NO_CARD]], "no card: refused")
+	check_equal(_coins(one), 100, "no coins taken")
+	check_equal(one.inventory.copies(CARDS), copies, "nothing put in the bag")

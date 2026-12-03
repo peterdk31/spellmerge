@@ -135,9 +135,10 @@ static func _count(ids: Array[StringName], levels: PackedInt32Array, counts: Pac
 
 ## Merge two copies of card `card` at `level` that `inventory` holds into one at `level + 1`, for
 ## `price` coins from its own coin stack (the class doc). MERGED, or the refusal (`REFUSED_*`) with
-## nothing changed.
+## nothing changed: a staff that refuses its change (`Inventory.set_card`) undoes what was done before
+## it, and the coins are taken last.
 static func merge(inventory: Inventory, card: StringName, level: int, price: int) -> StringName:
-	if inventory == null or level < CardLevels.FIRST or level >= CardLevels.TOP or price < 0:
+	if inventory == null or card == &"" or level < CardLevels.FIRST or level >= CardLevels.TOP or price < 0:
 		return REFUSED_NO_CARD
 	var places: Array[Vector2i] = places_of(inventory, card, level)
 	if places.size() < 2:
@@ -152,16 +153,21 @@ static func merge(inventory: Inventory, card: StringName, level: int, price: int
 	# the bag must have room for one on the way.
 	if lower.x != IN_BAG and not inventory.has_room(ItemStack.card(card, 1, level)):
 		return REFUSED_NO_ROOM
-	if price > 0:
-		inventory.take(coin_bag, CoinBase.ID, price)
-	if lower.x != IN_BAG:
-		# The lower copy off its staff, into the bag, and out of the bag.
-		inventory.set_card(lower.x, lower.y, &"")
+	if lower.x != IN_BAG and inventory.set_card(lower.x, lower.y, &"") != Inventory.Refusal.NONE:
+		return REFUSED_NO_CARD
+	# The lower copy (in the bag now) goes, and the merged card comes into the bag.
 	inventory.take(bag, card, 1, level)
 	inventory.add(ItemStack.card(card, 1, level + 1))
 	if upper.x != IN_BAG:
-		# The higher copy's slot takes the merged card (from the bag, just added) and gives its own
-		# copy back to the bag, which then goes.
-		inventory.set_card(upper.x, upper.y, card, level + 1)
+		# The higher copy's slot takes the merged card (from the bag) and gives its own copy back to
+		# the bag; refused, everything goes back as it was.
+		if inventory.set_card(upper.x, upper.y, card, level + 1) != Inventory.Refusal.NONE:
+			inventory.take(bag, card, 1, level + 1)
+			inventory.add(ItemStack.card(card, 1, level))
+			if lower.x != IN_BAG:
+				inventory.set_card(lower.x, lower.y, card, level)
+			return REFUSED_NO_CARD
 	inventory.take(bag, card, 1, level)
+	if price > 0:
+		inventory.take(coin_bag, CoinBase.ID, price)
 	return MERGED

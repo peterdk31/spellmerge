@@ -1647,12 +1647,12 @@ func coins() -> CoinsScript:
 	return _coins
 
 
-## The special rooms' look: shelves, pools and keys (connected biomes CB11; for tests).
 ## Card `id`'s icon, from Spells (null without it): the merge look's (`special_room_looks.gd`).
 func _card_icon(id: StringName) -> Texture2D:
 	return spells.call(&"component_icon", id) as Texture2D if spells != null and spells.has_method(&"component_icon") else null
 
 
+## The special rooms' look: shelves, pools and keys (connected biomes CB11; for tests).
 func special_rooms() -> SpecialRoomLooksScript:
 	return _special_rooms
 

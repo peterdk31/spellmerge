@@ -1,0 +1,197 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 2.0,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.02,
+		"seed": 1105
+	},
+	"layers": [
+		{
+			"source": "partials",
+			"pitch": 392,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.4
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.22
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.12
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 523,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.4
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.22
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.12
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.09
+		},
+		{
+			"source": "partials",
+			"pitch": 659,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.45
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.248
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.135
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.18
+		},
+		{
+			"source": "partials",
+			"pitch": 784,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.9
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.495
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.27
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.27,
+			"gain": -1
+		},
+		{
+			"source": "partials",
+			"pitch": 1047,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 1.1
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.605
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.33
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.45,
+			"gain": -1
+		},
+		{
+			"source": "partials",
+			"pitch": 1319,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 1.1
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.605
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.33
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.45,
+			"gain": -4
+		},
+		{
+			"source": "sine",
+			"pitch": 196,
+			"length": 1.6,
+			"gain": -6,
+			"amp": {
+				"attack": 0.2,
+				"shape": "arch",
+				"power": 1.5
+			},
+			"start": 0.2
+		},
+		{
+			"source": "sine",
+			"pitch": 392,
+			"length": 1.4,
+			"gain": -10,
+			"amp": {
+				"attack": 0.15,
+				"shape": "arch",
+				"power": 1.5
+			},
+			"start": 0.45
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.4,
+			"size": 1.6
+		},
+		"lowpass": 5000
+	},
+	"notes": "Fabled loot lands: its own fanfare-like sting, a rising arpeggio of bells to a held bright chord over a warm swell; the music ducks under it."
+}

@@ -123,6 +123,10 @@ signal door_vote_requested(player: int, door: int)
 signal effect_slots_changed(slots: int)
 ## Sender: hud. The "Screen shake" switch in the pause menu (Settings) flipped, or the saved choice was loaded when the menu was bound. Heard by feel, which sets `shake_enabled`.
 signal screen_shake_changed(enabled: bool)
+## Sender: hud. The "Flashes" switch in the pause menu (Settings, beside screen shake; for
+## photosensitivity) flipped, or the saved choice was loaded when the menu was bound. Heard by feel,
+## which sets `flash_enabled` (loot's flashes, docs/milestones/run-loop.md, RL1).
+signal screen_flash_changed(enabled: bool)
 ## Sender: hud. The "Split screen" setting in the pause menu (Settings, Interface) changed, or the saved choice was loaded when the menu was bound: how this machine's screen splits once its players part (`SplitScreenSetting` in core/settings: DYNAMIC, the Voronoi split, or EQUAL, equal panes). Heard by feel, which lays its split views out that way. The view's only: it changes nothing in the game.
 signal split_screen_changed(mode: int)
 ## Sender: feel. Where each seat's HUD sits on this machine's screen changed (the equal split's panes, the owner, 2026-11-20): by seat, a spot `quarter * 2 + inner` (quarter 0 top left, 1 top right, 2 bottom left, 3 bottom right; inner 1: the quarter's side toward the screen's middle line, 0: the screen's edge). Unsplit, each seat's is its own corner's (`seat * 2`). Heard by hud, which moves the seat's corner panel, builder, inventory and reward menu there by whole pixels. The view's only: nothing in the game hears it.

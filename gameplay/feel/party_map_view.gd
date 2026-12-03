@@ -59,6 +59,8 @@ const RewardGlyphsScript := preload("res://gameplay/feel/reward_glyphs.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
+const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 
 ## Under the HUD's panels and menus (layer 10, `hud/panels/panels.tscn`), over the world's views.
 const LAYER: int = 9
@@ -90,6 +92,10 @@ const BRACKET: int = 3
 ## The pieces (Feel's room hearing: which places are walkways, each room's kind) and the input manager
 ## (`core/input`, the "PlayerInput" autoload; null: nothing is held).
 var pieces: RoomHearingScript = null
+## The loot lying this frame (`loot_markers.gd`'s spots; null: none): each chest and each item of rare
+## or better in a room the seat's map reveals (`reveals_loot`) gets an icon (docs/milestones/run-loop.md,
+## RL1), its tier's colour over the Outline, a chest's a small chest.
+var loot: LootMarkersScript = null
 var input: InputManagerScript = null
 
 ## The biome as the map draws it, by place: its rectangle (world pixels), its floor (a white mask at
@@ -370,6 +376,37 @@ func draws(place: int) -> bool:
 		if _room[other] == 0 and (_ends[other * 2] == place or _ends[other * 2 + 1] == place) and _bridge_drawn(other):
 			return true
 	return false
+
+
+## The place whose rectangle holds `at` (world pixels), or -1 (none, or no biome laid).
+func place_at(at: Vector2) -> int:
+	for place in _rects.size():
+		if _rects[place].has_point(at):
+			return place
+	return -1
+
+
+## True when loot lying at `at` (world pixels) may be given away to the seats of `seats` (a bit a
+## seat): by an edge marker, a label or a Y map icon (docs/milestones/run-loop.md, RL1). Only in a room
+## the party has entered or the map shows (`map_reveal`), a walkway whose bridge is drawn, and a secret
+## room only once found or sensed by one of those seats (`secret_sense`): the dimmed unvisited rooms
+## never give a chest or loot away. With no biome laid (the hub, a single room) all is seen.
+func reveals_loot(at: Vector2, seats: int) -> bool:
+	if _rects.is_empty():
+		return true
+	var place: int = place_at(at)
+	if place < 0:
+		return false
+	if _room[place] == 0:
+		return _bridge_drawn(place)
+	if _secret[place] != 0:
+		if _level(place) >= ENTERED or (pieces != null and pieces.is_opened(place)):
+			return true
+		for seat in ActorsScript.SEATS:
+			if seats & (1 << seat) != 0 and senses(seat, place):
+				return true
+		return false
+	return _level(place) >= SHOWN
 
 
 ## How many secret rooms are opened now (a cheap count, read once a frame).
@@ -733,6 +770,7 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 			KindSymbolScript.draw(canvas, _symbols[place], _symbol_shades[place], middle - Vector2(half, half), _symbol_rows[place], scale, RoomKind.SYMBOL_SIDE, _done[place])
 			if (_glyphs[place] as Array).size() > 0:
 				RewardGlyphsScript.draw(canvas, _glyphs[place], _glyph_shades[place], glyphs_corner(middle, (_glyphs[place] as Array).size(), scale), true, _symbol_rows[place], scale)
+	_draw_loot(canvas, seat, origin, scale)
 	_draw_pick(canvas, seat, origin, scale)
 	for wizard in ActorsScript.SEATS:
 		if _wizard_at[wizard] == Vector2.INF:
@@ -740,6 +778,33 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 		var side: int = DOT * scale
 		var dot: Vector2 = origin + ((_wizard_at[wizard] - _area.position) / MAP_CELL).floor() * scale - Vector2(side / 2, side / 2)
 		_draw_pip(canvas, Rect2(dot, Vector2(side, side)), _wizard_colour[wizard])
+
+
+## The loot icons on seat `seat`'s map: each chest of that seat and each item of rare or better
+## (`LootLooks.on_map`) lying in a room its map reveals (`reveals_loot`), in its tier's colour over the
+## Outline (a chest a small chest, an item a diamond), MAP_LOOT map pixels across.
+func _draw_loot(canvas: Control, seat: int, origin: Vector2, scale: int) -> void:
+	if loot == null:
+		return
+	for spot in loot.spot_count:
+		var chest: bool = loot.spot_chest[spot] != 0
+		var tier: int = loot.spot_tier[spot]
+		if chest and loot.spot_player[spot] != seat:
+			continue
+		if not LootLooksScript.on_map(tier, chest) or not reveals_loot(loot.spot_at[spot], 1 << seat):
+			continue
+		var middle: Vector2 = origin + ((loot.spot_at[spot] - _area.position) / MAP_CELL).floor() * scale
+		var ramp: PackedColorArray = LootLooksScript.ramp(tier, 0.0)
+		var px: float = float(scale)
+		if chest:
+			canvas.draw_rect(Rect2(middle - Vector2(2.0, 2.0) * px, Vector2(4.0, 4.0) * px), Palette.OUTLINE)
+			canvas.draw_rect(Rect2(middle - Vector2(1.0, 1.0) * px, Vector2(2.0, 2.0) * px), ramp[1])
+			canvas.draw_rect(Rect2(middle - Vector2(1.0, 1.0) * px, Vector2(2.0, 1.0) * px), ramp[2])
+		else:
+			canvas.draw_rect(Rect2(middle - Vector2(1.0, 2.0) * px, Vector2(2.0, 4.0) * px), Palette.OUTLINE)
+			canvas.draw_rect(Rect2(middle - Vector2(2.0, 1.0) * px, Vector2(4.0, 2.0) * px), Palette.OUTLINE)
+			canvas.draw_rect(Rect2(middle - Vector2(1.0, 1.0) * px, Vector2(2.0, 2.0) * px), ramp[1])
+			canvas.draw_rect(Rect2(middle - Vector2(1.0, 1.0) * px, Vector2(1.0, 1.0) * px), ramp[2])
 
 
 ## A wizard's dot over `rect` at the art's detail (ART4): its hat colour lit along its top and left

@@ -1,5 +1,5 @@
 extends SceneTree
-## Balance probe for checkpoint C1: fighter bots play the run's first fight (the nearest fight
+## Balance probe for checkpoint C1: fighter bots play the run's first fight (the first fight
 ## room of the crypt's biome, which they travel to from the start room) with 1, 2, 3 and
 ## 4 players, one run after the other, and print a `BALANCE:` line per run (game
 ## seconds from the run's start to the fight's clear, health lost, wizards downed, casts). The fight is sized for four

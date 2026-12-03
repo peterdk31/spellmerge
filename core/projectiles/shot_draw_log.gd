@@ -34,6 +34,9 @@ const JUMP: int = 1
 const ENDED: int = 2
 const RESTYLE: int = 3
 
+## The arrays of the rows, by name (`take_from`).
+const ARRAYS: Array[StringName] = [&"kind", &"slot", &"at", &"seq", &"core", &"group", &"ramp", &"look", &"tag"]
+
 ## Rows waiting, and each row's: what it is, its slot and place; an ENDED row's shot's `seq`,
 ## colour, tail group, ramp, look bits and spell tag (a BORN row's `seq` too).
 var rows: int = 0
@@ -81,16 +84,30 @@ func restyle(shot_slot: int) -> void:
 
 
 ## Every row of `other`, in order, after this log's own; `other` forgets them (a detached view's
-## copy takes the manager's rows, `ShotView.copy_from`).
+## copy takes the manager's rows, `ShotView.copy_from`). By whole arrays, never row by row (perf
+## plan T4-11i2): with no row of its own waiting (the frame took them) the two logs swap arrays;
+## else each array keeps its rows, takes `other`'s after them and is as long as before or longer.
+## Nothing else holds a log's arrays: their readers ask the log for them.
 func take_from(other: ShotDrawLog) -> void:
-	for row in other.rows:
-		var mine: int = _next(other.kind[row], other.slot[row], other.at[row])
-		seq[mine] = other.seq[row]
-		core[mine] = other.core[row]
-		group[mine] = other.group[row]
-		ramp[mine] = other.ramp[row]
-		look[mine] = other.look[row]
-		tag[mine] = other.tag[row]
+	var count: int = other.rows
+	if count == 0:
+		return
+	if rows == 0:
+		for name: StringName in ARRAYS:
+			var mine: Variant = get(name)
+			set(name, other.get(name))
+			other.set(name, mine)
+		rows = count
+		other.rows = 0
+		return
+	var size: int = maxi(kind.size(), rows + count)
+	for name: StringName in ARRAYS:
+		var mine: Variant = get(name)
+		var theirs: Variant = other.get(name)
+		mine.resize(rows)
+		mine.append_array(theirs.slice(0, count))
+		mine.resize(size)
+	rows += count
 	other.clear()
 
 

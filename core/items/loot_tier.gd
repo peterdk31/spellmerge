@@ -2,8 +2,7 @@ class_name LootTier
 extends RefCounted
 ## An item's rarity tier (docs/milestones/run-loop.md, "Rarity tiers"; the owner's answer 9 and second
 ## answer A): common, uncommon, rare, very rare and, far rarer, fabled. Every item that can drop or lie
-## in a chest has one; coins, keys, rerolls, potions and (until staffs are rolled, RL5a) staffs are
-## common. **The one place a tier is worked out:** a pure function of the item, so Items' and Rewards'
+## in a chest has one; coins, keys, rerolls and potions are common. **The one place a tier is worked out:** a pure function of the item, so Items' and Rewards'
 ## views carry it as a plain int and Feel and the HUD draw what the simulation decided, never working
 ## it out again.
 ##
@@ -11,6 +10,9 @@ extends RefCounted
 ##   common, 2 uncommon, 3 rare, 4 and up very rare; fabled only by its own rarity); one tier up for
 ##   each level above 1 (card levels, RL6a), at most fabled. A card's fields are Spells' to read
 ##   (`Spells.component_tier`), so this script is handed numbers, never the card.
+## - **a staff** (a stack's: `of`): rolled or premade, from how good its numbers are
+##   (`StaffRoll.tier_of`: its value against `StaffRoll.TIER_AT`; the dev staff's builds fabled), one
+##   tier up with a sigil on it.
 ## - **a sigil:** its own `SigilBase.tier`; **a relic:** its own `RelicBase.tier`.
 ##
 ## Static only; it keeps nothing.
@@ -50,11 +52,16 @@ const BY_COMPLEXITY: PackedInt32Array = [COMMON, COMMON, UNCOMMON, RARE, VERY_RA
 static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript) -> int:
 	if stack == null:
 		return COMMON
+	if stack.kind == ItemKinds.STAFF and stack.staff != null:
+		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it: the
+		# hub rack's dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
+		# common drops").
+		return StaffRoll.tier_of(stack.numbers(), not stack.sigils.is_empty())
 	return of_item(stack.kind, stack.id, registry, spells)
 
 
 ## The tier of the item `kind` `id` at card level `level` (1: a card as it drops; only a card has
-## levels).
+## levels). A staff's tier needs its stack (its numbers, its sigils): ask `of`; here a staff is common.
 static func of_item(kind: StringName, id: StringName, registry: RegistryScript, spells: SpellsScript, level: int = 1) -> int:
 	if kind == ItemKinds.CARD:
 		var base: int = spells.component_tier(id) if spells != null else COMMON

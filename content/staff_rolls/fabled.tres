@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StaffRollRules" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_roll_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="6_staff"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/crystal/crystal.tres" id="2_crystal"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/moon/moon.tres" id="4_moon"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="5_star"]
+
+[resource]
+script = ExtResource("1_rules")
+id = &"fabled"
+ranges = {
+"cooldown": Vector2(1.5, 0.05),
+"first_wait": Vector2(1, 0),
+"mana_regen": Vector2(5, 40),
+"max_mana": Vector2(50, 300),
+"slots": Vector2(2, 12),
+"spread": Vector2(10, 0),
+"wind_up": Vector2(0.5, 0)
+}
+weights = {
+"cooldown": 1.5,
+"first_wait": 0.5,
+"mana_regen": 1.0,
+"max_mana": 1.0,
+"slots": 1.5,
+"spread": 0.5,
+"wind_up": 1.0
+}
+spend_low = 0.8
+spend_high = 1.0
+spend_ease = 1.0
+card_chance = 0.65
+cards = Array[StringName]([&"beam", &"pulse", &"rune", &"familiar"])
+sigil_chance = 0.5
+sigils = Array[StringName]([&"cast_when_hurt", &"cast_when_close", &"cast_when_full", &"cast_every_beat", &"cast_on_kill", &"cast_when_still", &"cast_after_move", &"cast_when_drained"])
+heads = Array[ExtResource("6_staff")]([ExtResource("2_crystal"), ExtResource("3_curl"), ExtResource("4_moon"), ExtResource("5_star")])
+words = {
+"cooldown": "Quick",
+"mana_regen": "Lively",
+"max_mana": "Brimming",
+"slots": "Heavy",
+"wind_up": "Eager"
+}

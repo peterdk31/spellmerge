@@ -204,6 +204,8 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_own_tail[owner_index] = slot
 	if slot >= pm._high:
 		pm._high = slot + 1
+		if pm._high > pm._slots_used:
+			pm._slots_used = pm._high
 
 
 ## Remove, quietly (no event, no `shot_ended`), every shot carrying `tag`. Returns how

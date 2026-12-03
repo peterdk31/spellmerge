@@ -147,8 +147,10 @@ func link() -> void:
 	_pulse_rows = CarrierPulse.of(_rt)
 	_portal_rows = CarrierPortal.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
-	# copies the spells by tag whatever its count says.
+	# copies the spells by tag whatever its count says, and the animations' lists whatever theirs.
 	_profiles_at = -1
+	if _poses_seen != null:
+		_poses_seen.forget_lists()
 	if detached:
 		return
 	for name in SIM:
@@ -231,16 +233,20 @@ func _hand_wound() -> void:
 	_wound = 0
 	if _rt._winding <= 0:
 		return
+	# The wind-ups as just copied (`hand`), read here rather than through the runtime row by row.
+	var due: PackedFloat64Array = _wind_due
+	var casts: SpellCasts = _rt._job_casts
 	for index in _rt._cooldown_rows:
-		if _rt._wind_due[index] == INF:
+		if due[index] == INF:
 			continue
-		var tag: int = _rt._job_casts.winding_tag(index)
+		var tag: int = casts.winding_tag(index)
 		if tag < 0:
 			continue
 		@warning_ignore("integer_division")
 		var actor: int = index / SpellLimits.STAFFS
-		var landing: Vector3 = _rt.carrier_landing(tag, actor)
-		var wide: float = _rt.carrier_pass(tag, actor)
+		var marks: Vector4 = _rt.carrier_wound(tag, actor)
+		var landing := Vector3(marks.x, marks.y, marks.z)
+		var wide: float = marks.w
 		if landing.z <= 0.0 and wide <= 0.0:
 			continue
 		if _wound >= _wound_tag.size():

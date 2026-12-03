@@ -59,6 +59,8 @@ func set_solid(on: bool) -> void:
 	if on == solid:
 		return
 	solid = on
+	if actor != null:
+		actor.view_due = true
 	_lay()
 
 

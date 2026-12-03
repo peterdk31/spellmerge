@@ -86,6 +86,7 @@ static func begin(by_body: Actor, target_body: Actor, length: float) -> Possessi
 	possession.by_id = taker.home_actor.id if is_instance_valid(taker.home_actor) else by_body.id
 	possession.target_id = target_body.id
 	target_body.possessed_by = possession
+	target_body.view_due = true
 	taker.possessions.append(possession)
 	if taker.possessions.size() == 1:
 		# Its first: the driver moves in, and the body it drove stands.

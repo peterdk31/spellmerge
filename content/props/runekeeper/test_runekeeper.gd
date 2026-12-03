@@ -189,6 +189,12 @@ func test_any_hit_of_any_element_sends_the_first_pulse() -> void:
 		check_equal(_casts(keeper, 0), 1, "ring 1 goes out")
 
 
+func test_a_mend_bolt_heals_which_is_no_hit() -> void:
+	var keeper: Actor = _keeper()
+	check_equal(_world.shoot(keeper, &"mend"), [] as Array[StringName], "no hit lands")
+	check_equal(_state(keeper), &"smoulder", "it sleeps on")
+
+
 func test_a_hit_in_each_cooldown_counts_nothing_and_one_after_it_counts() -> void:
 	var keeper: Actor = _keeper()
 	var cools: Array[int] = [COOL_1, COOL_2, COOL_3]

@@ -415,7 +415,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).detaches_views(detach_view)
 	setup()
 
 
@@ -580,6 +580,7 @@ func begin_run() -> void:
 ## Combat where its rows change outside a tick's steps (a run's start, a snapshot restored).
 ## Nothing while the view is attached: it asks Combat.
 func hand_view() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"Combat.hand_view"))
 	if view.detached:
 		view.copy_from(self)
 

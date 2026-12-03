@@ -892,6 +892,7 @@ func write_view() -> void:
 ## frame sees the rows and the table of one tick. Nothing while the table's view is attached: the
 ## rows read the bodies then.
 static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"Actor.write_views"))
 	if table.view == null or not table.view.detached:
 		return
 	var nodes: PackedInt64Array = table.nodes()
@@ -1592,6 +1593,10 @@ func rebuild_derived() -> void:
 		actors.velocities[id] = _velocity
 		keep_parent_xform()
 	write_row()
+	# A body the restore made again opened no id of its own (`_open_id`): its view row follows the
+	# table's view from here (perf plan T4-11h: a detached one too).
+	if actors != null:
+		seen.follow(actors.view)
 	seen.retake_shape()
 	write_view()
 	for look in _looks:

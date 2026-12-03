@@ -715,7 +715,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"shot_ended", &"wall_met", &"_body_asks", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"shot_ended", &"wall_met", &"_body_asks", &"_view_cleared", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1408,6 +1408,10 @@ var _restyle_bodies: PackedInt32Array = PackedInt32Array()
 ## to, the close's to put in place and forget (`ProjectileBatches.fit_drawing`, perf plan T4-11g).
 ## Empty between ticks, so not state.
 var _body_asks: Array[Array] = []
+## The shots were all removed in a tick's steps (`clear`): the close's hand-over has a detached view
+## forget what it held before it copies (`ShotView.cleared`, perf plan T4-11h). False between ticks,
+## so not state.
+var _view_cleared: bool = false
 
 
 func _init() -> void:
@@ -1545,7 +1549,7 @@ func is_native() -> bool:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views)
+	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).detaches_views(detach_views)
 	if events == null:
 		events = EventBus.of(self)
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
@@ -2090,7 +2094,11 @@ func clear() -> void:
 	_end_wanted = 0.0
 	draw_log.clear()
 	# A detached view copies again at once (`ShotView.cleared`): the drawing reads no shot that is gone.
-	shot_view.cleared(self)
+	# In a tick's steps the close does it (R3: the view is handed over by the main thread alone).
+	if TreeLater.held():
+		_view_cleared = true
+	else:
+		shot_view.cleared(self)
 	# `drawn` stays: the next update_draw() must still empty the batch.
 
 
@@ -2803,8 +2811,9 @@ func step(delta: float) -> void:
 	_mem_step += 1
 	_last_delta = delta
 	# The tick's first step: its rows begin (the last ticks' are the view's table's by now, where a
-	# reader keeps them until it reads them).
-	hit_table.begin_tick()
+	# reader keeps them until it reads them). In a tick's steps nothing is handed to the view's table
+	# (R3, perf plan T4-11h: the close hands the rows); a step by hand, with no Tick, hands them here.
+	hit_table.begin_tick(not TreeLater.holding)
 	if draw_log.rows >= ShotDrawLog.MOST_HELD and not shot_view.detached and not TreeLater.holding:
 		# A step by hand, with no Tick and no frame (a test, a benchmark): its caller's thread is the
 		# drawing's, and nothing else would take the rows, so the step does past the log's most. Never
@@ -3249,10 +3258,18 @@ func update_draw(fraction: float = -1.0) -> void:
 
 
 ## The drawing reads copies of the shots from now on (`ShotView.detach`): `shot_view.copy_from(self)`
-## fills them, at a tick's end (for the tick's thread, perf plan T4-11; a test's until then).
+## fills them, at a tick's end (`hand_views`, perf plan T4-11h).
 func detach_shot_view() -> void:
 	shot_view.detach(self)
 	_job_draw.link(self)
+
+
+## Every view of the manager reads copies of its own from now on (`Tick.detach_views`, perf plan
+## T4-11h): the shots' (`detach_shot_view`) and the room grid's live answers (`RoomGrid.detach_view`).
+## The hit rows always are (`hit_view`, T4-10b). Each is filled at a tick's end by `hand_views`.
+func detach_views() -> void:
+	detach_shot_view()
+	_room_grid.detach_view()
 
 
 ## The drawing reads this manager's own arrays again (`ShotView.attach`).
@@ -3903,13 +3920,22 @@ func _send_hit(caster: int, node: Variant, at: Vector2, heading: Vector2, tag: i
 ## table's rows (`hand_hits`) and the room grid's live answers (`RoomGrid.hand_view`, perf plan
 ## T4-10f). Then the drawing's side of what the steps left for it (perf plan T4-11g), the main
 ## thread's work with the tick parked: the card bodies numbered and the looks asked in the steps
-## (`_catch_up_batches`), and the rows the steps told the drawing, taken past the log's most
-## (`ShotDrawLog.MOST_HELD`: no frame took them, a headless run or a storm of ticks in one frame),
-## so they never pile up and no step does the drawing's work.
+## (`_catch_up_batches`); a detached shots' view copies the shots after it (`ShotView.copy_from`,
+## T4-11h: it takes the bodies' meshes and the batches' count, and the steps' rows of the draw log),
+## or forgets what it held first where the shots were all removed in the steps (`clear`); and the
+## rows the steps told the drawing, taken past the log's most (`ShotDrawLog.MOST_HELD`: no frame
+## took them, a headless run or a storm of ticks in one frame), so they never pile up and no step
+## does the drawing's work. The main thread's alone (R3, core/sim/README.md "The hand-over").
 func hand_views() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"ProjectileManager.hand_views"))
 	hand_hits()
 	_room_grid.hand_view()
 	_catch_up_batches()
+	if _view_cleared:
+		_view_cleared = false
+		shot_view.cleared(self)
+	else:
+		shot_view.copy_from(self)
 	if shot_view.draw_log.rows >= ShotDrawLog.MOST_HELD:
 		_job_draw.take_log()
 

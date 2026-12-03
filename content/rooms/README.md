@@ -6,7 +6,7 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
 
 ## Contract
 
-- A room is a `.tscn` scene plus a `.tres` on `RoomBase`: `id`, `scene`, `biome`, `kinds` (`fight`, `boss`, `start`, `reward`, `shop`, `fountain`, `treasure`, `secret`, `challenge`; content/room_kinds), `stand_up_after`, `ambient`, `shade`, `air` (a `MoteSource`), `music` (`MusicTrack`), `ambience`, `mist` (`RoomMist`), `ground_shape`, `cover_fill`, `falls_free`, `seam`, `walkway`, `floor_mark_colors`, `debris_colors`, `surface_kinds`. A file with no `id` is not a room.
+- A room is a `.tscn` scene plus a `.tres` on `RoomBase`: `id`, `scene`, `biome`, `kinds` (`fight`, `boss`, `start`, `spellmerger`, `shop`, `fountain`, `treasure`, `secret`, `challenge`; content/room_kinds), `stand_up_after`, `ambient`, `shade`, `air` (a `MoteSource`), `music` (`MusicTrack`), `ambience`, `mist` (`RoomMist`), `ground_shape`, `cover_fill`, `falls_free`, `seam`, `walkway`, `floor_mark_colors`, `debris_colors`, `surface_kinds`. A file with no `id` is not a room.
 - Rooms are discovered by folder through `core/registry`: no list to edit.
 - **The scene is the one place a position is written.** The game builds the layout (`RoomBase.build()`) and reads it (`RoomPlaces.read`), at any depth, in tree order:
   - spawns and doors: `Marker2D`s under `PlayerSpawns` (by seat), `EnemySpawns`, `Doors`, `JoinerSpawns` (by seat);

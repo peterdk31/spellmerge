@@ -214,7 +214,7 @@ func test_the_done_look_dims_the_symbol_and_draws_a_check_in_stages() -> void:
 	# What makes each kind done (the owner, 2026-11-20, #883 and after #884; never a shop).
 	var rules: Dictionary = {
 		&"fight": KindSymbolScript.DONE_CLEARED, &"challenge": KindSymbolScript.DONE_CLEARED, &"boss": KindSymbolScript.DONE_CLEARED,
-		&"treasure": KindSymbolScript.DONE_TAKEN, &"fountain": KindSymbolScript.DONE_DRY, &"reward": KindSymbolScript.DONE_TAKEN,
+		&"treasure": KindSymbolScript.DONE_TAKEN, &"fountain": KindSymbolScript.DONE_DRY, &"spellmerger": KindSymbolScript.DONE_NEVER,
 		&"secret": KindSymbolScript.DONE_TAKEN, &"start": KindSymbolScript.DONE_NEVER, &"shop": KindSymbolScript.DONE_NEVER,
 	}
 	for id: StringName in rules:
@@ -332,7 +332,7 @@ func test_the_room_hearing_tells_each_kind_done_by_its_own_rule() -> void:
 	var hearing := RoomHearingScript.new()
 	hearing.registry = registry
 	hearing.bind(bus)
-	var kinds: Array[StringName] = [&"start", &"fight", &"treasure", &"fountain", &"reward", &"shop", &"secret"]
+	var kinds: Array[StringName] = [&"start", &"fight", &"treasure", &"fountain", &"spellmerger", &"shop", &"secret"]
 	for number in kinds.size():
 		var layout := own(Node.new()) as Node
 		layout.set_meta(RoomKind.LAYOUT_META, String(kinds[number]))
@@ -345,9 +345,8 @@ func test_the_room_hearing_tells_each_kind_done_by_its_own_rule() -> void:
 	check(hearing.is_done(1), "the fight: cleared")
 	check(not hearing.is_done(2), "the treasure room: its chests still lying there")
 	check(not hearing.is_done(3), "the fountain: not dry")
-	check(not hearing.is_done(4), "the reward room: its reward still lying there")
 	check(not hearing.is_done(6), "the secret room: its reward still lying there")
-	check(not hearing.is_done(0) and not hearing.is_done(5), "the start room and the shop never")
+	check(not hearing.is_done(0) and not hearing.is_done(4) and not hearing.is_done(5), "the start room, the Spellmerger and the shop never")
 	bus.rooms_opened.emit(PackedByteArray([0, 0, 1, 0, 0, 0, 1]), false)
 	check(hearing.is_opened(6) and not hearing.is_done(2), "opened: found, but the treasure room is not done by it")
 	bus.fountain_changed.emit(3, Rect2(), 120.0, 120.0)
@@ -363,9 +362,9 @@ func test_the_room_hearing_tells_each_kind_done_by_its_own_rule() -> void:
 	bus.fountain_changed.emit(3, Rect2(), 0.0, 120.0)
 	check(hearing.is_done(3), "told again, dry")
 	bus.rooms_rewards_left.emit(PackedByteArray([0, 1]), false)
-	check(hearing.is_done(2) and hearing.is_done(4) and hearing.is_done(6), "every reward taken: the treasure, reward and secret rooms done (a shorter list holds none past its end)")
+	check(hearing.is_done(2) and hearing.is_done(6) and not hearing.is_done(4), "every reward taken: the treasure and secret rooms done (a shorter list holds none past its end), the Spellmerger never")
 	bus.rooms_cleared.emit(PackedByteArray(), false)
-	check(not hearing.is_done(4), "not entered (nothing cleared): not done")
+	check(not hearing.is_done(2), "not entered (nothing cleared): not done")
 	again = hearing.done_again()
 	bus.rooms_opened.emit(PackedByteArray([0, 0, 1]), true)
 	check_equal(hearing.done_again(), again + 1, "told the rooms opened again: drawn as they stand")
@@ -412,27 +411,6 @@ func test_a_fountains_signs_show_it_done_once_drawn_dry() -> void:
 	_check_only_done(symbols, WEST)
 
 
-## A reward room once its rewards are taken (the owner, 2026-11-20, after #884): entering is not
-## enough while a present player's item lies there; taken, the signs step to the done look. A player
-## who was away finds its offer waiting anywhere (rule 4), and it keeps nothing in the room.
-func test_a_reward_rooms_signs_show_it_done_once_its_rewards_are_taken() -> void:
-	var map: BiomeMap = _start_kinds(2, &"fight", &"reward")
-	var symbols: MouthSymbolsScript = _laid_symbols()
-	_into(map, EAST, RoomSocket.Facing.WEST)
-	tick.run(DT)
-	check(_hearing().is_cleared(EAST), "entered: cleared")
-	check(not _hearing().is_done(EAST), "its reward lies there: not done")
-	check_equal(_done_stages(symbols, EAST), [] as Array[int], "its sign unchanged")
-	_take_reward(0)
-	check(_hearing().is_done(EAST), "taken: done, though seat 1's offer still waits elsewhere")
-	check_equal((root.get_node("Rewards").call(&"waiting_of", 1) as Array).size(), 1, "seat 1's offer waits")
-	check_equal(_done_stages(symbols, EAST), [1, 2, 3, 4, 5, 6, 7] as Array[int], "its sign steps to the done look a stage a frame")
-	_check_only_done(symbols, EAST)
-	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
-	view.step(0.0, actors, 1, _grid(), _two_views())
-	check_equal(view.done_of(EAST), KindSymbolScript.DONE_STAGES, "the map's symbol shows it done")
-
-
 ## A secret room (the owner's answers on #888): unmarked until discovered (its rock broken), then its
 ## sign rises a row a frame like any other and its map symbol shows; done once its reward is taken.
 func test_a_secret_rooms_sign_shows_once_found_and_done_once_taken() -> void:
@@ -470,7 +448,7 @@ func test_a_secret_rooms_sign_shows_once_found_and_done_once_taken() -> void:
 ## either way, on the signs and the map, nothing played in.
 func test_a_restore_draws_each_new_kinds_done_look_as_it_stands() -> void:
 	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
-	for kind: StringName in [&"treasure", &"fountain", &"reward", &"secret"]:
+	for kind: StringName in [&"treasure", &"fountain", &"secret"]:
 		flow.stop_run()
 		var map: BiomeMap = _start_kinds(1, kind, &"boss" if kind == &"treasure" else &"fight")
 		var symbols: MouthSymbolsScript = _laid_symbols()
@@ -981,7 +959,7 @@ func test_a_restore_into_the_world_shown_draws_the_dark_as_it_stands() -> void:
 ## rows in whole pixels; the held map shows it under the room's symbol; a room of no type tells only
 ## its kind.
 func test_a_reward_rooms_mouth_and_the_map_tell_its_type() -> void:
-	var map: BiomeMap = BiomeMaps.split(registry, [0, 0, 0] as Array[int], [BiomeMaps.FIRST, BiomeMaps.MIDDLE, BiomeMaps.LAST] as Array[StringName], [&"reward", &"start", &"fight"] as Array[StringName])
+	var map: BiomeMap = BiomeMaps.split(registry, [0, 0, 0] as Array[int], [BiomeMaps.FIRST, BiomeMaps.MIDDLE, BiomeMaps.LAST] as Array[StringName], [&"spellmerger", &"start", &"fight"] as Array[StringName])
 	map.type_room(WEST, RewardType.make(ItemKinds.CARD, &"element", &"fire"))
 	input.add_virtual_device(0)
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]

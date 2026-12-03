@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"awaken_pulse_3"
+parts = Array[Dictionary]([{"flash": &"rays_out", "zoom": 3, "seconds": 0.5, "bare": true}, {"part": &"motes", "kind": &"spark", "count": 28, "radius": 10.0, "spread": 360.0, "up": 2.5, "life": 0.9}, {"part": &"motes", "kind": &"glimmer", "count": 16, "radius": 18.0, "spread": 360.0, "ring": true, "life": 0.8}])
+sound = &"awaken_pulse_3"
+duck = -6.0

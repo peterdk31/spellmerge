@@ -3,8 +3,8 @@ extends "res://tests/support/suite.gd"
 ## 24; gameplay/flow/lock_doors.gd, gameplay/flow/special_places.gd, gameplay/rewards/rewards.gd),
 ## on the real autoloads, in CB3's split test map (tests/support/biome_maps.gd: the nave the start
 ## room 0, the antechamber west, room 1, and the ossuary court east, room 2), its rooms' kinds set
-## here: each kind's fill as the party enters (a reward room's rewards, a shop's shelf, a fountain's
-## pool), a fight's rewards however its foes left it, the treasure rooms' keys (any key any door) dropped in an open room,
+## here: each kind's fill as the party enters (a chest room's rewards, a shop's shelf, a fountain's
+## pool, a Spellmerger's stone), a fight's rewards however its foes left it, the treasure rooms' keys (any key any door) dropped in an open room,
 ## each taken into its taker's own bag (a possessed foe's too) and spent by it, its door opening for all, a secret rock opening to its own element only, a challenge room's
 ## elites, and an elite's numbers.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -177,13 +177,15 @@ func _beat(room: int) -> void:
 			body.free()
 
 
-func test_a_reward_room_rewards_each_wizard_as_the_party_steps_in() -> void:
-	var map: BiomeMap = _start(2, &"fight", &"reward")
+func test_a_chest_room_rewards_each_wizard_as_the_party_steps_in() -> void:
+	var map: BiomeMap = _start(2, &"fight", &"treasure")
+	# Its key door opened: these tests are about its chest, not its door.
+	flow.locks.open(EAST, _grid())
 	_ticks(1)
 	check(due.is_empty(), "the start room rewards nobody")
 	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
-	check(flow.life.has(EAST, RoomLife.CLEARED), "a reward room is cleared as it is entered")
-	check_equal(due, [[EAST, &"treasure"]], "its chest is due, a treasure chest until the Spellmerger takes its place (RL3b, RL6b)")
+	check(flow.life.has(EAST, RoomLife.CLEARED), "a treasure room is cleared as it is entered")
+	check_equal(due, [[EAST, &"treasure"]], "its chest is due")
 	check(RewardType.from_row(due_types[0]).is_any(), "a map not typed: of any type")
 	# Each seat's reward item lies at its own spot round the room's middle (the owner's ask of
 	# 2026-11-19), on clear ground, apart from the others.
@@ -241,6 +243,26 @@ func test_a_shop_is_stocked_once_as_it_is_entered_and_a_fountain_filled() -> voi
 	check_equal(float(rewards.call(&"pool_left", EAST)), RewardsScript.POOL_HEALTH, "the fountain's pool filled as it is entered")
 	_put(0, _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
 	check_equal((rewards.call(&"shelf") as Array).size(), shelf.size(), "entered again: the same shelf")
+
+
+## Run loop RL6b: a Spellmerger's room has no foes, is cleared as it is entered and rewards nobody; its
+## stone stands at its middle on clear ground, set once, and a wizard there may merge.
+func test_a_spellmergers_stone_stands_at_its_middle_as_it_is_entered() -> void:
+	var map: BiomeMap = _start(1, &"fight", &"spellmerger")
+	_ticks(1)
+	var stones: PackedVector2Array = rewards.get(&"merger").stone_at
+	check(stones.is_empty(), "no stone before anyone comes")
+	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
+	check(flow.life.has(EAST, RoomLife.CLEARED), "cleared as it is entered: no foes")
+	check(due.is_empty(), "it rewards nobody")
+	stones = rewards.get(&"merger").stone_at
+	check_equal(stones.size(), 1, "its stone")
+	var middle: Vector2 = flow.biome.room_rect(EAST).get_center()
+	check(stones[0].distance_to(middle) < 16.0, "at the room's middle")
+	check(not projectiles.call(&"grid").circle_blocked(stones[0], 4.0, true), "on clear ground")
+	_put(0, _by_socket(map, WEST, RoomSocket.Facing.EAST, 24.0))
+	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
+	check_equal((rewards.get(&"merger").stone_at as PackedVector2Array).size(), 1, "entered again: the same stone")
 
 
 ## The owner, 2026-11-19: "each player picks up keys individually and uses them individually." The
@@ -497,13 +519,16 @@ func test_a_challenge_rooms_elites_stand_with_more_health_a_card_more_and_an_out
 	check_equal(due.back(), [EAST, &"challenge"], "the bigger reward of the challenge's own table")
 
 
-## A reward room's type (the owner's ask of 2026-11-19) comes with its rewards due, from the map.
-func test_a_reward_rooms_type_comes_with_its_rewards() -> void:
+## A room's reward type (the owner's ask of 2026-11-19; a typed room, no crypt kind's since RL6b) comes
+## with its rewards due, from the map.
+func test_a_typed_rooms_type_comes_with_its_rewards() -> void:
 	east_type = RewardType.make(ItemKinds.CARD, &"modifier")
-	var map: BiomeMap = _start(1, &"fight", &"reward")
+	var map: BiomeMap = _start(1, &"fight", &"treasure")
+	# Its key door opened: these tests are about its chest, not its door.
+	flow.locks.open(EAST, _grid())
 	_ticks(1)
 	_put(0, _by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
-	check_equal(due, [[EAST, &"treasure"]], "its chest is due (a treasure chest until RL6b)")
+	check_equal(due, [[EAST, &"treasure"]], "its chest is due")
 	check(RewardType.from_row(due_types[0]).same_as(east_type), "of the room's own type: %s" % [due_types[0]])
 	_ticks(1)
 	var waiting: Array = rewards.call(&"waiting_of", 0) as Array
@@ -549,13 +574,15 @@ func test_the_rooms_with_rewards_left_are_told_until_each_lying_one_is_taken() -
 	var told: Array = []
 	var on_left := func(left: PackedByteArray, again: bool) -> void: told.append([left, again])
 	events.connect("rooms_rewards_left", on_left)
-	var map: BiomeMap = _start(2, &"fight", &"reward")
+	var map: BiomeMap = _start(2, &"fight", &"treasure")
+	# Its key door opened: these tests are about its chest, not its door.
+	flow.locks.open(EAST, _grid())
 	_ticks(1)
 	told.clear()
 	_wizard(0).set_place(_by_socket(map, EAST, RoomSocket.Facing.WEST, 24.0))
 	_ticks(1)
 	check(not told.is_empty(), "told as its clear is due")
-	check(_left_in(told, EAST), "the reward room holds its rewards from the moment its clear is due")
+	check(_left_in(told, EAST), "the treasure room holds its rewards from the moment its clear is due")
 	_ticks(1)
 	check(not told.is_empty() and _left_in(told, EAST), "rolled: seat 0's item lies there")
 	var away: Array = rewards.call(&"waiting_of", 1)

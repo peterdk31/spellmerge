@@ -1,13 +1,12 @@
 extends Node
 ## The Rewards area (autoload `Rewards`; connected biomes CB10 and CB11, docs/milestones/connected-
 ## biomes.md, decisions 16 to 20 and 26): each player's rewards, the coins on the floor, the shops'
-## shelves and the fountains' pools. State like any area's, the same on every machine,
+## shelves, the fountains' pools and the Spellmergers' stones (run loop RL6b). State like any area's, the same on every machine,
 ## saved and restored with everything else.
 ##
 ## - **A chest per player** (DESIGN rule 3; docs/milestones/run-loop.md, RL3b): as a room whose kind
 ##   holds a chest is cleared (`room_rewards_due`, Flow's, with the kind's table: a treasure room's
-##   `treasure`, a challenge room's `challenge`, a secret room's `secret`, the boss's `boss`, and until
-##   RL6b the reward room's `treasure` too; rolled at the area's next step; an ordinary fight's clear
+##   `treasure`, a challenge room's `challenge`, a secret room's `secret`, the boss's `boss`; rolled at the area's next step; an ordinary fight's clear
 ##   gives nothing, the owner's decision 3: only its foes' drops), however its foes left it (the
 ##   owner, 2026-11-19: a possessed foe killed elsewhere too), every seat with a wizard gets an offer
 ##   of its own (`RewardOffer`), its choices rolled from that table (content/rewards, `RewardRoll`),
@@ -62,6 +61,13 @@ extends Node
 ##   Its reroll sign (the owner, 2026-11-19; one a shop, numbered with its items, so A at it is a
 ##   `shelf_buy_requested` too): for `sign_price` of its uses (3, 5, 8, ...) times the player's
 ##   `price_scale`, every altar is stocked anew with items it did not hold (`_reroll_shelf`).
+## - **The Spellmerger** (docs/milestones/run-loop.md, RL6b; `merger.gd`): as its room opens its stone
+##   is set at the place Flow gives (`special_room_opened`'s `board`; `merger_shown`). A seat's driven
+##   standing body within MERGER_REACH is told what it may merge (`merger_near_changed`, said again as
+##   that changes), and merges with the command `card_merge_requested`: two copies of a card at a level
+##   among its own bag and staffs and the price (`merge_price_for`) give one copy a level up where the
+##   higher-placed copy was (`card_merged`), else `card_merge_refused` with the reason, nothing changed.
+##   No chance; each seat on its own.
 ## - **A fountain** (CB11, decision 20): as a fountain room opens, its pool fills with POOL_HEALTH
 ##   times the highest `fountain_pool` of the players then, shared: every hurt standing wizard whose
 ##   own feet are in it draws DRAW_RATE health a second from it until they are whole or it runs dry
@@ -153,11 +159,16 @@ const MORE_REROLL: StringName = &"reroll"
 const MORE_SELL: StringName = &"sell"
 ## How many values each action takes in `_more_key`'s row: what, id, a number, a card's level.
 const MORE_WIDTH: int = 4
+## `_pairs_key`'s width: id, level, price, whether it is paid for.
+const PAIR_WIDTH: int = 4
 const ALTAR_REROLL_NAME: String = "Reroll altar"
 const ELEMENT_ALTAR: String = "%s altar"
+## How near a Spellmerger's stone (its place) the own feet of a seat's driven body must be to merge
+## there (run loop RL6b), in pixels.
+const MERGER_REACH: float = 20.0
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_taker_at", &"_takers", &"_cards_found"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_cards_found"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -173,6 +184,8 @@ var sim: Sim = null
 var loot: Loot = Loot.new()
 ## The shops' altars, their items, spots and reroll signs, and their rolls (altars.gd).
 var altars: Altars = Altars.new()
+## The Spellmergers' stones (`merger.gd`, run loop RL6b).
+var merger: Merger = Merger.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -207,6 +220,9 @@ var _shelf_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## By seat: its own reward item (its offer's number) in reach of the standing body it drives, last
 ## said (`reward_near_changed`), -1 for none.
 var _reward_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+## By seat: the Spellmerger's stone (its index in `merger`) in reach of the standing body it drives, -1
+## for none.
+var _merger_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## The seats whose starting coins came this run, a bit each.
 var _funded: int = 0
 ## The drop rolls made this run (`DROP_PURPOSE`'s counter).
@@ -230,6 +246,9 @@ var _said_rewards: Dictionary = {}
 ## By seat: what it might do at the altar in reach as last said (`_more_key`), so a change of what it
 ## may sell or reroll there is said again. Not state: what was said here.
 var _said_more: Array[Array] = [[], [], [], []]
+## By seat: what it may merge at the stone in reach as last said (`_pairs_key`), so it is said again as
+## that changes. Not state: what was said here.
+var _said_pairs: Array[Array] = [[], [], [], []]
 ## The cards a reward may give (`_cards`), gathered once from the registry. Not state: content.
 var _cards_found: RewardCards = null
 ## Scratch: each seat's standing body's place this tick, a bit a seat with one (`_find_takers`).
@@ -266,6 +285,7 @@ func _ready() -> void:
 	events.listen(&"reward_reroll_requested", _on_reward_reroll_requested)
 	events.listen(&"card_sell_requested", _on_card_sell_requested)
 	events.listen(&"altar_reroll_requested", _on_altar_reroll_requested)
+	events.listen(&"card_merge_requested", _on_card_merge_requested)
 
 
 ## A run's start: every offer, coin, shelf and pool goes (each said), and the area is a fresh one's.
@@ -278,6 +298,7 @@ func begin_run() -> void:
 		_say_waiting(seat)
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
+		_say_merger_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(false)
 
@@ -335,6 +356,7 @@ func step(delta: float) -> void:
 			at += 1
 	_look_at_shelves()
 	_look_at_rewards()
+	_look_at_mergers()
 	_draw_on_pools(delta)
 	altars.end_tick()
 
@@ -481,10 +503,14 @@ func rebuild_derived() -> void:
 	events.fountain_changed.emit(-1, Rect2(), 0.0, 0.0)
 	for at in _pool_rooms.size():
 		_say_pool(at)
+	events.merger_shown.emit(-1, Vector2.ZERO, false)
+	for at in merger.stone_rooms.size():
+		events.merger_shown.emit(merger.stone_rooms[at], merger.stone_at[at], true)
 	for seat in SEATS:
 		_say_waiting(seat)
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
+		_say_merger_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(true)
 
@@ -739,6 +765,39 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		events.altar_rerolled.emit(number)
 
 
+## Seat `player` asked to merge two copies of card `card` at level `level` (a command; docs/milestones/
+## run-loop.md, RL6b): the standing body the seat drives, within MERGER_REACH of a Spellmerger's stone,
+## holding two copies of the card at that level among its own bag and staffs and `merge_price_for`
+## coins, gets one copy at `level + 1` where the higher-placed copy was (`Merger.merge`; `card_merged`);
+## else `card_merge_refused` with the reason (`Merger.REFUSED_*`), nothing changed. No chance.
+func _on_card_merge_requested(player: int, card: StringName, level: int) -> void:
+	if player < 0 or player >= SEATS:
+		return
+	var body: Actor = _driven_of(player)
+	var stone: int = merger.stone_near(body.local_place(), MERGER_REACH) if body != null and not body.is_down() and body.inventory != null else -1
+	if stone < 0:
+		_refuse_merge(player, Merger.REFUSED_REACH)
+		return
+	var price: int = merge_price_for(player, level)
+	var answer: StringName = Merger.merge(body.inventory, card, level, price)
+	if answer != Merger.MERGED:
+		_refuse_merge(player, answer)
+		return
+	if events != null:
+		events.card_merged.emit(player, card, level + 1, price, merger.stone_at[stone])
+
+
+## What seat `seat` pays to merge two copies at `level` into one a level up (`Merger.price_for`, by its
+## `price_scale`; -1 at the top).
+func merge_price_for(seat: int, level: int) -> int:
+	return Merger.price_for(level, stat_of(seat, &"price_scale"))
+
+
+func _refuse_merge(player: int, reason: StringName) -> void:
+	if events != null:
+		events.card_merge_refused.emit(player, reason)
+
+
 func _refuse_sale(player: int, reason: StringName) -> void:
 	if events != null:
 		events.card_sell_refused.emit(player, reason)
@@ -762,10 +821,16 @@ static func _staff_slot_of(body: Actor, card: StringName, level: int) -> Vector2
 
 
 ## A special room opened (Flow's, CB11): a shop's altars are stocked from `table` at `spots` with its
-## reroll sign at `board`, a fountain's pool filled at `area`. Once a room.
+## reroll sign at `board`, a fountain's pool filled at `area`, a Spellmerger's stone set at `board`
+## (RL6b). Once a room.
 func _on_special_room_opened(room: int, fill: StringName, table: StringName, area: Rect2, spots: PackedVector2Array, board: Vector2) -> void:
 	if fill == RoomKind.FILL_SHOP and not altars.has_shop(room):
 		_stock_shelf(room, table, spots, board)
+	elif fill == RoomKind.FILL_MERGER and not merger.has_stone(room):
+		# A Spellmerger's stone, at `board` (run loop RL6b).
+		merger.set_stone(room, board)
+		if events != null:
+			events.merger_shown.emit(room, board, true)
 	elif fill == RoomKind.FILL_FOUNTAIN and not _pool_rooms.has(room):
 		var most: float = 0.0
 		for seat in SEATS:
@@ -1200,6 +1265,61 @@ func _look_at_shelves() -> void:
 			_say_shelf_near(seat)
 
 
+## Each seat's Spellmerger's stone in reach (run loop RL6b): the one nearest the own feet of the
+## standing body it drives within MERGER_REACH, said as it changes, and said again as what it may
+## merge there changes.
+func _look_at_mergers() -> void:
+	if merger.stone_rooms.is_empty():
+		return
+	for seat in SEATS:
+		var near: int = -1
+		var body: Actor = _driven_of(seat)
+		if body != null and not body.is_down():
+			near = merger.stone_near(body.local_place(), MERGER_REACH)
+		if near != _merger_near[seat]:
+			_merger_near[seat] = near
+			_say_merger_near(seat)
+		elif near >= 0 and _pairs_key(seat) != _said_pairs[seat]:
+			_say_merger_near(seat)
+
+
+## Say seat `seat`'s stone in reach and what it may merge there (`merger_near_changed`).
+func _say_merger_near(seat: int) -> void:
+	_said_pairs[seat] = []
+	if events == null:
+		return
+	var near: int = _merger_near[seat]
+	var pairs: Array[Dictionary] = []
+	if near < 0 or near >= merger.stone_at.size():
+		events.merger_near_changed.emit(seat, false, Vector2.ZERO, pairs)
+		return
+	var key: Array = _pairs_key(seat)
+	_said_pairs[seat] = key
+	for at in range(0, key.size(), PAIR_WIDTH):
+		var level: int = int(key[at + 1])
+		var view: Dictionary = _view_of(ItemKinds.CARD, key[at], 1, level + 1)
+		view["from"] = level
+		view["price"] = int(key[at + 2])
+		view["afford"] = bool(key[at + 3])
+		pairs.append(view)
+	events.merger_near_changed.emit(seat, true, merger.stone_at[near], pairs)
+
+
+## What seat `seat`'s driven body may merge as a flat row (id, level, price, whether it has the coins;
+## PAIR_WIDTH a pair), cheap to compare each tick (`Merger.pairs_of`'s order).
+func _pairs_key(seat: int) -> Array:
+	var out: Array = []
+	var body: Actor = _driven_of(seat)
+	if body == null or body.inventory == null:
+		return out
+	var coins: int = _coins_in(body)
+	var pairs: Array = Merger.pairs_of(body.inventory)
+	for at in range(0, pairs.size(), 2):
+		var price: int = merge_price_for(seat, int(pairs[at + 1]))
+		out.append_array([pairs[at], pairs[at + 1], price, coins >= price])
+	return out
+
+
 ## Each seat's own reward item in reach: the oldest of its lying offers nearest the own feet of the
 ## standing body it drives within REWARD_REACH, said as it changes.
 func _look_at_rewards() -> void:
@@ -1313,6 +1433,13 @@ func _clear_rooms() -> void:
 	_pool_areas.clear()
 	_pool_left.clear()
 	_pool_most.clear()
+	if not merger.stone_rooms.is_empty() and events != null:
+		events.merger_shown.emit(-1, Vector2.ZERO, false)
+	merger.clear()
+	for seat in SEATS:
+		if _merger_near[seat] >= 0:
+			_merger_near[seat] = -1
+			_say_merger_near(seat)
 
 
 func _sim() -> Sim:

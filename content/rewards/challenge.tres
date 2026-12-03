@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -7,8 +7,16 @@
 script = ExtResource("2_entry")
 kind = &"card"
 count = 1
-weight = 6.0
+weight = 5.2
 max_complexity = 0
+
+[sub_resource type="Resource" id="Resource_card_level_2"]
+script = ExtResource("2_entry")
+kind = &"card"
+count = 1
+weight = 0.8
+max_complexity = 0
+level = 2
 
 [sub_resource type="Resource" id="Resource_cards"]
 script = ExtResource("2_entry")
@@ -104,4 +112,4 @@ weight = 0.8
 [resource]
 script = ExtResource("1_table")
 id = &"challenge"
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat"), SubResource("Resource_staff_rare"), SubResource("Resource_staff_very_rare")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_card"), SubResource("Resource_card_level_2"), SubResource("Resource_cards"), SubResource("Resource_coins"), SubResource("Resource_max_health"), SubResource("Resource_sigil_cast_when_hurt"), SubResource("Resource_sigil_cast_when_close"), SubResource("Resource_sigil_cast_on_kill"), SubResource("Resource_sigil_cast_when_still"), SubResource("Resource_sigil_cast_after_move"), SubResource("Resource_sigil_cast_when_full"), SubResource("Resource_sigil_cast_when_drained"), SubResource("Resource_sigil_cast_every_beat"), SubResource("Resource_staff_rare"), SubResource("Resource_staff_very_rare")])

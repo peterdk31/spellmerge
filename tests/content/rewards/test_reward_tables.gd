@@ -2,8 +2,9 @@ extends "res://tests/support/suite.gd"
 ## The reward tables (content/rewards, connected biomes CB10): each one the registry finds has no
 ## problem (`RewardTable.problems`), every line wraps an item that is there (the owner, 2026-11-19:
 ## a card it names is a card, a potion a potion, the coin the coin), and the chests (docs/milestones/
-## run-loop.md, RL3b): only the treasure, challenge, secret and boss rooms (and the reward room until
-## RL6b) hold one, each kind's table is there, and a third of each chest's weight is sigils.
+## run-loop.md, RL3b): only the treasure, challenge, secret and boss rooms hold one (the reward room
+## gone, RL6b), each kind's table is there, a third of each chest's weight is sigils, and each chest
+## has a modest line of a card a level up (RL6b), the boss's and the secret room's of level 3 too.
 
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 
@@ -49,7 +50,7 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
 		check(CHESTS.has(kind.rewards), "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "reward", "secret", "treasure"]), "the chest rooms (the reward room's a treasure chest until RL6b); an ordinary fight none")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
@@ -102,3 +103,22 @@ func test_every_kind_of_reward_wraps_an_item() -> void:
 	check(ItemLooks.content_of(ItemKinds.POTION, &"healing", _registry) is PotionBase, "the healing potion")
 	check(ItemLooks.content_of(ItemKinds.POTION, &"max_health", _registry) is PotionBase, "the max health potion")
 	check(ItemLooks.content_of(ItemKinds.COIN, CoinBase.ID, _registry) is CoinBase, "the coin")
+
+
+## Run loop RL6b: each chest has a card of a higher level, a modest share (a tenth of its weight at
+## most), taken from its plain card line so the sigils stay a third; level 3 only in the boss's and the
+## secret room's.
+func test_every_chest_has_a_modest_line_of_a_card_a_level_up() -> void:
+	var tops: Dictionary = {&"treasure": 2, &"challenge": 2, &"boss": 3, &"secret": 3}
+	for id: StringName in tops:
+		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
+		var total: float = 0.0
+		var higher: float = 0.0
+		var top: int = CardLevels.FIRST
+		for entry: RewardEntry in table.entries:
+			total += entry.weight
+			if entry.kind == ItemKinds.CARD and entry.level > CardLevels.FIRST:
+				higher += entry.weight
+				top = maxi(top, entry.level)
+		check(higher > 0.0 and higher <= total * 0.1, "%s: a card of a higher level, modest (%s of %s)" % [id, higher, total])
+		check_equal(top, int(tops[id]), "%s: its highest level" % id)

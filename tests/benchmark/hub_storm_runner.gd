@@ -145,6 +145,8 @@ func _ready() -> void:
 	_spells = root.get_node_or_null("Spells")
 	_feel = root.get_node_or_null("Feel")
 	_tick = root.get_node_or_null("Tick") as TickScript
+	# Added beside open steps (the main menu's frame): the set-up below touches the game (`set_cap`).
+	_settle()
 	if _events == null or _flow == null or _input == null or _projectiles == null or _combat == null:
 		_finish(["the Events, Flow, PlayerInput, Projectiles and Combat autoloads must exist"])
 		return

@@ -2,9 +2,9 @@ class_name TickThread
 extends RefCounted
 ## The tick's own thread and the one wait (perf plan T4-11c, docs/milestones/perf-t4-11.md): what
 ## the Tick hands its steps to, and the only way the main thread waits for them. Not used on the
-## web or in a build without threads (`available`). Made by the Tick's threaded mode (T4-11j: the
-## machine's "Simulation thread" setting, `SimThreadSetting`, off by default; the steps run while the
-## main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
+## web (but for a measurement's spike: "The web" below) or in a build without threads
+## (`available`). Made by the Tick's threaded mode (T4-11j: the machine's "Simulation thread"
+## setting, `SimThreadSetting`, off by default; the steps run while the main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
 ##
 ##     var thread := TickThread.new()
 ##     thread.start()                 # made once, parked on a semaphore
@@ -121,7 +121,8 @@ static func on_desktop() -> bool:
 ## True on a threaded web build that has the tests and was started with WEB_SPIKE_ARGUMENT (the
 ## class doc, "The web"): a measurement's, never a player's.
 static func web_spike() -> bool:
-	return web_spike_of(OS.has_feature("web"), OS.has_feature("threads"), CommandLine.user_arguments(), ResourceLoader.exists(TESTS_MARK))
+	return OS.has_feature("web") and OS.has_feature("threads") \
+			and web_spike_of(true, true, CommandLine.user_arguments(), ResourceLoader.exists(TESTS_MARK))
 
 
 ## `web_spike` from what it reads: a web build with threads, the argument among `args`, and the
@@ -191,7 +192,9 @@ func start() -> bool:
 
 ## The web's start (the class doc, "The web"): true once the thread has told its id, within
 ## WEB_START_TRIES milliseconds. Else it is lost and told to end as soon as it starts (it starts
-## once the main thread returns to the browser, and ends at once), and `start` says false.
+## once the main thread returns to the browser, and ends at once), and `start` says false: a start
+## slower than the bound reads as no free worker. The object stays in `_kept`, never joined (`end`
+## joins it only once it has ended): one thread object a process, the spike's price.
 func _started_on_web() -> bool:
 	for i in WEB_START_TRIES:
 		if _back.try_wait():

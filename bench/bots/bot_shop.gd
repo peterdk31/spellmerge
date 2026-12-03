@@ -105,6 +105,8 @@ var _since: int = RETRY
 var _walked: float = 0.0
 ## Ticks it stood at the errand's spot.
 var _there: int = 0
+## True while a drop it wants lies by a nearer wizard and its wait is not over (`_decide`).
+var _waiting_on_drop: bool = false
 ## The registry's room kinds' fills, read once a map (`fill_of`).
 var _fills: Dictionary = {}
 var _cards: RewardCards = null
@@ -120,11 +122,14 @@ func use_events(seat: int, events: EventBus) -> void:
 		events.connect(&"merger_shown", _on_merger_shown)
 		events.connect(&"merger_near_changed", _on_merger_near_changed)
 		events.connect(&"shelf_near_changed", _on_shelf_near_changed)
+		events.connect(&"card_merged", _on_card_merged)
+		events.connect(&"card_sold", _on_card_sold)
 
 
 ## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
 func reset() -> void:
 	_drop_errand()
+	_waiting_on_drop = false
 	_waited.clear()
 	_tries.clear()
 	_given_up.clear()
@@ -148,6 +153,23 @@ func _on_merger_near_changed(seat: int, near: bool, _at: Vector2, pairs: Array[D
 	if seat == _seat:
 		_merger_near = near
 		_pairs = pairs.duplicate()
+
+
+## A merge or a sale that worked is no failed try: that card and level may be merged or sold again.
+func _on_card_merged(seat: int, merged: StringName, at_level: int, _coins: int, _at: Vector2) -> void:
+	if seat == _seat:
+		_forget_tries(_key_of(Kind.MERGE, -1, merged, at_level - 1))
+
+
+func _on_card_sold(seat: int, sold: StringName, _coins: int) -> void:
+	if seat == _seat:
+		for at_level in range(CardLevels.FIRST, CardLevels.TOP + 1):
+			_forget_tries(_key_of(Kind.SELL, -1, sold, at_level))
+
+
+func _forget_tries(key: String) -> void:
+	_tries.erase(key)
+	_given_up.erase(key)
 
 
 func _on_shelf_near_changed(seat: int, item: int, _at: Vector2, view: Dictionary) -> void:
@@ -188,7 +210,8 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 	if errand == Kind.NONE and _since >= RETRY:
 		_decide(wizard, room, drops, feet, others, rewards)
 	if errand == Kind.NONE:
-		return Vector2.INF
+		# A drop it wants that a nearer wizard stands by: it waits where it stands (BOT_TAKE_WAIT).
+		return feet if _waiting_on_drop else Vector2.INF
 	return _act(wizard, items, rewards)
 
 
@@ -469,6 +492,8 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 		drop["room"] = inventory.has_room(ItemStack.card(drop["id"], 1, int(drop["level"]))) and not _given_up.has(_key_of(Kind.TAKE, number, &"", CardLevels.FIRST))
 		drop["spare"] = inventory.has_room(ItemStack.card(drop["id"], 2, int(drop["level"])))
 	var at: int = pick_drop(drops, feet, others, _waited, fits)
+	# Wanted but left to a nearer wizard for now: it waits on it rather than travel on.
+	_waiting_on_drop = at < 0 and pick_drop(drops, feet, PackedVector2Array(), {}, fits) >= 0
 	if at >= 0:
 		_start(Kind.TAKE, int(drops[at]["number"]), drops[at]["at"])
 		return
@@ -554,18 +579,18 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 			if items != null and int(items.call(&"near_of", _seat)) == target:
 				_send(&"item_take_requested", [_seat, target])
 				takes += 1
-				return Vector2.INF
+				return wizard.global_position
 		Kind.BUY:
 			if _shelf_near == target:
 				_bought_altars.append(int(_shelf_view.get("altar", -1)))
 				_send(&"shelf_buy_requested", [_seat, target])
 				buys += 1
-				return Vector2.INF
+				return wizard.global_position
 		Kind.MERGE:
 			if _merger_near and card != &"":
 				_send(&"card_merge_requested", [_seat, card, level])
 				merges += 1
-				return Vector2.INF
+				return wizard.global_position
 			if _merger_near:
 				# At the stone: what it may merge is in sight now, chosen at the next decision.
 				_drop_errand()
@@ -574,7 +599,7 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 			if _shelf_view.has("altar"):
 				_send(&"card_sell_requested", [_seat, card, level])
 				sales += 1
-				return Vector2.INF
+				return wizard.global_position
 	if point != Vector2.INF and wizard.global_position.distance_to(point) > REACH:
 		return point
 	_there += 1
@@ -587,7 +612,8 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 
 
 ## Send command `name` with `args` on the bus (the frames service puts it in the seat's frame, as the
-## HUD's), then wait RETRY ticks; a thing pressed TRIES times is given up.
+## HUD's), then wait RETRY ticks; a thing pressed TRIES times with nothing coming of it is given up (a
+## merge or a sale that worked forgets its tries: `_on_card_merged`, `_on_card_sold`).
 func _send(name: StringName, args: Array) -> void:
 	var key: String = _key_of(errand, target, card, level)
 	_tries[key] = int(_tries.get(key, 0)) + 1

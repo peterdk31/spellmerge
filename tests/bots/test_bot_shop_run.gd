@@ -226,3 +226,14 @@ func _play_both() -> Array:
 	for stack: ItemStack in wizard.inventory.stacks_in(CARDS):
 		out.append([stack.id, stack.level, stack.count])
 	return out
+
+
+## The review of RL9b: a merge that worked is no failed try, so a bot merges the same card and level
+## again (four copies, two merges).
+func test_a_bot_merges_the_same_card_twice() -> void:
+	var wizard: Actor = _start(&"shop", &"spellmerger", 20 + 15, [&"homing", &"homing", &"homing", &"homing"] as Array[StringName])
+	if wizard == null:
+		return
+	_run(func() -> bool: return _count("merged") >= 2)
+	check_equal(_count("merged"), 2, "two merges of the homing at level 1")
+	check_equal(wizard.inventory.count_of(CARDS, &"homing", 2), 2, "two homings at level 2")

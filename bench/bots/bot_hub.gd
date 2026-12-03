@@ -13,7 +13,7 @@ extends RefCounted
 ##   to that build's stand (where the Armory shows it, `armory_shown`: `stands`) and press A there
 ##   (`starter_pick_requested`, the command the armory hint's A sends) once the stand in reach is that
 ##   build's (`armory_near_changed`: `near_stand`), again every RETRY ticks until the pick is told back
-##   (`starter_picked`: `picked`), at most TAKE_TRIES times. With none named the run takes the default
+##   (`starter_picked`: `picked`), at most TAKE_TRIES times and ARMORY_TICKS in all. With none named the run takes the default
 ##   (the set's first; nothing to press): on to RACK.
 ## - RACK: with a rack staff in its build (`BuildsScript.rack_of`), walk to where it lies and press
 ##   `take` once it is the item in reach (again every RETRY ticks while it is not taken yet, at most
@@ -54,6 +54,9 @@ const TAKE_TRIES: int = 5
 const KEY_RACK: int = -2
 const KEY_STONE: int = -3
 const KEY_ARMORY: int = -4
+## Ticks it gives the Armory (no stand shown for its pick, a stand it cannot reach) before the run
+## takes the default.
+const ARMORY_TICKS: int = 1200
 ## How far a detour round a wall looks where the route has no way (`AISight.detour`).
 const DETOUR_PROBE: float = 32.0
 
@@ -78,6 +81,7 @@ var _item_at: Vector2 = Vector2.ZERO
 var _route: RouteScript = RouteScript.new()
 var _since_tap: int = RETRY
 var _takes: int = 0
+var _armory_ticks: int = 0
 
 
 ## Start the errand afresh (a new hub, a new wizard).
@@ -85,6 +89,8 @@ func reset() -> void:
 	stage = Stage.ARMORY
 	tap = &""
 	command = &""
+	near_stand = &""
+	_armory_ticks = 0
 	_item = NO_ITEM
 	_route.reset()
 	_since_tap = RETRY
@@ -137,7 +143,8 @@ func built() -> void:
 
 ## The walk to the stand of the build it picks, and its pick.
 func _to_armory(wizard: Actor) -> Vector2:
-	if pick == &"" or picked == pick or _takes >= TAKE_TRIES:
+	_armory_ticks += 1
+	if pick == &"" or picked == pick or _takes >= TAKE_TRIES or _armory_ticks > ARMORY_TICKS:
 		stage = Stage.RACK
 		_takes = 0
 		return Vector2.ZERO

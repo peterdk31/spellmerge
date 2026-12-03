@@ -415,12 +415,13 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 		_close_menus()
 
 
-## A fighter never stands in a menu it did not open for an offer (`pick_reward` handles those): with
+## A fighter in play (its hub errand over) never stands in a menu it did not open for an offer
+## (`pick_reward` handles those): with
 ## one holding its seat (the frames service then drops its walk and its casts), it presses `back`
 ## every MENU_RETRY ticks, as a person closes a menu that came up under them.
 func _close_menus() -> void:
 	_menu_ticks += 1
-	if not _waiting.is_empty() or _input == null or not bool(_input.call("is_captured", player)):
+	if (hub != null and hub.stage != HubScript.Stage.DONE) or not _waiting.is_empty() or _input == null or not bool(_input.call("is_captured", player)):
 		_menu_ticks = 0
 		return
 	if _menu_ticks >= MENU_RETRY:
@@ -838,7 +839,7 @@ func shop_way(wizard: Actor) -> Vector2:
 			shop.finish_visit(here, fill, ShopScript.merge_key(wizard, coins) if fill == RoomKind.FILL_MERGER else "", coins)
 		return Vector2.INF
 	# Its route's name: the room, and past every room (`to` below zero) the errand and its thing.
-	var key: int = _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - (int(shop.errand) * 100003 + absi(shop.target)) % 1000003)
+	var key: int = _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - absi(hash([shop.errand, shop.target, roundi(point.x), roundi(point.y)])) % 1000003)
 	return _walk_to(wizard, area, here, point, ShopScript.REACH, key, point)
 
 

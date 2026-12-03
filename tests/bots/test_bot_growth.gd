@@ -28,6 +28,8 @@ var _input: Node
 var _events: EventBus
 var _bots: Array[BotScript] = []
 var _at_boss: bool = false
+## The merges the game made for the bots (`card_merged`).
+var _merged: int = 0
 
 
 func before_each() -> void:
@@ -39,11 +41,14 @@ func before_each() -> void:
 	root.add_child(_flow.world_parent)
 	_bots.clear()
 	_at_boss = false
+	_merged = 0
 	_events.connect("room_entered", _on_room_entered)
+	_events.connect("card_merged", _on_card_merged)
 
 
 func after_each() -> void:
 	_events.disconnect("room_entered", _on_room_entered)
+	_events.disconnect("card_merged", _on_card_merged)
 	for bot in _bots:
 		bot.leave()
 	_bots.clear()
@@ -58,6 +63,10 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	var map: BiomeMap = _flow.biome.map if _flow.biome != null else null
 	if map != null and room >= 0 and room < map.rooms() and map.room_kinds[room] == &"boss":
 		_at_boss = true
+
+
+func _on_card_merged(_player: int, _card: StringName, _level: int, _coins: int, _at: Vector2) -> void:
+	_merged += 1
 
 
 func test_a_four_bot_runs_builds_grow_by_the_boss() -> void:
@@ -92,3 +101,4 @@ func test_a_four_bot_runs_builds_grow_by_the_boss() -> void:
 		print("BOT GROWTH: P%d at the boss after %.0f s: took %d, bought %d, merged %d, sold %d; card levels above the first %d, relics %d" % [bot.player + 1, float(ticks) * DT, bot.shop.takes, bot.shop.buys, bot.shop.merges, bot.shop.sales, int(got["levels"]), int(got["relics"])])
 	check(shopped > 0, "the bots took, bought or merged on the way")
 	check(grown > 0, "the party's builds grew by the boss (card levels or relics)")
+	check(_merged > 0, "a bot merged at the Spellmerger on the way")

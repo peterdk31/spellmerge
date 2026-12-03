@@ -118,7 +118,7 @@ func test_a_scripts_own_signals_are_handed_by_getters() -> void:
 		check(StateWalk.listed(script, "DERIVED").has(String(StateWalk.SIGNALS_MEMBER)), "%s: DERIVED lists %s (the signals' object is never state)" % [entry["name"], StateWalk.SIGNALS_MEMBER])
 		var beside: Array[String] = []
 		for info: Dictionary in script.get_script_signal_list():
-			if not DRAWN_FRAME_SIGNALS.get(String(entry["name"]), PackedStringArray()).has(info["name"]):
+			if not DRAWN_FRAME_SIGNALS.get(String(entry["name"]), PackedStringArray()).has(String(info["name"])):
 				beside.append(String(info["name"]))
 		check(beside.is_empty(), "%s keeps its signals in Signals, and declares %s on its node beside them: move them there" % [entry["name"], beside])
 		for info: Dictionary in holder.get_script_signal_list():

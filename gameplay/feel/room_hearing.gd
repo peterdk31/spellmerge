@@ -22,9 +22,7 @@ extends RefCounted
 ##
 ## It learns the pieces from `room_built` (their templates, rooms first and then bridges, a new world
 ## from FIRST_ROOM) and a room's kind from the layout's `RoomKind.LAYOUT_META`, else the first kind its
-## template hosts; a reward room's type (`RewardType`, the owner's ask of 2026-11-19) from the layout's
-## `RewardType.LAYOUT_META` (none: any), for the mouths' signs and the held map; and which rooms
-## are cleared (`rooms_cleared`, Flow's state as told; the owner, 2026-11-20), for their done look;
+## template hosts; and which rooms are cleared (`rooms_cleared`, Flow's state as told; the owner, 2026-11-20), for their done look;
 ## and (the owner, 2026-11-20, after #884) which are opened (`rooms_opened`, Flow's: a secret room's
 ## symbol shows only then), which fountains are dry (`fountain_changed`, Rewards') and which rooms still hold a reward to take
 ## (`rooms_rewards_left`, Rewards'), so a room is done (`is_done`) by its kind's rule
@@ -52,7 +50,6 @@ var registry: Node = null
 var _templates: Array[StringName] = []
 var _walkway: PackedByteArray = PackedByteArray()
 var _kinds: Array[RoomKind] = []
-var _types: Array[RewardType] = []
 ## By piece number, a bridge's ends as its layout says (`PieceShape.BRIDGE_ENDS_META`: room, facing,
 ## room, facing; empty for a room) and where they meet (`BRIDGE_JOINTS_META`).
 var _ends: Array[PackedInt32Array] = []
@@ -162,7 +159,6 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_templates.clear()
 		_walkway.resize(0)
 		_kinds.clear()
-		_types.clear()
 		_ends.clear()
 		_joints.clear()
 		_followed = NONE
@@ -178,7 +174,6 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_templates.append(&"")
 		_walkway.append(0)
 		_kinds.append(null)
-		_types.append(null)
 		_ends.append(PackedInt32Array())
 		_joints.append(PackedVector2Array())
 	_templates[number] = room_id
@@ -192,10 +187,6 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		kind_id = StringName(layout_root.get_meta(RoomKind.LAYOUT_META))
 	elif room != null and not room.kinds.is_empty():
 		kind_id = room.kinds[0]
-	var type: RewardType = null
-	if layout_root != null and layout_root.has_meta(RewardType.LAYOUT_META):
-		type = RewardType.from_row(PackedStringArray(layout_root.get_meta(RewardType.LAYOUT_META)))
-	_types[number] = type
 	_kinds[number] = registry.call(&"get_resource", KIND_FOLDER, kind_id) as RoomKind if registry != null and kind_id != &"" else null
 
 
@@ -333,17 +324,6 @@ func secret_end(place: int) -> int:
 		if room >= 0 and KindSymbolScript.hidden_until_opened(kind_of(room)):
 			return end
 	return -1
-
-
-## The reward type of piece `place` (null: none, or any).
-func type_of(place: int) -> RewardType:
-	var type: RewardType = _types[place] if place >= 0 and place < _types.size() else null
-	return type if type != null and not type.is_any() else null
-
-
-## The registry's resource `id` in `folder` (null: none; for the views that read a piece's content).
-func content(folder: StringName, id: StringName) -> Resource:
-	return registry.call(&"get_resource", folder, id) as Resource if registry != null and id != &"" else null
 
 
 ## The track the music plays for the room it follows (its kind's, else its template's; null: none).

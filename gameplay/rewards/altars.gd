@@ -36,6 +36,8 @@ extends RefCounted
 ## in, and the area tells the views. Its lists are read by the area; only this script changes them.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+## The card kind whose cards are elements (an element altar's, `SpellComponent.kind`).
+const ELEMENT_KIND: StringName = &"element"
 
 ## The run's chance's purposes: an altar's line, a card of a line of any card, a card's tier (one tier:
 ## a shop prices by complexity, not by tier), an element altar's element, and an altar reroll's lines
@@ -430,7 +432,7 @@ func _fill(at: int, table: RewardTable, offer: RewardOffer, count: int, sim: Sim
 	if lean.size() == cards.size():
 		for index: int in among:
 			odds.lean.append(lean[index])
-	RewardRoll.fill(offer, sold, count, sim, altar_rooms[at], roll, own, purpose, card_purpose, lines, null, odds, shelf.first_kind)
+	RewardRoll.fill(offer, sold, count, sim, altar_rooms[at], roll, own, purpose, card_purpose, lines, odds, shelf.first_kind)
 
 
 ## The items of `stock` (each its line of `lines`, by the same index) put on altar `at`'s spots that
@@ -482,7 +484,7 @@ func _roll_element(room: int, shelf: ShelfAltar, sim: Sim, cards: RewardCards, l
 		return &""
 	var among := PackedInt32Array()
 	for at in cards.size():
-		if cards.kinds[at] == RewardType.ELEMENT_KIND:
+		if cards.kinds[at] == ELEMENT_KIND:
 			among.append(at)
 	if among.is_empty():
 		return &""
@@ -525,7 +527,7 @@ static func _cards_sold(shelf: ShelfAltar, cards: RewardCards) -> PackedInt32Arr
 	var among := PackedInt32Array()
 	for at in cards.size():
 		var kind: StringName = cards.kinds[at]
-		if shelf.sells_card(kind) and (not shelf.random_element or kind == RewardType.ELEMENT_KIND):
+		if shelf.sells_card(kind) and (not shelf.random_element or kind == ELEMENT_KIND):
 			among.append(at)
 	return among
 

@@ -11,14 +11,11 @@ extends Node
 ##   owner, 2026-11-19: a possessed foe killed elsewhere too), every seat with a wizard gets an offer
 ##   of its own (`RewardOffer`), its choices rolled from that table (content/rewards, `RewardRoll`),
 ##   as many as that player's `reward_choices` (`RunStats`: "pick 1 of 3", decision 17, the owner's 3 of 2026-11-19), said by
-##   `reward_rolled`. A reward room's rolls are of its type (`RewardType`, the owner's ask of
-##   2026-11-19: decided as its biome is made, told with `room_rewards_due`): each choice among the
-##   items of the type, widened a level while it has none left (`RewardRoll`).
+##   `reward_rolled`.
 ##   A chest's card of any card rolls its tier a tier richer than a drop, at the depth of the fights
 ##   begun so far, then its card by the build lean (`ChestOdds`, `LootRules`, `LootLean`). A seat's
 ##   first chest, while it has taken no sigil (`_sigil_given`, kept all run, so on a rejoin too),
-##   rolls its first choice from the table's sigil lines only (decision 7: sigils found), in a typed
-##   room too; a reroll of that chest keeps it (`RewardOffer.first_kind`). Offered is enough: a seat
+##   rolls its first choice from the table's sigil lines only (decision 7: sigils found); a reroll of that chest keeps it (`RewardOffer.first_kind`). Offered is enough: a seat
 ##   that picks something else is owed no second one.
 ##   A seat whose wizard was in the room (`here`) has it lie as an item at its spot of the room
 ##   (`room_rewards_due`'s spots; the owner, 2026-11-19: nothing pops up; `reward_item_changed`), and
@@ -35,7 +32,7 @@ extends Node
 ## - **A reward reroll** (the owner, 2026-11-19: X in the reward picker; `reward_reroll_requested`,
 ##   a command at the tick's start): the offer it names, if it is the seat's and its wizard holds a
 ##   reward reroll (`RerollBase.REWARD`, its currency bag), spends one and rolls every choice again
-##   from the table and the reward room's type the offer came from (`RewardOffer.table`, `type_row`), as many as it offered, under its own
+##   from the table the offer came from (`RewardOffer.table`), as many as it offered, under its own
 ##   purpose (REROLL_PURPOSE, keyed by the seat and counted by `_rerolls`, so a reroll never shifts
 ##   the seat's later offers); only that offer changes (`reward_rerolled`). With none held, or a
 ##   roll that finds nothing, nothing is spent and nothing changes (`reward_reroll_refused`).
@@ -195,11 +192,9 @@ var _run_changes: Array[StatChange] = []
 var _offers: Array[RewardOffer] = []
 ## The number the next offer gets.
 var _next_offer: int = 0
-## The rooms due a roll since the last step (`room_rewards_due`), the table each rolls from and
-## its type (`RewardType.to_row`, three names a room, one after the other).
+## The rooms due a roll since the last step (`room_rewards_due`) and the table each rolls from.
 var _due_rooms: PackedInt32Array = PackedInt32Array()
 var _due_tables: Array[StringName] = []
-var _due_types: PackedStringArray = PackedStringArray()
 ## And where each seat's reward item lies in it (SEATS a room, one after the other; Vector2.INF: none).
 var _due_spots: PackedVector2Array = PackedVector2Array()
 ## The fountains: each one's room, pool, healing left and most, by the same index.
@@ -313,14 +308,12 @@ func step(delta: float) -> void:
 	if not _due_rooms.is_empty():
 		var rooms: PackedInt32Array = _due_rooms.duplicate()
 		var tables: Array[StringName] = _due_tables.duplicate()
-		var types: PackedStringArray = _due_types.duplicate()
 		var spots: PackedVector2Array = _due_spots.duplicate()
 		_due_rooms.clear()
 		_due_tables.clear()
-		_due_types.clear()
 		_due_spots.clear()
 		for at in rooms.size():
-			_roll_clear(rooms[at], tables[at], RewardType.from_row(types.slice(at * 3, at * 3 + 3)), spots.slice(at * SEATS, at * SEATS + SEATS))
+			_roll_clear(rooms[at], tables[at], spots.slice(at * SEATS, at * SEATS + SEATS))
 		_say_rewards_left(false)
 	for seat in SEATS:
 		if _funded & (1 << seat) == 0 and actors.home_of_seat(seat) != ActorsScript.NONE:
@@ -517,23 +510,21 @@ func rebuild_derived() -> void:
 
 # --- Heard ------------------------------------------------------------------------------
 
-## The room `room` was cleared and its kind rewards it from `table`, of the type `type` (a
-## `RewardType` row; any for every room but a reward room), each seat's reward item to lie at its
-## spot of `spots` (by seat): rolled for at the next step.
-func _on_room_rewards_due(room: int, table: StringName, type: PackedStringArray, spots: PackedVector2Array) -> void:
+## The room `room` was cleared and its kind rewards it from `table`, each seat's reward item to lie
+## at its spot of `spots` (by seat): rolled for at the next step.
+func _on_room_rewards_due(room: int, table: StringName, spots: PackedVector2Array) -> void:
 	if not _due_rooms.has(room):
 		_due_rooms.append(room)
 		_due_tables.append(table)
-		_due_types.append_array(RewardType.from_row(type).to_row())
 		for seat in SEATS:
 			_due_spots.append(spots[seat] if seat < spots.size() else Vector2.INF)
 		_say_rewards_left(false)
 
 
-## Room `room`'s clear: every seat with a wizard rolls its own offer from the table `table_id`,
-## among items of the room's type `type`; one whose wizard is there has it lie as an item at its spot
-## of `spots` (the owner's ask of 2026-11-19), one who is not finds it waiting.
-func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: PackedVector2Array) -> void:
+## Room `room`'s clear: every seat with a wizard rolls its own offer from the table `table_id`; one
+## whose wizard is there has it lie as an item at its spot of `spots` (the owner's ask of
+## 2026-11-19), one who is not finds it waiting.
+func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> void:
 	if actors == null:
 		return
 	var table: RewardTable = registry.get_resource(TABLES, table_id) as RewardTable if registry != null else null
@@ -555,9 +546,8 @@ func _roll_clear(room: int, table_id: StringName, type: RewardType, spots: Packe
 		offer.lying = offer.here and seat < spots.size() and spots[seat].is_finite()
 		offer.at = spots[seat] if offer.lying else Vector2.ZERO
 		offer.table = table_id
-		offer.type_row = type.to_row() if type != null else PackedStringArray()
 		offer.first_kind = first
-		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], type, odds, first)
+		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
 		_rolls[seat] += 1
 		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
 		if offer.size() == 0:
@@ -627,9 +617,8 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		_refuse_reroll(player, offer)
 		return
 	var fresh := RewardOffer.new()
-	var type: RewardType = RewardType.from_row(row.type_row) if not row.type_row.is_empty() else null
 	var cards: RewardCards = _cards()
-	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], type, _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE), row.first_kind)
+	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE), row.first_kind)
 	_rerolls[player] += 1
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)

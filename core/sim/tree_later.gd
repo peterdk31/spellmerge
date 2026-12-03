@@ -231,9 +231,13 @@ static func run() -> void:
 
 ## The changes made: all of them at the tick's close (`run`); for an `on_main`'s work, in the steps,
 ## all but the frees (`frees_wait`), which wait for the close, as a body that dies stays in play to
-## the end of its tick.
+## the end of its tick: asked again, in their order, after what was asked before the work.
 static func _make(frees_wait: bool) -> void:
 	holding = false
+	if _running:
+		# Asked by an exit this run makes: the lists are being worked through.
+		push_error("TreeLater: the tree's changes asked to run again while they run (core/sim/tree_later.gd)")
+		return
 	if _kinds.is_empty():
 		return
 	_running = true
@@ -268,7 +272,7 @@ static func _make(frees_wait: bool) -> void:
 				elif node.has_method(&"tree_refused"):
 					# Its parent is gone (or it was put somewhere since): it leaves the play it entered.
 					node.call(&"tree_refused")
-				if goes and node.get_parent() == null:
+				if goes and is_instance_valid(node) and node.get_parent() == null:
 					# Under a node freed in this run: it goes with it, never in the tree.
 					parent.add_child(node)
 			REMOVE:

@@ -319,7 +319,7 @@ func test_an_enemy_that_dies_in_the_steps_leaves_at_their_close_its_controller_d
 	check(wizard.controller == _seat(wizard), "the wizard's seat is back at the end")
 	check_equal(_ended, [[id, wizard.id]], "possess_ended")
 	# Its body freed already: no typed call is handed a freed body (`Possession.move_on`).
-	check(not is_instance_valid(brain) or brain.is_queued_for_deletion(), "the homeless controller is freed")
+	check(is_instance_valid(brain) and brain.is_queued_for_deletion(), "the homeless controller is freed (outside the steps: the engine's, at the frame's end)")
 
 
 ## A possessed body that dies in the steps: the possession ends at once, and the body leaves at the

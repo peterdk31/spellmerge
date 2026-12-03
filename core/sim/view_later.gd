@@ -109,6 +109,20 @@ static func unhear(sig: Signal, callable: Callable) -> void:
 		sig.disconnect(made)
 
 
+## A view's own work asked by the simulation (`callable` with `args`), made as a heard event's is:
+## kept while the caller's steps hold (`held`) and made after them, in order with the kept events,
+## else at once. For a look's members a step would otherwise write beside the frame that reads
+## them (`Face.glance`, a brain's call to a teammate: perf plan T4-11j). The arguments are taken
+## as they are: pass values, never an array the caller changes after.
+static func call_later(callable: Callable, args: Array) -> void:
+	if not held():
+		callable.callv(args)
+		return
+	_calls.append(callable)
+	_args.append(args)
+	kept_total += 1
+
+
 ## True when `callable` (a connection's) is a view's, heard through here.
 static func is_relayed(callable: Callable) -> bool:
 	return callable.get_object() is ViewLater

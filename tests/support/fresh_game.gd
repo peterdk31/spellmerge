@@ -14,6 +14,11 @@ const DetachedViews := preload("res://tests/support/detached_views.gd")
 
 ## Free every autoload under `root` and make each again from project.godot, in order.
 static func restart(root: Window) -> void:
+	# The engine's own order (the last node first): the Tick's thread, if any, ends before any area
+	# after the Tick leaves while its steps run (core/sim/tick.gd, `end_thread`).
+	var tick: Node = root.get_node_or_null(^"Tick")
+	if tick != null and tick.has_method(&"end_thread"):
+		tick.call(&"end_thread")
 	var names: Array[String] = []
 	var paths: Array[String] = []
 	for info: Dictionary in ProjectSettings.get_property_list():

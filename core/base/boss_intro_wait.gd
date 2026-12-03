@@ -32,14 +32,16 @@ var _waiting: PackedInt32Array = PackedInt32Array()
 var _open: int = ActorsScript.NONE
 
 
-## Hear the bus's boss events (a null bus: nothing).
+## Hear the bus's boss events (a null bus: nothing), as a view does (`ViewLater.hear`: sent in the
+## tick's steps, they are heard at its close, on the main thread, in the order sent; perf plan
+## T4-11j: a boss's death hides it inside a step, and `settle` is the frame's).
 func bind(events: EventBus) -> void:
 	if events == null:
 		return
-	events.connect(&"boss_shown", _on_shown)
-	events.connect(&"boss_intro_opened", _on_opened)
-	events.connect(&"boss_intro_closed", closed)
-	events.connect(&"boss_hidden", hidden)
+	ViewLater.hear(events.boss_shown, _on_shown)
+	ViewLater.hear(events.boss_intro_opened, _on_opened)
+	ViewLater.hear(events.boss_intro_closed, closed)
+	ViewLater.hear(events.boss_hidden, hidden)
 
 
 ## The boss `actor` was shown: true when it shows at once (no intro), false when it waits.

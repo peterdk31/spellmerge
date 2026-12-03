@@ -88,6 +88,14 @@ signal recorded_anew(replay: Replay)
 var events: EventsScript = null
 var input: InputManagerScript = null
 var registry: RegistryScript = null
+## The Tick's `settle` (core/sim/tick.gd, perf plan T4-11j), handed by the Tick as it is ready:
+## what this service does on the main thread that seats or unseats a player or starts or ends a run
+## (a device joined or left, `record`, `play`, `stop_playing`, `stop_recording`, the main menu)
+## first waits for a tick whose steps run beside the frame on the tick's own thread, and closes it,
+## so its listeners (Coop, Flow) meet the game between ticks, as on one thread. Every such sender
+## (a pad dropping in, the HUD's run requests through the input manager, the online host's guests)
+## comes through here. Invalid with no Tick (a test's own service): nothing to wait for.
+var settle_tick: Callable = Callable()
 ## Whether the Tick starts its tick (the game). A test that ticks it by hand (`tick`) turns it off.
 var auto_tick: bool = true
 ## Ticks started since the game began.
@@ -318,6 +326,8 @@ func begin_step(delta: float) -> int:
 ## commands still waiting are kept: the pause menu's own closing is one, and the game must not stay
 ## stopped under the menu.
 func _on_main_menu_requested(_player: int) -> void:
+	# Before the owed tick's close, nothing of the run may stop (`after_tick`'s listeners read it).
+	_settle()
 	_restart = []
 	stop_recording()
 	stop_playing()
@@ -392,6 +402,7 @@ func _mask_held_through() -> void:
 ## seed is `run_seed`, or a random one when it is 0 (the platform runs, N2b, pick theirs, so every
 ## platform plays the same run).
 func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
+	_settle()
 	stop_playing()
 	var replay := Replay.new()
 	replay.build = Replay.build_of()
@@ -412,6 +423,7 @@ func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 
 ## Stop recording; returns the replay (null when none was recorded).
 func stop_recording() -> Replay:
+	_settle()
 	if not is_recording():
 		return null
 	var replay: Replay = _tape.replay
@@ -489,6 +501,7 @@ func seats_here() -> int:
 
 
 func _play(tape: ReplayTape) -> bool:
+	_settle()
 	var replay: Replay = tape.replay
 	var here: int = Replay.content_of(registry)
 	if replay.content != here:
@@ -535,6 +548,7 @@ func seek(tick: int) -> bool:
 ## Stop playing (by itself at the step after its last tick): the replay's virtual devices are given
 ## back, and the seats take their own input again, seated as their devices are.
 func stop_playing() -> void:
+	_settle()
 	if not is_playing():
 		return
 	var seated_before: int = _tape.seated
@@ -728,6 +742,7 @@ func _on_command(command: StringName, args: Array) -> void:
 func _on_device_joined(player: int, _device: int) -> void:
 	if player < 0 or player >= SEATS or not _builds(player):
 		return
+	_settle()
 	_pending[player].append([InputFrame.JOIN])
 	if not is_playing() and events != null:
 		events.seat_joined.emit(player)
@@ -737,6 +752,7 @@ func _on_device_joined(player: int, _device: int) -> void:
 func _on_device_left(player: int, _device: int) -> void:
 	if player < 0 or player >= SEATS or not _builds(player):
 		return
+	_settle()
 	_pending[player].append([InputFrame.LEAVE])
 	if not is_playing() and events != null:
 		events.seat_left.emit(player)
@@ -746,12 +762,20 @@ func _on_device_left(player: int, _device: int) -> void:
 func _seat_changes(from: int, to: int) -> void:
 	if events == null or from == to:
 		return
+	_settle()
 	for seat in SEATS:
 		if from & (1 << seat) != 0 and to & (1 << seat) == 0:
 			events.seat_left.emit(seat)
 	for seat in SEATS:
 		if from & (1 << seat) == 0 and to & (1 << seat) != 0:
 			events.seat_joined.emit(seat)
+
+
+## The Tick's open steps waited for and closed (`settle_tick`): nothing on one thread, in a step, or
+## with none open.
+func _settle() -> void:
+	if settle_tick.is_valid():
+		settle_tick.call()
 
 
 ## A source's frame seats nobody (core/sim/frame_source.gd): a JOIN or LEAVE it wrote is dropped.

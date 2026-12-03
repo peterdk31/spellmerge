@@ -52,6 +52,9 @@ var _smoke_replayed: bool = false
 var smoke_bursts: int = 0
 var smoke_empty: int = 0
 ## The four-bot run played live once for the file (`smoke_live`): its recording, hashes and verdict.
+## The four-bot runs in the Tick's threaded mode (perf plan T4-11j; `Tick.go_threaded` once the game
+## is fresh): their ticks are hashed at their close (`ticked`) either way.
+var smoke_threaded: bool = false
 ## The shaken frames of the four-bot run under way (null: none), freed with it or by `after_each`.
 var _shaker: ShakenFrames = null
 var _live_recording: Replay = null
@@ -73,6 +76,8 @@ func after_each() -> void:
 	# Before the game is made fresh: its last ticks are plain ones.
 	game_tick().waited = false
 	game_tick().waited_checked = false
+	smoke_threaded = false
+	replays.threaded = false
 	replays.waited = false
 	replays.waited_checked = false
 	await replays.fresh()
@@ -142,6 +147,8 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	var tick: TickScript = game_tick()
 	tick.waited = waited
 	tick.waited_checked = checked
+	if smoke_threaded:
+		tick.go_threaded()
 	_smoke_done = false
 	smoke_failures = []
 	_smoke_hashes = into
@@ -158,7 +165,7 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	runner.connect("finished", _on_smoke_finished)
 	root.add_child(runner)
 	smoke_recording = played if played != null else root.get_node("Frames").call("recorded") as Replay
-	if waited:
+	if waited or smoke_threaded:
 		watch_waits()
 	if frames < 0:
 		while not _smoke_done and not (tick.thread != null and tick.thread.is_lost()):
@@ -166,6 +173,8 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	else:
 		for i in frames:
 			await physics_frame
+	# The runner's end waited for the steps beside its last frame (`stop`); any left are closed here.
+	tick.settle()
 	if into != null:
 		tick.ticked.disconnect(_on_smoke_ticked)
 	waits_done()

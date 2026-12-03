@@ -1,10 +1,9 @@
 class_name TickThread
 extends RefCounted
 ## The tick's own thread and the one wait (perf plan T4-11c, docs/milestones/perf-t4-11.md): what
-## the Tick hands its steps to, and the only way the main thread waits for them. Not used on the
-## web or in a build without threads (`available`). Made by the Tick's threaded mode (T4-11j: the
-## machine's "Simulation thread" setting, `SimThreadSetting`, off by default; the steps run while the
-## main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
+## the Tick hands its steps to, and the only way the main thread waits for them. Not used in a
+## build without threads (`available`); on the web its start is bounded ("The web" below). Made by the Tick's threaded mode (T4-11j: the machine's "Simulation thread"
+## setting, `SimThreadSetting`, off by default; the steps run while the main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
 ##
 ##     var thread := TickThread.new()
 ##     thread.start()                 # made once, parked on a semaphore
@@ -37,8 +36,17 @@ extends RefCounted
 ## the game computes the same. Never to be off while the main thread works meanwhile: that is its
 ## caller's to keep (the Tick sets it for its waited mode alone).
 ##
-## **No real time here.** A wait is a semaphore's; nothing reads a clock. A wait that must end (a
-## test's, with a watchdog: tests/support/watchdog.gd) is ended from a third thread by `give_up`,
+## **The web** (the owner, 2026-12-03: "allow me to test the thread in a browser"; perf-t4-11.md
+## section 4, "Web spike"): the web build's threads are a fixed pool of workers made before the
+## game starts (`threads/emscripten_pool_size`, sized for this thread: native/README.md, "How
+## many"), and a thread asked for past them starts only once the main thread returns to the
+## browser, so a start that waited for it would never end. There `start` waits a bounded time for
+## the thread to say it runs (`bounded`, `_started_in_time`): one that has not by then is left to
+## end itself once it starts, never joined, and `start` says false (the Tick then plays on one
+## thread for the session, with a warning). Nothing waits for the thread before it has said it runs.
+##
+## **No real time here** but that bounded start. A wait is a semaphore's; nothing reads a clock. A
+## wait that must end (a test's, with a watchdog: tests/support/watchdog.gd) is ended from a third thread by `give_up`,
 ## and `wait` then returns false, now and ever after: the steps are lost, the thread is left behind
 ## (not joined while it hangs), and this object hands nothing more.
 ##
@@ -48,6 +56,8 @@ extends RefCounted
 
 ## No thread's id.
 const NO_THREAD: int = -1
+## The bounded start (`_started_in_time`): this many looks, a millisecond apart.
+const START_TRIES: int = 500
 ## The tick's thread's id while its steps are open (`OS.get_thread_caller_id`), else NO_THREAD: read
 ## by any thread, written only at a hand-over's two ends (the main thread's, the tick's parked).
 static var _open_id: int = NO_THREAD
@@ -86,12 +96,21 @@ var _lost: bool = false
 ## True while the main thread is inside `wait` (the one wait, serving what the tick's thread asks
 ## meanwhile): what is asked there must not wait again (`is_waiting`).
 var _waiting: bool = false
+## Whether `start` waits only a bounded time for the thread (the class doc, "The web"): the web's;
+## a test sets it to try the give-up on the desktop.
+var bounded: bool = OS.has_feature("web")
+## A test's stand-in for a thread past the browser's pool: the thread, once running, does not say
+## so until `release_start` (set before `start`).
+var hold_start: bool = false
+var _held: Semaphore = Semaphore.new()
+## True when the bounded start gave up on the thread (`_started_in_time`).
+var _late: bool = false
 
 
-## Whether this build may run the tick on a thread of its own: a desktop build with threads (the
-## owner's decision of 2026-12-02: never the web).
+## Whether this build may run the tick on a thread of its own: any build with threads, the web's
+## too (the owner, 2026-12-03; its start is bounded there: the class doc, "The web").
 static func available() -> bool:
-	return OS.has_feature("threads") and not OS.has_feature("web")
+	return OS.has_feature("threads")
 
 
 ## True when the caller is a tick's thread in its steps.
@@ -147,8 +166,49 @@ func start() -> bool:
 	_thread = made
 	_kept.append(self)
 	# It tells its id first, so `in_steps` never compares with one not yet known.
+	if bounded:
+		return _started_in_time()
 	_back.wait()
 	return true
+
+
+## The bounded start (the class doc, "The web"): true once the thread has told its id, within
+## START_TRIES milliseconds. Else it is lost and told to end as soon as it starts (it starts
+## once the main thread returns to the browser, and ends at once), and `start` says false: a start
+## slower than the bound reads as no free worker. The object stays in `_kept`, never joined (`end`
+## joins it only once it has ended): one thread object a process, the spike's price.
+func _started_in_time() -> bool:
+	for i in START_TRIES:
+		if _back.try_wait():
+			return true
+		OS.delay_usec(1000)
+	_lock.lock()
+	_lost = true
+	_ending = true
+	_lock.unlock()
+	_late = true
+	_go.post()
+	return false
+
+
+## A test's: the held thread (`hold_start`) says it runs, as a late worker of the browser's would.
+func release_start() -> void:
+	_held.post()
+
+
+## True once the bounded start gave up on the thread (`_started_in_time`): the game on one thread.
+func is_late() -> bool:
+	return _late
+
+
+## True while the thread made by `start` is running (a late one too, once it starts): a test's.
+func is_alive() -> bool:
+	return _thread != null and _thread.is_alive()
+
+
+## True once the thread made by `start` has been joined (`end`), or none was made.
+func is_joined() -> bool:
+	return _thread == null
 
 
 ## The thread's id (`OS.get_thread_caller_id` as it reads it), or NO_THREAD before `start`: whose
@@ -264,7 +324,9 @@ func is_lost() -> bool:
 func end() -> void:
 	if _thread == null:
 		return
-	if not wait():
+	# A thread that did not start in time (`_started_in_time`) may not have started yet: it can
+	# only once the main thread returns to the browser, so a join here would never end.
+	if not wait() or _late:
 		if not _thread.is_alive():
 			_join()
 		return
@@ -291,6 +353,8 @@ func _forget() -> void:
 
 ## The tick's thread: parked on `_go`, it runs each steps handed and says so on `_back`.
 func _run() -> void:
+	if hold_start:
+		_held.wait()
 	_lock.lock()
 	_id = OS.get_thread_caller_id()
 	_lock.unlock()

@@ -140,9 +140,64 @@ Decided 2026-12-02: the places (59 reads) and the walls' set-up readers stay dir
 
 ## 4. Platforms and the switch
 
-- **Desktop only.** The web never starts this thread: its build is threaded, but its threads are a fixed pool of workers made before the game starts (native/README.md, "How many"), and a thread asked past them never starts while the main thread waits for it. The web runs `Tick.run` on one thread with every view attached, nothing copied. That path is today's, stays the reference and the fallback, and is what every test runs unless it asks otherwise.
+- **Desktop only** as planned; **since the owner's word of 2026-12-03 the web may too, off by default, with a bounded start and a pool of 12** ("Web spike" below). The plan's reasoning: its build is threaded, but its threads are a fixed pool of workers made before the game starts (native/README.md, "How many"), and a thread asked past them never starts while the main thread waits for it. The web runs `Tick.run` on one thread with every view attached, nothing copied. That path is today's, stays the reference and the fallback, and is what every test runs unless it asks otherwise.
 - **Three modes** of the Tick (`core/sim`, a new `tick_thread.gd`): **one thread** (attached; the web, the tests, the fallback); **waited** (the steps on the thread, the main thread waiting for them: no two threads ever run at once, so it is safe from T4-11c on and is what the guard plays; a test's hook parks a step so the main thread can act while the steps are open); **threaded** (the main thread goes on).
 - **The switch is a machine setting,** as `native_threads` is: never a `SessionRules` field, since it does not change the game (the hash test is the proof) and two machines of one online game may differ. Off by default until gate 2 and the owner's playtest. Set by a command-line argument, the settings file and, from the day the thread exists (T4-11j), a line of the settings menu marked experimental (the owner, 2026-12-02: "In the menu from the start"). Read once at start: the mode never changes in a run, so the menu's line takes hold at the next start and says so.
+
+### Web spike (2026-12-03, after T4-11j; the owner's "Spike after T4-11j")
+
+The question: can the web build start the tick's thread from the browser's fixed pool of workers without hanging, and is a threaded web frame clearly faster? **Answered: yes, it starts; at a pool of 10 it took the last worker, so the pool is now 12. Faster: not measured.** The real-GPU harness could not run from this session.
+
+**Then the owner's word (2026-12-03): "Raise the threads/emscripten_pool_size and allow me to test the thread in a browser (in the preview build)".** Built in the same PR:
+
+- **The pool is 12** in both the Web and the Web Test presets (was 10). Counted at play below: the game uses 9, the tick's thread 1, and 2 are spare. `tests/smoke/test_export_presets.gd` now counts the tick's thread and the two spare (`TICK_THREADS`, `SPARE_THREADS`), so a pool of 10 fails it.
+  - **What it costs,** in headless Chromium, the Web Test export, three loads each: the main menu at 6.6, 6.9 and 6.9 s with 10 workers and 6.8, 7.1 and 7.3 s with 12. That is about 0.2 to 0.3 s more, inside `web_load_s` (10 s).
+  - The page's renderer process at the main menu was 930 and 935 MiB of RSS with 10 workers and 998 and 1,001 MiB with 12 (46 against 48 or 49 threads). That is about 33 MiB a worker, the Chromium of this machine at its default settings.
+  - Chrome's own `measureUserAgentSpecificMemory` names about 57 MB a worker, but its totals change run to run, so it was not used.
+- **The "Simulation thread (experimental)" line is on the web too.** `TickThread.available()` is any build with threads, and `SimThreadSetting.shown()` follows it.
+  - It is off by default. It is saved in the browser's `user://`, and a reload is the next start, so on the web the row says "On (after reload)" (`pause_menu.gd`'s `sim_thread_later`) where the desktop says "On (next start)".
+  - The row compares the saved choice with the Tick's `threaded`. When the thread's start was given up, the row says "On (would not start)" (`WOULD_NOT_START`, from `TickThread.is_late`): the game runs on one thread for the session.
+  - `--sim-thread` in the page's arguments turns it on for a harness or a test page, as on the desktop: the web's page arguments are the game's own (`CommandLine`). The spike's own `--sim-thread-web` was taken out, as no longer needed.
+- **The start never waits for a thread that has not said it runs.** On the web (`TickThread.bounded`) `start` looks for the thread's first word at most 500 times, a millisecond apart (`try_wait`, `OS.delay_usec`; `_started_in_time`). If it has not come by then, the thread is marked lost and told to end as soon as it starts, and it is never joined (`_late`, `is_late`). `start` says false, and the Tick plays on one thread, attached, for the session, with its warning ("the simulation's thread would not start").
+  - The worst case is one stall of about 0.5 s at the first physics step. The desktop's start is the blocking one it was.
+  - Proof: tests/core/test_tick_thread_late_start.gd, with a stand-in for the browser's late worker (`hold_start`: the thread runs but says nothing until `release_start`). The start gives up in about 500 ms, `end` does not wait, and the released thread ends by itself and is joined after. A Tick whose thread does not start refuses the threaded mode and plays five ticks on the main thread.
+  - In a browser, a Web Test exported with a pool of 9 (below) does the same.
+
+The spike's own findings, at the pool of 10:
+
+- **The storm runner is threaded-aware** (tests/benchmark/hub_storm_runner.gd), as bench/stress_runner.gd is. Its set-up settles first, and that found a real fault: `set_cap` from `--cap` cleared the projectile manager beside open steps, and `SimDoors` caught it at `--fixed-fps 20`. Its tick's work runs at each close (`Tick.ticked`), hits and casts are heard through `ViewLater`, and it ends the Tick's thread before it quits. It now prints `BENCH: storm tick` (the main thread's open and wait, the steps, the close; ms a tick). With `--thread-probe` it also prints `BENCH: storm threads` (tests/benchmark/thread_probe.gd: how many more threads start within 500 ms each, and the native module's width).
+- **The pool, counted in a browser** (the Web Test export in headless Chromium, `smbot.websmoke`, no window; Godot 4.7.2's threaded template, `emscriptenPoolSize` 10, then 12, `godotPoolSize` 4):
+
+| | Threads |
+|---|---|
+| The engine's pool (`threads/godot_pool_size`) | 4 |
+| The native module's own workers (width 4 at any machine with 5 or more cores: `jobs::WEB_MAX_WIDTH` less the caller) | 3 |
+| The engine's others (by subtraction; `test_export_presets.gd`'s `ENGINE_OTHER_THREADS` says 2) | 2 |
+| **Free at play, thread off** (the probe: 1 started in 1.3 to 2.4 ms, the next given up at 505 ms) | **1** |
+| Free at play, the thread on (the tick's thread took it) | **0** |
+| **At the pool of 12: free at play, thread off / on** (the probe: 3 started, then 2) | **3 / 2** |
+
+  - A machine whose browser reports 4 cores or fewer runs fewer native workers and has more free.
+  - Godot's `OS.get_processor_count()` says at most 2 on the web (the template's `godot_js_os_hw_concurrency_get`). The native module reads `navigator.hardwareConcurrency` itself.
+- **What started and what hung.**
+  - **Started:** the tick's thread from the pool, at the first physics step. It is the same game: three plays threaded and three on one thread, all `4 casts, 9120 shots made, alive mean 548, 36 hits, 345 damage`. The steps ran beside the frame: 387 ticks handed, 129 drawn frames beside open steps, 0 asks.
+  - **Would hang, and does not:** a thread asked for past the pool. In the template's Emscripten (`spawnThread` → `getNewWorker` → `allocateUnusedWorker`) a new Worker is made when the pool is empty. It starts only once the main thread returns to the browser: the probe's next thread never started in 500 ms of the main thread's wait.
+  - **The bounded start, tried in a full pool.** A Web Test exported with `emscripten_pool_size=9` (a temporary change, not committed) logged "the simulation's thread would not start" after about 0.5 s, played on one thread and passed `STORM OK`.
+  - **A plain `Thread` and a blocking `_back.wait()`, as on the desktop, would have hung in that pool.**
+  - No WorkerThreadPool task or larger pool was needed while one worker is free.
+- **Counts that differ are the frames, not the thread.** "Dropped by the cap" is 6,828 or 6,853 from run to run. Both values were seen on one thread too, on the desktop at `--fixed-fps 20` (three ticks a frame), so the storm's game follows the frames there, as the four-bot game does (T4-11k).
+- **Numbers.**
+  - **The harness could not run.** `wingpu.sh` starts `chrome.exe` from WSL, and this session's WSL has no Windows interop: `/proc/sys/fs/binfmt_misc/WSLInterop` is missing, and `chrome.exe` and `cmd.exe` fail with "Exec format error". No Chrome window opened, so none of the four runs was spent. The one attempt built and exported, then failed at Chrome's start ("no STORM OK line").
+  - **Headless Chromium's frame times say nothing about the GPU.** SwiftShader draws on the CPU at about 660 ms a frame, three ticks a frame. There, on the web, the tick's steps were 6.3 to 7.0 ms a tick on one thread and 6.8 to 7.4 ms on their own thread, which is slower there, as on the desktop (T4-11j: about 20%). The close was 0.72 ms on one thread against 1.18 to 1.26 ms threaded (the views detached). The main thread waited 4.5 to 4.9 ms a tick for the steps, a catch-up's waits.
+  - **The desktop, headless, for scale** (6 s, one run each). The storm's frame was 7.74 ms avg, p95 17.62 on one thread, and 6.89 avg, p95 10.53 threaded.
+- **The risk.**
+  - **Slack is two workers** at the pool of 12 (none at 10). Anything the engine or the module starts later past them would find none. A wide native loop would then wait on the main thread for a worker that never comes, a hang the bounded start does not cover. Examples: a native width raised past 4, an engine thread made on demand, a new library. `test_export_presets.gd` holds the count.
+  - **The guards are off in the release export.** The engine's thread checks and `SimDoors`' asserts are debug-only. A race the debug desktop would catch passes silently on the web. The desktop's tests are the web's only guard.
+  - **A browser's main thread spins in its waits.** Emscripten cannot block it, so the wait for the steps burns a core while it lasts (0.06 ms a tick in the desktop's 4p fight).
+  - **Two web threads of GDScript are slower each.** The web build also has fewer cores to give.
+- **Recommendation (the owner's call).** The web's default stays off until there are numbers from a real GPU. The owner can now try it in his own browser from the preview build: Settings, Performance, "Simulation thread (experimental)", then reload.
+  - The harness's four runs (order O T T O) still wait on the session's Windows interop: WSL's `WSLInterop` binfmt entry, which systemd's binfmt service can clear and a `wsl --shutdown` restores.
+  - Then run `WEBSTORM_LOCK=<the shared gpu.lock> ~/spellmerge-gpu-harness/webstorm.sh <checkout> --seconds=10 --thread-probe [--sim-thread]` and read `BENCH: frames`, `BENCH: frame parts` and `BENCH: storm tick`.
 
 ## 5. The worth of it
 

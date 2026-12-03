@@ -12,8 +12,12 @@ extends RefCounted
 ## crack; **the line of fire and cover** do not (`line_clear`, `ground_clear`, `shot_clear`, and
 ## `cover`'s wall), so it shoots across a crack and never hides behind one. The line of fire
 ## (`fire_clear`) also minds a prop's whole hit shape, which a shot stops on: a pillar's tall body
-## hides a wizard behind it from a shot that would pass over its ground. Static, nothing
-## allocated per call.
+## hides a wizard behind it from a shot that would pass over its ground. **Wells** (a black hole,
+## docs/milestones/black-hole-carrier.md BH6: the projectile manager's `well_core`, `well_reach`)
+## are seen by the line of fire and the walk: a shot is not clear through a well's core and the inner
+## part of its pull (`wells_clear`: it would be bent in and eaten, whoever's shot it is), and a body
+## keeps out of the same circle (`in_well`, `well_along`: its pull there drags a foe in faster than it
+## walks out, and its core crushes anyone). Static, nothing allocated per call.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
@@ -35,6 +39,11 @@ const RUN_UP_NEAR: float = 0.7
 ## Each pixel walked to a start costs this many pixels of run: a nearer start that runs a little
 ## shorter is the better one.
 const RUN_UP_WALK_COST: float = 0.5
+## A well's keep-out circle: its core plus this share of the way from its core to the edge of its pull
+## (a black hole's pull falls in a straight line from its core to a sixth of it at its edge, H2: inside
+## about this a pulled body walking straight out does not get away, and a shot passing is bent in).
+## A first guess, tuned in the owner's playtest (BH7).
+const WELL_KEEP_SHARE: float = 0.6
 
 
 ## True when no wall (room or spell) lies between `from` and `to`. Without a projectile manager
@@ -56,7 +65,74 @@ static func fire_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 	var end: Vector2 = to
 	if short > 0.0 and length > 0.0:
 		end = from + (to - from) * maxf(1.0 - short / length, 0.0)
-	return projectiles.line_clear(from, end) and projectiles.props_clear(from, end, width)
+	return projectiles.line_clear(from, end) and projectiles.props_clear(from, end, width) and wells_clear(projectiles, from, end, width)
+
+
+## How far round well `well`'s middle a body or a shot is kept out (`WELL_KEEP_SHARE`); 0 for a well
+## not open.
+static func well_keep(projectiles: ProjectilesScript, well: int) -> float:
+	var core: float = projectiles.well_core(well)
+	return core + maxf(projectiles.well_reach(well) - core, 0.0) * WELL_KEEP_SHARE
+
+
+## True when no open well's keep-out circle (`well_keep`) lies within `width` of the segment from
+## `from` to `to`: a shot along it is not bent into a black hole and eaten. Wells in row order;
+## nothing walked while none is open.
+static func wells_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2, width: float = 0.0) -> bool:
+	if projectiles == null or projectiles.well_count() == 0:
+		return true
+	for well in projectiles.well_rows():
+		if not projectiles.well_open(well):
+			continue
+		var keep: float = well_keep(projectiles, well) + width
+		if _segment_distance_squared(projectiles.well_position(well), from, to) < keep * keep:
+			return false
+	return true
+
+
+## The open well whose keep-out circle (`well_keep`) a body of `radius` at `at` overlaps, the nearest
+## middle first (the lowest row on a tie); -1 for none.
+static func in_well(projectiles: ProjectilesScript, at: Vector2, radius: float) -> int:
+	if projectiles == null or projectiles.well_count() == 0:
+		return -1
+	var best: int = -1
+	var best_far: float = INF
+	for well in projectiles.well_rows():
+		if not projectiles.well_open(well):
+			continue
+		var keep: float = well_keep(projectiles, well) + radius
+		var far: float = projectiles.well_position(well).distance_squared_to(at)
+		if far < keep * keep and far < best_far:
+			best = well
+			best_far = far
+	return best
+
+
+## True when a body of `radius` walking from `from` to `to` would come into an open well's keep-out
+## circle it is not already in (one it stands in is walked out of, `in_well`).
+static func well_along(projectiles: ProjectilesScript, from: Vector2, to: Vector2, radius: float) -> bool:
+	if projectiles == null or projectiles.well_count() == 0:
+		return false
+	for well in projectiles.well_rows():
+		if not projectiles.well_open(well):
+			continue
+		var keep: float = well_keep(projectiles, well) + radius
+		var middle: Vector2 = projectiles.well_position(well)
+		if middle.distance_squared_to(from) < keep * keep:
+			continue
+		if _segment_distance_squared(middle, from, to) < keep * keep:
+			return true
+	return false
+
+
+## The squared distance from `point` to the segment from `from` to `to`.
+static func _segment_distance_squared(point: Vector2, from: Vector2, to: Vector2) -> float:
+	var way: Vector2 = to - from
+	var length_squared: float = way.length_squared()
+	if length_squared <= 0.0:
+		return point.distance_squared_to(from)
+	var along: float = clampf((point - from).dot(way) / length_squared, 0.0, 1.0)
+	return point.distance_squared_to(from + way * along)
 
 
 ## True when no ground of a body that cannot move (a pillar's footprint) lies between `from` and

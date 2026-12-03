@@ -85,23 +85,18 @@ func take() -> void:
 		return
 	await _sign(WEST, "treasure_done_crop")
 	await _map("map_done_treasure_fountain")
-	# The second biome: a shop and a reward room.
-	if not await _biome(&"shop", &"reward"):
+	# The second biome: a shop and a Spellmerger (RL6b), neither ever done.
+	if not await _biome(&"shop", &"spellmerger"):
 		return
 	_into(WEST)
 	await settle(10)
 	_into(EAST)
 	await settle(10)
 	await _at_mouth(EAST)
-	await _sign(EAST, "reward_before_crop")
-	if not _take():
-		return
-	if not await _done(EAST):
-		return
-	await _sign(EAST, "reward_done_crop")
+	await _sign(EAST, "spellmerger_never_crop")
 	await _at_mouth(WEST)
 	await _sign(WEST, "shop_never_crop")
-	await _map("map_done_reward_shop")
+	await _map("map_done_spellmerger_shop")
 	# The third: a secret room west, unmarked beside its rock, its sign up once found, done once taken.
 	if not await _biome(&"secret", &"fight"):
 		return

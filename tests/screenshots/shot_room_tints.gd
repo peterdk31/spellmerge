@@ -11,7 +11,7 @@ extends "res://tests/support/screenshot.gd"
 ## its own light.
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
-const KINDS: Array[StringName] = [&"fight", &"boss", &"start", &"reward", &"shop", &"fountain", &"treasure", &"secret", &"challenge"]
+const KINDS: Array[StringName] = [&"fight", &"boss", &"start", &"spellmerger", &"shop", &"fountain", &"treasure", &"secret", &"challenge"]
 
 
 func take() -> void:

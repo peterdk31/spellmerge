@@ -1,6 +1,6 @@
 # Hub awakening: a dark island woken by three hits
 
-**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document), HA2 next. Phase HA.
+**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document); HA2 built (the Runekeeper and its pulses: see "HA2 as built"). Phase HA.
 
 History: planned with the owner on 2026-12-03 and reworked ten times on their answers (1 to 25, at the end: "The owner's answers"), to the Runekeeper and its three hits, the great rune circle as the run starter, a small island with no rifts in a deep void, the wow beat by beat, spells lighting the field, growth by sub-islands, and the magic field (the owner's hybrid of motes and the places' rune rings). The mockups are rendered in the game ("Mockups").
 
@@ -392,6 +392,14 @@ Steps that add cues (HA2, HA3, HA-N, HA-R, HA7) each add their own cue files and
 - **HA8:** the story validator on the new lines; the intro's last frame in the dark (a screenshot).
 
 Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determinism.gd`, `test_content_determinism.gd`, `test_snapshot.gd`, `test_snapshot_game.gd`.
+
+## HA2 as built
+
+- **The check first failed:** a power-0 hit landed as nothing at all (Combat drops a hit of 0 damage), and the plan's fallback (the smallest power that lands) would still put void's hex and fire's burn on every wizard ring 3 crosses. So Combat gained one rule instead: **a caster of power 0 only touches** (`Combat._powerless_touch`): no damage, push, status, reaction or bus event, only the struck body's own `Actor.damaged` with 0 and its element, which fires a prop's `element_hit`; the AI takes a hit of 0 for no grudge. `test_runekeeper.gd` checks it first, for each of the four staffs.
+- **The rings' times are the cards'**, not the plan's numbers: no card sets a ring's life to 0.5 or 0.8 s, so rings 1 and 2 last a plain pulse's 0.4 s (about 96 and 275 units) and rings 3 and 4 Slow's 1.2 s (about 560); each cooldown still outlasts its ring. The reaches are `spell_scale` 2 and Faster, Bigger and Slow (content/props/README.md, "The Runekeeper").
+- **A hit's stop holds it a step:** a real hit on it stops its body for `HitStop.SECONDS` (0.04 s), its timers too, so a hit in a cooldown can stretch it by a step; the rings' touches stop nothing.
+- **Mend is no hit** (it heals), so "any hit" is plain and the seven elements that strike.
+- **Answered (2026-12-03):** the owner keeps the ember on the crook and the cyan runes down the shaft, and finds the art good; the orchestrator accepted the power-0 touch rule (gameplay/combat/README.md's contract), the rings' times and reaches as built, and the hit stop's stretch of a step.
 
 ## Fit with the design
 

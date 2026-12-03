@@ -42,8 +42,9 @@ extends RefCounted
 ## added, a sigil put on a staff and taken off, staff-language L4; 14: `card_sell_requested` and
 ## `altar_reroll_requested` added, a card sold and an altar rerolled, run-loop RL4; 15: card levels, run
 ## loop RL6a: `staff_change_requested` and `bag_drop_requested` end with the card's level, and
-## `staff_cards_requested` with the cards' levels by slot, a `B` list).
-const VERSION: int = 15
+## `staff_cards_requested` with the cards' levels by slot, a `B` list; 16: `card_merge_requested`
+## added, a merge at the Spellmerger, run loop RL6b).
+const VERSION: int = 16
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -92,6 +93,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"quick_bind_requested", &"quick_use_requested",
 	&"sigil_put_requested", &"sigil_take_requested",
 	&"card_sell_requested", &"altar_reroll_requested",
+	&"card_merge_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -112,6 +114,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"issi", "i",
 	"isi", "isi",
 	"si", "i",
+	"si",
 ]
 
 var seat: int = 0

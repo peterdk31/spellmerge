@@ -21,6 +21,9 @@ extends Control
 ## steps to; `shelf_action(player)` is what A does (the panels send `shelf_buy_requested`,
 ## `altar_reroll_requested` or `card_sell_requested`). A refused sale or reroll
 ## (`card_sell_refused`, `altar_reroll_refused`) shakes it.
+## At a Spellmerger's stone (`merger_near_changed`, run loop RL6b) the hint says "Merge cards", when no
+## ground, shop or reward item is in reach, or with nothing to merge a note ("Two copies merge here");
+## `merger_of(player)` is true while A there opens the seat's merge menu (the panels open it).
 ## Display only: it reads no input.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -59,6 +62,11 @@ var _choice_key: Array[String] = ["", "", "", ""]
 ## By player: its own reward item in reach (its offer, -1: none) and where it lies.
 var _reward: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _reward_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+## By player: whether its body is at a Spellmerger's stone, what it may merge there (how many pairs)
+## and the stone's place.
+var _merger: Array[bool] = [false, false, false, false]
+var _merger_pairs: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _merger_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## By player: true while its body is at a shut key door with no key, and the door's mouth.
 var _needs_key: Array[bool] = [false, false, false, false]
 var _door_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -84,6 +92,7 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.shelf_refused, _on_shelf_refused)
 		ViewLater.hear(events.reward_near_changed, _on_reward_near_changed)
 		ViewLater.hear(events.key_needed_shown, _on_key_needed_shown)
+		ViewLater.hear(events.merger_near_changed, _on_merger_near_changed)
 		ViewLater.hear(events.card_sell_refused, _on_altar_refused)
 		ViewLater.hear(events.altar_reroll_refused, _on_altar_refused)
 
@@ -139,6 +148,14 @@ func reward_of(player: int) -> int:
 	return _reward[player]
 
 
+## True while `player`'s A opens its merge menu at a Spellmerger's stone (shown with a pair to merge,
+## no ground, shop or reward item in reach and no menu open).
+func merger_of(player: int) -> bool:
+	if player < 0 or player >= PLAYER_COUNT or not _hints[player].visible or _ground[player] >= 0 or _shelf[player] >= 0 or _reward[player] >= 0:
+		return false
+	return _merger[player] and _merger_pairs[player] > 0
+
+
 ## Player `player`'s hint (for tests).
 func hint_of(player: int) -> ItemHintScript:
 	return _hints[player]
@@ -150,6 +167,7 @@ func clear() -> void:
 		_ground[player] = -1
 		_shelf[player] = -1
 		_reward[player] = -1
+		_merger[player] = false
 		_needs_key[player] = false
 		_hints[player].show_item(player, -1, {})
 
@@ -220,6 +238,16 @@ func _on_reward_near_changed(player: int, offer: int, at: Vector2) -> void:
 		_show(player)
 
 
+func _on_merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary]) -> void:
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	_merger[player] = near
+	_merger_pairs[player] = pairs.size()
+	_merger_at[player] = at
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0:
+		_show(player)
+
+
 func _on_key_needed_shown(player: int, at: Vector2, needed: bool) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
@@ -230,7 +258,7 @@ func _on_key_needed_shown(player: int, at: Vector2, needed: bool) -> void:
 
 
 ## Player `player`'s hint shows its ground item in reach, else its shop item (or reroll sign), else
-## its own reward item, else a shut key door's "Needs a key", else
+## its own reward item, else a Spellmerger's stone, else a shut key door's "Needs a key", else
 ## nothing.
 func _show(player: int) -> void:
 	if _ground[player] >= 0:
@@ -242,6 +270,12 @@ func _show(player: int) -> void:
 	elif _reward[player] >= 0:
 		_at[player] = _reward_at[player]
 		_hints[player].show_item(player, _reward[player], {"name": ItemHintScript.REWARD_NAME}, ItemHintScript.OPEN)
+	elif _merger[player]:
+		_at[player] = _merger_at[player]
+		if _merger_pairs[player] > 0:
+			_hints[player].show_item(player, ItemHintScript.MERGER, {"name": ItemHintScript.MERGER_NAME}, ItemHintScript.MERGE)
+		else:
+			_hints[player].show_note(player, ItemHintScript.NOTHING_TO_MERGE)
 	elif _needs_key[player]:
 		_at[player] = _door_at[player]
 		_hints[player].show_note(player, ItemHintScript.NEEDS_KEY)

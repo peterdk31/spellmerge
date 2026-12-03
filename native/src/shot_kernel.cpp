@@ -257,6 +257,8 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(ray_gate_heading, "ray_gate_heading", VECTOR2) \
 	X(ray_gate_left, "ray_gate_left", FLOAT) \
 	X(ray_gates, "ray_gates", BOOL) \
+	X(ray_wells, "ray_wells", BOOL) \
+	X(ray_well, "ray_well", INT) \
 	X(ray_air, "ray_air", FLOAT) \
 	X(ray_caster, "_ray_caster", INT) \
 	X(path_heading, "_path_heading", VECTOR2) \
@@ -276,6 +278,7 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(well_edge, "_well_edge", PACKED_FLOAT32_ARRAY) \
 	X(well_out, "_well_out", PACKED_INT32_ARRAY) \
 	X(well_out_well, "_well_out_well", PACKED_INT32_ARRAY) \
+	X(well_live, "_well_live", INT) \
 	X(caster_seq, "_caster_seq", PACKED_INT64_ARRAY) \
 	X(floor_y, "_floor", PACKED_FLOAT32_ARRAY) \
 	X(draw_regions, "_draw_regions", OBJECT) \
@@ -2837,8 +2840,9 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 }
 
 // `ProjectileRays.ray_walks`' rays from `from` on: each ray as `ray_points` (hit false, no bounce, no
-// steer) walks it after the beam carrier set `ray_gates`, with no gate open and no ray caster set (the
-// caller's to see): its path cut to its length into `_path`, cut at the first wall, the nearest
+// steer) walks it after the beam carrier set `ray_gates` and `ray_wells`, with no gate open and no ray
+// caster set (the caller's to see): its path cut to its length into `_path`, cut at the first open
+// well's core it comes into before a wall (`ProjectilePlaces.well_cut`) or else at the first wall, the nearest
 // `pierces[n] + 1` targets it touches kept (`_ray_keep`) and its end found (`_path_point`), its walk
 // kept in `ray_path`. How far it got, where it ended and its heading there go to `got`, `ends` and
 // `headings`; the manager's members are left as those calls leave them. Returns the first ray it
@@ -2861,7 +2865,9 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 	Arr<PackedFloat32Array> target_radius;
 	Arr<PackedInt32Array> target_layer, target_next, cell_head;
 	Arr<PackedInt64Array> target_id;
-	Arr<PackedByteArray> wall_cells;
+	Arr<PackedByteArray> wall_cells, well_on;
+	Arr<PackedVector2Array> well_pos;
+	Arr<PackedFloat32Array> well_core;
 	path.load(m, k.ray_scratch);
 	walk.load(m, k.ray_path);
 	target_pos.load(m, k.target_pos);
@@ -2880,6 +2886,15 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 	const int64_t grid_h = m->get(k.grid_h);
 	const Rect2 bounds = m->get(k.bounds);
 	const double max_target_reach = m->get(k.max_target_reach);
+	const int64_t well_live = m->get(k.well_live);
+	int64_t wells = 0;
+	if (well_live > 0) {
+		well_on.load(m, k.well_on);
+		well_pos.load(m, k.well_pos);
+		well_core.load(m, k.well_core);
+		wells = well_on.n;
+		ERR_FAIL_COND_V(well_pos.n < wells || well_core.n < wells, -1);
+	}
 	ERR_FAIL_COND_V(has_walls && wall_cells.n < wall_w * wall_h, -1);
 	ERR_FAIL_COND_V(targets > 0 && (grid_w <= 0 || grid_h <= 0 || cell_head.n < grid_w * grid_h || target_next.n < targets || target_pos.n < targets ||
 											target_half.n < targets || target_radius.n < targets || target_layer.n < targets || target_id.n < targets),
@@ -2895,6 +2910,7 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 	int64_t walked_count = m->get(k.ray_path_count);
 	Vector2 path_heading = m->get(k.path_heading);
 	int64_t path_piece = m->get(k.path_piece);
+	int64_t ray_well = m->get(k.ray_well);
 	int64_t kept_ids[RAY_WALK_KEEP];
 	double kept_along[RAY_WALK_KEEP];
 	int64_t n = from;
@@ -2928,9 +2944,10 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 			break;
 		}
 		const int64_t segments = used;
-		// `_ray_path`: no air, no gate, no turn, no wall of its own.
+		// `_ray_path`: no air, no gate, no turn, no wall of its own; the wells' cores stop it.
 		const bool ghost = ghosts[n] != 0;
 		double reach = 0.0;
+		int64_t w_well = -1;
 		used = 0;
 		int64_t at_piece = 0;
 		while (at_piece < segments) {
@@ -2938,6 +2955,52 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 			const Vector2 b = path[at_piece + 1];
 			const double piece = (double)a.distance_to(b);
 			used = at_piece + 1;
+			// `well_cut(a, b)`: the first open core it comes into from outside.
+			int64_t well_hit = -1;
+			double well_at = -1.0;
+			if (well_live > 0) {
+				const Vector2 d = b - a;
+				const double dd = (double)d.length_squared();
+				if (dd > 0.0) {
+					double best = 2.0;
+					for (int64_t row = 0; row < wells; row++) {
+						if (well_on[row] == 0) {
+							continue;
+						}
+						const double r = (double)well_core[row];
+						const Vector2 f = a - well_pos[row];
+						const double c = (double)f.length_squared() - r * r;
+						if (c <= 0.0) {
+							continue;
+						}
+						const double bq = (double)f.dot(d);
+						if (bq >= 0.0) {
+							continue;
+						}
+						const double disc = bq * bq - dd * c;
+						if (disc < 0.0) {
+							continue;
+						}
+						const double t = (-bq - std::sqrt(disc)) / dd;
+						if (t >= 0.0 && t <= 1.0 && t < best) {
+							best = t;
+							well_hit = row;
+						}
+					}
+					if (well_hit >= 0) {
+						well_at = best;
+					}
+				}
+			}
+			if (well_at >= 0.0) {
+				const double wall_first = (has_walls && !ghost) ? grid_ray::wall_hit(wall_cells.p, wall_w, wall_h, WALL_CELL, wall_origin, a, b) : -1.0;
+				if (wall_first < 0.0 || well_at <= wall_first) {
+					w_well = well_hit;
+					path[at_piece + 1] = a.lerp(b, (real_t)well_at);
+					reach += piece * well_at;
+					break;
+				}
+			}
 			if (has_walls && !ghost) {
 				const double cut = grid_ray::wall_hit(wall_cells.p, wall_w, wall_h, WALL_CELL, wall_origin, a, b);
 				if (cut >= 0.0) {
@@ -3038,6 +3101,10 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 		double reached = reach;
 		if (found > 0 && found == wanted) {
 			reached = kept_along[found - 1];
+			if (reached < reach - 0.001) {
+				// Spent before the core: it never got there.
+				w_well = -1;
+			}
 		}
 		// `_path_point(used, reached)`.
 		double left = MAX(reached, 0.0);
@@ -3072,6 +3139,7 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 		ray_end_heading = heading_here;
 		path_heading = heading_here;
 		path_piece = piece_here;
+		ray_well = w_well;
 		out_got[n] = reached;
 		out_end[n] = end;
 		out_heading[n] = heading_here;
@@ -3087,6 +3155,8 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 		m->set(k.ray_gate_heading, Vector2());
 		m->set(k.ray_gate_left, 0.0);
 		m->set(k.ray_gates, false);
+		m->set(k.ray_wells, false);
+		m->set(k.ray_well, ray_well);
 		m->set(k.ray_air, 0.0);
 		m->set(k.ray_caster, -1);
 	}

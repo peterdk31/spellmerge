@@ -1400,6 +1400,9 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var table: ActorsScript = _table()
 	# The caster's power (boss plan OB7), read now from its body: its hit, its slam and its burn.
 	var power: float = _power_in(table, _tag) if _caster_open(_tag) else 1.0
+	if power <= 0.0:
+		_powerless_touch(by, node, profile)
+		return
 	var damage: float = profile.damage * power
 	var strength: float = profile.knockback
 	# Away from the hit, measured to the hurt circle's centre (shots, beams and swings strike it at
@@ -1483,6 +1486,15 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			# (A discharge replaces the first status, so a lightning hit does not charge again at once.)
 			# A burn is the hit's damage over time: as strong as the caster's power makes its hit.
 			_apply_status_row(by, row, status_id, duration, status_power * power if status_id == BURN else status_power)
+
+
+## A spell's hit by a caster of no power (its `Stats.power` 0: the Runekeeper's rings, hub awakening
+## HA2) only touches the body it strikes: no damage, push, status or reaction, no event on the bus,
+## and no barrier charge spent. Only the body's own listeners hear it, as a hit of 0 of its element
+## (`Actor.damaged`), so a prop's `element_hit` fires and a wizard inside the ring feels nothing.
+func _powerless_touch(by: int, node: Node2D, profile: HitProfile) -> void:
+	if node is Actor:
+		(node as Actor).damaged.emit(by, 0.0, profile.element_id)
 
 
 ## The slam a spell hit of `profile` dealing `damage` (its caster's `power` in it) arms on a body it

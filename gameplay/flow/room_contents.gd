@@ -137,9 +137,12 @@ func of_kind(kind: Script) -> Array[Node]:
 	return found
 
 
-## The props standing whose `PropBase.role` is `role`, in order.
-func with_role(role: StringName) -> Array[Actor]:
-	var found: Array[Actor] = []
+## The props standing whose `PropBase.role` is `role`, in order: each an `Actor` (the caller casts).
+## An array of the engine's type: a step fills it, and a body in the tree is not put into an array
+## typed by a script from the tick's thread (the typed check asks the node its script, which the
+## engine refuses there: perf plan T4-11e, core/sim/README.md, "The tick's thread").
+func with_role(role: StringName) -> Array[Node2D]:
+	var found: Array[Node2D] = []
 	for body in bodies:
 		var actor := body as Actor if body != null and is_instance_valid(body) else null
 		if actor != null and actor.prop != null and actor.prop.role == role:

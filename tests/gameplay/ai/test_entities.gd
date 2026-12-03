@@ -389,6 +389,11 @@ func test_a_familiar_is_drawn_as_an_orbit_shot_bending_round_its_circle() -> voi
 	check_equal(floori(coded + 0.5), ProjectileManagerScript.KIND_ORBIT, "as an orbit shot")
 	check(is_equal_approx(coded - ProjectileManagerScript.KIND_ORBIT, ProjectileManagerScript.bend_code(1.0 / EntitiesScript.FAMILIAR_ORBIT)), "bending round its circle")
 	check(not entities.has_method("_draw"), "no flat circles drawn any more")
+	# Gone, it is drawn no more: the batch is written once more with none live (T4-11e: a write with
+	# none live and none drawn is skipped).
+	entities.clear()
+	_run(1)
+	check_equal(entities.drawn_familiars(), 0, "none drawn once none is live")
 
 
 func test_a_familiar_is_drawn_in_its_players_colours() -> void:

@@ -61,8 +61,9 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	standing = 0
 	wizards = 0
 	var at_altar: int = 0
-	var stones: Array[Actor] = []
-	var altars: Array[Actor] = []
+	# Props, each an Actor (`RoomContents.with_role`: an engine-typed array, filled in a step).
+	var stones: Array[Node2D] = []
+	var altars: Array[Node2D] = []
 	if in_hub:
 		stones = contents.with_role(ROLE_RUN_START)
 		altars = contents.with_role(ROLE_PARTY_ALTAR)
@@ -90,7 +91,7 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	var stands: bool = not altars.is_empty()
 	var place: Vector2 = Vector2.ZERO
 	if stands:
-		var area: Rect2 = area_at(altars[0].prop, Actor.local_place_of(altars[0]))
+		var area: Rect2 = area_at((altars[0] as Actor).prop, Actor.local_place_of(altars[0]))
 		place = Vector2(area.get_center().x, area.position.y)
 	if stands != _place_stands or place != _place_sent:
 		_place_stands = stands
@@ -100,7 +101,8 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it
 	# by its own triggers, follows at once).
 	var want: StringName = LIT if lit else UNLIT
-	for stone in stones:
+	for body in stones:
+		var stone := body as Actor
 		if stone.state_triggers != null and stone.state_triggers.state_id() != want:
 			events.prop_state_requested.emit(stone.id, want)
 	var now := Vector2i(standing, wizards)
@@ -109,8 +111,8 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		events.start_stone_changed.emit(standing, wizards, lit)
 
 
-static func _on_any(props: Array[Actor], point: Vector2) -> bool:
+static func _on_any(props: Array[Node2D], point: Vector2) -> bool:
 	for prop in props:
-		if area_at(prop.prop, Actor.local_place_of(prop)).has_point(point):
+		if area_at((prop as Actor).prop, Actor.local_place_of(prop)).has_point(point):
 			return true
 	return false

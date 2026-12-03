@@ -110,6 +110,11 @@ var waited: bool = false
 var waited_checked: bool = false
 ## Called each time the game was made fresh (`fresh`), its autoloads new nodes; invalid for none.
 var at_fresh: Callable = Callable()
+## Called after each tick `record` plays, with the tick's index (0 the first) and the bus, before
+## the run's own requests of that tick: a test's own script of the run (commands sent as the HUD
+## sends them, a body stood or hurt between ticks). Not in the replay but for its commands: a run
+## scripted so is compared by recording it twice.
+var at_tick: Callable = Callable()
 
 var _tree: SceneTree
 var _root: Window
@@ -243,7 +248,9 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 			snapshot = Snapshot.take(areas(), _root)
 			if at_snapshot.is_valid():
 				at_snapshot.call()
-		if scripted > 0 and i == REBUILD_AT:
+		if at_tick.is_valid():
+			at_tick.call(i, events)
+		if scripted > 0 and i == REBUILD_AT and not at_tick.is_valid():
 			# As the radial builder sends it: applied at the next tick's start, and recorded there.
 			var standing: Actor = _flow.call("get_wizard", bots) as Actor
 			if standing != null and standing.is_down():

@@ -77,8 +77,11 @@ var actors: ActorsScript = null
 var _joined: Array[bool] = [false, false, false, false]
 var _joined_count: int = 0
 var _wizards: Array[Node2D] = []
-## The Downed component of each of `_wizards` (null for a body without one), found once.
-var _downs: Array[DownedScript] = []
+## The Downed component of each of `_wizards` (null for a body without one), found once: each a
+## `Downed`. An array of the engine's type: a step fills it (`refresh_wizards` as a room
+## is entered), and a node in the tree is not put into an array typed by a script from the tick's
+## thread (perf plan T4-11e, core/sim/README.md, "The tick's thread").
+var _downs: Array[Node] = []
 ## Per player index: how far the revive has got (0 to 1), and what was last sent.
 var _revive: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _revive_sent: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -204,7 +207,7 @@ func step_revive(delta: float) -> void:
 		var body: Node2D = _wizards[at]
 		if not is_instance_valid(body) or not TreeLater.in_play(body):
 			continue
-		var wizard: DownedScript = _downs[at]
+		var wizard: DownedScript = _downs[at] as DownedScript
 		var player: int = wizard.seat() if wizard != null else -1
 		if player < 0 or player >= PLAYER_SLOTS:
 			continue
@@ -232,7 +235,7 @@ func _nearest_reviver(body: Node2D) -> int:
 		var other: Node2D = _wizards[at]
 		if other == body or not is_instance_valid(other) or not TreeLater.in_play(other):
 			continue
-		var teammate: DownedScript = _downs[at]
+		var teammate: DownedScript = _downs[at] as DownedScript
 		if teammate == null or not teammate.stands():
 			continue
 		var distance: float = Actor.place_of(other).distance_to(Actor.place_of(body))

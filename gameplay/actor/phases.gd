@@ -11,8 +11,8 @@ extends ActorComponent
 ## body is possessed starts when the possession ends, so the possessor never loses its staffs
 ## mid-cast. Starting one: its stats, when it names some, become the body's (`Stats.apply`; null
 ## keeps the last), the body is protected for its `transition` (`Health.protect`), its
-## staffs are replaced (`Inventory.replace_hands`, items I8: the Caster's follow; each pool full), its look changes (the Face's
-## style and glow, the body's size; the sprite by whoever draws it, from `started`), and the
+## staffs are replaced (`Inventory.replace_hands`, items I8: the Caster's follow; each pool full), its look changes (the body's
+## size here; the Face's style and glow and the sprite by whoever draws them, from `started`), and the
 ## controller hears it (`ActorController.phase_started`: an AI stands through the transition and
 ## takes the phase's profile).
 ##
@@ -97,8 +97,11 @@ func begin(index: int) -> void:
 			cards.append(entry.cards.duplicate() if entry != null else [])
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
 		actor.inventory.replace_hands(staffs, cards)
-	if phase.look != null:
-		_restyle(phase.look)
+	if phase.look != null and phase.look.size > 0.0:
+		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
+		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the
+		# sprite, `CreatureLook`): a step calls nothing of a look (perf plan T4-11e).
+		actor.set_size(phase.look.size)
 	if actor.controller != null:
 		actor.controller.phase_started(actor, phase)
 	_call_adds(index, phase)
@@ -146,13 +149,3 @@ func _holds(phase: EnemyPhase) -> bool:
 		if actor.health.health <= actor.health.max_health * phase.health_below:
 			return true
 	return phase.after_seconds > 0.0 and elapsed >= phase.after_seconds
-
-
-## The Face's style, glow and own art's row and the body's size; the sprite is its look's (`started`).
-func _restyle(look: PhaseLook) -> void:
-	if look.size > 0.0:
-		actor.set_size(look.size)
-	for child in actor.get_children():
-		var face := child as Face
-		if face != null:
-			face.restyle(look.face_style, look.glow, look.face_row)

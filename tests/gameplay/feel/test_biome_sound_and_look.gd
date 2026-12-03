@@ -185,7 +185,7 @@ func test_the_mouths_and_the_maps_floors_are_read_at_the_laying_not_in_a_frame()
 	_grid().shut_mouth(area, true)
 	mouths.step(0.0, _grid())
 	check_equal(mouths.mouths(), 4, "a door shut after: the mouths are not found again in the frame")
-	check(_grid().view.is_shut_mouth(area.get_center()), "(the mouth is shut)")
+	check(_grid().is_shut_mouth(area.get_center()), "(the mouth is shut)")
 	_grid().shut_mouth(area, false)
 
 

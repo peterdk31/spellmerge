@@ -114,7 +114,7 @@ const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"comb
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_caster", &"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_familiar_node"]
+const VIEW: Array[StringName] = [&"_familiar_node", &"_familiars_shown"]
 
 ## The event bus and the projectile manager. Only tests set these, before adding the node;
 ## otherwise the "Events" and "Projectiles" autoloads.
@@ -172,6 +172,9 @@ var _live: int = 0
 
 ## The familiars' batch and its buffer, and the seconds its shader animates from.
 var _familiar_node: MultiMeshInstance2D = null
+## How many familiars the batch draws (its last write's), so a tick's end with none live and none
+## drawn writes nothing.
+var _familiars_shown: int = 0
 var _familiar_buffer: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
 ## What each team's AIs share (staggered fire; enemy AI AI6, docs/milestones/M2-enemy-ai.md),
@@ -722,6 +725,9 @@ func _centre_of(wizard: Node2D) -> Vector2:
 ## FAMILIAR_ORBIT), in their owner's ramp. The drawing, so the main thread's and never a Tick's
 ## step's (perf plan T4-11e): at each tick's end (`hands_views`), and at once after a step by hand.
 func _write_familiars() -> void:
+	# Nothing live and none drawn: nothing to write (the common tick's: a tick's end calls it always).
+	if _live == 0 and _familiars_shown == 0:
+		return
 	(_familiar_node.material as ShaderMaterial).set_shader_parameter(&"sim_time", _clock)
 	var out: int = 0
 	var size: float = ProjectileManagerScript.look_size(FAMILIAR_SIZE)
@@ -756,6 +762,7 @@ func _write_familiars() -> void:
 	if out > 0:
 		_familiar_node.multimesh.buffer = _familiar_buffer
 	_familiar_node.multimesh.visible_instance_count = out
+	_familiars_shown = out
 
 
 ## Familiars drawn right now (for tests).

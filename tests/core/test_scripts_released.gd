@@ -8,7 +8,8 @@ extends "res://tests/support/suite.gd"
 ## prop_state_look.gd, prop_layer.gd and mote_source.gd alive, and tools/ptest.sh counted every
 ## suite failed). That message comes only after the suites have run, where the runner cannot see it,
 ## so this reads the cause instead: the scripts the game names (every global class) and every script
-## their typed containers reach, and fails for each cycle among them, naming it and the fix.
+## the typed containers of their members' defaults reach, and fails for each cycle among them, naming
+## it and the fix. (A typed container in a const, a static or a function's local is not read.)
 
 ## Each cycle, as the scripts on it in order (the first again at the end), in the graph `holds`:
 ## script path -> the paths it holds (a script that holds itself is a cycle of one).
@@ -80,14 +81,14 @@ func test_no_script_holds_itself() -> void:
 	check(todo.size() > 100, "the game's global classes are read (%d)" % todo.size())
 	while not todo.is_empty():
 		var script: Script = todo.pop_back()
-		var name: String = _name(script)
-		if holds.has(name):
+		var key: String = _name(script)
+		if holds.has(key):
 			continue
 		var out: PackedStringArray = PackedStringArray()
 		for held: Script in held_by(script):
 			out.append(_name(held))
 			todo.append(held)
-		holds[name] = out
+		holds[key] = out
 	for cycle: PackedStringArray in cycles(holds):
 		check(false, "scripts that hold each other through the typed containers of their members (%s; one that holds itself is named twice): Godot never frees them, and every process ends with \"resources still in use at exit\". Type one of those members with a base class instead (Array[Resource]) and cast its rows where they are read (as PropStateLook.passages and passage_at do)" % " -> ".join(cycle))
 

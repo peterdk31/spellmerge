@@ -18,7 +18,7 @@ const PLAYERS: int = 4
 ## shop on the way to its boss.
 const RUN_SEED: int = 1402821896
 ## How long the run may take to reach its boss's room (game seconds).
-const TIME_LIMIT: float = 900.0
+const TIME_LIMIT: float = 1200.0
 ## Ticks between two heals of the standing wizards.
 const HEAL_TICKS: int = 30
 

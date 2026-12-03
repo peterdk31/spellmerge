@@ -15,3 +15,5 @@ scene = ExtResource("2_scene")
 profile = ExtResource("9_profile")
 biomes = Array[StringName]([&"crypt"])
 cost = 2
+coins = 2
+coins_most = 3

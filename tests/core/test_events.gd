@@ -232,6 +232,12 @@ const EVENTS: Dictionary = {
 	&"currency_changed": [["currency_id", TYPE_STRING_NAME], ["amount", TYPE_INT]],
 	&"room_fight_begun": [["room", TYPE_INT], ["seats", TYPE_PACKED_INT32_ARRAY]],
 	&"loot_drop_requested": [["stack", TYPE_OBJECT], ["place", TYPE_VECTOR2], ["room", TYPE_INT]],
+	&"card_sell_requested": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["level", TYPE_INT]],
+	&"altar_reroll_requested": [["player", TYPE_INT], ["altar", TYPE_INT]],
+	&"altar_rerolled": [["altar", TYPE_INT]],
+	&"altar_reroll_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
+	&"card_sold": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["coins", TYPE_INT]],
+	&"card_sell_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
 }
 
 ## Events about the run, a room or the account, with no seat and no actor.
@@ -239,7 +245,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed",
 	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"hub_changed", &"run_departure_changed", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
-	&"room_fight_begun", &"loot_drop_requested",
+	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled",
 	&"hit_room_asked", &"hit_damage_asked",
 	&"loading_started", &"loading_progressed", &"loading_finished",
 	&"play_load_requested", &"online_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed",

@@ -129,6 +129,70 @@ func test_a_shut_key_door_with_no_key_says_a_key_is_needed() -> void:
 	check(bought.is_empty(), "nothing bought")
 
 
+## Docs/milestones/run-loop.md, RL4: at an altar the hint names the altar under what A does; X steps A
+## to each of the view's `more` (a reward reroll of the altar, a sale of each card held), the X row
+## saying what X steps to; A then sends that (`altar_reroll_requested`, `card_sell_requested`); a
+## refused sale shakes the hint; a spot standing empty offers only the `more`.
+func test_x_at_an_altar_steps_a_to_a_reroll_and_a_sale() -> void:
+	var bought: Array = []
+	var rerolled: Array = []
+	var sold: Array = []
+	_bus.shelf_buy_requested.connect(func(seat: int, item: int) -> void: bought.append([seat, item]))
+	_bus.altar_reroll_requested.connect(func(seat: int, altar: int) -> void: rerolled.append([seat, altar]))
+	_bus.card_sell_requested.connect(func(seat: int, card: StringName, level: int) -> void: sold.append([seat, card, level]))
+	var more: Array[Dictionary] = [
+		{"what": &"reroll", "name": "Reroll altar", "count": 1},
+		{"what": &"sell", "id": &"fire", "name": "Fire", "icon": null, "coins": 2},
+	]
+	_bus.shelf_near_changed.emit(0, 7, Vector2(40, 40), {"kind": &"card", "id": &"bolt", "count": 1, "name": "Bolt", "icon": null, "price": 8, "altar": 6, "altar_title": "Carrier altar", "more": more})
+	_hud.step_hints(0.016)
+	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "A buys first")
+	check_equal(String(hint.call("line")), "Carrier altar", "under it, the altar")
+	check_equal(String(hint.call("alt")), "Reroll Carrier altar", "beside X, what X steps to")
+	_frame()
+	_tap(0, &"alternate")
+	_frame()
+	check_equal(String(hint.call("title")), "Reroll Carrier altar", "X: A rerolls the altar")
+	_tap(0, &"take")
+	_frame()
+	check_equal(rerolled, [[0, 6]], "A sends the altar's reroll")
+	_tap(0, &"alternate")
+	_frame()
+	check_equal(String(hint.call("title")), "Sell Fire +2", "X again: A sells a card, for its coins")
+	check_equal(String(hint.call("alt")), "Buy Bolt", "and X steps back to the buy")
+	_tap(0, &"take")
+	_frame()
+	check_equal(sold, [[0, &"fire", 1]], "A sends the sale (level 1)")
+	_bus.card_sell_refused.emit(0, &"no_card")
+	check(bool(hint.call("is_refused")), "a refused sale shakes the hint")
+	_tap(0, &"alternate")
+	_frame()
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "round again to the buy")
+	check(bought.is_empty(), "nothing bought on the way")
+	# A spot of the altar standing empty: only the `more`.
+	_bus.shelf_near_changed.emit(0, 6, Vector2(40, 40), {"kind": &"altar", "id": &"", "count": 1, "name": "Carrier altar", "icon": null, "altar": 6, "altar_title": "Carrier altar", "more": [more[1]]})
+	_hud.step_hints(0.016)
+	check_equal(String(hint.call("title")), "Sell Fire +2", "at an empty spot A sells")
+	check_equal(String(hint.call("alt")), "", "nothing more to step to")
+	_bus.shelf_near_changed.emit(0, 6, Vector2(40, 40), {"kind": &"altar", "id": &"", "count": 1, "name": "Carrier altar", "icon": null, "altar": 6, "altar_title": "Carrier altar", "more": []})
+	_hud.step_hints(0.016)
+	check(bool(hint.call("is_note")) and String(hint.call("title")) == "Carrier altar", "nothing to do there: the altar's name alone")
+
+
+## The review's: with a ground item shown over an altar, X steps nothing (A takes the ground item).
+func test_x_steps_nothing_while_a_ground_item_is_shown() -> void:
+	var more: Array[Dictionary] = [{"what": &"sell", "id": &"fire", "name": "Fire", "icon": null, "coins": 2}]
+	_bus.shelf_near_changed.emit(0, 7, Vector2(40, 40), {"kind": &"card", "id": &"bolt", "count": 1, "name": "Bolt", "icon": null, "price": 8, "altar": 6, "altar_title": "Carrier altar", "more": more})
+	_bus.item_near_changed.emit(0, 9, Vector2(60, 40), {"kind": &"card", "id": &"fire", "name": "Fire"})
+	_hud.step_hints(0.016)
+	check(not bool(_hud.get_item_hints().call("cycle", 0)), "X steps nothing")
+	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
+	_hud.step_hints(0.016)
+	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "the altar's first action still")
+
+
 func test_the_hint_names_the_item_in_its_tier_colour() -> void:
 	var hint: ItemHintScript = own(ItemHintScript.new()) as ItemHintScript
 	root.add_child(hint)

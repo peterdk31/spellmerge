@@ -46,6 +46,8 @@ extends Carrier
 ## whose slot ended, or holds another shot, collapses at its next step; one ended quietly (a revoked
 ## build, its caster gone, `clear`) is dropped with no collapse.
 
+## The cue a hole plays where it swallows shots (`content/cues/black_hole_eat.tres`).
+const EAT_CUE: StringName = &"black_hole_eat"
 ## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
 const WALL_GAP: float = 2.0
 
@@ -205,6 +207,9 @@ func _eat() -> void:
 		return
 	_bh_ate = manager.step_count()
 	var found: int = manager.wells_eaten()
+	if found == 0:
+		return
+	var ticked: int = 0
 	for n in found:
 		var row: int = _bh_well.find(manager.eaten_by(n))
 		var shot: int = manager.eaten_shot(n)
@@ -213,6 +218,20 @@ func _eat() -> void:
 		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
 		if manager.swallow(shot) and hit != null:
 			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
+			if ticked & (1 << row) == 0:
+				ticked |= 1 << row
+				_show_eat(row)
+
+
+## Its eat cue (`EAT_CUE`: a small inward spark and its soft suck) where row `row`'s hole ate: at most once
+## a step a hole, so a volley is one tick, not a stream (the cue's `every` holds it to a few a second).
+func _show_eat(row: int) -> void:
+	var spell: CompiledSpell = kit.spell_of(_bh_tag[row])
+	if spell == null or kit.events == null:
+		return
+	kit.set_cue_tag(_bh_tag[row])
+	kit.events.cue_shown.emit(_bh_actor[row], EAT_CUE, _bh_at[row], Vector2.RIGHT, spell.radius * _bh_grown[row], spell.tint, spell.look)
+	kit.set_cue_tag(0)
 
 
 ## What the beams that ended at each hole's core fed its well (H5) is its own now.
@@ -335,6 +354,8 @@ static func collapse_share(damage: float, fed: float) -> float:
 
 ## Takes row `i` off, its well closed, keeping the others in the order they were cast.
 func _drop(i: int) -> void:
+	var tag: int = _bh_tag[i]
+	var actor: int = _bh_actor[i]
 	kit.projectiles.close_well(_bh_well[i])
 	_bh_slot.remove_at(i)
 	_bh_seq.remove_at(i)
@@ -348,6 +369,9 @@ func _drop(i: int) -> void:
 	_bh_open.remove_at(i)
 	_bh_well.remove_at(i)
 	_bh_fed.remove_at(i)
+	# The last hole of a spell lets go of its hum, however it went (the first collapse does not).
+	if kit.events != null and not _bh_tag.has(tag):
+		kit.events.carrier_spell_ended.emit(actor, tag)
 
 
 ## Its holes of `tag` end quietly (a revoked build): no collapse.
@@ -370,8 +394,12 @@ func end_actor(actor: int) -> void:
 
 ## Every hole gone at once (`Spells.clear`): their shots go with the manager's.
 func clear() -> void:
-	for well in _bh_well:
-		kit.projectiles.close_well(well)
+	var told: PackedInt32Array = PackedInt32Array()
+	for i in _bh_well.size():
+		kit.projectiles.close_well(_bh_well[i])
+		if kit.events != null and not told.has(_bh_tag[i]):
+			told.append(_bh_tag[i])
+			kit.events.carrier_spell_ended.emit(_bh_actor[i], _bh_tag[i])
 	_bh_slot.resize(0)
 	_bh_seq.resize(0)
 	_bh_actor.resize(0)

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
+			"recipe_hash": "sha256:78da4e48b09666f367f799669ee9b1b2bb2466b4e6eacb443d816b48f8f6911a",
+			"audio_hash": "sha256:0b13ccc818f787a949ead927194df4d9e6fa9b62431b40bd52aeaffdd7bdd608",
+			"loudness": -32.1,
+			"peak": -21.4
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
+			"recipe_hash": "sha256:78da4e48b09666f367f799669ee9b1b2bb2466b4e6eacb443d816b48f8f6911a",
+			"audio_hash": "sha256:1b083e9db4519bcb4ffb6268f3f62d90d387d38ba8bdec1bc5d0d90e163468dd",
+			"loudness": -31.9,
+			"peak": -20.6
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
+			"recipe_hash": "sha256:78da4e48b09666f367f799669ee9b1b2bb2466b4e6eacb443d816b48f8f6911a",
+			"audio_hash": "sha256:8d02c0d5c4f316eaffe54cb21196b5cd508fb4152be255d00acaa72c3de909ce",
+			"loudness": -32.0,
+			"peak": -20.9
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
+			"recipe_hash": "sha256:78da4e48b09666f367f799669ee9b1b2bb2466b4e6eacb443d816b48f8f6911a",
+			"audio_hash": "sha256:48cce0ecb2dfdd67a026e04694a530c153af6275404e2a465f76779397f8f857",
+			"loudness": -32.0,
+			"peak": -21.0
+		}
+	]
+}

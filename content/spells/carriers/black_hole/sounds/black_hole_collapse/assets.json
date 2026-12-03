@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
+			"recipe_hash": "sha256:30cf06c510119a5426a0336609345aba6cd420939c799801bf049e03b7939ffe",
+			"audio_hash": "sha256:be94ff20e27e945ba42beb395f5d60cb6ea956af47b932aa175068864c76de81",
+			"loudness": -21.1,
+			"peak": -7.2
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
+			"recipe_hash": "sha256:30cf06c510119a5426a0336609345aba6cd420939c799801bf049e03b7939ffe",
+			"audio_hash": "sha256:92aef64f59416d98b5083c84e55a3e7a01abdff30384f917ae68e364c5d97866",
+			"loudness": -21.0,
+			"peak": -8.6
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
+			"recipe_hash": "sha256:30cf06c510119a5426a0336609345aba6cd420939c799801bf049e03b7939ffe",
+			"audio_hash": "sha256:d1d72e5f13b148aa156ae662fa1d3e8e2bb3cf5f01f64f4794a009da26dba7b6",
+			"loudness": -20.9,
+			"peak": -8.1
+		}
+	]
+}

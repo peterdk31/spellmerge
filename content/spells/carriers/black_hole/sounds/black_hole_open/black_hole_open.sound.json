@@ -1,0 +1,52 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.7,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.03,
+		"seed": 50502
+	},
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 48,
+				"to": 84
+			},
+			"length": 0.6,
+			"gain": -3,
+			"amp": {
+				"attack": 0.08,
+				"shape": "perc",
+				"power": 1.4
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 200,
+				"q": 0.7,
+				"to": 520.0
+			},
+			"length": 0.5,
+			"gain": -6,
+			"amp": {
+				"attack": 0.2,
+				"shape": "perc",
+				"power": 1.6
+			}
+		}
+	],
+	"notes": "A hole opening: a low whump that rises (48 to 84 Hz) with a dull rush sucked in under it. 6 dB under the family's level: it comes once a cast.",
+	"gain": -6,
+	"fx": {
+		"lowpass": 900,
+		"reverb": {
+			"mix": 0.2,
+			"size": 1.2
+		}
+	}
+}

@@ -29,16 +29,25 @@ extends Node
 ## A run that cannot be made from the content there is (`Registry.run_problems`, which Flow asks
 ## before anything goes), or a map its templates' shapes left no room for in every try, answers
 ## nothing (`BiomeMap.not_made`): Flow starts no run, and the warning says why.
+##
+## **The run's end** (run loop RL9, docs/milestones/run-loop.md, "The run's end"): the run's tally
+## (`tally`, a `RunTally`: state) counts what the run already tells (`enemy_died`, `damage_dealt`,
+## `item_picked_up`, `reward_taken`, `coins_spent`, `card_sold`, `card_merged`, `room_cleared`, `player_downed`) by
+## seat, each actor mapped to its seat through the actor table (`_seat_of`: the seat whose own body it
+## is, else the seat driving it), never an actor id taken as a seat. When Flow says the run's outcome
+## (`run_outcome_reached`) the tally ends and this area sends `run_ended`, then `run_summary_told` with
+## its rows, before the restart to the hub clears the run.
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"actors"]
 
 ## The services, and this machine's save (only `unlocks_now` reads it, for a run's start). Only
 ## tests set these, before adding the node; otherwise the autoloads and the save file are used.
@@ -46,9 +55,13 @@ var events: EventsScript = null
 var registry: RegistryScript = null
 var frames: FramesScript = null
 var save: SaveFile = null
+## The actor table, which says whose seat an actor is (the tally's).
+var actors: ActorsScript = null
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
+## The run's tally (RL9): what each seat did, told as the run's summary at its end.
+var tally: RunTally = RunTally.new()
 
 
 func _ready() -> void:
@@ -62,12 +75,24 @@ func _ready() -> void:
 		frames = get_node_or_null("/root/Frames") as FramesScript
 	if save == null:
 		save = SaveFile.new()
+	if actors == null:
+		actors = get_node_or_null("/root/Actors") as ActorsScript
 	if frames != null:
 		frames.set_unlocks_source(unlocks_now)
 	if events == null:
 		push_warning("Run: the Events autoload is missing, so no run can begin.")
 		return
 	events.run_begun.connect(_on_run_begun)
+	events.run_outcome_reached.connect(_on_run_outcome_reached)
+	events.enemy_died.connect(_on_enemy_died)
+	events.damage_dealt.connect(_on_damage_dealt)
+	events.item_picked_up.connect(_on_item_picked_up)
+	events.reward_taken.connect(_on_reward_taken)
+	events.coins_spent.connect(_on_coins_spent)
+	events.card_sold.connect(_on_card_sold)
+	events.card_merged.connect(_on_card_merged)
+	events.room_cleared.connect(_on_room_cleared)
+	events.player_downed.connect(_on_player_downed)
 
 
 ## A run's start: no map until a run begins (`run_begun`).
@@ -119,6 +144,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(made.not_made)])
 		return
 	map = made
+	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
 	var rules: MapRules = played.biomes[0]
@@ -141,3 +167,101 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
+
+
+# --- The run's end (RL9) ----------------------------------------------------------------------
+
+## The run reached its outcome (Flow): the tally ends, with a row for every seat standing then, and
+## the run is over (`run_ended`), its summary told (`run_summary_told`). Nothing out of a run (the hub)
+## and nothing a second time.
+func _on_run_outcome_reached(victory: bool) -> void:
+	if map == null or not tally.counting():
+		return
+	for seat in RunTally.SEATS:
+		if actors != null and actors.home_of_seat(seat) != ActorsScript.NONE:
+			tally.mark(seat)
+	tally.finish(victory, Sim.found(self).tick)
+	events.run_ended.emit(victory)
+	events.run_summary_told.emit(tally.rows())
+
+
+## The seat actor `actor` is: the seat whose own body it is, else the seat driving it now (a possessed
+## foe's hits are its driver's); NONE for neither.
+func _seat_of(actor: int) -> int:
+	if actors == null or actor == ActorsScript.NONE:
+		return ActorsScript.NONE
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			return seat
+	return actors.seat_of(actor)
+
+
+## The seat whose own body (its wizard) actor `actor` is, or NONE: what is hurt or downed is the body.
+func _home_seat_of(actor: int) -> int:
+	if actors == null or actor == ActorsScript.NONE:
+		return ActorsScript.NONE
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			return seat
+	return ActorsScript.NONE
+
+
+static func _id_of(body: Node) -> int:
+	var actor := body as Actor
+	return actor.id if actor != null else ActorsScript.NONE
+
+
+func _on_enemy_died(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void:
+	tally.add(_seat_of(killer), RunTally.Stat.FOES)
+
+
+## A hit: on a seat's wizard it is that seat's damage taken; any other body's is the hitter's seat's
+## damage dealt (one wizard hitting another, or itself, deals none).
+func _on_damage_dealt(caster: int, target: Node, amount: float, _position: Vector2) -> void:
+	if amount <= 0.0:
+		return
+	var hurt: int = _home_seat_of(_id_of(target))
+	if hurt != ActorsScript.NONE:
+		tally.add(hurt, RunTally.Stat.TAKEN, amount)
+		return
+	tally.add(_seat_of(caster), RunTally.Stat.DEALT, amount)
+
+
+## A coin walked over is one coin gathered; a card (off the ground, off a shelf) one card picked up.
+func _on_item_picked_up(actor: int, kind: StringName, _id: StringName, _at: Vector2) -> void:
+	if kind == ItemKinds.COIN:
+		tally.add(_seat_of(actor), RunTally.Stat.COINS_GATHERED)
+	elif kind == ItemKinds.CARD:
+		tally.add(_seat_of(actor), RunTally.Stat.CARDS)
+
+
+## A reward's card taken is a card picked up (the pickup itself says only `PICKUP_REWARD`).
+func _on_reward_taken(player: int, _offer: int, _choice: int, view: Dictionary) -> void:
+	if StringName(view.get("kind", &"")) == ItemKinds.CARD:
+		tally.add(player, RunTally.Stat.CARDS)
+
+
+func _on_coins_spent(player: int, coins: int) -> void:
+	tally.add(player, RunTally.Stat.COINS_SPENT, float(coins))
+
+
+## A card sold is coins gathered.
+func _on_card_sold(player: int, _card: StringName, coins: int) -> void:
+	tally.add(player, RunTally.Stat.COINS_GATHERED, float(coins))
+
+
+func _on_card_merged(player: int, _card: StringName, _level: int, _coins: int, _at: Vector2) -> void:
+	tally.add(player, RunTally.Stat.MERGES)
+
+
+## A room cleared is every standing seat's: the party clears it.
+func _on_room_cleared(_room_id: StringName, _room: int) -> void:
+	if actors == null:
+		return
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) != ActorsScript.NONE:
+			tally.add(seat, RunTally.Stat.ROOMS)
+
+
+func _on_player_downed(player: int) -> void:
+	tally.add(player, RunTally.Stat.DOWNED)

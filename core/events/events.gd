@@ -508,7 +508,7 @@ signal player_left(player: int)
 
 ## Sender: run. A run began with `player_count` players.
 signal run_started(player_count: int)
-## Sender: run. The run is over; `victory` is true if the players won.
+## Sender: run, on `run_outcome_reached` (run loop RL9): the run is over; `victory` is true if the players won. Sent before the restart to the hub clears the run (Entities clear their decoys and familiars on it); `run_summary_told` follows.
 signal run_ended(victory: bool)
 ## Sender: flow. A run of the run definition `run_id` (content/runs) begins, on the run's fresh
 ## state (its seed dealt; run generation RG3), for `players` players (the seats joined at its start,
@@ -1022,3 +1022,19 @@ signal armory_shown(places: PackedVector2Array, builds: Array[StringName])
 ## `build` standing at `at` (world pixels; `&""`: of none). Sent when it changes, as the hub begins and
 ## after a restore. Heard by hud (the armory hint; A there sends `starter_pick_requested`).
 signal armory_near_changed(player: int, build: StringName, at: Vector2)
+# --- The run's end (run loop RL9, docs/milestones/run-loop.md, "The run's end") ------------------
+
+## Sender: flow. The run reached its outcome: won (`victory`: the portal home taken) or lost (the last
+## wizard down). Sent as the party's departure for the hub comes due, under the loading screen and
+## before the hub's restart clears the run, so what clears on the run's end goes unseen. Heard by run,
+## which ends its tally and sends `run_ended`, then `run_summary_told`.
+signal run_outcome_reached(victory: bool)
+## Sender: run, right after `run_ended`. The run's summary in plain values (`RunTally.rows`): a row for
+## each seat that took part, in seat order, each with `seat`, `victory`, `ticks`, `seed`, `run`,
+## `biome`, `players`, its `stats` (`RunTally.KEYS` to whole numbers) and the party's best of each
+## (`best`, `best_seat`, `leads`). Sent before the restart to the hub clears the run. Heard by hud,
+## which keeps it (the view's only) and, back in the hub, shows each player their end panel.
+signal run_summary_told(rows: Array[Dictionary])
+## Sender: rewards. `player` paid `coins` from the coin stack of the body it drives: a shelf item
+## bought, a shop's reroll sign, a merge at the Spellmerger. Heard by run (the tally's coins spent).
+signal coins_spent(player: int, coins: int)

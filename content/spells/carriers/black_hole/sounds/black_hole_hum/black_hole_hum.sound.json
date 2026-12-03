@@ -1,0 +1,44 @@
+{
+	"version": 1,
+	"kind": "held",
+	"family": "held",
+	"seconds": 6.0,
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": 44,
+			"gain": -4
+		},
+		{
+			"source": "sine",
+			"pitch": 44.5,
+			"gain": -8
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 160,
+				"to": 420,
+				"curve": "arch",
+				"q": 1.5
+			},
+			"gain": -4
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 260,
+				"to": 120,
+				"curve": "arch",
+				"q": 0.8
+			},
+			"gain": -10
+		}
+	],
+	"fx": {
+		"lowpass": 1100
+	},
+	"notes": "A hole held open: a sub drone with filtered noise rushing in, its band turning slowly (one arch over the loop, so the loop is seamless). One loop a hole; Feel plays at most the nearest two."
+}

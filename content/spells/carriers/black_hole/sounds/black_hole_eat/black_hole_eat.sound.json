@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.04,
+		"seed": 50504
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 900,
+				"q": 0.6,
+				"to": 250.0
+			},
+			"length": 0.12,
+			"gain": -3,
+			"amp": {
+				"attack": 0.012,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 180,
+				"to": 70
+			},
+			"length": 0.1,
+			"gain": -9,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A shot eaten: a short soft suck, a dull rush falling in pitch. 12 dB under the family's level: eats come in strings, and a short sound reads low on the meter. A tick that comes again soon plays quieter (the hit rule).",
+	"gain": -12,
+	"fx": {
+		"lowpass": 1100
+	}
+}

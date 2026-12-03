@@ -28,6 +28,9 @@ var fade: float = 0.0
 ## are drawn as one (`CarrierCard.look_on_floor`, `look_merges`; `ProjectileManager.set_body_ground`).
 var on_floor: bool = false
 var merges: bool = false
+## Whether its still shots are holes in the world (`CarrierCard.look_hole`): Feel draws the floor in
+## round each and motes spiralling into it (gameplay/feel/hole_looks.gd).
+var hole: bool = false
 
 ## The look of a card with none of its own, or of an id that is no carrier card: drawn plain, lit
 ## as any. Shared.
@@ -44,6 +47,7 @@ static func from_card(card: CarrierCard) -> CardLook:
 	look.fade = card.look_fade
 	look.on_floor = card.look_on_floor
 	look.merges = card.look_merges
+	look.hole = card.look_hole
 	return look
 
 

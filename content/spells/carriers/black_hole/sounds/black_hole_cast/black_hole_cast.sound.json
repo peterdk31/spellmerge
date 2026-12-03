@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 50501
+	},
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 90,
+				"to": 220
+			},
+			"length": 0.16,
+			"gain": -5,
+			"amp": {
+				"attack": 0.12,
+				"shape": "perc",
+				"power": 1.2
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 250,
+				"q": 0.6,
+				"to": 700.0
+			},
+			"length": 0.2,
+			"gain": -3,
+			"amp": {
+				"attack": 0.14,
+				"shape": "perc",
+				"power": 1.5
+			}
+		}
+	],
+	"notes": "A black hole's cast: a soft, muffled pop drawn backwards (the sound swells up into its end, as air is pulled in). 8 dB under the family's level, as the portal's.",
+	"gain": -8,
+	"fx": {
+		"lowpass": 1000
+	}
+}

@@ -48,7 +48,7 @@ func register_bodies() -> void:
 			continue
 		var mesh: int = _shot_mesh(_remember_look(carrier_card))
 		if carrier_card.look_shader != null and mesh != Runtime.NO_SHOT_MESH and projectiles != null:
-			_shape_body(projectiles.register_body(carrier_card.look_shader, mesh), carrier_card.id, mesh)
+			_shape_body(projectiles.register_body(carrier_card.look_shader, mesh, _exact_of(carrier_card.id)), carrier_card.id, mesh)
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams or swing
@@ -105,6 +105,21 @@ func still_mote_cards() -> Array[StringName]:
 	return found
 
 
+## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`, drawn by a
+## shader of its own), by id, for Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`,
+## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
+func hole_cards() -> Array[StringName]:
+	var found: Array[StringName] = []
+	var source: Node = rt.registry_node()
+	if source == null or not source.has_method(&"get_all"):
+		return found
+	for card: Resource in source.call(&"get_all", &"spells"):
+		var carrier_card := card as CarrierCard
+		if carrier_card != null and carrier_card.look_shader != null and carrier_card.look_hole and _remember_look(carrier_card) == Carrier.LOOK_STILL:
+			found.append(carrier_card.id)
+	return found
+
+
 ## Reads the card `carrier_card`, which the start did not read, into `_late_looks` (`look_of`):
 ## false when there is no such carrier card (not kept, so a card the registry has not scanned yet is
 ## read once it has).
@@ -148,7 +163,7 @@ func _body_of(carrier_card: StringName, shader: Shader, mesh: int) -> int:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var body: int = projectiles.body_of(shader, mesh)
 	if body == 0 and shader != null:
-		body = projectiles.register_body(shader, mesh)
+		body = projectiles.register_body(shader, mesh, _exact_of(carrier_card))
 		_shape_body(body, carrier_card, mesh)
 	return body
 
@@ -165,6 +180,12 @@ func _shape_body(body: int, carrier_card: StringName, mesh: int) -> void:
 	var look: CardLook = _looks[carrier_card]
 	projectiles.set_body_shape(body, look.shape, Vector2(look.open, look.fade))
 	projectiles.set_body_ground(body, look.on_floor, look.merges)
+
+
+## Whether the carrier card `carrier_card`'s still shots are drawn at their exact size: a hole's are
+## (`CardLook.hole`), so it grows by every pixel (`ProjectileManager.register_body`'s `exact`).
+func _exact_of(carrier_card: StringName) -> bool:
+	return _looks.has(carrier_card) and (_looks[carrier_card] as CardLook).hole
 
 
 ## The projectile manager's mesh (`MESH_HEAD` or `MESH_QUAD`) the shots of a carrier drawn by

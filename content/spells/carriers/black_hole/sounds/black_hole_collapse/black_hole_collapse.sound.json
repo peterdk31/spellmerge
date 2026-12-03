@@ -1,0 +1,74 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.9,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.05,
+		"seed": 50505
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 200,
+				"q": 0.7,
+				"to": 900.0
+			},
+			"length": 0.4,
+			"gain": -4,
+			"amp": {
+				"attack": 0.3,
+				"shape": "perc",
+				"power": 1.3
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 90,
+				"to": 38
+			},
+			"start": 0.38,
+			"length": 0.5,
+			"gain": 0,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 420,
+				"to": 160.0
+			},
+			"filter": {
+				"type": "low",
+				"from": 700,
+				"q": 0.6
+			},
+			"start": 0.38,
+			"length": 0.14,
+			"gain": -7,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 2.4
+			}
+		}
+	],
+	"notes": "A hole collapsing: a swell drawn in (0.38 s), then a dull thump (90 to 38 Hz) with a short crunch. Void's voice: quiet and a little rude, so 4 dB under the family's level.",
+	"gain": -4,
+	"fx": {
+		"lowpass": 1200,
+		"reverb": {
+			"mix": 0.2,
+			"size": 1.3
+		}
+	}
+}

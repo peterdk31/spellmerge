@@ -721,6 +721,12 @@ func still_mote_cards() -> Array[StringName]:
 	return _job_views.still_mote_cards()
 
 
+## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`), by id, for
+## Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`). A new array each call: once, at start.
+func hole_cards() -> Array[StringName]:
+	return _job_views.hole_cards()
+
+
 ## What one launch's shots are drawn as (`_launch_look_of`), filled for each launch and reused: a
 ## launch allocates nothing (DERIVED scratch).
 var _launch_look: LaunchLook = LaunchLook.new()

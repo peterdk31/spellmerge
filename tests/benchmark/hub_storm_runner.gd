@@ -509,10 +509,6 @@ func _report_tick() -> void:
 ## start config (`args`) hands them over in the Web Test export (`--storm`, the main menu).
 static func _arguments() -> PackedStringArray:
 	return OS.get_cmdline_user_args() + OS.get_cmdline_args()
-	for item: GroundItem in items.call("lying"):
-		if item.title == data.shown_name():
-			return item
-	return null
 
 
 ## `count` of the game's ticks (physics steps) go by.

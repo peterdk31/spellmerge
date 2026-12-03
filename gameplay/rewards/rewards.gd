@@ -75,6 +75,12 @@ extends Node
 ##   `LeftPlayers`; the owner, 2026-11-19), and no second `start_coins`. Spending is one's own (a shop's buy, `spend`).
 ##   The coins, shelves and pools are the world's: a new world (`room_entered` FIRST_ROOM) and a
 ##   run's start clear them; a cleared room's coins stay where they lie.
+## - **Drops** (docs/milestones/run-loop.md, RL3a; the owner, 2026-12-02): a fight's foes drop about
+##   a card for each player present as its fight began (`room_fight_begun`, Flow's), shared, first
+##   come: the budget by the foe's home room (`Actor.home_room`), the tier and the build lean are
+##   `Loot`'s (loot.gd); each card is laid where its foe fell by the Items area
+##   (`loot_drop_requested`). A boss and an add drop none. Beside the clears' offers until RL3b moves
+##   the offers to chests.
 ## - **Said:** `coin_changed` as a coin is laid and goes (a player's coin stack is said by its
 ##   Inventory, `bag_changed`, as any bag), `shelf_changed` and `fountain_changed` as a shelf and a pool change. After a snapshot is
 ##   restored it says everything again (`rebuild_derived`).
@@ -154,6 +160,8 @@ var registry: RegistryScript = null
 ## found at each roll (a run's start may deal another).
 var sim: Sim = null
 
+## The fights' drops: each room's card budget and the loot rolls (loot.gd).
+var loot: Loot = Loot.new()
 ## The run's own changes of the run stats (`run_stats_ruled`), in order.
 var _run_changes: Array[StatChange] = []
 ## The offers not yet picked, in the order rolled (numbers rising), every seat's.
@@ -250,6 +258,8 @@ func _ready() -> void:
 	events.room_entered.connect(_on_room_entered)
 	events.enemy_died.connect(_on_enemy_died)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
+	events.run_room_filled.connect(_on_run_room_filled)
+	events.room_fight_begun.connect(_on_room_fight_begun)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -448,7 +458,7 @@ func rebuild_derived() -> void:
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
 			_said_rewards.erase(number)
-			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false)
+			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY)
 	for offer: RewardOffer in _offers:
 		if offer.lying:
 			_say_reward_item(offer, true)
@@ -576,6 +586,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
+	if row.lying:
+		# Its look follows its best choice's tier.
+		_say_reward_item(row, true)
 	if events != null:
 		var choices: Array[Dictionary] = []
 		choices.assign(_offer_view(row)["choices"])
@@ -662,6 +675,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
+	_drop_loot(body, position)
 	# Only the coins it came carrying and held all along are shared (the owner, 2026-11-19: everything
 	# is droppable): a coin a player dropped, taken by a possessed foe, is not made into one a player
 	# then, so dropping never makes coins. Those dropped above, as plain coins.
@@ -685,6 +699,91 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		if projectiles != null and (projectiles.grid().circle_blocked(spot, COIN_RADIUS) or not projectiles.grid().line_clear(position, spot)):
 			spot = position
 		lay_coin(spot)
+
+
+## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it
+## drops is laid where it fell (`loot_drop_requested`, the Items area's). A boss drops none (its chest
+## is the reward); a foe with no home room (a room's placed dummy, a row run's) none.
+func _drop_loot(body: Actor, position: Vector2) -> void:
+	if body.data.boss or body.home_room < 0 or events == null:
+		return
+	var room: int = body.home_room
+	var count: int = loot.draw(room, _sim())
+	if count <= 0:
+		return
+	var cards: RewardCards = _cards()
+	var tiers := PackedInt32Array()
+	for id: StringName in cards.ids:
+		tiers.append(spells.component_tier(id) if spells != null else LootTier.COMMON)
+	var weights: PackedFloat64Array = LootLean.weigh(cards, _party_cards(), loot.depth_of(room), _party_stat(&"loot_lean"))
+	var luck: float = _party_stat(&"loot_luck")
+	for i in count:
+		var id: StringName = loot.card(room, _sim(), cards, tiers, weights, luck)
+		if id != &"":
+			events.loot_drop_requested.emit(ItemStack.card(id), position, room)
+
+
+## Every card the party's wizards hold now (one entry a copy): each seat's wizard's staffs' cards and
+## its card bag, seats in order.
+func _party_cards() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	for seat in SEATS:
+		var body: Actor = _wizard_of(seat)
+		if body == null or body.inventory == null:
+			continue
+		for number: int in body.inventory.numbers():
+			out.append_array(body.inventory.cards_of(number))
+		for stack: ItemStack in body.inventory.stacks_in(bag):
+			for copy in maxi(stack.count, 1):
+				out.append(stack.id)
+	return out
+
+
+## The highest of the party's `stat` (the seats with a wizard; its base with none), as a fountain's
+## pool takes the highest `fountain_pool`.
+func _party_stat(stat: StringName) -> float:
+	var found: bool = false
+	var best: float = RunStats.base_of(stat)
+	for seat in SEATS:
+		if actors == null or actors.home_of_seat(seat) == ActorsScript.NONE:
+			continue
+		var value: float = stat_of(seat, stat)
+		best = value if not found else maxf(best, value)
+		found = true
+	return best
+
+
+## The run filled room `room` with `enemies`: its foes that drop cards (not a boss) are its budget's
+## count (`Loot.filled`); an id the registry has no enemy of never stands, so never counts.
+func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName]) -> void:
+	var foes: int = 0
+	for id: StringName in enemies:
+		var data: EnemyBase = _enemy_data_of(id)
+		if data != null and data.scene != null and not data.boss:
+			foes += 1
+	loot.filled(room, foes)
+
+
+## Room `room`'s fight began with the wizards of `seats` in it: its card budget, the sum of their
+## `loot_cards`, rounded, frozen now (`Loot.begin`).
+func _on_room_fight_begun(room: int, seats: PackedInt32Array) -> void:
+	var due: float = 0.0
+	for seat: int in seats:
+		if seat >= 0 and seat < SEATS:
+			due += stat_of(seat, &"loot_cards")
+	loot.begin(room, roundi(due))
+
+
+## The enemy or boss `id` (`EnemyBase.FOLDERS`, in turn), or null.
+func _enemy_data_of(id: StringName) -> EnemyBase:
+	if registry == null:
+		return null
+	for folder: StringName in EnemyBase.FOLDERS:
+		var data: EnemyBase = registry.get_resource(folder, id) as EnemyBase
+		if data != null:
+			return data
+	return null
 
 
 ## The keys the dying `body` carries (taken while a seat possessed it; it has an inventory) are laid
@@ -993,7 +1092,7 @@ func _unlay_rewards() -> void:
 	while at < _offers.size():
 		var offer: RewardOffer = _offers[at]
 		if offer.lying:
-			_say_reward_item(offer, false)
+			_say_reward_item(offer, false, true)
 			changed |= 1 << offer.seat
 			_offers.remove_at(at)
 		else:
@@ -1116,12 +1215,12 @@ func _item_view(at: int) -> Dictionary:
 	return _view_of(_item_kinds[at], _item_ids[at], _item_counts[at])
 
 
-## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, and the item's
+## The plain view of a choice of `kind` `id`, `count` of it: its kind, id and count, the item's
 ## own name, icon and description (`ItemLooks`; the reward menu's card shows only these), its name
-## with the count when there are more than one.
+## with the count when there are more than one, and its rarity `tier` (`LootTier`).
 func _view_of(kind: StringName, id: StringName, count: int) -> Dictionary:
 	var look: Dictionary = ItemLooks.of(kind, id, registry, spells)
-	var view: Dictionary = {"kind": kind, "id": id, "count": count, "name": look["name"], "icon": look["icon"], "description": look["description"]}
+	var view: Dictionary = {"kind": kind, "id": id, "count": count, "name": look["name"], "icon": look["icon"], "description": look["description"], "tier": LootTier.of_item(kind, id, registry, spells)}
 	if count > 1:
 		view["name"] = "%s x%d" % [view["name"], count]
 	return view
@@ -1180,13 +1279,16 @@ func _say_sign(at: int, lying: bool) -> void:
 		events.shelf_changed.emit(number, _sign_at[at], _sign_view() if lying else {}, _sign_shown_price(at), lying)
 
 
-func _say_reward_item(offer: RewardOffer, lying: bool) -> void:
+## Say `offer` lying or gone; gone `quietly` (lost with its world, not picked: its look goes with
+## no burst) is told by the tier `EventsScript.GONE_QUIETLY`.
+func _say_reward_item(offer: RewardOffer, lying: bool, quietly: bool = false) -> void:
 	if lying:
 		_said_rewards[offer.number] = true
 	else:
 		_said_rewards.erase(offer.number)
 	if events != null:
-		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying)
+		var tier: int = EventsScript.GONE_QUIETLY if quietly and not lying else offer.tier(registry, spells)
+		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier)
 
 
 func _say_reward_near(seat: int) -> void:

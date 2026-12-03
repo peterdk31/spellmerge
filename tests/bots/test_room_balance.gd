@@ -1,27 +1,39 @@
 extends SceneTree
-## Balance probe for checkpoint C1: fighter bots play the first room's fight with 1, 2, 3 and
+## Balance probe for checkpoint C1: fighter bots play the run's first fight (the first fight
+## room of the crypt's biome, which they travel to from the start room) with 1, 2, 3 and
 ## 4 players, one run after the other, and print a `BALANCE:` line per run (game
-## seconds to clear, health lost, wizards downed, casts). The fight is sized for four
+## seconds from the run's start to the fight's clear, health lost, wizards downed, casts). The fight is sized for four
 ## players (docs/milestones/M1-core-loop.md), so this is how "alone" and "with four"
 ## are compared from data.
 ##
 ## Gates, deliberately loose (the numbers are for people to read, not to pass):
+##  - every run measures something: at least one game second and one cast (a run that clears at once
+##    played nothing: the start room holds no fight and is cleared as it is entered, since the
+##    biome run of 2026-11-19, CB8; only a fight room's clear counts, as in the 4-bot test),
 ##  - every run clears the room within TIME_LIMIT game seconds, or a wizard is
 ##    downed (a lost room restarts by itself, which is not a clear).
 ## Who gets downed is only reported: the bots play in real (scaled) time when the game is not run
 ## at fixed frames (`--fixed-fps`, as the unit test runner does), so the health lost varies from
 ## run to run and a gate on it could break the daily build. The time is the game's (each frame's
 ## delta), so a busy machine takes longer, not fewer game seconds.
+## Reproducible: each run is recorded (`Frames.record`) under SEED, which deals its map and every roll;
+## at `--fixed-fps 60` a run is the same tick by tick. Run it by hand, it is a `SceneTree` runner:
+## `godot --headless --fixed-fps 60 --path . --script res://tests/bots/test_room_balance.gd`.
 ## The numbers are in docs/LOG.md.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
 const BotScript := preload("res://bench/bots/bot.gd")
+const RunnerScript := preload("res://tests/smoke/four_bot_runner.gd")
 
 const COUNTS: Array[int] = [1, 2, 3, 4]
 const TIME_LIMIT: float = 120.0
 ## A wizard's full health (the Health of content/wizard/base/wizard.tscn).
 const MAX_HEALTH: float = 100.0
+## The replay seed each run is recorded with (it deals the run's map and rolls).
+const SEED: int = 11
+## What a run must have measured to count: game seconds and casts.
+const MIN_SECONDS: float = 1.0
 
 var _failures: Array[String] = []
 
@@ -62,14 +74,18 @@ func _run(count: int, events: EventBus, flow: Node, input: Node) -> void:
 			bot.leave()
 		return
 	var tally: Dictionary = {"cleared": false, "downed": 0, "casts": 0}
-	var on_cleared := func(_room: StringName, _number: int) -> void: tally["cleared"] = true
+	# Only a fight room's clear: the start room (and a shop or reward room on the way) is cleared as it is entered.
+	var on_cleared := func(_room: StringName, number: int) -> void:
+		if RunnerScript.counts_as_a_fight(flow.get(&"life") as RoomLife, number):
+			tally["cleared"] = true
 	var on_downed := func(_player: int) -> void: tally["downed"] = int(tally["downed"]) + 1
 	var on_cast := func(_player: int, _spell: StringName, _origin: Vector2, _direction: Vector2) -> void:
 		tally["casts"] = int(tally["casts"]) + 1
 	events.connect("room_cleared", on_cleared)
 	events.connect("player_downed", on_downed)
 	events.connect("spell_cast", on_cast)
-	events.emit_signal("play_requested", 0)
+	var frames: Node = root.get_node("Frames")
+	frames.call("record", &"play_requested", 0, SEED)
 	var elapsed: float = 0.0
 	var wizards: Array[Actor] = []
 	for index in count:
@@ -92,6 +108,8 @@ func _run(count: int, events: EventBus, flow: Node, input: Node) -> void:
 	for bot in bots:
 		bot.leave()
 	flow.call("stop_run")
+	if bool(frames.call("is_recording")):
+		frames.call("stop_recording")
 	var lost: float = 0.0
 	for health: float in lowest:
 		lost += MAX_HEALTH - health
@@ -100,4 +118,6 @@ func _run(count: int, events: EventBus, flow: Node, input: Node) -> void:
 		count, "cleared" if cleared else "NOT cleared", elapsed, lost, int(tally["downed"]), int(tally["casts"])])
 	if not cleared and int(tally["downed"]) == 0:
 		_failures.append("%d player(s): the room was neither cleared nor lost in %d game seconds" % [count, int(TIME_LIMIT)])
+	if elapsed < MIN_SECONDS or int(tally["casts"]) == 0:
+		_failures.append("%d player(s): nothing was measured (%.1f game seconds, %d casts)" % [count, elapsed, int(tally["casts"])])
 	await process_frame

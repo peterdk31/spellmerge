@@ -129,6 +129,9 @@ const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
+const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
+const LootLandingsScript := preload("res://gameplay/feel/loot_landings.gd")
+const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const DamageNumberDrawerScript := preload("res://gameplay/feel/damage_number_drawer.gd")
@@ -441,6 +444,9 @@ var particles_enabled: bool = true:
 			_spectacle.particles_enabled = value
 
 var preset: FeelPresetScript = null
+## The setting: no loot flashes (the pause menu's "Flashes" switch beside screen shake, saved by
+## core/save; for photosensitivity). View only.
+var flash_enabled: bool = true
 var shake_enabled: bool = true:
 	set(value):
 		shake_enabled = value
@@ -576,6 +582,10 @@ var _markers: TeammateMarkersScript = null
 ## The markers at a view's edge for the foes of a fight out of it (`foe_markers.gd`; the owner,
 ## 2026-11-23).
 var _foe_markers: FoeMarkersScript = null
+## Loot's name labels, edge markers and flashes (`loot_markers.gd`; docs/milestones/run-loop.md, RL1),
+## and the sounds of loot landing and chests bursting open (`loot_landings.gd`).
+var _loot_markers: LootMarkersScript = null
+var _loot_landings: LootLandingsScript = LootLandingsScript.new()
 ## The Voronoi split screen (connected biomes CB6, `split_screen.gd`): this machine's wizards in a
 ## view each group once they no longer fit in one picture. Stepped after the party camera.
 var split_screen: SplitScreenScript = null
@@ -1041,6 +1051,7 @@ func _ready() -> void:
 	_intro_sound.audio = audio
 	add_child(_intro_sound)
 	_pickup_sounds.audio = audio
+	_loot_landings.audio = audio
 	_job_cues.add_cue_part(&"held", _job_casts._play_held)
 	_numbers = DamageNumberDrawerScript.new()
 	_numbers.name = "DamageNumbers"
@@ -1058,7 +1069,10 @@ func _ready() -> void:
 	split_screen = SplitScreenScript.new()
 	add_child(split_screen)
 	_job_view.set_split_mode(split_mode)
-	# The foes' first: a teammate's marker is drawn over a foe's.
+	# Loot's first, then the foes': a teammate's marker is drawn over a foe's.
+	_loot_markers = LootMarkersScript.new()
+	_loot_markers.name = "LootMarkers"
+	marker_layer.add_child(_loot_markers)
 	_foe_markers = FoeMarkersScript.new()
 	_foe_markers.name = "FoeMarkers"
 	marker_layer.add_child(_foe_markers)
@@ -1137,6 +1151,10 @@ func _ready() -> void:
 	_reward_items.name = "RewardItems"
 	add_child(_reward_items)
 	_reward_items.bind(events)
+	_ground_items.landed.connect(_on_loot_shown)
+	_reward_items.burst.connect(_on_loot_shown)
+	_loot_markers.sight = _party_map
+	_party_map.loot = _loot_markers
 	_job_view._mask_looks()
 	_away_bars = AwayBarsScript.new()
 	_away_bars.name = "AwayBars"
@@ -1201,6 +1219,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.status_applied, _job_statuses._on_status_applied, _job_statuses._status_moment)
 	ViewLater.hear(events.effect_slots_changed, _on_effect_slots_changed)
 	ViewLater.hear(events.screen_shake_changed, _on_screen_shake_changed)
+	ViewLater.hear(events.screen_flash_changed, _on_screen_flash_changed)
 	ViewLater.hear(events.split_screen_changed, _job_view.set_split_mode)
 	ViewLater.hear(events.effects_changed, _job_view.set_effects_mode)
 	ViewLater.hear_at(events.projectile_expired, _job_hits._on_projectile_expired, _job_hits._expired_moment)
@@ -1322,6 +1341,7 @@ func step(real_delta: float) -> void:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
+		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
 	_intro_wait.settle()
@@ -1805,6 +1825,30 @@ func set_environment_interaction(on: bool) -> bool:
 
 func _on_screen_shake_changed(enabled: bool) -> void:
 	shake_enabled = enabled
+
+
+func _on_screen_flash_changed(enabled: bool) -> void:
+	flash_enabled = enabled
+
+
+## Loot of `tier` landed at `at`, or a chest of `tier` burst open there (world pixels): its sound
+## (`loot_landings.gd`), its flash for the views that show it (very rare and up; the flash setting
+## holds) and, for the fabled, a small shake where this machine's picture shows it (the screen-shake
+## setting holds); nothing for loot in a room the party has not seen (`PartyMapView.reveals_loot`).
+func _on_loot_shown(tier: int, at: Vector2) -> void:
+	if _party_map != null and not _party_map.reveals_loot(at, LootMarkersScript.ALL_SEATS):
+		# A room the party has not seen never gives its loot away (docs/milestones/run-loop.md, RL1).
+		return
+	_loot_landings.land(tier, at, Engine.get_process_frames())
+	if _loot_markers != null:
+		_loot_markers.flash(at, tier, flash_enabled)
+	if shake_enabled and LootLooksScript.tier_of(tier) >= LootLooksScript.SHAKE_FROM and _job_view._in_picture(at):
+		_job_view._shake(LootLooksScript.SHAKE_TRAUMA)
+
+
+## Loot's labels, edge markers and flashes (for tests).
+func loot_markers() -> LootMarkersScript:
+	return _loot_markers
 
 
 ## How this machine's screen splits (`SplitScreenSetting`: DYNAMIC, the Voronoi split, or EQUAL,

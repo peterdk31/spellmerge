@@ -11,6 +11,9 @@ extends Node
 ##   DIRECTIONS (no item lying there, no wall, no standing body's ground, no wall between:
 ##   `ProjectileManager`'s grid),
 ##   tried from the side away from the item the body would take next, the same on every machine.
+##   A foe's loot (`loot_drop_requested`, from rewards; docs/milestones/run-loop.md, RL3a) lands the
+##   same way from where it fell: shared, first come. At most LOOT_LYING_MOST drops lie in a biome:
+##   past it the oldest still lying is gone (`_loot`, in the order laid).
 ## - **In reach:** each tick (its step, `Tick.STEPS` "Items", after the bodies moved) it finds, for
 ##   the body each seat drives, the item in reach (`PickupRule.nearest`; none for a body with no
 ##   Inventory or down) and says so when it changes (`item_near_changed`).
@@ -53,6 +56,9 @@ const DROP_STEPS: PackedFloat32Array = [18.0, 9.0]
 ## The room an item takes on the ground: a drop's spot is free of walls this far round, and of
 ## every item lying there twice as far (no piles on the ground).
 const DROP_RADIUS: float = 4.0
+## The most foes' drops (`loot_drop_requested`) that lie in a biome at once; past it the oldest still
+## lying goes, so the ground's state stays small (docs/milestones/run-loop.md, RL3a).
+const LOOT_LYING_MOST: int = 64
 ## The ways a drop may land, clockwise from below (towards the camera); tried in order of how far
 ## each points away from the item the body would take next, this order on a tie.
 const DIRECTIONS: Array[Vector2] = [
@@ -80,6 +86,8 @@ var _next_number: int = 0
 ## The item numbers this machine's looks were last told lie there (`ground_item_changed`): a
 ## restore tells them gone for those it no longer holds. Not state: what was said here.
 var _said: Dictionary = {}
+## The foes' drops still lying (their numbers), oldest first, for LOOT_LYING_MOST.
+var _loot: PackedInt32Array = PackedInt32Array()
 ## By seat: the item last said in reach (`item_near_changed`), NONE for none.
 var _near: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 
@@ -107,6 +115,7 @@ func _ready() -> void:
 		return
 	events.room_items_placed.connect(_on_room_items_placed)
 	events.item_drop_requested.connect(_on_item_drop_requested)
+	events.loot_drop_requested.connect(_on_loot_drop_requested)
 	events.ground_looked.connect(_on_ground_looked)
 	events.actor_take_requested.connect(_on_actor_take_requested)
 	# A command, heard at the tick's start (core/events, online-ready N2).
@@ -124,6 +133,7 @@ func begin_run() -> void:
 func clear() -> void:
 	var gone: Array[GroundItem] = _rows.duplicate()
 	_rows.clear()
+	_loot.clear()
 	for row: GroundItem in gone:
 		_say_gone(row)
 	for seat in SEATS:
@@ -222,10 +232,11 @@ func near_of(seat: int) -> int:
 	return _near[seat] if seat >= 0 and seat < SEATS else NONE
 
 
-## The plain view of `row` for the looks (`ground_item_changed` says what is in it).
+## The plain view of `row` for the looks (`ground_item_changed` says what is in it), its rarity
+## `tier` among it (`LootTier`, read from the item: Feel and the HUD never work it out again).
 func view_of(row: GroundItem) -> Dictionary:
 	var stack: ItemStack = row.stack
-	var view: Dictionary = {"kind": stack.kind, "id": stack.id, "name": row.title, "icon": null}
+	var view: Dictionary = {"kind": stack.kind, "id": stack.id, "name": row.title, "icon": null, "tier": LootTier.of(stack, registry, spells)}
 	if stack.staff != null:
 		var base: StaffBase = stack.staff
 		if row.title == "":
@@ -340,6 +351,28 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 	# a dying body's drop waits for nobody (its id may be given again).
 	if not (body is Actor and (body as Actor).is_dying()):
 		_rows.back().waits_for = actor
+
+
+## A dying foe dropped `stack` at `place` (`loot_drop_requested`, the Rewards area's; its home room
+## `_room` is the budget's, not where it lies): it lands as a drop does (`drop_spot`), any seat's to
+## take. Past LOOT_LYING_MOST drops lying, the oldest still lying is gone first.
+func _on_loot_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> void:
+	if stack == null:
+		return
+	var at: int = 0
+	while at < _loot.size():
+		if _index_of(_loot[at]) < 0:
+			_loot.remove_at(at)
+		else:
+			at += 1
+	while _loot.size() >= LOOT_LYING_MOST:
+		var oldest: int = _index_of(_loot[0])
+		_loot.remove_at(0)
+		var row: GroundItem = _rows[oldest]
+		_rows.remove_at(oldest)
+		_say_gone(row)
+	var next: int = PickupRule.nearest(_rows, place)
+	_loot.append(lay(stack, drop_spot(place, _rows[next].at if next >= 0 else Vector2.INF)))
 
 
 ## Seat `player` asked for `item` (a command): taken as `take` says for the body it drives; no

@@ -1,0 +1,145 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.2,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.05,
+		"seed": 1104
+	},
+	"layers": [
+		{
+			"source": "partials",
+			"pitch": 523,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.5
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.275
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.15
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 659,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.5
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.275
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.15
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.06,
+			"gain": -1
+		},
+		{
+			"source": "partials",
+			"pitch": 784,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.55
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.303
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.165
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.12,
+			"gain": -1
+		},
+		{
+			"source": "partials",
+			"pitch": 1047,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 0.7
+				},
+				{
+					"ratio": 2,
+					"gain": -10,
+					"decay": 0.385
+				},
+				{
+					"ratio": 3,
+					"gain": -18,
+					"decay": 0.21
+				}
+			],
+			"amp": {
+				"attack": 0.005
+			},
+			"start": 0.2,
+			"gain": -2
+		},
+		{
+			"source": "sine",
+			"pitch": 262,
+			"length": 0.9,
+			"gain": -7,
+			"amp": {
+				"attack": 0.08,
+				"shape": "arch",
+				"power": 1.5
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": 131,
+			"length": 0.8,
+			"gain": -9,
+			"amp": {
+				"attack": 0.03,
+				"shape": "arch",
+				"power": 1.5
+			}
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.35,
+			"size": 1.2
+		},
+		"lowpass": 5000
+	},
+	"notes": "Very rare loot lands: its own big sting, a major chord struck up in four bells over a deep swell, heard from any view."
+}

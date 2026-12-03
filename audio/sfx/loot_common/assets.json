@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/loot_common/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_common/loot_common.sound.json",
+			"recipe_hash": "sha256:b30a4307fc732e4ef37e925ee454f35f33d697a2b1e2cb3baed81de24cedb2ed",
+			"audio_hash": "sha256:fd3aeff45bb63f25a237a20d6d5849b84622f9d308a89e24859be5c4f12273af",
+			"loudness": -25.9,
+			"peak": -7.5
+		},
+		{
+			"path": "audio/sfx/loot_common/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_common/loot_common.sound.json",
+			"recipe_hash": "sha256:b30a4307fc732e4ef37e925ee454f35f33d697a2b1e2cb3baed81de24cedb2ed",
+			"audio_hash": "sha256:993adfa0bb88be6721b37695e2c3ae968ca7ef6df37cee991ec882b5f887cee4",
+			"loudness": -26.2,
+			"peak": -7.5
+		},
+		{
+			"path": "audio/sfx/loot_common/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_common/loot_common.sound.json",
+			"recipe_hash": "sha256:b30a4307fc732e4ef37e925ee454f35f33d697a2b1e2cb3baed81de24cedb2ed",
+			"audio_hash": "sha256:55344b1c2f42b59c7d24f97a073a1f9785f316e2b887499f3426f0ccaec30150",
+			"loudness": -26.0,
+			"peak": -7.4
+		},
+		{
+			"path": "audio/sfx/loot_common/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_common/loot_common.sound.json",
+			"recipe_hash": "sha256:b30a4307fc732e4ef37e925ee454f35f33d697a2b1e2cb3baed81de24cedb2ed",
+			"audio_hash": "sha256:fd28ced817fafd2cac16b425176bc673269c887709cc5a018887f406dd4d6a2c",
+			"loudness": -26.0,
+			"peak": -7.4
+		}
+	]
+}

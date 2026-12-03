@@ -661,3 +661,11 @@ func test_a_held_join_says_why_on_its_panel() -> void:
 	panel.set_join_held(false)
 	check_equal(panel.status_text(), "", "let in: no word")
 	check(not note.visible, "no note")
+
+
+func test_a_hint_takes_its_tiers_colour_from_uncommon_up() -> void:
+	var hint: GDScript = load("res://hud/widgets/item_hint.gd")
+	check_equal(hint.call(&"edge_of", {"tier": LootTier.COMMON}), hint.get(&"EDGE"), "a common item's hint keeps its edge")
+	check_equal(hint.call(&"edge_of", {}), hint.get(&"EDGE"), "a view with no tier too")
+	check_equal(hint.call(&"edge_of", {"tier": LootTier.RARE}), LootTier.colour_of(LootTier.RARE), "a rare one's is Ice")
+	check_equal(LootTier.colour_of(LootTier.FABLED), Color("f2c230"), "fabled is Spark's base")

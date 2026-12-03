@@ -45,6 +45,9 @@ const FIRST_ROOM: int = 0
 ## `item_picked_up`'s kind for a reward item's offer taken (not an `ItemKinds` kind: the reward item
 ## on the floor, gameplay/rewards).
 const PICKUP_REWARD: StringName = &"reward"
+## `reward_item_changed`'s tier for a reward item gone without being picked (lost with its world, or
+## forgotten by a restore): its look goes quietly, with no burst open.
+const GONE_QUIETLY: int = -1
 ## `shelf_changed`'s and `shelf_near_changed`'s view kind for a shop's reroll sign (not an item kind).
 const SHELF_SIGN: StringName = &"shelf_sign"
 const ALL_ROOMS: int = -1
@@ -123,6 +126,10 @@ signal door_vote_requested(player: int, door: int)
 signal effect_slots_changed(slots: int)
 ## Sender: hud. The "Screen shake" switch in the pause menu (Settings) flipped, or the saved choice was loaded when the menu was bound. Heard by feel, which sets `shake_enabled`.
 signal screen_shake_changed(enabled: bool)
+## Sender: hud. The "Flashes" switch in the pause menu (Settings, beside screen shake; for
+## photosensitivity) flipped, or the saved choice was loaded when the menu was bound. Heard by feel,
+## which sets `flash_enabled` (loot's flashes, docs/milestones/run-loop.md, RL1).
+signal screen_flash_changed(enabled: bool)
 ## Sender: hud. The "Split screen" setting in the pause menu (Settings, Interface) changed, or the saved choice was loaded when the menu was bound: how this machine's screen splits once its players part (`SplitScreenSetting` in core/settings: DYNAMIC, the Voronoi split, or EQUAL, equal panes). Heard by feel, which lays its split views out that way. The view's only: it changes nothing in the game.
 signal split_screen_changed(mode: int)
 ## Sender: feel. Where each seat's HUD sits on this machine's screen changed (the equal split's panes, the owner, 2026-11-20): by seat, a spot `quarter * 2 + inner` (quarter 0 top left, 1 top right, 2 bottom left, 3 bottom right; inner 1: the quarter's side toward the screen's middle line, 0: the screen's edge). Unsplit, each seat's is its own corner's (`seat * 2`). Heard by hud, which moves the seat's corner panel, builder, inventory and reward menu there by whole pixels. The view's only: nothing in the game hears it.
@@ -743,7 +750,8 @@ signal ground_looked(actor: int, feet: Vector2, reach: float, sight: GroundSight
 signal actor_take_requested(actor: int, item: int)
 ## Sender: items. The item `item` (its number on the ground, never handed out again in a run) lies at
 ## `at` as `view` says, or (an empty `view`) is gone: taken, or the ground cleared at a run's start. `view` is plain
-## values for the looks (`Items.view_of`): `kind`, `id`, `name`, `icon` (a Texture2D or null), and
+## values for the looks (`Items.view_of`): `kind`, `id`, `name`, `icon` (a Texture2D or null), `tier`
+## (its rarity tier, `LootTier`), and
 ## for a staff `head` (its head sheet), `slots`, `cooldown`, `max_mana`, `mana_regen` and `cards`
 ## (card ids by slot). Sent as each one is laid and as it goes. Heard by feel (the look on the ground).
 signal ground_item_changed(item: int, at: Vector2, view: Dictionary)
@@ -817,9 +825,12 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## Sender: rewards (the owner's ask of 2026-11-19). Seat `player`'s reward offer `offer` lies as an
 ## item at `at` (world pixels) in the room whose clear rolled it (`lying`), or lies there no more
 ## (picked, or the world went: it waits on the player's corner panel then). After a snapshot is
-## restored, said again for every one (and gone for those no longer lying). For the view only.
-## Heard by feel (the reward item's look).
-signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool)
+## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
+## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it; gone with
+## the tier `GONE_QUIETLY`, it was not picked (lost with its world, or forgotten by a restore), so its
+## look goes with no burst. For the
+## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
+signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer
 ## `offer`, lying at `at`, or none (-1). Sent when it changes, at a run's start (-1) and after a
 ## snapshot is restored. Heard by hud (the hint; A opens that offer's reward menu).
@@ -849,6 +860,15 @@ signal run_stats_told(player: int, stats: Dictionary)
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression. The balance of `currency_id` is now `amount`.
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: flow (docs/milestones/run-loop.md, RL3a). The biome's fight room `room` began its fight
+## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
+## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.
+signal room_fight_begun(room: int, seats: PackedInt32Array)
+## Sender: rewards (docs/milestones/run-loop.md, RL3a, "Drops"). A dying foe of the fight room
+## `room` (its home room) drops `stack` (a card, one copy) where it fell, `place` (world pixels):
+## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
+## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
+signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames

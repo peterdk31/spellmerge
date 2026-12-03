@@ -2,6 +2,7 @@ class_name ProjectilePlaces
 extends Object
 ## The places shots pass into (core/projectiles/projectile_manager.gd): the portal's gates
 ## (`open_gate`, `shots_into_gates`, `gate_cut`), the fields a shot crosses (`set_field`, `_pass_fields`),
+## the wells that bend shots and eat them (`open_well`, `_pass_wells`),
 ## and where a shot that passes comes out (`shot_places`, `pass_shot`). Methods working on the
 ## manager (`pm`), whose members hold all of it.
 
@@ -9,7 +10,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_places_found"]
+const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_prev", &"_vel", &"_radius", &"_layers", &"_motion", &"_home_at", &"_seq", &"_flags", &"_radius0", &"_floor", &"_field_out", &"_field_out_field", &"_base", &"_hold", &"_freeze", &"_caster_slot", &"_caster_seq", &"_state", &"_alive", &"_room_grid", &"_gate_on", &"_gate_pos", &"_gate_face", &"_gate_radius", &"_gate_group", &"_gate_tag", &"_gate_mouth", &"gate_shots", &"gate_shot_gates", &"_places_found", &"_well_on", &"_well_pos", &"_well_core", &"_well_reach", &"_well_bend", &"_well_edge", &"_well_out", &"_well_out_well"]
 
 var pm: Manager = null
 var _pos: PackedVector2Array
@@ -43,6 +44,14 @@ var _gate_mouth: PackedByteArray
 var gate_shots: PackedInt32Array
 var gate_shot_gates: PackedInt32Array
 var _places_found: PackedByteArray
+var _well_on: PackedByteArray
+var _well_pos: PackedVector2Array
+var _well_core: PackedFloat32Array
+var _well_reach: PackedFloat32Array
+var _well_bend: PackedFloat32Array
+var _well_edge: PackedFloat32Array
+var _well_out: PackedInt32Array
+var _well_out_well: PackedInt32Array
 
 
 ## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
@@ -276,6 +285,120 @@ func _pass_fields(fields: PackedInt32Array, count: int) -> int:
 			found += 1
 			# In two fields at once, it is the first one's.
 			break
+	return found
+
+
+## Opens a well (H4, H7) at `at`: shots whose middle comes into its `core` (pixels round) are eaten,
+## and flying shots within its `reach` are turned toward its middle by `bend` radians a second at the
+## middle, falling in a straight line to `edge` at the reach. Returns its row (rows are reused once
+## closed, the lowest free first, so the order is the same every run), or -1 for a bad one or with
+## SpellLimits.WELLS_MOST open already.
+func open_well(at: Vector2, core: float, reach: float, bend: float, edge: float) -> int:
+	if pm._well_live >= SpellLimits.WELLS_MOST or not _well_numbers(at, core, reach, bend, edge):
+		return -1
+	var row: int = _well_on.find(0)
+	if row < 0:
+		row = _well_on.size()
+		var size: int = maxi(4, row * 2)
+		for column: Variant in [_well_on, _well_pos, _well_core, _well_reach, _well_bend, _well_edge]:
+			column.resize(size)
+		for n in range(row, size):
+			_well_on[n] = 0
+	_well_on[row] = 1
+	pm._well_live += 1
+	move_well(row, at, core, reach, bend, edge)
+	return row
+
+
+## Well `well` is at `at` with these numbers from now on (see `open_well`): a well that grows and
+## moves with its hole. False for one not open or bad numbers (it keeps what it had).
+func move_well(well: int, at: Vector2, core: float, reach: float, bend: float, edge: float) -> bool:
+	if not pm.well_open(well) or not _well_numbers(at, core, reach, bend, edge):
+		return false
+	_well_pos[well] = at
+	_well_core[well] = core
+	_well_reach[well] = reach
+	_well_bend[well] = bend
+	_well_edge[well] = edge
+	return true
+
+
+static func _well_numbers(at: Vector2, core: float, reach: float, bend: float, edge: float) -> bool:
+	return at.is_finite() and core >= 0.0 and reach >= 0.0 and bend >= 0.0 and edge >= 0.0 and is_finite(core) and is_finite(reach) and is_finite(bend) and is_finite(edge)
+
+
+## Closes well `well` (nothing when it is not open).
+func close_well(well: int) -> void:
+	if pm.well_open(well):
+		_well_on[well] = 0
+		pm._well_live -= 1
+
+
+## The well pass (H4), after a step's moves and hits, with a well open: every live flying shot
+## (`MOTION_STRAIGHT`; not falling, held, stuck or stopped) whose middle came into a well's core in the
+## step (from outside it: one born or left inside a core is spared until it has left it) is listed in
+## `_well_out`, with the first such well in row order in `_well_out_well`, in slot order (at most the
+## cap of them). Every other such shot that flies is turned toward each well whose reach its middle is
+## within, in row order: by the well's bend falling in a straight line from its middle to its edge,
+## times `delta`, never past the way to the well (`DMath`), keeping its speed. Still shots, orbits and
+## falling ones are passed by. Returns how many it listed. The native kernel's `well_pass` is this,
+## to the bit.
+func _pass_wells(delta: float) -> int:
+	var found: int = 0
+	var most: int = _well_out.size()
+	var wells: int = _well_on.size()
+	for slot in pm._high:
+		if _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STRAIGHT or (_flags[slot] & Manager.F_FALLING) != 0:
+			continue
+		var state: int = _state[slot]
+		if state == Manager.S_FROZEN or state == Manager.S_STUCK or state == Manager.S_HELD or _freeze[slot] > 0.0 or _hold[slot] > 0.0:
+			continue
+		var to: Vector2 = _pos[slot]
+		var from: Vector2 = _prev[slot]
+		if not from.is_finite() or not to.is_finite():
+			continue
+		var eaten: int = -1
+		for well in wells:
+			if _well_on[well] == 0:
+				continue
+			var centre: Vector2 = _well_pos[well]
+			var within: float = float(_well_core[well]) * float(_well_core[well])
+			# Born or left inside the core: spared until it has left it.
+			if from.distance_squared_to(centre) <= within:
+				continue
+			if to.distance_squared_to(centre) > within:
+				# Not inside now: eaten only if it went through it in this step (a fast shot).
+				if from == to:
+					continue
+				var way: Vector2 = to - from
+				var t: float = clampf((centre - from).dot(way) / way.dot(way), 0.0, 1.0)
+				if (from + way * t).distance_squared_to(centre) > within:
+					continue
+			eaten = well
+			break
+		if eaten >= 0:
+			if found < most:
+				_well_out[found] = slot
+				_well_out_well[found] = eaten
+				found += 1
+			continue
+		var velocity: Vector2 = _vel[slot]
+		if velocity == Vector2.ZERO:
+			continue
+		for well in wells:
+			if _well_on[well] == 0:
+				continue
+			var reach: float = _well_reach[well]
+			var far: float = to.distance_squared_to(_well_pos[well])
+			if far >= reach * reach:
+				continue
+			var want: Vector2 = _well_pos[well] - to
+			if want == Vector2.ZERO:
+				continue
+			var bend: float = _well_bend[well]
+			var turn: float = (bend + (float(_well_edge[well]) - bend) * (sqrt(far) / reach)) * delta
+			velocity = DMath.rotated(velocity, clampf(DMath.angle_to(velocity, want), -turn, turn))
+		_vel[slot] = velocity
 	return found
 
 

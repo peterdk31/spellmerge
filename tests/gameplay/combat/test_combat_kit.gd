@@ -622,6 +622,56 @@ func test_a_pull_draws_enemies_toward_the_point() -> void:
 	check_equal(_combat.knockback_of(enemy), Vector2(-150.0, 0.0), "pulling each step does not pile speed up")
 
 
+## A well's pull (a black hole's, `Events.well_pulled`): its strength falls in a straight line from
+## its core to its edge, by the distance of the body's middle (docs/milestones/black-hole-carrier.md H2).
+func test_a_well_pulls_harder_near_its_core() -> void:
+	var near := _enemy(Vector2(0.0, 30.0))
+	var far := _enemy(Vector2(0.0, -60.0))
+	_projectiles.step(STEP)
+	_bus.well_pulled.emit(0, Vector2.ZERO, 60.0, 240.0, 40.0, 1)
+	check(_combat.knockback_of(near).is_equal_approx(Vector2(0.0, -140.0)), "half way out: half way from 240 to 40 (%s)" % _combat.knockback_of(near))
+	check(_combat.knockback_of(far).is_equal_approx(Vector2(0.0, 40.0)), "at the edge: the edge's strength (%s)" % _combat.knockback_of(far))
+
+
+## A well pulls only its caster's foes, as a magnet does: the wizards of its caster's team are left be.
+func test_a_well_pulls_only_foes() -> void:
+	var wizard := _wizard(1, Vector2(30.0, 0.0))
+	var enemy := _enemy(Vector2(-30.0, 0.0))
+	_projectiles.step(STEP)
+	_bus.well_pulled.emit(0, Vector2.ZERO, 60.0, 240.0, 40.0, 1)
+	check_equal(_combat.knockback_of(wizard), Vector2.ZERO, "a teammate is not pulled")
+	check(_combat.knockback_of(enemy).x > 0.0, "an enemy is")
+
+
+## Where two pulls reach a body in one step, the stronger at that body wins, whichever was sent
+## first (H2): a magnet and a well, two wells; a tie goes to the last sent, as Magnet's always did.
+func test_the_stronger_pull_wins_whatever_the_order() -> void:
+	var enemy := _enemy(Vector2(40.0, 0.0))
+	_projectiles.step(STEP)
+	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 100.0, 1, Vector2(80.0, 0.0))
+	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-140.0, 0.0)), "the well's 140 beats the magnet's 100 (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
+	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
+	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 100.0, 1, Vector2(80.0, 0.0))
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-140.0, 0.0)), "sent the other way round, the same (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
+	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 200.0, 1, Vector2(80.0, 0.0))
+	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(200.0, 0.0)), "a stronger magnet beats the well (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
+	_bus.well_pulled.emit(0, Vector2(80.0, 0.0), 80.0, 140.0, 140.0, 1)
+	_bus.well_pulled.emit(0, Vector2.ZERO, 80.0, 240.0, 40.0, 1)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-140.0, 0.0)), "a tie: the last sent takes it (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
+	_bus.pull_requested.emit(0, Vector2(80.0, 0.0), 80.0, 150.0, 1, Vector2(80.0, 0.0))
+	_bus.pull_requested.emit(0, Vector2.ZERO, 80.0, 150.0, 1, Vector2.ZERO)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(-150.0, 0.0)), "two equal magnets: the last takes it, as a magnet always had it (%s)" % _combat.knockback_of(enemy))
+	_combat.step(STEP)
+	_bus.well_pulled.emit(0, Vector2(80.0, 0.0), 80.0, 50.0, 50.0, 1)
+	check(_combat.knockback_of(enemy).is_equal_approx(Vector2(50.0, 0.0)), "a new step starts afresh: a weak pull takes it alone (%s)" % _combat.knockback_of(enemy))
+
+
 ## A body a pull newly catches plays the cue `pull` (S6, item 13) as the puller's, once while it
 ## stays caught (a magnet pulls each step, or every other one), and again once it was let go.
 func test_a_body_newly_caught_by_a_pull_plays_its_cue_once() -> void:

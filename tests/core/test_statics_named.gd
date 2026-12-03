@@ -60,6 +60,8 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/tree_later.gd:_entering": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_leaving": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_gone": [TICK, "as `_kinds`"],
+	"res://core/sim/tree_later.gd:frees_owed": [FRAME, "the threaded mode's switch, set by the Tick on the main thread as it decides its mode and ends it; read by `free_node` on the main thread only (a step's free is held, kept for the close, before it is read)"],
+	"res://core/sim/tree_later.gd:_owed": [FRAME, "appended by `free_node` on the main thread outside the steps (threaded), emptied by `free_owed` (the Tick's settle, after a close, the steps parked)"],
 	"res://core/sim/tree_later.gd:_running": [TICK, "set and lifted by `run` (the close's, or an `on_main`'s), on the main thread, the tick parked"],
 	"res://core/sim/sim.gd:stepping": [TICK, "set by `Tick.steps` as they begin and end; read where `TreeLater.held` said yes"],
 	"res://core/sim/sim.gd:_still": [TICK, "made by `found` only where no Tick is in the tree (a test's node); the game makes none"],

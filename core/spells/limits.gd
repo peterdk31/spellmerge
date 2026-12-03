@@ -170,6 +170,24 @@ const POOL_LAND: float = 0.25
 const POOL_TICK: float = 0.5
 ## How far ahead a pool spreads when its carrier card has no `ray_length`, in pixels.
 const POOL_REACH: float = 64.0
+## A black hole's pull at the edge of its `pull_reach`, as a share of its `pull_strength` at its core
+## (docs/milestones/black-hole-carrier.md H2): it falls in a straight line from the core to this.
+const HOLE_EDGE_SHARE: float = 1.0 / 6.0
+## A black hole's collapse strikes every body within half its `pull_reach` with this many times its
+## damage, and throws it outward with its knockback (H6).
+const HOLE_COLLAPSE: float = 3.0
+## How far a black hole's collapse reaches, as a share of its pull reach (H6).
+const HOLE_COLLAPSE_REACH: float = 0.5
+## A black hole bends the flying shots in its reach by its `pull_strength` over this, in radians a
+## second at its core (240 / 48 = 5), falling off as its pull does (H4).
+const HOLE_BEND_PER: float = 48.0
+## The share of the damage of each shot a black hole ate that its collapse adds (H6).
+const HOLE_FEED_SHARE: float = 0.2
+## A black hole's collapse strikes with at most this many times its damage, however much it ate (H6).
+const HOLE_FEED_MOST: float = 10.0
+## The most wells open at once (the projectile manager's `open_well`, H7): a seventeenth black hole
+## collapses the oldest early.
+const WELLS_MOST: int = 16
 ## Pixels of slack on "a payload starts touching the body that fired it": a payload starts where
 ## the shot that hit was, whose centre may stand its own radius off the body, more than the
 ## payload's when that shot was bigger (a `bigger` bolt's 8 px against an atom's 1.5).

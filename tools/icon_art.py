@@ -68,6 +68,21 @@ def beam() -> list[Part]:
     ]
 
 
+def black_hole() -> list[Part]:
+    """A dark disc with a rim of light, three short arcs swirling in toward it."""
+    arcs: list[Part] = []
+    for k in range(3):
+        turn = 2.0 * math.pi * k / 3.0 - 0.4
+        pts = [(8.0 + math.cos(turn + 0.5 * i) * (7.2 - 0.7 * i), 8.0 + math.sin(turn + 0.5 * i) * (7.2 - 0.7 * i)) for i in range(4)]
+        for i in range(3):
+            arcs.append(rod(pts[i], pts[i + 1], 0.45, material="Void", seam=False))
+    return arcs + [
+        ring((8.0, 8.0), 4.8, 3.2, material="Void"),
+        ball((8.0, 8.0), 3.4, 3.4, colour=OUTLINE),
+        ball((6.6, 6.6), 0.5, 0.5, material="Spark", glint=True),
+    ]
+
+
 def bolt() -> list[Part]:
     """A comet flying right: a pale tail tapering behind a gold-tipped head."""
     return [
@@ -886,6 +901,7 @@ def timer() -> list[Part]:
 
 ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "atom": (SPELLS / "carriers/atom", atom), "beam": (SPELLS / "carriers/beam", beam),
+    "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy), "familiar": (SPELLS / "carriers/familiar", familiar),
     "field": (SPELLS / "carriers/field", field), "leap": (SPELLS / "carriers/leap", leap),

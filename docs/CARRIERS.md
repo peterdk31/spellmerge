@@ -20,12 +20,12 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | --- | --- | --- |
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
 | `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. | pulse |
 | `HIT` | It hits things itself. | all but decoy, familiar, field, portal |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal |
-| `GUARD` | It can stop or turn other shots. | all but familiar, field, spray, portal, leap |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole |
+| `GUARD` | It can stop or turn other shots. | all but familiar, field, spray, portal, leap, black hole |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, spray, dash, teleport, leap |
@@ -428,6 +428,27 @@ in the air and the field's own payloads, each once, the first field's it is in; 
 the field ends sends every shot it holds out along its way, giving each the field's cards (`_give`:
 its infusion through `CarrierKit.infuse_shot`, its homing and its behaviours, at least the field's of
 each). Its numbers shape the field itself. No other carrier knows of it.
+
+### Black holes: wells that pull foes in
+
+A black hole (`black_hole.gd`, docs/milestones/black-hole-carrier.md) is a still shot of the projectile
+manager that opens small where it is cast from (the staff's tip, a payload's or a Penta copy's point),
+is born there still for `birth_time`, then drifts on along its aim at its `speed`, growing to its full
+core and pull over `grow_time` (the
+owner, 2026-12-03; the carrier moves and sizes it each step, `move_shot` and `set_radius`, and stops it
+short of a wall). It crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
+where it was when its shot ends (three times its damage within half its pull reach, thrown outward).
+Each step it lives it sends `Events.well_pulled`, which Combat answers with `pull_well`: every foe of
+its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_strength`; Bigger and
+Growth widen it with its radius) is pulled toward its middle, harder near its core, the stronger pull
+at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
+every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD`: it eats what falls in, it blocks nothing.
+Each hole is also a well of the projectile manager (`open_well`, moved with it each step): every flying
+shot of any team in its reach is turned toward it, keeping its speed, and one that comes into its core is
+eaten with no end point (`swallow`: no blast, no `on expire`), feeding its collapse with a fifth of its
+damage, at most `SpellLimits.HOLE_FEED_MOST` times its own; a shot born in its core (its own payloads) is
+spared until it has left it. At most `SpellLimits.WELLS_MOST` wells are open: a hole cast past them
+collapses the oldest early. Beams pass it by until step BH3 stops them at its core.
 
 ### Portals: gates in the world
 

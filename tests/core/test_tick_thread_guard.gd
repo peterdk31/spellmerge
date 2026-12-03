@@ -15,9 +15,8 @@ extends "res://tests/support/thread_guard_games.gd"
 ##   tick's thread whose script is neither the simulation's nor a view's that
 ##   test_view_listeners.gd holds (tests/support/thread_listeners.gd), held to LISTENERS by name.
 ##   The game's own are gone (T4-11e: the input manager's and `net/`'s hear through
-##   `ViewLater`); the lines left are the benchmark's own, which stay: the runner's three count and
-##   note for its verdict, writing only its own members (its `room_entered` comes inside a world's
-##   swap, on the main thread). A bot's `rewards_waiting_changed` may be named too (a bot is a
+##   `ViewLater`), and so are the four-bot runner's (T4-11j: it hears what it counts at the close,
+##   as a view). A bot's `rewards_waiting_changed` may be named too (a bot is a
 ##   controller, the simulation's side: its listener writes its own members, which its `think` reads
 ##   in the bodies' step), but since RL3b (#1112) a fight room offers nothing (its foes' drops are
 ##   its reward), so these runs never run it and it is not listed. A new line fails:
@@ -52,9 +51,6 @@ const LISTENERS: Dictionary[String, Array] = {
 	GAME: [
 	],
 	SMOKE: [
-		"room_cleared -> four_bot_runner.gd._on_room_cleared",  # 1
-		"room_entered -> four_bot_runner.gd._on_room_entered",  # 1
-		"spell_cast -> four_bot_runner.gd._on_spell_cast",  # 56
 	],
 }
 

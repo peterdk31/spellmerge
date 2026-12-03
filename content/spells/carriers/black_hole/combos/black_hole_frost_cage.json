@@ -1,0 +1,11 @@
+{
+	"id": "black_hole_frost_cage",
+	"name": "The frost cage",
+	"does": "A bolt hits an imp and five frost black holes open in a ring round the hit: the imp is caught among them, dragged into a core, chilled and crushed.",
+	"casts": [{"staff": 0, "cards": ["on_hit", "bolt", "penta", "frost", "black_hole"]}],
+	"imps": [[120, 0]],
+	"pushed": true,
+	"seconds": 3.5,
+	"needs": "black_hole",
+	"checks": [{"kind": "status", "status": "chill", "imps": [0]}, {"kind": "lost_at_least", "imps": [0], "min": 10}]
+}

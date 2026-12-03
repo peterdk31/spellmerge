@@ -2,8 +2,9 @@ class_name TickThread
 extends RefCounted
 ## The tick's own thread and the one wait (perf plan T4-11c, docs/milestones/perf-t4-11.md): what
 ## the Tick hands its steps to, and the only way the main thread waits for them. Not used on the
-## web or in a build without threads (`available`), and by nothing in the game yet: only the Tick's
-## waited mode (`Tick.waited`, a test's) makes one.
+## web or in a build without threads (`available`). Made by the Tick's threaded mode (T4-11j: the
+## machine's "Simulation thread" setting, `SimThreadSetting`, off by default; the steps run while the
+## main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
 ##
 ##     var thread := TickThread.new()
 ##     thread.start()                 # made once, parked on a semaphore
@@ -29,8 +30,8 @@ extends RefCounted
 ##
 ## **The engine's checks** (`checked`). Godot refuses, with an error, a call of a node in the tree
 ## made from another thread than the main one: the call is not made (an event of the bus, a Node,
-## is not sent; a place read answers zero). That is what must hold once the main thread draws
-## while the steps run (T4-11j), so it is the default. The waited mode turns it off for the tick's
+## is not sent; a place read answers zero). That is what must hold while the main thread draws
+## beside the steps (the threaded mode, T4-11j), so it is the default. The waited mode turns it off for the tick's
 ## thread (`Thread.set_thread_safety_checks_enabled`, the tick's thread's own word): the main thread
 ## is parked for the whole of the steps there, so a node's call is as safe as on one thread, and
 ## the game computes the same. Never to be off while the main thread works meanwhile: that is its
@@ -82,6 +83,9 @@ var _steps_open: bool = false
 var _steps_done: bool = false
 var _ending: bool = false
 var _lost: bool = false
+## True while the main thread is inside `wait` (the one wait, serving what the tick's thread asks
+## meanwhile): what is asked there must not wait again (`is_waiting`).
+var _waiting: bool = false
 
 
 ## Whether this build may run the tick on a thread of its own: a desktop build with threads (the
@@ -163,6 +167,12 @@ func is_open() -> bool:
 	return _steps_open
 
 
+## True while the main thread is inside `wait`: work it does there for the tick's thread (an
+## `on_main`'s) must never wait for these steps itself (the Tick's `settle` asks this first).
+func is_waiting() -> bool:
+	return _waiting
+
+
 ## Hands `steps` to the tick's thread, which runs them now: the steps are open until `wait` says
 ## they are done. The main thread's, with no steps open.
 func hand(steps: Callable) -> void:
@@ -184,6 +194,13 @@ func hand(steps: Callable) -> void:
 ## tick's thread asks (`ask_main`, `park`). True once they are done (at once with none open);
 ## false when the wait was given up (`give_up`): the steps are lost.
 func wait() -> bool:
+	_waiting = true
+	var done: bool = _wait_done()
+	_waiting = false
+	return done
+
+
+func _wait_done() -> bool:
 	while _steps_open:
 		# Asked before the wait too: a wait given up stays given up (its post was taken once).
 		if is_lost():

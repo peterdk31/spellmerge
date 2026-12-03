@@ -73,7 +73,8 @@ func _expected(event: int, carrier: StringName) -> bool:
 			# Nor a spray, whose jet meets no shot, nor a field, which only gives its guards to the shots it
 			# lets go (docs/milestones/field.md).
 			# Nor a leap, out of reach of every shot in the air (owner, 2026-11-30).
-			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap"
+			# Nor a black hole, which eats what falls in and blocks nothing (docs/milestones/black-hole-carrier.md).
+			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap" and carrier != &"black_hole"
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once.
 			return [&"atom", &"swap", &"beam", &"dash"].has(carrier)

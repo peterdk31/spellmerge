@@ -13,6 +13,8 @@ const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 ## Where a test shop's reroll sign stands: out of every wizard's reach.
 const FAR: Vector2 = Vector2(0, 4000)
+## A whole shop's spots (the crypt's shop has nine: every altar of content/rewards/shelf.tres, RL4).
+const SHOP_SPOTS: PackedVector2Array = [Vector2(0, 0), Vector2(48, 0), Vector2(96, 0), Vector2(144, 0), Vector2(192, 0), Vector2(240, 0), Vector2(288, 0), Vector2(336, 0), Vector2(384, 0)]
 const IMP: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -353,11 +355,11 @@ func test_a_foes_coins_are_shared_income() -> void:
 	_wizard(0)
 	_wizard(1, Vector2(200, 0))
 	_tick()
-	_foe_dies(Vector2(100, 0))
-	check_equal(_rewards.coins_lying().size(), IMP.coins, "the imp's coins lie where it fell")
+	_kill(_foe(_carrying(1)), Vector2(100, 0))
+	check_equal(_rewards.coins_lying().size(), 1, "the foe's coin lies where it fell")
 	check_equal(_coins.back(), [0, true], "said laid")
 	_tick()
-	check_equal(_rewards.coins_lying().size(), IMP.coins, "nobody near: it stays")
+	check_equal(_rewards.coins_lying().size(), 1, "nobody near: it stays")
 	var taker: Actor = _world.wizards[1]
 	Actor.set_local_place_of(taker, _rewards.coins_lying()[0] + Vector2(3, 0))
 	_tick()
@@ -510,7 +512,8 @@ func test_a_shops_shelf_is_one_of_each_and_the_first_buyer_takes_it() -> void:
 	_tick()
 	check_equal(_rewards.shelf().size(), 2, "bought: gone from the shelf for everyone")
 	check(refused.is_empty(), "the second ask finds it gone, and says nothing")
-	check(near.back() == [1, -1, -1] and near[near.size() - 2] == [0, -1, -1], "nobody has it in reach any more")
+	check(near.back()[1] != items[0]["number"] and near[near.size() - 2][1] != items[0]["number"], "nobody has it in reach any more")
+	check(near.back()[2] == -1 and near[near.size() - 2][2] == -1, "each stands at its altar's spot, empty: no price (RL4: they may still sell there)")
 	check_equal([_rewards.coins_of(0), _rewards.coins_of(1)], [30 - price, 30], "the buyer pays from their own coin stack")
 	check(shelf.back()[3] == false and shelf.back()[0] == items[0]["number"], "the view is told it went")
 
@@ -559,7 +562,7 @@ func test_a_shelf_sells_potions_into_the_bag() -> void:
 	_fund(60)
 	var potion: Dictionary = {}
 	for room in range(10, 40):
-		_open_shop(room, PackedVector2Array([Vector2(0, 0), Vector2(48, 0), Vector2(96, 0), Vector2(144, 0)]))
+		_open_shop(room, SHOP_SPOTS)
 		for item: Dictionary in _rewards.shelf():
 			if (item["choice"] as Dictionary)["kind"] == ItemKinds.POTION and potion.is_empty():
 				potion = item
@@ -663,7 +666,8 @@ func test_a_restore_says_the_shelves_and_pools_again() -> void:
 	_rewards._said_items[99] = true
 	_rewards.rebuild_derived()
 	check(items.has([99, false]), "an item this machine drew that lies there no more is said gone")
-	check(items.has([0, true]) and items.has([1, true]), "every item lying is said")
+	var shelf: Array[Dictionary] = _rewards.shelf()
+	check(shelf.size() == 2 and items.has([shelf[0]["number"], true]) and items.has([shelf[1]["number"], true]), "every item lying is said")
 	check_equal(pools, [-1, 6], "every pool forgotten, then each said")
 
 
@@ -675,7 +679,7 @@ func test_a_foe_carries_its_coins_in_its_own_coins_bag() -> void:
 	check(foe.inventory.at_rest(), "as its data made it: still at rest")
 	var none: Actor = _foe(_carrying(0))
 	check_equal(none.inventory.stacks_in(COINS).size(), 0, "none for a foe whose data gives none")
-	check_equal(IMP.coin_range(), Vector2i(1, 1), "an ordinary foe: 1 coin, as CB10's 1 a foe")
+	check_equal(IMP.coin_range(), Vector2i(2, 3), "an ordinary foe: 2 to 3 coins (RL4: coins are the main reward)")
 	check_equal(IMP.coin_drop_chance, 1.0, "always dropped, so today's economy stays")
 	foe.free()
 	none.free()

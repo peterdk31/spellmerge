@@ -5,11 +5,15 @@ extends Control
 ## a staff its numbers (slots, cooldown, mana) and its row of cards, for a card its name alone. When
 ## a take is refused (`item_refused`: no room in its bag) it shakes and goes red for a moment; it
 ## names no bag (owner, 2026-11-13: the player sees what the item is). Its edge is in the item's tier
-## colour from uncommon up (the view's `tier`, `LootTier.colour_of`; docs/milestones/run-loop.md, RL1).
+## colour from uncommon up (the view's `tier`, `LootTier.colour_of`; docs/milestones/run-loop.md, RL1),
+## and the item's name in the words is in that colour too (common keeps the text colour; the owner,
+## 2026-12-03: "The colors already shows the rarity. Only show names for the item that is about to
+## be picked up."): the hint is the one name label, so loot has no floating label of its own.
 ##
 ## Display only: it reads no input (the HUD's panels send A as `item_take_requested`) and sends
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
-## shows it now. The shake runs on real time (`step`).
+## shows it now. The shake runs on real time (`step`). At an altar (docs/milestones/run-loop.md, RL4)
+## it may show a second row: the X glyph (`alternate`) and what X steps A to (`show_item`'s `alt`).
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -32,6 +36,8 @@ const NEEDS_KEY: String = "Needs a key"
 const NOTE: int = -2
 ## The button that takes it (A; F or Enter on the keyboard, never Space, which casts).
 const ACTION: StringName = &"take"
+## The button of its second row (an altar's next action).
+const ALT_ACTION: StringName = &"alternate"
 const FONT_SIZE: int = 8
 const PAD: float = 3.0
 const GAP: float = 3.0
@@ -53,12 +59,18 @@ const DIM: Color = Color(0.7, 0.72, 0.8)
 var _input: InputManagerScript = null
 var _spells: SpellsScript = null
 var _glyph: ActionGlyphScript = null
+var _alt_glyph: ActionGlyphScript = null
+## The second row's words (empty: no second row).
+var _alt: String = ""
 var _player: int = 0
 ## The item shown (-1: none) and its view (`ground_item_changed`'s).
 var _item: int = -1
 var _view: Dictionary = {}
 ## The words and the tooltip's line, and the cards' icons, made when the item changes.
 var _title: String = ""
+## The part of `_title` before the item's name ("Take "), and the colour the rest is drawn in.
+var _lead: String = ""
+var _name_tint: Color = TEXT
 var _line: String = ""
 var _icons: Array[Texture2D] = []
 ## True while it shows a note (`show_note`): words alone, no button.
@@ -78,6 +90,10 @@ func _init() -> void:
 	_glyph = ActionGlyphScript.new()
 	_glyph.name = "Glyph"
 	add_child(_glyph)
+	_alt_glyph = ActionGlyphScript.new()
+	_alt_glyph.name = "AltGlyph"
+	_alt_glyph.visible = false
+	add_child(_alt_glyph)
 
 
 ## Use this input manager (for the glyph) and Spells (the cards' icons); null: the autoloads.
@@ -85,24 +101,32 @@ func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 	_input = input
 	_spells = spells
 	_glyph.bind(input)
+	_alt_glyph.bind(input)
 
 
 ## Show `view` (the item `item`) for `player`; item -1 or an empty view hides it. `verb` is what A
 ## does (VERB, or BUY for a shop's item, whose view's `price` follows its name; empty: the name alone,
-## a shop's reroll sign's "Reroll shelf").
-func show_item(player: int, item: int, view: Dictionary, verb: String = VERB) -> void:
+## a shop's reroll sign's "Reroll shelf"). `alt`: the second row's words beside the X glyph (empty: none).
+func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, alt: String = "") -> void:
 	_player = player
 	_item = item if not view.is_empty() else -1
 	_view = view if _item >= 0 else {}
 	_shake_left = 0.0
 	_note = false
 	visible = _item >= 0
+	_alt = alt if visible else ""
+	if _alt_glyph != null:
+		_alt_glyph.visible = _alt != ""
+		if _alt != "":
+			_alt_glyph.show_action(player, ALT_ACTION)
 	if not visible:
 		return
 	if _glyph != null:
 		_glyph.visible = true
 		_glyph.show_action(player, ACTION)
-	_title = String(view.get("name", "")) if verb == "" else "%s %s" % [verb, String(view.get("name", ""))]
+	_lead = "" if verb == "" else verb + " "
+	_title = _lead + String(view.get("name", ""))
+	_name_tint = name_tint_of(view)
 	_edge = edge_of(view)
 	if view.has("price"):
 		_title += " (%d)" % int(view["price"])
@@ -121,6 +145,17 @@ static func edge_of(view: Dictionary) -> Color:
 	return LootTier.colour_of(tier) if tier > LootTier.COMMON else EDGE
 
 
+## The colour the item's name is drawn in for `view`: its tier's colour from uncommon up, else TEXT.
+static func name_tint_of(view: Dictionary) -> Color:
+	var tier: int = int(view.get("tier", LootTier.COMMON))
+	return LootTier.colour_of(tier) if tier > LootTier.COMMON else TEXT
+
+
+## The colour the name is drawn in now (for tests).
+func name_tint() -> Color:
+	return _name_tint
+
+
 ## Show `words` alone for `player` (no button: A does nothing for it), as item NOTE.
 func show_note(player: int, words: String) -> void:
 	_edge = EDGE
@@ -130,9 +165,14 @@ func show_note(player: int, words: String) -> void:
 	_shake_left = 0.0
 	_note = true
 	visible = true
+	_alt = ""
+	if _alt_glyph != null:
+		_alt_glyph.visible = false
 	if _glyph != null:
 		_glyph.visible = false
 	_title = words
+	_lead = ""
+	_name_tint = TEXT
 	_line = ""
 	_icons.clear()
 	_lay_out()
@@ -158,13 +198,21 @@ func line() -> String:
 	return _line
 
 
+## The second row's words beside X ("Sell Spark +2"; empty: none) (for tests).
+func alt() -> String:
+	return _alt
+
+
 ## True while it shakes red after a refused take.
 func is_refused() -> bool:
 	return _shake_left > 0.0
 
 
-## The tooltip's numbers for `view`: a staff's slots, cooldown and mana; nothing for anything else.
+## The tooltip's line for `view`: its own `line` (an altar's title, an action's words), else a staff's
+## slots, cooldown and mana; nothing for anything else.
 static func tooltip_line(view: Dictionary) -> String:
+	if view.has("line"):
+		return String(view["line"])
 	if not view.has("slots"):
 		return ""
 	return "%d slots  %.2f s  %d mana" % [int(view["slots"]), float(view.get("cooldown", 0.0)), int(view.get("max_mana", 0.0))]
@@ -223,9 +271,15 @@ func _lay_out() -> void:
 	if not _icons.is_empty():
 		width = maxf(width, float(_icons.size()) * (ICON + ICON_GAP) - ICON_GAP)
 		height += GAP + ICON
+	if _alt != "":
+		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
+		width = maxf(width, alt_width + GAP + font.get_string_size(_alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+		height += GAP + float(ActionGlyphScript.GLYPH_HEIGHT)
 	size = Vector2(ceilf(width + PAD * 2.0), ceilf(height + PAD * 2.0))
 	if _glyph != null:
 		_glyph.position = Vector2(PAD, PAD)
+	if _alt_glyph != null:
+		_alt_glyph.position = Vector2(PAD, size.y - PAD - float(ActionGlyphScript.GLYPH_HEIGHT))
 
 
 func _draw() -> void:
@@ -237,7 +291,11 @@ func _draw() -> void:
 	var font: Font = _font()
 	var glyph_width: float = _glyph_width()
 	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0
-	draw_string(font, Vector2(PAD + glyph_width + GAP, y), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	var words_at: float = PAD + glyph_width + GAP
+	var lead_width: float = font.get_string_size(_lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x if _lead != "" else 0.0
+	if _lead != "":
+		draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
 	y += 2.0
 	if _line != "":
 		y += GAP + float(FONT_SIZE)
@@ -249,3 +307,7 @@ func _draw() -> void:
 			if icon != null:
 				draw_texture_rect(icon, Rect2(Vector2(x, y), Vector2(ICON, ICON)), false)
 			x += ICON + ICON_GAP
+	if _alt != "":
+		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
+		var alt_y: float = size.y - PAD - 2.0
+		draw_string(font, Vector2(PAD + alt_width + GAP, alt_y), _alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)

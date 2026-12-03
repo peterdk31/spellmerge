@@ -24,9 +24,14 @@ const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const DT: float = 1.0 / 60.0
 ## The run's seed (a biome's run takes no replay's: the same in every play).
 const RUN_SEED: int = 0x5eed_b10e
-## CB11: the coins each player starts with, and the shelf's items (the shop's three zones).
+## CB11: the coins each player starts with, and the shop's spots (its nine zones, every altar's of
+## content/rewards/shelf.tres, run-loop RL4); seat 0 asks for the things numbered below ASKS each
+## tick (the altars, their items and the sign share one count; an altar's number buys nothing), and
+## buys what it passes: the sigil altar's item (number 10), on the room's middle line. Under
+## `InputFrame.MAX_COMMANDS` with the potions it drinks.
 const FUNDS: int = 60
-const SHELF: int = 3
+const SHELF: int = 9
+const ASKS: int = 12
 ## CB11: the potions seat 0 drinks, when, and the max health potion it holds from the start.
 const POTIONS: Array[StringName] = [&"healing", &"max_health"]
 const DRINK_FROM: int = 12
@@ -160,7 +165,7 @@ func _start() -> BiomeMap:
 		_input.call("add_virtual_device", seat)
 		var walker := Walker.new()
 		walker.way = Vector2.LEFT if seat == 0 and not gate else Vector2.RIGHT
-		walker.buys = SHELF if special and seat == 0 else 0
+		walker.buys = ASKS if special and seat == 0 else 0
 		_walkers.append(walker)
 		_frames.call("set_source", seat, walker)
 	var map: BiomeMap = BiomeMaps.split(_root.get_node("Registry"))

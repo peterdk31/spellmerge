@@ -111,7 +111,10 @@ extends CanvasLayer
 ##   (`item_take_requested`). With no ground item in reach, a shop's item where the wizard stands
 ##   (`shelf_near_changed`) is shown the same way, "Buy" and its price, and `take` buys it
 ##   (`shelf_buy_requested`; connected biomes CB11's follow-up): what the wizard stands at decides
-##   what A does. The altar's A and a waiting reward's come after.
+##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
+##   (docs/milestones/run-loop.md, RL4) X (`alternate`, no menu open) steps what A does there
+##   (`ItemHints.cycle`): buy, reroll the altar with a reward reroll (`altar_reroll_requested`), sell a
+##   card held (`card_sell_requested`).
 ## - The cheat code (`hud/widgets/cheat_code.gd`, node CheatCode, made here; owner, 2026-11-19):
 ##   the word `CheatCode.CODE` typed on the keyboard, or `CheatCode.PAD_CODE` on a gamepad, sends `all_cards_requested` (every card, in
 ##   the hub).
@@ -157,6 +160,8 @@ const INVENTORY_ACTION: StringName = &"inventory"
 ## else it opens the altar's room.
 const START_ACTION: StringName = &"accept"
 const TAKE_ACTION: StringName = &"take"
+## X in play: at an altar, the next of what A does there (docs/milestones/run-loop.md, RL4).
+const ALTERNATE_ACTION: StringName = &"alternate"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the online line the stone line sits, in pixels.
@@ -201,6 +206,7 @@ var _seen_back: Array[int] = [0, 0, 0, 0]
 var _seen_inventory: Array[int] = [0, 0, 0, 0]
 var _seen_start: Array[int] = [0, 0, 0, 0]
 var _seen_take: Array[int] = [0, 0, 0, 0]
+var _seen_alternate: Array[int] = [0, 0, 0, 0]
 ## By seat * 4 + slot: each d-pad arm's (`quick_*`) press count at the last poll.
 var _seen_quick: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
@@ -308,6 +314,7 @@ func _ready() -> void:
 			_seen_inventory[player] = input.get_press_count(player, INVENTORY_ACTION)
 			_seen_start[player] = input.get_press_count(player, START_ACTION)
 			_seen_take[player] = input.get_press_count(player, TAKE_ACTION)
+			_seen_alternate[player] = input.get_press_count(player, ALTERNATE_ACTION)
 			_dpad_pressed(player)
 	# The menus' focus moves and backs, heard before any menu hears UIFocus, so it knows a press
 	# was a choice or a back before that menu moves the focus in answer (ui_sounds.gd).
@@ -533,6 +540,9 @@ func poll() -> void:
 		var take_count: int = input.get_press_count(player, TAKE_ACTION)
 		var take_now: bool = take_count > _seen_take[player]
 		_seen_take[player] = take_count
+		var alternate_count: int = input.get_press_count(player, ALTERNATE_ACTION)
+		var alternate_now: bool = alternate_count > _seen_alternate[player]
+		_seen_alternate[player] = alternate_count
 		var dpad: int = _dpad_pressed(player)
 		var had_menu: bool = _had_menu[player]
 		# The open Y map's pick: the d-pad moves it and A there teleports (the owner, 2026-11-19 and
@@ -561,8 +571,9 @@ func poll() -> void:
 					events.item_take_requested.emit(player, _item_hints.item_of(player))
 				elif take_now and _item_hints.shelf_of(player) >= 0:
 					# A shop's item (or reroll sign) where the wizard stands: A buys it (connected biomes
-					# CB11's follow-up; the sign, a reroll of the shelf, the owner's of 2026-11-19).
-					events.shelf_buy_requested.emit(player, _item_hints.shelf_of(player))
+					# CB11's follow-up; the sign, a reroll of the shelf, the owner's of 2026-11-19); at an
+					# altar, A does the action X stepped to (RL4: a sale, a reward reroll of the altar).
+					_do_shelf_action(player)
 				elif take_now and _item_hints.reward_of(player) >= 0 and not _panels[player].is_downed():
 					# The seat's own reward item where its body stands: A opens its pick (the owner,
 					# 2026-11-19: rewards never pop up by themselves).
@@ -572,6 +583,8 @@ func poll() -> void:
 				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():
 					# An offer lying nowhere (rolled while away): A anywhere opens it.
 					_open_reward(player)
+			if alternate_now and not map_held and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
+				_item_hints.cycle(player)
 			if paused_now:
 				_on_pause_pressed(player)
 			elif back_now and _may_open_menu(player, had_menu):
@@ -585,6 +598,20 @@ func poll() -> void:
 		# A seat in the game with no device of this machine on it is played on another one. Asked
 		# of the input layer each frame: a device handed over or mirrored sends no event.
 		_panels[player].set_online(_online and _joined[player] and not _plays_here(player))
+
+
+## Seat `player`'s A at the shop thing its hint shows: the action the hint shows (`ItemHints.shelf_action`):
+## a buy (`shelf_buy_requested`), an altar's reward reroll (`altar_reroll_requested`) or a sale
+## (`card_sell_requested`, level 1 until card levels).
+func _do_shelf_action(player: int) -> void:
+	var action: Dictionary = _item_hints.shelf_action(player)
+	match StringName(action.get("what", &"")):
+		ItemHintsScript.BUY_ACTION:
+			events.shelf_buy_requested.emit(player, int(action["item"]))
+		ItemHintsScript.REROLL_ACTION:
+			events.altar_reroll_requested.emit(player, int(action["altar"]))
+		ItemHintsScript.SELL_ACTION:
+			events.card_sell_requested.emit(player, StringName(action.get("id", &"")), 1)
 
 
 ## The d-pad arms (`quick_*`) seat `player` pressed since the last poll, a bit a slot (several presses

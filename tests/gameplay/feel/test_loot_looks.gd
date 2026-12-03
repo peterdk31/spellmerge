@@ -20,7 +20,7 @@ const PLAYER_BASES: PackedColorArray = [Color("3b73c9"), Color("d9477a"), Color(
 func test_every_table_has_a_row_a_tier() -> void:
 	check_equal(LootLooksScript.RAMPS.size(), TIERS * 3, "a ramp of three a tier")
 	check_equal(LootTier.TIERS.size(), TIERS, "as many as LootTier's")
-	for table: Variant in [LootLooksScript.OUTLINE_PX, LootLooksScript.HOP_HEIGHT, LootLooksScript.HANG, LootLooksScript.BOUNCES, LootLooksScript.PILLAR_CELLS, LootLooksScript.PILLAR_SECONDS, LootLooksScript.PILLAR_MOTES, LootLooksScript.BURST_MOTES, LootLooksScript.BURST_REACH, LootLooksScript.LABEL_SIZE, LootLooksScript.SOUNDS]:
+	for table: Variant in [LootLooksScript.OUTLINE_PX, LootLooksScript.HOP_HEIGHT, LootLooksScript.HANG, LootLooksScript.BOUNCES, LootLooksScript.PILLAR_CELLS, LootLooksScript.PILLAR_SECONDS, LootLooksScript.PILLAR_MOTES, LootLooksScript.BURST_MOTES, LootLooksScript.BURST_REACH, LootLooksScript.SOUNDS]:
 		check_equal((table as Variant).size(), TIERS, "a row a tier")
 
 
@@ -118,3 +118,19 @@ func test_a_tiers_sound_plays_once_a_frame_and_the_fabled_ducks_the_music() -> v
 	audio.clear_world()
 	audio.free()
 	check_equal(LootLandingsScript.new().land(LootLooksScript.FABLED, Vector2.ZERO, 1), -1, "no Audio: silent")
+
+
+func test_an_outline_steps_three_frames_a_look_and_follows_the_shape() -> void:
+	var progress: float = 0.0
+	var looks: Array[int] = []
+	for frame in 12:
+		progress = LootLooksScript.outline_progress(progress, true, 1.0)
+		looks.append(LootLooksScript.outline_look(progress))
+	check_equal(looks.slice(0, 3), [1, 1, 1], "the first look is held 3 frames")
+	check_equal(looks.back(), LootLooksScript.OUTLINE_STEPS, "it ends fully in")
+	check_equal(LootLooksScript.outline_colour(LootTier.COMMON, 0.0), LootLooksScript.OUTLINE_COMMON, "common's is a neutral light one")
+	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	image.set_pixel(1, 1, Color(1, 0, 0, 1))
+	var sil: Texture2D = LootLooksScript.silhouette_of(ImageTexture.create_from_image(image))
+	var back: Image = sil.get_image()
+	check(back.get_pixel(1, 1).a > 0.9 and back.get_pixel(2, 2).a < 0.1, "its silhouette is white where the sprite is solid only")

@@ -596,7 +596,10 @@ func _panel_source() -> String:
 	source = source.replace("events.run_requested.emit(player)", "")
 	source = source.replace("events.online_open_requested.emit(player)", "")
 	source = source.replace("events.item_take_requested.emit(player, _item_hints.item_of(player))", "")
-	source = source.replace("events.shelf_buy_requested.emit(player, _item_hints.shelf_of(player))", "")
+	# At a shop: A buys, or at an altar sells or rerolls it (run-loop RL4, `_do_shelf_action`).
+	source = source.replace("events.shelf_buy_requested.emit(player, int(action[\"item\"]))", "")
+	source = source.replace("events.altar_reroll_requested.emit(player, int(action[\"altar\"]))", "")
+	source = source.replace("events.card_sell_requested.emit(player, StringName(action.get(\"id\", &\"\")), 1)", "")
 	source = source.replace("events.quick_use_requested.emit(player, slot)", "")
 	source += FileAccess.get_file_as_string("res://hud/panels/quick_slots.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/map_legend.gd")

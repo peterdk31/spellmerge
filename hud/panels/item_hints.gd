@@ -14,6 +14,13 @@ extends Control
 ## and its price, A buying the reroll. A seat's own reward item in reach (`reward_near_changed`, the
 ## owner's of 2026-11-19) is shown "Open reward" when no ground or shop item is; `reward_of(player)`
 ## is the offer A opens (the panels open its reward menu).
+## At an altar (docs/milestones/run-loop.md, RL4; its view's `altar`, `altar_title` and `more`) the hint
+## has a list of what A may do there: buy the item (none at a spot standing empty), then each of the
+## view's `more` (a reward reroll of the altar, a sale of each card held). X (`alternate`; the panels
+## call `cycle`) steps to the next, the hint showing what A does now and, beside the X glyph, what X
+## steps to; `shelf_action(player)` is what A does (the panels send `shelf_buy_requested`,
+## `altar_reroll_requested` or `card_sell_requested`). A refused sale or reroll
+## (`card_sell_refused`, `altar_reroll_refused`) shakes it.
 ## Display only: it reads no input.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -22,6 +29,17 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 
 const PLAYER_COUNT: int = 4
+## An altar's actions (`shelf_action`'s `what`): buying the item; the others are Rewards' `more` kinds.
+const BUY_ACTION: StringName = &"buy"
+const REROLL_ACTION: StringName = &"reroll"
+const SELL_ACTION: StringName = &"sell"
+## The view kind of an altar spot standing empty (Rewards' ALTAR_KIND).
+const ALTAR_KIND: StringName = &"altar"
+## The words of an altar's other actions.
+const REROLL_VERB: String = "Reroll"
+const REROLLS_LEFT: String = "%d reward rerolls held"
+const SELL_VERB: String = "Sell"
+const SELL_LINE: String = "Coins for a card you hold"
 
 var _hints: Array[ItemHintScript] = []
 ## By player: where its shown item lies (room pixels).
@@ -33,6 +51,11 @@ var _ground_view: Array[Dictionary] = [{}, {}, {}, {}]
 var _shelf: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _shelf_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _shelf_view: Array[Dictionary] = [{}, {}, {}, {}]
+## By player: which of the altar's actions A does now (`_options`' index; 0 the first), and that
+## action's `what` and `id`, so the choice stays on it as the list changes (a sale, another spot of the
+## same altar); a choice no longer there goes to the one now in its place.
+var _choice: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _choice_key: Array[String] = ["", "", "", ""]
 ## By player: its own reward item in reach (its offer, -1: none) and where it lies.
 var _reward: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _reward_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -61,6 +84,8 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.shelf_refused, _on_shelf_refused)
 		ViewLater.hear(events.reward_near_changed, _on_reward_near_changed)
 		ViewLater.hear(events.key_needed_shown, _on_key_needed_shown)
+		ViewLater.hear(events.card_sell_refused, _on_altar_refused)
+		ViewLater.hear(events.altar_reroll_refused, _on_altar_refused)
 
 
 ## The item `player`'s A takes now (shown, and no menu of theirs open), -1 for none.
@@ -75,6 +100,35 @@ func shelf_of(player: int) -> int:
 	if player < 0 or player >= PLAYER_COUNT or not _hints[player].visible or _ground[player] >= 0 or _shelf[player] < 0:
 		return -1
 	return _hints[player].item()
+
+
+## What `player`'s A does at the shop thing shown (`shelf_of` it): `what` BUY_ACTION (the item `item`),
+## or one of the view's `more` (`Rewards.MORE_REROLL` with the altar's `altar`, `Rewards.MORE_SELL`
+## with the card's `id`); empty for none.
+func shelf_action(player: int) -> Dictionary:
+	if shelf_of(player) < 0:
+		return {}
+	var options: Array[Dictionary] = _options(player)
+	if options.is_empty():
+		return {}
+	var action: Dictionary = options[clampi(_choice[player], 0, options.size() - 1)].duplicate()
+	action["item"] = _shelf[player]
+	action["altar"] = int(_shelf_view[player].get("altar", -1))
+	return action
+
+
+## X at an altar: A's next action there (back to the first after the last); false, nothing done, with
+## fewer than two or no altar shown.
+func cycle(player: int) -> bool:
+	if shelf_of(player) < 0 or _ground[player] >= 0:
+		return false
+	var options: Array[Dictionary] = _options(player)
+	if options.size() < 2:
+		return false
+	_choice[player] = (_choice[player] + 1) % options.size()
+	_choice_key[player] = _key_of(options[_choice[player]])
+	_show(player)
+	return true
 
 
 ## The reward offer whose item `player`'s A opens now (shown, no ground or shop item in reach and no
@@ -144,9 +198,14 @@ func _on_item_near_changed(player: int, item: int, at: Vector2, view: Dictionary
 func _on_shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
+	var was: int = int(_shelf_view[player].get("altar", -1)) if _shelf[player] >= 0 else -1
 	_shelf[player] = item if not view.is_empty() else -1
 	_shelf_at[player] = at
 	_shelf_view[player] = view
+	if _shelf[player] < 0 or int(view.get("altar", -1)) != was or was < 0:
+		# Another altar (or none): its first action.
+		_choice[player] = 0
+		_choice_key[player] = ""
 	if _ground[player] < 0:
 		# A ground item shown stays as it is (its refused shake too).
 		_show(player)
@@ -179,8 +238,7 @@ func _show(player: int) -> void:
 		_hints[player].show_item(player, _ground[player], _ground_view[player])
 	elif _shelf[player] >= 0:
 		_at[player] = _shelf_at[player]
-		var is_sign: bool = _shelf_view[player].get("kind", &"") == EventsScript.SHELF_SIGN
-		_hints[player].show_item(player, _shelf[player], _shelf_view[player], "" if is_sign else ItemHintScript.BUY)
+		_show_shelf(player)
 	elif _reward[player] >= 0:
 		_at[player] = _reward_at[player]
 		_hints[player].show_item(player, _reward[player], {"name": ItemHintScript.REWARD_NAME}, ItemHintScript.OPEN)
@@ -189,6 +247,73 @@ func _show(player: int) -> void:
 		_hints[player].show_note(player, ItemHintScript.NEEDS_KEY)
 	else:
 		_hints[player].show_item(player, -1, {})
+
+
+## Player `player`'s shop thing: a sign's "Reroll shelf"; an altar's action A does now (`_options`),
+## the altar's title under it and, with more than one, beside X what X steps to.
+func _show_shelf(player: int) -> void:
+	var view: Dictionary = _shelf_view[player]
+	if view.get("kind", &"") == EventsScript.SHELF_SIGN:
+		_hints[player].show_item(player, _shelf[player], view, "")
+		return
+	var options: Array[Dictionary] = _options(player)
+	if options.is_empty():
+		# An altar spot standing empty with nothing to do there: its title alone.
+		_hints[player].show_note(player, String(view.get("name", "")))
+		return
+	var at: int = clampi(_choice[player], 0, options.size() - 1)
+	for index in options.size():
+		if _choice_key[player] != "" and _key_of(options[index]) == _choice_key[player]:
+			at = index
+	_choice[player] = at
+	var shown: Dictionary = _option_view(view, options[at])
+	var next: String = ""
+	if options.size() > 1:
+		var after: Dictionary = options[(at + 1) % options.size()]
+		next = _option_words(view, after)
+	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), next)
+
+
+## What A may do at player `player`'s shop item or altar spot, in order: buy it (not at an altar spot
+## standing empty), then each of the view's `more`.
+func _options(player: int) -> Array[Dictionary]:
+	var view: Dictionary = _shelf_view[player]
+	var out: Array[Dictionary] = []
+	if view.get("kind", &"") != ALTAR_KIND:
+		out.append({"what": BUY_ACTION})
+	for more: Variant in view.get("more", []):
+		if more is Dictionary:
+			out.append(more)
+	return out
+
+
+## The view the hint shows for `option` at the shop item `view`: the item's own for a buy (the altar's
+## title as its line), else the action's words.
+static func _option_view(view: Dictionary, option: Dictionary) -> Dictionary:
+	var what: StringName = StringName(option.get("what", &""))
+	if what == BUY_ACTION:
+		var shown: Dictionary = view.duplicate()
+		shown["line"] = String(view.get("altar_title", ""))
+		return shown
+	if what == REROLL_ACTION:
+		return {"verb": REROLL_VERB, "name": String(view.get("altar_title", "")), "line": REROLLS_LEFT % int(option.get("count", 0))}
+	return {"verb": SELL_VERB, "name": "%s +%d" % [String(option.get("name", "")), int(option.get("coins", 0))], "line": SELL_LINE}
+
+
+## What names `option` whatever its place in the list: its `what` and `id`.
+static func _key_of(option: Dictionary) -> String:
+	return "%s|%s" % [option.get("what", &""), option.get("id", &"")]
+
+
+## The short words of `option` beside the X glyph ("Sell Spark +2").
+static func _option_words(view: Dictionary, option: Dictionary) -> String:
+	var shown: Dictionary = _option_view(view, option)
+	return "%s %s" % [String(shown.get("verb", ItemHintScript.BUY)), String(shown.get("name", ""))]
+
+
+func _on_altar_refused(player: int, _reason: StringName) -> void:
+	if player >= 0 and player < PLAYER_COUNT and _ground[player] < 0 and _shelf[player] >= 0:
+		_hints[player].refuse(_shelf[player])
 
 
 func _on_item_refused(player: int, item: int) -> void:

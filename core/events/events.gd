@@ -869,6 +869,29 @@ signal room_fight_begun(room: int, seats: PackedInt32Array)
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
 ## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
 signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
+## Sender: hud (docs/milestones/run-loop.md, RL4; the owner's answer 7: any card sold at an altar "for
+## a few coins"). `player` asked, at an altar (the shelf's hint), to sell one copy of card `card` at
+## level `level` (1 until card levels) from the bag, else a staff of the body it drives. A command:
+## heard by rewards at the next tick's start, which sells it (`card_sold`) or says `card_sell_refused`.
+signal card_sell_requested(player: int, card: StringName, level: int)
+## Sender: hud (docs/milestones/run-loop.md, RL4; the owner's answer N: a reward reroll "can also
+## refresh an altar's items"). `player` asked to spend one reward reroll on altar `altar` (its number,
+## or an item of it's: `shelf_near_changed`'s view `altar`). A command: heard by rewards at the next
+## tick's start, the first seat in a tick (`altar_rerolled`), else `altar_reroll_refused`.
+signal altar_reroll_requested(player: int, altar: int)
+## Sender: rewards. Altar `altar` was stocked anew by a reward reroll (its items said by
+## `shelf_changed`). Heard by nobody yet (tests; later Feel's look and sound).
+signal altar_rerolled(altar: int)
+## Sender: rewards. `player`'s altar reroll was refused, nothing spent: `reason` one of the names in
+## gameplay/rewards/altars.gd (`reach`, `no_reroll`, `taken`: another seat rerolled it this tick,
+## `nothing`). Heard by hud (the hint's red shake).
+signal altar_reroll_refused(player: int, reason: StringName)
+## Sender: rewards. `player` sold one copy of card `card` for `coins`, into the coin stack of the body
+## it drives. Heard by nobody yet (tests; the run's tally, RL9, will count them as coins from sales).
+signal card_sold(player: int, card: StringName, coins: int)
+## Sender: rewards. `player`'s sale was refused, nothing changed: `reason` one of the names in
+## gameplay/rewards/altars.gd (`reach`, `no_card`, `no_room`). Heard by hud (the hint's red shake).
+signal card_sell_refused(player: int, reason: StringName)
 
 
 ## Where a command goes when it is sent, as `(name, args)` with the seat first in `args`: the frames

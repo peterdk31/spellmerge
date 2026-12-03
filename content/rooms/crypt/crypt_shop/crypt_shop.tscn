@@ -75,16 +75,71 @@ position = Vector2(256, 256)
 
 [node name="Shelf1" type="ReferenceRect" parent="Zones"]
 script = ExtResource("4_zone")
-offset_left = 152.0
-offset_top = 144.0
-offset_right = 168.0
-offset_bottom = 160.0
+offset_left = 128.0
+offset_top = 104.0
+offset_right = 144.0
+offset_bottom = 120.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"shelf"
 
 [node name="Shelf2" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 160.0
+offset_top = 104.0
+offset_right = 176.0
+offset_bottom = 120.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf3" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 272.0
+offset_top = 104.0
+offset_right = 288.0
+offset_bottom = 120.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf4" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 304.0
+offset_top = 104.0
+offset_right = 320.0
+offset_bottom = 120.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf5" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 128.0
+offset_top = 200.0
+offset_right = 144.0
+offset_bottom = 216.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf6" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 160.0
+offset_top = 200.0
+offset_right = 176.0
+offset_bottom = 216.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf7" type="ReferenceRect" parent="Zones"]
 script = ExtResource("4_zone")
 offset_left = 216.0
 offset_top = 144.0
@@ -95,12 +150,23 @@ border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"shelf"
 
-[node name="Shelf3" type="ReferenceRect" parent="Zones"]
+[node name="Shelf8" type="ReferenceRect" parent="Zones"]
 script = ExtResource("4_zone")
-offset_left = 280.0
-offset_top = 144.0
-offset_right = 296.0
-offset_bottom = 160.0
+offset_left = 272.0
+offset_top = 200.0
+offset_right = 288.0
+offset_bottom = 216.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf9" type="ReferenceRect" parent="Zones"]
+script = ExtResource("4_zone")
+offset_left = 304.0
+offset_top = 200.0
+offset_right = 320.0
+offset_bottom = 216.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0

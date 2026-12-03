@@ -375,3 +375,31 @@ func test_a_refused_sale_or_reroll_changes_nothing() -> void:
 	_tick()
 	check_equal(_reroll_refused, [[0, Altars.REFUSED_NO_REROLL]], "no reward reroll: refused")
 	check_equal(_rewards.altars._rolls, rolls, "and no roll counted")
+
+
+## The owner, 2026-12-03: an element altar keeps its identity: after a reward reroll (and the sign's)
+## its own element's card is first again, the rest other elements it did not hold.
+func test_an_element_altar_rerolled_keeps_its_element_first() -> void:
+	var one: Actor = _world.wizard(0, Vector2(-400, 0))
+	_fund(200, 3)
+	_open_shop(2)
+	var altar: Dictionary = _altar("element")
+	var number: int = altar["number"]
+	var element: StringName = altar["element"]
+	check(element != &"", "the shop has an element altar")
+	var before: Array = _items_of(number)
+	check_equal(before[0], [ItemKinds.CARD, element], "its element first as it opens")
+	Actor.set_local_place_of(one, (altar["spots"] as PackedVector2Array)[0])
+	_tick()
+	for i in 2:
+		_world.bus.altar_reroll_requested.emit(0, number)
+		_tick()
+		var after: Array = _items_of(number)
+		check_equal(_rerolled.size(), i + 1, "rerolled")
+		check_equal(after.size(), (altar["spots"] as PackedVector2Array).size(), "every spot stocked")
+		check_equal(after[0], [ItemKinds.CARD, element], "its element first again after reroll %d" % (i + 1))
+		for row: Array in after.slice(1):
+			check(_kind_of(row[1]) == &"element" and row[1] != element, "the rest other elements (%s)" % [row])
+			check(not before.has(row), "new ones, not what it held (%s)" % [row])
+		before = after
+	check_equal(_rewards.altars_view().filter(func(view: Dictionary) -> bool: return int(view["number"]) == number)[0]["title"], altar["title"], "still named for its element")

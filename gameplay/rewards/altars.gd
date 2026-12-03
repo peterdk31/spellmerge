@@ -13,8 +13,8 @@ extends RefCounted
 ##   from its own lines (purpose SHOP_PURPOSE, keyed by the room, counted by `_rolls`), a card by the
 ##   build lean (`LootLean`'s weights, handed in). An element altar's element is rolled first
 ##   (ELEMENT_PURPOSE, keyed by the room, counted by `_element_rolls`), leaning toward the party's
-##   elements; as it opens its first spot is that element's card, the rest other elements (a reroll
-##   brings other elements; the altar keeps its element's name). A table with no altars
+##   elements; its first spot is that element's card, the rest other elements, as it opens and after
+##   every reroll (the owner, 2026-12-03: it keeps its identity). A table with no altars
 ##   is one altar of any line on every spot, as the shelf was before.
 ## - **Prices** (`price_of`): a card's by its complexity (`card_price`), anything else its line's
 ##   `price`; times the buyer's `price_scale`, 1 at least. Later steps add staffs', levels' and relics'.
@@ -22,7 +22,7 @@ extends RefCounted
 ##   (the owner's second answer D), so a sale never pays for a reroll by itself.
 ## - **A reward reroll refreshes an altar** (`reroll_altar`): its spots stocked anew, apart from what it
 ##   held while its lines have other items (SHOP_PURPOSE, the same key, counted on; the rest under
-##   FILL_PURPOSE), the first seat in a tick (`mark_rerolled`, `rerolled_now`, cleared each step).
+##   FILL_PURPOSE; an element altar's element card first again), the first seat in a tick (`mark_rerolled`, `rerolled_now`, cleared each step).
 ## - **The reroll sign** (`reroll_shelf`, the owner's ask of 2026-11-19): for coins, every altar of its
 ##   shop stocked anew the same way, under the sign's purposes (keyed by the room, counted by its uses).
 ##
@@ -352,10 +352,14 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 	for item in item_numbers.size():
 		if item_altars[item] == number:
 			held.add(item_kinds[item], item_ids[item], item_counts[item])
-	var before: int = held.size()
 	var lines: Array[RewardEntry] = []
-	_fill(at, table, held, count, sim, cards, lean, roll, purpose, card_purpose, lines, false)
 	var fresh := RewardOffer.new()
+	# An element altar keeps its identity (the owner, 2026-12-03): its element's card first again,
+	# whether or not it held it; the rest new.
+	if _element_first(at, table, cards, fresh, lines) and not held.offers(fresh.kinds[0], fresh.ids[0], fresh.counts[0]):
+		held.add(fresh.kinds[0], fresh.ids[0], fresh.counts[0])
+	var before: int = held.size()
+	_fill(at, table, held, count - fresh.size(), sim, cards, lean, roll, purpose, card_purpose, lines, false)
 	for item in range(before, held.size()):
 		fresh.add(held.kinds[item], held.ids[item], held.counts[item])
 	if fresh.size() < count:
@@ -377,20 +381,11 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 ## element card first, as it opens.
 func _fill(at: int, table: RewardTable, offer: RewardOffer, count: int, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, lines: Array[RewardEntry], first: bool) -> void:
 	var shelf: ShelfAltar = altar_def(table, altar_rows[at])
-	var sold := RewardTable.new()
-	sold.id = table.id
-	for entry: RewardEntry in table.entries:
-		if shelf.sells_line(entry):
-			sold.entries.append(entry)
+	var sold: RewardTable = _lines_sold(shelf, table)
 	var among: PackedInt32Array = _cards_sold(shelf, cards)
 	var own: RewardCards = _cards_of(cards, among)
-	var element: StringName = altar_elements[at]
-	if first and element != &"" and count > 0:
-		var line: RewardEntry = _line_giving(sold, own, element)
-		if line != null and not offer.offers(ItemKinds.CARD, element, line.count):
-			offer.add(ItemKinds.CARD, element, line.count)
-			lines.append(line)
-			count -= 1
+	if first and count > 0 and _element_first(at, table, cards, offer, lines):
+		count -= 1
 	if count <= 0 or sold.entries.is_empty():
 		return
 	var odds := ChestOdds.new()
@@ -457,6 +452,31 @@ func _roll_element(room: int, shelf: ShelfAltar, sim: Sim, cards: RewardCards, l
 		weights.resize(cards.size())
 		weights.fill(1.0)
 	return cards.ids[LootLean.pick(weights, among, roll)]
+
+
+## Altar `at`'s element card (an element altar's) added to `offer`, its line to `lines`: false, nothing
+## added, for an altar of no element, one whose lines give it not, or an offer holding it already.
+func _element_first(at: int, table: RewardTable, cards: RewardCards, offer: RewardOffer, lines: Array[RewardEntry]) -> bool:
+	var element: StringName = altar_elements[at]
+	if element == &"":
+		return false
+	var shelf: ShelfAltar = altar_def(table, altar_rows[at])
+	var line: RewardEntry = _line_giving(_lines_sold(shelf, table), _cards_of(cards, _cards_sold(shelf, cards)), element)
+	if line == null or offer.offers(ItemKinds.CARD, element, line.count):
+		return false
+	offer.add(ItemKinds.CARD, element, line.count)
+	lines.append(line)
+	return true
+
+
+## The lines of `table` altar `shelf` sells, as a table of their own.
+static func _lines_sold(shelf: ShelfAltar, table: RewardTable) -> RewardTable:
+	var sold := RewardTable.new()
+	sold.id = table.id
+	for entry: RewardEntry in table.entries:
+		if shelf.sells_line(entry):
+			sold.entries.append(entry)
+	return sold
 
 
 ## The indices of `cards` altar `shelf` sells (an element altar: elements only).

@@ -16,6 +16,13 @@ uniform int trail_count = 0;
 uniform vec3 shadow_c[5];
 uniform vec3 base_c[5];
 uniform vec3 light_c[5];
+uniform vec2 shot_trail[12];
+uniform float shot_age[12];
+uniform int shot_count = 0;
+uniform vec2 ripple_o = vec2(-999.0);
+uniform float ripple_r = -1.0;
+uniform vec3 elem_base = vec3(0.0);
+uniform vec3 elem_light = vec3(0.0);
 
 void fragment() {
 	vec4 m = texture(mask, UV);
@@ -52,10 +59,32 @@ void fragment() {
 		else if (td < 11.0 - age * 6.0) { level = max(level, 3); }
 		else if (td < 15.0 - age * 8.0) { level = max(level, 2); }
 	}
+	int spell = 0;
+	for (int i = 0; i < 12; i++) {
+		if (i >= shot_count) { break; }
+		float sd = length(w - shot_trail[i]);
+		float sa = shot_age[i];
+		int sl = 0;
+		if (sd < 3.5 && sa < 0.2) { sl = 4; }
+		else if (sd < 6.0 - sa * 3.0) { sl = 3; }
+		else if (sd < 9.0 - sa * 5.0) { sl = 2; }
+		if (sl >= level && sl > 0) { level = sl; spell = 1; }
+	}
+	if (ripple_r >= 0.0) {
+		vec2 rv = w - ripple_o; rv.y /= 0.9;
+		float rf = ripple_r - length(rv);
+		int rl = 0;
+		if (rf >= 0.0 && rf < 2.5) { rl = 4; }
+		else if (rf >= 2.5 && rf < 7.0) { rl = 3; }
+		else if (rf >= 7.0 && rf < 14.0) { rl = 2; }
+		if (rl >= level && rl > 0) { level = rl; spell = 1; }
+	}
 	if (level == 0) { discard; }
 	vec3 c = shadow_c[fam];
 	if (level == 2) { c = base_c[fam]; }
 	if (level == 3) { c = light_c[fam]; }
+	if (spell == 1 && level == 2) { c = elem_base; }
+	if (spell == 1 && level == 3) { c = elem_light; }
 	if (level == 4) { c = vec3(0.957, 0.945, 0.918); }
 	COLOR = vec4(c, 1.0);
 }

@@ -6,3 +6,4 @@ mask), the Runekeeper and the great rune circle to proto/hub_awakening/; proto_h
 the rings and the wizards' trails; ring.gd draws a ring.
   python3 proto_art.py . proto/hub_awakening
   xvfb-run godot --path . --rendering-method gl_compatibility --fixed-fps 60 --script res://tests/screenshots/proto_hub_awakening.gd
+  (and proto_spell_runes.gd, extending it, for the spells shot h)

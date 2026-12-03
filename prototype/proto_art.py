@@ -140,6 +140,13 @@ for lit in (False, True):
     a, gl = keeper(lit)
     Image.fromarray(a).save(f'{OUT}/keeper{"_lit" if lit else ""}.png')
     Image.fromarray(gl).save(f'{OUT}/keeper_glow{"_lit" if lit else ""}.png')
+    # the eyes alone (drawn above the dark): bright when stirred, dim asleep
+    eyes = np.zeros_like(a)
+    for ex in (16, 28):
+        eyes[45:55, ex - 1:ex + 6] = a[45:55, ex - 1:ex + 6]
+    Image.fromarray(eyes).save(f'{OUT}/keeper_eyes.png')
+    dim = eyes.copy(); dim[:, :, :3] = (dim[:, :, :3] * 0.45).astype(np.uint8)
+    Image.fromarray(dim).save(f'{OUT}/keeper_eyes_dim.png')
 
 # ---- the great rune circle (2x): 260 x 234, carved; awake glow layer; a column
 BANDS = [P['fire_l'], P['spark_l'], P['arc_l'], P['ice_l'], P['void_l']]

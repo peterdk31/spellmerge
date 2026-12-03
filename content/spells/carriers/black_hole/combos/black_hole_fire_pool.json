@@ -1,0 +1,11 @@
+{
+	"id": "black_hole_fire_pool",
+	"name": "Through the fire",
+	"does": "A fire pool lies between the caster and a black hole cast past it: two imps on the near side are dragged in through the burning pool and catch fire on the way.",
+	"casts": [{"staff": 0, "cards": ["fire", "pool"]}, {"staff": 1, "cards": ["black_hole"], "at": 0.3}],
+	"imps": [[22, 10], [22, -10]],
+	"pushed": true,
+	"seconds": 2.5,
+	"needs": "black_hole",
+	"checks": [{"kind": "status", "status": "burn", "imps": [0, 1]}]
+}

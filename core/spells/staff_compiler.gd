@@ -548,6 +548,9 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.speed = speed
 	spell.radius = radius
 	spell.card_scale = spell.radius_scale
+	# A pull widens with its radius (a black hole's: Bigger, the body's spell scale).
+	spell.pull_reach = carrier_card.pull_reach * spell.radius_scale
+	spell.pull_strength = carrier_card.pull_strength
 	var blast: int = ModifierBase.Behaviour.BLAST
 	if spell.behaviours[blast] > 0.0:
 		# A blast grows with its shot (the owner, 2026-11-18): a bigger card's radius is its blast's.

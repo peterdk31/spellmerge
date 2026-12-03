@@ -251,6 +251,10 @@ var _hurt_offset: PackedVector2Array = PackedVector2Array()
 var _knock: PackedVector2Array = PackedVector2Array()
 ## The step (`_steps`) each row was last pulled in (`pull`), so a body newly caught plays PULL_CUE.
 var _pulled_at: PackedInt32Array = PackedInt32Array()
+## How hard (pixels per second, before the body's mass) the pull that holds each row this step pulls
+## it, while `_pulled_at` is this step: the next pull in the same step takes it only if stronger
+## (`_take_pull`).
+var _pull_force: PackedFloat32Array = PackedFloat32Array()
 ## Steps taken (`step`).
 var _steps: int = 0
 var _contact_left: PackedFloat32Array = PackedFloat32Array()
@@ -409,6 +413,7 @@ func _init() -> void:
 	_knock.resize(ACTORS)
 	_pulled_at.resize(ACTORS)
 	_pulled_at.fill(-(1 << 30))
+	_pull_force.resize(ACTORS)
 	_last_kind.resize(ACTORS)
 	_last_name.resize(ACTORS)
 
@@ -463,6 +468,8 @@ func setup() -> void:
 		events.wizard_shield_requested.connect(_on_wizard_shield_requested)
 	if not events.pull_requested.is_connected(_on_pull_requested):
 		events.pull_requested.connect(_on_pull_requested)
+	if not events.well_pulled.is_connected(_on_well_pulled):
+		events.well_pulled.connect(_on_well_pulled)
 	if not events.status_requested.is_connected(_on_status_requested):
 		events.status_requested.connect(_on_status_requested)
 	if not events.floor_strike_requested.is_connected(_on_floor_strike_requested):
@@ -897,13 +904,29 @@ func shield(actor: Variant) -> int:
 ## pixels per second, through the push Combat keeps (whoever moves the actor already adds it).
 ## With a finite `to`, within `radius` of the line from `position` to `to`, toward the nearest
 ## point of the line (a beam's magnet). A pull replaces the push an actor had, so a magnet each
-## step does not pile speed up. `caster` is who pulls (a pull does no damage); a body it newly
-## catches (not pulled in the last PULL_GAP_STEPS steps) plays PULL_CUE. With `foes_only`, only
-## the caster's foes are pulled (`Actors.is_foe`): actors on its team (the caster too) and the
-## world's props are left alone, their push and slam arming included; a caster with no team pulls
-## every team but the world's.
+## step does not pile speed up; where two pulls reach a body in one step, the stronger at that body
+## wins (ties: the first, `_take_pull`; shared with `pull_well`). `caster` is who pulls (a pull does
+## no damage); a body it newly catches (not pulled in the last PULL_GAP_STEPS steps) plays PULL_CUE.
+## With `foes_only`, only the caster's foes are pulled (`Actors.is_foe`): actors on its team (the
+## caster too) and the world's props are left alone, their push and slam arming included; a caster
+## with no team pulls every team but the world's.
 func pull(caster: int, position: Vector2, radius: float, strength: float, foes_only: bool = false, to: Vector2 = Vector2.INF) -> void:
-	if projectiles == null or strength <= 0.0:
+	_pull_round(caster, position, radius, strength, strength, foes_only, to)
+
+
+## A well's pull (`Events.well_pulled`: a black hole): every foe of `caster` whose hurt circle is
+## within `reach` of `position` is pulled toward it as `pull` pulls, at `core_strength` pixels per
+## second at its middle, falling in a straight line to `edge_strength` at `reach` from its middle (no
+## curve, the same on every machine); the stronger of this and any other pull at a body this step
+## wins (`_take_pull`).
+func pull_well(caster: int, position: Vector2, reach: float, core_strength: float, edge_strength: float) -> void:
+	_pull_round(caster, position, reach, core_strength, edge_strength, true, Vector2.INF)
+
+
+## `pull` and `pull_well`: the strength at a body falls from `core` at the line (or point) to `edge`
+## at `radius` from it, by the distance of the body's middle (the same where they are equal).
+func _pull_round(caster: int, position: Vector2, radius: float, core: float, edge: float, foes_only: bool, to: Vector2) -> void:
+	if projectiles == null or radius <= 0.0 or maxf(core, edge) <= 0.0:
 		return
 	var table: ActorsScript = _table()
 	var own_team: int = table.team_of(caster) if table != null else ActorsScript.NONE
@@ -917,18 +940,34 @@ func pull(caster: int, position: Vector2, radius: float, strength: float, foes_o
 		if foes_only and not ActorsScript.is_foe(own_team, _team(row)):
 			continue
 		var body: Vector2 = _position_of(_nodes[row]) + _hurt_offset[row]
-		var toward: Vector2 = (Geometry2D.get_closest_point_to_segment(body, position, end) - body).normalized()
-		_knock[row] = toward * strength / _mass(row)
-		_slam[row] = 0
-		# Who moved it last (hub rework HR-H2: a body pulled into a hole is the puller's kill).
-		_last_by[row] = caster
-		_last_kind[row] = KIND_PULL
-		_last_name[row] = ""
-		# A body caught by a pull it was not in lately: the moment's cue (S6, item 13).
-		if _pulled_at[row] < _steps - PULL_GAP_STEPS and events != null:
-			events.cue_shown.emit(caster, PULL_CUE, body, toward, 0.0, Color.WHITE, 0)
-		_pulled_at[row] = _steps
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(body, position, end)
+		var strength: float = core
+		if edge != core:
+			strength = lerpf(core, edge, clampf(body.distance_to(nearest) / radius, 0.0, 1.0))
+		_take_pull(row, caster, body, (nearest - body).normalized(), strength)
 	_give_scratch()
+
+
+## The pull of `caster` at `strength` (pixels per second, before mass) along `toward` takes the
+## body on `row` (its middle at `body`), unless a pull at least as strong took it already this step:
+## the one compare every pull shares, so the answer never depends on which is sent first but for a
+## tie, which the first keeps (the older: the runtime sends its pulls in the order they were cast).
+func _take_pull(row: int, caster: int, body: Vector2, toward: Vector2, strength: float) -> void:
+	if strength <= 0.0:
+		return
+	if _pulled_at[row] == _steps and strength <= _pull_force[row]:
+		return
+	_knock[row] = toward * strength / _mass(row)
+	_slam[row] = 0
+	_pull_force[row] = strength
+	# Who moved it last (hub rework HR-H2: a body pulled into a hole is the puller's kill).
+	_last_by[row] = caster
+	_last_kind[row] = KIND_PULL
+	_last_name[row] = ""
+	# A body caught by a pull it was not in lately: the moment's cue (S6, item 13).
+	if _pulled_at[row] < _steps - PULL_GAP_STEPS and events != null:
+		events.cue_shown.emit(caster, PULL_CUE, body, toward, 0.0, Color.WHITE, 0)
+	_pulled_at[row] = _steps
 
 
 ## Why `actor` went down, in plain words, for the screen: "downed by your own Blast" when its
@@ -1841,6 +1880,10 @@ func _on_floor_strike_requested(caster: int, target: Node, element: StringName, 
 
 func _on_pull_requested(caster: int, position: Vector2, radius: float, strength: float, _tag_of_card: int, to: Vector2) -> void:
 	pull(caster, position, radius, strength, true, to)
+
+
+func _on_well_pulled(caster: int, position: Vector2, reach: float, core_strength: float, edge_strength: float, _tag_of_card: int) -> void:
+	pull_well(caster, position, reach, core_strength, edge_strength)
 
 
 ## A wizard of seat `player` went down: its statuses, push and barrier go, and shots fly past it

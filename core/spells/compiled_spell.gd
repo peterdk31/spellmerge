@@ -60,6 +60,10 @@ var pierce: int = 0
 ## Orbit cards' `behaviour_reach`; 0 without one.
 var orbit_radius: float = 0.0
 var ray_length: float = 0.0
+## A pulling carrier's pull (`CarrierCard.pull_reach`, times the cards' radius scale like its radius)
+## and its strength at the core (`CarrierCard.pull_strength`); 0 for one that does not pull.
+var pull_reach: float = 0.0
+var pull_strength: float = 0.0
 ## SWING: degrees its sweep hits over (`CarrierCard.arc`). `wind_up`: the seconds its cast winds up
 ## before it leaves, its carrier card's plus its modifiers' `wind_up_add`, times their `wind_up_mult`
 ## (docs/milestones/cast-timing.md).

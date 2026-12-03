@@ -187,6 +187,11 @@ func test_mass_divides_a_shove() -> void:
 	check(is_equal_approx(_world.combat.knockback_of(heavy).x, 50.0), "mass 4: a quarter of it")
 	_world.combat.pull(-1, Vector2.ZERO, 200.0, 120.0)
 	check(is_equal_approx(_world.combat.knockback_of(heavy).length(), 30.0), "a pull too")
+	_world.combat.step(1.0 / 60.0)
+	_world.combat.pull_well(-1, Vector2.ZERO, 120.0, 240.0, 40.0)
+	var whole: float = _world.combat.knockback_of(light).length()
+	check(whole > 40.0 and whole < 240.0, "a well's pull half way out is between its core's and its edge's (%.1f)" % whole)
+	check(is_equal_approx(_world.combat.knockback_of(heavy).length() * 4.0, whole), "and a quarter of it on mass 4 (%s)" % _world.combat.knockback_of(heavy))
 
 
 func test_resist_shortens_a_status_and_a_freeze() -> void:

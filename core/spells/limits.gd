@@ -170,6 +170,12 @@ const POOL_LAND: float = 0.25
 const POOL_TICK: float = 0.5
 ## How far ahead a pool spreads when its carrier card has no `ray_length`, in pixels.
 const POOL_REACH: float = 64.0
+## A black hole's pull at the edge of its `pull_reach`, as a share of its `pull_strength` at its core
+## (docs/milestones/black-hole-carrier.md H2): it falls in a straight line from the core to this.
+const HOLE_EDGE_SHARE: float = 1.0 / 6.0
+## A black hole's collapse strikes every body within half its `pull_reach` with this many times its
+## damage, and throws it outward with its knockback (H6).
+const HOLE_COLLAPSE: float = 3.0
 ## Pixels of slack on "a payload starts touching the body that fired it": a payload starts where
 ## the shot that hit was, whose centre may stand its own radius off the body, more than the
 ## payload's when that shot was bigger (a `bigger` bolt's 8 px against an atom's 1.5).

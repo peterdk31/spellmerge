@@ -6,12 +6,20 @@ extends AIBehaviour
 ## so a telegraph only ever shows a cast that comes. A profile that presses on
 ## (`AIProfile.press_on`) wants an aimed cast beyond its band and close in too, as a person keeps
 ## firing while walking in; the executor walks it toward the target where an enemy stands.
+## A cast that pulls foes in (`CastSense.pulls`, a black hole) is cast into a crowd: it is worth
+## PULL_ALONE as much at a lone target, and PULL_CROWD more for each other foe within its pull of the
+## target (`AIBrain.foes_round`), up to PULL_CROWD_MOST of them
+## (docs/milestones/black-hole-carrier.md, BH6).
 
 ## Its want with a cast ready, plus a little for the damage it deals.
 const READY: float = 0.8
 const WAITING: float = 0.4
 ## Pixels clear of its own blast a target must stand.
 const BLAST_MARGIN: float = 8.0
+## A pulling cast's worth at a lone target, and what each other foe in its pull adds (at most so many).
+const PULL_ALONE: float = 0.5
+const PULL_CROWD: float = 0.5
+const PULL_CROWD_MOST: int = 3
 
 
 func name() -> String:
@@ -45,6 +53,8 @@ func want(brain: AIBrain) -> float:
 		elif sense.reach > 0.0 and near > 0.0 and brain.distance < near:
 			# Too close for an aimed cast to be its best: a cautious one steps back first.
 			value *= 0.4 + 0.6 * brain.distance / near
+		if sense.pulls:
+			value *= crowd_worth(brain, sense)
 		if value > best:
 			best = value
 			brain.picks[index] = at
@@ -61,3 +71,11 @@ func act(brain: AIBrain) -> void:
 	brain.plan_staff = brain.picks[index]
 	# A jump is pressed for its landing's strike: only while that still reaches (`AIBrain.lands_on`).
 	brain.plan_strike = true
+
+
+## What a pulling cast (`sense.pulls`) is worth at the brain's target against one that does not: PULL_ALONE
+## with no other foe within its pull of the target, PULL_ALONE plus PULL_CROWD for each (at most
+## PULL_CROWD_MOST).
+static func crowd_worth(brain: AIBrain, sense: CastSense) -> float:
+	var others: int = brain.foes_round(Actor.place_of(brain.target), sense.pull_reach) - 1
+	return PULL_ALONE + PULL_CROWD * float(clampi(others, 0, PULL_CROWD_MOST))

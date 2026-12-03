@@ -51,6 +51,13 @@ extends RefCounted
 ## not, whose line is clear of walls and whose end its body can stand on, keeping to the side it
 ## turned last; with none free it walks on as it would. It has no pathfinder: this is
 ## steering, beside `AISight.detour`.
+## **Wells** (a black hole, docs/milestones/black-hole-carrier.md BH6): every step, standing in an open
+## well's keep-out circle (`AISight.in_well`: its core and the inner part of its pull, whoever cast
+## it) it walks straight out of it, or the nearest of the eight ways out whose line is clear; walking,
+## a move that would come into one (`AISight.well_along`, `HARM_PROBE` ahead) turns to the nearest of
+## the eight ways that does not, keeping to the side it turned last, as off harmful floor. Its line of
+## fire is not clear through one (`AISight.fire_clear`). A fight values a cast that pulls
+## (`CastSense.pulls`) by the foes standing within its pull of its target (`foes_round`).
 ## **The aim lock** (boss plan OB14, decision 26): with the profile's `aim_lock` above 0 its aim
 ## stops following the target once the cast it winds up has no more than that left in Spells
 ## (`Caster.wind_left`), and it tells the lane so (`aim_locked`). **Turns** (`AIProfile.turns`):
@@ -298,6 +305,8 @@ var _cover: CoverSight = CoverSight.new()
 ## floor, 0 before the first and once its way is clear again: kept while it walks round a fire, so it
 ## goes round one way and does not swing between two.
 var _steer_side: float = 0.0
+## The same for the wells it last turned round (`_steer_off_wells`), 0 once its way is clear of them.
+var _well_side: float = 0.0
 ## The last call of its team it has heard (`TeamBoard.called_at`).
 var _heard_call: float = -INF
 ## Its slot on the board at its last report and at its last noted attack (-1 for none).
@@ -357,6 +366,7 @@ func reset() -> void:
 	harm_exit = Vector2.INF
 	harm_clear_at = clock
 	_steer_side = 0.0
+	_well_side = 0.0
 	behaviour = null
 	_clear_plan()
 	if _last_intent != null and chosen >= 0:
@@ -438,6 +448,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 		State.CALL:
 			_call(delta, intent)
 	_steer_off_harm(intent)
+	_steer_off_wells(intent)
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
@@ -705,6 +716,32 @@ func downed_mate() -> Actor:
 			best = mate
 			best_far = far
 	return best
+
+
+## Behaviours ask: how many foes it may target (open actors of another team, `Actors.is_foe`, that
+## `can_target`; a decoy among them) stand within `radius` of `point` (their place, the body table's
+## row), its target among them: how many a pull round there would drag (a fight's `pulls`). The
+## table's ids are walked lowest first.
+func foes_round(point: Vector2, radius: float) -> int:
+	var table: ActorsScript = actor.actors
+	if table == null:
+		return 0
+	var team: int = actor.team()
+	var count: int = table.open_ids(_open_ids)
+	var places: PackedVector2Array = table.places
+	var reach_squared: float = radius * radius
+	var found: int = 0
+	for n in count:
+		var id: int = _open_ids[n]
+		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
+			continue
+		var node: Node2D = table.node_of(id) as Node2D
+		if node == null or not can_target(node):
+			continue
+		var at: Vector2 = places[id] if node is Actor else Actor.place_of(node)
+		if at.distance_squared_to(point) <= reach_squared:
+			found += 1
+	return found
 
 
 ## Behaviours ask: whether an actor of another team stands within `radius` of `point` (a body's
@@ -1294,6 +1331,69 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 	if absf(side) > 0.001:
 		_steer_side = signf(side)
 	intent.move = best * move.length()
+
+
+## Every step: standing in an open well's keep-out circle (`AISight.in_well`), it walks out of it at
+## full speed, straight away from its middle or the nearest of the eight ways to that whose line is
+## clear of walls (none clear: it walks straight out as it can); walking, a move whose next HARM_PROBE
+## pixels come into one (`AISight.well_along`) turns to the nearest of the eight ways that does not and
+## whose line is clear, on the side it turned last first, at the same speed (none: it walks on). Costs
+## one count while no well is open.
+func _steer_off_wells(intent: ActorIntent) -> void:
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	if projectiles == null or projectiles.well_count() == 0:
+		_well_side = 0.0
+		return
+	var feet: Vector2 = actor.place()
+	var middle: Vector2 = feet + actor.body_offset
+	var radius: float = actor.wall_radius()
+	var well: int = AISight.in_well(projectiles, middle, radius)
+	if well >= 0:
+		var out: Vector2 = middle - projectiles.well_position(well)
+		out = out.normalized() if out != Vector2.ZERO else Vector2.RIGHT
+		intent.move = _well_way(out, feet)
+		return
+	var move: Vector2 = intent.move
+	if move == Vector2.ZERO:
+		_well_side = 0.0
+		return
+	var way: Vector2 = move.normalized()
+	if not AISight.well_along(projectiles, middle, middle + way * HARM_PROBE, radius):
+		_well_side = 0.0
+		return
+	var best: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for other: Vector2 in AISight.DIRECTIONS:
+		var score: float = other.dot(way)
+		if _well_side != 0.0 and signf(way.cross(other)) == _well_side:
+			score += HARM_SIDE_KEEP
+		if score <= best_score or AISight.well_along(projectiles, middle, middle + other * HARM_PROBE, radius):
+			continue
+		if AISight.walk_clear(projectiles, feet, feet + other * HARM_PROBE):
+			best_score = score
+			best = other
+	if best == Vector2.ZERO:
+		return
+	var side: float = way.cross(best)
+	if absf(side) > 0.001:
+		_well_side = signf(side)
+	intent.move = best * move.length()
+
+
+## The way out of a well along `out` (a unit way from its middle): `out` when a walk of HARM_PROBE
+## that way from `feet` is clear, else the clear one of the eight ways nearest it (the first in
+## `AISight.DIRECTIONS` on a tie), else `out`.
+func _well_way(out: Vector2, feet: Vector2) -> Vector2:
+	if AISight.walk_clear(actor.projectiles, feet, feet + out * HARM_PROBE):
+		return out
+	var best: Vector2 = out
+	var best_score: float = 0.0
+	for other: Vector2 in AISight.DIRECTIONS:
+		var score: float = other.dot(out)
+		if score > best_score and AISight.walk_clear(actor.projectiles, feet, feet + other * HARM_PROBE):
+			best_score = score
+			best = other
+	return best
 
 
 ## True when no cell along `way` from `at` (every cell to HARM_PROBE ahead, `CoverSight.harms_along`),

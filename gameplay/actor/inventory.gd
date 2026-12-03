@@ -1344,10 +1344,12 @@ func _say_bag(bag: StringName) -> void:
 	_edited = _edited or _started
 	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
 		# The relics shape its spells (run loop RL7a): its Caster builds its staffs with them at once, and
-		# every staff's plan (a builder's view, grafts and all) is told again.
-		if actor != null and actor.caster != null and actor.caster.set_relics(relics()):
-			for number: int in numbers():
-				_signals.staff_changed.emit(number)
+		# every staff's plan (a builder's view: grafts, and the wards that strike its warning signs, RL7b)
+		# is told again.
+		if actor != null and actor.caster != null:
+			actor.caster.set_relics(relics())
+		for number: int in numbers():
+			_signals.staff_changed.emit(number)
 		# Its wards (RL7b) to Combat and the HUD.
 		_tell_wards()
 	_signals.bag_changed.emit(bag)

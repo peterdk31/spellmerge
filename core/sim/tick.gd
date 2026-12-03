@@ -401,20 +401,27 @@ func _open_beside(delta: float) -> void:
 ## benchmark's set-up) calls it first. Nothing when no steps are open, on the tick's thread, and
 ## inside the wait itself (an `on_main`'s work the main thread does there is the steps' own).
 func settle() -> void:
-	if not _close_owed or not _wait_steps():
+	if not _close_owed or not _may_wait():
 		return
+	var done: bool = _wait_steps()
 	_close_owed = false
-	close()
+	# Steps given up (a watchdog's) may still run on the thread left behind: no close beside them.
+	if done:
+		close()
 
 
-## The open steps waited for and their flags given back (`settle`'s first half; `end_thread`'s,
-## where no close may follow): true once they are done, false where this caller may not wait (the
-## tick's thread itself, or the main thread inside the wait).
+## True where the caller may wait for open steps: not the tick's thread itself, and not the main
+## thread inside the wait already (an `on_main`'s work it does there is the steps' own).
+func _may_wait() -> bool:
+	return not TickThread.in_steps() and not (thread != null and thread.is_waiting())
+
+
+## The open steps waited for and their flags given back (`settle`'s first half; `_join_thread`'s,
+## where no close may follow): false when the wait was given up (`TickThread.give_up`). The caller
+## asks `_may_wait` first.
 func _wait_steps() -> bool:
 	if _steps_waited:
 		return true
-	if TickThread.in_steps() or (thread != null and thread.is_waiting()):
-		return false
 	var since: int = _profile_now()
 	var done: bool = thread.wait() if thread != null else true
 	wait_usec += _profile_now() - since
@@ -424,7 +431,7 @@ func _wait_steps() -> bool:
 	TreeLater.flags_to = Callable()
 	if not done:
 		push_error("Tick: the wait for the steps on the tick's thread was given up (a step that never returns); the thread is left behind (core/sim/tick.gd)")
-	return true
+	return done
 
 
 ## One tick of `delta` seconds (the game's is always DT), in the written order (see the class doc):
@@ -467,6 +474,9 @@ func _thread_started() -> bool:
 ## down (a test's fresh game) calls it first: the engine takes the tree down from its last node
 ## first, and the areas after the Tick would leave it while the steps still run.
 func end_thread() -> void:
+	if not _may_wait():
+		push_error("Tick: end_thread called on the tick's thread or inside the main thread's wait for it (an on_main's work): it would wait on itself (core/sim/tick.gd)")
+		return
 	settle()
 	_join_thread(false)
 
@@ -474,8 +484,12 @@ func end_thread() -> void:
 ## The thread joined and the threaded mode over; steps still open waited for first. With `leaving`
 ## (the Tick leaving the tree or freed: the areas after it may be gone already, so no close can be
 ## made) a close still owed is dropped, and the steps' words with it, so nothing of them outlives
-## this Tick (the flags are static).
+## this Tick (the flags are static). Their kept lists stay (`ViewLater`'s calls, `TreeLater`'s
+## changes): a later close drops a call whose listener is gone and a change whose node is.
 func _join_thread(leaving: bool) -> void:
+	if not _may_wait():
+		push_error("Tick: the tick's thread ended from itself or inside the main thread's wait for it (core/sim/tick.gd)")
+		return
 	_wait_steps()
 	if _close_owed and leaving:
 		_close_owed = false
@@ -723,6 +737,7 @@ func hand_views_now() -> void:
 ## at once. A test's, on the main thread between ticks: tests/support/detached_views.gd turns it on
 ## for every game made (its switch, `--detached`). Nothing in the game calls it.
 func detach_views() -> void:
+	settle()
 	views_detached = true
 	if _steps_seen != _steps_known():
 		_build_order()
@@ -765,6 +780,8 @@ func profile_steps(clock: Callable) -> void:
 ## Each step's name, in the order it runs (and `step_profile`'s): "area.key", or BODIES; then the
 ## close's parts (CLOSE_PARTS).
 func step_names() -> PackedStringArray:
+	# The order may be built again here: never under open steps that read it.
+	settle()
 	if _steps_seen != _steps_known():
 		_build_order()
 	var names := PackedStringArray()

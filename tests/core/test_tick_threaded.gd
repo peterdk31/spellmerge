@@ -42,7 +42,7 @@ class Stall:
 	var stalled_out: bool = false
 	var work_thread: int = -1
 	var steps_thread: int = -1
-	const STALL_MSEC: int = 300
+	const STALL_MSEC: int = 600
 
 	func step(_delta: float) -> void:
 		var how: int = armed
@@ -194,7 +194,7 @@ func _quit_while(how: int) -> void:
 	# frame drawn beside them finds it (a few milliseconds in, after the areas stepped before it).
 	tick.ticked.connect(func() -> void: stall.armed = how, CONNECT_ONE_SHOT)
 	# (The first threaded physics step closes nothing: the arming waits for the next.)
-	for frame in 10:
+	for frame in 30:
 		await process_frame
 		if stall.armed == 0 and not stall.stalling:
 			continue
@@ -202,7 +202,13 @@ func _quit_while(how: int) -> void:
 			if stall.stalling:
 				break
 			OS.delay_msec(1)
-		break
+		if stall.stalling and not stall.stalled_out:
+			break
+		if stall.stalled_out:
+			# A frame of two physics steps waited for the stall before this frame saw it: again.
+			stall.stalling = false
+			stall.stalled_out = false
+			tick.ticked.connect(func() -> void: stall.armed = how, CONNECT_ONE_SHOT)
 	check(stall.stalling, "the stand-in's step began its stall on the tick's thread")
 	check(not stall.stalled_out and tick._close_owed and not tick._steps_waited, "the steps are still open as the window closes")
 	var main_thread: int = OS.get_thread_caller_id()

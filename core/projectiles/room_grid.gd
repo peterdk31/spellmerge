@@ -42,6 +42,13 @@ extends RefCounted
 ## hit pass reads its wall cells (`ShotKernel`, `GRID_FIELDS`), and `WallSlide` is handed them for a
 ## body's move.
 ##
+## **Laying** (perf plan T4-11i; core/sim/README.md, "Laying"): the room's layers (its bounds, walls,
+## mouths, holes and places) are laid on the main thread with the tick parked (a world swapped inside
+## `TreeLater.on_main`, a run begun at the open, a snapshot restored, between ticks), never in a step,
+## so the frame may read them as they are. Each laying function begins with its check
+## (`SimDoors.LAYINGS`, `SimDoors.laid`). A door shut or opened (`shut_mouth`) is no laying: it is
+## state, written in the steps, and the frame asks it of the view.
+##
 ## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
 ## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
 ## (today) it is the grid's own; detached (`detach_view`, for the tick's thread) a copy the tick's
@@ -68,6 +75,8 @@ const SOLID_MOST: int = 63
 ## which tests/core/test_room_grid_view.gd holds by the bytes laid.
 const ROOM_EIGHT: int = ROOM_CELL * 0x0101010101010101
 const MOUTH_EIGHT: int = MOUTH_CELL * 0x0101010101010101
+## A 1 in each of eight cells of the void's grid (`_void_cells`, `_change_marks`).
+const VOID_EIGHT: int = 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
 const PAST_MOUTHS: int = 255 & ~MOUTH_CELL
 
@@ -85,7 +94,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -111,6 +120,13 @@ var _has_mouths: bool = false
 ## (`shut_mouth`, a wall laid over a mouth, `cut`, `clear_walls`): the small live set the views'
 ## copy takes in place of the wall grid (`RoomGridView`). Read by no step.
 var _shut_cells: Dictionary[int, bool] = {}
+## By wall cell, 1 where it is a room's wall that is no mouth (its marks are ROOM_CELL alone): the
+## void's own grid (perf plan T4-11i), which the frame reads every frame (`RoomGridView.is_void_wall`,
+## where a laid piece shows the void: gameplay/feel/void_edges.gd). Kept by the one writer of the
+## marks (`_change_marks`, `_drop_marks`), so only a laying writes it: a door (`shut_mouth`) changes
+## mouth cells alone, which it never holds, and the solid shots' counts are not in it. A byte a cell
+## beside the wall grid, never copied.
+var _void_cells: PackedByteArray = PackedByteArray()
 ## What the views read of the live answers (perf plan T4-10f, core/projectiles/room_grid_view.gd):
 ## the grid's own arrays attached (today), a copy filled at each tick's end detached (`hand_view`).
 var view: RoomGridView = null
@@ -173,6 +189,7 @@ func _init() -> void:
 ## The grid over `rect` (the manager's `set_bounds`): every wall and hole gone; the footprints laid
 ## again in the new grid (they keep their place in the world).
 func size_to(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.size_to"))
 	_bounds = rect
 	_wall_w = maxi(ceili(rect.size.x / WALL_CELL), 1)
 	_wall_h = maxi(ceili(rect.size.y / WALL_CELL), 1)
@@ -197,6 +214,7 @@ func size_to(rect: Rect2) -> void:
 ## walls (`set_holes`). The manager forgets which cells its solid shots lay on (they lay themselves
 ## again at their next step).
 func clear_walls() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_walls"))
 	_drop_marks()
 	_has_walls = false
 	_has_mouths = false
@@ -209,6 +227,7 @@ func clear_walls() -> void:
 ## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
 ## asks first writes nothing. Nothing more while the view is attached: it is the grid's own.
 func hand_view() -> void:
+	assert(not SimDoors.watched or SimDoors.handed(&"RoomGrid.hand_view"))
 	if _whole_due:
 		_whole_due = false
 		_work_out_whole()
@@ -265,7 +284,8 @@ func has_walls() -> bool:
 ## marks `take` (ROOM_CELL, MOUTH_CELL, both or neither each); the solid shots' count in a cell's low
 ## bits stays. THE ONLY WRITER of a cell's marks, with `_drop_marks` for all of them at once: it
 ## keeps the shut mouths' cells (`_shut_cells`: both marks) with them, which the views' copy answers
-## from (`RoomGridView`). A new layer's writer calls it and cannot miss that rule
+## from (`RoomGridView`), and the void's grid (`_void_cells`: the room's mark alone). A new layer's
+## writer calls it and cannot miss that rule
 ## (tests/core/test_room_grid_view.gd reads this script for a write of the marks anywhere else).
 ## The writers of the counts alone (`lay_solid`, `mark_cells`, `relay_solid`, `rebuild_derived`)
 ## never change a mark. A run and not a cell, so a room's walls cost no call a cell; and a wall's
@@ -284,11 +304,15 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 		var last: int = end - 8
 		while cell <= last:
 			var eight: int = _wall_cells.decode_s64(cell)
-			if (eight & MOUTH_EIGHT) != 0:
+			var mouths: int = eight & MOUTH_EIGHT
+			if mouths != 0:
 				# The mouths among these eight first, a cell at a time (each becomes a shut
 				# mouth, kept below); the write after gives all eight the room's mark.
 				_change_marks(cell, 8, ROOM_CELL, 0, MOUTH_CELL)
 			_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)
+			# The void's: each of the eight that is no mouth is a room's wall now (a mouth's bit 6
+			# shifted to its byte's bit 0; MOUTH_EIGHT leaves the sign bit alone).
+			_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))
 			cell += 8
 	while cell < end:
 		var was: int = _wall_cells[cell]
@@ -300,6 +324,10 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 					_shut_cells[cell] = true
 				elif (was & both) == both:
 					_shut_cells.erase(cell)
+				# The void's, written only where its answer changes (a door's mouth cells never).
+				var walled: int = 1 if (now & both) == ROOM_CELL else 0
+				if walled != _void_cells[cell]:
+					_void_cells[cell] = walled
 		cell += 1
 
 
@@ -309,7 +337,9 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 func _drop_marks(cells: int = -1) -> void:
 	if cells >= 0:
 		_wall_cells.resize(cells)
+		_void_cells.resize(cells)
 	_wall_cells.fill(0)
+	_void_cells.fill(0)
 	_shut_cells.clear()
 
 
@@ -344,6 +374,7 @@ func mark_cells(cells: PackedInt32Array, by: int) -> void:
 ## shots, rays, sight and the walls' checks never see it. Parts outside the bounds are ignored.
 ## Call it after `set_walls` or `clear_walls`, which remove the holes.
 func set_holes(rects: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.set_holes"))
 	_drop_holes()
 	for rect in rects:
 		add_hole(rect)
@@ -361,6 +392,7 @@ func _drop_holes() -> void:
 
 ## The world rectangle `rect` a hole (parts outside the grid ignored).
 func add_hole(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_hole"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -379,6 +411,7 @@ func add_hole(rect: Rect2) -> void:
 ## dash off the edge falls). Nothing in a room with no holes. Flow calls it after laying the room's
 ## holes; the margin round the room the bounds keep for shots is the void too.
 func set_holes_outside(room: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.set_holes_outside"))
 	if not _has_holes:
 		return
 	for cy in _wall_h:
@@ -432,6 +465,7 @@ func has_holes() -> bool:
 
 ## The world rectangle `rect` a wall (parts outside the grid ignored).
 func add_wall(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_wall"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -448,6 +482,7 @@ func add_wall(rect: Rect2) -> void:
 ## The world rectangle `rect` a mouth (connected biomes CB2; parts outside the grid ignored): a wall
 ## to shots and to bodies no wizard drives, open to a wizard's walk and to sight (see the class doc).
 func add_mouth(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_mouth"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -494,6 +529,15 @@ func has_mouths() -> bool:
 	return _has_mouths
 
 
+## True when the cell at `point` is a room's wall that is no mouth (the void's grid, `_void_cells`:
+## written by layings alone; outside the grid: no). The frame asks it through `view`
+## (`RoomGridView.is_void_wall`).
+func is_void_wall(point: Vector2) -> bool:
+	var x: int = floori((point.x - _bounds.position.x) / WALL_CELL)
+	var y: int = floori((point.y - _bounds.position.y) / WALL_CELL)
+	return x >= 0 and x < _wall_w and y >= 0 and y < _wall_h and _void_cells[y * _wall_w + x] != 0
+
+
 ## True when the cell at `point` is a mouth (`add_mouth`; outside the grid: no).
 func is_mouth(point: Vector2) -> bool:
 	return (cell_at(point) & MOUTH_CELL) != 0
@@ -503,6 +547,7 @@ func is_mouth(point: Vector2) -> bool:
 ## before the bridge): its room walls, mouths and holes taken out, the cells whose any part it covers
 ## (parts outside the grid ignored). Solid shots' stones and footprints stay.
 func cut(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.cut"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
@@ -520,6 +565,7 @@ func cut(rect: Rect2) -> void:
 ## Make every cell of the grid whose middle lies in none of `pieces` (world rectangles) a room wall
 ## (connected biomes CB2: the dark between a biome's rooms and bridges, where nothing stands or flies).
 func wall_outside(pieces: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.wall_outside"))
 	var inside := PackedByteArray()
 	inside.resize(_wall_w * _wall_h)
 	for piece: Rect2 in pieces:
@@ -562,6 +608,7 @@ func wall_image(holes: bool = false) -> Image:
 ## of the room its end meets, past the room's mouth: a body crosses from a bridge into a room only by
 ## its mouth, connected biomes CB8).
 func add_place(rect: Rect2, over: bool = false) -> int:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_place"))
 	_place_rects.append(rect)
 	_sealed.append(0)
 	_asleep.append(0)
@@ -607,6 +654,7 @@ func add_place(rect: Rect2, over: bool = false) -> int:
 
 ## Every place gone (a row run's room has none): `place_at` is NO_PLACE everywhere.
 func clear_places() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_places"))
 	_place_rects.clear()
 	_sealed.resize(0)
 	_asleep.resize(0)

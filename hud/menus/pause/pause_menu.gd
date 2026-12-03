@@ -76,7 +76,8 @@ extends PanelContainer
 ##   `sound_volume_changed`, `ambience_volume_changed`, `ui_volume_changed`), which Audio eases its
 ##   bus to (`Music`, `SFX`, `Ambience`, `UI`; heard on `AudioVolumes.share_of`'s curve, 0% silent).
 ## - **Interface** tab: "Screen shake: On" (or Off; melee I6: `screen_shake_changed`, saved as
-##   `screen_shake`), "Split screen: Dynamic" (or Equal; the owner, 2026-11-19: `SplitScreenSetting`,
+##   `screen_shake`), "Flashes: On" (or Off; docs/milestones/run-loop.md, RL1: loot's flashes, for
+##   photosensitivity; `screen_flash_changed`, saved as `screen_flash`), "Split screen: Dynamic" (or Equal; the owner, 2026-11-19: `SplitScreenSetting`,
 ##   `accept` steps to the next mode, saved as `split_screen` and sent as `split_screen_changed`,
 ##   which feel lays its split views out by: the Voronoi split, or equal panes a player; this
 ##   machine's view only), "Damage numbers: On" (or Off; props W5: `damage_numbers_changed`, which feel
@@ -159,6 +160,8 @@ const EFFECT_SLOTS_TEXT: String = "Effect slots: %d"
 const SHAKE_TEXT: String = "Screen shake: %s"
 ## The saved setting that holds the choice.
 const SHAKE_SETTING: StringName = &"screen_shake"
+const FLASH_TEXT: String = "Flashes: %s"
+const FLASH_SETTING: StringName = &"screen_flash"
 const SPLIT_TEXT: String = "Split screen: %s"
 const EFFECTS_TEXT: String = "Effects: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
@@ -232,6 +235,8 @@ var reload_on_button: bool = true
 var effect_slots: int = EffectSlots.DEFAULT
 ## The "Screen shake" setting (see the top): on by default.
 var screen_shake: bool = true
+## The "Flashes" setting (see the top): on by default.
+var screen_flash: bool = true
 ## The "Split screen" setting (see the top): `SplitScreenSetting.DEFAULT` (Dynamic) by default.
 var split_screen: int = SplitScreenSetting.DEFAULT
 ## The "Effects" setting (see the top): `EffectsSetting.DEFAULT` (Auto) by default.
@@ -301,6 +306,7 @@ var display: Node = null
 var _volume_bars: Array[HSlider] = []
 @onready var _volume_rows: Array[Button] = _add_volumes()
 @onready var _shake: Button = _add_setting(Tab.INTERFACE, "ScreenShake", SHAKE_TEXT % "On")
+@onready var _flash: Button = _add_setting(Tab.INTERFACE, "ScreenFlash", FLASH_TEXT % "On")
 @onready var _split: Button = _add_setting(Tab.INTERFACE, "SplitScreen", SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
@@ -330,7 +336,7 @@ func _fit_widths() -> void:
 	var switches: Dictionary = {
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
-		_numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
+		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -401,6 +407,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	if save == null:
 		save = SaveFile.new()
 	_load_shake()
+	_load_flash()
 	_load_split()
 	if _events != null:
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
@@ -862,6 +869,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_tailless_motes(TaillessMotes.STOPS[(TaillessMotes.index_of(tailless_motes) + 1) % TaillessMotes.STOPS.size()])
 	elif control == _shake:
 		_set_shake(not screen_shake)
+	elif control == _flash:
+		_set_flash(not screen_flash)
 	elif control == _split:
 		_set_split((split_screen + 1) % SplitScreenSetting.WORDS.size())
 	elif control == _effects_row:
@@ -891,6 +900,16 @@ func _load_shake() -> void:
 	_mark_focus()
 	if not screen_shake and _events != null:
 		_events.screen_shake_changed.emit(false)
+
+
+## Read the saved "Flashes" choice and show it; feel is told only when it is off (on is feel's own
+## default).
+func _load_flash() -> void:
+	screen_flash = bool(save.get_setting(FLASH_SETTING, true))
+	_flash.set_meta(BASE_TEXT_META, FLASH_TEXT % ("On" if screen_flash else "Off"))
+	_mark_focus()
+	if not screen_flash and _events != null:
+		_events.screen_flash_changed.emit(false)
 
 
 ## Read the saved "Split screen" mode and show it; feel is told only when it is not the default
@@ -1107,6 +1126,16 @@ func _set_shake(on: bool) -> void:
 	save.set_setting(SHAKE_SETTING, on)
 	if _events != null:
 		_events.screen_shake_changed.emit(on)
+
+
+## Flip the "Flashes" switch: show it, save it and tell feel.
+func _set_flash(on: bool) -> void:
+	screen_flash = on
+	_flash.set_meta(BASE_TEXT_META, FLASH_TEXT % ("On" if on else "Off"))
+	_mark_focus()
+	save.set_setting(FLASH_SETTING, on)
+	if _events != null:
+		_events.screen_flash_changed.emit(on)
 
 
 ## Read the saved cap and show it; the simulation is told only when it is not the platform's (the

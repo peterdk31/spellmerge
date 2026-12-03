@@ -298,6 +298,9 @@ var _broken_from: Texture2D = null
 var _broken_at: Vector2 = Vector2.INF
 ## The room the marks were last fitted to (`room_entered`), to fit a layer made later.
 var _mark_room: StringName = &""
+## The walls' image of that room's laying (`RoomGrid.wall_image`, read at `room_entered`; null: none),
+## kept to fit a layer made later.
+var _mark_walls: Image = null
 ## The walls of every piece of the world built so far (a biome's pieces, each at its place; a row
 ## run's one room): what the light is blocked by (`_on_room_built`).
 var _world_walls: Array[Rect2] = []
@@ -1213,7 +1216,7 @@ func set_floor_marks(on: bool) -> void:
 		add_child(marks)
 		_keep_mist_last()
 		if _mark_room != &"":
-			_fit_marks(_mark_room)
+			_fit_marks_to(_mark_room)
 	elif not on and marks != null:
 		marks.queue_free()
 		remove_child(marks)
@@ -1646,19 +1649,28 @@ func _take_surface_kinds() -> void:
 
 
 ## A new room: the mark layer wiped and fitted to its bounds and walls (the projectile manager's,
-## set before `room_entered`) in its floor's colours.
+## set before `room_entered`) in its floor's colours. The walls' image is read here, at the laying's
+## event (perf plan T4-11i; core/sim/README.md, "Laying"), and kept for the setting turned on later
+## (`set_floor_marks`): a frame never reads the wall grid, whose mouths a step's door may shut.
 func _fit_marks(room_id: StringName, number: int = EventsScript.FIRST_ROOM) -> void:
 	if number != EventsScript.FIRST_ROOM:
 		return
 	_mark_room = room_id
+	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
+	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole.
+	_mark_walls = grid.wall_image(true) if grid != null else null
+	_fit_marks_to(room_id)
+
+
+## The mark layer (if on) fitted to room `room_id` and the walls' image kept from its laying.
+func _fit_marks_to(room_id: StringName) -> void:
 	if marks == null:
 		return
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
-	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole. A
-	# biome's places each have a layer of their own (the performance pass, 2026-11-20).
+	# A biome's places each have a layer of their own (the performance pass, 2026-11-20).
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
-	marks.enter_places(bounds, grid.wall_image(true) if grid != null else null, ProjectileManagerScript.WALL_CELL, grid)
+	marks.enter_places(bounds, _mark_walls, ProjectileManagerScript.WALL_CELL, grid)
 	marks.set_floor_colors(room.floor_colors() if room != null else PackedColorArray())
 
 

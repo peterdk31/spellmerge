@@ -43,3 +43,48 @@ func test_a_head_at_2x_is_drawn_whole() -> void:
 func test_feel_has_one() -> void:
 	var feel: Node = root.get_node("Feel")
 	check(feel.call("ground_items") is GroundItemsScript, "Feel draws the items on the ground")
+
+
+func _card(tier: int) -> Dictionary:
+	return {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt", "icon": null, "tier": tier}
+
+
+## RL1 (docs/milestones/run-loop.md): an item is drawn by the tier Items told, drops by it (a fabled
+## one higher and longer than a common one), lands once (said for its sound), and one said again in
+## the frame it went (a restore) lies still with no drop.
+func test_it_drops_by_its_tier_and_lands_once() -> void:
+	var landed: Array = []
+	_look.landed.connect(func(tier: int, at: Vector2) -> void: landed.append(tier))
+	_bus.ground_item_changed.emit(0, Vector2(10, 10), _card(LootTier.COMMON))
+	_bus.ground_item_changed.emit(1, Vector2(90, 10), _card(LootTier.FABLED))
+	check_equal(_look.tier_of(1), LootTier.FABLED, "drawn by its told tier")
+	var highest: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+	for frame in 120:
+		_look._process(1.0 / 60.0)
+		highest[0] = maxf(highest[0], _look.lift_of(0))
+		highest[1] = maxf(highest[1], _look.lift_of(1))
+		check(_look.lift_of(1) == roundf(_look.lift_of(1)), "whole pixels")
+	check(highest[1] > highest[0] * 4.0, "the fabled rises far higher (%s)" % highest)
+	check(_look.has_landed(0) and _look.has_landed(1), "both landed")
+	check_equal(landed, [LootTier.COMMON, LootTier.FABLED], "each said once, the common first")
+	check_equal(_look.lift_of(1), 0.0, "resting once landed")
+
+
+func test_one_said_again_as_it_went_lies_still() -> void:
+	_bus.ground_item_changed.emit(4, Vector2(10, 10), _card(LootTier.RARE))
+	for frame in 90:
+		_look._process(1.0 / 60.0)
+	var landed: Array = []
+	_look.landed.connect(func(tier: int, at: Vector2) -> void: landed.append(tier))
+	_bus.ground_item_changed.emit(4, Vector2.ZERO, {})
+	_bus.ground_item_changed.emit(4, Vector2(10, 10), _card(LootTier.RARE))
+	check(_look.has_landed(4), "lies still at once")
+	_look._process(1.0 / 60.0)
+	check(landed.is_empty(), "no landing said again")
+
+
+func test_a_fabled_label_names_its_tier() -> void:
+	_bus.ground_item_changed.emit(2, Vector2.ZERO, {"kind": ItemKinds.CARD, "id": &"penta", "name": "Penta", "icon": null, "tier": LootTier.FABLED})
+	check_equal(_look.label_of(2), "Penta (Fabled)", "the fabled's label says its tier")
+	_bus.ground_item_changed.emit(3, Vector2.ZERO, _card(LootTier.RARE))
+	check_equal(_look.label_of(3), "Bolt", "a rare one's only its name")

@@ -20,6 +20,8 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
+## The places set by hand handed to the views (a detached suite run: no tick closes here).
+const HandOver := preload("res://tests/support/hand_over.gd")
 ## The room every run here plays (its spawns are named below): the crypt run picks among several.
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 
@@ -194,6 +196,7 @@ func _in_view(wizard: Node2D) -> bool:
 ## drawn frame; the tests draw none, so the world's camera is handed over here.
 func _fit_and_snap() -> void:
 	party.follow(root.get_camera_2d())
+	HandOver.now(root)
 	party.look(actors, 0)
 	party.snap()
 
@@ -201,6 +204,7 @@ func _fit_and_snap() -> void:
 ## One drawn frame of `delta` seconds: the party found again, the camera eased.
 func _frame(delta: float) -> void:
 	party.follow(root.get_camera_2d())
+	HandOver.now(root)
 	party.look(actors, 0)
 	party.step(delta)
 
@@ -688,6 +692,7 @@ func test_with_one_seat_played_here_the_camera_holds_its_wizard_alone() -> void:
 	var camera: Camera2D = _two_far_apart()
 	if camera == null:
 		return
+	HandOver.now(root)
 	party.look(actors, 0b0001)
 	party.snap()
 	check(camera.position.is_equal_approx(_wizard(0).global_position) and is_equal_approx(_zoom(camera), PartyCameraScript.MAX_ZOOM), "seat 0 alone plays here: the camera is on its wizard, not zoomed out (%s, %f)" % [camera.position, _zoom(camera)])
@@ -697,6 +702,7 @@ func test_with_one_seat_played_here_the_camera_holds_its_wizard_alone() -> void:
 func test_with_both_seats_played_here_the_camera_holds_both() -> void:
 	if _two_far_apart() == null:
 		return
+	HandOver.now(root)
 	party.look(actors, 0b0011)
 	party.snap()
 	check(_everyone_in_view(), "both play here: both are in the picture")
@@ -711,6 +717,7 @@ func _keyboard_and_a_guest() -> bool:
 	var seat: int = input.join_as(InputManagerScript.KEYBOARD, 0)
 	check(seat == 0 and _wizard(0) != null, "the keyboard joined seat 0 mid-run (%d)" % seat)
 	# Feel finds the world's camera itself.
+	HandOver.now(root)
 	feel.call("step", 0.016)
 	if party.camera == null or _wizard(0) == null:
 		check(false, "the camera and the keyboard's wizard exist for the wiring test")
@@ -718,6 +725,7 @@ func _keyboard_and_a_guest() -> bool:
 	_open_camera()
 	Actor.set_place_of(_wizard(0), Vector2(100.0, 100.0))
 	Actor.set_place_of(_wizard(1), Vector2(900.0, 500.0))
+	HandOver.now(root)
 	feel.call("step", 0.016)
 	return true
 
@@ -734,6 +742,7 @@ func test_feels_camera_heads_for_the_wizard_played_here_alone() -> void:
 func test_feel_marks_the_teammate_out_of_the_picture_at_its_edge() -> void:
 	if not _keyboard_and_a_guest():
 		return
+	HandOver.now(root)
 	feel.call("step", 0.016)
 	var markers: Node = feel.call("teammate_markers") as Node
 	check(markers != null and int(markers.get("count")) == 1 and int(markers.call("seat_of", 0)) == 1, "Feel marks the teammate out of the picture, and nobody else")
@@ -746,6 +755,7 @@ func test_with_no_seat_played_here_feels_camera_holds_whoever_is_left() -> void:
 	if not _keyboard_and_a_guest():
 		return
 	input.leave(0)
+	HandOver.now(root)
 	feel.call("step", 0.016)
 	check(party.target_position.is_equal_approx(_wizard(1).global_position), "with no seat played here, the camera holds whoever is left (%s)" % party.target_position)
 

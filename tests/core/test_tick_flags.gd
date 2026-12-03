@@ -114,7 +114,7 @@ func test_what_the_main_thread_sends_and_frees_beside_the_steps_is_made_at_once(
 	check_equal(seen.get("after"), [true, true, 2, 1, heard_then], "the step went on: its next event kept behind its first, the lists whole")
 	var heard_all: Array[String] = ["the main thread's", "the step's first", "the step's second"]
 	check_equal(_heard, heard_all, "the close made the tick's kept calls, in order")
-	check(kept_node.is_queued_for_deletion(), "and the tick's kept change")
+	check(not is_instance_valid(kept_node), "and the tick's kept change (a node freed in the steps is gone at the close)")
 	check_equal(ViewLater.waiting() + TreeLater.waiting(), 0, "nothing left waiting")
 	removed.free()
 

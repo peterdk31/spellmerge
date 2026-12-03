@@ -25,6 +25,10 @@ extends Resource
 ## A rough measure of the card's power (1-4). There is no complexity budget since the staffs
 ## rework; the validator still keeps it in range, and it may come back as a price.
 @export var complexity: int = 1
+## Its rarity tier when set by hand (`LootTier`: 0 common to 4 fabled; -1, the default: from its
+## complexity, `LootTier.of_card`). Fabled comes only from here (docs/milestones/run-loop.md,
+## "Rarity tiers"). Read through `Spells.component_tier`.
+@export_range(-1, 4) var rarity: int = -1
 ## Its icon, 16 by 16 world units: at 2x detail a 32 by 32 `icon@2x.svg` (ArtDetail; ART2).
 @export var icon: Texture2D
 ## Its icon at 1x (16 by 16 art pixels, `icon.svg`), for the HUD's small cells until the HUD is
@@ -34,6 +38,9 @@ extends Resource
 ## The smallest and largest allowed complexity of one component.
 const COMPLEXITY_MIN: int = 1
 const COMPLEXITY_MAX: int = 4
+## The allowed range of `rarity`: unset (-1) or a tier (`LootTier.COMMON` to `LootTier.FABLED`).
+const RARITY_MIN: int = -1
+const RARITY_MAX: int = 4
 
 
 ## The kind of card: &"carrier", &"element", &"modifier", &"trigger" or &"multicast". The
@@ -45,7 +52,7 @@ func kind() -> StringName:
 ## The allowed range of each number field, as {field name: Vector2(min, max)}, both ends
 ## included. Subclasses add their own fields to the base ones.
 func ranges() -> Dictionary:
-	return {"complexity": Vector2(COMPLEXITY_MIN, COMPLEXITY_MAX)}
+	return {"complexity": Vector2(COMPLEXITY_MIN, COMPLEXITY_MAX), "rarity": Vector2(RARITY_MIN, RARITY_MAX)}
 
 
 ## One line per field whose value is outside ranges(), as "field: value is outside

@@ -55,6 +55,7 @@ const SIGNAL_OF: Dictionary = {
 	"ShotCap": &"projectile_cap_changed",
 	"TaillessMotes": &"tailless_motes_changed",
 	"ScreenShake": &"screen_shake_changed",
+	"ScreenFlash": &"screen_flash_changed",
 	"SplitScreen": &"split_screen_changed",
 	"Effects": &"effects_changed",
 	"DamageNumbers": &"damage_numbers_changed",
@@ -76,7 +77,7 @@ const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
-	"Interface": ["ScreenShake", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
+	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -748,7 +749,7 @@ func test_the_panels_size_holds_as_the_focus_moves_and_switches_flip() -> void:
 			_do(0, &"move_down")
 			check_equal(_menu().get_combined_minimum_size(), least, "%s: the same with the focus on its row %d" % [tab_name, at + 1])
 		_do(0, &"page_next")
-	for switch: String in ["SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"]:
+	for switch: String in ["SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"]:
 		_settings()
 		_press(0, switch)
 		check_equal(_menu().get_combined_minimum_size(), least, "the same with %s flipped" % switch)
@@ -1003,6 +1004,7 @@ func test_fullscreen_shows_the_windows_own_state_when_its_tab_is_paged_to() -> v
 func _switches() -> Array[Dictionary]:
 	return [
 		{"row": "ScreenShake", "words": "Screen shake", "key": &"screen_shake", "field": "screen_shake", "start": true},
+		{"row": "ScreenFlash", "words": "Flashes", "key": &"screen_flash", "field": "screen_flash", "start": true},
 		{"row": "DamageNumbers", "words": "Damage numbers", "key": &"damage_numbers", "field": "damage_numbers", "start": true},
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},

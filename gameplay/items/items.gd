@@ -222,10 +222,11 @@ func near_of(seat: int) -> int:
 	return _near[seat] if seat >= 0 and seat < SEATS else NONE
 
 
-## The plain view of `row` for the looks (`ground_item_changed` says what is in it).
+## The plain view of `row` for the looks (`ground_item_changed` says what is in it), its rarity
+## `tier` among it (`LootTier`, read from the item: Feel and the HUD never work it out again).
 func view_of(row: GroundItem) -> Dictionary:
 	var stack: ItemStack = row.stack
-	var view: Dictionary = {"kind": stack.kind, "id": stack.id, "name": row.title, "icon": null}
+	var view: Dictionary = {"kind": stack.kind, "id": stack.id, "name": row.title, "icon": null, "tier": LootTier.of(stack, registry, spells)}
 	if stack.staff != null:
 		var base: StaffBase = stack.staff
 		if row.title == "":

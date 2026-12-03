@@ -13,8 +13,15 @@ extends RefCounted
 ##
 ## A node added or removed in the steps is in play, or out of it, at once for the simulation: what
 ## asks whether a body is there asks `in_play`, not `is_inside_tree` (a body entering play in a step,
-## `Actor.enter_play`, is set up and in the game before its node joins the tree). A freed node leaves
-## the tree at the frame's end either way (`queue_free`), so freeing here changes nothing in play.
+## `Actor.enter_play`, is set up and in the game before its node joins the tree). A node freed in the
+## steps stays in play to their end and **is gone at the tick's close** (`run`): it leaves the tree
+## there in its place in the order (its exit runs: a dead body's id and registrations close, its
+## controller's own exit), on the main thread, and is deleted once the close's changes are made, as
+## the engine would delete it. Not left to the engine (`queue_free`), which deletes at the physics
+## step's end: a physics step may run several ticks (a live replay or an online client catching up,
+## `Tick.step_physics`), and the next tick must not meet it, in its tables or as a node kept
+## (tests/core/test_dead_body_leaves.gd). A free asked as the close makes its changes (a body's exit
+## ending its possessions) is made in the same close; an `on_main`'s work leaves the frees for it.
 
 const FREE: int = 0
 const ADD: int = 1
@@ -52,6 +59,8 @@ static var _entering: Dictionary[Node, bool] = {}
 static var _leaving: Dictionary[Node, bool] = {}
 ## The nodes freed at once for the simulation during the steps (`free_at_once`), freed after them.
 static var _gone: Dictionary[Node, bool] = {}
+## True while `run` makes the changes: a node freed meanwhile (asked by an exit it runs) joins them.
+static var _running: bool = false
 
 
 ## Runs `work` on the main thread, the tick's steps waiting for it, and returns what it returns: the
@@ -79,7 +88,8 @@ static func _on_main_now(work: Callable) -> Variant:
 	var views_held: bool = ViewLater.holding
 	# What the steps told the views so far is heard first, and what they asked of the tree is done,
 	# so the work meets the tree as it would outside the steps (a body entered in play there is in
-	# it, one that left is out of it), and the views hear the work's events at once, in order.
+	# it, one that left is out of it), and the views hear the work's events at once, in order. Only
+	# the frees wait for the tick's close: a body that died in the steps is in play to their end.
 	# Asked by the tick's own thread, all of this is done here in its place: the steps' flags are
 	# this thread's until it is done (the asker is parked and reads none meanwhile), so the kept
 	# calls, the tree's changes and the work compute what they do on one thread. The same for an
@@ -89,7 +99,7 @@ static func _on_main_now(work: Callable) -> Variant:
 	if in_its_place:
 		flags_to.call(OS.get_thread_caller_id())
 	ViewLater.run()
-	run()
+	_make(true)
 	# Kept as it was for the work's end: an `on_main` asked inside another's work leaves the outer
 	# one running (R2's check reads it, core/sim/sim_doors.gd).
 	var was_running: bool = on_main_running
@@ -115,11 +125,14 @@ static func held() -> bool:
 	return holding and (holding_for == ANYONE or OS.get_thread_caller_id() == holding_for)
 
 
-## Free `node` (`queue_free`): after the steps if they are running, else at once.
+## Free `node`: outside the steps at once (`queue_free`: the engine deletes it at the physics step's
+## end); in them it stays in play to their end and is gone at the tick's close (`run`: out of the
+## tree in its place in the order, then deleted). Asked while the close makes its changes (by an
+## exit it runs), it is gone in that close too.
 static func free_node(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
-	if not held():
+	if not held() and not _running:
 		node.queue_free()
 		return
 	for at in _nodes.size():
@@ -207,40 +220,87 @@ static func waiting() -> int:
 	return _kinds.size()
 
 
-## Makes every change asked for during the steps, in order (the Tick's, after them).
+## Makes every change asked for during the steps, in order (the Tick's, at the tick's close). A node
+## freed leaves the tree in its place in the order, its exit run then (a dead body's id closes), and
+## is deleted once every change is made, as the engine would delete it, but before the next tick
+## (the engine deletes at the physics step's end, after the step's other ticks when it runs several:
+## a live replay catching up). A free its exit asks is made in this run too.
 static func run() -> void:
+	_make(false)
+
+
+## The changes made: all of them at the tick's close (`run`); for an `on_main`'s work, in the steps,
+## all but the frees (`frees_wait`), which wait for the close, as a body that dies stays in play to
+## the end of its tick: asked again, in their order, after what was asked before the work.
+static func _make(frees_wait: bool) -> void:
 	holding = false
+	if _running:
+		# Asked by an exit this run makes: the lists are being worked through.
+		push_error("TreeLater: the tree's changes asked to run again while they run (core/sim/tree_later.gd)")
+		return
 	if _kinds.is_empty():
 		return
-	for at in _kinds.size():
+	_running = true
+	var freed: Array[Node] = []
+	var kept: Array[Node] = []
+	var at: int = 0
+	while at < _kinds.size():
 		var node: Node = _nodes[at]
+		at += 1
 		if not is_instance_valid(node):
 			continue
-		match _kinds[at]:
+		match _kinds[at - 1]:
 			FREE:
 				if _gone.has(node):
 					# Freed at once for the simulation: out of the tree by now (its removal came first).
 					if node.get_parent() != null:
 						node.get_parent().remove_child(node)
 					node.free()
+				elif frees_wait:
+					kept.append(node)
 				else:
-					node.queue_free()
+					# Out of play now, its exit run here; deleted after the other changes (a node
+					# added under it meanwhile goes with it, as it went with a queued parent).
+					if node.get_parent() != null:
+						node.get_parent().remove_child(node)
+					freed.append(node)
 			ADD:
-				var parent: Node = _parents[at]
-				if is_instance_valid(parent) and node.get_parent() == null:
+				var parent: Node = _parents[at - 1]
+				var goes: bool = not freed.is_empty() and is_instance_valid(parent) and _goes_with(parent, freed)
+				if is_instance_valid(parent) and node.get_parent() == null and not goes:
 					parent.add_child(node)
 				elif node.has_method(&"tree_refused"):
 					# Its parent is gone (or it was put somewhere since): it leaves the play it entered.
 					node.call(&"tree_refused")
+				if goes and is_instance_valid(node) and node.get_parent() == null:
+					# Under a node freed in this run: it goes with it, never in the tree.
+					parent.add_child(node)
 			REMOVE:
 				if node.get_parent() != null:
 					node.get_parent().remove_child(node)
+	_running = false
 	_kinds.clear()
 	_nodes.clear()
 	_parents.clear()
 	_entering.clear()
 	_leaving.clear()
 	_gone.clear()
+	for node in freed:
+		# A child of one freed before it went with it.
+		if is_instance_valid(node):
+			node.free()
+	for node in kept:
+		_ask(FREE, node, null)
+
+
+## True when `node` or one of its parents is among `freed` (out of the tree, to be deleted).
+static func _goes_with(node: Node, freed: Array[Node]) -> bool:
+	var at: Node = node
+	while at != null:
+		if freed.has(at):
+			return true
+		at = at.get_parent()
+	return false
 
 
 static func _ask(kind: int, node: Node, parent: Node) -> void:

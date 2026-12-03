@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/loot_rare/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_rare/loot_rare.sound.json",
+			"recipe_hash": "sha256:18f9df321b243bc4517dd4e2c0c5cac3c82c798e341bb0321e2585c566fb5ed4",
+			"audio_hash": "sha256:8990e965336c3e6c98b0df206a854ae419f3f35b2130848c096d9928c33d3e5d",
+			"loudness": -25.6,
+			"peak": -11.2
+		},
+		{
+			"path": "audio/sfx/loot_rare/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_rare/loot_rare.sound.json",
+			"recipe_hash": "sha256:18f9df321b243bc4517dd4e2c0c5cac3c82c798e341bb0321e2585c566fb5ed4",
+			"audio_hash": "sha256:afc24473cad469bb94f578f7b0fb582eb41b39eedcf5d851f4ff8d8a01c62285",
+			"loudness": -25.5,
+			"peak": -12.7
+		},
+		{
+			"path": "audio/sfx/loot_rare/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_rare/loot_rare.sound.json",
+			"recipe_hash": "sha256:18f9df321b243bc4517dd4e2c0c5cac3c82c798e341bb0321e2585c566fb5ed4",
+			"audio_hash": "sha256:d3cf37952cc85b946d5435f5a3ecd37fdcfcd40c36e2cf9f933a5c9fa24ba8b1",
+			"loudness": -26.7,
+			"peak": -15.2
+		},
+		{
+			"path": "audio/sfx/loot_rare/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/loot_rare/loot_rare.sound.json",
+			"recipe_hash": "sha256:18f9df321b243bc4517dd4e2c0c5cac3c82c798e341bb0321e2585c566fb5ed4",
+			"audio_hash": "sha256:7a5474d29b2de449d617931a644c6c3057fdb171821f08a06f7f371c34b422fd",
+			"loudness": -26.3,
+			"peak": -13.9
+		}
+	]
+}

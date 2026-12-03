@@ -6,6 +6,9 @@ extends RefCounted
 ## each list a choice (an item: its kind, `ItemKinds.RULES`, its id and a count). State, walked and snapshotted member
 ## by member (core/sim/README.md); `new()` with no arguments makes a blank one.
 
+const RegistryScript := preload("res://core/registry/registry.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
+
 ## Its number (`reward_rolled`, `reward_pick_requested` name it).
 var number: int = -1
 ## The seat it is for.
@@ -41,6 +44,16 @@ func offers(kind: StringName, id: StringName, count: int) -> bool:
 		if kinds[choice] == kind and ids[choice] == id and counts[choice] == count:
 			return true
 	return false
+
+
+## Its rarity tier: the best of its choices' (`LootTier`), so a chest holding a fabled thing looks
+## and bursts open as one (docs/milestones/run-loop.md, "Rarity tiers"). Worked out from its choices,
+## never kept.
+func tier(registry: RegistryScript, spells: SpellsScript) -> int:
+	var found: int = LootTier.COMMON
+	for choice in kinds.size():
+		found = maxi(found, LootTier.of_item(kinds[choice], ids[choice], registry, spells))
+	return found
 
 
 ## Add a choice.

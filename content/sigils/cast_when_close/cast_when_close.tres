@@ -13,4 +13,5 @@ icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 when = &"close"
 amount = 96.0
+tier = 2
 words = "when close"

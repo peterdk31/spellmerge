@@ -136,6 +136,7 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	# A world laid anew (FIRST_ROOM): a biome's later rooms are the same world (connected biomes CB3).
 	if number != EventsScript.FIRST_ROOM:
 		return
+	_read_laid()
 	party_camera.room_entered()
 	if feel.split_screen != null:
 		feel.split_screen.camera.reset()
@@ -160,6 +161,25 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	_juiced_body.fill(0)
 	_juiced_by.fill(0)
 	_juiced_kind.fill(&"")
+
+
+## The party's map told again after a restore (`rooms_seen`, `again`): the world it laid is read anew.
+func _on_rooms_seen(_seen: PackedByteArray, again: bool) -> void:
+	if again:
+		_read_laid()
+
+
+## The walls' set-up readers read the world just laid (perf plan T4-11i; core/sim/README.md,
+## "Laying"): at the laying's event, which Flow sends after the world's grid and its doors are laid,
+## heard at once inside `TreeLater.on_main`'s work (else at the tick's close), the tick parked. A step
+## may shut a door's mouth before the next frame, so they never read the walls in a frame.
+func _read_laid() -> void:
+	var projectiles: ProjectileManagerScript = feel.projectiles
+	var grid: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
+	if feel._mouths != null:
+		feel._mouths.laid(grid)
+	if feel._party_map != null:
+		feel._party_map.laid(grid)
 
 
 ## Back to the main menu (`main_menu_requested`): no room follows, so the room's music fades out under

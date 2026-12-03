@@ -12,6 +12,7 @@ What an item is ([docs/milestones/items.md](../../docs/milestones/items.md), "Th
 - **Currency bag:** coins (`CoinBase`), keys (`KeyBase`, content/keys) and rerolls (`RerollBase`, content/rerolls; `ItemKinds.REROLL`, id `RerollBase.REWARD`) are one stack each in the `currency` bag, dropped one copy at a time; a bag of several kinds tells them apart by id (`kind_in`). A reroll is spent by X in the reward picker; there is no room reroll.
 - **An item is usable exactly when it has a use:** `ItemContent.use_of()`, an `ItemUse` (core/base), the one place that says what using it does, whether it is `consumed` (a potion, `ItemUse.drink`) or kept (**the default**), and its `cooldown` (a relic recharges, refused meanwhile). Binding, auto-bind, quick-use and the inventory's Use all go through `ItemKinds.usable` and `use_of`, never the kind.
 - **Validation:** `ItemUse.problems` (does something; cooldown 0 or more, a kept use's above 0) and `RelicBase.problems` (a relic's use is never consumed), through `Registry.validate_items`.
+- **`loot_tier.gd` (`LootTier`):** an item's rarity tier, common, uncommon, rare, very rare or fabled (`TIERS`, `NAMES`; docs/milestones/run-loop.md, "Rarity tiers"), the one place it is worked out: `of(stack, registry, spells)`, `of_item(kind, id, registry, spells, level)`. A card's from its own `rarity` (`SpellComponent`, set by hand on a few), else its complexity (`of_card`, through `Spells.component_tier`: no script here reads a card), a tier up for each level above 1, never past fabled; a sigil's and a relic's their own `tier`; everything else common. Items' and Rewards' views carry it; the tiers' colours (`RAMPS`, `colour_of`) are for the views only.
 - **`ground_sight.gd` (`GroundSight`):** the answer to `ground_looked`: up to `MOST` items, nearest first, each its number, place, in reach or not, and its stack (read only). Made once per asker, filled again each look; DERIVED to whoever holds it.
 - **Simulation:** a simulation folder (`StateWalk.FOLDERS`): a held stack is state, walked and snapshotted member by member; no clock or dice here.
 
@@ -30,9 +31,9 @@ A new kind: a row in `ItemKinds.RULES` (and its bag in `BAGS` if new), then the 
 ## Validate
 
 ```sh
-tools/ptest.sh 8 'test_item_kinds|test_inventory'
+tools/ptest.sh 8 'test_item_kinds|test_inventory|test_loot_tier'
 ```
 
-Tests: `tests/core/test_item_kinds.gd` (the table against every content folder it names, a use kept by default, the relic checks), `tests/gameplay/actor/test_inventory.gd`, `tests/gameplay/items/test_relic_recharge.gd`, `tests/gameplay/player/test_usable_items.gd` (every item usable exactly when it has a use).
+Tests: `tests/core/test_loot_tier.gd` (each card's, sigil's and relic's tier, a level's step, the views carrying it), `tests/core/test_item_kinds.gd` (the table against every content folder it names, a use kept by default, the relic checks), `tests/gameplay/actor/test_inventory.gd`, `tests/gameplay/items/test_relic_recharge.gd`, `tests/gameplay/player/test_usable_items.gd` (every item usable exactly when it has a use).
 
 History and reasons: [docs/history/core-items-README.md](../../docs/history/core-items-README.md).

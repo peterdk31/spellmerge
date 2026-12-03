@@ -125,13 +125,20 @@ func test_the_scenes_threaded_compute_the_same() -> void:
 	_begin()
 	OS.add_logger(errors)
 	watch_waits()
+	var frames_before: int = Engine.get_process_frames()
 	await replays.record(&"play_requested", BOTS, 1, threaded)
+	var frames: int = Engine.get_process_frames() - frames_before
 	waits_done()
 	OS.remove_logger(errors)
 	replays.at_tick = Callable()
 	var tick := game_tick()
 	check(tick.threaded and tick.thread != null and tick.thread.handed >= replays.ticks, "the threaded run's steps ran on the tick's thread")
-	check(tick.frames_beside >= replays.ticks / 2, "its drawn frames ran beside open steps (%d)" % tick.frames_beside)
+	# Of the frames drawn, not of the ticks: a machine slower than the game's time draws one frame for
+	# up to `max_physics_steps_per_frame` ticks (3: 373 frames for its 1120 ticks), all beside open steps.
+	# A frame draws at most that many ticks, so at least ticks / 3 frames were drawn: half of those is
+	# a floor that holds on any machine, and the check never passes on frames not drawn.
+	var floor_beside: int = replays.ticks / (2 * Engine.max_physics_steps_per_frame)
+	check(tick.frames_beside >= maxi(frames / 2, floor_beside), "its drawn frames ran beside open steps (%d of %d drawn, %d ticks)" % [tick.frames_beside, frames, replays.ticks])
 	check_equal(errors.total(), 0, "nothing is logged threaded: %s %s" % [errors.refused.keys(), errors.others.keys()])
 	check_equal(SimDoors.found - doors_before, 0, "no door of the simulation was called beside open steps (SimDoors.found)")
 	check_equal(Desync.first_parting(plain, threaded), -1, "the threaded run's state hash equals the one-thread run's at every tick (the first tick that parts)")
@@ -177,7 +184,7 @@ func _script(i: int, events: EventBus) -> void:
 	if i == BOSS_DIES_AT + 30 and _boss_emptied and not _alive(_boss):
 		_note("boss deaths")
 	if POSSESS_AT.has(i):
-		for enemy: Actor in _foes(2):
+		for enemy: Actor in _foes(2, true):
 			events.emit_signal("possess_requested", wizard.id, enemy.id, 2.0, 0)
 			_note("possessions", 1 if enemy.possessed_by != null else 0)
 			_note("puppets", 1 if enemy.possessed_by != null and enemy.possessed_by.puppet != null else 0)
@@ -214,15 +221,17 @@ func _alive(body: Variant) -> bool:
 	return actor != null and not actor.is_dying() and TreeLater.in_play(actor)
 
 
-## The first `most` enemies in play that are no boss, by actor id.
-func _foes(most: int) -> Array[Actor]:
+## The first `most` enemies in play that are no boss, by actor id; with `possessable`, only those a
+## possession can take now (`Possession.can_start`: an add the boss has just called is still spawning
+## in, and its id may be lower than a standing foe's, ids being reused).
+func _foes(most: int, possessable: bool = false) -> Array[Actor]:
 	var found: Array[Actor] = []
 	var by_id: Dictionary[int, Actor] = {}
 	for node: Node in root.get_node("Flow").get("_enemies") as Array[Node]:
 		if not is_instance_valid(node):
 			continue
 		var enemy := node as Actor
-		if _alive(enemy) and enemy != _boss and enemy.id >= 0:
+		if _alive(enemy) and enemy != _boss and enemy.id >= 0 and (not possessable or Possession.can_start(enemy)):
 			by_id[enemy.id] = enemy
 	var ids: Array = by_id.keys()
 	ids.sort()

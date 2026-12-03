@@ -3218,6 +3218,16 @@ func _pass_fields(fields: PackedInt32Array, count: int) -> int:
 	return _job_places._pass_fields(fields, count)
 
 
+## Set the hit radius of the live shot in `slot` to `radius` (a black hole opening up), at most the
+## room's size, as growth keeps it (`set_growth`); `get_growth_of` reads it against the radius it was
+## made with. False for an empty slot or a radius that is not above 0 and finite.
+func set_radius(slot: int, radius: float) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or not (radius > 0.0) or not is_finite(radius):
+		return false
+	_radius[slot] = minf(radius, maxf(room_size(), _radius0[slot]))
+	return true
+
+
 ## See `ProjectilePlaces.set_field_radius`.
 func set_field_radius(slot: int, radius: float) -> bool:
 	return _job_places.set_field_radius(slot, radius)

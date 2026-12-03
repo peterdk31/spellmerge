@@ -881,6 +881,8 @@ func test_a_plain_spell_sets_no_behaviour_on_its_shot() -> void:
 func _a_spell_with_every_behaviour() -> int:
 	var spells: SpellsScript = _spells()
 	var spell := CompiledSpell.new()
+	# A bolt's: a shield and a deflect go on a shot whose carrier guards.
+	spell.carrier = &"atom"
 	spell.behaviours.resize(ModifierBase.Behaviour.size())
 	spell.behaviours[ModifierBase.Behaviour.BOUNCE] = 1.4
 	spell.behaviours[ModifierBase.Behaviour.GHOST] = 1.0

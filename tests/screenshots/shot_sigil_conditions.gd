@@ -7,7 +7,7 @@ extends "res://tests/support/screenshot.gd"
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const ON_STAFF: Array[StringName] = [&"cast_when_still", &"cast_when_full", &"cast_every_beat"]
-const IN_BAG: Array[StringName] = [&"cast_on_kill", &"cast_after_dash", &"cast_when_drained"]
+const IN_BAG: Array[StringName] = [&"cast_on_kill", &"cast_after_move", &"cast_when_drained"]
 
 
 func take() -> void:

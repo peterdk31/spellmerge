@@ -11,19 +11,19 @@ extends ItemContent
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
 ## conditions"): `hurt`, its holder's health below `amount` of its most (0.5: below half); `close`, a
 ## foe's hit shape within `amount` pixels of its holder's body; `kill`, for `amount` seconds after its
-## holder killed a foe; `still`, its holder has not moved for `amount` seconds; `dash`, for `amount`
+## holder killed a foe; `still`, its holder has not moved for `amount` seconds; `move`, for `amount`
 ## seconds after a move its holder's spell made ended; `full`, its staff's pool full (`amount` unused);
 ## `drained`, its staff's pool below `amount` of its most; `beat`, once each `amount` seconds of its
 ## staff's own (since its last cast by itself, or since its sigils were put on or changed). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
-const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"dash", &"full", &"drained", &"beat"]
+const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat"]
 ## Each condition's amount: above its first number and at most its second, and what it is.
 const AMOUNTS: Dictionary = {
 	&"hurt": [0.0, 1.0, "a health share"],
 	&"close": [0.0, 512.0, "pixels"],
 	&"kill": [0.0, 10.0, "seconds"],
 	&"still": [0.0, 10.0, "seconds"],
-	&"dash": [0.0, 10.0, "seconds"],
+	&"move": [0.0, 10.0, "seconds"],
 	&"full": [-INF, INF, "nothing"],
 	&"drained": [0.0, 1.0, "a mana share"],
 	&"beat": [0.05, 60.0, "seconds"],
@@ -34,7 +34,7 @@ const MOST_A_STAFF: int = 3
 ## What it waits for (one of `WHENS`).
 @export var when: StringName = &"hurt"
 ## Its condition's amount (`WHENS`): a share for `hurt` and `drained`, pixels for `close`, seconds for
-## `kill`, `still`, `dash` and `beat`; unused for `full`.
+## `kill`, `still`, `move` and `beat`; unused for `full`.
 @export var amount: float = 0.5
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.

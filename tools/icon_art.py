@@ -343,7 +343,7 @@ def cast_when_still() -> list[Part]:
     ]
 
 
-def cast_after_dash() -> list[Part]:
+def cast_after_move() -> list[Part]:
     """An arrow out of a ring, speed lines behind it: right after its bearer's move."""
     return [
         ball((8.0, 8.0), 7.2, 7.2, material="Ice", surface="streak"),
@@ -962,7 +962,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_close": (SIGILS / "cast_when_close", cast_when_close), "cast_when_hurt": (SIGILS / "cast_when_hurt", cast_when_hurt),
     "cast_on_kill": (SIGILS / "cast_on_kill", cast_on_kill),
     "cast_when_still": (SIGILS / "cast_when_still", cast_when_still),
-    "cast_after_dash": (SIGILS / "cast_after_dash", cast_after_dash),
+    "cast_after_move": (SIGILS / "cast_after_move", cast_after_move),
     "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),

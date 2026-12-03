@@ -60,7 +60,7 @@ const WAIT_OWN: int = 1 << 8
 ## It was pressed in the air (a press edge, `cast`'s `pressed`): kept whatever the button does after.
 ## Without it (and not WAIT_OWN) the cast is a held button's repeat, kept only while it is held.
 const WAIT_PRESSED: int = 1 << 9
-## The most seconds a sigil's clock counts (`_kill_since`, `_dash_since`, `_still_for`, `_beat_since`):
+## The most seconds a sigil's clock counts (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`):
 ## past every condition's amount (`SigilBase.AMOUNTS`), and where each starts.
 const SIGIL_CLOCK_MOST: float = 60.0
 
@@ -149,10 +149,10 @@ var _sigil_bits: int = 0
 ## The sigils' clocks (docs/milestones/run-loop.md, "Sigils found, and new conditions"), seconds of the
 ## simulation's own time (`step`'s delta), at most SIGIL_CLOCK_MOST: since the body's last kill
 ## (`enemy_died`'s killer, for `kill`), since the last move its spell made ended (`caster_move_finished`,
-## for `dash`), how long it has stood where it is (`still`; `_still_from` is where its last step found
+## for `move`), how long it has stood where it is (`still`; `_still_from` is where its last step found
 ## it) and, by hand, since that staff last cast by itself (`beat`). State: hashed and snapshotted.
 var _kill_since: float = SIGIL_CLOCK_MOST
-var _dash_since: float = SIGIL_CLOCK_MOST
+var _move_since: float = SIGIL_CLOCK_MOST
 var _still_for: float = 0.0
 var _still_from: Vector2 = Vector2.INF
 var _beat_since: PackedFloat64Array = PackedFloat64Array()
@@ -205,7 +205,7 @@ func attach() -> void:
 		actor.events.mana_refund_requested.connect(_on_mana_refund)
 	if actor.events != null and not actor.events.mana_spend_requested.is_connected(_on_mana_spend):
 		actor.events.mana_spend_requested.connect(_on_mana_spend)
-	# The sigils' `kill` and `dash` clocks (`_on_kill`, `_on_move_finished`).
+	# The sigils' `kill` and `move` clocks (`_on_kill`, `_on_move_finished`).
 	if actor.events != null and not actor.events.enemy_died.is_connected(_on_kill):
 		actor.events.enemy_died.connect(_on_kill)
 	if actor.events != null and not actor.events.caster_move_finished.is_connected(_on_move_finished):
@@ -348,7 +348,7 @@ func sigils_of(at: int) -> Array[StringName]:
 ## True when one of hand `at`'s sigils holds now: the one rule the auto cast and the HUD's glow read.
 ## `hurt`: the body's health below the amount's share of its most; `close`: a foe's hit shape within
 ## the amount's pixels of its body (`ProjectileManager.has_foe_near`, the grid brought up to date as
-## any query in the tick); `kill`, `dash`: less than the amount's seconds since its last kill or the end
+## any query in the tick); `kill`, `move`: less than the amount's seconds since its last kill or the end
 ## of its last spell's move; `still`: it has stood where it is for the amount's seconds; `full`: that
 ## staff's pool full; `drained`: that staff's pool below the amount's share of its most; `beat`: the
 ## amount's seconds since that staff last cast by itself. Read from the simulation only
@@ -371,8 +371,8 @@ func sigil_holds(at: int) -> bool:
 			&"kill":
 				if _kill_since < amount:
 					return true
-			&"dash":
-				if _dash_since < amount:
+			&"move":
+				if _move_since < amount:
 					return true
 			&"still":
 				if _still_for >= amount:
@@ -393,7 +393,7 @@ func sigil_holds(at: int) -> bool:
 ## stood where it is (moved since the last step: from 0 again) and each staff's beat.
 func _step_sigil_clocks(delta: float) -> void:
 	_kill_since = minf(_kill_since + delta, SIGIL_CLOCK_MOST)
-	_dash_since = minf(_dash_since + delta, SIGIL_CLOCK_MOST)
+	_move_since = minf(_move_since + delta, SIGIL_CLOCK_MOST)
 	var feet: Vector2 = actor.place()
 	if feet == _still_from:
 		_still_for = minf(_still_for + delta, SIGIL_CLOCK_MOST)
@@ -408,7 +408,7 @@ func _step_sigil_clocks(delta: float) -> void:
 ## was made (`at_rest`).
 func _reset_sigil_clocks() -> void:
 	_kill_since = SIGIL_CLOCK_MOST
-	_dash_since = SIGIL_CLOCK_MOST
+	_move_since = SIGIL_CLOCK_MOST
 	_still_for = 0.0
 	_still_from = Vector2.INF
 	_beat_since.fill(0.0)
@@ -421,11 +421,11 @@ func _on_kill(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void
 		_kill_since = 0.0
 
 
-## A move a spell asked of a body ended (`caster_move_finished`): the body's own starts its `dash`
+## A move a spell asked of a body ended (`caster_move_finished`): the body's own starts its `move`
 ## clock, while a staff of it holds a sigil.
 func _on_move_finished(caster: int, _mode: StringName, _position: Vector2, _tag: int, _walled: bool) -> void:
 	if _sigil_bits != 0 and caster == number and number >= 0:
-		_dash_since = 0.0
+		_move_since = 0.0
 
 
 ## Each step: every staff on a hand with a sigil that holds, which its driver neither presses nor

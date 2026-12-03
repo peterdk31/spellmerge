@@ -5,7 +5,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 ## Contract
 
 - **One folder each:** `<id>/` with `<id>.tres` (a `SigilBase`, `core/base/sigil_base.gd`), its `icon@2x.svg` (32 by 32 art pixels, `icon`) and `icon.svg` (16 by 16, `icon_small` for the HUD's small cells; both drawn by `tools/icon_art.py`), its `assets.json` and its own test `test_<id>.gd` (on `tests/support/sigil_rig.gd`: it holds and does not hold, at its staff's own pace, and its clocks come back through a snapshot). Deleting one is deleting its folder (and its lines in the reward tables and any enemy's staff entry).
-- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `dash`, `full`, `drained`, `beat`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `dash` and `beat`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "Casts by itself"). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds`; a condition that needs a clock keeps it in the Caster (`_kill_since`, `_dash_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
+- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "Casts by itself"). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds`; a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
 
 | Sigil | Its staff casts by itself while |
 | --- | --- |
@@ -13,7 +13,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | `cast_when_close` | a foe is within 96 px of its holder (rare) |
 | `cast_on_kill` | for 0.5 s after its holder's kill (rare) |
 | `cast_when_still` | its holder has not moved for 0.4 s |
-| `cast_after_dash` | for 0.3 s after a move its holder's spell made ends |
+| `cast_after_move` | for 0.3 s after a move its holder's spell made ends |
 | `cast_when_full` | that staff's pool is full |
 | `cast_when_drained` | that staff's pool is below a quarter of its most (rare) |
 | `cast_every_beat` | once every 3 s of its own, counted from its last cast by itself (rare) |

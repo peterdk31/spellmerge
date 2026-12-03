@@ -59,21 +59,35 @@ extends Node
 ## (`Sim.run_seed`), which make the builds, the map and every roll of the fight (`Sim.chance`), are
 ## dealt from REPLAY_SEED: the node starts the hub by recording it (`Frames.record`), and the
 ## replay's seed deals its runs' seeds (`ReplayTape.next_run_seed`: the hub's first, the stone's
-## run's next). That holds at a fixed frame rate (the unit runs are `--fixed-fps 60`: one tick a drawn
-## frame). At a real one (an exported build's `--four-bot`) the bots' game is another now and then:
-## they press A and B through the HUD, as a person does (the rack staff's take, the stone's start,
-## the idler's builder), and the HUD reads its presses once a drawn frame (`Panels.poll`), so a
-## frame with no tick or with several moves the tick a command lands on (found 2026-12-02:
-## docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames"). The simulation takes
-## nothing from the frame: a run's recording played (`played`) is the same game at any frame
-## rate. Started with Play alone, a run takes a random
+## run's next). That holds at any frame rate, the unit runs' fixed one (`--fixed-fps 60`: one tick a
+## drawn frame) and an exported build's real one (`--four-bot`) alike, because the node keeps the
+## frames to the fixed rate's order while the bots play live:
+##  - **One tick a drawn frame at most.** The bots press A and B through the HUD, as a person does
+##    (the rack staff's take, the stone's start, the idler's builder), and the HUD reads its presses
+##    once a drawn frame (`Panels.poll`, and a reward menu's `step`), after the frame's ticks: in a
+##    frame of two or three ticks a command landed a tick or two later and the game was another
+##    (found 2026-12-02: docs/milestones/perf-t4-11.md, T4-11k "the four-bot game and the frames").
+##    So the node switches the Tick's physics step off once a frame has run a tick (`Tick.ticked`)
+##    and on again as the next drawn frame begins (`SceneTree.process_frame`, before any node's
+##    `_process`): a press made in a tick is polled before the next tick, as at the fixed rate, and
+##    a frame with no tick changes nothing. A slow frame's further physics steps run no tick: it
+##    drops game time instead of catching up (the run takes longer by the clock on a busy machine or
+##    in a slow browser; the game is the same). Not the engine's `max_physics_steps_per_frame`: set
+##    to 1, frames under `--fixed-fps` still ran two and three ticks (measured 2026-12-03), and the
+##    gate is the same on the desktop and the web.
+##  - **Its own clock is the ticks:** the game seconds (the hub's limit, the run's limit and its
+##    time in the `SMOKE OK` line) and the settle are counted a tick at a time (`Tick.ticked`),
+##    stepped in the frame that ran them, never by the frame's delta or the drawn frames.
+## A run's recording played (`played`) takes nothing from the frame (the bots watch; nothing is
+## pressed), so the node holds no frame to one tick for it. tests/smoke/test_four_bot_frames.gd
+## plays the live run with the frames shaken against the unit runner's. Started with Play alone, a run takes a random
 ## seed (`SimSeed.fresh`), and about one seed in eleven made a fight the bots lose (a fighter
 ## downed and never revived, as the bots did not revive then, or a stalemate past TIME_LIMIT), which
 ## made this test fail by chance until the seed was pinned (tests/smoke/test_four_bot_seed.gd). The
 ## bots revive since 2026-11-19 (gameplay/ai/behaviours/revive.gd): the sweep of replay seeds 1-100
 ## on the biome run (CB8) lost 9 before and 7 after (1, 2, 65, 66, 75, 92, 99); each of those 7 is a
 ## fighter downed shortly before the room was cleared, a revive (2 s) not done by the checks
-## SETTLE_FRAMES later: all 7 win with a 5 s settle. A
+## SETTLE_TICKS later: all 7 win with a 5 s settle. A
 ## recorded run also skips the first-time intro (Flow), which the automated runs skip anyway. The
 ## argument `--replay-seed=N` plays the run of replay seed N instead (0: a random one); the result
 ## line prints both seeds, so any run can be played again:
@@ -95,6 +109,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const ProbeScript := preload("res://bench/probe.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const TickScript := preload("res://core/sim/tick.gd")
 
 const PLAYERS: int = 4
 ## The index of the bot that idles in its builder (bot 4).
@@ -113,8 +128,8 @@ const REPLAY_SEED_ARGUMENT: String = "--replay-seed="
 const TIME_LIMIT: float = 120.0
 ## Game seconds allowed in the hub for the bots to start the run from the stone.
 const HUB_LIMIT: float = 60.0
-## Frames to let the world settle after the room is cleared, then the checks run.
-const SETTLE_FRAMES: int = 30
+## Ticks to let the world settle after the room is cleared, then the checks run.
+const SETTLE_TICKS: int = 30
 
 ## The replay seed to play, set before the node is added (-1: as the arguments say, `--replay-seed`).
 var replay_seed_wanted: int = -1
@@ -166,6 +181,14 @@ var _run_scaling: RunScaling = null
 ## Play's bag before the node stocked it for the bots' builds, put back when the node goes.
 var _bag_had: Array[StringName] = []
 var _bag_stocked: bool = false
+## The game's Tick, whose ticks are the node's clock (`_on_ticked`), and the ticks it ran since the
+## node last stepped.
+var _tick: TickScript = null
+var _ticks_new: int = 0
+## True while a live run holds the frames to one tick each (the class doc, "Reproducibility"), and
+## while the Tick's physics step is switched off by the node for the rest of this drawn frame.
+var _one_tick: bool = false
+var _gate_shut: bool = false
 
 
 func _ready() -> void:
@@ -180,9 +203,14 @@ func _ready() -> void:
 	_input = root.get_node_or_null("PlayerInput")
 	_frames = root.get_node_or_null("Frames")
 	_hud = root.get_node_or_null("Hud")
-	if _events == null or _flow == null or _input == null or _frames == null or _hud == null:
-		_finish(["the Events, PlayerInput, Frames, Flow and Hud autoloads must exist"])
+	_tick = root.get_node_or_null("Tick") as TickScript
+	if _events == null or _flow == null or _input == null or _frames == null or _hud == null or _tick == null:
+		_finish(["the Events, PlayerInput, Frames, Flow, Hud and Tick autoloads must exist"])
 		return
+	_tick.ticked.connect(_on_ticked)
+	if played == null:
+		_one_tick = true
+		get_tree().process_frame.connect(_on_frame_begins)
 	_play_unscaled(root)
 	_bag_had = BuildsScript.stock(_flow)
 	_bag_stocked = true
@@ -279,9 +307,41 @@ func _stop_logging() -> void:
 		OS.remove_logger(_log)
 
 
-func _process(delta: float) -> void:
-	if not _started:
-		return
+## A tick ran: counted for the frame's `_process`, and while the bots play live, the frame's
+## further physics steps run none (the class doc, "Reproducibility").
+func _on_ticked() -> void:
+	_ticks_new += 1
+	if _one_tick and not _gate_shut:
+		_gate_shut = true
+		_tick.set_physics_process(false)
+
+
+## A drawn frame begins: the Tick may step again (before any node's `_process`, so whoever else
+## switches the Tick's step in its own, a test's shaken frames, has the last word).
+func _on_frame_begins() -> void:
+	_open_gate()
+
+
+## The Tick's physics step on again, if the node switched it off.
+func _open_gate() -> void:
+	if _gate_shut:
+		_gate_shut = false
+		if is_instance_valid(_tick):
+			_tick.set_physics_process(true)
+
+
+## The frame steps the node once for each tick it ran (none: nothing to do), after them.
+func _process(_delta: float) -> void:
+	var ticks: int = _ticks_new
+	_ticks_new = 0
+	for i in ticks:
+		if not _started or _stopped:
+			return
+		_step(TickScript.DT)
+
+
+## One tick of the node's watch, `delta` game seconds.
+func _step(delta: float) -> void:
 	if not _in_run:
 		_in_hub += delta
 		if _in_hub > HUB_LIMIT:
@@ -334,7 +394,7 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		return
 	_cleared += 1
 	if _settle < 0:
-		_settle = SETTLE_FRAMES
+		_settle = SETTLE_TICKS
 
 
 func _on_spell_cast(_player: int, _spell_id: StringName, _origin: Vector2, _direction: Vector2) -> void:
@@ -429,9 +489,16 @@ func stop() -> void:
 		_flow.call("stop_run")
 
 
-## What the node holds goes back: its logger, the bots' seats and devices, the recording.
+## What the node holds goes back: its logger, the bots' seats and devices, the recording, its ears
+## on the ticks and the frames, and the Tick's physics step.
 func _let_go() -> void:
 	_stop_logging()
+	_one_tick = false
+	_open_gate()
+	if is_instance_valid(_tick) and _tick.ticked.is_connected(_on_ticked):
+		_tick.ticked.disconnect(_on_ticked)
+	if is_inside_tree() and get_tree().process_frame.is_connected(_on_frame_begins):
+		get_tree().process_frame.disconnect(_on_frame_begins)
 	if not _bots_left and is_instance_valid(_input) and _input.is_inside_tree():
 		_bots_left = true
 		for bot in _bots:
@@ -452,7 +519,7 @@ func _finish(failed: Array[String]) -> void:
 		finished.emit(failed, _replay_seed, _run_seed)
 		return
 	if failed.is_empty():
-		print("SMOKE OK: 4 bots cleared the room in %.1f game seconds (%d casts), bot 4 idled in its builder, bots 1-3 built spells (%s), no errors logged, %s" % [_elapsed, _casts, _built_text(), _seeds_text()])
+		print("SMOKE OK: " + summary())
 		get_tree().quit(0)
 	else:
 		for reason in failed:
@@ -460,6 +527,12 @@ func _finish(failed: Array[String]) -> void:
 		print("SMOKE builds: " + _built_text())
 		print("SMOKE seeds: " + _seeds_text())
 		get_tree().quit(1)
+
+
+## What the run came to, as the `SMOKE OK` line says it (a test compares two runs' by it): the
+## game seconds to the clear, the casts, the builds and the seeds.
+func summary() -> String:
+	return "4 bots cleared the room in %.1f game seconds (%d casts), bot 4 idled in its builder, bots 1-3 built spells (%s), no errors logged, %s" % [_elapsed, _casts, _built_text(), _seeds_text()]
 
 
 ## Where each bot's hub errand stands (`bot_hub.gd`'s stage), for a run that never started.

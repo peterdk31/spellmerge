@@ -26,9 +26,9 @@ const SEED: int = 11
 const LIMIT: float = 240.0
 
 ## The most ticks one four-bot run may be longer than another of the same game: the runner ends it
-## by drawn frames (its settle), each of no tick or up to three (shaken frames; a busy machine at a
-## free frame rate).
-const SMOKE_SLACK: int = 3 * RunnerScript.SETTLE_FRAMES
+## by ticks (its settle), checked in the drawn frame after them, and a frame of a played recording
+## runs up to three (shaken frames; a live run is held to one).
+const SMOKE_SLACK: int = 2
 
 const GAME: String = "the recorded run"
 const SMOKE: String = "the four-bot run"
@@ -36,8 +36,10 @@ const SMOKE: String = "the four-bot run"
 var replays: ReplayRun
 var _dog: Watchdog
 var _smoke_done: bool = false
-## The last four-bot run's verdict (empty: the bots won, nothing logged).
+## The last four-bot run's verdict (empty: the bots won, nothing logged), and what it came to (the
+## runner's `summary`, its `SMOKE OK` line).
 var smoke_failures: Array[String] = []
+var smoke_summary: String = ""
 var _smoke_hashes: Desync = null
 ## The last four-bot run's input: the recording a live run made, or the one it played.
 var smoke_recording: Replay = null
@@ -52,6 +54,7 @@ var _shaker: ShakenFrames = null
 var _live_recording: Replay = null
 var _live_hashes: Desync = null
 var _live_failures: Array[String] = []
+var _live_summary: String = ""
 
 
 func before_each() -> void:
@@ -166,6 +169,7 @@ func play_smoke(waited: bool, checked: bool, frames: int, into: Desync, played: 
 	tick.waited = false
 	tick.waited_checked = false
 	runner.call("stop")
+	smoke_summary = str(runner.call("summary"))
 	runner.queue_free()
 	smoke_bursts = _shaker.bursts if _shaker != null else 0
 	smoke_empty = _shaker.empty if _shaker != null else 0
@@ -183,6 +187,7 @@ func smoke_live() -> Replay:
 		await play_smoke(false, false, -1, _live_hashes)
 		_live_recording = smoke_recording
 		_live_failures = smoke_failures.duplicate()
+		_live_summary = smoke_summary
 	return _live_recording
 
 
@@ -192,6 +197,10 @@ func smoke_live_hashes() -> Desync:
 
 func smoke_live_failures() -> Array[String]:
 	return _live_failures
+
+
+func smoke_live_summary() -> String:
+	return _live_summary
 
 
 ## The first tick at which a four-bot run's hashes `played` part from the live run's, or -1: over

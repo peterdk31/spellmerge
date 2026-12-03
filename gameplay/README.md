@@ -134,6 +134,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `room_items_placed` | `flow` | `items` |
 | `item_drop_requested` | `actor` (an Inventory) | `items` |
 | `loot_drop_requested` | `rewards` | `items` |
+| `card_sell_requested`, `altar_reroll_requested` | HUD (a command) | `rewards` |
+| `card_sell_refused`, `altar_reroll_refused` | `rewards` | HUD |
+| `card_sold`, `altar_rerolled` | `rewards` | nobody yet (the run's tally, RL9; Feel) |
 | `cover_danger_looked` | `ai` | `cover` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |

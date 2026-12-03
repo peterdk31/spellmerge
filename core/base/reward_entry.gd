@@ -21,7 +21,8 @@ extends Resource
 ## 0 for any.
 @export_range(0, 10) var max_complexity: int = 0
 ## What it costs on a shop's shelf (connected biomes CB11, decision 19), in coins, before the buyer's
-## `price_scale` run stat; read only by a shelf's table (`RoomKind.shelf`).
+## `price_scale` run stat; read only by a shelf's table (`RoomKind.shelf`). A card's price is its
+## complexity's (docs/milestones/run-loop.md, RL4: gameplay/rewards/altars.gd), so a card line's is unread.
 @export_range(1, 999) var price: int = 10
 
 

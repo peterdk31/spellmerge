@@ -178,7 +178,10 @@ func test_a_shop_sells_the_reward_reroll() -> void:
 			sold[entry.id] = entry.price
 	check_equal(sold, {RerollBase.REWARD: 8}, "the shelf's table sells a reward reroll (the owner, 2026-11-19), no room reroll")
 	var seen: bool = false
-	var spots := PackedVector2Array([Vector2(300, 0), Vector2(320, 0), Vector2(340, 0)])
+	# A whole shop's spots, so its general altar (potions and the reward reroll) has its own (RL4).
+	var spots := PackedVector2Array()
+	for at in 9:
+		spots.append(Vector2(300 + 20 * at, 0))
 	for room in 12:
 		_world.bus.special_room_opened.emit(room, RoomKind.FILL_SHOP, &"shelf", Rect2(), spots, FAR)
 	for item: Dictionary in _rewards.shelf():

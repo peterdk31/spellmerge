@@ -105,6 +105,21 @@ func still_mote_cards() -> Array[StringName]:
 	return found
 
 
+## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`, drawn by a
+## shader of its own), by id, for Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`,
+## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
+func hole_cards() -> Array[StringName]:
+	var found: Array[StringName] = []
+	var source: Node = rt.registry_node()
+	if source == null or not source.has_method(&"get_all"):
+		return found
+	for card: Resource in source.call(&"get_all", &"spells"):
+		var carrier_card := card as CarrierCard
+		if carrier_card != null and carrier_card.look_shader != null and carrier_card.look_hole and _remember_look(carrier_card) == Carrier.LOOK_STILL:
+			found.append(carrier_card.id)
+	return found
+
+
 ## Reads the card `carrier_card`, which the start did not read, into `_late_looks` (`look_of`):
 ## false when there is no such carrier card (not kept, so a card the registry has not scanned yet is
 ## read once it has).

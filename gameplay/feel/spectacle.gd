@@ -40,6 +40,7 @@ const HitSharesScript := preload("res://gameplay/feel/hit_shares.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const StillMotesScript := preload("res://gameplay/feel/still_motes.gd")
+const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
@@ -130,6 +131,8 @@ var jets: JetsScript = JetsScript.new(_play_motes_part)
 ## The motes still carriers' shots give off while they stand (`still_motes.gd`: a wall's stream, a
 ## pool's rising motes), from the rows the projectile manager draws them by.
 var still_motes: StillMotesScript = StillMotesScript.new()
+## The holes' lenses and the motes spiralling into them (`hole_looks.gd`: a black hole's).
+var hole_looks: HoleLooksScript = null
 ## The batches the manager's view had as the still cards' bodies were last watched (`_watch_still_bodies`).
 var _batches_watched: int = 0
 
@@ -334,6 +337,8 @@ func _ready() -> void:
 	add_child(barriers)
 	_standing = PlacedMotesScript.new(MOTE_Z, "StandingMotes")
 	add_child(_standing)
+	hole_looks = HoleLooksScript.new()
+	add_child(hole_looks)
 	source_motes.watch(get_tree())
 	ShaderWarmupScript.want(MarksScript.SHADER, ShaderWarmupScript.BATCH)
 	set_floor_marks(floor_marks)
@@ -384,6 +389,8 @@ func _wall_moment(args: Array) -> Variant:
 ## A watched card body's still shots were drawn: they give off their motes (`still_motes.gd`).
 func _on_still_shots_drawn(view: StillShotView) -> void:
 	still_motes.give_off(view, pool if motes_on() else null)
+	if hole_looks != null:
+		hole_looks.see(view)
 
 
 ## The still cards' bodies watched (`still_motes.gd`), by the bodies the manager's view knows now:
@@ -394,6 +401,8 @@ func _watch_still_bodies() -> void:
 	var shots: ShotView = projectiles.shot_view if projectiles != null else null
 	_batches_watched = shots.batch_count() if shots != null else 0
 	still_motes.attach(shots, spells as SpellRuntime)
+	if hole_looks != null:
+		hole_looks.attach(shots, spells as SpellRuntime)
 
 
 ## Once a frame, at Feel's clock `now`, before anything reads them: the world's stirs (atmosphere E)
@@ -442,6 +451,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 	_give_off_void(now, seen)
 	if barriers != null:
 		barriers.step(now, pool if motes_on() else null, table, projectiles)
+	if hole_looks != null:
+		hole_looks.step(now, light, quality.hole_warps, pool if motes_on() else null, quality.hole_motes)
 	if pool != null:
 		var drawn: ShaderMaterial = pool.draw_material()
 		if drawn != _stirred_material or stirs.version != _stirred_version:

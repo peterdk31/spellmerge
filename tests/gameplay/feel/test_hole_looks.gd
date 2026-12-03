@@ -1,0 +1,143 @@
+extends "res://tests/support/suite.gd"
+## The holes' looks (gameplay/feel/hole_looks.gd; docs/milestones/black-hole-carrier.md, "How it looks
+## and sounds"): a still card whose shots are holes (`CarrierCard.look_hole`, the black hole) has the
+## floor round each drawn in (a warp circle of the light apply's) and motes spiralling into it, read
+## from where the projectile manager draws its shots (`watch_body`, `StillShotView`), by its stages.
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const EventsScript := preload("res://core/events/events.gd")
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
+const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
+const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
+const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
+const HOLE := preload("res://content/spells/carriers/black_hole/black_hole.tres")
+const RUNE := preload("res://content/spells/carriers/rune/rune.tres")
+
+var mgr: ManagerScript
+var motes: MotesScript
+var holes: HoleLooksScript
+var spells: SpellRuntime
+
+
+func before_each() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	mgr = own(ManagerScript.new()) as ManagerScript
+	mgr.actors = own(ActorSeats.table()) as ActorsScript
+	mgr.events = own(EventsScript.new()) as EventsScript
+	mgr.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	mgr.set_cap(200)
+	root.add_child(mgr)
+	spells = own(SpellsScript.new()) as SpellRuntime
+	spells.registry = registry
+	spells.projectiles = mgr
+	spells.register_bodies()
+	var kinds: Array[MoteKind] = []
+	for kind: Resource in registry.get_all(&"motes"):
+		kinds.append(kind as MoteKind)
+	motes = own(MotesScript.new(4096, 0, kinds)) as MotesScript
+	root.add_child(motes)
+	holes = own(HoleLooksScript.new()) as HoleLooksScript
+	root.add_child(holes)
+	holes.attach(mgr.shot_view, spells)
+	mgr.still_shots_drawn.connect(holes.see)
+
+
+## A still shot of `carrier_card`'s body at `at`, living `life` seconds.
+func _place(carrier_card: CarrierCard, at: Vector2, life: float = 5.0) -> int:
+	var slot: int = mgr.spawn(0, at, Vector2.ZERO, life, carrier_card.radius, ManagerScript.LAYER_ENEMY, 0, 0, ManagerScript.MOTION_STILL)
+	mgr.set_carrier_card(slot, carrier_card.id, mgr.register_body(carrier_card.look_shader, ManagerScript.MESH_QUAD))
+	return slot
+
+
+## Step and draw `frames` frames of 1/60 s, Feel's hole step after each with `warps` lenses at most and
+## `share` of the motes.
+func _run(frames: int, warps: int = SpellLightScript.MAX_WARPS, share: float = 1.0) -> void:
+	for n in frames:
+		mgr.step(1.0 / 60.0)
+		mgr.update_draw(1.0)
+		holes.step(mgr.sim_time, null, warps, motes, share)
+
+
+func test_only_the_hole_card_is_a_hole() -> void:
+	check(HOLE.look_hole, "the black hole's shots are holes")
+	check(not RUNE.look_hole, "a rune's are not")
+	check(spells.hole_cards().has(&"black_hole"), "Spells hands it out as a hole card")
+	check(not spells.hole_cards().has(&"rune"), "and not the rune")
+	check(HOLE.look_shader == preload("res://content/spells/carriers/black_hole/black_hole.gdshader"), "drawn by its folder's shader")
+	check_equal(HOLE.look_open, HOLE.birth_time, "its look's birth is its carrier's (look_open, birth_time)")
+	check(HOLE.look_problems().is_empty(), "its look is sound: %s" % [HOLE.look_problems()])
+
+
+func test_its_stages_step_by_whole_frames() -> void:
+	var birth: float = 0.4
+	var fade: float = 0.36
+	check_equal(HoleLooksScript.stage_of(Vector2(0.1, 1.0), birth, fade), 0, "born")
+	check_equal(HoleLooksScript.stage_of(Vector2(0.41, 1.0), birth, fade), 1, "its first frame open")
+	check_equal(HoleLooksScript.stage_of(Vector2(0.4 + 2.5 / 12.0, 1.0), birth, fade), 3, "its third")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 1.0), birth, fade), 4, "open")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.35), birth, fade), 5, "collapsing")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.01), birth, fade), 10, "its crush ring's last")
+	var last: int = 4
+	for left in range(36, -1, -1):
+		var stage: int = HoleLooksScript.stage_of(Vector2(1.25, left / 100.0), birth, fade)
+		check(stage >= last and stage - last <= 1, "it steps a stage at a time as it ends: %d after %d" % [stage, last])
+		last = stage
+
+
+func test_its_lens_deepens_and_shallows_a_step_a_frame() -> void:
+	var depths: Array[int] = []
+	for stage in 11:
+		depths.append(HoleLooksScript.lens_depth(10.0, stage))
+	check_equal(depths, [1, 2, 3, 5, 5, 3, 2, 0, 0, 0, 0] as Array[int], "born, opening, open, collapsing, its crush ring")
+	check_equal(HoleLooksScript.lens_depth(100.0, 4), HoleLooksScript.LENS_MOST, "never deeper than its most")
+	check(HoleLooksScript.core_of(10.0, 6) < HoleLooksScript.core_of(10.0, 5), "its core shrinks as it collapses")
+
+
+func test_an_open_hole_draws_its_lens_and_its_spiral() -> void:
+	var at := Vector2(200.0, 150.0)
+	_place(HOLE, at)
+	_run(90)
+	check_equal(holes.warps_drawn, 1, "one warp circle")
+	check_equal(holes.motes_placed, HoleLooksScript.MOTES, "its motes spiral in")
+	var outer: float = HoleLooksScript.SPIRAL_FROM + HoleLooksScript.SPIRAL_REACH * 30.0
+	for row in holes.motes_placed:
+		var data: PackedFloat32Array = holes._placed.row_data(row)
+		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
+		check(mote.distance_to(at) < outer, "a mote is within its reach: %s" % mote)
+
+
+func test_the_effects_row_turns_it_down() -> void:
+	_place(HOLE, Vector2(200.0, 150.0))
+	var low := EffectsQualityScript.new(EffectsQualityScript.Level.LOW)
+	_run(90, low.hole_warps, low.hole_motes)
+	check_equal(holes.warps_drawn, 0, "no lens at Low: its art alone")
+	check_equal(holes.motes_placed, roundi(HoleLooksScript.MOTES * low.hole_motes), "a share of its motes")
+	_run(1, SpellLightScript.MAX_WARPS, 1.0)
+	_run(1, SpellLightScript.MAX_WARPS, 1.0)
+	check_equal(holes.warps_drawn, 1, "its lens again at High")
+
+
+func test_no_more_lenses_than_the_light_draws() -> void:
+	for n in SpellLightScript.MAX_WARPS + 3:
+		_place(HOLE, Vector2(40.0 + 50.0 * n, 150.0))
+	_run(90)
+	check_equal(holes.warps_drawn, SpellLightScript.MAX_WARPS, "past them a hole is its art alone")
+	check_equal(holes.motes_placed, (SpellLightScript.MAX_WARPS + 3) * HoleLooksScript.MOTES, "every hole's motes")
+
+
+func test_nothing_is_drawn_once_it_is_gone() -> void:
+	_place(HOLE, Vector2(200.0, 150.0), 1.5)
+	_run(60)
+	check(holes.warps_drawn == 1 and holes.motes_placed > 0, "drawn while it is open")
+	_run(60)
+	check_equal(holes.warps_drawn, 0, "no lens once it is gone")
+	check_equal(holes.motes_placed, 0, "no motes")
+
+
+func test_the_light_apply_holds_as_many_circles_as_the_light_hands() -> void:
+	var text: String = SpellLightScript.APPLY_SHADER.code
+	check(text.contains("#define MAX_WARPS %d" % SpellLightScript.MAX_WARPS), "light_apply.gdshader's MAX_WARPS is SpellLight.MAX_WARPS")

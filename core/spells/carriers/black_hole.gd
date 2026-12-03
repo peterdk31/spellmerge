@@ -386,9 +386,11 @@ func end_actor(actor: int) -> void:
 
 ## Every hole gone at once (`Spells.clear`): their shots go with the manager's.
 func clear() -> void:
+	var told: PackedInt32Array = PackedInt32Array()
 	for i in _bh_well.size():
 		kit.projectiles.close_well(_bh_well[i])
-		if kit.events != null:
+		if kit.events != null and not told.has(_bh_tag[i]):
+			told.append(_bh_tag[i])
 			kit.events.carrier_spell_ended.emit(_bh_actor[i], _bh_tag[i])
 	_bh_slot.resize(0)
 	_bh_seq.resize(0)

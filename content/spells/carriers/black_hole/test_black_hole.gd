@@ -197,6 +197,25 @@ func test_a_collapse_tells_its_hum_only_with_its_spells_last_hole() -> void:
 	check_equal(told.size(), 1, "its spell's end is told once, as the hole goes")
 
 
+func test_a_ring_of_holes_tells_its_hum_once_with_the_last_one() -> void:
+	_arena = ArenaScript.new(root)
+	_open_fully(["penta", "black_hole"])
+	var holes: int = _holes().hole_count()
+	check(holes > 1, "a ring of holes (%d)" % holes)
+	var told: Array = []
+	_arena.bus.carrier_spell_ended.connect(func(_c: int, t: int) -> void: told.append(t))
+	_arena.run(HOLE.lifetime + 0.5)
+	check_equal(_holes().hole_count(), 0, "all collapsed")
+	check_equal(told.size(), 1, "told once, not once a hole")
+	_arena.free_all()
+	_arena = ArenaScript.new(root)
+	_open_fully(["penta", "black_hole"])
+	told.clear()
+	_arena.bus.carrier_spell_ended.connect(func(_c: int, t: int) -> void: told.append(t))
+	_arena.spells.clear()
+	check_equal(told.size(), 1, "cleared: once for the spell, not once a hole")
+
+
 func test_a_revoked_hole_ends_quietly() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(20.0, 30.0))

@@ -24,18 +24,24 @@ extends Carrier
 ##   and flies forward."). It halts just short of a wall and stays open there (`F_HOLE`, `halt`; a bounce
 ##   card bounces it first, a ghost one passes), and holds still in its freeze (H6).
 ## - **H2, it pulls foes.** Every step it lives it sends `Events.well_pulled`: every foe of its
-##   caster's team within its `pull_reach` is pulled toward its middle at its `pull_strength` at the
-##   core, falling in a straight line to `SpellLimits.HOLE_EDGE_SHARE` of it at the reach (Combat's
+##   caster's team within its `pull_reach` is pulled toward its middle at its pull at the core,
+##   falling in a straight line to `SpellLimits.HOLE_EDGE_SHARE` of it at the reach (Combat's
 ##   `pull_well`, divided by mass, the stronger pull at a body winning). Teammates, its caster and
-##   props are never pulled. In its last suck (H6) it pulls `SpellLimits.HOLE_SUCK_PULL` times as
-##   hard; in its freeze not at all.
+##   props are never pulled. Its pull grows with its size, as its reach does (the owner, 2026-12-04:
+##   "Do gravity for a bh increase with its mass?" "Yes, with size"; `well_pull`): its card's
+##   `pull_strength` times its share of its full size (all of it at its full size uneaten, more with
+##   what it swallowed and merged, Bigger and Growth included), at least SpellLimits.HOLE_PULL_FLOOR
+##   (40%, the owner's answer on #1170: a just-born hole, 15% of its size, pulls at 40%), so one twice
+##   as big pulls twice as hard and as far; at most SpellLimits.HOLE_TUG_MOST at the core (`tug_of`, a technical bound). In its last suck
+##   (H6) it pulls `SpellLimits.HOLE_SUCK_PULL` times as hard; in its freeze not at all.
 ## - **H3, it crushes what is in its core.** Its shot hits every body touching its `radius`, any team,
 ##   its caster too, again every `SpellLimits.POOL_TICK` (it forgets what it touched, as a pool does);
 ##   its hits never spend it.
 ## - **H4, it bends shots and eats them.** Each hole is a well of the projectile manager
 ##   (`open_well`), moved with it every step (its middle, its core, its reach as it grows): every
-##   flying shot of any team in its reach is turned toward it by `pull_strength /
-##   SpellLimits.HOLE_BEND_PER` radians a second at its middle, falling off as its pull does, and one
+##   flying shot of any team in its reach is turned toward it by its pull (H2, by its size) over
+##   `SpellLimits.HOLE_BEND_PER` radians a second at its middle, at most SpellLimits.HOLE_BEND_MOST
+##   (`bend_of`, a technical bound), falling off as its pull does, and one
 ##   whose middle comes into its core is eaten (`wells_eaten`): it ends there with no end point
 ##   (`ProjectileManager.swallow`: no blast, no `on expire`, no hit). A shot born in its core (its own
 ##   payloads) is spared until it has left it. A hole's own shot is no well's (`F_HOLE`): holes pull one
@@ -271,7 +277,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_add_row(slot, seq, actor, tag, heading, _open_of(spell), kit.projectiles.step_count())
 	_gather(_bh_slot.size() - 1, spell)
 	_kin_of_cast(_bh_slot.size() - 1)
-	_place_well(_bh_slot.size() - 1, slot, spell, maxf(spell.pull_strength, 0.0))
+	_place_well(_bh_slot.size() - 1, slot, spell, hole_ending(_bh_slot.size() - 1))
 	return made
 
 
@@ -378,7 +384,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 	_bh_flew[n] = 1
 	if manager.set_flying(copy, velocity):
 		kit.travel(copy, spell)
-	_place_well(n, copy, spell, maxf(spell.pull_strength, 0.0) * pull_share(hole_ending(n)))
+	_place_well(n, copy, spell, hole_ending(n))
 	_show_open(n, spell, way)
 	return copy
 
@@ -420,12 +426,12 @@ func step(delta: float) -> void:
 		_bh_at[i] = at
 		if spell.radius > 0.0:
 			_bh_grown[i] = kit.projectiles.get_radius_of(slot) / spell.radius
-		var pull: float = maxf(spell.pull_strength, 0.0) * pull_share(ending)
-		_place_well(i, slot, spell, pull)
+		_place_well(i, slot, spell, ending)
 		var reach: float = spell.pull_reach * _bh_grown[i]
 		if kit.events != null and reach > 0.0 and ending != ENDING_FROZEN:
-			if pull > 0.0:
-				kit.events.well_pulled.emit(_bh_actor[i], at, reach, pull, pull * SpellLimits.HOLE_EDGE_SHARE, _bh_tag[i])
+			var tug: float = tug_of(well_pull(spell.pull_strength, _bh_grown[i], ending))
+			if tug > 0.0:
+				kit.events.well_pulled.emit(_bh_actor[i], at, reach, tug, tug * SpellLimits.HOLE_EDGE_SHARE, _bh_tag[i])
 			kit.events.well_engulfed.emit(_bh_actor[i], at, reach * SpellLimits.HOLE_SWALLOW_REACH, _bh_tag[i], slot)
 		_bh_clock[i] -= delta
 		if _bh_clock[i] <= 0.0:
@@ -525,15 +531,15 @@ static func beam_growth(fed: float, damage: float) -> float:
 
 
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once
-## there is room for it): its core is its shot, its reach its pull's, its bend `pull / HOLE_BEND_PER`
-## at its middle (`pull`: its pull now, `pull_share`), falling to HOLE_EDGE_SHARE of it at its reach.
-## One collapsing early (its life run out) has none.
-func _place_well(i: int, slot: int, spell: CompiledSpell, pull: float) -> void:
+## there is room for it): its core is its shot, its reach its pull's, its bend at its middle `bend_of`
+## its pull now (`well_pull`: its card's, by its size and `ending`), falling to HOLE_EDGE_SHARE of it at
+## its reach. One collapsing early (its life run out) has none.
+func _place_well(i: int, slot: int, spell: CompiledSpell, ending: int) -> void:
 	var manager := kit.projectiles
 	var at: Vector2 = manager.get_position_of(slot)
 	var core: float = manager.get_radius_of(slot)
 	var reach: float = maxf(spell.pull_reach * _bh_grown[i], 0.0)
-	var bend: float = pull / SpellLimits.HOLE_BEND_PER
+	var bend: float = bend_of(well_pull(spell.pull_strength, _bh_grown[i], ending))
 	var well: int = _bh_well[i]
 	if well >= 0 and manager.move_well(well, at, core, reach, bend, bend * SpellLimits.HOLE_EDGE_SHARE):
 		return
@@ -586,6 +592,26 @@ static func pull_share(ending: int) -> float:
 	if ending == ENDING_FROZEN:
 		return 0.0
 	return 1.0
+
+
+## The pull now (pixels a second at the core) of a hole whose card pulls at `strength`, grown to `grown`
+## of its full size, at `ending` (H2, H4; the owner, 2026-12-04: its pull grows with its size): its
+## card's pull times its size share, at least SpellLimits.HOLE_PULL_FLOOR (the owner's answer on #1170),
+## times its `pull_share`. At its full size uneaten (1), its card's.
+static func well_pull(strength: float, grown: float, ending: int) -> float:
+	return maxf(strength, 0.0) * maxf(grown, SpellLimits.HOLE_PULL_FLOOR) * pull_share(ending)
+
+
+## A hole's bend of shots at its core (radians a second) for its pull `pull` (`well_pull`): `pull /
+## HOLE_BEND_PER`, at most HOLE_BEND_MOST (H4).
+static func bend_of(pull: float) -> float:
+	return minf(maxf(pull, 0.0) / SpellLimits.HOLE_BEND_PER, SpellLimits.HOLE_BEND_MOST)
+
+
+## A hole's pull on foes at its core (pixels a second, before mass; `well_pulled`) for its pull `pull`
+## (`well_pull`): all of it, at most HOLE_TUG_MOST (H2).
+static func tug_of(pull: float) -> float:
+	return minf(maxf(pull, 0.0), SpellLimits.HOLE_TUG_MOST)
 
 
 ## How far open a hole of `spell` is as it opens: `grow_from` of its full size (1 for none).
@@ -727,7 +753,7 @@ func _gather(row: int, spell: CompiledSpell) -> void:
 		# Each earlier hole's well follows it, by its own spell; one closed to make room stays closed.
 		var own: CompiledSpell = kit.spell_of(_bh_tag[i])
 		if i != row and own != null and _bh_well[i] >= 0:
-			_place_well(i, slot, own, maxf(own.pull_strength, 0.0) * pull_share(hole_ending(i)))
+			_place_well(i, slot, own, hole_ending(i))
 		k += 1
 
 

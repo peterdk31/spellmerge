@@ -463,7 +463,12 @@ keeps it, every other makes a full copy (`Carrier.pass_gate`, `Carrier.copy_thro
 where it was when its shot ends (three times its damage within half its pull reach, thrown outward).
 Each step it lives it sends `Events.well_pulled`, which Combat answers with `pull_well`: every foe of
 its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_strength`; Bigger and
-Growth widen it with its radius) is pulled toward its middle, harder near its core, the stronger pull
+Growth widen it with its radius) is pulled toward its middle, harder near its core and harder the
+bigger it is (the owner, 2026-12-04: its pull, and its bend of shots below, are its card's
+`pull_strength` times its share of its full size, `CarrierBlackHole.well_pull`, at least
+`SpellLimits.HOLE_PULL_FLOOR` (40%, so a just-born hole at 15% of its size pulls at 40%); its
+card's at its full size uneaten, more as it eats and merges, Bigger and Growth included; at most `SpellLimits.HOLE_TUG_MOST` on foes
+and `HOLE_BEND_MOST` on shots, technical bounds), the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
 every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD` (it eats what falls in, it blocks nothing), and `PROJECTILE` (once born it flies).
 Each hole is also a well of the projectile manager (`open_well`, moved with it each step): every flying

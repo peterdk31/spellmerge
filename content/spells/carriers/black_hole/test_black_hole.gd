@@ -186,8 +186,71 @@ func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	var strong: float = _arena.combat.knockback_of(near).length()
 	var weak: float = _arena.combat.knockback_of(late).length()
 	check(strong > weak and weak > 0.0, "open, it reaches far, near its core harder than near its edge (%.1f, %.1f)" % [strong, weak])
-	check(strong <= HOLE.pull_strength and weak >= HOLE.pull_strength * SpellLimits.HOLE_EDGE_SHARE - 0.01, "between its core's and its edge's strength")
+	# Its pull is its card's by its size share (the owner, 2026-12-04), not yet full.
+	var grown: float = _holes()._bh_grown[0]
+	check(grown < 1.0, "not yet at its full size (%.2f)" % grown)
+	var share: float = maxf(grown, SpellLimits.HOLE_PULL_FLOOR)
+	check(strong <= HOLE.pull_strength * share and weak >= HOLE.pull_strength * share * SpellLimits.HOLE_EDGE_SHARE - 0.01, "between its core's and its edge's strength at its size")
 	check_equal(_arena.combat.knockback_of(out), Vector2.ZERO, "past its reach nothing")
+
+
+
+## The owner, 2026-12-04 ("Do gravity for a bh increase with its mass?" "Yes, with size"): its pull on
+## foes and its bend of shots are its card's times its size share, times its ending's share; at its
+## full size its card's, bounded by HOLE_BEND_MOST and HOLE_TUG_MOST.
+func test_its_pull_and_bend_scale_with_its_size() -> void:
+	var card: float = HOLE.pull_strength
+	check_equal(CarrierBlackHole.well_pull(card, 1.0, CarrierBlackHole.ENDING_OPEN), card, "at its full size, its card's pull")
+	check_equal(CarrierBlackHole.well_pull(card, 2.0, CarrierBlackHole.ENDING_OPEN), card * 2.0, "twice as big, twice as hard")
+	# The owner's answer on #1170: never below HOLE_PULL_FLOOR (40%) of its card's, however small.
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_OPEN), card * SpellLimits.HOLE_PULL_FLOOR), "just born (15% of its size), at the floor, 40%")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, SpellLimits.HOLE_PULL_FLOOR, CarrierBlackHole.ENDING_OPEN), card * SpellLimits.HOLE_PULL_FLOOR), "at the floor's size, the floor")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.7, CarrierBlackHole.ENDING_OPEN), card * 0.7), "above it, its size's share")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_SUCK), card * SpellLimits.HOLE_PULL_FLOOR * SpellLimits.HOLE_SUCK_PULL), "the floor sucks harder too")
+	check_equal(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_FROZEN), 0.0, "and frozen, none")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 1.0, CarrierBlackHole.ENDING_SUCK), card * SpellLimits.HOLE_SUCK_PULL), "its suck as before")
+	check_equal(CarrierBlackHole.well_pull(card, 3.0, CarrierBlackHole.ENDING_FROZEN), 0.0, "frozen, none")
+	check_equal(CarrierBlackHole.bend_of(card), card / SpellLimits.HOLE_BEND_PER, "its bend at 1x is today's")
+	check(CarrierBlackHole.bend_of(card * SpellLimits.HOLE_SUCK_PULL) < SpellLimits.HOLE_BEND_MOST, "a full hole's suck is under the bound")
+	check_equal(CarrierBlackHole.bend_of(card * 17.0), SpellLimits.HOLE_BEND_MOST, "a well fed one is bounded")
+	check_equal(CarrierBlackHole.tug_of(card * SpellLimits.HOLE_SUCK_PULL), card * SpellLimits.HOLE_SUCK_PULL, "a full hole's suck on foes is its own")
+	check_equal(CarrierBlackHole.tug_of(card * 17.0), SpellLimits.HOLE_TUG_MOST, "a well fed one is bounded")
+
+
+## A just-born hole bends and pulls at the floor (HOLE_PULL_FLOOR, its size being under it) while its
+## reach is its size's; fed to twice its full size, twice its card's.
+func test_a_small_hole_pulls_softly_and_a_big_one_hard() -> void:
+	_arena = ArenaScript.new(root)
+	var slot: int = _open(["black_hole"])
+	var holes := _holes()
+	var well: int = holes.hole_well(0)
+	var grown: float = holes._bh_grown[0]
+	check(grown < 0.5, "it opens small (%.2f)" % grown)
+	check(grown < SpellLimits.HOLE_PULL_FLOOR, "under the floor's size (%.2f)" % grown)
+	check(is_equal_approx(_arena.projectiles._well_bend[well], HOLE.pull_strength * SpellLimits.HOLE_PULL_FLOOR / SpellLimits.HOLE_BEND_PER), "its bend is the floor's share of its card's (%.3f)" % _arena.projectiles._well_bend[well])
+	check(is_equal_approx(_arena.projectiles._well_reach[well], HOLE.pull_reach * grown), "while its reach is its size's (%.1f)" % _arena.projectiles._well_reach[well])
+	check(is_equal_approx(_arena.projectiles._well_edge[well], _arena.projectiles._well_bend[well] * SpellLimits.HOLE_EDGE_SHARE), "its edge as ever a share of it")
+	# Born, then fed past its full size: twice it.
+	_arena.run(HOLE.birth_time + STEP)
+	holes._bh_gain[0] = 2.0
+	var steps: int = 0
+	while holes._bh_grown[0] < 2.0 and steps < 240:
+		_arena.run(STEP)
+		steps += 1
+	grown = holes._bh_grown[0]
+	check(grown >= 2.0, "fed, it grew past twice its full size (%.2f)" % grown)
+	check(is_equal_approx(_arena.projectiles._well_bend[holes.hole_well(0)], HOLE.pull_strength * grown / SpellLimits.HOLE_BEND_PER), "and bends as much harder (%.2f)" % _arena.projectiles._well_bend[holes.hole_well(0)])
+	check_equal(holes.hole_ending(0), CarrierBlackHole.ENDING_OPEN, "still open, before its suck")
+	# Clear of its core (whose crush throws what touches it), well within its reach.
+	var off: float = _arena.projectiles.get_radius_of(slot) * 2.5
+	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, off))
+	_arena.run(STEP)
+	var reach: float = HOLE.pull_reach * holes._bh_grown[0]
+	var core: float = HOLE.pull_strength * holes._bh_grown[0]
+	var want: float = lerpf(core, core * SpellLimits.HOLE_EDGE_SHARE, off / reach)
+	var pull: float = _arena.combat.knockback_of(imp).length() * _arena.combat._mass(_arena.combat._row_of_node(imp))
+	check(absf(pull - want) < want * 0.05, "it pulls a foe at its size's share of its card's (%.1f, want %.1f)" % [pull, want])
+	check(pull > HOLE.pull_strength, "harder than its card's pull at its core")
 
 
 func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:

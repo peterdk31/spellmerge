@@ -1,0 +1,298 @@
+extends RefCounted
+## A black hole's arms as thrown motes (the owner, 2026-12-04: "they should just be emitted from a
+## rotating black hole, at 3-4 spots around it, which will then automatically make them look like arms,
+## when the black hole is moving and rotating"; 3 spots, flowing inward). `hole_looks.gd` follows each
+## hole from frame to frame and hands it here as a track (`open`, then `see` each step); here each
+## track keeps a ring of its own motes (MOTES), each with its own place, speed and birth.
+## Its ARMS spots circle the hole a short way out (`emit`), turning with it; each throws motes in turn
+## (a little jitter), each born with its spot's turn as its speed (`birth_velocity`) and from then on
+## steered toward where the hole's middle is now (`fall`), faster as it nears, gone at its core. No arm
+## shape is drawn: a turning hole trails curved arms, and a moving one leaves them behind it, of
+## themselves. A track whose hole is gone keeps its motes falling to where it was, hard, and is let go
+## once the last is in. Drawn through `placed_motes.gd`, whole pixels, white-hot as they near the rim.
+## View only, on Feel's clock; sized once, allocates nothing a frame.
+
+const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+
+## The motes of a hole's arms at most, and how many a second its spots throw (MOTES over FALL_TIME:
+## about as many as fall in, so a hole holds about MOTES).
+const MOTES: int = 60
+const FALL_TIME: float = 1.0
+## Its spots: how many, the turns a second they go round it (the way its angle falls), how far out
+## (pixels past EMIT_REACH hit sizes, `emit_of`), and how far a mote is born from its spot at most
+## (pixels, each way).
+const ARMS: int = 3
+const ARM_SPIN: float = 0.3
+const EMIT_FROM: float = 14.0
+const EMIT_REACH: float = 1.6
+const JITTER: float = 2.0
+## How a mote falls (px/s): FALL_FAR at its spots' distance, up to FALL_NEAR at the rim; SWIRL of that
+## round it the spots' way; its own speed turned to that at STEER a second (so it keeps its speed a
+## while: a moving hole leaves it behind); TIGHT times all of it as a hole implodes or is gone (drawn
+## in hard, no swirl). A mote older than MOTE_LIFE is gone (s).
+const FALL_FAR: float = 16.0
+const FALL_NEAR: float = 70.0
+const SWIRL: float = 0.35
+const STEER: float = 4.0
+const TIGHT: float = 3.0
+const MOTE_LIFE: float = 2.5
+## A hole's speed counted at most (px/s): a match across a jump is never thrown after.
+const MOST_SPEED: float = 200.0
+## A new hole's motes are run on for WARM_TIME in WARM_STEPS steps as it is first seen (it is born
+## with them already falling in).
+const WARM_TIME: float = 0.6
+const WARM_STEPS: int = 18
+## The life their shade is read in (s; the kind's ramp over it): FAR_AGE at its spots, white-hot (0) at
+## the rim.
+const LIFE: float = 1.0
+const FAR_AGE: float = 0.7
+
+## How many holes it keeps the motes of at once.
+var tracks: int = 0
+
+## Each track: in use, seen this step (its hole drawn), seen before (its speed can be told), throwing
+## (its hole not imploding), drawn in hard (imploding or gone); its hole's middle, speed, core and
+## spots' distance; its colours; its turn's start (radians); motes owed (fractions of one) and thrown.
+var _used: PackedByteArray = PackedByteArray()
+var _seen: PackedByteArray = PackedByteArray()
+var _known: PackedByteArray = PackedByteArray()
+var _throwing: PackedByteArray = PackedByteArray()
+var _tight: PackedByteArray = PackedByteArray()
+var _at: PackedVector2Array = PackedVector2Array()
+var _speed: PackedVector2Array = PackedVector2Array()
+var _inner: PackedFloat32Array = PackedFloat32Array()
+var _emit: PackedFloat32Array = PackedFloat32Array()
+var _source: PackedInt32Array = PackedInt32Array()
+var _core: PackedColorArray = PackedColorArray()
+var _phase: PackedFloat32Array = PackedFloat32Array()
+var _owed: PackedFloat32Array = PackedFloat32Array()
+var _thrown: PackedInt32Array = PackedInt32Array()
+## Each mote (MOTES a track, track * MOTES + its ring place): alive, where, its speed, born (Feel's clock).
+var _on: PackedByteArray = PackedByteArray()
+var _place: PackedVector2Array = PackedVector2Array()
+var _velocity: PackedVector2Array = PackedVector2Array()
+var _born: PackedFloat32Array = PackedFloat32Array()
+## Motes alive now, of every track.
+var alive: int = 0
+
+
+## Room for `count` holes' motes at once.
+func _init(count: int) -> void:
+	tracks = count
+	_used.resize(count)
+	_seen.resize(count)
+	_known.resize(count)
+	_throwing.resize(count)
+	_tight.resize(count)
+	_at.resize(count)
+	_speed.resize(count)
+	_inner.resize(count)
+	_emit.resize(count)
+	_source.resize(count)
+	_core.resize(count)
+	_phase.resize(count)
+	_owed.resize(count)
+	_thrown.resize(count)
+	_on.resize(count * MOTES)
+	_place.resize(count * MOTES)
+	_velocity.resize(count * MOTES)
+	_born.resize(count * MOTES)
+
+
+## A new track for a hole first seen at Feel's clock `now` (its spots' turn starting by `key`), or -1
+## with every track in use (that hole has no arms).
+func open(now: float, key: float) -> int:
+	for t in tracks:
+		if _used[t] == 0:
+			_used[t] = 1
+			_seen[t] = 0
+			_known[t] = 0
+			_speed[t] = Vector2.ZERO
+			_owed[t] = 0.0
+			_thrown[t] = 0
+			_phase[t] = _hash(now, key, 4.0) * TAU
+			for m in MOTES:
+				_on[t * MOTES + m] = 0
+			return t
+	return -1
+
+
+## True while track `track` is in use (its hole drawn, or its motes still falling).
+func is_open(track: int) -> bool:
+	return track >= 0 and track < tracks and _used[track] == 1
+
+
+## True once track `track`'s hole was drawn this step (`see`), until the step.
+func is_seen(track: int) -> bool:
+	return is_open(track) and _seen[track] == 1
+
+
+## Track `track`'s hole drawn this step, `delta` seconds after the last: at `at`, its core `inner`
+## and its spots `emit` out, throwing motes or not, drawn in hard or not, in its colours.
+func see(track: int, at: Vector2, inner: float, emit: float, throwing: bool, tight: bool, source: int, core: Color, delta: float) -> void:
+	if not is_open(track):
+		return
+	if _known[track] == 1 and delta > 0.0:
+		_speed[track] = ((at - _at[track]) / delta).limit_length(MOST_SPEED)
+	_known[track] = 1
+	_seen[track] = 1
+	_at[track] = at
+	_inner[track] = inner
+	_emit[track] = emit
+	_throwing[track] = 1 if throwing else 0
+	_tight[track] = 1 if tight else 0
+	_source[track] = source
+	_core[track] = core
+
+
+## A track just opened and seen at `now`: its motes run on for WARM_TIME before it (its hole still),
+## `many` of them at most, so it is born already sucking motes in.
+func warm(track: int, now: float, many: int) -> void:
+	if not is_open(track):
+		return
+	var step: float = WARM_TIME / WARM_STEPS
+	for n in WARM_STEPS:
+		_step_track(track, now - WARM_TIME + step * (n + 1), step, many)
+
+
+## A step of every track at Feel's clock `now`, `delta` seconds on, `many` motes a hole at most: each
+## seen one throws, each one's motes fall; a track not seen this step falls in hard to where its hole
+## was and is let go once empty. Then each waits to be seen again.
+func step(now: float, delta: float, many: int) -> void:
+	alive = 0
+	for t in tracks:
+		if _used[t] == 0:
+			continue
+		if _seen[t] == 0:
+			_throwing[t] = 0
+			_tight[t] = 1
+			_speed[t] = Vector2.ZERO
+		_step_track(t, now, delta, many)
+		var left: int = alive_of(t)
+		if _seen[t] == 0 and left == 0:
+			_used[t] = 0
+		alive += left
+		_seen[t] = 0
+
+
+## Every mote gone (particles off): the tracks stay, their rings empty.
+func clear_motes() -> void:
+	_on.fill(0)
+	alive = 0
+
+
+## Track `track`'s motes alive.
+func alive_of(track: int) -> int:
+	var count: int = 0
+	for m in MOTES:
+		count += _on[track * MOTES + m]
+	return count
+
+
+## Every mote alive drawn into `placed` (begun this frame) as kind `kind`, its shade by how near its
+## hole's rim it is (`FAR_AGE` at its spots, white-hot at the rim).
+func draw(placed: PlacedMotesScript, kind: int) -> void:
+	placed.hold(alive)
+	for t in tracks:
+		if _used[t] == 0:
+			continue
+		var inner: float = _inner[t]
+		var span: float = maxf(_emit[t] - inner, 1.0)
+		for m in MOTES:
+			var i: int = t * MOTES + m
+			if _on[i] == 0:
+				continue
+			var out: float = clampf((_place[i].distance_to(_at[t]) - inner) / span, 0.0, 1.0)
+			placed.put(_place[i], kind, _source[t], _core[t], FAR_AGE * out, _hash(float(m), _phase[t], 3.0), LIFE)
+
+
+## Mote `m` of track `track`: whether alive, where and its speed (for tests).
+func mote(track: int, m: int) -> Vector4:
+	var i: int = track * MOTES + m
+	return Vector4(_place[i].x, _place[i].y, _velocity[i].x, _velocity[i].y) if _on[i] == 1 else Vector4(INF, INF, 0.0, 0.0)
+
+
+## Track `track` at `now`, `delta` on: its spots throw what is owed (one each in turn, into the next
+## place of its ring, `many` places; none while that place's mote is still falling), then its motes fall.
+func _step_track(t: int, now: float, delta: float, many: int) -> void:
+	if _throwing[t] == 1 and many > 0:
+		_owed[t] += delta * float(many) / FALL_TIME
+		while _owed[t] >= 1.0:
+			var i: int = t * MOTES + _thrown[t] % mini(many, MOTES)
+			if _on[i] == 1:
+				_owed[t] = 0.0
+				break
+			_owed[t] -= 1.0
+			_throw(t, i, now)
+	else:
+		_owed[t] = 0.0
+	var steer: float = 1.0 - exp(-STEER * delta * (TIGHT if _tight[t] == 1 else 1.0))
+	var tight: bool = _tight[t] == 1
+	for m in MOTES:
+		var i: int = t * MOTES + m
+		if _on[i] == 0:
+			continue
+		var offset: Vector2 = _place[i] - _at[t]
+		_velocity[i] = fall(offset, _velocity[i], _speed[t], _inner[t], _emit[t], steer, tight)
+		var next: Vector2 = offset + _velocity[i] * delta
+		# In at its core, through its middle in one step, or too old: gone.
+		if next.length() <= _inner[t] or next.dot(offset) <= 0.0 or now - _born[i] > MOTE_LIFE:
+			_on[i] = 0
+			continue
+		_place[i] += _velocity[i] * delta
+
+
+## A mote thrown into ring place `i` of track `t` at `now`: at the next spot in turn, jittered.
+func _throw(t: int, i: int, now: float) -> void:
+	var n: int = _thrown[t]
+	_thrown[t] += 1
+	var angle: float = spot_angle(n % ARMS, _phase[t], now)
+	var jitter := Vector2(_hash(float(n), _phase[t], 5.0) - 0.5, _hash(float(n), _phase[t], 6.0) - 0.5) * 2.0 * JITTER
+	var offset: Vector2 = Vector2(cos(angle), sin(angle)) * _emit[t] + jitter
+	_on[i] = 1
+	_place[i] = _at[t] + offset
+	_velocity[i] = birth_velocity(offset, _emit[t])
+	_born[i] = now
+
+
+## How far out a hole of hit size `reach` (as drawn) has its spots.
+static func emit_of(reach: float) -> float:
+	return EMIT_FROM + EMIT_REACH * reach
+
+
+## The angle of spot `arm` at Feel's clock `now`, its turn starting at `phase` (radians): ARMS of them a
+## share of the round apart, going round ARM_SPIN turns a second the way the angle falls.
+static func spot_angle(arm: int, phase: float, now: float) -> float:
+	return phase - now * ARM_SPIN * TAU + float(arm) * TAU / ARMS
+
+
+## The way round a hole its spots go, at `offset` from its middle (a unit vector; the angle falling).
+static func spin_way(offset: Vector2) -> Vector2:
+	return Vector2(offset.y, -offset.x) / maxf(offset.length(), 0.001)
+
+
+## A mote's speed as it is thrown at `offset` from its hole's middle, its spots `emit` out: its spot's
+## turn, and FALL_FAR in. It leaves the hole's own drift behind (a moving hole trails its arms).
+static func birth_velocity(offset: Vector2, emit: float) -> Vector2:
+	var inward: Vector2 = -offset / maxf(offset.length(), 0.001)
+	return spin_way(offset) * ARM_SPIN * TAU * emit + inward * FALL_FAR
+
+
+## A falling mote's next speed, at `offset` from its hole's middle with speed `velocity`, its hole
+## moving at `hole_speed` with its core `inner` and its spots `emit` out; `steer` the share of the way
+## turned this step to the speed it falls at there (FALL_FAR at its spots up to FALL_NEAR at the rim,
+## SWIRL of it round the spots' way, on top of the hole's drift); `tight` (imploding or gone) TIGHT times
+## as fast and straight in.
+static func fall(offset: Vector2, velocity: Vector2, hole_speed: Vector2, inner: float, emit: float, steer: float, tight: bool) -> Vector2:
+	var distance: float = maxf(offset.length(), 0.001)
+	var out: float = clampf((distance - inner) / maxf(emit - inner, 1.0), 0.0, 1.0)
+	var speed: float = lerpf(FALL_NEAR, FALL_FAR, out)
+	var inward: Vector2 = -offset / distance
+	var wanted: Vector2 = inward * speed * TIGHT if tight else (inward + spin_way(offset) * SWIRL) * speed
+	return velocity.lerp(wanted + hole_speed, steer)
+
+
+## A number in [0, 1) from three numbers: the same every frame for the same ones.
+static func _hash(a: float, b: float, c: float) -> float:
+	var s: float = sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
+	return s - floorf(s)

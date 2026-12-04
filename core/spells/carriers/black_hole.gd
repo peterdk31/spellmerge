@@ -77,8 +77,10 @@ extends Carrier
 ##   bigger (`_merge_holes`): the bigger takes its tally (`hole_fed`, `hole_eaten`, so a bang counts it)
 ##   and grows to hold both by area, keeping its own life, with its eat cue; the smaller's well closes and
 ##   it spirals in to the bigger's middle over SpellLimits.HOLE_MERGE_TIME (MERGE_SPIN round, shrinking to
-##   nothing), then ends quietly, with no burst: one bigger burst later. Holes cast together never merge
-##   (they open on one spot), and a frozen hole swallows none.
+##   nothing), then ends quietly, with no burst: one bigger burst later (its crush strikes nothing new
+##   as it falls). Holes cast together never merge (they open on one spot), a frozen hole swallows none,
+##   and a hole still being born or in its last suck or freeze is never swallowed (a quick recast from
+##   the spot the last hole opened at does not merge into it; a dying hole bursts as its own).
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
 ## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
@@ -545,11 +547,19 @@ func _merge_holes() -> void:
 			if manager.get_radius_of(_bh_slot[j]) > manager.get_radius_of(_bh_slot[i]):
 				big = j
 				small = i
-			if hole_ending(big) == ENDING_FROZEN:
+			# A frozen hole swallows none; one still being born, or in its last suck or freeze, is not
+			# swallowed (a quick recast from the same spot opens in the last; a dying one bursts as its own).
+			if hole_ending(big) == ENDING_FROZEN or hole_ending(small) != ENDING_OPEN or _being_born_row(small):
 				continue
 			var core: float = manager.get_radius_of(_bh_slot[big])
 			if manager.get_position_of(_bh_slot[small]).distance_squared_to(manager.get_position_of(_bh_slot[big])) <= core * core:
 				_begin_merge(small, big)
+
+
+## True while row `i`'s hole is being born (`_being_born`, by its spell; a hole of no spell is not).
+func _being_born_row(i: int) -> bool:
+	var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
+	return spell != null and _being_born(i, spell)
 
 
 ## True while row `i`'s shot is still its hole's.
@@ -597,9 +607,10 @@ func _spiral_in(i: int, slot: int, delta: float) -> bool:
 	_bh_merge[i] -= delta
 	var share: float = _bh_merge[i] / SpellLimits.HOLE_MERGE_TIME
 	if share <= 0.0 or was <= 0.0:
-		manager.swallow(slot)
-		_drop(i)
-		return true
+		if manager.swallow(slot) or not manager.is_alive(slot):
+			_drop(i)
+			return true
+		return false
 	var at: Vector2 = manager.get_position_of(slot)
 	var to: Vector2 = _bh_spiral_at[i] + DMath.rotated(_bh_spiral[i], MERGE_SPIN * (1.0 - share)) * share
 	manager.move_shot(slot, to - at, delta)

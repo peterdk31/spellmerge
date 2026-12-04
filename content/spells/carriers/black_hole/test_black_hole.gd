@@ -187,7 +187,7 @@ func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:
 func test_it_collapses_where_it_was() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.2)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - 0.2)
 	# Where it will end (it drifts on 0.2 s more), half its pull reach out (36 px), clear of its core:
 	# only the collapse reaches it.
 	var end: Vector2 = _at(slot) + Vector2(HOLE.speed * 0.2, 0.0)
@@ -498,27 +498,36 @@ func test_a_meal_swells_it_smoothly_and_its_size_is_bounded_by_the_room() -> voi
 	check(reach <= 200.0 + 0.01 and reach > 190.0, "its pull no wider than the room's longer side (%.1f)" % reach)
 
 
-func test_a_hole_cast_into_another_merges_into_it() -> void:
-	# The owner, 2026-12-04: "they can also merge, if they are very close".
+func test_a_quick_recast_from_the_same_spot_does_not_merge() -> void:
+	# A hole is not swallowed while it is born: the older drifts on out of reach meanwhile.
+	_arena = ArenaScript.new(root)
+	_open(["black_hole"])
+	_arena.run(0.25)
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1), "a second hole from the same spot")
+	_arena.run(HOLE.birth_time + 1.0)
+	check_equal(_holes().hole_count(), 2, "both still open")
+
+
+func test_a_dying_hole_is_not_swallowed() -> void:
 	_arena = ArenaScript.new(root)
 	var big: int = _open_fully(["black_hole"])
-	_arena.run(0.5)
-	var centre: Vector2 = _at(big)
-	var ended: Array = []
-	_arena.bus.carrier_ended.connect(func(_a: int, _c: StringName, at: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void: ended.append(at))
-	# Where the first will have drifted to by the second's wind-up: cast right into it.
-	_arena.place_caster(0, centre + Vector2(HOLE.speed * HOLE.wind_up, 0.0))
+	_arena.place_caster(0, _at(big) + Vector2(0.0, 150.0))
 	_arena.install_cards(0, 1, ["black_hole"])
-	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole cast into the first")
+	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole, away")
 	var steps: int = 0
 	while _holes().hole_count() < 2 and steps < 120:
 		_arena.run(STEP)
 		steps += 1
-	check_equal(_holes().hole_count(), 2, "it opens")
-	check(_holes().hole_well(1) < 0, "and at once begins to fall in: its well is closed")
-	_arena.run(SpellLimits.HOLE_MERGE_TIME + STEP)
-	check_equal(_holes().hole_count(), 1, "then it is gone")
-	check(ended.is_empty(), "quietly: no burst of its own")
+	# Run on until the first is in its last suck, then put the second in its core.
+	while _holes().hole_ending(0) == CarrierBlackHole.ENDING_OPEN and steps < 600:
+		_arena.run(STEP)
+		steps += 1
+	var small: int = _holes().hole_slot(0)
+	_arena.projectiles.pass_shot(small, _at(_holes().hole_slot(1)) + Vector2(1.0, 0.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check(_holes().hole_well(0) >= 0 or _holes().hole_ending(0) == CarrierBlackHole.ENDING_FROZEN, "in its suck it is not swallowed: its well stays open")
+	check_equal(_holes()._bh_into[0], -1, "nor falling in")
 
 
 func test_a_merge_carries_its_tally_and_grows_the_bigger_by_area() -> void:
@@ -534,6 +543,7 @@ func test_a_merge_carries_its_tally_and_grows_the_bigger_by_area() -> void:
 		_arena.run(STEP)
 		steps += 1
 	check_equal(_holes().hole_count(), 2, "two open")
+	_arena.run(HOLE.birth_time + STEP)
 	var small: int = _holes().hole_slot(1)
 	_holes()._bh_fed[0] = 1.0
 	_holes()._bh_fed[1] = 5.0
@@ -545,8 +555,12 @@ func test_a_merge_carries_its_tally_and_grows_the_bigger_by_area() -> void:
 	_arena.run(STEP)
 	check(is_equal_approx(_holes().hole_fed(0), 6.0) and _holes().hole_eaten(0) == 2, "the bigger took its tally (%.1f, %d)" % [_holes().hole_fed(0), _holes().hole_eaten(0)])
 	check(is_equal_approx(_holes().hole_fed(1), 0.0), "the smaller keeps none of it")
+	check(_holes().hole_well(1) < 0, "it is falling in: its well is closed")
+	var ended: Array = []
+	_arena.bus.carrier_ended.connect(func(_a: int, _c: StringName, at: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void: ended.append(at))
 	_arena.run(0.5)
 	check_equal(_holes().hole_count(), 1, "merged")
+	check(ended.is_empty(), "quietly: no burst of its own")
 	var want: float = sqrt(big_radius * big_radius + small_radius * small_radius)
 	check(absf(_arena.projectiles.get_radius_of(big) - want) < 0.05, "the bigger grew to hold both by area (%.2f, %.2f)" % [_arena.projectiles.get_radius_of(big), want])
 	check(absf(_arena.projectiles.get_life_of(big) - (life - 0.5 - STEP)) < 0.05, "keeping its own life (%.2f)" % _arena.projectiles.get_life_of(big))
@@ -683,7 +697,7 @@ func test_past_its_most_wells_the_oldest_hole_collapses_early() -> void:
 func test_growth_widens_its_pull_over_its_life() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["growth", "black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.5)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - 0.5)
 	check(_arena.projectiles.get_radius_of(slot) > HOLE.radius, "Growth widens its core past its full size (%.1f)" % _arena.projectiles.get_radius_of(slot))
 	# Past a plain hole's full pull (its reach and the imp's radius).
 	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, HOLE.pull_reach + 16.0))

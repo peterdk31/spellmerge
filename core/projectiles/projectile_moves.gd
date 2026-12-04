@@ -824,7 +824,7 @@ func _home_pick(caster: int, team: int, origin: Vector2, direction: Vector2, max
 			while t >= 0:
 				if slot >= 0:
 					pm._work_left -= 1
-				if (_target_layer[t] & layers) != 0 and (caster < 0 or _target_owner[t] != caster) and not Manager.spares(layers, _target_key[t]) and _target_team[t] != Manager.ActorsScript.TEAM_WORLD and (team == Manager.ActorsScript.NONE or _target_team[t] != team) and is_instance_valid(_targets[t]) and (slot < 0 or _target_mark[t] != stamp):
+				if (_target_layer[t] & layers) != 0 and (caster < 0 or _target_owner[t] != caster) and not Manager.spares(layers, _target_key[t], _target_owner[t]) and _target_team[t] != Manager.ActorsScript.TEAM_WORLD and (team == Manager.ActorsScript.NONE or _target_team[t] != team) and is_instance_valid(_targets[t]) and (slot < 0 or _target_mark[t] != stamp):
 					var to_target: Vector2 = _target_pos[t] - origin
 					var reach: float = within + _target_radius[t]
 					var box: Vector2 = _target_half[t]

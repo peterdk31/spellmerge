@@ -115,10 +115,11 @@ func test_the_mask_and_its_end() -> void:
 	check_equal(pm.spared_by(spared.id), -1, "the spared one spares nobody")
 	var mask: int = pm.hits_of(body.id)
 	check_equal(mask & ((1 << ManagerScript.SPARE_SHIFT) - 1), ManagerScript.ACTOR_LAYERS, "its layers are untouched")
-	check(ManagerScript.spares(mask, _world.table.key_of(spared.id)), "the mask spares its body (by its key)")
-	check(not ManagerScript.spares(mask, _world.table.key_of(body.id)), "and nobody else")
-	check(not ManagerScript.spares(mask, -spared.id - 1), "nor a plain body (a key of the manager's own, below 0)")
-	check(not ManagerScript.spares(ManagerScript.ACTOR_LAYERS, -1), "a mask sparing nobody spares nothing")
+	check_equal(mask & ManagerScript.SPARE_OWNED, 0, "its own body, not what belongs to it")
+	check(ManagerScript.spares(mask, _world.table.key_of(spared.id), spared.id), "the mask spares its body (by its key)")
+	check(not ManagerScript.spares(mask, _world.table.key_of(body.id), body.id), "and nobody else")
+	check(not ManagerScript.spares(mask, -spared.id - 1, spared.id), "nor a body that belongs to it (no actor's own: a key below 0)")
+	check(not ManagerScript.spares(ManagerScript.ACTOR_LAYERS, -1, -1), "a mask sparing nobody spares nothing")
 	check(pm.passes_target(body.id, spared), "passes_target says so")
 	pm.set_pass_actor(body.id, -1)
 	check_equal(pm.spared_by(body.id), -1, "ended")
@@ -140,3 +141,48 @@ func test_the_spared_actor_is_state_hashed_and_kept_through_a_snapshot() -> void
 	var seen: Dictionary = _watch(spared)
 	_cast_out(body, 1.5)
 	check_equal(_landed_on(seen), [0, 0, 0.0], "and its bolt passes the spared wizard")
+
+
+## A summoner's side (`set_pass_owned`): its spells pass every body that belongs to it (its souls),
+## but its own body and every other are hit as before.
+func test_a_caster_that_passes_what_belongs_to_it() -> void:
+	for native: bool in [true, false]:
+		for on: bool in [false, true]:
+			_world.projectiles.set_native(native)
+			var body: Actor = _wizard([&"bolt"])
+			var its: Node2D = _foe(Vector2(0.0, 40.0))
+			var behind: Node2D = _foe(Vector2(0.0, 90.0))
+			check(_world.projectiles.set_target_owner(its, body.id), "the body in the way belongs to the caster")
+			_world.projectiles.set_pass_owned(body.id, on)
+			var mask: int = _world.projectiles.hits_of(body.id)
+			check_equal((mask & ManagerScript.SPARE_OWNED) != 0, on, "the mask says so")
+			check(not ManagerScript.spares(mask, _world.table.key_of(body.id), body.id), "never its own body")
+			var seen: Dictionary = _watch(its)
+			var struck: Dictionary = _watch(behind)
+			_cast_out(body, 1.5)
+			if on:
+				check_equal(_landed_on(seen), [0, 0, 0.0], "native %s: its bolt passes what belongs to it" % native)
+				check(not _untouched(struck), "native %s: and hits the foe behind: %s" % [native, _landed_on(struck)])
+			else:
+				check(not _untouched(seen), "native %s: off, it hits what belongs to it: %s" % [native, _landed_on(seen)])
+			_fresh()
+
+
+func test_a_caster_that_passes_what_belongs_to_it_is_still_hit_by_its_own_return() -> void:
+	var body: Actor = _wizard([&"return", &"bolt"])
+	_world.projectiles.set_pass_owned(body.id, true)
+	var seen: Dictionary = _watch(body)
+	_cast_out(body)
+	check(not _untouched(seen), "its returning bolt hits it as before: %s" % [_landed_on(seen)])
+
+
+func test_passing_what_belongs_to_it_is_state() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var hash_bare: int = SimHash.of(_world.projectiles)
+	_world.projectiles.set_pass_owned(body.id, true)
+	check(SimHash.of(_world.projectiles) != hash_bare, "in the manager's hash")
+	var areas: Dictionary = {"projectiles": _world.projectiles}
+	var snapshot: Snapshot = Snapshot.take(areas)
+	_world.projectiles.set_pass_owned(body.id, false)
+	check(snapshot.restore(areas).is_empty(), "restored")
+	check(_world.projectiles.passes_owned(body.id), "kept through a snapshot")

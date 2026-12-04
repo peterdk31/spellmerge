@@ -469,9 +469,10 @@ func _place_soul(row: int) -> bool:
 
 
 ## Row `row`'s standing soul: its spells pass its holder (`set_pass_actor`) and, of the wizards' side,
-## its friends (`set_pass_allies`), but for a cast that only heals (a mend: its friends are what it
-## is for, and it hurts nobody), told before each of its steps from what its staff casts next (a
-## shot keeps what it hits as it was cast).
+## its friends (`set_pass_allies`), and its holder's pass what belongs to it (`set_pass_owned`: a
+## summoner and its souls never hit each other, the owner, 2026-12-04), but for a cast that only heals
+## (a mend: its friends are what it is for, and it hurts nobody), told before each of its steps from
+## what each one's staffs cast next (a shot keeps what it hits as it was cast).
 func _pass_friends(row: int) -> void:
 	if _soul_id[row] < 0 or projectiles == null:
 		return
@@ -481,6 +482,15 @@ func _pass_friends(row: int) -> void:
 	if _team_of(_owner[row]) == ActorsScript.TEAM_WIZARDS:
 		projectiles.set_pass_allies(_soul_id[row], passes)
 	projectiles.set_pass_actor(_soul_id[row], _owner[row] if passes else -1)
+	var holder: Actor = _body_of(_owner[row]) as Actor
+	if holder == null or holder.caster == null:
+		return
+	var holder_passes: bool = true
+	for hand in SpellLimits.STAFFS:
+		var its: CastSense = holder.caster.next_cast_sense(hand)
+		if its != null and its.heals and not its.harms():
+			holder_passes = false
+	projectiles.set_pass_owned(_owner[row], holder_passes)
 
 
 ## Row `row`'s soul fell (its health ran out): its body leaves play where it stood, a wisp fading there,
@@ -726,16 +736,27 @@ func _end(row: int, announce: bool) -> void:
 			spells.entity_key = asking
 
 
+## Whether a soul of `owner`'s stands (its spells passing, `_soul_id`).
+func _has_standing_soul(owner: int) -> bool:
+	for row in _kind.size():
+		if _soul_id[row] >= 0 and _owner[row] == owner:
+			return true
+	return false
+
+
 ## Row `row`'s body (a decoy's, a standing soul's: `kind`) leaves play where it stands, if it is in play:
 ## a move asked of it ends (answered when `announce`), and a soul's wisp fades where it stood (when
 ## `announce`: a quiet clear has no room left to draw in). A soul's spells stop passing its holder and
-## friends whatever way it went (`_soul_id`), so an id handed out again passes nobody.
+## friends whatever way it went (`_soul_id`), so an id handed out again passes nobody, and its holder's
+## stop passing what belongs to it once no soul of its stands.
 func _leave(row: int, kind: StringName, announce: bool) -> void:
 	if kind == SOUL and _soul_id[row] >= 0:
 		if projectiles != null:
 			projectiles.set_pass_allies(_soul_id[row], false)
 			projectiles.set_pass_actor(_soul_id[row], -1)
 		_soul_id[row] = -1
+		if projectiles != null and not _has_standing_soul(_owner[row]):
+			projectiles.set_pass_owned(_owner[row], false)
 	var decoy: Actor = _decoys[row]
 	# A live decoy is in the tree, under Entities (it is placed nowhere else, and Entities is an area,
 	# stepped only in the tree).

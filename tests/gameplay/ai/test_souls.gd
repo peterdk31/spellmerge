@@ -382,6 +382,78 @@ func test_an_elites_souls_bolt_still_hits_its_other_soul() -> void:
 	check(lost[1] > 0.0, "its other soul in its way is hit: %s" % [lost])
 
 
+## `body` casts its staff on `hand` once it is ready (its cooldown and mana stepped, nothing else; the
+## air cleared), then only the shots and their hits step for `seconds`.
+func _cast_when_ready(body: Actor, hand: int, seconds: float = 1.0) -> void:
+	var cast: bool = false
+	for i in roundi(3.0 / STEP):
+		world.projectiles.clear()
+		world.combat.step(STEP)
+		world.projectiles.step(STEP)
+		cast = body.caster.cast(hand)
+		if cast:
+			break
+		body.caster.step(STEP)
+		world.spells.call("step", STEP)
+	check(cast, "%s casts" % body.name)
+	for i in roundi(seconds / STEP):
+		world.combat.step(STEP)
+		world.projectiles.step(STEP)
+		world.spells.call("step", STEP)
+
+
+## An elite holding the souls' staff on RB and a blast on LB, at (300, 0), its soul come: [elite, soul].
+func _elite_with_a_blast() -> Array:
+	_setup()
+	world.entities = entities
+	_summoner = world.staffed_enemy([[&"bolt"], [&"fire", &"blast", &"pulse"]], Vector2(300.0, 0.0))
+	var sigils: Array[SigilBase] = [SOULS]
+	_summoner.caster.set_sigils(0, sigils)
+	_run(2.5)
+	var souls: Array[Actor] = entities.souls_of(_summoner.id)
+	check_equal(souls.size(), 1, "the elite's soul came")
+	return [_summoner, souls[0] if not souls.is_empty() else null]
+
+
+func test_an_elites_blast_spares_its_souls() -> void:
+	# The owner, 2026-12-04: "Yes, both ways": a summoner and its souls never hit each other.
+	var pair: Array = _elite_with_a_blast()
+	var soul: Actor = pair[1]
+	if soul == null:
+		return
+	check(world.projectiles.passes_owned(_summoner.id), "the elite's spells pass what belongs to it")
+	soul.set_local_place(_summoner.place() + Vector2(14.0, 0.0))
+	var full: float = soul.health.health
+	_cast_when_ready(_summoner, 1)
+	check_equal(soul.health.health, full, "its blast passes its soul")
+
+
+func test_another_enemys_blast_still_hits_an_elites_soul() -> void:
+	var pair: Array = _elite_with_a_blast()
+	var soul: Actor = pair[1]
+	if soul == null:
+		return
+	var other: Actor = world.staffed_enemy([[&"fire", &"blast", &"pulse"]], Vector2(300.0, -200.0))
+	world.enemies.erase(other)
+	soul.set_local_place(other.place() + Vector2(14.0, 0.0))
+	var full: float = soul.health.health
+	_cast_when_ready(other, 0)
+	check(soul.health.health < full, "another enemy's blast hurts it (everything hurts everything)")
+
+
+func test_an_elite_hurt_by_its_soul_holds_no_grudge_against_it() -> void:
+	var pair: Array = _elite_with_a_blast()
+	var soul: Actor = pair[1]
+	if soul == null:
+		return
+	var mind: AIController = world.ai(_summoner)
+	check(mind != null, "the elite's mind")
+	if mind == null:
+		return
+	mind.brain.hurt_by(soul.id)
+	check(mind.brain.grudge != soul, "no grudge against its own soul")
+
+
 func test_an_elites_soul_hurt_by_its_elite_holds_no_grudge_against_it() -> void:
 	# Its spells pass its summoner: a grudge would have it stand shooting through it (the elite's own
 	# attacks hurt its souls, "Everything hurts everything").

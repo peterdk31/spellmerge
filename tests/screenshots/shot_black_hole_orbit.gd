@@ -3,10 +3,10 @@ extends "res://tests/support/screenshot.gd"
 ## "orbiting planets moving forwards", "black holes should enter and exit portals", "spiral and other
 ## projectile modifiers should work for them"), in the crypt's first arena, the foes away, player 1
 ## casting, each as a strip of one still window:
-## - `black_hole_pack_two`, `black_hole_pack`, `black_hole_pack_four`: a Double of two black holes, a
-##   +2 and a +3 black hole, every 16 frames: the holes open on a ring round the tip, each pushed round
-##   it, and gravity alone swings them round each other as their middle flies on along the aim (1x; the
-##   owner, 2026-12-04: "Plain gravity + birth push");
+## - `black_hole_pack`: a +2 black hole, every 16 frames: the three holes open on a ring round the tip,
+##   each pushed round it, and gravity alone swings them round each other as their middle flies on along
+##   the aim (1x; the owner, 2026-12-04: "Plain gravity + birth push"; two and four holes:
+##   `shot_black_hole_packs.gd`);
 ## - `black_hole_portal`: a +2 portal (a mouth and three exits), then a black hole into its mouth, every
 ##   14 frames: it comes out of every exit, the first keeping it, the others its copies (1x);
 ## - `black_hole_spiral`: a spiral black hole, every 14 frames: it weaves round its line as it flies (1x).
@@ -56,9 +56,7 @@ func take() -> void:
 	_at = _wizard.global_position + FROM
 	await settle(60)
 	_send_foes_away()
-	await _strip([&"double", &"black_hole", &"black_hole"], [], "black_hole_pack_two", PACK_STEP, PACK_HALF, Vector2(95.0, 0.0))
 	await _strip([&"plus_two", &"black_hole"], [], "black_hole_pack", PACK_STEP, PACK_HALF, Vector2(95.0, 0.0))
-	await _strip([&"plus_three", &"black_hole"], [], "black_hole_pack_four", PACK_STEP, PACK_HALF, Vector2(95.0, 0.0))
 	await _strip([&"black_hole"], [&"plus_two", &"portal"], "black_hole_portal", PORTAL_STEP, PORTAL_HALF, Vector2(105.0, 0.0))
 	await _strip([&"spiral", &"black_hole"], [], "black_hole_spiral", SPIRAL_STEP, SPIRAL_HALF, Vector2(85.0, 0.0))
 

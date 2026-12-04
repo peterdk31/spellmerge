@@ -15,8 +15,8 @@ The Armory's builds (run loop RL8, [docs/milestones/run-loop.md](../../docs/mile
 
 | Build | Play | Staffs (RB, RT, LB) | Bag |
 |---|---|---|---|
-| `brawler` (the default) | melee | Curl: shield, dash · Maul staff (2 slots, cooldown 0.05): swing, slam | heavy |
-| `marksman` | ranged | Curl: dash · Long staff (3 slots, cooldown 0.35): faster, pierce, bolt | homing |
+| `brawler` (the default) | melee | Curl: shield, dash · Maul staff (6 slots, cooldown 0.05): swing, swing, slam | none |
+| `marksman` | ranged | Curl: dash · Long staff (6 slots, cooldown 0.5): fire, bolt | none |
 | `stormcaller` | area | Curl: dash · Storm staff (6 slots, cooldown 1.25): zap, rune | none |
 | `warden` | summons | Curl: dash · Ward staff (2 slots): familiar, decoy · Frost wall staff (2 slots): frost, wall | slow |
 

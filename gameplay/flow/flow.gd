@@ -1057,9 +1057,10 @@ func _on_all_cards_requested(player: int) -> void:
 ## is, with every bag, its staffs and its hands (owner, 2026-11-13: what a run's start takes along
 ## is the whole player), and the run's end brings everyone back to the hub.
 func _start_run_from_stone(seat: int) -> void:
-	# The party as it stands in the hub, should the run not start; the run takes each seat's build.
+	# The party as it stands in the hub, should the run not start; the run takes each picked seat's
+	# wizard as it stands, the default build for the others (`Armory.party`).
 	var in_hub: PartyLoadout = _party_of()
-	var party: PartyLoadout = armory.party(_seats_of_wizards(), registry)
+	var party: PartyLoadout = armory.party(_seats_of_wizards(), _party_of(), registry)
 	mode = MODE_RUN
 	_biome_given = false
 	if not start_run(seat, party):

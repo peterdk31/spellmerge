@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The hub's Armory (run loop RL8, docs/milestones/run-loop.md, "The start: the Armory";
 ## gameplay/flow/armory.gd): a stand a starter build in the hub, told to the view; a seat's A at a
 ## stand (the command `starter_pick_requested`) picks its build, which changes the party source; the
-## run from the stone takes each seat's build as its staffs and cards (a seat with no pick the default),
-## never the cheat code's staffs or the hub's bag; a restart after a death keeps each pick and a new run
+## run from the stone takes a picked seat's wizard as it stands in the hub (the build worn, changed and
+## filled there, the cheat code's too), a seat with no pick the default build alone; a restart after a death keeps each pick and a new run
 ## starts in about 3 seconds (the departure's rise over it); a run played from a recording carries each build.
 ## Uses the real autoloads; time moves through Flow.step(), commands as a tick's start applies them.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -219,9 +219,9 @@ func test_a_pick_is_worn_in_the_hub_at_once_and_another_swaps_it() -> void:
 	_holds_build(0, builds[1], "after a refused pick")
 
 
-## What the hub's use spent never reaches the run (a fresh copy of the build), and the cheat code adds
-## on top of a worn build.
-func test_a_worn_build_is_used_in_the_hub_and_the_run_starts_it_fresh() -> void:
+## The owner, 2026-12-04: what a player changed in the hub on a worn build follows it into the run, and
+## "Carry everything": the cheat code's cards, relics and staffs too. Each pool starts full.
+func test_a_worn_build_changed_in_the_hub_follows_into_the_run() -> void:
 	_start([0])
 	_tick()
 	var builds: Array[StarterBuild] = _builds()
@@ -230,14 +230,49 @@ func test_a_worn_build_is_used_in_the_hub_and_the_run_starts_it_fresh() -> void:
 	var wizard := flow.get_wizard(0) as Actor
 	wizard.caster.set_mana(0, 0.0)
 	events.call("apply_command", &"all_cards_requested", [0])
-	check(wizard.inventory.stacks_in(&"cards").size() > builds[2].bag.size(), "the cheat code adds every card")
+	var cards: int = wizard.inventory.stacks_in(&"cards").size()
+	check(cards > builds[2].bag.size(), "the cheat code adds every card")
 	for at in builds[2].staffs.size():
 		check_equal(wizard.caster.staff_of(at).id, builds[2].staffs[at].staff.id, "the build's staff %d still on its hand" % at)
+	# An edit in the builder: hand 0's first slot holds another card.
+	var other: StringName = &""
+	for stack: ItemStack in wizard.inventory.stacks_in(&"cards"):
+		if stack.id != builds[2].staffs[0].cards[0]:
+			other = stack.id
+			break
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, other), Inventory.Refusal.NONE, "hand 0's first card changed in the hub")
+	var edited: Array[StringName] = wizard.inventory.cards_of(number)
+	var bag_now: int = wizard.inventory.stacks_in(&"cards").size()
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	var relic_count: int = wizard.inventory.stacks_in(relics).size()
+	var staff_count: int = wizard.inventory.numbers().size()
+	check(relic_count > 0, "the cheat code gave relics")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	_holds_build(0, builds[2], "in the run")
-	var fresh := flow.get_wizard(0) as Actor
-	check_equal(fresh.caster.mana_of(0), fresh.caster.max_mana_of(0), "the run's first pool is full")
+	var run := flow.get_wizard(0) as Actor
+	check_equal(run.caster.cards_of(0), edited, "the edited staff came along as it was")
+	check_equal(run.inventory.stacks_in(&"cards").size(), bag_now, "the cheat code's cards came along")
+	check_equal(run.inventory.stacks_in(relics).size(), relic_count, "and its relics")
+	check_equal(run.inventory.numbers().size(), staff_count, "and its staffs")
+	check_equal(flow.armory.picks[0], &"stormcaller", "the pick rides along")
+	for at in builds[2].staffs.size():
+		check_equal(run.caster.mana_of(at), run.caster.max_mana_of(at), "the run's pool %d is full" % at)
+
+
+## A seat with no pick starts the run with the default build alone: nothing of the hub's bag nor the
+## cheat code's (the default is not worn in the hub).
+func test_a_seat_with_no_pick_takes_the_default_and_nothing_of_the_hub() -> void:
+	_start([0])
+	_tick()
+	var wizard := flow.get_wizard(0) as Actor
+	events.call("apply_command", &"all_cards_requested", [0])
+	check(wizard.inventory.numbers().size() > FlowScript.START_HANDS, "the cheat code gave premade staffs")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	_holds_build(0, _builds()[0], "in the run, the default")
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
 
 
 func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
@@ -260,24 +295,6 @@ func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
 		for index in 4:
 			input.leave(index)
 		await commands_applied()
-
-
-func test_nothing_of_the_cheat_code_or_the_hubs_bag_reaches_a_run() -> void:
-	_start([0])
-	_tick()
-	var wizard := flow.get_wizard(0) as Actor
-	# The cheat code: every card, relic and premade staff (hub awakening HA-C: the hub has no rack).
-	events.call("apply_command", &"all_cards_requested", [0])
-	check(wizard.inventory.stacks_in(&"cards").size() > 2, "the hub's bag holds every card")
-	check(wizard.inventory.numbers().size() > FlowScript.START_HANDS, "and the premade staffs")
-	_to_stand(0, &"marksman")
-	_pick(0, &"marksman")
-	_run_from_stone()
-	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	_holds_build(0, _builds()[1], "in the run")
-	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
-	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
-	check_equal((flow.get_wizard(0) as Actor).inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)).size(), 0, "nor a premade staff in its staff bag")
 
 
 func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void:

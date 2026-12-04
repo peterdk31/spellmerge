@@ -273,7 +273,7 @@ func rune_near(at: Vector2) -> Vector3:
 			var grey: int = _mask_bytes[i]
 			if FieldLook.kind_of(grey) != FieldLook.KIND_RUNE:
 				continue
-			var anchor: Vector2i = FieldLook.anchor_of(p, _mask_bytes[i + 1])
+			var anchor: Vector2i = FieldLook.rune_anchor_of(p, _mask_bytes[i + 1])
 			var middle: Vector2 = floor_rect.position + (Vector2(anchor) + Vector2.ONE * float(RUNE_BOX[mini(detail, 2)]) * 0.5) / float(detail)
 			return Vector3(middle.x, middle.y, float(FieldLook.family_of(grey)))
 	return Vector3(0.0, 0.0, -1.0)

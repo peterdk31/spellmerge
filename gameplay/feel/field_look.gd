@@ -105,7 +105,7 @@ static func family_of(grey: int) -> int:
 
 
 ## The anchor of a rune stroke whose alpha is `offset`, from the stroke's pixel `pixel`.
-static func anchor_of(pixel: Vector2i, offset: int) -> Vector2i:
+static func rune_anchor_of(pixel: Vector2i, offset: int) -> Vector2i:
 	return pixel - Vector2i((offset - 1) / 5, (offset - 1) % 5)
 
 
@@ -281,7 +281,7 @@ static func pixel_colour(mask: Mask, rings: Rings, p: Vector2i) -> Color:
 		var lit: Vector2i = lit_at(mask, rings, false, mask.alpha(p), p)
 		return colour_of(lit.x, false, family, lit.y)
 	if kind == KIND_RUNE:
-		var lit: Vector2i = lit_at(mask, rings, true, 0, anchor_of(p, mask.alpha(p)))
+		var lit: Vector2i = lit_at(mask, rings, true, 0, rune_anchor_of(p, mask.alpha(p)))
 		return colour_of(lit.x, true, family, lit.y) if lit.x > DIM or rings.reached < 3 else Color(0.0, 0.0, 0.0, 0.0)
 	var best := Vector3i(REST, 0, 0)
 	for side in SIDES.size():

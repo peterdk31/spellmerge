@@ -1,0 +1,52 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.06,
+		"seed": 707
+	},
+	"layers": [
+		{
+			"source": "triangle",
+			"pitch": {
+				"from": 523.25,
+				"to": 392
+			},
+			"length": 0.05,
+			"filter": {
+				"type": "low",
+				"from": 1400,
+				"to": 700,
+				"q": 1.0
+			},
+			"amp": {
+				"shape": "perc",
+				"power": 2.0,
+				"attack": 0.003
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": 196,
+			"start": 0.004,
+			"length": 0.1,
+			"amp": {
+				"shape": "perc",
+				"power": 1.6,
+				"attack": 0.004
+			},
+			"gain": -8
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.12,
+			"size": 0.5
+		}
+	},
+	"gain": -8,
+	"notes": "A staff's eyes blinking in the dark (hub awakening HA7): a tiny, soft, muffled tick, a falling blip on C with a faint low bump under it; played at the seat's own pitch (HubSound.SEAT_PITCH), lower for the Runekeeper's answer. 8 dB under the combat family's level: barely there."
+}

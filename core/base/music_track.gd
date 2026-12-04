@@ -22,6 +22,10 @@ const LAYERS_MOST: int = 4
 @export var stacked: bool = true
 ## Seconds a layer, or the whole track, takes to fade in or out.
 @export_range(0.0, 8.0, 0.05) var fade: float = 1.5
+## Whether it waits, silent, while its room is dark, and comes in as the light reaches the room's edge
+## (the hub's, held until its awakening's reveal reaches the coast: hub awakening HA7, Feel's
+## `HubDark` says when). A room that is never dark plays it as ever.
+@export var held_in_dark: bool = false
 
 
 ## Which layers to hear at `intensity` (1: the first; past the last is the last), 1 or 0 a layer,

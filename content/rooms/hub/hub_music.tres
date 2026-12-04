@@ -6,4 +6,5 @@
 script = ExtResource("1_music")
 layers = Array[StringName]([&"hub_island"])
 stacked = true
-fade = 2.0
+fade = 2.5
+held_in_dark = true

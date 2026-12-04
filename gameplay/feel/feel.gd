@@ -1199,6 +1199,7 @@ func _ready() -> void:
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
 	_hub_dark.setup(_spectacle, party_camera)
+	_hub_dark.sound().setup(_play, _ambience, _body_sounds)
 	_hub_dark.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)

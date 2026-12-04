@@ -26,6 +26,9 @@ const PITCH_MOST: float = 0.4
 @export_range(-40.0, 12.0, 0.5) var volume: float = -8.0
 ## Seconds it takes to come in with its room, or go out with it.
 @export_range(0.0, 8.0, 0.05) var fade: float = 2.0
+## The bed played instead while its room is dark (the hub before its awakening, hub awakening HA7:
+## Feel's `HubDark` says when); null: this one dark or not. Its own `dark` is never read.
+@export var dark: Ambience = null
 
 
 ## What is wrong with it, one line each (empty when it is fine): nothing in it, too many parts, a
@@ -50,6 +53,10 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s: its ambience's layer %d's volume is not within %s dB" % [owner, i, VOLUME_RANGE])
 	for i in accents.size():
 		found.append_array(_accent_problems(owner, i, accents[i]))
+	if dark != null:
+		found.append_array(dark.problems("%s (dark)" % owner))
+		if dark.dark != null:
+			found.append("%s: its dark ambience has a dark of its own" % owner)
 	return found
 
 

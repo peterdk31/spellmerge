@@ -123,10 +123,10 @@ var _pose_packed: bool = false
 ## an enemy's telegraph, only for a caster not on the players' team; its `size` the wind-up's
 ## seconds; `wind`, a lane along the aim, when not given; docs/milestones/cast-timing.md, T6b);
 ## and `wind_look` on its caster's staff tip while a cast of it winds up, for any caster, wizards
-## too (`cast_winding`'s `look_card`: a Black Hole's motes spiralling into the tip; its `size` the
-## wind-up's seconds, a `spiral` part lasting the whole wind-up and following the tip; none when
-## not given). A cast of several carriers (a multicast) shows one: that of its carrier with the
-## longest `wind_up` that names one, the first in the staff on a tie (`CompiledGroup.wind_look_card`).
+## too (`cast_winding`'s `look_cards`: a Black Hole's motes spiralling into the tip; its `size` its share's
+## seconds, a `spiral` part lasting its share and following the tip; none when not given). A cast of several carriers (a multicast) shows each carrier's in turn, in staff order,
+## each for its own share of the wind-up (its `wind_up`; its staff's own share goes to the first that
+## names one; a carrier that names none shows nothing for its share: `CompiledGroup.wind_look_cards`).
 ## Empty plays nothing there. A new carrier names its cues in its own `.tres`; Feel's preset has none
 ## of them.
 @export var cast_cue: StringName = &"cast"

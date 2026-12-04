@@ -193,7 +193,7 @@ func test_a_wind_ups_ring_lasts_as_its_wind_up_is_held() -> void:
 	var spells := own(Winding.new()) as Winding
 	feel.spells = spells
 	var foe: int = ActorSeats.enemy(feel.actors)
-	bus.cast_winding.emit(foe, 1, &"bolt", Vector2(40, 40), Vector2.RIGHT, 1.0, FROST, 0, 0, &"wind_area", &"")
+	bus.cast_winding.emit(foe, 1, &"bolt", Vector2(40, 40), Vector2.RIGHT, 1.0, FROST, 0, 0, &"wind_area", [] as Array[StringName], PackedFloat32Array())
 	for i in 12:
 		# Frozen: 1.2 s on, the wind-up has its whole second left.
 		feel.step(0.1)
@@ -213,7 +213,7 @@ func test_a_wind_ups_cue_ends_when_it_is_cancelled() -> void:
 	var spells := own(Winding.new()) as Winding
 	feel.spells = spells
 	var foe: int = ActorSeats.enemy(feel.actors)
-	bus.cast_winding.emit(foe, 1, &"bolt", Vector2(40, 40), Vector2.RIGHT, 1.0, FROST, 0, 0, &"wind_area", &"")
+	bus.cast_winding.emit(foe, 1, &"bolt", Vector2(40, 40), Vector2.RIGHT, 1.0, FROST, 0, 0, &"wind_area", [] as Array[StringName], PackedFloat32Array())
 	check_equal(feel.flashes_of(&"ring_in"), 1, "the wind-up's ring closes in")
 	feel.step(0.1)
 	check_equal(feel.flashes_of(&"ring_in"), 1, "while it winds up")

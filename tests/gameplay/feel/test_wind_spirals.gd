@@ -11,6 +11,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
 const HoleArmsScript := preload("res://gameplay/feel/hole_arms.gd")
+const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
 const HOLE := preload("res://content/spells/carriers/black_hole/black_hole.tres")
 const VOID := Color(0.42, 0.3, 0.62)
 
@@ -62,9 +63,17 @@ func _spirals() -> WindSpiralsScript:
 	return feel.spectacle().wind_spirals
 
 
-## `caster`'s staff 1 starts winding up a cast for `seconds`, its tip look that of `look_card`.
+## `caster`'s staff 1 starts winding up a cast of one carrier for `seconds`, its tip look that of
+## `look_card` (`&""`: none), all its wind-up the carrier's share.
 func _wind(caster: int, look_card: StringName, seconds: float = 0.35, carrier_card: StringName = &"black_hole") -> void:
-	bus.cast_winding.emit(caster, 1, carrier_card, spells.tip, Vector2.RIGHT, seconds, VOID, 0, 0, &"", look_card)
+	_wind_turns(caster, [look_card] as Array[StringName], PackedFloat32Array([seconds]), seconds, carrier_card)
+
+
+## `caster`'s staff 1 starts winding up a cast of several carriers for `seconds`: their looks `cards`
+## and their shares `shares`, in staff order.
+func _wind_turns(caster: int, cards: Array[StringName], shares: PackedFloat32Array, seconds: float, carrier_card: StringName = &"black_hole") -> void:
+	spells.left = seconds
+	bus.cast_winding.emit(caster, 1, carrier_card, spells.tip, Vector2.RIGHT, seconds, VOID, 0, 0, &"", cards, shares)
 
 
 ## Steps Feel `frames` frames of 1/60 s, the wind-up's seconds left counted down unless `held`.
@@ -113,15 +122,31 @@ func test_its_motes_fall_in_toward_the_tip() -> void:
 
 
 func test_it_quickens_as_the_wind_up_nears_its_end() -> void:
-	check_equal(WindSpiralsScript.pace_at(4.0, 0.0), WindSpiralsScript.START_PACE, "its starting pace at its start")
-	check_equal(WindSpiralsScript.pace_at(1.0, 0.0), 1.0, "never quicker than its part's pace")
-	check_equal(WindSpiralsScript.pace_at(4.0, 1.0), 4.0, "its part's pace at its end")
-	check(WindSpiralsScript.pace_at(4.0, 0.5) < 2.5 * WindSpiralsScript.START_PACE / 1.5, "eased in: slow to quicken")
+	var start: float = WindSpiralsScript.START_PACE
+	check_equal(WindSpiralsScript.pace_at(4.0, 0.0, start), start, "its starting pace at its start")
+	check_equal(WindSpiralsScript.pace_at(4.0, 1.0, start), 4.0, "its part's pace at its end")
+	check(WindSpiralsScript.pace_at(4.0, 0.5, start) < (start + 4.0) * 0.5, "eased in: slow to quicken")
 	var last: float = 0.0
 	for n in 11:
-		var pace: float = WindSpiralsScript.pace_at(4.0, n / 10.0)
+		var pace: float = WindSpiralsScript.pace_at(4.0, n / 10.0, start)
 		check(pace >= last, "never slowing (%s at %s)" % [pace, n / 10.0])
 		last = pace
+	_wind(0, &"black_hole", 1.0)
+	_run(30)
+	var half: float = _spirals().pace_of(0, 1)
+	_run(25)
+	check(_spirals().pace_of(0, 1) > half, "on a wizard, quicker near its end (%s, then %s)" % [half, _spirals().pace_of(0, 1)])
+
+
+## The owner, 2026-12-04: a frozen wind-up's spiral holds its pace (it neither quickens nor slows).
+func test_a_freeze_holds_its_pace() -> void:
+	_wind(0, &"black_hole", 1.0)
+	_run(30)
+	var held: float = _spirals().pace_of(0, 1)
+	_run(60, true)
+	check(is_equal_approx(_spirals().pace_of(0, 1), held), "held a second, its pace is as it was (%s, %s)" % [held, _spirals().pace_of(0, 1)])
+	_run(10)
+	check(_spirals().pace_of(0, 1) > held, "and quickens again as it winds on")
 
 
 func test_it_lasts_the_wind_up_held_by_a_freeze() -> void:
@@ -175,16 +200,69 @@ func test_a_card_with_no_wind_look_shows_nothing_new() -> void:
 	check_equal(_spirals().playing(), 0, "no look of its own, no spiral")
 
 
-## A multicast's wind-up sends the card whose look it shows (`look_card`, `CompiledGroup.wind_look_card`):
-## its tip shows that card's, whichever carrier is first.
-func test_a_multicast_shows_the_look_it_is_sent() -> void:
-	_wind(0, &"black_hole", 0.7, &"bolt")
-	check_equal(_spirals().winding(), 1, "a bolt first, a Black Hole beside it: the hole's spiral")
+## A multicast's looks play in turn (the owner, 2026-12-04: "each card's in turn"): a carrier with no
+## look is quiet for its share, then the Black Hole's spiral for its own.
+func test_a_multicasts_lookless_share_is_quiet_then_the_hole_spirals() -> void:
+	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.25, 0.35]), 0.6, &"slam")
+	check_equal(_spirals().winding(), 0, "a Slam's share first: quiet")
+	_run(12)
+	check_equal(_spirals().winding(), 0, "still quiet a fifth of a second in")
+	_run(4)
+	check_equal(_spirals().winding(), 1, "the hole's share: its spiral")
+	_run(20)
+	check_equal(_spirals().winding(), 1, "to the wind-up's end")
+
+
+## Two looks in turn hand over seamlessly: two Black Holes' shares are one spiral going on, its motes
+## kept and its pace going on from where it was.
+func test_two_holes_in_turn_hand_over_seamlessly() -> void:
+	_wind_turns(0, [&"black_hole", &"black_hole"] as Array[StringName], PackedFloat32Array([0.35, 0.35]), 0.7)
+	_run(20)
+	var before: int = _spirals().motes_alive()
+	var pace: float = _spirals().pace_of(0, 1)
+	check(before > 0, "the first spiral has motes")
+	_run(2)
+	check_equal(_spirals().playing(), 1, "one spiral, taken over")
+	check_equal(_spirals().winding(), 1, "still winding into the second share")
+	check(_spirals().motes_alive() >= before - 4, "its motes kept (%d, %d)" % [before, _spirals().motes_alive()])
+	check(absf(_spirals().pace_of(0, 1) - pace) < 1.0, "its pace goes on from where it was (%s, %s)" % [pace, _spirals().pace_of(0, 1)])
+
+
+## The windows' layout (`wind_looks.gd`): each look for its own share in staff order, the staff's own
+## share to the first that has one, nothing for a carrier with none.
+func test_each_look_has_its_own_share_in_turn() -> void:
+	var looks := WindLooksScript.new()
+	var played: Array = []
+	looks.play = func(_caster: int, _staff: int, cue: StringName, span: Vector3, _tint: Color, _look: int, _tag: int) -> void: played.append([cue, span])
+	var cue_of: Callable = func(card: StringName) -> StringName: return {&"bolt": &"bolt_look", &"black_hole": &"spiral_look"}.get(card, &"")
+	looks.spells = spells
+	spells.left = 1.0
+	# A staff's own 0.2 s, a Bolt (0.1 s, a look), a Slam (0.3 s, none), a Black Hole (0.4 s).
+	looks.begin(0, 1, 1.0, [&"bolt", &"slam", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.3, 0.4]), cue_of, VOID, 0, 0)
+	var windows: Array = looks.windows_of(0, 1)
+	check_equal(windows.size(), 2, "two looks: the slam has none")
+	check_equal(windows[0][0], &"bolt_look", "the bolt's first")
+	check(windows[0][1].is_equal_approx(Vector3(0.0, 0.3, 1.0)), "for its share and the staff's: %s" % [windows[0][1]])
+	check_equal(windows[1][0], &"spiral_look", "then the hole's")
+	check(windows[1][1].is_equal_approx(Vector3(0.6, 1.0, 0.0)), "after the slam's quiet share, to the end: %s" % [windows[1][1]])
+	check_equal(played.size(), 1, "the first plays at once")
+	spells.left = 0.45
+	looks.step()
+	check_equal(played.size(), 1, "the slam's share: nothing new")
+	spells.left = 0.4
+	looks.step()
+	check_equal(played.size(), 2, "the hole's at its start")
+	check(played[1][1].is_equal_approx(Vector3(0.6, 1.0, 1.0)), "handed its window: %s" % [played[1][1]])
+	spells.winding = false
+	looks.step()
+	check(looks.windows_of(0, 1).is_empty(), "over with its wind-up")
+	looks.begin(0, 1, 0.5, [&"slam"] as Array[StringName], PackedFloat32Array([0.5]), cue_of, VOID, 0, 0)
+	check(looks.windows_of(0, 1).is_empty(), "no look: nothing laid out")
 
 
 func test_an_enemys_wind_up_spirals_beside_its_telegraph() -> void:
 	var foe: int = ActorSeats.enemy(feel.actors)
-	bus.cast_winding.emit(foe, 1, &"black_hole", spells.tip, Vector2.RIGHT, 0.35, VOID, 0, 0, &"wind_area", &"black_hole")
+	bus.cast_winding.emit(foe, 1, &"black_hole", spells.tip, Vector2.RIGHT, 0.35, VOID, 0, 0, &"wind_area", [&"black_hole"] as Array[StringName], PackedFloat32Array([0.35]))
 	check_equal(_spirals().winding(), 1, "its staff tip spirals")
 	check_equal(feel.flashes_of(&"ring_in"), 1, "and its telegraph warns as before")
 
@@ -194,7 +272,7 @@ func test_it_respects_the_effects_row_and_particles_off() -> void:
 	root.add_child(spirals)
 	spirals.spells = spells
 	spells.left = 2.0
-	spirals.play(0, 1, spells.tip, 16.0, 4.0, 0, VOID)
+	spirals.play(0, 1, spells.tip, 16.0, 4.0, 0, VOID, Vector3(0.0, 2.0, 2.0))
 	for n in 30:
 		spirals.step(n / 60.0, null, 1.0)
 	check_equal(spirals.motes_alive(), 0, "particles off: no motes")

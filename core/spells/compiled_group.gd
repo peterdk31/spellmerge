@@ -23,11 +23,12 @@ var repeat_interval: float = 0.0
 ## Seconds the group winds up before it leaves: its carriers' `wind_up` added up (docs/milestones/
 ## cast-timing.md). A cast adds its staff's; a payload's winds up where its trigger fired.
 var wind_up: float = 0.0
-## The carrier card whose wind-up look its cast shows (`CarrierCard.wind_look`, played by
-## gameplay/feel on the staff tip; `cast_winding`'s `look_card`): of its carriers whose card names
-## one, the one with the longest `wind_up`, the first on a tie (the owner, 2026-12-04: "A 3x
-## multicast should probably show the longest of the wind_up animations"). Empty: none names one.
-var wind_look_card: StringName = &""
+## Its wind-up's looks in turn (`CarrierCard.wind_look`, played by gameplay/feel on the staff tip;
+## `cast_winding`'s `look_cards` and `look_seconds`; the owner, 2026-12-04: "each card's in turn"):
+## for each of its carriers in staff order, its card's id where the card names a wind-up look (else
+## `&""`: its share shows nothing), and its own share of the wind-up (its `wind_up`, seconds).
+var wind_look_cards: Array[StringName] = []
+var wind_look_seconds: PackedFloat32Array = PackedFloat32Array()
 
 
 func is_empty() -> bool:

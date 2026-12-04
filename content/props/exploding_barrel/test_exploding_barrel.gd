@@ -25,7 +25,7 @@ func before_each() -> void:
 	_left.clear()
 	_winds.clear()
 	_world.bus.cast_left.connect(func(caster: int, _staff: int) -> void: _left.append(caster))
-	_world.bus.cast_winding.connect(func(_caster: int, _staff: int, _card: StringName, _origin: Vector2, _dir: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, cue: StringName, _look_card: StringName) -> void: _winds.append(cue))
+	_world.bus.cast_winding.connect(func(_caster: int, _staff: int, _card: StringName, _origin: Vector2, _dir: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void: _winds.append(cue))
 
 
 func after_each() -> void:

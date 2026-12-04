@@ -5,12 +5,12 @@ extends "res://tests/screenshots/shot_black_hole_arms.gd"
 ## through its wind-up, to the hole's birth (3x):
 ## - `black_hole_wind_strip`: a Black Hole alone (its 0.35 s wind-up);
 ## - `black_hole_wind_multicast`: a Triple of a Black Hole, a Slam and a Bolt (their wind-ups added
-##   up: one spiral, the hole's, the one carrier of them with a wind-up look).
+##   up, each card's look in turn: the hole's spiral for its 0.35 s, then the slam's quiet 0.25 s);
+## - `black_hole_wind_turns`: a Triple of two Black Holes and a Bolt (the two holes' shares as one
+##   spiral handed over, no pop; the bolt winds up none).
 
-## {name: its cards}.
-const CASES: Dictionary = {"strip": [&"black_hole"], "multicast": [&"triple", &"black_hole", &"slam", &"bolt"]}
-## Cells (a cell every EVERY frames from the press).
-const CELLS: int = 24
+## {name: [its cards, its cells]} (a cell every EVERY frames from the press).
+const CASES: Dictionary = {"strip": [[&"black_hole"], 24], "multicast": [[&"triple", &"black_hole", &"slam", &"bolt"], 24], "turns": [[&"triple", &"black_hole", &"black_hole", &"bolt"], 28]}
 const EVERY: int = 2
 const WIND_CELL: int = 64
 
@@ -35,11 +35,11 @@ func take() -> void:
 	_at = _wizard.global_position + FROM
 	await settle(60)
 	for name: String in CASES:
-		await _wind_strip(name, CASES[name])
+		await _wind_strip(name, CASES[name][0], CASES[name][1])
 
 
-## Casts `cards` from the wizard and pictures its tip a cell every EVERY frames.
-func _wind_strip(name: String, cards: Array) -> void:
+## Casts `cards` from the wizard and pictures its tip a cell every EVERY frames, `cells` of them.
+func _wind_strip(name: String, cards: Array, cells: int) -> void:
 	_shots.call("clear")
 	var holes: CarrierBlackHole = CarrierBlackHole.of(_spells as SpellRuntime)
 	if holes != null:
@@ -53,15 +53,16 @@ func _wind_strip(name: String, cards: Array) -> void:
 	_spells.call("install_staff", _wizard.id, SLOT, _spells.call("compile_staff", ids, STAFF))
 	await settle(40)
 	Actor.set_place_of(_wizard, _at)
+	_foes_away()
 	await settle(10)
 	var tip: Vector2 = _spells.call("aim_origin_of", _wizard.id)
 	if not tip.is_finite():
 		tip = _at + TIP
 	_spells.call("cast_staff", _wizard.id, SLOT, tip, Vector2.RIGHT, MANA)
-	var strip: Image = Image.create(WIND_CELL * CELLS, WIND_CELL, false, Image.FORMAT_RGBA8)
+	var strip: Image = Image.create(WIND_CELL * cells, WIND_CELL, false, Image.FORMAT_RGBA8)
 	var start: int = Engine.get_physics_frames()
 	var cell: int = 0
-	while cell < CELLS:
+	while cell < cells:
 		var frame: int = Engine.get_physics_frames() - start
 		if frame < cell * EVERY:
 			await physics_frame
@@ -79,3 +80,19 @@ func _wind_strip(name: String, cards: Array) -> void:
 		cell += 1
 	strip.resize(strip.get_width() * 3, strip.get_height() * 3, Image.INTERPOLATE_NEAREST)
 	save(strip, "black_hole_wind_%s" % name)
+
+
+## The foes away and asleep, out of the pictures (as `_cast` does).
+func _foes_away() -> void:
+	var actors: Node = root.get_node("Actors")
+	var ids := PackedInt32Array()
+	ids.resize(256)
+	var count: int = int(actors.call("open_ids", ids))
+	var team: int = int(actors.call("team_of", _wizard.id))
+	var n: int = 0
+	for k in count:
+		var body := actors.call("node_of", ids[k]) as Actor
+		if body != null and int(actors.call("team_of", ids[k])) != team and body.get("prop") == null:
+			actors.call("set_asleep", ids[k], true)
+			Actor.set_place_of(body, _at + AWAY + Vector2(0.0, 24.0 * n))
+			n += 1

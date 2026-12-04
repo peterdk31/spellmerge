@@ -278,7 +278,7 @@ func test_a_turned_hop_lands_where_its_ring_showed() -> void:
 	var body: Actor = _leaper()
 	var shown: Array[Vector2] = [Vector2.INF]
 	var tags: Array[int] = [0]
-	fx.bus.cast_winding.connect(func(caster: int, staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _look_card: StringName) -> void:
+	fx.bus.cast_winding.connect(func(caster: int, staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
 		if caster == body.id and staff == HOP and tags[0] == 0:
 			tags[0] = tag)
 	var landed: Vector2 = Vector2.INF

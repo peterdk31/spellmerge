@@ -111,6 +111,7 @@ const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
+const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
@@ -290,6 +291,8 @@ const CUE_END: int = 3
 const CUE_RADIUS: int = 4
 const CUE_WIND: int = 5
 const CUE_WIND_LOOK: int = 6
+## No window of a wind-up (`_cue_span`).
+const NO_SPAN: Vector3 = Vector3(-1.0, -1.0, -1.0)
 const NO_CARRIER_CARD_CUES: Array = [&"cast", &"", &"impact", &"", 0.0, &"wind", &""]
 ## The cue of a shield's block (combat plays it for a barrier's, Feel for a shot's own shield).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
@@ -822,6 +825,17 @@ var _flash_kernel: Object = null
 ## and the staff winding up.
 var _cue_tip: int = ActorsScript.NONE
 var _cue_wind: int = -1
+## The window of the wind-up the cue playing now is a look of (`wind_looks.gd`: `Vector3(start, end,
+## total)` seconds), or NO_SPAN: what a `spiral` part lasts.
+var _cue_span: Vector3 = NO_SPAN
+## Where the wind-up being sent was, and its aim: what its looks that start with it play from
+## (`FeelCasts._on_cast_winding`); INF outside it.
+var _wind_at: Vector2 = Vector2.INF
+var _wind_way: Vector2 = Vector2.INF
+## A wind-up's looks in turn, each carrier's for its share (`wind_looks.gd`), stepped once a frame,
+## and the card-to-cue answer it is handed (`FeelCasts._wind_look_of`, made once).
+var _wind_looks: WindLooksScript = null
+var _wind_look_of: Callable = Callable()
 ## Where things stood as the event being shown was sent, for a call kept until the tick's steps
 ## ended (`ViewLater.hear_at`'s moment; `FeelCues.body_moment`): the body `_moment_body` at
 ## `_moment_place` (what a flash following it sits from, `_place_now`), the anchor of the actor
@@ -1041,6 +1055,9 @@ func _ready() -> void:
 	_lanes.z_index = SHOWN_BEAM_Z + 2
 	_lanes.floor_z = MARK_Z
 	add_child(_lanes)
+	_wind_looks = WindLooksScript.new()
+	_wind_looks.play = _job_casts._play_wind_window
+	_wind_look_of = _job_casts._wind_look_of
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"
 	add_child(_remnants)
@@ -1443,6 +1460,10 @@ func step(real_delta: float) -> void:
 	# as the dark laid it last frame.
 	if _unseen != null:
 		_unseen_standing.step(_unseen.mask, _actor_table(), _spectacle.mist, _spectacle.room_mists)
+	# A wind-up's next look starts before the spectacle steps, so its spiral takes over the last's.
+	if _wind_looks != null:
+		_wind_looks.spells = spells
+		_wind_looks.step()
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	if _lanes != null:

@@ -18,7 +18,7 @@ Each part is played by its type (`part`; none is `flash`; `CueBase.PART_TYPES`):
 - **motes**: Feel's single-pixel particles (`content/motes/`): `kind` (`spell`, `surface` or a kind id), `colours`, `count`, `reach` or `radius`, `spread`, `up`, `ring`, `way`, `often` (a moment of many a frame), `share` (shedding), `line`, `life`, `gather`, `for` (a jet, `gameplay/feel/jets.gd`). Counts are times the "Particle amount" setting.
 - **light**: a soft light while "Dynamic lighting" is on (`radius`, `strength`, `seconds`, `color`); a cue with a light part lights by it alone.
 - **stream**: motes given off from the moving caster until its carrier ends (`kind` `dash_path` or `spell`, `rate`, `side`, `ahead`; `gameplay/feel/streams.gd`).
-- **spiral**: a wind-up's look on its caster's staff tip: motes drawn in from `reach` pixels round the tip, spiralling into it, `pace` times as quick by the end, for as long as the wind-up winds (a carrier's `wind_look`, the Black Hole's `black_hole_wind`; `gameplay/feel/wind_spirals.gd`).
+- **spiral**: a wind-up's look on its caster's staff tip: motes drawn in from `reach` pixels round the tip, spiralling into it, `pace` times as quick by the end, for its card's share of the wind-up (a multicast's looks in turn) (a carrier's `wind_look`, the Black Hole's `black_hole_wind`; `gameplay/feel/wind_spirals.gd`).
 - **held**: a sound looping from the caster while its moment lasts (`sound`, `seconds`, `volume`; `gameplay/feel/held_sounds.gd`).
 
 Where on the cue's line a part plays: `along` (0 its point, 1 its end).

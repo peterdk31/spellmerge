@@ -23,9 +23,11 @@ extends Resource
 ## A `spiral` part (the owner, 2026-12-04: "The wind_up of a black hole should be spiraling(?) motes
 ## being sucked into the wand tip") is a wind-up's look on its caster's staff tip: motes drawn in from
 ## around the tip, spiralling inward and gone into it, quicker as the wind-up runs out, following the
-## tip as the staff turns, for as long as the wind-up winds (`Spells.is_winding`; a chill or a freeze
-## stretches or holds it; `size` is the wind-up's seconds), in its caster's colours and the cue's tint;
-## when the cast leaves or is cancelled the motes left fall in hard and are gone. Played only by a
+## tip as the staff turns, for its look's window of the wind-up (its carrier's share, a multicast's in
+## turn: `gameplay/feel/wind_looks.gd`; the whole wind-up where it is the last; a chill or a freeze
+## stretches or holds it; `size` is the window's seconds), in its caster's colours and the cue's tint;
+## a spiral whose window follows on takes it over seamlessly; when its window ends, the cast leaves or
+## it is cancelled the motes left fall in hard and are gone. Played only by a
 ## wind-up's cue (a card's `wind_look`); elsewhere it shows nothing. Its keys:
 ##   `reach`      how far out of the tip its motes are drawn from, pixels (SPIRAL_REACH when not given)
 ##   `pace`       how many times as fast it turns and draws in as the wind-up ends (SPIRAL_PACE when

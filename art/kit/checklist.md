@@ -8,7 +8,7 @@ One page. Full rules: docs/STYLE.md (the Style Guide page on the website shows t
 2. **Light from the top-left.** Highlights on the top and left, shadows on the bottom and right.
 3. **1 px dark outline** (`#14121f`) around every object, closed, no gaps.
 4. **At most 3 shades per material:** shadow, base, light.
-5. **Only the 43 palette colours.** No gradients, blur, antialiasing or partial transparency in the drawn art (an animation may fade or blur it).
+5. **Only the 43 palette colours.** No gradients, blur, antialiasing or partial transparency in the drawn art (an animation may fade it, never blur it; blur is for effects only).
 6. **Four players stay readable:** bold silhouettes; the player colours belong to the players only.
 7. **Nothing pops:** a change of look animates (frames or continuous; sub-pixel, easing and fades are fine), never one jump.
 

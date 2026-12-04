@@ -368,7 +368,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 	var way: Vector2 = velocity.normalized() if not velocity.is_zero_approx() else _bh_way[row]
 	_add_row(copy, seq, actor, tag, way, _bh_open[row], -1)
 	var n: int = _bh_slot.size() - 1
-	_bh_kin[n] = _bh_kin[row] if _bh_kin[row] >= 0 else _bh_seq[row]
+	_bh_kin[n] = _bh_seq[row]
 	_bh_clock[n] = _bh_clock[row]
 	_bh_grown[n] = _bh_grown[row]
 	_bh_age[n] = _bh_age[row]
@@ -693,7 +693,7 @@ func _attract(delta: float) -> void:
 ## Multicast's) open together (H11, the owner, 2026-12-04: "Plain gravity + birth push"): on a ring, a
 ## place for each, round where the new one opens (the cast's point), HOLE_BIRTH_GAP pixels between
 ## neighbours, the first on the left of their aim; each aimed along the middle of their aims and
-## pushed round the ring, anticlockwise, at HOLE_BIRTH_SPIN times the speed that holds them in a circle
+## pushed round the ring (clockwise on screen) at HOLE_BIRTH_SPIN times the speed that holds them in a circle
 ## at their birth size (`circle_speed`). The pushes add up to nothing, so the pack's middle flies on
 ## along its aim at its speed. A hole the walls stop short stays there (a lopsided pack). One hole alone
 ## opens where it is.
@@ -724,8 +724,10 @@ func _gather(row: int, spell: CompiledSpell) -> void:
 		_bh_at[i] = manager.get_position_of(slot)
 		_bh_way[i] = aim
 		_bh_pull[i] = Vector2(-out.y, out.x) * push
-		if i != row:
-			_place_well(i, slot, spell, maxf(spell.pull_strength, 0.0) * pull_share(hole_ending(i)))
+		# Each earlier hole's well follows it, by its own spell; one closed to make room stays closed.
+		var own: CompiledSpell = kit.spell_of(_bh_tag[i])
+		if i != row and own != null and _bh_well[i] >= 0:
+			_place_well(i, slot, own, maxf(own.pull_strength, 0.0) * pull_share(hole_ending(i)))
 		k += 1
 
 
@@ -735,10 +737,18 @@ func _cast_with(i: int, row: int) -> bool:
 	return _bh_cast[i] >= 0 and _bh_cast[i] == _bh_cast[row] and _bh_actor[i] == _bh_actor[row] and _bh_flew[i] == 0 and _bh_into[i] < 0 and _live(i)
 
 
-## True when row `i`'s hole was cast with row `row`'s (`_cast_with`) along one aim (H11): their aims
-## within HOLE_BIRTH_AIM (a cosine) of each other. A Penta's ring, aimed all round, is no pack.
+## True when row `i`'s hole was cast with row `row`'s (`_cast_with`) along one aim (H11): both aimed
+## within HOLE_BIRTH_AIM (a cosine) of the first hole cast with them, so a pack is the same whichever
+## hole asks. A Penta's ring, aimed all round, is no pack.
 func _born_with(i: int, row: int) -> bool:
-	return _cast_with(i, row) and _bh_way[i].dot(_bh_way[row]) >= SpellLimits.HOLE_BIRTH_AIM
+	if not _cast_with(i, row):
+		return false
+	var first: int = row
+	for k in row:
+		if _cast_with(k, row):
+			first = k
+			break
+	return _bh_way[i].dot(_bh_way[first]) >= SpellLimits.HOLE_BIRTH_AIM and _bh_way[row].dot(_bh_way[first]) >= SpellLimits.HOLE_BIRTH_AIM
 
 
 ## Row `row`'s new hole is kin to the first hole cast with it (`_cast_with`, H10), if any: they do not
@@ -1044,6 +1054,7 @@ func clear() -> void:
 	_bh_gain.resize(0)
 	_bh_cast.resize(0)
 	_bh_kin.resize(0)
+	_launching = 0
 	_bh_into.resize(0)
 	_bh_into_seq.resize(0)
 	_bh_merge.resize(0)

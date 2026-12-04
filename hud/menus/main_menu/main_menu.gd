@@ -1,9 +1,13 @@
 extends Control
 ## The main menu: the name, the tagline, the build version and the Play button.
-## Play only sends the intent event `hub_requested`; the flow area hears it and takes everyone
-## to the hub, where players join and start a run from the teleporter stone (docs/milestones/
-## online-lobby.md, L1). The menu never calls flow and never changes the scene itself.
-## Play has the focus in every build, so one press starts the game.
+## Play first opens the save picker (`hud/menus/save_picker/`, save slots, the owner's request of
+## 2026-12-04): a slot chosen there (it sends `save_slot_chosen`), the menu only sends the intent
+## event `hub_requested`; the flow area hears it and takes everyone to the hub, where players join
+## and start a run from the teleporter stone (docs/milestones/online-lobby.md, L1). The picker's
+## Back brings the menu's buttons again. The menu never calls flow and never changes the scene
+## itself. Play has the focus in every build, so one press opens the picker.
+## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
+## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
 ## Below Play, "Fullscreen: Off" (or On) asks `Display` (core) to fill the screen: on the web a
 ## click or key press is what lets the browser do it (owner, 2026-10-27). F11 or Alt+Enter do the
 ## same anywhere.
@@ -27,9 +31,14 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
+const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 ## The game's name is drawn in the title type, as a boss's is (the owner, 2026-11-27, on #975): its
 ## own theme, `TitleLabel` (hud/README.md, "The theme": the project theme names no imported file).
 const TITLE_THEME: Theme = preload("res://hud/theme/title_theme.tres")
+
+## What a slot chosen in the save picker goes on to: Play's hub, or Host's code.
+const PICK_PLAY: StringName = &"play"
+const PICK_HOST: StringName = &"host"
 
 ## The player index sent with `hub_requested`: the menu is used by P1 (the mouse
 ## and keyboard, or the gamepad that joined first).
@@ -104,6 +113,12 @@ const ONLINE_TEXT: Dictionary[StringName, Array] = {
 ## "Events" autoload is used.
 var events: EventsScript = null
 
+## The save slots' catalogue the picker reads (core/save); only tests set their own.
+var slots: SaveSlots = null
+## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_HOST).
+var picker: PickerScript = null
+var _picking_for: StringName = &""
+
 ## Only tests set this: makes the node to add instead of loading the runner script.
 var runner_factory: Callable = Callable()
 ## The window service (`core/display`, the `Display` autoload); tests may set their own first.
@@ -173,6 +188,7 @@ func _ready() -> void:
 	_theirs.max_length = CODE_MAX_CHARS
 	_theirs.gui_input.connect(_on_box_input)
 	set_process(false)
+	_make_picker()
 	if events != null:
 		ViewLater.hear(events.online_changed, _on_online_changed)
 	_play.grab_focus()
@@ -314,7 +330,45 @@ func _on_play_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Play does nothing.")
 		return
-	events.hub_requested.emit(MENU_PLAYER)
+	_open_picker(PICK_PLAY, "Choose a save")
+
+
+func _make_picker() -> void:
+	picker = PickerScript.new()
+	picker.name = "SavePicker"
+	picker.events = events
+	picker.slots = slots
+	picker.picked.connect(_on_slot_picked)
+	picker.closed.connect(_on_picker_closed)
+	add_child(picker)
+
+
+## The picker in the place of the menu's lines, for what a chosen slot goes on to (`what`).
+func _open_picker(what: StringName, title: String) -> void:
+	_picking_for = what
+	$Center.visible = false
+	picker.open(title)
+
+
+## A slot chosen (the picker sent `save_slot_chosen`): Play's hub, or Host's code.
+func _on_slot_picked(_slot: int) -> void:
+	$Center.visible = true
+	var what: StringName = _picking_for
+	_picking_for = &""
+	if what == PICK_HOST:
+		_hosting = true
+		_open_online()
+		events.online_host_requested.emit(MENU_PLAYER)
+	else:
+		events.hub_requested.emit(MENU_PLAYER)
+
+
+## Back from the picker: the menu's buttons, the focus where it was.
+func _on_picker_closed() -> void:
+	$Center.visible = true
+	var back_to: Button = _host if _picking_for == PICK_HOST else _play
+	_picking_for = &""
+	back_to.grab_focus()
 
 
 ## Benchmark (the owner's decision of 2026-11-22, D1: an option of the menu in every build): the
@@ -328,9 +382,7 @@ func _on_host_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Host does nothing.")
 		return
-	_hosting = true
-	_open_online()
-	events.online_host_requested.emit(MENU_PLAYER)
+	_open_picker(PICK_HOST, "Choose a save to host")
 
 
 ## Join opens the box for the host's code; nothing is asked of anyone until Connect.
@@ -339,6 +391,8 @@ func _on_join_pressed() -> void:
 		push_warning("Main menu: the Events autoload is missing, so Join does nothing.")
 		return
 	_hosting = false
+	# A joiner plays in the host's game, on no save of its own.
+	events.save_slot_chosen.emit(SaveSlots.NONE)
 	_open_online()
 	_show_online(EventsScript.ONLINE_OFF, "", &"", {})
 	_theirs.grab_focus()

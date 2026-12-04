@@ -420,7 +420,7 @@ const SAVE_PATH: String = "user://test_atmosphere_settings_save.cfg"
 
 func test_saved_choices_reach_feel_when_the_hud_binds() -> void:
 	DirAccess.remove_absolute(SAVE_PATH)
-	var saved := SaveFile.new(SAVE_PATH)
+	var saved := SettingsFile.new(SAVE_PATH)
 	saved.set_setting(&"shadows", not ShadowsSetting.default_on())
 	saved.set_setting(&"fog", not FogSetting.default_on())
 	saved.set_setting(&"ambient_particles", not AmbientParticles.default_on())
@@ -440,7 +440,7 @@ func test_saved_choices_reach_feel_when_the_hud_binds() -> void:
 	hud.set(&"events", bus)
 	hud.set(&"ui_focus", focus)
 	hud.set(&"input", input)
-	hud.set(&"save", SaveFile.new(SAVE_PATH))
+	hud.set(&"settings", SettingsFile.new(SAVE_PATH))
 	root.add_child(hud)
 	var spectacle: SpectacleScript = feel.spectacle()
 	check_equal(spectacle.shadows_on, not ShadowsSetting.default_on(), "Shadows reached Feel")

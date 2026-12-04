@@ -16,6 +16,8 @@ const RUNNER_NODE: String = "FourBotRunner"
 const RUNNER_NAMES: Array[String] = ["FourBotRunner", "StressRunner", "ProjectileTimingRunner", "HubStormRunner", "ReplayHashesRunner", "OnlineRunner", "Benchmark"]
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
 const FOUR_BOT: PackedStringArray = ["--four-bot"]
+## The save slots' files of these tests.
+const SLOTS: String = "user://test_main_menu_slot_"
 const STRESS: PackedStringArray = ["--stress"]
 const TIMING: PackedStringArray = ["--projectile-timing"]
 
@@ -29,12 +31,15 @@ func before_each() -> void:
 	_menu = (load(MENU_SCENE_PATH) as PackedScene).instantiate() as Control
 	_menu.set("events", bus)
 	_menu.set("runner_factory", _make_stub)
+	_menu.set("slots", SaveSlots.new(SLOTS))
 	root.add_child(own(_menu))
 	await process_frame
 
 
 func after_each() -> void:
 	MenuScript.forget_benchmark_argument()
+	for slot in SaveSlots.COUNT:
+		SaveSlots.new(SLOTS).delete(slot)
 	for node_name in RUNNER_NAMES:
 		var runner: Node = root.get_node_or_null(NodePath(node_name))
 		if runner != null:
@@ -167,10 +172,16 @@ func test_the_command_line_lookup_holds_the_user_and_the_plain_arguments() -> vo
 func test_play_has_the_focus_and_takes_everyone_to_the_hub() -> void:
 	var play := _menu.get_node("%Play") as Button
 	check(play.has_focus(), "Play has the focus in every build, so one press starts the game")
-	var asked: Array[int] = []
-	(_menu.get("events") as EventsScript).hub_requested.connect(func(player: int) -> void: asked.append(player))
+	var asked: Array = []
+	var bus: EventsScript = _menu.get("events") as EventsScript
+	bus.hub_requested.connect(func(player: int) -> void: asked.append([&"hub", player]))
+	bus.save_slot_chosen.connect(func(slot: int) -> void: asked.append([&"slot", slot]))
 	play.pressed.emit()
-	check_equal(asked, [0] as Array[int], "Play sends hub_requested(0)")
+	check(asked.is_empty(), "Play first opens the save picker")
+	var picker: Control = _menu.get("picker") as Control
+	check(picker.visible, "the picker shows")
+	(picker.call("cards")[1] as Button).pressed.emit()
+	check_equal(asked, [[&"slot", 1], [&"hub", 0]], "a slot chosen: save_slot_chosen, then hub_requested(0)")
 
 
 func test_its_sounds_a_silent_move_a_choice_and_cancel_a_back() -> void:

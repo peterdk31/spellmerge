@@ -25,7 +25,7 @@ func before_each() -> void:
 	var focus: UIFocusScript = own(UIFocusScript.new()) as UIFocusScript
 	hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	hud.events = bus
-	hud.save = SaveFile.new(NO_SAVE)
+	hud.settings = SettingsFile.new(NO_SAVE)
 	hud.ui_focus = focus
 	root.add_child(hud)
 

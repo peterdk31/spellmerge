@@ -47,14 +47,17 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const RUN_FOLDER: StringName = &"runs"
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"actors"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
 
-## The services, and this machine's save (only `unlocks_now` reads it, for a run's start). Only
-## tests set these, before adding the node; otherwise the autoloads and the save file are used.
+## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
+## `slots`; null: none). Only `unlocks_now` reads the save, for a run's start; Run writes nothing to
+## it (a run's stats are written by the view, hud/panels/save_keeper.gd, after the steps). Only tests set these, before adding the node; otherwise the autoloads and
+## the game's slots are used.
 var events: EventsScript = null
 var registry: RegistryScript = null
 var frames: FramesScript = null
 var save: SaveFile = null
+var slots: SaveSlots = null
 ## The actor table, which says whose seat an actor is (the tally's).
 var actors: ActorsScript = null
 
@@ -73,8 +76,8 @@ func _ready() -> void:
 		registry = get_node_or_null("/root/Registry") as RegistryScript
 	if frames == null:
 		frames = get_node_or_null("/root/Frames") as FramesScript
-	if save == null:
-		save = SaveFile.new()
+	if slots == null:
+		slots = SaveSlots.new()
 	if actors == null:
 		actors = get_node_or_null("/root/Actors") as ActorsScript
 	if frames != null:
@@ -83,6 +86,7 @@ func _ready() -> void:
 		push_warning("Run: the Events autoload is missing, so no run can begin.")
 		return
 	events.run_begun.connect(_on_run_begun)
+	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	events.enemy_died.connect(_on_enemy_died)
 	events.damage_dealt.connect(_on_damage_dealt)
@@ -183,6 +187,11 @@ func _on_run_outcome_reached(victory: bool) -> void:
 	tally.finish(victory, Sim.found(self).tick)
 	events.run_ended.emit(victory)
 	events.run_summary_told.emit(tally.rows())
+
+
+## This machine plays on save slot `slot` from now on (NONE: no save).
+func _on_save_slot_chosen(slot: int) -> void:
+	save = slots.open(slot) if slots != null else null
 
 
 ## The seat actor `actor` is: the seat whose own body it is, else the seat driving it now (a possessed

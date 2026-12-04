@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## **Three ways to set it**, read once a process, as the game starts (`at_start`): the command-line
 ## argument (ARGUMENT, `--sim-thread` or `--sim-thread=on`, and `--sim-thread=off`; it wins over the
-## save), the settings file (`user://save.cfg`, KEY) and the pause menu's line, which writes the
+## save), the settings file (`SettingsFile`, `user://settings.cfg`, KEY) and the pause menu's line, which writes the
 ## file (hud/menus/pause/pause_menu.gd, Performance). So the mode never changes in a run: the menu's
 ## line takes hold at the next start, and says so.
 ##
@@ -36,13 +36,13 @@ static func shown() -> bool:
 	return TickThread.available()
 
 
-## Whether the game asked for the thread as it started: the argument, else the save, read the first
+## Whether the game asked for the thread as it started: the argument, else the settings file, read the first
 ## time it is asked and never again (a choice made since takes hold at the next start). Always
 ## false where the thread is not `shown`.
 static func at_start() -> bool:
 	if not _read:
 		_read = true
-		_on = shown() and chosen(CommandLine.user_arguments(), saved(SaveFile.new()))
+		_on = shown() and chosen(CommandLine.user_arguments(), saved(SettingsFile.new()))
 	return _on
 
 
@@ -54,7 +54,7 @@ static func take(on: bool) -> void:
 
 
 ## The choice the arguments `args` and the saved choice `saved_on` make together: the last
-## ARGUMENT among `args` wins, else the save.
+## ARGUMENT among `args` wins, else the settings file.
 static func chosen(args: PackedStringArray, saved_on: bool) -> bool:
 	var on: bool = saved_on
 	for arg in args:
@@ -65,6 +65,6 @@ static func chosen(args: PackedStringArray, saved_on: bool) -> bool:
 	return on
 
 
-## The choice kept in `save` (DEFAULT when none).
-static func saved(save: SaveFile) -> bool:
-	return bool(save.get_setting(KEY, DEFAULT)) if save != null else DEFAULT
+## The choice kept in `settings` (DEFAULT when none).
+static func saved(settings: SettingsFile) -> bool:
+	return bool(settings.get_setting(KEY, DEFAULT)) if settings != null else DEFAULT

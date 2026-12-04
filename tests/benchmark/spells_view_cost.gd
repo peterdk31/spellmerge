@@ -49,7 +49,7 @@ func _initialize() -> void:
 	root.add_child(feel)
 	var hud := (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	hud.events = arena.bus
-	hud.save = SaveFile.new(NO_SAVE)
+	hud.settings = SettingsFile.new(NO_SAVE)
 	var focus := UIFocusScript.new()
 	hud.ui_focus = focus
 	hud.spells = spells

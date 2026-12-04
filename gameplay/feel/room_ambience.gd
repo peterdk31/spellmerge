@@ -15,6 +15,10 @@ extends Node
 ## and the clock is its own: view only, never the game's. An accent whose sound has no file is silent
 ## and still comes round again.
 ##
+## **In the dark** (`set_dark`: the hub before its awakening, told by Feel's `HubDark`, hub awakening
+## HA7) the room's ambience plays its `dark` bed instead, where it has one; as the dark lifts the room's
+## own comes back in over its fade.
+##
 ## Its timing stands still with the tree as Audio's world does (the pause menu, a boss's intro): it is
 ## Feel's child and steps with Feel.
 
@@ -38,7 +42,10 @@ var last_accent: StringName = &""
 ## Feel's real seconds since it was made, and when each accent is next heard.
 var _clock: float = 0.0
 var _next_at: PackedFloat64Array = PackedFloat64Array()
+## The ambience playing (the room's, or its dark bed), the room's own, and whether the room is dark.
 var _ambience: Ambience = null
+var _room_ambience: Ambience = null
+var _dark: bool = false
 
 
 func _ready() -> void:
@@ -65,8 +72,32 @@ func _on_main_menu_requested(_player: int) -> void:
 
 
 ## The room in play's ambience is `ambience` (null: silence): Audio's bed takes it (a new one comes
-## in, the same one plays on), and its accents are timed afresh from now.
+## in, the same one plays on), and its accents are timed afresh from now; in the dark its dark bed.
 func use(ambience: Ambience) -> void:
+	_room_ambience = ambience
+	_play(_heard())
+
+
+## Whether the room is dark (its ambience's `dark` bed plays instead, where it has one).
+func set_dark(dark: bool) -> void:
+	if dark == _dark:
+		return
+	_dark = dark
+	_play(_heard())
+
+
+## Whether the room is told dark.
+func is_dark() -> bool:
+	return _dark
+
+
+func _heard() -> Ambience:
+	if _dark and _room_ambience != null and _room_ambience.dark != null:
+		return _room_ambience.dark
+	return _room_ambience
+
+
+func _play(ambience: Ambience) -> void:
 	if ambience == _ambience:
 		return
 	_ambience = ambience
@@ -90,6 +121,7 @@ func step(delta: float, middle: Vector2 = Vector2.INF) -> void:
 ## Silence at once (tests; in play the next room's ambience, or none, takes over by fading).
 func stop() -> void:
 	_ambience = null
+	_room_ambience = null
 	_next_at.fill(INF)
 	if audio != null:
 		audio.stop_bed()

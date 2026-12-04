@@ -51,6 +51,8 @@ const MOVED: float = 0.05
 ## frames is taken as reached.
 const TAIL_FRAMES: int = 3
 const LOST_FRAMES: int = 6
+## A rune's box at each detail (art pixels a side, by `detail`; tools/magic_field.py's GLYPH).
+const RUNE_BOX: PackedInt32Array = [0, 3, 5]
 ## The guide's hand, where its rings start, above its feet (HubDark's reveal takes the same).
 const HAND: Vector2 = Vector2(0.0, -20.0)
 
@@ -88,6 +90,9 @@ var _tail: int = 0
 var _origin_known: bool = false
 ## Each seat's wizard's place last frame (INF: none).
 var _last_place: PackedVector2Array = PackedVector2Array()
+## The mask's picture (grey and alpha a pixel) and its size, read once it is asked of (`rune_near`).
+var _mask_bytes: PackedByteArray = PackedByteArray()
+var _mask_size: Vector2i = Vector2i.ZERO
 
 
 func _init() -> void:
@@ -234,6 +239,7 @@ func fit_detail(at_detail: int) -> void:
 	# The floor is the room's, which its bounds hold with a margin all round: their middle is its.
 	var size: Vector2 = ArtDetail.size_of(_mask)
 	floor_rect = Rect2((_room.get_center() - size * 0.5).round(), size)
+	_mask_bytes = PackedByteArray()
 	_sprite.texture = _mask
 	_sprite.position = floor_rect.position
 	_sprite.scale = ArtDetail.draw_scale(_mask)
@@ -243,6 +249,34 @@ func fit_detail(at_detail: int) -> void:
 	_material.set_shader_parameter(&"floor_tex", _floor)
 	if _low.has_mask():
 		_low.use_mask(PackedByteArray(), 0, 0, detail, floor_rect.position, glow.width, glow.height)
+
+
+## The place's rune drawn within an art pixel of world point `at`: its middle (world) and its family
+## (FieldLook.FAMILIES' index) as x, y and z; z is -1 where none is. Read from the mask's picture, kept
+## once read (the hub's rune chimes, hub awakening HA7, `hub_sound.gd`).
+func rune_near(at: Vector2) -> Vector3:
+	if _mask == null or detail <= 0:
+		return Vector3(0.0, 0.0, -1.0)
+	if _mask_bytes.is_empty():
+		var image: Image = _mask.get_image()
+		if image.get_format() != Image.FORMAT_LA8:
+			image.convert(Image.FORMAT_LA8)
+		_mask_bytes = image.get_data()
+		_mask_size = image.get_size()
+	var pixel: Vector2i = Vector2i(((at - floor_rect.position) * float(detail)).floor())
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var p: Vector2i = pixel + Vector2i(dx, dy)
+			if p.x < 0 or p.y < 0 or p.x >= _mask_size.x or p.y >= _mask_size.y:
+				continue
+			var i: int = (p.y * _mask_size.x + p.x) * 2
+			var grey: int = _mask_bytes[i]
+			if FieldLook.kind_of(grey) != FieldLook.KIND_RUNE:
+				continue
+			var anchor: Vector2i = FieldLook.anchor_of(p, _mask_bytes[i + 1])
+			var middle: Vector2 = floor_rect.position + (Vector2(anchor) + Vector2.ONE * float(RUNE_BOX[mini(detail, 2)]) * 0.5) / float(detail)
+			return Vector3(middle.x, middle.y, float(FieldLook.family_of(grey)))
+	return Vector3(0.0, 0.0, -1.0)
 
 
 ## The guide's live ring this frame (its widest), its tail as it ends, and the level reached.

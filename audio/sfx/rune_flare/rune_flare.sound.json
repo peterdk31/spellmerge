@@ -1,0 +1,39 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.8,
+	"vary": {
+		"pitch": 0.015,
+		"time": 0.0,
+		"seed": 451
+	},
+	"layers": [
+		{
+			"patch": "glass_pluck",
+			"pitch": 329.63,
+			"length": 0.78,
+			"gain": -2
+		},
+		{
+			"source": "sine",
+			"pitch": 164.81,
+			"start": 0.01,
+			"length": 0.6,
+			"amp": {
+				"shape": "perc",
+				"power": 1.8,
+				"attack": 0.01
+			},
+			"gain": -10
+		}
+	],
+	"gain": -5,
+	"fx": {
+		"reverb": {
+			"mix": 0.2,
+			"size": 0.8
+		}
+	},
+	"notes": "A place's runes flaring as an awakening ring crosses them (hub awakening HA7): a small, soft glass chime on E with its low octave under it, played on its family's note (fire low to void high, HubSound.FAMILY_PITCH: E, F sharp, G sharp, B, C sharp), at most four at once (RuneChimes), so ring 3's sweep is a cascade. 5 dB under the combat family's level, under the pulses."
+}

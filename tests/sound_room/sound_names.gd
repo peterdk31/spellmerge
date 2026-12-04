@@ -3,8 +3,9 @@ extends RefCounted
 ## from its data, never from a list kept here: the cues' `sound` and their `held` parts', a carrier
 ## card's `cast_sound` and `hit_sound` and an infusion's `cast_hint` (Feel's cast sounds), an enemy's
 ## `death_sound`, its phases' held `look.sound` and its music, a room's music and its ambience's
-## layers and accents, and the ids Feel names itself (`feel_names`: its preset's `hit_sound` and each
-## hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot landings' by tier) and
+## layers and accents (and its dark bed's), and the ids Feel names itself (`feel_names`: its preset's
+## `hit_sound` and each hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot
+## landings' by tier, the hub's blink and rune chime) and
 ## the HUD's menu sounds (`UiSounds.IDS`, played on the UI bus; sound plan AU8), which the room
 ## hands to `read`. Each id has the kind it is played as (the first that names it wins) and every
 ## place it is named; every music track and ambience is kept too, with its owner.
@@ -16,6 +17,8 @@ extends RefCounted
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const PickupSoundsScript := preload("res://gameplay/feel/pickup_sounds.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
+const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
+const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 
 ## How a sound is played: a one-shot (SFX), held while its moment lasts (SFX), a layer of a music
 ## track (MusicDuck), a room's bed loop or one of its accents (Ambience), or a menu's sound (UI).
@@ -48,6 +51,8 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 		found.append([id, "Feel's pickup sound (pickup_sounds.gd)"])
 	for id: StringName in LootLooksScript.SOUNDS:
 		found.append([id, "Feel's loot landing sound by tier (loot_looks.gd)"])
+	found.append([HubSoundScript.BLINK_SOUND, "Feel's blink in the hub's dark (hub_sound.gd)"])
+	found.append([RuneChimesScript.SOUND, "Feel's rune chime as a ring crosses a place (rune_chimes.gd)"])
 	return found
 
 
@@ -166,3 +171,5 @@ func _read_bed(bed: Ambience, owner: String) -> void:
 		if accent != null:
 			for id: StringName in accent.sounds:
 				note(id, Kind.ACCENT, "ambience of %s" % owner)
+	if bed.dark != null and bed.dark != bed:
+		_read_bed(bed.dark, "%s (dark)" % owner)

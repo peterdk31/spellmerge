@@ -296,7 +296,14 @@ const F_SPENT: int = 2048
 ## It is a field (`set_field`; the `field` carrier, docs/milestones/field.md): the field pass never
 ## hands it back as a shot that came into a field.
 const F_FIELD: int = 4096
+## It is a black hole's own shot (`set_hole`; the `black_hole` carrier, docs/milestones/black-hole-carrier.md):
+## the well pass neither bends nor eats it (its carrier moves holes round one another and merges
+## them), and at a wall with no bounce left it halts just short of it, still, instead of ending
+## (`ProjectileMoves.halt`).
+const F_HOLE: int = 8192
 
+## How far short of a wall a black hole's shot halts (`F_HOLE`, `ProjectileMoves.halt`), pixels.
+const HALT_GAP: float = 2.0
 ## Seconds one sine wave of a spiral shot takes.
 const SPIRAL_PERIOD: float = 0.5
 ## How much farther off its caster's body than it was cast a shot cast from it may be, or its line
@@ -2480,6 +2487,40 @@ func is_cast_by_wizard(slot: int) -> bool:
 	return slot >= 0 and slot < _cap and _caster_slot[slot] == CASTER_BODY
 
 
+## See `ProjectileMoves.set_flying`.
+func set_flying(slot: int, velocity: Vector2) -> bool:
+	return _job_moves.set_flying(slot, velocity)
+
+
+## See `ProjectileMoves.set_still`.
+func set_still(slot: int) -> bool:
+	return _job_moves.set_still(slot)
+
+
+## The motion of the shot in `slot` (MOTION_*), -1 for an empty slot.
+func motion_of(slot: int) -> int:
+	return _motion[slot] if is_alive(slot) else -1
+
+
+## The shot in `slot` is a black hole's (`F_HOLE`): wells pass it by, and a wall halts it. False for a
+## dead slot.
+func set_hole(slot: int) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0:
+		return false
+	_flags[slot] |= F_HOLE
+	return true
+
+
+## The shot in `slot` counts as spawned to live `span` seconds (its life left stays): a copy keeps its
+## original's whole life, so what reads its share of it (its speed curve, a return, a black hole's
+## growth and ending) goes on where the original's was. False for a dead slot or a span below its life left.
+func set_span(slot: int, span: float) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or not is_finite(span) or span < _life[slot]:
+		return false
+	_span[slot] = span
+	return true
+
+
 ## See `ProjectileMoves.move_shot`.
 func move_shot(slot: int, offset: Vector2, seconds: float, turn_rate: float = 0.0, within: float = 0.0, curve: Vector3 = MoveCurve.NONE) -> bool:
 	return _job_moves.move_shot(slot, offset, seconds, turn_rate, within, curve)
@@ -3387,21 +3428,6 @@ func well_core(well: int) -> float:
 
 func well_reach(well: int) -> float:
 	return _well_reach[well] if well_open(well) else 0.0
-
-
-## How fast well `well` turns a flying thing whose middle is at `at` toward its middle, in radians a
-## second: its bend at its middle falling in a straight line to its edge at its reach, as the well pass
-## turns a shot (`ProjectilePlaces._pass_wells`); 0 at or past its reach, at its very middle, or for a
-## well not open. A drifting black hole is bent by the other holes' wells with it (H4).
-func well_turn(well: int, at: Vector2) -> float:
-	if not well_open(well) or not at.is_finite():
-		return 0.0
-	var reach: float = _well_reach[well]
-	var far: float = at.distance_squared_to(_well_pos[well])
-	if far >= reach * reach or far == 0.0:
-		return 0.0
-	var bend: float = _well_bend[well]
-	return bend + (float(_well_edge[well]) - bend) * (sqrt(far) / reach)
 
 
 ## See `ProjectilePlaces._pass_wells`.

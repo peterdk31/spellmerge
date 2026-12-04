@@ -1,14 +1,17 @@
 class_name CarrierBlackHole
 extends Carrier
 ## A black hole (`&"black_hole"`; docs/milestones/black-hole-carrier.md, approved by the owner on
-## 2026-12-03): a dark core, a still shot of the projectile manager, so its life, Hold, Split, Orbit,
-## homing's creep, its triggers and its end are the shots' own.
+## 2026-12-03): a dark core, a shot of the projectile manager, still while it is born and flying from
+## then on, so its life, Hold, Split, Orbit, homing, the cards that change a flight (spiral, return,
+## a speed curve, bounce, linger, ghost...), portals, its triggers and its end are the shots' own.
 ##
 ## - **H1, it is born at its origin, then grows and drifts** (the owner, 2026-12-03: "black hole
 ##   should fly further and last longer": its card's 5 seconds at 40 pixels a second, about 180 pixels). It opens where it is cast from (the
 ##   staff's tip, the point a payload or a Penta copy fires from), a point `grow_from` of its full size,
-##   and is born there for `birth_time`: still, its pull as small as it is. Then it drifts on along its
-##   aim at its `speed` and grows, its core and pull together (`_open_up`). As changed by the owner on
+##   and is born there for `birth_time`: still, its pull as small as it is. Then it flies on along its
+##   aim at its `speed` (`_fly`: its still shot set flying, `set_flying`, and given the cards that change
+##   a flight, `CarrierKit.travel`; it drifts steady, a card's speed curve its only curve, `speed_curve`)
+##   and grows, its core and pull together (`_open_up`). As changed by the owner on
 ##   2026-12-04 ("A black hole can start smaller, but it can grow bigger. It seems there is a cap on
 ##   growth"): it opens at 15% (`grow_from`) and grows steadily over the rest of its life (its card has no
 ##   `grow_time`, `grown_share`), to its full size only as its life ends, and every thing it swallows (a
@@ -18,7 +21,8 @@ extends Carrier
 ##   longer side), at most SpellLimits.HOLE_GROW_RATE a second (smooth). First built (the owner, 2026-12-03: "A
 ##   black hole should always start at the origin point, not ahead. And then it grows a bit while
 ##   flying forward."; "So it starts as a rotating point sucking in motes in a spiral and then it grows
-##   and flies forward."). It stops just short of a wall and stays open there, and in its freeze (H6).
+##   and flies forward."). It halts just short of a wall and stays open there (`F_HOLE`, `halt`; a bounce
+##   card bounces it first, a ghost one passes), and holds still in its freeze (H6).
 ## - **H2, it pulls foes.** Every step it lives it sends `Events.well_pulled`: every foe of its
 ##   caster's team within its `pull_reach` is pulled toward its middle at its `pull_strength` at the
 ##   core, falling in a straight line to `SpellLimits.HOLE_EDGE_SHARE` of it at the reach (Combat's
@@ -34,10 +38,8 @@ extends Carrier
 ##   SpellLimits.HOLE_BEND_PER` radians a second at its middle, falling off as its pull does, and one
 ##   whose middle comes into its core is eaten (`wells_eaten`): it ends there with no end point
 ##   (`ProjectileManager.swallow`: no blast, no `on expire`, no hit). A shot born in its core (its own
-##   payloads) is spared until it has left it. The other holes are bent too (the owner, 2026-12-04):
-##   a drifting hole's way is turned by each other hole's well as a shot's is, but toward the way that
-##   skims that hole's core (`_bend_ways`), so two holes that meet bend round each other and pass or
-##   orbit, never swallowing, merging nor setting each other off; one stuck at a wall stays.
+##   payloads) is spared until it has left it. A hole's own shot is no well's (`F_HOLE`): holes pull one
+##   another instead (H11).
 ## - **H6, it implodes, then bursts** (the owner, 2026-12-03: "it needs a crazier ending"; "implode then
 ##   burst"). In the last `SpellLimits.HOLE_SUCK` seconds before its freeze it sucks: its pull and its
 ##   bend of shots are `SpellLimits.HOLE_SUCK_PULL` times as strong. In its last
@@ -73,7 +75,7 @@ extends Carrier
 ##   One that ate nothing is a bit stronger still. No shot is fired again.
 ##
 ## - **H10, holes that come right together merge** (the owner, 2026-12-04: "They orbit/pass but they can
-##   also merge, if they are very close"). Holes bend each other (H4) and so mostly orbit or pass; where
+##   also merge, if they are very close"). Holes pull each other (H11) and so mostly orbit or pass; where
 ##   one's middle comes within another's core, the smaller (the younger of two as big) falls into the
 ##   bigger (`_merge_holes`): the bigger takes its tally (`hole_fed`, `hole_eaten`, so a bang counts it)
 ##   and grows to hold both by area, keeping its own life, with its eat cue; the smaller's well closes and
@@ -82,6 +84,27 @@ extends Carrier
 ##   as it falls). Holes cast together never merge (they open on one spot), a frozen hole swallows none,
 ##   and a hole still being born or in its last suck or freeze is never swallowed (a quick recast from
 ##   the spot the last hole opened at does not merge into it; a dying hole bursts as its own).
+## - **H11, holes pull one another and keep flying** (the owner, 2026-12-04: "They should still have
+##   forward momentum, but also still attract each other. So we get like orbiting planets moving
+##   forwards"). Each flying hole carries a velocity of its own on top of its flight, its pull
+##   (`_bh_pull`, moved by `move_shot` each step), and every pair of holes pulls on it, equal and
+##   opposite as their sizes go, so the middle of a group goes on as their flights do while they swing
+##   round it (`_attract`). Holes cast together (a +2, a Multicast, a Split) are a pack: each pair is
+##   held HOLE_PACK_GAP of their cores apart (a spring, damped along the line between them) and swung
+##   round each other at HOLE_PACK_SPIN radians a second, while within HOLE_PACK_REACH of that gap, so
+##   they open on one spot, fan out and circle as the pack drifts on along the aim, wider as they grow.
+##   Holes of other casts pull each other within the wider one's pull reach as gravity does
+##   (HOLE_ATTRACT, softened by HOLE_ATTRACT_SOFT, times the size and pull of the one pulling), so they
+##   bend round each other, pass, orbit or merge (H10). Only a flying hole is moved: one being born,
+##   halted at a wall, frozen, merging or circling its caster (Orbit) is moved by none (it still pulls
+##   the others); a hole's pull is at most HOLE_PULL_MOST pixels a second a second.
+## - **H12, through portals.** A flying hole whose middle goes into a gate comes out of where it leads
+##   as a shot does (`CarrierPortal`): the first way out keeps the hole (`pass_gate`: its own pull is
+##   dropped, it comes out at its flight's turned speed), every other way out makes a full copy of it
+##   (`copy_through_gate`): its size, age, growth, tally (`hole_fed`, `hole_eaten`, so each copy's burst
+##   counts what the hole ate, as a copied shot hits as hard), its whole life (`set_span`), and its cast,
+##   so a copy never merges with the hole it was copied from nor with that hole's pack (H10), and swings
+##   with them (H11) where they come out together. Its well, pull and look go with it.
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
 ## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
@@ -89,7 +112,7 @@ extends Carrier
 ##
 ## Its rows (state, H7): each live hole's slot and its shot's birth, whose and which card it is, the
 ## time to its next crush, where its middle was and how much it had grown at its last step (for its
-## collapse once its shot is gone), the way it drifts, its age and how far open it is (its share of
+## collapse once its shot is gone), its aim (the way it flies off once born), its age and how far open it is (its share of
 ## its full size, `grow_from` to 1), its well's row in the projectile manager (-1 once closed: it is
 ## collapsing early), the damage it ate (already its feed's share) and how many things it swallowed
 ## (its tally, H8), in the order they were cast. A row
@@ -101,8 +124,6 @@ const EAT_CUE: StringName = &"black_hole_eat"
 ## The cue a violent collapse plays over its end cue, as wide as its burst (a bang, `bang_of`;
 ## `content/cues/black_hole_big_bang.tres`: a wider white ring, more motes and shake, grown with its size).
 const BANG_CUE: StringName = &"black_hole_big_bang"
-## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
-const WALL_GAP: float = 2.0
 ## Where a hole is in its ending (H6, `ending_of`): open, in its last suck, frozen.
 const ENDING_OPEN: int = 0
 const ENDING_SUCK: int = 1
@@ -138,6 +159,10 @@ var _bh_into_seq: PackedInt64Array = PackedInt64Array()
 var _bh_merge: PackedFloat32Array = PackedFloat32Array()
 var _bh_spiral: PackedVector2Array = PackedVector2Array()
 var _bh_spiral_at: PackedVector2Array = PackedVector2Array()
+## Each hole's own velocity on top of its flight (H11: what the other holes' pulls gave it), pixels a
+## second, and whether it has started to fly (1 once born: its still shot set flying).
+var _bh_pull: PackedVector2Array = PackedVector2Array()
+var _bh_flew: PackedByteArray = PackedByteArray()
 ## The manager's step whose eaten shots were swallowed last (`step_count`), so each step's list is
 ## taken once, before a cast closes a well whose row a new hole would take (`_make_room`).
 var _bh_ate: int = -1
@@ -152,9 +177,10 @@ func look_drawer() -> int:
 	return LOOK_STILL
 
 
-## A rune's minus GUARD: it eats what falls in, it blocks nothing. WELL: it pulls (the AI's summary).
+## A rune's minus GUARD: it eats what falls in, it blocks nothing. PROJECTILE: once born it flies along
+## a path through the world (H1), so what changes a flight changes it. WELL: it pulls (the AI's summary).
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
+	return CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
 
 
 ## SPEED: how fast it drifts. Not REACH (it opens at its origin), not PIERCE (its hits never spend it).
@@ -193,6 +219,12 @@ func scale_size(spell: CompiledSpell, factor: float) -> void:
 	spell.pull_reach *= factor
 
 
+## It drifts steady (H1): only its cards' speed curve curves it, not every shot's burst (each factor its
+## cards' share of the spell's, SpellLimits.SHOT_SPEED_*).
+func speed_curve(spell: CompiledSpell) -> Vector3:
+	return Vector3(spell.speed_start / SpellLimits.SHOT_SPEED_START, spell.speed_end / SpellLimits.SHOT_SPEED_END, spell.speed_ease / SpellLimits.SHOT_SPEED_EASE)
+
+
 # --- Casting -----------------------------------------------------------------------------------
 
 ## One hole of the launch along `heading`: its still shot, set up as a shot (`land_shot`), joining
@@ -206,34 +238,49 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	var made: int = kit.land_shot(slot, spell, tag, source, chain, prev)
 	if made <= 0 or not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != seq:
 		return made
-	var lies: Vector2 = kit.projectiles.get_position_of(slot)
+	kit.projectiles.set_hole(slot)
+	_add_row(slot, seq, actor, tag, heading, _open_of(spell), kit.projectiles.step_count())
+	_place_well(_bh_slot.size() - 1, slot, spell, maxf(spell.pull_strength, 0.0))
+	_show_open(_bh_slot.size() - 1, spell, heading)
+	return made
+
+
+## A new live hole's row, last: the hole in `slot` (born `seq`) of `actor`'s cast `tag` aimed along
+## `way`, `open` of its full size, cast in the manager's step `cast`; where it is now, nothing eaten,
+## no well yet, not merging, not flying.
+func _add_row(slot: int, seq: int, actor: int, tag: int, way: Vector2, open: float, cast: int) -> void:
 	_bh_slot.append(slot)
 	_bh_seq.append(seq)
 	_bh_actor.append(actor)
 	_bh_tag.append(tag)
 	_bh_clock.append(SpellLimits.POOL_TICK)
-	_bh_at.append(lies)
-	_bh_grown.append(_open_of(spell))
-	_bh_way.append(heading)
+	_bh_at.append(kit.projectiles.get_position_of(slot))
+	_bh_grown.append(open)
+	_bh_way.append(way)
 	_bh_age.append(0.0)
-	_bh_open.append(_open_of(spell))
+	_bh_open.append(open)
 	_bh_well.append(-1)
 	_bh_fed.append(0.0)
 	_bh_eaten.append(0)
 	_bh_cued.append(-1)
 	_bh_gain.append(0.0)
-	_bh_cast.append(kit.projectiles.step_count())
+	_bh_cast.append(cast)
 	_bh_into.append(-1)
 	_bh_into_seq.append(0)
 	_bh_merge.append(0.0)
 	_bh_spiral.append(Vector2.ZERO)
 	_bh_spiral_at.append(Vector2.ZERO)
-	_place_well(_bh_slot.size() - 1, slot, spell, maxf(spell.pull_strength, 0.0))
-	if kit.events != null:
-		kit.set_cue_tag(tag)
-		kit.events.carrier_shown.emit(actor, spell.carrier_card_id, lies, heading, spell.radius, spell.tint, spell.look)
-		kit.set_cue_tag(0)
-	return made
+	_bh_pull.append(Vector2.ZERO)
+	_bh_flew.append(0)
+
+
+## Row `row`'s hole is shown where it is, facing `way` (`carrier_shown`: its open cue and sound).
+func _show_open(row: int, spell: CompiledSpell, way: Vector2) -> void:
+	if kit.events == null:
+		return
+	kit.set_cue_tag(_bh_tag[row])
+	kit.events.carrier_shown.emit(_bh_actor[row], spell.carrier_card_id, _bh_at[row], way, spell.radius, spell.tint, spell.look)
+	kit.set_cue_tag(0)
 
 
 ## A still shot at `origin` (it opens where it is cast from), `grow_from` of its full size, never
@@ -247,15 +294,70 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 	return slot
 
 
+# --- Through a gate (H12) ----------------------------------------------------------------------
+
+## A hole that went into a gate comes out at `at` going `velocity` (its flight turned as the gates are):
+## its own pull is dropped, so it leaves at its flight's speed; its well follows at its next step.
+func pass_gate(slot: int, at: Vector2, velocity: Vector2) -> bool:
+	var row: int = _row_of(slot)
+	if not super(slot, at, velocity):
+		return false
+	if row >= 0:
+		_bh_pull[row] = Vector2.ZERO
+		_bh_at[row] = at
+	return true
+
+
+## A full copy of the hole in `slot` comes out at `at` going `velocity` (H12): a hole of its own, flying,
+## as big and as old as it, with its tally, its whole life and its cast (so it never merges with it or
+## its pack), and a well of its own (room is made for it as for a hole cast, H7). A shot of a spell of
+## this card that is no live hole is copied as a plain shot is.
+func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at: Vector2, velocity: Vector2, radius: float, life: float) -> int:
+	var row: int = _row_of(slot)
+	if row < 0 or _bh_into[row] >= 0:
+		return super(slot, spell, tag, actor, at, velocity, radius, life)
+	var manager := kit.projectiles
+	var span: float = manager.get_span_of(slot)
+	_make_room()
+	# Making room may have taken rows' wells (never a row itself): find it again.
+	row = _row_of(slot)
+	if row < 0:
+		return -1
+	var copy: int = manager.spawn(actor, at, Vector2.ZERO, life, radius, SpellRuntime.HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+	if copy < 0:
+		return -1
+	var seq: int = manager.get_seq_of(copy)
+	if kit.land_shot(copy, spell, tag, null, 0, 0) <= 0 or not manager.is_alive(copy) or manager.get_seq_of(copy) != seq:
+		return -1
+	manager.set_hole(copy)
+	manager.set_span(copy, span)
+	var way: Vector2 = velocity.normalized() if not velocity.is_zero_approx() else _bh_way[row]
+	_add_row(copy, seq, actor, tag, way, _bh_open[row], _bh_cast[row])
+	var n: int = _bh_slot.size() - 1
+	_bh_clock[n] = _bh_clock[row]
+	_bh_grown[n] = _bh_grown[row]
+	_bh_age[n] = _bh_age[row]
+	_bh_fed[n] = _bh_fed[row]
+	_bh_eaten[n] = _bh_eaten[row]
+	_bh_gain[n] = _bh_gain[row]
+	_bh_flew[n] = 1
+	if manager.set_flying(copy, velocity):
+		kit.travel(copy, spell)
+	_place_well(n, copy, spell, maxf(spell.pull_strength, 0.0) * pull_share(hole_ending(n)))
+	_show_open(n, spell, way)
+	return copy
+
+
 # --- Its life ----------------------------------------------------------------------------------
 
-## Every live hole opens further, drifts on (`_drift`), pulls (`well_pulled`) and its crush clock runs
-## on by `delta`; one whose shot is gone collapses and is dropped. In the order they were cast.
+## Every live hole opens further, flies on (`_fly`, pulled by the others: `_attract`), pulls
+## (`well_pulled`) and its crush clock runs on by `delta`; one whose shot is gone collapses and is
+## dropped. In the order they were cast.
 func step(delta: float) -> void:
 	_eat()
 	_take_feeds()
 	_merge_holes()
-	_bend_ways(delta)
+	_attract(delta)
 	var i: int = 0
 	while i < _bh_slot.size():
 		var slot: int = _bh_slot[i]
@@ -275,8 +377,10 @@ func step(delta: float) -> void:
 			continue
 		var ending: int = ending_of(kit.projectiles.get_life_of(slot), kit.projectiles.get_span_of(slot))
 		_open_up(i, slot, spell, delta)
-		if ending != ENDING_FROZEN:
-			_drift(i, slot, spell, delta)
+		if ending == ENDING_FROZEN:
+			_hold_still(i, slot)
+		else:
+			_fly(i, slot, spell, delta)
 		var at: Vector2 = kit.projectiles.get_position_of(slot)
 		_bh_at[i] = at
 		if spell.radius > 0.0:
@@ -319,17 +423,21 @@ func _eat() -> void:
 ## from the prop): its tally takes it (one thing more, HOLE_FEED_SHARE of its health fed), with its eat
 ## cue. Nothing for a shot that is no live hole's.
 func swallowed(shot: int, health: float) -> void:
-	if shot < 0 or not kit.projectiles.is_alive(shot):
-		return
-	var seq: int = kit.projectiles.get_seq_of(shot)
-	var row: int = -1
-	for i in _bh_slot.size():
-		if _bh_slot[i] == shot and _bh_seq[i] == seq:
-			row = i
-			break
+	var row: int = _row_of(shot)
 	if row < 0 or _bh_into[row] >= 0:
 		return
 	_ate(row, health)
+
+
+## The row of the live hole whose shot is in `slot` now (-1 for none).
+func _row_of(slot: int) -> int:
+	if slot < 0 or not kit.projectiles.is_alive(slot):
+		return -1
+	var seq: int = kit.projectiles.get_seq_of(slot)
+	for i in _bh_slot.size():
+		if _bh_slot[i] == slot and _bh_seq[i] == seq:
+			return i
+	return -1
 
 
 ## Row `row`'s hole swallowed one thing worth `worth` (a shot's damage, a prop's most health): its tally
@@ -488,61 +596,124 @@ static func grown_share(from: float, age: float, birth: float, grow: float, span
 	return from + (1.0 - from) * clampf((age - maxf(birth, 0.0)) / over, 0.0, 1.0)
 
 
-## Row `i`'s hole, in `slot`, drifts on along its way at `spell.speed` for `delta` (a move of the
-## manager's next step, `move_shot`), unless that would bring its middle within WALL_GAP of a wall:
-## then it stays where it is; nor while it is being born. A hole that circles its caster (Orbit) does
-## not drift.
-func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
-	var step: Vector2 = _bh_way[i] * spell.speed * delta
-	if step == Vector2.ZERO or _being_born(i, spell):
-		return
-	var at: Vector2 = kit.projectiles.get_position_of(slot)
-	if _clear_ahead(at, _bh_way[i], step):
-		kit.projectiles.move_shot(slot, step, delta)
-
-
-## True when a hole at `at` can move by `step` along `way` without its middle coming within WALL_GAP
-## of a wall.
-func _clear_ahead(at: Vector2, way: Vector2, step: Vector2) -> bool:
-	var ahead: Vector2 = at + step + way * WALL_GAP
-	return kit.projectiles.grid().clip_to_walls(at, ahead).is_equal_approx(ahead)
-
-
-## Every live hole's way is bent by the other holes' wells (H4, the owner, 2026-12-04: "All of them
-## (including other black holes)"), each from where the wells stood at the manager's last step, so
-## two holes bend each other alike whatever order they were cast in. A hole is turned toward the way
-## that skims the other's core (`skim_way`) by that well's turn where it is (`well_turn`), for
-## `delta`, never past it: two holes that meet bend round each other and pass or orbit (a hole's core
-## is its shot, which no well eats; only one coming right into another's core merges, H10). A hole
-## still being born is turned too, and drifts off the way it was turned once born. One stuck at a wall,
-## or that a turn would set into one, stays as it is; one merging is not turned.
-func _bend_ways(delta: float) -> void:
+## Row `i`'s hole, in `slot`, flies (H1): once born, its still shot is set flying along its aim at its
+## `speed` and takes its cards that change a flight (`CarrierKit.travel`); from then on its own pull
+## (H11) carries it on top of its flight, for `delta` (a move of the manager's next step). One that a
+## wall halted (still again), or that circles its caster (Orbit), keeps no pull.
+func _fly(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 	var manager := kit.projectiles
-	for i in _bh_slot.size():
-		var slot: int = _bh_slot[i]
-		var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
-		if spell == null or _bh_into[i] >= 0 or not manager.is_alive(slot) or manager.get_seq_of(slot) != _bh_seq[i]:
+	if _bh_flew[i] == 0:
+		if _being_born(i, spell):
+			return
+		_bh_flew[i] = 1
+		if manager.set_flying(slot, _bh_way[i] * spell.speed):
+			kit.travel(slot, spell)
+		return
+	if manager.motion_of(slot) != SpellRuntime.ProjectilesScript.MOTION_STRAIGHT:
+		_bh_pull[i] = Vector2.ZERO
+		return
+	if _bh_pull[i] != Vector2.ZERO:
+		manager.move_shot(slot, _bh_pull[i] * delta, delta)
+
+
+## Row `i`'s hole, in `slot`, holds still where it is (its freeze, H6; one falling into another, H10):
+## its flight and its pull stop.
+func _hold_still(i: int, slot: int) -> void:
+	_bh_pull[i] = Vector2.ZERO
+	kit.projectiles.set_still(slot)
+
+
+## True while row `i`'s hole flies on its own (H11): born, live, not merging, and its shot flying
+## (not halted at a wall, frozen or circling).
+func _flying(i: int) -> bool:
+	return _bh_flew[i] != 0 and _bh_into[i] < 0 and _live(i) and kit.projectiles.motion_of(_bh_slot[i]) == SpellRuntime.ProjectilesScript.MOTION_STRAIGHT
+
+
+## Every pair of live holes pulls on each other for `delta` (H11, the owner, 2026-12-04: "orbiting planets
+## moving forwards"), each pair once, in the order they were cast, from where they are after the
+## manager's last step. Holes cast together (a pack, within HOLE_PACK_REACH of their gap) are held their
+## gap apart and swung round each other (`pack_pull`); others pull within the wider one's pull reach as
+## gravity does (`gravity_pull`). What a pair asks of its two holes is equal and opposite as their sizes
+## go (so the middle of the two flies on as their flights do), each at most HOLE_PULL_MOST; only a
+## flying hole takes its share (`_flying`).
+func _attract(delta: float) -> void:
+	var manager := kit.projectiles
+	var count: int = _bh_slot.size()
+	for i in count:
+		if _bh_into[i] >= 0 or not _live(i):
 			continue
-		var at: Vector2 = manager.get_position_of(slot)
-		var way: Vector2 = _bh_way[i]
-		# One stuck at a wall stays as it is.
-		if not _clear_ahead(at, way, way * spell.speed * delta):
-			continue
-		var bent: Vector2 = way
-		for j in _bh_slot.size():
-			var well: int = _bh_well[j]
-			if j == i or well < 0:
+		var flies_i: bool = _flying(i)
+		for j in range(i + 1, count):
+			if _bh_into[j] >= 0 or not _live(j):
 				continue
-			var turn: float = manager.well_turn(well, at) * delta
-			if turn <= 0.0:
+			var flies_j: bool = _flying(j)
+			if not flies_i and not flies_j:
 				continue
-			var want: Vector2 = skim_way(manager.well_position(well) - at, manager.get_radius_of(slot) + manager.well_core(well), bent)
-			bent = DMath.rotated(bent, clampf(DMath.angle_to(bent, want), -turn, turn))
-		if bent == way:
-			continue
-		bent = bent / bent.length()
-		if _clear_ahead(at, bent, bent * spell.speed * delta):
-			_bh_way[i] = bent
+			var slot_i: int = _bh_slot[i]
+			var slot_j: int = _bh_slot[j]
+			var apart: Vector2 = manager.get_position_of(slot_j) - manager.get_position_of(slot_i)
+			var mass_i: float = maxf(_bh_grown[i], 0.0)
+			var mass_j: float = maxf(_bh_grown[j], 0.0)
+			if mass_i + mass_j <= 0.0:
+				continue
+			# What j's middle asks of i's, as a change of the velocity between them (j's less i's).
+			var ask: Vector2 = Vector2.ZERO
+			if _bh_cast[i] == _bh_cast[j]:
+				var between: Vector2 = manager.get_velocity_of(slot_j) + _bh_pull[j] - manager.get_velocity_of(slot_i) - _bh_pull[i]
+				ask = pack_pull(apart, between, manager.get_radius_of(slot_i) + manager.get_radius_of(slot_j), _bh_way[i])
+				# A pack's bond: each takes its share of the change, the bigger the smaller one.
+				if flies_i:
+					_bh_pull[i] -= (ask * (mass_j / (mass_i + mass_j))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+				if flies_j:
+					_bh_pull[j] += (ask * (mass_i / (mass_i + mass_j))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+				continue
+			var reach: float = maxf(_pull_reach_of(i), _pull_reach_of(j))
+			if apart.length_squared() >= reach * reach:
+				continue
+			# Gravity: each pulled toward the other by the other's size and pull now.
+			var spell_i: CompiledSpell = kit.spell_of(_bh_tag[i])
+			var spell_j: CompiledSpell = kit.spell_of(_bh_tag[j])
+			if flies_i and spell_j != null:
+				_bh_pull[i] += gravity_pull(apart, mass_j * pull_share(hole_ending(j))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+			if flies_j and spell_i != null:
+				_bh_pull[j] += gravity_pull(-apart, mass_i * pull_share(hole_ending(i))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+
+
+## Row `i`'s hole's pull reach now (its card's, grown as it is), pixels; 0 for one of no spell.
+func _pull_reach_of(i: int) -> float:
+	var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
+	return maxf(spell.pull_reach * _bh_grown[i], 0.0) if spell != null else 0.0
+
+
+## The change a pack asks of the velocity between two of its holes (H11), pixels a second a second: one
+## hole `apart` from the other (the second's middle less the first's), the second going `between`
+## faster than the first, their cores `cores` pixels together: a spring (HOLE_PACK_SPRING) toward their
+## gap (HOLE_PACK_GAP times `cores`, plus HOLE_PACK_GAP_PX) damped along the line between them
+## (HOLE_PACK_DAMP), and a turn of the second round the first toward HOLE_PACK_SPIN radians a second,
+## anticlockwise (HOLE_PACK_SPIN_RATE). None past HOLE_PACK_REACH times their gap. Two on one spot are
+## pushed apart across `aim` (the first's), the second to its left.
+static func pack_pull(apart: Vector2, between: Vector2, cores: float, aim: Vector2) -> Vector2:
+	var gap: float = SpellLimits.HOLE_PACK_GAP * maxf(cores, 0.0) + SpellLimits.HOLE_PACK_GAP_PX
+	var far: float = apart.length()
+	if far > gap * SpellLimits.HOLE_PACK_REACH:
+		return Vector2.ZERO
+	var line: Vector2 = apart / far if far > 0.0 else Vector2(aim.y, -aim.x)
+	if not line.is_finite() or line == Vector2.ZERO:
+		line = Vector2.UP
+	var round_way: Vector2 = Vector2(-line.y, line.x)
+	var along: float = -SpellLimits.HOLE_PACK_SPRING * (far - gap) - SpellLimits.HOLE_PACK_DAMP * between.dot(line)
+	var turn: float = SpellLimits.HOLE_PACK_SPIN_RATE * (SpellLimits.HOLE_PACK_SPIN * far - between.dot(round_way))
+	return line * along + round_way * turn
+
+
+## The pull on a hole of one `mass` (the other's size and pull share) `apart` from it (the other's middle
+## less its own), pixels a second a second (H11): toward it, HOLE_ATTRACT times `mass` over the cube of
+## their distance softened by HOLE_ATTRACT_SOFT (square roots, no trig: the same on every machine).
+static func gravity_pull(apart: Vector2, mass: float) -> Vector2:
+	if mass <= 0.0:
+		return Vector2.ZERO
+	var soft: float = apart.length_squared() + SpellLimits.HOLE_ATTRACT_SOFT * SpellLimits.HOLE_ATTRACT_SOFT
+	return apart * (SpellLimits.HOLE_ATTRACT * mass / (soft * sqrt(soft)))
 
 
 ## Holes that come right together merge (H10, the owner, 2026-12-04: "They orbit/pass but they can
@@ -600,6 +771,7 @@ func _begin_merge(small: int, big: int) -> void:
 		_bh_gain[big] += _bh_open[big] * (sqrt(big_radius * big_radius + small_radius * small_radius) / big_radius - 1.0)
 	manager.close_well(_bh_well[small])
 	_bh_well[small] = -1
+	_hold_still(small, _bh_slot[small])
 	_bh_into[small] = into
 	_bh_into_seq[small] = _bh_seq[big]
 	_bh_merge[small] = SpellLimits.HOLE_MERGE_TIME
@@ -632,21 +804,6 @@ func _spiral_in(i: int, slot: int, delta: float) -> bool:
 	manager.set_radius(slot, manager.get_radius_of(slot) * share / was)
 	_bh_at[i] = at
 	return false
-
-
-## The way along which a thing heading `way` passes a circle `apart` pixels round whose middle is `to`
-## away just touching it, on the side it is heading round (the left one for one heading straight in):
-## `to` turned out by the angle whose sine is `apart` over its length (square roots, no trig: the same
-## on every machine). Straight out to the side once it is within the circle.
-static func skim_way(to: Vector2, apart: float, way: Vector2) -> Vector2:
-	var far: float = to.length()
-	if far == 0.0:
-		return way
-	var side: float = -1.0 if to.cross(way) < 0.0 else 1.0
-	var out: float = minf(apart / far, 1.0)
-	var along: float = sqrt(1.0 - out * out)
-	var unit: Vector2 = to / far
-	return unit * along + Vector2(-unit.y, unit.x) * (out * side)
 
 
 ## Row `i`'s hole bursts where it last was at its last step (H6: a still shot's place; one that
@@ -750,6 +907,8 @@ func _drop(i: int) -> void:
 	_bh_merge.remove_at(i)
 	_bh_spiral.remove_at(i)
 	_bh_spiral_at.remove_at(i)
+	_bh_pull.remove_at(i)
+	_bh_flew.remove_at(i)
 	# The last hole of a spell lets go of its hum, however it went (the first collapse does not).
 	if kit.events != null and not _bh_tag.has(tag):
 		kit.events.carrier_spell_ended.emit(actor, tag)
@@ -802,6 +961,8 @@ func clear() -> void:
 	_bh_merge.resize(0)
 	_bh_spiral.resize(0)
 	_bh_spiral_at.resize(0)
+	_bh_pull.resize(0)
+	_bh_flew.resize(0)
 	_bh_ate = -1
 
 

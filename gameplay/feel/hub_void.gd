@@ -18,6 +18,8 @@ extends Node
 ##   leave from (its mask, the group `void_motes_mask`: never over the island), at most KINDLE_MOST
 ##   a frame, within the motes pool's rows a frame with ring 3's burst. The near layer's own stream
 ##   (its `MoteSource`) is hushed in the dark and given back behind the front by `SourceMotes.lit_reach`.
+##   The mask is read once (its sprite's transform then), so its layer scrolls at 1, as the stream's
+##   own source reads it (tests/content/rooms/test_hub_void.gd holds it).
 ## - **Hidden in the dark:** the layers are under the room's light (`Spectacle.set_dark`) and the
 ##   reveal's veil, so the dark hides them and the reveal kindles them block by block behind its front.
 ##
@@ -34,7 +36,7 @@ const MASK_GROUP: StringName = &"void_motes_mask"
 ## The rings' turn: a step of STEP_ARC world units along the ring every STEP_SECONDS.
 const STEP_SECONDS: float = 1.0
 const STEP_ARC: float = 1.0
-## The glyphs' side in the world (their art at 2x detail) and how many shapes the strip holds.
+## The glyphs' side in the world (24 art pixels at 2x detail: the strip's height).
 const GLYPH_SIDE: float = 12.0
 
 ## The debris: how far each slab bobs (up and down) and sways (sideways), in art pixels, and over
@@ -108,7 +110,7 @@ func take(tree: SceneTree) -> void:
 		return
 	for node: Node in tree.get_nodes_in_group(RING_GROUP):
 		var ring := node as Node2D
-		if ring == null:
+		if ring == null or ring.is_queued_for_deletion():
 			continue
 		var glyphs := ring.get_node_or_null(^"Glyphs") as Glyphs
 		if glyphs == null:
@@ -125,11 +127,11 @@ func take(tree: SceneTree) -> void:
 		glyphs.queue_redraw()
 		_glyphs.append(glyphs.get_instance_id())
 	for node: Node in tree.get_nodes_in_group(SLAB_GROUP):
-		if node is Sprite2D:
+		if node is Sprite2D and not node.is_queued_for_deletion():
 			_slabs.append(node.get_instance_id())
 	for node: Node in tree.get_nodes_in_group(MASK_GROUP):
 		var sprite := node as Sprite2D
-		if sprite != null and sprite.texture != null:
+		if sprite != null and sprite.texture != null and not sprite.is_queued_for_deletion():
 			_mask = sprite.texture.get_image()
 			if _mask != null and _mask.is_compressed():
 				_mask.decompress()
@@ -167,7 +169,7 @@ func in_void(at: Vector2) -> bool:
 	var p: Vector2 = _to_mask * at
 	var x: int = floori(p.x)
 	var y: int = floori(p.y)
-	return x >= 0 and y >= 0 and x < _mask.get_width() and y < _mask.get_height() and _mask.get_pixel(x, y).a > 0.0
+	return x >= 0 and y >= 0 and x < _mask.get_width() and y < _mask.get_height() and _mask.get_pixel(x, y).a >= 0.5
 
 
 ## A frame: `delta` seconds of Feel's clock; `revealing` while the reveal's front runs, `front` its
@@ -234,5 +236,8 @@ func _kindle(delta: float, front: float, origin: Vector2, pool: MotesScript) -> 
 		kindled += 1
 		now += 1
 		last_kindled = at
+	if now == 0:
+		# The front still over the island: nothing owed builds up into a burst at the coast.
+		_owed = minf(_owed, 1.0)
 	most_a_frame = maxi(most_a_frame, now)
 	turned_away += pool.cut - cut_was

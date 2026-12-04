@@ -351,7 +351,7 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_rings.step(rings, delta, pool)
 	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
 	_field.step(delta, view, rings, shots, bounds, low)
-	_void.step_void(delta, is_dark() and mode == Mode.REVEAL, front, origin, pool)
+	_void.step_void(delta, enabled and mode == Mode.REVEAL, front, origin, pool)
 	# Drawn again while there is something to draw, and once after (to clear it).
 	var drawing: bool = is_dark() or flash > 0.0
 	if drawing or _drew:

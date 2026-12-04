@@ -31,9 +31,11 @@ extends CanvasLayer
 ## The loading screen (`loading/`, node Root/Loading, over everything but the pause menu, the pad
 ## line and the frame rate readout)
 ## shows from `loading_started` to `loading_finished`, while flow compiles the shaders before the
-## first room. The departure's darkening (`loading/departure_dark.gd`, node Root/DepartureDark, just
-## under it) darkens the screen to black in dithered steps while the party departs for a run (from
-## late in its rise, `party_rising`) or back to the hub (`run_departure_changed`; the owner, 2026-12-04).
+## first room, and over the black while a departure's next world is built. The departure's darkening
+## (`loading/departure_dark.gd`, node Root/DepartureDark, just under it) darkens the screen to black
+## in dithered steps while the party departs for a run (from late in its rise, `party_rising`) or back
+## to the hub (`run_departure_changed`), and the loading screen follows it (`follow`; the owner,
+## 2026-12-04: "use the loading screen when loading stuff").
 ##
 ## The boss bar (`boss/boss_bar.gd`, node Root/BossBar, at the top middle) and the entrance banner
 ## (`boss/boss_banner.gd`, node Root/BossBanner, over the world, under the panels) show what
@@ -352,6 +354,7 @@ func _ready() -> void:
 	root_control.add_child(_dark)
 	_loading = LoadingScript.new()
 	_loading.events = events
+	_loading.follow(_dark)
 	root_control.add_child(_loading)
 	if input != null:
 		for player in PLAYER_COUNT:

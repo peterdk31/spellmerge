@@ -1,13 +1,15 @@
 extends "res://tests/support/suite.gd"
 ## The loading screen (hud/panels/loading/): up for a load (`loading_started` to `loading_finished`,
-## with its bar); it comes down from above over COVER_FRAMES frames and goes back up the same way, by
-## whole pixels and never in one jump (docs/STYLE.md, "Smooth"), and turns round where it is. The
-## party's departure no longer brings it down (the owner, 2026-12-04: the screen darkens instead,
-## tests/hud/test_departure_dark.gd). Its frames are stepped by hand (`advance`), on a bus of its own.
+## with its bar) and over a departure's black while its next world is built (the owner, 2026-12-04:
+## "use the loading screen when loading stuff"; the darkening, tests/hud/test_departure_dark.gd); it
+## comes down from above over COVER_FRAMES frames and goes back up the same way, by whole pixels and
+## never in one jump (docs/STYLE.md, "Smooth"), and turns round where it is. Its frames are stepped by
+## hand (`advance`), on a bus of its own.
 
 const ScreenScript := preload("res://hud/panels/loading/loading_screen.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
+const DarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 
 var _bus: EventsScript = null
 var _screen: ScreenScript = null
@@ -56,12 +58,81 @@ func test_a_load_brings_it_down_and_its_end_takes_it_up() -> void:
 	check(not _screen.visible, "and is hidden there")
 
 
-## A departure darkens the screen instead (departure_dark.gd): the loading screen stays up and hidden.
-func test_a_departure_leaves_it_alone() -> void:
-	_bus.party_rising.emit(true)
+## A departure's darkening that the screen follows (as Panels wire them), on the same bus.
+func _dark() -> DarkScript:
+	var dark := DarkScript.new()
+	dark.events = _bus
+	_screen.follow(dark)
+	root.add_child(own(dark))
+	dark.set_process(false)
+	return dark
+
+
+## One frame of both, darkening first (its node is under the screen's), stepped by hand.
+func _frame(dark: DarkScript, delta: float = 1.0 / 60.0) -> void:
+	dark.advance(delta)
+	dark.set_process(false)
+	_screen.advance(delta)
+	_screen.set_process(false)
+
+
+## A departure (here back to the hub: no rise) darkens the screen first; once it is black the
+## loading screen comes down over it, in its colour (no flash), its words alone moving, down before
+## the next world is built; as that stands it goes up over the black, which opens only after.
+func test_a_departure_brings_it_down_over_the_black_while_the_world_is_built() -> void:
+	var dark: DarkScript = _dark()
+	check_equal(_screen.color, DarkScript.BACKING, "the darkening's colour: nothing flashes between them")
 	_bus.run_departure_changed.emit(true)
-	_tops(ScreenScript.COVER_FRAMES)
-	check(not _screen.is_up() and not _screen.visible, "not wanted by a departure")
+	check(not _screen.visible, "not over a screen that is not black yet")
+	var frames: int = 0
+	while not _screen.is_down() and frames < 100:
+		_frame(dark)
+		frames += 1
+		if _screen.visible:
+			check(dark.is_black(), "frame %d: it shows only over the black" % frames)
+	check(_screen.is_down(), "down")
+	check(not (_screen.get_child(0).get_child(1) as Control).visible, "no bar: a departure has nothing to count")
+	check(frames < Departure.TICKS, "black and down in %d frames, before the %d ticks of the cover" % [frames, Departure.TICKS])
+	check(ScreenScript.COVER_FRAMES / ScreenScript.OVER_BLACK >= 3, "over the black, still at least three frames")
+	_bus.run_departure_changed.emit(false)
+	var up: int = 0
+	while _screen.visible and up < 100:
+		_frame(dark)
+		up += 1
+		check(dark.is_black() or not _screen.visible, "frame %d: the black held under it" % up)
+	check(not _screen.visible, "it goes up as the next world stands")
+	for i in DarkScript.STEPS:
+		_frame(dark)
+	check_equal(dark.step(), 0, "then the black opens")
+
+
+## A slow machine (50 ms frames, three ticks a frame): black and down before the next world is built.
+func test_over_the_black_on_a_slow_machine_it_is_down_before_the_world_is_built() -> void:
+	var dark: DarkScript = _dark()
+	_bus.run_departure_changed.emit(true)
+	var frames: int = 0
+	while not _screen.is_down() and frames < 100:
+		_frame(dark, 0.05)
+		frames += 1
+	check(frames * 3 < Departure.TICKS, "in %d frames of three ticks, before the %d ticks of the cover" % [frames, Departure.TICKS])
+
+
+## A run's rise darkens to black before its cover: nothing loads yet, so no loading screen until the
+## cover is wanted (the biome built under it).
+func test_the_rises_black_brings_it_only_with_the_cover() -> void:
+	var dark: DarkScript = _dark()
+	_bus.party_rising.emit(true)
+	for i in Departure.RISE_TICKS:
+		_frame(dark)
+	check(dark.is_black(), "black before the rise is over")
+	check(not _screen.visible, "no loading screen while nothing loads")
+	_bus.run_departure_changed.emit(true)
+	_bus.party_rising.emit(false)
+	var frames: int = 0
+	while not _screen.is_down() and frames < 100:
+		_frame(dark)
+		frames += 1
+	check(frames <= ScreenScript.COVER_FRAMES / ScreenScript.OVER_BLACK, "down over the black in %d frames" % frames)
 
 
 ## A slow machine (a frame of 50 ms): it is down in 0.1 s all the same, still by whole pixels.

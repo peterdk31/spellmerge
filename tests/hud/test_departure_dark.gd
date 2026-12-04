@@ -127,3 +127,22 @@ func test_a_rise_called_off_opens_it_again() -> void:
 	check_equal(open.back(), 0, "clear")
 	check(not _dark.visible, "hidden")
 	check_equal(_dark.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it takes no input")
+
+
+## Held black (the loading screen over it, `loading_screen.gd`'s `follow`): wanted no more, it stays
+## black until let go, then opens a step a frame; it says when it turns black and when it stops.
+func test_held_black_it_opens_only_once_let_go() -> void:
+	var told: Array[bool] = []
+	_dark.black_changed.connect(func(black: bool) -> void: told.append(black))
+	_bus.run_departure_changed.emit(true)
+	_steps(DarkScript.STEPS)
+	check_equal(told, [true] as Array[bool], "told black once")
+	_dark.hold(true)
+	_bus.run_departure_changed.emit(false)
+	_steps(10)
+	check(_dark.is_black(), "held black")
+	_dark.hold(false)
+	var open: Array[int] = _steps(DarkScript.STEPS)
+	check_equal(open[0], DarkScript.STEPS - 1, "let go, it opens a step a frame")
+	check_equal(open.back(), 0, "to clear")
+	check_equal(told, [true, false] as Array[bool], "and told it is black no more")

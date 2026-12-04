@@ -9,7 +9,10 @@ extends TextureRect
 ##   stands): it closes the rest of the way a step each STEP_SECONDS (at least one a frame), so it is
 ##   black in 0.1 s from wherever it is, at any frame rate, before the next world is made
 ##   (`Departure.TICKS`, 0.2 s of ticks, which a slow machine runs up to three a frame).
-## Wanted no more, it opens the same way, a step each STEP_SECONDS.
+## Wanted no more, it opens the same way, a step each STEP_SECONDS, but not while it is held black
+## (`hold`: the loading screen over it, `loading_screen.gd`'s `follow`). It says when it turns black
+## and when it stops being black (`black_changed`), so the loading screen can come down over it while
+## the next world is built (the owner, 2026-12-04: "use the loading screen when loading stuff").
 ##
 ## **Smooth** (docs/STYLE.md): never a fade. Each of its STEPS is an ordered dither of whole layout
 ## pixels, each pixel fully clear or fully the backing colour, denser a step, the last fully black:
@@ -35,6 +38,9 @@ const SLOW_SECONDS: float = 0.05
 ## A step's time under the cover and as it opens (one a frame at 60 frames a second).
 const STEP_SECONDS: float = 1.0 / 60.0
 
+## It turned black (`black` true) or stopped being black.
+signal black_changed(black: bool)
+
 var events: EventsScript = null
 ## What wants it: a run's rise (and how long it has risen), the cover.
 var _rising: bool = false
@@ -42,6 +48,9 @@ var _rise_clock: float = 0.0
 var _departing: bool = false
 ## How dark it is (0: clear and hidden, STEPS: black).
 var _step: int = 0
+## Held black (the loading screen is over it): it does not open.
+var _held: bool = false
+var _was_black: bool = false
 ## Its steps' dither tiles, made once.
 var _tiles: Array[ImageTexture] = []
 
@@ -120,7 +129,7 @@ func advance(delta: float = STEP_SECONDS) -> void:
 		_rise_clock += maxf(delta, 0.0)
 		if _step < rise_step(_rise_clock):
 			_step += 1
-	else:
+	elif not _held:
 		_step = maxi(_step - steps, 0)
 	_show()
 	if _step == 0 and not is_wanted():
@@ -137,6 +146,12 @@ func is_black() -> bool:
 	return _step == STEPS
 
 
+## Held black while `on` (the loading screen over it), so it opens only once that has gone.
+func hold(on: bool) -> void:
+	_held = on
+	_wake()
+
+
 func _wake() -> void:
 	set_process(true)
 
@@ -144,3 +159,6 @@ func _wake() -> void:
 func _show() -> void:
 	visible = _step > 0
 	texture = _tiles[_step - 1] if _step > 0 else null
+	if is_black() != _was_black:
+		_was_black = is_black()
+		black_changed.emit(_was_black)

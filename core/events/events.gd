@@ -671,8 +671,8 @@ signal start_stone_changed(standing: int, wizards: int, lit: bool)
 ## the hub's stone (A was pressed on it while lit; after the party's rise, `party_rising`, the run
 ## starts Departure.TICKS later), or for the hub at the run's end (lost or won; true until the hub
 ## stands); or no longer is (the next world stands, or will not, or the game left for the main
-## menu). Sent when it changes. Heard by hud (the screen darkened to black while the next world is
-## made, `departure_dark.gd`) and feel (the beams go on under it); the simulation never reads it back.
+## menu). Sent when it changes. Heard by hud (the screen darkened to black, `departure_dark.gd`, and
+## the loading screen over it while the next world is made) and feel (the beams go on under it); the simulation never reads it back.
 signal run_departure_changed(departing: bool)
 ## Sender: flow. The party entered the hub (`in_hub` true: a run in the hub room began) or left it (a run from the stone, the game stopped). Sent when it changes. Heard by net (a machine may join a party only while it is in the hub); the simulation never reads it back.
 signal hub_changed(in_hub: bool)

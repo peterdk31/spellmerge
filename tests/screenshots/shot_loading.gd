@@ -4,8 +4,9 @@ extends "res://tests/support/screenshot.gd"
 ## rate. The shaders are not compiled first (`warm_first`), or there would be no load to show.
 ## Then the party's departure's cover (`run_departure_changed`; the owner, 2026-12-04: the screen
 ## darkens, no longer the loading screen): the hub half way to black in a whole-pixel dither
-## (`departure_dark_half`) and black (`departure_dark`). Its frames are stepped by hand, so the shots
-## do not depend on the frame rate either.
+## (`departure_dark_half`), black (`departure_dark`), and the loading screen down over the black
+## while the next world is built (`departure_loading`: "Loading", no bar). Its frames are stepped by
+## hand, so the shots do not depend on the frame rate either.
 
 
 const DarkScript := preload("res://hud/panels/loading/departure_dark.gd")
@@ -58,9 +59,17 @@ func _departing(flow: Node) -> void:
 		screen.call("advance")
 	screen.set_process(false)
 	await shot("departure_dark_half")
+	var loading_screen: Node = root.get_node("Hud/Root/Loading")
 	while not bool(screen.call("is_black")):
 		screen.call("advance")
 	screen.set_process(false)
+	# Black: the loading screen follows (the next world is built under it), held still for the shot.
+	loading_screen.set_process(false)
 	await shot("departure_dark")
+	while not bool(loading_screen.call("is_down")):
+		loading_screen.call("advance")
+	loading_screen.set_process(false)
+	await shot("departure_loading")
 	EventBus.of(root).emit_signal("run_departure_changed", false)
+	loading_screen.set_process(true)
 	screen.set_process(true)

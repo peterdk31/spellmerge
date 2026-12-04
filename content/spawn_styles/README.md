@@ -5,18 +5,18 @@ A spawn style is the look of an enemy coming into a room ([docs/milestones/spawn
 ## Contract
 
 - **A style is numbers; a motion is code.** A style names its `motion`, one of `SpawnStyle.MOTIONS`, drawn by Feel (gameplay/feel/spawn_motions/). A new kind of motion is engine work there.
-  - `rise`: the body comes up out of the mark, cut at its feet's line, by whole pixels.
+  - `rise`: the body comes up out of the mark, cut at its feet's line (today by whole pixels).
   - `materialize`: the body built out of light behind a 1-pixel scan line, rows interlaced, lit in the colours' shades; its motion stage (`mark_end` to the end) must last `SpawnStyle.MOTION_FRAMES` frames at 60 fps.
 - **Its fields:** `id` (its folder's name), `motion`, `seconds` (0.3 to 2 s: the body can't be hurt or act meanwhile), `mark_end`, `close_from` (shares of the spawn), `mark_frames`, `close_frames`, `mark_strip`, `colours` (`floor` or a palette material, never a player's nor Blight), `cue` (content/cues) and `biomes`. A field left out takes `rise`'s number (`SpawnStyle.DEFAULT`).
-- **Smooth** (docs/STYLE.md, "Smooth"): each stage is drawn in 3 frames at least and lasts long enough at 60 fps to show them (`SpawnStyle.CHECK_FPS`); a shorter spawn must close earlier.
+- **Smooth** (docs/STYLE.md, "Smooth"; sub-pixel and eased spawns are allowed): each stage is drawn in 3 frames at least and lasts long enough at 60 fps to show them (`SpawnStyle.CHECK_FPS`); a shorter spawn must close earlier.
 - **A mark strip** (`mark_strip`): one `.png` or `.svg` in the style's folder, a row of square frames, smallest look first, whole mark last; played over the mark stage, held to `close_from`, then `close_frames` of them backwards. Drawn in its own palette colours (`colours` not read), at whole pixels, centred on the feet. `problems()` checks: square frames; at least 3 and more than `close_frames`; at most 64 px; a mark stage long enough at 60 fps; the file in the folder and listed in `assets.json`.
 - **One style a biome:** no two styles name the same biome (`SpawnStyle.all_problems`). A biome no style names spawns in as `rise`.
 - **Which style an enemy spawns in** (`SpawnStyle.pick`): the enemy's own (`EnemyBase.spawn_style`), else the first style by id naming its room's biome, else `rise`.
 - **Tests:**
   - `tests/core/test_spawn_style.gd` checks every style file (`problems()`, the cue it names) and the set (`all_problems`), and holds `rise` to `SpawnStyle.DEFAULT`.
-  - `tests/gameplay/feel/test_spawn_styles_everywhere.gd` plays every style on every enemy that spawns in (and every boss's adds): on time, each stage in 3 looks by whole pixels, drawn alike by a fresh look, put back once it stands. A new style is checked by itself.
+  - `tests/gameplay/feel/test_spawn_styles_everywhere.gd` plays every style on every enemy that spawns in (and every boss's adds): on time, each stage in 3 looks, drawn alike by a fresh look, put back once it stands. A new style is checked by itself.
 
-The styles now: `rise` (the default) and `materialize` (Arc colours, named by `content/enemies/storm_fork/storm_fork.tres`).
+The styles now: `rise` (the default), `materialize` (Arc colours, named by `content/enemies/storm_fork/storm_fork.tres`) and `fade` (a continuous eased fade-in: a motion that is `continuous()` is not held to `MIN_FRAMES` looks a stage, only to animate and never pop).
 
 ## Allowed files
 

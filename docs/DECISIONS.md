@@ -2,6 +2,14 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-04: animation may be smooth (owner decision)
+
+- **The owner:** "The rule about not having smooth animation is wrong, and you should remove it! It is fine to have smooth animations from now on."
+- **The scope** (question selector, the same day): "Anything goes": sub-pixel motion, continuous scaling and easing, fades, cross-fades, partial transparency and blur are all allowed in animation.
+- **Refined** (question selector, the same day): "Effects only" for blur: blur and softness are allowed for effects (glows, light, shockwaves, heat haze and similar); sprites and art stay crisp, with no blur on them. Everything else stays "anything goes".
+- **Kept:** nothing changes its look in one jump; the 32-unit grid and the art's drawn detail (how art is drawn, not how it moves).
+- **Changes** 2026-11-16 ("Smooth": frames and whole pixels only). Code and tests that step by whole pixels still do; none is required to.
+
 ## 2026-12-02: the native module is free inside the game (owner decision)
 
 - **Why:** the tick's thread needs events a step can send from another thread, and Godot refuses a signal on a Node from one; a bus or a thread in C++ was ruled out by hard rule 4's sentence on the module ("limited to computing on the arrays the game hands it", "no call of an engine or script method by name"). The owner: "Widen the native module rules! In fact, there should be no limit of what is alowed in native modules, if they contribute to performance and/or a better design."

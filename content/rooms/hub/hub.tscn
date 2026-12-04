@@ -19,7 +19,7 @@
 [sub_resource type="Resource" id="MoteSource_void"]
 script = ExtResource("6_mote_source")
 kind = &"void_deep"
-rate = 90.0
+rate = 160.0
 from = 4
 colours = Array[StringName]([&"void", &"mana", &"ice"])
 
@@ -558,6 +558,86 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_debris")
 region_enabled = true
 region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab55" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1153, 555)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab56" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1005, 729)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(574, 0, 54, 51)
+
+[node name="Slab57" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(735, 775)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(630, 0, 42, 40)
+
+[node name="Slab58" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(472, 734)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(674, 0, 30, 29)
+
+[node name="Slab59" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(290, 564)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 68, 64)
+
+[node name="Slab60" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(268, 365)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(630, 0, 42, 40)
+
+[node name="Slab61" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(461, 213)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(574, 0, 54, 51)
+
+[node name="Slab62" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(721, 131)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(674, 0, 30, 29)
+
+[node name="Slab63" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1005, 208)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab64" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1149, 356)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(630, 0, 42, 40)
 
 [node name="NearMotes" type="Parallax2D" parent="Void" groups=["void_layer"]]
 z_index = -3

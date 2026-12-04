@@ -58,9 +58,9 @@ BONE_SHADOW = PALETTE["Bone"][0]
 
 # The far stars' tile (art pixels a side), its dots and its crosses.
 STARS = 1024
-STAR_DOTS = 1500
-STAR_CROSSES = 40
-STAR_BRIGHT = 12
+STAR_DOTS = 1800
+STAR_CROSSES = 52
+STAR_BRIGHT = 16
 STAR_SEED = 61
 
 # The colossal ring: its quarter's side (art pixels; the ring is twice that across, 1200 world
@@ -109,7 +109,7 @@ def stars() -> Canvas:
 
     for _ in range(STAR_DOTS):
         roll = rng.random()
-        colour = STONE_SHADOW if roll < 0.5 else STONE_BASE if roll < 0.86 else STONE_LIGHT if roll < 0.9 else MANA_SHADOW if roll < 0.96 else VOID_SHADOW
+        colour = STONE_SHADOW if roll < 0.32 else STONE_BASE if roll < 0.8 else STONE_LIGHT if roll < 0.9 else MANA_SHADOW if roll < 0.96 else VOID_SHADOW
         put(rng.randrange(STARS), rng.randrange(STARS), colour)
     for k in range(STAR_CROSSES):
         x, y = rng.randrange(STARS), rng.randrange(STARS)

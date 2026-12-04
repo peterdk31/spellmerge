@@ -69,6 +69,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# A rise waits with the paused game (its beams and its ticks wait); the cover never does.
+	if get_tree().paused and _rising and not _departing:
+		return
 	advance(delta)
 
 

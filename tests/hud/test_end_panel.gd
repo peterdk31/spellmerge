@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The end panels (docs/milestones/run-loop.md, RL9, "The run's end"; hud/panels/end/end_panel.gd,
 ## hud/panels): the HUD keeps the run's summary (`run_summary_told`) and, once the hub stands and the
-## loading screen is gone, opens each joined player's panel (victory or defeat, the stats, the party's
+## departure's cover is gone, opens each joined player's panel (victory or defeat, the stats, the party's
 ## best in words); it unrolls over several frames (Smooth); that player's A closes it and no other
 ## player's; anyone stepping on the teleporter closes every one; it opens no menu and takes no focus;
 ## a machine that never heard the summary shows none; going to the main menu forgets it.
@@ -66,7 +66,7 @@ func _back_in_hub(victory: bool) -> void:
 	_bus.hub_changed.emit(true)
 	_bus.room_entered.emit(&"hub", 0)
 	_hud.step_ends()
-	check(not _hud.get_end_panel(0).visible, "no panel while the loading screen covers the hub")
+	check(not _hud.get_end_panel(0).visible, "no panel while the departure's cover is over the hub")
 	_bus.run_departure_changed.emit(false)
 
 

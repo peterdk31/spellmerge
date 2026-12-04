@@ -174,6 +174,8 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 	_frame_drawn = now
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table == null:
+		_shown.fill(0)
+		queue_redraw()
 		return
 	var look: Vector4i = look_of(now)
 	var lift: float = lift_at(now)
@@ -185,7 +187,8 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 			continue
 		_drawn[body.get_instance_id()] = true
 		_shown[seat] = 1
-		_feet[seat] = body.global_position
+		# Where the body is drawn this frame (its row of the table's view), as Feel draws it.
+		_feet[seat] = table.place_of(body)
 		body.scale = scale_of(body.seen.size, look)
 		# Its parts lifted with the shaft, and by what its stretch adds under its feet, in the body's
 		# own pixels (its scale counted), re-set each frame.

@@ -421,7 +421,7 @@ func test_the_presser_leaving_hands_the_run_to_a_seat_still_there() -> void:
 
 
 ## The run's end (everyone down) departs for the hub: the run steps on for Departure.TICKS, the
-## loading screen is wanted from its first tick, and still while the hub is asked of the frames
+## departure's cover is wanted from its first tick, and still while the hub is asked of the frames
 ## service, until the hub stands.
 func test_the_runs_end_departs_for_the_hub_behind_the_loading_screen() -> void:
 	var told: Array[bool] = []
@@ -507,7 +507,7 @@ func test_the_main_menu_under_a_departure_starts_no_run() -> void:
 	events.emit_signal("main_menu_requested", 0)
 	check(not flow.departure.is_under_way(), "the departure ends")
 	check_equal(rising, [true, false] as Array[bool], "and the rise is told it ends")
-	check_equal(told, [] as Array[bool], "the loading screen was never wanted")
+	check_equal(told, [] as Array[bool], "the cover was never wanted")
 	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.state, FlowScript.State.IDLE, "and no run starts")

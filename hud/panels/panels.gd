@@ -207,7 +207,7 @@ var _rewards: Array[RewardMenuScript] = []
 var _merges: Array[MergeMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
 ## emptied once shown), whether it waits for the hub to stand, whether the party is in the hub
-## (`hub_changed`) and whether the loading screen is wanted (`run_departure_changed`).
+## (`hub_changed`) and whether the departure's cover is wanted (`run_departure_changed`).
 var _ends: Array[EndPanelScript] = []
 var _end_rows: Array[Dictionary] = []
 var _end_due: bool = false
@@ -1227,7 +1227,7 @@ func _on_run_departure_changed(departing: bool) -> void:
 	_departing = departing
 
 
-## One frame of the end panels: each steps, and once the hub stands and the loading screen is gone,
+## One frame of the end panels: each steps, and once the hub stands and the departure's cover is gone,
 ## each joined seat of the summary gets its panel (not one another machine plays while online: its player
 ## sees it there, as the ONLINE word says), in its own room of the view; the summary is then
 ## forgotten (a machine that joins later has none). Called every frame; tests call it.

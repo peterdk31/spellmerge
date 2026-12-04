@@ -311,7 +311,7 @@ var hub: HubRules = HubRules.new()
 var armory: Armory = Armory.new()
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
 var departure: Departure = Departure.new()
-## Not state (DERIVED): the loading screen is held down over a return to the hub after its
+## Not state (DERIVED): the HUD's cover is held black over a return to the hub after its
 ## departure is over, until the hub stands (a run's start of its own, sent by the frames service:
 ## a step later, or later still on a machine playing another's run live); and what was last told.
 var _cover_held: bool = false
@@ -458,14 +458,14 @@ func step(delta: float) -> void:
 
 
 ## The run is over (lost, or won through the portal home: `victory`): the party departs for the hub,
-## which stands Departure.TICKS later behind the loading screen (`_depart`). The run steps on meanwhile.
+## which stands Departure.TICKS later behind the HUD's cover (`_depart`). The run steps on meanwhile.
 func _depart_for_hub(victory: bool) -> void:
 	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
 		_tell_departure()
 
 
 ## A departure is due: the run starts from the stone (for the seat that pressed, or one still here),
-## or the party goes back to the hub, the loading screen held down until it stands.
+## or the party goes back to the hub, the cover held black until it stands.
 func _depart() -> void:
 	var to: Departure.To = departure.to
 	var won: bool = departure.won
@@ -474,7 +474,7 @@ func _depart() -> void:
 		_start_run_from_stone(_seat_still_here(seat))
 	else:
 		_cover_held = true
-		# The run's outcome (run loop RL9), under the loading screen and before the hub's restart
+		# The run's outcome (run loop RL9), under the cover and before the hub's restart
 		# clears the run: Run ends its tally and tells the run's end and its summary.
 		if events != null and mode == MODE_RUN:
 			events.run_outcome_reached.emit(won)

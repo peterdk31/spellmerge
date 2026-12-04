@@ -182,9 +182,20 @@ const HOLE_EDGE_SHARE: float = 1.0 / 6.0
 const HOLE_COLLAPSE: float = 3.0
 ## How far a black hole's collapse reaches, as a share of its pull reach (H6).
 const HOLE_COLLAPSE_REACH: float = 0.5
-## A black hole bends the flying shots in its reach by its `pull_strength` over this, in radians a
-## second at its core (240 / 48 = 5), falling off as its pull does (H4).
-const HOLE_BEND_PER: float = 48.0
+## A black hole bends the flying shots in its reach, and the other holes drifting in it, by its
+## `pull_strength` over this, in radians a second at its core (240 / 8 = 30), falling off as its pull
+## does (H4; the owner, 2026-12-04: "A black hole should curve shot waaay more", 6 times the 48 it was:
+## nearly a trap, a shot that comes in swings round into its core).
+const HOLE_BEND_PER: float = 8.0
+## How much a black hole grows with each thing it swallows (a shot, a prop), a share of its full size
+## (H1; the owner, 2026-12-04: "A black hole can start smaller, but it can grow bigger"): with no most,
+## its pull held only to the room's longer side (`ProjectileManager.room_size`, the technical bound).
+const HOLE_MEAL_GROW: float = 0.05
+## How fast a black hole grows at most, in shares of its full size a second: a meal or a merge swells it
+## over a few frames, never in one jump (Smooth).
+const HOLE_GROW_RATE: float = 1.0
+## The seconds a black hole merging into a bigger one takes to spiral in (H10).
+const HOLE_MERGE_TIME: float = 0.3
 ## The share of the damage of each shot a black hole ate that its collapse adds (H6).
 const HOLE_FEED_SHARE: float = 0.2
 ## The share of a beam's damage that a black hole whose core it ends at is fed on each of its ticks

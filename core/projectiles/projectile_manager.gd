@@ -3389,6 +3389,21 @@ func well_reach(well: int) -> float:
 	return _well_reach[well] if well_open(well) else 0.0
 
 
+## How fast well `well` turns a flying thing whose middle is at `at` toward its middle, in radians a
+## second: its bend at its middle falling in a straight line to its edge at its reach, as the well pass
+## turns a shot (`ProjectilePlaces._pass_wells`); 0 at or past its reach, at its very middle, or for a
+## well not open. A drifting black hole is bent by the other holes' wells with it (H4).
+func well_turn(well: int, at: Vector2) -> float:
+	if not well_open(well) or not at.is_finite():
+		return 0.0
+	var reach: float = _well_reach[well]
+	var far: float = at.distance_squared_to(_well_pos[well])
+	if far >= reach * reach or far == 0.0:
+		return 0.0
+	var bend: float = _well_bend[well]
+	return bend + (float(_well_edge[well]) - bend) * (sqrt(far) / reach)
+
+
 ## See `ProjectilePlaces._pass_wells`.
 func _pass_wells(delta: float) -> int:
 	return _job_places._pass_wells(delta)

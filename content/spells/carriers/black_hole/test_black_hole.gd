@@ -33,9 +33,13 @@ func _holes() -> CarrierBlackHole:
 	return CarrierBlackHole.of(_arena.spells)
 
 
-## Casts `cards` from staff 0 along `dir` and runs on until the hole has opened (its wind-up).
-func _open(cards: Array, dir: Vector2 = Vector2.RIGHT) -> int:
-	_arena.install_cards(0, 0, cards)
+## Casts `cards` from staff 0 along `dir` and runs on until the hole has opened (its wind-up). With
+## `full`, its hole opens at its full size and keeps it but for what it eats (`grow_from` 1: the rules
+## of a full hole, apart from its growth over its life, H1).
+func _open(cards: Array, dir: Vector2 = Vector2.RIGHT, full: bool = false) -> int:
+	var staff: CompiledStaff = _arena.install_cards(0, 0, cards)
+	if full:
+		staff.casts[0].group.spells[0].grow_from = 1.0
 	check(_arena.cast(0, 0, dir), "the hole is cast")
 	var steps: int = 0
 	while _holes().hole_count() == 0 and steps < 120:
@@ -45,10 +49,10 @@ func _open(cards: Array, dir: Vector2 = Vector2.RIGHT) -> int:
 	return _holes().hole_slot(0) if _holes().hole_count() > 0 else -1
 
 
-## Casts `cards` and runs on until the hole is born and fully open (`birth_time`, `grow_time`); its slot.
+## Casts `cards` as a full hole (`_open`) and runs on until it is born (`birth_time`); its slot.
 func _open_fully(cards: Array) -> int:
-	var slot: int = _open(cards)
-	_arena.run(HOLE.birth_time + HOLE.grow_time + STEP)
+	var slot: int = _open(cards, Vector2.RIGHT, true)
+	_arena.run(HOLE.birth_time + STEP)
 	return slot
 
 
@@ -68,7 +72,7 @@ func test_the_card() -> void:
 	var traits: int = CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
 	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; and it pulls (WELL, the AI's)")
 	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
-	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and HOLE.grow_time > 0.0, "it is born small, then grows")
+	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and is_zero_approx(HOLE.grow_time), "it is born small, then grows over its life (no grow_time)")
 	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.SPIRAL]:
 		check(not carrier.works(behaviour), "behaviour %d does nothing on it" % behaviour)
 	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]:
@@ -103,13 +107,20 @@ func test_it_is_born_at_its_origin_then_drifts_and_grows() -> void:
 	_arena.run(HOLE.birth_time - 0.1)
 	check(_at(slot).length() < 0.01, "still while it is born (%s)" % _at(slot))
 	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius * HOLE.grow_from), "and as small (%.2f)" % _arena.projectiles.get_radius_of(slot))
-	_arena.run(0.1 + HOLE.grow_time * 0.5)
-	var half: float = _arena.projectiles.get_radius_of(slot)
-	check(half > HOLE.radius * HOLE.grow_from and half < HOLE.radius, "half way open (%.2f)" % half)
-	_arena.run(HOLE.grow_time)
-	check(is_equal_approx(_arena.projectiles.get_radius_of(slot), HOLE.radius), "then its full core (%.2f)" % _arena.projectiles.get_radius_of(slot))
+	_arena.run(0.1 + 1.2)
+	var early: float = _arena.projectiles.get_radius_of(slot)
+	check(early > HOLE.radius * HOLE.grow_from and early < HOLE.radius * 0.5, "growing steadily, still small 1.2 s on (%.2f)" % early)
 	var at: Vector2 = _at(slot)
-	check(absf(at.y) < 0.01 and absf(at.x - HOLE.speed * HOLE.grow_time * 1.5) < HOLE.speed * 0.1, "drifted on along its aim at its speed once born (%s)" % at)
+	check(absf(at.y) < 0.01 and absf(at.x - HOLE.speed * 1.2) < HOLE.speed * 0.1, "drifted on along its aim at its speed once born (%s)" % at)
+	# The owner, 2026-12-04: it reaches its full size (1x) only as its life ends, uneaten.
+	var last: float = 0.0
+	var later: float = early
+	while _holes().hole_count() > 0:
+		check(_arena.projectiles.get_radius_of(slot) >= later - 0.0001, "it never shrinks as it grows")
+		later = _arena.projectiles.get_radius_of(slot)
+		last = maxf(last, later)
+		_arena.run(STEP)
+	check(last < HOLE.radius + 0.01 and last > HOLE.radius * 0.97, "full only at its life's end (%.2f)" % last)
 
 
 func test_it_stops_short_of_a_wall() -> void:
@@ -141,10 +152,10 @@ func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	var slot: int = _open(["black_hole"])
 	# Past its pull while it is small, within it once it is open.
 	# Beside where it will have drifted to once open, near its edge.
-	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(HOLE.speed * HOLE.grow_time, -HOLE.pull_reach * 0.9))
+	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(HOLE.speed * 3.6, -HOLE.pull_reach * 0.9))
 	_arena.run(STEP)
 	check_equal(_arena.combat.knockback_of(late), Vector2.ZERO, "being born, it does not reach far")
-	_arena.run(HOLE.birth_time + HOLE.grow_time)
+	_arena.run(HOLE.birth_time + 3.6)
 	var near: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 24.0))
 	var out: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 120.0))
 	_arena.run(STEP)
@@ -176,7 +187,7 @@ func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:
 func test_it_collapses_where_it_was() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.2)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - 0.2)
 	# Where it will end (it drifts on 0.2 s more), half its pull reach out (36 px), clear of its core:
 	# only the collapse reaches it.
 	var end: Vector2 = _at(slot) + Vector2(HOLE.speed * 0.2, 0.0)
@@ -308,6 +319,8 @@ func test_a_beam_ends_at_its_core_and_feeds_it() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(150.0, 0.0))
 	var hole_slot: int = _open_fully(["black_hole"])
+	# Drifted clear of its caster.
+	_arena.run(1.2)
 	var beam: CompiledSpell = _arena.install_cards(0, 1, ["beam"]).casts[0].group.spells[0]
 	check(_arena.cast(0, 1), "a beam into it")
 	_arena.run(STEP * 2.0)
@@ -330,11 +343,17 @@ func test_a_beam_ends_at_its_core_and_feeds_it() -> void:
 	check(fed > 0.0, "it fed the hole (%.3f)" % fed)
 	var share: float = beam.hit.damage * SpellLimits.HOLE_BEAM_FEED
 	check(fed >= (ticks - 1) * share - 0.001 and fed <= ticks * share + 0.001, "a share of its damage every tick it stayed (%.3f, about %d ticks of %.3f)" % [fed, ticks, share])
+	# The owner, 2026-12-04: a beam feeding it grows it too, as many meals as its feed is worth.
+	_arena.run(0.5)
+	var grown: float = _arena.projectiles.get_radius_of(hole_slot) / HOLE.radius
+	var want: float = 1.0 + CarrierBlackHole.beam_growth(fed, HOLE.base_damage)
+	check(grown > 1.0 and absf(grown - want) < 0.01, "and grows it by its feed (%.3f, %.3f)" % [grown, want])
 
 
 func test_a_beam_spent_on_a_foe_before_its_core_does_not_feed_it() -> void:
 	_arena = ArenaScript.new(root)
 	_open_fully(["black_hole"])
+	_arena.run(1.2)
 	var imp: Node2D = _arena.add_imp(_arena.projectiles.get_position_of(_holes().hole_slot(0)) - Vector2(16.0 + 12.0, 0.0))
 	_arena.install_cards(0, 1, ["beam"])
 	check(_arena.cast(0, 1), "a beam into the imp before it")
@@ -391,18 +410,216 @@ func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:
 	var hole_slot: int = _open_fully(["black_hole"])
 	var centre: Vector2 = _at(hole_slot)
 	var manager := _arena.projectiles
-	# Any team's (the owner's answer 3): a shot of no actor flies past 40 px off its middle.
-	var shot: int = manager.spawn(9, centre + Vector2(-120.0, -50.0), Vector2(600.0, 0.0), 2.0, 2.0, 0)
-	_arena.run(0.15)
+	# Any team's (the owner's answer 3): a very fast shot of no actor flies past near its edge (its
+	# bend is nearly a trap: only a fast one skimming its edge gets by, 2026-12-04).
+	var shot: int = manager.spawn(9, centre + Vector2(-90.0, -66.0), Vector2(1100.0, 0.0), 2.0, 2.0, 0)
+	_arena.run(0.08)
 	var going: Vector2 = manager.get_velocity_of(shot)
 	check(manager.is_alive(shot), "it is not eaten")
 	check(going.y > 0.0, "turned toward the hole (%s)" % going)
-	check(absf(going.length() - 600.0) < 1.0, "keeping its speed (%.2f)" % going.length())
-	_arena.run(0.3)
+	check(absf(going.length() - 1100.0) < 1.0, "keeping its speed (%.2f)" % going.length())
+	_arena.run(0.12)
 	check(manager.is_alive(shot) and manager.get_position_of(shot).x > centre.x + 72.0, "it slingshots on past (%s)" % manager.get_position_of(shot))
 	var later: Vector2 = manager.get_velocity_of(shot)
 	_arena.run(0.1)
 	check_equal(manager.get_velocity_of(shot), later, "out of its reach it flies straight")
+
+
+func test_bolts_at_their_speed_swing_round_into_it() -> void:
+	# The owner, 2026-12-04: "A black hole should curve shot waaay more": nearly a trap. A bolt (220 px/s)
+	# coming in anywhere across its reach curves round, over several steps, and is eaten.
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var centre: Vector2 = _at(hole_slot)
+	var manager := _arena.projectiles
+	var shots: Array[int] = []
+	for off: float in [-60.0, -40.0, -20.0, 20.0, 40.0, 60.0]:
+		shots.append(manager.spawn(9, centre + Vector2(-80.0, off), Vector2(220.0, 0.0), 3.0, 2.0, 0))
+	_arena.run(0.1)
+	for shot in shots:
+		check(manager.is_alive(shot), "a curve, not a snap: still flying after 0.1 s")
+	_arena.run(0.6)
+	for shot in shots:
+		check(not manager.is_alive(shot), "then eaten (%d)" % shot)
+	check_equal(_holes().hole_eaten(0), shots.size(), "all of them, by its core")
+
+
+func test_two_holes_bend_round_each_other_never_merging() -> void:
+	# The owner, 2026-12-04: other holes are bent too; two that meet "just orbit/pass".
+	_arena = ArenaScript.new(root)
+	_arena.place_caster(0, Vector2(-110.0, -14.0))
+	_open(["black_hole"])
+	_arena.place_caster(0, Vector2(110.0, 14.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.LEFT), "a second hole, coming the other way")
+	var steps: int = 0
+	while _holes().hole_count() < 2 and steps < 120:
+		_arena.run(STEP)
+		steps += 1
+	check_equal(_holes().hole_count(), 2, "two open")
+	var a: int = _holes().hole_slot(0)
+	var b: int = _holes().hole_slot(1)
+	var closest: float = INF
+	var turned: float = 0.0
+	for n in int(3.5 / STEP):
+		_arena.run(STEP)
+		check_equal(_holes().hole_count(), 2, "neither swallows nor sets off the other")
+		if _holes().hole_count() < 2:
+			return
+		closest = minf(closest, _at(a).distance_to(_at(b)))
+		turned = maxf(turned, absf(_holes()._bh_way[0].angle()))
+	check(turned > 0.5, "their paths bent round each other (%.2f rad)" % turned)
+	check(closest > HOLE.radius, "never merging (closest %.1f px)" % closest)
+
+
+func test_eating_grows_it_past_its_full_size() -> void:
+	# The owner, 2026-12-04: "it can grow bigger": each thing it swallows grows it a little, past 1x.
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var manager := _arena.projectiles
+	var before: float = manager.get_radius_of(hole_slot)
+	check(is_equal_approx(before, HOLE.radius), "a full hole (%.2f)" % before)
+	for n in 4:
+		manager.spawn(9, _at(hole_slot) + Vector2(-40.0, 0.0), Vector2(220.0, 0.0), 2.0, 2.0, 0)
+		_arena.run(0.3)
+	check_equal(_holes().hole_eaten(0), 4, "it ate four")
+	var grown: float = manager.get_radius_of(hole_slot)
+	check(is_equal_approx(grown, HOLE.radius * (1.0 + 4.0 * SpellLimits.HOLE_MEAL_GROW)), "each grew it by HOLE_MEAL_GROW of its full size (%.2f)" % grown)
+	check(is_equal_approx(manager.well_reach(_holes().hole_well(0)), HOLE.pull_reach * grown / HOLE.radius), "its pull reach with it")
+
+
+func test_a_meal_swells_it_smoothly_and_its_size_is_bounded_by_the_room() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var manager := _arena.projectiles
+	manager.set_room_size(200.0)
+	_holes()._bh_gain[0] = 40.0
+	var was: float = manager.get_radius_of(hole_slot)
+	_arena.run(STEP)
+	var now: float = manager.get_radius_of(hole_slot)
+	check(now > was and now <= was + HOLE.radius * SpellLimits.HOLE_GROW_RATE * STEP + 0.001, "a step's growth at most (%.3f to %.3f)" % [was, now])
+	_arena.run(3.0)
+	var reach: float = manager.well_reach(_holes().hole_well(0))
+	check(reach <= 200.0 + 0.01 and reach > 190.0, "its pull no wider than the room's longer side (%.1f)" % reach)
+
+
+func test_a_quick_recast_from_the_same_spot_does_not_merge() -> void:
+	# A hole is not swallowed while it is born: the older drifts on out of reach meanwhile.
+	_arena = ArenaScript.new(root)
+	_open(["black_hole"])
+	_arena.run(0.25)
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1), "a second hole from the same spot")
+	_arena.run(HOLE.birth_time + 1.0)
+	check_equal(_holes().hole_count(), 2, "both still open")
+
+
+func test_a_dying_hole_is_not_swallowed() -> void:
+	_arena = ArenaScript.new(root)
+	var big: int = _open_fully(["black_hole"])
+	_arena.place_caster(0, _at(big) + Vector2(0.0, 150.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole, away")
+	var steps: int = 0
+	while _holes().hole_count() < 2 and steps < 120:
+		_arena.run(STEP)
+		steps += 1
+	# Run on until the first is in its last suck, then put the second in its core.
+	while _holes().hole_ending(0) == CarrierBlackHole.ENDING_OPEN and steps < 600:
+		_arena.run(STEP)
+		steps += 1
+	var small: int = _holes().hole_slot(0)
+	_arena.projectiles.pass_shot(small, _at(_holes().hole_slot(1)) + Vector2(1.0, 0.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check(_holes().hole_well(0) >= 0 or _holes().hole_ending(0) == CarrierBlackHole.ENDING_FROZEN, "in its suck it is not swallowed: its well stays open")
+	check_equal(_holes()._bh_into[0], -1, "nor falling in")
+
+
+func test_a_merge_carries_its_tally_and_grows_the_bigger_by_area() -> void:
+	_arena = ArenaScript.new(root)
+	var big: int = _open_fully(["black_hole"])
+	_arena.run(0.5)
+	# The second hole opens well away, eats, then is put right in the first's core.
+	_arena.place_caster(0, _at(big) + Vector2(0.0, 150.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole, away")
+	var steps: int = 0
+	while _holes().hole_count() < 2 and steps < 120:
+		_arena.run(STEP)
+		steps += 1
+	check_equal(_holes().hole_count(), 2, "two open")
+	_arena.run(HOLE.birth_time + STEP)
+	var small: int = _holes().hole_slot(1)
+	_holes()._bh_fed[0] = 1.0
+	_holes()._bh_fed[1] = 5.0
+	_holes()._bh_eaten[1] = 2
+	var big_radius: float = _arena.projectiles.get_radius_of(big)
+	var small_radius: float = _arena.projectiles.get_radius_of(small)
+	var life: float = _arena.projectiles.get_life_of(big)
+	_arena.projectiles.pass_shot(small, _at(big) + Vector2(3.0, 0.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check(is_equal_approx(_holes().hole_fed(0), 6.0) and _holes().hole_eaten(0) == 2, "the bigger took its tally (%.1f, %d)" % [_holes().hole_fed(0), _holes().hole_eaten(0)])
+	check(is_equal_approx(_holes().hole_fed(1), 0.0), "the smaller keeps none of it")
+	check(_holes().hole_well(1) < 0, "it is falling in: its well is closed")
+	var ended: Array = []
+	_arena.bus.carrier_ended.connect(func(_a: int, _c: StringName, at: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void: ended.append(at))
+	_arena.run(0.5)
+	check_equal(_holes().hole_count(), 1, "merged")
+	check(ended.is_empty(), "quietly: no burst of its own")
+	var want: float = sqrt(big_radius * big_radius + small_radius * small_radius)
+	check(absf(_arena.projectiles.get_radius_of(big) - want) < 0.05, "the bigger grew to hold both by area (%.2f, %.2f)" % [_arena.projectiles.get_radius_of(big), want])
+	check(absf(_arena.projectiles.get_life_of(big) - (life - 0.5 - STEP)) < 0.05, "keeping its own life (%.2f)" % _arena.projectiles.get_life_of(big))
+
+
+func test_holes_cast_together_never_merge() -> void:
+	_arena = ArenaScript.new(root)
+	_open(["penta", "black_hole"])
+	var holes: int = _holes().hole_count()
+	check(holes > 1, "a ring of holes, opened on one spot (%d)" % holes)
+	_arena.run(HOLE.birth_time + 1.0)
+	check_equal(_holes().hole_count(), holes, "none merged")
+
+
+func test_a_stuck_hole_stays_stuck_beside_another() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.add_wall(Rect2(30.0, -40.0, 20.0, 80.0))
+	var stuck: int = _open(["black_hole"], Vector2.RIGHT, true)
+	_arena.run(2.0)
+	var at: Vector2 = _at(stuck)
+	check(at.x > 20.0 and at.x < 30.0, "stopped short of the wall (%s)" % at)
+	_arena.place_caster(0, at + Vector2(-20.0, 40.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.UP), "another hole drifting by")
+	_arena.run(2.0)
+	check(_at(stuck).is_equal_approx(at), "the stuck one stays where it is (%s)" % _at(stuck))
+
+
+func test_well_turn_is_the_turn_a_shot_takes() -> void:
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var manager := _arena.projectiles
+	var from: Vector2 = _at(hole_slot) + Vector2(0.0, -40.0)
+	var turn: float = manager.well_turn(_holes().hole_well(0), from)
+	check(turn > 0.0, "a turn within its reach (%.2f)" % turn)
+	check_equal(manager.well_turn(_holes().hole_well(0), _at(hole_slot) + Vector2(0.0, -200.0)), 0.0, "none past it")
+	var shot: int = manager.spawn(9, from - Vector2(300.0, 0.0) * STEP, Vector2(300.0, 0.0), 2.0, 2.0, 0)
+	_arena.run(STEP)
+	check(absf(absf(manager.get_velocity_of(shot).angle()) - turn * STEP) < 0.01, "the angle a shot there turns in a step (%.4f, %.4f)" % [manager.get_velocity_of(shot).angle(), turn * STEP])
+
+
+func test_a_beams_growth_is_its_feed_in_meals() -> void:
+	var damage: float = 10.0
+	check(is_equal_approx(CarrierBlackHole.beam_growth(damage * SpellLimits.HOLE_FEED_SHARE, damage), SpellLimits.HOLE_MEAL_GROW), "feeding as much as one shot of the hole's damage is one meal")
+	check(is_equal_approx(CarrierBlackHole.beam_growth(damage * SpellLimits.HOLE_FEED_SHARE * 3.0, damage), SpellLimits.HOLE_MEAL_GROW * 3.0), "three times as much, three")
+	check_equal(CarrierBlackHole.beam_growth(5.0, 0.0), 0.0, "none for a hole of no damage")
+
+
+func test_the_way_that_skims_a_core() -> void:
+	var skim: Vector2 = CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, 0.2))
+	check(skim.is_equal_approx(Vector2(sqrt(0.75), 0.5)), "out to the side it heads round, touching the circle (%s)" % skim)
+	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, -0.2)).is_equal_approx(Vector2(sqrt(0.75), -0.5)), "either side")
+	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2.RIGHT).y > 0.0, "one way for one heading straight in")
+	check(CarrierBlackHole.skim_way(Vector2(10.0, 0.0), 50.0, Vector2(0.0, 1.0)).is_equal_approx(Vector2(0.0, 1.0)), "inside it, straight out to the side")
 
 
 func test_a_weaker_bend_at_its_edge() -> void:
@@ -492,7 +709,7 @@ func test_past_its_most_wells_the_oldest_hole_collapses_early() -> void:
 func test_growth_widens_its_pull_over_its_life() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open_fully(["growth", "black_hole"])
-	_arena.run(HOLE.lifetime - HOLE.birth_time - HOLE.grow_time - 0.5)
+	_arena.run(HOLE.lifetime - HOLE.birth_time - 0.5)
 	check(_arena.projectiles.get_radius_of(slot) > HOLE.radius, "Growth widens its core past its full size (%.1f)" % _arena.projectiles.get_radius_of(slot))
 	# Past a plain hole's full pull (its reach and the imp's radius).
 	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, HOLE.pull_reach + 16.0))

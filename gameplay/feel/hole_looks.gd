@@ -15,9 +15,11 @@ extends Node
 ##    MOTES a hole, the Effects row's share of them (`EffectsQuality.hole_motes`), in its caster's
 ##    colours, white-hot as they reach it.
 ## Its stages are its art's, by its still clock and its card's numbers (`CardLook.open`, its birth;
-## `fade`, its collapse and crush ring), in whole frames (docs/STYLE.md, "Smooth"): born, its lens a
-## pixel and the motes already spiralling into the point; opening, the lens a pixel deeper a frame;
-## collapsing, the lens a pixel shallower a frame and the motes drawn in tight; its crush ring, neither.
+## `fade`, its implosion: the carrier's last suck and freeze, H6), in whole frames (docs/STYLE.md,
+## "Smooth"): born, its lens a pixel and the motes already spiralling into the point; opening, the lens
+## a pixel deeper a frame; imploding, the lens a pixel shallower a frame and the motes drawn in tight,
+## down to a point it holds through its freeze (no lens, the motes on it). Its burst is its end cue's
+## (content/cues/black_hole_collapse.tres: the white ring, the shake, the motes thrown).
 ## Its shots are read as the projectile manager draws them (`watch_body`, `StillShotView`, through the
 ## spectacle's `still_shots_drawn`), kept as plain numbers until Feel's next step, which draws them: it
 ## asks nothing of a shot and knows no card by name. View only; allocates nothing a frame.
@@ -34,11 +36,10 @@ const MOST_HOLES: int = 16
 const MOST_AFTER: int = 8
 ## How far a hole may have moved between two frames and still be the same one (world pixels).
 const SAME_HOLE: float = 8.0
-## The frames a second its stages step at (black_hole.gdshader's FPS), the frames it opens over and
-## those of its collapse and crush ring together (OPEN_FRAMES, END_FRAMES).
+## The frames a second its stages step at (black_hole.gdshader's FPS), and the frames it opens over
+## and shrinks over (OPEN_FRAMES).
 const FPS: float = 12.0
 const OPEN_FRAMES: int = 3
-const END_FRAMES: int = 6
 ## The lens's depth once open, a share of its hit size as drawn, whole world pixels at its innermost band
 ## (light_apply.gdshader's warps: two thirds and a third of it in the next bands), from LENS_LEAST to
 ## LENS_MOST: 5 for the card's core of 10, then 3 and 2. (The plan's 3, 2 and 1 read as nothing on the
@@ -70,11 +71,14 @@ const MOTE_Z: int = 16
 ## 3 art pixels).
 const BORN_SHARE: float = 0.6
 const POINT: float = 1.5
+## The share of its card's `look_fade` it holds as a point: its freeze (H6) of its suck and freeze
+## together (black_hole.gdshader's HOLD).
+const HOLD_SHARE: float = SpellLimits.HOLE_FREEZE / (SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE)
 
 ## Each watched card body's look: {body: CardLook}.
 var _looks: Dictionary = {}
 ## The holes read since Feel's last step: where, their hit size as drawn, their stage (0 born, 1 to 3
-## opening, 4 open, 5 to 7 collapsing, 8 to 10 the crush ring), their ramp source, core and key.
+## opening, 4 open, 5 to 7 imploding, 7 its point held), their ramp source, core and key.
 var _at: PackedVector2Array = PackedVector2Array()
 var _reach: PackedFloat32Array = PackedFloat32Array()
 var _stage: PackedInt32Array = PackedInt32Array()
@@ -98,8 +102,8 @@ var _last_look: Array[CardLook] = []
 var _last_count: int = 0
 ## Which of this step's holes a last step's hole was matched to (`_end_early`).
 var _taken: PackedByteArray = PackedByteArray()
-## The holes that ended before their collapse (a held one let go, a revoked build): each plays its
-## collapse and crush ring here (Smooth: never gone in one frame), its row as last drawn with its
+## The holes that ended before their implosion (a held one let go, a revoked build): each plays the
+## rest of its shrink here (Smooth: never gone in one frame), its row as last drawn with its
 ## still clock run on (`_after_left`, the seconds of its end left, from its card's `look_fade`), in a
 ## batch of its card's shader (`_after_node`).
 var _after_count: int = 0
@@ -242,8 +246,8 @@ func see(view: StillShotView) -> void:
 
 ## A hole's stage by its still clock `clock` (x the seconds since it was placed, y its life left;
 ## `StillShotView.clock`), its birth's seconds `birth` and its end's `fade` (its card's `look_open`,
-## `look_fade`): 0 born, 1 to 3 opening, 4 open, 5 to 7 collapsing, 8 to 10 its crush ring, as its art
-## (black_hole.gdshader's `phase.x`).
+## `look_fade`): 0 born, 1 to 3 opening, 4 open, 5 to 7 imploding over the first `1 - HOLD_SHARE` of its
+## fade, 7 (its point) held through the rest, as its art (black_hole.gdshader's `phase.x`).
 static func stage_of(clock: Vector2, birth: float, fade: float) -> int:
 	var stage: int = 4
 	if clock.x < birth:
@@ -251,13 +255,13 @@ static func stage_of(clock: Vector2, birth: float, fade: float) -> int:
 	else:
 		stage = mini(floori((clock.x - birth) * FPS) + 1, 4)
 	if fade > 0.0 and clock.y < fade:
-		stage = 5 + mini(floori((fade - clock.y) / fade * END_FRAMES), END_FRAMES - 1)
+		stage = 5 + mini(floori((fade - clock.y) / (fade * (1.0 - HOLD_SHARE)) * (OPEN_FRAMES - 1)), OPEN_FRAMES - 1)
 	return stage
 
 
 ## How deep the lens of a hole of hit size `reach` (as drawn) is at stage `stage` (whole pixels): a
 ## pixel at its birth, deeper a frame as it opens (a third, two thirds, all of its depth), shallower a
-## frame as it collapses, none in its crush ring.
+## frame as it implodes, none at its point.
 static func lens_depth(reach: float, stage: int) -> int:
 	var full: int = clampi(roundi(reach * LENS_SHARE), LENS_LEAST, LENS_MOST)
 	if stage <= 0:
@@ -324,9 +328,9 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 	_count = 0
 
 
-## The holes of the last step not drawn now, and not yet in their crush ring: they ended early (a held
-## one let go, a revoked build, a cleared room), so each plays the rest of its collapse here, from where
-## it was, MOST_AFTER at most. Each hole drawn now is the last step's nearest within SAME_HOLE, each
+## The holes of the last step not drawn now, and not yet at their point: they ended early (a held one
+## let go, a revoked build, a cleared room), so each plays the rest of its shrink here, from where it
+## was, MOST_AFTER at most (its point is not held: its burst played already). Each hole drawn now is the last step's nearest within SAME_HOLE, each
 ## taken once (two holes side by side are two).
 func _end_early() -> void:
 	var stride: int = ProjectilesScript.DRAW_STRIDE
@@ -342,13 +346,13 @@ func _end_early() -> void:
 		if nearest >= 0:
 			_taken[nearest] = 1
 			continue
-		if _last_stage[h] >= 8 or _after_count >= MOST_AFTER:
+		if _last_stage[h] >= 7 or _after_count >= MOST_AFTER:
 			continue
 		var look: CardLook = _last_look[h]
 		var a: int = _after_count
-		# From the collapse's first frame, or as far into it as it was.
-		var into: float = float(maxi(_last_stage[h] - 5, 0)) / END_FRAMES
-		_after_left[a] = look.fade * (1.0 - into)
+		# From the shrink's first frame, or as far into it as it was.
+		var into: float = float(maxi(_last_stage[h] - 5, 0)) / (OPEN_FRAMES - 1)
+		_after_left[a] = look.fade * (1.0 - into * (1.0 - HOLD_SHARE))
 		_after_at[a] = _last_at[h]
 		_after_reach[a] = _last_reach[h]
 		_after_source[a] = _last_source[h]
@@ -393,14 +397,15 @@ func _keep_last() -> void:
 
 
 ## The early ends run on by `delta`: each one's still clock in its row, drawn by its card's shader, and
-## it joins this step's holes (its lens and motes collapse with it); one whose end has run out goes.
+## it joins this step's holes (its lens and motes collapse with it); one a frame past its point goes.
 func _step_ends(delta: float) -> void:
 	var stride: int = ProjectilesScript.DRAW_STRIDE
 	var a: int = 0
 	var drawn: int = 0
 	while a < _after_count:
-		_after_left[a] -= delta
-		if _after_left[a] <= 0.0:
+		# Its shrink runs at its stages' pace (a frame a stage), not the suck's: its burst played already.
+		_after_left[a] -= delta * end_pace(_after_look[a].fade)
+		if _after_left[a] <= _after_look[a].fade * HOLD_SHARE - 1.0 / FPS:
 			_after_count -= 1
 			_move_end(_after_count, a)
 			continue
@@ -426,6 +431,12 @@ func _step_ends(delta: float) -> void:
 	if drawn > 0:
 		_after_node.multimesh.buffer = _after_drawn
 		material.set_shader_parameter(&"sim_time", _shot_clock)
+
+
+## How much faster than real time an early end runs its clock, its look's implosion over `fade`
+## seconds: its shrink's two steps a frame each at FPS (never slower than its own).
+static func end_pace(fade: float) -> float:
+	return maxf(fade * (1.0 - HOLD_SHARE) * FPS / (OPEN_FRAMES - 1), 1.0)
 
 
 ## Early end `from` moved to `to` (the last one into a gap).
@@ -459,12 +470,10 @@ func ends_playing() -> int:
 ## Hole `h`'s `many` motes of kind `kind` at Feel's clock `now`, in its ARMS arms (`arm_spot`): each
 ## arm turns with it, its motes spaced along it and dragged in from its tip to its rim in SPIRAL_TIME,
 ## the distance left falling as the square of the time left (so they bunch at the rim and thin out
-## along the arm, faster and round as they near it); drawn in tight as it collapses, none in its crush
-## ring.
+## along the arm, faster and round as they near it); drawn in tight as it implodes, on its point while
+## it holds it.
 func _spiral(h: int, kind: int, many: int, now: float) -> void:
 	var stage: int = _stage[h]
-	if stage >= 8:
-		return
 	var reach: float = _reach[h]
 	var inner: float = core_of(reach, stage)
 	var outer: float = SPIRAL_FROM + SPIRAL_REACH * reach

@@ -7,13 +7,14 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_opening`: its birth and opening as a strip, every 4 frames (3x);
 ## - `black_hole_growing`: mid-growth, drifting, the floor drawn in round it, the foes pulled (2x);
 ## - `black_hole_full`: at its full size close up, the lens round it (4x);
-## - `black_hole_collapse`: its collapse to a point and its crush ring as a strip, every 3 frames, the last the hole gone (3x);
+## - `black_hole_collapse`: its implosion to a point and its freeze as a strip, every 3 frames, the last the hole gone (3x;
+##   its burst is shot_black_hole_ending.gd's);
 ## - `black_hole_void`: a void and fire hole at its full size (4x), its infusions' shades;
 ## - `black_hole_low`: with the Effects row low, its painted art alone, fewer motes and no lens (4x);
 ## - `black_hole_growth`: its growth as a strip, every 8 frames from its birth to its full size: by every
 ##   pixel, drawn at its exact size (3x);
 ## - `black_hole_let_go`: a hole ended early (its shot ended in its life, as a held one let go) still
-##   collapses and sends out its crush ring, as a strip every 2 frames (3x);
+##   shrinks, as a strip every 2 frames (3x);
 ## - `black_hole_beam`: a beam cast into a full hole ends at its core's edge (BH3, H5), the foe beyond
 ##   it untouched (3x).
 
@@ -28,14 +29,14 @@ const FROM: Vector2 = Vector2(-60.0, -50.0)
 const FOES: Array[Vector2] = [Vector2(70.0, -40.0), Vector2(100.0, 34.0), Vector2(50.0, 44.0)]
 ## Where the foes wait, asleep, for the close-ups: far behind the wizard.
 const AWAY: Vector2 = Vector2(-220.0, -40.0)
-## How far ahead of the wizard the hole opens (its staff's tip) and drifts at 24 px a second.
+## How far ahead of the wizard the hole opens (its staff's tip) and drifts at 40 px a second.
 const TIP: Vector2 = Vector2(14.0, -6.0)
-## Frames from its opening (60 a second): its birth is 24, its growth 72 more, its life 180, its end 22.
+## Frames from its opening (60 a second): its birth is 24, its growth 72 more, its life 300, its end 39.
 const BIRTH_SHOT: int = 20
 const GROWING_SHOT: int = 60
 const FULL_SHOT: int = 112
-const COLLAPSE_FROM: int = 158
-const LIFE: int = 182
+const COLLAPSE_FROM: int = 262
+const LIFE: int = 300
 ## The frames of the opening strip: its birth, then every frame of its opening (5 frames each, at 12 a
 ## second), then open.
 const OPEN_FRAMES: Array[int] = [0, 8, 16, 24, 29, 34, 39, 46]

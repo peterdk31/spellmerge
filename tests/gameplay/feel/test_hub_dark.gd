@@ -16,7 +16,7 @@ const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 
 const DT: float = 1.0 / 60.0
-## Frames after a hit before the next counts (the cooldowns, 0.7 s and 1.0 s, and the hit's stop).
+## Frames after a hit before the next, its pulse settled (0.7 s and 1.0 s, and the hit's stop).
 const AFTER_PULSE_1: int = 48
 const AFTER_PULSE_2: int = 66
 ## The most frames the reveal takes, ring 3 and the void past it.
@@ -163,6 +163,59 @@ func test_the_reveal_rides_ring_3_by_blocks_in_three_steps() -> void:
 	check(lit_from > 0, "dark until the front passes: %s" % [veils.slice(0, 40)])
 	if lit_from > 0:
 		check_equal(veils.slice(lit_from - 1, lit_from + 5), [1.0, 0.75, 0.5, 0.25, 0.0, 0.0], "then through three steps, a frame each (Smooth)")
+
+
+## Regression (the owner's playtest, 2026-12-04: no cooldown): three fast hits, a few frames apart
+## (ring 1 still going out as ring 3 starts) or all on one tick, play the full reveal in order: hit 2's
+## kick and hit 3's flash, the front riding ring 3's own radius from its start (never the wider ring 1
+## beside it), ring 1 drawn in its own look meanwhile, and the hub in full light at the end.
+func test_three_fast_hits_play_the_full_reveal() -> void:
+	_fast_reveal(6)
+
+
+func test_three_hits_in_one_tick_play_the_full_reveal() -> void:
+	_fast_reveal(0)
+
+
+## Three hits `gap` frames apart (0: on one tick), and the reveal they play, checked frame by frame.
+func _fast_reveal(gap: int) -> void:
+	var keeper: Actor = _start()
+	_frames(3)
+	var flashed: bool = false
+	var kicked: bool = false
+	var both_drawn: bool = false
+	var rode: bool = true
+	var outward: bool = true
+	var first_front: float = -1.0
+	var last_front: float = 0.0
+	for i in REVEAL_FRAMES + 2 * gap:
+		if i % maxi(gap, 1) == 0 and i <= 2 * gap:
+			_bolt(keeper)
+			if gap == 0:
+				_bolt(keeper)
+				_bolt(keeper)
+		_frames(1)
+		flashed = flashed or dark.flash > 0.0
+		kicked = kicked or dark.shake != Vector2.ZERO
+		var rings := dark.rings()
+		if rings.radii[1] > 0.0 and rings.radii[3] > 0.0:
+			both_drawn = true
+		if rings.radii[3] > 0.0 and dark.mode == HubDarkScript.Mode.REVEAL:
+			if first_front < 0.0:
+				first_front = dark.front
+			if not is_equal_approx(dark.front, rings.radii[3]):
+				rode = false
+		if dark.mode == HubDarkScript.Mode.REVEAL:
+			outward = outward and dark.front >= last_front
+			last_front = dark.front
+	check(flashed, "gap %d: hit 3 flashes" % gap)
+	check(kicked, "gap %d: and shakes" % gap)
+	check(both_drawn, "gap %d: ring 1 drawn beside ring 3, each in its look" % gap)
+	check(first_front >= 0.0 and first_front < 20.0, "gap %d: the front starts at ring 3's start, not ring 1's width (%s)" % [gap, first_front])
+	check(rode, "gap %d: the front is ring 3's own radius while it lasts" % gap)
+	check(outward, "gap %d: the front only goes out" % gap)
+	check_equal(dark.mode, HubDarkScript.Mode.LIT, "gap %d: the hub in full light after the reveal" % gap)
+	check_equal(keeper.state_triggers.state_id(), &"awake", "gap %d: the Runekeeper awake" % gap)
 
 
 func test_hit_3_flashes_up_over_three_frames_and_down_over_three() -> void:

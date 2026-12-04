@@ -11,7 +11,8 @@ extends RefCounted
 ##
 ## **Its level**, in whole steps (REST, DIM, HALF, LIT, FLARE): the highest of the rings' (`ring_level`:
 ## the island's look at the level it has reached, the live ring's look behind its front and the front's
-## own flare, lit and half bands) and the glow field's texel (walking, the shots' trails and the
+## own flare, lit and half bands; rings 1 and 2 are shockwaves, the owner's decision of 2026-12-04: their
+## front passes and leaves the ground dark, only ring 3 leaves the island lit) and the glow field's texel (walking, the shots' trails and the
 ## blasts' ripples, `field_glow.gd`). A rune is worked out at its anchor, so a glyph is never split.
 ## **Its colour** (`colour_of`): Bone's light at flare; at lit and half its family's light and base, or
 ## the spell ramp's the glow field's colour names; its family's shadow at dim (a rune's dim is that
@@ -33,7 +34,8 @@ const DIM: int = 1
 const HALF: int = 2
 const LIT: int = 3
 const FLARE: int = 4
-## The awakening's reach of each ring's look, from its origin (world units; HubField.REACH).
+## The awakening's reach of each ring, from its origin (world units; HubField.REACH; what ring 3's
+## reach covers is the island it wakes).
 const REACH: PackedFloat32Array = [96.0, 275.0, 557.7]
 ## A live ring's front: flare within FRONT_FLARE behind it, lit within FRONT_LIT, half within FRONT_HALF
 ## (world units: about a frame of ring 3's speed each, so a mote steps flare, lit, half, its level).
@@ -119,16 +121,12 @@ static func jitter_side(phase: int, clock: float) -> int:
 	return ((phase & 3) + int(floorf(clock * JITTER_TURNS))) & 3
 
 
-## The island's look at `reached` (0 to 3) for a mote or rune `d` from the awakening's origin, with no
-## ring live: ring 1 woke what it reached to dim, ring 2 that to half and its own to dim; after ring
-## 3 the rest look (a shimmering mote and every rune at dim, every other mote unseen).
-static func rest_level(is_rune: bool, phase: int, clock: float, reached: int, d: float) -> int:
+## The island's look at `reached` (0 to 3), with no ring live: before ring 3 nothing (rings 1 and 2
+## are shockwaves and leave the ground dark, the owner's decision of 2026-12-04); after it the rest look
+## (a shimmering mote and every rune at dim, every other mote unseen).
+static func rest_level(is_rune: bool, phase: int, clock: float, reached: int) -> int:
 	if reached >= 3:
 		return DIM if is_rune or shimmers(phase, clock) else REST
-	if reached == 2:
-		return HALF if d <= REACH[0] else (DIM if d <= REACH[1] else REST)
-	if reached == 1:
-		return DIM if d <= REACH[0] else REST
 	return REST
 
 
@@ -137,8 +135,8 @@ static func rest_level(is_rune: bool, phase: int, clock: float, reached: int, d:
 ## level, with the front's flare, lit and half bands over it.
 static func ring_level(is_rune: bool, phase: int, clock: float, reached: int, d: float, ring: int, radius: float, clip: float) -> int:
 	if ring <= 0 or d > radius:
-		return rest_level(is_rune, phase, clock, reached, d)
-	var at: int = rest_level(is_rune, phase, clock, ring, d)
+		return rest_level(is_rune, phase, clock, reached)
+	var at: int = rest_level(is_rune, phase, clock, ring)
 	if d <= clip:
 		var behind: float = radius - d
 		if behind < FRONT_FLARE:

@@ -45,7 +45,6 @@ uniform float ring_radius = 0.0;
 uniform float ring_clip = 0.0;
 uniform float clock = 0.0;
 // field_look.gd's numbers.
-uniform vec3 reach = vec3(96.0, 275.0, 557.7);
 uniform vec3 front = vec3(8.0, 16.0, 24.0);
 uniform int shimmer_phases = 4;
 uniform float twinkle_seconds = 0.5;
@@ -80,24 +79,20 @@ int jitter_side(int phase) {
 	return ((phase & 3) + int(floor(clock * jitter_turns))) & 3;
 }
 
-int rest_level(bool is_rune, int phase, int at, float d) {
+// Rings 1 and 2 are shockwaves (the owner, 2026-12-04): nothing stays lit behind them; only ring 3
+// leaves the island at its rest look.
+int rest_level(bool is_rune, int phase, int at) {
 	if (at >= 3) {
 		return (is_rune || shimmers(phase)) ? DIM : REST;
-	}
-	if (at == 2) {
-		return d <= reach.x ? HALF : (d <= reach.y ? DIM : REST);
-	}
-	if (at == 1) {
-		return d <= reach.x ? DIM : REST;
 	}
 	return REST;
 }
 
 int ring_level(bool is_rune, int phase, float d) {
 	if (ring <= 0 || d > ring_radius) {
-		return rest_level(is_rune, phase, reached, d);
+		return rest_level(is_rune, phase, reached);
 	}
-	int at = rest_level(is_rune, phase, ring, d);
+	int at = rest_level(is_rune, phase, ring);
 	if (d <= ring_clip) {
 		float behind = ring_radius - d;
 		if (behind < front.x) {

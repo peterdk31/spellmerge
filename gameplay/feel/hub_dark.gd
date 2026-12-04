@@ -292,7 +292,7 @@ func _on_pulsed(level: int, at: Vector2) -> void:
 
 
 func _on_level(level: int) -> void:
-	_rings.pulsed(level)
+	_rings.level_told(level)
 	_sound.level_told()
 
 
@@ -350,8 +350,10 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_frame += 1
 	_clock += delta
 	_fit_grid(bounds)
+	# The rings first: the reveal rides ring 3 as they read it this frame.
+	_rings.step(rings, delta, pool)
 	if mode == Mode.REVEAL:
-		_ride(delta, rings)
+		_ride(delta)
 	var view: ActorsView = table.view if table != null else null
 	var guide_at: Vector2 = _guide_feet(view)
 	_guide_at = guide_at.round() if guide_at.is_finite() else Vector2.INF
@@ -364,7 +366,6 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_step_spectacle(guide_at)
 	_step_eyes(view, guide_at)
 	_step_sound(delta, view, rings)
-	_rings.step(rings, delta, pool)
 	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
 	_field.step(delta, view, rings, shots, bounds, low)
 	_void.step_void(delta, enabled and mode == Mode.REVEAL, front, origin, pool)
@@ -393,16 +394,12 @@ func _fit_grid(bounds: Rect2) -> void:
 	_fresh_count = 0
 
 
-## The reveal's front this frame: on ring 3's live radius (the guide's widest ring), past its end on
-## into the void; the blocks it passed start their steps up, and the reveal ends with the room lit.
-func _ride(delta: float, rings: PulseView) -> void:
-	var ring: float = 0.0
-	var centre: Vector2 = origin
-	if rings != null and _guide != ActorsScript.NONE:
-		for r in rings.rings:
-			if rings.caster[r] == _guide and rings.radius[r] > ring:
-				ring = rings.radius[r]
-				centre = rings.centre[r]
+## The reveal's front this frame: on ring 3's own live radius (`AwakeningRings`: never a wider ring 1
+## or 2 still going out, as three fast hits leave them), past its end on into the void; the blocks it
+## passed start their steps up, and the reveal ends with the room lit.
+func _ride(delta: float) -> void:
+	var ring: float = _rings.radii[3] if _guide != ActorsScript.NONE else 0.0
+	var centre: Vector2 = _rings.centres[3] if ring > 0.0 else origin
 	var to: float = front
 	if ring > 0.0:
 		if not _ring_seen and _fresh_count == 0 and front == 0.0:

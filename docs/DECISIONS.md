@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-04: the hub awakening's rings 1 and 2 are shockwaves, and there is no hit cooldown (owner decision)
+
+- **The owner's playtest:** "After the first 1 and 2 hits during the awakening, the ground is filled with marks. Don't do that. Let it just be shockwaves. Also there seem to be a cool down before a 2nd and 3rd hit can be made. Remove it, so he can awake in 3 hits no matter how fast they come."
+- **Shockwaves:** rings 1 and 2 leave nothing lit: a bright front goes out and the ground behind it is dark again (the magic field's `rest_level` is nothing below level 3, in `field_look.gd` and `magic_field.gdshader`). Only ring 3's reveal leaves the island lit. Replaces the plan's "dim behind ring 1, half behind ring 2".
+- **No cooldown:** any three hits wake the Runekeeper, however fast, three in one tick too (a split volley). Its `pulse_N` states take the next hit (`runekeeper_states.tres`); HubRules tells every pulse passed in a tick, in order; Feel tells overlapping rings apart (`guide_rings.gd`) so the reveal rides ring 3; the speech box skips a hit line a later pulse overtakes. Replaces the plan's "a hit too soon counts nothing".
+- **Kept:** the Runekeeper's own rings never count as a hit; the intro 1.5 s after the third pulse. docs/milestones/hub-awakening.md, "HA2 as built", "HA5 as built", "HA-R as built".
+
 ## 2026-12-04: what a body queued ends with it (owner decision)
 
 - **The bug** (the owner, in the hub with `allcards`): "When a 'timer, decoy, leap' staff ends, the player leaps one time! This should not happen." The Echoing Bell echoes the decoy's last Leap a moment later; by then the decoy is gone, so the echo was cast as a point, and a move cast by a point moves the wizard (rules R4c): it leapt toward where the decoy had been.

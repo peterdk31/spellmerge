@@ -167,7 +167,7 @@ triggers = Array[ExtResource("1")]([SubResource("smoulder_hit_plain"), SubResour
 [sub_resource type="Resource" id="pulse_1"]
 script = ExtResource("2")
 state_id = &"pulse_1"
-triggers = Array[ExtResource("1")]([SubResource("pulse_1_entered_1"), SubResource("pulse_1_timer")])
+triggers = Array[ExtResource("1")]([SubResource("pulse_1_entered_1"), SubResource("stirred_hit_plain"), SubResource("stirred_hit_fire"), SubResource("stirred_hit_frost"), SubResource("stirred_hit_lightning"), SubResource("stirred_hit_oil"), SubResource("stirred_hit_storm"), SubResource("stirred_hit_void"), SubResource("stirred_hit_water"), SubResource("pulse_1_timer")])
 
 [sub_resource type="Resource" id="stirred"]
 script = ExtResource("2")
@@ -177,7 +177,7 @@ triggers = Array[ExtResource("1")]([SubResource("stirred_hit_plain"), SubResourc
 [sub_resource type="Resource" id="pulse_2"]
 script = ExtResource("2")
 state_id = &"pulse_2"
-triggers = Array[ExtResource("1")]([SubResource("pulse_2_entered_2"), SubResource("pulse_2_timer")])
+triggers = Array[ExtResource("1")]([SubResource("pulse_2_entered_2"), SubResource("roused_hit_plain"), SubResource("roused_hit_fire"), SubResource("roused_hit_frost"), SubResource("roused_hit_lightning"), SubResource("roused_hit_oil"), SubResource("roused_hit_storm"), SubResource("roused_hit_void"), SubResource("roused_hit_water"), SubResource("pulse_2_timer")])
 
 [sub_resource type="Resource" id="roused"]
 script = ExtResource("2")

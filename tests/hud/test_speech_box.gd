@@ -79,12 +79,16 @@ func test_the_stir_lines_at_pulses_1_and_2_with_any_seat_near() -> void:
 	_land(0)
 	_bus.awakening_pulsed.emit(1, AT)
 	check_equal(_box.line(), "", "nobody near: nothing said")
+	_frames(DT)
+	check_equal(_box.line(), "", "nor on the next frame")
 	_bus.guide_near_changed.emit(0b0100)
 	_bus.awakening_pulsed.emit(1, AT)
-	check_equal(_box.line(), LINES.stirs[0], "seat 2 near: pulse 1's line")
+	_frames(DT)
+	check_equal(_box.line(), LINES.stirs[0], "seat 2 near: pulse 1's line, on the next frame")
 	_frames(SpeechBoxScript.STIR_SECONDS + 0.1)
 	check_equal(_box.line(), "", "gone after its time")
 	_bus.awakening_pulsed.emit(2, AT)
+	_frames(DT)
 	check_equal(_box.line(), LINES.stirs[1], "pulse 2's line")
 
 
@@ -95,9 +99,35 @@ func test_the_full_intro_after_pulse_3_moves_on_by_itself() -> void:
 	_frames(SpeechBoxScript.LINE_SECONDS * LINES.intro.size() + 0.5)
 	check_equal(_box.line(), "", "and shuts after its last line")
 	var intro: Array[String] = LINES.intro.duplicate()
-	check_equal(_lines_said().slice(2), intro, "every line, in order, after the two stirs")
+	check_equal(_lines_said(), intro, "every line, in order (the stirs skipped: all three pulses on one frame)")
 	_frames(5.0)
 	check_equal(_box.line(), "", "said once: not again by itself")
+
+
+## Regression (the owner's playtest, 2026-12-04: no cooldown): pulses told on one frame never stack
+## their lines: pulses 1 and 2 together show only pulse 2's line; pulse 3 on the same frame as a stir
+## skips it, and one already open shuts at pulse 3; the intro still starts WAKE_SECONDS after pulse 3.
+func test_fast_pulses_skip_the_stir_lines_and_the_intro_still_comes() -> void:
+	_land(0b0001)
+	_bus.awakening_pulsed.emit(1, AT)
+	_bus.awakening_pulsed.emit(2, AT)
+	_frames(DT)
+	check_equal(_lines_said(), [LINES.stirs[1]] as Array[String], "pulses 1 and 2 together: only pulse 2's line")
+	_bus.awakening_pulsed.emit(3, AT)
+	check_equal(_box.line(), "", "pulse 3 shuts the stir line open")
+	_frames(SpeechBoxScript.WAKE_SECONDS - 0.1)
+	check_equal(_box.line(), "", "nothing until the guide settles awake")
+	_frames(0.2)
+	check_equal(_box.line(), LINES.intro[0], "then the intro, WAKE_SECONDS after pulse 3")
+	_said.clear()
+	_land(0b0001)
+	_bus.awakening_pulsed.emit(1, AT)
+	_frames(DT)
+	_said.clear()
+	_bus.awakening_pulsed.emit(2, AT)
+	_bus.awakening_pulsed.emit(3, AT)
+	_frames(SpeechBoxScript.WAKE_SECONDS + 0.1)
+	check_equal(_lines_said(), [LINES.intro[0]] as Array[String], "pulse 2's line skipped when pulse 3 comes on its frame, the intro after")
 
 
 func test_any_seats_a_moves_the_one_box_on() -> void:
@@ -173,6 +203,7 @@ func test_a_level_told_mid_intro_shuts_it() -> void:
 func test_a_during_a_stir_line_shuts_it() -> void:
 	_land(0b0001)
 	_bus.awakening_pulsed.emit(1, AT)
+	_frames(DT)
 	check(_box.wants_accept(2), "a stir line open: any seat's A is the box's")
 	_box.press(2)
 	check_equal(_box.line(), "", "A shuts it")
@@ -193,6 +224,7 @@ func test_another_guide_shuts_the_box_and_forgets_it_was_awake() -> void:
 func test_each_line_and_the_shut_are_told_to_the_guides_look() -> void:
 	_land(0b0001)
 	_bus.awakening_pulsed.emit(1, AT)
+	_frames(DT)
 	check_equal(_said.back(), [GUIDE, LINES.stirs[0]], "the line, by its speaker")
 	_bus.guide_near_changed.emit(0)
 	check_equal(_said.back(), [GUIDE, ""], "the box shut")

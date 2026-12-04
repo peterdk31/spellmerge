@@ -65,15 +65,15 @@ broken   blocks off, hittable off (rubble)
 
 ## The Runekeeper, written out
 
-The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of any element and by anyone, sends a pulse; its `pulse_N` states are the cooldown, so a hit while it pulses matches no row and counts for nothing (one multicast or three players at once make one pulse). Its staffs are rings of **power 0** (`stats.power`): they only touch what they strike (gameplay/combat/README.md), so a prop hears its element and a wizard feels nothing; their reach is its `spell_scale` (2) and their cards' numbers (Faster, Bigger, Slow). It resists chill fully, so frost never slows its timers.
+The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of any element and by anyone, sends a pulse, and there is **no cooldown** (the owner, 2026-12-04): `pulse_1` and `pulse_2` carry the next state's hit rows, so any three hits wake it however fast they come, three in one tick too (one moment a hit: each moves the state on in turn). Its own rings never strike it. Its staffs are rings of **power 0** (`stats.power`): they only touch what they strike (gameplay/combat/README.md), so a prop hears its element and a wizard feels nothing; their reach is its `spell_scale` (2) and their cards' numbers (Faster, Bigger, Slow). It resists chill fully, so frost never slows its timers.
 
 ```
 staffs   1: pulse (~100 units, 0.4 s)        2: faster x3 · bigger · pulse (~275, 0.4 s)
          3: void · slow · faster x5 · bigger · pulse (~560, 1.2 s)    4: the same, fire
 smoulder   element_hit (plain and each element)  → then pulse_1
-pulse_1    entered → cast 1;  timer 0.7 → then stirred
+pulse_1    entered → cast 1;  element_hit (any) → then pulse_2;  timer 0.7 → then stirred
 stirred    element_hit (any)                     → then pulse_2
-pulse_2    entered → cast 2;  timer 1.0 → then roused
+pulse_2    entered → cast 2;  element_hit (any) → then pulse_3;  timer 1.0 → then roused
 roused     element_hit (any)                     → then pulse_3
 pulse_3    entered → cast 3;  entered → cast 4;  timer 1.4 → then awake
 awake      (no rows: awake until the next landing)
@@ -81,7 +81,7 @@ awake      (no rows: awake until the next landing)
 
 What it says is its `lines` (`PropBase.lines`, a `GuideLines` file of its own: `content/story/runekeeper.tres`, content/story/README.md): a stir line as pulse 1 and pulse 2 go out, and the intro once it is awake, told to the party in the HUD's one speech box (hud/README.md); its awake look's `talk` frames play while a box is open on it. Talking is the view's only: nothing in the game reads the lines.
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (cooldown states, rings of power 0).
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0).
 
 ## Allowed files
 

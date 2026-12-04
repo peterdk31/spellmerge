@@ -5,15 +5,17 @@ extends "res://tests/support/screenshot.gd"
 ## the island in full light. The speech box is on, as in play.
 ##
 ## Shots, the whole screen each: `hub_awakening_1_dark` (beat 2: the eyes only, the rune on its crook);
-## `hub_awakening_2_hit_1` and `hub_awakening_3_hit_2` (beats 5 and 6: each ring going out);
+## `hub_awakening_2_hit_1` and `hub_awakening_3_hit_2` (beats 5 and 6: each ring going out, a
+## shockwave with nothing behind it); `hub_awakening_2b_after_ring_1` and `hub_awakening_3b_after_ring_2`
+## (each ring passed: the ground dark again, the owner's decision of 2026-12-04);
 ## `hub_awakening_4_flash` (beat 7: hit 3's flash at its peak); `hub_awakening_5_reveal` (the reveal
 ## mid-ring); `hub_awakening_6_lit` (beat 9: the island in full light, the view back); and the reveal's
 ## frames, `hub_awakening_reveal_00` on, every REVEAL_EVERY frames from the flash.
 
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const SEATS: int = 4
-## Frames after each hit before its shot, and after the shot before the next hit (past the cooldowns:
-## 0.7 s and 1.0 s).
+## Frames after each hit before its shot, and after the shot before the next hit (each ring passed, its
+## pulse settled: 0.7 s and 1.0 s; there is no cooldown, so the wait is only for the shots).
 const RING_OUT: Array[int] = [16, 22]
 const BETWEEN: Array[int] = [40, 52]
 ## The reveal's frames after the flash's peak: how many shots, how many frames apart.
@@ -53,6 +55,7 @@ func take() -> void:
 		await settle(RING_OUT[hit])
 		save(await grab(), "hub_awakening_%d_hit_%d" % [hit + 2, hit + 1])
 		await settle(BETWEEN[hit])
+		save(await grab(), "hub_awakening_%db_after_ring_%d" % [hit + 2, hit + 1])
 	combat.call("hit", -1, keeper, 1.0)
 	var dark: Object = root.get_node("Feel").call(&"hub_dark")
 	if not await wait_for(func() -> bool: return float(dark.get(&"flash")) >= HubDarkScript.FLASH_PEAK, 30):

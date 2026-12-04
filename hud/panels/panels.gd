@@ -196,8 +196,8 @@ var events: EventsScript = null
 var ui_focus: UIFocusScript = null
 var input: InputManagerScript = null
 var spells: SpellsScript = null
-## The save that keeps the menu's settings; the default one (`user://save.cfg`) when null.
-var save: SaveFile = null
+## The machine's settings file the menu keeps its settings in; the game's own (`SettingsFile`) when null.
+var settings: SettingsFile = null
 ## The main menu shown on `main_menu_requested`; null: the game's own (its main scene,
 ## `hud/menus/main_menu/`). Tests give their own.
 var main_menu: PackedScene = null
@@ -375,7 +375,7 @@ func _ready() -> void:
 	_cheat_code.name = "CheatCode"
 	add_child(_cheat_code)
 	_cheat_code.bind(events, input)
-	_pause_menu.save = save
+	_pause_menu.settings = settings
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
 		end.bind(input)

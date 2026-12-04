@@ -45,7 +45,7 @@ func before_each() -> void:
 	_hud.events = _bus
 	_hud.ui_focus = _focus
 	_hud.input = _input
-	_hud.save = SaveFile.new(SAVE_PATH)
+	_hud.settings = SettingsFile.new(SAVE_PATH)
 	root.add_child(_hud)
 	_bus.player_joined.emit(0)
 	_bus.room_entered.emit(&"test_room", 0)

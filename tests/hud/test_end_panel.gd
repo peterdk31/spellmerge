@@ -33,7 +33,7 @@ func before_each() -> void:
 	_hud.events = _bus
 	_hud.ui_focus = _focus
 	_hud.input = _input
-	_hud.save = SaveFile.new("user://test_end_panel_save.cfg")
+	_hud.settings = SettingsFile.new("user://test_end_panel_save.cfg")
 	root.add_child(_hud)
 	own(_hud)
 	for seat in 2:

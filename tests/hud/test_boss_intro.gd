@@ -76,7 +76,7 @@ func before_each() -> void:
 	here = own(Here.new()) as Here
 	hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	hud.events = bus
-	hud.save = SaveFile.new(NO_SAVE)
+	hud.settings = SettingsFile.new(NO_SAVE)
 	hud.ui_focus = focus
 	hud.input = input
 	root.add_child(hud)

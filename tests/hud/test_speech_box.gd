@@ -279,7 +279,7 @@ func _panels() -> SpeechBoxScript:
 	_hud.events = _bus
 	_hud.ui_focus = _focus
 	_hud.input = _input
-	_hud.save = SaveFile.new(SAVE_PATH)
+	_hud.settings = SettingsFile.new(SAVE_PATH)
 	root.add_child(_hud)
 	for index in 2:
 		_bus.player_joined.emit(index)
@@ -310,7 +310,7 @@ func test_the_panels_make_it_off_under_automation() -> void:
 	_hud.free()
 	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	_hud.events = _bus
-	_hud.save = SaveFile.new(SAVE_PATH)
+	_hud.settings = SettingsFile.new(SAVE_PATH)
 	root.add_child(_hud)
 	check(not _hud.get_speech_box().enabled, "a test is the main loop: off until a test turns it on")
 

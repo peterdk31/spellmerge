@@ -67,7 +67,7 @@ func before_each() -> void:
 	_bus.staff_change_requested.connect(func(player: int, staff: int, slot: int, id: StringName, _body: int, _level: int = 1) -> void: _single.append([player, staff, slot, id]))
 	_hud = own((load(HUD_SCENE_PATH) as PackedScene).instantiate()) as HudScript
 	_hud.events = _bus
-	_hud.save = SaveFile.new(NO_SAVE)
+	_hud.settings = SettingsFile.new(NO_SAVE)
 	_hud.ui_focus = _focus
 	_hud.input = _input
 	_hud.spells = _spells

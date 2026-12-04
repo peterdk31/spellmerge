@@ -9,6 +9,8 @@ const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn")
 const EventsScript := preload("res://core/events/events.gd")
 const MENU_SCRIPT: String = "res://hud/menus/main_menu/main_menu.gd"
+## The save slots' files of these tests.
+const SLOTS: String = "user://test_main_menu_online_slot_"
 
 var _bus: EventsScript
 var _menu: Control
@@ -25,7 +27,19 @@ func before_each() -> void:
 	_bus.online_leave_requested.connect(func(player: int) -> void: _sent.append([&"leave", player]))
 	_menu = MenuScene.instantiate() as Control
 	_menu.set("events", _bus)
+	_menu.set("slots", SaveSlots.new(SLOTS))
 	root.add_child(own(_menu))
+
+
+func after_each() -> void:
+	for slot in SaveSlots.COUNT:
+		SaveSlots.new(SLOTS).delete(slot)
+
+
+## Host by code: the save picker first (the host plays on its own save), its first slot chosen.
+func _host() -> void:
+	_button("Host").pressed.emit()
+	(_menu.get("picker").call("cards")[0] as Button).pressed.emit()
 
 
 func _button(node: String) -> Button:
@@ -53,7 +67,7 @@ func test_host_and_join_are_there_and_the_box_is_closed() -> void:
 
 
 func test_host_asks_for_a_code_shows_it_and_passes_the_answer_on() -> void:
-	_button("Host").pressed.emit()
+	_host()
 	check_equal(_sent, [[&"host", 0]], "Host asks, as seat 0")
 	check(_shown("Online") and not _shown("Host") and not _shown("Join") and not _shown("Play"), "the box opens in the buttons' place")
 	_bus.online_changed.emit(&"making", "", &"", {})
@@ -108,7 +122,7 @@ func test_the_open_box_hushes_the_huds_online_line() -> void:
 	_button("Cancel").pressed.emit()
 	_bus.online_changed.emit(&"failed", "", OnlineWhy.NO_SERVER, {})
 	check(line.visible, "the box closed: the line speaks again")
-	_button("Host").pressed.emit()
+	_host()
 	check(not line.visible, "open again: hushed")
 	root.remove_child(_menu)
 	check(line.visible, "the menu gone (a run starts): the line speaks")
@@ -116,7 +130,7 @@ func test_the_open_box_hushes_the_huds_online_line() -> void:
 
 
 func test_cancel_closes_the_box_and_says_so() -> void:
-	_button("Host").pressed.emit()
+	_host()
 	_bus.online_changed.emit(&"code", "SM1.host", &"", {})
 	_button("Cancel").pressed.emit()
 	check_equal(_sent.back(), [&"leave", 0], "Cancel says the player gave up")
@@ -126,7 +140,7 @@ func test_cancel_closes_the_box_and_says_so() -> void:
 
 
 func test_copy_puts_the_code_on_the_clipboard() -> void:
-	_button("Host").pressed.emit()
+	_host()
 	_bus.online_changed.emit(&"code", "SM1.copied", &"", {})
 	_button("Copy").pressed.emit()
 	check_equal(_button("Copy").text, "Copied", "Copy says it did")

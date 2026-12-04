@@ -21,7 +21,7 @@ const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload, and
 ## preloading it here makes the autoload's own load fail at start (cyclic resource).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
-## A save no test writes, so a Hud never reads the real `user://save.cfg`.
+## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
 const NO_SAVE: String = "user://test_no_save.cfg"
 const HudScript := preload("res://hud/panels/panels.gd")
 const SpellmergeTheme := preload("res://hud/theme/spellmerge_theme.tres")
@@ -51,7 +51,7 @@ func _make_hud(joined: Array[int] = [], room: bool = false) -> HudScript:
 	_focus = own(UIFocusScript.new()) as UIFocusScript
 	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	_hud.events = _bus
-	_hud.save = SaveFile.new(NO_SAVE)
+	_hud.settings = SettingsFile.new(NO_SAVE)
 	_hud.ui_focus = _focus
 	root.add_child(own(_hud))
 	for player in joined:

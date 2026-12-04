@@ -135,7 +135,7 @@ func test_each_panel_shows_its_own_bodys_keys() -> void:
 	hud.events = bus
 	hud.ui_focus = focus
 	hud.input = input
-	hud.save = SaveFile.new("user://test_key_count_save.cfg")
+	hud.settings = SettingsFile.new("user://test_key_count_save.cfg")
 	root.add_child(hud)
 	own(hud)
 	var ids: Array[StringName] = [CoinBase.ID, KeyBase.ID]

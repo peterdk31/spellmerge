@@ -41,7 +41,7 @@ func _start_one() -> void:
 	hud.set(&"events", bus)
 	hud.set(&"ui_focus", focus)
 	hud.set(&"input", input)
-	hud.set(&"save", SaveFile.new(SAVE_PATH))
+	hud.set(&"settings", SettingsFile.new(SAVE_PATH))
 	root.add_child(hud)
 	check(hud.is_node_ready(), "the HUD is ready")
 	root.remove_child(hud)

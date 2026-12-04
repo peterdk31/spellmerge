@@ -42,7 +42,7 @@ func before_each() -> void:
 	root.add_child(feel)
 	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	_hud.events = _arena.bus
-	_hud.save = SaveFile.new(NO_SAVE)
+	_hud.settings = SettingsFile.new(NO_SAVE)
 	_hud.ui_focus = own(UIFocusScript.new()) as UIFocusScript
 	_hud.spells = _arena.spells
 	root.add_child(_hud)

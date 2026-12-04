@@ -32,7 +32,7 @@ func after_each() -> void:
 	flow.stop_run()
 	flow.world_parent = null
 	flow.intro_enabled = false
-	flow.save = SaveFile.new()
+	flow.save = null
 	for seat in 4:
 		input.leave(seat)
 	DirAccess.remove_absolute(SAVE_PATH)
@@ -61,6 +61,32 @@ func test_the_first_play_on_a_new_save_shows_the_intro_and_the_next_does_not() -
 	check_equal(flow.state, FlowScript.State.RUNNING, "the next Play starts the run at once")
 	# The flag is on disk: a new session on the same save skips it too.
 	check(SaveFile.new(SAVE_PATH).has_flag(FlowScript.INTRO_SEEN), "the save remembers it")
+
+
+## Save slots (the owner's request of 2026-12-04): the intro plays on a slot just made (New game), not
+## on a used slot that has seen it, and not with no slot chosen (a joiner).
+func test_the_intro_plays_on_a_new_slot_only() -> void:
+	var slots: SaveSlots = SaveSlots.new("user://test_intro_slot_")
+	var kept: SaveSlots = flow.slots
+	flow.slots = slots
+	slots.create(0)
+	events.save_slot_chosen.emit(0)
+	check(flow.save != null and flow.save.path == slots.path_of(0), "Flow plays on the chosen slot's save")
+	check(flow.wants_intro(), "a new slot gets the intro")
+	events.play_requested.emit(0)
+	_run(20.0)
+	check(slots.open(0).has_flag(FlowScript.INTRO_SEEN), "the slot remembers it")
+	flow.stop_run()
+	slots.create(1)
+	events.save_slot_chosen.emit(0)
+	check(not flow.wants_intro(), "the used slot: no intro")
+	events.save_slot_chosen.emit(1)
+	check(flow.wants_intro(), "another new slot: the intro again")
+	events.save_slot_chosen.emit(SaveSlots.NONE)
+	check(flow.save == null and not flow.wants_intro(), "no slot: no intro")
+	for slot in SaveSlots.COUNT:
+		slots.delete(slot)
+	flow.slots = kept
 
 
 func test_any_players_button_skips_it_at_once() -> void:

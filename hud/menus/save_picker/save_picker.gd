@@ -1,0 +1,193 @@
+extends Control
+## The save picker (save slots, the owner's request of 2026-12-04): after the main menu's Play (and
+## Host, online: the host picks, a joiner none), SaveSlots.COUNT cards, one a slot (`save_slot_card.gd`),
+## and Back. An empty slot says "New game": choosing it makes that save (`SaveSlots.create`), so the
+## intro plays; a used one says what it holds and continues it (`SaveFile.touch`, marked played).
+## Either way the picker sends the intent `save_slot_chosen(slot)` and then `picked(slot)`, on which
+## the main menu sends what Play or Host asks (`hub_requested`, `online_host_requested`). It names no
+## other area: the save's files are core/save's (`SaveSlots`).
+##
+## **Delete by holding** (the owner, 2026-12-04): on a used slot, hold X (gamepad) or Delete
+## (keyboard) for HOLD seconds while the card's bar fills; letting go early, or the focus moving,
+## cancels and the bar eases back. Full, the slot is deleted and its card cross-fades into "New game"
+## (Smooth, docs/STYLE.md). An empty slot has nothing to delete (a refusal's sound).
+##
+## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
+## up and down through the cards and Back (the engine's `ui_*` actions); A / Enter chooses, B / Esc
+## is Back. Drawing only, on real time (a menu, outside the simulation).
+
+const EventsScript := preload("res://core/events/events.gd")
+const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+
+## Seconds a hold deletes a slot in.
+const HOLD: float = 1.0
+## The keyboard key and the gamepad button that hold to delete.
+const DELETE_KEY: Key = KEY_DELETE
+const DELETE_BUTTON: JoyButton = JOY_BUTTON_X
+
+## A slot was chosen (and `save_slot_chosen` sent): the main menu goes on.
+signal picked(slot: int)
+## Back: the main menu shows its buttons again.
+signal closed()
+
+## The event bus and the slots' catalogue; the main menu gives its own (tests theirs).
+var events: EventsScript = null
+var slots: SaveSlots = null
+
+var _title: Label = null
+var _cards: Array[Button] = []
+var _back: Button = null
+## The card a hold to delete is on (null: none), and the seconds held.
+var _holding: Button = null
+var _held: float = 0.0
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.name = "Lines"
+	lines.add_theme_constant_override(&"separation", 6)
+	center.add_child(lines)
+	_title = Label.new()
+	_title.name = "Title"
+	_title.text = "Choose a save"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lines.add_child(_title)
+	for slot in SaveSlots.COUNT:
+		var card: Button = CardScript.new()
+		card.name = "Slot%d" % (slot + 1)
+		card.pressed.connect(_on_card_pressed.bind(card))
+		card.focus_exited.connect(_cancel_hold)
+		lines.add_child(card)
+		_cards.append(card)
+	var hint: Label = Label.new()
+	hint.name = "Hint"
+	hint.text = "Hold X or Delete to delete a save"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.modulate = Color(1, 1, 1, 0.7)
+	lines.add_child(hint)
+	_back = Button.new()
+	_back.name = "Back"
+	_back.text = "Back"
+	_back.pressed.connect(_on_back_pressed)
+	lines.add_child(_back)
+	# Up and down wrap from the last to the first.
+	var focusable: Array[Button] = _cards.duplicate()
+	focusable.append(_back)
+	for at in focusable.size():
+		var here: Button = focusable[at]
+		here.focus_neighbor_top = here.get_path_to(focusable[(at - 1 + focusable.size()) % focusable.size()])
+		here.focus_neighbor_bottom = here.get_path_to(focusable[(at + 1) % focusable.size()])
+	visible = false
+	set_process(false)
+
+
+## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
+## focus on the first card.
+func open(title: String = "Choose a save") -> void:
+	_title.text = title
+	if slots == null:
+		slots = SaveSlots.new()
+	for card: Button in _cards:
+		(card as CardScript).show_summary(slots.summary(_cards.find(card)))
+	_holding = null
+	_held = 0.0
+	visible = true
+	_cards[0].grab_focus()
+
+
+## The cards, slot by slot (tests read them).
+func cards() -> Array[Button]:
+	return _cards
+
+
+func _on_card_pressed(card: Button) -> void:
+	if _holding != null:
+		return
+	var slot: int = (card as CardScript).slot
+	if slots.is_used(slot):
+		slots.open(slot).touch()
+	elif slots.create(slot) == null:
+		UiSounds.send(events, UiSounds.DENY)
+		push_warning("Save picker: slot %d could not be written." % (slot + 1))
+		return
+	UiSounds.send(events, UiSounds.CHOOSE)
+	visible = false
+	if events != null:
+		events.save_slot_chosen.emit(slot)
+	picked.emit(slot)
+
+
+func _on_back_pressed() -> void:
+	UiSounds.send(events, UiSounds.BACK)
+	_cancel_hold()
+	visible = false
+	closed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back_pressed()
+		return
+	if not _is_delete(event) or event.is_echo():
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_pressed():
+		_start_hold()
+	else:
+		_cancel_hold()
+
+
+## True for the hold to delete's key or button, pressed or let go.
+func _is_delete(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key != null:
+		return key.keycode == DELETE_KEY or key.physical_keycode == DELETE_KEY
+	var button: InputEventJoypadButton = event as InputEventJoypadButton
+	return button != null and button.button_index == DELETE_BUTTON
+
+
+func _start_hold() -> void:
+	var focused: Button = get_viewport().gui_get_focus_owner() as Button
+	if focused == null or not _cards.has(focused) or _holding != null:
+		return
+	if not slots.is_used((focused as CardScript).slot):
+		UiSounds.send(events, UiSounds.DENY)
+		return
+	_holding = focused
+	_held = 0.0
+	set_process(true)
+
+
+## The hold let go early (or the focus moved): nothing is deleted and the bar eases back.
+func _cancel_hold() -> void:
+	if _holding == null:
+		return
+	(_holding as CardScript).set_fill(0.0)
+	_holding = null
+	_held = 0.0
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _holding == null:
+		set_process(false)
+		return
+	_held += delta
+	var card: CardScript = _holding as CardScript
+	card.set_fill(_held / HOLD)
+	if _held < HOLD:
+		return
+	_holding = null
+	_held = 0.0
+	set_process(false)
+	slots.delete(card.slot)
+	UiSounds.send(events, UiSounds.CHOOSE)
+	card.set_fill(0.0)
+	card.show_summary(slots.summary(card.slot), true)

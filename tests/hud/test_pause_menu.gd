@@ -138,7 +138,7 @@ func _setup(count: int, sim_thread_shown: bool = true, sim_thread_later: String 
 	_hud.ui_focus = _focus
 	_hud.input = _input
 	# Tests never touch the real save: an empty one of their own.
-	_hud.save = SaveFile.new(SAVE_PATH)
+	_hud.settings = SettingsFile.new(SAVE_PATH)
 	# As on a desktop (the default) or the web, before the menu is ready.
 	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_shown = sim_thread_shown
 	# The desktop's words for "it takes hold later" (the default) or the web's.
@@ -915,7 +915,7 @@ func test_a_saved_dynamic_lighting_off_greys_them_from_the_start() -> void:
 
 func test_a_spell_light_saved_before_the_rename_carries_over() -> void:
 	# The row was "Spell light"; its save key is kept.
-	var old := SaveFile.new(SAVE_PATH)
+	var old := SettingsFile.new(SAVE_PATH)
 	old.set_setting(&"spell_light", not SpellLightSetting.default_on())
 	_settings()
 	check(_text_of("SpellLight").ends_with("Dynamic lighting: %s" % ("On" if not SpellLightSetting.default_on() else "Off")), "the saved choice shows: %s" % _text_of("SpellLight"))
@@ -1067,7 +1067,7 @@ func test_a_flipped_switch_tells_feel() -> void:
 func test_the_save_remembers_a_flipped_switch() -> void:
 	for switch in _switches():
 		_flipped(switch)
-		check_equal(bool(SaveFile.new(SAVE_PATH).get_setting(switch["key"], switch["start"])), not switch["start"], "%s: the save remembers it" % switch["row"])
+		check_equal(bool(SettingsFile.new(SAVE_PATH).get_setting(switch["key"], switch["start"])), not switch["start"], "%s: the save remembers it" % switch["row"])
 
 
 func test_a_switch_flipped_back_tells_feel() -> void:
@@ -1079,7 +1079,7 @@ func test_a_switch_flipped_back_tells_feel() -> void:
 func test_a_switch_flipped_back_is_saved() -> void:
 	for switch in _switches():
 		_flipped(switch, 2)
-		check_equal(bool(SaveFile.new(SAVE_PATH).get_setting(switch["key"], not switch["start"])), switch["start"], "%s: flipped back, saved" % switch["row"])
+		check_equal(bool(SettingsFile.new(SAVE_PATH).get_setting(switch["key"], not switch["start"])), switch["start"], "%s: flipped back, saved" % switch["row"])
 
 
 func test_a_later_menu_starts_with_a_saved_switch() -> void:
@@ -1111,11 +1111,11 @@ func test_split_screen_steps_to_equal_and_back_saved_and_sent() -> void:
 	check(_text_of("SplitScreen").ends_with("Split screen: Equal"), "accept: Equal (%s)" % _text_of("SplitScreen"))
 	check_equal(int(_menu().get("split_screen")), SplitScreenSetting.EQUAL, "the menu holds it")
 	check(_heard["SplitScreen"] == [SplitScreenSetting.EQUAL], "feel is told, got %s" % [_heard["SplitScreen"]])
-	check_equal(int(SaveFile.new(SAVE_PATH).get_setting(SplitScreenSetting.KEY, -1)), SplitScreenSetting.EQUAL, "the save remembers it")
+	check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(SplitScreenSetting.KEY, -1)), SplitScreenSetting.EQUAL, "the save remembers it")
 	_press(0, "SplitScreen")
 	check(_text_of("SplitScreen").ends_with("Split screen: Dynamic"), "accept again: Dynamic")
 	check(_heard["SplitScreen"] == [SplitScreenSetting.EQUAL, SplitScreenSetting.DYNAMIC], "feel is told, got %s" % [_heard["SplitScreen"]])
-	check_equal(int(SaveFile.new(SAVE_PATH).get_setting(SplitScreenSetting.KEY, -1)), SplitScreenSetting.DYNAMIC, "saved")
+	check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(SplitScreenSetting.KEY, -1)), SplitScreenSetting.DYNAMIC, "saved")
 
 
 func test_a_later_menu_starts_with_the_saved_split_screen_and_tells_feel() -> void:
@@ -1127,7 +1127,7 @@ func test_a_later_menu_starts_with_the_saved_split_screen_and_tells_feel() -> vo
 
 
 func test_a_saved_split_screen_feel_does_not_know_loads_as_dynamic() -> void:
-	SaveFile.new(SAVE_PATH).set_setting(SplitScreenSetting.KEY, 7)
+	SettingsFile.new(SAVE_PATH).set_setting(SplitScreenSetting.KEY, 7)
 	_setup(1)
 	check_equal(int(_menu().get("split_screen")), SplitScreenSetting.DYNAMIC, "an unknown saved mode: Dynamic")
 
@@ -1154,7 +1154,7 @@ func test_effects_steps_through_every_mode_saved_and_sent() -> void:
 		check(_text_of("Effects").ends_with("Effects: " + word), "accept: %s (%s)" % [word, _text_of("Effects")])
 		check_equal(int(_menu().get("effects")), mode, "the menu holds %s" % word)
 		check(_heard["Effects"] == sent, "feel is told %s, got %s" % [word, _heard["Effects"]])
-		check_equal(int(SaveFile.new(SAVE_PATH).get_setting(EffectsSetting.KEY, -1)), mode, "the save remembers %s" % word)
+		check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(EffectsSetting.KEY, -1)), mode, "the save remembers %s" % word)
 
 
 func test_a_later_menu_starts_with_the_saved_effects_and_tells_feel() -> void:
@@ -1184,7 +1184,7 @@ func test_auto_shows_the_row_feel_draws_as_it_changes() -> void:
 
 
 func test_a_saved_effects_mode_feel_does_not_know_loads_as_auto() -> void:
-	SaveFile.new(SAVE_PATH).set_setting(EffectsSetting.KEY, 9)
+	SettingsFile.new(SAVE_PATH).set_setting(EffectsSetting.KEY, 9)
 	_setup(1)
 	check_equal(int(_menu().get("effects")), EffectsSetting.AUTO, "an unknown saved mode: Auto")
 
@@ -1221,7 +1221,7 @@ func test_the_fps_readout_reads_n_fps() -> void:
 func test_the_save_remembers_show_fps() -> void:
 	_settings()
 	_press(0, "ShowFps")
-	check(bool(SaveFile.new(SAVE_PATH).get_setting(&"show_fps", false)), "the save remembers it")
+	check(bool(SettingsFile.new(SAVE_PATH).get_setting(&"show_fps", false)), "the save remembers it")
 
 
 func test_a_later_hud_shows_the_fps_readout_from_the_start() -> void:
@@ -1237,7 +1237,7 @@ func test_show_fps_flips_back_off_saved() -> void:
 	_settings()
 	_press(0, "ShowFps")
 	check(not _hud.get_fps_counter().visible, "the readout hides again")
-	check(not bool(SaveFile.new(SAVE_PATH).get_setting(&"show_fps", true)), "off, saved")
+	check(not bool(SettingsFile.new(SAVE_PATH).get_setting(&"show_fps", true)), "off, saved")
 
 
 # --- The sliders -------------------------------------------------------------------------------
@@ -1433,7 +1433,7 @@ func test_the_save_remembers_a_slider_step() -> void:
 	for slider in _saved_sliders():
 		_on_slider(slider)
 		_move(slider, _away(slider))
-		var saved: Variant = SaveFile.new(SAVE_PATH).get_setting(slider["key"], null)
+		var saved: Variant = SettingsFile.new(SAVE_PATH).get_setting(slider["key"], null)
 		check(_same(saved, _next_to_start(slider)), "%s: the save remembers it, got %s" % [slider["row"], saved])
 
 
@@ -1472,7 +1472,7 @@ func test_a_max_shots_step_is_asked_for_in_the_run_by_the_seat_that_opened_the_m
 
 func test_a_particle_cap_saved_as_off_loads_as_minimal() -> void:
 	# A cap saved as Off before S3 (0).
-	SaveFile.new(SAVE_PATH).set_setting(&"mote_cap", 0)
+	SettingsFile.new(SAVE_PATH).set_setting(&"mote_cap", 0)
 	_setup(1)
 	check(_menu().mote_cap == MoteCap.STOPS[0], "a saved Off loads as Minimal, at %d" % _menu().mote_cap)
 	check(not (_heard["MoteCap"] as Array).is_empty() and (_heard["MoteCap"] as Array).back() == MoteCap.STOPS[0], "and feel is told Minimal, got %s" % [_heard["MoteCap"]])
@@ -1979,13 +1979,13 @@ func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run(
 	var heard_before: Dictionary = _heard.duplicate(true)
 	_press(0, "SimThread")
 	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped on: it takes hold at the next start, if the game runs otherwise")
-	check(SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it")
+	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
 	check_equal(_heard, heard_before, "nothing is sent")
 	check(SimThreadSetting.at_start() == at_start, "the game's own reading is as it started")
 	check(bool(tick.get(&"thread_asked")) == asked and bool(tick.get(&"threaded")) == threaded, "the game's Tick is as it was")
 	_press(0, "SimThread")
 	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped back")
-	check(not SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it off")
+	check(not SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it off")
 
 
 func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
@@ -2036,7 +2036,7 @@ func test_on_the_web_the_simulation_thread_takes_hold_after_a_reload() -> void:
 	_reach(0, "SimThread")
 	_press(0, "SimThread")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (after reload)"), "saved on, the game on one thread (not started yet, or its start given up): %s" % _text_of("SimThread"))
-	check(SimThreadSetting.saved(SaveFile.new(SAVE_PATH)), "the save holds it")
+	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
 	tick.set(&"threaded", true)
 	_do(0, &"back")
 	_press(0, "Settings")

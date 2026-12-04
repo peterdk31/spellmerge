@@ -547,7 +547,7 @@ func test_the_builder_edits_the_wizard_an_ai_drives_and_the_change_stays() -> vo
 func _hud() -> HudScript:
 	var hud := (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	hud.events = _world.bus
-	hud.save = SaveFile.new(NO_SAVE)
+	hud.settings = SettingsFile.new(NO_SAVE)
 	hud.ui_focus = own(UIFocusScript.new()) as UIFocusScript
 	hud.spells = _world.spells
 	root.add_child(hud)

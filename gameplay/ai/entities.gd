@@ -445,6 +445,7 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 		return
 	_place_decoy(row, owner, tag, at, _body_of(owner))
 
+
 ## Row `row`'s soul placed at its holder's feet, standing anew (a fresh body, full of health, coming
 ## into view) with a copy of the staff on its holder's hand `_tag[row]` holding the cards it holds now.
 ## False, and nothing placed, when its holder is no body in play or holds no staff on that hand.

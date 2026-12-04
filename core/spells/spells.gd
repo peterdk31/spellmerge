@@ -703,8 +703,8 @@ var _late_looks: Dictionary = {}
 var _late_drawers: Dictionary = {}
 
 
-## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams or swing
-## trails, Entities' orbs) draws it: its own shader and light (`CarrierCard.look_shader`,
+## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams, swing
+## trails or portal gates) draws it: its own shader and light (`CarrierCard.look_shader`,
 ## `look_light_intensity`, `look_light_reach`), or `CardLook.PLAIN` when its carrier is drawn by
 ## another area (a bolt's zap is a beam, but a bolt's shader draws heads) and for an id that is no
 ## carrier card (a chain's jump). So no area reads the card (docs/milestones/card-looks.md). Shared

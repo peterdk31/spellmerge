@@ -6,6 +6,11 @@ extends Node2D
 ## staff down a long shaft past strays' eyes in the walls; it wakes on the way down, its eyes
 ## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "Thrown out?
 ## No. Dropped. By accident. Obviously."; it rises and looks up the shaft: "Home is up there."
+## Then the light goes out (hub awakening HA8, docs/milestones/hub-awakening.md, "How it fits the
+## run loop"): the dark falls down the view in whole bands of DARK_BAND pixels, until only the staffs'
+## eyes show and, beside them, the Runekeeper's, half shut, under the rune breathing on its crook (it
+## sleeps in the corner of the landing all along). That last shot is the hub's dark (its beat 2), so
+## the game cut to after it, the hub on a new save (`Flow._start_hub`), goes on from the same picture.
 ##
 ## One staff per player (`setup(seats)`), each in its seat's colour: the wizard drops them one
 ## after another, faster each time (DROP_GAPS: "Oops. Oops. Oops."), and they land side by side.
@@ -29,10 +34,11 @@ const WIZARD_HAT: Texture2D = preload("res://art/story/wizard_hat@2x.svg")
 const FAVOURITE: Texture2D = preload("res://art/story/favourite@2x.svg")
 const STAFF_HEAD: Texture2D = preload("res://content/wizard/staffs/curl/head@2x.png")
 const EYES: Texture2D = preload("res://art/faces/eyes@2x.svg")
+const KEEPER_ASLEEP: Texture2D = preload("res://content/props/runekeeper/smoulder@2x.png")
 const BROWS: Texture2D = preload("res://art/faces/brows@2x.svg")
 
 ## Seconds from start to end, for one to four players.
-const LENGTH: float = 14.5
+const LENGTH: float = 14.9
 ## The first drop, and the gaps before each later one (faster each time).
 const FIRST_DROP: float = 4.0
 const DROP_GAPS: Array[float] = [0.45, 0.3, 0.2]
@@ -80,6 +86,34 @@ const MOOD_NEUTRAL: int = 0
 const MOOD_ANGRY: int = 2
 const MOOD_WORRIED: int = 4
 
+## The dark at the end (HA8): it starts falling DARK_START seconds in and covers the view, top down,
+## in bands of DARK_BAND pixels over DARK_SECONDS; the staffs' eyes glance at the Runekeeper for the
+## dark's first GLANCE_SECONDS (as the hub's eyes do, gameplay/feel/hub_dark.gd).
+const DARK_START: float = HIT_TIME + 5.6
+const DARK_SECONDS: float = 0.6
+const DARK_BAND: float = 4.0
+const GLANCE_SECONDS: float = 1.0
+## Over the dark: the staffs' eyes, and the Runekeeper's slits and rune.
+const OVER_DARK_Z: int = 2
+## The Runekeeper asleep (its `smoulder` look: two frames at KEEPER_FPS, each KEEPER_FRAME world
+## units, drawn from its feet at the bottom middle), in the landing's corner. Its slits, their
+## colour and height, and its rune's breath are the hub's dark's (hub_dark.gd's GUIDE_EYES,
+## GUIDE_EYE_COLOUR, EYE_OPEN, RUNE_*; `tests/gameplay/flow/test_intro.gd` holds them equal), and
+## its rune is its look's `light_at`.
+const KEEPER_FEET: Vector2 = Vector2(30.0, FLOOR + 2.0)
+const KEEPER_FRAME: Vector2 = Vector2(32.0, 56.0)
+const KEEPER_FPS: float = 1.5
+const KEEPER_EYES: Array[Rect2] = [Rect2(-4.5, -33.5, 3.0, 1.0), Rect2(1.0, -33.5, 3.0, 1.0)]
+const KEEPER_EYE_COLOUR := Color("a39fb8")
+const KEEPER_RUNE: Vector2 = Vector2(3.5, -45.0)
+const ART_PIXEL: float = 0.5
+const EYE_OPEN: int = 2
+const RUNE_STEPS: int = 3
+const RUNE_STEP: float = 1.5
+const RUNE_SECONDS: float = 2.0
+const RUNE_GLOW := Color(1.0, 0.635, 0.235, 0.16)
+const RUNE_CORE := Color(1.0, 0.953, 0.651, 0.9)
+
 ## The palette (docs/STYLE.md).
 const OUT: Color = Color("14121f")
 const STONE: Array[Color] = [Color("2b2840"), Color("4a4663"), Color("7a7694")]
@@ -108,6 +142,9 @@ var _staffs: Array[Sprite2D] = []
 var _eyes: Array[Sprite2D] = []
 var _brows: Array[Sprite2D] = []
 var _caption: Label = null
+var _keeper: Sprite2D = null
+## The dark's veil and what shows over it, drawn in the view's own pixels (no camera).
+var _veil: Node2D = null
 ## Where each staff is (world), for the background's dust and stars; the camera and the shake.
 var _staff_at: Array[Vector2] = []
 var _camera: float = 0.0
@@ -275,11 +312,17 @@ func _build() -> void:
 	_wizard = _sprite(WIZARD_IDLE, 4, 1)
 	_hat = _sprite(WIZARD_HAT, 1, 1)
 	_favourite = _sprite(FAVOURITE, 1, 1)
+	_keeper = _sprite(KEEPER_ASLEEP, 2, 1)
+	_keeper.position = KEEPER_FEET - Vector2(KEEPER_FRAME.x * 0.5, KEEPER_FRAME.y)
 	for i in _seats.size():
 		_staffs.append(_sprite(STAFF_HEAD, 16, 4))
 		_eyes.append(_sheet(EYES))
 		_brows.append(_sheet(BROWS))
 		_staff_at.append(Vector2.ZERO)
+	_veil = Node2D.new()
+	_veil.z_index = OVER_DARK_Z - 1
+	_veil.draw.connect(_draw_veil)
+	_view.add_child(_veil)
 	_caption = Label.new()
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.position = Vector2(0.0, VIEW_TOP + VIEW_H * PIXEL_SCALE + 14.0)
@@ -305,6 +348,27 @@ func _sprite(texture: Texture2D, columns: int, rows: int) -> Sprite2D:
 	ArtDetail.fit(sprite)
 	_world.add_child(sprite)
 	return sprite
+
+
+## How many of the view's rows (from its top, whole bands) the dark covers at `at` seconds: none
+## before DARK_START, all of VIEW_H from DARK_START + DARK_SECONDS to the end.
+func dark_rows_at(at: float) -> float:
+	if at < DARK_START:
+		return 0.0
+	var k: float = clampf((at - DARK_START) / DARK_SECONDS, 0.0, 1.0)
+	return minf(ceilf(k * VIEW_H / DARK_BAND) * DARK_BAND, VIEW_H)
+
+
+## True once the view is all dark (only the eyes and the rune show).
+func is_dark() -> bool:
+	return dark_rows_at(time) >= VIEW_H
+
+
+## The rune's breath at `at` seconds: 0 to RUNE_STEPS, three steps up and three down over
+## RUNE_SECONDS (as the hub's dark's).
+func rune_step_at(at: float) -> int:
+	var phase: int = floori(fposmod(at, RUNE_SECONDS) / RUNE_SECONDS * float(2 * RUNE_STEPS))
+	return phase if phase <= RUNE_STEPS else 2 * RUNE_STEPS - phase
 
 
 ## Where everything is at `time`.
@@ -349,8 +413,10 @@ func _pose() -> void:
 		_pose_staff(i, hand, next_held)
 	_camera = roundf(minf(_camera, WORLD_H - VIEW_H))
 	_world.position = Vector2(_shake.x, -_camera + _shake.y)
+	_keeper.frame = int(time * KEEPER_FPS) % 2
 	_caption.text = caption()
 	_world.queue_redraw()
+	_veil.queue_redraw()
 
 
 ## Staff `index`: its sprite frame and place, and its face.
@@ -410,6 +476,8 @@ func _pose_staff(index: int, hand: Vector2, next_held: int) -> void:
 			at = Vector2(lerpf(land_x, land_x - 2.0, k), lerpf(FLOOR - 4.0, FLOOR - 16.0, k))
 			angle = lerpf(0.0, -PI * 0.5, k)
 			mood = MOOD_ANGRY
+		if time >= DARK_START and time < DARK_START + GLANCE_SECONDS:
+			look = Vector2i(signi(int(KEEPER_FEET.x - at.x)), 0)
 	at = at.round()
 	_staff_at[index] = at
 	var direction: int = posmod(roundi(angle / (TAU / 16.0)), 16)
@@ -421,6 +489,8 @@ func _pose_staff(index: int, hand: Vector2, next_held: int) -> void:
 	var brows: Sprite2D = _brows[index]
 	eyes.visible = visible_now
 	brows.visible = visible_now
+	# Over the dark once it falls (on the floor by then, so no staff's eyes cross another's body).
+	eyes.z_index = OVER_DARK_Z if time >= DARK_START else 0
 	var anchor: Vector2 = at + FACE_ANCHOR + Vector2(0.0, eye_lift)
 	eyes.position = anchor - Vector2(1.0, 1.0)
 	eyes.frame_coords = Vector2i(BLINK if shut else (look.y + 1) * 3 + look.x + 1, 0)
@@ -495,3 +565,28 @@ func _draw_world() -> void:
 			for k in 3:
 				var spin: float = time * 5.0 + float(k) * 2.1
 				g.draw_rect(Rect2(roundf(at.x - 4.0 + cos(spin) * 6.0), roundf(FLOOR - 16.0 + sin(spin) * 2.0), 1, 1), SPARK_LIGHT)
+
+
+## The dark falling down the view, and over it the Runekeeper's slits and its rune's breath once the
+## dark has reached them (the staffs' eyes are their own sprites, lifted over it).
+func _draw_veil() -> void:
+	var rows: float = dark_rows_at(time)
+	if rows <= 0.0:
+		return
+	var v: Node2D = _veil
+	v.draw_rect(Rect2(0.0, 0.0, WORLD_W, rows), OUT)
+	var to_view := Vector2(0.0, -_camera)
+	var rune: Vector2 = KEEPER_FEET + KEEPER_RUNE + to_view
+	if rune.y <= rows:
+		# Each step a cross one RUNE_STEP wider, laid over the last: brighter inward, by whole pixels.
+		for k in range(rune_step_at(time), 0, -1):
+			var long: float = float(k) * RUNE_STEP + ART_PIXEL
+			var short: float = long - RUNE_STEP
+			v.draw_rect(Rect2(rune - Vector2(long, short), Vector2(long, short) * 2.0), RUNE_GLOW)
+			v.draw_rect(Rect2(rune - Vector2(short, long), Vector2(short, long) * 2.0), RUNE_GLOW)
+		v.draw_rect(Rect2(rune - Vector2.ONE * ART_PIXEL, Vector2.ONE * ART_PIXEL * 2.0), RUNE_CORE)
+	var height: float = float(EYE_OPEN) * ART_PIXEL
+	for eye: Rect2 in KEEPER_EYES:
+		var at: Vector2 = KEEPER_FEET + eye.position + to_view + Vector2(0.0, eye.size.y - height)
+		if at.y <= rows:
+			v.draw_rect(Rect2(at, Vector2(eye.size.x, height)), KEEPER_EYE_COLOUR)

@@ -5,7 +5,8 @@ extends RefCounted
 ## staff rolled by that tier's rules (`StaffRoll.roll`), not a content staff. Once a roll has picked its
 ## lines (`RewardRoll.fill`), `roll_into` rolls each such choice's staff with the caller's purpose and
 ## key (a chest's `staff_roll_chest` by seat, its reroll's `staff_roll_reroll` by seat, a shop's
-## `staff_roll_shop` by room), counted on, so no source's roll shifts another's. A staff's price at an altar is its numbers' worth (`price_of`).
+## `staff_roll_shop` by room), counted on, so no source's roll shifts another's. A staff's price at an
+## altar is its numbers' worth (`price_of`).
 ##
 ## Static only; it keeps nothing. Its callers (the area, `Altars`) keep the counts.
 

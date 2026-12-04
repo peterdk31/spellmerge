@@ -8,7 +8,7 @@ extends ActorLook
 ## and wearing that staff's face (the actor's `Face`, told where the head is
 ## each step, with the staff's personality). It comes into view as it is placed: from nothing to its
 ## full look over APPEAR_TIME, growing from APPEAR_SCALE (docs/STYLE.md, "Smooth"); its going is drawn
-## by Entities (a fading wisp where it stood: the body is gone by then).
+## by Entities' `SoulWisps` (a fading wisp where it stood: the body is gone by then).
 ##
 ## It reads its body's view row and draws; it changes nothing the game plays by. Nodes are only set
 ## where they changed, and nothing allocates per step.
@@ -31,6 +31,7 @@ const BREATH_RATE: float = 2.3
 ## and its adding blend: resources, loaded once with the script and shared by every soul.
 const GLOW_ART: GradientTexture2D = preload("res://gameplay/ai/soul_glow.tres")
 const GLOW_BLEND: CanvasItemMaterial = preload("res://gameplay/ai/soul_glow_blend.tres")
+## GLOW_PIXELS is the art's width as `soul_glow.tres` has it (test_souls holds the two the same).
 const GLOW_PIXELS: int = 64
 ## Where the glow sits from the middle of the head's frame (on the head, above the grip).
 const GLOW_LIFT: Vector2 = Vector2(0.0, -4.0)
@@ -55,7 +56,6 @@ var _drawn_at: Vector2 = Vector2.INF
 ## What was last set on the nodes, so a step sets only what changed.
 var _shown_alpha: float = -1.0
 var _shown_scale: float = -1.0
-
 
 
 func _init() -> void:

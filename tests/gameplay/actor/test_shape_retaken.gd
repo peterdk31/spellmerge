@@ -18,7 +18,7 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 ## The functions that write a shape before the body is added, by script: no row reads it yet.
 const SET_UP: Dictionary[String, Array] = {
 	"res://gameplay/actor/prop_body.gd": ["fill", "_fill_ground"],
-	"res://gameplay/ai/entities.gd": ["_make_decoy"],
+	"res://gameplay/ai/entities.gd": ["_make_body"],
 	"res://gameplay/actor/actor.gd": ["_find_components", "set_size"],
 }
 ## The components whose measures are the shape: their own scripts write them (`fit_base`).

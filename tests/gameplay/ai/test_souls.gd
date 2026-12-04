@@ -168,6 +168,26 @@ func test_a_fallen_soul_comes_back_after_a_while() -> void:
 		check(back.health.health > 0.0, "standing")
 
 
+## A fallen soul leaves a wisp (`SoulWisps`: asked in the step, drawn after it), which fades out over
+## WISP_TIME; every soul's glow is the one shared art and blend, loaded with the script.
+func test_a_fallen_soul_leaves_a_wisp_that_fades_and_every_glow_is_shared() -> void:
+	_setup()
+	_run(5.0)
+	var souls: Array[Actor] = _souls()
+	check(souls.size() >= 2, "two souls out")
+	for soul in souls:
+		var look := soul.get_node(^"Look") as SoulLook
+		check(look.glow.texture == SoulLook.GLOW_ART and look.glow.material == SoulLook.GLOW_BLEND, "%s: the shared glow" % soul.name)
+	check_equal(SoulLook.GLOW_ART.get_width(), SoulLook.GLOW_PIXELS, "the glow's art is GLOW_PIXELS wide")
+	var wisps: SoulWisps = entities.get_node(^"Wisps") as SoulWisps
+	check_equal(wisps.showing(), 0, "no wisp before a soul falls")
+	souls[0].health.take(EntitiesScript.SOUL_HEALTH + 1.0)
+	_run(STEP)
+	check_equal(wisps.showing(), 1, "a wisp where it fell")
+	_run(SoulWisps.WISP_TIME + STEP)
+	check_equal(wisps.showing(), 0, "faded out")
+
+
 func test_foes_hurt_souls() -> void:
 	_setup()
 	_run(2.5)

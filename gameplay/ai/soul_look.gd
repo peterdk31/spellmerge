@@ -27,7 +27,10 @@ const GLOW_SIZE: float = 44.0
 const GLOW_ALPHA: float = 0.55
 const BREATH: float = 0.18
 const BREATH_RATE: float = 2.3
-## The glow's art: a soft round fading to nothing, drawn once in code for every soul.
+## The glow's art (a soft round, white at its middle, fading to nothing at its rim, GLOW_PIXELS wide)
+## and its adding blend: resources, loaded once with the script and shared by every soul.
+const GLOW_ART: GradientTexture2D = preload("res://gameplay/ai/soul_glow.tres")
+const GLOW_BLEND: CanvasItemMaterial = preload("res://gameplay/ai/soul_glow_blend.tres")
 const GLOW_PIXELS: int = 64
 ## Where the glow sits from the middle of the head's frame (on the head, above the grip).
 const GLOW_LIFT: Vector2 = Vector2(0.0, -4.0)
@@ -54,16 +57,12 @@ var _shown_alpha: float = -1.0
 var _shown_scale: float = -1.0
 
 
-## Not state, as every look: the glow's art and its adding blend, made once for every soul.
-static var _glow_art: GradientTexture2D = null
-static var _glow_blend: CanvasItemMaterial = null
-
 
 func _init() -> void:
 	glow = Sprite2D.new()
 	glow.name = "Glow"
-	glow.texture = _glow_texture()
-	glow.material = _glow_blend
+	glow.texture = GLOW_ART
+	glow.material = GLOW_BLEND
 	glow.modulate = Color(GLOW, 0.0)
 	add_child(glow)
 	sprite = Sprite2D.new()
@@ -128,24 +127,6 @@ func step(delta: float) -> void:
 	var glow_alpha: float = GLOW_ALPHA * appeared() * (1.0 - BREATH + BREATH * breath)
 	if glow.modulate.a != glow_alpha:
 		glow.modulate = Color(GLOW, glow_alpha)
-
-
-## The glow's art (made once): a round, white at its middle, fading to nothing at its rim.
-static func _glow_texture() -> GradientTexture2D:
-	if _glow_art == null:
-		var fade := Gradient.new()
-		fade.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-		fade.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 0.45), Color(1.0, 1.0, 1.0, 0.0)])
-		_glow_art = GradientTexture2D.new()
-		_glow_art.gradient = fade
-		_glow_art.fill = GradientTexture2D.FILL_RADIAL
-		_glow_art.fill_from = Vector2(0.5, 0.5)
-		_glow_art.fill_to = Vector2(0.5, 0.0)
-		_glow_art.width = GLOW_PIXELS
-		_glow_art.height = GLOW_PIXELS
-		_glow_blend = CanvasItemMaterial.new()
-		_glow_blend.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return _glow_art
 
 
 ## The `Face` among `body`'s children, or null.

@@ -56,12 +56,12 @@ extends Node2D
 ## staff holds a summoning sigil (`SigilBase.summons`, kind `SigilBase.SOUL`, its tag the hand that staff
 ## is on, lasting until sent away): an actor as a decoy is (SOUL_HEALTH, a Hurtbox, a Mover of
 ## SOUL_SPEED whose walk stops at a hole's lip, a Caster) holding a copy of its holder's staff on its one hand, the cards it
-## held then, driven by a `SoulController` (it floats to its spot by its holder, one of SOUL_SPOTS, aims
-## at the nearest foe it sees and casts that staff at its own cooldown and mana) and drawn by a
-## `SoulLook` (the staff's head, pale and see-through, with its face). A wizards' side soul's spells
-## pass every body of that side (`ProjectileManager.set_pass_allies`), and it belongs to its holder
-## (`belongs_to`). A holder has at most `SigilBase.MOST_SOULS` (an unseated one PER_ENEMY), shared by
-## every staff of it that summons: an ask past that is let go. A soul whose
+## held then, driven by an `AIController` of SOUL_PROFILE whose brain keeps by its holder (`AIBrain.ward`,
+## its spot one of SOUL_SPOTS: it plays the staff as any AI does, within its leash) and drawn by a
+## `SoulLook` (the staff's head, a pale blue-white ghost with a soft glow, with its face). A wizards'
+## side soul's spells pass every body of that side (`ProjectileManager.set_pass_allies`), and it belongs
+## to its holder (`belongs_to`). Each staff of a holder that summons has at most `SigilBase.MOST_SOULS`
+## (an unseated holder's, PER_ENEMY): an ask past that is let go. A soul whose
 ## health runs out falls (a wisp fades where it stood: `_wisps`) and comes back by its holder SOUL_RETURN
 ## seconds later, its row kept (still counted); one left more than SOUL_LEASH px behind is put back at
 ## its holder's feet. It ends only when sent away (`entity_end_requested` with its hand: its staff left
@@ -88,12 +88,15 @@ const PLAYER_SLOTS: int = 4
 const CASTER_BODY: int = -1
 const CASTER_POINT: int = -2
 const CASTER_BODIES: int = -3
-## Live entities of one kind a seated owner, or another owner, may have.
+## Live entities of one kind a seated owner, or another owner, may have (souls: per staff, below).
 const PER_PLAYER: int = 4
 const PER_ENEMY: int = 2
-## Rows in the pool: every kind (decoys, familiars, souls) for every seat first, then the rows all
-## unseated owners share.
-const PLAYER_ROWS: int = PLAYER_SLOTS * PER_PLAYER * 3
+## The most staffs of one holder that summon (every hand it has, `Caster.MAX_STAFFS`), each with up to
+## `SigilBase.MOST_SOULS` souls (an unseated holder's, PER_ENEMY).
+const SOUL_STAFFS: int = Caster.MAX_STAFFS
+## Rows in the pool: every kind for every seat first (PER_PLAYER decoys and familiars, and the souls of
+## SOUL_STAFFS staffs: 4 seats × (4 + 4 + 4 × 4) = 96), then the rows all unseated owners share.
+const PLAYER_ROWS: int = PLAYER_SLOTS * (PER_PLAYER * 2 + SOUL_STAFFS * SigilBase.MOST_SOULS)
 const ENEMY_ROWS: int = 32
 const POOL_SIZE: int = PLAYER_ROWS + ENEMY_ROWS
 ## Every owner there is: the actor ids.
@@ -108,8 +111,10 @@ const DECOY_OFFSET: Vector2 = Vector2(0.0, -12.0)
 
 ## A soul (gameplay/ai/README.md, "Souls"; open questions for the owner): its health (four of a bolt's
 ## hits), its hit circle and where it sits from the feet, how fast it floats, the seconds a fallen one
-## takes to come back, how far it may be left behind before it is put back at its holder's feet, and
-## the spots it floats to round its holder's feet, by the order they are taken.
+## takes to come back, how far it may be left behind before it is put back at its holder's feet (its
+## brain keeps it within its profile's `leash`, SOUL_PROFILE; this is the last word), and the spots it
+## rests at round its holder's feet, by the order they are taken (a ring of four, then two of six:
+## SOUL_STAFFS × MOST_SOULS of them, every soul of a holder its own).
 const SOUL_HEALTH: float = 20.0
 const SOUL_RADIUS: float = 6.0
 const SOUL_OFFSET: Vector2 = Vector2(0.0, -16.0)
@@ -118,7 +123,13 @@ const SOUL_RETURN: float = 6.0
 const SOUL_LEASH: float = 320.0
 ## Where a soul's face sits on its body (as a wizard's: the look tells it where the head is).
 const SOUL_FACE: Vector2 = Vector2(-5.0, -20.0)
-const SOUL_SPOTS: Array[Vector2] = [Vector2(-30.0, -8.0), Vector2(30.0, -8.0), Vector2(-22.0, 22.0), Vector2(22.0, 22.0)]
+const SOUL_SPOTS: Array[Vector2] = [
+	Vector2(-30.0, -8.0), Vector2(30.0, -8.0), Vector2(-22.0, 22.0), Vector2(22.0, 22.0),
+	Vector2(25.0, -35.0), Vector2(50.0, 0.0), Vector2(25.0, 35.0), Vector2(-25.0, 35.0), Vector2(-50.0, 0.0), Vector2(-25.0, -35.0),
+	Vector2(0.0, -54.0), Vector2(61.0, -27.0), Vector2(61.0, 27.0), Vector2(0.0, 54.0), Vector2(-61.0, 27.0), Vector2(-61.0, -27.0),
+]
+## How a soul plays (an `AIBrain` on its holder's side, kept by it: content/enemies/profiles/soul.tres).
+const SOUL_PROFILE: AIProfile = preload("res://content/enemies/profiles/soul.tres")
 ## A fallen soul's wisp: seconds it fades over, how far it rises and grows meanwhile, and how many can
 ## fade at once (the oldest is taken for a new one).
 const WISP_TIME: float = 0.45
@@ -206,7 +217,7 @@ var _soul_id: PackedInt32Array = PackedInt32Array()
 static var found: Node = null
 ## Each row's decoy's or soul's mind, health and look, kept as it is made (`_make_decoy`, `_make_soul`):
 ## found with no lookup.
-var _minds: Array[DecoyController] = []
+var _minds: Array[ActorController] = []
 var _healths: Array[Health] = []
 var _looks: Array[ActorLook] = []
 ## The `Actors` autoload, found as it is ready (`_actor_table`'s last fallback).
@@ -369,6 +380,8 @@ func step(delta: float) -> void:
 				_end(row, true)
 			continue
 		var decoy: Actor = _decoys[row]
+		if _kind[row] == SOUL:
+			_pass_friends(row)
 		# In the Tick's steps its looks are left for the frame's looks pass, as a body's the Tick
 		# steps (perf plan T4-11e: a step steps no look); stepped by hand, at once.
 		decoy.tick_step(delta, TreeLater.held())
@@ -423,6 +436,15 @@ func souls_of(caster: int) -> Array[Actor]:
 		if _kind[row] == SOUL and _owner[row] == caster and _back_in[row] <= 0.0:
 			out.append(_decoys[row])
 	return out
+
+
+## How many souls the staff on hand `hand` of the owner actor `owner` has, a fallen one counted.
+func souls_of_staff(owner: int, hand: int) -> int:
+	var found: int = 0
+	for row in POOL_SIZE:
+		if _kind[row] == SOUL and _owner[row] == owner and _tag[row] == hand:
+			found += 1
+	return found
 
 
 ## How many entities of `kind` the owner actor `owner` has.
@@ -481,11 +503,12 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 		return
 	# The unseated owners' part of the pool (no seat drives the owner).
 	var enemy: bool = not _seated(owner)
-	if kind == SOUL and count_owned(SOUL, owner) >= mini(SigilBase.MOST_SOULS, PER_ENEMY if enemy else PER_PLAYER):
-		# A holder's souls are its most (every staff of it that summons shares them, a fallen one
-		# counted): the ask is let go, none sent away.
-		return
-	if count_owned(kind, owner) >= (PER_ENEMY if enemy else PER_PLAYER):
+	if kind == SOUL:
+		if souls_of_staff(owner, tag) >= (mini(SigilBase.MOST_SOULS, PER_ENEMY) if enemy else SigilBase.MOST_SOULS):
+			# The staff's souls are its most (each staff that summons calls its own, a fallen one
+			# counted): the ask is let go, none sent away.
+			return
+	elif count_owned(kind, owner) >= (PER_ENEMY if enemy else PER_PLAYER):
 		_end(_oldest(kind, owner), true)
 	var row: int = _free_row(enemy)
 	if row < 0:
@@ -554,11 +577,11 @@ func _place_soul(row: int) -> bool:
 	var held: Array[StaffCards] = [StaffCards.make(base, holder.caster.cards_of(hand))]
 	caster.hold_staffs(held)
 	caster.start_levels = [holder.caster.levels_of(hand)]
-	var mind := _minds[row] as SoulController
+	var mind := _minds[row] as AIController
 	mind.team = _team_of(owner)
-	mind.holder = owner
-	mind.spot = SOUL_SPOTS[_spot[row]]
-	mind.started(soul)
+	mind.entities = self
+	mind.brain.ward = holder
+	mind.brain.ward_spot = SOUL_SPOTS[_spot[row]]
 	soul.belongs_to = owner
 	soul.ramp = _ramp[row]
 	soul.set_local_place(holder.place())
@@ -574,9 +597,20 @@ func _place_soul(row: int) -> bool:
 	# A soul of the wizards' side passes its friends; one of any other side hurts all as every body does
 	# (enemies hurt each other: "Everything hurts everything").
 	if projectiles != null and soul.id >= 0 and _team_of(owner) == ActorsScript.TEAM_WIZARDS:
-		projectiles.set_pass_allies(soul.id, true)
 		_soul_id[row] = soul.id
+		_pass_friends(row)
 	return true
+
+
+## Row `row`'s standing soul of the wizards' side: its spells pass its friends (`set_pass_allies`), but
+## for a cast that only heals (a mend: its friends are what it is for, and it hurts nobody), told
+## before each of its steps from what its staff casts next (a shot keeps what it hits as it was cast).
+func _pass_friends(row: int) -> void:
+	if _soul_id[row] < 0 or projectiles == null:
+		return
+	var caster: Caster = _decoys[row].caster
+	var sense: CastSense = caster.next_cast_sense(0) if caster != null else null
+	projectiles.set_pass_allies(_soul_id[row], sense == null or not sense.heals or sense.harms())
 
 
 ## Row `row`'s soul fell (its health ran out): its body leaves play where it stood, a wisp fading there,
@@ -590,7 +624,7 @@ func _fall_soul(row: int) -> void:
 ## put back at its holder's feet, coming into view again. False when its holder is no body in play.
 func _leash_soul(row: int) -> bool:
 	var soul: Actor = _decoys[row]
-	var holder: Node2D = (_minds[row] as SoulController).holder_body(soul)
+	var holder: Node2D = _holder_of(row)
 	if holder == null:
 		return false
 	var feet: Vector2 = Actor.place_of(holder)
@@ -604,7 +638,13 @@ func _leash_soul(row: int) -> bool:
 	return true
 
 
-## The first of SOUL_SPOTS no other soul of `owner` floats to (row `row` aside), else the first.
+## Row `row`'s soul's holder, while it is a body in play; else null.
+func _holder_of(row: int) -> Node2D:
+	var holder: Node2D = _body_of(_owner[row])
+	return holder if holder != null and TreeLater.in_play(holder) else null
+
+
+## The first of SOUL_SPOTS no other soul of `owner` rests at (row `row` aside), else the first.
 func _free_spot(owner: int, row: int) -> int:
 	var taken: int = 0
 	for other in POOL_SIZE:
@@ -622,7 +662,7 @@ func _free_spot(owner: int, row: int) -> int:
 ## (`Spells.entity_body`), so its triggers cast from it along its aim.
 func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> void:
 	var decoy: Actor = _new_body(row, DECOY)
-	var mind: DecoyController = _minds[row]
+	var mind := _minds[row] as DecoyController
 	mind.team = _team_of(owner)
 	mind.reach = CarrierDecoy.of(spells).homing_reach(tag) if spells != null else 0.0
 	mind.started(decoy)
@@ -748,8 +788,9 @@ func _make_soul(row: int) -> Actor:
 	face.name = "Face"
 	face.anchor = SOUL_FACE
 	soul.add_child(face)
-	var mind := SoulController.new()
+	var mind := AIController.new()
 	mind.name = "Mind"
+	mind.profile = SOUL_PROFILE
 	soul.add_child(mind)
 	_decoys[row] = soul
 	_minds[row] = mind
@@ -780,7 +821,7 @@ func rebuild_derived() -> void:
 			there = get_node_or_null(NodePath("Soul%d" % row)) as Actor
 		if there != null:
 			_decoys[row] = there
-			_minds[row] = there.get_node_or_null(^"Mind") as DecoyController
+			_minds[row] = there.get_node_or_null(^"Mind") as ActorController
 			_healths[row] = there.get_node_or_null(^"Health") as Health
 			_looks[row] = there.get_node_or_null(^"Look") as ActorLook
 		elif _decoys[row] != null and (not is_instance_valid(_decoys[row]) or _decoys[row].is_inside_tree()):

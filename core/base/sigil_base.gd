@@ -10,8 +10,8 @@ extends ItemContent
 ##
 ## **A sigil that summons** (`when` SUMMONS, `summons()`; the owner, 2026-12-04): a kind of its own.
 ## While its staff is on a hand, its holder cannot cast that staff at all (`Caster.may_cast`); instead
-## the staff calls its souls, one every `amount` seconds, up to MOST_SOULS: pale ghosts of the staff
-## that float near the holder, aim by themselves and cast its cards at their own cooldown and mana. The
+## the staff calls its souls, one every `amount` seconds, up to MOST_SOULS of its own: pale ghosts of the staff
+## that keep near the holder, fight by the enemies' AI on the holder's side and cast its cards at their own cooldown and mana. The
 ## Caster asks for each (`entity_spawn_requested` of kind SOUL, its tag the hand); gameplay/ai's
 ## Entities makes, steps and ends them (gameplay/ai/README.md, "Souls").
 
@@ -22,15 +22,16 @@ extends ItemContent
 ## seconds after a move its holder's spell made ended; `full`, its staff's pool full (`amount` unused);
 ## `drained`, its staff's pool below `amount` of its most; `beat`, once each `amount` seconds of its
 ## staff's own (since its last cast by itself, or since its sigils were put on or changed); `souls`
-## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while fewer than
-## MOST_SOULS are out (above). A new condition is a name here, its amount's bounds in
+## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while it has fewer than
+## MOST_SOULS out (above). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
 const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls"]
 ## The condition of a sigil that summons: its staff's souls cast it, its holder never does.
 const SUMMONS: StringName = &"souls"
 ## The kind of entity a soul is (`entity_spawn_requested`, Entities).
 const SOUL: StringName = &"soul"
-## The most souls one holder has out at once (the owner, 2026-12-04).
+## The most souls one staff that summons has out at once: each such staff calls its own, so two give
+## up to eight (the owner, 2026-12-04, "4 per staff").
 const MOST_SOULS: int = 4
 ## Each condition's amount: above its first number and at most its second, and what it is.
 const AMOUNTS: Dictionary = {

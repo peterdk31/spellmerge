@@ -1,9 +1,11 @@
 extends "res://tests/support/suite.gd"
-## The souls (gameplay/ai/README.md, "Souls"; Entities, SoulController, SoulLook): a wizard whose RB
-## staff holds a bolt and the Staff Souls sigil (content/sigils/staff_souls) calls a soul every 2.5 s,
-## up to four; they float by it, aim and cast the bolt by themselves at their own cooldown and mana, pass
-## their friends, can be hurt and fall, come back after a while, are put back when left far behind, go
-## when the sigil comes off, and play the same through a snapshot. Each test builds its own world
+## The souls (gameplay/ai/README.md, "Souls"; Entities, an AIBrain kept by its holder, SoulLook): a
+## wizard whose RB staff holds a bolt and the Staff Souls sigil (content/sigils/staff_souls) calls a soul
+## every 2.5 s, up to four a staff (two such staffs, eight); they keep by it, play the staff as the AI
+## does (leading a moving foe, going in with a swing and back, healing their holder with a mend and never
+## a foe, dashing only within their leash) at its own cooldown and mana, pass their friends, can be hurt
+## and fall, come back after a while, are put back when left far behind, go when the sigil comes off, and
+## play the same through a snapshot. Each test builds its own world
 ## (ai_fixture.gd) with Entities on it, stepped by hand in fixed steps.
 
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -33,8 +35,9 @@ func after_each() -> void:
 	_wizard_casts = 0
 
 
-## A world with one wizard at the origin holding a bolt on RB with the sigil on it, and Entities.
-func _setup() -> void:
+## A world with one wizard at the origin holding `cards` on RB with the sigil on it (and `second`, when
+## given, on LB, the sigil on it too), and Entities.
+func _setup(cards: Array = [&"bolt"], second: Array = []) -> void:
 	world = AiFixture.new(root, 0)
 	entities = EntitiesScript.new()
 	entities.events = world.bus
@@ -51,13 +54,15 @@ func _setup() -> void:
 	staff.max_mana = 100.0
 	staff.mana_regen = 20.0
 	staff.head = preload("res://content/wizard/staffs/star/head@2x.png")
-	var hands: Array[StaffBase] = [staff, null, null, null]
-	wizard = world.wizard(0, Vector2.ZERO, null, staff, [[&"bolt"], [], [], []], hands)
+	var hands: Array[StaffBase] = [staff, staff if not second.is_empty() else null, null, null]
+	wizard = world.wizard(0, Vector2.ZERO, null, staff, [cards, second, [], []], hands)
 	world.players.append(wizard)
 	# Put on as a player puts it on: from the sigils bag, through the inventory.
 	wizard.inventory.registry = world.registry
-	wizard.inventory.add(ItemStack.of(ItemKinds.SIGIL, SOULS.id, 1))
+	wizard.inventory.add(ItemStack.of(ItemKinds.SIGIL, SOULS.id, 2 if not second.is_empty() else 1))
 	check_equal(wizard.inventory.put_sigil(0, SOULS.id), Inventory.Refusal.NONE, "the sigil put on RB's staff")
+	if not second.is_empty():
+		check_equal(wizard.inventory.put_sigil(1, SOULS.id), Inventory.Refusal.NONE, "and on LB's")
 	wizard.caster.cast_done.connect(func(_at: int, _o: Vector2, _d: Vector2) -> void: _wizard_casts += 1)
 
 
@@ -219,7 +224,7 @@ func test_a_soul_fight_rolled_back_plays_on_the_same() -> void:
 		var souls: Array[Actor] = fight.entities.souls_of(body.id)
 		check_equal(souls.size(), 2, "the two souls are back (%d)" % again)
 		for soul in souls:
-			check(soul.get_node_or_null(^"Mind") is SoulController and soul.caster.cards_of(0).has(&"bolt"), "made again with its mind and staff")
+			check(soul.get_node_or_null(^"Mind") is AIController and soul.caster.cards_of(0).has(&"bolt"), "made again with its mind and staff")
 			check(soul.get_node_or_null(^"Look") is SoulLook and soul.get_node_or_null(^"Face") is Face, "and its look and face")
 		var later := Desync.new()
 		for i in AFTER:
@@ -280,3 +285,130 @@ func test_an_enemys_souls_pass_nobody() -> void:
 		return
 	check_equal(souls[0].team(), enemy.team(), "on its holder's team")
 	check_equal(world.projectiles.passed_by(souls[0].id), 0, "its spells pass nobody")
+
+
+## An imp that stands for the test, stepped by nobody (it neither walks nor fights back), at `at`.
+func _still_imp(at: Vector2) -> Actor:
+	var imp: Actor = world.imp(at)
+	world.enemies.erase(imp)
+	return imp
+
+
+## The farthest any soul of the wizard stood from it over `seconds` of the world.
+func _farthest_over(seconds: float) -> float:
+	var most: float = 0.0
+	for i in roundi(seconds / STEP):
+		_run(STEP)
+		for soul in _souls():
+			most = maxf(most, soul.place().distance_to(wizard.place()))
+	return most
+
+
+func test_a_soul_plays_by_the_ai_on_its_holders_side_and_warns_of_nothing() -> void:
+	_setup()
+	_run(2.5)
+	var soul: Actor = _souls()[0]
+	var mind := soul.get_node_or_null(^"Mind") as AIController
+	check(mind != null, "an AI drives it")
+	if mind == null:
+		return
+	check_equal(mind.profile, EntitiesScript.SOUL_PROFILE, "by the souls' profile")
+	check(mind.brain.ward == wizard, "kept by its holder")
+	check(mind.brain.entities == entities and mind.brain.board == entities.board, "with Entities and its team board")
+	check(mind.profile.leash > 0.0, "on a leash")
+	check(not mind.brain.warns(), "an ally: it telegraphs nothing")
+
+
+func test_a_soul_leads_a_moving_foe() -> void:
+	_setup()
+	var imp: Actor = _still_imp(Vector2(-90.0, -150.0))
+	var leads: Array[float] = []
+	_run(2.5)
+	check_equal(_souls().size(), 1, "one soul")
+	if _souls().is_empty():
+		return
+	var soul: Actor = _souls()[0]
+	soul.caster.cast_done.connect(func(_at: int, from: Vector2, way: Vector2) -> void:
+		# How far ahead of the imp (along its walk, +x) the cast went, in radians.
+		var straight: Vector2 = imp.place() + imp.body_offset - from
+		leads.append(absf(straight.angle_to(way)) * signf(way.normalized().x - straight.normalized().x)))
+	# The imp walks right at 70 px a second, in the souls' sight.
+	imp.velocity = Vector2(70.0, 0.0)
+	for i in roundi(2.0 / STEP):
+		imp.set_local_place(imp.place() + imp.velocity * STEP)
+		_run(STEP)
+	check(leads.size() >= 2, "the soul cast at it (%d)" % leads.size())
+	for lead in leads:
+		check(lead > deg_to_rad(2.0), "each cast aimed ahead of it (%.1f degrees)" % rad_to_deg(lead))
+
+
+func test_a_soul_with_a_swing_goes_in_and_comes_back_within_its_leash() -> void:
+	_setup([&"swing"])
+	var near: Actor = _still_imp(Vector2(95.0, 0.0))
+	var far: Actor = _still_imp(Vector2(-320.0, 0.0))
+	var before: float = near.health.health
+	var leash: float = EntitiesScript.SOUL_PROFILE.leash
+	var most: float = _farthest_over(6.0)
+	check(near.health.health < before, "it went in and swung at the near imp")
+	check(most <= leash + 8.0, "never past its leash (%.0f of %.0f)" % [most, leash])
+	# The near one gone: the far one is past its leash, so it keeps by its holder.
+	near.health.take(near.health.health + 1.0)
+	near.leave_play()
+	most = _farthest_over(4.0)
+	check(most <= leash + 8.0, "nor after the far imp (%.0f)" % most)
+	var soul: Actor = _souls()[0]
+	check(soul.place().distance_to(wizard.place()) <= 48.0, "back by its holder (%.0f)" % soul.place().distance_to(wizard.place()))
+	check_equal(far.health.health, far.health.max_health, "the far imp, out of its reach, unhurt")
+
+
+func test_a_soul_with_a_mend_heals_its_holder_and_never_a_foe() -> void:
+	_setup([&"mend", &"bolt"])
+	var imp: Actor = _still_imp(Vector2(0.0, -130.0))
+	imp.health.take(imp.health.max_health * 0.5)
+	var imp_hurt: float = imp.health.health
+	_run(2.5)
+	check_equal(_souls().size(), 1, "one soul")
+	var aimed_at_foe: Array[int] = [0]
+	if not _souls().is_empty():
+		var soul: Actor = _souls()[0]
+		soul.caster.cast_done.connect(func(_at: int, from: Vector2, way: Vector2) -> void:
+			if way.dot((imp.place() - from).normalized()) > 0.95:
+				aimed_at_foe[0] += 1)
+	wizard.health.take(wizard.health.max_health * 0.6)
+	var hurt: float = wizard.health.health
+	_run(4.0)
+	check(wizard.health.health > hurt, "its holder healed (%.1f from %.1f)" % [wizard.health.health, hurt])
+	check_equal(aimed_at_foe[0], 0, "never cast at the foe")
+	check(imp.health.health <= imp_hurt, "the foe not healed")
+
+
+func test_a_soul_with_a_dash_stays_on_its_leash() -> void:
+	_setup([&"dash"])
+	var dashes: Array[int] = [0]
+	# Within its leash and a dash of its holder, so it closes in by dashing, until a dash would end
+	# past its leash.
+	_still_imp(Vector2(190.0, 0.0))
+	_run(2.5)
+	if not _souls().is_empty():
+		_souls()[0].caster.cast_done.connect(func(_at: int, _o: Vector2, _w: Vector2) -> void: dashes[0] += 1)
+	var leash: float = EntitiesScript.SOUL_PROFILE.leash
+	var most: float = _farthest_over(6.0)
+	check(dashes[0] >= 1, "it dashed (%d)" % dashes[0])
+	check(most <= leash + 8.0, "never past its leash (%.0f of %.0f)" % [most, leash])
+
+
+func test_two_sigil_staffs_call_up_to_eight() -> void:
+	_setup([&"bolt"], [&"bolt"])
+	_run(2.6)
+	check_equal(_souls().size(), 2, "a soul from each staff")
+	_run(10.0)
+	check_equal(_souls().size(), 8, "four a staff")
+	check_equal(entities.souls_of_staff(wizard.id, 0), 4, "four of RB's")
+	check_equal(entities.souls_of_staff(wizard.id, 1), 4, "four of LB's")
+	_run(5.0)
+	check_equal(_souls().size(), 8, "never more than eight")
+	var spots: Array[Vector2] = []
+	for soul in _souls():
+		spots.append((soul.place() - wizard.place()).snapped(Vector2(8.0, 8.0)))
+	for i in spots.size():
+		check_equal(spots.count(spots[i]), 1, "each of the eight rests at a spot of its own")

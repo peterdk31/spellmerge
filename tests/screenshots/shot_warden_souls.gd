@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the Warden (content/starter_builds/warden) in a fight: its Haunt staff's souls (the
 ## Staff Souls sigil, gameplay/ai/README.md, "Souls"): the first one coming into view by the wizard
-## (`warden_soul_appearing`, 4x), then all four floating round it, bolting the arena's foes
+## (`warden_soul_appearing`, 4x) and whole, a blue-white ghost with its glow (`warden_soul_ghost`, 4x),
+## then all four keeping by it, bolting the arena's foes
 ## (`warden_souls_fight`, the whole screen, and `warden_souls_4x`, a crop), and a moment later
 ## (`warden_souls_later`).
 
@@ -37,6 +38,10 @@ func take() -> void:
 		await physics_frame
 	var first: Actor = (entities.call("souls_of", wizard.id) as Array)[0] as Actor
 	await snap(first.global_position + Vector2(0.0, -16.0), "warden_soul_appearing", Vector2i(40, 30), 4)
+	for i in 30:
+		await physics_frame
+	if is_instance_valid(first) and first.is_inside_tree():
+		await snap(first.global_position + Vector2(0.0, -16.0), "warden_soul_ghost", Vector2i(40, 30), 4)
 	# The souls fight the arena's foes as they come, and fall and come back: the shot is taken once
 	# four stand together (or after a while, with as many as stand then).
 	await wait_for(func() -> bool: return souls.call() >= 4, 1200)

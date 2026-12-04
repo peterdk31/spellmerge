@@ -91,13 +91,13 @@ const DECOY_HEALTH: float = 15.0
 const DECOY_RADIUS: float = 8.0
 const DECOY_OFFSET: Vector2 = Vector2(0.0, -12.0)
 
-## A soul (gameplay/ai/README.md, "Souls"; open questions for the owner): its health (four of a bolt's
-## hits), its hit circle and where it sits from the feet, how fast it floats, the seconds a fallen one
+## A soul (gameplay/ai/README.md, "Souls"; open questions for the owner): its health (1: any hit pops it,
+## the owner, 2026-12-04, "Let's try with 1hp"), its hit circle and where it sits from the feet, how fast it floats, the seconds a fallen one
 ## takes to come back, how far it may be left behind before it is put back at its holder's feet (its
 ## brain keeps it within its profile's `leash`, SOUL_PROFILE; this is the last word), and the spots it
 ## rests at round its holder's feet, by the order they are taken (a ring of four, then two of six:
 ## SOUL_STAFFS × MOST_SOULS of them, every soul of a holder its own).
-const SOUL_HEALTH: float = 20.0
+const SOUL_HEALTH: float = 1.0
 const SOUL_RADIUS: float = 6.0
 const SOUL_OFFSET: Vector2 = Vector2(0.0, -16.0)
 const SOUL_SPEED: float = 130.0

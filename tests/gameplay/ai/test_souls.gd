@@ -129,12 +129,15 @@ func test_souls_aim_and_cast_by_themselves_and_the_holder_never_does() -> void:
 	var imp: Actor = world.imp(Vector2(140.0, 0.0))
 	var start: float = imp.health.health
 	var soul_casts: Array[int] = [0]
-	# A hit on the wizard holds its time a little (the hit-stop): a soul by 3 s.
-	_run(3.0)
+	# A hit on the wizard holds its time a little (the hit-stop): a soul by 2.6 s.
+	_run(2.6)
 	check_equal(_souls().size(), 1, "one soul")
 	if _souls().is_empty():
 		return
 	var soul: Actor = _souls()[0]
+	# It stands through the imp's hits (a soul has 1 health): this is about its aim.
+	soul.health.max_health = 100000.0
+	soul.health.reset(100000.0)
 	soul.caster.cast_done.connect(func(_at: int, _o: Vector2, _d: Vector2) -> void: soul_casts[0] += 1)
 	# Its holder holds the staff's button down all the while.
 	wizard.intent.hold(0, true)
@@ -201,6 +204,23 @@ func test_foes_hurt_souls() -> void:
 	check(soul.health.health < before, "a foe's hit hurts a soul")
 
 
+## The owner, 2026-12-04 ("Let's try with 1hp"): a soul has 1 health, so one foe's hit of 1 damage pops
+## it, and it comes back after SOUL_RETURN as any fallen soul.
+func test_one_hit_of_one_damage_ends_a_soul() -> void:
+	_setup()
+	_run(2.5)
+	check_equal(_souls().size(), 1, "one soul")
+	var soul: Actor = _souls()[0]
+	check_equal(soul.health.health, 1.0, "it has 1 health")
+	var imp: Actor = world.imp(Vector2(200.0, 0.0))
+	world.combat.hit(imp.id, soul, 1)
+	_run(STEP)
+	check_equal(_souls().size(), 0, "one hit of 1 damage popped it")
+	check_equal(entities.souls_of_staff(wizard.id, 0), 1, "its row is kept, a fallen soul counted")
+	_run(EntitiesScript.SOUL_RETURN + 0.25)
+	check(_souls().size() >= 1, "it comes back")
+
+
 func test_a_soul_left_far_behind_is_put_back() -> void:
 	_setup()
 	_run(2.5)
@@ -242,7 +262,7 @@ func test_a_soul_fight_rolled_back_plays_on_the_same() -> void:
 	for i in AFTER:
 		fight.step()
 		first.capture(fight.areas())
-	check(fight.entities.souls_of(body.id).size() >= 3, "a soul came after the snapshot")
+	check(fight.entities.souls_of_staff(body.id, 0) >= 3, "a soul came after the snapshot (a fallen one counted: a soul has 1 health)")
 	for again in 2:
 		for problem in fight.restore(snapshot, 329):
 			check(false, problem)

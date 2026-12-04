@@ -1204,7 +1204,11 @@ func _on_player_joined(player: int) -> void:
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
 	var loadout: PlayerLoadout = left_players.take(player)
-	if loadout == null and mode == MODE_RUN and armory.from_armory:
+	if loadout == null and mode == MODE_HUB:
+		# A new seat in the hub wears its pick's build, else the default (`Armory.worn`; the owner,
+		# 2026-12-04).
+		loadout = armory.worn(player, registry)
+	elif loadout == null and mode == MODE_RUN and armory.from_armory:
 		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
 		var build: StarterBuild = armory.default_of(registry)
 		if build != null:
@@ -1239,19 +1243,14 @@ func _on_player_left(player: int) -> void:
 	if wizard == null:
 		return
 	_wizards.erase(wizard)
-	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory);
-	# but a build worn from the Armory goes with its pick (below): the seat comes back as the hub's own.
-	if mode == MODE_HUB and armory.picks[player] != &"":
-		left_players.take(player)
-	elif state != State.IDLE:
+	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory); in
+	# the hub its Armory pick stays too (the owner, 2026-12-04).
+	if state != State.IDLE:
 		var body := wizard as Actor
 		var held: Inventory = body.inventory if body != null else null
 		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
-	if mode == MODE_HUB:
-		# A seat gone from the hub takes its pick with it: whoever takes the seat next picks anew.
-		armory.take(player, &"", events)
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
 	var body_left := wizard as Actor
 	if body_left != null:
@@ -1425,8 +1424,9 @@ func _spawn_players(parent: Node2D, room: RoomBase, players: Array[int], party: 
 		_downed[index] = false
 	for index: int in players:
 		var loadout: PlayerLoadout = party.of(index) if party != null else null
-		# A pick at the Armory alone (back in the hub from a run): the wizard wears its build (`Armory.worn`).
-		if loadout != null and loadout.only_starter():
+		# In the hub a wizard always wears a build (the owner, 2026-12-04): with no loadout, or a pick at
+		# the Armory alone (back from a run), its pick's, else the default (`Armory.worn`).
+		if (loadout == null and mode == MODE_HUB) or (loadout != null and loadout.only_starter()):
 			loadout = armory.worn(index, registry)
 		_add_wizard(parent, room, index, Vector2.INF, loadout)
 

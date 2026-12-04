@@ -18,10 +18,12 @@ extends RefCounted
 ##   (`PlayerLoadout.starter`), so a hub begun anew (after a run, or for a machine joining) has it
 ##   back from the frames service's party, and seats it wearing its build (`worn`); a run begun reads
 ##   it from the build each seat took along.
-## - **The run's start** (`party`): a seat with a pick takes its wizard as it stands in the hub, the
-##   build it wears with all it changed and gathered there (the cheat code's too; the owner,
-##   2026-12-04: "Carry everything"); a seat with none the default build (`StarterBuild.loadout`).
-##   Always the loadout itself, never an id, so a recording carries it. Nothing is rolled.
+## - **Worn in the hub** (`worn`): every seat's wizard wears its pick's build, or the default with no
+##   pick, from the hub's start (the owner, 2026-12-04), so what it holds there is what it takes along.
+## - **The run's start** (`party`): each seat takes its wizard as it stands in the hub, the build it
+##   wears with all it changed and gathered there (the cheat code's too; the owner, 2026-12-04: "Carry
+##   everything"); a seat with no wizard's loadout the default build (`StarterBuild.loadout`). Always
+##   the loadout itself, never an id, so a recording carries it. Nothing is rolled.
 
 const EventsScript := preload("res://core/events/events.gd")
 const PlayerScript := preload("res://gameplay/player/player.gd")
@@ -89,38 +91,35 @@ func builds_of(content_registry: Node) -> Array[StarterBuild]:
 
 
 ## What a run's start takes along for `seats` (each a seat with a wizard), from `in_hub` (each seat's
-## wizard's loadout as it stands, `Flow._party_of`): a seat with a pick its own, as it stands (the build
-## it wears, with what it changed and gathered in the hub; the owner, 2026-12-04), else the default
-## build's staffs, hands and bag, with no pick. A seat with neither takes nothing (its mode's staffs).
+## wizard's loadout as it stands, `Flow._party_of`): each seat its own, as it stands (the build it
+## wears, with what it changed and gathered in the hub; the owner, 2026-12-04), with its pick (none for
+## the default); a seat missing from `in_hub` the build it would wear (`worn`), or nothing with no
+## build at all (its mode's staffs).
 func party(seats: Array[int], in_hub: PartyLoadout, content_registry: Node) -> PartyLoadout:
 	var out := PartyLoadout.new()
 	for seat: int in seats:
-		var held: PlayerLoadout = in_hub.of(seat) if in_hub != null and _picked(seat, content_registry) else null
+		var held: PlayerLoadout = in_hub.of(seat) if in_hub != null else null
+		if held == null:
+			held = worn(seat, content_registry)
 		if held != null:
-			held.set_starter(picks[seat])
+			held.set_starter(picks[seat] if seat >= 0 and seat < SEATS else &"")
 			out.put(seat, held)
-			continue
-		var build: StarterBuild = default_of(content_registry)
-		if build != null:
-			var loadout: PlayerLoadout = build.loadout(content_registry)
-			loadout.set_starter(&"")
-			out.put(seat, loadout)
 	return out
 
 
-## True when seat `seat` has a pick the registry knows.
-func _picked(seat: int, content_registry: Node) -> bool:
-	return seat >= 0 and seat < SEATS and build_of(content_registry, picks[seat]) != null
-
-
-## What seat `seat`'s wizard wears in the hub: its pick's build as a fresh loadout (staffs, hands
-## and bag, `StarterBuild.loadout`) with the pick in it; null with no pick (the hub's own staffs).
+## What seat `seat`'s wizard wears in the hub: its pick's build, else the default, as a fresh loadout
+## (staffs, hands and bag, `StarterBuild.loadout`) with its pick in it (none for the default); null
+## with no build at all (the hub's own staffs).
 func worn(seat: int, content_registry: Node) -> PlayerLoadout:
-	var build: StarterBuild = build_of(content_registry, picks[seat]) if seat >= 0 and seat < SEATS else null
+	var picked: StringName = picks[seat] if seat >= 0 and seat < SEATS else &""
+	var build: StarterBuild = build_of(content_registry, picked)
+	if build == null:
+		picked = &""
+		build = default_of(content_registry)
 	if build == null:
 		return null
 	var loadout: PlayerLoadout = build.loadout(content_registry)
-	loadout.set_starter(picks[seat])
+	loadout.set_starter(picked)
 	return loadout
 
 

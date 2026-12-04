@@ -183,24 +183,14 @@ func test_a_pick_at_its_stand_changes_the_party_source() -> void:
 	check_equal(flow.armory.picks[0], &"marksman", "a pick changed any time in the hub")
 
 
-## Seat `seat`'s wizard holds the hub's own staffs (`Flow.staffs_for_mode`) on its hands.
-func _holds_hub_staffs(seat: int, where: String) -> void:
-	var wizard := flow.get_wizard(seat) as Actor
-	var staffs: Array[StaffBase] = flow.staffs_for_mode()
-	for at in 4:
-		var has: bool = at < staffs.size() and staffs[at] != null
-		check_equal(wizard.caster.holds(at), has, "seat %d's hand %d as the hub's own %s" % [seat, at, where])
-		if has:
-			check_equal(wizard.caster.staff_of(at).id, staffs[at].id, "seat %d's hand %d holds the hub's staff %s" % [seat, at, where])
-
-
 ## The owner, 2026-12-04: a pick is worn in the hub at once, so a player can try the build before a
-## run; another pick swaps it again, and a seat with no pick keeps the hub's own staffs.
+## run; another pick swaps it again, and a seat with no pick wears the default.
 func test_a_pick_is_worn_in_the_hub_at_once_and_another_swaps_it() -> void:
 	_start([0, 1])
 	_tick()
 	var builds: Array[StarterBuild] = _builds()
-	_holds_hub_staffs(0, "before a pick")
+	# Regression (the owner, 2026-12-04): with no pick, the default is worn from the hub's start.
+	_holds_build(0, builds[0], "before a pick, the default")
 	_to_stand(0, &"warden")
 	_pick(0, &"warden")
 	_holds_build(0, builds[3], "in the hub, as the pick is applied")
@@ -208,7 +198,7 @@ func test_a_pick_is_worn_in_the_hub_at_once_and_another_swaps_it() -> void:
 	for at in builds[3].staffs.size():
 		check_equal(wizard.caster.mana_of(at), wizard.caster.max_mana_of(at), "hand %d's pool full" % at)
 	check(wizard.caster.holds(wizard.caster.current), "a staff of the build on show")
-	_holds_hub_staffs(1, "with no pick")
+	_holds_build(1, builds[0], "with no pick, the default")
 	_to_stand(0, &"marksman")
 	_pick(0, &"marksman")
 	_holds_build(0, builds[1], "after another pick")
@@ -260,19 +250,32 @@ func test_a_worn_build_changed_in_the_hub_follows_into_the_run() -> void:
 		check_equal(run.caster.mana_of(at), run.caster.max_mana_of(at), "the run's pool %d is full" % at)
 
 
-## A seat with no pick starts the run with the default build alone: nothing of the hub's bag nor the
-## cheat code's (the default is not worn in the hub).
-func test_a_seat_with_no_pick_takes_the_default_and_nothing_of_the_hub() -> void:
+## The owner, 2026-12-04: a seat with no pick wears the default in the hub, so it too takes into the run
+## what it holds there, the cheat code's too; a seat joining the hub wears the default as well.
+func test_a_seat_with_no_pick_wears_the_default_and_takes_what_it_holds() -> void:
 	_start([0])
 	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	_holds_build(0, builds[0], "in the hub, no pick")
 	var wizard := flow.get_wizard(0) as Actor
 	events.call("apply_command", &"all_cards_requested", [0])
-	check(wizard.inventory.numbers().size() > FlowScript.START_HANDS, "the cheat code gave premade staffs")
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	var relic_count: int = wizard.inventory.stacks_in(relics).size()
+	var staff_count: int = wizard.inventory.numbers().size()
+	check(relic_count > 0 and staff_count > builds[0].staffs.size(), "the cheat code gave relics and staffs")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	check(flow.get_wizard(1) != null, "seat 1 joined the hub")
+	if flow.get_wizard(1) != null:
+		_holds_build(1, builds[0], "joining the hub, the default")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	_holds_build(0, _builds()[0], "in the run, the default")
-	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
-	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
+	var run := flow.get_wizard(0) as Actor
+	check_equal(run.inventory.stacks_in(relics).size(), relic_count, "the cheat code's relics came along")
+	check_equal(run.inventory.numbers().size(), staff_count, "and its staffs")
+	check_equal(flow.armory.picks[0], &"", "no pick")
+	_holds_build(1, builds[0], "seat 1 in the run, the default")
 
 
 func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
@@ -312,24 +315,32 @@ func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void
 	check_equal(flow.armory.picks[0], &"", "a seat that took the default has no pick")
 
 
-func test_a_seat_leaving_the_hub_takes_its_pick_with_it() -> void:
+## The owner, 2026-12-04: a seat leaving the hub keeps its pick, and back in the hub it holds what it
+## left with, its edits too.
+func test_a_seat_leaving_the_hub_keeps_its_pick_and_what_it_held() -> void:
 	_start([0, 1])
 	_tick()
 	_to_stand(1, &"warden")
 	_pick(1, &"warden")
 	check_equal(flow.armory.picks[1], &"warden", "seat 1 picked")
+	var wizard := flow.get_wizard(1) as Actor
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, &""), Inventory.Refusal.NONE, "hand 0's first card taken off in the hub")
+	var edited: Array[StringName] = wizard.inventory.cards_of(number)
 	input.leave(1)
 	await commands_applied()
-	check_equal(flow.armory.picks[1], &"", "gone with it")
-	check(picked.has([1, &""]), "and told")
-	# Back in the seat, it wears the hub's own staffs, not the build of a pick it no longer has
-	# (the hub shows what the run starts with).
+	check(flow.get_wizard(1) == null, "seat 1 left")
+	check_equal(flow.armory.picks[1], &"warden", "its pick stays")
 	input.add_virtual_device(1)
 	await commands_applied()
 	_tick()
-	check(flow.get_wizard(1) != null, "seat 1 is back")
-	if flow.get_wizard(1) != null:
-		_holds_hub_staffs(1, "back with no pick")
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left with, its edit too")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(0), edited, "and so into the run")
 
 
 ## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,

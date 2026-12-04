@@ -29,9 +29,10 @@ extends Carrier
 ##   `pull_well`, divided by mass, the stronger pull at a body winning). Teammates, its caster and
 ##   props are never pulled. Its pull grows with its size, as its reach does (the owner, 2026-12-04:
 ##   "Do gravity for a bh increase with its mass?" "Yes, with size"; `well_pull`): its card's
-##   `pull_strength` times its share of its full size (15% at its birth, all of it at its full size
-##   uneaten, more with what it swallowed and merged, Bigger and Growth included), so one twice as big pulls twice as hard and as
-##   far; at most SpellLimits.HOLE_TUG_MOST at the core (`tug_of`, a technical bound). In its last suck
+##   `pull_strength` times its share of its full size (all of it at its full size uneaten, more with
+##   what it swallowed and merged, Bigger and Growth included), at least SpellLimits.HOLE_PULL_FLOOR
+##   (40%, the owner's answer on #1170: a just-born hole, 15% of its size, pulls at 40%), so one twice
+##   as big pulls twice as hard and as far; at most SpellLimits.HOLE_TUG_MOST at the core (`tug_of`, a technical bound). In its last suck
 ##   (H6) it pulls `SpellLimits.HOLE_SUCK_PULL` times as hard; in its freeze not at all.
 ## - **H3, it crushes what is in its core.** Its shot hits every body touching its `radius`, any team,
 ##   its caster too, again every `SpellLimits.POOL_TICK` (it forgets what it touched, as a pool does);
@@ -595,9 +596,10 @@ static func pull_share(ending: int) -> float:
 
 ## The pull now (pixels a second at the core) of a hole whose card pulls at `strength`, grown to `grown`
 ## of its full size, at `ending` (H2, H4; the owner, 2026-12-04: its pull grows with its size): its
-## card's pull times its size share times its `pull_share`. At its full size uneaten (1), its card's.
+## card's pull times its size share, at least SpellLimits.HOLE_PULL_FLOOR (the owner's answer on #1170),
+## times its `pull_share`. At its full size uneaten (1), its card's.
 static func well_pull(strength: float, grown: float, ending: int) -> float:
-	return maxf(strength, 0.0) * maxf(grown, 0.0) * pull_share(ending)
+	return maxf(strength, 0.0) * maxf(grown, SpellLimits.HOLE_PULL_FLOOR) * pull_share(ending)
 
 
 ## A hole's bend of shots at its core (radians a second) for its pull `pull` (`well_pull`): `pull /

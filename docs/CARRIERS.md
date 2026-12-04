@@ -465,7 +465,8 @@ Each step it lives it sends `Events.well_pulled`, which Combat answers with `pul
 its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_strength`; Bigger and
 Growth widen it with its radius) is pulled toward its middle, harder near its core and harder the
 bigger it is (the owner, 2026-12-04: its pull, and its bend of shots below, are its card's
-`pull_strength` times its share of its full size, `CarrierBlackHole.well_pull`: 15% at its birth, its
+`pull_strength` times its share of its full size, `CarrierBlackHole.well_pull`, at least
+`SpellLimits.HOLE_PULL_FLOOR` (40%, so a just-born hole at 15% of its size pulls at 40%); its
 card's at its full size uneaten, more as it eats and merges, Bigger and Growth included; at most `SpellLimits.HOLE_TUG_MOST` on foes
 and `HOLE_BEND_MOST` on shots, technical bounds), the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare

@@ -189,7 +189,8 @@ func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	# Its pull is its card's by its size share (the owner, 2026-12-04), not yet full.
 	var grown: float = _holes()._bh_grown[0]
 	check(grown < 1.0, "not yet at its full size (%.2f)" % grown)
-	check(strong <= HOLE.pull_strength * grown and weak >= HOLE.pull_strength * grown * SpellLimits.HOLE_EDGE_SHARE - 0.01, "between its core's and its edge's strength at its size")
+	var share: float = maxf(grown, SpellLimits.HOLE_PULL_FLOOR)
+	check(strong <= HOLE.pull_strength * share and weak >= HOLE.pull_strength * share * SpellLimits.HOLE_EDGE_SHARE - 0.01, "between its core's and its edge's strength at its size")
 	check_equal(_arena.combat.knockback_of(out), Vector2.ZERO, "past its reach nothing")
 
 
@@ -201,7 +202,12 @@ func test_its_pull_and_bend_scale_with_its_size() -> void:
 	var card: float = HOLE.pull_strength
 	check_equal(CarrierBlackHole.well_pull(card, 1.0, CarrierBlackHole.ENDING_OPEN), card, "at its full size, its card's pull")
 	check_equal(CarrierBlackHole.well_pull(card, 2.0, CarrierBlackHole.ENDING_OPEN), card * 2.0, "twice as big, twice as hard")
-	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_OPEN), card * 0.15), "just born, 15%")
+	# The owner's answer on #1170: never below HOLE_PULL_FLOOR (40%) of its card's, however small.
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_OPEN), card * SpellLimits.HOLE_PULL_FLOOR), "just born (15% of its size), at the floor, 40%")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, SpellLimits.HOLE_PULL_FLOOR, CarrierBlackHole.ENDING_OPEN), card * SpellLimits.HOLE_PULL_FLOOR), "at the floor's size, the floor")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.7, CarrierBlackHole.ENDING_OPEN), card * 0.7), "above it, its size's share")
+	check(is_equal_approx(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_SUCK), card * SpellLimits.HOLE_PULL_FLOOR * SpellLimits.HOLE_SUCK_PULL), "the floor sucks harder too")
+	check_equal(CarrierBlackHole.well_pull(card, 0.15, CarrierBlackHole.ENDING_FROZEN), 0.0, "and frozen, none")
 	check(is_equal_approx(CarrierBlackHole.well_pull(card, 1.0, CarrierBlackHole.ENDING_SUCK), card * SpellLimits.HOLE_SUCK_PULL), "its suck as before")
 	check_equal(CarrierBlackHole.well_pull(card, 3.0, CarrierBlackHole.ENDING_FROZEN), 0.0, "frozen, none")
 	check_equal(CarrierBlackHole.bend_of(card), card / SpellLimits.HOLE_BEND_PER, "its bend at 1x is today's")
@@ -211,7 +217,8 @@ func test_its_pull_and_bend_scale_with_its_size() -> void:
 	check_equal(CarrierBlackHole.tug_of(card * 17.0), SpellLimits.HOLE_TUG_MOST, "a well fed one is bounded")
 
 
-## A just-born hole bends and pulls at its size share; fed to twice its full size, twice its card's.
+## A just-born hole bends and pulls at the floor (HOLE_PULL_FLOOR, its size being under it) while its
+## reach is its size's; fed to twice its full size, twice its card's.
 func test_a_small_hole_pulls_softly_and_a_big_one_hard() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open(["black_hole"])
@@ -219,7 +226,9 @@ func test_a_small_hole_pulls_softly_and_a_big_one_hard() -> void:
 	var well: int = holes.hole_well(0)
 	var grown: float = holes._bh_grown[0]
 	check(grown < 0.5, "it opens small (%.2f)" % grown)
-	check(is_equal_approx(_arena.projectiles._well_bend[well], HOLE.pull_strength * grown / SpellLimits.HOLE_BEND_PER), "its bend is its size's share of its card's (%.3f)" % _arena.projectiles._well_bend[well])
+	check(grown < SpellLimits.HOLE_PULL_FLOOR, "under the floor's size (%.2f)" % grown)
+	check(is_equal_approx(_arena.projectiles._well_bend[well], HOLE.pull_strength * SpellLimits.HOLE_PULL_FLOOR / SpellLimits.HOLE_BEND_PER), "its bend is the floor's share of its card's (%.3f)" % _arena.projectiles._well_bend[well])
+	check(is_equal_approx(_arena.projectiles._well_reach[well], HOLE.pull_reach * grown), "while its reach is its size's (%.1f)" % _arena.projectiles._well_reach[well])
 	check(is_equal_approx(_arena.projectiles._well_edge[well], _arena.projectiles._well_bend[well] * SpellLimits.HOLE_EDGE_SHARE), "its edge as ever a share of it")
 	# Born, then fed past its full size: twice it.
 	_arena.run(HOLE.birth_time + STEP)

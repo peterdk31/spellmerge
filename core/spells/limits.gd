@@ -196,6 +196,10 @@ const HOLE_BEND_PER: float = 8.0
 ## full size pulls exactly as its card's numbers: at 60 steps a second a shot turns at most 1.5 rad a
 ## step, a foe moves at most 20 px a step.
 const HOLE_BEND_MOST: float = 90.0
+## The least share of its card's pull a black hole pulls and bends with, however small it is (H2, H4;
+## the owner's answer on #1170, 2026-12-04: "floor at 40%"): a just-born hole (15% of its full size)
+## still curves shots clearly (240 / 8 x 0.4 = 12 rad/s). Its reach still follows its size.
+const HOLE_PULL_FLOOR: float = 0.4
 const HOLE_TUG_MOST: float = 1200.0
 ## How much a black hole grows with each thing it swallows (a shot, a prop), a share of its full size
 ## (H1; the owner, 2026-12-04: "A black hole can start smaller, but it can grow bigger"): with no most,

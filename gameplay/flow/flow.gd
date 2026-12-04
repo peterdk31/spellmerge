@@ -1238,8 +1238,11 @@ func _on_player_left(player: int) -> void:
 	if wizard == null:
 		return
 	_wizards.erase(wizard)
-	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory).
-	if state != State.IDLE:
+	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory);
+	# but a build worn from the Armory goes with its pick (below): the seat comes back as the hub's own.
+	if mode == MODE_HUB and armory.picks[player] != &"":
+		left_players.take(player)
+	elif state != State.IDLE:
 		var body := wizard as Actor
 		var held: Inventory = body.inventory if body != null else null
 		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])

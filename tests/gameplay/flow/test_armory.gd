@@ -305,6 +305,14 @@ func test_a_seat_leaving_the_hub_takes_its_pick_with_it() -> void:
 	await commands_applied()
 	check_equal(flow.armory.picks[1], &"", "gone with it")
 	check(picked.has([1, &""]), "and told")
+	# Back in the seat, it wears the hub's own staffs, not the build of a pick it no longer has
+	# (the hub shows what the run starts with).
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	check(flow.get_wizard(1) != null, "seat 1 is back")
+	if flow.get_wizard(1) != null:
+		_holds_hub_staffs(1, "back with no pick")
 
 
 ## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,

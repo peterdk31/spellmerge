@@ -349,7 +349,7 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 
 ## Hold exactly what `loadout` says, in play (the Armory's pick in the hub, run loop RL8): as
 ## `take_loadout`, in place of everything it held (the staffs on its hands and in its bags, every bag's
-## stacks, its recharges), its Caster's hands following through `empty_hand` and `fill_hand` (each
+## stacks, and so the recharges they kept), its Caster's hands following through `empty_hand` and `fill_hand` (each
 ## pool full), as a staff put on or off a hand does, so the look swaps it as it swaps any (the poof);
 ## every change is told.
 func wear_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RelicBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/relic_base.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/base/card_change.gd" id="2_change"]
+[ext_resource type="Texture2D" path="res://content/relics/big_bang/icon@2x.svg" id="3_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/relics/big_bang/icon.svg" id="3_icon"]
+
+[sub_resource type="Resource" id="Resource_bang"]
+script = ExtResource("2_change")
+kinds = Array[StringName]([&"carrier"])
+ids = Array[StringName]([&"black_hole"])
+number = &"collapse_bang"
+how = 1
+amount = 1.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"big_bang"
+display_name = "The Big Bang"
+description = "When a black hole dies, all it swallowed bursts out violently."
+icon = ExtResource("3_icon_2x")
+icon_small = ExtResource("3_icon")
+card_changes = Array[ExtResource("2_change")]([SubResource("Resource_bang")])
+tier = 4

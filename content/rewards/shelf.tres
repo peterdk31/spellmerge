@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=34 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -212,6 +212,14 @@ count = 1
 weight = 0.4
 price = 45
 
+[sub_resource type="Resource" id="Resource_relic_big_bang"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"big_bang"
+count = 1
+weight = 0.2
+price = 60
+
 [sub_resource type="Resource" id="Altar_carriers"]
 script = ExtResource("3_altar")
 title = "Carrier altar"
@@ -250,5 +258,5 @@ spots = 2
 [resource]
 script = ExtResource("1_table")
 id = &"shelf"
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_3"), SubResource("Resource_heal"), SubResource("Resource_small"), SubResource("Resource_large"), SubResource("Resource_vigor"), SubResource("Resource_reward_reroll"), SubResource("Resource_sigil_when_hurt"), SubResource("Resource_sigil_when_close"), SubResource("Resource_sigil_on_kill"), SubResource("Resource_sigil_when_still"), SubResource("Resource_sigil_after_move"), SubResource("Resource_sigil_every_beat"), SubResource("Resource_sigil_when_drained"), SubResource("Resource_sigil_when_full"), SubResource("Resource_staff_common"), SubResource("Resource_staff_uncommon"), SubResource("Resource_staff_rare"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_hollow_mantle"), SubResource("Resource_relic_kindred_braid"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_3"), SubResource("Resource_heal"), SubResource("Resource_small"), SubResource("Resource_large"), SubResource("Resource_vigor"), SubResource("Resource_reward_reroll"), SubResource("Resource_sigil_when_hurt"), SubResource("Resource_sigil_when_close"), SubResource("Resource_sigil_on_kill"), SubResource("Resource_sigil_when_still"), SubResource("Resource_sigil_after_move"), SubResource("Resource_sigil_every_beat"), SubResource("Resource_sigil_when_drained"), SubResource("Resource_sigil_when_full"), SubResource("Resource_staff_common"), SubResource("Resource_staff_uncommon"), SubResource("Resource_staff_rare"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_hollow_mantle"), SubResource("Resource_relic_kindred_braid"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell"), SubResource("Resource_relic_big_bang")])
 altars = Array[ExtResource("3_altar")]([SubResource("Altar_carriers"), SubResource("Altar_modifiers"), SubResource("Altar_element"), SubResource("Altar_sigils"), SubResource("Altar_general")])

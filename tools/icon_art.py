@@ -431,6 +431,22 @@ def echoing_bell() -> list[Part]:
     ]
 
 
+def big_bang() -> list[Part]:
+    """A dark core bursting: a white-hot ring breaking out of it, eight rays and shards flung outward."""
+    rays: list[Part] = []
+    for k in range(8):
+        a = 2.0 * math.pi * k / 8.0 + 0.4
+        inner = (8.0 + math.cos(a) * 4.6, 8.0 + math.sin(a) * 4.6)
+        outer = (8.0 + math.cos(a) * 7.2, 8.0 + math.sin(a) * 7.2)
+        rays.append(rod(inner, outer, 0.55 if k % 2 == 0 else 0.4, material="Spark", seam=False))
+    return rays + [
+        ring((8.0, 8.0), 4.6, 3.4, material="Spark"),
+        ball((8.0, 8.0), 3.0, 3.0, material="Void"),
+        ball((8.0, 8.0), 1.6, 1.6, colour=OUTLINE),
+        ball((6.8, 6.8), 0.5, 0.5, material="Spark", glint=True),
+    ]
+
+
 def _ward_shield() -> Part:
     """A ward's shield: a stone kite shield, its point down."""
     return poly([(2.0, 1.4), (14.0, 1.4), (14.0, 8.4), (8.0, 15.0), (2.0, 8.4)], bevel=1.0, material="Stone", surface="streak")
@@ -1071,6 +1087,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),
+    "big_bang": (RELICS / "big_bang", big_bang),
     "ember_ward": (RELICS / "ember_ward", ember_ward),
     "rime_ward": (RELICS / "rime_ward", rime_ward),
     "spark_ward": (RELICS / "spark_ward", spark_ward),

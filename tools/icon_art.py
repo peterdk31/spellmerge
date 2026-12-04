@@ -75,7 +75,7 @@ def black_hole() -> list[Part]:
     each arm's tip trailing."""
     motes: list[Part] = []
     # Each arm's motes from the rim out: how far out, how far its tip trails round, how big.
-    steps = ((5.5, 0.0, 0.6), (6.0, 0.4, 0.5), (6.5, 0.75, 0.5), (7.0, 1.05, 0.45), (7.5, 1.3, 0.4))
+    steps = ((5.4, 0.0, 0.6), (5.8, 0.4, 0.5), (6.2, 0.75, 0.45), (6.6, 1.05, 0.42), (7.0, 1.3, 0.4))
     for k in range(3):
         turn = 2.0 * math.pi * k / 3.0 - 1.2
         for n, (out, trail, size) in enumerate(steps):

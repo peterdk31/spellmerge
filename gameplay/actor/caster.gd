@@ -40,7 +40,10 @@ extends ActorComponent
 ## (a wind-up or sustained card of it on as the sigil goes on ends: `_set_souls`). It
 ## asks for a soul every sigil's `amount` seconds (`_step_souls`), which gameplay/ai's Entities makes and
 ## steps (gameplay/ai/README.md, "Souls"), and sends them away when it leaves the hand, loses the sigil
-## or is built again (`_end_souls`).
+## or is built again (`_end_souls`). Its souls share its one pool and cooldown (the owner, 2026-12-04):
+## a soul's Caster is told its holder's hand (`share_pool`), pays its casts from that hand's pool and
+## waits on that hand's cooldown, in turn with the staff's other souls (`pool_wait`, `pool_took`,
+## `SoulTurns`), so the HUD's bar of that staff drains as they cast.
 ##
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
@@ -181,6 +184,19 @@ var _beat_since: PackedFloat64Array = PackedFloat64Array()
 var _soul_bits: int = 0
 var _soul_every: PackedFloat32Array = PackedFloat32Array()
 var _soul_since: PackedFloat64Array = PackedFloat64Array()
+## Whose turn it is among the souls casting each summoning hand's staff (`SoulTurns`): they share that
+## hand's pool and cooldown (`pool_wait`, `pool_took`). State: hashed and snapshotted.
+var _soul_turns: SoulTurns = SoulTurns.new()
+
+## Other bodies, kept as who they are: the holder whose staff's pool and cooldown a soul casts from.
+const REFS: Array[StringName] = [&"pool_holder"]
+## A soul's (gameplay/ai/README.md, "Souls"; the owner, 2026-12-04): the body whose staff it casts a copy
+## of, and that staff's hand (`share_pool`). Its casts are paid from that staff's one pool and keep that
+## staff's one cooldown busy, as the holder's own casts would, and it casts only in its turn among the
+## staff's souls (`SoulTurns`): so a staff's souls together cast it about as often as its holder could.
+## Its own pool is not used. Null and -1 for every other body.
+var pool_holder: Actor = null
+var pool_hand: int = -1
 ## The sigils each staff of an enemy's or a prop's data names (`StaffCards.sigils`, by button), put
 ## on its hands as the actor enters play.
 var start_sigils: Array = []
@@ -290,6 +306,10 @@ func detach() -> void:
 func step(delta: float) -> void:
 	if number < 0:
 		return
+	if _soul_bits != 0:
+		_step_soul_turns(delta)
+	if pool_holder != null:
+		_push_pool()
 	if actor.is_down():
 		# A downed actor holds no orbit and no beam, and gets no mana back.
 		if actor.projectiles != null:
@@ -404,6 +424,7 @@ func _set_souls(at: int, every: float) -> void:
 	_soul_bits &= ~(1 << at)
 	_soul_every[at] = 0.0
 	_soul_since[at] = 0.0
+	_soul_turns.clear(at)
 	if was:
 		_end_souls(at)
 
@@ -428,6 +449,110 @@ func _step_souls(delta: float) -> void:
 		_soul_since[at] = 0.0
 		if actor.events != null:
 			actor.events.entity_spawn_requested.emit(number, SigilBase.SOUL, actor.place(), INF, at)
+
+
+# --- A staff's pool shared by its souls (the owner, 2026-12-04) -----------------------------
+# The holder's side: a summoning hand's staff is never cast by its holder, so its pool (`_mana`) and its
+# cooldown (its row in Spells) are its souls' to share. The soul's side: `share_pool` and below.
+
+## The seconds hand `at`'s staff is busy for its souls: its own cooldown in Spells, and the cast of the
+## soul that cast it last (`SoulTurns.last_caster`: a wind-up's delay is set only as it leaves, after
+## `pool_took`). INF with no Spells or caster number.
+func _pool_busy(at: int) -> float:
+	if actor.spells == null or number < 0:
+		return INF
+	var busy: float = actor.spells.cooldown_left(number, at)
+	var last: int = _soul_turns.last_caster(at)
+	if last >= 0:
+		busy = maxf(busy, actor.spells.cooldown_left(last, _soul_turns.last_staff(at)))
+	return busy
+
+
+## Each step, every summoning hand: how long its staff has stood ready for its souls (`SoulTurns`).
+func _step_soul_turns(delta: float) -> void:
+	for at in staff_count:
+		if _soul_bits & (1 << at) == 0:
+			continue
+		var busy: float = _pool_busy(at)
+		if busy <= 0.0:
+			_soul_turns.forget_last(at)
+		_soul_turns.step(at, busy <= 0.0, delta)
+
+
+## The seconds before soul `soul` (its caster number) may cast hand `at`'s staff: the staff busy
+## (`_pool_busy`), then the soul's turn (`SoulTurns.wait`). INF for a hand that summons no souls.
+func pool_wait(at: int, soul: int) -> float:
+	if not holds(at) or _soul_bits & (1 << at) == 0:
+		return INF
+	return _pool_busy(at) + _soul_turns.wait(at, soul)
+
+
+## Soul `soul` cast hand `at`'s staff from its own staff `staff`, which is busy `busy` seconds now: the
+## shared staff is too, and the soul is last in turn.
+func pool_took(at: int, soul: int, staff: int, busy: float) -> void:
+	if actor.spells != null and number >= 0:
+		actor.spells.hold_staff(number, at, busy)
+	_soul_turns.took(at, soul, staff)
+
+
+## Hand `at`'s staff busy no less than `seconds` (a soul's own cooldown, `_push_pool`).
+func pool_hold(at: int, seconds: float) -> void:
+	if actor.spells != null and number >= 0:
+		actor.spells.hold_staff(number, at, seconds)
+
+
+## A soul's cast of hand `at`'s staff paid `amount` from its pool.
+func pool_pay(at: int, amount: float) -> void:
+	if at >= 0 and at < staff_count:
+		_mana[at] = maxf(_mana[at] - amount, 0.0)
+
+
+## A soul's shot of hand `at`'s staff gave `amount` back (siphon), up to the staff's maximum.
+func pool_refund(at: int, amount: float) -> void:
+	if at >= 0 and at < staff_count:
+		_mana[at] = minf(_mana[at] + amount, max_mana_of(at))
+
+
+## This body is a soul casting a copy of `holder`'s staff on hand `hand` (Entities, as it places it):
+## its casts are paid from that staff's pool and wait on its cooldown, in turn (`pool_holder`).
+func share_pool(holder: Actor, hand: int) -> void:
+	pool_holder = holder
+	pool_hand = hand
+
+
+## A soul's holder's Caster, while it has one; else null.
+func _pool() -> Caster:
+	if pool_holder == null or not is_instance_valid(pool_holder):
+		return null
+	return pool_holder.caster
+
+
+## The seconds before this body may cast: 0 for one that is no soul, its turn on its holder's staff
+## for a soul (`pool_wait`; INF once its holder is gone).
+func _pool_wait() -> float:
+	if pool_holder == null:
+		return 0.0
+	var pool: Caster = _pool()
+	return pool.pool_wait(pool_hand, number) if pool != null else INF
+
+
+## Staff `at`'s cast paid `amount`: from its own pool, or a soul's from its holder's staff's.
+func _pay(at: int, amount: float) -> void:
+	if pool_holder == null:
+		_mana[at] = maxf(_mana[at] - amount, 0.0)
+		return
+	var pool: Caster = _pool()
+	if pool != null:
+		pool.pool_pay(pool_hand, amount)
+
+
+## A soul's own cooldown keeps its holder's staff busy as long (its wind-up's delay, set as it leaves).
+func _push_pool() -> void:
+	var pool: Caster = _pool()
+	if pool == null or actor.spells == null:
+		return
+	for at in staff_count:
+		pool.pool_hold(pool_hand, actor.spells.cooldown_left(number, at))
 
 
 ## False for a hand whose staff summons (`SigilBase.summons`, the owner, 2026-12-04): its souls cast
@@ -613,7 +738,7 @@ func _origin() -> Vector2:
 ## While a jump has the body in the air it casts nothing: the cast is kept and made once it has landed
 ## (`_wait`, `_cast_waiting`; the class doc), and this returns false.
 func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
-	if actor.is_down() or not has_staff(at) or not may_cast(at):
+	if actor.is_down() or not has_staff(at) or not may_cast(at) or _pool_wait() > 0.0:
 		return false
 	if actor.is_airborne():
 		if pressed:
@@ -634,7 +759,11 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	var spent: float = actor.spells.press_staff(number, at, origin, direction, mana, walk) if pressed else actor.spells.cast_staff(number, at, origin, direction, mana, walk)
 	if spent == SpellsScript.REFUSED:
 		return false
-	_mana[at] = maxf(_mana[at] - spent, 0.0)
+	_pay(at, spent)
+	if pool_holder != null:
+		var pool: Caster = _pool()
+		if pool != null:
+			pool.pool_took(pool_hand, number, at, actor.spells.cooldown_left(number, at))
 	if own and _sigil_bits & (1 << at) != 0:
 		# A cast by itself, made now or on the landing it waited for: its staff's beat counts from here.
 		_beat_since[at] = 0.0
@@ -721,6 +850,10 @@ func is_waiting(at: int) -> bool:
 
 ## The mana staff `at` holds now (0 for a staff that does not exist).
 func mana_of(at: int) -> float:
+	if pool_holder != null:
+		# A soul's: its holder's staff's pool.
+		var pool: Caster = _pool()
+		return pool.mana_of(pool_hand) if pool != null else 0.0
 	return _mana[at] if at >= 0 and at < _mana.size() else 0.0
 
 
@@ -1052,7 +1185,7 @@ func next_cast_radius(at: int = 0) -> float:
 ## longer than that and the mana is there.
 func cast_ready(within: float, at: int = 0) -> bool:
 	# An AI asks every step while its target is in reach: one call to Spells.
-	return has_staff(at) and may_cast(at) and actor.spells.cast_ready(number, at, within, mana_of(at))
+	return has_staff(at) and may_cast(at) and _pool_wait() <= within and actor.spells.cast_ready(number, at, within, mana_of(at))
 
 
 ## Name the actor's hurt circle as its caster number's (its actor id), so its own spells pass
@@ -1219,6 +1352,11 @@ func _on_mana_refund(caster: int, at: int, amount: float) -> void:
 	if number < 0 or caster != number or actor.is_down() or not is_finite(amount) or amount <= 0.0:
 		return
 	if at >= 0 and at < staff_count:
+		if pool_holder != null:
+			var pool: Caster = _pool()
+			if pool != null:
+				pool.pool_refund(pool_hand, amount)
+			return
 		_mana[at] = minf(_mana[at] + amount, max_mana_of(at))
 
 
@@ -1228,4 +1366,4 @@ func _on_mana_spend(caster: int, at: int, amount: float) -> void:
 	if number < 0 or caster != number or not is_finite(amount) or amount <= 0.0:
 		return
 	if at >= 0 and at < staff_count:
-		_mana[at] = maxf(_mana[at] - amount, 0.0)
+		_pay(at, amount)

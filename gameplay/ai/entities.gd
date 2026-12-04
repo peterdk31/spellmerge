@@ -426,7 +426,8 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 
 
 ## Row `row`'s soul placed at its holder's feet, standing anew (a fresh body, full of health, coming
-## into view) with a copy of the staff on its holder's hand `_tag[row]` holding the cards it holds now.
+## into view) with a copy of the staff on its holder's hand `_tag[row]` holding the cards it holds now,
+## cast from that staff's own pool and cooldown (`Caster.share_pool`).
 ## False, and nothing placed, when its holder is no body in play or holds no staff on that hand.
 func _place_soul(row: int) -> bool:
 	var owner: int = _owner[row]
@@ -441,6 +442,8 @@ func _place_soul(row: int) -> bool:
 	var held: Array[StaffCards] = [StaffCards.make(base, holder.caster.cards_of(hand))]
 	caster.hold_staffs(held)
 	caster.start_levels = [holder.caster.levels_of(hand)]
+	# It casts from its holder's staff's one pool and cooldown, in turn with that staff's other souls.
+	caster.share_pool(holder, hand)
 	var mind := _minds[row] as AIController
 	mind.team = _team_of(owner)
 	mind.entities = self

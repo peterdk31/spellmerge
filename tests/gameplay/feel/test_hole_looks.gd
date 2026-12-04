@@ -74,15 +74,17 @@ func test_only_the_hole_card_is_a_hole() -> void:
 
 func test_its_stages_step_by_whole_frames() -> void:
 	var birth: float = 0.4
-	var fade: float = 0.36
+	var fade: float = SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE
 	check_equal(HoleLooksScript.stage_of(Vector2(0.1, 1.0), birth, fade), 0, "born")
 	check_equal(HoleLooksScript.stage_of(Vector2(0.41, 1.0), birth, fade), 1, "its first frame open")
 	check_equal(HoleLooksScript.stage_of(Vector2(0.4 + 2.5 / 12.0, 1.0), birth, fade), 3, "its third")
 	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 1.0), birth, fade), 4, "open")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.35), birth, fade), 5, "collapsing")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.01), birth, fade), 10, "its crush ring's last")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, fade - 0.01), birth, fade), 5, "its suck: shrinking")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, SpellLimits.HOLE_FREEZE + 0.01), birth, fade), 6, "still shrinking to the freeze")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, SpellLimits.HOLE_FREEZE - 0.01), birth, fade), 7, "its point, from its freeze")
+	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.01), birth, fade), 7, "held to its end (its burst is its end cue's)")
 	var last: int = 4
-	for left in range(36, -1, -1):
+	for left in range(roundi(fade * 100.0), -1, -1):
 		var stage: int = HoleLooksScript.stage_of(Vector2(1.25, left / 100.0), birth, fade)
 		check(stage >= last and stage - last <= 1, "it steps a stage at a time as it ends: %d after %d" % [stage, last])
 		last = stage
@@ -92,7 +94,7 @@ func test_its_lens_deepens_and_shallows_a_step_a_frame() -> void:
 	var depths: Array[int] = []
 	for stage in 11:
 		depths.append(HoleLooksScript.lens_depth(10.0, stage))
-	check_equal(depths, [1, 2, 3, 5, 5, 3, 2, 0, 0, 0, 0] as Array[int], "born, opening, open, collapsing, its crush ring")
+	check_equal(depths, [1, 2, 3, 5, 5, 3, 2, 0, 0, 0, 0] as Array[int], "born, opening, open, imploding, its point")
 	check_equal(HoleLooksScript.lens_depth(100.0, 4), HoleLooksScript.LENS_MOST, "never deeper than its most")
 	check(HoleLooksScript.core_of(10.0, 6) < HoleLooksScript.core_of(10.0, 5), "its core shrinks as it collapses")
 
@@ -203,8 +205,8 @@ func test_a_hole_that_ends_early_still_collapses() -> void:
 		_run(1)
 		if holes.ends_playing() > 0:
 			stages.append(HoleLooksScript.stage_of(Vector2(ManagerScript.STILL_START, holes._after_left[0]), HOLE.look_open, HOLE.look_fade))
-	check(stages.size() >= 6, "over at least a frame a stage: %d frames" % stages.size())
-	check(stages.front() == 5 and stages.back() == 10, "from its collapse's first frame to its crush ring's last: %s" % [stages])
+	check(stages.size() >= 3, "over at least a frame a stage: %d frames" % stages.size())
+	check(stages.front() == 5 and stages.back() == 7 and stages.has(6), "from its shrink's first frame to its point: %s" % [stages])
 	check_equal(holes.ends_playing(), 0, "then gone")
 	check(not holes._after_node.visible, "and no longer drawn")
 
@@ -275,3 +277,12 @@ func test_of_two_holes_side_by_side_only_the_one_that_ended_collapses() -> void:
 
 func test_a_detached_view_draws_at_the_exact_size_too() -> void:
 	check(ShotView.WHOLE.has(&"_body_exact"), "the bodies' exactness is copied into a detached view")
+
+
+## Its look's implosion is the carrier's last suck and its freeze (H6): its card's `look_fade` is both
+## together, and the point it holds is the freeze's share of it (the shader's HOLD, the same number).
+func test_its_implosion_is_the_carriers_suck_and_freeze() -> void:
+	check(is_equal_approx(HOLE.look_fade, SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE), "look_fade %s is the suck and the freeze" % HOLE.look_fade)
+	check(is_equal_approx(HoleLooksScript.HOLD_SHARE * HOLE.look_fade, SpellLimits.HOLE_FREEZE), "its point is held for the freeze")
+	var shader: String = (HOLE.look_shader as Shader).code
+	check(shader.contains("const float HOLD = %s / %s;" % [SpellLimits.HOLE_FREEZE, SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE]), "the shader holds the same share")

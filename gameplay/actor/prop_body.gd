@@ -48,6 +48,7 @@ static func fill(body: Actor, data: PropBase) -> void:
 		elif child is PropStateTriggers:
 			(child as PropStateTriggers).states = data.states
 			(child as PropStateTriggers).area = data.area_rect()
+			(child as PropStateTriggers).swallowable = data.swallowable()
 	for child in body.get_children():
 		if child is Footprint:
 			_fill_ground(child as Footprint, data, hurt_box)

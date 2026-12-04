@@ -159,6 +159,8 @@ const EVENTS: Dictionary = {
 	&"wizard_shield_requested": [["caster", TYPE_INT], ["charges", TYPE_INT], ["seconds", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"pull_requested": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["strength", TYPE_FLOAT], ["tag", TYPE_INT], ["to", TYPE_VECTOR2]],
 	&"well_pulled": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["reach", TYPE_FLOAT], ["core_strength", TYPE_FLOAT], ["edge_strength", TYPE_FLOAT], ["tag", TYPE_INT]],
+	&"well_engulfed": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["reach", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
+	&"prop_swallowed": [["caster", TYPE_INT], ["prop", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["health", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"possess_requested": [["caster", TYPE_INT], ["target", TYPE_INT], ["seconds", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"carry_ended": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["carrier", TYPE_INT], ["way", TYPE_VECTOR2], ["pinned", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"possess_started": [["caster", TYPE_INT], ["actor", TYPE_INT]],

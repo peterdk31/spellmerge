@@ -192,6 +192,19 @@ const HOLE_FEED_SHARE: float = 0.2
 const HOLE_BEAM_FEED: float = HOLE_FEED_SHARE * BEAM_TICK / POOL_TICK
 ## A black hole's collapse strikes with at most this many times its damage, however much it ate (H6).
 const HOLE_FEED_MOST: float = 10.0
+## A black hole's last suck (H6, the owner, 2026-12-03: "implode then burst"): for this many seconds
+## before its freeze its pull, and its bend of shots, are HOLE_SUCK_PULL times as strong.
+const HOLE_SUCK: float = 0.5
+const HOLE_SUCK_PULL: float = 2.5
+## Its freeze: the last seconds of its life it holds still, pulling nothing and swallowing nothing,
+## before it bursts (its collapse, at its life's end). Its card's `look_fade` is HOLE_SUCK plus this
+## (its look shrinks to a point over the suck and holds it over the freeze).
+const HOLE_FREEZE: float = 0.15
+## Its burst throws what it strikes with this many times its knockback (H6).
+const HOLE_BURST_THROW: float = 1.5
+## A black hole swallows every breakable prop whose middle comes within this share of its pull reach
+## (H8: `PropBase.swallowable`).
+const HOLE_SWALLOW_REACH: float = 0.5
 ## The most wells open at once (the projectile manager's `open_well`, H7): a seventeenth black hole
 ## collapses the oldest early.
 const WELLS_MOST: int = 16

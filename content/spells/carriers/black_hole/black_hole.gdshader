@@ -17,9 +17,11 @@ render_mode blend_premul_alpha;
 //   inner edge, its arcs (longer a frame) and its glint coming in.
 // - **Its swirl:** the arcs turn a third of a round in an 8-frame loop (they are three: the loop ends
 //   where it began), and a white-hot pixel runs in along each, from its tip to the rim.
-// - **Its collapse** (its card's `look_fade`, the last seconds of its life): it shrinks to a point in 3
-//   frames, its arcs drawn tight round it, then its crush ring goes out in 3, thinner a frame and
-//   broken at the last (its end cue, `black_hole_collapse`, throws the last ring and the motes on).
+// - **Its implosion** (its card's `look_fade`, the last seconds of its life: the carrier's last suck
+//   and its freeze, SpellLimits.HOLE_SUCK and HOLE_FREEZE): it shrinks to a point in 3 frames over the
+//   suck, its arcs drawn tight round it, and holds the point through the freeze (HOLD); its burst is
+//   its end cue's (`black_hole_collapse`: the white ring, the shake, the motes thrown). Its crush ring
+//   (stages 8 to 10) is drawn by no stage now.
 // Its cards' particles (their looks') are born round it past its arcs once it is open.
 // Every stage is whole frames and whole art pixels (docs/STYLE.md, "Smooth"): no fades, no blur. Its size is
 // its shot's (it opens as a point a quarter of its size and grows), so every stage scales with it.
@@ -49,6 +51,9 @@ const float FPS = 12.0;
 const float LOOP = 8.0;
 const float OPEN_FRAMES = 3.0;
 const float END_FRAMES = 6.0;
+// The share of its `look_fade` it holds as a point (its freeze: SpellLimits.HOLE_FREEZE over
+// HOLE_SUCK plus HOLE_FREEZE; gameplay/feel/hole_looks.gd's HOLD_SHARE, which a test checks).
+const float HOLD = 0.15 / 0.65;
 // How far the arcs reach out past the rim (a share of its size), and how far they twist round
 // (radians from their tip to the rim).
 const float ARC_REACH = 0.9;
@@ -57,7 +62,7 @@ const float ARC_TWIST = 1.1;
 const vec3 VOID_SHADOW = vec3(0.290, 0.078, 0.314);
 // Its card's `look_clock` (set by the projectile manager, `set_body_shape`): x the seconds of its birth
 // (`look_open`), y the seconds of its end it collapses over (`look_fade`).
-uniform vec2 look_clock = vec2(0.4, 0.36);
+uniform vec2 look_clock = vec2(0.4, 0.65);
 
 // Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 swirling, 5 to 7 collapsing,
 // 8 to 10 its crush ring), its swirl frame (0 to 7), whether it is an enemy's, its frame's seed.
@@ -84,7 +89,7 @@ void vertex() {
 	}
 	float fade = max(look_clock.y, 0.001);
 	if (left < fade) {
-		stage = 5.0 + min(floor((fade - left) / fade * END_FRAMES), END_FRAMES - 1.0);
+		stage = 5.0 + min(floor((fade - left) / (fade * (1.0 - HOLD)) * (OPEN_FRAMES - 1.0)), OPEN_FRAMES - 1.0);
 	}
 	float swirl = mod(floor(sim_time * FPS + L.seed * LOOP), LOOP);
 	phase = vec4(stage, swirl, L.player == ENEMY_PLAYER ? 1.0 : 0.0, L.seed);

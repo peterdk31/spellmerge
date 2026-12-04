@@ -710,3 +710,78 @@ func test_a_frozen_props_clock_stands_still() -> void:
 	for i in 8:
 		body.step(Fixture.STEP)
 	check_equal(body.state_triggers.clock, 0.0, "its clock does not run while it is frozen")
+
+
+# --- Swallowed by a black hole (docs/milestones/black-hole-carrier.md H8) -------------------------
+
+const CRATE: PropBase = preload("res://content/props/crate/crate.tres")
+const FOUNTAIN: PropBase = preload("res://content/props/fountain/fountain.tres")
+const RUNE_CIRCLE: PropBase = preload("res://content/props/rune_circle/rune_circle.tres")
+
+
+## [caster, prop, position, health, tag, shot] of every `prop_swallowed`.
+func _swallows() -> Array:
+	var told: Array = []
+	_world.bus.prop_swallowed.connect(func(caster: int, prop: Node, position: Vector2, health: float, tag: int, shot: int) -> void: told.append([caster, prop, position, health, tag, shot]))
+	return told
+
+
+func test_only_breakable_props_are_swallowable() -> void:
+	check(EXPLODING_BARREL.swallowable() and CRATE.swallowable(), "a barrel and a crate")
+	check(not FOUNTAIN.swallowable(), "not an invincible prop")
+	check(not RUNE_CIRCLE.swallowable(), "not a prop with a role")
+	check(_prop(CRATE).state_triggers.swallowable, "its body is told")
+
+
+func test_a_black_hole_swallows_a_breakable_prop_quietly() -> void:
+	var told: Array = _swallows()
+	var exploding_barrel: Actor = _prop(EXPLODING_BARREL)
+	var middle: Vector2 = exploding_barrel.global_position + exploding_barrel.body_offset
+	_world.bus.well_engulfed.emit(3, middle + Vector2(20.0, 0.0), 21.0, 77, 5)
+	check(exploding_barrel.is_dying(), "it is gone")
+	check_equal(told.size(), 1, "told once")
+	if told.size() == 1:
+		check_equal([told[0][0], told[0][2], told[0][3], told[0][4], told[0][5]], [3, middle + Vector2(20.0, 0.0), 10.0, 77, 5], "by whom, where it fell, its most health, the hole's tag and shot")
+		check(told[0][1] == exploding_barrel, "this prop")
+	check_equal(_state(exploding_barrel), &"idle", "no death trigger: no state change")
+	check_equal(_blasts(exploding_barrel, BLAST), 0, "an exploding barrel does not blow inside it")
+	_world.bus.well_engulfed.emit(3, middle, 21.0, 77, 5)
+	check_equal(told.size(), 1, "a prop falls in once")
+
+
+func test_what_a_black_hole_leaves_be() -> void:
+	var told: Array = _swallows()
+	var far: Actor = _prop(CRATE, Vector2(100.0, 0.0))
+	var fountain: Actor = _prop(FOUNTAIN, Vector2(-100.0, 0.0))
+	var circle: Actor = _prop(RUNE_CIRCLE, Vector2(0.0, 100.0))
+	var rubble: Actor = _prop(EXPLODING_BARREL, Vector2(0.0, -100.0))
+	_world.combat.hit(ActorsScript.NONE, rubble, 100.0)
+	check_equal(_state(rubble), &"broken", "shot apart: rubble, not hittable")
+	_world.bus.well_engulfed.emit(3, Vector2.ZERO, 40.0, 1, 1)
+	for body: Actor in [fountain, circle, rubble]:
+		_world.bus.well_engulfed.emit(3, body.global_position + body.body_offset, 40.0, 1, 1)
+	check(told.is_empty(), "nothing out of reach, invincible, with a role or not hittable falls in (%d)" % told.size())
+	for body: Actor in [far, fountain, circle, rubble]:
+		check(not body.is_dying(), "%s stands" % body.name)
+
+
+func test_a_real_black_hole_swallows_a_crate_on_its_way_and_keeps_it_in_its_tally() -> void:
+	var told: Array = _swallows()
+	var crate: Actor = _prop(CRATE, Vector2(90.0, 0.0))
+	var mage: Actor = _world.actor(Vector2(0.0, -crate.body_offset.y), [&"caster"], Fixture.Scripted.new(), [[&"black_hole"]])
+	mage.aim = Vector2.RIGHT
+	check(mage.caster.cast(0), "the hole is cast")
+	var holes: CarrierBlackHole = CarrierBlackHole.of(_world.spells)
+	var eaten: int = 0
+	var fed: float = 0.0
+	for i in 300:
+		_world.run(1)
+		if holes.hole_count() > 0:
+			eaten = holes.hole_eaten(0)
+			fed = holes.hole_fed(0)
+		if not told.is_empty():
+			break
+	check_equal(told.size(), 1, "the crate fell in")
+	check(crate.is_dying(), "and is gone")
+	check_equal(eaten, 1, "one thing in its tally")
+	check(is_equal_approx(fed, CRATE.max_health * SpellLimits.HOLE_FEED_SHARE), "fed a share of its most health (%.2f)" % fed)

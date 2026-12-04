@@ -20,9 +20,9 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 | --- | --- | --- |
 | `mana_cost` | 24 | above the portal (20) and the field (18): it is crowd control and damage |
 | `wind_up` / `wind_down` | 0.35 s / 0.8 s | a slow, deliberate cast (docs/milestones/cast-timing.md) |
-| `lifetime` | 3 s | open, then it collapses |
+| `lifetime` | 5 s | open, then it implodes and bursts (was 3 s; the owner, 2026-12-03: "fly further and last longer") |
 | `radius` | 10 | its core: what is in it is crushed, a shot whose middle enters it is eaten |
-| `speed` | 24 | how fast it drifts on from where it opens, px/s (H1, the owner's answer of 2026-12-03); it opens at its origin, so it has no `ray_length` |
+| `speed` | 40 | how fast it drifts on from where it opens, px/s (H1, the owner's answer of 2026-12-03; 24 until 2026-12-04: about 180 px over its life now); it opens at its origin, so it has no `ray_length` |
 | `grow_from` / `birth_time` / `grow_time` (new) | 0.25 / 0.4 s / 1.2 s | it is born a point this share of its full core and pull, still for this long, then grows to them over this long while it drifts (H1) |
 | `pull_reach` (new) | 72 | where its pull begins, from its middle (2.25 cells) |
 | `pull_strength` (new) | 240 | the pull at its core, px/s; it falls off in a straight line to `SpellLimits.HOLE_EDGE_SHARE` (1/6: 40 px/s) at the reach |
@@ -33,7 +33,7 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 
 `pull_reach`, `pull_strength`, `grow_from`, `birth_time` and `grow_time` are new general `CarrierCard` fields (0 on every other card; their ranges in `ranges()`, required for a hole in `required_fields()`), so a later carrier or relic can pull, or open small, by data. Bigger and Growth scale `radius` and `pull_reach` together (the card's size factor); Faster makes it drift faster. Reach does nothing on it: it opens at its origin.
 
-**Description** (60 characters at most, docs/STORY.md): "A small hole that drags foes in and eats shots."
+**Description** (60 characters at most, docs/STORY.md): "Drags foes in, swallows shots and crates, then bursts." (2026-12-04; was "A small hole that drags foes in and eats shots.")
 
 ## The rules
 
@@ -48,6 +48,10 @@ A carrier card, `content/spells/carriers/black_hole/`, `carrier = &"black_hole"`
 **H5. Beams stop at its core.** A beam's ray that meets a core stops there (as it stops at a portal's mouth, `ray_gates`) and feeds the hole every `POOL_TICK` it stays (H6); a beam's ray is not bent (a bent ray is a curve of many legs; it can come later, a question below).
 
 **H6. It collapses.** At its life's end it shrinks in three frames to a point and a crush ring goes out: every body within half its `pull_reach` takes `SpellLimits.HOLE_COLLAPSE` (3) times its damage, plus a fifth of the damage of every shot it ate (and of each beam tick it took), at most `SpellLimits.HOLE_FEED_MOST` (10) times its damage, and is thrown outward with its `knockback`. Its end point is its middle: `blast`, `on expire`, its `end_cue` and a Spill's touch of the floor happen there. With `hold` it stays while the button is held and reserves its mana, and collapses when let go.
+
+**H6, as changed on 2026-12-04: it implodes, then bursts** (the owner, 2026-12-03: "it needs a "crazier" ending"; "implode then burst"). In the last `SpellLimits.HOLE_SUCK` (0.5 s) before its freeze its pull and its bend of shots are `HOLE_SUCK_PULL` (2.5) times as strong while it shrinks to a point; for its last `HOLE_FREEZE` (0.15 s) it is frozen, holding still and pulling and swallowing nothing; then its life is out and it bursts: the strike above, its throw `HOLE_BURST_THROW` (1.5) times its knockback. The look is Feel's: its card's `look_fade` (0.65 s) is the suck and the freeze, over which its art shrinks to a point in 3 frames and holds it (no crush ring any more), and its end cue `black_hole_collapse` is the burst: a white ring the size of its strike, its ramp's ring inside, 40 motes thrown out twice its strike's reach and a ring of white sparks, and a shake (0.5). A hole whose shot ends early (a held one let go, H7's oldest) bursts at once, with no suck nor freeze; Feel plays the rest of its shrink at a frame a stage.
+
+**H8. It swallows breakable props, and keeps a tally** (the owner, 2026-12-03: "it should "swallow" props on it's way"; answer 2: breakable props only). Every step it lives but its freeze it sends `Events.well_engulfed`; every prop that is `PropBase.swallowable` (not `invincible`, no `role`: a crate, a jar, a barrel, a pillar that crumbles; not the fountain, the dust heap, the fire pit, the hub's props) standing in a state it can be hit in, its middle within `HOLE_SWALLOW_REACH` (half) of the hole's pull reach, falls in: it sends `Events.prop_swallowed` and dies at once, quietly (no `death` trigger, no `gone` state, no rubble: an exploding barrel does not blow inside it), and Feel draws its body's art falling into the hole's middle, a step smaller a frame (`gameplay/feel/swallowed_props.gd`). Props are still never pulled. **The tally** is two numbers on each hole, kept until it bursts: `hole_fed`, the damage it was fed (HOLE_FEED_SHARE of each eaten shot's damage and of each swallowed prop's most health, plus what beams fed it), which its burst adds; and `hole_eaten`, how many things it swallowed (shots and props). A later relic, "The Big Bang", reads them to grow the burst.
 
 **H7. The same on every machine.** Holes are rows on the carrier and wells rows of the projectile manager (state by default, core/sim/README.md: each hole's slot, birth, the damage it has eaten, the time to its next tick). Shots are bent in slot order, wells in row order, bodies in the order of Combat's target query. The turn goes through `DMath` (`DMath.angle`, `DMath.rotated`); the falloff is a straight line; nothing rolls a die but a Zap card's rolls (`sim.chance`, as on any carrier that stays). Snapshots save and restore it with no code of their own; a well row's lookup of its hole's slot is set up again in `rebuild_derived()`.
 

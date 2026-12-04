@@ -101,6 +101,13 @@ func look_of(state_id: StringName) -> PropStateLook:
 	return every
 
 
+## True when a black hole swallows it (docs/milestones/black-hole-carrier.md H8): a breakable prop, one
+## hits hurt (not `invincible`) and the game's rules know nothing of (no `role`): a crate, a jar, a
+## barrel, a pillar that crumbles. The fountain, the hub's stones and every invincible prop stay.
+func swallowable() -> bool:
+	return not invincible and role == &""
+
+
 ## True when its own data sets a footprint (else the kit's default).
 func has_footprint() -> bool:
 	return footprint_radius > 0.0 or (footprint_size.x > 0.0 and footprint_size.y > 0.0)

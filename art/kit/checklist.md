@@ -10,7 +10,7 @@ One page. Full rules: docs/STYLE.md (the Style Guide page on the website shows t
 4. **At most 3 shades per material:** shadow, base, light.
 5. **Only the 43 palette colours.** No gradients, blur, antialiasing or partial transparency.
 6. **Four players stay readable:** bold silhouettes; the player colours belong to the players only.
-7. **Everything looks smooth:** a change of look plays the frames between, never one jump.
+7. **Nothing pops:** a change of look animates (frames or continuous; sub-pixel, easing and fades are fine), never one jump.
 
 ## Before you open the PR
 
@@ -23,7 +23,7 @@ One page. Full rules: docs/STYLE.md (the Style Guide page on the website shows t
 - [ ] A flat thing on the floor is drawn round; depth from front faces, rims and shadows, never a squashed floor (docs/STYLE.md, "The view").
 - [ ] Imports with filtering off (nearest neighbour).
 - [ ] Manifest entry in `art/manifest.json` with the honest origin (`human` or `ai`; for AI also tool and prompt).
-- [ ] Smooth: a change of look has the frames between (at least 3), each stage ends where the next begins, and a variant keeps its own shape (docs/STYLE.md, "Smooth").
+- [ ] Smooth: a change of look animates between the two looks (frames or continuous), each stage ends where the next begins, and a variant keeps its own shape (docs/STYLE.md, "Smooth").
 - [ ] A screenshot of it in the game in the PR.
 
 ## Frame counts

@@ -57,4 +57,5 @@ func test_a_beams_list_moves_a_freed_body_as_gone() -> void:
 	check_equal(beam._bm_due_count[at], 1, "one zap is left waiting")
 	check(beam._bm_due_body[first] == null, "the freed body moved as gone, not refused")
 	check_equal(beam._bm_due_at[first], 2.0, "with its moment")
+	check(beam._bm_due_body[first + 1] == null, "the last place is cleared")
 	kept.free()

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StarterBuild" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
 [ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]

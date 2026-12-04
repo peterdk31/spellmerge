@@ -277,6 +277,14 @@ func test_a_boss_s_staffs_never_drop() -> void:
 	check(_staffs_lying().is_empty(), "a boss's staffs never drop")
 
 
+## `souls` hard to fell (each 1000 health): a test about something else keeps them standing.
+func _keep_standing(souls: Array) -> void:
+	for soul: Actor in souls:
+		if soul.health.max_health < 1000.0:
+			soul.health.max_health = 1000.0
+			soul.health.reset(1000.0)
+
+
 ## An elite whose rolled staff carries Staff Souls (the owner, 2026-12-04: "Yes, staffs and elites
 ## too"): the elite never casts that staff; its souls come for it (Entities' unseated part, at most
 ## PER_ENEMY a staff), on its side and kept by it, its AI's, warning as an enemy's attacks do and going
@@ -298,7 +306,11 @@ func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end
 	check(elite.caster.sigils_of(hand).has(&"staff_souls"), "holding the sigil")
 	check(not elite.caster.may_cast(hand), "the elite may not cast that staff")
 	check(elite.caster.next_cast_sense(hand) == null, "its AI never weighs it")
-	_ticks(roundi(SigilBase.MOST_SOULS * 2.5 * 60.0) + 30)
+	# Its souls stand through the fight (a soul has 1 health, the owner's 2026-12-04): this is about who
+	# they are and whom they go for.
+	for _i in roundi(SigilBase.MOST_SOULS * 2.5 * 60.0) + 30:
+		_ticks(1)
+		_keep_standing(entities.call(&"souls_of", elite.id))
 	var souls: Array[Actor] = entities.call(&"souls_of", elite.id)
 	check_equal(souls.size(), EntitiesScript.PER_ENEMY, "its souls came, the most an enemy's staff has")
 	check_equal(entities.call(&"souls_of_staff", elite.id, hand), EntitiesScript.PER_ENEMY, "all of that staff")
@@ -314,6 +326,7 @@ func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end
 		check(soul.place().distance_to(elite.place()) <= EntitiesScript.SOUL_LEASH, "within its leash of the elite")
 	for _i in 120:
 		_ticks(1)
+		_keep_standing(entities.call(&"souls_of", elite.id))
 		for soul: Actor in entities.call(&"souls_of", elite.id):
 			var mind := soul.get_node_or_null(^"Mind") as AIController
 			if mind != null and mind.brain.target == wizard:

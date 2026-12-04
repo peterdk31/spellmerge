@@ -391,18 +391,74 @@ func test_a_shot_passing_by_is_bent_keeps_its_speed_and_slingshots_on() -> void:
 	var hole_slot: int = _open_fully(["black_hole"])
 	var centre: Vector2 = _at(hole_slot)
 	var manager := _arena.projectiles
-	# Any team's (the owner's answer 3): a shot of no actor flies past 40 px off its middle.
-	var shot: int = manager.spawn(9, centre + Vector2(-120.0, -50.0), Vector2(600.0, 0.0), 2.0, 2.0, 0)
-	_arena.run(0.15)
+	# Any team's (the owner's answer 3): a very fast shot of no actor flies past near its edge (its
+	# bend is nearly a trap: only a fast one skimming its edge gets by, 2026-12-04).
+	var shot: int = manager.spawn(9, centre + Vector2(-90.0, -66.0), Vector2(1100.0, 0.0), 2.0, 2.0, 0)
+	_arena.run(0.08)
 	var going: Vector2 = manager.get_velocity_of(shot)
 	check(manager.is_alive(shot), "it is not eaten")
 	check(going.y > 0.0, "turned toward the hole (%s)" % going)
-	check(absf(going.length() - 600.0) < 1.0, "keeping its speed (%.2f)" % going.length())
-	_arena.run(0.3)
+	check(absf(going.length() - 1100.0) < 1.0, "keeping its speed (%.2f)" % going.length())
+	_arena.run(0.12)
 	check(manager.is_alive(shot) and manager.get_position_of(shot).x > centre.x + 72.0, "it slingshots on past (%s)" % manager.get_position_of(shot))
 	var later: Vector2 = manager.get_velocity_of(shot)
 	_arena.run(0.1)
 	check_equal(manager.get_velocity_of(shot), later, "out of its reach it flies straight")
+
+
+func test_bolts_at_their_speed_swing_round_into_it() -> void:
+	# The owner, 2026-12-04: "A black hole should curve shot waaay more": nearly a trap. A bolt (220 px/s)
+	# coming in anywhere across its reach curves round, over several steps, and is eaten.
+	_arena = ArenaScript.new(root)
+	var hole_slot: int = _open_fully(["black_hole"])
+	var centre: Vector2 = _at(hole_slot)
+	var manager := _arena.projectiles
+	var shots: Array[int] = []
+	for off: float in [-60.0, -40.0, -20.0, 20.0, 40.0, 60.0]:
+		shots.append(manager.spawn(9, centre + Vector2(-80.0, off), Vector2(220.0, 0.0), 3.0, 2.0, 0))
+	_arena.run(0.1)
+	for shot in shots:
+		check(manager.is_alive(shot), "a curve, not a snap: still flying after 0.1 s")
+	_arena.run(0.6)
+	for shot in shots:
+		check(not manager.is_alive(shot), "then eaten (%d)" % shot)
+	check_equal(_holes().hole_eaten(0), shots.size(), "all of them, by its core")
+
+
+func test_two_holes_bend_round_each_other_never_merging() -> void:
+	# The owner, 2026-12-04: other holes are bent too; two that meet "just orbit/pass".
+	_arena = ArenaScript.new(root)
+	_arena.place_caster(0, Vector2(-110.0, -14.0))
+	_open(["black_hole"])
+	_arena.place_caster(0, Vector2(110.0, 14.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.LEFT), "a second hole, coming the other way")
+	var steps: int = 0
+	while _holes().hole_count() < 2 and steps < 120:
+		_arena.run(STEP)
+		steps += 1
+	check_equal(_holes().hole_count(), 2, "two open")
+	var a: int = _holes().hole_slot(0)
+	var b: int = _holes().hole_slot(1)
+	var closest: float = INF
+	var turned: float = 0.0
+	for n in int(3.5 / STEP):
+		_arena.run(STEP)
+		check_equal(_holes().hole_count(), 2, "neither swallows nor sets off the other")
+		if _holes().hole_count() < 2:
+			return
+		closest = minf(closest, _at(a).distance_to(_at(b)))
+		turned = maxf(turned, absf(_holes()._bh_way[0].angle()))
+	check(turned > 0.5, "their paths bent round each other (%.2f rad)" % turned)
+	check(closest > HOLE.radius, "never merging (closest %.1f px)" % closest)
+
+
+func test_the_way_that_skims_a_core() -> void:
+	var skim: Vector2 = CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, 0.2))
+	check(skim.is_equal_approx(Vector2(sqrt(0.75), 0.5)), "out to the side it heads round, touching the circle (%s)" % skim)
+	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, -0.2)).is_equal_approx(Vector2(sqrt(0.75), -0.5)), "either side")
+	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2.RIGHT).y > 0.0, "one way for one heading straight in")
+	check(CarrierBlackHole.skim_way(Vector2(10.0, 0.0), 50.0, Vector2(0.0, 1.0)).is_equal_approx(Vector2(0.0, 1.0)), "inside it, straight out to the side")
 
 
 func test_a_weaker_bend_at_its_edge() -> void:

@@ -27,7 +27,10 @@ extends Carrier
 ##   SpellLimits.HOLE_BEND_PER` radians a second at its middle, falling off as its pull does, and one
 ##   whose middle comes into its core is eaten (`wells_eaten`): it ends there with no end point
 ##   (`ProjectileManager.swallow`: no blast, no `on expire`, no hit). A shot born in its core (its own
-##   payloads) is spared until it has left it.
+##   payloads) is spared until it has left it. The other holes are bent too (the owner, 2026-12-04):
+##   a drifting hole's way is turned by each other hole's well as a shot's is, but toward the way that
+##   skims that hole's core (`_bend_ways`), so two holes that meet bend round each other and pass or
+##   orbit, never swallowing, merging nor setting each other off; one stuck at a wall stays.
 ## - **H6, it implodes, then bursts** (the owner, 2026-12-03: "it needs a crazier ending"; "implode then
 ##   burst"). In the last `SpellLimits.HOLE_SUCK` seconds before its freeze it sucks: its pull and its
 ##   bend of shots are `SpellLimits.HOLE_SUCK_PULL` times as strong. In its last
@@ -212,6 +215,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 func step(delta: float) -> void:
 	_eat()
 	_take_feeds()
+	_bend_ways(delta)
 	var i: int = 0
 	while i < _bh_slot.size():
 		var slot: int = _bh_slot[i]
@@ -411,10 +415,62 @@ func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 	if step == Vector2.ZERO or _being_born(i, spell):
 		return
 	var at: Vector2 = kit.projectiles.get_position_of(slot)
-	var ahead: Vector2 = at + step + _bh_way[i] * WALL_GAP
-	if not kit.projectiles.grid().clip_to_walls(at, ahead).is_equal_approx(ahead):
-		return
-	kit.projectiles.move_shot(slot, step, delta)
+	if _clear_ahead(at, _bh_way[i], step):
+		kit.projectiles.move_shot(slot, step, delta)
+
+
+## True when a hole at `at` can move by `step` along `way` without its middle coming within WALL_GAP
+## of a wall.
+func _clear_ahead(at: Vector2, way: Vector2, step: Vector2) -> bool:
+	var ahead: Vector2 = at + step + way * WALL_GAP
+	return kit.projectiles.grid().clip_to_walls(at, ahead).is_equal_approx(ahead)
+
+
+## Every live hole's way is bent by the other holes' wells (H4, the owner, 2026-12-04: "All of them
+## (including other black holes)"), each from where the wells stood at the manager's last step, so
+## two holes bend each other alike whatever order they were cast in. A hole is turned toward the way
+## that skims the other's core (`skim_way`) by that well's turn where it is (`well_turn`), for
+## `delta`, never past it: two holes that meet bend round each other and pass or orbit, never merging
+## (each one's core is its shot, which no well eats). A turn that would set a hole into a wall now is
+## not taken: one stuck at a wall stays as it is.
+func _bend_ways(delta: float) -> void:
+	var manager := kit.projectiles
+	for i in _bh_slot.size():
+		var slot: int = _bh_slot[i]
+		if not manager.is_alive(slot) or manager.get_seq_of(slot) != _bh_seq[i]:
+			continue
+		var at: Vector2 = manager.get_position_of(slot)
+		var way: Vector2 = _bh_way[i]
+		var bent: Vector2 = way
+		for j in _bh_slot.size():
+			var well: int = _bh_well[j]
+			if j == i or well < 0:
+				continue
+			var turn: float = manager.well_turn(well, at) * delta
+			if turn <= 0.0:
+				continue
+			var want: Vector2 = skim_way(manager.well_position(well) - at, manager.get_radius_of(slot) + manager.well_core(well), bent)
+			bent = DMath.rotated(bent, clampf(DMath.angle_to(bent, want), -turn, turn))
+		if bent == way:
+			continue
+		var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
+		if spell == null or _clear_ahead(at, bent, bent * spell.speed * delta):
+			_bh_way[i] = bent
+
+
+## The way along which a thing heading `way` passes a circle `apart` pixels round whose middle is `to`
+## away just touching it, on the side it is heading round (the left one for one heading straight in):
+## `to` turned out by the angle whose sine is `apart` over its length (square roots, no trig: the same
+## on every machine). Straight out to the side once it is within the circle.
+static func skim_way(to: Vector2, apart: float, way: Vector2) -> Vector2:
+	var far: float = to.length()
+	if far == 0.0:
+		return way
+	var side: float = -1.0 if to.cross(way) < 0.0 else 1.0
+	var out: float = minf(apart / far, 1.0)
+	var along: float = sqrt(1.0 - out * out)
+	var unit: Vector2 = to / far
+	return unit * along + Vector2(-unit.y, unit.x) * (out * side)
 
 
 ## Row `i`'s hole bursts where it last was at its last step (H6: a still shot's place; one that

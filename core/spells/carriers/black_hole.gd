@@ -4,18 +4,20 @@ extends Carrier
 ## 2026-12-03): a dark core, a still shot of the projectile manager, so its life, Hold, Split, Orbit,
 ## homing's creep, its triggers and its end are the shots' own.
 ##
-## - **H1, it is born at its origin, then grows and drifts.** It opens where it is cast from (the
+## - **H1, it is born at its origin, then grows and drifts** (the owner, 2026-12-03: "black hole
+##   should fly further and last longer": its card's 5 seconds at 40 pixels a second, about 180 pixels). It opens where it is cast from (the
 ##   staff's tip, the point a payload or a Penta copy fires from), a point `grow_from` of its full size,
 ##   and is born there for `birth_time`: still, its pull as small as it is. Then it drifts on along its
 ##   aim at its `speed` and grows to its full core and pull over `grow_time` (the owner, 2026-12-03: "A
 ##   black hole should always start at the origin point, not ahead. And then it grows a bit while
 ##   flying forward."; "So it starts as a rotating point sucking in motes in a spiral and then it grows
-##   and flies forward."). It stops just short of a wall and stays open there.
+##   and flies forward."). It stops just short of a wall and stays open there, and in its freeze (H6).
 ## - **H2, it pulls foes.** Every step it lives it sends `Events.well_pulled`: every foe of its
 ##   caster's team within its `pull_reach` is pulled toward its middle at its `pull_strength` at the
 ##   core, falling in a straight line to `SpellLimits.HOLE_EDGE_SHARE` of it at the reach (Combat's
 ##   `pull_well`, divided by mass, the stronger pull at a body winning). Teammates, its caster and
-##   props are never pulled.
+##   props are never pulled. In its last suck (H6) it pulls `SpellLimits.HOLE_SUCK_PULL` times as
+##   hard; in its freeze not at all.
 ## - **H3, it crushes what is in its core.** Its shot hits every body touching its `radius`, any team,
 ##   its caster too, again every `SpellLimits.POOL_TICK` (it forgets what it touched, as a pool does);
 ##   its hits never spend it.
@@ -26,13 +28,31 @@ extends Carrier
 ##   whose middle comes into its core is eaten (`wells_eaten`): it ends there with no end point
 ##   (`ProjectileManager.swallow`: no blast, no `on expire`, no hit). A shot born in its core (its own
 ##   payloads) is spared until it has left it.
-## - **H6, it collapses.** When its shot ends (its life out, a held one let go) every body within half
-##   its pull reach is struck with `SpellLimits.HOLE_COLLAPSE` times its damage, plus
-##   `SpellLimits.HOLE_FEED_SHARE` of the damage of every shot it ate, at most
-##   `SpellLimits.HOLE_FEED_MOST` times its damage, and thrown outward with its knockback; its blast
-##   and `on expire` are its shot's, at its middle.
+## - **H6, it implodes, then bursts** (the owner, 2026-12-03: "it needs a crazier ending"; "implode then
+##   burst"). In the last `SpellLimits.HOLE_SUCK` seconds before its freeze it sucks: its pull and its
+##   bend of shots are `SpellLimits.HOLE_SUCK_PULL` times as strong. In its last
+##   `SpellLimits.HOLE_FREEZE` seconds it is frozen: it holds still and pulls and swallows nothing
+##   (it still eats and crushes what falls in). A hole that lives less than its suck and freeze over
+##   `SpellLimits.HOLE_END_SHARE` sucks and freezes over that share of its life. When its shot ends (its life out, a held one let go:
+##   one let go early bursts at once, with no suck nor freeze) it bursts: every body within
+##   `SpellLimits.HOLE_COLLAPSE_REACH` of its pull reach is struck with `SpellLimits.HOLE_COLLAPSE`
+##   times its damage, plus what it ate (H8, `hole_fed`), at most `SpellLimits.HOLE_FEED_MOST` times
+##   its damage, and thrown outward with `SpellLimits.HOLE_BURST_THROW` times its knockback; its blast
+##   and `on expire` are its shot's, at its middle. Its look (the shrink to a point, the freeze, the
+##   white ring, the shake, the motes thrown) is Feel's: its card's `look_fade` is the suck and the
+##   freeze together, its end cue the burst.
 ## - **H7, at most `SpellLimits.WELLS_MOST` wells.** A hole cast past them collapses the oldest open
 ##   one early (its shot's life runs out at the next step, its well closed now).
+## - **H8, it swallows breakable props, and keeps a tally** (the owner, 2026-12-03: "it should
+##   "swallow" props on it's way"). Every step it lives but its freeze it sends `Events.well_engulfed`:
+##   every breakable prop (`PropBase.swallowable`: not invincible, no role) standing hittable with its
+##   middle within `SpellLimits.HOLE_SWALLOW_REACH` of its pull reach falls in and is gone
+##   (`Events.prop_swallowed`, from the prop: no death trigger, so an exploding barrel does not blow;
+##   Feel draws it falling in and shrinking). **Its tally** is what it consumed, two numbers kept
+##   until it bursts: `hole_fed`, the damage it was fed (HOLE_FEED_SHARE of each shot it ate and of the
+##   most health of each prop it swallowed, plus what beams fed it), which its burst adds; and
+##   `hole_eaten`, how many things it swallowed (shots and props; a beam is no thing). A relic that
+##   grows the burst with what it consumed reads them (`collapse_share` is where the fed damage goes).
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
 ## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
@@ -42,7 +62,8 @@ extends Carrier
 ## time to its next crush, where its middle was and how much it had grown at its last step (for its
 ## collapse once its shot is gone), the way it drifts, its age and how far open it is (its share of
 ## its full size, `grow_from` to 1), its well's row in the projectile manager (-1 once closed: it is
-## collapsing early) and the damage it ate (already its feed's share), in the order they were cast. A row
+## collapsing early), the damage it ate (already its feed's share) and how many things it swallowed
+## (its tally, H8), in the order they were cast. A row
 ## whose slot ended, or holds another shot, collapses at its next step; one ended quietly (a revoked
 ## build, its caster gone, `clear`) is dropped with no collapse.
 
@@ -50,6 +71,10 @@ extends Carrier
 const EAT_CUE: StringName = &"black_hole_eat"
 ## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
 const WALL_GAP: float = 2.0
+## Where a hole is in its ending (H6, `ending_of`): open, in its last suck, frozen.
+const ENDING_OPEN: int = 0
+const ENDING_SUCK: int = 1
+const ENDING_FROZEN: int = 2
 
 var _bh_slot: PackedInt32Array = PackedInt32Array()
 var _bh_seq: PackedInt64Array = PackedInt64Array()
@@ -63,6 +88,7 @@ var _bh_age: PackedFloat32Array = PackedFloat32Array()
 var _bh_open: PackedFloat32Array = PackedFloat32Array()
 var _bh_well: PackedInt32Array = PackedInt32Array()
 var _bh_fed: PackedFloat32Array = PackedFloat32Array()
+var _bh_eaten: PackedInt32Array = PackedInt32Array()
 ## The manager's step each hole last played its eat cue in (`_show_eat`; -1 for none).
 var _bh_cued: PackedInt64Array = PackedInt64Array()
 ## The manager's step whose eaten shots were swallowed last (`step_count`), so each step's list is
@@ -147,8 +173,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bh_open.append(_open_of(spell))
 	_bh_well.append(-1)
 	_bh_fed.append(0.0)
+	_bh_eaten.append(0)
 	_bh_cued.append(-1)
-	_place_well(_bh_slot.size() - 1, slot, spell)
+	_place_well(_bh_slot.size() - 1, slot, spell, maxf(spell.pull_strength, 0.0))
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_shown.emit(actor, spell.carrier_card_id, lies, heading, spell.radius, spell.tint, spell.look)
@@ -185,16 +212,21 @@ func step(delta: float) -> void:
 		if spell == null:
 			_drop(i)
 			continue
+		var ending: int = ending_of(kit.projectiles.get_life_of(slot), kit.projectiles.get_span_of(slot))
 		_open_up(i, slot, spell, delta)
-		_drift(i, slot, spell, delta)
+		if ending != ENDING_FROZEN:
+			_drift(i, slot, spell, delta)
 		var at: Vector2 = kit.projectiles.get_position_of(slot)
 		_bh_at[i] = at
 		if spell.radius > 0.0:
 			_bh_grown[i] = kit.projectiles.get_radius_of(slot) / spell.radius
-		_place_well(i, slot, spell)
+		var pull: float = maxf(spell.pull_strength, 0.0) * pull_share(ending)
+		_place_well(i, slot, spell, pull)
 		var reach: float = spell.pull_reach * _bh_grown[i]
-		if kit.events != null and reach > 0.0 and spell.pull_strength > 0.0:
-			kit.events.well_pulled.emit(_bh_actor[i], at, reach, spell.pull_strength, spell.pull_strength * SpellLimits.HOLE_EDGE_SHARE, _bh_tag[i])
+		if kit.events != null and reach > 0.0 and ending != ENDING_FROZEN:
+			if pull > 0.0:
+				kit.events.well_pulled.emit(_bh_actor[i], at, reach, pull, pull * SpellLimits.HOLE_EDGE_SHARE, _bh_tag[i])
+			kit.events.well_engulfed.emit(_bh_actor[i], at, reach * SpellLimits.HOLE_SWALLOW_REACH, _bh_tag[i], slot)
 		_bh_clock[i] -= delta
 		if _bh_clock[i] <= 0.0:
 			_bh_clock[i] += SpellLimits.POOL_TICK
@@ -218,9 +250,30 @@ func _eat() -> void:
 		if row < 0 or not manager.is_alive(shot):
 			continue
 		var hit: HitProfile = kit.shot_hit(manager.get_tag_of(shot), shot)
-		if manager.swallow(shot) and hit != null:
-			_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
+		if manager.swallow(shot):
+			_bh_eaten[row] += 1
+			if hit != null:
+				_bh_fed[row] += hit.damage * SpellLimits.HOLE_FEED_SHARE
 			_show_eat(row)
+
+
+## A prop of `health` most health fell into the hole whose shot is `shot` (H8, `Events.prop_swallowed`,
+## from the prop): its tally takes it (one thing more, HOLE_FEED_SHARE of its health fed), with its eat
+## cue. Nothing for a shot that is no live hole's.
+func swallowed(shot: int, health: float) -> void:
+	if shot < 0 or not kit.projectiles.is_alive(shot):
+		return
+	var seq: int = kit.projectiles.get_seq_of(shot)
+	var row: int = -1
+	for i in _bh_slot.size():
+		if _bh_slot[i] == shot and _bh_seq[i] == seq:
+			row = i
+			break
+	if row < 0:
+		return
+	_bh_eaten[row] += 1
+	_bh_fed[row] += maxf(health, 0.0) * SpellLimits.HOLE_FEED_SHARE
+	_show_eat(row)
 
 
 ## Its eat cue (`EAT_CUE`: a small inward spark and its soft suck) where row `row`'s hole ate: at most once
@@ -249,15 +302,15 @@ func _take_feeds() -> void:
 
 
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once
-## there is room for it): its core is its shot, its reach its pull's, its bend `pull_strength /
-## HOLE_BEND_PER` at its middle, falling to HOLE_EDGE_SHARE of it at its reach. One collapsing early
-## (its life run out) has none.
-func _place_well(i: int, slot: int, spell: CompiledSpell) -> void:
+## there is room for it): its core is its shot, its reach its pull's, its bend `pull / HOLE_BEND_PER`
+## at its middle (`pull`: its pull now, `pull_share`), falling to HOLE_EDGE_SHARE of it at its reach.
+## One collapsing early (its life run out) has none.
+func _place_well(i: int, slot: int, spell: CompiledSpell, pull: float) -> void:
 	var manager := kit.projectiles
 	var at: Vector2 = manager.get_position_of(slot)
 	var core: float = manager.get_radius_of(slot)
 	var reach: float = maxf(spell.pull_reach * _bh_grown[i], 0.0)
-	var bend: float = maxf(spell.pull_strength, 0.0) / SpellLimits.HOLE_BEND_PER
+	var bend: float = pull / SpellLimits.HOLE_BEND_PER
 	var well: int = _bh_well[i]
 	if well >= 0 and manager.move_well(well, at, core, reach, bend, bend * SpellLimits.HOLE_EDGE_SHARE):
 		return
@@ -287,6 +340,29 @@ func _make_room() -> void:
 				kit.projectiles.end_life(_bh_slot[i])
 			open -= 1
 		i += 1
+
+
+## Where a hole whose shot has `left` of its `span` seconds of life is in its ending (H6): ENDING_FROZEN
+## in its last HOLE_FREEZE seconds, ENDING_SUCK in the HOLE_SUCK before them, else ENDING_OPEN; both
+## shortened alike to HOLE_END_SHARE of its life for a short-lived hole.
+static func ending_of(left: float, span: float) -> int:
+	var both: float = SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE
+	var share: float = clampf(maxf(span, 0.0) * SpellLimits.HOLE_END_SHARE / both, 0.0, 1.0)
+	if left <= SpellLimits.HOLE_FREEZE * share:
+		return ENDING_FROZEN
+	if left <= both * share:
+		return ENDING_SUCK
+	return ENDING_OPEN
+
+
+## Its pull (and bend) at `ending` (`ending_of`), a share of its card's: HOLE_SUCK_PULL in its suck, none
+## frozen, else all of it.
+static func pull_share(ending: int) -> float:
+	if ending == ENDING_SUCK:
+		return SpellLimits.HOLE_SUCK_PULL
+	if ending == ENDING_FROZEN:
+		return 0.0
+	return 1.0
 
 
 ## How far open a hole of `spell` is as it opens: `grow_from` of its full size (1 for none).
@@ -330,10 +406,10 @@ func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 	kit.projectiles.move_shot(slot, step, delta)
 
 
-## Row `i`'s hole collapses where it last was at its last step (H6: a still shot's place; one that
+## Row `i`'s hole bursts where it last was at its last step (H6: a still shot's place; one that
 ## creeps or grows is a step behind, as a pool's last touch is): its end cue, and a strike of every body within
-## half its pull reach with HOLE_COLLAPSE times what it hits with and what it ate (`_collapse_share`),
-## thrown outward with its knockback.
+## HOLE_COLLAPSE_REACH of its pull reach with HOLE_COLLAPSE times what it hits with and what it ate
+## (`collapse_share`), thrown outward with HOLE_BURST_THROW times its knockback.
 func _collapse(i: int) -> void:
 	var tag: int = _bh_tag[i]
 	var spell: CompiledSpell = kit.spell_of(tag)
@@ -349,7 +425,7 @@ func _collapse(i: int) -> void:
 	if reach <= 0.0:
 		return
 	var base: HitProfile = spell.echo_hit if kit.is_echo(spell) and spell.echo_hit != null else spell.hit
-	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i]), 1.0))
+	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i]), SpellLimits.HOLE_BURST_THROW))
 
 
 ## How many times a hole's own `damage` its collapse strikes with, having eaten `fed` (the share of
@@ -377,6 +453,7 @@ func _drop(i: int) -> void:
 	_bh_open.remove_at(i)
 	_bh_well.remove_at(i)
 	_bh_fed.remove_at(i)
+	_bh_eaten.remove_at(i)
 	_bh_cued.remove_at(i)
 	# The last hole of a spell lets go of its hum, however it went (the first collapse does not).
 	if kit.events != null and not _bh_tag.has(tag):
@@ -421,6 +498,7 @@ func clear() -> void:
 	_bh_open.resize(0)
 	_bh_well.resize(0)
 	_bh_fed.resize(0)
+	_bh_eaten.resize(0)
 	_bh_cued.resize(0)
 	_bh_ate = -1
 
@@ -446,6 +524,17 @@ func hole_well(i: int) -> int:
 	return _bh_well[i]
 
 
-## What open hole `i` has eaten (its feed: HOLE_FEED_SHARE of each eaten shot's damage).
+## The damage open hole `i` was fed (its tally's first number, H8: HOLE_FEED_SHARE of each eaten shot's
+## damage and of each swallowed prop's most health, and what beams fed it), which its burst adds.
 func hole_fed(i: int) -> float:
 	return _bh_fed[i]
+
+
+## How many things open hole `i` swallowed (its tally's second number, H8: shots and props).
+func hole_eaten(i: int) -> int:
+	return _bh_eaten[i]
+
+
+## Where open hole `i` is in its ending (H6: ENDING_OPEN, ENDING_SUCK or ENDING_FROZEN).
+func hole_ending(i: int) -> int:
+	return ending_of(kit.projectiles.get_life_of(_bh_slot[i]), kit.projectiles.get_span_of(_bh_slot[i]))

@@ -10,7 +10,9 @@ extends "res://tests/support/suite.gd"
 ## keeping its speed, and slingshots past; one that comes into its core is eaten with no end point and
 ## feeds its collapse, up to HOLE_FEED_MOST times its damage; one born in its core is spared until it
 ## has left it; still, circling, held and falling shots are left be; past WELLS_MOST holes the oldest
-## collapses early. Its beams part (step BH3): a beam ends at its core, drawn to its edge, hitting
+## collapses early. Its ending (H6): a last suck HOLE_SUCK_PULL times as hard, a freeze that holds
+## still and pulls nothing, then its burst; what it eats is in its tally (H8; the props it swallows are
+## tested with the props, tests/gameplay/actor/test_prop_state_triggers.gd). Its beams part (step BH3): a beam ends at its core, drawn to its edge, hitting
 ## nothing beyond it, and feeds it every tick it stays (H5).
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const HOLE: CarrierCard = preload("res://content/spells/carriers/black_hole/black_hole.tres")
@@ -138,7 +140,8 @@ func test_its_pull_is_stronger_near_its_core_and_grows_with_it() -> void:
 	_arena = ArenaScript.new(root)
 	var slot: int = _open(["black_hole"])
 	# Past its pull while it is small, within it once it is open.
-	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, -HOLE.pull_reach))
+	# Beside where it will have drifted to once open, near its edge.
+	var late: Node2D = _arena.add_imp(_at(slot) + Vector2(HOLE.speed * HOLE.grow_time, -HOLE.pull_reach * 0.9))
 	_arena.run(STEP)
 	check_equal(_arena.combat.knockback_of(late), Vector2.ZERO, "being born, it does not reach far")
 	_arena.run(HOLE.birth_time + HOLE.grow_time)
@@ -186,6 +189,46 @@ func test_it_collapses_where_it_was() -> void:
 	check_equal(_arena.lost(imp), int(HOLE.base_damage * SpellLimits.HOLE_COLLAPSE), "three times its damage")
 	check(_arena.combat.knockback_of(imp).y > 0.0, "thrown outward (%s)" % _arena.combat.knockback_of(imp))
 	check_equal(_arena.lost(away), 0, "past half its reach, nothing")
+
+
+func test_it_sucks_harder_then_freezes_then_bursts() -> void:
+	_arena = ArenaScript.new(root)
+	var slot: int = _open_fully(["black_hole"])
+	check_equal(_holes().hole_ending(0), CarrierBlackHole.ENDING_OPEN, "open")
+	var open_imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, 30.0))
+	_arena.run(STEP)
+	var open_pull: float = _arena.combat.knockback_of(open_imp).length()
+	# Into the middle of its last suck.
+	_arena.run(_arena.projectiles.get_life_of(slot) - SpellLimits.HOLE_FREEZE - SpellLimits.HOLE_SUCK * 0.5)
+	check_equal(_holes().hole_ending(0), CarrierBlackHole.ENDING_SUCK, "its last suck")
+	var suck_imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, -30.0))
+	_arena.run(STEP)
+	var suck_pull: float = _arena.combat.knockback_of(suck_imp).length()
+	check(suck_pull > open_pull * (SpellLimits.HOLE_SUCK_PULL - 0.1), "it pulls %sx as hard (%.1f, open %.1f)" % [SpellLimits.HOLE_SUCK_PULL, suck_pull, open_pull])
+	check(is_equal_approx(_arena.projectiles._well_bend[_holes().hole_well(0)], HOLE.pull_strength * SpellLimits.HOLE_SUCK_PULL / SpellLimits.HOLE_BEND_PER), "and bends shots as much harder")
+	# Into its freeze.
+	_arena.run(_arena.projectiles.get_life_of(slot) - SpellLimits.HOLE_FREEZE * 0.5)
+	check_equal(_holes().hole_ending(0), CarrierBlackHole.ENDING_FROZEN, "frozen")
+	var held: Vector2 = _at(slot)
+	var still_imp: Node2D = _arena.add_imp(held + Vector2(0.0, 40.0))
+	_arena.run(STEP * 2.0)
+	check(_at(slot).is_equal_approx(held), "it holds still")
+	check_equal(_arena.combat.knockback_of(still_imp), Vector2.ZERO, "and pulls nothing")
+	_arena.run(SpellLimits.HOLE_FREEZE)
+	check_equal(_holes().hole_count(), 0, "then it bursts")
+	check_equal(_arena.lost(still_imp), int(HOLE.base_damage * SpellLimits.HOLE_COLLAPSE), "striking what is near")
+
+
+## A short-lived hole (a payload's, Point Blank's) sucks and freezes over a share of its life, not
+## from its birth.
+func test_a_short_lived_hole_ends_in_the_same_proportion() -> void:
+	check_equal(CarrierBlackHole.ending_of(4.0, 5.0), CarrierBlackHole.ENDING_OPEN, "a full hole open")
+	check_equal(CarrierBlackHole.ending_of(0.4, 5.0), CarrierBlackHole.ENDING_SUCK, "its suck")
+	check_equal(CarrierBlackHole.ending_of(0.1, 5.0), CarrierBlackHole.ENDING_FROZEN, "its freeze")
+	var both: float = SpellLimits.HOLE_END_SHARE
+	check_equal(CarrierBlackHole.ending_of(both + 0.01, 1.0), CarrierBlackHole.ENDING_OPEN, "a 1 s hole open until its last quarter")
+	check_equal(CarrierBlackHole.ending_of(both - 0.01, 1.0), CarrierBlackHole.ENDING_SUCK, "then sucks")
+	check_equal(CarrierBlackHole.ending_of(0.01, 1.0), CarrierBlackHole.ENDING_FROZEN, "and freezes at the very end")
 
 
 func test_a_collapse_tells_its_hum_only_with_its_spells_last_hole() -> void:
@@ -256,6 +299,7 @@ func test_a_bolt_into_it_is_eaten_with_no_end_point_and_feeds_it() -> void:
 	check_equal(_arena.projectiles.get_count(), 1, "only the hole's own shot is left")
 	check(expired.is_empty(), "no end point: no expiry (no blast, no on expire)")
 	check(is_equal_approx(_holes().hole_fed(0), bolt.hit.damage * SpellLimits.HOLE_FEED_SHARE), "it fed the hole a fifth of its damage (%.2f)" % _holes().hole_fed(0))
+	check_equal(_holes().hole_eaten(0), 1, "one thing in its tally")
 	check(_arena.projectiles.well_open(_holes().hole_well(0)), "its well is open")
 	check(_arena.projectiles.well_position(_holes().hole_well(0)).is_equal_approx(_at(hole_slot)), "where the hole is")
 

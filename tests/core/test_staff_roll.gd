@@ -53,6 +53,30 @@ func test_every_roll_tier_has_sound_rules() -> void:
 			check(ItemKinds.content(ItemKinds.SIGIL, sigil, registry) != null, "%s's sigil %s is a sigil" % [id, sigil])
 
 
+## The Staff Souls sigil (the owner, 2026-12-04: "Yes, staffs and elites too") is a rare: a rare, very
+## rare or fabled roll may carry it, a common or uncommon one never; it is one of the tier's sigils,
+## picked as the others are.
+func test_a_rolled_staff_can_carry_staff_souls_from_rare_up() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	check_equal(TIERS.find(&"rare"), LootTier.RARE, "TIERS in LootTier's order")
+	for id: StringName in TIERS:
+		var rules: StaffRollRules = _rules(id)
+		var rare: bool = TIERS.find(id) >= LootTier.RARE
+		check_equal(rules.sigils.has(&"staff_souls"), rare, "%s's sigils %s Staff Souls" % [id, "hold" if rare else "leave out"])
+		var with_souls: int = 0
+		for roll in ROLLS:
+			var stack: ItemStack = StaffRoll.roll(rules, _dice(rng))
+			if stack != null and stack.sigils.has(&"staff_souls"):
+				with_souls += 1
+		if not rare:
+			check_equal(with_souls, 0, "no %s staff carries Staff Souls" % id)
+			continue
+		# Its share: the tier's sigil chance over its sigils, within a loose band over ROLLS rolls.
+		var want: float = rules.sigil_chance / float(rules.sigils.size()) * ROLLS
+		check(with_souls > 0 and absf(float(with_souls) - want) < want * 0.5 + 6.0, "%s: %d of %d staffs carry Staff Souls (about %.0f)" % [id, with_souls, ROLLS, want])
+
+
 func test_rules_with_a_problem_say_so() -> void:
 	var rules := StaffRollRules.new()
 	rules.id = &"bad"

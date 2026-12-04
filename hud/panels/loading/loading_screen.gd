@@ -1,11 +1,13 @@
 extends ColorRect
-## The loading screen (owner, 2026-10-29): over everything, in the boot screen's colour, with
-## "Loading". It is up for two kinds of wait, told by events alone:
+## The loading screen (owner, 2026-10-29; 2026-12-04: "use the loading screen when loading
+## stuff"): over everything, in the boot screen's colour, with "Loading", while something loads:
 ## - core/loading's work (`loading_started` to `loading_finished`: the shaders before the first
 ##   room), with a bar that fills from `loading_progressed`;
-## - the party's departure (`run_departure_changed`, flow): to a run from the hub's stone (its biome
-##   built in one tick, a second or more) or back to the hub at the run's end, with no bar, since
-##   that work has no steps to show.
+## - a departure's next world being built (a run's biome, a second or more; the hub at a run's end),
+##   with no bar: the departure first darkens the screen to black (`departure_dark.gd`, in BACKING,
+##   so nothing flashes), and once it is black under the cover (`run_departure_changed`) this comes
+##   down over it, only its words moving, and goes up again as the next world stands, the black held
+##   under it until it has gone (`follow`).
 ## Smooth (docs/STYLE.md): it comes down from above in COVER_FRAMES steps of STEP_SECONDS (0.1 s,
 ## by real time: drawing may use it) and goes back up the same way, by whole pixels, and turns
 ## round where it is if it is wanted again on the way. It takes no input and holds nobody up: the
@@ -19,17 +21,20 @@ const BAR_BACK: Color = Color(1.0, 1.0, 1.0, 0.15)
 const BAR_FILL: Color = Color(1.0, 0.953, 0.651, 1.0)
 ## Steps the screen takes to come down (and to go up), one each STEP_SECONDS of real time. A slow
 ## frame takes as many steps as its time holds (at least one), so the screen is down in 0.1 s at any
-## frame rate: before a departure's run is built (`Departure.TICKS`, 0.2 s of ticks, which a
-## slow machine runs up to three a frame) and before a load's first unit (`Loading.WAIT_FRAMES`).
+## frame rate: before a load's first unit (`Loading.WAIT_FRAMES`).
 const COVER_FRAMES: int = 6
 const STEP_SECONDS: float = 1.0 / 60.0
+## Over the black only its words show moving, so it comes and goes OVER_BLACK steps a frame (3
+## frames): black in 0.1 s and down 0.05 s after, inside a departure's `Departure.TICKS` (0.2 s).
+const OVER_BLACK: int = 2
 
 var events: EventsScript = null
 var _label: Label = null
 var _bar: ProgressBar = null
-## Why it is wanted: a load, a departure.
+## Whether a load wants it, a departure's cover is wanted, and the departure's darkening is black.
 var _loading: bool = false
 var _departing: bool = false
+var _black: bool = false
 ## How far down it is, in frames (0: up and hidden, COVER_FRAMES: covering everything).
 var _frame: int = 0
 
@@ -96,20 +101,38 @@ func _on_finished() -> void:
 	_want_changed()
 
 
+## The departure's darkening `dark` (`departure_dark.gd`) leads it in: it comes down for a departure
+## once that is black, and holds it black while it shows. Panels wire them; tests too.
+func follow(dark: Node) -> void:
+	dark.connect(&"black_changed", _on_black)
+	visibility_changed.connect(func() -> void: dark.call(&"hold", visible))
+
+
 func _on_departure_changed(departing: bool) -> void:
 	_departing = departing
 	_want_changed()
 
 
-## True while a load or a departure wants the screen (it may still be on its way down or up).
+func _on_black(black: bool) -> void:
+	_black = black
+	_want_changed()
+
+
+## True while a load wants the screen, or a departure's next world is built behind the black (it may
+## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or _departing
+	return _loading or (_departing and _black)
+
+
+## True while it moves over the black alone (a departure's, no load).
+func _over_black() -> bool:
+	return _black and not _loading
 
 
 ## One frame of `delta` seconds of the screen's way down or up: as many steps as it holds, at least
 ## one (the screen calls it every frame while moving; tests call it by hand).
 func advance(delta: float = STEP_SECONDS) -> void:
-	var steps: int = maxi(1, roundi(delta / STEP_SECONDS))
+	var steps: int = maxi(1, roundi(delta / STEP_SECONDS)) * (OVER_BLACK if _over_black() else 1)
 	_frame = clampi(_frame + (steps if is_up() else -steps), 0, COVER_FRAMES)
 	_place()
 	if _frame == 0 and not is_up():
@@ -128,7 +151,7 @@ func progress() -> float:
 
 
 func _want_changed() -> void:
-	# The bar only for a load: a departure has nothing to count.
+	# The bar only for a load: a departure's world has nothing to count.
 	_bar.visible = _loading
 	if is_up():
 		visible = true

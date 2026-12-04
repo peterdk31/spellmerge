@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
@@ -13,10 +13,6 @@
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_glyphs@2x.png" id="t_wake_glyphs"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_runes@2x.png" id="t_wake_runes"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_disc@2x.png" id="t_wake_disc"]
-[ext_resource type="Texture2D" path="res://content/props/rune_circle/column_rise@2x.png" id="t_column_rise"]
-[ext_resource type="Texture2D" path="res://content/props/rune_circle/column_sink@2x.png" id="t_column_sink"]
-[ext_resource type="Texture2D" path="res://content/props/rune_circle/veil_rise@2x.png" id="t_veil_rise"]
-[ext_resource type="Texture2D" path="res://content/props/rune_circle/veil_sink@2x.png" id="t_veil_sink"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare@2x.png" id="t_flare"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare_dim@2x.png" id="t_flare_dim"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/rise_motes.svg" id="t_rise_motes"]
@@ -110,42 +106,6 @@ fps = 12.0
 loop_from = 15
 drawn = 2
 
-[sub_resource type="Resource" id="column_rise"]
-script = ExtResource("5_layer")
-texture = ExtResource("t_column_rise")
-offset = Vector2(0, 28)
-frames = 12
-fps = 14.0
-loop_from = 6
-drawn = 2
-
-[sub_resource type="Resource" id="column_sink"]
-script = ExtResource("5_layer")
-texture = ExtResource("t_column_sink")
-offset = Vector2(0, 28)
-frames = 7
-fps = 18.0
-loop_from = 6
-drawn = 2
-
-[sub_resource type="Resource" id="veil_rise"]
-script = ExtResource("5_layer")
-texture = ExtResource("t_veil_rise")
-offset = Vector2(0, 28)
-frames = 12
-fps = 14.0
-loop_from = 6
-drawn = 1
-
-[sub_resource type="Resource" id="veil_sink"]
-script = ExtResource("5_layer")
-texture = ExtResource("t_veil_sink")
-offset = Vector2(0, 28)
-frames = 7
-fps = 18.0
-loop_from = 6
-drawn = 1
-
 [sub_resource type="Resource" id="flare"]
 script = ExtResource("5_layer")
 texture = ExtResource("t_flare")
@@ -196,16 +156,6 @@ light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 light_after = 0.6
 cue = &"circle_wake"
 
-[sub_resource type="Resource" id="sinking"]
-script = ExtResource("4_look")
-state_id = &"lit"
-layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_slow"), SubResource("disc_slow"), SubResource("column_sink"), SubResource("veil_sink")])
-light_reach = 140.0
-light_at = Vector2(0, 0)
-light_strength = 0.6
-light_flicker = 0.1
-light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
-
 [sub_resource type="Resource" id="unlit_look"]
 script = ExtResource("4_look")
 state_id = &"unlit"
@@ -216,12 +166,12 @@ light_strength = 0.6
 light_flicker = 0.1
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 flare = SubResource("flare")
-passages = Array[Resource]([SubResource("waking"), SubResource("sinking")])
+passages = Array[Resource]([SubResource("waking")])
 
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("4_look")
 state_id = &"lit"
-layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_fast"), SubResource("disc_fast"), SubResource("column_rise"), SubResource("mask_strong"), SubResource("veil_rise")])
+layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_fast"), SubResource("disc_fast"), SubResource("mask_strong")])
 light_reach = 180.0
 light_at = Vector2(0, 0)
 light_strength = 0.85

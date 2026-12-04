@@ -567,9 +567,9 @@ var _ground_layout: GroundLayoutScript = null
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
-## The departure's rise (hub awakening HA3): each wizard drawn rising into the rune circle's column
-## of light as the party departs for a run, and its motes' thrower (made once).
-var _departure_rise: DepartureRise = DepartureRise.new()
+## The departure's beams (the owner, 2026-12-04): each wizard turned into a beam of light shooting up
+## off the view as the party departs for a run (a child, over the bodies), and its motes' thrower.
+var _departure_rise: DepartureRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
@@ -1140,6 +1140,9 @@ func _ready() -> void:
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
 	_teleports.bind(events)
+	_departure_rise = DepartureRise.new()
+	_departure_rise.name = "DepartureRise"
+	add_child(_departure_rise)
 	_tints = RoomTintsScript.new()
 	_tints.pieces = _hearing
 	_tints.bind(events)
@@ -1405,7 +1408,8 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table())
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
-	_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
+	if _departure_rise != null:
+		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	_profile_mark(2)
@@ -2010,7 +2014,7 @@ func _place_seen(body: Node2D) -> Vector2:
 	return table.place_of(body) if table != null else body.global_position
 
 
-## A rising wizard's motes (`DepartureRise`): light off it, up into the column.
+## A departing wizard's motes (`DepartureRise`): light off its beam, along its trail.
 func _throw_rise_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, DepartureRise.MOTE_COLOUR, count)
 

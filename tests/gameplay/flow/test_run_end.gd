@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The run's end (run loop RL9, docs/milestones/run-loop.md, "The run's end"; gameplay/flow/flow.gd,
 ## gameplay/run/run.gd, hud/panels/end/): Flow tells the outcome (`run_outcome_reached`) as the
-## departure for the hub comes due, under the loading screen and before the hub's restart; Run then
+## departure for the hub comes due, under the cover and before the hub's restart; Run then
 ## tells `run_ended` and `run_summary_told`, a victory's and a defeat's; the AI's entities clear on
 ## `run_ended` then, never while the run is still on screen; back in the hub each player's end panel
 ## opens, stops nothing, and goes when anyone steps on the teleporter; a new run starts in about 3 s
@@ -26,7 +26,7 @@ var hud: HudScript
 ## What was told, in order: [&"ended", victory, covered, mode, familiars], [&"summary", rows],
 ## [&"hub", in_hub].
 var told: Array = []
-## Whether the loading screen is wanted now (`run_departure_changed`).
+## Whether the departure's cover is wanted now (`run_departure_changed`).
 var covered: bool = false
 
 
@@ -156,7 +156,7 @@ func test_a_defeat_is_told_under_the_loading_screen_and_the_entities_clear_then(
 	if at < 0:
 		return
 	check_equal(told[at][1], false, "a defeat")
-	check(bool(told[at][2]), "told under the loading screen")
+	check(bool(told[at][2]), "told under the cover")
 	check_equal(told[at][3], FlowScript.MODE_RUN, "before the hub's restart")
 	check_equal(int(told[at][4]), 0, "the AI's entities cleared on it")
 	var summary: int = _told_at(&"summary")
@@ -210,8 +210,8 @@ func test_a_new_run_starts_in_about_3_s_with_a_summary_panel_up() -> void:
 		seconds += DT
 		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING and not back:
 			back = true
-			# The hub stands and the loading screen goes: each player's panel opens.
-			check(not covered, "the loading screen is gone as the hub stands")
+			# The hub stands and the cover goes: each player's panel opens.
+			check(not covered, "the cover is gone as the hub stands")
 			hud.step_ends()
 			panels_up = hud.get_end_panel(0).is_open() and hud.get_end_panel(1).is_open()
 			check_equal(hud.get_end_panel(0).title_text(), "DEFEAT", "seat 0's panel says the run was lost")

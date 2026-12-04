@@ -71,7 +71,7 @@ func test_a_run_from_the_stone_and_the_return_to_the_hub_swap_the_world_on_the_m
 		check(false, problem)
 	# The party goes back to the hub: its departure, due in Flow's step, takes the run's world down.
 	calls = TreeLater.on_main_calls
-	flow.call(&"_depart_for_hub")
+	flow.call(&"_depart_for_hub", false)
 	for i in 240:
 		await tree.physics_frame
 		if flow.get(&"mode") == &"hub" and int(flow.get(&"state")) != 0:

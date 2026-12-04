@@ -7,7 +7,9 @@ extends StaffPoses
 ## (`begin_looks`, `look_row`) and a staff's look (`staff_hammer`, `staff_land`, `staff_glow`) work
 ## out the same numbers by the same code, from arrays no step writes; its memos and its scratch
 ## (`_pose_out`, `look_rows`) are the frame's alone. It starts and ends no animation: only the
-## questions a look asks are meant for it (its kit is null). A copy must not be taken while a
+## questions a look asks are meant for it (its kit is null): the one of those that needs the kit, where
+## a turning wind-up lands along the live aim (`staff_land_point`, the walls and the hand's place), is
+## the runtime's answer at the hand-over, at the copy's clock and aims (`_lands`). A copy must not be taken while a
 ## frame's looks pass is open (`begin_looks` to `end_looks`): its rows were read from the state
 ## before (the hand-over and the frame are one thread today; perf plan T4-11).
 
@@ -27,12 +29,17 @@ var aims: PackedVector2Array = PackedVector2Array()
 ## of its writes (`StaffPoses._pose_edits`): taken again only when either is another.
 var _keys_of: int = 0
 var _keys_at: int = -1
+## Each actor's `staff_land_point` as the runtime answered it at the last copy (INF: it asked no
+## walls then: no animation, a locked aim or one that never lands).
+var _lands: PackedVector2Array = PackedVector2Array()
 
 
 func _init() -> void:
 	super(null)
 	aims.resize(SpellRuntime.ACTORS)
 	aims.fill(Vector2.INF)
+	_lands.resize(SpellRuntime.ACTORS)
+	_lands.fill(Vector2.INF)
 
 
 func _now() -> float:
@@ -56,6 +63,9 @@ func forget_lists() -> void:
 ## the animations that are over is taken too (true of this state at any later clock, and cleared by
 ## `from` wherever the state is written); what was worked out here is forgotten.
 func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> void:
+	# First, so the memo of the animations that are over it may fill is taken below.
+	for actor in SpellRuntime.ACTORS:
+		_lands[actor] = from.staff_land_point(actor) if _turns_to_land(from, actor) else Vector2.INF
 	for name in PACKED:
 		var mine: Variant = get(name)
 		mine.clear()
@@ -74,3 +84,18 @@ func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> vo
 	_pose_out_clock = -1.0
 	# A frame's pass left open would answer from rows read before this copy.
 	_looks_open = false
+
+
+## Where `actor`'s staff lands (`StaffPoses.staff_land_point`): an animation that turns with the live
+## aim lands where the runtime said at the copy (the copy's clock and aims are the runtime's then);
+## the rest from the copied state, as the runtime works it out.
+func staff_land_point(actor: int) -> Vector2:
+	if actor >= 0 and actor < SpellRuntime.ACTORS and _turns_to_land(self, actor):
+		return _lands[actor] if _pose_now(actor) else Vector2.INF
+	return super(actor)
+
+
+## Whether `poses`' animation of `actor` lands along the live aim, which asks the kit (the walls, the
+## hand's place): one that plays (may), turns (no locked aim) and lands.
+static func _turns_to_land(poses: StaffPoses, actor: int) -> bool:
+	return poses.may_play(actor) and poses._pose_lock[actor] == 0 and poses._pose_land[actor].is_finite() and poses._pose_spell[actor] != null

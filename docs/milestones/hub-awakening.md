@@ -1,6 +1,6 @@
 # Hub awakening: a dark island woken by three hits
 
-**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document); HA2 built (the Runekeeper and its pulses: see "HA2 as built"); HA-N built (its speech: see "HA-N as built"). Phase HA.
+**Status (2026-12-03): approved by the owner** ("Approved, start building"); HA1 done (this document); HA2 built (the Runekeeper and its pulses: see "HA2 as built"); HA-N built (its speech: see "HA-N as built"); HA-R built (the magic field's light: see "HA-R as built"). Phase HA.
 
 History: planned with the owner on 2026-12-03 and reworked ten times on their answers (1 to 25, at the end: "The owner's answers"), to the Runekeeper and its three hits, the great rune circle as the run starter, a small island with no rifts in a deep void, the wow beat by beat, spells lighting the field, growth by sub-islands, and the magic field (the owner's hybrid of motes and the places' rune rings). The mockups are rendered in the game ("Mockups").
 
@@ -435,6 +435,22 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 - **Leaving the hub ends it:** the guide told as none (`guide_placed` with `Actors.NONE`, as the hub is left) puts the dark, the reveal and the pull-out away at once, so nothing of them goes into a run; the pull-out otherwise holds its two seconds past the reveal's end.
 - **No shader:** the veil, the eyes, the rune and the flash are canvas draws, so no warm-up and no renderer smoke test were needed.
 - **Tests:** `tests/gameplay/feel/test_hub_dark.gd`, `test_awakening_rings.gd`, the pull-out in `test_party_camera.gd`; screenshots `shot_hub_awakening.gd`. `test_view_reads_bodies.gd` lets a view ask a body its `face()` (one of its looks, set as it is made).
+
+## HA-R as built
+
+- **The parts** (gameplay/feel/README.md): `hub_field.gd` (made and stepped by `hub_dark.gd`, a child drawn at the veil's z after it, so over the light: a woken mote shows in the dark; over the bodies too, as the motes are), `field_look.gd` (the CPU reference: `level_at`, `ring_level`, `shimmers`, `jitter_side`, `colour_of`, `pixel_colour`), `field_glow.gd` (the glow field and its two lists), `field_spells.gd` (the trails and the ripples, `RIPPLE_CUES`), `field_low.gd` (the low-effects path) and `magic_field.gdshader`. Feel's `feel.gd` hands the shots' view to the dark's step (one line). The shots' view gains `slot_count()` and `slot_high()` (one past the highest slot in use: walking every slot of the desktop's 6,000-shot cap each frame cost 2.9 ms with no shot flying).
+- **`HubField.REACH` is 96, 275 and 557.7**, the staffs' rings as HA2 built them (`speed` times `lifetime`), not the plan's 100, 260 and 560; `test_hub_field.gd` pins it to the staffs.
+- **The floor's place:** the room's bounds carry the shots' margin (32 all round), so the sprite and the glow field lie at the bounds' middle less half the floor (400 by 272 texels, as planned).
+- **Three textures, not two:** an empty pixel lit by a neighbour's jitter reads the floor (at the mask's detail) once to stay on the bare black, so it never lights the coast's seam or lip (the mask has no bit for the bare floor, and adding one would change the generator and every room's inputs hash). At most ten reads, the tenth only where a neighbour lights the pixel. The mask is read through a sampler of its own (`mask_tex`: a function cannot read `TEXTURE`), and decoded whether the renderer hands a grey-and-alpha texture as (L, L, L, A) or (L, A, 0, 1).
+- **The shimmer** is a phase under 4 turned a step every 0.5 s of Feel's clock (4 of 255 phases: one mote in about 64 at a time, a different few every step); paused, the clock and the shimmer hold.
+- **A ring's front** flares within 8 units behind it, lights within 16 and halves within 24, then the look at its level; as the ring ends its front runs on three frames past its last radius, drawn only within it, so what it last crossed steps down (Smooth).
+- **Walking** stamps only a wizard that moved since the last frame (a still one's disc falls away: "none while all is still").
+- **The spells' colours:** a shot's core or a cue's tint is matched to the nearest base of the palette's ramps but the players' (14: Blight is kept, as an enemy's spell is shown in it); a ramp whose base is darker than 0.3 (oil, stone, mana) shows its light at half too.
+- **A ripple** stamps its band a texel ring at a time, each walked only over its two strips of the row and begun only when the most texels it can hold fit the frame's budget; with the spells' list full no spell stamp is tried that frame (all would be dropped).
+- **The low-effects path** draws a rune's strokes as one-pixel rects read from the mask, so no glyph atlas was needed: `tools/magic_field.py` and `art/` are untouched.
+- **Not built here:** the `rune_flare` cue and its sound recipe (the plan's Sound table) are left to a step of their own.
+- **Measured** (this machine, headless for the step, under the shared lock; four wizards walking in the woken hub, 600 frames): the field's share of Feel's step **0.3 ms a frame walking** (1.07 to 1.35 ms), **0.4 ms walking and casting**, and **about 2 ms in a storm** of 32 blasts a second each rippling 90 units over four walking wizards (1.29 to 3.32 ms: the ripples at their 1,024-texel budget and the climb and fall of about 8,000 listed texels). **Texture memory on the Compatibility renderer** (the web's): the 2x mask about **18.6 MB**, the 1x mask about 4.6 MB; the 2x mask adds about 125 KB to the download. The browser build itself was not run here. On a display, `tests/smoke/renderer_shaders.gd` draws the field with walking, a fire trail and a void ripple and samples it against `field_look.gd`: **0 of 36,864 pixels differ on both the Compatibility and the Mobile renderer**.
+- **Tests:** `tests/gameplay/feel/test_hub_field.gd`, `test_shot_view.gd`'s two new counts, the smoke test's sprite; screenshots `shot_hub_field.gd`.
 
 ## Fit with the design
 

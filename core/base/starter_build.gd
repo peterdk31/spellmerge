@@ -6,8 +6,8 @@ extends Resource
 ## `starter_builds` (FOLDER). Nothing of it is rolled: the run's start takes it along as plain staffs
 ## and cards (`loadout`), so a recording carries the build itself, never its id alone.
 ##
-## **Its staffs** are `StaffItem`s (core/base/staff_item.gd): a staff and its cards by slot, staff `i`
-## on hand `i` (RB, RT, LB, LT). A staff is a content staff of `content/wizard/staffs/` as it is, or
+## **Its staffs** are `StaffItem`s (core/base/staff_item.gd): a staff, its cards by slot and its
+## sigils, staff `i` on hand `i` (RB, RT, LB, LT). A staff is a content staff of `content/wizard/staffs/` as it is, or
 ## one of its own numbers drawn as that staff (a `StaffBase` in the build's file whose `id` names the
 ## content staff it looks like, its name and numbers the build's): the loadout carries those numbers
 ## as a rolled staff's (`PlayerLoadout.set_staff_rolled`), exactly.
@@ -48,7 +48,8 @@ func shown_name() -> String:
 
 
 ## Its player loadout (core/sim/player_loadout.gd): staff `i` numbered `i` on hand `i`, its cards, a
-## staff of its own numbers with them (rolled numbers, named), its bag's cards counted, and its id as
+## staff of its own numbers with them (rolled numbers, named), its sigils (`StaffItem.sigils`, as the
+## loadout carries a staff's: `set_staff_sigils`), its bag's cards counted, and its id as
 ## the pick (`set_starter`). `content_registry` gives the content staffs (`get_resource`); a staff it
 ## has not is left out.
 func loadout(content_registry: Node) -> PlayerLoadout:
@@ -63,6 +64,8 @@ func loadout(content_registry: Node) -> PlayerLoadout:
 		var own: StaffNumbers = numbers_of(item, content_registry)
 		if own != null:
 			made.set_staff_rolled(at, own)
+		if not item.sigils.is_empty():
+			made.set_staff_sigils(at, item.sigil_ids())
 		hands[at] = at
 	made.set_hands(hands)
 	var counts: Dictionary = {}

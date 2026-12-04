@@ -52,6 +52,20 @@ extends Node2D
 ## for core/spells (a decoy's end point). A new room or the end of the run clears them all
 ## quietly: their end points are gone with the room.
 ##
+## A **soul** (gameplay/ai/README.md, "Souls"; the owner, 2026-12-04) is asked for by a Caster whose
+## staff holds a summoning sigil (`SigilBase.summons`, kind `SigilBase.SOUL`, its tag the hand that staff
+## is on, lasting until sent away): an actor as a decoy is (SOUL_HEALTH, a Hurtbox, a Mover of
+## SOUL_SPEED that floats, a Caster) holding a copy of its holder's staff on its one hand, the cards it
+## held then, driven by a `SoulController` (it floats to its spot by its holder, one of SOUL_SPOTS, aims
+## at the nearest foe it sees and casts that staff at its own cooldown and mana) and drawn by a
+## `SoulLook` (the staff's head, pale and see-through, with its face). Its spells pass every body of the
+## wizards' side (`ProjectileManager.set_pass_allies`), and it belongs to its holder (`belongs_to`). A
+## holder has at most `SigilBase.MOST_SOULS` (others PER_ENEMY): an ask past that is let go. A soul whose
+## health runs out falls (a wisp fades where it stood: `_wisps`) and comes back by its holder SOUL_RETURN
+## seconds later, its row kept (still counted); one left more than SOUL_LEASH px behind is put back at
+## its holder's feet. It ends only when sent away (`entity_end_requested` with its hand: its staff left
+## the hand, lost the sigil or was built again), its holder gone, or the room, the run or a new world.
+##
 ## Swap (`target_move_requested`) is heard by each enemy itself (`ai.gd`), not here.
 ##
 ## Nothing here allocates per frame; drawing is the decoy actors and one batch of the
@@ -65,6 +79,7 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 
 const DECOY: StringName = &"decoy"
 const FAMILIAR: StringName = &"familiar"
+const SOUL: StringName = SigilBase.SOUL
 const PLAYER_SLOTS: int = 4
 ## `entity_spawn_requested`'s anchor when it is the caster's body, when it is the point it was made
 ## at, and the first of another actor's bodies (CASTER_BODIES - id: the body whose payload made it,
@@ -75,8 +90,9 @@ const CASTER_BODIES: int = -3
 ## Live entities of one kind a seated owner, or another owner, may have.
 const PER_PLAYER: int = 4
 const PER_ENEMY: int = 2
-## Rows in the pool: every kind for every seat first, then the rows all unseated owners share.
-const PLAYER_ROWS: int = PLAYER_SLOTS * PER_PLAYER * 2
+## Rows in the pool: every kind (decoys, familiars, souls) for every seat first, then the rows all
+## unseated owners share.
+const PLAYER_ROWS: int = PLAYER_SLOTS * PER_PLAYER * 3
 const ENEMY_ROWS: int = 32
 const POOL_SIZE: int = PLAYER_ROWS + ENEMY_ROWS
 ## Every owner there is: the actor ids.
@@ -88,6 +104,26 @@ const DECOY_HEALTH: float = 15.0
 ## for a wizard, see flow.gd).
 const DECOY_RADIUS: float = 8.0
 const DECOY_OFFSET: Vector2 = Vector2(0.0, -12.0)
+
+## A soul (gameplay/ai/README.md, "Souls"; open questions for the owner): its health (two of a bolt's
+## hits), its hit circle and where it sits from the feet, how fast it floats, the seconds a fallen one
+## takes to come back, how far it may be left behind before it is put back at its holder's feet, and
+## the spots it floats to round its holder's feet, by the order they are taken.
+const SOUL_HEALTH: float = 10.0
+const SOUL_RADIUS: float = 6.0
+const SOUL_OFFSET: Vector2 = Vector2(0.0, -16.0)
+const SOUL_SPEED: float = 130.0
+const SOUL_RETURN: float = 6.0
+const SOUL_LEASH: float = 320.0
+## Where a soul's face sits on its body (as a wizard's: the look tells it where the head is).
+const SOUL_FACE: Vector2 = Vector2(-5.0, -20.0)
+const SOUL_SPOTS: Array[Vector2] = [Vector2(-30.0, -8.0), Vector2(30.0, -8.0), Vector2(-22.0, 22.0), Vector2(22.0, 22.0)]
+## A fallen soul's wisp: seconds it fades over, how far it rises and grows meanwhile, and how many can
+## fade at once (the oldest is taken for a new one).
+const WISP_TIME: float = 0.45
+const WISP_RISE: float = 10.0
+const WISP_GROW: float = 0.35
+const WISPS: int = 8
 
 ## The familiar circles this far from the wizard's body, this fast (radians a second).
 const FAMILIAR_ORBIT: float = 20.0
@@ -114,7 +150,7 @@ const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"comb
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_caster", &"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_familiar_node", &"_familiars_shown"]
+const VIEW: Array[StringName] = [&"_familiar_node", &"_familiars_shown", &"_heads", &"_wisps", &"_wisp_born", &"_wisp_from", &"_wisp_next", &"_wisp_asked", &"_wisp_asks"]
 
 ## The event bus and the projectile manager. Only tests set these, before adding the node;
 ## otherwise the "Events" and "Projectiles" autoloads.
@@ -153,17 +189,23 @@ var _enemies: Array[Node2D] = []
 var _centre_at: PackedVector2Array = PackedVector2Array()
 var _centre_slot: PackedInt32Array = PackedInt32Array()
 var _centre_seq: PackedInt64Array = PackedInt64Array()
-## The decoy actor of each row (null before its first), in the tree while the row is a decoy; out of
-## it once the decoy ended, until the row's next decoy replaces it. DERIVED: a live decoy is a body
-## (the actor table's), which a snapshot keeps and Entities makes again (`remake_body`).
+## The decoy or soul actor of each row (null before its first), in the tree while the row is a decoy
+## or a standing soul; out of it once it ended or fell, until the row's next body replaces it. DERIVED:
+## a live one is a body (the actor table's), which a snapshot keeps and Entities makes again
+## (`remake_body`).
 var _decoys: Array[Actor] = []
+## A soul's row: the seconds until it comes back (above 0 while it has fallen) and which of SOUL_SPOTS
+## it floats to.
+var _back_in: PackedFloat32Array = PackedFloat32Array()
+var _spot: PackedInt32Array = PackedInt32Array()
 ## The Entities autoload (`/root/Entities`) while it is in the tree: what a controller of a body entering
 ## play in the tick's steps takes (`AIController.entering_play`), with no tree to ask.
 static var found: Node = null
-## Each row's decoy's mind, health and look, kept as it is made (`_make_decoy`): found with no lookup.
+## Each row's decoy's or soul's mind, health and look, kept as it is made (`_make_decoy`, `_make_soul`):
+## found with no lookup.
 var _minds: Array[DecoyController] = []
 var _healths: Array[Health] = []
-var _looks: Array[DecoyLook] = []
+var _looks: Array[ActorLook] = []
 ## The `Actors` autoload, found as it is ready (`_actor_table`'s last fallback).
 var _found_actors: ActorsScript = null
 var _spawned: int = 0
@@ -177,6 +219,17 @@ var _familiar_node: MultiMeshInstance2D = null
 var _familiars_shown: int = 0
 var _familiar_buffer: PackedFloat32Array = PackedFloat32Array()
 var _clock: float = 0.0
+## The drawing of the souls (VIEW): each row's staff head (what its wisp shows), the wisps fading where
+## a soul fell or went (a fixed set of sprites, `_wisp_born` the `_clock` each began, -1 for none, the
+## next to take round), and the wisps a step asked for, drawn at the tick's end (`_write_views`):
+## `_wisp_asks` holds WISPS of [where, head, frame, ramp], `_wisp_asked` how many.
+var _heads: Array[Texture2D] = []
+var _wisps: Array[Sprite2D] = []
+var _wisp_born: PackedFloat32Array = PackedFloat32Array()
+var _wisp_from: PackedVector2Array = PackedVector2Array()
+var _wisp_next: int = 0
+var _wisp_asks: Array[Array] = []
+var _wisp_asked: int = 0
 ## What each team's AIs share (staggered fire; enemy AI AI6, docs/milestones/M2-enemy-ai.md),
 ## moved on by `step`.
 var board: TeamBoard = TeamBoard.new()
@@ -200,6 +253,18 @@ func _init() -> void:
 	_familiar_node.name = "Familiars"
 	add_child(_familiar_node)
 	_familiar_buffer.resize(POOL_SIZE * STRIDE)
+	for i in WISPS:
+		var wisp := Sprite2D.new()
+		wisp.name = "Wisp%d" % i
+		wisp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wisp.visible = false
+		add_child(wisp)
+		_wisps.append(wisp)
+		_wisp_asks.append([Vector2.ZERO, null, Vector2i.ZERO])
+	_wisp_born.resize(WISPS)
+	_wisp_from.resize(WISPS)
+	_wisp_born.fill(-1.0)
+	_heads.resize(POOL_SIZE)
 	for row in POOL_SIZE:
 		_kind.append(&"")
 		_caster.append(null)
@@ -219,6 +284,8 @@ func _init() -> void:
 	_healths.resize(POOL_SIZE)
 	_looks.resize(POOL_SIZE)
 	_born.resize(POOL_SIZE)
+	_back_in.resize(POOL_SIZE)
+	_spot.resize(POOL_SIZE)
 
 
 func _enter_tree() -> void:
@@ -235,7 +302,7 @@ func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	# The orbs are drawn from its rows at each tick's end, on the main thread (`hands_views`): a step
 	# writes nothing of a node or the renderer (perf plan T4-11e).
-	SimArea.join(self, &"Entities").steps(&"Entities", step).renewed_by(begin_run).hands_views(_write_familiars)
+	SimArea.join(self, &"Entities").steps(&"Entities", step).renewed_by(begin_run).hands_views(_write_views)
 	if events == null:
 		events = EventBus.of(self)
 	if projectiles == null:
@@ -276,7 +343,7 @@ func step(delta: float) -> void:
 	board.step(delta)
 	if _live == 0:
 		if not TreeLater.held():
-			_write_familiars()
+			_write_views()
 		return
 	for row in POOL_SIZE:
 		if _kind[row] == &"":
@@ -290,17 +357,27 @@ func step(delta: float) -> void:
 			if _key[row] != 0 and spells != null:
 				spells.familiar_at(_key[row], _position[row])
 			continue
+		if _kind[row] == SOUL and _back_in[row] > 0.0:
+			_back_in[row] -= delta
+			if _back_in[row] <= 0.0 and not _place_soul(row):
+				_end(row, true)
+			continue
 		var decoy: Actor = _decoys[row]
 		# In the Tick's steps its looks are left for the frame's looks pass, as a body's the Tick
 		# steps (perf plan T4-11e: a step steps no look); stepped by hand, at once.
 		decoy.tick_step(delta, TreeLater.held())
 		_position[row] = decoy.place()
 		if decoy.health != null and decoy.health.is_depleted():
-			_end(row, true)
+			if _kind[row] == SOUL:
+				_fall_soul(row)
+			else:
+				_end(row, true)
+		elif _kind[row] == SOUL:
+			_leash_soul(row)
 	# Stepped by hand (a test, a sheet) the orbs are written at once; a Tick's step leaves them for
 	# the tick's end (`_ready`, `hands_views`).
 	if not TreeLater.held():
-		_write_familiars()
+		_write_views()
 
 
 ## How many entities are live, of `kind` (all kinds when empty) and the owner actor `caster`
@@ -329,6 +406,16 @@ func decoy_of(caster: int) -> Actor:
 		if _kind[row] == DECOY and _owner[row] == caster:
 			return _decoys[row]
 	return null
+
+
+## The standing souls of the owner actor `caster`, the oldest first (tests and the sheets): a fallen
+## one, waiting to come back, is not among them.
+func souls_of(caster: int) -> Array[Actor]:
+	var out: Array[Actor] = []
+	for row in _rows_by_age():
+		if _kind[row] == SOUL and _owner[row] == caster and _back_in[row] <= 0.0:
+			out.append(_decoys[row])
+	return out
 
 
 ## How many entities of `kind` the owner actor `owner` has.
@@ -382,12 +469,15 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 	var owner: int = _owner_of(caster, tag)
 	if owner < 0 or not at.is_finite() or is_nan(seconds):
 		return
-	if kind != DECOY and kind != FAMILIAR:
+	if kind != DECOY and kind != FAMILIAR and kind != SOUL:
 		push_warning("Entities: no entity of kind %s." % kind)
 		return
 	# The unseated owners' part of the pool (no seat drives the owner).
 	var enemy: bool = not _seated(owner)
 	if count_owned(kind, owner) >= (PER_ENEMY if enemy else PER_PLAYER):
+		if kind == SOUL:
+			# A holder's souls are its most: the ask is let go, none sent away.
+			return
 		_end(_oldest(kind, owner), true)
 	var row: int = _free_row(enemy)
 	if row < 0:
@@ -403,10 +493,17 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 	_left[row] = seconds if seconds > 0.0 else INF
 	_angle[row] = 0.0
 	_position[row] = at
-	_key[row] = spells.entity_key if spells != null else 0
+	# A soul is no card's: Spells keeps no key for it.
+	_key[row] = spells.entity_key if spells != null and kind != SOUL else 0
 	_born[row] = _spawned
 	_spawned += 1
 	_live += 1
+	_back_in[row] = 0.0
+	if kind == SOUL:
+		_spot[row] = _free_spot(owner, row)
+		if not _place_soul(row):
+			_end(row, false)
+		return
 	var wizard: Node2D = _body_of(owner) if anchor == CASTER_BODY or kind == DECOY else null
 	if kind == FAMILIAR and anchor <= CASTER_BODIES:
 		# A payload of another body made it (a decoy's): it circles that body, as its wizard's.
@@ -433,12 +530,86 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 			_position[row] = _orbit_point(row)
 
 
+## Row `row`'s soul placed at its holder's feet, standing anew (a fresh body, full of health, coming
+## into view) with a copy of the staff on its holder's hand `_tag[row]` holding the cards it holds now.
+## False, and nothing placed, when its holder is no body in play or holds no staff on that hand.
+func _place_soul(row: int) -> bool:
+	var owner: int = _owner[row]
+	var holder: Actor = _body_of(owner) as Actor
+	var hand: int = _tag[row]
+	if holder == null or not TreeLater.in_play(holder) or holder.caster == null or not holder.caster.has_staff(hand):
+		return false
+	var base: StaffBase = holder.caster.staff_of(hand)
+	var soul: Actor = _new_body(row, SOUL)
+	# Its components are found as it enters play: its Caster by name until then.
+	var caster := soul.get_node(^"Caster") as Caster
+	var held: Array[StaffCards] = [StaffCards.make(base, holder.caster.cards_of(hand))]
+	caster.hold_staffs(held)
+	caster.start_levels = [holder.caster.levels_of(hand)]
+	var mind := _minds[row] as SoulController
+	mind.team = _team_of(owner)
+	mind.holder = owner
+	mind.spot = SOUL_SPOTS[_spot[row]]
+	mind.started(soul)
+	soul.belongs_to = owner
+	soul.ramp = _ramp[row]
+	soul.set_local_place(holder.place())
+	soul.velocity = Vector2.ZERO
+	soul.aim = holder.aim
+	_healths[row].reset(SOUL_HEALTH)
+	_back_in[row] = 0.0
+	_position[row] = holder.place()
+	_heads[row] = base.head
+	(_looks[row] as SoulLook).show_staff(base)
+	soul.enter_play(self)
+	soul.ticking = false
+	if projectiles != null and soul.id >= 0:
+		projectiles.set_pass_allies(soul.id, true)
+	return true
+
+
+## Row `row`'s soul fell (its health ran out): its body leaves play where it stood, a wisp fading there,
+## and it comes back SOUL_RETURN seconds later (`step`), its row still its holder's.
+func _fall_soul(row: int) -> void:
+	_leave(row, true)
+	_back_in[row] = SOUL_RETURN
+
+
+## Row `row`'s soul, left more than SOUL_LEASH px behind its holder (over a hole, round a wall), is
+## put back at its holder's feet, coming into view again.
+func _leash_soul(row: int) -> void:
+	var soul: Actor = _decoys[row]
+	var holder: Node2D = (_minds[row] as SoulController).holder_body(soul)
+	if holder == null:
+		return
+	var feet: Vector2 = Actor.place_of(holder)
+	if soul.place().distance_squared_to(feet) <= SOUL_LEASH * SOUL_LEASH:
+		return
+	# A wisp where it was; its look comes into view again where it is put (`SoulLook`: a jump).
+	_ask_wisp(row)
+	soul.set_local_place(feet)
+	soul.velocity = Vector2.ZERO
+	_position[row] = feet
+
+
+## The first of SOUL_SPOTS no other soul of `owner` floats to (row `row` aside), else the first.
+func _free_spot(owner: int, row: int) -> int:
+	var taken: int = 0
+	for other in POOL_SIZE:
+		if other != row and _kind[other] == SOUL and _owner[other] == owner:
+			taken |= 1 << _spot[other]
+	for spot in SOUL_SPOTS.size():
+		if taken & (1 << spot) == 0:
+			return spot
+	return 0
+
+
 ## Place row `row`'s decoy actor (made the first time) at `at` for `owner`: a copy of `body` on
 ## `owner`'s team, belonging to it, full of health, aiming the way it was cast (from `body`), and
 ## creeping toward its target when the card with `tag` homes. Spells hears its actor id
 ## (`Spells.entity_body`), so its triggers cast from it along its aim.
 func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> void:
-	var decoy: Actor = _new_decoy(row)
+	var decoy: Actor = _new_body(row, DECOY)
 	var mind: DecoyController = _minds[row]
 	mind.team = _team_of(owner)
 	mind.reach = CarrierDecoy.of(spells).homing_reach(tag) if spells != null else 0.0
@@ -452,7 +623,7 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 		if not from.is_zero_approx():
 			decoy.aim = from.normalized()
 	_healths[row].reset(DECOY_HEALTH)
-	var look: DecoyLook = _looks[row]
+	var look := _looks[row] as DecoyLook
 	look.copy_look(body)
 	look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
 	# In play at once; its node joins Entities after the tick's steps (perf plan change 4, T4-7b).
@@ -463,14 +634,14 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 		spells.entity_body = decoy.id
 
 
-## Row `row`'s decoy actor made new, out of the tree (its ended one, if any, freed): every decoy
-## starts as a fresh one, in every world alike.
-func _new_decoy(row: int) -> Actor:
+## Row `row`'s decoy or soul actor (by `kind`) made new, out of the tree (its ended one, if any, freed):
+## every one starts as a fresh one, in every world alike.
+func _new_body(row: int, kind: StringName) -> Actor:
 	var old: Actor = _decoys[row]
 	if old != null and is_instance_valid(old):
 		_free_decoy(old)
 	_decoys[row] = null
-	return _make_decoy(row)
+	return _make_soul(row) if kind == SOUL else _make_decoy(row)
 
 
 ## Frees an ended decoy, at once: one whose node is still in the tree, having left play in the tick's
@@ -525,13 +696,65 @@ func _make_decoy(row: int) -> Actor:
 	return decoy
 
 
+## The soul actor of row `row`: its components (a Mover that floats at SOUL_SPEED, a Caster for the
+## copy of its holder's staff), its look and face, and its controller.
+func _make_soul(row: int) -> Actor:
+	var soul := Actor.new()
+	soul.name = "Soul%d" % row
+	soul.downable = true
+	soul.events = events
+	soul.projectiles = projectiles
+	soul.spells = spells
+	soul.actors = _actor_table()
+	if combat != null:
+		soul.combat = combat
+	var health := Health.new()
+	health.name = "Health"
+	health.max_health = SOUL_HEALTH
+	soul.add_child(health)
+	var hurtbox := Hurtbox.new()
+	hurtbox.name = "Hurtbox"
+	hurtbox.radius = SOUL_RADIUS
+	hurtbox.offset = SOUL_OFFSET
+	soul.add_child(hurtbox)
+	var mover := Mover.new()
+	mover.name = "Mover"
+	mover.speed = SOUL_SPEED
+	soul.add_child(mover)
+	var footprint := Footprint.new()
+	footprint.name = "Footprint"
+	footprint.radius = SOUL_RADIUS
+	soul.add_child(footprint)
+	var caster := Caster.new()
+	caster.name = "Caster"
+	soul.add_child(caster)
+	# The look before the face: it tells the face where the head is before the face steps.
+	var look := SoulLook.new()
+	look.name = "Look"
+	soul.add_child(look)
+	var face := Face.new()
+	face.name = "Face"
+	face.anchor = SOUL_FACE
+	soul.add_child(face)
+	var mind := SoulController.new()
+	mind.name = "Mind"
+	soul.add_child(mind)
+	_decoys[row] = soul
+	_minds[row] = mind
+	_healths[row] = health
+	_looks[row] = look
+	return soul
+
+
 ## A snapshot makes the decoy named `body_name` again (core/sim/snapshot.gd, "Bodies"; online-ready
 ## N10b): its row's actor made new, with its components and its mind, out of the tree, for the
 ## snapshot to write its state into and add here. Null for a name that is no row's.
 func remake_body(body_name: StringName) -> Node:
 	for row in POOL_SIZE:
 		if body_name == StringName("Decoy%d" % row):
-			return _new_decoy(row)
+			return _new_body(row, DECOY)
+		if body_name == StringName("Soul%d" % row):
+			return _new_body(row, SOUL)
 	return null
 
 
@@ -541,10 +764,23 @@ func remake_body(body_name: StringName) -> Node:
 func rebuild_derived() -> void:
 	for row in POOL_SIZE:
 		var there: Actor = get_node_or_null(NodePath("Decoy%d" % row)) as Actor
+		if there == null:
+			there = get_node_or_null(NodePath("Soul%d" % row)) as Actor
 		if there != null:
 			_decoys[row] = there
+			_minds[row] = there.get_node_or_null(^"Mind") as DecoyController
+			_healths[row] = there.get_node_or_null(^"Health") as Health
+			_looks[row] = there.get_node_or_null(^"Look") as ActorLook
 		elif _decoys[row] != null and (not is_instance_valid(_decoys[row]) or _decoys[row].is_inside_tree()):
 			_decoys[row] = null
+		if _kind[row] == SOUL and _back_in[row] <= 0.0 and _decoys[row] != null and _decoys[row].caster != null:
+			# Its look shows its staff again (drawing, outside the state).
+			var staff: StaffBase = _decoys[row].caster.staff_of(0)
+			_heads[row] = staff.head if staff != null else null
+			var soul_look := _looks[row] as SoulLook
+			if soul_look != null:
+				soul_look.show_staff(staff)
+			continue
 		if _kind[row] != DECOY or _decoys[row] == null:
 			continue
 		var look: DecoyLook = _decoys[row].get_node_or_null(^"Look") as DecoyLook
@@ -608,13 +844,35 @@ func _end(row: int, announce: bool) -> void:
 	if row < 0 or _kind[row] == &"":
 		return
 	var kind: StringName = _kind[row]
+	_leave(row, announce)
 	_kind[row] = &""
 	_caster[row] = null
+	_back_in[row] = 0.0
 	_live -= 1
+	if announce and events != null:
+		# Spells hears which of its tag's entities this is (its key), so this one's timer leaves. An
+		# end inside a spawn (the cap) puts back the key the spawn is asking under.
+		var asking: int = spells.entity_key if spells != null else 0
+		if spells != null:
+			spells.entity_key = _key[row]
+		events.entity_ended.emit(_owner[row], kind, _position[row], _tag[row])
+		if spells != null:
+			spells.entity_key = asking
+
+
+## Row `row`'s body (a decoy's, a standing soul's) leaves play where it stands, if it is in play: a move
+## asked of it ends (answered when `announce`), a soul's spells stop passing its friends and a wisp
+## fades where it stood (when `announce`: a quiet clear has no room left to draw in).
+func _leave(row: int, announce: bool) -> void:
 	var decoy: Actor = _decoys[row]
 	# A live decoy is in the tree, under Entities (it is placed nowhere else, and Entities is an area,
 	# stepped only in the tree).
 	if decoy != null and TreeLater.in_play(decoy):
+		if _kind[row] == SOUL:
+			if projectiles != null and decoy.id >= 0:
+				projectiles.set_pass_allies(decoy.id, false)
+			if announce:
+				_ask_wisp(row)
 		# A move its payload asked of it (a dash) ends where it is: answered as it ends, so the
 		# move's end point fires there, else dropped quietly; a decoy placed again starts with none.
 		if decoy.mover != null:
@@ -631,15 +889,6 @@ func _end(row: int, announce: bool) -> void:
 			if _kind[other] == FAMILIAR and _caster[other] == decoy:
 				_centre_at[other] = _centre_of(decoy)
 				_caster[other] = null
-	if announce and events != null:
-		# Spells hears which of its tag's entities this is (its key), so this one's timer leaves. An
-		# end inside a spawn (the cap) puts back the key the spawn is asking under.
-		var asking: int = spells.entity_key if spells != null else 0
-		if spells != null:
-			spells.entity_key = _key[row]
-		events.entity_ended.emit(_owner[row], kind, _position[row], _tag[row])
-		if spells != null:
-			spells.entity_key = asking
 
 
 ## The oldest entity of `kind` that `owner` has; with `kind` empty, the oldest in `owner`'s part
@@ -719,6 +968,53 @@ func _ramp_of(actor: int) -> int:
 
 func _centre_of(wizard: Node2D) -> Vector2:
 	return (Actor.place_of(wizard) if TreeLater.in_play(wizard) else wizard.position) + FAMILIAR_CENTRE
+
+
+## A wisp asked for where row `row`'s soul stands: its head's frame as it aimed, drawn fading at the
+## tick's end (`_write_views`). Past WISPS asks in one tick, the last is written over.
+func _ask_wisp(row: int) -> void:
+	var soul: Actor = _decoys[row]
+	if _heads[row] == null or soul == null:
+		return
+	var ask: Array = _wisp_asks[mini(_wisp_asked, WISPS - 1)]
+	ask[0] = soul.place() + soul.hand_offset + Vector2(0.0, -SoulLook.LIFT)
+	ask[1] = _heads[row]
+	ask[2] = Vector2i(StaffLook.direction_of(soul.aim), clampi(_ramp[row], 0, StaffLook.RAMPS - 1))
+	_wisp_asked = mini(_wisp_asked + 1, WISPS)
+
+
+## The drawing, at each tick's end on the main thread (`hands_views`), and at once after a step by hand:
+## the familiars' orbs, and the souls' wisps (new ones taken from the asks, each fading, rising and
+## growing over WISP_TIME of the `_clock`, then hidden).
+func _write_views() -> void:
+	_write_familiars()
+	for i in _wisp_asked:
+		var ask: Array = _wisp_asks[i]
+		var at: int = _wisp_next
+		_wisp_next = (_wisp_next + 1) % WISPS
+		var wisp: Sprite2D = _wisps[at]
+		_wisp_born[at] = _clock
+		_wisp_from[at] = ask[0] as Vector2
+		wisp.texture = ask[1] as Texture2D
+		wisp.hframes = StaffLook.DIRECTIONS
+		wisp.vframes = StaffLook.RAMPS
+		wisp.frame_coords = ask[2] as Vector2i
+		wisp.offset = (Vector2(StaffLook.FRAME_SIZE, StaffLook.FRAME_SIZE) * 0.5 - StaffLook.GRIP) * float(ArtDetail.of(wisp.texture))
+		wisp.visible = true
+	_wisp_asked = 0
+	for i in WISPS:
+		if _wisp_born[i] < 0.0:
+			continue
+		var wisp: Sprite2D = _wisps[i]
+		var age: float = (_clock - _wisp_born[i]) / WISP_TIME
+		if age >= 1.0 or age < 0.0:
+			_wisp_born[i] = -1.0
+			wisp.visible = false
+			continue
+		var eased: float = smoothstep(0.0, 1.0, age)
+		wisp.position = _wisp_from[i] + Vector2(0.0, -WISP_RISE * eased)
+		wisp.modulate = Color(SoulLook.PALE, SoulLook.ALPHA * (1.0 - eased))
+		ArtDetail.fit(wisp, Vector2.ONE * (1.0 + WISP_GROW * eased))
 
 
 ## Write the live familiars into their batch: orbit shots flying along their circle (the bend of

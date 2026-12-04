@@ -35,6 +35,12 @@ extends ActorComponent
 ## the body going down, a hand emptied or its staff built again, and a new driver ends the old one's.
 ## A staff is not ready in the air (`cast_ready`), so an AI presses nothing up there.
 ##
+## A staff whose sigil summons (`SigilBase.summons`; the owner, 2026-12-04) is never cast by its holder
+## (`may_cast`): its press does nothing, and `cast_ready` and `next_cast_sense` say so to an AI. It
+## asks for a soul every sigil's `amount` seconds (`_step_souls`), which gameplay/ai's Entities makes and
+## steps (gameplay/ai/README.md, "Souls"), and sends them away when it leaves the hand, loses the sigil
+## or is built again (`_end_souls`).
+##
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
 ## `next_cast_radius` size its telegraph. For a seat: `cast_done` and `staff_built` are what the
@@ -167,6 +173,13 @@ var _move_since: float = SIGIL_CLOCK_MOST
 var _still_for: float = 0.0
 var _still_from: Vector2 = Vector2.INF
 var _beat_since: PackedFloat64Array = PackedFloat64Array()
+## The hands whose staff holds a sigil that summons (`SigilBase.summons`, a bit each, 1 << hand): its
+## holder cannot cast it (`may_cast`), and it calls a soul every `_soul_every[hand]` seconds
+## (`_soul_since`, its clock: the simulation's own time, state, at most SIGIL_CLOCK_MOST). Set with the
+## sigils (`set_sigils`).
+var _soul_bits: int = 0
+var _soul_every: PackedFloat32Array = PackedFloat32Array()
+var _soul_since: PackedFloat64Array = PackedFloat64Array()
 ## The sigils each staff of an enemy's or a prop's data names (`StaffCards.sigils`, by button), put
 ## on its hands as the actor enters play.
 var start_sigils: Array = []
@@ -208,6 +221,8 @@ func setup(owner_actor: Actor) -> void:
 	_sigil_whens.resize(MAX_STAFFS)
 	_sigil_amounts.resize(MAX_STAFFS)
 	_beat_since.resize(MAX_STAFFS)
+	_soul_every.resize(MAX_STAFFS)
+	_soul_since.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		var sigils: Array[SigilBase] = []
 		if at < start_sigils.size() and start_sigils[at] is Array:
@@ -292,6 +307,8 @@ func step(delta: float) -> void:
 		_mana[at] = minf(_mana[at] + base.mana_regen * delta, base.max_mana)
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
+	if _soul_bits != 0:
+		_step_souls(delta)
 	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
 		# Only when the body moved, turned or showed another staff: the systems still hold what
 		# was sent (performance pass, 2026-10-28).
@@ -333,12 +350,16 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	var ids: Array[StringName] = []
 	var whens: Array[StringName] = []
 	var amounts := PackedFloat32Array()
+	var every: float = 0.0
 	for sigil: SigilBase in sigils:
 		if sigil == null or ids.has(sigil.id) or ids.size() >= SigilBase.MOST_A_STAFF:
 			continue
 		ids.append(sigil.id)
 		whens.append(sigil.when)
 		amounts.append(sigil.amount)
+		if sigil.summons() and (every <= 0.0 or sigil.amount < every):
+			every = sigil.amount
+	_set_souls(at, every)
 	_sigil_ids[at] = ids
 	_sigil_whens[at] = whens
 	_sigil_amounts[at] = amounts
@@ -361,6 +382,52 @@ func sigils_of(at: int) -> Array[StringName]:
 	if at >= 0 and at < _sigil_ids.size() and _sigil_ids[at] is Array:
 		out.assign(_sigil_ids[at])
 	return out
+
+
+## Hand `at`'s staff calls a soul every `every` seconds (0: it summons none). A hand that stops summoning
+## sends its souls away (`entity_end_requested` with the hand as the tag); one that starts counts from 0.
+func _set_souls(at: int, every: float) -> void:
+	var was: bool = _soul_bits & (1 << at) != 0
+	if every > 0.0:
+		_soul_bits |= 1 << at
+		if not was:
+			_soul_since[at] = 0.0
+		_soul_every[at] = every
+		return
+	_soul_bits &= ~(1 << at)
+	_soul_every[at] = 0.0
+	_soul_since[at] = 0.0
+	if was:
+		_end_souls(at)
+
+
+## Hand `at`'s souls go (Entities ends them, gameplay/ai/README.md, "Souls").
+func _end_souls(at: int) -> void:
+	if number >= 0 and actor.events != null:
+		actor.events.entity_end_requested.emit(number, at)
+
+
+## Each step, every hand whose staff summons: its clock on, and at each `_soul_every` a soul asked for
+## at the body's feet (`entity_spawn_requested` of kind `SigilBase.SOUL`, lasting until sent away, its
+## tag the hand). Entities makes it while its holder has fewer than `SigilBase.MOST_SOULS` out, and
+## brings a fallen one back by itself; an ask past the most is let go.
+func _step_souls(delta: float) -> void:
+	for at in staff_count:
+		if _soul_bits & (1 << at) == 0:
+			continue
+		_soul_since[at] = minf(_soul_since[at] + delta, SIGIL_CLOCK_MOST)
+		if _soul_since[at] < _soul_every[at] or not holds(at):
+			continue
+		_soul_since[at] = 0.0
+		if actor.events != null:
+			actor.events.entity_spawn_requested.emit(number, SigilBase.SOUL, actor.place(), INF, at, -1)
+
+
+## False for a hand whose staff summons (`SigilBase.summons`, the owner, 2026-12-04): its souls cast
+## it and its holder never does; true otherwise. `cast`, `cast_ready` and `next_cast_sense` read it, so
+## a seat's press does nothing and an AI never weighs it.
+func may_cast(at: int) -> bool:
+	return _soul_bits & (1 << at) == 0
 
 
 ## True when one of hand `at`'s sigils holds now: the one rule the auto cast and the HUD's glow read.
@@ -539,7 +606,7 @@ func _origin() -> Vector2:
 ## While a jump has the body in the air it casts nothing: the cast is kept and made once it has landed
 ## (`_wait`, `_cast_waiting`; the class doc), and this returns false.
 func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
-	if actor.is_down() or not has_staff(at):
+	if actor.is_down() or not has_staff(at) or not may_cast(at):
 		return false
 	if actor.is_airborne():
 		if pressed:
@@ -836,6 +903,9 @@ func set_staff(at: int, cards: Array[StringName], levels: PackedInt32Array = Pac
 	_levels[at] = row_levels
 	_edited = true
 	_install(at)
+	if not may_cast(at):
+		# Its souls cast the cards they were made with: they go, and come back with these.
+		_end_souls(at)
 	_signals.staff_built.emit(at)
 	return true
 
@@ -943,7 +1013,7 @@ func next_cast_reach(at: int = 0) -> float:
 ## What the next cast of staff `at` does (`Spells.next_cast_sense`, a `CastSense`), or null with
 ## no build: what an AI reads to play whatever staffs the actor holds (docs/milestones/M2-enemy-ai.md).
 func next_cast_sense(at: int = 0) -> CastSense:
-	return actor.spells.next_cast_sense(number, at, free_mana(at)) if has_staff(at) else null
+	return actor.spells.next_cast_sense(number, at, free_mana(at)) if has_staff(at) and may_cast(at) else null
 
 
 ## What the staff `base` holding `cards` (ids by slot) would cast first, as a `CastSense` (a staff
@@ -975,7 +1045,7 @@ func next_cast_radius(at: int = 0) -> float:
 ## longer than that and the mana is there.
 func cast_ready(within: float, at: int = 0) -> bool:
 	# An AI asks every step while its target is in reach: one call to Spells.
-	return has_staff(at) and actor.spells.cast_ready(number, at, within, mana_of(at))
+	return has_staff(at) and may_cast(at) and actor.spells.cast_ready(number, at, within, mana_of(at))
 
 
 ## Name the actor's hurt circle as its caster number's (its actor id), so its own spells pass

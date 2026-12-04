@@ -7,6 +7,13 @@ extends ItemContent
 ## (`ItemStack.sigils`, at most `MOST_A_STAFF`, no two the same), and taken off again freely. An
 ## enemy's staff entry may name some too (`StaffCards.sigils`). One folder each, `content/sigils/<id>/`,
 ## found by the registry under `sigils`. It has no use from the bag: its point is its staff.
+##
+## **A sigil that summons** (`when` SUMMONS, `summons()`; the owner, 2026-12-04): a kind of its own.
+## While its staff is on a hand, its holder cannot cast that staff at all (`Caster.may_cast`); instead
+## the staff calls its souls, one every `amount` seconds, up to MOST_SOULS: pale ghosts of the staff
+## that float near the holder, aim by themselves and cast its cards at their own cooldown and mana. The
+## Caster asks for each (`entity_spawn_requested` of kind SOUL, its tag the hand); gameplay/ai's
+## Entities makes, steps and ends them (gameplay/ai/README.md, "Souls").
 
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
 ## conditions"): `hurt`, its holder's health below `amount` of its most (0.5: below half); `close`, a
@@ -14,9 +21,17 @@ extends ItemContent
 ## holder killed a foe; `still`, its holder has not moved for `amount` seconds; `move`, for `amount`
 ## seconds after a move its holder's spell made ended; `full`, its staff's pool full (`amount` unused);
 ## `drained`, its staff's pool below `amount` of its most; `beat`, once each `amount` seconds of its
-## staff's own (since its last cast by itself, or since its sigils were put on or changed). A new condition is a name here, its amount's bounds in
+## staff's own (since its last cast by itself, or since its sigils were put on or changed); `souls`
+## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while fewer than
+## MOST_SOULS are out (above). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
-const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat"]
+const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls"]
+## The condition of a sigil that summons: its staff's souls cast it, its holder never does.
+const SUMMONS: StringName = &"souls"
+## The kind of entity a soul is (`entity_spawn_requested`, Entities).
+const SOUL: StringName = &"soul"
+## The most souls one holder has out at once (the owner, 2026-12-04).
+const MOST_SOULS: int = 4
 ## Each condition's amount: above its first number and at most its second, and what it is.
 const AMOUNTS: Dictionary = {
 	&"hurt": [0.0, 1.0, "a health share"],
@@ -27,6 +42,7 @@ const AMOUNTS: Dictionary = {
 	&"full": [-INF, INF, "nothing"],
 	&"drained": [0.0, 1.0, "a mana share"],
 	&"beat": [0.05, 60.0, "seconds"],
+	&"souls": [0.25, 60.0, "seconds between souls"],
 }
 ## The most sigils one staff holds (the owner, 2026-11-25).
 const MOST_A_STAFF: int = 3
@@ -34,7 +50,7 @@ const MOST_A_STAFF: int = 3
 ## What it waits for (one of `WHENS`).
 @export var when: StringName = &"hurt"
 ## Its condition's amount (`WHENS`): a share for `hurt` and `drained`, pixels for `close`, seconds for
-## `kill`, `still`, `move` and `beat`; unused for `full`.
+## `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`; unused for `full`.
 @export var amount: float = 0.5
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.
@@ -46,6 +62,11 @@ const MOST_A_STAFF: int = 3
 ## Its words for the HUD and the builder: `words`, else "when " and its condition.
 func shown_words() -> String:
 	return words if words != "" else "when %s" % when
+
+
+## True for a sigil that summons (SUMMONS): its staff's souls cast it, and its holder cannot.
+func summons() -> bool:
+	return when == SUMMONS
 
 
 ## What is wrong with it, one line each: its item's, a condition it does not know, an amount that

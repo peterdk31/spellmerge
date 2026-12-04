@@ -130,6 +130,7 @@ func _holds_build(seat: int, build: StarterBuild, where: String) -> void:
 		if has:
 			check_equal(wizard.caster.cards_of(at).slice(0, build.staffs[at].cards.size()), build.staffs[at].cards, "seat %d's hand %d holds %s's staff %s" % [seat, at, build.id, where])
 			check_equal(wizard.caster.staff_of(at).slots, build.staffs[at].staff.slots, "with its slots %s" % where)
+			check_equal(wizard.caster.sigils_of(at), build.staffs[at].sigil_ids(), "and its sigils %s" % where)
 	var bag: Array[StringName] = []
 	for stack: ItemStack in wizard.inventory.stacks_in(&"cards"):
 		for copy in stack.count:

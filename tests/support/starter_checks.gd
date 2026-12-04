@@ -55,6 +55,7 @@ func test_its_loadout_is_its_staffs_hands_bag_and_pick() -> void:
 	for at in made.staffs.size():
 		check_equal(loadout.hand_of(at), at, "staff %d on hand %d" % [at, at])
 		check_equal(loadout.staff_cards(at), made.staffs[at].cards, "staff %d's cards" % at)
+		check_equal(loadout.staff_sigils(at), made.staffs[at].sigil_ids(), "staff %d's sigils" % at)
 		var own: StaffNumbers = loadout.staff_rolled(at)
 		var numbers: StaffNumbers = own if own != null else StaffNumbers.of_base(StarterBuild.content_staff(_registry(), loadout.staff_id(at)))
 		for field: StringName in StaffNumbers.FIELDS:

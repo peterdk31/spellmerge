@@ -15,6 +15,10 @@ extends Resource
 @export var staff: StaffBase = null
 ## Card ids by slot (`&""` for an empty slot); no more than the staff's slots.
 @export var cards: Array[StringName] = []
+## The sigils on the staff (content/sigils; staff-language L4), in the order put on: at most
+## `SigilBase.MOST_A_STAFF`, no two the same. A starter build's staff may carry some (the Warden's
+## summons, `StarterBuild.loadout`).
+@export var sigils: Array[SigilBase] = []
 
 
 ## The name shown: its own, else its staff's.
@@ -24,18 +28,42 @@ func shown_name() -> String:
 	return staff.shown_name() if staff != null else String(id)
 
 
-## What it is as a stack: its staff holding its cards, the pool full (null with no staff).
+## What it is as a stack: its staff holding its cards and its sigils, the pool full (null with no
+## staff).
 func stack() -> ItemStack:
 	if staff == null:
 		return null
-	return ItemStack.of_staff(staff, cards)
+	var made: ItemStack = ItemStack.of_staff(staff, cards)
+	made.sigils = sigil_ids()
+	return made
 
 
-## What is wrong with it, one line each (empty when it is fine): an id, a staff, and no more cards
-## than the staff has slots.
+## The ids of its sigils, in the order put on.
+func sigil_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for sigil: SigilBase in sigils:
+		if sigil != null:
+			out.append(sigil.id)
+	return out
+
+
+## What is wrong with it, one line each (empty when it is fine): an id, a staff, no more cards than
+## the staff has slots, and sigils that are sound, at most `SigilBase.MOST_A_STAFF`, no two the same.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if id == &"":
 		found.append("It has no id.")
 	found.append_array(StaffCards.make(staff, cards).problems())
+	if sigils.size() > SigilBase.MOST_A_STAFF:
+		found.append("It has %d sigils; at most %d." % [sigils.size(), SigilBase.MOST_A_STAFF])
+	var seen: Array[StringName] = []
+	for sigil: SigilBase in sigils:
+		if sigil == null:
+			found.append("It has an empty sigil.")
+		elif seen.has(sigil.id):
+			found.append("It has the sigil %s twice." % sigil.id)
+		else:
+			seen.append(sigil.id)
+			for problem in sigil.problems():
+				found.append("Its sigil %s: %s" % [sigil.id, problem])
 	return found

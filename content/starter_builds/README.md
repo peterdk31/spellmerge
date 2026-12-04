@@ -8,7 +8,7 @@ The Armory's builds (run loop RL8, [docs/milestones/run-loop.md](../../docs/mile
 
 - **One folder each:** `<id>/<id>.tres` (a `StarterBuild`, core/base/starter_build.gd) and its own test `test_<id>.gd` (extends `tests/support/starter_checks.gd`). Deleting one is deleting its folder; its stand in the hub goes with it (the stands hold the builds in order, `Armory`).
 - **`StarterBuild`:** `id` (the folder name), `display_name`, `play_word` (one word under its stand: melee, ranged, area, summons), `description`, `order` (its place in the row; the lowest is the default build, which a seat with no pick takes), `staffs` (1 to 4 `StaffItem`s, staff `i` on hand `i`: RB, RT, LB, LT), `bag` (card ids, each a copy), `measured_damage` (false for a build whose strength is not its damage: the balance test does not hold its damage a second). `problems()` must be empty.
-- **A staff** is a content staff of `content/wizard/staffs/` as it is, or a `StaffBase` of the build's own in its file whose `id` names the content staff it is drawn as and whose name (letters and spaces) and numbers are the build's: it travels as a rolled staff's numbers (`PlayerLoadout.set_staff_rolled`).
+- **A staff** may carry sigils (`StaffItem.sigils`, content/sigils), which the loadout carries as a staff's (`PlayerLoadout.set_staff_sigils`). It is a content staff of `content/wizard/staffs/` as it is, or a `StaffBase` of the build's own in its file whose `id` names the content staff it is drawn as and whose name (letters and spaces) and numbers are the build's: it travels as a rolled staff's numbers (`PlayerLoadout.set_staff_rolled`).
 - **The run takes the build itself** (`StarterBuild.loadout`): its staffs, hands and bag as a `PlayerLoadout`, with its id as the pick. Nothing is rolled; a recording carries the staffs and cards, so a later change to a build never changes an old recording.
 - **Every build has Play's dash** (a player always has a move), fair staffs (a starter's pool and a cooldown, never the dev staff) and wastes no card (`starter_checks.gd`). A build may hit its own caster (the owner dropped that rule on 2026-12-03).
 - **Balance** (`tests/content/test_starter_balance.gd`, the daily suite, under the shared bench lock): fighter bots play every build through one fixed set of waves at 1 and 4 players and a training dummy is struck by each; each build's damage a second on the dummy is within 15% of the set's median (not the Warden's), and the bots' clear time and damage taken are printed (`STARTER BALANCE:` lines), not held (the owner, 2026-12-03: until the bots shop and merge; measured again at RL9b, the fights still spread far past 15% from seed to seed, so they stay reported).
@@ -18,7 +18,7 @@ The Armory's builds (run loop RL8, [docs/milestones/run-loop.md](../../docs/mile
 | `brawler` (the default) | melee | Curl: shield, dash · Maul staff (6 slots, cooldown 0.05): swing, swing, slam | none |
 | `marksman` | ranged | Curl: dash · Long staff (3 slots, cooldown 0.35): faster, pierce, bolt | homing |
 | `stormcaller` | area | Curl: dash · Storm staff (4 slots, cooldown 5): lightning, nova, chain, bolt · Rune staff (1 slot, cooldown 4): rune | bigger |
-| `warden` | summons | Curl: dash · Ward staff (2 slots): familiar, decoy · Frost wall staff (2 slots): frost, wall | slow |
+| `warden` | summons | Curl: dash · Haunt staff (6 slots, cooldown 0.5, the Staff Souls sigil: up to 4 souls cast it, never the Warden): bolt | none |
 
 ## Allowed files
 

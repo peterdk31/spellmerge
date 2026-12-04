@@ -404,6 +404,18 @@ def cast_every_beat() -> list[Part]:
     ]
 
 
+def staff_souls() -> list[Part]:
+    """A pale ghost with a staff's face in a ring, a small one behind it: its souls cast it."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Void"),
+        ball((11.0, 6.0), 2.2, 2.2, material="Ice", seam=False),
+        ball((7.4, 7.0), 3.6, 3.6, material="Bone", glint=True),
+        poly([(3.8, 7.4), (11.0, 7.4), (11.0, 12.6), (9.6, 11.4), (8.2, 12.8), (6.8, 11.4), (5.2, 12.8), (3.8, 11.6)], bevel=0.5, material="Bone", seam=False),
+        ball((6.2, 7.2), 0.8, 1.1, colour=OUTLINE),
+        ball((8.8, 7.2), 0.8, 1.1, colour=OUTLINE),
+    ]
+
+
 # --- relics ---------------------------------------------------------------------------------------
 
 
@@ -1085,6 +1097,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
+    "staff_souls": (SIGILS / "staff_souls", staff_souls),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),
     "big_bang": (RELICS / "big_bang", big_bang),

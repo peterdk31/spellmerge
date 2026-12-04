@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_hub_dark/amb_hub_dark.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/ambience/amb_hub_dark/amb_hub_dark.sound.json",
+			"recipe_hash": "sha256:b04657c8d7632581dd69b335f5f016db6a80587117af5ae81f09e9830253ed7c",
+			"audio_hash": "sha256:29e2382434745ba297b1dc82aff48a528eb8b5503e103a275c6330e4b2629fc0",
+			"loudness": -30.0,
+			"peak": -18.3
+		}
+	]
+}

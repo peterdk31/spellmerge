@@ -28,6 +28,9 @@ var room_music: MusicTrack = null
 var heard: Callable = Callable()
 ## The room music's intensity (1; in a biome 2 while the room followed is a sealed fight).
 var room_intensity: int = 1
+## Whether the room's music is held (`hold_room_music`: a track `held_in_dark` while its room is dark,
+## told by Feel's `HubDark`, hub awakening HA7). Read only.
+var room_music_held: bool = false
 
 var _wait: float = 0.0
 ## The phase each actor id's body was last seen in (`Phases.current`), and that body (its instance
@@ -53,6 +56,15 @@ func room_entered(track: MusicTrack) -> void:
 	_body.fill(0)
 
 
+## Whether the room's music waits (`held`: its room is dark and the light has not reached the coast):
+## a track `held_in_dark` is silent until let go, then asked for at once (no wait for the next look).
+func hold_room_music(held: bool) -> void:
+	if held == room_music_held:
+		return
+	room_music_held = held
+	_wait = 0.0
+
+
 ## `delta` real seconds on: the bodies of `table` looked at when due, and the music asked for.
 func step(delta: float, actor_table: ActorsScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
@@ -62,7 +74,7 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = POLL
-		var track: MusicTrack = room_music
+		var track: MusicTrack = room_music if room_music == null or not (room_music_held and room_music.held_in_dark) else null
 		var intensity: int = room_intensity
 		var found: bool = false
 		var open: int = table.open_ids(_open) if table != null else 0

@@ -31,6 +31,10 @@ extends Node2D
 ## View only: it reads the actor table's view, the shots' view of the rings and what the bus tells;
 ## nothing in the game reads it, and its dice are its own. **Off for automation** (`enabled`: the dark,
 ## the flash, the shake and the pull), and in tests unless a test turns it on; the rings are drawn always.
+##
+## **Its sound** is `hub_sound.gd`'s (HA7), told from here each frame: the dark's bed while dark, the
+## music held until the reveal's front reaches the coast (both only while it is `enabled`), the blinks
+## in the dark, and the rune chimes as the guide's rings cross the places (always, as the rings are).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
@@ -42,6 +46,7 @@ const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const HubVoidScript := preload("res://gameplay/feel/hub_void.gd")
+const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
 
 enum Mode { LIT, DARK, REVEAL }
 
@@ -144,6 +149,7 @@ var _camera: PartyCameraScript = null
 var _rings: AwakeningRingsScript = null
 var _field: HubFieldScript = null
 var _void: HubVoidScript = null
+var _sound: HubSoundScript = HubSoundScript.new()
 var _over: Layer = null
 var _flash_layer: Layer = null
 ## What the bus told: the dark shown, and the third pulse heard (its reveal not yet started).
@@ -204,6 +210,7 @@ func _ready() -> void:
 	_void = HubVoidScript.new()
 	_void.name = "HubVoid"
 	add_child(_void)
+	_sound.field = _field
 	_over = _layer("Eyes", EYES_Z, _paint_over)
 	_flash_layer = _layer("Flash", FLASH_Z, _paint_flash)
 	_circle.resize(SEGMENTS + 1)
@@ -255,6 +262,11 @@ func deep_void() -> HubVoidScript:
 	return _void
 
 
+## The hub's sound (HA7; Feel sets it up, and tests).
+func sound() -> HubSoundScript:
+	return _sound
+
+
 func _on_dark_shown(shown: bool) -> void:
 	_told_dark = shown
 	if shown:
@@ -269,6 +281,7 @@ func _on_dark_shown(shown: bool) -> void:
 
 func _on_pulsed(level: int, at: Vector2) -> void:
 	_rings.pulsed(level)
+	_sound.pulsed(level)
 	if level == 2:
 		_kick_at = _frame + 1
 	elif level == 3:
@@ -280,11 +293,13 @@ func _on_pulsed(level: int, at: Vector2) -> void:
 
 func _on_level(level: int) -> void:
 	_rings.pulsed(level)
+	_sound.level_told()
 
 
 func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	_guide = actor
 	_rings.guide = actor
+	_sound.guide_placed(actor)
 	# The hub's void layers are the room's: taken as its guide stands, let go as it is left.
 	if actor == ActorsScript.NONE:
 		_void.clear()
@@ -348,6 +363,7 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_step_pull(delta)
 	_step_spectacle(guide_at)
 	_step_eyes(view, guide_at)
+	_step_sound(delta, view, rings)
 	_rings.step(rings, delta, pool)
 	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
 	_field.step(delta, view, rings, shots, bounds, low)
@@ -503,6 +519,17 @@ func _step_breath() -> void:
 		_blink_at = _frame
 	var k: int = _frame - _blink_at
 	guide_eyes = GUIDE_BLINK[k] if k >= 0 and k < GUIDE_BLINK.size() else EYE_OPEN
+
+
+## The hub's sound: the dark's bed while dark, the music held until the front reaches the coast, the
+## blinks while the eyes are drawn over the dark, and the rings' chimes.
+func _step_sound(delta: float, view: ActorsView, rings: PulseView) -> void:
+	var dark: bool = enabled and mode == Mode.DARK
+	_sound.hold(dark, dark or (enabled and mode == Mode.REVEAL and front < COAST))
+	_sound.step_blinks(view, dark)
+	if dark and _blink_at == _frame and _guide_at.is_finite():
+		_sound.guide_blinked(_guide_at)
+	_sound.step_rings(delta, rings)
 
 
 func _step_pull(delta: float) -> void:

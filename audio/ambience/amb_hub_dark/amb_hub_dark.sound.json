@@ -1,0 +1,70 @@
+{
+	"version": 1,
+	"kind": "held",
+	"family": "held",
+	"seconds": 12.0,
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": 55,
+			"gain": -5
+		},
+		{
+			"source": "sine",
+			"pitch": 55.25,
+			"gain": -6
+		},
+		{
+			"source": "sine",
+			"pitch": 82.41,
+			"gain": -15
+		},
+		{
+			"source": "sine",
+			"pitch": 110.5,
+			"gain": -21
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 70,
+				"to": 240,
+				"curve": "arch",
+				"q": 1.2
+			},
+			"start": 0.6,
+			"length": 5.0,
+			"amp": {
+				"shape": "arch",
+				"power": 1.6
+			},
+			"gain": -9
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 60,
+				"to": 220,
+				"curve": "arch",
+				"q": 1.2
+			},
+			"start": 6.6,
+			"length": 5.0,
+			"amp": {
+				"shape": "arch",
+				"power": 1.6
+			},
+			"gain": -10
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.15,
+			"size": 0.8
+		}
+	},
+	"gain": -6,
+	"notes": "The hub in the dark before its awakening (hub awakening HA7): a low, close hum on E, an octave under the void's own, beating slowly, with two slow breaths of low air a loop and no far surf, so the dark sounds near and empty; the hub's ambience gives way to it while the hub is dark (Ambience.dark). 6 dB under the held family's level: the quiet before the first hit."
+}

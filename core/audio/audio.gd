@@ -69,6 +69,9 @@ const PER_SOUND: int = 3
 ## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
 ## joins it here.
 const ONCE_A_FRAME: Array[StringName] = [&"zap_crack"]
+## The world's sounds that may play on more voices at once than PER_SOUND (`Voices.per_sound_of`):
+## the hub's rune chimes, four at once as ring 3 sweeps the places (hub awakening HA7, `rune_chimes.gd`).
+const MORE_VOICES: Dictionary[StringName, int] = {&"rune_flare": 4}
 ## The over lane's voices, and the UI's.
 const OVER_VOICES: int = 4
 const UI_VOICES: int = 4
@@ -127,6 +130,7 @@ func _ready() -> void:
 	voices = _voices(VOICES, PER_SOUND, true, BUS_SFX, "Voices", _world)
 	for id: StringName in ONCE_A_FRAME:
 		voices.once_a_frame[id] = true
+	voices.per_sound_of = MORE_VOICES.duplicate()
 	held = HeldScript.new()
 	held.name = "Held"
 	held.heard = HEARD

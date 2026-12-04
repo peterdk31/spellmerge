@@ -5,7 +5,8 @@ extends Node
 ##
 ## `play` puts a sound on a voice: one that is done (looked for from the next in turn), else the one
 ## that started first; at most `per_sound` voices play one id at once, and one more starts again on
-## the oldest of them rather than cutting short another sound. A voice counts as playing for its
+## the oldest of them rather than cutting short another sound (`per_sound_of` sets another count for
+## an id). A voice counts as playing for its
 ## sound's length (`AudioLength.of`: a randomizer's longest variant), at least MIN_SECONDS, by its own
 ## clock (`step`).
 ##
@@ -39,6 +40,8 @@ var attenuation: float = 0.7
 var pan: float = 1.0
 ## Whether its voices are started (Audio's `audible`).
 var audible: bool = true
+## The sounds that may play on more (or fewer) voices at once than `per_sound`: id to their count.
+var per_sound_of: Dictionary[StringName, int] = {}
 ## The sounds that start at most one voice a frame (see the top): id to true.
 var once_a_frame: Dictionary[StringName, bool] = {}
 ## One-shots started, and the last one's id, for tests.
@@ -238,7 +241,7 @@ func _voice_for(id: StringName) -> int:
 				same += 1
 				if oldest_same < 0 or _from[i] < _from[oldest_same]:
 					oldest_same = i
-	if same >= per_sound:
+	if same >= per_sound_of.get(id, per_sound):
 		return oldest_same
 	for n in count:
 		var i: int = (_next + n) % count

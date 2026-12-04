@@ -16,7 +16,7 @@ cards = Array[StringName]([&"shield", &"dash"])
 script = ExtResource("4_staff")
 id = &"moon"
 display_name = "Maul staff"
-slots = 2
+slots = 6
 draw = 1
 cooldown = 0.05
 spread = 3.0
@@ -31,15 +31,15 @@ resting_mood = 0
 script = ExtResource("2_item")
 id = &"brawler_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"swing", &"slam"])
+cards = Array[StringName]([&"swing", &"swing", &"slam"])
 
 [resource]
 script = ExtResource("1_build")
 id = &"brawler"
 display_name = "Brawler"
 play_word = "melee"
-description = "Up close: a heavy swing and a ground slam on a slow staff, and a shielded dash to get in."
+description = "Up close: two swings and a ground slam on the maul, and a shielded dash to get in."
 order = 0
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
-bag = Array[StringName]([&"heavy"])
+bag = Array[StringName]([])
 measured_damage = true

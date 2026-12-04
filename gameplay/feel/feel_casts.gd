@@ -1,6 +1,6 @@
 class_name FeelCasts
 extends Object
-## Feel's casts: a seat's cast cue, a wind-up's telegraph on the staff tip, a cast's sounds as it
+## Feel's casts: a seat's cast cue, a wind-up's look and telegraph on the staff tip, a cast's sounds as it
 ## leaves, a cue's `lane` and `held` parts, a move's wall cue and a barrier's shell. Methods working
 ## on Feel (`feel`), whose members hold all of it.
 
@@ -9,6 +9,8 @@ const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
@@ -50,18 +52,32 @@ func _spell_cast_moment(args: Array) -> Array:
 	return moment
 
 
-## A cast started winding up (`cast_winding`; docs/milestones/cast-timing.md, T6b): the staff's own
-## wind-up cue when it names one (`staff_cue`, `StaffBase.wind_cue`: a barrel's fuse, props W6), else
-## its carrier card's `wind_cue` (an enemy's telegraph: a lane along the aim, a ring for a cast that
-## is not aimed), from the staff tip, its size the wind-up's seconds, on the staff tip as it turns.
-## Only for a caster not on the players' team: a telegraph warns the players (owner, 2026-11-01).
-## Its caster's body, its lane's landing ring and its body's pass are as it was sent
-## (`_winding_moment`).
-func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
+## A cast started winding up (`cast_winding`; docs/milestones/cast-timing.md, T6b): for any caster,
+## wizards too, its carriers' wind-up looks on the staff tip, each for its share in turn
+## (`look_cards`, `look_seconds`; `wind_looks.gd`, the owner, 2026-12-04: "each card's in turn"; its
+## first played now, `_play_wind_window`); then the staff's own wind-up cue when it names one
+## (`staff_cue`, `StaffBase.wind_cue`: a barrel's fuse, props W6), else its carrier card's `wind_cue`
+## (an enemy's telegraph: a lane along the aim, a ring for a cast that is not aimed), from the staff
+## tip, its size the wind-up's seconds, on the staff tip as it turns. That only for a caster not on
+## the players' team: a telegraph warns the players (owner, 2026-11-01). Its caster's body, its
+## lane's landing ring and its body's pass are as it was sent (`_winding_moment`).
+func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, look_cards: Array[StringName], look_seconds: PackedFloat32Array, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
 	var table: ActorsView = feel._actor_view()
-	if table == null or table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
+	if table == null:
+		return
+	if feel._wind_looks != null:
+		# The looks that start at once play in its moment, from where it was sent.
+		_job_cues.begin_moment(caster, body, place, anchor)
+		feel._wind_at = origin
+		feel._wind_way = direction
+		feel._wind_looks.spells = feel.spells
+		feel._wind_looks.begin(caster, staff, seconds, look_cards, look_seconds, feel._wind_look_of, tint, look, tag)
+		feel._wind_at = Vector2.INF
+		feel._wind_way = Vector2.INF
+		_job_cues.end_moment()
+	if table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
 		return
 	var cue: StringName = staff_cue if staff_cue != &"" else _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_WIND] as StringName
 	if cue == &"":
@@ -78,10 +94,48 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 	feel._cue_wind = -1
 
 
+## The cue of carrier card `card`'s wind-up look (`CarrierCard.wind_look`; `&""` for none), for
+## `wind_looks.gd` (Feel's `_wind_look_of`).
+func _wind_look_of(card: StringName) -> StringName:
+	return _job_cues._carrier_card_cues_of(card)[FeelScript.CUE_WIND_LOOK] as StringName
+
+
+## A wind-up look's window comes (`wind_looks.gd`'s `play`): its cue on `caster`'s staff tip while
+## its staff `staff` winds up, its `size` its window's seconds and its parts handed the window
+## (`Feel._cue_span`: `Vector3(start, end, total)` seconds of the wind-up). From where the wind-up
+## was sent for one that starts with it (`Feel._wind_at`), else from the tip and aim now. One that
+## `follows` the wind-up's first takes over the look before it (`Feel._cue_follows`). A later window
+## is played by the frame, in no event's moment: a part that reads the moment (a body, a landing)
+## reads the views as they are now.
+func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, tint: Color, look: int, tag: int, follows: bool) -> void:
+	var table: ActorsView = feel._actor_view()
+	if table == null or cue == &"":
+		return
+	var at: Vector2 = feel._wind_at
+	var way: Vector2 = feel._wind_way
+	if not at.is_finite():
+		var seen: Object = SpellsView.seen_of(feel.spells)
+		if seen == null:
+			return
+		at = seen.call(&"aim_origin_of", caster)
+		way = seen.call(&"aim_of", caster)
+		if not at.is_finite():
+			return
+	feel._cue_tip = caster
+	feel._cue_wind = staff
+	feel._cue_span = span
+	feel._cue_follows = follows
+	_job_cues.play_cue(cue, caster, at, way if way.is_finite() else Vector2.ZERO, span.y - span.x, tint, look, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
+	feel._cue_tip = ActorsScript.NONE
+	feel._cue_wind = -1
+	feel._cue_span = FeelScript.NO_SPAN
+	feel._cue_follows = false
+
+
 ## The moment of a `cast_winding` (`ViewLater.hear_at`, read as it is sent): its caster's
 ## `body_moment`, then the ring its lane shows where the cast sets the caster down
 ## (`Spells.carrier_landing`, from the caster's place and aim then; INF without a spell runtime,
-## and for a caster of the players' team, whose wind-up shows nothing), then how wide its body's
+## and for a caster of the players' team, whose wind-up shows no telegraph), then how wide its body's
 ## pass strikes (`Spells.carrier_pass`; -1 likewise). Both are read here because a wind-up that
 ## ends in the tick it began (a cancel) is no staff's winding cast at the tick's end, so a
 ## detached view has no row for it (`SpellsView`, "The lanes' body"; perf plan T4-11f).
@@ -113,6 +167,21 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
 	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass)
+
+
+## A cue's `spiral` part (`CueBase`; the owner, 2026-12-04): motes spiralling into its caster's staff
+## tip while the staff of the wind-up playing it winds up, for its look's window (`Feel._cue_span`;
+## `wind_spirals.gd`), from its reach out, as quick as its pace by its end, in its caster's colours and its tint. Nothing outside a wind-up's cue.
+func _play_spiral(part: Variant, cue: CueContextScript) -> void:
+	var spirals: WindSpiralsScript = feel._spectacle.wind_spirals if feel._spectacle != null else null
+	if spirals == null or feel._cue_wind < 0 or feel._cue_tip == ActorsScript.NONE:
+		return
+	var row: Dictionary = part as Dictionary if part is Dictionary else {}
+	# Feel's runtime, as the lanes and held sounds are handed it (the spectacle's is set only on `attach`).
+	spirals.spells = feel.spells
+	# Its window of the wind-up (a look's share, `wind_looks.gd`), else the whole of it.
+	var span: Vector3 = feel._cue_span if feel._cue_span.x >= 0.0 else Vector3(0.0, cue.size, cue.size)
+	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint, span, feel._cue_follows)
 
 
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its

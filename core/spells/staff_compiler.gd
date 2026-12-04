@@ -287,6 +287,9 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 				_read_graft(spell, graft, carrier_card, kept_elements, kept_modifiers)
 			group.spells.append(spell)
 			group.wind_up += spell.wind_up
+			# Its share of the wind-up's looks, in staff order (`CompiledGroup.wind_look_cards`).
+			group.wind_look_cards.append(spell.carrier_card_id if carrier_card.wind_look != &"" else &"")
+			group.wind_look_seconds.append(spell.wind_up)
 			elements = []
 			modifiers = []
 			kept = PackedInt32Array()

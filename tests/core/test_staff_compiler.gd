@@ -703,3 +703,23 @@ func test_a_hit_names_its_carrier_card_and_a_blast_or_zap_names_none() -> void:
 	check(spell.zap_hit != null and spell.zap_hit.card == &"", "nor its zap's arc")
 	check_equal(spell.hit.copy().card, &"bolt", "a copy of the hit (a relay's) keeps its card")
 	check_equal((_compile("beam").casts[0].group.spells[0] as CompiledSpell).hit.card, &"beam", "a beam's names the beam")
+
+
+## A multicast's wind-up shows each carrier's look in turn (the owner, 2026-12-04: "each card's in
+## turn"): for each carrier in staff order its card where it names a `wind_look` (else none) and its own
+## share of the wind-up, its `wind_up` (its modifiers' changes in).
+func test_a_multicast_winds_up_each_carriers_look_in_turn() -> void:
+	var slow: CarrierCard = _carrier_card(&"slow_look", 1, 1)
+	slow.wind_up = 0.6
+	slow.wind_look = &"spin"
+	var quick: CarrierCard = _carrier_card(&"quick_look", 1, 1)
+	quick.wind_up = 0.2
+	quick.wind_look = &"spin"
+	var heavy: CarrierCard = _carrier_card(&"heavy", 1, 1)
+	heavy.wind_up = 1.0
+	var group: CompiledGroup = _compile("scatter quick_look heavy slow_look").casts[0].group
+	check_equal(group.wind_look_cards, [&"quick_look", &"", &"slow_look"] as Array[StringName], "each carrier in staff order, none for one that names no look")
+	check(group.wind_look_seconds.size() == 3 and is_equal_approx(group.wind_look_seconds[0], 0.2) and is_equal_approx(group.wind_look_seconds[1], 1.0) and is_equal_approx(group.wind_look_seconds[2], 0.6), "each its own share: %s" % [group.wind_look_seconds])
+	check(is_equal_approx(_compile("scatter quick_look heavy slow_look").casts[0].wind_up, 1.8), "the shares add up to its wind-up, as ever")
+	var single: CompiledGroup = _compile("bolt").casts[0].group
+	check_equal(single.wind_look_cards, [&""] as Array[StringName], "a bolt alone: no look")

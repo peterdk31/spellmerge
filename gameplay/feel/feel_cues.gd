@@ -455,7 +455,7 @@ func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direc
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,
-## shown_cue, impact_cue, end_cue, radius], CUE_CAST to CUE_RADIUS), the defaults (`cast` and `impact`, radius
+## shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look], CUE_CAST to CUE_WIND_LOOK), the defaults (`cast` and `impact`, radius
 ## 0) for an id that is no carrier card; a modifier that shows itself (`carrier_shown` `zap`, `siphon`) brings its
 ## own `cue` as its shown cue. Read once per card id, then kept: a cast or a hit allocates nothing.
 ## With no registry yet, or no carrier card id, the defaults are answered but not kept.
@@ -471,7 +471,7 @@ func _carrier_card_cues_of(carrier_card: StringName) -> Array:
 		cues = (card as CarrierCard).look_cues()
 	elif card is ModifierBase and (card as ModifierBase).cue != &"":
 		# A modifier that shows itself (a zap: `carrier_shown` names its card) plays its own cue there.
-		cues = [FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_CAST], (card as ModifierBase).cue, FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_IMPACT], &"", 0.0, FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_WIND]]
+		cues = [FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_CAST], (card as ModifierBase).cue, FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_IMPACT], &"", 0.0, FeelScript.NO_CARRIER_CARD_CUES[FeelScript.CUE_WIND], &""]
 	_carrier_card_cues[carrier_card] = cues
 	return cues
 

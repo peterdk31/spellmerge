@@ -39,5 +39,6 @@ look_hole = true
 staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.06, "turn": 35, "lift": -2, "push": 3, "stretch": -0.2, "ease": "in"}, {"phase": "after", "at": 0.3, "push": -2}, {"phase": "after", "at": 0.6}])
 cast_sound = &"black_hole_cast"
 cast_cue = &"cast_gather"
+wind_look = &"black_hole_wind"
 shown_cue = &"black_hole_open"
 end_cue = &"black_hole_collapse"

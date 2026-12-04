@@ -595,13 +595,43 @@ func test_a_merge_carries_its_tally_and_grows_the_bigger_by_area() -> void:
 	check(absf(_arena.projectiles.get_life_of(big) - (life - 0.5 - STEP)) < 0.05, "keeping its own life (%.2f)" % _arena.projectiles.get_life_of(big))
 
 
-func test_holes_cast_together_never_merge() -> void:
+## A Penta's ring, aimed all round, is no pack (H11): each hole keeps its own aim and none merge.
+func test_a_ring_aimed_all_round_is_no_pack() -> void:
 	_arena = ArenaScript.new(root)
 	_open(["penta", "black_hole"])
 	var holes: int = _holes().hole_count()
-	check(holes > 1, "a ring of holes, opened on one spot (%d)" % holes)
+	check(holes > 1, "a ring of holes (%d)" % holes)
+	check(_holes()._bh_way[0].dot(_holes()._bh_way[1]) < SpellLimits.HOLE_BIRTH_AIM, "each its own aim (%s, %s)" % [_holes()._bh_way[0], _holes()._bh_way[1]])
+	check(_holes()._bh_pull[0] == Vector2.ZERO, "no push round a ring")
 	_arena.run(HOLE.birth_time + 1.0)
 	check_equal(_holes().hole_count(), holes, "none merged")
+
+
+## H10: holes that opened together (one cast's, a portal's copy and its hole) do not merge until they
+## have once been apart, then merge as any two.
+func test_kin_do_not_merge_until_once_apart() -> void:
+	_arena = ArenaScript.new(root)
+	var first: int = _open_fully(["black_hole"])
+	_arena.place_caster(0, _at(first) + Vector2(0.0, 150.0))
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 1, Vector2.DOWN), "a second hole, away")
+	var steps: int = 0
+	while _holes().hole_count() < 2 and steps < 120:
+		_arena.run(STEP)
+		steps += 1
+	_arena.run(HOLE.birth_time + STEP)
+	var second: int = _holes().hole_slot(1)
+	_holes()._bh_kin[1] = _holes()._bh_seq[0]
+	_arena.projectiles.pass_shot(second, _at(first) + Vector2(1.0, 0.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check_equal(_holes()._bh_into[1], -1, "kin in its core: not falling in")
+	check_equal(_holes()._bh_kin[1], _holes()._bh_seq[0], "still kin: never yet apart")
+	_arena.projectiles.pass_shot(second, _at(first) + Vector2(0.0, 80.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check_equal(_holes()._bh_kin[1], -1, "once apart, kin no more")
+	_arena.projectiles.pass_shot(second, _at(first) + Vector2(1.0, 0.0), Vector2.ZERO)
+	_arena.run(STEP)
+	check(_holes()._bh_into[1] >= 0 or _holes().hole_count() == 1, "then it merges as any hole")
 
 
 func test_a_stuck_hole_stays_stuck_beside_another() -> void:
@@ -635,20 +665,16 @@ func test_a_beams_growth_is_its_feed_in_meals() -> void:
 	check_equal(CarrierBlackHole.beam_growth(5.0, 0.0), 0.0, "none for a hole of no damage")
 
 
-func test_a_pack_pair_is_held_at_its_gap_and_swung_round() -> void:
-	var cores: float = 10.0
-	var gap: float = SpellLimits.HOLE_PACK_GAP * cores + SpellLimits.HOLE_PACK_GAP_PX
-	var far: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap * 2.0, 0.0), Vector2.ZERO, cores, Vector2.UP)
-	check(far.x < 0.0, "pulled together past its gap (%s)" % far)
-	var near: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap * 0.5, 0.0), Vector2.ZERO, cores, Vector2.UP)
-	check(near.x > 0.0, "pushed apart inside it (%s)" % near)
-	var at: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap, 0.0), Vector2.ZERO, cores, Vector2.UP)
-	check(absf(at.x) < 0.001 and at.y > 0.0, "at its gap only swung round, anticlockwise (%s)" % at)
-	var spun: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap, 0.0), Vector2(0.0, SpellLimits.HOLE_PACK_SPIN * gap), cores, Vector2.UP)
-	check(spun.is_zero_approx(), "none once it turns at its spin (%s)" % spun)
-	check_equal(CarrierBlackHole.pack_pull(Vector2(gap * (SpellLimits.HOLE_PACK_REACH + 0.1), 0.0), Vector2.ZERO, cores, Vector2.UP), Vector2.ZERO, "none past its reach")
-	var one_spot: Vector2 = CarrierBlackHole.pack_pull(Vector2.ZERO, Vector2.ZERO, cores, Vector2.RIGHT)
-	check(one_spot.y < 0.0, "two on one spot pushed apart across the aim, the second to its left (%s)" % one_spot)
+## The speed that holds a ring of holes in a circle (H11): the root of its radius times the others'
+## pull toward its middle.
+func test_circle_speed_holds_a_ring_by_its_gravity() -> void:
+	var two: float = CarrierBlackHole.circle_speed(2, 15.0, 0.5)
+	var pull: float = CarrierBlackHole.gravity_pull(Vector2(30.0, 0.0), 0.5).x
+	check(is_equal_approx(two, sqrt(15.0 * pull)), "two: the other's pull across the middle (%.2f)" % two)
+	check(CarrierBlackHole.circle_speed(3, 15.0, 0.5) > two, "three pull harder than two")
+	check(CarrierBlackHole.circle_speed(2, 15.0, 1.0) > two, "bigger, faster")
+	check_equal(CarrierBlackHole.circle_speed(1, 15.0, 0.5), 0.0, "one alone circles nothing")
+	check_equal(CarrierBlackHole.circle_speed(2, 15.0, 0.0), 0.0, "nor holes of no size")
 
 
 func test_a_weaker_bend_at_its_edge() -> void:
@@ -786,28 +812,65 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	check_equal(_arena.lost(imp), 0, "with no collapse")
 
 
-## H11 (the owner, 2026-12-04: "orbiting planets moving forwards"): three holes cast together circle
-## their middle, never merging, while it flies on along the aim at nearly the card's speed.
-func test_holes_cast_together_circle_as_their_pack_flies_on() -> void:
+## H11 (the owner, 2026-12-04: "Plain gravity + birth push", "orbiting planets moving forwards"): holes
+## cast together along one aim open on a ring HOLE_BIRTH_GAP apart round the cast's point, each pushed
+## round it; their middle flies on along the aim at the card's speed while gravity turns them round
+## each other for most of their life, and none merges on its own.
+func test_holes_cast_together_orbit_as_their_pack_flies_on() -> void:
+	var packs: Dictionary = {2: ["double", "black_hole", "black_hole"], 3: ["plus_two", "black_hole"], 4: ["plus_three", "black_hole"]}
+	for want: int in packs:
+		var cards: Array = packs[want]
+		after_each()
+		_arena = ArenaScript.new(root)
+		_open(cards)
+		var count: int = _holes().hole_count()
+		check_equal(count, want, "the holes of %s" % [cards])
+		if count != want:
+			continue
+		var middle: Vector2 = _pack_middle()
+		var first: Vector2 = _at(_holes().hole_slot(0))
+		var second: Vector2 = _at(_holes().hole_slot(1))
+		check(absf(first.distance_to(second) - SpellLimits.HOLE_BIRTH_GAP) < 0.1, "neighbours HOLE_BIRTH_GAP apart (%.1f)" % first.distance_to(second))
+		check(first.y < middle.y - 1.0, "the first on the left of the aim (%s round %s)" % [first, middle])
+		var push: Vector2 = Vector2.ZERO
+		for i in count:
+			push += _holes()._bh_pull[i]
+			check(_holes()._bh_way[i].is_equal_approx(_holes()._bh_way[0]) and _holes()._bh_way[i].dot(Vector2.RIGHT) > 0.99, "each aimed along the pack's aim (%s)" % _holes()._bh_way[i])
+		check(push.length() < 0.01 and _holes()._bh_pull[0].length() > 1.0, "pushed round the ring, the pushes adding up to nothing (%s)" % push)
+		_arena.run(HOLE.birth_time + STEP)
+		var from: Vector2 = _pack_middle()
+		var turned: float = 0.0
+		var was: float = (_at(_holes().hole_slot(1)) - _at(_holes().hole_slot(0))).angle()
+		var flown: float = 3.5
+		for n in int(flown / STEP):
+			_arena.run(STEP)
+			if _holes().hole_count() < count:
+				break
+			var now: float = (_at(_holes().hole_slot(1)) - _at(_holes().hole_slot(0))).angle()
+			turned += angle_difference(was, now)
+			was = now
+		check_equal(_holes().hole_count(), count, "none merged nor ended")
+		var on: Vector2 = _pack_middle() - from
+		check(absf(on.x - HOLE.speed * flown) < HOLE.speed * flown * 0.05 and absf(on.y) < 2.0, "the pack's middle flew on along the aim at the card's speed (%s in %.1f s)" % [on, flown])
+		check(absf(turned) > TAU, "its holes turned round each other more than once (%.2f rad)" % turned)
+
+
+## H11: one gravity for every pair, holes of one cast as of two (no pack's own pull).
+func test_every_pair_pulls_by_the_one_gravity() -> void:
 	_arena = ArenaScript.new(root)
 	_open(["plus_two", "black_hole"])
-	check_equal(_holes().hole_count(), 3, "three holes, opened on one spot")
-	_arena.run(HOLE.birth_time + 1.0)
-	var middle: Vector2 = _pack_middle()
-	var turn_from: float = (_at(_holes().hole_slot(0)) - middle).angle()
-	# A quarter of a second: well under half a turn, so the angle is not wrapped.
-	_arena.run(0.25)
-	var turned: float = angle_difference(turn_from, (_at(_holes().hole_slot(0)) - _pack_middle()).angle())
-	check(turned > 0.4, "the holes circled their middle, anticlockwise (%.2f rad)" % turned)
-	var flown: float = 2.0
-	_arena.run(flown - 0.25)
-	check_equal(_holes().hole_count(), 3, "none merged nor ended")
-	var now: Vector2 = _pack_middle()
-	var on: Vector2 = now - middle
-	check(on.x > HOLE.speed * flown * 0.8 and absf(on.y) < HOLE.speed * flown * 0.2, "the pack flew on along the aim at nearly its speed (%s in %.1f s)" % [on, flown])
-	for i in 3:
-		var out: float = _at(_holes().hole_slot(i)).distance_to(now)
-		check(out > _arena.projectiles.get_radius_of(_holes().hole_slot(i)), "each apart from the middle, past its core (%.1f px)" % out)
+	_arena.run(HOLE.birth_time + 0.5)
+	var holes: CarrierBlackHole = _holes()
+	var count: int = holes.hole_count()
+	var before: PackedVector2Array = holes._bh_pull.duplicate()
+	holes._attract(STEP)
+	for i in count:
+		var want: Vector2 = before[i]
+		for j in count:
+			if j != i:
+				var apart: Vector2 = _at(holes.hole_slot(j)) - _at(holes.hole_slot(i))
+				want += CarrierBlackHole.gravity_pull(apart, holes._bh_grown[j]).limit_length(SpellLimits.HOLE_PULL_MOST) * STEP
+		check(holes._bh_pull[i].is_equal_approx(want), "hole %d pulled by plain gravity (%s, %s)" % [i, holes._bh_pull[i], want])
 
 
 func _pack_middle() -> Vector2:
@@ -859,7 +922,7 @@ func test_return_brings_it_back() -> void:
 
 
 ## H12: a hole that drifts into a portal's mouth comes out of every exit, the first way out keeping it
-## and each other a full copy, as big, with its tally and its cast (none of them merge).
+## and each other a full copy, as big, with its tally, kin to it (none of them merge at once).
 func test_a_hole_through_a_portal_comes_out_of_every_exit() -> void:
 	_arena = ArenaScript.new(root)
 	_arena.install_cards(0, 0, ["plus_two", "portal"])
@@ -903,13 +966,3 @@ func test_a_circling_hole_shot_ends_at_a_wall() -> void:
 	check(manager.is_alive(flying) and manager.motion_of(flying) == ManagerScript.MOTION_STILL, "the flying one halted")
 	check(not manager.is_alive(circling) or manager.get_seq_of(circling) != seq, "the circling one ended at the wall")
 	check_equal(met[0], 1, "only the halt met the wall without ending")
-
-
-## A pack is one caster's one cast (H11): holes two casters cast in one step pull as gravity does.
-func test_two_casters_holes_cast_together_are_no_pack() -> void:
-	var holes := CarrierBlackHole.new()
-	holes._bh_cast = PackedInt64Array([5, 5, 5])
-	holes._bh_actor = PackedInt32Array([0, 1, 0])
-	holes._bh_tag = PackedInt32Array([7, 8, 7])
-	check(holes._pack(0, 2), "one caster's one cast")
-	check(not holes._pack(0, 1), "not another caster's")

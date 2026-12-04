@@ -364,6 +364,11 @@ var _party_back: PackedByteArray = PackedByteArray()
 ## What each seat's wizard held as its player left mid-run, given back as it joins again (the
 ## owner, 2026-11-19: `LeftPlayers`).
 var left_players: LeftPlayers = LeftPlayers.new()
+## By seat, a bit: the seats whose kept loadout in `left_players` is what they left the hub with, its
+## Armory pick in it (the owner, 2026-12-04: kept until they come back, through every restart of the
+## hub and every run between): they ride in every party a start takes along (`_with_parked`) and are
+## kept again as it starts (`_park`). A seat that left a run, or came back, is not parked.
+var _parked: int = 0
 
 
 func _ready() -> void:
@@ -512,7 +517,7 @@ func _tell_departure() -> void:
 ## that never started).
 func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
 	if party == null:
-		party = armory.kept()
+		party = _with_parked(armory.kept(registry))
 	if frames != null:
 		# The hub is a run's start of its own: asked of the frames service, which sends it
 		# between ticks, the same on every machine, and begins a new recording there
@@ -629,6 +634,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	departure.cancel()
 	_stand_up_left.fill(-1.0)
 	_clear_run()
+	_park(party, players)
 	_wizard_scene = wizard_scene
 	# The run starts from a fresh game's state (online-ready N3b): the one clock from 0, and every
 	# service as a fresh one's (`Tick.begin_run`; the autoload, found on use).
@@ -1057,9 +1063,10 @@ func _on_all_cards_requested(player: int) -> void:
 ## is, with every bag, its staffs and its hands (owner, 2026-11-13: what a run's start takes along
 ## is the whole player), and the run's end brings everyone back to the hub.
 func _start_run_from_stone(seat: int) -> void:
-	# The party as it stands in the hub, should the run not start; the run takes each seat's build.
+	# The party as it stands in the hub, should the run not start; the run takes each picked seat's
+	# wizard as it stands, the default build for the others (`Armory.party`).
 	var in_hub: PartyLoadout = _party_of()
-	var party: PartyLoadout = armory.party(_seats_of_wizards(), registry)
+	var party: PartyLoadout = _with_parked(armory.party(_seats_of_wizards(), _party_of(), registry))
 	mode = MODE_RUN
 	_biome_given = false
 	if not start_run(seat, party):
@@ -1098,7 +1105,31 @@ func _party_of() -> PartyLoadout:
 			# The Armory's pick rides along with the hub's own loadout (run loop RL8).
 			loadout.set_starter(armory.picks[seat])
 			out.put(seat, loadout)
-	return out
+	return _with_parked(out) if mode == MODE_HUB else out
+
+
+## `party` with every parked seat's loadout put in (`_parked`: what it left the hub with, its pick in
+## it), in place of anything `party` has for that seat.
+func _with_parked(party: PartyLoadout) -> PartyLoadout:
+	for seat in PLAYER_SLOTS:
+		if _parked & (1 << seat) != 0:
+			var kept: PlayerLoadout = left_players.of(seat)
+			if kept != null:
+				party.put(seat, kept)
+	return party
+
+
+## A start's `party` keeps each seat it carries with no player among `players` as parked (it left the
+## hub, `_with_parked`): its loadout given back as it joins again, its pick as the party says.
+func _park(party: PartyLoadout, players: Array[int]) -> void:
+	_parked = 0
+	if party == null:
+		return
+	for seat in PLAYER_SLOTS:
+		var loadout: PlayerLoadout = party.of(seat)
+		if loadout != null and not players.has(seat):
+			left_players.keep(seat, loadout)
+			_parked |= 1 << seat
 
 
 ## The seats whose wizards are in the world now, lowest first.
@@ -1151,10 +1182,16 @@ func _count_armory() -> void:
 
 ## The command `starter_pick_requested` (a seat's A at an Armory stand; the HUD sends it, heard at
 ## the tick's start): seat `player` takes `build` for the next run while its wizard stands at that
-## build's stand in the hub (`Armory.pick`).
+## build's stand in the hub (`Armory.pick`), and its wizard wears it at once, its staffs, hands and bag
+## in place of all it held (`Armory.worn`, `Inventory.wear_loadout`; the owner, 2026-12-04).
 func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
-	armory.pick(player, build, get_wizard(player), in_hub, contents, registry, events)
+	if not armory.pick(player, build, get_wizard(player), in_hub, contents, registry, events):
+		return
+	var wizard := get_wizard(player) as Actor
+	var loadout: PlayerLoadout = armory.worn(player, registry)
+	if wizard != null and wizard.inventory != null and loadout != null:
+		wizard.inventory.wear_loadout(loadout, registry)
 
 
 ## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
@@ -1197,7 +1234,12 @@ func _on_player_joined(player: int) -> void:
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
 	var loadout: PlayerLoadout = left_players.take(player)
-	if loadout == null and mode == MODE_RUN and armory.from_armory:
+	_parked &= ~(1 << player)
+	if loadout == null and mode == MODE_HUB:
+		# A new seat in the hub wears its pick's build, else the default (`Armory.worn`; the owner,
+		# 2026-12-04).
+		loadout = armory.worn(player, registry)
+	elif loadout == null and mode == MODE_RUN and armory.from_armory:
 		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
 		var build: StarterBuild = armory.default_of(registry)
 		if build != null:
@@ -1232,16 +1274,20 @@ func _on_player_left(player: int) -> void:
 	if wizard == null:
 		return
 	_wizards.erase(wizard)
-	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory).
+	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory); in
+	# the hub its Armory pick stays too (the owner, 2026-12-04).
 	if state != State.IDLE:
 		var body := wizard as Actor
 		var held: Inventory = body.inventory if body != null else null
-		left_players.keep(player, PlayerScript.loadout_of(body), held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
+		var left_with: PlayerLoadout = PlayerScript.loadout_of(body)
+		_parked &= ~(1 << player)
+		if mode == MODE_HUB and left_with != null:
+			# Parked: what it left the hub with, and its pick, kept through every restart (`_park`).
+			left_with.set_starter(armory.picks[player])
+			_parked |= 1 << player
+		left_players.keep(player, left_with, held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
-	if mode == MODE_HUB:
-		# A seat gone from the hub takes its pick with it: whoever takes the seat next picks anew.
-		armory.take(player, &"", events)
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
 	var body_left := wizard as Actor
 	if body_left != null:
@@ -1415,8 +1461,11 @@ func _spawn_players(parent: Node2D, room: RoomBase, players: Array[int], party: 
 		_downed[index] = false
 	for index: int in players:
 		var loadout: PlayerLoadout = party.of(index) if party != null else null
-		# A pick at the Armory alone (back in the hub from a run) is no loadout: the mode's staffs and bag.
-		_add_wizard(parent, room, index, Vector2.INF, null if loadout != null and loadout.only_starter() else loadout)
+		# In the hub a wizard always wears a build (the owner, 2026-12-04): with no loadout, its pick's,
+		# else the default (`Armory.worn`); a loadout is taken as it is, emptied or not.
+		if loadout == null and mode == MODE_HUB:
+			loadout = armory.worn(index, registry)
+		_add_wizard(parent, room, index, Vector2.INF, loadout)
 
 
 ## The player spawn for a mid-run joiner: the one farthest from every enemy and
@@ -1777,6 +1826,7 @@ func _clear_run() -> void:
 				combat.unregister_actor(wizard)
 	_wizards.clear()
 	left_players.clear()
+	_parked = 0
 	if biome.map != null and events != null:
 		# A biome's world goes as a whole: what was cast in it ends with it.
 		events.room_left.emit(EventsScript.ALL_ROOMS)

@@ -93,19 +93,16 @@ func _play_hub(teams: Array[int], picks: Array[StringName] = [], frames: int = H
 	return out
 
 
-func test_the_mender_asks_for_its_premade_staff_in_the_hub_and_the_run_takes_the_starter_build() -> void:
+## The owner, 2026-12-04: the hub's wizard takes into the run all it holds, so a bot sets nothing in the
+## hub (bot_hub.gd: past CODE and BUILD) and goes in with the build it wears, the default.
+func test_a_bot_sets_nothing_in_the_hub_and_the_run_takes_the_build_it_wears() -> void:
 	var got: Dictionary = await _play_hub([2, 2] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the hub's stone")
 	check(not bool(got["staff_lay"]), "no staff lay in the hub: none was taken from a rack")
-	check(bool(got["premade_in_hub"]), "the mender held its premade staff on a hand in the hub")
+	check(not bool(got["premade_in_hub"]), "the mender asked for no premade staff in the hub")
 	check_equal(got["build 1"], "mender", "P2 drew the mender's build")
-	# The run takes each seat's Armory build (run loop RL8), never the hub's staffs: the default.
 	check(bool(got["starter 0"]), "P1 went into the run with the default starter build")
 	check(bool(got["starter 1"]), "P2 too")
-	var mender := _flow.call("get_wizard", 1) as Actor
-	if mender == null:
-		return
-	check(not HubScript.holds_premade(mender, BuildsScript.MENDER_STAFF), "the premade staff stayed in the hub")
 
 
 ## Run loop RL9b: a bot seat picks at the Armory the build its hub errand names (walking to that
@@ -132,7 +129,7 @@ func test_a_bot_with_no_build_only_walks_to_the_stone() -> void:
 	var got: Dictionary = await _play_hub([0, 0] as Array[int])
 	check(int(got["started"]) >= 0, "the bots started the run from the stone")
 	check_equal(got["build 1"], "", "and P2 drew no build")
-	check_equal(got["staffs 1"], BuildsScript.START_HANDS, "P2 holds only its start staffs: it entered no code")
+	check(bool(got["starter 1"]), "P2 holds only the default build: it entered no code")
 	var wizard := _flow.call("get_wizard", 1) as Actor
 	check(wizard != null and not HubScript.holds_premade(wizard, BuildsScript.MENDER_STAFF), "P2 holds no premade staff")
 

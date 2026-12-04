@@ -99,3 +99,24 @@ func test_a_quick_second_swap_lands_on_the_newest_staff() -> void:
 	check_equal(_shown.size(), 2, "two presses, two clouds")
 	_world.run(roundi(StaffLook.POOF_TIME / WizardFixture.STEP) + 1, false)
 	check_equal(_look().shown_staff(), 2, "the moon shows: the newest staff")
+
+
+## Another staff on the button on show (every hand emptied and filled again, as the Armory's pick
+## wears a build: `Inventory.wear_loadout`) poofs as a press does, never a jump (docs/STYLE.md,
+## "Smooth"; the owner, 2026-12-04).
+func test_another_staff_on_the_button_on_show_poofs() -> void:
+	var caster: Caster = _body.caster
+	check_equal(caster.current, 0, "the curl on show")
+	# The hand on show last, as `wear_loadout` empties them.
+	for at: int in [1, 2, 3, 0]:
+		caster.empty_hand(at)
+	caster.fill_hand(0, HEAD_STAFFS[3], [&"bolt"] as Array[StringName], HEAD_STAFFS[3].max_mana)
+	check_equal(caster.current, 0, "the same button on show")
+	check_equal(_shown.size(), 1, "one staff_shown (Feel's cloud)")
+	_world.run(1, false)
+	check(_look().is_poofing(), "the poof is on")
+	var sprite := _body.get_node(^"Sprite") as Sprite2D
+	check(sprite.texture != HEAD_STAFFS[3].head, "the curl's head still under the cloud")
+	_world.run(roundi(StaffLook.POOF_TIME / WizardFixture.STEP) + 1, false)
+	check(not _look().is_poofing(), "the poof is over")
+	check_equal(sprite.texture, HEAD_STAFFS[3].head, "the crystal's head shows")

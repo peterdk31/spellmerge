@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The hub's Armory (run loop RL8, docs/milestones/run-loop.md, "The start: the Armory";
 ## gameplay/flow/armory.gd): a stand a starter build in the hub, told to the view; a seat's A at a
 ## stand (the command `starter_pick_requested`) picks its build, which changes the party source; the
-## run from the stone takes each seat's build as its staffs and cards (a seat with no pick the default),
-## never the cheat code's staffs or the hub's bag; a restart after a death keeps each pick and a new run
+## run from the stone takes a picked seat's wizard as it stands in the hub (the build worn, changed and
+## filled there, the cheat code's too), a seat with no pick the default build alone; a restart after a death keeps each pick and a new run
 ## starts in about 3 seconds (the departure's rise over it); a run played from a recording carries each build.
 ## Uses the real autoloads; time moves through Flow.step(), commands as a tick's start applies them.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -183,6 +183,101 @@ func test_a_pick_at_its_stand_changes_the_party_source() -> void:
 	check_equal(flow.armory.picks[0], &"marksman", "a pick changed any time in the hub")
 
 
+## The owner, 2026-12-04: a pick is worn in the hub at once, so a player can try the build before a
+## run; another pick swaps it again, and a seat with no pick wears the default.
+func test_a_pick_is_worn_in_the_hub_at_once_and_another_swaps_it() -> void:
+	_start([0, 1])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	# Regression (the owner, 2026-12-04): with no pick, the default is worn from the hub's start.
+	_holds_build(0, builds[0], "before a pick, the default")
+	_to_stand(0, &"warden")
+	_pick(0, &"warden")
+	_holds_build(0, builds[3], "in the hub, as the pick is applied")
+	var wizard := flow.get_wizard(0) as Actor
+	for at in builds[3].staffs.size():
+		check_equal(wizard.caster.mana_of(at), wizard.caster.max_mana_of(at), "hand %d's pool full" % at)
+	check(wizard.caster.holds(wizard.caster.current), "a staff of the build on show")
+	_holds_build(1, builds[0], "with no pick, the default")
+	_to_stand(0, &"marksman")
+	_pick(0, &"marksman")
+	_holds_build(0, builds[1], "after another pick")
+	_tick()
+	_holds_build(0, builds[1], "a tick on")
+	# A refused pick changes nothing.
+	_pick(0, &"stormcaller")
+	_holds_build(0, builds[1], "after a refused pick")
+
+
+## The owner, 2026-12-04: what a player changed in the hub on a worn build follows it into the run, and
+## "Carry everything": the cheat code's cards, relics and staffs too. Each pool starts full.
+func test_a_worn_build_changed_in_the_hub_follows_into_the_run() -> void:
+	_start([0])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	_to_stand(0, &"stormcaller")
+	_pick(0, &"stormcaller")
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.caster.set_mana(0, 0.0)
+	events.call("apply_command", &"all_cards_requested", [0])
+	var cards: int = wizard.inventory.stacks_in(&"cards").size()
+	check(cards > builds[2].bag.size(), "the cheat code adds every card")
+	for at in builds[2].staffs.size():
+		check_equal(wizard.caster.staff_of(at).id, builds[2].staffs[at].staff.id, "the build's staff %d still on its hand" % at)
+	# An edit in the builder: hand 0's first slot holds another card.
+	var other: StringName = &""
+	for stack: ItemStack in wizard.inventory.stacks_in(&"cards"):
+		if stack.id != builds[2].staffs[0].cards[0]:
+			other = stack.id
+			break
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, other), Inventory.Refusal.NONE, "hand 0's first card changed in the hub")
+	var edited: Array[StringName] = wizard.inventory.cards_of(number)
+	var bag_now: int = wizard.inventory.stacks_in(&"cards").size()
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	var relic_count: int = wizard.inventory.stacks_in(relics).size()
+	var staff_count: int = wizard.inventory.numbers().size()
+	check(relic_count > 0, "the cheat code gave relics")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	var run := flow.get_wizard(0) as Actor
+	check_equal(run.caster.cards_of(0), edited, "the edited staff came along as it was")
+	check_equal(run.inventory.stacks_in(&"cards").size(), bag_now, "the cheat code's cards came along")
+	check_equal(run.inventory.stacks_in(relics).size(), relic_count, "and its relics")
+	check_equal(run.inventory.numbers().size(), staff_count, "and its staffs")
+	check_equal(flow.armory.picks[0], &"stormcaller", "the pick rides along")
+	for at in builds[2].staffs.size():
+		check_equal(run.caster.mana_of(at), run.caster.max_mana_of(at), "the run's pool %d is full" % at)
+
+
+## The owner, 2026-12-04: a seat with no pick wears the default in the hub, so it too takes into the run
+## what it holds there, the cheat code's too; a seat joining the hub wears the default as well.
+func test_a_seat_with_no_pick_wears_the_default_and_takes_what_it_holds() -> void:
+	_start([0])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	_holds_build(0, builds[0], "in the hub, no pick")
+	var wizard := flow.get_wizard(0) as Actor
+	events.call("apply_command", &"all_cards_requested", [0])
+	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	var relic_count: int = wizard.inventory.stacks_in(relics).size()
+	var staff_count: int = wizard.inventory.numbers().size()
+	check(relic_count > 0 and staff_count > builds[0].staffs.size(), "the cheat code gave relics and staffs")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	check(flow.get_wizard(1) != null, "seat 1 joined the hub")
+	if flow.get_wizard(1) != null:
+		_holds_build(1, builds[0], "joining the hub, the default")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	var run := flow.get_wizard(0) as Actor
+	check_equal(run.inventory.stacks_in(relics).size(), relic_count, "the cheat code's relics came along")
+	check_equal(run.inventory.numbers().size(), staff_count, "and its staffs")
+	check_equal(flow.armory.picks[0], &"", "no pick")
+	_holds_build(1, builds[0], "seat 1 in the run, the default")
+
+
 func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
 	for count: int in [1, 2, 4]:
 		_start(range(count))
@@ -205,24 +300,6 @@ func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
 		await commands_applied()
 
 
-func test_nothing_of_the_cheat_code_or_the_hubs_bag_reaches_a_run() -> void:
-	_start([0])
-	_tick()
-	var wizard := flow.get_wizard(0) as Actor
-	# The cheat code: every card, relic and premade staff (hub awakening HA-C: the hub has no rack).
-	events.call("apply_command", &"all_cards_requested", [0])
-	check(wizard.inventory.stacks_in(&"cards").size() > 2, "the hub's bag holds every card")
-	check(wizard.inventory.numbers().size() > FlowScript.START_HANDS, "and the premade staffs")
-	_to_stand(0, &"marksman")
-	_pick(0, &"marksman")
-	_run_from_stone()
-	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	_holds_build(0, _builds()[1], "in the run")
-	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
-	check((flow.get_wizard(0) as Actor).inventory.stacks_in(relics).is_empty(), "no relic of the cheat code came along")
-	check_equal((flow.get_wizard(0) as Actor).inventory.stacks_in(ItemKinds.bag_of(ItemKinds.STAFF)).size(), 0, "nor a premade staff in its staff bag")
-
-
 func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void:
 	_start([0])
 	_tick()
@@ -238,16 +315,136 @@ func test_leaving_the_hub_for_a_run_takes_the_stands_and_the_hint_away() -> void
 	check_equal(flow.armory.picks[0], &"", "a seat that took the default has no pick")
 
 
-func test_a_seat_leaving_the_hub_takes_its_pick_with_it() -> void:
+## The owner, 2026-12-04: a seat leaving the hub keeps its pick, and back in the hub it holds what it
+## left with, its edits too.
+func test_a_seat_leaving_the_hub_keeps_its_pick_and_what_it_held() -> void:
 	_start([0, 1])
 	_tick()
 	_to_stand(1, &"warden")
 	_pick(1, &"warden")
 	check_equal(flow.armory.picks[1], &"warden", "seat 1 picked")
+	var wizard := flow.get_wizard(1) as Actor
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, &""), Inventory.Refusal.NONE, "hand 0's first card taken off in the hub")
+	var edited: Array[StringName] = wizard.inventory.cards_of(number)
 	input.leave(1)
 	await commands_applied()
-	check_equal(flow.armory.picks[1], &"", "gone with it")
-	check(picked.has([1, &""]), "and told")
+	check(flow.get_wizard(1) == null, "seat 1 left")
+	check_equal(flow.armory.picks[1], &"warden", "its pick stays")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left with, its edit too")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(0), edited, "and so into the run")
+
+
+## Everyone down in the run: back in the hub (at most 10 s of ticks, the frames service stepping).
+func _lose_run() -> void:
+	for wizard in flow._wizards:
+		if is_instance_valid(wizard):
+			(wizard as Actor).health.take((wizard as Actor).health.max_health)
+	for i in 600:
+		_tick()
+		frames.call(&"begin_step", DT)
+		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING:
+			return
+
+
+## Seat 1 picks the Warden and takes hand 0's first card off: what it holds then.
+func _pick_and_edit() -> Array[StringName]:
+	_to_stand(1, &"warden")
+	_pick(1, &"warden")
+	var wizard := flow.get_wizard(1) as Actor
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, &""), Inventory.Refusal.NONE, "hand 0's first card taken off in the hub")
+	return wizard.inventory.cards_of(number)
+
+
+## Regression (the review of 2026-12-04): a seat that left the hub keeps its pick and what it left
+## with through a restart of the hub (a machine joining begins it anew from the party).
+func test_a_left_seat_keeps_its_pick_and_loadout_through_a_hub_restart() -> void:
+	_start([0, 1])
+	_tick()
+	var edited: Array[StringName] = _pick_and_edit()
+	input.leave(1)
+	await commands_applied()
+	var parked: PlayerLoadout = (frames.call(&"next_run_party") as PartyLoadout).of(1)
+	check(parked != null and parked.starter() == &"warden", "the party source carries the left seat, its pick in it")
+	events.emit_signal("hub_requested", 0)
+	_tick()
+	check_equal(flow.armory.picks[1], &"warden", "the pick stays through the restart")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left with")
+
+
+## Regression (the review of 2026-12-04): the same through a run the others lost, and the pick too.
+func test_a_left_seat_keeps_its_pick_and_loadout_through_a_lost_run() -> void:
+	_start([0, 1])
+	_tick()
+	var edited: Array[StringName] = _pick_and_edit()
+	input.leave(1)
+	await commands_applied()
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "seat 0's run started")
+	check_equal(flow.armory.picks[1], &"warden", "the left seat's pick rides in the run")
+	_lose_run()
+	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
+	check_equal(flow.armory.picks[1], &"warden", "and back")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left the hub with")
+
+
+## Regression (the review of 2026-12-04): a picked seat that emptied all it holds is taken as it is by
+## a restart of the hub and by the run, never dressed in its build again.
+func test_a_picked_seat_that_emptied_all_it_holds_stays_empty() -> void:
+	_start([0])
+	_tick()
+	_to_stand(0, &"warden")
+	_pick(0, &"warden")
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.inventory.wear_loadout(PlayerLoadout.new(), registry)
+	check(wizard.inventory.numbers().is_empty(), "it holds no staff")
+	events.emit_signal("hub_requested", 0)
+	_tick()
+	check(flow.get_wizard(0) != wizard, "the hub began anew")
+	check((flow.get_wizard(0) as Actor).inventory.numbers().is_empty(), "still no staff in the hub begun anew")
+	check_equal(flow.armory.picks[0], &"warden", "its pick kept")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	check((flow.get_wizard(0) as Actor).inventory.numbers().is_empty(), "nor in the run")
+
+
+## Regression (the review of 2026-12-04): a run's end gives each picked seat its build whole (a fresh
+## copy, `Armory.kept`), never a pick alone the hub must tell apart from a seat that emptied all it held;
+## a seat with no pick takes nothing (the hub dresses it in the default).
+func test_a_runs_end_keeps_each_pick_as_its_build_whole() -> void:
+	var armory := Armory.new()
+	armory.picks = [&"warden", &"", &"marksman", &""] as Array[StringName]
+	var kept: PartyLoadout = armory.kept(registry)
+	var builds: Array[StarterBuild] = _builds()
+	check_equal(kept.seats(), 0b0101, "the picked seats alone")
+	for pair: Array in [[0, builds[3]], [2, builds[1]]]:
+		var loadout: PlayerLoadout = kept.of(int(pair[0]))
+		var build: StarterBuild = pair[1]
+		check(loadout != null and not loadout.only_starter(), "seat %d's is no pick alone" % pair[0])
+		if loadout != null:
+			check_equal(loadout.starter(), build.id, "with its pick")
+			check(loadout.equals(armory.worn(int(pair[0]), registry)), "its build whole, as worn")
 
 
 ## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,
@@ -277,6 +474,9 @@ func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_in_about_
 		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING and not back:
 			back = true
 			check_equal(flow.armory.picks.slice(0, 2), [&"stormcaller", &"warden"], "back in the hub each pick stands")
+			# Regression (the owner, 2026-12-04): the hub begun anew seats each wearing its build.
+			_holds_build(0, builds[2], "back in the hub")
+			_holds_build(1, builds[3], "back in the hub")
 			# The teleporter at once: everyone onto the stone, A.
 			var centre: Vector2 = HubRules.area_of((registry.call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
 			for seat in 2:
@@ -312,6 +512,7 @@ func test_a_run_started_from_a_recording_carries_each_build() -> void:
 	await commands_applied()
 	check(frames.call(&"play", replay), "the recording plays")
 	check_equal(flow.armory.picks[1], &"warden", "the pick comes from the header")
+	_holds_build(1, builds[3], "in the replayed hub, worn from the header")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the replayed run started")
 	_holds_build(0, builds[0], "replayed, the default")
@@ -330,4 +531,5 @@ func test_the_stands_and_picks_are_told_again_after_a_restore() -> void:
 	_tick()
 	check_equal(shown.size(), 1, "the stands told again")
 	check(picked.has([0, &"brawler"]), "the pick told again")
+	_holds_build(0, _builds()[0], "worn after a restore")
 	check_equal(_near_of(0), &"brawler", "the stand in reach told again")

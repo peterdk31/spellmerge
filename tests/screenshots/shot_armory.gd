@@ -3,7 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## Shots: the four stands in a row, each its build's staffs in its rack and its play word under it
 ## (`armory_stands`); player 1 at the Warden's stand, the armory hint up, before and after its A (the
-## seat's pip on the stand, "Warden picked": `armory_hint`, `armory_picked`); the run's first room after
+## seat's pip on the stand, "Warden picked", the wizard wearing the Warden's staffs at once: `armory_hint`,
+## `armory_picked`); the run's first room after
 ## the stone, player 1 holding the Warden's staffs (`armory_run`).
 
 var _input: Node = null

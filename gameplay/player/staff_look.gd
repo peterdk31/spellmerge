@@ -22,7 +22,8 @@ extends ActorLook
 ## the body and face stay as they were until SWAP_AT of POOF_TIME, when the cloud is biggest; then
 ## both change and the brows lift (`Face.show_mood`, RAISED for BROW_LIFT). Each press of another
 ## staff starts the poof again, so the change is at the newest cloud's biggest. The same staff
-## again changes nothing.
+## again changes nothing; another staff on the button on show (the Armory's pick wearing a build)
+## poofs as a press does.
 ##
 ## A dash, pull or swap stretches and leans the sprite along its way (`Mover.move_direction`, what
 ## its moves add up to) and leaves three ghosts where the staff was: solid copies
@@ -122,9 +123,13 @@ var _drawn_hammer: Vector2 = Vector2(0.0, 1.0)
 ## The staff whose head and personality show (-1 before the first step), and the time hovered.
 var _shown: int = -1
 var _time: float = 0.0
-## Seconds into the poof (-1: none), and the staff it swaps to (the staff on show).
+## The staff itself whose head and personality show (null: none yet, or the plain staff).
+var _shown_base: StaffBase = null
+## Seconds into the poof (-1: none), and the staff it swaps to (the staff on show: its button and
+## the staff on it).
 var _poof_age: float = -1.0
 var _target: int = -1
+var _target_base: StaffBase = null
 var _faces_left: bool = false
 ## True while the dash look is applied (to reset it once when the move ends).
 var _dash_look: bool = false
@@ -168,6 +173,7 @@ func setup(owner_actor: Actor) -> void:
 	_shown = -1
 	_poof_age = -1.0
 	_target = seen.staff_current
+	_target_base = seen.staff
 	_show_staff(_target)
 	_place_body(0.0)
 
@@ -269,14 +275,16 @@ func light_color() -> Color:
 ## SWAP_AT of it the body and face change, at its end it is over.
 func _step_poof(delta: float) -> void:
 	var wanted: int = seen.staff_current
-	if wanted != _target:
+	var wanted_base: StaffBase = seen.staff
+	if wanted != _target or wanted_base != _target_base:
 		_target = wanted
-		_poof_age = 0.0 if wanted != _shown else -1.0
+		_target_base = wanted_base
+		_poof_age = 0.0 if wanted != _shown or wanted_base != _shown_base else -1.0
 	elif _poof_age >= 0.0:
 		_poof_age += delta
 	if _poof_age < 0.0:
 		return
-	if _poof_age >= POOF_TIME * SWAP_AT and _target != _shown:
+	if _poof_age >= POOF_TIME * SWAP_AT and (_target != _shown or _target_base != _shown_base):
 		_show_staff(_target)
 		if _face != null:
 			_face.show_mood(Face.Mood.RAISED, BROW_LIFT)
@@ -288,6 +296,7 @@ func _step_poof(delta: float) -> void:
 func _show_staff(at: int) -> void:
 	_shown = at
 	var staff: StaffBase = seen.staff
+	_shown_base = staff
 	var head: Texture2D = staff.head if staff != null and staff.head != null else default_head
 	if _sprite != null and head != null:
 		# The dash's stretch kept; a pose's or a hit's squash is put on again by its own look.

@@ -232,6 +232,8 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 	# The carriers the group asked for before any multicast, and the ones it found.
 	var asked: int = want
 	var found: int = 0
+	# The longest wind-up of a carrier whose card has a wind-up look (`CompiledGroup.wind_look_card`).
+	var wind_look_seconds: float = -1.0
 	while want > 0:
 		var slot: int = _next_slot()
 		if slot < 0:
@@ -287,6 +289,9 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 				_read_graft(spell, graft, carrier_card, kept_elements, kept_modifiers)
 			group.spells.append(spell)
 			group.wind_up += spell.wind_up
+			if carrier_card.wind_look != &"" and spell.wind_up > wind_look_seconds:
+				group.wind_look_card = spell.carrier_card_id
+				wind_look_seconds = spell.wind_up
 			elements = []
 			modifiers = []
 			kept = PackedInt32Array()

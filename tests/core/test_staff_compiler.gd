@@ -703,3 +703,25 @@ func test_a_hit_names_its_carrier_card_and_a_blast_or_zap_names_none() -> void:
 	check(spell.zap_hit != null and spell.zap_hit.card == &"", "nor its zap's arc")
 	check_equal(spell.hit.copy().card, &"bolt", "a copy of the hit (a relay's) keeps its card")
 	check_equal((_compile("beam").casts[0].group.spells[0] as CompiledSpell).hit.card, &"beam", "a beam's names the beam")
+
+
+## A multicast's wind-up shows one look on the staff tip (the owner, 2026-12-04: "A 3x multicast
+## should probably show the longest of the wind_up animations"): its carrier with the longest wind-up
+## whose card names a `wind_look`, the first on a tie; a longer one with no look is passed over.
+func test_a_multicast_shows_the_wind_look_of_its_longest_wind_up() -> void:
+	var slow: CarrierCard = _carrier_card(&"slow_look", 1, 1)
+	slow.wind_up = 0.6
+	slow.wind_look = &"spin"
+	var quick: CarrierCard = _carrier_card(&"quick_look", 1, 1)
+	quick.wind_up = 0.2
+	quick.wind_look = &"spin"
+	var also: CarrierCard = _carrier_card(&"also_slow_look", 1, 1)
+	also.wind_up = 0.6
+	also.wind_look = &"spin"
+	var heavy: CarrierCard = _carrier_card(&"heavy", 1, 1)
+	heavy.wind_up = 1.0
+	check_equal(_compile("scatter quick_look slow_look heavy").casts[0].group.wind_look_card, &"slow_look", "the longest wind-up with a look, not the first, nor a longer one with none")
+	check_equal(_compile("scatter quick_look slow_look also_slow_look").casts[0].group.wind_look_card, &"slow_look", "on a tie, the first in the staff")
+	check_equal(_compile("double bolt quick_look").casts[0].group.wind_look_card, &"quick_look", "a bolt first and no wind-up: the one with a look")
+	check_equal(_compile("double bolt heavy").casts[0].group.wind_look_card, &"", "none names a look: none")
+	check_equal(_compile("double bolt quick_look").casts[0].wind_up, 0.2, "its wind-up is its carriers' added up, as ever")

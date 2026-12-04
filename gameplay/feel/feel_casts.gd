@@ -1,6 +1,6 @@
 class_name FeelCasts
 extends Object
-## Feel's casts: a seat's cast cue, a wind-up's telegraph on the staff tip, a cast's sounds as it
+## Feel's casts: a seat's cast cue, a wind-up's look and telegraph on the staff tip, a cast's sounds as it
 ## leaves, a cue's `lane` and `held` parts, a move's wall cue and a barrier's shell. Methods working
 ## on Feel (`feel`), whose members hold all of it.
 
@@ -9,6 +9,8 @@ const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
@@ -55,13 +57,17 @@ func _spell_cast_moment(args: Array) -> Array:
 ## its carrier card's `wind_cue` (an enemy's telegraph: a lane along the aim, a ring for a cast that
 ## is not aimed), from the staff tip, its size the wind-up's seconds, on the staff tip as it turns.
 ## Only for a caster not on the players' team: a telegraph warns the players (owner, 2026-11-01).
-## Its caster's body, its lane's landing ring and its body's pass are as it was sent
-## (`_winding_moment`).
-func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
+## Before it, for any caster, wizards too: the wind-up look of `look_card` on the staff tip
+## (`_play_wind_look`). Its caster's body, its lane's landing ring and its body's pass are as it was
+## sent (`_winding_moment`).
+func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, look_card: StringName, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
 	var table: ActorsView = feel._actor_view()
-	if table == null or table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
+	if table == null:
+		return
+	_play_wind_look(caster, staff, look_card, origin, direction, seconds, tint, look, tag, body, place, anchor, table)
+	if table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
 		return
 	var cue: StringName = staff_cue if staff_cue != &"" else _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_WIND] as StringName
 	if cue == &"":
@@ -78,10 +84,27 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 	feel._cue_wind = -1
 
 
+## The wind-up look of the carrier card `look_card` (`CarrierCard.wind_look`; the one of a multicast's
+## carriers with the longest wind-up, `CompiledGroup.wind_look_card`) on `caster`'s staff tip while its
+## staff `staff` winds up, whoever casts (the owner, 2026-12-04: a Black Hole's motes spiralling into
+## the tip): its `size` the wind-up's seconds, on the staff tip as it turns. Nothing for none.
+func _play_wind_look(caster: int, staff: int, look_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2, table: ActorsView) -> void:
+	var cue: StringName = _job_cues._carrier_card_cues_of(look_card)[FeelScript.CUE_WIND_LOOK] as StringName if look_card != &"" else &""
+	if cue == &"":
+		return
+	feel._cue_tip = caster
+	feel._cue_wind = staff
+	_job_cues.begin_moment(caster, body, place, anchor)
+	_job_cues.play_cue(cue, caster, origin, direction, seconds, tint, look, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
+	_job_cues.end_moment()
+	feel._cue_tip = ActorsScript.NONE
+	feel._cue_wind = -1
+
+
 ## The moment of a `cast_winding` (`ViewLater.hear_at`, read as it is sent): its caster's
 ## `body_moment`, then the ring its lane shows where the cast sets the caster down
 ## (`Spells.carrier_landing`, from the caster's place and aim then; INF without a spell runtime,
-## and for a caster of the players' team, whose wind-up shows nothing), then how wide its body's
+## and for a caster of the players' team, whose wind-up shows no telegraph), then how wide its body's
 ## pass strikes (`Spells.carrier_pass`; -1 likewise). Both are read here because a wind-up that
 ## ends in the tick it began (a cancel) is no staff's winding cast at the tick's end, so a
 ## detached view has no row for it (`SpellsView`, "The lanes' body"; perf plan T4-11f).
@@ -113,6 +136,18 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
 	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass)
+
+
+## A cue's `spiral` part (`CueBase`; the owner, 2026-12-04): motes spiralling into its caster's staff
+## tip while the staff of the wind-up playing it winds up (`wind_spirals.gd`), from its reach out, as
+## quick as its pace by the end, in its caster's colours and its tint. Nothing outside a wind-up's cue.
+func _play_spiral(part: Variant, cue: CueContextScript) -> void:
+	var spirals: WindSpiralsScript = feel._spectacle.wind_spirals if feel._spectacle != null else null
+	if spirals == null or feel._cue_wind < 0 or feel._cue_tip == ActorsScript.NONE:
+		return
+	var row: Dictionary = part as Dictionary if part is Dictionary else {}
+	spirals.spells = feel.spells
+	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint)
 
 
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its

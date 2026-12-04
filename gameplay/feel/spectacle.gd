@@ -41,6 +41,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const StillMotesScript := preload("res://gameplay/feel/still_motes.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
+const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
@@ -115,6 +116,8 @@ var spells: Object = null:
 	set(value):
 		spells = value
 		cards.spells = value
+		if wind_spirals != null:
+			wind_spirals.spells = value
 		cards.clear()
 ## The projectile manager: the trails' births, the walls the marks keep off, the batches the light
 ## mirrors (null in some tests: then no light and no trail motes).
@@ -137,6 +140,9 @@ var jets: JetsScript = JetsScript.new(_play_motes_part)
 var still_motes: StillMotesScript = StillMotesScript.new()
 ## The holes' lenses and the motes spiralling into them (`hole_looks.gd`: a black hole's).
 var hole_looks: HoleLooksScript = null
+## The motes spiralling into a staff tip while a cast winds up (`wind_spirals.gd`: a cue's `spiral`
+## part, a Black Hole's wind-up look).
+var wind_spirals: WindSpiralsScript = null
 ## The batches the manager's view had as the still cards' bodies were last watched (`_watch_still_bodies`).
 var _batches_watched: int = 0
 
@@ -348,6 +354,9 @@ func _ready() -> void:
 	add_child(_standing)
 	hole_looks = HoleLooksScript.new()
 	add_child(hole_looks)
+	wind_spirals = WindSpiralsScript.new()
+	wind_spirals.spells = spells
+	add_child(wind_spirals)
 	source_motes.watch(get_tree())
 	ShaderWarmupScript.want(MarksScript.SHADER, ShaderWarmupScript.BATCH)
 	set_floor_marks(floor_marks)
@@ -462,6 +471,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 		barriers.step(now, pool if motes_on() else null, table, projectiles)
 	if hole_looks != null:
 		hole_looks.step(now, light, quality.hole_warps, pool if motes_on() else null, quality.hole_motes, projectiles.shot_view.draws() if projectiles != null else -1)
+	if wind_spirals != null:
+		wind_spirals.step(now, pool if motes_on() else null, quality.hole_motes)
 	if pool != null:
 		var drawn: ShaderMaterial = pool.draw_material()
 		if drawn != _stirred_material or stirs.version != _stirred_version:

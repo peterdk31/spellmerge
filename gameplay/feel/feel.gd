@@ -289,7 +289,8 @@ const CUE_IMPACT: int = 2
 const CUE_END: int = 3
 const CUE_RADIUS: int = 4
 const CUE_WIND: int = 5
-const NO_CARRIER_CARD_CUES: Array = [&"cast", &"", &"impact", &"", 0.0, &"wind"]
+const CUE_WIND_LOOK: int = 6
+const NO_CARRIER_CARD_CUES: Array = [&"cast", &"", &"impact", &"", 0.0, &"wind", &""]
 ## The cue of a shield's block (combat plays it for a barrier's, Feel for a shot's own shield).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 ## The pixels a step of a hit's spray or puff is (its cue's size is its steps times this: the
@@ -1203,6 +1204,7 @@ func _ready() -> void:
 	_hub_dark.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
+	_job_cues.add_cue_part(&"spiral", _job_casts._play_spiral)
 	var parts: Dictionary = _spectacle.cue_parts()
 	for type: StringName in parts:
 		var row: Array = parts[type] as Array
@@ -2087,7 +2089,7 @@ func swallowed_props() -> SwallowedPropsScript:
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,
-## shown_cue, impact_cue, end_cue, radius], CUE_CAST to CUE_RADIUS), the defaults (`cast` and `impact`, radius
+## shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look], CUE_CAST to CUE_WIND_LOOK), the defaults (`cast` and `impact`, radius
 ## 0) for an id that is no carrier card; a modifier that shows itself (`carrier_shown` `zap`, `siphon`) brings its
 ## own `cue` as its shown cue. Read once per card id, then kept: a cast or a hit allocates nothing.
 ## With no registry yet, or no carrier card id, the defaults are answered but not kept.

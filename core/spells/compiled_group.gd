@@ -23,6 +23,11 @@ var repeat_interval: float = 0.0
 ## Seconds the group winds up before it leaves: its carriers' `wind_up` added up (docs/milestones/
 ## cast-timing.md). A cast adds its staff's; a payload's winds up where its trigger fired.
 var wind_up: float = 0.0
+## The carrier card whose wind-up look its cast shows (`CarrierCard.wind_look`, played by
+## gameplay/feel on the staff tip; `cast_winding`'s `look_card`): of its carriers whose card names
+## one, the one with the longest `wind_up`, the first on a tie (the owner, 2026-12-04: "A 3x
+## multicast should probably show the longest of the wind_up animations"). Empty: none names one.
+var wind_look_card: StringName = &""
 
 
 func is_empty() -> bool:

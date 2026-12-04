@@ -121,7 +121,12 @@ var _pose_packed: bool = false
 ## shot ends (`carrier_ended`: a teleport or dash landing, a slam's strike, a decoy or
 ## familiar going), as big as that event says; `wind_cue` while a cast of it winds up (`cast_winding`:
 ## an enemy's telegraph, only for a caster not on the players' team; its `size` the wind-up's
-## seconds; `wind`, a lane along the aim, when not given; docs/milestones/cast-timing.md, T6b).
+## seconds; `wind`, a lane along the aim, when not given; docs/milestones/cast-timing.md, T6b);
+## and `wind_look` on its caster's staff tip while a cast of it winds up, for any caster, wizards
+## too (`cast_winding`'s `look_card`: a Black Hole's motes spiralling into the tip; its `size` the
+## wind-up's seconds, a `spiral` part lasting the whole wind-up and following the tip; none when
+## not given). A cast of several carriers (a multicast) shows one: that of its carrier with the
+## longest `wind_up` that names one, the first in the staff on a tie (`CompiledGroup.wind_look_card`).
 ## Empty plays nothing there. A new carrier names its cues in its own `.tres`; Feel's preset has none
 ## of them.
 @export var cast_cue: StringName = &"cast"
@@ -142,6 +147,7 @@ var _pose_packed: bool = false
 @export var impact_cue: StringName = &"impact"
 @export var end_cue: StringName = &""
 @export var wind_cue: StringName = &"wind"
+@export var wind_look: StringName = &""
 ## The shader that draws its carrier's look, whichever area draws it (`Carrier.look_drawer`;
 ## docs/milestones/card-looks.md): null for that area's plain one in core (a flying shot a bolt's
 ## head, a still one the plain still quad), or a canvas-item shader of the card's own, in its folder.
@@ -214,9 +220,9 @@ func _set(property: StringName, value: Variant) -> bool:
 
 
 ## Its cues and how big its impact cue plays, for looks (`gameplay/feel`, which reads no spell
-## field): [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue]. A new Array each call.
+## field): [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look]. A new Array each call.
 func look_cues() -> Array:
-	return [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue]
+	return [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look]
 
 
 ## What is wrong with its looks, one line each (empty when nothing is): a look shader that is not

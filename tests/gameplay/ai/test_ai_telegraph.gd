@@ -426,7 +426,7 @@ func test_a_homing_leap_s_ring_is_round_its_feet_then_runs_to_the_true_landing()
 	var leaper: Actor = _homing_leaper()
 	fx.with_feel()
 	var tags: Array[int] = [0]
-	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName) -> void:
+	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _look_card: StringName) -> void:
 		if caster == leaper.id:
 			tags[0] = tag)
 	fx.run(leaper, 2)

@@ -80,7 +80,7 @@ The training and shooting dummies become staffs staked in the floor (their behav
 
 ## The intro
 
-Played once per new save, skippable by any player, about 14.5 s (the owner's mockup):
+Played once per new save, skippable by any player, about 14.5 s (the owner's mockup; 14.9 s since hub awakening HA8, which ends it in the dark hub):
 
 1. "New staff day." The wizard walks in with the old staff (asleep) in one hand and the shiny new one in the other.
 2. A glance left, a glance right, a whistle. Nobody is watching.

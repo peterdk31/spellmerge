@@ -488,10 +488,12 @@ func rest_for(at: int) -> float:
 	return _rest_of(_sense_of(at))
 
 
-## The rest after a cast of `sense` (seconds; null: none).
+## The rest after a cast of `sense` (seconds; null: none). Before its profile is given (a body a snapshot
+## makes again reads its AI's `recover_time` as it writes its state back) at the plain rest scale.
 func _rest_of(sense: CastSense) -> float:
 	var delay: float = sense.delay if sense != null else 0.0
-	return snappedf((REST_BASE + minf(delay, 1.0) * 0.5) * profile.rest_scale, TIME_GRAIN)
+	var scale: float = profile.rest_scale if profile != null else 1.0
+	return snappedf((REST_BASE + minf(delay, 1.0) * 0.5) * scale, TIME_GRAIN)
 
 
 ## Seconds the grudge still lasts (0 for none).

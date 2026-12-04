@@ -12,8 +12,8 @@ extends ActorLook
 ## where they changed, and nothing allocates per step.
 
 ## How the head is washed out (a modulate above 1 pales the art toward white) and how opaque it is.
-const PALE: Color = Color(1.45, 1.55, 1.75)
-const ALPHA: float = 0.62
+const PALE: Color = Color(1.8, 1.95, 2.2)
+const ALPHA: float = 0.48
 ## The face shows a little stronger than the head, so it reads through it.
 const FACE_ALPHA: float = 0.85
 ## Its coming into view: seconds, and the size it grows from.

@@ -11,7 +11,10 @@ extends RefCounted
 ## pulse 3's (rings 3 and 4, void and fire, leave together). New rings are taken in the order they were
 ## cast (`PulseView.id` grows with each ring cast), so it does not matter whether a pulse is told before
 ## or after its ring is first seen, nor how many leave on one frame. A restore (`reset`) counts from the
-## level told, and a ring already live then is taken as that level's.
+## level told, and a ring already live then is taken as that level's: coarse when rings overlapped at
+## the restore (a ring 1 still out at a restore to level 3 is drawn as ring 3's), as the look before
+## this was; and a ring cast on the very frame of a restore is counted as live then. Both are rare
+## (a restore mid-awakening) and only drawn.
 ##
 ## View only: it reads the shots' view of the rings and what the views are told. It allocates only
 ## when a frame has more rings than ever before.

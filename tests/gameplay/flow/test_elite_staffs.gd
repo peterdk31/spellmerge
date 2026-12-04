@@ -292,6 +292,7 @@ func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end
 		return
 	var elite: Actor = stood[0]
 	var wizard := flow.get_wizard(0) as Actor
+	# Not kept from harm: an invincible wizard is no target (it takes about a third of its health here).
 	var hand: int = elite.rolled_hand(0)
 	check(hand >= 0, "its rolled staff on a hand")
 	check(elite.caster.sigils_of(hand).has(&"staff_souls"), "holding the sigil")

@@ -55,8 +55,7 @@ func take() -> void:
 		fail("the elite did not stand")
 		return
 	var elite: Actor = found[0]
-	# Staged: P1 stands still a few cells off, kept from harm while the souls gather and fight it.
-	wizard.health.invincible = true
+	# Staged: P1 stands still a few cells off (not kept from harm: an invincible wizard is no target).
 	Actor.set_local_place_of(wizard, elite.local_place() + Vector2(-140, 30))
 	var souls: Callable = func() -> int: return (entities.call("souls_of", elite.id) as Array).size()
 	if not await wait_for(func() -> bool: return souls.call() >= 2, 900):

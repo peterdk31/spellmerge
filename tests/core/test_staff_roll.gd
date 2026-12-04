@@ -59,6 +59,7 @@ func test_every_roll_tier_has_sound_rules() -> void:
 func test_a_rolled_staff_can_carry_staff_souls_from_rare_up() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
+	check_equal(TIERS.find(&"rare"), LootTier.RARE, "TIERS in LootTier's order")
 	for id: StringName in TIERS:
 		var rules: StaffRollRules = _rules(id)
 		var rare: bool = TIERS.find(id) >= LootTier.RARE

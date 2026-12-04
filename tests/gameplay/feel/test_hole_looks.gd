@@ -453,6 +453,21 @@ func test_a_hole_that_ends_early_still_collapses() -> void:
 	check(not holes._after_node.visible, "and no longer drawn")
 
 
+func test_a_hole_let_go_as_it_opens_shrinks_from_the_size_it_had() -> void:
+	var slot: int = _place(HOLE, Vector2(200.0, 150.0))
+	# Its birth is look_open (0.4 s): a little into its opening.
+	_run(roundi((HOLE.look_open + HoleLooksScript.OPEN_TIME * 0.3) * 60.0))
+	var before: float = HoleLooksScript.core_of(10.0, holes._last_state[0])
+	check(holes._last_state[0].x > 0.0 and holes._last_state[0].x < 1.0, "opening: %s" % holes._last_state[0])
+	mgr.end_life(slot)
+	_run(1)
+	check_equal(holes.ends_playing(), 1, "it shrinks on where it was")
+	var opened: float = HoleLooksScript.state_of(Vector2(holes._after_since[0], holes._after_left[0]), HOLE.look_open, HOLE.look_fade).x
+	check(absf(opened - holes._last_state[0].x) < 0.0001 or opened < 1.0, "never first opened fully: %s" % opened)
+	check(HoleLooksScript.core_of(10.0, Vector2(opened, 0.0)) <= before + 0.0001, "no bigger than it was")
+	check(is_equal_approx(HoleLooksScript.since_of(0.5, 0.4), 0.4 + HoleLooksScript.OPEN_TIME * 0.5), "the clock of half open")
+
+
 func test_an_end_code_runs_the_still_clock_on() -> void:
 	var coded: float = 1.0 - (3.0 + ManagerScript.still_code(0.2, 3.0)) / ManagerScript.KIND_STEPS
 	var ended: float = HoleLooksScript.end_code(coded, 0.1)

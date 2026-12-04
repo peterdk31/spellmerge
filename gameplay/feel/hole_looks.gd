@@ -110,6 +110,9 @@ var _taken: PackedByteArray = PackedByteArray()
 ## batch of its card's shader (`_after_node`).
 var _after_count: int = 0
 var _after_left: PackedFloat32Array = PackedFloat32Array()
+## Each early end's still clock's seconds since it was placed, as far as it had opened (one let go as it
+## opened shrinks from that size, never first growing to its full one).
+var _after_since: PackedFloat32Array = PackedFloat32Array()
 var _after_at: PackedVector2Array = PackedVector2Array()
 var _after_reach: PackedFloat32Array = PackedFloat32Array()
 var _after_source: PackedInt32Array = PackedInt32Array()
@@ -165,6 +168,7 @@ func _init() -> void:
 	_last_look.resize(MOST_HOLES)
 	_taken.resize(MOST_HOLES)
 	_after_left.resize(MOST_AFTER)
+	_after_since.resize(MOST_AFTER)
 	_after_at.resize(MOST_AFTER)
 	_after_reach.resize(MOST_AFTER)
 	_after_source.resize(MOST_AFTER)
@@ -372,6 +376,7 @@ func _end_early() -> void:
 		var a: int = _after_count
 		# From its shrink's start, or as far into it as it was.
 		_after_left[a] = look.fade * (1.0 - _last_state[h].y * (1.0 - HOLD_SHARE))
+		_after_since[a] = since_of(_last_state[h].x, look.open)
 		_after_at[a] = _last_at[h]
 		_after_reach[a] = _last_reach[h]
 		_after_source[a] = _last_source[h]
@@ -435,10 +440,10 @@ func _step_ends(delta: float) -> void:
 			continue
 		var look: CardLook = _after_look[a]
 		var left: float = _after_left[a]
-		var state: Vector2 = state_of(Vector2(ProjectilesScript.STILL_START, left), look.open, look.fade)
+		var state: Vector2 = state_of(Vector2(_after_since[a], left), look.open, look.fade)
 		for f in stride:
 			_after_drawn[drawn * stride + f] = _after_rows[a * stride + f]
-		_after_drawn[drawn * stride + 15] = end_code(_after_rows[a * stride + 15], left)
+		_after_drawn[drawn * stride + 15] = end_code(_after_rows[a * stride + 15], left, _after_since[a])
 		drawn += 1
 		if _count < MOST_HOLES:
 			_at[_count] = _after_at[a]
@@ -471,6 +476,7 @@ func _move_end(from: int, to: int) -> void:
 		return
 	var stride: int = ProjectilesScript.DRAW_STRIDE
 	_after_left[to] = _after_left[from]
+	_after_since[to] = _after_since[from]
 	_after_at[to] = _after_at[from]
 	_after_reach[to] = _after_reach[from]
 	_after_source[to] = _after_source[from]
@@ -483,10 +489,21 @@ func _move_end(from: int, to: int) -> void:
 
 
 ## A still shot's last row float (its kind and still clock, `ProjectileDraw._write_quad`) as it was,
-## `coded`, with its clock run on to `left` seconds of life (past every second of its placing).
-static func end_code(coded: float, left: float) -> float:
+## `coded`, with its clock run on to `left` seconds of life and `since` seconds since it was placed
+## (past every second of its placing, unless it is told how far it had opened: `since_of`).
+static func end_code(coded: float, left: float, since: float = ProjectilesScript.STILL_START) -> float:
 	var kind: float = roundf((1.0 - coded) * ProjectilesScript.KIND_STEPS)
-	return 1.0 - (kind + ProjectilesScript.still_code(ProjectilesScript.STILL_START, left)) / ProjectilesScript.KIND_STEPS
+	return 1.0 - (kind + ProjectilesScript.still_code(since, left)) / ProjectilesScript.KIND_STEPS
+
+
+## The seconds since a hole was placed that draw it as far open as `opened` (`state_of`'s x; -1 born),
+## its birth `birth` seconds: once open, past every second of its placing.
+static func since_of(opened: float, birth: float) -> float:
+	if opened < 0.0:
+		return birth * 0.5
+	if opened >= 1.0:
+		return ProjectilesScript.STILL_START
+	return birth + opened * OPEN_TIME
 
 
 ## How many early ends it is playing (for tests).

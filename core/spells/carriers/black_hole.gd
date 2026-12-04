@@ -53,6 +53,13 @@ extends Carrier
 ##   most health of each prop it swallowed, plus what beams fed it), which its burst adds; and
 ##   `hole_eaten`, how many things it swallowed (shots and props; a beam is no thing). A relic that
 ##   grows the burst with what it consumed reads them (`collapse_share` is where the fed damage goes).
+## - **H9, a bang** (the owner, 2026-12-03: The Big Bang, content/relics/big_bang/: "When a black hole
+##   dies, whatever it consumed explodes violently outwards"; "One big blast"). Its card's
+##   `collapse_bang` (0 on the card, raised 1 a copy by the relic's card change; `bang_of`) makes its
+##   burst violent with its tally: harder and with a higher most (`collapse_share`), wider
+##   (`collapse_reach_share`) and throwing harder (`collapse_throw`) the more it swallowed
+##   (`bang_grow`), and its look bigger (BANG_CUE over its end cue). One that ate nothing is a bit
+##   stronger still. No shot is fired again.
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
 ## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
@@ -69,6 +76,9 @@ extends Carrier
 
 ## The cue a hole plays where it swallows shots (`content/cues/black_hole_eat.tres`).
 const EAT_CUE: StringName = &"black_hole_eat"
+## The cue a violent collapse plays over its end cue, as wide as its burst (a bang, `bang_of`;
+## `content/cues/black_hole_big_bang.tres`: a wider white ring, more motes and shake, grown with its size).
+const BANG_CUE: StringName = &"black_hole_big_bang"
 ## How far short of a wall a drifting hole stops (pixels): a shot in a wall ends.
 const WALL_GAP: float = 2.0
 ## Where a hole is in its ending (H6, `ending_of`): open, in its last suck, frozen.
@@ -409,7 +419,9 @@ func _drift(i: int, slot: int, spell: CompiledSpell, delta: float) -> void:
 ## Row `i`'s hole bursts where it last was at its last step (H6: a still shot's place; one that
 ## creeps or grows is a step behind, as a pool's last touch is): its end cue, and a strike of every body within
 ## HOLE_COLLAPSE_REACH of its pull reach with HOLE_COLLAPSE times what it hits with and what it ate
-## (`collapse_share`), thrown outward with HOLE_BURST_THROW times its knockback.
+## (`collapse_share`), thrown outward with HOLE_BURST_THROW times its knockback. A bang (its card's
+## `collapse_bang`, The Big Bang's) widens its reach and its throw with what it swallowed (`bang_grow`),
+## and plays BANG_CUE over its end cue, as wide.
 func _collapse(i: int) -> void:
 	var tag: int = _bh_tag[i]
 	var spell: CompiledSpell = kit.spell_of(tag)
@@ -417,23 +429,57 @@ func _collapse(i: int) -> void:
 		return
 	var actor: int = _bh_actor[i]
 	var at: Vector2 = _bh_at[i]
-	var reach: float = spell.pull_reach * _bh_grown[i] * SpellLimits.HOLE_COLLAPSE_REACH
+	var bang: float = bang_of(spell)
+	var grow: float = bang_grow(bang, _bh_eaten[i])
+	var reach: float = spell.pull_reach * _bh_grown[i] * collapse_reach_share(grow)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, at, Vector2.RIGHT, reach, spell.tint, spell.look)
+		if bang > 0.0 and reach > 0.0:
+			kit.events.cue_shown.emit(actor, BANG_CUE, at, Vector2.RIGHT, reach, spell.tint, spell.look)
 		kit.set_cue_tag(0)
 	if reach <= 0.0:
 		return
 	var base: HitProfile = spell.echo_hit if kit.is_echo(spell) and spell.echo_hit != null else spell.hit
-	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i]), SpellLimits.HOLE_BURST_THROW))
+	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i], bang), collapse_throw(grow)))
 
 
 ## How many times a hole's own `damage` its collapse strikes with, having eaten `fed` (the share of
-## the damage of what it ate that feeds it): HOLE_COLLAPSE, plus what it ate, at most HOLE_FEED_MOST.
-static func collapse_share(damage: float, fed: float) -> float:
+## the damage of what it ate that feeds it), with `bang` bangs (`bang_of`): HOLE_COLLAPSE, plus what it
+## ate, at most HOLE_FEED_MOST; each bang adds HOLE_BANG_BASE, counts what it ate HOLE_BANG_FEED times
+## more and raises its most by HOLE_BANG_MOST.
+static func collapse_share(damage: float, fed: float, bang: float = 0.0) -> float:
+	var own: float = SpellLimits.HOLE_COLLAPSE + SpellLimits.HOLE_BANG_BASE * bang
 	if damage <= 0.0:
-		return SpellLimits.HOLE_COLLAPSE
-	return minf(SpellLimits.HOLE_COLLAPSE + fed / damage, SpellLimits.HOLE_FEED_MOST)
+		return own
+	var most: float = SpellLimits.HOLE_FEED_MOST + SpellLimits.HOLE_BANG_MOST * bang
+	return minf(own + fed / damage * (1.0 + SpellLimits.HOLE_BANG_FEED * bang), most)
+
+
+## The bangs of a hole of `spell`: its `collapse_bang`, 0 to GRAFT_COPIES (copies past them count for
+## nothing, as a relic's do).
+static func bang_of(spell: CompiledSpell) -> float:
+	return clampf(spell.collapse_bang, 0.0, float(SpellLimits.GRAFT_COPIES))
+
+
+## How much `bang` bangs grow a burst that swallowed `eaten` things (shots and props): HOLE_BANG_GROW,
+## plus HOLE_BANG_GROW_PER a thing up to HOLE_BANG_EATEN_MOST, each bang; 0 with none.
+static func bang_grow(bang: float, eaten: int) -> float:
+	return bang * (SpellLimits.HOLE_BANG_GROW + SpellLimits.HOLE_BANG_GROW_PER * mini(maxi(eaten, 0), SpellLimits.HOLE_BANG_EATEN_MOST))
+
+
+## Its burst's reach, a share of its pull reach, grown by `grow` (`bang_grow`): HOLE_COLLAPSE_REACH,
+## times one plus `grow`, at most HOLE_BANG_REACH_MOST (never less than a plain one's).
+static func collapse_reach_share(grow: float) -> float:
+	var plain: float = SpellLimits.HOLE_COLLAPSE_REACH
+	return clampf(plain * (1.0 + grow), plain, maxf(SpellLimits.HOLE_BANG_REACH_MOST, plain))
+
+
+## Its burst's throw, times its knockback, grown by `grow` (`bang_grow`): HOLE_BURST_THROW, times one
+## plus HOLE_BANG_THROW_SHARE of `grow`, at most HOLE_BANG_THROW_MOST (never less than a plain one's).
+static func collapse_throw(grow: float) -> float:
+	var plain: float = SpellLimits.HOLE_BURST_THROW
+	return clampf(plain * (1.0 + SpellLimits.HOLE_BANG_THROW_SHARE * grow), plain, maxf(SpellLimits.HOLE_BANG_THROW_MOST, plain))
 
 
 ## Takes row `i` off, its well closed, keeping the others in the order they were cast.

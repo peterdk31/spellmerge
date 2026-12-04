@@ -205,6 +205,26 @@ const HOLE_FREEZE: float = 0.15
 const HOLE_END_SHARE: float = 0.25
 ## Its burst throws what it strikes with this many times its knockback (H6).
 const HOLE_BURST_THROW: float = 1.5
+## A collapse made violent (the owner, 2026-12-03: The Big Bang, content/relics/big_bang/: "When a black
+## hole dies, whatever it consumed explodes violently outwards"): its card's `collapse_bang`, one a
+## copy of the relic (a card change), at most GRAFT_COPIES of it counted (`CarrierBlackHole.bang_of`).
+## Each bang adds HOLE_BANG_BASE times its damage to its burst (a hole that ate nothing is a bit
+## stronger), counts what it ate HOLE_BANG_FEED times more, and raises its most by HOLE_BANG_MOST
+## (`collapse_share`).
+const HOLE_BANG_BASE: float = 1.0
+const HOLE_BANG_FEED: float = 1.0
+const HOLE_BANG_MOST: float = 30.0
+## How much a bang widens its burst's reach and grows its throw (`CarrierBlackHole.bang_grow`): each
+## bang HOLE_BANG_GROW, plus HOLE_BANG_GROW_PER for each thing it swallowed up to HOLE_BANG_EATEN_MOST.
+## Its reach is HOLE_COLLAPSE_REACH times one plus that, at most HOLE_BANG_REACH_MOST of its pull reach;
+## its throw HOLE_BURST_THROW times one plus HOLE_BANG_THROW_SHARE of it, at most HOLE_BANG_THROW_MOST
+## times its knockback.
+const HOLE_BANG_GROW: float = 0.2
+const HOLE_BANG_GROW_PER: float = 0.1
+const HOLE_BANG_EATEN_MOST: int = 20
+const HOLE_BANG_REACH_MOST: float = 2.5
+const HOLE_BANG_THROW_SHARE: float = 0.5
+const HOLE_BANG_THROW_MOST: float = 4.0
 ## A black hole swallows every breakable prop whose middle comes within this share of its pull reach
 ## (H8: `PropBase.swallowable`).
 const HOLE_SWALLOW_REACH: float = 0.5

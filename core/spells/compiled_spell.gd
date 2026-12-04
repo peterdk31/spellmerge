@@ -70,6 +70,8 @@ var grow_from: float = 0.0
 ## How long it is born for, still and small where it opens, before it grows (`CarrierCard.birth_time`).
 var birth_time: float = 0.0
 var grow_time: float = 0.0
+## How violently a black hole's collapse bursts with what it consumed (`CarrierCard.collapse_bang`).
+var collapse_bang: float = 0.0
 ## SWING: degrees its sweep hits over (`CarrierCard.arc`). `wind_up`: the seconds its cast winds up
 ## before it leaves, its carrier card's plus its modifiers' `wind_up_add`, times their `wind_up_mult`
 ## (docs/milestones/cast-timing.md).

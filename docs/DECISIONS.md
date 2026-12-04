@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-04: what a body queued ends with it (owner decision)
+
+- **The bug** (the owner, in the hub with `allcards`): "When a 'timer, decoy, leap' staff ends, the player leaps one time! This should not happen." The Echoing Bell echoes the decoy's last Leap a moment later; by then the decoy is gone, so the echo was cast as a point, and a move cast by a point moves the wizard (rules R4c): it leapt toward where the decoy had been.
+- **The owner's answer** (question selector, 2026-12-04): "The whole launch ends" (over "only moves do nothing"). A launch waiting in the queue whose caster is a body (a decoy's payload waiting for room, its echo, a later firing of its cast) ends unfired once that body is out of play (down, dying or gone), as what waited for a body's landing already did (2026-12-01). A decoy's echoed bolt goes with the decoy too.
+- **Kept:** a true point still moves the wizard (2026-11-06, "The body that fires a payload casts all of it"): a rain's spot, a familiar's orb, a shot that ended. A body's own cast (CASTER_BODY) goes with its staff, as before, and a Skyfall whose hole is open falls on.
+- **Built:** `SpellFires._ends_with_body` (core/spells/spell_fires.gd), asked in `_run_pending`, `_run_waiting_fires` and `_held`. content/relics/echoing_bell/test_echoing_bell.gd plays the staff with a real decoy.
+
 ## 2026-12-04: animation may be smooth (owner decision)
 
 - **The owner:** "The rule about not having smooth animation is wrong, and you should remove it! It is fine to have smooth animations from now on."

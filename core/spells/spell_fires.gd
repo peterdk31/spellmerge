@@ -82,8 +82,7 @@ func _run_pending() -> void:
 			i += 1
 			continue
 		_pending.remove_at(i)
-		if launch.landing and _body_gone(launch):
-			# Its body went down or left before it landed: what waited for the landing ends with it.
+		if _ends_with_body(launch):
 			_end_launch(launch)
 			continue
 		if launch.caster == Runtime.CASTER_BODY and _current[launch.actor * SpellLimits.STAFFS + launch.staff] != launch.generation:
@@ -144,12 +143,24 @@ func _run_pending() -> void:
 func _held(launch: Runtime.PendingLaunch) -> bool:
 	if is_finite(launch.fall_floor):
 		return false
-	if launch.landing and _body_gone(launch):
-		# Down or dying with its row still in the air (its Mover has not stepped since): it is ended now
-		# (`_run_pending`), not held.
+	if _ends_with_body(launch):
+		# Down, dying or gone with its row still in the air (its Mover has not stepped since): it is
+		# ended now (`_run_pending`, `_run_waiting_fires`), not held.
 		return false
 	var body: int = Runtime.body_of(launch.caster, launch.actor)
 	return body >= 0 and rt.body_in_air(body)
+
+
+## True when the waiting `launch` ends unfired because the body that casts it is in play no more
+## (`_body_gone`): what that body fired (a decoy's payload, its echo, a later firing; the owner,
+## 2026-12-04) or what waited for its landing ends with it, as it would have been that body's to
+## cast. Cast as a point instead, a move in it would move the wizard (rules R4c): a decoy's echoed
+## Leap leapt its wizard once the decoy was gone. A body's own cast (CASTER_BODY) goes with its staff
+## (`_delay`), and a fall whose hole is open (Skyfall) is in the world already and falls on.
+func _ends_with_body(launch: Runtime.PendingLaunch) -> bool:
+	if is_finite(launch.fall_floor):
+		return false
+	return (launch.landing or launch.caster <= Runtime.CASTER_BODIES) and _body_gone(launch)
 
 
 ## True when the body that fired the waiting `launch` is in play no more (down, dying or gone).
@@ -388,6 +399,9 @@ func _run_waiting_fires() -> void:
 			i += 1
 			continue
 		_pending.remove_at(i)
+		if _ends_with_body(launch):
+			_end_launch(launch)
+			continue
 		if launch.caster == Runtime.CASTER_BODY and _current[launch.actor * SpellLimits.STAFFS + launch.staff] != launch.generation:
 			_release_launch(launch)
 			continue

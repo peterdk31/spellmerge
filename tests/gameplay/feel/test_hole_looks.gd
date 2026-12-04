@@ -158,22 +158,41 @@ func test_a_mote_is_thrown_from_a_spot_and_falls_in_to_the_core() -> void:
 
 
 func test_a_still_turning_hole_trails_curved_arms() -> void:
-	# A still hole's motes nearer the rim were thrown earlier, from where its spots were: further back round.
+	# A still hole's motes nearer the rim were thrown earlier, from where its spots were then: further
+	# round from its spots now than the motes just thrown (its arms curve; drawn straight they would not).
 	var arms := HoleArmsScript.new(1)
 	var track: int = arms.open(0.0, 0.0)
 	var at := Vector2(100.0, 100.0)
 	var emit: float = HoleArmsScript.emit_of(10.0)
+	var now: float = 0.0
 	for frame in 120:
+		now = frame / 60.0
 		arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
-		arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
-	var spread: float = 0.0
+		arms.step(now, 1.0 / 60.0, HoleArmsScript.MOTES)
+	var share: float = TAU / HoleArmsScript.ARMS
+	var spot: float = HoleArmsScript.spot_angle(0, arms._phase[track], now)
+	var near: Array[float] = []
+	var far: Array[float] = []
 	for m in HoleArmsScript.MOTES:
 		var mote: Vector4 = arms.mote(track, m)
 		if mote.x == INF:
 			continue
 		var offset: Vector2 = Vector2(mote.x, mote.y) - at
-		spread = maxf(spread, absf(offset.length() - emit))
-	check(spread > 10.0, "its motes fill the way from its spots to its rim: %s" % spread)
+		# How far round from the nearest spot, the way the spots have come from (the angle rising).
+		# (A mote just thrown is carried a little ahead of its spot: a quarter of the share is ahead.)
+		var behind: float = wrapf(atan2(offset.y, offset.x) - spot, -share * 0.25, share * 0.75)
+		if offset.length() < 10.0 + (emit - 10.0) * 0.5:
+			near.append(behind)
+		else:
+			far.append(behind)
+	check(not near.is_empty() and not far.is_empty(), "motes near the rim and near the spots")
+	var near_mean: float = 0.0
+	for angle: float in near:
+		near_mean += angle / near.size()
+	var far_mean: float = 0.0
+	for angle: float in far:
+		far_mean += angle / far.size()
+	check(near_mean > far_mean + 0.2, "the inner motes further round behind: %s, %s" % [near_mean, far_mean])
 
 
 func test_a_moving_hole_leaves_its_arms_behind_it() -> void:
@@ -202,6 +221,43 @@ func _mean_x(arms: HoleArmsScript, track: int, at: Vector2) -> float:
 			sum += mote.x - at.x
 			count += 1
 	return sum / maxf(count, 1.0)
+
+
+func test_a_hole_drawn_again_where_it_was_keeps_its_speed() -> void:
+	# Feel faster than the game: every other frame draws the hole where it was.
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	for frame in 20:
+		if frame % 2 == 0:
+			at.x += 40.0 / 60.0
+		arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 1.0 / 120.0)
+		arms.step(frame / 120.0, 1.0 / 120.0, HoleArmsScript.MOTES)
+		if frame > 2:
+			check(absf(arms._speed[track].x - 40.0) < 0.5, "40 px/s every frame: %s" % arms._speed[track])
+
+
+func test_one_slow_mote_never_stops_its_hole_throwing() -> void:
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 0.0)
+	arms.step(0.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	# Its first mote held far out (as one slow to fall), its ring's next turn back at its place.
+	arms._place[0] = at + Vector2(29.0, 0.0)
+	arms._velocity[0] = Vector2.ZERO
+	arms._ring[track] = 0
+	arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 1.0 / 60.0)
+	var before: int = arms._thrown[track]
+	arms.step(1.0 / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	check(arms._thrown[track] > before, "it throws into the next free place")
+
+
+func test_two_holes_opened_together_turn_each_its_own_way() -> void:
+	var arms := HoleArmsScript.new(2)
+	var first: int = arms.open(1.0, 0.0)
+	var second: int = arms.open(1.0, 0.0)
+	check(absf(arms._phase[first] - arms._phase[second]) > 0.01, "not in step")
 
 
 func test_a_falling_mote_is_steered_in_and_drawn_in_hard_as_it_implodes() -> void:

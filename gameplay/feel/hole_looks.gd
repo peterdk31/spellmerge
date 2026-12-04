@@ -325,7 +325,7 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 			_warp_turn = 1 - _warp_turn
 	motes_placed = 0
 	var many: int = clampi(roundi(HoleArmsScript.MOTES * share), 0, HoleArmsScript.MOTES)
-	_follow_arms(now, delta, many)
+	_follow_arms(now, delta, many, pool != null)
 	if _placed.begin(pool, now):
 		_arms.step(now, delta, many)
 		var kind: int = pool.kind_index(KIND)
@@ -491,9 +491,9 @@ func ends_playing() -> int:
 
 ## This step's holes handed to their arms, `delta` seconds after the last step at Feel's clock `now`:
 ## each its track (a new one for a hole first seen, its motes run on so it is born with them, `many` at
-## most), where it is, its core as drawn and its spots' distance, throwing while it is not imploding and
+## most; none with no motes drawn, `drawn` false), where it is, its core as drawn and its spots' distance, throwing while it is not imploding and
 ## drawn in hard once it is (on to its point).
-func _follow_arms(now: float, delta: float, many: int) -> void:
+func _follow_arms(now: float, delta: float, many: int, drawn: bool) -> void:
 	for h in _count:
 		# A track another hole took this step (one let go while this hole was past MOST_HOLES): its own.
 		var fresh: bool = not _arms.is_open(_track[h]) or _arms.is_seen(_track[h])
@@ -510,5 +510,5 @@ func _follow_arms(now: float, delta: float, many: int) -> void:
 		var inner: float = core_of(_reach[h], stage)
 		var emit: float = maxf(HoleArmsScript.emit_of(_reach[h]), inner + 1.0)
 		_arms.see(_track[h], _at[h], inner, emit, stage < 5, stage >= 5, _source[h], _core[h], delta)
-		if fresh and stage < 5 and many > 0:
+		if fresh and drawn and stage < 5 and many > 0:
 			_arms.warm(_track[h], now, many)

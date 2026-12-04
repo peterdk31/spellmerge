@@ -67,6 +67,11 @@ var _core: PackedColorArray = PackedColorArray()
 var _phase: PackedFloat32Array = PackedFloat32Array()
 var _owed: PackedFloat32Array = PackedFloat32Array()
 var _thrown: PackedInt32Array = PackedInt32Array()
+## Each track's seconds since its hole last moved (its speed is told over them, so a frame that
+## draws its hole where it was, Feel faster than the game, never reads it as stopped), and its ring's
+## next place to throw into.
+var _since: PackedFloat32Array = PackedFloat32Array()
+var _ring: PackedInt32Array = PackedInt32Array()
 ## Each mote (MOTES a track, track * MOTES + its ring place): alive, where, its speed, born (Feel's clock).
 var _on: PackedByteArray = PackedByteArray()
 var _place: PackedVector2Array = PackedVector2Array()
@@ -93,6 +98,8 @@ func _init(count: int) -> void:
 	_phase.resize(count)
 	_owed.resize(count)
 	_thrown.resize(count)
+	_since.resize(count)
+	_ring.resize(count)
 	_on.resize(count * MOTES)
 	_place.resize(count * MOTES)
 	_velocity.resize(count * MOTES)
@@ -110,7 +117,10 @@ func open(now: float, key: float) -> int:
 			_speed[t] = Vector2.ZERO
 			_owed[t] = 0.0
 			_thrown[t] = 0
-			_phase[t] = _hash(now, key, 4.0) * TAU
+			_since[t] = 0.0
+			_ring[t] = 0
+			# Two holes opened in one step turn and twinkle each its own way.
+			_phase[t] = _hash(now + float(t), key, 4.0) * TAU
 			for m in MOTES:
 				_on[t * MOTES + m] = 0
 			return t
@@ -132,8 +142,10 @@ func is_seen(track: int) -> bool:
 func see(track: int, at: Vector2, inner: float, emit: float, throwing: bool, tight: bool, source: int, core: Color, delta: float) -> void:
 	if not is_open(track):
 		return
-	if _known[track] == 1 and delta > 0.0:
-		_speed[track] = ((at - _at[track]) / delta).limit_length(MOST_SPEED)
+	_since[track] = _since[track] + delta if _known[track] == 1 else 0.0
+	if _known[track] == 1 and at != _at[track] and _since[track] > 0.0:
+		_speed[track] = ((at - _at[track]) / _since[track]).limit_length(MOST_SPEED)
+		_since[track] = 0.0
 	_known[track] = 1
 	_seen[track] = 1
 	_at[track] = at
@@ -213,13 +225,20 @@ func mote(track: int, m: int) -> Vector4:
 
 
 ## Track `track` at `now`, `delta` on: its spots throw what is owed (one each in turn, into the next
-## place of its ring, `many` places; none while that place's mote is still falling), then its motes fall.
+## free place of its ring, `many` places; none while all are falling), then its motes fall.
 func _step_track(t: int, now: float, delta: float, many: int) -> void:
 	if _throwing[t] == 1 and many > 0:
 		_owed[t] += delta * float(many) / FALL_TIME
+		var places: int = mini(many, MOTES)
 		while _owed[t] >= 1.0:
-			var i: int = t * MOTES + _thrown[t] % mini(many, MOTES)
-			if _on[i] == 1:
+			var i: int = -1
+			for k in places:
+				var place: int = (_ring[t] + k) % places
+				if _on[t * MOTES + place] == 0:
+					i = t * MOTES + place
+					_ring[t] = (place + 1) % places
+					break
+			if i < 0:
 				_owed[t] = 0.0
 				break
 			_owed[t] -= 1.0

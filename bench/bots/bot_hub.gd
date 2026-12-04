@@ -14,7 +14,10 @@ extends RefCounted
 ##   (`starter_pick_requested`, the command the armory hint's A sends: `command`) once the stand in
 ##   reach is that build's (`armory_near_changed`: `near_stand`), again every RETRY ticks until the pick
 ##   is told back (`starter_picked`: `picked`), at most PICK_TRIES times and ARMORY_TICKS in all. With
-##   none named the run takes the default (the set's first; nothing to press): on to CODE.
+##   none named the run takes the default (the set's first; nothing to press): on to STONE, past CODE
+##   and BUILD (the owner, 2026-12-04: the hub's wizard wears its build and takes into the run all it
+##   holds there, and a drawn build fits no starter build's staffs; so the bots go in with the build
+##   they wear, as since run loop RL8, until the owner says how a bot's hub build is to be carried).
 ## - CODE: with a premade staff in its build (`BuildsScript.premade_of`) that no hand of it holds,
 ##   the bot asks for it as the owner would since the hub shows none (hub awakening HA-C, the owner's
 ##   answer 5; until the Armory, run loop RL8, gives builds): the cheat code once (Ask.CODE, the
@@ -155,7 +158,8 @@ func built() -> void:
 func _to_armory(wizard: Actor) -> Vector2:
 	_armory_ticks += 1
 	if pick == &"" or picked == pick or _picks_sent >= PICK_TRIES or _armory_ticks > ARMORY_TICKS:
-		stage = Stage.CODE
+		# Past CODE and BUILD (the class doc): what a bot holds in the hub now goes into the run.
+		stage = Stage.STONE
 		return Vector2.ZERO
 	if not stands.has(pick):
 		# The stands are not shown yet (the hub's first tick), or no stand holds it.

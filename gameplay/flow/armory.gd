@@ -12,12 +12,18 @@ extends RefCounted
 ##   (`armory_shown`).
 ## - **A pick** (`pick`, the command `starter_pick_requested`): only in the hub, only for a wizard at
 ##   that build's stand; a seat may change it any time there, nobody waits for it (`starter_picked`).
-## - **Kept across a restart** (`begin`, `kept`): the pick rides in each seat's hub loadout
+##   Flow then has the wizard wear the build at once (`worn`, `Inventory.wear_loadout`), so the hub
+##   shows exactly what the run will start with (the owner, 2026-12-04).
+## - **Kept across a restart** (`begin`, `kept`): the pick rides in each seat's loadout
 ##   (`PlayerLoadout.starter`), so a hub begun anew (after a run, or for a machine joining) has it
-##   back from the frames service's party; a run begun reads it from the build each seat took along.
-## - **The run's start** (`party`): each seat's build (its pick, else the default) as its staffs, hands
-##   and bag (`StarterBuild.loadout`), never its id alone, so a recording carries the build itself.
-##   Nothing is rolled.
+##   back from the frames service's party; after a run each picked seat gets a fresh copy of its build
+##   (`kept`), nothing of the run; a run begun reads it from the loadout each seat took along.
+## - **Worn in the hub** (`worn`): every seat's wizard wears its pick's build, or the default with no
+##   pick, from the hub's start (the owner, 2026-12-04), so what it holds there is what it takes along.
+## - **The run's start** (`party`): each seat takes its wizard as it stands in the hub, the build it
+##   wears with all it changed and gathered there (the cheat code's too; the owner, 2026-12-04: "Carry
+##   everything"); a seat with no wizard's loadout the default build (`StarterBuild.loadout`). Always
+##   the loadout itself, never an id, so a recording carries it. Nothing is rolled.
 
 const EventsScript := preload("res://core/events/events.gd")
 const PlayerScript := preload("res://gameplay/player/player.gd")
@@ -84,35 +90,47 @@ func builds_of(content_registry: Node) -> Array[StarterBuild]:
 	return _set
 
 
-## The build seat `seat` starts a run with: its pick, else the default (null: no build at all).
-func build_for(seat: int, content_registry: Node) -> StarterBuild:
-	var picked: StarterBuild = build_of(content_registry, picks[seat]) if seat >= 0 and seat < SEATS else null
-	return picked if picked != null else default_of(content_registry)
-
-
-## What a run's start takes along for `seats` (each a seat with a wizard): each one's build as its
-## staffs, hands and bag, with the seat's own pick (none for a seat that took the default). A seat with
-## no build at all takes nothing (its mode's staffs).
-func party(seats: Array[int], content_registry: Node) -> PartyLoadout:
+## What a run's start takes along for `seats` (each a seat with a wizard), from `in_hub` (each seat's
+## wizard's loadout as it stands, `Flow._party_of`): each seat its own, as it stands (the build it
+## wears, with what it changed and gathered in the hub; the owner, 2026-12-04), with its pick (none for
+## the default); a seat missing from `in_hub` the build it would wear (`worn`), or nothing with no
+## build at all (its mode's staffs).
+func party(seats: Array[int], in_hub: PartyLoadout, content_registry: Node) -> PartyLoadout:
 	var out := PartyLoadout.new()
 	for seat: int in seats:
-		var build: StarterBuild = build_for(seat, content_registry)
-		if build != null:
-			var loadout: PlayerLoadout = build.loadout(content_registry)
-			loadout.set_starter(picks[seat])
-			out.put(seat, loadout)
+		var held: PlayerLoadout = in_hub.of(seat) if in_hub != null else null
+		if held == null:
+			held = worn(seat, content_registry)
+		if held != null:
+			held.set_starter(picks[seat] if seat >= 0 and seat < SEATS else &"")
+			out.put(seat, held)
 	return out
 
 
-## The picks alone, as each seat's loadout (`PlayerLoadout.only_starter`): what a restart to the hub
-## gives back from a run. Seats with no pick take nothing.
-func kept() -> PartyLoadout:
+## What seat `seat`'s wizard wears in the hub: its pick's build, else the default, as a fresh loadout
+## (staffs, hands and bag, `StarterBuild.loadout`) with its pick in it (none for the default); null
+## with no build at all (the hub's own staffs).
+func worn(seat: int, content_registry: Node) -> PlayerLoadout:
+	var picked: StringName = picks[seat] if seat >= 0 and seat < SEATS else &""
+	var build: StarterBuild = build_of(content_registry, picked)
+	if build == null:
+		picked = &""
+		build = default_of(content_registry)
+	if build == null:
+		return null
+	var loadout: PlayerLoadout = build.loadout(content_registry)
+	loadout.set_starter(picked)
+	return loadout
+
+
+## What a restart to the hub gives back from a run: each picked seat a fresh copy of its build with
+## its pick (`worn`), nothing of the run. Seats with no pick take nothing (the hub dresses them in the
+## default).
+func kept(content_registry: Node) -> PartyLoadout:
 	var out := PartyLoadout.new()
 	for seat in SEATS:
 		if picks[seat] != &"":
-			var loadout := PlayerLoadout.new()
-			loadout.set_starter(picks[seat])
-			out.put(seat, loadout)
+			out.put(seat, worn(seat, content_registry))
 	return out
 
 

@@ -766,9 +766,10 @@ func butt() -> float:
 	return staff_of(current).butt
 
 
-## Put staff `at` on show (`current`); another than the one shown sends `staff_shown` (the poof).
-func _show(at: int) -> void:
-	if at == current:
+## Put staff `at` on show (`current`); another than the one shown sends `staff_shown` (the poof), as
+## does the same button holding a new staff (`anew`: `fill_hand` with every hand empty before).
+func _show(at: int, anew: bool = false) -> void:
+	if at == current and not anew:
 		return
 	current = at
 	if actor.events != null:
@@ -843,7 +844,7 @@ func set_staff(at: int, cards: Array[StringName], levels: PackedInt32Array = Pac
 ## slot) and `mana` (kept within its pool: a staff off a hand regains none, so it comes back as it
 ## left), built and installed as `set_staff` does; it waits its own cooldown before it casts (drawn:
 ## a staff moved between hands skips no delay, items I7); with every hand empty before, it goes on
-## show.
+## show (`staff_shown` even on the button shown before: another staff is on it).
 ## Returns false, and nothing changes, for a button it has not, a hand that holds a staff, or no
 ## staff.
 func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float, levels: PackedInt32Array = PackedInt32Array()) -> bool:
@@ -860,7 +861,7 @@ func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float, 
 	if actor.spells != null and number >= 0:
 		actor.spells.hold_staff(number, at, base.cooldown)
 	if none_held:
-		_show(at)
+		_show(at, true)
 	return true
 
 

@@ -347,6 +347,47 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 			_stacks(ItemKinds.bag_of(ItemKinds.STAFF)).append(stack)
 
 
+## Hold exactly what `loadout` says, in play (the Armory's pick in the hub, run loop RL8): as
+## `take_loadout`, in place of everything it held (the staffs on its hands and in its bags, every bag's
+## stacks, and so the recharges they kept), its Caster's hands following through `empty_hand` and `fill_hand` (each
+## pool full), as a staff put on or off a hand does, so the look swaps it as it swaps any (the poof);
+## every change is told.
+func wear_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
+	var gone: PackedInt32Array = numbers()
+	var caster: Caster = actor.caster if actor != null else null
+	# The hand on show is emptied last, so the show never moves through the others (one cloud).
+	var on_show: int = caster.current if caster != null else 0
+	for step in HANDS:
+		var hand: int = (on_show + 1 + step) % HANDS
+		if _hands[hand] != null:
+			_off_hand(hand)
+		elif caster != null:
+			# A hand its Caster held behind the inventory's back (`Caster.replace_staffs`) goes too.
+			caster.empty_hand(hand)
+	take_loadout(loadout, in_registry)
+	var worn: Array[ItemStack] = _hands.duplicate()
+	_hands.fill(null)
+	for hand in HANDS:
+		if worn[hand] != null and caster != null and not _has_hand(hand):
+			# A hand its Caster has not: the staff waits in the bag.
+			_stacks(ItemKinds.bag_of(ItemKinds.STAFF)).append(worn[hand])
+			worn[hand] = null
+	# The relics first, so the staffs put on are built with what they do.
+	for bag: StringName in _bags:
+		_say_bag(bag)
+	for hand in HANDS:
+		if worn[hand] != null:
+			_on_hand(worn[hand], hand)
+	for number in gone:
+		_say_staff(number)
+	for number in numbers():
+		if not gone.has(number):
+			_say_staff(number)
+	_say_hands()
+	for slot in QUICK_SLOTS:
+		_signals.quick_changed.emit(slot)
+
+
 ## The mana of every staff it owns, by its number: a staff on a hand its Caster's pool, one in the
 ## bag what it kept (a rejoin keeps it, Flow's `LeftPlayers`).
 func staff_mana() -> Dictionary:

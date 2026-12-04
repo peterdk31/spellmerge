@@ -70,6 +70,11 @@ func test_each_mode_gives_its_own_bag() -> void:
 		FlowScript.MODE_RUN: {&"dash": 1, &"bolt": 1},
 		FlowScript.MODE_HUB: {&"dash": 1, &"bolt": 1},
 	}
+	# In the hub a wizard wears the default build, its bag the build's (the owner, 2026-12-04).
+	var worn: Dictionary = {}
+	for card: StringName in (flow.armory as Armory).default_of(root.get_node("Registry")).bag:
+		worn[card] = int(worn.get(card, 0)) + 1
+	var held: Dictionary = {FlowScript.MODE_RUN: wanted[FlowScript.MODE_RUN], FlowScript.MODE_HUB: worn}
 	for mode: StringName in wanted:
 		flow.mode = mode
 		check_equal(flow.bag_for_mode(), wanted[mode], "%s: bag_for_mode" % mode)
@@ -77,12 +82,12 @@ func test_each_mode_gives_its_own_bag() -> void:
 		var wizard := flow.get_wizard(0) as Actor
 		check(wizard != null, "%s: a wizard" % mode)
 		if wizard != null:
-			check_equal(_card_counts(wizard), wanted[mode], "%s: the wizard's bag" % mode)
+			check_equal(_card_counts(wizard), held[mode], "%s: the wizard's bag" % mode)
 		flow._on_player_joined(1)
 		var joiner := flow.get_wizard(1) as Actor
 		check(joiner != null, "%s: a joiner's wizard" % mode)
 		if joiner != null:
-			check_equal(_card_counts(joiner), wanted[mode], "%s: the joiner's bag" % mode)
+			check_equal(_card_counts(joiner), held[mode], "%s: the joiner's bag" % mode)
 		flow.stop_run()
 
 

@@ -20,11 +20,11 @@
 	],
 	"imps": [
 		[
-			66,
+			190,
 			-30
 		]
 	],
-	"seconds": 4.0,
+	"seconds": 6.0,
 	"needs": "black_hole",
 	"checks": [
 		{

@@ -5,10 +5,10 @@ extends SceneTree
 ##
 ## godot --headless --path . --script res://tests/smoke/four_bot_smoke.gd
 
-const RunnerScript := preload("res://tests/smoke/four_bot_runner.gd")
-
 
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
-	root.add_child(RunnerScript.new())
+	# Loaded now, never preloaded: a main script's preloads compile before the autoloads, and the
+	# bot's scripts compiled then are never freed (tests/README.md, "A runner of its own").
+	root.add_child((load("res://tests/smoke/four_bot_runner.gd") as Script).new() as Node)

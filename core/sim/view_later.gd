@@ -19,6 +19,12 @@ extends RefCounted
 ## A listener differing from another only by its binds counts as the same (Godot's bound callables
 ## compare equal whatever they bind): bind nothing, or hear each on its own signal.
 ##
+## A relay outlives its listener's object (until the signal is next sent or heard), and a lambda
+## whose object is gone answers from freed memory: asked whether it is valid or equal, it read a bad
+## object slot now and then (found 2026-12-04: the panels' `altar_changed` lambda after a test freed
+## its HUD). So a listener that is not a plain method (a lambda, a bound method) is never touched once
+## the object it was heard for is gone (`owner`, `_owners`): its relay lets go, its kept call is dropped.
+##
 ## **A moment.** A view that reads what is true only as an event is sent (the cast leaving, the
 ## spell whose cue it is, where a body stands then: the steps move on before a kept call is made)
 ## hears it with a moment, a read of the simulation made as the event is sent:
@@ -62,6 +68,8 @@ static var kept_total: int = 0
 ## The calls kept during the tick, in order: each listener and its arguments.
 static var _calls: Array[Callable] = []
 static var _args: Array[Array] = []
+## Each kept call's listener's object, as `owner` (0: a plain method, asked itself).
+static var _owners: PackedInt64Array = PackedInt64Array()
 ## The next kept call to make (`run`): a call that runs `run` again (work on the main thread,
 ## `TreeLater.on_main`) goes on from here, so every call is made once, in order.
 static var _next: int = 0
@@ -70,6 +78,9 @@ static var _next: int = 0
 ## callables compare equal whatever they bind, so one relay for all could not tell them apart); the
 ## connection binds it, which keeps it alive while the connection lasts.
 var listener: Callable = Callable()
+## The object `listener` was heard for, when it is not a plain method (a lambda, a bound method):
+## never asked once that object is gone (the class doc). 0 for a plain method.
+var owner: int = 0
 ## The signal it relays, to let go of it once its listener is gone.
 var heard: Signal = Signal()
 ## Its moment (`hear_at`): what is read of the simulation as the signal is sent, handed to the
@@ -92,6 +103,7 @@ static func hear_at(sig: Signal, callable: Callable, moment: Callable) -> void:
 		return
 	var relay := ViewLater.new()
 	relay.listener = callable
+	relay.owner = _owner_of(callable)
 	relay.heard = sig
 	relay.moment = moment
 	sig.connect(relay.relay.bind(relay))
@@ -120,6 +132,7 @@ static func call_later(callable: Callable, args: Array) -> void:
 		return
 	_calls.append(callable)
 	_args.append(args)
+	_owners.append(_owner_of(callable))
 	kept_total += 1
 
 
@@ -155,18 +168,19 @@ static func run() -> void:
 		var at: int = _next
 		_next += 1
 		var callable: Callable = _calls[at]
-		if callable.is_valid():
+		if _alive(_owners[at]) and callable.is_valid():
 			callable.callv(_args[at])
 	if not _calls.is_empty():
 		_calls.clear()
 		_args.clear()
+		_owners.clear()
 		_next = 0
 
 
 ## The signal's arguments, then this relay (bound, to keep it alive).
 func relay(...args: Array) -> void:
 	args.pop_back()
-	if not listener.is_valid():
+	if (owner != 0 and not is_instance_id_valid(owner)) or not listener.is_valid():
 		# Its listener's object is gone: the relay lets go of its signal (Godot would have, had the
 		# listener been connected itself).
 		if not heard.is_null() and heard.is_connected(relay.bind(self)):
@@ -194,6 +208,7 @@ func relay(...args: Array) -> void:
 			args[at] = value.duplicate()
 	_calls.append(listener)
 	_args.append(args)
+	_owners.append(owner)
 	kept_total += 1
 
 
@@ -206,8 +221,23 @@ static func _connection_of(sig: Signal, callable: Callable, prune: bool) -> Call
 		var relay := made.get_object() as ViewLater
 		if relay == null:
 			continue
+		if not _alive(relay.owner):
+			# Gone with its object: never compared or asked (the class doc).
+			if prune:
+				sig.disconnect(made)
+			continue
 		if relay.listener == callable:
 			found = made
 		elif prune and not relay.listener.is_valid():
 			sig.disconnect(made)
 	return found
+
+
+## The object a listener that is not a plain method was heard for (`owner`), 0 for a plain method.
+static func _owner_of(callable: Callable) -> int:
+	return callable.get_object_id() if callable.is_custom() else 0
+
+
+## False once the object `owner` names is gone (0 names none: alive).
+static func _alive(owner_id: int) -> bool:
+	return owner_id == 0 or is_instance_id_valid(owner_id)

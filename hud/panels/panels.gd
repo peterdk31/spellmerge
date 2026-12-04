@@ -477,7 +477,7 @@ func _ready() -> void:
 		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
-		ViewLater.hear(events.altar_changed, func(seats: int) -> void: _altar_seats = seats)
+		ViewLater.hear(events.altar_changed, _on_altar_changed)
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
@@ -1263,3 +1263,8 @@ func close_ends() -> void:
 ## The end panel of seat `player` (for tests and screenshots).
 func get_end_panel(player: int) -> EndPanelScript:
 	return _ends[player]
+
+
+## Which seats stand on the altar now (`altar_changed`, a bit a seat).
+func _on_altar_changed(seats: int) -> void:
+	_altar_seats = seats

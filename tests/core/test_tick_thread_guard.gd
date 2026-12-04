@@ -16,10 +16,11 @@ extends "res://tests/support/thread_guard_games.gd"
 ##   test_view_listeners.gd holds (tests/support/thread_listeners.gd), held to LISTENERS by name.
 ##   The game's own are gone (T4-11e: the input manager's and `net/`'s hear through
 ##   `ViewLater`), and so are the four-bot runner's (T4-11j: it hears what it counts at the close,
-##   as a view). A bot's `rewards_waiting_changed` may be named too (a bot is a
-##   controller, the simulation's side: its listener writes its own members, which its `think` reads
-##   in the bodies' step), but since RL3b (#1112) a fight room offers nothing (its foes' drops are
-##   its reward), so these runs never run it and it is not listed. A new line fails:
+##   as a view). A bot's own listeners may be named (a bot is a controller, the simulation's
+##   side: its listener writes its own members, which its `think` reads in the bodies' step): the
+##   four-bot run's Armory pick and shelf buys (RL9b) are listed. Its `rewards_waiting_changed` is
+##   not: since RL3b (#1112) a fight room offers nothing (its foes' drops are its reward), so these
+##   runs never run it. A new line fails:
 ##   a listener outside the simulation hears through `ViewLater`, never on the tick's thread. The
 ##   counts beside the names are these runs' ("at least": thread_listeners.gd).
 ##
@@ -51,6 +52,12 @@ const LISTENERS: Dictionary[String, Array] = {
 	GAME: [
 	],
 	SMOKE: [
+		# The bots' own (RL9b, #1143: they pick at the Armory and buy at a shelf), each writing only
+		# its bot's members, which its `think` reads in the bodies' step.
+		"armory_near_changed -> bot.gd._on_armory_near_changed",  # 4
+		"armory_shown -> bot.gd._on_armory_shown",  # 1
+		"shelf_near_changed -> bot_shop.gd._on_shelf_near_changed",  # 4
+		"starter_picked -> bot.gd._on_starter_picked",  # 4
 	],
 }
 

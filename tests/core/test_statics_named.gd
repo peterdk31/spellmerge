@@ -47,6 +47,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/view_later.gd:kept_total": [TICK, "counted as a call is kept"],
 	"res://core/sim/view_later.gd:_calls": [TICK, "appended by a kept relay (held: the tick's thread alone), emptied by `run`"],
 	"res://core/sim/view_later.gd:_args": [TICK, "as `_calls`"],
+	"res://core/sim/view_later.gd:_owners": [TICK, "as `_calls`"],
 	"res://core/sim/view_later.gd:_next": [TICK, "`run`'s"],
 	"res://core/sim/tree_later.gd:holding": [TICK, "the Tick's word: set by `Tick.steps`, lifted by `run`"],
 	"res://core/sim/tree_later.gd:holding_for": [TICK, "as `ViewLater.holding_for`"],

@@ -65,7 +65,7 @@ var low: bool = false
 var rings: FieldLook.Rings = FieldLook.Rings.new()
 ## The glow field and the spells' stamps. Read only.
 var glow: FieldGlow = FieldGlow.new()
-var spells: FieldSpells = FieldSpells.new()
+var field_spells: FieldSpells = FieldSpells.new()
 ## Texels walking stamped this frame (for tests).
 var walk_used: int = 0
 ## The detail of the mask in use (0: none yet), and the floor it lies on (world). Read only.
@@ -176,13 +176,13 @@ func _set_level(level: int) -> void:
 	if level < 3:
 		# Walking and spells light nothing below the awakening: what they lit goes with it.
 		glow.clear()
-		spells.clear()
+		field_spells.clear()
 		_last_place.fill(Vector2.INF)
 
 
 func _on_cue_shown(caster: int, cue: StringName, at: Vector2, _direction: Vector2, size: float, tint: Color, _look: int) -> void:
 	if in_hub and awake and caster != _guide:
-		spells.hear(cue, at, size, tint)
+		field_spells.hear(cue, at, size, tint)
 
 
 ## A frame: `delta` seconds of Feel's clock; the actor table's view, the live rings, the shots' view,
@@ -196,13 +196,13 @@ func step(delta: float, view: ActorsView, pulses: PulseView, shots: ShotView, ro
 	low = low_effects
 	if room != _room or detail == 0:
 		fit_room(room)
-	if shots != null and shots.slot_count() != spells.shot_slots():
-		spells.fit_shots(shots.slot_count())
+	if shots != null and shots.slot_count() != field_spells.shot_slots():
+		field_spells.fit_shots(shots.slot_count())
 	_step_ring(delta, view, pulses)
 	walk_used = 0
 	if awake:
 		_walk(view)
-		spells.step(glow, delta, shots, _guide)
+		field_spells.step(glow, delta, shots, _guide)
 	glow.step(delta)
 	if low:
 		if not _low.has_mask():
@@ -273,7 +273,7 @@ func rune_near(at: Vector2) -> Vector3:
 			var grey: int = _mask_bytes[i]
 			if FieldLook.kind_of(grey) != FieldLook.KIND_RUNE:
 				continue
-			var anchor: Vector2i = FieldLook.anchor_of(p, _mask_bytes[i + 1])
+			var anchor: Vector2i = FieldLook.rune_anchor_of(p, _mask_bytes[i + 1])
 			var middle: Vector2 = floor_rect.position + (Vector2(anchor) + Vector2.ONE * float(RUNE_BOX[mini(detail, 2)]) * 0.5) / float(detail)
 			return Vector3(middle.x, middle.y, float(FieldLook.family_of(grey)))
 	return Vector3(0.0, 0.0, -1.0)

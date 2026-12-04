@@ -468,6 +468,10 @@ signal wizard_shield_requested(caster: int, charges: int, seconds: float, tag: i
 signal pull_requested(caster: int, position: Vector2, radius: float, strength: float, tag: int, to: Vector2)
 ## Sender: core/spells (a black hole, every step it lives). A well of the actor `caster` pulls every foe of its team whose body is within `reach` of `position` toward it, at `core_strength` pixels per second at its middle falling in a straight line to `edge_strength` at `reach`; where another pull reaches a body in the same step, the stronger there wins (a tie: the last sent). The card has `tag`. Heard by combat (`Combat.pull_well`).
 signal well_pulled(caster: int, position: Vector2, reach: float, core_strength: float, edge_strength: float, tag: int)
+## Sender: core/spells (a black hole, every step it lives but its freeze; docs/milestones/black-hole-carrier.md H8). A well of the actor `caster` swallows every breakable prop (`PropBase.swallowable`: not `invincible`, no `role`) standing in a state it can be hit in whose middle is within `reach` of `position`. `shot` is the projectile manager's row of the hole's shot, `tag` its card's. Heard by actor (each prop's `PropStateTriggers`: a prop in reach sends `prop_swallowed` and is gone, with no death trigger).
+signal well_engulfed(caster: int, position: Vector2, reach: float, tag: int, shot: int)
+## Sender: actor (a prop's `PropStateTriggers`, H8). The prop `prop` (its node, still in play until the tick's close) fell into the well of the actor `caster` at `position` (the hole's middle) and is gone: no death trigger, no rubble. `health` is its most health (what it feeds the hole). `tag` and `shot` are the hole's, as `well_engulfed` gave them. Heard by core/spells (the hole's tally, `CarrierBlackHole.hole_fed` and `hole_eaten`) and feel (the prop drawn falling in and shrinking, `swallowed_props.gd`).
+signal prop_swallowed(caster: int, prop: Node, position: Vector2, health: float, tag: int, shot: int)
 ## Sender: core/spells. A carrier of the actor `caster` with `possess` hit the actor `target` (an actor id): the caster's controller is to possess it for `seconds`; the card has `tag`. One per hit. Heard by actor (the Possession rule).
 signal possess_requested(caster: int, target: int, seconds: float, tag: int)
 ## Sender: core/spells (Plow, boss plan OB11). The body `target`, which a carrier of the actor `caster`'s card `tag` carried, is no longer carried: `pinned` against a wall (it takes the pin its hit armed, and `carrier`, the actor id of the body that carried it, or -1 for a shot, ends its dash there), or let go with a shove along `way` (zero: none, it slipped off or was dropped). One per carry. Heard by combat (the pin and the shove) and actor (the carrier's Mover, for its own id).
@@ -667,12 +671,12 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## The stone's look is the prop standing on it, which flow puts in its state `lit` or `unlit`
 ## (props W8, `prop_state_requested`), so feel needs no word of it.
 signal start_stone_changed(standing: int, wizards: int, lit: bool)
-## Sender: flow. The party is departing behind the loading screen (`departing` true): for a run from
+## Sender: flow. The party is departing behind the HUD's cover (`departing` true): for a run from
 ## the hub's stone (A was pressed on it while lit; after the party's rise, `party_rising`, the run
-## starts Departure.TICKS later), or for the hub at the run's
-## end (lost or won; true until the hub stands); or no longer is (the next world stands, or will
-## not, or the game left for the main menu). Sent when it changes. Heard by hud (the loading screen
-## covers the game while the next world is made); the simulation never reads it back.
+## starts Departure.TICKS later), or for the hub at the run's end (lost or won; true until the hub
+## stands); or no longer is (the next world stands, or will not, or the game left for the main
+## menu). Sent when it changes. Heard by hud (the screen darkened to black, `departure_dark.gd`, and
+## the loading screen over it while the next world is made) and feel (the beams go on under it); the simulation never reads it back.
 signal run_departure_changed(departing: bool)
 ## Sender: flow. The party entered the hub (`in_hub` true: a run in the hub room began) or left it (a run from the stone, the game stopped). Sent when it changes. Heard by net (a machine may join a party only while it is in the hub); the simulation never reads it back.
 signal hub_changed(in_hub: bool)
@@ -928,11 +932,11 @@ signal merger_shown(room: int, at: Vector2, shown: bool)
 ## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
 ## hud (A at the stone opens the merge menu).
 signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
-## Sender: flow. The party rises into the rune circle's column of light (`rising` true: a departure
-## for a run is under way and still in its Departure.RISE_TICKS, before the loading screen), or no
-## longer does (the loading screen comes down, or the departure was called off). Sent when it
-## changes. Heard by feel (the departure's rise, `departure_rise.gd`); the
-## simulation never reads it back. Hub awakening HA3.
+## Sender: flow. The party rises (`rising` true: a departure for a run is under way and still in its
+## Departure.RISE_TICKS, before the cover), or no longer does (the cover is wanted, or the departure
+## was called off). Sent when it changes. Heard by feel (each wizard turned into a beam of light,
+## `departure_rise.gd`) and hud (the screen darkening late in it, `departure_dark.gd`); the
+## simulation never reads it back. Hub awakening HA3; beams of light since the owner, 2026-12-04.
 signal party_rising(rising: bool)
 
 

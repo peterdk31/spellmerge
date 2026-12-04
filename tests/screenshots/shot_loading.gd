@@ -2,12 +2,14 @@ extends "res://tests/support/screenshot.gd"
 ## The loading screen before the first room (owner, 2026-10-29), half way through compiling the
 ## shaders: `loading_half`. The load is held still, so the shot does not depend on the frame
 ## rate. The shaders are not compiled first (`warm_first`), or there would be no load to show.
-## Then the party's departure from the hub's lit stone (`run_departure_changed`): the screen half
-## way down over the hub (`loading_departing_half`) and down, with no bar (`loading_departing`).
-## Its frames are stepped by hand, so the shots do not depend on the frame rate either.
+## Then the party's departure's cover (`run_departure_changed`; the owner, 2026-12-04: the screen
+## darkens, no longer the loading screen): the hub half way to black in a whole-pixel dither
+## (`departure_dark_half`), black (`departure_dark`), and the loading screen down over the black
+## while the next world is built (`departure_loading`: "Loading", no bar). Its frames are stepped by
+## hand, so the shots do not depend on the frame rate either.
 
 
-const ScreenScript := preload("res://hud/panels/loading/loading_screen.gd")
+const DarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 
 
 func _init() -> void:
@@ -45,19 +47,29 @@ func _departing(flow: Node) -> void:
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 600):
 		fail("the hub did not start after the load")
 		return
-	var screen: Node = root.get_node("Hud/Root/Loading")
-	await wait_for(func() -> bool: return not bool(screen.get("visible")))
+	await wait_for(func() -> bool: return not bool(root.get_node("Hud/Root/Loading").get("visible")))
+	var screen: Node = root.get_node("Hud/Root/DepartureDark")
 	var room: RoomBase = root.get_node("Registry").call("get_resource", &"rooms", &"hub") as RoomBase
 	Actor.set_place_of(flow.call("get_wizard", 0) as Node2D, HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center())
 	await settle()
-	# Only the screen hears it: the shot is of its look, and the hub stays as it is under it.
+	# Only the HUD hears it: the shot is of the darkening, and the hub stays as it is under it.
 	EventBus.of(root).emit_signal("run_departure_changed", true)
 	screen.set_process(false)
-	for i in ScreenScript.COVER_FRAMES / 2:
+	for i in DarkScript.STEPS / 2:
 		screen.call("advance")
-	await shot("loading_departing_half")
-	while not bool(screen.call("is_down")):
+	screen.set_process(false)
+	await shot("departure_dark_half")
+	var loading_screen: Node = root.get_node("Hud/Root/Loading")
+	while not bool(screen.call("is_black")):
 		screen.call("advance")
-	await shot("loading_departing")
+	screen.set_process(false)
+	# Black: the loading screen follows (the next world is built under it), held still for the shot.
+	loading_screen.set_process(false)
+	await shot("departure_dark")
+	while not bool(loading_screen.call("is_down")):
+		loading_screen.call("advance")
+	loading_screen.set_process(false)
+	await shot("departure_loading")
 	EventBus.of(root).emit_signal("run_departure_changed", false)
+	loading_screen.set_process(true)
 	screen.set_process(true)

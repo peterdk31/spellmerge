@@ -1,25 +1,29 @@
 class_name Departure
 extends RefCounted
-## The party's departure (the owner, 2026-11-19: a loading screen as a run starts and as the party
-## returns): the next world is made TICKS ticks after the loading screen is wanted (a run's departure
-## rises RISE_TICKS first: hub awakening HA3), so the HUD's loading screen is
-## down before the tick that makes it, which freezes the game (a run's biome a second or more, the
-## hub a fifth of one). Two ways: to a run (A on the hub's lit stone) and to the hub (the run's end,
-## lost or won). Flow's state (it holds one): counted in ticks, never real time, so the next world is
-## made on the same tick on every machine and in a replay. Once begun it is the party's: nothing but
-## `cancel` (the game left for the main menu, the world gone) ends it before it is due.
+## The party's departure (the owner, 2026-11-19: a cover as a run starts and as the party returns;
+## 2026-12-04: the screen darkened to black, the loading screen over it while the next world is
+## built): the next world is made TICKS ticks after the cover is wanted (a run's departure rises
+## RISE_TICKS first, the party's beams of light), so the HUD's cover is black, the loading screen
+## down over it, before the tick that makes it, which freezes the game (a run's biome a second or
+## more, the hub a fifth of one). Two ways: to a run (A on the hub's lit stone) and to the hub (the
+## run's end, lost or won). Flow's state (it holds one): counted in ticks, never real time, so the
+## next world is made on the same tick on every machine and in a replay. Once begun it is the
+## party's: nothing but `cancel` (the game left for the main menu, the world gone) ends it before it
+## is due.
 
 ## Where the party goes.
 enum To { RUN, HUB }
 
-## Ticks of the loading screen before the next world (a fifth of a second): longer than it takes to
-## come down (hud/panels/loading/, COVER_FRAMES of STEP_SECONDS: 0.1 s, at any frame rate).
+## Ticks of the cover before the next world (a fifth of a second): longer than it takes the HUD's
+## darkening to close to black from wherever it is (hud/panels/loading/departure_dark.gd, STEPS of
+## STEP_SECONDS: 0.1 s, at any frame rate) and the loading screen to come down over it (0.05 s).
 const TICKS: int = 12
-## Ticks a departure to a run rises first, before the loading screen (hub awakening HA3; the owner,
-## 2026-12-03: "about 1 s of rise on screen"): the party is drawn rising into the rune circle's
-## column of light (Feel's `DepartureRise`), the hub still on screen and stepping. Counted in ticks
-## as the rest, so the run starts on the same tick everywhere.
-const RISE_TICKS: int = 48
+## Ticks a departure to a run rises first, before the cover (the owner, 2026-12-04: "about 1 s of
+## beams flying up", the black closing in over the last part of it): each wizard is drawn turning
+## into a beam of light and shooting up off the view (Feel's `DepartureRise`) while the HUD darkens
+## the screen to black in whole-pixel steps (hud/panels/loading/departure_dark.gd), the hub still on
+## screen and stepping. Counted in ticks as the rest, so the run starts on the same tick everywhere.
+const RISE_TICKS: int = 60
 
 ## The seat it is for (-1: none under way), where to, and the ticks left.
 var seat: int = -1
@@ -57,7 +61,7 @@ func is_rising() -> bool:
 	return is_under_way() and left > TICKS
 
 
-## True while a departure is under way and past its rise: the loading screen covers the game.
+## True while a departure is under way and past its rise: the HUD's cover is over the game.
 func covers() -> bool:
 	return is_under_way() and left <= TICKS
 

@@ -233,7 +233,7 @@ func test_two_holes_in_turn_hand_over_seamlessly() -> void:
 func test_each_look_has_its_own_share_in_turn() -> void:
 	var looks := WindLooksScript.new()
 	var played: Array = []
-	looks.play = func(_caster: int, _staff: int, cue: StringName, span: Vector3, _tint: Color, _look: int, _tag: int) -> void: played.append([cue, span])
+	looks.play = func(_caster: int, _staff: int, cue: StringName, span: Vector3, _tint: Color, _look: int, _tag: int, follows: bool) -> void: played.append([cue, span, follows])
 	var cue_of: Callable = func(card: StringName) -> StringName: return {&"bolt": &"bolt_look", &"black_hole": &"spiral_look"}.get(card, &"")
 	looks.spells = spells
 	spells.left = 1.0
@@ -253,6 +253,7 @@ func test_each_look_has_its_own_share_in_turn() -> void:
 	looks.step()
 	check_equal(played.size(), 2, "the hole's at its start")
 	check(played[1][1].is_equal_approx(Vector3(0.6, 1.0, 1.0)), "handed its window: %s" % [played[1][1]])
+	check(not played[0][2] and played[1][2], "the first is a new look, the next follows on")
 	spells.winding = false
 	looks.step()
 	check(looks.windows_of(0, 1).is_empty(), "over with its wind-up")
@@ -272,9 +273,21 @@ func test_it_respects_the_effects_row_and_particles_off() -> void:
 	root.add_child(spirals)
 	spirals.spells = spells
 	spells.left = 2.0
-	spirals.play(0, 1, spells.tip, 16.0, 4.0, 0, VOID, Vector3(0.0, 2.0, 2.0))
+	spirals.play(0, 1, spells.tip, 16.0, 4.0, 0, VOID, Vector3(0.0, 2.0, 2.0), false)
 	for n in 30:
 		spirals.step(n / 60.0, null, 1.0)
 	check_equal(spirals.motes_alive(), 0, "particles off: no motes")
 	check_equal(spirals.motes_placed, 0, "none drawn")
 	check_equal(spirals.playing(), 1, "but its wind-up is followed")
+
+
+## A new wind-up whose first look comes after a quiet share (a Slam, then a Black Hole) is a new
+## spiral, never taken over from the last cast's still on that staff (the review of 2026-12-04).
+func test_a_new_wind_ups_late_first_look_is_a_new_spiral() -> void:
+	_wind(0, &"black_hole", 2.0)
+	_run(100)
+	check(_spirals().pace_of(0, 1) > 2.5, "the last cast's spiral is quick by now (%s)" % _spirals().pace_of(0, 1))
+	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.5]), 0.6, &"slam")
+	_run(8)
+	check_equal(_spirals().winding(), 1, "one spiral winds, the new one")
+	check(_spirals().pace_of(0, 1) < WindSpiralsScript.START_PACE + 0.5, "from its own start, not the last one's pace (%s)" % _spirals().pace_of(0, 1))

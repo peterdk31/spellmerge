@@ -41,7 +41,8 @@ var _end: PackedFloat32Array = PackedFloat32Array()
 var _begins: int = 0
 ## The spell runtime (`Spells`, or a view of it), asked whether a staff winds and what it has left.
 var spells: Object = null
-## Plays a window's cue: (caster, staff, cue, span `Vector3(start, end, total)`, tint, look, tag).
+## Plays a window's cue: (caster, staff, cue, span `Vector3(start, end, total)`, tint, look, tag,
+## follows: true for a window after the wind-up's first, which takes over the look before it).
 var play: Callable = Callable()
 
 
@@ -129,7 +130,7 @@ func _play_due(w: int, run: float) -> void:
 		var n: int = w * LOOKS + _next[w]
 		_next[w] += 1
 		if play.is_valid():
-			play.call(_caster[w], _staff[w], _cue[n], Vector3(_start[n], _end[n], _total[w]), _tint[w], _look[w], _tag[w])
+			play.call(_caster[w], _staff[w], _cue[n], Vector3(_start[n], _end[n], _total[w]), _tint[w], _look[w], _tag[w], _next[w] > 1)
 
 
 ## The layout of `caster`'s staff `staff` ends (a new wind-up of it takes its place).

@@ -103,8 +103,11 @@ func _wind_look_of(card: StringName) -> StringName:
 ## A wind-up look's window comes (`wind_looks.gd`'s `play`): its cue on `caster`'s staff tip while
 ## its staff `staff` winds up, its `size` its window's seconds and its parts handed the window
 ## (`Feel._cue_span`: `Vector3(start, end, total)` seconds of the wind-up). From where the wind-up
-## was sent for one that starts with it (`Feel._wind_at`), else from the tip and aim now.
-func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, tint: Color, look: int, tag: int) -> void:
+## was sent for one that starts with it (`Feel._wind_at`), else from the tip and aim now. One that
+## `follows` the wind-up's first takes over the look before it (`Feel._cue_follows`). A later window
+## is played by the frame, in no event's moment: a part that reads the moment (a body, a landing)
+## reads the views as they are now.
+func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, tint: Color, look: int, tag: int, follows: bool) -> void:
 	var table: ActorsView = feel._actor_view()
 	if table == null or cue == &"":
 		return
@@ -121,10 +124,12 @@ func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, 
 	feel._cue_tip = caster
 	feel._cue_wind = staff
 	feel._cue_span = span
+	feel._cue_follows = follows
 	_job_cues.play_cue(cue, caster, at, way if way.is_finite() else Vector2.ZERO, span.y - span.x, tint, look, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
 	feel._cue_tip = ActorsScript.NONE
 	feel._cue_wind = -1
 	feel._cue_span = FeelScript.NO_SPAN
+	feel._cue_follows = false
 
 
 ## The moment of a `cast_winding` (`ViewLater.hear_at`, read as it is sent): its caster's
@@ -176,7 +181,7 @@ func _play_spiral(part: Variant, cue: CueContextScript) -> void:
 	spirals.spells = feel.spells
 	# Its window of the wind-up (a look's share, `wind_looks.gd`), else the whole of it.
 	var span: Vector3 = feel._cue_span if feel._cue_span.x >= 0.0 else Vector3(0.0, cue.size, cue.size)
-	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint, span)
+	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint, span, feel._cue_follows)
 
 
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its

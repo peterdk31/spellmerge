@@ -110,15 +110,16 @@ func _init() -> void:
 ## A spiral of `caster`'s staff `staff` for its window `span` (`Vector3(start, end, total)` seconds of
 ## the wind-up; `wind_looks.gd`), its tip at `at` (Feel's view of it as it was played): `reach` pixels
 ## out, `pace` times as fast at its window's end, from `source` (`Motes.spell_source`) in `core`. One
-## whose window follows on a spiral of the same staff still winding takes it over where it is.
-func play(caster: int, staff: int, at: Vector2, reach: float, pace: float, source: int, core: Color, span: Vector3) -> void:
+## that `follows` the wind-up's first look takes over a spiral of the same staff still winding where
+## it is; any other is a new wind-up, which ends that one.
+func play(caster: int, staff: int, at: Vector2, reach: float, pace: float, source: int, core: Color, span: Vector3, follows: bool = false) -> void:
 	if caster < 0 or staff < 0 or not at.is_finite():
 		return
 	var slot: int = -1
 	var oldest: int = 0
 	for s in MOST:
 		if _winding[s] == 1 and _caster[s] == caster and _staff[s] == staff:
-			if span.x > 0.0:
+			if follows:
 				_go_on(s, reach, pace, source, core, span)
 				return
 			# A new wind-up of the same staff: the one before it is over.
@@ -192,6 +193,9 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 		if _winding[s] == 1:
 			_pace_now[s] = pace_at(_pace[s], through, _pace_from[s])
 			_emit_now[s] = lerpf(_emit_from[s], _reach[s] * TIGHTEN, through)
+		else:
+			# Over: its motes fall in at its full pace.
+			_pace_now[s] = _pace[s]
 		var own: float = delta * _pace_now[s]
 		_clock[s] += own
 		if _winding[s] == 1:

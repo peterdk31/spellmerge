@@ -828,6 +828,8 @@ var _cue_wind: int = -1
 ## The window of the wind-up the cue playing now is a look of (`wind_looks.gd`: `Vector3(start, end,
 ## total)` seconds), or NO_SPAN: what a `spiral` part lasts.
 var _cue_span: Vector3 = NO_SPAN
+## Whether that window follows the wind-up's first (its look takes over the one before it).
+var _cue_follows: bool = false
 ## Where the wind-up being sent was, and its aim: what its looks that start with it play from
 ## (`FeelCasts._on_cast_winding`); INF outside it.
 var _wind_at: Vector2 = Vector2.INF

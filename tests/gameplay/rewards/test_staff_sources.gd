@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## Where staffs come from (docs/milestones/run-loop.md, RL5b, "Rolled staffs"; gameplay/rewards/
 ## staff_lines.gd): a chest line naming a roll tier gives a rolled staff (`staff_roll_chest`, keyed by
-## the seat, counted; a chest's reroll rolls its staffs anew, counted on), taken into the picker's
+## the seat, counted; a chest's reroll rolls its staffs anew under `staff_roll_reroll`, keyed by the
+## seat and counted apart, so a reroll never shifts the seat's later chests), taken into the picker's
 ## inventory with its numbers; the staff and sigil altar sells rolled staffs (`staff_roll_shop`, keyed
 ## by the room) priced by their worth (`StaffLines.price_of`, times `price_scale`), its first spot a
 ## sigil; a chest's, a shop's and an elite's rolls never shift each other; the same seed the same
@@ -119,23 +120,31 @@ func test_a_chest_s_staff_line_gives_a_staff_rolled_by_its_tier() -> void:
 		check(got.rolled.same_as(stack.rolled) and got.cards == stack.cards and got.sigils == stack.sigils, "with its numbers, cards and sigils")
 
 
-func test_a_chest_s_reroll_rolls_its_staffs_anew_counted_on() -> void:
+func test_a_chest_s_reroll_rolls_its_staffs_anew_counted_apart() -> void:
 	var body: Actor = _world.wizard(0, Vector2(-400, 0))
 	body.inventory.add(ItemStack.of(ItemKinds.REROLL, RerollBase.REWARD, 20))
 	_chest(1)
 	var offer: RewardOffer = _rewards._offers.back()
-	var counted: int = _rewards._staff_rolls[0]
+	var chest_counted: int = _rewards._staff_rolls[0]
 	var made: int = 0
+	var first_checked: bool = false
 	for reroll in 20:
 		_world.bus.reward_reroll_requested.emit(0, offer.number)
 		_world.frames.tick(Fixture.STEP)
 		_rewards.step(Fixture.STEP)
 		for choice in offer.size():
 			if offer.kinds[choice] == ItemKinds.STAFF:
-				check(offer.stack_of(choice) != null, "a rerolled staff choice holds its staff")
+				var stack: ItemStack = offer.stack_of(choice)
+				check(stack != null, "a rerolled staff choice holds its staff")
+				if stack != null and not first_checked:
+					# The seat's first rerolled staff: staff_roll_reroll, keyed by the seat, its own count 0.
+					var want: ItemStack = StaffRoll.roll(_rules(offer.ids[choice]), StaffRoll.dice_of(_rewards.sim, StaffLines.REROLL_PURPOSE, 0, 0))
+					check(stack.rolled.same_as(want.rolled), "rolled under staff_roll_reroll, keyed by the seat, counted from 0")
+					first_checked = true
 				made += 1
 	check(made > 0, "some reroll offers a staff")
-	check_equal(_rewards._staff_rolls[0], counted + made, "each counted on")
+	check_equal(_rewards._staff_rerolls[0], made, "each counted on the seat's reroll count")
+	check_equal(_rewards._staff_rolls[0], chest_counted, "the chest's count untouched, so the next chest's staffs never shift")
 
 
 func test_the_staff_and_sigil_altar_sells_rolled_staffs_priced_by_their_worth() -> void:

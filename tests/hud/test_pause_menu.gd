@@ -1537,8 +1537,9 @@ func test_start_on_an_open_builder_does_not_pause() -> void:
 
 
 # --- A on the hub's stone, by an item and on the altar -----------------------------------------
-# The hub's stone (online-lobby L1): A (`accept`) sends `run_requested` for its player only while
-# the stone is lit and that player has no menu open; never while the pause menu is open.
+# The hub's stone (online-lobby L1): A (`take`, the pickup key; never `accept`, Space on the keyboard,
+# the owner's playtest of 2026-12-04) sends `run_requested` for its player only while the stone is
+# lit and that player has no menu open; never while the pause menu is open.
 
 
 ## Two seats; every `run_requested` heard.
@@ -1559,15 +1560,39 @@ func _put_out_stone() -> void:
 
 func test_a_with_no_stone_lit_asks_nothing() -> void:
 	var asked: Array[int] = _stone_hud()
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check(asked.is_empty(), "A with no stone lit asks nothing")
 
 
 func test_a_on_the_lit_stone_asks_for_the_run_for_its_player() -> void:
 	var asked: Array[int] = _stone_hud()
 	_light_stone()
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check_equal(asked, [1] as Array[int], "A on the lit stone asks for the run, for its player")
+
+
+## The owner's playtest, 2026-12-04: Space (and Enter's `accept`) started the run; the pickup key does.
+func test_take_alone_on_the_lit_stone_asks_for_the_run() -> void:
+	var asked: Array[int] = _stone_hud()
+	_light_stone()
+	_do(1, &"take")
+	check_equal(asked, [1] as Array[int], "take (F on the keyboard) on the lit stone asks for the run")
+
+
+func test_accept_alone_on_the_lit_stone_asks_nothing() -> void:
+	var asked: Array[int] = _stone_hud()
+	_light_stone()
+	_do(1, &"accept")
+	check(asked.is_empty(), "accept alone (Space on the keyboard, which casts) asks nothing: %s" % [asked])
+
+
+func test_a_cast_on_the_lit_stone_asks_nothing() -> void:
+	var asked: Array[int] = _stone_hud()
+	_light_stone()
+	_do(1, &"staff_1")
+	check(asked.is_empty(), "a cast (Space, Shift) asks nothing: %s" % [asked])
 
 
 func test_a_inside_a_builder_by_the_lit_stone_is_the_builders() -> void:
@@ -1582,7 +1607,8 @@ func test_a_while_paused_does_not_ask_for_the_run() -> void:
 	var asked: Array[int] = _stone_hud()
 	_light_stone()
 	_open(1)
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check(asked.is_empty(), "A while paused asks nothing: %s" % [asked])
 
 
@@ -1590,7 +1616,8 @@ func test_a_once_the_stone_is_out_asks_nothing() -> void:
 	var asked: Array[int] = _stone_hud()
 	_light_stone()
 	_bus.start_stone_changed.emit(1, 2, false)
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check(asked.is_empty(), "A once the stone is out asks nothing: %s" % [asked])
 
 
@@ -1637,7 +1664,8 @@ func test_a_inside_a_builder_on_the_altar_is_the_builders() -> void:
 func test_on_the_lit_stone_a_starts_the_run_not_the_room() -> void:
 	var heard: Array = _altar_hud()
 	_light_stone()
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check((heard[0] as Array).is_empty() and heard[1] == [1], "on the lit stone A starts the run, not the room: %s %s" % [heard[0], heard[1]])
 
 

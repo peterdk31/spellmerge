@@ -197,8 +197,9 @@ signal main_menu_requested(player: int)
 ## core/input, whose `device_left` puts the seat's LEAVE in its next frame, so the seat goes at
 ## that tick on every machine and in a replay.
 signal seat_leave_requested(player: int)
-## Sender: hud. `player` pressed A (`accept`) with no menu open while the hub's teleporter stone was
-## lit (`start_stone_changed`): start the run (online-lobby L1). A command: heard by flow at the next
+## Sender: hud. `player` pressed A (`take`: F or Enter on the keyboard, the pickup key; never `accept`,
+## so never Space, the owner's playtest of 2026-12-04) with no menu open while the hub's teleporter
+## stone was lit (`start_stone_changed`): start the run (online-lobby L1). A command: heard by flow at the next
 ## tick's start, which starts the run if the stone is still lit then.
 signal run_requested(player: int)
 ## Sender: hud. `player` pressed A (`take`: F or Enter on the keyboard, never Space, which casts) with no menu open while the item
@@ -691,6 +692,8 @@ signal hub_changed(in_hub: bool)
 signal altar_changed(seats: int)
 ## Sender: flow. In the hub: whether a multiplayer altar stands (`standing`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by feel (the room's code drawn over the altar, online-lobby L5c).
 signal altar_placed(standing: bool, at: Vector2)
+## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
+signal start_stone_placed(standing: bool, at: Vector2)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the

@@ -48,7 +48,7 @@ extends FrameSource
 ## the Armory (run loop RL9b; none named: the default, the set's first), draws its build (from the hub's dice),
 ## asks for the premade staff the build names with the cheat code and puts it on its free hand (the
 ## hub shows none since hub awakening HA-C; `_send_ask`), sets its build, walks onto the teleporter
-## stone, and the starter presses A (`accept`) once the stone is lit, so the run starts through the
+## stone, and the starter presses A (`take`) once the stone is lit, so the run starts through the
 ## hub's own run start and its loadout (the premade staff, the builds) goes along. Its brain
 ## plays nothing in the hub (the training dummies are no fight).
 ##

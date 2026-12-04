@@ -187,6 +187,16 @@ const HOLE_COLLAPSE_REACH: float = 0.5
 ## does (H4; the owner, 2026-12-04: "A black hole should curve shot waaay more", 6 times the 48 it was:
 ## nearly a trap, a shot that comes in swings round into its core).
 const HOLE_BEND_PER: float = 8.0
+## The most a black hole bends a shot, in radians a second at its core, and the most it pulls a foe at
+## its core, in pixels a second before mass (H2, H4): its pull grows with its size (the owner,
+## 2026-12-04: "Do gravity for a bh increase with its mass?" "Yes, with size"), and a well fed hole
+## (up to the room-size bound, some 17 times its full size) would turn a shot round in one step and
+## throw a foe through its core and out again each step. Technical bounds, above the card's pull at
+## its full size in its suck (240 / 8 x 2.5 = 75 rad/s; 240 x 2.5 = 600 px/s), so a hole up to its
+## full size pulls exactly as its card's numbers: at 60 steps a second a shot turns at most 1.5 rad a
+## step, a foe moves at most 20 px a step.
+const HOLE_BEND_MOST: float = 90.0
+const HOLE_TUG_MOST: float = 1200.0
 ## How much a black hole grows with each thing it swallows (a shot, a prop), a share of its full size
 ## (H1; the owner, 2026-12-04: "A black hole can start smaller, but it can grow bigger"): with no most,
 ## its pull held only to the room's longer side (`ProjectileManager.room_size`, the technical bound).

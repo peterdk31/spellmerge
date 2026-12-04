@@ -343,6 +343,110 @@ func test_a_seat_leaving_the_hub_keeps_its_pick_and_what_it_held() -> void:
 	check_equal((flow.get_wizard(1) as Actor).caster.cards_of(0), edited, "and so into the run")
 
 
+## Everyone down in the run: back in the hub (at most 10 s of ticks, the frames service stepping).
+func _lose_run() -> void:
+	for wizard in flow._wizards:
+		if is_instance_valid(wizard):
+			(wizard as Actor).health.take((wizard as Actor).health.max_health)
+	for i in 600:
+		_tick()
+		frames.call(&"begin_step", DT)
+		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING:
+			return
+
+
+## Seat 1 picks the Warden and takes hand 0's first card off: what it holds then.
+func _pick_and_edit() -> Array[StringName]:
+	_to_stand(1, &"warden")
+	_pick(1, &"warden")
+	var wizard := flow.get_wizard(1) as Actor
+	var number: int = wizard.inventory.hands()[0]
+	check_equal(wizard.inventory.set_card(number, 0, &""), Inventory.Refusal.NONE, "hand 0's first card taken off in the hub")
+	return wizard.inventory.cards_of(number)
+
+
+## Regression (the review of 2026-12-04): a seat that left the hub keeps its pick and what it left
+## with through a restart of the hub (a machine joining begins it anew from the party).
+func test_a_left_seat_keeps_its_pick_and_loadout_through_a_hub_restart() -> void:
+	_start([0, 1])
+	_tick()
+	var edited: Array[StringName] = _pick_and_edit()
+	input.leave(1)
+	await commands_applied()
+	var parked: PlayerLoadout = (frames.call(&"next_run_party") as PartyLoadout).of(1)
+	check(parked != null and parked.starter() == &"warden", "the party source carries the left seat, its pick in it")
+	events.emit_signal("hub_requested", 0)
+	_tick()
+	check_equal(flow.armory.picks[1], &"warden", "the pick stays through the restart")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left with")
+
+
+## Regression (the review of 2026-12-04): the same through a run the others lost, and the pick too.
+func test_a_left_seat_keeps_its_pick_and_loadout_through_a_lost_run() -> void:
+	_start([0, 1])
+	_tick()
+	var edited: Array[StringName] = _pick_and_edit()
+	input.leave(1)
+	await commands_applied()
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "seat 0's run started")
+	check_equal(flow.armory.picks[1], &"warden", "the left seat's pick rides in the run")
+	_lose_run()
+	check_equal(flow.mode, FlowScript.MODE_HUB, "back in the hub")
+	check_equal(flow.armory.picks[1], &"warden", "and back")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	var back := flow.get_wizard(1) as Actor
+	check(back != null, "seat 1 is back")
+	if back != null:
+		check_equal(back.caster.cards_of(0), edited, "holding what it left the hub with")
+
+
+## Regression (the review of 2026-12-04): a picked seat that emptied all it holds is taken as it is by
+## a restart of the hub and by the run, never dressed in its build again.
+func test_a_picked_seat_that_emptied_all_it_holds_stays_empty() -> void:
+	_start([0])
+	_tick()
+	_to_stand(0, &"warden")
+	_pick(0, &"warden")
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.inventory.wear_loadout(PlayerLoadout.new(), registry)
+	check(wizard.inventory.numbers().is_empty(), "it holds no staff")
+	events.emit_signal("hub_requested", 0)
+	_tick()
+	check(flow.get_wizard(0) != wizard, "the hub began anew")
+	check((flow.get_wizard(0) as Actor).inventory.numbers().is_empty(), "still no staff in the hub begun anew")
+	check_equal(flow.armory.picks[0], &"warden", "its pick kept")
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	check((flow.get_wizard(0) as Actor).inventory.numbers().is_empty(), "nor in the run")
+
+
+## Regression (the review of 2026-12-04): a run's end gives each picked seat its build whole (a fresh
+## copy, `Armory.kept`), never a pick alone the hub must tell apart from a seat that emptied all it held;
+## a seat with no pick takes nothing (the hub dresses it in the default).
+func test_a_runs_end_keeps_each_pick_as_its_build_whole() -> void:
+	var armory := Armory.new()
+	armory.picks = [&"warden", &"", &"marksman", &""] as Array[StringName]
+	var kept: PartyLoadout = armory.kept(registry)
+	var builds: Array[StarterBuild] = _builds()
+	check_equal(kept.seats(), 0b0101, "the picked seats alone")
+	for pair: Array in [[0, builds[3]], [2, builds[1]]]:
+		var loadout: PlayerLoadout = kept.of(int(pair[0]))
+		var build: StarterBuild = pair[1]
+		check(loadout != null and not loadout.only_starter(), "seat %d's is no pick alone" % pair[0])
+		if loadout != null:
+			check_equal(loadout.starter(), build.id, "with its pick")
+			check(loadout.equals(armory.worn(int(pair[0]), registry)), "its build whole, as worn")
+
+
 ## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,
 ## 2026-12-03): at most 3 s and the rise.
 func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_in_about_3_s() -> void:

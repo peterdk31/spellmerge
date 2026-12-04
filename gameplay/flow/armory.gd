@@ -14,10 +14,10 @@ extends RefCounted
 ##   that build's stand; a seat may change it any time there, nobody waits for it (`starter_picked`).
 ##   Flow then has the wizard wear the build at once (`worn`, `Inventory.wear_loadout`), so the hub
 ##   shows exactly what the run will start with (the owner, 2026-12-04).
-## - **Kept across a restart** (`begin`, `kept`): the pick rides in each seat's hub loadout
+## - **Kept across a restart** (`begin`, `kept`): the pick rides in each seat's loadout
 ##   (`PlayerLoadout.starter`), so a hub begun anew (after a run, or for a machine joining) has it
-##   back from the frames service's party, and seats it wearing its build (`worn`); a run begun reads
-##   it from the build each seat took along.
+##   back from the frames service's party; after a run each picked seat gets a fresh copy of its build
+##   (`kept`), nothing of the run; a run begun reads it from the loadout each seat took along.
 ## - **Worn in the hub** (`worn`): every seat's wizard wears its pick's build, or the default with no
 ##   pick, from the hub's start (the owner, 2026-12-04), so what it holds there is what it takes along.
 ## - **The run's start** (`party`): each seat takes its wizard as it stands in the hub, the build it
@@ -123,16 +123,14 @@ func worn(seat: int, content_registry: Node) -> PlayerLoadout:
 	return loadout
 
 
-## The picks alone, as each seat's loadout (`PlayerLoadout.only_starter`): what a restart to the hub
-## gives back from a run (the hub seats each wearing its build, `worn`). Seats with no pick take
-## nothing.
-func kept() -> PartyLoadout:
+## What a restart to the hub gives back from a run: each picked seat a fresh copy of its build with
+## its pick (`worn`), nothing of the run. Seats with no pick take nothing (the hub dresses them in the
+## default).
+func kept(content_registry: Node) -> PartyLoadout:
 	var out := PartyLoadout.new()
 	for seat in SEATS:
 		if picks[seat] != &"":
-			var loadout := PlayerLoadout.new()
-			loadout.set_starter(picks[seat])
-			out.put(seat, loadout)
+			out.put(seat, worn(seat, content_registry))
 	return out
 
 

@@ -86,6 +86,11 @@ func take(seat: int) -> PlayerLoadout:
 	return kept
 
 
+## What seat `seat` left with (a copy; null: nothing kept), kept as it is.
+func of(seat: int) -> PlayerLoadout:
+	return _party().of(seat)
+
+
 ## True while seat `seat` has something kept.
 func has(seat: int) -> bool:
 	return _party().of(seat) != null

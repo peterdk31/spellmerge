@@ -230,18 +230,18 @@ func test_the_rune_circle_follows_the_stone() -> void:
 	check_equal(circle.state_triggers.state_id(), HubRules.LIT, "lit with both")
 	_tick()
 	check_equal(cues.count(&"circle_wake"), 1, "it woke on the way, once")
-	check_equal(cues.count(&"stone_lit"), 0, "its column waits for the waking")
+	check_equal(cues.count(&"stone_lit"), 0, "its lit cue waits for the waking")
 	# The waking plays on the view's clock (real time): run it to its end.
 	(circle.get_node("PropLook") as PropLook)._process(circle.prop.look_of(HubRules.LIT).passage_from(HubRules.ASLEEP).settle_seconds() + 0.01)
-	check_equal(cues.count(&"stone_lit"), 1, "then the column rises with its cue")
+	check_equal(cues.count(&"stone_lit"), 1, "then it lights with its cue")
 	_place(1, false)
 	_tick()
 	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "awake as one steps out, not asleep")
-	(circle.get_node("PropLook") as PropLook)._process(circle.prop.look_of(HubRules.UNLIT).passage_from(HubRules.LIT).settle_seconds() + 0.01)
+	check_equal((circle.get_node("PropLook") as PropLook).shown, circle.prop.look_of(HubRules.UNLIT), "resting awake at once: no column to sink")
 	_place(1, true)
 	_tick()
 	_tick()
-	check_equal(cues.count(&"stone_lit"), 2, "its column's cue again as it lights again")
+	check_equal(cues.count(&"stone_lit"), 2, "its lit cue again as it lights again")
 	input.add_virtual_device(2)
 	check_equal(circle.state_triggers.state_id(), HubRules.UNLIT, "out at once under a joiner")
 	check_equal(cues.count(&"circle_wake"), 1, "and it never wakes twice")
@@ -353,8 +353,8 @@ func test_a_sent_by_the_hud_starts_the_run_at_the_next_tick() -> void:
 
 
 ## A on the lit stone starts the party's departure: the party rises first (`party_rising`,
-## Departure.RISE_TICKS, the hub still on screen: hub awakening HA3), then the loading screen comes
-## down (`run_departure_changed`) and the run starts Departure.TICKS ticks later, on that tick and
+## Departure.RISE_TICKS, its beams of light, the hub still on screen: the owner, 2026-12-04), then
+## the cover comes down (`run_departure_changed`) and the run starts Departure.TICKS ticks later, on that tick and
 ## no other: a second A, a wizard stepping off the stone and a joiner change nothing. Each is told as
 ## it begins and as it ends.
 func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
@@ -377,7 +377,7 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	check(flow.departure.is_under_way(), "A on the lit stone: the party departs")
 	check_equal(flow.departure.seat, 1, "for the seat that pressed")
 	check_equal(rising, [true] as Array[bool], "rising, told at once")
-	check_equal(told, [] as Array[bool], "the loading screen not yet")
+	check_equal(told, [] as Array[bool], "the cover not yet")
 	_press_a_only(0)
 	check_equal(flow.departure.seat, 1, "a second A changes nothing")
 	_place(0, false)
@@ -387,8 +387,8 @@ func test_a_on_the_lit_stone_departs_and_the_run_starts_ticks_later() -> void:
 	check_equal(told, [] as Array[bool], "the whole rise on screen")
 	_tick()
 	check_equal(rising, [true, false] as Array[bool], "the rise ends")
-	check_equal(told, [true] as Array[bool], "as the loading screen comes down")
-	check_equal(order, [&"rise", &"cover", &"rise"] as Array[StringName], "the cover told before the rise's end, so the view holds it")
+	check_equal(told, [true] as Array[bool], "as the cover is wanted")
+	check_equal(order, [&"rise", &"cover", &"rise"] as Array[StringName], "the cover told before the rise's end, so the view goes on under it")
 	for i in Departure.TICKS - 1:
 		_tick()
 		check_equal(flow.mode, FlowScript.MODE_HUB, "tick %d: still the hub" % (i + 1))
@@ -421,7 +421,7 @@ func test_the_presser_leaving_hands_the_run_to_a_seat_still_there() -> void:
 
 
 ## The run's end (everyone down) departs for the hub: the run steps on for Departure.TICKS, the
-## loading screen is wanted from its first tick, and still while the hub is asked of the frames
+## departure's cover is wanted from its first tick, and still while the hub is asked of the frames
 ## service, until the hub stands.
 func test_the_runs_end_departs_for_the_hub_behind_the_loading_screen() -> void:
 	var told: Array[bool] = []
@@ -507,7 +507,7 @@ func test_the_main_menu_under_a_departure_starts_no_run() -> void:
 	events.emit_signal("main_menu_requested", 0)
 	check(not flow.departure.is_under_way(), "the departure ends")
 	check_equal(rising, [true, false] as Array[bool], "and the rise is told it ends")
-	check_equal(told, [] as Array[bool], "the loading screen was never wanted")
+	check_equal(told, [] as Array[bool], "the cover was never wanted")
 	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
 	check_equal(flow.state, FlowScript.State.IDLE, "and no run starts")

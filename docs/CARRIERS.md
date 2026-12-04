@@ -466,7 +466,7 @@ its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_st
 Growth widen it with its radius) is pulled toward its middle, harder near its core and harder the
 bigger it is (the owner, 2026-12-04: its pull, and its bend of shots below, are its card's
 `pull_strength` times its share of its full size, `CarrierBlackHole.well_pull`: 15% at its birth, its
-card's at its full size uneaten, more as it eats and merges; at most `SpellLimits.HOLE_TUG_MOST` on foes
+card's at its full size uneaten, more as it eats and merges, Bigger and Growth included; at most `SpellLimits.HOLE_TUG_MOST` on foes
 and `HOLE_BEND_MOST` on shots, technical bounds), the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
 every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD` (it eats what falls in, it blocks nothing), and `PROJECTILE` (once born it flies).

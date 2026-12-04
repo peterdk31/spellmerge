@@ -231,7 +231,9 @@ func test_a_small_hole_pulls_softly_and_a_big_one_hard() -> void:
 	grown = holes._bh_grown[0]
 	check(grown >= 2.0, "fed, it grew past twice its full size (%.2f)" % grown)
 	check(is_equal_approx(_arena.projectiles._well_bend[holes.hole_well(0)], HOLE.pull_strength * grown / SpellLimits.HOLE_BEND_PER), "and bends as much harder (%.2f)" % _arena.projectiles._well_bend[holes.hole_well(0)])
-	var off: float = 30.0
+	check_equal(holes.hole_ending(0), CarrierBlackHole.ENDING_OPEN, "still open, before its suck")
+	# Clear of its core (whose crush throws what touches it), well within its reach.
+	var off: float = _arena.projectiles.get_radius_of(slot) * 2.5
 	var imp: Node2D = _arena.add_imp(_at(slot) + Vector2(0.0, off))
 	_arena.run(STEP)
 	var reach: float = HOLE.pull_reach * holes._bh_grown[0]
@@ -240,6 +242,7 @@ func test_a_small_hole_pulls_softly_and_a_big_one_hard() -> void:
 	var pull: float = _arena.combat.knockback_of(imp).length() * _arena.combat._mass(_arena.combat._row_of_node(imp))
 	check(absf(pull - want) < want * 0.05, "it pulls a foe at its size's share of its card's (%.1f, want %.1f)" % [pull, want])
 	check(pull > HOLE.pull_strength, "harder than its card's pull at its core")
+
 
 func test_its_core_crushes_any_body_its_caster_too_every_tick() -> void:
 	_arena = ArenaScript.new(root)

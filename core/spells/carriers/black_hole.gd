@@ -30,7 +30,7 @@ extends Carrier
 ##   props are never pulled. Its pull grows with its size, as its reach does (the owner, 2026-12-04:
 ##   "Do gravity for a bh increase with its mass?" "Yes, with size"; `well_pull`): its card's
 ##   `pull_strength` times its share of its full size (15% at its birth, all of it at its full size
-##   uneaten, more with what it swallowed and merged), so one twice as big pulls twice as hard and as
+##   uneaten, more with what it swallowed and merged, Bigger and Growth included), so one twice as big pulls twice as hard and as
 ##   far; at most SpellLimits.HOLE_TUG_MOST at the core (`tug_of`, a technical bound). In its last suck
 ##   (H6) it pulls `SpellLimits.HOLE_SUCK_PULL` times as hard; in its freeze not at all.
 ## - **H3, it crushes what is in its core.** Its shot hits every body touching its `radius`, any team,

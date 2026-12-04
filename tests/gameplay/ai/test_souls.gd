@@ -472,10 +472,13 @@ func test_a_rolled_staff_with_the_sigil_summons_as_the_wardens_does() -> void:
 
 
 
-## Counts the casts each of `souls` makes into `ticks` (the step it made it, `_ticks`) and `by_soul` (a
+## Makes `souls` stand and counts the casts each makes into `ticks` (the step it made it, `_ticks`) and `by_soul` (a
 ## count a soul, by its id).
 func _count_casts(souls: Array[Actor], ticks: Array[int], by_soul: Dictionary) -> void:
 	for soul in souls:
+		# It stands while counted: a soul that fell would be made again as a new body, uncounted.
+		soul.health.max_health = 100000.0
+		soul.health.reset(100000.0)
 		by_soul[soul.id] = 0
 		var id: int = soul.id
 		soul.caster.cast_done.connect(func(_at: int, _o: Vector2, _d: Vector2) -> void:
@@ -483,11 +486,21 @@ func _count_casts(souls: Array[Actor], ticks: Array[int], by_soul: Dictionary) -
 			by_soul[id] = int(by_soul[id]) + 1)
 
 
-## `seconds` of the world, counting its steps (`_ticks`).
+## `seconds` of the world, counting its steps (`_ticks`); the souls counted (`_count_casts`) stand all
+## the while, so no cast goes uncounted (a soul made again is a new body).
 func _run_counted(seconds: float) -> void:
+	var before: Array[int] = []
+	for soul in _souls():
+		before.append(soul.id)
 	for i in roundi(seconds / STEP):
 		_run(STEP)
 		_ticks += 1
+	var after: Array[int] = []
+	for soul in _souls():
+		after.append(soul.id)
+	check_equal(after, before, "the same souls stood all the while")
+	for soul in _souls():
+		check(wizard.caster._is_my_soul(soul.id, soul.caster.pool_hand), "its holder knows it as a soul of that staff")
 
 
 ## An imp at `at` that the souls cannot kill.

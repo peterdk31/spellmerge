@@ -75,6 +75,9 @@ const WAIT_PRESSED: int = 1 << 9
 ## The most seconds a sigil's clock counts (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`):
 ## past every condition's amount (`SigilBase.AMOUNTS`), and where each starts.
 const SIGIL_CLOCK_MOST: float = 60.0
+## How long a soul's wind-up that waits for its body to land keeps its staff busy, a step at a time
+## (`_pool_busy`): any time above 0 holds the other souls until it leaves.
+const SOUL_WIND_BUSY: float = 0.001
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -457,15 +460,28 @@ func _step_souls(delta: float) -> void:
 
 ## The seconds hand `at`'s staff is busy for its souls: its own cooldown in Spells, and the cast of the
 ## soul that cast it last (`SoulTurns.last_caster`: a wind-up's delay is set only as it leaves, after
-## `pool_took`). INF with no Spells or caster number.
+## `pool_took`; a wind-up that waits for its body to land keeps it busy until it leaves). The last
+## caster counts only while its id still names a soul of this hand (one that fell is gone, and its id
+## may be another body's). INF with no Spells or caster number.
 func _pool_busy(at: int) -> float:
 	if actor.spells == null or number < 0:
 		return INF
 	var busy: float = actor.spells.cooldown_left(number, at)
 	var last: int = _soul_turns.last_caster(at)
-	if last >= 0:
-		busy = maxf(busy, actor.spells.cooldown_left(last, _soul_turns.last_staff(at)))
+	if last >= 0 and _is_my_soul(last, at):
+		var staff_at: int = _soul_turns.last_staff(at)
+		busy = maxf(busy, actor.spells.cooldown_left(last, staff_at))
+		if actor.spells.is_winding(last, staff_at):
+			busy = maxf(busy, SOUL_WIND_BUSY)
 	return busy
+
+
+## True while actor id `id` is a soul in play casting this body's hand `at`'s staff.
+func _is_my_soul(id: int, at: int) -> bool:
+	if actor.actors == null:
+		return false
+	var soul: Actor = actor.actors.node_of(id) as Actor
+	return soul != null and soul.caster != null and soul.caster.pool_holder == actor and soul.caster.pool_hand == at
 
 
 ## Each step, every summoning hand: how long its staff has stood ready for its souls (`SoulTurns`).

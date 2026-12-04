@@ -43,15 +43,18 @@ func take() -> void:
 	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0)
 	await settle(10)
 	flow.call("stand_all_now")
-	var elite: Actor = null
+	# A lambda captures a local by value: the elite found is kept in an Array.
+	var found: Array[Actor] = []
 	if not await wait_for(func() -> bool:
+		found.clear()
 		for enemy: Node in flow.get(&"_enemies"):
 			var body := enemy as Actor
 			if body != null and body.room == EAST and body.is_elite() and not body.is_spawning():
-				elite = body
-		return elite != null, 240):
+				found.append(body)
+		return not found.is_empty(), 240):
 		fail("the elite did not stand")
 		return
+	var elite: Actor = found[0]
 	# Staged: P1 stands still a few cells off, kept from harm while the souls gather and fight it.
 	wizard.health.invincible = true
 	Actor.set_local_place_of(wizard, elite.local_place() + Vector2(-140, 30))

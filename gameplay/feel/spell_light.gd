@@ -675,7 +675,7 @@ func set_room_tints(rects: PackedVector4Array, tints: PackedVector4Array, count:
 
 
 ## The floor drawn in round `count` circles of `circles` (each a world point x, y, the radius of the
-## core round it and how far in its lens draws, whole pixels: light_apply.gdshader's `warps`),
+## core round it and how far in its lens draws at the core, any part of a pixel: light_apply.gdshader's `warps`),
 ## MAX_WARPS at most, read at the next draw: a hole's lens (gameplay/feel/hole_looks.gd). This node
 ## knows nothing of holes. Only set when the circles change, or while there are any.
 func set_warps(circles: PackedVector4Array, count: int) -> void:

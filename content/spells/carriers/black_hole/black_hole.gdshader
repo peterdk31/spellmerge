@@ -11,18 +11,19 @@ render_mode blend_premul_alpha;
 //   caster's light shade, lit from the top-left (its lower right a shade down: the caster's base shade,
 //   its second infusion's with two or more; a two-pixel white-hot glint on its upper left). An enemy's
 //   is ringed in its ramp's base (Blight) just outside the rim. Its rotating arms are not drawn here:
-//   they are motes dragged in a spiral (the owner, 2026-12-03: "a black holes rotating arms should be
-//   motes being dragged in a spiral"; gameplay/feel/hole_looks.gd).
+//   they are motes thrown from spots turning round it, falling in (the owner, 2026-12-04;
+//   gameplay/feel/hole_arms.gd).
 // - **Its birth** (its card's `look_open`, the carrier's `birth_time`): a tiny point, a few pixels of
-//   Outline with its rim turning, two lit quarters chasing round it (an 8-frame loop); then it opens in
-//   3 frames, its inner edge and its glint coming in.
+//   Outline with its rim turning, two lit quarters chasing round it (an 8-frame loop); then it opens
+//   over OPEN_TIME, growing smoothly, eased out (`ease_open`), its inner edge and its glint coming in.
 // - **Its implosion** (its card's `look_fade`, the last seconds of its life: the carrier's last suck
-//   and its freeze, SpellLimits.HOLE_SUCK and HOLE_FREEZE): it shrinks to a point in 3 frames over the
-//   suck and holds the point through the freeze (HOLD); its burst is its end cue's
-//   (`black_hole_collapse`: the white ring, the shake, the motes thrown).
+//   and its freeze, SpellLimits.HOLE_SUCK and HOLE_FREEZE): it shrinks smoothly to a point over the
+//   suck, eased in (`ease_implode`: slow, then all at once), and holds the point through the freeze
+//   (HOLD); its burst is its end cue's (`black_hole_collapse`: the white ring, the shake, the motes thrown).
 // Its cards' particles (their looks') are born round it, out among its arms, once it is open.
-// Every stage is whole frames and whole art pixels (docs/STYLE.md, "Smooth"): no fades, no blur. Its size is
-// its shot's (it opens as a point a quarter of its size and grows), so every stage scales with it.
+// Its size changes smoothly, a little every frame, never in steps (the owner, 2026-12-04: "The collapse
+// of the black hole should happen more smoothly"); its pixels are the art's, crisp, no blur; a detail that comes or goes (the turning rim, the inner edge, the glint, an enemy's ring) fades. Its size is
+// its shot's (it opens as a point a quarter of its size and grows), so all of it scales with it.
 // The floor round it drawn in toward it (the lens) is Feel's light apply's warp list, and its arms of
 // motes are Feel's (gameplay/feel/hole_looks.gd): no lens with the Effects row low, no arms with
 // particles off. Blending is premultiplied: its pixels are opaque.
@@ -43,11 +44,11 @@ render_mode blend_premul_alpha;
 // every shot's particles drawn this frame.
 uniform float particle_share = 1.0;
 
-// The frames a second its stages step at: its opening, its turning loop and its turning point.
+// The frames a second of its turning loop (its turning point), and the frames of that loop.
 const float FPS = 12.0;
-// The frames of its turning loop, and of its opening and its shrink.
 const float LOOP = 8.0;
-const float OPEN_FRAMES = 3.0;
+// The seconds it opens over after its birth (gameplay/feel/hole_looks.gd's OPEN_TIME, which a test checks).
+const float OPEN_TIME = 0.25;
 // The share of its `look_fade` it holds as a point (its freeze: SpellLimits.HOLE_FREEZE over
 // HOLE_SUCK plus HOLE_FREEZE; gameplay/feel/hole_looks.gd's HOLD_SHARE, which a test checks).
 const float HOLD = 0.15 / 0.65;
@@ -59,9 +60,11 @@ const vec3 VOID_SHADOW = vec3(0.290, 0.078, 0.314);
 // (`look_open`), y the seconds of its end it collapses over (`look_fade`).
 uniform vec2 look_clock = vec2(0.4, 0.65);
 
-// Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 open, 5 to 7 imploding, 7 its
-// point held), its turning frame (0 to 7), whether it is an enemy's, its frame's seed.
+// Worked out once a hole (vertex): how far it has opened (0 to 1 eased; -1 while it is born), its
+// turning frame (0 to 7), whether it is an enemy's, its frame's seed.
 varying flat vec4 phase;
+// How far it has imploded (0 to 1 eased; 1 its point, held through its freeze).
+varying flat float imploded;
 // The quad's +x on the screen (it turns with a drifting hole; the drawing stays upright).
 varying flat vec2 axis;
 // Its quad's side in world pixels (its exact size: the instance's transform).
@@ -75,19 +78,18 @@ void vertex() {
 	SET_LOOK(L);
 	float since = still_since(code);
 	float left = still_left(code);
+	// As gameplay/feel/hole_looks.gd's `state_of`, `ease_open` and `ease_implode`; keep them equal.
 	float birth = max(look_clock.x, 0.0);
-	float stage = 4.0;
-	if (since < birth) {
-		stage = 0.0;
-	} else {
-		stage = min(floor((since - birth) * FPS) + 1.0, 4.0);
+	float opened = -1.0;
+	if (since >= birth) {
+		float open_left = 1.0 - clamp((since - birth) / OPEN_TIME, 0.0, 1.0);
+		opened = 1.0 - open_left * open_left * open_left;
 	}
 	float fade = max(look_clock.y, 0.001);
-	if (left < fade) {
-		stage = 5.0 + min(floor((fade - left) / (fade * (1.0 - HOLD)) * (OPEN_FRAMES - 1.0)), OPEN_FRAMES - 1.0);
-	}
+	float shrink = left < fade ? clamp((fade - left) / (fade * (1.0 - HOLD)), 0.0, 1.0) : 0.0;
+	imploded = shrink * shrink;
 	float swirl = mod(floor(sim_time * FPS + L.seed * LOOP), LOOP);
-	phase = vec4(stage, swirl, L.player == ENEMY_PLAYER ? 1.0 : 0.0, L.seed);
+	phase = vec4(opened, swirl, L.player == ENEMY_PLAYER ? 1.0 : 0.0, L.seed);
 	pal = palette_floats(L.core, L.bits);
 	side = length(MODEL_MATRIX[0].xy);
 	axis = side > 0.0001 ? MODEL_MATRIX[0].xy / side : vec2(1.0, 0.0);
@@ -101,27 +103,23 @@ vec4 hole_look(vec2 uv) {
 	vec2 c = p + 0.5;
 	float d = length(c);
 	float ang = atan(c.y, c.x);
-	float stage = phase.x;
-	// Its size as drawn: its hit size (STILL_HIT of the quad), in whole art pixels, at least a point.
-	float full = max(floor(size.x * STILL_HIT + 0.5), 3.0);
-	float r = full;
-	bool born = stage < 0.5;
-	float opening = born ? 0.0 : min(stage, OPEN_FRAMES);
-	float collapse = clamp(stage - 4.0, 0.0, OPEN_FRAMES);
-	if (collapse > 0.0) {
-		// Shrinking to a point: two thirds, a third, then the point (3 art pixels).
-		r = max(floor(mix(full, 3.0, collapse / OPEN_FRAMES) + 0.5), 3.0);
-	}
-	if (born) {
-		r = min(full, max(3.0, floor(full * 0.6 + 0.5)));
-	}
+	// Its size as drawn: its hit size (STILL_HIT of the quad) in art pixels, at least a point (3); born
+	// at 0.6 of it, growing to it as it opens, shrinking to its point as it implodes: any part of a
+	// pixel, so it changes a little every frame (as hole_looks.gd's `core_of`).
+	float full = max(size.x * STILL_HIT, 3.0);
+	bool born = phase.x < 0.0;
+	float opening = max(phase.x, 0.0);
+	float collapse = imploded;
+	float small = min(full, max(3.0, full * 0.6));
+	float grown = born ? small : mix(small, full, opening);
+	float r = mix(grown, min(grown, 3.0), collapse);
 	vec3 inner = palette_count(pal) < 0.5 ? VOID_SHADOW : palette_turn(pal, 0, 0, lo);
 	vec3 rim = hi;
 	vec3 shade = palette_turn(pal, 1, 1, mid);
 	float spin = phase.y / LOOP * TAU / 3.0;
 	vec4 colour = vec4(0.0);
 	// What its cards give off (their looks' particles), born round it among its arms, once it is open.
-	if (opening > 2.5 && collapse < 0.5 && emit_count() > 0.5) {
+	if (opening > 0.99 && collapse <= 0.0 && emit_count() > 0.5) {
 		// The same rule as `particles_of` in projectile_manager.gd; keep the two equal.
 		float asked = min(4.0 + 2.0 * emit_count(), float(MAX_PARTICLES));
 		// Each shot rounds its share by its own seed, so the pool's total stays near the share.
@@ -143,28 +141,34 @@ vec4 hole_look(vec2 uv) {
 	}
 	// The enemy's ring of Blight, just outside the rim.
 	if (phase.z > 0.5 && !born && d >= r && d < r + 1.0) {
-		colour = vec4(mid, 1.0);
+		// Fading in with its lit rim (premultiplied: its colour times how much of it shows).
+		float shown = clamp(opening * 3.0, 0.0, 1.0);
+		colour = vec4(mid * shown, shown);
 	}
 	if (d < r) {
-		// The rim, lit from the top-left: its lower right a shade down.
+		// The rim, lit from the top-left: its lower right a shade down. Born, it turns: two lit quarters
+		// chase round it, the rest of it dark; the turning fades into the lit rim over the first third of
+		// its opening (never a change of look in one frame).
 		bool lower_right = c.x + c.y > 0.0;
-		colour = vec4(lower_right ? shade : rim, 1.0);
-		if (born) {
-			// Turning: two lit quarters chase round it, the rest of it dark.
-			float q = fract((ang - spin * 3.0) / TAU * 2.0);
-			colour = vec4(q < 0.5 ? rim : lo, 1.0);
-		}
+		float q = fract((ang - spin * 3.0) / TAU * 2.0);
+		vec3 turning = q < 0.5 ? rim : lo;
+		float lit = born ? 0.0 : clamp(opening * 3.0, 0.0, 1.0);
+		colour = vec4(mix(turning, lower_right ? shade : rim, lit), 1.0);
 		if (d < r - 1.0) {
-			colour = vec4(born || r < 4.0 ? OUTLINE : inner, 1.0);
+			// Its inner edge comes in over the first half of its opening, and goes as it nears its point.
+			float edge = born ? 0.0 : clamp(opening * 2.0, 0.0, 1.0) * clamp(r - 3.0, 0.0, 1.0);
+			colour = vec4(mix(OUTLINE, inner, edge), 1.0);
 		}
 		if (d < r - 2.0) {
 			colour = vec4(OUTLINE, 1.0);
 		}
-		// The glint: two white-hot pixels on its upper left, inside the rim, once it has opened.
-		if (opening > 1.5 && collapse < 1.5 && r >= 6.0) {
+		// The glint: two white-hot pixels on its upper left, inside the rim, fading in over the second
+		// half of its opening and out as it starts to implode (or grows too small to hold it).
+		float glint = clamp(opening * 2.0 - 1.0, 0.0, 1.0) * (1.0 - clamp(collapse * 2.5, 0.0, 1.0)) * clamp((r - 5.0) * 0.5, 0.0, 1.0);
+		if (glint > 0.0) {
 			vec2 g = floor(vec2(-0.62, -0.62) * (r - 2.5));
 			if (p == g || p == g + vec2(1.0, 0.0)) {
-				colour = vec4(hot, 1.0);
+				colour = vec4(mix(colour.rgb, hot, glint), 1.0);
 			}
 		}
 	}

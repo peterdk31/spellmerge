@@ -1,8 +1,7 @@
 extends "res://tests/support/suite.gd"
-## Decoys and familiars for enemies (staffs F8d, docs/milestones/M2-staffs.md, "Enemy staffs"):
+## Decoys for enemies (staffs F8d, docs/milestones/M2-staffs.md, "Enemy staffs"):
 ## an enemy's decoy copies the enemy, is a target every shot but its enemy's hits and wears down,
-## and enemies never chase it; an enemy's familiar circles the enemy and casts what its triggers
-## give it (rules R4 F3), in the enemy's own spell; each enemy keeps PER_ENEMY of a kind, enemies share rows of their own
+## and enemies never chase it; each enemy keeps PER_ENEMY of a kind, enemies share rows of their own
 ## so a crowd never takes a wizard's, and an enemy's entities end with it. Every entity is its
 ## owner's actor id (actors G3b): the enemy's `caster`, the wizard's `id`, and whether a seat
 ## drives the owner sorts it into the seats' rows or the others'. The same world as
@@ -75,11 +74,6 @@ func before_each() -> void:
 	bolt.radius = 4.0
 	bolt.mana_cost = 2.0
 	_put(bolt, &"bolt")
-	var familiar := CarrierCard.new()
-	familiar.carrier = &"familiar"
-	familiar.lifetime = 6.0
-	familiar.mana_cost = 2.0
-	_put(familiar, &"familiar")
 	var timer := TriggerBase.new()
 	timer.event = TriggerBase.Event.TIMER
 	timer.wind_up = 0.25
@@ -190,65 +184,15 @@ func test_an_enemys_decoy_copies_it_aims_at_the_wizard_and_breaks() -> void:
 	check(_ended.size() == 1 and _ended[0][0] == enemy.id and _ended[0][1] == EntitiesScript.DECOY and _ended[0][2] == tag, "and its end is said under the enemy's actor id with its tag")
 
 
-func test_an_enemys_familiar_circles_it_and_its_timer_casts_the_enemys_spell() -> void:
-	var enemy := _enemy(_data([&"timer", &"familiar", &"bolt"]))
-	var tag: int = _spells.current_tag(enemy.id, 0)
-	_run(_ai(enemy).windup_time + 2.0 * STEP)
-	check_equal(_entities.count_owned(EntitiesScript.FAMILIAR, enemy.id), 1, "its familiar card makes one familiar")
-	_run(0.25)
-	var at: Vector2 = _entities.positions_of(enemy.id, tag)[0]
-	var centre: Vector2 = enemy.global_position + EntitiesScript.FAMILIAR_CENTRE
-	check(is_equal_approx(at.distance_to(centre), EntitiesScript.FAMILIAR_ORBIT), "it circles the enemy (%.2f from it)" % at.distance_to(centre))
-	var casters: Array[int] = []
-	for i in 12:
-		_run(STEP)
-		for slot in _projectiles.get_cap():
-			if _projectiles.is_alive(slot):
-				casters.append(SpellTag.caster_of(_projectiles.get_tag_of(slot)))
-	check(not casters.is_empty(), "its timer casts the enemy's spell (its bolt)")
-	check(casters.all(func(caster: int) -> bool: return caster == enemy.id), "as the enemy's")
-	check_equal(_entities.drawn_familiars(), 1, "drawn with the others")
-
-
-func test_a_familiar_casts_from_its_orb_outward_like_a_sprinkler() -> void:
-	# Rules R4 F8: what a familiar's timer casts comes from its orb, outward from what it circles,
-	# so as it circles its bolts go round.
-	var enemy := _enemy(_data([&"timer", &"familiar", &"bolt"]))
-	var tag: int = _spells.current_tag(enemy.id, 0)
-	_run(_ai(enemy).windup_time + 2.0 * STEP)
-	var centre: Vector2 = enemy.global_position + EntitiesScript.FAMILIAR_CENTRE
-	var ways: Array[Vector2] = []
-	for i in 24:
-		var orb: Vector2 = _entities.positions_of(enemy.id, tag)[0]
-		_run(STEP)
-		for slot in _projectiles.get_cap():
-			if _projectiles.is_alive(slot) and _projectiles.get_position_of(slot).distance_to(orb) < 0.5:
-				ways.append(_projectiles.get_velocity_of(slot).normalized())
-				check(ways[-1].dot((orb - centre).normalized()) > 0.95, "the bolt flies outward from the enemy through the orb")
-	check(ways.size() >= 2, "its bolts start at the orb (%d of them)" % ways.size())
-	check(ways.size() >= 2 and ways[0].angle_to(ways[1]) > 0.1, "and each goes another way as the orb circles")
-
-
-func test_an_enemys_familiar_without_a_trigger_casts_nothing() -> void:
-	var enemy := _enemy(_data([&"familiar"]))
-	_run(_ai(enemy).windup_time + 2.0 * STEP)
-	check_equal(_entities.count_owned(EntitiesScript.FAMILIAR, enemy.id), 1, "its familiar card makes one familiar")
-	var peak: int = 0
-	for i in 24:
-		_run(STEP)
-		peak = maxi(peak, _projectiles.get_count())
-	check_equal(peak, 0, "with no trigger it casts nothing (no payload of its own, rules R4 F3)")
-
-
 func test_an_enemys_entities_end_with_it() -> void:
-	var enemy := _enemy(_data([&"familiar", &"bolt"]))
+	var enemy := _enemy(_data([&"decoy", &"bolt"]))
 	var tag: int = _spells.current_tag(enemy.id, 0)
 	var caster: int = enemy.id
 	_run(_ai(enemy).windup_time + 2.0 * STEP)
-	check_equal(_entities.count_owned(EntitiesScript.FAMILIAR, caster), 1, "a familiar is live")
+	check_equal(_entities.count_owned(EntitiesScript.DECOY, caster), 1, "a decoy is live")
 	# Leaving the tree (dying, a new room) ends them.
 	root.remove_child(enemy)
-	check_equal(_entities.count_owned(EntitiesScript.FAMILIAR, caster), 0, "the enemy gone, its familiar ends")
+	check_equal(_entities.count_owned(EntitiesScript.DECOY, caster), 0, "the enemy gone, its decoy ends")
 	check(_ended.size() == 1 and _ended[0][0] == caster and _ended[0][2] == tag, "with entity_ended, so its end still counts")
 
 
@@ -258,7 +202,7 @@ func test_an_enemys_entities_end_with_it() -> void:
 ## under the decoy: its target numbers emptied, the next body's row was written past them (found by
 ## N3c's stress run).
 func test_a_wizards_decoy_leaves_before_the_services_are_renewed_at_a_runs_start() -> void:
-	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0, EntitiesScript.CASTER_BODY)
+	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0)
 	var decoy: Actor = _entities.decoy_of(_wizard.id)
 	check(decoy != null and decoy.is_inside_tree(), "the wizard's decoy is out")
 	if decoy == null:
@@ -282,7 +226,7 @@ func test_a_wizards_decoy_leaves_before_the_services_are_renewed_at_a_runs_start
 ## In the Tick's steps Entities steps no look of a decoy's (perf plan T4-11e): its seconds are left
 ## for the frame's looks pass, as a body's the Tick steps; stepped by hand its looks step at once.
 func test_a_decoy_stepped_in_the_ticks_steps_leaves_its_looks_for_the_frame() -> void:
-	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0, EntitiesScript.CASTER_BODY)
+	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0)
 	var decoy: Actor = _entities.decoy_of(_wizard.id)
 	check(decoy != null, "a decoy stands")
 	if decoy == null:
@@ -307,27 +251,26 @@ func test_enemies_keep_their_share_and_never_take_a_wizards_rows() -> void:
 	var first: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
 	var tag: int = SpellTag.make(first, 0, 0, 1)
 	for i in EntitiesScript.PER_ENEMY + 1:
-		_bus.entity_spawn_requested.emit(first, EntitiesScript.DECOY, Vector2(i * 10.0, 0.0), 5.0, tag, EntitiesScript.CASTER_POINT)
+		_bus.entity_spawn_requested.emit(first, EntitiesScript.DECOY, Vector2(i * 10.0, 0.0), 5.0, tag)
 	check_equal(_entities.count_owned(EntitiesScript.DECOY, first), EntitiesScript.PER_ENEMY, "one enemy keeps PER_ENEMY of a kind; one more ends its oldest")
 	check_equal(_ended.size(), 1, "and that end is said")
 	for row in EntitiesScript.ENEMY_ROWS + 4:
 		var other: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
-		_bus.entity_spawn_requested.emit(other, EntitiesScript.FAMILIAR, Vector2.ZERO, 5.0, SpellTag.make(other, 0, 0, 1), EntitiesScript.CASTER_POINT)
+		_bus.entity_spawn_requested.emit(other, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(other, 0, 0, 1))
 	check_equal(_entities.count(), EntitiesScript.ENEMY_ROWS, "the enemies fill only their own rows; the oldest give way")
 	var wizards_have: int = 0
 	for id in seated:
 		for i in EntitiesScript.PER_PLAYER:
-			_bus.entity_spawn_requested.emit(id, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(id, 0, 0, 1), EntitiesScript.CASTER_POINT)
-			_bus.entity_spawn_requested.emit(id, EntitiesScript.FAMILIAR, Vector2.ZERO, 5.0, SpellTag.make(id, 0, 1, 1), EntitiesScript.CASTER_POINT)
+			_bus.entity_spawn_requested.emit(id, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(id, 0, 0, 1))
 		wizards_have += _entities.count(&"", id)
-	# Decoys and familiars: two of the three kinds the players' rows hold room for (souls the third).
-	var two_kinds: int = EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER * 2
-	check_equal(wizards_have, two_kinds, "every wizard still gets every entity")
-	check_equal(_entities.count(), EntitiesScript.ENEMY_ROWS + two_kinds, "beside the enemies' (%d)" % _entities.count())
+	# Decoys: one of the two kinds the players' rows hold room for (souls the other).
+	var decoys: int = EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER
+	check_equal(wizards_have, decoys, "every wizard still gets every entity")
+	check_equal(_entities.count(), EntitiesScript.ENEMY_ROWS + decoys, "beside the enemies' (%d)" % _entities.count())
 	var ended: int = _ended.size()
-	_bus.entity_spawn_requested.emit(first, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(seated[0], 0, 0, 1), EntitiesScript.CASTER_POINT)
-	_bus.entity_spawn_requested.emit(seated[0], EntitiesScript.DECOY, Vector2.ZERO, 5.0, tag, EntitiesScript.CASTER_POINT)
-	check(_entities.count() == EntitiesScript.ENEMY_ROWS + two_kinds and _ended.size() == ended, "a spell tag of another caster makes nothing and ends nothing")
+	_bus.entity_spawn_requested.emit(first, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(seated[0], 0, 0, 1))
+	_bus.entity_spawn_requested.emit(seated[0], EntitiesScript.DECOY, Vector2.ZERO, 5.0, tag)
+	check(_entities.count() == EntitiesScript.ENEMY_ROWS + decoys and _ended.size() == ended, "a spell tag of another caster makes nothing and ends nothing")
 
 
 ## Enemies always hurt each other (actors G3c: the Enemy fire setting is gone): an enemy's bolt

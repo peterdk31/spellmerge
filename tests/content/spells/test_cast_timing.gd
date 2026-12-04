@@ -39,9 +39,9 @@ func test_no_card_locks_its_staff_for_long() -> void:
 
 func test_the_big_cards_cost_mana_instead() -> void:
 	# Each was a lockout of 2 s or more before the retune.
-	for id: StringName in [&"dash", &"teleport", &"swap", &"decoy", &"familiar"]:
+	for id: StringName in [&"dash", &"teleport", &"swap", &"decoy"]:
 		check(_carrier_card(id).mana_cost >= 20.0, "%s costs %s mana" % [id, _carrier_card(id).mana_cost])
-	check(_carrier_card(&"familiar").mana_cost > _carrier_card(&"bolt").mana_cost * 5.0, "a familiar costs many bolts")
+	check(_carrier_card(&"decoy").mana_cost > _carrier_card(&"bolt").mana_cost * 5.0, "a decoy costs many bolts")
 
 
 func test_the_starter_staffs_share_one_cooldown() -> void:

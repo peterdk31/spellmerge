@@ -399,8 +399,8 @@ func _listen() -> void:
 		_put("moved %s %s %s at %s" % [_who(caster), mode, _node(tag), _at(at)]))
 	bus.target_move_requested.connect(func(caster: int, target: Node, to: Vector2) -> void:
 		_put("swap %s %s to %s" % [_who(caster), _name_of(target), _at(to)]))
-	bus.entity_spawn_requested.connect(func(caster: int, kind: StringName, at: Vector2, seconds: float, tag: int, anchor: int) -> void:
-		_put("spawn %s %s %s at %s for %s by %d" % [_who(caster), kind, _node(tag), _at(at), str(roundi(seconds * 1000.0)) if is_finite(seconds) else "ever", anchor]))
+	bus.entity_spawn_requested.connect(func(caster: int, kind: StringName, at: Vector2, seconds: float, tag: int) -> void:
+		_put("spawn %s %s %s at %s for %s" % [_who(caster), kind, _node(tag), _at(at), str(roundi(seconds * 1000.0)) if is_finite(seconds) else "ever"]))
 	bus.entity_ended.connect(func(caster: int, kind: StringName, at: Vector2, tag: int) -> void:
 		_put("ended %s %s %s at %s" % [_who(caster), kind, _node(tag), _at(at)]))
 	bus.entity_end_requested.connect(func(caster: int, tag: int) -> void:

@@ -10,7 +10,6 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const WarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
-const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ShaderSource := preload("res://tests/support/shader_source.gd")
 
 ## The plain shader each area draws a card with no look of its own by: what a card's shader copies.
@@ -19,13 +18,12 @@ const PLAIN: Dictionary = {
 	Carrier.LOOK_STILL: "res://core/projectiles/shot_still.gdshader",
 	Carrier.LOOK_BEAM: "res://core/projectiles/shot_beam.gdshader",
 	Carrier.LOOK_SWING: "res://core/projectiles/shot_swing.gdshader",
-	Carrier.LOOK_ORB: "res://core/projectiles/shot_orbit.gdshader",
 	Carrier.LOOK_PORTAL: "res://core/projectiles/shot_portal.gdshader",
 }
-## The particle rule of a shader that draws its card particles (a still shot's quad, an orb):
+## The particle rule of a shader that draws its card particles (a still shot's quad):
 ## 4 + 2 a kind, at most MAX_PARTICLES. The others' particles are Feel's motes.
 const PARTICLE_RULE: String = "min(4.0 + 2.0 * emit_count(), float(MAX_PARTICLES))"
-const DRAWS_PARTICLES: Array[int] = [Carrier.LOOK_STILL, Carrier.LOOK_ORB]
+const DRAWS_PARTICLES: Array[int] = [Carrier.LOOK_STILL]
 
 var registry: Node
 
@@ -49,7 +47,7 @@ func test_some_cards_have_a_look_of_their_own() -> void:
 	var ids: Array[StringName] = []
 	for each: Array in _looked_cards():
 		ids.append((each[0] as CarrierCard).id)
-	for id: StringName in [&"rune", &"wall", &"pool", &"bolt", &"swap", &"beam", &"swing", &"familiar", &"portal"]:
+	for id: StringName in [&"rune", &"wall", &"pool", &"bolt", &"swap", &"beam", &"swing", &"portal"]:
 		check(ids.has(id), "%s draws with its folder's shader" % id)
 
 
@@ -92,7 +90,7 @@ func test_no_card_shader_reads_the_light_floats() -> void:
 
 func test_every_card_shader_is_warmed_before_the_first_room() -> void:
 	# Each area warms the card shaders it draws, as it draws them: the projectile manager its
-	# bodies (numbered when Spells starts), Feel its beams', trails' and portals', Entities its orbs'.
+	# bodies (numbered when Spells starts), Feel its beams', trails' and portals'.
 	var manager := own(ProjectilesScript.new()) as ProjectilesScript
 	var spells := own(SpellsScript.new()) as Node
 	spells.set(&"registry", registry)
@@ -101,9 +99,6 @@ func test_every_card_shader_is_warmed_before_the_first_room() -> void:
 	var feel := own(FeelScript.new()) as FeelScript
 	feel.spells = spells
 	feel._warm_card_looks()
-	var entities := own(EntitiesScript.new()) as EntitiesScript
-	entities.spells = spells as SpellsScript
-	entities.use_familiar_look()
 	var warmed: Array[Shader] = WarmupScript.shaders()
 	for each: Array in _looked_cards():
 		var carrier_card: CarrierCard = each[0]
@@ -128,9 +123,9 @@ func test_a_look_shader_on_a_carrier_with_no_look_is_reported() -> void:
 
 
 func test_every_card_shader_takes_every_uniform_its_area_sets() -> void:
-	# A card that draws a look of its own (no longer its area's plain include: the beam, the swing,
-	# the familiar; the owner, 2026-11-08) is still handed its area's uniforms (Feel's beams and
-	# trails, Entities' orbs, the manager's batches), so it declares every one, or a setting falls
+	# A card that draws a look of its own (no longer its area's plain include: the beam, the swing;
+	# the owner, 2026-11-08) is still handed its area's uniforms (Feel's beams and
+	# trails, the manager's batches), so it declares every one, or a setting falls
 	# on nothing and the look draws stale.
 	for each: Array in _looked_cards():
 		var carrier_card: CarrierCard = each[0]

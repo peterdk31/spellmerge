@@ -1,7 +1,7 @@
 extends RefCounted
 ## One piece of content in a short scripted fight (online-ready N12, docs/milestones/online-ready.md):
 ## the enemy tests' world (tests/gameplay/ai/ai_fixture.gd: its own bus, actor table, projectile
-## manager, Spells, Combat and team board) with Entities (decoys, familiars) and a frames service of
+## manager, Spells, Combat and team board) with Entities (decoys, souls) and a frames service of
 ## its own, stepped by hand in the Tick's order (core/sim/tick.gd, STEPS): the seats' frames, the
 ## projectiles, Spells, Combat, Entities (and the team board the brains share), then every body by
 ## actor id.

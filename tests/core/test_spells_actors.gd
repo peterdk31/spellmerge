@@ -63,7 +63,7 @@ func before_each() -> void:
 	_bus.caster_move_requested.connect(func(caster: int, _mode: StringName, _to: Vector2, _seconds: float, tag: int) -> void: _moves.append([caster, tag]))
 	_bus.cue_shown.connect(func(player: int, _cue: StringName, at: Vector2, _direction: Vector2, radius: float, _tint: Color, _look: int) -> void: _areas.append([player, at, radius]))
 	_bus.carrier_shown.connect(func(caster: int, _carrier_card: StringName, _at: Vector2, _dir: Vector2, _length: float, _tint: Color, _look: int) -> void: _shown.append(caster))
-	_bus.entity_spawn_requested.connect(func(caster: int, _kind: StringName, _at: Vector2, _seconds: float, _tag: int, _anchor: int) -> void: _spawns.append(caster))
+	_bus.entity_spawn_requested.connect(func(caster: int, _kind: StringName, _at: Vector2, _seconds: float, _tag: int) -> void: _spawns.append(caster))
 	_bus.mana_refund_requested.connect(func(caster: int, at: int, amount: float) -> void: _refunds.append([caster, amount, at]))
 	_bus.mana_reserved.connect(func(player: int, at: int, amount: float) -> void: _reserved.append([player, amount, at]))
 	_carrier_card(&"bolt", 300.0, 1.0)

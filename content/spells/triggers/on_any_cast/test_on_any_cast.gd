@@ -103,9 +103,9 @@ func test_a_cast_that_never_leaves_sets_nothing_off() -> void:
 
 func test_it_works_on_a_carrier_that_lasts() -> void:
 	var arena := ArenaScript.new(root)
-	var lasting: CompiledStaff = arena.install_cards(0, 1, ["on_any_cast", "familiar", "bolt"])
+	var lasting: CompiledStaff = arena.install_cards(0, 1, ["on_any_cast", "decoy", "bolt"])
 	arena.free_all()
-	check(not lasting.wasted.has(0), "a familiar lasts")
+	check(not lasting.wasted.has(0), "a decoy lasts")
 
 
 func test_the_builder_says_it() -> void:

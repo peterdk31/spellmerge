@@ -127,7 +127,7 @@ func _lc_leave(tag: int, every: bool) -> void:
 
 
 ## The entity with `key` (`entity_key`) of `tag` ended: its entries leave, and no other entity's
-## of that tag (each decoy is its own body; each familiar its own orb).
+## of that tag (each decoy is its own body).
 func _lc_leave_key(tag: int, key: int) -> void:
 	var i: int = rt._lc_count - 1
 	while i >= 0:

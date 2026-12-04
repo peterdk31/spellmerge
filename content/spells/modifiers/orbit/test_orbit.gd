@@ -231,7 +231,7 @@ func test_a_held_beam_turns_the_whole_staff_round_the_hand() -> void:
 
 
 func test_wasted_on_what_never_leaves_the_body() -> void:
-	for carrier_card: StringName in [&"dash", &"teleport", &"swing", &"slam", &"decoy", &"familiar", &"portal"]:
+	for carrier_card: StringName in [&"dash", &"teleport", &"swing", &"slam", &"decoy", &"portal"]:
 		check(not Carriers.of(carrier_card).works(ModifierBase.Behaviour.ORBIT), "nothing of a %s circles" % carrier_card)
 	for carrier_card: StringName in [&"bolt", &"atom", &"swap", &"beam", &"rune", &"pool", &"wall"]:
 		check(Carriers.of(_carrier_card(carrier_card).carrier).works(ModifierBase.Behaviour.ORBIT), "a %s circles" % carrier_card)

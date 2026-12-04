@@ -81,7 +81,6 @@ func test_moves_blocks_spawns_heals() -> void:
 	check(_sense(["wall"]).blocks, "a wall blocks shots")
 	check(_sense(["shield", "pulse"]).blocks, "a shield Pulse on the caster blocks")
 	check(_sense(["decoy"]).spawns, "a decoy is a body of its own")
-	check(_sense(["familiar"]).spawns, "a familiar too")
 	var mend: CastSense = _sense(["mend", "bolt"])
 	check(mend.heals, "a mend bolt heals")
 	check_equal(mend.damage, 0.0, "and hurts nobody")

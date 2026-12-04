@@ -64,7 +64,7 @@ func test_every_new_enum_value_is_inside_the_validator_range() -> void:
 	trigger.event = TriggerBase.Event.REACTION
 	check(trigger.range_problems().is_empty(), "the last trigger event is in range")
 	var carrier_card := CarrierCard.new()
-	carrier_card.carrier = &"familiar"
+	carrier_card.carrier = &"decoy"
 	check(carrier_card.range_problems().is_empty(), "a named carrier is in range")
 
 

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
-## Tests for the entity and line carriers of the staffs (B2c): familiar and decoy ask for entities
-## a step ahead and end through the events (a familiar casts what its triggers give it, rules R4
-## F3); wall is one solid still shot (a short-lived wall across the aim, rules R4 F6). It runs a
+## Tests for the entity and line carriers of the staffs (B2c): decoy asks for entities a step
+## ahead and ends through the events (with no Entities here, it casts what its triggers give it from
+## where it was made, rules R4 F3); wall is one solid still shot (a short-lived wall across the aim, rules R4 F6). It runs a
 ## real projectile manager and event bus, stepped by hand, with cards built in code.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -25,7 +25,7 @@ var _mgr: ManagerScript
 var _bus: EventsScript
 ## Every projectile_hit as [player, target, position, tag].
 var _hits: Array = []
-## Every entity_spawn_requested as [player, kind, position, seconds, tag, caster].
+## Every entity_spawn_requested as [player, kind, position, seconds, tag].
 var _spawns: Array = []
 ## Every entity_end_requested as [player, tag].
 var _end_requests: Array = []
@@ -56,8 +56,8 @@ func before_each() -> void:
 		_explosions.append([player, at, size, cue]))
 	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, _shot: int) -> void:
 		_hits.append([player, target, at, tag]))
-	_bus.entity_spawn_requested.connect(func(player: int, kind: StringName, at: Vector2, seconds: float, tag: int, caster: int) -> void:
-		_spawns.append([player, kind, at, seconds, tag, caster]))
+	_bus.entity_spawn_requested.connect(func(player: int, kind: StringName, at: Vector2, seconds: float, tag: int) -> void:
+		_spawns.append([player, kind, at, seconds, tag]))
 	_bus.entity_end_requested.connect(func(player: int, tag: int) -> void:
 		_end_requests.append([player, tag]))
 	_bus.cue_shown.connect(func(player: int, _cue: StringName, at: Vector2, _direction: Vector2, radius: float, _tint: Color, _look: int) -> void: _areas.append([player, at, radius]))
@@ -68,9 +68,6 @@ func before_each() -> void:
 	# better to test the real cards?").
 	_fake.items[&"pulse"] = load("res://content/spells/carriers/pulse/pulse.tres")
 	bolt.base_damage = 10
-	var familiar: CarrierCard = _carrier_card(&"familiar", 0.0, 6.0)
-	familiar.carrier = &"familiar"
-	familiar.radius = 5.0
 	var decoy: CarrierCard = _carrier_card(&"decoy", 0.0, 4.0)
 	decoy.carrier = &"decoy"
 	decoy.radius = 8.0
@@ -185,16 +182,13 @@ func test_a_mirrored_decoy_is_a_second_decoy() -> void:
 	check_equal(_spawns.size(), 2, "two decoys")
 
 
-func test_a_decoy_and_a_familiar_appear_a_step_ahead_and_a_mirror_puts_its_copy_behind() -> void:
+func test_a_decoy_appears_a_step_ahead_and_a_mirror_puts_its_copy_behind() -> void:
 	# Rules R4 F3: what a caster places appears twice its size ahead along the aim.
-	for card: StringName in [&"decoy", &"familiar"]:
-		_spawns.clear()
-		_spells.clear()
-		_build(0, [&"mirror", card])
-		_cast()
-		var step: float = (_fake.items[card] as CarrierCard).radius * 2.0
-		check(_spawns.size() == 2 and (_spawns[0][2] as Vector2).is_equal_approx(Vector2(step, 0.0)), "the %s ahead: %s" % [card, _spawns])
-		check(_spawns.size() == 2 and (_spawns[1][2] as Vector2).is_equal_approx(Vector2(-step, 0.0)), "its mirror's behind: %s" % [_spawns])
+	_build(0, [&"mirror", &"decoy"])
+	_cast()
+	var step: float = (_fake.items[&"decoy"] as CarrierCard).radius * 2.0
+	check(_spawns.size() == 2 and (_spawns[0][2] as Vector2).is_equal_approx(Vector2(step, 0.0)), "the decoy ahead: %s" % [_spawns])
+	check(_spawns.size() == 2 and (_spawns[1][2] as Vector2).is_equal_approx(Vector2(-step, 0.0)), "its mirror's behind: %s" % [_spawns])
 
 
 func test_a_lone_rune_appears_a_step_ahead() -> void:
@@ -211,25 +205,16 @@ func test_a_mirrored_rune_is_placed_behind() -> void:
 	check(found.size() == 2 and found[0].distance_to(-found[1]) < 0.01 and absf(absf(found[0].x) - 14.0) < 0.01, "one ahead, one behind: %s" % [found])
 
 
-func test_familiar_asks_for_an_entity() -> void:
-	var tag: int = _build(0, [&"familiar", &"bolt"])
-	_cast()
-	check_equal(_spawns.size(), 1, "one entity asked for")
-	check(_spawns.size() == 1 and _spawns[0][1] == &"familiar" and is_equal_approx(_spawns[0][3], 6.0) and _spawns[0][4] == tag, "a familiar for its lifetime, under the carrier's tag: %s" % [_spawns])
-	check_equal(_mgr.get_count(), 0, "no shot leaves the caster")
-	check_equal(_spells.live_shots(tag), 1, "the entity keeps its build alive")
-
-
-func test_a_familiar_casts_nothing_of_its_own() -> void:
+func test_a_decoy_casts_nothing_of_its_own() -> void:
 	# Rules R4 F3: no built-in payload; the bolt after it is the staff's next cast.
-	_build(0, [&"familiar", &"bolt"])
+	_build(0, [&"decoy", &"bolt"])
 	_cast()
 	_tick(120)
-	check_equal(_mgr.get_count(), 0, "a familiar with no trigger casts nothing")
+	check_equal(_mgr.get_count(), 0, "a decoy with no trigger casts nothing")
 
 
-func test_a_familiar_casts_what_its_timer_gives_it() -> void:
-	var tag: int = _build(0, [&"timer", &"familiar", &"bolt"])
+func test_a_decoy_casts_what_its_timer_gives_it() -> void:
+	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
 	_cast()
 	_tick(31)
 	var found: Array[Vector2] = _positions()
@@ -242,77 +227,79 @@ func test_a_familiar_casts_what_its_timer_gives_it() -> void:
 	check_equal(_mgr.get_count(), 2, "and again every tick")
 
 
-func test_a_familiar_shows_where_it_appears_and_ends_where_it_goes() -> void:
-	var tag: int = _build(0, [&"familiar", &"bolt"])
+func test_a_decoy_shows_where_it_appears_and_ends_where_it_goes() -> void:
+	var tag: int = _build(0, [&"decoy", &"bolt"])
 	var ended: Array = []
 	_bus.carrier_ended.connect(func(player: int, carrier_card: StringName, at: Vector2, _direction: Vector2, size: float, _tint: Color, _look: int) -> void:
 		ended.append([player, carrier_card, at, size]))
 	_cast()
-	check(_shown.size() == 1 and _shown[0][1] == &"familiar" and _shown[0][2].is_equal_approx(_spawns[0][2]), "it shows where it is made: %s" % [_shown])
-	_bus.entity_ended.emit(0, &"familiar", Vector2(30, 40), tag)
-	check(ended.size() == 1 and ended[0][1] == &"familiar" and ended[0][2].is_equal_approx(Vector2(30, 40)), "and ends where it went: %s" % [ended])
+	check(_shown.size() == 1 and _shown[0][1] == &"decoy" and _shown[0][2].is_equal_approx(_spawns[0][2]), "it shows where it is made: %s" % [_shown])
+	_bus.entity_ended.emit(0, &"decoy", Vector2(30, 40), tag)
+	check(ended.size() == 1 and ended[0][1] == &"decoy" and ended[0][2].is_equal_approx(Vector2(30, 40)), "and ends where it went: %s" % [ended])
 
 
 func test_entity_events_for_another_player_are_ignored() -> void:
-	var tag: int = _build(0, [&"familiar", &"bolt"])
+	var tag: int = _build(0, [&"decoy", &"bolt"])
 	_cast()
-	_bus.entity_ended.emit(1, &"familiar", Vector2.ZERO, tag)
-	check_equal(_spells.live_shots(tag), 1, "player 1 cannot end player 0's familiar")
+	_bus.entity_ended.emit(1, &"decoy", Vector2.ZERO, tag)
+	check_equal(_spells.live_shots(tag), 1, "player 1 cannot end player 0's decoy")
 
 
-func test_a_familiar_stops_casting_when_it_ends() -> void:
-	var tag: int = _build(0, [&"timer", &"familiar", &"bolt"])
+func test_a_decoy_stops_casting_when_it_ends() -> void:
+	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
 	_cast()
-	_bus.entity_ended.emit(0, &"familiar", Vector2.ZERO, tag)
+	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
 	_tick(60)
 	check_equal(_mgr.get_count(), 0, "it is gone")
 	check_equal(_spells.live_shots(tag), 0, "and no longer counted")
 
 
-func test_a_familiar_outlives_a_rebuild_of_its_staff() -> void:
-	var tag: int = _build(0, [&"timer", &"familiar", &"bolt"])
+func test_a_decoy_outlives_a_rebuild_of_its_staff() -> void:
+	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
 	_cast()
 	_build(0, [&"bolt"])
 	_tick(31)
-	check_equal(_mgr.get_count(), 1, "the old familiar still casts what it was built with")
+	check_equal(_mgr.get_count(), 1, "the old decoy still casts what it was built with")
 	_mgr.clear()
-	_bus.entity_ended.emit(0, &"familiar", Vector2.ZERO, tag)
-	check(_spells.profile(tag) == null, "the old build is forgotten once its familiar is gone")
+	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
+	check(_spells.profile(tag) == null, "the old build is forgotten once its decoy is gone")
 
 
-func test_a_held_familiar_stays_until_the_staff_is_cast_again() -> void:
-	var tag: int = _build(0, [&"hold", &"familiar", &"bolt"])
+func test_a_held_decoy_stays_until_the_staff_is_cast_again() -> void:
+	var tag: int = _build(0, [&"hold", &"decoy", &"bolt"])
 	_cast()
 	check(_spawns.size() == 1 and is_inf(_spawns[0][3]), "it lasts until it is ended")
 	check(_spells.is_holding(0, 0), "the staff is holding")
 	_tick(90)
 	check_equal(_cast(), 0.0, "the next press switches it off")
-	check_equal(_end_requests, [[0, tag]], "and asks ai to end the familiar")
-	_bus.entity_ended.emit(0, &"familiar", Vector2.ZERO, tag)
+	check_equal(_end_requests, [[0, tag]], "and asks ai to end the decoy")
+	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
 	check(not _spells.is_holding(0, 0), "no longer holding once it has ended")
 
 
-func test_a_rebuild_ends_a_held_familiar() -> void:
-	var tag: int = _build(0, [&"hold", &"familiar", &"bolt"])
+func test_a_rebuild_ends_a_held_decoy() -> void:
+	var tag: int = _build(0, [&"hold", &"decoy", &"bolt"])
 	_cast()
 	_build(0, [&"bolt"])
 	check_equal(_end_requests, [[0, tag]], "editing the staff ends it")
 
 
-func test_a_revoked_build_ends_its_familiars() -> void:
-	var tag: int = _build(0, [&"familiar", &"bolt"])
+func test_a_revoked_build_ends_its_decoys() -> void:
+	var tag: int = _build(0, [&"decoy", &"bolt"])
 	_cast()
 	for i in SpellLimits.GENERATIONS:
 		_build(0, [&"bolt"])
-	check_equal(_end_requests, [[0, tag]], "the revoked build's familiar is told to end")
-	_bus.entity_ended.emit(0, &"familiar", Vector2.ZERO, tag)
+	check_equal(_end_requests, [[0, tag]], "the revoked build's decoy is told to end")
+	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
 	check_equal(_spells.live_shots(tag), 0, "and its late answer changes nothing")
 
 
 func test_decoy_asks_for_an_entity() -> void:
 	var tag: int = _build(0, [&"decoy"])
 	_cast()
-	check(_spawns.size() == 1 and _spawns[0][1] == &"decoy" and is_equal_approx(_spawns[0][3], 4.0) and _spawns[0][4] == tag, "a decoy for its lifetime: %s" % [_spawns])
+	check(_spawns.size() == 1 and _spawns[0][1] == &"decoy" and is_equal_approx(_spawns[0][3], 4.0) and _spawns[0][4] == tag, "a decoy for its lifetime, under the carrier's tag: %s" % [_spawns])
+	check_equal(_mgr.get_count(), 0, "no shot leaves the caster")
+	check_equal(_spells.live_shots(tag), 1, "the entity keeps its build alive")
 
 
 func test_a_decoy_fires_its_on_expire_payload_where_it_ends() -> void:
@@ -482,10 +469,10 @@ func test_a_beam_with_no_pierce_hits_only_the_first() -> void:
 
 ## Run generation RG4: the party leaves a room (`room_left`): what was cast in it ends quietly with it
 ## (no blast, no payload, no request), the staff's build stays, and it casts again in the next room.
-func test_leaving_the_room_ends_its_familiars_quietly_and_keeps_the_build() -> void:
-	var held: int = _build(0, [&"hold", &"timer", &"blast", &"familiar", &"bolt"])
+func test_leaving_the_room_ends_its_decoys_quietly_and_keeps_the_build() -> void:
+	var held: int = _build(0, [&"hold", &"timer", &"blast", &"decoy", &"bolt"])
 	_cast()
-	check(_spells.is_holding(0, 0) and _spells.live_shots(held) == 1, "a held familiar casting on a timer")
+	check(_spells.is_holding(0, 0) and _spells.live_shots(held) == 1, "a held decoy casting on a timer")
 	_explosions.clear()
 	_bus.room_left.emit(0)
 	check_equal(_spells.live_shots(held), 0, "it no longer counts as a live shot")
@@ -494,7 +481,7 @@ func test_leaving_the_room_ends_its_familiars_quietly_and_keeps_the_build() -> v
 	check(_explosions.is_empty(), "no blast where it was")
 	_tick(90)
 	check_equal(_mgr.get_count(), 0, "its timer fires no more")
-	_bus.entity_ended.emit(0, &"familiar", Vector2(10, 10), held)
+	_bus.entity_ended.emit(0, &"decoy", Vector2(10, 10), held)
 	check(_explosions.is_empty() and _spells.live_shots(held) == 0, "an end heard later is ignored")
 	check_equal(_spells.current_tag(0, 0, 0), held, "the build stays")
 	_spawns.clear()

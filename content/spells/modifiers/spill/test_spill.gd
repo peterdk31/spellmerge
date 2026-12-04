@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## splashes wide where it lands. Every touch of the floor it makes where it lands is its strength
 ## wider (a shot's end, a blast, a pulse, a pool); a carrier that only passes over the floor (a dash, a
 ## swing, a beam, a slam) touches that wide where it lands; one that makes a body or a gate (a decoy,
-## a familiar, a portal) lands nothing (wasted). With no infusion nothing touches the floor, so Spill
+## a portal) lands nothing (wasted). With no infusion nothing touches the floor, so Spill
 ## alone is wasted. Played on every carrier card the registry finds, with Fire on it.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")

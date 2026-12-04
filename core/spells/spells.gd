@@ -35,7 +35,7 @@ extends Node
 ## (`SpellLimits.RUNE_ARM`) and then hits whatever is on it, its source too. A payload is cast by the
 ## shot that fired it while that shot flies, by the body that fired it (a decoy's, a dashing wizard's
 ## timer, `on hurt` or end, a barrier's block: `body_caster`; owner, 2026-11-06), else by the point
-## (`_caster`): dash, teleport, pull, swap and recoil move that shot or body, orbit, familiar and
+## (`_caster`): dash, teleport, pull, swap and recoil move that shot or body, orbit and
 ## return circle it, a beam, swing or slam is held by it. A payload's Pulse is round it too
 ## (docs/CARRIERS.md, "Pulse: a ring from the cast point"); its actor stays the wizard. A trigger fires every
 ## time its event happens, as long as its carrier lives (owner, 2026-10-29: no per-shot count).
@@ -84,11 +84,11 @@ extends Node
 ## with its aim reversed (a move back the other way: the two add up to none, rules R4 F1); an echo
 ## hits at half damage.
 ##
-## Entities and walls (B2c): `familiar` and `decoy` ask `ai` for an entity
+## Entities and walls (B2c): `decoy` asks `ai` for an entity
 ## (`entity_spawn_requested`) a step ahead along the aim, as a rune is placed (`_placed_at`),
-## count it as a live shot of their tag until `entity_ended`, give a decoy's body its shield as a
-## barrier and turn the shots round it with its deflect as it appears (`CarrierDecoy`), and fire an
-## entity's `on expire` payload and `blast` at its end point. A familiar casts only what its triggers give it (rules R4 F3), as any carrier that lasts; `hold` keeps an entity until its staff is cast again (`entity_end_requested`). `wall`
+## counts it as a live shot of its tag until `entity_ended`, gives a decoy's body its shield as a
+## barrier and turns the shots round it with its deflect as it appears (`CarrierDecoy`), and fires an
+## entity's `on expire` payload and `blast` at its end point. `hold` keeps an entity until its staff is cast again (`entity_end_requested`). `wall`
 ## is one solid still shot across the aim, a short-lived wall (`CarrierWall.launch`).
 ##
 ## Moves, areas and refunds (B2d): a `dash` or `teleport` asks the caster's body to move along
@@ -329,8 +329,8 @@ var _rec_prev: PackedInt64Array = PackedInt64Array()
 ## The live carriers with a trigger of `TriggerBase.LIVE` (timer, on hurt, on recast, on near), `_lc_count` of them (rules R4d): every
 ## carrier that lasts joins as it starts (`_lc_join`), whatever it is, and `_lc_where` says where
 ## it is now: the shot in a slot (`LC_SLOT`; also the shot a dash moves), a row of its carrier
-## (`LC_ROW`: a beam's or a swing's tip, `Carrier.tip_of`), an actor's body (a wizard's dash, a decoy) or a point (a familiar's orb,
-## which Entities moves: `familiar_at`, keyed by `_lc_seq`). One `_lc_tied` to its row ends with
+## (`LC_ROW`: a beam's or a swing's tip, `Carrier.tip_of`), an actor's body (a wizard's dash, a decoy) or a point (a portal's exit).
+## One `_lc_tied` to its row ends with
 ## it (a shot, a beam, a swing); the others
 ## live `_lc_left` seconds (a dash, an entity) or until they leave (`_lc_leave`: an
 ## entity that ended). `_lc_clock` is the seconds to the next tick (`on near`: to its next look),
@@ -422,10 +422,10 @@ var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 ## (CASTER_BODY, a staff's cast, by any actor: a player's wizard or an enemy); the body of an actor
 ## that fired a payload (`body_caster(id)`, CASTER_BODIES and below: a decoy's, or the wizard's for a
 ## dash's timer or end, a barrier's block; owner, 2026-11-06); the point it starts from
-## (CASTER_POINT: a payload whose shot is gone, or one a beam or a familiar fired); or the
+## (CASTER_POINT: a payload whose shot is gone, or one a beam fired); or the
 ## slot of the shot that fired the payload, while it is the shot with `_caster_seq`. One rule for
-## every card that names the caster: dash, teleport, pull, swap and recoil move it; orbit, familiar
-## and a returning shot circle it or come back to it; a beam, swing or slam is held by it; the cards
+## every card that names the caster: dash, teleport, pull, swap and recoil move it; orbit and a
+## returning shot circle it or come back to it; a beam, swing or slam is held by it; the cards
 ## a payload leaves with no carrier land on it. The actor stays the cast's own: credit, budgets,
 ## colours and tag. A payload's caster keeps the payload's build, as a shot in the air does; only
 ## the actor's own cast (CASTER_BODY) goes with its staff's rebuild.
@@ -479,12 +479,12 @@ var _blasting: bool = false
 ## `cast_staff`'s `walk`): a move it casts itself is turned by it.
 var _walk_turn: PackedFloat32Array = PackedFloat32Array()
 ## While `entity_spawn_requested` is sent, the key of the entity it asks for (0 at other times):
-## Entities keeps it and hands it back with `familiar_at`, and names it here again while it sends
+## Entities keeps it and names it here again while it sends
 ## that entity's `entity_ended`, so the entity that ended leaves, not another of its tag.
 ## `_entity_keys` counts them out.
 var entity_key: int = 0
 ## The actor id of the body Entities made for that request (a decoy is an actor), set by Entities
-## while `entity_spawn_requested` is sent; -1 for none (a familiar is a point).
+## while `entity_spawn_requested` is sent; -1 for none.
 var entity_body: int = -1
 var _entity_keys: int = 0
 ## Beam jumps waiting to be cast. A jump is made in a hit handler, i.e. inside the previous
@@ -1958,7 +1958,7 @@ func _budget(actor: int) -> int:
 ## The party left the room for the next of the run (`room_left`, run generation RG4): what every
 ## caster's spells left in it ends quietly with it, as the room goes (no blast, no payload, no end
 ## point): its casts winding up, its waiting launches, its held carriers, every carrier's own rows
-## (beams, portals, rings, swings, slams, decoys and familiars) and its moves. The shots in the air are the projectile
+## (beams, portals, rings, swings, slams and decoys) and its moves. The shots in the air are the projectile
 ## manager's to end (each `shot_ended`). Every caster keeps its builds, delays and mana: the party
 ## goes on as it is.
 func leave_room() -> void:
@@ -1978,12 +1978,6 @@ func reserved_mana(actor: int, staff: int) -> float:
 ## `SpellViews._component` (_job_views), for the kit and the tests.
 func _component(id: StringName) -> SpellComponent:
 	return _job_views._component(id)
-
-
-## Where the familiar with `key` (`entity_key`) is now, told by Entities every step: what its
-## triggers cast comes from there.
-func familiar_at(key: int, at: Vector2) -> void:
-	_job_hits.familiar_at(key, at)
 
 
 # The carriers and the staff animations, for their looks (`gameplay/feel`, the actor's look), `ai`,

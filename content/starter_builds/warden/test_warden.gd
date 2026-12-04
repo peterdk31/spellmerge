@@ -35,7 +35,7 @@ func test_worn_its_rt_staff_is_never_its_own_to_cast_and_calls_souls() -> void:
 	body.inventory.registry = world.registry
 	body.inventory.wear_loadout(BUILD.loadout(world.registry), world.registry)
 	var asked: Array[int] = []
-	world.bus.entity_spawn_requested.connect(func(_caster: int, kind: StringName, _at: Vector2, _seconds: float, tag: int, _anchor: int) -> void:
+	world.bus.entity_spawn_requested.connect(func(_caster: int, kind: StringName, _at: Vector2, _seconds: float, tag: int) -> void:
 		if kind == SigilBase.SOUL:
 			asked.append(tag))
 	check_equal(body.caster.sigils_of(1), [&"staff_souls"] as Array[StringName], "RT's staff holds the sigil")

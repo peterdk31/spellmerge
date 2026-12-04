@@ -117,18 +117,6 @@ def decoy() -> list[Part]:
     ]
 
 
-def familiar() -> list[Part]:
-    """A round little spirit with two eyes and two small horns, hovering."""
-    return [
-        poly([(3.6, 5.6), (4.2, 1.6), (6.6, 4.4)], bevel=0.4, material="Bone"),
-        poly([(12.4, 5.6), (11.8, 1.6), (9.4, 4.4)], bevel=0.4, material="Bone"),
-        ball((8.0, 8.6), 6.0, 5.4, material="Bone", glint=True),
-        ball((6.0, 8.0), 0.8, 1.2, colour=OUTLINE),
-        ball((10.0, 8.0), 0.8, 1.2, colour=OUTLINE),
-        box(4.4, 14.4, 11.6, 15.0, bevel=0.2, material="Stone", seam=False),
-    ]
-
-
 def field() -> list[Part]:
     """A trembling ring on the floor, seen at a slant, shots caught in it."""
     return [
@@ -1018,7 +1006,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "atom": (SPELLS / "carriers/atom", atom), "beam": (SPELLS / "carriers/beam", beam),
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
-    "decoy": (SPELLS / "carriers/decoy", decoy), "familiar": (SPELLS / "carriers/familiar", familiar),
+    "decoy": (SPELLS / "carriers/decoy", decoy),
     "field": (SPELLS / "carriers/field", field), "leap": (SPELLS / "carriers/leap", leap),
     "pool": (SPELLS / "carriers/pool", pool),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),

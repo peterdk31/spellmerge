@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The AI's own scripts: every script under the AI's folder, and the test bot's. `entities.gd`
-## keeps the decoys and familiars the cards make (their kinds are its data, not a decision) and is
+## keeps the decoys the cards make and the souls the sigils summon (their kinds are its data, not a decision) and is
 ## left out; the bots' other scripts are tests that build staffs on purpose.
 const FOLDERS: Array[String] = ["res://gameplay/ai"]
 const FILES: Array[String] = ["res://bench/bots/bot.gd"]

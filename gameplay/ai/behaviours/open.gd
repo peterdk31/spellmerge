@@ -1,5 +1,5 @@
 extends AIBehaviour
-## A staff whose next cast makes a body of its own (a decoy, a familiar), opens a way through
+## A staff whose next cast makes a body of its own (a decoy), opens a way through
 ## (a portal) or stays on (`hold`) is ready and its last one has run out: cast it once, before
 ## anything else, so the fight opens with it.
 

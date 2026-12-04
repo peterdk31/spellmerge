@@ -439,7 +439,7 @@ func end_moment() -> void:
 
 
 ## A carrier with no shot ended (a teleport or dash landing, a slam striking, a
-## decoy or familiar going): the streams its cues started end (a dash's streaks), and its card's
+## decoy going): the streams its cues started end (a dash's streaks), and its card's
 ## `end_cue` plays, `size` big.
 ## Its spell's tag and its caster's body are as the event was sent (`_cue_moment`).
 func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2) -> void:

@@ -33,7 +33,7 @@ extends Node
 ## 4 of docs/milestones/M2-staffs.md; `BENCH: stress <label>: staffs by cost`). A staff's cost is a
 ## proxy, both parts a tick over the measured window: the hits its spells landed (`impact_count`,
 ## each hit a merged shot hit stands for) and its shots alive in the projectile manager (each a step
-## a tick). Carriers with no shot slot (beams, rays, sweeps, zones, decoys and familiars) show only
+## a tick). Carriers with no shot slot (beams, rays, sweeps, zones and decoys) show only
 ## by their hits. `BENCH:` lines carry the numbers: the
 ## frame (probe.gd, with its parts: physics steps per frame, physics and process time, renderer
 ## time) and, timed here in the measured window, one pass over the crowd of the enemy step, of

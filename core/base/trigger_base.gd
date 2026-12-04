@@ -41,7 +41,7 @@ enum Event {
 	## (docs/milestones/staff-language.md, L3). Heard once the cast's shots started (a cast whose
 	## every shot starts in a wall is no cast), by the carriers listed before it, so a carrier never
 	## hears the cast that made it; a payload is no cast, so two of them never set each
-	## other off. The echo chamber: `on any cast · familiar · bolt`.
+	## other off. The echo chamber: `on any cast · decoy · bolt`.
 	ANY_CAST,
 }
 

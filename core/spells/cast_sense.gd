@@ -67,7 +67,7 @@ var home_reach: float = 0.0
 ## True when it stops other actors' shots: a carrier that blocks (a wall), or a shield or deflect
 ## on the caster or on its carriers.
 var blocks: bool = false
-## True when it makes a body of its own that stays (a decoy, a familiar).
+## True when it makes a body of its own that stays (a decoy).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
 var opens: bool = false

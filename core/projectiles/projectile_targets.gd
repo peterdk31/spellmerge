@@ -301,7 +301,7 @@ func _refresh_targets() -> void:
 ## `radius`), by distance to its centre, or null. `exclude` is skipped (the target
 ## just hit, for a chain) and so is `exclude_also`. With a `team` (not NONE), targets of that
 ## team are skipped too, and the world's always: aim at foes only (`Actors.is_foe`: a chain's jump,
-## an arc's zap, a familiar's cast).
+## an arc's zap).
 ## The hit shape's centre of the target returned is left in `nearest_point`. Allocation-free.
 func nearest_target(point: Vector2, radius: float, layers: int, exclude: Node2D = null, exclude_also: Node2D = null, team: int = Manager.ActorsScript.NONE) -> Node2D:
 	var _kernel: Object = pm._kernel

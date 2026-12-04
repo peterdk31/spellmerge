@@ -23,7 +23,7 @@
 // the case for all carriers/cards", and "hand each shader a palette of the colors it can use to
 // render with"). A look's palette is every infusion on it, each as the palette material it is drawn
 // in (`material_of`: its shadow, base and light in SHADES, `palette_shade`). A shader drawn per shot
-// (a batch: bolts, runes, flashes, swings, familiars) has it from its look bits, which carry every
+// (a batch: bolts, runes, flashes, swings) has it from its look bits, which carry every
 // infusion's layer, and the infusion table (core/spells/infusion_table.gd, the global uniform
 // `infusion_tints`) that gives each layer's colour: `palette_of(core, bits, out materials)`, in
 // vertex() (a texture read and a loop an infusion), the first the core colour's, then the others in

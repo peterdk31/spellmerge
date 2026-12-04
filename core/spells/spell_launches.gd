@@ -182,7 +182,7 @@ func _launch_as(group: CompiledGroup, actor: int, staff: int, generation: int, o
 	return made
 
 
-## Where a carrier its caster places (a rune, a decoy, a familiar) appears: a step ahead of
+## Where a carrier its caster places (a rune, a decoy) appears: a step ahead of
 ## `origin` along `heading`, twice its size (rules R4 F3), so a mirror's copy is placed behind;
 ## with a wall in the way, at `origin` (never in the wall).
 func _placed_at(spell: CompiledSpell, origin: Vector2, heading: Vector2) -> Vector2:

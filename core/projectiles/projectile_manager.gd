@@ -457,28 +457,16 @@ const DRAW_BIRTHS: int = 4
 const DRAW_TAIL: int = 5
 const DRAW_OUT_FIRST: int = 6
 ## The bodies a shot is drawn as (the shot shaders build them on a pixel grid; staffs B6a): a
-## bolt's head (`shot_head.gdshader`; its tail is motes), a still shot (its card's shader, or the
-## plain `shot_still.gdshader`), and an orbit body drawn whole with its tail bent round its circle
-## (`shot_orbit.gdshader`: Entities' familiars only; the manager's circling shots are bolts).
+## bolt's head (`shot_head.gdshader`; its tail is motes) and a still shot (its card's shader, or the
+## plain `shot_still.gdshader`).
 ## Kind 0 is no body. A still shot is KIND_RUNE to the world (`impact_body`) whatever draws it: a
 ## card's own body is its batch's shader and mesh (`register_body`), not a kind.
 const KIND_BOLT: int = 1
 const KIND_RUNE: int = 2
-const KIND_ORBIT: int = 3
-## The kind travels in the alpha of the custom data as 1 - (kind + bend) / KIND_STEPS, so it
-## has room for kinds 0 to KIND_MAX, and the bend code (below 0.5) rounds away when it is read.
+## The kind travels in the alpha of the custom data as 1 - (kind + code) / KIND_STEPS, so it
+## has room for kinds 0 to KIND_MAX, and the code beside it (below 0.5) rounds away when it is read.
 const KIND_STEPS: float = 16.0
 const KIND_MAX: int = 15
-## The bend of a bolt or orbit shot: how its path curves (1 / the radius of the curve, signed:
-## positive turns the way the screen's +x turns to +y), so `shot_orbit.gdshader` bends its tail
-## along it. It travels as a code beside the kind: BEND_ZERO for a straight path, BEND_SPAN
-## either side for the tightest curve (radius BEND_RADIUS; tighter ones draw as that). The
-## shader holds the same numbers. A shot that turned more than BEND_CORNER radians in its last
-## step (a bounce) met a corner, not a curve, and draws straight.
-const BEND_ZERO: float = 0.225
-const BEND_SPAN: float = 0.2
-const BEND_RADIUS: float = 16.0
-const BEND_CORNER: float = 0.5
 ## A still shot's clock, the code beside its kind (`still_code`), so its card's shader can draw its
 ## coming and its going (the owner's carrier looks, 2026-11-09: a rune's crystal drops in and fills
 ## while it arms, a pool spills in and dries out): over its first STILL_START seconds the code is
@@ -501,7 +489,7 @@ const STILL_HIT: float = 0.15
 ## bring, mixed at random: the look is a set, one bit per kind. WEAVE and STREAKS also change the
 ## head (a weave, a longer core; `shot_head.gdshader`). A new kind of effect is a new number here
 ## (up to LOOK_MAX_KINDS), its rate in SPARK_RATES and a branch in `particle`
-## (`shot_particle.gdshaderinc`, for runes and familiars); a new card with an old kind needs none.
+## (`shot_particle.gdshaderinc`, for still shots); a new card with an old kind needs none.
 const LOOK_NONE: int = 0
 const LOOK_EMBERS: int = 1
 const LOOK_FLECKS: int = 2
@@ -546,7 +534,7 @@ const LOOK_CHANNEL_MAX: int = (1 << LOOK_CHANNEL_BITS) - 1
 ## kind 30 is Feel's EXACT.
 const LOOK_ENEMY_RAMP: int = 1 << 28
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
-## square round its centre, a bolt's or orbit shot's LOOK_LENGTH x zoom long with the shot
+## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
 ## and its glow. Its core is about 3 x zoom pixels across, and every line stays one pixel. The
 ## zoom is this many per pixel of hit radius, rounded and at least one (at most LOOK_ZOOM_MAX),
@@ -3743,15 +3731,10 @@ static func look_length(radius: float) -> float:
 	return float(LOOK_LENGTH * look_zoom(radius))
 
 
-## How far behind a bolt or orbit shot of hit radius `radius` the middle of its quad is (the
+## How far behind a bolt of hit radius `radius` the middle of its quad is (the
 ## quad reaches look_size / 2 ahead of the shot and the rest behind it).
 static func look_back(radius: float) -> float:
 	return (look_length(radius) - look_size(radius)) * 0.5
-
-
-## The code a bend travels as beside the kind (see BEND_ZERO).
-static func bend_code(bend: float) -> float:
-	return BEND_ZERO + BEND_SPAN * clampf(bend * BEND_RADIUS, -1.0, 1.0)
 
 
 ## See `ProjectileDraw.still_code`.
@@ -3763,7 +3746,7 @@ static func still_code(age: float, left: float) -> float:
 ## in red (`look_red`), the look's bits in green (kinds 1-8), blue (9-16) and alpha (17-24;
 ## `ramp_look` adds the enemy ramp's flag). For a shot or effect in `ramp` (`Actors.
 ## ramp_of` of its caster: 0-3 a hat ramp, anything else the enemy ramp) at `zoom` (or a dash's
-## length in steps, up to 63) with the packed `look`. Feel's effects and Entities' familiars use
+## length in steps, up to 63) with the packed `look`. Feel's effects use
 ## it too, so the encoding lives in one place.
 static func look_color(ramp: int, zoom: int, look: int) -> Color:
 	var bits: int = ramp_look(ramp, look)

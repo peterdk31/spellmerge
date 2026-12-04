@@ -63,7 +63,7 @@ func test_a_bolt_runs_every_behaviour() -> void:
 
 func test_cards_that_did_nothing_silently_are_listed() -> void:
 	# Cells the audit found silent (M2-rules.md findings 4, 5, 6, 9), now wasted with a reason.
-	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "swing"], ["growth", "slam"], ["siphon", "decoy"], ["pull", "decoy"], ["shield", "familiar"], ["hold", "slam"], ["skyfall", "swing"], ["skyfall", "dash"]]:
+	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "swing"], ["growth", "slam"], ["siphon", "decoy"], ["pull", "decoy"], ["shield", "portal"], ["hold", "slam"], ["skyfall", "swing"], ["skyfall", "dash"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(staff.wasted.has(0), "%s is listed as wasted: %s" % [cards, staff.wasted])
 
@@ -82,20 +82,20 @@ func test_orbit_circles_what_flies_stays_or_is_a_line() -> void:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(not staff.wasted.has(0), "orbit counts on a %s: %s" % [carrier, staff.wasted])
 		check(staff.casts[0].group.spells[0].behaviour(ModifierBase.Behaviour.ORBIT) > 0.0, "and rides on it")
-	for carrier: String in ["dash", "teleport", "swing", "slam", "decoy", "familiar", "portal"]:
+	for carrier: String in ["dash", "teleport", "swing", "slam", "decoy", "portal"]:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(staff.wasted.has(0), "orbit on a %s is listed as wasted: %s" % [carrier, staff.wasted])
 	# A lone orbit lands on its caster and does nothing there.
 	check(_staff(["orbit"]).wasted.has(0), "a lone orbit is wasted")
 
 
-func test_a_familiar_hands_nothing_on() -> void:
-	# Rules R4 F3: a familiar has no payload of its own; its hit cards are wasted as on any body
+func test_a_decoy_hands_nothing_on() -> void:
+	# Rules R4 F3: a decoy has no payload of its own; its hit cards are wasted as on any body
 	# that hits nothing, and the carrier after it is the next carrier, not its payload.
-	var staff: CompiledStaff = _staff(["heavy", "familiar", "bolt"])
-	check(staff.wasted.has(0), "heavy on a familiar is wasted: %s" % staff.wasted)
-	var familiar: CompiledSpell = staff.casts[0].group.spells[0]
-	check(familiar.payload == null, "it has no payload without a trigger")
+	var staff: CompiledStaff = _staff(["heavy", "decoy", "bolt"])
+	check(staff.wasted.has(0), "heavy on a decoy is wasted: %s" % staff.wasted)
+	var decoy: CompiledSpell = staff.casts[0].group.spells[0]
+	check(decoy.payload == null, "it has no payload without a trigger")
 	check(staff.casts.size() == 2, "the bolt is the next cast: %d casts" % staff.casts.size())
 
 

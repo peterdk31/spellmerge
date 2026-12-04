@@ -31,7 +31,7 @@ func test_faster_compiles_to_a_quicker_shot_with_the_same_cast_time() -> void:
 func test_faster_is_wasted_on_a_carrier_that_does_not_move() -> void:
 	# Regression (2026-11-06): its old wind-down made it count on a teleport, which has no speed.
 	check(not StaffCompiler.card_works(_modifier(&"faster"), &"teleport"), "a teleport has no speed, so faster does nothing there")
-	for still: StringName in [&"decoy", &"familiar", &"portal"]:
+	for still: StringName in [&"decoy", &"portal"]:
 		check(not StaffCompiler.card_works(_modifier(&"faster"), still), "a %s stands where it is made, so faster does nothing there" % still)
 	check(StaffCompiler.card_works(_modifier(&"slow"), &"decoy"), "but a decoy lasts, so slow's longer life counts")
 	check(StaffCompiler.card_works(_modifier(&"faster"), &"atom"), "a bolt's carrier flies, so it does")

@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of the entity kit (staffs B5): each of four wizards with a decoy beside it and two
-## familiars circling it (`entities_four_players`), and the same crop at 4x (`entities_4x`). The
+## Screenshots of the entity kit (staffs B5): each of four wizards with two decoys beside it
+## (`entities_four_players`), and the same crop at 4x (`entities_4x`). The
 ## entities are asked for with `entity_spawn_requested`, as core/spells asks for them.
 
 const TAG: int = 1 << 20
@@ -31,12 +31,11 @@ func take() -> void:
 		var at: Vector2 = wizard.global_position
 		# Entities are owned by actor id: the actor this wizard opened (actors G3b).
 		var caster: int = int(wizard.get("id"))
-		events.call("emit_signal", "entity_spawn_requested", caster, &"decoy", at + Vector2(0.0, 40.0), 30.0, TAG + index, -1)
-		events.call("emit_signal", "entity_spawn_requested", caster, &"familiar", at + Vector2(20.0, -14.0), 30.0, TAG + index, -1)
-		events.call("emit_signal", "entity_spawn_requested", caster, &"familiar", at + Vector2(-20.0, -14.0), 30.0, TAG + index, -1)
+		events.call("emit_signal", "entity_spawn_requested", caster, &"decoy", at + Vector2(-14.0, 40.0), 30.0, TAG + index)
+		events.call("emit_signal", "entity_spawn_requested", caster, &"decoy", at + Vector2(14.0, 40.0), 30.0, TAG + index)
 	await settle()
-	if int(entities.call("count")) != 12:
-		fail("there are %d entities, not 12, in entities_four_players" % int(entities.call("count")))
+	if int(entities.call("count")) != 8:
+		fail("there are %d entities, not 8, in entities_four_players" % int(entities.call("count")))
 		return
 	await snap(centre + Vector2(0.0, 10.0), "entities_four_players", Vector2i(160, 60), 1)
 	await snap(centre + Vector2(-60.0, 10.0), "entities_4x", Vector2i(40, 40), 4)

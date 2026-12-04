@@ -7,7 +7,7 @@ extends RefCounted
 ## `lifetime` where it uses SPEED or is a `CarrierTraits.DURATION`.
 
 ## It uses `speed`: it, or the shots it is made of, travels (not a teleport, over at once, nor a
-## decoy, a familiar or a portal, which stand where they are made).
+## decoy or a portal, which stand where they are made).
 const SPEED: int = 1 << 0
 ## It fires `shots` (a split makes more).
 const SHOTS: int = 1 << 1

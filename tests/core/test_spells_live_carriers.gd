@@ -192,7 +192,7 @@ func test_an_ended_decoy_takes_only_its_own_timer() -> void:
 	_build([&"on_timer", &"decoy", &"rune"])
 	var tag: int = _spells.current_tag(0, 0, 0)
 	var keys: Array[int] = []
-	_bus.entity_spawn_requested.connect(func(_caster: int, _kind: StringName, _at: Vector2, _seconds: float, _tag: int, _anchor: int) -> void: keys.append(_spells.entity_key))
+	_bus.entity_spawn_requested.connect(func(_caster: int, _kind: StringName, _at: Vector2, _seconds: float, _tag: int) -> void: keys.append(_spells.entity_key))
 	_spells.cast_staff(0, 0, Vector2(30, 40), Vector2.RIGHT, 10.0)
 	# Past the cast's delay (both cards' cooldowns, 1 s); the first has ticked twice by then.
 	_tick(61)

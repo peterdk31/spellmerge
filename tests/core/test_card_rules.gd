@@ -85,7 +85,7 @@ const NO_PROBE: String = "?"
 ## A card that is not played on a payload's Pulse column (a trigger, a multicast).
 const NOT_THERE: String = "–"
 
-## The longest a cast runs (a familiar lives 8 s).
+## The longest a cast runs (a rune lives 8 s).
 const LONGEST: float = 9.5
 ## Seconds a cast runs past its carrier's life.
 const AFTER_LIFE: float = 1.5
@@ -430,8 +430,6 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# Its body stands a step ahead (twice its size) and turns the shots near it as it appears:
 			# a shot this near the wizard's hand when it is cast is near its body.
 			return 30.0
-		&"familiar":
-			return 60.0
 		&"portal":
 			# Its exit: what stands there goes through to the mouth.
 			return carrier_card.ray_length

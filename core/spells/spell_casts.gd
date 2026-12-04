@@ -546,7 +546,7 @@ func _next_carrier(actor: int, staff: int, mana: float = INF) -> CompiledSpell:
 ## The party left the room for the next of the run (`room_left`, run generation RG4): what every
 ## caster's spells left in it ends quietly with it, as the room goes (no blast, no payload, no end
 ## point): its casts winding up, its waiting launches, its held carriers, every carrier's own rows
-## (beams, portals, rings, swings, slams, decoys and familiars) and its moves. The shots in the air are the projectile
+## (beams, portals, rings, swings, slams and decoys) and its moves. The shots in the air are the projectile
 ## manager's to end (each `shot_ended`). Every caster keeps its builds, delays and mana: the party
 ## goes on as it is.
 func leave_room() -> void:

@@ -13,7 +13,7 @@ extends RefCounted
 ## fountain's pool and the party's map come with their kinds (CB9 to CB11).
 ##
 ## **Each place** (the rooms, then the bridges: the grid's places) is awake while anything acts in it
-## (`wake`): a body no world prop is (a wizard, standing or downed, an enemy, a decoy, a familiar) that
+## (`wake`): a body no world prop is (a wizard, standing or downed, an enemy, a decoy, a soul) that
 ## is not still, or a shot flying there. It wakes as soon as one is there and sleeps the tick after
 ## the last went; only the state decides it, so every machine sleeps and wakes it alike. A sleeping
 ## place's bodies are skipped (`Actors.asleep`: the Tick steps none of them, Combat counts none of

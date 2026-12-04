@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A card's particle drawn round a body (runes, familiars, beams, effects, statuses), in the
+// A card's particle drawn round a body (runes, beams, effects, statuses), in the
 // body's own pixels (core/README.md, "The shot shaders"). Include `shot_palette.gdshaderinc` and
 // `shot_look.gdshaderinc` first. A flying shot's particles are Feel's motes, given off as births by
 // the projectile manager (`_give_off_sparks`) and left in the world where the shot was.

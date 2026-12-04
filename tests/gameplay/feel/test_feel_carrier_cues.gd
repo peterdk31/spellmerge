@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The carriers' moments in gameplay/feel are cues their cards name: `carrier_shown` plays a card's
 ## `shown_cue` where the carrier shows itself (where a teleport leaves, each end of a swap,
-## a decoy or familiar appearing), `carrier_ended` its `end_cue` where a carrier with no
+## a decoy appearing), `carrier_ended` its `end_cue` where a carrier with no
 ## shot ends (a teleport landing, a slam's strike, a decoy going). The cues use the
 ## columns of light (`rise`, `fall`) drawn by `shot_flash.gdshader`.
 const EventsScript := preload("res://core/events/events.gd")
@@ -95,8 +95,8 @@ func test_a_dash_kicks_up_dust_and_lands_in_a_ring() -> void:
 	check_equal(feel.flash_info(&"ring_out")["ramp"], ActorSeats.ActorsScript.RAMP_ENEMY, "an enemy's dash lands in the enemy ramp (staffs F7)")
 
 
-func test_a_decoy_and_a_familiar_come_and_go() -> void:
-	for id: StringName in [&"decoy", &"familiar"]:
+func test_a_decoy_comes_and_goes() -> void:
+	for id: StringName in [&"decoy"]:
 		feel.step(1.0)
 		bus.carrier_shown.emit(0, id, Vector2(30, 30), Vector2.RIGHT, 0.0, FROST, 0)
 		check_equal(feel.flashes_of(&"fall"), 1, "%s: conjured in a column" % id)

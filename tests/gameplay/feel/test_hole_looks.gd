@@ -128,9 +128,14 @@ func test_its_arms_are_evenly_round_it_and_turn_with_it() -> void:
 	var second: Vector3 = HoleLooksScript.arm_spot(1, 2, 12, 0.5, 0.3, 1.0)
 	check(absf(second.x - first.x - TAU / HoleLooksScript.ARMS) < 0.0001, "its arms a share of the round apart")
 	check(is_equal_approx(first.y, second.y), "each the same shape")
-	# The tip trails the rim as it turns: further out is further back round.
-	var tip: Vector3 = HoleLooksScript.arm_spot(0, 0, 12, 0.0, 0.0, 0.0)
-	check(is_equal_approx(tip.x, HoleLooksScript.ARM_TWIST * TAU * tip.y), "an arm twists ARM_TWIST turns from its tip to its rim")
+	# The tip trails the rim as it turns (they turn the way the angle falls): the rim ARM_TWIST turns ahead.
+	for index in 12:
+		var spot: Vector3 = HoleLooksScript.arm_spot(0, index, 12, 0.0, 0.0, 0.0)
+		var p: float = 1.0 - sqrt(spot.y)
+		check(absf(spot.x + HoleLooksScript.ARM_TWIST * TAU * p * p) < 0.0001, "on its arm's curve: %s" % spot)
+	var later: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.1, 0.0, 0.0)
+	var now: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.0, 0.0, 0.0)
+	check(later.x < now.x and later.y < now.y, "a mote goes in and round the arms' way")
 
 
 func test_its_motes_are_dragged_in_and_round_by_a_few_pixels_a_frame() -> void:
@@ -147,12 +152,13 @@ func test_its_motes_are_dragged_in_and_round_by_a_few_pixels_a_frame() -> void:
 	for row in holes.motes_placed:
 		var data: PackedFloat32Array = holes._placed.row_data(row)
 		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
-		var moved: float = mote.distance_to(last[row])
-		if moved > 12.0:
+		var out: float = mote.distance_to(at) - last[row].distance_to(at)
+		if out > 20.0:
 			# One that reached the rim, born again at its arm's tip.
 			jumps += 1
-			check(mote.distance_to(at) > last[row].distance_to(at), "only back out to its arm's tip: %s" % mote)
-		elif mote.distance_to(at) <= last[row].distance_to(at) + 1.0:
+			continue
+		check(mote.distance_to(last[row]) <= 6.0, "a few pixels a frame: %s from %s" % [mote, last[row]])
+		if out <= 1.0:
 			inward += 1
 		check(data[MotesScript.ROW_X] == roundf(data[MotesScript.ROW_X]), "on whole pixels")
 	check(jumps * 4 < holes.motes_placed, "few reach the rim in one frame: %d" % jumps)

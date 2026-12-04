@@ -2,7 +2,7 @@ extends Node
 ## The holes' looks past their own art (docs/milestones/black-hole-carrier.md, "How it looks and
 ## sounds"; the owner, 2026-12-03: "So it starts as a rotating point sucking in motes in a spiral and
 ## then it grows and flies forward"): a still carrier card whose shots are holes in the world
-## (`CarrierCard.look_hole`, a black hole) draws its core, rim and arcs itself (its `look_shader`);
+## (`CarrierCard.look_hole`, a black hole) draws its core and rim itself (its `look_shader`);
 ## here, for each of its shots drawn this frame:
 ##  - **the lens:** the floor round it drawn in toward it, one warp circle of the light apply's
 ##    (`SpellLight.set_warps`, light_apply.gdshader: three bands outside its core, showing the floor
@@ -52,8 +52,8 @@ const MOTES: int = 36
 const SPIRAL_FROM: float = 30.0
 const SPIRAL_REACH: float = 3.5
 const SPIRAL_TIME: float = 1.1
-## Its arms: how many, the turns each twists through from its tip to the rim (its tip trailing), the
-## turns a second they turn round it, and how wide a stream each is (world pixels across, its motes
+## Its arms: how many, the turns each twists through from its tip to the rim (its tip trailing; its
+## motes go round it slowly far out and fastest at the rim), the turns a second they turn round it, and how wide a stream each is (world pixels across, its motes
 ## spread over it).
 const ARMS: int = 3
 const ARM_TWIST: float = 0.6
@@ -486,11 +486,12 @@ func _spiral(h: int, kind: int, many: int, now: float) -> void:
 ## 0 to 1; `turn` the arms' turn now, radians): x the angle of the arm where it is (radians), y how far
 ## along the arm from the rim it is (0 the rim, 1 the arm's tip), z its place across the stream (0 to 1).
 ## The arm is fixed in its turn (its angle a matter of how far out it is: ARM_TWIST turns from its tip
-## to the rim, its tip trailing), so its motes, moving along it, are dragged in and round.
+## to the rim, its tip trailing), so its motes, moving along it, are dragged in and round: barely round
+## at its tip, faster and faster as they near the rim (the twist goes as the square of the time in).
 static func arm_spot(arm: int, index: int, count: int, now: float, own: float, turn: float) -> Vector3:
 	var p: float = fposmod(now / SPIRAL_TIME + (float(index) + 0.35 * own) / float(maxi(count, 1)), 1.0)
 	var left: float = (1.0 - p) * (1.0 - p)
-	var angle: float = turn + float(arm) * TAU / float(ARMS) + left * ARM_TWIST * TAU
+	var angle: float = turn + float(arm) * TAU / float(ARMS) - p * p * ARM_TWIST * TAU
 	return Vector3(angle, left, fposmod(own * 7.0, 1.0))
 
 

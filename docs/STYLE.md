@@ -10,9 +10,9 @@ The art rules for Spellmerge, written so a person, an agent or a script can chec
 2. **Light comes from the top-left.** Highlights go on the top and left edges, shadows on the bottom and right.
 3. Every object has a **1 px dark outline**.
 4. **At most 3 shades per material** (shadow, base, light).
-5. **Only palette colours.** No gradients, no blur, no antialiasing, no partial transparency.
+5. **Only palette colours.** No gradients, no blur, no antialiasing, no partial transparency in the drawn art (an animation may fade the finished art, but never blur it; blur is for effects, "Smooth").
 6. Four players on screen must stay readable: bold silhouettes, and the four player colours are never mistaken for each other.
-7. **Everything looks smooth.** Nothing changes its look in one jump: a change plays the frames between ("Smooth").
+7. **Nothing pops.** Animation may be smooth and continuous (sub-pixel, eased, scaled, faded; blur only in effects); nothing changes its look in one jump: a change animates between the two looks ("Smooth").
 8. **Rooms go further:** a room's ground and light may use colours outside the palette, soft light, glow and gradients, drawn per pixel as PNGs (see "Rooms"). The characters, enemies, props, spells and UI keep rules 1 to 7.
 
 ## Rooms
@@ -20,8 +20,8 @@ The art rules for Spellmerge, written so a person, an agent or a script can chec
 A room drawn from a shape (the hub, the crypt) may go past the rules above:
 
 - **May:** a ground drawn per pixel from a shape (`tools/ground_shape.py`: content/rooms/README.md, "A room's ground from a shape") as PNGs, not rect-only SVGs; colours and shades outside the palette in its ground, its walls' art, its void and its light; soft light and glow (a torch's pool, a shaft of light, an edge's glow); gradients in the void, a beam, a wall's top falling into the dark; organic lines, never a tile's straight edge where the eye goes.
-- **May not:** blur or fade what moves (rule 7 holds: a change of look is frames of whole pixels, never an alpha pulse); use a player's colours or Blight in the world; outshine the fight. A room's floor is one quiet value, quieter than every shot, enemy and wizard on it ("Readability"); its dark is at its walls and in its corners, never where the fight is.
-- **Still:** the 32-unit grid for where things stand and how big they are, whole pixels (as drawn; on screen see "Smooth", "The default zoom 1 and whole pixels"), the pixel look, light from the top-left on what stands in the room (pillars, props), and the size and file rules (AGENTS.md).
+- **May not:** pop what changes (rule 7: a change of look animates; fades and sub-pixel motion are fine in animation, blur in effects only, the owner, 2026-12-04); use a player's colours or Blight in the world; outshine the fight. A room's floor is one quiet value, quieter than every shot, enemy and wizard on it ("Readability"); its dark is at its walls and in its corners, never where the fight is.
+- **Still:** the 32-unit grid for where things stand and how big they are, whole pixels (as the art is drawn; see "The default zoom 1 and whole pixels"), the pixel look, light from the top-left on what stands in the room (pillars, props), and the size and file rules (AGENTS.md).
 
 The tile rules below ("Floor tiles are flat", the golden floor and wall) are for tiled rooms and the tests' own stages.
 
@@ -41,7 +41,7 @@ The game draws a **1280×720 picture** (project.godot) of the same world the 640
 - **The world is unchanged:** 32-unit tiles, rooms, bodies, hit circles and speeds; nothing in the simulation knows the picture's size. Zoom 1 shows 640×360 of the world.
 - **Two details of art, one rule** (`ArtDetail`): a texture named **`<name>@2x.<ext>`** has **2 art pixels a world unit** and is drawn at half its size; any other has 1. No import option, no list. A texture made from art (a `TexturePage` region, a baked floor) carries its source's detail. Frames, offsets, origins and grips are in the sprite's own art pixels; strips and frame counts are the same (a 6-frame strip at 2x is 384×64).
 - **The cameras rest at zoom 1:** every art pixel shows, today's art as a 2×2 block, art at 2x as one picture pixel. Zoomed out to hold a party (down to 0.5) the world is resampled and art at 2x loses some pixels, so a one-pixel line can break.
-- **Whole pixels of the picture:** every sprite's place is snapped to the picture's pixels (`rendering/2d/snap/snap_2d_transforms_to_pixel`); `ArtDetail.snap` for a look that rounds its own places.
+- **Whole pixels of the picture** (the owner, 2026-12-04: `snap_2d_transforms_to_pixel` stays on, so a sprite at rest is crisp; an animation that wants sub-pixel motion opts in itself): every sprite's place is snapped to the picture's pixels (`rendering/2d/snap/snap_2d_transforms_to_pixel`); `ArtDetail.snap` for a look that rounds its own places.
 - **What takes it:** sprites and sheets (`ArtDetail.fit`), faces (`Face`, `FaceArt`, `StaffBase.face`), the staff's head (`StaffLook`), `TexturePage` regions, a MultiMesh batch's quad (`ArtDetail.quad_size`; the cover's shader takes `art_detail`), the floor states (`CoverFlat.DETAIL`), and the baked floors (`FloorBake.picture_scale`).
 - **The light, the mist and the air keep their own resolution:** the light is a grid of world cells, the mist and tints a world pixel at a time ("Smooth").
 - **The screen's layers** (HUD, menus, intro, markers, map, split dividers) are laid out in **layout pixels**, 640×360, and drawn at the picture's scale (`PictureGrid.fit_layer`); HUD art at 2x goes in them as sprites do. Text is drawn at its whole-number size and scaled with its layer.
@@ -110,7 +110,7 @@ The player colours belong to the players: enemies, props and tiles don't use the
 ## Readability
 
 - A silhouette must read at 1× in solid black. Check it before adding detail.
-- Enemy telegraphs use Fire colours and are subtle: a faint wash between dotted edges, fading in smoothly from the caster's end (the one smooth gradient allowed), brightening only as the cast is about to leave.
+- Enemy telegraphs use Fire colours and are subtle: a faint wash between dotted edges, fading in smoothly from the caster's end (the one gradient drawn into art), brightening only as the cast is about to leave.
 - Colour is never the only signal for who a player is; the HUD adds a number or a shape next to the colour.
 - Player sprites differ only in the player colour ramp, which covers the staff's head (and the panel and markers) and nothing else: the shaft is Wood with a Spark grip wrap for every player, the eyes are Bone. Each head sheet has one row per player ramp (`content/wizard/staffs/<head>/head@2x.png`).
 - The four player base colours (`#3b73c9`, `#d9477a`, `#3f8f4f`, `#8a4fc4`) are the comparison set: any two must differ clearly in hue, and nothing else on screen may use a colour close to one of them.
@@ -128,7 +128,7 @@ Every character is a body and a face (`gameplay/actor/face.gd`):
 
 ## Animation frame counts
 
-One animation is one horizontal strip: frame 1 at the left, each frame 32 px wide (64 at 2x detail), so a 6-frame animation is 192×32 (384×64 at 2x). File names end with the animation: `idle.png`, `walk.png`. Playback speed is set in the scene, not in the art. A held pose needs no more frames, but a change of look is never a single frame ("Smooth").
+One animation is one horizontal strip: frame 1 at the left, each frame 32 px wide (64 at 2x detail), so a 6-frame animation is 192×32 (384×64 at 2x). File names end with the animation: `idle.png`, `walk.png`. Playback speed is set in the scene, not in the art. A held pose needs no more frames, but a change of look is never a single frame, unless it is eased in code ("Smooth").
 
 | Animation | Frames | Loops | Speed | Notes |
 | --- | --- | --- | --- | --- |
@@ -148,12 +148,12 @@ The table is a guide; the living staffs need little of it (a player's body is a 
 
 ## Smooth
 
-Everything should look smooth (the owner, 2026-11-16). Nothing on screen changes its look in one jump:
+Animation may be smooth (the owner, 2026-12-04; it replaces the 2026-11-16 rule that allowed only frames and whole pixels). Nothing on screen changes its look in one jump:
 
-- **A change plays the frames between the two looks** (grass burning, a door opening, a prop breaking, any drawn state): at least 3 frames, more when it takes longer than a quarter of a second (about one frame each 0.1 to 0.2 s).
+- **A change animates between the two looks** (grass burning, a door opening, a prop breaking, any drawn state): by frames (at least 3, more when it takes longer than a quarter of a second, about one frame each 0.1 to 0.2 s) or by easing, scaling, fading or moving continuously; both are fine.
 - **Stages hand over.** Each stage's last frame is the next stage's first look (or one step from it), so a chain of stages reads as one movement.
 - **A thing keeps its own shape through a change.** A look drawn in variants has each variant's own strip for each stage, in the same order, so a tuft burns as itself.
-- **Pixels stay hard.** Smooth is in-between frames and motion by whole pixels, never sub-pixel blur, cross-fades or partial transparency. The spell light is read a whole cell at a time (8 px, gameplay/feel/light_grid.gd) and cut into bands; the mist a whole world pixel at a time; neither is blurred up. Accepted jumps: the split screen's cheaper light (`SplitBudget`, cells 8 to 16 px) and a change of the "Effects" row (gameplay/feel/effects_auto.gd), each in one frame.
+- **Anything goes in motion** (the owner, 2026-12-04, replacing the 2026-11-16 rule of whole pixels and frames only): sub-pixel motion, continuous scaling, easing, fades, cross-fades and partial transparency are all allowed in what animates; blur and softness only in effects (glows, light, shockwaves, heat haze and the like), never on a sprite or art, which stay crisp. Rules 1 to 5 still say how art is *drawn* (palette, outline, no antialiasing in a sprite's own pixels); they do not limit how it is moved or faded: a fade is applied to the finished art, whose own pixels, palette, outline and shades stay hard. Today the spell light is read a whole cell at a time (8 px, gameplay/feel/light_grid.gd) and cut into bands; the mist a whole world pixel at a time; neither is blurred up (a description, not a ban). Accepted jumps: the split screen's cheaper light (`SplitBudget`, cells 8 to 16 px) and a change of the "Effects" row (gameplay/feel/effects_auto.gd), each in one frame.
 - **The default zoom 1 and whole pixels:** at rest every art pixel is whole picture pixels; only while the camera zooms out for a spread party is the world resampled ("The picture and the art's detail"). "Whole pixels" in this guide holds for the art as drawn, the HUD and layout-pixel drawing, and the world at rest.
 - **Code that swaps a look** (a state's frames, a texture, a node shown or hidden) plays a change's frames or eases it; a test or the reviewer names one that pops. Ground cover does it by data (`CoverState.animation_frames`, `animation_fps`, `animation_loops`: content/cover/README.md); a prop by its looks' layers (`PropLayer.loop_from`, content/props/README.md).
 
@@ -251,5 +251,5 @@ Before an art PR is opened, by the bot or a commissioned artist:
 - [ ] A flat thing on the floor is drawn round; depth from front faces, rims and shadows, never a squashed floor ("The view").
 - [ ] Imports with filtering off.
 - [ ] Manifest entry with the honest origin (and tool and prompt for AI).
-- [ ] Smooth: a change of look has the frames between (at least 3), each stage ends where the next begins, and a variant keeps its own shape ("Smooth").
+- [ ] Smooth: a change of look animates between the two looks (frames or continuous), each stage ends where the next begins, and a variant keeps its own shape ("Smooth").
 - [ ] A screenshot of it in the game in the PR.

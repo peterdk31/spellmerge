@@ -54,7 +54,13 @@ func put_back(key: int, _body: Actor) -> void:
 ## The least frames its stage (`mark_end` to the end) must last at `SpawnStyle.CHECK_FPS` to draw its
 ## stages (`SpawnStyle.MOTION_FRAMES` holds the same number for the style's check; a test holds them).
 func least_frames() -> int:
-	return SpawnStyle.MIN_FRAMES
+	return 1 if continuous() else SpawnStyle.MIN_FRAMES
+
+
+## Whether it is drawn continuously (eased, faded) rather than in stepped frames: then its stages are
+## not held to `SpawnStyle.MIN_FRAMES` looks, only to animate and never pop (the owner, 2026-12-04).
+func continuous() -> bool:
+	return false
 
 
 ## The share of its spawn at which `style`'s cue plays: as the motion starts (the mark's end).

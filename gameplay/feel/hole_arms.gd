@@ -17,13 +17,16 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 
 ## The motes of a hole's arms at most, and how many a second its spots throw (MOTES over FALL_TIME:
 ## about as many as fall in, so a hole holds about MOTES).
-const MOTES: int = 60
+const MOTES: int = 90
 const FALL_TIME: float = 1.0
 ## Its spots: how many, the turns a second they go round it (the way its angle falls), how far out
 ## (pixels past EMIT_REACH hit sizes, `emit_of`), and how far a mote is born from its spot at most
 ## (pixels, each way).
 const ARMS: int = 3
-const ARM_SPIN: float = 0.3
+const ARM_SPIN: float = 1.0
+## The share of its spot's turning speed a mote is born with (all of it would throw it out, its spot
+## turning so fast: a whirling spiral, the owner's answer of 2026-12-04, about a turn a second).
+const BIRTH_SPIN: float = 0.3
 const EMIT_FROM: float = 14.0
 const EMIT_REACH: float = 1.6
 const JITTER: float = 2.0
@@ -291,11 +294,11 @@ static func spin_way(offset: Vector2) -> Vector2:
 	return Vector2(offset.y, -offset.x) / maxf(offset.length(), 0.001)
 
 
-## A mote's speed as it is thrown at `offset` from its hole's middle, its spots `emit` out: its spot's
-## turn, and FALL_FAR in. It leaves the hole's own drift behind (a moving hole trails its arms).
+## A mote's speed as it is thrown at `offset` from its hole's middle, its spots `emit` out: BIRTH_SPIN
+## of its spot's turn, and FALL_FAR in. It leaves the hole's own drift behind (a moving hole trails its arms).
 static func birth_velocity(offset: Vector2, emit: float) -> Vector2:
 	var inward: Vector2 = -offset / maxf(offset.length(), 0.001)
-	return spin_way(offset) * ARM_SPIN * TAU * emit + inward * FALL_FAR
+	return spin_way(offset) * ARM_SPIN * TAU * emit * BIRTH_SPIN + inward * FALL_FAR
 
 
 ## A falling mote's next speed, at `offset` from its hole's middle with speed `velocity`, its hole

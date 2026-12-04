@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_arms_<still|drifting>_opening`: its birth and opening, a cell every 2 frames (3x);
 ## - `black_hole_arms_<still|drifting>_strip`: open, a cell every 3 frames, so the arms are seen moving
 ##   (3x);
-## - `black_hole_arms_<still|drifting>_collapse`: its implosion, its point and its burst, a cell every 3
+## - `black_hole_arms_<still|drifting>_collapse`: its implosion, its point and its burst, a cell every 2
 ##   frames (3x; the owner, 2026-12-04: smooth, never in steps).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
@@ -23,7 +23,7 @@ const BORN_SHOT: int = 12
 const GROWING_SHOT: int = 56
 const FULL_SHOT: int = 112
 ## The strips: {name: [its first frame, frames a cell, cells]} (its life is 300 frames).
-const STRIPS: Dictionary = {"opening": [16, 2, 14], "strip": [120, 3, 10], "collapse": [252, 3, 20]}
+const STRIPS: Dictionary = {"opening": [16, 2, 14], "strip": [120, 3, 10], "collapse": [250, 2, 30]}
 const CELL: int = 96
 
 var _input: Node = null

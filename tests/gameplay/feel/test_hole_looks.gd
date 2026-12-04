@@ -179,8 +179,9 @@ func test_a_mote_is_thrown_from_a_spot_and_falls_in_to_the_core() -> void:
 
 
 func test_a_still_turning_hole_trails_curved_arms() -> void:
-	# A still hole's motes nearer the rim were thrown earlier, from where its spots were then: further
-	# round from its spots now than the motes just thrown (its arms curve; drawn straight they would not).
+	# Its spots turn on while each mote falls in near where it was thrown: so the older motes (nearer
+	# the rim) are left behind round it, and its arms curve. Each mote, measured against where its spots
+	# were as it was thrown, has turned far less than they have since.
 	var arms := HoleArmsScript.new(1)
 	var track: int = arms.open(0.0, 0.0)
 	var at := Vector2(100.0, 100.0)
@@ -191,29 +192,18 @@ func test_a_still_turning_hole_trails_curved_arms() -> void:
 		arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
 		arms.step(now, 1.0 / 60.0, HoleArmsScript.MOTES)
 	var share: float = TAU / HoleArmsScript.ARMS
-	var spot: float = HoleArmsScript.spot_angle(0, arms._phase[track], now)
-	var near: Array[float] = []
-	var far: Array[float] = []
+	var old: int = 0
 	for m in HoleArmsScript.MOTES:
 		var mote: Vector4 = arms.mote(track, m)
-		if mote.x == INF:
+		var age: float = now - arms._born[track * HoleArmsScript.MOTES + m]
+		if mote.x == INF or age < 0.3:
 			continue
+		old += 1
 		var offset: Vector2 = Vector2(mote.x, mote.y) - at
-		# How far round from the nearest spot, the way the spots have come from (the angle rising).
-		# (A mote just thrown is carried a little ahead of its spot: a quarter of the share is ahead.)
-		var behind: float = wrapf(atan2(offset.y, offset.x) - spot, -share * 0.25, share * 0.75)
-		if offset.length() < 10.0 + (emit - 10.0) * 0.5:
-			near.append(behind)
-		else:
-			far.append(behind)
-	check(not near.is_empty() and not far.is_empty(), "motes near the rim and near the spots")
-	var near_mean: float = 0.0
-	for angle: float in near:
-		near_mean += angle / near.size()
-	var far_mean: float = 0.0
-	for angle: float in far:
-		far_mean += angle / far.size()
-	check(near_mean > far_mean + 0.2, "the inner motes further round behind: %s, %s" % [near_mean, far_mean])
+		var spot: float = HoleArmsScript.spot_angle(0, arms._phase[track], now - age)
+		var turned: float = absf(wrapf(atan2(offset.y, offset.x) - spot, -share * 0.5, share * 0.5))
+		check(turned < HoleArmsScript.ARM_SPIN * TAU * age * 0.5, "a mote turns far less than its spots: %s in %s s" % [turned, age])
+	check(old > 10, "with old motes to see: %d" % old)
 
 
 func test_a_moving_hole_leaves_its_arms_behind_it() -> void:

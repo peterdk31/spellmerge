@@ -484,7 +484,7 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 
 ## HA8 as built
 
-- **The intro's last shot** (`gameplay/flow/intro.gd`): the Runekeeper sleeps in the landing's corner all along (its `smoulder` look, two frames), and after "Home is up there." the light goes out: the dark falls down the view in bands of 4 pixels over 0.6 s (15 stages, Smooth), the staffs' eyes lifted over it and glancing at the Runekeeper for its first second, its slits and its rune's breath shown as the dark reaches them, held dark 1.1 s to the end (the intro is 14.9 s, from 14.5). The slits, their colour and the rune's breath are the hub's dark's numbers, copied (Flow does not reach into Feel) and held equal by `test_intro.gd`, so the cut to the hub's dark (a new save's Play goes to the hub through the intro, `Flow._start_hub`) changes nothing in them. The caption "Merge spells. Find your way home." stays under the window to the end.
+- **The intro's last shot** (`gameplay/flow/intro.gd`): the Runekeeper sleeps in the landing's corner all along (its `smoulder` look, two frames), and after "Home is up there." the light goes out: the dark falls down the view in bands of 4 pixels over 0.6 s (24 bands, a new one about every 1.5 frames: Smooth), the staffs' eyes lifted over it and glancing at the Runekeeper for its first second, its slits and its rune's breath shown as the dark reaches them, held dark 1.1 s to the end (the intro is 14.9 s, from 14.5). The slits, their colour and the rune's breath are the hub's dark's numbers, copied (Flow does not reach into Feel) and held equal by `test_intro.gd`, so the cut to the hub's dark (a new save's Play goes to the hub through the intro, `Flow._start_hub`) changes nothing in them. The caption "Merge spells. Find your way home." stays under the window to the end.
 - **Canon 4 and 7** (docs/STORY.md): the shaft ends on the Landing, the small bare island dark until struck awake, the Runekeeper in its middle and the great rune circle opening down into the crypt's rooms; a run's end lands the staff there again, in the dark, every time. "The shape of the hub" leaves "Not fixed yet".
 - **Tests:** `tests/gameplay/flow/test_intro.gd` (the dark by whole bands in at least three stages, all dark from its end to the last frame, the eyes over it and glancing, the Runekeeper's look the hub's, every caption through `StoryValidator.check_line`); screenshots `shot_intro.gd`'s `intro_dark_falling` and `intro_last_frame_dark`.
 
@@ -569,4 +569,3 @@ The open tuning points left for the playtest:
 - **How busy the void is** (the near motes, the slabs, the stars).
 - **The rune rings round the places:** keep them, or remove them (the motes stay either way).
 - **The departure rise's length.**
-

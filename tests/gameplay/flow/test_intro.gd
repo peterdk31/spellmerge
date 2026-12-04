@@ -170,7 +170,6 @@ func test_a_run_recorded_or_played_back_shows_no_intro_on_a_new_save() -> void:
 	frames.call(&"stop_playing")
 
 
-
 ## The last shot is the hub's dark (hub awakening HA8): the dark falls down the view in whole bands,
 ## in at least three stages, and covers it all from DARK_START + DARK_SECONDS to the end; the
 ## staffs' eyes are lifted over it, glancing at the Runekeeper first, and its slits and rune show.
@@ -190,13 +189,16 @@ func test_it_ends_in_the_dark_with_only_the_eyes_and_the_rune() -> void:
 		stages[rows] = true
 		last = rows
 		at += 1.0 / 60.0
-	check(stages.size() >= 4, "it falls in at least three stages between lit and dark (%d)" % stages.size())
+	check(stages.size() - 2 >= 3, "it falls in at least three stages between lit and dark (%d)" % (stages.size() - 2))
 	check_equal(shown.dark_rows_at(IntroScript.DARK_START + IntroScript.DARK_SECONDS), IntroScript.VIEW_H, "all dark once it has fallen")
 	check(IntroScript.LENGTH - (IntroScript.DARK_START + IntroScript.DARK_SECONDS) >= 1.0, "held dark a second before the hub")
+	var glanced: bool = false
 	while not shown.is_done():
 		shown.step(STEP)
-		if absf(shown.time - (IntroScript.DARK_START + 0.25)) < STEP * 0.5:
+		if not glanced and shown.time >= IntroScript.DARK_START + 0.25:
+			glanced = true
 			check(shown._eyes[3].frame_coords.x == 3, "the eyes glance left, at the Runekeeper, as the dark falls")
+	check(glanced, "the glance was looked at")
 	check(shown.is_dark(), "its last frame is dark")
 	for i in 4:
 		check_equal(shown._eyes[i].z_index, IntroScript.OVER_DARK_Z, "staff %d's eyes are over the dark" % i)

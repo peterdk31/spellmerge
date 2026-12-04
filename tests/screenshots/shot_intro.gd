@@ -1,8 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the intro (living staffs H6) with four players (the widest spread down the shaft): the wizard walking in, the
-## drops ("Oops. Oops. Oops."), the fall down the shaft, the thud, and the staffs looking up the
-## shaft, the dark falling and its last frame in the dark (hub awakening HA8). The intro is put at each moment by hand (its time, then a zero step), so the shots do
-## not depend on the frame rate.
+## drops ("Oops. Oops. Oops."), the fall down the shaft, the thud, the staffs looking up the
+## shaft, the dark falling and its last frame in the dark (hub awakening HA8). The intro is put at
+## each moment by hand (its time, then a zero step), so the shots do not depend on the frame rate.
 
 
 const TickScript := preload("res://core/sim/tick.gd")

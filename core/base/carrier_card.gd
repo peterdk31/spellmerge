@@ -147,6 +147,7 @@ var _pose_packed: bool = false
 @export var impact_cue: StringName = &"impact"
 @export var end_cue: StringName = &""
 @export var wind_cue: StringName = &"wind"
+## The cue on its caster's staff tip while any caster winds it up (see the cues above; empty: none).
 @export var wind_look: StringName = &""
 ## The shader that draws its carrier's look, whichever area draws it (`Carrier.look_drawer`;
 ## docs/milestones/card-looks.md): null for that area's plain one in core (a flying shot a bolt's

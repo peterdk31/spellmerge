@@ -80,6 +80,7 @@ func _init() -> void:
 	_core.resize(MOST)
 	for s in MOST:
 		_arms.append(HoleArmsScript.new(1))
+	# Room for two wind-ups' motes at first; a crowded frame grows it once (`PlacedMotes.put`).
 	_placed = PlacedMotesScript.new(MOTE_Z, "WindMotes", WIND_MOTES * 2)
 	add_child(_placed)
 

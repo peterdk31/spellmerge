@@ -30,8 +30,8 @@ func test_its_staffs_are_a_dash_and_a_staff_its_souls_cast() -> void:
 
 func test_worn_its_rt_staff_is_never_its_own_to_cast_and_calls_souls() -> void:
 	var world := Fixture.new(root)
+	# In the tree already (`wizard` adds it).
 	var body: Actor = world.wizard(0)
-	world.add(body)
 	body.inventory.registry = world.registry
 	body.inventory.wear_loadout(BUILD.loadout(world.registry), world.registry)
 	var asked: Array[int] = []

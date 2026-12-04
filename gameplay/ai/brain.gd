@@ -73,6 +73,14 @@ extends RefCounted
 ## actor's team, which is its driver's: a bot, a minion, and an enemy body a player's side drives
 ## show none; an enemy's AI possessing a wizard still warns.
 ##
+## **A ward** (the owner, 2026-12-04: a soul plays by this brain on its holder's side): a brain whose
+## driver names a body to keep by (`ward`, a soul's holder) and whose profile has a `leash` stays within
+## that many pixels of it, downed or not. Its walk never goes farther out (`_keep_leash`, every step;
+## harmful floor and wells are steered off after it, so they win), a move of its own is pressed only when it ends within the leash or
+## nearer its ward than it stands (`_lands_on_ground`), it walks back to its spot by its ward
+## (`ward_spot`) when nothing calls it away (`behaviours/keep_by.gd`), and its ward hurt is a teammate
+## to heal (`hurt_mate`), though no brain reports it on the board (a wizard).
+##
 ## Nothing here allocates per step.
 
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -153,7 +161,7 @@ const GROUND_MARGIN: float = 12.0
 ## Entities' (hashed there), handed over by the controller.
 const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"aim_tuning", &"_attack_lead"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
-const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to"]
+const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to", &"ward"]
 
 ## The actor it drives, the profile it plays by and Entities (its team board; null: none).
 var actor: Actor = null
@@ -164,6 +172,10 @@ var entities: EntitiesScript = null
 ## The team board (gameplay/ai/team_board.gd), or null: staggered fire, calls, and where its
 ## teammates stand and how hurt they are (it reports itself at each decision).
 var board: TeamBoard = null
+## The body it keeps by (a soul's holder), or null: within its profile's `leash` of it, at `ward_spot`
+## from its feet when nothing calls it away. Its driver names it; a setup or a reset keeps it.
+var ward: Node2D = null
+var ward_spot: Vector2 = Vector2.ZERO
 ## Its chance (online-ready N3c): its rolls are named by this key (`setup`: per actor, so a test
 ## repeats) and counted, from the actor's `sim` (`_roll`).
 var dice: int = 0
@@ -447,6 +459,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_to_chase()
 		State.CALL:
 			_call(delta, intent)
+	_keep_leash(intent)
 	_steer_off_harm(intent)
 	_steer_off_wells(intent)
 
@@ -556,11 +569,18 @@ func reaches(sense: CastSense, other: Node2D = null) -> bool:
 ## Behaviours ask: of its teammates the board has under `TeamBoard.HURT` (itself not), the most
 ## hurt that a cast of `sense` reaches along a clear line, or null.
 func hurt_mate(sense: CastSense) -> Actor:
-	if board == null or actor.actors == null:
+	if actor.actors == null:
 		return null
 	var team: int = actor.team()
 	var best: Actor = null
 	var lowest: float = TeamBoard.HURT
+	# Its ward first (no brain reports a wizard on the board): a teammate as any other.
+	var kept: Actor = ward_body() as Actor
+	if kept != null and kept != actor and _is_valid_target(kept) and kept.team() == team and health_of(kept) < lowest and _heals_to(sense, kept):
+		best = kept
+		lowest = health_of(kept)
+	if board == null:
+		return best
 	for slot in TeamBoard.PLACES:
 		var who: int = board.mate(team, slot)
 		if who < 0 or who == actor.id or board.mate_health(team, slot) >= TeamBoard.HURT:
@@ -571,14 +591,54 @@ func hurt_mate(sense: CastSense) -> Actor:
 		if mate == null or not _is_valid_target(mate):
 			continue
 		var share: float = health_of(mate)
-		if share >= lowest or not reaches(sense, mate):
-			continue
-		var width: float = minf(sense.radius, FIRE_WIDTH_MOST)
-		if sense.reach > 0.0 and not AISight.fire_clear(actor.projectiles, actor.place() + actor.body_offset, mate.place() + mate.body_offset, width, _fire_short(mate, width)):
+		if share >= lowest or not _heals_to(sense, mate):
 			continue
 		best = mate
 		lowest = share
 	return best
+
+
+## Whether a cast of `sense` reaches the teammate `mate` from here, along a clear line for an aimed one.
+func _heals_to(sense: CastSense, mate: Actor) -> bool:
+	if not reaches(sense, mate):
+		return false
+	var width: float = minf(sense.radius, FIRE_WIDTH_MOST)
+	return sense.reach <= 0.0 or AISight.fire_clear(actor.projectiles, actor.place() + actor.body_offset, mate.place() + mate.body_offset, width, _fire_short(mate, width))
+
+
+## Behaviours ask: its ward (`ward`) while it is a body in play (downed too: it stays by it) and its
+## profile keeps a leash, else null.
+func ward_body() -> Node2D:
+	if ward == null or profile == null or profile.leash <= 0.0 or not TreeLater.in_play(ward):
+		return null
+	return ward
+
+
+## Behaviours ask: whether `point` is within its leash of its ward, or no farther from it than it
+## stands now (a way back is always fine); true with no ward.
+func within_leash(point: Vector2) -> bool:
+	var by: Node2D = ward_body()
+	if by == null:
+		return true
+	var feet: Vector2 = Actor.place_of(by)
+	var far: float = point.distance_squared_to(feet)
+	return far <= profile.leash * profile.leash or far <= actor.place().distance_squared_to(feet)
+
+
+## Its walk goes no farther from its ward once it is at its leash: the part of it going out is taken off.
+func _keep_leash(intent: ActorIntent) -> void:
+	if intent.move == Vector2.ZERO:
+		return
+	var by: Node2D = ward_body()
+	if by == null:
+		return
+	var out: Vector2 = actor.place() - Actor.place_of(by)
+	if out.length_squared() < profile.leash * profile.leash:
+		return
+	var way: Vector2 = out.normalized()
+	var along: float = intent.move.dot(way)
+	if along > 0.0:
+		intent.move -= way * along
 
 
 ## Behaviours ask: whether a cast of `sense` would hurt the target from here now: it harms, is not
@@ -1557,11 +1617,15 @@ func _ready_mover() -> int:
 
 ## True unless staff `at`'s next cast moves the body (a dash, a teleport; `CastSense.moves_caster`)
 ## along `way` to end over a hole (hub rework HR-H2, "Holes" 5: the AI never ends a move of its own
-## over one): its end is its reach along the way (a dash walks the way it is cast, staffs A6a), or,
-## homing, the target's feet when they are nearer, short of the first wall either way.
+## over one) or past its leash (`within_leash`, with a ward): its end is its reach along the way (a
+## dash walks the way it is cast, staffs A6a), or, homing, the target's feet when they are nearer,
+## short of the first wall either way.
 func _lands_on_ground(at: int, way: Vector2) -> bool:
+	if way == Vector2.ZERO:
+		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	if projectiles == null or not projectiles.grid().has_holes() or way == Vector2.ZERO:
+	var holes: bool = projectiles != null and projectiles.grid().has_holes()
+	if not holes and ward_body() == null:
 		return true
 	var sense: CastSense = _sense_of(at)
 	if sense == null or not sense.moves_caster:
@@ -1570,9 +1634,12 @@ func _lands_on_ground(at: int, way: Vector2) -> bool:
 	var reach: float = sense.move_reach
 	if sense.homing and target != null:
 		reach = minf(reach, from.distance_to(Actor.place_of(target)))
-	var grid: RoomGrid = projectiles.grid()
-	var end: Vector2 = grid.clip_to_walls(from, from + way.normalized() * reach)
-	return not grid.is_hole(end)
+	var end: Vector2 = from + way.normalized() * reach
+	if projectiles != null:
+		end = projectiles.grid().clip_to_walls(from, end)
+	if holes and projectiles.grid().is_hole(end):
+		return false
+	return within_leash(end)
 
 
 ## `senses[at]` from the last decision, else asked now.

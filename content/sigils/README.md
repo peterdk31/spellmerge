@@ -18,11 +18,11 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | `cast_when_drained` | that staff's pool is below a quarter of its most (rare) |
 | `cast_every_beat` | once every 3 s of its own, counted from its last cast by itself (rare) |
 
-**A sigil that summons** (`when` `souls`, `SigilBase.SUMMONS`, `summons()`; the owner, 2026-12-04) is a kind of its own: its staff never casts by itself and its holder cannot cast it at all (`Caster.may_cast`: a press only puts it on show, an AI never weighs it; a wind-up or a sustained card of it on as the sigil goes on ends). Instead, while the staff is on a hand, it calls a soul every `amount` seconds (`entity_spawn_requested` of kind `SigilBase.SOUL`, its tag the hand) and Entities makes it while its holder has fewer than `SigilBase.MOST_SOULS` (4) out, shared by all its summoning staffs: pale ghosts of the staff that float by their holder, aim by themselves and cast its cards at their own cooldown and mana; a fallen one comes back after a while. The staff leaving the hand, losing the sigil or being built again sends them away. The souls are gameplay/ai's (gameplay/ai/README.md, "Souls").
+**A sigil that summons** (`when` `souls`, `SigilBase.SUMMONS`, `summons()`; the owner, 2026-12-04) is a kind of its own: its staff never casts by itself and its holder cannot cast it at all (`Caster.may_cast`: a press only puts it on show, an AI never weighs it; a wind-up or a sustained card of it on as the sigil goes on ends). Instead, while the staff is on a hand, it calls a soul every `amount` seconds (`entity_spawn_requested` of kind `SigilBase.SOUL`, its tag the hand) and Entities makes it while that staff has fewer than `SigilBase.MOST_SOULS` (4) out (each summoning staff its own: two give up to eight): pale blue-white ghosts of the staff that keep by their holder, fight by the enemies' AI on their holder's side and cast its cards at their own cooldown and mana; a fallen one comes back after a while. The staff leaving the hand, losing the sigil or being built again sends them away. The souls are gameplay/ai's (gameplay/ai/README.md, "Souls").
 
 | Sigil | Its staff |
 | --- | --- |
-| `staff_souls` | calls a soul every 2.5 s, up to 4, which cast it; its holder never does (rare) |
+| `staff_souls` | calls a soul every 2.5 s, up to 4 per staff, which cast it; its holder never does (rare) |
 
 ## Allowed files
 

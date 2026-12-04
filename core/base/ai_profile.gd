@@ -58,6 +58,11 @@ extends Resource
 ## never looks (every enemy; the test bots' profile has 1).
 @export_range(0.0, 1.0) var revives: float = 0.0
 
+## Pixels it keeps within its ward (`AIBrain.ward`: a body its driver names, a soul's holder): it goes no
+## farther from it on foot or by a move of its own, and walks back to its spot by it (`ward_spot`) when
+## nothing calls it away (gameplay/ai/behaviours/keep_by.gd). 0: it keeps by nobody (every enemy).
+@export_range(0.0, 1000.0) var leash: float = 0.0
+
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
 

@@ -3,8 +3,10 @@ extends "res://tests/support/screenshot.gd"
 ## "orbiting planets moving forwards", "black holes should enter and exit portals", "spiral and other
 ## projectile modifiers should work for them"), in the crypt's first arena, the foes away, player 1
 ## casting, each as a strip of one still window:
-## - `black_hole_pack`: a +2 black hole, every 16 frames: three holes fan out, settle round their middle
-##   and circle it as it flies on along the aim (1x);
+## - `black_hole_pack`: a +2 black hole, every 16 frames: the three holes open on a ring round the tip,
+##   each pushed round it, and gravity alone swings them round each other as their middle flies on along
+##   the aim (1x; the owner, 2026-12-04: "Plain gravity + birth push"; two and four holes:
+##   `shot_black_hole_packs.gd`);
 ## - `black_hole_portal`: a +2 portal (a mouth and three exits), then a black hole into its mouth, every
 ##   14 frames: it comes out of every exit, the first keeping it, the others its copies (1x);
 ## - `black_hole_spiral`: a spiral black hole, every 14 frames: it weaves round its line as it flies (1x).

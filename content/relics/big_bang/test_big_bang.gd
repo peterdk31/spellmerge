@@ -2,8 +2,9 @@ extends "res://tests/support/relic_rig.gd"
 ## The Big Bang (content/relics/big_bang/; the owner, 2026-12-03: "When a black hole dies, whatever it
 ## consumed explodes violently outwards", "One big blast"): a card change raising the black hole's
 ## `collapse_bang` by one a copy, which its collapse reads (core/spells/carriers/black_hole.gd, H9):
-## harder, with a higher most, wider and throwing harder the more it swallowed, and a bigger look. A
-## hole that ate nothing is still a bit stronger; no other card changes; copies stack, bounded.
+## harder with no most, wider and throwing harder the more it swallowed (held only by technical bounds),
+## and a bigger look. A hole that ate nothing is still a bit stronger; no other card changes; copies
+## stack, bounded.
 const ID: StringName = &"big_bang"
 ## The radius of the rig's foe (`_foe`: Combat's row, 10 pixels).
 const FOE_RADIUS: float = 10.0
@@ -33,40 +34,47 @@ func test_it_raises_the_black_holes_bang_a_copy() -> void:
 
 func test_a_bang_with_nothing_eaten_is_still_a_bit_stronger() -> void:
 	var damage: float = HOLE.base_damage
+	var pull: float = HOLE.pull_reach
+	var knock: float = HOLE.knockback
 	check(CarrierBlackHole.collapse_share(damage, 0.0, 1.0) > CarrierBlackHole.collapse_share(damage, 0.0), "harder")
 	var grow: float = CarrierBlackHole.bang_grow(1.0, 0)
 	check(grow > 0.0, "it grows a little")
-	check(CarrierBlackHole.collapse_reach_share(grow) > SpellLimits.HOLE_COLLAPSE_REACH, "wider")
-	check(CarrierBlackHole.collapse_throw(grow) > SpellLimits.HOLE_BURST_THROW, "throwing harder")
+	check(CarrierBlackHole.collapse_reach(pull, grow) > pull * SpellLimits.HOLE_COLLAPSE_REACH, "wider")
+	check(CarrierBlackHole.collapse_throw(grow, knock) > SpellLimits.HOLE_BURST_THROW, "throwing harder")
 	check_equal(CarrierBlackHole.bang_grow(0.0, 30), 0.0, "no bang: a plain burst, however much it ate")
-	check_equal(CarrierBlackHole.collapse_reach_share(0.0), SpellLimits.HOLE_COLLAPSE_REACH, "a plain reach")
-	check_equal(CarrierBlackHole.collapse_throw(0.0), SpellLimits.HOLE_BURST_THROW, "a plain throw")
+	check_equal(CarrierBlackHole.collapse_reach(pull, 0.0), pull * SpellLimits.HOLE_COLLAPSE_REACH, "a plain reach")
+	check_equal(CarrierBlackHole.collapse_throw(0.0, knock), SpellLimits.HOLE_BURST_THROW, "a plain throw")
 
 
-func test_it_grows_with_what_it_consumed_much_bigger_than_plain() -> void:
+func test_it_grows_with_all_it_consumed_with_no_cap() -> void:
+	# The owner, 2026-12-04: "Stronger, no cap".
 	var damage: float = HOLE.base_damage
-	var fed: float = 100.0
-	var plain: float = CarrierBlackHole.collapse_share(damage, fed)
-	check_equal(plain, SpellLimits.HOLE_FEED_MOST, "a plain hole stops at its most")
+	var pull: float = HOLE.pull_reach
+	var knock: float = HOLE.knockback
+	check_equal(CarrierBlackHole.collapse_share(damage, 100.0), SpellLimits.HOLE_FEED_MOST, "a plain hole stops at its most")
+	var fed: float = 1000.0
 	var bang: float = CarrierBlackHole.collapse_share(damage, fed, 1.0)
-	check_equal(bang, SpellLimits.HOLE_FEED_MOST + SpellLimits.HOLE_BANG_MOST, "a bang's most is far higher")
+	check(is_equal_approx(bang, SpellLimits.HOLE_COLLAPSE + SpellLimits.HOLE_BANG_BASE + fed / damage * (1.0 + SpellLimits.HOLE_BANG_FEED)), "a bang's has no most (%.0f)" % bang)
+	check(CarrierBlackHole.collapse_share(damage, fed * 10.0, 1.0) > bang, "the more it ate, the harder")
 	check(CarrierBlackHole.collapse_share(damage, 4.0, 1.0) > CarrierBlackHole.collapse_share(damage, 4.0) + SpellLimits.HOLE_BANG_BASE, "what it ate counts for more")
-	var little: float = CarrierBlackHole.collapse_reach_share(CarrierBlackHole.bang_grow(1.0, 2))
-	var lots: float = CarrierBlackHole.collapse_reach_share(CarrierBlackHole.bang_grow(1.0, 15))
-	check(lots > little, "its reach widens with what it swallowed (%.2f, %.2f)" % [little, lots])
-	check(CarrierBlackHole.collapse_throw(CarrierBlackHole.bang_grow(1.0, 15)) > CarrierBlackHole.collapse_throw(CarrierBlackHole.bang_grow(1.0, 2)), "and its throw")
+	var reaches: Array[float] = []
+	var throws: Array[float] = []
+	for eaten: int in [2, 15, 30]:
+		reaches.append(CarrierBlackHole.collapse_reach(pull, CarrierBlackHole.bang_grow(1.0, eaten)))
+		throws.append(CarrierBlackHole.collapse_throw(CarrierBlackHole.bang_grow(1.0, eaten), knock))
+	check(reaches[0] < reaches[1] and reaches[1] < reaches[2], "its reach widens with all it swallowed, past 20 too (%s)" % [reaches])
+	check(throws[0] < throws[1] and throws[1] < throws[2], "and its throw (%s)" % [throws])
 
 
-func test_it_is_bounded() -> void:
+func test_only_technical_bounds_hold_it() -> void:
 	var most: float = float(SpellLimits.GRAFT_COPIES)
-	check_equal(CarrierBlackHole.bang_grow(most, 1000), CarrierBlackHole.bang_grow(most, SpellLimits.HOLE_BANG_EATEN_MOST), "what it swallowed counts up to its most")
 	var spell := CompiledSpell.new()
 	spell.collapse_bang = 99.0
 	check_equal(CarrierBlackHole.bang_of(spell), most, "copies past GRAFT_COPIES count for nothing")
-	var grow: float = CarrierBlackHole.bang_grow(most, 1000)
-	check_equal(CarrierBlackHole.collapse_reach_share(grow), SpellLimits.HOLE_BANG_REACH_MOST, "its reach at most")
-	check_equal(CarrierBlackHole.collapse_throw(grow), SpellLimits.HOLE_BANG_THROW_MOST, "its throw at most")
-	check(is_finite(CarrierBlackHole.collapse_share(HOLE.base_damage, 1.0e9, most)), "its damage at most")
+	var grow: float = CarrierBlackHole.bang_grow(most, 100000)
+	check_equal(CarrierBlackHole.collapse_reach(HOLE.pull_reach, grow), SpellLimits.HOLE_BANG_REACH_PX_MOST, "its reach no wider than a room's diagonal")
+	check(is_equal_approx(CarrierBlackHole.collapse_throw(grow, HOLE.knockback) * HOLE.knockback, SpellLimits.HOLE_BANG_PUSH_MOST), "its push no faster than a body's walk takes")
+	check(is_finite(CarrierBlackHole.collapse_share(HOLE.base_damage, 1.0e9, most)), "its damage a number")
 
 
 func test_in_play_its_burst_is_wider_harder_and_shows_its_bang() -> void:

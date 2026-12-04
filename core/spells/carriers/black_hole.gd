@@ -56,10 +56,11 @@ extends Carrier
 ## - **H9, a bang** (the owner, 2026-12-03: The Big Bang, content/relics/big_bang/: "When a black hole
 ##   dies, whatever it consumed explodes violently outwards"; "One big blast"). Its card's
 ##   `collapse_bang` (0 on the card, raised 1 a copy by the relic's card change; `bang_of`) makes its
-##   burst violent with its tally: harder and with a higher most (`collapse_share`), wider
-##   (`collapse_reach_share`) and throwing harder (`collapse_throw`) the more it swallowed
-##   (`bang_grow`), and its look bigger (BANG_CUE over its end cue). One that ate nothing is a bit
-##   stronger still. No shot is fired again.
+##   burst violent with its tally, with no most (the owner, 2026-12-04: "Stronger, no cap"): harder
+##   (`collapse_share`), wider (`collapse_reach`) and throwing harder (`collapse_throw`) the more it
+##   swallowed (`bang_grow`), its reach and push held only by technical bounds
+##   (HOLE_BANG_REACH_PX_MOST, HOLE_BANG_PUSH_MOST), and its look bigger (BANG_CUE over its end cue).
+##   One that ate nothing is a bit stronger still. No shot is fired again.
 ##
 ## Bigger widens its core and pull together (`CompiledSpell.pull_reach`, `scale_size`); Growth widens
 ## them over its life (its pull reach follows its shot's radius). A beam ends at its core (H5: the
@@ -431,7 +432,7 @@ func _collapse(i: int) -> void:
 	var at: Vector2 = _bh_at[i]
 	var bang: float = bang_of(spell)
 	var grow: float = bang_grow(bang, _bh_eaten[i])
-	var reach: float = spell.pull_reach * _bh_grown[i] * collapse_reach_share(grow)
+	var reach: float = collapse_reach(spell.pull_reach * _bh_grown[i], grow)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, at, Vector2.RIGHT, reach, spell.tint, spell.look)
@@ -441,19 +442,19 @@ func _collapse(i: int) -> void:
 	if reach <= 0.0:
 		return
 	var base: HitProfile = spell.echo_hit if kit.is_echo(spell) and spell.echo_hit != null else spell.hit
-	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i], bang), collapse_throw(grow)))
+	kit.strike_round(spell, tag, actor, at, Vector2.RIGHT, reach, base.scaled(collapse_share(base.damage, _bh_fed[i], bang), collapse_throw(grow, base.knockback)))
 
 
 ## How many times a hole's own `damage` its collapse strikes with, having eaten `fed` (the share of
 ## the damage of what it ate that feeds it), with `bang` bangs (`bang_of`): HOLE_COLLAPSE, plus what it
-## ate, at most HOLE_FEED_MOST; each bang adds HOLE_BANG_BASE, counts what it ate HOLE_BANG_FEED times
-## more and raises its most by HOLE_BANG_MOST.
+## ate, at most HOLE_FEED_MOST; each bang adds HOLE_BANG_BASE and counts what it ate HOLE_BANG_FEED times
+## more, and a bang's has no most (the owner, 2026-12-04: "Stronger, no cap").
 static func collapse_share(damage: float, fed: float, bang: float = 0.0) -> float:
 	var own: float = SpellLimits.HOLE_COLLAPSE + SpellLimits.HOLE_BANG_BASE * bang
 	if damage <= 0.0:
 		return own
-	var most: float = SpellLimits.HOLE_FEED_MOST + SpellLimits.HOLE_BANG_MOST * bang
-	return minf(own + fed / damage * (1.0 + SpellLimits.HOLE_BANG_FEED * bang), most)
+	var share: float = own + maxf(fed, 0.0) / damage * (1.0 + SpellLimits.HOLE_BANG_FEED * bang)
+	return share if bang > 0.0 else minf(share, SpellLimits.HOLE_FEED_MOST)
 
 
 ## The bangs of a hole of `spell`: its `collapse_bang`, 0 to GRAFT_COPIES (copies past them count for
@@ -463,23 +464,32 @@ static func bang_of(spell: CompiledSpell) -> float:
 
 
 ## How much `bang` bangs grow a burst that swallowed `eaten` things (shots and props): HOLE_BANG_GROW,
-## plus HOLE_BANG_GROW_PER a thing up to HOLE_BANG_EATEN_MOST, each bang; 0 with none.
+## plus HOLE_BANG_GROW_PER a thing, each bang, with no most; 0 with none.
 static func bang_grow(bang: float, eaten: int) -> float:
-	return bang * (SpellLimits.HOLE_BANG_GROW + SpellLimits.HOLE_BANG_GROW_PER * mini(maxi(eaten, 0), SpellLimits.HOLE_BANG_EATEN_MOST))
+	return bang * (SpellLimits.HOLE_BANG_GROW + SpellLimits.HOLE_BANG_GROW_PER * float(maxi(eaten, 0)))
 
 
-## Its burst's reach, a share of its pull reach, grown by `grow` (`bang_grow`): HOLE_COLLAPSE_REACH,
-## times one plus `grow`, at most HOLE_BANG_REACH_MOST (never less than a plain one's).
-static func collapse_reach_share(grow: float) -> float:
-	var plain: float = SpellLimits.HOLE_COLLAPSE_REACH
-	return clampf(plain * (1.0 + grow), plain, maxf(SpellLimits.HOLE_BANG_REACH_MOST, plain))
+## Its burst's reach in pixels for a hole whose pull reaches `pull` pixels now, grown by `grow`
+## (`bang_grow`): HOLE_COLLAPSE_REACH of it, times one plus `grow`; a grown one at most
+## HOLE_BANG_REACH_PX_MOST (the technical bound), never less than a plain one's.
+static func collapse_reach(pull: float, grow: float) -> float:
+	var plain: float = maxf(pull, 0.0) * SpellLimits.HOLE_COLLAPSE_REACH
+	if grow <= 0.0:
+		return plain
+	return maxf(minf(plain * (1.0 + grow), SpellLimits.HOLE_BANG_REACH_PX_MOST), plain)
 
 
-## Its burst's throw, times its knockback, grown by `grow` (`bang_grow`): HOLE_BURST_THROW, times one
-## plus HOLE_BANG_THROW_SHARE of `grow`, at most HOLE_BANG_THROW_MOST (never less than a plain one's).
-static func collapse_throw(grow: float) -> float:
+## Its burst's throw, times its `knockback` (pixels a second), grown by `grow` (`bang_grow`):
+## HOLE_BURST_THROW, times one plus HOLE_BANG_THROW_SHARE of `grow`; a grown one throws at most
+## HOLE_BANG_PUSH_MOST pixels a second (the technical bound), never less than a plain one.
+static func collapse_throw(grow: float, knockback: float) -> float:
 	var plain: float = SpellLimits.HOLE_BURST_THROW
-	return clampf(plain * (1.0 + SpellLimits.HOLE_BANG_THROW_SHARE * grow), plain, maxf(SpellLimits.HOLE_BANG_THROW_MOST, plain))
+	if grow <= 0.0:
+		return plain
+	var throw: float = plain * (1.0 + SpellLimits.HOLE_BANG_THROW_SHARE * grow)
+	if knockback > 0.0:
+		throw = minf(throw, SpellLimits.HOLE_BANG_PUSH_MOST / knockback)
+	return maxf(throw, plain)
 
 
 ## Takes row `i` off, its well closed, keeping the others in the order they were cast.

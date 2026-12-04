@@ -184,6 +184,16 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if mist != null and item == mist:
 			check(_drawn_z(item) < at, "the mist (z %d) lies under the light, with the floor" % _drawn_z(item))
 			continue
+		# A prop a black hole swallowed falls in as its body's art (swallowed_props.gd), lit as a body.
+		if item == feel._swallowed or feel._swallowed.is_ancestor_of(item):
+			check(_drawn_z(item) < at, "a swallowed prop's %s (z %d) is under the light, as a body is" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
+		# The hub's magic field (HA-R) is over the light at the light's own z, drawn after its rect
+		# (Godot draws an equal z in tree order), with the veil it sits in.
+		var field: CanvasItem = feel.hub_dark().field()
+		if field != null and (item == field or field.is_ancestor_of(item)) and _drawn_z(item) == at:
+			check(item.is_greater_than(light.apply), "the hub's field %s (z %d, the light's) is drawn after the light's rect" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
 		if item != feel and item != light.apply and item != feel._floor_node:
 			check(_drawn_z(item) > at, "Feel's %s (z %d) is over the light" % [feel.get_path_to(item), _drawn_z(item)])
 	var shot_items: Array[CanvasItem] = []

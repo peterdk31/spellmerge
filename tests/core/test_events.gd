@@ -263,7 +263,6 @@ const EVENTS: Dictionary = {
 	&"guide_near_changed": [["seats", TYPE_INT]],
 	&"awakening_pulsed": [["level", TYPE_INT], ["origin", TYPE_VECTOR2]],
 	&"awakening_level": [["level", TYPE_INT]],
-	&"hub_dark_shown": [["shown", TYPE_BOOL]],
 	&"speech_changed": [["actor", TYPE_INT], ["line", TYPE_STRING]],
 }
 

@@ -130,10 +130,12 @@ func _write() -> bool:
 
 
 ## Read the file again, so a write keeps what another `SaveFile` on the same path saved since. A
-## missing or broken file changes nothing (a new save starts with an empty config).
+## missing file is an empty save (a slot deleted under a held `SaveFile` never comes back with its old
+## stats); a broken one changes nothing.
 func _reload() -> void:
 	var fresh: ConfigFile = ConfigFile.new()
-	if path != "" and fresh.load(path) == OK:
-		_config = fresh
-	elif _config == null:
+	if path == "":
+		if _config == null:
+			_config = fresh
+	elif not FileAccess.file_exists(path) or fresh.load(path) == OK or _config == null:
 		_config = fresh

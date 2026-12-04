@@ -288,7 +288,7 @@ var tailless_motes: int = TaillessMotes.DEFAULT
 ## how the game runs (the game's Tick's `threaded`: on only once its thread started).
 var sim_thread: bool = SimThreadSetting.DEFAULT
 ## Whether the "Simulation thread" row is made (the desktop's; a test sets it before the menu is
-## ready, as it sets `save`).
+## ready, as it sets `settings`).
 var sim_thread_shown: bool = SimThreadSetting.shown()
 ## The words after the switch's while it is not the game's (NEXT_START, AFTER_RELOAD on the web; a
 ## test sets it before the menu is ready).

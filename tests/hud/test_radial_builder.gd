@@ -19,7 +19,7 @@ const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const TreeViewScript := preload("res://hud/builder/tree_view.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload.
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
-## A save no test writes, so a Hud never reads the real `user://save.cfg`.
+## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
 const NO_SAVE: String = "user://test_no_save.cfg"
 
 const STEP: float = 0.0625

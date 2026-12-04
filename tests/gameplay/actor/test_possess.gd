@@ -21,7 +21,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 ## Loaded, not preloaded: the scene is also the "Hud" autoload (tests/README.md).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
-## A save no test writes, so a Hud never reads the real `user://save.cfg`.
+## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
 const NO_SAVE: String = "user://test_no_save.cfg"
 
 ## The card's seconds (content/spells/modifiers/possess/possess.tres).

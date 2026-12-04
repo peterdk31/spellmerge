@@ -87,3 +87,22 @@ func test_with_no_old_save_the_settings_start_empty() -> void:
 	var settings: SettingsFile = SettingsFile.new(SETTINGS_PATH, LEGACY_PATH)
 	check_equal(int(settings.get_setting(&"music_volume", 100)), 100, "nothing saved")
 	check(not FileAccess.file_exists(SETTINGS_PATH), "and nothing written until a setting is")
+
+
+func test_a_save_held_over_a_delete_does_not_bring_it_back() -> void:
+	var held: SaveFile = slots.create(0)
+	held.record_run("The Crypt", 4, true)
+	slots.delete(0)
+	held.set_flag(&"intro_seen")
+	var again: SaveFile = slots.open(0)
+	check_equal(again.runs(), 0, "the deleted save's runs stay gone")
+	check_equal(again.best_rooms(), 0, "and its best")
+
+
+func test_paths_outside_user_are_refused() -> void:
+	var elsewhere: SaveSlots = SaveSlots.new("res://not_here_")
+	check_equal(elsewhere.path_of(0), "", "no slot has a file")
+	check(elsewhere.create(0) == null and not elsewhere.is_used(0), "none is made")
+	var settings: SettingsFile = SettingsFile.new("res://not_here.cfg")
+	check_equal(settings.path, "", "settings elsewhere are kept in memory only")
+	check(not settings.set_setting(&"screen_shake", false), "and never written")

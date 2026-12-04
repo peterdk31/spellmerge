@@ -18,12 +18,17 @@ const NONE: int = -1
 const PREFIX: String = "user://save_slot_"
 const SUFFIX: String = ".cfg"
 
-## The start of this catalogue's paths (a test's own; the game's is PREFIX). Under `user://` only.
+## The start of this catalogue's paths (a test's own; the game's is PREFIX). Under `user://` only:
+## another is refused (empty: no slot has a file, none is made or deleted).
 var prefix: String = PREFIX
 
 
 func _init(at: String = PREFIX) -> void:
-	prefix = at if at.begins_with("user://") else PREFIX
+	if at.begins_with("user://"):
+		prefix = at
+	else:
+		push_error("SaveSlots: '%s' is not under user://; no slot is kept." % at)
+		prefix = ""
 
 
 ## True for a slot number there is (0 to COUNT - 1).
@@ -33,12 +38,12 @@ static func is_slot(slot: int) -> bool:
 
 ## The file of slot `slot` ("" for no slot).
 func path_of(slot: int) -> String:
-	return "%s%d%s" % [prefix, slot + 1, SUFFIX] if is_slot(slot) else ""
+	return "%s%d%s" % [prefix, slot + 1, SUFFIX] if is_slot(slot) and prefix != "" else ""
 
 
 ## True when slot `slot` holds a save.
 func is_used(slot: int) -> bool:
-	return is_slot(slot) and FileAccess.file_exists(path_of(slot))
+	return path_of(slot) != "" and FileAccess.file_exists(path_of(slot))
 
 
 ## Slot `slot`'s save (made when used: what `create` wrote), or null for no slot. Opening writes
@@ -50,7 +55,7 @@ func open(slot: int) -> SaveFile:
 ## A new save in slot `slot`, written at once (an empty slot's "New game"; a used one is started
 ## again). Null for no slot or when it could not be written.
 func create(slot: int) -> SaveFile:
-	if not is_slot(slot):
+	if path_of(slot) == "":
 		return null
 	DirAccess.remove_absolute(path_of(slot))
 	var made: SaveFile = SaveFile.new(path_of(slot))

@@ -74,7 +74,12 @@ func show_summary(shown: SaveSlotSummary, animate: bool = false) -> void:
 		_fade = 1.0
 		_lay_bar()
 		return
+	if _fade < 1.0 and _fade >= 0.5:
+		# A fade already past half: the words mostly shown become the ones fading out.
+		_words.text = _next_words.text
+	_words.modulate.a = 1.0
 	_next_words.text = text
+	_next_words.modulate.a = 0.0
 	_fade = 0.0
 	set_process(true)
 

@@ -16,7 +16,8 @@ const DEFAULT_PATH: String = "user://settings.cfg"
 const LEGACY_PATH: String = "user://save.cfg"
 const SECTION: String = "settings"
 
-## Where the settings live; under `user://` only (AGENTS.md, hard rules).
+## Where the settings live; under `user://` only (AGENTS.md, hard rules). Empty: a path elsewhere
+## was refused, the settings kept in memory only.
 var path: String = DEFAULT_PATH
 
 var _config: ConfigFile = null
@@ -25,12 +26,16 @@ var _config: ConfigFile = null
 ## `at`: the file (a test's own; the game's is DEFAULT_PATH). `legacy`: the old save whose settings
 ## are taken in when `at` does not exist yet (empty: none; by default only for the game's own file).
 func _init(at: String = DEFAULT_PATH, legacy: String = "") -> void:
-	path = at if at.begins_with("user://") else DEFAULT_PATH
+	if at.begins_with("user://"):
+		path = at
+	else:
+		push_error("SettingsFile: '%s' is not under user://; the settings are kept in memory only." % at)
+		path = ""
 	if legacy == "" and path == DEFAULT_PATH:
 		legacy = LEGACY_PATH
 	_config = ConfigFile.new()
 	_reload()
-	if legacy.begins_with("user://") and legacy != path:
+	if path != "" and legacy.begins_with("user://") and legacy != path:
 		_take_in(legacy)
 
 
@@ -44,7 +49,7 @@ func get_setting(key: StringName, fallback: Variant) -> Variant:
 func set_setting(key: StringName, value: Variant) -> bool:
 	_reload()
 	_config.set_value(SECTION, String(key), value)
-	return _config.save(path) == OK
+	return path != "" and _config.save(path) == OK
 
 
 ## With no settings file yet, the settings of the old save at `legacy` are copied in and written,
@@ -66,7 +71,7 @@ func _take_in(legacy: String) -> void:
 ## missing or broken file changes nothing.
 func _reload() -> void:
 	var fresh: ConfigFile = ConfigFile.new()
-	if fresh.load(path) == OK:
+	if path != "" and fresh.load(path) == OK:
 		_config = fresh
 	elif _config == null:
 		_config = fresh

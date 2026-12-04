@@ -199,3 +199,19 @@ func test_the_host_picks_a_slot_and_a_joiner_none() -> void:
 	(_menu.get_node("%Join") as Button).pressed.emit()
 	check_equal(_sent, [[&"slot", SaveSlots.NONE]], "Join picks no save: the joiner plays in the host's game")
 	check(not _picker().visible, "and shows no picker")
+
+
+func test_a_hitch_or_the_window_losing_the_focus_never_deletes_at_once() -> void:
+	_slots.create(0)
+	_play()
+	_picker()._unhandled_input(_key(true))
+	_picker()._process(5.0)
+	check(_slots.is_used(0), "one long frame adds at most MAX_FRAME")
+	_picker()._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_hold_for(1.5)
+	check(_slots.is_used(0), "the window losing the focus cancels the hold")
+	_picker()._unhandled_input(_key(false))
+	_picker()._unhandled_input(_pad_x(true))
+	_picker()._on_joy_connection_changed(0, false)
+	_hold_for(1.5)
+	check(_slots.is_used(0), "a gamepad going cancels it too")

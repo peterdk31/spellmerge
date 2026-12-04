@@ -8,8 +8,8 @@ extends Control
 ## other area: the save's files are core/save's (`SaveSlots`).
 ##
 ## **Delete by holding** (the owner, 2026-12-04): on a used slot, hold X (gamepad) or Delete
-## (keyboard) for HOLD seconds while the card's bar fills; letting go early, or the focus moving,
-## cancels and the bar eases back. Full, the slot is deleted and its card cross-fades into "New game"
+## (keyboard) for HOLD seconds while the card's bar fills; letting go early, the focus moving, the
+## window losing the focus or a gamepad going cancels and the bar eases back. Full, the slot is deleted and its card cross-fades into "New game"
 ## (Smooth, docs/STYLE.md). An empty slot has nothing to delete (a refusal's sound).
 ##
 ## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
@@ -19,8 +19,10 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
 
-## Seconds a hold deletes a slot in.
+## Seconds a hold deletes a slot in, and the most one frame adds to it (a hitch never deletes a slot
+## in one frame).
 const HOLD: float = 1.0
+const MAX_FRAME: float = 0.1
 ## The keyboard key and the gamepad button that hold to delete.
 const DELETE_KEY: Key = KEY_DELETE
 const DELETE_BUTTON: JoyButton = JOY_BUTTON_X
@@ -85,6 +87,16 @@ func _init() -> void:
 	set_process(false)
 
 
+func _enter_tree() -> void:
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _exit_tree() -> void:
+	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
+
+
 ## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
 ## focus on the first card.
 func open(title: String = "Choose a save") -> void:
@@ -126,6 +138,17 @@ func _on_back_pressed() -> void:
 	_cancel_hold()
 	visible = false
 	closed.emit()
+
+
+## The window losing the focus, or a gamepad going, cancels a hold: its release would never come.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_cancel_hold()
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected:
+		_cancel_hold()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -179,7 +202,7 @@ func _process(delta: float) -> void:
 	if _holding == null:
 		set_process(false)
 		return
-	_held += delta
+	_held += minf(delta, MAX_FRAME)
 	var card: CardScript = _holding as CardScript
 	card.set_fill(_held / HOLD)
 	if _held < HOLD:

@@ -75,8 +75,8 @@ extends RefCounted
 ##
 ## **A ward** (the owner, 2026-12-04: a soul plays by this brain on its holder's side): a brain whose
 ## driver names a body to keep by (`ward`, a soul's holder) and whose profile has a `leash` stays within
-## that many pixels of it. Its walk never goes farther out (`_keep_leash`, every step, before harmful
-## floor and wells, which go first), a move of its own is pressed only when it ends within the leash or
+## that many pixels of it, downed or not. Its walk never goes farther out (`_keep_leash`, every step;
+## harmful floor and wells are steered off after it, so they win), a move of its own is pressed only when it ends within the leash or
 ## nearer its ward than it stands (`_lands_on_ground`), it walks back to its spot by its ward
 ## (`ward_spot`) when nothing calls it away (`behaviours/keep_by.gd`), and its ward hurt is a teammate
 ## to heal (`hurt_mate`), though no brain reports it on the board (a wizard).
@@ -576,7 +576,7 @@ func hurt_mate(sense: CastSense) -> Actor:
 	var lowest: float = TeamBoard.HURT
 	# Its ward first (no brain reports a wizard on the board): a teammate as any other.
 	var kept: Actor = ward_body() as Actor
-	if kept != null and kept != actor and kept.team() == team and health_of(kept) < lowest and _heals_to(sense, kept):
+	if kept != null and kept != actor and _is_valid_target(kept) and kept.team() == team and health_of(kept) < lowest and _heals_to(sense, kept):
 		best = kept
 		lowest = health_of(kept)
 	if board == null:
@@ -606,9 +606,10 @@ func _heals_to(sense: CastSense, mate: Actor) -> bool:
 	return sense.reach <= 0.0 or AISight.fire_clear(actor.projectiles, actor.place() + actor.body_offset, mate.place() + mate.body_offset, width, _fire_short(mate, width))
 
 
-## Behaviours ask: its ward (`ward`) while it is a body in play and its profile keeps a leash, else null.
+## Behaviours ask: its ward (`ward`) while it is a body in play (downed too: it stays by it) and its
+## profile keeps a leash, else null.
 func ward_body() -> Node2D:
-	if ward == null or profile == null or profile.leash <= 0.0 or not can_target(ward):
+	if ward == null or profile == null or profile.leash <= 0.0 or not TreeLater.in_play(ward):
 		return null
 	return ward
 

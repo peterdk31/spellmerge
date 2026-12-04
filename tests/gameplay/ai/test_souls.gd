@@ -314,6 +314,7 @@ func test_a_soul_plays_by_the_ai_on_its_holders_side_and_warns_of_nothing() -> v
 		return
 	check_equal(mind.profile, EntitiesScript.SOUL_PROFILE, "by the souls' profile")
 	check(mind.brain.ward == wizard, "kept by its holder")
+	check(mind.brain.entities == entities and mind.brain.board == entities.board, "with Entities and its team board")
 	check(mind.profile.leash > 0.0, "on a leash")
 	check(not mind.brain.warns(), "an ally: it telegraphs nothing")
 

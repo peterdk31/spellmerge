@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads"]
 
 var pm: Manager = null
 var _job_places: ProjectilePlaces = null
@@ -18,6 +18,8 @@ var _targets: Array
 var _target_radius: PackedFloat32Array
 var _target_half: PackedVector2Array
 var _target_layer: PackedInt32Array
+var _target_key: PackedInt64Array
+var _target_owner: PackedInt32Array
 var _target_pos: PackedVector2Array
 var _cell_head: PackedInt32Array
 var _target_next: PackedInt32Array
@@ -104,10 +106,11 @@ func ray_points(caster: int, points: PackedVector2Array, offset: int, count: int
 func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, offsets: PackedInt32Array, counts: PackedInt32Array, lengths: PackedFloat64Array, pierces: PackedInt32Array, widths: PackedFloat64Array, ghosts: PackedByteArray, sources: Array[Node], layers: int, got: PackedFloat64Array, ends: PackedVector2Array, headings: PackedVector2Array) -> void:
 	var kernel: Object = pm._kernel if pm._kernel_rays and walks_batch() else null
 	# The kernel takes one mask for every ray: a batch with a ray whose caster passes through a body
-	# (run loop RL7c) walks each ray here, masked by its own caster (`_ray_path`), as the kernel would.
+	# (run loop RL7c) or spares an actor (`set_pass_actor`, `set_pass_owned`: souls and their
+	# summoner) walks each ray here, masked by its own caster (`_ray_path`), as the kernel would.
 	if kernel != null:
 		for n in rays:
-			if pm.passed_by(actors[n]) != 0:
+			if pm.passed_by(actors[n]) != 0 or pm.spared_by(actors[n]) >= 0 or pm.passes_owned(actors[n]):
 				kernel = null
 				break
 	var at: int = 0
@@ -235,6 +238,7 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	_job_targets._query_ready()
 	# Less what its caster passes through (run loop RL7c).
 	layers = pm.hits_of(caster, layers)
+	var spare: int = (layers >> Manager.SPARE_SHIFT) - 1
 	var base: float = DMath.angle(direction)
 	var turn: float = 1.0 if side >= 0 else -1.0
 	var whole: bool = to_angle - from_angle >= TAU
@@ -249,7 +253,7 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 		for x in range(x0, x1 + 1):
 			var t: int = _cell_head[y * pm._grid_w + x]
 			while t >= 0:
-				if (_target_layer[t] & layers) != 0 and t != skip and is_instance_valid(_targets[t]):
+				if (_target_layer[t] & layers) != 0 and t != skip and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]):
 					var to: Vector2 = _target_pos[t] - origin
 					var radius: float = _target_radius[t]
 					var box: Vector2 = _target_half[t]
@@ -471,6 +475,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		_job_targets._query_ready()
 		# Less what its caster passes through (run loop RL7c).
 		layers = pm.hits_of(caster, layers)
+		var spare: int = (layers >> Manager.SPARE_SHIFT) - 1
 		var wide: float = maxf(width, 0.0)
 		var pad: Vector2 = Vector2.ONE * (wide + pm._max_target_reach)
 		var start: float = 0.0
@@ -499,7 +504,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 				for x in range(x0, x1 + 1):
 					var t: int = _cell_head[y * pm._grid_w + x]
 					while t >= 0:
-						if (_target_layer[t] & layers) != 0 and t != skip_at and is_instance_valid(_targets[t]):
+						if (_target_layer[t] & layers) != 0 and t != skip_at and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]):
 							var box: Vector2 = _target_half[t]
 							var along: float = 0.0
 							if box == Vector2.ZERO:

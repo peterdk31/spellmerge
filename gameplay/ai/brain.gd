@@ -515,7 +515,10 @@ func grudge_left() -> float:
 
 
 ## The actor it drives was hurt by the actor `caster` (any hit): remembered for guarding, and an
-## actor of its own team (not itself) earns a grudge.
+## actor of its own team (not itself) earns a grudge, but for the one it belongs to or one that
+## belongs to it (a soul and its summoner: their spells spare each other, `set_pass_actor` and
+## `set_pass_owned`, but for a cast that only heals) or one its spells pass through: it could never
+## hurt it back.
 func hurt_by(caster: int) -> void:
 	hurt_left = HURT_MEMORY
 	if actor == null or caster < 0 or caster == actor.id or actor.actors == null:
@@ -524,6 +527,10 @@ func hurt_by(caster: int) -> void:
 		return
 	var attacker: Node2D = actor.actors.node_of(caster) as Node2D
 	if attacker == null or attacker == actor or not _is_valid_target(attacker):
+		return
+	if caster == actor.belongs_to or (attacker is Actor and (attacker as Actor).belongs_to == actor.id):
+		return
+	if actor.projectiles != null and actor.projectiles.passes_target(actor.id, attacker):
 		return
 	carry_grudge(attacker, GRUDGE_TIME)
 

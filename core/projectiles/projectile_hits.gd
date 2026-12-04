@@ -20,7 +20,7 @@ const KERNEL_YIELD_WALL: int = 3
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_owner", &"_target_pos", &"_target_key", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_guards: ProjectileGuards = null
@@ -63,6 +63,7 @@ var _targets: Array
 var _target_radius: PackedFloat32Array
 var _target_half: PackedVector2Array
 var _target_layer: PackedInt32Array
+var _target_owner: PackedInt32Array
 var _target_pos: PackedVector2Array
 var _target_key: PackedInt64Array
 var _cell_head: PackedInt32Array
@@ -435,6 +436,8 @@ func _hit_test(slot: int) -> bool:
 	var middle: Vector2 = Vector2.ZERO
 	var half: float = 0.0
 	var layers: int = 0
+	# The actor its mask spares whatever its layer (`Manager.spares`), or -1.
+	var spare: int = -1
 	# Whether it still spares the body it started on (`exclude`): on it, or coming at it from close by.
 	var spared: bool = _skip_on[slot] > 0.0 and _still_spares(slot, start, _pos[slot] - start)
 	var stamp: int = 0
@@ -464,6 +467,7 @@ func _hit_test(slot: int) -> bool:
 				middle = (from + to) * 0.5
 				half = sqrt(path_sq) * 0.5 + 0.01
 				layers = _layers[slot]
+				spare = (layers >> Manager.SPARE_SHIFT) - 1
 				stamp = _mark_memory(slot)
 			var t: int = _cell_head[cell]
 			while t >= 0:
@@ -475,7 +479,7 @@ func _hit_test(slot: int) -> bool:
 				if middle.distance_squared_to(centre) > far * far:
 					t = _target_next[t]
 					continue
-				if (_target_layer[t] & layers) == 0:
+				if (_target_layer[t] & layers) == 0 or (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])):
 					t = _target_next[t]
 					continue
 				var along: float = 0.0

@@ -173,6 +173,7 @@ constexpr int THREAT_SPAN_MAX = 16;
 // The manager's ACTORS (core/actors' table size): a ray's caster is an actor below it, or none
 // (TEAM_NONE is ActorsScript.NONE, -1, as `is_caster` reads it).
 constexpr int64_t ACTORS = 1024;
+static_assert(ACTORS == SPARE_ACTORS, "an actor's key and the spare read the same ACTORS");
 // The most targets one ray of `ray_walks` keeps (its pierce + 1); a ray that wants more is handed back.
 constexpr int64_t RAY_WALK_KEEP = 64;
 // The slots one task of a loop over every shot takes (jobs.h: fixed, whatever the threads).
@@ -689,7 +690,7 @@ struct HitPass {
 				while (t >= 0) {
 					work_left -= 1;
 					// `is_instance_valid(_targets[t])`: the node of the id kept beside it still exists.
-					if ((target_layer[t] & lay) != 0 && (caster < 0 || target_owner[t] != caster) &&
+					if ((target_layer[t] & lay) != 0 && (caster < 0 || target_owner[t] != caster) && !spares_target(lay, target_key[t], target_owner[t]) &&
 							// `Actors.is_foe(tm, target_team[t])`.
 							target_team[t] != TEAM_WORLD && (tm == TEAM_NONE || target_team[t] != tm) &&
 							::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr &&
@@ -1308,7 +1309,7 @@ struct HitPass {
 						t = target_next[t];
 						continue;
 					}
-					if ((target_layer[t] & lay) == 0) {
+					if ((target_layer[t] & lay) == 0 || spares_target(lay, target_key[t], target_owner[t])) {
 						t = target_next[t];
 						continue;
 					}
@@ -1446,6 +1447,8 @@ const Constant CONSTANTS[] = {
 	{ "PI", (double)PI_D },
 	{ "TAU", (double)TAU_D },
 	{ "ACTORS", (double)ACTORS },
+	{ "SPARE_SHIFT", (double)SPARE_SHIFT },
+	{ "SPARE_OWNED", (double)SPARE_OWNED },
 	{ "MOTION_STRAIGHT", (double)MOTION_STRAIGHT },
 	{ "MOTION_STILL", (double)MOTION_STILL },
 	{ "MOTION_ORBIT", (double)MOTION_ORBIT },
@@ -2793,12 +2796,14 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 	const Names &k = *names;
 	Arr<PackedVector2Array> target_pos, target_half;
 	Arr<PackedFloat32Array> target_radius;
-	Arr<PackedInt32Array> target_layer, target_team, target_next, cell_head;
-	Arr<PackedInt64Array> target_id;
+	Arr<PackedInt32Array> target_layer, target_owner, target_team, target_next, cell_head;
+	Arr<PackedInt64Array> target_id, target_key;
 	target_pos.load(m, k.target_pos);
 	target_half.load(m, k.target_half);
 	target_radius.load(m, k.target_radius);
 	target_layer.load(m, k.target_layer);
+	target_key.load(m, k.target_key);
+	target_owner.load(m, k.target_owner);
 	target_team.load(m, k.target_team);
 	target_next.load(m, k.target_next);
 	cell_head.load(m, k.cell_head);
@@ -2823,7 +2828,7 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 			int64_t t = cell_head[y * grid_w + x];
 			while (t >= 0) {
 				// `_query_match`, then the team's rules.
-				if ((target_layer[t] & layers) != 0 && t != skip &&
+				if ((target_layer[t] & layers) != 0 && t != skip && !spares_target(layers, target_key[t], target_owner[t]) &&
 						::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr) {
 					const double reach = MAX(radius, 0.0) + (double)target_radius[t];
 					if (gap_sq(point - target_pos[t], target_half[t]) <= reach * reach && t != skip_also && target_team[t] != TEAM_WORLD &&

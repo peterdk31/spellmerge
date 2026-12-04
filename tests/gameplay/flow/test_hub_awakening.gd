@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The hub's awakening in the real hub (hub awakening HA4, docs/milestones/hub-awakening.md, "The
 ## awakening: three hits, three pulses"; "The layout of the small island"): three plain bolts at the
-## Runekeeper on the landing, each after its cooldown, send its three pulses; rings 1 and 2 leave the
+## Runekeeper on the landing send its three pulses, however fast they come (no cooldown, the owner's
+## decision of 2026-12-04: three in one tick too, each pulse told in order); rings 1 and 2 leave the
 ## great rune circle asleep and the fire pit unlit, ring 3's void wakes the circle and ring 4's fire
 ## lights the campfire (each prop by its own rule); ring 3 reaches the island's farthest floor; and a
 ## landing after a run starts at level 0 again (the Runekeeper asleep, the circle asleep, the pit unlit).
@@ -16,8 +17,8 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const KEEPER: PropBase = preload("res://content/props/runekeeper/runekeeper.tres")
 
 const DT: float = 1.0 / 60.0
-## The ticks after a hit before the next counts: the cooldowns (0.7 s and 1.0 s) and a little more
-## for the hit's stop.
+## The ticks after a hit for its pulse to settle (0.7 s and 1.0 s) and a little more for the hit's
+## stop: the plays that wait between the hits.
 const AFTER_PULSE_1: int = 48
 const AFTER_PULSE_2: int = 66
 ## The most ticks the third pulse's rings take to reach the circle and the campfire.
@@ -97,13 +98,13 @@ func test_three_bolts_wake_the_circle_and_light_the_campfire() -> void:
 	_tick()
 	check_equal(_state(keeper), &"pulse_1", "the first bolt sends the first pulse")
 	_tick(AFTER_PULSE_1)
-	check_equal(_state(keeper), &"stirred", "stirred after its cooldown")
+	check_equal(_state(keeper), &"stirred", "stirred as its pulse settles")
 	check_equal([_state(circle), _state(pit)], [HubRules.ASLEEP, &"unlit"], "ring 1 leaves the circle and the campfire alone")
 	_bolt(keeper)
 	_tick()
 	check_equal(_state(keeper), &"pulse_2", "the second bolt sends the second pulse")
 	_tick(AFTER_PULSE_2)
-	check_equal(_state(keeper), &"roused", "roused after its cooldown")
+	check_equal(_state(keeper), &"roused", "roused as its pulse settles")
 	check_equal([_state(circle), _state(pit)], [HubRules.ASLEEP, &"unlit"], "ring 2 leaves them alone too")
 	_bolt(keeper)
 	_tick()
@@ -288,6 +289,32 @@ func test_the_awakening_is_told_pulse_by_pulse() -> void:
 	_tick(RING_3_TICKS)
 	check_equal(_told(&"pulsed"), [[&"pulsed", 1, origin], [&"pulsed", 2, origin], [&"pulsed", 3, origin]] as Array[Array], "each pulse once, from the Runekeeper")
 	check_equal(_told(&"level").size(), 1, "and no level but the start's")
+	_unhear_guide()
+
+
+## Regression (the owner's playtest, 2026-12-04): three bolts in one tick wake the Runekeeper, each
+## pulse told in order from it and the dark lifted after the third, and ring 3 still wakes the circle.
+func test_three_bolts_in_one_tick_are_told_pulse_by_pulse_and_wake_it() -> void:
+	var heard: Array = []
+	var on_dark := func(shown: bool) -> void: heard.append([&"dark", shown])
+	_hear_guide()
+	events.hub_dark_shown.connect(on_dark)
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	var circle: Actor = _prop(&"rune_circle")
+	_tick()
+	var origin: Vector2 = Actor.place_of(keeper)
+	for i in 3:
+		_bolt(keeper)
+	check_equal(_state(keeper), &"pulse_3", "the third pulse at once")
+	_tick()
+	check_equal(_told(&"pulsed"), [[&"pulsed", 1, origin], [&"pulsed", 2, origin], [&"pulsed", 3, origin]] as Array[Array], "each pulse told, in order, on the tick")
+	check_equal(heard, [[&"dark", true], [&"dark", false]], "the dark lifted after them")
+	_tick(RING_3_TICKS)
+	check_equal(_state(keeper), &"awake", "awake")
+	check_equal(_state(circle), HubRules.UNLIT, "ring 3 woke the circle")
+	check_equal(_told(&"pulsed").size(), 3, "and nothing told again")
+	events.hub_dark_shown.disconnect(on_dark)
 	_unhear_guide()
 
 

@@ -185,9 +185,13 @@ func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 		# No guide (or one in no state of the awakening's): the next level told is a start.
 		_level_sent = -1
 	elif level != _level_sent:
-		# A pulse re-simulated after a restore to the level before it is told again (a view replays it).
-		if pulsed and level == _level_sent + 1:
-			events.awakening_pulsed.emit(level, Actor.place_of(guide))
+		# A pulse entered from a level told before it is told, and so is every pulse between: with no
+		# cooldown (the owner, 2026-12-04) hits in one tick go through pulses 1 to 3 at once, and each
+		# is told in order. (A pulse re-simulated after a restore to a level before it is told again: a
+		# view replays it.) Anything else (a rest, a restore back, a start) is a level, no ring.
+		if pulsed and _level_sent >= 0 and level > _level_sent:
+			for passed in range(_level_sent + 1, level + 1):
+				events.awakening_pulsed.emit(passed, Actor.place_of(guide))
 		else:
 			events.awakening_level.emit(level)
 		_level_sent = level

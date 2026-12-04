@@ -5,12 +5,14 @@ extends Node2D
 ## HA4) drawn by `magic_field.gdshader` on one sprite at the floor's place and size, over the light so a
 ## woken mote shows in the dark.
 ##
-## **The rings are uniforms:** the guide's live ring (`PulseView`, its widest: rings 3 and 4 go out
-## together) gives the shader its centre and radius each frame and the level its pulse began
-## (`awakening_pulsed`); the island's level reached is one uniform, so a restore (`awakening_level`) is
-## one write and no ring is replayed: each rune and mote takes the look of the strongest ring whose full
-## reach (`REACH`) covers it. As a ring ends its front runs on past its last radius (drawn only within
-## it) until TAIL_FRAMES frames after it, so what it last crossed steps flare, lit, half, its level (Smooth).
+## **The rings are uniforms:** the guide's live ring of the highest level (`PulseView`, which ring is
+## which pulse's by `guide_rings.gd`; the widest of that level: rings 3 and 4 go out together) gives the
+## shader its centre and radius each frame and its level; the island's level reached is one uniform, so
+## a restore (`awakening_level`) is one write and no ring is replayed. **Rings 1 and 2 are shockwaves**
+## (the owner, 2026-12-04): a bright front that goes out and leaves the ground as it was, dark; only
+## ring 3's reveal leaves the island lit. As a ring ends its front runs on past its last radius (drawn
+## only within it) until TAIL_FRAMES frames after it, so what it last crossed steps flare, lit, half and
+## out (Smooth). With no cooldown the rings may overlap: ring 3, once out, is the one the shader takes.
 ##
 ## **The glow field** (`field_glow.gd`) holds what walking and spells stamp, after the awakening only
 ## (on as the guide enters `pulse_3`, or `awakening_level(3)`; off and cleared at `awakening_level(0)`):
@@ -32,6 +34,7 @@ const FieldLow := preload("res://gameplay/feel/field_low.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const GuideRingsScript := preload("res://gameplay/feel/guide_rings.gd")
 const SHADER: Shader = preload("res://gameplay/feel/magic_field.gdshader")
 
 ## The awakening's reach of each ring (world units: the staffs' rings as HA2 built them, `speed` times
@@ -79,11 +82,13 @@ var _guide: int = ActorsScript.NONE
 var _room: Rect2 = Rect2()
 var _mask: Texture2D = null
 var _floor: Texture2D = null
-## The pulse told and not yet ended (0: none), frames since it was told, whether its ring was seen,
-## the ring's last radius and speed, the tail's frames left.
+## The highest pulse told and not yet ended (0: none), frames since it was told, whether its own ring
+## was seen, the level of the ring followed and its last radius and speed, the tail's frames left.
 var _pulse: int = 0
 var _pulse_frames: int = 0
+var _pulse_seen: bool = false
 var _ring_seen: bool = false
+var _ring_level: int = 0
 var _ring_last: float = 0.0
 var _ring_speed: float = 0.0
 var _tail: int = 0
@@ -93,6 +98,8 @@ var _last_place: PackedVector2Array = PackedVector2Array()
 ## The mask's picture (grey and alpha a pixel) and its size, read once it is asked of (`rune_near`).
 var _mask_bytes: PackedByteArray = PackedByteArray()
 var _mask_size: Vector2i = Vector2i.ZERO
+## Which live ring is which pulse's.
+var _which: GuideRingsScript = GuideRingsScript.new()
 
 
 func _init() -> void:
@@ -143,6 +150,8 @@ func low_path() -> FieldLow:
 
 func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	_guide = actor
+	_which.guide = actor
+	_which.reset(0)
 	_origin_known = false
 	in_hub = actor != ActorsScript.NONE
 	if not in_hub:
@@ -150,19 +159,23 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 
 
 func _on_pulsed(level: int, at: Vector2) -> void:
+	if level <= _pulse:
+		return
+	# A stronger pulse: the shader takes its ring once it is out (a weaker one still going out is
+	# followed until then).
 	_pulse = level
 	_pulse_frames = 0
-	_ring_seen = false
-	_ring_last = 0.0
-	_tail = 0
-	rings.ring = 0
-	rings.centre = at
+	_pulse_seen = false
+	if _tail <= 0:
+		rings.ring = 0
+		rings.centre = at
 	_origin_known = true
 	if level >= 3:
 		awake = true
 
 
 func _on_level(level: int) -> void:
+	_which.reset(level)
 	_set_level(level)
 
 
@@ -172,6 +185,8 @@ func _set_level(level: int) -> void:
 	rings.ring = 0
 	_pulse = 0
 	_tail = 0
+	_ring_seen = false
+	_ring_level = 0
 	awake = level >= 3
 	if level < 3:
 		# Walking and spells light nothing below the awakening: what they lit goes with it.
@@ -212,7 +227,8 @@ func step(delta: float, view: ActorsView, pulses: PulseView, shots: ShotView, ro
 			_low.use_mask(image.get_data(), image.get_width(), image.get_height(), detail, floor_rect.position, glow.width, glow.height)
 		_low.step(glow)
 	_low.visible = low and awake
-	_sprite.visible = not low and (rings.reached > 0 or rings.ring > 0)
+	# (Rings 1 and 2 leave nothing: only a live ring or the woken island draws.)
+	_sprite.visible = not low and (rings.reached >= 3 or rings.ring > 0)
 	if _sprite.visible:
 		_set_rings()
 
@@ -279,15 +295,11 @@ func rune_near(at: Vector2) -> Vector3:
 	return Vector3(0.0, 0.0, -1.0)
 
 
-## The guide's live ring this frame (its widest), its tail as it ends, and the level reached.
+## The guide's live ring this frame (of the highest level, its widest), its tail as it ends, and the
+## level reached.
 func _step_ring(delta: float, view: ActorsView, pulses: PulseView) -> void:
-	var radius: float = 0.0
-	var centre: Vector2 = rings.centre
-	if pulses != null and _guide != ActorsScript.NONE:
-		for r in pulses.rings:
-			if pulses.caster[r] == _guide and pulses.radius[r] > radius:
-				radius = pulses.radius[r]
-				centre = pulses.centre[r]
+	_which.read(pulses if _guide != ActorsScript.NONE else null)
+	var r: int = _which.strongest(pulses)
 	if not _origin_known and view != null:
 		var body := view.node_of(_guide) as Node2D
 		if body != null and body.is_inside_tree():
@@ -298,13 +310,20 @@ func _step_ring(delta: float, view: ActorsView, pulses: PulseView) -> void:
 		rings.ring = 0
 		return
 	_pulse_frames += 1
-	if radius > 0.0:
+	if r >= 0:
+		var at: int = _which.level_of[r]
+		var radius: float = pulses.radius[r]
+		if at != _ring_level:
+			# Another ring followed (a stronger one came out): its speed is measured afresh.
+			_ring_seen = false
+			_ring_level = at
 		_ring_speed = (radius - _ring_last) / delta if _ring_seen and delta > 0.0 else 0.0
 		_ring_seen = true
+		_pulse_seen = _pulse_seen or at >= _pulse
 		_ring_last = radius
-		rings.centre = centre
-		rings.ring = _pulse
-		rings.reached = _pulse - 1
+		rings.centre = pulses.centre[r]
+		rings.ring = at
+		rings.reached = mini(rings.reached, at - 1)
 		rings.radius = radius
 		rings.clip = radius
 		_tail = TAIL_FRAMES
@@ -314,13 +333,17 @@ func _step_ring(delta: float, view: ActorsView, pulses: PulseView) -> void:
 		rings.radius += maxf(_ring_speed, FieldLook.FRONT_HALF / float(TAIL_FRAMES) / maxf(delta, 0.001)) * delta
 		if _tail > 0:
 			return
-	elif not _ring_seen and _pulse_frames < LOST_FRAMES:
+		rings.ring = 0
+	if not _pulse_seen and _pulse_frames < LOST_FRAMES:
+		# The told pulse's ring is not out yet (or a weaker ring ended before it came).
 		return
 	# The ring is over (or never came): the island is at its level.
 	rings.reached = _pulse
 	rings.ring = 0
 	_pulse = 0
+	_pulse_seen = false
 	_ring_seen = false
+	_ring_level = 0
 	_ring_last = 0.0
 
 
@@ -376,7 +399,6 @@ func _set_colours() -> void:
 	_material.set_shader_parameter(&"spell_base", spell_base)
 	_material.set_shader_parameter(&"white_hot", _rgb(Palette.WHITE_HOT))
 	_material.set_shader_parameter(&"bare", _rgb(FieldLook.FLOOR))
-	_material.set_shader_parameter(&"reach", Vector3(REACH[0], REACH[1], REACH[2]))
 	_material.set_shader_parameter(&"front", Vector3(FieldLook.FRONT_FLARE, FieldLook.FRONT_LIT, FieldLook.FRONT_HALF))
 	_material.set_shader_parameter(&"shimmer_phases", FieldLook.SHIMMER_PHASES)
 	_material.set_shader_parameter(&"twinkle_seconds", FieldLook.TWINKLE_SECONDS)

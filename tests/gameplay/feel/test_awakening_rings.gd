@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The awakening's rings as Feel draws them (hub awakening HA5, gameplay/feel/awakening_rings.gd): the
 ## drawn ring follows the live pulse's radius every frame, by whole art pixels, in its level's look;
-## four seats hitting three times make one awakening, three rings; and ring 3's burst, with every other
-## mote source of the hub, stays within the motes' pool at its peak. A frame is a tick and Feel's step.
+## four seats hitting at once make one awakening, three pulses told in order; fast hits' rings overlap,
+## each drawn in its own pulse's look; and ring 3's burst, with every other mote source of the hub, stays
+## within the motes' pool at its peak. A frame is a tick and Feel's step.
 # unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -88,27 +89,46 @@ func test_the_drawn_ring_follows_the_live_pulse_every_frame() -> void:
 				followed = false
 			if live > 0.0:
 				seen += 1
-				check_equal(rings.level, pulse + 1, "in its pulse's look")
+				check_equal(rings.drawn_level, pulse + 1, "in its pulse's look")
 				check(rings.drawn_centre.distance_to(keeper.global_position) < 32.0, "round the Runekeeper: %s" % rings.drawn_centre)
 	check(followed, "drawn at the live radius every frame, by whole art pixels")
 	check(seen > 30, "the three rings drawn (%d frames)" % seen)
 	check_equal(rings.drawn_radius, 0.0, "and gone with them")
 
 
-func test_four_seats_hitting_three_times_make_one_awakening() -> void:
+func test_four_seats_hitting_at_once_make_one_awakening() -> void:
 	var keeper: Actor = _start(4)
 	var pulsed: Array[int] = []
 	var hear := func(level: int, _origin: Vector2) -> void: pulsed.append(level)
 	events.awakening_pulsed.connect(hear)
-	for pulse in 3:
-		for seat in 4:
-			combat.call("hit", ActorsScript.NONE, keeper, 1.0)
-		_frames(4)
-		for seat in 4:
-			combat.call("hit", ActorsScript.NONE, keeper, 1.0)
-		_frames([AFTER_PULSE_1, AFTER_PULSE_2, RING_3_FRAMES][pulse])
+	for seat in 4:
+		combat.call("hit", ActorsScript.NONE, keeper, 1.0)
+	_frames(4)
+	for seat in 4:
+		combat.call("hit", ActorsScript.NONE, keeper, 1.0)
+	_frames(RING_3_FRAMES)
 	events.awakening_pulsed.disconnect(hear)
-	check_equal(pulsed, [1, 2, 3] as Array[int], "three pulses, one awakening, whoever hits")
+	check_equal(pulsed, [1, 2, 3] as Array[int], "three pulses in order, one awakening, whoever hits and however fast")
+
+
+## Fast hits (the owner, 2026-12-04: no cooldown): ring 1 still going out as rings 2 and 3 start; each
+## is drawn at its own live radius in its own pulse's look, ring 3's (with ring 4 beside it) the band.
+func test_overlapping_rings_are_each_drawn_in_their_own_look() -> void:
+	var keeper: Actor = _start()
+	var all_three: bool = false
+	var ring_1_under_3: bool = true
+	for i in RING_3_FRAMES:
+		if i == 0 or i == 4 or i == 8:
+			combat.call("hit", ActorsScript.NONE, keeper, 1.0)
+		_frames(1)
+		if rings.radii[1] > 0.0 and rings.radii[2] > 0.0 and rings.radii[3] > 0.0:
+			all_three = true
+			check_equal(rings.drawn_level, 3, "the strongest is ring 3")
+			if rings.radii[1] <= 0.0:
+				ring_1_under_3 = false
+	check(all_three, "rings 1, 2 and 3 out together, each drawn")
+	check(ring_1_under_3, "ring 1 kept in its own look")
+	check_equal([rings.radii[1], rings.radii[2], rings.radii[3]], [0.0, 0.0, 0.0], "and all gone with their pulses")
 
 
 func test_ring_3s_burst_stays_within_the_motes_pool_at_its_peak() -> void:

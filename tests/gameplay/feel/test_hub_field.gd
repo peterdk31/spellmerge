@@ -162,26 +162,29 @@ func test_the_rings_wake_the_field_by_levels() -> void:
 	var near: float = 50.0
 	var mid: float = 200.0
 	var far: float = 400.0
-	# Ring 1 live at 60: behind it what it passed, at its look (dim); ahead nothing; its front flares.
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near - 30.0, 1, near, near), FieldLook.DIM, "dim behind ring 1")
+	# Ring 1 live at 50, a shockwave (the owner, 2026-12-04): its front flares, lit and half bands
+	# behind it, and behind those the ground as it was (dark); ahead nothing.
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near - 30.0, 1, near, near), FieldLook.REST, "nothing behind ring 1's front")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near + 10.0, 1, near, near), FieldLook.REST, "nothing ahead of it")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near - 1.0, 1, near, near), FieldLook.FLARE, "flare at its front")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near - 10.0, 1, near, near), FieldLook.LIT, "lit just behind")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, near - 20.0, 1, near, near), FieldLook.HALF, "half behind that")
-	check_equal(FieldLook.ring_level(true, 0, 0.0, 0, near - 30.0, 1, near, near), FieldLook.DIM, "a rune too")
-	# Ring 2 live at 240: ring 1's reach at half behind it, its own at dim; ahead ring 1's look.
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, near, 2, 240.0, 240.0), FieldLook.HALF, "half for ring 1's behind ring 2")
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, mid, 2, 240.0, 240.0), FieldLook.DIM, "dim for its own")
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, 250.0, 2, 240.0, 240.0), FieldLook.REST, "ahead: ring 1's look")
+	check_equal(FieldLook.ring_level(true, 0, 0.0, 0, near - 30.0, 1, near, near), FieldLook.REST, "nor a rune")
+	# Ring 2 live at 240: a shockwave too, nothing behind it (ring 1's reach nor its own), nothing ahead.
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, near, 2, 240.0, 240.0), FieldLook.REST, "nothing of ring 1 behind ring 2")
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, mid, 2, 240.0, 240.0), FieldLook.REST, "nor of its own")
+	check_equal(FieldLook.ring_level(true, 0, 0.0, 1, mid, 2, 240.0, 240.0), FieldLook.REST, "nor a rune")
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, 250.0, 2, 240.0, 240.0), FieldLook.REST, "ahead: dark")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 1, 239.0, 2, 240.0, 240.0), FieldLook.FLARE, "flare at ring 2's front")
 	# Ring 3: flare at its front, the rest look behind (a rune at dim, a mote unseen unless it shimmers).
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 2, far - 2.0, 3, far, far), FieldLook.FLARE, "flare at ring 3's front")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 2, near, 3, far, far), FieldLook.REST, "rest after ring 3")
 	check_equal(FieldLook.ring_level(true, 0, 0.0, 2, near, 3, far, far), FieldLook.DIM, "a rune at dim after it")
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 2, mid + 50.0, 3, mid, mid), FieldLook.DIM, "ahead of it ring 2's look")
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 2, mid + 50.0, 3, mid, mid), FieldLook.REST, "ahead of it dark")
+	check_equal(FieldLook.ring_level(true, 0, 0.0, 2, mid + 50.0, 3, mid, mid), FieldLook.REST, "a rune ahead of it dark too")
 	# A ring's tail: its front runs on past its end (96), stepping what it crossed down, drawing nothing past it.
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, 95.0, 1, 110.0, 96.0), FieldLook.LIT, "the tail steps what it crossed down")
-	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, 80.0, 1, 110.0, 96.0), FieldLook.DIM, "to its level")
+	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, 80.0, 1, 110.0, 96.0), FieldLook.REST, "and out")
 	check_equal(FieldLook.ring_level(false, 9, 0.0, 0, 100.0, 1, 110.0, 96.0), FieldLook.REST, "nothing past its end")
 	# The glow field over the rings.
 	check_equal(FieldLook.level_at(false, 9, 0.0, 3, near, 0, 0.0, 0.0, FieldLook.LIT), FieldLook.LIT, "the glow's level where higher")
@@ -189,10 +192,49 @@ func test_the_rings_wake_the_field_by_levels() -> void:
 
 func test_a_restore_at_each_level_is_that_rest_look() -> void:
 	for level in 4:
-		var near: int = FieldLook.rest_level(false, 9, 0.0, level, 50.0)
-		var mid: int = FieldLook.rest_level(false, 9, 0.0, level, 200.0)
-		check_equal([near, mid], [[0, 0], [1, 0], [2, 1], [0, 0]][level], "level %d's look, no ring" % level)
-	check_equal(FieldLook.rest_level(true, 0, 0.0, 3, 500.0), FieldLook.DIM, "after ring 3 every rune at dim")
+		var mote: int = FieldLook.rest_level(false, 9, 0.0, level)
+		var rune: int = FieldLook.rest_level(true, 0, 0.0, level)
+		check_equal([mote, rune], [[0, 0], [0, 0], [0, 0], [0, 1]][level], "level %d's look, no ring" % level)
+
+
+## Regression (the owner's playtest, 2026-12-04): after ring 1 and after ring 2 nothing stays lit or
+## marked on the ground: every mote and rune of a small mask is drawn transparent, near the origin and
+## far, as the rings have passed and before ring 3.
+func test_nothing_is_left_lit_after_rings_1_and_2() -> void:
+	var mask: FieldLook.Mask = _mask(120, 120)
+	for y in range(0, 120, 3):
+		for x in range(0, 120, 3):
+			_put(mask, Vector2i(x, y), FieldLook.KIND_MOTE if (x + y) % 2 == 0 else FieldLook.KIND_RUNE, 3, _phase(0) if (x + y) % 2 == 0 else 1)
+	var rings := FieldLook.Rings.new()
+	rings.centre = mask.world_of(Vector2i(60, 60))
+	for reached in [1, 2]:
+		rings.reached = reached
+		var lit: int = 0
+		for y in 120:
+			for x in 120:
+				if FieldLook.pixel_colour(mask, rings, Vector2i(x, y)).a > 0.0:
+					lit += 1
+		check_equal(lit, 0, "nothing drawn after ring %d" % reached)
+	# A ring 2 passing: only its front's bands, nothing behind them.
+	rings.reached = 1
+	rings.ring = 2
+	rings.radius = 50.0
+	rings.clip = 50.0
+	var checked: int = 0
+	for y in 120:
+		for x in 120:
+			var p := Vector2i(x, y)
+			var behind: float = rings.radius - mask.world_of(p).distance_to(rings.centre)
+			if behind > FieldLook.FRONT_HALF and FieldLook.kind_of(mask.grey(p)) != FieldLook.KIND_NOTHING:
+				checked += 1
+				if FieldLook.pixel_colour(mask, rings, p).a > 0.0:
+					check(false, "dark behind ring 2's front at %s" % p)
+	check(checked > 50, "motes and runes behind its front looked at (%d)" % checked)
+	var front: int = 0
+	for x in range(60, 120):
+		if FieldLook.pixel_colour(mask, rings, Vector2i(x, 60)).a > 0.0:
+			front += 1
+	check(front > 0, "and its front itself lit (%d pixels on a line out)" % front)
 
 
 func test_one_mote_in_about_60_shimmers_and_it_twinkles_on_feels_clock() -> void:
@@ -211,7 +253,7 @@ func test_one_mote_in_about_60_shimmers_and_it_twinkles_on_feels_clock() -> void
 		later.append(FieldLook.shimmers(phase, 1.0 + FieldLook.TWINKLE_SECONDS * 3.0))
 	check_equal(held, at_0, "within a twinkle step (or paused: the clock still) it holds")
 	check(later != at_0, "a step later other motes shimmer")
-	check_equal(FieldLook.rest_level(false, 1, 0.0, 3, 0.0), FieldLook.DIM, "a shimmering mote at dim (its shadow)")
+	check_equal(FieldLook.rest_level(false, 1, 0.0, 3), FieldLook.DIM, "a shimmering mote at dim (its shadow)")
 	check_equal(FieldLook.colour_of(FieldLook.DIM, false, 0, 0), Palette.shades_of(&"fire")[0], "dim is the family's shadow")
 
 
@@ -584,8 +626,9 @@ func test_nothing_is_lit_before_the_awakening_and_walking_lights_after_it() -> v
 		events.awakening_level.emit(level)
 		_frames(10)
 		check_equal(field.glow.walk_count, 0, "nor after awakening_level(%d)" % level)
-		check_equal(field.rings.reached, level, "level %d told: its rest look" % level)
+		check_equal(field.rings.reached, level, "level %d told" % level)
 		check_equal(field.rings.ring, 0, "and no ring replayed")
+		check(not field.sprite().visible, "and nothing drawn: rings 1 and 2 leave the ground dark")
 	events.awakening_level.emit(3)
 	_frames(10)
 	check(field.glow.walk_count > 0, "walking on after awakening_level(3) (%d)" % field.glow.walk_count)

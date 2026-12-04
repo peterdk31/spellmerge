@@ -13,8 +13,10 @@ extends Control
 ## starts, a restore). From those:
 ##
 ## - **The stir lines:** as pulse 1 and pulse 2 go out (`GuideLines.stirs`), with any seat in its
-##   reach, the box shows that pulse's line, gone after STIR_SECONDS. Nothing is said before the first
-##   pulse.
+##   reach, the box shows that pulse's line on its next frame, gone after STIR_SECONDS. With no cooldown
+##   between the hits (the owner, 2026-12-04) pulses told on one frame show only the last one's line,
+##   and none once pulse 3 is among them: a line is skipped, never stacked. Nothing is said before the
+##   first pulse.
 ## - **The intro:** WAKE_SECONDS after pulse 3 (as the guide settles awake), or later as soon as any
 ##   seat comes near, the box tells the intro (`GuideLines.intro`), once a landing for the party (no
 ##   save flag: `awakening_level(0)` starts a new landing). Each line moves on after LINE_SECONDS.
@@ -41,7 +43,7 @@ const PLAYER_COUNT: int = 4
 ## How long a stir line stays, and an intro line before the next, in seconds (the HUD's clock).
 const STIR_SECONDS: float = 3.0
 const LINE_SECONDS: float = 4.0
-## How long after pulse 3 the intro starts (the guide's third pulse settles awake: its cooldown).
+## How long after pulse 3 the intro starts (as the guide's third pulse settles awake).
 const WAKE_SECONDS: float = 1.5
 ## The button that moves the box on (the menus' A).
 const ACTION: StringName = &"accept"
@@ -76,6 +78,8 @@ var _near: int = 0
 ## after the pulse (`_wake_left`, s) is over.
 var _awake: bool = false
 var _wake_left: float = 0.0
+## The pulse (1 or 2) whose stir line is due on the next frame (0: none).
+var _stir_due: int = 0
 ## What the box says, which line (of the stirs or the intro; -1: shut), how long the line has left,
 ## and whether the party heard the intro this landing.
 var _says: Says = Says.NOTHING
@@ -147,6 +151,10 @@ func box() -> Control:
 ## shows the guide (`layer`: the screen's pixels into this layer's), hidden when that cell does not
 ## hold it.
 func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
+	if _stir_due > 0:
+		if _lines != null and _lines.stir_of(_stir_due) != "" and enabled and _near != 0:
+			_open(Says.STIR, _stir_due - 1)
+		_stir_due = 0
 	if _awake and _wake_left > 0.0:
 		_wake_left = maxf(_wake_left - delta, 0.0)
 	if _line >= 0:
@@ -227,6 +235,7 @@ func _on_guide_placed(guide: int, at: Vector2, lines: GuideLines) -> void:
 		_shut()
 		_awake = false
 		_wake_left = 0.0
+		_stir_due = 0
 	_guide = guide
 	_at = at
 	_lines = lines
@@ -243,10 +252,11 @@ func _on_awakening_pulsed(level: int, _origin: Vector2) -> void:
 	if _lines == null:
 		return
 	if level < 3:
-		if _lines.stir_of(level) != "" and enabled and _near != 0:
-			_open(Says.STIR, level - 1)
+		# Shown on the next frame, so a later pulse told on this one takes its place.
+		_stir_due = level
 		return
-	# The third pulse: a stir line ends, and the intro comes once it settles awake.
+	# The third pulse: a stir line ends (or one due is skipped), and the intro comes once it settles awake.
+	_stir_due = 0
 	if _says == Says.STIR:
 		_shut()
 	_awake = true
@@ -255,6 +265,7 @@ func _on_awakening_pulsed(level: int, _origin: Vector2) -> void:
 
 func _on_awakening_level(level: int) -> void:
 	_shut()
+	_stir_due = 0
 	_awake = level >= 3
 	_wake_left = 0.0
 	if level == 0:

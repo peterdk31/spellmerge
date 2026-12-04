@@ -22,7 +22,9 @@ const ROOM_FRAMES: int = 60
 ## The hub's magic field (hub awakening HA-R): drawn by its shader into a view of its own round the
 ## great circle's rings at a mask pixel a picture pixel, with walking and spell stamps, and sampled
 ## against its CPU reference (`field_look.gd`); at most FIELD_MISSES of the pixels may differ (a
-## distance on a band's edge rounded the other way), and at least FIELD_LIT must be lit.
+## distance on a band's edge rounded the other way), and at least FIELD_LIT must be lit. Twice: the
+## woken island, and ring 2 going out over it before the awakening (a shockwave: its front's bands and
+## the dark behind them, the owner's decision of 2026-12-04), at least SHOCK_LIT lit.
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const FieldLook := preload("res://gameplay/feel/field_look.gd")
 const FieldGlow := preload("res://gameplay/feel/field_glow.gd")
@@ -31,6 +33,10 @@ const FIELD_AT := Vector2(874.0, 560.0)
 const FIELD_ROOM := Rect2(-32.0, -32.0, 1664.0, 1152.0)
 const FIELD_MISSES: float = 0.005
 const FIELD_LIT: int = 200
+const SHOCK_LIT: int = 40
+## The shockwave's ring: its centre this far left of FIELD_AT, its front this far right of it.
+const SHOCK_FROM: float = 150.0
+const SHOCK_PAST: float = 12.0
 
 
 func _initialize() -> void:
@@ -52,6 +58,7 @@ func _initialize() -> void:
 	if not await WarmUp.run(root):
 		failed.append("the warm-up did not finish")
 	await _check_field(failed, method)
+	await _check_field(failed, method, true)
 	var feel_node: Node = root.get_node_or_null("Feel")
 	if feel_node != null:
 		# The light made before this was set picks the GPU again.
@@ -89,8 +96,9 @@ func _initialize() -> void:
 		quit(1)
 
 
-## The magic field's shader drawn and sampled against its reference (see FIELD_VIEW).
-func _check_field(failed: Array[String], method: String) -> void:
+## The magic field's shader drawn and sampled against its reference (see FIELD_VIEW): the woken
+## island, or (`shockwave`) ring 2 going out before the awakening.
+func _check_field(failed: Array[String], method: String, shockwave: bool = false) -> void:
 	var view := SubViewport.new()
 	view.size = Vector2i(FIELD_VIEW, FIELD_VIEW)
 	view.transparent_bg = false
@@ -111,21 +119,10 @@ func _check_field(failed: Array[String], method: String) -> void:
 	camera.make_current()
 	field.in_hub = true
 	field.fit_room(FIELD_ROOM)
-	field.awake = true
-	field.rings.reached = 3
-	field.rings.clock = 0.4
-	# A staff walking over the circle's rings, a fire bolt's trail beside it and a ripple's band.
-	field.glow.disc(FIELD_AT, HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
-	field.glow.disc(FIELD_AT + Vector2(-16.0, 12.0), HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
-	var fire: int = FieldLook.spell_of(Palette.shades_of(&"fire")[1])
-	for i in 10:
-		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(-40.0 + i * 4.0, -24.0)), FieldLook.FLARE - (i % 3), fire, FieldGlow.Source.SHOT)
-	var void_ramp: int = FieldLook.spell_of(Palette.shades_of(&"void")[1])
-	for i in 24:
-		var a: float = TAU * float(i) / 24.0
-		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(28.0, 20.0) + Vector2(cos(a), sin(a)) * 14.0), FieldLook.LIT, void_ramp, FieldGlow.Source.RIPPLE)
-	for i in 4:
-		field.step(0.0, null, null, null, FIELD_ROOM, false)
+	if shockwave:
+		_shockwave(field)
+	else:
+		_woken(field)
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -157,12 +154,51 @@ func _check_field(failed: Array[String], method: String) -> void:
 			var got: Color = drawn.get_pixel(x, y)
 			if absf(got.r - want.r) > 2.5 / 255.0 or absf(got.g - want.g) > 2.5 / 255.0 or absf(got.b - want.b) > 2.5 / 255.0:
 				misses += 1
-	print("RENDERER SHADERS: the magic field, %d lit pixels, %d of %d differ from the reference" % [lit, misses, FIELD_VIEW * FIELD_VIEW])
+	var what: String = "the magic field's shockwave" if shockwave else "the magic field"
+	print("RENDERER SHADERS: %s, %d lit pixels, %d of %d differ from the reference" % [what, lit, misses, FIELD_VIEW * FIELD_VIEW])
 	DirAccess.make_dir_recursive_absolute("user://screenshots")
-	drawn.save_png("user://screenshots/renderer_field_%s.png" % method)
-	if lit < FIELD_LIT:
-		failed.append("the magic field's reference lit only %d pixels" % lit)
+	drawn.save_png("user://screenshots/renderer_field%s_%s.png" % ["_shockwave" if shockwave else "", method])
+	if lit < (SHOCK_LIT if shockwave else FIELD_LIT):
+		failed.append("%s's reference lit only %d pixels" % [what, lit])
 	if float(misses) > FIELD_MISSES * float(FIELD_VIEW * FIELD_VIEW):
-		failed.append("the magic field's shader differs from its reference at %d pixels with %s" % [misses, method])
+		failed.append("%s's shader differs from its reference at %d pixels with %s" % [what, misses, method])
 	view.queue_free()
+
+
+## The woken island: a staff walking over the circle's rings, a fire bolt's trail beside it and a
+## ripple's band.
+func _woken(field: HubFieldScript) -> void:
+	field.awake = true
+	field.rings.reached = 3
+	field.rings.clock = 0.4
+	field.glow.disc(FIELD_AT, HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
+	field.glow.disc(FIELD_AT + Vector2(-16.0, 12.0), HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
+	var fire: int = FieldLook.spell_of(Palette.shades_of(&"fire")[1])
+	for i in 10:
+		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(-40.0 + i * 4.0, -24.0)), FieldLook.FLARE - (i % 3), fire, FieldGlow.Source.SHOT)
+	var void_ramp: int = FieldLook.spell_of(Palette.shades_of(&"void")[1])
+	for i in 24:
+		var a: float = TAU * float(i) / 24.0
+		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(28.0, 20.0) + Vector2(cos(a), sin(a)) * 14.0), FieldLook.LIT, void_ramp, FieldGlow.Source.RIPPLE)
+	for i in 4:
+		field.step(0.0, null, null, null, FIELD_ROOM, false)
+
+
+## Ring 2 going out before the awakening, as the guide's live ring (`PulseView`): ring 1 past (level 1
+## told), pulse 2 told, its ring's front just past FIELD_AT.
+func _shockwave(field: HubFieldScript) -> void:
+	var guide: int = 3
+	field.call(&"_on_guide_placed", guide, FIELD_AT, null)
+	field.call(&"_on_level", 1)
+	field.step(1.0 / 60.0, null, PulseView.new(), null, FIELD_ROOM, false)
+	field.call(&"_on_pulsed", 2, FIELD_AT)
+	var ring := PulseView.new()
+	ring.hold(1)
+	ring.id[0] = 1
+	ring.caster[0] = guide
+	ring.centre[0] = FIELD_AT - Vector2(SHOCK_FROM, 0.0)
+	ring.radius[0] = SHOCK_FROM + SHOCK_PAST
+	ring.rings = 1
+	field.rings.clock = 0.4
+	field.step(1.0 / 60.0, null, ring, null, FIELD_ROOM, false)
 

@@ -21,7 +21,7 @@ SIZES = {
     "door": (32, 32, 1), "torch": (32, 32, 1), "torch_flame": (32, 32, 4), "torch_glow": (64, 64, 1),
     "torch_glow_core": (32, 32, 3), "candles": (32, 32, 1), "candle_flame": (32, 32, 4), "skull": (32, 32, 1),
     "rubble": (32, 32, 1), "bone_pile": (32, 16, 1), "sarcophagus": (64, 32, 1), "fallen_column": (64, 32, 1),
-    "ossuary_wall": (128, 32, 1), "void": (32, 32, 1),
+    "ossuary_wall": (128, 32, 1),
     "altar": (96, 96, 1), "beam": (64, 224, 1), "beam_pool": (80, 32, 1),
 }
 # The 1x mote masks among them (none since the stone went, hub awakening HA3).

@@ -35,7 +35,7 @@ func _init(at: String) -> void:
 	if at.begins_with("user://"):
 		path = at
 	else:
-		push_error("SaveFile: '%s' is not under user://; the save is kept in memory only." % at)
+		push_warning("SaveFile: '%s' is not under user://; the save is kept in memory only." % at)
 	_config = ConfigFile.new()
 	_reload()
 

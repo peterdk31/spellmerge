@@ -29,7 +29,7 @@ func _init(at: String = DEFAULT_PATH, legacy: String = "") -> void:
 	if at.begins_with("user://"):
 		path = at
 	else:
-		push_error("SettingsFile: '%s' is not under user://; the settings are kept in memory only." % at)
+		push_warning("SettingsFile: '%s' is not under user://; the settings are kept in memory only." % at)
 		path = ""
 	if legacy == "" and path == DEFAULT_PATH:
 		legacy = LEGACY_PATH

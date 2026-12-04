@@ -27,7 +27,7 @@ func _init(at: String = PREFIX) -> void:
 	if at.begins_with("user://"):
 		prefix = at
 	else:
-		push_error("SaveSlots: '%s' is not under user://; no slot is kept." % at)
+		push_warning("SaveSlots: '%s' is not under user://; no slot is kept." % at)
 		prefix = ""
 
 

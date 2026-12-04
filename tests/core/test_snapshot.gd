@@ -383,7 +383,7 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var wizard: Actor = fight.fight.players[0]
 	var enemy: Actor = fight.fight.enemies[0]
 	var bus: EventBus = fight.fight.bus
-	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.DECOY, Vector2(20.0, 0.0), 6.0, 1, EntitiesScript.CASTER_BODY)
+	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.DECOY, Vector2(20.0, 0.0), 6.0, 1)
 	var own: Actor = fight.entities.decoy_of(wizard.id)
 	check(own != null, "the wizard's decoy is made")
 	if own == null:
@@ -393,7 +393,7 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var own_id: int = own.id
 	var snapshot := Snapshot.take(fight.areas(), fight.world)
 	bus.emit_signal(&"entity_end_requested", wizard.id, 1)
-	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.DECOY, Vector2(150.0, 40.0), 6.0, 2, EntitiesScript.CASTER_BODY)
+	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.DECOY, Vector2(150.0, 40.0), 6.0, 2)
 	var other: Actor = fight.entities.decoy_of(enemy.id)
 	check(other != null and other.id == own_id and other.name != own_name, "the enemy's decoy takes the ended decoy's id in another row")
 	_check_problems(&"decoy", fight.restore(snapshot, 0))

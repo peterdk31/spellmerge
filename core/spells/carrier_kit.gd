@@ -212,7 +212,7 @@ func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
 
 
-## Where a carrier its caster places (a rune, a decoy, a familiar) appears: a step ahead of
+## Where a carrier its caster places (a rune, a decoy) appears: a step ahead of
 ## `origin` along `heading`, never in a wall.
 func placed_at(spell: CompiledSpell, origin: Vector2, heading: Vector2) -> Vector2:
 	return _rt._placed_at(spell, origin, heading)
@@ -470,14 +470,14 @@ func plow() -> Plow:
 
 
 ## Asks `ai` for an entity of `kind` (`entity_spawn_requested`) under a new key, which
-## `Spells.entity_key` holds while the request is sent (Entities keeps it and hands it back with
-## `familiar_at`); Entities names the actor it made in `Spells.entity_body` (`entity_body`). Returns
+## `Spells.entity_key` holds while the request is sent (Entities keeps it and names it again as the
+## entity ends); Entities names the actor it made in `Spells.entity_body` (`entity_body`). Returns
 ## the key.
-func request_entity(actor: int, kind: StringName, at: Vector2, seconds: float, tag: int, anchor: int) -> int:
+func request_entity(actor: int, kind: StringName, at: Vector2, seconds: float, tag: int) -> int:
 	_rt._entity_keys += 1
 	_rt.entity_key = _rt._entity_keys
 	_rt.entity_body = -1
-	_rt.events.entity_spawn_requested.emit(actor, kind, at, seconds, tag, anchor)
+	_rt.events.entity_spawn_requested.emit(actor, kind, at, seconds, tag)
 	_rt.entity_key = 0
 	_entity_body = _rt.entity_body
 	_rt.entity_body = -1

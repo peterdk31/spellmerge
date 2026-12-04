@@ -10,7 +10,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_lasting", &"_job_launches", &"_job_strikes", &"_profiles", &"_rec_chain", &"_rec_prev", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_lc_seq", &"_lc_at", &"_rec_relay", &"_rec_zap", &"_last_infused", &"_hurt_firing"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_lasting", &"_job_launches", &"_job_strikes", &"_profiles", &"_rec_chain", &"_rec_prev", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_rec_relay", &"_rec_zap", &"_last_infused", &"_hurt_firing"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -23,8 +23,6 @@ var _rec_prev: PackedInt64Array
 var _lc_tag: PackedInt64Array
 var _lc_kind: PackedInt32Array
 var _lc_ref: PackedInt32Array
-var _lc_seq: PackedInt64Array
-var _lc_at: PackedVector2Array
 var _rec_relay: Array[HitProfile]
 var _rec_zap: Array[HitProfile]
 var _last_infused: Array[CompiledSpell]
@@ -388,19 +386,8 @@ func _show_siphon(spell: CompiledSpell, actor: int, at: Vector2) -> void:
 	rt.events.carrier_shown.emit(actor, Runtime.SIPHON_CARD, at, at.direction_to(tip), at.distance_to(tip), spell.tint, spell.look)
 
 
-## Where the familiar with `key` (`entity_key`) is now, told by Entities every step: what its
-## triggers cast comes from there.
-func familiar_at(key: int, at: Vector2) -> void:
-	if key == 0 or not at.is_finite():
-		return
-	for i in rt._lc_count:
-		# One entry per timer or on hurt trigger of the familiar's carrier.
-		if _lc_seq[i] == key and _lc_kind[i] == Runtime.LC_POINT:
-			_lc_at[i] = at
-
-
-## An entity `ai` made for a carrier ended where it stood: the carrier its kind names (a decoy, a
-## familiar) runs its end (`CarrierEntity.entity_ended`).
+## An entity `ai` made for a carrier ended where it stood: the carrier its kind names (a decoy)
+## runs its end (`CarrierEntity.entity_ended`).
 func _on_entity_ended(actor: int, kind: StringName, position: Vector2, tag: int) -> void:
 	var carrier: CarrierEntity = rt._carriers.get(kind) as CarrierEntity
 	if carrier != null:

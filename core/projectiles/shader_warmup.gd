@@ -30,7 +30,6 @@ const BATCH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_head.gdshader"),
 	preload("res://core/projectiles/shot_flash.gdshader"),
 	preload("res://core/projectiles/shot_still.gdshader"),
-	preload("res://core/projectiles/shot_orbit.gdshader"),
 	preload("res://core/projectiles/shot_status.gdshader"),
 	preload("res://core/projectiles/shot_arc.gdshader"),
 	preload("res://core/projectiles/shot_blast.gdshader"),

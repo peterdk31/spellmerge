@@ -15,7 +15,7 @@ func before_each() -> void:
 	super.before_each()
 	_asked.clear()
 	_sent_away.clear()
-	_world.bus.entity_spawn_requested.connect(func(caster: int, kind: StringName, _at: Vector2, _seconds: float, tag: int, _anchor: int) -> void:
+	_world.bus.entity_spawn_requested.connect(func(caster: int, kind: StringName, _at: Vector2, _seconds: float, tag: int) -> void:
 		if kind == SigilBase.SOUL:
 			_asked.append([caster, tag]))
 	_world.bus.entity_end_requested.connect(func(caster: int, tag: int) -> void: _sent_away.append([caster, tag]))

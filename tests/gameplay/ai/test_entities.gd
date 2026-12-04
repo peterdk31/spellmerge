@@ -1,16 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## The entity kit (staffs B5, gameplay/ai/entities.gd and its use in ai.gd): decoys (actors that
-## aim themselves) that enemies chase when nearest and shoot down, familiars that circle their
-## wizard (they cast nothing themselves: core/spells fires their triggers, rules R4 F3), the
-## per-player cap, ending by tag, quiet clears, swap moves, and four players at once. Each test
+## aim themselves) that enemies chase when nearest and shoot down, the per-player cap, ending by tag, quiet clears, swap moves, and four players at once. Each test
 ## builds its own small world (ai_fixture.gd, with as many wizards as it needs) and an Entities on
 ## it, in the tree so the decoys are projectile targets at their real positions; `after_each` frees
-## both. Time moves by fixed binary-fraction steps. Enemies' own decoys and familiars are
+## both. Time moves by fixed binary-fraction steps. Enemies' own decoys are
 ## test_ai_entities.gd's.
 
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
-const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
 const STEP: float = 0.0625
 const TAG: int = 1 << 20
@@ -54,7 +51,7 @@ func _imp(at: Vector2) -> Actor:
 
 
 func _spawn(caster: int, kind: StringName, at: Vector2, seconds: float = 5.0, tag: int = TAG) -> void:
-	world.bus.entity_spawn_requested.emit(caster, kind, at, seconds, tag, -1)
+	world.bus.entity_spawn_requested.emit(caster, kind, at, seconds, tag)
 
 
 ## `count` physics frames of the whole world: every imp, Combat, the projectiles, Spells (the
@@ -343,135 +340,18 @@ func test_a_decoy_placed_again_aims_the_way_it_was_placed() -> void:
 	check(decoy.aim.dot(Vector2.LEFT) > 0.99, "with no foe it aims the way it was placed, away from its wizard (%s)" % decoy.aim)
 
 
-# --- Familiars -------------------------------------------------------------------------------
-
-## The first wizard at (100, 100) and its familiar placed 30 px to its right.
-func _familiar() -> Node2D:
-	_setup(1)
-	var wizard: Node2D = world.players[0]
-	wizard.set_local_place(Vector2(100.0, 100.0))
-	_spawn(0, EntitiesScript.FAMILIAR, wizard.position + Vector2(30.0, 0.0))
-	return wizard
-
-
-func test_a_familiar_starts_on_its_circle_round_its_wizard() -> void:
-	var wizard: Node2D = _familiar()
-	var first: Vector2 = entities.positions_of(0, TAG)[0]
-	check(is_equal_approx(first.distance_to(wizard.position + EntitiesScript.FAMILIAR_CENTRE), EntitiesScript.FAMILIAR_ORBIT), "a familiar starts on its circle round the wizard")
-
-
-func test_a_familiar_turns_round_its_wizard() -> void:
-	var wizard: Node2D = _familiar()
-	var first: Vector2 = entities.positions_of(0, TAG)[0]
-	_run(8)
-	var later: Vector2 = entities.positions_of(0, TAG)[0]
-	check(not later.is_equal_approx(first), "it moved")
-	check(is_equal_approx(later.distance_to(wizard.position + EntitiesScript.FAMILIAR_CENTRE), EntitiesScript.FAMILIAR_ORBIT), "on its circle")
-
-
-func test_a_familiar_follows_its_wizard() -> void:
-	var wizard: Node2D = _familiar()
-	_run(8)
-	wizard.set_local_place(wizard.position + Vector2(200.0, 0.0))
-	_run(1)
-	var moved: Vector2 = entities.positions_of(0, TAG)[0]
-	check(is_equal_approx(moved.distance_to(wizard.position + EntitiesScript.FAMILIAR_CENTRE), EntitiesScript.FAMILIAR_ORBIT), "it follows the wizard")
-
-
-## Drawn as an orbit shot by the shots' shader (the glow look): the orbit kind and the bend of its
-## circle, with no flat circles of its own.
-func test_a_familiar_is_drawn_as_an_orbit_shot_bending_round_its_circle() -> void:
-	_familiar()
-	_run(8)
-	check_equal(entities.drawn_familiars(), 1, "one familiar drawn")
-	var buffer: PackedFloat32Array = entities._familiar_node.multimesh.buffer
-	var coded: float = (1.0 - buffer[15]) * ProjectileManagerScript.KIND_STEPS
-	check_equal(floori(coded + 0.5), ProjectileManagerScript.KIND_ORBIT, "as an orbit shot")
-	check(is_equal_approx(coded - ProjectileManagerScript.KIND_ORBIT, ProjectileManagerScript.bend_code(1.0 / EntitiesScript.FAMILIAR_ORBIT)), "bending round its circle")
-	check(not entities.has_method("_draw"), "no flat circles drawn any more")
-	# Gone, it is drawn no more: the batch is written once more with none live (T4-11e: a write with
-	# none live and none drawn is skipped).
-	entities.clear()
-	_run(1)
-	check_equal(entities.drawn_familiars(), 0, "none drawn once none is live")
-
-
-func test_a_familiar_is_drawn_in_its_players_colours() -> void:
-	_familiar()
-	_run(8)
-	var buffer: PackedFloat32Array = entities._familiar_node.multimesh.buffer
-	check_equal(roundi(buffer[8] * 255.0) % 4, 0, "in player 1's colours")
-
-
-func test_a_familiar_is_drawn_flying_along_its_circle() -> void:
-	var wizard: Node2D = _familiar()
-	_run(8)
-	var at: Vector2 = entities.positions_of(0, TAG)[0]
-	var buffer: PackedFloat32Array = entities._familiar_node.multimesh.buffer
-	var along := Vector2(buffer[0], buffer[4]).normalized()
-	var round_about: Vector2 = (at - (wizard.position + EntitiesScript.FAMILIAR_CENTRE)).normalized()
-	check(absf(along.dot(round_about)) < 0.2, "flying along its circle, not out of it")
-
-
-## A familiar a trigger made (its caster a shot) circles that shot, not the wizard; once the shot
-## is gone it circles where the shot was last. The shot's handle.
-func _familiar_of_a_shot() -> int:
-	_setup(1)
-	world.players[0].set_local_place(Vector2(-300.0, 0.0))
-	var shot: int = world.projectiles.spawn(0, Vector2(100.0, 0.0), Vector2(40.0, 0.0), 2.0, 2.0, 0)
-	world.bus.entity_spawn_requested.emit(0, EntitiesScript.FAMILIAR, Vector2(100.0, 0.0), 5.0, TAG, shot)
-	_run(10)
-	return shot
-
-
-func test_a_familiar_from_a_trigger_circles_the_shot_as_it_flies() -> void:
-	var shot: int = _familiar_of_a_shot()
-	var at: Vector2 = entities.positions_of(0, TAG)[0]
-	var centre: Vector2 = world.projectiles.get_position_of(shot)
-	check(absf(at.distance_to(centre) - EntitiesScript.FAMILIAR_ORBIT) < 4.0, "it circles the shot as it flies: %s round %s" % [at, centre])
-
-
-func test_a_familiar_from_a_trigger_keeps_circling_where_the_shot_ended() -> void:
-	var shot: int = _familiar_of_a_shot()
-	_run(40)
-	check(not world.projectiles.is_alive(shot), "the shot is gone")
-	var last: Vector2 = entities.positions_of(0, TAG)[0]
-	_run(10)
-	var later: Vector2 = entities.positions_of(0, TAG)[0]
-	check(not later.is_equal_approx(last) and absf(later.distance_to(Vector2(180.0, 0.0)) - EntitiesScript.FAMILIAR_ORBIT) < 6.0, "it keeps circling where the shot ended: %s" % later)
-
-
-## The familiar card's own look (docs/milestones/card-looks.md, phase 3): every familiar's orb is
-## drawn by the shader Spells answers for the familiar card as an orb, set once on the familiars'
-## batch.
-func test_a_familiar_is_drawn_by_its_cards_shader() -> void:
-	_setup()
-	var material: ShaderMaterial = entities._familiar_node.material as ShaderMaterial
-	check(material.shader == preload("res://content/spells/carriers/familiar/familiar.gdshader"), "drawn by the familiar card's shader, got %s" % material.shader.resource_path)
-
-
-## With no Spells (or no shader of its own) the plain orbit shot's.
-func test_a_familiar_with_no_spells_is_drawn_as_a_plain_orbit_shot() -> void:
-	_setup()
-	var material: ShaderMaterial = entities._familiar_node.material as ShaderMaterial
-	entities.spells = null
-	entities.use_familiar_look()
-	check(material.shader == EntitiesScript.ORBIT_SHADER, "the plain orbit shot with no Spells")
-
-
 # --- The cap, ends and clears ----------------------------------------------------------------
 
-## PER_PLAYER decoys (tags TAG and on) and a familiar for the first wizard.
+## PER_PLAYER decoys (tags TAG and on) for the first wizard.
 func _full_row() -> void:
 	_setup(1)
 	for i in EntitiesScript.PER_PLAYER:
 		_spawn(0, EntitiesScript.DECOY, Vector2(float(i) * 10.0, 0.0), 5.0, TAG + i)
-	_spawn(0, EntitiesScript.FAMILIAR, Vector2.ZERO, 5.0, TAG + 50)
 
 
-func test_per_player_decoys_and_a_familiar_fit() -> void:
+func test_per_player_decoys_fit() -> void:
 	_full_row()
-	check(ended.is_empty(), "PER_PLAYER decoys and a familiar fit")
+	check(ended.is_empty(), "PER_PLAYER decoys fit")
 
 
 func test_one_decoy_more_ends_the_players_oldest_decoy() -> void:
@@ -481,18 +361,12 @@ func test_one_decoy_more_ends_the_players_oldest_decoy() -> void:
 	check_equal(entities.count(EntitiesScript.DECOY, 0), EntitiesScript.PER_PLAYER, "the player keeps PER_PLAYER decoys")
 
 
-func test_one_decoy_more_leaves_the_familiar() -> void:
-	_full_row()
-	_spawn(0, EntitiesScript.DECOY, Vector2(99.0, 0.0), 5.0, TAG + 9)
-	check_equal(entities.count(EntitiesScript.FAMILIAR, 0), 1, "the familiar is untouched")
-
-
 ## Entities of tags TAG and TAG + 1 for player 0, and of TAG for player 1, then an end of player
 ## 0's TAG asked.
 func _end_by_tag() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.FAMILIAR, Vector2.ZERO, INF, TAG)
 	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG)
+	_spawn(0, EntitiesScript.DECOY, Vector2(10.0, 0.0), INF, TAG)
 	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG + 1)
 	_spawn(1, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG)
 	world.bus.entity_end_requested.emit(0, TAG)
@@ -510,15 +384,15 @@ func test_an_end_asked_by_tag_leaves_other_tags_and_players() -> void:
 
 func test_inf_or_zero_seconds_last_until_asked_to_end() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.FAMILIAR, Vector2.ZERO, INF)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, 0.0)
+	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF)
+	_spawn(0, EntitiesScript.DECOY, Vector2(10.0, 0.0), 0.0)
 	_run(int(30.0 / STEP))
 	check(entities.count() == 2 and ended.is_empty(), "INF or 0 seconds last until asked to end")
 
 
 func test_a_new_room_clears_every_entity_quietly() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.FAMILIAR, Vector2.ZERO)
+	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
 	_spawn(0, EntitiesScript.DECOY, Vector2(5.0, 0.0))
 	world.bus.room_entered.emit(&"next", 0)
 	check(entities.count() == 0 and ended.is_empty(), "a new room clears every entity without entity_ended")
@@ -532,19 +406,18 @@ func test_the_end_of_the_run_clears_every_entity_quietly() -> void:
 	check(entities.count() == 0 and ended.is_empty(), "the end of the run clears every entity without entity_ended")
 
 
-## Four players, each with full rows of decoys and familiars.
+## Four players, each with a full row of decoys.
 func _four_full() -> void:
 	_setup(4)
 	for player in 4:
 		for i in EntitiesScript.PER_PLAYER:
 			_spawn(player, EntitiesScript.DECOY, Vector2(float(player) * 100.0, float(i)), 5.0, TAG + player)
-			_spawn(player, EntitiesScript.FAMILIAR, Vector2(float(player) * 100.0, float(i)), 5.0, TAG + player)
 
 
 func test_four_players_fill_their_rows_without_ending_each_others() -> void:
 	_four_full()
-	# Decoys and familiars: two of the three kinds the players' rows hold room for (souls the third).
-	check(entities.count() == EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER * 2 and ended.is_empty(), "four players fill their rows without ending each other's")
+	# Decoys: one of the two kinds the players' rows hold room for (souls the other).
+	check(entities.count() == EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER and ended.is_empty(), "four players fill their rows without ending each other's")
 
 
 func test_a_full_pool_ends_only_the_asking_players_oldest() -> void:

@@ -655,8 +655,8 @@ func _set_shares(node: MultiMeshInstance2D) -> void:
 
 ## How many particles the pool is asked for by a shot with the packed `look`: 4 + 2 per
 ## emitting kind (every kind but the weave, which changes the body), at most 12; none for a
-## plain shot. The shot shaders that give particles off (`shot_still.gdshader`, `shot_orbit.gdshader`
-## and every card's own shot shader) hold the same rule; keep them equal.
+## plain shot. The shot shaders that give particles off (`shot_still.gdshader` and every card's
+## own shot shader) hold the same rule; keep them equal.
 static func particles_of(look: int) -> int:
 	if look == 0:
 		return 0
@@ -736,8 +736,8 @@ static func still_code(age: float, left: float) -> float:
 ## Transform2D(dir * length, dir.orthogonal() * d, centre), row by row, then the colour and the
 ## colour of the core (custom data). A square quad (`length` 0) is centred on `at`; a long one
 ## reaches `diameter` / 2 ahead of `at` and the rest behind it (a bolt and its tail).
-## `kind` (0 the texture, KIND_BOLT, KIND_RUNE or KIND_ORBIT; at most KIND_MAX) and `code`
-## (above -0.5 and below 0.5: a bend, `bend_code`, or a still shot's clock, `still_code`) go in the alpha of the
+## `kind` (0 the texture, KIND_BOLT or KIND_RUNE; at most KIND_MAX) and `code`
+## (above -0.5 and below 0.5: a still shot's clock, `still_code`) go in the alpha of the
 ## custom data as 1 - (kind + code) / 16, which the shot shaders read back.
 func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diameter: float, at: Vector2, color: Color, core: Color, kind: int, length: float = 0.0, code: float = 0.0) -> void:
 	assert(kind >= 0 and kind <= Manager.KIND_MAX, "the kind must fit the alpha encoding")

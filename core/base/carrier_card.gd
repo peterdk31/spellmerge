@@ -50,7 +50,7 @@ const POSE_RANGES: Dictionary = {
 ## What it fires: the id of its carrier (`core/spells/carriers/`, docs/CARRIERS.md): &"atom" (the
 ## atom and bolt), &"rune",
 ## &"beam", &"dash", &"teleport", &"swap", &"wall", &"decoy",
-## &"familiar", &"swing" or &"slam". The carrier decides what every other card does on it.
+## &"swing" or &"slam". The carrier decides what every other card does on it.
 @export var carrier: StringName = &"atom"
 ## Extra targets each shot passes through before it ends.
 @export var pierce: int = 0
@@ -115,11 +115,11 @@ var _pose_packed: bool = false
 ## own: `cast_cue` on its caster's staff when a seat casts it (`spell_cast`: the flash, a ring with
 ## it, the camera kicked back; `cast` when not given); `shown_cue` where the carrier shows itself
 ## (`carrier_shown`, whoever casts it: where a teleport leaves, each
-## end of a swap's trade, a decoy or familiar appearing), as big as the event's `length`; `impact_cue`
+## end of a swap's trade, a decoy appearing), as big as the event's `length`; `impact_cue`
 ## where its shots strike, on a body or a wall (`projectile_impact`: the flare in the shot's colours
 ## and cards; `impact` when not given), as big as its `radius`; and `end_cue` where a carrier with no
-## shot ends (`carrier_ended`: a teleport or dash landing, a slam's strike, a decoy or
-## familiar going), as big as that event says; `wind_cue` while a cast of it winds up (`cast_winding`:
+## shot ends (`carrier_ended`: a teleport or dash landing, a slam's strike, a decoy
+## going), as big as that event says; `wind_cue` while a cast of it winds up (`cast_winding`:
 ## an enemy's telegraph, only for a caster not on the players' team; its `size` the wind-up's
 ## seconds; `wind`, a lane along the aim, when not given; docs/milestones/cast-timing.md, T6b);
 ## and `wind_look` on its caster's staff tip while a cast of it winds up, for any caster, wizards

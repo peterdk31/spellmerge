@@ -23,7 +23,7 @@ var frames: Node
 var registry: Node
 var entities: EntitiesScript
 var hud: HudScript
-## What was told, in order: [&"ended", victory, covered, mode, familiars], [&"summary", rows],
+## What was told, in order: [&"ended", victory, covered, mode, entities], [&"summary", rows],
 ## [&"hub", in_hub].
 var told: Array = []
 ## Whether the departure's cover is wanted now (`run_departure_changed`).
@@ -138,11 +138,11 @@ func test_a_defeat_is_told_under_the_loading_screen_and_the_entities_clear_then(
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
 	var wizard := flow.get_wizard(0) as Actor
-	events.emit_signal("entity_spawn_requested", wizard.id, &"familiar", wizard.local_place(), 60.0, 1, EntitiesScript.CASTER_BODY)
-	check(entities.count() > 0, "a familiar circles seat 0's wizard")
+	events.emit_signal("entity_spawn_requested", wizard.id, EntitiesScript.DECOY, wizard.local_place() + Vector2(24.0, 0.0), 60.0, 1)
+	check(entities.count() > 0, "a decoy stands by seat 0's wizard")
 	told.clear()
 	_everyone_down(2)
-	# Until the run's end is told the familiar stays, the run on screen.
+	# Until the run's end is told the decoy stays, the run on screen.
 	var left: float = 4.0
 	var seen_while_shown: bool = true
 	while left > 0.0 and _told_at(&"ended") < 0:
@@ -150,7 +150,7 @@ func test_a_defeat_is_told_under_the_loading_screen_and_the_entities_clear_then(
 			seen_while_shown = false
 		_tick()
 		left -= DT
-	check(seen_while_shown, "the familiar never went while the run was on screen")
+	check(seen_while_shown, "the decoy never went while the run was on screen")
 	var at: int = _told_at(&"ended")
 	check(at >= 0, "the run's end was told")
 	if at < 0:

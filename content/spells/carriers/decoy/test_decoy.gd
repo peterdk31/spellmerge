@@ -28,7 +28,7 @@ func _combo(id: String) -> Dictionary:
 func _spawns(cards: Array, seat: int = 0) -> Array:
 	var arena := ArenaScript.new(root)
 	var spawns: Array = []
-	arena.bus.entity_spawn_requested.connect(func(actor: int, kind: StringName, at: Vector2, seconds: float, _tag: int, _caster: int) -> void:
+	arena.bus.entity_spawn_requested.connect(func(actor: int, kind: StringName, at: Vector2, seconds: float, _tag: int) -> void:
 		spawns.append([actor, kind, at, seconds]))
 	arena.place_caster(seat, Vector2(40, 20))
 	arena.install_cards(seat, 0, cards)
@@ -60,7 +60,7 @@ func test_a_cast_asks_for_one_decoy_a_step_ahead_of_the_caster() -> void:
 	check_equal(spawns.size(), 1, "one decoy")
 	if spawns.is_empty():
 		return
-	check_equal(spawns[0][1], &"decoy", "a decoy, not a familiar")
+	check_equal(spawns[0][1], &"decoy", "a decoy")
 	var at: Vector2 = spawns[0][2]
 	# Rules R4 F3: what a caster places appears twice its size ahead along the aim (+x here).
 	check(at.distance_to(Vector2(40.0 + _card().radius * 2.0, 20)) < 1.0, "a step ahead of the caster (%s)" % [at])

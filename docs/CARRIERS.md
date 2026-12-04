@@ -23,15 +23,15 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
 | `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. | pulse |
-| `HIT` | It hits things itself. | all but decoy, familiar, field, portal |
+| `HIT` | It hits things itself. | all but decoy, field, portal |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole |
-| `GUARD` | It can stop or turn other shots. | all but familiar, field, spray, portal, leap, black hole |
+| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, spray, dash, teleport, leap |
 | `REPEATING` | Held, it is cast anew each time it is over. | swing, spray, pulse |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
-| `MINION` | It makes a body of its own that stays and acts for its caster. | decoy, familiar |
+| `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
@@ -170,7 +170,7 @@ runs it, and the looks read the `pulse_*` getters.
 | Trigger | The payload is cast by |
 | --- | --- |
 | `on cast` | whoever cast the carrier |
-| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a familiar, a portal: a point; a Pulse: what it is round |
+| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round |
 | `on expire` | a move's end: what it moved (the wizard's body, or the shot); a shot with `pull`: what it pulled there; a Pulse: what it is round; anything else: a point |
 | `on hit`, `on kill`, `on reaction` | a shot that flies on after its hit (it pierces, sticks, or its hits never spend it: a wall), what a move moves (a dash's pass and a teleport's landing are that body's or shot's strikes: `Carrier.hit_caster`), else a point |
 | `on wall` | a shot that bounces on; a dash a wall stopped head on, or whose carried body was pinned (Plow): what it moved, at its end point (boss plan OB12); else a point |
@@ -179,8 +179,8 @@ runs it, and the looks read the `pulse_*` getters.
 **What fires a payload casts all of it**, every carrier in it (owner, 2026-11-06): a
 payload fired from an actor's body (a decoy's own, or the wizard's for a dash's timer, `on hurt`
 or end, a barrier's block) is cast by that body, the way a staff's own cast is cast by the
-wizard's: a dash, teleport, pull or swap in it moves that body, a circling carrier (Orbit) or a
-familiar circles and follows it, a returning shot comes back to it, a beam, swing or slam is held by it, recoil pushes
+wizard's: a dash, teleport, pull or swap in it moves that body, a circling carrier (Orbit) circles
+and follows it, a returning shot comes back to it, a beam, swing or slam is held by it, recoil pushes
 it. A shot casts its payload the same way, as before. Only a point moves nothing (a move cast by
 one moves the wizard, rules R4c). The payload's actor stays the wizard: kill credit, budgets,
 colours and tag. What such a body queued and has not cast yet (a payload waiting out its wind-up
@@ -310,14 +310,14 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | Hook | Default | Overridden by |
 | --- | --- | --- |
 | `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
-| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy and familiar (a body, `CarrierEntity`) |
+| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy (a body, `CarrierEntity`) |
 | `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
 | `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
-| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy, familiar (what they keep) |
+| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy (what they keep) |
 | `carry_reach` | a shot's hit radius | dash (its pass's reach): how far round what it moves a body it struck may ride, for Plow (`Plow.carry`, boss plan OB11) |
 | `hit_caster` | the point | dash, teleport and leap (`CarrierMove`): what they move casts their hits' payloads |
-| `switch_off` | nothing | beam, swing (end), decoy, familiar (asked to end): a held carrier switched off |
+| `switch_off` | nothing | beam, swing (end), decoy (asked to end): a held carrier switched off |
 | `reach_of` | 0 | atom, beam, swing, slam, spray (for an enemy's telegraph) |
 | `lane_radius` | its hit radius | spray (its cone's half-width at its reach): how wide it strikes either side of its aim, for an enemy's AI (`CastSense.radius`) and its telegraph lane's far end (`Spells.carrier_lane`: the lane widens into the cone) |
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
@@ -332,8 +332,8 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 
 Carriers that share a mechanism share a base or a kit: dash, teleport and leap extend `CarrierMove` (the
 launch they all make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part, and
-`_aim_at_target` for the two that homing sets down on a target), decoy and
-familiar extend `CarrierEntity` (a body `ai` makes, ended by `entity_ended`), and every move of a
+`_aim_at_target` for the two that homing sets down on a target), decoy
+extends `CarrierEntity` (a body `ai` makes, ended by `entity_ended`), and every move of a
 caster or of the shot that cast it (dash, teleport, hook, swap, recoil) goes through `CasterMoves`
 (`core/spells/caster_moves.gd`), whose end point runs the carrier's `on_move_end`.
 

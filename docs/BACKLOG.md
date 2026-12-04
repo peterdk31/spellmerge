@@ -25,7 +25,7 @@ Since 2026-10-30 a carrier answers yes/no questions about itself (`CarrierTraits
 For later milestones; see `docs/milestones/M2-staffs.md`, "Later".
 
 
-- **Card visuals on three carriers (found 2026-10-30).** A teleport, a decoy and a familiar show none of their cards' visual styles (`look_layer`: fire's embers, frost's sparkles...): a teleport draws nothing of its own, a decoy looks like its caster, a familiar is drawn as a plain orb (`Entities`, `look_color(..., 0)`). Their blasts still show. Every other carrier draws its cards' styles.
+- **Card visuals on two carriers (found 2026-10-30).** A teleport and a decoy show none of their cards' visual styles (`look_layer`: fire's embers, frost's sparkles...): a teleport draws nothing of its own, a decoy looks like its caster. Their blasts still show. Every other carrier draws its cards' styles.
 - **More melee carriers (owner 2026-10-29, after `swing` has been played).** `lunge` (a short step forward with a hit at its end), `whirl` (a 360° sweep round the caster) and `saw` (tiny repeated hits at the tip, close to 0 mana and delay; `hold · saw`, `siphon · saw`). See M2-staffs.md, "Phase I".
 - **Staff types (M3).** An always-cast slot, a shuffle staff (random order), built-in recoil, cheaper `hold`; staffs found in runs with other slot counts, delays and recharges.
 - **Arc zaps and `on hit` (M3 staffs or relics, owner 2026-10-27).** For now an `arc` zap is a hit like any other, so it sets off `on hit` payloads and chains. Later that should not be the card's default but something a build earns: either an implicit mod on a staff type ("zaps count as hits") or a relic. Then the plain arc zap stops setting off `on hit`.
@@ -40,7 +40,6 @@ For later milestones; see `docs/milestones/M2-staffs.md`, "Later".
 
 ## From the actors rework (phase G, 2026-10-28)
 
-- **Familiars as actors** (a Caster and an orbiting controller), if Entities' pooled rows start to need the actor kit. The decoy became one on 2026-11-02 (docs/DECISIONS.md).
 - **AI teammates** for fewer than four players, and **bosses a player can take over**: a controller each, nothing new in the body.
 - **More teams** (enemy factions that fight each other) and more than five ramps: the actor table has room; the shot shader's ramp field grows from two bits and a flag.
 

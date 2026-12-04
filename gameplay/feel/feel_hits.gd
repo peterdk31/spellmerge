@@ -545,7 +545,7 @@ static func _wall_spot(at: Vector2) -> int:
 	return -1 - (y * 65536 + x)
 
 
-## A bolt or orbit shot whose life ran out goes off: the cue `expire` (a small pop of its own
+## A bolt whose life ran out goes off: the cue `expire` (a small pop of its own
 ## colours where it was and a puff of its cards' motes on along the way it flew, a share of their
 ## count; S6), with the shot's own look while the event is sent (`_expired_moment`: the way it
 ## flew, its colour, its look bits and its spell's tag). One that ended on a wall already showed its
@@ -557,13 +557,13 @@ func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int
 
 ## The moment of a `projectile_expired`: what the projectile manager tells of the shot while it is
 ## sent (`impact_heading`, `impact_core`, `impact_look`) and its spell's tag (the event's, else its
-## slot's then). Null (left) for one that ended on a wall and for a body that is no bolt or orbit.
+## slot's then). Null (left) for one that ended on a wall and for a body that is no bolt.
 func _expired_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	if projectiles == null or projectiles.expired_on_wall:
 		return null
 	var body: int = projectiles.impact_body
-	if body != ProjectileManagerScript.KIND_BOLT and body != ProjectileManagerScript.KIND_ORBIT:
+	if body != ProjectileManagerScript.KIND_BOLT:
 		return null
 	var tag: int = args[2] as int
 	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int)]

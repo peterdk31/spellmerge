@@ -138,7 +138,7 @@ func _swing_ramp(actor: int) -> int:
 	return _beam_ramp(feel._ramp_of(actor))
 
 
-## A carrier showed itself: its card's `shown_cue` (where a teleport leaves, each end of a swap, a decoy or familiar
+## A carrier showed itself: its card's `shown_cue` (where a teleport leaves, each end of a swap, a decoy
 ## appearing, a dash's dust and lightning arc, S5), then a beam (drawn by `shot_beam.gdshader` in
 ## the element's ramp) with the cast's cards, in the caster's ramp: an enemy's look the same, in the
 ## enemy ramp (staffs F7). The beam keeps state of its own (its slot while it fades), so it stays

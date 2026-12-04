@@ -24,7 +24,7 @@ const DURATION: int = 1 << 3
 ## it back in and ghost takes it through walls. It has no aim, so a scatter turns nothing on it and
 ## the AI reads it as an area round its caster (`CastSense`).
 const WAVE: int = 1 << 4
-## It hits things itself, under its own tag (not a decoy, a familiar, a field or a portal): hit
+## It hits things itself, under its own tag (not a decoy, a field or a portal): hit
 ## cards, infusions, `on hit` and `on kill` work on it.
 const HIT: int = 1 << 5
 ## Homing can steer it: turn it, bend it, place it on a target or creep it toward one.
@@ -52,7 +52,7 @@ const REPEATING: int = 1 << 11
 ## It grants its cards to the shots it lets go (a field, docs/milestones/field.md). A behaviour a
 ## field grants a shot names it in its need (`ModifierBase.RULES`); its own shot wears none of them.
 const GRANTS: int = 1 << 12
-## It makes a body of its own that stays and acts for its caster (a decoy, a familiar). Read by the
+## It makes a body of its own that stays and acts for its caster (a decoy). Read by the
 ## AI's summary (`CastSense.spawns`); a spill does nothing on it.
 const MINION: int = 1 << 13
 ## It opens a way through the world that shots and bodies take (a portal). Read by the AI's summary

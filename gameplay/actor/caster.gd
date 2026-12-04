@@ -427,7 +427,7 @@ func _step_souls(delta: float) -> void:
 			continue
 		_soul_since[at] = 0.0
 		if actor.events != null:
-			actor.events.entity_spawn_requested.emit(number, SigilBase.SOUL, actor.place(), INF, at, -1)
+			actor.events.entity_spawn_requested.emit(number, SigilBase.SOUL, actor.place(), INF, at)
 
 
 ## False for a hand whose staff summons (`SigilBase.summons`, the owner, 2026-12-04): its souls cast

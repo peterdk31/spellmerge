@@ -11,8 +11,7 @@ extends ActorController
 ## Its profile is its home actor's data's (`EnemyBase.profile`, else `AIProfile.fallback()`), or
 ## `profile` when set. Grudges (infighting) come from the driven actor's own `Actor.damaged` (sent
 ## with every `damage_dealt` naming it): nothing here listens on the bus (performance pass,
-## 2026-10-28). It names its home actor to Entities (`set_enemy`), so its decoys copy it and its
-## familiars circle it, and ends them when it leaves the tree (`enemy_gone`, before the actor's
+## 2026-10-28). It names its home actor to Entities (`set_enemy`), so its decoys copy it, and ends them when it leaves the tree (`enemy_gone`, before the actor's
 ## caster closes). The team board (`Entities.board`) lets its team stagger their attacks and tells
 ## it where its teammates stand and how hurt they are.
 ##
@@ -50,7 +49,7 @@ const REFS: Array[StringName] = [&"_actor"]
 ## How it plays (null: its home actor's data's profile, else the shared default).
 @export var profile: AIProfile = null
 
-## Entities (its team board, its decoys and familiars). Only tests set it, before the actor is added; otherwise the
+## Entities (its team board, its decoys and souls). Only tests set it, before the actor is added; otherwise the
 ## "Entities" autoload is used.
 var entities: EntitiesScript = null
 ## The team board. Only tests set it, before the actor is added; otherwise `Entities.board`.
@@ -268,7 +267,7 @@ func _entities() -> EntitiesScript:
 	return entities if entities != null and is_instance_valid(entities) else null
 
 
-## Name its home actor to Entities by its id, so its decoys copy it and its familiars circle it.
+## Name its home actor to Entities by its id, so its decoys copy it.
 func _name_to_entities() -> void:
 	if _actor == null or _actor.id < 0 or _entities() == null:
 		return
@@ -276,7 +275,7 @@ func _name_to_entities() -> void:
 	entities.set_enemy(_named, _actor)
 
 
-## Its home actor leaves: its decoys and familiars end where they are.
+## Its home actor leaves: its decoys and souls end where they are.
 func _forget_entities() -> void:
 	if _named < 0:
 		return

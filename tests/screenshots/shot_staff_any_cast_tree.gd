@@ -1,12 +1,12 @@
 extends "res://tests/support/screenshot.gd"
 ## The builder showing On Any Cast (docs/milestones/staff-language.md, L3, "Reading it in the
-## builder"), in the hub with the radial builder picked: the echo chamber's familiar (frost bolts on
+## builder"), in the hub with the radial builder picked: the echo chamber's decoy (frost bolts on
 ## any cast) and an answering rune (a fire blast), the marker on each On Any Cast in turn
 ## (`staff_any_cast_tree`, `staff_any_cast_tree_rune`).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
-const CARDS: Array[StringName] = [&"on_any_cast", &"familiar", &"frost", &"bolt", &"on_any_cast", &"rune", &"fire", &"blast", &"pulse"]
+const CARDS: Array[StringName] = [&"on_any_cast", &"decoy", &"frost", &"bolt", &"on_any_cast", &"rune", &"fire", &"blast", &"pulse"]
 
 var _input: Node = null
 var _hud: Node = null

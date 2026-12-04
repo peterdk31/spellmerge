@@ -283,7 +283,7 @@ func test_wasted_only_where_it_moves_its_caster() -> void:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(built.wasted.has(0), "penta does nothing on a %s" % carrier)
 	# A swing and a slam too (the owner, 2026-11-30): each copy strikes from its point of the ring.
-	for carrier: String in ["bolt", "beam", "rune", "wall", "decoy", "familiar", "swap", "portal", "swing", "slam"]:
+	for carrier: String in ["bolt", "beam", "rune", "wall", "decoy", "swap", "portal", "swing", "slam"]:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(not built.wasted.has(0), "penta works on a %s" % carrier)
 

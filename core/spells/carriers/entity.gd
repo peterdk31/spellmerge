@@ -1,13 +1,13 @@
 class_name CarrierEntity
 extends Carrier
-## A carrier that is a body `ai` makes (a decoy, a familiar: `entity_spawn_requested`), a step ahead
+## A carrier that is a body `ai` makes (a decoy: `entity_spawn_requested`), a step ahead
 ## along the aim (`Spells._placed_at`). A decoy is an actor: what its triggers cast leaves its body
 ## along the way it aims (it aims itself at its foes). It counts as a live shot of its tag until `ai` says it
 ## ended (`entity_ended`, which `Spells` hands to the carrier the entity's kind names), so its
 ## build stays known while it lives; its `blast` and `on expire` payload happen where it ended. A
 ## `hold` keeps it until its staff is cast again (`switch_off`).
 
-## tag -> entities (decoys, familiars) alive that came from it; each counts as a live shot
+## tag -> entities (decoys) alive that came from it; each counts as a live shot
 var _entities: Dictionary = {}
 
 
@@ -53,13 +53,11 @@ func _spawn(spell: CompiledSpell, tag: int, actor: int, at: Vector2, heading: Ve
 	if kit.events == null or kit.spell_of(tag) == null:
 		return 0
 	var seconds: float = INF if lifetime >= SpellLimits.HOLD_LIFETIME else lifetime
-	var anchor: int = _entity_caster(actor)
 	_entities[tag] = _entities.get(tag, 0) + 1
 	kit.shot_started(tag)
-	# Where it is: a body Entities made (a decoy, an actor), which casts along its own aim; else a
-	# point, where it was made, which Entities moves along with a familiar's orb
-	# (`Spells.familiar_at`, by its key), so the familiar casts from its orb (rules R4 F8).
-	var key: int = kit.request_entity(actor, kind, at, seconds, tag, anchor)
+	# Where it is: the body Entities made (a decoy is an actor), which casts along its own aim; else
+	# (none could be made) the point where it was asked for.
+	var key: int = kit.request_entity(actor, kind, at, seconds, tag)
 	kit.events.carrier_shown.emit(actor, spell.carrier_card_id, at, heading, 0.0, spell.tint, spell.look)
 	var body: int = kit.entity_body()
 	if body >= 0:
@@ -75,14 +73,6 @@ func _spawn(spell: CompiledSpell, tag: int, actor: int, at: Vector2, heading: Ve
 ## carrier does to it as it appears (a decoy's shield and deflect, `CarrierDecoy`).
 func _body_made(_spell: CompiledSpell, _tag: int, _actor: int, _body: int, _at: Vector2, _lifetime: float) -> void:
 	pass
-
-
-## What an entity of `actor` circles, for `entity_spawn_requested`: its caster (`CarrierKit.caster`),
-## the actor's own body as CASTER_BODY (-1), another actor's body (`SpellRuntime.body_caster`), the
-## shot that cast it, or the point (-2: it stays where it was made).
-func _entity_caster(actor: int) -> int:
-	var caster: int = kit.caster()
-	return SpellRuntime.CASTER_BODY if SpellRuntime.body_of(caster, actor) == actor else caster
 
 
 ## An entity of this actor ended where it stood (`entity_ended`, handed on by `Spells`): its `blast` and its `on expire` payload happen

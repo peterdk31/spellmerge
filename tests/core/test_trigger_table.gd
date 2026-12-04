@@ -68,13 +68,13 @@ func _expected(event: int, carrier: StringName) -> bool:
 		E.TIMER, E.RECAST, E.NEAR:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
-			# Wherever a shield or deflect runs: not on a familiar (a decoy has a barrier), nor a
-			# portal, which passes every shot on (owner, 2026-11-05).
+			# Wherever a shield or deflect runs (a decoy has a barrier): not on a portal, which passes
+			# every shot on (owner, 2026-11-05).
 			# Nor a spray, whose jet meets no shot, nor a field, which only gives its guards to the shots it
 			# lets go (docs/milestones/field.md).
 			# Nor a leap, out of reach of every shot in the air (owner, 2026-11-30).
 			# Nor a black hole, which eats what falls in and blocks nothing (docs/milestones/black-hole-carrier.md).
-			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap" and carrier != &"black_hole"
+			return carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap" and carrier != &"black_hole"
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once. A black
 			# hole halts at one (docs/milestones/black-hole-carrier.md H1).
@@ -123,9 +123,9 @@ func test_triggers_that_never_fire_are_wasted() -> void:
 		[&"on_hurt", &"teleport"],
 		[&"on_timer", &"slam"],
 		[&"on_timer", &"teleport"],
-		[&"on_block", &"familiar"],
+		[&"on_block", &"portal"],
 		[&"on_kill", &"decoy"],
-		[&"on_reaction", &"familiar"],
+		[&"on_reaction", &"decoy"],
 	]
 	for cell: Array in cells:
 		var cards: Array[StringName] = [cell[0], cell[1], &"atom"]

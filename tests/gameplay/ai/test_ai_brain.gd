@@ -134,11 +134,11 @@ func test_it_guards_under_fire() -> void:
 	check(casts[1] > 0, "under fire, it stands a wall: %s" % casts)
 
 
-func test_it_opens_with_a_familiar_once() -> void:
+func test_it_opens_with_a_decoy_once() -> void:
 	fx.players[0].set_local_place(Vector2(150.0, 0.0))
-	var imp: Actor = _enemy([["fire", "bolt"], ["familiar"]])
+	var imp: Actor = _enemy([["fire", "bolt"], ["decoy"]])
 	fx.run(imp, 40)
-	check_equal(casts[1], 1, "it makes its familiar once while the last lasts: %s" % casts)
+	check_equal(casts[1], 1, "it makes its decoy once while the last lasts: %s" % casts)
 
 
 func test_aim_error_and_lead() -> void:

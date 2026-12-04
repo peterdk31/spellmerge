@@ -190,8 +190,8 @@ const RULES: Dictionary = {
 	# Nothing of a swing, slam, dash or teleport leaves the body to fall.
 	Behaviour.SKYFALL: {"needs": {"not": CarrierTraits.ATTACHED}},
 	# A row that flies or stays (a rune, a pool, a wall) or a beam goes round; nothing of a dash,
-	# teleport, swing or slam leaves the body to circle and a decoy or familiar makes a body (none
-	# is one of the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B).
+	# teleport, swing or slam leaves the body to circle and a decoy makes a body (none is one of
+	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B).
 	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
 	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
@@ -199,7 +199,7 @@ const RULES: Dictionary = {
 	# (`CarrierTraits.TRAVEL`: not a teleport, over at once). A blast's hits move nothing (rules R4 F2).
 	Behaviour.PLOW: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.TRAVEL}},
 	# Its elements touch the floor wider where it lands: a carrier that makes a body or a gate lands
-	# nothing of its own (a decoy's, a familiar's, a portal's shots are their payloads' or others').
+	# nothing of its own (a decoy's, a portal's shots are their payloads' or others').
 	Behaviour.SPILL: {"needs": {"not": CarrierTraits.MINION | CarrierTraits.GATE | CarrierTraits.GRANTS, "infused": true}},
 }
 

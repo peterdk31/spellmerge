@@ -50,6 +50,8 @@ func test_it_falls_into_the_hole_and_is_gone() -> void:
 	check(piece.visible and _drawn_at(piece).is_equal_approx(Vector2(100.0, 50.0)), "as it stood (%s)" % _drawn_at(piece))
 	var last: float = 40.0
 	var last_size: float = piece.global_scale.x
+	var last_turn: float = piece.global_rotation
+	var faded: bool = false
 	var between: int = 0
 	var frames: int = 0
 	while _props.count() > 0 and frames < 60:
@@ -61,12 +63,17 @@ func test_it_falls_into_the_hole_and_is_gone() -> void:
 		var distance: float = at.distance_to(middle)
 		check(distance <= last + 0.001 and last - distance < 6.0, "in a little a frame: %s after %s" % [distance, last])
 		check(piece.global_scale.x < last_size, "smaller a little a frame")
+		check(piece.global_rotation < last_turn and last_turn - piece.global_rotation < 0.5, "turning a little a frame, the hole's way: %s after %s" % [piece.global_rotation, last_turn])
+		last_turn = piece.global_rotation
+		if piece.modulate.a < 1.0:
+			faded = true
 		check(piece.global_position == piece.global_position.floor(), "its node on a whole pixel")
 		if at != at.round():
 			between += 1
 		last = distance
 		last_size = piece.global_scale.x
 	check(between > 0, "drawn between pixels: smooth")
+	check(faded, "fading at its end")
 	check(frames >= roundi(SwallowedScript.FALL_TIME / STEP) - 1, "over its fall: %d frames" % frames)
 	check(last < 2.0, "at the hole's middle at its end: %s" % last)
 	check_equal(_props.count(), 0, "then gone")
@@ -84,6 +91,17 @@ func test_it_spirals_in_and_fades_at_its_end() -> void:
 ## Where piece `piece` draws its art's middle: its node's place and its offset turned and scaled.
 func _drawn_at(piece: Sprite2D) -> Vector2:
 	return piece.global_position + (piece.offset * piece.global_scale).rotated(piece.global_rotation)
+
+
+func test_it_keeps_its_own_turn_and_tint() -> void:
+	var barrel: Node2D = _prop(Vector2(100.0, 50.0))
+	var art := barrel.get_node("Sprite") as Sprite2D
+	art.rotation = 0.3
+	art.modulate = Color(1.0, 0.5, 0.5, 0.8)
+	_props.on_swallowed(0, barrel, Vector2(140.0, 50.0), 30.0, 1, 2)
+	var piece: Sprite2D = _props.piece(0)
+	check(is_equal_approx(piece.global_rotation, 0.3), "turned as it stood: %s" % piece.global_rotation)
+	check(piece.modulate.is_equal_approx(Color(1.0, 0.5, 0.5, 0.8)), "tinted as it was: %s" % piece.modulate)
 
 
 func test_a_body_with_no_art_leaves_nothing() -> void:

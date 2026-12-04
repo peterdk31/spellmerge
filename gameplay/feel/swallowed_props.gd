@@ -25,12 +25,14 @@ const FADE_SHARE: float = 0.3
 const FALL_Z: int = 1
 
 var _sprites: Array[Sprite2D] = []
-## Each piece: where it was, where it falls to, its scale and its art's offset as they were, and Feel's
-## seconds since it fell in (below 0: none).
+## Each piece: where it was, where it falls to, its scale, its art's offset, its turn and its tint as they
+## were, and Feel's seconds since it fell in (below 0: none).
 var _from: PackedVector2Array = PackedVector2Array()
 var _to: PackedVector2Array = PackedVector2Array()
 var _scale: PackedVector2Array = PackedVector2Array()
 var _offset: PackedVector2Array = PackedVector2Array()
+var _turn: PackedFloat32Array = PackedFloat32Array()
+var _tint: PackedColorArray = PackedColorArray()
 var _age: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -39,6 +41,8 @@ func _ready() -> void:
 	_to.resize(MOST)
 	_scale.resize(MOST)
 	_offset.resize(MOST)
+	_turn.resize(MOST)
+	_tint.resize(MOST)
 	_age.resize(MOST)
 	_age.fill(-1.0)
 	for i in MOST:
@@ -74,6 +78,8 @@ func on_swallowed(_caster: int, prop: Node, position: Vector2, _health: float, _
 	_to[at] = position
 	_scale[at] = art.global_scale
 	_offset[at] = art.offset
+	_turn[at] = art.global_rotation
+	_tint[at] = art.modulate
 	_age[at] = 0.0
 	_show(at)
 	sprite.visible = true
@@ -98,14 +104,16 @@ func _show(at: int) -> void:
 	var t: float = clampf(_age[at] / FALL_TIME, 0.0, 1.0)
 	var sprite: Sprite2D = _sprites[at]
 	var spot: Vector2 = spot_of(_from[at], _to[at], t)
-	var turn: float = -SPIRAL_TURN * TAU * t
+	var turn: float = _turn[at] - SPIRAL_TURN * TAU * t
 	var whole: Vector2 = spot.floor()
 	var scale: Vector2 = _scale[at] * size_of(t)
 	sprite.global_position = whole
 	sprite.global_rotation = turn
 	sprite.global_scale = scale
 	sprite.offset = _offset[at] + (spot - whole).rotated(-turn) / scale
-	sprite.modulate.a = fade_of(t)
+	var tint: Color = _tint[at]
+	tint.a *= fade_of(t)
+	sprite.modulate = tint
 	sprite.visible = true
 
 

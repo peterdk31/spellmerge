@@ -37,6 +37,8 @@ const AwakeningRingsScript := preload("res://gameplay/feel/awakening_rings.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
+const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
+const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 
 enum Mode { LIT, DARK, REVEAL }
 
@@ -137,6 +139,7 @@ var guide_eyes: int = EYE_OPEN
 var _spectacle: SpectacleScript = null
 var _camera: PartyCameraScript = null
 var _rings: AwakeningRingsScript = null
+var _field: HubFieldScript = null
 var _over: Layer = null
 var _flash_layer: Layer = null
 ## What the bus told: the dark shown, and the third pulse heard (its reveal not yet started).
@@ -188,6 +191,11 @@ func _ready() -> void:
 	_rings.z_as_relative = false
 	_rings.z_index = RINGS_Z
 	add_child(_rings)
+	# The magic field over the light (HA-R): after the veil at its z, so a woken mote shows in the dark.
+	_field = HubFieldScript.new()
+	_field.name = "HubField"
+	_field.z_index = VEIL_Z
+	add_child(_field)
 	_over = _layer("Eyes", EYES_Z, _paint_over)
 	_flash_layer = _layer("Flash", FLASH_Z, _paint_flash)
 	_circle.resize(SEGMENTS + 1)
@@ -221,11 +229,17 @@ func bind(events: EventsScript) -> void:
 	ViewLater.hear(events.awakening_pulsed, _on_pulsed)
 	ViewLater.hear(events.awakening_level, _on_level)
 	ViewLater.hear(events.guide_placed, _on_guide_placed)
+	_field.bind(events)
 
 
 ## The awakening's rings (for tests).
 func rings() -> AwakeningRingsScript:
 	return _rings
+
+
+## The magic field (HA-R; for tests and the screenshots).
+func field() -> HubFieldScript:
+	return _field
 
 
 func _on_dark_shown(shown: bool) -> void:
@@ -297,9 +311,9 @@ func is_dark() -> bool:
 
 
 ## A frame: `delta` seconds of Feel's clock; `table` the actor table, `rings` the live pulses (the
-## shots' view), `bounds` the room's (world px), the settings `flash_on` and `shake_on`, and the motes'
-## pool for ring 3's burst (null: off).
-func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, flash_on: bool, shake_on: bool, pool: MotesScript) -> void:
+## shots' view), `bounds` the room's (world px), the settings `flash_on` and `shake_on`, the motes'
+## pool for ring 3's burst (null: off), and the shots' view for the magic field's trails (null: none).
+func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, flash_on: bool, shake_on: bool, pool: MotesScript, shots: ShotView = null) -> void:
 	_frame += 1
 	_clock += delta
 	_fit_grid(bounds)
@@ -317,6 +331,8 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_step_spectacle(guide_at)
 	_step_eyes(view, guide_at)
 	_rings.step(rings, delta, pool)
+	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
+	_field.step(delta, view, rings, shots, bounds, low)
 	# Drawn again while there is something to draw, and once after (to clear it).
 	var drawing: bool = is_dark() or flash > 0.0
 	if drawing or _drew:

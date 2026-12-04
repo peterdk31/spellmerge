@@ -1733,7 +1733,7 @@ func hub_dark() -> HubDarkScript:
 func _step_hub_dark(real_delta: float) -> void:
 	var seen: SpellsView = SpellsView.of(spells)
 	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null and is_instance_valid(projectiles) else Rect2()
-	_hub_dark.step(real_delta, _actor_table(), seen.pulses() if seen != null else _no_rings, bounds, flash_enabled, shake_enabled, _spectacle.pool if _spectacle.motes_on() else null)
+	_hub_dark.step(real_delta, _actor_table(), seen.pulses() if seen != null else _no_rings, bounds, flash_enabled, shake_enabled, _spectacle.pool if _spectacle.motes_on() else null, projectiles.shot_view if projectiles != null and is_instance_valid(projectiles) else null)
 
 
 func unseen_dark() -> UnseenDarkScript:

@@ -6,8 +6,11 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_arms_<still|drifting>_born`: at its birth, a point already sucking motes in (4x);
 ## - `black_hole_arms_<still|drifting>_growing`: mid-growth (4x);
 ## - `black_hole_arms_<still|drifting>_full`: at its full size (4x);
+## - `black_hole_arms_<still|drifting>_opening`: its birth and opening, a cell every 2 frames (3x);
 ## - `black_hole_arms_<still|drifting>_strip`: open, a cell every 3 frames, so the arms are seen moving
-##   (3x).
+##   (3x);
+## - `black_hole_arms_<still|drifting>_collapse`: its implosion, its point and its burst, a cell every 3
+##   frames (3x; the owner, 2026-12-04: smooth, never in steps).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 const MANA: float = 1000.0
@@ -19,10 +22,8 @@ const TIP: Vector2 = Vector2(14.0, -6.0)
 const BORN_SHOT: int = 12
 const GROWING_SHOT: int = 56
 const FULL_SHOT: int = 112
-## The strip: from STRIP_FROM, a cell every STRIP_STEP frames.
-const STRIP_FROM: int = 120
-const STRIP_STEP: int = 3
-const STRIP_CELLS: int = 10
+## The strips: {name: [its first frame, frames a cell, cells]} (its life is 300 frames).
+const STRIPS: Dictionary = {"opening": [16, 2, 14], "strip": [120, 3, 10], "collapse": [252, 3, 20]}
 const CELL: int = 96
 
 var _input: Node = null
@@ -64,31 +65,44 @@ func _pictures(still: bool) -> void:
 		var ways: PackedVector2Array = holes.get(&"_bh_way")
 		ways.fill(Vector2.ZERO)
 		holes.set(&"_bh_way", ways)
-	var strip := Image.create(CELL * STRIP_CELLS, CELL, false, Image.FORMAT_RGBA8)
-	var start: int = Engine.get_physics_frames()
-	var cell: int = 0
+	var strips: Dictionary = {}
+	var last_frame: int = 0
+	for name: String in STRIPS:
+		var row: Array = STRIPS[name]
+		strips[name] = Image.create(CELL * int(row[2]), CELL, false, Image.FORMAT_RGBA8)
+		last_frame = maxi(last_frame, int(row[0]) + int(row[1]) * (int(row[2]) - 1))
 	var shots: Dictionary = {BORN_SHOT: "born", GROWING_SHOT: "growing", FULL_SHOT: "full"}
-	while cell < STRIP_CELLS and Engine.get_physics_frames() - start < STRIP_FROM + STRIP_STEP * STRIP_CELLS + 10:
+	var start: int = Engine.get_physics_frames()
+	var hole: Vector2 = _hole_at(_at + TIP)
+	while Engine.get_physics_frames() - start <= last_frame:
 		var frame: int = Engine.get_physics_frames() - start
 		var stage: String = shots.get(frame, "")
-		var in_strip: bool = frame >= STRIP_FROM and (frame - STRIP_FROM) % STRIP_STEP == 0
-		if stage.is_empty() and not in_strip:
+		var cells: Array[String] = []
+		for name: String in STRIPS:
+			var row: Array = STRIPS[name]
+			var into: int = frame - int(row[0])
+			if into >= 0 and into % int(row[1]) == 0 and into / int(row[1]) < int(row[2]):
+				cells.append(name)
+		if stage.is_empty() and cells.is_empty():
 			await physics_frame
 			continue
 		var image: Image = await grab()
-		var hole: Vector2 = _hole_at()
+		hole = _hole_at(hole)
 		if not stage.is_empty():
 			save_crop(image, on_screen(hole), "black_hole_arms_%s_%s" % [label, stage], Vector2i(48, 34), 4)
-		if in_strip:
-			image.convert(Image.FORMAT_RGBA8)
-			var scale_to_image: Vector2 = Vector2(image.get_size()) / Vector2(root.get_visible_rect().size)
-			var middle := Vector2i(on_screen(hole) * scale_to_image)
-			var half := Vector2i(CELL / 2, CELL / 2)
-			var corner: Vector2i = (middle - half).clamp(Vector2i.ZERO, image.get_size() - half * 2)
-			strip.blit_rect(image, Rect2i(corner, half * 2), Vector2i(CELL * cell, 0))
-			cell += 1
-	strip.resize(strip.get_width() * 3, strip.get_height() * 3, Image.INTERPOLATE_NEAREST)
-	save(strip, "black_hole_arms_%s_strip" % label)
+		image.convert(Image.FORMAT_RGBA8)
+		var scale_to_image: Vector2 = Vector2(image.get_size()) / Vector2(root.get_visible_rect().size)
+		var middle := Vector2i(on_screen(hole) * scale_to_image)
+		var half := Vector2i(CELL / 2, CELL / 2)
+		var corner: Vector2i = (middle - half).clamp(Vector2i.ZERO, image.get_size() - half * 2)
+		for name: String in cells:
+			var row: Array = STRIPS[name]
+			var strip: Image = strips[name]
+			strip.blit_rect(image, Rect2i(corner, half * 2), Vector2i(CELL * ((frame - int(row[0])) / int(row[1])), 0))
+	for name: String in STRIPS:
+		var strip: Image = strips[name]
+		strip.resize(strip.get_width() * 3, strip.get_height() * 3, Image.INTERPOLATE_NEAREST)
+		save(strip, "black_hole_arms_%s_%s" % [label, name])
 
 
 ## Clears the shots, the foes away asleep, and casts a plain hole to the right from the wizard's place.
@@ -125,9 +139,9 @@ func _cast() -> void:
 	Actor.set_place_of(_wizard, _at + Vector2(-90.0, 50.0))
 
 
-## Where the first hole is now.
-func _hole_at() -> Vector2:
+## Where the first hole is now, else `fallback` (where it was).
+func _hole_at(fallback: Vector2) -> Vector2:
 	var holes: CarrierBlackHole = CarrierBlackHole.of(_spells as SpellRuntime)
 	if holes == null or holes.hole_count() == 0:
-		return _at + TIP
+		return fallback
 	return _shots.call("get_position_of", holes.hole_slot(0))

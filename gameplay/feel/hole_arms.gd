@@ -9,7 +9,8 @@ extends RefCounted
 ## steered toward where the hole's middle is now (`fall`), faster as it nears, gone at its core. No arm
 ## shape is drawn: a turning hole trails curved arms, and a moving one leaves them behind it, of
 ## themselves. A track whose hole is gone keeps its motes falling to where it was, hard, and is let go
-## once the last is in. Drawn through `placed_motes.gd`, whole pixels, white-hot as they near the rim.
+## once the last is in. Drawn through `placed_motes.gd` where they are (moving smoothly, not by whole
+## pixels: the owner, 2026-12-04), white-hot as they near the rim.
 ## View only, on Feel's clock; sized once, allocates nothing a frame.
 
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
@@ -215,7 +216,7 @@ func draw(placed: PlacedMotesScript, kind: int) -> void:
 			if _on[i] == 0:
 				continue
 			var out: float = clampf((_place[i].distance_to(_at[t]) - inner) / span, 0.0, 1.0)
-			placed.put(_place[i], kind, _source[t], _core[t], FAR_AGE * out, _hash(float(m), _phase[t], 3.0), LIFE)
+			placed.put(_place[i], kind, _source[t], _core[t], FAR_AGE * out, _hash(float(m), _phase[t], 3.0), LIFE, true)
 
 
 ## Mote `m` of track `track`: whether alive, where and its speed (for tests).

@@ -61,8 +61,9 @@ func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
 		else:
 			decoy_leaps[0] += 1)
 	var ended: Array[int] = [-1]
-	_world.bus.entity_ended.connect(func(_owner: int, _kind: StringName, _at: Vector2, _tag: int) -> void:
-		ended[0] = decoy_leaps[0])
+	_world.bus.entity_ended.connect(func(_owner: int, kind: StringName, _at: Vector2, _tag: int) -> void:
+		if kind == &"decoy":
+			ended[0] = decoy_leaps[0])
 	var start: Vector2 = body.place()
 	check(body.caster.cast(0), "it casts")
 	var airborne: bool = false
@@ -73,4 +74,5 @@ func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
 	entities.free()
 	check(ended[0] > 0, "the decoy leapt before it ended (%d leaps)" % ended[0])
 	check_equal(wizard_moves[0], 0, "nothing asked the wizard to move")
-	check(not airborne and body.place().is_equal_approx(start), "the wizard never left the floor (%s)" % [body.place()])
+	check(not airborne, "the wizard never left the floor")
+	check(body.place().is_equal_approx(start), "the wizard stands where it cast (%s)" % [body.place()])

@@ -183,7 +183,9 @@ wizard's: a dash, teleport, pull or swap in it moves that body, a circling carri
 familiar circles and follows it, a returning shot comes back to it, a beam, swing or slam is held by it, recoil pushes
 it. A shot casts its payload the same way, as before. Only a point moves nothing (a move cast by
 one moves the wizard, rules R4c). The payload's actor stays the wizard: kill credit, budgets,
-colours and tag.
+colours and tag. What such a body queued and has not cast yet (a payload waiting out its wind-up
+or the budget, an echo) ends with it once it is gone, down or dying (the owner, 2026-12-04): it is
+never cast as a point, so a gone decoy's echoed Leap moves nobody.
 
 **The caster is one value**, the kit's `caster()`, for every carrier: the actor's own body
 (`SpellRuntime.CASTER_BODY`), another actor's body (`SpellRuntime.body_caster(id)`), a live shot's

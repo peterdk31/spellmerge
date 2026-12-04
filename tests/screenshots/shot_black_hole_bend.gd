@@ -5,7 +5,11 @@ extends "res://tests/support/screenshot.gd"
 ## - `black_hole_bend`: a full hole, a stream of bolts cast past it, as a strip every 6 frames: they
 ##   curve round into its core (2x);
 ## - `black_hole_pass`: two holes cast toward each other a little off line, as a strip every 20
-##   frames: they bend round each other and pass or orbit, neither swallowing the other (1x).
+##   frames: they bend round each other and pass or orbit, neither swallowing the other (1x);
+## - `black_hole_merge`: a hole cast right into a grown one, as a strip every 3 frames: it spirals in,
+##   shrinking, and the bigger swells (H10; 2x);
+## - `black_hole_grow`: a hole through its life, bolts cast into it all along, as a strip every 30
+##   frames: born at 15%, growing steadily and with every bolt it eats, past its full size (H1; 1x).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 ## Mana enough for any cast.
@@ -18,8 +22,8 @@ const FROM: Vector2 = Vector2(-60.0, -50.0)
 const AWAY: Vector2 = Vector2(-220.0, -40.0)
 ## How far ahead of the wizard a cast opens (its staff's tip).
 const TIP: Vector2 = Vector2(14.0, -6.0)
-## Frames from the hole's opening to its full size (its birth 24, its growth 72).
-const FULL: int = 100
+## Frames from the hole's opening until it has grown well (it grows over its whole life of 300).
+const FULL: int = 200
 ## Where the bolts are cast from, from the hole, and every how many frames.
 const BOLTS_FROM: Vector2 = Vector2(-110.0, -40.0)
 const BOLT_EVERY: int = 4
@@ -32,6 +36,15 @@ const APART: Vector2 = Vector2(90.0, 12.0)
 const PASS_CELLS: int = 8
 const PASS_STEP: int = 20
 const PASS_HALF: Vector2i = Vector2i(100, 60)
+## The merge strip.
+const MERGE_CELLS: int = 9
+const MERGE_STEP: int = 3
+const MERGE_HALF: Vector2i = Vector2i(40, 40)
+## The growth strip: a bolt every GROW_BOLT_EVERY frames.
+const GROW_CELLS: int = 10
+const GROW_STEP: int = 30
+const GROW_HALF: Vector2i = Vector2i(60, 60)
+const GROW_BOLT_EVERY: int = 15
 
 var _input: Node = null
 var _spells: Node = null
@@ -62,6 +75,8 @@ func take() -> void:
 	_send_foes_away()
 	await _bend()
 	await _pass()
+	await _merge()
+	await _grow()
 
 
 ## A full hole, then bolts cast past it, above its middle, every BOLT_EVERY frames.
@@ -115,11 +130,62 @@ func _pass() -> void:
 	for frame in PASS_CELLS * PASS_STEP:
 		if frame % PASS_STEP == PASS_STEP - 1:
 			cells.append(crop_round(await grab(), on_screen(middle), PASS_HALF))
-			if _holes().hole_count() == 2:
-				print("HOLES: %s %s" % [_shots.call("get_position_of", _holes().hole_slot(0)) - middle, _shots.call("get_position_of", _holes().hole_slot(1)) - middle])
 		else:
 			await physics_frame
 	_save_strip(cells, "black_hole_pass", 1)
+
+
+## A hole grown a while, then another cast right into it: the smaller spirals in.
+func _merge() -> void:
+	_reset()
+	_install(HOLE_SLOT, [&"black_hole"])
+	_install(OTHER_SLOT, [&"black_hole"])
+	await settle(10)
+	Actor.set_place_of(_wizard, _at)
+	_spells.call("cast_staff", _wizard.id, HOLE_SLOT, _at + TIP, Vector2.RIGHT, MANA)
+	if not await wait_for(func() -> bool: return _holes() != null and _holes().hole_count() > 0, 120):
+		fail("the first hole did not open")
+		return
+	for frame in FULL:
+		await physics_frame
+	var hole: Vector2 = _shots.call("get_position_of", _holes().hole_slot(0))
+	_cool()
+	_spells.call("cast_staff", _wizard.id, OTHER_SLOT, hole + Vector2(18.0, 3.0), Vector2.DOWN, MANA)
+	var cells: Array[Image] = []
+	for frame in MERGE_CELLS * MERGE_STEP:
+		if frame % MERGE_STEP == 0:
+			cells.append(crop_round(await grab(), on_screen(hole), MERGE_HALF))
+		else:
+			await physics_frame
+	_save_strip(cells, "black_hole_merge", 2)
+
+
+## A hole through its life, a bolt cast into it every GROW_BOLT_EVERY frames from below and behind.
+func _grow() -> void:
+	_reset()
+	_install(HOLE_SLOT, [&"black_hole"])
+	_install(BOLT_SLOT, [&"bolt"])
+	await settle(10)
+	Actor.set_place_of(_wizard, _at)
+	_spells.call("cast_staff", _wizard.id, HOLE_SLOT, _at + TIP, Vector2.RIGHT, MANA)
+	if not await wait_for(func() -> bool: return _holes() != null and _holes().hole_count() > 0, 120):
+		fail("the black hole did not open")
+		return
+	var shooter: Vector2 = _at + Vector2(-40.0, 70.0)
+	Actor.set_place_of(_wizard, shooter)
+	var cells: Array[Image] = []
+	var last: Vector2 = _at + TIP
+	for frame in GROW_CELLS * GROW_STEP:
+		if _holes().hole_count() > 0:
+			last = _shots.call("get_position_of", _holes().hole_slot(0))
+		if frame % GROW_BOLT_EVERY == 0 and frame > 30:
+			_cool()
+			_spells.call("cast_staff", _wizard.id, BOLT_SLOT, shooter, (last - shooter).normalized(), MANA)
+		if frame % GROW_STEP == GROW_STEP - 1:
+			cells.append(crop_round(await grab(), on_screen(last), GROW_HALF))
+		else:
+			await physics_frame
+	_save_strip(cells, "black_hole_grow", 1)
 
 
 func _holes() -> CarrierBlackHole:

@@ -378,7 +378,7 @@ func close_well(well: int) -> void:
 ## within, in row order: by the well's bend falling in a straight line from its middle to its edge,
 ## times `delta`, never past the way to the well (`DMath`), keeping its speed. Still shots, orbits and
 ## falling ones are passed by. Returns how many it listed. The native kernel's `well_pass` is this,
-## to the bit.
+## to the bit; `ProjectileManager.well_turn` is its turn, for a drifting hole (keep the three alike).
 func _pass_wells(delta: float) -> int:
 	var found: int = 0
 	var most: int = _well_out.size()

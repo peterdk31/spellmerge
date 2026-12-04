@@ -101,7 +101,8 @@ var _pose_packed: bool = false
 @export var pull_strength: float = 0.0
 ## A carrier that opens small and grows as it goes (a black hole: the owner, 2026-12-03): the share
 ## of its full size it opens at (0 to 1; 0, the default, for one that opens full), the seconds it is
-## born for, still and that small where it opens, and then the seconds it takes to open fully.
+## born for, still and that small where it opens, and then the seconds it takes to open fully (0: over
+## the rest of its life, full only as it ends: the black hole, the owner, 2026-12-04).
 @export var grow_from: float = 0.0
 @export var birth_time: float = 0.0
 @export var grow_time: float = 0.0

@@ -27,12 +27,14 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const FOLDER: StringName = &"spawn_styles"
 ## The motions a style may name: the kinds of motion Feel draws (`SpawnLook.MOTIONS` has code for
 ## each). `rise`: out of the floor, through the mark (enemy spawning EA2's look); `materialize`: built
-## up out of light, row by row behind a scan line (spawn styles AS3).
-const MOTIONS: Array[StringName] = [&"rise", &"materialize"]
+## up out of light, row by row behind a scan line (spawn styles AS3); `fade`: clear, then eased in as
+## a continuous fade (the owner, 2026-12-04; a continuous motion is exempt from `MIN_FRAMES`: it must
+## animate and never pop).
+const MOTIONS: Array[StringName] = [&"rise", &"materialize", &"fade"]
 ## The least frames each motion's stage (`mark_end` to the end) must last at `CHECK_FPS` to draw all
 ## its stages in `MIN_FRAMES` frames each (`problems`): the motion's own (`least_frames()` of its code in
 ## gameplay/feel/spawn_motions/; a test holds the two together).
-const MOTION_FRAMES: Dictionary[StringName, int] = {&"rise": 3, &"materialize": 17}
+const MOTION_FRAMES: Dictionary[StringName, int] = {&"rise": 3, &"materialize": 17, &"fade": 1}
 ## `rise`'s numbers: every field's default, and the style drawn when none is found.
 const DEFAULT: Dictionary[String, Variant] = {
 	"id": &"rise",

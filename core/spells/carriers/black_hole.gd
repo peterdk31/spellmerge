@@ -12,7 +12,8 @@ extends Carrier
 ##   2026-12-04 ("A black hole can start smaller, but it can grow bigger. It seems there is a cap on
 ##   growth"): it opens at 15% (`grow_from`) and grows steadily over the rest of its life (its card has no
 ##   `grow_time`, `grown_share`), to its full size only as its life ends, and every thing it swallows (a
-##   shot, a prop: SpellLimits.HOLE_MEAL_GROW of its full size) and every hole it merges with (H10) grows
+##   shot, a prop: SpellLimits.HOLE_MEAL_GROW of its full size; a beam feeding it as many meals as its
+##   feed is worth, `beam_growth`) and every hole it merges with (H10) grows
 ##   it more, past its full size, with no most but the technical bound (its pull no wider than the room's
 ##   longer side), at most SpellLimits.HOLE_GROW_RATE a second (smooth). First built (the owner, 2026-12-03: "A
 ##   black hole should always start at the origin point, not ahead. And then it grows a bit while
@@ -357,13 +358,27 @@ func _show_eat(row: int) -> void:
 	kit.set_cue_tag(0)
 
 
-## What the beams that ended at each hole's core fed its well (H5) is its own now, with its eat cue.
+## What the beams that ended at each hole's core fed its well (H5) is its own now, with its eat cue,
+## and grows it (`beam_growth`).
 func _take_feeds() -> void:
 	for i in _bh_well.size():
 		var fed: float = kit.projectiles.take_feed(_bh_well[i])
 		if fed > 0.0:
 			_bh_fed[i] += fed
+			var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
+			if spell != null and spell.hit != null:
+				_bh_gain[i] += beam_growth(fed, spell.hit.damage)
 			_show_eat(i)
+
+
+## How much a beam that fed a hole of `damage` its `fed` grows it, a share of its full size (H1; the
+## owner, 2026-12-04: beams grow it too): as many meals (HOLE_MEAL_GROW each) as the shots of the
+## hole's own damage that would have fed it as much (HOLE_FEED_SHARE of each), so a beam as strong as
+## the hole grows it a meal every POOL_TICK it stays. None for a hole of no damage.
+static func beam_growth(fed: float, damage: float) -> float:
+	if damage <= 0.0 or fed <= 0.0:
+		return 0.0
+	return SpellLimits.HOLE_MEAL_GROW * fed / (SpellLimits.HOLE_FEED_SHARE * damage)
 
 
 ## Row `i`'s hole, in `slot`, has its well where it is now (opened at its first step, or again once

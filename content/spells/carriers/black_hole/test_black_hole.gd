@@ -343,6 +343,11 @@ func test_a_beam_ends_at_its_core_and_feeds_it() -> void:
 	check(fed > 0.0, "it fed the hole (%.3f)" % fed)
 	var share: float = beam.hit.damage * SpellLimits.HOLE_BEAM_FEED
 	check(fed >= (ticks - 1) * share - 0.001 and fed <= ticks * share + 0.001, "a share of its damage every tick it stayed (%.3f, about %d ticks of %.3f)" % [fed, ticks, share])
+	# The owner, 2026-12-04: a beam feeding it grows it too, as many meals as its feed is worth.
+	_arena.run(0.5)
+	var grown: float = _arena.projectiles.get_radius_of(hole_slot) / HOLE.radius
+	var want: float = 1.0 + CarrierBlackHole.beam_growth(fed, HOLE.base_damage)
+	check(grown > 1.0 and absf(grown - want) < 0.01, "and grows it by its feed (%.3f, %.3f)" % [grown, want])
 
 
 func test_a_beam_spent_on_a_foe_before_its_core_does_not_feed_it() -> void:
@@ -600,6 +605,13 @@ func test_well_turn_is_the_turn_a_shot_takes() -> void:
 	var shot: int = manager.spawn(9, from - Vector2(300.0, 0.0) * STEP, Vector2(300.0, 0.0), 2.0, 2.0, 0)
 	_arena.run(STEP)
 	check(absf(absf(manager.get_velocity_of(shot).angle()) - turn * STEP) < 0.01, "the angle a shot there turns in a step (%.4f, %.4f)" % [manager.get_velocity_of(shot).angle(), turn * STEP])
+
+
+func test_a_beams_growth_is_its_feed_in_meals() -> void:
+	var damage: float = 10.0
+	check(is_equal_approx(CarrierBlackHole.beam_growth(damage * SpellLimits.HOLE_FEED_SHARE, damage), SpellLimits.HOLE_MEAL_GROW), "feeding as much as one shot of the hole's damage is one meal")
+	check(is_equal_approx(CarrierBlackHole.beam_growth(damage * SpellLimits.HOLE_FEED_SHARE * 3.0, damage), SpellLimits.HOLE_MEAL_GROW * 3.0), "three times as much, three")
+	check_equal(CarrierBlackHole.beam_growth(5.0, 0.0), 0.0, "none for a hole of no damage")
 
 
 func test_the_way_that_skims_a_core() -> void:

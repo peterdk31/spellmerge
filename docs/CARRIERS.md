@@ -453,9 +453,11 @@ bounce, linger, ghost, sticky, a card's speed curve, but not every shot's burst,
 growing over its life (the owner, 2026-12-03 and 2026-12-04; the carrier sizes it each step, `set_radius`).
 At a wall it halts just short of it and stays open (`F_HOLE`, `ProjectileMoves.halt`). Holes pull one
 another (H11): each flying hole carries a velocity of its own on top of its flight (`move_shot` each
-step), changed equal and opposite by every pair of holes, so holes cast together (a +2, a Multicast, a
-Split) are held a gap apart and swing round their middle as it flies on, and holes of other casts pull
-each other as gravity does, bending round, passing, orbiting or merging. A hole's own shot is no well's
+step), changed equal and opposite by every pair of holes by one rule, softened gravity (the owner,
+2026-12-04: "Plain gravity + birth push"), so they bend round, pass, orbit, slingshot or merge. Holes cast
+together along one aim (a +2, a Multicast) open on a ring round the cast's point, each pushed round it, so
+their middle flies on along the aim at the card's speed while gravity turns them round each other; holes
+that open together do not merge until they have once been apart. A hole's own shot is no well's
 (`F_HOLE`: the well pass passes it by). Through a portal it goes as a shot does (H12): the first way out
 keeps it, every other makes a full copy (`Carrier.pass_gate`, `Carrier.copy_through_gate`). It crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
 where it was when its shot ends (three times its damage within half its pull reach, thrown outward).

@@ -196,28 +196,25 @@ const HOLE_MEAL_GROW: float = 0.05
 const HOLE_GROW_RATE: float = 1.0
 ## The seconds a black hole merging into a bigger one takes to spiral in (H10).
 const HOLE_MERGE_TIME: float = 0.3
-## Holes cast together (a pack) swing round one another as the pack flies on (H11; the owner,
-## 2026-12-04: "orbiting planets moving forwards"): each pair is held this many times their two cores
-## apart, plus HOLE_PACK_GAP_PX pixels (so they never overlap, and circle wider as they grow), by a spring
-## of HOLE_PACK_SPRING (per second squared) damped by HOLE_PACK_DAMP (per second) along the line between
-## them, and turned round each other toward HOLE_PACK_SPIN radians a second (about a turn in 1.8 s)
-## at HOLE_PACK_SPIN_RATE (per second); none past HOLE_PACK_REACH times their gap (one that came out of
-## another portal exit flies alone). Tuned so three card holes fan out, settle round their middle in about a
-## second and circle it some 20 px out as it drifts on at nearly the card's speed.
-const HOLE_PACK_GAP: float = 1.6
-const HOLE_PACK_GAP_PX: float = 8.0
-const HOLE_PACK_SPRING: float = 40.0
-const HOLE_PACK_DAMP: float = 6.0
-const HOLE_PACK_SPIN: float = 3.5
-const HOLE_PACK_SPIN_RATE: float = 3.0
-const HOLE_PACK_REACH: float = 3.0
-## Holes of other casts pull one another within the wider one's pull reach as gravity does (H11):
-## HOLE_ATTRACT (pixels cubed a second squared) times the puller's size (its share of its full size) and
-## pull share (its suck, its freeze), over the cube of their distance softened by HOLE_ATTRACT_SOFT
-## pixels: a hole half grown pulls one 40 px off at about 30 px/s², so a hole passing near another
-## swings round it.
+## Every pair of holes pulls each other as gravity does (H11; the owner, 2026-12-04: "Plain gravity"),
+## at any distance: HOLE_ATTRACT (pixels cubed a second squared) times the puller's size (its share of
+## its full size) and pull share (its suck, its freeze), over the cube of their distance softened by
+## HOLE_ATTRACT_SOFT pixels: a hole half grown pulls one 40 px off at about 30 px/s², so a hole passing
+## near another swings round it. Under the softening the pull is a spring's, so holes circling close
+## keep their orbits as they grow, only a little tighter.
 const HOLE_ATTRACT: float = 120000.0
 const HOLE_ATTRACT_SOFT: float = 16.0
+## Holes cast together (a +2's, a Multicast's) open on a ring round where they were cast, this many
+## pixels between neighbours, each pushed round it at HOLE_BIRTH_SPIN times the speed that would hold
+## them in a circle at their birth size (H11; the owner, 2026-12-04: "Plain gravity + birth push"). A
+## little faster than a circle, as gravity grows with them: tuned so a pack of two to four card holes
+## circles its middle two to three times in its life, some 8 to 30 px apart, lopsided, as it drifts
+## on along the aim at the card's speed, and does not merge on its own.
+const HOLE_BIRTH_GAP: float = 30.0
+const HOLE_BIRTH_SPIN: float = 1.2
+## Holes cast together are one such pack when their aims are within this cosine of each other (45°):
+## a +2's fan or a Multicast's, not a Penta's ring aimed all round.
+const HOLE_BIRTH_AIM: float = 0.7
 ## The most any pair of holes changes a hole's own velocity by (H11), pixels a second a second.
 const HOLE_PULL_MOST: float = 400.0
 ## The share of the damage of each shot a black hole ate that its collapse adds (H6).

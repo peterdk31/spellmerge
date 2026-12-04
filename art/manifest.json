@@ -181,15 +181,6 @@
       "tier": "good"
     },
     {
-      "path": "art/tilesets/hub/void@2x.svg",
-      "origin": "ai",
-      "author": "Claude",
-      "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "The dark past the hub's edge: the outline's black, with far motes of stone-dust in it, two faint crosses of a star and a fleck of void's violet. Sparse and quiet; repeats with no seam. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside (none on a tile, which fills its cell and repeats with no seam, nor on a light, which is flat colours). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
-    },
-    {
       "path": "content/wizard/base/wizard_idle@2x.svg",
       "origin": "ai",
       "author": "Claude",

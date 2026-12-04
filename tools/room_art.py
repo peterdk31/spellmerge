@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The crypt's set pieces, its tiles, the hub's void and props and the shaft of light, drawn at 2x
+"""The crypt's set pieces, its tiles, the hub's props and the shaft of light, drawn at 2x
 detail from their own shapes (ART3, part 2; the owner, 2026-11-26: real new detail, by shape and
 light rules of each thing, never an upscale).
 
@@ -10,7 +10,7 @@ silhouette, its size, its frames and where it stands), drawn by tools/sprite_rul
 top-left in three shades a material, with its material's surface, seams and a one-art-pixel
 outline. On top of that:
 
-- **Tiles** (floor, wall, wall top, door, the hub's void) fill their cell and repeat with no seam:
+- **Tiles** (floor, wall, wall top, door) fill their cell and repeat with no seam:
   a part that crosses the cell's edge is drawn again from the other side (`tiled`), and a tile
   has no outline. The floor is flat (docs/STYLE.md, "Tiles"): Stone base, its joints and a crack in
   its shadow and light shades, nothing on its outer edge pixels.
@@ -46,7 +46,6 @@ from staff_art import Canvas  # noqa: E402
 ROOT = sr.ROOT
 CRYPT = ROOT / "art/tilesets/crypt"
 DECOR = ROOT / "art/tilesets/decor"
-HUB = ROOT / "art/tilesets/hub"
 PROPS = ROOT / "content/props"
 Point = tuple[float, float]
 
@@ -515,22 +514,6 @@ def ossuary_wall() -> list[Part]:
     return parts
 
 
-# --- the hub's void -----------------------------------------------------------------------------
-
-
-def void() -> list[Part]:
-    """The dark past the hub's edge: the outline's black, with far motes of stone-dust in it, two
-    faint crosses of a star and a fleck of void's violet. Sparse and quiet; repeats with no seam."""
-    parts: list[Part] = [flat(0.0, 0.0, 32.0, 32.0, OUTLINE)]
-    for x, y in ((6.25, 5.25), (23.25, 9.25), (27.75, 25.25), (4.25, 27.25), (15.75, 2.75), (30.25, 15.75), (10.75, 16.25), (20.25, 29.75)):
-        parts.append(dot(x, y, S0, 0.25))
-    for cx, cy in ((18.25, 26.25), (26.75, 5.75)):
-        parts += [dot(cx, cy, S1, 0.25), dot(cx - 0.5, cy, S0, 0.25), dot(cx + 0.5, cy, S0, 0.25), dot(cx, cy - 0.5, S0, 0.25), dot(cx, cy + 0.5, S0, 0.25)]
-    parts.append(dot(13.25, 19.25, PALETTE["Void"][0], 0.25))
-    parts.append(dot(2.75, 12.25, PALETTE["Void"][0], 0.25))
-    return parts
-
-
 # --- the island's runes -------------------------------------------------------------------------
 
 # Twelve abstract runes, each strokes in a 4 x 4 box round its middle (world units). The stone that
@@ -739,9 +722,9 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"stone_lit_motes", "floor", "wall", "wall_top", "door", "void", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
-TILES = {"floor", "wall", "wall_top", "door", "void"}
+TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
 LIGHTS = {"torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 
@@ -767,7 +750,6 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "sarcophagus@2x.svg": _one(sarcophagus, 64, 32),
         c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
-        HUB / "void@2x.svg": _one(void, 32, 32, False),
         PROPS / "hub_altar/altar@2x.png": _over(hub_altar, hub_altar_motes, 96, 96),
         DECOR / "beam@2x.png": beam,
         DECOR / "beam_pool@2x.png": beam_pool,

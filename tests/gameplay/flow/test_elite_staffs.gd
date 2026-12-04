@@ -13,6 +13,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const DT: float = 1.0 / 60.0
 const SPITTER: StringName = &"spitter"
 const MITE: StringName = &"crypt_mite"
@@ -274,3 +275,49 @@ func test_a_boss_s_staffs_never_drop() -> void:
 	EventBus.of(root).emit_signal("enemy_died", 0, boss, boss.position, -1)
 	_ticks(2)
 	check(_staffs_lying().is_empty(), "a boss's staffs never drop")
+
+
+## An elite whose rolled staff carries Staff Souls (the owner, 2026-12-04: "Yes, staffs and elites
+## too"): the elite never casts that staff; its souls come for it (Entities' unseated part, at most
+## PER_ENEMY a staff), on its side and kept by it, its AI's, warning as an enemy's attacks do and going
+## for the wizard; and they end with the elite (`enemy_gone`).
+func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end_with_it() -> void:
+	var entities: Node = root.get_node("Entities")
+	var rows: Array = _rows(3, 0, &"staff_souls")
+	check_equal(rows.size(), 1, "one staff at depth 3")
+	var map: BiomeMap = _start([SPITTER], [&"faster"], [rows])
+	var stood: Array[Actor] = _stand(map)
+	check_equal(stood.size(), 1, "the elite stands")
+	if stood.is_empty():
+		return
+	var elite: Actor = stood[0]
+	var wizard := flow.get_wizard(0) as Actor
+	var hand: int = elite.rolled_hand(0)
+	check(hand >= 0, "its rolled staff on a hand")
+	check(elite.caster.sigils_of(hand).has(&"staff_souls"), "holding the sigil")
+	check(not elite.caster.may_cast(hand), "the elite may not cast that staff")
+	check(elite.caster.next_cast_sense(hand) == null, "its AI never weighs it")
+	_ticks(roundi(SigilBase.MOST_SOULS * 2.5 * 60.0) + 30)
+	var souls: Array[Actor] = entities.call(&"souls_of", elite.id)
+	check_equal(souls.size(), EntitiesScript.PER_ENEMY, "its souls came, the most an enemy's staff has")
+	check_equal(entities.call(&"souls_of_staff", elite.id, hand), EntitiesScript.PER_ENEMY, "all of that staff")
+	var aimed: int = 0
+	for soul: Actor in souls:
+		check_equal(soul.team(), elite.team(), "a soul on the elite's side")
+		check(soul.team() != wizard.team(), "against the wizards")
+		check_equal(soul.belongs_to, elite.id, "belonging to the elite")
+		var mind := soul.get_node_or_null(^"Mind") as AIController
+		check(mind != null and mind.brain.ward == elite, "an AI kept by the elite (its leash)")
+		check(mind != null and mind.brain.warns(), "warning of its attacks as an enemy does")
+		check(mind != null and mind.profile.leash > 0.0, "on a leash")
+		check(soul.place().distance_to(elite.place()) <= EntitiesScript.SOUL_LEASH, "within its leash of the elite")
+	for _i in 120:
+		_ticks(1)
+		for soul: Actor in entities.call(&"souls_of", elite.id):
+			var mind := soul.get_node_or_null(^"Mind") as AIController
+			if mind != null and mind.brain.target == wizard:
+				aimed += 1
+	check(aimed > 0, "its souls go for the wizard")
+	EventBus.of(root).emit_signal("enemy_died", 0, elite, elite.position, -1)
+	_ticks(2)
+	check_equal(entities.call(&"count", EntitiesScript.SOUL, elite.id), 0, "its souls end with it")

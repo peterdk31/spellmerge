@@ -432,3 +432,31 @@ func test_two_sigil_staffs_call_up_to_eight() -> void:
 		spots.append((soul.place() - wizard.place()).snapped(Vector2(8.0, 8.0)))
 	for i in spots.size():
 		check_equal(spots.count(spots[i]), 1, "each of the eight rests at a spot of its own")
+
+
+## A rolled staff (content/staff_rolls) carrying the sigil, as a chest, the altar or an elite gives it
+## (the owner, 2026-12-04: "Yes, staffs and elites too"), on a wizard's hand: as the Warden's, its holder
+## never casts it and its souls come, each holding the staff with its rolled numbers.
+func test_a_rolled_staff_with_the_sigil_summons_as_the_wardens_does() -> void:
+	_setup()
+	var rules := root.get_node("Registry").call(&"get_resource", StaffRoll.FOLDER, &"rare") as StaffRollRules
+	var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(Sim.seeded(4), &"test_souls", 0, 0))
+	check(stack != null and stack.rolled != null, "a rolled staff")
+	if stack == null:
+		return
+	stack.cards = stack.fit([&"bolt"] as Array[StringName])
+	stack.sigils = [&"staff_souls"] as Array[StringName]
+	check(wizard.inventory.put_on_hand(stack, 1), "it goes on LB")
+	check(not wizard.caster.may_cast(1), "its holder may not cast it")
+	check(not wizard.caster.cast(1), "a press of it does nothing")
+	check(wizard.caster.next_cast_sense(1) == null, "and an AI never weighs it")
+	_run(2.6)
+	check_equal(entities.souls_of_staff(wizard.id, 1), 1, "its first soul came at 2.5 s")
+	var mine: Actor = null
+	for soul in _souls():
+		if soul.caster.cards_of(0) == wizard.caster.cards_of(1) and soul.caster.max_mana_of(0) == stack.rolled.max_mana:
+			mine = soul
+	check(mine != null, "the soul holds the rolled staff: its cards and its numbers")
+	_run(10.0)
+	check_equal(entities.souls_of_staff(wizard.id, 1), SigilBase.MOST_SOULS, "up to the most a staff")
+	check_equal(_wizard_casts, 0, "the wizard cast nothing")

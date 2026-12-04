@@ -77,7 +77,7 @@ func test_the_far_stars_reach_past_the_room_by_their_scroll() -> void:
 	check(opaque, "opaque: nothing behind it shows")
 	var drawn := Rect2(stars.position, stars.region_rect.size * stars.scale)
 	var scroll: float = _layer("FarStars").scroll_scale.x
-	var room := Rect2(Vector2.ZERO, (RoomData as RoomBase).size)
+	var room := Rect2(Vector2.ZERO, (RoomData as RoomBase).places().size)
 	var worst: Rect2 = Rect2()
 	var first: bool = true
 	for zoom: float in [PartyCameraScript.MIN_ZOOM, 0.6, 0.8, PartyCameraScript.MAX_ZOOM]:

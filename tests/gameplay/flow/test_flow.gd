@@ -758,10 +758,19 @@ func test_the_main_menu_script_names_no_flow_and_no_scene_change() -> void:
 ## The main menu in the tree, its Play button pressed; the players hub_requested named.
 func _press_play_on_the_menu() -> Array[int]:
 	var menu := own((load("res://hud/menus/main_menu/main_menu.tscn") as PackedScene).instantiate()) as Control
+	var slots: SaveSlots = SaveSlots.new("user://test_flow_slot_")
+	menu.set("slots", slots)
+	var kept: SaveSlots = flow.slots
+	flow.slots = slots
 	root.add_child(menu)
 	var seen: Array[int] = []
 	_listen("hub_requested", func(player: int) -> void: seen.append(player))
 	(menu.get_node("%Play") as Button).pressed.emit()
+	# The save picker: the first slot, a new game.
+	(menu.get("picker").call("cards")[0] as Button).pressed.emit()
+	flow.slots = kept
+	flow.save = null
+	slots.delete(0)
 	return seen
 
 

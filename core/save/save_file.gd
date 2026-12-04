@@ -1,24 +1,41 @@
 class_name SaveFile
 extends RefCounted
-## The save (living staffs H6): what one player's copy of the game remembers between plays, in
-## one ConfigFile under `user://` (`path`, by default DEFAULT_PATH). So far it holds flags only:
-## `has_flag(key)` and `set_flag(key)`, and settings: `get_setting(key, fallback)` and
-## `set_setting(key, value)`, each written at once. A missing or unreadable file is a new
-## save. Runs and unlocks join it when they exist (M3); a run's rule
-## changes are keyed by its flags (run generation RG6, `flags_among`).
+## One save (living staffs H6; save slots, the owner's request of 2026-12-04): what one save slot
+## remembers of a player's progress between plays, in one ConfigFile under `user://` (`path`; a slot's
+## is made by `SaveSlots`, core/save/save_slots.gd). Progress only: flags (`has_flag`, `set_flag`:
+## the intro seen, the unlocks a run's rule changes name, run generation RG6 `flags_among`) and the
+## stats a slot's card shows (`record_run`, `runs`, `wins`, `best_rooms`, `best_place`, `played_at`,
+## `playtime`: `add_playtime`), each written at once. The settings are the machine's, shared by every save (`SettingsFile`).
+## A missing or unreadable file is a new save.
+##
+## Out of the simulation: the stats and the playtime are written by the view (the HUD's save keeper,
+## hud/panels/save_keeper.gd: at a run's end, after the tick's steps, and at a few moments) and never
+## read in a run; a run's unlocks are read once, at its start (`Run.unlocks_now`), and travel
+## in the replay's header.
 
-const DEFAULT_PATH: String = "user://save.cfg"
 const SECTION: String = "flags"
-const SETTINGS_SECTION: String = "settings"
+const STATS_SECTION: String = "stats"
+## The stats' keys.
+const RUNS: String = "runs"
+const WINS: String = "wins"
+const BEST_ROOMS: String = "best_rooms"
+const BEST_PLACE: String = "best_place"
+const MADE_AT: String = "made_at"
+const PLAYED_AT: String = "played_at"
+const PLAYTIME: String = "playtime"
 
-## Where the save lives; under `user://` only (AGENTS.md, hard rules).
-var path: String = DEFAULT_PATH
+## Where the save lives; under `user://` only (AGENTS.md, hard rules). Empty: a save kept in memory
+## only (a path elsewhere was refused), whose writes fail.
+var path: String = ""
 
 var _config: ConfigFile = null
 
 
-func _init(at: String = DEFAULT_PATH) -> void:
-	path = at if at.begins_with("user://") else DEFAULT_PATH
+func _init(at: String) -> void:
+	if at.begins_with("user://"):
+		path = at
+	else:
+		push_warning("SaveFile: '%s' is not under user://; the save is kept in memory only." % at)
 	_config = ConfigFile.new()
 	_reload()
 
@@ -45,32 +62,94 @@ func flags_among(keys: Array[StringName]) -> Array[StringName]:
 func set_flag(key: StringName) -> bool:
 	_reload()
 	_config.set_value(SECTION, String(key), true)
-	return _config.save(path) == OK
+	return _write()
 
 
-## True when nothing was ever set: a new save.
+## True when nothing was ever set: no flag and no run.
 func is_new() -> bool:
-	return not _config.has_section(SECTION)
+	return not _config.has_section(SECTION) and runs() == 0
 
 
-## The saved value of setting `key`, or `fallback` when it was never saved.
-func get_setting(key: StringName, fallback: Variant) -> Variant:
-	return _config.get_value(SETTINGS_SECTION, String(key), fallback)
+## How many runs ended on this save, and how many of them were won.
+func runs() -> int:
+	return int(_config.get_value(STATS_SECTION, RUNS, 0))
 
 
-## Save `value` as setting `key` and write it. Returns false if it could not be written (it is
-## still set for this session). Settings never make a save "not new": only flags do.
-func set_setting(key: StringName, value: Variant) -> bool:
+func wins() -> int:
+	return int(_config.get_value(STATS_SECTION, WINS, 0))
+
+
+## The most rooms cleared in one run, and where (the run's name for people, as `RunDefinition.
+## shown_name`); 0 and "" before any.
+func best_rooms() -> int:
+	return int(_config.get_value(STATS_SECTION, BEST_ROOMS, 0))
+
+
+func best_place() -> String:
+	return String(_config.get_value(STATS_SECTION, BEST_PLACE, ""))
+
+
+## When the save was made and last played, in seconds of the Unix time (0: never).
+func made_at() -> int:
+	return int(_config.get_value(STATS_SECTION, MADE_AT, 0))
+
+
+func played_at() -> int:
+	return int(_config.get_value(STATS_SECTION, PLAYED_AT, 0))
+
+
+## The seconds this save was played in all (real time, counted by the HUD's save keeper).
+func playtime() -> float:
+	return float(_config.get_value(STATS_SECTION, PLAYTIME, 0.0))
+
+
+## `seconds` more played on this save, written at once. Returns false if it could not be written.
+func add_playtime(seconds: float) -> bool:
 	_reload()
-	_config.set_value(SETTINGS_SECTION, String(key), value)
-	return _config.save(path) == OK
+	_config.set_value(STATS_SECTION, PLAYTIME, playtime() + maxf(seconds, 0.0))
+	return _write()
+
+
+## A run on this save ended (the HUD's save keeper, on `run_summary_told`): `place` its name for people, `rooms`
+## the rooms it cleared, `victory` whether it was won. Counts it, keeps the best and marks the save
+## played now. Returns false if it could not be written.
+func record_run(place: String, rooms: int, victory: bool) -> bool:
+	_reload()
+	_config.set_value(STATS_SECTION, RUNS, runs() + 1)
+	if victory:
+		_config.set_value(STATS_SECTION, WINS, wins() + 1)
+	if rooms > best_rooms() or (rooms == best_rooms() and best_place() == ""):
+		_config.set_value(STATS_SECTION, BEST_ROOMS, maxi(rooms, 0))
+		_config.set_value(STATS_SECTION, BEST_PLACE, place)
+	_stamp(PLAYED_AT)
+	return _write()
+
+
+## Mark the save played now (it was chosen to play), and made now if it was never made. Returns
+## false if it could not be written.
+func touch() -> bool:
+	_reload()
+	if made_at() == 0:
+		_stamp(MADE_AT)
+	_stamp(PLAYED_AT)
+	return _write()
+
+
+func _stamp(key: String) -> void:
+	_config.set_value(STATS_SECTION, key, int(Time.get_unix_time_from_system()))
+
+
+func _write() -> bool:
+	return path != "" and _config.save(path) == OK
 
 
 ## Read the file again, so a write keeps what another `SaveFile` on the same path saved since. A
-## missing or broken file changes nothing (a new save starts with an empty config).
+## missing file is an empty save (a slot deleted under a held `SaveFile` never comes back with its old
+## stats); a broken one changes nothing.
 func _reload() -> void:
 	var fresh: ConfigFile = ConfigFile.new()
-	if fresh.load(path) == OK:
-		_config = fresh
-	elif _config == null:
+	if path == "":
+		if _config == null:
+			_config = fresh
+	elif not FileAccess.file_exists(path) or fresh.load(path) == OK or _config == null:
 		_config = fresh

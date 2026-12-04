@@ -22,7 +22,7 @@ func _make_hud(joined: Array[int]) -> Array:
 	var focus := own(UIFocusScript.new()) as UIFocusScript
 	var hud := (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	hud.events = bus
-	hud.save = SaveFile.new(NO_SAVE)
+	hud.settings = SettingsFile.new(NO_SAVE)
 	hud.ui_focus = focus
 	root.add_child(own(hud))
 	for player in joined:

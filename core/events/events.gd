@@ -177,6 +177,13 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
+## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
+## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
+## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the
+## unlocks at a run's start, the stats at its end), which each open the slot's save. Sent before the
+## `hub_requested` or `online_host_requested` it goes with. This machine's own, never a command: no
+## run hears it (a run's unlocks travel in its replay's header).
+signal save_slot_chosen(slot: int)
 ## Sender: hud. `player` picked "Main menu" in the pause menu: this machine leaves what it plays and
 ## shows the main menu again (online lobby, docs/milestones/online-lobby.md: a machine whose host
 ## left joins another room from there). This machine's own, never a command: a recorded command

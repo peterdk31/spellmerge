@@ -224,3 +224,29 @@ func test_the_hud_shows_the_tally_s_stats_in_order() -> void:
 	check_equal(EndPanelScript.STAT_KEYS, RunTally.KEYS, "the end panel's stats are the tally's, in order")
 	for key: StringName in RunTally.KEYS:
 		check(EndPanelScript.STAT_WORDS.has(key), "the end panel words %s" % key)
+
+
+## Save slots (the owner's decision of 2026-12-04): Run opens the chosen slot's save for the unlocks,
+## and a run's end writes nothing to it in the steps: the stats are the view's to write
+## (hud/panels/save_keeper.gd, tests/hud/test_save_keeper.gd).
+func test_a_runs_end_writes_nothing_to_the_save_in_the_steps() -> void:
+	var slots: SaveSlots = SaveSlots.new("user://test_run_tally_slot_")
+	var kept_slots: SaveSlots = run.get(&"slots") as SaveSlots
+	var kept_save: SaveFile = run.get(&"save") as SaveFile
+	slots.create(0)
+	run.set(&"slots", slots)
+	events.emit_signal("save_slot_chosen", 0)
+	check((run.get(&"save") as SaveFile).path == slots.path_of(0), "Run plays on the chosen slot's save")
+	var before: String = FileAccess.get_file_as_string(slots.path_of(0))
+	_begin([0])
+	events.emit_signal("room_cleared", &"a", 1)
+	events.emit_signal("run_outcome_reached", true)
+	check_equal(told.size(), 2, "the run's end is told")
+	check_equal(FileAccess.get_file_as_string(slots.path_of(0)), before, "and Run wrote nothing to the save")
+	var source: String = FileAccess.get_file_as_string("res://gameplay/run/run.gd")
+	check(not source.contains("record_run") and not source.contains("add_playtime"), "Run's script writes no stats")
+	events.emit_signal("save_slot_chosen", SaveSlots.NONE)
+	check(run.get(&"save") == null, "no slot: no save")
+	slots.delete(0)
+	run.set(&"slots", kept_slots)
+	run.set(&"save", kept_save)

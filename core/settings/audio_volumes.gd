@@ -2,7 +2,7 @@ class_name AudioVolumes
 extends RefCounted
 ## The four volume settings (docs/milestones/sound.md, section 5, "Volumes"): Music, Sound, Ambience
 ## and UI, each a machine setting (never a run's rule: it changes nothing in the simulation), saved
-## by the pause menu (`SaveFile.set_setting`) under its key here and sent as its own
+## by the pause menu (`SettingsFile.set_setting`) under its key here and sent as its own
 ## `*_volume_changed` event (core/events, in percent), which Audio applies to its bus. All four are
 ## made as the "Ambience volume" was first: `AmbienceVolume`'s stops (0 to 100% by 10, 100% by
 ## default) on its perceptual curve (`share_of`). The pause menu's Audio tab shows all four (sound

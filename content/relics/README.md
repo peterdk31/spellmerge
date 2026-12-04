@@ -50,7 +50,7 @@ Passive items found during runs. Some add a small bonus; the best change how spe
 
 ## Example to copy
 
-`content/relics/echoing_bell/`: `echoing_bell.tres` (one graft: `echo` on every payload's carrier), `icon@2x.svg`, `icon.svg`, `assets.json` and `test_echoing_bell.gd`. A trigger's graft with a copy of its carrier: `content/relics/splitting_seed/`. A ward: `content/relics/ember_ward/`. A pass (the self and team wards): `content/relics/hollow_mantle/`.
+`content/relics/echoing_bell/`: `echoing_bell.tres` (one graft: `echo` on every payload's carrier), `icon@2x.svg`, `icon.svg`, `assets.json` and `test_echoing_bell.gd`. A trigger's graft with a copy of its carrier: `content/relics/splitting_seed/`. A ward: `content/relics/ember_ward/`. A pass (the self and team wards): `content/relics/hollow_mantle/`. A card change on one card's number (a black hole's `collapse_bang`, which its carrier reads): `content/relics/big_bang/`.
 
 ## Validate
 

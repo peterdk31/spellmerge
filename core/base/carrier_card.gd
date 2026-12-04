@@ -105,6 +105,10 @@ var _pose_packed: bool = false
 @export var grow_from: float = 0.0
 @export var birth_time: float = 0.0
 @export var grow_time: float = 0.0
+## How violently a black hole's collapse bursts with what it consumed (0: as ever; each 1 a bang,
+## `SpellLimits.HOLE_BANG_*`): no card sets it, a relic raises it (The Big Bang, a card change of
+## `collapse_bang`, plus 1 a copy).
+@export var collapse_bang: float = 0.0
 ## The cues this carrier plays at its moments (`content/cues/`, by id; `gameplay/feel` plays them,
 ## docs/milestones/spell-spectacle-2.md, S6 2), so how a carrier looks is cue files, not keys of its
 ## own: `cast_cue` on its caster's staff when a seat casts it (`spell_cast`: the flash, a ring with
@@ -301,6 +305,7 @@ func ranges() -> Dictionary:
 		"grow_from": Vector2(0.0, 1.0),
 		"grow_time": Vector2(0.0, 20.0),
 		"birth_time": Vector2(0.0, 5.0),
+		"collapse_bang": Vector2(0.0, 4.0),
 		"look_light_intensity": Vector2(0.0, 2.0),
 		"look_light_reach": Vector2(0.25, 2.0),
 	})

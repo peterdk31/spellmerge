@@ -9,8 +9,8 @@ extends Node2D
 ## together) gives the shader its centre and radius each frame and the level its pulse began
 ## (`awakening_pulsed`); the island's level reached is one uniform, so a restore (`awakening_level`) is
 ## one write and no ring is replayed: each rune and mote takes the look of the strongest ring whose full
-## reach (`REACH`) covers it. As a ring ends its front runs on TAIL_FRAMES frames past its last radius
-## (drawn only within it), so what it last crossed steps down to its level (Smooth).
+## reach (`REACH`) covers it. As a ring ends its front runs on past its last radius (drawn only within
+## it) until TAIL_FRAMES frames after it, so what it last crossed steps flare, lit, half, its level (Smooth).
 ##
 ## **The glow field** (`field_glow.gd`) holds what walking and spells stamp, after the awakening only
 ## (on as the guide enters `pulse_3`, or `awakening_level(3)`; off and cleared at `awakening_level(0)`):
@@ -47,7 +47,7 @@ const WALK_HALF: float = 12.0
 const WALK_BUDGET: int = 160
 ## A wizard has walked when it moved this far since the last frame (world units).
 const MOVED: float = 0.05
-## A ring's front runs on this many frames past its end; a pulse with no ring seen within LOST_FRAMES
+## A ring's front runs on past its end until this many frames after it (then its level); a pulse with no ring seen within LOST_FRAMES
 ## frames is taken as reached.
 const TAIL_FRAMES: int = 3
 const LOST_FRAMES: int = 6
@@ -138,6 +138,7 @@ func low_path() -> FieldLow:
 
 func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	_guide = actor
+	_origin_known = false
 	in_hub = actor != ActorsScript.NONE
 	if not in_hub:
 		_set_level(0)
@@ -147,7 +148,9 @@ func _on_pulsed(level: int, at: Vector2) -> void:
 	_pulse = level
 	_pulse_frames = 0
 	_ring_seen = false
+	_ring_last = 0.0
 	_tail = 0
+	rings.ring = 0
 	rings.centre = at
 	_origin_known = true
 	if level >= 3:
@@ -165,7 +168,8 @@ func _set_level(level: int) -> void:
 	_pulse = 0
 	_tail = 0
 	awake = level >= 3
-	if level <= 0:
+	if level < 3:
+		# Walking and spells light nothing below the awakening: what they lit goes with it.
 		glow.clear()
 		spells.clear()
 		_last_place.fill(Vector2.INF)
@@ -198,6 +202,8 @@ func step(delta: float, view: ActorsView, pulses: PulseView, shots: ShotView, ro
 	if low:
 		if not _low.has_mask():
 			var image: Image = _mask.get_image()
+			if image.get_format() != Image.FORMAT_LA8:
+				image.convert(Image.FORMAT_LA8)
 			_low.use_mask(image.get_data(), image.get_width(), image.get_height(), detail, floor_rect.position, glow.width, glow.height)
 		_low.step(glow)
 	_low.visible = low and awake
@@ -251,7 +257,9 @@ func _step_ring(delta: float, view: ActorsView, pulses: PulseView) -> void:
 	if not _origin_known and view != null:
 		var body := view.node_of(_guide) as Node2D
 		if body != null and body.is_inside_tree():
+			# A restore with no pulse heard: the guide's hand as it first stands (it never moves).
 			rings.centre = view.place_of(body) + HAND
+			_origin_known = true
 	if _pulse <= 0:
 		rings.ring = 0
 		return

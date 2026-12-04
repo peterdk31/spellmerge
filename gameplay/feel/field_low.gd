@@ -20,6 +20,8 @@ const WALK_MOST: int = 300
 const RIPPLE_MOST: int = 150
 const SCANS_MOST: int = 256
 const POOL: int = 98304
+## The most pixels drawn a frame (a rune is up to its box's 25).
+const RECTS_MOST: int = 4096
 ## A rune's box (art pixels a side, at 2x: tools/magic_field.py's GLYPH) and the most anchors a texel holds.
 const GLYPH: int = 5
 const ANCHORS_MOST: int = 8
@@ -86,17 +88,19 @@ func step(glow: FieldGlow) -> void:
 	_scans = 0
 	walk_items = _take(glow, glow.walk_list, glow.walk_count, -1, WALK_MOST)
 	ripple_items = _take(glow, glow.spell_list, glow.spell_count, FieldGlow.Source.RIPPLE, RIPPLE_MOST)
-	shot_items = _take(glow, glow.spell_list, glow.spell_count, FieldGlow.Source.SHOT, MOST - items)
+	# The rest of the spells' list: the shots', and a walking stamp refreshed in place on it.
+	shot_items = _take(glow, glow.spell_list, glow.spell_count, -FieldGlow.Source.RIPPLE - 1, MOST - items)
 	queue_redraw()
 
 
-## The items of the texels of `list` (of `who` only, -1 any) at lit or flare, at most `most`; how many.
+## The items of the texels of `list` (of `who` only; -1 any; below -1 any but -who - 1) at lit or
+## flare, at most `most`; how many.
 func _take(glow: FieldGlow, list: PackedInt32Array, count: int, who: int, most: int) -> int:
 	var taken: int = 0
 	for i in count:
 		var t: int = list[i]
 		var level: int = glow.level_of(t)
-		if level < FieldLook.LIT or (who >= 0 and glow.source[t] != who):
+		if level < FieldLook.LIT or (who >= 0 and glow.source[t] != who) or (who < -1 and glow.source[t] == -who - 1):
 			continue
 		if _first[t] < 0 and not _scan(t):
 			continue
@@ -169,14 +173,19 @@ static func _entry(pixel: int, family: int, is_rune: bool, strokes: int) -> int:
 func _draw() -> void:
 	var size: float = 1.0 / float(_detail)
 	var pixel_size := Vector2(size, size)
+	var rects: int = 0
 	for i in items:
+		if rects >= RECTS_MOST:
+			return
 		var entry: int = item_entry[i]
 		var p: int = entry & 0x7FFFFF
 		var at: Vector2 = _origin + Vector2(p % _width, p / _width) * size
 		if (entry >> 26) & 1 == 0:
 			draw_rect(Rect2(at, pixel_size), item_colour[i])
+			rects += 1
 			continue
 		var strokes: int = entry >> 27
 		for bit in GLYPH * GLYPH:
 			if strokes & (1 << bit) != 0:
 				draw_rect(Rect2(at + Vector2(bit / GLYPH, bit % GLYPH) * size, pixel_size), item_colour[i])
+				rects += 1

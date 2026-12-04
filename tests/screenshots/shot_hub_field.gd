@@ -57,7 +57,7 @@ func take() -> void:
 	var wizard: Actor = _flow.call("get_wizard", 0)
 	image = await grab()
 	save(image, "hub_field_2_rest")
-	save_crop(image, on_screen(Vector2(800.0, 560.0)), "hub_field_2_rest_crop", Vector2i(80, 48), 3)
+	save_crop(image, on_screen(Vector2(690.0, 440.0)), "hub_field_2_rest_crop", Vector2i(80, 48), 3)
 	# A staff walking, then casting as it walks (its frames), then its bolt's trail.
 	_input.call("send_virtual", 0, &"move_right", 1.0)
 	await settle(WALK_FRAMES)

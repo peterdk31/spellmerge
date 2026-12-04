@@ -213,7 +213,11 @@ func _put(t: int, byte: int) -> void:
 ## `half` to half, in the field's own colour; at most `budget` texels. Returns the texels stamped.
 func disc(at: Vector2, lit: float, half: float, budget: int) -> int:
 	var under: int = texel_at(at)
-	var used: int = 0
+	if budget <= 0:
+		return 0
+	# The texel under the feet first, so a short budget never drops the flare.
+	stamp(under, FieldLook.FLARE, 0, Source.WALK)
+	var used: int = 1 if under >= 0 else 0
 	var reach: int = ceili(half / CELL)
 	var cx: int = floori((at.x - origin.x) / CELL)
 	var cy: int = floori((at.y - origin.y) / CELL)
@@ -230,7 +234,7 @@ func disc(at: Vector2, lit: float, half: float, budget: int) -> int:
 			var t: int = y * width + x
 			var d: float = (origin + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL).distance_to(at)
 			var level: int = FieldLook.FLARE if t == under else (FieldLook.LIT if d <= lit else (FieldLook.HALF if d <= half else FieldLook.REST))
-			if level > FieldLook.REST:
+			if level > FieldLook.REST and t != under:
 				stamp(t, level, 0, Source.WALK)
 				used += 1
 	return used

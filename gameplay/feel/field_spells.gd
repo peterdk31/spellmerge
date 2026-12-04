@@ -68,6 +68,8 @@ var _heard: int = 0
 ## Each shot slot's last stamped place and its seq (-1: none yet); the window's next slot.
 var _shot_last: PackedVector2Array = PackedVector2Array()
 var _shot_seq: PackedInt64Array = PackedInt64Array()
+## Each shot slot's spell ramp, matched once a shot (as its seq changes).
+var _shot_ramp: PackedInt32Array = PackedInt32Array()
 var _cursor: int = 0
 var _line: PackedInt32Array = PackedInt32Array()
 ## The last colour matched and its ramp (a shot's core is matched once while it stays the same).
@@ -94,6 +96,7 @@ func fit_shots(cap: int) -> void:
 	if _shot_last.size() != cap:
 		_shot_last.resize(cap)
 		_shot_seq.resize(cap)
+		_shot_ramp.resize(cap)
 	_shot_seq.fill(-1)
 	_cursor = 0
 
@@ -268,7 +271,9 @@ func _stamp_shots(glow: FieldGlow, shots: ShotView, guide: int) -> void:
 				n = 1
 		if n > SHOT_BUDGET - shot_used:
 			return
-		var colour: int = _ramp_of(shots.get_core_of(slot))
+		if _shot_seq[slot] != seq:
+			_shot_ramp[slot] = FieldLook.spell_of(shots.get_core_of(slot))
+		var colour: int = _shot_ramp[slot]
 		for i in n:
 			glow.stamp(_line[i], FieldLook.FLARE, colour, FieldGlow.Source.SHOT)
 		shot_used += n

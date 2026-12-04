@@ -62,6 +62,38 @@ const SPELL_RAMPS: Array[StringName] = [&"stone", &"bone", &"fire", &"spark", &"
 const DARK_BASE: float = 0.3
 
 
+## The colours as tables, made once (`Palette.shades_of` makes an array a call: none is made a frame):
+## each family's shadow, base, light and a rune's dim; each spell ramp's light, base (or light, too
+## dark: `spell_base`) and its base as matched (index 0 unused).
+static var _family_shadow: PackedColorArray = PackedColorArray()
+static var _family_base: PackedColorArray = PackedColorArray()
+static var _family_light: PackedColorArray = PackedColorArray()
+static var _family_dim: PackedColorArray = PackedColorArray()
+static var _spell_light: PackedColorArray = PackedColorArray()
+static var _spell_base: PackedColorArray = PackedColorArray()
+static var _spell_match: PackedColorArray = PackedColorArray()
+
+
+static func _tables() -> void:
+	if not _family_shadow.is_empty():
+		return
+	for family in FAMILIES.size():
+		var shades: PackedColorArray = Palette.shades_of(FAMILIES[family])
+		_family_shadow.append(shades[0])
+		_family_base.append(shades[1])
+		_family_light.append(shades[2])
+		var keep: int = 100 - DIM_TOWARD_FLOOR
+		_family_dim.append(Color8((shades[0].r8 * keep + FLOOR.r8 * DIM_TOWARD_FLOOR + 50) / 100, (shades[0].g8 * keep + FLOOR.g8 * DIM_TOWARD_FLOOR + 50) / 100, (shades[0].b8 * keep + FLOOR.b8 * DIM_TOWARD_FLOOR + 50) / 100))
+	_spell_light.append(Color.BLACK)
+	_spell_base.append(Color.BLACK)
+	_spell_match.append(Color.BLACK)
+	for ramp: StringName in SPELL_RAMPS:
+		var shades: PackedColorArray = Palette.shades_of(ramp)
+		_spell_light.append(shades[2])
+		_spell_base.append(shades[2] if shades[1].get_luminance() < DARK_BASE else shades[1])
+		_spell_match.append(shades[1])
+
+
 ## The kind of a mask pixel whose grey is `grey`.
 static func kind_of(grey: int) -> int:
 	return grey & 3
@@ -126,46 +158,48 @@ static func level_at(is_rune: bool, phase: int, clock: float, reached: int, d: f
 ## A rune's dim colour of family `family`: its shadow taken DIM_TOWARD_FLOOR per cent of the way to
 ## the floor, rounded as tools/magic_field.py's `dim_colour` rounds it (the floor's painted runes).
 static func rune_dim(family: int) -> Color:
-	var shadow: Color = Palette.shades_of(FAMILIES[family])[0]
-	var keep: int = 100 - DIM_TOWARD_FLOOR
-	return Color8((shadow.r8 * keep + FLOOR.r8 * DIM_TOWARD_FLOOR + 50) / 100, (shadow.g8 * keep + FLOOR.g8 * DIM_TOWARD_FLOOR + 50) / 100, (shadow.b8 * keep + FLOOR.b8 * DIM_TOWARD_FLOOR + 50) / 100)
+	_tables()
+	return _family_dim[family]
 
 
 ## The colour of a mote or rune of `family` at `level`, lit by the spell ramp `spell` (0: its own):
 ## transparent at rest.
 static func colour_of(level: int, is_rune: bool, family: int, spell: int) -> Color:
+	_tables()
 	if level <= REST:
 		return Color(0.0, 0.0, 0.0, 0.0)
 	if level >= FLARE:
 		return Palette.WHITE_HOT
 	if level == DIM:
-		return rune_dim(family) if is_rune else Palette.shades_of(FAMILIES[family])[0]
+		return _family_dim[family] if is_rune else _family_shadow[family]
 	if spell > 0:
-		return spell_light(spell) if level == LIT else spell_base(spell)
-	return Palette.shades_of(FAMILIES[family])[2 if level == LIT else 1]
+		return _spell_light[spell] if level == LIT else _spell_base[spell]
+	return _family_light[family] if level == LIT else _family_base[family]
 
 
 ## The spell ramp `spell`'s colour at lit.
 static func spell_light(spell: int) -> Color:
-	return Palette.shades_of(SPELL_RAMPS[spell - 1])[2]
+	_tables()
+	return _spell_light[spell]
 
 
 ## The spell ramp `spell`'s colour at half: its base, or its light where the base is too dark to read.
 static func spell_base(spell: int) -> Color:
-	var shades: PackedColorArray = Palette.shades_of(SPELL_RAMPS[spell - 1])
-	return shades[2] if shades[1].get_luminance() < DARK_BASE else shades[1]
+	_tables()
+	return _spell_base[spell]
 
 
 ## The spell ramp nearest `colour` by its base (1 on; white matches Bone): a shot's core, a cue's tint.
 static func spell_of(colour: Color) -> int:
+	_tables()
 	var best: int = 1
 	var best_d: float = INF
-	for i in SPELL_RAMPS.size():
-		var base: Color = Palette.shades_of(SPELL_RAMPS[i])[1]
+	for i in range(1, _spell_match.size()):
+		var base: Color = _spell_match[i]
 		var d: float = (base.r - colour.r) * (base.r - colour.r) + (base.g - colour.g) * (base.g - colour.g) + (base.b - colour.b) * (base.b - colour.b)
 		if d < best_d:
 			best_d = d
-			best = i + 1
+			best = i
 	return best
 
 

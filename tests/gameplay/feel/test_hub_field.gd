@@ -282,6 +282,7 @@ func test_the_colours_of_the_levels_and_the_spells() -> void:
 	var oil: int = FieldLook.SPELL_RAMPS.find(&"oil") + 1
 	check_equal(FieldLook.spell_base(oil), Palette.shades_of(&"oil")[2], "a ramp too dark to read gives its light at half too")
 	check(FieldLook.SPELL_RAMPS.size() < 31, "fewer than 31 ramps")
+	check_equal(FieldLook.SPELL_RAMPS.size() + 1, 15, "the shader's spell arrays (15: index 0 unused) hold every ramp")
 	for ramp: StringName in FieldLook.SPELL_RAMPS:
 		check(not Palette.OWNED.has(ramp) or ramp == &"blight", "%s: no player's colour on the floor" % ramp)
 
@@ -335,7 +336,7 @@ func test_a_stamp_climbs_a_level_a_frame_and_falls_every_0_15_s() -> void:
 		if glow.level_of(t) != was:
 			falls.append(frames)
 	check_equal(falls.size(), 4, "flare, lit, half, dim, rest: a step at a time")
-	check(falls[1] - falls[0] >= 8 and falls[1] - falls[0] <= 10, "a step every 0.15 s (%s frames)" % [falls])
+	check(falls.size() >= 2 and falls[1] - falls[0] >= 8 and falls[1] - falls[0] <= 10, "a step every 0.15 s (%s frames)" % [falls])
 	check_equal(glow.walk_count, 0, "at rest it leaves its list")
 
 
@@ -475,6 +476,8 @@ func test_a_storm_stays_within_its_budgets_and_keeps_the_walking_trails_whole() 
 	var most_shot: int = 0
 	var most_ripple: int = 0
 	var put_out_early: bool = false
+	var sampled_full: int = 0
+	var feet_lit: bool = true
 	for frame in 120:
 		for s in 1000:
 			shots.at[s] = Vector2(40.0 + (s % 40) * 38.0 + frame * 3.0, 40.0 + (s / 40) * 40.0)
@@ -489,7 +492,10 @@ func test_a_storm_stays_within_its_budgets_and_keeps_the_walking_trails_whole() 
 		most_ripple = maxi(most_ripple, spells.ripple_used)
 		glow.step(DT)
 		walking.append(glow.walk_count)
+		if glow.level_of(glow.texel_at(Vector2(800.0 + frame, 1000.0))) < FieldLook.HALF:
+			feet_lit = false
 		if listed >= FieldGlow.SPELL_ENTRIES and frame % 20 == 0:
+			sampled_full += 1
 			for i in glow.bytes.size():
 				# A lit texel only steps down a level at a time: nothing put out at once.
 				if (before[i] & 7) > (glow.bytes[i] & 7) + 1:
@@ -498,8 +504,9 @@ func test_a_storm_stays_within_its_budgets_and_keeps_the_walking_trails_whole() 
 	check(most_shot <= FieldSpells.SHOT_BUDGET, "at most 1,024 shot texels a frame (%d)" % most_shot)
 	check(most_ripple <= FieldSpells.RIPPLE_BUDGET, "at most 1,024 ripple texels a frame (%d)" % most_ripple)
 	check(glow.dropped > 0, "the spells' list filled and new stamps were dropped (%d)" % glow.dropped)
-	check(not put_out_early, "never a lit texel put out early")
-	check(walking.min() > 0 and glow.walk_count <= FieldGlow.WALK_ENTRIES, "the walking trail kept whole on its own list")
+	check(sampled_full > 0 and not put_out_early, "with the list full (%d frames sampled) never a lit texel put out early" % sampled_full)
+	check(walking.min() > 0 and glow.walk_count <= FieldGlow.WALK_ENTRIES, "the walking trail kept on its own list")
+	check(feet_lit, "and the field under the walker's feet lit every frame of the storm")
 
 
 # --- The low-effects path --------------------------------------------------------------------------
@@ -537,6 +544,15 @@ func test_the_low_effects_list_draws_lit_and_flare_in_order_never_past_600() -> 
 	check(low.items <= FieldLow.MOST, "never past 600 (%d)" % low.items)
 	check(low.walk_items <= FieldLow.WALK_MOST and low.ripple_items <= FieldLow.RIPPLE_MOST, "walking up to 300, ripples up to 150 (%d, %d)" % [low.walk_items, low.ripple_items])
 	check(low.shot_items > 0 and low.walk_items + low.ripple_items + low.shot_items == low.items, "the shots with what is left, in that order")
+	# A walking stamp refreshing a texel of the spells' list in place is drawn too (with the shots).
+	var fresh_glow: FieldGlow = _glow()
+	var at := Vector2(800.0 + 74.0, 560.0)
+	fresh_glow.stamp(fresh_glow.texel_at(at), FieldLook.LIT, 3, FieldGlow.Source.SHOT)
+	fresh_glow.stamp(fresh_glow.texel_at(at), FieldLook.FLARE, 0, FieldGlow.Source.WALK)
+	for k in 3:
+		fresh_glow.step(DT)
+	low.step(fresh_glow)
+	check(low.items > 0 and low.walk_items == 0, "a walked texel on the spells' list still drawn (%d)" % low.items)
 
 
 # --- In the hub --------------------------------------------------------------------------------------
@@ -585,6 +601,9 @@ func test_the_pulses_wake_it_and_stamp_nothing_and_change_no_hash() -> void:
 	var keeper: Actor = _start()
 	var levels: Array[int] = []
 	var hashes: Array[int] = []
+	var most_spells: int = 0
+	var dropped_before: int = field.glow.dropped
+	var begun_before: int = field.spells.ripples_begun
 	for pulse in 3:
 		combat.call("hit", ActorsScript.NONE, keeper, 1.0)
 		var saw_ring: bool = false
@@ -595,10 +614,11 @@ func test_the_pulses_wake_it_and_stamp_nothing_and_change_no_hash() -> void:
 			hashes.append(SimHash.whole(SimHash.areas(tick.state_areas())) - before)
 			if field.rings.ring == pulse + 1:
 				saw_ring = true
+			most_spells = maxi(most_spells, field.glow.spell_count)
 		check(saw_ring, "ring %d drawn from the live pulse" % (pulse + 1))
 		levels.append(field.rings.reached)
 	check_equal(levels, [1, 2, 3], "each pulse's level reached as its ring ends")
-	check_equal(field.glow.spell_count, 0, "the guide's pulses (and their blasts) stamp nothing")
+	check_equal([most_spells, field.glow.dropped - dropped_before, field.spells.ripples_begun - begun_before], [0, 0, 0], "the guide's pulses (and their blasts) stamp nothing, at any frame")
 	check(field.awake, "awake after pulse 3")
 	check(hashes.all(func(h: int) -> bool: return h == 0), "the field changes nothing in the game's hash")
 
@@ -606,10 +626,15 @@ func test_the_pulses_wake_it_and_stamp_nothing_and_change_no_hash() -> void:
 func test_no_allocation_a_frame_over_a_minute_of_four_wizards_walking() -> void:
 	_start(4)
 	events.awakening_level.emit(3)
+	events.effects_changed.emit(EffectsSetting.LOW)
 	_frames(30)
+	events.effects_changed.emit(EffectsSetting.HIGH)
 	var ways: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"move_up"]
 	# The game itself grows a little as four wizards walk (with the field off too): the field's share
-	# is what the half with it on grows past the half with it off.
+	# is what the half with it on grows past the half with it off. (The engine's counts see objects and
+	# memory kept; an array made and let go in a frame is caught by reading the step's code, which makes
+	# none: the colours are tables, the lists and pools are made once.) The low path's mask is read in the
+	# first low frame before the halves are measured.
 	var grown_objects: Array[int] = []
 	var grown_memory: Array[int] = []
 	var most_walk: int = 0
@@ -621,7 +646,12 @@ func test_no_allocation_a_frame_over_a_minute_of_four_wizards_walking() -> void:
 			for seat in 4:
 				for way in ways:
 					input.send_virtual(seat, way, 1.0 if way == ways[(second / 2 + seat) % 4] else 0.0)
+			# The second half of each half at low effects; blasts every quarter second throughout.
+			if second == 15 or second == 0:
+				events.effects_changed.emit(EffectsSetting.LOW if second == 15 else EffectsSetting.HIGH)
 			for frame in 60:
+				if frame % 15 == 0:
+					events.cue_shown.emit(-1, &"blast", Vector2(700.0 + frame * 4.0, 640.0), Vector2.RIGHT, 40.0, Color(1.0, 0.4, 0.1), 0)
 				tick.run(DT)
 				feel.call(&"step", DT)
 				most_walk = maxi(most_walk, field.walk_used)
@@ -630,7 +660,10 @@ func test_no_allocation_a_frame_over_a_minute_of_four_wizards_walking() -> void:
 				memory = int(Performance.get_monitor(Performance.MEMORY_STATIC))
 		grown_objects.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects)
 		grown_memory.append(int(Performance.get_monitor(Performance.MEMORY_STATIC)) - memory)
+	events.effects_changed.emit(EffectsSetting.HIGH)
 	check(field.glow.walk_count > 0, "the wizards' trails lit")
+	check(field.spells.ripples_begun > 0, "the blasts rippled")
+	check(field.low_path().has_mask(), "the low-effects path drew")
 	check(most_walk <= HubFieldScript.WALK_BUDGET, "at most 160 walking texels a frame (%d)" % most_walk)
 	check(field.glow.walk_count <= FieldGlow.WALK_ENTRIES and field.glow.spell_count <= FieldGlow.SPELL_ENTRIES, "neither list past its size")
 	check(grown_objects[1] <= grown_objects[0] + 4, "no object made a frame by the field (grown off %d, on %d)" % grown_objects)

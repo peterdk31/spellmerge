@@ -248,6 +248,13 @@ func land_shot(slot: int, spell: CompiledSpell, tag: int, source: Node, chain: i
 	return _rt._land_shot(slot, spell, tag, source, chain, prev)
 
 
+## The shot in `slot` takes the cards of `spell` that the projectile manager runs again (its speed
+## curve, homing, spiral, return, bounce...: `SpellLaunches._apply_travel`), each setter taking what
+## the shot can do now: what a carrier calls once a still shot of its starts to fly (a black hole born).
+func travel(slot: int, spell: CompiledSpell) -> void:
+	_rt._apply_travel(slot, spell)
+
+
 ## `land_shot` for each of the first `count` shots in `slots` (as `ProjectileManager.spawn_batch`
 ## wrote them; -1 for one not made), in turn: how many were made.
 func land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int, source: Node, chain: int, prev: int) -> int:

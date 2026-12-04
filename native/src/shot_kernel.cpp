@@ -85,6 +85,8 @@ constexpr int F_ALONE = 1024;
 constexpr int F_SPENT = 2048;
 // The manager's F_FIELD: a field's own still shot (`set_field`), never handed back by the field pass.
 constexpr int F_FIELD = 4096;
+// The manager's F_HOLE: a black hole's own shot (`set_hole`), which the well pass passes by.
+constexpr int F_HOLE = 8192;
 constexpr int F_STUCK = 16;
 // A hit's share of the hit-work budget (`HIT_WORK`).
 constexpr int64_t HIT_WORK = 400;
@@ -1455,6 +1457,7 @@ const Constant CONSTANTS[] = {
 	{ "F_ALONE", (double)F_ALONE },
 	{ "F_SPENT", (double)F_SPENT },
 	{ "F_FIELD", (double)F_FIELD },
+	{ "F_HOLE", (double)F_HOLE },
 	{ "F_STUCK", (double)F_STUCK },
 	{ "HIT_WORK", (double)HIT_WORK },
 	// In halves, each exact as a double (the manager's map has them, `native_constants`).
@@ -3348,7 +3351,7 @@ int64_t ShotKernel::field_pass(Object *m, const PackedInt32Array &fields, int64_
 }
 
 // The well pass (`_pass_wells`, docs/milestones/black-hole-carrier.md H4): every live flying shot
-// (MOTION_STRAIGHT; not falling, held, stuck or stopped) whose middle came into an open well's core in
+// (MOTION_STRAIGHT; not falling, a hole's own, held, stuck or stopped) whose middle came into an open well's core in
 // the step from outside it is written to `_well_out`, with the first such well in row order in
 // `_well_out_well`, in slot order, at most as many as `_well_out` holds; every other one that flies is
 // turned toward each open well whose reach its middle is within, in row order, by the well's bend
@@ -3384,7 +3387,7 @@ int64_t ShotKernel::well_pass(Object *m, double delta) {
 	const int64_t most = out.n;
 	int64_t found = 0;
 	for (int64_t s = 0; s < high; s++) {
-		if (alive[s] == 0 || motion[s] != MOTION_STRAIGHT || (flags[s] & F_FALLING) != 0) {
+		if (alive[s] == 0 || motion[s] != MOTION_STRAIGHT || (flags[s] & (F_FALLING | F_HOLE)) != 0) {
 			continue;
 		}
 		const int st = state[s];

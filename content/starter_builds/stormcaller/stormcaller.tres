@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="StarterBuild" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
 [ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]
 [ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="4_staff"]
 [ext_resource type="Texture2D" path="res://content/wizard/staffs/crystal/head@2x.png" id="5_head_crystal"]
-[ext_resource type="Texture2D" path="res://content/wizard/staffs/moon/head@2x.png" id="6_head_moon"]
 
 [sub_resource type="Resource" id="item_0"]
 script = ExtResource("2_item")
@@ -17,9 +16,9 @@ cards = Array[StringName]([&"dash"])
 script = ExtResource("4_staff")
 id = &"crystal"
 display_name = "Storm staff"
-slots = 4
+slots = 6
 draw = 1
-cooldown = 5.0
+cooldown = 1.25
 spread = 3.0
 max_mana = 120.0
 mana_regen = 9.0
@@ -32,36 +31,15 @@ resting_mood = 2
 script = ExtResource("2_item")
 id = &"stormcaller_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"lightning", &"nova", &"chain", &"bolt"])
-
-[sub_resource type="Resource" id="staff_2"]
-script = ExtResource("4_staff")
-id = &"moon"
-display_name = "Rune staff"
-slots = 1
-draw = 1
-cooldown = 4.0
-spread = 3.0
-max_mana = 100.0
-mana_regen = 10.0
-head = ExtResource("6_head_moon")
-tip = 15.0
-face_style = 2
-resting_mood = 0
-
-[sub_resource type="Resource" id="item_2"]
-script = ExtResource("2_item")
-id = &"stormcaller_2"
-staff = SubResource("staff_2")
-cards = Array[StringName]([&"rune"])
+cards = Array[StringName]([&"zap", &"rune"])
 
 [resource]
 script = ExtResource("1_build")
 id = &"stormcaller"
 display_name = "Stormcaller"
 play_word = "area"
-description = "Everywhere at once: a nova of chaining lightning bolts, runes laid in the way, and a dash."
+description = "Lays the ground with runes that zap whatever passes near, and dashes clear."
 order = 2
-staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1"), SubResource("item_2")])
-bag = Array[StringName]([&"bigger"])
+staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
+bag = Array[StringName]([])
 measured_damage = true

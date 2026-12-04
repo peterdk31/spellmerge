@@ -9,7 +9,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_radius", &"_actor", &"_tag", &"_motion", &"_orbit_way", &"_seq", &"_bounce", &"_base", &"_caster_slot", &"_caster_seq", &"_alive", &"_solids", &"_room_grid"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_radius", &"_actor", &"_tag", &"_motion", &"_orbit_way", &"_seq", &"_bounce", &"_flags", &"_base", &"_caster_slot", &"_caster_seq", &"_alive", &"_solids", &"_room_grid"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -24,6 +24,7 @@ var _motion: PackedByteArray
 var _orbit_way: PackedFloat32Array
 var _seq: PackedInt64Array
 var _bounce: PackedInt32Array
+var _flags: PackedInt32Array
 var _base: PackedVector2Array
 var _caster_slot: PackedInt32Array
 var _caster_seq: PackedInt64Array
@@ -163,6 +164,18 @@ func _drop_solid(slot: int) -> void:
 
 ## A shot met a wall: it bounces while it has bounces left, otherwise it ends there.
 func _wall_end(slot: int) -> void:
+	if _bounce[slot] <= 0 and (_flags[slot] & Manager.F_HOLE) != 0 and _motion[slot] == Manager.MOTION_STRAIGHT:
+		# A flying black hole halts just short of the wall and stays there, open (H1): no impact, no end. What
+		# its `on wall` fires goes off the wall's face, as a bounce would.
+		var way: Vector2 = _vel[slot].normalized()
+		var off: Vector2 = _bounced(_pos[slot] - way * 0.5, way, way)
+		_job_moves.halt(slot, way)
+		var outer: int = pm._event_slot
+		pm._event_slot = slot
+		pm._sent += 1
+		pm._signals.wall_met.emit(_actor[slot], _pos[slot], off, _tag[slot], slot)
+		pm._event_slot = outer
+		return
 	pm.wall_hits += 1
 	pm._emit_wall_impact(slot, _vel[slot])
 	if _bounce[slot] <= 0:

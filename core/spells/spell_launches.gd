@@ -214,7 +214,8 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 		return
 	var homing: bool = spell.homing_range > 0.0
 	var returns: bool = spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0
-	var curve: bool = spell.has_speed_curve()
+	var shape: Vector3 = _carrier_of(spell).speed_curve(spell)
+	var curve: bool = shape.x != 1.0 or shape.y != 1.0
 	var plain: bool = spell.behaviours.is_empty()
 	if plain and not homing and not returns and not curve:
 		return
@@ -239,7 +240,7 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 		if returns:
 			projectiles.set_return(slot)
 		if curve:
-			projectiles.set_speed_curve(slot, spell.speed_start, spell.speed_end, spell.speed_ease)
+			projectiles.set_speed_curve(slot, shape.x, shape.y, shape.z)
 		if plain:
 			continue
 		if bounce > 0.0:

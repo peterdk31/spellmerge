@@ -127,14 +127,22 @@ func _zaps_due(slot: int, spell: CompiledSpell, near: int) -> void:
 			if not gone:
 				# In reach: at its hit circle; just out of it: where it stands.
 				_zap(slot, spell, _zap_centres[k] if k >= 0 and k < near else rt.projectiles.place_of(body))
-			# Take it off the list: the last one fills its place.
-			var last: int = first + _rec_due_count[slot] - 1
-			_rec_due_body[first + n] = _rec_due_body[last]
-			_rec_due_at[first + n] = _rec_due_at[last]
-			_rec_due_body[last] = null
-			_rec_due_count[slot] -= 1
+			_take_due(slot, n)
 			continue
 		n += 1
+
+
+## Takes waiting zap `n` of the shot in `slot` off its list: the last one fills its place. A body
+## freed while its zap waited moves as null (gone): a typed array refuses a freed object, and the
+## refused set would leave the zap just made in place to be made again.
+func _take_due(slot: int, n: int) -> void:
+	var first: int = slot * Runtime.ZAP_DUE
+	var last: int = first + _rec_due_count[slot] - 1
+	var moved: Variant = _rec_due_body[last]
+	_rec_due_body[first + n] = moved if is_instance_valid(moved) else null
+	_rec_due_at[first + n] = _rec_due_at[last]
+	_rec_due_body[last] = null
+	_rec_due_count[slot] -= 1
 
 
 ## Seconds the body whose hit circle is at `centre`, `radius` big, stays in the reach of the zap shot

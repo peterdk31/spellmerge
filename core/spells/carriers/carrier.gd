@@ -407,6 +407,28 @@ func scale_size(spell: CompiledSpell, factor: float) -> void:
 		spell.behaviours[blast] *= factor
 
 
+## The speed curve its flying shots take (`ProjectileManager.set_speed_curve`: start, end, ease, each a
+## factor; start and end 1 are none): its cards' curve over every shot's (`CompiledSpell.speed_start`).
+func speed_curve(spell: CompiledSpell) -> Vector3:
+	return Vector3(spell.speed_start, spell.speed_end, spell.speed_ease)
+
+
+## Its flying shot in `slot` went into a gate and comes out of the first way out (a portal's, P5) at
+## `at` going `velocity`; true when it was moved (`ProjectileManager.pass_shot`).
+func pass_gate(slot: int, at: Vector2, velocity: Vector2) -> bool:
+	return kit.projectiles.pass_shot(slot, at, velocity)
+
+
+## A full copy of its flying shot in `slot` of `spell` (cast as `tag` by `actor`), coming out of another
+## way out of a gate at `at` going `velocity`, `radius` pixels round with `life` seconds left: its slot,
+## or -1 when none was made. A plain flying shot of its cards, with its record (`land_shot`).
+func copy_through_gate(_slot: int, spell: CompiledSpell, tag: int, actor: int, at: Vector2, velocity: Vector2, radius: float, life: float) -> int:
+	var copy: int = kit.projectiles.spawn(actor, at, velocity, life, radius, SpellRuntime.HITS, spell.pierce, tag)
+	if copy >= 0 and kit.land_shot(copy, spell, tag, null, 0, 0) == 0:
+		return -1
+	return copy
+
+
 ## Whether an enemy's AI holds its button down for it (`CastSense.repeats_held`): a carrier cast
 ## anew when held (`CarrierTraits.REPEATING`: a swing, a spray) or a line that stays on (`CarrierTraits.RAY`: a beam).
 func ai_holds() -> bool:

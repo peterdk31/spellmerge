@@ -276,13 +276,14 @@ func _pass_shots() -> void:
 				# Never out of a sealed fight (connected biomes CB3, decision 12): a portal opened into
 				# one from outside carries shots in, never out; the shot flies on where it is.
 				continue
+			# How a shot passes and is copied is its carrier's (a black hole's stays a hole).
+			var carrier: Carrier = kit.carrier_of(spell) if spell != null else null
 			if to == first:
-				if kit.projectiles.pass_shot(slot, out_at, way):
+				var passed: bool = carrier.pass_gate(slot, out_at, way) if carrier != null else kit.projectiles.pass_shot(slot, out_at, way)
+				if passed:
 					moved = slot
-			elif spell != null and life > 0.0:
-				moved = kit.projectiles.spawn(actor, out_at, way, life, radius, SpellRuntime.HITS, spell.pierce, tag)
-				if moved >= 0 and kit.land_shot(moved, spell, tag, null, 0, 0) == 0:
-					moved = -1
+			elif carrier != null and life > 0.0:
+				moved = carrier.copy_through_gate(slot, spell, tag, actor, out_at, way, radius, life)
 			if moved < 0:
 				continue
 			if portal != null:

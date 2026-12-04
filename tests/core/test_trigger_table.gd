@@ -76,8 +76,9 @@ func _expected(event: int, carrier: StringName) -> bool:
 			# Nor a black hole, which eats what falls in and blocks nothing (docs/milestones/black-hole-carrier.md).
 			return carrier != &"familiar" and carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap" and carrier != &"black_hole"
 		E.WALL:
-			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once.
-			return [&"atom", &"swap", &"beam", &"dash"].has(carrier)
+			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once. A black
+			# hole halts at one (docs/milestones/black-hole-carrier.md H1).
+			return [&"atom", &"swap", &"beam", &"dash", &"black_hole"].has(carrier)
 	return true
 
 

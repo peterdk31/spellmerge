@@ -175,6 +175,50 @@ func _caster_position(slot: int) -> Vector2:
 	return _caster_at[slot]
 
 
+## The still shot in `slot` flies from now on (a black hole once born, docs/milestones/black-hole-carrier.md
+## H1): it is a straight shot at `velocity` from where it stands, keeping its body (a quad, `F_QUAD`),
+## so what turns or changes a flight takes it from now on (each setter, called after this). False (and
+## nothing changes) for a slot that is no live still shot, or a velocity that is not finite.
+func set_flying(slot: int, velocity: Vector2) -> bool:
+	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STILL or not velocity.is_finite():
+		return false
+	_motion[slot] = Manager.MOTION_STRAIGHT
+	_vel[slot] = velocity
+	_base[slot] = _pos[slot]
+	pm._threat_step = -1
+	return true
+
+
+## The flying shot in `slot` stands still from now on, where it is (a black hole that froze, met a wall
+## or falls into another): what turns or changes its flight leaves it (its speed curve, homing, return,
+## spiral, linger), its velocity is none, and the moves under way (`move_shot`) still run. False (and
+## nothing changes) for a slot that is no live straight shot.
+func set_still(slot: int) -> bool:
+	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STRAIGHT:
+		return false
+	_leave(slot, Manager.B_CURVE)
+	_leave(slot, Manager.B_HOMING)
+	_leave(slot, Manager.B_RETURN)
+	_leave(slot, Manager.B_SPIRAL)
+	_leave(slot, Manager.B_LINGER)
+	_flags[slot] &= ~(Manager.F_RETURN | Manager.F_WAVE)
+	_turn[slot] = 0.0
+	_motion[slot] = Manager.MOTION_STILL
+	_vel[slot] = Vector2.ZERO
+	_base[slot] = _pos[slot]
+	pm._threat_step = -1
+	return true
+
+
+## The black hole's shot in `slot` (`F_HOLE`), cut short at a wall it met at its position, halts there
+## instead of ending (`_wall_end`): it steps back HALT_GAP along the way it came (never behind where it
+## was), and stands still (`set_still`). `heading` is the way it was going.
+func halt(slot: int, heading: Vector2) -> void:
+	var back: float = minf(Manager.HALT_GAP, _prev[slot].distance_to(_pos[slot]))
+	_place_at(slot, _pos[slot] - heading * back)
+	set_still(slot)
+
+
 ## Move the shot in `slot` by `offset` pixels over `seconds` on top of its own motion (a dash,
 ## pull or recoil card whose caster is this shot), or at once for `seconds` 0 or less (a
 ## teleport or swap, stopped short at the first wall). Moves add up, as the wizard's pushes do: a

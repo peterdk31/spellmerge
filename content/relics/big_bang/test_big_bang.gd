@@ -78,6 +78,7 @@ func test_in_play_its_burst_is_wider_harder_and_shows_its_bang() -> void:
 	var beside: Vector2 = (probe["at"] as Vector2) + Vector2(reach + FOE_RADIUS + 3.0, 0.0)
 	var plain: Dictionary = _burst_of(&"", beside)
 	var bang: Dictionary = _burst_of(ID, beside)
+	check((bang["at"] as Vector2).is_equal_approx(probe["at"] as Vector2), "both holes burst at the same place")
 	check(float(bang["reach"]) > reach + 3.0, "the Big Bang's is wider (%.1f px)" % float(bang["reach"]))
 	check_equal(plain["bang_cues"], 0, "a plain burst plays no bang")
 	check_equal(bang["bang_cues"], 1, "the Big Bang's plays its bang once")

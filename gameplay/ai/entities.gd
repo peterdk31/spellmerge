@@ -55,12 +55,13 @@ extends Node2D
 ## A **soul** (gameplay/ai/README.md, "Souls"; the owner, 2026-12-04) is asked for by a Caster whose
 ## staff holds a summoning sigil (`SigilBase.summons`, kind `SigilBase.SOUL`, its tag the hand that staff
 ## is on, lasting until sent away): an actor as a decoy is (SOUL_HEALTH, a Hurtbox, a Mover of
-## SOUL_SPEED that floats, a Caster) holding a copy of its holder's staff on its one hand, the cards it
+## SOUL_SPEED whose walk stops at a hole's lip, a Caster) holding a copy of its holder's staff on its one hand, the cards it
 ## held then, driven by a `SoulController` (it floats to its spot by its holder, one of SOUL_SPOTS, aims
 ## at the nearest foe it sees and casts that staff at its own cooldown and mana) and drawn by a
-## `SoulLook` (the staff's head, pale and see-through, with its face). Its spells pass every body of the
-## wizards' side (`ProjectileManager.set_pass_allies`), and it belongs to its holder (`belongs_to`). A
-## holder has at most `SigilBase.MOST_SOULS` (others PER_ENEMY): an ask past that is let go. A soul whose
+## `SoulLook` (the staff's head, pale and see-through, with its face). A wizards' side soul's spells
+## pass every body of that side (`ProjectileManager.set_pass_allies`), and it belongs to its holder
+## (`belongs_to`). A holder has at most `SigilBase.MOST_SOULS` (an unseated one PER_ENEMY), shared by
+## every staff of it that summons: an ask past that is let go. A soul whose
 ## health runs out falls (a wisp fades where it stood: `_wisps`) and comes back by its holder SOUL_RETURN
 ## seconds later, its row kept (still counted); one left more than SOUL_LEASH px behind is put back at
 ## its holder's feet. It ends only when sent away (`entity_end_requested` with its hand: its staff left
@@ -198,6 +199,8 @@ var _decoys: Array[Actor] = []
 ## it floats to.
 var _back_in: PackedFloat32Array = PackedFloat32Array()
 var _spot: PackedInt32Array = PackedInt32Array()
+## A standing soul's actor id while its spells pass its friends (`set_pass_allies`), else -1.
+var _soul_id: PackedInt32Array = PackedInt32Array()
 ## The Entities autoload (`/root/Entities`) while it is in the tree: what a controller of a body entering
 ## play in the tick's steps takes (`AIController.entering_play`), with no tree to ask.
 static var found: Node = null
@@ -222,7 +225,8 @@ var _clock: float = 0.0
 ## The drawing of the souls (VIEW): each row's staff head (what its wisp shows), the wisps fading where
 ## a soul fell or went (a fixed set of sprites, `_wisp_born` the `_clock` each began, -1 for none, the
 ## next to take round), and the wisps a step asked for, drawn at the tick's end (`_write_views`):
-## `_wisp_asks` holds WISPS of [where, head, frame, ramp], `_wisp_asked` how many.
+## `_wisp_asks` holds WISPS of [where, head, frame (its column the aim's, its row the ramp's)],
+## `_wisp_asked` how many.
 var _heads: Array[Texture2D] = []
 var _wisps: Array[Sprite2D] = []
 var _wisp_born: PackedFloat32Array = PackedFloat32Array()
@@ -286,6 +290,8 @@ func _init() -> void:
 	_born.resize(POOL_SIZE)
 	_back_in.resize(POOL_SIZE)
 	_spot.resize(POOL_SIZE)
+	_soul_id.resize(POOL_SIZE)
+	_soul_id.fill(-1)
 
 
 func _enter_tree() -> void:
@@ -372,8 +378,9 @@ func step(delta: float) -> void:
 				_fall_soul(row)
 			else:
 				_end(row, true)
-		elif _kind[row] == SOUL:
-			_leash_soul(row)
+		elif _kind[row] == SOUL and not _leash_soul(row):
+			# Its holder is gone (left play, its id closed): it goes too.
+			_end(row, true)
 	# Stepped by hand (a test, a sheet) the orbs are written at once; a Tick's step leaves them for
 	# the tick's end (`_ready`, `hands_views`).
 	if not TreeLater.held():
@@ -474,10 +481,11 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 		return
 	# The unseated owners' part of the pool (no seat drives the owner).
 	var enemy: bool = not _seated(owner)
+	if kind == SOUL and count_owned(SOUL, owner) >= mini(SigilBase.MOST_SOULS, PER_ENEMY if enemy else PER_PLAYER):
+		# A holder's souls are its most (every staff of it that summons shares them, a fallen one
+		# counted): the ask is let go, none sent away.
+		return
 	if count_owned(kind, owner) >= (PER_ENEMY if enemy else PER_PLAYER):
-		if kind == SOUL:
-			# A holder's souls are its most: the ask is let go, none sent away.
-			return
 		_end(_oldest(kind, owner), true)
 	var row: int = _free_row(enemy)
 	if row < 0:
@@ -563,33 +571,37 @@ func _place_soul(row: int) -> bool:
 	(_looks[row] as SoulLook).show_staff(base)
 	soul.enter_play(self)
 	soul.ticking = false
-	if projectiles != null and soul.id >= 0:
+	# A soul of the wizards' side passes its friends; one of any other side hurts all as every body does
+	# (enemies hurt each other: "Everything hurts everything").
+	if projectiles != null and soul.id >= 0 and _team_of(owner) == ActorsScript.TEAM_WIZARDS:
 		projectiles.set_pass_allies(soul.id, true)
+		_soul_id[row] = soul.id
 	return true
 
 
 ## Row `row`'s soul fell (its health ran out): its body leaves play where it stood, a wisp fading there,
 ## and it comes back SOUL_RETURN seconds later (`step`), its row still its holder's.
 func _fall_soul(row: int) -> void:
-	_leave(row, true)
+	_leave(row, SOUL, true)
 	_back_in[row] = SOUL_RETURN
 
 
 ## Row `row`'s soul, left more than SOUL_LEASH px behind its holder (over a hole, round a wall), is
-## put back at its holder's feet, coming into view again.
-func _leash_soul(row: int) -> void:
+## put back at its holder's feet, coming into view again. False when its holder is no body in play.
+func _leash_soul(row: int) -> bool:
 	var soul: Actor = _decoys[row]
 	var holder: Node2D = (_minds[row] as SoulController).holder_body(soul)
 	if holder == null:
-		return
+		return false
 	var feet: Vector2 = Actor.place_of(holder)
 	if soul.place().distance_squared_to(feet) <= SOUL_LEASH * SOUL_LEASH:
-		return
+		return true
 	# A wisp where it was; its look comes into view again where it is put (`SoulLook`: a jump).
 	_ask_wisp(row)
 	soul.set_local_place(feet)
 	soul.velocity = Vector2.ZERO
 	_position[row] = feet
+	return true
 
 
 ## The first of SOUL_SPOTS no other soul of `owner` floats to (row `row` aside), else the first.
@@ -844,11 +856,13 @@ func _end(row: int, announce: bool) -> void:
 	if row < 0 or _kind[row] == &"":
 		return
 	var kind: StringName = _kind[row]
-	_leave(row, announce)
+	# The row is free before its body leaves: what its leaving sets off (a move it asked answered, a
+	# payload that asks for an entity) never finds it live and ends it twice.
 	_kind[row] = &""
 	_caster[row] = null
 	_back_in[row] = 0.0
 	_live -= 1
+	_leave(row, kind, announce)
 	if announce and events != null:
 		# Spells hears which of its tag's entities this is (its key), so this one's timer leaves. An
 		# end inside a spawn (the cap) puts back the key the spawn is asking under.
@@ -860,19 +874,21 @@ func _end(row: int, announce: bool) -> void:
 			spells.entity_key = asking
 
 
-## Row `row`'s body (a decoy's, a standing soul's) leaves play where it stands, if it is in play: a move
-## asked of it ends (answered when `announce`), a soul's spells stop passing its friends and a wisp
-## fades where it stood (when `announce`: a quiet clear has no room left to draw in).
-func _leave(row: int, announce: bool) -> void:
+## Row `row`'s body (a decoy's, a standing soul's: `kind`) leaves play where it stands, if it is in play:
+## a move asked of it ends (answered when `announce`), and a soul's wisp fades where it stood (when
+## `announce`: a quiet clear has no room left to draw in). A soul's spells stop passing its friends
+## whatever way it went (`_soul_id`), so an id handed out again passes nobody.
+func _leave(row: int, kind: StringName, announce: bool) -> void:
+	if kind == SOUL and _soul_id[row] >= 0:
+		if projectiles != null:
+			projectiles.set_pass_allies(_soul_id[row], false)
+		_soul_id[row] = -1
 	var decoy: Actor = _decoys[row]
 	# A live decoy is in the tree, under Entities (it is placed nowhere else, and Entities is an area,
 	# stepped only in the tree).
 	if decoy != null and TreeLater.in_play(decoy):
-		if _kind[row] == SOUL:
-			if projectiles != null and decoy.id >= 0:
-				projectiles.set_pass_allies(decoy.id, false)
-			if announce:
-				_ask_wisp(row)
+		if kind == SOUL and announce:
+			_ask_wisp(row)
 		# A move its payload asked of it (a dash) ends where it is: answered as it ends, so the
 		# move's end point fires there, else dropped quietly; a decoy placed again starts with none.
 		if decoy.mover != null:

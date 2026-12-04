@@ -55,7 +55,8 @@ const MOST_A_STAFF: int = 3
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.
 @export_range(1, 2) var tier: int = 1
-## Its words for the HUD and the builder, after "Casts by itself" ("when hurt").
+## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons, its whole
+## line ("Cast by its souls, never by you").
 @export var words: String = ""
 
 

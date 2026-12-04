@@ -36,7 +36,8 @@ extends ActorComponent
 ## A staff is not ready in the air (`cast_ready`), so an AI presses nothing up there.
 ##
 ## A staff whose sigil summons (`SigilBase.summons`; the owner, 2026-12-04) is never cast by its holder
-## (`may_cast`): its press does nothing, and `cast_ready` and `next_cast_sense` say so to an AI. It
+## (`may_cast`): its press only puts it on show, and `cast_ready` and `next_cast_sense` say so to an AI
+## (a wind-up or sustained card of it on as the sigil goes on ends: `_set_souls`). It
 ## asks for a soul every sigil's `amount` seconds (`_step_souls`), which gameplay/ai's Entities makes and
 ## steps (gameplay/ai/README.md, "Souls"), and sends them away when it leaves the hand, loses the sigil
 ## or is built again (`_end_souls`).
@@ -392,6 +393,12 @@ func _set_souls(at: int, every: float) -> void:
 		_soul_bits |= 1 << at
 		if not was:
 			_soul_since[at] = 0.0
+			# Its holder casts it no more: a wind-up of it ends, and its sustained cards go off (built
+			# again, as a staff whose build changed), since no press of it could switch them off.
+			if number >= 0 and has_staff(at):
+				cancel_wind(at)
+				if is_holding(at):
+					_install(at)
 		_soul_every[at] = every
 		return
 	_soul_bits &= ~(1 << at)

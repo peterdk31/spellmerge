@@ -227,3 +227,56 @@ func test_a_soul_fight_rolled_back_plays_on_the_same() -> void:
 			later.capture(fight.areas())
 		check_equal(Desync.first_parting(first, later), -1, "the soul fight rolled back (%d) plays on as it did: %s" % [again, Desync.compare(first, later)])
 	fight.free_all()
+
+
+func test_souls_go_with_their_holder() -> void:
+	_setup()
+	_run(5.0)
+	var ids: Array[int] = []
+	for soul in _souls():
+		ids.append(soul.id)
+	check_equal(ids.size(), 2, "two souls")
+	wizard.leave_play()
+	entities.step(STEP)
+	check_equal(entities.count(EntitiesScript.SOUL), 0, "its holder gone, its standing souls end")
+	for id in ids:
+		check_equal(world.projectiles.passed_by(id), 0, "and their ids pass nobody")
+
+
+func test_a_quiet_clear_ends_the_souls_and_their_passing() -> void:
+	_setup()
+	_run(5.0)
+	var ids: Array[int] = []
+	for soul in _souls():
+		ids.append(soul.id)
+	entities.clear()
+	check_equal(entities.count(EntitiesScript.SOUL), 0, "a new world's clear ends them")
+	for id in ids:
+		check_equal(world.projectiles.passed_by(id), 0, "and their ids pass nobody")
+	_run(2.5)
+	check_equal(_souls().size(), 1, "and they gather again, one by one")
+
+
+func test_the_staff_off_its_hand_sends_its_souls_away() -> void:
+	_setup()
+	_run(5.0)
+	check_equal(_souls().size(), 2, "two souls")
+	wizard.caster.empty_hand(0)
+	check_equal(entities.count(EntitiesScript.SOUL, wizard.id), 0, "the staff put away: they go")
+
+
+## An enemy holding a summoning staff (an enemy's staff entry may name sigils): its souls fight for it,
+## but pass nobody: enemies hurt each other, and a soul of theirs hurts the wizards.
+func test_an_enemys_souls_pass_nobody() -> void:
+	_setup()
+	world.entities = entities
+	var enemy: Actor = world.staffed_enemy([[&"bolt"]], Vector2(300.0, 0.0))
+	var sigils: Array[SigilBase] = [SOULS]
+	enemy.caster.set_sigils(0, sigils)
+	_run(2.5)
+	var souls: Array[Actor] = entities.souls_of(enemy.id)
+	check_equal(souls.size(), 1, "the enemy's soul came")
+	if souls.is_empty():
+		return
+	check_equal(souls[0].team(), enemy.team(), "on its holder's team")
+	check_equal(world.projectiles.passed_by(souls[0].id), 0, "its spells pass nobody")

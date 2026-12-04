@@ -48,9 +48,9 @@ const LENS_LEAST: int = 1
 const LENS_MOST: int = 8
 ## The motes of a hole's arms at most, how far out its arms reach (pixels past SPIRAL_REACH hit
 ## sizes), and how long a mote takes to be dragged in along one from its tip to the rim (s).
-const MOTES: int = 36
+const MOTES: int = 60
 const SPIRAL_FROM: float = 30.0
-const SPIRAL_REACH: float = 3.5
+const SPIRAL_REACH: float = 2.5
 const SPIRAL_TIME: float = 1.1
 ## Its arms: how many, the turns each twists through from its tip to the rim (its tip trailing; its
 ## motes go round it slowly far out and fastest at the rim), the turns a second they turn round it, and how wide a stream each is (world pixels across, its motes
@@ -58,7 +58,7 @@ const SPIRAL_TIME: float = 1.1
 const ARMS: int = 3
 const ARM_TWIST: float = 0.6
 const ARM_SPIN: float = 0.3
-const ARM_WIDTH: float = 4.0
+const ARM_WIDTH: float = 2.0
 ## The mote kind they are (content/motes/hole_drift.tres: a pixel, a dash of two as it nears the rim),
 ## and the life their shade is read in (s): the far ones dim, the near ones white-hot.
 const KIND: StringName = &"hole_drift"

@@ -142,6 +142,7 @@ const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
+const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
@@ -623,6 +624,8 @@ var _layout_views: ScreenViewsScript = ScreenViewsScript.new()
 var _marker_layer: CanvasLayer = null
 ## The open room's code over the hub's altar (`altar_code.gd`).
 var _altar_code: AltarCodeScript = null
+## The seats' crystals on the hub's altar (`altar_seats.gd`, hub awakening HA6).
+var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
 ## A biome's pieces as this machine hears them (connected biomes CB12, `room_hearing.gd`): which
@@ -1097,6 +1100,10 @@ func _ready() -> void:
 	_altar_code.name = "AltarCode"
 	add_child(_altar_code)
 	_altar_code.bind(events)
+	_altar_seats = AltarSeatsScript.new()
+	_altar_seats.name = "AltarSeats"
+	add_child(_altar_seats)
+	_altar_seats.bind(events)
 	_gather_doors = GatherDoorLooksScript.new()
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
@@ -1772,6 +1779,10 @@ func party_map() -> PartyMapViewScript:
 ## The room's code over the altar (for tests).
 func altar_code() -> AltarCodeScript:
 	return _altar_code
+
+
+func altar_seats() -> AltarSeatsScript:
+	return _altar_seats
 
 
 ## The health bars over wizards whose seat is away (for tests).

@@ -5,7 +5,8 @@ extends Node2D
 ## **The dark** (on while HubRules tells `hub_dark_shown(true)`: the guide has not reached its third
 ## pulse): the room's light nearly none (`Spectacle.set_dark`), so only what gives light shows (a
 ## bolt, the Runekeeper's rune, the rings); the carried lights out (`CarriedLights.out`, eased as ever);
-## the edge's motes and the air hushed but round the guide (`SourceMotes.lit_at`, `Spectacle.air_hushed`);
+## the edge's motes, the void's (HA6) and the air hushed but round the guide (`SourceMotes.lit_at`,
+## `Spectacle.air_hushed`); the void's layers dark with the light (`hub_void.gd`);
 ## each seat's wizard's **eyes over the dark** (its face's eye layer lifted over the light,
 ## `Face.lift_eyes`, plain white), glancing at the Runekeeper for their first second; and the Runekeeper's own pair, dim and
 ## half shut, blinking in three frames, under the rune on its crook breathing by whole steps (three up
@@ -18,7 +19,8 @@ extends Node2D
 ## falling (none with `Feel.shake_enabled` off); and **the reveal**: the dark lifts behind ring 3's live
 ## front (`PulseView`, the guide's ring) in blocks of `BLOCK` units, each block through three light
 ## levels over three frames (Smooth), what was hushed given back as the front passes; past the ring's
-## end the front goes on into the void until the whole room is lit. As the front reaches the coast the
+## end the front goes on into the void until the whole room is lit, the void's motes kindling outward
+## behind it past the coast (`hub_void.gd`). As the front reaches the coast the
 ## view pulls out (`PartyCamera.pull_zoom` to `PULL_ZOOM` for `PULL_SECONDS`, eased by the camera, never
 ## past its limits). After the reveal the hub is in full light.
 ##
@@ -39,6 +41,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const HubVoidScript := preload("res://gameplay/feel/hub_void.gd")
 
 enum Mode { LIT, DARK, REVEAL }
 
@@ -140,6 +143,7 @@ var _spectacle: SpectacleScript = null
 var _camera: PartyCameraScript = null
 var _rings: AwakeningRingsScript = null
 var _field: HubFieldScript = null
+var _void: HubVoidScript = null
 var _over: Layer = null
 var _flash_layer: Layer = null
 ## What the bus told: the dark shown, and the third pulse heard (its reveal not yet started).
@@ -196,6 +200,10 @@ func _ready() -> void:
 	_field.name = "HubField"
 	_field.z_index = VEIL_Z
 	add_child(_field)
+	# The deep void's slow life and its answer to the reveal (HA6).
+	_void = HubVoidScript.new()
+	_void.name = "HubVoid"
+	add_child(_void)
 	_over = _layer("Eyes", EYES_Z, _paint_over)
 	_flash_layer = _layer("Flash", FLASH_Z, _paint_flash)
 	_circle.resize(SEGMENTS + 1)
@@ -242,6 +250,11 @@ func field() -> HubFieldScript:
 	return _field
 
 
+## The deep void (HA6; for tests and the screenshots).
+func deep_void() -> HubVoidScript:
+	return _void
+
+
 func _on_dark_shown(shown: bool) -> void:
 	_told_dark = shown
 	if shown:
@@ -272,6 +285,11 @@ func _on_level(level: int) -> void:
 func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	_guide = actor
 	_rings.guide = actor
+	# The hub's void layers are the room's: taken as its guide stands, let go as it is left.
+	if actor == ActorsScript.NONE:
+		_void.clear()
+	elif is_inside_tree():
+		_void.take(get_tree())
 	if actor == ActorsScript.NONE:
 		# The hub left (or no guide in it): nothing of the dark or its reveal goes with the party.
 		_reveal_due = false
@@ -333,6 +351,7 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_rings.step(rings, delta, pool)
 	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
 	_field.step(delta, view, rings, shots, bounds, low)
+	_void.step_void(delta, is_dark() and mode == Mode.REVEAL, front, origin, pool)
 	# Drawn again while there is something to draw, and once after (to clear it).
 	var drawing: bool = is_dark() or flash > 0.0
 	if drawing or _drew:

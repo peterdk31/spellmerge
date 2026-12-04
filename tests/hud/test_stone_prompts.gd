@@ -107,3 +107,36 @@ func test_none_once_the_hub_is_left() -> void:
 	_bus.start_stone_placed.emit(false, Vector2.ZERO)
 	_frames(30)
 	check(not _prompts.prompt_of(0).visible and not _prompts.prompt_of(1).visible, "left the hub: none")
+
+
+## The run begun (the party rising, then departing): the prompts go, though the stone stays lit.
+func test_none_once_the_party_departs() -> void:
+	_lit_for_two()
+	_frames(30)
+	_bus.party_rising.emit(true)
+	_frames(30)
+	check(not _prompts.prompt_of(0).visible, "rising: no prompt")
+	_bus.party_rising.emit(false)
+	_bus.run_departure_changed.emit(true)
+	_frames(30)
+	check(not _prompts.prompt_of(0).visible, "departing: no prompt")
+
+
+## Split, each seat in its own view (both showing the stone the same): neither prompt stacks on the
+## other's, which is in another view.
+func test_split_prompts_stack_only_within_their_view() -> void:
+	_lit_for_two()
+	var views := ScreenViews.new()
+	views.count = 2
+	views.screen = Vector2(640, 360)
+	var cell: Array[Vector2] = [Vector2(0, 0), Vector2(640, 0), Vector2(640, 360), Vector2(0, 360)]
+	for view in 2:
+		views.seats[view] = 1 << view
+		views.to_screen[view] = Transform2D.IDENTITY
+		views.cell_counts[view] = cell.size()
+		for i in cell.size():
+			views.cell_points[view * ScreenViews.CORNERS_MOST + i] = cell[i]
+	for i in 30:
+		_prompts.step(DT, NO_MENUS, Transform2D.IDENTITY, views)
+	check(_prompts.prompt_of(0).visible and _prompts.prompt_of(1).visible, "both shown")
+	check_equal(_prompts.prompt_of(1).position.y, _prompts.prompt_of(0).position.y, "each at the stone in its own view, unstacked")

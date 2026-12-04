@@ -7,6 +7,7 @@ extends Control
 ## the button the panels start the run on, in the item hint's look (`hud/widgets/item_hint.gd`), the
 ## seats' prompts stacked as players sharing an item are. Not the old top-of-screen line (the owner,
 ## 2026-12-03, hub awakening HA-N): a small prompt each.
+## None once the party departs (`run_departure_changed`, `party_rising`: the run has begun).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time.
 ## Display only: it reads no input, sends nothing and never touches the simulation.
 ##
@@ -36,6 +37,11 @@ var _wanted: Array[bool] = [false, false, false, false]
 var _lit: bool = false
 var _stands: bool = false
 var _at: Vector2 = Vector2.ZERO
+## True while the party rises or departs (the run begun): no prompt then.
+var _rising: bool = false
+var _departing: bool = false
+## By view (or one for the whole screen): how many prompts are stacked there this frame (scratch).
+var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 
 
 func _init() -> void:
@@ -56,6 +62,8 @@ func bind(events: EventsScript, input: InputManagerScript) -> void:
 	if events != null:
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
 		ViewLater.hear(events.start_stone_placed, _on_start_stone_placed)
+		ViewLater.hear(events.party_rising, _on_party_rising)
+		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 
 
 ## Seat `player`'s prompt (for tests and screenshots).
@@ -77,14 +85,15 @@ func wants(player: int) -> bool:
 ## A frame: `menus` holds, by seat, whether a menu covers it (or no room stands); `to_screen` turns
 ## room pixels into this layer's (the camera now). While the screen is split (`views`) each seat's
 ## prompt is put where its own view shows the stone (another machine's seat's, where any view shows
-## it), hidden while that cell does not hold it (`layer`: the screen's pixels into this layer's).
+## it), hidden while that cell does not hold it (`layer`: the screen's pixels into this layer's), and
+## the prompts stack only with those in the same view.
 ## Real time for the fades.
 func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
 	var split: bool = views != null and views.is_split()
-	var stack: int = 0
+	_stacked.fill(0)
 	for player in PLAYER_COUNT:
 		var hint: ItemHintScript = _hints[player]
-		var want: bool = _lit and _stands and not menus[player] and _input != null and _input.is_joined(player)
+		var want: bool = _lit and _stands and not _rising and not _departing and not menus[player] and _input != null and _input.is_joined(player)
 		if want and not _wanted[player]:
 			hint.show_item(player, STONE, {"name": TO_BEGIN}, "")
 		_wanted[player] = want
@@ -95,6 +104,7 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 		if not hint.visible:
 			continue
 		var place: Vector2 = to_screen * _at
+		var cell: int = _stacked.size() - 1
 		if split:
 			var view: int = views.view_of_seat(player)
 			if view < 0:
@@ -104,12 +114,21 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 			if not hint.visible:
 				continue
 			place = layer * on_screen
-		hint.place_over(place, stack)
-		stack += 1
+			cell = mini(view, _stacked.size() - 2)
+		hint.place_over(place, _stacked[cell])
+		_stacked[cell] += 1
 
 
 func _on_start_stone_changed(_standing: int, _wizards: int, lit: bool) -> void:
 	_lit = lit
+
+
+func _on_party_rising(rising: bool) -> void:
+	_rising = rising
+
+
+func _on_run_departure_changed(departing: bool) -> void:
+	_departing = departing
 
 
 func _on_start_stone_placed(standing: bool, at: Vector2) -> void:

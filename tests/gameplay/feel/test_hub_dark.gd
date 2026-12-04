@@ -116,6 +116,10 @@ func test_dark_until_pulse_3_then_full_light() -> void:
 	check(bool(spectacle.get(&"air_hushed")), "the air hushed")
 	check_equal(float(motes.get(&"lit_reach")), HubDarkScript.GUIDE_REACH, "the edge's motes hushed but round the guide")
 	check_equal(dark.lifted_faces(), 1, "the wizard's eyes over the dark")
+	var face: Face = (flow.call("get_wizard", 0) as Actor).face()
+	check(face != null and face.eyes_lifted(), "its face's eye layer over the light")
+	if face != null:
+		check_equal((face.get(&"_eyes") as Sprite2D).modulate, face.glow, "plain white: no seat tint (the owner, 2026-12-04)")
 	_bolt(keeper)
 	_frames(AFTER_PULSE_1)
 	check_equal(dark.mode, HubDarkScript.Mode.DARK, "still dark after pulse 1")

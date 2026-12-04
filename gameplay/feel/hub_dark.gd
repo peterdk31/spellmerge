@@ -7,8 +7,7 @@ extends Node2D
 ## bolt, the Runekeeper's rune, the rings); the carried lights out (`CarriedLights.out`, eased as ever);
 ## the edge's motes and the air hushed but round the guide (`SourceMotes.lit_at`, `Spectacle.air_hushed`);
 ## each seat's wizard's **eyes over the dark** (its face's eye layer lifted over the light,
-## `Face.lift_eyes`, its whites a little toward its seat's colour so four players tell themselves
-## apart), glancing at the Runekeeper for their first second; and the Runekeeper's own pair, dim and
+## `Face.lift_eyes`, plain white), glancing at the Runekeeper for their first second; and the Runekeeper's own pair, dim and
 ## half shut, blinking in three frames, under the rune on its crook breathing by whole steps (three up
 ## and three down over two seconds). With the spell light off the dark is a black veil, the eyes over it.
 ##
@@ -32,7 +31,6 @@ extends Node2D
 ## the flash, the shake and the pull), and in tests unless a test turns it on; the rings are drawn always.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
-const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const AwakeningRingsScript := preload("res://gameplay/feel/awakening_rings.gd")
@@ -89,10 +87,8 @@ const SHAKE_ART_PIXELS: int = 6
 const SHAKE_STRONG: float = 0.25
 const SHAKE_SECONDS: float = 0.5
 
-## The wizards' eyes in the dark: their whites this far toward their seat's colour, stepped back to
-## white over EYE_STEPS frames once the front passes them; a glance at the Runekeeper on landing.
-const EYE_TINT: float = 0.35
-const EYE_STEPS: int = 3
+## The wizards' eyes in the dark: plain white, as ever (the owner, 2026-12-04, on #1147: players are
+## not told apart in the dark); a glance at the Runekeeper on landing.
 const GLANCE_SECONDS: float = 1.0
 ## The Runekeeper's eyes in its art (content/props/runekeeper/, from its feet, world units): two
 ## slits, dim, half shut (EYE_OPEN art pixels tall), blinking every GUIDE_BLINK_SECONDS in three
@@ -173,11 +169,8 @@ var _runs: PackedInt32Array = PackedInt32Array([0, -1, 0, -1])
 ## The far dark's edge, a unit circle (SEGMENTS + 1 points) and one quad's points.
 var _circle: PackedVector2Array = PackedVector2Array()
 var _quad: PackedVector2Array = PackedVector2Array()
-## The faces lifted over the dark (instance ids), each one's tint and its step (EYE_STEPS while
-## dark, down once the front passed it).
+## The faces whose eyes are lifted over the dark (instance ids).
 var _faces: PackedInt64Array = PackedInt64Array()
-var _face_tints: PackedColorArray = PackedColorArray()
-var _face_steps: PackedInt32Array = PackedInt32Array()
 ## The guide's feet and its rune this frame (INF: none drawn).
 var _guide_at: Vector2 = Vector2.INF
 var _rune: Vector2 = Vector2.INF
@@ -504,8 +497,8 @@ func _step_spectacle(guide_at: Vector2) -> void:
 		motes.lit_reach = maxf(front, GUIDE_REACH)
 
 
-## Each seat's wizard's eyes over the dark, tinted toward its seat; once the front passes it, its
-## tint stepped back to white over EYE_STEPS frames and its eyes put back (at once when lit at once).
+## Each seat's wizard's eyes over the dark, in their own white; put back among their body's layers
+## once the front passes them, or as the hub is lit (their look the same either way).
 func _step_eyes(view: ActorsView, guide_at: Vector2) -> void:
 	if is_dark() and view != null:
 		for seat in ActorsScript.SEATS:
@@ -515,36 +508,17 @@ func _step_eyes(view: ActorsView, guide_at: Vector2) -> void:
 			var face: Face = body.face()
 			if face == null or _faces.has(face.get_instance_id()):
 				continue
-			var tint: Color = Color.WHITE.lerp(ProjectileManagerScript.ramp_light(view.ramp_of(view.home_of_seat(seat))), EYE_TINT)
 			_faces.append(face.get_instance_id())
-			_face_tints.append(tint)
-			_face_steps.append(EYE_STEPS)
-			face.lift_eyes(EYES_Z, tint)
+			face.lift_eyes(EYES_Z, face.glow)
 			if guide_at.is_finite() and mode == Mode.DARK:
 				face.glance(guide_at - body.global_position, GLANCE_SECONDS)
 	for i in range(_faces.size() - 1, -1, -1):
 		var face := instance_from_id(_faces[i]) as Face
-		var at_once: bool = not is_dark() and _face_steps[i] == EYE_STEPS
-		if face == null or at_once:
+		var passed: bool = not is_dark() or (face != null and mode == Mode.REVEAL and face.global_position.distance_to(origin) < front)
+		if face == null or passed:
 			if face != null:
 				face.lower_eyes()
-			_drop_face(i)
-			continue
-		var passed: bool = not is_dark() or (mode == Mode.REVEAL and face.global_position.distance_to(origin) < front)
-		if not passed:
-			continue
-		_face_steps[i] -= 1
-		if _face_steps[i] <= 0:
-			face.lower_eyes()
-			_drop_face(i)
-		else:
-			face.lift_eyes(EYES_Z, Color.WHITE.lerp(_face_tints[i], float(_face_steps[i]) / float(EYE_STEPS)))
-
-
-func _drop_face(i: int) -> void:
-	_faces.remove_at(i)
-	_face_tints.remove_at(i)
-	_face_steps.remove_at(i)
+			_faces.remove_at(i)
 
 
 ## How dark the veil is at world point `at` this frame (0 lit, 1 dark; for tests): in the dark 1,

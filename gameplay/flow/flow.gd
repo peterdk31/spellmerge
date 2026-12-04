@@ -42,8 +42,8 @@ extends Node
 ## The run's end: when every wizard is down, a timer of RESTART_DELAY seconds runs, then the party
 ## goes back to the hub (connected biomes CB7, decision 14), nothing of the run coming along; the
 ## portal home of the boss's room ends it there too, won. Either way the party departs first
-## (`departure`, a `Departure`: Departure.TICKS while the run steps on), so the loading screen is
-## down before the hub is made, and it stays down until the hub stands (`_cover_held`,
+## (`departure`, a `Departure`: Departure.TICKS while the run steps on), so the HUD's cover is
+## black before the hub is made, and it stays black until the hub stands (`_cover_held`,
 ## `_hub_stands`; owner, 2026-11-19).
 ##
 ## Staffs (staffs A6a, docs/milestones/M2-staffs.md; living staffs H3; owner 2026-11-01: one
@@ -100,9 +100,9 @@ extends Node
 ## `start_stone_changed`, the stone asked to enter `lit` or `unlit` to match, so its look and cue
 ## are the prop's (props W8).
 ## The command `run_requested` (a seat's A on the lit stone, from the HUD) starts the party's
-## departure at the tick's start, and a run Departure.TICKS later (the loading screen comes
-## down over the hub first, `run_departure_changed`, as the biome takes a second or more to
-## build), every wizard going in as the player it is: every bag, its staffs with their cards and
+## departure at the tick's start, and a run Departure.RISE_TICKS + Departure.TICKS later (the
+## party's beams of light, then the screen black over the hub, `run_departure_changed`, as the
+## biome takes a second or more to build), every wizard going in as the player it is: every bag, its staffs with their cards and
 ## its hands (owner, 2026-11-13: what a run's start takes along is the whole player; items
 ## I4, `start_run`'s `party`, a `PartyLoadout` of each wizard's `PlayerLoadout`); that run's end
 ## (everyone down) brings everyone back to the hub with nothing of the run, its staffs neither
@@ -490,13 +490,13 @@ func _hub_stands() -> void:
 
 
 ## Tells the view whether the party rises (`party_rising`: a run's departure, its first
-## Departure.RISE_TICKS) and the HUD whether the loading screen is wanted (`run_departure_changed`:
+## Departure.RISE_TICKS) and the HUD whether its cover is wanted (`run_departure_changed`:
 ## past the rise, and over a return until the hub stands, `_hub_stands`). Each sent when it changes.
 func _tell_departure() -> void:
 	if events == null:
 		return
-	# The loading screen first, then the rise's end: on the tick the rise gives way to the cover the
-	# view hears the cover come down while the party is still drawn risen (held under it).
+	# The cover first, then the rise's end: on the tick the rise gives way to the cover the view hears
+	# the cover wanted while the party is still drawn rising (its beams go on under it).
 	var want: bool = departure.covers() or _cover_held
 	if want != _departure_told:
 		_departure_told = want
@@ -1027,7 +1027,7 @@ func _start_hub(player: int, party: PartyLoadout = null) -> void:
 ## The command `run_requested` (a seat pressed A on the lit stone; the HUD sends it, heard at the
 ## tick's start): the party departs, for that seat, while the stone is lit: it rises
 ## (`party_rising`, Departure.RISE_TICKS), then the run starts Departure.TICKS later (`step`), behind
-## the loading screen (`run_departure_changed`). The
+## the HUD's cover (`run_departure_changed`). The
 ## stone's count is the last tick's, made again when a wizard joined or left since, so it is exact here.
 func _on_run_requested(player: int) -> void:
 	if not is_stone_lit() or state != State.RUNNING or get_wizard(player) == null:

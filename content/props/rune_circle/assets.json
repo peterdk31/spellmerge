@@ -64,42 +64,6 @@
 			"tier": "good"
 		},
 		{
-			"path": "content/props/rune_circle/column_rise@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
-			"prompt": "A column of light standing in the circle, on the floor behind the bodies: streaks two pixels wide a pixel apart, mirrored about its middle, of frost and bone light rising from the disc's rim as a drum, its dashes shorter as it rises, its top ragged; 6 frames rising, then 6 frames of its light running up it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
-			"tier": "good"
-		},
-		{
-			"path": "content/props/rune_circle/column_sink@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
-			"prompt": "The circle's column of light sinking back into its disc: 7 frames, a sixth a frame, the last clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
-			"tier": "good"
-		},
-		{
-			"path": "content/props/rune_circle/veil_rise@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
-			"prompt": "The veil in front of the column of light: a few short sparks of bone and frost light running up over the bodies in the circle, so they stand inside the light and still show; 6 frames rising, then 6 frames running. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
-			"tier": "good"
-		},
-		{
-			"path": "content/props/rune_circle/veil_sink@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/rune_circle_art.py, written by tools/prop_art.py, from the circle's own parts: rings, glyph strokes, tiny runes, a hexagram and a banded disc; hub awakening HA3, 2026-12-03)",
-			"prompt": "The veil of sparks sinking with the column: 7 frames, the last clear. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque; whole pixels, no fades.",
-			"tier": "good"
-		},
-		{
 			"path": "content/props/rune_circle/flare@2x.png",
 			"origin": "ai",
 			"author": "Claude",

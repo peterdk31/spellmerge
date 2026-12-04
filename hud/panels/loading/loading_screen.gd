@@ -1,11 +1,9 @@
 extends ColorRect
 ## The loading screen (owner, 2026-10-29): over everything, in the boot screen's colour, with
-## "Loading". It is up for two kinds of wait, told by events alone:
-## - core/loading's work (`loading_started` to `loading_finished`: the shaders before the first
-##   room), with a bar that fills from `loading_progressed`;
-## - the party's departure (`run_departure_changed`, flow): to a run from the hub's stone (its biome
-##   built in one tick, a second or more) or back to the hub at the run's end, with no bar, since
-##   that work has no steps to show.
+## "Loading" and a bar, while core/loading works (`loading_started` to `loading_finished`: the
+## shaders before the first room), the bar filling from `loading_progressed`. The party's departure
+## no longer brings it down: the screen darkens to black instead (the owner, 2026-12-04;
+## `departure_dark.gd`, in BACKING).
 ## Smooth (docs/STYLE.md): it comes down from above in COVER_FRAMES steps of STEP_SECONDS (0.1 s,
 ## by real time: drawing may use it) and goes back up the same way, by whole pixels, and turns
 ## round where it is if it is wanted again on the way. It takes no input and holds nobody up: the
@@ -19,17 +17,15 @@ const BAR_BACK: Color = Color(1.0, 1.0, 1.0, 0.15)
 const BAR_FILL: Color = Color(1.0, 0.953, 0.651, 1.0)
 ## Steps the screen takes to come down (and to go up), one each STEP_SECONDS of real time. A slow
 ## frame takes as many steps as its time holds (at least one), so the screen is down in 0.1 s at any
-## frame rate: before a departure's run is built (`Departure.TICKS`, 0.2 s of ticks, which a
-## slow machine runs up to three a frame) and before a load's first unit (`Loading.WAIT_FRAMES`).
+## frame rate: before a load's first unit (`Loading.WAIT_FRAMES`).
 const COVER_FRAMES: int = 6
 const STEP_SECONDS: float = 1.0 / 60.0
 
 var events: EventsScript = null
 var _label: Label = null
 var _bar: ProgressBar = null
-## Why it is wanted: a load, a departure.
+## Whether a load wants it.
 var _loading: bool = false
-var _departing: bool = false
 ## How far down it is, in frames (0: up and hidden, COVER_FRAMES: covering everything).
 var _frame: int = 0
 
@@ -73,7 +69,6 @@ func _ready() -> void:
 		ViewLater.hear(events.loading_started, _on_started)
 		ViewLater.hear(events.loading_progressed, _on_progressed)
 		ViewLater.hear(events.loading_finished, _on_finished)
-		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 
 
 func _process(delta: float) -> void:
@@ -96,14 +91,9 @@ func _on_finished() -> void:
 	_want_changed()
 
 
-func _on_departure_changed(departing: bool) -> void:
-	_departing = departing
-	_want_changed()
-
-
-## True while a load or a departure wants the screen (it may still be on its way down or up).
+## True while a load wants the screen (it may still be on its way down or up).
 func is_up() -> bool:
-	return _loading or _departing
+	return _loading
 
 
 ## One frame of `delta` seconds of the screen's way down or up: as many steps as it holds, at least
@@ -128,8 +118,6 @@ func progress() -> float:
 
 
 func _want_changed() -> void:
-	# The bar only for a load: a departure has nothing to count.
-	_bar.visible = _loading
 	if is_up():
 		visible = true
 	_place()

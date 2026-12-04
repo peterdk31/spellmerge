@@ -164,8 +164,8 @@ func _drop_solid(slot: int) -> void:
 
 ## A shot met a wall: it bounces while it has bounces left, otherwise it ends there.
 func _wall_end(slot: int) -> void:
-	if _bounce[slot] <= 0 and (_flags[slot] & Manager.F_HOLE) != 0:
-		# A black hole halts just short of the wall and stays there, open (H1): no impact, no end. What
+	if _bounce[slot] <= 0 and (_flags[slot] & Manager.F_HOLE) != 0 and _motion[slot] == Manager.MOTION_STRAIGHT:
+		# A flying black hole halts just short of the wall and stays there, open (H1): no impact, no end. What
 		# its `on wall` fires goes off the wall's face, as a bounce would.
 		var way: Vector2 = _vel[slot].normalized()
 		var off: Vector2 = _bounced(_pos[slot] - way * 0.5, way, way)

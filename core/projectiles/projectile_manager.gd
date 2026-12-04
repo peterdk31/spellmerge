@@ -298,8 +298,8 @@ const F_SPENT: int = 2048
 const F_FIELD: int = 4096
 ## It is a black hole's own shot (`set_hole`; the `black_hole` carrier, docs/milestones/black-hole-carrier.md):
 ## the well pass neither bends nor eats it (its carrier moves holes round one another and merges
-## them), and at a wall with no bounce left it halts just short of it, still, instead of ending
-## (`ProjectileMoves.halt`).
+## them), and flying (`MOTION_STRAIGHT`) at a wall with no bounce left it halts just short of it,
+## still, instead of ending (`ProjectileMoves.halt`); one circling its caster ends there as any shot does.
 const F_HOLE: int = 8192
 
 ## How far short of a wall a black hole's shot halts (`F_HOLE`, `ProjectileMoves.halt`), pixels.

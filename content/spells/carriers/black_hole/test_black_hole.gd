@@ -883,3 +883,33 @@ func test_a_hole_through_a_portal_comes_out_of_every_exit() -> void:
 		check(is_equal_approx(_arena.projectiles.get_span_of(slot), span), "each with its whole life")
 		check(_arena.projectiles.has_flags(slot, ManagerScript.F_HOLE), "each a hole's shot")
 		check(_arena.projectiles.get_velocity_of(slot).length() > HOLE.speed * 0.9, "each flying on")
+
+
+## Only a flying hole halts at a wall (`F_HOLE`): one circling a point ends there as any shot does,
+## never halting nor meeting the wall step after step.
+func test_a_circling_hole_shot_ends_at_a_wall() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.add_wall(Rect2(30.0, -40.0, 20.0, 80.0))
+	var manager := _arena.projectiles
+	var met: Array[int] = [0]
+	manager.wall_met.connect(func(_caster: int, _at_wall: Vector2, _way: Vector2, _tag: int, _shot: int) -> void: met[0] += 1)
+	var flying: int = manager.spawn(9, Vector2(0.0, -20.0), Vector2(60.0, 0.0), 5.0, 3.0, 0)
+	manager.set_hole(flying)
+	var circling: int = manager.spawn(9, Vector2(0.0, 20.0), Vector2(60.0, 0.0), 5.0, 3.0, 0)
+	manager.set_hole(circling)
+	check(manager.set_orbit(circling, 40.0, 0.0, 3.0, Vector2(0.0, 20.0)), "set circling")
+	var seq: int = manager.get_seq_of(circling)
+	_arena.run(1.5)
+	check(manager.is_alive(flying) and manager.motion_of(flying) == ManagerScript.MOTION_STILL, "the flying one halted")
+	check(not manager.is_alive(circling) or manager.get_seq_of(circling) != seq, "the circling one ended at the wall")
+	check_equal(met[0], 1, "only the halt met the wall without ending")
+
+
+## A pack is one caster's one cast (H11): holes two casters cast in one step pull as gravity does.
+func test_two_casters_holes_cast_together_are_no_pack() -> void:
+	var holes := CarrierBlackHole.new()
+	holes._bh_cast = PackedInt64Array([5, 5, 5])
+	holes._bh_actor = PackedInt32Array([0, 1, 0])
+	holes._bh_tag = PackedInt32Array([7, 8, 7])
+	check(holes._pack(0, 2), "one caster's one cast")
+	check(not holes._pack(0, 1), "not another caster's")

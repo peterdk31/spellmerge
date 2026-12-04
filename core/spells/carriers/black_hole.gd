@@ -89,7 +89,7 @@ extends Carrier
 ##   forwards"). Each flying hole carries a velocity of its own on top of its flight, its pull
 ##   (`_bh_pull`, moved by `move_shot` each step), and every pair of holes pulls on it, equal and
 ##   opposite as their sizes go, so the middle of a group goes on as their flights do while they swing
-##   round it (`_attract`). Holes cast together (a +2, a Multicast, a Split) are a pack: each pair is
+##   round it (`_attract`). Holes cast together (a +2, a Multicast, a Split; one caster's one spell) are a pack: each pair is
 ##   held HOLE_PACK_GAP of their cores apart (a spring, damped along the line between them) and swung
 ##   round each other at HOLE_PACK_SPIN radians a second, while within HOLE_PACK_REACH of that gap, so
 ##   they open on one spot, fan out and circle as the pack drifts on along the aim, wider as they grow.
@@ -310,12 +310,15 @@ func pass_gate(slot: int, at: Vector2, velocity: Vector2) -> bool:
 
 ## A full copy of the hole in `slot` comes out at `at` going `velocity` (H12): a hole of its own, flying,
 ## as big and as old as it, with its tally, its whole life and its cast (so it never merges with it or
-## its pack), and a well of its own (room is made for it as for a hole cast, H7). A shot of a spell of
-## this card that is no live hole is copied as a plain shot is.
+## its pack), and a well of its own (room is made for it as for a hole cast, H7). A hole falling into
+## another (H10) is not copied; a shot of a spell of this card that is no live hole is copied as a plain
+## shot is.
 func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at: Vector2, velocity: Vector2, radius: float, life: float) -> int:
 	var row: int = _row_of(slot)
-	if row < 0 or _bh_into[row] >= 0:
+	if row < 0:
 		return super(slot, spell, tag, actor, at, velocity, radius, life)
+	if _bh_into[row] >= 0:
+		return -1
 	var manager := kit.projectiles
 	var span: float = manager.get_span_of(slot)
 	_make_room()
@@ -658,7 +661,7 @@ func _attract(delta: float) -> void:
 				continue
 			# What j's middle asks of i's, as a change of the velocity between them (j's less i's).
 			var ask: Vector2 = Vector2.ZERO
-			if _bh_cast[i] == _bh_cast[j]:
+			if _pack(i, j):
 				var between: Vector2 = manager.get_velocity_of(slot_j) + _bh_pull[j] - manager.get_velocity_of(slot_i) - _bh_pull[i]
 				ask = pack_pull(apart, between, manager.get_radius_of(slot_i) + manager.get_radius_of(slot_j), _bh_way[i])
 				# A pack's bond: each takes its share of the change, the bigger the smaller one.
@@ -677,6 +680,12 @@ func _attract(delta: float) -> void:
 				_bh_pull[i] += gravity_pull(apart, mass_j * pull_share(hole_ending(j))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
 			if flies_j and spell_i != null:
 				_bh_pull[j] += gravity_pull(-apart, mass_i * pull_share(hole_ending(i))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+
+
+## True when rows `i` and `j` are holes of one pack (H11): cast together, by one caster, of one spell
+## (a copy out of a portal keeps all three, H12).
+func _pack(i: int, j: int) -> bool:
+	return _bh_cast[i] == _bh_cast[j] and _bh_actor[i] == _bh_actor[j] and _bh_tag[i] == _bh_tag[j]
 
 
 ## Row `i`'s hole's pull reach now (its card's, grown as it is), pixels; 0 for one of no spell.

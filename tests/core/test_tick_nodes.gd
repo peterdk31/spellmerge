@@ -31,8 +31,8 @@ const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init"
 const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/player.gd": ["seat_wizard", "seat_loadout", "_among_children", "_inventory_among_children"],
 	"res://gameplay/player/downed.gd": ["_among_children"],
-	# A decoy built out of the tree (it enters play with `Actor.enter_play`).
-	"res://gameplay/ai/entities.gd": ["_make_decoy"],
+	# A decoy or a soul built out of the tree (it enters play with `Actor.enter_play`).
+	"res://gameplay/ai/entities.gd": ["_make_body"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
 	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_tell_controllers_leaving", "_join_out_of_tree"],
 	# A prop's body filled from its data as it is made (`PropBody.make`, its one caller), before it

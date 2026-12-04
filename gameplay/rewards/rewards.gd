@@ -208,9 +208,11 @@ var _pool_most: PackedFloat32Array = PackedFloat32Array()
 var _rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the reward rerolls it has spent this run (REROLL_PURPOSE's counter, `RewardRoll`).
 var _rerolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-## Rolled staffs made for each seat's chests and their rerolls (`StaffLines.CHEST_PURPOSE`'s roll
-## number, keyed by the seat; docs/milestones/run-loop.md, RL5b).
+## Rolled staffs made for each seat's chests (`StaffLines.CHEST_PURPOSE`'s roll number, keyed by the
+## seat; docs/milestones/run-loop.md, RL5b), and for their rerolls (`StaffLines.REROLL_PURPOSE`'s,
+## apart, so a reroll never shifts the seat's later chests).
 var _staff_rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _staff_rerolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the shelf item, empty altar spot (its altar's number) or sign in reach of the standing body
 ## it drives, last said (`shelf_near_changed`), -1 for none.
 var _shelf_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
@@ -629,8 +631,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)
 		return
-	# Its staff choices rolled anew (RL5b: `staff_roll_chest`, counted on).
-	_staff_rolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, player, _staff_rolls[player])
+	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
+	# here would shift the seat's next chest's staffs.
+	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts

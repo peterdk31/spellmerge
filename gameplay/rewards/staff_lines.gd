@@ -4,15 +4,18 @@ extends RefCounted
 ## altar's line of `kind = staff` whose `id` names a roll tier (`content/staff_rolls/<id>.tres`) gives a
 ## staff rolled by that tier's rules (`StaffRoll.roll`), not a content staff. Once a roll has picked its
 ## lines (`RewardRoll.fill`), `roll_into` rolls each such choice's staff with the caller's purpose and
-## key (a chest's `staff_roll_chest` by seat, a shop's `staff_roll_shop` by room), counted on, so no
-## source's roll shifts another's. A staff's price at an altar is its numbers' worth (`price_of`).
+## key (a chest's `staff_roll_chest` by seat, its reroll's `staff_roll_reroll` by seat, a shop's
+## `staff_roll_shop` by room), counted on, so no source's roll shifts another's. A staff's price at an
+## altar is its numbers' worth (`price_of`).
 ##
 ## Static only; it keeps nothing. Its callers (the area, `Altars`) keep the counts.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
-## The run's chance's purposes of a chest's (and its reroll's) staffs and a shop's.
+## The run's chance's purposes of a chest's staffs, a chest's reroll's (apart, so a reroll never shifts
+## the seat's later chests) and a shop's.
 const CHEST_PURPOSE: StringName = &"staff_roll_chest"
+const REROLL_PURPOSE: StringName = &"staff_roll_reroll"
 const SHOP_PURPOSE: StringName = &"staff_roll_shop"
 ## A rolled staff's price at an altar, before a buyer's `price_scale`: from PRICE_LOW for a staff
 ## worth nothing (`StaffRoll.value` 0) to PRICE_HIGH for one best at everything (1), so a common staff

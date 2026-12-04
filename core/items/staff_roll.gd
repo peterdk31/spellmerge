@@ -6,8 +6,9 @@ extends RefCounted
 ## numbers are (`value`), which sets its rarity tier (`tier_of`, read by `LootTier`).
 ##
 ## - **The roll** (`roll(rules, dice)`) is a pure function: the dice are the caller's (`dice_of`: the
-##   run's chance under the caller's purpose, `staff_roll_chest` by seat, `staff_roll_shop` by room,
-##   `staff_roll_elite` by room, each counted one a roll), so no source's roll shifts another's. It
+##   run's chance under the caller's purpose, `staff_roll_chest` by seat, `staff_roll_reroll` by
+##   seat, `staff_roll_shop` by room, `staff_roll_elite` by room, each counted one a roll), so no
+##   source's roll shifts another's. It
 ##   picks a head, draws a spend (a share of the whole) and splits it over the numbers by a die each,
 ##   so the numbers' qualities, each by its weight, add up to the spend: one number high leaves less
 ##   for the rest. Each number is then a whole step (`STEPS`) between its range's ends. It may put a

@@ -112,12 +112,6 @@ const SOUL_SPOTS: Array[Vector2] = [
 ]
 ## How a soul plays (an `AIBrain` on its holder's side, kept by it: content/enemies/profiles/soul.tres).
 const SOUL_PROFILE: AIProfile = preload("res://content/enemies/profiles/soul.tres")
-## A fallen soul's wisp: seconds it fades over, how far it rises and grows meanwhile, and how many can
-## fade at once (the oldest is taken for a new one).
-const WISP_TIME: float = 0.45
-const WISP_RISE: float = 10.0
-const WISP_GROW: float = 0.35
-const WISPS: int = 8
 
 ## Above the room and the wizards, below the shots (`ProjectileManagerScript.DRAW_Z`): the
 ## autoload is drawn before the current scene, as the shots are.
@@ -126,11 +120,11 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The decoy actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_found_actors", &"found"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_heads", &"_wisps", &"_wisp_born", &"_wisp_from", &"_wisp_next", &"_wisp_asked", &"_wisp_asks"]
+const VIEW: Array[StringName] = [&"_heads", &"_wisps"]
 
 ## The event bus and the projectile manager. Only tests set these, before adding the node;
 ## otherwise the "Events" and "Projectiles" autoloads.
@@ -175,11 +169,12 @@ var _soul_id: PackedInt32Array = PackedInt32Array()
 ## The Entities autoload (`/root/Entities`) while it is in the tree: what a controller of a body entering
 ## play in the tick's steps takes (`AIController.entering_play`), with no tree to ask.
 static var found: Node = null
-## Each row's decoy's or soul's mind, health and look, kept as it is made (`_make_decoy`, `_make_soul`):
+## Each row's decoy's or soul's mind, health, look and caster, kept as it is made (`_make_body`):
 ## found with no lookup.
 var _minds: Array[ActorController] = []
 var _healths: Array[Health] = []
 var _looks: Array[ActorLook] = []
+var _casters: Array[Caster] = []
 ## The `Actors` autoload, found as it is ready (`_actor_table`'s last fallback).
 var _found_actors: ActorsScript = null
 var _spawned: int = 0
@@ -188,18 +183,10 @@ var _live: int = 0
 
 ## The seconds the wisps fade by.
 var _clock: float = 0.0
-## The drawing of the souls (VIEW): each row's staff head (what its wisp shows), the wisps fading where
-## a soul fell or went (a fixed set of sprites, `_wisp_born` the `_clock` each began, -1 for none, the
-## next to take round), and the wisps a step asked for, drawn at the tick's end (`_write_views`):
-## `_wisp_asks` holds WISPS of [where, head, frame (its column the aim's, its row the ramp's)],
-## `_wisp_asked` how many.
+## The drawing of the souls (VIEW): each row's staff head (what its wisp shows), and the wisps fading
+## where a soul fell or went (`SoulWisps`: a step asks, the tick's end draws, `_write_views`).
 var _heads: Array[Texture2D] = []
-var _wisps: Array[Sprite2D] = []
-var _wisp_born: PackedFloat32Array = PackedFloat32Array()
-var _wisp_from: PackedVector2Array = PackedVector2Array()
-var _wisp_next: int = 0
-var _wisp_asks: Array[Array] = []
-var _wisp_asked: int = 0
+var _wisps: SoulWisps = null
 ## What each team's AIs share (staggered fire; enemy AI AI6, docs/milestones/M2-enemy-ai.md),
 ## moved on by `step`.
 var board: TeamBoard = TeamBoard.new()
@@ -207,17 +194,8 @@ var board: TeamBoard = TeamBoard.new()
 
 func _init() -> void:
 	z_index = DRAW_Z
-	for i in WISPS:
-		var wisp := Sprite2D.new()
-		wisp.name = "Wisp%d" % i
-		wisp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		wisp.visible = false
-		add_child(wisp)
-		_wisps.append(wisp)
-		_wisp_asks.append([Vector2.ZERO, null, Vector2i.ZERO])
-	_wisp_born.resize(WISPS)
-	_wisp_from.resize(WISPS)
-	_wisp_born.fill(-1.0)
+	_wisps = SoulWisps.new()
+	add_child(_wisps)
 	_heads.resize(POOL_SIZE)
 	for row in POOL_SIZE:
 		_kind.append(&"")
@@ -232,6 +210,7 @@ func _init() -> void:
 	_minds.resize(POOL_SIZE)
 	_healths.resize(POOL_SIZE)
 	_looks.resize(POOL_SIZE)
+	_casters.resize(POOL_SIZE)
 	_born.resize(POOL_SIZE)
 	_back_in.resize(POOL_SIZE)
 	_spot.resize(POOL_SIZE)
@@ -457,8 +436,8 @@ func _place_soul(row: int) -> bool:
 		return false
 	var base: StaffBase = holder.caster.staff_of(hand)
 	var soul: Actor = _new_body(row, SOUL)
-	# Its components are found as it enters play: its Caster by name until then.
-	var caster := soul.get_node(^"Caster") as Caster
+	# Its components are found as it enters play: its Caster as it was made until then.
+	var caster: Caster = _casters[row]
 	var held: Array[StaffCards] = [StaffCards.make(base, holder.caster.cards_of(hand))]
 	caster.hold_staffs(held)
 	caster.start_levels = [holder.caster.levels_of(hand)]
@@ -578,7 +557,7 @@ func _new_body(row: int, kind: StringName) -> Actor:
 	if old != null and is_instance_valid(old):
 		_free_decoy(old)
 	_decoys[row] = null
-	return _make_soul(row) if kind == SOUL else _make_decoy(row)
+	return _make_body(row, kind)
 
 
 ## Frees an ended decoy, at once: one whose node is still in the tree, having left play in the tick's
@@ -588,100 +567,65 @@ func _free_decoy(decoy: Actor) -> void:
 	TreeLater.free_at_once(decoy)
 
 
-## The decoy actor of row `row`: its components and its controller.
-func _make_decoy(row: int) -> Actor:
-	var decoy := Actor.new()
-	decoy.name = "Decoy%d" % row
-	decoy.downable = true
-	decoy.events = events
-	decoy.projectiles = projectiles
-	decoy.spells = spells
-	decoy.actors = _actor_table()
+## The decoy or soul actor (by `kind`) of row `row`, built out of the tree: its components (a Mover
+## that creeps at the homing drift or, a soul's, floats at SOUL_SPEED; a Caster, for the decoy's
+## triggers or the copy of a soul's holder's staff), its look (and a soul's face) and its controller.
+func _make_body(row: int, kind: StringName) -> Actor:
+	var soul: bool = kind == SOUL
+	var body := Actor.new()
+	body.name = ("Soul%d" if soul else "Decoy%d") % row
+	body.downable = true
+	body.events = events
+	body.projectiles = projectiles
+	body.spells = spells
+	body.actors = _actor_table()
 	if combat != null:
-		decoy.combat = combat
+		body.combat = combat
 	var health := Health.new()
 	health.name = "Health"
-	health.max_health = DECOY_HEALTH
-	decoy.add_child(health)
+	health.max_health = SOUL_HEALTH if soul else DECOY_HEALTH
+	body.add_child(health)
 	var hurtbox := Hurtbox.new()
 	# Named, as a snapshot finds a body's nodes by name (a body built in code: all of them).
 	hurtbox.name = "Hurtbox"
-	hurtbox.radius = DECOY_RADIUS
-	hurtbox.offset = DECOY_OFFSET
-	decoy.add_child(hurtbox)
+	hurtbox.radius = SOUL_RADIUS if soul else DECOY_RADIUS
+	hurtbox.offset = SOUL_OFFSET if soul else DECOY_OFFSET
+	body.add_child(hurtbox)
 	var mover := Mover.new()
 	mover.name = "Mover"
-	mover.speed = SpellLimits.HOMING_DRIFT
-	decoy.add_child(mover)
+	mover.speed = SOUL_SPEED if soul else SpellLimits.HOMING_DRIFT
+	body.add_child(mover)
 	var footprint := Footprint.new()
 	footprint.name = "Footprint"
-	footprint.radius = DECOY_RADIUS
-	decoy.add_child(footprint)
+	footprint.radius = SOUL_RADIUS if soul else DECOY_RADIUS
+	body.add_child(footprint)
 	var caster := Caster.new()
 	caster.name = "Caster"
-	decoy.add_child(caster)
-	var look := DecoyLook.new()
+	body.add_child(caster)
+	var look: ActorLook = SoulLook.new() if soul else DecoyLook.new()
 	look.name = "Look"
-	decoy.add_child(look)
-	var mind := DecoyController.new()
+	body.add_child(look)
+	if soul:
+		# After the look: it tells the face where the head is before the face steps.
+		var face := Face.new()
+		face.name = "Face"
+		face.anchor = SOUL_FACE
+		body.add_child(face)
+	var mind: ActorController = null
+	if soul:
+		var brain := AIController.new()
+		brain.profile = SOUL_PROFILE
+		mind = brain
+	else:
+		mind = DecoyController.new()
 	mind.name = "Mind"
-	decoy.add_child(mind)
-	_decoys[row] = decoy
+	body.add_child(mind)
+	_decoys[row] = body
 	_minds[row] = mind
 	_healths[row] = health
 	_looks[row] = look
-	return decoy
-
-
-## The soul actor of row `row`: its components (a Mover that floats at SOUL_SPEED, a Caster for the
-## copy of its holder's staff), its look and face, and its controller.
-func _make_soul(row: int) -> Actor:
-	var soul := Actor.new()
-	soul.name = "Soul%d" % row
-	soul.downable = true
-	soul.events = events
-	soul.projectiles = projectiles
-	soul.spells = spells
-	soul.actors = _actor_table()
-	if combat != null:
-		soul.combat = combat
-	var health := Health.new()
-	health.name = "Health"
-	health.max_health = SOUL_HEALTH
-	soul.add_child(health)
-	var hurtbox := Hurtbox.new()
-	hurtbox.name = "Hurtbox"
-	hurtbox.radius = SOUL_RADIUS
-	hurtbox.offset = SOUL_OFFSET
-	soul.add_child(hurtbox)
-	var mover := Mover.new()
-	mover.name = "Mover"
-	mover.speed = SOUL_SPEED
-	soul.add_child(mover)
-	var footprint := Footprint.new()
-	footprint.name = "Footprint"
-	footprint.radius = SOUL_RADIUS
-	soul.add_child(footprint)
-	var caster := Caster.new()
-	caster.name = "Caster"
-	soul.add_child(caster)
-	# The look before the face: it tells the face where the head is before the face steps.
-	var look := SoulLook.new()
-	look.name = "Look"
-	soul.add_child(look)
-	var face := Face.new()
-	face.name = "Face"
-	face.anchor = SOUL_FACE
-	soul.add_child(face)
-	var mind := AIController.new()
-	mind.name = "Mind"
-	mind.profile = SOUL_PROFILE
-	soul.add_child(mind)
-	_decoys[row] = soul
-	_minds[row] = mind
-	_healths[row] = health
-	_looks[row] = look
-	return soul
+	_casters[row] = caster
+	return body
 
 
 ## A snapshot makes the decoy named `body_name` again (core/sim/snapshot.gd, "Bodies"; online-ready
@@ -709,6 +653,7 @@ func rebuild_derived() -> void:
 			_minds[row] = there.get_node_or_null(^"Mind") as ActorController
 			_healths[row] = there.get_node_or_null(^"Health") as Health
 			_looks[row] = there.get_node_or_null(^"Look") as ActorLook
+			_casters[row] = there.get_node_or_null(^"Caster") as Caster
 		elif _decoys[row] != null and (not is_instance_valid(_decoys[row]) or _decoys[row].is_inside_tree()):
 			_decoys[row] = null
 		if _kind[row] == SOUL and _back_in[row] <= 0.0 and _decoys[row] != null and _decoys[row].caster != null:
@@ -879,46 +824,15 @@ func _ramp_of(actor: int) -> int:
 
 
 ## A wisp asked for where row `row`'s soul stands: its head's frame as it aimed, drawn fading at the
-## tick's end (`_write_views`). Past WISPS asks in one tick, the last is written over.
+## tick's end (`_write_views`).
 func _ask_wisp(row: int) -> void:
 	var soul: Actor = _decoys[row]
 	if _heads[row] == null or soul == null:
 		return
-	var ask: Array = _wisp_asks[mini(_wisp_asked, WISPS - 1)]
-	ask[0] = soul.place() + soul.hand_offset + Vector2(0.0, -SoulLook.LIFT)
-	ask[1] = _heads[row]
-	ask[2] = Vector2i(StaffLook.direction_of(soul.aim), clampi(_ramp[row], 0, StaffLook.RAMPS - 1))
-	_wisp_asked = mini(_wisp_asked + 1, WISPS)
+	_wisps.ask(soul.place() + soul.hand_offset + Vector2(0.0, -SoulLook.LIFT), _heads[row], Vector2i(StaffLook.direction_of(soul.aim), clampi(_ramp[row], 0, StaffLook.RAMPS - 1)))
 
 
 ## The drawing, at each tick's end on the main thread (`hands_views`), and at once after a step by hand:
-## the souls' wisps (new ones taken from the asks, each fading, rising and
-## growing over WISP_TIME of the `_clock`, then hidden).
+## the souls' wisps (`SoulWisps.draw`), by the `_clock`.
 func _write_views() -> void:
-	for i in _wisp_asked:
-		var ask: Array = _wisp_asks[i]
-		var at: int = _wisp_next
-		_wisp_next = (_wisp_next + 1) % WISPS
-		var wisp: Sprite2D = _wisps[at]
-		_wisp_born[at] = _clock
-		_wisp_from[at] = ask[0] as Vector2
-		wisp.texture = ask[1] as Texture2D
-		wisp.hframes = StaffLook.DIRECTIONS
-		wisp.vframes = StaffLook.RAMPS
-		wisp.frame_coords = ask[2] as Vector2i
-		wisp.offset = (Vector2(StaffLook.FRAME_SIZE, StaffLook.FRAME_SIZE) * 0.5 - StaffLook.GRIP) * float(ArtDetail.of(wisp.texture))
-		wisp.visible = true
-	_wisp_asked = 0
-	for i in WISPS:
-		if _wisp_born[i] < 0.0:
-			continue
-		var wisp: Sprite2D = _wisps[i]
-		var age: float = (_clock - _wisp_born[i]) / WISP_TIME
-		if age >= 1.0 or age < 0.0:
-			_wisp_born[i] = -1.0
-			wisp.visible = false
-			continue
-		var eased: float = smoothstep(0.0, 1.0, age)
-		wisp.position = _wisp_from[i] + Vector2(0.0, -WISP_RISE * eased)
-		wisp.modulate = Color(SoulLook.PALE, SoulLook.ALPHA * (1.0 - eased))
-		ArtDetail.fit(wisp, Vector2.ONE * (1.0 + WISP_GROW * eased))
+	_wisps.draw(_clock)

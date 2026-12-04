@@ -21,7 +21,7 @@ New tests extend `tests/support/suite.gd` (`extends "res://tests/support/suite.g
 - **Check behaviour, not looks or numbers:** no pixel colours, sprite sizes, child positions, decoration counts or tuning numbers unless that is the contract.
 - **Look rules are checked once, for every file,** by a data-driven test.
 - **Don't test one thing in two places.**
-- Every unit test is a suite; only the runners that are not unit tests (`benchmark/`, `smoke/test_four_bot_smoke.gd`, `bots/test_room_balance.gd`) are `SceneTree` scripts of their own.
+- Every unit test is a suite; only the runners that are not unit tests (`benchmark/`, `smoke/test_four_bot_smoke.gd`, `bots/test_room_balance.gd`) are `SceneTree` scripts of their own. **A runner of its own** preloads no game script: it `load()`s its runner node once the tree stands (`smoke/four_bot_smoke.gd`, `smoke/four_bot_sweep.gd`, `bots/room_balance_runner.gd`), since a main script's preloads compile before the autoloads, and game scripts compiled then (the bot's, since RL8) are never freed: "resources still in use at exit", which fails the run.
 - A test on the game's bus waits for a command it sent with `await commands_applied()`.
 
 ## How the tests run

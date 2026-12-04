@@ -28,6 +28,18 @@ class Ear:
 		heard.append([&"then", room_id, room, then, seen])
 
 
+## A view whose listener is a lambda of its own (the panels' `altar_changed` was).
+class LambdaEar:
+	extends Node
+	var heard: int = 0
+
+	func listener() -> Callable:
+		return func(_room_id: StringName, _room: int) -> void: heard += 1
+
+	func listener_left() -> Callable:
+		return func(_room: int) -> void: heard += 1
+
+
 ## A stand-in for the simulation a moment reads: what is true only as an event is sent.
 class World:
 	extends RefCounted
@@ -134,6 +146,38 @@ func test_a_relay_whose_listener_is_gone_lets_go_as_it_is_sent() -> void:
 	_bus.room_left.emit(1)
 	for connection: Dictionary in _bus.room_left.get_connections():
 		check(not ViewLater.is_relayed(connection[&"callable"]), "no relay left on the signal")
+
+
+## A lambda whose object is gone answers from freed memory (found 2026-12-04: a test's freed HUD made
+## the next HUD's hearing read a bad object slot, now and then): its relay is never asked once the
+## object it was heard for is gone. Its kept call is dropped, a new hearing lets it go unasked, and
+## an event sent lets it go too.
+func test_a_lambda_listeners_relay_is_never_asked_once_its_object_is_gone() -> void:
+	var ear := LambdaEar.new()
+	var listen: Callable = ear.listener()
+	ViewLater.hear(_bus.room_entered, listen)
+	var relay: ViewLater = null
+	for connection: Dictionary in _bus.room_entered.get_connections():
+		var made: Callable = connection[&"callable"]
+		if ViewLater.is_relayed(made) and ViewLater.listener_of(made) == listen:
+			relay = made.get_object() as ViewLater
+	check(relay != null and relay.owner == ear.get_instance_id(), "its relay knows the object it was heard for")
+	_bus.room_entered.emit(&"a", 1)
+	check_equal(ear.heard, 1, "heard while its object stands")
+	ViewLater.holding = true
+	var waiting: int = ViewLater.waiting()
+	_bus.room_entered.emit(&"b", 2)
+	check_equal(ViewLater.waiting(), waiting + 2, "kept in the tick (the ear's and the lambda's)")
+	ear.free()
+	ViewLater.run()
+	check_equal(ViewLater.waiting(), 0, "its kept call is dropped with its object (nothing called on it)")
+	check(not ViewLater.hears(_bus.room_entered, listen), "a hearing lets its relay go")
+	var other := LambdaEar.new()
+	ViewLater.hear(_bus.room_left, other.listener_left())
+	other.free()
+	_bus.room_left.emit(1)
+	for connection: Dictionary in _bus.room_left.get_connections():
+		check(not ViewLater.is_relayed(connection[&"callable"]), "an event sent lets a gone lambda's relay go")
 
 
 func test_a_kept_call_that_runs_the_main_threads_work_keeps_the_order() -> void:

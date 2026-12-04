@@ -5,20 +5,28 @@ extends Node
 ## (`CarrierCard.look_hole`, a black hole) draws its core and rim itself (its `look_shader`);
 ## here, for each of its shots drawn this frame:
 ##  - **the lens:** the floor round it drawn in toward it, one warp circle of the light apply's
-##    (`SpellLight.set_warps`, light_apply.gdshader: three bands outside its core, showing the floor
-##    whole pixels further out, deepest at the core: `lens_depth`), at most `SpellLight.MAX_WARPS` a frame (past them a hole is
+##    (`SpellLight.set_warps`, light_apply.gdshader: outside its core, the floor shown further out the
+##    nearer the core, deepest there: `lens_depth`), at most `SpellLight.MAX_WARPS` a frame (past them a hole is
 ##    drawn by its art alone), and none with the Effects row low (`EffectsQuality.hole_warps`);
-##  - **its arms:** real motes (placed each frame, `placed_motes.gd`, as a portal's loose motes are)
-##    in ARMS spiral arms turning with it (the owner, 2026-12-03: "a black holes rotating arms should be
-##    motes being dragged in a spiral"; its art draws no arms of its own), each a stream of motes dragged
-##    in along it from far out to its rim and round, dense at the rim and thinning outward, at most
-##    MOTES a hole, the Effects row's share of them (`EffectsQuality.hole_motes`), in its caster's
-##    colours, white-hot as they reach it.
-## Its stages are its art's, by its still clock and its card's numbers (`CardLook.open`, its birth;
-## `fade`, its implosion: the carrier's last suck and freeze, H6), in whole frames (docs/STYLE.md,
-## "Smooth"): born, its lens a pixel and the motes already spiralling into the point; opening, the lens
-## a pixel deeper a frame; imploding, the lens a pixel shallower a frame and the motes drawn in tight,
-## down to a point it holds through its freeze (no lens, the motes on it). Its burst is its end cue's
+##  - **its arms:** real motes (drawn each frame, `placed_motes.gd`, as a portal's loose motes are),
+##    thrown from `HoleArms.ARMS` spots that circle it a short way out, turning with it (the owner, 2026-12-04:
+##    "they should just be emitted from a rotating black hole, at 3-4 spots around it, which will then
+##    automatically make them look like arms, when the black hole is moving and rotating"; 3 spots,
+##    flowing inward). No arm shape is drawn: each mote is born at a spot (a little jitter), with the
+##    spot's turn as its speed, and from then on goes its own way, steered in toward the hole's middle
+##    where the hole is now (`fall`), faster as it nears, and is gone at its core; so a turning hole
+##    trails curved arms, and a moving one leaves them behind it, by themselves. `HoleArms.MOTES` a hole at most
+##    (each hole a ring of them, `hole_arms.gd`), the Effects row's share of them (`EffectsQuality.hole_motes`),
+##    in its caster's colours, white-hot as they near its rim.
+## Its look is its art's, by its still clock and its card's numbers (`CardLook.open`, its birth;
+## `fade`, its implosion: the carrier's last suck and freeze, H6), smooth and eased, never in steps (the
+## owner, 2026-12-04: "The collapse of the black hole should happen more smoothly"; `state_of`): born, a
+## point, its lens a pixel deep and motes already falling into it (a new hole's motes are run on for
+## `HoleArms.WARM_TIME` as it is first seen); opening over OPEN_TIME, its core and its lens growing
+## eased out (`ease_open`); imploding over the suck, its core and lens shrinking eased in (`ease_implode`:
+## slow, then all at once), its spots throwing no more and its motes drawn in hard, down to a point it
+## holds through its freeze (no lens; the last motes falling into it). A hole gone keeps its motes
+## falling to where it was until the last is in. Its burst is its end cue's
 ## (content/cues/black_hole_collapse.tres: the white ring, the shake, the motes thrown).
 ## Its shots are read as the projectile manager draws them (`watch_body`, `StillShotView`, through the
 ## spectacle's `still_shots_drawn`), kept as plain numbers until Feel's next step, which draws them: it
@@ -27,6 +35,7 @@ extends Node
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+const HoleArmsScript := preload("res://gameplay/feel/hole_arms.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 
@@ -36,35 +45,23 @@ const MOST_HOLES: int = 16
 const MOST_AFTER: int = 8
 ## How far a hole may have moved between two frames and still be the same one (world pixels).
 const SAME_HOLE: float = 8.0
-## The frames a second its stages step at (black_hole.gdshader's FPS), and the frames it opens over
-## and shrinks over (OPEN_FRAMES).
-const FPS: float = 12.0
-const OPEN_FRAMES: int = 3
-## The lens's depth once open, a share of its hit size as drawn, whole world pixels at its innermost band
-## (light_apply.gdshader's warps: two thirds and a third of it in the next bands), from LENS_LEAST to
-## LENS_MOST: 5 for the card's core of 10, then 3 and 2. (The plan's 3, 2 and 1 read as nothing on the
-## crypt's floor, whose seams run every way.)
+## The seconds it opens over after its birth (black_hole.gdshader's OPEN_TIME), and the seconds an
+## early end runs the rest of its implosion over at most (END_TIME: it burst already).
+const OPEN_TIME: float = 0.25
+const END_TIME: float = 0.18
+## The seconds an early end holds its point before it goes.
+const END_HOLD: float = 0.05
+## The lens's depth once open, a share of its hit size as drawn, world pixels at its core's edge
+## (light_apply.gdshader's warps: less and less out to its edge), from LENS_LEAST to LENS_MOST: 5 for
+## the card's core of 10.
 const LENS_SHARE: float = 0.5
-const LENS_LEAST: int = 1
-const LENS_MOST: int = 8
-## The motes of a hole's arms at most, how far out its arms reach (pixels past SPIRAL_REACH hit
-## sizes), and how long a mote takes to be dragged in along one from its tip to the rim (s).
-const MOTES: int = 60
-const SPIRAL_FROM: float = 30.0
-const SPIRAL_REACH: float = 2.5
-const SPIRAL_TIME: float = 1.1
-## Its arms: how many, the turns each twists through from its tip to the rim (its tip trailing; its
-## motes go round it slowly far out and fastest at the rim), the turns a second they turn round it, and how wide a stream each is (world pixels across, its motes
-## spread over it).
-const ARMS: int = 3
-const ARM_TWIST: float = 0.6
-const ARM_SPIN: float = 0.3
-const ARM_WIDTH: float = 2.0
-## The mote kind they are (content/motes/hole_drift.tres: a pixel, a dash of two as it nears the rim),
-## and the life their shade is read in (s): the far ones dim, the near ones white-hot.
+const LENS_LEAST: float = 1.0
+const LENS_MOST: float = 8.0
+## The holes it keeps the arms of at once (the drawn, the ended early, and gone ones still emptying),
+## and the mote kind they are (content/motes/hole_drift.tres: a pixel, a dash of two as it nears the
+## rim).
+const TRACKS: int = MOST_HOLES + MOST_AFTER + 8
 const KIND: StringName = &"hole_drift"
-const LIFE: float = 1.0
-const FAR_AGE: float = 0.7
 ## Holes draw where the motes do (Spectacle.MOTE_Z).
 const MOTE_Z: int = 16
 ## Its art's sizes (black_hole.gdshader): born at BORN_SHARE of its size, and its point (world pixels:
@@ -77,14 +74,18 @@ const HOLD_SHARE: float = SpellLimits.HOLE_FREEZE / (SpellLimits.HOLE_SUCK + Spe
 
 ## Each watched card body's look: {body: CardLook}.
 var _looks: Dictionary = {}
-## The holes read since Feel's last step: where, their hit size as drawn, their stage (0 born, 1 to 3
-## opening, 4 open, 5 to 7 imploding, 7 its point held), their ramp source, core and key.
+## The holes read since Feel's last step: where, their hit size as drawn, their look's state (`state_of`:
+## x opened, -1 born; y imploded), their ramp source, core and key.
 var _at: PackedVector2Array = PackedVector2Array()
 var _reach: PackedFloat32Array = PackedFloat32Array()
-var _stage: PackedInt32Array = PackedInt32Array()
+var _state: PackedVector2Array = PackedVector2Array()
 var _source: PackedInt32Array = PackedInt32Array()
 var _core: PackedColorArray = PackedColorArray()
 var _key: PackedFloat32Array = PackedFloat32Array()
+## Each hole's track of arms (`HoleArms.open`; -1 none yet, or none to be had).
+var _track: PackedInt32Array = PackedInt32Array()
+## Which early end a hole of this step is (`_step_ends`; -1 one drawn), so a track it opens is kept.
+var _from_after: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
 ## Each hole's row as the manager drew it (DRAW_STRIDE floats a hole) and its card's look, for one
 ## that ends early (`_end_early`).
@@ -93,10 +94,11 @@ var _look_of: Array[CardLook] = []
 ## The holes of the last step (as `_at`... above, `_last_count` of them), to tell which ended.
 var _last_at: PackedVector2Array = PackedVector2Array()
 var _last_reach: PackedFloat32Array = PackedFloat32Array()
-var _last_stage: PackedInt32Array = PackedInt32Array()
+var _last_state: PackedVector2Array = PackedVector2Array()
 var _last_source: PackedInt32Array = PackedInt32Array()
 var _last_core: PackedColorArray = PackedColorArray()
 var _last_key: PackedFloat32Array = PackedFloat32Array()
+var _last_track: PackedInt32Array = PackedInt32Array()
 var _last_rows: PackedFloat32Array = PackedFloat32Array()
 var _last_look: Array[CardLook] = []
 var _last_count: int = 0
@@ -108,11 +110,15 @@ var _taken: PackedByteArray = PackedByteArray()
 ## batch of its card's shader (`_after_node`).
 var _after_count: int = 0
 var _after_left: PackedFloat32Array = PackedFloat32Array()
+## Each early end's still clock's seconds since it was placed, as far as it had opened (one let go as it
+## opened shrinks from that size, never first growing to its full one).
+var _after_since: PackedFloat32Array = PackedFloat32Array()
 var _after_at: PackedVector2Array = PackedVector2Array()
 var _after_reach: PackedFloat32Array = PackedFloat32Array()
 var _after_source: PackedInt32Array = PackedInt32Array()
 var _after_core: PackedColorArray = PackedColorArray()
 var _after_key: PackedFloat32Array = PackedFloat32Array()
+var _after_track: PackedInt32Array = PackedInt32Array()
 var _after_rows: PackedFloat32Array = PackedFloat32Array()
 var _after_look: Array[CardLook] = []
 var _after_drawn: PackedFloat32Array = PackedFloat32Array()
@@ -132,6 +138,8 @@ var _seen_time: float = -1.0
 var _warps: Array[PackedVector4Array] = []
 var _warp_turn: int = 0
 var _placed: PlacedMotesScript = null
+## The holes' arms: each one's ring of thrown motes, by its track.
+var _arms: HoleArmsScript = null
 ## How many warp circles and motes the last step drew (for tests and the owner's counts).
 var warps_drawn: int = 0
 var motes_placed: int = 0
@@ -141,27 +149,32 @@ func _init() -> void:
 	name = "HoleLooks"
 	_at.resize(MOST_HOLES)
 	_reach.resize(MOST_HOLES)
-	_stage.resize(MOST_HOLES)
+	_state.resize(MOST_HOLES)
 	_source.resize(MOST_HOLES)
 	_core.resize(MOST_HOLES)
 	_key.resize(MOST_HOLES)
+	_track.resize(MOST_HOLES)
+	_from_after.resize(MOST_HOLES)
 	_rows.resize(MOST_HOLES * ProjectilesScript.DRAW_STRIDE)
 	_look_of.resize(MOST_HOLES)
 	_last_at.resize(MOST_HOLES)
 	_last_reach.resize(MOST_HOLES)
-	_last_stage.resize(MOST_HOLES)
+	_last_state.resize(MOST_HOLES)
 	_last_source.resize(MOST_HOLES)
 	_last_core.resize(MOST_HOLES)
 	_last_key.resize(MOST_HOLES)
+	_last_track.resize(MOST_HOLES)
 	_last_rows.resize(MOST_HOLES * ProjectilesScript.DRAW_STRIDE)
 	_last_look.resize(MOST_HOLES)
 	_taken.resize(MOST_HOLES)
 	_after_left.resize(MOST_AFTER)
+	_after_since.resize(MOST_AFTER)
 	_after_at.resize(MOST_AFTER)
 	_after_reach.resize(MOST_AFTER)
 	_after_source.resize(MOST_AFTER)
 	_after_core.resize(MOST_AFTER)
 	_after_key.resize(MOST_AFTER)
+	_after_track.resize(MOST_AFTER)
 	_after_rows.resize(MOST_AFTER * ProjectilesScript.DRAW_STRIDE)
 	_after_look.resize(MOST_AFTER)
 	_after_drawn.resize(MOST_AFTER * ProjectilesScript.DRAW_STRIDE)
@@ -169,7 +182,8 @@ func _init() -> void:
 		var circles := PackedVector4Array()
 		circles.resize(SpellLightScript.MAX_WARPS)
 		_warps.append(circles)
-	_placed = PlacedMotesScript.new(MOTE_Z, "HoleMotes", MOTES * 4)
+	_arms = HoleArmsScript.new(TRACKS)
+	_placed = PlacedMotesScript.new(MOTE_Z, "HoleMotes", HoleArmsScript.MOTES * 4)
 	add_child(_placed)
 	_after_node = MultiMeshInstance2D.new()
 	_after_node.name = "HoleEnds"
@@ -234,58 +248,62 @@ func see(view: StillShotView) -> void:
 			return
 		_at[_count] = view.at(n)
 		_reach[_count] = view.reach(n)
-		_stage[_count] = stage_of(view.clock(n), look.open, look.fade)
+		_state[_count] = state_of(view.clock(n), look.open, look.fade)
 		_source[_count] = MotesScript.spell_source(view.ramp(n), view.look(n))
 		_core[_count] = view.core(n)
 		# A key of its batch's, not of the shot's place in it: a hole ending never moves another's motes.
 		_key[_count] = 17.0 if view.enemy else 0.0
+		_track[_count] = -1
 		view.copy_row(n, _rows, _count * ProjectilesScript.DRAW_STRIDE)
 		_look_of[_count] = look
 		_count += 1
 
 
-## A hole's stage by its still clock `clock` (x the seconds since it was placed, y its life left;
-## `StillShotView.clock`), its birth's seconds `birth` and its end's `fade` (its card's `look_open`,
-## `look_fade`): 0 born, 1 to 3 opening, 4 open, 5 to 7 imploding over the first `1 - HOLD_SHARE` of its
-## fade, 7 (its point) held through the rest, as its art (black_hole.gdshader's `phase.x`).
-static func stage_of(clock: Vector2, birth: float, fade: float) -> int:
-	var stage: int = 4
-	if clock.x < birth:
-		stage = 0
-	else:
-		stage = mini(floori((clock.x - birth) * FPS) + 1, 4)
+## A hole's look's state by its still clock `clock` (x the seconds since it was placed, y its life
+## left; `StillShotView.clock`), its birth's seconds `birth` and its end's `fade` (its card's
+## `look_open`, `look_fade`), as its art's (black_hole.gdshader's `vertex`): x how far it has opened, 0
+## to 1 over OPEN_TIME after its birth (-1 while it is born); y how far it has imploded, 0 to 1 over the
+## first `1 - HOLD_SHARE` of its fade, 1 (its point) held through the rest. Linear: eased where used.
+static func state_of(clock: Vector2, birth: float, fade: float) -> Vector2:
+	var opened: float = -1.0 if clock.x < birth else clampf((clock.x - birth) / OPEN_TIME, 0.0, 1.0)
+	var imploded: float = 0.0
 	if fade > 0.0 and clock.y < fade:
-		stage = 5 + mini(floori((fade - clock.y) / (fade * (1.0 - HOLD_SHARE)) * (OPEN_FRAMES - 1)), OPEN_FRAMES - 1)
-	return stage
+		imploded = clampf((fade - clock.y) / (fade * (1.0 - HOLD_SHARE)), 0.0, 1.0)
+	return Vector2(opened, imploded)
 
 
-## How deep the lens of a hole of hit size `reach` (as drawn) is at stage `stage` (whole pixels): a
-## pixel at its birth, deeper a frame as it opens (a third, two thirds, all of its depth), shallower a
-## frame as it implodes, none at its point.
-static func lens_depth(reach: float, stage: int) -> int:
-	var full: int = clampi(roundi(reach * LENS_SHARE), LENS_LEAST, LENS_MOST)
-	if stage <= 0:
-		return LENS_LEAST
-	if stage < 4:
-		return maxi(roundi(float(full * stage) / OPEN_FRAMES), LENS_LEAST)
-	if stage == 4:
-		return full
-	return maxi(roundi(float(full * (OPEN_FRAMES - mini(stage - 4, OPEN_FRAMES))) / OPEN_FRAMES), 0)
+## Its opening eased (`state_of`'s x, 0 to 1): quick, then settling (as its art's `ease_open`).
+static func ease_open(share: float) -> float:
+	var left: float = 1.0 - clampf(share, 0.0, 1.0)
+	return 1.0 - left * left * left
 
 
-## Its core as drawn at stage `stage`, as its art draws it, for a hit size as drawn `reach`: smaller a frame as it
-## collapses (the art's).
-static func core_of(reach: float, stage: int) -> float:
-	if stage <= 0:
-		return minf(reach, maxf(POINT, roundf(reach * BORN_SHARE * 2.0) / 2.0))
-	if stage < 5:
-		return reach
-	return maxf(lerpf(reach, POINT, float(mini(stage - 4, OPEN_FRAMES)) / OPEN_FRAMES), POINT)
+## Its implosion eased (`state_of`'s y, 0 to 1): slow, then all at once (as its art's `ease_implode`).
+static func ease_implode(share: float) -> float:
+	var t: float = clampf(share, 0.0, 1.0)
+	return t * t
+
+
+## How deep the lens of a hole of hit size `reach` (as drawn) is in look state `state` (world pixels,
+## any part of one): LENS_LEAST at its birth, deepening as it opens, shallowing to none as it implodes.
+static func lens_depth(reach: float, state: Vector2) -> float:
+	var full: float = clampf(reach * LENS_SHARE, LENS_LEAST, LENS_MOST)
+	if state.x < 0.0:
+		return LENS_LEAST * (1.0 - ease_implode(state.y))
+	return lerpf(LENS_LEAST, full, ease_open(state.x)) * (1.0 - ease_implode(state.y))
+
+
+## Its core as drawn in look state `state`, as its art draws it, for a hit size as drawn `reach`: born
+## at BORN_SHARE of it (a POINT at least), growing to it as it opens, shrinking to its POINT as it implodes.
+static func core_of(reach: float, state: Vector2) -> float:
+	var born: float = minf(reach, maxf(POINT, reach * BORN_SHARE))
+	var core: float = born if state.x < 0.0 else lerpf(born, reach, ease_open(state.x))
+	return lerpf(core, minf(core, POINT), ease_implode(state.y))
 
 
 ## Feel's step, at Feel's clock `now`: the holes read since the last step lensed through `light` (null:
 ## no spell light, no lens) up to `warps` of them (the Effects row's), their motes placed into `pool`
-## (null: particles off) at `share` of MOTES; then the next frame's are read afresh.
+## (null: particles off) at `share` of `HoleArms.MOTES`; then the next frame's are read afresh.
 func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, share: float, draws: int = -1) -> void:
 	var delta: float = clampf(now - _last_now, 0.0, 0.1) if _last_now >= 0.0 else 0.0
 	_last_now = now
@@ -306,23 +324,26 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 	for h in _count:
 		if warps_drawn >= most:
 			break
-		var depth: int = lens_depth(_reach[h], _stage[h])
-		if depth <= 0:
+		var depth: float = lens_depth(_reach[h], _state[h])
+		if depth <= 0.0:
 			continue
-		circles[warps_drawn] = Vector4(_at[h].x, _at[h].y, core_of(_reach[h], _stage[h]), float(depth))
+		circles[warps_drawn] = Vector4(_at[h].x, _at[h].y, core_of(_reach[h], _state[h]), depth)
 		warps_drawn += 1
 	if light != null:
 		light.set_warps(circles, warps_drawn)
 		if warps_drawn > 0:
 			_warp_turn = 1 - _warp_turn
 	motes_placed = 0
+	var many: int = clampi(roundi(HoleArmsScript.MOTES * share), 0, HoleArmsScript.MOTES)
+	_follow_arms(now, delta, many, pool != null)
 	if _placed.begin(pool, now):
+		_arms.step(now, delta, many)
 		var kind: int = pool.kind_index(KIND)
-		var many: int = clampi(roundi(MOTES * share), 0, MOTES)
-		if kind >= 0 and many > 0:
-			_placed.hold(_count * many)
-			for h in _count:
-				_spiral(h, kind, many, now)
+		if kind >= 0:
+			_arms.draw(_placed, kind)
+	else:
+		_arms.clear_motes()
+		_arms.step(now, delta, 0)
 	_placed.finish()
 	motes_placed = _placed.rows
 	_count = 0
@@ -335,6 +356,8 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 func _end_early() -> void:
 	var stride: int = ProjectilesScript.DRAW_STRIDE
 	_taken.fill(0)
+	for n in _count:
+		_track[n] = -1
 	for h in _last_count:
 		var nearest: int = -1
 		var best: float = SAME_HOLE * SAME_HOLE
@@ -345,19 +368,21 @@ func _end_early() -> void:
 				nearest = n
 		if nearest >= 0:
 			_taken[nearest] = 1
+			_track[nearest] = _last_track[h]
 			continue
-		if _last_stage[h] >= 7 or _after_count >= MOST_AFTER:
+		if _last_state[h].y >= 1.0 or _after_count >= MOST_AFTER:
 			continue
 		var look: CardLook = _last_look[h]
 		var a: int = _after_count
-		# From the shrink's first frame, or as far into it as it was.
-		var into: float = float(maxi(_last_stage[h] - 5, 0)) / (OPEN_FRAMES - 1)
-		_after_left[a] = look.fade * (1.0 - into * (1.0 - HOLD_SHARE))
+		# From its shrink's start, or as far into it as it was.
+		_after_left[a] = look.fade * (1.0 - _last_state[h].y * (1.0 - HOLD_SHARE))
+		_after_since[a] = since_of(_last_state[h].x, look.open)
 		_after_at[a] = _last_at[h]
 		_after_reach[a] = _last_reach[h]
 		_after_source[a] = _last_source[h]
 		_after_core[a] = _last_core[h]
 		_after_key[a] = _last_key[h]
+		_after_track[a] = _last_track[h]
 		_after_look[a] = look
 		for f in stride:
 			_after_rows[a * stride + f] = _last_rows[h * stride + f]
@@ -371,10 +396,11 @@ func _use_last() -> void:
 	for h in _last_count:
 		_at[h] = _last_at[h]
 		_reach[h] = _last_reach[h]
-		_stage[h] = _last_stage[h]
+		_state[h] = _last_state[h]
 		_source[h] = _last_source[h]
 		_core[h] = _last_core[h]
 		_key[h] = _last_key[h]
+		_track[h] = _last_track[h]
 		_look_of[h] = _last_look[h]
 		for f in stride:
 			_rows[h * stride + f] = _last_rows[h * stride + f]
@@ -387,42 +413,47 @@ func _keep_last() -> void:
 	for h in _count:
 		_last_at[h] = _at[h]
 		_last_reach[h] = _reach[h]
-		_last_stage[h] = _stage[h]
+		_last_state[h] = _state[h]
 		_last_source[h] = _source[h]
 		_last_core[h] = _core[h]
 		_last_key[h] = _key[h]
+		_last_track[h] = _track[h]
 		_last_look[h] = _look_of[h]
 		for f in stride:
 			_last_rows[h * stride + f] = _rows[h * stride + f]
 
 
 ## The early ends run on by `delta`: each one's still clock in its row, drawn by its card's shader, and
-## it joins this step's holes (its lens and motes collapse with it); one a frame past its point goes.
+## it joins this step's holes (its lens and motes collapse with it); one gone past its point goes.
 func _step_ends(delta: float) -> void:
 	var stride: int = ProjectilesScript.DRAW_STRIDE
 	var a: int = 0
 	var drawn: int = 0
+	for h in _count:
+		_from_after[h] = -1
 	while a < _after_count:
-		# Its shrink runs at its stages' pace (a frame a stage), not the suck's: its burst played already.
+		# Its shrink runs over END_TIME, not the suck: its burst played already.
 		_after_left[a] -= delta * end_pace(_after_look[a].fade)
-		if _after_left[a] <= _after_look[a].fade * HOLD_SHARE - 1.0 / FPS:
+		if _after_left[a] <= _after_look[a].fade * HOLD_SHARE - END_HOLD * end_pace(_after_look[a].fade):
 			_after_count -= 1
 			_move_end(_after_count, a)
 			continue
 		var look: CardLook = _after_look[a]
 		var left: float = _after_left[a]
-		var stage: int = stage_of(Vector2(ProjectilesScript.STILL_START, left), look.open, look.fade)
+		var state: Vector2 = state_of(Vector2(_after_since[a], left), look.open, look.fade)
 		for f in stride:
 			_after_drawn[drawn * stride + f] = _after_rows[a * stride + f]
-		_after_drawn[drawn * stride + 15] = end_code(_after_rows[a * stride + 15], left)
+		_after_drawn[drawn * stride + 15] = end_code(_after_rows[a * stride + 15], left, _after_since[a])
 		drawn += 1
 		if _count < MOST_HOLES:
 			_at[_count] = _after_at[a]
 			_reach[_count] = _after_reach[a]
-			_stage[_count] = stage
+			_state[_count] = state
 			_source[_count] = _after_source[a]
 			_core[_count] = _after_core[a]
 			_key[_count] = _after_key[a]
+			_track[_count] = _after_track[a]
+			_from_after[_count] = a
 			_count += 1
 		a += 1
 	var material := _after_node.material as ShaderMaterial
@@ -434,9 +465,9 @@ func _step_ends(delta: float) -> void:
 
 
 ## How much faster than real time an early end runs its clock, its look's implosion over `fade`
-## seconds: its shrink's two steps a frame each at FPS (never slower than its own).
+## seconds: its whole shrink over END_TIME (never slower than its own).
 static func end_pace(fade: float) -> float:
-	return maxf(fade * (1.0 - HOLD_SHARE) * FPS / (OPEN_FRAMES - 1), 1.0)
+	return maxf(fade * (1.0 - HOLD_SHARE) / END_TIME, 1.0)
 
 
 ## Early end `from` moved to `to` (the last one into a gap).
@@ -445,21 +476,34 @@ func _move_end(from: int, to: int) -> void:
 		return
 	var stride: int = ProjectilesScript.DRAW_STRIDE
 	_after_left[to] = _after_left[from]
+	_after_since[to] = _after_since[from]
 	_after_at[to] = _after_at[from]
 	_after_reach[to] = _after_reach[from]
 	_after_source[to] = _after_source[from]
 	_after_core[to] = _after_core[from]
 	_after_key[to] = _after_key[from]
+	_after_track[to] = _after_track[from]
 	_after_look[to] = _after_look[from]
 	for f in stride:
 		_after_rows[to * stride + f] = _after_rows[from * stride + f]
 
 
 ## A still shot's last row float (its kind and still clock, `ProjectileDraw._write_quad`) as it was,
-## `coded`, with its clock run on to `left` seconds of life (past every second of its placing).
-static func end_code(coded: float, left: float) -> float:
+## `coded`, with its clock run on to `left` seconds of life and `since` seconds since it was placed
+## (past every second of its placing, unless it is told how far it had opened: `since_of`).
+static func end_code(coded: float, left: float, since: float = ProjectilesScript.STILL_START) -> float:
 	var kind: float = roundf((1.0 - coded) * ProjectilesScript.KIND_STEPS)
-	return 1.0 - (kind + ProjectilesScript.still_code(ProjectilesScript.STILL_START, left)) / ProjectilesScript.KIND_STEPS
+	return 1.0 - (kind + ProjectilesScript.still_code(since, left)) / ProjectilesScript.KIND_STEPS
+
+
+## The seconds since a hole was placed that draw it as far open as `opened` (`state_of`'s x; -1 born),
+## its birth `birth` seconds: once open, past every second of its placing.
+static func since_of(opened: float, birth: float) -> float:
+	if opened < 0.0:
+		return birth * 0.5
+	if opened >= 1.0:
+		return ProjectilesScript.STILL_START
+	return birth + opened * OPEN_TIME
 
 
 ## How many early ends it is playing (for tests).
@@ -467,44 +511,27 @@ func ends_playing() -> int:
 	return _after_count
 
 
-## Hole `h`'s `many` motes of kind `kind` at Feel's clock `now`, in its ARMS arms (`arm_spot`): each
-## arm turns with it, its motes spaced along it and dragged in from its tip to its rim in SPIRAL_TIME,
-## the distance left falling as the square of the time left (so they bunch at the rim and thin out
-## along the arm, faster and round as they near it); drawn in tight as it implodes, on its point while
-## it holds it.
-func _spiral(h: int, kind: int, many: int, now: float) -> void:
-	var stage: int = _stage[h]
-	var reach: float = _reach[h]
-	var inner: float = core_of(reach, stage)
-	var outer: float = SPIRAL_FROM + SPIRAL_REACH * reach
-	if stage >= 5:
-		outer = inner + (outer - inner) * (1.0 - float(stage - 4) / OPEN_FRAMES)
-	var key: float = _key[h]
-	var turn: float = _hash(0.0, key, 4.0) * TAU - now * ARM_SPIN * TAU
-	for k in many:
-		var arm: int = k % ARMS
-		var on_arm: int = (many - arm + ARMS - 1) / ARMS
-		var spot: Vector3 = arm_spot(arm, k / ARMS, on_arm, now, _hash(float(k), key, 1.0), turn)
-		var distance: float = inner + (outer - inner) * spot.y
-		var angle: float = spot.x + (spot.z - 0.5) * ARM_WIDTH / maxf(distance, 1.0)
-		var at: Vector2 = _at[h] + Vector2(cos(angle), sin(angle)) * distance
-		_placed.put(at, kind, _source[h], _core[h], FAR_AGE * spot.y, _hash(float(k), key, 3.0), LIFE)
-
-
-## Where the `index`th of the `count` motes of arm `arm` is at Feel's clock `now` (`own` its own number,
-## 0 to 1; `turn` the arms' turn now, radians): x the angle of the arm where it is (radians), y how far
-## along the arm from the rim it is (0 the rim, 1 the arm's tip), z its place across the stream (0 to 1).
-## The arm is fixed in its turn (its angle a matter of how far out it is: ARM_TWIST turns from its tip
-## to the rim, its tip trailing), so its motes, moving along it, are dragged in and round: barely round
-## at its tip, faster and faster as they near the rim (the twist goes as the square of the time in).
-static func arm_spot(arm: int, index: int, count: int, now: float, own: float, turn: float) -> Vector3:
-	var p: float = fposmod(now / SPIRAL_TIME + (float(index) + 0.35 * own) / float(maxi(count, 1)), 1.0)
-	var left: float = (1.0 - p) * (1.0 - p)
-	var angle: float = turn + float(arm) * TAU / float(ARMS) - p * p * ARM_TWIST * TAU
-	return Vector3(angle, left, fposmod(own * 7.0, 1.0))
-
-
-## A number in [0, 1) from three numbers: the same every frame for the same ones.
-static func _hash(a: float, b: float, c: float) -> float:
-	var s: float = sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
-	return s - floorf(s)
+## This step's holes handed to their arms, `delta` seconds after the last step at Feel's clock `now`:
+## each its track (a new one for a hole first seen, its motes run on so it is born with them, `many` at
+## most; none with no motes drawn, `drawn` false), where it is, its core as drawn and its spots' distance, throwing while it is not imploding and
+## drawn in hard once it is (on to its point).
+func _follow_arms(now: float, delta: float, many: int, drawn: bool) -> void:
+	for h in _count:
+		# A track another hole took this step (one let go while this hole was past MOST_HOLES): its own.
+		var fresh: bool = not _arms.is_open(_track[h]) or _arms.is_seen(_track[h])
+		if fresh:
+			_track[h] = _arms.open(now, _key[h])
+			# Kept where the next step looks for it: the last step's holes are this step's first.
+			if h < _last_count:
+				_last_track[h] = _track[h]
+			elif _from_after[h] >= 0:
+				_after_track[_from_after[h]] = _track[h]
+			if _track[h] < 0:
+				continue
+		var state: Vector2 = _state[h]
+		var inner: float = core_of(_reach[h], state)
+		var emit: float = maxf(HoleArmsScript.emit_of(_reach[h]), inner + 1.0)
+		var imploding: bool = state.y > 0.0
+		_arms.see(_track[h], _at[h], inner, emit, not imploding, imploding, _source[h], _core[h], delta)
+		if fresh and drawn and not imploding and many > 0:
+			_arms.warm(_track[h], now, many)

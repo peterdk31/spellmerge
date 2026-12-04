@@ -107,7 +107,7 @@ func _answers(view: SpellsView, tags: PackedInt64Array = PackedInt64Array()) -> 
 	row.resize(StaffPoses.Look.SIZE)
 	for actor in ASKED:
 		var plays: bool = view.poses.read_look(actor, row)
-		poses.append([plays, row.duplicate() if plays else null, view.poses.staff_hammer(actor), view.poses.staff_glow(actor), view.poses.staff_land(actor), view.poses.staff_grown(actor)])
+		poses.append([plays, row.duplicate() if plays else null, view.poses.staff_hammer(actor), view.poses.staff_glow(actor), view.poses.staff_land(actor), view.poses.staff_grown(actor), view.poses.staff_land_point(actor)])
 	out.append(poses)
 	return out
 
@@ -156,7 +156,7 @@ func _runtime_answers(tags: PackedInt64Array = PackedInt64Array()) -> Array:
 	row.resize(StaffPoses.Look.SIZE)
 	for actor in ASKED:
 		var plays: bool = spells.poses().read_look(actor, row)
-		poses.append([plays, row.duplicate() if plays else null, spells.poses().staff_hammer(actor), spells.poses().staff_glow(actor), spells.poses().staff_land(actor), spells.poses().staff_grown(actor)])
+		poses.append([plays, row.duplicate() if plays else null, spells.poses().staff_hammer(actor), spells.poses().staff_glow(actor), spells.poses().staff_land(actor), spells.poses().staff_grown(actor), spells.poses().staff_land_point(actor)])
 	out.append(poses)
 	return out
 
@@ -219,6 +219,30 @@ func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
 	check(not view.detached, "attached again")
 	_arena.run(STEP)
 	_check_same(_answers(view), _runtime_answers(), "attached again, a step on")
+
+
+## A slam's wind-up turns with the live aim and lands along it, which asks the walls and the hand's
+## place, so a detached view's copy (no kit) answers where the runtime said at the hand-over, and
+## follows a turned aim at the next one (found 2026-12-04: the copy asked its null kit, in the
+## four-bot run once the bots bought and took cards, RL9b).
+func test_detached_a_slams_landing_along_the_live_aim_is_the_hand_overs() -> void:
+	var spells: SpellRuntime = _arena.spells
+	_arena.place_caster(1, Vector2(0.0, 80.0))
+	_arena.install_cards(1, 0, ["slam"])
+	_aim(1)
+	check(_arena.cast(1, 0), "the slam is pressed")
+	_arena.run(STEP)
+	spells.detach_view()
+	check(StaffPosesSeen._turns_to_land(spells.poses(), 1), "its wind-up turns with the live aim and lands")
+	var right: Vector2 = spells.poses().staff_land_point(1)
+	check(right.is_finite() and right.x > 0.0, "the runtime lands it ahead, to the right: %s" % right)
+	check_equal(spells.view.poses.staff_land_point(1), right, "the detached view lands it where the runtime does")
+	spells.set_aim(1, _arena._casters[1] + Vector2(0.0, 8.0), Vector2.DOWN, _arena._casters[1])
+	var down: Vector2 = spells.poses().staff_land_point(1)
+	check(down.is_finite() and down.y > 0.0, "the aim turned down: the runtime lands it below: %s" % down)
+	check_equal(spells.view.poses.staff_land_point(1), right, "the view keeps the hand-over's until the next")
+	spells.hand_views()
+	check_equal(spells.view.poses.staff_land_point(1), down, "and follows it at the next")
 
 
 ## What a telegraph's lane asks of its caster's body (perf plan T4-10g): a leap's landing through

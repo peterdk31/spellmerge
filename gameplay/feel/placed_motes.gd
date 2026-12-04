@@ -52,17 +52,18 @@ func hold(wanted: int) -> void:
 
 ## A mote of kind `kind` (`Motes.kind_index`) standing at `at`, from `source` (`Motes.spell_source`,
 ## its ramp) in the core colour `core`, `age` seconds into a life of `life` (its shade by its age:
-## 0 white-hot, its kind's ramp as it ages), its twinkle's own `seed` (0 to 1).
-func put(at: Vector2, kind: int, source: int, core: Color, age: float, seed: float, life: float = 1.0) -> void:
+## 0 white-hot, its kind's ramp as it ages), its twinkle's own `seed` (0 to 1). On the world's whole
+## pixels, or where it is (`exact`: moving smoothly, drawn on the art pixel it is in; a hole's arms).
+func put(at: Vector2, kind: int, source: int, core: Color, age: float, seed: float, life: float = 1.0, exact: bool = false) -> void:
 	if rows >= _room:
 		_fit(rows + 1)
 	var i: int = rows * MotesScript.DRAW_STRIDE
 	_buffer[i + MotesScript.ROW_VX] = 0.0
 	_buffer[i + MotesScript.ROW_BORN] = _now - age
-	_buffer[i + MotesScript.ROW_X] = roundf(at.x)
+	_buffer[i + MotesScript.ROW_X] = at.x if exact else roundf(at.x)
 	_buffer[i + MotesScript.ROW_VY] = 0.0
 	_buffer[i + MotesScript.ROW_VZ] = 0.0
-	_buffer[i + MotesScript.ROW_Y] = roundf(at.y)
+	_buffer[i + MotesScript.ROW_Y] = at.y if exact else roundf(at.y)
 	_buffer[i + MotesScript.ROW_SOURCE] = float(source) / MotesScript.SOURCE_CODE
 	_buffer[i + MotesScript.ROW_KIND] = float(kind) / MotesScript.KIND_CODE
 	_buffer[i + MotesScript.ROW_LIFE] = life / MotesScript.LIFE_MAX

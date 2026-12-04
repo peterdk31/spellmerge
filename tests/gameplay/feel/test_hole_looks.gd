@@ -9,6 +9,7 @@ const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
+const HoleArmsScript := preload("res://gameplay/feel/hole_arms.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -72,99 +73,250 @@ func test_only_the_hole_card_is_a_hole() -> void:
 	check(HOLE.look_problems().is_empty(), "its look is sound: %s" % [HOLE.look_problems()])
 
 
-func test_its_stages_step_by_whole_frames() -> void:
+func test_its_look_opens_and_implodes_smoothly() -> void:
 	var birth: float = 0.4
 	var fade: float = SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE
-	check_equal(HoleLooksScript.stage_of(Vector2(0.1, 1.0), birth, fade), 0, "born")
-	check_equal(HoleLooksScript.stage_of(Vector2(0.41, 1.0), birth, fade), 1, "its first frame open")
-	check_equal(HoleLooksScript.stage_of(Vector2(0.4 + 2.5 / 12.0, 1.0), birth, fade), 3, "its third")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 1.0), birth, fade), 4, "open")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, fade - 0.01), birth, fade), 5, "its suck: shrinking")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, SpellLimits.HOLE_FREEZE + 0.01), birth, fade), 6, "still shrinking to the freeze")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, SpellLimits.HOLE_FREEZE - 0.01), birth, fade), 7, "its point, from its freeze")
-	check_equal(HoleLooksScript.stage_of(Vector2(1.25, 0.01), birth, fade), 7, "held to its end (its burst is its end cue's)")
-	var last: int = 4
-	for left in range(roundi(fade * 100.0), -1, -1):
-		var stage: int = HoleLooksScript.stage_of(Vector2(1.25, left / 100.0), birth, fade)
-		check(stage >= last and stage - last <= 1, "it steps a stage at a time as it ends: %d after %d" % [stage, last])
-		last = stage
+	check_equal(HoleLooksScript.state_of(Vector2(0.1, 1.0), birth, fade), Vector2(-1.0, 0.0), "born")
+	check(is_equal_approx(HoleLooksScript.state_of(Vector2(birth + HoleLooksScript.OPEN_TIME * 0.5, 1.0), birth, fade).x, 0.5), "half open half way through its opening")
+	check_equal(HoleLooksScript.state_of(Vector2(1.25, 1.0), birth, fade), Vector2(1.0, 0.0), "open")
+	check(HoleLooksScript.state_of(Vector2(1.25, fade - 0.01), birth, fade).y > 0.0, "its suck: shrinking")
+	check_equal(HoleLooksScript.state_of(Vector2(1.25, SpellLimits.HOLE_FREEZE - 0.01), birth, fade).y, 1.0, "its point, from its freeze")
+	check_equal(HoleLooksScript.state_of(Vector2(1.25, 0.01), birth, fade).y, 1.0, "held to its end (its burst is its end cue's)")
+	# Every frame a little: its core and lens never jump, opening or imploding.
+	var last_core: float = HoleLooksScript.core_of(10.0, HoleLooksScript.state_of(Vector2(birth, 1.0), birth, fade))
+	for frame in 30:
+		var core: float = HoleLooksScript.core_of(10.0, HoleLooksScript.state_of(Vector2(birth + frame / 60.0, 1.0), birth, fade))
+		check(core >= last_core and core - last_core < 1.0, "it opens a little a frame: %s after %s" % [core, last_core])
+		last_core = core
+	check(is_equal_approx(last_core, 10.0), "to its size")
+	var last_depth: float = HoleLooksScript.lens_depth(10.0, Vector2(1.0, 0.0))
+	var changed: int = 0
+	for frame in 40:
+		var state: Vector2 = HoleLooksScript.state_of(Vector2(1.25, fade - frame / 60.0), birth, fade)
+		var core: float = HoleLooksScript.core_of(10.0, state)
+		var depth: float = HoleLooksScript.lens_depth(10.0, state)
+		check(core <= last_core and last_core - core < 2.0, "it implodes a little a frame: %s after %s" % [core, last_core])
+		check(depth <= last_depth and last_depth - depth < 1.5, "its lens shallows a little a frame: %s after %s" % [depth, last_depth])
+		if core < last_core:
+			changed += 1
+		last_core = core
+		last_depth = depth
+	check(changed > 10, "over many frames, not three steps: %d" % changed)
+	check(is_equal_approx(last_core, HoleLooksScript.POINT) and last_depth == 0.0, "down to its point, no lens")
 
 
-func test_its_lens_deepens_and_shallows_a_step_a_frame() -> void:
-	var depths: Array[int] = []
-	for stage in 11:
-		depths.append(HoleLooksScript.lens_depth(10.0, stage))
-	check_equal(depths, [1, 2, 3, 5, 5, 3, 2, 0, 0, 0, 0] as Array[int], "born, opening, open, imploding, its point")
-	check_equal(HoleLooksScript.lens_depth(100.0, 4), HoleLooksScript.LENS_MOST, "never deeper than its most")
-	check(HoleLooksScript.core_of(10.0, 6) < HoleLooksScript.core_of(10.0, 5), "its core shrinks as it collapses")
+func test_its_implosion_is_slow_then_all_at_once() -> void:
+	check(HoleLooksScript.ease_implode(0.5) < 0.5, "eased in")
+	check(HoleLooksScript.ease_open(0.5) > 0.5, "its opening eased out")
+	check(HoleLooksScript.ease_implode(1.0) == 1.0 and HoleLooksScript.ease_open(1.0) == 1.0, "each reaching its end")
 
 
-func test_an_open_hole_draws_its_lens_and_its_spiral() -> void:
+func test_its_lens_deepens_and_shallows() -> void:
+	check_equal(HoleLooksScript.lens_depth(10.0, Vector2(-1.0, 0.0)), HoleLooksScript.LENS_LEAST, "a pixel at its birth")
+	check_equal(HoleLooksScript.lens_depth(10.0, Vector2(1.0, 0.0)), 5.0, "its share of its size open")
+	check_equal(HoleLooksScript.lens_depth(100.0, Vector2(1.0, 0.0)), HoleLooksScript.LENS_MOST, "never deeper than its most")
+	check_equal(HoleLooksScript.lens_depth(10.0, Vector2(1.0, 1.0)), 0.0, "none at its point")
+
+
+func test_an_open_hole_draws_its_lens_and_its_arms() -> void:
 	var at := Vector2(200.0, 150.0)
 	_place(HOLE, at)
 	_run(90)
 	check_equal(holes.warps_drawn, 1, "one warp circle")
-	check_equal(holes.motes_placed, HoleLooksScript.MOTES, "its arms of motes")
-	var outer: float = HoleLooksScript.SPIRAL_FROM + HoleLooksScript.SPIRAL_REACH * 30.0
+	check(holes.motes_placed > HoleArmsScript.MOTES / 2 and holes.motes_placed <= HoleArmsScript.MOTES, "about its motes: %d" % holes.motes_placed)
+	var outer: float = HoleArmsScript.emit_of(HOLE.radius) + 2.0 * HoleArmsScript.JITTER + 1.0
+	var between: int = 0
 	for row in holes.motes_placed:
 		var data: PackedFloat32Array = holes._placed.row_data(row)
 		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
-		check(mote.distance_to(at) < outer, "a mote is within its reach: %s" % mote)
+		check(mote.distance_to(at) <= outer, "a mote is no further out than its spots: %s" % mote)
+		if mote != mote.round():
+			between += 1
+	check(between > 0, "placed where they are, not on whole pixels (moving smoothly)")
 
 
-func test_its_arms_are_streams_of_motes_dense_at_the_rim() -> void:
-	var count: int = HoleLooksScript.MOTES / HoleLooksScript.ARMS
-	for at_time: float in [0.0, 0.37, 1.9]:
-		var near: int = 0
-		for index in count:
-			var spot: Vector3 = HoleLooksScript.arm_spot(0, index, count, at_time, 0.5, 0.0)
-			check(spot.y >= 0.0 and spot.y <= 1.0, "along the arm, from its rim to its tip: %s" % spot.y)
-			check(spot.z >= 0.0 and spot.z < 1.0, "across its stream: %s" % spot.z)
-			if spot.y < 1.0 / 3.0:
-				near += 1
-		check(near * 2 > count, "most of an arm's motes are in its inner third (dense at the rim, thinning out): %d of %d" % [near, count])
-
-
-func test_its_arms_are_evenly_round_it_and_turn_with_it() -> void:
-	var first: Vector3 = HoleLooksScript.arm_spot(0, 2, 12, 0.5, 0.3, 1.0)
-	var second: Vector3 = HoleLooksScript.arm_spot(1, 2, 12, 0.5, 0.3, 1.0)
-	check(absf(second.x - first.x - TAU / HoleLooksScript.ARMS) < 0.0001, "its arms a share of the round apart")
-	check(is_equal_approx(first.y, second.y), "each the same shape")
-	# The tip trails the rim as it turns (they turn the way the angle falls): the rim ARM_TWIST turns ahead.
-	for index in 12:
-		var spot: Vector3 = HoleLooksScript.arm_spot(0, index, 12, 0.0, 0.0, 0.0)
-		var p: float = 1.0 - sqrt(spot.y)
-		check(absf(spot.x + HoleLooksScript.ARM_TWIST * TAU * p * p) < 0.0001, "on its arm's curve: %s" % spot)
-	var later: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.1, 0.0, 0.0)
-	var now: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.0, 0.0, 0.0)
-	check(later.x < now.x and later.y < now.y, "a mote goes in and round the arms' way")
-
-
-func test_its_motes_are_dragged_in_and_round_by_a_few_pixels_a_frame() -> void:
-	var at := Vector2(200.0, 150.0)
-	_place(HOLE, at)
-	_run(90)
-	var last: Array[Vector2] = []
-	for row in holes.motes_placed:
-		var data: PackedFloat32Array = holes._placed.row_data(row)
-		last.append(Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y]))
+func test_a_hole_is_born_already_sucking_motes_in() -> void:
+	_place(HOLE, Vector2(200.0, 150.0))
 	_run(1)
-	var inward: int = 0
-	var jumps: int = 0
-	for row in holes.motes_placed:
-		var data: PackedFloat32Array = holes._placed.row_data(row)
-		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
-		var out: float = mote.distance_to(at) - last[row].distance_to(at)
-		if out > 20.0:
-			# One that reached the rim, born again at its arm's tip.
-			jumps += 1
+	check(holes.motes_placed > HoleArmsScript.MOTES / 4, "its first frame has motes falling in: %d" % holes.motes_placed)
+
+
+func test_its_spots_are_evenly_round_it_and_turn_with_it() -> void:
+	var first: float = HoleArmsScript.spot_angle(0, 1.0, 0.5)
+	var second: float = HoleArmsScript.spot_angle(1, 1.0, 0.5)
+	check(absf(second - first - TAU / HoleArmsScript.ARMS) < 0.0001, "its spots a share of the round apart")
+	var later: float = HoleArmsScript.spot_angle(0, 1.0, 1.5)
+	check(absf(first - later - HoleArmsScript.ARM_SPIN * TAU) < 0.0001, "turning ARM_SPIN turns a second, the angle falling")
+	var offset := Vector2(10.0, 0.0)
+	check(HoleArmsScript.spin_way(offset).dot(Vector2(cos(-0.01), sin(-0.01)) * 10.0 - offset) > 0.0, "its way round is its spots' way")
+
+
+func test_a_mote_is_thrown_from_a_spot_and_falls_in_to_the_core() -> void:
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	var emit: float = HoleArmsScript.emit_of(10.0)
+	arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 0.0)
+	arms.step(0.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	var thrown: Vector4 = arms.mote(track, 0)
+	check(absf(Vector2(thrown.x, thrown.y).distance_to(at) - emit) <= HoleArmsScript.JITTER * 1.5, "born at a spot, a little jitter: %s" % thrown)
+	var last: float = Vector2(thrown.x, thrown.y).distance_to(at)
+	var frames: int = 0
+	while frames < 300:
+		frames += 1
+		arms.see(track, at, 10.0, emit, false, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step(frames / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+		var now: Vector4 = arms.mote(track, 0)
+		if now.x == INF:
+			break
+		var distance: float = Vector2(now.x, now.y).distance_to(at)
+		check(distance <= last + 0.5, "it never goes out: %s after %s" % [distance, last])
+		check(Vector2(now.x, now.y).distance_to(Vector2(thrown.x, thrown.y)) < 200.0, "it stays near")
+		last = distance
+		thrown = now
+	check(frames < 300, "in at its core at last")
+	check(frames > 20, "falling in over a while, not in a jump: %d frames" % frames)
+
+
+func test_a_still_turning_hole_trails_curved_arms() -> void:
+	# Its spots turn on while each mote falls in near where it was thrown: so the older motes (nearer
+	# the rim) are left behind round it, and its arms curve. Each mote, measured against where its spots
+	# were as it was thrown, has turned far less than they have since.
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	var emit: float = HoleArmsScript.emit_of(10.0)
+	var now: float = 0.0
+	for frame in 120:
+		now = frame / 60.0
+		arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step(now, 1.0 / 60.0, HoleArmsScript.MOTES)
+	var share: float = TAU / HoleArmsScript.ARMS
+	var old: int = 0
+	for m in HoleArmsScript.MOTES:
+		var mote: Vector4 = arms.mote(track, m)
+		var age: float = now - arms._born[track * HoleArmsScript.MOTES + m]
+		if mote.x == INF or age < 0.3:
 			continue
-		check(mote.distance_to(last[row]) <= 6.0, "a few pixels a frame: %s from %s" % [mote, last[row]])
-		if out <= 1.0:
-			inward += 1
-		check(data[MotesScript.ROW_X] == roundf(data[MotesScript.ROW_X]), "on whole pixels")
-	check(jumps * 4 < holes.motes_placed, "few reach the rim in one frame: %d" % jumps)
-	check(inward + jumps == holes.motes_placed, "every other mote is dragged in: %d of %d" % [inward, holes.motes_placed - jumps])
+		old += 1
+		var offset: Vector2 = Vector2(mote.x, mote.y) - at
+		var spot: float = HoleArmsScript.spot_angle(0, arms._phase[track], now - age)
+		var turned: float = absf(wrapf(atan2(offset.y, offset.x) - spot, -share * 0.5, share * 0.5))
+		check(turned < HoleArmsScript.ARM_SPIN * TAU * age * 0.5, "a mote turns far less than its spots: %s in %s s" % [turned, age])
+	check(old > 10, "with old motes to see: %d" % old)
+
+
+func test_a_moving_hole_leaves_its_arms_behind_it() -> void:
+	var arms := HoleArmsScript.new(2)
+	var still: int = arms.open(0.0, 0.0)
+	var moving: int = arms.open(0.0, 0.0)
+	var emit: float = HoleArmsScript.emit_of(10.0)
+	var at := Vector2(100.0, 100.0)
+	var going := Vector2(100.0, 300.0)
+	for frame in 150:
+		going.x += 40.0 / 60.0
+		arms.see(still, at, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.see(moving, going, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	check(absf(_mean_x(arms, still, at)) < 4.0, "a still hole's arms all round it: %s" % _mean_x(arms, still, at))
+	check(_mean_x(arms, moving, going) < -3.0, "a moving one's behind it: %s" % _mean_x(arms, moving, going))
+
+
+## The mean x of track `track`'s motes from `at`.
+func _mean_x(arms: HoleArmsScript, track: int, at: Vector2) -> float:
+	var sum: float = 0.0
+	var count: int = 0
+	for m in HoleArmsScript.MOTES:
+		var mote: Vector4 = arms.mote(track, m)
+		if mote.x != INF:
+			sum += mote.x - at.x
+			count += 1
+	return sum / maxf(count, 1.0)
+
+
+func test_a_hole_drawn_again_where_it_was_keeps_its_speed() -> void:
+	# Feel faster than the game: every other frame draws the hole where it was.
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	for frame in 20:
+		if frame % 2 == 0:
+			at.x += 40.0 / 60.0
+		arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 1.0 / 120.0)
+		arms.step(frame / 120.0, 1.0 / 120.0, HoleArmsScript.MOTES)
+		if frame > 2:
+			check(absf(arms._speed[track].x - 40.0) < 0.5, "40 px/s every frame: %s" % arms._speed[track])
+
+
+func test_one_slow_mote_never_stops_its_hole_throwing() -> void:
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 0.0)
+	arms.step(0.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	# Its first mote held far out (as one slow to fall), its ring's next turn back at its place.
+	arms._place[0] = at + Vector2(29.0, 0.0)
+	arms._velocity[0] = Vector2.ZERO
+	arms._ring[track] = 0
+	arms.see(track, at, 10.0, 30.0, true, false, 0, Color.WHITE, 1.0 / 60.0)
+	var before: int = arms._thrown[track]
+	arms.step(1.0 / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	check(arms._thrown[track] > before, "it throws into the next free place")
+
+
+func test_two_holes_opened_together_turn_each_its_own_way() -> void:
+	var arms := HoleArmsScript.new(2)
+	var first: int = arms.open(1.0, 0.0)
+	var second: int = arms.open(1.0, 0.0)
+	check(absf(arms._phase[first] - arms._phase[second]) > 0.01, "not in step")
+
+
+func test_a_falling_mote_is_steered_in_and_drawn_in_hard_as_it_implodes() -> void:
+	var offset := Vector2(20.0, 0.0)
+	var free: Vector2 = HoleArmsScript.fall(offset, Vector2.ZERO, Vector2.ZERO, 10.0, 30.0, 1.0, false)
+	check(free.x < 0.0 and absf(free.y) > 0.0, "in and round: %s" % free)
+	var tight: Vector2 = HoleArmsScript.fall(offset, Vector2.ZERO, Vector2.ZERO, 10.0, 30.0, 1.0, true)
+	check(tight.x < free.x and is_zero_approx(tight.y), "straight in and harder: %s" % tight)
+	var kept: Vector2 = HoleArmsScript.fall(offset, Vector2(0.0, 50.0), Vector2.ZERO, 10.0, 30.0, 0.1, false)
+	check(kept.y > 30.0, "it keeps its own speed a while: %s" % kept)
+	var dragged: Vector2 = HoleArmsScript.fall(offset, Vector2.ZERO, Vector2(40.0, 0.0), 10.0, 30.0, 1.0, false)
+	check(is_equal_approx(dragged.x - free.x, 40.0), "and is carried on with its hole in the end")
+
+
+func test_an_imploding_hole_throws_no_more_and_its_motes_fall_in() -> void:
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	var at := Vector2(100.0, 100.0)
+	var emit: float = HoleArmsScript.emit_of(10.0)
+	for frame in 90:
+		arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	check(arms.alive > 0, "open, it has motes")
+	var frames: int = 0
+	var last: int = arms.alive
+	while arms.alive > 0 and frames < 60:
+		frames += 1
+		arms.see(track, at, HoleLooksScript.POINT, emit, false, true, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step((90 + frames) / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+		check(arms.alive <= last, "none thrown: %d after %d" % [arms.alive, last])
+		last = arms.alive
+	check(arms.alive == 0 and frames >= 3, "all in at its point, over a few frames: %d" % frames)
+	check(frames <= 39, "within its suck and freeze: %d frames" % frames)
+
+
+func test_a_gone_holes_motes_fall_in_where_it_was_then_its_track_is_let_go() -> void:
+	var arms := HoleArmsScript.new(1)
+	var track: int = arms.open(0.0, 0.0)
+	for frame in 60:
+		arms.see(track, Vector2(100.0, 100.0), 10.0, HoleArmsScript.emit_of(10.0), true, false, 0, Color.WHITE, 1.0 / 60.0)
+		arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	var frames: int = 0
+	while arms.is_open(track) and frames < 120:
+		frames += 1
+		arms.step((60 + frames) / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+	check(not arms.is_open(track), "let go once its last mote is in")
+	check(frames > 1, "its motes fell on a while first: %d" % frames)
+	check_equal(arms.open(2.0, 0.0), track, "free for the next hole")
 
 
 func test_its_motes_are_white_hot_at_the_rim() -> void:
@@ -193,18 +345,20 @@ func test_the_effects_row_turns_it_down() -> void:
 	var low := EffectsQualityScript.new(EffectsQualityScript.Level.LOW)
 	_run(90, low.hole_warps, low.hole_motes)
 	check_equal(holes.warps_drawn, 0, "no lens at Low: its art alone")
-	check_equal(holes.motes_placed, roundi(HoleLooksScript.MOTES * low.hole_motes), "a share of its motes")
+	var most: int = roundi(HoleArmsScript.MOTES * low.hole_motes)
+	check(holes.motes_placed > most / 2 and holes.motes_placed <= most, "a share of its motes: %d of %d" % [holes.motes_placed, most])
 	_run(1, SpellLightScript.MAX_WARPS, 1.0)
 	_run(1, SpellLightScript.MAX_WARPS, 1.0)
 	check_equal(holes.warps_drawn, 1, "its lens again at High")
 
 
 func test_no_more_lenses_than_the_light_draws() -> void:
-	for n in SpellLightScript.MAX_WARPS + 3:
+	var count: int = SpellLightScript.MAX_WARPS + 3
+	for n in count:
 		_place(HOLE, Vector2(40.0 + 50.0 * n, 150.0))
 	_run(90)
 	check_equal(holes.warps_drawn, SpellLightScript.MAX_WARPS, "past them a hole is its art alone")
-	check_equal(holes.motes_placed, (SpellLightScript.MAX_WARPS + 3) * HoleLooksScript.MOTES, "every hole's motes")
+	check(holes.motes_placed > count * HoleArmsScript.MOTES / 2 and holes.motes_placed <= count * HoleArmsScript.MOTES, "every hole's motes: %d" % holes.motes_placed)
 
 
 func test_nothing_is_drawn_once_it_is_gone() -> void:
@@ -255,8 +409,8 @@ func test_a_second_drawing_before_a_step_is_read_alone() -> void:
 
 
 func test_its_lens_starts_at_its_art_as_it_is_born() -> void:
-	check_equal(HoleLooksScript.core_of(10.0, 0), 6.0, "born at 0.6 of its size, as its art")
-	check_equal(HoleLooksScript.core_of(10.0, 7), HoleLooksScript.POINT, "collapsed to its point")
+	check_equal(HoleLooksScript.core_of(10.0, Vector2(-1.0, 0.0)), 6.0, "born at 0.6 of its size, as its art")
+	check_equal(HoleLooksScript.core_of(10.0, Vector2(1.0, 1.0)), HoleLooksScript.POINT, "collapsed to its point")
 
 
 func test_a_hole_is_drawn_at_its_exact_size_as_it_grows() -> void:
@@ -276,15 +430,32 @@ func test_a_hole_that_ends_early_still_collapses() -> void:
 	_run(1)
 	check_equal(holes.ends_playing(), 1, "its collapse plays on where it was")
 	check(holes._after_node.visible and holes._after_node.multimesh.visible_instance_count == 1, "drawn by its card's shader")
-	var stages: Array[int] = []
+	var shares: Array[float] = []
 	for n in 30:
 		_run(1)
 		if holes.ends_playing() > 0:
-			stages.append(HoleLooksScript.stage_of(Vector2(ManagerScript.STILL_START, holes._after_left[0]), HOLE.look_open, HOLE.look_fade))
-	check(stages.size() >= 3, "over at least a frame a stage: %d frames" % stages.size())
-	check(stages.front() == 5 and stages.back() == 7 and stages.has(6), "from its shrink's first frame to its point: %s" % [stages])
+			shares.append(HoleLooksScript.state_of(Vector2(ManagerScript.STILL_START, holes._after_left[0]), HOLE.look_open, HOLE.look_fade).y)
+	check(shares.size() >= 8, "over many frames: %d" % shares.size())
+	check(shares.front() < 0.3 and shares.back() == 1.0, "from its shrink's start to its point: %s" % [shares])
+	for n in range(1, shares.size()):
+		check(shares[n] >= shares[n - 1] and shares[n] - shares[n - 1] < 0.25, "a little a frame: %s" % [shares])
 	check_equal(holes.ends_playing(), 0, "then gone")
 	check(not holes._after_node.visible, "and no longer drawn")
+
+
+func test_a_hole_let_go_as_it_opens_shrinks_from_the_size_it_had() -> void:
+	var slot: int = _place(HOLE, Vector2(200.0, 150.0))
+	# Its birth is look_open (0.4 s): a little into its opening.
+	_run(roundi((HOLE.look_open + HoleLooksScript.OPEN_TIME * 0.3) * 60.0))
+	var before: float = HoleLooksScript.core_of(10.0, holes._last_state[0])
+	check(holes._last_state[0].x > 0.0 and holes._last_state[0].x < 1.0, "opening: %s" % holes._last_state[0])
+	mgr.end_life(slot)
+	_run(1)
+	check_equal(holes.ends_playing(), 1, "it shrinks on where it was")
+	var opened: float = HoleLooksScript.state_of(Vector2(holes._after_since[0], holes._after_left[0]), HOLE.look_open, HOLE.look_fade).x
+	check(absf(opened - holes._last_state[0].x) < 0.0001 or opened < 1.0, "never first opened fully: %s" % opened)
+	check(HoleLooksScript.core_of(10.0, Vector2(opened, 0.0)) <= before + 0.0001, "no bigger than it was")
+	check(is_equal_approx(HoleLooksScript.since_of(0.5, 0.4), 0.4 + HoleLooksScript.OPEN_TIME * 0.5), "the clock of half open")
 
 
 func test_an_end_code_runs_the_still_clock_on() -> void:
@@ -362,4 +533,5 @@ func test_its_implosion_is_the_carriers_suck_and_freeze() -> void:
 	check(is_equal_approx(HoleLooksScript.HOLD_SHARE * HOLE.look_fade, SpellLimits.HOLE_FREEZE), "its point is held for the freeze")
 	var shader: String = (HOLE.look_shader as Shader).code
 	check(shader.contains("const float HOLD = 0.15 / 0.65;"), "the shader holds its share as 0.15 / 0.65")
+	check(shader.contains("const float OPEN_TIME = %s;" % HoleLooksScript.OPEN_TIME), "the shader opens over OPEN_TIME, as here")
 	check(is_equal_approx(SpellLimits.HOLE_FREEZE, 0.15) and is_equal_approx(SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE, 0.65), "which is the freeze over the suck and freeze (change the shader's HOLD with them)")

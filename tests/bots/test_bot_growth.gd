@@ -14,8 +14,9 @@ const BotScript := preload("res://bench/bots/bot.gd")
 
 const DT: float = 1.0 / 60.0
 const PLAYERS: int = 4
-## The runs' seeds (each a crypt with a shop and a Spellmerger): whether a build grows by the boss
-## depends on what its run's drops and shop offer it, so the party's growth is held over the runs.
+## The runs' recordings' seeds (each deals a crypt with a shop and a Spellmerger): whether a build
+## grows by the boss depends on what its run's drops and shop offer it, so the party's growth is held
+## over the runs.
 const RUN_SEEDS: Array[int] = [1402821896, 0x5ba1_9b01, 0x2468_ace0]
 ## How long the run may take to reach its boss's room (game seconds).
 const TIME_LIMIT: float = 1200.0
@@ -52,6 +53,9 @@ func after_each() -> void:
 	for bot in _bots:
 		bot.leave()
 	_bots.clear()
+	var frames: Node = root.get_node("Frames")
+	if bool(frames.call("is_recording")):
+		frames.call("stop_recording")
 	_flow.stop_run()
 	_flow.world_parent = null
 	for seat in 4:
@@ -87,9 +91,6 @@ func test_a_four_bot_runs_builds_grow_by_the_boss() -> void:
 ## levels above the first and relics, summed; `shopped`: takes, buys and merges sent; `merged`: merges
 ## the game made).
 func _run_to_boss(run_seed: int) -> Dictionary:
-	var registry: Node = root.get_node("Registry")
-	var default: StarterBuild = StarterBuild.all_of(registry)[0]
-	var party := PartyLoadout.new()
 	_bots.clear()
 	_at_boss = false
 	_merged = 0
@@ -97,11 +98,13 @@ func _run_to_boss(run_seed: int) -> Dictionary:
 		var bot := BotScript.new()
 		check(bot.join(seat, BotScript.Mode.FIGHTER, _input, _flow), "bot %d takes its seat" % seat)
 		_bots.append(bot)
-		party.put(seat, default.loadout(registry))
-	_flow.mode = FlowScript.MODE_RUN
-	_tick.begin_run()
-	_tick.sim.run_seed = run_seed
-	check(_flow.start_run(0, party), "the crypt run of seed %d starts" % run_seed)
+	# Recorded under `run_seed`, which deals the run's seed: a run's seed is the frames service's to
+	# give (core/sim/sim_seed.gd), and one set on the sim before `start_run` is dealt anew by its
+	# `Tick.begin_run` (found 2026-12-04: every run of this test was another map). Play starts it,
+	# each seat with the default starter build (no Armory pick).
+	var frames: Node = root.get_node("Frames")
+	frames.call("record", &"play_requested", 0, run_seed)
+	check(_flow.mode == FlowScript.MODE_RUN and _flow.get_wizard(0) != null, "the crypt run of seed %d starts" % run_seed)
 	var ticks: int = 0
 	while not _at_boss and ticks < roundi(TIME_LIMIT / DT) and _flow.mode == FlowScript.MODE_RUN:
 		_tick.run(DT)
@@ -121,6 +124,7 @@ func _run_to_boss(run_seed: int) -> Dictionary:
 	for bot in _bots:
 		bot.leave()
 	_bots.clear()
+	frames.call("stop_recording")
 	_flow.stop_run()
 	for seat in 4:
 		_input.leave(seat)

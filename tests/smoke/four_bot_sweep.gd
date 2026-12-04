@@ -14,8 +14,9 @@ extends SceneTree
 ##   SWEEP seed 9: LOST (run seed 456...): player 2 is down at the end (and was not revived)
 ##   SWEEP RESULT: 3 of 40 seeds lost (7.5%): 9, 21, 33
 
-const RunnerScript := preload("res://tests/smoke/four_bot_runner.gd")
-const FreshGameScript := preload("res://tests/support/fresh_game.gd")
+# The runner and the fresh game are loaded once the tree stands, never preloaded: a main script's
+# preloads compile before the autoloads, and the bot's scripts compiled then are never freed
+# (tests/README.md, "A runner of its own").
 
 const SEEDS_ARGUMENT: String = "--seeds="
 const DEFAULT_FIRST: int = 1
@@ -79,7 +80,7 @@ static func result_line(played: int, lost: PackedStringArray) -> String:
 func _play(replay_seed: int) -> void:
 	_done = false
 	_failures = []
-	var runner: Node = RunnerScript.new()
+	var runner: Node = (load("res://tests/smoke/four_bot_runner.gd") as Script).new() as Node
 	runner.set("replay_seed_wanted", replay_seed)
 	runner.set("standalone", false)
 	runner.connect("finished", _on_finished)
@@ -112,5 +113,5 @@ func _fresh_game() -> void:
 			child.free()
 	Engine.time_scale = 1.0
 	InputMap.load_from_project_settings()
-	FreshGameScript.restart(root)
+	(load("res://tests/support/fresh_game.gd") as Script).call(&"restart", root)
 	await process_frame

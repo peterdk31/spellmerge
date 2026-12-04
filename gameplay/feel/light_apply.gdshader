@@ -25,16 +25,16 @@ shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
 // The warp circles (SpellLight.set_warps; a hole's lens, gameplay/feel/hole_looks.gd): `warp_count` of
 // `warps`, each a world point (x, y), the radius of the core round it (z, world pixels) and how far in
-// its lens draws the floor (w, whole world pixels at its innermost band). Outside the core, in
-// WARP_BANDS bands each WARP_BAND of its radius wide (at least WARP_BAND_LEAST pixels), a pixel shows
-// the picture w, two thirds of w and a third of w (rounded to whole pixels) further out along its ray
-// from the point: the floor drawn in toward it in steps, by whole art pixels, nearest, no blending (no
-// blur). The first circle a pixel is in is the one it shows. A fixed loop with no return inside it
-// (both renderers, D1). MAX_WARPS is SpellLight.MAX_WARPS.
+// its lens draws the floor (w, world pixels at the core's edge, any part of one). Outside the core, out
+// to WARP_REACH of its radius (at least WARP_REACH_LEAST pixels), a pixel shows the picture further out
+// along its ray from the point, w at the core's edge falling evenly to none at the lens's edge: the floor
+// drawn in toward it with no seam, and a lens that deepens or shallows a little a frame as w and z
+// change (the owner, 2026-12-04: smooth). Read on the art's pixels, nearest, no blending (no blur). The
+// first circle a pixel is in is the one it shows. A fixed loop with no return inside it (both renderers,
+// D1). MAX_WARPS is SpellLight.MAX_WARPS.
 #define MAX_WARPS 8
-#define WARP_BANDS 3.0
-#define WARP_BAND 0.5
-#define WARP_BAND_LEAST 2.0
+#define WARP_REACH 1.5
+#define WARP_REACH_LEAST 6.0
 uniform vec4 warps[MAX_WARPS];
 uniform int warp_count = 0;
 // Where the pixel is in the world (the rect's own place through its transform: the world's).
@@ -59,10 +59,10 @@ vec2 warp_source(vec2 at) {
 		vec4 w = warps[k];
 		vec2 off = at - w.xy;
 		float d = length(off);
-		float band = max(WARP_BAND_LEAST, floor(w.z * WARP_BAND + 0.5));
+		float reach = max(WARP_REACH_LEAST, w.z * WARP_REACH);
 		float out_by = d - w.z;
-		if (d > 0.0 && out_by >= 0.0 && out_by < band * WARP_BANDS) {
-			float push = floor(w.w * (WARP_BANDS - floor(out_by / band)) / WARP_BANDS + 0.5);
+		if (d > 0.0 && out_by >= 0.0 && out_by < reach) {
+			float push = w.w * (1.0 - out_by / reach);
 			from = at + floor(off / d * push * ART_DETAIL + 0.5) / ART_DETAIL;
 			// Found (a break, not a return from inside the loop).
 			break;

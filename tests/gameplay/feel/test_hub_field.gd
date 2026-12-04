@@ -603,7 +603,7 @@ func test_the_pulses_wake_it_and_stamp_nothing_and_change_no_hash() -> void:
 	var hashes: Array[int] = []
 	var most_spells: int = 0
 	var dropped_before: int = field.glow.dropped
-	var begun_before: int = field.spells.ripples_begun
+	var begun_before: int = field.field_spells.ripples_begun
 	for pulse in 3:
 		combat.call("hit", ActorsScript.NONE, keeper, 1.0)
 		var saw_ring: bool = false
@@ -618,7 +618,7 @@ func test_the_pulses_wake_it_and_stamp_nothing_and_change_no_hash() -> void:
 		check(saw_ring, "ring %d drawn from the live pulse" % (pulse + 1))
 		levels.append(field.rings.reached)
 	check_equal(levels, [1, 2, 3], "each pulse's level reached as its ring ends")
-	check_equal([most_spells, field.glow.dropped - dropped_before, field.spells.ripples_begun - begun_before], [0, 0, 0], "the guide's pulses (and their blasts) stamp nothing, at any frame")
+	check_equal([most_spells, field.glow.dropped - dropped_before, field.field_spells.ripples_begun - begun_before], [0, 0, 0], "the guide's pulses (and their blasts) stamp nothing, at any frame")
 	check(field.awake, "awake after pulse 3")
 	check(hashes.all(func(h: int) -> bool: return h == 0), "the field changes nothing in the game's hash")
 
@@ -662,7 +662,7 @@ func test_no_allocation_a_frame_over_a_minute_of_four_wizards_walking() -> void:
 		grown_memory.append(int(Performance.get_monitor(Performance.MEMORY_STATIC)) - memory)
 	events.effects_changed.emit(EffectsSetting.HIGH)
 	check(field.glow.walk_count > 0, "the wizards' trails lit")
-	check(field.spells.ripples_begun > 0, "the blasts rippled")
+	check(field.field_spells.ripples_begun > 0, "the blasts rippled")
 	check(field.low_path().has_mask(), "the low-effects path drew")
 	check(most_walk <= HubFieldScript.WALK_BUDGET, "at most 160 walking texels a frame (%d)" % most_walk)
 	check(field.glow.walk_count <= FieldGlow.WALK_ENTRIES and field.glow.spell_count <= FieldGlow.SPELL_ENTRIES, "neither list past its size")

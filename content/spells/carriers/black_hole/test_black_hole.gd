@@ -69,13 +69,16 @@ func test_the_card() -> void:
 	var problems: Array[Dictionary] = SpellValidator.check_component(HOLE, SpellValidator.load_manifest())
 	check(problems.is_empty(), "the validator takes it: %s" % [problems])
 	var carrier: Carrier = Carriers.of(&"black_hole")
-	var traits: int = CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
-	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; and it pulls (WELL, the AI's)")
+	var traits: int = CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
+	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; it flies once born (H1); and it pulls (WELL, the AI's)")
 	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
 	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and is_zero_approx(HOLE.grow_time), "it is born small, then grows over its life (no grow_time)")
-	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.SPIRAL]:
+	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]:
 		check(not carrier.works(behaviour), "behaviour %d does nothing on it" % behaviour)
-	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]:
+	# What changes a flight changes its (the owner, 2026-12-04: "spiral and other projectile modifiers
+	# should work for them").
+	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT,
+			ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.GHOST]:
 		check(carrier.works(behaviour), "behaviour %d works on it" % behaviour)
 
 
@@ -130,6 +133,27 @@ func test_it_stops_short_of_a_wall() -> void:
 	_arena.run(HOLE.lifetime - 0.5)
 	check_equal(_holes().hole_count(), 1, "still open")
 	check(_at(slot).x < 30.0 and _at(slot).x > 20.0, "it stopped short of the wall (%s)" % _at(slot))
+	check_equal(_arena.projectiles.motion_of(slot), ManagerScript.MOTION_STILL, "and stands still there")
+
+
+func test_on_wall_fires_once_as_it_halts() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.add_wall(Rect2(30.0, -40.0, 20.0, 80.0))
+	var met: Array[int] = [0]
+	_arena.projectiles.wall_met.connect(func(_caster: int, _at_wall: Vector2, _way: Vector2, _tag: int, _shot: int) -> void: met[0] += 1)
+	var slot: int = _open(["on_wall", "black_hole", "atom"])
+	var steps: int = 0
+	while met[0] == 0 and steps < int(2.0 / STEP):
+		_arena.run(STEP)
+		steps += 1
+	_arena.run(STEP * 2.0)
+	var others: int = 0
+	for n in _arena.projectiles._high:
+		if _arena.projectiles.is_alive(n) and n != slot:
+			others += 1
+	check(others > 0, "and its payload fired from there (%d shots)" % others)
+	_arena.run(1.0)
+	check_equal(met[0], 1, "once, as it stays there")
 
 
 func test_it_pulls_foes_and_not_its_caster_or_a_teammate() -> void:
@@ -467,7 +491,7 @@ func test_two_holes_bend_round_each_other_never_merging() -> void:
 		if _holes().hole_count() < 2:
 			return
 		closest = minf(closest, _at(a).distance_to(_at(b)))
-		turned = maxf(turned, absf(_holes()._bh_way[0].angle()))
+		turned = maxf(turned, absf((_at(a) - _arena.projectiles.get_prev_of(a)).angle()))
 	check(turned > 0.5, "their paths bent round each other (%.2f rad)" % turned)
 	check(closest > HOLE.radius, "never merging (closest %.1f px)" % closest)
 
@@ -594,17 +618,14 @@ func test_a_stuck_hole_stays_stuck_beside_another() -> void:
 	check(_at(stuck).is_equal_approx(at), "the stuck one stays where it is (%s)" % _at(stuck))
 
 
-func test_well_turn_is_the_turn_a_shot_takes() -> void:
-	_arena = ArenaScript.new(root)
-	var hole_slot: int = _open_fully(["black_hole"])
-	var manager := _arena.projectiles
-	var from: Vector2 = _at(hole_slot) + Vector2(0.0, -40.0)
-	var turn: float = manager.well_turn(_holes().hole_well(0), from)
-	check(turn > 0.0, "a turn within its reach (%.2f)" % turn)
-	check_equal(manager.well_turn(_holes().hole_well(0), _at(hole_slot) + Vector2(0.0, -200.0)), 0.0, "none past it")
-	var shot: int = manager.spawn(9, from - Vector2(300.0, 0.0) * STEP, Vector2(300.0, 0.0), 2.0, 2.0, 0)
-	_arena.run(STEP)
-	check(absf(absf(manager.get_velocity_of(shot).angle()) - turn * STEP) < 0.01, "the angle a shot there turns in a step (%.4f, %.4f)" % [manager.get_velocity_of(shot).angle(), turn * STEP])
+func test_gravity_pulls_toward_the_other_harder_near_it_and_by_its_size() -> void:
+	var near: Vector2 = CarrierBlackHole.gravity_pull(Vector2(30.0, 0.0), 1.0)
+	var far: Vector2 = CarrierBlackHole.gravity_pull(Vector2(60.0, 0.0), 1.0)
+	check(near.x > 0.0 and is_zero_approx(near.y), "toward the other (%s)" % near)
+	check(near.x > far.x, "harder nearer (%.1f, %.1f)" % [near.x, far.x])
+	check(CarrierBlackHole.gravity_pull(Vector2(30.0, 0.0), 2.0).is_equal_approx(near * 2.0), "twice the size, twice the pull")
+	check_equal(CarrierBlackHole.gravity_pull(Vector2(30.0, 0.0), 0.0), Vector2.ZERO, "a frozen one pulls nothing")
+	check(CarrierBlackHole.gravity_pull(Vector2.ZERO, 1.0).is_finite(), "softened: finite on one spot")
 
 
 func test_a_beams_growth_is_its_feed_in_meals() -> void:
@@ -614,12 +635,20 @@ func test_a_beams_growth_is_its_feed_in_meals() -> void:
 	check_equal(CarrierBlackHole.beam_growth(5.0, 0.0), 0.0, "none for a hole of no damage")
 
 
-func test_the_way_that_skims_a_core() -> void:
-	var skim: Vector2 = CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, 0.2))
-	check(skim.is_equal_approx(Vector2(sqrt(0.75), 0.5)), "out to the side it heads round, touching the circle (%s)" % skim)
-	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2(1.0, -0.2)).is_equal_approx(Vector2(sqrt(0.75), -0.5)), "either side")
-	check(CarrierBlackHole.skim_way(Vector2(100.0, 0.0), 50.0, Vector2.RIGHT).y > 0.0, "one way for one heading straight in")
-	check(CarrierBlackHole.skim_way(Vector2(10.0, 0.0), 50.0, Vector2(0.0, 1.0)).is_equal_approx(Vector2(0.0, 1.0)), "inside it, straight out to the side")
+func test_a_pack_pair_is_held_at_its_gap_and_swung_round() -> void:
+	var cores: float = 10.0
+	var gap: float = SpellLimits.HOLE_PACK_GAP * cores + SpellLimits.HOLE_PACK_GAP_PX
+	var far: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap * 2.0, 0.0), Vector2.ZERO, cores, Vector2.UP)
+	check(far.x < 0.0, "pulled together past its gap (%s)" % far)
+	var near: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap * 0.5, 0.0), Vector2.ZERO, cores, Vector2.UP)
+	check(near.x > 0.0, "pushed apart inside it (%s)" % near)
+	var at: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap, 0.0), Vector2.ZERO, cores, Vector2.UP)
+	check(absf(at.x) < 0.001 and at.y > 0.0, "at its gap only swung round, anticlockwise (%s)" % at)
+	var spun: Vector2 = CarrierBlackHole.pack_pull(Vector2(gap, 0.0), Vector2(0.0, SpellLimits.HOLE_PACK_SPIN * gap), cores, Vector2.UP)
+	check(spun.is_zero_approx(), "none once it turns at its spin (%s)" % spun)
+	check_equal(CarrierBlackHole.pack_pull(Vector2(gap * (SpellLimits.HOLE_PACK_REACH + 0.1), 0.0), Vector2.ZERO, cores, Vector2.UP), Vector2.ZERO, "none past its reach")
+	var one_spot: Vector2 = CarrierBlackHole.pack_pull(Vector2.ZERO, Vector2.ZERO, cores, Vector2.RIGHT)
+	check(one_spot.y < 0.0, "two on one spot pushed apart across the aim, the second to its left (%s)" % one_spot)
 
 
 func test_a_weaker_bend_at_its_edge() -> void:
@@ -755,3 +784,132 @@ func test_a_hole_whose_caster_goes_or_cleared_ends_quietly() -> void:
 	check_equal(_arena.projectiles.well_count(), 0, "and its well closes")
 	_arena.run(HOLE.lifetime + 0.5)
 	check_equal(_arena.lost(imp), 0, "with no collapse")
+
+
+## H11 (the owner, 2026-12-04: "orbiting planets moving forwards"): three holes cast together circle
+## their middle, never merging, while it flies on along the aim at nearly the card's speed.
+func test_holes_cast_together_circle_as_their_pack_flies_on() -> void:
+	_arena = ArenaScript.new(root)
+	_open(["plus_two", "black_hole"])
+	check_equal(_holes().hole_count(), 3, "three holes, opened on one spot")
+	_arena.run(HOLE.birth_time + 1.0)
+	var middle: Vector2 = _pack_middle()
+	var turn_from: float = (_at(_holes().hole_slot(0)) - middle).angle()
+	# A quarter of a second: well under half a turn, so the angle is not wrapped.
+	_arena.run(0.25)
+	var turned: float = angle_difference(turn_from, (_at(_holes().hole_slot(0)) - _pack_middle()).angle())
+	check(turned > 0.4, "the holes circled their middle, anticlockwise (%.2f rad)" % turned)
+	var flown: float = 2.0
+	_arena.run(flown - 0.25)
+	check_equal(_holes().hole_count(), 3, "none merged nor ended")
+	var now: Vector2 = _pack_middle()
+	var on: Vector2 = now - middle
+	check(on.x > HOLE.speed * flown * 0.8 and absf(on.y) < HOLE.speed * flown * 0.2, "the pack flew on along the aim at nearly its speed (%s in %.1f s)" % [on, flown])
+	for i in 3:
+		var out: float = _at(_holes().hole_slot(i)).distance_to(now)
+		check(out > _arena.projectiles.get_radius_of(_holes().hole_slot(i)), "each apart from the middle, past its core (%.1f px)" % out)
+
+
+func _pack_middle() -> Vector2:
+	var sum: Vector2 = Vector2.ZERO
+	for i in _holes().hole_count():
+		sum += _at(_holes().hole_slot(i))
+	return sum / maxf(_holes().hole_count(), 1.0)
+
+
+## A lone hole flies straight on at its card's speed: no pack, no pull, no curve of its own (every
+## shot's burst is not a hole's, `speed_curve`).
+func test_a_lone_hole_flies_steady() -> void:
+	var carrier: Carrier = Carriers.of(&"black_hole")
+	var spell := CompiledSpell.new()
+	check(carrier.speed_curve(spell).is_equal_approx(Vector3.ONE), "no curve but its cards' (%s)" % carrier.speed_curve(spell))
+	spell.speed_end *= 0.5
+	check(is_equal_approx(carrier.speed_curve(spell).y, 0.5), "a card's curve curves it")
+	_arena = ArenaScript.new(root)
+	var slot: int = _open_fully(["black_hole"])
+	_arena.run(0.5)
+	var from: Vector2 = _at(slot)
+	_arena.run(1.0)
+	var flown: Vector2 = _at(slot) - from
+	check(absf(flown.x - HOLE.speed) < 1.0 and absf(flown.y) < 0.01, "%.1f px a second along its aim (%s)" % [HOLE.speed, flown])
+
+
+## Spiral (the owner, 2026-12-04: "spiral and other projectile modifiers should work for them"): it
+## weaves round its line as a shot does.
+func test_spiral_weaves_its_flight() -> void:
+	_arena = ArenaScript.new(root)
+	var slot: int = _open_fully(["spiral", "black_hole"])
+	check(_arena.projectiles.has_flags(slot, ManagerScript.F_WAVE), "it weaves once born")
+	var most: float = 0.0
+	for n in int(1.0 / STEP):
+		_arena.run(STEP)
+		most = maxf(most, absf(_at(slot).y))
+	check(most > 4.0, "off its line and back (%.1f px)" % most)
+	check(_at(slot).x > HOLE.speed * 0.8, "still going on along its aim (%s)" % _at(slot))
+
+
+## Return: it flies back home in the second half of its life, as a shot does.
+func test_return_brings_it_back() -> void:
+	_arena = ArenaScript.new(root)
+	var slot: int = _open_fully(["return", "black_hole"])
+	_arena.run(HOLE.lifetime * 0.45)
+	var out: float = _at(slot).x
+	_arena.run(HOLE.lifetime * 0.3)
+	check(_at(slot).x < out - 10.0, "on its way back (%.1f from %.1f)" % [_at(slot).x, out])
+
+
+## H12: a hole that drifts into a portal's mouth comes out of every exit, the first way out keeping it
+## and each other a full copy, as big, with its tally and its cast (none of them merge).
+func test_a_hole_through_a_portal_comes_out_of_every_exit() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.install_cards(0, 0, ["plus_two", "portal"])
+	_arena.install_cards(0, 1, ["black_hole"])
+	check(_arena.cast(0, 0), "the portal is cast")
+	check(_arena.cast(0, 1), "the hole is cast")
+	var steps: int = 0
+	while _holes().hole_count() < 3 and steps < int(3.0 / STEP):
+		_arena.run(STEP)
+		steps += 1
+	check_equal(_holes().hole_count(), 3, "the hole and two copies")
+	_arena.run(0.2)
+	check_equal(_holes().hole_count(), 3, "none merged")
+	var size: float = _arena.projectiles.get_radius_of(_holes().hole_slot(0))
+	var span: float = _arena.projectiles.get_span_of(_holes().hole_slot(0))
+	for i in _holes().hole_count():
+		var slot: int = _holes().hole_slot(i)
+		check(_at(slot).length() > 150.0, "each out past its exit (%s)" % _at(slot))
+		check(_holes().hole_well(i) >= 0, "each with a well of its own")
+		check(absf(_arena.projectiles.get_radius_of(slot) - size) < 0.5, "each as big as the hole (%.1f, %.1f)" % [_arena.projectiles.get_radius_of(slot), size])
+		check(is_equal_approx(_arena.projectiles.get_span_of(slot), span), "each with its whole life")
+		check(_arena.projectiles.has_flags(slot, ManagerScript.F_HOLE), "each a hole's shot")
+		check(_arena.projectiles.get_velocity_of(slot).length() > HOLE.speed * 0.9, "each flying on")
+
+
+## Only a flying hole halts at a wall (`F_HOLE`): one circling a point ends there as any shot does,
+## never halting nor meeting the wall step after step.
+func test_a_circling_hole_shot_ends_at_a_wall() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.add_wall(Rect2(30.0, -40.0, 20.0, 80.0))
+	var manager := _arena.projectiles
+	var met: Array[int] = [0]
+	manager.wall_met.connect(func(_caster: int, _at_wall: Vector2, _way: Vector2, _tag: int, _shot: int) -> void: met[0] += 1)
+	var flying: int = manager.spawn(9, Vector2(0.0, -20.0), Vector2(60.0, 0.0), 5.0, 3.0, 0)
+	manager.set_hole(flying)
+	var circling: int = manager.spawn(9, Vector2(0.0, 20.0), Vector2(60.0, 0.0), 5.0, 3.0, 0)
+	manager.set_hole(circling)
+	check(manager.set_orbit(circling, 40.0, 0.0, 3.0, Vector2(0.0, 20.0)), "set circling")
+	var seq: int = manager.get_seq_of(circling)
+	_arena.run(1.5)
+	check(manager.is_alive(flying) and manager.motion_of(flying) == ManagerScript.MOTION_STILL, "the flying one halted")
+	check(not manager.is_alive(circling) or manager.get_seq_of(circling) != seq, "the circling one ended at the wall")
+	check_equal(met[0], 1, "only the halt met the wall without ending")
+
+
+## A pack is one caster's one cast (H11): holes two casters cast in one step pull as gravity does.
+func test_two_casters_holes_cast_together_are_no_pack() -> void:
+	var holes := CarrierBlackHole.new()
+	holes._bh_cast = PackedInt64Array([5, 5, 5])
+	holes._bh_actor = PackedInt32Array([0, 1, 0])
+	holes._bh_tag = PackedInt32Array([7, 8, 7])
+	check(holes._pack(0, 2), "one caster's one cast")
+	check(not holes._pack(0, 1), "not another caster's")

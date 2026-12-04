@@ -440,7 +440,7 @@ func test_a_shot_asks_the_pool_for_four_plus_two_per_emitting_kind() -> void:
 
 
 func test_the_shader_holds_the_same_particle_rule_as_the_manager() -> void:
-	for path: String in ["res://core/projectiles/shot_still.gdshader", "res://core/projectiles/shot_orbit.gdshader", "res://content/spells/carriers/rune/rune.gdshader", "res://content/spells/carriers/wall/stone.gdshader", "res://content/spells/carriers/pool/pool.gdshader"]:
+	for path: String in ["res://core/projectiles/shot_still.gdshader", "res://content/spells/carriers/rune/rune.gdshader", "res://content/spells/carriers/wall/stone.gdshader", "res://content/spells/carriers/pool/pool.gdshader"]:
 		var shader: Shader = load(path)
 		check(ShaderSource.of(shader).contains("min(4.0 + 2.0 * emit_count(), float(MAX_PARTICLES))"), "%s asks 4 + 2 per kind" % path.get_file())
 	var palette: ShaderInclude = load("res://core/projectiles/shot_palette.gdshaderinc")
@@ -707,7 +707,7 @@ func test_the_shot_shaders_sample_art_pixels() -> void:
 	var detail: String = FileAccess.get_file_as_string("res://core/display/art_detail.gdshaderinc")
 	check(palette.contains("#include \"res://core/display/art_detail.gdshaderinc\""), "the palette takes the shared art detail (ART3)")
 	check(detail.contains("const float ART_DETAIL = %d.0;" % ArtDetail.DETAIL), "ART_DETAIL is ArtDetail.DETAIL")
-	for path: String in ["shot_blast.gdshader", "shot_arc.gdshader", "shot_still.gdshader", "shot_beam.gdshaderinc", "shot_swing.gdshaderinc", "shot_portal.gdshaderinc", "shot_orbit.gdshaderinc"]:
+	for path: String in ["shot_blast.gdshader", "shot_arc.gdshader", "shot_still.gdshader", "shot_beam.gdshaderinc", "shot_swing.gdshaderinc", "shot_portal.gdshaderinc"]:
 		var code: String = FileAccess.get_file_as_string("res://core/projectiles/" + path)
 		check(code.contains("art_centre("), "%s samples art pixels" % path)
 

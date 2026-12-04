@@ -284,7 +284,7 @@ func test_a_closed_actor_loses_its_hold() -> void:
 	check_equal(_world.table.held_left(id), 0.0, "and the id comes back free")
 
 
-## The rule plays the cues of the moments it hears; a card's cast, shown and wind cues are Feel's
+## The rule plays the cues of the moments it hears; a card's cast, shown and wind cues and wind look are Feel's
 ## alone, so none of them may hold (it would hold in Feel's old way only, which is gone).
 func test_no_cast_shown_or_wind_cue_holds() -> void:
 	var cards: Array = _world.registry.call(&"get_all", &"spells") as Array
@@ -293,7 +293,7 @@ func test_no_cast_shown_or_wind_cue_holds() -> void:
 		if not card is CarrierCard:
 			continue
 		var carrier_card: CarrierCard = card as CarrierCard
-		for id: StringName in [carrier_card.cast_cue, carrier_card.shown_cue, carrier_card.wind_cue]:
+		for id: StringName in [carrier_card.cast_cue, carrier_card.shown_cue, carrier_card.wind_cue, carrier_card.wind_look]:
 			var cue: CueBase = _cue(id)
 			if cue == null:
 				continue

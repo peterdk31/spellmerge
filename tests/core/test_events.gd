@@ -137,7 +137,7 @@ const EVENTS: Dictionary = {
 	&"mana_refund_requested": [["caster", TYPE_INT], ["staff", TYPE_INT], ["amount", TYPE_FLOAT]],
 	&"mana_spend_requested": [["caster", TYPE_INT], ["staff", TYPE_INT], ["amount", TYPE_FLOAT]],
 	&"cast_fizzled": [["caster", TYPE_INT], ["staff", TYPE_INT]],
-	&"cast_winding": [["caster", TYPE_INT], ["staff", TYPE_INT], ["carrier_card", TYPE_STRING_NAME], ["origin", TYPE_VECTOR2], ["direction", TYPE_VECTOR2], ["seconds", TYPE_FLOAT], ["tint", TYPE_COLOR], ["look", TYPE_INT], ["tag", TYPE_INT], ["cue", TYPE_STRING_NAME]],
+	&"cast_winding": [["caster", TYPE_INT], ["staff", TYPE_INT], ["carrier_card", TYPE_STRING_NAME], ["origin", TYPE_VECTOR2], ["direction", TYPE_VECTOR2], ["seconds", TYPE_FLOAT], ["tint", TYPE_COLOR], ["look", TYPE_INT], ["tag", TYPE_INT], ["cue", TYPE_STRING_NAME], ["look_cards", TYPE_ARRAY], ["look_seconds", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"aim_locked": [["caster", TYPE_INT], ["staff", TYPE_INT]],
 	&"boss_shown": [["actor", TYPE_INT], ["boss_name", TYPE_STRING], ["lore", TYPE_STRING], ["marks", TYPE_PACKED_FLOAT32_ARRAY], ["has_intro", TYPE_BOOL]],
 	&"boss_intro_opened": [["actor", TYPE_INT], ["boss_name", TYPE_STRING], ["lore", TYPE_STRING], ["intro", TYPE_OBJECT], ["page", TYPE_INT], ["fresh", TYPE_BOOL]],

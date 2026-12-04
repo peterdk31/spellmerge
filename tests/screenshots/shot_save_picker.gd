@@ -16,6 +16,7 @@ func take() -> void:
 	var save: SaveFile = slots.create(0)
 	for run in 12:
 		save.record_run("The Crypt", [2, 4, 3, 5, 1, 3, 4, 2, 5, 3, 2, 4][run], run == 9)
+	save.add_playtime(3.0 * 3600.0 + 20.0 * 60.0)
 	change_scene_to_file("res://hud/menus/main_menu/main_menu.tscn")
 	await settle()
 	var menu: Node = current_scene

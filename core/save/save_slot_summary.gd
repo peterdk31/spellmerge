@@ -9,5 +9,7 @@ var runs: int = 0
 var wins: int = 0
 var best_rooms: int = 0
 var best_place: String = ""
+## The seconds it was played in all.
+var playtime: float = 0.0
 ## When it was last played, in seconds of the Unix time (0: never).
 var played_at: int = 0

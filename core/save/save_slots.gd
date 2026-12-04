@@ -83,6 +83,7 @@ func summary(slot: int) -> SaveSlotSummary:
 		out.best_rooms = save.best_rooms()
 		out.best_place = save.best_place()
 		out.played_at = save.played_at()
+		out.playtime = save.playtime()
 	return out
 
 

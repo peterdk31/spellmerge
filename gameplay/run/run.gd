@@ -50,8 +50,8 @@ const RUN_FOLDER: StringName = &"runs"
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
-## `slots`; null: none). Only `unlocks_now` reads the save, for a run's start; a run's end writes its
-## stats (`_record_run`). Only tests set these, before adding the node; otherwise the autoloads and
+## `slots`; null: none). Only `unlocks_now` reads the save, for a run's start; Run writes nothing to
+## it (a run's stats are written by the view, hud/panels/save_keeper.gd, after the steps). Only tests set these, before adding the node; otherwise the autoloads and
 ## the game's slots are used.
 var events: EventsScript = null
 var registry: RegistryScript = null
@@ -185,7 +185,6 @@ func _on_run_outcome_reached(victory: bool) -> void:
 		if actors != null and actors.home_of_seat(seat) != ActorsScript.NONE:
 			tally.mark(seat)
 	tally.finish(victory, Sim.found(self).tick)
-	_record_run(victory)
 	events.run_ended.emit(victory)
 	events.run_summary_told.emit(tally.rows())
 
@@ -193,20 +192,6 @@ func _on_run_outcome_reached(victory: bool) -> void:
 ## This machine plays on save slot `slot` from now on (NONE: no save).
 func _on_save_slot_chosen(slot: int) -> void:
 	save = slots.open(slot) if slots != null else null
-
-
-## The run's end on this machine's save (save slots, the owner's request of 2026-12-04): one run more,
-## won or not, and the most rooms any seat cleared, with the run's name. Written only, never read in a
-## run; not by a machine playing a replay (a joiner's game, a replay watched): only the game's own.
-func _record_run(victory: bool) -> void:
-	if save == null or (frames != null and frames.is_playing()):
-		return
-	var rooms: int = 0
-	for seat in RunTally.SEATS:
-		rooms = maxi(rooms, int(tally.value(seat, RunTally.Stat.ROOMS)))
-	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, tally.run_id) as RunDefinition if registry != null else null
-	var place: String = definition.shown_name() if definition != null else String(tally.run_id).capitalize()
-	save.record_run(place, rooms, victory)
 
 
 ## The seat actor `actor` is: the seat whose own body it is, else the seat driving it now (a possessed

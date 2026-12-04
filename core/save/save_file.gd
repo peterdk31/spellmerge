@@ -4,12 +4,13 @@ extends RefCounted
 ## remembers of a player's progress between plays, in one ConfigFile under `user://` (`path`; a slot's
 ## is made by `SaveSlots`, core/save/save_slots.gd). Progress only: flags (`has_flag`, `set_flag`:
 ## the intro seen, the unlocks a run's rule changes name, run generation RG6 `flags_among`) and the
-## stats a slot's card shows (`record_run`, `runs`, `wins`, `best_rooms`, `best_place`, `played_at`),
-## each written at once. The settings are the machine's, shared by every save (`SettingsFile`).
+## stats a slot's card shows (`record_run`, `runs`, `wins`, `best_rooms`, `best_place`, `played_at`,
+## `playtime`: `add_playtime`), each written at once. The settings are the machine's, shared by every save (`SettingsFile`).
 ## A missing or unreadable file is a new save.
 ##
-## Out of the simulation: the stats are written at a run's end (Run, `run_outcome_reached`) and
-## never read in a run; a run's unlocks are read once, at its start (`Run.unlocks_now`), and travel
+## Out of the simulation: the stats and the playtime are written by the view (the HUD's save keeper,
+## hud/panels/save_keeper.gd: at a run's end, after the tick's steps, and at a few moments) and never
+## read in a run; a run's unlocks are read once, at its start (`Run.unlocks_now`), and travel
 ## in the replay's header.
 
 const SECTION: String = "flags"
@@ -21,6 +22,7 @@ const BEST_ROOMS: String = "best_rooms"
 const BEST_PLACE: String = "best_place"
 const MADE_AT: String = "made_at"
 const PLAYED_AT: String = "played_at"
+const PLAYTIME: String = "playtime"
 
 ## Where the save lives; under `user://` only (AGENTS.md, hard rules). Empty: a save kept in memory
 ## only (a path elsewhere was refused), whose writes fail.
@@ -96,7 +98,19 @@ func played_at() -> int:
 	return int(_config.get_value(STATS_SECTION, PLAYED_AT, 0))
 
 
-## A run on this save ended (Run, at `run_outcome_reached`): `place` its name for people, `rooms`
+## The seconds this save was played in all (real time, counted by the HUD's save keeper).
+func playtime() -> float:
+	return float(_config.get_value(STATS_SECTION, PLAYTIME, 0.0))
+
+
+## `seconds` more played on this save, written at once. Returns false if it could not be written.
+func add_playtime(seconds: float) -> bool:
+	_reload()
+	_config.set_value(STATS_SECTION, PLAYTIME, playtime() + maxf(seconds, 0.0))
+	return _write()
+
+
+## A run on this save ended (the HUD's save keeper, on `run_summary_told`): `place` its name for people, `rooms`
 ## the rooms it cleared, `victory` whether it was won. Counts it, keeps the best and marks the save
 ## played now. Returns false if it could not be written.
 func record_run(place: String, rooms: int, victory: bool) -> bool:

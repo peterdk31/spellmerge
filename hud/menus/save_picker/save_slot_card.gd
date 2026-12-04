@@ -1,6 +1,6 @@
 extends Button
 ## One save slot's card in the save picker (`save_picker.gd`): "Slot 1", and under it what the save
-## holds (`SaveSlotSummary`, worded by `words_of`) or "New game" for an empty slot; and the bar of a
+## holds (`SaveSlotSummary`, worded by `words_of`: runs, wins, best, playtime, the day last played) or "New game" for an empty slot; and the bar of a
 ## hold to delete (`fill`), along its foot.
 ##
 ## **Smooth** (docs/STYLE.md, "Smooth", the owner, 2026-12-04): nothing changes its look in one
@@ -16,7 +16,7 @@ const EMPTY_SPEED: float = 4.0
 const BAR_HEIGHT: float = 3.0
 const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
 ## The card's size in layout pixels.
-const SIZE: Vector2 = Vector2(300, 44)
+const SIZE: Vector2 = Vector2(360, 44)
 ## The month names a played date is worded with.
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -98,9 +98,19 @@ static func words_of(shown: SaveSlotSummary) -> String:
 			parts.append("%d win%s" % [shown.wins, "" if shown.wins == 1 else "s"])
 		if shown.best_place != "":
 			parts.append("best: %s, %d room%s" % [shown.best_place, shown.best_rooms, "" if shown.best_rooms == 1 else "s"])
+	if shown.playtime >= 60.0:
+		parts.append(time_of(shown.playtime))
 	if shown.played_at > 0:
 		parts.append("played %s" % day_of(shown.played_at))
 	return "%s\n%s" % [title, " · ".join(parts)]
+
+
+## A playtime in words: "3h 20m", or "45m" under an hour.
+static func time_of(seconds: float) -> String:
+	var minutes: int = int(seconds / 60.0)
+	if minutes < 60:
+		return "%dm" % minutes
+	return "%dh %dm" % [minutes / 60, minutes % 60]
 
 
 ## A day in words, this machine's local day ("4 Dec").

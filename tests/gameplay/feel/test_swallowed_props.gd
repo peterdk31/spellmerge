@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Props a black hole swallowed (docs/milestones/black-hole-carrier.md H8, gameplay/feel/swallowed_props.gd):
-## a swallowed prop's body art is copied as it was drawn and falls into the hole's middle over its
-## frames, faster as it nears it, a step smaller a frame, on whole pixels, then is gone; a body with no
+## a swallowed prop's body art is copied as it was drawn and spirals into the hole's middle smoothly,
+## faster as it nears it, smaller and turning a little every frame, fading at its end, then is gone; a body with no
 ## art leaves nothing; the pool never grows and a new room clears it. Bodies made here.
 const SwallowedScript := preload("res://gameplay/feel/swallowed_props.gd")
 
@@ -43,24 +43,47 @@ func _run(seconds: float) -> void:
 
 func test_it_falls_into_the_hole_and_is_gone() -> void:
 	var crate: Node2D = _prop(Vector2(100.0, 50.0))
-	_props.on_swallowed(0, crate, Vector2(140.0, 50.0), 30.0, 1, 2)
+	var middle := Vector2(140.0, 50.0)
+	_props.on_swallowed(0, crate, middle, 30.0, 1, 2)
 	check_equal(_props.count(), 1, "one falling in")
 	var piece: Sprite2D = _props.piece(0)
-	check(piece.visible and piece.global_position.is_equal_approx(Vector2(100.0, 50.0)), "as it stood (%s)" % piece.global_position)
-	var steps: Array[float] = []
-	var sizes: Array[float] = []
-	for frame in range(1, SwallowedScript.FRAMES + 1):
-		_run(1.0 / SwallowedScript.FPS)
-		steps.append(piece.global_position.x)
-		sizes.append(piece.global_scale.x)
-		check(piece.global_position == piece.global_position.round(), "on whole pixels")
-	for k in range(1, steps.size()):
-		check(steps[k] > steps[k - 1] and steps[k] - steps[k - 1] >= steps[k - 1] - (steps[k - 2] if k > 1 else 100.0), "faster as it nears it: %s" % [steps])
-		check(sizes[k] < sizes[k - 1], "a step smaller a frame: %s" % [sizes])
-	check(is_equal_approx(steps.back(), 140.0), "at the hole's middle at its last")
-	_run(1.0 / SwallowedScript.FPS)
+	check(piece.visible and _drawn_at(piece).is_equal_approx(Vector2(100.0, 50.0)), "as it stood (%s)" % _drawn_at(piece))
+	var last: float = 40.0
+	var last_size: float = piece.global_scale.x
+	var between: int = 0
+	var frames: int = 0
+	while _props.count() > 0 and frames < 60:
+		_run(STEP)
+		frames += 1
+		if _props.count() == 0:
+			break
+		var at: Vector2 = _drawn_at(piece)
+		var distance: float = at.distance_to(middle)
+		check(distance <= last + 0.001 and last - distance < 6.0, "in a little a frame: %s after %s" % [distance, last])
+		check(piece.global_scale.x < last_size, "smaller a little a frame")
+		check(piece.global_position == piece.global_position.floor(), "its node on a whole pixel")
+		if at != at.round():
+			between += 1
+		last = distance
+		last_size = piece.global_scale.x
+	check(between > 0, "drawn between pixels: smooth")
+	check(frames >= roundi(SwallowedScript.FALL_TIME / STEP) - 1, "over its fall: %d frames" % frames)
+	check(last < 2.0, "at the hole's middle at its end: %s" % last)
 	check_equal(_props.count(), 0, "then gone")
 	check(not piece.visible, "and no longer drawn")
+
+
+func test_it_spirals_in_and_fades_at_its_end() -> void:
+	var from := Vector2(100.0, 50.0)
+	var to := Vector2(140.0, 50.0)
+	var half: Vector2 = SwallowedScript.spot_of(from, to, 0.5)
+	check(absf(half.y - to.y) > 1.0, "turned off the straight line: %s" % half)
+	check(SwallowedScript.fade_of(0.2) == 1.0 and SwallowedScript.fade_of(1.0) == 0.0 and SwallowedScript.fade_of(0.85) < 1.0, "whole, then fading at its end")
+
+
+## Where piece `piece` draws its art's middle: its node's place and its offset turned and scaled.
+func _drawn_at(piece: Sprite2D) -> Vector2:
+	return piece.global_position + (piece.offset * piece.global_scale).rotated(piece.global_rotation)
 
 
 func test_a_body_with_no_art_leaves_nothing() -> void:

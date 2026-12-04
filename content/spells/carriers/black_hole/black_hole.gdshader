@@ -22,7 +22,7 @@ render_mode blend_premul_alpha;
 //   (HOLD); its burst is its end cue's (`black_hole_collapse`: the white ring, the shake, the motes thrown).
 // Its cards' particles (their looks') are born round it, out among its arms, once it is open.
 // Its size changes smoothly, a little every frame, never in steps (the owner, 2026-12-04: "The collapse
-// of the black hole should happen more smoothly"); its pixels are the art's, crisp, no blur. Its size is
+// of the black hole should happen more smoothly"); its pixels are the art's, crisp, no blur; a detail that comes or goes (the turning rim, the inner edge, the glint, an enemy's ring) fades. Its size is
 // its shot's (it opens as a point a quarter of its size and grows), so all of it scales with it.
 // The floor round it drawn in toward it (the lens) is Feel's light apply's warp list, and its arms of
 // motes are Feel's (gameplay/feel/hole_looks.gd): no lens with the Effects row low, no arms with
@@ -141,28 +141,34 @@ vec4 hole_look(vec2 uv) {
 	}
 	// The enemy's ring of Blight, just outside the rim.
 	if (phase.z > 0.5 && !born && d >= r && d < r + 1.0) {
-		colour = vec4(mid, 1.0);
+		// Fading in with its lit rim (premultiplied: its colour times how much of it shows).
+		float shown = clamp(opening * 3.0, 0.0, 1.0);
+		colour = vec4(mid * shown, shown);
 	}
 	if (d < r) {
-		// The rim, lit from the top-left: its lower right a shade down.
+		// The rim, lit from the top-left: its lower right a shade down. Born, it turns: two lit quarters
+		// chase round it, the rest of it dark; the turning fades into the lit rim over the first third of
+		// its opening (never a change of look in one frame).
 		bool lower_right = c.x + c.y > 0.0;
-		colour = vec4(lower_right ? shade : rim, 1.0);
-		if (born) {
-			// Turning: two lit quarters chase round it, the rest of it dark.
-			float q = fract((ang - spin * 3.0) / TAU * 2.0);
-			colour = vec4(q < 0.5 ? rim : lo, 1.0);
-		}
+		float q = fract((ang - spin * 3.0) / TAU * 2.0);
+		vec3 turning = q < 0.5 ? rim : lo;
+		float lit = born ? 0.0 : clamp(opening * 3.0, 0.0, 1.0);
+		colour = vec4(mix(turning, lower_right ? shade : rim, lit), 1.0);
 		if (d < r - 1.0) {
-			colour = vec4(born || opening < 0.34 || r < 4.0 ? OUTLINE : inner, 1.0);
+			// Its inner edge comes in over the first half of its opening, and goes as it nears its point.
+			float edge = born ? 0.0 : clamp(opening * 2.0, 0.0, 1.0) * clamp(r - 3.0, 0.0, 1.0);
+			colour = vec4(mix(OUTLINE, inner, edge), 1.0);
 		}
 		if (d < r - 2.0) {
 			colour = vec4(OUTLINE, 1.0);
 		}
-		// The glint: two white-hot pixels on its upper left, inside the rim, once it has opened.
-		if (opening > 0.67 && collapse < 0.5 && r >= 6.0) {
+		// The glint: two white-hot pixels on its upper left, inside the rim, fading in over the second
+		// half of its opening and out as it starts to implode (or grows too small to hold it).
+		float glint = clamp(opening * 2.0 - 1.0, 0.0, 1.0) * (1.0 - clamp(collapse * 2.5, 0.0, 1.0)) * clamp((r - 5.0) * 0.5, 0.0, 1.0);
+		if (glint > 0.0) {
 			vec2 g = floor(vec2(-0.62, -0.62) * (r - 2.5));
 			if (p == g || p == g + vec2(1.0, 0.0)) {
-				colour = vec4(hot, 1.0);
+				colour = vec4(mix(colour.rgb, hot, glint), 1.0);
 			}
 		}
 	}

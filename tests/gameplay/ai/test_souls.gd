@@ -22,6 +22,8 @@ var world: AiFixture = null
 var entities: EntitiesScript = null
 var wizard: Actor = null
 var _wizard_casts: int = 0
+## Steps of the world counted (`_run_counted`).
+var _ticks: int = 0
 
 
 func after_each() -> void:
@@ -33,6 +35,7 @@ func after_each() -> void:
 	world = null
 	wizard = null
 	_wizard_casts = 0
+	_ticks = 0
 
 
 ## A world with one wizard at the origin holding `cards` on RB with the sigil on it (and `second`, when
@@ -126,12 +129,15 @@ func test_souls_aim_and_cast_by_themselves_and_the_holder_never_does() -> void:
 	var imp: Actor = world.imp(Vector2(140.0, 0.0))
 	var start: float = imp.health.health
 	var soul_casts: Array[int] = [0]
-	# A hit on the wizard holds its time a little (the hit-stop): a soul by 3 s.
-	_run(3.0)
+	# A hit on the wizard holds its time a little (the hit-stop): a soul by 2.6 s.
+	_run(2.6)
 	check_equal(_souls().size(), 1, "one soul")
 	if _souls().is_empty():
 		return
 	var soul: Actor = _souls()[0]
+	# It stands through the imp's hits (a soul has 1 health): this is about its aim.
+	soul.health.max_health = 100000.0
+	soul.health.reset(100000.0)
 	soul.caster.cast_done.connect(func(_at: int, _o: Vector2, _d: Vector2) -> void: soul_casts[0] += 1)
 	# Its holder holds the staff's button down all the while.
 	wizard.intent.hold(0, true)
@@ -198,6 +204,23 @@ func test_foes_hurt_souls() -> void:
 	check(soul.health.health < before, "a foe's hit hurts a soul")
 
 
+## The owner, 2026-12-04 ("Let's try with 1hp"): a soul has 1 health, so one foe's hit of 1 damage pops
+## it, and it comes back after SOUL_RETURN as any fallen soul.
+func test_one_hit_of_one_damage_ends_a_soul() -> void:
+	_setup()
+	_run(2.5)
+	check_equal(_souls().size(), 1, "one soul")
+	var soul: Actor = _souls()[0]
+	check_equal(soul.health.health, 1.0, "it has 1 health")
+	var imp: Actor = world.imp(Vector2(200.0, 0.0))
+	world.combat.hit(imp.id, soul, 1)
+	_run(STEP)
+	check_equal(_souls().size(), 0, "one hit of 1 damage popped it")
+	check_equal(entities.souls_of_staff(wizard.id, 0), 1, "its row is kept, a fallen soul counted")
+	_run(EntitiesScript.SOUL_RETURN + 0.25)
+	check(_souls().size() >= 1, "it comes back")
+
+
 func test_a_soul_left_far_behind_is_put_back() -> void:
 	_setup()
 	_run(2.5)
@@ -233,16 +256,22 @@ func test_a_soul_fight_rolled_back_plays_on_the_same() -> void:
 	var snapshot := Snapshot.take(fight.areas(), fight.world)
 	for problem in snapshot.problems:
 		check(false, problem)
+	# The staff's one pool the souls cast from (and their turns, hashed with the Caster).
+	var pool: float = body.caster.mana_of(0)
 	var first := Desync.new()
 	for i in AFTER:
 		fight.step()
 		first.capture(fight.areas())
-	check(fight.entities.souls_of(body.id).size() >= 3, "a soul came after the snapshot")
+	check(fight.entities.souls_of_staff(body.id, 0) >= 3, "a soul came after the snapshot (a fallen one counted: a soul has 1 health)")
 	for again in 2:
 		for problem in fight.restore(snapshot, 329):
 			check(false, problem)
 		var souls: Array[Actor] = fight.entities.souls_of(body.id)
 		check_equal(souls.size(), 2, "the two souls are back (%d)" % again)
+		check_equal(body.caster.mana_of(0), pool, "the staff's pool as it was (%d)" % again)
+		for soul in souls:
+			check(soul.caster.pool_holder == body and soul.caster.pool_hand == 0, "a soul made again casts from its holder's staff's pool")
+			check_equal(soul.caster.mana_of(0), pool, "and reads it")
 		for soul in souls:
 			check(soul.get_node_or_null(^"Mind") is AIController and soul.caster.cards_of(0).has(&"bolt"), "made again with its mind and staff")
 			check(soul.get_node_or_null(^"Look") is SoulLook and soul.get_node_or_null(^"Face") is Face, "and its look and face")
@@ -460,3 +489,124 @@ func test_a_rolled_staff_with_the_sigil_summons_as_the_wardens_does() -> void:
 	_run(10.0)
 	check_equal(entities.souls_of_staff(wizard.id, 1), SigilBase.MOST_SOULS, "up to the most a staff")
 	check_equal(_wizard_casts, 0, "the wizard cast nothing")
+
+
+
+## Makes `souls` stand and counts the casts each makes into `ticks` (the step it made it, `_ticks`) and `by_soul` (a
+## count a soul, by its id).
+func _count_casts(souls: Array[Actor], ticks: Array[int], by_soul: Dictionary) -> void:
+	for soul in souls:
+		# It stands while counted: a soul that fell would be made again as a new body, uncounted.
+		soul.health.max_health = 100000.0
+		soul.health.reset(100000.0)
+		by_soul[soul.id] = 0
+		var id: int = soul.id
+		soul.caster.cast_done.connect(func(_at: int, _o: Vector2, _d: Vector2) -> void:
+			ticks.append(_ticks)
+			by_soul[id] = int(by_soul[id]) + 1)
+
+
+## `seconds` of the world, counting its steps (`_ticks`); the souls counted (`_count_casts`) stand all
+## the while, so no cast goes uncounted (a soul made again is a new body).
+func _run_counted(seconds: float) -> void:
+	var before: Array[int] = []
+	for soul in _souls():
+		before.append(soul.id)
+	for i in roundi(seconds / STEP):
+		_run(STEP)
+		_ticks += 1
+	var after: Array[int] = []
+	for soul in _souls():
+		after.append(soul.id)
+	check_equal(after, before, "the same souls stood all the while")
+	for soul in _souls():
+		check(wizard.caster._is_my_soul(soul.id, soul.caster.pool_hand), "its holder knows it as a soul of that staff")
+
+
+## An imp at `at` that the souls cannot kill.
+func _tough_imp(at: Vector2) -> Actor:
+	var imp: Actor = world.imp(at)
+	imp.health.max_health = 100000.0
+	imp.health.reset(100000.0)
+	return imp
+
+
+## The seconds one cast of hand `at`'s staff keeps it busy: its cooldown and the bolt's own delay
+## (`Spells.staff_view`'s `delay` of its cycle's one cast).
+func _cycle(at: int) -> float:
+	var view: Dictionary = world.spells.staff_view(wizard.caster.cards_of(at), wizard.caster.staff_of(at))
+	var casts: Array = view.get("casts", [])
+	return float((casts[0] as Dictionary).get("delay", 0.0)) if not casts.is_empty() else 0.0
+
+
+## The owner, 2026-12-04: a staff's souls share its one pool and cooldown. Four souls together cast no
+## more often than the staff lets one caster (each cast keeps it busy its whole delay), they take turns,
+## and every cast leaves the staff busy for the others.
+func test_four_souls_cast_no_more_often_than_the_staffs_cooldown() -> void:
+	_setup()
+	_run(10.1)
+	check_equal(_souls().size(), 4, "four souls out")
+	var cycle: float = _cycle(0)
+	check(cycle >= 0.25, "a cast keeps the staff busy its cooldown at least (%.2f s)" % cycle)
+	_tough_imp(Vector2(140.0, 0.0))
+	var ticks: Array[int] = []
+	var by_soul: Dictionary = {}
+	_count_casts(_souls(), ticks, by_soul)
+	_run_counted(6.0)
+	check(ticks.size() >= 4, "the souls cast (%d)" % ticks.size())
+	check(ticks.size() <= floori(6.0 / cycle) + 1, "four souls cast no more often than one caster of the staff (%d in 6 s, a cast every %.2f s)" % [ticks.size(), cycle])
+	for i in range(1, ticks.size()):
+		check(float(ticks[i] - ticks[i - 1]) * STEP >= cycle - 0.001, "a cast %.3f s after the one before (the staff is busy %.2f s)" % [float(ticks[i] - ticks[i - 1]) * STEP, cycle])
+	var cast_by: int = 0
+	for id: int in by_soul:
+		if int(by_soul[id]) > 0:
+			cast_by += 1
+	check(cast_by >= 3, "they take turns: %d of the four cast (%s)" % [cast_by, by_soul])
+	check_equal(_wizard_casts, 0, "the wizard cast nothing")
+
+
+## Every cast of the souls is paid from the holder's staff's one pool (bolt: 5 mana), which the HUD's
+## bar shows; once it is empty they cast no more.
+func test_the_souls_casts_drain_their_staffs_one_pool() -> void:
+	_setup()
+	_run(10.1)
+	wizard.caster.staff_of(0).mana_regen = 0.0
+	wizard.caster.set_mana(0, 30.0)
+	_tough_imp(Vector2(140.0, 0.0))
+	var ticks: Array[int] = []
+	var by_soul: Dictionary = {}
+	_count_casts(_souls(), ticks, by_soul)
+	_run_counted(2.0)
+	check(ticks.size() >= 2, "the souls cast (%d)" % ticks.size())
+	check(is_equal_approx(wizard.caster.mana_of(0), 30.0 - 5.0 * ticks.size()), "the pool paid each of the %d casts (%.2f left)" % [ticks.size(), wizard.caster.mana_of(0)])
+	for soul in _souls():
+		check_equal(soul.caster.mana_of(0), wizard.caster.mana_of(0), "a soul reads its holder's staff's pool")
+	_run_counted(8.0)
+	check_equal(ticks.size(), 6, "an empty pool casts no more: 30 mana is 6 bolts")
+	check(wizard.caster.mana_of(0) < 5.0, "the pool is spent (%.2f)" % wizard.caster.mana_of(0))
+
+
+## Two staffs with the sigil keep two pools and two cooldowns: each staff's souls pay from their own
+## staff's pool and wait on its cooldown only.
+func test_two_sigil_staffs_keep_two_pools() -> void:
+	_setup([&"bolt"], [&"bolt"])
+	_run(12.6)
+	check_equal(_souls().size(), 8, "four a staff")
+	wizard.caster.staff_of(0).mana_regen = 0.0
+	wizard.caster.staff_of(1).mana_regen = 0.0
+	wizard.caster.set_mana(0, 100.0)
+	wizard.caster.set_mana(1, 100.0)
+	var cycle: float = _cycle(0)
+	_tough_imp(Vector2(140.0, 0.0))
+	var ticks: Array[Array] = [[] as Array[int], [] as Array[int]]
+	for soul in _souls():
+		var by_soul: Dictionary = {}
+		_count_casts([soul] as Array[Actor], ticks[soul.caster.pool_hand], by_soul)
+	_run_counted(6.0)
+	var most: int = floori(6.0 / cycle) + 1
+	for hand in 2:
+		var casts: Array = ticks[hand]
+		check(casts.size() >= 3, "staff %d's souls cast (%d)" % [hand, casts.size()])
+		check(casts.size() <= most, "no more often than its own cooldown (%d)" % casts.size())
+		check(is_equal_approx(wizard.caster.mana_of(hand), 100.0 - 5.0 * casts.size()), "staff %d's pool paid its own souls' %d casts (%.2f left)" % [hand, casts.size(), wizard.caster.mana_of(hand)])
+	check(ticks[0].size() + ticks[1].size() > most, "together more than one staff lets (%d)" % (ticks[0].size() + ticks[1].size()))

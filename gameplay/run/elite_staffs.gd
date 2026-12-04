@@ -12,7 +12,9 @@ extends RefCounted
 ## - **How rich:** each staff's roll tier is rolled by the chests' weights at that depth
 ##   (`LootRules.tier_weights(0, depth, LootRules.CHEST_RICHER)`, RL3b: deeper richer), its numbers by
 ##   that tier's rules (`content/staff_rolls/<tier>.tres`, `StaffRoll.roll`: within the roll budget, so
-##   it is good at some things, never best at everything), its sigil as those rules give one.
+##   it is good at some things, never best at everything), its sigil as those rules give one (from rare
+##   up maybe Staff Souls: the elite never casts that staff, and its souls fight the wizards for it,
+##   gameplay/ai/README.md, "Souls").
 ## - **Its build:** `BUILD_CARDS[tier]` cards (at most its slots), rolled onto it from every card
 ##   (`RewardCards`): the cards before the last any card that is no carrier (an element, a modifier, a
 ##   trigger, a multicast: a wild build may come of it), the last a carrier, so it casts something.

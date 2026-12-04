@@ -12,7 +12,8 @@ extends RefCounted
 ## HA-N) is read the same way: where it stands and what it says (`guide_placed`), which seats' wizards
 ## stand in its talking reach (`guide_near_changed`), and its pulses as it enters each
 ## (`awakening_pulsed`), or the level it is at when no pulse was just told (`awakening_level`: 0 as the
-## hub starts, a restore). All of that is for the view: talking changes nothing in the game. (The
+## hub starts, a restore), and whether the hub's dark is shown (`hub_dark_shown`: until the third
+## pulse; hub awakening HA5). All of that is for the view: talking changes nothing in the game. (The
 ## lectern of run generation RG7 and its start depth went with the row map, connected biomes CB8: a
 ## biome's run starts in its start room.)
 ## Flow's state (it holds one), counted by Flow each tick and as a wizard joins or leaves.
@@ -43,7 +44,7 @@ const UNTOLD: int = -2
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
-const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent"]
+const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent"]
 
 ## The wizards on a stone and in the hub at the last count (none out of the hub).
 var standing: int = 0
@@ -60,6 +61,8 @@ var _guide_at_sent: Vector2 = Vector2.ZERO
 var _lines_sent: GuideLines = null
 var _near_sent: int = -1
 var _level_sent: int = -1
+## Whether the hub's dark was last told shown (1), not shown (0) or not told yet (-1).
+var _dark_sent: int = -1
 
 
 ## True while every wizard of the hub stands on a stone, and there is one.
@@ -150,8 +153,9 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 
 
 ## Tell what changed of the guide `guide` (null: none, or out of the hub) with `near` the seats in its
-## reach: where it stands and its lines, who is near, and the awakening's level (a pulse just entered
-## from the level before it as `awakening_pulsed`, any other change as `awakening_level`).
+## reach: where it stands and its lines, who is near, the awakening's level (a pulse just entered
+## from the level before it as `awakening_pulsed`, any other change as `awakening_level`) and whether
+## the hub's dark is shown (`hub_dark_shown`).
 func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 	var id: int = guide.id if guide != null else ActorsScript.NONE
 	var at: Vector2 = Vector2.ZERO
@@ -180,15 +184,18 @@ func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 	if level < 0:
 		# No guide (or one in no state of the awakening's): the next level told is a start.
 		_level_sent = -1
-		return
-	if level == _level_sent:
-		return
-	# A pulse re-simulated after a restore to the level before it is told again (a view replays it).
-	if pulsed and level == _level_sent + 1:
-		events.awakening_pulsed.emit(level, Actor.place_of(guide))
-	else:
-		events.awakening_level.emit(level)
-	_level_sent = level
+	elif level != _level_sent:
+		# A pulse re-simulated after a restore to the level before it is told again (a view replays it).
+		if pulsed and level == _level_sent + 1:
+			events.awakening_pulsed.emit(level, Actor.place_of(guide))
+		else:
+			events.awakening_level.emit(level)
+		_level_sent = level
+	# Dark until the third pulse, told after it (the view's reveal rides that pulse's ring).
+	var dark: int = 1 if level >= 0 and level < PULSES.size() else 0
+	if dark != _dark_sent:
+		_dark_sent = dark
+		events.hub_dark_shown.emit(dark == 1)
 
 
 static func _on_any(props: Array[Node2D], point: Vector2) -> bool:

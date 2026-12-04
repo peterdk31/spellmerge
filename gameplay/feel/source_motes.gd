@@ -71,6 +71,11 @@ var _one: ViewBoxesScript = ViewBoxesScript.new()
 ## The lit pixels and colours of a texture's frame, read once: {[texture, rect]: ...}.
 var _art_pixels: Dictionary = {}
 var _art_colours: Dictionary = {}
+## Only within `lit_reach` of `lit_at` are motes given off and placed (INF: everywhere): the hub's
+## dark hides its edge's motes but for those round the guide, and its reveal gives them back as its
+## front passes (`hub_dark.gd`, hub awakening HA5). View only.
+var lit_at: Vector2 = Vector2.ZERO
+var lit_reach: float = INF
 ## Motes given off and placed, all told (for tests).
 var given: int = 0
 var placed: int = 0
@@ -278,6 +283,8 @@ func _throw(source: Source, k: int, pool: MotesScript) -> void:
 	var ramp: int = source.sources[band_of(look, place.along, source.sources.size()) if look.band_length > 0.0 and not look.colours.is_empty() else _rng.randi() % source.sources.size()]
 	var height: float = look.height if look.height > 0.0 else -1.0
 	var at: Vector2 = place.at + source.moved
+	if lit_reach < INF and at.distance_squared_to(lit_at) > lit_reach * lit_reach:
+		return
 	var shown: Vector2 = at - Vector2(0.0, look.height) if look.height > 0.0 else at
 	pool.throw_part(k, shown, place.way, ramp, Color.WHITE, 1, look.reach, look.spread, 1.0, false, true, Vector2.ZERO, 1.0, 0, height)
 	given += 1
@@ -297,6 +304,8 @@ func _stand(source: Source, k: int, since: float, stand: PlacedMotesScript) -> v
 	var spots: PackedVector2Array = source.place.spots()
 	stand.hold(stand.rows + spots.size())
 	for i in spots.size():
+		if lit_reach < INF and (spots[i] + source.moved).distance_squared_to(lit_at) > lit_reach * lit_reach:
+			continue
 		var seed: float = source.seeds[i]
 		var ramp: int = source.sources[mini(floori(seed * count), count - 1)]
 		stand.put(spots[i] + source.moved, k, ramp, Color.WHITE, fposmod(since + seed * life, life), seed, life)

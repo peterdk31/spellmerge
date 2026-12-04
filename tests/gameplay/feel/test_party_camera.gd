@@ -126,3 +126,33 @@ func test_a_room_smaller_than_the_default_picture_is_seen_closer() -> void:
 ## (core/display/picture_grid.gd), whatever the picture's size.
 func _zoom(camera: Camera2D) -> float:
 	return camera.zoom.x / float(PictureGrid.scale_in(camera.get_viewport() if camera.is_inside_tree() else null))
+
+
+## The pull-out Feel may ask for a while (hub awakening HA5's reveal): the view eases out to at least
+## `pull_zoom`, never past the camera's limits, and back once it is let go.
+func test_a_pull_out_eases_out_within_the_limits_and_back() -> void:
+	_camera.limit_left = 0
+	_camera.limit_top = 0
+	_camera.limit_right = 1600
+	_camera.limit_bottom = 1088
+	_body(Vector2(800.0, 450.0), 0)
+	_party.look(_table, 0b0001)
+	_party.snap()
+	check(is_equal_approx(_zoom(_camera), PartyCameraScript.MAX_ZOOM), "one wizard: the default zoom")
+	_party.pull_zoom = 0.6
+	_party.look(_table, 0b0001)
+	check(is_equal_approx(_party.target_zoom, 0.6), "heads out to the pull (%f)" % _party.target_zoom)
+	var zooms: Array[float] = []
+	for i in 120:
+		_party.step(1.0 / 60.0)
+		zooms.append(_zoom(_camera))
+		check(Rect2(0.0, 0.0, 1600.0, 1088.0).grow(0.01).encloses(_party.visible_rect()), "never past the limits: %s" % _party.visible_rect())
+	check(zooms[1] < zooms[0] and zooms[0] < PartyCameraScript.MAX_ZOOM, "eased, not jumped: %s" % [zooms.slice(0, 3)])
+	check(absf(zooms[-1] - 0.6) < 0.01, "out to about 0.6 (%f)" % zooms[-1])
+	_party.pull_zoom = 0.3
+	_party.look(_table, 0b0001)
+	check(_party.target_zoom >= PartyCameraScript.MIN_ZOOM, "never past its floor (%f)" % _party.target_zoom)
+	_party.pull_zoom = PartyCameraScript.MAX_ZOOM
+	for i in 120:
+		_party.step(1.0 / 60.0)
+	check(absf(_zoom(_camera) - PartyCameraScript.MAX_ZOOM) < 0.01, "and back once let go (%f)" % _zoom(_camera))

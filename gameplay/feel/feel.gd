@@ -148,6 +148,7 @@ const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
+const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -569,6 +570,9 @@ var _fall_look: FallLook = FallLook.new()
 ## off the view as the party departs for a run (a child, over the bodies), and its motes' thrower.
 var _departure_rise: DepartureRise = null
 var _rise_motes: Callable = Callable()
+## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
+## `_ready` and stepped first each frame (its shake joins Feel's).
+var _hub_dark: HubDarkScript = null
 ## The look of a jump (`LeapLook`): a body in the air drawn up its arc, stepped once a frame.
 var _leap_look: LeapLook = LeapLook.new()
 var _fall_motes: Callable = Callable()
@@ -1178,6 +1182,11 @@ func _ready() -> void:
 	_away_bars = AwayBarsScript.new()
 	_away_bars.name = "AwayBars"
 	add_child(_away_bars)
+	_hub_dark = HubDarkScript.new()
+	_hub_dark.name = "HubDark"
+	add_child(_hub_dark)
+	_hub_dark.setup(_spectacle, party_camera)
+	_hub_dark.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
 	var parts: Dictionary = _spectacle.cue_parts()
@@ -1336,14 +1345,15 @@ func step(real_delta: float) -> void:
 	_hit_slot = -1
 	_hit_voice = -1
 	_clock += real_delta
-	if _trauma > 0.0 or _kick != Vector2.ZERO:
+	_step_hub_dark(real_delta)
+	if _trauma > 0.0 or _kick != Vector2.ZERO or _hub_dark.shake != Vector2.ZERO or _hub_dark.shook:
 		_trauma = maxf(_trauma - preset.shake_decay * real_delta, 0.0)
 		var strength: float = _trauma * _trauma * preset.max_shake_pixels
 		shake_offset = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * strength
 		if _trauma == 0.0:
 			shake_offset = Vector2.ZERO
 		_kick = _kick.move_toward(Vector2.ZERO, preset.cast_kick_decay * real_delta)
-		shake_offset += _kick
+		shake_offset += _kick + _hub_dark.shake
 		_job_view._apply_camera()
 	party_camera.follow(_job_view._live_camera())
 	var seats_here: int = _job_view._seats_here()
@@ -1712,6 +1722,18 @@ func rune_looks() -> RuneLooksScript:
 ## Where a teleported wizard left (for tests).
 func teleport_looks() -> TeleportLooksScript:
 	return _teleports
+
+
+## The hub's dark (hub awakening HA5; for tests and the screenshots, which turn it on: `enabled`).
+func hub_dark() -> HubDarkScript:
+	return _hub_dark
+
+
+## The hub's dark's frame (`HubDark.step`): the live rings asked of the spell runtime's view.
+func _step_hub_dark(real_delta: float) -> void:
+	var seen: SpellsView = SpellsView.of(spells)
+	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null and is_instance_valid(projectiles) else Rect2()
+	_hub_dark.step(real_delta, _actor_table(), seen.pulses() if seen != null else _no_rings, bounds, flash_enabled, shake_enabled, _spectacle.pool if _spectacle.motes_on() else null)
 
 
 func unseen_dark() -> UnseenDarkScript:

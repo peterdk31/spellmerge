@@ -1064,3 +1064,9 @@ signal awakening_level(level: int)
 ## speaker's look (`PropLook`: its talking frames while the box is open on it, its talk cue as each
 ## line shows; `PropStateLook.talk`).
 signal speech_changed(actor: int, line: String)
+## Sender: flow. In the hub: whether its dark is shown (hub awakening HA5, "The dark, in Feel"): true
+## while the guide has not reached its third pulse (`HubRules.PULSES`), false from the moment it does
+## (told after that pulse's `awakening_pulsed`, so the view's reveal rides its ring), out of the hub
+## and with no guide. Sent as it changes, and again once a restore changes what was sent. For the view
+## only. Heard by feel (`hub_dark.gd`: the dark, and with pulse 3, the reveal).
+signal hub_dark_shown(shown: bool)

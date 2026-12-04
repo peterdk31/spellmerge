@@ -193,7 +193,7 @@ func restyle(new_style: int, new_glow: Color, new_row: int = -1) -> void:
 		_brows_frame = Vector2i(-1, -1)
 	if new_glow.a > 0.0:
 		glow = new_glow
-		if _eyes != null:
+		if _eyes != null and not eyes_lifted():
 			_eyes.modulate = glow
 
 
@@ -282,6 +282,30 @@ func look() -> Vector2i:
 ## True while an idle glance holds the pupils.
 func is_glancing() -> bool:
 	return _glance_left > 0.0
+
+
+## Its eyes drawn over the hub's dark (Feel's `hub_dark.gd`, hub awakening HA5): the eye layer at
+## the absolute `z` (over the light) in `tint`, until `lower_eyes`. Only drawn: nothing reads it.
+func lift_eyes(z: int, tint: Color) -> void:
+	if _eyes == null:
+		return
+	_eyes.z_as_relative = false
+	_eyes.z_index = z
+	_eyes.modulate = tint
+
+
+## Its eyes back among its body's layers, in its own glow.
+func lower_eyes() -> void:
+	if _eyes == null:
+		return
+	_eyes.z_as_relative = true
+	_eyes.z_index = 0
+	_eyes.modulate = glow
+
+
+## True while its eyes are drawn over the dark (`lift_eyes`), for tests.
+func eyes_lifted() -> bool:
+	return _eyes != null and not _eyes.z_as_relative
 
 
 ## True while the eyes are shut (a blink, or down).

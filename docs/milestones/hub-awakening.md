@@ -482,6 +482,12 @@ Run with each step that adds simulation content (HA2 to HA4, HA-C): `test_determ
 - **The sounds** (tools/sound.py recipes, `assets.json` beside each): `amb_hub_dark` (held, 12 s loop), `eyes_blink` (combat family, 4 variants of 0.4 s with its tail, 8 dB under the family), `rune_flare` (combat, 4 variants of 1.2 s, a glass pluck on E with its low octave, 5 dB under). The awaken pulses are untouched. The sound room lists the dark bed's layer and the two ids Feel names itself (`SoundNames.feel_names`).
 - **Tests:** `tests/gameplay/feel/test_hub_sound.gd` (the music starting the frame ring 3's front reaches the coast and not before, the dark's bed until the reveal, a restore lit hearing the music at once, none held with the dark off, the blinks ticking in the dark only at their pitches, each place chimed once a pulse with never more than four ringing and starts apart, the chimes' cap and waiting, Audio's four voices for the chime and three for any other, leaving the hub in the dark letting the music and the bed go, every place's first rune found in well under a frame (0.13 ms here), a dark bed that is its own dark named a problem).
 
+## HA8 as built
+
+- **The intro's last shot** (`gameplay/flow/intro.gd`): the Runekeeper sleeps in the landing's corner all along (its `smoulder` look, two frames), and after "Home is up there." the light goes out: the dark falls down the view in bands of 4 pixels over 0.6 s (15 stages, Smooth), the staffs' eyes lifted over it and glancing at the Runekeeper for its first second, its slits and its rune's breath shown as the dark reaches them, held dark 1.1 s to the end (the intro is 14.9 s, from 14.5). The slits, their colour and the rune's breath are the hub's dark's numbers, copied (Flow does not reach into Feel) and held equal by `test_intro.gd`, so the cut to the hub's dark (a new save's Play goes to the hub through the intro, `Flow._start_hub`) changes nothing in them. The caption "Merge spells. Find your way home." stays under the window to the end.
+- **Canon 4 and 7** (docs/STORY.md): the shaft ends on the Landing, the small bare island dark until struck awake, the Runekeeper in its middle and the great rune circle opening down into the crypt's rooms; a run's end lands the staff there again, in the dark, every time. "The shape of the hub" leaves "Not fixed yet".
+- **Tests:** `tests/gameplay/flow/test_intro.gd` (the dark by whole bands in at least three stages, all dark from its end to the last frame, the eyes over it and glancing, the Runekeeper's look the hub's, every caption through `StoryValidator.check_line`); screenshots `shot_intro.gd`'s `intro_dark_falling` and `intro_last_frame_dark`.
+
 ## Fit with the design
 
 - **Pillar 2 (nobody waits):** the dark gates nothing; any player's hit counts for all; the run's start is the door rule, as today.
@@ -542,3 +548,25 @@ None. Approved by the owner on 2026-12-03.
 12. **Who gives the intro:** (a) the Lamplighter (the plan's pick). (b) A talking lantern on a post. (c) The black hole as a voice.
 13. **When the NPC's intro plays:** (a) in full until heard once, then a short line (the plan's pick). (b) In full every landing. (c) Only on the first start.
 14. **How lit the hub is after the dawn:** (a) dim and cool, ambient 0.62 (the plan's pick). (b) Full light, ambient 1.0.
+
+## HA8: the owner's playtest
+
+On `/preview/`, a new save (so the intro plays), with one player and then two. Try, in order:
+
+1. **Landing in the dark:** the intro's last shot goes dark, and the hub opens on the same dark: only the staffs' eyes, the Runekeeper's half-shut slits and the rune breathing on its crook. Nothing else shows; no text tells you what to do.
+2. **The three hits:** cast at the Runekeeper. Hit 1: a short ring, "Mm? ...Again."; hit 2 (after a moment): a stronger ring and a kick, "Harder. The runes are stiff down here."; a hit too soon after a ring counts nothing.
+3. **The reveal:** hit 3's flash and shake, the ring rolling over the whole island, the dark lifting behind it, the circle lighting into a portal, the campfire catching, the view pulling out, the void kindling and the music coming in at the coast.
+4. **Walking and casting on the field:** the motes waking under each walking wizard, a fire bolt's trail, a blast's ripple; the places' rune rings at rest.
+5. **The speech box, with 1 and 2 players:** the Runekeeper's intro 1.5 s after the reveal, one box for the party over it; any player's A moves it on, the lines also move on by themselves, walking off (everyone) shuts it, A beside it with the box shut tells the intro again.
+6. **Starting a run from the circle:** everyone into the lit circle, A, the rise and the departure; and once from the asleep circle with nothing hit (as fast as ever).
+7. **Returning, and the intro again:** end a run (win or lose) and land in the dark again; then a fresh save to see the intro flow into the dark once more.
+8. **The effects settings off:** in the pause menu's settings, "Flashes" and "Screen shake" off (no flash, no shake, no blink steps), "Effects" low (the field's low-effects path), "Dynamic lighting" off (the dark as a black veil).
+
+The open tuning points left for the playtest:
+
+- **The web's field mask:** 2x (about 18.6 MB of texture memory) or 1x (4.6 MB).
+- **Trails and ripples on the web:** halve them, or keep them as on the desktop.
+- **How busy the void is** (the near motes, the slabs, the stars).
+- **The rune rings round the places:** keep them, or remove them (the motes stay either way).
+- **The departure rise's length.**
+

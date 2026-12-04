@@ -169,3 +169,77 @@ func test_a_run_recorded_or_played_back_shows_no_intro_on_a_new_save() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "in the hub")
 	frames.call(&"stop_playing")
 
+
+
+## The last shot is the hub's dark (hub awakening HA8): the dark falls down the view in whole bands,
+## in at least three stages, and covers it all from DARK_START + DARK_SECONDS to the end; the
+## staffs' eyes are lifted over it, glancing at the Runekeeper first, and its slits and rune show.
+func test_it_ends_in_the_dark_with_only_the_eyes_and_the_rune() -> void:
+	var shown := IntroScript.new()
+	own(shown)
+	shown.setup([0, 1, 2, 3] as Array[int], null)
+	check_equal(shown.dark_rows_at(IntroScript.DARK_START - STEP), 0.0, "lit before the dark starts")
+	check_equal(shown.caption_at(IntroScript.DARK_START - STEP), "Merge spells. Find your way home.", "the closing lines are said in the light")
+	var stages: Dictionary = {}
+	var last: float = 0.0
+	var at: float = IntroScript.DARK_START
+	while at <= IntroScript.LENGTH:
+		var rows: float = shown.dark_rows_at(at)
+		check(rows >= last, "the dark only grows (%.2f s)" % at)
+		check_equal(fmod(rows, IntroScript.DARK_BAND), 0.0, "by whole bands (%.2f s)" % at)
+		stages[rows] = true
+		last = rows
+		at += 1.0 / 60.0
+	check(stages.size() >= 4, "it falls in at least three stages between lit and dark (%d)" % stages.size())
+	check_equal(shown.dark_rows_at(IntroScript.DARK_START + IntroScript.DARK_SECONDS), IntroScript.VIEW_H, "all dark once it has fallen")
+	check(IntroScript.LENGTH - (IntroScript.DARK_START + IntroScript.DARK_SECONDS) >= 1.0, "held dark a second before the hub")
+	while not shown.is_done():
+		shown.step(STEP)
+		if absf(shown.time - (IntroScript.DARK_START + 0.25)) < STEP * 0.5:
+			check(shown._eyes[3].frame_coords.x == 3, "the eyes glance left, at the Runekeeper, as the dark falls")
+	check(shown.is_dark(), "its last frame is dark")
+	for i in 4:
+		check_equal(shown._eyes[i].z_index, IntroScript.OVER_DARK_Z, "staff %d's eyes are over the dark" % i)
+		check(shown._eyes[i].visible, "and shown")
+	check(shown._veil.z_index < IntroScript.OVER_DARK_Z, "the veil is under them")
+	check(shown._keeper.visible, "the Runekeeper sleeps on the landing")
+
+
+## The Runekeeper's look in the dark is the hub's own (gameplay/feel/hub_dark.gd), so the cut to the
+## hub's dark changes nothing in it, and its rune is where its sleeping look's light is.
+func test_the_runekeeper_in_the_dark_is_the_hubs() -> void:
+	var dark: GDScript = load("res://gameplay/feel/hub_dark.gd") as GDScript
+	var theirs: Dictionary = dark.get_script_constant_map()
+	check_equal(IntroScript.KEEPER_EYES, theirs["GUIDE_EYES"], "the slits")
+	check_equal(IntroScript.KEEPER_EYE_COLOUR, theirs["GUIDE_EYE_COLOUR"], "their colour")
+	for name: String in ["EYE_OPEN", "ART_PIXEL", "RUNE_STEPS", "RUNE_STEP", "RUNE_SECONDS", "RUNE_GLOW", "RUNE_CORE"]:
+		check_equal((IntroScript as GDScript).get_script_constant_map()[name], theirs[name], name)
+	var keeper: PropBase = load("res://content/props/runekeeper/runekeeper.tres") as PropBase
+	var light: Vector2 = Vector2.INF
+	for look: PropStateLook in keeper.looks:
+		if look != null and look.state_id == &"smoulder":
+			light = look.light_at
+			check_equal(look.layers[0].frames, 2, "two sleeping frames")
+			check_equal(look.layers[0].fps, IntroScript.KEEPER_FPS, "at its speed")
+			check_equal(look.layers[0].offset, Vector2.ZERO, "drawn from its feet")
+	check_equal(IntroScript.KEEPER_RUNE, light, "the rune at its sleeping look's light")
+	var texture: Texture2D = IntroScript.KEEPER_ASLEEP
+	check_equal(ArtDetail.size_of(texture) / Vector2(2.0, 1.0), IntroScript.KEEPER_FRAME, "its frame's size")
+
+
+## Every caption is a line players read, held to the story validator's rule (docs/STORY.md), to its
+## end in the dark (hub awakening HA8).
+func test_every_caption_passes_the_story_validator() -> void:
+	var shown := IntroScript.new()
+	own(shown)
+	shown.setup([0, 1, 2, 3] as Array[int], null)
+	var seen: Dictionary = {}
+	var at: float = 0.0
+	while at <= IntroScript.LENGTH:
+		var line: String = shown.caption_at(at)
+		if line != "" and not seen.has(line):
+			seen[line] = true
+			for problem: Dictionary in StoryValidator.check_line("gameplay/flow/intro.gd", "caption", line):
+				check(false, StoryValidator.format(problem))
+		at += STEP
+	check(seen.has("Merge spells. Find your way home."), "the last line is read")

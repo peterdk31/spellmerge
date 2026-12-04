@@ -19,7 +19,7 @@ const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const TreeViewScript := preload("res://hud/builder/tree_view.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload.
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
-## A save no test writes, so a Hud never reads the real `user://save.cfg`.
+## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
 const NO_SAVE: String = "user://test_no_save.cfg"
 
 const STEP: float = 0.0625
@@ -67,7 +67,7 @@ func before_each() -> void:
 	_bus.staff_change_requested.connect(func(player: int, staff: int, slot: int, id: StringName, _body: int, _level: int = 1) -> void: _single.append([player, staff, slot, id]))
 	_hud = own((load(HUD_SCENE_PATH) as PackedScene).instantiate()) as HudScript
 	_hud.events = _bus
-	_hud.save = SaveFile.new(NO_SAVE)
+	_hud.settings = SettingsFile.new(NO_SAVE)
 	_hud.ui_focus = _focus
 	_hud.input = _input
 	_hud.spells = _spells

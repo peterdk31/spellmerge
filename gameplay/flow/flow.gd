@@ -67,8 +67,8 @@ extends Node
 ## as long as that hub: a run from the stone takes the cards along (the whole player), and the hub
 ## begun again after a run hands out its own bag again.
 ##
-## The intro (living staffs H6, `intro.gd`): on a new save (`save`, a `SaveFile`, has no
-## INTRO_SEEN flag) Play shows the intro first (state INTRO): one staff dropped per joined player,
+## The intro (living staffs H6, `intro.gd`): on a new save (`save`, the chosen slot's `SaveFile`,
+## `save_slot_chosen`, has no INTRO_SEEN flag) Play shows the intro first (state INTRO): one staff dropped per joined player,
 ## skippable by any of them; when it ends or is skipped the save is marked and the run starts.
 ## It plays only for people: off (`intro_enabled` false) when the run is automated
 ## (`CommandLine.automated()`: a test script is the main loop, or the game was started with its own
@@ -229,7 +229,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -268,9 +268,13 @@ var start_cards: Array = DEFAULT_START_CARDS.duplicate(true)
 ## Play's bag (PLAY_BAG unless a test sets another).
 var play_bag: Array[StringName] = PLAY_BAG.duplicate()
 var wizard_scene: PackedScene = DefaultWizardScene
-## Whether Play may show the intro (see the class doc), and the save it is remembered in.
+## Whether Play may show the intro (see the class doc), and the save it is remembered in: the save
+## slot chosen last (`save_slot_chosen`, opened from `slots`; null: none chosen, or a player joining
+## another's game, so no intro).
 var intro_enabled: bool = true
 var save: SaveFile = null
+## The save slots' catalogue (core/save); tests give their own before adding the node.
+var slots: SaveSlots = null
 ## The intro on show (null when none), and who pressed Play.
 var intro: IntroScript = null
 var _intro_requester: int = 0
@@ -375,8 +379,8 @@ func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	# Its intro's watch runs through the intro's own stop, when nothing else of Flow steps.
 	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).fresh_because(FRESH_BECAUSE)
-	if save == null:
-		save = SaveFile.new()
+	if slots == null:
+		slots = SaveSlots.new()
 	if _is_automated():
 		intro_enabled = false
 		# Nobody is there to press A: the runs this machine starts have no boss intros (a rule, so
@@ -411,6 +415,7 @@ func _ready() -> void:
 		return
 	events.play_requested.connect(_on_play_requested)
 	events.hub_requested.connect(_on_hub_requested)
+	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 	events.play_load_requested.connect(_on_play_load_requested)
 	# Commands, heard at the tick's start (core/events, online-ready N2).
@@ -1000,6 +1005,11 @@ func _on_play_load_requested() -> void:
 	_settle_tick()
 	if state == State.IDLE:
 		_load_then(func() -> void: pass)
+
+
+## This machine plays on save slot `slot` from now on (NONE: no save): its intro is that save's.
+func _on_save_slot_chosen(slot: int) -> void:
+	save = slots.open(slot) if slots != null else null
 
 
 func _on_hub_requested(player: int) -> void:

@@ -288,13 +288,14 @@ var tailless_motes: int = TaillessMotes.DEFAULT
 ## how the game runs (the game's Tick's `threaded`: on only once its thread started).
 var sim_thread: bool = SimThreadSetting.DEFAULT
 ## Whether the "Simulation thread" row is made (the desktop's; a test sets it before the menu is
-## ready, as it sets `save`).
+## ready, as it sets `settings`).
 var sim_thread_shown: bool = SimThreadSetting.shown()
 ## The words after the switch's while it is not the game's (NEXT_START, AFTER_RELOAD on the web; a
 ## test sets it before the menu is ready).
 var sim_thread_later: String = AFTER_RELOAD if OS.has_feature("web") else NEXT_START
-## The save that keeps settings; made when the menu is bound, unless a test set its own first.
-var save: SaveFile = null
+## The machine's settings file (core/save, shared by every save slot); made when the menu is bound,
+## unless a test set its own first.
+var settings: SettingsFile = null
 ## The window service (`core/display`, the `Display` autoload); tests may set their own first.
 var display: Node = null
 
@@ -434,8 +435,8 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_input = input
 	_tabs.bind(input)
 	_hint_glyph.bind(input)
-	if save == null:
-		save = SaveFile.new()
+	if settings == null:
+		settings = SettingsFile.new()
 	_load_shake()
 	_load_flash()
 	_load_split()
@@ -931,7 +932,7 @@ func _on_cancelled(player: int) -> void:
 
 ## Read the saved choice and show it; feel is told only when it is off (on is feel's own default).
 func _load_shake() -> void:
-	screen_shake = bool(save.get_setting(SHAKE_SETTING, true))
+	screen_shake = bool(settings.get_setting(SHAKE_SETTING, true))
 	_shake.set_meta(BASE_TEXT_META, SHAKE_TEXT % ("On" if screen_shake else "Off"))
 	_mark_focus()
 	if not screen_shake and _events != null:
@@ -941,7 +942,7 @@ func _load_shake() -> void:
 ## Read the saved "Flashes" choice and show it; feel is told only when it is off (on is feel's own
 ## default).
 func _load_flash() -> void:
-	screen_flash = bool(save.get_setting(FLASH_SETTING, true))
+	screen_flash = bool(settings.get_setting(FLASH_SETTING, true))
 	_flash.set_meta(BASE_TEXT_META, FLASH_TEXT % ("On" if screen_flash else "Off"))
 	_mark_focus()
 	if not screen_flash and _events != null:
@@ -951,7 +952,7 @@ func _load_flash() -> void:
 ## Read the saved "Split screen" mode and show it; feel is told only when it is not the default
 ## (the default is feel's own).
 func _load_split() -> void:
-	split_screen = SplitScreenSetting.snap(int(save.get_setting(SplitScreenSetting.KEY, SplitScreenSetting.DEFAULT)))
+	split_screen = SplitScreenSetting.snap(int(settings.get_setting(SplitScreenSetting.KEY, SplitScreenSetting.DEFAULT)))
 	_split.set_meta(BASE_TEXT_META, SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 	_mark_focus()
 	if split_screen != SplitScreenSetting.DEFAULT and _events != null:
@@ -961,7 +962,7 @@ func _load_split() -> void:
 ## Read the saved "Effects" mode and show it; feel is told always (it draws the high row until told,
 ## while the menu's default is Auto).
 func _load_effects() -> void:
-	effects = EffectsSetting.snap(int(save.get_setting(EffectsSetting.KEY, EffectsSetting.DEFAULT)))
+	effects = EffectsSetting.snap(int(settings.get_setting(EffectsSetting.KEY, EffectsSetting.DEFAULT)))
 	_show_effects()
 	if _events != null:
 		_events.effects_changed.emit(effects)
@@ -971,7 +972,7 @@ func _load_effects() -> void:
 func _set_effects(mode: int) -> void:
 	effects = EffectsSetting.snap(mode)
 	_show_effects()
-	save.set_setting(EffectsSetting.KEY, effects)
+	settings.set_setting(EffectsSetting.KEY, effects)
 	if _events != null:
 		_events.effects_changed.emit(effects)
 
@@ -992,7 +993,7 @@ func _set_split(mode: int) -> void:
 	split_screen = SplitScreenSetting.snap(mode)
 	_split.set_meta(BASE_TEXT_META, SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 	_mark_focus()
-	save.set_setting(SplitScreenSetting.KEY, split_screen)
+	settings.set_setting(SplitScreenSetting.KEY, split_screen)
 	if _events != null:
 		_events.split_screen_changed.emit(split_screen)
 
@@ -1000,7 +1001,7 @@ func _set_split(mode: int) -> void:
 ## Read the saved "Damage numbers" choice and show it; feel is told only when it is off (on is
 ## feel's own default).
 func _load_numbers() -> void:
-	damage_numbers = bool(save.get_setting(NUMBERS_SETTING, true))
+	damage_numbers = bool(settings.get_setting(NUMBERS_SETTING, true))
 	_numbers.set_meta(BASE_TEXT_META, NUMBERS_TEXT % ("On" if damage_numbers else "Off"))
 	_mark_focus()
 	if not damage_numbers and _events != null:
@@ -1012,7 +1013,7 @@ func _set_numbers(on: bool) -> void:
 	damage_numbers = on
 	_numbers.set_meta(BASE_TEXT_META, NUMBERS_TEXT % ("On" if on else "Off"))
 	_mark_focus()
-	save.set_setting(NUMBERS_SETTING, on)
+	settings.set_setting(NUMBERS_SETTING, on)
 	if _events != null:
 		_events.damage_numbers_changed.emit(on)
 
@@ -1020,7 +1021,7 @@ func _set_numbers(on: bool) -> void:
 ## Read the saved "Dynamic lighting" choice and show it; feel is told only when it is not the
 ## default.
 func _load_light() -> void:
-	spell_light = bool(save.get_setting(LIGHT_SETTING, SpellLightSetting.default_on()))
+	spell_light = bool(settings.get_setting(LIGHT_SETTING, SpellLightSetting.default_on()))
 	_light.set_meta(BASE_TEXT_META, LIGHT_TEXT % _word(spell_light))
 	_show_needs_light()
 	if spell_light != SpellLightSetting.default_on() and _events != null:
@@ -1032,7 +1033,7 @@ func _set_light(on: bool) -> void:
 	spell_light = on
 	_light.set_meta(BASE_TEXT_META, LIGHT_TEXT % _word(on))
 	_show_needs_light()
-	save.set_setting(LIGHT_SETTING, on)
+	settings.set_setting(LIGHT_SETTING, on)
 	if _events != null:
 		_events.spell_light_changed.emit(on)
 
@@ -1057,7 +1058,7 @@ func _load_atmosphere() -> void:
 ## A saved switch read (`key`; `default` when none) and shown on `row` in `words`; `changed` (the
 ## bus's event; null with no bus) is sent it when it is not `default`. Returns it.
 func _load_switch(row: Button, words: String, key: StringName, default: bool, changed: Signal) -> bool:
-	var on: bool = bool(save.get_setting(key, default))
+	var on: bool = bool(settings.get_setting(key, default))
 	row.set_meta(BASE_TEXT_META, words % _word(on))
 	_mark_focus()
 	if on != default and not changed.is_null():
@@ -1070,7 +1071,7 @@ func _load_switch(row: Button, words: String, key: StringName, default: bool, ch
 func _flip_switch(row: Button, words: String, key: StringName, on: bool, changed: Signal) -> void:
 	row.set_meta(BASE_TEXT_META, words % _word(on))
 	_mark_focus()
-	save.set_setting(key, on)
+	settings.set_setting(key, on)
 	if not changed.is_null():
 		changed.emit(on)
 
@@ -1127,7 +1128,7 @@ func _volume_event(at: int) -> Signal:
 ## Read the saved volumes and show them; Audio is told of each only when it is not the default.
 func _load_volumes() -> void:
 	for at in VOLUME_ROWS.size():
-		var saved: int = AmbienceVolume.snap(int(save.get_setting(VOLUME_KEYS[at], AmbienceVolume.DEFAULT)))
+		var saved: int = AmbienceVolume.snap(int(settings.get_setting(VOLUME_KEYS[at], AmbienceVolume.DEFAULT)))
 		_show_volume(at, saved)
 		var changed: Signal = _volume_event(at)
 		if saved != AmbienceVolume.DEFAULT and not changed.is_null():
@@ -1141,7 +1142,7 @@ func _set_volume(at: int, percent: int) -> void:
 	if next == volumes[at]:
 		return
 	_show_volume(at, next)
-	save.set_setting(VOLUME_KEYS[at], next)
+	settings.set_setting(VOLUME_KEYS[at], next)
 	var changed: Signal = _volume_event(at)
 	if not changed.is_null():
 		changed.emit(next)
@@ -1159,7 +1160,7 @@ func _set_shake(on: bool) -> void:
 	screen_shake = on
 	_shake.set_meta(BASE_TEXT_META, SHAKE_TEXT % ("On" if on else "Off"))
 	_mark_focus()
-	save.set_setting(SHAKE_SETTING, on)
+	settings.set_setting(SHAKE_SETTING, on)
 	if _events != null:
 		_events.screen_shake_changed.emit(on)
 
@@ -1169,7 +1170,7 @@ func _set_flash(on: bool) -> void:
 	screen_flash = on
 	_flash.set_meta(BASE_TEXT_META, FLASH_TEXT % ("On" if on else "Off"))
 	_mark_focus()
-	save.set_setting(FLASH_SETTING, on)
+	settings.set_setting(FLASH_SETTING, on)
 	if _events != null:
 		_events.screen_flash_changed.emit(on)
 
@@ -1177,7 +1178,7 @@ func _set_flash(on: bool) -> void:
 ## Read the saved cap and show it; the simulation is told only when it is not the platform's (the
 ## machine's default, `SessionRules.defaults()`): the next run takes it.
 func _load_shot_cap() -> void:
-	var saved: int = ShotCap.snap(int(save.get_setting(SHOT_CAP_SETTING, ShotCap.default_cap())))
+	var saved: int = ShotCap.snap(int(settings.get_setting(SHOT_CAP_SETTING, ShotCap.default_cap())))
 	_show_shot_cap(saved)
 	if saved != ShotCap.default_cap() and _events != null:
 		_events.projectile_cap_changed.emit(saved)
@@ -1190,7 +1191,7 @@ func _set_shot_cap(cap: int) -> void:
 	if cap == shot_cap:
 		return
 	_show_shot_cap(cap)
-	save.set_setting(SHOT_CAP_SETTING, cap)
+	settings.set_setting(SHOT_CAP_SETTING, cap)
 	if _events != null:
 		_events.projectile_cap_changed.emit(cap)
 		if owner_player >= 0:
@@ -1207,7 +1208,7 @@ func _show_shot_cap(cap: int) -> void:
 ## Read the saved particles cap and show it; feel is told only when it is not the platform's (feel's
 ## own default).
 func _load_mote_cap() -> void:
-	var saved: int = MoteCap.snap(int(save.get_setting(MOTE_CAP_SETTING, MoteCap.default_cap())))
+	var saved: int = MoteCap.snap(int(settings.get_setting(MOTE_CAP_SETTING, MoteCap.default_cap())))
 	_show_mote_cap(saved)
 	if saved != MoteCap.default_cap() and _events != null:
 		_events.mote_cap_changed.emit(saved)
@@ -1218,7 +1219,7 @@ func _set_mote_cap(cap: int) -> void:
 	if cap == mote_cap:
 		return
 	_show_mote_cap(cap)
-	save.set_setting(MOTE_CAP_SETTING, cap)
+	settings.set_setting(MOTE_CAP_SETTING, cap)
 	if _events != null:
 		_events.mote_cap_changed.emit(cap)
 
@@ -1233,7 +1234,7 @@ func _show_mote_cap(cap: int) -> void:
 ## Read the saved "Tailless motes" pool and show it; the manager and feel are told only when it
 ## is not the default.
 func _load_tailless_motes() -> void:
-	var saved: int = TaillessMotes.snap(int(save.get_setting(TAILLESS_SETTING, TaillessMotes.DEFAULT)))
+	var saved: int = TaillessMotes.snap(int(settings.get_setting(TAILLESS_SETTING, TaillessMotes.DEFAULT)))
 	_show_tailless_motes(saved)
 	if saved != TaillessMotes.DEFAULT and _events != null:
 		_events.tailless_motes_changed.emit(saved)
@@ -1245,7 +1246,7 @@ func _set_tailless_motes(pool: int) -> void:
 	if pool == tailless_motes:
 		return
 	_show_tailless_motes(pool)
-	save.set_setting(TAILLESS_SETTING, pool)
+	settings.set_setting(TAILLESS_SETTING, pool)
 	if _events != null:
 		_events.tailless_motes_changed.emit(pool)
 
@@ -1259,7 +1260,7 @@ func _show_tailless_motes(pool: int) -> void:
 
 ## Read the saved particle amount and show it; feel is told only when it is not the default.
 func _load_mote_density() -> void:
-	var saved: float = MoteDensity.snap(float(save.get_setting(MOTE_DENSITY_SETTING, MoteDensity.DEFAULT)))
+	var saved: float = MoteDensity.snap(float(settings.get_setting(MOTE_DENSITY_SETTING, MoteDensity.DEFAULT)))
 	_show_mote_density(saved)
 	if saved != MoteDensity.DEFAULT and _events != null:
 		_events.mote_density_changed.emit(saved)
@@ -1270,7 +1271,7 @@ func _set_mote_density(density: float) -> void:
 	if density == mote_density:
 		return
 	_show_mote_density(density)
-	save.set_setting(MOTE_DENSITY_SETTING, density)
+	settings.set_setting(MOTE_DENSITY_SETTING, density)
 	if _events != null:
 		_events.mote_density_changed.emit(density)
 
@@ -1285,7 +1286,7 @@ func _show_mote_density(density: float) -> void:
 ## Read the saved "Floor marks" choice and show it; feel is told only when it is not the platform's
 ## (feel's own default).
 func _load_floor_marks() -> void:
-	floor_marks = bool(save.get_setting(MARKS_SETTING, FloorMarks.default_on()))
+	floor_marks = bool(settings.get_setting(MARKS_SETTING, FloorMarks.default_on()))
 	_marks.set_meta(BASE_TEXT_META, MARKS_TEXT % ("On" if floor_marks else "Off"))
 	_mark_focus()
 	if floor_marks != FloorMarks.default_on() and _events != null:
@@ -1297,7 +1298,7 @@ func _set_floor_marks(on: bool) -> void:
 	floor_marks = on
 	_marks.set_meta(BASE_TEXT_META, MARKS_TEXT % ("On" if on else "Off"))
 	_mark_focus()
-	save.set_setting(MARKS_SETTING, on)
+	settings.set_setting(MARKS_SETTING, on)
 	if _events != null:
 		_events.floor_marks_changed.emit(on)
 
@@ -1305,7 +1306,7 @@ func _set_floor_marks(on: bool) -> void:
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at
 ## its start).
 func _load_sim_thread() -> void:
-	sim_thread = SimThreadSetting.saved(save)
+	sim_thread = SimThreadSetting.saved(settings)
 	_show_sim_thread()
 
 
@@ -1313,7 +1314,7 @@ func _load_sim_thread() -> void:
 ## start (`SimThreadSetting.at_start`).
 func _set_sim_thread(on: bool) -> void:
 	sim_thread = on
-	save.set_setting(SimThreadSetting.KEY, on)
+	settings.set_setting(SimThreadSetting.KEY, on)
 	_show_sim_thread()
 
 
@@ -1347,7 +1348,7 @@ func sim_thread_refused() -> bool:
 
 ## Read the saved "Show FPS" choice and show it (panels reads `show_fps` after binding).
 func _load_fps() -> void:
-	show_fps = bool(save.get_setting(FPS_SETTING, false))
+	show_fps = bool(settings.get_setting(FPS_SETTING, false))
 	_fps.set_meta(BASE_TEXT_META, FPS_TEXT % ("On" if show_fps else "Off"))
 	_mark_focus()
 
@@ -1357,7 +1358,7 @@ func _set_fps(on: bool) -> void:
 	show_fps = on
 	_fps.set_meta(BASE_TEXT_META, FPS_TEXT % ("On" if on else "Off"))
 	_mark_focus()
-	save.set_setting(FPS_SETTING, on)
+	settings.set_setting(FPS_SETTING, on)
 	show_fps_changed.emit(on)
 
 

@@ -63,7 +63,7 @@ func before_each() -> void:
 	_bus.item_drop_requested.connect(func(_actor: int, stack: ItemStack) -> void: _dropped.append(stack))
 	_hud = own((load(HUD_SCENE_PATH) as PackedScene).instantiate()) as HudScript
 	_hud.events = _bus
-	_hud.save = SaveFile.new(NO_SAVE)
+	_hud.settings = SettingsFile.new(NO_SAVE)
 	_hud.ui_focus = _focus
 	_hud.input = _input
 	_hud.spells = _world.spells

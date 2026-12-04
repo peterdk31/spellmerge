@@ -1,0 +1,217 @@
+extends "res://tests/support/suite.gd"
+## The save picker (hud/menus/save_picker/; save slots, the owner's request of 2026-12-04), through the
+## main menu: Play opens it with the focus on the first card, the focus wraps through the cards and
+## Back, Back (and B / Esc) brings the menu back; an empty slot says "New game" and choosing it makes
+## the save, a used one says what it holds; a hold of X or Delete fills the card's bar and deletes the
+## slot when full (the card cross-fades into "New game"), letting go early cancels and the bar eases
+## back; Host opens the same picker and then asks for the code; Join picks no slot.
+
+const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn")
+const EventsScript := preload("res://core/events/events.gd")
+const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
+const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const SLOTS: String = "user://test_save_picker_slot_"
+const STEP: float = 0.05
+
+var _bus: EventsScript
+var _menu: Control
+var _slots: SaveSlots
+## Every intent sent, as [name, arg].
+var _sent: Array = []
+
+
+func before_each() -> void:
+	_sent.clear()
+	_slots = SaveSlots.new(SLOTS)
+	_clean()
+	_bus = own(EventsScript.new()) as EventsScript
+	_bus.save_slot_chosen.connect(func(slot: int) -> void: _sent.append([&"slot", slot]))
+	_bus.hub_requested.connect(func(player: int) -> void: _sent.append([&"hub", player]))
+	_bus.online_host_requested.connect(func(player: int) -> void: _sent.append([&"host", player]))
+	_menu = MenuScene.instantiate() as Control
+	_menu.set("events", _bus)
+	_menu.set("slots", _slots)
+	root.add_child(own(_menu))
+	await process_frame
+
+
+func after_each() -> void:
+	_clean()
+
+
+func _clean() -> void:
+	for slot in SaveSlots.COUNT:
+		_slots.delete(slot)
+
+
+func _picker() -> PickerScript:
+	return _menu.get("picker") as PickerScript
+
+
+func _card(slot: int) -> CardScript:
+	return _picker().cards()[slot] as CardScript
+
+
+func _play() -> void:
+	(_menu.get_node("%Play") as Button).pressed.emit()
+
+
+func _focused() -> Control:
+	return _menu.get_viewport().gui_get_focus_owner()
+
+
+func _key(pressed: bool) -> InputEventKey:
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_DELETE
+	key.pressed = pressed
+	return key
+
+
+func _pad_x(pressed: bool) -> InputEventJoypadButton:
+	var button: InputEventJoypadButton = InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_X
+	button.pressed = pressed
+	return button
+
+
+## Hold for `seconds` (the picker's and the card's frames stepped by hand).
+func _hold_for(seconds: float) -> void:
+	var spent: float = 0.0
+	while spent < seconds - 0.0001:
+		_picker()._process(STEP)
+		_card_steps(STEP)
+		spent += STEP
+
+
+func _card_steps(delta: float) -> void:
+	for slot in SaveSlots.COUNT:
+		_card(slot)._process(delta)
+
+
+func test_play_opens_the_picker_with_the_focus_on_the_first_slot() -> void:
+	_slots.create(0).record_run("The Crypt", 3, false)
+	_play()
+	check(_picker().visible, "Play opens the picker")
+	check(not (_menu.get_node("Center") as Control).visible, "in the menu's place")
+	check(_focused() == _card(0), "the focus on the first slot")
+	check(_card(0).text == "" and CardScript.words_of(_slots.summary(0)).begins_with("Slot 1\n1 run · best: The Crypt, 3 rooms · played "), "a used slot says what it holds")
+	check_equal(CardScript.words_of(_slots.summary(1)), "Slot 2\nNew game", "an empty one says New game")
+	var back: Button = _card(2).get_node(_card(2).focus_neighbor_bottom) as Button
+	check_equal(String(back.name), "Back", "down from the last slot is Back")
+	check(back.get_node(back.focus_neighbor_bottom) == _card(0), "and down from Back the first slot again")
+	check(_card(0).get_node(_card(0).focus_neighbor_top) == back, "up from the first slot is Back")
+	back.pressed.emit()
+	check(not _picker().visible and (_menu.get_node("Center") as Control).visible, "Back brings the menu")
+	check(_focused() == _menu.get_node("%Play"), "with the focus on Play")
+	_play()
+	var cancel: InputEventAction = InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	_picker()._unhandled_input(cancel)
+	check(not _picker().visible, "B / Esc is Back too")
+	check(_sent.is_empty(), "nothing was asked of anyone")
+
+
+func test_an_empty_slot_is_a_new_game_and_a_used_one_continues() -> void:
+	_play()
+	_card(1).pressed.emit()
+	check(_slots.is_used(1), "New game made the save")
+	check(_slots.open(1).is_new(), "a new save: the intro will play")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then everyone goes to the hub")
+	check(not _picker().visible, "and the picker closes")
+	_slots.open(1).set_flag(&"intro_seen")
+	_sent.clear()
+	_play()
+	_card(1).pressed.emit()
+	check(_slots.open(1).has_flag(&"intro_seen"), "a used slot continues (nothing is wiped)")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "and is chosen")
+
+
+func test_holding_delete_fills_the_bar_and_deletes_the_slot() -> void:
+	_slots.create(0)
+	_play()
+	_picker()._unhandled_input(_key(true))
+	_hold_for(0.5)
+	check(is_equal_approx(_card(0).shown_fill(), 0.5), "half held, the bar is half full (%.2f)" % _card(0).shown_fill())
+	check(_slots.is_used(0), "nothing is deleted yet")
+	_hold_for(0.5)
+	check(not _slots.is_used(0), "held for a second, the slot is deleted")
+	check(_card(0).fading(), "the card cross-fades")
+	var faded: float = 0.0
+	while _card(0).fading() and faded < 2.0:
+		_card_steps(STEP)
+		faded += STEP
+	check(faded > STEP, "over more than a frame (Smooth)")
+	check_equal(CardScript.words_of(_card(0).summary), "Slot 1\nNew game", "into New game")
+	check_equal(_card(0).shown_fill(), 0.0, "the bar gone")
+	_picker()._unhandled_input(_key(false))
+	check(_sent.is_empty(), "deleting chooses nothing")
+
+
+func test_letting_go_early_cancels_and_the_bar_eases_back() -> void:
+	_slots.create(2)
+	_play()
+	_card(2).grab_focus()
+	_picker()._unhandled_input(_pad_x(true))
+	_hold_for(0.6)
+	_picker()._unhandled_input(_pad_x(false))
+	_hold_for(1.0)
+	check(_slots.is_used(2), "let go early, the slot is kept")
+	_picker()._unhandled_input(_pad_x(true))
+	_hold_for(0.4)
+	_picker()._unhandled_input(_pad_x(false))
+	var before: float = _card(2).shown_fill()
+	_card_steps(STEP)
+	var after: float = _card(2).shown_fill()
+	check(after < before and after > 0.0, "the bar eases back, not in one jump (%.2f, then %.2f)" % [before, after])
+	_hold_for(1.0)
+	check_equal(_card(2).shown_fill(), 0.0, "and empties")
+	check(_slots.is_used(2), "still kept")
+	_picker()._unhandled_input(_key(true))
+	_hold_for(0.5)
+	_card(1).grab_focus()
+	_hold_for(1.0)
+	check(_slots.is_used(2), "the focus moving away cancels too")
+	_picker()._unhandled_input(_key(false))
+
+
+func test_an_empty_slot_has_nothing_to_delete() -> void:
+	var sounds: Array[StringName] = []
+	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
+	_play()
+	sounds.clear()
+	_picker()._unhandled_input(_key(true))
+	_hold_for(1.2)
+	check_equal(_card(0).shown_fill(), 0.0, "no bar")
+	check_equal(sounds, [UiSounds.DENY], "a refusal's sound")
+
+
+func test_the_host_picks_a_slot_and_a_joiner_none() -> void:
+	(_menu.get_node("%Host") as Button).pressed.emit()
+	check(_picker().visible, "Host opens the same picker")
+	check(_sent.is_empty(), "no code is asked for before a slot")
+	_card(2).pressed.emit()
+	check_equal(_sent, [[&"slot", 2], [&"host", 0]], "the host's slot is chosen, then the code asked for")
+	check(_slots.is_used(2), "the host's new game is made")
+	check((_menu.get_node("%Online") as Control).visible, "the online box opens")
+	(_menu.get_node("%Cancel") as Button).pressed.emit()
+	_sent.clear()
+	(_menu.get_node("%Join") as Button).pressed.emit()
+	check_equal(_sent, [[&"slot", SaveSlots.NONE]], "Join picks no save: the joiner plays in the host's game")
+	check(not _picker().visible, "and shows no picker")
+
+
+func test_a_hitch_or_the_window_losing_the_focus_never_deletes_at_once() -> void:
+	_slots.create(0)
+	_play()
+	_picker()._unhandled_input(_key(true))
+	_picker()._process(5.0)
+	check(_slots.is_used(0), "one long frame adds at most MAX_FRAME")
+	_picker()._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_hold_for(1.5)
+	check(_slots.is_used(0), "the window losing the focus cancels the hold")
+	_picker()._unhandled_input(_key(false))
+	_picker()._unhandled_input(_pad_x(true))
+	_picker()._on_joy_connection_changed(0, false)
+	_hold_for(1.5)
+	check(_slots.is_used(0), "a gamepad going cancels it too")

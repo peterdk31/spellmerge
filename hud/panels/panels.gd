@@ -162,6 +162,7 @@ const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
@@ -196,12 +197,16 @@ var events: EventsScript = null
 var ui_focus: UIFocusScript = null
 var input: InputManagerScript = null
 var spells: SpellsScript = null
-## The save that keeps the menu's settings; the default one (`user://save.cfg`) when null.
-var save: SaveFile = null
+## The machine's settings file the menu keeps its settings in; the game's own (`SettingsFile`) when null.
+var settings: SettingsFile = null
+## The save slots' catalogue the save keeper writes the playtime and a run's stats to (`save_keeper.gd`);
+## the game's own when null. Tests give their own.
+var slots: SaveSlots = null
 ## The main menu shown on `main_menu_requested`; null: the game's own (its main scene,
 ## `hud/menus/main_menu/`). Tests give their own.
 var main_menu: PackedScene = null
 
+var _save_keeper: SaveKeeperScript = null
 var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
@@ -371,11 +376,15 @@ func _ready() -> void:
 	_ui_sounds.name = "UiSounds"
 	add_child(_ui_sounds)
 	_ui_sounds.bind(events, ui_focus, input)
+	_save_keeper = SaveKeeperScript.new()
+	_save_keeper.name = "SaveKeeper"
+	add_child(_save_keeper)
+	_save_keeper.bind(events, get_node_or_null(^"/root/Frames") as SaveKeeperScript.FramesScript, get_node_or_null(^"/root/Registry") as RegistryScript, slots)
 	_cheat_code = CheatCode.new()
 	_cheat_code.name = "CheatCode"
 	add_child(_cheat_code)
 	_cheat_code.bind(events, input)
-	_pause_menu.save = save
+	_pause_menu.settings = settings
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
 		end.bind(input)

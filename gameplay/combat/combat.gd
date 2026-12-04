@@ -2422,14 +2422,19 @@ func _target_layer_of(row: int) -> int:
 
 
 ## Whether what caster `by` casts passes through the row's body (run loop RL7c: a self or team ward of
-## `by`'s, `ProjectileManager.passed_by`): no damage, status, push or hit of its lands there. The
+## `by`'s, `ProjectileManager.passed_by`; or the actor it spares, `spared_by`: a soul's holder): no damage, status, push or hit of its lands there. The
 ## manager's targeting already passes it by; this is the rule for Combat's own effects (a status sent
 ## by hand, the floor's strike, a reaction's, a discharge's) and its last word on every hit.
 func _passes(by: int, row: int) -> bool:
 	if projectiles == null or by < 0:
 		return false
+	if not is_instance_valid(_nodes[row]):
+		return false
+	var spared: int = projectiles.spared_by(by)
+	if spared >= 0 and _actor_of(_nodes[row]) == spared:
+		return true
 	var passed: int = projectiles.passed_by(by)
-	return passed != 0 and is_instance_valid(_nodes[row]) and (_target_layer_of(row) & passed) != 0
+	return passed != 0 and (_target_layer_of(row) & passed) != 0
 
 
 ## Forget the row: its target, its node and, if Combat opened it, its actor id. O(1).

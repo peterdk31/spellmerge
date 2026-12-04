@@ -702,6 +702,11 @@ const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
 const ACTOR_LAYERS: int = LAYER_ENEMY | PLAYER_LAYERS
 ## What a caster's spells pass through (`set_pass_through`, run loop RL7c, a relic's): its own seat's
 ## wizard, and every other seat's.
+## A hit mask (`hits_of`) holds its target layers in its low bits and, from bit SPARE_SHIFT up, one
+## actor id plus one that it passes through whatever its layers (`set_pass_actor`: a soul spares
+## its summoner; 0 there: none). Every target layer stays below that bit, so a test of layers alone
+## reads it as before; each hit test also asks `spares` (the native kernel mirrors it, `SPARE_SHIFT`).
+const SPARE_SHIFT: int = 16
 const PASS_SELF: int = 1
 const PASS_TEAM: int = 2
 ## The base colour of each ramp (docs/STYLE.md), by `Actors.ramp_of`: the four hat colours, then
@@ -1114,6 +1119,10 @@ var _pass_through: PackedByteArray = PackedByteArray()
 ## (`set_pass_allies`: a soul's, gameplay/ai/README.md, "Souls"). State: told as the soul is placed,
 ## and kept as it stands.
 var _pass_allies: PackedByteArray = PackedByteArray()
+## By actor id, the one actor (plus one; 0: none) a caster's spells pass through, whatever its
+## layers (`set_pass_actor`: a soul spares its summoner, gameplay/ai/README.md, "Souls"). State: told
+## as the soul is placed, and kept as it stands; carried in each shot's hit mask (`hits_of`).
+var _pass_actor: PackedInt32Array = PackedInt32Array()
 ## True when targets were added since the grid was filled (a query refreshes it).
 var _grid_stale: bool = false
 
@@ -2350,6 +2359,34 @@ func set_pass_allies(actor: int, on: bool) -> void:
 	_pass_allies[actor] = 1 if on else 0
 
 
+## Caster `actor`'s spells pass through actor `spared`'s bodies (its targets, `set_target_owner`)
+## whatever their layers, from now; a negative `spared` ends it. A soul spares the one who summoned it
+## (Entities, gameplay/ai/README.md, "Souls"; the owner, 2026-12-04): every other body is hit as
+## before. What it casts (triggers, children: their caster is the same) spares it too; its shots in
+## the air keep what they hit as they were cast.
+func set_pass_actor(actor: int, spared: int) -> void:
+	if actor < 0 or actor >= ActorsScript.ACTORS:
+		return
+	if _pass_actor.size() < ActorsScript.ACTORS:
+		_pass_actor.resize(ActorsScript.ACTORS)
+	_pass_actor[actor] = spared + 1 if spared >= 0 and spared < ActorsScript.ACTORS else 0
+
+
+## The actor caster `actor`'s spells pass through whatever its layers (`set_pass_actor`), or -1.
+func spared_by(actor: int) -> int:
+	if actor < 0 or actor >= _pass_actor.size():
+		return -1
+	return _pass_actor[actor] - 1
+
+
+## Whether hit mask `layers` (`hits_of`) passes through a body owned by actor `owner` whatever its
+## layer (SPARE_SHIFT). The hot loops write it out: `spare >= 0 and owner == spare`, with `spare` the
+## mask's `(layers >> SPARE_SHIFT) - 1` (a body that is no actor's owns -1, never spared).
+static func spares(layers: int, owner: int) -> bool:
+	var spare: int = (layers >> SPARE_SHIFT) - 1
+	return spare >= 0 and owner == spare
+
+
 ## The layers caster `actor`'s spells pass through (`set_pass_through`): its seat's layer for its own
 ## wizard, the other seats' for its team. Only a seat's own wizard is passed through, so a caster that
 ## is no seat's own body passes through nothing (0, also with nothing set). A caster that passes its
@@ -2374,9 +2411,12 @@ func passed_by(actor: int) -> int:
 
 
 ## What a spell of caster `actor` given `layers` hits: those and ACTOR_LAYERS, less what it passes
-## through (`passed_by`). Every shot, beam, sweep and homing pick of the manager is masked by it.
+## through (`passed_by`), with the actor it spares above them (`set_pass_actor`, SPARE_SHIFT). Every shot, beam, sweep and
+## homing pick of the manager is masked by it.
 func hits_of(actor: int, layers: int = ACTOR_LAYERS) -> int:
-	return (layers | ACTOR_LAYERS) & ~passed_by(actor)
+	var mask: int = (layers | ACTOR_LAYERS) & ~passed_by(actor) & ((1 << SPARE_SHIFT) - 1)
+	var spared: int = spared_by(actor)
+	return mask | ((spared + 1) << SPARE_SHIFT) if mask != 0 and spared >= 0 else mask
 
 
 ## Whether a spell of caster `actor` passes through a body on target layer `layer` (`passed_by`).
@@ -2384,11 +2424,14 @@ func passes_layer(actor: int, layer: int) -> bool:
 	return layer != 0 and (layer & passed_by(actor)) == layer
 
 
-## Whether a spell of caster `actor` passes through the registered target `node` (false for one not
-## registered).
+## Whether a spell of caster `actor` passes through the registered target `node`: by its layer, or as
+## a body of the actor it spares (`set_pass_actor`). False for one not registered.
 func passes_target(actor: int, node: Object) -> bool:
 	var row: int = _target_row(node)
-	return row >= 0 and passes_layer(actor, _target_layer[row])
+	if row < 0:
+		return false
+	var spared: int = spared_by(actor)
+	return (spared >= 0 and _target_owner[row] == spared) or passes_layer(actor, _target_layer[row])
 
 
 ## See `ProjectileTargets.remove_target`.

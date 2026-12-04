@@ -1308,7 +1308,7 @@ struct HitPass {
 						t = target_next[t];
 						continue;
 					}
-					if ((target_layer[t] & lay) == 0) {
+					if ((target_layer[t] & lay) == 0 || spares_owner(lay, target_owner[t])) {
 						t = target_next[t];
 						continue;
 					}
@@ -1446,6 +1446,7 @@ const Constant CONSTANTS[] = {
 	{ "PI", (double)PI_D },
 	{ "TAU", (double)TAU_D },
 	{ "ACTORS", (double)ACTORS },
+	{ "SPARE_SHIFT", (double)SPARE_SHIFT },
 	{ "MOTION_STRAIGHT", (double)MOTION_STRAIGHT },
 	{ "MOTION_STILL", (double)MOTION_STILL },
 	{ "MOTION_ORBIT", (double)MOTION_ORBIT },
@@ -2793,12 +2794,13 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 	const Names &k = *names;
 	Arr<PackedVector2Array> target_pos, target_half;
 	Arr<PackedFloat32Array> target_radius;
-	Arr<PackedInt32Array> target_layer, target_team, target_next, cell_head;
+	Arr<PackedInt32Array> target_layer, target_owner, target_team, target_next, cell_head;
 	Arr<PackedInt64Array> target_id;
 	target_pos.load(m, k.target_pos);
 	target_half.load(m, k.target_half);
 	target_radius.load(m, k.target_radius);
 	target_layer.load(m, k.target_layer);
+	target_owner.load(m, k.target_owner);
 	target_team.load(m, k.target_team);
 	target_next.load(m, k.target_next);
 	cell_head.load(m, k.cell_head);
@@ -2823,7 +2825,7 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 			int64_t t = cell_head[y * grid_w + x];
 			while (t >= 0) {
 				// `_query_match`, then the team's rules.
-				if ((target_layer[t] & layers) != 0 && t != skip &&
+				if ((target_layer[t] & layers) != 0 && t != skip && !spares_owner(layers, target_owner[t]) &&
 						::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr) {
 					const double reach = MAX(radius, 0.0) + (double)target_radius[t];
 					if (gap_sq(point - target_pos[t], target_half[t]) <= reach * reach && t != skip_also && target_team[t] != TEAM_WORLD &&

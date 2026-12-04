@@ -32,6 +32,16 @@
 
 namespace godot {
 
+// ProjectileManager.SPARE_SHIFT: a hit mask's layers sit below this bit, and from it up the one actor
+// (plus one; 0: none) it passes through whatever its layer (`set_pass_actor`, a soul's summoner).
+constexpr int64_t SPARE_SHIFT = 16;
+
+// `ProjectileManager.spares`: whether hit mask `layers` passes through a body owned by `owner`.
+inline bool spares_owner(int64_t layers, int64_t owner) {
+	const int64_t spare = (layers >> SPARE_SHIFT) - 1;
+	return spare >= 0 && owner == spare;
+}
+
 class ShotKernel : public RefCounted {
 	GDCLASS(ShotKernel, RefCounted)
 

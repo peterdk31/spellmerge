@@ -32,6 +32,7 @@ func after_each() -> void:
 		world.free_all()
 	world = null
 	wizard = null
+	_summoner = null
 	_wizard_casts = 0
 
 
@@ -291,20 +292,104 @@ func test_the_staff_off_its_hand_sends_its_souls_away() -> void:
 
 
 ## An enemy holding a summoning staff (an enemy's staff entry may name sigils): its souls fight for it,
-## but pass nobody: enemies hurt each other, and a soul of theirs hurts the wizards.
-func test_an_enemys_souls_pass_nobody() -> void:
-	_setup()
-	world.entities = entities
-	var enemy: Actor = world.staffed_enemy([[&"bolt"]], Vector2(300.0, 0.0))
-	var sigils: Array[SigilBase] = [SOULS]
-	enemy.caster.set_sigils(0, sigils)
-	_run(2.5)
-	var souls: Array[Actor] = entities.souls_of(enemy.id)
-	check_equal(souls.size(), 1, "the enemy's soul came")
+## and pass nobody's side: enemies hurt each other, and a soul of theirs hurts the wizards. But a soul
+## spares its summoner (the owner, 2026-12-04: "Souls spare their summoner").
+func test_an_enemys_souls_pass_nobody_but_their_summoner() -> void:
+	var souls: Array[Actor] = _enemy_with_a_soul()
 	if souls.is_empty():
 		return
+	var enemy: Actor = _summoner
 	check_equal(souls[0].team(), enemy.team(), "on its holder's team")
-	check_equal(world.projectiles.passed_by(souls[0].id), 0, "its spells pass nobody")
+	check_equal(world.projectiles.passed_by(souls[0].id), 0, "its spells pass no side")
+	check_equal(world.projectiles.spared_by(souls[0].id), enemy.id, "but they spare its summoner")
+	check_equal(world.projectiles.spared_by(enemy.id), -1, "its summoner's own spare nobody")
+
+
+## The elite holding a soul's staff, set by `_enemy_with_a_soul`.
+var _summoner: Actor = null
+
+
+## The world (`_setup`) with an enemy at (300, 0) holding a bolt staff with the sigil, run until its
+## soul came: its souls (one, checked).
+func _enemy_with_a_soul() -> Array[Actor]:
+	_setup()
+	world.entities = entities
+	_summoner = world.staffed_enemy([[&"bolt"]], Vector2(300.0, 0.0))
+	var sigils: Array[SigilBase] = [SOULS]
+	_summoner.caster.set_sigils(0, sigils)
+	_run(2.5)
+	var souls: Array[Actor] = entities.souls_of(_summoner.id)
+	check_equal(souls.size(), 1, "the enemy's soul came")
+	return souls
+
+
+## The soul at (120, 0) casts its bolt west, `between` standing at (60, 0) on its way to the wizard at
+## the origin; only the shots and their hits step (nobody walks or casts again). The wizard's health lost
+## and `between`'s.
+func _soul_casts_through(soul: Actor, between: Actor) -> Array[float]:
+	soul.set_local_place(Vector2(120.0, 0.0))
+	between.set_local_place(Vector2(60.0, 0.0))
+	wizard.set_local_place(Vector2.ZERO)
+	# The wizard's own souls (it holds the sigil too) stood aside, out of the bolt's way.
+	for own: Actor in _souls():
+		own.set_local_place(Vector2(0.0, -200.0))
+	soul.aim = Vector2.LEFT
+	var wizard_full: float = wizard.health.health
+	var between_full: float = between.health.health
+	# Its staff ready again (its cooldown and mana stepped, nothing else), the air cleared, it casts.
+	var cast: bool = false
+	for i in roundi(3.0 / STEP):
+		world.projectiles.clear()
+		world.combat.step(STEP)
+		world.projectiles.step(STEP)
+		cast = soul.caster.cast(0)
+		if cast:
+			break
+		soul.caster.step(STEP)
+		world.spells.call("step", STEP)
+	check(cast, "the soul casts")
+	for i in roundi(1.5 / STEP):
+		world.combat.step(STEP)
+		world.projectiles.step(STEP)
+		world.spells.call("step", STEP)
+	return [wizard_full - wizard.health.health, between_full - between.health.health]
+
+
+func test_an_elites_souls_bolt_passes_its_elite_and_hits_the_wizard() -> void:
+	var souls: Array[Actor] = _enemy_with_a_soul()
+	if souls.is_empty():
+		return
+	var lost: Array[float] = _soul_casts_through(souls[0], _summoner)
+	check_equal(lost[1], 0.0, "its bolt passes its summoner")
+	check(lost[0] > 0.0, "and hits the wizard behind it: %s" % [lost])
+
+
+func test_an_elites_soul_hurt_by_its_elite_holds_no_grudge_against_it() -> void:
+	# Its spells pass its summoner: a grudge would have it stand shooting through it (the elite's own
+	# attacks hurt its souls, "Everything hurts everything").
+	var souls: Array[Actor] = _enemy_with_a_soul()
+	if souls.is_empty():
+		return
+	var mind := souls[0].get_node_or_null(^"Mind") as AIController
+	check(mind != null, "the soul's mind")
+	if mind == null:
+		return
+	mind.brain.hurt_by(_summoner.id)
+	check(mind.brain.grudge != _summoner, "no grudge against its summoner")
+	var other: Actor = _still_imp(Vector2(340.0, 0.0))
+	mind.brain.hurt_by(other.id)
+	check(mind.brain.grudge == other, "but one against another of its side that hurt it")
+
+
+func test_an_elites_souls_bolt_still_hits_another_enemy() -> void:
+	var souls: Array[Actor] = _enemy_with_a_soul()
+	if souls.is_empty():
+		return
+	_summoner.set_local_place(Vector2(300.0, 200.0))
+	var other: Actor = _still_imp(Vector2(100.0, 0.0))
+	var lost: Array[float] = _soul_casts_through(souls[0], other)
+	check(lost[1] > 0.0, "another enemy in its way is hit (everything hurts everything): %s" % [lost])
+	check_equal(lost[0], 0.0, "and stops the bolt short of the wizard")
 
 
 ## An imp that stands for the test, stepped by nobody (it neither walks nor fights back), at `at`.

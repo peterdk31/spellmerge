@@ -465,7 +465,7 @@ func _nearest_on_line(t: int, point: Vector2, end: Vector2) -> Vector2:
 
 func _query_match(t: int, point: Vector2, radius: float, layers: int, skip: int) -> bool:
 	# A target freed since the grid was filled is skipped, never returned; `skip` is a row (-1: none).
-	if (_target_layer[t] & layers) == 0 or t == skip or not is_instance_valid(_targets[t]):
+	if (_target_layer[t] & layers) == 0 or t == skip or Manager.spares(layers, _target_owner[t]) or not is_instance_valid(_targets[t]):
 		return false
 	var reach: float = maxf(radius, 0.0) + _target_radius[t]
 	return HitShape.gap_sq(point - _target_pos[t], _target_half[t]) <= reach * reach

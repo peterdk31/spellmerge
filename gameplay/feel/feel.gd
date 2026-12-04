@@ -112,6 +112,7 @@ const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
+const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -566,9 +567,9 @@ var _ground_layout: GroundLayoutScript = null
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
-## The departure's rise (hub awakening HA3): each wizard drawn rising into the rune circle's column
-## of light as the party departs for a run, and its motes' thrower (made once).
-var _departure_rise: DepartureRise = DepartureRise.new()
+## The departure's beams (the owner, 2026-12-04): each wizard turned into a beam of light shooting up
+## off the view as the party departs for a run (a child, over the bodies), and its motes' thrower.
+var _departure_rise: DepartureRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
@@ -585,6 +586,8 @@ var party_camera: PartyCameraScript = PartyCameraScript.new()
 var _lanes: LanesScript = null
 ## What dead layered bodies leave: their parts flying apart (boss plan OB8, `remnants.gd`).
 var _remnants: RemnantsScript = null
+## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
+var _swallowed: SwallowedPropsScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -1037,6 +1040,9 @@ func _ready() -> void:
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"
 	add_child(_remnants)
+	_swallowed = SwallowedPropsScript.new()
+	_swallowed.name = "SwallowedProps"
+	add_child(_swallowed)
 	if audio == null:
 		audio = get_node_or_null("/root/Audio") as AudioScript
 	_held = HeldSoundsScript.new()
@@ -1134,6 +1140,9 @@ func _ready() -> void:
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
 	_teleports.bind(events)
+	_departure_rise = DepartureRise.new()
+	_departure_rise.name = "DepartureRise"
+	add_child(_departure_rise)
 	_tints = RoomTintsScript.new()
 	_tints.pieces = _hearing
 	_tints.bind(events)
@@ -1222,6 +1231,7 @@ func _ready() -> void:
 	ViewLater.hear(events.party_rising, _departure_rise.on_rising)
 	ViewLater.hear(events.run_departure_changed, _departure_rise.on_departure)
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
+	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -1398,7 +1408,8 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table())
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
-	_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
+	if _departure_rise != null:
+		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	_profile_mark(2)
@@ -1439,6 +1450,8 @@ func step(real_delta: float) -> void:
 	_job_statuses._step_labels(real_delta)
 	if _remnants != null:
 		_remnants.step(real_delta)
+	if _swallowed != null:
+		_swallowed.step(real_delta)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -1729,7 +1742,7 @@ func hub_dark() -> HubDarkScript:
 func _step_hub_dark(real_delta: float) -> void:
 	var seen: SpellsView = SpellsView.of(spells)
 	var bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null and is_instance_valid(projectiles) else Rect2()
-	_hub_dark.step(real_delta, _actor_table(), seen.pulses() if seen != null else _no_rings, bounds, flash_enabled, shake_enabled, _spectacle.pool if _spectacle.motes_on() else null)
+	_hub_dark.step(real_delta, _actor_table(), seen.pulses() if seen != null else _no_rings, bounds, flash_enabled, shake_enabled, _spectacle.pool if _spectacle.motes_on() else null, projectiles.shot_view if projectiles != null and is_instance_valid(projectiles) else null)
 
 
 func unseen_dark() -> UnseenDarkScript:
@@ -2001,7 +2014,7 @@ func _place_seen(body: Node2D) -> Vector2:
 	return table.place_of(body) if table != null else body.global_position
 
 
-## A rising wizard's motes (`DepartureRise`): light off it, up into the column.
+## A departing wizard's motes (`DepartureRise`): light off its beam, along its trail.
 func _throw_rise_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, DepartureRise.MOTE_COLOUR, count)
 
@@ -2054,6 +2067,11 @@ func _ramp_of(caster: int) -> int:
 ## The remnants dead layered bodies left (for tests).
 func remnants() -> RemnantsScript:
 	return _remnants
+
+
+## The props falling into black holes (for tests).
+func swallowed_props() -> SwallowedPropsScript:
+	return _swallowed
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,

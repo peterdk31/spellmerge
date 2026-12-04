@@ -22,10 +22,8 @@ SIZES = {
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3,
           "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12, "talk": 8,
-          "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "column_rise": 12,
-          "column_sink": 7, "veil_rise": 12, "veil_sink": 7, "flare": 6, "flare_dim": 6}
-# Looks whose frame is not their prop's size: the rune circle's column of light stands above it.
-OWN_SIZE = {name: (64, 144) for name in ("column_rise", "column_sink", "veil_rise", "veil_sink")}
+          "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
+          "flare_dim": 6}
 
 
 class PropArtTest(unittest.TestCase):
@@ -66,7 +64,7 @@ class PropArtTest(unittest.TestCase):
             self.assertEqual(picture.width % (frames * sr.DETAIL), 0, f"{path.name}: {frames} frames of whole world units")
             self.assertEqual(picture.height % sr.DETAIL, 0, path.name)
             if path.parent.name in SIZES:
-                w, h = OWN_SIZE.get(stem, SIZES[path.parent.name][:2])
+                w, h = SIZES[path.parent.name][:2]
                 self.assertEqual((picture.width // frames, picture.height), (w * sr.DETAIL, h * sr.DETAIL), path.name)
 
     def test_each_crumble_starts_where_the_stage_before_rests(self) -> None:

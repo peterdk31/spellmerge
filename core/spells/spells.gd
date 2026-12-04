@@ -768,6 +768,7 @@ func bind(manager: ProjectilesScript, bus: EventsScript) -> void:
 		events.room_left.disconnect(_on_room_left)
 		events.floor_strike_requested.disconnect(_job_hits._on_floor_strike)
 		events.reaction_struck.disconnect(_job_hits._on_reaction_struck)
+		events.prop_swallowed.disconnect(_on_prop_swallowed)
 	projectiles = manager
 	events = bus
 	if projectiles != null:
@@ -787,6 +788,18 @@ func bind(manager: ProjectilesScript, bus: EventsScript) -> void:
 		events.entity_ended.connect(_job_hits._on_entity_ended)
 		events.caster_move_finished.connect(_moves.finished)
 		events.room_left.connect(_on_room_left)
+		events.prop_swallowed.connect(_on_prop_swallowed)
+
+
+## A prop fell into a well (`prop_swallowed`, a black hole's H8): the carrier of the spell `tag` keeps
+## it (`Carrier.swallowed`), by the shot `shot` whose well it was.
+func _on_prop_swallowed(_caster: int, _prop: Node, _position: Vector2, health: float, tag: int, shot: int) -> void:
+	var spell: CompiledSpell = _profiles.get(tag)
+	if spell == null:
+		return
+	var holder: Carrier = carrier(spell.carrier)
+	if holder != null:
+		holder.swallowed(shot, health)
 
 
 ## The party left room `room` (`room_left`; connected biomes CB3: a row run's each room, a biome's

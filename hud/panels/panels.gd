@@ -31,7 +31,11 @@ extends CanvasLayer
 ## The loading screen (`loading/`, node Root/Loading, over everything but the pause menu, the pad
 ## line and the frame rate readout)
 ## shows from `loading_started` to `loading_finished`, while flow compiles the shaders before the
-## first room, and while the party departs for a run or back to the hub (`run_departure_changed`).
+## first room, and over the black while a departure's next world is built. The departure's darkening
+## (`loading/departure_dark.gd`, node Root/DepartureDark, just under it) darkens the screen to black
+## in dithered steps while the party departs for a run (from late in its rise, `party_rising`) or back
+## to the hub (`run_departure_changed`), and the loading screen follows it (`follow`; the owner,
+## 2026-12-04: "use the loading screen when loading stuff").
 ##
 ## The boss bar (`boss/boss_bar.gd`, node Root/BossBar, at the top middle) and the entrance banner
 ## (`boss/boss_banner.gd`, node Root/BossBanner, over the world, under the panels) show what
@@ -148,6 +152,7 @@ const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.g
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
+const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PadLineScript := preload("res://hud/widgets/pad_line.gd")
@@ -204,7 +209,7 @@ var _rewards: Array[RewardMenuScript] = []
 var _merges: Array[MergeMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
 ## emptied once shown), whether it waits for the hub to stand, whether the party is in the hub
-## (`hub_changed`) and whether the loading screen is wanted (`run_departure_changed`).
+## (`hub_changed`) and whether the departure's cover is wanted (`run_departure_changed`).
 var _ends: Array[EndPanelScript] = []
 var _end_rows: Array[Dictionary] = []
 var _end_due: bool = false
@@ -249,6 +254,7 @@ var _joined: Array[bool] = [false, false, false, false]
 var _in_room: bool = false
 var _vignette: VignetteScript = null
 var _loading: LoadingScript = null
+var _dark: DepartureDarkScript = null
 ## The frame rate readout (see the top).
 var _fps: FpsCounterScript = null
 var _online_line: OnlineLineScript = null
@@ -343,8 +349,12 @@ func _ready() -> void:
 	if spells == null:
 		spells = get_node_or_null("/root/Spells") as SpellsScript
 	# The loading screen (put over everything below, once the rest is made).
+	_dark = DepartureDarkScript.new()
+	_dark.events = events
+	root_control.add_child(_dark)
 	_loading = LoadingScript.new()
 	_loading.events = events
+	_loading.follow(_dark)
 	root_control.add_child(_loading)
 	if input != null:
 		for player in PLAYER_COUNT:
@@ -448,9 +458,11 @@ func _ready() -> void:
 	root_control.add_child(_map_legend)
 	root_control.move_child(_map_legend, _item_hints.get_index() + 1)
 	_map_legend.bind(events, input)
-	# The loading screen over every line and overlay made above. Over it: the pause menu and the pad
-	# line, since either stops the game, and a departure from the stone with it (the screen stays down
-	# until the run starts), and the frame rate readout (the freeze it covers is what that counts).
+	# The departure's darkening and the loading screen over every line and overlay made above. Over
+	# them: the pause menu and the pad line, since either stops the game, and a departure from the
+	# stone with it (the screen stays black until the run starts), and the frame rate readout (the
+	# freeze it covers is what that counts).
+	root_control.move_child(_dark, -1)
 	root_control.move_child(_loading, -1)
 	for over: Control in [_pause_menu, _pad_line, _fps]:
 		root_control.move_child(over, -1)
@@ -1218,7 +1230,7 @@ func _on_run_departure_changed(departing: bool) -> void:
 	_departing = departing
 
 
-## One frame of the end panels: each steps, and once the hub stands and the loading screen is gone,
+## One frame of the end panels: each steps, and once the hub stands and the departure's cover is gone,
 ## each joined seat of the summary gets its panel (not one another machine plays while online: its player
 ## sees it there, as the ONLINE word says), in its own room of the view; the summary is then
 ## forgotten (a machine that joins later has none). Called every frame; tests call it.

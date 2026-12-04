@@ -29,10 +29,6 @@ Its files (`content/props/rune_circle/`):
 - `glyphs@2x.svg` (the six glyphs and the rings, lit), `runes@2x.png` (the tiny runes turning, a
   loop of 12 frames: a rune's spacing a loop) and `disc@2x.png` (the disc's bands of light turning,
   a loop of 12 frames), the portal's palette and its banded swirl as a motif.
-- `column_rise@2x.png` (rising, then a loop of light running up it) and `column_sink@2x.png` (its
-  light sinking back into the disc, ending clear): a column of light standing in the circle, drawn
-  on the floor behind the bodies; `veil_rise@2x.png` and `veil_sink@2x.png`: a few sparks running
-  up in front of them, so the wizards in it stand inside the light and still show.
 - `flare@2x.png` and `flare_dim@2x.png`: its answer to a hit, awake and asleep: a ring of light
   running out over it in five frames, the sixth clear.
 - `rise_motes.svg` (1x): the mote points (the disc and the six glyphs' hearts), never drawn.
@@ -96,13 +92,6 @@ SWEEP_FROM, SWEEP_SPAN = 1, 9  # the north lights on frame 1, the south on frame
 DISC_FROM, DISC_SPAN = 3, 6  # the disc's rim starts on frame 3, its heart on frame 9
 HEX_FROM = 12  # the hexagram lights over frames 12 to 14
 TURN_FRAMES = 12
-
-# The column of light: its half width, its picture (art pixels) and where its foot stands.
-COLUMN_HALF = 56
-COLUMN_W, COLUMN_H = 128, 288
-COLUMN_FOOT = 56  # its picture's bottom, below the circle's middle (art pixels)
-COLUMN_FRAMES = 6
-COLUMN_PERIOD = 30  # a streak's dashes repeat this far up (art pixels)
 
 Pixel = tuple[int, int]
 
@@ -434,107 +423,6 @@ def wake_disc() -> Canvas:
     for f in range(WAKE_FRAMES):
         _disc_into(canvas, f * SIZE, 0.0, f)
     return canvas
-
-
-# --- the column of light -------------------------------------------------------------------------
-#
-# Two layers: the pillar itself, on the floor behind the bodies (streaks a pixel apart, brightest in
-# the middle, its light running up it in long dashes, thinning toward a ragged top), and a veil of
-# sparks in front of them (few, short), so the wizards in it stand inside the light and still show.
-
-
-def _streaks(spacing: int, front: bool) -> list[tuple[int, str, int, int]]:
-    """The column's streaks, two pixels wide, mirrored about its middle: where across (its left
-    pixel, from the picture's left), its colour, where its dashes start in their period, and how
-    high it reaches (art pixels above its foot)."""
-    found: list[tuple[int, str, int, int]] = []
-    mid = COLUMN_W // 2
-    for k in range(-COLUMN_HALF, COLUMN_HALF + 1):
-        x = -1 + spacing * k + (spacing // 2 if front else 0)
-        if x < -COLUMN_HALF or x + 1 >= COLUMN_HALF:
-            continue
-        # The same on both sides: a streak and its mirror share a key.
-        key = abs(2 * x + 2)
-        edge = key >= 2 * COLUMN_HALF - 8
-        middle = key < COLUMN_HALF * 0.9
-        n = key // (2 * spacing)
-        if front:
-            colour = PALETTE["Bone"][2] if n % 2 == 0 else PALETTE["Ice"][2]
-        else:
-            colour = PALETTE["Ice"][1] if edge else (PALETTE["Ice"][2] if middle else (PALETTE["Mana"][2] if n % 3 == 1 else PALETTE["Ice"][1]))
-        phase = (key * 13 + (7 if x < 0 else 0)) % COLUMN_PERIOD
-        # Highest in the middle, a ragged top: each streak its own reach.
-        reach = COLUMN_H - 12 - ((key * 37) % 40) - key * key // (4 * COLUMN_HALF)
-        if front:
-            reach = int(reach * 0.8)
-        found.append((mid + x, colour, phase, reach))
-    return found
-
-
-def _foot(dx: int) -> int:
-    """How far above the picture's bottom a streak at `dx` from the middle starts: on the disc's
-    near rim, so the column stands on the circle as a drum of light."""
-    return COLUMN_FOOT - int(round(math.sqrt(max(0.0, COLUMN_HALF * COLUMN_HALF - dx * dx))))
-
-
-def _column_into(canvas: Canvas, ox: int, height_share: float, run: int, front: bool) -> None:
-    """The column (or its veil) at `height_share` of its height, its dashes run `run` pixels up."""
-    mid = COLUMN_W // 2
-    for left, colour, phase, reach in _streaks(6 if front else 3, front):
-        foot = _foot(left - mid) + (10 if front else 0)
-        top = int(round(reach * height_share))
-        for up in range(top):
-            dash = (up + phase - run) % COLUMN_PERIOD
-            if front:
-                length = 4
-            else:
-                # Long dashes low down, shorter higher up: the column thins as it rises.
-                length = max(6, COLUMN_PERIOD - 2 - up * 24 // max(reach, 1))
-            if dash >= length:
-                continue
-            # The brightest light at the dash's head, where it runs.
-            shade = PALETTE["Bone"][2] if not front and dash >= length - 3 and up < reach * 0.7 else colour
-            y = COLUMN_H - 1 - foot - up
-            if 0 <= y < COLUMN_H:
-                for dx in (0, 1):
-                    canvas.pixels[y][ox + left + dx] = shade
-
-
-def _rise(front: bool) -> Canvas:
-    canvas = _canvas(COLUMN_FRAMES * 2, COLUMN_W, COLUMN_H)
-    for f in range(COLUMN_FRAMES):
-        _column_into(canvas, f * COLUMN_W, (f + 1) / COLUMN_FRAMES, 0, front)
-    for f in range(COLUMN_FRAMES):
-        _column_into(canvas, (COLUMN_FRAMES + f) * COLUMN_W, 1.0, f * COLUMN_PERIOD // COLUMN_FRAMES, front)
-    return canvas
-
-
-def _sink(front: bool) -> Canvas:
-    canvas = _canvas(COLUMN_FRAMES + 1, COLUMN_W, COLUMN_H)
-    for f in range(COLUMN_FRAMES):
-        _column_into(canvas, f * COLUMN_W, (COLUMN_FRAMES - f) / COLUMN_FRAMES, 0, front)
-    return canvas
-
-
-def column_rise() -> Canvas:
-    """The pillar rising over its first frames (a sixth of its height a frame), then its light
-    running up it, a loop of COLUMN_FRAMES frames."""
-    return _rise(False)
-
-
-def column_sink() -> Canvas:
-    """The pillar's light sinking back into the disc, a sixth a frame, the last frame clear."""
-    return _sink(False)
-
-
-def veil_rise() -> Canvas:
-    """The veil of sparks in front of the bodies, rising and running as the pillar does."""
-    return _rise(True)
-
-
-def veil_sink() -> Canvas:
-    """The veil sinking with the pillar."""
-    return _sink(True)
 
 
 # --- the flare: its answer to a hit ---------------------------------------------------------------

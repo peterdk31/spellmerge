@@ -357,6 +357,12 @@ func step(_delta: float) -> void:
 	pass
 
 
+## A prop of `health` most health fell into the well of its shot `shot` (`Events.prop_swallowed`; a
+## black hole, docs/milestones/black-hole-carrier.md H8). Nothing for a carrier with no wells.
+func swallowed(_shot: int, _health: float) -> void:
+	pass
+
+
 ## Ends its rows of `tag` quietly (a revoked build, a hold switched off).
 func end_of(_tag: int) -> void:
 	pass

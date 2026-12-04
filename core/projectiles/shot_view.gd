@@ -32,7 +32,8 @@ extends RefCounted
 ##               `guarded_slot`, `is_alive`, `get_shield_of`, `get_seq_of`, `get_tag_of`,
 ##               `get_actor_of`, `get_position_of`, `get_radius_of`, `get_solid_half_of`,
 ##               `get_look_of`, `get_core_of`; a caster's anchor, `get_anchor`; the room's bounds,
-##               `bounds`; perf plan T4-10f): the shields' shells, a stream's and a cue's caster,
+##               `bounds`; how many slots there are, `slot_count`, and one past the highest in use,
+##               `slot_high`; perf plan T4-10f; the hub's magic field's trails, hub awakening HA-R): the shields' shells, a stream's and a cue's caster,
 ##               the void round the room. Each answers as the manager does, from the arrays here.
 ##               A number (the guarded shots' count, the bounds) is read through from the
 ##               manager while attached, since `publish` is the drawing's call and these readers
@@ -342,8 +343,18 @@ func get_actor_of(slot: int) -> int:
 	return _actor[slot] if slot < _actor.size() else 0
 
 
-## How many slots the manager has, as the answers above count them: its cap as the last copy held it
-## detached, its arrays' own length attached.
+## How many slots the manager has, as the answers above count them (`is_alive` and the rest take a
+## slot under it): its cap as the last copy held it detached, its arrays' own length attached.
+func slot_count() -> int:
+	return _slot_count()
+
+
+## One past the highest slot in use (the manager's `_high`): read through from the manager while
+## attached, as `bounds` is, the last copy's detached.
+func slot_high() -> int:
+	return _high if detached else _pm._high
+
+
 func _slot_count() -> int:
 	return _cap if detached else _alive.size()
 

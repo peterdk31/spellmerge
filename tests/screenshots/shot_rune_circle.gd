@@ -6,10 +6,11 @@ extends "res://tests/support/screenshot.gd"
 ## - `circle_waking`: woken by void (the third ring's in the awakening; here a void request), its
 ##   glyphs and runes lighting in a sweep from the north, its disc filling from the rim;
 ## - `circle_awake`: a portal of light, its tiny runes and its disc's bands turning;
-## - `circle_lit`: all four wizards in it, its column of light standing;
+## - `circle_lit`: all four wizards in it, lit, no column of light (the owner, 2026-12-04);
 ## - `circle_flare_1`, `_2`: a hit on the awake circle, its ring of light running out;
-## - `circle_departure_1` to `_3`: A pressed, the wizards rising into the column, step by step,
-##   before the loading screen comes down.
+## - `circle_departure_1` to `_3` (each also `_screen`): A pressed, the wizards turning into beams of
+##   light (the shaft growing over each), the narrow shafts stretched up, then shooting up;
+## - `circle_departure_dark_screen`: the beams gone up, the screen darkening in dithered steps.
 
 var _flow: Node = null
 var _input: Node = null
@@ -69,11 +70,16 @@ func take() -> void:
 	await settle(40)
 	await _both(middle, "circle_lit")
 	_events.call("apply_command", &"run_requested", [0])
-	# The rise, step by step (Departure.RISE_TICKS), before the loading screen.
-	var waits: Array[int] = [6, 18, 20]
+	# The beams, look by look (DepartureRise: its looks, then the shoot), then the darkening, all
+	# inside Departure.RISE_TICKS.
+	var waits: Array[int] = [8, 16, 10]
 	for i in waits.size():
 		await settle(waits[i])
-		save_crop(await grab(), on_screen(middle + Vector2(0.0, -30.0)), "circle_departure_%d" % (i + 1), Vector2i(84, 84), 3)
+		var image: Image = await grab()
+		save_crop(image, on_screen(middle + Vector2(0.0, -40.0)), "circle_departure_%d" % (i + 1), Vector2i(84, 84), 3)
+		save(image, "circle_departure_%d_screen" % (i + 1))
+	await settle(14)
+	save(await grab(), "circle_departure_dark_screen")
 	await settle(30)
 	_flow.call("stop_run")
 	await settle(3)

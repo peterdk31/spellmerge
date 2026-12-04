@@ -16,9 +16,10 @@ render_mode blend_premul_alpha;
 // - **Its birth** (its card's `look_open`, the carrier's `birth_time`): a tiny point, a few pixels of
 //   Outline with its rim turning, two lit quarters chasing round it (an 8-frame loop); then it opens in
 //   3 frames, its inner edge and its glint coming in.
-// - **Its collapse** (its card's `look_fade`, the last seconds of its life): it shrinks to a point in 3
-//   frames, then its crush ring goes out in 3, thinner a frame and
-//   broken at the last (its end cue, `black_hole_collapse`, throws the last ring and the motes on).
+// - **Its implosion** (its card's `look_fade`, the last seconds of its life: the carrier's last suck
+//   and its freeze, SpellLimits.HOLE_SUCK and HOLE_FREEZE): it shrinks to a point in 3 frames over the
+//   suck and holds the point through the freeze (HOLD); its burst is its end cue's
+//   (`black_hole_collapse`: the white ring, the shake, the motes thrown).
 // Its cards' particles (their looks') are born round it, out among its arms, once it is open.
 // Every stage is whole frames and whole art pixels (docs/STYLE.md, "Smooth"): no fades, no blur. Its size is
 // its shot's (it opens as a point a quarter of its size and grows), so every stage scales with it.
@@ -44,20 +45,22 @@ uniform float particle_share = 1.0;
 
 // The frames a second its stages step at: its opening, its turning loop and its turning point.
 const float FPS = 12.0;
-// The frames of its turning loop, of its opening, and of its collapse and crush ring together.
+// The frames of its turning loop, and of its opening and its shrink.
 const float LOOP = 8.0;
 const float OPEN_FRAMES = 3.0;
-const float END_FRAMES = 6.0;
+// The share of its `look_fade` it holds as a point (its freeze: SpellLimits.HOLE_FREEZE over
+// HOLE_SUCK plus HOLE_FREEZE; gameplay/feel/hole_looks.gd's HOLD_SHARE, which a test checks).
+const float HOLD = 0.15 / 0.65;
 // How far out past the rim its cards' particles are born (a share of its size).
 const float PARTICLE_REACH = 0.9;
 // Void's shadow shade (SHADES' Void row): the inner edge with no infusion.
 const vec3 VOID_SHADOW = vec3(0.290, 0.078, 0.314);
 // Its card's `look_clock` (set by the projectile manager, `set_body_shape`): x the seconds of its birth
 // (`look_open`), y the seconds of its end it collapses over (`look_fade`).
-uniform vec2 look_clock = vec2(0.4, 0.36);
+uniform vec2 look_clock = vec2(0.4, 0.65);
 
-// Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 open, 5 to 7 collapsing,
-// 8 to 10 its crush ring), its turning frame (0 to 7), whether it is an enemy's, its frame's seed.
+// Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 open, 5 to 7 imploding, 7 its
+// point held), its turning frame (0 to 7), whether it is an enemy's, its frame's seed.
 varying flat vec4 phase;
 // The quad's +x on the screen (it turns with a drifting hole; the drawing stays upright).
 varying flat vec2 axis;
@@ -81,7 +84,7 @@ void vertex() {
 	}
 	float fade = max(look_clock.y, 0.001);
 	if (left < fade) {
-		stage = 5.0 + min(floor((fade - left) / fade * END_FRAMES), END_FRAMES - 1.0);
+		stage = 5.0 + min(floor((fade - left) / (fade * (1.0 - HOLD)) * (OPEN_FRAMES - 1.0)), OPEN_FRAMES - 1.0);
 	}
 	float swirl = mod(floor(sim_time * FPS + L.seed * LOOP), LOOP);
 	phase = vec4(stage, swirl, L.player == ENEMY_PLAYER ? 1.0 : 0.0, L.seed);
@@ -105,7 +108,6 @@ vec4 hole_look(vec2 uv) {
 	bool born = stage < 0.5;
 	float opening = born ? 0.0 : min(stage, OPEN_FRAMES);
 	float collapse = clamp(stage - 4.0, 0.0, OPEN_FRAMES);
-	bool crushed = stage > 7.5;
 	if (collapse > 0.0) {
 		// Shrinking to a point: two thirds, a third, then the point (3 art pixels).
 		r = max(floor(mix(full, 3.0, collapse / OPEN_FRAMES) + 0.5), 3.0);
@@ -118,21 +120,6 @@ vec4 hole_look(vec2 uv) {
 	vec3 shade = palette_turn(pal, 1, 1, mid);
 	float spin = phase.y / LOOP * TAU / 3.0;
 	vec4 colour = vec4(0.0);
-	if (crushed) {
-		// The crush ring: out from the point in 3 frames, 3, 2 then 1 art pixels thick, broken into 6 at the last.
-		float k = stage - 7.0;
-		float ring = floor(full * (0.5 + 0.55 * k) + 0.5);
-		float thick = 4.0 - k;
-		bool whole = k < 2.5 || fract((ang + spin) / TAU * 6.0) < 0.6;
-		if (whole && d >= ring - thick && d < ring) {
-			colour = vec4(d < ring - 1.0 ? rim : hot, 1.0);
-		}
-		// The point it left, gone by the last frame.
-		if (k < 2.5 && d < 1.5) {
-			colour = vec4(OUTLINE, 1.0);
-		}
-		return colour;
-	}
 	// What its cards give off (their looks' particles), born round it among its arms, once it is open.
 	if (opening > 2.5 && collapse < 0.5 && emit_count() > 0.5) {
 		// The same rule as `particles_of` in projectile_manager.gd; keep the two equal.

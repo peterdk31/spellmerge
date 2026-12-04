@@ -40,6 +40,11 @@ extends ActorComponent
 ## then its `entered` triggers fire; and a `gone` state, if still the one it is in, frees the body.
 ## The state it starts in is not entered.
 ##
+## **Swallowed** (docs/milestones/black-hole-carrier.md H8): a `swallowable` prop in a state it can be
+## hit in (`hittable`) whose middle is in a black hole's reach (`Events.well_engulfed`) sends
+## `prop_swallowed` and dies at once, quietly: no `death` trigger, no `gone` state, no rubble (an
+## exploding barrel does not blow inside it).
+##
 ## **Death is the prop's own:** it takes the body's 0 health (`Actor.downable`), so Combat neither
 ## frees it nor tells its death. Its `death` triggers run, and a possession of it ends. It is freed
 ## only by a `gone` state; without one its health stays empty and it stands.
@@ -79,6 +84,9 @@ const DERIVED: Array[StringName] = [&"_signals", &"_depth", &"_entries", &"_leav
 ## Where a body walking into it touches it, from its feet (`PropBase.area_rect`, set by
 ## `PropBody.make`; empty: nowhere, and its `touched` triggers never fire).
 @export var area: Rect2 = Rect2()
+## Whether a black hole swallows it (`PropBase.swallowable`, set by `PropBody.make`): a breakable prop,
+## not invincible and with no role (docs/milestones/black-hole-carrier.md H8).
+@export var swallowable: bool = false
 ## The index of the state it is in, in `states.list` (0: the one it starts in).
 var state: int = 0
 ## Seconds it has been in that state, counted while the state has a `timer` row (`step`).
@@ -124,6 +132,8 @@ func attach() -> void:
 		actor.events.cast_fizzled.connect(_on_cast_fizzled)
 	if actor.events != null and states != null and not actor.events.prop_state_requested.is_connected(_on_state_requested):
 		actor.events.prop_state_requested.connect(_on_state_requested)
+	if actor.events != null and states != null and not actor.events.well_engulfed.is_connected(_on_well_engulfed):
+		actor.events.well_engulfed.connect(_on_well_engulfed)
 	_lay_touch()
 
 
@@ -136,6 +146,8 @@ func detach() -> void:
 		actor.events.cast_fizzled.disconnect(_on_cast_fizzled)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.prop_state_requested.is_connected(_on_state_requested):
 		actor.events.prop_state_requested.disconnect(_on_state_requested)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.well_engulfed.is_connected(_on_well_engulfed):
+		actor.events.well_engulfed.disconnect(_on_well_engulfed)
 
 
 ## In the state it starts in, its health as told (props W2: a fresh prop rests), its clock at 0.
@@ -196,6 +208,23 @@ func enter(state_id: StringName) -> bool:
 func _on_state_requested(actor_id: int, wanted: StringName) -> void:
 	if actor_id == actor.id and wanted != state_id() and states.state_at(wanted) >= 0:
 		enter(wanted)
+
+
+## `well_engulfed` (H8): a black hole of `caster` swallows what is within `reach` of `position`. This
+## body, standing hittable with its middle in reach, falls in: told (`prop_swallowed`, its most health
+## what it feeds the hole), then dead at once with no death triggers (its health is left as it is).
+func _on_well_engulfed(caster: int, position: Vector2, reach: float, tag: int, shot: int) -> void:
+	if not swallowable or actor.is_dying() or reach <= 0.0:
+		return
+	var now: PropState = current()
+	if now == null or not now.hittable:
+		return
+	var middle: Vector2 = actor.state_position() + actor.body_offset
+	if middle.distance_squared_to(position) > reach * reach:
+		return
+	var most: float = actor.health.max_health if actor.health != null else 0.0
+	actor.events.prop_swallowed.emit(caster, actor, position, most, tag, shot)
+	actor.die(-1)
 
 
 func _hears_casts() -> bool:

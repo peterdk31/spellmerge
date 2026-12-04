@@ -5,8 +5,9 @@ extends "res://tests/support/suite.gd"
 ## of light, its runes turning); the hub's rules light it (`HubRules.LIT`) while every wizard stands
 ## in it, from asleep or awake, and put it back to `unlit` (never to sleep) as one steps out; asleep
 ## and unfilled it is left alone. Its looks: the waking played on the way in from asleep (the runes'
-## sweep, three frames each, and its cue), the column of light rising as it lights and sinking as it
-## goes out, the layers that turn running on across the change.
+## sweep, three frames each, and its cue), lit with its cue and no column of light (the owner,
+## 2026-12-04: the party turns to beams of light as it departs instead, Feel's DepartureRise), the
+## layers that turn running on across the change.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
 const CIRCLE: PropBase = preload("res://content/props/rune_circle/rune_circle.tres")
@@ -17,8 +18,6 @@ const DISC: Texture2D = preload("res://content/props/rune_circle/disc@2x.png")
 const WAKE_GLYPHS: Texture2D = preload("res://content/props/rune_circle/wake_glyphs@2x.png")
 const WAKE_RUNES: Texture2D = preload("res://content/props/rune_circle/wake_runes@2x.png")
 const WAKE_DISC: Texture2D = preload("res://content/props/rune_circle/wake_disc@2x.png")
-const COLUMN_RISE: Texture2D = preload("res://content/props/rune_circle/column_rise@2x.png")
-const COLUMN_SINK: Texture2D = preload("res://content/props/rune_circle/column_sink@2x.png")
 
 ## The circle's art: its size and middle in art pixels, the six glyphs' radius and colours (the
 ## palette's shadow, base and light shades, from the north clockwise: tools/rune_circle_art.py).
@@ -161,7 +160,7 @@ func layer_last_frame(layer: PropLayer) -> Image:
 
 
 ## Woken, it plays its waking (the passage from asleep), then rests awake with its light and motes;
-## lit, the column rises and its cue plays; out, the column sinks and it rests awake.
+## lit, its cue plays and no column of light rises (the owner, 2026-12-04); out, it rests awake at once.
 func test_its_looks_play_the_way_in() -> void:
 	var body: Actor = _circle()
 	check(body.state_triggers.enter(HubRules.UNLIT), "woken")
@@ -174,17 +173,29 @@ func test_its_looks_play_the_way_in() -> void:
 	check_equal(_in_group(body, MoteSource.GROUP), 1, "its motes rising")
 	check_equal(_cues.size(), 1, "no other cue")
 	check(body.state_triggers.enter(HubRules.LIT), "lit")
-	check_equal(_cues.back(), &"stone_lit", "the column's cue")
-	check_equal(_shown(body)[4], COLUMN_RISE, "the column rises")
+	check_equal(_cues.back(), &"stone_lit", "its lit cue")
+	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "the lit look at once")
+	check_equal(_shown(body).size(), CIRCLE.look_of(HubRules.LIT).layers.size(), "its layers only")
 	check(body.state_triggers.enter(HubRules.UNLIT), "out")
-	check_equal(_shown(body)[4], COLUMN_SINK, "the column sinks")
+	check(CIRCLE.look_of(HubRules.UNLIT).passage_from(HubRules.LIT) == null, "nothing to sink on the way out")
+	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.UNLIT), "it rests awake")
 	check_equal(_cues.size(), 2, "with no cue")
-	_look(body)._process(CIRCLE.look_of(HubRules.UNLIT).passage_from(HubRules.LIT).settle_seconds() + 0.01)
-	check_equal(_shown(body).size(), CIRCLE.look_of(HubRules.UNLIT).layers.size(), "then it rests awake")
+
+
+## No column of light (the owner, 2026-12-04): none of its looks is taller than the circle itself.
+func test_no_look_raises_a_column() -> void:
+	for look: PropStateLook in CIRCLE.looks:
+		var all: Array[PropStateLook] = [look]
+		for passage: Resource in look.passages:
+			all.append(passage as PropStateLook)
+		for each: PropStateLook in all:
+			for layer: PropLayer in each.layers:
+				var h: int = layer.texture.get_height()
+				check(h <= SIZE, "%s: a layer %d px tall, no taller than the circle" % [look.state_id, h])
 
 
 ## A party walking in before the awakening: lit straight from asleep, it wakes on the way (the
-## waking and its chord), then the column rises with its own cue.
+## waking and its chord), then the lit look with its own cue.
 func test_lit_straight_from_asleep_wakes_on_the_way() -> void:
 	var body: Actor = _circle()
 	check(body.state_triggers.enter(HubRules.LIT), "lit while asleep")
@@ -192,7 +203,7 @@ func test_lit_straight_from_asleep_wakes_on_the_way() -> void:
 	check_equal(_cues, [&"circle_wake"] as Array[StringName], "its chord")
 	_look(body)._process(_waking().settle_seconds() + 0.01)
 	check_equal(_look(body).shown, CIRCLE.look_of(HubRules.LIT), "then the lit look")
-	check_equal(_cues, [&"circle_wake", &"stone_lit"] as Array[StringName], "and the column's cue")
+	check_equal(_cues, [&"circle_wake", &"stone_lit"] as Array[StringName], "and the lit cue")
 
 
 ## The turning runes run on across a change of state (Smooth): lit from awake, the tiny runes go on
@@ -232,7 +243,7 @@ func test_a_snapshot_shows_its_state_at_rest() -> void:
 
 
 ## A state entered while a passage plays waits for its end (PropLook, "the way in"): lit, out and lit
-## again during the waking show the lit look once it ends, with the column's cue once.
+## again during the waking show the lit look once it ends, with the lit cue once.
 func test_a_change_during_the_waking_waits_for_it() -> void:
 	var body: Actor = _circle()
 	body.state_triggers.enter(HubRules.LIT)

@@ -12,9 +12,12 @@ extends RefCounted
 ##   (`armory_shown`).
 ## - **A pick** (`pick`, the command `starter_pick_requested`): only in the hub, only for a wizard at
 ##   that build's stand; a seat may change it any time there, nobody waits for it (`starter_picked`).
+##   Flow then has the wizard wear the build at once (`worn`, `Inventory.wear_loadout`), so the hub
+##   shows exactly what the run will start with (the owner, 2026-12-04).
 ## - **Kept across a restart** (`begin`, `kept`): the pick rides in each seat's hub loadout
 ##   (`PlayerLoadout.starter`), so a hub begun anew (after a run, or for a machine joining) has it
-##   back from the frames service's party; a run begun reads it from the build each seat took along.
+##   back from the frames service's party, and seats it wearing its build (`worn`); a run begun reads
+##   it from the build each seat took along.
 ## - **The run's start** (`party`): each seat's build (its pick, else the default) as its staffs, hands
 ##   and bag (`StarterBuild.loadout`), never its id alone, so a recording carries the build itself.
 ##   Nothing is rolled.
@@ -104,8 +107,20 @@ func party(seats: Array[int], content_registry: Node) -> PartyLoadout:
 	return out
 
 
+## What seat `seat`'s wizard wears in the hub: its pick's build as a fresh loadout (staffs, hands
+## and bag, `StarterBuild.loadout`) with the pick in it; null with no pick (the hub's own staffs).
+func worn(seat: int, content_registry: Node) -> PlayerLoadout:
+	var build: StarterBuild = build_of(content_registry, picks[seat]) if seat >= 0 and seat < SEATS else null
+	if build == null:
+		return null
+	var loadout: PlayerLoadout = build.loadout(content_registry)
+	loadout.set_starter(picks[seat])
+	return loadout
+
+
 ## The picks alone, as each seat's loadout (`PlayerLoadout.only_starter`): what a restart to the hub
-## gives back from a run. Seats with no pick take nothing.
+## gives back from a run (the hub seats each wearing its build, `worn`). Seats with no pick take
+## nothing.
 func kept() -> PartyLoadout:
 	var out := PartyLoadout.new()
 	for seat in SEATS:

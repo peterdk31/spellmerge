@@ -1151,10 +1151,16 @@ func _count_armory() -> void:
 
 ## The command `starter_pick_requested` (a seat's A at an Armory stand; the HUD sends it, heard at
 ## the tick's start): seat `player` takes `build` for the next run while its wizard stands at that
-## build's stand in the hub (`Armory.pick`).
+## build's stand in the hub (`Armory.pick`), and its wizard wears it at once, its staffs, hands and bag
+## in place of all it held (`Armory.worn`, `Inventory.wear_loadout`; the owner, 2026-12-04).
 func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
-	armory.pick(player, build, get_wizard(player), in_hub, contents, registry, events)
+	if not armory.pick(player, build, get_wizard(player), in_hub, contents, registry, events):
+		return
+	var wizard := get_wizard(player) as Actor
+	var loadout: PlayerLoadout = armory.worn(player, registry)
+	if wizard != null and wizard.inventory != null and loadout != null:
+		wizard.inventory.wear_loadout(loadout, registry)
 
 
 ## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
@@ -1415,8 +1421,10 @@ func _spawn_players(parent: Node2D, room: RoomBase, players: Array[int], party: 
 		_downed[index] = false
 	for index: int in players:
 		var loadout: PlayerLoadout = party.of(index) if party != null else null
-		# A pick at the Armory alone (back in the hub from a run) is no loadout: the mode's staffs and bag.
-		_add_wizard(parent, room, index, Vector2.INF, null if loadout != null and loadout.only_starter() else loadout)
+		# A pick at the Armory alone (back in the hub from a run): the wizard wears its build (`Armory.worn`).
+		if loadout != null and loadout.only_starter():
+			loadout = armory.worn(index, registry)
+		_add_wizard(parent, room, index, Vector2.INF, loadout)
 
 
 ## The player spawn for a mid-run joiner: the one farthest from every enemy and

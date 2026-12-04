@@ -183,6 +183,63 @@ func test_a_pick_at_its_stand_changes_the_party_source() -> void:
 	check_equal(flow.armory.picks[0], &"marksman", "a pick changed any time in the hub")
 
 
+## Seat `seat`'s wizard holds the hub's own staffs (`Flow.staffs_for_mode`) on its hands.
+func _holds_hub_staffs(seat: int, where: String) -> void:
+	var wizard := flow.get_wizard(seat) as Actor
+	var staffs: Array[StaffBase] = flow.staffs_for_mode()
+	for at in 4:
+		var has: bool = at < staffs.size() and staffs[at] != null
+		check_equal(wizard.caster.holds(at), has, "seat %d's hand %d as the hub's own %s" % [seat, at, where])
+		if has:
+			check_equal(wizard.caster.staff_of(at).id, staffs[at].id, "seat %d's hand %d holds the hub's staff %s" % [seat, at, where])
+
+
+## The owner, 2026-12-04: a pick is worn in the hub at once, so a player can try the build before a
+## run; another pick swaps it again, and a seat with no pick keeps the hub's own staffs.
+func test_a_pick_is_worn_in_the_hub_at_once_and_another_swaps_it() -> void:
+	_start([0, 1])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	_holds_hub_staffs(0, "before a pick")
+	_to_stand(0, &"warden")
+	_pick(0, &"warden")
+	_holds_build(0, builds[3], "in the hub, as the pick is applied")
+	var wizard := flow.get_wizard(0) as Actor
+	for at in builds[3].staffs.size():
+		check_equal(wizard.caster.mana_of(at), wizard.caster.max_mana_of(at), "hand %d's pool full" % at)
+	check(wizard.caster.holds(wizard.caster.current), "a staff of the build on show")
+	_holds_hub_staffs(1, "with no pick")
+	_to_stand(0, &"marksman")
+	_pick(0, &"marksman")
+	_holds_build(0, builds[1], "after another pick")
+	_tick()
+	_holds_build(0, builds[1], "a tick on")
+	# A refused pick changes nothing.
+	_pick(0, &"stormcaller")
+	_holds_build(0, builds[1], "after a refused pick")
+
+
+## What the hub's use spent never reaches the run (a fresh copy of the build), and the cheat code adds
+## on top of a worn build.
+func test_a_worn_build_is_used_in_the_hub_and_the_run_starts_it_fresh() -> void:
+	_start([0])
+	_tick()
+	var builds: Array[StarterBuild] = _builds()
+	_to_stand(0, &"stormcaller")
+	_pick(0, &"stormcaller")
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.caster.set_mana(0, 0.0)
+	events.call("apply_command", &"all_cards_requested", [0])
+	check(wizard.inventory.stacks_in(&"cards").size() > builds[2].bag.size(), "the cheat code adds every card")
+	for at in builds[2].staffs.size():
+		check_equal(wizard.caster.staff_of(at).id, builds[2].staffs[at].staff.id, "the build's staff %d still on its hand" % at)
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	_holds_build(0, builds[2], "in the run")
+	var fresh := flow.get_wizard(0) as Actor
+	check_equal(fresh.caster.mana_of(0), fresh.caster.max_mana_of(0), "the run's first pool is full")
+
+
 func test_the_run_takes_each_seats_build_and_the_default_for_none() -> void:
 	for count: int in [1, 2, 4]:
 		_start(range(count))
@@ -277,6 +334,9 @@ func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_in_about_
 		if flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING and not back:
 			back = true
 			check_equal(flow.armory.picks.slice(0, 2), [&"stormcaller", &"warden"], "back in the hub each pick stands")
+			# Regression (the owner, 2026-12-04): the hub begun anew seats each wearing its build.
+			_holds_build(0, builds[2], "back in the hub")
+			_holds_build(1, builds[3], "back in the hub")
 			# The teleporter at once: everyone onto the stone, A.
 			var centre: Vector2 = HubRules.area_of((registry.call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
 			for seat in 2:
@@ -312,6 +372,7 @@ func test_a_run_started_from_a_recording_carries_each_build() -> void:
 	await commands_applied()
 	check(frames.call(&"play", replay), "the recording plays")
 	check_equal(flow.armory.picks[1], &"warden", "the pick comes from the header")
+	_holds_build(1, builds[3], "in the replayed hub, worn from the header")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the replayed run started")
 	_holds_build(0, builds[0], "replayed, the default")
@@ -330,4 +391,5 @@ func test_the_stands_and_picks_are_told_again_after_a_restore() -> void:
 	_tick()
 	check_equal(shown.size(), 1, "the stands told again")
 	check(picked.has([0, &"brawler"]), "the pick told again")
+	_holds_build(0, _builds()[0], "worn after a restore")
 	check_equal(_near_of(0), &"brawler", "the stand in reach told again")

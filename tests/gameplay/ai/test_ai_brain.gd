@@ -286,3 +286,12 @@ func test_pressing_on_it_fires_from_beyond_its_band() -> void:
 	fx.run(imp, 1)
 	check(brain.behaviour != null and brain.behaviour.name() == "fight", "pressing on, it fires from there")
 	check(imp.velocity.x > 0.0, "walking in")
+
+
+## A body a snapshot makes again has its state written back before its brain is given a profile, and the
+## write reads its AI's `recover_time` (found by tests/gameplay/ai/test_souls.gd's rollback, where souls
+## killed an imp after the snapshot): with no profile the rest is the plain one, not an error.
+func test_a_brain_without_a_profile_rests_at_the_plain_scale() -> void:
+	var brain := AIBrain.new()
+	brain.profile = null
+	check(is_equal_approx(brain._rest_of(null), snappedf(AIBrain.REST_BASE, AIBrain.TIME_GRAIN)), "the plain rest, with no profile")

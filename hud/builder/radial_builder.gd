@@ -620,17 +620,24 @@ func hub_lines() -> PackedStringArray:
 
 
 ## What a staff's sigils make it do (staff-language L4), in words: "By itself when hurt, when close";
-## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`).
+## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`); a sigil that
+## summons (`SigilBase.summons`) says its own whole line instead ("Cast by its souls, never by you").
 func sigil_line(plan: Dictionary) -> String:
 	var ids: Array = plan.get("sigils", [])
 	if ids.is_empty():
 		return ""
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	var words := PackedStringArray()
+	var own_lines := PackedStringArray()
 	for id: Variant in ids:
 		var sigil: SigilBase = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as SigilBase
-		words.append(sigil.shown_words() if sigil != null else String(id))
-	return "By itself " + ", ".join(words)
+		if sigil != null and sigil.summons():
+			own_lines.append(sigil.shown_words())
+		else:
+			words.append(sigil.shown_words() if sigil != null else String(id))
+	if not words.is_empty():
+		own_lines.append("By itself " + ", ".join(words))
+	return "; ".join(own_lines)
 
 
 ## What the hub calls staff `staff`: "Staff 2" for the staff on RT (its hand's place, as the

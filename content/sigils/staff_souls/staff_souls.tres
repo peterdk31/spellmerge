@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SigilBase" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/sigil_base.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://content/sigils/staff_souls/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/sigils/staff_souls/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"staff_souls"
+display_name = "Staff Souls"
+description = "Put on a staff: it stops taking orders from you. Its ghosts gather round, one every few seconds, up to four, and cast it themselves."
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+when = &"souls"
+amount = 2.5
+tier = 2
+words = "Cast by its souls, never by you"

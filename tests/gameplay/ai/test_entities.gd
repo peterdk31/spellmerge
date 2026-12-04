@@ -543,7 +543,8 @@ func _four_full() -> void:
 
 func test_four_players_fill_their_rows_without_ending_each_others() -> void:
 	_four_full()
-	check(entities.count() == EntitiesScript.PLAYER_ROWS and ended.is_empty(), "four players fill their rows without ending each other's")
+	# Decoys and familiars: two of the three kinds the players' rows hold room for (souls the third).
+	check(entities.count() == EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER * 2 and ended.is_empty(), "four players fill their rows without ending each other's")
 
 
 func test_a_full_pool_ends_only_the_asking_players_oldest() -> void:

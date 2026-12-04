@@ -1122,6 +1122,10 @@ var _max_target_reach: float = 0.0
 ## worked out from its relics bag (the state) and told by Combat from the relics' summary
 ## (`RelicEffects.passes`, `relics_changed`) on every change of it and after a snapshot.
 var _pass_through: PackedByteArray = PackedByteArray()
+## By actor id, 1 for a caster whose spells pass through every body of the wizards' side
+## (`set_pass_allies`: a soul's, gameplay/ai/README.md, "Souls"). State: told as the soul is placed,
+## and kept as it stands.
+var _pass_allies: PackedByteArray = PackedByteArray()
 ## True when targets were added since the grid was filled (a query refreshes it).
 var _grid_stale: bool = false
 
@@ -2346,10 +2350,25 @@ func set_pass_through(actor: int, self_too: bool, team_too: bool) -> void:
 	_pass_through[actor] = (PASS_SELF if self_too else 0) | (PASS_TEAM if team_too else 0)
 
 
+## Caster `actor`'s spells pass through every body of the wizards' side (PLAYER_LAYERS: every wizard,
+## and the other bodies of their team) while `on`: a soul's (Entities, gameplay/ai/README.md, "Souls"),
+## which fights for its holder and never hurts it or its friends. Its shots in the air keep what they
+## hit as they were cast.
+func set_pass_allies(actor: int, on: bool) -> void:
+	if actor < 0 or actor >= ActorsScript.ACTORS:
+		return
+	if _pass_allies.size() < ActorsScript.ACTORS:
+		_pass_allies.resize(ActorsScript.ACTORS)
+	_pass_allies[actor] = 1 if on else 0
+
+
 ## The layers caster `actor`'s spells pass through (`set_pass_through`): its seat's layer for its own
 ## wizard, the other seats' for its team. Only a seat's own wizard is passed through, so a caster that
-## is no seat's own body passes through nothing (0, also with nothing set).
+## is no seat's own body passes through nothing (0, also with nothing set). A caster that passes its
+## allies (`set_pass_allies`) passes every layer of the wizards' side.
 func passed_by(actor: int) -> int:
+	if actor >= 0 and actor < _pass_allies.size() and _pass_allies[actor] != 0:
+		return PLAYER_LAYERS
 	if actor < 0 or actor >= _pass_through.size():
 		return 0
 	var bits: int = _pass_through[actor]

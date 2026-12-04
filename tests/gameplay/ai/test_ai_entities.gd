@@ -320,12 +320,14 @@ func test_enemies_keep_their_share_and_never_take_a_wizards_rows() -> void:
 			_bus.entity_spawn_requested.emit(id, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(id, 0, 0, 1), EntitiesScript.CASTER_POINT)
 			_bus.entity_spawn_requested.emit(id, EntitiesScript.FAMILIAR, Vector2.ZERO, 5.0, SpellTag.make(id, 0, 1, 1), EntitiesScript.CASTER_POINT)
 		wizards_have += _entities.count(&"", id)
-	check_equal(wizards_have, EntitiesScript.PLAYER_ROWS, "every wizard still gets every entity")
-	check_equal(_entities.count(), EntitiesScript.POOL_SIZE, "beside the enemies' (%d)" % _entities.count())
+	# Decoys and familiars: two of the three kinds the players' rows hold room for (souls the third).
+	var two_kinds: int = EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER * 2
+	check_equal(wizards_have, two_kinds, "every wizard still gets every entity")
+	check_equal(_entities.count(), EntitiesScript.ENEMY_ROWS + two_kinds, "beside the enemies' (%d)" % _entities.count())
 	var ended: int = _ended.size()
 	_bus.entity_spawn_requested.emit(first, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(seated[0], 0, 0, 1), EntitiesScript.CASTER_POINT)
 	_bus.entity_spawn_requested.emit(seated[0], EntitiesScript.DECOY, Vector2.ZERO, 5.0, tag, EntitiesScript.CASTER_POINT)
-	check(_entities.count() == EntitiesScript.POOL_SIZE and _ended.size() == ended, "a spell tag of another caster makes nothing and ends nothing")
+	check(_entities.count() == EntitiesScript.ENEMY_ROWS + two_kinds and _ended.size() == ended, "a spell tag of another caster makes nothing and ends nothing")
 
 
 ## Enemies always hurt each other (actors G3c: the Enemy fire setting is gone): an enemy's bolt

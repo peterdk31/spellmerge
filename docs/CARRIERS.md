@@ -18,7 +18,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
 | `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
@@ -326,6 +326,9 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | `landing_strike` | 0 | leap (its `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
 | `pours_held` | false | spray: held on, it pours: a held cast right after its last skips its staff's wind-up (`Spells.cast_staff`), so an enemy telegraphs its spray once and pours while it holds; a new press winds up again (the Spitter, content/enemies/spitter/) |
 | `tip_of` | INF | beam, swing: where a row is, for a `timer` or `on hurt` on it (`LC_ROW`) |
+| `speed_curve` | its cards' curve over every shot's (`speed_start`, `speed_end`, `speed_ease`) | black hole (only its cards' share: it drifts steady, H11) |
+| `pass_gate` | the manager moves the shot (`pass_shot`) | black hole (drops its own pull, H12) |
+| `copy_through_gate` | a plain flying shot of its cards (`spawn`, `land_shot`) | black hole (a full copy of the hole: size, age, tally, life, cast, H12) |
 
 Carriers that share a mechanism share a base or a kit: dash, teleport and leap extend `CarrierMove` (the
 launch they all make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part, and
@@ -345,7 +348,7 @@ runtime's one rule for it, shared by every carrier:
 | The world | `projectiles`, `events`, `clock()` |
 | The cast under way | `spell_of(tag)`, `carrier_of(spell)`, `caster()` (the one caster value), `caster_seq()`, `caster_shot()`, `caster_body(actor)`, `caster_place(actor, origin)`, `shot_caster(slot)`, `pick_target(actor, at, within)` (a one-off homing pick: any enemy in reach, at random, afresh each time), `cast_as(caster, seq)`/`cast_done()` (a row steps as its caster), `is_echo(spell)`, `shot_started`, `shot_ended` |
 | The aim | `aim_origin`, `aim_dir`, `aim_pivot`, `aim_seen`, `walk_turn` (by actor) |
-| Shots | `fan_angle`, `staff_spread`, `placed_at`, `land_shot` (every carrier that spawns a shot: a wall makes its row solid first) |
+| Shots | `fan_angle`, `staff_spread`, `placed_at`, `land_shot` (every carrier that spawns a shot: a wall makes its row solid first), `travel` (a still shot set flying takes the cards that change a flight: a black hole once born) |
 | Hits with no shot slot | `ray_begin`/`ray_end`, `cast_jumps`, `strike`, `strike_round`, `guard` (with the carrier's `id()` as the blocking carrier, `Projectiles.impact_carrier`), `guard_path`, `turn_shots_round` (a deflect round one point, once), `bounces`, `ghost` |
 | What it leaves behind | `blast`, `fire_payloads`, `fire`, `delay` |
 | Live carriers | `live_join` (`SpellRuntime.LC_SLOT`, `LC_ROW`, `LC_ACTOR`, `LC_POINT`), `live_leave` |
@@ -442,18 +445,25 @@ each). Its numbers shape the field itself. No other carrier knows of it.
 
 ### Black holes: wells that pull foes in
 
-A black hole (`black_hole.gd`, docs/milestones/black-hole-carrier.md) is a still shot of the projectile
+A black hole (`black_hole.gd`, docs/milestones/black-hole-carrier.md) is a shot of the projectile
 manager that opens small where it is cast from (the staff's tip, a payload's or a Penta copy's point),
-is born there still for `birth_time`, then drifts on along its aim at its `speed`, growing to its full
-core and pull over `grow_time` (the
-owner, 2026-12-03; the carrier moves and sizes it each step, `move_shot` and `set_radius`, and stops it
-short of a wall). It crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
+is born there still for `birth_time`, then flies on along its aim at its `speed` (its still shot set
+flying, `set_flying`, and given the cards that change a flight, `CarrierKit.travel`: spiral, return,
+bounce, linger, ghost, sticky, a card's speed curve, but not every shot's burst, `Carrier.speed_curve`),
+growing over its life (the owner, 2026-12-03 and 2026-12-04; the carrier sizes it each step, `set_radius`).
+At a wall it halts just short of it and stays open (`F_HOLE`, `ProjectileMoves.halt`). Holes pull one
+another (H11): each flying hole carries a velocity of its own on top of its flight (`move_shot` each
+step), changed equal and opposite by every pair of holes, so holes cast together (a +2, a Multicast, a
+Split) are held a gap apart and swing round their middle as it flies on, and holes of other casts pull
+each other as gravity does, bending round, passing, orbiting or merging. A hole's own shot is no well's
+(`F_HOLE`: the well pass passes it by). Through a portal it goes as a shot does (H12): the first way out
+keeps it, every other makes a full copy (`Carrier.pass_gate`, `Carrier.copy_through_gate`). It crushes what touches its core every `SpellLimits.POOL_TICK` (as a pool) and collapses
 where it was when its shot ends (three times its damage within half its pull reach, thrown outward).
 Each step it lives it sends `Events.well_pulled`, which Combat answers with `pull_well`: every foe of
 its caster within its `pull_reach` (a general `CarrierCard` field, with `pull_strength`; Bigger and
 Growth widen it with its radius) is pulled toward its middle, harder near its core, the stronger pull
 at a body winning where a Magnet's or another hole's reaches it too (`Combat._take_pull`, one compare
-every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD`: it eats what falls in, it blocks nothing.
+every pull shares; a tie goes to the last sent). It is a rune's traits but `GUARD` (it eats what falls in, it blocks nothing), and `PROJECTILE` (once born it flies).
 Each hole is also a well of the projectile manager (`open_well`, moved with it each step): every flying
 shot of any team in its reach is turned toward it, keeping its speed, and one that comes into its core is
 eaten with no end point (`swallow`: no blast, no `on expire`), feeding its collapse with a fifth of its

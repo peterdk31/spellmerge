@@ -6,7 +6,7 @@ A cue is one moment's look and feel as data: flashes, motes, floor marks, lights
 
 - By name: Feel's `play_cue(id, caster, at, dir, size, tint, look, target)` (with `follow` to move with a body), or the `cue_shown` event from another area.
 - `size` is pixels (an explosion's radius, a strike's reach); a part's `reach` is times it. A telegraph's `size` is seconds (`lasts_size`).
-- Cards name their cues: a carrier's `cast_cue` (default `cast`), `shown_cue` (`carrier_shown`), `impact_cue` (default `impact`), `end_cue` (`carrier_ended`); a modifier's `cue`. A staff names `wind_cue`, `move_cue`, `cast_cue`, `wall_cue` (`StaffBase`); a boss phase `PhaseLook.cue`; a spawn style its `cue`; a prop state `PropStateLook.cue`.
+- Cards name their cues: a carrier's `cast_cue` (default `cast`), `shown_cue` (`carrier_shown`), `impact_cue` (default `impact`), `end_cue` (`carrier_ended`), `wind_cue` (an enemy's telegraph) and `wind_look` (the staff tip while any caster winds it up); a modifier's `cue`. A staff names `wind_cue`, `move_cue`, `cast_cue`, `wall_cue` (`StaffBase`); a boss phase `PhaseLook.cue`; a spawn style its `cue`; a prop state `PropStateLook.cue`.
 - A kick `back` or along `aim` needs the cue to have a direction.
 
 ## Parts
@@ -18,6 +18,7 @@ Each part is played by its type (`part`; none is `flash`; `CueBase.PART_TYPES`):
 - **motes**: Feel's single-pixel particles (`content/motes/`): `kind` (`spell`, `surface` or a kind id), `colours`, `count`, `reach` or `radius`, `spread`, `up`, `ring`, `way`, `often` (a moment of many a frame), `share` (shedding), `line`, `life`, `gather`, `for` (a jet, `gameplay/feel/jets.gd`). Counts are times the "Particle amount" setting.
 - **light**: a soft light while "Dynamic lighting" is on (`radius`, `strength`, `seconds`, `color`); a cue with a light part lights by it alone.
 - **stream**: motes given off from the moving caster until its carrier ends (`kind` `dash_path` or `spell`, `rate`, `side`, `ahead`; `gameplay/feel/streams.gd`).
+- **spiral**: a wind-up's look on its caster's staff tip: motes drawn in from `reach` pixels round the tip, spiralling into it, `pace` times as quick by the end, for its card's share of the wind-up (a multicast's looks in turn) (a carrier's `wind_look`, the Black Hole's `black_hole_wind`; `gameplay/feel/wind_spirals.gd`).
 - **held**: a sound looping from the caster while its moment lasts (`sound`, `seconds`, `volume`; `gameplay/feel/held_sounds.gd`).
 
 Where on the cue's line a part plays: `along` (0 its point, 1 its end).
@@ -33,7 +34,7 @@ Where on the cue's line a part plays: `along` (0 its point, 1 its end).
 
 ## Cue families
 
-Casts (`cast`, `cast_*`, `cast_self`, `orbit`); strikes (`impact`, `impact_ring`, `hit`, `hit_puff`, `expire`, `parry`, `deflect`, `slam`, `quake`, `rune_burst`); explosions (`fireball`, the blast card's; `blast` kept to compare); deaths and downs (`enemy_death`, `boss_death`, `player_downed`, `self_hit`, `heal`); reactions (`reaction_<id>` per reaction id in `content/spells/reactions.tres`, `reaction` the plain fallback, `discharge_arc`); possession (`possess_start`, `possess_end`); staffs (`staff_swap`, `staff_swap_b`, `staff_swap_c`); carriers' moments (`zap`, `nova`, `telegraph`, `vanish`, `appear`, `trade`, `conjure`, `dismiss`, `portal_open`, `portal_through`, `portal_close`, `field_open`, `field_through`, `field_burst`, `black_hole_open`, `black_hole_eat`, `black_hole_collapse`, `black_hole_big_bang` (The Big Bang's violent collapse, over `black_hole_collapse`), `dash_start`, `dash_land`, `pool_throw`, `spray_jet`, `siphon_drain`); the world (`enemy_spawn`, `enemy_materialize`, `stone_lit`, `pillar_crack`, `pillar_break`, `dust_scatter`); bosses (`boss_intro`; a boss's own cues carry its prefix, e.g. `broom_*`, and go with it; an enemy's, e.g. `spitter_acid`). Each file says what it is.
+Casts (`cast`, `cast_*`, `cast_self`, `orbit`); strikes (`impact`, `impact_ring`, `hit`, `hit_puff`, `expire`, `parry`, `deflect`, `slam`, `quake`, `rune_burst`); explosions (`fireball`, the blast card's; `blast` kept to compare); deaths and downs (`enemy_death`, `boss_death`, `player_downed`, `self_hit`, `heal`); reactions (`reaction_<id>` per reaction id in `content/spells/reactions.tres`, `reaction` the plain fallback, `discharge_arc`); possession (`possess_start`, `possess_end`); staffs (`staff_swap`, `staff_swap_b`, `staff_swap_c`); carriers' moments (`zap`, `nova`, `telegraph`, `vanish`, `appear`, `trade`, `conjure`, `dismiss`, `portal_open`, `portal_through`, `portal_close`, `field_open`, `field_through`, `field_burst`, `black_hole_wind` (its wind-up's spiral into the staff tip), `black_hole_open`, `black_hole_eat`, `black_hole_collapse`, `black_hole_big_bang` (The Big Bang's violent collapse, over `black_hole_collapse`), `dash_start`, `dash_land`, `pool_throw`, `spray_jet`, `siphon_drain`); the world (`enemy_spawn`, `enemy_materialize`, `stone_lit`, `pillar_crack`, `pillar_break`, `dust_scatter`); bosses (`boss_intro`; a boss's own cues carry its prefix, e.g. `broom_*`, and go with it; an enemy's, e.g. `spitter_acid`). Each file says what it is.
 
 ## Rules
 

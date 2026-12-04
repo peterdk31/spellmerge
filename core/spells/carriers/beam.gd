@@ -303,6 +303,19 @@ func _step_zaps(delta: float) -> void:
 					_bm_due_count[at] += 1
 
 
+## Takes waiting zap `n` of beam `at` off its list: the last one fills its place. A body freed
+## while its zap waited moves as null (gone): a typed array refuses a freed object, and the refused
+## set would leave the zap just made in place to be made again.
+func _take_due(at: int, n: int) -> void:
+	var first: int = at * SpellRuntime.ZAP_DUE
+	var last: int = first + _bm_due_count[at] - 1
+	var moved: Variant = _bm_due_body[last]
+	_bm_due_body[first + n] = moved if is_instance_valid(moved) else null
+	_bm_due_at[first + n] = _bm_due_at[last]
+	_bm_due_body[last] = null
+	_bm_due_count[at] -= 1
+
+
 ## Live beam `at` drops the zaps it has won but not made.
 func _drop_zaps(at: int) -> void:
 	for n in _bm_due_count[at]:
@@ -347,12 +360,8 @@ func _zaps_due(at: int, near: int) -> void:
 		var gone: bool = not is_instance_valid(body)
 		var k: int = _zap_near.find(body) if not gone else -1
 		if gone or k < 0 or k >= near or kit.clock() >= _bm_due_at[first + n]:
-			# Off the list first (the last one fills its place): the zap's hit may end the beam.
-			var last: int = first + _bm_due_count[at] - 1
-			_bm_due_body[first + n] = _bm_due_body[last]
-			_bm_due_at[first + n] = _bm_due_at[last]
-			_bm_due_body[last] = null
-			_bm_due_count[at] -= 1
+			# Off the list first: the zap's hit may end the beam.
+			_take_due(at, n)
 			if not gone:
 				# In reach: at its hit circle; just out of it: where it stands.
 				_zap(at, _zap_centres[k] if k >= 0 and k < near else kit.projectiles.place_of(body))

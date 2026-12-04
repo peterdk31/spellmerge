@@ -371,20 +371,21 @@ func close_well(well: int) -> void:
 
 
 ## The well pass (H4), after a step's moves and hits, with a well open: every live flying shot
-## (`MOTION_STRAIGHT`; not falling, held, stuck or stopped) whose middle came into a well's core in the
+## (`MOTION_STRAIGHT`; not falling, a hole's own (`F_HOLE`), held, stuck or stopped) whose middle came into a well's core in the
 ## step (from outside it: one born or left inside a core is spared until it has left it) is listed in
 ## `_well_out`, with the first such well in row order in `_well_out_well`, in slot order (at most the
 ## cap of them). Every other such shot that flies is turned toward each well whose reach its middle is
 ## within, in row order: by the well's bend falling in a straight line from its middle to its edge,
 ## times `delta`, never past the way to the well (`DMath`), keeping its speed. Still shots, orbits and
 ## falling ones are passed by. Returns how many it listed. The native kernel's `well_pass` is this,
-## to the bit.
+## to the bit (keep the two alike). A black hole's own shot (`F_HOLE`) is passed by: its carrier moves
+## the holes round one another.
 func _pass_wells(delta: float) -> int:
 	var found: int = 0
 	var most: int = _well_out.size()
 	var wells: int = _well_on.size()
 	for slot in pm._high:
-		if _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STRAIGHT or (_flags[slot] & Manager.F_FALLING) != 0:
+		if _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STRAIGHT or (_flags[slot] & (Manager.F_FALLING | Manager.F_HOLE)) != 0:
 			continue
 		var state: int = _state[slot]
 		if state == Manager.S_FROZEN or state == Manager.S_STUCK or state == Manager.S_HELD or _freeze[slot] > 0.0 or _hold[slot] > 0.0:

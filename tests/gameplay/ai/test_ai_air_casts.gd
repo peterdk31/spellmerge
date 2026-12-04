@@ -23,7 +23,7 @@ func test_a_brain_presses_nothing_while_its_body_is_in_the_air() -> void:
 	var winds: Array[bool] = []
 	leaper.caster.cast_done.connect(func(_at: int, _origin: Vector2, _direction: Vector2) -> void:
 		casts.append(leaper.is_airborne()))
-	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName) -> void:
+	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _aim: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
 		if caster == leaper.id:
 			winds.append(leaper.is_airborne()))
 	var up: int = 0

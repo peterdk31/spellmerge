@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## Every carrier card names its looks as cues (content/spells/carriers/, `CarrierCard.cast_cue`,
-## `shown_cue`, `impact_cue` and `end_cue`; S6 2): every cue it names is a cue file (content/cues/),
+## `shown_cue`, `impact_cue`, `end_cue` and `wind_look`; S6 2): every cue it names is a cue file (content/cues/),
 ## and its looks have no problems. Which cue each card's moments play, and a wall's stones, are in
 ## each card's own test (content/spells/carriers/<id>/test_<id>.gd).
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -23,7 +23,7 @@ func _carrier_cards() -> Array[CarrierCard]:
 
 ## The cues `carrier_card` names, by moment.
 func _cues_of(carrier_card: CarrierCard) -> Dictionary:
-	return {&"cast": carrier_card.cast_cue, &"shown": carrier_card.shown_cue, &"impact": carrier_card.impact_cue, &"end": carrier_card.end_cue}
+	return {&"cast": carrier_card.cast_cue, &"shown": carrier_card.shown_cue, &"impact": carrier_card.impact_cue, &"end": carrier_card.end_cue, &"wind_look": carrier_card.wind_look}
 
 
 func test_every_carrier_card_casts_and_lands_in_a_cue() -> void:

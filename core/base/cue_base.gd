@@ -20,6 +20,20 @@ extends Resource
 ## arrowhead growing until the cast leaves (`Spells.is_winding`; `size` is the wind-up's seconds).
 ## A carrier that is not aimed (a nova, an orbit) shows none. `gameplay/feel/lanes.gd` draws it.
 ##
+## A `spiral` part (the owner, 2026-12-04: "The wind_up of a black hole should be spiraling(?) motes
+## being sucked into the wand tip") is a wind-up's look on its caster's staff tip: motes drawn in from
+## around the tip, spiralling inward and gone into it, quicker as the wind-up runs out, following the
+## tip as the staff turns, for its look's window of the wind-up (its carrier's share, a multicast's in
+## turn: `gameplay/feel/wind_looks.gd`; the whole wind-up where it is the last; a chill or a freeze
+## stretches or holds it; `size` is the window's seconds), in its caster's colours and the cue's tint;
+## a spiral whose window follows on takes it over seamlessly; when its window ends, the cast leaves or
+## it is cancelled the motes left fall in hard and are gone. Played only by a
+## wind-up's cue (a card's `wind_look`); elsewhere it shows nothing. Its keys:
+##   `reach`      how far out of the tip its motes are drawn from, pixels (SPIRAL_REACH when not given)
+##   `pace`       how many times as fast it turns and draws in as the wind-up ends (SPIRAL_PACE when
+##                not given; 1 keeps its pace)
+## `gameplay/feel/wind_spirals.gd` draws it, as a black hole's arms (`hole_arms.gd`).
+##
 ## A `held` part (boss plan OB15) is a sound that lasts while its moment lasts, the `stream` part's
 ## counterpart: looping from its caster's body as it goes (or where it was played, with none) until
 ## the moment ends: a wind-up cue's until the cast leaves or is cancelled (`Spells.is_winding`), a
@@ -201,13 +215,19 @@ const LIGHT_KEYS: Array[String] = ["part", "strength", "reach", "radius", "secon
 const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "feet_layers", "below", "seconds"]
 const LANE_KEYS: Array[String] = ["part", "reach"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
+const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
+## A `spiral` part's reach (pixels) and pace when not given, and their ranges.
+const SPIRAL_REACH: float = 18.0
+const SPIRAL_PACE: float = 3.0
+const SPIRAL_REACHES: Vector2 = Vector2(4.0, 64.0)
+const SPIRAL_PACES: Vector2 = Vector2(1.0, 8.0)
 ## The most seconds a `held` part lasts, and its volume's range in decibels.
 const HELD_SECONDS: float = 30.0
 const HELD_VOLUME: float = 24.0
 ## The deepest `duck` (decibels; core/audio's buses hold the same).
 const DUCK_MOST: float = -24.0
 ## The part types a cue may have (a part's `part`; none is `flash`), each with the keys it may have.
-const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS}
+const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS}
 ## What a `stream` part gives off (its `kind`).
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.
@@ -305,7 +325,21 @@ func _type_problems(type: StringName, i: int, part: Dictionary) -> PackedStringA
 			return _stream_problems(i, part)
 		&"held":
 			return _held_problems(i, part)
+		&"spiral":
+			return _spiral_problems(i, part)
 	return PackedStringArray()
+
+
+## What is wrong with the `spiral` part `i` (`part`): its reach or pace out of range.
+func _spiral_problems(i: int, part: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	var reach: float = float(part.get("reach", SPIRAL_REACH))
+	if reach < SPIRAL_REACHES.x or reach > SPIRAL_REACHES.y:
+		found.append("%s: spiral part %d's reach %s is not from %s to %s pixels" % [id, i, reach, SPIRAL_REACHES.x, SPIRAL_REACHES.y])
+	var pace: float = float(part.get("pace", SPIRAL_PACE))
+	if pace < SPIRAL_PACES.x or pace > SPIRAL_PACES.y:
+		found.append("%s: spiral part %d's pace %s is not from %s to %s" % [id, i, pace, SPIRAL_PACES.x, SPIRAL_PACES.y])
+	return found
 
 
 ## What is wrong with the `held` part `i` (`part`): no sound, or its seconds or volume out of range.

@@ -149,11 +149,12 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 		rt._cooldown_rows = maxi(rt._cooldown_rows, index + 1)
 		_wind_pose(actor, staff, cast, aim, wind_up)
 		if rt.events != null:
-			# Its look (an enemy's telegraph) is the first carrier card's `wind_cue` (T6b).
+			# Its look (an enemy's telegraph) is the first carrier card's `wind_cue` (T6b); the staff
+			# tip's, any caster's, each carrier's own wind-up look in turn, for its share.
 			var first_spell: CompiledSpell = cast.group.spells[0]
 			# A staff may name its own (a barrel's fuse; props W6): it plays in place of the card's.
 			var staff_cue: StringName = compiled.staff.wind_cue if compiled.staff != null else &""
-			rt.events.cast_winding.emit(actor, staff, first_spell.carrier_card_id, origin, aim, wind_up, first_spell.tint, first_spell.look, SpellTag.make(actor, staff, first_spell.node, _current[index]), staff_cue)
+			rt.events.cast_winding.emit(actor, staff, first_spell.carrier_card_id, origin, aim, wind_up, first_spell.tint, first_spell.look, SpellTag.make(actor, staff, first_spell.node, _current[index]), staff_cue, cast.group.wind_look_cards, cast.group.wind_look_seconds)
 		return 0.0
 	_walk_turn[actor] = turn
 	if not _leave(index, compiled, cast, origin, aim):

@@ -43,6 +43,9 @@ var _at: PackedVector2Array = PackedVector2Array()
 ## Where each light stands on the floor from its tip: its body's feet (what blocking goes by).
 var _ground: PackedVector2Array = PackedVector2Array()
 var _colour: PackedColorArray = PackedColorArray()
+## Every light put out (the hub's dark, `hub_dark.gd`: hub awakening HA5): each eases out as a light
+## whose body is gone, and back in when it is lifted. View only.
+var out: bool = false
 ## Feel's clock at the last step (-1: none yet), for the ease's time.
 var _last: float = -1.0
 
@@ -69,7 +72,7 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		var want: float = 0.0
 		var body: Actor = _body_of(actor_table, seat)
 		var owner: int = body.id if body != null else ActorsScript.NONE
-		if body != null:
+		if body != null and not out:
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var row: BodyView = body.seen
 			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share())

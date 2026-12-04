@@ -116,6 +116,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
 | `party_rising` | `flow` (view only) | `feel` |
+| `hub_dark_shown`, `awakening_pulsed`, `awakening_level`, `guide_placed` | `flow` (view only) | `feel` (`hub_dark.gd`: the dark, the rings and the reveal; hub awakening HA5), `hud` (the speech box: all but the first) |
 | `staff_change_requested` | HUD | `player` |
 | `reward_pick_requested` | HUD | `rewards` |
 | `reward_reroll_requested` | HUD (a command) | `rewards` |

@@ -21,6 +21,10 @@ extends RefCounted
 ## to its wizards for four days (2026-11-19) and that made the picture jump around; the foes of a
 ## fight out of view get a marker at the picture's edge instead (`foe_markers.gd`).
 ##
+## **A pull-out Feel may ask for a while** (`pull_zoom`; hub awakening HA5: the island revealed,
+## seen whole for two seconds): the view zooms out at least that far, eased as any other zoom, and
+## still never past MIN_ZOOM's floor or the camera's limits.
+##
 ## It keeps to the camera's limits, never showing past them. After `room_entered`, or on another
 ## camera, it jumps to the view instead of easing. Shake (Feel) moves only the camera's `offset`, so the two do not clash.
 
@@ -52,6 +56,9 @@ var camera: Camera2D = null
 ## Where the camera is heading, and its zoom there (at PictureGrid.SIZE; MAX_ZOOM: not zoomed out).
 var target_position: Vector2 = Vector2.ZERO
 var target_zoom: float = MAX_ZOOM
+## The most zoomed-in view Feel lets it fit for now (MAX_ZOOM: none asked): a smaller zoom pulls the
+## view out to at least it (`hub_dark.gd`'s reveal), eased as the camera eases every zoom. View only.
+var pull_zoom: float = MAX_ZOOM
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
@@ -158,7 +165,7 @@ func _aim() -> void:
 	var picture: Vector2 = _picture()
 	var need: Vector2 = _party.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)
 	var floor_zoom: float = maxf(MIN_ZOOM, _min_zoom())
-	target_zoom = clampf(minf(picture.x / need.x, picture.y / need.y), floor_zoom, maxf(MAX_ZOOM, floor_zoom))
+	target_zoom = clampf(minf(minf(picture.x / need.x, picture.y / need.y), pull_zoom), floor_zoom, maxf(MAX_ZOOM, floor_zoom))
 	target_position = _clamp_centre(_party.get_center(), target_zoom)
 
 

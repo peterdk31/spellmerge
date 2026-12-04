@@ -70,6 +70,10 @@ const MARK_Z: int = RoomBase.FLOOR_Z + 1
 ## Spell light is applied just under the motes: above the room and every body (a body layer is
 ## at most a few), under every spell, flash and telegraph (`spell_light.gd`; P3a).
 const LIGHT_Z: int = MOTE_Z - 1
+## The hub's dark (`set_dark`; hub awakening HA5, "The dark, in Feel"): the room's light nearly none,
+## in a cool shade, so only what gives light shows.
+const DARK_AMBIENT: float = 0.012
+const DARK_SHADE := Color(0.62, 0.66, 1.0)
 ## How long a switched layer ("Shadows", "Fog") takes to ease from none to full or back (s: 15
 ## frames at 60, docs/STYLE.md "Smooth": at least 3). Dynamic lighting itself comes and goes at once.
 const LAYER_FADE_SECONDS: float = 0.25
@@ -190,6 +194,11 @@ var quality: EffectsQualityScript = EffectsQualityScript.new()
 var ambient: float = 1.0
 ## The colour of the room's dark (`RoomBase.shade`; atmosphere A), kept with the ambient. Read only.
 var shade: Color = Color.WHITE
+## The hub's dark (`hub_dark.gd`, hub awakening HA5): while on, the light where nothing lights it is
+## DARK_AMBIENT in DARK_SHADE, whatever the room's (`set_dark`). Read only.
+var dark: bool = false
+## The air's motes hushed (the hub's dark, and its reveal until it is done). Set by the dark.
+var air_hushed: bool = false
 ## The lights the wizards carry at their staff tips (atmosphere A), written each frame while the
 ## light is on. Read only.
 var carried_lights: CarriedLightsScript = CarriedLightsScript.new()
@@ -443,7 +452,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	# what is seen, and the shadows, work by each view's box, not by one box round them all.
 	var seen: ViewBoxesScript = view_boxes()
 	source_motes.give_off_in(now, pool if motes_on() else null, seen, _standing)
-	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles else null
+	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles and not air_hushed else null
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
 	air.give_off_in(now, air_pool, seen, projectiles.shot_view.bounds() if projectiles != null else Rect2(), air_share)
 	kind_air.lay(projectiles.grid() if projectiles != null else null)
@@ -1302,7 +1311,7 @@ func _make_light(on: bool) -> void:
 		light = SpellLightScript.new(projectiles, LIGHT_Z)
 		light.name = "SpellLight"
 		light.jobs = jobs
-		light.set_ambient(ambient, shade)
+		light.set_ambient(ambient_now(), shade_now())
 		add_child(light)
 		_quality_on_light()
 		light.use_views(_split_views, _split_downscale, _void_blank.has_area())
@@ -1623,6 +1632,25 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	source_motes.take(get_tree() if is_inside_tree() else null)
 
 
+## The hub's dark on or off (`hub_dark.gd`): the light where nothing lights it DARK_AMBIENT in
+## DARK_SHADE while on, the room's again once off.
+func set_dark(on: bool) -> void:
+	if on == dark:
+		return
+	dark = on
+	if light != null:
+		light.set_ambient(ambient_now(), shade_now())
+
+
+## The light where nothing lights it now, and the colour of its dark: the room's, or the hub's dark.
+func ambient_now() -> float:
+	return DARK_AMBIENT if dark else ambient
+
+
+func shade_now() -> Color:
+	return DARK_SHADE if dark else shade
+
+
 ## The room `room` (null for none) is the one played in now: its walls' colours and motes, its
 ## ambient light and its air (`room_entered` calls this; tests too).
 func use_room(room: RoomBase) -> void:
@@ -1640,7 +1668,7 @@ func use_room(room: RoomBase) -> void:
 	# The last room's wake and blasts are not this one's.
 	stirs.clear()
 	if light != null:
-		light.set_ambient(ambient, shade)
+		light.set_ambient(ambient_now(), shade_now())
 	_surface_source = _ramp_table.source(_surface_colors)
 
 

@@ -34,6 +34,8 @@ const FIXED: Array[String] = [
 	"id", "actors", "events", "combat", "projectiles", "spells", "registry", "sim", "views_later",
 	"data", "prop", "ramp", "hand_offset", "body_offset", "staff_reach", "seen",
 	"add_look", "remove_look", "write_view", "write_views",
+	# Its face among its looks (the hub's dark lifts its eyes over the dark: hub awakening HA5).
+	"face",
 	# The table's guard counts these (tests/core/test_view_reads_actors.gd).
 	"place", "place_of", "local_place", "local_place_of",
 ]

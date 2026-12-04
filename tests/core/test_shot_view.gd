@@ -354,6 +354,8 @@ func _asks_as(view: ShotView, mgr: ManagerScript, what: String) -> bool:
 	var wrong: PackedStringArray = PackedStringArray()
 	if view.guarded_count() != mgr.guarded_count() or view.bounds() != mgr.bounds():
 		wrong.append("the guarded shots' count or the bounds")
+	if view.slot_count() != mgr._cap or view.slot_high() != mgr._high:
+		wrong.append("the slots' count or the highest in use")
 	for n in range(-1, mgr.guarded_count() + 2):
 		if view.guarded_slot(n) != mgr.guarded_slot(n):
 			wrong.append("guarded slot %d" % n)

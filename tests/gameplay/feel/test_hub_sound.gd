@@ -120,6 +120,50 @@ func test_the_music_starts_as_ring_3_reaches_the_coast() -> void:
 	check(audio.music.track() == HUB_MUSIC and not sound.music_held, "and plays on in the light")
 
 
+func test_a_dark_bed_with_a_dark_of_its_own_is_a_problem() -> void:
+	var bed := Ambience.new()
+	var layer := AmbienceLayer.new()
+	layer.sound = &"amb_hub_dark"
+	bed.layers = [layer] as Array[AmbienceLayer]
+	bed.dark = bed
+	check(not bed.problems("test").is_empty(), "a bed that is its own dark is named, not walked forever")
+	bed.dark = null
+
+
+func test_leaving_the_hub_in_the_dark_lets_the_music_and_the_bed_go() -> void:
+	var keeper: Actor = _start()
+	_frames(3)
+	_bolt(keeper)
+	_frames(4)
+	check(sound.music_held and sound.bed_dark, "held in the dark")
+	events.emit_signal("guide_placed", ActorsScript.NONE, Vector2.ZERO, null)
+	_frames(1)
+	check(not sound.music_held and not sound.bed_dark, "let go as the hub is left")
+	check_equal(sound.chimes.waiting(), 0, "no chime waits on")
+	check_equal(sound.chimes.ringing(), 0, "none rings on")
+	check(not (feel.call(&"ambience") as Object).call(&"is_dark"), "the room's bed is told lit")
+
+
+func test_the_first_runes_are_found_in_a_few_milliseconds() -> void:
+	var keeper: Actor = _start()
+	_frames(3)
+	_bolt(keeper)
+	_frames(AFTER_PULSE_1)
+	var origin: Vector2 = keeper.global_position + Vector2(0.0, -20.0)
+	sound.guide_placed(ActorsScript.NONE)
+	sound.guide_placed(keeper.id)
+	# The mask read afresh too (`fit_detail` lets its picture go), as on the first pulse.
+	var field: Object = dark.field()
+	field.call(&"fit_detail", int(field.get(&"detail")))
+	var from: int = Time.get_ticks_usec()
+	sound.find_first_runes(origin)
+	var spent: float = float(Time.get_ticks_usec() - from) / 1000.0
+	print("HubSound.find_first_runes: %.2f ms" % spent)
+	check(spent < 50.0, "a moment, once a hub: %.2f ms" % spent)
+	for p in sound.place_count():
+		check(sound.first_rune(p).z >= 0.0, "place %d found again" % p)
+
+
 func test_the_music_plays_at_once_with_the_dark_off() -> void:
 	dark.enabled = false
 	_start()
@@ -200,7 +244,7 @@ func test_the_rings_chime_each_place_once_a_pulse_four_at_most_at_once() -> void
 		if sound.first_rune(p).z >= 0.0:
 			places += 1
 			check(sound.first_rune(p).z <= 4.0, "place %d's first rune has a family" % p)
-	check(places >= sound.place_count() - 1, "every place's runes are found: %d of %d" % [places, sound.place_count()])
+	check_equal(places, sound.place_count(), "every place's runes are found")
 	check_equal(sound.chimes.started - started + sound.chimes.dropped - dropped, places, "ring 3 chimes each place once")
 	check(most <= RuneChimesScript.VOICES, "never more than four ringing: %d" % most)
 	check(apart, "each chime starts apart from the last (a cascade)")

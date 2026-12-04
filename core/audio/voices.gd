@@ -5,7 +5,8 @@ extends Node
 ##
 ## `play` puts a sound on a voice: one that is done (looked for from the next in turn), else the one
 ## that started first; at most `per_sound` voices play one id at once, and one more starts again on
-## the oldest of them rather than cutting short another sound (`per_sound_of` sets another count for an id). A voice counts as playing for its
+## the oldest of them rather than cutting short another sound (`per_sound_of` sets another count for
+## an id). A voice counts as playing for its
 ## sound's length (`AudioLength.of`: a randomizer's longest variant), at least MIN_SECONDS, by its own
 ## clock (`step`).
 ##

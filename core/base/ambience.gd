@@ -27,7 +27,7 @@ const PITCH_MOST: float = 0.4
 ## Seconds it takes to come in with its room, or go out with it.
 @export_range(0.0, 8.0, 0.05) var fade: float = 2.0
 ## The bed played instead while its room is dark (the hub before its awakening, hub awakening HA7:
-## Feel's `HubDark` says when); null: this one dark or not. Its own `dark` is never read.
+## Feel's `HubDark` says when); null: this one dark or not. It has no `dark` of its own.
 @export var dark: Ambience = null
 
 
@@ -54,9 +54,10 @@ func problems(owner: String) -> PackedStringArray:
 	for i in accents.size():
 		found.append_array(_accent_problems(owner, i, accents[i]))
 	if dark != null:
-		found.append_array(dark.problems("%s (dark)" % owner))
-		if dark.dark != null:
-			found.append("%s: its dark ambience has a dark of its own" % owner)
+		if dark == self or dark.dark != null:
+			found.append("%s: its dark ambience is itself or has a dark of its own" % owner)
+		else:
+			found.append_array(dark.problems("%s (dark)" % owner))
 	return found
 
 

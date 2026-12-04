@@ -112,6 +112,8 @@ func place_count() -> int:
 ## The guide (its actor id; NONE: the hub left, so nothing waits or rings on).
 func guide_placed(actor: int) -> void:
 	_guide = actor
+	# Looked for again in the next hub (its field may be fitted anew).
+	_found_from = Vector2.INF
 	if actor == ActorsScript.NONE:
 		_pulse = 0
 		chimes.clear()
@@ -196,7 +198,8 @@ func step_rings(delta: float, pulses: PulseView) -> void:
 func find_first_runes(origin: Vector2) -> void:
 	if origin.distance_to(_found_from) < SEARCH_STEP:
 		return
-	_found_from = origin
+	# Kept for the origin only when the field's mask was there to read (else looked for next pulse).
+	_found_from = origin if field != null and field.detail > 0 else Vector2.INF
 	for p in _place_at.size():
 		_family[p] = -1
 		_reach[p] = INF

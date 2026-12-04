@@ -70,14 +70,19 @@ def beam() -> list[Part]:
 
 
 def black_hole() -> list[Part]:
-    """A dark disc with a rim of light, three short arcs swirling in toward it."""
-    arcs: list[Part] = []
+    """A dark disc with a rim of light, three spiral arms of motes dragged in toward it (as in play,
+    gameplay/feel/hole_looks.gd): white-hot where they reach the rim, smaller and sparser further out,
+    each arm's tip trailing."""
+    motes: list[Part] = []
+    # Each arm's motes from the rim out: how far out, how far its tip trails round, how big.
+    steps = ((5.5, 0.0, 0.6), (6.0, 0.4, 0.5), (6.5, 0.75, 0.5), (7.0, 1.05, 0.45), (7.5, 1.3, 0.4))
     for k in range(3):
-        turn = 2.0 * math.pi * k / 3.0 - 0.4
-        pts = [(8.0 + math.cos(turn + 0.5 * i) * (7.2 - 0.7 * i), 8.0 + math.sin(turn + 0.5 * i) * (7.2 - 0.7 * i)) for i in range(4)]
-        for i in range(3):
-            arcs.append(rod(pts[i], pts[i + 1], 0.45, material="Void", seam=False))
-    return arcs + [
+        turn = 2.0 * math.pi * k / 3.0 - 1.2
+        for n, (out, trail, size) in enumerate(steps):
+            a = turn + trail
+            at = (8.0 + math.cos(a) * out, 8.0 + math.sin(a) * out)
+            motes.append(ball(at, size, size, material="Spark" if n == 0 else "Void", seam=False))
+    return motes + [
         ring((8.0, 8.0), 4.8, 3.2, material="Void"),
         ball((8.0, 8.0), 3.4, 3.4, colour=OUTLINE),
         ball((6.6, 6.6), 0.5, 0.5, material="Spark", glint=True),

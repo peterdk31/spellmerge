@@ -1,13 +1,13 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the intro (living staffs H6) with four players (the widest spread down the shaft): the wizard walking in, the
-## drops ("Oops. Oops. Oops."), the fall down the shaft, the thud, and the staffs looking up the
-## shaft. The intro is put at each moment by hand (its time, then a zero step), so the shots do
-## not depend on the frame rate.
+## drops ("Oops. Oops. Oops."), the fall down the shaft, the thud, the staffs looking up the
+## shaft, the dark falling and its last frame in the dark (hub awakening HA8). The intro is put at
+## each moment by hand (its time, then a zero step), so the shots do not depend on the frame rate.
 
 
 const TickScript := preload("res://core/sim/tick.gd")
 const SAVE_PATH: String = "user://shot_intro_save.cfg"
-const MOMENTS: Array = [[1.5, "intro_walk_in"], [5.0, "intro_oops"], [6.6, "intro_fall"], [7.9, "intro_thud"], [11.0, "intro_obviously"], [12.6, "intro_home_is_up_there"]]
+const MOMENTS: Array = [[1.5, "intro_walk_in"], [5.0, "intro_oops"], [6.6, "intro_fall"], [7.9, "intro_thud"], [11.0, "intro_obviously"], [12.6, "intro_home_is_up_there"], [13.4, "intro_dark_falling"], [14.85, "intro_last_frame_dark"]]
 
 
 func take() -> void:

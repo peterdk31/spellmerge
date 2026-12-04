@@ -19,6 +19,18 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 const ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 ## Frames the room is drawn for.
 const ROOM_FRAMES: int = 60
+## The hub's magic field (hub awakening HA-R): drawn by its shader into a view of its own round the
+## great circle's rings at a mask pixel a picture pixel, with walking and spell stamps, and sampled
+## against its CPU reference (`field_look.gd`); at most FIELD_MISSES of the pixels may differ (a
+## distance on a band's edge rounded the other way), and at least FIELD_LIT must be lit.
+const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
+const FieldLook := preload("res://gameplay/feel/field_look.gd")
+const FieldGlow := preload("res://gameplay/feel/field_glow.gd")
+const FIELD_VIEW: int = 192
+const FIELD_AT := Vector2(874.0, 560.0)
+const FIELD_ROOM := Rect2(-32.0, -32.0, 1664.0, 1152.0)
+const FIELD_MISSES: float = 0.005
+const FIELD_LIT: int = 200
 
 
 func _initialize() -> void:
@@ -39,6 +51,7 @@ func _initialize() -> void:
 	GpuCompute.on_software = true
 	if not await WarmUp.run(root):
 		failed.append("the warm-up did not finish")
+	await _check_field(failed, method)
 	var feel_node: Node = root.get_node_or_null("Feel")
 	if feel_node != null:
 		# The light made before this was set picks the GPU again.
@@ -74,3 +87,82 @@ func _initialize() -> void:
 		for reason in failed:
 			printerr("RENDERER SHADERS FAILED: %s" % reason)
 		quit(1)
+
+
+## The magic field's shader drawn and sampled against its reference (see FIELD_VIEW).
+func _check_field(failed: Array[String], method: String) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(FIELD_VIEW, FIELD_VIEW)
+	view.transparent_bg = false
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var backdrop := ColorRect.new()
+	backdrop.color = Color.BLACK
+	backdrop.size = Vector2(4096.0, 4096.0)
+	backdrop.position = -backdrop.size * 0.5 + FIELD_AT
+	backdrop.z_index = -100
+	view.add_child(backdrop)
+	var camera := Camera2D.new()
+	camera.position = FIELD_AT
+	camera.zoom = Vector2(2.0, 2.0)
+	view.add_child(camera)
+	var field := HubFieldScript.new()
+	view.add_child(field)
+	root.add_child(view)
+	camera.make_current()
+	field.in_hub = true
+	field.fit_room(FIELD_ROOM)
+	field.awake = true
+	field.rings.reached = 3
+	field.rings.clock = 0.4
+	# A staff walking over the circle's rings, a fire bolt's trail beside it and a ripple's band.
+	field.glow.disc(FIELD_AT, HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
+	field.glow.disc(FIELD_AT + Vector2(-16.0, 12.0), HubFieldScript.WALK_LIT, HubFieldScript.WALK_HALF, HubFieldScript.WALK_BUDGET)
+	var fire: int = FieldLook.spell_of(Palette.shades_of(&"fire")[1])
+	for i in 10:
+		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(-40.0 + i * 4.0, -24.0)), FieldLook.FLARE - (i % 3), fire, FieldGlow.Source.SHOT)
+	var void_ramp: int = FieldLook.spell_of(Palette.shades_of(&"void")[1])
+	for i in 24:
+		var a: float = TAU * float(i) / 24.0
+		field.glow.stamp(field.glow.texel_at(FIELD_AT + Vector2(28.0, 20.0) + Vector2(cos(a), sin(a)) * 14.0), FieldLook.LIT, void_ramp, FieldGlow.Source.RIPPLE)
+	for i in 4:
+		field.step(0.0, null, null, null, FIELD_ROOM, false)
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var drawn: Image = view.get_texture().get_image()
+	drawn.convert(Image.FORMAT_RGBA8)
+	var mask := FieldLook.Mask.new()
+	var mask_image: Image = (load("res://art/grounds/hub/hub_ground_field@2x.png") as Texture2D).get_image()
+	mask.grey_alpha = mask_image.get_data()
+	mask.width = mask_image.get_width()
+	mask.height = mask_image.get_height()
+	var floor_image: Image = (load("res://art/grounds/hub/hub_ground_floor@2x.png") as Texture2D).get_image()
+	floor_image.convert(Image.FORMAT_RGBA8)
+	mask.floor_rgba = floor_image.get_data()
+	mask.glow = field.glow.bytes
+	mask.glow_width = field.glow.width
+	mask.glow_height = field.glow.height
+	mask.detail = 2
+	mask.origin = field.floor_rect.position
+	var first := Vector2i(((FIELD_AT - field.floor_rect.position) * 2.0).round()) - Vector2i(FIELD_VIEW / 2, FIELD_VIEW / 2)
+	var misses: int = 0
+	var lit: int = 0
+	for y in FIELD_VIEW:
+		for x in FIELD_VIEW:
+			var want: Color = FieldLook.pixel_colour(mask, field.rings, first + Vector2i(x, y))
+			if want.a == 0.0:
+				want = Color.BLACK
+			else:
+				lit += 1
+			var got: Color = drawn.get_pixel(x, y)
+			if absf(got.r - want.r) > 2.5 / 255.0 or absf(got.g - want.g) > 2.5 / 255.0 or absf(got.b - want.b) > 2.5 / 255.0:
+				misses += 1
+	print("RENDERER SHADERS: the magic field, %d lit pixels, %d of %d differ from the reference" % [lit, misses, FIELD_VIEW * FIELD_VIEW])
+	DirAccess.make_dir_recursive_absolute("user://screenshots")
+	drawn.save_png("user://screenshots/renderer_field_%s.png" % method)
+	if lit < FIELD_LIT:
+		failed.append("the magic field's reference lit only %d pixels" % lit)
+	if float(misses) > FIELD_MISSES * float(FIELD_VIEW * FIELD_VIEW):
+		failed.append("the magic field's shader differs from its reference at %d pixels with %s" % [misses, method])
+	view.queue_free()
+

@@ -367,3 +367,30 @@ func test_talking_plays_its_frames_and_mumbles_and_changes_no_hash() -> void:
 	check_equal(body.frame, 0, "from their first, where the talking frames end (Smooth)")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), before, "talking changed nothing in the game's hash")
 	events.cue_shown.disconnect(hear)
+
+
+## The hub's dark (hub awakening HA5): told shown as the hub starts and through pulses 1 and 2, not
+## shown right after pulse 3's own message (so the view's reveal rides its ring), and not shown once
+## the hub is left.
+func test_the_dark_is_told_until_pulse_3_and_after_its_pulse() -> void:
+	var heard: Array = []
+	var on_dark := func(shown: bool) -> void: heard.append([&"dark", shown])
+	var on_pulsed := func(level: int, _origin: Vector2) -> void: heard.append([&"pulsed", level])
+	events.hub_dark_shown.connect(on_dark)
+	events.awakening_pulsed.connect(on_pulsed)
+	_start()
+	var keeper: Actor = _prop(&"runekeeper")
+	_tick()
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_2)
+	_bolt(keeper)
+	_tick()
+	check_equal(heard, [[&"dark", true], [&"pulsed", 1], [&"pulsed", 2], [&"pulsed", 3], [&"dark", false]], "dark until pulse 3, told after it")
+	heard.clear()
+	flow.stop_run()
+	_tick()
+	check(not heard.has([&"dark", true]), "never dark out of the hub")
+	events.hub_dark_shown.disconnect(on_dark)
+	events.awakening_pulsed.disconnect(on_pulsed)

@@ -193,7 +193,7 @@ func restyle(new_style: int, new_glow: Color, new_row: int = -1) -> void:
 		_brows_frame = Vector2i(-1, -1)
 	if new_glow.a > 0.0:
 		glow = new_glow
-		if _eyes != null:
+		if _eyes != null and not eyes_lifted():
 			_eyes.modulate = glow
 
 

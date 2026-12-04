@@ -257,14 +257,35 @@ func test_the_view_pulls_out_after_the_coast_and_back_after_two_seconds() -> voi
 	var at: int = -1
 	for i in REVEAL_FRAMES:
 		_frames(1)
-		if dark.front >= HubDarkScript.COAST and at < 0:
+		if dark.front >= HubDarkScript.COAST:
 			at = i
-			check_equal(camera.pull_zoom, HubDarkScript.PULL_ZOOM, "out to about 0.6 as the front passes the coast")
-		if camera.camera != null and is_instance_valid(camera.camera):
-			check(camera.target_zoom >= PartyCameraScript.MIN_ZOOM, "never past the camera's floor")
+			break
 	check(at >= 0, "the front reached the coast")
-	_frames(int(HubDarkScript.PULL_SECONDS * 60.0) - (REVEAL_FRAMES - at) + 2)
+	var hold: int = int(HubDarkScript.PULL_SECONDS * 60.0)
+	var held: int = 0
+	var lit_while_held: bool = false
+	for i in hold - 3:
+		_frames(1)
+		if is_equal_approx(camera.pull_zoom, HubDarkScript.PULL_ZOOM):
+			held += 1
+		lit_while_held = lit_while_held or dark.mode == HubDarkScript.Mode.LIT
+		check(camera.target_zoom >= PartyCameraScript.MIN_ZOOM, "never past the camera's floor")
+	check_equal(held, hold - 3, "out to about 0.6 for its two seconds")
+	check(lit_while_held, "outliving the reveal")
+	_frames(6)
 	check_equal(camera.pull_zoom, PartyCameraScript.MAX_ZOOM, "back after two seconds")
+
+
+func test_leaving_the_hub_mid_reveal_leaves_the_dark_behind() -> void:
+	var keeper: Actor = _start()
+	_to_pulse_3(keeper)
+	_frames(10)
+	check_equal(dark.mode, HubDarkScript.Mode.REVEAL, "mid-reveal")
+	flow.stop_run()
+	_frames(2)
+	check_equal(dark.mode, HubDarkScript.Mode.LIT, "the hub left: no dark, no reveal")
+	check_equal((feel.get(&"party_camera") as PartyCameraScript).pull_zoom, PartyCameraScript.MAX_ZOOM, "and no pull")
+	check(not bool((_spectacle().get(&"carried_lights") as Object).get(&"out")), "the carried lights back")
 
 
 func test_nothing_in_the_games_hash_changes() -> void:

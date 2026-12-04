@@ -182,6 +182,8 @@ var _face_steps: PackedInt32Array = PackedInt32Array()
 var _guide_at: Vector2 = Vector2.INF
 var _rune: Vector2 = Vector2.INF
 var _rng: RandomNumberGenerator = FeelDice.made(0xDA4C)
+## Whether the last frame drew anything (so the next clears it).
+var _drew: bool = false
 
 
 func _ready() -> void:
@@ -263,6 +265,11 @@ func _on_level(level: int) -> void:
 func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	_guide = actor
 	_rings.guide = actor
+	if actor == ActorsScript.NONE:
+		# The hub left (or no guide in it): nothing of the dark or its reveal goes with the party.
+		_reveal_due = false
+		_set_mode(Mode.LIT)
+		_pull_left = 0.0
 
 
 func _begin_reveal() -> void:
@@ -286,7 +293,8 @@ func _measure_far_corner() -> void:
 
 func _set_mode(to: Mode) -> void:
 	mode = to
-	if to != Mode.REVEAL:
+	# The pull-out outlives the reveal (it holds its two seconds); a new dark ends it.
+	if to == Mode.DARK:
 		_pull_left = 0.0
 
 
@@ -316,15 +324,22 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_step_spectacle(guide_at)
 	_step_eyes(view, guide_at)
 	_rings.step(rings, delta, pool)
-	queue_redraw()
-	_over.queue_redraw()
-	_flash_layer.queue_redraw()
+	# Drawn again while there is something to draw, and once after (to clear it).
+	var drawing: bool = is_dark() or flash > 0.0
+	if drawing or _drew:
+		queue_redraw()
+		_over.queue_redraw()
+		_flash_layer.queue_redraw()
+	_drew = drawing
 
 
 func _fit_grid(bounds: Rect2) -> void:
 	if bounds == _bounds or not bounds.has_area():
 		return
 	_bounds = bounds
+	if mode == Mode.REVEAL:
+		# Another room under a reveal (none should be): the blocks passed are not this room's.
+		_set_mode(Mode.LIT)
 	_grid_at = (bounds.position / BLOCK).floor() * BLOCK
 	_cols = ceili((bounds.end.x - _grid_at.x) / BLOCK)
 	_rows = ceili((bounds.end.y - _grid_at.y) / BLOCK)
@@ -614,5 +629,5 @@ static func _rune_at(body: Actor) -> Vector2:
 
 
 func _paint_flash(layer: Layer) -> void:
-	if flash > 0.0:
+	if flash > 0.0 and _bounds.has_area():
 		layer.draw_rect(_bounds.grow(FAR), Color(FLASH_COLOUR, flash))

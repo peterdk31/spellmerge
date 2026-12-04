@@ -16,7 +16,7 @@ A spawn style is the look of an enemy coming into a room ([docs/milestones/spawn
   - `tests/core/test_spawn_style.gd` checks every style file (`problems()`, the cue it names) and the set (`all_problems`), and holds `rise` to `SpawnStyle.DEFAULT`.
   - `tests/gameplay/feel/test_spawn_styles_everywhere.gd` plays every style on every enemy that spawns in (and every boss's adds): on time, each stage in 3 looks, drawn alike by a fresh look, put back once it stands. A new style is checked by itself.
 
-The styles now: `rise` (the default) and `materialize` (Arc colours, named by `content/enemies/storm_fork/storm_fork.tres`).
+The styles now: `rise` (the default), `materialize` (Arc colours, named by `content/enemies/storm_fork/storm_fork.tres`) and `fade` (a continuous eased fade-in: a motion that is `continuous()` is not held to `MIN_FRAMES` looks a stage, only to animate and never pop).
 
 ## Allowed files
 

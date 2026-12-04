@@ -46,6 +46,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const SpawnMotionScript := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 const RiseScript := preload("res://gameplay/feel/spawn_motions/rise.gd")
 const MaterializeScript := preload("res://gameplay/feel/spawn_motions/materialize.gd")
+const FadeScript := preload("res://gameplay/feel/spawn_motions/fade.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -53,6 +54,7 @@ const VIEW_ONLY: bool = true
 const MOTIONS: Dictionary[StringName, Script] = {
 	&"rise": RiseScript,
 	&"materialize": MaterializeScript,
+	&"fade": FadeScript,
 }
 ## The motion a style whose motion it does not have is drawn by.
 const FALLBACK_MOTION: StringName = &"rise"

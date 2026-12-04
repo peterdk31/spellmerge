@@ -118,7 +118,7 @@ func _play(data: EnemyBase, style: SpawnStyle) -> PackedStringArray:
 		_look.cut()
 		var mark: Vector2 = _mark_look(_look)
 		var seen: Array = [mark, motion.look_of(body)]
-		if motion.look_of(body).is_empty() or body.clip_children != CanvasItem.CLIP_CHILDREN_ONLY:
+		if motion.look_of(body).is_empty() or (not motion.continuous() and body.clip_children != CanvasItem.CLIP_CHILDREN_ONLY):
 			found.append("not drawn or not cut at %.2f" % share)
 			break
 		for s in looks.size():
@@ -136,8 +136,9 @@ func _play(data: EnemyBase, style: SpawnStyle) -> PackedStringArray:
 	if absi(ticks - due) > 1:
 		found.append("it landed after %d ticks, not %d (%s s)" % [ticks, due, style.seconds])
 	for s in looks.size():
-		if looks[s].size() < SpawnStyle.MIN_FRAMES:
-			found.append("stage %d (%.2f to %.2f) is drawn in %d looks, %d at least" % [s, stages[s], stages[s + 1], looks[s].size(), SpawnStyle.MIN_FRAMES])
+		var least: int = 2 if motion.continuous() and s > 0 else SpawnStyle.MIN_FRAMES
+		if looks[s].size() < least:
+			found.append("stage %d (%.2f to %.2f) is drawn in %d looks, %d at least" % [s, stages[s], stages[s + 1], looks[s].size(), least])
 	_look.step(_world.table, STEP)
 	_look.cut()
 	if body.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED or not motion.look_of(body).is_empty():

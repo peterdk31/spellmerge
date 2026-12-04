@@ -2,12 +2,12 @@ extends "res://tests/support/screenshot.gd"
 ## The black hole's bend (docs/milestones/black-hole-carrier.md H4, as changed 2026-12-04; the owner:
 ## "A black hole should curve shot waaay more. All of them (including other black holes)"), in the
 ## crypt's first arena, the foes away, player 1 casting:
-## - `black_hole_bend`: a full hole, a stream of bolts cast past it, as a strip every 6 frames: they
-##   curve round into its core (2x);
-## - `black_hole_pass`: two holes cast toward each other a little off line, as a strip every 20
+## - `black_hole_bend`: a hole grown a while, a stream of bolts cast past it, as a strip every 6 frames: they
+##   curve round into its core, and it grows with each (2x);
+## - `black_hole_pass`: two holes cast toward each other a little off line, as a strip every 22
 ##   frames: they bend round each other and pass or orbit, neither swallowing the other (1x);
-## - `black_hole_merge`: a hole cast right into a grown one, as a strip every 3 frames: it spirals in,
-##   shrinking, and the bigger swells (H10; 2x);
+## - `black_hole_merge`: two holes, one cast a while after the other, as a strip every 3 frames: the smaller
+##   (put just inside the bigger's core) spirals in, shrinking, and the bigger swells (H10; 3x);
 ## - `black_hole_grow`: a hole through its life, bolts cast into it all along, as a strip every 30
 ##   frames: born at 15%, growing steadily and with every bolt it eats, past its full size (H1; 1x).
 
@@ -25,7 +25,7 @@ const TIP: Vector2 = Vector2(14.0, -6.0)
 ## Frames from the hole's opening until it has grown well (it grows over its whole life of 300).
 const FULL: int = 200
 ## Where the bolts are cast from, from the hole, and every how many frames.
-const BOLTS_FROM: Vector2 = Vector2(-110.0, -40.0)
+const BOLTS_FROM: Vector2 = Vector2(-80.0, -30.0)
 const BOLT_EVERY: int = 4
 ## The bend strip: cells, every how many frames, each cell's half size in picture pixels.
 const BEND_CELLS: int = 8
@@ -33,13 +33,15 @@ const BEND_STEP: int = 6
 const BEND_HALF: Vector2i = Vector2i(70, 50)
 ## The two holes: how far apart they open, each side of the middle, and off line.
 const APART: Vector2 = Vector2(90.0, 12.0)
-const PASS_CELLS: int = 8
-const PASS_STEP: int = 20
+const PASS_CELLS: int = 12
+const PASS_STEP: int = 22
 const PASS_HALF: Vector2i = Vector2i(100, 60)
 ## The merge strip.
-const MERGE_CELLS: int = 9
+const MERGE_CELLS: int = 10
 const MERGE_STEP: int = 3
-const MERGE_HALF: Vector2i = Vector2i(40, 40)
+const MERGE_HALF: Vector2i = Vector2i(28, 28)
+## Frames between the two holes of the merge.
+const MERGE_GAP: int = 70
 ## The growth strip: a bolt every GROW_BOLT_EVERY frames.
 const GROW_CELLS: int = 10
 const GROW_STEP: int = 30
@@ -99,6 +101,7 @@ func _bend() -> void:
 		if frame % BOLT_EVERY == 0:
 			_cool()
 			var aim: Vector2 = Vector2(1.0, 0.12 * float((frame / BOLT_EVERY) % 3)).normalized()
+			_input.call("send_virtual_aim", 0, aim)
 			_spells.call("cast_staff", _wizard.id, BOLT_SLOT, hole + BOLTS_FROM, aim, MANA)
 		if frame % BEND_STEP == BEND_STEP - 1:
 			cells.append(crop_round(await grab(), on_screen(hole), BEND_HALF))
@@ -119,7 +122,9 @@ func _pass() -> void:
 	if not await wait_for(func() -> bool: return _holes() != null and _holes().hole_count() > 0, 120):
 		fail("the first hole did not open")
 		return
-	Actor.set_place_of(_wizard, middle + APART + Vector2(30.0, 0.0))
+	Actor.set_place_of(_wizard, middle + APART + Vector2(TIP.x, -TIP.y))
+	_input.call("send_virtual_aim", 0, Vector2.LEFT)
+	await physics_frame
 	_cool()
 	_spells.call("cast_staff", _wizard.id, OTHER_SLOT, middle + APART, Vector2.LEFT, MANA)
 	if not await wait_for(func() -> bool: return _holes().hole_count() > 1, 120):
@@ -146,18 +151,31 @@ func _merge() -> void:
 	if not await wait_for(func() -> bool: return _holes() != null and _holes().hole_count() > 0, 120):
 		fail("the first hole did not open")
 		return
-	for frame in FULL:
+	# A second hole a while later, down and away, so both have grown before they meet.
+	for frame in MERGE_GAP:
+		await physics_frame
+	Actor.set_place_of(_wizard, _at + Vector2(0.0, 80.0))
+	_input.call("send_virtual_aim", 0, Vector2.DOWN)
+	await physics_frame
+	_cool()
+	_spells.call("cast_staff", _wizard.id, OTHER_SLOT, _at + Vector2(0.0, 80.0) + TIP, Vector2.DOWN, MANA)
+	if not await wait_for(func() -> bool: return _holes().hole_count() > 1, 120):
+		fail("the second hole did not open")
+		return
+	for frame in FULL - MERGE_GAP:
 		await physics_frame
 	var hole: Vector2 = _shots.call("get_position_of", _holes().hole_slot(0))
-	_cool()
-	_spells.call("cast_staff", _wizard.id, OTHER_SLOT, hole + Vector2(18.0, 3.0), Vector2.DOWN, MANA)
+	Actor.set_place_of(_wizard, hole + Vector2(-70.0, 30.0))
+	# Staged: the smaller put just inside the bigger's core, as if it had drifted there.
+	var core: float = _shots.call("get_radius_of", _holes().hole_slot(0))
+	_shots.call("pass_shot", _holes().hole_slot(1), hole + Vector2(core * 0.8, core * 0.4), Vector2.ZERO)
 	var cells: Array[Image] = []
 	for frame in MERGE_CELLS * MERGE_STEP:
 		if frame % MERGE_STEP == 0:
 			cells.append(crop_round(await grab(), on_screen(hole), MERGE_HALF))
 		else:
 			await physics_frame
-	_save_strip(cells, "black_hole_merge", 2)
+	_save_strip(cells, "black_hole_merge", 3)
 
 
 ## A hole through its life, a bolt cast into it every GROW_BOLT_EVERY frames from below and behind.

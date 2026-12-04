@@ -6,7 +6,6 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/smoke/four_bot_smoke.gd
 
 
-
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame

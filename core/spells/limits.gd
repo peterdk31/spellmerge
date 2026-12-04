@@ -200,6 +200,9 @@ const HOLE_SUCK_PULL: float = 2.5
 ## before it bursts (its collapse, at its life's end). Its card's `look_fade` is HOLE_SUCK plus this
 ## (its look shrinks to a point over the suck and holds it over the freeze).
 const HOLE_FREEZE: float = 0.15
+## The most of a black hole's life its suck and freeze take together: a shorter-lived hole (a payload's,
+## Point Blank's) sucks and freezes over this share of its life, the two in the same proportion.
+const HOLE_END_SHARE: float = 0.25
 ## Its burst throws what it strikes with this many times its knockback (H6).
 const HOLE_BURST_THROW: float = 1.5
 ## A black hole swallows every breakable prop whose middle comes within this share of its pull reach

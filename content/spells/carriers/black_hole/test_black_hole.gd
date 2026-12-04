@@ -219,6 +219,18 @@ func test_it_sucks_harder_then_freezes_then_bursts() -> void:
 	check_equal(_arena.lost(still_imp), int(HOLE.base_damage * SpellLimits.HOLE_COLLAPSE), "striking what is near")
 
 
+## A short-lived hole (a payload's, Point Blank's) sucks and freezes over a share of its life, not
+## from its birth.
+func test_a_short_lived_hole_ends_in_the_same_proportion() -> void:
+	check_equal(CarrierBlackHole.ending_of(4.0, 5.0), CarrierBlackHole.ENDING_OPEN, "a full hole open")
+	check_equal(CarrierBlackHole.ending_of(0.4, 5.0), CarrierBlackHole.ENDING_SUCK, "its suck")
+	check_equal(CarrierBlackHole.ending_of(0.1, 5.0), CarrierBlackHole.ENDING_FROZEN, "its freeze")
+	var both: float = SpellLimits.HOLE_END_SHARE
+	check_equal(CarrierBlackHole.ending_of(both + 0.01, 1.0), CarrierBlackHole.ENDING_OPEN, "a 1 s hole open until its last quarter")
+	check_equal(CarrierBlackHole.ending_of(both - 0.01, 1.0), CarrierBlackHole.ENDING_SUCK, "then sucks")
+	check_equal(CarrierBlackHole.ending_of(0.01, 1.0), CarrierBlackHole.ENDING_FROZEN, "and freezes at the very end")
+
+
 func test_a_collapse_tells_its_hum_only_with_its_spells_last_hole() -> void:
 	_arena = ArenaScript.new(root)
 	_open_fully(["black_hole"])

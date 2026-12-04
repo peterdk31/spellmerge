@@ -32,7 +32,8 @@ extends Carrier
 ##   burst"). In the last `SpellLimits.HOLE_SUCK` seconds before its freeze it sucks: its pull and its
 ##   bend of shots are `SpellLimits.HOLE_SUCK_PULL` times as strong. In its last
 ##   `SpellLimits.HOLE_FREEZE` seconds it is frozen: it holds still and pulls and swallows nothing
-##   (it still eats and crushes what falls in). When its shot ends (its life out, a held one let go:
+##   (it still eats and crushes what falls in). A hole that lives less than its suck and freeze over
+##   `SpellLimits.HOLE_END_SHARE` sucks and freezes over that share of its life. When its shot ends (its life out, a held one let go:
 ##   one let go early bursts at once, with no suck nor freeze) it bursts: every body within
 ##   `SpellLimits.HOLE_COLLAPSE_REACH` of its pull reach is struck with `SpellLimits.HOLE_COLLAPSE`
 ##   times its damage, plus what it ate (H8, `hole_fed`), at most `SpellLimits.HOLE_FEED_MOST` times
@@ -211,7 +212,7 @@ func step(delta: float) -> void:
 		if spell == null:
 			_drop(i)
 			continue
-		var ending: int = ending_of(kit.projectiles.get_life_of(slot))
+		var ending: int = ending_of(kit.projectiles.get_life_of(slot), kit.projectiles.get_span_of(slot))
 		_open_up(i, slot, spell, delta)
 		if ending != ENDING_FROZEN:
 			_drift(i, slot, spell, delta)
@@ -260,8 +261,15 @@ func _eat() -> void:
 ## from the prop): its tally takes it (one thing more, HOLE_FEED_SHARE of its health fed), with its eat
 ## cue. Nothing for a shot that is no live hole's.
 func swallowed(shot: int, health: float) -> void:
-	var row: int = _bh_slot.find(shot)
-	if row < 0 or not kit.projectiles.is_alive(shot) or kit.projectiles.get_seq_of(shot) != _bh_seq[row]:
+	if shot < 0 or not kit.projectiles.is_alive(shot):
+		return
+	var seq: int = kit.projectiles.get_seq_of(shot)
+	var row: int = -1
+	for i in _bh_slot.size():
+		if _bh_slot[i] == shot and _bh_seq[i] == seq:
+			row = i
+			break
+	if row < 0:
 		return
 	_bh_eaten[row] += 1
 	_bh_fed[row] += maxf(health, 0.0) * SpellLimits.HOLE_FEED_SHARE
@@ -334,12 +342,15 @@ func _make_room() -> void:
 		i += 1
 
 
-## Where a hole whose shot has `left` seconds of life is in its ending (H6): ENDING_FROZEN in its last
-## HOLE_FREEZE seconds, ENDING_SUCK in the HOLE_SUCK before them, else ENDING_OPEN.
-static func ending_of(left: float) -> int:
-	if left <= SpellLimits.HOLE_FREEZE:
+## Where a hole whose shot has `left` of its `span` seconds of life is in its ending (H6): ENDING_FROZEN
+## in its last HOLE_FREEZE seconds, ENDING_SUCK in the HOLE_SUCK before them, else ENDING_OPEN; both
+## shortened alike to HOLE_END_SHARE of its life for a short-lived hole.
+static func ending_of(left: float, span: float) -> int:
+	var both: float = SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE
+	var share: float = clampf(maxf(span, 0.0) * SpellLimits.HOLE_END_SHARE / both, 0.0, 1.0)
+	if left <= SpellLimits.HOLE_FREEZE * share:
 		return ENDING_FROZEN
-	if left <= SpellLimits.HOLE_FREEZE + SpellLimits.HOLE_SUCK:
+	if left <= both * share:
 		return ENDING_SUCK
 	return ENDING_OPEN
 
@@ -526,4 +537,4 @@ func hole_eaten(i: int) -> int:
 
 ## Where open hole `i` is in its ending (H6: ENDING_OPEN, ENDING_SUCK or ENDING_FROZEN).
 func hole_ending(i: int) -> int:
-	return ending_of(kit.projectiles.get_life_of(_bh_slot[i]))
+	return ending_of(kit.projectiles.get_life_of(_bh_slot[i]), kit.projectiles.get_span_of(_bh_slot[i]))

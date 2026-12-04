@@ -104,12 +104,88 @@ func test_an_open_hole_draws_its_lens_and_its_spiral() -> void:
 	_place(HOLE, at)
 	_run(90)
 	check_equal(holes.warps_drawn, 1, "one warp circle")
-	check_equal(holes.motes_placed, HoleLooksScript.MOTES, "its motes spiral in")
+	check_equal(holes.motes_placed, HoleLooksScript.MOTES, "its arms of motes")
 	var outer: float = HoleLooksScript.SPIRAL_FROM + HoleLooksScript.SPIRAL_REACH * 30.0
 	for row in holes.motes_placed:
 		var data: PackedFloat32Array = holes._placed.row_data(row)
 		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
 		check(mote.distance_to(at) < outer, "a mote is within its reach: %s" % mote)
+
+
+func test_its_arms_are_streams_of_motes_dense_at_the_rim() -> void:
+	var count: int = HoleLooksScript.MOTES / HoleLooksScript.ARMS
+	for at_time: float in [0.0, 0.37, 1.9]:
+		var near: int = 0
+		for index in count:
+			var spot: Vector3 = HoleLooksScript.arm_spot(0, index, count, at_time, 0.5, 0.0)
+			check(spot.y >= 0.0 and spot.y <= 1.0, "along the arm, from its rim to its tip: %s" % spot.y)
+			check(spot.z >= 0.0 and spot.z < 1.0, "across its stream: %s" % spot.z)
+			if spot.y < 1.0 / 3.0:
+				near += 1
+		check(near * 2 > count, "most of an arm's motes are in its inner third (dense at the rim, thinning out): %d of %d" % [near, count])
+
+
+func test_its_arms_are_evenly_round_it_and_turn_with_it() -> void:
+	var first: Vector3 = HoleLooksScript.arm_spot(0, 2, 12, 0.5, 0.3, 1.0)
+	var second: Vector3 = HoleLooksScript.arm_spot(1, 2, 12, 0.5, 0.3, 1.0)
+	check(absf(second.x - first.x - TAU / HoleLooksScript.ARMS) < 0.0001, "its arms a share of the round apart")
+	check(is_equal_approx(first.y, second.y), "each the same shape")
+	# The tip trails the rim as it turns (they turn the way the angle falls): the rim ARM_TWIST turns ahead.
+	for index in 12:
+		var spot: Vector3 = HoleLooksScript.arm_spot(0, index, 12, 0.0, 0.0, 0.0)
+		var p: float = 1.0 - sqrt(spot.y)
+		check(absf(spot.x + HoleLooksScript.ARM_TWIST * TAU * p * p) < 0.0001, "on its arm's curve: %s" % spot)
+	var later: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.1, 0.0, 0.0)
+	var now: Vector3 = HoleLooksScript.arm_spot(0, 3, 12, 0.0, 0.0, 0.0)
+	check(later.x < now.x and later.y < now.y, "a mote goes in and round the arms' way")
+
+
+func test_its_motes_are_dragged_in_and_round_by_a_few_pixels_a_frame() -> void:
+	var at := Vector2(200.0, 150.0)
+	_place(HOLE, at)
+	_run(90)
+	var last: Array[Vector2] = []
+	for row in holes.motes_placed:
+		var data: PackedFloat32Array = holes._placed.row_data(row)
+		last.append(Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y]))
+	_run(1)
+	var inward: int = 0
+	var jumps: int = 0
+	for row in holes.motes_placed:
+		var data: PackedFloat32Array = holes._placed.row_data(row)
+		var mote := Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y])
+		var out: float = mote.distance_to(at) - last[row].distance_to(at)
+		if out > 20.0:
+			# One that reached the rim, born again at its arm's tip.
+			jumps += 1
+			continue
+		check(mote.distance_to(last[row]) <= 6.0, "a few pixels a frame: %s from %s" % [mote, last[row]])
+		if out <= 1.0:
+			inward += 1
+		check(data[MotesScript.ROW_X] == roundf(data[MotesScript.ROW_X]), "on whole pixels")
+	check(jumps * 4 < holes.motes_placed, "few reach the rim in one frame: %d" % jumps)
+	check(inward + jumps == holes.motes_placed, "every other mote is dragged in: %d of %d" % [inward, holes.motes_placed - jumps])
+
+
+func test_its_motes_are_white_hot_at_the_rim() -> void:
+	var at := Vector2(200.0, 150.0)
+	_place(HOLE, at)
+	_run(90)
+	var nearest: float = INF
+	var farthest: float = 0.0
+	var nearest_age: float = 0.0
+	var farthest_age: float = 0.0
+	for row in holes.motes_placed:
+		var data: PackedFloat32Array = holes._placed.row_data(row)
+		var d: float = Vector2(data[MotesScript.ROW_X], data[MotesScript.ROW_Y]).distance_to(at)
+		var age: float = mgr.sim_time - data[MotesScript.ROW_BORN]
+		if d < nearest:
+			nearest = d
+			nearest_age = age
+		if d > farthest:
+			farthest = d
+			farthest_age = age
+	check(nearest_age < farthest_age, "the nearest the hottest (youngest shade): %s, %s" % [nearest_age, farthest_age])
 
 
 func test_the_effects_row_turns_it_down() -> void:
@@ -285,4 +361,5 @@ func test_its_implosion_is_the_carriers_suck_and_freeze() -> void:
 	check(is_equal_approx(HOLE.look_fade, SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE), "look_fade %s is the suck and the freeze" % HOLE.look_fade)
 	check(is_equal_approx(HoleLooksScript.HOLD_SHARE * HOLE.look_fade, SpellLimits.HOLE_FREEZE), "its point is held for the freeze")
 	var shader: String = (HOLE.look_shader as Shader).code
-	check(shader.contains("const float HOLD = %s / %s;" % [SpellLimits.HOLE_FREEZE, SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE]), "the shader holds the same share")
+	check(shader.contains("const float HOLD = 0.15 / 0.65;"), "the shader holds its share as 0.15 / 0.65")
+	check(is_equal_approx(SpellLimits.HOLE_FREEZE, 0.15) and is_equal_approx(SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE, 0.65), "which is the freeze over the suck and freeze (change the shader's HOLD with them)")

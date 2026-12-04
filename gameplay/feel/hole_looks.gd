@@ -2,15 +2,18 @@ extends Node
 ## The holes' looks past their own art (docs/milestones/black-hole-carrier.md, "How it looks and
 ## sounds"; the owner, 2026-12-03: "So it starts as a rotating point sucking in motes in a spiral and
 ## then it grows and flies forward"): a still carrier card whose shots are holes in the world
-## (`CarrierCard.look_hole`, a black hole) draws its core, rim and arcs itself (its `look_shader`);
+## (`CarrierCard.look_hole`, a black hole) draws its core and rim itself (its `look_shader`);
 ## here, for each of its shots drawn this frame:
 ##  - **the lens:** the floor round it drawn in toward it, one warp circle of the light apply's
 ##    (`SpellLight.set_warps`, light_apply.gdshader: three bands outside its core, showing the floor
 ##    whole pixels further out, deepest at the core: `lens_depth`), at most `SpellLight.MAX_WARPS` a frame (past them a hole is
 ##    drawn by its art alone), and none with the Effects row low (`EffectsQuality.hole_warps`);
-##  - **the motes:** real motes (placed each frame, `placed_motes.gd`, as a portal's loose motes are)
-##    spiralling in from far out to its rim, at most MOTES a hole, the Effects row's share of them
-##    (`EffectsQuality.hole_motes`), in its caster's colours, white-hot as they reach it.
+##  - **its arms:** real motes (placed each frame, `placed_motes.gd`, as a portal's loose motes are)
+##    in ARMS spiral arms turning with it (the owner, 2026-12-03: "a black holes rotating arms should be
+##    motes being dragged in a spiral"; its art draws no arms of its own), each a stream of motes dragged
+##    in along it from far out to its rim and round, dense at the rim and thinning outward, at most
+##    MOTES a hole, the Effects row's share of them (`EffectsQuality.hole_motes`), in its caster's
+##    colours, white-hot as they reach it.
 ## Its stages are its art's, by its still clock and its card's numbers (`CardLook.open`, its birth;
 ## `fade`, its implosion: the carrier's last suck and freeze, H6), in whole frames (docs/STYLE.md,
 ## "Smooth"): born, its lens a pixel and the motes already spiralling into the point; opening, the lens
@@ -44,13 +47,19 @@ const OPEN_FRAMES: int = 3
 const LENS_SHARE: float = 0.5
 const LENS_LEAST: int = 1
 const LENS_MOST: int = 8
-## The motes spiralling into a hole at most, how far out they start (pixels past SPIRAL_REACH hit
-## sizes), the turns each makes on its way in, and how long one takes (s).
-const MOTES: int = 24
+## The motes of a hole's arms at most, how far out its arms reach (pixels past SPIRAL_REACH hit
+## sizes), and how long a mote takes to be dragged in along one from its tip to the rim (s).
+const MOTES: int = 60
 const SPIRAL_FROM: float = 30.0
-const SPIRAL_REACH: float = 3.5
-const SPIRAL_TURNS: float = 1.25
+const SPIRAL_REACH: float = 2.5
 const SPIRAL_TIME: float = 1.1
+## Its arms: how many, the turns each twists through from its tip to the rim (its tip trailing; its
+## motes go round it slowly far out and fastest at the rim), the turns a second they turn round it, and how wide a stream each is (world pixels across, its motes
+## spread over it).
+const ARMS: int = 3
+const ARM_TWIST: float = 0.6
+const ARM_SPIN: float = 0.3
+const ARM_WIDTH: float = 2.0
 ## The mote kind they are (content/motes/hole_drift.tres: a pixel, a dash of two as it nears the rim),
 ## and the life their shade is read in (s): the far ones dim, the near ones white-hot.
 const KIND: StringName = &"hole_drift"
@@ -458,9 +467,11 @@ func ends_playing() -> int:
 	return _after_count
 
 
-## Hole `h`'s `many` motes of kind `kind` at Feel's clock `now`: each spirals in from far out to its rim
-## in SPIRAL_TIME, SPIRAL_TURNS turns, its own start and pace; drawn in tight as it implodes, on its
-## point while it holds it.
+## Hole `h`'s `many` motes of kind `kind` at Feel's clock `now`, in its ARMS arms (`arm_spot`): each
+## arm turns with it, its motes spaced along it and dragged in from its tip to its rim in SPIRAL_TIME,
+## the distance left falling as the square of the time left (so they bunch at the rim and thin out
+## along the arm, faster and round as they near it); drawn in tight as it implodes, on its point while
+## it holds it.
 func _spiral(h: int, kind: int, many: int, now: float) -> void:
 	var stage: int = _stage[h]
 	var reach: float = _reach[h]
@@ -469,15 +480,28 @@ func _spiral(h: int, kind: int, many: int, now: float) -> void:
 	if stage >= 5:
 		outer = inner + (outer - inner) * (1.0 - float(stage - 4) / OPEN_FRAMES)
 	var key: float = _key[h]
+	var turn: float = _hash(0.0, key, 4.0) * TAU - now * ARM_SPIN * TAU
 	for k in many:
-		var own: float = _hash(float(k), key, 1.0)
-		var p: float = fposmod(now / (SPIRAL_TIME * (0.8 + 0.4 * own)) + _hash(float(k), key, 2.0), 1.0)
-		# Faster as it nears the rim: the distance left falls as the square of the time left.
-		var left: float = (1.0 - p) * (1.0 - p)
-		var distance: float = inner + (outer - inner) * left
-		var angle: float = own * TAU + float(k) * TAU / float(many) - p * SPIRAL_TURNS * TAU
+		var arm: int = k % ARMS
+		var on_arm: int = (many - arm + ARMS - 1) / ARMS
+		var spot: Vector3 = arm_spot(arm, k / ARMS, on_arm, now, _hash(float(k), key, 1.0), turn)
+		var distance: float = inner + (outer - inner) * spot.y
+		var angle: float = spot.x + (spot.z - 0.5) * ARM_WIDTH / maxf(distance, 1.0)
 		var at: Vector2 = _at[h] + Vector2(cos(angle), sin(angle)) * distance
-		_placed.put(at, kind, _source[h], _core[h], FAR_AGE * left, _hash(float(k), key, 3.0), LIFE)
+		_placed.put(at, kind, _source[h], _core[h], FAR_AGE * spot.y, _hash(float(k), key, 3.0), LIFE)
+
+
+## Where the `index`th of the `count` motes of arm `arm` is at Feel's clock `now` (`own` its own number,
+## 0 to 1; `turn` the arms' turn now, radians): x the angle of the arm where it is (radians), y how far
+## along the arm from the rim it is (0 the rim, 1 the arm's tip), z its place across the stream (0 to 1).
+## The arm is fixed in its turn (its angle a matter of how far out it is: ARM_TWIST turns from its tip
+## to the rim, its tip trailing), so its motes, moving along it, are dragged in and round: barely round
+## at its tip, faster and faster as they near the rim (the twist goes as the square of the time in).
+static func arm_spot(arm: int, index: int, count: int, now: float, own: float, turn: float) -> Vector3:
+	var p: float = fposmod(now / SPIRAL_TIME + (float(index) + 0.35 * own) / float(maxi(count, 1)), 1.0)
+	var left: float = (1.0 - p) * (1.0 - p)
+	var angle: float = turn + float(arm) * TAU / float(ARMS) - p * p * ARM_TWIST * TAU
+	return Vector3(angle, left, fposmod(own * 7.0, 1.0))
 
 
 ## A number in [0, 1) from three numbers: the same every frame for the same ones.

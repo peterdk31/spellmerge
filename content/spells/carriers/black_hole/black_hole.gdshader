@@ -8,26 +8,24 @@ render_mode blend_premul_alpha;
 // in a spiral and then it grows and flies forward"). A rift torn in the spell's own light, not a star:
 // - a core of Outline (the darkest colour, nothing else on the floor is that dark and round), a one-art-
 //   pixel inner edge in its first infusion's shadow shade (Void's with none), a one-art-pixel rim in the
-//   caster's light shade, lit from the top-left (its lower right a shade down, a two-pixel white-hot
-//   glint on its upper left), and three short arcs in the caster's base shade (its second infusion's, with two or more) swirling in (a portal
-//   mouth's language, turned inward), their tips a shade lighter where they meet the rim. An enemy's is
-//   ringed in its ramp's base (Blight) just outside the rim.
+//   caster's light shade, lit from the top-left (its lower right a shade down: the caster's base shade,
+//   its second infusion's with two or more; a two-pixel white-hot glint on its upper left). An enemy's
+//   is ringed in its ramp's base (Blight) just outside the rim. Its rotating arms are not drawn here:
+//   they are motes dragged in a spiral (the owner, 2026-12-03: "a black holes rotating arms should be
+//   motes being dragged in a spiral"; gameplay/feel/hole_looks.gd).
 // - **Its birth** (its card's `look_open`, the carrier's `birth_time`): a tiny point, a few pixels of
-//   Outline with its rim turning, two lit quarters chasing round it; then it opens in 3 frames, its
-//   inner edge, its arcs (longer a frame) and its glint coming in.
-// - **Its swirl:** the arcs turn a third of a round in an 8-frame loop (they are three: the loop ends
-//   where it began), and a white-hot pixel runs in along each, from its tip to the rim.
+//   Outline with its rim turning, two lit quarters chasing round it (an 8-frame loop); then it opens in
+//   3 frames, its inner edge and its glint coming in.
 // - **Its implosion** (its card's `look_fade`, the last seconds of its life: the carrier's last suck
 //   and its freeze, SpellLimits.HOLE_SUCK and HOLE_FREEZE): it shrinks to a point in 3 frames over the
-//   suck, its arcs drawn tight round it, and holds the point through the freeze (HOLD); its burst is
-//   its end cue's (`black_hole_collapse`: the white ring, the shake, the motes thrown). Its crush ring
-//   (stages 8 to 10) is drawn by no stage now.
-// Its cards' particles (their looks') are born round it past its arcs once it is open.
+//   suck and holds the point through the freeze (HOLD); its burst is its end cue's
+//   (`black_hole_collapse`: the white ring, the shake, the motes thrown).
+// Its cards' particles (their looks') are born round it, out among its arms, once it is open.
 // Every stage is whole frames and whole art pixels (docs/STYLE.md, "Smooth"): no fades, no blur. Its size is
 // its shot's (it opens as a point a quarter of its size and grows), so every stage scales with it.
-// The floor round it drawn in toward it (the lens) is Feel's light apply's warp list, and the motes
-// spiralling in are Feel's (gameplay/feel/hole_looks.gd); with the Effects row low this art is drawn
-// alone. Blending is premultiplied: its pixels are opaque.
+// The floor round it drawn in toward it (the lens) is Feel's light apply's warp list, and its arms of
+// motes are Feel's (gameplay/feel/hole_looks.gd): no lens with the Effects row low, no arms with
+// particles off. Blending is premultiplied: its pixels are opaque.
 //
 // It knows its time since it was placed, and its life left, from its still clock (`still_since`,
 // `still_left`: the code beside its kind, `ProjectileManager.still_code`). Its quad is drawn at its
@@ -45,27 +43,24 @@ render_mode blend_premul_alpha;
 // every shot's particles drawn this frame.
 uniform float particle_share = 1.0;
 
-// The frames a second its stages step at: its opening, its swirl loop and its turning point.
+// The frames a second its stages step at: its opening, its turning loop and its turning point.
 const float FPS = 12.0;
-// The frames of its swirl loop, of its opening, and of its collapse and crush ring together.
+// The frames of its turning loop, and of its opening and its shrink.
 const float LOOP = 8.0;
 const float OPEN_FRAMES = 3.0;
-const float END_FRAMES = 6.0;
 // The share of its `look_fade` it holds as a point (its freeze: SpellLimits.HOLE_FREEZE over
 // HOLE_SUCK plus HOLE_FREEZE; gameplay/feel/hole_looks.gd's HOLD_SHARE, which a test checks).
 const float HOLD = 0.15 / 0.65;
-// How far the arcs reach out past the rim (a share of its size), and how far they twist round
-// (radians from their tip to the rim).
-const float ARC_REACH = 0.9;
-const float ARC_TWIST = 1.1;
+// How far out past the rim its cards' particles are born (a share of its size).
+const float PARTICLE_REACH = 0.9;
 // Void's shadow shade (SHADES' Void row): the inner edge with no infusion.
 const vec3 VOID_SHADOW = vec3(0.290, 0.078, 0.314);
 // Its card's `look_clock` (set by the projectile manager, `set_body_shape`): x the seconds of its birth
 // (`look_open`), y the seconds of its end it collapses over (`look_fade`).
 uniform vec2 look_clock = vec2(0.4, 0.65);
 
-// Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 swirling, 5 to 7 collapsing,
-// 8 to 10 its crush ring), its swirl frame (0 to 7), whether it is an enemy's, its frame's seed.
+// Worked out once a hole (vertex): its stage (0 born, 1 to 3 opening, 4 open, 5 to 7 imploding, 7 its
+// point held), its turning frame (0 to 7), whether it is an enemy's, its frame's seed.
 varying flat vec4 phase;
 // The quad's +x on the screen (it turns with a drifting hole; the drawing stays upright).
 varying flat vec2 axis;
@@ -98,11 +93,6 @@ void vertex() {
 	axis = side > 0.0001 ? MODEL_MATRIX[0].xy / side : vec2(1.0, 0.0);
 }
 
-// The angle from `a` to `b` round the circle, -PI to PI.
-float turn_between(float a, float b) {
-	return mod(b - a + PI, TAU) - PI;
-}
-
 vec4 hole_look(vec2 uv) {
 	vec2 size = vec2(side * ART_DETAIL);
 	vec2 local = uv * size - size * 0.5;
@@ -118,7 +108,6 @@ vec4 hole_look(vec2 uv) {
 	bool born = stage < 0.5;
 	float opening = born ? 0.0 : min(stage, OPEN_FRAMES);
 	float collapse = clamp(stage - 4.0, 0.0, OPEN_FRAMES);
-	bool crushed = stage > 7.5;
 	if (collapse > 0.0) {
 		// Shrinking to a point: two thirds, a third, then the point (3 art pixels).
 		r = max(floor(mix(full, 3.0, collapse / OPEN_FRAMES) + 0.5), 3.0);
@@ -128,44 +117,10 @@ vec4 hole_look(vec2 uv) {
 	}
 	vec3 inner = palette_count(pal) < 0.5 ? VOID_SHADOW : palette_turn(pal, 0, 0, lo);
 	vec3 rim = hi;
-	vec3 arc = palette_turn(pal, 1, 1, mid);
+	vec3 shade = palette_turn(pal, 1, 1, mid);
 	float spin = phase.y / LOOP * TAU / 3.0;
 	vec4 colour = vec4(0.0);
-	if (crushed) {
-		// The crush ring: out from the point in 3 frames, 3, 2 then 1 art pixels thick, broken into 6 at the last.
-		float k = stage - 7.0;
-		float ring = floor(full * (0.5 + 0.55 * k) + 0.5);
-		float thick = 4.0 - k;
-		bool whole = k < 2.5 || fract((ang + spin) / TAU * 6.0) < 0.6;
-		if (whole && d >= ring - thick && d < ring) {
-			colour = vec4(d < ring - 1.0 ? rim : hot, 1.0);
-		}
-		// The point it left, gone by the last frame.
-		if (k < 2.5 && d < 1.5) {
-			colour = vec4(OUTLINE, 1.0);
-		}
-		return colour;
-	}
-	// The arcs: three, swirling in to the rim, longer a frame as it opens, drawn tight as it collapses.
-	if (!born && d >= r) {
-		float reach = r * ARC_REACH * (collapse > 0.0 ? 1.0 - collapse / OPEN_FRAMES : opening / OPEN_FRAMES);
-		float out_by = d - r;
-		if (out_by < reach) {
-			float along = out_by / max(r * ARC_REACH, 1.0);
-			// Each arc four pixels thick at the rim, thinning to one at its tip.
-			float half_width = (2.0 - 1.4 * along) / d;
-			for (int k = 0; k < 3; k++) {
-				float centre = spin + float(k) * TAU / 3.0 + along * ARC_TWIST;
-				if (abs(turn_between(ang, centre)) < half_width) {
-					// A white-hot pixel runs in along it, from its tip to the rim, once a loop.
-					float runner = (1.0 - phase.y / LOOP) * r * ARC_REACH;
-					bool run = opening > 2.5 && collapse < 0.5 && abs(out_by - runner) < 0.75;
-					colour = vec4(run ? hot : (out_by < 1.5 ? rim : arc), 1.0);
-				}
-			}
-		}
-	}
-	// What its cards give off (their looks' particles), born round it past its arcs, once it is open.
+	// What its cards give off (their looks' particles), born round it among its arms, once it is open.
 	if (opening > 2.5 && collapse < 0.5 && emit_count() > 0.5) {
 		// The same rule as `particles_of` in projectile_manager.gd; keep the two equal.
 		float asked = min(4.0 + 2.0 * emit_count(), float(MAX_PARTICLES));
@@ -180,7 +135,7 @@ vec4 hole_look(vec2 uv) {
 			float cyc = floor(t);
 			float look = emitter(int(min(floor(hash(i, cyc, 7.0) * emit_count()), emit_count() - 1.0)));
 			float at_ang = hash(i, cyc, 8.0) * TAU;
-			vec4 q = particle(look, vec2(cos(at_ang), sin(at_ang)) * r * (1.0 + ARC_REACH) / ART_DETAIL, fract(t), i, cyc, floor(p / ART_DETAIL), zoom);
+			vec4 q = particle(look, vec2(cos(at_ang), sin(at_ang)) * r * (1.0 + PARTICLE_REACH) / ART_DETAIL, fract(t), i, cyc, floor(p / ART_DETAIL), zoom);
 			if (q.a > 0.0 && colour.a == 0.0) {
 				colour = q;
 			}
@@ -193,7 +148,7 @@ vec4 hole_look(vec2 uv) {
 	if (d < r) {
 		// The rim, lit from the top-left: its lower right a shade down.
 		bool lower_right = c.x + c.y > 0.0;
-		colour = vec4(lower_right ? arc : rim, 1.0);
+		colour = vec4(lower_right ? shade : rim, 1.0);
 		if (born) {
 			// Turning: two lit quarters chase round it, the rest of it dark.
 			float q = fract((ang - spin * 3.0) / TAU * 2.0);

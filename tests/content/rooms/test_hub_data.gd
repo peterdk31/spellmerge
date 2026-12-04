@@ -274,7 +274,7 @@ func test_the_rim_of_motes_runs_round_the_island() -> void:
 	for node: Node in room_root.find_children("*", "", true, false):
 		if node.is_in_group(MoteSource.GROUP):
 			var source: MoteSource = MoteSource.of(node)
-			check(source != null and source.problems(false).is_empty(), "%s is a sound source" % node.name)
+			check(source != null and source.problems(MoteSource.art_of(node) != null).is_empty(), "%s is a sound source" % node.name)
 
 
 func test_the_dummies_stand_together_away_from_the_stone() -> void:

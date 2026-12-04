@@ -1,0 +1,49 @@
+{
+  "assets": [
+    {
+      "path": "art/tilesets/hub/void_stars@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "The hub's far stars, the farthest layer of the deep void and its own dark: the outline's black, one-pixel dots in the void's cool colours (Stone's shadow and base, a fleck of Mana's and Void's shadow) and a few brighter crosses; a 1024-pixel tile repeating with no seam. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_ring@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "One quarter of a colossal rune ring far behind the hub's island (1200 world units across), its corner the ring's middle, laid four times flipped: two lines and a hair line in Stone's shadow, barely lighter than the void. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_glyphs@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "The colossal rings' glyphs: eight of the island's abstract runes drawn large in Stone's shadow, 24 art pixels a glyph, in a strip. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_debris@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "Far debris floating in the hub's void: eight slabs of rock at sizes from large to small, each a top face of Stone lit from the top-left, a thin rim of one of the coast's colours (Ice, Void, Arc, Fire, Spark) round it, and its broken rock face hanging under it into the dark, with a one-pixel outline. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_motes_mask.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "Never drawn: where the void's near motes leave from, one pixel every 4 world units of the hub with no pixel of the island (its floor and the rock face under it) within 32 world units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    }
+  ]
+}

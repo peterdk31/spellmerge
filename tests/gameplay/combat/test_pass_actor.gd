@@ -89,6 +89,23 @@ func test_a_beam_passes_the_spared_body_to_the_foe_behind() -> void:
 	_check_spares("a beam", [&"lightning", &"beam"], Vector2(0.0, 40.0), [Vector2(0.0, 90.0)], 1.0)
 
 
+func test_a_body_that_belongs_to_the_spared_actor_is_still_hit() -> void:
+	# Its other souls and decoys name it as their owner (`set_target_owner`): only its own body is
+	# spared, so a bolt through it stops at the body of its behind it.
+	for native: bool in [true, false]:
+		_world.projectiles.set_native(native)
+		var room: Array = _room([&"bolt"], Vector2(0.0, 40.0), [Vector2(0.0, 90.0)], true)
+		var spared: Actor = room[1]
+		var its: Node2D = (room[2] as Array)[0]
+		check(_world.projectiles.set_target_owner(its, spared.id), "the body behind belongs to the spared one")
+		var seen: Dictionary = _watch(spared)
+		var struck: Dictionary = _watch(its)
+		_cast_out(room[0] as Actor, 1.5)
+		check_equal(_landed_on(seen), [0, 0, 0.0], "native %s: the spared body is passed" % native)
+		check(not _untouched(struck), "native %s: what belongs to it is hit: %s" % [native, _landed_on(struck)])
+		_fresh()
+
+
 func test_the_mask_and_its_end() -> void:
 	var room: Array = _room([&"bolt"], Vector2(0.0, 40.0), [], true)
 	var body: Actor = room[0]
@@ -98,9 +115,10 @@ func test_the_mask_and_its_end() -> void:
 	check_equal(pm.spared_by(spared.id), -1, "the spared one spares nobody")
 	var mask: int = pm.hits_of(body.id)
 	check_equal(mask & ((1 << ManagerScript.SPARE_SHIFT) - 1), ManagerScript.ACTOR_LAYERS, "its layers are untouched")
-	check(ManagerScript.spares(mask, spared.id), "the mask spares it")
-	check(not ManagerScript.spares(mask, body.id), "and nobody else")
-	check(not ManagerScript.spares(ManagerScript.ACTOR_LAYERS, -1), "a mask sparing nobody never spares a body that is no actor's")
+	check(ManagerScript.spares(mask, _world.table.key_of(spared.id)), "the mask spares its body (by its key)")
+	check(not ManagerScript.spares(mask, _world.table.key_of(body.id)), "and nobody else")
+	check(not ManagerScript.spares(mask, -spared.id - 1), "nor a plain body (a key of the manager's own, below 0)")
+	check(not ManagerScript.spares(ManagerScript.ACTOR_LAYERS, -1), "a mask sparing nobody spares nothing")
 	check(pm.passes_target(body.id, spared), "passes_target says so")
 	pm.set_pass_actor(body.id, -1)
 	check_equal(pm.spared_by(body.id), -1, "ended")

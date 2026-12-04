@@ -34,7 +34,7 @@ struct NearNames {
 	StringName target_half = StringName("_target_half");
 	StringName target_radius = StringName("_target_radius");
 	StringName target_layer = StringName("_target_layer");
-	StringName target_owner = StringName("_target_owner");
+	StringName target_key = StringName("_target_key");
 	StringName target_team = StringName("_target_team");
 	StringName target_next = StringName("_target_next");
 	StringName target_id = StringName("_target_id");
@@ -68,13 +68,13 @@ int64_t ShotKernel::targets_near(Object *m, const Vector2 &point, double radius,
 	const NearNames &k = *near_names;
 	Arr<PackedVector2Array> target_pos, target_half;
 	Arr<PackedFloat32Array> target_radius;
-	Arr<PackedInt32Array> target_layer, target_owner, target_team, target_next, cell_head;
-	Arr<PackedInt64Array> target_id;
+	Arr<PackedInt32Array> target_layer, target_team, target_next, cell_head;
+	Arr<PackedInt64Array> target_id, target_key;
 	target_pos.load(m, k.target_pos);
 	target_half.load(m, k.target_half);
 	target_radius.load(m, k.target_radius);
 	target_layer.load(m, k.target_layer);
-	target_owner.load(m, k.target_owner);
+	target_key.load(m, k.target_key);
 	target_team.load(m, k.target_team);
 	target_next.load(m, k.target_next);
 	cell_head.load(m, k.cell_head);
@@ -104,7 +104,7 @@ int64_t ShotKernel::targets_near(Object *m, const Vector2 &point, double radius,
 			int64_t t = cell_head[y * grid_w + x];
 			while (t >= 0) {
 				// `_query_match(t, point, radius, layers, -1)`, then the team's rules.
-				if ((target_layer[t] & layers) != 0 && !spares_owner(layers, target_owner[t]) &&
+				if ((target_layer[t] & layers) != 0 && !spares_key(layers, target_key[t]) &&
 						::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr) {
 					const double reach = MAX(radius, 0.0) + (double)target_radius[t];
 					if (near_gap_sq(point - target_pos[t], target_half[t]) <= reach * reach && target_team[t] != NEAR_TEAM_WORLD &&

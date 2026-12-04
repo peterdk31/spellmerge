@@ -469,8 +469,9 @@ func _place_soul(row: int) -> bool:
 
 
 ## Row `row`'s standing soul: its spells pass its holder (`set_pass_actor`) and, of the wizards' side,
-## its friends (`set_pass_allies`), but for a cast that only heals (a mend: its friends are what it is for, and it hurts nobody), told
-## before each of its steps from what its staff casts next (a shot keeps what it hits as it was cast).
+## its friends (`set_pass_allies`), but for a cast that only heals (a mend: its friends are what it
+## is for, and it hurts nobody), told before each of its steps from what its staff casts next (a
+## shot keeps what it hits as it was cast).
 func _pass_friends(row: int) -> void:
 	if _soul_id[row] < 0 or projectiles == null:
 		return

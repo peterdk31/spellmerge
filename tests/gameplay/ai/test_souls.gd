@@ -364,6 +364,24 @@ func test_an_elites_souls_bolt_passes_its_elite_and_hits_the_wizard() -> void:
 	check(lost[0] > 0.0, "and hits the wizard behind it: %s" % [lost])
 
 
+func test_an_elites_souls_bolt_still_hits_its_other_soul() -> void:
+	# Only the summoner's own body is spared, never what belongs to it.
+	var souls: Array[Actor] = _enemy_with_a_soul()
+	if souls.is_empty():
+		return
+	for i in 8:
+		_run(1.0)
+		souls = entities.souls_of(_summoner.id)
+		if souls.size() >= 2:
+			break
+	check_equal(souls.size(), 2, "its second soul came")
+	if souls.size() < 2:
+		return
+	_summoner.set_local_place(Vector2(300.0, 200.0))
+	var lost: Array[float] = _soul_casts_through(souls[0], souls[1])
+	check(lost[1] > 0.0, "its other soul in its way is hit: %s" % [lost])
+
+
 func test_an_elites_soul_hurt_by_its_elite_holds_no_grudge_against_it() -> void:
 	# Its spells pass its summoner: a grudge would have it stand shooting through it (the elite's own
 	# attacks hurt its souls, "Everything hurts everything").

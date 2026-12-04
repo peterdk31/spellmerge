@@ -2422,9 +2422,10 @@ func _target_layer_of(row: int) -> int:
 
 
 ## Whether what caster `by` casts passes through the row's body (run loop RL7c: a self or team ward of
-## `by`'s, `ProjectileManager.passed_by`; or the actor it spares, `spared_by`: a soul's holder): no damage, status, push or hit of its lands there. The
-## manager's targeting already passes it by; this is the rule for Combat's own effects (a status sent
-## by hand, the floor's strike, a reaction's, a discharge's) and its last word on every hit.
+## `by`'s, `ProjectileManager.passed_by`; or the actor it spares, `spared_by`: a soul's holder): no
+## damage, status, push or hit of its lands there. The manager's targeting already passes it by;
+## this is the rule for Combat's own effects (a status sent by hand, the floor's strike, a
+## reaction's, a discharge's) and its last word on every hit.
 func _passes(by: int, row: int) -> bool:
 	if projectiles == null or by < 0:
 		return false

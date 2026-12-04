@@ -2,7 +2,7 @@ extends "res://tests/support/thread_guard_games.gd"
 ## R1 in the scenes the guard's two games never play (perf plan T4-11e,
 ## docs/milestones/perf-t4-11.md; tests/core/test_tick_thread_refused.gd is the guard): one scripted
 ## run of the real game in which a wizard casts every carrier in turn (a decoy, which Entities
-## steps; a slam's and a swing's local stops; a leap, a swap, a wall, a portal ...), a
+## steps; a black hole; a slam's and a swing's local stops; a leap, a swap, a wall, a portal ...), a
 ## boss is stood and driven into its next phase (its staffs replaced, its face restyled, its adds
 ## called and stood in a step), bodies are possessed (a puppet for the second), the possessions
 ## end and the possessed die. It is played on one thread, then waited with the engine's checks on
@@ -36,7 +36,7 @@ const BUILD_TICKS: int = 50
 const FIRST_BUILD_AT: int = 20
 ## What the wizard casts, in turn: every carrier, and a bolt that possesses what it hits.
 const BUILDS: Array[Array] = [
-	[&"decoy"], [&"possess", &"bolt"], [&"slam"], [&"swing"], [&"teleport"],
+	[&"decoy"], [&"black_hole"], [&"possess", &"bolt"], [&"slam"], [&"swing"], [&"teleport"],
 	[&"leap"], [&"swap"], [&"portal"], [&"pool"], [&"rune"], [&"beam"], [&"spray"], [&"pulse"],
 	[&"atom"], [&"dash"], [&"field"], [&"wall"],
 ]

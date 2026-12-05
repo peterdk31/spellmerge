@@ -63,6 +63,10 @@ const TRIES: int = 2
 ## How near a drop, an altar's item or spot, or a stone it walks before it acts (pixels: inside the
 ## pickup rule's reach, 24 px, and the altars' and the stone's, with a margin for the step it overshoots).
 const REACH: float = 10.0
+## How much wider than REACH its route's goal round an altar's spot is, the last steps walked
+## straight: the route's cells, a body's width clear of a wall, may leave none within REACH of an
+## item set against one (an altar's ware beside the room's pillar).
+const APPROACH: float = RoomGrid.WALL_CELL * 2.0
 ## How far from a Spellmerger's stone's middle it walks to (pixels; with REACH, inside its reach, 20 px).
 const STONE_SIDE: float = 6.0
 
@@ -618,6 +622,13 @@ static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1,
 			if found == Vector2.INF or feet.distance_squared_to(spot) < feet.distance_squared_to(found):
 				found = spot
 	return found
+
+
+## How near the errand's point its route's goal is: REACH, and APPROACH more by an altar (whose
+## ware may stand against a pillar). A drop's or a stone's spot keeps REACH: its stone's reach is
+## tighter, and its spot need not be clear ground to walk straight at.
+func route_reach() -> float:
+	return REACH + APPROACH if errand == Kind.BUY or errand == Kind.SELL or errand == Kind.REROLL else REACH
 
 
 func _start(kind: Kind, number: int, at: Vector2) -> void:

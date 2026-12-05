@@ -31,6 +31,10 @@ const AFTER_CELLS: int = 6
 ## The crate from the hole's opening: on its way, about a second and a half of drift ahead.
 const CRATE_AHEAD: Vector2 = Vector2(80.0, 4.0)
 const SWALLOW_CELLS: int = 12
+## The cells taken after the one it is swallowed in (the strip ends with that one and these), and
+## the most cells waited for its swallowing.
+const SWALLOW_AFTER: int = 4
+const SWALLOW_MOST: int = 60
 ## A strip's cell, in picture pixels each way.
 const CELL: int = 96
 
@@ -119,20 +123,24 @@ func _swallow() -> void:
 	if not met:
 		fail("the hole never came near the crate")
 		return
-	var strip := Image.create(CELL * SWALLOW_CELLS, CELL, false, Image.FORMAT_RGBA8)
 	var middle: Vector2 = crate.global_position + crate.body_offset + Vector2(-16.0, 0.0)
-	var wide: bool = false
+	# Cells every 3 frames until SWALLOW_AFTER past its swallowing (the hole's drift sets when that
+	# is), the strip the last SWALLOW_CELLS of them.
+	var cells: Array[Image] = []
 	var after: int = -1
-	for cell in SWALLOW_CELLS:
+	while cells.size() < SWALLOW_MOST and (after < 0 or cells.size() < after + SWALLOW_AFTER):
 		for n in 3:
 			await physics_frame
 		var image: Image = await grab()
-		_blit(strip, image, middle, cell)
+		cells.append(_crop_cell(image, middle))
 		if swallowed[0] and after < 0:
-			after = cell
-		if swallowed[0] and not wide and cell >= after + 1:
-			wide = true
+			after = cells.size()
+		if after >= 0 and cells.size() == after + 1:
 			save_crop(image, on_screen(middle), "black_hole_swallow_wide", Vector2i(110, 60), 2)
+	var strip := Image.create(CELL * SWALLOW_CELLS, CELL, false, Image.FORMAT_RGBA8)
+	var first: int = maxi(cells.size() - SWALLOW_CELLS, 0)
+	for cell in range(first, cells.size()):
+		strip.blit_rect(cells[cell], Rect2i(Vector2i.ZERO, Vector2i(CELL, CELL)), Vector2i(CELL * (cell - first), 0))
 	_save_strip(strip, "black_hole_swallow")
 	if not swallowed[0]:
 		fail("the crate was not swallowed")
@@ -199,11 +207,6 @@ func _hole_at(fallback: Vector2) -> Vector2:
 	if holes == null or holes.hole_count() == 0:
 		return fallback
 	return _shots.call("get_position_of", holes.hole_slot(0))
-
-
-## Copies the CELL x CELL picture pixels round `at` into cell `cell` of `strip`.
-func _blit(strip: Image, image: Image, at: Vector2, cell: int) -> void:
-	strip.blit_rect(_crop_cell(image, at), Rect2i(Vector2i.ZERO, Vector2i(CELL, CELL)), Vector2i(CELL * cell, 0))
 
 
 ## The CELL x CELL picture pixels round `at`.

@@ -23,6 +23,7 @@ const RUN_SEED: int = 0x5ba1_9b01
 ## Ticks a run is given (a minute: the walks between the rooms and the errands).
 const TICKS: int = 3600
 const CARDS: StringName = &"cards"
+const PILLAR := preload("res://content/props/crypt_pillar/crypt_pillar.tres")
 
 var _flow: FlowScript
 var _tick: TickScript
@@ -269,3 +270,30 @@ func test_a_bot_rerolls_an_altar_where_nothing_fits() -> void:
 	check_equal(_bot.shop.buys, 0, "it bought nothing past its reserve")
 	check_equal(_coins(wizard), ShopScript.BOT_RESERVE, "its reserve kept")
 	check(_count("rerolled") <= 3, "no more rerolls than it held")
+
+
+func test_a_bot_reaches_an_altar_set_against_a_pillar() -> void:
+	# Regression (2026-12-05, shot_bot_shop.gd): the shop's carrier altar lays its wares beside the
+	# room's middle pillar, nearer it than the route's cells a body's width clear of a wall, so the
+	# walk to one found no way within REACH and the bot stood until GIVE_UP before going on to merge.
+	var wizard: Actor = _start(&"shop", &"spellmerger", 70, [&"homing", &"homing"] as Array[StringName])
+	if wizard == null:
+		return
+	# The crypt's middle pillar, where the game lays it in that room (this world lays no props); it
+	# lays its footprint where it stands as it enters.
+	var pillar: Actor = PropBody.make(PILLAR)
+	pillar.position = _flow.biome.room_rect(WEST).get_center() + Vector2(-16.0, 0.0)
+	wizard.get_parent().add_child(pillar)
+	var foot: Vector2 = pillar.position + pillar.footprint.offset
+	check(not wizard.projectiles.grid().walk_clear(foot, foot), "the pillar stands solid")
+	_run(func() -> bool: return _count("merged") > 0)
+	var bought: int = -1
+	var rerolled: int = -1
+	for row: Array in _log:
+		if row[0] == "bought" and bought < 0:
+			bought = int(row[1])
+		if row[0] == "rerolled" and rerolled < 0:
+			rerolled = int(row[1])
+	check(bought >= 0 and rerolled >= 0, "it bought at the shop and rerolled an altar there")
+	check(rerolled - bought < int(ShopScript.GIVE_UP * 0.5 / DT), "its reroll by the pillar came soon after its first buy (%d ticks), not after a walk given up" % (rerolled - bought))
+	check(_count("merged") > 0, "then merged at the Spellmerger")

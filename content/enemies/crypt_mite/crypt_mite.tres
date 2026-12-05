@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"crypt_mite"
 display_name = "Crypt Mite"
-max_health = 8
+max_health = 4
 move_speed = 70.0
 contact_damage = 3
 scene = ExtResource("2_scene")

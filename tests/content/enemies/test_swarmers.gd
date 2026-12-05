@@ -55,7 +55,7 @@ func test_each_is_a_cheap_body_with_a_stray_face() -> void:
 
 func test_the_mite_is_fast_and_fragile_the_husk_slow_and_tough() -> void:
 	var bolt: int = int(BoltData.get("base_damage"))
-	check(MiteData.max_health > bolt and MiteData.max_health <= 2 * bolt, "the mite dies to two plain bolts (%d health, a bolt does %d)" % [MiteData.max_health, bolt])
+	check(MiteData.max_health > 0 and MiteData.max_health <= bolt, "the mite dies to one plain bolt (%d health, a bolt does %d)" % [MiteData.max_health, bolt])
 	check(MiteData.move_speed > ImpData.move_speed and HuskData.move_speed < ImpData.move_speed, "the mite outruns the Cinder Rod, the husk lags behind it")
 	check(HuskData.max_health > ImpData.max_health, "the husk is tougher than the Cinder Rod")
 	check(HuskData.contact_damage > MiteData.contact_damage, "the husk hits harder than the mite")

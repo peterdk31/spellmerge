@@ -128,6 +128,9 @@ func test_souls_follow_their_holder_to_spots_of_their_own() -> void:
 func test_souls_aim_and_cast_by_themselves_and_the_holder_never_does() -> void:
 	_setup()
 	var imp: Actor = world.imp(Vector2(140.0, 0.0))
+	# The imp stands through the soul's bolts (its own health is halved, 2026-12-05): this is about the aim.
+	imp.health.max_health = 1000.0
+	imp.health.reset(1000.0)
 	var start: float = imp.health.health
 	var soul_casts: Array[int] = [0]
 	# A hit on the wizard holds its time a little (the hit-stop): a soul by 2.6 s.
@@ -344,6 +347,9 @@ func _enemy_with_a_soul() -> Array[Actor]:
 	_setup()
 	world.entities = entities
 	_summoner = world.staffed_enemy([[&"bolt"]], Vector2(300.0, 0.0))
+	# It stands through the souls' bolts, whatever an enemy's own health is: these tests are about the souls.
+	_summoner.health.max_health = 1000.0
+	_summoner.health.reset(1000.0)
 	var sigils: Array[SigilBase] = [SOULS]
 	_summoner.caster.set_sigils(0, sigils)
 	_run(2.5)

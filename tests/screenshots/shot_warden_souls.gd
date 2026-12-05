@@ -27,10 +27,15 @@ func take() -> void:
 	if wizard == null:
 		fail("no wizard in the run")
 		return
-	# Staged: the wizard stands still with nobody at its controls, so it is kept from harm (its souls
-	# are not) while they gather.
+	# Staged: the wizard stands still with nobody at its controls, so it is kept from harm while they
+	# gather, and so is each soul as it is counted: a soul has 1 health (the owner, 2026-12-04), so in
+	# the arena's fight one hit pops it and four would seldom stand together for the shot.
 	wizard.health.invincible = true
-	var souls: Callable = func() -> int: return (entities.call("souls_of", wizard.id) as Array).size()
+	var souls: Callable = func() -> int:
+		var standing: Array = entities.call("souls_of", wizard.id) as Array
+		for soul: Actor in standing:
+			soul.health.invincible = true
+		return standing.size()
 	if not await wait_for(func() -> bool: return souls.call() >= 1, 600):
 		fail("no soul came")
 		return
@@ -42,8 +47,8 @@ func take() -> void:
 		await physics_frame
 	if is_instance_valid(first) and first.is_inside_tree():
 		await snap(first.global_position + Vector2(0.0, -16.0), "warden_soul_ghost", Vector2i(40, 30), 4)
-	# The souls fight the arena's foes as they come, and fall and come back: the shot is taken once
-	# four stand together (or after a while, with as many as stand then).
+	# The souls fight the arena's foes as they come: the shot is taken once four stand together (or
+	# after a while, with as many as stand then).
 	await wait_for(func() -> bool: return souls.call() >= 4, 1200)
 	if souls.call() < 2:
 		fail("only %d souls stand" % souls.call())

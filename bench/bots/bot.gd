@@ -855,7 +855,15 @@ func shop_way(wizard: Actor) -> Vector2:
 		return Vector2.INF
 	# Its route's name: the room, and past every room (`to` below zero) the errand and its thing.
 	var key: int = _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - absi(hash([shop.errand, shop.target, roundi(point.x), roundi(point.y)])) % 1000003)
-	return _walk_to(wizard, area, here, point, ShopScript.REACH, key, point)
+	var feet: Vector2 = wizard.global_position
+	var left: float = feet.distance_to(point)
+	if left <= ShopScript.REACH:
+		return Vector2.ZERO
+	# Near (anywhere in a cell of the route's goal), with nothing on the way: the last steps straight
+	# at it, past the route's coarse cells.
+	if left <= ShopScript.REACH + ShopScript.APPROACH + RoomGrid.WALL_CELL and wizard.projectiles.line_clear(feet, point) and wizard.projectiles.grid().walk_clear(feet, point):
+		return (point - feet).normalized()
+	return _walk_to(wizard, area, here, point, ShopScript.REACH + ShopScript.APPROACH, key, point)
 
 
 ## Seat `seat`'s wizard, read off its flow (null for none, or a stand-in flow with no wizards).

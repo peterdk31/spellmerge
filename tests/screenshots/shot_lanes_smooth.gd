@@ -27,6 +27,9 @@ const LANE_HALF: int = 30
 const RING_HALF: Vector2i = Vector2i(52, 44)
 ## How far past each end of a lane its frame shows.
 const PAST: float = 26.0
+## How far east of where it lands in the hub the wizard is set (the island's ground reaches about
+## 256 px west of the landing on its row, and the hop starts 300 px west of the wizard).
+const EAST_STEP: Vector2 = Vector2(96.0, 0.0)
 
 
 func take() -> void:
@@ -39,6 +42,9 @@ func take() -> void:
 		fail("the hub did not start")
 		return
 	var wizard: Actor = flow.call("get_wizard", 0) as Actor
+	# The hub is a small island (hub awakening HA4): the wizard steps east, so the hop's start,
+	# 300 px to its west, stands on its ground and not over the void.
+	Actor.set_place_of(wizard, wizard.global_position + EAST_STEP)
 	await settle(10)
 	await _lane(wizard, ROD, 0, 90.0, "shot")
 	await _lane(wizard, SPITTER, 0, 50.0, "cone")

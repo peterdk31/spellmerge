@@ -63,6 +63,10 @@ const TRIES: int = 2
 ## How near a drop, an altar's item or spot, or a stone it walks before it acts (pixels: inside the
 ## pickup rule's reach, 24 px, and the altars' and the stone's, with a margin for the step it overshoots).
 const REACH: float = 10.0
+## How much wider than REACH its route's goal round a spot is, the last steps walked straight: the
+## route's cells, a body's width clear of a wall, may leave none within REACH of an item set against
+## one (an altar's ware beside the room's pillar).
+const APPROACH: float = RoomGrid.WALL_CELL * 2.0
 ## How far from a Spellmerger's stone's middle it walks to (pixels; with REACH, inside its reach, 20 px).
 const STONE_SIDE: float = 6.0
 

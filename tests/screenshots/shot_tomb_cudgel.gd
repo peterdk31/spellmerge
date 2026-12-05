@@ -38,6 +38,9 @@ const HOP: int = 1
 ## homing reach, nearer than the leap is long).
 const HOP_FROM: float = 300.0
 const LEAP_FROM: float = 110.0
+## How far east of where it lands in the hub the wizard is set (the island's ground reaches about
+## 256 px west of the landing on its row).
+const EAST_STEP: Vector2 = Vector2(96.0, 0.0)
 ## The half size of a moment of a strip (layout pixels).
 const MOMENT: Vector2i = Vector2i(120, 80)
 ## The frames of its wind-up it is shown at, early and late.
@@ -66,6 +69,9 @@ func take() -> void:
 		fail("the hub did not start")
 		return
 	var wizard: Actor = flow.call("get_wizard", 0) as Actor
+	# The hub is a small island (hub awakening HA4): the wizard steps east, so the hop's start,
+	# HOP_FROM to its west, stands on its ground and not over the void.
+	Actor.set_place_of(wizard, wizard.global_position + EAST_STEP)
 	await settle(10)
 	await _scale(wizard)
 	await _hop(wizard)

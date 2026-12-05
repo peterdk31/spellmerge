@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"bone_husk"
 display_name = "Bone Husk"
-max_health = 40
+max_health = 20
 move_speed = 30.0
 contact_damage = 12
 scene = ExtResource("2_scene")

@@ -90,9 +90,13 @@ extends CanvasLayer
 ##   machine plays with others (`online_changed`), a joined seat with no real device of this
 ##   machine on it (`core/input`) shows ONLINE (`PlayerPanel.set_online`, `poll`).
 ## - The run starter (online-lobby L1): while the hub's stone (the great rune circle) is lit
-##   (`start_stone_changed`), a player's `accept` (A, Enter) with no menu open sends the command
-##   `run_requested` (`poll`). No line on screen says so (the owner, 2026-12-03, hub awakening HA-N:
-##   the old "Everyone into the circle" line was a developer's text): the Runekeeper's intro tells it.
+##   (`start_stone_changed`), a player's `take` (the pickup key: A on a pad, F or Enter on the
+##   keyboard; never `accept`, so never Space, the owner's playtest of 2026-12-04) with no menu open
+##   sends the command `run_requested` (`poll`); an `accept` there does nothing. Each joined seat is
+##   shown "<glyph> to begin" over the lit stone, its own device's `take` glyph, fading in and out
+##   (`stone_prompts.gd`, node Root/StonePrompts, made here, in the item hints' look). No line at the
+##   top of the screen says so (the owner, 2026-12-03, hub awakening HA-N: the old "Everyone into the
+##   circle" line was a developer's text).
 ## - The reward menus (`hud/menus/reward/`, nodes Root/Reward1 to Root/Reward4, made here;
 ##   connected biomes CB10): a seat's offer not yet picked, "pick 1 of 3". It never opens by itself
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
@@ -157,6 +161,7 @@ const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
+const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
@@ -176,9 +181,10 @@ const PAUSE_ACTION: StringName = &"pause"
 const BUILDER_ACTION: StringName = &"back"
 ## Select (Tab) opens the inventory (items I7); the inventory closes itself on it.
 const INVENTORY_ACTION: StringName = &"inventory"
-## A on the hub's lit stone starts the run (`run_requested`; online-lobby L1); else it takes the
-## item in reach (`item_take_requested`; items I6: `take`, A, F or Enter, never Space, which casts),
-## else it opens the altar's room.
+## `take` (A, F or Enter, never Space, which casts) on the hub's lit stone starts the run
+## (`run_requested`; online-lobby L1, the owner's playtest of 2026-12-04: the pickup key, never
+## `accept`); else it takes the item in reach (`item_take_requested`; items I6); `accept` (A, Enter,
+## Space) opens the altar's room, an offer lying nowhere and the speech box's next line.
 const START_ACTION: StringName = &"accept"
 const TAKE_ACTION: StringName = &"take"
 ## X in play: at an altar, the next of what A does there (docs/milestones/run-loop.md, RL4).
@@ -266,6 +272,8 @@ var _online_line: OnlineLineScript = null
 ## Every player's hint over the item in reach (items I6), and by player whether a menu hides it
 ## (filled each frame in place).
 var _item_hints: ItemHintsScript = null
+## The "<glyph> to begin" prompts over the hub's lit stone.
+var _stone_prompts: StonePromptsScript = null
 var _speech: SpeechBoxScript = null
 ## The pick on each seat's open Y map: a room to teleport to (the owner, 2026-11-19; `map_picker.gd`).
 var _map_picker: MapPickerScript = MapPickerScript.new()
@@ -453,6 +461,12 @@ func _ready() -> void:
 	root_control.move_child(_item_hints, 1)
 	_item_hints.registry = get_node_or_null(^"/root/Registry")
 	_item_hints.bind(events, input, spells)
+	# The run starter's prompts: over the lit stone, with the hints.
+	_stone_prompts = StonePromptsScript.new()
+	_stone_prompts.name = "StonePrompts"
+	root_control.add_child(_stone_prompts)
+	root_control.move_child(_stone_prompts, _item_hints.get_index() + 1)
+	_stone_prompts.bind(events, input)
 	# The speech box: in the world's picture with the hints, over them.
 	_speech = SpeechBoxScript.new()
 	_speech.name = "SpeechBox"
@@ -552,8 +566,8 @@ func get_corners() -> SeatCornersScript:
 	return _corners
 
 
-## Put every player's item hint over its item as the camera shows it now (none outside a room,
-## and none for a player with a menu open). Called every frame; tests call it directly.
+## Put every player's item hint over its item, and the run starter's prompts over the lit stone, as
+## the camera shows it now (none outside a room, and none for a player with a menu open). Called every frame; tests call it directly.
 func step_hints(delta: float) -> void:
 	var menus: Array[bool] = _hint_menus
 	for player in PLAYER_COUNT:
@@ -562,6 +576,7 @@ func step_hints(delta: float) -> void:
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
 	for player in PLAYER_COUNT:
@@ -590,15 +605,21 @@ func get_item_hints() -> ItemHintsScript:
 	return _item_hints
 
 
+## The run starter's prompts over the lit stone (for tests and screenshots).
+func get_stone_prompts() -> StonePromptsScript:
+	return _stone_prompts
+
+
 ## The menus' focus sounds (for tests).
 func get_ui_sounds() -> UiSounds:
 	return _ui_sounds
 
 
 ## Read every joined player's `pause`, `back` and `accept` presses since the last poll (several
-## presses in one frame count once) and open or close menus as the top of this file says; `accept`
-## with no menu open while the hub's stone is lit sends `run_requested`, else with an item in reach
-## `item_take_requested`, else on the altar `online_open_requested`. Presses outside a room are
+## presses in one frame count once) and open or close menus as the top of this file says; `take`
+## with no menu open while the hub's stone is lit sends `run_requested` (an `accept` there does
+## nothing), else with an item in reach `item_take_requested`; `accept` on the altar
+## `online_open_requested`. Presses outside a room are
 ## dropped. Called every frame by _process; tests call it directly. One player's press never
 ## touches another player's menus.
 func poll() -> void:
@@ -648,7 +669,9 @@ func poll() -> void:
 				# (a pick at the Armory, an item taken), so no press is lost to it.
 				_ends[player].close_panel()
 				if _stone_lit:
-					if start_now:
+					# The pickup key starts the run, never `accept` (Space casts too; the owner's playtest
+					# of 2026-12-04); the stone still wants the seat's A, so an `accept` does nothing here.
+					if take_now:
 						events.run_requested.emit(player)
 				elif take_now and _item_hints.item_of(player) >= 0:
 					events.item_take_requested.emit(player, _item_hints.item_of(player))
@@ -1017,7 +1040,7 @@ func _on_player_left(player: int) -> void:
 	_refresh(player)
 
 
-## The hub's stone lit or out: while lit, a seat's `accept` with no menu open starts the run.
+## The hub's stone lit or out: while lit, a seat's `take` with no menu open starts the run.
 func _on_start_stone_changed(standing: int, _wizards: int, lit: bool) -> void:
 	_stone_lit = lit
 	if standing > 0:

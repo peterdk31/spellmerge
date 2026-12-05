@@ -605,6 +605,7 @@ func _panel_source() -> String:
 	source += FileAccess.get_file_as_string("res://hud/panels/map_legend.gd")
 	source += FileAccess.get_file_as_string("res://hud/widgets/quick_cross.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/item_hints.gd")
+	source += FileAccess.get_file_as_string("res://hud/panels/stone_prompts.gd")
 	source += FileAccess.get_file_as_string("res://hud/widgets/item_hint.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/player_panel/player_panel.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/player_panel/staff_row.gd")

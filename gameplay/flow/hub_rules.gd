@@ -7,8 +7,8 @@ extends RefCounted
 ## every wizard of the hub stands on one, asked of each stone by the bus (`prop_state_requested`:
 ## LIT, UNLIT, the states a `run_start` prop has; one ASLEEP, the great rune circle before the hub
 ## is woken, is asked only for LIT: hub awakening HA3). It tells the party where it is (`hub_changed`),
-## the HUD who stands on the altar (`altar_changed`), the view where the altar is (`altar_placed`)
-## and the stone's count (`start_stone_changed`). The guide (ROLE_GUIDE, the Runekeeper: hub awakening
+## the HUD who stands on the altar (`altar_changed`), the view where the altar is (`altar_placed`),
+## the stone's count (`start_stone_changed`) and where the stone is (`start_stone_placed`). The guide (ROLE_GUIDE, the Runekeeper: hub awakening
 ## HA-N) is read the same way: where it stands and what it says (`guide_placed`), which seats' wizards
 ## stand in its talking reach (`guide_near_changed`), and its pulses as it enters each
 ## (`awakening_pulsed`), or the level it is at when no pulse was just told (`awakening_level`: 0 as the
@@ -44,7 +44,7 @@ const UNTOLD: int = -2
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
-const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent"]
+const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_stone_place_sent", &"_stone_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent"]
 
 ## The wizards on a stone and in the hub at the last count (none out of the hub).
 var standing: int = 0
@@ -54,6 +54,9 @@ var _altar_sent: int = -1
 var _hub_sent: bool = false
 var _place_stands: bool = false
 var _place_sent: Vector2 = Vector2.ZERO
+## Whether a stone stood and where, as last told (`start_stone_placed`).
+var _stone_stands: bool = false
+var _stone_place_sent: Vector2 = Vector2.ZERO
 ## The guide last told (its actor id, where its box sits, its lines), the seats last told in its reach
 ## and the awakening's level last told (-1: none, so the next is told as the hub's start).
 var _guide_sent: int = UNTOLD
@@ -134,6 +137,16 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		_place_stands = stands
 		_place_sent = place
 		events.altar_placed.emit(stands, place)
+	# Where the first stone is, for the HUD's prompts over it.
+	var stone_stands: bool = not stones.is_empty()
+	var stone_place: Vector2 = Vector2.ZERO
+	if stone_stands:
+		var stone_area: Rect2 = area_at((stones[0] as Actor).prop, Actor.local_place_of(stones[0]))
+		stone_place = Vector2(stone_area.get_center().x, stone_area.position.y)
+	if stone_stands != _stone_stands or stone_place != _stone_place_sent:
+		_stone_stands = stone_stands
+		_stone_place_sent = stone_place
+		events.start_stone_placed.emit(stone_stands, stone_place)
 	_tell_guide(guide, near_guide, events)
 	var lit: bool = is_lit()
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it

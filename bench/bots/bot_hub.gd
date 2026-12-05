@@ -5,7 +5,7 @@ extends RefCounted
 ## reads off the screen (its own staffs and bags, the inventory menu; where the teleporter stone
 ## stands, the room's props by role, and whether it is lit, `Flow.is_stone_lit`), and the bot
 ## (bench/bots/bot.gd) plays it through its seat's input and the requests a person's HUD sends: the
-## walk, A as the gamepad's (`accept` on the lit stone, which the HUD's panels turn into the command
+## walk, A as the gamepad's (`take`, the pickup key, on the lit stone, which the HUD's panels turn into the command
 ## `run_requested`), and the requests `ask` names.
 ##
 ## The stages, in order (`stage`):
@@ -32,7 +32,7 @@ extends RefCounted
 ## - STONE: walk onto the stone, to its own spot there (`spot_on`: the four seats' spots apart, so
 ##   nobody shoves another off), then WAIT.
 ## - WAIT: stand there (shoved off the stone, back to STONE). The starter (one bot of the party,
-##   `starter`) presses `accept` while the stone is lit (every wizard of the hub on it), again every
+##   `starter`) presses `take` (A) while the stone is lit (every wizard of the hub on it), again every
 ##   RETRY ticks until the party departs.
 ## - DONE: the party left the hub (a run started; `left_hub`, from any stage). A later hub (the
 ##   run's end) is played as a bot plays a room with no fight: the runners are over by then.
@@ -73,7 +73,7 @@ const ARMORY_TICKS: int = 1200
 const DETOUR_PROBE: float = 32.0
 
 var stage: Stage = Stage.ARMORY
-## The button to tap this step (`&""`: none), as the bot's gamepad would: `accept`.
+## The button to tap this step (`&""`: none), as the bot's gamepad would: `take`.
 var tap: StringName = &""
 ## The request to send this step (Ask.NONE: none), with the staff number it puts on its free hand
 ## (Ask.HAND).
@@ -138,7 +138,7 @@ func step(seat: int, wizard: Actor, build: Dictionary, starter: bool, flow: Node
 				stage = Stage.STONE
 				return Vector2.ZERO
 			if starter and bool(flow.call("is_stone_lit")) and _since_tap >= RETRY:
-				_press(&"accept")
+				_press(&"take")
 	return Vector2.ZERO
 
 

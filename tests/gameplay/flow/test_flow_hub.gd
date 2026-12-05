@@ -943,6 +943,25 @@ func test_the_altars_place_is_told_in_the_hub_and_gone_out_of_it() -> void:
 	events.disconnect("altar_placed", hear)
 
 
+## Where the stone stands is told for the HUD (its "to begin" prompts over the lit stone, the owner's
+## playtest of 2026-12-04): the top middle of its area once in the hub, and none once the hub is left.
+func test_the_stones_place_is_told_in_the_hub_and_gone_out_of_it() -> void:
+	var told: Array = []
+	var hear: Callable = func(standing: bool, at: Vector2) -> void: told.append([standing, at])
+	events.connect("start_stone_placed", hear)
+	_start([0])
+	_tick()
+	_tick()
+	var area: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START)
+	check_equal(told, [[true, Vector2(area.get_center().x, area.position.y)]], "told once: over the stone's area, in its middle")
+	_place(0, true)
+	_tick()
+	_press_a(0)
+	_tick()
+	check_equal(told.back(), [false, Vector2.ZERO], "out of the hub no stone stands")
+	events.disconnect("start_stone_placed", hear)
+
+
 ## The altar (online-lobby L2): which seats' wizards stand on it is told as it changes.
 func test_the_seats_on_the_altar_are_told_as_they_change() -> void:
 	var told: Array[int] = []

@@ -116,8 +116,6 @@ const REST_BASE: float = 0.6
 ## Rests are whole sixteenths of a second, so they read the same on every frame rate and a test's
 ## fixed step meets them exactly.
 const TIME_GRAIN: float = 0.0625
-## The widest aim error (radians), at accuracy 0 (before an enemy's `AimTuning`).
-const AIM_ERROR: float = deg_to_rad(14.0)
 ## The enemies' aim tuning (`AimTuning`: depth, elites and the global knobs), a balance file.
 const AIM_TUNING: AimTuning = preload("res://content/enemies/profiles/aim_tuning.tres")
 ## Dodging: shots within this many pixels of its hurt circle, arriving within the horizon, count;
@@ -276,7 +274,6 @@ var _chosen_sense: CastSense = null
 var _last_intent: ActorIntent = null
 var _locked_aim: Vector2 = Vector2.DOWN
 ## The aim error of the attack under way (radians), drawn once as it starts winding up.
-var _aim_error: float = 0.0
 ## How far the attack under way leads its target: `aim_lead()`, read once as it starts winding up
 ## (its inputs, the profile, the tuning, the room's level and elite or not, hold through an attack),
 ## and again after a snapshot (`rebuild_derived`).
@@ -420,7 +417,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 					actor.events.aim_locked.emit(actor.id, chosen)
 			var aimed: Node2D = _aim_node()
 			if aimed != null and not _aim_locked:
-				_locked_aim = _aim_for(_chosen_sense, Actor.place_of(aimed) - actor.place(), _aim_error, _attack_lead)
+				_locked_aim = _aim_for(_chosen_sense, Actor.place_of(aimed) - actor.place(), _attack_lead)
 			intent.aim = _locked_aim
 			_press_on(intent)
 			# Its own clock only shows the telegraph's progress, slowed as the wind-up is (a chill,
@@ -1293,9 +1290,8 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 	recover_time = _rest_of(sense)
 	state = State.WINDUP
 	_state_left = windup
-	_aim_error = (_roll() * 2.0 - 1.0) * aim_error_most()
 	_attack_lead = aim_lead()
-	_locked_aim = _aim_for(_chosen_sense, now, _aim_error, _attack_lead)
+	_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
 	intent.aim = _locked_aim
 	intent.press(at)
 	_press_on(intent)
@@ -1559,9 +1555,8 @@ func _press_on(intent: ActorIntent) -> void:
 
 
 ## Where to aim a cast of `sense` at what the plan aims at (`_aim_node`), `now` away: ahead of a
-## moving one by its flight (`lead`; a shot's, or a jump's time in the air), then off by `error` radians (the profile's aim error, drawn
-## once an attack), leading by `lead` (`aim_lead()`, read once an attack: `_attack_lead`).
-func _aim_for(sense: CastSense, now: Vector2, error: float, lead: float) -> Vector2:
+## moving one by its flight (`lead`; a shot's, or a jump's time in the air), leading by `lead` (`aim_lead()`, read once an attack: `_attack_lead`).
+func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 	var point: Vector2 = now
 	var aimed: Node2D = _aim_node()
 	var aimed_actor: Actor = aimed as Actor
@@ -1576,7 +1571,7 @@ func _aim_for(sense: CastSense, now: Vector2, error: float, lead: float) -> Vect
 			point += aimed_actor.velocity * (point.length() / sense.speed) * lead
 	if point == Vector2.ZERO:
 		point = actor.aim
-	return DMath.rotated(point.normalized(), error)
+	return point.normalized()
 
 
 ## How sharp its aim is, 0-1 (`AimTuning.sharpness`: its room's level, an elite nearer 1); 1 for a
@@ -1595,15 +1590,6 @@ func aim_lead() -> float:
 	if not warns() or aim_tuning == null:
 		return profile.lead
 	return aim_tuning.lead_for(profile.lead, aim_sharpness())
-
-
-## Its widest aim error (radians, either side): `AIM_ERROR` × (1 − its profile's `accuracy`), tuned
-## (`AimTuning.error_for`) for an enemy.
-func aim_error_most() -> float:
-	var most: float = (1.0 - profile.accuracy) * AIM_ERROR
-	if not warns() or aim_tuning == null:
-		return most
-	return minf(most * aim_tuning.error_for(aim_sharpness()), PI)
 
 
 ## A staff whose next cast moves the caster and can leave now, and that the behaviour running may

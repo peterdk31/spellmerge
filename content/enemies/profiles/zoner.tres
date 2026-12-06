@@ -7,6 +7,5 @@ script = ExtResource("1_profile")
 name = "zoner"
 aggression = 0.3
 caution = 0.65
-accuracy = 0.9
 lead = 0.6
 dodge = 0.4

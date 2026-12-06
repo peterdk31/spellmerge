@@ -7,7 +7,6 @@ script = ExtResource("1_profile")
 name = "swarmer"
 aggression = 1.0
 caution = 0.0
-accuracy = 0.8
 lead = 0.0
 dodge = 0.0
 randomness = 0.1

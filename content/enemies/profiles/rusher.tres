@@ -7,6 +7,5 @@ script = ExtResource("1_profile")
 name = "rusher"
 aggression = 0.95
 caution = 0.15
-accuracy = 0.8
 lead = 0.3
 dodge = 0.3

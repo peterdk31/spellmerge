@@ -5,8 +5,6 @@
 [resource]
 script = ExtResource("1_aim")
 start_lead = 0.3
-start_error = 3.0
 sharp_level = 1.5
 elite_sharpness = 0.5
 lead_scale = 0.5
-error_scale = 2.5

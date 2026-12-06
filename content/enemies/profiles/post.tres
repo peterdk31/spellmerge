@@ -7,7 +7,6 @@ script = ExtResource("1_profile")
 name = "post"
 aggression = 0.0
 caution = 0.0
-accuracy = 1.0
 lead = 0.0
 dodge = 0.0
 randomness = 0.0

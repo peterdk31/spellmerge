@@ -11,8 +11,6 @@ extends Resource
 @export_range(0.0, 1.0) var aggression: float = 0.5
 ## 0-1: when it evades or guards (its health, being crowded, shots coming).
 @export_range(0.0, 1.0) var caution: float = 0.5
-## 0-1: how exactly it aims (1: no error).
-@export_range(0.0, 1.0) var accuracy: float = 0.85
 ## 0-1: how far it aims ahead of a moving target (1: where a shot meets it).
 @export_range(0.0, 1.0) var lead: float = 0.5
 ## Seconds between its decisions; also how late it notices a shot.

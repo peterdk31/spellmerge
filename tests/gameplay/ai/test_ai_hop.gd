@@ -61,7 +61,6 @@ func _body(rows: Array, profile: AIProfile, speed: float = 0.0) -> Actor:
 	# below were found (the shipped knobs, 2026-12-06, tone the aim down: tests/gameplay/ai/test_ai_aim.gd).
 	var tuning: AimTuning = AIBrain.AIM_TUNING.duplicate() as AimTuning
 	tuning.lead_scale = 1.0
-	tuning.error_scale = 1.0
 	Fixture.ai(body).brain.aim_tuning = tuning
 	body.data = data
 	fx.wire(body)

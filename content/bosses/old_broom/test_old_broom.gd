@@ -107,7 +107,13 @@ func test_phase_2_opens_with_a_run_up_and_the_big_sweep() -> void:
 		Rect2(0.0, 0.0, 832.0, 32.0), Rect2(0.0, 480.0, 832.0, 32.0),
 		Rect2(0.0, 0.0, 32.0, 512.0), Rect2(800.0, 0.0, 32.0, 512.0)] as Array[Rect2])
 	fx.players[0].set_local_place(Vector2(470.0, 300.0))
-	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2(416.0, 200.0))
+	# Its decisions without a seeded second choice (`randomness`), so the opening is the plan's own,
+	# not a roll's (a roll's luck moved with the AI's draws, 2026-12-06).
+	var steady: EnemyBase = BROOM.duplicate(true) as EnemyBase
+	steady.profile.randomness = 0.0
+	for phase: EnemyPhase in steady.phases:
+		phase.profile.randomness = 0.0
+	var body: Actor = fx.enemy(BROOM.scene, steady, Vector2(416.0, 200.0))
 	fx.run(body, 1)
 	fx.combat.hit(fx.players[0].id, body, BROOM.max_health * 0.5)
 	var swept_from: Vector2 = Vector2.INF

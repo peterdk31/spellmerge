@@ -81,8 +81,8 @@ func test_the_shipped_tuning_starts_sloppier() -> void:
 	bad.sharp_level = 1.0
 	check_equal(bad.problems("bad").size(), 1, "a sharp level of 1 is named")
 	check(tuning.start_lead < 1.0 and tuning.start_error > 1.0, "early enemies lead less and err more: %s, %s" % [tuning.start_lead, tuning.start_error])
-	check_equal(tuning.lead_scale, 1.0, "the global knobs ship at 1")
-	check_equal(tuning.error_scale, 1.0, "the global knobs ship at 1")
+	check_equal(tuning.lead_scale, 0.5, "the global lead knob ships at 0.5 (the owner, 2026-12-06)")
+	check_equal(tuning.error_scale, 2.5, "the global error knob ships at 2.5 (the owner, 2026-12-06)")
 
 
 func test_lead_zero_aims_where_the_target_is() -> void:
@@ -105,15 +105,15 @@ func test_lead_one_aims_as_before() -> void:
 	var deep: Actor = _enemy(_profile(1.0, 1.0), AIBrain.AIM_TUNING)
 	deep.room_level = AIBrain.AIM_TUNING.sharp_level
 	fx.run(deep, 1)
-	check(deep.aim.distance_to(_old_aim(deep, 1.0)) < 0.001, "deep, the shipped tuning leads fully")
+	check(deep.aim.distance_to(_old_aim(deep, AIBrain.AIM_TUNING.lead_scale)) < 0.001, "deep, the shipped tuning leads its profile's lead times the global knob")
 
 
 func test_a_shallow_room_leads_less() -> void:
 	var body: Actor = _enemy(_profile(1.0, 1.0), AIBrain.AIM_TUNING)
 	fx.run(body, 1)
 	var brain: AIBrain = Fixture.ai(body).brain
-	check_equal(brain.aim_lead(), AIBrain.AIM_TUNING.start_lead, "level 1: its start share of the lead")
-	check(body.aim.distance_to(_old_aim(body, AIBrain.AIM_TUNING.start_lead)) < 0.001, "and aims by it")
+	check_equal(brain.aim_lead(), AIBrain.AIM_TUNING.start_lead * AIBrain.AIM_TUNING.lead_scale, "level 1: its start share of the lead, times the global knob")
+	check(body.aim.distance_to(_old_aim(body, AIBrain.AIM_TUNING.start_lead * AIBrain.AIM_TUNING.lead_scale)) < 0.001, "and aims by it")
 	check(body.aim.y < _old_aim(body, 1.0).y - 0.01, "less far ahead than a full lead")
 
 
@@ -142,8 +142,8 @@ func _errors(accuracy: float, tuning: AimTuning, level: float = 1.0, elite: bool
 
 func test_the_aim_error_stays_in_its_bounds_and_repeats() -> void:
 	var first: Array = _errors(0.5, AIBrain.AIM_TUNING)
-	var bound: float = 0.5 * AIBrain.AIM_ERROR * AIBrain.AIM_TUNING.start_error
-	check(absf(float(first[1]) - bound) < 0.0001, "its widest error: the profile's times the start factor: %s, %s" % [first[1], bound])
+	var bound: float = 0.5 * AIBrain.AIM_ERROR * AIBrain.AIM_TUNING.start_error * AIBrain.AIM_TUNING.error_scale
+	check(absf(float(first[1]) - bound) < 0.0001, "its widest error: the profile's times the start factor and the global knob: %s, %s" % [first[1], bound])
 	check(float(first[0]) > 0.001 and float(first[0]) <= bound + 0.001, "it errs, within the bound: %.4f <= %.4f" % [first[0], bound])
 	check((first[2] as Array).size() >= 2, "several casts: %s" % [first[2]])
 	fx.free_all()
@@ -165,7 +165,7 @@ func test_depth_and_elites_sharpen_the_aim() -> void:
 	var deep: Array = _errors(0.5, AIBrain.AIM_TUNING, 2.0, false, 2)
 	check(float(shallow[1]) > float(mid[1]) and float(mid[1]) > float(deep[1]), "deeper, a smaller error: %s > %s > %s" % [shallow[1], mid[1], deep[1]])
 	check(float(elite[1]) < float(mid[1]), "an elite errs less than its room's others: %s < %s" % [elite[1], mid[1]])
-	check(absf(float(deep[1]) - 0.5 * AIBrain.AIM_ERROR) < 0.0001, "deep, the profile's own error")
+	check(absf(float(deep[1]) - 0.5 * AIBrain.AIM_ERROR * AIBrain.AIM_TUNING.error_scale) < 0.0001, "deep, the profile's own error times the global knob")
 
 
 func test_the_global_knob_scales_the_error() -> void:

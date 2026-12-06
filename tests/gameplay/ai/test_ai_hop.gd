@@ -57,6 +57,12 @@ func _body(rows: Array, profile: AIProfile, speed: float = 0.0) -> Actor:
 		data.staffs.append(row as StaffCards)
 	var body: Actor = Fixture.ImpData.scene.instantiate() as Actor
 	Fixture.ai(body).profile = profile if profile != null else Fixture.exact()
+	# The leap's own rule is under test, not the enemies' aim: the aim knobs at 1, as the numbers
+	# below were found (the shipped knobs, 2026-12-06, tone the aim down: tests/gameplay/ai/test_ai_aim.gd).
+	var tuning: AimTuning = AIBrain.AIM_TUNING.duplicate() as AimTuning
+	tuning.lead_scale = 1.0
+	tuning.error_scale = 1.0
+	Fixture.ai(body).brain.aim_tuning = tuning
 	body.data = data
 	fx.wire(body)
 	root.add_child(body)

@@ -20,7 +20,7 @@
 
 1. **The AI may know what it casts next.** It reads a summary of the next cast (`CastSense`), never card ids. Replaces "no AI knows what it casts next".
 2. **The next cast,** not the whole staff: it matches the telegraph.
-3. **Bosses are built from the same parts:** cool staffs make the behaviour; a profile of numbers (speed, size, accuracy, ...) and more staffs make it harder; **phases** swap the staffs, the profile and the look. No `.gd` per boss: a new mechanic goes into the shared AI, so every enemy gains it.
+3. **Bosses are built from the same parts:** cool staffs make the behaviour; a profile of numbers (speed, size, ...) and more staffs make it harder; **phases** swap the staffs, the profile and the look. No `.gd` per boss: a new mechanic goes into the shared AI, so every enemy gains it.
 4. **Bots use the same AI.**
 5. **A baseline:** this builds the engine and moves today's strays onto it; new enemies come later.
 6. **Hold cards are usable by the AI** (the channel, below).
@@ -79,7 +79,6 @@ Shared presets live as files (`content/enemies/profiles/*.tres`); an enemy names
 | --- | --- | --- |
 | `aggression` | 0–1 | How far inside its reach it fights; how readily it closes in |
 | `caution` | 0–1 | When it evades or guards: health, being crowded, shots coming |
-| `accuracy` | 0–1 | Aim error (1: exact; an enemy's tuned by `AimTuning`, gameplay/ai/README.md "Aim") |
 | `lead` | 0–1 | How far it aims ahead of a moving target (0: at it; 1: where a shot meets it; an enemy's tuned by `AimTuning`) |
 | `reaction` | seconds | How often it looks and decides (also how late it notices a shot) |
 | `dodge` | 0–1 | How well it dodges (0: never; the horde's swarmers) |
@@ -91,7 +90,7 @@ Shared presets live as files (`content/enemies/profiles/*.tres`); an enemy names
 | `randomness` | 0–1 | Sometimes the second-best choice, a late dodge (seeded per enemy, so tests repeat) |
 | `teamwork` | 0–1 | How much it staggers fire, spreads round a target and calls attacks |
 
-**Difficulty** (gameplay/difficulty, when built): one multiplier set from `difficulty_changed`, held by the TeamBoard (one listener, not one per enemy). It scales `reaction`, `accuracy`, `dodge` and `windup_scale` of every profile.
+**Difficulty** (gameplay/difficulty, when built): one multiplier set from `difficulty_changed`, held by the TeamBoard (one listener, not one per enemy). It scales `reaction`, `dodge` and `windup_scale` of every profile.
 
 **Fair telegraphs by rule** (replaced on 2026-11-06 by cast timing: a telegraph is the staff's `wind_up`, [cast-timing.md](cast-timing.md)): a windup lasted `base + k × danger` × `windup_scale`, where danger comes from the cast's `damage` and `area`. A big spell telegraphs longer without hand-tuning, so "every attack has a readable telegraph" holds for staffs nobody checked by hand. A floor keeps any harmful cast above a minimum windup.
 
@@ -148,7 +147,7 @@ The brain asks every behaviour on its timer, keeps the highest `want` (the runni
 The only writer of the intent. Its steps:
 
 - **MOVE:** walk the plan's way (`Mover`), aim at the target.
-- **WINDUP:** the chosen staff, only when `Caster.cast_ready(windup)`, so a telegraph is always followed by its cast (as now). The aim locks at the start; with `accuracy` < 1 a seeded error is added once; with `lead` the aim goes ahead of a moving target by the cast's `speed`.
+- **WINDUP:** the chosen staff, only when `Caster.cast_ready(windup)`, so a telegraph is always followed by its cast (as now). The aim locks at the start; (the AI has no aim error since 2026-12-06: misses come from a staff's `spread`) once; with `lead` the aim goes ahead of a moving target by the cast's `speed`.
 - **The cast:** `intent.press(staff)`.
 - **CHANNEL** (a cast that `repeats_held`, or `sustained`): after the windup it keeps holding while the target is in the lane (its `radius` and `reach`), its free mana is above a reserve, and it has held less than `channel_max`; the aim turns toward the target at `track_speed`. A `sustained` cast (hold card) is switched on by a press and off by another press when the behaviour that chose it no longer wants it.
 - **RECOVER:** stand; `rest_scale` × a time from the cast's delay; the aim stays locked.

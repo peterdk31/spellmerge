@@ -62,7 +62,6 @@ static func exact() -> AIProfile:
 	if _exact == null:
 		_exact = AIProfile.new()
 		_exact.name = "exact"
-		_exact.accuracy = 1.0
 		_exact.lead = 0.0
 		_exact.randomness = 0.0
 		_exact.dodge = 0.0

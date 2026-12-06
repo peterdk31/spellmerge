@@ -141,20 +141,7 @@ func test_it_opens_with_a_decoy_once() -> void:
 	check_equal(casts[1], 1, "it makes its decoy once while the last lasts: %s" % casts)
 
 
-func test_aim_error_and_lead() -> void:
-	fx.players[0].set_local_place(Vector2(200.0, 0.0))
-	var sloppy: AIProfile = _profile()
-	sloppy.accuracy = 0.0
-	var imp: Actor = _enemy([["fire", "bolt"]], Vector2.ZERO, sloppy)
-	var brain: AIBrain = Fixture.ai(imp).brain
-	var off: float = 0.0
-	for i in 60:
-		fx.run(imp, 1)
-		if brain.state == AIBrain.State.WINDUP:
-			off = maxf(off, absf(imp.aim.angle()))
-	check(off > 0.001 and off <= brain.aim_error_most() + 0.001, "a sloppy aim is off, within the widest error: %.3f" % off)
-	fx.free_all()
-	fx = Fixture.new(root)
+func test_lead() -> void:
 	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	fx.players[0].velocity = Vector2(0.0, 100.0)
 	var leading: AIProfile = _profile()

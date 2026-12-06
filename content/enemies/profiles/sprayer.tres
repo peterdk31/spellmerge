@@ -7,7 +7,6 @@ script = ExtResource("1_profile")
 name = "sprayer"
 aggression = 0.5
 caution = 0.4
-accuracy = 0.85
 lead = 0.3
 dodge = 0.35
 track_speed = 45.0

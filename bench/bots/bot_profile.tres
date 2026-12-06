@@ -7,7 +7,6 @@ script = ExtResource("1_profile")
 name = "bot"
 aggression = 1.0
 caution = 0.2
-accuracy = 0.95
 lead = 0.5
 reaction = 0.1
 dodge = 0.8

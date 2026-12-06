@@ -15,7 +15,7 @@ slots = 8
 draw = 1
 wind_up = 0.9
 cooldown = 0.0
-spread = 0.0
+spread = 8.0
 max_mana = 50.0
 mana_regen = 8.0
 

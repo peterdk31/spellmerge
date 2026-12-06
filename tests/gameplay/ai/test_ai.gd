@@ -325,7 +325,12 @@ func test_the_wizard_loses_the_damage_dealt() -> void:
 func _hit_passing_at(offset: float) -> bool:
 	_world(1)
 	_players()[0].set_local_place(Vector2(60.0, 0.0))
-	var imp: Actor = fx.imp()
+	# A bolt that flies straight: the imp's staff has spread now (enemy misses come from it), which
+	# would move where the shot passes; this checks the circles, not the aim.
+	var straight: EnemyBase = ImpData.duplicate(true) as EnemyBase
+	for row: StaffCards in straight.staffs:
+		row.staff.spread = 0.0
+	var imp: Actor = fx.imp(Vector2.ZERO, straight)
 	imp.step(STEP)
 	fx.run(imp, int(_ai(imp).windup_time / STEP) + 1)
 	_players()[0].set_local_place(Vector2(60.0, offset))

@@ -68,6 +68,11 @@ class Runner extends "res://bench/play_frames_runner.gd":
 func _initialize() -> void:
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
+	# No shake: a shake draws from Feel's generator, seeded once a process, so the second run of a
+	# scenario would shake otherwise than the first (and the views' anchors differ in the last bits).
+	var feel: Node = root.get_node_or_null("Feel")
+	if feel != null:
+		feel.set("shake_enabled", false)
 	var runner := Runner.new()
 	var rows: Array[Dictionary] = RunnerScript.play_rows()
 	var picked: Array[int] = []

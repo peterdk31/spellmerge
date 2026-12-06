@@ -10,7 +10,7 @@ extends Resource
 ##   scale with one player, connected biomes CB5, set by Difficulty as the enemy stands): at level 1 (a biome's start room, or out of
 ##   a run) an enemy leads by `start_lead` of its profile's lead; at `sharp_level` or deeper, as its profile says; in between, a straight line.
 ## - for an **elite** (connected biomes CB11): `elite_sharpness` more of the way to sharp.
-## - by the **global knob** `lead_scale`, on top of everything (1: as above).
+## - by the **global knob** `lead_scale`, on top of everything (the shipped 0.5 halves every lead).
 ##
 ## Only an enemy's aim is tuned (a brain that `warns()`): a test bot aims as its profile says. An
 ## enemy's AI possessing a wizard reads the wizard's body (level 1, no elite): its sloppiest. The

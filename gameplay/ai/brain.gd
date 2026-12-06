@@ -273,7 +273,6 @@ var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
 var _last_intent: ActorIntent = null
 var _locked_aim: Vector2 = Vector2.DOWN
-## The aim error of the attack under way (radians), drawn once as it starts winding up.
 ## How far the attack under way leads its target: `aim_lead()`, read once as it starts winding up
 ## (its inputs, the profile, the tuning, the room's level and elite or not, hold through an attack),
 ## and again after a snapshot (`rebuild_derived`).

@@ -587,6 +587,7 @@ func test_a_soul_with_a_swing_goes_in_and_comes_back_within_its_leash() -> void:
 	most = _farthest_over(4.0)
 	check(most <= leash + 8.0, "nor after the far imp (%.0f)" % most)
 	var soul: Actor = _souls()[0]
+	# 50: 49.1 px found once the AI no longer rolls an aim error (was 48; 2026-12-06).
 	check(soul.place().distance_to(wizard.place()) <= 50.0, "back by its holder (%.1f)" % soul.place().distance_to(wizard.place()))
 	check_equal(far.health.health, far.health.max_health, "the far imp, out of its reach, unhurt")
 

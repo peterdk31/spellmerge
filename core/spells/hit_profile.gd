@@ -16,6 +16,9 @@ const FROZEN: bool = true
 var damage: float = 1.0
 ## Knockback strength of one hit, in pixels per second.
 var knockback: float = 0.0
+## Factor on the damage the hit puts on the stagger meter of what it hits (`CombatStagger.hit`;
+## `ModifierBase.stagger_mult`, Jolt): 1 is the damage itself. An echo or a zap of it keeps it.
+var stagger: float = 1.0
 ## The element's id, or `&""` for plain arcane damage.
 var element_id: StringName = &""
 ## Every element of the hit in order (staffs: several infusions on one shot); `element_id` is
@@ -76,6 +79,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
 	made.knockback = knockback * knock_share
+	made.stagger = stagger
 	made.element_id = element_id
 	made.element_ids = element_ids.duplicate()
 	made.status_id = status_id

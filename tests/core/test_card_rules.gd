@@ -894,6 +894,7 @@ func _costs_of(card: SpellComponent) -> StringName:
 		var costs := modifier.duplicate() as ModifierBase
 		costs.id = id
 		costs.damage_mult = minf(modifier.damage_mult, 1.0)
+		costs.stagger_mult = 1.0
 		costs.wind_down_mult = maxf(modifier.wind_down_mult, 1.0)
 		costs.wind_up_mult = maxf(modifier.wind_up_mult, 1.0)
 		costs.speed_mult = 1.0

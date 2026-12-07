@@ -256,6 +256,11 @@ static func stacks(behaviour: int) -> Stack:
 ## the slot order (faster casting; docs/milestones/cast-timing.md, T9).
 @export var wind_up_mult: float = 1.0
 @export var mana_mult: float = 1.0
+## Factor on how much of a hit's damage fills the stagger meter of what it hits (Jolt: the owner,
+## 2026-12-07; gameplay/combat/README.md, "Stagger"): 4 puts four times the damage on the meter, the
+## damage itself unchanged. Its push fills the meter as it would. Several multiply. Wasted where the
+## carrier does not hit (as `damage_mult`).
+@export var stagger_mult: float = 1.0
 ## Factor on the number of shots per cast, spread in a fan. The compiled spell is
 ## clamped to the shot limit.
 @export var shot_mult: int = 1
@@ -363,6 +368,7 @@ func ranges() -> Dictionary:
 		"wind_up_add": Vector2(0.0, 5.0),
 		"wind_up_mult": Vector2(0.1, 4.0),
 		"mana_mult": Vector2(0.1, 4.0),
+		"stagger_mult": Vector2(1.0, 16.0),
 		"shot_mult": Vector2(1, 8),
 		"shot_add": Vector2(0, 16),
 		"extra_pierce": Vector2(0, 8),

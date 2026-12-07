@@ -644,6 +644,15 @@ def linger() -> list[Part]:
     ]
 
 
+def jolt() -> list[Part]:
+    """A shot striking with a jagged spark, a dazed star knocked off the hit."""
+    return [
+        _shot((4.6, 11.4), 3.2, "Ice"),
+        poly(_star((10.2, 5.8), 5.4, 1.5, 4, -math.pi / 2 + 0.25), bevel=0.4, material="Spark", glint=True),
+        poly(_star((13.4, 12.6), 2.2, 0.9, 5, -math.pi / 2), bevel=0.2, material="Fire"),
+    ]
+
+
 def lumber() -> list[Part]:
     """A heavy log, its end rings showing, rolling slow."""
     return [
@@ -1035,6 +1044,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hold": (SPELLS / "modifiers/hold", hold),
     "homing": (SPELLS / "modifiers/homing", homing),
     "linger": (SPELLS / "modifiers/linger", linger),
+    "jolt": (SPELLS / "modifiers/jolt", jolt),
     "lumber": (SPELLS / "modifiers/lumber", lumber),
     "magnet": (SPELLS / "modifiers/magnet", magnet),
     "mirror": (SPELLS / "modifiers/mirror", mirror),

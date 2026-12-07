@@ -250,6 +250,42 @@ func open_inventory_tab(player: int) -> void:
 	tap(player, &"inventory")
 
 
+## Into bag `bag`'s list in `player`'s open Inventory (hud/menus/inventory/): up its column to the
+## first bag, down to `bag`, then A.
+func enter_inventory_bag(player: int, bag: StringName) -> void:
+	for _step in 8:
+		tap(player, &"quick_up")
+		await settle(1)
+	tap(player, &"quick_down")
+	await settle(1)
+	for _step in maxi(ItemKinds.BAGS.find(bag), 0):
+		tap(player, &"quick_down")
+		await settle(1)
+	tap(player, &"accept")
+	await settle(2)
+
+
+## Pick the row of `player`'s open Inventory list whose `key` is `value` (a row's `id`, `number`,
+## `level`, `hand`); false when no row has it.
+func pick_inventory_row(player: int, key: String, value: Variant) -> bool:
+	var menu: Node = root.get_node("Hud").call("get_inventory", player)
+	var rows: Array = menu.call("rows")
+	var at: int = -1
+	for row in rows.size():
+		if (rows[row] as Dictionary).get(key) == value:
+			at = row
+			break
+	if at < 0:
+		return false
+	for _step in rows.size():
+		tap(player, &"quick_up")
+		await settle(1)
+	for _step in at:
+		tap(player, &"quick_down")
+		await settle(1)
+	return true
+
+
 ## Picture pixels a layout pixel (PictureGrid): what a sheet laid out on SCREEN is drawn at.
 func sheet_scale() -> int:
 	return PictureGrid.scale_in(root)

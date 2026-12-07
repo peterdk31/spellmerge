@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of card levels (docs/milestones/run-loop.md, RL6a), in the hub: P1's cards at levels 1,
 ## 2 and 3, each a tile of its own with its pips, and RB's staff holding a bolt at each level, the
 ## level 2 tile pointed at and the info panel saying what its level does (card_levels_builder); the
-## inventory's carriers with a bolt entry a level, the level 2 one pointed at (card_levels_inventory);
+## inventory's cards with a bolt row a level, the level 2 one picked (card_levels_inventory);
 ## and an altar offering a level 2 bolt, its hint naming its level and its price a level's
 ## (card_levels_altar), from a shop table of one card line at level 2.
 
@@ -65,24 +65,20 @@ func take() -> void:
 		fail("the inventory did not open")
 		return
 	var menu: Node = _hud.call("get_inventory", 0)
-	await _point(menu, "bag", CARDS)
-	tap(0, &"accept")
-	await settle(4)
-	await _point(menu, "kind", &"carrier")
-	tap(0, &"accept")
-	await settle(4)
-	var entries: Array = menu.call("entries")
+	await enter_inventory_bag(0, CARDS)
+	var rows: Array = menu.call("rows")
 	var at: int = -1
-	for index in entries.size():
-		if entries[index].get("card") == &"bolt" and int(entries[index].get("level", 1)) == 2:
+	for index in rows.size():
+		if rows[index].get("id") == &"bolt" and int(rows[index].get("level", 1)) == 2:
 			at = index
 	if at < 0:
-		fail("no level 2 bolt on the inventory's ring")
+		fail("no level 2 bolt in the inventory's list")
 		return
-	_input.call("send_virtual_aim", 0, menu.call("menu").call("direction_to", at))
+	for _step in at:
+		tap(0, &"quick_down")
+		await settle(1)
 	await settle(8)
 	await shot("card_levels_inventory")
-	_input.call("send_virtual_aim", 0, Vector2.ZERO)
 	tap(0, &"inventory")
 	await settle(12)
 	# An altar of one card line at level 2.
@@ -101,13 +97,3 @@ func take() -> void:
 	await shot("card_levels_altar")
 	flow.call("stop_run")
 	await create_timer(0.3).timeout
-
-
-## Point P1's right stick at the entry of `menu` whose `key` is `value`, and hold it there.
-func _point(menu: Node, key: String, value: Variant) -> void:
-	var entry: int = menu.call("entry_of", key, value)
-	if entry < 0:
-		fail("%s %s is not on P1's ring" % [key, value])
-		return
-	_input.call("send_virtual_aim", 0, menu.call("menu").call("direction_to", entry))
-	await settle(6)

@@ -1,18 +1,18 @@
 extends "res://tests/support/suite.gd"
 ## The d-pad's quick-use slots through the HUD (the owner, 2026-11-20: "each D-pad direction can be
-## bound to a usable item"): in the inventory's potions ring a d-pad arm binds the potion pointed at
-## (its arm's glyph beside it, "Bind" on the hint row), again lets it go; in play the arm drinks one
-## (a command), the corner panel's cross shows each bound item's icon and count, greyed with none
-## left and full again as one is taken (the cross always shows, its arms empty cells before anything
-## is bound; a bound item with none left stays on the inventory's ring, greyed with 0, to let go or
-## bind again; the owner, 2026-11-20); while the Y map is held the d-pad moves the teleport pick and
-## drinks nothing, and A teleports. The wizard is real (the real registry and spell runtime).
+## bound to a usable item"): the Equipment screen's quick slots bind an item to an arm, and move it
+## (the owner, 2026-12-07: binding is Equipment's); in play the arm drinks one (a command), the corner
+## panel's cross shows each bound item's icon and count, greyed with none left and full again as one is
+## taken (the cross always shows, its arms empty cells before anything is bound; a bound item with none
+## left stays bound; the owner, 2026-11-20); while the Y map is held the d-pad moves the teleport pick
+## and drinks nothing, and A teleports. The wizard is real (the real registry and spell runtime).
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
-const InventoryScript := preload("res://hud/menus/inventory/inventory_menu.gd")
+const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
+const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
@@ -84,57 +84,61 @@ func _cross() -> QuickCrossScript:
 	return _hud.get_panel(0).quick_cross()
 
 
-func _open_potions() -> InventoryScript:
-	var inventory: InventoryScript = _hud.get_inventory(0)
-	# Select opens Equipment; Select again the Inventory tab.
-	_tap(&"inventory")
-	_frame()
-	_tap(&"inventory")
-	_frame()
-	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("bag", POTIONS)))
-	_frame()
-	_tap(&"accept")
-	_frame()
-	_input.send_virtual_aim(0, Vector2.ZERO)
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "the potions ring")
-	return inventory
+## Open the Equipment screen (Select) and its quick slot `arm`'s list (the d-pad's arms are Equipment's
+## to bind: the owner, 2026-12-07).
+func _open_arm(arm: int) -> EquipmentScript:
+	var screen: EquipmentScript = _hud.get_equipment(0)
+	if not screen.is_open():
+		_tap(&"inventory")
+		_frame()
+	for _step in 8:
+		_press(&"quick_down")
+	for _step in 6:
+		_press(&"quick_left")
+	for _step in arm:
+		_press(&"quick_right")
+	check_equal([screen.focused_slot().get("kind"), screen.focused_slot().get("at")], [Slots.Kind.QUICK, arm], "on quick slot %d" % arm)
+	_press(&"accept")
+	return screen
 
 
-func _point(inventory: InventoryScript, id: StringName) -> void:
-	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("item", id)))
+func _press(action: StringName) -> void:
+	_tap(action)
 	_frame()
 
 
-func test_a_dpad_arm_in_the_inventory_binds_the_potion_pointed_at() -> void:
+## Pick `id` in the open list and put it in the slot (A).
+func _choose(screen: EquipmentScript, id: StringName) -> void:
+	var at: int = -1
+	var cands: Array[Dictionary] = screen.candidates()
+	for row in cands.size():
+		if cands[row]["id"] == id:
+			at = row
+	check(at >= 0, "%s offered" % id)
+	for _step in cands.size():
+		_press(&"quick_up")
+	for _step in at:
+		_press(&"quick_down")
+	_press(&"accept")
+	_frame()
+
+
+func test_equipment_binds_a_potion_to_an_arm_and_moves_it() -> void:
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "two healing potions")
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"max_health", 1)), "a max health potion")
 	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(1)], [&"healing", &"max_health"], "taken, each filled a free arm (the owner, 2026-11-20)")
 	_wizard.inventory.bind_quick(0, POTIONS, &"")
 	_wizard.inventory.bind_quick(1, POTIONS, &"")
 	_frame()
-	var inventory: InventoryScript = _open_potions()
-	_point(inventory, &"healing")
-	check(inventory.hint_verbs().has("Bind"), "the hint row says Bind")
-	_tap(&"quick_up")
-	_frame()
-	_frame()
+	var screen: EquipmentScript = _open_arm(0)
+	_choose(screen, &"healing")
 	check_equal(_wizard.inventory.quick_id(0), &"healing", "up: bound to the healing potion")
-	var glyph := inventory.find_child("RingQuick0", true, false) as Control
-	check(glyph != null and glyph.visible, "up's glyph beside it on the ring")
-	_point(inventory, &"max_health")
-	_tap(&"quick_up")
-	_frame()
-	_frame()
+	_open_arm(0)
+	_choose(screen, &"max_health")
 	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(1)], [&"max_health", &""], "another potion on up takes its place")
-	_tap(&"quick_right")
-	_frame()
-	_frame()
+	_open_arm(1)
+	_choose(screen, &"max_health")
 	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(1)], [&"", &"max_health"], "right: it moved off up")
-	_tap(&"quick_right")
-	_frame()
-	_frame()
-	check_equal(_wizard.inventory.quick_id(1), &"", "on its own arm again: let go")
 	check(_uses.is_empty(), "nothing drunk from inside the menu")
 
 
@@ -225,42 +229,19 @@ func test_an_empty_cross_always_shows_beside_the_staffs() -> void:
 	check(panel.get_combined_minimum_size().x <= 160.0, "and the panel fits a quarter pane: %s" % panel.get_combined_minimum_size())
 
 
-func test_a_bound_potion_with_none_left_stays_greyed_on_the_ring() -> void:
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "one healing potion")
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"vigor", 1)), "one vigor potion")
+func test_a_bound_potion_with_none_left_stays_bound() -> void:
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "one healing potion, auto-bound up")
 	_world.hurt(_wizard, 50)
 	_frame()
-	var inventory: InventoryScript = _open_potions()
-	_point(inventory, &"healing")
-	_tap(&"accept")
-	var shades: Array[int] = []
-	for _step in 8:
+	_tap(&"quick_up")
+	for _step in 4:
 		_frame()
-		shades.append(inventory.shade_of(&"healing"))
-	check_equal(_wizard.inventory.count_of(POTIONS, &"healing"), 0, "drunk from the ring: none left")
-	var at: int = inventory.entry_of("item", &"healing")
-	check_equal(at, 0, "bound up, it stays on the ring, in its own place (Smooth: never jumps to the end)")
-	check_equal(int(inventory.entries()[at]["count"]), 0, "with its count 0")
-	var seen: Array[int] = []
-	for shade in shades:
-		if seen.is_empty() or seen.back() != shade:
-			seen.append(shade)
-	check_equal(seen, [1, 2, 3] as Array[int], "it greys a shade a frame from its icon (Smooth), never at once: %s" % [shades])
-	_point(inventory, &"healing")
-	check_equal([inventory.hint_verbs()[0], inventory.hint_verbs()[4]], ["Use", "Bind"], "the hint row")
-	var live: Array[bool] = inventory.menu().hint_live()
-	check_equal([live[0], live[1], live[4]], [false, false, true], "none left: Use and Drop dimmed, Bind lit")
-	_tap(&"quick_down")
+	check_equal(_wizard.inventory.count_of(POTIONS, &"healing"), 0, "drunk in play: none left")
+	check_equal(_wizard.inventory.quick_id(0), &"healing", "the arm keeps it (the owner, 2026-11-20)")
+	var screen: EquipmentScript = _hud.get_equipment(0)
+	_tap(&"inventory")
 	_frame()
-	_frame()
-	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(2)], [&"", &"healing"], "bound down from the ring with none left: it moved")
-	check(inventory.entry_of("item", &"healing") != InventoryScript.NONE, "still on the ring")
-	_tap(&"quick_down")
-	_frame()
-	_frame()
-	check_equal(_wizard.inventory.quick_id(2), &"", "on its own arm again: let go")
-	check_equal(inventory.entry_of("item", &"healing"), InventoryScript.NONE, "let go, it leaves the ring")
-	check(inventory.entry_of("item", &"vigor") != InventoryScript.NONE, "the vigor potion held stays")
+	check_equal(screen.mirror().quick_id(0), &"healing", "Equipment's quick slot shows it bound")
 
 
 func test_on_the_held_map_the_dpad_moves_the_pick_and_drinks_nothing() -> void:
@@ -400,24 +381,6 @@ func test_a_relic_used_in_play_shows_its_recharge_as_the_simulation_counts_it() 
 	for _step in 20:
 		_frame()
 	check(cross.recharge_rows(0) < held, "the tick runs: it sinks as the simulation counts (%d of %d)" % [cross.recharge_rows(0), held])
-	var inventory: InventoryScript = _hud.get_inventory(0)
-	# Select opens Equipment; Select again the Inventory tab.
-	_tap(&"inventory")
-	_frame()
-	_tap(&"inventory")
-	_frame()
-	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("bag", &"relics")))
-	_frame()
-	_tap(&"accept")
-	_frame()
-	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("item", relic.id)))
-	_frame()
-	check(inventory.recharging(relic.id) and inventory.recharge_rows(relic.id) > 0, "the ring shows it recharging too: %d rows" % inventory.recharge_rows(relic.id))
-	# On the Relics ring A wears and takes off (the owner's relic slots of 2026-12-07): its d-pad arm uses it.
-	check_equal([inventory.menu().hint_verbs()[0], inventory.menu().hint_live()[0]], ["Take off", true], "A takes the worn relic off, recharging or not")
-	for _step in 50:
-		_frame()
-	check(not inventory.recharging(relic.id), "recharged")
 	_world.registry.remove(&"relics", relic.id)
 	content.call("remove", &"relics", relic.id)
 

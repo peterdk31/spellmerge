@@ -2,10 +2,9 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the d-pad's quick-use slots and the held map's legend (the owner, 2026-11-20).
 ##
 ## In the hub (the dev staffs, tests/support/dev_hub.gd), four players on virtual pads, each wizard with
-## a six-slot staff of six cards on RB and potions: the inventory's potions ring with the healing
-## potion pointed at, bound to the d-pad's up by a press (its glyph beside it, "Bind" on the hint row;
-## quick_inventory_bind), then the small healing potion pointed at, bound left with none left: still on
-## the ring, greyed with 0 (quick_ring_none_left); every corner panel with its d-pad cross beside
+## a six-slot staff of six cards on RB and potions: P1's Equipment screen with its up arm's list open,
+## the healing potions picked (quick_equipment_list), then bound to up (quick_equipment_bind); every
+## corner panel with its d-pad cross beside
 ## six-slot staff rows: up the healing potions, right the max health potion, left the small healing
 ## potions with none left (greyed, 0), down bound to nothing; P2's cross with nothing bound, every arm
 ## an empty cell (the cross always shows, the owner's of 2026-11-20) (quick_panels), and P1's and
@@ -67,28 +66,41 @@ func take() -> void:
 		if index != 0:
 			inventory.bind_quick(0, POTIONS, &"healing")
 	await settle(20)
-	# P1 binds the healing potions to up in the inventory.
-	await open_inventory_tab(0)
-	if not await wait_for(func() -> bool: return _hud.call("get_inventory", 0).call("is_open")):
-		fail("P1's inventory did not open")
+	# P1 binds the healing potions to up on the Equipment screen (its quick slots: row 6, the up arm).
+	tap(0, &"inventory")
+	var screen: Node = _hud.call("get_equipment", 0)
+	if not await wait_for(func() -> bool: return screen.call("is_open")):
+		fail("P1's Equipment screen did not open")
 		return
-	var menu: Node = _hud.call("get_inventory", 0)
-	await _point(menu, "bag", POTIONS)
+	for _step in 6:
+		tap(0, &"quick_down")
+		await settle(1)
 	tap(0, &"accept")
-	await settle(4)
-	await _point(menu, "item", &"healing")
-	tap(0, &"quick_up")
+	await settle(2)
+	var cands: Array = screen.call("candidates")
+	var at: int = -1
+	for index in cands.size():
+		if (cands[index] as Dictionary).get("id") == &"healing":
+			at = index
+	if at < 0:
+		fail("the healing potions are not offered to up")
+		return
+	for _step in cands.size():
+		tap(0, &"quick_up")
+		await settle(1)
+	for _step in at:
+		tap(0, &"quick_down")
+		await settle(1)
+	await settle(10)
+	await shot("quick_equipment_list")
+	tap(0, &"accept")
 	await settle(10)
 	var wizard := flow.call("get_wizard", 0) as Actor
 	if wizard.inventory.quick_id(0) != &"healing":
-		fail("the d-pad's up did not bind the healing potion")
+		fail("Equipment did not bind the healing potion to up")
 		return
-	await shot("quick_inventory_bind")
-	await _point(menu, "item", &"small_healing")
-	await settle(10)
-	await shot("quick_ring_none_left")
-	_input.call("send_virtual_aim", 0, Vector2.ZERO)
-	tap(0, &"inventory")
+	await shot("quick_equipment_bind")
+	tap(0, &"back")
 	await settle(30)
 	await shot("quick_panels")
 	var panel := _hud.call("get_panel", 0) as Control
@@ -200,11 +212,3 @@ func _key(key: Key, down: bool) -> void:
 	_input.call("handle_event", press)
 
 
-## Point P1's right stick at the entry of `menu` whose `key` is `value`, and hold it there.
-func _point(menu: Node, key: String, value: Variant) -> void:
-	var entry: int = menu.call("entry_of", key, value)
-	if entry < 0:
-		fail("%s %s is not on P1's ring" % [key, value])
-		return
-	_input.call("send_virtual_aim", 0, menu.call("menu").call("direction_to", entry))
-	await settle(6)

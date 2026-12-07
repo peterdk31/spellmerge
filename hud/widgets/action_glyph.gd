@@ -35,7 +35,8 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 enum Size { REGULAR, SLIM }
 const GLYPH_HEIGHT: float = 10.0
 const FONT_SIZE: int = 8
-## The slim chip: this high, its least widths these (its word in `UiText`'s label role).
+## The slim chip: at least this high (higher when its word's line needs it, at the Large text
+## size), its least widths these (its word in `UiText`'s label role).
 const SLIM_HEIGHT: float = 8.0
 const SLIM_KEY_MIN_WIDTH: float = 8.0
 const SLIM_KEY_MARGIN: float = 4.0
@@ -139,7 +140,14 @@ func chip_size() -> Size:
 
 ## The chip's height in layout pixels at its size.
 func glyph_height() -> float:
-	return SLIM_HEIGHT if _chip_size == Size.SLIM else GLYPH_HEIGHT
+	return slim_height() if _chip_size == Size.SLIM else GLYPH_HEIGHT
+
+
+## A slim chip's height at the text size now: SLIM_HEIGHT, or its word's line and an art pixel's
+## room and the Outline over and under it, whole layout pixels, when that is more.
+static func slim_height() -> float:
+	var line: float = ceilf(UiText.font().get_height(UiText.size_of(UiText.Role.LABEL)))
+	return maxf(SLIM_HEIGHT, line + 4.0 * ART)
 
 
 ## What is drawn, as GlyphsScript.glyph answers: shape, label and colour.

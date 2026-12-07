@@ -23,13 +23,11 @@ theme_override_constants/separation = 4
 [node name="Overline" type="Label" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ThinLabel"
-theme_override_colors/font_color = Color(0.639216, 0.623529, 0.721569, 1)
+theme_type_variation = &"MenuOverline"
 text = "MENU"
 
 [node name="Title" type="Label" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ThinTitle"
-theme_override_colors/font_color = Color(0.956863, 0.945098, 0.917647, 1)
+theme_type_variation = &"MenuTitle"
 text = "Paused"

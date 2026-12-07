@@ -424,6 +424,8 @@ func _set_choices() -> void:
 ## Off, a list's every word, a slider's longest), so the card keeps its width as a switch flips, the
 ## tab and the page change. Measured afresh each time, so it follows the Text size.
 func _fit_widths() -> void:
+	# A parent hears a theme change before its children: the tabs and rows measure again first.
+	_tabs.measure()
 	var needs: Dictionary = {}
 	for row: Button in _controls:
 		(row as RailRowScript).measure()
@@ -689,33 +691,32 @@ func _add_hint() -> ActionGlyphScript:
 	_hint_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_row.add_theme_constant_override(&"separation", HINTS_GAP)
-	_accept_glyph = _add_prompt("Accept")
-	_accept_words = _accept_glyph.get_parent().get_child(1) as Label
-	var glyph: ActionGlyphScript = _add_prompt("Back")
-	_back_words = glyph.get_parent().get_child(1) as Label
+	_accept_glyph = ActionGlyphScript.new()
+	_accept_words = _add_prompt("Accept", _accept_glyph)
+	var glyph := ActionGlyphScript.new()
+	_back_words = _add_prompt("Back", glyph)
 	_rows.add_child(_hint_row)
 	return glyph
 
 
-## One prompt of the row: a slim chip and its words in the thin face's body role. Returns the chip.
-func _add_prompt(node_name: String) -> ActionGlyphScript:
+## One prompt of the row: `glyph` as a slim chip and its words in the theme's `MenuPrompt` (the thin
+## face's body role, muted). Returns the words.
+func _add_prompt(node_name: String, glyph: ActionGlyphScript) -> Label:
 	var pair := HBoxContainer.new()
 	pair.name = node_name
 	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pair.add_theme_constant_override(&"separation", HINT_GAP)
-	var glyph := ActionGlyphScript.new()
 	glyph.name = node_name + "Glyph"
 	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pair.add_child(glyph)
 	var words := Label.new()
 	words.name = node_name + "Words"
-	words.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
-	words.add_theme_color_override(&"font_color", HudArt.TEXT_MUTED)
+	words.theme_type_variation = &"MenuPrompt"
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pair.add_child(words)
 	_hint_row.add_child(pair)
-	return glyph
+	return words
 
 
 ## A slider in `row` (`RailRow.add_track`: its value's word and a flat track at its right), for

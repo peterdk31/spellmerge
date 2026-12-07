@@ -707,11 +707,14 @@ func test_the_card_follows_the_text_size() -> void:
 		for row: String in TAB_ROWS[tab_name]:
 			all_as_wide = all_as_wide and _menu().button(row).custom_minimum_size.x == wide
 	var row_large: float = _menu().button("Fullscreen").get_combined_minimum_size().y
+	var tabs_least: float = _menu().tabs().get_combined_minimum_size().x
+	var rows_wide: float = (_menu().get_node("Rows") as Control).custom_minimum_size.x
 	UiText.apply(TextSize.NORMAL)
 	_menu().propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
 	check(large.x > normal.x and large.y > normal.y, "bigger at Large: %s to %s" % [normal, large])
 	check(row_large > row_normal, "taller rows: %s to %s" % [row_normal, row_large])
 	check(all_as_wide, "every row as wide at Large")
+	check(rows_wide >= tabs_least, "the card as wide as the tabs measured at Large: %s, %s" % [rows_wide, tabs_least])
 	check(large.x <= 640.0 and large.y <= 360.0, "inside the view at Large: %s" % [large])
 	check_equal(_menu().get_combined_minimum_size(), normal, "as it was at Normal")
 

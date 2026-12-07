@@ -78,7 +78,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Steps only while the box slides.
 	set_process(false)
-	_measure()
+	measure()
 
 
 func _make_glyph(node_name: String) -> ActionGlyphScript:
@@ -109,7 +109,7 @@ func set_tabs(names: Array[String]) -> void:
 	_selected = 0
 	_t = 1.0
 	_from_shades.resize(_names.size())
-	_measure()
+	measure()
 
 
 func tab_count() -> int:
@@ -253,7 +253,7 @@ func _tabs_width() -> float:
 	return _names_width() + TAB_GAP * maxf(0.0, _widths.size() - 1.0)
 
 
-func _measure() -> void:
+func measure() -> void:
 	_widths.clear()
 	_caps.clear()
 	var font: Font = UiText.font()
@@ -262,7 +262,7 @@ func _measure() -> void:
 		var caps: String = tab_name.to_upper()
 		_caps.append(caps)
 		_widths.append(ceilf(font.get_string_size(caps, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + 2.0 * TAB_PAD)
-	_height = maxf(ceilf(font.get_height(font_size)) + 2.0 * NAME_PAD_Y, ActionGlyphScript.SLIM_HEIGHT + 2.0)
+	_height = maxf(ceilf(font.get_height(font_size)) + 2.0 * NAME_PAD_Y, ActionGlyphScript.slim_height() + 2.0)
 	custom_minimum_size = Vector2(_tabs_width() + 2.0 * (GLYPH_ROOM + GLYPH_GAP), _height)
 	_lay_out_glyphs()
 	queue_redraw()
@@ -284,7 +284,7 @@ func _notification(what: int) -> void:
 		_lay_out_glyphs()
 		queue_redraw()
 	elif what == NOTIFICATION_THEME_CHANGED and is_inside_tree():
-		_measure()
+		measure()
 
 
 func _draw() -> void:

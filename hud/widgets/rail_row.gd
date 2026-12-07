@@ -16,10 +16,11 @@ extends Button
 ##
 ## Nothing by colour alone: the focused row has the gold ring round it and a faint fill; the chosen
 ## cell its fill, its foot and its brighter word; a slider its value in words. **Smooth**: the ring
-## fades in and out (`HudArt.focus_ease`), the chosen cell slides to its new place and the words
-## cross-fade, the track's fill eases to its new length, all over a few frames by the view's own
+## fades in and out (`HudArt.focus_ease`), a greyed row fades to grey and back, the chosen cell
+## slides to its new place and the words cross-fade, the track's fill eases to its new length, all over a few frames by the view's own
 ## time (drawing only: the menu works while the game is paused). It steps only while something
-## moves. Draw order: shapes, then text. The words are the thin face's body role (`UiText`), so the
+## moves, and measures its words only when they, its choices or the text size change (never a
+## frame). Draw order: shapes, then text. The words are the thin face's body role (`UiText`), so the
 ## row follows the Text size setting: `measure` sets its height again (the menu calls it before it
 ## lays its rows out) and it measures again on NOTIFICATION_THEME_CHANGED.
 ##
@@ -56,15 +57,30 @@ var _choices: Array[String] = []
 var _track: Range = null
 var _focus: float = 0.0
 var _focused: bool = false
-## The value last drawn, and the chosen cell's and the track's place as they move to it (from, to,
-## how far: 0 to 1).
+## How greyed it is drawn (0 to 1): eases toward `disabled`.
+var _dim: float = 0.0
+## The value last shown, the one before it, and how far the move between them is (0 to 1): the
+## chosen cell's place and the track's fill when it began.
 var _shown_value: String = ""
 var _from_value: String = ""
+## The choice the value moves from (its words fade out).
+var _was_chosen: int = -1
 var _move: float = 1.0
 var _from_cell: Rect2 = Rect2()
 var _from_fill: float = 0.0
 ## The track's fill share last drawn (a new value's fill eases from it).
 var _last_fill: float = 0.0
+## Measured when the words, the choices or the text size change, never while drawing: the label,
+## the value, its chosen choice and note, each word's width, each cell's width and all of them.
+var _label: String = ""
+var _value: String = ""
+var _chosen: int = -1
+var _note: String = ""
+var _label_width: float = 0.0
+var _value_width: float = 0.0
+var _note_width: float = 0.0
+var _cell_widths: PackedFloat32Array = PackedFloat32Array()
+var _cells_width: float = 0.0
 
 
 func _init() -> void:
@@ -87,7 +103,7 @@ func _notification(what: int) -> void:
 ## The words a choice offers, in the order its cells show them ("Off", "On").
 func set_choices(words: Array[String]) -> void:
 	_choices = words.duplicate()
-	queue_redraw()
+	_remember()
 
 
 func choices() -> Array[String]:
@@ -110,7 +126,9 @@ func add_track(low: float, high: float, step: float, value: float) -> Range:
 	bar.visible = false
 	add_child(bar)
 	_track = bar
+	_last_fill = _fill_share()
 	bar.value_changed.connect(_on_track_moved)
+	_remember()
 	return bar
 
 
@@ -135,15 +153,20 @@ func focus_strength() -> float:
 	return _focus
 
 
-## Whether the ring, the chosen cell or the track is still moving.
+## How greyed the row is drawn now (0 to 1).
+func dim_amount() -> float:
+	return _dim
+
+
+## Whether the ring, the grey, the chosen cell or the track is still moving.
 func is_moving() -> bool:
-	return _move < 1.0 or _focus != (1.0 if _focused else 0.0)
+	return _move < 1.0 or _focus != (1.0 if _focused else 0.0) or _dim != (1.0 if disabled else 0.0)
 
 
-## The row's height set from its words' line at the text size now.
+## The row's height set from its words' line at the text size now, and its words measured again.
 func measure() -> void:
 	custom_minimum_size.y = row_height()
-	queue_redraw()
+	_remember()
 
 
 ## The row's height: its words' line and PAD_Y over and under them, whole layout pixels.
@@ -156,23 +179,49 @@ func width_for(texts: Array[String]) -> float:
 	var widest: float = 0.0
 	for each in texts:
 		var parts: PackedStringArray = _split(each)
-		var value_width: float = _value_width(parts[1]) if parts[1] != "" else 0.0
+		var value_width: float = _value_width_of(parts[1]) if parts[1] != "" else 0.0
 		widest = maxf(widest, _text_width(parts[0]) + (GAP + value_width if value_width > 0.0 else 0.0))
 	return ceilf(widest + 2.0 * PAD_X)
 
 
 ## The row's words before its value ("Fog"), and its value ("On"; empty for a plain row).
 func label() -> String:
-	return _split(text)[0]
+	return _label
 
 
 func value() -> String:
-	return _split(text)[1]
+	return _value
 
 
-## Move the ring and the value on by `delta` seconds (`_process` calls it; tests call it directly).
+## Show `words` ("Label: value"): a new value's cell, words and fill move to it from where they are
+## drawn now (at once while the row is hidden).
+func show_words(words: String) -> void:
+	if words == text:
+		return
+	text = words
+	var was_cell: Rect2 = _chosen_rect()
+	var was_chosen: int = _chosen
+	_remember()
+	if _value == _shown_value:
+		return
+	if _shown_value != "" and is_visible_in_tree():
+		var e: float = _eased(_move)
+		_from_cell = _lerp_rect(_from_cell, was_cell, e)
+		_from_fill = lerpf(_from_fill, _last_fill, e)
+		_from_value = _shown_value
+		_was_chosen = was_chosen
+		_move = 0.0
+		_wake()
+	else:
+		_move = 1.0
+	_shown_value = _value
+
+
+## Move the ring, the grey and the value on by `delta` seconds (`_process` calls it; tests call it
+## directly).
 func step(delta: float) -> void:
 	_focus = HudArt.focus_ease(_focus, _focused, delta)
+	_dim = HudArt.focus_ease(_dim, disabled, delta)
 	if _move < 1.0:
 		_move = minf(1.0, _move + minf(delta, MOVE_SECONDS / 3.0) / MOVE_SECONDS)
 	queue_redraw()
@@ -187,6 +236,23 @@ func _process(delta: float) -> void:
 func _wake() -> void:
 	queue_redraw()
 	set_process(is_moving())
+
+
+## The words split and measured again (the words, the choices or the text size changed).
+func _remember() -> void:
+	var parts: PackedStringArray = _split(text)
+	_label = parts[0]
+	_value = parts[1]
+	_chosen = _chosen_of(_value)
+	_note = _value.substr(_choices[_chosen].length()).strip_edges() if _chosen >= 0 else ""
+	_label_width = _text_width(_label)
+	_value_width = _text_width(_value)
+	_note_width = _text_width(_note) if _note != "" else 0.0
+	_cell_widths = _widths_of_cells()
+	_cells_width = 0.0
+	for width in _cell_widths:
+		_cells_width += width
+	queue_redraw()
 
 
 ## "Label: value" split at its first separator; a row with neither a choice nor a track is its words
@@ -229,8 +295,10 @@ func _segmented() -> bool:
 
 
 ## Each cell's width (a single cell: as wide as the widest word, so it never jumps).
-func _cell_widths() -> PackedFloat32Array:
+func _widths_of_cells() -> PackedFloat32Array:
 	var widths := PackedFloat32Array()
+	if _choices.is_empty():
+		return widths
 	if _segmented():
 		for word in _choices:
 			widths.append(_text_width(word) + 2.0 * CELL_PAD_X)
@@ -242,43 +310,41 @@ func _cell_widths() -> PackedFloat32Array:
 	return widths
 
 
-func _cells_width() -> float:
-	var total: float = 0.0
-	for width in _cell_widths():
-		total += width
-	return total
-
-
 ## How wide value `shown` is drawn.
-func _value_width(shown: String) -> float:
+func _value_width_of(shown: String) -> float:
 	if _track != null:
 		return _text_width(shown) + TRACK_GAP + TRACK_WIDTH
 	if _choices.is_empty():
 		return _text_width(shown)
 	var note: String = _note_of(shown)
-	return _cells_width() + (_text_width(note) + TRACK_GAP if note != "" else 0.0)
+	return _cells_width + (_text_width(note) + TRACK_GAP if note != "" else 0.0)
 
 
-## The cells' rects, right-aligned in the row.
-func _cell_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	var widths: PackedFloat32Array = _cell_widths()
-	var tall: float = ceilf(_font().get_height(_font_size())) + 2.0 * CELL_PAD_Y
-	var top: float = floorf((size.y - tall) / 2.0)
-	var x: float = size.x - PAD_X - _cells_width()
-	for width in widths:
-		rects.append(Rect2(x, top, width, tall))
-		x += width
-	return rects
+## The cells' height and top, and where the first starts.
+func _cell_tall() -> float:
+	return ceilf(_font().get_height(_font_size())) + 2.0 * CELL_PAD_Y
 
 
-## The chosen cell's rect for `shown`, or an empty one.
-func _chosen_rect(shown: String) -> Rect2:
-	var rects: Array[Rect2] = _cell_rects()
+func _cells_left() -> float:
+	return size.x - PAD_X - _cells_width
+
+
+## Cell `at`'s rect, right-aligned in the row.
+func _cell_rect(at: int) -> Rect2:
+	var x: float = _cells_left()
+	for before in at:
+		x += _cell_widths[before]
+	var tall: float = _cell_tall()
+	return Rect2(x, floorf((size.y - tall) / 2.0), _cell_widths[at], tall)
+
+
+## The chosen cell's rect for the value shown, or an empty one.
+func _chosen_rect() -> Rect2:
+	if _cell_widths.is_empty():
+		return Rect2()
 	if not _segmented():
-		return rects[0] if not rects.is_empty() else Rect2()
-	var at: int = _chosen_of(shown)
-	return rects[at] if at >= 0 else Rect2()
+		return _cell_rect(0)
+	return _cell_rect(_chosen) if _chosen >= 0 else Rect2()
 
 
 ## The track's fill share for the slider now (0 to 1).
@@ -288,7 +354,18 @@ func _fill_share() -> float:
 	return clampf((_track.value - _track.min_value) / (_track.max_value - _track.min_value), 0.0, 1.0)
 
 
+## The slider moved: its fill eases there from where it is drawn (its words may not change).
 func _on_track_moved(_moved: float) -> void:
+	if is_visible_in_tree():
+		var e: float = _eased(_move)
+		_from_fill = lerpf(_from_fill, _last_fill, e)
+		_from_cell = _lerp_rect(_from_cell, _chosen_rect(), e)
+		_was_chosen = _chosen
+		_move = 0.0
+		_wake()
+	else:
+		_from_fill = _fill_share()
+		_last_fill = _from_fill
 	queue_redraw()
 
 
@@ -296,27 +373,6 @@ func _on_track_moved(_moved: float) -> void:
 static func _eased(t: float) -> float:
 	var left: float = 1.0 - clampf(t, 0.0, 1.0)
 	return 1.0 - left * left * left
-
-
-## Show `words` ("Label: value"): a new value's cell, words and fill move to it from where they are
-## drawn now (at once while the row is hidden).
-func show_words(words: String) -> void:
-	if words == text:
-		return
-	text = words
-	var shown: String = value()
-	if shown == _shown_value:
-		return
-	if _shown_value != "" and is_visible_in_tree():
-		var e: float = _eased(_move)
-		_from_cell = _lerp_rect(_from_cell, _chosen_rect(_shown_value), e)
-		_from_fill = lerpf(_from_fill, _last_fill, e)
-		_from_value = _shown_value
-		_move = 0.0
-		_wake()
-	else:
-		_move = 1.0
-	_shown_value = shown
 
 
 static func _lerp_rect(from: Rect2, to: Rect2, e: float) -> Rect2:
@@ -330,64 +386,65 @@ static func _lerp_rect(from: Rect2, to: Rect2, e: float) -> Rect2:
 	return Rect2(left, to.position.y, right - left, to.size.y)
 
 
+## A word's colour `dim` of the way to greyed.
+func _greyed(color: Color) -> Color:
+	return color.lerp(HudArt.TEXT_DIM, _dim)
+
+
 func _draw() -> void:
+	if _dim != (1.0 if disabled else 0.0) and not is_processing():
+		# Greyed or back (the menu set `disabled`): it eases there.
+		set_process(true)
 	var whole := Rect2(Vector2.ZERO, size)
 	var e: float = _eased(_move)
+	var moving: bool = _move < 1.0
 	var font: Font = _font()
 	var font_size: int = _font_size()
-	var dim: bool = disabled
 	var baseline: float = roundf((size.y - font.get_height(font_size)) / 2.0 + font.get_ascent(font_size))
+	var track_x: float = size.x - PAD_X - TRACK_WIDTH
+	var cell := Rect2()
 	# Shapes: the focus's fill and ring, then the value's cells or track.
 	if _focus > 0.0:
 		draw_rect(whole.grow(-HudArt.A), Color(FOCUS_FILL, FOCUS_FILL.a * _focus))
 		HudArt.focus_ring(self, whole.grow(-HudArt.A), _focus)
-	var shown: String = value()
-	var texts: Array = []
 	if _track != null:
-		var track_x: float = size.x - PAD_X - TRACK_WIDTH
 		var track_y: float = floorf(size.y / 2.0)
-		var fill: float = _fill_share()
-		_last_fill = fill
-		var drawn_fill: float = lerpf(_from_fill, fill, e) if _move < 1.0 else fill
+		_last_fill = _fill_share()
+		var drawn_fill: float = lerpf(_from_fill, _last_fill, e) if moving else _last_fill
 		HudArt.hairline(self, Vector2(track_x, track_y), TRACK_WIDTH, TRACK)
 		var length: float = roundf(drawn_fill * TRACK_WIDTH / HudArt.A) * HudArt.A
-		var lit: Color = HudArt.TEXT_DIM if dim else (HudArt.GOLD if _focused else HudArt.TEXT_MUTED)
-		HudArt.accent_bar(self, Vector2(track_x, track_y - HudArt.A), length, lit)
-		draw_rect(Rect2(track_x + minf(length, TRACK_WIDTH - KNOB), track_y - 2.0, KNOB, 4.0 + HudArt.A), HudArt.TEXT_DIM if dim else HudArt.TEXT)
-		texts.append([shown, Vector2(track_x - TRACK_GAP - _text_width(shown), baseline), HudArt.TEXT_DIM if dim else HudArt.TEXT_MUTED])
-	elif not _choices.is_empty():
-		var rects: Array[Rect2] = _cell_rects()
-		var to_cell: Rect2 = _chosen_rect(shown)
-		var cell: Rect2 = _lerp_rect(_from_cell, to_cell, e) if _move < 1.0 else to_cell
+		HudArt.accent_bar(self, Vector2(track_x, track_y - HudArt.A), length, _greyed(HudArt.GOLD if _focused else HudArt.TEXT_MUTED))
+		draw_rect(Rect2(track_x + minf(length, TRACK_WIDTH - KNOB), track_y - 2.0, KNOB, 4.0 + HudArt.A), _greyed(HudArt.TEXT))
+	elif not _cell_widths.is_empty():
+		var to_cell: Rect2 = _chosen_rect()
+		cell = _lerp_rect(_from_cell, to_cell, e) if moving else to_cell
 		if _segmented():
-			for rect in rects:
-				HudArt.segment(self, rect, false, false)
+			for at in _cell_widths.size():
+				HudArt.segment(self, _cell_rect(at), false, false)
 		if cell.size != Vector2.ZERO:
-			HudArt.segment(self, cell, true, _focused and not dim)
-		var chosen: int = _chosen_of(shown)
-		var was: int = _chosen_of(_from_value) if _move < 1.0 else chosen
+			HudArt.segment(self, cell, true, _focused and not disabled)
+	# Then the words: the label, then the value's.
+	draw_string(font, Vector2(PAD_X, baseline), _label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _greyed(HudArt.TEXT))
+	if _track != null:
+		draw_string(font, Vector2(track_x - TRACK_GAP - _value_width, baseline), _value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _greyed(HudArt.TEXT_MUTED))
+	elif not _cell_widths.is_empty():
+		var was: int = _was_chosen if moving else _chosen
 		if _segmented():
+			var x: float = _cells_left()
 			for at in _choices.size():
-				var bright: float = (e if at == chosen else 0.0) + (1.0 - e if at == was else 0.0)
-				var word_color: Color = HudArt.TEXT_DIM.lerp(HudArt.TEXT, clampf(bright, 0.0, 1.0))
-				if dim:
-					word_color = HudArt.TEXT_DIM
-				texts.append([_choices[at], Vector2(rects[at].position.x + CELL_PAD_X, baseline), word_color])
+				var bright: float = (e if at == _chosen else 0.0) + (1.0 - e if at == was else 0.0)
+				var word_color: Color = _greyed(HudArt.TEXT_DIM.lerp(HudArt.TEXT, clampf(bright, 0.0, 1.0)))
+				draw_string(font, Vector2(x + CELL_PAD_X, baseline), _choices[at], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, word_color)
+				x += _cell_widths[at]
 		else:
 			# One cell: the old word fades out as the new one fades in.
-			var word: String = _choices[chosen] if chosen >= 0 else shown
-			var color: Color = HudArt.TEXT_DIM if dim else HudArt.TEXT
-			if _move < 1.0 and was >= 0 and was != chosen:
-				texts.append([_choices[was], Vector2(cell.position.x + CELL_PAD_X, baseline), Color(color, 1.0 - e)])
+			var color: Color = _greyed(HudArt.TEXT)
+			var at_word := Vector2(cell.position.x + CELL_PAD_X, baseline)
+			if moving and was >= 0 and was != _chosen:
+				draw_string(font, at_word, _choices[was], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(color, 1.0 - e))
 				color = Color(color, e)
-			texts.append([word, Vector2(cell.position.x + CELL_PAD_X, baseline), color])
-		var note: String = _note_of(shown)
-		if note != "":
-			var cells_left: float = size.x - PAD_X - _cells_width()
-			texts.append([note, Vector2(cells_left - TRACK_GAP - _text_width(note), baseline), HudArt.TEXT_DIM if dim else HudArt.TEXT_MUTED])
-	elif shown != "":
-		texts.append([shown, Vector2(size.x - PAD_X - _text_width(shown), baseline), HudArt.TEXT_DIM if dim else HudArt.TEXT_MUTED])
-	# Then the words.
-	draw_string(font, Vector2(PAD_X, baseline), label(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, HudArt.TEXT_DIM if dim else HudArt.TEXT)
-	for each: Array in texts:
-		draw_string(font, each[1], each[0], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, each[2])
+			draw_string(font, at_word, _choices[_chosen] if _chosen >= 0 else _value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		if _note != "":
+			draw_string(font, Vector2(_cells_left() - TRACK_GAP - _note_width, baseline), _note, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _greyed(HudArt.TEXT_MUTED))
+	elif _value != "":
+		draw_string(font, Vector2(size.x - PAD_X - _value_width, baseline), _value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _greyed(HudArt.TEXT_MUTED))

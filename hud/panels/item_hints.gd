@@ -412,8 +412,11 @@ func _show_shelf(player: int) -> void:
 	var more: Array[Dictionary] = _compare_more(player, subject)
 	if options.size() > 1:
 		more.append(ItemHintScript.next_entry())
-	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), more, subject.is_empty())
-	_put_card(player, subject)
+	# At an altar the comparison is on the hint's own card (the owner, 2026-12-07: "No need for the
+	# extra panel below"): the row names the item, its card no name or tier of its own.
+	var at_altar: bool = int(view.get("altar", -1)) >= 0
+	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), more, subject.is_empty() or at_altar)
+	_put_card(player, subject, at_altar)
 
 
 ## What `player`'s card shows of the item `view` (`ItemCardData.subject_of`); empty with no card data.
@@ -439,14 +442,15 @@ func _compare_more(player: int, subject: Dictionary) -> Array[Dictionary]:
 	return more
 
 
-## `player`'s hint shows `subject`'s card (compared with its hand), or rolls its card up for none.
-func _put_card(player: int, subject: Dictionary) -> void:
+## `player`'s hint shows `subject`'s card (compared with its hand; `headless`: no name and tier of its
+## own, the row naming the item), or rolls its card up for none.
+func _put_card(player: int, subject: Dictionary, headless: bool = false) -> void:
 	_subjects[player] = subject
 	if subject.is_empty():
 		_hints[player].hide_card()
 		return
 	var hand: int = _hand_of(player, subject)
-	_hints[player].show_card(subject, card_data.against_of(player, subject, hand), card_data.against_words(player, subject, hand))
+	_hints[player].show_card(subject, card_data.against_of(player, subject, hand), card_data.against_words(player, subject, hand), headless)
 
 
 ## What A may do at player `player`'s shop item or altar spot, in order: buy it (not at an altar spot

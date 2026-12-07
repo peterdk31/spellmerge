@@ -181,7 +181,7 @@ func test_the_hand_compared_with_and_its_steps() -> void:
 	check_equal(ItemCardDataScript.hand_action(1), &"staff_2", "RT's glyph is its staff's cast button")
 	check_equal(ItemCardDataScript.hand_action(-1), &"", "no hand, no button")
 	check_equal(data.default_hand(0, {"kind": ItemKinds.CARD, "id": &"bolt"}), -1, "a card is compared with no hand")
-	check_equal(data.against_words(0, {"kind": ItemKinds.RELIC, "id": &"ember_ward"}, -1), "vs nothing worn", "a relic against nothing for now")
+	check_equal(data.against_words(0, {"kind": ItemKinds.RELIC, "id": &"ember_ward"}, -1), "slot free", "a relic with no slots told: a slot free")
 
 
 ## The hint over a ground staff shows its card, compared with the hand it would go on; its row says
@@ -237,7 +237,7 @@ func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
 	check(_hint().card().visible, "the card while A buys")
-	check_equal(_hint().title(), "Buy (12)", "the verb and the price: the card names it")
+	check_equal(_hint().title(), "Buy Crystal staff (12)", "at an altar the row names the item (its card has no name line)")
 	check_equal(_hint().row().actions(), [&"take", &"alternate", &"extra"] as Array[StringName], "A, X's compare, Y's next")
 	check(_hud.get_item_hints().cycle(0), "X steps the hand at an altar too")
 	_settle_hint()
@@ -252,6 +252,43 @@ func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_hud.get_item_hints().step_action(0)
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 1, "back at the buy: still RT")
+
+
+## A relic is compared with the relics worn (`relics_worn_changed`): a slot free, else each worn one
+## named, nothing chosen for the player; the shown card follows a change of what is worn.
+func test_a_relic_is_compared_with_the_relics_worn() -> void:
+	var data: ItemCardDataScript = _hud.get_item_hints().card_data
+	var relic: Dictionary = {"kind": ItemKinds.RELIC, "id": &"ember_ward"}
+	_bus.relics_worn_changed.emit(0, [&"ember_ward", &""] as Array[StringName])
+	_hud.step_hints(0.016)
+	check_equal(data.against_words(0, relic, -1), "slot free", "one slot free")
+	var before: int = data.version_of(0)
+	_bus.relics_worn_changed.emit(0, [&"ember_ward", &"ember_ward"] as Array[StringName])
+	_hud.step_hints(0.016)
+	check(data.version_of(0) > before, "a change of what is worn makes the card again")
+	var words: String = data.against_words(0, relic, -1)
+	check(words.begins_with("replaces ") and words.ends_with("?") and words.contains(" or "), "every slot full: each worn one named, a question (%s)" % words)
+	check_equal(data.against_words(1, relic, -1), "slot free", "another seat's own")
+
+
+## At an altar the comparison is on the hint's own card (the owner, 2026-12-07: no extra panel): the
+## row names the item, the card has no name or tier of its own; a shop's item keeps its card's name.
+func test_an_altar_shows_the_comparison_on_its_own_card() -> void:
+	_hold([&"bolt"], true)
+	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"], "altar": 2, "altar_title": "Staff altar", "more": []}
+	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), view)
+	_settle_hint()
+	var hint: ItemHintScript = _hint()
+	check_equal(hint.title(), "Buy Crystal staff (12)", "the row names the item")
+	check(hint.card().visible and hint.card().headless, "the card under it, with no name line")
+	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "the comparison on it")
+	check_equal(hint.card().rows().size(), ItemStatsScript.STATS.size(), "every number")
+	var shop: Dictionary = view.duplicate()
+	shop.erase("altar")
+	_bus.shelf_near_changed.emit(0, 9, Vector2(40, 40), shop)
+	_settle_hint()
+	check(not hint.card().headless, "a shop's item: the card names it")
+	check_equal(hint.title(), "Buy (12)", "and the row the verb alone")
 
 
 ## A hand told before its staff's plan counts as free, and compared as empty.
@@ -338,7 +375,7 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	for frame in 12:
 		menu.step()
 	check_equal(detail.title(), "Ember Ward", "the next choice's card")
-	check_equal(detail.against_text(), "vs nothing worn", "a relic against nothing")
+	check_equal(detail.against_text(), "slot free", "a relic: a slot free")
 	check_equal(menu.full_height(), height, "the menu's height kept")
 	var box := Rect2(Vector2.ZERO, Vector2(menu.size.x, menu.full_height()))
 	check(box.encloses(Rect2(detail.position, detail.size)), "the card inside the menu")

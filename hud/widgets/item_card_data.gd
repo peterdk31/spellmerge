@@ -11,8 +11,10 @@ extends RefCounted
 ##
 ## **A staff is compared with the hand it would go on:** the first free hand (compared with nothing),
 ## else the hand of the staff most like it (the same staff), else RB; `next_hand` steps through the
-## four (X wherever the card shows: the hint's row shows X, the switch icon and the hand's glyph). **A relic** is compared with nothing for now (the relic
-## slots are another task's). Cards, potions and the rest are not compared.
+## four (X wherever the card shows: the hint's row shows X, the switch icon and the hand's glyph).
+## **A relic** is compared with the relics worn (`relics_worn_changed`, the mirror's `worn_relics`):
+## "slot free" while a relic slot is free, else "replaces Ember Ward?" (each worn one named; nothing
+## chosen for the player). Cards, potions and the rest are not compared.
 ##
 ##     var subject: Dictionary = data.subject_of(seat, view)
 ##     var hand: int = data.default_hand(seat, subject)
@@ -34,7 +36,10 @@ const CARD_ICON: float = 8.0
 ## The words over the rows, by what it is compared with.
 const VS_STAFF: String = "vs %s (%s)"
 const VS_EMPTY: String = "vs empty hand (%s)"
-const VS_NOTHING: String = "vs nothing worn"
+## A relic's words: a relic slot free, else the worn relics it would replace one of.
+const RELIC_SLOT_FREE: String = "slot free"
+const RELIC_REPLACES: String = "replaces %s?"
+const RELIC_OR: String = " or "
 
 ## Spells (a staff's preview, its cards' icons) and the registry (a staff's content, an item's look);
 ## either may be null (tests): what it needs of them is then left out.
@@ -58,6 +63,7 @@ func bind(events: EventsScript) -> void:
 	ViewLater.hear(events.inventory_announced, _on_inventory_announced)
 	ViewLater.hear(events.owned_staff_changed, _on_owned_staff_changed)
 	ViewLater.hear(events.hands_changed, _on_hands_changed)
+	ViewLater.hear(events.relics_worn_changed, _on_relics_worn_changed)
 
 
 ## Seat `seat`'s mirror (its staffs and hands; tests fill one by hand).
@@ -139,6 +145,19 @@ func default_hand(seat: int, subject: Dictionary) -> int:
 	return 0
 
 
+## A relic's words for seat `seat`: "slot free" while a relic slot is free (or none told yet), else
+## "replaces A or B?" naming each relic worn.
+func relic_words(seat: int) -> String:
+	var worn: Array[StringName] = mirror_of(seat).worn_relics()
+	if worn.is_empty() or worn.has(&""):
+		return RELIC_SLOT_FREE
+	var names := PackedStringArray()
+	for id: StringName in worn:
+		var shown: String = String(ItemLooks.of(ItemKinds.RELIC, id, registry as RegistryScript, spells)["name"])
+		names.append(shown if shown != "" else String(id))
+	return RELIC_REPLACES % RELIC_OR.join(names)
+
+
 ## The button of hand `hand` (its staff's cast: RB, RT, LB, LT on a pad), for its glyph; `&""` for none.
 static func hand_action(hand: int) -> StringName:
 	var casts: Array[StringName] = InputManagerScript.CAST_ACTIONS
@@ -151,7 +170,7 @@ static func next_hand(hand: int) -> int:
 
 
 ## What `subject` is compared with on hand `hand` of seat `seat`: the numbers of the staff on it
-## (`ItemStats.numbers_of_plan`), empty for an empty hand, a relic (nothing worn) or anything else.
+## (`ItemStats.numbers_of_plan`), empty for an empty hand, a relic (its words say what it replaces) or anything else.
 func against_of(seat: int, subject: Dictionary, hand: int) -> Dictionary:
 	if not compares_hands(subject) or hand < 0 or hand >= HANDS:
 		return {}
@@ -159,12 +178,12 @@ func against_of(seat: int, subject: Dictionary, hand: int) -> Dictionary:
 	return ItemStatsScript.numbers_of_plan(mirror.plan_of(mirror.on_hand(hand)))
 
 
-## The words over the rows: "vs Maul staff (RB)", "vs empty hand (LT)", "vs nothing worn" (a relic),
-## or none.
+## The words over the rows: "vs Maul staff (RB)", "vs empty hand (LT)", for a relic "slot free" or
+## "replaces Ember Ward?" (`relic_words`), or none.
 func against_words(seat: int, subject: Dictionary, hand: int) -> String:
 	var kind: StringName = StringName(subject.get("kind", &""))
 	if kind == ItemKinds.RELIC:
-		return VS_NOTHING
+		return relic_words(seat)
 	if kind != ItemKinds.STAFF or hand < 0 or hand >= HANDS:
 		return ""
 	var mirror: InventoryMirrorScript = mirror_of(seat)
@@ -263,4 +282,10 @@ func _on_owned_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
 func _on_hands_changed(player: int, hands: PackedInt32Array) -> void:
 	if player >= 0 and player < SEATS:
 		_mirrors[player].hear_hands(hands)
+		_versions[player] += 1
+
+
+func _on_relics_worn_changed(player: int, worn: Array[StringName]) -> void:
+	if player >= 0 and player < SEATS:
+		_mirrors[player].hear_worn(worn)
 		_versions[player] += 1

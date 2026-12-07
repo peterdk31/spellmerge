@@ -228,8 +228,10 @@ func show_note(player: int, words: String) -> void:
 
 
 ## Show the item card under its words: `subject` (`ItemCardData.subject_of`) compared with `against`
-## under `words` (`item_card.gd`'s `show_card`); an empty subject rolls it up.
-func show_card(subject: Dictionary, against: Dictionary = {}, words: String = "") -> void:
+## under `words` (`item_card.gd`'s `show_card`); an empty subject rolls it up. `headless`: the card
+## shows no name and tier of its own (at an altar, where the row names the item).
+func show_card(subject: Dictionary, against: Dictionary = {}, words: String = "", headless: bool = false) -> void:
+	_card.headless = headless
 	_card.show_card(subject, against, words)
 	_lay_out()
 	queue_redraw()

@@ -150,14 +150,14 @@ func test_y_at_an_altar_steps_a_to_a_reroll_and_a_sale() -> void:
 	_hud.step_hints(0.016)
 	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
 	var row: Control = hint.call("row") as Control
-	check_equal(String(hint.call("title")), "Buy (8)", "A buys first (its card names it)")
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "A buys first (at an altar the row names it)")
 	check_equal(String(hint.call("line")), "Carrier altar", "the altar's line (under the card)")
 	check_equal(row.call("actions"), [&"take", &"extra"] as Array[StringName], "beside A, Y")
 	check_equal(int((row.call("entry_of", &"extra") as Dictionary).get(&"icon", 0)), ActionRowScript.Icon.NEXT, "with the next icon, no words")
 	_frame()
 	_tap(0, &"alternate")
 	_frame()
-	check_equal(String(hint.call("title")), "Buy (8)", "X steps no action at an altar (a card has no hands to compare)")
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "X steps no action at an altar (a card has no hands to compare)")
 	_tap(0, &"extra")
 	_frame()
 	check_equal(String(hint.call("title")), "Reroll Carrier altar", "Y: A rerolls the altar")
@@ -175,7 +175,7 @@ func test_y_at_an_altar_steps_a_to_a_reroll_and_a_sale() -> void:
 	check(bool(hint.call("is_refused")), "a refused sale shakes the hint")
 	_tap(0, &"extra")
 	_frame()
-	check_equal(String(hint.call("title")), "Buy (8)", "round again to the buy")
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "round again to the buy")
 	check(bought.is_empty(), "nothing bought on the way")
 	# A spot of the altar standing empty: only the `more`.
 	_bus.shelf_near_changed.emit(0, 6, Vector2(40, 40), {"kind": &"altar", "id": &"", "count": 1, "name": "Carrier altar", "icon": null, "altar": 6, "altar_title": "Carrier altar", "more": [more[1]]})
@@ -197,7 +197,7 @@ func test_y_steps_nothing_while_a_ground_item_is_shown() -> void:
 	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
 	_hud.step_hints(0.016)
 	var hint: Control = _hud.get_item_hints().call("hint_of", 0) as Control
-	check_equal(String(hint.call("title")), "Buy (8)", "the altar's first action still")
+	check_equal(String(hint.call("title")), "Buy Bolt (8)", "the altar's first action still")
 
 
 func test_the_hint_names_the_item_in_its_tier_colour() -> void:

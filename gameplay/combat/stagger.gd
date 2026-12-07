@@ -7,9 +7,11 @@ extends RefCounted
 ##
 ## - **A meter a body**, a row of packed arrays sized `Actors.ACTORS`, indexed by Combat's row (the
 ##   actor id). Its numbers are its kind's (`StaggerKind`, a row of `StaggerRules`, copied as the
-##   body is registered: `open`): its interrupt mark, its whole, its drain a second, whether a full
-##   meter dazes it and whether its changes are told on the bus. A kind with a mark of 0 (a prop's,
-##   `&""`) has no meter: nothing fills it.
+##   body is registered: `open`): its interrupt mark as a share of its most health (the owner,
+##   2026-12-07: "Early on, enemies should be easy to interrupt"), its drain a second as a share of
+##   its mark, whether a full meter dazes it and whether its changes are told on the bus; the points
+##   are worked out from the body's most health (`rescale`). Meter points are health points. A body
+##   of no kind (a prop's, `&""`) has no meter: nothing fills it.
 ## - **Two parts:** the whole (`_fill`, up to the kind's whole) and the interrupt part (`_toward`, up to
 ##   the mark). A hit's damage, a shove and a freeze fill both (`fill`), at any time; both drain at
 ##   the kind's rate each second (`tick`).
@@ -18,7 +20,7 @@ extends RefCounted
 ##   its interrupt part empties, so the next wind-up needs the whole mark again. No timed immunity. A
 ##   part already at its mark as a wind-up begins breaks it at the next thing that fills the meter.
 ## - **A full meter dazes** a body of a kind that dazes (bosses, mini bosses): its winding casts are
-##   broken, it acts no more for the rules' `daze_seconds` (`is_dazed`: Combat's pace is 0, the actor
+##   broken (its whole is the rules' `daze_scale` times its mark), it acts no more for the rules' `daze_seconds` (`is_dazed`: Combat's pace is 0, the actor
 ##   kit drops its driver's intent), the meter stays full and takes nothing meanwhile, and then it
 ##   empties. A kind that does not daze is only interrupted (its whole is its mark).
 ##
@@ -47,7 +49,13 @@ var spells: SpellsScript = null
 var events: EventsScript = null
 var rules: StaggerRules = RULES
 
-## Each row's kind's numbers, copied as its body is registered (`open`).
+## Each row's kind's shares, copied as its body is registered (`open`): its mark as a share of its
+## most health, and the share of its mark drained a second.
+var _mark_share: PackedFloat32Array = PackedFloat32Array()
+var _drain_share: PackedFloat32Array = PackedFloat32Array()
+## Each row's mark, whole and drain a second in meter points (health points), worked out from its
+## shares and its body's most health (`rescale`: as it opens and before each fill, so a body whose
+## most health changes, a boss as players join, is measured by what it has now).
 var _mark: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
 var _drain: PackedFloat32Array = PackedFloat32Array()
@@ -72,6 +80,8 @@ const CASTS: int = 4
 
 
 func _init() -> void:
+	_mark_share.resize(ACTORS)
+	_drain_share.resize(ACTORS)
 	_mark.resize(ACTORS)
 	_whole.resize(ACTORS)
 	_drain.resize(ACTORS)
@@ -91,23 +101,39 @@ func bind(spell_runtime: SpellsScript, bus: EventsScript) -> void:
 	events = bus
 
 
-## The row `row` holds a body of the kind `kind` now (`&""`: none, no meter); `casts` for a body of the
-## actor kit. Its meter starts empty.
-func open(row: int, kind: StringName, casts: bool) -> void:
+## The row `row` holds a body of the kind `kind` now (`&""`: none, no meter) with `most_health`;
+## `casts` for a body of the actor kit. Its meter starts empty.
+func open(row: int, kind: StringName, casts: bool, most_health: float) -> void:
 	clear(row)
 	var numbers: StaggerKind = rules.kind_of(kind) if kind != &"" and rules != null else null
-	if numbers == null or numbers.mark <= 0.0:
+	if numbers == null or numbers.mark_share <= 0.0:
 		return
-	_mark[row] = numbers.mark
-	_whole[row] = numbers.whole()
-	_drain[row] = numbers.drain
-	_flags[row] = (DAZES if numbers.dazes and numbers.whole() > numbers.mark else 0) | (TOLD if numbers.told else 0) | (CASTS if casts else 0)
+	_mark_share[row] = numbers.mark_share
+	_drain_share[row] = numbers.drain_share
+	_flags[row] = (DAZES if numbers.dazes and rules.daze_scale > 1.0 else 0) | (TOLD if numbers.told else 0) | (CASTS if casts else 0)
+	rescale(row, most_health)
 	_tell(row)
+
+
+## The row's body has `most_health` now: its mark (its kind's share of it), its whole (the rules'
+## `daze_scale` times the mark for a body that dazes, else the mark) and its drain, in points. Its
+## meter keeps its points, within the new whole and mark. A body with no health has no meter.
+func rescale(row: int, most_health: float) -> void:
+	var mark: float = _mark_share[row] * maxf(most_health, 0.0)
+	if mark == _mark[row]:
+		return
+	_mark[row] = mark
+	_whole[row] = mark * (rules.daze_scale if _flags[row] & DAZES != 0 else 1.0)
+	_drain[row] = mark * _drain_share[row]
+	_fill[row] = minf(_fill[row], _whole[row])
+	_toward[row] = minf(_toward[row], mark)
 
 
 ## The row holds no meter (its body went, or another is registered there).
 func clear(row: int) -> void:
 	var told: bool = _flags[row] & TOLD != 0 and (_fill[row] > 0.0 or _dazed_left[row] > 0.0)
+	_mark_share[row] = 0.0
+	_drain_share[row] = 0.0
 	_mark[row] = 0.0
 	_whole[row] = 0.0
 	_drain[row] = 0.0
@@ -147,6 +173,13 @@ func fill(row: int, amount: float) -> void:
 		_broke[row] += 1
 		_toward[row] = 0.0
 	_tell(row)
+
+
+## A hit on the row's body: its `damage` (what it took) and its shove of `push` pixels a second
+## (after the body's mass; 0: none) fill the meter, once, as one amount. The one entry for a hit, so
+## an extra stagger of a shot (a later card's) is added here, beside the damage.
+func hit(row: int, damage: float, push: float) -> void:
+	fill(row, maxf(damage, 0.0) + (push * rules.shove_share if push > 0.0 and rules != null else 0.0))
 
 
 ## A shove of `push` pixels a second (after the body's mass) on the row's body: the rules' share of
@@ -237,9 +270,15 @@ func share_of(row: int) -> float:
 ## Where on the row's whole (0 to 1) the next wind-up is broken: the whole less what the interrupt
 ## part still needs to reach its mark.
 func mark_share_of(row: int) -> float:
-	if _whole[row] <= 0.0:
+	return mark_share(_fill[row], _toward[row], _mark[row], _whole[row])
+
+
+## Where on a meter of `whole` points (0 to 1) its next wind-up breaks, its whole at `fill` and its
+## interrupt part at `toward` of `mark`: the one formula, for Combat's view's copy too.
+static func mark_share(fill_points: float, toward: float, mark: float, whole: float) -> float:
+	if whole <= 0.0:
 		return 1.0
-	return clampf((_fill[row] - _toward[row] + _mark[row]) / _whole[row], 0.0, 1.0)
+	return clampf((fill_points - toward + mark) / whole, 0.0, 1.0)
 
 
 ## A snapshot restored: every told meter is told anew (`_told_at`, DERIVED).

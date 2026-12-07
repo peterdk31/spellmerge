@@ -861,6 +861,7 @@ func _apply_status_row(caster: int, row: int, status_id: StringName, duration: f
 		_tell_status(caster, node, FREEZE)
 		# Being frozen staggers (`CombatStagger.froze`).
 		if _same(row, node):
+			stagger.rescale(row, _most_health(row))
 			stagger.froze(row)
 	return true
 
@@ -1136,6 +1137,12 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	_last_kind[row] = kind
 	_last_name[row] = profile.source_name if profile != null else ""
 	var left: float = _take(row, by, kept, quiet) if kept > 0.0 else _left_of(row)
+	# The stagger meter (`CombatStagger.hit`): a hit's damage and its shove fill it, before anyone
+	# hears the hit, so a wind-up a listener starts on this body is not broken by this same hit. Not
+	# a burn's tick (no hit), not the killing hit (its row goes).
+	if not tick and left != 0.0:
+		stagger.rescale(row, _most_health(row))
+		stagger.hit(row, kept, strength / _mass(row) if strength > 0.0 else 0.0)
 	# Nobody hears a quiet hit that does not kill (a wizard's went to it directly, `_take`).
 	if events != null and not (quiet and left != 0.0):
 		var card: StringName = profile.card if profile != null else &""
@@ -1158,10 +1165,6 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		# nothing (a ward took it all).
 		if not tick and kept > 0.0:
 			events.actor_hurt.emit(actor, kept, where, _tag, kind)
-	# The stagger meter (`CombatStagger`): a hit's damage and its shove fill it; a burn's tick is no
-	# hit. Before a death, which frees the row; a listener may have forgotten the body.
-	if not tick and left != 0.0 and _same(row, node):
-		stagger.fill(row, kept + (strength / _mass(row) * stagger.rules.shove_share if strength > 0.0 and stagger.rules != null else 0.0))
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
@@ -1170,6 +1173,15 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		_discharge(actor, team, node, centre, amount * one_share * discharge_share / 100.0, charger)
 	_discharged = discharge_share > 0.0
 	return true
+
+
+## The row's body's most health now (a kit Actor's Health, after its scaling; a plain body's row),
+## what its stagger marks are shares of; 0 for a kit Actor with no Health.
+func _most_health(row: int) -> float:
+	if _body[row] == BODY_ACTOR:
+		var kit: Actor = _nodes[row] as Actor
+		return kit.health.max_health if kit.health != null else 0.0
+	return _max_health[row]
 
 
 ## What the row's body has left now, as `_take` would return it (-1 for a kit Actor with no Health).
@@ -1912,6 +1924,7 @@ func _freeze(by: int, row: int, seconds: float) -> void:
 		var node: Node2D = _nodes[row]
 		_tell_status(by, node, FREEZE)
 		if _same(row, node):
+			stagger.rescale(row, _most_health(row))
 			stagger.froze(row)
 
 
@@ -2184,6 +2197,7 @@ func _on_carry_ended(_caster: int, target: Node, _carrier: int, way: Vector2, pi
 	elif way != Vector2.ZERO and _pin_push[row] > 0.0:
 		_knock[row] = way.normalized() * _pin_push[row] / _mass(row)
 		# A plow's shove staggers as a hit's does.
+		stagger.rescale(row, _most_health(row))
 		stagger.shove(row, _pin_push[row] / _mass(row))
 	_pin[row] = 0
 	_pin_tag[row] = 0
@@ -2416,7 +2430,7 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 	_air[row] = 1 if body == BODY_ACTOR and (node as Actor).is_airborne() else 0
 	_add_target(row)
 	# Its stagger meter (`CombatStagger`), of its kind (`Actor.stagger_kind`); a plain body has none.
-	stagger.open(row, (node as Actor).stagger_kind() if body == BODY_ACTOR else &"", body == BODY_ACTOR)
+	stagger.open(row, (node as Actor).stagger_kind() if body == BODY_ACTOR else &"", body == BODY_ACTOR, _most_health(row))
 	if body == BODY_ACTOR and events != null:
 		# Its wards (RL7b), from its Inventory, which may have told them before the body was here.
 		events.relics_asked.emit(row)

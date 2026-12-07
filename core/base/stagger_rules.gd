@@ -7,7 +7,9 @@ extends Resource
 
 ## The kinds, each named by its `id` (enemy, elite, wizard, soul, boss, mini_boss).
 @export var kinds: Array[StaggerKind] = []
-## Meter points a shove adds, per pixel a second of the push the body takes (after its mass): a
+## The whole meter of a kind that dazes, as times its interrupt mark (the owner, 2026-12-07: 2.5).
+@export_range(1.0, 10.0, 0.05, "or_greater") var daze_scale: float = 2.5
+## Meter points (health points) a shove adds, per pixel a second of the push the body takes (after its mass): a
 ## heavy hit, a slam, a storm hit, a plow's carry shove the meter more than their damage alone.
 @export_range(0.0, 1.0, 0.001, "or_greater") var shove_share: float = 0.02
 ## The share of the body's interrupt mark a freeze adds as it lands.
@@ -51,8 +53,14 @@ func problems() -> PackedStringArray:
 		if seen.has(kind.id):
 			out.append("stagger kind '%s' is named twice" % kind.id)
 		seen[kind.id] = true
+	for kind: StaggerKind in kinds:
+		if kind != null and kind.dazes and not (daze_seconds > 0.0):
+			out.append("stagger kind '%s' dazes but daze_seconds is 0: set it above 0" % kind.id)
+			break
 	if not has_kind(fallback):
 		out.append("the fallback stagger kind '%s' has no row" % fallback)
 	if not (shove_share >= 0.0) or not (freeze_share >= 0.0) or not (daze_seconds >= 0.0):
 		out.append("shove_share, freeze_share and daze_seconds are 0 or more")
+	if not (daze_scale > 1.0):
+		out.append("daze_scale is above 1: a dazing body's whole meter is past its mark")
 	return out

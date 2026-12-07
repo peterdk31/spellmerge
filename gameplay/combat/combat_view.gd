@@ -165,7 +165,7 @@ func stagger_row(row: int) -> Vector4:
 	var whole: float = _stagger_whole[row]
 	if whole <= 0.0:
 		return Vector4(0.0, 1.0, 0.0, 0.0)
-	return Vector4(clampf(_stagger_fill[row] / whole, 0.0, 1.0), clampf((_stagger_fill[row] - _stagger_toward[row] + _stagger_mark[row]) / whole, 0.0, 1.0), _stagger_dazed[row], 1.0 if _stagger_flags[row] & CombatStagger.DAZES != 0 else 0.0)
+	return Vector4(clampf(_stagger_fill[row] / whole, 0.0, 1.0), CombatStagger.mark_share(_stagger_fill[row], _stagger_toward[row], _stagger_mark[row], whole), _stagger_dazed[row], 1.0 if _stagger_flags[row] & CombatStagger.DAZES != 0 else 0.0)
 
 
 ## True when the row's meter is told on the bus (a wizard's, a boss's: the HUD draws it).

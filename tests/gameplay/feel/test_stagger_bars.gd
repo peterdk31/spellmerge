@@ -34,7 +34,7 @@ func test_a_bar_fades_in_eases_and_fades_out() -> void:
 	var imp: Actor = _imp(Vector2(50.0, 50.0))
 	_bars.step(FRAME)
 	check_equal(_bars.count, 0, "an empty meter shows nothing")
-	_world.combat.hit(EventsScript.NO_PLAYER, imp, 3.0)
+	_world.combat.hit(EventsScript.NO_PLAYER, imp, 6.0)
 	_bars.step(FRAME)
 	check_equal(_bars.count, 1, "a filled meter shows a bar")
 	var alpha: float = _bars.bar_alpha_of(imp.id)
@@ -68,8 +68,8 @@ func test_a_wizards_meter_has_no_bar_in_the_world() -> void:
 func test_a_daze_fades_in_over_the_head_and_out_as_it_ends() -> void:
 	var imp: Actor = _imp(Vector2(80.0, 80.0))
 	# A body that dazes, as a boss's kind of meter.
-	_world.combat.stagger.open(imp.id, &"boss", true)
-	_world.combat.stagger.fill(imp.id, _rules().kind_of(&"boss").whole())
+	_world.combat.stagger.open(imp.id, &"boss", true, 50.0)
+	_world.combat.stagger.fill(imp.id, _world.combat.stagger.whole_of(imp.id))
 	check(_world.combat.stagger.is_dazed(imp.id), "it is dazed")
 	_bars.step(FRAME)
 	var daze: float = _bars.daze_alpha_of(imp.id)

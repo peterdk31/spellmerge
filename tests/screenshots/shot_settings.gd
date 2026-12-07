@@ -5,7 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## inside the 640 x 360 view; the flat look's "Rail" (HUD redesign H4a): a glass card, small-caps
 ## tabs with a gold underline, switches as Off | On cells, the focused row ringed in gold.
 ##
-## Shots: `pause_main` (the main page), `settings_graphics` (Fullscreen, Effects, Dynamic lighting, Shadows, Fog, Ambient particles,
+## Shots: `pause_main` (the main page, just "Paused"), `pause_to_settings_easing` (two frames after
+## Settings is chosen: the card's height easing), `settings_graphics` (Fullscreen, Effects, Dynamic lighting, Shadows, Fog, Ambient particles,
 ## Environment interaction, Floor marks; Dynamic lighting focused), `settings_graphics_unlit`
 ## (Dynamic lighting off: Shadows, Fog and Ambient particles greyed), `settings_performance`,
 ## `settings_graphics_effects` ("Effects: Auto" focused, with the row feel draws: "Auto (High)"),
@@ -39,7 +40,15 @@ func take() -> void:
 		return
 	if not await _shot_fitting(menu, "pause_main", false):
 		return
-	await _press(ui_focus, menu, "Settings")
+	# Settings chosen: two frames on, the card part way to its height (Smooth).
+	ui_focus.call("focus", 0, menu.call("button", "Settings"))
+	tap(0, &"accept")
+	await settle(2)
+	save(await grab(), "pause_to_settings_easing")
+	if not await wait_for(func() -> bool: return not menu.call("is_resizing")):
+		fail("the card never reached its height")
+		return
+	await settle()
 	ui_focus.call("focus", 0, menu.call("button", "SpellLight"))
 	await settle()
 	if not await _shot_fitting(menu, "settings_graphics"):

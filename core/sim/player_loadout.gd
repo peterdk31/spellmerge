@@ -22,7 +22,8 @@ extends RefCounted
 ##   arm (0 to QUICK_SLOTS - 1), the bag and id of the item bound to it, or none.
 ## - **Sigils** (`set_staff_sigils`, `staff_sigils`) and **rolled numbers** (`set_staff_rolled`,
 ##   `staff_rolled`; run loop RL5a): by staff number, what is put on it and, for a rolled staff, its
-##   numbers and name (a premade staff has none: its numbers are its content's).
+##   numbers and name (a premade staff has none: its numbers are its content's); its damage factor
+##   rides in a section of its own (DAMAGE), so a loadout from before it reads every factor as 1.
 ## - **Card levels** (run loop RL6a, `CardLevels`): a counted stack's level (`add_stack`'s `level`,
 ##   `stack_levels`) and a staff's cards' levels by slot (`set_staff_levels`, `staff_levels`). Only what
 ##   is above the first level is written; a loadout written before them reads as every card at the first.
@@ -58,12 +59,20 @@ const LEVELS: int = 7
 ## The Armory's pick (run loop RL8): the starter build's id (length 0: none). A loadout written before
 ## it (four to seven sections) is read as one with no pick.
 const STARTER: int = 8
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER]
+## A rolled staff's damage factor (`StaffNumbers.damage_mult`, 2026-12-07): by staff number, each one
+## not 1. A loadout written before it (four to eight sections) reads every rolled staff's as 1.
+const DAMAGE: int = 9
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER, DAMAGE]
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
 ## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
-## `StaffNumbers.FIELDS` as a 64-bit float (exactly as rolled), then its name (its length and letters).
+## `_ROLLED_FLOATS` as a 64-bit float (exactly as rolled), then its name (its length and letters).
 const _ROLLED_BYTES: int = 1 + 8 * 6 + 1
+## The numbers ROLLED writes as 64-bit floats, in order: `StaffNumbers.FIELDS` as they were when it was
+## made (its bytes never change; a number added since has a section of its own, as DAMAGE).
+const _ROLLED_FLOATS: Array[StringName] = [&"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread"]
+## The bytes of one rolled staff's damage in DAMAGE: its number (16 bits), its factor (a 64-bit float).
+const _DAMAGE_BYTES: int = 2 + 8
 
 ## The limits, the writers' and the decoder's: bags, counted stacks in all bags together, copies
 ## in a stack, staffs owned, a staff's number, the slots of a staff (StaffBase's range), hands.
@@ -83,7 +92,7 @@ const MAX_BYTES: int = 16384
 const _NO_STAFF_BYTES: int = 0xffff
 ## The bytes of an empty loadout: the section count, and each section's tag, length and count of none
 ## (LEVELS has two counts: its stacks' in 16 bits, its staffs'; STARTER an id's length of 0).
-const _EMPTY_BYTES: int = 1 + 4 * 6 + 3 + 3 + 4
+const _EMPTY_BYTES: int = 1 + 4 * 7 + 3 + 3 + 4
 ## The bytes of one stack's level in LEVELS: its bag's place, its place in the bag (16 bits), its level.
 const _STACK_LEVEL_BYTES: int = 4
 
@@ -213,7 +222,7 @@ func set_staff_rolled(number: int, numbers: StaffNumbers) -> bool:
 	# As a rolled staff's stack holds them: no more cards than its slots.
 	if numbers.slots > MAX_CARDS or (_staff_cards[_numbers.find(number)] as Array).size() > numbers.slots:
 		return false
-	var more: int = 2 + _ROLLED_BYTES + numbers.name.length()
+	var more: int = 2 + _ROLLED_BYTES + numbers.name.length() + (_DAMAGE_BYTES if numbers.damage_mult != 1.0 else 0)
 	if _size + more > MAX_BYTES:
 		return false
 	_rolled_numbers.append(number)
@@ -465,11 +474,13 @@ func equals(other: PlayerLoadout) -> bool:
 ## - QUICK: the count of bound slots, then each one's slot, its bag's name and its item's id.
 ## - SIGILS: the count of staffs with sigils, then each one's number (16 bits), its sigil count and ids.
 ## - ROLLED: the count of rolled staffs, then each one's number (16 bits), its slots, its other numbers
-##   (`StaffNumbers.FIELDS` in order, each a 64-bit float) and its name (its length and letters).
+##   (`_ROLLED_FLOATS` in order, each a 64-bit float) and its name (its length and letters).
 ## - LEVELS: the count of counted stacks above the first level (16 bits), then each one's bag (its place
 ##   among this loadout's bags, as BAGS writes them), its place in that bag (16 bits) and its level; then the count of staffs with a card
 ##   above the first level, then each one's number (16 bits), its level count and each level.
 ## - STARTER: the Armory's pick, an id (length 0: none).
+## - DAMAGE: the count of rolled staffs whose damage factor is not 1, then each one's number (16 bits)
+##   and its factor (a 64-bit float).
 func encode_into(out: PackedByteArray) -> void:
 	out.append(SECTIONS.size())
 	for tag in SECTIONS:
@@ -525,11 +536,10 @@ func encode_into(out: PackedByteArray) -> void:
 					_encode_u16(out, _rolled_numbers[at])
 					var numbers: StaffNumbers = _rolled[at]
 					out.append(numbers.slots)
-					for field: StringName in StaffNumbers.FIELDS:
-						if field != &"slots":
-							var place: int = out.size()
-							out.resize(place + 8)
-							out.encode_double(place, numbers.value_of(field))
+					for field: StringName in _ROLLED_FLOATS:
+						var place: int = out.size()
+						out.resize(place + 8)
+						out.encode_double(place, numbers.value_of(field))
 					var text: PackedByteArray = numbers.name.to_ascii_buffer()
 					out.append(text.size())
 					out.append_array(text)
@@ -556,6 +566,18 @@ func encode_into(out: PackedByteArray) -> void:
 						out.append(level)
 			STARTER:
 				_encode_id(out, _starter)
+			DAMAGE:
+				var dealt: int = 0
+				for numbers: StaffNumbers in _rolled:
+					if numbers.damage_mult != 1.0:
+						dealt += 1
+				out.append(dealt)
+				for at in _rolled.size():
+					if _rolled[at].damage_mult != 1.0:
+						_encode_u16(out, _rolled_numbers[at])
+						var place: int = out.size()
+						out.resize(place + 8)
+						out.encode_double(place, _rolled[at].damage_mult)
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -625,6 +647,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_levels(bytes, at, end)
 			STARTER:
 				problem = _read_starter(bytes, at, end)
+			DAMAGE:
+				problem = _read_damage(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -730,10 +754,9 @@ func _read_rolled(bytes: PackedByteArray, at: int, end: int) -> String:
 		var numbers := StaffNumbers.new()
 		numbers.slots = bytes[at + 2]
 		var place: int = at + 3
-		for field: StringName in StaffNumbers.FIELDS:
-			if field != &"slots":
-				numbers.set(field, bytes.decode_double(place))
-				place += 8
+		for field: StringName in _ROLLED_FLOATS:
+			numbers.set(field, bytes.decode_double(place))
+			place += 8
 		var length: int = bytes[place]
 		if length > StaffNumbers.MOST_NAME or place + 1 + length > end:
 			return "the name of rolled staff %d is cut short or too long" % number
@@ -792,6 +815,32 @@ func _read_levels(bytes: PackedByteArray, at: int, end: int) -> String:
 		at += many
 		if not CardLevels.any_above(levels) or not set_staff_levels(number, levels):
 			return "the levels of staff %d are none above the first, out of range, given twice or of a staff it does not own" % number
+	read_to = at
+	return ""
+
+
+## The DAMAGE section's payload, as `_read_bags`: each staff it names must be one of its rolled staffs,
+## named once, its factor not 1 and within a staff's range (`StaffNumbers.problems`). The ROLLED
+## section read it as 1; it is made again with its factor (its numbers are never changed).
+func _read_damage(bytes: PackedByteArray, at: int, end: int) -> String:
+	if at >= end:
+		return "the rolled staffs' damage is cut short"
+	var count: int = bytes[at]
+	at += 1
+	if at + _DAMAGE_BYTES * count > end:
+		return "the rolled staffs' damage is cut short"
+	for staff in count:
+		var number: int = bytes.decode_u16(at)
+		var mult: float = bytes.decode_double(at + 2)
+		at += _DAMAGE_BYTES
+		var place: int = _rolled_numbers.find(number)
+		if place < 0 or _rolled[place].damage_mult != 1.0 or mult == 1.0:
+			return "the damage of staff %d is of no rolled staff, given twice or 1" % number
+		var dealt: StaffNumbers = _rolled[place].with_damage(mult)
+		if not dealt.problems().is_empty() or _size + _DAMAGE_BYTES > MAX_BYTES:
+			return "the damage of staff %d is out of range" % number
+		_rolled[place] = dealt
+		_size += _DAMAGE_BYTES
 	read_to = at
 	return ""
 

@@ -173,9 +173,9 @@ func test_the_decoder_refuses_what_is_not_whole_and_in_bounds() -> void:
 	change.call("two sections", 0, 2)
 	change.call("three sections", 0, 3)
 	change.call("more sections than it knows", 0, PlayerLoadout.SECTIONS.size() + 1)
-	change.call("a section it does not know", bags, 9)
+	change.call("a section it does not know", bags, 0x7f)
 	change.call("a section out of its place", bags, PlayerLoadout.STAFFS)
-	change.call("a later section it does not know", at[3], 9)
+	change.call("a later section it does not know", at[3], 0x7f)
 	change.call("a section longer than its payload", bags + 1, good[bags + 1] + 1)
 	change.call("a section shorter than its payload", bags + 1, good[bags + 1] - 1)
 	# BAGS: count, then "cards" (5, c a r d s), its stacks (2 bytes), "bolt" (4, b o l t), 19 (2 bytes).
@@ -303,7 +303,7 @@ func test_the_partys_record_comes_back_and_bad_ones_are_refused() -> void:
 	more[0] = 0b1011
 	cases["a seat more than it holds"] = more
 	var bad: PackedByteArray = good.duplicate()
-	bad[1] = 9
+	bad[1] = PlayerLoadout.SECTIONS.size() + 1
 	cases["a loadout that is none"] = bad
 	for name: String in cases:
 		var kept: PartyLoadout = party.copy()

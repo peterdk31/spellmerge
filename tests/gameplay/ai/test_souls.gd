@@ -676,6 +676,36 @@ func test_a_rolled_staff_with_the_sigil_summons_as_the_wardens_does() -> void:
 
 
 
+## A soul holds a copy of its holder's staff (`Entities._place_soul`), so it casts with the staff's
+## damage factor too (the owner, 2026-12-07): its bolt hits for the staff's factor times the card's.
+func test_souls_cast_with_their_staff_s_damage_factor() -> void:
+	_setup()
+	var rules := root.get_node("Registry").call(&"get_resource", StaffRoll.FOLDER, &"rare") as StaffRollRules
+	var rolled: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(Sim.seeded(4), &"test_souls", 0, 0))
+	var strong: StaffNumbers = rolled.rolled.with_damage(1.7)
+	var stack := ItemStack.of_rolled(rolled.staff, strong, [&"bolt"] as Array[StringName])
+	stack.sigils = [&"staff_souls"] as Array[StringName]
+	check(wizard.inventory.put_on_hand(stack, 1), "it goes on LB")
+	_run(2.6)
+	check_equal(entities.souls_of_staff(wizard.id, 1), 1, "its first soul came")
+	# The soul of LB's staff (the setup's own staff calls souls too).
+	var soul: Actor = null
+	for each in _souls():
+		if each.caster.cards_of(0) == wizard.caster.cards_of(1) and each.caster.max_mana_of(0) == strong.max_mana:
+			soul = each
+	check(soul != null, "a soul of the staff")
+	if soul == null:
+		return
+	check_equal(soul.caster.staff_of(0).damage_mult, 1.7, "it holds the staff's factor")
+	var ids: Array[StringName] = [&"bolt"]
+	var plain: StaffBase = soul.caster.staff_of(0).duplicate() as StaffBase
+	plain.damage_mult = 1.0
+	var at_one: CompiledStaff = world.spells.compile_staff(ids, plain)
+	var its: CompiledStaff = world.spells.compile_staff(soul.caster.cards_of(0), soul.caster.staff_of(0))
+	var dealt: float = its.casts[0].group.spells[0].damage
+	check(is_equal_approx(dealt, at_one.casts[0].group.spells[0].damage * 1.7), "its bolt deals 1.7 times the card's: %s" % dealt)
+
+
 ## Makes `souls` stand and counts the casts each makes into `ticks` (the step it made it, `_ticks`) and `by_soul` (a
 ## count a soul, by its id).
 func _count_casts(souls: Array[Actor], ticks: Array[int], by_soul: Dictionary) -> void:

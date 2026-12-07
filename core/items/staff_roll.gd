@@ -33,14 +33,15 @@ const SimScript := preload("res://core/sim/sim.gd")
 const FOLDER: StringName = &"staff_rolls"
 ## The dice one roll takes (`dice_of`), in this order: the spend, the head, a die for each of
 ## `StaffNumbers.FIELDS` (by its place there), the card's chance and pick, the sigil's chance and pick.
-const DICE: int = 13
+const DICE: int = 14
 const DIE_SPEND: int = 0
 const DIE_HEAD: int = 1
 const DIE_FIELDS: int = 2
-const DIE_CARD: int = 9
-const DIE_CARD_PICK: int = 10
-const DIE_SIGIL: int = 11
-const DIE_SIGIL_PICK: int = 12
+## Past the fields' dice (DIE_FIELDS + StaffNumbers.FIELDS.size()).
+const DIE_CARD: int = 10
+const DIE_CARD_PICK: int = 11
+const DIE_SIGIL: int = 12
+const DIE_SIGIL_PICK: int = 13
 ## The least a number's die counts in its share of the spend, so no die leaves a number at its worst
 ## by itself.
 const DIE_FLOOR: float = 0.05
@@ -54,21 +55,30 @@ const SCALE: Dictionary = {
 	&"wind_up": Vector2(0.5, 0.0),
 	&"first_wait": Vector2(1.0, 0.0),
 	&"spread": Vector2(10.0, 0.0),
+	# A quarter to four times the cards' damage: wider than any roll of biome 1 (0.5 to 2), so a later
+	# biome's rules may roll wider by data alone and be worth more for it.
+	&"damage_mult": Vector2(0.25, 4.0),
 }
 ## How much each number counts in a staff's value (the rules weigh their spend the same way, so a
-## roll's value is its spend).
+## roll's value follows its spend). Damage counts over its whole wide scale: biome 1's range (0.5 to
+## 2) is two fifths of it, so its 5 there is the 2 the rules spend on that range, the most of any
+## number, since it scales every hit as a cooldown only paces a cycle.
 const WEIGHTS: Dictionary = {
 	&"slots": 1.5, &"max_mana": 1.0, &"mana_regen": 1.0, &"cooldown": 1.5, &"wind_up": 1.0, &"first_wait": 0.5, &"spread": 0.5,
+	&"damage_mult": 5.0,
 }
 ## The whole steps of each number: a slot, 5 mana, half a mana a second, a twentieth of a second,
-## half a degree. A rolled number is always one, so a loadout carries it exactly.
+## half a degree, a twentieth of the cards' damage. A rolled number is always one, so a loadout
+## carries it exactly.
 const STEPS: Dictionary = {
 	&"slots": 1.0, &"max_mana": 5.0, &"mana_regen": 0.5, &"cooldown": 0.05, &"wind_up": 0.05, &"first_wait": 0.05, &"spread": 0.5,
+	&"damage_mult": 0.05,
 }
 ## The value where each tier above common starts (uncommon, rare, very rare, fabled): where the common
 ## rules' (`content/staff_rolls/common.tres`) rolls cross a half, four fifths, nineteen twentieths and
 ## 199 two-hundredths.
-const TIER_AT: PackedFloat64Array = [0.49, 0.70, 0.846, 0.895]
+## (Damage counts over its wide scale, so a common roll's value lies lower than its spend.)
+const TIER_AT: PackedFloat64Array = [0.394, 0.554, 0.662, 0.699]
 
 
 ## The dice of one roll: DICE rolls of the run's chance `sim` under `purpose` and `key`, the

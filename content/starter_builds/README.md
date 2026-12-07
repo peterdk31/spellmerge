@@ -11,13 +11,14 @@ The Armory's builds (run loop RL8, [docs/milestones/run-loop.md](../../docs/mile
 - **A staff** may carry sigils (`StaffItem.sigils`, content/sigils), which the loadout carries as a staff's (`PlayerLoadout.set_staff_sigils`). It is a content staff of `content/wizard/staffs/` as it is, or a `StaffBase` of the build's own in its file whose `id` names the content staff it is drawn as and whose name (letters and spaces) and numbers are the build's: it travels as a rolled staff's numbers (`PlayerLoadout.set_staff_rolled`).
 - **The run takes the build itself** (`StarterBuild.loadout`): its staffs, hands and bag as a `PlayerLoadout`, with its id as the pick. Nothing is rolled; a recording carries the staffs and cards, so a later change to a build never changes an old recording.
 - **Every build has Play's dash** (a player always has a move), fair staffs (a starter's pool and a cooldown, never the dev staff) and wastes no card (`starter_checks.gd`). A build may hit its own caster (the owner dropped that rule on 2026-12-03).
+- **A staff's damage** (`StaffBase.damage_mult`, the owner, 2026-12-07) tunes a build's strength in place of its pace: the Marksman's Long staff keeps its quick 0.35 s at 75% damage, the Stormcaller's Storm staff casts every second at 85%. The Warden's Haunt staff keeps 1: its cooldown paces its souls' shared turns, and its damage is not held.
 - **Balance** (`tests/content/test_starter_balance.gd`, the daily suite, under the shared bench lock): fighter bots play every build through one fixed set of waves at 1 and 4 players and a training dummy is struck by each; each build's damage a second on the dummy is within 15% of the set's median (not the Warden's), and the bots' clear time and damage taken are printed (`STARTER BALANCE:` lines), not held (the owner, 2026-12-03: until the bots shop and merge; measured again at RL9b, the fights still spread far past 15% from seed to seed, so they stay reported).
 
 | Build | Play | Staffs (RB, RT, LB) | Bag |
 |---|---|---|---|
 | `brawler` (the default) | melee | Curl: shield, dash · Maul staff (6 slots, cooldown 0.05): swing, swing, slam | none |
-| `marksman` | ranged | Curl: dash · Long staff (6 slots, cooldown 0.5): fire, bolt | none |
-| `stormcaller` | area | Curl: dash · Storm staff (6 slots, cooldown 1.25): zap, rune | none |
+| `marksman` | ranged | Curl: dash · Long staff (6 slots, cooldown 0.35, damage 75%): fire, bolt | none |
+| `stormcaller` | area | Curl: dash · Storm staff (6 slots, cooldown 1, damage 85%): zap, rune | none |
 | `warden` | summons | Curl: dash · Haunt staff (6 slots, cooldown 0.4, the Staff Souls sigil: up to 4 souls cast it from its one pool and cooldown, never the Warden): bolt | none |
 
 ## Allowed files

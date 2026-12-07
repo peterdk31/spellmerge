@@ -18,7 +18,9 @@ extends RefCounted
 const FROZEN: bool = true
 ## Its numbers, in the order a loadout writes them and the builder shows them (each a `StaffBase`
 ## field of the same name: `ranges()`, `BETTER`).
-const FIELDS: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread"]
+## `damage_mult` came last (2026-12-07), so a row or loadout from before it is these less the last,
+## and reads its damage as 1.
+const FIELDS: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult"]
 ## The longest name a staff is given (a loadout's limit too): letters and spaces only (`is_name`).
 const MOST_NAME: int = 40
 
@@ -33,6 +35,8 @@ var cooldown: float = 0.5
 var wind_up: float = 0.0
 var first_wait: float = 0.0
 var spread: float = 0.0
+## What every spell cast from it deals, as a factor (`StaffBase.damage_mult`): 1 as the cards say.
+var damage_mult: float = 1.0
 ## Its name as shown ("Quick Curl staff"): the roll's words (`StaffRoll`); empty for a staff's own
 ## numbers (its `StaffBase`'s name is shown).
 var name: String = ""
@@ -50,6 +54,17 @@ static func of_base(base: StaffBase) -> StaffNumbers:
 	made.wind_up = base.wind_up
 	made.first_wait = base.first_wait
 	made.spread = base.spread
+	made.damage_mult = base.damage_mult
+	return made
+
+
+## These numbers and name with `mult` for its damage: a new one (this one is never changed).
+func with_damage(mult: float) -> StaffNumbers:
+	var made := StaffNumbers.new()
+	for field: StringName in FIELDS:
+		made.set(field, get(field))
+	made.name = name
+	made.damage_mult = mult
 	return made
 
 
@@ -96,10 +111,13 @@ func problems() -> PackedStringArray:
 
 
 ## The numbers as the builder shows them, short lines that fit its info panel: "12 slots, 300 mana",
-## "+40/s, cooldown 1.2s", then the wind-up, the cast delay and the spread, each only when not 0
-## ("Wind-up 0.45s", "Delay 0.5s, spread 3.5°").
+## "+40/s, cooldown 1.2s", then its damage when not as the cards say ("Damage 80%"), then the
+## wind-up, the cast delay and the spread, each only when not 0 ("Wind-up 0.45s", "Delay 0.5s,
+## spread 3.5°").
 func lines() -> PackedStringArray:
 	var out := PackedStringArray(["%d slots, %s mana" % [slots, _short(max_mana)], "+%s/s, cooldown %ss" % [_short(mana_regen), _short(cooldown)]])
+	if damage_mult != 1.0:
+		out.append("Damage %s%%" % _short(damage_mult * 100.0))
 	if wind_up > 0.0:
 		out.append("Wind-up %ss" % _short(wind_up))
 	var last := PackedStringArray()
@@ -132,4 +150,4 @@ static func _short(value: float) -> String:
 
 
 func _to_string() -> String:
-	return "StaffNumbers(%s: %d slots, %s mana +%s, cd %s, wind %s, wait %s, spread %s)" % [name, slots, max_mana, mana_regen, cooldown, wind_up, first_wait, spread]
+	return "StaffNumbers(%s: %d slots, %s mana +%s, cd %s, wind %s, wait %s, spread %s, damage x%s)" % [name, slots, max_mana, mana_regen, cooldown, wind_up, first_wait, spread, damage_mult]

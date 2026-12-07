@@ -203,9 +203,12 @@ func test_relics_taken_before_its_start_fill_the_runs_slots() -> void:
 	var body: Actor = _world.wizard(0, Vector2.ZERO, [[&"bolt"], [], [], []], null, false, hands)
 	body.sim = Sim.new()
 	body.sim.rules.relic_slots = 4
-	body.inventory.registry = _world.registry
+	# Its Inventory before it is ready (the body finds it as a child then).
+	var early := body.get_node("Inventory") as Inventory
+	early.registry = _world.registry
 	for id: StringName in [FIRE, FROST, SPARK]:
-		_take(body, id)
+		check(early.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken before its start" % id)
+	check_equal(early.worn_relics(), _worn("ember_ward rime_ward"), "two worn in the slots it has before its start")
 	_world.add(body)
 	check_equal(body.inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward -"), "all three worn in the run's four slots")
 	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost", &"lightning"]), "and all three ward")

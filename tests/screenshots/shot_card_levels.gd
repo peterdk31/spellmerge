@@ -60,7 +60,7 @@ func take() -> void:
 	tap(0, &"back")
 	await settle(12)
 	# The inventory: the carriers, a bolt entry a level.
-	tap(0, &"inventory")
+	await open_inventory_tab(0)
 	if not await wait_for(func() -> bool: return _hud.call("get_inventory", 0).call("is_open")):
 		fail("the inventory did not open")
 		return

@@ -72,6 +72,7 @@ func _frame() -> void:
 	_hud.poll()
 	_focus.poll()
 	_hud.get_inventory(0).step(STEP)
+	_hud.get_equipment(0).step(STEP)
 	_world.step_one(_wizard)
 	var cross: QuickCrossScript = _cross()
 	for _step in 4:
@@ -85,6 +86,9 @@ func _cross() -> QuickCrossScript:
 
 func _open_potions() -> InventoryScript:
 	var inventory: InventoryScript = _hud.get_inventory(0)
+	# Select opens Equipment; Select again the Inventory tab.
+	_tap(&"inventory")
+	_frame()
 	_tap(&"inventory")
 	_frame()
 	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("bag", POTIONS)))
@@ -397,6 +401,9 @@ func test_a_relic_used_in_play_shows_its_recharge_as_the_simulation_counts_it() 
 		_frame()
 	check(cross.recharge_rows(0) < held, "the tick runs: it sinks as the simulation counts (%d of %d)" % [cross.recharge_rows(0), held])
 	var inventory: InventoryScript = _hud.get_inventory(0)
+	# Select opens Equipment; Select again the Inventory tab.
+	_tap(&"inventory")
+	_frame()
 	_tap(&"inventory")
 	_frame()
 	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("bag", &"relics")))

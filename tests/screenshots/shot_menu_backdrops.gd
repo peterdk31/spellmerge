@@ -104,7 +104,7 @@ func take() -> void:
 ## The builder and the inventory open, then the pause menu, each closed after.
 func _shoot(scene: String) -> void:
 	tap(0, &"back")
-	tap(1, &"inventory")
+	await open_inventory_tab(1)
 	await settle(20)
 	var image: Image = await grab()
 	save(image, "menu_backdrops_%s" % scene)

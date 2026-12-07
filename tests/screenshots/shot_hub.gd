@@ -128,7 +128,7 @@ func _place(seat: int, at: Vector2) -> void:
 ## tests/screenshots/shot_inventory.gd does; false (and failed) when it did not open.
 func _show_staff_bag(seat: int) -> bool:
 	var hud: Node = root.get_node("Hud")
-	tap(seat, &"inventory")
+	await open_inventory_tab(seat)
 	if not await wait_for(func() -> bool: return hud.call("get_inventory", seat).call("is_open")):
 		fail("P%d's inventory did not open" % (seat + 1))
 		return false

@@ -96,6 +96,11 @@ func take() -> void:
 func _open(seats: Array[int], action: StringName, getter: String) -> bool:
 	for seat in seats:
 		tap(seat, action)
+	if getter == "get_inventory":
+		# Select opens Equipment first; Select again the Inventory tab.
+		await settle(2)
+		for seat in seats:
+			tap(seat, action)
 	var opened: bool = await wait_for(func() -> bool: return seats.all(func(seat: int) -> bool: return _hud.call(getter, seat).call("is_open")))
 	if not opened:
 		fail("the %s menus of seats %s did not all open" % [getter, str(seats)])

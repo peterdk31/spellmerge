@@ -29,12 +29,20 @@ extends Control
 ## A reroll rolls it up over OPEN_FRAMES frames, turns the cards over to the new
 ## choices there and unrolls it again, never in one jump (a reroll of another count of choices closes
 ## it and opens it again on the new ones).
+##
+## Under the row, the focused choice's item card (`hud/widgets/item_card.gd`, the owner's of
+## 2026-12-07: stats and comparisons before an item is taken): its numbers compared with what it would
+## replace (a staff with the hand it would go on, `ItemCardData.default_hand`), made by `card_data`
+## (`panels.gd`'s; none, no card). Room is kept for the tallest choice's card, so the menu's height
+## never jumps as the focus moves; the card fades from one choice to the next.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const LayoutScript := preload("res://hud/menus/reward/reward_layout.gd")
 const CardScript := preload("res://hud/menus/reward/reward_card.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 
 const TITLE_TEXT: String = "Pick 1 of %d"
 ## Its title after a pick was refused (`reward_refused`: a full bag, a heal while down).
@@ -44,6 +52,8 @@ const NO_REROLL_TEXT: String = "No reward rerolls"
 const FONT_SIZE: int = CardScript.FONT_SIZE
 ## The title's line, under the menu's top edge.
 const TITLE_HEIGHT: float = 12.0
+## The air between the row of cards and the item card under it.
+const DETAIL_GAP: float = 3.0
 ## Frames to unroll (or roll up), to slide the rim to the next card, and to slide the row.
 const OPEN_FRAMES: int = 4
 const MOVE_FRAMES: int = 4
@@ -59,6 +69,8 @@ const MARK_OUT: float = 3.0
 
 ## The seat it belongs to (0-3), set before it enters the tree.
 var index: int = 0
+## Makes the focused choice's item card (`panels.gd`'s); null: no item card.
+var card_data: ItemCardDataScript = null
 ## The room it lays its cards out in and is centred on (view pixels; `panels.gd` sets it before
 ## opening it). With no area, the viewport's.
 var room: Rect2 = Rect2()
@@ -71,6 +83,11 @@ var _strip: Control = null
 var _row: Control = null
 var _cursor: Control = null
 var _cards: Array[CardScript] = []
+## The item card under the row, and what it shows of each choice (`ItemCardData.subject_of`).
+var _detail: ItemCardScript = null
+var _subjects: Array[Dictionary] = []
+## The version of the seat's hands its subjects were made at (`ItemCardData.version_of`).
+var _card_seen: int = 0
 var _title: String = ""
 var _focused: int = -1
 var _open: bool = false
@@ -125,6 +142,11 @@ func _ready() -> void:
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor.draw.connect(_draw_rim)
 	_row.add_child(_cursor)
+	_detail = ItemCardScript.new()
+	_detail.name = "Detail"
+	# Its card above shows the item's icon and description already.
+	_detail.brief = true
+	add_child(_detail)
 
 
 ## Connect to the event bus and the focus service (called once by `panels.gd`).
@@ -206,6 +228,7 @@ func open_menu(offer: int = -1) -> bool:
 	_ui_focus.focus(index, _cards[0])
 	_focused = maxi(_ui_focus.focus_index(index), 0)
 	_settle()
+	_show_detail()
 	return true
 
 
@@ -248,13 +271,18 @@ func step() -> void:
 	if _row_frame < SCROLL_FRAMES:
 		_row_frame += 1
 		_row.position.x = _row_x()
+	if card_data != null and _open and card_data.version_of(index) != _card_seen:
+		# The seat's staffs or hands changed while it is open: its cards' comparisons made again.
+		_fill_subjects(_choices_shown())
+		_show_detail()
+	_detail.step()
 
 
 ## True while any of its looks is still changing (for tests and screenshots).
 func is_moving() -> bool:
 	if not visible:
 		return false
-	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES:
+	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES or _detail.is_moving():
 		return true
 	for at in _cards.size():
 		if _cards[at].lift != (CardScript.LIFT if at == _focused else 0):
@@ -296,6 +324,11 @@ func shown_offer() -> int:
 	return _shown
 
 
+## The item card under its row (for tests and screenshots).
+func detail() -> ItemCardScript:
+	return _detail
+
+
 ## The height it has when fully unrolled.
 func full_height() -> float:
 	return _full_height
@@ -319,6 +352,44 @@ func _fill(offer: Dictionary) -> void:
 	_row.move_child(_cursor, -1)
 	_focused = -1
 	_first = 0
+	_detail.reset()
+	_fill_subjects(choices)
+
+
+## What the item card shows of each of `choices` (none without card data).
+func _fill_subjects(choices: Array) -> void:
+	_card_seen = card_data.version_of(index) if card_data != null else 0
+	_subjects.clear()
+	for choice: Variant in choices:
+		_subjects.append(card_data.subject_of(index, choice as Dictionary) if card_data != null and choice is Dictionary else {})
+
+
+## The choices its cards show now.
+func _choices_shown() -> Array:
+	var out: Array = []
+	for card: CardScript in _cards:
+		out.append(card.choice)
+	return out
+
+
+## The item card shows the focused choice's (compared with the hand it would go on), or rolls up.
+func _show_detail() -> void:
+	if _focused < 0 or _focused >= _subjects.size() or _subjects[_focused].is_empty():
+		_detail.hide_card()
+		return
+	var subject: Dictionary = _subjects[_focused]
+	var hand: int = card_data.default_hand(index, subject)
+	_detail.show_card(subject, card_data.against_of(index, subject, hand), card_data.against_words(index, subject, hand))
+
+
+## The room the item card takes under the row: the tallest choice's card, and the gap; none for no card.
+func _detail_room() -> float:
+	var tallest: float = 0.0
+	for subject: Dictionary in _subjects:
+		var hand: int = card_data.default_hand(index, subject) if card_data != null else -1
+		var words: String = card_data.against_words(index, subject, hand) if card_data != null else ""
+		tallest = maxf(tallest, _detail.height_for(subject, words))
+	return DETAIL_GAP + tallest if tallest > 0.0 else 0.0
 
 
 ## The cards turned over to the rerolled choices (`_rerolled`), laid out again, the focus kept on
@@ -335,9 +406,11 @@ func _turn_over() -> void:
 		return
 	for at in choices.size():
 		_cards[at].show_choice(choices[at])
+	_fill_subjects(choices)
 	_title = TITLE_TEXT % choices.size()
 	_lay_out()
 	_settle()
+	_show_detail()
 
 
 ## Its room moved to `next` (its seat's quarter sliding, `panels.gd`): while open it moves with it
@@ -356,12 +429,15 @@ func _lay_out() -> void:
 	# Too tall for the room: fewer cards in view, each wider, so their words take fewer lines.
 	var most: int = _cards.size()
 	var card_height: float = 0.0
+	var detail_room: float = 0.0
 	while true:
 		_layout.fit(_cards.size(), space.size.x, most)
 		card_height = 0.0
 		for card: CardScript in _cards:
 			card_height = maxf(card_height, card.fit_width(_layout.card_width))
-		if LayoutScript.EDGE * 2.0 + TITLE_HEIGHT + card_height <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
+		_detail.fit_width(_layout.menu_width() - LayoutScript.EDGE * 2.0)
+		detail_room = _detail_room()
+		if LayoutScript.EDGE * 2.0 + TITLE_HEIGHT + card_height + detail_room <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
 			break
 		most = _layout.shown - 1
 	for at in _cards.size():
@@ -375,7 +451,8 @@ func _lay_out() -> void:
 	_strip.position = Vector2(_layout.row_left(), top)
 	_strip.size = Vector2(_layout.row_width(), card_height)
 	_row.size = _cursor.size
-	_full_height = top + card_height + LayoutScript.EDGE
+	_detail.position = Vector2(LayoutScript.EDGE, top + card_height + DETAIL_GAP)
+	_full_height = top + card_height + detail_room + LayoutScript.EDGE
 	var width: float = _layout.menu_width()
 	var at: Vector2 = (space.get_center() - Vector2(width, _full_height) * 0.5).round()
 	# Kept inside its room (its top left first, should it be bigger than the room).
@@ -428,6 +505,7 @@ func _focus_on(at: int) -> void:
 		return
 	var was: int = _focused
 	_focused = at
+	_show_detail()
 	if was < 0 or not _open:
 		_settle()
 		return

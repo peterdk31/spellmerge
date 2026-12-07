@@ -15,8 +15,9 @@ extends RefCounted
 
 const SEATS: int = 4
 ## The room between a panel and the screen's edge, or its quarter's inner side (view pixels; the
-## panels' scene's offsets).
-const EDGE: float = 4.0
+## panels' scene's offsets): none, the panels sit flush in their corners (HUD redesign H3, the owner's
+## B "Dock" of 2026-12-07).
+const EDGE: float = 0.0
 ## The most a slide moves in one frame (view pixels).
 const SLIDE_MOST: float = 16.0
 
@@ -99,6 +100,16 @@ static func panel_spot(spot: int, view: Vector2, size: Vector2) -> Vector2:
 	var x: float = high_x - EDGE - size.x if right_of_quarter else low_x + EDGE
 	var y: float = view.y - EDGE - size.y if quarter >= 2 else EDGE
 	return Vector2(x, y).round()
+
+
+## The screen corner a panel at spot `spot` sits flush in (`HudArt.Corner`): its quarter's row says top
+## or bottom, and the side of its quarter it is on says left or right (an inner spot's side meets the
+## middle line).
+static func corner_of(spot: int) -> int:
+	var quarter: int = spot >> 1
+	var inner: bool = spot & 1 != 0
+	var right: bool = (quarter % 2 == 1) != inner
+	return (2 if quarter >= 2 else 0) + (1 if right else 0)
 
 
 ## The top left of quarter `quarter` of a view of `view` pixels (its halves floored, as the builder

@@ -163,7 +163,7 @@ func test_every_seat_has_its_own_ramp_and_out_of_range_seats_are_clamped() -> vo
 ## No background (the owner, 2026-11-27): the panel's style draws nothing, only keeps its margins.
 func test_the_corner_panel_has_no_background_only_its_margins() -> void:
 	var theme: Theme = load("res://hud/theme/spellmerge_theme.tres")
-	var box: StyleBox = theme.get_stylebox("panel", PlayerPanelScript.OPEN_PANEL)
+	var box: StyleBox = theme.get_stylebox("panel", &"OpenPanel")
 	check(box is StyleBoxEmpty, "the open panel's style draws nothing")
 	check(box.get_content_margin(SIDE_LEFT) > 0.0 and box.get_content_margin(SIDE_TOP) > 0.0, "it keeps the panel's margins")
 
@@ -410,3 +410,12 @@ func test_a_chip_is_a_flat_keycap_in_its_outline() -> void:
 func test_the_old_parts_are_still_there() -> void:
 	for part: String in ["frame", "tile", "dashed_tile", "trough", "line_fill", "meter", "rule", "drop_shadow", "corner_mark"]:
 		check(HudArt.new().has_method(part), "%s kept" % part)
+
+
+## A flat tile (HUD redesign H3, a corner panel's staff tile): its fill with the corners cut, no edge.
+func test_a_flat_tile_is_its_fill_with_its_corners_cut() -> void:
+	var pen := Recorder.new(Vector2i(8, 8))
+	HudArt.flat_tile(pen, Rect2(0.0, 0.0, 8.0, 8.0), Color.WHITE)
+	check_equal(pen.off_grid, 0, "every rect on whole art pixels")
+	check(_same(pen.at(0, 0), CLEAR) and _same(pen.at(15, 15), CLEAR), "its corners cut")
+	check(_same(pen.at(1, 0), Color.WHITE) and _same(pen.at(8, 8), Color.WHITE), "filled edge to edge")

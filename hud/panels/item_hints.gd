@@ -28,12 +28,19 @@ extends Control
 ## build's name, its play word under it, when nothing above is in reach; once that build is the seat's
 ## pick (`starter_picked`) a note says so ("Brawler picked"). `armory_of(player)` is the build A takes
 ## (the panels send `starter_pick_requested`).
+## Over a ground item, and a shop's or altar's item to buy, the hint shows the item card (the owner,
+## 2026-12-07: stats and comparisons before an item is taken; `item_card_data.gd` makes it from the
+## view and the seat's hands, `card_data`, set by `panels.gd`): a staff compared with the hand it would
+## go on, and X (where it is not an altar's) steps the hand compared with ("Compare with RT",
+## `cycle`); the card is made again when the seat's staffs or hands change. In a split screen the card
+## is the narrower one (`ItemHint.set_compact`).
 ## Display only: it reads no input.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
+const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 
 const PLAYER_COUNT: int = 4
 ## An altar's actions (`shelf_action`'s `what`): buying the item; the others are Rewards' `more` kinds.
@@ -49,6 +56,13 @@ const SELL_VERB: String = "Sell"
 const SELL_LINE: String = "Coins for a card you hold"
 
 var _hints: Array[ItemHintScript] = []
+## What the item cards show (`panels.gd`'s; null: no cards, the tooltip's line as before).
+var card_data: ItemCardDataScript = null
+## By player: the hand its card compares a staff with (-1: `ItemCardData.default_hand`), what its
+## card shows (empty: none), and the version of the seat's hands it was made at.
+var _hand: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var _subjects: Array[Dictionary] = [{}, {}, {}, {}]
+var _card_seen: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By player: where its shown item lies (room pixels).
 var _at: PackedVector2Array = PackedVector2Array()
 ## By player: the ground item in reach and the shop item in reach (-1: none), each with its place and view.
@@ -140,18 +154,31 @@ func shelf_action(player: int) -> Dictionary:
 	return action
 
 
-## X at an altar: A's next action there (back to the first after the last); false, nothing done, with
-## fewer than two or no altar shown.
+## X at an altar: A's next action there (back to the first after the last); elsewhere, over a staff's
+## card, the next hand its card compares with (`ItemCardData.next_hand`). False, nothing done, with
+## neither shown.
 func cycle(player: int) -> bool:
-	if shelf_of(player) < 0 or _ground[player] >= 0:
+	if player < 0 or player >= PLAYER_COUNT:
 		return false
-	var options: Array[Dictionary] = _options(player)
-	if options.size() < 2:
+	if shelf_of(player) >= 0 and _ground[player] < 0:
+		var options: Array[Dictionary] = _options(player)
+		if options.size() >= 2:
+			_choice[player] = (_choice[player] + 1) % options.size()
+			_choice_key[player] = _key_of(options[_choice[player]])
+			_show(player)
+			return true
+	if not _hints[player].visible or card_data == null or not ItemCardDataScript.compares_hands(_subjects[player]):
 		return false
-	_choice[player] = (_choice[player] + 1) % options.size()
-	_choice_key[player] = _key_of(options[_choice[player]])
+	_hand[player] = ItemCardDataScript.next_hand(_hand_of(player, _subjects[player]))
 	_show(player)
 	return true
+
+
+## The hand `player`'s card compares with now (-1 for none).
+func compared_hand(player: int) -> int:
+	if player < 0 or player >= PLAYER_COUNT or card_data == null:
+		return -1
+	return _hand_of(player, _subjects[player])
 
 
 ## The reward offer whose item `player`'s A opens now (shown, no ground or shop item in reach and no
@@ -192,6 +219,8 @@ func clear() -> void:
 		_merger[player] = false
 		_armory[player] = &""
 		_needs_key[player] = false
+		_hand[player] = -1
+		_subjects[player] = {}
 		_hints[player].show_item(player, -1, {})
 
 
@@ -205,6 +234,12 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 	var split: bool = views != null and views.is_split()
 	for player in PLAYER_COUNT:
 		var hint: ItemHintScript = _hints[player]
+		if card_data != null and card_data.version_of(player) != _card_seen[player]:
+			# The seat's staffs or hands changed: its card made again.
+			_card_seen[player] = card_data.version_of(player)
+			if not _subjects[player].is_empty():
+				_show(player)
+		hint.set_compact(split)
 		hint.visible = (hint.item() >= 0 or hint.is_note()) and not menus[player]
 		if not hint.visible:
 			continue
@@ -230,6 +265,8 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 func _on_item_near_changed(player: int, item: int, at: Vector2, view: Dictionary) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
+	if item != _ground[player]:
+		_hand[player] = -1
 	_ground[player] = item if not view.is_empty() else -1
 	_ground_at[player] = at
 	_ground_view[player] = view
@@ -240,6 +277,8 @@ func _on_shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionar
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	var was: int = int(_shelf_view[player].get("altar", -1)) if _shelf[player] >= 0 else -1
+	if item != _shelf[player]:
+		_hand[player] = -1
 	_shelf[player] = item if not view.is_empty() else -1
 	_shelf_at[player] = at
 	_shelf_view[player] = view
@@ -301,9 +340,12 @@ func _on_key_needed_shown(player: int, at: Vector2, needed: bool) -> void:
 ## its own reward item, else a Spellmerger's stone, else a shut key door's "Needs a key", else
 ## nothing.
 func _show(player: int) -> void:
+	_subjects[player] = {}
 	if _ground[player] >= 0:
 		_at[player] = _ground_at[player]
-		_hints[player].show_item(player, _ground[player], _ground_view[player])
+		var subject: Dictionary = _subject_of(player, _ground_view[player])
+		_hints[player].show_item(player, _ground[player], _ground_view[player], ItemHintScript.VERB, _compare_alt(player, subject))
+		_put_card(player, subject)
 	elif _shelf[player] >= 0:
 		_at[player] = _shelf_at[player]
 		_show_shelf(player)
@@ -324,6 +366,8 @@ func _show(player: int) -> void:
 		_hints[player].show_note(player, ItemHintScript.NEEDS_KEY)
 	else:
 		_hints[player].show_item(player, -1, {})
+	if _subjects[player].is_empty():
+		_hints[player].hide_card()
 
 
 ## Player `player`'s Armory stand: "Take" its build, its play word under it; a note once it is the pick.
@@ -355,11 +399,47 @@ func _show_shelf(player: int) -> void:
 			at = index
 	_choice[player] = at
 	var shown: Dictionary = _option_view(view, options[at])
+	# The item's card while A buys it (an altar's other actions show none).
+	var subject: Dictionary = _subject_of(player, view) if StringName(options[at].get("what", &"")) == BUY_ACTION else {}
 	var next: String = ""
 	if options.size() > 1:
 		var after: Dictionary = options[(at + 1) % options.size()]
 		next = _option_words(view, after)
+	else:
+		next = _compare_alt(player, subject)
 	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), next)
+	_put_card(player, subject)
+
+
+## What `player`'s card shows of the item `view` (`ItemCardData.subject_of`); empty with no card data.
+func _subject_of(player: int, view: Dictionary) -> Dictionary:
+	if card_data == null:
+		return {}
+	return card_data.subject_of(player, view)
+
+
+## The hand `player`'s card compares `subject` with: the one X stepped to, else the default.
+func _hand_of(player: int, subject: Dictionary) -> int:
+	if card_data == null or not ItemCardDataScript.compares_hands(subject):
+		return -1
+	return _hand[player] if _hand[player] >= 0 else card_data.default_hand(player, subject)
+
+
+## The words beside X over a staff's card: the hand X compares with next; none for anything else.
+func _compare_alt(player: int, subject: Dictionary) -> String:
+	if card_data == null or not ItemCardDataScript.compares_hands(subject):
+		return ""
+	return ItemCardDataScript.compare_words(_hand_of(player, subject))
+
+
+## `player`'s hint shows `subject`'s card (compared with its hand), or rolls its card up for none.
+func _put_card(player: int, subject: Dictionary) -> void:
+	_subjects[player] = subject
+	if subject.is_empty():
+		_hints[player].hide_card()
+		return
+	var hand: int = _hand_of(player, subject)
+	_hints[player].show_card(subject, card_data.against_of(player, subject, hand), card_data.against_words(player, subject, hand))
 
 
 ## What A may do at player `player`'s shop item or altar spot, in order: buy it (not at an altar spot

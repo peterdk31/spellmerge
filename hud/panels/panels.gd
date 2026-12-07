@@ -128,7 +128,9 @@ extends CanvasLayer
 ##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
 ##   (docs/milestones/run-loop.md, RL4) X (`alternate`, no menu open) steps what A does there
 ##   (`ItemHints.cycle`): buy, reroll the altar with a reward reroll (`altar_reroll_requested`), sell a
-##   card held (`card_sell_requested`).
+##   card held (`card_sell_requested`). Elsewhere X over a staff's item card steps the hand it is
+##   compared with. The item cards (`widgets/item_card.gd`, the owner's of 2026-12-07) are made by one
+##   `ItemCardData` (`widgets/item_card_data.gd`, made here), shared by the hints and the reward menus.
 ## - The merge menus (`hud/menus/merge/`, nodes Root/Merge1 to Root/Merge4, made here; run loop RL6b):
 ##   at a Spellmerger's stone with a pair to merge, A (the item hints' `merger_of`, after a reward item)
 ##   opens the seat's own merge menu, in its reward menu's room under the middle; it pauses nothing, so four
@@ -169,6 +171,7 @@ const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
+const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
@@ -217,6 +220,8 @@ var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
 var _rewards: Array[RewardMenuScript] = []
+## What every item card shows (the hints' and the reward menus'): the seats' hands, Spells, the registry.
+var _card_data: ItemCardDataScript = null
 var _merges: Array[MergeMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
 ## emptied once shown), whether it waits for the hub to stand, whether the party is in the hub
@@ -403,7 +408,12 @@ func _ready() -> void:
 		radial.bind(events, ui_focus, spells, input)
 	for inventory in _inventories:
 		inventory.bind(events, ui_focus, spells, input)
+	_card_data = ItemCardDataScript.new()
+	_card_data.spells = spells
+	_card_data.registry = get_node_or_null(^"/root/Registry")
+	_card_data.bind(events)
 	for reward in _rewards:
+		reward.card_data = _card_data
 		reward.bind(events, ui_focus)
 	for merge in _merges:
 		merge.bind(events, ui_focus)
@@ -463,6 +473,7 @@ func _ready() -> void:
 	root_control.add_child(_item_hints)
 	root_control.move_child(_item_hints, 1)
 	_item_hints.registry = get_node_or_null(^"/root/Registry")
+	_item_hints.card_data = _card_data
 	_item_hints.bind(events, input, spells)
 	# The run starter's prompts: over the lit stone, with the hints.
 	_stone_prompts = StonePromptsScript.new()

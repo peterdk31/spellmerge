@@ -14,6 +14,10 @@ extends Control
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
 ## shows it now. The shake runs on real time (`step`). At an altar (docs/milestones/run-loop.md, RL4)
 ## it may show a second row: the X glyph (`alternate`) and what X steps A to (`show_item`'s `alt`).
+## Over an item with stats (the owner, 2026-12-07) it shows the item card (`hud/widgets/item_card.gd`,
+## `show_card`) under its words in place of the tooltip's line: the item's numbers compared with what
+## it would replace; its second row then may say what X compares with next ("Compare with RT").
+## The card unrolls (`step`), the hint growing upward with it, its lower edge kept over the item.
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -22,6 +26,7 @@ extends Control
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 
 ## What A is called on the hint: a ground item's, and a shop item's (`BUY`, with its price).
 const VERB: String = "Take"
@@ -58,6 +63,9 @@ const ICON: float = 8.0
 const ICON_GAP: float = 1.0
 ## How far over the item's place the hint's lower edge sits, in screen pixels.
 const LIFT: float = 22.0
+## The item card's width, and its width in a quarter of a split screen (`set_compact`).
+const CARD_WIDTH: float = 150.0
+const CARD_WIDTH_COMPACT: float = 118.0
 ## A refused take: how long it shakes, how far and how fast.
 const SHAKE_TIME: float = 0.4
 const SHAKE_PIXELS: float = 3.0
@@ -72,6 +80,8 @@ var _input: InputManagerScript = null
 var _spells: SpellsScript = null
 var _glyph: ActionGlyphScript = null
 var _alt_glyph: ActionGlyphScript = null
+## The item card under its words (shown by `show_card`).
+var _card: ItemCardScript = null
 ## The second row's words (empty: no second row).
 var _alt: String = ""
 var _player: int = 0
@@ -83,6 +93,8 @@ var _title: String = ""
 ## The part of `_title` before the item's name ("Take "), and the colour the rest is drawn in.
 var _lead: String = ""
 var _name_tint: Color = TEXT
+## A shop item's price as shown after its name (" (14)"; empty: none).
+var _price: String = ""
 var _line: String = ""
 var _icons: Array[Texture2D] = []
 ## True while it shows a note (`show_note`): words alone, no button.
@@ -106,6 +118,11 @@ func _init() -> void:
 	_alt_glyph.name = "AltGlyph"
 	_alt_glyph.visible = false
 	add_child(_alt_glyph)
+	_card = ItemCardScript.new()
+	_card.name = "Card"
+	_card.framed = false
+	_card.fit_width(CARD_WIDTH)
+	add_child(_card)
 
 
 ## Use this input manager (for the glyph) and Spells (the cards' icons); null: the autoloads.
@@ -120,11 +137,15 @@ func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 ## does (VERB, or BUY for a shop's item, whose view's `price` follows its name; empty: the name alone,
 ## a shop's reroll sign's "Reroll shelf"). `alt`: the second row's words beside the X glyph (empty: none).
 func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, alt: String = "") -> void:
+	var was_item: int = _item
 	_player = player
 	_item = item if not view.is_empty() else -1
 	_view = view if _item >= 0 else {}
 	_shake_left = 0.0
 	_note = false
+	if _item != was_item:
+		# Another item (or none): its card, if any, comes with its own show_card.
+		_card.reset()
 	visible = _item >= 0
 	_alt = alt if visible else ""
 	if _alt_glyph != null:
@@ -140,8 +161,8 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, al
 	_title = _lead + String(view.get("name", ""))
 	_name_tint = name_tint_of(view)
 	_edge = edge_of(view)
-	if view.has("price"):
-		_title += " (%d)" % int(view["price"])
+	_price = " (%d)" % int(view["price"]) if view.has("price") else ""
+	_title += _price
 	_line = tooltip_line(view)
 	_icons.clear()
 	for id: Variant in view.get("cards", []):
@@ -176,6 +197,7 @@ func show_note(player: int, words: String) -> void:
 	_view = {}
 	_shake_left = 0.0
 	_note = true
+	_card.reset()
 	visible = true
 	_alt = ""
 	if _alt_glyph != null:
@@ -183,12 +205,40 @@ func show_note(player: int, words: String) -> void:
 	if _glyph != null:
 		_glyph.visible = false
 	_title = words
+	_price = ""
 	_lead = ""
 	_name_tint = TEXT
 	_line = ""
 	_icons.clear()
 	_lay_out()
 	queue_redraw()
+
+
+## Show the item card under its words: `subject` (`ItemCardData.subject_of`) compared with `against`
+## under `words` (`item_card.gd`'s `show_card`); an empty subject rolls it up.
+func show_card(subject: Dictionary, against: Dictionary = {}, words: String = "") -> void:
+	_card.show_card(subject, against, words)
+	_lay_out()
+	queue_redraw()
+
+
+## Roll its card up (an item with nothing to show on one).
+func hide_card() -> void:
+	_card.hide_card()
+
+
+## Its item card (for tests).
+func card() -> ItemCardScript:
+	return _card
+
+
+## The card narrower in a quarter of a split screen (`CARD_WIDTH_COMPACT`), else CARD_WIDTH.
+func set_compact(compact: bool) -> void:
+	var width: float = CARD_WIDTH_COMPACT if compact else CARD_WIDTH
+	if _card.card_width() != width:
+		_card.fit_width(width)
+		_lay_out()
+		queue_redraw()
 
 
 ## True while it shows a note (`show_note`).
@@ -245,8 +295,16 @@ func place_over(point: Vector2, stack: int = 0) -> void:
 	position = _placed + _shake_offset()
 
 
-## Real time for the shake.
+## Real time for the shake; a frame of its card (unrolling, fading), its lower edge kept where it was.
 func step(delta: float) -> void:
+	if _card.visible:
+		var was: Vector2 = size
+		_card.step()
+		_lay_out()
+		if size != was:
+			_placed -= Vector2(roundf((size.x - was.x) * 0.5), size.y - was.y)
+			position = _placed + _shake_offset()
+			queue_redraw()
 	if _shake_left <= 0.0:
 		return
 	_shake_left = maxf(_shake_left - delta, 0.0)
@@ -258,6 +316,14 @@ func _shake_offset() -> Vector2:
 	if _shake_left <= 0.0:
 		return Vector2.ZERO
 	return Vector2(roundf(sin(_shake_left * SHAKE_RATE) * SHAKE_PIXELS * _shake_left / SHAKE_TIME), 0.0)
+
+
+## The words on its top row: with the card shown (which names the item) what A does and the price
+## ("Take", "Buy (14)"), else its whole title.
+func _top_words() -> String:
+	if _card.visible and _lead != "":
+		return _lead.strip_edges() + _price
+	return _title
 
 
 ## The room the button's glyph takes before the words (with its gap); none for a note.
@@ -274,13 +340,18 @@ func _font() -> Font:
 func _lay_out() -> void:
 	var font: Font = _font()
 	var glyph_width: float = _glyph_width()
-	var top_width: float = glyph_width + GAP + font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	var top_width: float = glyph_width + GAP + font.get_string_size(_top_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var width: float = top_width
 	var height: float = float(ActionGlyphScript.GLYPH_HEIGHT)
-	if _line != "":
+	if _card.visible:
+		# The card in place of the tooltip's line and icons.
+		_card.position = Vector2(PAD, PAD + height + GAP)
+		width = maxf(width, _card.size.x)
+		height += GAP + _card.size.y
+	elif _line != "":
 		width = maxf(width, font.get_string_size(_line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
 		height += GAP + float(FONT_SIZE)
-	if not _icons.is_empty():
+	if not _icons.is_empty() and not _card.visible:
 		width = maxf(width, float(_icons.size()) * (ICON + ICON_GAP) - ICON_GAP)
 		height += GAP + ICON
 	if _alt != "":
@@ -305,14 +376,18 @@ func _draw() -> void:
 	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0
 	var words_at: float = PAD + glyph_width + GAP
 	var lead_width: float = font.get_string_size(_lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x if _lead != "" else 0.0
-	if _lead != "":
-		draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
-	draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
+	if _card.visible:
+		# The card names the item: its row says only what A does (and the price).
+		draw_string(font, Vector2(words_at, y), _top_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	else:
+		if _lead != "":
+			draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+		draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
 	y += 2.0
-	if _line != "":
+	if _line != "" and not _card.visible:
 		y += GAP + float(FONT_SIZE)
 		draw_string(font, Vector2(PAD, y - 1.0), _line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)
-	if not _icons.is_empty():
+	if not _icons.is_empty() and not _card.visible:
 		var x: float = PAD
 		y += GAP
 		for icon: Texture2D in _icons:

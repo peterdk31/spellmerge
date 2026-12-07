@@ -1,0 +1,330 @@
+extends "res://tests/support/suite.gd"
+## The item card (the owner, 2026-12-07: "stats (and comparisons) should be clearly visible for every
+## item (also before picking them)"; hud/widgets/item_card.gd, item_stats.gd, item_card_data.gd): a
+## staff's numbers each compared with the hand it would go on, better or worse per number with an
+## arrow and words (never colour alone); the hand first compared with (the first free one, else the
+## same staff's, else RB) and X stepping it ("Compare with RT"); the card in the hint over a ground
+## staff, over a shop's item, and under the reward menu's choices; it unrolls and fades over frames,
+## never in one jump, and is narrower in a split screen.
+
+const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
+const HudScript := preload("res://hud/panels/panels.gd")
+const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
+const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
+const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
+const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+
+const CRYSTAL: StaffBase = preload("res://content/wizard/staffs/crystal/crystal.tres")
+const CURL: StaffBase = preload("res://content/wizard/staffs/curl/curl.tres")
+
+var _bus: EventsScript
+var _input: InputManagerScript
+var _focus: UIFocusScript
+var _hud: HudScript
+
+
+func before_each() -> void:
+	_bus = own(EventsScript.new()) as EventsScript
+	_input = own(InputManagerScript.new()) as InputManagerScript
+	_input.events = _bus
+	_focus = own(UIFocusScript.new()) as UIFocusScript
+	_focus.input = _input
+	_focus.events = _bus
+	_focus._ready()
+	_input.add_virtual_device(0)
+	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
+	_hud.events = _bus
+	_hud.ui_focus = _focus
+	_hud.input = _input
+	_hud.settings = SettingsFile.new("user://test_item_card_save.cfg")
+	root.add_child(_hud)
+	own(_hud)
+	_bus.player_joined.emit(0)
+	_bus.room_entered.emit(&"test_room", 0)
+
+
+func _spells() -> SpellsScript:
+	return root.get_node("Spells") as SpellsScript
+
+
+## A staff's numbers as `numbers_of_plan` says them.
+func _numbers(damage: float, delay: float, mana: float, spread: float, slots: int) -> Dictionary:
+	return {&"damage": damage, &"delay": delay, &"mana": mana, &"spread": spread, &"slots": float(slots)}
+
+
+func _row(rows: Array[Dictionary], key: StringName) -> Dictionary:
+	for row: Dictionary in rows:
+		if row["key"] == key:
+			return row
+	return {}
+
+
+## Seat 0 owns staff 1 (a Curl staff of `cards`) on RB and nothing else on its hands unless `full`
+## (then a Curl staff on every hand), as its events tell the HUD.
+func _hold(cards: Array[StringName], full: bool = false) -> void:
+	_bus.inventory_announced.emit(0, 7)
+	var hands := PackedInt32Array([1, -1, -1, -1])
+	for number in (4 if full else 1):
+		_bus.owned_staff_changed.emit(0, number + 1, _spells().staff_view(cards, CURL))
+		hands[number] = number + 1
+	_bus.hands_changed.emit(0, hands)
+
+
+func _hint() -> ItemHintScript:
+	return _hud.get_item_hints().hint_of(0)
+
+
+func _settle_hint() -> void:
+	for frame in 12:
+		_hud.step_hints(0.016)
+
+
+## Better and worse are per number: more damage and slots are better; a longer delay, more mana and a
+## wider spread are worse; each said in words beside its arrow, and the same number says "same".
+func test_each_number_says_better_or_worse_in_words() -> void:
+	var rows: Array[Dictionary] = ItemStatsScript.compare(_numbers(25.0, 0.15, 20.0, 3.0, 5), _numbers(7.0, 0.05, 0.0, 3.0, 6))
+	check_equal(rows.size(), ItemStatsScript.STATS.size(), "a row a number")
+	var damage: Dictionary = _row(rows, &"damage")
+	check_equal(int(damage["way"]), ItemStatsScript.BETTER, "more damage is better")
+	check_equal(String(damage["words"]), "+18 more", "said as how much more")
+	var delay: Dictionary = _row(rows, &"delay")
+	check_equal(int(delay["way"]), ItemStatsScript.WORSE, "a longer delay is worse")
+	check_equal(String(delay["words"]), "+0.1s slower", "said in seconds, slower")
+	check_equal(String(delay["value"]), "0.15s", "its value with its unit")
+	var mana: Dictionary = _row(rows, &"mana")
+	check_equal(int(mana["way"]), ItemStatsScript.WORSE, "dearer mana is worse")
+	check_equal(String(mana["words"]), "+20 costlier", "said as costlier")
+	var spread: Dictionary = _row(rows, &"spread")
+	check_equal(int(spread["way"]), ItemStatsScript.SAME, "the same spread")
+	check_equal(String(spread["words"]), "same", "said as the same")
+	var slots: Dictionary = _row(rows, &"slots")
+	check_equal(int(slots["way"]), ItemStatsScript.WORSE, "fewer slots are worse")
+	check_equal(String(slots["words"]), "-1 fewer", "said as fewer")
+	var back: Array[Dictionary] = ItemStatsScript.compare(_numbers(7.0, 0.05, 0.0, 1.5, 6), _numbers(25.0, 0.15, 20.0, 3.0, 5))
+	check_equal(int(_row(back, &"delay")["way"]), ItemStatsScript.BETTER, "a shorter delay is better")
+	check_equal(String(_row(back, &"delay")["words"]), "-0.1s faster", "said as faster")
+	check_equal(int(_row(back, &"mana")["way"]), ItemStatsScript.BETTER, "lower mana is better")
+	check_equal(String(_row(back, &"mana")["words"]), "-20 cheaper", "said as cheaper")
+	check_equal(int(_row(back, &"spread")["way"]), ItemStatsScript.BETTER, "a tighter spread is better")
+	check_equal(int(_row(back, &"damage")["way"]), ItemStatsScript.WORSE, "less damage is worse")
+	for row: Dictionary in rows + back:
+		check(String(row["words"]) != "", "%s: never by colour alone, always words" % row["key"])
+	var alone: Array[Dictionary] = ItemStatsScript.compare(_numbers(25.0, 0.15, 20.0, 3.0, 5), {})
+	for row: Dictionary in alone:
+		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: compared with nothing, no arrow" % row["key"])
+
+
+## A staff's numbers from its plan: its cycle's damage, its dearest cast's mana, its cooldown, spread
+## and slots.
+func test_a_plans_numbers_are_the_builders_reading() -> void:
+	var plan: Dictionary = {"staff": CRYSTAL, "casts": [{"damage": 4.0, "mana": 5.0}, {"damage": 6.0, "mana": 9.0}]}
+	var numbers: Dictionary = ItemStatsScript.numbers_of_plan(plan)
+	check_equal(float(numbers[&"damage"]), 10.0, "the cycle's damage")
+	check_equal(float(numbers[&"mana"]), 9.0, "the dearest cast's mana")
+	check_equal(float(numbers[&"delay"]), CRYSTAL.cooldown, "its cooldown")
+	check_equal(float(numbers[&"spread"]), CRYSTAL.spread, "its spread")
+	check_equal(float(numbers[&"slots"]), float(CRYSTAL.slots), "its slots")
+	check(ItemStatsScript.numbers_of_plan({}).is_empty(), "no plan, no numbers")
+
+
+## The hand a staff is first compared with: the first free hand, else the hand of the same staff,
+## else RB; X steps through the four, wrapping.
+func test_the_hand_compared_with_and_its_steps() -> void:
+	var data := ItemCardDataScript.new()
+	var mirror = data.mirror_of(0)
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal"}
+	var curl_plan: Dictionary = {"staff": CURL, "name": "Curl staff", "cards": [], "casts": []}
+	mirror.hear_staff(1, curl_plan)
+	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
+	check_equal(data.default_hand(0, subject), 1, "the first free hand (RT)")
+	check_equal(data.against_words(0, subject, 1), "vs empty hand (RT)", "compared with an empty hand")
+	check(data.against_of(0, subject, 1).is_empty(), "nothing to compare with on it")
+	check_equal(data.against_words(0, subject, 0), "vs Curl staff (RB)", "RB's staff by name")
+	check_equal(float(data.against_of(0, subject, 0)[&"slots"]), float(CURL.slots), "RB's numbers")
+	for number in [2, 3, 4]:
+		mirror.hear_staff(number, curl_plan)
+	mirror.hear_hands(PackedInt32Array([1, 2, 3, 4]))
+	check_equal(data.default_hand(0, subject), 0, "every hand full, no same staff: RB")
+	var crystal_plan: Dictionary = {"staff": CRYSTAL, "name": "Crystal staff", "cards": [], "casts": []}
+	mirror.hear_staff(3, crystal_plan)
+	check_equal(data.default_hand(0, subject), 2, "every hand full: the same staff's hand (LB)")
+	check_equal(ItemCardDataScript.next_hand(0), 1, "RB steps to RT")
+	check_equal(ItemCardDataScript.next_hand(3), 0, "LT back to RB")
+	check_equal(ItemCardDataScript.compare_words(0), "Compare with RT", "X's words name the next hand")
+	check_equal(data.default_hand(0, {"kind": ItemKinds.CARD, "id": &"bolt"}), -1, "a card is compared with no hand")
+	check_equal(data.against_words(0, {"kind": ItemKinds.RELIC, "id": &"ember_ward"}, -1), "vs nothing worn", "a relic against nothing for now")
+
+
+## The hint over a ground staff shows its card, compared with the hand it would go on; X steps the
+## hand ("Compare with RT" beside it), the rows following; another staff starts at the default again.
+func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
+	_hold([&"bolt"], true)
+	_hud.step_hints(0.016)
+	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Keen Crystal staff", "tier": LootTier.UNCOMMON, "slots": 6, "cooldown": 0.15, "max_mana": 100.0, "cards": [&"bolt", &"bolt"]}
+	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), view)
+	_settle_hint()
+	var hint: ItemHintScript = _hint()
+	var card: ItemCardScript = hint.card()
+	check(hint.visible and card.visible, "the card shows over the ground staff")
+	check_equal(card.title(), "Keen Crystal staff", "its name")
+	check_equal(card.tier_word(), "Uncommon", "its tier's word")
+	check_equal(card.against_text(), "vs Curl staff (RB)", "every hand full: compared with RB's Curl staff")
+	check_equal(card.rows().size(), ItemStatsScript.STATS.size(), "a row a number")
+	check_equal(int(_row(card.rows(), &"damage")["way"]), ItemStatsScript.BETTER, "two bolts beat one")
+	check_equal(int(_row(card.rows(), &"spread")["way"]), ItemStatsScript.SAME, "the same spread")
+	check_equal(hint.alt(), "Compare with RT", "X's words beside the card")
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
+	check(_hud.get_item_hints().cycle(0), "X steps the hand")
+	_settle_hint()
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "now RT")
+	check_equal(card.against_text(), "vs Curl staff (RT)", "the card follows")
+	check_equal(hint.alt(), "Compare with LB", "and X's words")
+	for step in 3:
+		_hud.get_item_hints().cycle(0)
+	_settle_hint()
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "round to RB again")
+	_bus.item_near_changed.emit(0, 5, Vector2(80, 50), view)
+	_hud.get_item_hints().cycle(0)
+	_bus.item_near_changed.emit(0, 6, Vector2(90, 50), view)
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "another item starts at the default hand")
+	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
+	_settle_hint()
+	check(not hint.visible, "gone with the item")
+
+
+## A free hand: the staff is compared with nothing, its numbers alone; the hands changing while it is
+## shown make the card again.
+func test_a_free_hand_compares_with_nothing_and_a_change_of_hands_remakes_it() -> void:
+	_hold([&"bolt"])
+	_hud.step_hints(0.016)
+	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Crystal staff", "cards": [&"bolt"]})
+	_settle_hint()
+	var card: ItemCardScript = _hint().card()
+	check_equal(card.against_text(), "vs empty hand (RT)", "the first free hand")
+	for row: Dictionary in card.rows():
+		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: alone" % row["key"])
+	_bus.owned_staff_changed.emit(0, 2, _spells().staff_view([&"bolt"], CURL))
+	_bus.hands_changed.emit(0, PackedInt32Array([1, 2, 3, 4]))
+	for number in [3, 4]:
+		_bus.owned_staff_changed.emit(0, number, _spells().staff_view([&"bolt"], CURL))
+	_settle_hint()
+	check_equal(card.against_text(), "vs Curl staff (RB)", "hands full now: compared with RB")
+	check_equal(int(_row(card.rows(), &"damage")["way"]), ItemStatsScript.SAME, "the same cards, the same damage")
+
+
+## A card on the ground shows its icon and what it does; no comparison and no X words.
+func test_a_ground_card_shows_its_description() -> void:
+	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt"})
+	_settle_hint()
+	var card: ItemCardScript = _hint().card()
+	check(card.visible, "a card's card shows")
+	check(card.rows().is_empty(), "no numbers to compare")
+	check(not card.description_lines().is_empty(), "its description")
+	check_equal(card.against_text(), "", "compared with nothing")
+	check_equal(_hint().alt(), "", "no X words")
+	check(not _hud.get_item_hints().cycle(0), "X does nothing here")
+
+
+## A shop's staff to buy shows its card under "Buy", compared as a ground one.
+func test_a_shop_item_shows_its_card() -> void:
+	_hold([&"bolt"], true)
+	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"]})
+	_settle_hint()
+	var hint: ItemHintScript = _hint()
+	check(hint.title().begins_with("Buy Crystal staff"), "Buy and its name")
+	check(hint.card().visible, "the card under it")
+	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "compared with RB")
+	check_equal(hint.alt(), "Compare with RT", "X steps the hand at a shop")
+	check(_hud.get_item_hints().cycle(0), "and does")
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "RT now")
+
+
+## The reward menu shows the focused choice's card under its row, a staff's compared with its hand;
+## room is kept for the tallest, so moving the focus changes no height.
+func test_the_reward_menu_shows_the_focused_choices_card() -> void:
+	_hold([&"bolt"], true)
+	var choices: Array[Dictionary] = [
+		{"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "description": "", "tier": LootTier.RARE, "cards": [&"bolt", &"bolt"]},
+		{"kind": ItemKinds.RELIC, "id": &"ember_ward", "count": 1, "name": "Ember Ward", "icon": null, "description": "Fire never hurts you."},
+	]
+	_bus.reward_rolled.emit(0, 3, choices, true)
+	_bus.rewards_waiting_changed.emit(0, [{"offer": 3, "here": true, "choices": choices}] as Array[Dictionary])
+	_bus.reward_near_changed.emit(0, 3, Vector2(30, 30))
+	_hud.step_hints(0.016)
+	var menu = _hud.get_node("Root/Reward1")
+	check(menu.open_menu(3), "it opens")
+	for frame in 12:
+		menu.step()
+	var detail: ItemCardScript = menu.detail()
+	check(detail.visible, "the item card under the row")
+	check_equal(detail.title(), "Crystal staff", "the focused choice's")
+	check_equal(detail.tier_word(), "Rare", "its tier")
+	check_equal(detail.against_text(), "vs Curl staff (RB)", "compared with its hand")
+	check_equal(int(_row(detail.rows(), &"damage")["way"]), ItemStatsScript.BETTER, "two bolts beat one")
+	var height: float = menu.full_height()
+	_focus.focus(0, menu.cards()[1])
+	for frame in 12:
+		menu.step()
+	check_equal(detail.title(), "Ember Ward", "the next choice's card")
+	check_equal(detail.against_text(), "vs nothing worn", "a relic against nothing")
+	check_equal(menu.full_height(), height, "the menu's height kept")
+	var box := Rect2(Vector2.ZERO, Vector2(menu.size.x, menu.full_height()))
+	check(box.encloses(Rect2(detail.position, detail.size)), "the card inside the menu")
+
+
+## Smooth: it unrolls over frames and fades in, never in one jump; a change fades out and in.
+func test_it_unrolls_and_fades_over_frames() -> void:
+	var card := ItemCardScript.new()
+	root.add_child(card)
+	own(card)
+	card.fit_width(150.0)
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6), "cards": [], "sigil_icons": []}
+	card.show_card(subject, _numbers(5.0, 0.15, 5.0, 3.0, 6), "vs Curl staff (RB)")
+	check_equal(card.size.y, 0.0, "it starts rolled up")
+	var heights: Array[float] = []
+	var frames: int = 0
+	while card.is_moving() and frames < 20:
+		card.step()
+		heights.append(card.size.y)
+		frames += 1
+	check(frames >= ItemCardScript.UNROLL_FRAMES, "over several frames")
+	check_equal(card.size.y, card.full_height(), "fully unrolled")
+	check_equal(card.modulate.a, 1.0, "fully faded in")
+	for at in range(1, heights.size()):
+		check(heights[at] - heights[at - 1] <= ceilf(card.full_height() / float(ItemCardScript.UNROLL_FRAMES)), "no jump in its height")
+	var other: Dictionary = subject.duplicate()
+	other["name"] = "Star staff"
+	card.show_card(other, {}, "vs empty hand (RT)")
+	check_equal(card.title(), "Crystal staff", "the old one stays while it fades out")
+	card.step()
+	check(card.modulate.a < 1.0, "fading out")
+	for frame in 10:
+		card.step()
+	check_equal(card.title(), "Star staff", "the new one after the fade")
+	check_equal(card.modulate.a, 1.0, "faded in again")
+	card.hide_card()
+	for frame in 10:
+		card.step()
+	check(not card.visible, "rolled up and hidden")
+
+
+## Narrow (a quarter of a split screen): short labels; wide: two columns of rows.
+func test_compact_and_columns() -> void:
+	var card := ItemCardScript.new()
+	root.add_child(card)
+	own(card)
+	card.fit_width(ItemHintScript.CARD_WIDTH_COMPACT)
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6)}
+	card.show_card(subject)
+	check(card.is_compact(), "narrow: compact")
+	check_equal(card.columns(), 1, "one column")
+	var narrow: float = card.full_height()
+	card.fit_width(300.0)
+	check(not card.is_compact(), "wide: full labels")
+	check_equal(card.columns(), 2, "two columns")
+	check(card.full_height() < narrow, "two columns are shorter")
+	check_equal(card.height_for(subject, ""), card.full_height(), "height_for says its height")

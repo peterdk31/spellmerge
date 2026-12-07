@@ -14,6 +14,7 @@ const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
+const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 
@@ -422,3 +423,82 @@ func _check_fits(screen: EquipmentScript, what: String) -> void:
 			for other: Rect2 in all:
 				check(not other.intersects(rect), "%s: slots %s and %s apart" % [what, other, rect])
 			all.append(rect)
+
+
+func test_the_requests_each_choice_asks_for() -> void:
+	# The model alone (`Slots.requests_for`), with a mirror filled by hand.
+	var mirror := MirrorScript.new()
+	var plan: Dictionary = {"staff": _short, "cards": [], "sigils": [&"cast_on_kill"]}
+	mirror.hear_staff(0, plan)
+	mirror.hear_staff(4, {"staff": _bagged, "cards": []})
+	mirror.hear_hands(PackedInt32Array([0, -1, -1, -1]))
+	mirror.hear_worn([&"ember_ward", &"rime_ward"] as Array[StringName])
+	mirror.hear_quick(1, &"potions", &"healing")
+	var empty: Dictionary = {"what": Slots.What.EMPTY}
+	var asks: Callable = func(at: Dictionary, candidate: Dictionary) -> Array:
+		return Slots.requests_for(mirror, at, candidate).map(func(ask: Dictionary) -> Array: return [ask["ask"], ask["staff"], ask["hand"], ask["slot"], ask["bag"], ask["id"]])
+	check_equal(asks.call(Slots.slot(Slots.Kind.HAND, 1), {"what": Slots.What.STAFF, "number": 4}), [[Slots.Ask.HAND, 4, 1, -1, &"", &""]], "a bag staff onto RT")
+	check_equal(asks.call(Slots.slot(Slots.Kind.HAND, 0), empty), [[Slots.Ask.HAND, 0, -1, -1, &"", &""]], "RB emptied: its staff into the bag")
+	check_equal(asks.call(Slots.slot(Slots.Kind.HAND, 2), empty), [], "an empty hand emptied: nothing")
+	check_equal(asks.call(Slots.slot(Slots.Kind.SIGIL, 0, 0), {"what": Slots.What.ITEM, "bag": &"sigils", "id": &"cast_when_hurt"}), [[Slots.Ask.SIGIL_TAKE, 0, -1, -1, &"", &"cast_on_kill"], [Slots.Ask.SIGIL_PUT, 0, -1, -1, &"", &"cast_when_hurt"]], "a filled socket: a swap, the one there off first")
+	check_equal(asks.call(Slots.slot(Slots.Kind.SIGIL, 0, 1), {"what": Slots.What.ITEM, "bag": &"sigils", "id": &"cast_when_hurt"}), [[Slots.Ask.SIGIL_PUT, 0, -1, -1, &"", &"cast_when_hurt"]], "an empty socket: put on")
+	check_equal(asks.call(Slots.slot(Slots.Kind.RELIC, 1), {"what": Slots.What.ITEM, "bag": &"relics", "id": &"spark_ward"}), [[Slots.Ask.RELIC_WEAR, -1, -1, 1, &"", &"spark_ward"]], "a relic worn naming its slot")
+	check_equal(asks.call(Slots.slot(Slots.Kind.RELIC, 0), empty), [[Slots.Ask.RELIC_OFF, -1, -1, 0, &"", &""]], "a relic taken off")
+	check_equal(asks.call(Slots.slot(Slots.Kind.QUICK, 1), empty), [[Slots.Ask.QUICK_BIND, -1, -1, 1, &"potions", &""]], "an arm let go names the bag it was bound to")
+	check_equal(asks.call(Slots.slot(Slots.Kind.QUICK, 3), empty), [], "an arm bound to nothing let go: nothing")
+
+
+func test_the_pick_stays_on_its_candidate_as_the_bag_changes() -> void:
+	_start()
+	_input.add_virtual_device(1)
+	_bus.player_joined.emit(1)
+	for id: StringName in [&"healing", &"vigor", &"small_healing", &"large_healing", &"max_health"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, id, 2)), "%s" % id)
+	var screen: EquipmentScript = _open()
+	check(screen.is_compact(), "a quarter: a short list")
+	_go(QUICK_ROW, 3)
+	_press(&"accept")
+	check(_offered().size() > 3, "more usable items than the list shows: %s" % [_offered()])
+	_pick(_offered().back())
+	var picked: StringName = _offered().back()
+	check(screen.list_row_rect(0).end.y < screen.hints_top(), "the window keeps the pick shown")
+	# The first item runs out while the list is open: the pick stays on its item.
+	var first: StringName = _offered()[1] if _offered()[0] == &"empty" else _offered()[0]
+	check(_wizard.inventory.take(&"potions", first, _wizard.inventory.count_of(&"potions", first)), "every %s taken" % first)
+	_frame()
+	_frame()
+	check(not _offered().has(first), "the spent item leaves the list")
+	check_equal(screen.candidates()[screen.pick()]["id"], picked, "the pick is still %s" % picked)
+
+
+func test_a_seat_joining_moves_the_open_screen_and_its_ring() -> void:
+	_start()
+	var screen: EquipmentScript = _open()
+	_go(QUICK_ROW, 1)
+	var before: Rect2 = screen.slot_rects()[QUICK_ROW][1]
+	_input.add_virtual_device(1)
+	_bus.player_joined.emit(1)
+	_frame()
+	check(screen.is_compact(), "it shrinks into its quarter")
+	var after: Rect2 = screen.slot_rects()[QUICK_ROW][1]
+	check(after != before, "the slot moved")
+	for _step in 20:
+		_frame()
+	check(not screen.is_moving(), "and the focus ring settles on it")
+
+
+func test_select_goes_on_to_the_inventory_once_and_choices_sound() -> void:
+	_start()
+	var sounds: Array[StringName] = []
+	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
+	var screen: EquipmentScript = _open()
+	_press(&"accept")
+	check(sounds.has(UiSounds.CHOOSE), "opening a list is a choice's sound")
+	sounds.clear()
+	_press(&"accept")
+	check_equal(sounds, [UiSounds.CHOOSE] as Array[StringName], "equipping one sound")
+	_press(&"inventory")
+	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "Select: the Inventory tab")
+	_frame()
+	_frame()
+	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "and it stays: the press is not heard twice")

@@ -599,7 +599,7 @@ func step_corners() -> void:
 			_merges[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (it returns at once when unchanged): a seat joining makes the whole view a quarter.
-		_equipments[player].move_room(equipment_room(player))
+		_equipments[player].move_room(equipment_room_in(player, view))
 		_refresh_in(player, view)
 
 
@@ -970,7 +970,11 @@ func _on_tab_wanted(player: int, tab: int) -> void:
 ## Where seat `player`'s Equipment screen lies: the whole view with one player, else the seat's
 ## quarter (its own corner's, or its pane's on the equal split), as the inventory's.
 func equipment_room(player: int) -> Rect2:
-	var view: Vector2 = (get_node("Root") as Control).size
+	return equipment_room_in(player, (get_node("Root") as Control).size)
+
+
+## `equipment_room` on a view of `view` pixels (`step_corners` has it at hand).
+func equipment_room_in(player: int, view: Vector2) -> Rect2:
 	if _joined.count(true) <= 1:
 		return Rect2(Vector2.ZERO, view)
 	var origin: Vector2 = _corners.quarter_at(player) if _menus_at[player].is_finite() else SeatCornersScript.quarter_origin(player, view)

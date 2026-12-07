@@ -29,6 +29,10 @@ const ARMS: int = 4
 enum Kind { TABS, HAND, SIGIL, RELIC, QUICK }
 ## What a candidate is: the slot emptied, a staff, or an item of a bag (a sigil, a relic, a potion).
 enum What { EMPTY, STAFF, ITEM }
+## The requests a choice asks for (`requests_for`), each one of the HUD's commands:
+## `staff_hand_requested`, `sigil_put_requested`, `sigil_take_requested`, `relic_wear_requested`,
+## `relic_off_requested`, `quick_bind_requested`.
+enum Ask { HAND, SIGIL_PUT, SIGIL_TAKE, RELIC_WEAR, RELIC_OFF, QUICK_BIND }
 ## The bags read.
 const STAFFS: StringName = &"staffs"
 const SIGILS: StringName = &"sigils"
@@ -161,6 +165,56 @@ static func tally(candidate: Dictionary, numbers: Dictionary, against: Dictionar
 			worse += 1
 	candidate["better"] = better
 	candidate["worse"] = worse
+
+
+## The requests that put `candidate` in `slot` (What.EMPTY: take off what it holds), in order, each
+## `{"ask": Ask, "staff", "hand", "slot", "bag", "id"}` (the fields its command takes): a hand
+## `HAND` (the staff on it, or none, to hand -1: into the bag); a socket `SIGIL_TAKE` of the one there
+## first, then `SIGIL_PUT` (a swap); a relic slot `RELIC_WEAR` naming the slot (what it wore goes back
+## into the bag: a swap when every slot is full) or `RELIC_OFF`; a quick slot `QUICK_BIND` (`&""`
+## lets the arm go). None where there is nothing to do.
+static func requests_for(mirror: MirrorScript, at_slot: Dictionary, candidate: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at: int = int(at_slot.get("at", 0))
+	var empty: bool = int(candidate.get("what", What.EMPTY)) == What.EMPTY
+	var holds: Variant = held(mirror, at_slot)
+	match int(at_slot.get("kind", Kind.TABS)):
+		Kind.HAND:
+			var number: int = int(holds) if empty else int(candidate.get("number", NONE))
+			if number != NONE:
+				out.append(_ask(Ask.HAND, {"staff": number, "hand": NONE if empty else at}))
+		Kind.SIGIL:
+			var number: int = mirror.on_hand(at)
+			if number == NONE:
+				return out
+			if StringName(holds) != &"":
+				out.append(_ask(Ask.SIGIL_TAKE, {"staff": number, "id": StringName(holds)}))
+			if not empty:
+				out.append(_ask(Ask.SIGIL_PUT, {"staff": number, "id": StringName(candidate["id"])}))
+		Kind.RELIC:
+			if empty:
+				if StringName(holds) != &"":
+					out.append(_ask(Ask.RELIC_OFF, {"slot": at}))
+			else:
+				out.append(_ask(Ask.RELIC_WEAR, {"slot": at, "id": StringName(candidate["id"])}))
+		Kind.QUICK:
+			if empty:
+				if StringName(holds) != &"":
+					out.append(_ask(Ask.QUICK_BIND, {"slot": at, "bag": quick_bag(mirror, at), "id": &""}))
+			else:
+				out.append(_ask(Ask.QUICK_BIND, {"slot": at, "bag": StringName(candidate["bag"]), "id": StringName(candidate["id"])}))
+	return out
+
+
+## A key naming `candidate` (its staff, or its bag and id), so a list keeps its pick as it changes.
+static func key_of(candidate: Dictionary) -> String:
+	return "%d/%d/%s/%s" % [int(candidate.get("what", What.EMPTY)), int(candidate.get("number", NONE)), candidate.get("bag", &""), candidate.get("id", &"")]
+
+
+static func _ask(ask: Ask, fields: Dictionary) -> Dictionary:
+	var made: Dictionary = {"ask": ask, "staff": NONE, "hand": NONE, "slot": NONE, "bag": &"", "id": &""}
+	made.merge(fields, true)
+	return made
 
 
 ## The relic slots there may be at most (`SessionRules.MOST_RELIC_SLOTS`): the ones past the run's are

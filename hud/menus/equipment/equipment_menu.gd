@@ -41,6 +41,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
@@ -62,8 +64,8 @@ const READ_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"s
 const TABS: Array[String] = ["Equipment", "Inventory"]
 const EQUIPMENT_TAB: int = 0
 const INVENTORY_TAB: int = 1
-## The hint row's buttons: choose or equip, unequip, back, and a hand's.
-const HINT_ACTIONS: Array[StringName] = [&"accept", &"alternate", &"back", &"staff_1"]
+## The action row's buttons: choose or equip, unequip, back (and words for the hand buttons).
+const HINT_ACTIONS: Array[StringName] = [&"accept", &"alternate", &"back"]
 const ARM_WORDS: Array[String] = ["Up", "Right", "Down", "Left"]
 const ARM_LABELS: Array[String] = ["UP", "RIGHT", "DOWN", "LEFT"]
 const HAND_NAMES: Array[String] = ["RB", "RT", "LB", "LT"]
@@ -87,8 +89,8 @@ const EQUIP_VERB: String = "Equip"
 const UNEQUIP_VERB: String = "Unequip"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
-const JUMP_VERB: String = "Jump to hand"
-const ON_HAND_VERB: String = "Put on that hand"
+const JUMP_VERB: String = "Hand buttons: go there"
+const ON_HAND_VERB: String = "Hand buttons: put it on"
 const OPEN_VERB: String = "Open"
 const STAT_WORDS: Array[String] = ["Health", "Mana", "Coins", "Keys"]
 const BETTER_WORD: String = "better"
@@ -157,14 +159,19 @@ var _note: String = ""
 var _note_left: float = 0.0
 var _seen: Dictionary = {}
 var _dirty: bool = true
+## The slot `_cands` are of: while the list rolls up after the focus moved, its rows stay that slot's
+## until it is rolled up (Smooth), then follow the focus (`_cands_stale`).
+var _cands_slot: Dictionary = {}
+var _cands_stale: bool = false
 ## The card data's version shown (a staff's numbers changed: shown again).
 var _card_seen: int = -1
 
 # --- Laid out (`_lay_out`), in this control's pixels ----------------------------------------
 var _compact: bool = false
 var _glass: Rect2 = Rect2()
-var _tab_rects: Array[Rect2] = []
 var _headers: Array[Dictionary] = []
+## Which of `_headers` is the relics' (its words follow the slots told), -1 none.
+var _relic_header_at: int = -1
 var _slot_rects: Array[Array] = []
 var _hand_rows: Array[Rect2] = []
 var _relic_cells: Array[Rect2] = []
@@ -179,7 +186,6 @@ var _list_top: float = 0.0
 var _list_row: float = 0.0
 var _list_max: int = 0
 var _hints_y: float = 0.0
-var _hint_x: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _head: float = 16.0
 var _cell: float = 14.0
 var _socket: float = 8.0
@@ -197,6 +203,8 @@ var _quick_icons: Array[Texture2D] = [null, null, null, null]
 var _quick_names: PackedStringArray = PackedStringArray(["", "", "", ""])
 var _quick_counts: PackedStringArray = PackedStringArray(["", "", "", ""])
 var _stat_values: PackedStringArray = PackedStringArray(["", "", "", ""])
+## The numbers the stats' words were made from (`_make_stats`).
+var _stats_told: PackedInt32Array = PackedInt32Array()
 var _pane_title: String = ""
 ## The focused slot's kind, and whether it is a hand with a staff to compare a pick with.
 var _focused_kind: int = Slots.Kind.TABS
@@ -219,9 +227,10 @@ var _looks: Dictionary = {}
 
 var _hand_glyphs: Array[ActionGlyphScript] = []
 var _arm_glyphs: Array[ActionGlyphScript] = []
-var _hint_glyphs: Array[ActionGlyphScript] = []
-var _select_glyph: ActionGlyphScript = null
 var _pane_glyph: ActionGlyphScript = null
+## The tabs along the top (`MenuTabs`: the Select menu's, LB / RB at its ends) and the action row.
+var _tabs: MenuTabsScript = null
+var _actions: ActionRowScript = null
 ## The item card, inside a clip so a tall one never spills past the screen.
 var _card_clip: Control = null
 var _card: ItemCardScript = null
@@ -236,10 +245,14 @@ func _ready() -> void:
 		_hand_glyphs.append(_make_glyph("Hand%d" % hand))
 	for arm in ARMS:
 		_arm_glyphs.append(_make_glyph("Arm%d" % arm))
-	for at in HINT_ACTIONS.size():
-		_hint_glyphs.append(_make_glyph("Hint%d" % at))
-	_select_glyph = _make_glyph("Select")
 	_pane_glyph = _make_glyph("PaneButton")
+	_tabs = MenuTabsScript.new()
+	_tabs.name = "Tabs"
+	add_child(_tabs)
+	_tabs.set_tabs(TABS)
+	_actions = ActionRowScript.new()
+	_actions.name = "Actions"
+	add_child(_actions)
 	_card_clip = Control.new()
 	_card_clip.name = "CardClip"
 	_card_clip.clip_contents = true
@@ -271,11 +284,9 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	for arm in ARMS:
 		_arm_glyphs[arm].bind(input)
 		_arm_glyphs[arm].show_action(index, ARM_ACTIONS[arm])
-	for at in HINT_ACTIONS.size():
-		_hint_glyphs[at].bind(input)
-		_hint_glyphs[at].show_action(index, HINT_ACTIONS[at])
-	_select_glyph.bind(input)
-	_select_glyph.show_action(index, TOGGLE_ACTION)
+	_tabs.bind(input)
+	_tabs.show_for(index)
+	_actions.bind(input)
 	_pane_glyph.bind(input)
 	if _events != null:
 		ViewLater.hear(_events.inventory_announced, _on_inventory_announced)
@@ -321,6 +332,8 @@ func open_equipment() -> bool:
 	_note_left = 0.0
 	_ring_strength = 0.0
 	_card.reset()
+	_cands_slot = {}
+	_cands_stale = false
 	_prime()
 	_refill()
 	_ring = _ring_to
@@ -342,10 +355,7 @@ func move_room(room: Rect2) -> void:
 	position = room.position
 	size = room.size
 	if _open:
-		_lay_out()
-		_make_texts()
-		_ring = _ring_to
-		_changed()
+		_relaid()
 
 
 # --- What tests and screenshots read ------------------------------------------------------
@@ -450,6 +460,8 @@ func step(delta: float) -> void:
 				_dirty = true
 	_step_eases(delta)
 	_card.step()
+	if _actions.is_moving():
+		_actions.step()
 	if _dirty:
 		_dirty = false
 		_place_glyphs()
@@ -481,6 +493,9 @@ func _step_eases(delta: float) -> void:
 		_unroll = unroll
 		_place_card()
 		queue_redraw()
+		if _unroll <= 0.0 and _cands_stale:
+			# Rolled up: the list is the focused slot's again.
+			_after_focus()
 
 
 func _prime() -> void:
@@ -563,9 +578,13 @@ func accept() -> void:
 	if int(at.get("kind", Slots.Kind.TABS)) == Slots.Kind.TABS:
 		want_tab(INVENTORY_TAB)
 		return
+	if _cands_stale:
+		_cands_stale = false
+		_fill_cands()
 	if _cands.is_empty():
 		_say(NOTHING_FITS)
 		return
+	UiSounds.send(_events, UiSounds.CHOOSE)
 	_listing = true
 	_pick = 0
 	# The first thing to put on, past "Empty".
@@ -612,6 +631,7 @@ func hand_pressed(hand: int) -> void:
 	if not _open or _row == 0:
 		return
 	if _listing and int(focused_slot()["kind"]) == Slots.Kind.HAND and _pick < _cands.size() and int(_cands[_pick]["what"]) == Slots.What.STAFF:
+		UiSounds.send(_events, UiSounds.CHOOSE)
 		_send_hand(int(_cands[_pick]["number"]), hand)
 		close_list()
 		return
@@ -625,39 +645,28 @@ func hand_pressed(hand: int) -> void:
 	_after_focus()
 
 
-## Put `candidate` in the focused slot (`Slots.What.EMPTY`: take off what it holds) by the slot's
-## request.
+## Put `candidate` in the focused slot (`Slots.What.EMPTY`: take off what it holds): the requests
+## `Slots.requests_for` says, each sent as its command.
 func equip(candidate: Dictionary) -> void:
 	if _events == null:
 		return
-	var at: Dictionary = focused_slot()
-	var slot_at: int = int(at.get("at", 0))
-	var empty: bool = int(candidate.get("what", Slots.What.EMPTY)) == Slots.What.EMPTY
-	var held: Variant = Slots.held(_mirror, at)
-	match int(at.get("kind", Slots.Kind.TABS)):
-		Slots.Kind.HAND:
-			if empty:
-				if int(held) != NONE:
-					_send_hand(int(held), NONE)
-			else:
-				_send_hand(int(candidate["number"]), slot_at)
-		Slots.Kind.SIGIL:
-			var number: int = _mirror.on_hand(slot_at)
-			if StringName(held) != &"":
-				_events.sigil_take_requested.emit(index, number, StringName(held), _mirror.body)
-			if not empty:
-				_events.sigil_put_requested.emit(index, number, StringName(candidate["id"]), _mirror.body)
-		Slots.Kind.RELIC:
-			if empty:
-				_events.relic_off_requested.emit(index, slot_at, _mirror.body)
-			else:
-				# Naming the slot: what it wore goes back into the bag (a swap when every slot is full).
-				_events.relic_wear_requested.emit(index, slot_at, StringName(candidate["id"]), _mirror.body)
-		Slots.Kind.QUICK:
-			if empty:
-				_events.quick_bind_requested.emit(index, slot_at, Slots.quick_bag(_mirror, slot_at), &"", _mirror.body)
-			else:
-				_events.quick_bind_requested.emit(index, slot_at, StringName(candidate["bag"]), StringName(candidate["id"]), _mirror.body)
+	var asks: Array[Dictionary] = Slots.requests_for(_mirror, focused_slot(), candidate)
+	if not asks.is_empty():
+		UiSounds.send(_events, UiSounds.CHOOSE)
+	for ask: Dictionary in asks:
+		match int(ask["ask"]):
+			Slots.Ask.HAND:
+				_send_hand(int(ask["staff"]), int(ask["hand"]))
+			Slots.Ask.SIGIL_TAKE:
+				_events.sigil_take_requested.emit(index, int(ask["staff"]), StringName(ask["id"]), _mirror.body)
+			Slots.Ask.SIGIL_PUT:
+				_events.sigil_put_requested.emit(index, int(ask["staff"]), StringName(ask["id"]), _mirror.body)
+			Slots.Ask.RELIC_WEAR:
+				_events.relic_wear_requested.emit(index, int(ask["slot"]), StringName(ask["id"]), _mirror.body)
+			Slots.Ask.RELIC_OFF:
+				_events.relic_off_requested.emit(index, int(ask["slot"]), _mirror.body)
+			Slots.Ask.QUICK_BIND:
+				_events.quick_bind_requested.emit(index, int(ask["slot"]), StringName(ask["bag"]), StringName(ask["id"]), _mirror.body)
 
 
 func _send_hand(number: int, hand: int) -> void:
@@ -685,14 +694,34 @@ func _rumble() -> void:
 
 ## The focus or the list changed: its candidates, the ring, the words and the card follow.
 func _after_focus() -> void:
-	_cands = Slots.candidates(_mirror, focused_slot(), _registry())
-	if _listing and _cands.is_empty():
-		_listing = false
-	_pick = clampi(_pick, 0, maxi(_cands.size() - 1, 0))
+	if not _listing and _unroll > 0.0 and not _cands_slot.is_empty() and focused_slot() != _cands_slot:
+		# The list still rolls up: it keeps its slot's rows till it is rolled up.
+		_cands_stale = true
+	else:
+		_cands_stale = false
+		_fill_cands()
 	_ring_to = _focus_rect()
 	_make_texts()
 	_show_card()
 	_changed()
+
+
+## The focused slot's candidates, the pick kept on the same candidate where it still is (a bag change
+## while the list is open), and the list's window round it.
+func _fill_cands() -> void:
+	var kept: String = Slots.key_of(_cands[_pick]) if _listing and _pick >= 0 and _pick < _cands.size() else ""
+	_cands_slot = focused_slot()
+	_cands = Slots.candidates(_mirror, _cands_slot, _registry())
+	if _listing and _cands.is_empty():
+		_listing = false
+	if kept != "":
+		for at in _cands.size():
+			if Slots.key_of(_cands[at]) == kept:
+				_pick = at
+				break
+	_pick = clampi(_pick, 0, maxi(_cands.size() - 1, 0))
+	_scroll = clampi(_scroll, 0, maxi(_cands.size() - _list_max, 0))
+	_keep_pick_shown()
 
 
 func _keep_pick_shown() -> void:
@@ -760,9 +789,8 @@ func _on_stats_changed(player: int, health: float, max_health: float, mana: floa
 	_max_health = maxf(max_health, 1.0)
 	_mana = mana
 	_max_mana = maxf(max_mana, 1.0)
-	if _open:
-		_make_texts()
-		_changed()
+	if _open and _make_stats():
+		queue_redraw()
 
 
 func _on_closed(player: int) -> void:
@@ -936,23 +964,21 @@ func _lay_out() -> void:
 	var inner: Rect2 = _glass.grow(-pad)
 	var label: float = _line(UiText.Role.LABEL)
 	var body: float = _line(UiText.Role.BODY)
-	# The tabs, along the top.
-	var tab_height: float = _line(UiText.Role.SUB) + 3.0
-	_tab_rects.clear()
-	var x: float = inner.position.x + 8.0
-	for tab in TABS:
-		var width: float = _width_of(tab, UiText.Role.SUB) + 6.0
-		_tab_rects.append(Rect2(x, inner.position.y, width, tab_height))
-		x += width + 8.0
-	_hints_y = inner.end.y - ActionGlyphScript.GLYPH_HEIGHT
 	var column_width: float = floorf(inner.size.x * 0.47) if _compact else floorf((inner.size.x - gap) * 0.5)
+	# The tabs along the top of the column, past the seat's mark (`MenuTabs`, as the pause menu's).
+	_tabs.measure()
+	var tab_height: float = _tabs.custom_minimum_size.y
+	_tabs.position = Vector2(inner.position.x + 8.0, inner.position.y)
+	_tabs.size = Vector2(maxf(column_width - 8.0, _tabs.custom_minimum_size.x), tab_height)
+	_hints_y = inner.end.y - ActionRowScript.HEIGHT
+	_actions.position = Vector2(inner.position.x, _hints_y)
 	var left: float = inner.position.x
 	var y: float = inner.position.y + tab_height + 4.0
 	var bottom: float = _hints_y - 3.0
 	_headers.clear()
 	_slot_rects.clear()
 	_hand_rows.clear()
-	_slot_rects.append([Rect2(_tab_rects[0].position, Vector2(_tab_rects[1].end.x - _tab_rects[0].position.x, tab_height))])
+	_slot_rects.append([Rect2(_tabs.position, _tabs.size)])
 	# Staffs.
 	y = _header(STAFFS_HEADER, left, y, column_width)
 	var hand_row: float = maxf(_head, body + label) + 3.0
@@ -970,11 +996,13 @@ func _lay_out() -> void:
 		y += hand_row + 1.0
 	# Relics: the run's slots, then the locked ones up to the most.
 	_relic_cells.clear()
+	_relic_header_at = -1
 	_relic_more = 0
 	_locked_at = Vector2(-1.0, -1.0)
 	var relic_count: int = _mirror.worn_relics().size()
 	if relic_count > 0:
-		y = _header(RELICS_HEADER, left, y + 2.0, column_width)
+		_relic_header_at = _headers.size()
+		y = _header("", left, y + 2.0, column_width)
 		var most: int = maxi(Slots.most_relic_slots(), relic_count)
 		var fits: int = int(floorf((column_width + 2.0) / (_cell + 2.0)))
 		var drawn: int = mini(most, fits)
@@ -1063,19 +1091,15 @@ func _make_texts() -> void:
 		_relic_icons.append(_icon_of(Slots.RELICS, id) if id != &"" else null)
 	_relic_header = RELICS_HEADER % [worn.size(), maxi(Slots.most_relic_slots(), worn.size())]
 	_relic_more_text = "+%d" % _relic_more
-	for header: Dictionary in _headers:
-		if String(header["words"]).begins_with("RELICS"):
-			header["words"] = _relic_header
+	if _relic_header_at >= 0 and _relic_header_at < _headers.size():
+		_headers[_relic_header_at]["words"] = _relic_header
 	for arm in ARMS:
 		var id: StringName = _mirror.quick_id(arm)
 		var bag: StringName = Slots.quick_bag(_mirror, arm)
 		_quick_icons[arm] = _icon_of(bag, id) if id != &"" else null
 		_quick_names[arm] = _fit(String(_look_of(bag, id)["name"]) if id != &"" else EMPTY_ITEM, _quick_width - _cell - 6.0, UiText.Role.BODY)
 		_quick_counts[arm] = "x%d" % _mirror.count_of(bag, id) if id != &"" else ""
-	_stat_values[0] = "%d/%d" % [roundi(maxf(_health, 0.0)), roundi(_max_health)] if _health >= 0.0 else "-"
-	_stat_values[1] = "%d/%d" % [roundi(maxf(_mana, 0.0)), roundi(_max_mana)] if _mana >= 0.0 else "-"
-	_stat_values[2] = str(_mirror.count_of(&"currency", &"coin"))
-	_stat_values[3] = str(_mirror.count_of(&"currency", &"key"))
+	_make_stats()
 	# The pane.
 	var at: Dictionary = focused_slot()
 	var kind: int = int(at.get("kind", Slots.Kind.TABS))
@@ -1129,6 +1153,26 @@ func _make_texts() -> void:
 	_hint_words[1] = UNEQUIP_VERB
 	_hint_words[2] = BACK_VERB if _listing else CLOSE_VERB
 	_hint_words[3] = ON_HAND_VERB if listing_staff else JUMP_VERB
+	# A new list each time (the row keeps the one it is shown), made only as the words change.
+	var entries: Array[Dictionary] = []
+	for hint in HINT_ACTIONS.size():
+		entries.append(ActionRowScript.entry(HINT_ACTIONS[hint], _hint_words[hint]))
+	entries.append(ActionRowScript.entry(&"", _hint_words[3]))
+	_actions.show_entries(index, entries)
+
+
+## The wizard's numbers' words, as whole numbers: made again only when one shown changes (health
+## and mana are told often). True when one did.
+func _make_stats() -> bool:
+	var told: PackedInt32Array = PackedInt32Array([roundi(maxf(_health, 0.0)), roundi(_max_health), roundi(maxf(_mana, 0.0)), roundi(_max_mana), _mirror.count_of(&"currency", &"coin"), _mirror.count_of(&"currency", &"key"), 1 if _health >= 0.0 else 0, 1 if _mana >= 0.0 else 0])
+	if told == _stats_told:
+		return false
+	_stats_told = told
+	_stat_values[0] = "%d/%d" % [told[0], told[1]] if told[6] == 1 else "-"
+	_stat_values[1] = "%d/%d" % [told[2], told[3]] if told[7] == 1 else "-"
+	_stat_values[2] = str(told[4])
+	_stat_values[3] = str(told[5])
+	return true
 
 
 func _tally_width() -> float:
@@ -1195,30 +1239,25 @@ func _place_glyphs() -> void:
 		if glyph.visible:
 			var cell: Rect2 = _quick_cells[arm]
 			glyph.position = Vector2(cell.end.x + 2.0, cell.position.y)
-	_select_glyph.visible = shown and _tab_rects.size() == TABS.size()
-	if _select_glyph.visible:
-		_select_glyph.position = Vector2(_tab_rects[INVENTORY_TAB].end.x + 2.0, _tab_rects[INVENTORY_TAB].position.y + floorf((_tab_rects[INVENTORY_TAB].size.y - ActionGlyphScript.GLYPH_HEIGHT) * 0.5))
 	var at: Dictionary = focused_slot()
 	var kind: int = int(at.get("kind", Slots.Kind.TABS))
 	_pane_glyph.visible = shown and (kind == Slots.Kind.HAND or kind == Slots.Kind.SIGIL or kind == Slots.Kind.QUICK)
 	if _pane_glyph.visible:
 		_pane_glyph.show_action(index, ARM_ACTIONS[int(at["at"])] if kind == Slots.Kind.QUICK else HAND_ACTIONS[int(at["at"])])
 		_pane_glyph.position = _pane.position
-	var x: float = _glass.position.x + (5.0 if _compact else 8.0)
-	for at_hint in HINT_ACTIONS.size():
-		var glyph: ActionGlyphScript = _hint_glyphs[at_hint]
-		glyph.visible = shown
-		glyph.position = Vector2(x, _hints_y)
-		_hint_x[at_hint] = x + glyph.custom_minimum_size.x + 3.0
-		x = _hint_x[at_hint] + _width_of(_hint_words[at_hint], UiText.Role.LABEL) + 8.0
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and is_inside_tree() and _open:
 		# The text size changed: rows and words follow.
-		_lay_out()
-		_after_focus()
-		_ring = _ring_to
+		_relaid()
+
+
+## Laid out again (a new room, a new text size): the focus ring, the list's window and the words follow.
+func _relaid() -> void:
+	_lay_out()
+	_after_focus()
+	_ring = _ring_to
 
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -1235,10 +1274,6 @@ func _draw_shapes() -> void:
 	var ramp: PackedColorArray = HudArt.player_ramp(index)
 	HudArt.glass(self, _glass, HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
 	HudArt.seat_mark(self, _glass.position + Vector2(3.0, 4.0), Vector2(1.0, 1.0), index, ramp[HudArt.LIGHT])
-	# The chosen tab's underline.
-	if not _tab_rects.is_empty():
-		var tab: Rect2 = _tab_rects[EQUIPMENT_TAB]
-		HudArt.accent_bar(self, Vector2(tab.position.x, tab.end.y - HudArt.ACCENT), tab.size.x, HudArt.GOLD)
 	for header: Dictionary in _headers:
 		var at: Vector2 = header["at"]
 		HudArt.hairline(self, at + Vector2(0.0, _line(UiText.Role.LABEL) + 1.0), float(header["width"]), HAIRLINE)
@@ -1366,12 +1401,8 @@ func _draw_words() -> void:
 	var font: Font = _font()
 	var label_size: int = UiText.size_of(UiText.Role.LABEL)
 	var body_size: int = UiText.size_of(UiText.Role.BODY)
-	var sub_size: int = UiText.size_of(UiText.Role.SUB)
 	var label: float = _line(UiText.Role.LABEL)
 	var body: float = _line(UiText.Role.BODY)
-	for tab in _tab_rects.size():
-		var rect: Rect2 = _tab_rects[tab]
-		draw_string(font, Vector2(rect.position.x + 3.0, rect.position.y + font.get_ascent(sub_size)), TABS[tab], HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, HudArt.TEXT if tab == EQUIPMENT_TAB else HudArt.TEXT_DIM)
 	for header: Dictionary in _headers:
 		var at: Vector2 = header["at"]
 		draw_string(font, at + Vector2(0.0, font.get_ascent(label_size)), String(header["words"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
@@ -1423,9 +1454,7 @@ func _draw_words() -> void:
 			draw_string(font, Vector2(worse_x + 6.0, label_base), _worse_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, WORSE)
 			var better_x: float = worse_x - 6.0 - _better_widths[at]
 			draw_string(font, Vector2(better_x + 6.0, label_base), _better_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, BETTER)
-	# The hints, and a refusal's words over them.
-	for at in HINT_ACTIONS.size():
-		draw_string(font, Vector2(_hint_x[at], _hints_y + floorf((ActionGlyphScript.GLYPH_HEIGHT - label) * 0.5) + font.get_ascent(label_size)), _hint_words[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_MUTED)
+	# A refusal's words, at the right of the action row.
 	if note_text() != "":
 		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionGlyphScript.GLYPH_HEIGHT - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, WARN)
 

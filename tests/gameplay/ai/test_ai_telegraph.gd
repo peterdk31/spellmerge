@@ -907,3 +907,37 @@ func test_a_new_world_stops_every_lane_at_once() -> void:
 		check(_lanes_shown().is_empty() and int(fx.lanes().get("count")) == 0, "%s: none is drawn any more" % how)
 		fx.enemies.erase(body)
 		body.free()
+
+
+## A wind-up broken by a stagger (gameplay/combat/README.md, "Stagger"; the owner's decision of
+## 2026-12-07): its lane stays where it is and breaks apart over frames (`telegraph_break` rising,
+## never in one jump), then goes; nothing of it answers for its caster any more.
+func test_a_broken_wind_up_s_lane_breaks_apart_over_frames() -> void:
+	var body: Actor = _winding([&"bolt"])
+	var id: int = body.id
+	var sprite: Sprite2D = _lane(body)
+	var was: Dictionary = _lane_as_it_is(sprite)
+	var interrupted: Array = []
+	fx.bus.cast_interrupted.connect(func(caster: int, _staff: int, _tag: int) -> void: interrupted.append(caster))
+	fx.combat.call("hit", EventsScript.NO_PLAYER, body, float(fx.combat.get("stagger").call("mark_of", id)))
+	check_equal(interrupted, [id], "the hit past its mark broke its wind-up")
+	check(not bool(fx.spells.call("is_winding", id, 0)), "it winds up no more")
+	var frames: int = 0
+	var last: float = 0.0
+	var guard: int = 0
+	while guard < 60:
+		fx.feel.call("step", Fixture.STEP)
+		if not bool(fx.lanes().call("is_breaking", id)):
+			break
+		var broken: float = _number(sprite, &"telegraph_break")
+		check(broken > last or frames == 0, "frame %d: it breaks further (%.2f after %.2f)" % [frames, broken, last])
+		check(sprite.global_position == was["at"] and sprite.rotation == was["turn"], "frame %d: where it was" % frames)
+		check(is_equal_approx(sprite.region_rect.size.x, float(was["length"])), "frame %d: whole, not run into its head" % frames)
+		last = broken
+		frames += 1
+		guard += 1
+	check(frames >= Lanes.END_FRAMES, "it breaks apart over at least %d frames (%d)" % [Lanes.END_FRAMES, frames])
+	check(fx.lanes().call("sprite_of", id) == null, "no lane of its caster's")
+	fx.enemies.erase(body)
+	body.free()
+	fx.lanes().call("clear")

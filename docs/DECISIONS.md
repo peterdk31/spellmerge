@@ -2,6 +2,17 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-07: a stagger meter interrupts wind-ups and dazes bosses (owner decision)
+
+- **The owner:** "We need a way for enemies (and players) to be interrupted in a cast." The design, chosen through questions the same day:
+- **A stagger meter on every body.** Hits fill it at any time with their damage, plus extra for a shove (heavy, slam, storm, plow: the push's strength) and for being frozen; it drains a little each second. A small bar under the body shows it (Feel's, where an enemy's health would be drawn; the corner panel's line for a wizard, the boss bar's for a boss).
+- **The interrupt mark.** Passing it during a wind-up breaks the cast: it fizzles visibly (the telegraph breaks apart, a short cue), the mana is paid and lost, no cooldown starts, and the caster may begin again at once. Interrupting empties the interrupt part of the meter, so the next wind-up needs the whole mark again; no timed immunity.
+- **A full meter dazes** a body that can be dazed, decided by data (its kind's row: bosses and mini bosses): it cannot act for a short time and shows it, then its meter empties. Others are only interrupted.
+- **Who:** regular enemies, elites (a higher mark), wizards (the same rules: mostly long wind-ups, a charge, a lumber, a staff's wind-up), bosses (a high mark, and the daze), souls.
+- **How the marks scale** (the owner, the same day: "Early on, enemies should be easy to interrupt. For example with the melee build."): the interrupt mark is a share of the body's most health after its scaling (depth, players, elite), by kind, in data: a regular enemy 25%, an elite 35%, a boss 10%; a wizard the same 25% as a regular enemy (chosen over a lower share); a soul as a regular enemy. A dazing body's whole meter is 2.5 times its mark. One Brawler swing, its shove with it, interrupts a first-room Ember Imp (10 health).
+- **Replaces** 2026-10-18's "A hit does not cancel the windup" (below): a telegraph still means "a shot comes" unless the players break it on purpose, which needs focused damage past a mark, not one fast shooter's plinks.
+- **Built:** `CombatStagger` (gameplay/combat/stagger.gd), its numbers in `gameplay/combat/stagger_rules.tres` (`StaggerRules`, a `StaggerKind` row a kind); `Spells.interrupt_winds`; events `cast_interrupted`, `actor_dazed`, `stagger_changed`. gameplay/combat/README.md, "Stagger".
+
 ## 2026-12-04: the hub awakening's rings 1 and 2 are shockwaves, and there is no hit cooldown (owner decision)
 
 - **The owner's playtest:** "After the first 1 and 2 hits during the awakening, the ground is filled with marks. Don't do that. Let it just be shockwaves. Also there seem to be a cool down before a 2nd and 3rd hit can be made. Remove it, so he can awake in 3 hits no matter how fast they come."
@@ -2176,7 +2187,7 @@ The frost tint is Ice base (`#4fd6dc`), not Ice light (`#c4f6f2`, nearly white);
 
 - **Enemy shots get their own batch, not a second texture in one.** A multimesh has one texture; an atlas needs a shader and per-instance data. A second `MultiMeshInstance2D` (one layer above) costs a second buffer of the same size and no extra loop. Enemy shots are untinted so they stay the brightest thing on screen; the player's comet keeps its 45% tint. Shape differs (round and spiked against a comet with a tail), so colour is not the only signal (docs/STYLE.md, "Readability").
 - **Poses are textures, not new frames in `idle.svg`.** STYLE says one strip per animation, named by it. `ai.gd` swaps `Sprite.texture` and `hframes` and pauses the `AnimationPlayer` for the pose; the exports `windup_texture` and `hurt_texture` are optional, so another enemy without them behaves as before.
-- **A hit does not cancel the windup.** Stun-locking would let one fast shooter cancel every imp, and the telegraph would stop meaning "a shot comes". The imp still has knockback (Combat) and Feel's flash; the hurt pose shows on top for 0.25 s and the telegraph line stays.
+- **A hit does not cancel the windup.** (Replaced on 2026-12-07 by the stagger meter, above: hits past a body's interrupt mark break its wind-up.) Stun-locking would let one fast shooter cancel every imp, and the telegraph would stop meaning "a shot comes". The imp still has knockback (Combat) and Feel's flash; the hurt pose shows on top for 0.25 s and the telegraph line stays.
 - **The windup flips by progress², not by time.** The pose slows at the start and speeds up, so "about to fire" is readable without a number. It is 5 flips-worth before the last 20%, where the bright frame is held (with the brighter colour), so the flash never goes above about 5 bright-dark cycles a second, however many imps wind up at once.
 - **Cost of the second batch.** The enemy batch reserves `cap` instances and uploads its whole buffer when any enemy shot exists (Godot's `MultiMesh.buffer` takes all of it, like the player batch), so memory for draws doubles and a frame with enemy shots writes up to about 144 KB more on desktop. Accepted: the earlier decision showed the bulk write is cheap; a smaller enemy cap or a sliced upload is a later option if the web build needs it.
 - **Not done:** no sound cue (audio is not in M1), no windup frames for the other directions (the imp is drawn from the front).

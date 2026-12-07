@@ -151,6 +151,19 @@ func _on_status_applied(_player: int, target: Variant, _status_id: StringName, s
 	_pose_status(_status_enemies.size() - 1)
 
 
+## A full stagger meter dazed the actor `actor` (`actor_dazed`, gameplay/combat/README.md,
+## "Stagger"): the `dazed` cue plays over its body as it was then; the daze itself is drawn while it
+## lasts by the stagger bars (`StaggerBars`, from Combat's view).
+func _on_actor_dazed(actor: int, seconds: float, body: int, place: Vector2, anchor: Vector2) -> void:
+	if not place.is_finite():
+		return
+	var table: ActorsView = feel._actor_view()
+	var follow: Node2D = table.node_of(actor) as Node2D if table != null else null
+	_job_cues.begin_moment(actor, body, place, anchor)
+	_job_cues.play_cue(FeelScript.DAZED_CUE, actor, place, Vector2.UP, seconds, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, feel._ramp_of(actor), follow)
+	_job_cues.end_moment()
+
+
 ## The moment of a `status_applied` (`ViewLater.hear_at`, read as it is sent: a reaction later in
 ## the steps may take the status off): the status its character shows then (`_status_of`).
 func _status_moment(args: Array) -> Array:

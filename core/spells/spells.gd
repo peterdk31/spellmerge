@@ -1203,6 +1203,13 @@ func cancel_wind(actor: int, staff: int) -> void:
 	_job_casts.cancel_wind(actor, staff)
 
 
+## `actor`'s winding casts are broken (a stagger, gameplay/combat/README.md, "Stagger"): each
+## fizzles (`cast_interrupted`), its mana is paid, no cooldown starts and the staff may wind it up
+## again at once. Returns how many broke. Allocates nothing.
+func interrupt_winds(actor: int) -> int:
+	return _job_casts.interrupt_winds(actor)
+
+
 ## `actor`'s winding casts wait `seconds` longer (its Caster asks while the body is slowed: a chill
 ## stretches a wind-up, a freeze holds it; docs/milestones/cast-timing.md). Allocates nothing.
 func hold_winds(actor: int, seconds: float) -> void:

@@ -38,6 +38,14 @@ var _node_id: PackedInt64Array = PackedInt64Array()
 var _status_left: PackedFloat32Array = PackedFloat32Array()
 var _health: PackedFloat64Array = PackedFloat64Array()
 var _row_by_node: Dictionary[int, int] = {}
+## The stagger meters as the last copy held them (`CombatStagger`'s rows, by its names).
+var _stagger_fill: PackedFloat32Array = PackedFloat32Array()
+var _stagger_toward: PackedFloat32Array = PackedFloat32Array()
+var _stagger_mark: PackedFloat32Array = PackedFloat32Array()
+var _stagger_whole: PackedFloat32Array = PackedFloat32Array()
+var _stagger_dazed: PackedFloat32Array = PackedFloat32Array()
+var _stagger_flags: PackedByteArray = PackedByteArray()
+var _live: PackedInt32Array = PackedInt32Array()
 
 
 func _init(combat: CombatScript) -> void:
@@ -72,6 +80,21 @@ func copy_from(combat: CombatScript) -> void:
 	_health.append_array(combat._health)
 	_row_by_node.clear()
 	_row_by_node.merge(combat._row_by_node)
+	_live.clear()
+	_live.append_array(combat._live)
+	var meters: CombatStagger = combat.stagger
+	_stagger_fill.clear()
+	_stagger_fill.append_array(meters._fill)
+	_stagger_toward.clear()
+	_stagger_toward.append_array(meters._toward)
+	_stagger_mark.clear()
+	_stagger_mark.append_array(meters._mark)
+	_stagger_whole.clear()
+	_stagger_whole.append_array(meters._whole)
+	_stagger_dazed.clear()
+	_stagger_dazed.append_array(meters._dazed_left)
+	_stagger_flags.clear()
+	_stagger_flags.append_array(meters._flags)
 
 
 ## Seconds left of `status_id` on `actor` (an id or its node); 0 when it is off or the actor is not
@@ -101,6 +124,64 @@ func health_of(actor: Variant) -> float:
 		var kit: Actor = instance_from_id(_node_id[row]) as Actor
 		return kit.seen.health if kit.seen.has_health else -1.0
 	return _health[row]
+
+
+## The bodies whose stagger meter shows now (filled, or dazed), whose meter is not told on the bus
+## (the HUD shows those: a wizard's, a boss's) unless `told_too`: written into `out` (sized by the
+## caller, at least `Actors.ACTORS`), how many returned. For Feel's bars (`StaggerBars`).
+func staggered(out: PackedInt32Array, told_too: bool = false) -> int:
+	var live: PackedInt32Array = _live if detached else _combat._live
+	var fill: PackedFloat32Array = _stagger_fill if detached else _combat.stagger._fill
+	var dazed: PackedFloat32Array = _stagger_dazed if detached else _combat.stagger._dazed_left
+	var flags: PackedByteArray = _stagger_flags if detached else _combat.stagger._flags
+	var count: int = 0
+	for row: int in live:
+		if (fill[row] > 0.0 or dazed[row] > 0.0) and (told_too or flags[row] & CombatStagger.TOLD == 0) and count < out.size():
+			out[count] = row
+			count += 1
+	return count
+
+
+## The body of the row `row` (as `staggered` names it), or null when it has gone.
+func node_of_row(row: int) -> Node2D:
+	if detached:
+		if row < 0 or row >= _node_id.size() or _body[row] == CombatScript.BODY_NONE or not is_instance_id_valid(_node_id[row]):
+			return null
+		return instance_from_id(_node_id[row]) as Node2D
+	if row < 0 or row >= CombatScript.ACTORS or _combat._body[row] == CombatScript.BODY_NONE:
+		return null
+	var node: Node2D = _combat._nodes[row]
+	return node if is_instance_valid(node) else null
+
+
+## The stagger meter of the row `row`: x its whole's share full, y the share where the next wind-up
+## breaks, z the seconds of its daze left, w 1 when a full meter dazes it (`Combat.stagger_of`).
+func stagger_row(row: int) -> Vector4:
+	if row < 0 or row >= CombatScript.ACTORS:
+		return Vector4(0.0, 1.0, 0.0, 0.0)
+	if not detached:
+		var meters: CombatStagger = _combat.stagger
+		return Vector4(meters.share_of(row), meters.mark_share_of(row), meters.dazed_left(row), 1.0 if meters.dazes(row) else 0.0)
+	var whole: float = _stagger_whole[row]
+	if whole <= 0.0:
+		return Vector4(0.0, 1.0, 0.0, 0.0)
+	return Vector4(clampf(_stagger_fill[row] / whole, 0.0, 1.0), CombatStagger.mark_share(_stagger_fill[row], _stagger_toward[row], _stagger_mark[row], whole), _stagger_dazed[row], 1.0 if _stagger_flags[row] & CombatStagger.DAZES != 0 else 0.0)
+
+
+## True when the row's meter is told on the bus (a wizard's, a boss's: the HUD draws it).
+func stagger_told(row: int) -> bool:
+	if row < 0 or row >= CombatScript.ACTORS:
+		return false
+	var flags: PackedByteArray = _stagger_flags if detached else _combat.stagger._flags
+	return row < flags.size() and flags[row] & CombatStagger.TOLD != 0
+
+
+## Seconds of the daze on `actor` (an id or its node) left, 0 for none (`Combat.dazed_left`).
+func dazed_left(actor: Variant) -> float:
+	if not detached:
+		return _combat.dazed_left(actor)
+	var row: int = _row_of(actor)
+	return _stagger_dazed[row] if row != ActorsScript.NONE else 0.0
 
 
 ## The row of `actor` in the copy, as `Combat._row_of` finds it in Combat: an actor id (the row

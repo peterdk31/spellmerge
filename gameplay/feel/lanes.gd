@@ -92,6 +92,9 @@ const OPEN_SHARE: float = 0.25
 ## A lane's edge is dotted every this many pixels from its start (`telegraph.gdshader`): an ending
 ## lane's start moves on by so many, and its dots stay where they are.
 const DOT: float = 3.0
+## A broken wind-up's lane (`break_apart`) ends over this long instead: it stays where it is and
+## breaks apart (`telegraph.gdshader`'s `telegraph_break`), in at least `END_FRAMES` frames.
+const BREAK_TIME: float = 0.3
 
 ## The spell runtime (`Spells`), never asked itself: everything a lane asks is asked of its view
 ## (`_seen`; tests/core/test_view_reads_spells.gd).
@@ -141,6 +144,8 @@ var _shown: PackedFloat32Array = PackedFloat32Array()
 var _end: PackedFloat32Array = PackedFloat32Array()
 ## Seconds left of each lane's beat (0: none).
 var _beat: PackedFloat32Array = PackedFloat32Array()
+## 1 for a lane whose wind-up was broken (`break_apart`): it ends by breaking apart where it is.
+var _broken: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -163,6 +168,7 @@ func _ready() -> void:
 	_total.resize(MOST)
 	_reach.resize(MOST)
 	_beat.resize(MOST)
+	_broken.resize(MOST)
 	for i in MOST:
 		var sprite := Sprite2D.new()
 		sprite.texture = BEAM_TEXTURE
@@ -212,6 +218,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_total[at] = seconds
 	_reach[at] = length
 	_beat[at] = 0.0
+	_broken[at] = 0
 	_tag[at] = tag
 	_ring[at] = landing.z
 	_ring_at[at] = Vector2(landing.x, landing.y)
@@ -325,6 +332,26 @@ func beat(caster: int, staff: int) -> void:
 		(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", 1.0)
 
 
+## The wind-up of `caster`'s cast of staff `staff` was broken (`cast_interrupted`, a stagger): its
+## lane ends from now by breaking apart where it is, over `BREAK_TIME` (a ring closes as any).
+## Nothing for a cast with no lane.
+func break_apart(caster: int, staff: int) -> void:
+	var i: int = _at_of(caster, staff)
+	if i < 0:
+		return
+	_broken[i] = 1
+	if _ring[i] <= 0.0 and _begin_end(i):
+		_shape(i)
+
+
+## True while the lane of `caster` breaks apart (for tests).
+func is_breaking(caster: int) -> bool:
+	for i in count:
+		if _caster[i] == caster and _broken[i] != 0 and _end[i] > 0.0:
+			return true
+	return false
+
+
 ## How much of its beat the lane of `caster` has left (0-1; 0 for none), for tests.
 func beat_of(caster: int) -> float:
 	var i: int = _at_of(caster)
@@ -386,6 +413,12 @@ func _shape(i: int) -> void:
 		return
 	var to: float = _shown[i]
 	var from: float = to - _end[i] if _end[i] > 0.0 else 0.0
+	var breaking: float = 0.0
+	if _broken[i] != 0 and _end[i] > 0.0:
+		# A broken lane stays whole where it is and breaks apart as its end runs.
+		breaking = clampf(1.0 - _end[i] / maxf(_shown[i], 1.0), 0.0, 1.0)
+		from = 0.0
+	material.set_shader_parameter(&"telegraph_break", breaking)
 	var region: Rect2 = sprite.region_rect
 	region.size.x = to - from
 	sprite.region_rect = region
@@ -418,9 +451,11 @@ func _begin_end(i: int) -> bool:
 ## an END_FRAMES-th of what it ends by; a ring a whole pixel or more narrower, a lane `DOT` pixels or
 ## more shorter from its caster's end. False once it has gone.
 func _close(i: int, delta: float) -> bool:
-	var by: float = _pace(_shown[i], delta, END_TIME)
+	var by: float = _pace(_shown[i], delta, BREAK_TIME if _broken[i] != 0 else END_TIME)
 	if _ring[i] > 0.0:
 		_end[i] = roundf(_end[i] - by)
+	elif _broken[i] != 0:
+		_end[i] -= by
 	else:
 		_end[i] -= maxf(floorf(by / DOT), 1.0) * DOT
 	if _end[i] < END_LEAST:
@@ -545,4 +580,6 @@ func _remove(i: int) -> void:
 		_far[i] = _far[last]
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]
+		_broken[i] = _broken[last]
+	_broken[last] = 0
 	count = last

@@ -237,6 +237,9 @@ var _coins: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## `RelicEffects.sign_bits`, run loop RL7c), by actor id; and what each seat's panel was told last
 ## (-1: nothing yet). A panel shows its shown body's (`step_staffs`), a possessed foe's while possessing.
 var _relic_signs: Dictionary[int, int] = {}
+## Each told body's stagger meter (`stagger_changed`: a wizard's), by actor id: the share full. The
+## panel of the seat that shows it draws it (`step_staffs`).
+var _staggers: Dictionary[int, float] = {}
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
@@ -509,6 +512,7 @@ func _ready() -> void:
 		ViewLater.hear(events.staff_sigils_live, _on_staff_sigils_live)
 		ViewLater.hear(events.mana_reserved, _on_mana_reserved)
 		ViewLater.hear(events.cast_fizzled, _on_cast_fizzled)
+		ViewLater.hear(events.stagger_changed, _on_stagger_changed)
 		ViewLater.hear(events.run_started, _on_run_started)
 		ViewLater.hear(events.run_ended, _on_run_ended)
 		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
@@ -1096,6 +1100,8 @@ func step_staffs() -> void:
 		if signs != _signs_told[player]:
 			panel.set_wards(signs, false)
 			_signs_told[player] = signs
+		# Its stagger meter (the line eases by itself; a value told again draws nothing).
+		panel.set_stagger(_staggers.get(actor, 0.0))
 		for staff in PlayerPanelScript.STAFF_COUNT:
 			# The cast a press would fire with the staff's mana (one it cannot pay is skipped;
 			# docs/milestones/cast-timing.md); unknown until the staff's mana was told.
@@ -1106,9 +1112,18 @@ func step_staffs() -> void:
 			panel.set_staff_timing(staff, seen.cast_index(actor, staff), seen.cooldown_left(actor, staff), seen.is_winding(actor, staff), firing)
 
 
+## The stagger meter of the actor `actor` changed (`stagger_changed`, a told kind's: a wizard's).
+func _on_stagger_changed(actor: int, share: float, _mark_share: float, _dazed: bool) -> void:
+	if share > 0.0:
+		_staggers[actor] = share
+	else:
+		_staggers.erase(actor)
+
+
 ## A new run starts with no room entered yet: panels wait for `room_entered`.
 func _on_run_started(_player_count: int) -> void:
 	_reset_all()
+	_staggers.clear()
 	_staff_mana.fill(INF)
 	_staff_reserved.fill(0.0)
 

@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## before it is taken; hud/widgets/item_card.gd), in the hub, with the seats' real staffs and hands:
 ## a staff on the ground beside P1, its hint with the card compared with the hand it would go on
 ## (item_card_ground) and after X, compared with the next hand (item_card_compare); a shop's staff to
-## buy (item_card_shop); a reward offer, the focused staff's card under the row (item_card_reward) and
+## buy (item_card_shop); the same staff on an altar, its comparison on the hint's own card (item_card_altar); a reward offer, the focused staff's card under the row (item_card_reward) and
 ## a relic focused (item_card_reward_relic); then four players, P4's reward menu in its quarter and
 ## P2's hint over a staff (item_card_quarter).
 
@@ -50,6 +50,17 @@ func take() -> void:
 	await shot("item_card_shop")
 	events.shelf_near_changed.emit(0, -1, Vector2.ZERO, {})
 	events.ground_item_changed.emit(9200, ground, {})
+	# The same staff on an altar: the comparison on the hint's own card, the row naming it, X and Y.
+	var altar: Dictionary = shelf.duplicate()
+	altar["altar"] = 3
+	altar["altar_title"] = "Staff and sigil altar"
+	altar["more"] = [{"what": &"sell", "id": &"fire", "name": "Fire", "icon": null, "coins": 2}]
+	events.ground_item_changed.emit(9250, ground, altar)
+	events.shelf_near_changed.emit(0, 9250, ground, altar)
+	await settle(20)
+	await shot("item_card_altar")
+	events.shelf_near_changed.emit(0, -1, Vector2.ZERO, {})
+	events.ground_item_changed.emit(9250, ground, {})
 	# A reward offer: a staff, a relic and a card.
 	var menu: Node = hud.get_node("Root/Reward1")
 	_offer(events, 0, 3)

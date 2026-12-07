@@ -29,7 +29,7 @@ extends Node
 ## - **A pick** (`reward_pick_requested`, a command at the tick's start): the offer it names, if it
 ##   is the seat's, puts the choice into the seat's own wizard's inventory and goes
 ##   (`reward_taken`). With no room in its bag it stays unspent.
-## - **A reward reroll** (the owner, 2026-11-19: X in the reward picker; `reward_reroll_requested`,
+## - **A reward reroll** (the owner, 2026-11-19: X in the reward picker, Y since the owner's of 2026-12-07; `reward_reroll_requested`,
 ##   a command at the tick's start): the offer it names, if it is the seat's and its wizard holds a
 ##   reward reroll (`RerollBase.REWARD`, its currency bag), spends one and rolls every choice again
 ##   from the table the offer came from (`RewardOffer.table`), as many as it offered, under its own
@@ -1513,7 +1513,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
-		"damage_mult": numbers.damage_mult, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}
 
 

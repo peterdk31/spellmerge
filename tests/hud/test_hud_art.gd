@@ -30,8 +30,13 @@ class Recorder extends RefCounted:
 		return image.get_pixel(x, y)
 
 
+## The same colour as the image holds it: 8 bits a channel, which it truncates where `to_rgba32`
+## rounds (a see-through glass's alpha lands a step under).
 func _same(a: Color, b: Color) -> bool:
-	return a.to_rgba32() == b.to_rgba32()
+	for channel in 4:
+		if absf(a[channel] - b[channel]) > 1.0 / 255.0 + 0.0001:
+			return false
+	return true
 
 
 func _palette() -> Array[Color]:
@@ -222,3 +227,172 @@ func test_a_rule_is_one_art_pixel_tall_and_nothing_when_it_has_no_width() -> voi
 	var none := Recorder.new(Vector2i(2, 2))
 	HudArt.rule(none, Vector2.ZERO, 0.0, HudArt.STONE[HudArt.BASE])
 	check_equal(_strays(none.image, []), 0, "a rule of no width draws nothing")
+
+
+# --- The flat look (the owner's decisions of 2026-12-07) -------------------------------------------
+
+## How many art pixels in `rect` of the recorder hold `color`.
+func _count(pen: Recorder, color: Color, rect: Rect2i) -> int:
+	var count: int = 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if _same(pen.at(x, y), color):
+				count += 1
+	return count
+
+
+## A glass panel: its fill see-through at its opacity, its light edge one art pixel (brightest on
+## top), its corners cut, and a two-step hard shadow under it, within REACH.
+func test_a_glass_panel_has_a_one_art_pixel_light_edge_cut_corners_and_a_two_step_shadow() -> void:
+	var pen := Recorder.new(Vector2i(20, 16))
+	HudArt.glass(pen, Rect2(0.0, 0.0, 20.0, 12.0), HudArt.GLASS_MENU)
+	var fill := Color(HudArt.INK, HudArt.GLASS_MENU)
+	check_equal(pen.off_grid, 0, "every rect on whole art pixels")
+	check(_same(pen.at(0, 0), CLEAR) and _same(pen.at(39, 0), CLEAR) and _same(pen.at(0, 23), CLEAR) and _same(pen.at(39, 23), CLEAR), "its corners cut")
+	check(_same(pen.at(20, 0), HudArt.EDGE_TOP), "the top edge, the brightest")
+	check(_same(pen.at(20, 1), fill), "one art pixel deep: the fill under it")
+	check(_same(pen.at(0, 12), HudArt.EDGE_SIDE) and _same(pen.at(39, 12), HudArt.EDGE_SIDE), "the sides quieter")
+	check(_same(pen.at(1, 12), fill), "one art pixel wide")
+	check(_same(pen.at(20, 23), HudArt.EDGE_BOTTOM), "the foot faint")
+	check(HudArt.EDGE_TOP.a > HudArt.EDGE_SIDE.a and HudArt.EDGE_SIDE.a > HudArt.EDGE_BOTTOM.a, "lit from above")
+	check(_same(pen.at(20, 24), HudArt.SHADOW_NEAR) and _same(pen.at(20, 25), HudArt.SHADOW_NEAR), "the near shadow, two art pixels")
+	check(_same(pen.at(20, 26), HudArt.SHADOW_FAR) and _same(pen.at(20, 27), HudArt.SHADOW_FAR), "the far shadow, two more")
+	check(_same(pen.at(1, 24), CLEAR) and _same(pen.at(3, 26), CLEAR), "each step stepped in at its ends")
+	check(_same(pen.at(20, 28), CLEAR), "nothing past REACH")
+	check_equal(HudArt.REACH, 2.0, "the reach the cached panels' pad holds")
+	check(fill.a < 1.0 and HudArt.GLASS_CORNER < HudArt.GLASS_MENU, "see-through; a corner panel more than a menu")
+
+
+func test_a_glass_panel_s_owner_stretch_runs_along_its_top_two_art_pixels_deep() -> void:
+	var pen := Recorder.new(Vector2i(40, 12))
+	var gold: Color = HudArt.GOLD
+	HudArt.glass(pen, Rect2(0.0, 0.0, 40.0, 10.0), HudArt.GLASS_MENU, 0, gold)
+	check(_same(pen.at(1, 0), gold) and _same(pen.at(1, 1), gold), "from the cut corner, two art pixels deep")
+	check(_same(pen.at(40, 0), gold) and _same(pen.at(41, 0), HudArt.EDGE_TOP), "OWNER_STRETCH long, then the edge")
+	var whole := Recorder.new(Vector2i(40, 12))
+	HudArt.glass(whole, Rect2(0.0, 0.0, 40.0, 10.0), HudArt.GLASS_MENU, 0, gold, 999.0)
+	check(_same(whole.at(78, 0), gold) and _same(whole.at(79, 0), CLEAR), "the whole top, up to the cut corner")
+
+
+## A side that meets the screen's edge is open: no edge, no cut corner, no shadow there.
+func test_an_open_side_has_no_edge_no_cut_and_no_shadow() -> void:
+	var pen := Recorder.new(Vector2i(20, 14))
+	HudArt.glass(pen, Rect2(0.0, 0.0, 20.0, 12.0), HudArt.GLASS_CORNER, HudArt.OPEN_LEFT | HudArt.OPEN_BOTTOM)
+	var fill := Color(HudArt.INK, HudArt.GLASS_CORNER)
+	check(_same(pen.at(0, 12), fill), "no edge on the open left")
+	check(_same(pen.at(0, 23), fill), "the corner of two open sides filled")
+	check(_same(pen.at(0, 0), HudArt.EDGE_TOP), "the closed top's edge runs out to the open left")
+	check(_same(pen.at(39, 0), CLEAR), "the corner of two closed sides cut")
+	check(_same(pen.at(20, 23), fill), "no edge on the open bottom")
+	check(_same(pen.at(20, 24), CLEAR), "no shadow under an open bottom")
+
+
+## A flush corner panel: open on the screen-edge sides, the seat's colour along the screen's edge,
+## its seat told by an L and its pips at the inner corner (never by colour alone).
+func test_a_flush_panel_is_open_on_its_screen_edges_and_tells_its_seat_by_pips() -> void:
+	check_equal(HudArt.open_sides(HudArt.Corner.TOP_LEFT), HudArt.OPEN_LEFT | HudArt.OPEN_TOP, "top left open left and top")
+	check_equal(HudArt.open_sides(HudArt.Corner.BOTTOM_RIGHT), HudArt.OPEN_RIGHT | HudArt.OPEN_BOTTOM, "bottom right open right and bottom")
+	for seat in 4:
+		var corner: int = seat
+		var pen := Recorder.new(Vector2i(60, 40))
+		var rect := Rect2(10.0, 10.0, 40.0, 20.0)
+		HudArt.flush_panel(pen, rect, corner, seat)
+		var color: Color = HudArt.player_ramp(seat)[HudArt.LIGHT]
+		check_equal(pen.off_grid, 0, "seat %d: every rect on whole art pixels" % seat)
+		var bottom: bool = seat >= 2
+		var band_y: int = 59 if bottom else 20
+		var inward: int = -1 if bottom else 1
+		check(_same(pen.at(40, band_y), color) and _same(pen.at(40, band_y + inward), color), "seat %d: its colour along the screen's edge, two art pixels" % seat)
+		check(_same(pen.at(40, band_y + 2 * inward), Color(HudArt.INK, HudArt.GLASS_CORNER)), "seat %d: and no deeper" % seat)
+		# Besides the band (80 x 2 art pixels) and the L (two arms of 12 x 2, sharing a 2 x 2 corner),
+		# only the pips, 2 x 2 art pixels each.
+		var arm: int = int(HudArt.MARK_ARM * 2.0)
+		var pips: int = _count(pen, color, Rect2i(0, 0, 120, 80)) - 80 * 2 - (arm * 2 * 2 - 4)
+		check_equal(pips, (seat + 1) * 4, "seat %d: %d pips of 2 x 2 art pixels" % [seat, seat + 1])
+
+
+func test_seat_pips_count_the_seat_going_either_way() -> void:
+	for seat in 4:
+		var pen := Recorder.new(Vector2i(20, 2))
+		HudArt.seat_pips(pen, Vector2(10.0, 0.0), seat, HudArt.GOLD, seat % 2 == 1)
+		check_equal(pen.off_grid, 0, "on whole art pixels")
+		check_equal(_count(pen, HudArt.GOLD, Rect2i(0, 0, 40, 4)), (seat + 1) * 4, "seat %d: %d pips" % [seat, seat + 1])
+	var left := Recorder.new(Vector2i(20, 2))
+	HudArt.seat_pips(left, Vector2(10.0, 0.0), 1, HudArt.GOLD, true)
+	check(_same(left.at(16, 0), HudArt.GOLD) and _same(left.at(22, 0), CLEAR), "leftward: the second before the first")
+
+
+func test_a_hairline_is_one_art_pixel_and_an_accent_bar_two() -> void:
+	var pen := Recorder.new(Vector2i(10, 10))
+	HudArt.hairline(pen, Vector2(1.0, 1.0), 4.0, HudArt.TEXT)
+	HudArt.hairline(pen, Vector2(8.0, 1.0), 4.0, HudArt.TEXT, true)
+	HudArt.accent_bar(pen, Vector2(1.0, 6.0), 4.0, HudArt.GOLD)
+	check_equal(pen.off_grid, 0, "on whole art pixels")
+	check_equal(_count(pen, HudArt.TEXT, Rect2i(0, 0, 14, 20)), 8, "a hairline across: 8 art pixels long, 1 high")
+	check_equal(_count(pen, HudArt.TEXT, Rect2i(14, 0, 6, 20)), 8, "a hairline down: 1 wide")
+	check_equal(_count(pen, HudArt.GOLD, Rect2i(0, 0, 20, 20)), 16, "an accent bar two art pixels deep")
+	var none := Recorder.new(Vector2i(2, 2))
+	HudArt.hairline(none, Vector2.ZERO, 0.0, HudArt.TEXT)
+	HudArt.accent_bar(none, Vector2.ZERO, -1.0, HudArt.TEXT)
+	check(none.image.is_invisible(), "nothing of no length")
+
+
+## A segmented choice: the chosen cell filled with a foot (gold while focused), the others a ring.
+func test_a_segment_tells_the_chosen_cell_by_fill_and_foot() -> void:
+	var pen := Recorder.new(Vector2i(20, 6))
+	HudArt.segment(pen, Rect2(0.0, 0.0, 10.0, 6.0), false, true)
+	HudArt.segment(pen, Rect2(10.0, 0.0, 10.0, 6.0), true, true)
+	check_equal(pen.off_grid, 0, "on whole art pixels")
+	check(_same(pen.at(0, 5), HudArt.SEGMENT_RING) and _same(pen.at(5, 5), CLEAR), "a cell not chosen: a ring, empty inside")
+	check(_same(pen.at(30, 5), HudArt.SEGMENT_CHOSEN_FOCUSED), "the chosen one filled")
+	check(_same(pen.at(30, 11), HudArt.GOLD) and _same(pen.at(20, 11), CLEAR), "its gold foot, inside its cut corners")
+	var calm := Recorder.new(Vector2i(10, 6))
+	HudArt.segment(calm, Rect2(0.0, 0.0, 10.0, 6.0), true, false)
+	check(_same(calm.at(10, 5), HudArt.SEGMENT_CHOSEN) and _same(calm.at(10, 11), HudArt.SEGMENT_FOOT), "unfocused: quieter, its foot not gold")
+
+
+## The focus ring: one art pixel just outside its rect, eased in and out (Smooth: no pop).
+func test_the_focus_ring_is_one_art_pixel_outside_and_eases() -> void:
+	var pen := Recorder.new(Vector2i(12, 8))
+	HudArt.focus_ring(pen, Rect2(1.0, 1.0, 10.0, 6.0), 1.0)
+	check_equal(pen.off_grid, 0, "on whole art pixels")
+	check(_same(pen.at(10, 1), HudArt.GOLD), "its line one art pixel outside the rect's top")
+	check(_same(pen.at(10, 2), CLEAR), "one art pixel deep")
+	check(_same(pen.at(1, 1), CLEAR), "its corners cut")
+	var none := Recorder.new(Vector2i(12, 8))
+	HudArt.focus_ring(none, Rect2(1.0, 1.0, 10.0, 6.0), 0.0)
+	check(none.image.is_invisible(), "at 0 nothing")
+	var half := Recorder.new(Vector2i(12, 8))
+	HudArt.focus_ring(half, Rect2(1.0, 1.0, 10.0, 6.0), 0.5)
+	check(absf(half.at(10, 1).a - 0.5) < 0.01, "half way: half its strength")
+	# Easing: a step at a time, never a jump.
+	var strength: float = 0.0
+	var steps: int = 0
+	while strength < 1.0 and steps < 100:
+		var next: float = HudArt.focus_ease(strength, true, 1.0 / 60.0)
+		check(next - strength <= 1.0 / 60.0 / HudArt.FOCUS_FADE + 0.0001, "a frame's step at most")
+		strength = next
+		steps += 1
+	check(steps >= 5 and steps < 100, "it takes several frames to fade in (%d)" % steps)
+	check_equal(HudArt.focus_ease(1.0, false, 10.0), 0.0, "and fades out")
+
+
+## A word chip: the flat keycap of the button glyphs, in its Outline, its inner top and left edge lit.
+func test_a_chip_is_a_flat_keycap_in_its_outline() -> void:
+	var pen := Recorder.new(Vector2i(12, 8))
+	HudArt.chip(pen, Rect2(0.0, 0.0, 12.0, 8.0), true)
+	check_equal(pen.off_grid, 0, "on whole art pixels")
+	check(_same(pen.at(0, 0), CLEAR) and _same(pen.at(1, 1), HudArt.OUTLINE), "its corner cut and closed")
+	check(_same(pen.at(12, 0), HudArt.OUTLINE), "its Outline")
+	check(_same(pen.at(12, 1), HudArt.CHIP_EDGE) and _same(pen.at(1, 8), HudArt.CHIP_EDGE), "its inner top and left edge lit")
+	check(_same(pen.at(12, 8), HudArt.CHIP_FILL) and _same(pen.at(22, 8), HudArt.CHIP_FILL), "flat inside, no shade at the right")
+	check(_same(pen.at(12, 14), HudArt.GOLD), "active: a gold foot")
+	var allowed: Array[Color] = _palette()
+	allowed.append(HudArt.GOLD)
+	check_equal(_strays(pen.image, allowed), 0, "palette colours only")
+
+
+## Nothing in the old look is gone: the surfaces switch over in their own changes.
+func test_the_old_parts_are_still_there() -> void:
+	for part: String in ["frame", "tile", "dashed_tile", "trough", "line_fill", "meter", "rule", "drop_shadow", "corner_mark"]:
+		check(HudArt.new().has_method(part), "%s kept" % part)

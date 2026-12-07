@@ -37,7 +37,7 @@ extends CanvasLayer
 ## to the hub (`run_departure_changed`), and the loading screen follows it (`follow`; the owner,
 ## 2026-12-04: "use the loading screen when loading stuff").
 ##
-## The boss bar (`boss/boss_bar.gd`, node Root/BossBar, at the top middle) and the entrance banner
+## The boss bar (`boss/boss_bar.gd`, node Root/BossBar, hanging from the top edge at the middle) and the entrance banner
 ## (`boss/boss_banner.gd`, node Root/BossBanner, over the world, under the panels) show what
 ## `boss_shown`, `boss_health_changed` and `boss_hidden` say (boss plan OB16); the bar is under the
 ## menus, and the banner waits while the game is paused. Going back to the menu clears them.
@@ -205,8 +205,9 @@ const EXTRA_ACTION: StringName = &"extra"
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
 const PAD_LINE_DROP: float = 36.0
-## How far below the top the boss bar sits: under the online line.
-const BOSS_BAR_DROP: float = 12.0
+## How far below the top the online line sits while the boss bar hangs from the top edge (it docks
+## there, HUD redesign H3): just under the bar.
+const ONLINE_UNDER_BOSS: float = 2.0
 
 ## The event bus, the UI focus service, the input manager and the spell runtime (the
 ## radials ask it for names and icons). Only tests set these, before adding the
@@ -473,7 +474,7 @@ func _ready() -> void:
 	_boss_bar = BossBarScript.new()
 	_boss_bar.name = "BossBar"
 	root_control.add_child(_boss_bar)
-	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, int(EDGE_MARGIN + BOSS_BAR_DROP))
+	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
 	_boss_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_boss_bar.bind(events)
 	# Under the menus and the loading screen (the pause menu's shade dims it).
@@ -572,6 +573,7 @@ func _process(delta: float) -> void:
 	_boss_intro.step(delta)
 	_intro_wait.settle()
 	_boss_bar.step(delta)
+	step_online_line()
 	if not get_tree().paused:
 		# The entrance waits while the game is paused.
 		_boss_banner.step(delta)
@@ -592,6 +594,7 @@ func step_corners() -> void:
 		var panel: PlayerPanelScript = _panels[player]
 		_corners.step(player, view, panel.size)
 		panel.position = _corners.panel_at(player)
+		panel.set_corner(SeatCornersScript.corner_of(_corners.spots[player]))
 		var at: Vector2 = _corners.quarter_at(player)
 		if at != _menus_at[player]:
 			_menus_at[player] = at
@@ -604,6 +607,25 @@ func step_corners() -> void:
 		_equipments[player].move_room(room)
 		_inventories[player].move_room(room)
 		_refresh_in(player, view)
+
+
+## The online line at the top middle, or just under the boss bar while it hangs from the top edge, and
+## the pad line under both (never over the bar or the online line, at either text size): each slid to
+## its place by whole pixels (Smooth), never jumping as a boss comes and goes. Called every frame.
+func step_online_line() -> void:
+	var online: float = _boss_bar.size.y + ONLINE_UNDER_BOSS if _boss_bar.visible else EDGE_MARGIN
+	_slide_y(_online_line, online)
+	var pad: float = EDGE_MARGIN + PAD_LINE_DROP
+	if _boss_bar.visible:
+		pad = maxf(pad, online + _online_line.size.y + ONLINE_UNDER_BOSS)
+	_slide_y(_pad_line, pad)
+
+
+## `control` slid a step toward its top at `goal` (whole pixels; `SeatCorners.slide`).
+static func _slide_y(control: Control, goal: float) -> void:
+	var at: Vector2 = control.position
+	if at.y != goal:
+		control.position = SeatCornersScript.slide(at, Vector2(at.x, goal))
 
 
 ## Where seats' panels and menus sit (for tests and screenshots).

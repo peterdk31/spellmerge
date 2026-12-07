@@ -122,7 +122,7 @@ func _answers(seen: BodyView) -> Array:
 		seen.telegraph_progress(), seen.is_transitioning(), seen.is_possessed(), seen.possess_left(),
 		seen.possess_seconds(), seen.possess_bars(),
 		seen.has_footprint, seen.foot_solid(), seen.foot_box_at(Vector2(3.0, 4.0)), seen.hurt_radius(), seen.hurt_top(),
-		seen.state_id(), seen.revive_progress(), seen.possess_ramp(),
+		seen.state_id(), seen.revive_progress(), seen.possess_ramp(), seen.stagger_kind(),
 	]
 
 
@@ -215,6 +215,16 @@ func test_detached_a_row_holds_the_last_hand_over() -> void:
 	check_equal(_answers(seen), first, "detached again, it answers from its copy")
 	_hand_over(_world.table)
 	check_equal(_answers(seen), second, "the hand-over copies every answer of the second state")
+
+
+func test_a_rows_stagger_kind_is_its_bodys_attached_and_detached() -> void:
+	# A boss's telegraph lane is told by it (feel_casts.gd `_play_lane`), read from the row.
+	var body: Actor = _creature(Vector2(100.0, 100.0))
+	check(body.stagger_kind() != &"", "a creature has a meter's kind (%s)" % body.stagger_kind())
+	check_equal(body.seen.stagger_kind(), body.stagger_kind(), "attached, the row's kind is the body's")
+	_world.table.detach_view()
+	_hand_over(_world.table)
+	check_equal(body.seen.stagger_kind(), body.stagger_kind(), "detached, the hand-over copied it")
 
 
 func test_a_body_opened_while_detached_writes_its_row_at_once() -> void:

@@ -55,7 +55,8 @@ func _imp(wizard: Actor) -> void:
 			after += 1
 		await settle(4)
 	save(_strip(frames, tips, Vector2i(28, 28), 3), "wind_gathers_imp")
-	body.queue_free()
+	if is_instance_valid(body):
+		body.queue_free()
 	await settle(60)
 
 
@@ -98,7 +99,8 @@ func _crowd(wizard: Actor) -> void:
 		save(best, "wind_gathers_crowd")
 	print("wind gathers crowd: %d winding at once" % most)
 	for body in bodies:
-		body.queue_free()
+		if is_instance_valid(body):
+			body.queue_free()
 	await settle(20)
 
 

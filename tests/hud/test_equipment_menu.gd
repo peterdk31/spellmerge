@@ -15,6 +15,7 @@ const HudScript := preload("res://hud/panels/panels.gd")
 const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
+const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 
@@ -216,7 +217,7 @@ func test_a_hand_equips_a_bag_staff_and_x_unequips_it() -> void:
 	check(not screen.is_listing(), "no list until A")
 	_press(&"accept")
 	check(screen.is_listing(), "A unrolls LB's list")
-	check_equal(_offered(), [bagged], "an empty hand: the bag's staff, no Empty")
+	check_equal(_offered(), [bagged, 0, 1], "an empty hand: the bag's staff, then RB's and RT's (swaps), no Empty")
 	check_equal(screen.card().title(), _bagged.shown_name(), "the card shows the pick")
 	_press(&"accept")
 	check_equal(_asks, [[&"hand", 0, bagged, 2]], "A puts it on LB")
@@ -234,7 +235,7 @@ func test_a_filled_hand_lists_empty_first_and_a_tally_of_each_staff() -> void:
 	var bagged: int = _bagged_number()
 	var screen: EquipmentScript = _open()
 	_press(&"accept")
-	check_equal(_offered(), [&"empty", bagged], "RB's list: Empty, then the bag's staff")
+	check_equal(_offered(), [&"empty", bagged, 1], "RB's list: Empty, the bag's staff, then RT's")
 	check_equal(screen.pick(), 1, "the pick starts past Empty")
 	var tallied: Dictionary = screen.candidates()[1]
 	check(int(tallied["better"]) + int(tallied["worse"]) > 0, "a tally against RB's staff: %d better, %d worse" % [tallied["better"], tallied["worse"]])
@@ -502,3 +503,21 @@ func test_select_goes_on_to_the_inventory_once_and_choices_sound() -> void:
 	_frame()
 	_frame()
 	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "and it stays: the press is not heard twice")
+
+
+func test_a_hand_offers_the_other_hands_staffs_and_swaps() -> void:
+	# The owner, 2026-12-07: "Yes, offer swaps".
+	_start()
+	var screen: EquipmentScript = _open()
+	_press(&"accept")
+	var swap: Dictionary = screen.candidates()[2]
+	check_equal([swap["number"], swap["from_hand"]], [1, 1], "RT's staff is offered, marked as RT's")
+	_pick(1)
+	var mark: ActionGlyphScript = screen.get_node("ListHand2") as ActionGlyphScript
+	check(mark.visible and mark.action() == &"staff_2", "its row shows RT's button")
+	check(not (screen.get_node("ListHand1") as ActionGlyphScript).visible, "the bag's staff has no button")
+	_press(&"accept")
+	check_equal(_asks, [[&"hand", 0, 1, 0]], "RT's staff asked onto RB")
+	_frame()
+	check_equal([screen.mirror().on_hand(0), screen.mirror().on_hand(1)], [1, 0], "the two hands changed places")
+	check_equal(Slots.requests_for(screen.mirror(), Slots.slot(Slots.Kind.HAND, 2), {"what": Slots.What.STAFF, "number": 0, "from_hand": 1}).map(func(ask: Dictionary) -> Array: return [ask["ask"], ask["staff"], ask["hand"]]), [[Slots.Ask.HAND, 0, 2]], "the model: the other hand's staff onto this hand")

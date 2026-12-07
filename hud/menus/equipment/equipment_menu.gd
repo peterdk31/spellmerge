@@ -118,6 +118,10 @@ const UNROLL_SECONDS: float = 0.12
 const NOTE_SECONDS: float = 1.4
 ## How fast the focus ring slides to its slot (the share of the way left a 60th of a second).
 const RING_FOLLOW: float = 0.45
+## The most rows the list shows at once (a quarter's: 3).
+const MOST_LIST_ROWS: int = 6
+## Room kept in a list row for a hand's button marking a staff on another hand.
+const HAND_MARK_ROOM: float = 16.0
 ## Below this width the room is a quarter: smaller tiles, no card strip, short words.
 const COMPACT_BELOW: float = 420.0
 
@@ -227,6 +231,8 @@ var _looks: Dictionary = {}
 
 var _hand_glyphs: Array[ActionGlyphScript] = []
 var _arm_glyphs: Array[ActionGlyphScript] = []
+## The list's rows' marks: a staff on another hand shows that hand's button (a swap).
+var _list_glyphs: Array[ActionGlyphScript] = []
 var _pane_glyph: ActionGlyphScript = null
 ## The tabs along the top (`MenuTabs`: the Select menu's, LB / RB at its ends) and the action row.
 var _tabs: MenuTabsScript = null
@@ -246,6 +252,10 @@ func _ready() -> void:
 	for arm in ARMS:
 		_arm_glyphs.append(_make_glyph("Arm%d" % arm))
 	_pane_glyph = _make_glyph("PaneButton")
+	for row in MOST_LIST_ROWS:
+		var mark: ActionGlyphScript = _make_glyph("ListHand%d" % row)
+		mark.visible = false
+		_list_glyphs.append(mark)
 	_tabs = MenuTabsScript.new()
 	_tabs.name = "Tabs"
 	add_child(_tabs)
@@ -284,6 +294,8 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	for arm in ARMS:
 		_arm_glyphs[arm].bind(input)
 		_arm_glyphs[arm].show_action(index, ARM_ACTIONS[arm])
+	for mark in _list_glyphs:
+		mark.bind(input)
 	_tabs.bind(input)
 	_tabs.show_for(index)
 	_actions.bind(input)
@@ -491,6 +503,7 @@ func _step_eases(delta: float) -> void:
 	var unroll: float = move_toward(_unroll, 1.0 if _listing else 0.0, delta / UNROLL_SECONDS)
 	if unroll != _unroll:
 		_unroll = unroll
+		_place_list_glyphs()
 		_place_card()
 		queue_redraw()
 		if _unroll <= 0.0 and _cands_stale:
@@ -1049,7 +1062,7 @@ func _lay_out() -> void:
 	_list_row = maxf(_list_icon, body) + 4.0
 	var room: float = bottom - _list_top
 	# The list keeps at least half the pane for the card.
-	_list_max = clampi(int(floorf(room * 0.5 / _list_row)), 1, 3 if _compact else 6)
+	_list_max = clampi(int(floorf(room * 0.5 / _list_row)), 1, 3 if _compact else MOST_LIST_ROWS)
 	_place_card()
 
 
@@ -1122,7 +1135,7 @@ func _make_texts() -> void:
 	_worse_texts.resize(_cands.size())
 	_better_widths.resize(_cands.size())
 	_worse_widths.resize(_cands.size())
-	var name_room: float = _pane.size.x - _list_icon - 12.0 - _tally_width()
+	var name_room: float = _pane.size.x - _list_icon - 12.0 - _tally_width() - HAND_MARK_ROOM
 	for i in _cands.size():
 		var candidate: Dictionary = _cands[i]
 		_cand_icons[i] = null
@@ -1245,6 +1258,27 @@ func _place_glyphs() -> void:
 	if _pane_glyph.visible:
 		_pane_glyph.show_action(index, ARM_ACTIONS[int(at["at"])] if kind == Slots.Kind.QUICK else HAND_ACTIONS[int(at["at"])])
 		_pane_glyph.position = _pane.position
+	_place_list_glyphs()
+
+
+## Each shown list row of a staff on another hand marked with that hand's button, left of its tally.
+## Allocates nothing (it runs each frame the list unrolls).
+func _place_list_glyphs() -> void:
+	var shown: int = _list_shown() if _open or _shown > 0.0 else 0
+	for row in _list_glyphs.size():
+		var mark: ActionGlyphScript = _list_glyphs[row]
+		var at: int = _scroll + row
+		var hand: int = int(_cands[at].get("from_hand", NONE)) if row < shown and at < _cands.size() else NONE
+		mark.visible = hand != NONE
+		if hand == NONE:
+			continue
+		if mark.action() != HAND_ACTIONS[hand]:
+			mark.show_action(index, HAND_ACTIONS[hand])
+		var rect: Rect2 = list_row_rect(row)
+		var right: float = rect.end.x - 4.0
+		if _against:
+			right -= _worse_widths[at] + 6.0 + _better_widths[at] + 4.0
+		mark.position = Vector2(right - mark.custom_minimum_size.x, rect.position.y + floorf((rect.size.y - ActionGlyphScript.GLYPH_HEIGHT) * 0.5))
 
 
 func _notification(what: int) -> void:

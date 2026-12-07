@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the Equipment screen (hud/menus/equipment/; the owner, 2026-12-07), in the hub (the
 ## dev staffs, tests/support/dev_hub.gd): P1 alone, with two staffs, two sigils, three wards (two
 ## worn: every slot full) and potions in the bag, the screen over the whole view: RB's list open on a
-## bag staff with the card comparing it (equipment_staff), a full relic slot's list with the card
+## bag staff with the card comparing it (equipment_staff), then on RT's staff, offered as a swap
+## (equipment_hand_swap), a full relic slot's list with the card
 ## saying what it swaps out (equipment_relic_swap), RB's staff's sigil socket listing the sigils
 ## (equipment_sigils), a quick slot's list of potions (equipment_quick), the staff list at Large text
 ## (equipment_large); then four players, each screen in its quarter (equipment_quarters).
@@ -42,6 +43,11 @@ func take() -> void:
 	await _press(0, &"accept")
 	await settle(12)
 	await shot("equipment_staff")
+	# RT's staff, offered as a swap (the owner, 2026-12-07: "offer swaps"), its row marked with RT.
+	for _step in 2:
+		await _press(0, &"quick_down")
+	await settle(10)
+	await shot("equipment_hand_swap")
 	await _press(0, &"back")
 	# The relic slots (row 5): the first, full.
 	await _go(0, 5, 0)

@@ -47,7 +47,7 @@ class Sheet extends Control:
 		# Word chips, plain and active.
 		var chip_x: float = card.position.x + 12.0
 		for word: String in ["LB", "RB", "Tab", "Esc"]:
-			var width: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 6.0
+			var width: float = ceilf(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x) + 6.0
 			var chip := Rect2(chip_x, card.end.y - 22.0, width, 10.0)
 			HudArt.chip(self, chip, word == "RB")
 			draw_string(font, chip.position + Vector2(3.0, 8.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, HudArt.CHIP_TEXT)

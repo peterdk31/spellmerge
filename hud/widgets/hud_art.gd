@@ -224,8 +224,11 @@ static func cut_ring(target: Object, rect: Rect2, color: Color) -> void:
 	target.draw_rect(Rect2(left + A, bottom, rect.size.x - 2.0 * A, A), color)
 	target.draw_rect(Rect2(left, top + A, A, rect.size.y - 2.0 * A), color)
 	target.draw_rect(Rect2(right, top + A, A, rect.size.y - 2.0 * A), color)
-	for corner: Vector2 in [Vector2(left + A, top + A), Vector2(right - A, top + A), Vector2(left + A, bottom - A), Vector2(right - A, bottom - A)]:
-		target.draw_rect(Rect2(corner, Vector2(A, A)), color)
+	# Each corner closed by the art pixel diagonally inside it (four calls, no array: drawn a frame).
+	target.draw_rect(Rect2(left + A, top + A, A, A), color)
+	target.draw_rect(Rect2(right - A, top + A, A, A), color)
+	target.draw_rect(Rect2(left + A, bottom - A, A, A), color)
+	target.draw_rect(Rect2(right - A, bottom - A, A, A), color)
 
 
 ## A ring one art pixel wide just inside `rect`: `lit` on the top and left, `shade` on the bottom

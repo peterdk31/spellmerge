@@ -179,13 +179,14 @@ class ColorPixels extends RefCounted:
 
 
 ## Flat chips (the owner's choice of 2026-12-07): a face button a flat disc in its colour, a
-## PlayStation button and every other one the chip's flat fill with its inner top and left edge lit
-## (`HudArt.chip`'s colours), nothing shaded at the bottom or the right.
+## PlayStation button a flat disc in the chip's fill, and every other one (keys, bumpers, triggers,
+## the d-pad) the chip's flat fill with its inner top edge lit (`HudArt.chip`'s colours), its foot
+## no darker than its middle.
 func test_every_glyph_is_a_flat_chip() -> void:
 	_input.join(0)
 	_input.join(1)
 	_input.join(InputManagerScript.KEYBOARD)
-	var actions: Array[StringName] = [&"accept", &"back", &"staff_1", &"staff_2", &"pause", &"quick_up"]
+	var actions: Array[StringName] = [&"accept", &"back", &"staff_1", &"staff_2", &"staff_4", &"page_prev", &"pause", &"quick_up", &"dpad"]
 	for player in 3:
 		for action in actions:
 			var glyph: ActionGlyphScript = _glyph(player, action)
@@ -200,7 +201,11 @@ func test_every_glyph_is_a_flat_chip() -> void:
 				check_equal(middle.to_rgba32(), (glyph.current_glyph()["color"] as Color).to_rgba32(), "%s: a disc in its colour" % name)
 				continue
 			check_equal(middle.to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: the chip's fill" % name)
-			if int(glyph.current_glyph()["shape"]) != GlyphsScript.Shape.KEY:
+			if int(glyph.current_glyph()["shape"]) == GlyphsScript.Shape.SYMBOL:
+				for at: Vector2i in pen.colors:
+					check(pen.colors[at] != HudArt.CHIP_EDGE, "%s: a flat disc, no lit edge" % name)
+				continue
+			if int(glyph.current_glyph()["shape"]) == GlyphsScript.Shape.DPAD:
 				continue
 			var top: Color = pen.colors.get(Vector2i(body.width / 2, 1), Color.TRANSPARENT)
 			check_equal(top.to_rgba32(), HudArt.CHIP_EDGE.to_rgba32(), "%s: its inner top edge lit, one art pixel" % name)

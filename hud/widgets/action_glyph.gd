@@ -15,9 +15,9 @@ extends Control
 ## **A flat chip at the art's detail** (the owner's choice of 2026-12-07, "Flat chips"; ART4 part 3):
 ## each glyph is drawn at half a layout pixel, one picture pixel, its body baked as the kind changes
 ## (`PixelShape`: the Outline an art pixel round it, its corners cut). A face button (Xbox, Switch) is
-## a flat disc in its colour with its letter in ink; a PlayStation button the chip's dark disc with
-## its symbol in its colour; every other button a flat keycap in `HudArt`'s chip colours (its fill,
-## its inner top and left edge one art pixel, its word): a key, a bumper with its top corners
+## a flat disc in its colour with its letter in ink; a PlayStation button a flat disc in the chip's
+## fill with its symbol in its colour; every other button a flat keycap in `HudArt`'s chip colours (its
+## fill, its inner edge lit one art pixel where light from the top-left falls on it, its word): a key, a bumper with its top corners
 ## rounded, a trigger with its top cut away, the mouse with its button lit in gold and the d-pad's
 ## cross with the arm's arrow lit. Told apart by shape and word, never by colour alone. It sits on
 ## the game with no box behind it; its Outline keeps its edge over a bright floor.
@@ -176,10 +176,8 @@ static func _baked_shape(shape: int, wide: int, tall: int) -> PixelShape:
 			body = PixelShape.from_rows(cap_rows(wide, tall, CUT_MOUSE, CUT_MOUSE), true)
 		GlyphsScript.Shape.DPAD:
 			body = PixelShape.from_rows(dpad_rows(tall), true)
-		GlyphsScript.Shape.FACE:
+		GlyphsScript.Shape.FACE, GlyphsScript.Shape.SYMBOL:
 			body = PixelShape.disc(tall, false)
-		GlyphsScript.Shape.SYMBOL:
-			body = PixelShape.disc(tall)
 	_baked[key] = body
 	return body
 

@@ -93,8 +93,10 @@ const MAX_HANDS: int = 8
 const QUICK_SLOTS: int = 4
 ## The most sigils one staff carries (the format's; SigilBase.MOST_A_STAFF is the game's).
 const MAX_SIGILS: int = 8
-## The most relic slots it says (the game's most, `SessionRules.MOST_RELIC_SLOTS`).
-const MAX_WORN: int = SessionRules.MOST_RELIC_SLOTS
+## The most relic slots it says: the format's, not the game's (`SessionRules.MOST_RELIC_SLOTS` is a
+## seat's wizard's most; a body no seat plays wears every relic it carries, "Foes wear all", the owner,
+## 2026-12-07), so a loadout never loses a worn relic. The byte limit (MAX_BYTES) still bounds it.
+const MAX_WORN: int = 64
 ## The most bytes one takes; a writer refuses what would pass it.
 const MAX_BYTES: int = 16384
 ## A hand with no staff, as its bytes.

@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GlyphsScript := preload("res://core/input/input_glyphs.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 var _pad_names: Dictionary = {0: "Xbox One Controller", 1: "PS5 Controller"}
 var _input: InputManagerScript
@@ -164,3 +165,50 @@ func test_glyphs_alike_share_one_baked_body() -> void:
 	check(key.body() != null and key.body() != first.body(), "a key cap has its own")
 	_input.leave(0)
 	check(first.body() == key.body(), "the glyph whose pad went shows the key cap's body")
+
+
+## Notes the colour of every art pixel a drawing sets (two a layout pixel).
+class ColorPixels extends RefCounted:
+	var colors: Dictionary = {}
+
+	func draw_rect(rect: Rect2, color: Color) -> void:
+		var art := Rect2i(Vector2i((rect.position * 2.0).round()), Vector2i((rect.size * 2.0).round()))
+		for y in range(art.position.y, art.end.y):
+			for x in range(art.position.x, art.end.x):
+				colors[Vector2i(x, y)] = color
+
+
+## Flat chips (the owner's choice of 2026-12-07): a face button a flat disc in its colour, a
+## PlayStation button a flat disc in the chip's fill, and every other one (keys, bumpers, triggers,
+## the d-pad) the chip's flat fill with its inner top edge lit (`HudArt.chip`'s colours), its foot
+## no darker than its middle.
+func test_every_glyph_is_a_flat_chip() -> void:
+	_input.join(0)
+	_input.join(1)
+	_input.join(InputManagerScript.KEYBOARD)
+	var actions: Array[StringName] = [&"accept", &"back", &"staff_1", &"staff_2", &"staff_4", &"page_prev", &"pause", &"quick_up", &"dpad"]
+	for player in 3:
+		for action in actions:
+			var glyph: ActionGlyphScript = _glyph(player, action)
+			var body: PixelShape = glyph.body()
+			var name: String = "%s for player %d" % [action, player + 1]
+			var pen := ColorPixels.new()
+			body.draw_at(pen, Vector2.ZERO, glyph._tones)
+			var middle: Color = pen.colors.get(Vector2i(body.width / 2, body.height / 2), Color.TRANSPARENT)
+			var foot: Color = pen.colors.get(Vector2i(body.width / 2, body.height - 2), Color.TRANSPARENT)
+			check_equal(foot.to_rgba32(), middle.to_rgba32(), "%s: its foot as its middle, flat" % name)
+			if int(glyph.current_glyph()["shape"]) == GlyphsScript.Shape.FACE:
+				check_equal(middle.to_rgba32(), (glyph.current_glyph()["color"] as Color).to_rgba32(), "%s: a disc in its colour" % name)
+				continue
+			check_equal(middle.to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: the chip's fill" % name)
+			if int(glyph.current_glyph()["shape"]) == GlyphsScript.Shape.SYMBOL:
+				for at: Vector2i in pen.colors:
+					check(pen.colors[at] != HudArt.CHIP_EDGE, "%s: a flat disc, no lit edge" % name)
+				continue
+			if int(glyph.current_glyph()["shape"]) == GlyphsScript.Shape.DPAD:
+				continue
+			var top: Color = pen.colors.get(Vector2i(body.width / 2, 1), Color.TRANSPARENT)
+			check_equal(top.to_rgba32(), HudArt.CHIP_EDGE.to_rgba32(), "%s: its inner top edge lit, one art pixel" % name)
+			var under: Color = pen.colors.get(Vector2i(body.width / 2, 2), Color.TRANSPARENT)
+			check_equal(under.to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: and no deeper" % name)
+

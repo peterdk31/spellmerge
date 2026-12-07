@@ -114,6 +114,35 @@ func test_the_menu_panels_and_buttons_have_no_borders_and_a_quiet_readable_fill(
 	check(face != null and face.border_color.to_rgba32() == Color("#14121f").to_rgba32(), "a button's face keeps the Outline as its border colour for the tabs")
 
 
+## The flat look's pieces (the owner's decisions of 2026-12-07), named for the surfaces that move
+## to it: the glass menu card and corner panel (HudArt.GLASS_MENU, GLASS_CORNER; no border, their
+## hairline edge is HudArt.glass's), the segmented choices (the chosen cell filled, its word
+## brighter) and the focus ring (its gold; drawn eased by HudArt.focus_ring, so the theme's focus
+## draws nothing). The old variations stay until their surfaces move.
+func test_the_theme_has_the_flat_looks_variations() -> void:
+	const HudArt := preload("res://hud/widgets/hud_art.gd")
+	for pair: Array in [["GlassCard", HudArt.GLASS_MENU], ["GlassCorner", HudArt.GLASS_CORNER]]:
+		check_equal(SpellmergeTheme.get_type_variation_base(pair[0]), &"PanelContainer", "%s is a panel's look" % pair[0])
+		var box := SpellmergeTheme.get_stylebox("panel", pair[0]) as StyleBoxFlat
+		check(box != null, "%s is a flat box" % pair[0])
+		if box == null:
+			continue
+		check(is_equal_approx(box.bg_color.a, pair[1]) and box.bg_color.a >= PANEL_ALPHA_MIN, "%s at its glass's opacity" % pair[0])
+		check_equal(box.bg_color.to_rgba32() | 0xff, Color(HudArt.INK, 1.0).to_rgba32(), "%s in the ink" % pair[0])
+		check_equal(box.get_border_width(SIDE_TOP), 0, "%s has no border: its edge is HudArt's hairline" % pair[0])
+	check_equal(SpellmergeTheme.get_type_variation_base(&"SegmentButton"), &"Button", "a segment is a button")
+	check(SpellmergeTheme.get_stylebox("pressed", "SegmentButton") is StyleBoxFlat, "the chosen segment is filled")
+	check(SpellmergeTheme.get_stylebox("normal", "SegmentButton") is StyleBoxEmpty, "the others are not")
+	check(SpellmergeTheme.get_stylebox("focus", "SegmentButton") is StyleBoxEmpty, "its focus is the eased ring, not the theme's")
+	var chosen: Color = SpellmergeTheme.get_color("font_pressed_color", "SegmentButton")
+	var other: Color = SpellmergeTheme.get_color("font_color", "SegmentButton")
+	check(chosen.get_luminance() > other.get_luminance() + 0.2, "the chosen word brighter than the others")
+	check_equal(SpellmergeTheme.get_type_variation_base(&"FocusRing"), &"Panel", "the focus ring's look")
+	check_equal(SpellmergeTheme.get_color("ring", "FocusRing").to_rgba32(), HudArt.GOLD.to_rgba32(), "gold")
+	for old: StringName in [&"MenuPanel", &"OpenPanel", &"BareButton"]:
+		check(SpellmergeTheme.get_type_variation_base(old) != &"", "%s kept until its surface moves" % old)
+
+
 func test_the_theme_fonts_are_no_smaller_than_designed() -> void:
 	check(SpellmergeTheme.get_font_size("font_size", "Label") >= LABEL_SIZE_MIN, "labels are at least %d px" % LABEL_SIZE_MIN)
 	check(SpellmergeTheme.get_font_size("font_size", "Button") >= BUTTON_SIZE_MIN, "buttons are at least %d px" % BUTTON_SIZE_MIN)

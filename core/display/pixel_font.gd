@@ -29,10 +29,10 @@ const METRICS: JSON = preload("res://art/ui/fonts/text.json")
 const FIRST_SIZE: int = 4
 const LAST_SIZE: int = 48
 ## The outline sizes made (Godot's outline size, any of which draws the one-art-pixel outline).
-const MAX_OUTLINE: int = 4
+const MAX_OUTLINE: int = BitmapFont.MAX_OUTLINE
 ## The outline size from which the outline also has a hard shadow (the panels' and the numbers' 3
 ## and 4; the theme's labels' 2 is the outline alone).
-const HEAVY: int = 3
+const HEAVY: int = BitmapFont.HEAVY
 
 static var _font: FontFile = null
 
@@ -80,12 +80,10 @@ static func face_of(size: int, faces: Array[Dictionary]) -> Vector2i:
 	return best
 
 
-## A new FontFile of every size and outline from the sheet and its metrics.
+## A new FontFile of every size and outline from the sheet and its metrics (`BitmapFont`), each
+## glyph's advance a whole layout pixel: the pen stays on the layout's pixels, so every gap is the same.
 static func make() -> FontFile:
 	var data: Dictionary = METRICS.data
-	var detail: float = float(data["detail"])
-	var pad: int = int(data["pad"])
-	var chars: String = data["chars"]
 	var faces: Array[Dictionary] = []
 	faces.assign(data["faces"])
 	var by_size: Dictionary[int, Dictionary] = {}
@@ -93,47 +91,13 @@ static func make() -> FontFile:
 	for face: Dictionary in faces:
 		var size: int = int(face["size"])
 		by_size[size] = face
-		pages[size] = SHEET.get_region(Rect2i(0, int(face["top"]), SHEET.get_width(), int(face["height"])))
-	var file := FontFile.new()
-	file.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	file.generate_mipmaps = false
-	file.multichannel_signed_distance_field = false
-	file.allow_system_fallback = false
-	file.hinting = TextServer.HINTING_NONE
-	file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	file.fixed_size = 0
+		pages[size] = BitmapFont.page_of(SHEET, face)
+	var file: FontFile = BitmapFont.new_file()
 	for size: int in range(FIRST_SIZE, LAST_SIZE + 1):
 		var pick: Vector2i = face_of(size, faces)
-		var face: Dictionary = by_size[pick.x]
 		var page: Image = pages[pick.x]
 		if pick.y > 1:
 			page = page.duplicate()
 			page.resize(page.get_width() * pick.y, page.get_height() * pick.y, Image.INTERPOLATE_NEAREST)
-		var unit: float = float(pick.y) / detail
-		var line: Vector2i = line_of(size)
-		var cell_height: int = int(face["cell_height"])
-		var gap: int = int(face["gap"])
-		var glyphs: Array = face["glyphs"]
-		file.set_cache_ascent(0, size, float(line.x))
-		file.set_cache_descent(0, size, float(line.y))
-		for outline: int in range(0, MAX_OUTLINE + 1):
-			var cache := Vector2i(size, outline)
-			var band: int = 0 if outline == 0 else (1 if outline < HEAVY else 2)
-			file.set_texture_image(0, cache, 0, page)
-			for i: int in chars.length():
-				var code: int = chars.unicode_at(i)
-				var glyph: Array = glyphs[i]
-				var cell := Rect2(float(glyph[0]), float(int(glyph[1]) + band * cell_height), float(glyph[2]), float(cell_height))
-				var art_width: int = int(glyph[3])
-				# The pen at the baseline: the cell's top is the face's ascent and the pad above it,
-				# its left edge the pad left of half the gap (the glyph's left bearing).
-				var left: int = floori(float(gap) * 0.5) - pad
-				var top: int = -(int(face["ascent"]) + pad)
-				if outline == 0:
-					# A whole layout pixel: the pen stays on the layout's pixels, so every gap is the same.
-					file.set_glyph_advance(0, size, code, Vector2(ceilf(float(art_width + gap) * unit), 0.0))
-				file.set_glyph_offset(0, cache, code, Vector2(float(left), float(top)) * unit)
-				file.set_glyph_size(0, cache, code, cell.size * unit)
-				file.set_glyph_uv_rect(0, cache, code, Rect2(cell.position * pick.y, cell.size * pick.y))
-				file.set_glyph_texture_idx(0, cache, code, 0)
+		BitmapFont.add_size(file, size, data, by_size[pick.x], page, pick.y, Vector2(line_of(size)), 1.0)
 	return file

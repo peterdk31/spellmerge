@@ -622,6 +622,15 @@
       "prompt": "The game's text font (ART4 part 4): an original pixel face at art-pixel detail (two art pixels a layout pixel) for every HUD, menu, card and damage-number text, printable ASCII and the few others the game writes, readable at 8 px with a one-art-pixel dark outline over a bright floor; white on clear, tinted by the game. Read by core/display/pixel_font.gd."
     },
     {
+      "path": "art/ui/fonts/thin.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "placeholder",
+      "tool": "Claude (tools/thin_font_art.py, 2026-12-07: the HUD's thin face, drawn from tools/font_art.py's glyph parts on thin guides of its own with a one-pixel stroke and a few glyphs redrawn for it, at 9 cap heights (6 to 16 picture pixels), each with its one-pixel outline and outline-with-shadow; metrics in thin.json)",
+      "prompt": "The HUD's thin face (HUD redesign H1, the owner's choice of 2026-12-07: \"Draw our own thin face\"): an original pixel face with one-pixel strokes at the 1280x720 picture's own pixels, for the HUD's labels, body text, numbers, sub-titles and titles at Normal and Large text size, printable ASCII and the few others the game writes; white on clear, tinted by the game. Read by core/display/thin_font.gd."
+    },
+    {
       "path": "art/ui/fonts/title.svg",
       "origin": "ai",
       "author": "Claude",

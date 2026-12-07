@@ -58,6 +58,7 @@ const SIGNAL_OF: Dictionary = {
 	"ScreenShake": &"screen_shake_changed",
 	"ScreenFlash": &"screen_flash_changed",
 	"SplitScreen": &"split_screen_changed",
+	"TextSize": &"text_size_changed",
 	"Effects": &"effects_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
@@ -81,7 +82,7 @@ const TAB_ROWS: Dictionary = {
 	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
-	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
+	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "TextSize", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
 	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs"],
 }
 ## The game's view (project.godot), which every page fits in.
@@ -1135,6 +1136,45 @@ func test_a_saved_split_screen_feel_does_not_know_loads_as_dynamic() -> void:
 	SettingsFile.new(SAVE_PATH).set_setting(SplitScreenSetting.KEY, 7)
 	_setup(1)
 	check_equal(int(_menu().get("split_screen")), SplitScreenSetting.DYNAMIC, "an unknown saved mode: Dynamic")
+
+
+# --- Text size -------------------------------------------------------------------------------
+# "Text size: Normal" by default (HUD redesign H1, the owner, 2026-12-07); accept steps to Large and
+# back, each sent to core/display and saved; a later menu starts with the saved size and tells it
+# when the Hud binds; the menu's own words stay in the game's face (it switches nothing visible).
+
+
+func test_text_size_says_normal_by_default_and_sends_nothing() -> void:
+	_settings()
+	check(_text_of("TextSize").ends_with("Text size: Normal"), "Normal at the start: %s" % _text_of("TextSize"))
+	check((_heard["TextSize"] as Array).is_empty(), "nothing is sent at the default")
+
+
+func test_text_size_steps_to_large_and_back_saved_and_sent() -> void:
+	_settings()
+	_press(0, "TextSize")
+	check(_text_of("TextSize").ends_with("Text size: Large"), "accept: Large (%s)" % _text_of("TextSize"))
+	check_equal(int(_menu().get("text_size")), TextSize.LARGE, "the menu holds it")
+	check(_heard["TextSize"] == [TextSize.LARGE], "core/display is told, got %s" % [_heard["TextSize"]])
+	check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(TextSize.KEY, -1)), TextSize.LARGE, "the save remembers it")
+	_press(0, "TextSize")
+	check(_text_of("TextSize").ends_with("Text size: Normal"), "accept again: Normal")
+	check(_heard["TextSize"] == [TextSize.LARGE, TextSize.NORMAL], "told, got %s" % [_heard["TextSize"]])
+	check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(TextSize.KEY, -1)), TextSize.NORMAL, "saved")
+
+
+func test_a_later_menu_starts_with_the_saved_text_size_and_tells_display() -> void:
+	_settings()
+	_press(0, "TextSize")
+	_setup(1)
+	check_equal(int(_menu().get("text_size")), TextSize.LARGE, "a later menu starts with Large")
+	check(_heard["TextSize"] == [TextSize.LARGE], "and tells core/display when the Hud binds, got %s" % [_heard["TextSize"]])
+
+
+func test_a_saved_text_size_not_known_loads_as_normal() -> void:
+	SettingsFile.new(SAVE_PATH).set_setting(TextSize.KEY, 7)
+	_setup(1)
+	check_equal(int(_menu().get("text_size")), TextSize.NORMAL, "an unknown saved size: Normal")
 
 
 # --- Effects ---------------------------------------------------------------------------------

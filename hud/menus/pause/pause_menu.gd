@@ -92,6 +92,9 @@ extends PanelContainer
 ##   photosensitivity; `screen_flash_changed`, saved as `screen_flash`), "Split screen: Dynamic" (or Equal; the owner, 2026-11-19: `SplitScreenSetting`,
 ##   `accept` steps to the next mode, saved as `split_screen` and sent as `split_screen_changed`,
 ##   which feel lays its split views out by: the Voronoi split, or equal panes a player; this
+##   machine's view only), "Text size: Normal" (or Large; HUD redesign H1, the owner, 2026-12-07:
+##   `TextSize`, `accept` steps to the next size, saved as `text_size` and sent as
+##   `text_size_changed`, which core/display applies to the HUD's thin text roles, `UiText`; this
 ##   machine's view only), "Damage numbers: On" (or Off; props W5: `damage_numbers_changed`, which feel
 ##   applies to every actor's numbers, saved as `damage_numbers`), "Show FPS: Off" (or On; owner,
 ##   2026-11-02: saved as `show_fps`, sending `show_fps_changed`, which `hud/panels` applies to its
@@ -175,6 +178,7 @@ const SHAKE_SETTING: StringName = &"screen_shake"
 const FLASH_TEXT: String = "Flashes: %s"
 const FLASH_SETTING: StringName = &"screen_flash"
 const SPLIT_TEXT: String = "Split screen: %s"
+const TEXT_SIZE_TEXT: String = "Text size: %s"
 const EFFECTS_TEXT: String = "Effects: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
@@ -263,6 +267,8 @@ var screen_shake: bool = true
 var screen_flash: bool = true
 ## The "Split screen" setting (see the top): `SplitScreenSetting.DEFAULT` (Dynamic) by default.
 var split_screen: int = SplitScreenSetting.DEFAULT
+## The "Text size" setting (see the top): `TextSize.DEFAULT` (Normal) by default.
+var text_size: int = TextSize.DEFAULT
 ## The "Effects" setting (see the top): `EffectsSetting.DEFAULT` (Auto) by default.
 var effects: int = EffectsSetting.DEFAULT
 ## The row feel draws now (`effects_row_changed`: `EffectsSetting.LOW`, MEDIUM or HIGH; -1 before it
@@ -347,6 +353,7 @@ var _volume_bars: Array[HSlider] = []
 @onready var _shake: Button = _add_setting(Tab.INTERFACE, "ScreenShake", SHAKE_TEXT % "On")
 @onready var _flash: Button = _add_setting(Tab.INTERFACE, "ScreenFlash", FLASH_TEXT % "On")
 @onready var _split: Button = _add_setting(Tab.INTERFACE, "SplitScreen", SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
+@onready var _text_size: Button = _add_setting(Tab.INTERFACE, "TextSize", TEXT_SIZE_TEXT % TextSize.word_of(text_size))
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
 @onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
 @onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
@@ -388,6 +395,7 @@ func _fit_widths() -> void:
 	needs[_put_style] = maxf(needs[_put_style], _width_of(_put_style, _worded(PUT_TEXT, ["Push right", "Replace"])))
 	needs[_reload_style] = maxf(needs[_reload_style], _width_of(_reload_style, _worded(RELOAD_TEXT, ["Button", "Next cast"])))
 	needs[_split] = maxf(needs[_split], _width_of(_split, _worded(SPLIT_TEXT, SplitScreenSetting.WORDS)))
+	needs[_text_size] = maxf(needs[_text_size], _width_of(_text_size, _worded(TEXT_SIZE_TEXT, TextSize.WORDS)))
 	needs[_effects_row] = maxf(needs[_effects_row], _width_of(_effects_row, _worded(EFFECTS_TEXT, EffectsSetting.every_word())))
 	for on_page: int in _pages:
 		var widest: float = 0.0
@@ -453,6 +461,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_shake()
 	_load_flash()
 	_load_split()
+	_load_text_size()
 	if _events != null:
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
 	_load_effects()
@@ -926,6 +935,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_flash(not screen_flash)
 	elif control == _split:
 		_set_split((split_screen + 1) % SplitScreenSetting.WORDS.size())
+	elif control == _text_size:
+		_set_text_size((text_size + 1) % TextSize.WORDS.size())
 	elif control == _effects_row:
 		_set_effects((effects + 1) % EffectsSetting.WORDS.size())
 	elif control == _numbers:
@@ -975,6 +986,26 @@ func _load_split() -> void:
 	_mark_focus()
 	if split_screen != SplitScreenSetting.DEFAULT and _events != null:
 		_events.split_screen_changed.emit(split_screen)
+
+
+## Read the saved "Text size" and show it; core/display is told only when it is not the default
+## (the default is its own).
+func _load_text_size() -> void:
+	text_size = TextSize.snap(int(settings.get_setting(TextSize.KEY, TextSize.DEFAULT)))
+	_text_size.set_meta(BASE_TEXT_META, TEXT_SIZE_TEXT % TextSize.word_of(text_size))
+	_mark_focus()
+	if text_size != TextSize.DEFAULT and _events != null:
+		_events.text_size_changed.emit(text_size)
+
+
+## The "Text size" set to `size`: shown, saved and sent.
+func _set_text_size(size: int) -> void:
+	text_size = TextSize.snap(size)
+	_text_size.set_meta(BASE_TEXT_META, TEXT_SIZE_TEXT % TextSize.word_of(text_size))
+	_mark_focus()
+	settings.set_setting(TextSize.KEY, text_size)
+	if _events != null:
+		_events.text_size_changed.emit(text_size)
 
 
 ## Read the saved "Effects" mode and show it; feel is told always (it draws the high row until told,

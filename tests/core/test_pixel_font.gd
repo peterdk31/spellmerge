@@ -72,3 +72,136 @@ func test_the_sheet_is_whole_pixels() -> void:
 			if c.a != 0.0 and (c.a != 1.0 or c.r != 1.0 or c.g != 1.0 or c.b != 1.0):
 				bad += 1
 	check_equal(bad, 0, "no pixel half clear or not white")
+
+
+# --- The HUD's thin face (core/display/thin_font.gd, HUD redesign H1) ---------------------------
+
+func test_the_thin_face_has_every_role_size_and_the_warmed_sizes() -> void:
+	var font: FontFile = ThinFont.font()
+	var cached: Array[Vector2i] = font.get_size_cache_list(0)
+	for role: int in UiText.VARIATIONS.size():
+		for size: int in [UiText.NORMAL[role], UiText.LARGE[role]]:
+			check(ThinFont.sizes().has(size), "%s's %d is one of the thin face's" % [UiText.VARIATIONS[role], size])
+	for size: Vector2i in GlyphWarmup.THIN_SIZES:
+		check(ThinFont.has_size(size.x, size.y), "thin %d, outline %d, is made" % [size.x, size.y])
+		check(cached.has(size), "thin %d, outline %d, has its cache" % [size.x, size.y])
+	check(not ThinFont.has_size(12, 0), "a size with no face of its own is not made (never scaled)")
+	GlyphWarmup.warm_game()
+	check(GlyphWarmup._warmed.has(font), "the glyph warm-up noted the thin face")
+
+
+func test_the_thin_face_has_every_character_the_game_writes() -> void:
+	var font: FontFile = ThinFont.font()
+	var text: String = GlyphWarmup.EXTRA
+	for code: int in range(GlyphWarmup.FIRST, GlyphWarmup.LAST + 1):
+		text += String.chr(code)
+	for size: int in ThinFont.sizes():
+		for i: int in text.length():
+			var code: int = text.unicode_at(i)
+			check(font.get_glyph_advance(0, size, code).x > 0.0, "thin %s at %d has an advance" % [String.chr(code), size])
+			check(font.get_glyph_size(0, Vector2i(size, 0), code).x > 0.0, "thin %s at %d has a glyph" % [String.chr(code), size])
+
+
+func test_thin_advances_are_picture_pixels_and_lines_whole_layout_pixels() -> void:
+	var font: FontFile = ThinFont.font()
+	var halves: int = 0
+	for size: int in ThinFont.sizes():
+		var ascent: float = font.get_ascent(size)
+		var descent: float = font.get_descent(size)
+		check(ascent == roundf(ascent) and descent == roundf(descent), "thin %d: its line is whole layout pixels (%s, %s)" % [size, ascent, descent])
+		# The cap height in picture pixels fits under the ascent (half a layout pixel a picture pixel).
+		check(ascent * 2.0 >= float(size), "thin %d: the caps fit its ascent" % size)
+		for code: String in ["0", "1", "W", "i", " ", "m", "a"]:
+			var advance: float = font.get_char_size(code.unicode_at(0), size).x
+			check(advance * 2.0 == roundf(advance * 2.0), "thin %d: %s advances whole picture pixels (%s)" % [size, code, advance])
+			if advance != roundf(advance):
+				halves += 1
+	check(halves > 0, "some advances are half a layout pixel: not rounded up as the game's face's")
+	# Glyph pixels are picture pixels: a glyph's size is half its sheet cell.
+	var cell_width: float = float(ThinFont.METRICS.data["faces"][1]["glyphs"]["A".unicode_at(0) - 32][2])
+	check_equal(font.get_glyph_size(0, Vector2i(7, 0), "A".unicode_at(0)).x, cell_width * 0.5, "a sheet pixel is half a layout pixel")
+
+
+func test_the_game_face_is_unchanged_by_the_thin_face() -> void:
+	# The thin face is its own FontFile: the default font stays the game's face, its advances whole.
+	check(ThemeDB.fallback_font == PixelFont.font(), "the default font is still the game's face")
+	check(PixelFont.font() != ThinFont.font(), "two fonts")
+	for size: int in [8, 12]:
+		var advance: float = PixelFont.font().get_char_size("i".unicode_at(0), size).x
+		check(advance == roundf(advance), "%d px: the game's face advances whole layout pixels" % size)
+
+
+func test_the_thin_sheet_is_whole_pixels() -> void:
+	var sheet: Image = ThinFont.SHEET
+	check(sheet.get_width() > 0 and sheet.get_height() > 0, "the sheet loads")
+	var bad: int = 0
+	for y: int in sheet.get_height():
+		for x: int in sheet.get_width():
+			var c: Color = sheet.get_pixel(x, y)
+			if c.a != 0.0 and (c.a != 1.0 or c.r != 1.0 or c.g != 1.0 or c.b != 1.0):
+				bad += 1
+	check_equal(bad, 0, "no pixel half clear or not white")
+
+
+# --- The text roles and the "Text size" setting (core/display/ui_text.gd) -----------------------
+
+func test_the_roles_are_the_project_themes_variations_at_normal() -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	check(theme != null, "a project theme")
+	for role: int in UiText.VARIATIONS.size():
+		var variation: StringName = UiText.VARIATIONS[role]
+		check_equal(theme.get_type_variation_base(variation), &"Label", "%s is a Label's" % variation)
+		check(theme.get_font(&"font", variation) == ThinFont.font(), "%s draws in the thin face" % variation)
+	# The theme file's own sizes are Normal's (the editor shows them; Display sets them as it starts).
+	var file: Theme = load("res://hud/theme/spellmerge_theme.tres") as Theme
+	for role: int in UiText.VARIATIONS.size():
+		check_equal(file.get_font_size(&"font_size", UiText.VARIATIONS[role]), UiText.NORMAL[role], "%s's size in the theme file" % UiText.VARIATIONS[role])
+
+
+func test_large_is_a_face_up_for_every_role() -> void:
+	for role: int in UiText.VARIATIONS.size():
+		check_equal(UiText.size_for(role as UiText.Role, TextSize.NORMAL), UiText.NORMAL[role], "Normal")
+		check_equal(UiText.size_for(role as UiText.Role, TextSize.LARGE), UiText.LARGE[role], "Large")
+		check(UiText.LARGE[role] > UiText.NORMAL[role], "Large is larger")
+		check(role == 0 or UiText.LARGE[role] > UiText.LARGE[role - 1], "no two roles share a face at Large")
+	check_equal(UiText.size_for(UiText.Role.BODY, 99), UiText.NORMAL[UiText.Role.BODY], "an unknown size is the default")
+
+
+func test_a_label_of_a_role_follows_the_text_size() -> void:
+	var theme: Theme = Theme.new()
+	UiText.install(theme)
+	var label: Label = own(Label.new()) as Label
+	label.theme = theme
+	label.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
+	label.text = "Text size"
+	root.add_child(label)
+	check(label.get_theme_font(&"font") == ThinFont.font(), "the label draws in the thin face")
+	check_equal(label.get_theme_font_size(&"font_size"), 7, "body at Normal")
+	var normal_width: float = label.get_minimum_size().x
+	UiText.apply(TextSize.LARGE, theme)
+	# A theme's change reaches its controls deferred, by the next frame.
+	await root.get_tree().process_frame
+	check_equal(UiText.size_of(UiText.Role.BODY), 9, "the size asked of the role follows")
+	check_equal(label.get_theme_font_size(&"font_size"), 9, "the label follows with no code of its own")
+	check(label.get_minimum_size().x > normal_width, "and is laid out again, wider")
+	UiText.apply(TextSize.NORMAL, theme)
+	await root.get_tree().process_frame
+	check_equal(label.get_theme_font_size(&"font_size"), 7, "back to Normal")
+
+
+func test_the_text_size_event_reaches_the_project_theme() -> void:
+	var events: EventBus = EventBus.of(root)
+	check(events != null, "the event bus")
+	# Outside a tick a view's handler runs at once (ViewLater).
+	var label: Label = own(Label.new()) as Label
+	label.theme_type_variation = UiText.variation_of(UiText.Role.TITLE)
+	label.text = "Settings"
+	root.add_child(label)
+	check_equal(label.get_theme_font_size(&"font_size"), 14, "a title at Normal")
+	events.text_size_changed.emit(TextSize.LARGE)
+	check_equal(ThemeDB.get_project_theme().get_font_size(&"font_size", &"ThinTitle"), 16, "Display applied Large to the project theme")
+	await root.get_tree().process_frame
+	check_equal(label.get_theme_font_size(&"font_size"), 16, "a title of the project theme follows")
+	events.text_size_changed.emit(TextSize.NORMAL)
+	check_equal(ThemeDB.get_project_theme().get_font_size(&"font_size", &"ThinTitle"), 14, "and Normal again")
+	check_equal(UiText.text_size, TextSize.NORMAL, "the text size is Normal again")

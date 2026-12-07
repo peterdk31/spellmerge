@@ -19,7 +19,9 @@ extends Node
 ## stays at 2 and 3. `stretch_for(window, picture)` decides, every time the window's size changes.
 ## View only: nothing in the game reads it.
 ##
-## It also makes the game's pixel font every theme's default as the game starts (`PixelFont.install`).
+## It also makes the game's pixel font every theme's default as the game starts (`PixelFont.install`),
+## sets the HUD's thin text roles on the project theme (`UiText.install`), and applies the "Text
+## size" setting to them as it changes (`text_size_changed`, `UiText.apply`).
 
 ## Fullscreen went on or off through `set_fullscreen` (the window may also leave on its own).
 signal fullscreen_changed(on: bool)
@@ -37,11 +39,16 @@ var set_mode: Callable = DisplayServer.window_set_mode
 func _enter_tree() -> void:
 	# The game's pixel font, the default of every theme before anything draws text (core/display/pixel_font.gd).
 	PixelFont.install()
+	# The HUD's thin text roles on the project theme (core/display/ui_text.gd).
+	UiText.install()
 
 
 func _ready() -> void:
 	# Works while the game is paused (the pause menu has the switch).
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var events: EventBus = EventBus.of(self)
+	if events != null:
+		ViewLater.hear(events.text_size_changed, UiText.apply)
 	var window: Window = get_tree().root
 	window.size_changed.connect(_fit_stretch)
 	_fit_stretch()

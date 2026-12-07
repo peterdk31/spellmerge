@@ -70,6 +70,19 @@ var framed: bool = true
 ## them already: the reward menu's card of the same choice), only its name, tier, what it is compared
 ## with and its numbers.
 var brief: bool = false
+## True: no line of its own for the name and the tier (its owner names the item already: the item
+## hint at an altar, whose row says "Buy Crystal staff (14)"; the owner, 2026-12-07: "the altars have
+## plenty of room on the staff card itself to show the comparison"). Changed while shown, it lays out
+## again (its owner fades it over).
+## False: unframed, it draws no rule of its own (its owner draws one across its whole box: the item
+## hint, the owner's of 2026-12-07).
+var own_rule: bool = true
+var headless: bool = false:
+	set(value):
+		if headless != value:
+			headless = value
+			if not _subject.is_empty():
+				_lay_out()
 
 var _width: float = 150.0
 var _compact: bool = false
@@ -267,7 +280,7 @@ func _lay_out() -> void:
 
 func _height_of(rows: int, lines: int, has_words: bool, strip: bool, short: bool) -> float:
 	var inner: float = _pad() * 2.0 + (1.0 if not framed else 0.0)
-	var height: float = inner + LINE
+	var height: float = inner + _head()
 	if has_words:
 		height += LINE
 	if rows > 0:
@@ -288,6 +301,11 @@ func _apply_look() -> void:
 
 func _pad() -> float:
 	return PAD if framed else 0.0
+
+
+## The name and tier's line: none headless.
+func _head() -> float:
+	return 0.0 if headless else LINE
 
 
 ## The width the description wraps to: beside the item's icon.
@@ -332,9 +350,9 @@ func _draw() -> void:
 		var body := Rect2(Vector2.ZERO, Vector2(_width, _full))
 		draw_rect(HudArt.inside_cut(body), BODY)
 		HudArt.tile(self, body, RIM_LIGHT, RIM)
-	else:
+	elif own_rule:
 		HudArt.rule(self, Vector2.ZERO, _width, RULE)
-	var rows_top: float = top + LINE + (LINE if _words != "" else 0.0)
+	var rows_top: float = top + _head() + (LINE if _words != "" else 0.0)
 	var column_width: float = floorf(inner / float(_columns))
 	var words_at: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP
 	for at in _rows.size():
@@ -352,10 +370,11 @@ func _draw() -> void:
 	var ascent: float = font.get_ascent(FONT_SIZE)
 	var tier_words: String = tier_word()
 	var tier_x: float = pad + inner - _text_width(font, tier_words)
-	draw_string(font, Vector2(pad, top + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, tier_x - pad - COLUMN_GAP, FONT_SIZE, _name_colour())
-	draw_string(font, Vector2(tier_x, top + ascent).round(), tier_words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _name_colour() if int(_subject.get("tier", 0)) > LootTier.COMMON else MUTED)
+	if not headless:
+		draw_string(font, Vector2(pad, top + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, tier_x - pad - COLUMN_GAP, FONT_SIZE, _name_colour())
+		draw_string(font, Vector2(tier_x, top + ascent).round(), tier_words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _name_colour() if int(_subject.get("tier", 0)) > LootTier.COMMON else MUTED)
 	if _words != "":
-		draw_string(font, Vector2(pad, top + LINE + ascent).round(), _words, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE, MUTED)
+		draw_string(font, Vector2(pad, top + _head() + ascent).round(), _words, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE, MUTED)
 	for at in _rows.size():
 		var row: Dictionary = _rows[at]
 		var x: float = pad + column_width * float(at % _columns)

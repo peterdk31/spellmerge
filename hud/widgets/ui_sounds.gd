@@ -71,6 +71,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	ui_focus.opened.connect(_mark)
 	ui_focus.activated.connect(func(player: int, _control: Control) -> void: _mark(player))
 	ui_focus.alternate.connect(func(player: int, _control: Control) -> void: _mark(player))
+	ui_focus.extra.connect(func(player: int, _control: Control) -> void: _mark(player))
 	ui_focus.cancelled.connect(_on_cancelled)
 	ui_focus.paged.connect(_on_paged)
 	ui_focus.focus_changed.connect(_on_focus_changed)

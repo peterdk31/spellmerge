@@ -12,15 +12,22 @@ grow_horizontal = 2
 grow_vertical = 2
 custom_minimum_size = Vector2(128, 0)
 mouse_filter = 2
+theme_type_variation = &"GlassCard"
 script = ExtResource("1_pause")
 
 [node name="Rows" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
+
+[node name="Overline" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuOverline"
+text = "MENU"
 
 [node name="Title" type="Label" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "PAUSED"
-horizontal_alignment = 1
+theme_type_variation = &"MenuTitle"
+text = "Paused"

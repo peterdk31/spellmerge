@@ -409,9 +409,9 @@ func test_the_panel_says_the_coins() -> void:
 	check_equal(_hud.get_panel(1).purse_text(), "12 coins  1 to pick", "and its rewards waiting")
 
 
-# --- The reward reroll (the owner, 2026-11-19: X in the picker) ---------------------------------
+# --- The reward reroll (the owner, 2026-11-19; on Y since 2026-12-07, X being the item card's) -----
 
-func test_x_asks_for_a_reroll_and_the_new_cards_turn_over_smoothly() -> void:
+func test_y_asks_for_a_reroll_and_the_new_cards_turn_over_smoothly() -> void:
 	var asked: Array = []
 	_bus.reward_reroll_requested.connect(func(seat: int, offer: int) -> void: asked.append([seat, offer]))
 	_roll(0, 4, true)
@@ -420,14 +420,14 @@ func test_x_asks_for_a_reroll_and_the_new_cards_turn_over_smoothly() -> void:
 	check(menu.is_open(), "open")
 	_settle(menu)
 	var tall: float = menu.size.y
-	_tap(0, &"alternate")
+	_tap(0, &"extra")
 	_frame()
-	check_equal(asked, [[0, 4]], "X sends reward_reroll_requested for the offer shown")
+	check_equal(asked, [[0, 4]], "Y sends reward_reroll_requested for the offer shown")
 	check(_picked.is_empty(), "and picks nothing")
-	_tap(0, &"alternate")
+	_tap(0, &"extra")
 	_tap(0, &"accept")
 	_frame()
-	check_equal(asked, [[0, 4]], "a second X waits for the answer: one reroll spent")
+	check_equal(asked, [[0, 4]], "a second Y waits for the answer: one reroll spent")
 	check(_picked.is_empty(), "and A waits: never a choice not yet shown")
 	var fresh: Array[Dictionary] = _choices(3).slice(1, 3)
 	_bus.reward_rerolled.emit(0, 4, fresh)
@@ -446,7 +446,7 @@ func test_x_asks_for_a_reroll_and_the_new_cards_turn_over_smoothly() -> void:
 	check_equal(menu.title_text(), RewardMenuScript.TITLE_TEXT % 2, "the title as before")
 
 
-func test_x_with_no_reward_reroll_says_why_and_changes_nothing() -> void:
+func test_y_with_no_reward_reroll_says_why_and_changes_nothing() -> void:
 	_roll(0, 4, true)
 	_frame()
 	var menu: RewardMenuScript = _hud.get_reward(0)

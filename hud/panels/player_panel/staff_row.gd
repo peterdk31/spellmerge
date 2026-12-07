@@ -3,7 +3,7 @@ extends Control
 ## owner's decisions of 2026-12-07, B "Dock"; before, a row of glyph and cards, owner 2026-10-27).
 ##
 ## **The tile** (`tile_rect`, a `HudArt.flat_tile`): the staff's button as a slim chip (`ActionGlyph`,
-## `slim`) at its top left; the card of the cast it fires next, large, at its top right; one pip a
+## `Size.SLIM`) at its top left; the card of the cast it fires next, large, at its top right; one pip a
 ## cast of the cycle under them (`pips`), the next one gold and a pixel taller (told by shape as well
 ## as colour); and along its foot a thin line of the staff's own mana (`set_mana`, `meter_line.gd`).
 ##
@@ -210,7 +210,7 @@ func _ready() -> void:
 	add_child(_tile)
 	_glyph = GlyphScript.new()
 	_glyph.name = "Glyph"
-	_glyph.slim = true
+	_glyph.set_chip_size(GlyphScript.Size.SLIM)
 	_glyph.position = Vector2(PAD, PAD)
 	add_child(_glyph)
 	_glyph.show_action(player, StringName("staff_%d" % (staff + 1)))
@@ -512,7 +512,7 @@ func _tile_size() -> Vector2:
 
 ## The tile's size: as wide as it wants (`wanted_width`), and its height from its chip's.
 func _wanted_size() -> Vector2:
-	var chip: float = _glyph.height() if _glyph != null else ICON
+	var chip: float = _glyph.glyph_height() if _glyph != null else ICON
 	var head: float = maxf(chip, ICON)
 	var tall: float = PAD + head + PIP_GAP + NEXT_PIP + PIP_GAP + MANA_HEIGHT + MANA_INSET
 	return Vector2(wanted_width(), tall)
@@ -560,7 +560,7 @@ func _measure() -> void:
 	size = custom_minimum_size
 	_tile.position = Vector2.ZERO
 	_tile.size = tile
-	_glyph.position = Vector2(PAD, PAD + floorf((maxf(_glyph.height(), ICON) - _glyph.height()) * 0.5))
+	_glyph.position = Vector2(PAD, PAD + floorf((maxf(_glyph.glyph_height(), ICON) - _glyph.glyph_height()) * 0.5))
 	_mana.position = Vector2(MANA_INSET, tile.y - MANA_INSET - MANA_HEIGHT)
 	_mana.size = Vector2(tile.x - 2.0 * MANA_INSET, MANA_HEIGHT)
 	_scroll_target = _wanted_scroll()
@@ -653,7 +653,7 @@ func _draw_tile() -> void:
 	var window: Vector2i = pips()
 	var width: float = window.y * PIP_STEP - (PIP_STEP - PIP)
 	var x: float = floorf((tile.size.x - width) * 0.5)
-	var low: float = PAD + maxf(_glyph.height(), ICON) + PIP_GAP + NEXT_PIP
+	var low: float = PAD + maxf(_glyph.glyph_height(), ICON) + PIP_GAP + NEXT_PIP
 	for i in window.y:
 		var c: int = window.x + i
 		var color: Color = PIP_COLOR

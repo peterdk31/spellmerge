@@ -214,27 +214,29 @@ func test_every_glyph_is_a_flat_chip() -> void:
 
 
 
-## A slim chip (HUD redesign H3, the owner: "Slimmer with the font"): its word the thin face's label in
-## capitals, its height that word's cap and its pad, so it follows the Text size; a disc stays round.
-func test_a_slim_chip_follows_the_thin_label_and_the_text_size() -> void:
+## The slim chip (HUD redesign H4a, the owner's "chips slimmer to match the thin text"): one widget,
+## its size a parameter: SLIM_HEIGHT high, its body baked at that height, its word in the thin face's
+## label role, wider at the Large text size.
+func test_a_slim_chip_is_lower_and_follows_the_text_size() -> void:
 	_input.join(0)
-	var shoulder: ActionGlyphScript = _glyph(0, &"staff_1")
-	var full: Vector2 = shoulder.custom_minimum_size
-	shoulder.slim = true
-	var slim: Vector2 = shoulder.custom_minimum_size
-	check(slim.y < full.y, "slimmer than the full chip: %s, %s" % [full, slim])
-	check_equal(slim.y, ActionGlyphScript.slim_height(), "as tall as its label's cap and pad")
-	check_equal(shoulder.body().height, roundi(slim.y / HudArt.A), "its body baked at its own height")
-	var face: ActionGlyphScript = _glyph(0, &"accept")
-	face.slim = true
-	check_equal(face.custom_minimum_size.x, face.custom_minimum_size.y, "a face button's disc stays round")
+	var glyph: ActionGlyphScript = _glyph(0, &"page_next")
+	var regular: Vector2 = glyph.custom_minimum_size
+	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
+	check_equal(glyph.chip_size(), ActionGlyphScript.Size.SLIM, "slim")
+	check_equal(glyph.custom_minimum_size.y, ActionGlyphScript.SLIM_HEIGHT, "as high as a slim chip")
+	check(ActionGlyphScript.SLIM_HEIGHT < regular.y, "lower than the regular chip")
+	check_equal(glyph.body().height * PixelShape.ART_PIXEL, ActionGlyphScript.SLIM_HEIGHT, "its body baked at that height")
+	var normal: float = glyph.custom_minimum_size.x
 	UiText.apply(TextSize.LARGE)
-	# The text size's change reaches each control as a theme change (core/display, `UiText.apply`).
-	shoulder.notification(Control.NOTIFICATION_THEME_CHANGED)
-	var large: Vector2 = shoulder.custom_minimum_size
+	glyph.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: float = glyph.custom_minimum_size.x
 	UiText.apply(TextSize.NORMAL)
-	check(large.y > slim.y and large.x >= slim.x, "Large text: a larger chip, %s from %s" % [large, slim])
-	var key: ActionGlyphScript = _glyph(0, &"staff_1")
-	_input.leave(0)
-	key.slim = true
-	check_equal(key.call("_word", "Space"), "SPACE", "a slim chip's word is in capitals")
+	glyph.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(large > normal, "its word wider at Large: %s to %s" % [normal, large])
+	var line: float = UiText.font().get_height(UiText.size_for(UiText.Role.LABEL, TextSize.LARGE))
+	UiText.apply(TextSize.LARGE)
+	var tall_large: float = ActionGlyphScript.slim_height()
+	UiText.apply(TextSize.NORMAL)
+	check(line <= tall_large - 4.0 * PixelShape.ART_PIXEL, "its word fits inside its Outline at Large: %s in %s" % [line, tall_large])
+	glyph.set_chip_size(ActionGlyphScript.Size.REGULAR)
+	check_equal(glyph.custom_minimum_size, regular, "back to the regular chip")

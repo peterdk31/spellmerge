@@ -17,8 +17,8 @@ extends Node
 ##
 ## Controls: move_up and move_left go to the previous control, move_down and
 ## move_right to the next (wrapping round), and the d-pad's arms (`quick_*`) the same way; `accept` (A) activates the focused
-## control, `back` (B) cancels, `alternate` (X) sends `alternate` for the focused control
-## and `page_prev` / `page_next` (LB, RB) send `paged`. A panel laid out in two
+## control, `back` (B) cancels, `alternate` (X) sends `alternate` and `extra` (Y; R) sends `extra` for
+## the focused control, and `page_prev` / `page_next` (LB, RB) send `paged`. A panel laid out in two
 ## dimensions gives a navigator (`set_navigator`): each move asks it for the control
 ## in that direction first, and only when it has none does the move go to the
 ## previous or next control. `focus(player, control)` jumps straight to a control. Presses come from PlayerInput's press counter,
@@ -51,6 +51,8 @@ const PREVIOUS_ACTIONS: Array[StringName] = [&"move_up", &"move_left", &"quick_u
 const ACTIVATE: StringName = &"accept"
 const CANCEL: StringName = &"back"
 const ALTERNATE: StringName = &"alternate"
+## Y (R): the panel's third action on the focused control (the reward menu's reroll).
+const EXTRA: StringName = &"extra"
 const PAGE_PREV: StringName = &"page_prev"
 const PAGE_NEXT: StringName = &"page_next"
 ## The direction of each move action, for a navigator.
@@ -61,8 +63,8 @@ const DIRECTIONS: Dictionary = {
 }
 ## Every action read while a panel is open.
 const WATCHED: Array[StringName] = [
-	&"move_up", &"move_left", &"move_down", &"move_right", &"accept", &"back", &"alternate", &"page_prev", &"page_next",
-	&"quick_up", &"quick_left", &"quick_down", &"quick_right",
+	&"move_up", &"move_left", &"move_down", &"move_right", &"accept", &"back", &"alternate", &"extra", &"page_prev",
+	&"page_next", &"quick_up", &"quick_left", &"quick_down", &"quick_right",
 ]
 
 ## A panel opened for `player`.
@@ -77,6 +79,8 @@ signal activated(player: int, control: Control)
 signal cancelled(player: int)
 ## `player` pressed the second action (`alternate`, X) on `control`. The panel decides what it does.
 signal alternate(player: int, control: Control)
+## `player` pressed the third action (`extra`, Y) on `control`. The panel decides what it does.
+signal extra(player: int, control: Control)
 ## `player` paged: -1 for `page_prev`, +1 for `page_next`. The panel decides what it does.
 signal paged(player: int, step: int)
 
@@ -269,6 +273,8 @@ func _poll_player(player: int) -> void:
 				cancel(player)
 			elif action == ALTERNATE:
 				_alternate(player)
+			elif action == EXTRA:
+				_extra(player)
 			elif action == PAGE_PREV or action == PAGE_NEXT:
 				paged.emit(player, -1 if action == PAGE_PREV else 1)
 			elif not _navigate(player, DIRECTIONS[action]):
@@ -285,6 +291,15 @@ func _alternate(player: int) -> void:
 		_revalidate(player)
 		return
 	alternate.emit(player, control)
+
+
+## The third action on the focused control, checked like `activate`.
+func _extra(player: int) -> void:
+	var control: Control = focused(player)
+	if control == null or not _can_focus(control):
+		_revalidate(player)
+		return
+	extra.emit(player, control)
 
 
 ## Ask the panel's navigator where `direction` goes; true when it moved the focus.

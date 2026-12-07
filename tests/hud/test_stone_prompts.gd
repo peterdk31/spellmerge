@@ -42,7 +42,7 @@ func _frames(count: int, menus: Array[bool] = NO_MENUS) -> void:
 
 
 func _glyph_label(player: int) -> String:
-	var glyph: Node = _prompts.prompt_of(player).get_node(^"Glyph")
+	var glyph: Node = _prompts.prompt_of(player).row().glyph_of(&"take")
 	return String(glyph.call("current_glyph")["label"])
 
 
@@ -53,7 +53,7 @@ func test_it_says_to_begin_with_the_take_glyph_of_each_seats_device() -> void:
 		var prompt: ItemHintScript = _prompts.prompt_of(player)
 		check(prompt.visible, "seat %d's prompt shows" % player)
 		check_equal(prompt.title(), "to begin", "seat %d: the words after the glyph" % player)
-		check_equal(String(prompt.get_node(^"Glyph").call("action")), "take", "seat %d: the pickup key's glyph" % player)
+		check(prompt.row().glyph_of(&"take") != null, "seat %d: the pickup key's glyph" % player)
 	check_equal(_glyph_label(0), "F", "the keyboard seat: F")
 	check_equal(_glyph_label(1), "A", "the pad seat: A")
 	check(not _prompts.prompt_of(2).visible and not _prompts.prompt_of(3).visible, "no prompt for a seat not joined")

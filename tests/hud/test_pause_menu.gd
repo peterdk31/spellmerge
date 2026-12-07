@@ -1750,9 +1750,11 @@ func test_the_item_hint_shows_over_the_item() -> void:
 	check(_hint().visible, "the hint shows over the item")
 
 
-func test_the_item_hint_names_the_item() -> void:
+## The hint's row says the verb alone; its item card names the item (the owner, 2026-12-07).
+func test_the_item_hint_card_names_the_item() -> void:
 	_item_hud()
-	check_equal(String(_hint().call("title")), "Take Wild star", "it names the item")
+	check_equal(String(_hint().call("title")), "Take", "the verb alone")
+	check_equal(String((_hint().call("card") as Control).call("title")), "Wild star", "its card names the item")
 
 
 func test_the_item_hint_shows_a_staffs_numbers() -> void:

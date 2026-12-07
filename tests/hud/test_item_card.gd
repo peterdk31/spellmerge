@@ -3,9 +3,11 @@ extends "res://tests/support/suite.gd"
 ## item (also before picking them)"; hud/widgets/item_card.gd, item_stats.gd, item_card_data.gd): a
 ## staff's numbers each compared with the hand it would go on, better or worse per number with an
 ## arrow and words (never colour alone); the hand first compared with (the first free one, else the
-## same staff's, else RB) and X stepping it ("Compare with RT"); the card in the hint over a ground
-## staff, over a shop's item, and under the reward menu's choices; it unrolls and fades over frames,
-## never in one jump, and is narrower in a split screen.
+## same staff's, else RB) and X stepping it wherever the card shows (the owner, 2026-12-07: the row
+## shows X, the switch icon and the hand's glyph, the verb alone beside A); the card in the hint over a
+## ground staff, over a shop's or altar's item, and under the reward menu's choices; it unrolls and
+## fades over frames, never in one jump, and is narrower in a split screen; a rolled staff's own
+## spread reaches it.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -18,6 +20,8 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const InventoryMirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const ItemsScript := preload("res://gameplay/items/items.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
 const CRYSTAL: StaffBase = preload("res://content/wizard/staffs/crystal/crystal.tres")
@@ -174,13 +178,15 @@ func test_the_hand_compared_with_and_its_steps() -> void:
 	check_equal(data.default_hand(0, subject), 2, "every hand full: the same staff's hand (LB)")
 	check_equal(ItemCardDataScript.next_hand(0), 1, "RB steps to RT")
 	check_equal(ItemCardDataScript.next_hand(3), 0, "LT back to RB")
-	check_equal(ItemCardDataScript.compare_words(0), "Compare with RT", "X's words name the next hand")
+	check_equal(ItemCardDataScript.hand_action(1), &"staff_2", "RT's glyph is its staff's cast button")
+	check_equal(ItemCardDataScript.hand_action(-1), &"", "no hand, no button")
 	check_equal(data.default_hand(0, {"kind": ItemKinds.CARD, "id": &"bolt"}), -1, "a card is compared with no hand")
-	check_equal(data.against_words(0, {"kind": ItemKinds.RELIC, "id": &"ember_ward"}, -1), "vs nothing worn", "a relic against nothing for now")
+	check_equal(data.against_words(0, {"kind": ItemKinds.RELIC, "id": &"ember_ward"}, -1), "slot free", "a relic with no slots told: a slot free")
 
 
-## The hint over a ground staff shows its card, compared with the hand it would go on; X steps the
-## hand ("Compare with RT" beside it), the rows following; another staff starts at the default again.
+## The hint over a ground staff shows its card, compared with the hand it would go on; its row says
+## "Take" alone (the card names it) and beside it X, the switch icon and the glyph of the hand compared;
+## X steps the hand, the rows and the glyph following; another staff starts at the default again.
 func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	_hold([&"bolt"], true)
 	_hud.step_hints(0.016)
@@ -196,13 +202,19 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check_equal(card.rows().size(), ItemStatsScript.STATS.size(), "a row a number")
 	check_equal(int(_row(card.rows(), &"damage")["way"]), ItemStatsScript.BETTER, "two bolts beat one")
 	check_equal(int(_row(card.rows(), &"spread")["way"]), ItemStatsScript.SAME, "the same spread")
-	check_equal(hint.alt(), "Compare with RT", "X's words beside the card")
+	check_equal(hint.title(), "Take", "the verb alone: the card names it")
+	check_equal(hint.row().actions(), [&"take", &"alternate"] as Array[StringName], "A, then X")
+	var compare: Dictionary = hint.row().entry_of(&"alternate")
+	check_equal(int(compare.get(&"icon", 0)), ActionRowScript.Icon.SWITCH, "X's switch icon")
+	check_equal(StringName(compare.get(&"after", &"")), &"staff_1", "and RB's glyph after it")
+	check(not compare.has(&"lead") and not compare.has(&"name"), "no words for X")
+	check(hint.row().glyph_of(&"staff_1") != null, "RB's glyph drawn")
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
 	check(_hud.get_item_hints().cycle(0), "X steps the hand")
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 1, "now RT")
 	check_equal(card.against_text(), "vs Curl staff (RT)", "the card follows")
-	check_equal(hint.alt(), "Compare with LB", "and X's words")
+	check_equal(StringName(hint.row().entry_of(&"alternate").get(&"after", &"")), &"staff_2", "and the row shows RT's glyph")
 	for step in 3:
 		_hud.get_item_hints().cycle(0)
 	_settle_hint()
@@ -217,21 +229,67 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check(not hint.visible, "gone with the item")
 
 
-## At an altar with several actions X steps the actions, never the hand compared.
-func test_x_at_an_altar_steps_its_actions_not_the_hand() -> void:
+## At an altar X steps the hand compared, as everywhere (the owner, 2026-12-07); Y steps the actions.
+func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_hold([&"bolt"], true)
 	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"], "altar": 2, "altar_title": "Staff altar", "more": [{"what": &"sell", "id": &"bolt", "name": "Bolt", "coins": 2}]}
 	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), view)
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
 	check(_hint().card().visible, "the card while A buys")
-	check(_hud.get_item_hints().cycle(0), "X steps the altar")
+	check_equal(_hint().title(), "Buy Crystal staff (12)", "at an altar the row names the item (its card has no name line)")
+	check_equal(_hint().row().actions(), [&"take", &"alternate", &"extra"] as Array[StringName], "A, X's compare, Y's next")
+	check(_hud.get_item_hints().cycle(0), "X steps the hand at an altar too")
+	_settle_hint()
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "RT now")
+	check(_hint().title().begins_with("Buy"), "still the buy")
+	check(_hud.get_item_hints().step_action(0), "Y steps the altar")
 	_settle_hint()
 	check(_hint().title().begins_with("Sell"), "to the sale")
 	check_equal(_hud.get_item_hints().compared_hand(0), -1, "no card for a sale, no hand")
-	_hud.get_item_hints().cycle(0)
+	check(not _hud.get_item_hints().cycle(0), "and X steps nothing")
+	check_equal(_hint().row().actions(), [&"take", &"extra"] as Array[StringName], "no X on the row")
+	_hud.get_item_hints().step_action(0)
 	_settle_hint()
-	check_equal(_hud.get_item_hints().compared_hand(0), 0, "back at the buy: still RB")
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "back at the buy: still RT")
+
+
+## A relic is compared with the relics worn (`relics_worn_changed`): a slot free, else each worn one
+## named, nothing chosen for the player; the shown card follows a change of what is worn.
+func test_a_relic_is_compared_with_the_relics_worn() -> void:
+	var data: ItemCardDataScript = _hud.get_item_hints().card_data
+	var relic: Dictionary = {"kind": ItemKinds.RELIC, "id": &"ember_ward"}
+	_bus.relics_worn_changed.emit(0, [&"ember_ward", &""] as Array[StringName])
+	_hud.step_hints(0.016)
+	check_equal(data.against_words(0, relic, -1), "slot free", "one slot free")
+	var before: int = data.version_of(0)
+	_bus.relics_worn_changed.emit(0, [&"ember_ward", &"ember_ward"] as Array[StringName])
+	_hud.step_hints(0.016)
+	check(data.version_of(0) > before, "a change of what is worn makes the card again")
+	var words: String = data.against_words(0, relic, -1)
+	check(words.begins_with("replaces ") and words.ends_with("?") and words.contains(" or "), "every slot full: each worn one named, a question (%s)" % words)
+	check_equal(data.against_words(1, relic, -1), "slot free", "another seat's own")
+
+
+## At an altar the comparison is on the hint's own card (the owner, 2026-12-07: no extra panel): the
+## row names the item, the card has no name or tier of its own; a shop's item keeps its card's name.
+func test_an_altar_shows_the_comparison_on_its_own_card() -> void:
+	_hold([&"bolt"], true)
+	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"], "altar": 2, "altar_title": "Staff altar", "more": []}
+	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), view)
+	_settle_hint()
+	var hint: ItemHintScript = _hint()
+	check_equal(hint.title(), "Buy Crystal staff (12)", "the row names the item")
+	check(hint.card().visible and hint.card().headless, "the card under it, with no name line")
+	check(not hint.card().own_rule, "its rule drawn by the hint, across the whole box")
+	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "the comparison on it")
+	check_equal(hint.card().rows().size(), ItemStatsScript.STATS.size(), "every number")
+	var shop: Dictionary = view.duplicate()
+	shop.erase("altar")
+	_bus.shelf_near_changed.emit(0, 9, Vector2(40, 40), shop)
+	_settle_hint()
+	check(not hint.card().headless, "a shop's item: the card names it")
+	check_equal(hint.title(), "Buy (12)", "and the row the verb alone")
 
 
 ## A hand told before its staff's plan counts as free, and compared as empty.
@@ -273,7 +331,7 @@ func test_a_ground_card_shows_its_description() -> void:
 	check(card.rows().is_empty(), "no numbers to compare")
 	check(not card.description_lines().is_empty(), "its description")
 	check_equal(card.against_text(), "", "compared with nothing")
-	check_equal(_hint().alt(), "", "no X words")
+	check_equal(_hint().row().actions(), [&"take"] as Array[StringName], "no X on the row")
 	check(not _hud.get_item_hints().cycle(0), "X does nothing here")
 
 
@@ -283,10 +341,10 @@ func test_a_shop_item_shows_its_card() -> void:
 	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"]})
 	_settle_hint()
 	var hint: ItemHintScript = _hint()
-	check(hint.title().begins_with("Buy Crystal staff"), "Buy and its name")
+	check_equal(hint.title(), "Buy (12)", "Buy and its price; the card names it")
 	check(hint.card().visible, "the card under it")
 	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "compared with RB")
-	check_equal(hint.alt(), "Compare with RT", "X steps the hand at a shop")
+	check_equal(hint.row().actions(), [&"take", &"alternate"] as Array[StringName], "X steps the hand at a shop")
 	check(_hud.get_item_hints().cycle(0), "and does")
 	check_equal(_hud.get_item_hints().compared_hand(0), 1, "RT now")
 
@@ -318,10 +376,127 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	for frame in 12:
 		menu.step()
 	check_equal(detail.title(), "Ember Ward", "the next choice's card")
-	check_equal(detail.against_text(), "vs nothing worn", "a relic against nothing")
+	check_equal(detail.against_text(), "slot free", "a relic: a slot free")
 	check_equal(menu.full_height(), height, "the menu's height kept")
 	var box := Rect2(Vector2.ZERO, Vector2(menu.size.x, menu.full_height()))
 	check(box.encloses(Rect2(detail.position, detail.size)), "the card inside the menu")
+	check_equal(menu.actions().actions(), [&"accept", &"extra"] as Array[StringName], "a relic: A takes, Y rerolls, no X")
+	check(box.encloses(Rect2(menu.actions().position, menu.actions().size)), "the action row inside the menu")
+
+
+## The reward menu's X steps the focused staff's hand compared, as the hint's; it never rerolls (Y
+## does); its row shows A "Take", X with the hand's glyph and Y the reroll icon; a choice focused anew starts
+## at its default hand; the row cross-fades as it changes.
+func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
+	_hold([&"bolt"], true)
+	var asked: Array = []
+	_bus.reward_reroll_requested.connect(func(seat: int, offer: int) -> void: asked.append([seat, offer]))
+	var choices: Array[Dictionary] = [
+		{"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "description": "", "tier": LootTier.RARE, "cards": [&"bolt"]},
+		{"kind": ItemKinds.RELIC, "id": &"ember_ward", "count": 1, "name": "Ember Ward", "icon": null, "description": "Fire never hurts you."},
+	]
+	_bus.rewards_waiting_changed.emit(0, [{"offer": 3, "here": true, "choices": choices}] as Array[Dictionary])
+	var menu: RewardMenuScript = _hud.get_node("Root/Reward1") as RewardMenuScript
+	check(menu.open_menu(3), "it opens")
+	for frame in 12:
+		menu.step()
+	var row: ActionRowScript = menu.actions()
+	check_equal(row.actions(), [&"accept", &"alternate", &"extra"] as Array[StringName], "A, X, Y")
+	check_equal(row.words(), "Take", "A's one word")
+	check_equal(int(row.entry_of(&"extra").get(&"icon", 0)), ActionRowScript.Icon.REROLL, "Y's reroll icon (the owner, 2026-12-07)")
+	check(not row.entry_of(&"extra").has(&"lead"), "and no word")
+	check_equal(StringName(row.entry_of(&"alternate").get(&"after", &"")), &"staff_1", "X's hand glyph: RB")
+	var height: float = menu.full_height()
+	_focus.alternate.emit(0, menu.cards()[0])
+	check(asked.is_empty(), "X rerolls nothing")
+	check_equal(menu.compared_hand(), 1, "X steps the hand to RT")
+	check(row.is_moving(), "the row cross-fades to the new hand")
+	var widths: Array[float] = []
+	for frame in 12:
+		menu.step()
+		widths.append(row.width_now())
+	check(not row.is_moving(), "and settles")
+	for at in range(1, widths.size()):
+		check(absf(widths[at] - widths[at - 1]) <= 4.0, "its width eases, never one jump (%s)" % [widths])
+	check_equal(menu.detail().against_text(), "vs Curl staff (RT)", "the card follows")
+	check_equal(StringName(row.entry_of(&"alternate").get(&"after", &"")), &"staff_2", "and the row's glyph")
+	check_equal(menu.full_height(), height, "no height change")
+	_focus.extra.emit(0, menu.cards()[0])
+	check_equal(asked, [[0, 3]], "Y rerolls the offer shown")
+	_bus.reward_reroll_refused.emit(0, 3)
+	_focus.focus(0, menu.cards()[1])
+	_focus.focus(0, menu.cards()[0])
+	check_equal(menu.compared_hand(), 0, "focused anew: its default hand again")
+
+
+## The action row cross-fades a change over frames, its width easing, never in one jump; the same
+## entries again change nothing.
+func test_the_action_row_cross_fades() -> void:
+	var row := ActionRowScript.new()
+	root.add_child(row)
+	own(row)
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Take")])
+	check(not row.is_moving(), "its first entries at once")
+	var narrow: float = row.width_now()
+	check(narrow > 0.0, "as wide as its glyph and word")
+	var wide: Array[Dictionary] = [ActionRowScript.entry(&"take", "Take"), ActionRowScript.entry(&"alternate", "", ActionRowScript.Icon.SWITCH, &"staff_2")]
+	row.show_entries(0, wide)
+	check(row.is_moving() and row.shown_share() == 0.0, "a change starts to fade in")
+	check_equal(row.width_now(), narrow, "from the old width")
+	var last: float = narrow
+	for frame in ActionRowScript.FADE_FRAMES:
+		row.step()
+		check(row.width_now() >= last, "the width eases out")
+		last = row.width_now()
+	check(not row.is_moving() and row.shown_share() == 1.0, "faded in")
+	check(row.width_now() > narrow + ActionRowScript.LayerScript.ICON_WIDTH, "the switch icon and RT's glyph take room")
+	row.show_entries(0, wide.duplicate(true))
+	check(not row.is_moving(), "the same entries change nothing")
+	# The review's: a change mid-fade waits for the fade to end, so the fading layer never pops.
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Buy")])
+	row.step()
+	var share: float = row.shown_share()
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Open")])
+	check_equal(row.shown_share(), share, "the fade goes on as it was")
+	check_equal((row.get_child(row.get_child_count() - 1).get("entries") as Array)[0].get(&"lead", ""), "Buy", "the drawn entries kept meanwhile")
+	check_equal(row.words(), "Open", "the latest change is what it says")
+	for frame in ActionRowScript.FADE_FRAMES * 3:
+		row.step()
+	check_equal(row.words(), "Open", "then the latest change, faded in")
+	check(not row.is_moving(), "and at rest")
+	# The review's: a change after a settled fade (the layers swapped twice) still shows its entries.
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Buy")])
+	for frame in ActionRowScript.FADE_FRAMES:
+		row.step()
+	row.show_entries(0, [], false)
+	row.show_entries(0, wide, false)
+	for layer: Node in row.get_children():
+		var shown: CanvasItem = layer as CanvasItem
+		if shown.visible:
+			check_equal(shown.get("entries"), wide, "the visible layer holds the entries")
+	var visible_layers: int = 0
+	for layer: Node in row.get_children():
+		if (layer as CanvasItem).visible and not (layer.get("entries") as Array).is_empty():
+			visible_layers += 1
+	check_equal(visible_layers, 1, "the entries shown are drawn")
+
+
+## A rolled staff's own spread (run loop RL5a) is in the ground view, so the card shows the real
+## number, not its staff's (view values only; the owner's of 2026-12-07).
+func test_a_rolled_staffs_spread_reaches_the_card() -> void:
+	var numbers: StaffNumbers = StaffNumbers.of_base(CRYSTAL)
+	numbers.spread = CRYSTAL.spread + 4.5
+	var stack: ItemStack = ItemStack.of_rolled(CRYSTAL, numbers, [&"bolt"] as Array[StringName])
+	var items := ItemsScript.new()
+	own(items)
+	var view: Dictionary = items.view_of(GroundItem.make(1, Vector2.ZERO, stack, ""))
+	check_equal(float(view.get("spread", -1.0)), numbers.spread, "the view says the rolled spread")
+	var data := ItemCardDataScript.new()
+	data.spells = _spells()
+	data.registry = root.get_node("Registry")
+	var subject: Dictionary = data.subject_of(0, view)
+	check_equal(float((subject["numbers"] as Dictionary)[&"spread"]), numbers.spread, "and the card shows it")
+	check(float((subject["numbers"] as Dictionary)[&"spread"]) != CRYSTAL.spread, "not the base staff's")
 
 
 ## Smooth: it unrolls over frames and fades in, never in one jump; a change fades out and in.

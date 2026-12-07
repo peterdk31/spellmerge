@@ -172,13 +172,24 @@ func test_the_loading_screen_is_under_only_the_pause_menu_the_pad_line_and_the_f
 # --- One panel ---------------------------------------------------------------------------------
 
 
-## The corner panel has no frame and no background (the owner, 2026-11-27): its margins are the
-## theme's `OpenPanel`, its player told by a corner mark in its ramp (ART4, `hud/widgets/hud_art.gd`;
-## tests/hud/test_hud_art.gd).
-func test_each_panel_uses_the_open_panel_variation() -> void:
+## B "Dock" (HUD redesign H3, the owner's decisions of 2026-12-07): each corner panel draws its own
+## glass over the theme's margins (`OpenPanel`), flush in its own seat's corner until told another
+## (`set_corner`).
+func test_each_panel_is_glass_flush_in_its_corner() -> void:
 	for player in 4:
 		var panel: PlayerPanelScript = _panel(player)
-		check_equal(panel.theme_type_variation, PlayerPanelScript.OPEN_PANEL, "panel %d uses the open panel's margins" % player)
+		check_equal(panel.theme_type_variation, PlayerPanelScript.OPEN_PANEL, "panel %d keeps the theme's margins, its glass its own" % player)
+		check_equal(panel.corner(), player, "panel %d in its own seat's corner" % player)
+	var hud: HudScript = _make_hud([0, 1, 2, 3], true)
+	await process_frame
+	hud.step_corners()
+	var view: Vector2 = (hud.get_node("Root") as Control).size
+	for player in 4:
+		var rect: Rect2 = hud.get_panel(player).get_rect()
+		var right: bool = player % 2 == 1
+		var bottom: bool = player >= 2
+		check_equal(rect.end.x if right else rect.position.x, view.x if right else 0.0, "panel %d flush with its side" % player)
+		check_equal(rect.end.y if bottom else rect.position.y, view.y if bottom else 0.0, "panel %d flush with its edge" % player)
 
 
 func test_the_health_line_shows_the_health() -> void:
@@ -201,7 +212,7 @@ func test_the_stagger_line_shows_the_meter_under_the_health() -> void:
 	await process_frame
 	panel.set_stats(64, 100)
 	var line: MeterLineScript = panel.stagger_line()
-	check(line != null and line.get_parent() == panel.health_line(), "a stagger line, under the health line")
+	check(line != null and line.get_parent() == panel.health_line().get_parent() and line.get_index() == panel.health_line().get_index() + 1, "a stagger line, under the health line")
 	check_equal(floori(line.size.x), floori(panel.health_line().size.x), "as wide")
 	check_equal(line.fill_color, PlayerPanelScript.STAGGER_COLOR, "in Gold")
 	panel.set_stagger(0.0)
@@ -210,24 +221,49 @@ func test_the_stagger_line_shows_the_meter_under_the_health() -> void:
 	check(line.shown_pixels() < line.target_pixels(), "eased there, not in one jump")
 
 
-func test_the_panel_is_small() -> void:
-	var panel: PlayerPanelScript = _panel(1)
-	panel.set_stats(64, 100)
+func test_the_panel_fits_a_quarter_pane_at_either_text_size() -> void:
+	for text_size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(text_size)
+		var panel: PlayerPanelScript = _panel(1)
+		panel.set_stats(64, 100)
+		var plan: Dictionary = {"cards": [&"bolt", &"bolt", &"bolt"], "casts": [{"slots": PackedInt32Array([0])}, {"slots": PackedInt32Array([1, 2])}]}
+		var icons: Array[Texture2D] = [null, null, null]
+		for staff in 4:
+			panel.set_staff_plan(staff, plan, icons)
+		await process_frame
+		var wanted: Vector2 = panel.get_combined_minimum_size()
+		# The smallest Equal pane (#875): a quarter of the 640 × 360 screen.
+		check(wanted.x <= 160.0 and wanted.y <= 90.0, "text size %d: the panel fits a quarter pane's corner, got %s" % [text_size, wanted])
+		check(panel.find_child("ManaBar", true, false) == null and panel.find_child("ManaValue", true, false) == null, "no panel-wide mana bar: each staff tile has its own line")
+	UiText.apply(TextSize.NORMAL)
+
+
+## Large text grows the panel's words and chips and the panel with them, never by overlap: every tile
+## still as wide as its chip and its card want.
+func test_large_text_grows_the_panel_cleanly() -> void:
+	var normal: PlayerPanelScript = _panel(0)
 	await process_frame
-	var wanted: Vector2 = panel.get_combined_minimum_size()
-	# With no staffs: one thin line and its small number, over the empty quick-use cross that always
-	# shows (the owner, 2026-11-20).
-	check(wanted.y <= 20.0 + QuickCrossScript.SIDE, "with no staffs the panel is one thin line and its small number over the cross, got %s" % wanted)
-	check(wanted.x <= 104.0, "and narrow, got %s" % wanted)
-	check(panel.find_child("ManaBar", true, false) == null and panel.find_child("ManaValue", true, false) == null, "no panel-wide mana bar: each staff row has its own line")
+	var small: Vector2 = normal.get_combined_minimum_size()
+	UiText.apply(TextSize.LARGE)
+	var large: PlayerPanelScript = _panel(0)
+	await process_frame
+	var big: Vector2 = large.get_combined_minimum_size()
+	check(big.x >= small.x and big.y > small.y, "Large text makes a larger panel: %s, %s" % [small, big])
+	for staff in 4:
+		var row: Control = large.staff_row(staff)
+		check(row.size.x >= row.call("wanted_width"), "tile %d holds its chip and its card" % staff)
+		var chip: Control = row.call("glyph")
+		check(chip.position.x + chip.size.x <= row.call("card_rect").position.x, "tile %d: its chip clear of its card" % staff)
+	UiText.apply(TextSize.NORMAL)
 
 
-func test_the_health_number_is_shown_small() -> void:
+## The health number is big (the thin face's title role, H3), in a cell as wide as its widest word.
+func test_the_health_number_is_shown_big() -> void:
 	var panel: PlayerPanelScript = _panel(1)
 	panel.set_stats(64, 100)
 	check_equal(_label(panel, "HealthValue"), "64", "health number")
 	var label := panel.find_child("HealthValue", true, false) as Label
-	check(label.get_theme_font_size(&"font_size") <= 8, "in the small font")
+	check_equal(label.theme_type_variation, UiText.variation_of(UiText.Role.TITLE), "in the title role")
 
 
 func test_a_healthy_player_has_no_status_word() -> void:
@@ -243,8 +279,9 @@ func test_a_staffs_mana_shows_on_its_own_row() -> void:
 	panel.set_staff_plan(2, {"cards": [&"bolt"], "casts": [{"slots": PackedInt32Array([0])}]}, icons)
 	await process_frame
 	var line: MeterLineScript = panel.staff_row(2).mana_line()
-	check(line.size.x >= 40.0, "the line runs under the cards, got %s" % line.size)
-	check(line.position.y >= panel.staff_row(2).BOX_HEIGHT, "under the cards' frames")
+	var tile: Rect2 = panel.staff_row(2).tile_rect()
+	check(line.size.x >= tile.size.x - 2.0, "the line runs along the tile's foot, got %s" % line.size)
+	check(line.position.y + line.size.y >= tile.end.y - 1.0 and line.position.y + line.size.y <= tile.end.y, "at the tile's foot, got %s in %s" % [line.get_rect(), tile])
 	check(not line.visible, "no line before the staff's mana is told")
 	panel.set_staff_mana(2, 30.0, 120.0)
 	check(line.visible, "told, the line shows")

@@ -315,7 +315,8 @@ func test_the_content_is_drawn_where_the_panel_is() -> void:
 	var wide: Vector2 = cache.size
 	_build(2, CARDS)
 	await _redraws("a third, longer staff", func() -> void: _build(3, CARDS))
-	check(cache.size.y > wide.y, "the panel grew for the rows: %s to %s" % [wide, cache.size])
+	# Every staff has its tile from the start (HUD redesign H3): a staff built keeps the panel's size.
+	check_equal(cache.size, wide, "the panel keeps its size as staffs fill their tiles")
 	check_equal(content.size, cache.size, "and the content with it")
 
 
@@ -343,8 +344,10 @@ func test_a_cooldown_draws_the_live_layer_only_as_its_shade_moves_a_pixel_and_ne
 	await process_frame
 	var after: int = _cache().refreshes
 	check(frames > 10, "the cooldown ran %d frames" % frames)
-	# The shade is 8 px tall inside the glyph: a step a pixel, and the ready rim's start and end.
-	check(live_draws[0] >= 2 and live_draws[0] <= 11 and live_draws[0] < frames, "the live layer drew %d times of %d frames: only as the shade moved a pixel" % [live_draws[0], frames])
+	# The shade falls over the whole tile: a step a pixel of its height, and the ready rim's start and
+	# end (and the strip's unroll, were it a recharge; a first cast is not).
+	var most: int = int(row.tile_rect().size.y) + 3
+	check(live_draws[0] >= 2 and live_draws[0] <= most, "the live layer drew %d times of %d frames: only as the shade moved a pixel (at most %d)" % [live_draws[0], frames, most])
 	check_equal(own_draws[0], 0, "the cover and the mana line draw nothing in the picture")
 	check(after - pictures <= 3, "the picture was drawn again %d times in the cooldown (the cast's mark, not the sweep)" % (after - pictures))
 	# Again, each frame against what the row would draw now from scratch: no skipped draw leaves a

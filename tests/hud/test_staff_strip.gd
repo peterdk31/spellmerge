@@ -1,12 +1,13 @@
 extends "res://tests/support/suite.gd"
-## Tests for the staff rows of each corner panel (owner, 2026-10-27): a row only
-## for a staff with cards (0, 1 and 4 rows), the cast sequence in read order with one group per
-## cast and wasted cards greyed, the next-cast mark moving after a cast, the delay emptying and
-## the recharge read apart from a plain delay, a long staff scrolled to its next cast (owner,
-## 2026-11-19), each row's mana line, four rows still a
-## small corner panel, and the rows hiding while their player has a menu open. The two ways to
-## show the delay (owner, 2026-10-27): a shade on the button glyph (the default, its next cast
-## dashed during a recharge) and a shade on the next cast (the whole cycle during a recharge),
+## Tests for the staff tiles of each corner panel (HUD redesign H3, the owner's B "Dock" of 2026-12-07;
+## rows before, owner 2026-10-27): every staff a tile, an empty one quiet, a staff with cards its next
+## card, its casts as pips (the next gold and taller) and its mana along its foot; the cast sequence in
+## read order with one group per cast and wasted cards greyed, in a strip under the tile that unrolls
+## only while the staff recharges or winds up; the next-cast mark moving after a cast, the delay
+## emptying and the recharge read apart from a plain delay, a long staff's strip scrolled to its next
+## cast (owner, 2026-11-19), four staffs still a small corner panel, and the tiles hiding while their
+## player has a menu open. The two ways to show the delay (owner, 2026-10-27): a shade falling from the
+## tile's top (the default, its next card's frame dashed during a recharge) and a shade on the next card,
 ## and the white rim when a staff is ready again.
 ##
 ## The HUD runs on its own bus with the real `Spells` (a projectile manager and made-up carriers
@@ -21,6 +22,7 @@ const HudScript := preload("res://hud/panels/panels.gd")
 const PanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const RowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const IconAtlasScript := preload("res://hud/widgets/icon_atlas.gd")
+const ClipPenScript := preload("res://hud/widgets/clip_pen.gd")
 const FakeCards := preload("res://tests/support/fake_cards.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 ## Loaded, not preloaded: the scene is also the "Hud" autoload (tests/README.md).
@@ -98,17 +100,21 @@ func _wait_ready(player: int, staff: int) -> void:
 		guard += 1
 
 
-func test_no_row_for_empty_staffs() -> void:
+func test_empty_staffs_show_quiet_empty_tiles() -> void:
 	for staff in 4:
 		_build(0, staff, 0)
-	check_equal(_hud.get_panel(0).shown_rows(), 0, "four empty staffs show no row")
+	var panel: PanelScript = _hud.get_panel(0)
+	check_equal(panel.shown_rows(), 0, "four empty staffs show no card")
+	for staff in 4:
+		check(panel.staff_row(staff).visible and not panel.staff_row(staff).has_cards(), "staff %d's tile is there, empty: the panel never reflows" % staff)
+		check_equal(panel.staff_row(staff).pips(), Vector2i(0, 0), "and has no pips")
 
 
 func test_one_staff_one_row() -> void:
 	_build(1, 2, 3)
 	var panel: PanelScript = _hud.get_panel(1)
 	check_equal(panel.shown_rows(), 1, "one staff with cards, one row")
-	check(panel.staff_row(2).visible and not panel.staff_row(0).visible, "the row is staff 3's")
+	check(panel.staff_row(2).has_cards() and not panel.staff_row(0).has_cards(), "the cards are staff 3's")
 	check_equal(panel.staff_row(2).card_count(), 3, "its three cards in read order")
 	check_equal(panel.staff_row(2).cast_count(), 3, "three carriers are three casts")
 	check_equal(_hud.get_panel(0).shown_rows(), 0, "another player's panel is untouched")
@@ -120,7 +126,7 @@ func test_four_staffs_four_rows_in_a_small_panel() -> void:
 	var panel: PanelScript = _hud.get_panel(3)
 	check_equal(panel.shown_rows(), 4, "four staffs with cards, four rows")
 	var wanted: Vector2 = panel.get_combined_minimum_size()
-	check(wanted.x <= 140.0 and wanted.y <= 100.0, "four rows still fit a corner of 640x360, got %s" % wanted)
+	check(wanted.x <= 160.0 and wanted.y <= 90.0, "four tiles still fit a quarter pane of 640x360, got %s" % wanted)
 
 
 func test_emptying_a_staff_hides_its_row() -> void:
@@ -181,15 +187,16 @@ func test_a_short_staff_never_scrolls() -> void:
 	check(not row.hides_left() and not row.hides_right(), "and no arrows")
 
 
-func test_each_row_has_a_mana_line_under_its_cards() -> void:
+func test_each_tile_has_a_mana_line_along_its_foot() -> void:
 	_build(0, 0, 2)
 	_bus.staff_mana_changed.emit(0, 0, 50.0, 100.0)
 	await process_frame
 	var row: RowScript = _hud.get_panel(0).staff_row(0)
 	var line: Control = row.mana_line()
+	var tile: Rect2 = row.tile_rect()
 	check(line.visible, "the staff's mana is told: its line shows")
-	check_equal(line.position.x, row.cards_start(), "starting where the cards start")
-	check(line.position.y >= RowScript.BOX_HEIGHT and line.position.y + line.size.y <= RowScript.ROW_HEIGHT, "under the frames, inside the row")
+	check(line.position.x >= tile.position.x and line.position.x + line.size.x <= tile.end.x, "inside the tile's width")
+	check(line.position.y > row.card_rect().end.y and line.position.y + line.size.y <= tile.end.y, "along the tile's foot, under its card")
 	check(line.size.y <= 2.0, "a thin line")
 
 
@@ -295,18 +302,20 @@ func test_the_header_line_is_gone() -> void:
 	check(panel.find_child("Name", true, false) == null and panel.find_child("Spell", true, false) == null, "no P1 or Staff N line")
 
 
-func test_every_rows_cards_start_at_the_same_place_whatever_the_button() -> void:
+## Each tile is as wide as its own chip and card want (a keyboard's "SPACE" is wider than "RB"): a wide
+## chip widens its own tile, never laying its card over the chip.
+func test_a_wide_chip_widens_its_own_tile_and_keeps_clear_of_its_card() -> void:
 	for staff in 4:
 		_build(0, staff, 2)
 	var panel: PanelScript = _hud.get_panel(0)
-	# One row's button gets a much wider name (a long key name on the keyboard).
-	var wide: Control = panel.staff_row(2).get_node("Glyph") as Control
-	wide.custom_minimum_size = Vector2(40.0, wide.custom_minimum_size.y)
-	_hud.step_staffs()
-	var start: float = panel.staff_row(0).cards_start()
-	check(start >= 42.0, "the cards start past the widest button: %s" % start)
-	for staff in 4:
-		check_equal(panel.staff_row(staff).cards_start(), start, "row %d's cards line up" % staff)
+	var narrow: float = panel.staff_row(1).tile_rect().size.x
+	var chip: Control = panel.staff_row(2).glyph()
+	chip.custom_minimum_size = Vector2(40.0, chip.custom_minimum_size.y)
+	await process_frame
+	var row: RowScript = panel.staff_row(2)
+	check(row.tile_rect().size.x >= 40.0 + RowScript.ICON, "the tile holds its wide chip and its card: %s" % row.tile_rect())
+	check(chip.position.x + 40.0 <= row.card_rect().position.x, "the card clear of the chip")
+	check_equal(panel.staff_row(1).tile_rect().size.x, narrow, "another tile keeps its own width")
 
 
 ## Regression (owner, 2026-10-27): after a dash's recharge the outline did not come back. Its
@@ -358,8 +367,9 @@ func test_the_button_shade_pulls_back_as_the_delay_runs() -> void:
 	var row: RowScript = _hand_row()
 	await _show(row, 1, 1.0)
 	var full: Rect2 = row.drawn_shade()
-	check(full.size.y >= 7.0, "just after a cast the glyph is shaded, got %s" % full)
-	check(full.end.x <= row.cards_start(), "the shade stays on the glyph, off the cards: %s" % full)
+	var tile: Rect2 = row.tile_rect()
+	check(full.size.y >= tile.size.y - 1.0, "just after a cast the whole tile is shaded, got %s" % full)
+	check(full.position == tile.position and full.size.x == tile.size.x, "falling from the tile's top, its whole width: %s" % full)
 	await _show(row, 1, 0.5)
 	var half: Rect2 = row.drawn_shade()
 	check(half.size.y > 2.0 and half.size.y < full.size.y, "half way it covers about half, got %s" % half)
@@ -374,33 +384,30 @@ func test_a_recharge_dashes_the_next_cast_on_the_button_style() -> void:
 	await _show(row, 0, 2.0)
 	check_equal(row.drawn_dashed(), 0, "the first cast, next after the recharge, has the dashed frame")
 	check_equal(row.drawn_outline(), -1, "and no solid one")
-	check(row.drawn_shade().size.y > 0.0, "the glyph is shaded too")
+	check(row.drawn_shade().size.y > 0.0, "the tile is shaded too")
 	await _show(row, 0, 0.0)
 	check_equal(row.drawn_dashed(), -1, "the dashes go when it is ready")
 	check_equal(row.drawn_outline(), 0, "and the solid frame is back")
 
 
-func test_the_next_cast_style_shades_the_next_cast() -> void:
+func test_the_next_cast_style_shades_the_next_card() -> void:
 	var row: RowScript = _hand_row()
 	_hud.get_pause_menu().reload_style_changed.emit(false)
-	check(row.style == RowScript.Style.NEXT_CAST, "the pause menu's switch reaches the row")
+	check(row.style == RowScript.Style.NEXT_CAST, "the pause menu's switch reaches the tile")
 	await _show(row, 1, 1.0)
-	var start: float = row.cards_start()
-	# One card per cast: cast 1's frame starts one frame and one gap after the first.
-	var second: float = start + RowScript.ICON_STEP + 1.0 + RowScript.CAST_GAP
+	var card: Rect2 = row.card_rect()
 	var shade: Rect2 = row.drawn_shade()
-	check(shade.position.x > second and shade.end.x < second + RowScript.ICON_STEP + 1.0, "the shade is inside the next cast's frame, got %s from %s" % [shade, second])
+	check(card.encloses(shade), "the shade is on the next card, got %s in %s" % [shade, card])
 	check(shade.size.x >= RowScript.ICON - 1.0, "and covers it just after a cast")
-	check((row.get_node("Glyph") as CanvasItem).modulate != Color.WHITE, "the glyph greys while the staff waits")
+	check(row.glyph().modulate != Color.WHITE, "the chip greys while the staff waits")
 	await _show(row, 1, 0.5)
 	check(row.drawn_shade().size.x < shade.size.x and is_equal_approx(row.drawn_shade().end.x, shade.end.x), "it pulls back from the left, got %s" % row.drawn_shade())
 	await _show(row, 0, 2.0)
-	var cycle: Rect2 = row.drawn_shade()
-	check(cycle.position.x < second and cycle.end.x > second + RowScript.ICON_STEP, "a recharge shades the whole cycle, got %s" % cycle)
-	check(row.drawn_outline() == -1 and row.drawn_dashed() == -1, "with no gold frame")
+	check(card.encloses(row.drawn_shade()) and row.drawn_shade().size.x > 0.0, "a recharge shades the next card too, got %s" % row.drawn_shade())
+	check_equal(row.drawn_dashed(), 0, "its frame dashed")
 	await _show(row, 0, 0.0)
 	check_equal(row.drawn_shade(), Rect2(), "no shade on a ready staff")
-	check_equal((row.get_node("Glyph") as CanvasItem).modulate, Color.WHITE, "and the glyph is lit again")
+	check_equal(row.glyph().modulate, Color.WHITE, "and the chip is lit again")
 	_hud.get_pause_menu().reload_style_changed.emit(true)
 	check(row.style == RowScript.Style.BUTTON, "and the switch goes back")
 
@@ -489,3 +496,86 @@ func test_a_scrolled_strip_still_marks_its_next_cast_and_slides_its_arrows_in() 
 	await process_frame
 	check(row.scroll() > 0, "scrolled")
 	check_equal(row.drawn_outline(), next, "the cast in the middle has the gold frame while scrolled")
+
+
+# --- The tile's pips and the strip (HUD redesign H3) --------------------------------------------
+
+func test_a_pip_a_cast_the_next_one_gold_and_taller() -> void:
+	var row: RowScript = _hand_row()
+	await _show(row, 1, 0.0)
+	check_equal(row.pips(), Vector2i(0, 3), "three casts, three pips")
+	check_equal(row.face_card(), 1, "the tile shows the next cast's card large")
+	await _show(row, 2, 0.0)
+	check_equal(row.face_card(), 2, "and the next one's after a cast")
+	check(RowScript.NEXT_PIP > RowScript.PIP, "the next pip is taller: told by its shape as well as gold")
+
+
+func test_a_long_cycle_shows_a_window_of_pips_round_its_next_cast() -> void:
+	_build(0, 0, CARDS)
+	await process_frame
+	_hud.set_process(false)
+	var row: RowScript = _hud.get_panel(0).staff_row(0)
+	row.set_timing(CARDS - 1, 0.0)
+	var window: Vector2i = row.pips()
+	check(window.y < CARDS and window.y > 3, "as many pips as the tile has room for: %s" % window)
+	check(CARDS - 1 >= window.x and CARDS - 1 < window.x + window.y, "the next cast's pip among them: %s" % window)
+
+
+## The owner: "the full cast sequence shows as a thin strip under the tile while recharging (or held)
+## only", unrolled by whole pixels over frames (Smooth) and rolled back up when the staff is ready.
+func test_the_strip_unrolls_only_while_recharging_or_held() -> void:
+	var row: RowScript = _hand_row()
+	row.set_timing(1, 0.5)
+	check_equal(row.unrolled(), 0, "a plain delay keeps the strip rolled up")
+	row.set_timing(0, 0.0)
+	row.set_timing(0, 1.0)
+	check(row.is_recharging(), "a recharge")
+	var first: int = row.unrolled()
+	var lane: int = int(row.view_width())
+	check(first > 0 and first < lane, "it starts to unroll, not all at once: %d of %d" % [first, lane])
+	var frames: int = 1
+	var last: int = first
+	while row.unrolled() < lane and frames < 60:
+		row.set_timing(0, 1.0 - frames * 0.001)
+		check(row.unrolled() > last, "on by whole pixels every frame")
+		last = row.unrolled()
+		frames += 1
+	check(frames >= 3, "over at least three frames (%d)" % frames)
+	check_equal(row.unrolled(), lane, "to the lane's width")
+	row.set_timing(0, 0.0)
+	check(row.unrolled() > 0 and row.unrolled() < lane, "ready: it rolls back up, not in one jump")
+	for _frame in 30:
+		row.set_timing(0, 0.0)
+	check_equal(row.unrolled(), 0, "and is gone")
+	row.set_timing(0, 0.4, true)
+	check(row.is_winding() and row.unrolled() > 0, "a held wind-up unrolls it too")
+
+
+## The strip draws on the panel's live layer through a `ClipPen` cut to the part of its lane it has
+## unrolled: a rect half out is cut at the room's edge, one all out draws nothing, and an icon half out
+## shows its half by its source region, so a half-unrolled strip never spills past its lane.
+func test_the_clip_pen_cuts_to_its_room() -> void:
+	var pen := ClipPenScript.new()
+	var out := Recorder.new()
+	pen.begin(out, Vector2(10.0, 20.0), Rect2(0.0, 0.0, 6.0, 4.0))
+	pen.draw_rect(Rect2(4.0, 1.0, 4.0, 2.0), Color.RED)
+	pen.draw_rect(Rect2(7.0, 0.0, 2.0, 2.0), Color.RED)
+	check_equal(out.rects, [Rect2(14.0, 21.0, 2.0, 2.0)], "cut at the room's edge and moved to its place; one all out draws nothing")
+	var icon := PlaceholderTexture2D.new()
+	icon.size = Vector2(16.0, 16.0)
+	pen.draw_texture_rect(icon, Rect2(4.0, 0.0, 4.0, 4.0), false, Color.WHITE)
+	check_equal(out.sources, [Rect2(0.0, 0.0, 8.0, 16.0)], "an icon half out draws its left half")
+	check_equal(out.rects[1], Rect2(14.0, 20.0, 2.0, 4.0), "where its half lands")
+
+
+## Records the rects and source regions drawn on it (ClipPen's target).
+class Recorder:
+	var rects: Array[Rect2] = []
+	var sources: Array[Rect2] = []
+
+	func draw_rect(rect: Rect2, _color: Color) -> void:
+		rects.append(rect)
+
+	func draw_texture_rect_region(_texture: Texture2D, rect: Rect2, source: Rect2, _modulate: Color) -> void:
+		rects.append(rect)
+		sources.append(source)

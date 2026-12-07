@@ -35,6 +35,9 @@ extends RefCounted
 ## - `flush_panel`: a corner panel flush in its screen corner (`Corner`): `glass` open on the two
 ##   screen-edge sides, the player's colour along the screen's edge (`OWNER_BAND` deep), and the seat
 ##   told at the inner corner by `seat_mark` (an L) and `seat_pips` (1-4), never by colour alone.
+## - `flat_tile`: a quiet see-through cell, its corners cut (a staff's tile on a corner panel; brighter
+##   while it holds something, `TILE_FILL`, than empty, `TILE_EMPTY`); `gapped_meter`: a `meter` broken
+##   by a gap at each of its marks (the boss bar's phases), told by shape, not colour.
 ## - `hairline` (one art pixel, either way) and `accent_bar` (two: a tab's gold underline, a focused
 ##   row's bar); `segment`: one cell of a segmented choice (Off | On), the chosen one filled with a
 ##   gold foot when focused; `focus_ring`: a gold ring one art pixel just outside a rect, its
@@ -292,6 +295,11 @@ const PIP_GAP: float = 3.0 * A
 const PIP_STEP: float = 4.0 * A
 ## How long a glass's owner stretch is when not given, in layout pixels.
 const OWNER_STRETCH: float = 20.0
+## A flat tile's fill holding something, and empty.
+const TILE_FILL: Color = Color(1.0, 1.0, 1.0, 0.09)
+const TILE_EMPTY: Color = Color(1.0, 1.0, 1.0, 0.04)
+## How wide a `gapped_meter`'s gap is, in layout pixels.
+const METER_GAP: float = 1.0
 ## How far past its rect anything here draws (the shadow's two steps), in layout pixels.
 const REACH: float = 4.0 * A
 ## How long the focus ring takes to fade in or out, in seconds.
@@ -446,3 +454,21 @@ static func chip(target: Object, rect: Rect2, active: bool = false) -> void:
 	cut_ring(target, rect, OUTLINE)
 	if active:
 		hairline(target, Vector2(inside.position.x + A, inside.end.y - A), inside.size.x - 2.0 * A, GOLD)
+
+
+## A flat tile over `rect` (layout pixels): `fill` (`TILE_FILL`, or `TILE_EMPTY` for an empty one) with
+## its corners cut by one art pixel. No edge: the tile is told by its fill and what it holds.
+static func flat_tile(target: Object, rect: Rect2, fill: Color = TILE_FILL) -> void:
+	if rect.size.x < 2.0 * A or rect.size.y < 2.0 * A:
+		return
+	_cut_fill(target, rect, fill, true, true, true, true)
+
+
+## A `meter` over `rect` (layout pixels) filled to `share`, broken at each of `marks` (shares of its
+## width) by a gap `METER_GAP` wide in the Outline, its whole height: a boss's phases, told by the
+## bar's shape.
+static func gapped_meter(target: Object, rect: Rect2, share: float, color: Color, shade: Color, marks: PackedFloat32Array, track: Color = OUTLINE) -> void:
+	meter(target, rect, share, color, shade, track)
+	for mark in marks:
+		var x: float = rect.position.x + roundf(rect.size.x * clampf(mark, 0.0, 1.0))
+		target.draw_rect(Rect2(x, rect.position.y, METER_GAP, rect.size.y), OUTLINE)

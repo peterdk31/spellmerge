@@ -11,6 +11,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 ## Loaded when needed, not preloaded: the scene is also the "Hud" autoload (see test_panels.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
@@ -160,6 +161,54 @@ func test_the_bar_fits_between_the_top_corner_panels_and_over_the_pad_line() -> 
 		check(not rect.intersects(panel), "clear of corner panel %d: %s against %s" % [player + 1, rect, panel])
 	var pad_top: float = HudScript.EDGE_MARGIN + HudScript.PAD_LINE_DROP
 	check(rect.end.y + BossBarScript.MARK_OUT <= pad_top, "its notches end above the pad line, %s against %s" % [rect.end.y + BossBarScript.MARK_OUT, pad_top])
-	check(rect.position.y >= HudScript.EDGE_MARGIN + HudScript.BOSS_BAR_DROP, "under the online line")
+	check_equal(rect.position.y, 0.0, "it hangs from the screen's top edge (B \"Dock\")")
 	check(bar.get_index() < (hud.get_node("Root/PauseMenu") as Node).get_index(), "under the pause menu")
 	check(bar.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it takes no input")
+
+
+## B "Dock" (HUD redesign H3): the name at the sub-title size, its health in percent, and the health
+## bar easing to a new share (Smooth) rather than jumping; the panel grows with Large text.
+func test_the_docked_bar_says_its_percent_and_eases_its_health() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "", MARKS, false)
+	bus.boss_health_changed.emit(7, 100.0, 100.0)
+	bar.step(1.0 / 60.0)
+	check_equal(bar.shown_percent(), "100%", "full: 100%")
+	check_equal(bar.drawn_share(), 1.0, "a boss shown is drawn where it stands")
+	bus.boss_health_changed.emit(7, 62.0, 100.0)
+	check_equal(bar.shown_percent(), "62%", "its share in percent")
+	bar.step(1.0 / 60.0)
+	check(bar.drawn_share() < 1.0 and bar.drawn_share() > 0.62, "the bar eases down, not in one jump: %s" % bar.drawn_share())
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.drawn_share(), 0.62, "and ends where it was told")
+	var normal: Vector2 = bar.get_combined_minimum_size()
+	UiText.apply(TextSize.LARGE)
+	var large: Vector2 = bar.get_combined_minimum_size()
+	UiText.apply(TextSize.NORMAL)
+	check(large.y > normal.y and large.x == normal.x, "Large text: a taller words' row, the same width: %s, %s" % [normal, large])
+
+
+## The phases are gaps in the bar (a shape, never colour alone): each mark breaks the bar's fill.
+func test_each_phase_is_a_gap_in_the_bar() -> void:
+	var pen := Pen.new()
+	var marks := PackedFloat32Array([0.25, 0.5])
+	HudArt.gapped_meter(pen, Rect2(0.0, 0.0, 100.0, 4.0), 1.0, Color.RED, Color.DARK_RED, marks)
+	for mark in marks:
+		check(pen.has(Rect2(roundf(100.0 * mark), 0.0, HudArt.METER_GAP, 4.0), HudArt.OUTLINE), "a gap at %s, the bar's whole height" % mark)
+
+
+## A recorder of the rects drawn on it.
+class Pen:
+	var rects: Array[Rect2] = []
+	var colors: Array[Color] = []
+
+	func draw_rect(rect: Rect2, color: Color, _filled: bool = true, _width: float = -1.0) -> void:
+		rects.append(rect)
+		colors.append(color)
+
+	func has(rect: Rect2, color: Color) -> bool:
+		for i in rects.size():
+			if rects[i].is_equal_approx(rect) and colors[i].is_equal_approx(color):
+				return true
+		return false

@@ -9,6 +9,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const SeatCornersScript := preload("res://hud/panels/seat_corners.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
+const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 ## Loaded when needed (the scene is the "Hud" autoload, test_panels.gd says why).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
@@ -33,14 +35,20 @@ func _make_hud(joined: Array[int]) -> Array:
 
 func test_unsplit_every_panel_is_on_its_own_corner_as_the_scene_lays_it() -> void:
 	var corners := SeatCornersScript.new()
-	var expected: Array[Vector2] = [Vector2(4.0, 4.0), Vector2(540.0, 4.0), Vector2(4.0, 322.0), Vector2(540.0, 322.0)]
+	# Flush in their corners (HUD redesign H3, B "Dock"): no room to the screen's edges.
+	var expected: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(544.0, 0.0), Vector2(0.0, 326.0), Vector2(544.0, 326.0)]
 	for seat in 4:
 		corners.step(seat, VIEW, SIZE)
 		check_equal(corners.panel_at(seat), expected[seat], "seat %d's panel on its corner" % seat)
 		check_equal(corners.quarter_at(seat), SeatCornersScript.quarter_origin(seat, VIEW), "seat %d's quarter its own" % seat)
 	# A spot's inner side: toward the screen's middle line.
-	check_equal(SeatCornersScript.panel_spot(1, VIEW, SIZE), Vector2(220.0, 4.0), "the top left quarter's inner side")
-	check_equal(SeatCornersScript.panel_spot(7, VIEW, SIZE), Vector2(324.0, 322.0), "the bottom right quarter's inner side")
+	check_equal(SeatCornersScript.panel_spot(1, VIEW, SIZE), Vector2(224.0, 0.0), "the top left quarter's inner side")
+	check_equal(SeatCornersScript.panel_spot(7, VIEW, SIZE), Vector2(320.0, 326.0), "the bottom right quarter's inner side")
+	# The corner each spot's panel is flush in: its row's edge, and its side of its quarter.
+	check_equal(SeatCornersScript.corner_of(0), HudArt.Corner.TOP_LEFT, "seat 1's home: the top left")
+	check_equal(SeatCornersScript.corner_of(1), HudArt.Corner.TOP_RIGHT, "the top left quarter's inner side meets the middle line on its right")
+	check_equal(SeatCornersScript.corner_of(6), HudArt.Corner.BOTTOM_RIGHT, "seat 4's home: the bottom right")
+	check_equal(SeatCornersScript.corner_of(7), HudArt.Corner.BOTTOM_LEFT, "the bottom right quarter's inner side meets the middle line on its left")
 
 
 func test_a_changed_spot_slides_by_whole_pixels_over_at_least_three_frames() -> void:
@@ -78,7 +86,8 @@ func test_the_hud_moves_p3s_panel_and_menus_into_the_right_half_and_back() -> vo
 	var panel: Control = hud.get_panel(2)
 	hud.step_corners()
 	var home: Vector2 = panel.position
-	check_equal(home.x, 4.0, "P3's panel starts on the left")
+	check_equal(home.x, 0.0, "P3's panel starts on the left, flush")
+	check_equal((panel as PlayerPanelScript).corner(), HudArt.Corner.BOTTOM_LEFT, "in the bottom left corner")
 	bus.hud_corners_changed.emit(PackedInt32Array([0, 2, 6, 6]))
 	var frames: int = 0
 	var last: Vector2 = home
@@ -88,9 +97,10 @@ func test_the_hud_moves_p3s_panel_and_menus_into_the_right_half_and_back() -> vo
 		check(panel.position.distance_to(last) <= SeatCornersScript.SLIDE_MOST + 0.01, "the panel never jumps")
 		last = panel.position
 	check(frames >= 3, "it slid over at least three frames (%d)" % frames)
-	check_equal(panel.position.x, view.x - 4.0 - panel.size.x, "P3's panel at the right edge")
+	check_equal(panel.position.x, view.x - panel.size.x, "P3's panel flush with the right edge")
+	check_equal((panel as PlayerPanelScript).corner(), HudArt.Corner.BOTTOM_RIGHT, "its glass open on the right now")
 	check_equal(panel.position.y, home.y, "on its own row")
-	check_equal(hud.get_panel(0).position, Vector2(4.0, 4.0), "P1's panel where it was")
+	check_equal(hud.get_panel(0).position, Vector2(0.0, 0.0), "P1's panel where it was")
 	var quarter: Vector2 = SeatCornersScript.quarter_origin(3, view)
 	check_equal(hud.get_radial(2).quarter_at, quarter, "P3's builder lays out in the bottom right quarter")
 	check_equal(hud.get_inventory(2).quarter_at, quarter, "and its inventory")

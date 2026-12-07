@@ -1,72 +1,69 @@
 extends PanelContainer
-## One player's corner panel, in the player's border colour, kept small (owner, 2026-11-19): a
-## thin red health line with a small number beside it, a word in the number's place when the
-## player is down ("DOWN") or has their overlay open ("MENU"), and under it one row per staff that has cards
-## (`staff_row.gd`: the staff's button glyph, its cast sequence, its delay and a thin blue line of
-## its own mana, `set_staff_mana`). There is no panel-wide mana bar: every staff has its own pool,
-## and its row shows it. The word means the state is never shown by colour alone. The lines ease
-## by whole pixels (`hud/widgets/meter_line.gd`), and the line keeps one length: the number and the
-## word share one fixed cell beside it, so neither reflows it. The room the bars took holds the
-## run's purse (coins and rewards to pick) and, with M3, its relics. There is no "P1" or "Staff 2" line (owner,
-## 2026-10-27): the corner and the border say whose panel it is, and the rows say more than the
-## staff cast last did.
+## One player's corner panel, B "Dock" (HUD redesign H3, the owner's decisions of 2026-12-07: "more
+## modern and sharp"): a see-through glass panel flush in its screen corner (`set_corner`), open on the
+## two sides that meet the screen's edge, the player's colour along the screen's edge and the seat told
+## at its inner corner by its mark and 1-4 seat pips (`HudArt.flush_panel`; no P1-P4 tag, nothing by
+## colour alone). `_draw` draws the whole glass (~74%, `HudArt.GLASS_CORNER`) with its hairlines, band
+## and mark, one run of rects (one draw call); the theme's `OpenPanel` gives the margins only.
 ##
-## It only shows what it is told: `set_stats`, `set_menu_open`, `set_online` (a small "ONLINE" over
-## the line of a seat played on another machine), `set_purse` (a small line under the health line
-## with the seat's coins and its unspent rewards, connected biomes CB10; hidden while both are 0),
-## `set_keys` (the shown body's keys before the coins, on the same row: `key_count.gd`, Smooth; hidden
-## while there are none), `set_rerolls` (its reward rerolls after the keys, a `key_count.gd` of its
-## own picture, the same way; the owner, 2026-11-19), `set_wards` (the wards it holds after them, a
-## small shield an element: `ward_icons.gd`, run loop RL7b),
-## `set_staff_plan`, `set_staff_mana`,
-## `set_staff_timing` and the dev switch `set_reload_style` are called by `hud/panels/panels.gd`,
-## which hears the events and reads the staffs' timing from `Spells`. The panel takes no input and listens to nothing itself, so it is
-## the same for any player index 0-3. It has no frame and no background (the owner, 2026-11-27):
-## its glyphs, cards, lines and words sit straight on the game, each with its own dark outline or
-## hard shadow, and its margins come from the shared theme (type variation OpenPanel). Whose it is
-## the corner says, with the player's small corner mark (`_draw`, `HudArt.corner_mark`) and the
-## words in the player's colour; the lines' colours are their own. Updating only changes text when a number changed, and
-## a row only redraws when its timing changed, so a frame with no change allocates nothing.
+## - **Health** as a big number (the thin face's title role) with its red line beside it, and under
+##   the line the thin Gold stagger line (`set_stagger`, a `MeterLine`, so it eases). A word takes the
+##   number's place when the player is down ("DOWN"), has their overlay open ("MENU") or waits to join
+##   ("WAIT"), so the state is never told by colour alone. The number and the word share one fixed cell
+##   (as wide as the widest of them at the text size now), so neither reflows the line.
+## - Under the stagger line the purse row, small: the shown body's keys (`set_keys`, `key_count.gd`),
+##   its reward rerolls (`set_rerolls`), its wards (`set_wards`, `ward_icons.gd`) and the seat's coins
+##   and unspent rewards in words (`set_purse`, hidden while both are 0).
+## - **Each staff a tile** (`staff_row.gd`): its button chip, its next card large, its casts as pips,
+##   its own mana along its foot, its delay as a shade falling from the top, and under it the cast
+##   sequence's thin strip, unrolled only while it recharges or winds up. Every staff has a tile (an
+##   empty staff a quiet empty one), each as wide as its chip and its card want (a keyboard's "SPACE"
+##   is wider than a shoulder's "RB"), so a panel fits a quarter pane at either text size.
+## - Beside the tiles the four quick-use slots as a 2x2 block (`set_quick`, `quick_cross.gd`), each
+##   with its d-pad direction's tick and its count, a recharge's shutter over its icon.
 ##
-## Beside the staff rows, the seat's four quick-use slots (`set_quick`; `hud/widgets/quick_cross.gd`, a
-## small d-pad cross with each bound item's icon and count, the owner's of 2026-11-20): it always
-## shows, its arms empty cells before anything is bound (the owner, 2026-11-20).
+## Every word is the thin face (`UiText`): the labels take their role's theme variation, so the panel
+## follows the Text size setting (Normal, Large) and grows cleanly with it.
 ##
-## While the player has a menu open the staff rows hide: the builder shows the staffs, and the
-## radial builder's column takes the space under the panel.
+## It only shows what it is told: `set_stats`, `set_menu_open`, `set_online` (a small "ONLINE" over the
+## health of a seat played on another machine), `set_join_held`, `set_purse`, `set_keys`,
+## `set_rerolls`, `set_wards`, `set_quick`, `set_staff_plan`, `set_staff_mana`, `set_staff_timing` and
+## the dev switch `set_reload_style` are called by `hud/panels/panels.gd`, which hears the events and
+## reads the staffs' timing from Spells' view. The panel takes no input and listens to nothing itself,
+## so it is the same for any player index 0-3. Updating only changes text when a number changed, and a
+## tile only redraws when what it shows changed, so a frame with no change allocates nothing.
+##
+## While the player has a menu open the tiles hide: the builder shows the staffs.
 ##
 ## **Drawn once** (the owner, 2026-11-21; `hud/widgets/cached_view.gd`): everything in the panel but
-## its see-through backing is drawn into a picture of its own (`%Cache`) only on a frame something
-## on it changed (a number, a word, a staff's plan or timing, a key, a count, a cooldown's sweep,
-## a binding, a row shown or hidden, the panel laid out again), and shown as one picture
-## meanwhile: the backing and the picture are the panel's two draw calls while nothing changes.
-## The backing stays drawn live, so the see-through pixels over the world are blended as before.
-## So do the parts that move most frames of a fight: each staff row's glyph shade and rim and its
-## mana line are drawn over the picture by one live layer (`_live`, plain rects: one draw call),
-## from the rows' places, again whenever one of them changes (`StaffRow.live_changed`) or the
-## picture is (`CachedView.marked`), so a cooldown's sweep never draws the picture again.
+## its glass is drawn into a picture of its own (`%Cache`) only on a frame something on it changed,
+## and shown as one picture meanwhile: the glass and the picture are the panel's two draw calls while
+## nothing changes. The glass stays drawn live, so its see-through pixels over the world are blended as
+## before. So do the parts that move most frames of a fight: each tile's shade and rims, its mana line
+## and its sigils' glow are drawn over the picture by one live layer (`_live`, plain rects), from the
+## tiles' places, again whenever one of them changes (`StaffRow.live_changed`) or the picture is
+## (`CachedView.marked`), so a cooldown's sweep never draws the picture again.
 
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
-## The stagger line's colours (Gold, as the world's stagger bars), its height and how far under the
-## health line's top it is.
+## The stagger line's colours (Gold, as the world's stagger bars) and its height.
 const STAGGER_COLOR: Color = Color("f2c230")
 const STAGGER_SHADE: Color = Color("a8781f")
 const STAGGER_HEIGHT: float = 2.0
-const STAGGER_DROP: float = 4.0
 const KeyCountScript := preload("res://hud/widgets/key_count.gd")
 const WardIconsScript := preload("res://hud/widgets/ward_icons.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
 const CachedViewScript := preload("res://hud/widgets/cached_view.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
-## The staff rows' least width: all of a 96 px panel inside its 4 px margins, as before the quick-use
-## cross stood beside them always, so a short staff still shows whole and the panel grows by the
-## cross instead (inside a quarter pane of the Equal split).
-const STAFFS_WIDTH: float = 88.0
+## Between the tiles and the quick-use block.
+const QUICK_GAP: float = 3.0
 
 const PLAYER_COUNT: int = 4
-## The theme's variation of the panel's margins (no background); its corner mark is `_draw`'s.
+## The theme's variation of the panel's margins (no background): its glass is `_draw`'s, one run of
+## rects with its edges (a StyleBox fill under them would be a draw call of its own).
 const OPEN_PANEL: StringName = &"OpenPanel"
+## The widest health a number cell is laid out for.
+const WIDEST_NUMBER: String = "000"
 const STAFF_COUNT: int = 4
 const DOWN_TEXT: String = "DOWN"
 const MENU_TEXT: String = "MENU"
@@ -83,6 +80,8 @@ const JOIN_HELD_TEXT: String = "Joins after this run:\nthe party left the start 
 ## The player index 0-3. Set before adding the node to the tree.
 @export var index: int = 0
 
+## The screen corner the panel sits flush in (`HudArt.Corner`; its seat's own until `set_corner`).
+var _corner: int = -1
 var _health: float = -1.0
 var _downed: bool = false
 var _menu_open: bool = false
@@ -90,8 +89,6 @@ var _join_held: bool = false
 ## The line that says why a seat waits to join (`set_join_held`), made in `_ready`.
 var _held_note: Label = null
 var _rows: Array[StaffRowScript] = []
-## Per staff: whether its plan has a card (an empty staff shows no row).
-var _has_cards: Array[bool] = [false, false, false, false]
 ## The purse line (`set_purse`), made in `_ready` under the health line, and what it shows.
 var _purse: Label = null
 ## The purse's row (the purse line, then the shown body's keys) and its key count (`set_keys`).
@@ -102,7 +99,7 @@ var _reward_rerolls: KeyCountScript = null
 var _wards: WardIconsScript = null
 var _coins: int = 0
 var _unspent: int = 0
-## The staff rows and the quick-use cross beside them (`set_quick`).
+## The staff tiles and the quick-use block beside them (`set_quick`).
 var _lower: HBoxContainer = null
 var _quick: QuickCrossScript = null
 ## Drawn over the picture: the rows' parts that move most frames (`_draw_live`).
@@ -116,13 +113,17 @@ var _stagger_line: MeterScript = null
 @onready var _status: Label = %Status
 @onready var _health_line: MeterScript = %HealthLine
 @onready var _health_value: Label = %HealthValue
-@onready var _staffs: VBoxContainer = %Staffs
+@onready var _staffs: HBoxContainer = %Staffs
+@onready var _word: Control = %Word
+@onready var _lines: VBoxContainer = %Lines
 @onready var _cache: CachedViewScript = %Cache
 
 
 func _ready() -> void:
 	var player: int = clampi(index, 0, PLAYER_COUNT - 1)
 	theme_type_variation = OPEN_PANEL
+	if _corner < 0:
+		_corner = player
 	queue_redraw()
 	for staff in STAFF_COUNT:
 		var row := StaffRowScript.new()
@@ -130,56 +131,46 @@ func _ready() -> void:
 		row.player = player
 		row.staff = staff
 		row.live = true
-		row.visible = false
+		row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_staffs.add_child(row)
 		_rows.append(row)
 	_stagger_line = MeterScript.new()
 	_stagger_line.name = "StaggerLine"
 	_stagger_line.fill_color = STAGGER_COLOR
 	_stagger_line.fill_shade = STAGGER_SHADE
-	# Just under the health line, as wide: inside the health row, which is taller than the line.
-	_stagger_line.position = Vector2(0.0, STAGGER_DROP)
-	_stagger_line.size = Vector2(_health_line.custom_minimum_size.x, STAGGER_HEIGHT)
-	_health_line.add_child(_stagger_line)
+	_stagger_line.custom_minimum_size = Vector2(0.0, STAGGER_HEIGHT)
+	_lines.add_child(_stagger_line)
 	_purse = Label.new()
 	_purse.name = "Purse"
 	_purse.visible = false
-	_purse.theme_type_variation = StringName("PlayerLabel%d" % (player + 1))
-	# In the panel's small font, as the health number (owner, 2026-11-19: a smaller HUD).
-	_purse.add_theme_font_size_override(&"font_size", 8)
-	# A wider outline, as the health number's: no background behind it (the owner, 2026-11-27).
-	_purse.add_theme_constant_override(&"outline_size", 3)
+	_purse.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
 	_purse_row = HBoxContainer.new()
 	_purse_row.name = "PurseRow"
-	_purse_row.add_theme_constant_override(&"separation", 4)
+	_purse_row.add_theme_constant_override(&"separation", 3)
 	_purse_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_purse_row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	# The keys first: their left edge never moves, and their room grows by whole pixels (key_count.gd).
 	_keys = KeyCountScript.new()
 	_keys.name = "Keys"
-	_keys.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_purse_row.add_child(_keys)
 	_reward_rerolls = _count_of("RewardRerolls", KeyCountScript.REWARD_REROLL, &"void")
 	_wards = WardIconsScript.new()
 	_wards.name = "Wards"
-	_wards.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_wards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_purse_row.add_child(_wards)
 	_purse_row.add_child(_purse)
-	_staffs.get_parent().add_child(_purse_row)
-	_staffs.get_parent().move_child(_purse_row, _staffs.get_index())
-	# The staff rows and, on their right, the quick-use cross.
+	_lines.add_child(_purse_row)
+	# The staff tiles and, on their right, the quick-use block.
+	var rows_box: Node = _staffs.get_parent()
 	_lower = HBoxContainer.new()
 	_lower.name = "Lower"
 	_lower.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lower.add_theme_constant_override(&"separation", 3)
-	var rows_box: Node = _staffs.get_parent()
+	_lower.add_theme_constant_override(&"separation", int(QUICK_GAP))
 	rows_box.add_child(_lower)
 	rows_box.move_child(_lower, _staffs.get_index())
 	_staffs.reparent(_lower, false)
 	_staffs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_staffs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_staffs.custom_minimum_size.x = STAFFS_WIDTH
-	# No staff told yet: no rows (and no width held for them) until one is.
-	_staffs.visible = false
 	_quick = QuickCrossScript.new()
 	_quick.name = "QuickCross"
 	_quick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -188,10 +179,9 @@ func _ready() -> void:
 	_held_note.name = "JoinHeld"
 	_held_note.visible = false
 	_held_note.text = JOIN_HELD_TEXT
-	_held_note.theme_type_variation = StringName("PlayerLabel%d" % (player + 1))
-	_held_note.add_theme_font_size_override(&"font_size", 8)
+	_held_note.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
 	rows_box.add_child(_held_note)
-	rows_box.move_child(_held_note, _purse_row.get_index())
+	rows_box.move_child(_held_note, _lower.get_index())
 	_live = Control.new()
 	_live.name = "Live"
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,23 +191,60 @@ func _ready() -> void:
 	_cache.marked.connect(_live.queue_redraw)
 	for row in _rows:
 		row.live_changed.connect(_live.queue_redraw)
-	_align_rows()
+	_lower.minimum_size_changed.connect(_fit_header)
+	_fit_word()
 	_refresh_status()
+	_refresh_rows()
 
 
-## The player's corner mark at the panel's top left, in the player's ramp at the art's detail.
-## `index` is fixed by `_ready`, so the ramp never changes after.
+func _notification(what: int) -> void:
+	# The text size changed: the number's cell is measured again (its words' widths changed).
+	if what == NOTIFICATION_THEME_CHANGED and _word != null:
+		_fit_word()
+
+
+## The glass, its hairlines, the player's band along the screen's edge and the seat's mark and pips at
+## the inner corner (`HudArt.flush_panel`). Redrawn only when the panel is laid out again or moves to
+## another corner.
 func _draw() -> void:
-	HudArt.corner_mark(self, Vector2.ZERO, HudArt.player_ramp(index))
+	HudArt.flush_panel(self, Rect2(Vector2.ZERO, size), _corner, index, HudArt.GLASS_CORNER)
 
 
-## The live layer over the picture: each shown row's glyph shade and rim and its mana line, at the
-## row's place in the content (the same place in the picture and drawn live).
+## The panel sits flush in screen corner `corner` (`HudArt.Corner`): its open sides and its band follow
+## (`panels.gd`, from its seat's spot: `SeatCorners.corner_of`).
+func set_corner(corner: int) -> void:
+	if corner != _corner:
+		_corner = corner
+		queue_redraw()
+
+
+## The screen corner it sits flush in (for tests).
+func corner() -> int:
+	return _corner
+
+
+## The number's cell as wide as the widest it holds at the text size now: the widest health and every
+## word, so neither reflows the line beside it.
+func _fit_word() -> void:
+	var font: Font = UiText.font()
+	var number: int = UiText.size_of(UiText.Role.TITLE)
+	var word: int = UiText.size_of(UiText.Role.SUB)
+	var wide: float = font.get_string_size(WIDEST_NUMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
+	for text: String in [DOWN_TEXT, MENU_TEXT, WAIT_TEXT]:
+		wide = maxf(wide, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, word).x)
+	_word.custom_minimum_size = Vector2(ceilf(wide), ceilf(font.get_height(number)))
+	_fit_header()
+
+
+## The live layer over the picture: each shown tile's shade, rims, mana line and sigils, at the tile's
+## place in the content (the same place in the picture and drawn live).
 func _draw_live() -> void:
 	var origin: Vector2 = _cache.content().get_global_transform().origin
-	for row in _rows:
-		if row.live and row.is_visible_in_tree():
-			row.draw_live_onto(_live, row.get_global_transform().origin - origin)
+	# A pass at a time across every tile (`StaffRow.Pass`), so the layer stays a few draw calls.
+	for layer in StaffRowScript.Pass.size():
+		for row in _rows:
+			if row.live and row.is_visible_in_tree():
+				row.draw_live_onto(_live, row.get_global_transform().origin - origin, layer)
 
 
 ## Draw the panel as it was drawn before it was cached (`on`): its content out of the picture
@@ -256,7 +283,8 @@ func set_staff_mana(staff: int, mana: float, most: float) -> void:
 		_rows[staff].set_mana(mana, most)
 
 
-## Show the stagger meter of the body the seat shows: `share` of it full (`stagger_changed`).
+## Show the stagger meter of the body the seat shows: `share` of it full (`stagger_changed`), on the
+## thin Gold line under the health line.
 func set_stagger(share: float) -> void:
 	_stagger_line.set_value(share, 1.0)
 
@@ -394,41 +422,26 @@ func cache() -> CachedViewScript:
 	return _cache
 
 
-## Show staff `staff` (0-3) as the plan of `staff_changed` says (`Spells.staff_view`), with
-## `icons` the icon of each card by slot. A staff with no card hides its row.
-## Whether staff `staff`'s sigils hold now (staff-language L4): its row's sigils glow.
+## Whether staff `staff`'s sigils hold now (staff-language L4): its tile's sigils glow.
 func set_sigils_live(staff: int, on: bool) -> void:
 	if staff >= 0 and staff < STAFF_COUNT:
 		_rows[staff].set_sigils_live(on)
 
 
+## Show staff `staff` (0-3) as the plan of `staff_changed` says (`Spells.staff_view`), with `icons` the
+## icon of each card by slot. A staff with no card shows a quiet empty tile.
 func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = []) -> void:
-	if staff < 0 or staff >= STAFF_COUNT:
-		return
-	var has_cards: bool = false
-	for id: Variant in plan.get("cards", []):
-		if StringName(id) != &"":
-			has_cards = true
-			break
-	_has_cards[staff] = has_cards
-	_rows[staff].set_plan(plan, icons, sigil_icons)
-	_refresh_rows()
+	if staff >= 0 and staff < STAFF_COUNT:
+		_rows[staff].set_plan(plan, icons, sigil_icons)
 
 
 ## The staff's next cast and the seconds of its delay left (`Spells.cast_index`,
 ## `Spells.cooldown_left`), whether it winds up (`is_winding`) and the cast a press would fire
-## with its mana (`firing_cast`; `StaffRow.set_timing`). Called every frame for a shown row;
+## with its mana (`firing_cast`; `StaffRow.set_timing`). Called every frame for a shown tile;
 ## allocates nothing.
 func set_staff_timing(staff: int, cursor: int, left: float, winding: bool = false, firing: int = StaffRowScript.FIRING_UNKNOWN) -> void:
 	if staff >= 0 and staff < STAFF_COUNT and _rows[staff].visible:
 		_rows[staff].set_timing(cursor, left, winding, firing)
-	if staff == STAFF_COUNT - 1:
-		# Once a frame: a glyph that changed width (another device) lines the rows up again.
-		var widest: float = 0.0
-		for row in _rows:
-			widest = maxf(widest, row.glyph_room())
-		if not is_equal_approx(widest, _rows[0].cards_left):
-			_align_rows()
 
 
 ## A press of staff `staff` found no cast its mana pays: its row flashes (`StaffRow.fizzle`).
@@ -449,23 +462,21 @@ func staff_row(staff: int) -> StaffRowScript:
 	return _rows[staff] if staff >= 0 and staff < STAFF_COUNT else null
 
 
-## How many staff rows show.
+## How many staffs show a card on their tile (an empty staff's tile is a quiet empty cell).
 func shown_rows() -> int:
 	var shown: int = 0
 	for row in _rows:
-		if row.visible:
+		if row.visible and row.has_cards():
 			shown += 1
 	return shown
 
 
-## Forget every staff: no rows until the next `staff_changed` (a player who left, a run that
+## Forget every staff: empty tiles until the next `staff_changed` (a player who left, a run that
 ## ended).
 func clear_staffs() -> void:
 	var none: Array[Texture2D] = []
 	for staff in STAFF_COUNT:
-		_has_cards[staff] = false
 		_rows[staff].set_plan({}, none)
-	_refresh_rows()
 
 
 ## Back to the empty state (no numbers, not down, no menu word, no mana lines), for a player who
@@ -504,22 +515,18 @@ func status_text() -> String:
 	return _status.text
 
 
-## Start every row's cards at the same x: past the widest button glyph of the four (a key name
-## like "Space" is wider than a shoulder glyph), so the casts read as columns.
-func _align_rows() -> void:
-	var widest: float = 0.0
-	for row in _rows:
-		widest = maxf(widest, row.glyph_room())
-	for row in _rows:
-		row.cards_left = widest
+## The health line as long as the tiles' row beside the number's cell, so the panel's two rows end
+## together and the line keeps its length while the tiles hide (a menu open: "MENU" shows).
+func _fit_header() -> void:
+	var gap: float = float((_word.get_parent() as Control).get_theme_constant(&"separation"))
+	_lines.custom_minimum_size.x = maxf(_lower.get_combined_minimum_size().x - _word.custom_minimum_size.x - gap, 0.0)
 
 
 func _refresh_rows() -> void:
+	# Every tile shows, an empty staff's too, so the panel never reflows as a staff gets its first card;
+	# while a menu is open the tiles and the block hide (the builder shows the staffs).
 	for staff in STAFF_COUNT:
-		_rows[staff].visible = _has_cards[staff] and not _menu_open
-	_staffs.visible = not _menu_open and _has_cards.has(true)
-	# The cross always shows, an empty one too; while a menu is open the whole row hides with the
-	# staff rows.
+		_rows[staff].visible = not _menu_open
 	_lower.visible = not _menu_open
 
 

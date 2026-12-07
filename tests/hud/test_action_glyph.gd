@@ -212,3 +212,29 @@ func test_every_glyph_is_a_flat_chip() -> void:
 			var under: Color = pen.colors.get(Vector2i(body.width / 2, 2), Color.TRANSPARENT)
 			check_equal(under.to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: and no deeper" % name)
 
+
+
+## A slim chip (HUD redesign H3, the owner: "Slimmer with the font"): its word the thin face's label in
+## capitals, its height that word's cap and its pad, so it follows the Text size; a disc stays round.
+func test_a_slim_chip_follows_the_thin_label_and_the_text_size() -> void:
+	_input.join(0)
+	var shoulder: ActionGlyphScript = _glyph(0, &"staff_1")
+	var full: Vector2 = shoulder.custom_minimum_size
+	shoulder.slim = true
+	var slim: Vector2 = shoulder.custom_minimum_size
+	check(slim.y < full.y, "slimmer than the full chip: %s, %s" % [full, slim])
+	check_equal(slim.y, ActionGlyphScript.slim_height(), "as tall as its label's cap and pad")
+	check_equal(shoulder.body().height, roundi(slim.y / HudArt.A), "its body baked at its own height")
+	var face: ActionGlyphScript = _glyph(0, &"accept")
+	face.slim = true
+	check_equal(face.custom_minimum_size.x, face.custom_minimum_size.y, "a face button's disc stays round")
+	UiText.apply(TextSize.LARGE)
+	# The text size's change reaches each control as a theme change (core/display, `UiText.apply`).
+	shoulder.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: Vector2 = shoulder.custom_minimum_size
+	UiText.apply(TextSize.NORMAL)
+	check(large.y > slim.y and large.x >= slim.x, "Large text: a larger chip, %s from %s" % [large, slim])
+	var key: ActionGlyphScript = _glyph(0, &"staff_1")
+	_input.leave(0)
+	key.slim = true
+	check_equal(key.call("_word", "Space"), "SPACE", "a slim chip's word is in capitals")

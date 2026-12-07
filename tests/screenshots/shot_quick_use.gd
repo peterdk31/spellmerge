@@ -68,7 +68,7 @@ func take() -> void:
 			inventory.bind_quick(0, POTIONS, &"healing")
 	await settle(20)
 	# P1 binds the healing potions to up in the inventory.
-	tap(0, &"inventory")
+	await open_inventory_tab(0)
 	if not await wait_for(func() -> bool: return _hud.call("get_inventory", 0).call("is_open")):
 		fail("P1's inventory did not open")
 		return

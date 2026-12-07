@@ -35,7 +35,7 @@ func take() -> void:
 	if inventory.worn_relics() != ([&"ember_ward", &"rime_ward"] as Array[StringName]):
 		fail("the first two wards are not the ones worn: %s" % [inventory.worn_relics()])
 		return
-	tap(0, &"inventory")
+	await open_inventory_tab(0)
 	var menu: Node = _hud.call("get_inventory", 0)
 	if not await wait_for(func() -> bool: return menu.call("is_open")):
 		fail("the inventory did not open")

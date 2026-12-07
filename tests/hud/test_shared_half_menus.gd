@@ -11,6 +11,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
+const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const SeatCornersScript := preload("res://hud/panels/seat_corners.gd")
 const EqualPanesScript := preload("res://gameplay/feel/equal_panes.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
@@ -56,6 +57,7 @@ func _frame() -> void:
 	_hud.step_corners()
 	for seat in 4:
 		_hud.get_reward(seat).step()
+		_hud.get_equipment(seat).step(1.0 / 60.0)
 
 
 ## The equal split laid for `groups` (lists of seats), told to the HUD as Feel tells it, and the
@@ -94,6 +96,11 @@ func _inventory_rect(seat: int) -> Rect2:
 	return Rect2(_hud.get_inventory(seat).quarter_at, (_view() * 0.5).floor())
 
 
+func _equipment_rect(seat: int) -> Rect2:
+	var menu: EquipmentScript = _hud.get_equipment(seat)
+	return Rect2(menu.position, menu.size)
+
+
 func _reward_rect(seat: int) -> Rect2:
 	var menu: RewardMenuScript = _hud.get_reward(seat)
 	return Rect2(menu.position, menu.size)
@@ -127,7 +134,15 @@ func _check_apart(groups: Array, pair: Array, what: String) -> void:
 	_frame()
 	_frame()
 	check(not _hud.get_radial(a).is_open() and not _hud.get_radial(b).is_open(), "%s: both builders closed" % what)
-	# The inventories.
+	# The Select menus: Equipment first, each in its own quarter.
+	_tap(a, &"inventory")
+	_tap(b, &"inventory")
+	_frame()
+	check(_hud.get_equipment(a).is_open() and _hud.get_equipment(b).is_open(), "%s: both Equipment screens open" % what)
+	check(not _equipment_rect(a).intersects(_equipment_rect(b)), "%s: the Equipment screens never overlap" % what)
+	for seat: int in pair:
+		check(_pane_of(panes, groups, seat).encloses(_equipment_rect(seat)), "%s: P%d's Equipment inside its pane" % [what, seat + 1])
+	# Select again: the inventories.
 	_tap(a, &"inventory")
 	_tap(b, &"inventory")
 	_frame()

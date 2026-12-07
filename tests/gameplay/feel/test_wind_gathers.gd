@@ -209,3 +209,19 @@ func test_a_freeze_holds_it() -> void:
 	for n in 30:
 		feel.step(1.0 / 60.0)
 	check(absf(_gathers().glow_of(WIZ, 1).x - held) < 0.0001, "a held wind-up holds its glow")
+
+
+func test_a_new_wind_up_of_the_same_staff_never_cuts_the_glow_short() -> void:
+	_wind(WIZ, 0.5)
+	_run(28)
+	var before: Vector3 = _gathers().glow_of(WIZ, 1)
+	# The cast leaves and the next winds up in the same tick: the staff never stops winding.
+	_wind(WIZ, 0.5)
+	_run(1)
+	check_equal(_gathers().playing(), 2, "the one before fades on beside the new one")
+	check_equal(_gathers().winding(), 1, "only the new one winds")
+	var faded: float = 0.0
+	for s in WindGathersScript.MOST:
+		if _gathers()._state[s] == WindGathersScript.State.FADING:
+			faded = (_gathers()._glow[s] + WindGathersScript.FLASH_STRENGTH * _gathers()._flash[s]) * _gathers()._fade[s]
+	check(faded > 0.5 * (before.x + WindGathersScript.FLASH_STRENGTH * before.y), "its glow fades, not gone in a frame (%f)" % faded)

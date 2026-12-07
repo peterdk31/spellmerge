@@ -174,29 +174,26 @@ func _init() -> void:
 
 ## A wind-up of `caster`'s staff `staff` began, `seconds` long, its tip at `at`: its motes from
 ## `source` (`Motes.spell_source`) in `core` (its tint), its glow in `glow` (`glow_colour`). A new
-## wind-up of the same staff takes the one before's place where it is (its glow goes on from there).
+## wind-up of the same staff ends the one before it, which fades on where it is.
 func begin(caster: int, staff: int, seconds: float, at: Vector2, source: int, core: Color, glow: Color) -> void:
 	if caster < 0 or staff < 0 or seconds <= 0.0 or not at.is_finite():
 		return
-	var slot: int = -1
 	for s in MOST:
-		if _state[s] != State.FREE and _caster[s] == caster and _staff[s] == staff:
-			slot = s
-			break
-	var fresh: bool = slot < 0
-	if fresh:
-		slot = _free()
-		if slot < 0:
-			return
-		_glow[slot] = 0.0
-		_flash[slot] = 0.0
-		_clock[slot] = 0.0
-		_begins += 1
-		_seed[slot] = fposmod(float(_begins) * 0.618034, 1.0)
-		for n in MOTES:
-			# Each mote is shown from its next round on, born at the rim: none appears midway.
-			_round[slot * MOTES + n] = _round_of(slot, n)
-			_shown[slot * MOTES + n] = 0
+		if _state[s] == State.WINDING and _caster[s] == caster and _staff[s] == staff:
+			# The one before it is over: it fades on where it is, never cut short.
+			_state[s] = State.FADING
+	var slot: int = _free()
+	if slot < 0:
+		return
+	_glow[slot] = 0.0
+	_flash[slot] = 0.0
+	_clock[slot] = 0.0
+	_begins += 1
+	_seed[slot] = fposmod(float(_begins) * 0.618034, 1.0)
+	for n in MOTES:
+		# Each mote is shown from its next round on, born at the rim: none appears midway.
+		_round[slot * MOTES + n] = _round_of(slot, n)
+		_shown[slot * MOTES + n] = 0
 	_state[slot] = State.WINDING
 	_caster[slot] = caster
 	_staff[slot] = staff
@@ -411,29 +408,36 @@ func winding() -> int:
 	return count
 
 
+## The place of the wind-up of `caster`'s staff `staff`: the one winding, else one fading; -1 for none.
+func _slot_of(caster: int, staff: int) -> int:
+	var fading: int = -1
+	for s in MOST:
+		if _state[s] != State.FREE and _caster[s] == caster and _staff[s] == staff:
+			if _state[s] == State.WINDING:
+				return s
+			fading = s
+	return fading
+
+
 ## The glow of the wind-up of `caster`'s staff `staff` as last drawn: Vector3(glow, flash, fade);
 ## Vector3.ZERO for none (for tests).
 func glow_of(caster: int, staff: int) -> Vector3:
-	for s in MOST:
-		if _state[s] != State.FREE and _caster[s] == caster and _staff[s] == staff:
-			return Vector3(_glow[s], _flash[s], _fade[s])
-	return Vector3.ZERO
+	var s: int = _slot_of(caster, staff)
+	return Vector3(_glow[s], _flash[s], _fade[s]) if s >= 0 else Vector3.ZERO
 
 
 ## The glow's colour of the wind-up of `caster`'s staff `staff` (transparent for none; for tests).
 func colour_of(caster: int, staff: int) -> Color:
-	for s in MOST:
-		if _state[s] != State.FREE and _caster[s] == caster and _staff[s] == staff:
-			return _glow_colour[s]
-	return Color.TRANSPARENT
+	var s: int = _slot_of(caster, staff)
+	return _glow_colour[s] if s >= 0 else Color.TRANSPARENT
 
 
 ## The motes of the wind-up of `caster`'s staff `staff` in flight now (for tests).
 func motes_of(caster: int, staff: int) -> int:
-	for s in MOST:
-		if _state[s] != State.FREE and _caster[s] == caster and _staff[s] == staff:
-			var count: int = 0
-			for n in MOTES:
-				count += _shown[s * MOTES + n]
-			return count
-	return 0
+	var s: int = _slot_of(caster, staff)
+	if s < 0:
+		return 0
+	var count: int = 0
+	for n in MOTES:
+		count += _shown[s * MOTES + n]
+	return count

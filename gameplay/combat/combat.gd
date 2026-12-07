@@ -61,7 +61,11 @@ extends Node
 ##
 ## Knockback: Combat only keeps each actor's push. It never moves a body: whoever moves it adds
 ## `consume_knockback(actor, delta)` to its own velocity each physics step and multiplies its
-## pace by `pace(actor)` (chill slows, freeze stops).
+## pace by `pace(actor)` (chill slows, freeze stops, a daze stops).
+##
+## Stagger (the owner's decision of 2026-12-07; `stagger.gd`, `CombatStagger`): every hit that
+## lands fills the body's meter with its damage and its shove, a freeze fills it too; past its
+## interrupt mark a winding cast breaks, and a full meter dazes a body whose kind dazes.
 ##
 ## Nothing here allocates per hit or per frame. Listeners of the events Combat sends may call
 ## hit(), register or unregister: rows are looked up again after every send.

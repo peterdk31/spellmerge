@@ -9,7 +9,7 @@ extends "res://tests/support/suite.gd"
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
 
-const NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface"]
+const NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 const FRAME: float = 1.0 / 60.0
 
 var _input: InputManagerScript

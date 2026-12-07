@@ -74,14 +74,15 @@ const SIGNAL_OF: Dictionary = {
 	"UiVolume": &"ui_volume_changed",
 }
 ## The Settings tabs, left to right.
-const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface"]
+const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
 	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
-	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread", "EnemyTelegraphs", "BossTelegraphs"],
+	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
+	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -554,7 +555,7 @@ func test_lb_goes_to_the_previous_tab_from_each_and_round() -> void:
 func test_lb_from_graphics_wraps_round_to_interface() -> void:
 	_settings()
 	_do(0, &"page_prev")
-	check_equal(_tab_name(), "Interface", "LB on the first tab goes round to the last")
+	check_equal(_tab_name(), "Gameplay", "LB on the first tab goes round to the last")
 
 
 func test_rb_from_interface_wraps_round_to_graphics() -> void:
@@ -618,7 +619,7 @@ func test_settings_opens_on_graphics_again_after_b() -> void:
 
 
 func test_there_is_no_back_row_in_settings() -> void:
-	for row: String in ["SettingsBack", "GraphicsBack", "PerformanceBack", "AudioBack", "InterfaceBack", "Graphics", "Performance", "Audio", "Interface"]:
+	for row: String in ["SettingsBack", "GraphicsBack", "PerformanceBack", "AudioBack", "InterfaceBack", "GameplayBack", "Graphics", "Performance", "Audio", "Interface", "Gameplay"]:
 		_settings()
 		check(_menu().button(row) == null, "no %s row" % row)
 
@@ -723,7 +724,7 @@ func test_on_the_keyboard_z_and_c_page_the_tabs() -> void:
 	check_equal(_tab_name(), "Performance", "C: the next tab")
 	_key(KEY_Z)
 	_key(KEY_Z)
-	check_equal(_tab_name(), "Interface", "Z twice: back round to the last")
+	check_equal(_tab_name(), "Gameplay", "Z twice: back round to the last")
 
 
 func test_on_the_keyboard_the_tab_row_shows_z_and_c() -> void:
@@ -2036,7 +2037,7 @@ func test_no_simulation_thread_row_where_threads_are_not() -> void:
 	_press(0, "Settings")
 	check(_menu().button("SimThread") == null, "no row is made (a build without threads)")
 	_reach(0, "EffectSlots")
-	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "EnemyTelegraphs", "BossTelegraphs"], "the Performance tab without it")
+	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"], "the Performance tab without it")
 
 
 func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:

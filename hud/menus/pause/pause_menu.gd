@@ -15,7 +15,7 @@ extends PanelContainer
 ##   online too, and the main menu shows again; the menu closes first).
 ## - **Settings** (the owner, 2026-11-18: "move the different settings groups ... into tabs instead
 ##   of fold out entries. Tabs can be moved through with RB, LB"): one page with a row of tabs across
-##   its top (`hud/widgets/menu_tabs.gd`), "Graphics", "Performance", "Audio", "Interface", named as
+##   its top (`hud/widgets/menu_tabs.gd`), "Graphics", "Performance", "Audio", "Interface", "Gameplay", named as
 ##   games name them, and under them the selected tab's rows. LB and RB (`page_prev`, `page_next`
 ##   through UIFocus `paged`; Z and C on the keyboard) go to the previous and the next tab, wrapping
 ##   round from the last to the first and back, as most games' tabs do; their glyphs are drawn at the
@@ -52,9 +52,10 @@ extends PanelContainer
 ##   `environment_interaction`, `environment_interaction_changed`; E: the lights, the cover, the dust
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
-## - **Performance** tab: "Enemy telegraphs: Off" and "Boss telegraphs: On" (last rows; the owner, 2026-12-07: whether
+## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
 ##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
-##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`).
+## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
 ##   "Effect slots" (the owner, 2026-10-27; `EffectSlots` in core/settings: its STEP, from MIN to
@@ -130,9 +131,9 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 const PLAYER_COUNT: int = 4
 enum Page { MAIN, SETTINGS }
 ## The Settings page's tabs, left to right.
-enum Tab { GRAPHICS, PERFORMANCE, AUDIO, INTERFACE }
+enum Tab { GRAPHICS, PERFORMANCE, AUDIO, INTERFACE, GAMEPLAY }
 ## The name each tab shows.
-const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface"]
+const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## How far the rows of a tab switched to start to the side the tabs' box goes toward, in pixels; they
 ## step in with it (`MenuTabs.remaining`). The rows' box is this much wider on each side than the rows,
 ## so a row stepping in is never cut.
@@ -347,8 +348,8 @@ var _volume_bars: Array[HSlider] = []
 @onready var _flash: Button = _add_setting(Tab.INTERFACE, "ScreenFlash", FLASH_TEXT % "On")
 @onready var _split: Button = _add_setting(Tab.INTERFACE, "SplitScreen", SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
-@onready var _enemy_lanes: Button = _add_setting(Tab.PERFORMANCE, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
-@onready var _boss_lanes: Button = _add_setting(Tab.PERFORMANCE, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
+@onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
+@onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")

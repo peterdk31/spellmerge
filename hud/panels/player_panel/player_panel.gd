@@ -15,10 +15,12 @@ extends PanelContainer
 ##   its reward rerolls (`set_rerolls`), its wards (`set_wards`, `ward_icons.gd`) and the seat's coins
 ##   and unspent rewards in words (`set_purse`, hidden while both are 0).
 ## - **Each staff a tile** (`staff_row.gd`): its button chip, its next card large, its casts as pips,
-##   its own mana along its foot, its delay as a shade falling from the top, and under it the cast
-##   sequence's thin strip, unrolled only while it recharges or winds up. Every staff has a tile (an
+##   its own mana along its foot, its delay as a shade falling from the top. Every staff has a tile (an
 ##   empty staff a quiet empty one), each as wide as its chip and its card want (a keyboard's "SPACE"
 ##   is wider than a shoulder's "RB"), so a panel fits a quarter pane at either text size.
+## - Under the tiles **one strip of casts** (`cast_strip.gd`), linked like an open tab to the staff cast
+##   last: that staff's whole cast sequence, its next cast gold; the tab slides to another staff as it
+##   casts, the sequences cross-fading.
 ## - Beside the tiles the four quick-use slots as a 2x2 block (`set_quick`, `quick_cross.gd`), each
 ##   with its d-pad direction's tick and its count, a recharge's shutter over its icon.
 ##
@@ -45,6 +47,7 @@ extends PanelContainer
 ## (`CachedView.marked`), so a cooldown's sweep never draws the picture again.
 
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
+const CastStripScript := preload("res://hud/panels/player_panel/cast_strip.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
 ## The stagger line's colours (Gold, as the world's stagger bars) and its height.
 const STAGGER_COLOR: Color = Color("f2c230")
@@ -62,6 +65,8 @@ const PLAYER_COUNT: int = 4
 ## The theme's variation of the panel's margins (no background): its glass is `_draw`'s, one run of
 ## rects with its edges (a StyleBox fill under them would be a draw call of its own).
 const OPEN_PANEL: StringName = &"OpenPanel"
+## Frames the glass takes to cross-fade from one corner's look to another's (Smooth).
+const CORNER_FADE_FRAMES: int = 6
 ## The widest health a number cell is laid out for.
 const WIDEST_NUMBER: String = "000"
 const STAFF_COUNT: int = 4
@@ -80,8 +85,11 @@ const JOIN_HELD_TEXT: String = "Joins after this run:\nthe party left the start 
 ## The player index 0-3. Set before adding the node to the tree.
 @export var index: int = 0
 
-## The screen corner the panel sits flush in (`HudArt.Corner`; its seat's own until `set_corner`).
+## The screen corner the panel sits flush in (`HudArt.Corner`; its seat's own until `set_corner`), the
+## one its glass cross-fades from, and how far that fade is (0 to CORNER_FADE_FRAMES).
 var _corner: int = -1
+var _corner_was: int = -1
+var _corner_fade: int = CORNER_FADE_FRAMES
 var _health: float = -1.0
 var _downed: bool = false
 var _menu_open: bool = false
@@ -99,8 +107,9 @@ var _reward_rerolls: KeyCountScript = null
 var _wards: WardIconsScript = null
 var _coins: int = 0
 var _unspent: int = 0
-## The staff tiles and the quick-use block beside them (`set_quick`).
+## The staff tiles with the strip of casts under them, and the quick-use block beside them.
 var _lower: HBoxContainer = null
+var _strip: CastStripScript = null
 var _quick: QuickCrossScript = null
 ## Drawn over the picture: the rows' parts that move most frames (`_draw_live`).
 var _live: Control = null
@@ -124,6 +133,7 @@ func _ready() -> void:
 	theme_type_variation = OPEN_PANEL
 	if _corner < 0:
 		_corner = player
+		_corner_fade = CORNER_FADE_FRAMES
 	queue_redraw()
 	for staff in STAFF_COUNT:
 		var row := StaffRowScript.new()
@@ -169,8 +179,20 @@ func _ready() -> void:
 	_lower.add_theme_constant_override(&"separation", int(QUICK_GAP))
 	rows_box.add_child(_lower)
 	rows_box.move_child(_lower, _staffs.get_index())
-	_staffs.reparent(_lower, false)
-	_staffs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var hand := VBoxContainer.new()
+	hand.name = "Hand"
+	hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand.add_theme_constant_override(&"separation", 0)
+	hand.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_lower.add_child(hand)
+	_staffs.reparent(hand, false)
+	_strip = CastStripScript.new()
+	_strip.name = "CastStrip"
+	_strip.rows = _rows
+	hand.add_child(_strip)
+	_strip.resized.connect(_fit_strip)
+	for row in _rows:
+		row.cast_seen.connect(_strip.show_staff.bind(row.staff))
 	_quick = QuickCrossScript.new()
 	_quick.name = "QuickCross"
 	_quick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -191,6 +213,7 @@ func _ready() -> void:
 	_cache.marked.connect(_live.queue_redraw)
 	for row in _rows:
 		row.live_changed.connect(_live.queue_redraw)
+	_strip.looks_changed.connect(_live.queue_redraw)
 	_lower.minimum_size_changed.connect(_fit_header)
 	_fit_word()
 	_refresh_status()
@@ -207,20 +230,37 @@ func _notification(what: int) -> void:
 ## the inner corner (`HudArt.flush_panel`). Redrawn only when the panel is laid out again or moves to
 ## another corner.
 func _draw() -> void:
-	HudArt.flush_panel(self, Rect2(Vector2.ZERO, size), _corner, index, HudArt.GLASS_CORNER)
+	var whole := Rect2(Vector2.ZERO, size)
+	if _corner_fade >= CORNER_FADE_FRAMES or _corner_was < 0:
+		HudArt.flush_panel(self, whole, _corner, index, HudArt.GLASS_CORNER)
+		return
+	var share: float = float(_corner_fade) / float(CORNER_FADE_FRAMES)
+	HudArt.flush_panel(self, whole, _corner_was, index, HudArt.GLASS_CORNER, 1.0 - share)
+	HudArt.flush_panel(self, whole, _corner, index, HudArt.GLASS_CORNER, share)
 
 
 ## The panel sits flush in screen corner `corner` (`HudArt.Corner`): its open sides and its band follow
-## (`panels.gd`, from its seat's spot: `SeatCorners.corner_of`).
+## (`panels.gd`, from its seat's spot: `SeatCorners.corner_of`, every frame). A new corner's look
+## cross-fades in over CORNER_FADE_FRAMES of these calls (Smooth: no jump as the equal split moves it).
 func set_corner(corner: int) -> void:
 	if corner != _corner:
+		_corner_was = _corner
 		_corner = corner
+		_corner_fade = 0
+		queue_redraw()
+	elif _corner_fade < CORNER_FADE_FRAMES:
+		_corner_fade += 1
 		queue_redraw()
 
 
 ## The screen corner it sits flush in (for tests).
 func corner() -> int:
 	return _corner
+
+
+## How far the glass has cross-faded to its corner's look, 0 to 1 (for tests).
+func corner_share() -> float:
+	return float(_corner_fade) / float(CORNER_FADE_FRAMES)
 
 
 ## The number's cell as wide as the widest it holds at the text size now: the widest health and every
@@ -240,11 +280,15 @@ func _fit_word() -> void:
 ## place in the content (the same place in the picture and drawn live).
 func _draw_live() -> void:
 	var origin: Vector2 = _cache.content().get_global_transform().origin
-	# A pass at a time across every tile (`StaffRow.Pass`), so the layer stays a few draw calls.
+	# A pass at a time across every tile and the strip (`StaffRow.Pass`), so the layer stays a few draw
+	# calls.
+	var strip_at: Vector2 = _strip.get_global_transform().origin - origin
 	for layer in StaffRowScript.Pass.size():
 		for row in _rows:
 			if row.live and row.is_visible_in_tree():
 				row.draw_live_onto(_live, row.get_global_transform().origin - origin, layer)
+		if _strip.is_visible_in_tree():
+			_strip.draw_onto(_live, strip_at, layer)
 
 
 ## Draw the panel as it was drawn before it was cached (`on`): its content out of the picture
@@ -433,6 +477,7 @@ func set_sigils_live(staff: int, on: bool) -> void:
 func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = []) -> void:
 	if staff >= 0 and staff < STAFF_COUNT:
 		_rows[staff].set_plan(plan, icons, sigil_icons)
+		_keep_strip()
 
 
 ## The staff's next cast and the seconds of its delay left (`Spells.cast_index`,
@@ -442,6 +487,9 @@ func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil
 func set_staff_timing(staff: int, cursor: int, left: float, winding: bool = false, firing: int = StaffRowScript.FIRING_UNKNOWN) -> void:
 	if staff >= 0 and staff < STAFF_COUNT and _rows[staff].visible:
 		_rows[staff].set_timing(cursor, left, winding, firing)
+	if staff == STAFF_COUNT - 1:
+		# Once a frame: the strip's tab slides and its sequences cross-fade a step.
+		_strip.step()
 
 
 ## A press of staff `staff` found no cast its mana pays: its row flashes (`StaffRow.fizzle`).
@@ -477,6 +525,7 @@ func clear_staffs() -> void:
 	var none: Array[Texture2D] = []
 	for staff in STAFF_COUNT:
 		_rows[staff].set_plan({}, none)
+	_keep_strip()
 
 
 ## Back to the empty state (no numbers, not down, no menu word, no mana lines), for a player who
@@ -513,6 +562,30 @@ func is_downed() -> bool:
 ## The word in the number's place; empty when nothing special.
 func status_text() -> String:
 	return _status.text
+
+
+## The strip of casts under the tiles (for tests and screenshots).
+func cast_strip() -> CastStripScript:
+	return _strip
+
+
+## Each staff's sequence laid out for the strip's width.
+func _fit_strip() -> void:
+	for row in _rows:
+		row.strip_width = _strip.room_width()
+
+
+## The strip keeps showing a staff with cards: before any cast, or when the staff it showed was emptied,
+## the first staff that has cards (placed as it stands); none while no staff has.
+func _keep_strip() -> void:
+	var shown: int = _strip.shown()
+	if shown >= 0 and _rows[shown].has_cards():
+		return
+	for row in _rows:
+		if row.has_cards():
+			_strip.show_staff(row.staff, true)
+			return
+	_strip.show_staff(-1, true)
 
 
 ## The health line as long as the tiles' row beside the number's cell, so the panel's two rows end

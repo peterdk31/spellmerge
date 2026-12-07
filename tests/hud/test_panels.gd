@@ -18,6 +18,7 @@ const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.g
 const PanelScene := preload("res://hud/panels/player_panel/player_panel.tscn")
 const MeterLineScript := preload("res://hud/widgets/meter_line.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload, and
 ## preloading it here makes the autoload's own load fail at start (cyclic resource).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
@@ -120,7 +121,6 @@ func test_the_menu_panels_and_buttons_have_no_borders_and_a_quiet_readable_fill(
 ## brighter) and the focus ring (its gold; drawn eased by HudArt.focus_ring, so the theme's focus
 ## draws nothing). The old variations stay until their surfaces move.
 func test_the_theme_has_the_flat_looks_variations() -> void:
-	const HudArt := preload("res://hud/widgets/hud_art.gd")
 	for pair: Array in [["GlassCard", HudArt.GLASS_MENU], ["GlassCorner", HudArt.GLASS_CORNER]]:
 		check_equal(SpellmergeTheme.get_type_variation_base(pair[0]), &"PanelContainer", "%s is a panel's look" % pair[0])
 		var box := SpellmergeTheme.get_stylebox("panel", pair[0]) as StyleBoxFlat
@@ -691,6 +691,7 @@ func _panel_source() -> String:
 	source += FileAccess.get_file_as_string("res://hud/widgets/item_hint.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/player_panel/player_panel.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/player_panel/staff_row.gd")
+	source += FileAccess.get_file_as_string("res://hud/panels/player_panel/cast_strip.gd")
 	return source
 
 
@@ -701,7 +702,8 @@ func _panel_source() -> String:
 ## itself sends nothing. (Tested in test_quick.gd.)
 func test_the_panel_scripts_send_only_the_player_intents() -> void:
 	# A staff row's own `live_changed` (its live parts over the cached picture) is no bus event.
-	check(not _panel_source().replace("live_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, an item, its altar or an Armory stand")
+	# Nor a tile's `cast_seen` (its strip's tab follows it) or the strip's `looks_changed`.
+	check(not _panel_source().replace("live_changed.emit(", "").replace("cast_seen.emit(", "").replace("looks_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, an item, its altar or an Armory stand")
 
 
 func test_the_panel_scripts_read_no_input() -> void:
@@ -755,3 +757,20 @@ func test_a_hint_takes_its_tiers_colour_from_uncommon_up() -> void:
 	check_equal(hint.call(&"edge_of", {}), hint.get(&"EDGE"), "a view with no tier too")
 	check_equal(hint.call(&"edge_of", {"tier": LootTier.RARE}), LootTier.colour_of(LootTier.RARE), "a rare one's is Ice")
 	check_equal(LootTier.colour_of(LootTier.FABLED), Color("f2c230"), "fabled is Spark's base")
+
+
+## Smooth (the owner's call for H3): a panel moved to another corner (the equal split) cross-fades its
+## glass from the one corner's look to the other's over frames, never in one jump.
+func test_a_new_corner_cross_fades_the_glass() -> void:
+	var panel: PlayerPanelScript = _panel(0)
+	check_equal(panel.corner_share(), 1.0, "settled in its own corner")
+	panel.set_corner(HudArt.Corner.TOP_RIGHT)
+	check_equal(panel.corner_share(), 0.0, "a new corner: the fade starts")
+	var last: float = 0.0
+	var frames: int = 0
+	while panel.corner_share() < 1.0 and frames < 30:
+		panel.set_corner(HudArt.Corner.TOP_RIGHT)
+		check(panel.corner_share() > last, "it fades on a step a frame")
+		last = panel.corner_share()
+		frames += 1
+	check(frames >= 3, "over at least three frames (%d)" % frames)

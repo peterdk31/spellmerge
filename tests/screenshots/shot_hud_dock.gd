@@ -7,8 +7,9 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## The hub with the dev staffs (tests/support/dev_hub.gd), a boss told to the HUD on the bus. Shots:
 ## one player and four players in play with the boss bar, at Normal and Large text
-## (`hud_dock_1p_normal`, `hud_dock_1p_large`, `hud_dock_4p_normal`, `hud_dock_4p_large`); a staff
-## recharging with its strip unrolled, 3x (`hud_dock_recharge_strip`); one panel 3x
+## (`hud_dock_1p_normal`, `hud_dock_1p_large`, `hud_dock_4p_normal`, `hud_dock_4p_large`); the strip of
+## casts' tab moving from one staff to another as it casts, two frames side by side, 3x
+## (`hud_dock_tab_move`: the frame of the cast, and a few frames on); one panel 3x
 ## (`hud_dock_panel_zoom`, and `hud_dock_panel_zoom_large`); and two players on the equal split, parted
 ## (`hud_dock_split_2p`).
 ##
@@ -54,7 +55,7 @@ func take() -> void:
 	var panel: Control = hud.call("get_panel", 0)
 	var image: Image = await grab()
 	save_crop(image, _centre(panel), "hud_dock_panel_zoom", _half(panel), 3)
-	await _recharge_strip(hud, panel)
+	await _tab_move(hud, panel)
 	_text_size(TextSize.LARGE)
 	await settle(4)
 	image = await grab()
@@ -115,16 +116,29 @@ func _text_size(size: int) -> void:
 	_events.text_size_changed.emit(size)
 
 
-## Player 1's dash recharging, its strip unrolled under its tile, driven by hand (3x).
-func _recharge_strip(hud: Node, panel: Control) -> void:
+## Player 1's strip of casts moving its tab from the staff shown to staff 4 as it casts: the frame after
+## the cast and three frames on (the neck sliding, the sequences cross-fading), side by side (3x).
+func _tab_move(hud: Node, panel: Control) -> void:
 	hud.set_process(false)
+	var strip: Object = panel.call("cast_strip")
+	strip.call("show_staff", 1, true)
+	await settle(2)
 	var row: Object = panel.call("staff_row", 3)
 	row.call("set_timing", 0, 0.0)
-	for frame in 12:
-		row.call("set_timing", 0, 1.2 - frame * 0.02)
-	await settle(2)
-	var image: Image = await grab()
-	save_crop(image, _centre(panel), "hud_dock_recharge_strip", _half(panel), 3)
+	row.call("set_timing", 0, 1.0)
+	strip.call("step")
+	await settle(1)
+	var first: Image = crop_round(await grab(), _centre(panel), _half(panel))
+	for frame in 3:
+		row.call("set_timing", 0, 1.0 - (frame + 1) * 0.02)
+		strip.call("step")
+	await settle(1)
+	var later: Image = crop_round(await grab(), _centre(panel), _half(panel))
+	var pair := Image.create(first.get_width() * 2 + 4, first.get_height(), false, first.get_format())
+	pair.blit_rect(first, Rect2i(Vector2i.ZERO, first.get_size()), Vector2i.ZERO)
+	pair.blit_rect(later, Rect2i(Vector2i.ZERO, later.get_size()), Vector2i(first.get_width() + 4, 0))
+	pair.resize(pair.get_width() * 3, pair.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	save(pair, "hud_dock_tab_move")
 	hud.set_process(true)
 	await settle(2)
 

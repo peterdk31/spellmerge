@@ -310,8 +310,8 @@ const FOCUS_FADE: float = 0.12
 ## closed sides, the corners between two closed sides cut, and under a closed bottom its hard shadow.
 ## `owner` (alpha 0: none) runs `stretch` layout pixels (0: `OWNER_STRETCH`; the whole top with
 ## `stretch` >= its width) along its top from the left, two art pixels deep: a menu's accent, or whose
-## panel it is.
-static func glass(target: Object, rect: Rect2, opacity: float, open: int = 0, owner: Color = Color(0.0, 0.0, 0.0, 0.0), stretch: float = 0.0) -> void:
+## panel it is. `alpha` multiplies everything it draws (a panel cross-fading to another corner).
+static func glass(target: Object, rect: Rect2, opacity: float, open: int = 0, owner: Color = Color(0.0, 0.0, 0.0, 0.0), stretch: float = 0.0, alpha: float = 1.0) -> void:
 	if rect.size.x < 4.0 * A or rect.size.y < 4.0 * A:
 		return
 	var left: bool = open & OPEN_LEFT == 0
@@ -319,25 +319,30 @@ static func glass(target: Object, rect: Rect2, opacity: float, open: int = 0, ow
 	var right: bool = open & OPEN_RIGHT == 0
 	var bottom: bool = open & OPEN_BOTTOM == 0
 	if bottom:
-		target.draw_rect(Rect2(rect.position.x + 2.0 * A, rect.end.y, rect.size.x - 4.0 * A, 2.0 * A), SHADOW_NEAR)
-		target.draw_rect(Rect2(rect.position.x + 4.0 * A, rect.end.y + 2.0 * A, rect.size.x - 8.0 * A, 2.0 * A), SHADOW_FAR)
-	var fill := Color(INK, opacity)
+		target.draw_rect(Rect2(rect.position.x + 2.0 * A, rect.end.y, rect.size.x - 4.0 * A, 2.0 * A), _faded(SHADOW_NEAR, alpha))
+		target.draw_rect(Rect2(rect.position.x + 4.0 * A, rect.end.y + 2.0 * A, rect.size.x - 8.0 * A, 2.0 * A), _faded(SHADOW_FAR, alpha))
+	var fill := Color(INK, opacity * alpha)
 	_cut_fill(target, rect, fill, left and top, right and top, left and bottom, right and bottom)
 	var from_x: float = rect.position.x + (A if left else 0.0)
 	var to_x: float = rect.end.x - (A if right else 0.0)
 	var from_y: float = rect.position.y + (A if top else 0.0)
 	var to_y: float = rect.end.y - (A if bottom else 0.0)
 	if top:
-		target.draw_rect(Rect2(from_x, rect.position.y, to_x - from_x, A), EDGE_TOP)
+		target.draw_rect(Rect2(from_x, rect.position.y, to_x - from_x, A), _faded(EDGE_TOP, alpha))
 	if bottom:
-		target.draw_rect(Rect2(from_x, rect.end.y - A, to_x - from_x, A), EDGE_BOTTOM)
+		target.draw_rect(Rect2(from_x, rect.end.y - A, to_x - from_x, A), _faded(EDGE_BOTTOM, alpha))
 	if left:
-		target.draw_rect(Rect2(rect.position.x, from_y, A, to_y - from_y), EDGE_SIDE)
+		target.draw_rect(Rect2(rect.position.x, from_y, A, to_y - from_y), _faded(EDGE_SIDE, alpha))
 	if right:
-		target.draw_rect(Rect2(rect.end.x - A, from_y, A, to_y - from_y), EDGE_SIDE)
+		target.draw_rect(Rect2(rect.end.x - A, from_y, A, to_y - from_y), _faded(EDGE_SIDE, alpha))
 	if owner.a > 0.0:
 		var length: float = OWNER_STRETCH if stretch <= 0.0 else stretch
-		target.draw_rect(Rect2(from_x, rect.position.y, minf(length, to_x - from_x), OWNER_BAND), owner)
+		target.draw_rect(Rect2(from_x, rect.position.y, minf(length, to_x - from_x), OWNER_BAND), _faded(owner, alpha))
+
+
+## `color` with its alpha multiplied by `alpha`.
+static func _faded(color: Color, alpha: float) -> Color:
+	return Color(color, color.a * alpha)
 
 
 ## `rect` filled in `color`, each corner asked for cut by one art pixel.
@@ -361,12 +366,13 @@ static func open_sides(corner: int) -> int:
 ## A corner panel over `rect` (layout pixels) flush in its screen `corner` (`Corner`): `glass` at
 ## `opacity`, open on the screen-edge sides, the seat's colour (`player_ramp(seat)`'s light) along
 ## the screen's edge `OWNER_BAND` deep, and at the inner corner the seat's `seat_mark` with its
-## `seat_pips` along the edge-wise arm. A `seat` below 0 draws the glass alone.
-static func flush_panel(target: Object, rect: Rect2, corner: int, seat: int, opacity: float = GLASS_CORNER) -> void:
-	glass(target, rect, opacity, open_sides(corner))
+## `seat_pips` along the edge-wise arm. A `seat` below 0 draws the glass alone. `alpha` multiplies
+## everything it draws (a panel cross-fading from one corner's look to another's).
+static func flush_panel(target: Object, rect: Rect2, corner: int, seat: int, opacity: float = GLASS_CORNER, alpha: float = 1.0) -> void:
+	glass(target, rect, opacity, open_sides(corner), Color(0.0, 0.0, 0.0, 0.0), 0.0, alpha)
 	if seat < 0:
 		return
-	var color: Color = player_ramp(seat)[LIGHT]
+	var color: Color = _faded(player_ramp(seat)[LIGHT], alpha)
 	var bottom: bool = corner == Corner.BOTTOM_LEFT or corner == Corner.BOTTOM_RIGHT
 	var right: bool = corner == Corner.TOP_RIGHT or corner == Corner.BOTTOM_RIGHT
 	target.draw_rect(Rect2(rect.position.x, rect.end.y - OWNER_BAND if bottom else rect.position.y, rect.size.x, OWNER_BAND), color)

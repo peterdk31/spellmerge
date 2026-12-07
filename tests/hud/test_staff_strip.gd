@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## Tests for the staff tiles of each corner panel (HUD redesign H3, the owner's B "Dock" of 2026-12-07;
 ## rows before, owner 2026-10-27): every staff a tile, an empty one quiet, a staff with cards its next
 ## card, its casts as pips (the next gold and taller) and its mana along its foot; the cast sequence in
-## read order with one group per cast and wasted cards greyed, in a strip under the tile that unrolls
-## only while the staff recharges or winds up; the next-cast mark moving after a cast, the delay
+## read order with one group per cast and wasted cards greyed, on the panel's one strip under the tiles,
+## linked like a tab to the staff cast last (the owner, 2026-12-07), sliding to the next as it casts; the next-cast mark moving after a cast, the delay
 ## emptying and the recharge read apart from a plain delay, a long staff's strip scrolled to its next
 ## cast (owner, 2026-11-19), four staffs still a small corner panel, and the tiles hiding while their
 ## player has a menu open. The two ways to show the delay (owner, 2026-10-27): a shade falling from the
@@ -21,6 +21,7 @@ const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const PanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const RowScript := preload("res://hud/panels/player_panel/staff_row.gd")
+const StripScript := preload("res://hud/panels/player_panel/cast_strip.gd")
 const IconAtlasScript := preload("res://hud/widgets/icon_atlas.gd")
 const ClipPenScript := preload("res://hud/widgets/clip_pen.gd")
 const FakeCards := preload("res://tests/support/fake_cards.gd")
@@ -521,39 +522,10 @@ func test_a_long_cycle_shows_a_window_of_pips_round_its_next_cast() -> void:
 	check(CARDS - 1 >= window.x and CARDS - 1 < window.x + window.y, "the next cast's pip among them: %s" % window)
 
 
-## The owner: "the full cast sequence shows as a thin strip under the tile while recharging (or held)
-## only", unrolled by whole pixels over frames (Smooth) and rolled back up when the staff is ready.
-func test_the_strip_unrolls_only_while_recharging_or_held() -> void:
-	var row: RowScript = _hand_row()
-	row.set_timing(1, 0.5)
-	check_equal(row.unrolled(), 0, "a plain delay keeps the strip rolled up")
-	row.set_timing(0, 0.0)
-	row.set_timing(0, 1.0)
-	check(row.is_recharging(), "a recharge")
-	var first: int = row.unrolled()
-	var lane: int = int(row.view_width())
-	check(first > 0 and first < lane, "it starts to unroll, not all at once: %d of %d" % [first, lane])
-	var frames: int = 1
-	var last: int = first
-	while row.unrolled() < lane and frames < 60:
-		row.set_timing(0, 1.0 - frames * 0.001)
-		check(row.unrolled() > last, "on by whole pixels every frame")
-		last = row.unrolled()
-		frames += 1
-	check(frames >= 3, "over at least three frames (%d)" % frames)
-	check_equal(row.unrolled(), lane, "to the lane's width")
-	row.set_timing(0, 0.0)
-	check(row.unrolled() > 0 and row.unrolled() < lane, "ready: it rolls back up, not in one jump")
-	for _frame in 30:
-		row.set_timing(0, 0.0)
-	check_equal(row.unrolled(), 0, "and is gone")
-	row.set_timing(0, 0.4, true)
-	check(row.is_winding() and row.unrolled() > 0, "a held wind-up unrolls it too")
-
-
 ## The strip draws on the panel's live layer through a `ClipPen` cut to the part of its lane it has
-## unrolled: a rect half out is cut at the room's edge, one all out draws nothing, and an icon half out
-## shows its half by its source region, so a half-unrolled strip never spills past its lane.
+## room: a rect half out is cut at the room's edge, one all out draws nothing, and an icon half out
+## shows its half by its source region, so a scrolled sequence never spills past the strip; and at the
+## pen's alpha (a sequence cross-fading).
 func test_the_clip_pen_cuts_to_its_room() -> void:
 	var pen := ClipPenScript.new()
 	var out := Recorder.new()
@@ -566,30 +538,99 @@ func test_the_clip_pen_cuts_to_its_room() -> void:
 	pen.draw_texture_rect(icon, Rect2(4.0, 0.0, 4.0, 4.0), false, Color.WHITE)
 	check_equal(out.sources, [Rect2(0.0, 0.0, 8.0, 16.0)], "an icon half out draws its left half")
 	check_equal(out.rects[1], Rect2(14.0, 20.0, 2.0, 4.0), "where its half lands")
+	var faded := Recorder.new()
+	pen.begin(faded, Vector2.ZERO, Rect2(0.0, 0.0, 10.0, 10.0), 0.25)
+	pen.draw_rect(Rect2(0.0, 0.0, 2.0, 2.0), Color(1.0, 0.0, 0.0, 0.8))
+	check(is_equal_approx(faded.colors[0].a, 0.2), "drawn at the pen's alpha: %s" % faded.colors[0])
 
 
 ## Records the rects and source regions drawn on it (ClipPen's target).
 class Recorder:
 	var rects: Array[Rect2] = []
 	var sources: Array[Rect2] = []
+	var colors: Array[Color] = []
 
-	func draw_rect(rect: Rect2, _color: Color) -> void:
+	func draw_rect(rect: Rect2, color: Color) -> void:
 		rects.append(rect)
+		colors.append(color)
 
 	func draw_texture_rect_region(_texture: Texture2D, rect: Rect2, source: Rect2, _modulate: Color) -> void:
 		rects.append(rect)
 		sources.append(source)
 
 
-## Regression (review): a new plan while the strip was open made it vanish in one frame; it rolls back
-## up from where it is.
-func test_a_new_plan_rolls_an_open_strip_back_up() -> void:
-	var row: RowScript = _hand_row()
-	row.set_timing(0, 0.0)
-	for frame in 20:
-		row.set_timing(0, 1.0 - frame * 0.001)
-	var open: int = row.unrolled()
-	check(open > 0, "the strip is open")
+# --- The strip of casts, a tab to the staff cast last (the owner, 2026-12-07) --------------------
+
+## "It should be linked (like an open tab) to the staff that is casting. And it should simply show the
+## last cast staff's list of casts": before any cast the first staff with cards; a cast moves the tab to
+## its staff, the neck sliding by whole pixels over frames and the sequences cross-fading (Smooth), and
+## it stays there until another staff casts.
+func test_the_strip_shows_the_staff_cast_last_and_its_tab_slides_there() -> void:
+	for staff in 4:
+		_build(0, staff, 2 + staff)
+	await process_frame
+	var panel: PanelScript = _hud.get_panel(0)
+	var strip: StripScript = panel.cast_strip()
+	_hud.step_staffs()
+	check_equal(strip.shown(), 0, "before any cast: the first staff with cards")
+	var home: Vector2 = strip.neck()
+	check_equal(home.y, panel.staff_row(0).tile_rect().size.x, "the neck as wide as its tile")
+	_cast(0, 2)
+	check_equal(strip.shown(), 2, "a cast on staff 3: the strip shows its casts")
+	var goal: float = panel.staff_row(2).position.x
+	var frames: int = 0
+	var last: Vector2 = strip.neck()
+	check(last.x < goal, "the neck is not there in one jump: %s of %s" % [last.x, goal])
+	while not is_equal_approx(strip.neck().x, goal) and frames < 30:
+		_tick(1)
+		check(strip.neck().x > last.x and strip.neck().x == roundf(strip.neck().x), "it slides on by whole pixels")
+		last = strip.neck()
+		frames += 1
+	check(frames >= 3, "over at least three frames (%d)" % frames)
+	check_equal(strip.neck().x, goal, "under staff 3's tile")
+	check_equal(strip.fading(), -1, "and the cross-fade is over")
+	_wait_ready(0, 2)
+	_tick(10)
+	check_equal(strip.shown(), 2, "it keeps showing the staff cast last")
+
+
+## The sequences cross-fade: a frame after the switch the old one still shows, fading out.
+func test_the_sequences_cross_fade() -> void:
+	for staff in 2:
+		_build(0, staff, 3)
+	await process_frame
+	var strip: StripScript = _hud.get_panel(0).cast_strip()
+	_hud.step_staffs()
+	_cast(0, 1)
+	_tick(1)
+	check_equal(strip.fading(), 0, "staff 1's casts fade out as staff 2's come in")
+	for i in StripScript.FADE_FRAMES:
+		_tick(1)
+	check_equal(strip.fading(), -1, "then only staff 2's show")
+
+
+## The strip is as wide as the tiles' row, and each staff's sequence is laid out on it: a short one
+## does not scroll, a long one does (only when it truly overflows).
+func test_the_strip_fills_the_room_under_the_tiles() -> void:
+	_build(0, 0, 3)
+	_build(0, 1, CARDS)
+	await process_frame
+	var panel: PanelScript = _hud.get_panel(0)
+	var strip: StripScript = panel.cast_strip()
+	var tiles: Control = panel.find_child("Staffs", true, false)
+	check_equal(strip.size.x, tiles.size.x, "as wide as the tiles' row")
+	check(strip.position.y >= tiles.position.y + tiles.size.y, "under the tiles")
+	check_equal(panel.staff_row(0).strip_width, strip.room_width(), "each sequence laid out on it")
+	check(not panel.staff_row(0).hides_right(), "a short sequence never scrolls")
+	check(panel.staff_row(1).hides_right(), "a long one does")
+	check_equal(RowScript.STRIP_ICON, RowScript.ICON, "its cards as large as the tile's")
+
+
+## Emptying the staff shown moves the strip to a staff that has cards.
+func test_emptying_the_shown_staff_moves_the_strip() -> void:
 	_build(0, 0, 2)
-	row.set_timing(0, 0.0)
-	check(row.unrolled() > 0 and row.unrolled() < open, "a new plan: it rolls back up, not gone at once (%d of %d)" % [row.unrolled(), open])
+	_build(0, 3, 2)
+	var strip: StripScript = _hud.get_panel(0).cast_strip()
+	check_equal(strip.shown(), 0, "the first staff with cards")
+	_build(0, 0, 0)
+	check_equal(strip.shown(), 3, "emptied: the next staff with cards")

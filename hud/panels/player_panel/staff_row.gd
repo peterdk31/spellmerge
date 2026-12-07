@@ -20,24 +20,21 @@ extends Control
 ##   the tile's foot (`BUTTON`) or over the card from the left (`NEXT_CAST`), its edge gold.
 ##   Either way the tile gets a white rim for a few frames when the staff is ready again, and a red rim
 ##   when a press found no cast its mana pays (`fizzle`).
-## - The staff's sigils (staff-language L4) sit at the right end of the strip's lane as small icons,
-##   glowing in stages while one holds.
 ##
-## **The strip** (the owner: "the full cast sequence shows as a thin strip under the tile while
-## recharging (or held) only"): the cast sequence as small card icons in read order, one group per
-## cast, the next cast framed in gold (dashed in a recharge), a cast the mana does not pay framed red,
-## a wasted card greyed and struck through. It shows while the staff recharges or winds up a held cast
-## (`wants_strip`), and **unrolls** (Smooth: docs/STYLE.md): its shown width steps a third of the way
-## to the lane's width a frame (at least a pixel), and rolls back up the same way. Its lane is the
-## tile's width under it, so the panel never reflows; a sequence longer than the lane scrolls by whole
-## pixels to keep the next cast in view, a small arrow at an end that hides cards (gold when the next
-## cast is among them), sliding in over ARROW_FRAMES frames.
+## **Its cast sequence** (`draw_sequence_onto`), for the panel's one strip under the tiles
+## (`cast_strip.gd`; the owner, 2026-12-07: "It should be linked (like an open tab) to the staff that is
+## casting. And it should simply show the last cast staff's list of casts"): the cards in read order,
+## one group per cast, the next cast framed in gold (dashed in a recharge), a cast the mana does not pay
+## framed red, a wasted card greyed and struck through, the staff's sigils (staff-language L4) at the
+## right end, glowing in stages while one holds. A sequence longer than the strip (`strip_width`)
+## scrolls by whole pixels to keep the next cast in view, a small arrow at an end that hides cards (gold
+## when the next cast is among them), sliding in over ARROW_FRAMES frames. A cast (the delay rising, a
+## wind-up starting) is told by `cast_seen`, so the strip's tab moves to this staff.
 ##
 ## **Drawn once** (`player_panel.gd`, `CachedView`): the tile, its chip, its card and its pips are in
 ## the panel's cached picture, drawn again only when they change (a cast); what moves most frames of a
-## fight (the shade, the rims, the mana line, the sigils' glow, and the strip, which shows only while
-## the shade moves and unrolls and scrolls as it does) is drawn by the panel's live layer
-## (`draw_live_onto`) while `live`, told by `live_changed`, the strip cut to its lane by a `ClipPen`.
+## fight (the shade, the rims, the mana line, and the strip) is drawn by the panel's live layer
+## (`draw_live_onto`, `draw_sequence_onto`) while `live`, told by `live_changed`.
 ##
 ## Display only: no input, no focus. `set_plan` takes the plain `Spells.staff_view` and an icon per card
 ## (it allocates, once per plan); `set_timing` takes the cursor and the seconds left each frame and only
@@ -64,17 +61,16 @@ const PIP_GAP: float = 2.0
 ## The mana line along the tile's foot, its inset from the tile's sides and from its foot.
 const MANA_HEIGHT: float = 1.0
 const MANA_INSET: float = 1.0
-## The strip under the tile: the gap above it, its small icons, one icon plus the 1 px between two,
-## a cast's box (its icons in a one-pixel frame) and the gap between two casts.
-const STRIP_GAP: float = 1.0
-const STRIP_ICON: float = 4.0
-const STRIP_STEP: float = 5.0
+## The sequence on the panel's strip: its card icons (as the tile's), one icon plus the 1 px between
+## two, a cast's box (its icons in a one-pixel frame) and the gap between two casts.
+const STRIP_ICON: float = 8.0
+const STRIP_STEP: float = 9.0
 const STRIP_BOX: float = STRIP_ICON + 2.0
 const CAST_GAP: float = 2.0
 ## The arrow at an end of a strip with cards hidden that way: its width with its dark backing and its
 ## columns, an art pixel each.
-const ARROW_WIDTH: float = 3.0
-const ARROW_COLUMNS: int = 4
+const ARROW_WIDTH: float = 4.0
+const ARROW_COLUMNS: int = 6
 ## Frames an arrow takes to slide in from its end of the strip, or back out (docs/STYLE.md, "Smooth").
 const ARROW_FRAMES: int = 3
 ## How much of the cards before the next cast stays in view: one card.
@@ -133,6 +129,16 @@ var live: bool = false:
 
 ## What the live layer draws changed (while `live`).
 signal live_changed
+## The staff cast (its delay rose) or began to wind up a cast: the panel's strip shows its sequence.
+signal cast_seen
+
+## The width of the panel's strip this staff's sequence is shown on (`cast_strip.gd`); its sequence
+## scrolls when longer.
+var strip_width: float = 0.0:
+	set(value):
+		if not is_equal_approx(value, strip_width):
+			strip_width = value
+			_measure()
 
 ## How the delay shows; `BUTTON` by default (owner, 2026-10-27).
 var style: Style = Style.BUTTON:
@@ -159,8 +165,6 @@ var _content_width: float = 0.0
 ## How far the strip is scrolled, in whole pixels, and where it slides to.
 var _scroll: int = 0
 var _scroll_target: int = 0
-## How much of the lane the strip shows, in whole pixels (its unroll).
-var _unrolled: int = 0
 ## How far each end's arrow has slid in, 0 (out) to ARROW_FRAMES (in).
 var _left_in: int = 0
 var _right_in: int = 0
@@ -179,11 +183,11 @@ var _fizzle_frames: int = 0
 var _rim_frames: int = 0
 var _glyph: GlyphScript = null
 ## The tile's fill, card and pips; the mana line; the cover that draws the live parts while not
-## `live`; and the pen the strip is drawn with, cut to its lane as it has unrolled.
+## `live`; and the strip's pen the sequence is drawn through, while it draws.
 var _tile: Control = null
 var _mana: MeterScript = null
 var _cover: Control = null
-var _pen: ClipPen = ClipPen.new()
+var _pen: ClipPen = null
 ## The tile's size as laid out last (`_measure`).
 var _size_now: Vector2 = Vector2(TILE_MIN_WIDTH, ICON)
 ## What the last draw showed (for tests): the cast whose card has the solid gold frame and the one
@@ -310,6 +314,7 @@ func _face_of(c: int) -> int:
 func set_timing(cursor: int, left: float, winding: bool = false, firing: int = FIRING_UNKNOWN) -> void:
 	left = maxf(left, 0.0)
 	var was_waiting: bool = _left > 0.0
+	var cast: bool = (left > _left + 0.0001 and not winding) or (winding and not _winding)
 	if left > _left + 0.0001 or winding != _winding:
 		_total = left
 		_recharging = cursor == 0 and not winding
@@ -328,9 +333,10 @@ func set_timing(cursor: int, left: float, winding: bool = false, firing: int = F
 	_scroll_target = _wanted_scroll()
 	_step_scroll()
 	_step_arrows()
-	_step_unroll()
 	_glow = clampi(_glow + (1 if _sigils_live and not _sigil_icons.is_empty() else -1), 0, GLOW_STAGES)
 	_redraw_changed()
+	if cast:
+		cast_seen.emit()
 
 
 ## True while one of the staff's sigils holds, so it casts by itself (staff-language L4): its icons
@@ -445,20 +451,6 @@ func is_recharging() -> bool:
 	return _recharging and _left > 0.0
 
 
-## True while the strip should show (unrolled): the staff recharges, or winds up a held cast.
-func wants_strip() -> bool:
-	return has_cards() and (is_recharging() or is_winding())
-
-
-## How much of its lane the strip shows now, in whole pixels (0: rolled up), and the lane's width.
-func unrolled() -> int:
-	return _unrolled
-
-
-func lane_width() -> float:
-	return _tile_size().x
-
-
 ## The cast whose card had the solid gold frame when the tile was last drawn, -1 for none (for tests:
 ## it is what the player saw, not what the tile knows); the dashed frame of a recharge is
 ## `drawn_dashed`.
@@ -527,9 +519,9 @@ func scroll_target() -> int:
 	return _scroll_target
 
 
-## The width the strip's cards show in: the lane less its sigils.
+## The width the sequence's cards show in: the strip less its sigils.
 func view_width() -> float:
-	return maxf(lane_width() - _sigils_room(), 0.0)
+	return maxf(strip_width - _sigils_room(), 0.0)
 
 
 ## Whether cards are hidden left of the strip, or right of it.
@@ -556,7 +548,7 @@ func _measure() -> void:
 		return
 	_size_now = _wanted_size()
 	var tile: Vector2 = _size_now
-	custom_minimum_size = Vector2(tile.x, tile.y + STRIP_GAP + STRIP_BOX)
+	custom_minimum_size = tile
 	size = custom_minimum_size
 	_tile.position = Vector2.ZERO
 	_tile.size = tile
@@ -567,23 +559,7 @@ func _measure() -> void:
 	_scroll = _scroll_target
 	_left_in = ARROW_FRAMES if hides_left() else 0
 	_right_in = ARROW_FRAMES if hides_right() else 0
-	_unrolled = mini(_unrolled, int(view_width()))
 	_redraw_all()
-
-
-## The strip's top left in the row: under the tile.
-func strip_origin() -> Vector2:
-	return Vector2(0.0, _tile_size().y + STRIP_GAP)
-
-
-## One frame of the strip's unroll toward the lane (it is wanted) or back up: a third of the way, at
-## least a pixel.
-func _step_unroll() -> void:
-	var goal: int = int(view_width()) if wants_strip() else 0
-	var gap: int = goal - _unrolled
-	if gap == 0:
-		return
-	_unrolled += mini(maxi(1, ceili(absi(gap) / 3.0)), absi(gap)) * signi(gap)
 
 
 ## One frame of each arrow's slide toward in (cards hidden that way) or out.
@@ -666,14 +642,13 @@ func _draw_tile() -> void:
 		_tile.draw_rect(Rect2(x + i * PIP_STEP, low - tall, PIP, tall), color)
 
 
-## The strip on `target` with the row's top left at `at`, cut to the part of its lane it has unrolled
-## (`_pen`): each cast's box from its place less the scroll, and the arrows over the ends that hide
-## cards. Its `icons` (all one page of `IconAtlas`), or its marks over them (the strikes, the frames
-## and the arrows): two passes of the live layer (`Pass`).
-func _draw_strip_onto(target: CanvasItem, at: Vector2, icons: bool) -> void:
-	if _unrolled <= 0:
-		return
-	_pen.begin(target, at + strip_origin(), Rect2(0.0, 0.0, float(_unrolled), STRIP_BOX))
+## The sequence through `pen` (begun by the strip on its room, `STRIP_BOX` tall, at its own alpha while it
+## cross-fades): each cast's box from its place less the scroll, the arrows over the ends that hide
+## cards and the sigils at its right end. Its `icons` (all one page of `IconAtlas`), or its marks over
+## them (the strikes, the frames, the arrows and the sigils' glow): two passes of the live layer (`Pass`).
+func draw_sequence_onto(pen: ClipPen, icons: bool) -> void:
+	_pen = pen
+	_draw_sigils(icons)
 	var next: int = next_cast()
 	var recharging: bool = is_recharging()
 	var view: float = view_width()
@@ -779,15 +754,8 @@ func draw_live_onto(target: CanvasItem, at: Vector2, layer: int) -> void:
 
 
 func _draw_pass(target: CanvasItem, at: Vector2, layer: int) -> void:
-	match layer:
-		Pass.SHAPES:
-			_draw_shade_onto(target, at)
-		Pass.ICONS:
-			_draw_strip_onto(target, at, true)
-			_draw_sigils_onto(target, at, true)
-		Pass.MARKS:
-			_draw_strip_onto(target, at, false)
-			_draw_sigils_onto(target, at, false)
+	if layer == Pass.SHAPES:
+		_draw_shade_onto(target, at)
 
 
 ## The shade and its edge, and a rim round the tile (a fizzle's red, a staff ready again's white).
@@ -844,29 +812,36 @@ func _shade_rect() -> Rect2:
 	return Rect2(card.end.x - wide, card.position.y, wide, card.size.y)
 
 
-## The sigils' icons at the lane's right end (`icons`), or while one holds the glow round them: stage 1 its
-## corners, 2 a whole rim, 3 a rim two pixels wide (whole pixels, a stage a frame).
-func _draw_sigils_onto(target: CanvasItem, at: Vector2, icons: bool) -> void:
+## The sigils' icons at the sequence's right end (`icons`), or while one holds the glow round them:
+## stage 1 its corners, 2 a whole rim, 3 a rim two pixels wide (whole pixels, a stage a frame).
+func _draw_sigils(icons: bool) -> void:
 	if _sigil_icons.is_empty():
 		return
-	var top: float = at.y + _tile_size().y + STRIP_GAP
-	var x: float = at.x + lane_width() - _sigils_room() + 2.0
-	var box := Rect2(Vector2(x - 1.0, top), Vector2(_sigil_icons.size() * STRIP_STEP + 1.0, STRIP_BOX))
+	var x: float = strip_width - _sigils_room() + 2.0
+	var box := Rect2(Vector2(x - 1.0, 0.0), Vector2(_sigil_icons.size() * STRIP_STEP + 1.0, STRIP_BOX))
 	if icons:
 		for icon: Texture2D in _sigil_icons:
 			if icon != null:
-				target.draw_texture_rect(icon, Rect2(Vector2(x, top + 1.0), Vector2(STRIP_ICON, STRIP_ICON)), false)
+				_pen.draw_texture_rect(icon, Rect2(Vector2(x, 1.0), Vector2(STRIP_ICON, STRIP_ICON)), false)
 			x += STRIP_STEP
 		return
 	if _glow >= 2:
-		target.draw_rect(box, SIGIL_GLOW, false, 1.0)
+		_ring(box, 1.0)
 	elif _glow == 1:
-		target.draw_rect(Rect2(box.position, Vector2.ONE), SIGIL_GLOW)
-		target.draw_rect(Rect2(box.end.x - 1.0, box.position.y, 1.0, 1.0), SIGIL_GLOW)
-		target.draw_rect(Rect2(box.position.x, box.end.y - 1.0, 1.0, 1.0), SIGIL_GLOW)
-		target.draw_rect(Rect2(box.end - Vector2.ONE, Vector2.ONE), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.position, Vector2.ONE), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.end.x - 1.0, box.position.y, 1.0, 1.0), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.position.x, box.end.y - 1.0, 1.0, 1.0), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.end - Vector2.ONE, Vector2.ONE), SIGIL_GLOW)
 	if _glow >= 3:
-		target.draw_rect(box.grow(1.0), SIGIL_GLOW, false, 1.0)
+		_ring(box.grow(1.0), 1.0)
+
+
+## A ring `wide` thick just inside `rect` in the sigils' glow, through the pen (filled rects only).
+func _ring(rect: Rect2, wide: float) -> void:
+	_pen.draw_rect(Rect2(rect.position, Vector2(rect.size.x, wide)), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.position.x, rect.end.y - wide, rect.size.x, wide), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.position.x, rect.position.y + wide, wide, rect.size.y - 2.0 * wide), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.end.x - wide, rect.position.y + wide, wide, rect.size.y - 2.0 * wide), SIGIL_GLOW)
 
 
 ## What the tile draws, as one number: its card, its frame and its pips (and so the strip's marks).
@@ -874,9 +849,9 @@ func _tile_looks() -> int:
 	return next_cast() | (_cursor << 8) | ((_firing + 2) << 16) | (int(is_recharging()) << 24) | (int(has_cards()) << 25)
 
 
-## What the strip draws, as one number: its marks, its scroll, its arrows and its unroll.
+## What the sequence draws, as one number: its marks, its scroll, its arrows and its sigils' glow.
 func _strip_looks() -> int:
-	return _tile_looks() | (_left_in << 26) | (_right_in << 28) | (_scroll << 30) | (_unrolled << 42)
+	return _tile_looks() | (_left_in << 26) | (_right_in << 28) | (_scroll << 30) | (_glow << 42)
 
 
 ## What the live layer draws of this tile, as one number (its shade, its rims, its sigils' glow, the
@@ -885,7 +860,7 @@ func _cover_looks() -> int:
 	var shade: Rect2 = _shade_rect()
 	var dim: bool = style == Style.NEXT_CAST and _left > 0.0
 	var looks: int = (int(shade.position.x) & 0x7f) | (int(shade.position.y) & 0x7f) << 7 | (int(shade.size.x) & 0x7f) << 14 | (int(shade.size.y) & 0x7f) << 21
-	return looks | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33) | (_glow << 34)
+	return looks | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
 
 
 ## Redraw only what looks other than it was drawn (`set_timing`'s frames: a delay counted down draws

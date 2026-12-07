@@ -9,6 +9,9 @@ and its stroke, so one drawing of the alphabet gives a face at every size, each 
 detail (two art pixels a layout pixel: docs/STYLE.md, "The picture and the art's detail"). No
 existing font is copied or traced; the parts and the guides are this file's.
 
+The HUD's thin face (`tools/thin_font_art.py`, 2026-12-07) is drawn from these same parts on thin
+guides of its own (`draw`'s `glyphs`, `sheet`).
+
 It writes two files (both are read by `core/display/pixel_font.gd`, which makes the FontFile the
 game draws all its text with):
 
@@ -282,8 +285,9 @@ def _diagonal(cv: Canvas, x0: int, y0: int, x1: int, y1: int, t: int) -> None:
             cv.put(x, y0 + step * i)
 
 
-def draw(face: Face, ch: str) -> Canvas:
-    width_expr, parts = G[ch]
+def draw(face: Face, ch: str, glyphs: dict[str, tuple[str, list[tuple]]] | None = None) -> Canvas:
+    """`ch` drawn on `face` from its parts in `glyphs` (this face's own, G, by default)."""
+    width_expr, parts = (G if glyphs is None else glyphs)[ch]
     width = _eval(width_expr, face.env(0) | {"W": 0})
     env = face.env(width)
     cv = Canvas(width, face.asc, -face.desc)
@@ -325,37 +329,40 @@ def _grow(on: set[tuple[int, int]], shadow: bool) -> set[tuple[int, int]]:
     return out
 
 
-def build() -> tuple[list[list[int]], dict]:
-    """The sheet's pixels (rows of 0/1) and its metrics."""
-    placed: list[tuple[int, int, set[tuple[int, int]], int]] = []  # x, y(top), pixels, ... per draw
-    meta: dict = {"detail": DETAIL, "pad": PAD, "chars": CHARS, "faces": [],
+def sheet(faces: list[Face], width: int, detail: int,
+          glyphs: dict[str, tuple[str, list[tuple]]] | None = None) -> tuple[list[list[int]], dict]:
+    """A sheet's pixels (rows of 0/1) and its metrics: each face a band of three rows (the glyphs,
+    their outline, the outline with its shadow), `width` pixels wide, `detail` sheet pixels a layout
+    pixel. Each face is named by its `size` (a font size: this face's layout pixels, the thin face's
+    cap height in picture pixels)."""
+    placed: list[tuple[int, int, set[tuple[int, int]], int]] = []  # x, y(top), pixels, ascent per draw
+    meta: dict = {"detail": detail, "pad": PAD, "chars": CHARS, "faces": [],
                   "glyph": "each glyph, in the order of chars: [x, y in its face's band, cell width, width]"}
     y = 0
-    for size in FACES:
-        face = Face(size)
+    for face in faces:
         cell_h = face.asc + face.desc + PAD * 2
-        glyphs: list[list[int]] = []
+        cells: list[list[int]] = []
         x = 0
         band_y = y
         for ch in CHARS:
-            cv = draw(face, ch)
+            cv = draw(face, ch, glyphs)
             cell_w = cv.width + PAD * 2
-            if x + cell_w > SHEET_WIDTH:
+            if x + cell_w > width:
                 x = 0
                 band_y += cell_h * 3
             for row, pixels in enumerate((cv.on, _grow(cv.on, False), _grow(cv.on, True))):
                 top = band_y + row * cell_h
                 placed.append((x, top, pixels, face.asc))
-            glyphs.append([x, band_y - y, cell_w, cv.width])
+            cells.append([x, band_y - y, cell_w, cv.width])
             x += cell_w
         meta["faces"].append({
-            "size": size, "ascent": face.asc, "descent": face.desc, "cap": face.cap,
+            "size": face.size, "ascent": face.asc, "descent": face.desc, "cap": face.cap,
             "x_height": face.xh, "stroke": face.t, "gap": face.gap, "cell_height": cell_h,
-            "top": y, "height": band_y + cell_h * 3 - y, "glyphs": glyphs,
+            "top": y, "height": band_y + cell_h * 3 - y, "glyphs": cells,
         })
         y = band_y + cell_h * 3
     height = y
-    rows = [[0] * SHEET_WIDTH for _ in range(height)]
+    rows = [[0] * width for _ in range(height)]
     for x, top, pixels, asc in placed:
         for px, py in pixels:
             # Row asc-1 is the cell's first row under the pad; the baseline row 0 is asc-1 down.
@@ -363,6 +370,11 @@ def build() -> tuple[list[list[int]], dict]:
             ry = top + PAD + (asc - 1 - py)
             rows[ry][rx] = 1
     return rows, meta
+
+
+def build() -> tuple[list[list[int]], dict]:
+    """The sheet's pixels (rows of 0/1) and its metrics."""
+    return sheet([Face(size) for size in FACES], SHEET_WIDTH, DETAIL)
 
 
 def png(rows: list[list[int]]) -> bytes:
@@ -414,6 +426,22 @@ def preview(rows: list[list[int]], scale: int) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
 
 
+def write(rows: list[list[int]], meta: dict, out_png: Path, out_json: Path, check: bool, tool: str) -> int:
+    """Write a sheet and its metrics, or (`check`) fail if either differs from what is drawn."""
+    image = png(rows)
+    text = metrics_json(meta)
+    if check:
+        stale = [p for p, want in ((out_png, image), (out_json, text.encode("utf-8")))
+                 if not p.exists() or p.read_bytes() != want]
+        for p in stale:
+            print(f"{p.relative_to(ROOT)}: out of date; run {tool}", file=sys.stderr)
+        return 1 if stale else 0
+    out_png.write_bytes(image)
+    out_json.write_text(text, encoding="utf-8")
+    print(f"wrote {out_png.relative_to(ROOT)} ({len(rows[0])}x{len(rows)}, {len(image)} bytes) and {out_json.relative_to(ROOT)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if the files differ from the parts")
@@ -425,18 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         cut = rows[: args.rows] if args.rows else rows
         args.preview.write_bytes(preview(cut, 3))
         return 0
-    image = png(rows)
-    text = metrics_json(meta)
-    if args.check:
-        stale = [p for p, want in ((OUT_PNG, image), (OUT_JSON, text.encode("utf-8")))
-                 if not p.exists() or p.read_bytes() != want]
-        for p in stale:
-            print(f"{p.relative_to(ROOT)}: out of date; run tools/font_art.py", file=sys.stderr)
-        return 1 if stale else 0
-    OUT_PNG.write_bytes(image)
-    OUT_JSON.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT_PNG.relative_to(ROOT)} ({len(rows[0])}x{len(rows)}, {len(image)} bytes) and {OUT_JSON.relative_to(ROOT)}")
-    return 0
+    return write(rows, meta, OUT_PNG, OUT_JSON, args.check, "tools/font_art.py")
 
 
 if __name__ == "__main__":

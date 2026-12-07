@@ -36,6 +36,15 @@ const GAME_SIZES: Array[Vector2i] = [
 	Vector2i(8, 3), Vector2i(10, 3), Vector2i(8, 4), Vector2i(16, 4),
 	Vector2i(40, 0), Vector2i(40, 2),
 ]
+## The HUD's thin face's sizes the game draws (HUD redesign H1): every text role's face at Normal and
+## Large (`UiText.NORMAL`, `LARGE`; font size = cap height in picture pixels), with no outline, the
+## theme's labels' 2 and the panels' 3. `ThinFont` makes these (and every outline up to 4) up front;
+## a size drawn and not made is named by `drawn_since_warm`.
+const THIN_SIZES: Array[Vector2i] = [
+	Vector2i(6, 0), Vector2i(7, 0), Vector2i(8, 0), Vector2i(9, 0), Vector2i(10, 0), Vector2i(11, 0), Vector2i(13, 0), Vector2i(14, 0), Vector2i(16, 0),
+	Vector2i(6, 2), Vector2i(7, 2), Vector2i(8, 2), Vector2i(9, 2), Vector2i(10, 2), Vector2i(11, 2), Vector2i(13, 2), Vector2i(14, 2), Vector2i(16, 2),
+	Vector2i(6, 3), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(10, 3), Vector2i(11, 3), Vector2i(13, 3), Vector2i(14, 3), Vector2i(16, 3),
+]
 
 ## The glyphs of each font's caches when warmed, by font and "size/outline".
 static var _warmed: Dictionary = {}
@@ -43,7 +52,8 @@ static var _warmed: Dictionary = {}
 static var game_ms: float = 0.0
 
 
-## The default font (the theme's and the damage numbers') warmed at each of GAME_SIZES, once, where
+## The default font (the theme's and the damage numbers') warmed at each of GAME_SIZES, and the
+## HUD's thin face (`ThinFont`) at THIN_SIZES, once, where
 ## the renderer may have a thread of its own: never on the web, which has none (its boot is slower,
 ## and nothing there races): the HUD and Feel each call it as they start. Returns the milliseconds
 ## it took (0 when warmed already).
@@ -53,6 +63,8 @@ static func warm_game() -> float:
 		return 0.0
 	var began: int = Time.get_ticks_usec()
 	warm(font, GAME_SIZES)
+	# The HUD's thin face: a bitmap font, its caches only noted.
+	warm(ThinFont.font(), THIN_SIZES)
 	game_ms = float(Time.get_ticks_usec() - began) / 1000.0
 	return game_ms
 
@@ -100,7 +112,7 @@ static func drawn_since_warm() -> PackedStringArray:
 	for font: FontFile in _warmed:
 		var before: Dictionary = _warmed[font]
 		var bitmap: bool = font.data.is_empty()
-		var font_name: String = font.resource_path if not font.resource_path.is_empty() else "the default font"
+		var font_name: String = font.resource_path if not font.resource_path.is_empty() else ("the thin font" if font == ThinFont.font() else "the default font")
 		var now: Dictionary = glyphs(font)
 		for key: String in now:
 			var had: PackedInt32Array = before.get(key, PackedInt32Array())

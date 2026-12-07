@@ -112,6 +112,7 @@ const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
+const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
@@ -845,6 +846,9 @@ var _wind_way: Vector2 = Vector2.INF
 ## and the card-to-cue answer it is handed (`FeelCasts._wind_look_of`, made once).
 var _wind_looks: WindLooksScript = null
 var _wind_look_of: Callable = Callable()
+## Every wind-up's gathering on the staff tip, for any caster: motes drawn in, a glow and a flash just
+## before the release (`wind_gathers.gd`; the owner, 2026-12-07), stepped once a frame after the looks.
+var _wind_gathers: WindGathersScript = null
 ## Where things stood as the event being shown was sent, for a call kept until the tick's steps
 ## ended (`ViewLater.hear_at`'s moment; `FeelCues.body_moment`): the body `_moment_body` at
 ## `_moment_place` (what a flash following it sits from, `_place_now`), the anchor of the actor
@@ -1067,6 +1071,9 @@ func _ready() -> void:
 	_wind_looks = WindLooksScript.new()
 	_wind_looks.play = _job_casts._play_wind_window
 	_wind_look_of = _job_casts._wind_look_of
+	_wind_gathers = WindGathersScript.new()
+	_wind_gathers.quiet = _wind_looks.shows_at
+	add_child(_wind_gathers)
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"
 	add_child(_remnants)
@@ -1483,6 +1490,10 @@ func step(real_delta: float) -> void:
 	if _wind_looks != null:
 		_wind_looks.spells = spells
 		_wind_looks.step()
+	if _wind_gathers != null:
+		_wind_gathers.spells = spells
+		_wind_gathers.flash_on = flash_enabled
+		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	if _lanes != null:
@@ -1719,6 +1730,11 @@ func _on_effect_slots_changed(slots: int) -> void:
 ## The spectacle node.
 func spectacle() -> SpectacleScript:
 	return _spectacle
+
+
+## Every wind-up's gathering on the staff tip (for tests).
+func wind_gathers() -> WindGathersScript:
+	return _wind_gathers
 
 
 ## Every actor's damage numbers (tests).

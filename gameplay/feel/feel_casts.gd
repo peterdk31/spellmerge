@@ -10,6 +10,7 @@ const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
+const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
@@ -55,7 +56,8 @@ func _spell_cast_moment(args: Array) -> Array:
 ## A cast started winding up (`cast_winding`; docs/milestones/cast-timing.md, T6b): for any caster,
 ## wizards too, its carriers' wind-up looks on the staff tip, each for its share in turn
 ## (`look_cards`, `look_seconds`; `wind_looks.gd`, the owner, 2026-12-04: "each card's in turn"; its
-## first played now, `_play_wind_window`); then the staff's own wind-up cue when it names one
+## first played now, `_play_wind_window`), and its tip's gathering, glow and flash (`wind_gathers.gd`,
+## the owner, 2026-12-07; not a prop's); then the staff's own wind-up cue when it names one
 ## (`staff_cue`, `StaffBase.wind_cue`: a barrel's fuse, props W6), else its carrier card's `wind_cue`
 ## (an enemy's telegraph: a lane along the aim, a ring for a cast that is not aimed), from the staff
 ## tip, its size the wind-up's seconds, on the staff tip as it turns. That only for a caster not on
@@ -77,6 +79,12 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 		feel._wind_at = Vector2.INF
 		feel._wind_way = Vector2.INF
 		_job_cues.end_moment()
+	# Every caster's tip gathers, glows and flashes as it nears its release (`wind_gathers.gd`), but
+	# the world's (a barrel's fuse is its own look).
+	if feel._wind_gathers != null and table.team_of(caster) != ActorsScript.TEAM_WORLD:
+		var ramp: int = feel._ramp_of(caster)
+		feel._wind_gathers.spells = feel.spells
+		feel._wind_gathers.begin(caster, staff, seconds, origin, MotesScript.spell_source(ramp, look), tint, WindGathersScript.glow_colour(tint, ramp, look))
 	if table.team_of(caster) == ActorsScript.TEAM_WIZARDS:
 		return
 	var cue: StringName = staff_cue if staff_cue != &"" else _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_WIND] as StringName

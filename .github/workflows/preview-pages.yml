@@ -120,8 +120,8 @@ jobs:
           ARTIFACT: ${{ steps.name.outputs.artifact }}
         run: |
           for _ in $(seq 1 30); do
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT" --jq '.total_count' || echo 0)
-            if [ "$count" -gt 0 ]; then exit 0; fi
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT" --jq '.total_count' 2>/dev/null) || count=0
+            if [[ "$count" =~ ^[0-9]+$ ]] && (( count > 0 )); then exit 0; fi
             sleep 2
           done
           echo "::warning::$ARTIFACT is not listed after a minute; deploying anyway"

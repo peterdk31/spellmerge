@@ -12,7 +12,7 @@ for the thin stroke (`THIN`). No existing font is copied or traced.
 
 Each face is named by its cap height in picture pixels, and that is its font size in the game
 (`core/display/thin_font.gd`): the text roles' sizes (`core/display/ui_text.gd`) at both text sizes,
-Normal (labels 6, body 7, numbers 8, sub-titles 11, titles 14) and Large (7, 9, 10, 13, 16). It
+Normal (labels 6, body 7, numbers 8, sub-titles 11, titles 14) and Large (8, 9, 10, 13, 16). It
 writes a sheet and its metrics in the format of the game's face (`detail` 2: a sheet pixel is a
 picture pixel, half a layout pixel):
 
@@ -80,10 +80,12 @@ class ThinFace(font_art.Face):
         self.asc = cap + 1
         self.desc = 2 if cap <= 7 else round(cap * 0.3)
         self.wc = cap - 2 if cap <= 8 else round(cap * 0.68)
-        self.wn = self.xh if cap <= 8 else round(self.xh * 0.9)
+        # The approved faces (6, 7, 8, 11, 14) as the mockups drew them; 9 keeps the small faces'
+        # widths and gap, so letters never narrow as the cap grows.
+        self.wn = self.xh if cap <= 9 else round(self.xh * 0.9)
         self.ww = self.wn * 2 - 1
         self.wW = self.wc * 2 - 1
-        self.gap = 1 if cap <= 8 else 2
+        self.gap = 1 if cap <= 9 else 2
         self.k = 1
 
 

@@ -24,9 +24,10 @@ enum Role { LABEL, BODY, NUMBER, SUB, TITLE }
 const VARIATIONS: Array[StringName] = [&"ThinLabel", &"ThinBody", &"ThinNumber", &"ThinSub", &"ThinTitle"]
 ## Each role's size at Normal, by Role (the thin face's cap height in picture pixels).
 const NORMAL: Array[int] = [6, 7, 8, 11, 14]
-## Each role's size at Large, by Role: a face up (labels 6 -> 7, body 7 -> 9, numbers 8 -> 10,
-## sub-titles 11 -> 13, titles 14 -> 16), so no two roles share a face at either size.
-const LARGE: Array[int] = [7, 9, 10, 13, 16]
+## Each role's size at Large, by Role: a face or two up (labels 6 -> 8, the smallest the most, body
+## 7 -> 9, numbers 8 -> 10, sub-titles 11 -> 13, titles 14 -> 16), so no two roles share a face at
+## either size.
+const LARGE: Array[int] = [8, 9, 10, 13, 16]
 
 ## The text size now (`TextSize.NORMAL` or LARGE): this machine's, set by `apply`.
 static var text_size: int = TextSize.DEFAULT

@@ -8,7 +8,8 @@ extends RefCounted
 ## A row is an Array of five plain values, in this order:
 ## `[head id (StringName), numbers (PackedFloat64Array, by StaffNumbers.FIELDS), name (String),
 ## cards (PackedStringArray, by slot, "" for an empty one), sigils (PackedStringArray)]`.
-## An empty Array is no staff. Static only; it keeps nothing.
+## An empty Array is no staff. A row from before the damage factor (its numbers one short, the last of
+## FIELDS left out) reads it as 1. Static only; it keeps nothing.
 ##
 ##     var row: Array = StaffRow.of(stack)
 ##     var again: ItemStack = StaffRow.stack_of(row, registry)   # the same numbers, name, cards, sigils
@@ -22,6 +23,8 @@ const NAME: int = 2
 const CARDS: int = 3
 const SIGILS: int = 4
 const SIZE: int = 5
+## The fewest numbers a row has: StaffNumbers.FIELDS before `damage_mult` (2026-12-07).
+const OLDEST_NUMBERS: int = 7
 
 
 ## The row of the staff `stack` (its rolled numbers, else its staff's): empty for no staff.
@@ -45,10 +48,11 @@ static func stack_of(row: Array, registry: RegistryScript) -> ItemStack:
 		return null
 	var head := ItemKinds.content(ItemKinds.STAFF, StringName(str(row[HEAD])), registry) as StaffBase
 	var values: PackedFloat64Array = row[NUMBERS]
-	if head == null or values.size() != StaffNumbers.FIELDS.size():
+	if head == null or values.size() < OLDEST_NUMBERS or values.size() > StaffNumbers.FIELDS.size():
 		return null
+	# A number the row has not (one from before it was added) keeps StaffNumbers' default.
 	var numbers := StaffNumbers.new()
-	for at in StaffNumbers.FIELDS.size():
+	for at in values.size():
 		var field: StringName = StaffNumbers.FIELDS[at]
 		numbers.set(field, roundi(values[at]) if field == &"slots" else values[at])
 	numbers.name = row[NAME]

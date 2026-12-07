@@ -68,6 +68,10 @@ func test_its_loadout_is_its_staffs_hands_bag_and_pick() -> void:
 	var bytes := PackedByteArray()
 	loadout.encode_into(bytes)
 	check_equal(back.decode_at(bytes, 0), "", "it travels as a loadout")
+	for at in made.staffs.size():
+		var sent: StaffNumbers = loadout.staff_rolled(at)
+		var read: StaffNumbers = back.staff_rolled(at)
+		check((sent == null and read == null) or (sent != null and read != null and read.same_as(sent)), "staff %d's numbers travel with it, its damage too" % at)
 
 
 

@@ -74,6 +74,8 @@ var _in_payload: bool = false
 var _useful: Dictionary = {}
 ## The casting body's spell scale (boss plan OB7: `Stats.spell_scale`), × every spell's size.
 var _spell_scale: float = 1.0
+## The staff's damage factor (`StaffBase.damage_mult`; 1 for no staff), × every spell's damage.
+var _damage_mult: float = 1.0
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
 var _changes: Array[CardChange] = []
@@ -94,6 +96,7 @@ func _init(lookup: Callable) -> void:
 ## (run loop RL7a: their grafts and card changes; see the class doc).
 func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
+	_damage_mult = staff.damage_mult if staff != null else 1.0
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
@@ -653,7 +656,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.node = _out.nodes.size()
 	_out.nodes.append(spell)
 	spell.behaviours.resize(ModifierBase.Behaviour.size())
-	var damage: float = carrier_card.base_damage
+	# The staff's own damage factor (`StaffBase.damage_mult`), with the cards' below.
+	var damage: float = carrier_card.base_damage * _damage_mult
 	var mana: float = carrier_card.mana_cost
 	var wind_down: float = carrier_card.wind_down
 	var speed: float = carrier_card.speed

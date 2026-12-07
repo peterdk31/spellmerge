@@ -723,3 +723,21 @@ func test_a_multicast_winds_up_each_carriers_look_in_turn() -> void:
 	check(is_equal_approx(_compile("scatter quick_look heavy slow_look").casts[0].wind_up, 1.8), "the shares add up to its wind-up, as ever")
 	var single: CompiledGroup = _compile("bolt").casts[0].group
 	check_equal(single.wind_look_cards, [&""] as Array[StringName], "a bolt alone: no look")
+
+
+## A staff's damage factor (`StaffBase.damage_mult`, the owner, 2026-12-07) scales every spell it
+## casts, beside the cards' own factors (a fire bolt: 5 × 1.5), its blast's strike too; 1 changes
+## nothing.
+func test_the_staff_s_damage_factor_scales_its_spells() -> void:
+	var plain: CompiledSpell = (_compile("fire blast bolt").casts[0] as CompiledCast).group.spells[0]
+	check_equal(plain.damage, 7.5, "at 1, as the cards say")
+	var stronger := _staff.duplicate() as StaffBase
+	stronger.damage_mult = 1.6
+	var ids: Array[StringName] = [&"fire", &"blast", &"bolt"]
+	var spell: CompiledSpell = ((_spells.call("compile_staff", ids, stronger) as CompiledStaff).casts[0] as CompiledCast).group.spells[0]
+	check(is_equal_approx(spell.damage, 7.5 * 1.6), "times the staff's factor: %s" % spell.damage)
+	check(is_equal_approx(spell.hit.damage, spell.damage), "its hit too")
+	check(spell.blast_hit != null and is_equal_approx(spell.blast_hit.damage, plain.blast_hit.damage * 1.6), "and its blast's")
+	stronger.damage_mult = 1.0
+	var again: CompiledSpell = ((_spells.call("compile_staff", ids, stronger) as CompiledStaff).casts[0] as CompiledCast).group.spells[0]
+	check_equal(again.damage, plain.damage, "a factor of 1 changes nothing")

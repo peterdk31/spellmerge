@@ -226,14 +226,20 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 	var registry: Node = root.get_node("Registry")
 	var dev: StaffBase = registry.get_resource(&"wizard", &"dev") as StaffBase
 	var curl: StaffBase = registry.get_resource(&"wizard", &"curl") as StaffBase
-	check_equal(StaffRoll.value(StaffNumbers.of_base(dev)), 1.0, "the dev staff is the best on every number")
-	check_equal(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")), LootTier.FABLED, "the premade dev-staff builds are fabled (the owner, 2026-12-03)")
+	# The dev staff is the best on every number but its damage, the cards' own (1): never a common drop
+	# (the owner, 2026-12-03), very rare by its numbers.
+	var dev_numbers := StaffNumbers.of_base(dev)
+	check_equal(dev_numbers.damage_mult, 1.0, "the dev staff deals as its cards say")
+	dev_numbers.damage_mult = StaffRoll.SCALE[&"damage_mult"].y
+	check_equal(StaffRoll.value(dev_numbers), 1.0, "the dev staff is the best on every other number")
+	check(LootTier.of(ItemStack.of_staff(dev), registry, root.get_node("Spells")) >= LootTier.VERY_RARE, "the premade dev-staff builds are very rare or better (the owner, 2026-12-03)")
 	var premade: StaffBase = curl.duplicate() as StaffBase
 	premade.cooldown = 0.05
 	premade.slots = 12
 	premade.max_mana = 300.0
 	premade.mana_regen = 40.0
 	premade.spread = 0.0
+	premade.damage_mult = 2.0
 	check_equal(LootTier.of(ItemStack.of_staff(premade), registry, root.get_node("Spells")), LootTier.FABLED, "a premade staff has a tier by its numbers")
 	check_equal(LootTier.of(ItemStack.of_staff(curl), registry, root.get_node("Spells")), LootTier.UNCOMMON, "a starter staff is uncommon")
 	var worst := StaffNumbers.new()
@@ -244,6 +250,7 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 	worst.wind_up = 1.0
 	worst.first_wait = 5.0
 	worst.spread = 30.0
+	worst.damage_mult = 0.1
 	check_equal(StaffRoll.value(worst), 0.0, "past the worst ends counts as the worst")
 	var stack := ItemStack.of_rolled(curl, worst)
 	check_equal(LootTier.of(stack, registry, root.get_node("Spells")), LootTier.COMMON, "a worst staff is common")
@@ -256,7 +263,7 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 			var scale: Vector2 = StaffRoll.SCALE[field]
 			even.set(field, roundi(lerpf(scale.x, scale.y, quality)) if field == &"slots" else lerpf(scale.x, scale.y, quality))
 		check(absf(StaffRoll.value(even) - quality) < 0.0001, "every number at %s is worth %s (%s)" % [quality, quality, StaffRoll.value(even)])
-	var expected: Dictionary = {0.3: LootTier.COMMON, 0.5: LootTier.UNCOMMON, 0.8: LootTier.RARE, 1.0: LootTier.FABLED}
+	var expected: Dictionary = {0.3: LootTier.COMMON, 0.5: LootTier.UNCOMMON, 0.6: LootTier.RARE, 0.68: LootTier.VERY_RARE, 1.0: LootTier.FABLED}
 	for quality: float in expected:
 		var even := StaffNumbers.new()
 		for field: StringName in StaffNumbers.FIELDS:
@@ -344,6 +351,7 @@ func test_a_loadout_carries_a_rolled_staff_s_numbers() -> void:
 	numbers.wind_up = 0.15
 	numbers.first_wait = 0.4
 	numbers.spread = 2.5
+	numbers.damage_mult = 1.35
 	numbers.name = "Quick Moon staff"
 	var made := PlayerLoadout.new()
 	check(made.add_staff(0, &"moon", [&"bolt"] as Array[StringName]), "a staff")
@@ -366,6 +374,83 @@ func test_a_loadout_carries_a_rolled_staff_s_numbers() -> void:
 	var wide := StaffNumbers.new()
 	wide.max_mana = -1.0
 	check(not PlayerLoadout.new().set_staff_rolled(0, wide), "numbers out of range are never written")
+	var none := StaffNumbers.new()
+	none.damage_mult = 0.0
+	var owner := PlayerLoadout.new()
+	owner.add_staff(0, &"moon", [] as Array[StringName])
+	check(not owner.set_staff_rolled(0, none), "a damage of 0 is never written")
+
+
+## The damage factor came after ROLLED (its own section, DAMAGE): a loadout from before it reads every
+## rolled staff's as 1, and a staff whose factor is 1 writes nothing there.
+func test_a_loadout_from_before_the_damage_factor_reads_it_as_one() -> void:
+	var numbers := StaffNumbers.new()
+	numbers.slots = 5
+	numbers.cooldown = 0.4
+	numbers.name = "Quick Moon staff"
+	var made := PlayerLoadout.new()
+	made.add_staff(0, &"moon", [&"bolt"] as Array[StringName])
+	check(made.set_staff_rolled(0, numbers), "a rolled staff at the cards' damage")
+	var bytes := PackedByteArray()
+	made.encode_into(bytes)
+	check_equal(bytes.size(), made.size(), "its size is its bytes")
+	# The same loadout as written before the damage factor: eight sections, DAMAGE (empty: 4 bytes) gone.
+	var old: PackedByteArray = bytes.slice(0, bytes.size() - 4)
+	old[0] = 8
+	var read := PlayerLoadout.new()
+	check_equal(read.decode_at(old, 0), "", "an eight-section loadout is read")
+	check(read.staff_rolled(0) != null and read.staff_rolled(0).same_as(numbers), "its numbers, exactly")
+	check_equal(read.staff_rolled(0).damage_mult, 1.0, "its damage the cards' own")
+	# A factor in DAMAGE for a staff that is not rolled, or one of 1, is refused.
+	var dealt := PlayerLoadout.new()
+	dealt.add_staff(0, &"moon", [] as Array[StringName])
+	dealt.add_staff(1, &"curl", [] as Array[StringName])
+	var strong: StaffNumbers = numbers.with_damage(1.8)
+	check(dealt.set_staff_rolled(0, strong), "a rolled staff that deals more")
+	var strong_bytes := PackedByteArray()
+	dealt.encode_into(strong_bytes)
+	check_equal(strong_bytes.size(), dealt.size(), "its size is its bytes, the factor too")
+	var back := PlayerLoadout.new()
+	check_equal(back.decode_at(strong_bytes, 0), "", "read back")
+	check_equal(back.staff_rolled(0).damage_mult, 1.8, "its factor, exactly")
+	# DAMAGE's payload is its last 11 bytes: a count of 1, the number (16 bits), the factor.
+	var stray: PackedByteArray = strong_bytes.duplicate()
+	stray.encode_u16(stray.size() - 10, 1)
+	check(PlayerLoadout.new().decode_at(stray, 0) != "", "the factor of a premade staff is refused")
+	var plain: PackedByteArray = strong_bytes.duplicate()
+	plain.encode_double(plain.size() - 8, 1.0)
+	check(PlayerLoadout.new().decode_at(plain, 0) != "", "a factor of 1 written is refused")
+	var zero: PackedByteArray = strong_bytes.duplicate()
+	zero.encode_double(zero.size() - 8, 0.0)
+	check(PlayerLoadout.new().decode_at(zero, 0) != "", "a factor of 0 is refused")
+
+
+## A roll's damage lies in its rules' range on its steps (as every number, above), and pays from the
+## budget: a staff rolled with its damage die high has less for the rest than one with it low.
+func test_a_roll_s_damage_pays_from_its_budget() -> void:
+	var rules: StaffRollRules = _rules(&"common")
+	var span: Vector2 = rules.range_of(&"damage_mult")
+	check_equal(span, Vector2(0.5, 2.0), "biome 1's rolls deal half to twice the cards' damage")
+	var damage_die: int = StaffRoll.DIE_FIELDS + StaffNumbers.FIELDS.find(&"damage_mult")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var richer: int = 0
+	for roll in 200:
+		var dice: PackedFloat64Array = _dice(rng)
+		dice[damage_die] = 0.95
+		var high: StaffNumbers = StaffRoll.roll(rules, dice).rolled
+		dice[damage_die] = 0.05
+		var low: StaffNumbers = StaffRoll.roll(rules, dice).rolled
+		check(high.damage_mult >= low.damage_mult, "roll %d: the higher die deals more (%s, %s)" % [roll, high.damage_mult, low.damage_mult])
+		var rest_high: float = 0.0
+		var rest_low: float = 0.0
+		for field: StringName in StaffNumbers.FIELDS:
+			if field != &"damage_mult":
+				rest_high += rules.weight_of(field) * StaffRoll.quality_on(high.value_of(field), rules.range_of(field))
+				rest_low += rules.weight_of(field) * StaffRoll.quality_on(low.value_of(field), rules.range_of(field))
+		if rest_high <= rest_low + 0.0001:
+			richer += 1
+	check_equal(richer, 200, "a high damage always leaves the rest less, or no more")
 
 
 func test_a_loadout_from_before_rolled_staffs_reads_as_premade() -> void:
@@ -388,7 +473,7 @@ func test_a_wizard_s_loadout_brings_its_rolled_staff_back() -> void:
 	var hands: Array[StaffBase] = [curl, null, null, null]
 	var body: Actor = _world.wizard(0, Vector2.ZERO, [[&"bolt"], [], [], []], null, false, hands)
 	_world.add(body)
-	var rolled: ItemStack = StaffRoll.roll(_rules(&"rare"), PackedFloat64Array([0.7, 0.3, 0.2, 0.9, 0.4, 0.6, 0.1, 0.5, 0.8, 0.9, 0.1, 0.9, 0.1]))
+	var rolled: ItemStack = StaffRoll.roll(_rules(&"rare"), PackedFloat64Array([0.7, 0.3, 0.2, 0.9, 0.4, 0.6, 0.1, 0.5, 0.8, 0.6, 0.9, 0.1, 0.9, 0.1]))
 	check(body.inventory.put_on_hand(rolled, 1), "a rolled staff on RT")
 	var loadout: PlayerLoadout = body.inventory.loadout()
 	var again: Actor = Fixture.WizardScene.instantiate() as Actor
@@ -444,7 +529,7 @@ func test_a_head_with_no_staff_name_leaves_the_roll_unnamed() -> void:
 	var rules: StaffRollRules = _rules(&"common").duplicate() as StaffRollRules
 	rules.heads = [head] as Array[StaffBase]
 	rules.words = {}
-	var stack: ItemStack = StaffRoll.roll(rules, PackedFloat64Array([0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.9, 0.0, 0.9, 0.0]))
+	var stack: ItemStack = StaffRoll.roll(rules, PackedFloat64Array([0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.9, 0.0, 0.9, 0.0]))
 	check_equal(stack.rolled.name, "", "unnamed")
 	check(stack.rolled.problems().is_empty(), "so its numbers have no problem: %s" % [stack.rolled.problems()])
 	check_equal(stack.shown_name(), "Sun's staff", "shown by its head's name")
@@ -467,3 +552,39 @@ func test_a_four_section_loadout_reads_as_premade_and_cards_past_the_slots_are_r
 	var two := StaffNumbers.new()
 	two.slots = 2
 	check(not made.set_staff_rolled(0, two), "three cards on a staff of two slots are refused")
+
+
+## A staff as a row (`StaffRow`, what `run_room_filled` carries) keeps its damage factor; a row from
+## before it (its numbers one short) reads it as 1.
+func test_a_staff_row_carries_its_damage_and_an_old_one_reads_one() -> void:
+	var registry: Node = root.get_node("Registry")
+	var curl: StaffBase = registry.get_resource(&"wizard", &"curl") as StaffBase
+	var numbers := StaffNumbers.of_base(curl)
+	numbers.cooldown = 0.4
+	numbers.name = "Mighty Curl staff"
+	var strong: StaffNumbers = numbers.with_damage(1.75)
+	var row: Array = StaffRow.of(ItemStack.of_rolled(curl, strong, [&"bolt"] as Array[StringName]))
+	var again: ItemStack = StaffRow.stack_of(row, registry)
+	check(again != null and again.rolled.same_as(strong), "the same numbers, its damage too")
+	var old: Array = row.duplicate()
+	old[StaffRow.NUMBERS] = (row[StaffRow.NUMBERS] as PackedFloat64Array).slice(0, StaffRow.OLDEST_NUMBERS)
+	var read: ItemStack = StaffRow.stack_of(old, registry)
+	check(read != null, "an old row is read")
+	check_equal(read.rolled.damage_mult, 1.0, "its damage the cards' own")
+	check_equal(read.rolled.cooldown, 0.4, "its other numbers as they were")
+	var short: Array = row.duplicate()
+	short[StaffRow.NUMBERS] = (row[StaffRow.NUMBERS] as PackedFloat64Array).slice(0, 3)
+	check_equal(StaffRow.stack_of(short, registry), null, "a row shorter still is refused")
+	var zero: Array = row.duplicate()
+	var values: PackedFloat64Array = (row[StaffRow.NUMBERS] as PackedFloat64Array).duplicate()
+	values[StaffNumbers.FIELDS.find(&"damage_mult")] = 0.0
+	zero[StaffRow.NUMBERS] = values
+	check_equal(StaffRow.stack_of(zero, registry), null, "a damage of 0 is refused")
+
+
+## The builder's lines show a staff's damage when it is not the cards' own.
+func test_the_builder_s_lines_show_the_damage() -> void:
+	var numbers := StaffNumbers.new()
+	check(not " ".join(numbers.lines()).contains("Damage"), "at 1, no line")
+	check(numbers.with_damage(0.85).lines().has("Damage 85%"), "85%%: %s" % [numbers.with_damage(0.85).lines()])
+	check(numbers.with_damage(1.5).lines().has("Damage 150%"), "150%")

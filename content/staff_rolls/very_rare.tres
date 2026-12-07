@@ -12,6 +12,7 @@ script = ExtResource("1_rules")
 id = &"very_rare"
 ranges = {
 "cooldown": Vector2(1.5, 0.05),
+"damage_mult": Vector2(0.5, 2),
 "first_wait": Vector2(1, 0),
 "mana_regen": Vector2(5, 40),
 "max_mana": Vector2(50, 300),
@@ -21,6 +22,7 @@ ranges = {
 }
 weights = {
 "cooldown": 1.5,
+"damage_mult": 2.0,
 "first_wait": 0.5,
 "mana_regen": 1.0,
 "max_mana": 1.0,
@@ -38,6 +40,7 @@ sigils = Array[StringName]([&"cast_when_hurt", &"cast_when_close", &"cast_when_f
 heads = Array[ExtResource("6_staff")]([ExtResource("2_crystal"), ExtResource("3_curl"), ExtResource("4_moon"), ExtResource("5_star")])
 words = {
 "cooldown": "Quick",
+"damage_mult": "Mighty",
 "mana_regen": "Lively",
 "max_mana": "Brimming",
 "slots": "Heavy",

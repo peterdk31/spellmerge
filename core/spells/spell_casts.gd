@@ -279,8 +279,9 @@ func cancel_wind(actor: int, staff: int) -> void:
 
 ## `actor`'s winding casts are broken (a stagger past its mark, a daze: gameplay/combat/README.md,
 ## "Stagger"; the owner's decision of 2026-12-07): each fizzles (`cast_interrupted`, sent before its
-## mana is asked), its mana is paid all the same (`mana_spend_requested`), no cooldown starts and its
-## staff stays on that cast, free to wind it up again at once. Returns how many broke (0: none wound
+## mana is asked), its mana is paid all the same (`mana_spend_requested`), no cooldown starts, its
+## staff's pose eases back to rest (`StaffPoses.settle`) and its staff stays on that cast, free to wind
+## it up again at once. Returns how many broke (0: none wound
 ## up). Allocates nothing.
 func interrupt_winds(actor: int) -> int:
 	if rt._winding <= 0 or actor < 0 or actor >= Runtime.ACTORS:
@@ -297,6 +298,8 @@ func interrupt_winds(actor: int) -> int:
 			mana = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)].mana
 		_cancel_wind(index)
 		broke += 1
+		# Its staff eases back to rest rather than playing the broken cast's keys on.
+		rt._poses.settle(tag)
 		if rt.events != null:
 			rt.events.cast_interrupted.emit(actor, staff, tag)
 			if mana > 0.0:

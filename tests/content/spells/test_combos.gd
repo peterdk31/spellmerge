@@ -15,7 +15,7 @@ extends "res://tests/support/suite.gd"
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const ComboFiles := preload("res://tests/support/combo_files.gd")
 const MIN_COMBOS: int = 20
-const CHECK_KINDS: Array[String] = ["damaged", "damaged_count", "status", "status_count", "keeps_burning", "reaction", "max_shots", "caster_moved", "lost_at_least", "blocked", "healed", "lost_at_most", "killed", "spawned", "deflected"]
+const CHECK_KINDS: Array[String] = ["damaged", "damaged_count", "status", "status_count", "keeps_burning", "reaction", "max_shots", "caster_moved", "lost_at_least", "blocked", "healed", "lost_at_most", "killed", "spawned", "deflected", "staggered"]
 
 var _combos: Array = []
 ## Files of the catalogue that are not a JSON object.
@@ -147,6 +147,13 @@ func _problem_with(arena: ArenaScript, check_row: Dictionary) -> String:
 		"deflected":
 			if arena.deflects.size() < int(check_row["min"]):
 				return "%d enemy shots deflected, wanted %d" % [arena.deflects.size(), int(check_row["min"])]
+		"staggered":
+			# The imps' interrupt part reached their mark (`share` of it, default 1): a wind-up there
+			# would have broken (gameplay/combat/README.md, "Stagger").
+			var share: float = float(check_row.get("share", 1.0))
+			for index: int in check_row["imps"]:
+				if not arena.staggered(arena.imps[index], share):
+					return "imp %d was staggered to %.2f of its mark, wanted %.2f" % [index, arena.stagger_peaks[index], share]
 		_:
 			return "unknown check kind %s" % kind
 	return ""
@@ -288,6 +295,7 @@ func test_a_combo_check_that_fails_is_reported() -> void:
 	check(_problem_with(arena, {"kind": "damaged", "imps": [0]}) != "", "a missed imp fails the damaged check")
 	check(_problem_with(arena, {"kind": "reaction", "reaction": "shatter"}) != "", "no reaction fails the reaction check")
 	check(_problem_with(arena, {"kind": "spawned", "entity": "decoy", "min": 1}) != "", "no decoy fails the spawned check")
+	check(_problem_with(arena, {"kind": "staggered", "imps": [0]}) != "", "an imp never staggered fails the staggered check")
 	check(_problem_with(arena, {"kind": "frobnicate"}) != "", "an unknown check kind fails")
 	arena.free_all()
 

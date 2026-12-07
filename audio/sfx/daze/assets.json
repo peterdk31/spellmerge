@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/daze/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/daze/daze.sound.json",
+			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
+			"audio_hash": "sha256:8bc62f9894d660913e75f47c59efa48514acd0a51b19110cf11d14f654a11802",
+			"loudness": -28.5,
+			"peak": -12.7
+		},
+		{
+			"path": "audio/sfx/daze/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/daze/daze.sound.json",
+			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
+			"audio_hash": "sha256:8e7b27a4305b00c76ac844e0cc0953ae2bb8135603e2bb7d7be043dfe3af27ce",
+			"loudness": -28.6,
+			"peak": -12.5
+		},
+		{
+			"path": "audio/sfx/daze/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/daze/daze.sound.json",
+			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
+			"audio_hash": "sha256:d5d7cb77bbf3db525fdeb44fabcc51641adca42838b25525551f9f50814cf79a",
+			"loudness": -29.1,
+			"peak": -13.7
+		},
+		{
+			"path": "audio/sfx/daze/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/daze/daze.sound.json",
+			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
+			"audio_hash": "sha256:4a81e2a216d095c56e8db51513c6d5c1661c0df492b84b05fccb830529762d4d",
+			"loudness": -29.8,
+			"peak": -15.2
+		}
+	]
+}

@@ -242,6 +242,14 @@ func tap(player: int, action: StringName) -> void:
 	input.call("send_virtual", player, action, 0.0)
 
 
+## Open `player`'s inventory: Select opens the Select menu on its first tab, Equipment, and Select
+## there goes on to the Inventory tab (the owner, 2026-12-07).
+func open_inventory_tab(player: int) -> void:
+	tap(player, &"inventory")
+	await settle(2)
+	tap(player, &"inventory")
+
+
 ## Picture pixels a layout pixel (PictureGrid): what a sheet laid out on SCREEN is drawn at.
 func sheet_scale() -> int:
 	return PictureGrid.scale_in(root)

@@ -71,10 +71,14 @@ extends CanvasLayer
 ##   (`builder_options_changed`). The same page switches where every corner panel's staff rows
 ##   show a staff's delay, on the button glyph (the default) or on the next cast
 ##   (`reload_style_changed`; owner, 2026-10-27).
-## - `inventory` (Select; Tab) opens that player's inventory (`hud/menus/inventory/`, nodes
-##   Root/Inventory1 to Root/Inventory4, made here; items I7) under the same conditions as the
-##   builder; it closes itself on the same button, on B from its first ring and on Start, and the
-##   corner panel hides while it is open, as for the builder.
+## - `inventory` (Select; Tab) opens that player's Select menu on its first tab, Equipment
+##   (`hud/menus/equipment/`, nodes Root/Equipment1 to Root/Equipment4, made here; the owner,
+##   2026-12-07: "Tabs, Equipment first"), in the whole view with one player and in the seat's quarter
+##   with several (`equipment_room`), under the same conditions as the builder. Its Select (or LB / RB
+##   on its tab row) asks for the Inventory tab (`tab_wanted`): it closes and the seat's inventory
+##   (`hud/menus/inventory/`, nodes Root/Inventory1 to Root/Inventory4; items I7) opens, which closes
+##   itself on Select, on B from its first ring and on Start. The corner panel hides while either
+##   covers it, as for the builder.
 ## - `pause` (Start; Escape) closes the menu its player has open (the builder, or the pause menu
 ##   they opened); with none open it opens the pause menu (`hud/menus/pause/`, node
 ##   Root/PauseMenu), which stops the game for everyone and is worked by the player who opened
@@ -152,6 +156,7 @@ const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const InventoryScript := preload("res://hud/menus/inventory/inventory_menu.gd")
+const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const RingZoomScript := preload("res://hud/builder/rings/ring_zoom.gd")
 const RingKindsScript := preload("res://hud/builder/rings/ring_kinds.gd")
 const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
@@ -219,6 +224,8 @@ var _save_keeper: SaveKeeperScript = null
 var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
+## Each seat's Equipment screen, the Select menu's first tab (`hud/menus/equipment/`).
+var _equipments: Array[EquipmentScript] = []
 var _rewards: Array[RewardMenuScript] = []
 ## What every item card shows (the hints' and the reward menus'): the seats' hands, Spells, the registry.
 var _card_data: ItemCardDataScript = null
@@ -342,6 +349,14 @@ func _ready() -> void:
 		root_control.move_child(inventory, _panels[0].get_index())
 		_inventories.append(inventory)
 	for player in PLAYER_COUNT:
+		var equipment := EquipmentScript.new()
+		equipment.name = "Equipment%d" % (player + 1)
+		equipment.index = player
+		root_control.add_child(equipment)
+		# Under the corner panels, as the inventories.
+		root_control.move_child(equipment, _panels[0].get_index())
+		_equipments.append(equipment)
+	for player in PLAYER_COUNT:
 		var reward := RewardMenuScript.new()
 		reward.name = "Reward%d" % (player + 1)
 		reward.index = player
@@ -412,6 +427,10 @@ func _ready() -> void:
 	_card_data.spells = spells
 	_card_data.registry = get_node_or_null(^"/root/Registry")
 	_card_data.bind(events)
+	for equipment in _equipments:
+		equipment.card_data = _card_data
+		equipment.bind(events, ui_focus, input)
+		equipment.tab_wanted.connect(_on_tab_wanted)
 	for reward in _rewards:
 		reward.card_data = _card_data
 		reward.bind(events, ui_focus)
@@ -573,6 +592,8 @@ func step_corners() -> void:
 			_rewards[player].move_room(reward_room(player))
 			_merges[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
+		# Each frame (it returns at once when unchanged): a seat joining makes the whole view a quarter.
+		_equipments[player].move_room(equipment_room(player))
 		_refresh_in(player, view)
 
 
@@ -721,7 +742,8 @@ func poll() -> void:
 			elif back_now and _may_open_menu(player, had_menu):
 				_radials[player].open_builder()
 			elif inventory_now and _may_open_menu(player, had_menu):
-				_inventories[player].open_inventory()
+				# Select opens its menu on the first tab, Equipment (the owner, 2026-12-07).
+				_open_equipment(player)
 			elif _rewards[player].wants_open() and _may_open_menu(player, had_menu):
 				# A refused pick (or a reroll of another count) opens again once the seat is free for it.
 				_open_reward(player, _rewards[player].wanted())
@@ -779,7 +801,7 @@ func _may_open_menu(player: int, had_menu: bool) -> bool:
 
 ## Whether `player` has a menu open: their builder, their inventory, or the pause menu they work.
 func _has_menu(player: int) -> bool:
-	return _radials[player].is_open() or _inventories[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
+	return _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
 
 
 
@@ -865,6 +887,8 @@ func _on_pause_pressed(player: int) -> void:
 		_radials[player].close_builder()
 	elif _inventories[player].is_open():
 		_inventories[player].close_inventory()
+	elif _equipments[player].is_open():
+		_equipments[player].close_equipment()
 	elif _rewards[player].is_open():
 		_rewards[player].close_menu()
 	elif _merges[player].is_open():
@@ -907,6 +931,38 @@ func get_radial(player: int) -> RadialScript:
 	if player < 0 or player >= PLAYER_COUNT:
 		return null
 	return _radials[player]
+
+
+## The Equipment screen of `player` (the Select menu's first tab), or null for a bad index.
+func get_equipment(player: int) -> EquipmentScript:
+	if player < 0 or player >= PLAYER_COUNT:
+		return null
+	return _equipments[player]
+
+
+## Open seat `player`'s Select menu on its first tab, Equipment, in its room.
+func _open_equipment(player: int) -> void:
+	_equipments[player].move_room(equipment_room(player))
+	_equipments[player].open_equipment()
+
+
+## A seat's open Select menu asked for its other tab: Equipment gives way to the Inventory (whose
+## Select closes it, as before).
+func _on_tab_wanted(player: int, tab: int) -> void:
+	if player < 0 or player >= PLAYER_COUNT or tab != EquipmentScript.INVENTORY_TAB:
+		return
+	_equipments[player].close_equipment()
+	_inventories[player].open_inventory()
+
+
+## Where seat `player`'s Equipment screen lies: the whole view with one player, else the seat's
+## quarter (its own corner's, or its pane's on the equal split), as the inventory's.
+func equipment_room(player: int) -> Rect2:
+	var view: Vector2 = (get_node("Root") as Control).size
+	if _joined.count(true) <= 1:
+		return Rect2(Vector2.ZERO, view)
+	var origin: Vector2 = _corners.quarter_at(player) if _menus_at[player].is_finite() else SeatCornersScript.quarter_origin(player, view)
+	return Rect2(origin, (view * 0.5).floor())
 
 
 ## The inventory of `player`, or null for a bad index.
@@ -972,6 +1028,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 	for player in PLAYER_COUNT:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
+		_equipments[player].close_equipment()
 		_rewards[player].close_menu()
 		_merges[player].close_menu()
 
@@ -1016,6 +1073,10 @@ func _covered(player: int, view: Vector2) -> bool:
 		return true
 	var merge: MergeMenuScript = _merges[player]
 	if merge.visible and Rect2(merge.position, merge.size).intersects(at):
+		return true
+	var equipment: EquipmentScript = _equipments[player]
+	# While open (fading out, the panel shows again under it).
+	if equipment.is_open() and Rect2(equipment.position, equipment.size).intersects(at):
 		return true
 	if not _radials[player].visible and not _inventories[player].visible:
 		return false
@@ -1185,6 +1246,7 @@ func _reset_all() -> void:
 	for player in PLAYER_COUNT:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
+		_equipments[player].close_equipment()
 		_merges[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)
@@ -1201,6 +1263,7 @@ func _on_stats_changed(player: int, health: float, max_health: float, _mana: flo
 		if health <= 0.0:
 			_radials[player].close_builder()
 			_inventories[player].close_inventory()
+			_equipments[player].close_equipment()
 
 
 ## What the relics of the actor `actor` do now (`relics_changed`, run loop RL7c): its ward slots kept
@@ -1218,6 +1281,7 @@ func _on_inventory_announced(player: int, _body: int) -> void:
 	if player >= 0 and player < PLAYER_COUNT:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
+		_equipments[player].close_equipment()
 		# Another body's numbers follow: no hit flash for the change, and none of the last body's
 		# mana held or told is read for this one's staff rows (review, items I8).
 		_panels[player].forget_health()

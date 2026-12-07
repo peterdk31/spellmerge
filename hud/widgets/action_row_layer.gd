@@ -7,6 +7,7 @@ extends Control
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 ## What an entry's icon is: none, two arrows (switch the one compared), one arrow (the next action).
 enum Icon { NONE, SWITCH, NEXT }
@@ -30,9 +31,10 @@ const SPACE: float = 7.0
 const ICON_WIDTH: float = 8.0
 const TEXT: Color = Color(0.95, 0.96, 0.98)
 const REFUSED: Color = Color(0.9, 0.25, 0.22, 1.0)
-## The icons' tones (`PixelShape`: Outline, light, base, shadow): white stone, lit from the top-left.
-const ICON_TONES: PackedColorArray = [Color("#14121f"), Color("#ffffff"), Color("#d4d0e0"), Color("#7a7694")]
-## The icons in art pixels (`#` filled; the Outline is added round them): SWITCH two arrows, the
+## The icons' tones (`PixelShape`: Outline, light, base, shadow): flat, one material in the flat look's
+## text colour, as the button chips (`HudArt`'s flat look, the owner's of 2026-12-07).
+const ICON_TONES: PackedColorArray = [HudArt.TEXT, HudArt.TEXT, HudArt.TEXT, HudArt.TEXT]
+## The icons in art pixels (`#` filled; flat, no Outline or shade, as the chips): SWITCH two arrows, the
 ## upper pointing right and the lower left; NEXT one arrow pointing right.
 const SWITCH_ROWS: Array[String] = [
 	"..........#...",
@@ -158,14 +160,14 @@ func _place_glyph(index: int, player: int, action: StringName, x: float) -> floa
 ## The SWITCH icon (two arrows), baked once.
 static func switch_icon() -> PixelShape:
 	if _switch == null:
-		_switch = PixelShape.from_rows(PackedStringArray(SWITCH_ROWS), true)
+		_switch = PixelShape.from_rows(PackedStringArray(SWITCH_ROWS), false, false)
 	return _switch
 
 
 ## The NEXT icon (one arrow), baked once.
 static func next_icon() -> PixelShape:
 	if _next == null:
-		_next = PixelShape.from_rows(PackedStringArray(NEXT_ROWS), true)
+		_next = PixelShape.from_rows(PackedStringArray(NEXT_ROWS), false, false)
 	return _next
 
 

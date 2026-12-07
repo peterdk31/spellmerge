@@ -1,12 +1,13 @@
 extends "res://tests/support/screenshot.gd"
-## The button glyphs (`glyphs_sheet`), one row per kind of controller (keyboard, keyboard with the mouse, Xbox,
-## PlayStation, Switch and a plain gamepad) and one column per action (the four staffs, accept,
-## back, alternate, pause), at 2x.
+## The button glyphs, flat chips (`glyphs_sheet`; the owner's choice of 2026-12-07), one row per kind
+## of controller (keyboard, keyboard with the mouse, Xbox, PlayStation, Switch and a plain gamepad)
+## and one column per action (the four staffs, accept, back, alternate, extra, pause, inventory, the
+## pages, the d-pad's arms and the whole d-pad), at 2x.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 
-const ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4", &"accept", &"back", &"alternate", &"pause"]
+const ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4", &"accept", &"back", &"alternate", &"extra", &"pause", &"inventory", &"page_prev", &"page_next", &"quick_up", &"quick_left", &"dpad"]
 const PAD_NAMES: Dictionary = {0: "Xbox One Controller", 1: "PS5 Controller", 2: "Nintendo Switch Pro Controller", 3: "Generic Pad"}
 const ROW_HEIGHT: float = 44.0
 
@@ -44,7 +45,7 @@ func take() -> void:
 			line.add_child(glyph)
 			glyph.show_action(player, action)
 			glyph.position = Vector2(x, 0.0)
-			x += glyph.custom_minimum_size.x + 6.0
+			x += glyph.custom_minimum_size.x + 4.0
 	await settle()
 	var image: Image = await grab()
 	for manager: Node in [pads, keys, mouse]:

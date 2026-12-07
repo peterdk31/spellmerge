@@ -69,7 +69,7 @@ extends ActorController
 ##   player, slot, body)` takes one off (`Inventory.wear_relic`, `take_off_relic`; refused as they say:
 ##   SLOTS_FULL, NO_SLOT, NO_ITEM); `relics_worn_changed(seat, worn)` tells the HUD what each slot
 ##   wears, after `inventory_announced` and on every change. Only a worn relic does anything: an active
-##   relic used (from the inventory or its d-pad arm) while not worn is refused (NOT_WORN, a hint to
+##   relic used (from its d-pad arm, or `bag_use_requested`) while not worn is refused (NOT_WORN, a hint to
 ##   wear it), bound or not.
 ## - **Down** (items I7b): while the shown body is down every request of the builder's and the
 ##   inventory's is refused (NO_DOWN, as `build_refused` or `inventory_refused`) and changes nothing.

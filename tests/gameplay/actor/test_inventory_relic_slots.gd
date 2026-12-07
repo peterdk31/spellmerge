@@ -193,3 +193,19 @@ func test_the_commands_wear_and_take_off_and_tell_the_hud() -> void:
 	_world.run(1)
 	check_equal(_refused, ["That is no longer the body you play."] as Array[String], "for another body: refused")
 	check_equal(body.inventory.worn_relics(), _worn("- spark_ward"), "and nothing changed")
+
+
+func test_relics_taken_before_its_start_fill_the_runs_slots() -> void:
+	var staff := StaffBase.new()
+	staff.id = &"test"
+	staff.slots = 1
+	var hands: Array[StaffBase] = [staff, null, null, null]
+	var body: Actor = _world.wizard(0, Vector2.ZERO, [[&"bolt"], [], [], []], null, false, hands)
+	body.sim = Sim.new()
+	body.sim.rules.relic_slots = 4
+	body.inventory.registry = _world.registry
+	for id: StringName in [FIRE, FROST, SPARK]:
+		_take(body, id)
+	_world.add(body)
+	check_equal(body.inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward -"), "all three worn in the run's four slots")
+	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost", &"lightning"]), "and all three ward")

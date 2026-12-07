@@ -246,7 +246,10 @@ func setup(owner_actor: Actor) -> void:
 		for bag: StringName in ItemKinds.BAGS:
 			_capacity[bag] = actor.sim.rules.bag_capacity(bag)
 		slots = actor.sim.rules.relic_slot_count()
-	# Its relic slots, as the run gives them (told as it attaches: `_tell_relics`, its Caster reads them).
+	# Its relic slots, as the run gives them (told as it attaches: `_tell_relics`, its Caster reads them):
+	# a relic taken before its start worn in a free one, as if taken now; a loadout's slots as it said.
+	if not _staffs_given:
+		_wear_unsaid = true
 	_settle_worn(slots)
 	var caster: Caster = actor.caster
 	if not _staffs_given:
@@ -297,6 +300,8 @@ func loadout() -> PlayerLoadout:
 		if held[at] != NO_STAFF and made.staff_id(held[at]) == &"":
 			held[at] = NO_STAFF
 	made.set_hands(held)
+	# What is worn before the bags' stacks, so a loadout at its limit loses a stack, never the slots.
+	made.set_worn(_worn)
 	for bag: StringName in ItemKinds.BAGS:
 		for stack: ItemStack in _stacks(bag):
 			if stack.number == NO_STAFF:
@@ -304,7 +309,6 @@ func loadout() -> PlayerLoadout:
 	for slot in QUICK_SLOTS:
 		if _quick_ids[slot] != &"":
 			made.set_quick(slot, _quick_bags[slot], _quick_ids[slot])
-	made.set_worn(_worn)
 	return made
 
 
@@ -1574,18 +1578,21 @@ func _say_bag(bag: StringName) -> void:
 	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
 		# A worn relic dropped or taken out comes off its slot (`_fit_worn`).
 		_fit_worn()
-		_say_relics()
+		_say_relics(false)
 	_signals.bag_changed.emit(bag)
+	if bag == ItemKinds.bag_of(ItemKinds.RELIC):
+		# After the bag, so the HUD mirrors the slots against the bag as it is now.
+		_signals.worn_changed.emit()
 
 
 ## What its worn relics do, worked out once (RL7c, `RelicEffects`): its own body's Caster is handed it and
 ## builds its staffs with their grafts and changes at once (RL7a); the other areas hear it in the one
 ## event (`relics_changed`: Combat its wards and passes, the HUD its signs); then every staff's plan (a
 ## builder's view: grafts, and the wards that strike its warning signs, RL7b) is told again, and what
-## the slots wear (`worn_changed`). (A re-tell asked after a snapshot, `relics_asked`, reaches the event
+## the slots wear (`worn_changed`, unless `tell_worn` is false: the caller tells it). (A re-tell asked after a snapshot, `relics_asked`, reaches the event
 ## only: the Caster reads the slots in its own `rebuild_derived`, and its compiled staffs are Spells'
 ## state.)
-func _say_relics() -> void:
+func _say_relics(tell_worn: bool = true) -> void:
 	_edited = _edited or _started
 	var effects: RelicEffects = relic_effects()
 	if actor != null and actor.caster != null:
@@ -1593,7 +1600,8 @@ func _say_relics() -> void:
 	_tell_relics(effects)
 	for number: int in numbers():
 		_signals.staff_changed.emit(number)
-	_signals.worn_changed.emit()
+	if tell_worn:
+		_signals.worn_changed.emit()
 
 
 func _say_staff(number: int) -> void:

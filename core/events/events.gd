@@ -1029,7 +1029,8 @@ func _on_command(...args: Array) -> void:
 
 # --- The relics' effects (run loop RL7b, RL7c; sender: actor) ---------------
 
-## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
+## Sender: actor (its Inventory). The relics the actor `actor` wears (its relic slots: only a worn relic
+## does anything) or its relics bag changed, or it was asked for
 ## (`relics_asked`): `effects` is what its relics do, worked out once (`RelicEffects`, core/base: each
 ## copy counted; never changed by a listener). The one channel of every relic effect; each listener
 ## reads its own part (its own body's Caster is handed the same summary by the Inventory: `shaping`,

@@ -280,7 +280,7 @@ var _contact_left: PackedFloat32Array = PackedFloat32Array()
 ## its push; and what it takes itself still lands (a potion's heal, `health_gift_requested`).
 var _air: PackedByteArray = PackedByteArray()
 ## Each actor's wards (run loop RL7b, `RelicBase.ward_bits`: a bit an element it takes no damage of),
-## by actor id. Not state (DERIVED): worked out from its relics bag, which is the state; told by its
+## by actor id. Not state (DERIVED): worked out from the relics it wears (its relic slots), which are the state; told by its
 ## Inventory (`relics_changed`), asked again as a body is registered and after a snapshot
 ## (`relics_asked`), and 0 once its row is freed.
 var _wards: PackedInt32Array = PackedInt32Array()

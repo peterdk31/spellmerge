@@ -11,6 +11,10 @@ extends RefCounted
 ##   arena.install_cards(0, 0, [&"fire", &"bolt"])
 ##   arena.cast(0, 0)
 ##   arena.run(1.0)
+##
+## Every imp has an enemy's stagger meter (`CombatStagger`, kind `enemy`: its interrupt mark a
+## quarter of its health) and no casts; `stagger_peak` is how near its interrupt part came to that
+## mark (a combo's `staggered` check: what a jolted shot would break).
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -48,6 +52,13 @@ var combat: CombatScript
 var entities: EntitiesScript = null
 ## Every imp added, in order.
 var imps: Array[Node2D] = []
+## Each imp's highest interrupt part seen after a step, as a share of its mark (0 to 1), in `imps`' order.
+var stagger_peaks: PackedFloat32Array = PackedFloat32Array()
+## Each imp's row in Combat (its actor id), and the health it was given, in `imps`' order.
+var _imp_rows: PackedInt32Array = PackedInt32Array()
+var _imp_health: PackedFloat32Array = PackedFloat32Array()
+## The stagger kind every imp's meter is (`StaggerRules`): a plain enemy's.
+const IMP_STAGGER: StringName = &"enemy"
 ## Every caster_move_requested as [caster, mode] (a dash card moves its caster, staffs A6a).
 var caster_moves: Array = []
 ## Every reaction_triggered as [caster, id, position].
@@ -119,7 +130,12 @@ func add_imp(at: Vector2, health: float = IMP_HEALTH, offset: Vector2 = Vector2.
 	var imp := _own(Node2D.new()) as Node2D
 	_root.add_child(imp)
 	Actor.set_place_of(imp, at)
-	combat.register_actor(imp, health, IMP_RADIUS, 0, offset)
+	var row: int = combat.register_actor(imp, health, IMP_RADIUS, 0, offset)
+	# A plain body has no meter of its own (`Combat._register`): an imp's is an enemy's, with no casts.
+	combat.stagger.open(row, IMP_STAGGER, false, health)
+	stagger_peaks.append(0.0)
+	_imp_rows.append(row)
+	_imp_health.append(health)
 	if cover != null:
 		# An actor of the table, so the floor's statuses and strikes reach it.
 		var id: int = projectiles.actors.open(ActorSeats.ActorsScript.TEAM_ENEMIES, ActorSeats.ActorsScript.RAMP_ENEMY)
@@ -293,13 +309,39 @@ func run(seconds: float) -> void:
 					Actor.set_place_of(imp, imp.global_position + combat.consume_knockback(imp, STEP) * STEP)
 		time += STEP
 		peak_shots = maxi(peak_shots, projectiles.get_count())
+		_note_stagger()
+
+
+## Each imp's interrupt part after a step, its highest kept in `stagger_peaks`.
+func _note_stagger() -> void:
+	for i in imps.size():
+		if not is_instance_valid(imps[i]):
+			continue
+		var row: int = _imp_rows[i]
+		var mark: float = combat.stagger.mark_of(row)
+		if mark > 0.0:
+			stagger_peaks[i] = maxf(stagger_peaks[i], combat.stagger.toward_of(row) / mark)
+
+
+## True when `imp`'s interrupt part reached `share` of its mark (1: the mark, where a wind-up breaks),
+## within one step's drain: the part is read after each step, so a hit that just reaches the mark
+## has drained that much by then.
+func staggered(imp: Node2D, share: float = 1.0) -> bool:
+	var i: int = imps.find(imp)
+	if i < 0:
+		return false
+	var drain: float = combat.stagger.rules.kind_of(IMP_STAGGER).drain_share * STEP if combat.stagger.rules != null else 0.0
+	return stagger_peaks[i] + drain + 0.0001 >= share
 
 
 ## Health `imp` has lost (all of it once it is dead and gone).
 func lost(imp: Node2D) -> int:
+	# Of the health it was given (an imp of other health than IMP_HEALTH loses from its own).
+	var i: int = imps.find(imp)
+	var given: float = _imp_health[i] if i >= 0 else IMP_HEALTH
 	var left: float = combat.health_of(imp) if is_instance_valid(imp) else -1.0
 	# Whole points: health is decimal, 7.5 lost is 7 (a hair over, for float sums of specks).
-	return roundi(IMP_HEALTH) if left < 0.0 else floori(IMP_HEALTH - left + 0.0001)
+	return roundi(given) if left < 0.0 else floori(given - left + 0.0001)
 
 
 ## True when `imp` has died (a spell's hit or anything else took all its health).
@@ -340,6 +382,9 @@ func free_all() -> void:
 			object.free()
 	_owned.clear()
 	imps.clear()
+	stagger_peaks.clear()
+	_imp_rows.clear()
+	_imp_health.clear()
 	# Its listeners capture this object, which holds the bus: let go so both are freed.
 	bus = null
 

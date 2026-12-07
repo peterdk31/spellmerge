@@ -4,6 +4,9 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## - `stagger_fizzle`: the Cinder Rod's bolt winding up, its lane whole, then hit past its mark: its
 ##   lane breaks apart where it is and `wind_broken` puffs on its staff tip, one frame a row.
+## - `stagger_settle`: a Rod holding a slam, its hammer raised in the wind-up, then hit past its
+##   mark: its staff eases back to rest from where it was (`StaffPoses.settle`), a frame every three
+##   frames, one row each.
 ## - `stagger_bar`: a stray whose meter is half full, its Gold bar under its feet; and
 ##   `stagger_bar_panel`, player 1's corner panel with the Gold stagger line under its health.
 ## - `stagger_dazed`: the Old Broom dazed by a full meter, the sparks over its head, frames a row
@@ -28,6 +31,7 @@ func take() -> void:
 	Actor.set_place_of(wizard, wizard.global_position + EAST_STEP)
 	await settle(10)
 	await _fizzle(wizard)
+	await _settle_staff(wizard)
 	await _bar(wizard)
 	await _dazed(wizard)
 
@@ -60,6 +64,42 @@ func _fizzle(wizard: Actor) -> void:
 		var row: Image = crop_round(frames[i], middle, half)
 		stack.blit_rect(row, Rect2i(Vector2i.ZERO, row.get_size()), Vector2i(0, first.get_height() * i))
 	save(stack, "stagger_fizzle")
+	body.queue_free()
+	await settle(40)
+
+
+## A Rod holding a slam winds it up, then a hit past its mark breaks it: its staff eases back to
+## rest, a frame every three frames.
+func _settle_staff(wizard: Actor) -> void:
+	var data: EnemyBase = ROD.duplicate() as EnemyBase
+	var entry := StaffCards.new()
+	entry.staff = ROD.staffs[0].staff
+	entry.cards = [&"slam"] as Array[StringName]
+	data.staffs = [entry] as Array[StaffCards]
+	var body: Actor = _stray(data, wizard.global_position - Vector2(70.0, 0.0))
+	await settle(4)
+	body.caster.cast(0)
+	if not await wait_for(func() -> bool: return body.caster.is_winding(0), 60):
+		fail("the Rod did not wind up its slam")
+		return
+	await settle(roundi(body.caster.wind_left(0) * 60.0 * 0.5))
+	if not body.caster.is_winding(0):
+		fail("the slam left before it was broken")
+		return
+	var at: Vector2 = on_screen(body.global_position + Vector2(0.0, -14.0))
+	var frames: Array[Image] = [await grab()]
+	_combat().call("hit", EventsScript.NO_PLAYER, body, float(_combat().get("stagger").call("mark_of", body.id)))
+	for i in 6:
+		await settle(3)
+		frames.append(await grab())
+	var half := Vector2i(40, 32)
+	var first: Image = crop_round(frames[0], at, half)
+	var strip: Image = Image.create_empty(first.get_width() * frames.size(), first.get_height(), false, first.get_format())
+	for i in frames.size():
+		var cell: Image = crop_round(frames[i], at, half)
+		strip.blit_rect(cell, Rect2i(Vector2i.ZERO, cell.get_size()), Vector2i(first.get_width() * i, 0))
+	strip.resize(strip.get_width() * 2, strip.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	save(strip, "stagger_settle")
 	body.queue_free()
 	await settle(40)
 

@@ -1,0 +1,75 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.06,
+		"seed": 211
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1400,
+				"q": 1.4
+			},
+			"length": 0.03,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.0
+			},
+			"gain": -10
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 90,
+				"to": 22
+			},
+			"filter": {
+				"type": "band",
+				"from": 1100,
+				"to": 500,
+				"q": 1.1
+			},
+			"start": 0.01,
+			"length": 0.24,
+			"drive": 1.6,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 1.2
+			},
+			"gain": -9
+		},
+		{
+			"source": "triangle",
+			"pitch": {
+				"from": 520,
+				"to": 140
+			},
+			"start": 0.004,
+			"length": 0.12,
+			"amp": {
+				"attack": 0.003,
+				"shape": "perc",
+				"power": 1.8
+			},
+			"gain": -12
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.15,
+			"size": 0.6
+		},
+		"lowpass": 5000
+	},
+	"notes": "A wind-up broken off, its spell fizzling out on the staff: a small snapped spark, then a sputter of crackle slowing and sinking to nothing, with a tiny tone dropping under it. Short and low, 3 dB under the family's level (gain -3): one blast can break many casts at once, and it plays at most once a frame (Audio.ONCE_A_FRAME).",
+	"gain": -3
+}

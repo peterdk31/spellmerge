@@ -35,7 +35,7 @@ Element interactions are rows in `reactions.tres` (`ReactionTable` of `ReactionR
 
 ### The combo row rule
 
-**Every new component comes with at least two combos that work**, one file each in its own `combos/`, named like the combo's `id`. Keys: `id`, `name`, `does`, `casts` (`staff`, `cards`, optional `at`, `player`), `imps`, optional `walls`, `seconds`, `checks` (`damaged`, `status`, `status_count`, `lost_at_least`, `keeps_burning`, `reaction`, `max_shots`, `caster_moved`, `blocked`, `deflected`, `killed`), optional `guard`, `foes`, `needs`. Copy a file from a card's `combos/`. `tests/content/spells/test_combos.gd` plays them all.
+**Every new component comes with at least two combos that work**, one file each in its own `combos/`, named like the combo's `id`. Keys: `id`, `name`, `does`, `casts` (`staff`, `cards`, optional `at`, `player`), `imps`, optional `walls`, `seconds`, `checks` (`damaged`, `status`, `status_count`, `lost_at_least`, `keeps_burning`, `reaction`, `max_shots`, `caster_moved`, `blocked`, `deflected`, `killed`, `staggered`: the imps' interrupt part reached its mark, or `share` of it; every imp has an enemy's stagger meter), optional `guard`, `foes`, `needs`. Copy a file from a card's `combos/`. `tests/content/spells/test_combos.gd` plays them all.
 
 ### What a new element still needs outside its folder
 

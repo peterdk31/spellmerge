@@ -1,9 +1,10 @@
 {
 	"id": "jolt_swing",
 	"name": "Jolting swing",
-	"does": "A jolted swing hits the imp in front of the caster for its plain damage.",
+	"does": "A jolted swing hits the imp in front of the caster for its plain damage and staggers it to its interrupt mark, where a plain swing falls short.",
 	"casts": [{"staff": 0, "cards": ["jolt", "swing"]}],
-	"imps": [[20, 0]],
+	"imps": [[20, 0, 40]],
 	"seconds": 1.0,
-	"checks": [{"kind": "damaged", "imps": [0]}]
+	"needs": "jolt",
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "staggered", "imps": [0]}]
 }

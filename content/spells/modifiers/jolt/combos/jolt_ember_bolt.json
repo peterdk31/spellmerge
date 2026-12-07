@@ -1,9 +1,10 @@
 {
 	"id": "jolt_ember_bolt",
 	"name": "Jolted ember bolt",
-	"does": "A jolted fire bolt still burns and hurts as a plain one: the jolt is all in the stagger.",
+	"does": "A jolted fire bolt still burns and hurts as a plain one, and staggers the imp to its interrupt mark, where a plain one fills only a third of it.",
 	"casts": [{"staff": 0, "cards": ["jolt", "fire", "bolt"]}],
-	"imps": [[100, 0]],
+	"imps": [[100, 0, 80]],
 	"seconds": 1.5,
-	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "burn"}]
+	"needs": "jolt",
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "burn"}, {"kind": "staggered", "imps": [0]}]
 }

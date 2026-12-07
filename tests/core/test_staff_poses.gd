@@ -112,6 +112,30 @@ func test_every_carrier_moves_the_staff() -> void:
 			check(not (card as CarrierCard).staff_pose.is_empty(), "%s has a staff animation" % id)
 
 
+## A broken cast (`StaffPoses.settle`, a stagger's interrupt) stops its animation where the staff is
+## and eases it back to rest over SETTLE_SECONDS: no jump as it begins, between the two halfway, over
+## once it is there. Another cast's tag changes nothing.
+func test_a_broken_cast_eases_the_staff_back_to_rest() -> void:
+	var card: CarrierCard = _card(&"broken", &"atom", [{"phase": "wind", "at": 1.0, "turn": 60, "lift": 6, "glow": 1.0}, {"phase": "after", "at": 0.2}] as Array[Dictionary])
+	card.wind_up = 1.0
+	_cast(&"broken")
+	arena.run(0.5)
+	var poses: StaffPoses = arena.spells.poses()
+	var before: Vector3 = poses.staff_pose(0)
+	check(before.y > 1.0 and poses.staff_glow(0) > 0.2, "it winds up: %s" % before)
+	var tag: int = int(poses.get("_pose_tag")[0])
+	poses.settle(tag + 1)
+	check_equal(poses.staff_pose(0), before, "another cast's tag changes nothing")
+	poses.settle(tag)
+	check(poses.staff_pose(0).is_equal_approx(before), "settling starts where the staff was, no jump: %s" % poses.staff_pose(0))
+	arena.run(StaffPoses.SETTLE_SECONDS * 0.5)
+	var half: Vector3 = poses.staff_pose(0)
+	check(half.y > 0.05 and half.y < before.y and absf(half.x) < absf(before.x), "halfway back: %s" % half)
+	check(poses.staff_glow(0) < 1.0, "its glow fading")
+	arena.run(StaffPoses.SETTLE_SECONDS)
+	check_equal(poses.staff_pose_dir(0), Vector2.ZERO, "then at rest, over")
+
+
 ## A finished animation is known to be over (`StaffPoses._pose_ended`, so its looks stop walking its
 ## keys each step): a new cast plays again, and a snapshot that gives back an earlier clock plays it
 ## where that clock has it.

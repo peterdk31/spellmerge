@@ -93,8 +93,10 @@ func test_its_hit_carries_the_factor_on_every_hitting_carrier() -> void:
 func test_two_cards_multiply_and_an_echo_or_blast_keeps_it() -> void:
 	check_equal(_first([&"jolt", &"jolt", &"bolt"]).hit.stagger, 16.0, "two cards: 4 x 4")
 	var echoed: CompiledSpell = _first([&"jolt", &"echo", &"blast", &"bolt"])
-	check_equal(echoed.echo_hit.stagger, 4.0, "its echo staggers as much a point of damage")
-	check_equal(echoed.blast_hit.stagger, 4.0, "its blast too")
+	check_equal(echoed.echo_hit.stagger, 4.0, "its echo's weaker damage is jolted as much")
+	check_equal(echoed.blast_hit.stagger, 4.0, "its blast's too")
+	var zapped: CompiledSpell = _first([&"jolt", &"zap", &"bolt"])
+	check_equal(zapped.zap_hit.stagger, 4.0, "its zap's arc too")
 
 
 ## The meter: a jolted shot's hit fills it by four times its damage (and the same shove as a plain

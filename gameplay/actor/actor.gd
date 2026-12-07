@@ -1207,9 +1207,16 @@ func passes_mouths() -> bool:
 	return controller != null and controller.seat >= 0 and (projectiles == null or not projectiles.grid().sealed_at(place()))
 
 
+## True for a body a seat plays as its own (a wizard: its home controller has a seat), whoever drives it
+## now: a possessed foe is not one, a wizard another possesses is. Anything else (enemies, elites,
+## bosses, souls, props) is no seat's.
+func is_seat_body() -> bool:
+	return home_controller != null and home_controller.seat >= 0
+
+
 ## True for a body that comes back from a fall (a wizard: a seat's own body); anything else dies of it.
 func returns_from_falls() -> bool:
-	return home_controller != null and home_controller.seat >= 0
+	return is_seat_body()
 
 
 ## It falls now (see the class doc): whom to put it down to, its moves ended where it is, still.

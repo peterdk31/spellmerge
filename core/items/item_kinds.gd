@@ -38,6 +38,9 @@ const BAGS: Array[StringName] = [&"staffs", &"cards", &"relics", &"potions", &"s
 const DROP: StringName = &"drop"
 const DROP_ONE: StringName = &"drop_one"
 const HAND: StringName = &"hand"
+## Worn in a slot of its holder's (a relic: `Inventory`'s relic slots, the owner's of 2026-12-07): one
+## held but not worn does nothing, its use too, until it is worn.
+const WEAR: StringName = &"wear"
 
 ## One row a kind (see the class doc). A premade staff (`StaffItem`, `items`) is a staff of the
 ## `wizard` folder with its cards, so a stack's id is always its content's. A relic is a
@@ -56,7 +59,7 @@ const HAND: StringName = &"hand"
 const RULES: Dictionary = {
 	&"staff": {"bag": &"staffs", "stacks": false, "content": [&"wizard"], "type": &"StaffBase", "actions": [&"drop", &"hand"], "premade": [&"items"]},
 	&"card": {"bag": &"cards", "stacks": true, "content": [&"spells"], "type": &"SpellComponent", "actions": [&"drop_one"], "premade": []},
-	&"relic": {"bag": &"relics", "stacks": false, "content": [&"relics"], "type": &"RelicBase", "actions": [&"drop"], "premade": []},
+	&"relic": {"bag": &"relics", "stacks": false, "content": [&"relics"], "type": &"RelicBase", "actions": [&"drop", &"wear"], "premade": []},
 	&"potion": {"bag": &"potions", "stacks": true, "content": [&"potions"], "type": &"PotionBase", "actions": [&"drop"], "premade": []},
 	&"coin": {"bag": &"currency", "stacks": true, "content": [&"coins"], "type": &"CoinBase", "actions": [&"drop"], "premade": [], "ids": [&"coin"]},
 	&"key": {"bag": &"currency", "stacks": true, "content": [&"keys"], "type": &"KeyBase", "actions": [&"drop"], "premade": [], "ids": [&"key"]},

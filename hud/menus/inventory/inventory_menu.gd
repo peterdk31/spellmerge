@@ -24,7 +24,8 @@ extends Control
 ##   the bag's too (the owner, 2026-11-25), each marked with whether it has that sigil; A there puts
 ##   it on the staff pointed at, or takes it off.
 ## - **Relics, Potions, Coins:** the items the bag holds, each its own icon and count (`ItemLooks`);
-##   A uses the one pointed at where it has a use (`ItemKinds.usable`; a potion is drunk:
+##   A uses the one pointed at where it has a use but on the Relics ring, where it wears it (below)
+##   (`ItemKinds.usable`; a potion is drunk:
 ##   `bag_use_requested`, the owner's of 2026-11-19) and X drops one where its kind can be dropped
 ##   (`ItemKinds.can`). A d-pad arm (`quick_*`; 1-4 on the keyboard) binds the usable item pointed
 ##   at to that arm's quick-use slot, as a hand's button puts a staff on a hand
@@ -36,6 +37,11 @@ extends Control
 ##   GREY_STAGES shades (Smooth). An item recharging after a use (an active relic's cooldown,
 ##   `item_recharging`) has a shutter over its icon sinking a whole row at a time (`RechargeShutter`),
 ##   and Use is dimmed until it is ready.
+## - **Relics** (the owner's relic slots of 2026-12-07: only a worn relic does anything): A wears the
+##   relic pointed at in the first free relic slot, or, every copy of it worn, takes one off
+##   (`relic_wear_requested`, `relic_off_requested`; the hint row says "Wear" or "Take off"); a worn
+##   relic has a gold line over its tile, drawn out a step at a time (Smooth), and its line says how
+##   many are worn. An active relic is used from its d-pad arm (the simulation refuses it unworn).
 ## - **The column:** the HP bar, then the four hands, each its button's glyph, its staff's head and
 ##   numbers (`NUMBERS`), and while a staff is pointed at an arrow beside each number of every other
 ##   hand's staff: up or down as the pointed staff's number is higher or lower, green where that is
@@ -135,6 +141,10 @@ const USE_VERB: String = "Use"
 const PUT_ON_VERB: String = "Put on"
 const TAKE_OFF_VERB: String = "Take off"
 const BIND_VERB: String = "Bind"
+## A on a relic (the owner's relic slots of 2026-12-07).
+const WEAR_VERB: String = "Wear"
+## A worn relic's gold line over its tile is drawn out in WORN_STAGES whole steps at GREY_FPS (Smooth).
+const WORN_STAGES: int = 3
 ## An item with none left (bound, so on the ring) is drawn in this shade, reached through GREY_STAGES
 ## whole steps of the tint at GREY_FPS (Smooth), as the panel's cross greys its slot.
 const GREY: Color = Color(0.32, 0.31, 0.38, 1.0)
@@ -213,6 +223,10 @@ var _charges: Dictionary = {}
 ## clock that steps them.
 var _charge_rows: Dictionary = {}
 var _charge_clock: float = 0.0
+## By relic id on the Relics ring: its worn line drawn (0 none ... WORN_STAGES whole), stepping toward
+## worn or not at GREY_FPS, and the clock that steps them.
+var _worn_line: Dictionary = {}
+var _worn_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -256,6 +270,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		ViewLater.hear(_events.owned_staff_changed, _on_owned_staff_changed)
 		ViewLater.hear(_events.hands_changed, _on_hands_changed)
 		ViewLater.hear(_events.quick_bound, _on_quick_bound)
+		ViewLater.hear(_events.relics_worn_changed, _on_relics_worn_changed)
 		ViewLater.hear(_events.item_recharging, _on_item_recharging)
 		ViewLater.hear(_events.inventory_refused, _on_inventory_refused)
 		ViewLater.hear(_events.player_stats_changed, _on_stats_changed)
@@ -428,6 +443,7 @@ func step(delta: float) -> void:
 		_dirty = true
 	_step_shades(delta)
 	_step_charges(delta)
+	_step_worn_lines(delta)
 	if _menu.pointed_for(_clock) < POP_TIME:
 		_dirty = true
 	if _dirty:
@@ -548,6 +564,9 @@ func _sound(id: StringName) -> void:
 ## (`bag_use_requested`: a potion drunk). Nothing on a ring with nothing to enter.
 func enter_pointed() -> void:
 	var entry: Dictionary = pointed()
+	if _layer == Layer.ITEMS and _in_relics():
+		wear_pointed()
+		return
 	if _layer == Layer.ITEMS and _events != null and _item_usable(entry) and int(entry["count"]) > 0:
 		_sound(UiSounds.CHOOSE)
 		_events.bag_use_requested.emit(index, _bag, entry["item"], _mirror.body)
@@ -630,6 +649,26 @@ func sigil_to_hand(hand: int) -> void:
 		_events.sigil_put_requested.emit(index, number, id, _mirror.body)
 
 
+## A on the Relics ring: the relic pointed at worn in the first free relic slot, or, every copy held
+## worn, one taken off (`relic_wear_requested`, `relic_off_requested`; the simulation checks: a full set
+## of slots is refused with its words).
+func wear_pointed() -> void:
+	var entry: Dictionary = pointed()
+	if _events == null or not entry.has("item") or int(entry["count"]) < 1:
+		return
+	var id: StringName = entry["item"]
+	_sound(UiSounds.CHOOSE)
+	if _mirror.worn_count(id) < int(entry["count"]):
+		_events.relic_wear_requested.emit(index, NONE, id, _mirror.body)
+	else:
+		_events.relic_off_requested.emit(index, _mirror.relic_slot_of(id), _mirror.body)
+
+
+## True while the ring shows a bag whose items are worn (`ItemKinds.WEAR`: the relics).
+func _in_relics() -> bool:
+	return _bag != &"" and ItemKinds.can(ItemKinds.kind_in(_bag), ItemKinds.WEAR)
+
+
 ## True while the ring shows the sigils bag.
 func _in_sigils() -> bool:
 	return _bag != &"" and ItemKinds.kind_in(_bag) == ItemKinds.SIGIL
@@ -701,6 +740,13 @@ func _on_quick_bound(player: int, slot: int, bag: StringName, id: StringName) ->
 		return
 	_mirror.hear_quick(slot, bag, id)
 	# An item with none left is on the ring only while bound.
+	_refill()
+
+
+func _on_relics_worn_changed(player: int, worn: Array[StringName]) -> void:
+	if player != index:
+		return
+	_mirror.hear_worn(worn)
 	_refill()
 
 
@@ -848,6 +894,11 @@ func _refresh_hints() -> void:
 		first = OPEN_VERB
 		can_enter = entry.has("item")
 		can_drop = entry.has("item") and int(entry["count"]) > 0
+	elif _layer == Layer.ITEMS and _in_relics():
+		var held_relic: bool = entry.has("item") and int(entry["count"]) > 0
+		first = TAKE_OFF_VERB if held_relic and _mirror.worn_count(entry["item"]) >= int(entry["count"]) else WEAR_VERB
+		can_enter = held_relic
+		can_drop = held_relic and (_item_can(entry, ItemKinds.DROP) or _item_can(entry, ItemKinds.DROP_ONE))
 	elif _layer == Layer.ITEMS:
 		first = USE_VERB
 		var held: bool = entry.has("item") and int(entry["count"]) > 0
@@ -1057,6 +1108,9 @@ func _draw_info() -> void:
 			for hand in _mirror.hands_with_sigil(entry["item"]):
 				on.append(HAND_WORDS[hand])
 			count_line += ("  on " + ", ".join(on)) if not on.is_empty() else "  on no staff"
+		elif _in_relics():
+			var worn: int = _mirror.worn_count(entry["item"])
+			count_line += ("  worn" if worn == int(entry["count"]) else "  %d worn" % worn) if worn > 0 else "  not worn"
 		_text(_fit(count_line, box.size.x - 6.0), at + Vector2(0.0, LINE_STEP), MUTED)
 		var said: PackedStringArray = _wrap(String(look["description"]), box.size.x - 6.0)
 		var rows: int = maxi(floori((box.end.y - 2.0 - (at.y + LINE_STEP * 2.0)) / LINE_STEP), 0)
@@ -1134,6 +1188,9 @@ func _draw_entry(entry: int, middle: Vector2, size: float, picked: bool) -> void
 			var icon_rect := Rect2((rect.get_center() - Vector2(side, side) * 0.5).round(), Vector2(side, side))
 			draw_texture_rect(item_icon, icon_rect, false, shade_tint(int(_shade.get(data["item"], 0))))
 			RechargeShutter.draw(self, icon_rect, recharge_rows(data["item"]))
+		var line: int = int(_worn_line.get(data["item"], 0))
+		if line > 0:
+			draw_rect(Rect2(rect.position, Vector2(roundf(rect.size.x * float(line) / float(WORN_STAGES)), 2.0)), GOLD)
 	var none_left: bool = data.has("item") and int(data["count"]) == 0
 	if data.has("count") and (int(data["count"]) > 1 or none_left) and not data.has("kind"):
 		var number: String = str(int(data["count"]))
@@ -1286,6 +1343,42 @@ func _step_shades(delta: float) -> void:
 			var at: int = int(_shade.get(id, 0))
 			_shade[id] = at + signi(_shade_wanted(entry) - at)
 	_dirty = true
+
+
+## Each relic's worn line a step nearer worn or not at GREY_FPS (Smooth: it is drawn out and in, never
+## in one jump); none off the Relics ring.
+func _step_worn_lines(delta: float) -> void:
+	if _layer != Layer.ITEMS or not _in_relics():
+		if not _worn_line.is_empty():
+			_worn_line.clear()
+			_dirty = true
+		_worn_clock = 0.0
+		return
+	var moving: bool = false
+	for entry: Dictionary in _entries:
+		if int(_worn_line.get(entry["item"], 0)) != _worn_wanted(entry["item"]):
+			moving = true
+	if not moving:
+		_worn_clock = 0.0
+		return
+	_worn_clock += delta
+	while _worn_clock >= 1.0 / GREY_FPS:
+		_worn_clock -= 1.0 / GREY_FPS
+		for entry: Dictionary in _entries:
+			var id: StringName = entry["item"]
+			var at: int = int(_worn_line.get(id, 0))
+			_worn_line[id] = at + signi(_worn_wanted(id) - at)
+	_dirty = true
+
+
+## The worn line relic `id` is going to: whole while a slot wears it.
+func _worn_wanted(id: StringName) -> int:
+	return WORN_STAGES if _mirror.worn_count(id) > 0 else 0
+
+
+## Relic `id`'s worn line drawn on the ring (0 none ... WORN_STAGES whole; for tests).
+func worn_line_of(id: StringName) -> int:
+	return int(_worn_line.get(id, 0))
 
 
 ## True when the item entry `entry` of the bag entered is of a kind that can be `action`ed.

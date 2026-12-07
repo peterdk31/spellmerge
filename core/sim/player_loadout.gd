@@ -31,6 +31,10 @@ extends RefCounted
 ##   picked in the hub (`&""`: none). It rides along with the hub's own loadout, so a restart to the hub
 ##   gives it back; a loadout that holds nothing else (`only_starter`) is a pick alone, which the hub
 ##   seats with its own staffs and bag. A loadout written before it reads as no pick.
+## - **Worn relics** (`set_worn`, `worn`, `worn_said`; the owner's relic slots of 2026-12-07): by relic
+##   slot, the id of the relic worn there (`&""`: none); the relics themselves are in the relics bag. Only
+##   a loadout that says them has the section (`worn_said`): one that says nothing (written before it, or
+##   made by hand) is taken with its relics worn in the bag's order, as a pickup wears them.
 ##
 ## **The bytes** (`encode_into`, `decode_at`) are tagged sections: a count, then each section as its
 ## tag, its length and its payload, every one of SECTIONS once, in order. A later section (a name,
@@ -62,7 +66,10 @@ const STARTER: int = 8
 ## A rolled staff's damage factor (`StaffNumbers.damage_mult`, 2026-12-07): by staff number, each one
 ## not 1. A loadout written before it (four to eight sections) reads every rolled staff's as 1.
 const DAMAGE: int = 9
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER, DAMAGE]
+## The relics worn, by relic slot (the owner, 2026-12-07). Written only when said (`worn_said`), so a
+## loadout that says nothing of them has nine sections and is read back the same.
+const WORN: int = 10
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER, DAMAGE, WORN]
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
 ## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
@@ -86,6 +93,8 @@ const MAX_HANDS: int = 8
 const QUICK_SLOTS: int = 4
 ## The most sigils one staff carries (the format's; SigilBase.MOST_A_STAFF is the game's).
 const MAX_SIGILS: int = 8
+## The most relic slots it says (the game's most, `SessionRules.MOST_RELIC_SLOTS`).
+const MAX_WORN: int = SessionRules.MOST_RELIC_SLOTS
 ## The most bytes one takes; a writer refuses what would pass it.
 const MAX_BYTES: int = 16384
 ## A hand with no staff, as its bytes.
@@ -122,8 +131,49 @@ var _staff_levels: Array = []
 ## By quick-use slot: the bag and the id bound to it (`&""`: none).
 var _quick_bags: Array[StringName] = [&"", &"", &"", &""]
 var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
+## By relic slot, the relic worn there (`&""`: none): it says them from now on (`worn_said`). False,
+## and nothing changes, for more than MAX_WORN slots, an id that is not a name, or a limit passed.
+func set_worn(ids: Array[StringName]) -> bool:
+	if ids.size() > MAX_WORN:
+		return false
+	for id: StringName in ids:
+		if id != &"" and not _is_name(id):
+			return false
+	var more: int = _worn_bytes(ids, true) - _worn_bytes(_worn, _worn_said)
+	if _size + more > MAX_BYTES:
+		return false
+	_size += more
+	_worn = ids.duplicate()
+	_worn_said = true
+	return true
+
+
+## By relic slot, the relic worn there (`&""`: none; a copy).
+func worn() -> Array[StringName]:
+	return _worn.duplicate()
+
+
+## True when it says which relics are worn (`set_worn`); false for one written before them.
+func worn_said() -> bool:
+	return _worn_said
+
+
+## The bytes of the WORN section of `ids`: none when not `said`, else its tag, length and count, and
+## each id.
+static func _worn_bytes(ids: Array[StringName], said: bool) -> int:
+	if not said:
+		return 0
+	var total: int = 4
+	for id: StringName in ids:
+		total += _id_bytes(id)
+	return total
+
+
 ## The starter build picked at the Armory (`&""`: none).
 var _starter: StringName = &""
+## By relic slot, the relic worn there (`&""`: none), and whether it says them at all (`worn_said`).
+var _worn: Array[StringName] = []
+var _worn_said: bool = false
 ## How many bytes it takes now (`size`).
 var _size: int = _EMPTY_BYTES
 ## Where the last `decode_at` stopped reading (scratch).
@@ -447,6 +497,8 @@ func copy() -> PlayerLoadout:
 	made._quick_bags = _quick_bags.duplicate()
 	made._quick_ids = _quick_ids.duplicate()
 	made._starter = _starter
+	made._worn = _worn.duplicate()
+	made._worn_said = _worn_said
 	made._size = _size
 	return made
 
@@ -481,9 +533,12 @@ func equals(other: PlayerLoadout) -> bool:
 ## - STARTER: the Armory's pick, an id (length 0: none).
 ## - DAMAGE: the count of rolled staffs whose damage factor is not 1, then each one's number (16 bits)
 ##   and its factor (a 64-bit float).
+## - WORN (only when said, `worn_said`: else the count says one section fewer): the relic slots' count,
+##   then each slot's relic id (length 0: none).
 func encode_into(out: PackedByteArray) -> void:
-	out.append(SECTIONS.size())
-	for tag in SECTIONS:
+	var written: PackedByteArray = SECTIONS if _worn_said else SECTIONS.slice(0, SECTIONS.size() - 1)
+	out.append(written.size())
+	for tag in written:
 		out.append(tag)
 		var length_at: int = out.size()
 		out.resize(length_at + 2)
@@ -578,6 +633,10 @@ func encode_into(out: PackedByteArray) -> void:
 						var place: int = out.size()
 						out.resize(place + 8)
 						out.encode_double(place, _rolled[at].damage_mult)
+			WORN:
+				out.append(_worn.size())
+				for id: StringName in _worn:
+					_encode_id(out, id)
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -606,6 +665,8 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_quick_bags = read._quick_bags
 	_quick_ids = read._quick_ids
 	_starter = read._starter
+	_worn = read._worn
+	_worn_said = read._worn_said
 	_size = read._size
 	read_to = read.read_to
 	return ""
@@ -649,6 +710,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_starter(bytes, at, end)
 			DAMAGE:
 				problem = _read_damage(bytes, at, end)
+			WORN:
+				problem = _read_worn(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -854,6 +917,25 @@ func _read_starter(bytes: PackedByteArray, at: int, end: int) -> String:
 	return ""
 
 
+## The WORN section's payload, as `_read_bags`.
+func _read_worn(bytes: PackedByteArray, at: int, end: int) -> String:
+	if at >= end:
+		return "the worn relics are cut short"
+	var count: int = bytes[at]
+	at += 1
+	var ids: Array[StringName] = []
+	for slot in count:
+		var id: Array = _decode_id(bytes, at, end)
+		if id.is_empty():
+			return "relic slot %d is cut short or not an id" % slot
+		ids.append(id[0])
+		at = id[1]
+	if not set_worn(ids):
+		return "%d relic slots, or one past a limit" % count
+	read_to = at
+	return ""
+
+
 ## The HANDS section's payload, as `_read_bags`.
 func _read_hands(bytes: PackedByteArray, at: int, end: int) -> String:
 	if at >= end:
@@ -948,4 +1030,4 @@ func _to_string() -> String:
 		parts.append("%s %s x%s" % [_bags[at], _stack_ids[at], _stack_counts[at]])
 	for at in _numbers.size():
 		parts.append("staff %d %s %s" % [_numbers[at], _staff_ids[at], _staff_cards[at]])
-	return "PlayerLoadout(%s, hands %s, quick %s %s, starter %s)" % [", ".join(parts), _hands, _quick_bags, _quick_ids, _starter]
+	return "PlayerLoadout(%s, hands %s, quick %s %s, starter %s, worn %s)" % [", ".join(parts), _hands, _quick_bags, _quick_ids, _starter, _worn if _worn_said else "unsaid"]

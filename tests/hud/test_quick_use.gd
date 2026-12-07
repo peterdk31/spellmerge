@@ -406,11 +406,11 @@ func test_a_relic_used_in_play_shows_its_recharge_as_the_simulation_counts_it() 
 	_input.send_virtual_aim(0, inventory.menu().direction_to(inventory.entry_of("item", relic.id)))
 	_frame()
 	check(inventory.recharging(relic.id) and inventory.recharge_rows(relic.id) > 0, "the ring shows it recharging too: %d rows" % inventory.recharge_rows(relic.id))
-	check_equal(inventory.menu().hint_live()[0], false, "Use dimmed while it recharges")
+	# On the Relics ring A wears and takes off (the owner's relic slots of 2026-12-07): its d-pad arm uses it.
+	check_equal([inventory.menu().hint_verbs()[0], inventory.menu().hint_live()[0]], ["Take off", true], "A takes the worn relic off, recharging or not")
 	for _step in 50:
 		_frame()
 	check(not inventory.recharging(relic.id), "recharged")
-	check_equal(inventory.menu().hint_live()[0], true, "Use lit again")
 	_world.registry.remove(&"relics", relic.id)
 	content.call("remove", &"relics", relic.id)
 

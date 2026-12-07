@@ -312,7 +312,7 @@ static func growth_of(wizard: Actor) -> Dictionary:
 	var copies: Dictionary = copies_of(wizard.inventory)
 	for key: String in copies:
 		out["levels"] = int(out["levels"]) + (int(key.get_slice("@", 1)) - CardLevels.FIRST) * int(copies[key])
-	out["relics"] = wizard.inventory.relics().size()
+	out["relics"] = wizard.inventory.copies(ItemKinds.bag_of(ItemKinds.RELIC))
 	return out
 
 

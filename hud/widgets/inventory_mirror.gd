@@ -17,6 +17,9 @@ extends RefCounted
 ##
 ## - **Quick-use slots** (`quick_bound`; the owner, 2026-11-20): what each d-pad arm is bound to
 ##   (`quick_slot_of(bag, id)`, `quick_id`).
+## - **Relic slots** (`relics_worn_changed`; the owner, 2026-12-07): by relic slot, the relic worn there
+##   (`worn_relics`, `worn_count(id)`, `relic_slot_of(id)`, `free_relic_slot`). Only a worn relic does
+##   anything; the relics bag (`bag_changed`) holds every relic, worn or not.
 ## - **The body** (`inventory_announced`, items I8): the key of the body all this is of (`body`),
 ##   which the menus send with their requests so the seat refuses one for a body it no longer shows.
 
@@ -37,6 +40,8 @@ var _hands: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 ## By quick-use slot (0 up, 1 right, 2 down, 3 left): the bag and the id bound (`&""`: none).
 var _quick_bags: Array[StringName] = [&"", &"", &"", &""]
 var _quick_ids: Array[StringName] = [&"", &"", &"", &""]
+## By relic slot: the id of the relic worn there (`&""`: none).
+var _worn: Array[StringName] = []
 ## The key of the body it mirrors (`Actor.key`, from `inventory_announced`; 0 before any).
 var body: int = 0
 
@@ -71,6 +76,31 @@ func hear_quick(slot: int, bag: StringName, id: StringName) -> void:
 		_quick_ids[slot] = id
 
 
+## By relic slot, the relic worn there (`&""`: none).
+func hear_worn(worn: Array[StringName]) -> void:
+	_worn = worn.duplicate()
+
+
+## By relic slot, the relic worn there (`&""`: none; a copy).
+func worn_relics() -> Array[StringName]:
+	return _worn.duplicate()
+
+
+## How many copies of the relic `id` its slots wear.
+func worn_count(id: StringName) -> int:
+	return _worn.count(id) if id != &"" else 0
+
+
+## The last relic slot that wears `id`, NONE for none.
+func relic_slot_of(id: StringName) -> int:
+	return _worn.rfind(id) if id != &"" else NONE
+
+
+## The first relic slot that wears nothing, NONE for none.
+func free_relic_slot() -> int:
+	return _worn.find(&"")
+
+
 ## The quick-use slot `id` of `bag` is bound to, NONE for none.
 func quick_slot_of(bag: StringName, id: StringName) -> int:
 	for slot in _quick_ids.size():
@@ -92,6 +122,7 @@ func clear(of: int = 0) -> void:
 	_hands.fill(NONE)
 	_quick_bags.fill(&"")
 	_quick_ids.fill(&"")
+	_worn.clear()
 
 
 # --- Bags -------------------------------------------------------------------------------

@@ -254,7 +254,7 @@ func test_the_builder_and_the_inventory_stay_shut_while_it_is_open() -> void:
 	check(not hud.get_radial(0).is_open(), "the builder is refused while it is open")
 	_tap(0, &"inventory")
 	hud.poll()
-	check(not hud.get_inventory(0).is_open(), "the inventory too")
+	check(not hud.get_inventory(0).is_open() and not hud.get_equipment(0).is_open(), "the Select menu too")
 	_tap(0, &"pause")
 	hud.poll()
 	check(hud.get_pause_menu().is_open(), "the pause menu still opens")

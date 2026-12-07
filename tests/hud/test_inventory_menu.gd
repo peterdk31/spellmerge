@@ -102,6 +102,7 @@ func _frame() -> void:
 	_focus.poll()
 	for player in 4:
 		_inventory(player).step(STEP)
+		_hud.get_equipment(player).step(STEP)
 	_world.step_one(_wizard)
 
 
@@ -109,7 +110,11 @@ func _inventory(player: int = 0) -> InventoryScript:
 	return _hud.get_inventory(player)
 
 
+## Select opens the Select menu on Equipment; Select again goes on to the Inventory tab.
 func _open() -> InventoryScript:
+	_tap(&"inventory")
+	_frame()
+	check(_hud.get_equipment(0).is_open(), "Select opens Equipment first")
 	_tap(&"inventory")
 	_frame()
 	return _inventory()
@@ -170,7 +175,7 @@ func test_it_does_not_open_over_another_menu() -> void:
 	check(_hud.get_radial(0).is_open(), "the builder is open")
 	_tap(&"inventory")
 	_frame()
-	check(not _inventory().is_open(), "Select does nothing in the builder")
+	check(not _inventory().is_open() and not _hud.get_equipment(0).is_open(), "Select does nothing in the builder")
 
 
 func test_a_enters_a_bag_and_b_goes_back_out() -> void:

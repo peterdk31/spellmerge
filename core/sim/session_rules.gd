@@ -28,6 +28,9 @@ extends RefCounted
 ##   it on would not play back the same with it off. Off for automation (tests, bots, the smoke
 ##   test, screenshots): Flow turns this machine's off where it turns its opening off, and the test
 ##   suite does at each test's start; a test of the intro turns it on.
+## - `relic_slots` (the owner, 2026-12-07): how many relics a body wears at once (`Inventory`'s relic
+##   slots: only a worn relic does anything), RELIC_SLOTS by default, 1 to MOST_RELIC_SLOTS. The meta
+##   progression's hook: the hub's upgrades (not built yet) raise this one number in the save.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
 ## records or plays (its header), otherwise a copy of this machine's. Online (later), the host's
@@ -43,6 +46,9 @@ const MAX_BAG: int = 0xffff
 const NO_LIMIT: int = -1
 ## What a bag's rule is named: this and the bag's name.
 const BAG_RULE: String = "bag_"
+## The relic slots a body has by default, and the most a run may give (`relic_slots`).
+const RELIC_SLOTS: int = 2
+const MOST_RELIC_SLOTS: int = 10
 ## Every rule, in a replay header's order: its member, its name in a decoder's message, and the
 ## range a header may hold. A new rule is a member and a row here (and its default); copying,
 ## comparing, encoding and decoding follow (tests/core/test_session_rules.gd checks each member is
@@ -58,9 +64,10 @@ const FIELDS: Array = [
 	[&"bag_currency", "currency bag", 0, MAX_BAG],
 	[&"boss_intros", "boss intros", 0, 1],
 	[&"bag_sigils", "sigil bag", 0, MAX_BAG],
+	[&"relic_slots", "relic slots", 1, MOST_RELIC_SLOTS],
 ]
 ## The header's bytes: a 32-bit number for each of FIELDS.
-const BYTES: int = 40
+const BYTES: int = 44
 
 var shot_cap: int = ManagerScript.DEFAULT_CAP_DESKTOP
 var hit_work: int = ManagerScript.WORK_PER_STEP
@@ -72,6 +79,7 @@ var bag_potions: int = 0
 var bag_currency: int = 0
 var boss_intros: int = 1
 var bag_sigils: int = 0
+var relic_slots: int = RELIC_SLOTS
 
 ## Not state: this machine's rules.
 const DERIVED: Array[StringName] = [&"_machine"]
@@ -126,6 +134,11 @@ func bag_capacity(bag: StringName) -> int:
 			var copies: int = get(field[0])
 			return copies if copies > 0 else NO_LIMIT
 	return NO_LIMIT
+
+
+## How many relics a body wears at once (`relic_slots`, kept within 1 to MOST_RELIC_SLOTS).
+func relic_slot_count() -> int:
+	return clampi(relic_slots, 1, MOST_RELIC_SLOTS)
 
 
 ## Append the rules to `out` (BYTES bytes, a replay's header): each of FIELDS as 32 bits, in order.

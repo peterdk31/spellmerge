@@ -1,0 +1,214 @@
+extends "res://tests/support/relic_rig.gd"
+## Relic slots (the owner, 2026-12-07: "2 relic slots for now", up to 10 by meta progression; "Only
+## equipped"; gameplay/actor/inventory.gd, "Relic slots"): a relic taken is worn in a free slot, else
+## carried in the bag doing nothing; only the worn ones do anything (their wards, grafts and plans);
+## a relic is worn and taken off by the inventory's commands, a dropped one comes off; the slots' count
+## is the run's rule, carried in a loadout with what they wear, and snapshotted.
+
+const RELICS: StringName = &"relics"
+const FIRE: StringName = &"ember_ward"
+const FROST: StringName = &"rime_ward"
+const SPARK: StringName = &"spark_ward"
+const SEED: StringName = &"splitting_seed"
+
+var _refused: Array[String] = []
+
+
+func before_each() -> void:
+	super.before_each()
+	_refused.clear()
+	_world.bus.inventory_refused.connect(func(_player: int, reason: String) -> void: _refused.append(reason))
+
+
+func _take(body: Actor, id: StringName) -> void:
+	check(body.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken" % id)
+
+
+func _worn(words: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for word in words.split(" ", false):
+		out.append(StringName(word) if word != "-" else &"")
+	return out
+
+
+func _bits(elements: Array[StringName]) -> int:
+	var out: int = 0
+	for element: StringName in elements:
+		out |= RelicBase.bit_of(element)
+	return out
+
+
+func test_a_relic_taken_fills_a_free_slot_else_waits_in_the_bag() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.relic_slots(), SessionRules.RELIC_SLOTS, "two slots by default")
+	_take(body, FIRE)
+	_take(body, FROST)
+	_take(body, SPARK)
+	check_equal(inventory.worn_relics(), _worn("ember_ward rime_ward"), "the first two worn, in the order taken")
+	check_equal(inventory.copies(RELICS), 3, "all three held in the bag")
+	check_equal(inventory.worn_count(SPARK), 0, "the third is carried, not worn")
+	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost"]), "only the worn ones ward")
+	check(not inventory.in_use(RELICS, SPARK) and inventory.in_use(RELICS, FIRE), "only a worn relic is in use")
+	check(inventory.in_use(&"potions", &"anything"), "a kind that is never worn always is")
+
+
+func test_wearing_swaps_into_the_bag_and_taking_off_stops_it() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	_take(body, FIRE)
+	_take(body, FROST)
+	_take(body, SPARK)
+	var worn_told: Array[int] = [0]
+	inventory.worn_changed.connect(func() -> void: worn_told[0] += 1)
+	check_equal(inventory.wear_relic(0, SPARK), Inventory.Refusal.NONE, "the spark ward worn in the first slot")
+	check_equal(inventory.worn_relics(), _worn("spark_ward rime_ward"), "the ember ward back in the bag")
+	check_equal(_world.combat.wards_of(body), _bits([&"lightning", &"frost"]), "the wards follow at once")
+	check(worn_told[0] > 0, "told")
+	check_equal(inventory.wear_relic(Inventory.NO_RELIC_SLOT, FIRE), Inventory.Refusal.SLOTS_FULL, "no free slot: refused")
+	check_equal(inventory.wear_relic(2, FIRE), Inventory.Refusal.NO_SLOT, "a slot it has not: refused")
+	check_equal(inventory.wear_relic(1, SPARK), Inventory.Refusal.NO_ITEM, "its one copy is worn already: refused")
+	check_equal(inventory.wear_relic(0, &"nothing"), Inventory.Refusal.NO_ITEM, "one it holds none of: refused")
+	check_equal(inventory.worn_relics(), _worn("spark_ward rime_ward"), "nothing refused changed anything")
+	check_equal(inventory.wear_relic(0, SPARK), Inventory.Refusal.NONE, "wearing what is worn there changes nothing")
+	check_equal(inventory.take_off_relic(1), Inventory.Refusal.NONE, "the rime ward taken off")
+	check_equal(_world.combat.wards_of(body), _bits([&"lightning"]), "and frost hurts again")
+	check_equal(inventory.take_off_relic(1), Inventory.Refusal.NO_ITEM, "an empty slot: refused")
+	check_equal(inventory.take_off_relic(-1), Inventory.Refusal.NO_SLOT, "no slot: refused")
+	check_equal(inventory.wear_relic(Inventory.NO_RELIC_SLOT, FIRE), Inventory.Refusal.NONE, "the first free slot")
+	check_equal(inventory.worn_relics(), _worn("spark_ward ember_ward"), "worn there")
+	check_equal(inventory.copies(RELICS), 3, "nothing came or went")
+
+
+func test_a_worn_relic_dropped_or_taken_comes_off() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	_take(body, FIRE)
+	_take(body, FIRE)
+	_take(body, FROST)
+	check_equal(inventory.worn_relics(), _worn("ember_ward ember_ward"), "two copies, each its slot")
+	check_equal(inventory.drop(RELICS, FIRE), Inventory.Refusal.NONE, "one dropped")
+	check_equal(inventory.worn_relics(), _worn("ember_ward -"), "its last slot emptied")
+	check(inventory.take(RELICS, FIRE), "the other taken out")
+	check_equal(inventory.worn_relics(), _worn("- -"), "none worn")
+	check_equal(_world.combat.wards_of(body), 0, "and none wards: the rime ward in the bag does nothing")
+
+
+func test_only_worn_relics_shape_the_spells() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	_take(body, FIRE)
+	_take(body, FROST)
+	_take(body, SEED)
+	check_equal(inventory.relic_effects().key, "", "the seed in the bag grafts nothing")
+	var unworn: int = _shots_of_cast(body)[0]
+	check_equal(inventory.wear_relic(1, SEED), Inventory.Refusal.NONE, "the seed worn")
+	check_equal(inventory.relic_effects().key, String(SEED), "now it shapes the staffs")
+	_world.run(120, false)
+	var worn: int = _shots_of_cast(body)[0]
+	check(worn > unworn, "its casts split: %d shots, %d without" % [worn, unworn])
+	check(inventory.plan_of(0).size() > 0, "the builder's plan is told")
+
+
+func test_the_slots_are_the_runs_rule_and_kept_in_range() -> void:
+	var staff := StaffBase.new()
+	staff.id = &"test"
+	staff.slots = 1
+	var hands: Array[StaffBase] = [staff, null, null, null]
+	var body: Actor = _world.wizard(0, Vector2.ZERO, [[&"bolt"], [], [], []], null, false, hands)
+	body.sim = Sim.new()
+	body.sim.rules.relic_slots = 4
+	_world.add(body)
+	body.inventory.registry = _world.registry
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.relic_slots(), 4, "the run's rule: four slots")
+	for id: StringName in [FIRE, FROST, SPARK, SEED]:
+		_take(body, id)
+	check_equal(inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward splitting_seed"), "all four worn")
+	inventory.set_relic_slots(2)
+	check_equal(inventory.worn_relics(), _worn("ember_ward rime_ward"), "fewer slots take off what was past them")
+	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost"]), "and what it did")
+	inventory.set_relic_slots(0)
+	check_equal(inventory.relic_slots(), 1, "never fewer than one")
+	inventory.set_relic_slots(99)
+	check_equal(inventory.relic_slots(), SessionRules.MOST_RELIC_SLOTS, "never more than the most")
+	var rules := SessionRules.new()
+	rules.relic_slots = 0
+	check_equal(rules.relic_slot_count(), 1, "the rule read within its range")
+	var bytes := PackedByteArray()
+	rules.relic_slots = 11
+	rules.encode_into(bytes)
+	check(SessionRules.new().decode_at(bytes, 0) != "", "a header past the most is refused")
+
+
+func test_a_loadout_carries_what_is_worn() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	_take(body, FIRE)
+	_take(body, FROST)
+	_take(body, SPARK)
+	inventory.take_off_relic(0)
+	var loadout: PlayerLoadout = inventory.loadout()
+	check(loadout.worn_said(), "it says what is worn")
+	check_equal(loadout.worn(), _worn("- rime_ward"), "by slot")
+	var bytes := PackedByteArray()
+	loadout.encode_into(bytes)
+	var back := PlayerLoadout.new()
+	check_equal(back.decode_at(bytes, 0), "", "its bytes come back")
+	check(back.equals(loadout) and back.worn() == loadout.worn(), "the same")
+	var again: Actor = _wizard([&"bolt"], &"", 1, Vector2(300.0, 0.0))
+	again.inventory.wear_loadout(loadout, _world.registry)
+	check_equal(again.inventory.worn_relics(), _worn("- rime_ward"), "worn as it was")
+	check_equal(_world.combat.wards_of(again), _bits([&"frost"]), "and only that wards")
+	# A loadout that says nothing of them (written before them, or by hand) wears them in the bag's order.
+	var unsaid := PlayerLoadout.new()
+	for id: StringName in [SPARK, FIRE, FROST]:
+		unsaid.add_stack(RELICS, id, 1)
+	check(not unsaid.worn_said(), "it says nothing of them")
+	var third: Actor = _wizard([&"bolt"], &"", 2, Vector2(-300.0, 0.0))
+	third.inventory.wear_loadout(unsaid, _world.registry)
+	check_equal(third.inventory.worn_relics(), _worn("spark_ward ember_ward"), "worn in the bag's order")
+
+
+func test_the_commands_wear_and_take_off_and_tell_the_hud() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	_world.run(1)
+	_take(body, FIRE)
+	_take(body, FROST)
+	_take(body, SPARK)
+	var told: Array = []
+	_world.bus.relics_worn_changed.connect(func(player: int, worn: Array[StringName]) -> void: told.append([player, worn]))
+	_world.bus.relic_wear_requested.emit(0, 1, SPARK, body.key())
+	_world.run(1)
+	check_equal(body.inventory.worn_relics(), _worn("ember_ward spark_ward"), "worn by the command")
+	check_equal(told.back(), [0, _worn("ember_ward spark_ward")], "told to the HUD")
+	_world.bus.relic_wear_requested.emit(0, -1, FROST, body.key())
+	_world.run(1)
+	check_equal(_refused, ["Your relic slots are full."] as Array[String], "every slot full: refused with words")
+	_world.bus.relic_off_requested.emit(0, 0, body.key())
+	_world.run(1)
+	check_equal(body.inventory.worn_relics(), _worn("- spark_ward"), "taken off by the command")
+	_refused.clear()
+	_world.bus.relic_off_requested.emit(0, 1, body.key() + 1)
+	_world.run(1)
+	check_equal(_refused, ["That is no longer the body you play."] as Array[String], "for another body: refused")
+	check_equal(body.inventory.worn_relics(), _worn("- spark_ward"), "and nothing changed")
+
+
+func test_relics_taken_before_its_start_fill_the_runs_slots() -> void:
+	var staff := StaffBase.new()
+	staff.id = &"test"
+	staff.slots = 1
+	var hands: Array[StaffBase] = [staff, null, null, null]
+	var body: Actor = _world.wizard(0, Vector2.ZERO, [[&"bolt"], [], [], []], null, false, hands)
+	body.sim = Sim.new()
+	body.sim.rules.relic_slots = 4
+	# Its Inventory before it is ready (the body finds it as a child then).
+	var early := body.get_node("Inventory") as Inventory
+	early.registry = _world.registry
+	for id: StringName in [FIRE, FROST, SPARK]:
+		check(early.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken before its start" % id)
+	check_equal(early.worn_relics(), _worn("ember_ward rime_ward"), "two worn in the slots it has before its start")
+	_world.add(body)
+	check_equal(body.inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward -"), "all three worn in the run's four slots")
+	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost", &"lightning"]), "and all three ward")

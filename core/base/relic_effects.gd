@@ -1,8 +1,9 @@
 class_name RelicEffects
 extends RefCounted
 ## What a holder's relics do, worked out once from them, each copy counted (run loop RL7c, the owner's
-## ask of 2026-12-03: one summary, one channel; docs/milestones/run-loop.md, "Relics"). A pure value:
-## its holder's Inventory makes it on every change of the relics bag (`Inventory.relic_effects`) and
+## ask of 2026-12-03: one summary, one channel; docs/milestones/run-loop.md, "Relics"). A pure value,
+## of the relics its holder wears (the owner's relic slots of 2026-12-07: a relic carried in the bag and
+## not worn does nothing): its Inventory makes it on every change of what is worn (`Inventory.relic_effects`) and
 ## tells it in one event (`relics_changed(actor, effects)`), and each consumer reads only its part:
 ##
 ## - `shaping` and `key`: the holder's own Caster, handed the same summary by its Inventory
@@ -17,7 +18,7 @@ extends RefCounted
 ## A new kind of relic effect is one field here, filled in `of`, and its one consumer.
 
 ## The relics that shape spells (grafts or card changes, `RelicBase.shapes_spells`), each copy, in
-## the bag's order: what Spells compiles its holder's staffs with.
+## the order given (a holder's relic slots'): what Spells compiles its holder's staffs with.
 var shaping: Array[RelicBase] = []
 ## The elements warded (`RelicBase.ward_bits`; copies count once).
 var wards: int = 0

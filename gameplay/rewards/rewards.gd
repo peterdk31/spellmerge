@@ -71,8 +71,8 @@ extends Node
 ##   (`fountain_changed`). The pool counts what was asked of Combat (`health_gift_requested`), which
 ##   heals it as asked.
 ## - **Run stats** (`RunStats`): the run's own changes come with `run_stats_ruled` (the Run area's,
-##   as a run of rooms begins); a player's are those, then their relics' (the relics bag of its
-##   wizard, `RelicBase`). Read by name: `stat_of`. Each seat's are told to the view
+##   as a run of rooms begins); a player's are those, then their relics' (those its
+##   wizard wears, `RelicBase`: a relic carried and not worn does nothing). Read by name: `stat_of`. Each seat's are told to the view
 ##   (`run_stats_told`) as they may change and after a restore (a relic taken will tell them
 ##   when relics come, M3).
 ## - **Coins** (decision 18: shared income, own coins; the owner, 2026-11-19: "Coins are stacked

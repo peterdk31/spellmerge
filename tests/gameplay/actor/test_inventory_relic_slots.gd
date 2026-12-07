@@ -10,6 +10,7 @@ const FIRE: StringName = &"ember_ward"
 const FROST: StringName = &"rime_ward"
 const SPARK: StringName = &"spark_ward"
 const SEED: StringName = &"splitting_seed"
+const ImpData := preload("res://content/enemies/ember_imp/ember_imp.tres")
 
 var _refused: Array[String] = []
 
@@ -212,3 +213,30 @@ func test_relics_taken_before_its_start_fill_the_runs_slots() -> void:
 	_world.add(body)
 	check_equal(body.inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward -"), "all three worn in the run's four slots")
 	check_equal(_world.combat.wards_of(body), _bits([&"fire", &"frost", &"lightning"]), "and all three ward")
+
+
+## A foe from the real scene at `at`, in the tree.
+func _imp(at: Vector2 = Vector2(0.0, 60.0)) -> Actor:
+	var body := ImpData.scene.instantiate() as Actor
+	body.data = ImpData
+	body.position = at
+	return _world.add(body)
+
+
+func test_a_body_no_seat_plays_wears_every_relic_it_carries() -> void:
+	# "Foes wear all" (the owner, 2026-12-07): the slot rule is the seats' wizards'.
+	var wizard: Actor = _wizard([&"bolt"])
+	var imp: Actor = _imp()
+	check(wizard.is_seat_body() and not imp.is_seat_body(), "a wizard is a seat's body, an imp is not")
+	for body: Actor in [wizard, imp]:
+		for id: StringName in [FIRE, FROST, SPARK]:
+			_take(body, id)
+	check_equal(wizard.inventory.worn_relics(), _worn("ember_ward rime_ward"), "a wizard wears two of its three")
+	check_equal(imp.inventory.worn_relics(), _worn("ember_ward rime_ward spark_ward"), "the imp wears all three at two slots")
+	check_equal(imp.inventory.relics().size(), 3, "and all three act")
+	check_equal(_world.combat.wards_of(imp), _bits([&"fire", &"frost", &"lightning"]), "their wards all stand")
+	check_equal(imp.inventory.in_use(RELICS, SPARK), true, "the third is in use")
+	imp.inventory.take(RELICS, FIRE, 1)
+	check_equal(imp.inventory.worn_relics(), _worn("- rime_ward spark_ward"), "one dropped comes off its slot, the rest stay worn")
+	imp.inventory.set_relic_slots(1)
+	check_equal(imp.inventory.relics().size(), 2, "a smaller run count takes none of a foe's off")

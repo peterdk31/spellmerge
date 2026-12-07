@@ -90,7 +90,11 @@ extends ActorComponent
 ##   player who never opens a menu until the slots are full). `wear_relic(slot, id)` wears a copy not
 ##   worn yet (slot -1: the first free one; what the slot wore goes back to the bag), `take_off_relic`
 ##   takes one off; a relic dropped or taken out takes a worn copy off as no unworn one is left. One rule
-##   for every body (a foe's relics are worn up to the run's slots as a player's). A loadout carries
+##   for a seat's wizard; **a body no seat plays (an enemy, an elite, a boss, a soul: `Actor.is_seat_body`
+##   false) has no slot limit** (the owner, 2026-12-07: "Foes wear all"): it grows a slot for every
+##   relic it carries, so all act, and the run's count is only its least. It goes by the body's own
+##   seat, never by who drives it, so a possessed foe still wears all and a possessed wizard keeps its
+##   slots. A loadout carries
 ##   the slots (`PlayerLoadout.set_worn`); one that says nothing of them wears its relics in the bag's
 ##   order. Told by `worn_changed`, with what they do (`relics_changed`).
 ##
@@ -1100,14 +1104,22 @@ func take_off_relic(slot: int) -> Refusal:
 
 
 ## The first relic slot that wears nothing, NO_RELIC_SLOT for none.
+## A body no seat plays has no limit (`Actor.is_seat_body`): it grows a slot when none is free.
 func _free_relic_slot() -> int:
-	return _worn.find(&"")
+	var free: int = _worn.find(&"")
+	if free == NO_RELIC_SLOT and actor != null and not actor.is_seat_body():
+		_worn.append(&"")
+		free = _worn.size() - 1
+	return free
 
 
 ## Its relic slots made `count` (within 1 and the most), and what they wear held to the relics bag
 ## (`_fit_worn`); a loadout's relics it said nothing of are worn now, in the bag's order. Tells nobody.
 func _settle_worn(count: int) -> void:
 	var slots: int = clampi(count, 1, SessionRules.MOST_RELIC_SLOTS)
+	if actor != null and not actor.is_seat_body():
+		# No limit for a foe: the run's count is its least, never fewer than it has grown.
+		slots = maxi(slots, _worn.size())
 	if _worn.size() != slots:
 		# Not an edit: every body made under the run's rules has its slots.
 		_worn.resize(slots)

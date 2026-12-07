@@ -12,15 +12,19 @@ extends Control
 ## keyboard to the mouse (the mouse aim turning on) as it happens. It allocates only when the
 ## kind changes, never per frame.
 ##
-## **At the art's detail** (ART4 part 3; docs/STYLE.md, "UI"): each glyph is pixel art at half a layout
-## pixel, its body baked as the kind changes (`PixelShape`: the Outline an art pixel round it, its
-## corners cut, lit from the top-left): a key cap standing on its darker lip, a bumper with its top
-## rounded, a trigger with its top cut away, a round face button shaded in its colour, a PlayStation
-## symbol drawn from its strokes on a stone disc, the mouse with its button lit and the d-pad's cross
-## with the arm's arrow lit. It sits on the game with no box behind it, as the clean HUD.
+## **A flat chip at the art's detail** (the owner's choice of 2026-12-07, "Flat chips"; ART4 part 3):
+## each glyph is drawn at half a layout pixel, one picture pixel, its body baked as the kind changes
+## (`PixelShape`: the Outline an art pixel round it, its corners cut). A face button (Xbox, Switch) is
+## a flat disc in its colour with its letter in ink; a PlayStation button a flat disc in the chip's
+## fill with its symbol in its colour; every other button a flat keycap in `HudArt`'s chip colours (its
+## fill, its inner edge lit one art pixel where light from the top-left falls on it, its word): a key, a bumper with its top corners
+## rounded, a trigger with its top cut away, the mouse with its button lit in gold and the d-pad's
+## cross with the arm's arrow lit. Told apart by shape and word, never by colour alone. It sits on
+## the game with no box behind it; its Outline keeps its edge over a bright floor.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GlyphsScript := preload("res://core/input/input_glyphs.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 const GLYPH_HEIGHT: float = 10.0
 const FONT_SIZE: int = 8
@@ -30,18 +34,18 @@ const KEY_MARGIN: float = 4.0
 const ROUND_WIDTH: float = 10.0
 const SHOULDER_MIN_WIDTH: float = 12.0
 const MOUSE_WIDTH: float = 8.0
-const OUTLINE: Color = Palette.OUTLINE
-const KEY_FACE: Color = Color("#4a4663")
-const TEXT_ON_PLAIN: Color = Palette.WHITE_HOT
-const TEXT_ON_COLOR: Color = Palette.OUTLINE
-## The tones (`PixelShape`: Outline, light, base, shadow) of a key cap and the mouse (stone), and of
-## a bumper or a trigger (a step darker, so they read apart from a key).
-const STONE_TONES: PackedColorArray = [Color("#14121f"), Color("#7a7694"), Color("#4a4663"), Color("#2b2840")]
-const DARK_TONES: PackedColorArray = [Color("#14121f"), Color("#4a4663"), Color("#2b2840"), Color("#14121f")]
-## The art pixel, in layout pixels; a key cap's lip under its face and how far its label rises over
-## it, in art pixels; how far each shape's top (and bottom) corners are cut, in art pixels.
+const OUTLINE: Color = HudArt.OUTLINE
+## A chip's word, and a face button's letter on its colour.
+const TEXT_ON_PLAIN: Color = HudArt.CHIP_TEXT
+const TEXT_ON_COLOR: Color = HudArt.INK
+## The tones (`PixelShape`: Outline, light, base, shadow) of every chip but a face button's: flat, its
+## fill with the inner top and left edge lit (`HudArt.chip`'s look), nothing shaded.
+const CHIP_TONES: PackedColorArray = [HudArt.OUTLINE, HudArt.CHIP_EDGE, HudArt.CHIP_FILL, HudArt.CHIP_FILL]
+## The mouse's lit button.
+const MOUSE_LIT: Color = HudArt.GOLD
+## The art pixel, in layout pixels; how far each shape's top (and bottom) corners are cut, in art
+## pixels.
 const ART: float = PixelShape.ART_PIXEL
-const LIP: int = 2
 const CUT_KEY: int = 1
 const CUT_SHOULDER: int = 2
 const CUT_TRIGGER: int = 7
@@ -67,10 +71,11 @@ var _player: int = 0
 var _action: StringName = &""
 var _glyph: Dictionary = GlyphsScript.NO_GLYPH
 ## The glyph's body and its symbol (a PlayStation glyph's) at the art's detail, baked as the kind
-## changes; and the tones a face button is drawn in.
+## changes; and the tones its body and its symbol are drawn in (set as the kind changes, never a frame).
 var _body: PixelShape = null
 var _symbol: PixelShape = null
-var _tones: PackedColorArray = PackedColorArray(STONE_TONES)
+var _tones: PackedColorArray = PackedColorArray(CHIP_TONES)
+var _symbol_tones: PackedColorArray = PackedColorArray(CHIP_TONES)
 ## Every body and symbol baked so far, by its shape, size and label (`_baked_shape`): a shape is
 ## never changed once baked, so glyphs alike share one, and a menu's glyphs are made in no time (#972:
 ## a bake took about 0.75 ms, and the HUD's start baked some hundred of them, twice each).
@@ -141,18 +146,16 @@ func _bake() -> void:
 	var tall: int = roundi(GLYPH_HEIGHT / ART) - 2
 	_symbol = null
 	var color: Color = _glyph["color"]
-	_tones = PackedColorArray(STONE_TONES)
+	_tones = PackedColorArray(CHIP_TONES)
 	var shape: int = int(_glyph["shape"])
 	_body = _baked_shape(shape, wide, tall)
 	match shape:
-		GlyphsScript.Shape.SHOULDER, GlyphsScript.Shape.TRIGGER:
-			_tones = PackedColorArray(DARK_TONES)
 		GlyphsScript.Shape.FACE:
-			_tones[PixelShape.LIGHT] = color.lightened(0.35)
-			_tones[PixelShape.BASE] = color
-			_tones[PixelShape.SHADOW] = color.darkened(0.4)
+			# Flat in its colour, edge to edge, in its Outline.
+			_tones = PackedColorArray([OUTLINE, color, color, color])
 		GlyphsScript.Shape.SYMBOL:
 			_symbol = _baked_symbol(String(_glyph["label"]))
+			_symbol_tones = PackedColorArray([OUTLINE, color, color, color])
 
 
 ## The body of a glyph of `shape` (`GlyphsScript.Shape`), `wide` × `tall` art pixels inside its
@@ -174,7 +177,7 @@ static func _baked_shape(shape: int, wide: int, tall: int) -> PixelShape:
 		GlyphsScript.Shape.DPAD:
 			body = PixelShape.from_rows(dpad_rows(tall), true)
 		GlyphsScript.Shape.FACE, GlyphsScript.Shape.SYMBOL:
-			body = PixelShape.disc(tall)
+			body = PixelShape.disc(tall, false)
 	_baked[key] = body
 	return body
 
@@ -243,34 +246,21 @@ func _font() -> Font:
 func _draw() -> void:
 	if _body == null:
 		return
+	# Shapes, then the symbol and the marks, then the word (the README, "Draw calls and glyphs").
 	var area := Rect2(Vector2.ZERO, Vector2(custom_minimum_size.x, GLYPH_HEIGHT))
-	var color: Color = _glyph["color"]
 	_body.draw_at(self, Vector2.ZERO, _tones)
 	match int(_glyph["shape"]):
-		GlyphsScript.Shape.KEY:
-			_draw_lip(area)
-			_draw_label(Rect2(area.position, area.size - Vector2(0.0, ART)), _glyph["label"], TEXT_ON_PLAIN)
-		GlyphsScript.Shape.SHOULDER, GlyphsScript.Shape.TRIGGER:
+		GlyphsScript.Shape.KEY, GlyphsScript.Shape.SHOULDER, GlyphsScript.Shape.TRIGGER:
 			_draw_label(area, _glyph["label"], TEXT_ON_PLAIN)
 		GlyphsScript.Shape.FACE:
 			_draw_label(area, _glyph["label"], TEXT_ON_COLOR)
 		GlyphsScript.Shape.SYMBOL:
 			if _symbol != null:
-				_tones[PixelShape.BASE] = color
-				_symbol.draw(self, area.get_center(), _tones)
-				_tones[PixelShape.BASE] = STONE_TONES[PixelShape.BASE]
+				_symbol.draw(self, area.get_center(), _symbol_tones)
 		GlyphsScript.Shape.MOUSE:
 			_draw_mouse(area)
 		GlyphsScript.Shape.DPAD:
 			_draw_dpad()
-
-
-## A key cap's lip: the LIP art rows above its bottom one in the stone's shadow, so the cap stands on
-## it (its bottom row is in shadow already).
-func _draw_lip(area: Rect2) -> void:
-	var tall: int = roundi(area.size.y / ART)
-	var wide: int = roundi(area.size.x / ART)
-	draw_rect(Rect2(2.0 * ART, (tall - 2 - LIP) * ART, (wide - 4) * ART, LIP * ART), STONE_TONES[PixelShape.SHADOW])
 
 
 func _draw_label(area: Rect2, text: String, text_color: Color) -> void:
@@ -283,7 +273,7 @@ func _draw_label(area: Rect2, text: String, text_color: Color) -> void:
 
 
 ## The d-pad's lit arm (its label: `up`, `right`, `down`, `left`), or every arm (`all`): an arrow at
-## its tip in Bone's white heat, pointing out.
+## its tip in the chip's word colour, pointing out.
 func _draw_dpad() -> void:
 	draw_dpad_arrows(self, String(_glyph["label"]), roundi(GLYPH_HEIGHT / ART) - 2)
 
@@ -324,6 +314,6 @@ func _draw_mouse(area: Rect2) -> void:
 		var from: int = half + 1 if right else inset
 		var to: int = wide - inset if right else half
 		if to > from:
-			draw_rect(Rect2((from + 1) * ART, (y + 1) * ART, (to - from) * ART, ART), GlyphsScript.FACE_YELLOW)
+			draw_rect(Rect2((from + 1) * ART, (y + 1) * ART, (to - from) * ART, ART), MOUSE_LIT)
 	draw_rect(Rect2((half + 1) * ART, ART, ART, rows * ART), OUTLINE)
 	draw_rect(Rect2(2.0 * ART, (rows + 1) * ART, (wide - 2) * ART, ART), OUTLINE)

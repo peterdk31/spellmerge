@@ -410,3 +410,24 @@ func test_no_prompt_tells_the_circle_on_screen() -> void:
 	_bus.run_requested.connect(func(player: int) -> void: runs.append(player))
 	_a(0)
 	check_equal(runs, [0] as Array[int], "A on the lit circle still starts the run")
+
+
+## The flat look (HUD redesign H5a): an open box follows the Text size, stepping to its line's new
+## size over its stages, never in one jump.
+func test_an_open_box_follows_the_text_size() -> void:
+	_land(0b0001)
+	_bus.awakening_pulsed.emit(1, AT)
+	var bubble: Control = _box.box()
+	for i in 8:
+		_box.step(SpeechBoxScript.STAGE_SECONDS, NO_MENUS, Transform2D.IDENTITY)
+	var normal: Vector2 = bubble.size
+	UiText.apply(TextSize.LARGE)
+	bubble.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var sizes: Array[Vector2] = []
+	for i in SpeechBoxScript.STAGES + 1:
+		_box.step(SpeechBoxScript.STAGE_SECONDS, NO_MENUS, Transform2D.IDENTITY)
+		sizes.append(bubble.size)
+	UiText.apply(TextSize.NORMAL)
+	bubble.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(sizes[-1].y > normal.y, "taller at Large: %s to %s" % [normal, sizes[-1]])
+	check(sizes[0] != sizes[-1], "stepping there, not in one jump: %s" % [sizes])

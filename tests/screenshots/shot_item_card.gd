@@ -5,7 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## (item_card_ground) and after X, compared with the next hand (item_card_compare); a shop's staff to
 ## buy (item_card_shop); the same staff on an altar, its comparison on the hint's own card (item_card_altar); a reward offer, the focused staff's card under the row (item_card_reward) and
 ## a relic focused (item_card_reward_relic); then four players, P4's reward menu in its quarter and
-## P2's hint over a staff (item_card_quarter).
+## P2's hint over a staff (item_card_quarter), and the same at the Large text size
+## (item_card_quarter_large).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const GlyphsScript := preload("res://core/input/input_glyphs.gd")
@@ -93,6 +94,11 @@ func take() -> void:
 	quarter.call("open_menu", 4)
 	await settle(24)
 	await shot("item_card_quarter")
+	# The same at the Large text size (the Interface tab's Text size: every thin role a face up).
+	UiText.apply(TextSize.LARGE)
+	await settle(24)
+	await shot("item_card_quarter_large")
+	UiText.apply(TextSize.NORMAL)
 	flow.call("stop_run")
 	await create_timer(0.3).timeout
 

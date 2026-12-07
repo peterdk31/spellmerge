@@ -16,7 +16,8 @@ extends Control
 ## each) while the old fade out, the row's width easing from the old to the new (`width_now`), never in
 ## one jump; a row that showed nothing shows its first entries at once (its owner brings itself in
 ## with its own look). Display only: no input, no focus. It allocates only as its entries change,
-## never per frame.
+## never per frame. In the flat look: slim chips and the thin face's body role; it follows the Text
+## size, laid out again (and its width and `height` with it) on NOTIFICATION_THEME_CHANGED.
 ##
 ##     row.bind(input)
 ##     row.show_entries(player, [ActionRow.entry(&"take", "Take"), ActionRow.entry(&"alternate", "", ActionRow.Icon.SWITCH, &"staff_2")])
@@ -27,7 +28,6 @@ const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const LayerScript := preload("res://hud/widgets/action_row_layer.gd")
 
 const Icon = LayerScript.Icon
-const HEIGHT: float = LayerScript.HEIGHT
 ## Frames a change cross-fades over.
 const FADE_FRAMES: int = 4
 
@@ -65,7 +65,26 @@ func _init() -> void:
 	_front = LayerScript.new()
 	_front.name = "LayerB"
 	add_child(_front)
-	size = Vector2(0.0, HEIGHT)
+	size = Vector2(0.0, height())
+
+
+## A row's height at the text size now (a slim chip's, or its words' line when that is more).
+static func height() -> float:
+	return LayerScript.height()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_THEME_CHANGED:
+		return
+	# The text size changed: both looks laid out again, the width eased to from where it stands.
+	var shown: float = width_now()
+	_front.refit()
+	_back.refit()
+	_width_from = _front.width if _fade >= FADE_FRAMES else shown
+	_width_to = _front.width
+	if _scratch != null:
+		_scratch.refit()
+	_apply()
 
 
 ## An entry: `action`'s glyph, then `lead` words, `icon` (`Icon`) and `after`'s glyph; `named` words
@@ -204,4 +223,4 @@ func _apply() -> void:
 	# The front was the back before a swap, maybe hidden then.
 	_front.visible = true
 	_back.visible = share < 1.0 and not _back.entries.is_empty()
-	size = Vector2(width_now(), HEIGHT)
+	size = Vector2(width_now(), height())

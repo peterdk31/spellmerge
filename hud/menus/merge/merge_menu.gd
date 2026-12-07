@@ -19,13 +19,20 @@ extends Control
 ## while open, its height steps to the new one the same way; the gold rim slides from row to row over
 ## MOVE_FRAMES frames; everything by whole pixels, one step a drawn frame (`step`, called by
 ## `panels.gd` each frame).
+##
+## In the flat look (HUD redesign H5a, a "Rail" menu): a glass card (`HudArt.glass` at `GLASS_MENU`)
+## with the seat's colour along its top and its seat mark and pips at its top left (whose menu it is,
+## by its pips as well as its colour), the title in the thin face's sub-title role, its rows flat tiles,
+## and the gold focus ring (`HudArt.focus_ring`) sliding from row to row and easing in and out with it.
+## It follows the Text size: its rows and its height laid out again on NOTIFICATION_THEME_CHANGED.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const RowScript := preload("res://hud/menus/merge/merge_row.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
-const FONT_SIZE: int = RowScript.FONT_SIZE
+## Its title's role in the thin face.
+const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 ## The most pairs it shows at once (a seat holding more sees the first, the staff's cards first).
 const MOST_ROWS: int = 6
 const TITLE_TEXT: String = "Spellmerger"
@@ -37,19 +44,19 @@ const REFUSED_TEXTS: Dictionary = {
 	&"no_coins": "Not enough coins",
 	&"no_room": "No room in the card bag",
 }
-const EDGE: float = 4.0
-const TITLE_HEIGHT: float = 12.0
+const EDGE: float = 5.0
+## The title's line: its face's height and the air under it.
+const TITLE_LEADING: float = 3.0
 const ROW_GAP: float = 2.0
 ## Frames to unroll (or roll up), and to slide the rim to the next row.
 const OPEN_FRAMES: int = 4
 const MOVE_FRAMES: int = 4
-## How far outside the rows' top-left corner the player's corner mark starts.
-const MARK_OUT: float = 3.0
+## Where the seat's mark sits in the glass's top left, and the air between it and the title.
+const MARK_AT: Vector2 = Vector2(3.0, 4.0)
+const MARK_GAP: float = 4.0
 ## How far under its room's middle its top sits, as a share of the room's height.
 const BELOW_MIDDLE: float = 0.12
-const OUTLINE: Color = Color("#14121f")
-const GOLD: Color = Color("#f2c230")
-const TITLE_OUTLINE: int = 2
+const TITLE: Color = HudArt.TEXT
 
 ## The seat it belongs to (0-3), set before it enters the tree.
 var index: int = 0
@@ -75,6 +82,10 @@ var _shown_height: float = 0.0
 var _rim_from: Rect2 = Rect2()
 var _rim_to: Rect2 = Rect2()
 var _rim_frame: int = MOVE_FRAMES
+## The focus ring's strength (0 to 1), easing in as it opens and out as it closes, a step a frame.
+var _ring: float = 0.0
+## The title's line, measured from the text size.
+var _title_height: float = 0.0
 
 
 func _ready() -> void:
@@ -84,7 +95,6 @@ func _ready() -> void:
 	for at in MOST_ROWS:
 		var row := RowScript.new()
 		row.name = "Pair%d" % at
-		row.position = Vector2(EDGE, EDGE + TITLE_HEIGHT + float(at) * (RowScript.HEIGHT + ROW_GAP))
 		row.show_pair({})
 		add_child(row)
 		_rows.append(row)
@@ -94,7 +104,29 @@ func _ready() -> void:
 	_cursor.draw.connect(_draw_rim)
 	add_child(_cursor)
 	size = Vector2(RowScript.WIDTH + EDGE * 2.0, 0.0)
-	_cursor.size = Vector2(size.x, EDGE * 2.0 + TITLE_HEIGHT + float(MOST_ROWS) * (RowScript.HEIGHT + ROW_GAP))
+	_lay_rows()
+
+
+## Its rows put under its title at the text size now.
+func _lay_rows() -> void:
+	_title_height = ceilf(UiText.font().get_height(UiText.size_of(TITLE_ROLE))) + TITLE_LEADING
+	var pitch: float = RowScript.row_height() + ROW_GAP
+	for at in _rows.size():
+		_rows[at].position = Vector2(EDGE, EDGE + _title_height + float(at) * pitch)
+	_cursor.size = Vector2(size.x, EDGE * 2.0 + _title_height + float(MOST_ROWS) * pitch)
+
+
+func _notification(what: int) -> void:
+	# The text size changed: the rows laid out again, the height stepping to the new one (`step`).
+	if what == NOTIFICATION_THEME_CHANGED and _cursor != null:
+		_lay_rows()
+		_fill_height()
+		if _focused >= 0:
+			_rim_to = _row_rect(_focused)
+			_rim_from = _rim_to
+			_rim_frame = MOVE_FRAMES
+		queue_redraw()
+		_cursor.queue_redraw()
 
 
 ## Connect to the event bus and the focus service (called once by `panels.gd`).
@@ -144,6 +176,7 @@ func open_menu() -> bool:
 	_rim_to = _row_rect(_focused)
 	_rim_from = _rim_to
 	_rim_frame = MOVE_FRAMES
+	_ring = 0.0
 	_apply_height()
 	return true
 
@@ -168,6 +201,10 @@ func step() -> void:
 	if not _open and _shown_height <= 0.0:
 		visible = false
 		return
+	var ring_to: float = 1.0 if _open else 0.0
+	if _ring != ring_to:
+		_ring = move_toward(_ring, ring_to, 1.0 / float(MOVE_FRAMES))
+		_cursor.queue_redraw()
 	if _rim_frame < MOVE_FRAMES:
 		_rim_frame += 1
 		_cursor.queue_redraw()
@@ -175,7 +212,7 @@ func step() -> void:
 
 ## True while any of its looks is still changing (for tests and screenshots).
 func is_moving() -> bool:
-	return visible and (_shown_height != (_full_height if _open else 0.0) or _rim_frame < MOVE_FRAMES)
+	return visible and (_shown_height != (_full_height if _open else 0.0) or _rim_frame < MOVE_FRAMES or _ring != (1.0 if _open else 0.0))
 
 
 ## Its rows (for tests and screenshots), the title shown, and the row focused (-1: none).
@@ -202,8 +239,13 @@ func move_room(next: Rect2) -> void:
 func _fill() -> void:
 	for at in MOST_ROWS:
 		_rows[at].show_pair(_pairs[at] if at < _pairs.size() else {})
+	_fill_height()
+
+
+## Its height for the rows it shows.
+func _fill_height() -> void:
 	var shown: int = mini(_pairs.size(), MOST_ROWS)
-	_full_height = EDGE * 2.0 + TITLE_HEIGHT + float(shown) * (RowScript.HEIGHT + ROW_GAP) - ROW_GAP
+	_full_height = EDGE * 2.0 + _title_height + float(shown) * (RowScript.row_height() + ROW_GAP) - ROW_GAP
 
 
 ## Put it in its room's lower part (under the middle by BELOW_MIDDLE of the room's height, where the
@@ -226,7 +268,7 @@ func _apply_height() -> void:
 func _row_rect(at: int) -> Rect2:
 	if at < 0 or at >= _rows.size():
 		return Rect2()
-	return Rect2(_rows[at].position, _rows[at].size).grow(1.0)
+	return Rect2(_rows[at].position, Vector2(RowScript.WIDTH, RowScript.row_height()))
 
 
 func _rim_now() -> Rect2:
@@ -235,23 +277,21 @@ func _rim_now() -> Rect2:
 
 
 func _draw() -> void:
-	# No box (ART4): the rows keep their own outlines, the title its outline, and the player's corner
-	# mark just outside the rows' top left says whose it is.
-	var ramp: PackedColorArray = HudArt.player_ramp(index % HudArt.PLAYERS.size())
-	HudArt.corner_mark(self, Vector2(EDGE, EDGE + TITLE_HEIGHT) - Vector2(MARK_OUT, MARK_OUT), ramp)
-	var font: Font = get_theme_default_font()
-	var x: float = floorf((size.x - font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) * 0.5)
-	var baseline: Vector2 = Vector2(x, EDGE - 1.0 + font.get_ascent(FONT_SIZE)).round()
-	draw_string_outline(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TITLE_OUTLINE, OUTLINE)
-	draw_string(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, ramp[HudArt.LIGHT])
+	# The glass, the seat's colour along its top and its mark at the top left, then the title after it.
+	var seat: int = index % HudArt.PLAYERS.size()
+	var ramp: PackedColorArray = HudArt.player_ramp(seat)
+	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(size.x, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
+	HudArt.seat_mark(self, MARK_AT, Vector2.ONE, seat, ramp[HudArt.LIGHT])
+	var font: Font = UiText.font()
+	var title_size: int = UiText.size_of(TITLE_ROLE)
+	var x: float = MARK_AT.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * float(seat) + HudArt.PIP + MARK_GAP
+	draw_string(font, Vector2(x, EDGE + font.get_ascent(title_size)).round(), _title, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - x - EDGE, 1.0), title_size, TITLE)
 
 
 func _draw_rim() -> void:
-	if _focused < 0 or not _open:
+	if _focused < 0:
 		return
-	var rim: Rect2 = _rim_now()
-	_cursor.draw_rect(rim, GOLD, false, 1.0)
-	_cursor.draw_rect(rim.grow(-1.0), GOLD, false, 1.0)
+	HudArt.focus_ring(_cursor, _rim_now(), _ring)
 
 
 func _focus_on(at: int) -> void:

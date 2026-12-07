@@ -981,7 +981,7 @@ func _lay_out() -> void:
 	var tab_height: float = _tabs.custom_minimum_size.y
 	_tabs.position = Vector2(inner.position.x + 8.0, inner.position.y)
 	_tabs.size = Vector2(maxf(column_width - 8.0, _tabs.custom_minimum_size.x), tab_height)
-	_hints_y = inner.end.y - ActionRowScript.HEIGHT
+	_hints_y = inner.end.y - ActionRowScript.height()
 	_actions.position = Vector2(inner.position.x, _hints_y)
 	var left: float = inner.position.x
 	var y: float = inner.position.y + tab_height + 4.0

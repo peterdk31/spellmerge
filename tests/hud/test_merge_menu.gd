@@ -182,3 +182,32 @@ func test_opening_and_moving_play_their_frames() -> void:
 	_at_stone(0, [_pairs()[0]] as Array[Dictionary])
 	check(menu.is_moving(), "a pair gone: its height steps to the new one")
 	check(_settle(menu) >= 1, "by frames, never in one jump")
+
+
+## The flat look (HUD redesign H5a): the focus ring eases in as it opens, and the rows follow the Text
+## size, laid out again without overlapping, the height stepping to the new one.
+func test_the_ring_eases_in_and_the_rows_follow_the_text_size() -> void:
+	_at_stone(0)
+	_tap(0, &"take")
+	_frame()
+	var menu: MergeMenuScript = _hud.get_merge(0)
+	check(menu.is_moving(), "it opens over frames, the ring easing in")
+	_settle(menu)
+	var normal: float = menu.size.y
+	UiText.apply(TextSize.LARGE)
+	for row in menu.rows():
+		row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	menu.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var frames: int = _settle(menu)
+	var large: float = menu.size.y
+	var rows: Array = menu.rows()
+	var apart: bool = rows[1].position.y >= rows[0].position.y + rows[0].size.y
+	UiText.apply(TextSize.NORMAL)
+	for row in menu.rows():
+		row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	menu.notification(Control.NOTIFICATION_THEME_CHANGED)
+	_settle(menu)
+	check(large > normal, "taller at Large: %s to %s" % [normal, large])
+	check(frames >= 1, "stepping there, a step a frame (%d)" % frames)
+	check(apart, "its rows apart at Large")
+	check_equal(menu.size.y, normal, "back at Normal")

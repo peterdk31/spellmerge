@@ -31,7 +31,10 @@ extends Control
 ## it. Off (`enabled` false) while the game is automated (`CommandLine.automated()`: tests turn it on).
 ## Its clock is the HUD's (`step`'s real time). Smooth (docs/STYLE.md): the box opens and shuts over
 ## STAGES frames by whole pixels, a new line's box steps to its new size the same way, and its words
-## are written out a letter at a time.
+## are written out a letter at a time. In the flat look (HUD redesign H5a): a glass card
+## (`HudArt.glass`) edged in gold (a gold accent along its whole top and a gold hairline round it: the
+## party's box, no seat's colour), its words in the thin face's body role (`UiText`, following the
+## Text size: an open box is laid out again on NOTIFICATION_THEME_CHANGED) and A's slim chip.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -54,13 +57,14 @@ const STAGE_SECONDS: float = 0.05
 const LETTERS_PER_SECOND: float = 50.0
 ## Its words' size and the widest a line runs before it wraps, its padding and gaps, and how far over
 ## the guide's head its lower edge sits (layout pixels).
-const FONT_SIZE: int = 8
+const ROLE: UiText.Role = UiText.Role.BODY
 const WRAP: float = 120.0
 const PAD: float = 4.0
 const GAP: float = 3.0
 const LIFT: float = 18.0
-const BACK: Color = Color(0.06, 0.06, 0.1, 0.85)
-const TEXT: Color = Color(0.95, 0.96, 0.98)
+const TEXT: Color = HudArt.TEXT
+## Its gold edge, round the glass (the accent along its top is full gold).
+const EDGE: Color = Color(0.949, 0.761, 0.188, 0.6)
 
 ## What the box says: nothing, a stir line, the intro.
 enum Says { NOTHING, STIR, INTRO }
@@ -299,6 +303,7 @@ class Bubble:
 		visible = false
 		var glyph := preload("res://hud/widgets/action_glyph.gd").new()
 		glyph.name = "Glyph"
+		glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 		add_child(glyph)
 		_glyph = glyph
 
@@ -355,22 +360,34 @@ class Bubble:
 
 	func _glyph_size() -> Vector2:
 		var glyph: Vector2 = _glyph.custom_minimum_size
-		return Vector2(maxf(glyph.x, 10.0), maxf(glyph.y, 10.0))
+		var slim: float = ActionGlyphScript.slim_height()
+		return Vector2(maxf(glyph.x, slim), maxf(glyph.y, slim))
 
 	## The box round `line`: its words wrapped at WRAP, A's glyph beside their last line, padded.
 	func _size_for(line: String) -> Vector2:
-		var font: Font = get_theme_default_font()
-		var words: Vector2 = font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, WRAP, FONT_SIZE)
+		var font: Font = UiText.font()
+		var words: Vector2 = font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, WRAP, UiText.size_of(ROLE))
 		var glyph: Vector2 = _glyph_size()
 		return Vector2(ceilf(words.x) + GAP + glyph.x + PAD * 2.0, maxf(ceilf(words.y), glyph.y) + PAD * 2.0).round()
+
+	func _notification(what: int) -> void:
+		# The text size changed: an open box steps to its line's new size.
+		if what == NOTIFICATION_THEME_CHANGED and _text != "":
+			_from = size
+			_full = _size_for(_text)
+			_to = _full
+			_stage = 0
+			_clock = 0.0
+			_lay_out()
 
 	func _draw() -> void:
 		if size.x < 6.0 or size.y < 6.0:
 			return
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect, BACK)
-		HudArt.frame(self, rect, HudArt.SPARK)
+		HudArt.glass(self, rect, HudArt.GLASS_MENU, 0, HudArt.GOLD, size.x)
+		HudArt.cut_ring(self, rect, EDGE)
 		if not is_open():
 			return
-		var font: Font = get_theme_default_font()
-		draw_multiline_string(font, Vector2(PAD, PAD + font.get_ascent(FONT_SIZE)), _text.substr(0, letters()), HORIZONTAL_ALIGNMENT_LEFT, WRAP, FONT_SIZE, -1, TEXT)
+		var font: Font = UiText.font()
+		var font_size: int = UiText.size_of(ROLE)
+		draw_multiline_string(font, Vector2(PAD, PAD + font.get_ascent(font_size)).round(), _text.substr(0, letters()), HORIZONTAL_ALIGNMENT_LEFT, WRAP, font_size, -1, TEXT)

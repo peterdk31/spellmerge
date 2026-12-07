@@ -90,7 +90,10 @@ extends PanelContainer
 ##   `accept` steps to the next mode, saved as `split_screen` and sent as `split_screen_changed`,
 ##   which feel lays its split views out by: the Voronoi split, or equal panes a player; this
 ##   machine's view only), "Damage numbers: On" (or Off; props W5: `damage_numbers_changed`, which feel
-##   applies to every actor's numbers, saved as `damage_numbers`), "Show FPS: Off" (or On; owner,
+##   applies to every actor's numbers, saved as `damage_numbers`), "Enemy telegraphs: Off" and
+##   "Boss telegraphs: On" (the owner, 2026-12-07: whether those wind-ups draw their lane;
+##   `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, which feel's `Lanes` hear), "Show FPS: Off" (or On; owner,
 ##   2026-11-02: saved as `show_fps`, sending `show_fps_changed`, which `hud/panels` applies to its
 ##   frame rate readout, `hud/widgets/fps_counter.gd`, and reads once after binding the menu), the
 ##   builder switches (owner, 2026-10-26; flipping on `accept`, not saved): "Ring:" ("Every card",
@@ -183,6 +186,10 @@ const MOTE_DENSITY_TEXT: String = "Particle amount: %s"
 const MOTE_DENSITY_SETTING: StringName = &"mote_density"
 const MARKS_TEXT: String = "Floor marks: %s"
 const MARKS_SETTING: StringName = &"floor_marks"
+const ENEMY_LANES_TEXT: String = "Enemy telegraphs: %s"
+const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
+const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
+const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
 const LIGHT_SETTING: StringName = &"spell_light"
@@ -271,6 +278,9 @@ var mote_cap: int = MoteCap.default_cap()
 var mote_density: float = MoteDensity.DEFAULT
 ## The "Floor marks" setting (see the top): the platform's default.
 var floor_marks: bool = FloorMarks.default_on()
+## The "Enemy telegraphs" and "Boss telegraphs" settings (see the top): `TelegraphLanes`' defaults.
+var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
+var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
 ## The "Show FPS" setting (see the top): off by default.
 var show_fps: bool = false
 ## The "Dynamic lighting" setting (once "Spell light"; see the top): the platform's default.
@@ -338,6 +348,8 @@ var _volume_bars: Array[HSlider] = []
 @onready var _flash: Button = _add_setting(Tab.INTERFACE, "ScreenFlash", FLASH_TEXT % "On")
 @onready var _split: Button = _add_setting(Tab.INTERFACE, "SplitScreen", SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
+@onready var _enemy_lanes: Button = _add_setting(Tab.PERFORMANCE, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
+@onready var _boss_lanes: Button = _add_setting(Tab.PERFORMANCE, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")
@@ -366,6 +378,7 @@ func _fit_widths() -> void:
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
+		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -448,6 +461,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_mote_cap()
 	_load_mote_density()
 	_load_floor_marks()
+	_load_telegraphs()
 	_load_light()
 	_load_atmosphere()
 	_load_volumes()
@@ -885,6 +899,10 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_mote_density(MoteDensity.STOPS[(MoteDensity.index_of(mote_density) + 1) % MoteDensity.STOPS.size()])
 	elif control == _shots:
 		_set_shot_cap(ShotCap.STOPS[(ShotCap.index_of(shot_cap) + 1) % ShotCap.STOPS.size()])
+	elif control == _enemy_lanes:
+		_set_enemy_telegraphs(not enemy_telegraphs)
+	elif control == _boss_lanes:
+		_set_boss_telegraphs(not boss_telegraphs)
 	elif control == _marks:
 		_set_floor_marks(not floor_marks)
 	elif control == _light:
@@ -1301,6 +1319,23 @@ func _set_floor_marks(on: bool) -> void:
 	settings.set_setting(MARKS_SETTING, on)
 	if _events != null:
 		_events.floor_marks_changed.emit(on)
+
+
+## Read the saved "Enemy telegraphs" and "Boss telegraphs" choices and show them; feel is told of
+## each only when it is not the default.
+func _load_telegraphs() -> void:
+	enemy_telegraphs = _load_switch(_enemy_lanes, ENEMY_LANES_TEXT, ENEMY_LANES_SETTING, TelegraphLanes.DEFAULT_ENEMIES, _events.enemy_telegraphs_changed if _events != null else Signal())
+	boss_telegraphs = _load_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, TelegraphLanes.DEFAULT_BOSSES, _events.boss_telegraphs_changed if _events != null else Signal())
+
+
+func _set_enemy_telegraphs(on: bool) -> void:
+	enemy_telegraphs = on
+	_flip_switch(_enemy_lanes, ENEMY_LANES_TEXT, ENEMY_LANES_SETTING, on, _events.enemy_telegraphs_changed if _events != null else Signal())
+
+
+func _set_boss_telegraphs(on: bool) -> void:
+	boss_telegraphs = on
+	_flip_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, on, _events.boss_telegraphs_changed if _events != null else Signal())
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

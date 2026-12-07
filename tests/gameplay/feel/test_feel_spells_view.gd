@@ -40,6 +40,8 @@ func before_each() -> void:
 	feel.projectiles = _arena.projectiles
 	feel.spells = _arena.spells
 	root.add_child(feel)
+	# These test the lanes, which the enemies' setting hides by default.
+	feel.set_enemy_telegraphs(true)
 	_hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
 	_hud.events = _arena.bus
 	_hud.settings = SettingsFile.new(NO_SAVE)

@@ -146,6 +146,10 @@ signal mote_cap_changed(cap: int)
 signal mote_density_changed(density: float)
 ## Sender: hud. The "Floor marks" switch in the pause menu (Settings) flipped, or a saved choice was loaded when the menu was bound: whether the room keeps its floor marks (`FloorMarks` in core/settings). Heard by feel, which makes or frees its mark layer (the marks so far go).
 signal floor_marks_changed(on: bool)
+## Sender: hud. The "Enemy telegraphs" switch in the pause menu (Settings, Interface) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
+signal enemy_telegraphs_changed(on: bool)
+## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
+signal boss_telegraphs_changed(on: bool)
 ## Sender: hud. The "Dynamic lighting" switch in the pause menu (Settings, Graphics; "Spell light" before the atmosphere's settings, the name kept here and in the save) flipped, or a saved choice was loaded when the menu was bound: whether shots and the room's lights light the world round them (`SpellLightSetting` in core/settings). Heard by feel, which makes or frees its light buffer (and with it the shadows and the mist).
 signal spell_light_changed(on: bool)
 ## Sender: hud. The "Shadows" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether walls and pillars block the light and bodies cast shadows (`ShadowsSetting` in core/settings; atmosphere C; only while the light is on). Heard by feel, which makes or frees its shadow batch and hands the light its blockers or none.

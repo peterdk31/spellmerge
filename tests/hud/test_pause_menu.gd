@@ -61,6 +61,8 @@ const SIGNAL_OF: Dictionary = {
 	"Effects": &"effects_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
+	"EnemyTelegraphs": &"enemy_telegraphs_changed",
+	"BossTelegraphs": &"boss_telegraphs_changed",
 	"SpellLight": &"spell_light_changed",
 	"Shadows": &"shadows_changed",
 	"Fog": &"fog_changed",
@@ -77,7 +79,7 @@ const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface
 const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
 	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
-	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
+	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread", "EnemyTelegraphs", "BossTelegraphs"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
 }
@@ -1013,6 +1015,8 @@ func _switches() -> Array[Dictionary]:
 		{"row": "ScreenFlash", "words": "Flashes", "key": &"screen_flash", "field": "screen_flash", "start": true},
 		{"row": "DamageNumbers", "words": "Damage numbers", "key": &"damage_numbers", "field": "damage_numbers", "start": true},
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
+		{"row": "EnemyTelegraphs", "words": "Enemy telegraphs", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
+		{"row": "BossTelegraphs", "words": "Boss telegraphs", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},
 		{"row": "Shadows", "words": "Shadows", "key": &"shadows", "field": "shadows", "start": ShadowsSetting.default_on()},
 		{"row": "Fog", "words": "Fog", "key": &"fog", "field": "fog", "start": FogSetting.default_on()},
@@ -2032,7 +2036,7 @@ func test_no_simulation_thread_row_where_threads_are_not() -> void:
 	_press(0, "Settings")
 	check(_menu().button("SimThread") == null, "no row is made (a build without threads)")
 	_reach(0, "EffectSlots")
-	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap"], "the Performance tab without it")
+	check_equal(_names(), ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "EnemyTelegraphs", "BossTelegraphs"], "the Performance tab without it")
 
 
 func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:

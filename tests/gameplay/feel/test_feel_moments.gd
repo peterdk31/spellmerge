@@ -43,6 +43,8 @@ func before_each() -> void:
 	feel.projectiles = _arena.projectiles
 	feel.spells = _arena.spells
 	root.add_child(feel)
+	# These test the lanes, which the enemies' setting hides by default.
+	feel.set_enemy_telegraphs(true)
 	for player in 4:
 		_arena.bus.player_joined.emit(player)
 	_arena.bus.room_entered.emit(&"arena_01", 0)

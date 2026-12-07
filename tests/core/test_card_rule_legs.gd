@@ -176,15 +176,15 @@ func _cast(cards: Array[StringName], enemies: Dictionary, wall_ahead: float = 0.
 
 
 ## One `hit` line of the trace (card_rules_world.gd `_listen`: "<step> hit <caster> <node> <target>
-## at <x,y> [d.. h.. s.. k.. <kind> <elements> <statuses>]") as a dictionary.
+## at <x,y> [d.. h.. s.. k.. j.. <kind> <elements> <statuses>]") as a dictionary.
 static func _hit_of(line: String, words: PackedStringArray, walled: bool) -> Dictionary:
 	# (`split` keeps empty fields: an empty kind or no elements still leave them at their index.
 	# A hit with no profile is written `[none]`: `profile` false, which every probe refuses.)
 	var fields: PackedStringArray = line.get_slice("[", 1).trim_suffix("]").split(" ")
-	var known: bool = fields.size() >= 6 and fields[0].begins_with("d")
+	var known: bool = fields.size() >= 7 and fields[0].begins_with("d") and fields[4].begins_with("j")
 	var damage: int = fields[0].trim_prefix("d").to_int() if known else 0
 	var knockback: int = fields[3].trim_prefix("k").to_int() if known else 0
-	var elements: PackedStringArray = fields[5].split(",", false) if known else PackedStringArray()
+	var elements: PackedStringArray = fields[6].split(",", false) if known else PackedStringArray()
 	return {"target": StringName(words[4]), "node": words[3], "step": words[0].to_int(), "profile": known, "damage": damage, "knockback": knockback, "elements": elements, "after_wall": walled}
 
 

@@ -15,10 +15,10 @@ const COMMON_FIELDS: String = "(id|damage|speed|complexity|shots|radius|pierce|t
 ## The classes a variable may be declared as. `HitProfile` is left out on purpose: `gameplay/combat`
 ## reads it, which is what it is for.
 const SPELL_CLASSES: String = "(SpellComponent|CarrierCard|ElementBase|ModifierBase|TriggerBase|CompiledSpell)"
-## The classes that are not spells but share a unique field's name (a staff's `display_name`): a
-## variable declared as one is no spell, so its fields never count (StaffNumbers names the staff it
-## makes, RL5a).
-const NOT_SPELL_CLASSES: String = "(StaffBase)"
+## The classes that are not spells but share a unique field's name (a staff's `display_name`; a
+## rolled staff's `StaffNumbers.damage_mult`, its damage factor): a variable declared as one is no
+## spell, so its fields never count (StaffNumbers names the staff it makes, RL5a).
+const NOT_SPELL_CLASSES: String = "(StaffBase|StaffNumbers)"
 ## Folders that are not game scripts, and the three that may read spell fields.
 const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", "build", "ci", "docs", "content/spells", "core/base", "core/spells"]
 ## Fixtures that build or check cards, so they read and set card fields as the test_*.gd files may
@@ -72,6 +72,9 @@ func test_the_scanner_catches_fields_of_declared_variables() -> void:
 	check(not _reads_field("made.display_name = name", names, staffs), "not flagged: a staff's own name")
 	check(_reads_field("label.text = made.display_name", names), "caught: the same name on a variable not declared a staff")
 	check(_reads_field("x = made.display_name + spell.display_name", names, staffs), "caught: a spell's name beside a staff's")
+	var rolled: PackedStringArray = _typed_names("for numbers: StaffNumbers in _rolled:", NOT_SPELL_CLASSES)
+	check(not _reads_field("if numbers.damage_mult != 1.0:", names, rolled), "not flagged: a rolled staff's damage factor")
+	check(_reads_field("if _rolled[at].damage_mult != 1.0:", names, rolled), "caught: the same field on an untyped receiver")
 
 
 func test_no_script_reads_spell_fields() -> void:

@@ -203,9 +203,9 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 		return
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
-	# A boss's lane is told by its body's data (`Actor.stagger_kind`), never by an id.
+	# A boss's lane is told by what its body is (its view row's `stagger_kind`), never by an id.
 	var body: Actor = (feel._actor_view().node_of(cue.caster) if feel._actor_view() != null else null) as Actor
-	var boss: bool = body != null and TelegraphLanes.is_boss_kind(body.stagger_kind())
+	var boss: bool = body != null and TelegraphLanes.is_boss_kind(body.seen.stagger_kind())
 	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass, boss)
 
 

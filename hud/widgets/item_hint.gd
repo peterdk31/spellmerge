@@ -297,7 +297,7 @@ func place_over(point: Vector2, stack: int = 0) -> void:
 
 ## Real time for the shake; a frame of its card (unrolling, fading), its lower edge kept where it was.
 func step(delta: float) -> void:
-	if _card.visible:
+	if _card.is_moving():
 		var was: Vector2 = size
 		_card.step()
 		_lay_out()

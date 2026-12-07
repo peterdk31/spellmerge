@@ -157,7 +157,7 @@ func reset() -> void:
 
 ## One frame of its looks: unrolling or rolling up, fading out or in.
 func step() -> void:
-	if not visible:
+	if not is_moving():
 		return
 	if _pending:
 		_fade -= 1
@@ -182,7 +182,10 @@ func step() -> void:
 func is_moving() -> bool:
 	if not visible:
 		return false
-	return _pending or _height != (_full if _open else 0.0) or _fade != (FADE_FRAMES if _open else 0)
+	if not _open:
+		# Rolling up: moving until it hides.
+		return true
+	return _pending or _height != _full or _fade != FADE_FRAMES
 
 
 ## True while it shows (or unrolls to show) an item.

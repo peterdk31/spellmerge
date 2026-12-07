@@ -32,7 +32,7 @@ func take() -> void:
 			inventory.take(relics, id, inventory.count_of(relics, id))
 	for id: StringName in WARDS:
 		inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1))
-	if inventory.worn_relics() != [&"ember_ward", &"rime_ward"] as Array[StringName]:
+	if inventory.worn_relics() != ([&"ember_ward", &"rime_ward"] as Array[StringName]):
 		fail("the first two wards are not the ones worn: %s" % [inventory.worn_relics()])
 		return
 	tap(0, &"inventory")

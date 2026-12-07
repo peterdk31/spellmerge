@@ -9,13 +9,15 @@ extends "res://tests/support/suite.gd"
 ## is saved, sent nowhere and changes nothing in the run it is set in), Audio (Music, Sound, Ambience and UI volume) and Interface (Screen shake, Damage
 ## numbers, Show FPS, and the switches of the builder and of where the staff rows show the reload),
 ## LB and RB (Z and C) paging them round from either end with their glyphs at the row's ends, a switch
-## focusing the tab's first row, the box sliding and the rows stepping in by whole pixels, the panel
+## focusing the tab's first row, the underline sliding and the rows stepping in by whole pixels, the panel
 ## one size on every tab and inside the view, no Back row and `back` going up to the main page on
 ## Settings; the rows that need Dynamic lighting greyed and skipped while it is off;
 ## `back` (B) opens the builder in play, but not from inside a menu nor while paused; `pause` closes
 ## an open builder; A on the hub's lit stone, by an item and on the altar, in that order; Main menu
 ## and Leave game let the game go first; a seat waiting for its unplugged gamepad is named and can
-## be let go. The menu's stop is a reason of its own (online-ready N4).
+## be let go. The menu's stop is a reason of its own (online-ready N4). The flat look (H4a): a glass
+## card of flat rows, switches as Off | On cells, the focus ring easing, slim chips for the prompts,
+## the card laid out again at the Large text size.
 ##
 ## The settings' switches (Screen shake, Damage numbers, Floor marks, Dynamic lighting, Shadows, Fog,
 ## Ambient particles, Environment interaction) and sliders (Effect slots, Particles, Particle amount,
@@ -35,6 +37,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload (see test_radial_builder.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const HudScript := preload("res://hud/panels/panels.gd")
+const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
@@ -222,7 +225,8 @@ func _press(player: int, button_name: String) -> void:
 
 
 func _focused(button_name: String) -> bool:
-	return _menu().button(button_name).text.begins_with("> ")
+	var row: Button = _menu().button(button_name)
+	return _menu().focused_row() == row and bool(row.call("is_focused"))
 
 
 func _text_of(button_name: String) -> String:
@@ -296,20 +300,59 @@ func test_the_main_page_out_of_a_run_of_rooms() -> void:
 	check_equal(_names(), MAIN_PAGE, "the main page out of a run of rooms")
 
 
-func test_the_focus_is_marked_with_text() -> void:
+func test_the_focus_is_ringed() -> void:
 	_setup(2)
 	_open(1)
-	check(_focused("Resume"), "the focus is marked with text")
+	check(_focused("Resume"), "the focused row has the ring")
+	var row: Button = _menu().button("Resume")
+	row.call("step", 1.0)
+	check_equal(float(row.call("focus_strength")), 1.0, "drawn in full once eased in")
 
 
-## The rows are bare words in their outline on the quiet panel (ART4, the owner, 2026-11-27), the
-## panel the theme's MenuPanel.
-func test_the_rows_are_bare_words_on_the_quiet_panel() -> void:
+## The flat look's "Rail" (HUD redesign H4a, the owner, 2026-12-07): a glass card, its rows flat
+## RailRows.
+func test_the_rows_are_flat_rows_on_a_glass_card() -> void:
 	_setup(1)
 	_open(0)
-	check_equal(_menu().theme_type_variation, &"MenuPanel", "the menu is the quiet panel")
+	check_equal(_menu().theme_type_variation, &"GlassCard", "the menu is a glass card")
 	for shown: Button in _menu().shown_buttons():
-		check_equal(shown.theme_type_variation, &"BareButton", "%s is a bare row" % shown.name)
+		check_equal(shown.theme_type_variation, &"RailRow", "%s is a flat row" % shown.name)
+		check_equal(shown.text, str(shown.get_meta(PauseMenuScript.BASE_TEXT_META)), "%s: its words, no mark" % shown.name)
+
+
+## The focus ring eases (Smooth): the row left fades out over frames, the row reached fades in,
+## never in one jump.
+func test_the_focus_ring_eases_from_row_to_row() -> void:
+	_setup(1)
+	_open(0)
+	var resume: Button = _menu().button("Resume")
+	resume.call("step", 1.0)
+	_do(0, &"move_down")
+	var settings: Button = _menu().button("Settings")
+	check(_focused("Settings"), "the focus moved down")
+	check_equal(float(settings.call("focus_strength")), 0.0, "the new row's ring starts unlit")
+	check_equal(float(resume.call("focus_strength")), 1.0, "the old row's ring is still lit")
+	var lit: Array[float] = []
+	for _frame_at in 20:
+		resume.call("step", 1.0 / 60.0)
+		settings.call("step", 1.0 / 60.0)
+		lit.append(float(settings.call("focus_strength")))
+	check(lit.size() >= 3 and lit[0] < 1.0 and lit[1] < 1.0, "lit over several frames: %s" % [lit])
+	check_equal(lit.back(), 1.0, "then in full")
+	check_equal(float(resume.call("focus_strength")), 0.0, "the old ring gone")
+
+
+## Every switch is a segmented Off | On choice, the lists their words, the sliders a track.
+func test_switches_are_segmented_and_sliders_have_a_track() -> void:
+	_settings()
+	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs"]:
+		check_equal(_menu().button(switch).call("choices"), ["Off", "On"] as Array[String], "%s: Off | On" % switch)
+	check_equal(_menu().button("TextSize").call("choices"), TextSize.WORDS, "Text size: Normal | Large")
+	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
+	for slider: String in ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"]:
+		check(_menu().button(slider).call("track") != null, "%s has a track" % slider)
+	for row: String in ["Resume", "Settings", "LeaveGame", "MainMenu"]:
+		check(_menu().button(row).call("choices").is_empty() and _menu().button(row).call("track") == null, "%s is plain" % row)
 
 
 func test_another_players_buttons_do_nothing_to_it() -> void:
@@ -521,7 +564,10 @@ func test_settings_opens_on_graphics_with_its_first_row_focused() -> void:
 	_settings()
 	check(_menu().page == PauseMenuScript.Page.SETTINGS and _tab_name() == "Graphics", "Settings opens on Graphics, got %s" % _tab_name())
 	check(_focused("Fullscreen"), "its first row focused")
-	check_equal(_menu().get_node("Rows/Title").text, "P1 SETTINGS", "the title")
+	check_equal(_menu().get_node("Rows/Title").text, "Settings", "the title")
+	check_equal(_menu().get_node("Rows/Overline").text, "PAUSED", "the small label over it")
+	_do(0, &"back")
+	check_equal(_menu().get_node("Rows/Title").text, "Paused", "the main page's title")
 
 
 func test_the_tabs_in_order() -> void:
@@ -629,8 +675,48 @@ func test_the_hint_shows_the_back_button() -> void:
 	_settings()
 	check_equal(_menu().hint_glyph().current_glyph()["label"], "B", "the B glyph beside Back")
 	check(_menu().hint_glyph().is_visible_in_tree(), "shown on Settings")
+	check_equal(_menu().get_node("Rows/Hint/Back/BackWords").text, "Back", "its words")
 	_do(0, &"back")
-	check(not _menu().hint_glyph().is_visible_in_tree(), "not on the main page")
+	check(_menu().hint_glyph().is_visible_in_tree(), "and on the main page")
+	check_equal(_menu().get_node("Rows/Hint/Back/BackWords").text, "Resume", "where B resumes")
+
+
+## The prompts are slim chips with their words along the bottom: A to choose or change, B.
+func test_the_prompts_are_slim_chips() -> void:
+	_settings()
+	check_equal(_menu().accept_glyph().current_glyph()["label"], "A", "the A glyph")
+	check_equal(_menu().get_node("Rows/Hint/Accept/AcceptWords").text, "Change", "A changes a setting")
+	for glyph: Control in [_menu().accept_glyph(), _menu().hint_glyph(), _menu().tabs().prev_glyph(), _menu().tabs().next_glyph()]:
+		check(glyph.call("chip_size") == ActionGlyphScript.Size.SLIM, "%s is slim" % glyph.name)
+	_do(0, &"back")
+	check_equal(_menu().get_node("Rows/Hint/Accept/AcceptWords").text, "Choose", "A chooses on the main page")
+
+
+## The Text size setting (H1): at Large the card is laid out again a size up, still one width for
+## every row and inside the view, and back at Normal it is as it was.
+func test_the_card_follows_the_text_size() -> void:
+	_settings()
+	var normal: Vector2 = _menu().get_combined_minimum_size()
+	var row_normal: float = _menu().button("Fullscreen").get_combined_minimum_size().y
+	UiText.apply(TextSize.LARGE)
+	_menu().propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: Vector2 = _menu().get_combined_minimum_size()
+	var wide: float = _menu().button("Fullscreen").custom_minimum_size.x
+	var all_as_wide: bool = true
+	for tab_name: String in TAB_ORDER:
+		for row: String in TAB_ROWS[tab_name]:
+			all_as_wide = all_as_wide and _menu().button(row).custom_minimum_size.x == wide
+	var row_large: float = _menu().button("Fullscreen").get_combined_minimum_size().y
+	var tabs_least: float = _menu().tabs().get_combined_minimum_size().x
+	var rows_wide: float = (_menu().get_node("Rows") as Control).custom_minimum_size.x
+	UiText.apply(TextSize.NORMAL)
+	_menu().propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(large.x > normal.x and large.y > normal.y, "bigger at Large: %s to %s" % [normal, large])
+	check(row_large > row_normal, "taller rows: %s to %s" % [row_normal, row_large])
+	check(all_as_wide, "every row as wide at Large")
+	check(rows_wide >= tabs_least, "the card as wide as the tabs measured at Large: %s, %s" % [rows_wide, tabs_least])
+	check(large.x <= 640.0 and large.y <= 360.0, "inside the view at Large: %s" % [large])
+	check_equal(_menu().get_combined_minimum_size(), normal, "as it was at Normal")
 
 
 func test_the_tab_row_shows_lb_and_rb_on_a_pad() -> void:

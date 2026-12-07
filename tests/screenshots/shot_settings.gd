@@ -1,18 +1,20 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the pause menu's Settings page over a crypt run (hud/menus/pause/pause_menu.gd;
 ## docs/milestones/atmosphere.md, "Settings"): one page of tabs (owner, 2026-11-18), the LB and RB
-## glyphs at the tab row's ends and the B glyph's "Back" under the rows, the panel one size on every
-## tab and inside the 640 x 360 view, its text at 14 px, the focused row marked with "> ".
+## glyphs at the tab row's ends and the prompts under the rows, the card one size on every tab and
+## inside the 640 x 360 view; the flat look's "Rail" (HUD redesign H4a): a glass card, small-caps
+## tabs with a gold underline, switches as Off | On cells, the focused row ringed in gold.
 ##
-## Shots: `settings_graphics` (Fullscreen, Effects, Dynamic lighting, Shadows, Fog, Ambient particles,
+## Shots: `pause_main` (the main page), `settings_graphics` (Fullscreen, Effects, Dynamic lighting, Shadows, Fog, Ambient particles,
 ## Environment interaction, Floor marks; Dynamic lighting focused), `settings_graphics_unlit`
 ## (Dynamic lighting off: Shadows, Fog and Ambient particles greyed), `settings_performance`,
 ## `settings_graphics_effects` ("Effects: Auto" focused, with the row feel draws: "Auto (High)"),
 ## `settings_graphics_effects_auto_medium` (feel drawing the medium row: "Auto (Medium)") and `settings_graphics_effects_low` (a step
 ## on: Low), `settings_audio` (Ambience volume a step down, at 90%) and `settings_interface`, each reached with
 ## RB, then `settings_keyboard` (P2 on the keyboard: the Z and C keys at the ends, E for Back; on
-## Interface after Z from Graphics, round from the first tab). Each fails if the menu does not fit
-## the view or is not the size of the first. The choices are put back as they were after.
+## Interface after Z from Graphics, round from the first tab), and `settings_interface_large` (P1's
+## Interface tab at the Large text size, its own size). Each fails if the menu does not fit the view
+## or (but the main page and Large) is not the size of the first. The choices are put back as they were after.
 
 ## The menu's box on the first shot, which every other shot must match in size.
 var _first_box: Rect2 = Rect2()
@@ -34,6 +36,8 @@ func take() -> void:
 	var menu: Control = hud.call("get_pause_menu") as Control
 	if not menu.call("is_open"):
 		fail("the pause menu did not open")
+		return
+	if not await _shot_fitting(menu, "pause_main", false):
 		return
 	await _press(ui_focus, menu, "Settings")
 	ui_focus.call("focus", 0, menu.call("button", "SpellLight"))
@@ -72,6 +76,13 @@ func take() -> void:
 		if tab_name == "Audio":
 			tap(0, &"move_right")
 			await settle()
+	# Back to Interface, the text size a step up to Large, and back to Normal after.
+	tap(0, &"page_prev")
+	await settle()
+	await _press(ui_focus, menu, "TextSize")
+	if not await _shot_fitting(menu, "settings_interface_large", false):
+		return
+	await _press(ui_focus, menu, "TextSize")
 	tap(0, &"pause")
 	await settle()
 	# P2 on the keyboard: Escape opens the menu, Z (`page_prev`) pages from Graphics round to Interface.
@@ -107,15 +118,17 @@ func _key(input: Node, code: Key) -> void:
 	await settle()
 
 
-## The screen saved as `shot_name`, if the menu fits the view and is the first shot's size (it fails
-## otherwise).
-func _shot_fitting(menu: Control, shot_name: String) -> bool:
+## The screen saved as `shot_name`, if the menu fits the view and (`same_size`) is the first such
+## shot's size (it fails otherwise).
+func _shot_fitting(menu: Control, shot_name: String, same_size: bool = true) -> bool:
 	await settle()
 	var box: Rect2 = menu.get_global_rect()
 	if box.position.y < 0.0 or box.end.y > SCREEN.y or box.position.x < 0.0 or box.end.x > SCREEN.x:
 		fail("%s: the menu (%s) does not fit the %s view" % [shot_name, box, SCREEN])
 		return false
-	if _first_box.size == Vector2.ZERO:
+	if not same_size:
+		pass
+	elif _first_box.size == Vector2.ZERO:
 		_first_box = box
 	elif box.size != _first_box.size:
 		fail("%s: the menu (%s) is not the size of the first tab's (%s)" % [shot_name, box, _first_box])

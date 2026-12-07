@@ -27,7 +27,7 @@ The owner, 2026-12-02: "I think we should also describe what the plan changes of
 | --- | --- | --- | --- | --- |
 | A clear's offer, pick 1 of 3 (`RewardOffer`, `room_rewards_due`, `reward_pick_requested`, `RewardRoll`) | every room kind with a table rolls each seat an offer on its clear (fights from `clear`) | **changed:** only chests (treasure, challenge, boss, secret rooms) make offers; a fight's clear gives none, its foes' drops are the reward | RL3b | — |
 | The unspent icon and `rewards_waiting_changed` | an absent player's offer waits all run, the HUD shows it | **kept,** for chests | — | — |
-| Reward rerolls (`RerollBase.REWARD`, `start_reward_rerolls` 1 a run, X in the picker) | reroll a seat's offer | **kept,** for chests, still sold by the shop; **and** one can refresh an altar's items (the owner's answer N) | RL4 | — |
+| Reward rerolls (`RerollBase.REWARD`, `start_reward_rerolls` 1 a run, Y in the picker since 2026-12-07) | reroll a seat's offer | **kept,** for chests, still sold by the shop; **and** one can refresh an altar's items (the owner's answer N) | RL4 | — |
 | The shop's reroll sign (`SHELF_SIGN`, `shop_sign`) | rerolls the shelf, its price rising | **kept:** rerolls the altars' items | RL4 | — |
 | The reward room kind (`content/room_kinds/reward.tres`, the `reward` table) | each wizard's offer as the party steps in | **removed:** its table goes in RL3b (until RL6b the kind stays, holding a treasure chest), then RL6b takes it out of the crypt's kind table, deletes its kind file and puts the Spellmerger in its place | RL3b, RL6b | — |
 | A room's reward type (`RewardType`, `roll_type`, `typed_rewards`) | narrows a reward room's rolls | **kept** for chest kinds that use it, and **reused** for the altars' types | RL3b, RL4 | — |

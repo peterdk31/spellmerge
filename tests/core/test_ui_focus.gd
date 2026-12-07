@@ -661,6 +661,20 @@ func test_alternate_is_sent_for_the_focused_control() -> void:
 	check_equal(alternates, [[1, 1]], "alternate sends alternate for the focused control")
 
 
+## Y (`extra`) sends `extra` for the focused control (the reward menu's reroll), moving no focus; a
+## closed panel sends none.
+func test_extra_is_sent_for_the_focused_control() -> void:
+	var extras: Array = []
+	focus.extra.connect(func(player: int, control: Control) -> void: extras.append([player, buttons[player].find(control)]))
+	_tap(2, &"extra")
+	check(extras.is_empty(), "a closed panel sends none")
+	focus.open(1, _panel(1))
+	_tap(1, &"move_down")
+	_tap(1, &"extra")
+	check_equal(extras, [[1, 1]], "extra sends extra for the focused control")
+	check_equal(focus.focus_index(1), 1, "and moves no focus")
+
+
 func test_the_page_keys_send_paged_steps() -> void:
 	_listen_to_extras()
 	focus.open(1, _panel(1))

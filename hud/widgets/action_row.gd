@@ -48,6 +48,10 @@ var _fade: int = FADE_FRAMES
 ## The width eased from and to.
 var _width_from: float = 0.0
 var _width_to: float = 0.0
+## A change that came while it was still cross-fading, shown once that fade is done (so a fading
+## layer never loses its look in one jump); `_pending_set` false: none.
+var _pending: Array[Dictionary] = []
+var _pending_set: bool = false
 ## Its input manager, and a hidden layer for `measure` (made the first time it is asked).
 var _input: InputManagerScript = null
 var _scratch: LayerScript = null
@@ -90,6 +94,12 @@ func bind(input: InputManagerScript) -> void:
 ## Show `entries` for `player`'s buttons; the same entries again change nothing. With entries shown,
 ## the new ones cross-fade in over FADE_FRAMES frames; with none shown before (or `fade` false), at once.
 func show_entries(player: int, entries: Array[Dictionary], fade: bool = true) -> void:
+	if fade and _fade < FADE_FRAMES and player == _player and not _front.entries.is_empty():
+		# Mid-fade: it follows once this fade is done (`step`); the latest change wins.
+		_pending = entries.duplicate()
+		_pending_set = _pending != _front.entries
+		return
+	_pending_set = false
 	if player == _player and _front.entries == entries:
 		return
 	_player = player
@@ -109,22 +119,22 @@ func show_entries(player: int, entries: Array[Dictionary], fade: bool = true) ->
 	_apply()
 
 
-## The entries shown now (for tests).
+## The entries shown now, or the ones waiting for the fade to end (for tests).
 func entries() -> Array[Dictionary]:
-	return _front.entries
+	return _pending if _pending_set else _front.entries
 
 
 ## The actions of its entries, in order (for tests).
 func actions() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for shown: Dictionary in _front.entries:
+	for shown: Dictionary in entries():
 		out.append(StringName(shown.get(LayerScript.ENTRY_ACTION, &"")))
 	return out
 
 
 ## The entry of `action` shown now (empty: none; for tests).
 func entry_of(action: StringName) -> Dictionary:
-	for shown: Dictionary in _front.entries:
+	for shown: Dictionary in entries():
 		if StringName(shown.get(LayerScript.ENTRY_ACTION, &"")) == action:
 			return shown
 	return {}
@@ -132,9 +142,10 @@ func entry_of(action: StringName) -> Dictionary:
 
 ## The words of its first entry, its lead and name ("Take", "Buy (14)"; for tests).
 func words() -> String:
-	if _front.entries.is_empty():
+	var shown: Array[Dictionary] = entries()
+	if shown.is_empty():
 		return ""
-	var first: Dictionary = _front.entries[0]
+	var first: Dictionary = shown[0]
 	return String(first.get(LayerScript.ENTRY_LEAD, "")) + String(first.get(LayerScript.ENTRY_NAME, ""))
 
 
@@ -145,9 +156,9 @@ func width_now() -> float:
 	return roundf(lerpf(_width_from, _width_to, float(_fade) / float(FADE_FRAMES)))
 
 
-## True while it cross-fades.
+## True while it cross-fades (or a change waits for it to end).
 func is_moving() -> bool:
-	return _fade < FADE_FRAMES
+	return _fade < FADE_FRAMES or _pending_set
 
 
 ## How far the new entries have faded in, 0 to 1 (for tests).
@@ -158,6 +169,9 @@ func shown_share() -> float:
 ## A frame of its cross-fade.
 func step() -> void:
 	if _fade >= FADE_FRAMES:
+		if _pending_set:
+			_pending_set = false
+			show_entries(_player, _pending)
 		return
 	_fade += 1
 	if _fade >= FADE_FRAMES:

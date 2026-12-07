@@ -480,7 +480,6 @@ static func _key_of(option: Dictionary) -> String:
 	return "%s|%s" % [option.get("what", &""), option.get("id", &"")]
 
 
-
 func _on_altar_refused(player: int, _reason: StringName) -> void:
 	if player >= 0 and player < PLAYER_COUNT and _ground[player] < 0 and _shelf[player] >= 0:
 		_hints[player].refuse(_shelf[player])

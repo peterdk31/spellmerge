@@ -174,7 +174,6 @@ func against_words(seat: int, subject: Dictionary, hand: int) -> String:
 	return VS_STAFF % [_plan_name(plan), HAND_NAMES[hand]]
 
 
-
 ## A staff's preview: its content's numbers with the view's own (a rolled staff's), its cards
 ## compiled with the seat's relics.
 func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:

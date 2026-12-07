@@ -459,13 +459,17 @@ func _actions_room() -> float:
 	return 0.0 if _actions_inline else ACTIONS_GAP + ActionRowScript.HEIGHT
 
 
-## The action row at its widest (X's entry on it), for the room it is laid out in.
-func _widest_actions() -> Array[Dictionary]:
-	return [
-		ActionRowScript.entry(PICK_ACTION, TAKE_WORD),
-		ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(0)),
-		ActionRowScript.entry(REROLL_ACTION, REROLL_WORD),
-	]
+## The action row's width at its widest: X's entry on it, with the widest hand's glyph.
+func _widest_actions() -> float:
+	var widest: float = 0.0
+	for hand in ItemCardDataScript.HANDS:
+		var entries: Array[Dictionary] = [
+			ActionRowScript.entry(PICK_ACTION, TAKE_WORD),
+			ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)),
+			ActionRowScript.entry(REROLL_ACTION, REROLL_WORD),
+		]
+		widest = maxf(widest, _actions.measure(index, entries))
+	return widest
 
 
 ## The room the item card takes under the row: the tallest choice's card on any hand it may be
@@ -523,7 +527,7 @@ func _lay_out() -> void:
 	var most: int = _cards.size()
 	var card_height: float = 0.0
 	var detail_room: float = 0.0
-	var actions_width: float = _actions.measure(index, _widest_actions())
+	var actions_width: float = _widest_actions()
 	var font: Font = get_theme_default_font()
 	var title_width: float = 0.0
 	for title: String in [TITLE_TEXT % _cards.size(), REFUSED_TEXT, NO_REROLL_TEXT]:

@@ -377,6 +377,8 @@ func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
 		menu.step()
 		widths.append(row.width_now())
 	check(not row.is_moving(), "and settles")
+	for at in range(1, widths.size()):
+		check(absf(widths[at] - widths[at - 1]) <= 4.0, "its width eases, never one jump (%s)" % [widths])
 	check_equal(menu.detail().against_text(), "vs Curl staff (RT)", "the card follows")
 	check_equal(StringName(row.entry_of(&"alternate").get(&"after", &"")), &"staff_2", "and the row's glyph")
 	check_equal(menu.full_height(), height, "no height change")
@@ -411,6 +413,18 @@ func test_the_action_row_cross_fades() -> void:
 	check(row.width_now() > narrow + ActionRowScript.LayerScript.ICON_WIDTH, "the switch icon and RT's glyph take room")
 	row.show_entries(0, wide.duplicate(true))
 	check(not row.is_moving(), "the same entries change nothing")
+	# The review's: a change mid-fade waits for the fade to end, so the fading layer never pops.
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Buy")])
+	row.step()
+	var share: float = row.shown_share()
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Open")])
+	check_equal(row.shown_share(), share, "the fade goes on as it was")
+	check_equal((row.get_child(row.get_child_count() - 1).get("entries") as Array)[0].get(&"lead", ""), "Buy", "the drawn entries kept meanwhile")
+	check_equal(row.words(), "Open", "the latest change is what it says")
+	for frame in ActionRowScript.FADE_FRAMES * 3:
+		row.step()
+	check_equal(row.words(), "Open", "then the latest change, faded in")
+	check(not row.is_moving(), "and at rest")
 	# The review's: a change after a settled fade (the layers swapped twice) still shows its entries.
 	row.show_entries(0, [ActionRowScript.entry(&"take", "Buy")])
 	for frame in ActionRowScript.FADE_FRAMES:

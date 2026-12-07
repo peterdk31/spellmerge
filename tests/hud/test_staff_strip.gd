@@ -579,3 +579,17 @@ class Recorder:
 	func draw_texture_rect_region(_texture: Texture2D, rect: Rect2, source: Rect2, _modulate: Color) -> void:
 		rects.append(rect)
 		sources.append(source)
+
+
+## Regression (review): a new plan while the strip was open made it vanish in one frame; it rolls back
+## up from where it is.
+func test_a_new_plan_rolls_an_open_strip_back_up() -> void:
+	var row: RowScript = _hand_row()
+	row.set_timing(0, 0.0)
+	for frame in 20:
+		row.set_timing(0, 1.0 - frame * 0.001)
+	var open: int = row.unrolled()
+	check(open > 0, "the strip is open")
+	_build(0, 0, 2)
+	row.set_timing(0, 0.0)
+	check(row.unrolled() > 0 and row.unrolled() < open, "a new plan: it rolls back up, not gone at once (%d of %d)" % [row.unrolled(), open])

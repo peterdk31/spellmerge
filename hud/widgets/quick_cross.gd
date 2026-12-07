@@ -76,6 +76,8 @@ var _clock: float = 0.0
 ## By slot: the shutter rows told (its item's recharge) and the rows drawn, stepping toward them.
 var _charge_told: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _charge_rows: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

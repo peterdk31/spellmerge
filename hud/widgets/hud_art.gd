@@ -470,5 +470,5 @@ static func flat_tile(target: Object, rect: Rect2, fill: Color = TILE_FILL) -> v
 static func gapped_meter(target: Object, rect: Rect2, share: float, color: Color, shade: Color, marks: PackedFloat32Array, track: Color = OUTLINE) -> void:
 	meter(target, rect, share, color, shade, track)
 	for mark in marks:
-		var x: float = rect.position.x + roundf(rect.size.x * clampf(mark, 0.0, 1.0))
+		var x: float = minf(rect.position.x + roundf(rect.size.x * clampf(mark, 0.0, 1.0)), rect.end.x - METER_GAP)
 		target.draw_rect(Rect2(x, rect.position.y, METER_GAP, rect.size.y), OUTLINE)

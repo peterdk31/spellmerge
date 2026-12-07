@@ -585,13 +585,23 @@ func step_corners() -> void:
 		_refresh_in(player, view)
 
 
-## The online line at the top middle, or just under the boss bar while it hangs from the top edge:
-## slid there by whole pixels (Smooth), never jumping as a boss comes and goes. Called every frame.
+## The online line at the top middle, or just under the boss bar while it hangs from the top edge, and
+## the pad line under both (never over the bar or the online line, at either text size): each slid to
+## its place by whole pixels (Smooth), never jumping as a boss comes and goes. Called every frame.
 func step_online_line() -> void:
-	var goal: float = _boss_bar.size.y + ONLINE_UNDER_BOSS if _boss_bar.visible else EDGE_MARGIN
-	var at: Vector2 = _online_line.position
+	var online: float = _boss_bar.size.y + ONLINE_UNDER_BOSS if _boss_bar.visible else EDGE_MARGIN
+	_slide_y(_online_line, online)
+	var pad: float = EDGE_MARGIN + PAD_LINE_DROP
+	if _boss_bar.visible:
+		pad = maxf(pad, online + _online_line.size.y + ONLINE_UNDER_BOSS)
+	_slide_y(_pad_line, pad)
+
+
+## `control` slid a step toward its top at `goal` (whole pixels; `SeatCorners.slide`).
+static func _slide_y(control: Control, goal: float) -> void:
+	var at: Vector2 = control.position
 	if at.y != goal:
-		_online_line.position = SeatCornersScript.slide(at, Vector2(at.x, goal))
+		control.position = SeatCornersScript.slide(at, Vector2(at.x, goal))
 
 
 ## Where seats' panels and menus sit (for tests and screenshots).

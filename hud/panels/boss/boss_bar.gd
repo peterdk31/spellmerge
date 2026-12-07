@@ -246,7 +246,8 @@ func shown_marks() -> PackedFloat32Array:
 	return _shown_marks
 
 
-## True when the boss shown has `mark` (a share) behind it: its notch is drawn dim.
+## True when the boss shown has `mark` (a share) behind it: its gap lies in the bar's empty track, where
+## it shows faint (a phase ahead breaks the bright fill).
 func is_passed(mark: float) -> bool:
 	return visible and _share <= mark
 

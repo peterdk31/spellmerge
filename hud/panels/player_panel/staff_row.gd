@@ -284,7 +284,7 @@ func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Text
 	_firing = FIRING_UNKNOWN
 	_fizzle_frames = 0
 	_rim_frames = 0
-	_unrolled = 0
+	# A strip open as a new plan comes rolls back up from where it is (Smooth), never vanishing at once.
 	_measure()
 
 
@@ -861,8 +861,10 @@ func _draw_sigils_onto(target: CanvasItem, at: Vector2, icons: bool) -> void:
 	if _glow >= 2:
 		target.draw_rect(box, SIGIL_GLOW, false, 1.0)
 	elif _glow == 1:
-		for corner: Vector2 in [box.position, Vector2(box.end.x - 1.0, box.position.y), Vector2(box.position.x, box.end.y - 1.0), box.end - Vector2.ONE]:
-			target.draw_rect(Rect2(corner, Vector2.ONE), SIGIL_GLOW)
+		target.draw_rect(Rect2(box.position, Vector2.ONE), SIGIL_GLOW)
+		target.draw_rect(Rect2(box.end.x - 1.0, box.position.y, 1.0, 1.0), SIGIL_GLOW)
+		target.draw_rect(Rect2(box.position.x, box.end.y - 1.0, 1.0, 1.0), SIGIL_GLOW)
+		target.draw_rect(Rect2(box.end - Vector2.ONE, Vector2.ONE), SIGIL_GLOW)
 	if _glow >= 3:
 		target.draw_rect(box.grow(1.0), SIGIL_GLOW, false, 1.0)
 

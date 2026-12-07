@@ -212,3 +212,20 @@ class Pen:
 			if rects[i].is_equal_approx(rect) and colors[i].is_equal_approx(color):
 				return true
 		return false
+
+
+## Regression (review): the docked bar is taller than the old one; the online line slides just under it
+## and the pad line under both, by whole pixels, never over the bar.
+func test_the_online_and_pad_lines_slide_under_the_docked_bar() -> void:
+	bus.boss_shown.emit(7, "The Test Boss", "", MARKS, false)
+	await process_frame
+	var bar: BossBarScript = hud.get_boss_bar()
+	var online: Control = hud.get_node("Root/OnlineLine")
+	var pad: Control = hud.get_pad_line()
+	var last: float = online.position.y
+	for frame in 60:
+		hud.step_online_line()
+		check(absf(online.position.y - last) <= 16.0, "the online line slides, never jumps")
+		last = online.position.y
+	check(online.position.y >= bar.size.y, "the online line under the bar: %s, %s" % [online.position.y, bar.size.y])
+	check(pad.position.y >= online.position.y + online.size.y, "the pad line under both")

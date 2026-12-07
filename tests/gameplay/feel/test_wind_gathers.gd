@@ -181,13 +181,16 @@ func test_a_crowd_shares_the_motes() -> void:
 
 
 func test_fewer_motes_at_low_effects() -> void:
-	feel.spectacle().set_effects_quality(EffectsQualityScript.Level.LOW)
-	for caster in 4:
-		_wind(caster, 2.0)
-	_run(100)
-	var low: int = _gathers().motes_placed
-	check(low <= int(WindGathersScript.BUDGET * EffectsQualityScript.new(EffectsQualityScript.Level.LOW).wind_motes), "at most Low's share")
-	check(EffectsQualityScript.new(EffectsQualityScript.Level.LOW).wind_motes < EffectsQualityScript.new(EffectsQualityScript.Level.HIGH).wind_motes, "Low draws fewer than High")
+	var counts: Dictionary = {}
+	for level: EffectsQualityScript.Level in [EffectsQualityScript.Level.HIGH, EffectsQualityScript.Level.LOW]:
+		feel.spectacle().set_effects_quality(level)
+		for caster in 30:
+			_wind(caster, 3.0)
+		_run(100)
+		counts[level] = _gathers().motes_placed
+	var low_most: int = int(WindGathersScript.BUDGET * EffectsQualityScript.new(EffectsQualityScript.Level.LOW).wind_motes)
+	check(int(counts[EffectsQualityScript.Level.LOW]) <= low_most, "at most Low's share (%d)" % counts[EffectsQualityScript.Level.LOW])
+	check(int(counts[EffectsQualityScript.Level.LOW]) < int(counts[EffectsQualityScript.Level.HIGH]), "Low draws fewer than High (%d, %d)" % [counts[EffectsQualityScript.Level.LOW], counts[EffectsQualityScript.Level.HIGH]])
 
 
 func test_denser_and_faster_as_the_release_nears() -> void:
@@ -225,3 +228,13 @@ func test_a_new_wind_up_of_the_same_staff_never_cuts_the_glow_short() -> void:
 		if _gathers()._state[s] == WindGathersScript.State.FADING:
 			faded = (_gathers()._glow[s] + WindGathersScript.FLASH_STRENGTH * _gathers()._flash[s]) * _gathers()._fade[s]
 	check(faded > 0.5 * (before.x + WindGathersScript.FLASH_STRENGTH * before.y), "its glow fades, not gone in a frame (%f)" % faded)
+
+
+func test_a_short_wind_ups_glow_fades_in_over_frames() -> void:
+	_wind(WIZ, 0.1)
+	_run(1)
+	var first: float = _gathers().glow_of(WIZ, 1).x
+	_run(1)
+	var second: float = _gathers().glow_of(WIZ, 1).x
+	check(first < second, "it grows over frames (%f, %f)" % [first, second])
+	check(first < 0.5 * WindGathersScript.GLOW_TO, "not at once")

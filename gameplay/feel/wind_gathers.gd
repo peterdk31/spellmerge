@@ -75,6 +75,8 @@ const FLASH_STRENGTH: float = 0.6
 const FLASH_LEAD: float = 0.06
 const FLASH_WIDTH: float = 0.045
 const FLASH_SHORT: float = 0.3
+## How long a glow takes to fade in from nothing at a wind-up's start (seconds; a short wind-up's too).
+const GLOW_IN: float = 0.08
 ## How long a glow takes to fade once its cast has left or was cancelled (seconds).
 const FADE_TIME: float = 0.18
 ## A wind-up shorter than this gathers no motes (glow and flash only; seconds).
@@ -86,7 +88,7 @@ enum State { FREE, WINDING, FADING }
 
 ## Each wind-up: its state, caster and staff, seconds, how far through (0-1) and its seconds left,
 ## its own clock (rounds), whether a card's look shows now, its tip, colours (motes' source and core,
-## the glow's), its glow and flash as last drawn, its fade (1 to 0), its own seed and when it began.
+## the glow's), its glow and flash as last drawn, its fade (1 to 0) and its own seed.
 var _state: PackedByteArray = PackedByteArray()
 var _caster: PackedInt32Array = PackedInt32Array()
 var _staff: PackedInt32Array = PackedInt32Array()
@@ -103,7 +105,6 @@ var _glow: PackedFloat32Array = PackedFloat32Array()
 var _flash: PackedFloat32Array = PackedFloat32Array()
 var _fade: PackedFloat32Array = PackedFloat32Array()
 var _seed: PackedFloat32Array = PackedFloat32Array()
-var _begun: PackedInt32Array = PackedInt32Array()
 ## Each mote (MOTES a wind-up, wind-up * MOTES + n): the round it was last born in, and whether it
 ## shows in that round (decided as it is born).
 var _round: PackedInt32Array = PackedInt32Array()
@@ -148,10 +149,10 @@ func _init() -> void:
 	_flash.resize(MOST)
 	_fade.resize(MOST)
 	_seed.resize(MOST)
-	_begun.resize(MOST)
 	_round.resize(MOST * MOTES)
 	_shown.resize(MOST * MOTES)
-	_placed = PlacedMotesScript.new(MOTE_Z, "GatherMotes", BUDGET)
+	# Room for every wind-up's motes at once (fading ones' too), sized once.
+	_placed = PlacedMotesScript.new(MOTE_Z, "GatherMotes", MOST * MOTES)
 	add_child(_placed)
 	var multimesh: MultiMesh = BatchesScript.multimesh()
 	multimesh.use_colors = true
@@ -206,7 +207,6 @@ func begin(caster: int, staff: int, seconds: float, at: Vector2, source: int, co
 	_core[slot] = core
 	_glow_colour[slot] = glow
 	_fade[slot] = 1.0
-	_begun[slot] = _begins
 
 
 ## A free place, else -1.
@@ -251,7 +251,7 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 		var winds: bool = _state[s] == State.WINDING
 		if winds:
 			_clock[s] += delta * pace_at(_through[s], _total[s])
-			_glow[s] = glow_at(_through[s])
+			_glow[s] = glow_at(_through[s]) * smoothstep(0.0, GLOW_IN, _total[s] * _through[s])
 			_flash[s] = flash_at(_left[s], _total[s]) if flash_on else 0.0
 		else:
 			# Falling on in at its last pace; the glow fading.
@@ -356,11 +356,11 @@ static func pace_at(through: float, seconds: float) -> float:
 	return lerpf(from, maxf(PACE_TO, from), t * t)
 
 
-## The glow's strength `through` a wind-up (0 to 1): from GLOW_FROM to GLOW_TO, eased in; nothing
-## at its very start, so it fades in.
+## The glow's strength `through` a wind-up (0 to 1): from GLOW_FROM to GLOW_TO, eased in (it fades in
+## from nothing over its first GLOW_IN seconds, `step`).
 static func glow_at(through: float) -> float:
 	var t: float = clampf(through, 0.0, 1.0)
-	return lerpf(GLOW_FROM, GLOW_TO, t * t) * smoothstep(0.0, 0.08, t)
+	return lerpf(GLOW_FROM, GLOW_TO, t * t)
 
 
 ## The 'now' flash (0 to 1) with `left` seconds of a wind-up of `seconds` to go: a smooth rise and

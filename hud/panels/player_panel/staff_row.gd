@@ -1,72 +1,81 @@
 extends Control
-## One staff's row of the corner panel (owner, 2026-10-27): the staff's button glyph, then its
-## cast sequence as small card icons in read order, one group per cast of the cycle, so a
-## player sees which cards fire together and finds a card that does nothing, and under the cards
-## a thin blue line of the staff's own mana (owner, 2026-11-19; `set_mana`, `meter_line.gd`).
+## One staff's tile on the corner panel, and its cast sequence's strip under it (HUD redesign H3, the
+## owner's decisions of 2026-12-07, B "Dock"; before, a row of glyph and cards, owner 2026-10-27).
 ##
-## - The cast the staff fires next has a gold frame and full-bright icons; the other casts are
-##   dimmer, so the highlight is told by brightness too, not by colour alone.
-## - A wasted card (the compiler's `wasted` for that cast) is greyed and struck through.
-## - The staff's delay shows one of two ways, `style` (the pause menu's Settings page switches it
-##   for every row; owner, 2026-10-27, mockup https://claude.ai/artifact/V9Zy2uXqFbmKFATM5mhzMC):
-##   - `BUTTON` (the default): the button glyph is the timer. A shade covers it after a cast and
-##     pulls back up as the delay runs, so the four glyphs, one above the other, say at a glance
-##     which staffs are ready. The shade's edge is cyan for a delay and orange for the recharge
-##     after the last cast, when the next cast's gold frame is dashed too (a recharge reads apart
-##     by shape as well as colour). The cards are never dimmed by timing.
-##   - `NEXT_CAST`: the cast that fires next loads. A shade over its icons pulls back left to
-##     right; during the recharge it covers the whole sequence, with an orange edge and no gold
-##     frame. The glyph greys while the staff is not ready.
-##   Either way the glyph gets a white rim for a few frames when the staff is ready again.
-## - A cast that winds up (docs/milestones/cast-timing.md) charges: on the glyph a shade grows up
-##   from the bottom with a gold edge (`BUTTON`), or over the cast from the left (`NEXT_CAST`),
-##   so a wind-up reads apart from a wait by its direction as well as its colour.
-## - The gold frame is on the cast a press would fire with the staff's mana: casts before it that
-##   the mana does not pay are skipped (cast-timing T3) and have a red frame, as has every cast
-##   left in the cycle when the mana pays none. A press that found none (a fizzle) gives the
-##   glyph a red rim for a few frames.
-## - A staff longer than the row scrolls (owner, 2026-11-19): the cards are drawn in a strip
-##   clipped to the row, which slides by whole pixels to keep the cast the staff fires next in
-##   view, with a card of the one before it showing. It slides a third of the way each frame
-##   (`set_timing`'s), so a move never jumps (docs/STYLE.md, "Smooth"), and a small arrow at
-##   either end says cards are hidden that way (gold when the next cast is among them, which only
-##   happens while it slides, or when the next cast is wider than the strip); an arrow slides in
-##   from past its end over ARROW_FRAMES frames, and out again. A new plan or a new width starts the strip where it should be.
-## - The mana line is the staff's whole mana of its pool (`staff_mana_changed`); it hides until
-##   the staff's mana is told, and eases by whole pixels as the line does.
+## **The tile** (`tile_rect`, a `HudArt.flat_tile`): the staff's button as a slim chip (`ActionGlyph`,
+## `Size.SLIM`) at its top left; the card of the cast it fires next, large, at its top right; one pip a
+## cast of the cycle under them (`pips`), the next one gold and a pixel taller (told by shape as well
+## as colour); and along its foot a thin line of the staff's own mana (`set_mana`, `meter_line.gd`).
 ##
-## Display only: no input, no focus. `set_plan` takes the plain `Spells.staff_view` and an icon
-## per card (it allocates, once per plan); `set_timing` takes the cursor and the seconds left each
-## frame and only redraws when they changed (or the ready rim is counting down, or the strip
-## slides), allocating nothing.
+## - The next cast's card has a gold frame when a press fires it; a red one when the mana pays no cast
+##   left (cast-timing T3: the casts it skips have red pips); during the recharge after the last
+##   cast its gold frame is dashed (a recharge reads apart by shape as well as colour).
+## - The staff's delay shows one of two ways, `style` (the pause menu's Settings page switches it for
+##   every tile; owner, 2026-10-27):
+##   - `BUTTON` (the default): a shade falls from the tile's top after a cast and pulls back up as the
+##     delay runs, its lower edge cyan for a delay and orange for the recharge.
+##   - `NEXT_CAST`: the shade lies over the next card only and pulls back left to right; the chip greys
+##     while the staff is not ready.
+##   A cast that winds up (docs/milestones/cast-timing.md) charges the other way: a shade rising from
+##   the tile's foot (`BUTTON`) or over the card from the left (`NEXT_CAST`), its edge gold.
+##   Either way the tile gets a white rim for a few frames when the staff is ready again, and a red rim
+##   when a press found no cast its mana pays (`fizzle`).
+##
+## **Its cast sequence** (`draw_sequence_onto`), for the panel's one strip under the tiles
+## (`cast_strip.gd`; the owner, 2026-12-07: "It should be linked (like an open tab) to the staff that is
+## casting. And it should simply show the last cast staff's list of casts"): the cards in read order,
+## one group per cast, the next cast framed in gold (dashed in a recharge), a cast the mana does not pay
+## framed red, a wasted card greyed and struck through, the staff's sigils (staff-language L4) at the
+## right end, glowing in stages while one holds. A sequence longer than the strip (`strip_width`)
+## scrolls by whole pixels to keep the next cast in view, a small arrow at an end that hides cards (gold
+## when the next cast is among them), sliding in over ARROW_FRAMES frames. A cast (the delay rising, a
+## wind-up starting) is told by `cast_seen`, so the strip's tab moves to this staff.
+##
+## **Drawn once** (`player_panel.gd`, `CachedView`): the tile, its chip, its card and its pips are in
+## the panel's cached picture, drawn again only when they change (a cast); what moves most frames of a
+## fight (the shade, the rims, the mana line, and the strip) is drawn by the panel's live layer
+## (`draw_live_onto`, `draw_sequence_onto`) while `live`, told by `live_changed`.
+##
+## Display only: no input, no focus. `set_plan` takes the plain `Spells.staff_view` and an icon per card
+## (it allocates, once per plan); `set_timing` takes the cursor and the seconds left each frame and only
+## redraws when what it shows changed, allocating nothing.
 
 const GlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
 const IconAtlasScript := preload("res://hud/widgets/icon_atlas.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const ClipPen := preload("res://hud/widgets/clip_pen.gd")
 
+## The tile's next card (panels.gd asks each card's icon at this size).
 const ICON: float = 8.0
-## One icon plus the 1 px between two icons.
-const ICON_STEP: float = 9.0
-const BOX_HEIGHT: float = 10.0
-## The mana line under the frames: 1 px of air above it, 2 px of line.
-const MANA_GAP: float = 1.0
-const MANA_HEIGHT: float = 2.0
-## The frames, the mana line and 1 px of air, so a row never touches the next row.
-const ROW_HEIGHT: float = BOX_HEIGHT + MANA_GAP + MANA_HEIGHT + 1.0
-## Between two casts' frames.
+## Room round what the tile holds, and between its chip and its card.
+const PAD: float = 2.0
+const HEAD_GAP: float = 2.0
+## The narrowest a tile is (a short chip still leaves its card room to breathe).
+const TILE_MIN_WIDTH: float = 22.0
+## The pips: a cast's pip square, the next one's height, their pitch, and the room above and below.
+const PIP: float = 1.0
+const NEXT_PIP: float = 2.0
+const PIP_STEP: float = 2.0
+const PIP_GAP: float = 2.0
+## The mana line along the tile's foot, its inset from the tile's sides and from its foot.
+const MANA_HEIGHT: float = 1.0
+const MANA_INSET: float = 1.0
+## The sequence on the panel's strip: its card icons (as the tile's), one icon plus the 1 px between
+## two, a cast's box (its icons in a one-pixel frame) and the gap between two casts.
+const STRIP_ICON: float = 8.0
+const STRIP_STEP: float = 9.0
+const STRIP_BOX: float = STRIP_ICON + 2.0
 const CAST_GAP: float = 2.0
-## The glyph cell (the shoulder glyphs are 12 px; a wider key pushes the cards right).
-const GLYPH_CELL: float = 14.0
-## The arrow at an end of a strip with cards hidden that way: its width with its dark backing.
+## The arrow at an end of a strip with cards hidden that way: its width with its dark backing and its
+## columns, an art pixel each.
 const ARROW_WIDTH: float = 4.0
-## The arrow's columns, an art pixel each (`_draw_arrow`).
 const ARROW_COLUMNS: int = 6
 ## Frames an arrow takes to slide in from its end of the strip, or back out (docs/STYLE.md, "Smooth").
 const ARROW_FRAMES: int = 3
-## How much of the cards before the next cast stays in view: one card, and the arrow over it.
-const LEAD: float = ICON_STEP
-## How many frames (`set_timing` calls) the white rim stays on a glyph whose staff became ready.
+## How much of the cards before the next cast stays in view: one card.
+const LEAD: float = STRIP_STEP
+## How many frames (`set_timing` calls) the white rim stays on a tile whose staff became ready.
 const RIM_FRAMES: int = 7
 
 ## A sigil's glow round its icons while one holds (staff-language L4): grown and shrunk a stage a
@@ -76,19 +85,24 @@ const SIGIL_GLOW: Color = Color("#e08ad8")
 
 ## How the staff's delay shows (see the top).
 enum Style { BUTTON, NEXT_CAST }
-## `set_timing`'s `firing` when the row is not told what the mana pays.
+## The live layer's passes, each a run of one kind across every tile of a panel (`draw_live_onto`), so
+## the layer is a few draw calls however many tiles move: the shapes (mana lines, shades, rims), the
+## icons (the strips' cards, the sigils), then the marks over them (frames, strikes, arrows, glow).
+enum Pass { SHAPES, ICONS, MARKS }
+## `set_timing`'s `firing` when the tile is not told what the mana pays.
 const FIRING_UNKNOWN: int = -2
 
 const FILL: Color = Color(0.11, 0.1, 0.16, 0.85)
-const GOLD: Color = Color("#f2c230")
-const MUTED: Color = Color("#a39fb8")
+const GOLD: Color = HudArt.GOLD
+const MUTED: Color = HudArt.TEXT_MUTED
+const PIP_COLOR: Color = Color(0.956863, 0.945098, 0.917647, 0.35)
 const WASTE_TINT: Color = Color(0.45, 0.45, 0.5, 0.55)
 const STRIKE: Color = Color("#e0592f")
 const OTHER_TINT: Color = Color(0.72, 0.72, 0.78, 1.0)
 const SHADE: Color = Color(0.04, 0.03, 0.07, 0.74)
 const EDGE_DELAY: Color = Color("#7fd6f5")
 const EDGE_RECHARGE: Color = Color("#f08a3c")
-## The edge of a wind-up's charge, a frame the mana does not pay, and a fizzle's rim.
+## The edge of a wind-up's charge.
 const EDGE_WIND: Color = Color("#f2c230")
 ## Short of mana: the palette's Fire base (the owner's decision of 2026-11-27, ART4).
 const SHORT: Color = HudArt.FIRE[HudArt.BASE]
@@ -99,19 +113,10 @@ const PLACEHOLDER: Color = Color("#7a7694")
 
 ## The player index 0-3 and the staff 0-3, set before adding the node.
 var player: int = 0
+## The staff 0-3, set before adding the node.
 var staff: int = 0
-## Where the cards start, set by the panel to the widest glyph of its rows so every row's cards
-## line up whatever its button is called (owner, 2026-10-27). 0 leaves it to this row's glyph.
-var cards_left: float = 0.0:
-	set(value):
-		if not is_equal_approx(value, cards_left):
-			cards_left = value
-			_measure()
-## Drawn live over a cached panel's picture (`player_panel.gd`): the glyph's shade and rim, the
-## `NEXT_CAST` shade over the cards, the arrows at the strip's ends (drawn over that shade) and the
-## mana line are drawn by the panel's live layer (`draw_live_onto`), not by the cover and the line
-## themselves, and a change of them is told by `live_changed`, so the picture is not drawn again
-## for a cooldown's every pixel. Off: they draw themselves, as before (the screenshots' comparison).
+## Drawn live over a cached panel's picture (`player_panel.gd`; see the top). Off: the cover and the
+## mana line draw themselves (the screenshots' comparison).
 var live: bool = false:
 	set(value):
 		if value != live:
@@ -120,12 +125,20 @@ var live: bool = false:
 				_mana.live = value
 			if _cover != null:
 				_cover.queue_redraw()
-			if _strip != null:
-				_strip.queue_redraw()
 			live_changed.emit()
 
-## The glyph's shade or rim or the mana line changed (while `live`).
+## What the live layer draws changed (while `live`).
 signal live_changed
+## The staff cast (its delay rose) or began to wind up a cast: the panel's strip shows its sequence.
+signal cast_seen
+
+## The width of the panel's strip this staff's sequence is shown on (`cast_strip.gd`); its sequence
+## scrolls when longer.
+var strip_width: float = 0.0:
+	set(value):
+		if not is_equal_approx(value, strip_width):
+			strip_width = value
+			_measure()
 
 ## How the delay shows; `BUTTON` by default (owner, 2026-10-27).
 var style: Style = Style.BUTTON:
@@ -136,15 +149,17 @@ var style: Style = Style.BUTTON:
 
 ## Per card shown, in read order: its icon (null draws a plain square) and whether it is wasted.
 var _icons: Array[Texture2D] = []
-## The staff's sigils' icons (staff-language L4), drawn at the row's right end, and their glow.
+## The staff's sigils' icons (staff-language L4), drawn at the lane's right end, and their glow.
 var _sigil_icons: Array[Texture2D] = []
 var _sigils_live: bool = false
 var _glow: int = 0
 var _wasted: PackedByteArray = PackedByteArray()
-## Per cast: the index in `_icons` of its first card, and how many cards it read.
+## Per cast: the index in `_icons` of its first card, how many cards it read, and the card the tile
+## shows for it (its last card not wasted).
 var _cast_first: PackedInt32Array = PackedInt32Array()
 var _cast_size: PackedInt32Array = PackedInt32Array()
-## Per cast: where its frame starts in the strip, before the scroll; and the strip's whole width.
+var _cast_face: PackedInt32Array = PackedInt32Array()
+## Per cast: where its box starts in the strip, before the scroll; and the strip's whole width.
 var _cast_x: PackedFloat32Array = PackedFloat32Array()
 var _content_width: float = 0.0
 ## How far the strip is scrolled, in whole pixels, and where it slides to.
@@ -160,47 +175,50 @@ var _total: float = 0.0
 var _recharging: bool = false
 ## True while the staff winds up a cast (`Spells.is_winding`).
 var _winding: bool = false
-## The cast a press would fire with the staff's mana (`Spells.firing_cast`): -1 when the mana
-## pays none left in the cycle, FIRING_UNKNOWN when no mana was given (then the cursor's).
+## The cast a press would fire with the staff's mana (`Spells.firing_cast`): -1 when the mana pays
+## none left in the cycle, FIRING_UNKNOWN when no mana was given (then the cursor's).
 var _firing: int = FIRING_UNKNOWN
-## Frames left of the red rim of a fizzle.
+## Frames left of the red rim of a fizzle, and of the white rim of a staff ready again.
 var _fizzle_frames: int = 0
-var _glyph: GlyphScript = null
-## The cards, clipped to the row right of the glyph, and the mana line under them.
-var _strip: Control = null
-var _mana: MeterScript = null
-## Drawn over the glyph (its shade and its rim), since a child draws over its parent's `_draw`.
-var _cover: Control = null
-## Frames left of the white rim.
 var _rim_frames: int = 0
-## What the last draw showed (for tests): the cast with the solid gold outline and the one with
-## the dashed one (-1 for none), and the shade with its edge (empty for none).
+var _glyph: GlyphScript = null
+## The tile's fill, card and pips; the mana line; the cover that draws the live parts while not
+## `live`; and the strip's pen the sequence is drawn through, while it draws.
+var _tile: Control = null
+var _mana: MeterScript = null
+var _cover: Control = null
+var _pen: ClipPen = null
+## The tile's size as laid out last (`_measure`).
+var _size_now: Vector2 = Vector2(TILE_MIN_WIDTH, ICON)
+## What the last draw showed (for tests): the cast whose card has the solid gold frame and the one
+## with the dashed one (-1 for none), and the shade (empty for none), in the tile's coordinates.
 var _drawn_outline: int = -1
 var _drawn_dashed: int = -1
 var _drawn_shade: Rect2 = Rect2()
-## What the cover and the strip drew last (`_cover_looks`, `_strip_looks`).
+## What the tile and the live parts drew last (`_tile_looks`, `_cover_looks`, `_strip_looks`).
+var _tile_drawn: int = -1
 var _cover_drawn: int = -1
 var _strip_drawn: int = -1
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _ready() -> void:
+	_tile = Control.new()
+	_tile.name = "Tile"
+	_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tile.draw.connect(_draw_tile)
+	add_child(_tile)
 	_glyph = GlyphScript.new()
 	_glyph.name = "Glyph"
-	_glyph.position = Vector2(0.0, 0.0)
+	_glyph.set_chip_size(GlyphScript.Size.SLIM)
+	_glyph.position = Vector2(PAD, PAD)
 	add_child(_glyph)
 	_glyph.show_action(player, StringName("staff_%d" % (staff + 1)))
-	_strip = Control.new()
-	_strip.name = "Strip"
-	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip.clip_contents = true
-	_strip.draw.connect(_draw_cards)
-	add_child(_strip)
+	_glyph.minimum_size_changed.connect(_measure)
 	_mana = MeterScript.new()
 	_mana.name = "Mana"
 	_mana.fill_color = MeterScript.MANA_COLOR
@@ -216,7 +234,13 @@ func _ready() -> void:
 	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cover.draw.connect(_draw_cover)
 	add_child(_cover)
-	resized.connect(_measure)
+	_measure()
+
+
+func _notification(what: int) -> void:
+	# The text size changed: the chip grows, and the tile with it.
+	if what == NOTIFICATION_THEME_CHANGED and _glyph != null:
+		_measure()
 
 
 ## Show the plan of `Spells.staff_view` (`cards`, `casts` with `slots` and `wasted`, the staff's
@@ -230,6 +254,7 @@ func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Text
 	_wasted.clear()
 	_cast_first.clear()
 	_cast_size.clear()
+	_cast_face.clear()
 	var casts: Array = plan.get("casts", [])
 	for cast: Dictionary in casts:
 		var slots: PackedInt32Array = cast.get("slots", PackedInt32Array())
@@ -252,7 +277,8 @@ func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Text
 	var x: float = 0.0
 	for c in _cast_size.size():
 		_cast_x.append(x)
-		x += _cast_size[c] * ICON_STEP + 1.0 + CAST_GAP
+		x += _cast_size[c] * STRIP_STEP + 1.0 + CAST_GAP
+		_cast_face.append(_face_of(c))
 	_content_width = maxf(x - CAST_GAP, 0.0)
 	_cursor = 0
 	_left = 0.0
@@ -262,56 +288,59 @@ func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Text
 	_firing = FIRING_UNKNOWN
 	_fizzle_frames = 0
 	_rim_frames = 0
+	# A strip open as a new plan comes rolls back up from where it is (Smooth), never vanishing at once.
 	_measure()
-	_redraw_all()
 
 
-## The staff's next cast and its delay left, from `Spells.cast_index` and `cooldown_left`. A
-## rise in the delay is a cast: the bar starts full from there, and it is a recharge when the
-## cycle started over (the cursor is back at 0). It redraws whenever anything it shows changed,
-## compared exactly: a delay counted down in float steps can end on a sliver (1e-7 s) for one
-## frame, and the step from that sliver to 0 is the one that ends the recharge look. Reaching 0
-## starts the white rim, which this call counts down a frame at a time.
+## The card the tile shows for cast `c`: its last card not wasted (a carrier is read last), else its
+## last; -1 for a cast of no card.
+func _face_of(c: int) -> int:
+	var first: int = _cast_first[c]
+	for i in range(_cast_size[c] - 1, -1, -1):
+		if _wasted[first + i] == 0:
+			return first + i
+	return first + _cast_size[c] - 1 if _cast_size[c] > 0 else -1
+
+
+## The staff's next cast and its delay left, from `Spells.cast_index` and `cooldown_left`. A rise in
+## the delay is a cast: the shade starts full from there, and it is a recharge when the cycle started
+## over (the cursor is back at 0). It redraws whenever anything it shows changed, compared exactly: a
+## delay counted down in float steps can end on a sliver (1e-7 s) for one frame, and the step from
+## that sliver to 0 is the one that ends the recharge look. Reaching 0 starts the white rim, which
+## this call counts down a frame at a time; the strip unrolls and scrolls a step a call.
 ##
 ## `winding`: the staff winds up a cast (`Spells.is_winding`; the seconds left are its wind-up's).
 ## `firing`: the cast a press would fire with the staff's mana (`Spells.firing_cast`, -1 for none).
 func set_timing(cursor: int, left: float, winding: bool = false, firing: int = FIRING_UNKNOWN) -> void:
 	left = maxf(left, 0.0)
-	var was_recharging: bool = is_recharging()
 	var was_waiting: bool = _left > 0.0
+	var cast: bool = (left > _left + 0.0001 and not winding) or (winding and not _winding)
 	if left > _left + 0.0001 or winding != _winding:
 		_total = left
 		_recharging = cursor == 0 and not winding
 	if left <= 0.0:
 		_recharging = false
-	var changed: bool = cursor != _cursor or left != _left or winding != _winding or firing != _firing
 	_cursor = cursor
 	_left = left
 	_winding = winding
 	_firing = firing
 	if _rim_frames > 0:
 		_rim_frames -= 1
-		changed = changed or _rim_frames == 0
 	if _fizzle_frames > 0:
 		_fizzle_frames -= 1
-		changed = changed or _fizzle_frames == 0
 	if was_waiting and left <= 0.0:
 		_rim_frames = RIM_FRAMES
 	_scroll_target = _wanted_scroll()
-	if _step_scroll():
-		changed = true
-	if _step_arrows():
-		changed = true
-	var glow: int = clampi(_glow + (1 if _sigils_live and not _sigil_icons.is_empty() else -1), 0, GLOW_STAGES)
-	if glow != _glow:
-		_glow = glow
-		changed = true
-	if changed or is_recharging() != was_recharging:
-		_redraw_changed()
+	_step_scroll()
+	_step_arrows()
+	_glow = clampi(_glow + (1 if _sigils_live and not _sigil_icons.is_empty() else -1), 0, GLOW_STAGES)
+	_redraw_changed()
+	if cast:
+		cast_seen.emit()
 
 
-## True while one of the staff's sigils holds, so it casts by itself (staff-language L4): its icons glow,
-## grown a stage a `set_timing` frame.
+## True while one of the staff's sigils holds, so it casts by itself (staff-language L4): its icons
+## glow, grown a stage a `set_timing` frame.
 func set_sigils_live(on: bool) -> void:
 	_sigils_live = on
 
@@ -321,17 +350,17 @@ func glow() -> int:
 	return _glow
 
 
-## How many sigil icons the row shows (for tests).
+## How many sigil icons the lane shows (for tests).
 func sigil_count() -> int:
 	return _sigil_icons.size()
 
 
-## The room the sigils take at the row's right end.
+## The room the sigils take at the lane's right end.
 func _sigils_room() -> float:
-	return 0.0 if _sigil_icons.is_empty() else _sigil_icons.size() * ICON_STEP + 2.0
+	return 0.0 if _sigil_icons.is_empty() else _sigil_icons.size() * STRIP_STEP + 2.0
 
 
-## Show the staff's whole mana `mana` of its pool `most` on the line under the cards; a mana not
+## Show the staff's whole mana `mana` of its pool `most` on the line along the tile's foot; a mana not
 ## told (not finite) hides the line until it is.
 func set_mana(mana: float, most: float) -> void:
 	if _mana == null:
@@ -350,13 +379,24 @@ func mana_line() -> MeterScript:
 	return _mana
 
 
+## The button chip (for tests and screenshots).
+func glyph() -> GlyphScript:
+	return _glyph
+
+
+## True when the staff has a card: its tile shows a card, pips and the mana line; an empty staff's tile
+## is a quiet empty cell with its chip.
+func has_cards() -> bool:
+	return not _icons.is_empty()
+
+
 ## The cards shown in read order (for tests): how many, and how many are greyed.
 func card_count() -> int:
 	return _icons.size()
 
 
-## The texture card `index` of the row (in read order) is drawn with: its icon's copy on the
-## shared icon page (`IconAtlas`), so the row's icons are one draw call (null for none; tests).
+## The texture card `index` of the staff (in read order) is drawn with: its icon's copy on the shared
+## icon page (`IconAtlas`), so the panel's icons are one draw call (null for none; tests).
 func card_texture(index: int) -> Texture2D:
 	return _icons[index] if index >= 0 and index < _icons.size() else null
 
@@ -375,6 +415,11 @@ func next_cast() -> int:
 	return clampi(at, 0, maxi(_cast_size.size() - 1, 0))
 
 
+## The index (read order) of the card the tile shows large: the next cast's (-1 for none).
+func face_card() -> int:
+	return _cast_face[next_cast()] if next_cast() < _cast_face.size() else -1
+
+
 ## True when the mana does not pay cast `c` of the cycle and a press would skip it: a cast from the
 ## cursor up to the one that fires, or every one left when none does.
 func is_short(c: int) -> bool:
@@ -383,7 +428,7 @@ func is_short(c: int) -> bool:
 	return _firing < 0 or c < _firing
 
 
-## A press found no cast its mana pays (`cast_fizzled`): a red rim on the glyph for a few frames.
+## A press found no cast its mana pays (`cast_fizzled`): a red rim on the tile for a few frames.
 func fizzle() -> void:
 	_fizzle_frames = RIM_FRAMES
 	_redraw_all()
@@ -406,8 +451,8 @@ func is_recharging() -> bool:
 	return _recharging and _left > 0.0
 
 
-## The cast that had the gold outline when the row was last drawn, -1 for none (for tests: it is
-## what the player saw, not what the row knows). The dashed outline of a recharge (`BUTTON`) is
+## The cast whose card had the solid gold frame when the tile was last drawn, -1 for none (for tests:
+## it is what the player saw, not what the tile knows); the dashed frame of a recharge is
 ## `drawn_dashed`.
 func drawn_outline() -> int:
 	return _drawn_outline
@@ -417,24 +462,55 @@ func drawn_dashed() -> int:
 	return _drawn_dashed
 
 
-## The shade at the last draw, in the row's coordinates (empty for none): over the glyph for
-## `BUTTON`, over the cards for `NEXT_CAST`.
+## The shade at the last draw, in the tile's coordinates (empty for none): over the tile for `BUTTON`,
+## over its card for `NEXT_CAST`.
 func drawn_shade() -> Rect2:
 	return _drawn_shade
 
 
-## Whether the glyph has the white rim of a staff that just became ready.
+## Whether the tile has the white rim of a staff that just became ready.
 func is_rimmed() -> bool:
 	return _rim_frames > 0
 
 
-## Where this row's first card starts (for tests): the same in every row of a panel.
-func cards_start() -> float:
-	return _cards_left()
+## The tile's rect in the row's coordinates, and where its card and its pips are.
+func tile_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, _tile_size())
 
 
-## How far the strip is scrolled and where it slides to, in pixels (0: the first cast at the
-## start).
+func card_rect() -> Rect2:
+	return Rect2(Vector2(_tile_size().x - PAD - ICON, PAD), Vector2(ICON, ICON))
+
+
+## The pips drawn (for tests): the first cast shown and how many (a long cycle shows a window of it
+## round its next cast).
+func pips() -> Vector2i:
+	var room: int = maxi(floori((_tile_size().x - 2.0 * PAD + PIP_STEP - PIP) / PIP_STEP), 1)
+	var count: int = mini(_cast_size.size(), room)
+	var first: int = clampi(next_cast() - count / 2, 0, _cast_size.size() - count)
+	return Vector2i(first, count)
+
+
+## The width this tile wants: its chip, its card and their room.
+func wanted_width() -> float:
+	var chip: float = _glyph.custom_minimum_size.x if _glyph != null else 0.0
+	return maxf(TILE_MIN_WIDTH, ceilf(PAD + chip + HEAD_GAP + ICON + PAD))
+
+
+## The tile's size as laid out last (`_measure`): read every frame, worked out only on a change.
+func _tile_size() -> Vector2:
+	return _size_now
+
+
+## The tile's size: as wide as it wants (`wanted_width`), and its height from its chip's.
+func _wanted_size() -> Vector2:
+	var chip: float = _glyph.glyph_height() if _glyph != null else ICON
+	var head: float = maxf(chip, ICON)
+	var tall: float = PAD + head + PIP_GAP + NEXT_PIP + PIP_GAP + MANA_HEIGHT + MANA_INSET
+	return Vector2(wanted_width(), tall)
+
+
+## How far the strip is scrolled and where it slides to, in pixels (0: the first cast at the start).
 func scroll() -> int:
 	return _scroll
 
@@ -443,9 +519,9 @@ func scroll_target() -> int:
 	return _scroll_target
 
 
-## The strip's width: the room right of the glyph the cards show in.
+## The width the sequence's cards show in: the strip less its sigils.
 func view_width() -> float:
-	return _strip.size.x if _strip != null else 0.0
+	return maxf(strip_width - _sigils_room(), 0.0)
 
 
 ## Whether cards are hidden left of the strip, or right of it.
@@ -457,34 +533,28 @@ func hides_right() -> bool:
 	return _content_width - float(_scroll) > view_width() + 0.5
 
 
-## Whether cast `c`'s whole frame is in the strip now.
+## Whether cast `c`'s whole box is in the strip now.
 func is_cast_in_view(c: int) -> bool:
 	if c < 0 or c >= _cast_x.size():
 		return false
 	var start: float = _cast_x[c] - float(_scroll)
-	return start >= 0.0 and start + _cast_size[c] * ICON_STEP + 1.0 <= view_width() + 0.5
+	return start >= 0.0 and start + _cast_size[c] * STRIP_STEP + 1.0 <= view_width() + 0.5
 
 
-## The room this row's own glyph needs before the cards.
-func glyph_room() -> float:
-	return GLYPH_CELL if _glyph == null else maxf(GLYPH_CELL, _glyph.custom_minimum_size.x + 2.0)
-
-
-func _cards_left() -> float:
-	return maxf(glyph_room(), cards_left)
-
-
-## Lay the strip and the mana line out right of the glyph, and start the strip where it should be
+## Lay the tile, its card, its mana line and the strip out, and start the strip where it should be
 ## for this width (a new width is a new layout, not a move).
 func _measure() -> void:
-	if _strip == null:
+	if _tile == null:
 		return
-	var left: float = _cards_left()
-	var width: float = maxf(size.x - left - _sigils_room(), 0.0)
-	_strip.position = Vector2(left, 0.0)
-	_strip.size = Vector2(width, BOX_HEIGHT)
-	_mana.position = Vector2(left, BOX_HEIGHT + MANA_GAP)
-	_mana.size = Vector2(width, MANA_HEIGHT)
+	_size_now = _wanted_size()
+	var tile: Vector2 = _size_now
+	custom_minimum_size = tile
+	size = custom_minimum_size
+	_tile.position = Vector2.ZERO
+	_tile.size = tile
+	_glyph.position = Vector2(PAD, PAD + floorf((maxf(_glyph.glyph_height(), ICON) - _glyph.glyph_height()) * 0.5))
+	_mana.position = Vector2(MANA_INSET, tile.y - MANA_INSET - MANA_HEIGHT)
+	_mana.size = Vector2(tile.x - 2.0 * MANA_INSET, MANA_HEIGHT)
 	_scroll_target = _wanted_scroll()
 	_scroll = _scroll_target
 	_left_in = ARROW_FRAMES if hides_left() else 0
@@ -492,31 +562,26 @@ func _measure() -> void:
 	_redraw_all()
 
 
-## One frame of each arrow's slide toward in (cards hidden that way) or out; true when one moved.
-func _step_arrows() -> bool:
-	var left: int = clampi(_left_in + (1 if hides_left() else -1), 0, ARROW_FRAMES)
-	var right: int = clampi(_right_in + (1 if hides_right() else -1), 0, ARROW_FRAMES)
-	var moved: bool = left != _left_in or right != _right_in
-	_left_in = left
-	_right_in = right
-	return moved
+## One frame of each arrow's slide toward in (cards hidden that way) or out.
+func _step_arrows() -> void:
+	_left_in = clampi(_left_in + (1 if hides_left() else -1), 0, ARROW_FRAMES)
+	_right_in = clampi(_right_in + (1 if hides_right() else -1), 0, ARROW_FRAMES)
 
 
-## How far an arrow has slid in, 0 to ARROW_FRAMES: the left one (`way` -1) or the right (for
-## tests).
+## How far an arrow has slid in, 0 to ARROW_FRAMES: the left one (`way` -1) or the right (for tests).
 func arrow_in(way: int) -> int:
 	return _left_in if way < 0 else _right_in
 
 
-## Where the strip should be: the next cast's frame in view with LEAD of the cards before it and
-## clear of the arrows, never past either end; 0 when everything fits.
+## Where the strip should be: the next cast's box in view with LEAD of the cards before it and clear
+## of the arrows, never past either end; 0 when everything fits.
 func _wanted_scroll() -> int:
 	var view: float = view_width()
 	if _content_width <= view or _cast_x.is_empty():
 		return 0
 	var c: int = next_cast()
 	var start: float = _cast_x[c]
-	var end: float = start + _cast_size[c] * ICON_STEP + 1.0
+	var end: float = start + _cast_size[c] * STRIP_STEP + 1.0
 	var at: float = start - LEAD
 	if end - at > view - ARROW_WIDTH:
 		at = end - view + ARROW_WIDTH
@@ -526,30 +591,96 @@ func _wanted_scroll() -> int:
 	return clampi(floori(at), 0, ceili(_content_width - view))
 
 
-## One frame of the strip's slide to its target, a third of the way (at least a pixel); true when
-## it moved.
-func _step_scroll() -> bool:
+## One frame of the strip's slide to its target, a third of the way (at least a pixel).
+func _step_scroll() -> void:
 	var gap: int = _scroll_target - _scroll
-	if gap == 0:
-		return false
-	_scroll += mini(maxi(1, ceili(absi(gap) / 3.0)), absi(gap)) * signi(gap)
-	return true
+	if gap != 0:
+		_scroll += mini(maxi(1, ceili(absi(gap) / 3.0)), absi(gap)) * signi(gap)
 
 
-## The cards, in the strip (its own coordinates; the strip clips what is past its ends): each
-## cast's frame from its place less the scroll, the arrows over the ends that hide cards, and the
-## `NEXT_CAST` shade. What the tests read (`drawn_shade`) is kept in the row's coordinates.
-func _draw_cards() -> void:
-	var next: int = next_cast()
-	var recharging: bool = is_recharging()
-	var on_button: bool = style == Style.BUTTON
-	var view: float = _strip.size.x
+## The tile: its fill, then its next card in its frame, then its pips (shapes, icons, shapes: the
+## frame's and the pips' rects are one batch with the fill's; the card one icon off the shared page).
+func _draw_tile() -> void:
+	var tile: Rect2 = tile_rect()
 	_drawn_outline = -1
 	_drawn_dashed = -1
-	# No fill under the casts (the owner, 2026-11-27: no HUD background): the cards sit straight on
-	# the game, each icon in its own outline, a cast told from the next by its wider gap (CAST_GAP). Two
-	# passes, each a run of one kind (the icons, all one page of `IconAtlas`, then the strikes and
-	# the marked frames' edges), so the strip is two draw calls however many cards it shows.
+	if not has_cards():
+		HudArt.flat_tile(_tile, tile, HudArt.TILE_EMPTY)
+		return
+	HudArt.flat_tile(_tile, tile, HudArt.TILE_FILL)
+	var next: int = next_cast()
+	var card: Rect2 = card_rect()
+	var face: int = face_card()
+	var short: bool = is_short(next)
+	var tint: Color = SHORT_TINT if short else Color.WHITE
+	if face >= 0 and _icons[face] != null:
+		_tile.draw_texture_rect(_icons[face], card, false, tint)
+	elif face >= 0:
+		_tile.draw_rect(card.grow(-1.0), PLACEHOLDER * tint)
+	var frame: Rect2 = card.grow(HudArt.TILE_DEPTH)
+	if _firing == -1 or short:
+		HudArt.tile(_tile, frame, HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW])
+	elif is_recharging():
+		HudArt.dashed_tile(_tile, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
+		_drawn_dashed = next
+	else:
+		HudArt.tile(_tile, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
+		_drawn_outline = next
+	var window: Vector2i = pips()
+	var width: float = window.y * PIP_STEP - (PIP_STEP - PIP)
+	var x: float = floorf((tile.size.x - width) * 0.5)
+	var low: float = PAD + maxf(_glyph.glyph_height(), ICON) + PIP_GAP + NEXT_PIP
+	for i in window.y:
+		var c: int = window.x + i
+		var color: Color = PIP_COLOR
+		var tall: float = PIP
+		if c == next and _firing != -1:
+			color = GOLD
+			tall = NEXT_PIP
+		elif is_short(c):
+			color = SHORT
+		_tile.draw_rect(Rect2(x + i * PIP_STEP, low - tall, PIP, tall), color)
+
+
+## The sequence through `pen` (begun by the strip on its room, `STRIP_BOX` tall, at its own alpha while it
+## cross-fades): each cast's box from its place less the scroll, the arrows over the ends that hide
+## cards and the sigils at its right end. Its `icons` (all one page of `IconAtlas`), or its marks over
+## them (the strikes, the frames, the arrows and the sigils' glow): two passes of the live layer (`Pass`).
+func draw_sequence_onto(pen: ClipPen, icons: bool) -> void:
+	_pen = pen
+	_draw_sigils(icons)
+	var next: int = next_cast()
+	var recharging: bool = is_recharging()
+	var view: float = view_width()
+	if icons:
+		_draw_strip_icons(next, view)
+		return
+	for c in _cast_size.size():
+		var box: Rect2 = _cast_box(c, view)
+		if box.size.x <= 0.0:
+			continue
+		var first: int = _cast_first[c]
+		for i in _cast_size[c]:
+			if _wasted[first + i] == 1:
+				_draw_strike(Vector2(box.position.x + 1.0 + i * STRIP_STEP, 1.0))
+		if c == next and _firing != -1:
+			if recharging:
+				HudArt.dashed_tile(_pen, box, HudArt.SPARK[HudArt.LIGHT], GOLD)
+			else:
+				HudArt.tile(_pen, box, HudArt.SPARK[HudArt.LIGHT], GOLD)
+		elif is_short(c):
+			HudArt.tile(_pen, box, HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW])
+	var next_left: bool = next < _cast_x.size() and _cast_x[next] - float(_scroll) < 0.0
+	var next_right: bool = next < _cast_x.size() and not next_left and not is_cast_in_view(next)
+	# An arrow slides in from past its end, a pixel a frame, never popping in whole.
+	if _left_in > 0:
+		_draw_arrow(-_arrow_out(_left_in), -1, GOLD if next_left else MUTED)
+	if _right_in > 0:
+		_draw_arrow(view - ARROW_WIDTH + _arrow_out(_right_in), 1, GOLD if next_right else MUTED)
+
+
+## The strip's cards, each in its tint (wasted greyed, short of mana reddened, other than the next dimmer).
+func _draw_strip_icons(next: int, view: float) -> void:
 	for c in _cast_size.size():
 		var box: Rect2 = _cast_box(c, view)
 		if box.size.x <= 0.0:
@@ -558,7 +689,7 @@ func _draw_cards() -> void:
 		var is_next: bool = c == next and _firing != -1
 		var short: bool = is_short(c)
 		for i in _cast_size[c]:
-			var at := Rect2(box.position.x + 1.0 + i * ICON_STEP, 1.0, ICON, ICON)
+			var icon_at := Rect2(box.position.x + 1.0 + i * STRIP_STEP, 1.0, STRIP_ICON, STRIP_ICON)
 			var tint: Color = Color.WHITE
 			if _wasted[first + i] == 1:
 				tint = WASTE_TINT
@@ -568,106 +699,22 @@ func _draw_cards() -> void:
 				tint = OTHER_TINT
 			var icon: Texture2D = _icons[first + i]
 			if icon != null:
-				_strip.draw_texture_rect(icon, at, false, tint)
+				_pen.draw_texture_rect(icon, icon_at, false, tint)
 			else:
-				_strip.draw_rect(at.grow(-1.0), PLACEHOLDER * tint)
-	for c in _cast_size.size():
-		var box: Rect2 = _cast_box(c, view)
-		if box.size.x <= 0.0:
-			continue
-		var first: int = _cast_first[c]
-		var is_next: bool = c == next and _firing != -1
-		var short: bool = is_short(c)
-		# A recharge keeps the next cast marked on the button style (dashed), and drops the mark
-		# on the next-cast style (the shade covers the whole cycle).
-		var marked: bool = is_next and (on_button or not recharging)
-		for i in _cast_size[c]:
-			if _wasted[first + i] == 1:
-				var at := Vector2(box.position.x + 1.0 + i * ICON_STEP, 1.0)
-				_strip.draw_line(at + Vector2(0.0, ICON), at + Vector2(ICON, 0.0), STRIKE, 1.0)
-		if marked and recharging:
-			HudArt.dashed_tile(_strip, box, HudArt.SPARK[HudArt.LIGHT], GOLD)
-			_drawn_dashed = c
-		else:
-			_draw_tile(box, marked, short)
-			if marked:
-				_drawn_outline = c
-	# The `NEXT_CAST` shade and the arrows over it: here, or while `live` by the panel's live layer
-	# (`draw_live_onto`), so a delay never draws the picture again.
-	if not live:
-		_draw_over_cards_onto(_strip, Vector2.ZERO, false)
+				_pen.draw_rect(icon_at, PLACEHOLDER * tint)
 
 
-## The `NEXT_CAST` shade over the next cast (the whole cycle during a recharge) and the arrows at
-## the strip's ends, on `target` with the strip's top left at `at`; `clip`: cut to the strip, as
-## the strip itself clips what it draws (drawn elsewhere than on the strip).
-func _draw_over_cards_onto(target: CanvasItem, at: Vector2, clip: bool) -> void:
-	if style == Style.NEXT_CAST:
-		_drawn_shade = Rect2()
-		var shade: Rect2 = _strip_shade()
-		if shade.size.x > 0.0:
-			var edge: Rect2
-			var edge_color: Color
-			if is_winding():
-				edge = Rect2(shade.end.x - 1.0, shade.position.y, 1.0, shade.size.y)
-				edge_color = EDGE_WIND
-			else:
-				edge = Rect2(shade.position, Vector2(1.0, shade.size.y))
-				edge_color = EDGE_RECHARGE if is_recharging() else EDGE_DELAY
-			_rect_onto(target, shade, SHADE, at, clip)
-			_rect_onto(target, edge, edge_color, at, clip)
-			_drawn_shade = Rect2(shade.position + _strip.position, shade.size)
-	var next: int = next_cast()
-	var view: float = _strip.size.x
-	var next_left: bool = next < _cast_x.size() and _cast_x[next] - float(_scroll) < 0.0
-	var next_right: bool = next < _cast_x.size() and not next_left and not is_cast_in_view(next)
-	# An arrow slides in from past its end, a pixel or two a frame, never popping in whole.
-	if _left_in > 0:
-		_draw_arrow(target, at, clip, -_arrow_out(_left_in), -1, GOLD if next_left else MUTED)
-	if _right_in > 0:
-		_draw_arrow(target, at, clip, view - ARROW_WIDTH + _arrow_out(_right_in), 1, GOLD if next_right else MUTED)
+## A wasted card's strike over its icon at `at` (the strip's coordinates): a diagonal from its lower left
+## to its upper right, an art pixel a step.
+func _draw_strike(at: Vector2) -> void:
+	var a: float = HudArt.A
+	for step in int(STRIP_ICON / a):
+		_pen.draw_rect(Rect2(at.x + step * a, at.y + STRIP_ICON - (step + 1) * a, a, a), STRIKE)
 
 
-## The `NEXT_CAST` shade in the strip's coordinates (empty for none): over the inside of the next
-## cast's frame, or of every frame in view during a recharge; a wind-up's from the left, a delay's
-## what is still to wait, on the right.
-func _strip_shade() -> Rect2:
-	var view: float = _strip.size.x
-	var next: int = next_cast()
-	var recharging: bool = is_recharging()
-	var under := Rect2()
-	for c in _cast_size.size():
-		var box: Rect2 = _cast_box(c, view)
-		if box.size.x <= 0.0:
-			continue
-		var inside := box.grow(-1.0)
-		if recharging:
-			under = inside if under.size.x <= 0.0 else under.merge(inside)
-		elif c == next and _firing != -1:
-			under = inside
-	if under.size.x <= 0.0:
-		return Rect2()
-	if is_winding():
-		return Rect2(under.position, Vector2(_strip_shade_pixels(under.size.x), under.size.y))
-	if cooldown_fill() > 0.0:
-		var width: float = _strip_shade_pixels(under.size.x)
-		return Rect2(under.end.x - width, under.position.y, width, under.size.y)
-	return Rect2()
-
-
-## `rect` (strip coordinates) in `color` on `target` at `at`, cut to the strip when `clip`.
-func _rect_onto(target: CanvasItem, rect: Rect2, color: Color, at: Vector2, clip: bool) -> void:
-	if clip:
-		rect = rect.intersection(Rect2(0.0, 0.0, _strip.size.x, BOX_HEIGHT))
-		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-			return
-	target.draw_rect(Rect2(rect.position + at, rect.size), color)
-
-
-## Cast `c`'s frame on the strip as it is scrolled now (empty when it is out of the strip's
-## `view` width).
+## Cast `c`'s box on the strip as it is scrolled now (empty when it is out of the strip's `view`).
 func _cast_box(c: int, view: float) -> Rect2:
-	var box := Rect2(_cast_x[c] - float(_scroll), 0.0, _cast_size[c] * ICON_STEP + 1.0, BOX_HEIGHT)
+	var box := Rect2(_cast_x[c] - float(_scroll), 0.0, _cast_size[c] * STRIP_STEP + 1.0, STRIP_BOX)
 	if box.end.x <= 0.0 or box.position.x >= view:
 		return Rect2()
 	return box
@@ -678,158 +725,168 @@ func _arrow_out(slid: int) -> float:
 	return floorf(ARROW_WIDTH * float(ARROW_FRAMES - slid) / float(ARROW_FRAMES))
 
 
-## A small arrow at `x` of the strip pointing `way` (-1 left, 1 right), on a dark backing over the
-## cards it hides, drawn in art pixels (`HudArt.A`): six columns stepping out from the tip one art
-## pixel up and down at a time, 2 to 12 art pixels tall (the 2, 4 and 6 layout pixels of before,
-## its slope now whole art pixels), the tip's column one art pixel in from the backing's end.
-func _draw_arrow(target: CanvasItem, at: Vector2, clip: bool, x: float, way: int, color: Color) -> void:
-	_rect_onto(target, Rect2(x, 0.0, ARROW_WIDTH, BOX_HEIGHT), FILL, at, clip)
+## A small arrow at `x` of the strip pointing `way` (-1 left, 1 right), on a dark backing over the cards
+## it hides, in art pixels: ARROW_COLUMNS columns stepping out from the tip an art pixel up and down at
+## a time.
+func _draw_arrow(x: float, way: int, color: Color) -> void:
+	_pen.draw_rect(Rect2(x, 0.0, ARROW_WIDTH, STRIP_BOX), FILL)
 	var a: float = HudArt.A
 	for step in ARROW_COLUMNS:
-		# The tip is the column furthest out; each column inward is an art pixel taller each way.
 		var column: float = x + a + (float(step) * a if way < 0 else ARROW_WIDTH - 2.0 * a - float(step) * a)
 		var half: float = float(step + 1) * a
-		_rect_onto(target, Rect2(column, BOX_HEIGHT * 0.5 - half, a, half * 2.0), color, at, clip)
+		_pen.draw_rect(Rect2(column, STRIP_BOX * 0.5 - half, a, half * 2.0), color)
 
 
-## Over the glyph: the `BUTTON` shade, which pulls back up as the delay runs (what is still to
-## wait is on top, its last line the edge), and the white rim of a staff that just became ready.
-## Drawn by the cover itself, or while `live` by the panel's live layer (`draw_live_onto`).
+## The live parts, drawn by the cover itself while not `live` (the mana line draws itself then).
 func _draw_cover() -> void:
 	if not live:
-		_draw_cover_onto(_cover, Vector2.ZERO)
+		for layer in Pass.size():
+			_draw_pass(_cover, Vector2.ZERO, layer)
 
 
-## The cover's shade and rim and the mana line, on `target` with the row's top left at `at` (a
-## cached panel's live layer, drawn over its picture every frame they change: `live`).
-func draw_live_onto(target: CanvasItem, at: Vector2) -> void:
-	if _strip != null:
-		_draw_over_cards_onto(target, at + _strip.position, true)
-	if _mana != null and _mana.visible:
+## Pass `layer` (`Pass`) of what the live layer draws of this tile, on `target` with the row's top left
+## at `at` (a cached panel's live layer, drawn over its picture every frame they change: `live`): the
+## panel draws each pass for all its tiles before the next.
+func draw_live_onto(target: CanvasItem, at: Vector2, layer: int) -> void:
+	if layer == Pass.SHAPES and _mana != null and _mana.visible:
 		_mana.draw_onto(target, at + _mana.position)
-	_draw_cover_onto(target, at)
+	_draw_pass(target, at, layer)
 
 
-func _draw_cover_onto(target: CanvasItem, at: Vector2) -> void:
-	var cap := Rect2(at, Vector2(_glyph.custom_minimum_size.x, GlyphScript.GLYPH_HEIGHT))
-	if style == Style.BUTTON:
-		_drawn_shade = Rect2()
-		if is_winding():
-			# A wind-up charges up from the bottom, its edge gold.
-			var low: Rect2 = cap.grow(-1.0)
-			var risen: float = _cover_pixels(low.size.y)
-			var shade := Rect2(low.position.x, low.end.y - risen, low.size.x, risen)
-			_drawn_shade = Rect2(shade.position - at, shade.size)
-			target.draw_rect(shade, SHADE)
-			target.draw_rect(Rect2(low.position.x, shade.position.y, low.size.x, 1.0), EDGE_WIND)
-		elif cooldown_fill() > 0.0:
-			var inside: Rect2 = cap.grow(-1.0)
-			var height: float = _cover_pixels(inside.size.y)
-			var shade := Rect2(inside.position, Vector2(inside.size.x, height))
-			_drawn_shade = Rect2(shade.position - at, shade.size)
-			target.draw_rect(shade, SHADE)
-			var edge := Rect2(inside.position.x, shade.end.y - 1.0, inside.size.x, 1.0)
-			target.draw_rect(edge, EDGE_RECHARGE if is_recharging() else EDGE_DELAY)
+func _draw_pass(target: CanvasItem, at: Vector2, layer: int) -> void:
+	if layer == Pass.SHAPES:
+		_draw_shade_onto(target, at)
+
+
+## The shade and its edge, and a rim round the tile (a fizzle's red, a staff ready again's white).
+func _draw_shade_onto(target: CanvasItem, at: Vector2) -> void:
+	var tile := Rect2(at, _tile_size())
+	_drawn_shade = Rect2()
+	var shade: Rect2 = _shade_rect()
+	if shade.size.x > 0.0 and shade.size.y > 0.0:
+		var edge: Rect2
+		var edge_color: Color
+		if style == Style.BUTTON:
+			if is_winding():
+				edge = Rect2(shade.position.x, shade.position.y, shade.size.x, HudArt.A)
+				edge_color = EDGE_WIND
+			else:
+				edge = Rect2(shade.position.x, shade.end.y - HudArt.A, shade.size.x, HudArt.A)
+				edge_color = EDGE_RECHARGE if is_recharging() else EDGE_DELAY
+		elif is_winding():
+			edge = Rect2(shade.end.x - HudArt.A, shade.position.y, HudArt.A, shade.size.y)
+			edge_color = EDGE_WIND
+		else:
+			edge = Rect2(shade.position, Vector2(HudArt.A, shade.size.y))
+			edge_color = EDGE_RECHARGE if is_recharging() else EDGE_DELAY
+		target.draw_rect(Rect2(shade.position + at, shade.size), SHADE)
+		target.draw_rect(Rect2(edge.position + at, edge.size), edge_color)
+		_drawn_shade = shade
 	if _fizzle_frames > 0:
-		target.draw_rect(cap, SHORT, false, 1.0)
+		HudArt.cut_ring(target, tile, SHORT)
 	elif _rim_frames > 0:
-		target.draw_rect(cap, RIM, false, 1.0)
-	_draw_sigils_onto(target, at)
+		HudArt.cut_ring(target, tile, RIM)
 
 
-## The sigils' icons at the row's right end, each in a frame, and while one holds the glow round them:
+## The shade in the tile's coordinates (empty for none): `BUTTON` over the whole tile, falling from its
+## top by what is still to wait (or rising from its foot by a wind-up's charge); `NEXT_CAST` over its
+## card, what is still to wait on the right (a wind-up's charge from the left). Whole pixels, so most
+## frames of a delay draw the same.
+func _shade_rect() -> Rect2:
+	if not has_cards():
+		return Rect2()
+	var fill: float = cooldown_fill()
+	if not is_winding() and fill <= 0.0:
+		return Rect2()
+	var share: float = (1.0 - fill) if is_winding() else fill
+	if style == Style.BUTTON:
+		var tile: Rect2 = tile_rect()
+		var tall: float = maxf(1.0, ceilf(tile.size.y * share))
+		if is_winding():
+			return Rect2(tile.position.x, tile.end.y - tall, tile.size.x, tall)
+		return Rect2(tile.position, Vector2(tile.size.x, tall))
+	var card: Rect2 = card_rect()
+	var wide: float = maxf(1.0, floorf(card.size.x * share))
+	if is_winding():
+		return Rect2(card.position, Vector2(wide, card.size.y))
+	return Rect2(card.end.x - wide, card.position.y, wide, card.size.y)
+
+
+## The sigils' icons at the sequence's right end (`icons`), or while one holds the glow round them:
 ## stage 1 its corners, 2 a whole rim, 3 a rim two pixels wide (whole pixels, a stage a frame).
-func _draw_sigils_onto(target: CanvasItem, at: Vector2) -> void:
+func _draw_sigils(icons: bool) -> void:
 	if _sigil_icons.is_empty():
 		return
-	var x: float = at.x + size.x - _sigils_room() + 2.0
-	var box := Rect2(Vector2(x - 1.0, at.y), Vector2(_sigil_icons.size() * ICON_STEP + 1.0, BOX_HEIGHT))
-	for icon: Texture2D in _sigil_icons:
-		var tile := Rect2(Vector2(x, at.y + 1.0), Vector2(ICON, ICON))
-		if icon != null:
-			target.draw_texture_rect(icon, tile, false)
-		x += ICON_STEP
+	var x: float = strip_width - _sigils_room() + 2.0
+	var box := Rect2(Vector2(x - 1.0, 0.0), Vector2(_sigil_icons.size() * STRIP_STEP + 1.0, STRIP_BOX))
+	if icons:
+		for icon: Texture2D in _sigil_icons:
+			if icon != null:
+				_pen.draw_texture_rect(icon, Rect2(Vector2(x, 1.0), Vector2(STRIP_ICON, STRIP_ICON)), false)
+			x += STRIP_STEP
+		return
 	if _glow >= 2:
-		target.draw_rect(box, SIGIL_GLOW, false, 1.0)
+		_ring(box, 1.0)
 	elif _glow == 1:
-		for corner: Vector2 in [box.position, Vector2(box.end.x - 1.0, box.position.y), Vector2(box.position.x, box.end.y - 1.0), box.end - Vector2.ONE]:
-			target.draw_rect(Rect2(corner, Vector2.ONE), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.position, Vector2.ONE), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.end.x - 1.0, box.position.y, 1.0, 1.0), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.position.x, box.end.y - 1.0, 1.0, 1.0), SIGIL_GLOW)
+		_pen.draw_rect(Rect2(box.end - Vector2.ONE, Vector2.ONE), SIGIL_GLOW)
 	if _glow >= 3:
-		target.draw_rect(box.grow(1.0), SIGIL_GLOW, false, 1.0)
+		_ring(box.grow(1.0), 1.0)
 
 
-## Cast `box`'s frame at the art's detail (`HudArt.tile`): gold for the cast a press fires, red for
-## one the mana does not pay, each lit on its top and left edge. Any other cast has no frame (the
-## owner, 2026-11-27: a cleaner HUD, no boxes, no background): the gap between two casts (CAST_GAP,
-## wider than between two cards) parts them, and a frame marks only what needs the eye.
-func _draw_tile(box: Rect2, marked: bool, short: bool) -> void:
-	if marked:
-		HudArt.tile(_strip, box, HudArt.SPARK[HudArt.LIGHT], GOLD)
-	elif short:
-		HudArt.tile(_strip, box, HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW])
+## A ring `wide` thick just inside `rect` in the sigils' glow, through the pen (filled rects only).
+func _ring(rect: Rect2, wide: float) -> void:
+	_pen.draw_rect(Rect2(rect.position, Vector2(rect.size.x, wide)), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.position.x, rect.end.y - wide, rect.size.x, wide), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.position.x, rect.position.y + wide, wide, rect.size.y - 2.0 * wide), SIGIL_GLOW)
+	_pen.draw_rect(Rect2(rect.end.x - wide, rect.position.y + wide, wide, rect.size.y - 2.0 * wide), SIGIL_GLOW)
 
 
-## The `BUTTON` shade's height over a glyph inside `tall` px high: the wind-up's risen part, or the
-## delay still to wait (0: none). Whole pixels, so most frames of a delay draw the same.
-func _cover_pixels(tall: float) -> float:
-	var fill: float = cooldown_fill()
-	if is_winding():
-		return maxf(1.0, ceilf(tall * (1.0 - fill)))
-	if fill > 0.0:
-		return maxf(1.0, ceilf(tall * fill))
-	return 0.0
+## What the tile draws, as one number: its card, its frame and its pips (and so the strip's marks).
+func _tile_looks() -> int:
+	return next_cast() | (_cursor << 8) | ((_firing + 2) << 16) | (int(is_recharging()) << 24) | (int(has_cards()) << 25)
 
 
-## The `NEXT_CAST` shade's width over cards `wide` px across.
-func _strip_shade_pixels(wide: float) -> float:
-	var fill: float = cooldown_fill()
-	if is_winding():
-		return maxf(1.0, floorf(wide * (1.0 - fill)))
-	if fill > 0.0:
-		return maxf(1.0, floorf(wide * fill))
-	return 0.0
-
-
-## What the live layer draws of this row, as one number (the glyph's shade and rim, and the
-## `NEXT_CAST` shade over the cards): two frames with the same number draw the same pixels.
-func _cover_looks() -> int:
-	var tall: float = GlyphScript.GLYPH_HEIGHT - 2.0
-	var on_button: bool = style == Style.BUTTON
-	var shade: int = int(_cover_pixels(tall)) if on_button else 0
-	var dim: bool = style == Style.NEXT_CAST and _left > 0.0
-	var cards: Rect2 = _strip_shade() if not on_button and _strip != null else Rect2()
-	shade |= (int(cards.position.x) & 0xff) << 16 | (int(cards.size.x) & 0xff) << 24
-	return shade | (int(on_button) << 8) | (int(is_winding()) << 9) | (int(is_recharging()) << 10) | (int(_fizzle_frames > 0) << 11) | (int(_rim_frames > 0) << 12) | (int(dim) << 13)
-
-
-## What the strip draws, as one number: the marks, the scroll and the arrows. (The `NEXT_CAST`
-## shade is the live layer's, `_cover_looks`; not live, that style draws the strip again every
-## frame of a delay, as it always did.)
+## What the sequence draws, as one number: its marks, its scroll, its arrows and its sigils' glow.
 func _strip_looks() -> int:
-	return next_cast() | (_cursor << 8) | ((_firing + 2) << 16) | (int(is_recharging()) << 24) | (int(is_winding()) << 25) | (_left_in << 26) | (_right_in << 30) | (int(style == Style.BUTTON) << 34) | (_scroll << 36)
+	return _tile_looks() | (_left_in << 26) | (_right_in << 28) | (_scroll << 30) | (_glow << 42)
 
 
-## Redraw only what looks other than it was drawn (`set_timing`'s frames: a delay counted down
-## draws again only as its shade moves a pixel).
+## What the live layer draws of this tile, as one number (its shade, its rims, its sigils' glow, the
+## chip's grey; the strip's is `_strip_looks`): two frames with the same numbers draw the same pixels.
+func _cover_looks() -> int:
+	var shade: Rect2 = _shade_rect()
+	var dim: bool = style == Style.NEXT_CAST and _left > 0.0
+	var looks: int = (int(shade.position.x) & 0x7f) | (int(shade.position.y) & 0x7f) << 7 | (int(shade.size.x) & 0x7f) << 14 | (int(shade.size.y) & 0x7f) << 21
+	return looks | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
+
+
+## Redraw only what looks other than it was drawn (`set_timing`'s frames: a delay counted down draws
+## again only as its shade moves a pixel).
 func _redraw_changed() -> void:
+	var tile: int = _tile_looks()
+	if tile != _tile_drawn:
+		_tile_drawn = tile
+		_tile.queue_redraw()
 	var cover: int = _cover_looks()
-	if cover != _cover_drawn:
-		_cover_drawn = cover
-		_redraw_cover()
 	var strip: int = _strip_looks()
-	if strip != _strip_drawn or (style == Style.NEXT_CAST and not live):
+	if cover != _cover_drawn or strip != _strip_drawn:
+		_cover_drawn = cover
 		_strip_drawn = strip
-		if _strip != null:
-			_strip.queue_redraw()
+		_redraw_cover()
 	_dim_glyph()
 
 
-## Redraw the cards and the cover, and grey the glyph while a `NEXT_CAST` staff is not ready.
+## Redraw the tile, the strip and the cover, and grey the chip while a `NEXT_CAST` staff is not ready.
 func _redraw_all() -> void:
-	_cover_drawn = _cover_looks()
+	if _tile == null:
+		return
+	_tile_drawn = _tile_looks()
 	_strip_drawn = _strip_looks()
-	if _strip != null:
-		_strip.queue_redraw()
+	_cover_drawn = _cover_looks()
+	_tile.queue_redraw()
 	_redraw_cover()
 	_dim_glyph()
 
@@ -843,7 +900,7 @@ func _redraw_cover() -> void:
 
 func _dim_glyph() -> void:
 	if _glyph != null:
-		var dim: bool = style == Style.NEXT_CAST and _left > 0.0
+		var dim: bool = (style == Style.NEXT_CAST and _left > 0.0) or not has_cards()
 		var tint: Color = GLYPH_DIM if dim else Color.WHITE
 		if _glyph.modulate != tint:
 			_glyph.modulate = tint

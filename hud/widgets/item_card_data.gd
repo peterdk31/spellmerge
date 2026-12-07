@@ -129,7 +129,8 @@ func default_hand(seat: int, subject: Dictionary) -> int:
 		return -1
 	var mirror: InventoryMirrorScript = mirror_of(seat)
 	for hand in HANDS:
-		if mirror.on_hand(hand) == InventoryMirrorScript.NONE:
+		# A hand with no staff told on it (none, or its plan not yet heard) is free, as `against_of` reads it.
+		if mirror.plan_of(mirror.on_hand(hand)).is_empty():
 			return hand
 	for hand in HANDS:
 		var base: StaffBase = mirror.base_of(mirror.on_hand(hand))
@@ -176,6 +177,9 @@ static func compare_words(hand: int) -> String:
 ## compiled with the seat's relics.
 func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:
 	var base: StaffBase = ItemKinds.content(ItemKinds.STAFF, StringName(subject["id"]), registry as RegistryScript) as StaffBase
+	if base == null:
+		# No content to read its numbers by (an unknown staff, no registry): its name and look alone.
+		return
 	var numbers: StaffNumbers = StaffNumbers.of_base(base)
 	for field: StringName in StaffNumbers.FIELDS:
 		if view.has(String(field)):
@@ -225,11 +229,13 @@ func _fill_plan(subject: Dictionary, plan: Dictionary, sigils: Variant) -> void:
 func _relics_of(seat: int) -> Array[RelicBase]:
 	var relics: Array[RelicBase] = []
 	var mirror: InventoryMirrorScript = mirror_of(seat)
-	for number: int in mirror.staffs():
-		for relic: Variant in mirror.plan_of(number).get("relics", []):
-			if relic is RelicBase:
-				relics.append(relic as RelicBase)
+	# Every plan carries the holder's relics (`Inventory.plan_of`): the first plan's are the seat's.
+	var staffs: PackedInt32Array = mirror.staffs()
+	if staffs.is_empty():
 		return relics
+	for relic: Variant in mirror.plan_of(staffs[0]).get("relics", []):
+		if relic is RelicBase:
+			relics.append(relic as RelicBase)
 	return relics
 
 

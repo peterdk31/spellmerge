@@ -318,14 +318,6 @@ func _shake_offset() -> Vector2:
 	return Vector2(roundf(sin(_shake_left * SHAKE_RATE) * SHAKE_PIXELS * _shake_left / SHAKE_TIME), 0.0)
 
 
-## The words on its top row: with the card shown (which names the item) what A does and the price
-## ("Take", "Buy (14)"), else its whole title.
-func _top_words() -> String:
-	if _card.visible and _lead != "":
-		return _lead.strip_edges() + _price
-	return _title
-
-
 ## The room the button's glyph takes before the words (with its gap); none for a note.
 func _glyph_width() -> float:
 	if _note:
@@ -340,7 +332,7 @@ func _font() -> Font:
 func _lay_out() -> void:
 	var font: Font = _font()
 	var glyph_width: float = _glyph_width()
-	var top_width: float = glyph_width + GAP + font.get_string_size(_top_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	var top_width: float = glyph_width + GAP + font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var width: float = top_width
 	var height: float = float(ActionGlyphScript.GLYPH_HEIGHT)
 	if _card.visible:
@@ -376,13 +368,9 @@ func _draw() -> void:
 	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0
 	var words_at: float = PAD + glyph_width + GAP
 	var lead_width: float = font.get_string_size(_lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x if _lead != "" else 0.0
-	if _card.visible:
-		# The card names the item: its row says only what A does (and the price).
-		draw_string(font, Vector2(words_at, y), _top_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
-	else:
-		if _lead != "":
-			draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
-		draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
+	if _lead != "":
+		draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
+	draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
 	y += 2.0
 	if _line != "" and not _card.visible:
 		y += GAP + float(FONT_SIZE)

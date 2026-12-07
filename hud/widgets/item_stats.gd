@@ -69,7 +69,8 @@ static func row(stat: Dictionary, value: float, compared: bool, other: float) ->
 	if not compared:
 		return made
 	var step: float = pow(10.0, -float(places))
-	var diff: float = snappedf(value - other, step)
+	# Compared as shown: each rounded as it is drawn, so the words never contradict the numbers.
+	var diff: float = snappedf(snappedf(value, step) - snappedf(other, step), step)
 	if absf(diff) < step * 0.5:
 		made["way"] = SAME
 		made["words"] = SAME_WORDS

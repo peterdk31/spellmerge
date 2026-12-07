@@ -120,6 +120,24 @@ func test_each_number_says_better_or_worse_in_words() -> void:
 		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: compared with nothing, no arrow" % row["key"])
 
 
+## Compared as shown: two numbers drawn the same are the same, whatever their unrounded values.
+func test_numbers_are_compared_as_they_are_shown() -> void:
+	var rows: Array[Dictionary] = ItemStatsScript.compare(_numbers(10.0, 0.15, 10.4, 3.0, 6), _numbers(10.0, 0.15, 9.6, 3.0, 6))
+	check_equal(String(_row(rows, &"mana")["value"]), "10", "10.4 shows as 10")
+	check_equal(int(_row(rows, &"mana")["way"]), ItemStatsScript.SAME, "and 9.6, shown as 10, is the same")
+	var apart: Array[Dictionary] = ItemStatsScript.compare(_numbers(10.0, 0.15, 10.4, 3.0, 6), _numbers(10.0, 0.15, 10.6, 3.0, 6))
+	check_equal(int(_row(apart, &"mana")["way"]), ItemStatsScript.BETTER, "10 against 11: one cheaper")
+	check_equal(String(_row(apart, &"mana")["words"]), "-1 cheaper", "said as shown")
+
+
+## An unknown staff (no content to read) shows its name with no numbers, never fails.
+func test_an_unknown_staff_shows_its_name_alone() -> void:
+	var data := ItemCardDataScript.new()
+	var subject: Dictionary = data.subject_of(0, {"kind": ItemKinds.STAFF, "id": &"no_such_staff", "name": "Odd staff"})
+	check_equal(String(subject["name"]), "Odd staff", "its name")
+	check(not subject.has("numbers"), "no numbers")
+
+
 ## A staff's numbers from its plan: its cycle's damage, its dearest cast's mana, its cooldown, spread
 ## and slots.
 func test_a_plans_numbers_are_the_builders_reading() -> void:
@@ -191,11 +209,39 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "round to RB again")
 	_bus.item_near_changed.emit(0, 5, Vector2(80, 50), view)
 	_hud.get_item_hints().cycle(0)
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "stepped on item 5")
 	_bus.item_near_changed.emit(0, 6, Vector2(90, 50), view)
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "another item starts at the default hand")
 	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
 	_settle_hint()
 	check(not hint.visible, "gone with the item")
+
+
+## At an altar with several actions X steps the actions, never the hand compared.
+func test_x_at_an_altar_steps_its_actions_not_the_hand() -> void:
+	_hold([&"bolt"], true)
+	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"], "altar": 2, "altar_title": "Staff altar", "more": [{"what": &"sell", "id": &"bolt", "name": "Bolt", "coins": 2}]}
+	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), view)
+	_settle_hint()
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
+	check(_hint().card().visible, "the card while A buys")
+	check(_hud.get_item_hints().cycle(0), "X steps the altar")
+	_settle_hint()
+	check(_hint().title().begins_with("Sell"), "to the sale")
+	check_equal(_hud.get_item_hints().compared_hand(0), -1, "no card for a sale, no hand")
+	_hud.get_item_hints().cycle(0)
+	_settle_hint()
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "back at the buy: still RB")
+
+
+## A hand told before its staff's plan counts as free, and compared as empty.
+func test_a_hand_with_no_plan_yet_is_free() -> void:
+	var data := ItemCardDataScript.new()
+	var mirror: InventoryMirrorScript = data.mirror_of(0)
+	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal"}
+	check_equal(data.default_hand(0, subject), 0, "RB's staff not yet told: RB is free")
+	check_equal(data.against_words(0, subject, 0), "vs empty hand (RB)", "and said so")
 
 
 ## A free hand: the staff is compared with nothing, its numbers alone; the hands changing while it is

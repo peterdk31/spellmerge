@@ -317,7 +317,7 @@ static func _way_colour(way: int) -> Color:
 
 
 static func _same(a: Dictionary, a_against: Dictionary, a_words: String, b: Dictionary, b_against: Dictionary, b_words: String) -> bool:
-	return a_words == b_words and a.get("name") == b.get("name") and a.get("numbers", {}) == b.get("numbers", {}) and a.get("cards", []) == b.get("cards", []) and a_against == b_against and a.get("description") == b.get("description")
+	return a_words == b_words and a_against == b_against and a == b
 
 
 func _draw() -> void:

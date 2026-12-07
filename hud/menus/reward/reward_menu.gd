@@ -86,6 +86,8 @@ var _cards: Array[CardScript] = []
 ## The item card under the row, and what it shows of each choice (`ItemCardData.subject_of`).
 var _detail: ItemCardScript = null
 var _subjects: Array[Dictionary] = []
+## The version of the seat's hands its subjects were made at (`ItemCardData.version_of`).
+var _card_seen: int = 0
 var _title: String = ""
 var _focused: int = -1
 var _open: bool = false
@@ -269,6 +271,10 @@ func step() -> void:
 	if _row_frame < SCROLL_FRAMES:
 		_row_frame += 1
 		_row.position.x = _row_x()
+	if card_data != null and _open and card_data.version_of(index) != _card_seen:
+		# The seat's staffs or hands changed while it is open: its cards' comparisons made again.
+		_fill_subjects(_choices_shown())
+		_show_detail()
 	_detail.step()
 
 
@@ -352,9 +358,18 @@ func _fill(offer: Dictionary) -> void:
 
 ## What the item card shows of each of `choices` (none without card data).
 func _fill_subjects(choices: Array) -> void:
+	_card_seen = card_data.version_of(index) if card_data != null else 0
 	_subjects.clear()
 	for choice: Variant in choices:
 		_subjects.append(card_data.subject_of(index, choice as Dictionary) if card_data != null and choice is Dictionary else {})
+
+
+## The choices its cards show now.
+func _choices_shown() -> Array:
+	var out: Array = []
+	for card: CardScript in _cards:
+		out.append(card.choice)
+	return out
 
 
 ## The item card shows the focused choice's (compared with the hand it would go on), or rolls up.

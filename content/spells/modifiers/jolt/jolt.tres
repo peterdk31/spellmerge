@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ModifierBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/modifier_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/modifiers/jolt/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/modifiers/jolt/icon.svg" id="2_icon"]
+[ext_resource type="Script" path="res://core/base/card_level.gd" id="9_level"]
+
+[sub_resource type="Resource" id="Resource_level1"]
+script = ExtResource("9_level")
+number = &"stagger_mult"
+how = 1
+at_two = 1.0
+at_three = 2.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"jolt"
+display_name = "Jolt"
+description = "Quadruple stagger on the next shot. Their spell can wait."
+complexity = 2
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+stagger_mult = 4.0
+mana_mult = 1.15
+look_id = &"zig"
+levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])

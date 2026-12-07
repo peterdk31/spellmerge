@@ -1,0 +1,9 @@
+{
+	"id": "jolt_ember_bolt",
+	"name": "Jolted ember bolt",
+	"does": "A jolted fire bolt still burns and hurts as a plain one: the jolt is all in the stagger.",
+	"casts": [{"staff": 0, "cards": ["jolt", "fire", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "burn"}]
+}

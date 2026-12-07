@@ -175,11 +175,11 @@ func fill(row: int, amount: float) -> void:
 	_tell(row)
 
 
-## A hit on the row's body: its `damage` (what it took) and its shove of `push` pixels a second
-## (after the body's mass; 0: none) fill the meter, once, as one amount. The one entry for a hit, so
-## an extra stagger of a shot (a later card's) is added here, beside the damage.
-func hit(row: int, damage: float, push: float) -> void:
-	fill(row, maxf(damage, 0.0) + (push * rules.shove_share if push > 0.0 and rules != null else 0.0))
+## A hit on the row's body: its `damage` (what it took) times `factor` (its shot's stagger,
+## `HitProfile.stagger`: Jolt's 4; 1 for a plain hit) and its shove of `push` pixels a second (after
+## the body's mass; 0: none) fill the meter, once, as one amount. The one entry for a hit.
+func hit(row: int, damage: float, push: float, factor: float = 1.0) -> void:
+	fill(row, maxf(damage, 0.0) * maxf(factor, 0.0) + (push * rules.shove_share if push > 0.0 and rules != null else 0.0))
 
 
 ## A shove of `push` pixels a second (after the body's mass) on the row's body: the rules' share of

@@ -590,7 +590,7 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 		any = true
 		if not payload:
 			return true
-	if modifier.damage_mult > 1.0:
+	if modifier.damage_mult > 1.0 or modifier.stagger_mult > 1.0:
 		any = true
 		if on.has(CarrierTraits.HIT) or blasts:
 			return true
@@ -707,6 +707,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	var life_most: float = 0.0
 	# Every `wind_down_add`, added after every `wind_down_mult`.
 	var wind_down_add: float = 0.0
+	# Every `stagger_mult`, multiplied: the hit's share of its damage on the stagger meter (Jolt).
+	var stagger: float = 1.0
 	for modifier in modifiers:
 		life_base = maxf(life_base, modifier.lifetime_base)
 		wind_down_add += modifier.wind_down_add
@@ -717,6 +719,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	for modifier in modifiers:
 		spell.modifier_ids.append(modifier.id)
 		damage *= modifier.damage_mult
+		stagger *= modifier.stagger_mult
 		if not _is_graft(modifier, grafts):
 			mana *= modifier.mana_mult
 		wind_down *= modifier.wind_down_mult
@@ -802,6 +805,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit = HitProfile.new()
 	spell.hit.damage = spell.damage
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK
+	spell.hit.stagger = stagger
 	spell.hit.element_id = spell.element_id
 	spell.hit.element_ids = spell.element_ids
 	spell.hit.status_id = spell.status_id

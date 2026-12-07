@@ -1142,7 +1142,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	# a burn's tick (no hit), not the killing hit (its row goes).
 	if not tick and left != 0.0:
 		stagger.rescale(row, _most_health(row))
-		stagger.hit(row, kept, strength / _mass(row) if strength > 0.0 else 0.0)
+		stagger.hit(row, kept, strength / _mass(row) if strength > 0.0 else 0.0, profile.stagger if profile != null else 1.0)
 	# Nobody hears a quiet hit that does not kill (a wizard's went to it directly, `_take`).
 	if events != null and not (quiet and left != 0.0):
 		var card: StringName = profile.card if profile != null else &""

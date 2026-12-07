@@ -383,7 +383,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 		var mults: Array = [
 			["Dmg", modifier.damage_mult], ["Mana", modifier.mana_mult], ["Shots", float(modifier.shot_mult)],
 			["Wind-up", modifier.wind_up_mult], ["Delay", modifier.wind_down_mult], ["Speed", modifier.speed_mult], ["Size", modifier.radius_mult],
-			["Spread", modifier.spread_mult], ["Reach", modifier.reach_mult],
+			["Spread", modifier.spread_mult], ["Reach", modifier.reach_mult], ["Stagger", modifier.stagger_mult],
 		]
 		for pair: Array in mults:
 			if not is_equal_approx(float(pair[1]), 1.0):

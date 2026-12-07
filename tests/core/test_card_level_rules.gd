@@ -114,7 +114,7 @@ func _numbers(row: Array[StringName], level: int) -> Array:
 			spell.shots, spell.spread_mult, spell.pierce, spell.ray_length, spell.orbit_radius, spell.homing_curve, spell.homing_range,
 			spell.chain_jumps, spell.status_duration, spell.status_strength, spell.zap_chance, Array(spell.behaviours)])
 		if spell.hit != null:
-			out.append_array([spell.hit.damage, spell.hit.heal])
+			out.append_array([spell.hit.damage, spell.hit.heal, spell.hit.stagger])
 	return out
 
 

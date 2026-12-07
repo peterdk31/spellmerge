@@ -1,0 +1,9 @@
+{
+	"id": "jolt_swing",
+	"name": "Jolting swing",
+	"does": "A jolted swing hits the imp in front of the caster for its plain damage.",
+	"casts": [{"staff": 0, "cards": ["jolt", "swing"]}],
+	"imps": [[20, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

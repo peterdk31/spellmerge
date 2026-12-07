@@ -261,6 +261,13 @@ func _settings() -> void:
 	_setup(1)
 	_open()
 	_press(0, "Settings")
+	_settle_height()
+
+
+## The card's height eased to its page's (as the frames would).
+func _settle_height() -> void:
+	for _frame_at in 30:
+		_menu().step_height(1.0 / 60.0)
 
 
 ## Two values that may be an int and a float (a stop, as sent, saved or held).
@@ -566,8 +573,89 @@ func test_settings_opens_on_graphics_with_its_first_row_focused() -> void:
 	check(_focused("Fullscreen"), "its first row focused")
 	check_equal(_menu().get_node("Rows/Title").text, "Settings", "the title")
 	check_equal(_menu().get_node("Rows/Overline").text, "PAUSED", "the small label over it")
+	check(_menu().get_node("Rows/Overline").visible, "shown on Settings")
 	_do(0, &"back")
 	check_equal(_menu().get_node("Rows/Title").text, "Paused", "the main page's title")
+	check(not _menu().get_node("Rows/Overline").visible, "just Paused: no small label over it (the owner, 2026-12-07)")
+
+
+## Smooth: between the pages the card's height eases over several frames, by whole layout pixels,
+## never in one jump, both ways; the rows show at once.
+func test_the_cards_height_eases_between_pages() -> void:
+	_setup(1)
+	_open()
+	var main_height: float = _menu().get_combined_minimum_size().y
+	_press(0, "Settings")
+	check(_menu().page == PauseMenuScript.Page.SETTINGS and _menu().is_resizing(), "Settings shown, the card growing")
+	check(_menu().is_processing(), "it steps by itself while easing")
+	check(_body_height() < _menu().tab_body().get_node("TabRows").size.y, "growing: the Settings rows clipped until there is room")
+	var grown: Array[float] = _heights()
+	check_equal(grown[0], main_height, "it starts at the main page's height")
+	check(not _menu().is_processing(), "and stops once there")
+	_settle_height()
+	var settings_height: float = _menu().get_combined_minimum_size().y
+	check(settings_height > main_height, "Settings is taller: %s to %s" % [main_height, settings_height])
+	_do(0, &"back")
+	check(_menu().page == PauseMenuScript.Page.MAIN and _menu().is_resizing(), "the main page shown, the card shrinking")
+	check((_menu().get_node("Rows/HeightRoom") as Control).custom_minimum_size.y > 0.0, "shrinking: room kept over the prompts")
+	var shrunk: Array[float] = _heights()
+	for pair: Array in [[grown, settings_height], [shrunk, main_height]]:
+		var heights: Array[float] = pair[0]
+		check(heights.size() >= 4, "over at least 3 frames: %s" % [heights])
+		check_equal(heights.back(), pair[1], "it ends at the page's height")
+		var travel: float = absf(settings_height - main_height)
+		var way: float = signf(heights.back() - heights[0])
+		for at in range(1, heights.size()):
+			check(absf(heights[at] - heights[at - 1]) <= travel * 0.5, "no frame moves more than half the way: %s" % [heights])
+			check((heights[at] - heights[at - 1]) * way >= 0.0, "only one way: %s" % [heights])
+		for height: float in heights:
+			check_equal(height, roundf(height), "whole layout pixels: %s" % [heights])
+
+
+## The Settings rows' box's height now (clipped while the card grows).
+func _body_height() -> float:
+	return _menu().tab_body().custom_minimum_size.y
+
+
+## The card's height each frame (as drawn) until it stops easing, the first before a step.
+func _heights() -> Array[float]:
+	var heights: Array[float] = [_menu().get_combined_minimum_size().y]
+	for _frame_at in 30:
+		if not _menu().is_resizing():
+			break
+		_menu().step_height(1.0 / 60.0)
+		heights.append(_menu().get_combined_minimum_size().y)
+	return heights
+
+
+## A page changed while the menu is closed (its close, its open) never eases: it opens at its size.
+func test_the_menu_opens_at_its_size() -> void:
+	_setup(1)
+	_open()
+	var main_height: float = _menu().get_combined_minimum_size().y
+	check(not _menu().is_resizing(), "nothing to ease as it opens")
+	_press(0, "Settings")
+	_menu().step_height(1.0 / 60.0)
+	check(_menu().is_resizing(), "mid-ease on Settings")
+	_do(0, &"pause")
+	check(not _menu().is_open() and not _menu().is_resizing(), "closed mid-ease: still at once")
+	_open()
+	check(not _menu().is_resizing(), "reopened at its size")
+	check_equal(_menu().get_combined_minimum_size().y, main_height, "the main page's height")
+
+
+## Paging a tab mid-ease goes on with the ease as it was (the same height), never starting it again.
+func test_paging_mid_ease_keeps_the_ease() -> void:
+	_setup(1)
+	_open()
+	_press(0, "Settings")
+	_menu().step_height(1.0 / 60.0)
+	var part: float = _menu().get_combined_minimum_size().y
+	_do(0, &"page_next")
+	check(_menu().is_resizing(), "still easing")
+	check_equal(_menu().get_combined_minimum_size().y, part, "from where it was")
+	_menu().step_height(1.0 / 60.0)
+	check(_menu().get_combined_minimum_size().y > part, "and on up")
 
 
 func test_the_tabs_in_order() -> void:

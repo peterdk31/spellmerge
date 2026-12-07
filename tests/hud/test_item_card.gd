@@ -16,6 +16,8 @@ const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const InventoryMirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
+const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
 const CRYSTAL: StaffBase = preload("res://content/wizard/staffs/crystal/crystal.tres")
@@ -135,7 +137,7 @@ func test_a_plans_numbers_are_the_builders_reading() -> void:
 ## else RB; X steps through the four, wrapping.
 func test_the_hand_compared_with_and_its_steps() -> void:
 	var data := ItemCardDataScript.new()
-	var mirror = data.mirror_of(0)
+	var mirror: InventoryMirrorScript = data.mirror_of(0)
 	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal"}
 	var curl_plan: Dictionary = {"staff": CURL, "name": "Curl staff", "cards": [], "casts": []}
 	mirror.hear_staff(1, curl_plan)
@@ -255,7 +257,7 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	_bus.rewards_waiting_changed.emit(0, [{"offer": 3, "here": true, "choices": choices}] as Array[Dictionary])
 	_bus.reward_near_changed.emit(0, 3, Vector2(30, 30))
 	_hud.step_hints(0.016)
-	var menu = _hud.get_node("Root/Reward1")
+	var menu: RewardMenuScript = _hud.get_node("Root/Reward1") as RewardMenuScript
 	check(menu.open_menu(3), "it opens")
 	for frame in 12:
 		menu.step()

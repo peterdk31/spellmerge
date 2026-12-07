@@ -19,10 +19,9 @@ const REROLL_PURPOSE: StringName = &"staff_roll_reroll"
 const SHOP_PURPOSE: StringName = &"staff_roll_shop"
 ## A rolled staff's price at an altar, before a buyer's `price_scale`: from PRICE_LOW for a staff
 ## worth nothing (`StaffRoll.value` 0) to PRICE_HIGH for one best at everything (1), so a common staff
-## (worth about two fifths, damage counting over its wide scale) costs about a rare card and a fabled one
-## near twice that; each card on it adds its
-## card's price (`Altars.card_price` by its complexity) and each sigil SIGIL_PRICE (a sigil's at an
-## altar, `content/rewards/shelf.tres`).
+## (worth about two fifths, damage counting over its wide scale) costs about a rare card and a fabled
+## one near twice that; each card on it adds its card's price (`Altars.card_price` by its complexity)
+## and each sigil SIGIL_PRICE (a sigil's at an altar, `content/rewards/shelf.tres`).
 const PRICE_LOW: int = 6
 const PRICE_HIGH: int = 46
 const SIGIL_PRICE: int = 15

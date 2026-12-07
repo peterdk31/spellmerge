@@ -116,7 +116,7 @@ func problems() -> PackedStringArray:
 ## spread 3.5°").
 func lines() -> PackedStringArray:
 	var out := PackedStringArray(["%d slots, %s mana" % [slots, _short(max_mana)], "+%s/s, cooldown %ss" % [_short(mana_regen), _short(cooldown)]])
-	if not is_equal_approx(damage_mult, 1.0):
+	if damage_mult != 1.0:
 		out.append("Damage %s%%" % _short(damage_mult * 100.0))
 	if wind_up > 0.0:
 		out.append("Wind-up %ss" % _short(wind_up))

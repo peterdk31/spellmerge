@@ -494,6 +494,7 @@ func test_items_view_of_a_lying_rolled_staff_shows_its_numbers() -> void:
 	numbers.slots = 10
 	numbers.max_mana = 250.0
 	numbers.cooldown = 0.9
+	numbers.damage_mult = 1.25
 	numbers.name = "Heavy Curl staff"
 	var row := GroundItem.make(1, Vector2.ZERO, ItemStack.of_rolled(curl, numbers), "")
 	var view: Dictionary = items.view_of(row)
@@ -501,6 +502,7 @@ func test_items_view_of_a_lying_rolled_staff_shows_its_numbers() -> void:
 	check_equal(view["slots"], 10, "its slots")
 	check_equal(view["max_mana"], 250.0, "its pool")
 	check_equal(view["cooldown"], 0.9, "its cooldown")
+	check_equal(view["damage_mult"], 1.25, "its damage")
 	check_equal(view["tier"], StaffRoll.tier_of(numbers), "its tier by its value")
 
 

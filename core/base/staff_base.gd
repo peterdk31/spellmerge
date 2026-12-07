@@ -87,6 +87,10 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id)
 
 
+## The least damage factor a staff may have: above 0, as small as a factor is worth writing.
+const DAMAGE_LEAST: float = 0.01
+
+
 ## The allowed range of each number field, as {field name: Vector2(min, max)}, both ends
 ## included, the same shape as `SpellComponent.ranges()`.
 func ranges() -> Dictionary:
@@ -103,10 +107,6 @@ func ranges() -> Dictionary:
 		# Above 0, with no cap in practice (the owner, 2026-12-07: "no limit").
 		"damage_mult": Vector2(DAMAGE_LEAST, 1000000.0),
 	}
-
-
-## The least damage factor a staff may have: above 0, as small as a factor is worth writing.
-const DAMAGE_LEAST: float = 0.01
 
 
 ## Which way each number of `ranges()` is better (items I7: the inventory's arrows between two

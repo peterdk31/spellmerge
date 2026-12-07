@@ -147,7 +147,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     env:
       VERSION: ${{ inputs.version || needs.build.outputs.version }}
       CHANNEL: ${{ inputs.version && inputs.channel || needs.build.outputs.channel }}
@@ -189,7 +189,18 @@ jobs:
         with:
           path: site
           retention-days: 1
+      # deploy-pages lists the run's artifacts once, and the list can lag an upload just
+      # finalized: it then fails with "No artifacts named github-pages were found" though the
+      # upload succeeded. It fails before it makes a deployment, so one retry is clean
+      # (preview-pages.yml does the same).
       - id: deploy
+        continue-on-error: true # the retry below
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Let the artifact list catch up before the retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy_again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   itch:

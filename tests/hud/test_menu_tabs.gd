@@ -3,11 +3,14 @@ extends "res://tests/support/suite.gd"
 ## between the paging glyphs, the box on the selected tab, a switch sliding it there over at least
 ## 3 frames by whole pixels and easing in (even at a slow frame rate), the names stepping through
 ## their three shades one at a time (paging again mid-slide too), a switch during a slide starting
-## from where the box is, which way the box goes, the colours read from the theme, `snap` putting it in place at once, and the glyphs
+## from where the box is, which way the box goes, the flat look's small capitals and slim chips,
+## following the text size, spread over a wider row, `snap` putting it in place at once, and the glyphs
 ## following the player's device.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
+const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 const NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 const FRAME: float = 1.0 / 60.0
@@ -148,12 +151,36 @@ func test_the_box_says_which_way_it_goes() -> void:
 	check_equal(tabs.travel_side(), -1, "left back to the first")
 
 
-func test_the_colours_come_from_the_theme() -> void:
+## The flat look (HUD redesign H4a): the names in the thin face's label role in capitals, dim to
+## bright in HudArt's text colours, the selected one told by its gold underline as well.
+func test_the_names_are_the_flat_looks_small_capitals() -> void:
 	var tabs: MenuTabsScript = _tabs()
-	var theme := Theme.new()
-	theme.set_color(&"font_color", &"Button", Color(1.0, 0.0, 0.0))
-	tabs.theme = theme
-	check_equal(tabs._shade_colors[2], Color(1.0, 0.0, 0.0), "the selected name in the theme's button text colour")
+	check_equal(tabs.SHADES, [HudArt.TEXT_DIM, HudArt.TEXT_MUTED, HudArt.TEXT] as Array[Color], "dim, plain, bright")
+	var font: Font = UiText.font()
+	var caps: float = font.get_string_size("GRAPHICS", HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(UiText.Role.LABEL)).x
+	check_equal(tabs.tab_rect(0).size.x, ceilf(caps) + 2.0 * MenuTabsScript.TAB_PAD, "measured in capitals in the label role")
+	check(tabs.prev_glyph().chip_size() == ActionGlyphScript.Size.SLIM and tabs.next_glyph().chip_size() == ActionGlyphScript.Size.SLIM, "slim chips at the ends")
+
+
+func test_the_row_follows_the_text_size() -> void:
+	var tabs: MenuTabsScript = _tabs()
+	var normal: Vector2 = tabs.custom_minimum_size
+	UiText.apply(TextSize.LARGE)
+	tabs.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: Vector2 = tabs.custom_minimum_size
+	UiText.apply(TextSize.NORMAL)
+	tabs.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(large.x > normal.x and large.y >= normal.y, "wider at Large: %s to %s" % [normal, large])
+	check_equal(tabs.custom_minimum_size, normal, "and back at Normal")
+
+
+func test_the_tabs_spread_over_a_wider_row() -> void:
+	var tabs: MenuTabsScript = _tabs()
+	var least_gap: float = tabs.tab_rect(1).position.x - tabs.tab_rect(0).end.x
+	tabs.size = Vector2(tabs.custom_minimum_size.x + 80.0, tabs.size.y)
+	var gap: float = tabs.tab_rect(1).position.x - tabs.tab_rect(0).end.x
+	check(gap > least_gap, "more room between the tabs: %s to %s" % [least_gap, gap])
+	check(tabs.tab_rect(NAMES.size() - 1).end.x <= tabs.next_glyph().position.x, "the last still left of RB")
 
 
 func test_snap_puts_the_box_in_place_at_once() -> void:

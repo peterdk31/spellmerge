@@ -21,13 +21,27 @@ extends Control
 ## rounded, a trigger with its top cut away, the mouse with its button lit in gold and the d-pad's
 ## cross with the arm's arrow lit. Told apart by shape and word, never by colour alone. It sits on
 ## the game with no box behind it; its Outline keeps its edge over a bright floor.
+##
+## **Two sizes** (`set_chip_size`, the owner's of 2026-12-07: "chips slimmer to match the thin
+## text"): `Size.REGULAR` (GLYPH_HEIGHT high, its word in the game's face) and `Size.SLIM`
+## (SLIM_HEIGHT high, its word in the thin face's label role, `UiText`, so it follows the Text size
+## setting), for the surfaces in the flat look. One widget, the size a parameter of it.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GlyphsScript := preload("res://core/input/input_glyphs.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
+## A chip's size (`set_chip_size`).
+enum Size { REGULAR, SLIM }
 const GLYPH_HEIGHT: float = 10.0
 const FONT_SIZE: int = 8
+## The slim chip: at least this high (higher when its word's line needs it, at the Large text
+## size), its least widths these (its word in `UiText`'s label role).
+const SLIM_HEIGHT: float = 8.0
+const SLIM_KEY_MIN_WIDTH: float = 8.0
+const SLIM_KEY_MARGIN: float = 4.0
+const SLIM_ROUND_WIDTH: float = 8.0
+const SLIM_SHOULDER_MIN_WIDTH: float = 10.0
 ## A key cap is at least this wide, and each letter adds its own width plus a margin.
 const KEY_MIN_WIDTH: float = 10.0
 const KEY_MARGIN: float = 4.0
@@ -70,6 +84,7 @@ var _input: InputManagerScript = null
 var _player: int = 0
 var _action: StringName = &""
 var _glyph: Dictionary = GlyphsScript.NO_GLYPH
+var _chip_size: Size = Size.REGULAR
 ## The glyph's body and its symbol (a PlayStation glyph's) at the art's detail, baked as the kind
 ## changes; and the tones its body and its symbol are drawn in (set as the kind changes, never a frame).
 var _body: PixelShape = null
@@ -111,6 +126,30 @@ func action() -> StringName:
 	return _action
 
 
+## Draw the chip at `chip_size` (`Size`): REGULAR, or SLIM beside the thin text.
+func set_chip_size(chip_size: Size) -> void:
+	if chip_size == _chip_size:
+		return
+	_chip_size = chip_size
+	_refresh()
+
+
+func chip_size() -> Size:
+	return _chip_size
+
+
+## The chip's height in layout pixels at its size.
+func glyph_height() -> float:
+	return slim_height() if _chip_size == Size.SLIM else GLYPH_HEIGHT
+
+
+## A slim chip's height at the text size now: SLIM_HEIGHT, or its word's line and an art pixel's
+## room and the Outline over and under it, whole layout pixels, when that is more.
+static func slim_height() -> float:
+	var line: float = ceilf(UiText.font().get_height(UiText.size_of(UiText.Role.LABEL)))
+	return maxf(SLIM_HEIGHT, line + 4.0 * ART)
+
+
 ## What is drawn, as GlyphsScript.glyph answers: shape, label and colour.
 func current_glyph() -> Dictionary:
 	return _glyph
@@ -130,7 +169,7 @@ func _on_kind_changed(player: int) -> void:
 func _refresh() -> void:
 	var kind: int = GlyphsScript.Kind.KEYBOARD if _input == null else _input.glyph_kind(_player)
 	_glyph = GlyphsScript.glyph(kind, _action)
-	custom_minimum_size = Vector2(ceilf(_glyph_width()), GLYPH_HEIGHT)
+	custom_minimum_size = Vector2(ceilf(_glyph_width()), glyph_height())
 	_bake()
 	queue_redraw()
 
@@ -143,7 +182,7 @@ func body() -> PixelShape:
 ## The body (and the symbol) of the glyph shown, at the art's detail, its Outline in its own size.
 func _bake() -> void:
 	var wide: int = roundi(custom_minimum_size.x / ART) - 2
-	var tall: int = roundi(GLYPH_HEIGHT / ART) - 2
+	var tall: int = roundi(glyph_height() / ART) - 2
 	_symbol = null
 	var color: Color = _glyph["color"]
 	_tones = PackedColorArray(CHIP_TONES)
@@ -225,29 +264,36 @@ static func dpad_rows(side: int) -> PackedStringArray:
 
 func _glyph_width() -> float:
 	var label: String = _glyph["label"]
+	var slim: bool = _chip_size == Size.SLIM
+	var margin: float = SLIM_KEY_MARGIN if slim else KEY_MARGIN
 	match int(_glyph["shape"]):
 		GlyphsScript.Shape.KEY:
-			return maxf(KEY_MIN_WIDTH, _text_width(label) + KEY_MARGIN)
+			return maxf(SLIM_KEY_MIN_WIDTH if slim else KEY_MIN_WIDTH, _text_width(label) + margin)
 		GlyphsScript.Shape.SHOULDER, GlyphsScript.Shape.TRIGGER:
-			return maxf(SHOULDER_MIN_WIDTH, _text_width(label) + KEY_MARGIN)
+			return maxf(SLIM_SHOULDER_MIN_WIDTH if slim else SHOULDER_MIN_WIDTH, _text_width(label) + margin)
 		GlyphsScript.Shape.MOUSE:
 			return MOUSE_WIDTH
-	return ROUND_WIDTH
+	return SLIM_ROUND_WIDTH if slim else ROUND_WIDTH
 
 
 func _text_width(text: String) -> float:
-	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
 
 
 func _font() -> Font:
-	return get_theme_default_font()
+	return UiText.font() if _chip_size == Size.SLIM else get_theme_default_font()
+
+
+## The word's font size: the game's face's FONT_SIZE, or the thin face's label role when slim.
+func _font_size() -> int:
+	return UiText.size_of(UiText.Role.LABEL) if _chip_size == Size.SLIM else FONT_SIZE
 
 
 func _draw() -> void:
 	if _body == null:
 		return
 	# Shapes, then the symbol and the marks, then the word (the README, "Draw calls and glyphs").
-	var area := Rect2(Vector2.ZERO, Vector2(custom_minimum_size.x, GLYPH_HEIGHT))
+	var area := Rect2(Vector2.ZERO, Vector2(custom_minimum_size.x, glyph_height()))
 	_body.draw_at(self, Vector2.ZERO, _tones)
 	match int(_glyph["shape"]):
 		GlyphsScript.Shape.KEY, GlyphsScript.Shape.SHOULDER, GlyphsScript.Shape.TRIGGER:
@@ -265,17 +311,18 @@ func _draw() -> void:
 
 func _draw_label(area: Rect2, text: String, text_color: Color) -> void:
 	var font: Font = _font()
-	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	var ascent: float = font.get_ascent(FONT_SIZE)
-	var height: float = font.get_height(FONT_SIZE)
+	var font_size: int = _font_size()
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var ascent: float = font.get_ascent(font_size)
+	var height: float = font.get_height(font_size)
 	var origin := Vector2(area.position.x + (area.size.x - width) * 0.5, area.position.y + (area.size.y - height) * 0.5 + ascent)
-	draw_string(font, origin.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, text_color)
+	draw_string(font, origin.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
 
 
 ## The d-pad's lit arm (its label: `up`, `right`, `down`, `left`), or every arm (`all`): an arrow at
 ## its tip in the chip's word colour, pointing out.
 func _draw_dpad() -> void:
-	draw_dpad_arrows(self, String(_glyph["label"]), roundi(GLYPH_HEIGHT / ART) - 2)
+	draw_dpad_arrows(self, String(_glyph["label"]), roundi(glyph_height() / ART) - 2)
 
 
 ## The d-pad's arrows for `label` on `target` (anything with `draw_rect`), the cross `side` art pixels

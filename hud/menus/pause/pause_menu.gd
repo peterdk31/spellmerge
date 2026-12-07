@@ -114,13 +114,14 @@ extends PanelContainer
 ##
 ## **The flat look** (HUD redesign H4a, the owner's "Rail" of 2026-12-07; hud/README.md, "The flat
 ## look"): a centred glass card (`GlassCard`, `HudArt.glass` at `GLASS_MENU`: its light edge, its
-## gold accent stretch at the top left), the page's small label over its title ("PAUSED" over
+## gold accent stretch at the top left), Settings' small label over its title ("PAUSED" over
 ## "Settings"), whose menu it is told at the top right by the owner's seat mark and pips (no P1-P4
 ## tag), the tabs in small capitals with a gold underline (`MenuTabs`), every row a `RailRow`
 ## (`hud/widgets/rail_row.gd`: its words at the left, a switch or a choice as segmented cells, a
 ## slider as its value's word and a flat track), and the prompts along the bottom as slim chips
 ## with their words (`accept`: "Choose" on the main page, "Change" on Settings; `back`: "Resume",
-## "Back"). Its text is the thin face's (`UiText`), so the card follows the Text size setting: on
+## "Back"). Between pages the card's height eases to the new page's (Smooth: `_ease_height`); the
+## main page has no small label over its title. Its text is the thin face's (`UiText`), so the card follows the Text size setting: on
 ## NOTIFICATION_THEME_CHANGED it lays its rows out again (`_fit_widths`).
 ##
 ## Only the player who opened it works it, through `core/ui_focus`: up/left and down/right move,
@@ -162,9 +163,14 @@ const HINTS_GAP: int = 10
 ## The radial builder's ring (see the top): the plain one with every card or one kind at a time,
 ## or a ring style from `hud/builder/rings/`.
 enum Ring { EVERY_CARD, ONE_KIND, ZOOM, KINDS_HOLD, KINDS_DEPTH }
-## The title of each page, and the small label over it (written in capitals).
+## The title of each page, and the small label over Settings' (written in capitals; the main page
+## has none: the owner, 2026-12-07, "just Paused").
 const TITLES: Dictionary = {Page.MAIN: "Paused", Page.SETTINGS: "Settings"}
-const OVERLINES: Dictionary = {Page.MAIN: "MENU", Page.SETTINGS: "PAUSED"}
+const OVERLINE: String = "PAUSED"
+## How long the card takes to ease to a new page's height (Smooth), and the most a frame moves it on:
+## a slow frame still shows at least 3 frames of it.
+const HEIGHT_SECONDS: float = 0.12
+const HEIGHT_MAX_STEP: float = HEIGHT_SECONDS / 3.0
 ## The meta key that keeps a row's words (shown with `RailRow.show_words`).
 const BASE_TEXT_META: StringName = &"base_text"
 ## The meta key that keeps a slider row's longest words (its width is made for them).
@@ -275,6 +281,16 @@ var _hint_row: HBoxContainer = null
 var _accept_glyph: ActionGlyphScript = null
 var _accept_words: Label = null
 var _back_words: Label = null
+## Room over the prompts that the card's height eases through (`_show_height`), and the Settings
+## rows' box at its full height (the tallest tab); the box is clipped below it while the card grows.
+var _spacer: Control = null
+var _body_full: float = 0.0
+## The card's height as drawn now, the height it eases from and to, and how far it is (0 to 1; 1
+## when still).
+var _shown_height: float = 0.0
+var _height_from: float = 0.0
+var _height_to: float = 0.0
+var _height_t: float = 1.0
 ## The builder switches (see the top).
 var ring: Ring = Ring.EVERY_CARD
 var put_push: bool = true
@@ -389,6 +405,8 @@ var _volume_bars: Array[HSlider] = []
 func _ready() -> void:
 	# Worked while the game is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Steps only while its height eases (`step_height`).
+	set_process(false)
 	if display == null:
 		display = get_node_or_null(^"/root/Display")
 	visible = false
@@ -404,6 +422,9 @@ func _notification(what: int) -> void:
 	# The Text size changed (`UiText.apply`): the rows are laid out again at the new size.
 	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
 		_fit_widths()
+		# The labels and chips measure again after their parent hears it: the height is read again
+		# once they have (view only: a deferred call is the HUD's, never the simulation's).
+		_ease_height.call_deferred(false)
 
 
 ## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
@@ -473,8 +494,10 @@ func _fit_body() -> void:
 			wide = maxf(wide, least.x)
 		tallest = maxf(tallest, tall)
 	_body.custom_minimum_size = Vector2(wide + 2.0 * ROW_SHIFT, tallest)
+	_body_full = tallest
 	_tab_box.size = Vector2(wide, tallest)
 	_on_slide_stepped(0.0)
+	_ease_height(false)
 
 
 ## `format` with each of `words`.
@@ -695,6 +718,10 @@ func _add_hint() -> ActionGlyphScript:
 	_accept_words = _add_prompt("Accept", _accept_glyph)
 	var glyph := ActionGlyphScript.new()
 	_back_words = _add_prompt("Back", glyph)
+	_spacer = Control.new()
+	_spacer.name = "HeightRoom"
+	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rows.add_child(_spacer)
 	_rows.add_child(_hint_row)
 	return glyph
 
@@ -783,7 +810,8 @@ func _set_effect_slots(slots: int) -> void:
 func _show_page(next: Page) -> void:
 	page = next
 	_title.text = TITLES[next]
-	_overline.text = OVERLINES[next]
+	_overline.text = OVERLINE
+	_overline.visible = next == Page.SETTINGS
 	_accept_words.text = ACCEPT_HINTS[next]
 	_back_words.text = BACK_HINTS[next]
 	for on_page: int in _pages:
@@ -797,6 +825,65 @@ func _show_page(next: Page) -> void:
 	_leave_waiting.visible = next == Page.MAIN and _waiting_seats != 0
 	_leave_waiting.set_meta(BASE_TEXT_META, LEAVE_WAITING_TEXT % (waiting_seat() + 1))
 	_mark_focus()
+	_ease_height(true)
+
+
+## The card's height eased (Smooth) to what the page shown needs, from the height drawn now
+## (`smooth`, while open), or put there at once (closed, or laid out again for the text size). The
+## rows change at once; the card's edge moves over HEIGHT_SECONDS, eased out, by whole layout pixels:
+## growing, the Settings rows' box is clipped until there is room; shrinking, room is kept over the
+## prompts until it is gone.
+func _ease_height(smooth: bool) -> void:
+	if _spacer == null:
+		return
+	_spacer.custom_minimum_size.y = 0.0
+	_body.custom_minimum_size.y = _body_full
+	var target: float = get_combined_minimum_size().y
+	if smooth and _height_t < 1.0 and target == _height_to:
+		# Already on its way there (a tab paged mid-ease): it goes on as it was.
+		_show_height(_shown_height)
+		return
+	_height_to = target
+	# The main page can only keep room, never clip: a taller main page is shown at once.
+	var can_ease: bool = smooth and is_open() and _shown_height > 0.0 and (page == Page.SETTINGS or _shown_height >= _height_to)
+	if can_ease and _shown_height != _height_to:
+		_height_from = _shown_height
+		_height_t = 0.0
+		set_process(true)
+	else:
+		_height_from = _height_to
+		_height_t = 1.0
+	_show_height(_height_from if _height_t < 1.0 else _height_to)
+
+
+## Draw the card `shown` high: room over the prompts where the page needs less, the Settings rows'
+## box clipped where it needs more.
+func _show_height(shown: float) -> void:
+	_shown_height = shown
+	var short: float = _height_to - shown
+	_spacer.custom_minimum_size.y = maxf(0.0, -short)
+	_body.custom_minimum_size.y = maxf(0.0, _body_full - maxf(0.0, short))
+
+
+## Move the card's height on by `delta` seconds (`_process` calls it; tests call it directly).
+func step_height(delta: float) -> void:
+	if _height_t >= 1.0:
+		set_process(false)
+		return
+	_height_t = minf(1.0, _height_t + minf(delta, HEIGHT_MAX_STEP) / HEIGHT_SECONDS)
+	var left: float = 1.0 - _height_t
+	_show_height(roundf(lerpf(_height_from, _height_to, 1.0 - left * left * left)))
+	if _height_t >= 1.0:
+		set_process(false)
+
+
+## Whether the card's height is still easing to its page's.
+func is_resizing() -> bool:
+	return _height_t < 1.0
+
+
+func _process(delta: float) -> void:
+	step_height(delta)
 
 
 ## Show the Settings page on tab `next`, its first row that is not greyed focused. `side` is the way

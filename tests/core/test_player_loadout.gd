@@ -131,13 +131,17 @@ func test_a_writer_refuses_what_is_no_id_or_past_a_limit() -> void:
 	check_equal(PlayerLoadout.new().decode_at(_bytes(big), 0), "", "and is read back")
 
 
-## Where the sections start in `_player()`'s bytes: [BAGS, STAFFS, HANDS, QUICK], each at its tag.
+## Where each of `PlayerLoadout.SECTIONS` starts in a loadout's bytes, each at its tag. The sections
+## past its count (its first byte; a loadout leaves off the empty ones at its end) start at its end:
+## their lengths are never read past it.
 func _sections(bytes: PackedByteArray) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var at: int = 1
-	for tag in PlayerLoadout.SECTIONS:
+	var count: int = bytes[0] if not bytes.is_empty() else 0
+	for index in PlayerLoadout.SECTIONS.size():
 		out.append(at)
-		at += 3 + bytes.decode_u16(at + 1)
+		if index < count:
+			at += 3 + bytes.decode_u16(at + 1)
 	return out
 
 

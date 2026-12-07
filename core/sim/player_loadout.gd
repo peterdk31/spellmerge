@@ -630,11 +630,12 @@ func encode_into(out: PackedByteArray) -> void:
 						dealt += 1
 				out.append(dealt)
 				for at in _rolled.size():
-					if _rolled[at].damage_mult != 1.0:
+					var rolled: StaffNumbers = _rolled[at]
+					if rolled.damage_mult != 1.0:
 						_encode_u16(out, _rolled_numbers[at])
 						var place: int = out.size()
 						out.resize(place + 8)
-						out.encode_double(place, _rolled[at].damage_mult)
+						out.encode_double(place, rolled.damage_mult)
 			WORN:
 				out.append(_worn.size())
 				for id: StringName in _worn:
@@ -899,9 +900,10 @@ func _read_damage(bytes: PackedByteArray, at: int, end: int) -> String:
 		var mult: float = bytes.decode_double(at + 2)
 		at += _DAMAGE_BYTES
 		var place: int = _rolled_numbers.find(number)
-		if place < 0 or _rolled[place].damage_mult != 1.0 or mult == 1.0:
+		var rolled: StaffNumbers = _rolled[place] if place >= 0 else null
+		if rolled == null or rolled.damage_mult != 1.0 or mult == 1.0:
 			return "the damage of staff %d is of no rolled staff, given twice or 1" % number
-		var dealt: StaffNumbers = _rolled[place].with_damage(mult)
+		var dealt: StaffNumbers = rolled.with_damage(mult)
 		if not dealt.problems().is_empty() or _size + _DAMAGE_BYTES > MAX_BYTES:
 			return "the damage of staff %d is out of range" % number
 		_rolled[place] = dealt

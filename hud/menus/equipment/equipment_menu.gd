@@ -120,8 +120,6 @@ const NOTE_SECONDS: float = 1.4
 const RING_FOLLOW: float = 0.45
 ## The most rows the list shows at once (a quarter's: 3).
 const MOST_LIST_ROWS: int = 6
-## Room kept in a list row for a hand's button marking a staff on another hand.
-const HAND_MARK_ROOM: float = 16.0
 ## Below this width the room is a quarter: smaller tiles, no card strip, short words.
 const COMPACT_BELOW: float = 420.0
 
@@ -1135,7 +1133,7 @@ func _make_texts() -> void:
 	_worse_texts.resize(_cands.size())
 	_better_widths.resize(_cands.size())
 	_worse_widths.resize(_cands.size())
-	var name_room: float = _pane.size.x - _list_icon - 12.0 - _tally_width() - HAND_MARK_ROOM
+	var name_room: float = _pane.size.x - _list_icon - 12.0 - _tally_width()
 	for i in _cands.size():
 		var candidate: Dictionary = _cands[i]
 		_cand_icons[i] = null
@@ -1146,7 +1144,10 @@ func _make_texts() -> void:
 				_cand_names[i] = UNEQUIP
 			Slots.What.STAFF:
 				var number: int = int(candidate["number"])
-				_cand_names[i] = _fit(_staff_name(_mirror.plan_of(number)), name_room, UiText.Role.BODY)
+				var from_hand: int = int(candidate.get("from_hand", NONE))
+				# A staff on another hand keeps room for its hand's button (as wide as that hand's chip).
+				var mark_room: float = _hand_glyphs[from_hand].custom_minimum_size.x + 4.0 if from_hand != NONE else 0.0
+				_cand_names[i] = _fit(_staff_name(_mirror.plan_of(number)), name_room - mark_room, UiText.Role.BODY)
 				var base: StaffBase = _mirror.base_of(number)
 				_cand_heads[i] = base.head if base != null else null
 			Slots.What.ITEM:

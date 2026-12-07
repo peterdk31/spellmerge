@@ -516,6 +516,14 @@ func test_a_hand_offers_the_other_hands_staffs_and_swaps() -> void:
 	var mark: ActionGlyphScript = screen.get_node("ListHand2") as ActionGlyphScript
 	check(mark.visible and mark.action() == &"staff_2", "its row shows RT's button")
 	check(not (screen.get_node("ListHand1") as ActionGlyphScript).visible, "the bag's staff has no button")
+	var bagged_row: Rect2 = screen.list_row_rect(1)
+	check(mark.position.x > bagged_row.position.x + bagged_row.size.x * 0.5, "the mark sits at the row's right, by the tally")
+	_press(&"back")
+	for _step in 4:
+		_frame()
+	check(not mark.visible, "rolled up: the mark goes with the list")
+	_press(&"accept")
+	_pick(1)
 	_press(&"accept")
 	check_equal(_asks, [[&"hand", 0, 1, 0]], "RT's staff asked onto RB")
 	_frame()

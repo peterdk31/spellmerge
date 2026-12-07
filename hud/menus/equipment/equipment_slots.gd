@@ -14,9 +14,11 @@ extends RefCounted
 ## **A slot's candidates** (`candidates`), what its list offers from the bag: "Empty" first (it
 ## unequips what the slot holds; offered only while it holds something), then a hand's bag staffs
 ## (each with its tally against the hand's staff: how many numbers are better and worse,
-## `ItemStats`), a socket's sigils not on that staff, a relic slot's relics with a copy not worn, a
+## `ItemStats`) and then the staffs on the other hands (`from_hand`: its hand; one chosen swaps the
+## two hands), a socket's sigils not on that staff, a relic slot's relics with a copy not worn, a
 ## quick slot's usable items (potions, active relics) not bound to it. A candidate is `{"what":
-## What, "number": a staff's, "bag", "id", "count", "better", "worse"}`.
+## What, "number": a staff's, "bag", "id", "count", "better", "worse"}`, and a staff's `from_hand`
+## (NONE: in the bag).
 
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
@@ -124,12 +126,16 @@ static func candidates(mirror: MirrorScript, at_slot: Dictionary, registry: Regi
 	match int(at_slot["kind"]):
 		Kind.HAND:
 			var against: Dictionary = ItemStatsScript.numbers_of_plan(mirror.plan_of(mirror.on_hand(at)))
-			for number in mirror.staffs():
-				if mirror.hand_of(number) != NONE:
-					continue
-				var made: Dictionary = {"what": What.STAFF, "number": number, "bag": STAFFS, "id": _staff_id(mirror, number), "count": 1, "better": 0, "worse": 0}
-				tally(made, ItemStatsScript.numbers_of_plan(mirror.plan_of(number)), against)
-				out.append(made)
+			# The bag's staffs, then those on the other hands (the owner, 2026-12-07: "offer swaps"):
+			# one of those put on this hand changes places with this hand's.
+			for on_hands: bool in [false, true]:
+				for number in mirror.staffs():
+					var from_hand: int = mirror.hand_of(number)
+					if (from_hand != NONE) != on_hands or from_hand == at:
+						continue
+					var made: Dictionary = {"what": What.STAFF, "number": number, "bag": STAFFS, "id": _staff_id(mirror, number), "count": 1, "better": 0, "worse": 0, "from_hand": from_hand}
+					tally(made, ItemStatsScript.numbers_of_plan(mirror.plan_of(number)), against)
+					out.append(made)
 		Kind.SIGIL:
 			var number: int = mirror.on_hand(at)
 			var on: Array[StringName] = mirror.sigils_of(number)
@@ -169,7 +175,8 @@ static func tally(candidate: Dictionary, numbers: Dictionary, against: Dictionar
 
 ## The requests that put `candidate` in `slot` (What.EMPTY: take off what it holds), in order, each
 ## `{"ask": Ask, "staff", "hand", "slot", "bag", "id"}` (the fields its command takes): a hand
-## `HAND` (the staff on it, or none, to hand -1: into the bag); a socket `SIGIL_TAKE` of the one there
+## `HAND` (the staff on it, or none, to hand -1: into the bag; a staff from another hand: the two
+## change places, as the simulation does it); a socket `SIGIL_TAKE` of the one there
 ## first, then `SIGIL_PUT` (a swap); a relic slot `RELIC_WEAR` naming the slot (what it wore goes back
 ## into the bag: a swap when every slot is full) or `RELIC_OFF`; a quick slot `QUICK_BIND` (`&""`
 ## lets the arm go). None where there is nothing to do.

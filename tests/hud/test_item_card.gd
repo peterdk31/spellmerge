@@ -281,6 +281,7 @@ func test_an_altar_shows_the_comparison_on_its_own_card() -> void:
 	var hint: ItemHintScript = _hint()
 	check_equal(hint.title(), "Buy Crystal staff (12)", "the row names the item")
 	check(hint.card().visible and hint.card().headless, "the card under it, with no name line")
+	check(not hint.card().own_rule, "its rule drawn by the hint, across the whole box")
 	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "the comparison on it")
 	check_equal(hint.card().rows().size(), ItemStatsScript.STATS.size(), "every number")
 	var shop: Dictionary = view.duplicate()
@@ -384,7 +385,7 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 
 
 ## The reward menu's X steps the focused staff's hand compared, as the hint's; it never rerolls (Y
-## does); its row shows A "Take", X with the hand's glyph and Y "Reroll"; a choice focused anew starts
+## does); its row shows A "Take", X with the hand's glyph and Y the reroll icon; a choice focused anew starts
 ## at its default hand; the row cross-fades as it changes.
 func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
 	_hold([&"bolt"], true)
@@ -402,7 +403,8 @@ func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
 	var row: ActionRowScript = menu.actions()
 	check_equal(row.actions(), [&"accept", &"alternate", &"extra"] as Array[StringName], "A, X, Y")
 	check_equal(row.words(), "Take", "A's one word")
-	check_equal(String(row.entry_of(&"extra").get(&"lead", "")), "Reroll", "Y's one word")
+	check_equal(int(row.entry_of(&"extra").get(&"icon", 0)), ActionRowScript.Icon.REROLL, "Y's reroll icon (the owner, 2026-12-07)")
+	check(not row.entry_of(&"extra").has(&"lead"), "and no word")
 	check_equal(StringName(row.entry_of(&"alternate").get(&"after", &"")), &"staff_1", "X's hand glyph: RB")
 	var height: float = menu.full_height()
 	_focus.alternate.emit(0, menu.cards()[0])

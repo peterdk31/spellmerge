@@ -31,6 +31,7 @@ extends Control
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 
@@ -124,6 +125,8 @@ func _init() -> void:
 	_card = ItemCardScript.new()
 	_card.name = "Card"
 	_card.framed = false
+	# The rule over the card spans the hint's whole box (`_draw`), not just the card's width.
+	_card.own_rule = false
 	_card.fit_width(CARD_WIDTH)
 	add_child(_card)
 
@@ -319,6 +322,8 @@ func step(delta: float) -> void:
 		_card.step()
 		_row.step()
 		_lay_out()
+		# The rule over the card fades with it.
+		queue_redraw()
 		if size != was:
 			_placed -= Vector2(roundf((size.x - was.x) * 0.5), size.y - was.y)
 			position = _placed + _shake_offset()
@@ -365,6 +370,9 @@ func _draw() -> void:
 	var refused: bool = _shake_left > 0.0
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
 	draw_rect(Rect2(Vector2.ZERO, size), REFUSED if refused else _edge, false, 1.0)
+	if _card.visible:
+		# The card's rule, across the whole box, as the card fades.
+		HudArt.rule(self, Vector2(PAD, _card.position.y), size.x - PAD * 2.0, Color(ItemCardScript.RULE, _card.modulate.a))
 	var font: Font = _font()
 	var y: float = PAD + ActionRowScript.HEIGHT
 	if _line != "" and not _card.visible:

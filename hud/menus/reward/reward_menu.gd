@@ -40,7 +40,7 @@ extends Control
 ## so the menu's height never jumps as the focus moves; the card fades from one choice to the next.
 ##
 ## Its row of what the buttons do (`hud/widgets/action_row.gd`, as few words as may be): A "Take",
-## over a staff's card X with the switch icon and the hand's glyph, Y "Reroll"; it cross-fades as the
+## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows chasing round); it cross-fades as the
 ## focus moves on to a choice with other actions. It sits on the title's line, the title then at the
 ## left and the row at the right, where both fit beside each other (so four choices still fit a
 ## quarter of the screen side by side); else on a line of its own under the card.
@@ -59,9 +59,8 @@ const TITLE_TEXT: String = "Pick 1 of %d"
 const REFUSED_TEXT: String = "Can't take that now"
 ## Its title after Y with no reward reroll held (`reward_reroll_refused`).
 const NO_REROLL_TEXT: String = "No reward rerolls"
-## The action row's words: A's and Y's.
+## The action row's word: A's (Y's is the reroll icon; the owner, 2026-12-07).
 const TAKE_WORD: String = "Take"
-const REROLL_WORD: String = "Reroll"
 ## The buttons: A picks, X steps the hand compared, Y rerolls.
 const PICK_ACTION: StringName = &"accept"
 const COMPARE_ACTION: StringName = &"alternate"
@@ -443,7 +442,7 @@ func _show_actions() -> void:
 	var hand: int = _hand_of(subject)
 	if hand >= 0:
 		entries.append(ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)))
-	entries.append(ActionRowScript.entry(REROLL_ACTION, REROLL_WORD))
+	entries.append(ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL))
 	_actions.show_entries(index, entries, _open and _unrolled > 0)
 	_place_actions()
 
@@ -466,7 +465,7 @@ func _widest_actions() -> float:
 		var entries: Array[Dictionary] = [
 			ActionRowScript.entry(PICK_ACTION, TAKE_WORD),
 			ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)),
-			ActionRowScript.entry(REROLL_ACTION, REROLL_WORD),
+			ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL),
 		]
 		widest = maxf(widest, _actions.measure(index, entries))
 	return widest

@@ -9,8 +9,9 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
-## What an entry's icon is: none, two arrows (switch the one compared), one arrow (the next action).
-enum Icon { NONE, SWITCH, NEXT }
+## What an entry's icon is: none, two arrows (switch the one compared), one arrow (the next action),
+## two arrows chasing round (reroll).
+enum Icon { NONE, SWITCH, NEXT, REROLL }
 
 ## An entry's keys: `action` (the glyph's action; `&""`: words alone, a note), `lead` (words in
 ## TEXT), `name` (words after them in `tint`), `icon` (`Icon`) and `after` (an action whose glyph
@@ -55,6 +56,24 @@ const SWITCH_ROWS: Array[String] = [
 	"..##..........",
 	"...#..........",
 ]
+const REROLL_ROWS: Array[String] = [
+	"..........#.....",
+	".....#######....",
+	"....#########...",
+	"...####..###....",
+	"..###.....#.....",
+	".###............",
+	".###..........#.",
+	".##..........##.",
+	".##..........##.",
+	".#..........###.",
+	"............###.",
+	".....#.....###..",
+	"....###..####...",
+	"...#########....",
+	"....#######.....",
+	".....#..........",
+]
 const NEXT_ROWS: Array[String] = [
 	"........#...",
 	"........##..",
@@ -81,6 +100,7 @@ var _icon_x: PackedFloat32Array = PackedFloat32Array()
 
 static var _switch: PixelShape = null
 static var _next: PixelShape = null
+static var _reroll: PixelShape = null
 
 
 func _init() -> void:
@@ -164,6 +184,13 @@ static func switch_icon() -> PixelShape:
 	return _switch
 
 
+## The REROLL icon (two arrows chasing round), baked once.
+static func reroll_icon() -> PixelShape:
+	if _reroll == null:
+		_reroll = PixelShape.from_rows(PackedStringArray(REROLL_ROWS), false, false)
+	return _reroll
+
+
 ## The NEXT icon (one arrow), baked once.
 static func next_icon() -> PixelShape:
 	if _next == null:
@@ -179,7 +206,7 @@ func _draw() -> void:
 		var icon: int = int(entries[at].get(ENTRY_ICON, Icon.NONE))
 		if icon == Icon.NONE:
 			continue
-		var shape: PixelShape = switch_icon() if icon == Icon.SWITCH else next_icon()
+		var shape: PixelShape = switch_icon() if icon == Icon.SWITCH else (reroll_icon() if icon == Icon.REROLL else next_icon())
 		shape.draw(self, Vector2(_icon_x[at] + ICON_WIDTH * 0.5, HEIGHT * 0.5), ICON_TONES)
 	var font: Font = get_theme_default_font()
 	var y: float = HEIGHT - 2.0

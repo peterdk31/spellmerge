@@ -74,6 +74,9 @@ var brief: bool = false
 ## hint at an altar, whose row says "Buy Crystal staff (14)"; the owner, 2026-12-07: "the altars have
 ## plenty of room on the staff card itself to show the comparison"). Changed while shown, it lays out
 ## again (its owner fades it over).
+## False: unframed, it draws no rule of its own (its owner draws one across its whole box: the item
+## hint, the owner's of 2026-12-07).
+var own_rule: bool = true
 var headless: bool = false:
 	set(value):
 		if headless != value:
@@ -347,7 +350,7 @@ func _draw() -> void:
 		var body := Rect2(Vector2.ZERO, Vector2(_width, _full))
 		draw_rect(HudArt.inside_cut(body), BODY)
 		HudArt.tile(self, body, RIM_LIGHT, RIM)
-	else:
+	elif own_rule:
 		HudArt.rule(self, Vector2.ZERO, _width, RULE)
 	var rows_top: float = top + _head() + (LINE if _words != "" else 0.0)
 	var column_width: float = floorf(inner / float(_columns))

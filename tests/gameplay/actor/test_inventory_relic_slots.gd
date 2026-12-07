@@ -240,3 +240,5 @@ func test_a_body_no_seat_plays_wears_every_relic_it_carries() -> void:
 	check_equal(imp.inventory.worn_relics(), _worn("- rime_ward spark_ward"), "one dropped comes off its slot, the rest stay worn")
 	imp.inventory.set_relic_slots(1)
 	check_equal(imp.inventory.relics().size(), 2, "a smaller run count takes none of a foe's off")
+	check_equal(imp.inventory.wear_relic(Inventory.NO_RELIC_SLOT, &"nothing"), Inventory.Refusal.NO_ITEM, "a refused wear")
+	check_equal(imp.inventory.relic_slots(), 3, "grows no slot")

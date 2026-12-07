@@ -652,7 +652,7 @@ func add(stack: ItemStack) -> bool:
 	if ItemKinds.can(stack.kind, ItemKinds.WEAR):
 		# A relic taken is worn in a free slot while there is one (the owner, 2026-12-07).
 		for _copy in stack.count:
-			var free: int = _free_relic_slot()
+			var free: int = _free_relic_slot(true)
 			if free != NO_RELIC_SLOT:
 				_worn[free] = stack.id
 	_say_bag(bag)
@@ -1075,15 +1075,17 @@ func set_relic_slots(count: int) -> void:
 ## has not (NO_SLOT), every slot full when asked for a free one (SLOTS_FULL) and a relic it holds no
 ## unworn copy of (NO_ITEM). Wearing what the slot wears already changes nothing.
 func wear_relic(slot: int, id: StringName) -> Refusal:
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 	if slot == NO_RELIC_SLOT:
-		slot = _free_relic_slot()
+		if id == &"" or count_of(bag, id) - worn_count(id) < 1:
+			return Refusal.NO_ITEM
+		slot = _free_relic_slot(true)
 		if slot == NO_RELIC_SLOT:
 			return Refusal.SLOTS_FULL
 	if slot < 0 or slot >= _worn.size():
 		return Refusal.NO_SLOT
 	if _worn[slot] == id and id != &"":
 		return Refusal.NONE
-	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 	if id == &"" or count_of(bag, id) - worn_count(id) < 1:
 		return Refusal.NO_ITEM
 	_worn[slot] = id
@@ -1105,9 +1107,9 @@ func take_off_relic(slot: int) -> Refusal:
 
 ## The first relic slot that wears nothing, NO_RELIC_SLOT for none.
 ## A body no seat plays has no limit (`Actor.is_seat_body`): it grows a slot when none is free.
-func _free_relic_slot() -> int:
+func _free_relic_slot(grow: bool = false) -> int:
 	var free: int = _worn.find(&"")
-	if free == NO_RELIC_SLOT and actor != null and not actor.is_seat_body():
+	if grow and free == NO_RELIC_SLOT and actor != null and not actor.is_seat_body():
 		_worn.append(&"")
 		free = _worn.size() - 1
 	return free
@@ -1128,8 +1130,8 @@ func _settle_worn(count: int) -> void:
 		_wear_unsaid = false
 		var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 		for stack: ItemStack in _stacks(bag):
-			if worn_count(stack.id) < count_of(bag, stack.id):
-				var free: int = _free_relic_slot()
+			while worn_count(stack.id) < count_of(bag, stack.id):
+				var free: int = _free_relic_slot(true)
 				if free == NO_RELIC_SLOT:
 					break
 				_worn[free] = stack.id

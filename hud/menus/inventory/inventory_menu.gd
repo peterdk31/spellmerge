@@ -47,7 +47,7 @@ const HANDS: int = 4
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
 ## Select closes it.
 const TOGGLE_ACTION: StringName = &"inventory"
-const READ_ACTIONS: Array[StringName] = [&"inventory"]
+const READ_ACTIONS: Array[StringName] = [TOGGLE_ACTION]
 ## The Select menu's tabs, this second (as the Equipment tab names them).
 const TABS: Array[String] = ["Equipment", "Inventory"]
 const EQUIPMENT_TAB: int = 0
@@ -60,7 +60,7 @@ const BAGS_HEADER: String = "BAGS"
 const EMPTY_BAG: String = "Nothing here"
 const WORN_WORD: String = "WORN"
 const CANNOT_DROP: String = "This can't be dropped"
-const ON_A_STAFF: String = "Take it off in Equipment first"
+const TAKE_OFF_FIRST: String = "Take it off in Equipment first"
 const VS_HAND: String = "on %s"
 const WORN_CARD: String = "worn"
 const ON_STAFF_CARD: String = "on %s's staff"
@@ -131,6 +131,9 @@ var _list_row: float = 0.0
 var _list_max: int = 1
 var _hints_y: float = 0.0
 var _icon: float = 14.0
+## The label's and body's line heights at the text size now (`_lay_out`), for `_draw`.
+var _label_line: float = 0.0
+var _body_line: float = 0.0
 
 # --- Words and looks made as they change (`_make_texts`) ----------------------------------
 var _bag_words: PackedStringArray = PackedStringArray()
@@ -140,6 +143,8 @@ var _row_names: PackedStringArray = PackedStringArray()
 var _row_rights: PackedStringArray = PackedStringArray()
 var _row_icons: Array[Texture2D] = []
 var _row_heads: Array[Texture2D] = []
+## Where a card row's level pips start (after its name), made with its words.
+var _row_pip_x: PackedFloat32Array = PackedFloat32Array()
 var _looks: Dictionary = {}
 
 var _tabs: MenuTabsScript = null
@@ -448,7 +453,7 @@ func move(direction: Vector2i) -> void:
 			_scroll = 0
 			_rumble()
 			_after_focus()
-	elif direction.x > 0:
+	elif direction.x > 0 and _row != TAB_ROW:
 		accept()
 
 
@@ -489,7 +494,7 @@ func drop_picked() -> void:
 	var row: Dictionary = picked()
 	var drop: Dictionary = Rows.drop_of(row)
 	if drop.is_empty():
-		_say(ON_A_STAFF if not row.is_empty() and StringName(row["bag"]) == Rows.SIGILS else CANNOT_DROP)
+		_say(CANNOT_DROP if row.is_empty() or (int(row["hand"]) == NONE and int(row["worn"]) == 0) else TAKE_OFF_FIRST)
 		return
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	_events.bag_drop_requested.emit(index, StringName(drop["bag"]), StringName(drop["id"]), int(drop["staff"]), _mirror.body, int(drop["level"]))
@@ -668,9 +673,9 @@ func _show_card() -> void:
 	_card.show_card(subject, card_data.against_of(index, subject, NONE), card_data.against_words(index, subject, NONE))
 
 
+## The card under the list's room (as tall as its most rows: it never jumps as a bag's rows change).
 func _place_card() -> void:
-	var shown: int = mini(_rows.size() - _scroll, _list_max)
-	var top: float = _list_top + _list_row * float(maxi(shown, 1)) + 4.0
+	var top: float = _list_top + _list_row * float(_list_max) + 4.0
 	_card_clip.position = Vector2(_pane.position.x, top)
 	_card_clip.size = Vector2(_pane.size.x, maxf(0.0, _hints_y - 3.0 - top))
 	_card.position = Vector2.ZERO
@@ -724,6 +729,9 @@ func _lay_out() -> void:
 	_list_row = maxf(_icon, body) + 4.0
 	# The list keeps at least two fifths of the pane for the card.
 	_list_max = clampi(int(floorf((_hints_y - 3.0 - _list_top) * 0.6 / _list_row)), 2, MOST_ROWS)
+	_label_line = label
+	_body_line = body
+	_place_card()
 
 
 ## The words and looks it draws, made from the mirror and the layout (never in `_draw`).
@@ -740,6 +748,7 @@ func _make_texts() -> void:
 	_row_rights.resize(_rows.size())
 	_row_icons.resize(_rows.size())
 	_row_heads.resize(_rows.size())
+	_row_pip_x.resize(_rows.size())
 	var right_room: float = _width_of("WORN 0  x00", UiText.Role.LABEL) + 22.0
 	for at in _rows.size():
 		var row: Dictionary = _rows[at]
@@ -761,6 +770,7 @@ func _make_texts() -> void:
 			_row_icons[at] = small if small != null else look.get("icon") as Texture2D
 		var pips: float = 4.0 * float(int(row["level"]) - 1) if kind == ItemKinds.CARD and int(row["level"]) > 1 else 0.0
 		_row_names[at] = _fit(named, _pane.size.x - _icon - 12.0 - right_room - pips, UiText.Role.BODY)
+		_row_pip_x[at] = _icon + 8.0 + _width_of(_row_names[at], UiText.Role.BODY) + 3.0
 		var right: String = ""
 		if int(row["worn"]) > 0:
 			right = "%s %d  " % [WORN_WORD, int(row["worn"])]
@@ -820,7 +830,6 @@ func _place_marks() -> void:
 		var rect: Rect2 = list_row_rect(row)
 		mark_glyph.position = Vector2(rect.end.x - 4.0 - mark_glyph.custom_minimum_size.x, rect.position.y + floorf((rect.size.y - ActionGlyphScript.GLYPH_HEIGHT) * 0.5))
 		mark_glyph.modulate = Color(1.0, 1.0, 1.0, _list_alpha)
-	_place_card()
 
 
 func _notification(what: int) -> void:
@@ -839,8 +848,8 @@ func _draw() -> void:
 	var font: Font = _font()
 	var label_size: int = UiText.size_of(UiText.Role.LABEL)
 	var body_size: int = UiText.size_of(UiText.Role.BODY)
-	var label: float = _line(UiText.Role.LABEL)
-	var body: float = _line(UiText.Role.BODY)
+	var label: float = _label_line
+	var body: float = _body_line
 	var shown: int = mini(_rows.size() - _scroll, _list_max)
 	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
 	# Shapes.
@@ -860,7 +869,7 @@ func _draw() -> void:
 			HudArt.accent_bar(self, rect.position, rect.size.y, HudArt.GOLD * fade, true)
 		draw_rect(_icon_rect(rect), CELL_FILL * fade)
 		if StringName(_rows[at]["kind"]) == ItemKinds.CARD:
-			LevelPips.draw(self, Vector2(rect.position.x + _icon + 8.0 + _width_of(_row_names[at], UiText.Role.BODY) + 3.0, rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
+			LevelPips.draw(self, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
 	HudArt.focus_ring(self, _ring, _ring_strength)
 	# Icons.
 	for row in shown:

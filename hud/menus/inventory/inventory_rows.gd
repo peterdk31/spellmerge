@@ -13,8 +13,8 @@ extends RefCounted
 ## - **Relics:** each with its count and how many are worn; **Potions** and **Currency:** each with its count.
 ##
 ## A row can be dropped (`drop_of`) where its kind can (`ItemKinds.can`, DROP or DROP_ONE) and it is in
-## the bag: a staff (on a hand too, as before), one card of its level, one item; a sigil on a staff is
-## taken off in Equipment first.
+## the bag: a staff (on a hand too, as before), one card of its level, one item; a sigil on a staff or
+## a worn relic is taken off in Equipment first.
 
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 
@@ -29,11 +29,6 @@ const RELICS: StringName = &"relics"
 ## The bags, in the order shown.
 static func bags() -> Array[StringName]:
 	return ItemKinds.BAGS.duplicate()
-
-
-## How many things bag `bag` holds as listed (its rows).
-static func count_in(mirror: MirrorScript, bag: StringName) -> int:
-	return rows(mirror, bag).size()
 
 
 ## Bag `bag`'s rows (see the top).
@@ -70,8 +65,11 @@ static func can_drop(row: Dictionary) -> bool:
 		return false
 	if StringName(row["bag"]) == SIGILS and int(row["hand"]) != NONE:
 		return false
+	# A worn relic is taken off in Equipment first (as a sigil on a staff).
+	if int(row.get("worn", 0)) > 0:
+		return false
 	var kind: StringName = StringName(row["kind"])
-	return ItemKinds.can(kind, ItemKinds.DROP) or ItemKinds.can(kind, ItemKinds.DROP_ONE) or kind == ItemKinds.STAFF or kind == ItemKinds.CARD
+	return ItemKinds.can(kind, ItemKinds.DROP) or ItemKinds.can(kind, ItemKinds.DROP_ONE)
 
 
 ## `bag_drop_requested`'s fields for dropping `row` (one copy; a staff by its number; a card at its

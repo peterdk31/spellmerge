@@ -242,3 +242,34 @@ func test_a_body_no_seat_plays_wears_every_relic_it_carries() -> void:
 	check_equal(imp.inventory.relics().size(), 2, "a smaller run count takes none of a foe's off")
 	check_equal(imp.inventory.wear_relic(Inventory.NO_RELIC_SLOT, &"nothing"), Inventory.Refusal.NO_ITEM, "a refused wear")
 	check_equal(imp.inventory.relic_slots(), 3, "grows no slot")
+
+
+func test_a_loadout_keeps_every_relic_a_foe_wears() -> void:
+	var imp: Actor = _imp()
+	var ids: Array[StringName] = []
+	for _at in SessionRules.MOST_RELIC_SLOTS + 2:
+		ids.append(FIRE)
+		_take(imp, FIRE)
+	check_equal(imp.inventory.worn_count(FIRE), ids.size(), "the imp wears every copy, past the wizard's most")
+	var loadout: PlayerLoadout = imp.inventory.loadout()
+	check(loadout.worn_said(), "its loadout says its slots")
+	check_equal(loadout.worn(), ids, "and loses none")
+
+
+func test_possession_follows_the_home_seat() -> void:
+	# A possessed foe keeps wearing all; a possessed wizard (its seat gone to another body) keeps its slots.
+	var wizard: Actor = _wizard([&"possess", &"bolt"])
+	var imp: Actor = _imp(Vector2(0.0, 60.0))
+	for id: StringName in [FIRE, FROST, SPARK]:
+		_take(wizard, id)
+		_take(imp, id)
+	_world.hold(0, &"staff_1")
+	_world.release(0, &"staff_1")
+	_world.run(8)
+	check(imp.controller == _world.controller(wizard), "the seat drives the imp")
+	check_equal(imp.inventory.worn_count(SPARK), 1, "a possessed foe still wears all three")
+	_take(imp, SEED)
+	check_equal(imp.inventory.relics().size(), 4, "and a relic it takes then")
+	check_equal(wizard.inventory.worn_relics(), _worn("ember_ward rime_ward"), "the wizard its seat left keeps its two slots")
+	_take(wizard, SEED)
+	check_equal(wizard.inventory.worn_count(SEED), 0, "and wears no more")

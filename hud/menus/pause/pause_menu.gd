@@ -20,10 +20,10 @@ extends PanelContainer
 ##   through UIFocus `paged`; Z and C on the keyboard) go to the previous and the next tab, wrapping
 ##   round from the last to the first and back, as most games' tabs do; their glyphs are drawn at the
 ##   tab row's ends for the device of the player working the menu. A switch focuses the tab's first
-##   row that is not greyed, and the selected tab's box slides there while the rows step in 6 px from
+##   row that is not greyed, and the selected tab's underline slides there while the rows step in 6 px from
 ##   the side it goes toward (a wrap too), by whole pixels, never cut (Smooth). Settings opens on Graphics. There is no Back row:
 ##   `back` (B; E) goes up to the main page on its Settings row, as
-##   the hint under the rows says with the `back` glyph; the menu takes no mouse anywhere. Every row
+##   the prompts under the rows say with the `back` glyph; the menu takes no mouse anywhere. Every row
 ##   of every tab is as wide as the widest words of any tab focused, either way (`_fit_widths`), and
 ##   the rows' box is as tall as the tallest tab, so the panel keeps its size as the focus moves, a
 ##   switch flips and the tab changes. Every saved
@@ -112,12 +112,23 @@ extends PanelContainer
 ## stand empty, or take one row from where players look for it), and a tab is added only with
 ## settings of its own.
 ##
+## **The flat look** (HUD redesign H4a, the owner's "Rail" of 2026-12-07; hud/README.md, "The flat
+## look"): a centred glass card (`GlassCard`, `HudArt.glass` at `GLASS_MENU`: its light edge, its
+## gold accent stretch at the top left), the page's small label over its title ("PAUSED" over
+## "Settings"), whose menu it is told at the top right by the owner's seat mark and pips (no P1-P4
+## tag), the tabs in small capitals with a gold underline (`MenuTabs`), every row a `RailRow`
+## (`hud/widgets/rail_row.gd`: its words at the left, a switch or a choice as segmented cells, a
+## slider as its value's word and a flat track), and the prompts along the bottom as slim chips
+## with their words (`accept`: "Choose" on the main page, "Change" on Settings; `back`: "Resume",
+## "Back"). Its text is the thin face's (`UiText`), so the card follows the Text size setting: on
+## NOTIFICATION_THEME_CHANGED it lays its rows out again (`_fit_widths`).
+##
 ## Only the player who opened it works it, through `core/ui_focus`: up/left and down/right move,
 ## `accept` (A) activates, `back` (B) goes up a page and closes it from the main page, LB and RB
 ## page the Settings tabs; `pause` again closes it (panels.gd). Every button of every page and tab
 ## is in one UIFocus list and the buttons of the other pages and tabs are hidden, so UIFocus skips
-## them. The focused button is marked
-## with "> ", never by colour alone. Opening it stops the game and closing it (or its player's
+## them. The focused row has the gold focus ring round it, which eases in and out (Smooth), never
+## told by colour alone. Opening it stops the game and closing it (or its player's
 ## device leaving) lets it go: the command `pause_requested` (online-ready N4: a stop is the game's
 ## state, `Sim.stop`, one reason of its own, so another stop stands apart and the game goes on
 ## only when none stops it). The Tick pauses the tree for the picture. While a replay
@@ -130,6 +141,7 @@ const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const RailRowScript := preload("res://hud/widgets/rail_row.gd")
 
 const PLAYER_COUNT: int = 4
 enum Page { MAIN, SETTINGS }
@@ -141,18 +153,24 @@ const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface
 ## step in with it (`MenuTabs.remaining`). The rows' box is this much wider on each side than the rows,
 ## so a row stepping in is never cut.
 const ROW_SHIFT: float = 6.0
-## The words beside the `back` glyph under the Settings rows.
-const BACK_HINT: String = "Back"
+## The words beside the `accept` and the `back` glyphs under the rows, by Page.
+const ACCEPT_HINTS: Array[String] = ["Choose", "Change"]
+const BACK_HINTS: Array[String] = ["Resume", "Back"]
+## The room between a prompt's glyph and its words, and between two prompts.
+const HINT_GAP: int = 3
+const HINTS_GAP: int = 10
 ## The radial builder's ring (see the top): the plain one with every card or one kind at a time,
 ## or a ring style from `hud/builder/rings/`.
 enum Ring { EVERY_CARD, ONE_KIND, ZOOM, KINDS_HOLD, KINDS_DEPTH }
-## The title of each page.
-const TITLES: Dictionary = {Page.MAIN: "PAUSED", Page.SETTINGS: "SETTINGS"}
-const FOCUS_MARK: String = "> "
-## The meta key that keeps a button's text without the focus mark.
+## The title of each page, and the small label over it (written in capitals).
+const TITLES: Dictionary = {Page.MAIN: "Paused", Page.SETTINGS: "Settings"}
+const OVERLINES: Dictionary = {Page.MAIN: "MENU", Page.SETTINGS: "PAUSED"}
+## The meta key that keeps a row's words (shown with `RailRow.show_words`).
 const BASE_TEXT_META: StringName = &"base_text"
-## The words a switch shows, either way.
-const ON_OFF: Array[String] = ["On", "Off"]
+## The meta key that keeps a slider row's longest words (its width is made for them).
+const LONGEST_META: StringName = &"longest_text"
+## The words a switch shows, either way, in the order its cells show them.
+const ON_OFF: Array[String] = ["Off", "On"]
 
 ## The menu closed (resumed). Carries the player who had it.
 signal closed_menu(player: int)
@@ -223,8 +241,8 @@ const AFTER_RELOAD: String = " (after reload)"
 const WOULD_NOT_START: String = " (would not start)"
 const FPS_TEXT: String = "Show FPS: %s"
 const FPS_SETTING: StringName = &"show_fps"
-## The slider bar beside the words: this wide, at the right of the row.
-const SLIDER_WIDTH: float = 64.0
+## How far in from the card's right edge the owner's seat mark sits, and down from its top.
+const MARK_INSET: Vector2 = Vector2(4.0, 4.0)
 
 ## The player working the menu (0-3), or -1 while it is closed.
 var owner_player: int = -1
@@ -252,8 +270,11 @@ var _by_name: Dictionary = {}
 ## Which side the rows of the tab switched to step in from: +1 the right, -1 the left (the way the
 ## tabs' box goes, `MenuTabs.travel_side`).
 var _shift_side: float = 0.0
-## The hint under the Settings rows: the `back` glyph and its words.
+## The prompts under the rows: the `accept` and `back` glyphs and their words.
 var _hint_row: HBoxContainer = null
+var _accept_glyph: ActionGlyphScript = null
+var _accept_words: Label = null
+var _back_words: Label = null
 ## The builder switches (see the top).
 var ring: Ring = Ring.EVERY_CARD
 var put_push: bool = true
@@ -316,6 +337,7 @@ var settings: SettingsFile = null
 var display: Node = null
 
 @onready var _title: Label = %Title
+@onready var _overline: Label = %Overline
 @onready var _rows: VBoxContainer = %Rows
 @onready var _resume: Button = _add(Page.MAIN, "Resume", "Resume")
 @onready var _settings: Button = _add(Page.MAIN, "Settings", "Settings")
@@ -370,17 +392,42 @@ func _ready() -> void:
 	if display == null:
 		display = get_node_or_null(^"/root/Display")
 	visible = false
+	theme_type_variation = &"GlassCard"
+	# The hairline over the prompts follows where the rows put them.
+	_rows.sort_children.connect(queue_redraw)
+	_set_choices()
 	_fit_widths()
 	_show_page(Page.MAIN)
 
 
-## Every row of a page as wide as the page's widest: its focus mark and its longest words either way
-## (a switch's On and Off, a builder switch's every word) or its slider, so the panel keeps its width
-## as the focus moves and a switch flips.
+func _notification(what: int) -> void:
+	# The Text size changed (`UiText.apply`): the rows are laid out again at the new size.
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+		_fit_widths()
+
+
+## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
+## their words; the sliders have their track (`_add_slider`), the main page's rows neither.
+func _set_choices() -> void:
+	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _sim_thread]:
+		if row != null:
+			(row as RailRowScript).set_choices(ON_OFF)
+	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
+	(_split as RailRowScript).set_choices(SplitScreenSetting.WORDS)
+	(_text_size as RailRowScript).set_choices(TextSize.WORDS)
+	(_ring_style as RailRowScript).set_choices(RING_WORDS)
+	(_put_style as RailRowScript).set_choices(["Push right", "Replace"] as Array[String])
+	(_reload_style as RailRowScript).set_choices(["Button", "Next cast"] as Array[String])
+
+
+## Every row of every page as wide as the widest: its longest words either way (a switch's On and
+## Off, a list's every word, a slider's longest), so the card keeps its width as a switch flips, the
+## tab and the page change. Measured afresh each time, so it follows the Text size.
 func _fit_widths() -> void:
 	var needs: Dictionary = {}
 	for row: Button in _controls:
-		needs[row] = maxf(row.custom_minimum_size.x, _width_of(row, [str(row.get_meta(BASE_TEXT_META, ""))]))
+		(row as RailRowScript).measure()
+		needs[row] = _width_of(row, [str(row.get_meta(BASE_TEXT_META, "")), str(row.get_meta(LONGEST_META, ""))])
 	var switches: Dictionary = {
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
@@ -397,17 +444,16 @@ func _fit_widths() -> void:
 	needs[_split] = maxf(needs[_split], _width_of(_split, _worded(SPLIT_TEXT, SplitScreenSetting.WORDS)))
 	needs[_text_size] = maxf(needs[_text_size], _width_of(_text_size, _worded(TEXT_SIZE_TEXT, TextSize.WORDS)))
 	needs[_effects_row] = maxf(needs[_effects_row], _width_of(_effects_row, _worded(EFFECTS_TEXT, EffectsSetting.every_word())))
-	for on_page: int in _pages:
-		var widest: float = 0.0
-		if on_page == Page.SETTINGS:
-			widest = _tabs.get_combined_minimum_size().x - 2.0 * ROW_SHIFT
-		for row: Button in _pages[on_page]:
-			widest = maxf(widest, needs[row])
-		if on_page == Page.SETTINGS:
-			# An even width, so the panel centred in the view stands on whole pixels.
-			widest = ceilf(widest / 2.0) * 2.0
-		for row: Button in _pages[on_page]:
-			row.custom_minimum_size.x = widest
+	# One width for every page, so the card keeps it as the page changes.
+	var widest: float = _tabs.get_combined_minimum_size().x - 2.0 * ROW_SHIFT
+	for row: Button in _controls:
+		widest = maxf(widest, needs[row])
+	# An even width, so the card centred in the view stands on whole pixels.
+	widest = ceilf(widest / 2.0) * 2.0
+	for row: Button in _controls:
+		row.custom_minimum_size.x = widest
+	# The main page's rows (centred) stand where the Settings rows do, in a card as wide.
+	_rows.custom_minimum_size.x = widest + 2.0 * ROW_SHIFT
 	_fit_body()
 
 
@@ -437,15 +483,9 @@ static func _worded(format: String, words: Array) -> Array[String]:
 	return texts
 
 
-## How wide `row` must be for the longest of `texts`, focused (its style's margins included).
+## How wide `row` must be for the longest of `texts` (`RailRow.width_for`).
 func _width_of(row: Button, texts: Array[String]) -> float:
-	var font: Font = row.get_theme_font(&"font")
-	var font_size: int = row.get_theme_font_size(&"font_size")
-	var widest: float = 0.0
-	for text in texts:
-		widest = maxf(widest, font.get_string_size(FOCUS_MARK + text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	var style: StyleBox = row.get_theme_stylebox(&"normal")
-	return ceilf(widest + (style.get_minimum_size().x if style != null else 0.0))
+	return (row as RailRowScript).width_for(texts)
 
 
 ## Connect to the event bus, the focus service and the input manager the glyphs follow (null: the
@@ -456,6 +496,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_input = input
 	_tabs.bind(input)
 	_hint_glyph.bind(input)
+	_accept_glyph.bind(input)
 	if settings == null:
 		settings = SettingsFile.new()
 	_load_shake()
@@ -497,11 +538,10 @@ func open_menu(player: int) -> bool:
 	# Close the player's builder first: its `closed` would hide this node if it came during open.
 	_ui_focus.close(player)
 	owner_player = player
-	_title.theme_type_variation = StringName("PlayerLabel%d" % (player + 1))
-	theme_type_variation = &"MenuPanel"
 	queue_redraw()
 	_tabs.show_for(player)
 	_hint_glyph.show_action(player, &"back")
+	_accept_glyph.show_action(player, &"accept")
 	_show_page(Page.MAIN)
 	visible = true
 	if not _ui_focus.open(player, _controls):
@@ -553,9 +593,19 @@ func tab_body() -> Control:
 	return _body
 
 
-## The `back` glyph of the hint under the Settings rows (for tests and screenshots).
+## The `back` glyph of the prompts under the rows (for tests and screenshots).
 func hint_glyph() -> ActionGlyphScript:
 	return _hint_glyph
+
+
+## The `accept` glyph of the prompts under the rows (for tests and screenshots).
+func accept_glyph() -> ActionGlyphScript:
+	return _accept_glyph
+
+
+## The row focused now (null: none; for tests and screenshots).
+func focused_row() -> Button:
+	return _focused as Button
 
 
 ## "On" or "Off".
@@ -574,15 +624,14 @@ func shown_buttons() -> Array[Button]:
 
 
 func _add(on_page: Page, node_name: String, text: String, parent: Control = null) -> Button:
-	var made := Button.new()
+	# A flat row on the glass (`RailRow`): its words and its value drawn in code, the focused one
+	# ringed in gold.
+	var made := RailRowScript.new()
 	made.name = node_name
-	# Bare words on the quiet panel, in their outline (the owner, 2026-11-27); the focused row is
-	# told by its "> " (FOCUS_MARK).
-	made.theme_type_variation = &"BareButton"
-	made.focus_mode = Control.FOCUS_NONE
-	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.set_meta(BASE_TEXT_META, text)
-	made.text = text
+	made.show_words(text)
+	if on_page == Page.MAIN:
+		made.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	(parent if parent != null else _rows).add_child(made)
 	_controls.append(made)
 	_by_name[node_name] = made
@@ -626,52 +675,55 @@ func _add_tab_box() -> VBoxContainer:
 	var made := VBoxContainer.new()
 	made.name = "TabRows"
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.add_theme_constant_override(&"separation", _rows.get_theme_constant(&"separation"))
+	# The rows touch: each has its own room round its words.
+	made.add_theme_constant_override(&"separation", 0)
 	_body.add_child(made)
 	return made
 
 
-## The hint under the Settings rows: the `back` glyph, "Back". Returns the glyph.
+## The prompts under the rows, flat chips along the bottom: the `accept` glyph and its words, the
+## `back` glyph and its words (ACCEPT_HINTS, BACK_HINTS). Returns the `back` glyph.
 func _add_hint() -> ActionGlyphScript:
 	_hint_row = HBoxContainer.new()
 	_hint_row.name = "Hint"
-	_hint_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hint_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_row.add_theme_constant_override(&"separation", 4)
-	var glyph := ActionGlyphScript.new()
-	glyph.name = "BackGlyph"
-	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hint_row.add_child(glyph)
-	var words := Label.new()
-	words.name = "BackWords"
-	words.text = BACK_HINT
-	_hint_row.add_child(words)
+	_hint_row.add_theme_constant_override(&"separation", HINTS_GAP)
+	_accept_glyph = _add_prompt("Accept")
+	_accept_words = _accept_glyph.get_parent().get_child(1) as Label
+	var glyph: ActionGlyphScript = _add_prompt("Back")
+	_back_words = glyph.get_parent().get_child(1) as Label
 	_rows.add_child(_hint_row)
 	return glyph
 
 
-## A slider bar drawn in `row` (at its right), for show only: the row works it (see the top).
-## `longest_text` is the row's longest words, which the row is made wide enough for.
+## One prompt of the row: a slim chip and its words in the thin face's body role. Returns the chip.
+func _add_prompt(node_name: String) -> ActionGlyphScript:
+	var pair := HBoxContainer.new()
+	pair.name = node_name
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.add_theme_constant_override(&"separation", HINT_GAP)
+	var glyph := ActionGlyphScript.new()
+	glyph.name = node_name + "Glyph"
+	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pair.add_child(glyph)
+	var words := Label.new()
+	words.name = node_name + "Words"
+	words.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
+	words.add_theme_color_override(&"font_color", HudArt.TEXT_MUTED)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pair.add_child(words)
+	_hint_row.add_child(pair)
+	return glyph
+
+
+## A slider in `row` (`RailRow.add_track`: its value's word and a flat track at its right), for
+## show only: the menu works it (see the top). `longest_text` is the row's longest words, which the
+## row is made wide enough for (`_fit_widths`).
 func _add_slider(row: Button, low: int, high: int, step: int, value: int, longest_text: String) -> HSlider:
-	var bar := HSlider.new()
-	bar.name = "Bar"
-	bar.min_value = low
-	bar.max_value = high
-	bar.step = step
-	bar.value = value
-	bar.editable = false
-	bar.focus_mode = Control.FOCUS_NONE
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	bar.offset_left = -SLIDER_WIDTH - 4.0
-	bar.offset_right = -4.0
-	row.add_child(bar)
-	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# Wide enough for the longest words (focused, at the top) and the bar beside them.
-	var font: Font = row.get_theme_font(&"font")
-	var longest: float = font.get_string_size(FOCUS_MARK + longest_text, HORIZONTAL_ALIGNMENT_LEFT, -1, row.get_theme_font_size(&"font_size")).x
-	row.custom_minimum_size.x = longest + SLIDER_WIDTH + 24.0
-	return bar
+	row.set_meta(LONGEST_META, longest_text)
+	return (row as RailRowScript).add_track(low, high, step, value) as HSlider
 
 
 ## The menu's navigator for UIFocus: left and right on the slider move it and keep the focus
@@ -729,11 +781,14 @@ func _set_effect_slots(slots: int) -> void:
 
 func _show_page(next: Page) -> void:
 	page = next
-	_title.text = TITLES[next] if owner_player < 0 else "P%d %s" % [owner_player + 1, TITLES[next]]
+	_title.text = TITLES[next]
+	_overline.text = OVERLINES[next]
+	_accept_words.text = ACCEPT_HINTS[next]
+	_back_words.text = BACK_HINTS[next]
 	for on_page: int in _pages:
 		for control: Button in _pages[on_page]:
 			control.visible = on_page == next and (on_page != Page.SETTINGS or tab_of(control) == tab)
-	for settings_part: Control in [_tabs, _body, _hint_row]:
+	for settings_part: Control in [_tabs, _body]:
 		settings_part.visible = next == Page.SETTINGS
 	if next == Page.SETTINGS:
 		# How the game runs is the Tick's, decided after the menu was made.
@@ -796,8 +851,9 @@ func _focus_first() -> void:
 
 func _mark_focus() -> void:
 	for control in _controls:
-		var shown := control as Button
-		shown.text = (FOCUS_MARK if shown == _focused else "") + str(shown.get_meta(BASE_TEXT_META, ""))
+		var shown := control as RailRowScript
+		shown.show_words(str(shown.get_meta(BASE_TEXT_META, "")))
+		shown.set_focused(shown == _focused)
 
 
 ## Open or close the game's pause. Offline the game stops for everyone by the command
@@ -835,11 +891,18 @@ func waiting_seat() -> int:
 	return -1
 
 
-## Over the theme's quiet MenuPanel (no border, ART4: the owner, 2026-11-27), the owner's small
-## corner L in its ramp at the top left says whose menu it is (and its title, in its colour).
+## Over the theme's `GlassCard` fill: the glass's light edge, its shadow and its gold accent stretch
+## (`HudArt.glass`), a hairline over the prompts, and at the top right the owner's seat mark with its
+## pips in the seat's colour (`HudArt.seat_mark`): whose menu it is, by its pips as well as its colour.
 func _draw() -> void:
+	HudArt.glass(self, Rect2(Vector2.ZERO, size), 0.0, 0, HudArt.GOLD)
+	if _hint_row != null and _hint_row.visible:
+		var rule_y: float = _rows.position.y + _hint_row.position.y - floorf(_rows.get_theme_constant(&"separation") / 2.0) - HudArt.A
+		HudArt.hairline(self, Vector2(_rows.position.x, rule_y), _rows.size.x, HudArt.EDGE_SIDE)
 	if owner_player >= 0:
-		HudArt.corner_mark(self, Vector2.ZERO, HudArt.player_ramp(owner_player))
+		var pips: float = HudArt.PIP_GAP + HudArt.PIP_STEP * owner_player + HudArt.PIP
+		var corner := Vector2(size.x - MARK_INSET.x - HudArt.MARK_ARM - pips, MARK_INSET.y)
+		HudArt.seat_mark(self, corner, Vector2.ONE, owner_player, HudArt.player_ramp(owner_player)[HudArt.LIGHT])
 
 
 func _on_closed(player: int) -> void:

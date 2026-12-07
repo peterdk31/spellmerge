@@ -12,15 +12,24 @@ grow_horizontal = 2
 grow_vertical = 2
 custom_minimum_size = Vector2(128, 0)
 mouse_filter = 2
+theme_type_variation = &"GlassCard"
 script = ExtResource("1_pause")
 
 [node name="Rows" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
+
+[node name="Overline" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ThinLabel"
+theme_override_colors/font_color = Color(0.639216, 0.623529, 0.721569, 1)
+text = "MENU"
 
 [node name="Title" type="Label" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "PAUSED"
-horizontal_alignment = 1
+theme_type_variation = &"ThinTitle"
+theme_override_colors/font_color = Color(0.956863, 0.945098, 0.917647, 1)
+text = "Paused"

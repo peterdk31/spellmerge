@@ -212,3 +212,26 @@ func test_every_glyph_is_a_flat_chip() -> void:
 			var under: Color = pen.colors.get(Vector2i(body.width / 2, 2), Color.TRANSPARENT)
 			check_equal(under.to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: and no deeper" % name)
 
+
+
+## The slim chip (HUD redesign H4a, the owner's "chips slimmer to match the thin text"): one widget,
+## its size a parameter: SLIM_HEIGHT high, its body baked at that height, its word in the thin face's
+## label role, wider at the Large text size.
+func test_a_slim_chip_is_lower_and_follows_the_text_size() -> void:
+	_input.join(0)
+	var glyph: ActionGlyphScript = _glyph(0, &"page_next")
+	var regular: Vector2 = glyph.custom_minimum_size
+	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
+	check_equal(glyph.chip_size(), ActionGlyphScript.Size.SLIM, "slim")
+	check_equal(glyph.custom_minimum_size.y, ActionGlyphScript.SLIM_HEIGHT, "as high as a slim chip")
+	check(ActionGlyphScript.SLIM_HEIGHT < regular.y, "lower than the regular chip")
+	check_equal(glyph.body().height * PixelShape.ART_PIXEL, ActionGlyphScript.SLIM_HEIGHT, "its body baked at that height")
+	var normal: float = glyph.custom_minimum_size.x
+	UiText.apply(TextSize.LARGE)
+	glyph.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: float = glyph.custom_minimum_size.x
+	UiText.apply(TextSize.NORMAL)
+	glyph.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(large > normal, "its word wider at Large: %s to %s" % [normal, large])
+	glyph.set_chip_size(ActionGlyphScript.Size.REGULAR)
+	check_equal(glyph.custom_minimum_size, regular, "back to the regular chip")

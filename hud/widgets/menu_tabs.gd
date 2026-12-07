@@ -1,51 +1,49 @@
 extends Control
 ## A row of tabs for a menu page (the owner, 2026-11-18: "move the different settings groups into
 ## tabs ... Tabs can be moved through with RB, LB"): the tabs' names across the top, the selected
-## one in a box with a gold bar under it, and the buttons that page them drawn at the ends: the
-## glyph of `page_prev` (LB, L1, L; Z on the keyboard) at the left, `page_next` (RB, R1, R; C) at
-## the right (`widgets/action_glyph.gd`, following the player's device as it changes). Drawn in
+## one underlined in gold, and the buttons that page them drawn at the ends: the glyph of
+## `page_prev` (LB, L1, L; Z on the keyboard) at the left, `page_next` (RB, R1, R; C) at the right
+## (`widgets/action_glyph.gd`, slim chips, following the player's device as it changes). Drawn in
 ## code, display only: no input, no focus. The menu that holds it hears the paging (UIFocus
 ## `paged`) and calls `select`.
 ##
 ##     tabs.bind(input)                       # the PlayerInput node (null: the autoload)
 ##     tabs.set_tabs(["Graphics", "Audio"])
 ##     tabs.show_for(player)                  # the glyphs of that player's device
-##     tabs.select(1)                         # the box slides there (`snap` puts it there at once)
+##     tabs.select(1)                         # the underline slides there (`snap` puts it there at once)
 ##
-## Smooth (docs/STYLE.md): a switch slides the box from where it is to the new tab over
+## **The flat look** (HUD redesign H4a, the owner's "Rail" of 2026-12-07; hud/README.md): the names
+## in small capitals in the thin face's label role (`UiText`, so they follow the Text size setting),
+## spread evenly between the glyphs over the row's width, a hairline under the whole row and the
+## selected tab's gold underline (`HudArt.accent_bar`) on it; the selected name brighter, the
+## others dim: told by the underline and the brightness, never by colour alone.
+##
+## Smooth (docs/STYLE.md): a switch slides the underline from where it is to the new tab over
 ## SLIDE_SECONDS, eased out, by whole pixels (6 frames at 60, and never fewer than 3 however slow
 ## the frames), and each tab's name steps one shade at a time (dim, plain, bright) from where it was
-## toward its own, never in one jump, a switch during a slide too, which starts from where the box
-## is. `remaining()` tells the holder how much of the slide is left (1 to 0, eased) and
-## `travel_side()` which way the box goes, so its own content can follow. It allocates only when its
+## toward its own, never in one jump, a switch during a slide too, which starts from where the
+## underline is. `remaining()` tells the holder how much of the slide is left (1 to 0, eased) and
+## `travel_side()` which way it goes, so its own content can follow. It allocates only when its
 ## tabs are set, the theme or the device changes, never a frame.
 
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
-## The row's height, the boxes' padding round a name and the room between tabs.
-const TAB_HEIGHT: float = 18.0
-const TAB_PAD: float = 6.0
+## The room over and under a name (the underline is in the room under it), each tab's padding
+## either side of its name, and the least room between two tabs.
+const NAME_PAD_Y: float = 3.0
+const TAB_PAD: float = 4.0
 const TAB_GAP: float = 2.0
 ## Room kept for each end's glyph (the widest, "LB", "L1" or a key, fits), and between it and the tabs.
-const GLYPH_ROOM: float = 20.0
+const GLYPH_ROOM: float = 16.0
 const GLYPH_GAP: float = 4.0
-const FONT_SIZE: int = 12
-## How long the box takes to slide to a new tab.
+## How long the underline takes to slide to a new tab.
 const SLIDE_SECONDS: float = 0.1
-## The colours, read from the theme (hud/theme/spellmerge_theme.tres, `_read_colors`) when it is
-## known: the box a button's face (Button `normal`), its outline that style's border, the gold the
-## focus style's border (Button `focus`), and the three shades a tab's name steps through (Button
-## `font_disabled_color`, Label `font_color`, Button `font_color`). These are the theme's own values,
-## used only where the theme has none.
-const BOX: Color = Color(0.290196, 0.27451, 0.388235)
-const OUTLINE: Color = Color(0.0784314, 0.0705882, 0.121569)
-const GOLD: Color = Color(0.94902, 0.760784, 0.188235)
-const SHADES: Array[Color] = [
-	Color(0.639216, 0.623529, 0.721569), Color(0.831373, 0.815686, 0.878431), Color(0.956863, 0.945098, 0.917647),
-]
-## The names' outline (as the theme's labels have).
-const TEXT_OUTLINE: int = 2
+## The three shades a tab's name steps through: dim, plain, bright (`HudArt`'s text colours).
+const SHADES: Array[Color] = [HudArt.TEXT_DIM, HudArt.TEXT_MUTED, HudArt.TEXT]
+## The hairline under the row.
+const RULE: Color = HudArt.EDGE_SIDE
 ## The most a slide moves on in one step: a slow frame still shows at least 3 frames of it.
 const MAX_STEP: float = SLIDE_SECONDS / 3.0
 
@@ -59,11 +57,10 @@ var _t: float = 1.0
 ## Each tab's name shade when the slide began, which it steps from toward its own (bright for the
 ## selected tab, dim for the rest).
 var _from_shades: PackedInt32Array = PackedInt32Array()
-## The colours drawn with (see BOX).
-var _box_color: Color = BOX
-var _outline_color: Color = OUTLINE
-var _gold_color: Color = GOLD
-var _shade_colors: Array[Color] = SHADES.duplicate()
+## Each tab's name in capitals, and the row's height (its names' line and the room round it),
+## measured when the tabs or the text size change.
+var _caps: Array[String] = []
+var _height: float = 0.0
 ## Sent each step of a slide with what is left of it (`remaining`), so the holder's content can
 ## follow the box (the pause menu's rows step in with it).
 signal slide_stepped(left: float)
@@ -87,6 +84,7 @@ func _ready() -> void:
 func _make_glyph(node_name: String) -> ActionGlyphScript:
 	var glyph: ActionGlyphScript = ActionGlyphScript.new()
 	glyph.name = node_name
+	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 	glyph.minimum_size_changed.connect(_lay_out_glyphs)
 	add_child(glyph)
 	return glyph
@@ -192,12 +190,13 @@ func step(delta: float) -> void:
 ## Where tab `index` sits in the row, in whole pixels.
 func tab_rect(index: int) -> Rect2:
 	var x: float = _tabs_left()
+	var gap: float = _gap()
 	for at in index:
-		x += _widths[at] + TAB_GAP
-	return Rect2(roundf(x), 0.0, _widths[index], TAB_HEIGHT)
+		x += _widths[at] + gap
+	return Rect2(roundf(x), 0.0, _widths[index], _height)
 
 
-## The box as drawn now: on the selected tab, or on its way there, in whole pixels.
+## The underline's span as drawn now: the selected tab, or on its way there, in whole pixels.
 func box() -> Rect2:
 	if _names.is_empty():
 		return Rect2()
@@ -207,7 +206,7 @@ func box() -> Rect2:
 	var e: float = _eased(_t)
 	var left: float = roundf(lerpf(_from_box.position.x, to.position.x, e))
 	var right: float = roundf(lerpf(_from_box.end.x, to.end.x, e))
-	return Rect2(left, 0.0, right - left, TAB_HEIGHT)
+	return Rect2(left, 0.0, right - left, _height)
 
 
 ## The shade (0 dim, 1 plain, 2 bright) tab `index`'s name is drawn in now: each steps one shade at
@@ -229,52 +228,51 @@ static func _eased(t: float) -> float:
 	return 1.0 - left * left * left
 
 
-## The tabs' row, centred between the glyphs' room.
+## Where the first tab starts: right after the left glyph's room.
 func _tabs_left() -> float:
+	return GLYPH_ROOM + GLYPH_GAP
+
+
+## The room between two tabs: the row's spare width shared out evenly (whole pixels), at least
+## TAB_GAP.
+func _gap() -> float:
+	if _widths.size() < 2:
+		return TAB_GAP
 	var room: float = size.x - 2.0 * (GLYPH_ROOM + GLYPH_GAP)
-	return GLYPH_ROOM + GLYPH_GAP + maxf(0.0, floorf((room - _tabs_width()) / 2.0))
+	return maxf(TAB_GAP, floorf((room - _names_width()) / float(_widths.size() - 1)))
 
 
-func _tabs_width() -> float:
+func _names_width() -> float:
 	var total: float = 0.0
 	for width in _widths:
 		total += width
-	return total + TAB_GAP * maxf(0.0, _widths.size() - 1.0)
+	return total
+
+
+func _tabs_width() -> float:
+	return _names_width() + TAB_GAP * maxf(0.0, _widths.size() - 1.0)
 
 
 func _measure() -> void:
-	_read_colors()
 	_widths.clear()
-	var font: Font = get_theme_default_font()
+	_caps.clear()
+	var font: Font = UiText.font()
+	var font_size: int = UiText.size_of(UiText.Role.LABEL)
 	for tab_name in _names:
-		_widths.append(ceilf(font.get_string_size(tab_name, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) + 2.0 * TAB_PAD)
-	custom_minimum_size = Vector2(_tabs_width() + 2.0 * (GLYPH_ROOM + GLYPH_GAP), TAB_HEIGHT)
+		var caps: String = tab_name.to_upper()
+		_caps.append(caps)
+		_widths.append(ceilf(font.get_string_size(caps, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + 2.0 * TAB_PAD)
+	_height = maxf(ceilf(font.get_height(font_size)) + 2.0 * NAME_PAD_Y, ActionGlyphScript.SLIM_HEIGHT + 2.0)
+	custom_minimum_size = Vector2(_tabs_width() + 2.0 * (GLYPH_ROOM + GLYPH_GAP), _height)
 	_lay_out_glyphs()
 	queue_redraw()
-
-
-## The colours from the theme (see BOX), each kept at its fallback where the theme has none.
-func _read_colors() -> void:
-	var face: StyleBoxFlat = get_theme_stylebox(&"normal", &"Button") as StyleBoxFlat
-	if face != null:
-		_box_color = face.bg_color
-		_outline_color = face.border_color
-	var focus: StyleBoxFlat = get_theme_stylebox(&"focus", &"Button") as StyleBoxFlat
-	if focus != null:
-		_gold_color = focus.border_color
-	if has_theme_color(&"font_disabled_color", &"Button"):
-		_shade_colors[0] = get_theme_color(&"font_disabled_color", &"Button")
-	if has_theme_color(&"font_color", &"Label"):
-		_shade_colors[1] = get_theme_color(&"font_color", &"Label")
-	if has_theme_color(&"font_color", &"Button"):
-		_shade_colors[2] = get_theme_color(&"font_color", &"Button")
 
 
 ## Each glyph in the middle of its end's room, at the row's middle.
 func _lay_out_glyphs() -> void:
 	if _prev == null or _next == null:
 		return
-	var top: float = floorf((TAB_HEIGHT - ActionGlyphScript.GLYPH_HEIGHT) / 2.0)
+	var top: float = floorf((_height - _prev.glyph_height()) / 2.0)
 	_prev.position = Vector2(floorf((GLYPH_ROOM - _prev.custom_minimum_size.x) / 2.0), top)
 	_next.position = Vector2(floorf(size.x - GLYPH_ROOM + (GLYPH_ROOM - _next.custom_minimum_size.x) / 2.0), top)
 	_prev.size = _prev.custom_minimum_size
@@ -292,16 +290,13 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	if _names.is_empty():
 		return
-	# The thin line under the whole row, in the box's face colour.
-	draw_rect(Rect2(0.0, TAB_HEIGHT - 1.0, size.x, 1.0), _box_color)
+	# Shapes first (the hairline under the row, the underline on it), then the names.
+	HudArt.hairline(self, Vector2(0.0, _height - HudArt.A), size.x, RULE)
 	var at: Rect2 = box()
-	draw_rect(at, _outline_color)
-	draw_rect(at.grow(-1.0), _box_color)
-	draw_rect(Rect2(at.position.x + 1.0, TAB_HEIGHT - 3.0, at.size.x - 2.0, 2.0), _gold_color)
-	var font: Font = get_theme_default_font()
-	var baseline: float = roundf((TAB_HEIGHT - 3.0 - font.get_height(FONT_SIZE)) / 2.0 + font.get_ascent(FONT_SIZE))
+	HudArt.accent_bar(self, Vector2(at.position.x + TAB_PAD, _height - HudArt.ACCENT), at.size.x - 2.0 * TAB_PAD, HudArt.GOLD)
+	var font: Font = UiText.font()
+	var font_size: int = UiText.size_of(UiText.Role.LABEL)
+	var baseline: float = roundf((_height - font.get_height(font_size)) / 2.0 + font.get_ascent(font_size))
 	for index in _names.size():
 		var tab: Rect2 = tab_rect(index)
-		var at_text := Vector2(tab.position.x + TAB_PAD, baseline)
-		draw_string_outline(font, at_text, _names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_OUTLINE, _outline_color)
-		draw_string(font, at_text, _names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _shade_colors[shade_of(index)])
+		draw_string(font, Vector2(tab.position.x + TAB_PAD, baseline), _caps[index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, SHADES[shade_of(index)])

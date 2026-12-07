@@ -103,7 +103,9 @@ func test_the_hud_moves_p3s_panel_and_menus_into_the_right_half_and_back() -> vo
 	check_equal(hud.get_panel(0).position, Vector2(0.0, 0.0), "P1's panel where it was")
 	var quarter: Vector2 = SeatCornersScript.quarter_origin(3, view)
 	check_equal(hud.get_radial(2).quarter_at, quarter, "P3's builder lays out in the bottom right quarter")
-	check_equal(hud.get_inventory(2).quarter_at, quarter, "and its inventory")
+	var inventory: Control = hud.get_inventory(2)
+	check_equal(Rect2(inventory.position, inventory.size), Rect2(quarter, (view * 0.5).floor()), "and its Select menu (the Inventory)")
+	check_equal(hud.select_room(2), Rect2(quarter, (view * 0.5).floor()), "the Select menu's room the quarter")
 	var room: Rect2 = hud.reward_room(2)
 	check(room.position.x >= quarter.x and room.end.x <= view.x + 0.5 and room.position.y >= quarter.y, "and its reward menu (%s)" % room)
 	# Back to one picture: its own corner again.

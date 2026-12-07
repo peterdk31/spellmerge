@@ -23,6 +23,28 @@ extends RefCounted
 ## - `meter`: a whole line, its trough and its fill to a share (the menus' and the boss's lines);
 ##   `rule`: a one-art-pixel line under a heading or a note, in place of a box round it.
 ##
+## **The flat look** (the owner's decisions of 2026-12-07: "more modern and sharp"; corner panels flush
+## in their corners, centred glass menus, flat button chips). Shapes in one material and a hairline
+## light edge, no bevel; their lines one art pixel (one picture pixel), which a theme's StyleBoxFlat
+## cannot draw (its borders are whole layout pixels), so the hairlines come from here:
+##
+## - `glass`: a see-through dark panel (`GLASS_CORNER` for a corner panel, `GLASS_MENU` for a menu
+##   card), a one-art-pixel light edge (brightest on top), its closed corners cut, an optional stretch
+##   of an owner's colour along its top (`owner`), and a two-step hard shadow under it. Sides that
+##   meet the screen's edge are left open (`open`, `OPEN_*`): no edge, no cut, no shadow there.
+## - `flush_panel`: a corner panel flush in its screen corner (`Corner`): `glass` open on the two
+##   screen-edge sides, the player's colour along the screen's edge (`OWNER_BAND` deep), and the seat
+##   told at the inner corner by `seat_mark` (an L) and `seat_pips` (1-4), never by colour alone.
+## - `hairline` (one art pixel, either way) and `accent_bar` (two: a tab's gold underline, a focused
+##   row's bar); `segment`: one cell of a segmented choice (Off | On), the chosen one filled with a
+##   gold foot when focused; `focus_ring`: a gold ring one art pixel just outside a rect, its
+##   strength eased by `focus_ease` (Smooth: it fades in and out, never pops); `chip`: a flat
+##   keycap for a word (the button glyphs' look, `action_glyph.gd`).
+##
+## What these draw past their rect stays within `HudArt.REACH` layout pixels (the shadow, the focus
+## ring), under a cached panel's pad (`cached_view.gd`, `PAD`). Callers draw shapes, then icons, then
+## text over them (the README, "Draw calls and glyphs").
+##
 ## Static, display only: each call draws a handful of rects on `target` and allocates nothing.
 ## `target` is the CanvasItem drawn on, or anything with its `draw_rect(rect, color)` (the tests'
 ## pixel recorder, `tests/hud/test_hud_art.gd`, which reads every art pixel a part sets).
@@ -202,8 +224,11 @@ static func cut_ring(target: Object, rect: Rect2, color: Color) -> void:
 	target.draw_rect(Rect2(left + A, bottom, rect.size.x - 2.0 * A, A), color)
 	target.draw_rect(Rect2(left, top + A, A, rect.size.y - 2.0 * A), color)
 	target.draw_rect(Rect2(right, top + A, A, rect.size.y - 2.0 * A), color)
-	for corner: Vector2 in [Vector2(left + A, top + A), Vector2(right - A, top + A), Vector2(left + A, bottom - A), Vector2(right - A, bottom - A)]:
-		target.draw_rect(Rect2(corner, Vector2(A, A)), color)
+	# Each corner closed by the art pixel diagonally inside it (four calls, no array: drawn a frame).
+	target.draw_rect(Rect2(left + A, top + A, A, A), color)
+	target.draw_rect(Rect2(right - A, top + A, A, A), color)
+	target.draw_rect(Rect2(left + A, bottom - A, A, A), color)
+	target.draw_rect(Rect2(right - A, bottom - A, A, A), color)
 
 
 ## A ring one art pixel wide just inside `rect`: `lit` on the top and left, `shade` on the bottom
@@ -219,3 +244,205 @@ static func bevel(target: Object, rect: Rect2, lit: Color, shade: Color, corner:
 	target.draw_rect(Rect2(right, rect.position.y + A, A, rect.size.y - 2.0 * A), shade)
 	target.draw_rect(Rect2(right, rect.position.y, A, A), corner)
 	target.draw_rect(Rect2(rect.position.x, bottom, A, A), corner)
+
+
+# --- The flat look (the owner's decisions of 2026-12-07) -------------------------------------------
+
+## Which sides of a `glass` panel are open (meet the screen's edge): a sum of these.
+const OPEN_LEFT: int = 1
+const OPEN_TOP: int = 2
+const OPEN_RIGHT: int = 4
+const OPEN_BOTTOM: int = 8
+## The screen corner a `flush_panel` sits in, in the seats' order (seat 0 top left ... 3 bottom right).
+enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+## The glass's ink and how much of the game shows through it: a corner panel over play, a menu card.
+const INK: Color = OUTLINE
+const GLASS_CORNER: float = 0.74
+const GLASS_MENU: float = 0.88
+## The glass's light edge, one art pixel: brightest on top, quieter at the sides, faint at the foot.
+const EDGE_TOP: Color = Color(1.0, 1.0, 1.0, 0.2)
+const EDGE_SIDE: Color = Color(1.0, 1.0, 1.0, 0.11)
+const EDGE_BOTTOM: Color = Color(1.0, 1.0, 1.0, 0.07)
+## Its hard shadow: two steps of two art pixels, each stepped in two at the ends.
+const SHADOW_NEAR: Color = Color(0.0, 0.0, 0.0, 0.3)
+const SHADOW_FAR: Color = Color(0.0, 0.0, 0.0, 0.13)
+## The flat look's words and its one accent: text, muted text, dim text and gold.
+const TEXT: Color = Color("#f4f1ea")
+const TEXT_MUTED: Color = Color("#a39fb8")
+const TEXT_DIM: Color = Color("#6d6987")
+const GOLD: Color = Color("#f2c230")
+## A flat chip (a keycap, a bumper, the mouse, a PlayStation button's disc): its fill, its lit top
+## and left inner edge and its word, in the Outline; and a word chip's fill when active.
+const CHIP_FILL: Color = Color("#2b2840")
+const CHIP_EDGE: Color = Color("#7a7694")
+const CHIP_TEXT: Color = TEXT
+## A segmented choice's cells: the chosen one's fill (brighter while the row has focus), the others'
+## ring, and the chosen one's foot when not focused.
+const SEGMENT_CHOSEN: Color = Color(1.0, 1.0, 1.0, 0.12)
+const SEGMENT_CHOSEN_FOCUSED: Color = Color(1.0, 1.0, 1.0, 0.18)
+const SEGMENT_RING: Color = Color(1.0, 1.0, 1.0, 0.08)
+const SEGMENT_FOOT: Color = Color(0.956863, 0.945098, 0.917647, 0.5)
+## How deep the owner's band along a flush panel's screen edge is, an accent bar is, and a seat pip
+## is square, in layout pixels; the gap before the pips and their pitch.
+const OWNER_BAND: float = 2.0 * A
+const ACCENT: float = 2.0 * A
+const PIP: float = 2.0 * A
+const PIP_GAP: float = 3.0 * A
+const PIP_STEP: float = 4.0 * A
+## How long a glass's owner stretch is when not given, in layout pixels.
+const OWNER_STRETCH: float = 20.0
+## How far past its rect anything here draws (the shadow's two steps), in layout pixels.
+const REACH: float = 4.0 * A
+## How long the focus ring takes to fade in or out, in seconds.
+const FOCUS_FADE: float = 0.12
+
+
+## A glass panel over `rect` (layout pixels): `INK` at `opacity`, its light edge one art pixel on its
+## closed sides, the corners between two closed sides cut, and under a closed bottom its hard shadow.
+## `owner` (alpha 0: none) runs `stretch` layout pixels (0: `OWNER_STRETCH`; the whole top with
+## `stretch` >= its width) along its top from the left, two art pixels deep: a menu's accent, or whose
+## panel it is.
+static func glass(target: Object, rect: Rect2, opacity: float, open: int = 0, owner: Color = Color(0.0, 0.0, 0.0, 0.0), stretch: float = 0.0) -> void:
+	if rect.size.x < 4.0 * A or rect.size.y < 4.0 * A:
+		return
+	var left: bool = open & OPEN_LEFT == 0
+	var top: bool = open & OPEN_TOP == 0
+	var right: bool = open & OPEN_RIGHT == 0
+	var bottom: bool = open & OPEN_BOTTOM == 0
+	if bottom:
+		target.draw_rect(Rect2(rect.position.x + 2.0 * A, rect.end.y, rect.size.x - 4.0 * A, 2.0 * A), SHADOW_NEAR)
+		target.draw_rect(Rect2(rect.position.x + 4.0 * A, rect.end.y + 2.0 * A, rect.size.x - 8.0 * A, 2.0 * A), SHADOW_FAR)
+	var fill := Color(INK, opacity)
+	_cut_fill(target, rect, fill, left and top, right and top, left and bottom, right and bottom)
+	var from_x: float = rect.position.x + (A if left else 0.0)
+	var to_x: float = rect.end.x - (A if right else 0.0)
+	var from_y: float = rect.position.y + (A if top else 0.0)
+	var to_y: float = rect.end.y - (A if bottom else 0.0)
+	if top:
+		target.draw_rect(Rect2(from_x, rect.position.y, to_x - from_x, A), EDGE_TOP)
+	if bottom:
+		target.draw_rect(Rect2(from_x, rect.end.y - A, to_x - from_x, A), EDGE_BOTTOM)
+	if left:
+		target.draw_rect(Rect2(rect.position.x, from_y, A, to_y - from_y), EDGE_SIDE)
+	if right:
+		target.draw_rect(Rect2(rect.end.x - A, from_y, A, to_y - from_y), EDGE_SIDE)
+	if owner.a > 0.0:
+		var length: float = OWNER_STRETCH if stretch <= 0.0 else stretch
+		target.draw_rect(Rect2(from_x, rect.position.y, minf(length, to_x - from_x), OWNER_BAND), owner)
+
+
+## `rect` filled in `color`, each corner asked for cut by one art pixel.
+static func _cut_fill(target: Object, rect: Rect2, color: Color, top_left: bool, top_right: bool, bottom_left: bool, bottom_right: bool) -> void:
+	target.draw_rect(Rect2(rect.position.x, rect.position.y + A, rect.size.x, rect.size.y - 2.0 * A), color)
+	var top_from: float = rect.position.x + (A if top_left else 0.0)
+	var top_to: float = rect.end.x - (A if top_right else 0.0)
+	target.draw_rect(Rect2(top_from, rect.position.y, top_to - top_from, A), color)
+	var bottom_from: float = rect.position.x + (A if bottom_left else 0.0)
+	var bottom_to: float = rect.end.x - (A if bottom_right else 0.0)
+	target.draw_rect(Rect2(bottom_from, rect.end.y - A, bottom_to - bottom_from, A), color)
+
+
+## The sides of a panel in `corner` that meet the screen's edge (`OPEN_*`).
+static func open_sides(corner: int) -> int:
+	var right: bool = corner == Corner.TOP_RIGHT or corner == Corner.BOTTOM_RIGHT
+	var bottom: bool = corner == Corner.BOTTOM_LEFT or corner == Corner.BOTTOM_RIGHT
+	return (OPEN_RIGHT if right else OPEN_LEFT) | (OPEN_BOTTOM if bottom else OPEN_TOP)
+
+
+## A corner panel over `rect` (layout pixels) flush in its screen `corner` (`Corner`): `glass` at
+## `opacity`, open on the screen-edge sides, the seat's colour (`player_ramp(seat)`'s light) along
+## the screen's edge `OWNER_BAND` deep, and at the inner corner the seat's `seat_mark` with its
+## `seat_pips` along the edge-wise arm. A `seat` below 0 draws the glass alone.
+static func flush_panel(target: Object, rect: Rect2, corner: int, seat: int, opacity: float = GLASS_CORNER) -> void:
+	glass(target, rect, opacity, open_sides(corner))
+	if seat < 0:
+		return
+	var color: Color = player_ramp(seat)[LIGHT]
+	var bottom: bool = corner == Corner.BOTTOM_LEFT or corner == Corner.BOTTOM_RIGHT
+	var right: bool = corner == Corner.TOP_RIGHT or corner == Corner.BOTTOM_RIGHT
+	target.draw_rect(Rect2(rect.position.x, rect.end.y - OWNER_BAND if bottom else rect.position.y, rect.size.x, OWNER_BAND), color)
+	# The inner corner, an accent's depth in from the panel's inner edges; the arms point back in.
+	var inner := Vector2(rect.position.x + ACCENT if right else rect.end.x - ACCENT, rect.position.y + ACCENT if bottom else rect.end.y - ACCENT)
+	var arms := Vector2(1.0 if right else -1.0, 1.0 if bottom else -1.0)
+	seat_mark(target, inner, arms, seat, color)
+
+
+## A seat's mark: an L `ACCENT` thick in `color`, its outer corner at `corner` (layout pixels), each
+## arm `MARK_ARM` long going the way of `arms` (each -1 or 1), and the seat's `seat_pips` along the
+## horizontal arm past its end. Says the seat by its pips as well as its colour.
+static func seat_mark(target: Object, corner: Vector2, arms: Vector2, seat: int, color: Color) -> void:
+	var x: float = corner.x if arms.x > 0.0 else corner.x - MARK_ARM
+	var y: float = corner.y if arms.y > 0.0 else corner.y - ACCENT
+	target.draw_rect(Rect2(x, y, MARK_ARM, ACCENT), color)
+	var stem_x: float = corner.x if arms.x > 0.0 else corner.x - ACCENT
+	var stem_y: float = corner.y if arms.y > 0.0 else corner.y - MARK_ARM
+	target.draw_rect(Rect2(stem_x, stem_y, ACCENT, MARK_ARM), color)
+	var first: float = corner.x + MARK_ARM + PIP_GAP if arms.x > 0.0 else corner.x - MARK_ARM - PIP_GAP - PIP
+	seat_pips(target, Vector2(first, y), seat, color, arms.x < 0.0)
+
+
+## Seat `seat`'s pips (seat 0 one, ... seat 3 four), `PIP` square each `PIP_STEP` apart, the first
+## with its top left at `at` (layout pixels), the rest going right (or left with `leftward`).
+static func seat_pips(target: Object, at: Vector2, seat: int, color: Color, leftward: bool = false) -> void:
+	var step: float = -PIP_STEP if leftward else PIP_STEP
+	for pip in clampi(seat, 0, PLAYERS.size() - 1) + 1:
+		target.draw_rect(Rect2(at.x + step * pip, at.y, PIP, PIP), color)
+
+
+## A line one art pixel thick from `at` (layout pixels), `length` long, across (or down, `vertical`).
+static func hairline(target: Object, at: Vector2, length: float, color: Color, vertical: bool = false) -> void:
+	if length <= 0.0:
+		return
+	target.draw_rect(Rect2(at, Vector2(A, length) if vertical else Vector2(length, A)), color)
+
+
+## A bar `ACCENT` thick from `at` (layout pixels), `length` long, across (or down, `vertical`): a
+## selected tab's underline, a focused row's bar, an owner's stretch.
+static func accent_bar(target: Object, at: Vector2, length: float, color: Color, vertical: bool = false) -> void:
+	if length <= 0.0:
+		return
+	target.draw_rect(Rect2(at, Vector2(ACCENT, length) if vertical else Vector2(length, ACCENT)), color)
+
+
+## One cell of a segmented choice over `rect` (layout pixels): the `chosen` one filled (brighter
+## while `focused`) with a foot one art pixel high, gold while `focused`; any other a faint ring. Its
+## word is the caller's, `TEXT` on the chosen cell and `TEXT_DIM` on the others: the chosen one is told
+## by its fill, its foot and its brighter word, never by colour alone.
+static func segment(target: Object, rect: Rect2, chosen: bool, focused: bool) -> void:
+	if rect.size.x < 2.0 * A or rect.size.y < 2.0 * A:
+		return
+	if not chosen:
+		ring(target, rect, SEGMENT_RING)
+		return
+	_cut_fill(target, rect, SEGMENT_CHOSEN_FOCUSED if focused else SEGMENT_CHOSEN, true, true, true, true)
+	hairline(target, Vector2(rect.position.x + A, rect.end.y - A), rect.size.x - 2.0 * A, GOLD if focused else SEGMENT_FOOT)
+
+
+## The focus ring round `rect` (layout pixels): one art pixel of gold just outside it, its corners
+## cut, at `strength` (0 to 1, `focus_ease`'s; 0 draws nothing), so it fades rather than pops.
+static func focus_ring(target: Object, rect: Rect2, strength: float) -> void:
+	if strength <= 0.0:
+		return
+	var t: float = clampf(strength, 0.0, 1.0)
+	cut_ring(target, rect.grow(A), Color(GOLD, t * t * (3.0 - 2.0 * t)))
+
+
+## The focus ring's strength `delta` seconds on from `strength`, toward 1 while `on` and toward 0
+## while not, over `FOCUS_FADE` (the view's own time: drawing, never the simulation).
+static func focus_ease(strength: float, on: bool, delta: float) -> float:
+	return move_toward(strength, 1.0 if on else 0.0, delta / FOCUS_FADE)
+
+
+## A flat chip over `rect` (layout pixels): `CHIP_FILL` in its Outline with the corners cut, its
+## inner top and left edge `CHIP_EDGE` (the button glyphs' keycap, `action_glyph.gd`, the same), and
+## while `active` a gold foot one art pixel high. Its word is the caller's, in `CHIP_TEXT`.
+static func chip(target: Object, rect: Rect2, active: bool = false) -> void:
+	if rect.size.x < 4.0 * A or rect.size.y < 4.0 * A:
+		return
+	var inside: Rect2 = rect.grow(-A)
+	target.draw_rect(inside, CHIP_FILL)
+	bevel(target, inside, CHIP_EDGE, CHIP_FILL, CHIP_FILL)
+	cut_ring(target, rect, OUTLINE)
+	if active:
+		hairline(target, Vector2(inside.position.x + A, inside.end.y - A), inside.size.x - 2.0 * A, GOLD)

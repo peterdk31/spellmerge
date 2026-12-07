@@ -41,7 +41,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +110,31 @@ jobs:
           name: ${{ steps.name.outputs.artifact }}
           path: site
           retention-days: 1
+      # deploy-pages lists the run's artifacts once, and the list can lag an upload just
+      # finalized: it then fails with "No artifacts named github-pages-... were found" though
+      # the upload succeeded. Wait until the artifact is listed, and deploy once more if the
+      # first try still meets the lag (it fails before it makes a deployment, so a retry is clean).
+      - name: Wait until the Pages artifact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.name.outputs.artifact }}
+        run: |
+          for _ in $(seq 1 30); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT" --jq '.total_count' || echo 0)
+            if [ "$count" -gt 0 ]; then exit 0; fi
+            sleep 2
+          done
+          echo "::warning::$ARTIFACT is not listed after a minute; deploying anyway"
       - id: deploy
+        continue-on-error: true # the retry below
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ steps.name.outputs.artifact }}
+      - name: Let the artifact list catch up before the retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy_again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: ${{ steps.name.outputs.artifact }}

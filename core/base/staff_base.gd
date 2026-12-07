@@ -50,6 +50,11 @@ extends Resource
 ## alone, its sustained cards hold part of it, siphon on its shots refills it).
 @export var max_mana: float = 100.0
 @export var mana_regen: float = 10.0
+## What every spell cast from it deals, as a factor (the owner, 2026-12-07: "a per staff base
+## damage"): applied as the staff is compiled, beside each card's own factors (`StaffCompiler`), so
+## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
+## (`ranges()`); the rolls of biome 1 keep it within 0.5 to 2 (content/staff_rolls).
+@export var damage_mult: float = 1.0
 
 ## The body while this staff is shown (a player's floating staff): a sheet of 48x48 frames, one
 ## column per direction (16, clockwise from pointing right), one row per ramp (the player
@@ -82,6 +87,10 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id)
 
 
+## The least damage factor a staff may have: above 0, as small as a factor is worth writing.
+const DAMAGE_LEAST: float = 0.01
+
+
 ## The allowed range of each number field, as {field name: Vector2(min, max)}, both ends
 ## included, the same shape as `SpellComponent.ranges()`.
 func ranges() -> Dictionary:
@@ -95,6 +104,8 @@ func ranges() -> Dictionary:
 		"tip": Vector2(0.0, 32.0),
 		"max_mana": Vector2(0.0, 1000000.0),
 		"mana_regen": Vector2(0.0, 1000000.0),
+		# Above 0, with no cap in practice (the owner, 2026-12-07: "no limit").
+		"damage_mult": Vector2(DAMAGE_LEAST, 1000000.0),
 	}
 
 
@@ -102,7 +113,7 @@ func ranges() -> Dictionary:
 ## staffs): 1 when more is better, -1 when less is, 0 when neither (a look, not a strength).
 ## `tests/core/test_staff_base.gd` checks it names every number `ranges()` does.
 const BETTER: Dictionary = {
-	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "tip": 0, "max_mana": 1, "mana_regen": 1,
+	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "tip": 0, "max_mana": 1, "mana_regen": 1, "damage_mult": 1,
 }
 
 
@@ -124,6 +135,6 @@ func range_problems() -> PackedStringArray:
 	for field: String in limits:
 		var bounds: Vector2 = limits[field]
 		var value: float = float(get(field))
-		if value < bounds.x or value > bounds.y:
+		if is_nan(value) or value < bounds.x or value > bounds.y:
 			problems.append("%s: %s is outside [%s, %s]" % [field, str(get(field)), str(bounds.x), str(bounds.y)])
 	return problems

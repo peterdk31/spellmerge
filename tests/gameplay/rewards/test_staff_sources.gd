@@ -193,11 +193,13 @@ func test_a_staff_s_price_rises_with_its_worth() -> void:
 	low.wind_up = 0.5
 	low.first_wait = 1.0
 	low.spread = 10.0
+	low.damage_mult = StaffRoll.SCALE[&"damage_mult"].x
 	var high := StaffNumbers.new()
 	high.slots = 12
 	high.max_mana = 300.0
 	high.mana_regen = 40.0
 	high.cooldown = 0.05
+	high.damage_mult = StaffRoll.SCALE[&"damage_mult"].y
 	var head := _world.registry.get_resource(&"wizard", &"curl") as StaffBase
 	check_equal(StaffLines.price_of(ItemStack.of_rolled(head, low), cards), StaffLines.PRICE_LOW, "worth nothing: the lowest price")
 	check_equal(StaffLines.price_of(ItemStack.of_rolled(head, high), cards), StaffLines.PRICE_HIGH, "best at everything: the highest")

@@ -1,7 +1,7 @@
 {
 	"id": "jolt_ember_bolt",
 	"name": "Jolted ember bolt",
-	"does": "A jolted fire bolt still burns and hurts as a plain one, and staggers the imp to its interrupt mark, where a plain one fills only a third of it.",
+	"does": "A jolted fire bolt still burns and hurts as a plain one, and staggers the imp to its interrupt mark; a plain one falls short of it.",
 	"casts": [{"staff": 0, "cards": ["jolt", "fire", "bolt"]}],
 	"imps": [[100, 0, 80]],
 	"seconds": 1.5,

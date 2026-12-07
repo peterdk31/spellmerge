@@ -265,24 +265,31 @@ func end_strike(tag: int) -> void:
 
 ## How long a broken cast's staff takes back to rest (`settle`), in seconds.
 const SETTLE_SECONDS: float = 0.22
-## The animation `settle` plays: one "after" key at SETTLE_SECONDS with every channel at rest, slowing
-## into it (`CarrierCard.packed_pose`'s layout), from where the staff was.
-const SETTLE_KEYS: PackedFloat32Array = [3.0, SETTLE_SECONDS, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+## The animation `settle` plays (`CarrierCard.packed_pose`'s layout): a key at once where the staff is
+## (its channels and mood filled in by `settle`), then one at SETTLE_SECONDS with every channel at
+## rest, slowing into it.
+const SETTLE_KEYS: PackedFloat32Array = [3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.0, SETTLE_SECONDS, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
 
 
 ## The cast with `tag` was broken while it wound up (a stagger past its mark, a daze:
 ## `SpellCasts.interrupt_winds`): the animation it plays stops where it is and the staff eases back to
 ## rest from there over SETTLE_SECONDS (AGENTS.md, "Smooth": no jump), its glow, stretch, hammer and
-## turn going with it. Nothing changes when `tag`'s animation is not the one playing.
+## turn going with it, its face keeping the cast's mood until it is there. A body plays one animation,
+## its last cast's: nothing changes when `tag`'s is not the one playing (another staff's took it).
 func settle(tag: int) -> void:
 	var actor: int = SpellTag.caster_of(tag)
 	if actor < 0 or actor >= SpellRuntime.ACTORS or _pose_tag[actor] != tag or not _pose_now(actor):
 		return
+	# A copy of its own (one an interrupt, never a frame): the first key holds where the staff is.
+	var keys: PackedFloat32Array = SETTLE_KEYS.duplicate()
+	for c in POSE_CHANNELS:
+		keys[CarrierCard.PK_CHANNELS + c] = _pose_out[c]
+	# What its carrier turned it round the hand is folded into the turn it eases back from.
+	keys[CarrierCard.PK_CHANNELS] += rad_to_deg(_pose_turned[actor]) * _pose_side[actor]
+	keys[CarrierCard.PK_MOOD] = float(maxi(_pose_out_mood, 0))
 	var at: int = actor * POSE_CHANNELS
 	for c in POSE_CHANNELS:
-		_pose_from[at + c] = _pose_out[c]
-	# What its carrier turned it round the hand is folded into the turn it eases back from.
-	_pose_from[at] += rad_to_deg(_pose_turned[actor]) * _pose_side[actor]
+		_pose_from[at + c] = keys[CarrierCard.PK_CHANNELS + c]
 	_pose_turned[actor] = 0.0
 	_pose_start[actor] = _now()
 	_pose_wind[actor] = 0.0
@@ -290,7 +297,8 @@ func settle(tag: int) -> void:
 	_pose_blow[actor] = -1
 	_pose_lead[actor] = 0.0
 	_pose_tag[actor] = -1
-	_pose_keys[actor] = SETTLE_KEYS
+	_pose_land[actor] = Vector2.INF
+	_pose_keys[actor] = keys
 	_pose_edits += 1
 	_pose_out_actor = -1
 	_pose_ended[actor] = 0

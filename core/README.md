@@ -43,7 +43,7 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 |---|---|---|
 | views | `spell_views.gd` | `compile_staff`, `staff_view`, `cast_tree`, `component_*`, `cards_of`, the card looks and a launch's body |
 | generations | `spell_generations.gd` | `begin_generation`, `install_staff`, live shots, `hit_profile`, holds and reserved mana |
-| casts | `spell_casts.gd` | `cast_staff`, `press_staff`, `recast_staff`, wind-ups, the next cast and `next_cast_*`, casters opened and closed |
+| casts | `spell_casts.gd` | `cast_staff`, `press_staff`, `recast_staff`, wind-ups (held `hold_winds`, cancelled `cancel_winds`, broken `interrupt_winds`: a stagger's, gameplay/combat/README.md, "Stagger": `cast_interrupted`, its mana paid, no cooldown), the next cast and `next_cast_*`, casters opened and closed |
 | launches | `spell_launches.gd` | a group fired, fan, nova, Penta, scatter, `_launch`, shots landed, travel, records, who casts a payload |
 | fires | `spell_fires.gd` | waiting launches, a trigger's fires and their pacing, an event's payloads, the jump ring |
 | strikes | `spell_strikes.gd` | the ray hit path, strikes, blasts, `_shoot_ray` and its guard, floor and passed elements |

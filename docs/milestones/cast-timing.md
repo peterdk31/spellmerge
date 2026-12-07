@@ -29,7 +29,7 @@ press ── wind-up ──▶ release ── wind-down ──▶ free     (the 
 
 - **Every card has `wind_up` and `wind_down`** (owner, 2026-11-06: "they should be on every card. But most cards will then have cast_wind_up set to 0, except for the melee carriers"). A carrier card sets the base; a modifier adds to the wind-up (`wind_up_add`) and scales the wind-down (`wind_down_mult`, today's `cooldown_mult`, same values); a multicast card adds wind-down (today's `cooldown`, 0 on every one).
 - **A cast's wind-up** is the staff's `wind_up` plus every card of its own group. **Its wind-down** is the group's. Several carriers add up and leave together (owner).
-- **During the wind-up** the cast follows the caster: its aim follows the stick (owner) and it leaves from where the staff tip is at the release. Being hit does not cancel it (owner); being downed does, and so does a rebuild of the staff. The staff's wind pose (`StaffPoses`) plays over it.
+- **During the wind-up** the cast follows the caster: its aim follows the stick (owner) and it leaves from where the staff tip is at the release. Being hit does not cancel it (owner), but for a stagger: hits past the body's interrupt mark break it (the owner's decision of 2026-12-07, gameplay/combat/README.md, "Stagger": it fizzles, its mana is paid, no cooldown starts); being downed cancels it, and so does a rebuild of the staff. The staff's wind pose (`StaffPoses`) plays over it.
 - **The staff's `cooldown`** runs after the cycle's last cast, after its wind-down (they add; the corner panel's dashed bar shows it). The dev staff's is 0. `cast_delay` and `recharge` are gone.
 - **Payloads add no time to the staff.** A payload group's wind-up delays its launch where its trigger fired (the same rule as a cast; `on hit · charge · bolt` fires a charged bolt from the hit point); it has no wind-down, since no staff waits on it. A swing or slam no staff holds winds up on its own after it leaves, played by its stand-in, and its payload's wait is shorter by that much: one wait, as long as it was (docs/DECISIONS.md, 2026-11-30).
 - **Mana** is checked at the press and paid at the release (owner), so a cast that never leaves costs nothing. It is what limits the big cards now (familiar, decoy, dash, orbit, teleport, swap).
@@ -45,7 +45,7 @@ They follow the plain rule (owner: "Cant swing just follow the new wind_up rules
 
 - **The telegraph is the wind-up** (owner: "regular enemies should just have staffs with a higher wind_up, which then allows for showing the telegraph"). An enemy staff gets a `wind_up` (draft 0.4–0.6 s); `CreatureLook` telegraphs while its caster winds up, instead of while its AI is in `WINDUP`.
 - **The AI keeps aiming while it winds up** (owner, 2026-11-06: "Lets try to just have the AI aim while winding up aswell - we can always change this again"). The brain's `WINDUP` state stops being a timer of its own: the AI presses, then tracks its target until the cast leaves. Its aim error is drawn as today.
-- A telegraph still always comes true: nothing cancels a wind-up but being downed, and the mana was checked at the press.
+- A telegraph still always comes true: nothing cancels a wind-up but being downed, and the mana was checked at the press. (Since 2026-12-07 the players may also break it on purpose: a stagger past the body's mark, and its telegraph breaks apart; gameplay/combat/README.md, "Stagger".)
 - `AIProfile.windup_scale` and "a windup lasts longer for a more dangerous cast" go: how long an enemy warns is its staff's and its cards' data.
 
 ## Retune (drafts for the sandbox)

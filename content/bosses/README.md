@@ -8,7 +8,7 @@ Boss fights with several phases, fair and readable for 1 to 4 players. The examp
 
 A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with no script of its own**. A behaviour the AI lacks goes into `gameplay/ai/` for every enemy, never into one boss.
 
-- **Data:** an `EnemyBase` (`core/base/enemy_base.gd`) `.tres`: `id` (the folder's name), `display_name`, `lore`, `max_health`, `health_per_player` (share added per player after the first, live), `move_speed`, `contact_damage`, `boss = true`, `size`, `hit_color`, `stats`, `biomes`, `min_depth`.
+- **Data:** an `EnemyBase` (`core/base/enemy_base.gd`) `.tres`: `id` (the folder's name), `display_name`, `lore`, `max_health`, `health_per_player` (share added per player after the first, live), `move_speed`, `contact_damage`, `boss = true`, `size`, `hit_color`, `stats`, `stagger` (`boss`: its kind of stagger meter, which dazes it on a full meter; `mini_boss` for a mini boss; gameplay/combat/README.md, "Stagger"), `biomes`, `min_depth`.
 - **Stats:** `stats`, an `ActorStats` (core/base/actor_stats.gd): `power`, `mass`, `spell_scale` (size, never reach), `resist_*`. A phase may set its own (null keeps the last).
 - **Lore:** one line, at most 60 characters; `Registry.validate_story` checks it. Add its name and story to docs/STORY.md in the same PR.
 - **Staffs:** `StaffCards` sub-resources of its `.tres`, never files in `content/wizard/staffs/`. Each `StaffBase` has `slots`, `wind_up` (the telegraph), `cooldown` (up to 30 s), `first_wait`, its mana, and player card ids in slot order. Moment cues: `wind_cue`, `move_cue`, `cast_cue`, `wall_cue`.

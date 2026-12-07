@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="StaggerRules" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/stagger_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://core/base/stagger_kind.gd" id="2_kind"]
+
+[sub_resource type="Resource" id="Resource_enemy"]
+script = ExtResource("2_kind")
+id = &"enemy"
+mark_share = 0.25
+drain_share = 0.4
+
+[sub_resource type="Resource" id="Resource_elite"]
+script = ExtResource("2_kind")
+id = &"elite"
+mark_share = 0.35
+drain_share = 0.4
+
+[sub_resource type="Resource" id="Resource_soul"]
+script = ExtResource("2_kind")
+id = &"soul"
+mark_share = 0.25
+drain_share = 0.4
+
+[sub_resource type="Resource" id="Resource_wizard"]
+script = ExtResource("2_kind")
+id = &"wizard"
+mark_share = 0.25
+drain_share = 0.4
+told = true
+
+[sub_resource type="Resource" id="Resource_mini_boss"]
+script = ExtResource("2_kind")
+id = &"mini_boss"
+mark_share = 0.15
+dazes = true
+drain_share = 0.15
+told = true
+
+[sub_resource type="Resource" id="Resource_boss"]
+script = ExtResource("2_kind")
+id = &"boss"
+mark_share = 0.1
+dazes = true
+drain_share = 0.1
+told = true
+
+[resource]
+script = ExtResource("1_rules")
+kinds = Array[ExtResource("2_kind")]([SubResource("Resource_enemy"), SubResource("Resource_elite"), SubResource("Resource_soul"), SubResource("Resource_wizard"), SubResource("Resource_mini_boss"), SubResource("Resource_boss")])
+daze_scale = 2.5
+shove_share = 0.02
+freeze_share = 0.5
+daze_seconds = 2.0
+fallback = &"enemy"

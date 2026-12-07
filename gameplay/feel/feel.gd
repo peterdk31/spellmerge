@@ -169,6 +169,7 @@ const SpecialRoomLooksScript := preload("res://gameplay/feel/special_room_looks.
 const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
+const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
@@ -372,6 +373,10 @@ const BOSS_INTRO: StringName = &"boss_intro"
 ## How much quieter an enemy's cast sounds than a wizard's (decibels; the owner, 2026-11-18: an
 ## audio telegraph, under the players' own).
 const ENEMY_CAST_VOLUME: float = -6.0
+## The cue a broken wind-up plays on its staff tip (`cast_interrupted`, gameplay/combat/README.md,
+## "Stagger"), and the one a daze plays over its body (`actor_dazed`).
+const WIND_BROKEN_CUE: StringName = &"wind_broken"
+const DAZED_CUE: StringName = &"dazed"
 ## The sound of a cast whose carrier card names none of its own (`cast_sounds.gd`).
 const CAST_SOUND: StringName = CastSoundsScript.FALLBACK
 
@@ -682,6 +687,8 @@ var _armory: ArmoryLooksScript = null
 var _reward_items: RewardItemsScript = null
 ## The health bars over wizards whose seat drives another body (`away_bars.gd`, items I8).
 var _away_bars: AwayBarsScript = null
+## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
+var _stagger_bars: StaggerBarsScript = null
 ## Its settings, read through Feel (read only; their `set_*` below).
 var mote_cap: int:
 	get:
@@ -1215,6 +1222,9 @@ func _ready() -> void:
 	_away_bars = AwayBarsScript.new()
 	_away_bars.name = "AwayBars"
 	add_child(_away_bars)
+	_stagger_bars = StaggerBarsScript.new()
+	_stagger_bars.name = "StaggerBars"
+	add_child(_stagger_bars)
 	_hub_dark = HubDarkScript.new()
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
@@ -1276,6 +1286,8 @@ func _ready() -> void:
 	ViewLater.hear_at(events.carrier_shown, _job_beams._on_carrier_shown, _job_beams._carrier_shown_moment)
 	ViewLater.hear_at(events.cast_winding, _job_casts._on_cast_winding, _job_casts._winding_moment)
 	ViewLater.hear(events.aim_locked, _job_casts._on_aim_locked)
+	ViewLater.hear_at(events.cast_interrupted, _job_casts._on_cast_interrupted, _job_casts._interrupted_moment)
+	ViewLater.hear_at(events.actor_dazed, _job_statuses._on_actor_dazed, _job_cues._first_body_moment)
 	ViewLater.hear(events.carrier_spell_ended, _on_carrier_spell_ended)
 	ViewLater.hear_at(events.carrier_ended, _job_cues._on_carrier_ended, _job_cues._cue_moment)
 	ViewLater.hear_at(events.cast_left, _job_casts._on_cast_left, _job_casts._cast_left_moment)
@@ -1412,6 +1424,9 @@ func step(real_delta: float) -> void:
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
+	if _stagger_bars != null:
+		_stagger_bars.combat = combat
+		_stagger_bars.step(real_delta)
 	_intro_wait.settle()
 	_job_hits._step_reactions(real_delta)
 	_job_beams._step_shown_beams(real_delta)
@@ -1827,6 +1842,11 @@ func altar_seats() -> AltarSeatsScript:
 ## The health bars over wizards whose seat is away (for tests).
 func away_bars() -> AwayBarsScript:
 	return _away_bars
+
+
+## The stagger meters' bars and dazes (for tests and screenshots).
+func stagger_bars() -> StaggerBarsScript:
+	return _stagger_bars
 
 
 ## The markers for teammates out of the picture (for tests).

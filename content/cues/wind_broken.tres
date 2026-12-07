@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wind_broken"
+parts = Array[Dictionary]([{"flash": &"puff", "zoom": 1, "particles": true, "color": Color(0.9568627, 0.945098, 0.9176471, 1)}, {"part": &"motes", "kind": &"spark", "count": 10, "radius": 14.0, "spread": 360.0, "ring": true, "color": Color(0.9568627, 0.945098, 0.9176471, 1)}, {"part": &"motes", "kind": &"smoke", "count": 4, "radius": 6.0, "spread": 60.0, "way": &"up", "life": 0.6}])
+sound = &"deflect"

@@ -150,6 +150,35 @@ func _winding_moment(args: Array) -> Array:
 	return moment
 
 
+## A cast's wind-up was broken (`cast_interrupted`: a stagger past its caster's mark, or a daze;
+## gameplay/combat/README.md, "Stagger"): its lane breaks apart (`Lanes.break_apart`) and the
+## `wind_broken` cue plays on the staff tip where it was then, for any caster (a wizard's wind-up
+## too: they see their own cast fizzle). Its tip, aim and body are as it was sent
+## (`_interrupted_moment`).
+func _on_cast_interrupted(caster: int, staff: int, tag: int, origin: Vector2, way: Vector2, body: int, place: Vector2, anchor: Vector2) -> void:
+	if feel._lanes != null:
+		feel._lanes.break_apart(caster, staff)
+	var table: ActorsView = feel._actor_view()
+	var at: Vector2 = origin if origin.is_finite() else place
+	if table == null or not at.is_finite():
+		return
+	_job_cues.begin_moment(caster, body, place, anchor)
+	_job_cues.play_cue(FeelScript.WIND_BROKEN_CUE, caster, at, way if way.is_finite() else Vector2.ZERO, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, tag, true, FeelScript.NO_BODY, feel._ramp_of(caster), table.node_of(caster) as Node2D)
+	_job_cues.end_moment()
+
+
+## The moment of a `cast_interrupted` (`ViewLater.hear_at`, read as it is sent): where its caster
+## held its staff and aimed then, then its `body_moment`.
+func _interrupted_moment(args: Array) -> Array:
+	var spells: Node = feel.spells
+	var caster: int = args[0] as int
+	var origin: Vector2 = spells.call(&"aim_origin_of", caster) if spells != null and spells.has_method(&"aim_origin_of") else Vector2.INF
+	var way: Vector2 = spells.call(&"aim_of", caster) if spells != null and spells.has_method(&"aim_of") else Vector2.INF
+	var moment: Array = [origin, way]
+	moment.append_array(_job_cues.body_moment(caster, caster))
+	return moment
+
+
 ## An enemy's AI locked its aim on the cast it winds up (`aim_locked`, boss plan OB14): its lane
 ## flashes, a beat that says "it no longer follows you".
 func _on_aim_locked(caster: int, staff: int) -> void:

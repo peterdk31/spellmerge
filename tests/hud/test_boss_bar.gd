@@ -57,6 +57,27 @@ func test_a_boss_shown_fills_the_bar_and_its_health_follows() -> void:
 	check_equal(bar.shown_boss(), -1, "none")
 
 
+## The stagger line under the health (gameplay/combat/README.md, "Stagger"): the shown boss's meter
+## as `stagger_changed` tells it, eased over frames to the share and its notch (docs/STYLE.md,
+## "Smooth"); another actor's meter is not its.
+func test_the_stagger_line_eases_to_the_boss_s_meter() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_health_changed.emit(7, 400.0, 400.0)
+	check_equal(bar.shown_stagger(), Vector2(0.0, 1.0), "an empty meter")
+	bus.stagger_changed.emit(7, 0.5, 0.8, false)
+	bus.stagger_changed.emit(3, 1.0, 1.0, false)
+	bar.step(1.0 / 60.0)
+	var first: Vector2 = bar.shown_stagger()
+	check(first.x > 0.0 and first.x < 0.5, "it eases toward half, not in one frame: %s" % first)
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.shown_stagger(), Vector2(0.5, 0.8), "then shows the meter and its notch")
+	bus.boss_hidden.emit(7)
+	bar.step(1.0 / 60.0)
+	check(bar.shown_stagger().x < 0.5, "a boss gone takes its meter with it")
+
+
 func test_with_two_bosses_the_first_shows_until_it_goes() -> void:
 	var bar: BossBarScript = hud.get_boss_bar()
 	bus.boss_shown.emit(4, "First", "", PackedFloat32Array(), false)

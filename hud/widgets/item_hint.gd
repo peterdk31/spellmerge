@@ -12,12 +12,17 @@ extends Control
 ##
 ## Display only: it reads no input (the HUD's panels send A as `item_take_requested`) and sends
 ## nothing. Its owner places it (`place_over`): over the item's place in the world as the camera
-## shows it now. The shake runs on real time (`step`). At an altar (docs/milestones/run-loop.md, RL4)
-## it may show a second row: the X glyph (`alternate`) and what X steps A to (`show_item`'s `alt`).
+## shows it now. The shake runs on real time (`step`).
+## Its top is one row of what the buttons do (`hud/widgets/action_row.gd`; the owner, 2026-12-07: "as
+## little text as possible for the actions"): A and its verb first, then `show_item`'s `more` entries
+## beside it: over a staff's card X (`alternate`) with the switch icon and the glyph of the hand it is
+## compared with now (`compare_entry`), at an altar (docs/milestones/run-loop.md, RL4) Y (`extra`)
+## with the next icon, stepping what A does there (`next_entry`). A change of the row cross-fades.
 ## Over an item with stats (the owner, 2026-12-07) it shows the item card (`hud/widgets/item_card.gd`,
-## `show_card`) under its words in place of the tooltip's line: the item's numbers compared with what
-## it would replace; its second row then may say what X compares with next ("Compare with RT").
-## The card unrolls (`step`), the hint growing upward with it, its lower edge kept over the item.
+## `show_card`) under its row in place of the tooltip's line: the item's numbers compared with what
+## it would replace; the card names the item, so the row then says the verb alone ("Take",
+## "Buy (14)"; `show_item`'s `named` false). The card unrolls (`step`), the hint growing upward with
+## it, its lower edge kept over the item.
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -25,8 +30,9 @@ extends Control
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
-const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 
 ## What A is called on the hint: a ground item's, and a shop item's (`BUY`, with its price).
 const VERB: String = "Take"
@@ -53,8 +59,10 @@ const ARMORY: int = MERGER + 1
 const NOTE: int = -2
 ## The button that takes it (A; F or Enter on the keyboard, never Space, which casts).
 const ACTION: StringName = &"take"
-## The button of its second row (an altar's next action).
-const ALT_ACTION: StringName = &"alternate"
+## The button that steps the hand a staff's card is compared with (X), and the one that steps what A
+## does at an altar (Y; R on the keyboard).
+const COMPARE_ACTION: StringName = &"alternate"
+const NEXT_ACTION: StringName = &"extra"
 const FONT_SIZE: int = 8
 const PAD: float = 3.0
 const GAP: float = 3.0
@@ -78,12 +86,10 @@ const DIM: Color = Color(0.7, 0.72, 0.8)
 
 var _input: InputManagerScript = null
 var _spells: SpellsScript = null
-var _glyph: ActionGlyphScript = null
-var _alt_glyph: ActionGlyphScript = null
-## The item card under its words (shown by `show_card`).
+## Its row of what the buttons do.
+var _row: ActionRowScript = null
+## The item card under its row (shown by `show_card`).
 var _card: ItemCardScript = null
-## The second row's words (empty: no second row).
-var _alt: String = ""
 var _player: int = 0
 ## The item shown (-1: none) and its view (`ground_item_changed`'s).
 var _item: int = -1
@@ -111,13 +117,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	visible = false
-	_glyph = ActionGlyphScript.new()
-	_glyph.name = "Glyph"
-	add_child(_glyph)
-	_alt_glyph = ActionGlyphScript.new()
-	_alt_glyph.name = "AltGlyph"
-	_alt_glyph.visible = false
-	add_child(_alt_glyph)
+	_row = ActionRowScript.new()
+	_row.name = "Actions"
+	_row.position = Vector2(PAD, PAD)
+	add_child(_row)
 	_card = ItemCardScript.new()
 	_card.name = "Card"
 	_card.framed = false
@@ -129,40 +132,41 @@ func _init() -> void:
 func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 	_input = input
 	_spells = spells
-	_glyph.bind(input)
-	_alt_glyph.bind(input)
+	_row.bind(input)
 
 
 ## Show `view` (the item `item`) for `player`; item -1 or an empty view hides it. `verb` is what A
-## does (VERB, or BUY for a shop's item, whose view's `price` follows its name; empty: the name alone,
-## a shop's reroll sign's "Reroll shelf"). `alt`: the second row's words beside the X glyph (empty: none).
-func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, alt: String = "") -> void:
+## does (VERB, or BUY for a shop's item, whose view's `price` follows; empty: the name alone, a shop's
+## reroll sign's "Reroll shelf"). `named`: the item's name follows the verb (false while its card,
+## which names it, shows: "Take", "Buy (14)"). `more`: the row's entries after A's (`compare_entry`,
+## `next_entry`).
+func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, more: Array[Dictionary] = [], named: bool = true) -> void:
 	var was_item: int = _item
+	var was_shown: bool = _item >= 0 or _note
 	_player = player
 	_item = item if not view.is_empty() else -1
 	_view = view if _item >= 0 else {}
 	_shake_left = 0.0
+	_row.refused = false
 	_note = false
 	if _item != was_item:
 		# Another item (or none): its card, if any, comes with its own show_card.
 		_card.reset()
 	visible = _item >= 0
-	_alt = alt if visible else ""
-	if _alt_glyph != null:
-		_alt_glyph.visible = _alt != ""
-		if _alt != "":
-			_alt_glyph.show_action(player, ALT_ACTION)
 	if not visible:
+		_row.show_entries(player, [], false)
 		return
-	if _glyph != null:
-		_glyph.visible = true
-		_glyph.show_action(player, ACTION)
-	_lead = "" if verb == "" else verb + " "
-	_title = _lead + String(view.get("name", ""))
+	var shown_name: String = String(view.get("name", "")) if named or verb == "" else ""
+	_price = " (%d)" % int(view["price"]) if view.has("price") else ""
+	# With no name the price follows the verb in its colour; else the name's, in the tier's.
+	_lead = verb + _price if shown_name == "" else ("" if verb == "" else verb + " ")
+	var named_words: String = shown_name + _price if shown_name != "" else ""
+	_title = _lead + named_words
 	_name_tint = name_tint_of(view)
 	_edge = edge_of(view)
-	_price = " (%d)" % int(view["price"]) if view.has("price") else ""
-	_title += _price
+	var entries: Array[Dictionary] = [ActionRowScript.entry(ACTION, _lead, ActionRowScript.Icon.NONE, &"", named_words, _name_tint)]
+	entries.append_array(more)
+	_row.show_entries(player, entries, was_shown)
 	_line = tooltip_line(view)
 	_icons.clear()
 	for id: Variant in view.get("cards", []):
@@ -170,6 +174,17 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, al
 			_icons.append(_spells.component_icon_for(StringName(id), ICON))
 	_lay_out()
 	queue_redraw()
+
+
+## The row's entry for X over a staff's card: the switch icon, then the glyph of the hand compared now
+## (`hand` 0 to 3: RB, RT, LB, LT, the staffs' cast buttons).
+static func compare_entry(hand: int) -> Dictionary:
+	return ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand))
+
+
+## The row's entry for Y at an altar with more than one action: the next icon (Y steps what A does).
+static func next_entry() -> Dictionary:
+	return ActionRowScript.entry(NEXT_ACTION, "", ActionRowScript.Icon.NEXT)
 
 
 ## The edge a hint for `view` is drawn with: its tier's colour from uncommon up (`LootTier`), else EDGE.
@@ -198,12 +213,10 @@ func show_note(player: int, words: String) -> void:
 	_shake_left = 0.0
 	_note = true
 	_card.reset()
+	var was_shown: bool = visible and (_item >= 0 or _note)
 	visible = true
-	_alt = ""
-	if _alt_glyph != null:
-		_alt_glyph.visible = false
-	if _glyph != null:
-		_glyph.visible = false
+	_row.refused = false
+	_row.show_entries(player, [ActionRowScript.entry(&"", words)], was_shown)
 	_title = words
 	_price = ""
 	_lead = ""
@@ -251,7 +264,7 @@ func item() -> int:
 	return _item
 
 
-## The words on it ("Take Wild star") and the tooltip's line of numbers (for tests).
+## The words of its A ("Take", "Take Wild star" with no card) and the tooltip's line of numbers (for tests).
 func title() -> String:
 	return _title
 
@@ -260,9 +273,9 @@ func line() -> String:
 	return _line
 
 
-## The second row's words beside X ("Sell Spark +2"; empty: none) (for tests).
-func alt() -> String:
-	return _alt
+## Its row of what the buttons do (for tests).
+func row() -> ActionRowScript:
+	return _row
 
 
 ## True while it shakes red after a refused take.
@@ -285,6 +298,7 @@ func refuse(item: int) -> void:
 	if item != _item or _item < 0:
 		return
 	_shake_left = SHAKE_TIME
+	_row.refused = true
 	queue_redraw()
 
 
@@ -295,11 +309,13 @@ func place_over(point: Vector2, stack: int = 0) -> void:
 	position = _placed + _shake_offset()
 
 
-## Real time for the shake; a frame of its card (unrolling, fading), its lower edge kept where it was.
+## Real time for the shake; a frame of its row (cross-fading) and its card (unrolling, fading), its
+## lower edge kept where it was.
 func step(delta: float) -> void:
-	if _card.is_moving():
+	if _card.is_moving() or _row.is_moving():
 		var was: Vector2 = size
 		_card.step()
+		_row.step()
 		_lay_out()
 		if size != was:
 			_placed -= Vector2(roundf((size.x - was.x) * 0.5), size.y - was.y)
@@ -308,6 +324,7 @@ func step(delta: float) -> void:
 	if _shake_left <= 0.0:
 		return
 	_shake_left = maxf(_shake_left - delta, 0.0)
+	_row.refused = _shake_left > 0.0
 	position = _placed + _shake_offset()
 	queue_redraw()
 
@@ -318,23 +335,14 @@ func _shake_offset() -> Vector2:
 	return Vector2(roundf(sin(_shake_left * SHAKE_RATE) * SHAKE_PIXELS * _shake_left / SHAKE_TIME), 0.0)
 
 
-## The room the button's glyph takes before the words (with its gap); none for a note.
-func _glyph_width() -> float:
-	if _note:
-		return -GAP
-	return _glyph.custom_minimum_size.x if _glyph != null else 10.0
-
-
 func _font() -> Font:
 	return get_theme_default_font()
 
 
 func _lay_out() -> void:
 	var font: Font = _font()
-	var glyph_width: float = _glyph_width()
-	var top_width: float = glyph_width + GAP + font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	var width: float = top_width
-	var height: float = float(ActionGlyphScript.GLYPH_HEIGHT)
+	var width: float = _row.width_now()
+	var height: float = ActionRowScript.HEIGHT
 	if _card.visible:
 		# The card in place of the tooltip's line and icons.
 		_card.position = Vector2(PAD, PAD + height + GAP)
@@ -346,15 +354,7 @@ func _lay_out() -> void:
 	if not _icons.is_empty() and not _card.visible:
 		width = maxf(width, float(_icons.size()) * (ICON + ICON_GAP) - ICON_GAP)
 		height += GAP + ICON
-	if _alt != "":
-		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
-		width = maxf(width, alt_width + GAP + font.get_string_size(_alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
-		height += GAP + float(ActionGlyphScript.GLYPH_HEIGHT)
 	size = Vector2(ceilf(width + PAD * 2.0), ceilf(height + PAD * 2.0))
-	if _glyph != null:
-		_glyph.position = Vector2(PAD, PAD)
-	if _alt_glyph != null:
-		_alt_glyph.position = Vector2(PAD, size.y - PAD - float(ActionGlyphScript.GLYPH_HEIGHT))
 
 
 func _draw() -> void:
@@ -364,14 +364,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
 	draw_rect(Rect2(Vector2.ZERO, size), REFUSED if refused else _edge, false, 1.0)
 	var font: Font = _font()
-	var glyph_width: float = _glyph_width()
-	var y: float = PAD + float(ActionGlyphScript.GLYPH_HEIGHT) - 2.0
-	var words_at: float = PAD + glyph_width + GAP
-	var lead_width: float = font.get_string_size(_lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x if _lead != "" else 0.0
-	if _lead != "":
-		draw_string(font, Vector2(words_at, y), _lead, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else TEXT)
-	draw_string(font, Vector2(words_at + lead_width, y), _title.substr(_lead.length()), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, REFUSED if refused else _name_tint)
-	y += 2.0
+	var y: float = PAD + ActionRowScript.HEIGHT
 	if _line != "" and not _card.visible:
 		y += GAP + float(FONT_SIZE)
 		draw_string(font, Vector2(PAD, y - 1.0), _line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)
@@ -382,7 +375,3 @@ func _draw() -> void:
 			if icon != null:
 				draw_texture_rect(icon, Rect2(Vector2(x, y), Vector2(ICON, ICON)), false)
 			x += ICON + ICON_GAP
-	if _alt != "":
-		var alt_width: float = _alt_glyph.custom_minimum_size.x if _alt_glyph != null else 10.0
-		var alt_y: float = size.y - PAD - 2.0
-		draw_string(font, Vector2(PAD + alt_width + GAP, alt_y), _alt, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)

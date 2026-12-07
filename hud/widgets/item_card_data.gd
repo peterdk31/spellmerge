@@ -11,7 +11,7 @@ extends RefCounted
 ##
 ## **A staff is compared with the hand it would go on:** the first free hand (compared with nothing),
 ## else the hand of the staff most like it (the same staff), else RB; `next_hand` steps through the
-## four (X on the hint: "Compare with RT"). **A relic** is compared with nothing for now (the relic
+## four (X wherever the card shows: the hint's row shows X, the switch icon and the hand's glyph). **A relic** is compared with nothing for now (the relic
 ## slots are another task's). Cards, potions and the rest are not compared.
 ##
 ##     var subject: Dictionary = data.subject_of(seat, view)
@@ -19,6 +19,7 @@ extends RefCounted
 ##     card.show_card(subject, data.against_of(seat, subject, hand), data.against_words(seat, subject, hand))
 
 const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const InventoryMirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
@@ -34,7 +35,6 @@ const CARD_ICON: float = 8.0
 const VS_STAFF: String = "vs %s (%s)"
 const VS_EMPTY: String = "vs empty hand (%s)"
 const VS_NOTHING: String = "vs nothing worn"
-const COMPARE_WITH: String = "Compare with %s"
 
 ## Spells (a staff's preview, its cards' icons) and the registry (a staff's content, an item's look);
 ## either may be null (tests): what it needs of them is then left out.
@@ -139,6 +139,12 @@ func default_hand(seat: int, subject: Dictionary) -> int:
 	return 0
 
 
+## The button of hand `hand` (its staff's cast: RB, RT, LB, LT on a pad), for its glyph; `&""` for none.
+static func hand_action(hand: int) -> StringName:
+	var casts: Array[StringName] = InputManagerScript.CAST_ACTIONS
+	return casts[hand] if hand >= 0 and hand < casts.size() else &""
+
+
 ## The hand after `hand` (back to RB after LT).
 static func next_hand(hand: int) -> int:
 	return (maxi(hand, -1) + 1) % HANDS
@@ -167,10 +173,6 @@ func against_words(seat: int, subject: Dictionary, hand: int) -> String:
 		return VS_EMPTY % HAND_NAMES[hand]
 	return VS_STAFF % [_plan_name(plan), HAND_NAMES[hand]]
 
-
-## The words beside X that step the comparison to the hand after `hand` ("Compare with RT").
-static func compare_words(hand: int) -> String:
-	return COMPARE_WITH % HAND_NAMES[next_hand(hand)]
 
 
 ## A staff's preview: its content's numbers with the view's own (a rolled staff's), its cards

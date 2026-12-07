@@ -126,10 +126,12 @@ extends CanvasLayer
 ##   (`shelf_near_changed`) is shown the same way, "Buy" and its price, and `take` buys it
 ##   (`shelf_buy_requested`; connected biomes CB11's follow-up): what the wizard stands at decides
 ##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
-##   (docs/milestones/run-loop.md, RL4) X (`alternate`, no menu open) steps what A does there
-##   (`ItemHints.cycle`): buy, reroll the altar with a reward reroll (`altar_reroll_requested`), sell a
-##   card held (`card_sell_requested`). Elsewhere X over a staff's item card steps the hand it is
-##   compared with. The item cards (`widgets/item_card.gd`, the owner's of 2026-12-07) are made by one
+##   (docs/milestones/run-loop.md, RL4) Y (`extra`, R on the keyboard, no menu open) steps what A does
+##   there (`ItemHints.step_action`): buy, reroll the altar with a reward reroll
+##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the held map's
+##   too, so a held Y there steps once and shows the map. X (`alternate`, no menu open, no map held)
+##   over a staff's item card steps the hand it is compared with, wherever the card shows (the owner,
+##   2026-12-07: X does the same in the hint and the reward menu). The item cards (`widgets/item_card.gd`, the owner's of 2026-12-07) are made by one
 ##   `ItemCardData` (`widgets/item_card_data.gd`, made here), shared by the hints and the reward menus.
 ## - The merge menus (`hud/menus/merge/`, nodes Root/Merge1 to Root/Merge4, made here; run loop RL6b):
 ##   at a Spellmerger's stone with a pair to merge, A (the item hints' `merger_of`, after a reward item)
@@ -192,6 +194,8 @@ const START_ACTION: StringName = &"accept"
 const TAKE_ACTION: StringName = &"take"
 ## X in play: at an altar, the next of what A does there (docs/milestones/run-loop.md, RL4).
 const ALTERNATE_ACTION: StringName = &"alternate"
+## Y (R on the keyboard): at an altar, the next of what A does there.
+const EXTRA_ACTION: StringName = &"extra"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
@@ -256,6 +260,7 @@ var _seen_inventory: Array[int] = [0, 0, 0, 0]
 var _seen_start: Array[int] = [0, 0, 0, 0]
 var _seen_take: Array[int] = [0, 0, 0, 0]
 var _seen_alternate: Array[int] = [0, 0, 0, 0]
+var _seen_extra: Array[int] = [0, 0, 0, 0]
 ## By seat * 4 + slot: each d-pad arm's (`quick_*`) press count at the last poll.
 var _seen_quick: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
@@ -385,6 +390,7 @@ func _ready() -> void:
 			_seen_start[player] = input.get_press_count(player, START_ACTION)
 			_seen_take[player] = input.get_press_count(player, TAKE_ACTION)
 			_seen_alternate[player] = input.get_press_count(player, ALTERNATE_ACTION)
+			_seen_extra[player] = input.get_press_count(player, EXTRA_ACTION)
 			_dpad_pressed(player)
 	# The menus' focus moves and backs, heard before any menu hears UIFocus, so it knows a press
 	# was a choice or a back before that menu moves the focus in answer (ui_sounds.gd).
@@ -659,6 +665,9 @@ func poll() -> void:
 		var alternate_count: int = input.get_press_count(player, ALTERNATE_ACTION)
 		var alternate_now: bool = alternate_count > _seen_alternate[player]
 		_seen_alternate[player] = alternate_count
+		var extra_count: int = input.get_press_count(player, EXTRA_ACTION)
+		var extra_now: bool = extra_count > _seen_extra[player]
+		_seen_extra[player] = extra_count
 		var dpad: int = _dpad_pressed(player)
 		var had_menu: bool = _had_menu[player]
 		# The open Y map's pick: the d-pad moves it and A there teleports (the owner, 2026-11-19 and
@@ -716,6 +725,9 @@ func poll() -> void:
 					_speech.press(player)
 			if alternate_now and not map_held and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
 				_item_hints.cycle(player)
+			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
+				# Not kept from a held map: on a pad Y is the map's button too.
+				_item_hints.step_action(player)
 			if paused_now:
 				_on_pause_pressed(player)
 			elif back_now and _may_open_menu(player, had_menu):

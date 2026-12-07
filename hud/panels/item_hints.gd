@@ -16,9 +16,9 @@ extends Control
 ## is the offer A opens (the panels open its reward menu).
 ## At an altar (docs/milestones/run-loop.md, RL4; its view's `altar`, `altar_title` and `more`) the hint
 ## has a list of what A may do there: buy the item (none at a spot standing empty), then each of the
-## view's `more` (a reward reroll of the altar, a sale of each card held). X (`alternate`; the panels
-## call `cycle`) steps to the next, the hint showing what A does now and, beside the X glyph, what X
-## steps to; `shelf_action(player)` is what A does (the panels send `shelf_buy_requested`,
+## view's `more` (a reward reroll of the altar, a sale of each card held). Y (`extra`; R on the
+## keyboard; the panels call `step_action`) steps to the next, the hint showing what A does now and
+## the Y glyph with the next icon beside it; `shelf_action(player)` is what A does (the panels send `shelf_buy_requested`,
 ## `altar_reroll_requested` or `card_sell_requested`). A refused sale or reroll
 ## (`card_sell_refused`, `altar_reroll_refused`) shakes it.
 ## At a Spellmerger's stone (`merger_near_changed`, run loop RL6b) the hint says "Merge cards", when no
@@ -31,9 +31,11 @@ extends Control
 ## Over a ground item, and a shop's or altar's item to buy, the hint shows the item card (the owner,
 ## 2026-12-07: stats and comparisons before an item is taken; `item_card_data.gd` makes it from the
 ## view and the seat's hands, `card_data`, set by `panels.gd`): a staff compared with the hand it would
-## go on, and X (where it is not an altar's) steps the hand compared with ("Compare with RT",
-## `cycle`); the card is made again when the seat's staffs or hands change. In a split screen the card
-## is the narrower one (`ItemHint.set_compact`).
+## go on, and X steps the hand compared with (`cycle`; the owner, 2026-12-07: X does that wherever the
+## card shows, an altar's item too), the row showing X, the switch icon and the hand's glyph
+## (`ItemHint.compare_entry`); the row then says the verb alone, the card naming the item. The card is
+## made again when the seat's staffs or hands change. In a split screen the card is the narrower one
+## (`ItemHint.set_compact`).
 ## Display only: it reads no input.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -154,19 +156,25 @@ func shelf_action(player: int) -> Dictionary:
 	return action
 
 
-## X at an altar: A's next action there (back to the first after the last); elsewhere, over a staff's
-## card, the next hand its card compares with (`ItemCardData.next_hand`). False, nothing done, with
-## neither shown.
+## Y at an altar: A's next action there (back to the first after the last). False, nothing done, with
+## no altar of more than one action shown.
+func step_action(player: int) -> bool:
+	if player < 0 or player >= PLAYER_COUNT or shelf_of(player) < 0:
+		return false
+	var options: Array[Dictionary] = _options(player)
+	if options.size() < 2:
+		return false
+	_choice[player] = (_choice[player] + 1) % options.size()
+	_choice_key[player] = _key_of(options[_choice[player]])
+	_show(player)
+	return true
+
+
+## X over a staff's card (a ground item's, a shop's or an altar's to buy): the next hand its card
+## compares with (`ItemCardData.next_hand`). False, nothing done, with no staff's card shown.
 func cycle(player: int) -> bool:
 	if player < 0 or player >= PLAYER_COUNT:
 		return false
-	if shelf_of(player) >= 0 and _ground[player] < 0:
-		var options: Array[Dictionary] = _options(player)
-		if options.size() >= 2:
-			_choice[player] = (_choice[player] + 1) % options.size()
-			_choice_key[player] = _key_of(options[_choice[player]])
-			_show(player)
-			return true
 	if not _hints[player].visible or card_data == null or not ItemCardDataScript.compares_hands(_subjects[player]):
 		return false
 	_hand[player] = ItemCardDataScript.next_hand(_hand_of(player, _subjects[player]))
@@ -344,7 +352,7 @@ func _show(player: int) -> void:
 	if _ground[player] >= 0:
 		_at[player] = _ground_at[player]
 		var subject: Dictionary = _subject_of(player, _ground_view[player])
-		_hints[player].show_item(player, _ground[player], _ground_view[player], ItemHintScript.VERB, _compare_alt(player, subject))
+		_hints[player].show_item(player, _ground[player], _ground_view[player], ItemHintScript.VERB, _compare_more(player, subject), subject.is_empty())
 		_put_card(player, subject)
 	elif _shelf[player] >= 0:
 		_at[player] = _shelf_at[player]
@@ -382,7 +390,7 @@ func _show_armory(player: int) -> void:
 
 
 ## Player `player`'s shop thing: a sign's "Reroll shelf"; an altar's action A does now (`_options`),
-## the altar's title under it and, with more than one, beside X what X steps to.
+## the altar's title under it, X's compare over a staff's card and, with more than one action, Y's.
 func _show_shelf(player: int) -> void:
 	var view: Dictionary = _shelf_view[player]
 	if view.get("kind", &"") == EventsScript.SHELF_SIGN:
@@ -401,13 +409,10 @@ func _show_shelf(player: int) -> void:
 	var shown: Dictionary = _option_view(view, options[at])
 	# The item's card while A buys it (an altar's other actions show none).
 	var subject: Dictionary = _subject_of(player, view) if StringName(options[at].get("what", &"")) == BUY_ACTION else {}
-	var next: String = ""
+	var more: Array[Dictionary] = _compare_more(player, subject)
 	if options.size() > 1:
-		var after: Dictionary = options[(at + 1) % options.size()]
-		next = _option_words(view, after)
-	else:
-		next = _compare_alt(player, subject)
-	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), next)
+		more.append(ItemHintScript.next_entry())
+	_hints[player].show_item(player, _shelf[player], shown, String(shown.get("verb", ItemHintScript.BUY)), more, subject.is_empty())
 	_put_card(player, subject)
 
 
@@ -425,11 +430,13 @@ func _hand_of(player: int, subject: Dictionary) -> int:
 	return _hand[player] if _hand[player] >= 0 else card_data.default_hand(player, subject)
 
 
-## The words beside X over a staff's card: the hand X compares with next; none for anything else.
-func _compare_alt(player: int, subject: Dictionary) -> String:
-	if card_data == null or not ItemCardDataScript.compares_hands(subject):
-		return ""
-	return ItemCardDataScript.compare_words(_hand_of(player, subject))
+## The row's entries after A's over a staff's card: X's (`ItemHint.compare_entry`, the hand compared
+## now); none for anything else.
+func _compare_more(player: int, subject: Dictionary) -> Array[Dictionary]:
+	var more: Array[Dictionary] = []
+	if card_data != null and ItemCardDataScript.compares_hands(subject):
+		more.append(ItemHintScript.compare_entry(_hand_of(player, subject)))
+	return more
 
 
 ## `player`'s hint shows `subject`'s card (compared with its hand), or rolls its card up for none.
@@ -472,11 +479,6 @@ static func _option_view(view: Dictionary, option: Dictionary) -> Dictionary:
 static func _key_of(option: Dictionary) -> String:
 	return "%s|%s" % [option.get("what", &""), option.get("id", &"")]
 
-
-## The short words of `option` beside the X glyph ("Sell Spark +2").
-static func _option_words(view: Dictionary, option: Dictionary) -> String:
-	var shown: Dictionary = _option_view(view, option)
-	return "%s %s" % [String(shown.get("verb", ItemHintScript.BUY)), String(shown.get("name", ""))]
 
 
 func _on_altar_refused(player: int, _reason: StringName) -> void:

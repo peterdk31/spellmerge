@@ -1513,7 +1513,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
-		"damage_mult": numbers.damage_mult, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}
 
 

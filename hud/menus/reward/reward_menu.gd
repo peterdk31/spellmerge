@@ -17,8 +17,9 @@ extends Control
 ## alone and pauses nothing (pillar 2). It closes by itself when the offer it shows is gone. A pick
 ## the Rewards area refuses (`reward_refused`: no room in the bag, a heal while down) opens it again
 ## on that offer, its title saying so. Display and intent only: what a pick gives is the Rewards
-## area's, told back by `rewards_waiting_changed`. **X** (`alternate`) on it sends the command
-## `reward_reroll_requested(seat, offer)` (a reward reroll spent, the owner's of 2026-11-19); the
+## area's, told back by `rewards_waiting_changed`. **Y** (`extra`; R on the keyboard) on it sends the command
+## `reward_reroll_requested(seat, offer)` (a reward reroll spent, the owner's of 2026-11-19; on Y since
+## the owner's of 2026-12-07, X being the item card's everywhere); the
 ## new choices (`reward_rerolled`) are turned over onto its cards, and a refusal
 ## (`reward_reroll_refused`: none held) shows in its title (NO_REROLL_TEXT), nothing else changing.
 ##
@@ -33,8 +34,16 @@ extends Control
 ## Under the row, the focused choice's item card (`hud/widgets/item_card.gd`, the owner's of
 ## 2026-12-07: stats and comparisons before an item is taken): its numbers compared with what it would
 ## replace (a staff with the hand it would go on, `ItemCardData.default_hand`), made by `card_data`
-## (`panels.gd`'s; none, no card). Room is kept for the tallest choice's card, so the menu's height
-## never jumps as the focus moves; the card fades from one choice to the next.
+## (`panels.gd`'s; none, no card). **X** (`alternate`) over a staff's card steps the hand it is compared
+## with (`ItemCardData.next_hand`), as it does over the item hint's (the owner, 2026-12-07); a choice
+## newly focused starts at its default hand. Room is kept for the tallest choice's card (on any hand),
+## so the menu's height never jumps as the focus moves; the card fades from one choice to the next.
+##
+## Its row of what the buttons do (`hud/widgets/action_row.gd`, as few words as may be): A "Take",
+## over a staff's card X with the switch icon and the hand's glyph, Y "Reroll"; it cross-fades as the
+## focus moves on to a choice with other actions. It sits on the title's line, the title then at the
+## left and the row at the right, where both fit beside each other (so four choices still fit a
+## quarter of the screen side by side); else on a line of its own under the card.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
@@ -43,17 +52,28 @@ const CardScript := preload("res://hud/menus/reward/reward_card.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 
 const TITLE_TEXT: String = "Pick 1 of %d"
 ## Its title after a pick was refused (`reward_refused`: a full bag, a heal while down).
 const REFUSED_TEXT: String = "Can't take that now"
-## Its title after X with no reward reroll held (`reward_reroll_refused`).
+## Its title after Y with no reward reroll held (`reward_reroll_refused`).
 const NO_REROLL_TEXT: String = "No reward rerolls"
+## The action row's words: A's and Y's.
+const TAKE_WORD: String = "Take"
+const REROLL_WORD: String = "Reroll"
+## The buttons: A picks, X steps the hand compared, Y rerolls.
+const PICK_ACTION: StringName = &"accept"
+const COMPARE_ACTION: StringName = &"alternate"
+const REROLL_ACTION: StringName = &"extra"
 const FONT_SIZE: int = CardScript.FONT_SIZE
 ## The title's line, under the menu's top edge.
 const TITLE_HEIGHT: float = 12.0
 ## The air between the row of cards and the item card under it.
 const DETAIL_GAP: float = 3.0
+## The air over the action row on a line of its own, and between it and the title on theirs.
+const ACTIONS_GAP: float = 3.0
+const ACTIONS_SPACE: float = 8.0
 ## Frames to unroll (or roll up), to slide the rim to the next card, and to slide the row.
 const OPEN_FRAMES: int = 4
 const MOVE_FRAMES: int = 4
@@ -88,6 +108,11 @@ var _detail: ItemCardScript = null
 var _subjects: Array[Dictionary] = []
 ## The version of the seat's hands its subjects were made at (`ItemCardData.version_of`).
 var _card_seen: int = 0
+## The hand X stepped the focused staff's card to (-1: its default, `ItemCardData.default_hand`).
+var _hand: int = -1
+## Its row of what the buttons do; true while it sits on the title's line (else under the item card).
+var _actions: ActionRowScript = null
+var _actions_inline: bool = false
 var _title: String = ""
 var _focused: int = -1
 var _open: bool = false
@@ -107,7 +132,7 @@ var _refused: int = -1
 var _rerolled: Array[Dictionary] = []
 ## Rolled up for a reroll: it unrolls again once the cards are turned over.
 var _rerolling: bool = false
-## X sent and not yet answered (`reward_rerolled` or `reward_reroll_refused`): A and X wait, so a
+## Y sent and not yet answered (`reward_rerolled` or `reward_reroll_refused`): A, X and Y wait, so a
 ## pick never takes a choice not yet shown and a double press never spends two.
 var _reroll_pending: bool = false
 ## Its whole height, and how far it has unrolled: 0 (rolled up) to OPEN_FRAMES.
@@ -147,12 +172,16 @@ func _ready() -> void:
 	# Its card above shows the item's icon and description already.
 	_detail.brief = true
 	add_child(_detail)
+	_actions = ActionRowScript.new()
+	_actions.name = "Actions"
+	add_child(_actions)
 
 
 ## Connect to the event bus and the focus service (called once by `panels.gd`).
 func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 	_events = events
 	_ui_focus = ui_focus
+	_actions.bind(ui_focus.input if ui_focus != null else null)
 	if _events != null:
 		ViewLater.hear(_events.rewards_waiting_changed, _on_rewards_waiting_changed)
 		ViewLater.hear(_events.reward_refused, _on_reward_refused)
@@ -164,6 +193,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.focus_changed.connect(_on_focus_changed)
 		_ui_focus.alternate.connect(_on_alternate)
+		_ui_focus.extra.connect(_on_extra)
 
 
 func is_open() -> bool:
@@ -224,6 +254,7 @@ func open_menu(offer: int = -1) -> bool:
 	_reroll_pending = false
 	_open = true
 	_unrolled = 0
+	_hand = -1
 	_lay_out()
 	_ui_focus.focus(index, _cards[0])
 	_focused = maxi(_ui_focus.focus_index(index), 0)
@@ -276,13 +307,15 @@ func step() -> void:
 		_fill_subjects(_choices_shown())
 		_show_detail()
 	_detail.step()
+	_actions.step()
+	_place_actions()
 
 
 ## True while any of its looks is still changing (for tests and screenshots).
 func is_moving() -> bool:
 	if not visible:
 		return false
-	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES or _detail.is_moving():
+	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES or _detail.is_moving() or _actions.is_moving():
 		return true
 	for at in _cards.size():
 		if _cards[at].lift != (CardScript.LIFT if at == _focused else 0):
@@ -329,6 +362,18 @@ func detail() -> ItemCardScript:
 	return _detail
 
 
+## Its row of what the buttons do (for tests and screenshots).
+func actions() -> ActionRowScript:
+	return _actions
+
+
+## The hand the focused staff's card is compared with now (-1: none).
+func compared_hand() -> int:
+	if card_data == null or _focused < 0 or _focused >= _subjects.size():
+		return -1
+	return _hand_of(_subjects[_focused])
+
+
 ## The height it has when fully unrolled.
 func full_height() -> float:
 	return _full_height
@@ -372,23 +417,70 @@ func _choices_shown() -> Array:
 	return out
 
 
-## The item card shows the focused choice's (compared with the hand it would go on), or rolls up.
+## The item card shows the focused choice's (compared with the hand X stepped to, else the one it
+## would go on), or rolls up; the action row follows.
 func _show_detail() -> void:
+	_show_actions()
 	if _focused < 0 or _focused >= _subjects.size() or _subjects[_focused].is_empty():
 		_detail.hide_card()
 		return
 	var subject: Dictionary = _subjects[_focused]
-	var hand: int = card_data.default_hand(index, subject)
+	var hand: int = _hand_of(subject)
 	_detail.show_card(subject, card_data.against_of(index, subject, hand), card_data.against_words(index, subject, hand))
 
 
-## The room the item card takes under the row: the tallest choice's card, and the gap; none for no card.
+## The hand `subject`'s card is compared with: the one X stepped to, else its default (-1: none).
+func _hand_of(subject: Dictionary) -> int:
+	if card_data == null or not ItemCardDataScript.compares_hands(subject):
+		return -1
+	return _hand if _hand >= 0 else card_data.default_hand(index, subject)
+
+
+## The action row: A takes, X steps the hand over a staff's card, Y rerolls; cross-fading once open.
+func _show_actions() -> void:
+	var entries: Array[Dictionary] = [ActionRowScript.entry(PICK_ACTION, TAKE_WORD)]
+	var subject: Dictionary = _subjects[_focused] if _focused >= 0 and _focused < _subjects.size() else {}
+	var hand: int = _hand_of(subject)
+	if hand >= 0:
+		entries.append(ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)))
+	entries.append(ActionRowScript.entry(REROLL_ACTION, REROLL_WORD))
+	_actions.show_entries(index, entries, _open and _unrolled > 0)
+	_place_actions()
+
+
+## On the title's line the row keeps to the right edge as its width eases.
+func _place_actions() -> void:
+	if _actions_inline:
+		_actions.position.x = roundf(size.x - LayoutScript.EDGE - _actions.width_now())
+
+
+## The room the action row takes under the card: none on the title's line.
+func _actions_room() -> float:
+	return 0.0 if _actions_inline else ACTIONS_GAP + ActionRowScript.HEIGHT
+
+
+## The action row at its widest (X's entry on it), for the room it is laid out in.
+func _widest_actions() -> Array[Dictionary]:
+	return [
+		ActionRowScript.entry(PICK_ACTION, TAKE_WORD),
+		ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(0)),
+		ActionRowScript.entry(REROLL_ACTION, REROLL_WORD),
+	]
+
+
+## The room the item card takes under the row: the tallest choice's card on any hand it may be
+## compared with, and the gap; none for no card.
 func _detail_room() -> float:
 	var tallest: float = 0.0
 	for subject: Dictionary in _subjects:
-		var hand: int = card_data.default_hand(index, subject) if card_data != null else -1
-		var words: String = card_data.against_words(index, subject, hand) if card_data != null else ""
-		tallest = maxf(tallest, _detail.height_for(subject, words))
+		if card_data == null:
+			tallest = maxf(tallest, _detail.height_for(subject, ""))
+			continue
+		var hands: Array[int] = [card_data.default_hand(index, subject)]
+		if ItemCardDataScript.compares_hands(subject):
+			hands = [0, 1, 2, 3]
+		for hand: int in hands:
+			tallest = maxf(tallest, _detail.height_for(subject, card_data.against_words(index, subject, hand)))
 	return DETAIL_GAP + tallest if tallest > 0.0 else 0.0
 
 
@@ -407,6 +499,7 @@ func _turn_over() -> void:
 	for at in choices.size():
 		_cards[at].show_choice(choices[at])
 	_fill_subjects(choices)
+	_hand = -1
 	_title = TITLE_TEXT % choices.size()
 	_lay_out()
 	_settle()
@@ -430,6 +523,11 @@ func _lay_out() -> void:
 	var most: int = _cards.size()
 	var card_height: float = 0.0
 	var detail_room: float = 0.0
+	var actions_width: float = _actions.measure(index, _widest_actions())
+	var font: Font = get_theme_default_font()
+	var title_width: float = 0.0
+	for title: String in [TITLE_TEXT % _cards.size(), REFUSED_TEXT, NO_REROLL_TEXT]:
+		title_width = maxf(title_width, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
 	while true:
 		_layout.fit(_cards.size(), space.size.x, most)
 		card_height = 0.0
@@ -437,7 +535,8 @@ func _lay_out() -> void:
 			card_height = maxf(card_height, card.fit_width(_layout.card_width))
 		_detail.fit_width(_layout.menu_width() - LayoutScript.EDGE * 2.0)
 		detail_room = _detail_room()
-		if LayoutScript.EDGE * 2.0 + TITLE_HEIGHT + card_height + detail_room <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
+		_actions_inline = title_width + ACTIONS_SPACE + actions_width <= _layout.menu_width() - LayoutScript.EDGE * 2.0
+		if LayoutScript.EDGE * 2.0 + TITLE_HEIGHT + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
 			break
 		most = _layout.shown - 1
 	for at in _cards.size():
@@ -452,8 +551,12 @@ func _lay_out() -> void:
 	_strip.size = Vector2(_layout.row_width(), card_height)
 	_row.size = _cursor.size
 	_detail.position = Vector2(LayoutScript.EDGE, top + card_height + DETAIL_GAP)
-	_full_height = top + card_height + detail_room + LayoutScript.EDGE
 	var width: float = _layout.menu_width()
+	if _actions_inline:
+		_actions.position = Vector2(roundf(width - LayoutScript.EDGE - _actions.width_now()), LayoutScript.EDGE)
+	else:
+		_actions.position = Vector2(LayoutScript.EDGE, top + card_height + detail_room + ACTIONS_GAP)
+	_full_height = top + card_height + detail_room + _actions_room() + LayoutScript.EDGE
 	var at: Vector2 = (space.get_center() - Vector2(width, _full_height) * 0.5).round()
 	# Kept inside its room (its top left first, should it be bigger than the room).
 	at = at.min(space.end - Vector2(width, _full_height)).max(space.position)
@@ -505,6 +608,8 @@ func _focus_on(at: int) -> void:
 		return
 	var was: int = _focused
 	_focused = at
+	# A choice newly focused is compared with its own default hand.
+	_hand = -1
 	_show_detail()
 	if was < 0 or not _open:
 		_settle()
@@ -527,7 +632,8 @@ func _draw() -> void:
 	var ramp: PackedColorArray = HudArt.player_ramp(index % HudArt.PLAYERS.size())
 	HudArt.corner_mark(self, _strip.position - Vector2(MARK_OUT, MARK_OUT), ramp)
 	var font: Font = get_theme_default_font()
-	var x: float = floorf((size.x - font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) * 0.5)
+	# Centred, or at the left with the action row on its line.
+	var x: float = LayoutScript.EDGE if _actions_inline else floorf((size.x - font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) * 0.5)
 	var baseline: Vector2 = Vector2(x, LayoutScript.EDGE + 1.0 + font.get_ascent(FONT_SIZE)).round()
 	draw_string_outline(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TITLE_OUTLINE, OUTLINE)
 	draw_string(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, ramp[HudArt.LIGHT])
@@ -606,8 +712,19 @@ func _on_reward_reroll_refused(player: int, offer: int) -> void:
 		queue_redraw()
 
 
-## X: spend a reward reroll on the offer shown (the class doc).
+## X: over a staff's card, the next hand it is compared with (the class doc).
 func _on_alternate(player: int, _control: Control) -> void:
+	if player != index or not _open or _busy() or _focused < 0 or _focused >= _subjects.size():
+		return
+	var hand: int = _hand_of(_subjects[_focused])
+	if hand < 0:
+		return
+	_hand = ItemCardDataScript.next_hand(hand)
+	_show_detail()
+
+
+## Y: spend a reward reroll on the offer shown (the class doc).
+func _on_extra(player: int, _control: Control) -> void:
 	if player != index or not _open or _busy() or _events == null:
 		return
 	_reroll_pending = true
@@ -615,7 +732,7 @@ func _on_alternate(player: int, _control: Control) -> void:
 	_events.reward_reroll_requested.emit(index, _shown)
 
 
-## True while a reroll is asked, or its cards still turn over: A and X wait.
+## True while a reroll is asked, or its cards still turn over: A, X and Y wait.
 func _busy() -> bool:
 	return _reroll_pending or _rerolling or not _rerolled.is_empty()
 

@@ -64,6 +64,13 @@ extends ActorController
 ##   one of the item bound there as `bag_use_requested` does (nothing for a slot bound to nothing;
 ##   NO_DOWN while down, NO_ITEM with none left, the binding kept). `quick_bound(seat, slot, bag, id)`
 ##   tells the HUD each slot of the shown body, after `inventory_announced` and on every change.
+## - **Relic slots** (the owner, 2026-12-07): `relic_wear_requested(player, slot, id, body)` wears a
+##   relic of the shown body's bag in a relic slot (-1: the first free one) and `relic_off_requested(
+##   player, slot, body)` takes one off (`Inventory.wear_relic`, `take_off_relic`; refused as they say:
+##   SLOTS_FULL, NO_SLOT, NO_ITEM); `relics_worn_changed(seat, worn)` tells the HUD what each slot
+##   wears, after `inventory_announced` and on every change. Only a worn relic does anything: an active
+##   relic used (from its d-pad arm, or `bag_use_requested`) while not worn is refused (NOT_WORN, a hint to
+##   wear it), bound or not.
 ## - **Down** (items I7b): while the shown body is down every request of the builder's and the
 ##   inventory's is refused (NO_DOWN, as `build_refused` or `inventory_refused`) and changes nothing.
 ## - **The body named** (items I8): each of those requests carries the key of the body the menu
@@ -116,6 +123,10 @@ const NO_USE: String = "That cannot be used."
 const NO_DROP: String = "That cannot be dropped."
 const NO_NEED: String = "You are already whole."
 const NO_CHARGE: String = "That is still recharging."
+## Why a relic is not worn (the owner's relic slots of 2026-12-07): every slot wears one, or an active
+## relic used while it is not worn (only a worn relic does anything).
+const SLOTS_FULL: String = "Your relic slots are full."
+const NOT_WORN: String = "Wear that relic to use it."
 ## Why every request of the builder's and the inventory's is refused while the home body is down
 ## (items I7b): the HUD closes both menus then, but a command can still arrive (a late frame online).
 const NO_DOWN: String = "You cannot do that while down."
@@ -128,6 +139,7 @@ const REFUSALS: Dictionary = {
 	Inventory.Refusal.NO_ROOM: NO_ROOM, Inventory.Refusal.NO_ITEM: NO_ITEM,
 	Inventory.Refusal.NO_DROP: NO_DROP, Inventory.Refusal.NO_USE: NO_USE,
 	Inventory.Refusal.SIGILS_FULL: SIGILS_FULL, Inventory.Refusal.SIGIL_TWICE: SIGIL_TWICE,
+	Inventory.Refusal.SLOTS_FULL: SLOTS_FULL, Inventory.Refusal.NOT_WORN: NOT_WORN,
 }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
@@ -342,6 +354,7 @@ func _watch(body: Actor) -> void:
 		inventory.hands_changed.connect(_on_hands_changed)
 		inventory.quick_changed.connect(_on_quick_changed)
 		inventory.recharge_changed.connect(_on_recharge_changed)
+		inventory.worn_changed.connect(_on_worn_changed)
 	if inventory != null and registry != null:
 		# The same content its use reads (`_use_item`), so what binds is what is used.
 		inventory.registry = registry
@@ -358,6 +371,7 @@ func _unwatch(body: Actor) -> void:
 		inventory.staff_changed.disconnect(_on_owned_staff_changed)
 		inventory.hands_changed.disconnect(_on_hands_changed)
 		inventory.quick_changed.disconnect(_on_quick_changed)
+		inventory.worn_changed.disconnect(_on_worn_changed)
 		inventory.recharge_changed.disconnect(_on_recharge_changed)
 
 
@@ -406,6 +420,8 @@ func _bind_home(actor: Actor) -> void:
 		bus.listen(&"quick_use_requested", _on_quick_use_requested)
 		bus.listen(&"sigil_put_requested", _on_sigil_put_requested)
 		bus.listen(&"sigil_take_requested", _on_sigil_take_requested)
+		bus.listen(&"relic_wear_requested", _on_relic_wear_requested)
+		bus.listen(&"relic_off_requested", _on_relic_off_requested)
 
 
 ## Where the seat's mouse aims from: the hand of the body it drives (`Actor.aim_pivot`; items I8),
@@ -596,6 +612,7 @@ func _announce_body() -> void:
 	_on_hands_changed()
 	for slot in Inventory.QUICK_SLOTS:
 		_on_quick_changed(slot)
+	_on_worn_changed()
 	if body.inventory != null:
 		for recharging: Array in body.inventory.recharging():
 			_on_recharge_changed(recharging[0], recharging[1])
@@ -636,6 +653,13 @@ func _on_quick_changed(slot: int) -> void:
 	var body: Actor = shown()
 	if body != null and body.events != null and body.inventory != null:
 		body.events.quick_bound.emit(seat, slot, body.inventory.quick_bag(slot), body.inventory.quick_id(slot))
+
+
+## `relics_worn_changed` for this seat: what the shown body's relic slots wear.
+func _on_worn_changed() -> void:
+	var body: Actor = shown()
+	if body != null and body.events != null and body.inventory != null:
+		body.events.relics_worn_changed.emit(seat, body.inventory.worn_relics())
 
 
 ## `item_recharging` for this seat: how long `id` of `bag` of the shown body still recharges, of its
@@ -764,6 +788,32 @@ func _on_sigil_take_requested(player: int, number: int, id: StringName, body: in
 	_answer_inventory(inventory.take_sigil(number, id) if inventory != null else Inventory.Refusal.NO_STAFF)
 
 
+## The inventory menu asked to wear the relic `id` in relic slot `slot` (-1: the first free one; the
+## owner, 2026-12-07): `Inventory.wear_relic`, refused as it says.
+func _on_relic_wear_requested(player: int, slot: int, id: StringName, body: int) -> void:
+	if player != seat:
+		return
+	var why: String = _menu_refusal(body)
+	if why != "":
+		_refuse_inventory(why)
+		return
+	var inventory: Inventory = _builder_inventory()
+	_answer_inventory(inventory.wear_relic(slot, id) if inventory != null else Inventory.Refusal.NO_ITEM)
+
+
+## The inventory menu asked to take off the relic worn in relic slot `slot`: `Inventory.take_off_relic`,
+## refused as it says.
+func _on_relic_off_requested(player: int, slot: int, body: int) -> void:
+	if player != seat:
+		return
+	var why: String = _menu_refusal(body)
+	if why != "":
+		_refuse_inventory(why)
+		return
+	var inventory: Inventory = _builder_inventory()
+	_answer_inventory(inventory.take_off_relic(slot) if inventory != null else Inventory.Refusal.NO_ITEM)
+
+
 ## The inventory menu asked to use one `id` of `bag` (the owner, 2026-11-19): an item with a use
 ## the shown body holds is taken and its use done (`_use_item`), refused as the class doc says.
 func _on_bag_use_requested(player: int, bag: StringName, id: StringName, body: int) -> void:
@@ -816,6 +866,10 @@ func _use_item(bag: StringName, id: StringName) -> void:
 	var use: ItemUse = ItemKinds.use_of(bag, id, registry)
 	if use == null:
 		_refuse_inventory(NO_USE)
+		return
+	if not inventory.in_use(bag, id):
+		# Only a worn relic does anything (the owner, 2026-12-07).
+		_refuse_inventory(NOT_WORN)
 		return
 	if inventory.recharge_left(bag, id) > 0.0:
 		_refuse_inventory(NO_CHARGE)

@@ -136,6 +136,28 @@ func test_an_active_relic_is_kept_and_recharges_between_uses() -> void:
 	_world.registry.remove(&"relics", quiet.id)
 
 
+func test_an_active_relic_not_worn_is_refused_with_a_hint() -> void:
+	# Only a worn relic does anything (the owner's relic slots of 2026-12-07): bound, but not worn, its
+	# use is refused, and worn again it works.
+	var relic: RelicBase = _active_relic()
+	var wizard: Actor = _world.wizard(0, Vector2.ZERO)
+	_world.run(1)
+	_take_relic(wizard, relic.id)
+	check_equal(wizard.inventory.take_off_relic(wizard.inventory.relic_slot_of(relic.id)), Inventory.Refusal.NONE, "taken off")
+	check_equal(wizard.inventory.quick_id(0), relic.id, "still bound up")
+	_world.hurt(wizard, 80)
+	var hurt: float = wizard.health.health
+	_press(0)
+	check_equal(_refused, ["Wear that relic to use it."] as Array[String], "refused with a hint")
+	check_equal(wizard.health.health, hurt, "and nothing healed")
+	check_equal(wizard.inventory.recharge_left(&"relics", relic.id), 0.0, "nor does it recharge")
+	check_equal(wizard.inventory.wear_relic(Inventory.NO_RELIC_SLOT, relic.id), Inventory.Refusal.NONE, "worn again")
+	_press(0)
+	check_equal(_refused, [] as Array[String], "now it is used")
+	check_equal(wizard.health.health, hurt + 25.0, "healed")
+	_world.registry.remove(&"relics", relic.id)
+
+
 func test_a_recharge_is_hashed_and_snapshotted() -> void:
 	var relic: RelicBase = _active_relic()
 	var wizard: Actor = _world.wizard(0, Vector2.ZERO)

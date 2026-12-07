@@ -111,6 +111,15 @@ signal sigil_put_requested(player: int, staff: int, id: StringName, body: int)
 ## staff number `staff` into the sigils bag, as `sigil_put_requested`. Heard by player
 ## (`Inventory.take_sigil`), which takes it off or says `inventory_refused`.
 signal sigil_take_requested(player: int, staff: int, id: StringName, body: int)
+## Sender: hud (the inventory's Relics, the owner's relic slots of 2026-12-07). A command: `player` wears
+## one copy of the relic `id` from their relics bag in relic slot `slot` (-1: the first free one); what
+## that slot wore goes back into the bag. `body` as `staff_change_requested`'s. Heard by player at the
+## next tick's start (`Inventory.wear_relic`), which wears it (`relics_worn_changed`) or says
+## `inventory_refused` (no such slot, none of it unworn, every slot full).
+signal relic_wear_requested(player: int, slot: int, id: StringName, body: int)
+## Sender: hud (as `relic_wear_requested`). A command: `player` takes the relic worn in relic slot
+## `slot` off into the relics bag. Heard by player (`Inventory.take_off_relic`), or `inventory_refused`.
+signal relic_off_requested(player: int, slot: int, body: int)
 ## Sender: hud (a d-pad arm pressed in play, the map shut; the owner, 2026-11-20). `player` uses one of
 ## the item bound to their quick-use slot `slot`. A command: heard by player at the next tick's start,
 ## which uses it as `bag_use_requested` does, or says `inventory_refused` (none left, down, not needed).
@@ -340,6 +349,11 @@ signal owned_staff_changed(player: int, staff: int, plan: Dictionary)
 signal hands_changed(player: int, hands: PackedInt32Array)
 ## Sender: player. What quick-use slot `slot` (a d-pad arm: 0 up, 1 right, 2 down, 3 left) of the body `player` shows is bound to: `id` of `bag` (`&""`: nothing). Sent for every slot when the body is announced (after `inventory_announced`) and whenever one changes; how many are left is `bag_changed`'s. Heard by hud (the corner panel's d-pad, the inventory menu).
 signal quick_bound(player: int, slot: int, bag: StringName, id: StringName)
+## Sender: player (the owner's relic slots of 2026-12-07). What the body `player` shows wears: by relic
+## slot, the id of the relic worn there (`&""`: none; as many as its slots, `Inventory.relic_slots`). Only
+## a worn relic does anything; the rest of its relics bag (`bag_changed`) is carried. Sent after
+## `inventory_announced` and whenever it changes. Heard by hud (the inventory menu's Relics).
+signal relics_worn_changed(player: int, worn: Array[StringName])
 ## Sender: player (the owner, 2026-11-20). `id` of `bag` of the body `player` shows recharges after a
 ## use (an active relic's cooldown, `ItemUse.cooldown`): `left` seconds of its `whole` cooldown, as it
 ## starts, at each sixteenth of it (`ItemStack.RECHARGE_STEPS`), after `inventory_announced`, and 0 as
@@ -1015,7 +1029,8 @@ func _on_command(...args: Array) -> void:
 
 # --- The relics' effects (run loop RL7b, RL7c; sender: actor) ---------------
 
-## Sender: actor (its Inventory). The relics bag of the actor `actor` changed, or was asked for
+## Sender: actor (its Inventory). The relics the actor `actor` wears (its relic slots: only a worn relic
+## does anything) or its relics bag changed, or it was asked for
 ## (`relics_asked`): `effects` is what its relics do, worked out once (`RelicEffects`, core/base: each
 ## copy counted; never changed by a listener). The one channel of every relic effect; each listener
 ## reads its own part (its own body's Caster is handed the same summary by the Inventory: `shaping`,

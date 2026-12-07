@@ -89,8 +89,9 @@ func test_each_signal_is_its_objects_and_the_property_hands_it() -> void:
 		"res://gameplay/actor/actor.gd", "res://gameplay/actor/caster.gd", "res://gameplay/actor/health.gd",
 		"res://gameplay/actor/inventory.gd", "res://gameplay/actor/phases.gd", "res://gameplay/actor/prop_state_triggers.gd",
 	], "the scripts of a wizard, a boss and a prop that keep signals of their own")
-	# 19 since T4-11i: the body's `looks_asked` (its looks set up at the close).
-	check_equal(signals, 19, "their signals")
+	# 19 since T4-11i: the body's `looks_asked` (its looks set up at the close); 20 with the Inventory's
+	# `worn_changed` (the relic slots).
+	check_equal(signals, 20, "their signals")
 
 
 func test_listeners_hear_in_the_order_they_connected() -> void:

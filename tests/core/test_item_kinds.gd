@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## The questions every row answers.
 const KEYS: Array[String] = ["bag", "stacks", "content", "type", "actions", "premade"]
 ## What can be done with one held, every action a row may name.
-const ACTIONS: Array[StringName] = [ItemKinds.DROP, ItemKinds.DROP_ONE, ItemKinds.HAND]
+const ACTIONS: Array[StringName] = [ItemKinds.DROP, ItemKinds.DROP_ONE, ItemKinds.HAND, ItemKinds.WEAR]
 
 
 func test_every_row_answers_every_question() -> void:

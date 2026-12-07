@@ -44,8 +44,9 @@ extends RefCounted
 ## loop RL6a: `staff_change_requested` and `bag_drop_requested` end with the card's level, and
 ## `staff_cards_requested` with the cards' levels by slot, a `B` list; 16: `card_merge_requested`
 ## added, a merge at the Spellmerger, run loop RL6b; 17: `starter_pick_requested` added, the Armory's
-## pick, run loop RL8).
-const VERSION: int = 17
+## pick, run loop RL8; 18: `relic_wear_requested` and `relic_off_requested` added, a relic worn in a
+## relic slot and taken off, the owner's of 2026-12-07).
+const VERSION: int = 18
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -96,6 +97,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"card_sell_requested", &"altar_reroll_requested",
 	&"card_merge_requested",
 	&"starter_pick_requested",
+	&"relic_wear_requested", &"relic_off_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -118,6 +120,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"si", "i",
 	"si",
 	"s",
+	"isi", "ii",
 ]
 
 var seat: int = 0

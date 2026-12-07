@@ -57,6 +57,8 @@ func take() -> void:
 	await _tree_shot("wards_builder_struck")
 	tap(0, &"back")
 	await settle(12)
+	# A slot for each ward, so all of them are worn (only a worn relic wards).
+	inventory.set_relic_slots(SessionRules.MOST_RELIC_SLOTS)
 	for id: StringName in WARDS:
 		if inventory.count_of(ItemKinds.bag_of(ItemKinds.RELIC), id) == 0:
 			inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1))

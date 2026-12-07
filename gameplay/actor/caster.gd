@@ -137,9 +137,9 @@ static var _trials: Dictionary = {}
 ## One float32, to round a value as a pool holds it (`_as_held`).
 static var _held_scratch: PackedFloat32Array = PackedFloat32Array([0.0])
 
-## Not state: what its holder's relics do (`RelicEffects`, run loop RL7c), worked out from the relics bag
+## Not state: what its holder's relics do (`RelicEffects`, run loop RL7c), worked out from the relics it wears
 ## (handed by its own body's Inventory, `set_relic_effects`; `set_relics` by hand; `rebuild_derived` reads
-## the bag again). Its part is the relics that shape spells (RL7a), which Spells is told (`Spells.sense_relics`)
+## its relic slots again: only a worn relic does anything). Its part is the relics that shape spells (RL7a), which Spells is told (`Spells.sense_relics`)
 ## and compiles with (`Spells.relics_of`), and their key, which its compile caches key on.
 var _effects: RelicEffects = RelicEffects.new()
 

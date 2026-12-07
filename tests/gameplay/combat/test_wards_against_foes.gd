@@ -112,10 +112,11 @@ func _play(data: EnemyBase, warded: bool) -> Dictionary:
 	return out
 
 
-## Every wizard of `fight` holds the three wards.
+## Every wizard of `fight` holds and wears the three wards (a slot each: only a worn relic wards).
 func _ward(fight: ContentFight) -> void:
 	for body: Actor in fight.fight.players:
 		body.inventory.registry = fight.fight.registry
+		body.inventory.set_relic_slots(WARDS.size())
 		body.inventory.give_relics(WARDS)
 
 

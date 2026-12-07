@@ -84,6 +84,8 @@ func take() -> void:
 	# --- The corner panel: every ward held. ---
 	for n in ALLIES.size():
 		Actor.set_place_of(wizards[n + 1], home + Vector2(-60.0 + 30.0 * n, -70.0))
+	# A slot for each, so all of them are worn (only a worn relic does anything).
+	p1.inventory.set_relic_slots(SessionRules.MOST_RELIC_SLOTS)
 	for id: StringName in WARDS:
 		if p1.inventory.count_of(ItemKinds.bag_of(ItemKinds.RELIC), id) == 0:
 			p1.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1))

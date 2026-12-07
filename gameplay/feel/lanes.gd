@@ -146,6 +146,12 @@ var _end: PackedFloat32Array = PackedFloat32Array()
 var _beat: PackedFloat32Array = PackedFloat32Array()
 ## 1 for a lane whose wind-up was broken (`break_apart`): it ends by breaking apart where it is.
 var _broken: PackedByteArray = PackedByteArray()
+## 1 for a lane of a boss's cast (`play`'s `boss`), whose setting is `show_bosses`, not `show_enemies`.
+var _boss: PackedByteArray = PackedByteArray()
+## The "Enemy telegraphs" and "Boss telegraphs" settings (`TelegraphLanes`): a kind that is off
+## opens no lane, and the ones it has end as any lane ends (`set_shown`). Drawing only.
+var show_enemies: bool = TelegraphLanes.DEFAULT_ENEMIES
+var show_bosses: bool = TelegraphLanes.DEFAULT_BOSSES
 
 
 func _ready() -> void:
@@ -169,6 +175,7 @@ func _ready() -> void:
 	_reach.resize(MOST)
 	_beat.resize(MOST)
 	_broken.resize(MOST)
+	_boss.resize(MOST)
 	for i in MOST:
 		var sprite := Sprite2D.new()
 		sprite.texture = BEAM_TEXTURE
@@ -188,8 +195,8 @@ func _ready() -> void:
 ## is how wide its body's pass strikes (`Spells.carrier_pass`) as it was sent; under 0 reads it now.
 ## Both are handed by a wind-up's event (`FeelCasts._winding_moment`): a wind-up that ended in the
 ## tick it began has no row in a detached view by the time its lane is played.
-func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0) -> void:
-	if spells == null or seconds <= 0.0 or _sprites.is_empty():
+func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0, boss: bool = false) -> void:
+	if spells == null or seconds <= 0.0 or _sprites.is_empty() or not (show_bosses if boss else show_enemies):
 		return
 	_seen = SpellsView.seen_of(spells)
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
@@ -219,6 +226,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	_reach[at] = length
 	_beat[at] = 0.0
 	_broken[at] = 0
+	_boss[at] = 1 if boss else 0
 	_tag[at] = tag
 	_ring[at] = landing.z
 	_ring_at[at] = Vector2(landing.x, landing.y)
@@ -438,6 +446,24 @@ func _grow(i: int, delta: float) -> void:
 	_shape(i)
 
 
+## The setting of `boss`'s lanes (bosses' or the others') is now `on`. Off, the lanes of that kind
+## on screen end as any lane ends (no pop), and one not yet drawn goes. On, the lanes that start
+## from now on show (a wind-up already under way shows none, as it is not drawn half way).
+func set_shown(boss: bool, on: bool) -> void:
+	if boss:
+		show_bosses = on
+	else:
+		show_enemies = on
+	if on:
+		return
+	var want: int = 1 if boss else 0
+	var i: int = count - 1
+	while i >= 0:
+		if _boss[i] == want and not _begin_end(i) and _end[i] <= 0.0:
+			_remove(i)
+		i -= 1
+
+
 ## Lane `i` ends. True for one on screen, which ends from now on, from what is drawn of it
 ## (`_close`); false for one never drawn, which goes at once.
 func _begin_end(i: int) -> bool:
@@ -581,5 +607,6 @@ func _remove(i: int) -> void:
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]
 		_broken[i] = _broken[last]
+		_boss[i] = _boss[last]
 	_broken[last] = 0
 	count = last

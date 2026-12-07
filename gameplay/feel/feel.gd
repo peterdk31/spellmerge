@@ -1308,6 +1308,8 @@ func _ready() -> void:
 	ViewLater.hear(events.screen_flash_changed, _on_screen_flash_changed)
 	ViewLater.hear(events.split_screen_changed, _job_view.set_split_mode)
 	ViewLater.hear(events.effects_changed, _job_view.set_effects_mode)
+	ViewLater.hear(events.enemy_telegraphs_changed, set_enemy_telegraphs)
+	ViewLater.hear(events.boss_telegraphs_changed, set_boss_telegraphs)
 	ViewLater.hear_at(events.projectile_expired, _job_hits._on_projectile_expired, _job_hits._expired_moment)
 	ViewLater.hear_at(events.shot_deflected, _job_hits._on_shot_deflected, _job_hits._deflected_moment)
 	ViewLater.hear_at(events.shot_blocked, _job_hits._on_shot_blocked, _job_hits._blocked_moment)
@@ -1919,6 +1921,17 @@ func set_mote_cap(cap: int) -> int:
 ## The "Particle amount" setting (`Spectacle.set_mote_density`). Returns the share taken.
 func set_mote_density(density: float) -> float:
 	return _spectacle.set_mote_density(density)
+
+
+## The "Enemy telegraphs" and "Boss telegraphs" settings (`Lanes.set_shown`): whether those lanes show.
+func set_enemy_telegraphs(on: bool) -> void:
+	if _lanes != null:
+		_lanes.set_shown(false, on)
+
+
+func set_boss_telegraphs(on: bool) -> void:
+	if _lanes != null:
+		_lanes.set_shown(true, on)
 
 
 ## The "Floor marks" setting (`Spectacle.set_floor_marks`).

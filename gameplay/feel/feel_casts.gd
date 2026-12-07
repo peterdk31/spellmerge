@@ -203,7 +203,10 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 		return
 	var reach: float = float((part as Dictionary).get("reach", 1.0)) if part is Dictionary else 1.0
 	lanes.spells = feel.spells
-	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass)
+	# A boss's lane is told by its body's data (`Actor.stagger_kind`), never by an id.
+	var body: Actor = (feel._actor_view().node_of(cue.caster) if feel._actor_view() != null else null) as Actor
+	var boss: bool = body != null and TelegraphLanes.is_boss_kind(body.stagger_kind())
+	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass, boss)
 
 
 ## A cue's `spiral` part (`CueBase`; the owner, 2026-12-04): motes spiralling into its caster's staff

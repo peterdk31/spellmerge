@@ -15,7 +15,7 @@ extends PanelContainer
 ##   online too, and the main menu shows again; the menu closes first).
 ## - **Settings** (the owner, 2026-11-18: "move the different settings groups ... into tabs instead
 ##   of fold out entries. Tabs can be moved through with RB, LB"): one page with a row of tabs across
-##   its top (`hud/widgets/menu_tabs.gd`), "Graphics", "Performance", "Audio", "Interface", named as
+##   its top (`hud/widgets/menu_tabs.gd`), "Graphics", "Performance", "Audio", "Interface", "Gameplay", named as
 ##   games name them, and under them the selected tab's rows. LB and RB (`page_prev`, `page_next`
 ##   through UIFocus `paged`; Z and C on the keyboard) go to the previous and the next tab, wrapping
 ##   round from the last to the first and back, as most games' tabs do; their glyphs are drawn at the
@@ -52,6 +52,9 @@ extends PanelContainer
 ##   `environment_interaction`, `environment_interaction_changed`; E: the lights, the cover, the dust
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
+## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
+##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
@@ -128,9 +131,9 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 const PLAYER_COUNT: int = 4
 enum Page { MAIN, SETTINGS }
 ## The Settings page's tabs, left to right.
-enum Tab { GRAPHICS, PERFORMANCE, AUDIO, INTERFACE }
+enum Tab { GRAPHICS, PERFORMANCE, AUDIO, INTERFACE, GAMEPLAY }
 ## The name each tab shows.
-const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface"]
+const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## How far the rows of a tab switched to start to the side the tabs' box goes toward, in pixels; they
 ## step in with it (`MenuTabs.remaining`). The rows' box is this much wider on each side than the rows,
 ## so a row stepping in is never cut.
@@ -183,6 +186,10 @@ const MOTE_DENSITY_TEXT: String = "Particle amount: %s"
 const MOTE_DENSITY_SETTING: StringName = &"mote_density"
 const MARKS_TEXT: String = "Floor marks: %s"
 const MARKS_SETTING: StringName = &"floor_marks"
+const ENEMY_LANES_TEXT: String = "Enemy telegraphs: %s"
+const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
+const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
+const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
 const LIGHT_SETTING: StringName = &"spell_light"
@@ -271,6 +278,9 @@ var mote_cap: int = MoteCap.default_cap()
 var mote_density: float = MoteDensity.DEFAULT
 ## The "Floor marks" setting (see the top): the platform's default.
 var floor_marks: bool = FloorMarks.default_on()
+## The "Enemy telegraphs" and "Boss telegraphs" settings (see the top): `TelegraphLanes`' defaults.
+var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
+var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
 ## The "Show FPS" setting (see the top): off by default.
 var show_fps: bool = false
 ## The "Dynamic lighting" setting (once "Spell light"; see the top): the platform's default.
@@ -338,6 +348,8 @@ var _volume_bars: Array[HSlider] = []
 @onready var _flash: Button = _add_setting(Tab.INTERFACE, "ScreenFlash", FLASH_TEXT % "On")
 @onready var _split: Button = _add_setting(Tab.INTERFACE, "SplitScreen", SPLIT_TEXT % SplitScreenSetting.word_of(split_screen))
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
+@onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
+@onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")
@@ -366,6 +378,7 @@ func _fit_widths() -> void:
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
+		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -448,6 +461,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_mote_cap()
 	_load_mote_density()
 	_load_floor_marks()
+	_load_telegraphs()
 	_load_light()
 	_load_atmosphere()
 	_load_volumes()
@@ -885,6 +899,10 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_mote_density(MoteDensity.STOPS[(MoteDensity.index_of(mote_density) + 1) % MoteDensity.STOPS.size()])
 	elif control == _shots:
 		_set_shot_cap(ShotCap.STOPS[(ShotCap.index_of(shot_cap) + 1) % ShotCap.STOPS.size()])
+	elif control == _enemy_lanes:
+		_set_enemy_telegraphs(not enemy_telegraphs)
+	elif control == _boss_lanes:
+		_set_boss_telegraphs(not boss_telegraphs)
 	elif control == _marks:
 		_set_floor_marks(not floor_marks)
 	elif control == _light:
@@ -1301,6 +1319,23 @@ func _set_floor_marks(on: bool) -> void:
 	settings.set_setting(MARKS_SETTING, on)
 	if _events != null:
 		_events.floor_marks_changed.emit(on)
+
+
+## Read the saved "Enemy telegraphs" and "Boss telegraphs" choices and show them; feel is told of
+## each only when it is not the default.
+func _load_telegraphs() -> void:
+	enemy_telegraphs = _load_switch(_enemy_lanes, ENEMY_LANES_TEXT, ENEMY_LANES_SETTING, TelegraphLanes.DEFAULT_ENEMIES, _events.enemy_telegraphs_changed if _events != null else Signal())
+	boss_telegraphs = _load_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, TelegraphLanes.DEFAULT_BOSSES, _events.boss_telegraphs_changed if _events != null else Signal())
+
+
+func _set_enemy_telegraphs(on: bool) -> void:
+	enemy_telegraphs = on
+	_flip_switch(_enemy_lanes, ENEMY_LANES_TEXT, ENEMY_LANES_SETTING, on, _events.enemy_telegraphs_changed if _events != null else Signal())
+
+
+func _set_boss_telegraphs(on: bool) -> void:
+	boss_telegraphs = on
+	_flip_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, on, _events.boss_telegraphs_changed if _events != null else Signal())
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

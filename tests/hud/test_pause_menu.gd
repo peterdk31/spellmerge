@@ -61,6 +61,8 @@ const SIGNAL_OF: Dictionary = {
 	"Effects": &"effects_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
+	"EnemyTelegraphs": &"enemy_telegraphs_changed",
+	"BossTelegraphs": &"boss_telegraphs_changed",
 	"SpellLight": &"spell_light_changed",
 	"Shadows": &"shadows_changed",
 	"Fog": &"fog_changed",
@@ -72,7 +74,7 @@ const SIGNAL_OF: Dictionary = {
 	"UiVolume": &"ui_volume_changed",
 }
 ## The Settings tabs, left to right.
-const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface"]
+const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
 	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
@@ -80,6 +82,7 @@ const TAB_ROWS: Dictionary = {
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
+	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -552,7 +555,7 @@ func test_lb_goes_to_the_previous_tab_from_each_and_round() -> void:
 func test_lb_from_graphics_wraps_round_to_interface() -> void:
 	_settings()
 	_do(0, &"page_prev")
-	check_equal(_tab_name(), "Interface", "LB on the first tab goes round to the last")
+	check_equal(_tab_name(), "Gameplay", "LB on the first tab goes round to the last")
 
 
 func test_rb_from_interface_wraps_round_to_graphics() -> void:
@@ -616,7 +619,7 @@ func test_settings_opens_on_graphics_again_after_b() -> void:
 
 
 func test_there_is_no_back_row_in_settings() -> void:
-	for row: String in ["SettingsBack", "GraphicsBack", "PerformanceBack", "AudioBack", "InterfaceBack", "Graphics", "Performance", "Audio", "Interface"]:
+	for row: String in ["SettingsBack", "GraphicsBack", "PerformanceBack", "AudioBack", "InterfaceBack", "GameplayBack", "Graphics", "Performance", "Audio", "Interface", "Gameplay"]:
 		_settings()
 		check(_menu().button(row) == null, "no %s row" % row)
 
@@ -721,7 +724,7 @@ func test_on_the_keyboard_z_and_c_page_the_tabs() -> void:
 	check_equal(_tab_name(), "Performance", "C: the next tab")
 	_key(KEY_Z)
 	_key(KEY_Z)
-	check_equal(_tab_name(), "Interface", "Z twice: back round to the last")
+	check_equal(_tab_name(), "Gameplay", "Z twice: back round to the last")
 
 
 func test_on_the_keyboard_the_tab_row_shows_z_and_c() -> void:
@@ -1013,6 +1016,8 @@ func _switches() -> Array[Dictionary]:
 		{"row": "ScreenFlash", "words": "Flashes", "key": &"screen_flash", "field": "screen_flash", "start": true},
 		{"row": "DamageNumbers", "words": "Damage numbers", "key": &"damage_numbers", "field": "damage_numbers", "start": true},
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
+		{"row": "EnemyTelegraphs", "words": "Enemy telegraphs", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
+		{"row": "BossTelegraphs", "words": "Boss telegraphs", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},
 		{"row": "Shadows", "words": "Shadows", "key": &"shadows", "field": "shadows", "start": ShadowsSetting.default_on()},
 		{"row": "Fog", "words": "Fog", "key": &"fog", "field": "fog", "start": FogSetting.default_on()},

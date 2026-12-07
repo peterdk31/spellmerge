@@ -941,3 +941,66 @@ func test_a_broken_wind_up_s_lane_breaks_apart_over_frames() -> void:
 	fx.enemies.erase(body)
 	body.free()
 	fx.lanes().call("clear")
+
+
+## "Enemy telegraphs" off (the owner, 2026-12-07): an imp winds up and shoots the same, with no lane.
+func test_enemy_telegraphs_off_draws_no_lane_but_the_shot_is_the_same() -> void:
+	var imp: Actor = fx.imp_facing_player()
+	fx.with_feel().call(&"set_enemy_telegraphs", false)
+	imp.step(Fixture.STEP)
+	fx.run(imp, 3)
+	check(Fixture.ai(imp).is_telegraphing(), "it still winds up")
+	check(_lane(imp) == null, "no lane with enemy telegraphs off")
+	var steps: int = int(Fixture.ai(imp).windup_time / Fixture.STEP)
+	fx.run(imp, steps)
+	check_equal(fx.projectiles.get_count(), 1, "its shot leaves as it does with the lane")
+
+
+## Turning them off while a lane is up ends it as lanes end (a close, not a pop), and on shows the next.
+func test_enemy_telegraphs_off_while_a_lane_is_up_ends_it_smoothly() -> void:
+	var imp: Actor = fx.imp_facing_player()
+	fx.with_feel()
+	imp.step(Fixture.STEP)
+	fx.run(imp, 3)
+	var lane: Sprite2D = _lane(imp)
+	check(lane != null and lane.visible, "a lane is up")
+	fx.feel.call(&"set_enemy_telegraphs", false)
+	check(lane.visible, "it is still drawn the frame it is switched off: it closes, no pop")
+	fx.run(imp, 20)
+	check(not lane.visible, "and it has gone a few frames on")
+
+
+## The two settings are told apart by the caster's data (its stagger kind), not an id: the same imp
+## with `boss` data keeps its lane while the enemies' are off, and loses it when the bosses' go.
+func test_a_boss_kind_follows_the_boss_setting() -> void:
+	var boss_data: EnemyBase = Fixture.ImpData.duplicate() as EnemyBase
+	boss_data.stagger = &"boss"
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var boss: Actor = fx.imp(Vector2.ZERO, boss_data)
+	fx.with_feel().call(&"set_enemy_telegraphs", false)
+	boss.step(Fixture.STEP)
+	fx.run(boss, 3)
+	check(_lane(boss) != null and _lane(boss).visible, "a boss's lane shows with enemy telegraphs off")
+	fx.feel.call(&"set_boss_telegraphs", false)
+	fx.run(boss, 20)
+	check(_lane(boss) == null, "and ends with boss telegraphs off")
+
+
+func test_boss_kinds_and_mixed_lanes_turn_off_apart() -> void:
+	check(TelegraphLanes.is_boss_kind(&"boss") and TelegraphLanes.is_boss_kind(&"mini_boss"), "boss and mini boss are boss kinds")
+	check(not TelegraphLanes.is_boss_kind(&"enemy") and not TelegraphLanes.is_boss_kind(&"elite"), "enemy and elite are not")
+	var boss_data: EnemyBase = Fixture.ImpData.duplicate() as EnemyBase
+	boss_data.stagger = &"boss"
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var boss: Actor = fx.imp(Vector2.ZERO, boss_data)
+	var imp: Actor = fx.imp(Vector2(0.0, 24.0))
+	fx.with_feel()
+	boss.step(Fixture.STEP)
+	imp.step(Fixture.STEP)
+	fx.run_all(3)
+	check(_lane(boss) != null and _lane(imp) != null, "both lanes are up")
+	fx.feel.call(&"set_enemy_telegraphs", false)
+	fx.run_all(20)
+	check(_lane(imp) == null and _lane(boss) != null, "enemies' off leaves the boss's lane")
+	fx.feel.call(&"set_enemy_telegraphs", true)
+	check(fx.lanes().get(&"show_enemies") == true, "turned on again, the next wind-up shows")

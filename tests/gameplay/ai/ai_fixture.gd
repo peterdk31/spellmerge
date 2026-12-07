@@ -259,6 +259,8 @@ func with_feel() -> Node:
 		feel.set("projectiles", projectiles)
 		feel.set("spells", spells)
 		_root.add_child(feel)
+		# The tests look at the enemies' lanes, which the setting hides by default.
+		feel.call(&"set_enemy_telegraphs", true)
 	return feel
 
 

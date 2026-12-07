@@ -61,7 +61,7 @@ func take() -> void:
 		await _press(ui_focus, menu, "Effects")
 	ui_focus.call("focus", 0, menu.call("button", "SpellLight"))
 	await settle()
-	for tab_name: String in ["Performance", "Audio", "Interface"]:
+	for tab_name: String in ["Performance", "Audio", "Interface", "Gameplay"]:
 		tap(0, &"page_next")
 		await settle()
 		if tab_name == "Audio":

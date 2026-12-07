@@ -230,6 +230,10 @@ var reactions: ReactionTable = null
 ## stop. State (its step count and its reactions' repeat clocks); its services are Combat's
 ## (`_bind_hit_stop`).
 var hit_stop: HitStop = HitStop.new()
+## The stagger meter of every body (`stagger.gd`; the owner's decision of 2026-12-07): its one owner.
+## Combat tells it what fills a meter (a hit's damage, a shove, a freeze) and steps it with the
+## statuses; it breaks a winding cast at its mark and dazes a body that dazes when it is full.
+var stagger: CombatStagger = CombatStagger.new()
 ## The actor table. Null uses the projectile manager's, else the `Actors` autoload, else one
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
@@ -700,7 +704,7 @@ func consume_knockback(actor: Node2D, delta: float) -> Vector2:
 
 
 ## For whoever moves the body `actor` (its node): the share of its walking pace it keeps. 1.0
-## free, less chilled, 0.0 frozen. It scales walking and an enemy's attack timers, not its
+## free, less chilled, 0.0 frozen or dazed (a full stagger meter, `CombatStagger`). It scales walking and an enemy's attack timers, not its
 ## knockback. By id: `pace_of`.
 func pace(actor: Node2D) -> float:
 	return _pace(_row_of_node(actor))
@@ -720,7 +724,7 @@ func own_pace(actor: Node2D, id: int) -> float:
 		return _pace(_row_of_node(actor))
 	# `_pace`, written out: this runs for every actor every step.
 	var at: int = id * STATUS_COUNT
-	if _status_left[at + ST_FREEZE] > 0.0:
+	if _status_left[at + ST_FREEZE] > 0.0 or stagger.is_dazed(id):
 		return 0.0
 	if _status_left[at + ST_CHILL] > 0.0:
 		return 1.0 - _status_power[at + ST_CHILL]
@@ -737,11 +741,35 @@ func own_knockback(actor: Node2D, id: int, delta: float) -> Vector2:
 	return push
 
 
+## True while the body `actor` (its node), asking about itself with its own actor `id`, is dazed by a
+## full stagger meter (`CombatStagger`): it acts no more (the actor kit drops its driver's intent).
+func own_dazed(actor: Node2D, id: int) -> bool:
+	if id < 0 or id >= ACTORS or _nodes[id] != actor or _body[id] == BODY_NONE:
+		var row: int = _row_of_node(actor)
+		return row != ActorsScript.NONE and stagger.is_dazed(row)
+	return stagger.is_dazed(id)
+
+
+## `own_dazed` for `actor` given as an id or a node: seconds of its daze left (0: none).
+func dazed_left(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return stagger.dazed_left(row) if row != ActorsScript.NONE else 0.0
+
+
+## The stagger meter of `actor` (an id or its node) as [its whole's share full, the share where the
+## next wind-up breaks], (0, 1) for none.
+func stagger_of(actor: Variant) -> Vector2:
+	var row: int = _row_of(actor)
+	if row == ActorsScript.NONE:
+		return Vector2(0.0, 1.0)
+	return Vector2(stagger.share_of(row), stagger.mark_share_of(row))
+
+
 func _pace(row: int) -> float:
 	if row == ActorsScript.NONE:
 		return 1.0
 	var at: int = row * STATUS_COUNT
-	if _status_left[at + ST_FREEZE] > 0.0:
+	if _status_left[at + ST_FREEZE] > 0.0 or stagger.is_dazed(row):
 		return 0.0
 	if _status_left[at + ST_CHILL] > 0.0:
 		return 1.0 - _status_power[at + ST_CHILL]
@@ -827,6 +855,9 @@ func _apply_status_row(caster: int, row: int, status_id: StringName, duration: f
 	_tell_status(caster, node, status_id)
 	if froze:
 		_tell_status(caster, node, FREEZE)
+		# Being frozen staggers (`CombatStagger.froze`).
+		if _same(row, node):
+			stagger.froze(row)
 	return true
 
 
@@ -1123,6 +1154,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		# nothing (a ward took it all).
 		if not tick and kept > 0.0:
 			events.actor_hurt.emit(actor, kept, where, _tag, kind)
+	# The stagger meter (`CombatStagger`): a hit's damage and its shove fill it; a burn's tick is no
+	# hit. Before a death, which frees the row; a listener may have forgotten the body.
+	if not tick and left != 0.0 and _same(row, node):
+		stagger.fill(row, kept + (strength / _mass(row) * stagger.rules.shove_share if strength > 0.0 and stagger.rules != null else 0.0))
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
@@ -1870,7 +1905,10 @@ func _freeze(by: int, row: int, seconds: float) -> void:
 	_chill_stacks[row] = 0
 	_status_left[at + ST_FREEZE] += seconds * (1.0 - _resist(row, ST_FREEZE))
 	if newly and _status_left[at + ST_FREEZE] > 0.0:
-		_tell_status(by, _nodes[row], FREEZE)
+		var node: Node2D = _nodes[row]
+		_tell_status(by, node, FREEZE)
+		if _same(row, node):
+			stagger.froze(row)
 
 
 ## CONDUCT: `reaction.damage` to the struck row and to every other soaked body within the circle,
@@ -2118,6 +2156,8 @@ func _tick(row: int, delta: float) -> void:
 			spells.hold_winds(row, delta * (1.0 - pace))
 	if _react_wait[row] != 0.0:
 		_react_wait[row] = maxf(_react_wait[row] - delta, 0.0)
+	# The stagger meter drains, or its daze counts down (`CombatStagger.tick`).
+	stagger.tick(row, delta)
 
 
 ## A carry ended (Plow, boss plan OB11, `carry_ended`): the body `target` carried by the card `tag`
@@ -2139,6 +2179,8 @@ func _on_carry_ended(_caster: int, target: Node, _carrier: int, way: Vector2, pi
 		_slam_due_tag.append(tag)
 	elif way != Vector2.ZERO and _pin_push[row] > 0.0:
 		_knock[row] = way.normalized() * _pin_push[row] / _mass(row)
+		# A plow's shove staggers as a hit's does.
+		stagger.shove(row, _pin_push[row] / _mass(row))
 	_pin[row] = 0
 	_pin_tag[row] = 0
 	_pin_push[row] = 0.0
@@ -2369,6 +2411,8 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 	# A body registered while it is in the air (its hurt shape back on mid-jump) is out of reach still.
 	_air[row] = 1 if body == BODY_ACTOR and (node as Actor).is_airborne() else 0
 	_add_target(row)
+	# Its stagger meter (`CombatStagger`), of its kind (`Actor.stagger_kind`); a plain body has none.
+	stagger.open(row, (node as Actor).stagger_kind() if body == BODY_ACTOR else &"", body == BODY_ACTOR)
 	if body == BODY_ACTOR and events != null:
 		# Its wards (RL7b), from its Inventory, which may have told them before the body was here.
 		events.relics_asked.emit(row)
@@ -2468,6 +2512,7 @@ func _free_row(row: int) -> void:
 	_nodes[row] = null
 	_node_id[row] = 0
 	_clear_state(row)
+	stagger.clear(row)
 
 
 ## Statuses, push, barrier, reaction wait, slam and pin off.
@@ -2496,6 +2541,8 @@ func _clear_state(row: int) -> void:
 	_pin_tag[row] = 0
 	_pin_push[row] = 0.0
 	_carried_by[row] = ActorsScript.NONE
+	# The meter empties, its kind kept (`CombatStagger.empty`); `_free_row` forgets its kind.
+	stagger.empty(row)
 
 
 ## The row of `actor`: an actor id (the row itself, or the row of the body that casts under that
@@ -2623,6 +2670,7 @@ func _bind_hit_stop() -> void:
 	if content == null and _found_registry != null and is_instance_valid(_found_registry):
 		content = _found_registry
 	hit_stop.bind(_table(), projectiles, content)
+	stagger.bind(spells, events)
 	if hit_stop.sim == null and is_inside_tree():
 		hit_stop.sim = Sim.found(self)
 

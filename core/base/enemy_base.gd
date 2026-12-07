@@ -41,6 +41,11 @@ extends Resource
 ## Its stats (boss plan OB7: power, mass, spell scale, resists; null: every default, the game as it
 ## is). Copied into the body's own `Stats` as it enters play.
 @export var stats: ActorStats = null
+## Its kind of stagger meter (the owner's decision of 2026-12-07, gameplay/combat/README.md,
+## "Stagger"): a row of `gameplay/combat/stagger_rules.tres` by its id. `enemy` for a regular enemy
+## (an elite takes `elite` in its place), `boss` for a boss and `mini_boss` for a mini boss, whose
+## rows daze on a full meter; a kind with no row plays as the rules' fallback.
+@export var stagger: StringName = &"enemy"
 
 ## Its own colour when hit (Feel): the spray of a hit on its body and its death's puff, in the
 ## palette ramp nearest it; not its spell's colours (those are its shots'). Ember for every enemy so

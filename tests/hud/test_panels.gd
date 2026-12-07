@@ -165,6 +165,22 @@ func test_the_health_line_shows_the_health() -> void:
 	check_equal(line.fill_color, MeterLineScript.HEALTH_COLOR, "in the HUD's red")
 
 
+## The stagger line under the health line (gameplay/combat/README.md, "Stagger"): as wide, in Gold,
+## the meter's share; it eases as any line (a third of the way a frame).
+func test_the_stagger_line_shows_the_meter_under_the_health() -> void:
+	var panel: PlayerPanelScript = _panel(1)
+	await process_frame
+	panel.set_stats(64, 100)
+	var line: MeterLineScript = panel.stagger_line()
+	check(line != null and line.get_parent() == panel.health_line(), "a stagger line, under the health line")
+	check_equal(floori(line.size.x), floori(panel.health_line().size.x), "as wide")
+	check_equal(line.fill_color, PlayerPanelScript.STAGGER_COLOR, "in Gold")
+	panel.set_stagger(0.0)
+	panel.set_stagger(0.5)
+	check_equal(line.target_pixels(), ceili(floorf(line.size.x) * 0.5 - 0.001), "half the meter")
+	check(line.shown_pixels() < line.target_pixels(), "eased there, not in one jump")
+
+
 func test_the_panel_is_small() -> void:
 	var panel: PlayerPanelScript = _panel(1)
 	panel.set_stats(64, 100)

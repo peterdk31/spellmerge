@@ -277,6 +277,33 @@ func cancel_wind(actor: int, staff: int) -> void:
 		_cancel_wind(actor * SpellLimits.STAFFS + staff)
 
 
+## `actor`'s winding casts are broken (a stagger past its mark, a daze: gameplay/combat/README.md,
+## "Stagger"; the owner's decision of 2026-12-07): each fizzles (`cast_interrupted`, sent before its
+## mana is asked), its mana is paid all the same (`mana_spend_requested`), no cooldown starts and its
+## staff stays on that cast, free to wind it up again at once. Returns how many broke (0: none wound
+## up). Allocates nothing.
+func interrupt_winds(actor: int) -> int:
+	if rt._winding <= 0 or actor < 0 or actor >= Runtime.ACTORS:
+		return 0
+	var broke: int = 0
+	for staff in SpellLimits.STAFFS:
+		var index: int = actor * SpellLimits.STAFFS + staff
+		if _wind_due[index] == INF:
+			continue
+		var tag: int = winding_tag(index)
+		var compiled: CompiledStaff = _installed[index]
+		var mana: float = 0.0
+		if compiled != null and not compiled.is_empty():
+			mana = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)].mana
+		_cancel_wind(index)
+		broke += 1
+		if rt.events != null:
+			rt.events.cast_interrupted.emit(actor, staff, tag)
+			if mana > 0.0:
+				rt.events.mana_spend_requested.emit(actor, staff, mana)
+	return broke
+
+
 ## `actor`'s winding casts wait `seconds` longer (its Caster asks while the body is slowed: a chill
 ## stretches a wind-up, a freeze holds it; docs/milestones/cast-timing.md). Allocates nothing.
 func hold_winds(actor: int, seconds: float) -> void:

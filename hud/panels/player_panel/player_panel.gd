@@ -48,6 +48,12 @@ extends PanelContainer
 
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
+## The stagger line's colours (Gold, as the world's stagger bars), its height and how far under the
+## health line's top it is.
+const STAGGER_COLOR: Color = Color("f2c230")
+const STAGGER_SHADE: Color = Color("a8781f")
+const STAGGER_HEIGHT: float = 2.0
+const STAGGER_DROP: float = 4.0
 const KeyCountScript := preload("res://hud/widgets/key_count.gd")
 const WardIconsScript := preload("res://hud/widgets/ward_icons.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
@@ -101,6 +107,9 @@ var _lower: HBoxContainer = null
 var _quick: QuickCrossScript = null
 ## Drawn over the picture: the rows' parts that move most frames (`_draw_live`).
 var _live: Control = null
+## The stagger line under the health line (`set_stagger`; the owner's decision of 2026-12-07,
+## gameplay/combat/README.md, "Stagger"): the shown body's meter in Gold, easing as a line does.
+var _stagger_line: MeterScript = null
 
 @onready var _seat_row: Control = %SeatRow
 @onready var _seat: Label = %Seat
@@ -124,6 +133,14 @@ func _ready() -> void:
 		row.visible = false
 		_staffs.add_child(row)
 		_rows.append(row)
+	_stagger_line = MeterScript.new()
+	_stagger_line.name = "StaggerLine"
+	_stagger_line.fill_color = STAGGER_COLOR
+	_stagger_line.fill_shade = STAGGER_SHADE
+	# Just under the health line, as wide: inside the health row, which is taller than the line.
+	_stagger_line.position = Vector2(0.0, STAGGER_DROP)
+	_stagger_line.size = Vector2(_health_line.custom_minimum_size.x, STAGGER_HEIGHT)
+	_health_line.add_child(_stagger_line)
 	_purse = Label.new()
 	_purse.name = "Purse"
 	_purse.visible = false
@@ -237,6 +254,16 @@ func set_stats(health: float, max_health: float) -> void:
 func set_staff_mana(staff: int, mana: float, most: float) -> void:
 	if staff >= 0 and staff < STAFF_COUNT:
 		_rows[staff].set_mana(mana, most)
+
+
+## Show the stagger meter of the body the seat shows: `share` of it full (`stagger_changed`).
+func set_stagger(share: float) -> void:
+	_stagger_line.set_value(share, 1.0)
+
+
+## The stagger line (for tests and screenshots).
+func stagger_line() -> MeterScript:
+	return _stagger_line
 
 
 ## The health line (for tests and screenshots).
@@ -449,6 +476,7 @@ func reset() -> void:
 	_downed = false
 	_menu_open = false
 	_health_line.reset()
+	_stagger_line.reset()
 	_health_value.text = ""
 	for row in _rows:
 		row.set_mana(INF, 0.0)

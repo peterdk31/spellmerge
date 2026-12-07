@@ -1443,6 +1443,10 @@ func step(delta: float) -> void:
 		possessed_by.step(delta)
 	if controller != null:
 		controller.think(self, delta)
+		if combat != null and combat.own_dazed(self, id):
+			# Dazed by a full stagger meter (gameplay/combat/README.md, "Stagger"): it acts no more
+			# while it lasts, whoever drives it; its aim stays where it was.
+			intent.clear()
 	else:
 		intent.clear()
 	if intent.aim != Vector2.ZERO:
@@ -1921,6 +1925,21 @@ func _carry_coins() -> void:
 ## True for an elite (connected biomes CB11: it has an `elite_card`).
 func is_elite() -> bool:
 	return elite_card != &""
+
+
+## Which row of the stagger rules the body's meter takes (the owner's decision of 2026-12-07,
+## gameplay/combat/README.md, "Stagger"), read by Combat as it registers the body: its enemy data's
+## (`EnemyBase.stagger`; an elite's `enemy` is `elite`), `wizard` for a body a seat calls home, `soul`
+## for any other body (a soul, a decoy), and none (`&""`: no meter) for a prop or any body of the
+## world's team.
+func stagger_kind() -> StringName:
+	if data != null:
+		return &"elite" if data.stagger == &"enemy" and is_elite() else data.stagger
+	if prop != null or own_team() == ActorsScript.TEAM_WORLD:
+		return &""
+	if home_controller != null and home_controller.seat >= 0:
+		return &"wizard"
+	return &"soul"
 
 
 ## The hand its rolled staff `at` (of `elite_staffs`) is on (RL5b: after its data's own staffs), or -1

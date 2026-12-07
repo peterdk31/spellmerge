@@ -50,6 +50,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `entity_ended` | `ai` (Entities) | `core/spells` |
 | `shot_blocked` | `core/projectiles` | `core/spells` |
 | `barrier_changed` | `combat` | `feel` |
+| `actor_dazed` | `combat` | `feel` |
+| `stagger_changed` | `combat` | `hud` |
 | `shield_blocked`, `kill_landed`, `actor_hurt`, `reaction_landed` | `combat` | `core/spells` |
 | `hit_landed` | `combat` | `feel` |
 | `heal_dealt` | `combat` | `feel` |
@@ -62,6 +64,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `damage_dealt` | `combat` | `feel`, `ai` (`DummyLook` only) |
 | `status_applied` | `combat` | `feel` |
 | `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |
+| `cast_interrupted` | `core/spells` | `feel` |
 | `prop_state_changed` | `actor` (`PropStateTriggers`) | none yet |
 | `enemy_died` | `combat` | `feel`, `flow`, `rewards` |
 | `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run` |

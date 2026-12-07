@@ -32,9 +32,18 @@ uniform float telegraph_lane = 6.0;
 uniform float telegraph_lane_end = 0.0;
 // 1 to 0 over a beat as the caster's aim locks (boss plan OB14, `lanes.gd`): the lane flashes hot.
 uniform float telegraph_beat = 0.0;
+// 0 to 1 as a broken wind-up's lane breaks apart (a stagger, gameplay/combat/README.md, "Stagger";
+// `lanes.gd`'s `break_apart`): it splits into pieces that drift apart sideways, greys and fades.
+uniform float telegraph_break = 0.0;
 
 // The widest a lane is drawn either side (pixels; `lanes.gd` makes its sprite tall enough).
 const float LANE_MOST = 72.0;
+
+// A broken lane's pieces: this many pixels long, the most a piece drifts sideways, and the most of
+// each piece that opens as a gap.
+const float PIECE = 6.0;
+const float DRIFT = 6.0;
+const float GAP_MOST = 4.0;
 
 // The lane fades in over this share of its length from its caster's end, at most this many pixels.
 const float FADE_SHARE = 0.5;
@@ -53,6 +62,15 @@ void fragment() {
 	float len = max(beam_length, 1.0);
 	float at = floor(UV.x / TEXTURE_PIXEL_SIZE.x);
 	float y = floor(UV.y / TEXTURE_PIXEL_SIZE.y - 0.5 / TEXTURE_PIXEL_SIZE.y);
+	float brk = clamp(telegraph_break, 0.0, 1.0);
+	bool gap = false;
+	if (brk > 0.0) {
+		// Each piece drifts its own way (a fixed scatter by its place along the lane), by whole pixels.
+		float piece = floor(at / PIECE);
+		float scatter = fract(sin(piece * 12.9898) * 43758.5453) - 0.5;
+		y -= round(scatter * 2.0 * DRIFT * brk);
+		gap = mod(at, PIECE) >= PIECE - round(GAP_MOST * brk);
+	}
 	float p = clamp(telegraph_progress, 0.0, 1.0);
 	bool last = p >= 0.8;
 	float near = clamp(telegraph_lane, 1.0, LANE_MOST);
@@ -76,5 +94,11 @@ void fragment() {
 		// No line down its middle (the owner, 2026-11-18): its edges and its arrowhead say enough.
 		float lit = inside * (0.05 + 0.1 * p + 0.4 * beat);
 		COLOR = vec4(glow * lit * fade, 0.0);
+	}
+	if (brk > 0.0) {
+		// Grey, fading, with its gaps open (premultiplied: the whole colour scales).
+		float grey = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
+		COLOR.rgb = mix(COLOR.rgb, vec3(grey), 0.6 * brk);
+		COLOR *= gap ? 0.0 : 1.0 - brk;
 	}
 }

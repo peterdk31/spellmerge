@@ -141,6 +141,18 @@ func end(caster: int, staff: int) -> void:
 			_staff[w] = -1
 
 
+## Whether a card's look shows on the wind-up of `caster`'s staff `staff` `run` seconds into it (one
+## of its windows holds it): the gathering motes keep out of its way (`wind_gathers.gd`'s `quiet`).
+func shows_at(caster: int, staff: int, run: float) -> bool:
+	for w in MOST:
+		if _caster[w] != caster or _staff[w] != staff:
+			continue
+		for n in _count[w]:
+			if run >= _start[w * LOOKS + n] - NEAR and run < _end[w * LOOKS + n] + NEAR:
+				return true
+	return false
+
+
 ## A free wind-up's place, else the oldest's.
 func _free() -> int:
 	var oldest: int = 0

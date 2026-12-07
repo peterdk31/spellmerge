@@ -52,7 +52,9 @@ extends PanelContainer
 ##   `environment_interaction`, `environment_interaction_changed`; E: the lights, the cover, the dust
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
-## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
+## - **Performance** tab: "Enemy telegraphs: Off" and "Boss telegraphs: On" (last rows; the owner, 2026-12-07: whether
+##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
 ##   "Effect slots" (the owner, 2026-10-27; `EffectSlots` in core/settings: its STEP, from MIN to
@@ -90,10 +92,7 @@ extends PanelContainer
 ##   `accept` steps to the next mode, saved as `split_screen` and sent as `split_screen_changed`,
 ##   which feel lays its split views out by: the Voronoi split, or equal panes a player; this
 ##   machine's view only), "Damage numbers: On" (or Off; props W5: `damage_numbers_changed`, which feel
-##   applies to every actor's numbers, saved as `damage_numbers`), "Enemy telegraphs: Off" and
-##   "Boss telegraphs: On" (the owner, 2026-12-07: whether those wind-ups draw their lane;
-##   `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
-##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, which feel's `Lanes` hear), "Show FPS: Off" (or On; owner,
+##   applies to every actor's numbers, saved as `damage_numbers`), "Show FPS: Off" (or On; owner,
 ##   2026-11-02: saved as `show_fps`, sending `show_fps_changed`, which `hud/panels` applies to its
 ##   frame rate readout, `hud/widgets/fps_counter.gd`, and reads once after binding the menu), the
 ##   builder switches (owner, 2026-10-26; flipping on `accept`, not saved): "Ring:" ("Every card",

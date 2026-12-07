@@ -984,3 +984,23 @@ func test_a_boss_kind_follows_the_boss_setting() -> void:
 	fx.feel.call(&"set_boss_telegraphs", false)
 	fx.run(boss, 20)
 	check(_lane(boss) == null, "and ends with boss telegraphs off")
+
+
+func test_boss_kinds_and_mixed_lanes_turn_off_apart() -> void:
+	check(TelegraphLanes.is_boss_kind(&"boss") and TelegraphLanes.is_boss_kind(&"mini_boss"), "boss and mini boss are boss kinds")
+	check(not TelegraphLanes.is_boss_kind(&"enemy") and not TelegraphLanes.is_boss_kind(&"elite"), "enemy and elite are not")
+	var boss_data: EnemyBase = Fixture.ImpData.duplicate() as EnemyBase
+	boss_data.stagger = &"boss"
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var boss: Actor = fx.imp(Vector2.ZERO, boss_data)
+	var imp: Actor = fx.imp(Vector2(0.0, 24.0))
+	fx.with_feel()
+	boss.step(Fixture.STEP)
+	imp.step(Fixture.STEP)
+	fx.run_all(3)
+	check(_lane(boss) != null and _lane(imp) != null, "both lanes are up")
+	fx.feel.call(&"set_enemy_telegraphs", false)
+	fx.run_all(20)
+	check(_lane(imp) == null and _lane(boss) != null, "enemies' off leaves the boss's lane")
+	fx.feel.call(&"set_enemy_telegraphs", true)
+	check(fx.lanes().get(&"show_enemies") == true, "turned on again, the next wind-up shows")

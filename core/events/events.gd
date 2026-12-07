@@ -146,7 +146,7 @@ signal mote_cap_changed(cap: int)
 signal mote_density_changed(density: float)
 ## Sender: hud. The "Floor marks" switch in the pause menu (Settings) flipped, or a saved choice was loaded when the menu was bound: whether the room keeps its floor marks (`FloorMarks` in core/settings). Heard by feel, which makes or frees its mark layer (the marks so far go).
 signal floor_marks_changed(on: bool)
-## Sender: hud. The "Enemy telegraphs" switch in the pause menu (Settings, Interface) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
+## Sender: hud. The "Enemy telegraphs" switch in the pause menu (Settings, Performance) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
 signal enemy_telegraphs_changed(on: bool)
 ## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
 signal boss_telegraphs_changed(on: bool)

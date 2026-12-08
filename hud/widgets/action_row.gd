@@ -16,7 +16,8 @@ extends Control
 ## each) while the old fade out, the row's width easing from the old to the new (`width_now`), never in
 ## one jump; a row that showed nothing shows its first entries at once (its owner brings itself in
 ## with its own look). Display only: no input, no focus. It allocates only as its entries change,
-## never per frame.
+## never per frame. In the flat look: slim chips and the thin face's body role; it follows the Text
+## size, laid out again (and its width and `height` with it) on NOTIFICATION_THEME_CHANGED.
 ##
 ##     row.bind(input)
 ##     row.show_entries(player, [ActionRow.entry(&"take", "Take"), ActionRow.entry(&"alternate", "", ActionRow.Icon.SWITCH, &"staff_2")])
@@ -27,7 +28,6 @@ const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const LayerScript := preload("res://hud/widgets/action_row_layer.gd")
 
 const Icon = LayerScript.Icon
-const HEIGHT: float = LayerScript.HEIGHT
 ## Frames a change cross-fades over.
 const FADE_FRAMES: int = 4
 
@@ -48,6 +48,8 @@ var _fade: int = FADE_FRAMES
 ## The width eased from and to.
 var _width_from: float = 0.0
 var _width_to: float = 0.0
+## A settled row's width easing to a new text size's, frames taken of FADE_FRAMES (no cross-fade).
+var _resize: int = FADE_FRAMES
 ## A change that came while it was still cross-fading, shown once that fade is done (so a fading
 ## layer never loses its look in one jump); `_pending_set` false: none.
 var _pending: Array[Dictionary] = []
@@ -65,7 +67,33 @@ func _init() -> void:
 	_front = LayerScript.new()
 	_front.name = "LayerB"
 	add_child(_front)
-	size = Vector2(0.0, HEIGHT)
+	size = Vector2(0.0, height())
+
+
+## A row's height at the text size now (a slim chip's, or its words' line when that is more).
+static func height() -> float:
+	return LayerScript.height()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_THEME_CHANGED:
+		return
+	# The text size changed: both looks laid out again, the width eased to from where it stands.
+	var shown: float = width_now()
+	_front.refit()
+	_back.refit()
+	if _fade >= FADE_FRAMES:
+		# Settled: its width eases over FADE_FRAMES frames, its words as they are.
+		_width_from = shown
+		_resize = 0
+	else:
+		# Mid-fade: the ease goes on from the width shown now to the new one.
+		var t: float = shown_share()
+		_width_from = (shown - _front.width * t) / (1.0 - t)
+	_width_to = _front.width
+	if _scratch != null:
+		_scratch.refit()
+	_apply()
 
 
 ## An entry: `action`'s glyph, then `lead` words, `icon` (`Icon`) and `after`'s glyph; `named` words
@@ -103,6 +131,7 @@ func show_entries(player: int, entries: Array[Dictionary], fade: bool = true) ->
 	if player == _player and _front.entries == entries:
 		return
 	_player = player
+	_resize = FADE_FRAMES
 	var instant: bool = not fade or _front.entries.is_empty()
 	var was_width: float = width_now()
 	# The old front fades out; the other layer takes the new entries.
@@ -152,13 +181,15 @@ func words() -> String:
 ## The width it takes now, eased between the old entries' and the new while it cross-fades.
 func width_now() -> float:
 	if _fade >= FADE_FRAMES:
+		if _resize < FADE_FRAMES:
+			return roundf(lerpf(_width_from, _width_to, float(_resize) / float(FADE_FRAMES)))
 		return _width_to
 	return roundf(lerpf(_width_from, _width_to, float(_fade) / float(FADE_FRAMES)))
 
 
 ## True while it cross-fades (or a change waits for it to end).
 func is_moving() -> bool:
-	return _fade < FADE_FRAMES or _pending_set
+	return _fade < FADE_FRAMES or _pending_set or _resize < FADE_FRAMES
 
 
 ## How far the new entries have faded in, 0 to 1 (for tests).
@@ -168,6 +199,9 @@ func shown_share() -> float:
 
 ## A frame of its cross-fade.
 func step() -> void:
+	if _resize < FADE_FRAMES:
+		_resize += 1
+		_apply()
 	if _fade >= FADE_FRAMES:
 		if _pending_set:
 			_pending_set = false
@@ -204,4 +238,4 @@ func _apply() -> void:
 	# The front was the back before a swap, maybe hidden then.
 	_front.visible = true
 	_back.visible = share < 1.0 and not _back.entries.is_empty()
-	size = Vector2(width_now(), HEIGHT)
+	size = Vector2(width_now(), height())

@@ -21,6 +21,7 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const InventoryMirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const ItemsScript := preload("res://gameplay/items/items.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
@@ -551,3 +552,85 @@ func test_compact_and_columns() -> void:
 	check_equal(card.columns(), 2, "two columns")
 	check(card.full_height() < narrow, "two columns are shorter")
 	check_equal(card.height_for(subject, ""), card.full_height(), "height_for says its height")
+
+
+## The flat look (HUD redesign H5a): the card's words are the thin face's and it follows the Text
+## size: Large lays it out taller, its height stepping there over frames, never in one jump.
+func test_the_card_follows_the_text_size() -> void:
+	var card := ItemCardScript.new()
+	root.add_child(card)
+	own(card)
+	card.fit_width(150.0)
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "tier": LootTier.UNCOMMON, "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6), "cards": [], "sigil_icons": []}
+	card.show_card(subject, _numbers(5.0, 0.15, 5.0, 3.0, 6), "vs Curl staff (RB)")
+	for frame in 20:
+		card.step()
+	var normal: float = card.full_height()
+	UiText.apply(TextSize.LARGE)
+	card.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var large: float = card.full_height()
+	check(card.is_moving(), "its height steps to the new one")
+	var heights: Array[float] = []
+	for frame in 20:
+		card.step()
+		heights.append(card.size.y)
+	UiText.apply(TextSize.NORMAL)
+	card.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(large > normal, "taller at Large: %s to %s" % [normal, large])
+	check_equal(heights[-1], large, "and stands at it")
+	for at in range(1, heights.size()):
+		check(heights[at] - heights[at - 1] <= ceilf(large / float(ItemCardScript.UNROLL_FRAMES)), "no jump in its height")
+	check_equal(card.full_height(), normal, "back at Normal")
+
+
+## The action row: slim chips beside the thin words, and Large lays it out wider and taller.
+func test_the_action_row_is_slim_and_follows_the_text_size() -> void:
+	var row := ActionRowScript.new()
+	root.add_child(row)
+	own(row)
+	row.bind(_input)
+	row.show_entries(0, [ActionRowScript.entry(&"take", "Take"), ActionRowScript.entry(&"alternate", "", ActionRowScript.Icon.SWITCH, &"staff_2")], false)
+	check_equal(row.glyph_of(&"take").chip_size(), ActionGlyphScript.Size.SLIM, "a slim chip")
+	var normal := Vector2(row.width_now(), ActionRowScript.height())
+	check_equal(row.size.y, normal.y, "as tall as a row")
+	UiText.apply(TextSize.LARGE)
+	row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(row.is_moving(), "its width eases to the new one")
+	var widths: Array[float] = []
+	for frame in ActionRowScript.FADE_FRAMES + 1:
+		row.step()
+		widths.append(row.width_now())
+	var large := Vector2(row.width_now(), ActionRowScript.height())
+	var tall: float = row.size.y
+	UiText.apply(TextSize.NORMAL)
+	row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	for frame in ActionRowScript.FADE_FRAMES + 1:
+		row.step()
+	check(large.x > normal.x and large.y > normal.y, "wider and taller at Large: %s to %s" % [normal, large])
+	check(widths[0] < large.x and widths[0] > normal.x, "over frames, not in one jump: %s" % [widths])
+	check_equal(tall, large.y, "laid out at Large's height")
+	check_equal(row.width_now(), normal.x, "back at Normal")
+
+
+## The hint follows the Text size too: laid out again at its next frame, its lower edge kept.
+func test_the_hint_follows_the_text_size() -> void:
+	var hint: ItemHintScript = _hint()
+	hint.show_item(0, 3, {"name": "Wild star", "line": "A card"}, ItemHintScript.VERB)
+	_settle_hint()
+	var normal: Vector2 = hint.size
+	var bottom: float = hint.position.y + hint.size.y
+	UiText.apply(TextSize.LARGE)
+	hint.notification(Control.NOTIFICATION_THEME_CHANGED)
+	hint.row().notification(Control.NOTIFICATION_THEME_CHANGED)
+	for frame in 8:
+		hint.step(0.016)
+	var large: Vector2 = hint.size
+	var large_bottom: float = hint.position.y + hint.size.y
+	UiText.apply(TextSize.NORMAL)
+	hint.notification(Control.NOTIFICATION_THEME_CHANGED)
+	hint.row().notification(Control.NOTIFICATION_THEME_CHANGED)
+	for frame in 8:
+		hint.step(0.016)
+	check(large.x > normal.x and large.y > normal.y, "bigger at Large: %s to %s" % [normal, large])
+	check_equal(large_bottom, bottom, "its lower edge kept over the item")
+	check_equal(hint.size, normal, "back at Normal")

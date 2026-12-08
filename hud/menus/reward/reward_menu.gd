@@ -43,7 +43,14 @@ extends Control
 ## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows chasing round); it cross-fades as the
 ## focus moves on to a choice with other actions. It sits on the title's line, the title then at the
 ## left and the row at the right, where both fit beside each other (so four choices still fit a
-## quarter of the screen side by side); else on a line of its own under the card.
+## quarter of the screen side by side); else on a line of its own under the card, over a hairline.
+##
+## In the flat look (HUD redesign H5a, a "Rail" menu): a glass card (`HudArt.glass` at `GLASS_MENU`)
+## with the seat's colour along its top and its seat mark and pips at its top left (whose it is, by its
+## pips as well as its colour), the title after the mark in the thin face's sub-title role, the cards
+## keeping their outlines (in their tier's colour, `reward_card.gd`), and the gold focus ring
+## (`HudArt.focus_ring`) sliding from card to card and easing in and out. It follows the Text size: an
+## open menu is laid out again on NOTIFICATION_THEME_CHANGED.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
@@ -65,9 +72,10 @@ const TAKE_WORD: String = "Take"
 const PICK_ACTION: StringName = &"accept"
 const COMPARE_ACTION: StringName = &"alternate"
 const REROLL_ACTION: StringName = &"extra"
-const FONT_SIZE: int = CardScript.FONT_SIZE
-## The title's line, under the menu's top edge.
-const TITLE_HEIGHT: float = 12.0
+## Its title's role in the thin face.
+const TITLE_ROLE: UiText.Role = UiText.Role.SUB
+## The air under the title's line.
+const TITLE_LEADING: float = 3.0
 ## The air between the row of cards and the item card under it.
 const DETAIL_GAP: float = 3.0
 ## The air over the action row on a line of its own, and between it and the title on theirs.
@@ -79,12 +87,12 @@ const MOVE_FRAMES: int = 4
 const SCROLL_FRAMES: int = 4
 
 const OUTLINE: Color = Color("#14121f")
-const GOLD: Color = Color("#f2c230")
 const ARROW: Color = Color("#d4d0e0")
-## The title's outline, in layout pixels (as the Labels' theme outline).
-const TITLE_OUTLINE: int = 2
-## How far outside the cards' top-left corner the player's corner mark starts.
-const MARK_OUT: float = 3.0
+const TITLE: Color = HudArt.TEXT
+const HAIRLINE: Color = HudArt.EDGE_SIDE
+## Where the seat's mark sits in the glass's top left, and the air between it and the title.
+const MARK_AT: Vector2 = Vector2(3.0, 4.0)
+const MARK_GAP: float = 4.0
 
 ## The seat it belongs to (0-3), set before it enters the tree.
 var index: int = 0
@@ -146,6 +154,10 @@ var _first: int = 0
 var _row_from: float = 0.0
 var _row_to: float = 0.0
 var _row_frame: int = SCROLL_FRAMES
+## The focus ring's strength (0 to 1), easing in as it opens and out as it closes, a step a frame.
+var _ring: float = 0.0
+## The title's line (as tall as its face or the action row on it, and its air), measured as it lays out.
+var _title_height: float = 0.0
 
 
 func _ready() -> void:
@@ -253,6 +265,7 @@ func open_menu(offer: int = -1) -> bool:
 	_reroll_pending = false
 	_open = true
 	_unrolled = 0
+	_ring = 0.0
 	_hand = -1
 	_lay_out()
 	_ui_focus.focus(index, _cards[0])
@@ -295,6 +308,10 @@ func step() -> void:
 		if lift != card.lift:
 			card.lift = lift
 			card.queue_redraw()
+	var ring_to: float = _ring_target()
+	if _ring != ring_to:
+		_ring = move_toward(_ring, ring_to, 1.0 / float(MOVE_FRAMES))
+		_cursor.queue_redraw()
 	if _rim_frame < MOVE_FRAMES:
 		_rim_frame += 1
 		_cursor.queue_redraw()
@@ -314,12 +331,25 @@ func step() -> void:
 func is_moving() -> bool:
 	if not visible:
 		return false
-	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES or _detail.is_moving() or _actions.is_moving():
+	if not _open or _rerolling or not _rerolled.is_empty() or _unrolled != OPEN_FRAMES or _ring != _ring_target() or _rim_frame < MOVE_FRAMES or _row_frame < SCROLL_FRAMES or _detail.is_moving() or _actions.is_moving():
 		return true
 	for at in _cards.size():
 		if _cards[at].lift != (CardScript.LIFT if at == _focused else 0):
 			return true
 	return false
+
+
+## The focus ring's strength it eases to: full while open and still, none while it rolls up.
+func _ring_target() -> float:
+	return 1.0 if _open and not _rerolling and _rerolled.is_empty() else 0.0
+
+
+func _notification(what: int) -> void:
+	# The text size changed: an open menu laid out again where it stands.
+	if what == NOTIFICATION_THEME_CHANGED and _open and not _cards.is_empty():
+		_lay_out()
+		_settle()
+		_show_detail()
 
 
 ## Its cards, in order (for tests and screenshots).
@@ -455,7 +485,7 @@ func _place_actions() -> void:
 
 ## The room the action row takes under the card: none on the title's line.
 func _actions_room() -> float:
-	return 0.0 if _actions_inline else ACTIONS_GAP + ActionRowScript.HEIGHT
+	return 0.0 if _actions_inline else ACTIONS_GAP + ActionRowScript.height()
 
 
 ## The action row's width at its widest: X's entry on it, with the widest hand's glyph.
@@ -527,10 +557,14 @@ func _lay_out() -> void:
 	var card_height: float = 0.0
 	var detail_room: float = 0.0
 	var actions_width: float = _widest_actions()
-	var font: Font = get_theme_default_font()
-	var title_width: float = 0.0
+	var font: Font = UiText.font()
+	var title_size: int = UiText.size_of(TITLE_ROLE)
+	_title_height = maxf(ceilf(font.get_height(title_size)), ActionRowScript.height()) + TITLE_LEADING
+	var title_width: float = _title_x() - LayoutScript.EDGE
+	var widest_title: float = 0.0
 	for title: String in [TITLE_TEXT % _cards.size(), REFUSED_TEXT, NO_REROLL_TEXT]:
-		title_width = maxf(title_width, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+		widest_title = maxf(widest_title, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x)
+	title_width += widest_title
 	while true:
 		_layout.fit(_cards.size(), space.size.x, most)
 		card_height = 0.0
@@ -539,7 +573,7 @@ func _lay_out() -> void:
 		_detail.fit_width(_layout.menu_width() - LayoutScript.EDGE * 2.0)
 		detail_room = _detail_room()
 		_actions_inline = title_width + ACTIONS_SPACE + actions_width <= _layout.menu_width() - LayoutScript.EDGE * 2.0
-		if LayoutScript.EDGE * 2.0 + TITLE_HEIGHT + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
+		if LayoutScript.EDGE * 2.0 + _title_height + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
 			break
 		most = _layout.shown - 1
 	for at in _cards.size():
@@ -549,14 +583,14 @@ func _lay_out() -> void:
 		card.lift = 0
 	_cursor.position = Vector2.ZERO
 	_cursor.size = Vector2(maxf(float(_cards.size()) * _layout.pitch(), 1.0), card_height)
-	var top: float = LayoutScript.EDGE + TITLE_HEIGHT
+	var top: float = LayoutScript.EDGE + _title_height
 	_strip.position = Vector2(_layout.row_left(), top)
 	_strip.size = Vector2(_layout.row_width(), card_height)
 	_row.size = _cursor.size
 	_detail.position = Vector2(LayoutScript.EDGE, top + card_height + DETAIL_GAP)
 	var width: float = _layout.menu_width()
 	if _actions_inline:
-		_actions.position = Vector2(roundf(width - LayoutScript.EDGE - _actions.width_now()), LayoutScript.EDGE)
+		_actions.position = Vector2(roundf(width - LayoutScript.EDGE - _actions.width_now()), LayoutScript.EDGE + floorf((_title_height - TITLE_LEADING - ActionRowScript.height()) * 0.5))
 	else:
 		_actions.position = Vector2(LayoutScript.EDGE, top + card_height + detail_room + ACTIONS_GAP)
 	_full_height = top + card_height + detail_room + _actions_room() + LayoutScript.EDGE
@@ -629,17 +663,26 @@ func _focus_on(at: int) -> void:
 	_cursor.queue_redraw()
 
 
+## Where its title starts: after the seat's mark and its pips.
+func _title_x() -> float:
+	var seat: int = index % HudArt.PLAYERS.size()
+	return MARK_AT.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * float(seat) + HudArt.PIP + MARK_GAP
+
+
 func _draw() -> void:
-	# No box and no background (ART4, the owner, 2026-11-27): the cards keep their own outlines, the
-	# title its outline, and the player's small corner L just outside the cards' top left says whose it is.
-	var ramp: PackedColorArray = HudArt.player_ramp(index % HudArt.PLAYERS.size())
-	HudArt.corner_mark(self, _strip.position - Vector2(MARK_OUT, MARK_OUT), ramp)
-	var font: Font = get_theme_default_font()
-	# Centred, or at the left with the action row on its line.
-	var x: float = LayoutScript.EDGE if _actions_inline else floorf((size.x - font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) * 0.5)
-	var baseline: Vector2 = Vector2(x, LayoutScript.EDGE + 1.0 + font.get_ascent(FONT_SIZE)).round()
-	draw_string_outline(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TITLE_OUTLINE, OUTLINE)
-	draw_string(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, ramp[HudArt.LIGHT])
+	# The glass with the seat's colour along its top and its mark at the top left, a hairline over the
+	# action row on its own line, the title after the mark; the cards keep their own outlines.
+	var seat: int = index % HudArt.PLAYERS.size()
+	var ramp: PackedColorArray = HudArt.player_ramp(seat)
+	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(size.x, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
+	HudArt.seat_mark(self, MARK_AT, Vector2.ONE, seat, ramp[HudArt.LIGHT])
+	if not _actions_inline:
+		HudArt.hairline(self, Vector2(LayoutScript.EDGE, _actions.position.y - floorf(ACTIONS_GAP * 0.5) - HudArt.A), size.x - LayoutScript.EDGE * 2.0, HAIRLINE)
+	var font: Font = UiText.font()
+	var title_size: int = UiText.size_of(TITLE_ROLE)
+	var x: float = _title_x()
+	var baseline: Vector2 = Vector2(x, LayoutScript.EDGE + floorf((_title_height - TITLE_LEADING - font.get_height(title_size)) * 0.5) + font.get_ascent(title_size)).round()
+	draw_string(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - x - LayoutScript.EDGE, 1.0), title_size, TITLE)
 	if _layout.scrolls:
 		var middle: float = _strip.position.y + floorf(_strip.size.y * 0.5)
 		_draw_arrow(Vector2(LayoutScript.EDGE + 1.0, middle), -1)
@@ -660,9 +703,8 @@ func _draw_arrow(tip: Vector2, way: int) -> void:
 func _draw_rim() -> void:
 	if _focused < 0:
 		return
-	var rim: Rect2 = _rim_now()
-	_cursor.draw_rect(rim, GOLD, false, 1.0)
-	_cursor.draw_rect(rim.grow(-1.0), GOLD, false, 1.0)
+	# On the card's outermost art pixel: the strip clips anything past the card.
+	HudArt.focus_ring(_cursor, _rim_now().grow(-HudArt.A), _ring)
 
 
 func _on_rewards_waiting_changed(player: int, offers: Array[Dictionary]) -> void:

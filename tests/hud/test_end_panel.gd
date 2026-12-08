@@ -178,3 +178,25 @@ func test_the_summary_opens_once() -> void:
 	_bus.hub_changed.emit(true)
 	_hud.step_ends()
 	check(not _hud.get_end_panel(0).is_open(), "a later hub shows the summary no more")
+
+
+## The flat look (HUD redesign H5a): measured from the Text size, so Large lays it out
+## taller (and wider where its words want it), its height stepping there; nothing of it outside the view.
+func test_it_follows_the_text_size() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	var panel: EndPanelScript = _hud.get_end_panel(0)
+	_settle(panel)
+	var normal: Vector2 = panel.size
+	UiText.apply(TextSize.LARGE)
+	panel.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var frames: int = _settle(panel)
+	var large: Vector2 = panel.size
+	var inside: bool = Rect2(Vector2.ZERO, (_hud.get_node("Root") as Control).size).encloses(Rect2(panel.position, panel.size))
+	UiText.apply(TextSize.NORMAL)
+	panel.notification(Control.NOTIFICATION_THEME_CHANGED)
+	_settle(panel)
+	check(large.x >= normal.x and large.y > normal.y, "taller at Large: %s to %s" % [normal, large])
+	check(frames >= 1, "its height steps there, a step a frame (%d)" % frames)
+	check(inside, "inside the view at Large")
+	check_equal(panel.size, normal, "back at Normal")

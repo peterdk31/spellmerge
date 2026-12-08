@@ -6,10 +6,17 @@ extends Control
 ## line is cut across lines, never clipped), centred. `reward_menu.gd` makes one a choice, sets its
 ## width (`fit_width`, which says the height its words need) and how far it is raised (`lift`, by
 ## whole pixels, the focused one LIFT up); it is drawn by itself, in the palette, by whole pixels.
-## A UIFocus control: focus and A are the menu's.
+## A UIFocus control: focus and A are the menu's. In the flat look (HUD redesign H5a) it keeps its
+## outline (cut at the corners, lit top-left), in its tier's colour from uncommon up (`LootTier`), its
+## name in that colour and the tier's word under it in small capitals (the word says it; the colour
+## only repeats it), its words in the thin face (`UiText`, following the Text size: the menu asks
+## `fit_width` again as it changes).
 
-const FONT_SIZE: int = 8
-const LINE_STEP: float = 9.0
+## Its words' roles in the thin face: the name and description, and the tier's word.
+const ROLE: UiText.Role = UiText.Role.BODY
+const TIER_ROLE: UiText.Role = UiText.Role.LABEL
+## The air under each line of words.
+const LEADING: float = 2.0
 ## The icon's size, and the air inside the card's frame.
 const ICON: float = 32.0
 ## A staff's head sheet frame (world units, as the ground draws it).
@@ -24,8 +31,8 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 const BODY: Color = Color("#2b2840")
 const RIM: Color = Color("#4a4663")
 const RIM_LIGHT: Color = Color("#7a7694")
-const TEXT: Color = Color("#f4f1ea")
-const MUTED: Color = Color("#a39fb8")
+const TEXT: Color = HudArt.TEXT
+const MUTED: Color = HudArt.TEXT_MUTED
 
 ## The choice shown (the Rewards area's view: kind, id, count, and the item's name, icon and
 ## description).
@@ -35,6 +42,8 @@ var lift: int = 0
 
 var _name_lines: PackedStringArray = PackedStringArray()
 var _text_lines: PackedStringArray = PackedStringArray()
+## The tier's word in capitals (empty for common), made as it is shown.
+var _tier_text: String = ""
 
 
 func _ready() -> void:
@@ -44,7 +53,23 @@ func _ready() -> void:
 ## Show `view`, one choice of an offer.
 func show_choice(view: Dictionary) -> void:
 	choice = view
+	_tier_text = LootTier.name_of(_tier()).to_upper() if _tier() > LootTier.COMMON else ""
 	queue_redraw()
+
+
+## Its tier (`LootTier`), as the view says (common when it says none).
+func _tier() -> int:
+	return int(choice.get("tier", LootTier.COMMON))
+
+
+## Its tier's word as shown (empty: common, none shown; for tests).
+func tier_words() -> String:
+	return _tier_text
+
+
+## One line of its words: the body role's height and its leading.
+func line_step() -> float:
+	return ceilf(_font().get_height(UiText.size_of(ROLE))) + LEADING
 
 
 ## Its name, as the view says.
@@ -73,12 +98,14 @@ func fit_width(width: float) -> float:
 	_name_lines = wrap_words(words(), inner)
 	_text_lines = wrap_words(description(), inner)
 	queue_redraw()
-	return float(LIFT) + PAD * 2.0 + ICON + SPACE + LINE_STEP * float(_name_lines.size()) + (SPACE + LINE_STEP * float(_text_lines.size()) if not _text_lines.is_empty() else 0.0)
+	var line: float = line_step()
+	var tier: float = line if _tier_text != "" else 0.0
+	return float(LIFT) + PAD * 2.0 + ICON + SPACE + line * float(_name_lines.size()) + tier + (SPACE + line * float(_text_lines.size()) if not _text_lines.is_empty() else 0.0)
 
 
-## The width of `text` in the HUD's font at FONT_SIZE.
+## The width of `text` in the thin face's body role at the text size now.
 func text_width(text: String) -> float:
-	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(ROLE)).x
 
 
 ## `text` broken into lines of at most `width` pixels at spaces; a word wider than a line is cut
@@ -110,7 +137,12 @@ func _draw() -> void:
 	var body := Rect2(Vector2(0.0, top), Vector2(size.x, size.y - float(LIFT)))
 	# Its outline cut at the corners and lit top-left, at the art's detail (ART4).
 	draw_rect(HudArt.inside_cut(body), BODY)
-	HudArt.tile(self, body, RIM_LIGHT, RIM)
+	var tier: int = _tier()
+	if tier > LootTier.COMMON:
+		var colour: Color = LootTier.colour_of(tier)
+		HudArt.tile(self, body, colour, colour.darkened(0.45))
+	else:
+		HudArt.tile(self, body, RIM_LIGHT, RIM)
 	var y: float = top + PAD
 	var icon_at := Vector2(floorf((size.x - ICON) * 0.5), y)
 	var icon: Texture2D = choice.get("icon") as Texture2D
@@ -124,20 +156,26 @@ func _draw() -> void:
 	elif icon != null:
 		draw_texture_rect(icon, Rect2(icon_at, Vector2(ICON, ICON)), false)
 	y += ICON + SPACE
+	var step: float = line_step()
+	var name_colour: Color = LootTier.colour_of(tier) if tier > LootTier.COMMON else TEXT
 	for line: String in _name_lines:
-		_text(line, y, TEXT)
-		y += LINE_STEP
+		_text(line, y, name_colour, ROLE)
+		y += step
+	if _tier_text != "":
+		_text(_tier_text, y, name_colour, TIER_ROLE)
+		y += step
 	y += SPACE
 	for line: String in _text_lines:
-		_text(line, y, MUTED)
-		y += LINE_STEP
+		_text(line, y, MUTED, ROLE)
+		y += step
 
 
-func _text(line: String, y: float, color: Color) -> void:
+func _text(line: String, y: float, color: Color, role: UiText.Role) -> void:
 	var font: Font = _font()
-	var x: float = floorf((size.x - text_width(line)) * 0.5)
-	draw_string(font, Vector2(x, y + font.get_ascent(FONT_SIZE)).round(), line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+	var font_size: int = UiText.size_of(role)
+	var x: float = floorf((size.x - font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) * 0.5)
+	draw_string(font, Vector2(x, y + font.get_ascent(font_size)).round(), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func _font() -> Font:
-	return get_theme_default_font()
+	return UiText.font()

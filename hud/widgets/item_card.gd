@@ -15,7 +15,11 @@ extends Control
 ## Smooth (docs/STYLE.md): it unrolls from its top over UNROLL_FRAMES frames and fades in as it shows,
 ## rolls up and fades as it hides, and a change of what it shows fades out and in again over FADE_FRAMES
 ## a way while its height steps to the new one; one step a frame (`step`, its owner's each frame). Drawn
-## at the art's detail (ART4: `HudArt`), shapes, then icons, then text; one font size (FONT_SIZE, warmed).
+## at the art's detail (ART4: `HudArt`), shapes, then icons, then text. In the flat look (HUD redesign
+## H5a): the thin face's roles (`UiText`: the name, the words and the numbers in the body role, the
+## rows' labels and the tier's word in small capitals), following the Text size: laid out again on
+## NOTIFICATION_THEME_CHANGED (its owner sees `is_moving` and follows). Framed (the reward menu), it
+## sits on a flat tile; unframed, its owner's glass is round it.
 ## Its rows come in columns where it is wide enough (COLUMN_WIDTH), so a 4-player quarter keeps it
 ## short; narrower than COMPACT_BELOW it labels its numbers short ("DMG").
 ##
@@ -27,8 +31,12 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
 
-const FONT_SIZE: int = 8
-const LINE: float = 9.0
+## Its words' roles in the thin face: the name, the words, the values and the description; the rows'
+## labels and the tier's word (small capitals).
+const ROLE: UiText.Role = UiText.Role.BODY
+const LABEL_ROLE: UiText.Role = UiText.Role.LABEL
+## The air under each line of words, in layout pixels.
+const LEADING: float = 2.0
 ## The air inside its frame (none unframed: its owner's frame is round it).
 const PAD: float = 4.0
 ## A card's icon on its strip, the gap between two, and the room under it for its level pips.
@@ -40,8 +48,10 @@ const ICON: float = 16.0
 const ICON_GAP: float = 4.0
 ## Gaps between a row's label, value, arrow and words, and the arrow's width.
 const COLUMN_GAP: float = 4.0
-const ARROW: float = 7.0
+## The ▲/▼ arrow, in art pixels: ARROW_ROWS rows, its widest row 2 * ARROW_ROWS - 1 (`ARROW` layout
+## pixels wide), the thin text's height.
 const ARROW_ROWS: int = 4
+const ARROW: float = float(ARROW_ROWS * 2 - 1) * HudArt.A
 ## Two columns of rows from this width on; short labels under COMPACT_BELOW.
 const COLUMN_WIDTH: float = 260.0
 const COMPACT_BELOW: float = 140.0
@@ -51,13 +61,12 @@ const MIN_WIDTH: float = 96.0
 const UNROLL_FRAMES: int = 4
 const FADE_FRAMES: int = 3
 
-const BODY: Color = Color("#2b2840")
-const RIM: Color = Color("#4a4663")
-const RIM_LIGHT: Color = Color("#7a7694")
-const TEXT: Color = Color("#f4f1ea")
-const MUTED: Color = Color("#a39fb8")
-## The rule under its owner's row when unframed (Spark).
-const RULE: Color = Color("#f2c230")
+const TEXT: Color = HudArt.TEXT
+const MUTED: Color = HudArt.TEXT_MUTED
+## The rows' labels, quieter than their values.
+const LABEL: Color = HudArt.TEXT_DIM
+## The hairline under its owner's row when unframed (the flat look's quiet edge).
+const RULE: Color = HudArt.EDGE_SIDE
 ## A number better (Arc's light), worse (Fire's light), the same (Bone).
 const BETTER_COLOUR: Color = Color("#b4e82a")
 const WORSE_COLOUR: Color = Color("#ffa23c")
@@ -97,6 +106,9 @@ var _next_words: String = ""
 var _pending: bool = false
 ## Laid out with what it shows: the description's lines, its columns and the height unrolled.
 var _lines: PackedStringArray = PackedStringArray()
+## The rows' labels in capitals, and the tier's word, made as it lays out (never a frame).
+var _labels: PackedStringArray = PackedStringArray()
+var _tier_text: String = ""
 var _columns: int = 1
 var _label_width: float = 0.0
 var _value_width: float = 0.0
@@ -268,9 +280,13 @@ func _lay_out() -> void:
 	var font: Font = _font()
 	_label_width = 0.0
 	_value_width = 0.0
-	for row: Dictionary in _rows:
-		_label_width = maxf(_label_width, _text_width(font, _label_of(row)))
+	_labels.resize(_rows.size())
+	for at in _rows.size():
+		var row: Dictionary = _rows[at]
+		_labels[at] = _label_of(row).to_upper()
+		_label_width = maxf(_label_width, _text_width(font, _labels[at], LABEL_ROLE))
 		_value_width = maxf(_value_width, _text_width(font, String(row["value"])))
+	_tier_text = tier_word().to_upper()
 	_columns = 2 if _width >= COLUMN_WIDTH and not _rows.is_empty() else 1
 	_lines = PackedStringArray() if not _rows.is_empty() or brief else _wrap(font, String(_subject.get("description", "")), _words_width())
 	_full = _height_of(_rows.size(), _lines.size(), _words != "", _has_strip(_subject), brief)
@@ -279,19 +295,30 @@ func _lay_out() -> void:
 
 
 func _height_of(rows: int, lines: int, has_words: bool, strip: bool, short: bool) -> float:
-	var inner: float = _pad() * 2.0 + (1.0 if not framed else 0.0)
+	var line: float = _line()
+	var inner: float = _pad() * 2.0 + (_rule_room() if not framed else 0.0)
 	var height: float = inner + _head()
 	if has_words:
-		height += LINE
+		height += line
 	if rows > 0:
 		var columns: int = 2 if _width >= COLUMN_WIDTH else 1
-		height += LINE * ceilf(float(rows) / float(columns))
+		height += line * ceilf(float(rows) / float(columns))
 		if strip and not short:
 			height += CARD_ICON + PIP_ROOM + 1.0
 		return height
 	if short:
 		return height
-	return height + maxf(ICON, LINE * float(lines)) + 1.0
+	return height + maxf(ICON, line * float(lines)) + 1.0
+
+
+## One line of words: the body role's height and its leading, whole layout pixels.
+func _line() -> float:
+	return ceilf(_font().get_height(UiText.size_of(ROLE))) + LEADING
+
+
+## The air over its first line unframed: under its owner's hairline.
+func _rule_room() -> float:
+	return 2.0
 
 
 func _apply_look() -> void:
@@ -305,7 +332,7 @@ func _pad() -> float:
 
 ## The name and tier's line: none headless.
 func _head() -> float:
-	return 0.0 if headless else LINE
+	return 0.0 if headless else _line() + 1.0
 
 
 ## The width the description wraps to: beside the item's icon.
@@ -342,53 +369,62 @@ func _draw() -> void:
 	if _subject.is_empty():
 		return
 	var font: Font = _font()
+	var size_now: int = UiText.size_of(ROLE)
+	var label_size: int = UiText.size_of(LABEL_ROLE)
+	var line: float = _line()
 	var pad: float = _pad()
 	var inner: float = _width - pad * 2.0
-	var top: float = pad + (1.0 if not framed else 0.0)
-	# Shapes: its frame (or its rule), the arrows, the level pips.
+	var top: float = pad + (_rule_room() if not framed else 0.0)
+	var ascent: float = font.get_ascent(size_now)
+	# The label role's baseline on a body line (both end on the line's baseline).
+	var tier_words: String = _tier_text
+	var tier_width: float = _text_width(font, tier_words, LABEL_ROLE)
+	var tier_x: float = pad + inner - tier_width - 2.0
+	var tier_on: bool = int(_subject.get("tier", 0)) > LootTier.COMMON
+	# Shapes: its tile (or its hairline), the tier's tag, the arrows, the level pips.
 	if framed:
-		var body := Rect2(Vector2.ZERO, Vector2(_width, _full))
-		draw_rect(HudArt.inside_cut(body), BODY)
-		HudArt.tile(self, body, RIM_LIGHT, RIM)
+		HudArt.flat_tile(self, Rect2(Vector2.ZERO, Vector2(_width, _full)))
 	elif own_rule:
-		HudArt.rule(self, Vector2.ZERO, _width, RULE)
-	var rows_top: float = top + _head() + (LINE if _words != "" else 0.0)
+		HudArt.hairline(self, Vector2.ZERO, _width, RULE)
+	if not headless and tier_on:
+		# The tier's word in a tag of its colour (the word says it; the colour only repeats it).
+		var tag := Rect2(Vector2(tier_x - 2.0, top - 1.0), Vector2(tier_width + 4.0, line - 1.0))
+		HudArt.cut_ring(self, tag, Color(_name_colour(), 0.7))
+	var rows_top: float = top + _head() + (line if _words != "" else 0.0)
 	var column_width: float = floorf(inner / float(_columns))
 	var words_at: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP
 	for at in _rows.size():
 		var row: Dictionary = _rows[at]
 		var way: int = int(row["way"])
 		if way == ItemStatsScript.BETTER or way == ItemStatsScript.WORSE:
-			var corner := Vector2(pad + column_width * float(at % _columns) + words_at, rows_top + LINE * floorf(float(at) / float(_columns)) + 2.0)
+			var base: float = rows_top + line * floorf(float(at) / float(_columns)) + ascent
+			var corner := Vector2(pad + column_width * float(at % _columns) + words_at, base - float(ARROW_ROWS) * HudArt.A)
 			_draw_arrow(corner, way == ItemStatsScript.BETTER, _way_colour(way))
-	var strip_top: float = rows_top + LINE * ceilf(float(_rows.size()) / float(_columns))
+	var strip_top: float = rows_top + line * ceilf(float(_rows.size()) / float(_columns))
 	if not brief:
 		# The pips (shapes), then the icons: the cards and sigils of a staff, or the item's own.
 		_draw_strip_pips(pad, rows_top, strip_top)
 		_draw_icons(pad, inner, rows_top, strip_top)
 	# Text: the name and its tier, the words over the rows, the rows, the description.
-	var ascent: float = font.get_ascent(FONT_SIZE)
-	var tier_words: String = tier_word()
-	var tier_x: float = pad + inner - _text_width(font, tier_words)
 	if not headless:
-		draw_string(font, Vector2(pad, top + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, tier_x - pad - COLUMN_GAP, FONT_SIZE, _name_colour())
-		draw_string(font, Vector2(tier_x, top + ascent).round(), tier_words, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _name_colour() if int(_subject.get("tier", 0)) > LootTier.COMMON else MUTED)
+		draw_string(font, Vector2(pad, top + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, maxf(tier_x - pad - COLUMN_GAP, 1.0), size_now, _name_colour())
+		draw_string(font, Vector2(tier_x, top + ascent).round(), tier_words, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, _name_colour() if tier_on else LABEL)
 	if _words != "":
-		draw_string(font, Vector2(pad, top + _head() + ascent).round(), _words, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE, MUTED)
+		draw_string(font, Vector2(pad, top + _head() + ascent).round(), _words, HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
 	for at in _rows.size():
 		var row: Dictionary = _rows[at]
 		var x: float = pad + column_width * float(at % _columns)
-		var y: float = rows_top + LINE * floorf(float(at) / float(_columns)) + ascent
-		draw_string(font, Vector2(x, y).round(), _label_of(row), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, MUTED)
-		draw_string(font, Vector2(x + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT)
+		var y: float = rows_top + line * floorf(float(at) / float(_columns)) + ascent
+		draw_string(font, Vector2(x, y).round(), _labels[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
+		draw_string(font, Vector2(x + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 		var way: int = int(row["way"])
 		if way == ItemStatsScript.NONE:
 			continue
 		var said: String = String(row["words"]) if way != ItemStatsScript.SAME else "= " + String(row["words"])
 		var said_at: float = x + words_at + (ARROW + 2.0 if way != ItemStatsScript.SAME else 0.0)
-		draw_string(font, Vector2(said_at, y).round(), said, HORIZONTAL_ALIGNMENT_LEFT, maxf(column_width - (said_at - x), 1.0), FONT_SIZE, _way_colour(way))
+		draw_string(font, Vector2(said_at, y).round(), said, HORIZONTAL_ALIGNMENT_LEFT, maxf(column_width - (said_at - x), 1.0), size_now, _way_colour(way))
 	for at in _lines.size():
-		draw_string(font, Vector2(pad + ICON + ICON_GAP, rows_top + LINE * float(at) + ascent).round(), _lines[at], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT)
+		draw_string(font, Vector2(pad + ICON + ICON_GAP, rows_top + line * float(at) + ascent).round(), _lines[at], HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 
 
 ## A staff's cards' level pips under its strip, or an item's (a card's) under its own icon.
@@ -426,26 +462,27 @@ func _draw_own_icon(at: Vector2) -> void:
 		draw_texture_rect(icon, Rect2(at, Vector2(ICON, ICON)), false)
 
 
-## A small arrow ARROW wide and 4 tall with its corner at `corner`: pointing up (better) or down
-## (worse), whole layout pixels, in an Outline an art pixel wide as it sits on the game.
+## A small flat arrow ARROW wide and ARROW_ROWS art pixels tall with its corner at `corner`: pointing
+## up (better) or down (worse), in art pixels (the thin text's own), on its owner's glass.
 func _draw_arrow(corner: Vector2, up: bool, colour: Color) -> void:
-	for pass_at in 2:
-		for depth in ARROW_ROWS:
-			var width: float = float(depth * 2 + 1)
-			var y: float = corner.y + (float(depth) if up else float(ARROW_ROWS - 1 - depth))
-			var bar := Rect2(Vector2(corner.x + float(ARROW_ROWS - 1 - depth), y), Vector2(width, 1.0))
-			if pass_at == 0:
-				draw_rect(bar.grow(HudArt.A), HudArt.OUTLINE)
-			else:
-				draw_rect(bar, colour)
+	var a: float = HudArt.A
+	for depth in ARROW_ROWS:
+		var y: float = corner.y + a * (float(depth) if up else float(ARROW_ROWS - 1 - depth))
+		draw_rect(Rect2(Vector2(corner.x + a * float(ARROW_ROWS - 1 - depth), y), Vector2(a * float(depth * 2 + 1), a)), colour)
+
+
+func _notification(what: int) -> void:
+	# The text size changed: laid out again (its height steps to the new one in `step`).
+	if what == NOTIFICATION_THEME_CHANGED and not _subject.is_empty():
+		_lay_out()
 
 
 func _font() -> Font:
-	return get_theme_default_font()
+	return UiText.font()
 
 
-static func _text_width(font: Font, text: String) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+static func _text_width(font: Font, text: String, role: UiText.Role = ROLE) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(role)).x
 
 
 ## `text` broken into lines of at most `width` pixels at spaces; a word wider than a line is cut

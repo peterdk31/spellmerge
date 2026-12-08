@@ -23,6 +23,10 @@ extends Control
 ## it would replace; the card names the item, so the row then says the verb alone ("Take",
 ## "Buy (14)"; `show_item`'s `named` false). The card unrolls (`step`), the hint growing upward with
 ## it, its lower edge kept over the item.
+## In the flat look (HUD redesign H5a, the "Rail" hint of the mockups): a glass card (`HudArt.glass`)
+## with its accent stretch along its top in the tier's colour (gold for common; the whole top red while
+## a take is refused, its words red too: never by colour alone, as the shake says it), a hairline
+## between its row and its card, its words in the thin face (`UiText`), following the Text size.
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -64,8 +68,9 @@ const ACTION: StringName = &"take"
 ## does at an altar (Y; R on the keyboard).
 const COMPARE_ACTION: StringName = &"alternate"
 const NEXT_ACTION: StringName = &"extra"
-const FONT_SIZE: int = 8
-const PAD: float = 3.0
+## The tooltip line's role in the thin face.
+const ROLE: UiText.Role = UiText.Role.BODY
+const PAD: float = 4.0
 const GAP: float = 3.0
 ## A card's icon in the tooltip's row, and the gap between two.
 const ICON: float = 8.0
@@ -79,11 +84,14 @@ const CARD_WIDTH_COMPACT: float = 118.0
 const SHAKE_TIME: float = 0.4
 const SHAKE_PIXELS: float = 3.0
 const SHAKE_RATE: float = 40.0
-const BACK: Color = Color(0.06, 0.06, 0.1, 0.8)
-const EDGE: Color = Color(0.85, 0.75, 0.45, 0.9)
+## Its glass's opacity, and its accent's colour for a common item (the menus' gold).
+const GLASS: float = HudArt.GLASS_MENU
+const EDGE: Color = HudArt.GOLD
 const REFUSED: Color = Color(0.9, 0.25, 0.22, 1.0)
-const TEXT: Color = Color(0.95, 0.96, 0.98)
-const DIM: Color = Color(0.7, 0.72, 0.8)
+const TEXT: Color = HudArt.TEXT
+const DIM: Color = HudArt.TEXT_MUTED
+## The hairline between its row and its card.
+const HAIRLINE: Color = HudArt.EDGE_SIDE
 
 var _input: InputManagerScript = null
 var _spells: SpellsScript = null
@@ -112,6 +120,8 @@ var _shake_left: float = 0.0
 var _edge: Color = EDGE
 ## Where its owner put it, before the shake.
 var _placed: Vector2 = Vector2.ZERO
+## True once the text size changed: laid out again at its next step.
+var _stale: bool = false
 
 
 func _init() -> void:
@@ -317,7 +327,8 @@ func place_over(point: Vector2, stack: int = 0) -> void:
 ## Real time for the shake; a frame of its row (cross-fading) and its card (unrolling, fading), its
 ## lower edge kept where it was.
 func step(delta: float) -> void:
-	if _card.is_moving() or _row.is_moving():
+	if _card.is_moving() or _row.is_moving() or _stale:
+		_stale = false
 		var was: Vector2 = size
 		_card.step()
 		_row.step()
@@ -342,22 +353,32 @@ func _shake_offset() -> Vector2:
 	return Vector2(roundf(sin(_shake_left * SHAKE_RATE) * SHAKE_PIXELS * _shake_left / SHAKE_TIME), 0.0)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_stale = true
+
+
 func _font() -> Font:
-	return get_theme_default_font()
+	return UiText.font()
+
+
+## The tooltip line's height (the body role's line).
+func _line_height() -> float:
+	return ceilf(_font().get_height(UiText.size_of(ROLE)))
 
 
 func _lay_out() -> void:
 	var font: Font = _font()
 	var width: float = _row.width_now()
-	var height: float = ActionRowScript.HEIGHT
+	var height: float = ActionRowScript.height()
 	if _card.visible:
 		# The card in place of the tooltip's line and icons.
 		_card.position = Vector2(PAD, PAD + height + GAP)
 		width = maxf(width, _card.size.x)
 		height += GAP + _card.size.y
 	elif _line != "":
-		width = maxf(width, font.get_string_size(_line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
-		height += GAP + float(FONT_SIZE)
+		width = maxf(width, font.get_string_size(_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(ROLE)).x)
+		height += GAP + _line_height()
 	if not _icons.is_empty() and not _card.visible:
 		width = maxf(width, float(_icons.size()) * (ICON + ICON_GAP) - ICON_GAP)
 		height += GAP + ICON
@@ -368,16 +389,19 @@ func _draw() -> void:
 	if _item < 0 and not _note:
 		return
 	var refused: bool = _shake_left > 0.0
-	draw_rect(Rect2(Vector2.ZERO, size), BACK)
-	draw_rect(Rect2(Vector2.ZERO, size), REFUSED if refused else _edge, false, 1.0)
+	# Its glass, the accent along its top in the tier's colour (the whole top red while refused).
+	var box := Rect2(Vector2.ZERO, size)
+	HudArt.glass(self, box, GLASS, 0, REFUSED if refused else _edge, size.x if refused else 0.0)
 	if _card.visible:
-		# The card's rule, across the whole box, as the card fades.
-		HudArt.rule(self, Vector2(PAD, _card.position.y), size.x - PAD * 2.0, Color(ItemCardScript.RULE, _card.modulate.a))
+		# The hairline over the card, across the whole box, as the card fades.
+		HudArt.hairline(self, Vector2(PAD, _card.position.y), size.x - PAD * 2.0, Color(HAIRLINE, HAIRLINE.a * _card.modulate.a))
 	var font: Font = _font()
-	var y: float = PAD + ActionRowScript.HEIGHT
+	var font_size: int = UiText.size_of(ROLE)
+	var y: float = PAD + ActionRowScript.height()
 	if _line != "" and not _card.visible:
-		y += GAP + float(FONT_SIZE)
-		draw_string(font, Vector2(PAD, y - 1.0), _line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, DIM)
+		y += GAP
+		draw_string(font, Vector2(PAD, y + font.get_ascent(font_size)).round(), _line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, DIM)
+		y += _line_height()
 	if not _icons.is_empty() and not _card.visible:
 		var x: float = PAD
 		y += GAP

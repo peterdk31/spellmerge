@@ -712,7 +712,7 @@ func _lay_out() -> void:
 	var tab_height: float = _tabs.custom_minimum_size.y
 	_tabs.position = Vector2(inner.position.x + 8.0, inner.position.y)
 	_tabs.size = Vector2(maxf(_column_width - 8.0, _tabs.custom_minimum_size.x), tab_height)
-	_hints_y = inner.end.y - ActionRowScript.HEIGHT
+	_hints_y = inner.end.y - ActionRowScript.height()
 	_actions.position = Vector2(inner.position.x, _hints_y)
 	var y: float = inner.position.y + tab_height + 4.0
 	_header_at = Vector2(inner.position.x, y)
@@ -899,7 +899,7 @@ func _draw() -> void:
 			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
 			draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, right_end - rect.position.x, label_size, (HudArt.GOLD if int(_rows[at]["worn"]) > 0 else HudArt.TEXT_MUTED) * fade)
 	if note_text() != "":
-		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionRowScript.HEIGHT - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, WARN)
+		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionRowScript.height() - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, WARN)
 
 
 func _icon_rect(row: Rect2) -> Rect2:

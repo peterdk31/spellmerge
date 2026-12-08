@@ -72,6 +72,10 @@ const SECRET_PURPOSE: StringName = &"biome_secret_ways"
 const ATTEMPTS: int = 24
 ## How much dark a room keeps round its slab from every other room's, in pixels.
 const GAP: float = 32.0
+## PROTOTYPE (short-bridges mockup, 2026-12-08): the gap in use (GAP on main) and, when not empty,
+## the only walkways and seams the generator may lay. Set by the mockup's script only.
+static var gap: float = GAP
+static var walkway_ids: Array[StringName] = []
 
 ## The steps, each rolling under a key of its own.
 enum Step { ROOMS, STYLE, KINDS, WAY, PLACE, PARENT, ORDER, LOOPS, FILL }
@@ -148,7 +152,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	var rects: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, shapes)
-		rects.append(shape.rect_at(map.room_places[room]).grow(GAP * 0.5) if shape != null else Rect2())
+		rects.append(shape.rect_at(map.room_places[room]).grow(gap * 0.5) if shape != null else Rect2())
 	# Two rooms a seam joins stand wall to wall (their rectangles touch; `BiomeMap.problems` has them
 	# not overlap): the gap is waived for that pair alone.
 	var touching: Dictionary = {}
@@ -167,7 +171,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	for a in rects.size():
 		for b in range(a + 1, rects.size()):
 			if rects[a].intersects(rects[b]) and not touching.has(Vector2i(a, b)):
-				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(GAP)])
+				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(gap)])
 	for room in map.rooms():
 		var host: RoomBase = _template(content, map.room_templates[room])
 		if host == null or not host.hosts(map.room_kinds[room]):
@@ -394,7 +398,8 @@ class Growth:
 		shapes = of_shapes
 		dice = of_dice
 		for walkway: RoomBase in rules.biome_walkways(content, shapes):
-			_add_crossings(walkway.id, crossings)
+			if BiomeGenerator.walkway_ids.is_empty() or BiomeGenerator.walkway_ids.has(walkway.id):
+				_add_crossings(walkway.id, crossings)
 		for seam: RoomBase in rules.biome_seams(content, shapes):
 			_add_crossings(seam.id, seam_crossings)
 		for facing: Array in crossings:
@@ -751,7 +756,7 @@ class Growth:
 	## True when a room at `rect` keeps GAP clear of every room placed but `touching`, which it may
 	## touch but not overlap (wall to wall; -1: none).
 	func _room_clear(rect: Rect2, touching: int = -1) -> bool:
-		var grown: Rect2 = rect.grow(GAP)
+		var grown: Rect2 = rect.grow(BiomeGenerator.gap)
 		for room in room_rects.size():
 			if room == touching:
 				if rect.intersects(room_rects[room]):

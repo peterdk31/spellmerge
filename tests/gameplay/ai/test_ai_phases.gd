@@ -185,8 +185,6 @@ func test_a_bursting_phase_calls_its_adds_then_crumbles() -> void:
 	pieces.enemy = &"ember_imp"
 	pieces.count = 3
 	pieces.stays = true
-	pieces.every = 1.0
-	pieces.wave_count = 1
 	var burst: EnemyPhase = data.phases[0]
 	burst.bursts = true
 	burst.transition = 1.0
@@ -211,7 +209,7 @@ func test_a_bursting_phase_calls_its_adds_then_crumbles() -> void:
 	check_equal(asked, [[boss.id, pieces, Phases.adds_key(0, 0), false]], "its pieces as it bursts")
 	check_equal(crumbled, [boss.id] as Array[int], "then it crumbles")
 	boss.phases.step(5.0)
-	check_equal(asked.size(), 1, "no waves after the burst, and it bursts once")
+	check_equal(asked.size(), 1, "it bursts once")
 	check_equal(crumbled.size(), 1, "crumbling once")
 
 

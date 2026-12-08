@@ -134,6 +134,11 @@ func test_a_bursting_phase_is_the_last_and_leaves_something() -> void:
 	pieces.stays = false
 	check_equal(data.problems().size(), 1, "pieces that would crumble with it: nothing is left: %s" % data.problems())
 	pieces.stays = true
+	pieces.every = 1.0
+	pieces.wave_count = 1
+	check_equal(data.problems().size(), 1, "waves the gone body would never call: %s" % data.problems())
+	pieces.every = 0.0
+	pieces.wave_count = 0
 	var later := EnemyPhase.new()
 	later.after_seconds = 5.0
 	data.phases = [burst, later] as Array[EnemyPhase]

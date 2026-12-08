@@ -28,6 +28,8 @@ var boss_data: EnemyBase
 var adds: EnemyAdds
 ## Spawn styles a test added to the game's registry, taken out in `after_each`.
 var added_styles: Array[StringName] = []
+## The boss's phases as the registry holds them, put back in `after_each` (a test may play others).
+var kept_phases: Array[EnemyPhase] = []
 
 
 func before_each() -> void:
@@ -46,6 +48,7 @@ func before_each() -> void:
 	if registry.call("get_resource", &"bosses", BOSS_ID) == null:
 		registry.call("add", &"bosses", _make_boss())
 	boss_data = registry.call("get_resource", &"bosses", BOSS_ID) as EnemyBase
+	kept_phases = boss_data.phases
 	adds = boss_data.phases[0].adds[0]
 	adds.at = EnemyAdds.At.RING
 	was_run = flow.run_id_to_play
@@ -58,6 +61,7 @@ func after_each() -> void:
 	flow.stop_run()
 	flow.world_parent = null
 	flow.run_id_to_play = was_run
+	boss_data.phases = kept_phases
 	for id: StringName in added_styles:
 		registry.call("remove", SpawnStyle.FOLDER, id)
 	added_styles.clear()
@@ -334,15 +338,16 @@ func test_the_adds_spawn_in_their_picked_style() -> void:
 ## crumble with it, and the room is cleared only once every one of them is down; a snapshot taken
 ## between restores them as the room's own.
 func test_a_burst_leaves_pieces_that_stay_until_they_fall() -> void:
-	var phase: EnemyPhase = boss_data.phases[0]
-	var was: Array = [phase.bursts, phase.transition, adds.stays, adds.every, adds.wave_count, adds.count, adds.per_player]
+	# Copies of its phase and adds (the registry's stay as they are; `after_each` puts its phases back).
+	var phase: EnemyPhase = kept_phases[0].duplicate() as EnemyPhase
+	var called := EnemyAdds.new()
+	called.enemy = &"ember_imp"
+	called.count = 3
+	called.stays = true
+	phase.adds = [called] as Array[EnemyAdds]
 	phase.bursts = true
 	phase.transition = 0.5
-	adds.stays = true
-	adds.every = 0.0
-	adds.wave_count = 0
-	adds.count = 3
-	adds.per_player = 0
+	boss_data.phases = [phase] as Array[EnemyPhase]
 	_start(2)
 	var boss: Actor = _boss()
 	boss.phases.begin(0)
@@ -368,10 +373,32 @@ func test_a_burst_leaves_pieces_that_stay_until_they_fall() -> void:
 	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
 	flow.step(0.01)
 	check_equal(flow.enemies_left(), 3, "restored, they stand and do not crumble")
-	phase.bursts = was[0]
-	phase.transition = was[1]
-	adds.stays = was[2]
-	adds.every = was[3]
-	adds.wave_count = was[4]
-	adds.count = was[5]
-	adds.per_player = was[6]
+	check(flow.adds.adds.is_empty() and flow.adds.stays.is_empty(), "and still no adds")
+
+
+## `RoomAdds` keeps its lists in step through adds that stay and adds that crumble, mixed: as their
+## caller dies those that stay are forgotten, the others wait with no caller; a freed one is forgotten.
+func test_room_adds_keep_their_lists_in_step() -> void:
+	var room := RoomAdds.new()
+	var caller := Node.new()
+	var other := Node.new()
+	var bodies: Array[Node] = []
+	for i in 5:
+		bodies.append(Node.new())
+	room.track(bodies[0], caller, 0, true)
+	room.track(bodies[1], caller, 0, false)
+	room.track(bodies[2], other, 1, true)
+	room.track(bodies[3], caller, 0, true)
+	room.track(bodies[4], caller, 2, false)
+	room.orphan(caller)
+	check_equal(room.adds, [bodies[1], bodies[2], bodies[4]] as Array[Node], "those that stay are forgotten as their caller dies")
+	check_equal(room.callers, [null, other, null] as Array[Node], "the others wait with no caller")
+	check_equal(room.keys, PackedInt32Array([0, 1, 2]), "their keys kept")
+	check_equal(room.stays, PackedByteArray([0, 1, 0]), "and whether they stay")
+	bodies[2].free()
+	check_equal(room.forget_gone(), 1, "a freed one is forgotten")
+	check(room.adds.size() == room.callers.size() and room.callers.size() == room.keys.size() and room.keys.size() == room.stays.size(), "the four lists in step")
+	room.clear()
+	check(room.stays.is_empty() and room.adds.is_empty(), "cleared")
+	for body: Node in [bodies[0], bodies[1], bodies[3], bodies[4], caller, other]:
+		body.free()

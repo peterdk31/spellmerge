@@ -509,15 +509,15 @@ def heap_pile() -> list[Part]:
     """The Bone Heap's base (72x24): a wide low mound of bones lying every way, two wand skulls
     and an old wand's shaft in it."""
     return [
-        ball((36.0, 17.0), 34.4, 6.6, lean=0.5, seed=40, cracks=[[(14.0, 13.0), (16.0, 15.0)], [(56.0, 14.0), (58.0, 16.0)]], **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((36.0, 16.6), 34.4, 6.0, lean=0.5, seed=40, cracks=[[(14.0, 13.0), (16.0, 15.0)], [(56.0, 14.0), (58.0, 16.0)]], **_HEAP_BONE),  # type: ignore[arg-type]
         *_wand((52.0, 9.0), (68.0, 19.0), 41),
         *_long_bone((14.0, 13.6), (38.0, 18.4), 1.5, 42),
         *_long_bone((34.0, 14.4), (58.0, 12.6), 1.5, 43),
-        *_long_bone((5.0, 18.6), (29.0, 21.0), 1.6, 44, [[(18.0, 19.6), (19.0, 20.8)]]),
-        *_long_bone((41.0, 20.6), (67.0, 17.6), 1.6, 45),
+        *_long_bone((5.0, 17.6), (29.0, 19.4), 1.5, 44, [[(18.0, 18.4), (19.0, 19.4)]]),
+        *_long_bone((41.0, 19.4), (67.0, 17.0), 1.5, 45),
         *_small_skull(9.6, 16.4, 0.62, -1.0),
         *_small_skull(61.0, 16.8, 0.66, 1.0),
-        *_long_bone((26.0, 21.4), (46.0, 22.0), 1.3, 46),
+        *_long_bone((26.0, 20.2), (46.0, 20.6), 1.2, 46),
     ]
 
 
@@ -538,14 +538,14 @@ def heap_mound(frame: int) -> list[Part]:
         # Lifted toward its top, spread out from its middle, and shaken apart a little when loose.
         up = (32.0 - y) / 32.0
         jitter = loose * math.sin(x * 1.7 + y * 0.9) * 0.9 * k
-        return (x + (x - 26.0) / 26.0 * spread + jitter, y + lift * up + loose * math.cos(x * 0.8) * 0.6 * k)
+        return (x + (x - 26.0) / 26.0 * spread * up + jitter, y + lift * up + loose * math.cos(x * 0.8) * 0.6 * k)
 
     cracks = [[at(18.0, 14.0), at(19.6, 16.6), at(19.0, 18.6)], [at(33.0, 22.0), at(34.4, 24.0)]]
     if loose:
         cracks += [[at(24.0, 8.0), at(25.4, 11.0), at(24.6, 14.0)], [at(30.0, 16.0), at(31.8, 18.4)], [at(12.0, 22.0), at(14.0, 24.6)]]
     parts: list[Part] = [
         ball(at(26.0, 20.0, 0.0), 22.6, 11.2, lean=0.6, seed=50, cracks=cracks, **_HEAP_BONE),  # type: ignore[arg-type]
-        *_wand(at(9.0, 2.6), at(17.0, 17.0), 51),
+        *_wand(at(9.6, 4.8), at(17.0, 17.0), 51),
         *_long_bone(at(4.0, 27.0), at(19.0, 8.0), 1.7, 52),
         *_long_bone(at(48.0, 27.0), at(33.0, 8.0), 1.7, 53),
         rod(at(26.0, 5.0), at(26.0, 29.0), 1.5, material="Bone", surface="pores", seed=54),
@@ -557,7 +557,7 @@ def heap_mound(frame: int) -> list[Part]:
             parts.append(rod(at(26.0 + side * reach, y + 3.6), at(26.0 + side * (reach + 1.4), y + 6.4), 0.75, 0.6, material="Bone", seam=False))
     for n, y in enumerate((8.0, 12.6, 17.2, 21.8, 26.4)):
         parts.append(box(*at(24.6, y), *at(27.4, y + 2.6), corner=0.7, material="Bone", surface="pores", seed=60 + n))
-    for a, b, seed in (((3.0, 14.0), (12.0, 18.0), 65), ((49.0, 13.0), (40.0, 18.0), 66), ((38.0, 2.6), (34.0, 12.0), 67)):
+    for a, b, seed in (((4.4, 14.0), (12.0, 18.0), 65), ((47.6, 13.0), (40.0, 18.0), 66), ((37.6, 4.8), (34.0, 12.0), 67)):
         parts += _long_bone(at(*a), at(*b), 1.2, seed)
     parts += _small_skull(*at(9.6, 24.6), 0.56, -1.0)
     parts += _small_skull(*at(42.6, 23.0), 0.6, 1.0)
@@ -642,7 +642,7 @@ def heap_eyes() -> Canvas:
         for column in range(10):
             look = (column % 3 - 1, column // 3 - 1)
             parts = _heap_eye(look, _HEAP_EYES[0], row, column == 9) + _heap_eye(look, _HEAP_EYES[1], row, column == 9)
-            sheet.blit(sr.draw(parts, 24, 8, outline=False), column * 48, row * 16)
+            sheet.blit(sr.draw(parts, 24, 8), column * 48, row * 16)
     return sheet
 
 

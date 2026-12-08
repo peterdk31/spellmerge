@@ -27,7 +27,10 @@ extends Resource
 ## The body bursts into its adds (a mini boss shattering into smaller ones): its adds are called as
 ## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
 ## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`
-## outlives it; one that does not would crumble with it. The last phase only (`EnemyBase.problems`).
+## outlives it; one that does not would crumble with it. The last phase only, and no waves
+## (`EnemyBase.problems`). Its death is told at the burst (its coins, its death sound, the end of its
+## bar); the pieces stand as Flow stands any adds (none stand when Flow cannot: a body it did not
+## stand, or no room up), and the body crumbles all the same.
 @export var bursts: bool = false
 
 

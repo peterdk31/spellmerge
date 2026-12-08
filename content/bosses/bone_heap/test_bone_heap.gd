@@ -127,7 +127,7 @@ func test_it_bursts_into_three_and_the_room_ends_when_all_fall() -> void:
 	var was_run: StringName = flow.run_id_to_play
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
-	flow.run_id_to_play = PinnedRun.pin(registry, ARENA, LAIR, RoomKind.FILL_BOSS)
+	flow.run_id_to_play = PinnedRun.pin(registry, ARENA, LAIR, RoomKind.FILL_MINI_BOSS)
 	var cleared: Array[int] = [0]
 	var on_cleared: Callable = func(_room: StringName, _number: int) -> void: cleared[0] += 1
 	events.connect("room_cleared", on_cleared)

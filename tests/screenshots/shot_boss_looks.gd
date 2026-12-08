@@ -100,7 +100,8 @@ func _play(data: EnemyBase) -> bool:
 	if room == null:
 		print("SKIP: no room hosts the boss '%s'" % data.id)
 		return false
-	var boss: Actor = await _stand(data, room, room.biome)
+	# A pinned run's room is at depth 0: a boss that does not fight there yet is played alone at once.
+	var boss: Actor = await _stand(data, room, room.biome) if data.fights_in(room.biome, 0) else null
 	var kept_biomes: Array[StringName] = data.biomes.duplicate()
 	var kept_depth: int = data.min_depth
 	if boss == null:
@@ -209,7 +210,7 @@ func _play(data: EnemyBase) -> bool:
 func _stand(data: EnemyBase, room: RoomBase, biome: StringName) -> Actor:
 	_flow.call("stop_run")
 	await settle(3)
-	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, RoomKind.FILL_BOSS))
+	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, _fill_of(data)))
 	_flow.call("start_run", 0)
 	for i in SHOW_TICKS:
 		await physics_frame
@@ -314,11 +315,11 @@ func _save(data: EnemyBase, frames: Dictionary) -> void:
 	save(sheet, "boss_%s_sheet" % data.id)
 
 
-## A room of the boss's biome that hosts a room kind filled by a boss (the first by id), or null.
+## A room of the boss's biome that hosts a room kind filled by its kind of boss (a mini boss's: a lair; the first by id), or null.
 func _boss_room(data: EnemyBase) -> RoomBase:
 	var kinds: Array[StringName] = []
 	for kind: Resource in _registry.call("get_all", &"room_kinds"):
-		if kind is RoomKind and (kind as RoomKind).fill == RoomKind.FILL_BOSS:
+		if kind is RoomKind and (kind as RoomKind).fill == _fill_of(data):
 			kinds.append((kind as RoomKind).id)
 	for room: Resource in _registry.call("get_all", &"rooms"):
 		var template := room as RoomBase
@@ -328,6 +329,11 @@ func _boss_room(data: EnemyBase) -> RoomBase:
 			if template.hosts(kind):
 				return template
 	return null
+
+
+## The fill of the room kind that stands `data`: a mini boss's lair, else a boss's room.
+static func _fill_of(data: EnemyBase) -> StringName:
+	return RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS
 
 
 ## The body of `data` in play, or null.

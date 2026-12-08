@@ -101,6 +101,12 @@ func pose_dir() -> Vector2:
 	return Vector2(_poses.look_rows[row + StaffPoses.Look.DIR_X], _poses.look_rows[row + StaffPoses.Look.DIR_Y])
 
 
+## The staff animations this step's `pose_dir()` read (null before the first): what a look reads
+## its animation's other channels from (`staff_hammer`, `staff_land`, ...) while that was not zero.
+func shown_poses() -> StaffPoses:
+	return _poses
+
+
 ## The turn (radians) of the animation `dir` (this step's `pose_dir()`, not zero) plays now: its
 ## `StaffPoses.staff_pose` x.
 func pose_turn() -> float:

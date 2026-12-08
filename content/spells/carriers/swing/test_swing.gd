@@ -1,10 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## The Swing card (content/spells/carriers/swing/, melee I4; docs/milestones/M2-staffs.md, "Phase I:
-## melee"): a mana-free melee carrier that sweeps a 90° arc round the hand, striking every body in
+## melee"): a mana-free melee carrier that sweeps a 120° arc round the hand, striking every body in
 ## it once. The engine side is tested in `tests/core/test_spells_swing.gd`; here the card's data,
 ## the playground's numbers and how it plays with other cards.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const CombatScript := preload("res://gameplay/combat/combat.gd")
 
 
 func _card() -> CarrierCard:
@@ -36,13 +37,38 @@ func test_it_has_the_playgrounds_numbers() -> void:
 	# The owner's tuning in the melee playground (2026-10-29), as the plan's "Tuning" lists them.
 	var card: CarrierCard = _card()
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
-	check_equal(card.arc, 90.0, "a 90° arc")
-	check_equal(card.ray_length, 32.0, "32 px of reach (24 in the playground; one tile after the first playtest)")
+	check_equal(card.arc, 120.0, "a 120° arc (90 until the owner's melee tuning, 2026-12-08)")
+	check_equal(card.ray_length, 48.0, "48 px of reach, a tile and a half (24 in the playground; 32 after the first playtest; 48 the owner, 2026-12-08)")
 	check(is_equal_approx(card.wind_up, 0.12), "a 0.12 s wind-up")
 	check(is_equal_approx(card.lifetime, 0.06), "a 0.06 s sweep")
 	check(is_equal_approx(card.wind_up + card.wind_down, 0.3), "0.3 s from the press until the staff is free (docs/milestones/cast-timing.md)")
 	check_equal(card.base_damage, 2, "2 damage")
-	check_equal(card.knockback, 240.0, "240 px/s of knockback")
+	check_equal(card.knockback, 140.0, "140 px/s of knockback: a foe pushed about 8 px, still in reach (240 until 2026-12-08)")
+
+
+## Its staff's sweep (`staff_pose`) turns as far as the swing itself does (`CarrierSwing._swing_step`:
+## from half its arc and SWING_LEAN back to as far past), at the sweep's own ease, so the drawn staff's
+## tip stays on its trail; the keys before and after (the wind-up, the follow-through) may pass it.
+func test_its_staff_strikes_along_its_arc() -> void:
+	var card: CarrierCard = _card()
+	var lean: float = card.arc * 0.5 + SpellLimits.SWING_LEAN
+	var last_wind: Dictionary = {}
+	var strike: Dictionary = {}
+	for key: Dictionary in card.staff_pose:
+		if key.get("phase") == "wind":
+			last_wind = key
+		elif key.get("phase") == "strike":
+			strike = key
+	check(is_equal_approx(float(last_wind.get("turn", 0.0)), -lean), "wound up to half its arc and its lean back (%s of %s)" % [last_wind.get("turn"), -lean])
+	check(is_equal_approx(float(strike.get("turn", 0.0)), lean), "it strikes to as far past (%s of %s)" % [strike.get("turn"), lean])
+	check_equal(String(strike.get("ease", "inout")), "inout", "at the sweep's own ease (`CarrierSwing.swing_ease`)")
+
+
+## The owner, 2026-12-08 ("softer knockback"): a swing pushes a foe about 8 px (its knockback over
+## Combat's decay: v² / 2·decay), so it stays in reach of the next.
+func test_its_push_keeps_a_foe_in_reach() -> void:
+	var pushed: float = _card().knockback * _card().knockback / (2.0 * CombatScript.KNOCKBACK_DECAY)
+	check(pushed > 6.0 and pushed < 10.0, "about 8 px (%.1f)" % pushed)
 
 
 func test_it_casts_with_no_mana_at_all() -> void:
@@ -55,7 +81,9 @@ func test_it_casts_with_no_mana_at_all() -> void:
 func test_it_hits_in_front_and_not_behind_or_out_of_reach() -> void:
 	check_equal(_lost(["swing"], Vector2(18.0, 0.0)), 2, "the imp in front takes the card's damage")
 	check_equal(_lost(["swing"], Vector2(-18.0, 0.0)), 0, "the imp behind is not touched")
-	check_equal(_lost(["swing"], Vector2(60.0, 0.0)), 0, "nor one out of its reach")
+	check_equal(_lost(["swing"], Vector2(40.0, 0.0)), 2, "it reaches an imp a tile and a quarter out")
+	check_equal(_lost(["swing"], Vector2(28.0, 28.0)), 2, "and one 45° off its aim, inside its 120° arc")
+	check_equal(_lost(["swing"], Vector2(72.0, 0.0)), 0, "nor one out of its reach")
 
 
 func test_its_hits_are_swing_hits() -> void:
@@ -79,7 +107,7 @@ func test_it_knocks_the_imp_away_from_the_hand() -> void:
 	arena.install_cards(0, 0, ["swing"])
 	arena.cast(0, 0)
 	arena.run(1.0)
-	check(imp.global_position.length() > 30.0, "the imp is batted away (now %s)" % imp.global_position)
+	check(imp.global_position.length() > 24.0, "the imp is batted away (now %s)" % imp.global_position)
 	arena.free_all()
 
 
@@ -95,7 +123,7 @@ func test_it_knocks_a_raised_hurtbox_along_the_aim() -> void:
 	up.cast(0, 0, Vector2.UP)
 	up.run(1.0)
 	check(up.lost(above) > 0, "the swing up hits the imp above")
-	check(above.global_position.y < -20.0, "and bats it up, away from the caster (now %s)" % above.global_position)
+	check(above.global_position.y < -12.0, "and bats it up, away from the caster (now %s)" % above.global_position)
 	up.free_all()
 	var right := ArenaScript.new(root)
 	right.pushable = true
@@ -104,7 +132,7 @@ func test_it_knocks_a_raised_hurtbox_along_the_aim() -> void:
 	right.cast(0, 0, Vector2.RIGHT)
 	right.run(1.0)
 	var moved: Vector2 = beside.global_position - Vector2(20.0, 14.0)
-	check(moved.x > 10.0 and absf(moved.y) < moved.x * 0.25, "a swing right bats it right, not down (moved %s)" % moved)
+	check(moved.x > 6.0 and absf(moved.y) < moved.x * 0.25, "a swing right bats it right, not down (moved %s)" % moved)
 	right.free_all()
 
 

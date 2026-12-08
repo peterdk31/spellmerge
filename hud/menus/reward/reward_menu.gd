@@ -153,7 +153,7 @@ var _row_to: float = 0.0
 var _row_frame: int = SCROLL_FRAMES
 ## The focus ring's strength (0 to 1), easing in as it opens and out as it closes, a step a frame.
 var _ring: float = 0.0
-## The title's line (as tall as its face or the action row on it, and its air), measured as it lays out.
+## The title's line (as tall as its face, and its air), measured as it lays out.
 var _title_height: float = 0.0
 
 

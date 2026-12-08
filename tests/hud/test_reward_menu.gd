@@ -538,6 +538,8 @@ func test_the_prompts_run_along_the_bottom_and_a_quarter_still_fits() -> void:
 			var said: String = "%s, text size %d" % [space, text_size]
 			check(actions.position.y >= detail.position.y + detail.size.y, "the prompts under the item card: " + said)
 			check_equal(actions.position.y + actions.size.y + LayoutScript.EDGE, menu.full_height(), "along its bottom: " + said)
+			check_equal(actions.position.x, LayoutScript.EDGE, "at its left edge, never on the title's line: " + said)
+			check(actions.size.x <= menu.size.x - 2.0 * LayoutScript.EDGE, "as wide as the menu holds: " + said)
 			check(space.encloses(Rect2(menu.position, Vector2(menu.size.x, menu.full_height()))), "inside its room: " + said)
 			menu.close_menu()
 			_settle(menu)

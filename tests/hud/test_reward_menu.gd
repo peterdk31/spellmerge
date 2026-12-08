@@ -496,3 +496,30 @@ func test_only_take_opens_a_reward_item_and_a_sent_pick_is_not_opened_again() ->
 	_frame()
 	check(not menu.is_open(), "the pick not yet answered: the item opens nothing again")
 	check(not menu.open_menu(6), "nor asked directly")
+
+
+## The flat look (HUD redesign H5a): a card says its tier in words from uncommon up (its outline and
+## name in the tier's colour only repeat it), and an open menu follows the Text size.
+func test_cards_say_their_tier_and_it_follows_the_text_size() -> void:
+	var card := RewardCardScript.new()
+	root.add_child(card)
+	own(card)
+	card.show_choice({"name": "Bolt", "description": "A bolt", "tier": LootTier.UNCOMMON})
+	check_equal(card.tier_words(), LootTier.name_of(LootTier.UNCOMMON).to_upper(), "its tier's word")
+	var tall: float = card.fit_width(80.0)
+	card.show_choice({"name": "Bolt", "description": "A bolt", "tier": LootTier.COMMON})
+	check_equal(card.tier_words(), "", "none for a common one")
+	check(card.fit_width(80.0) < tall, "a line less without it")
+	var menu: RewardMenuScript = _open_in(Rect2(0.0, 0.0, 640.0, 360.0), 3)
+	var normal: float = menu.full_height()
+	UiText.apply(TextSize.LARGE)
+	menu.notification(Control.NOTIFICATION_THEME_CHANGED)
+	_settle(menu)
+	var large: float = menu.full_height()
+	var shown: float = menu.size.y
+	UiText.apply(TextSize.NORMAL)
+	menu.notification(Control.NOTIFICATION_THEME_CHANGED)
+	_settle(menu)
+	check(large > normal, "taller at Large: %s to %s" % [normal, large])
+	check_equal(shown, large, "shown at its new height")
+	check_equal(menu.full_height(), normal, "back at Normal")

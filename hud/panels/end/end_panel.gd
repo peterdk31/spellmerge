@@ -12,16 +12,20 @@ extends Control
 ##
 ## Display only, made of plain values. Smooth (docs/STYLE.md): it unrolls from its top a step a frame
 ## (OPEN_FRAMES steps of its height) as it opens and rolls up as it closes, by whole pixels (`step`,
-## called by `panels.gd` each frame). It redraws only as it is handed a row.
+## called by `panels.gd` each frame). It redraws only as it is handed a row (and as the text size
+## changes). In the flat look (HUD redesign H5a): a glass card (`HudArt.glass`) with the seat's colour
+## along its top and its seat mark and pips at its top left, hairlines, the thin face's roles (`UiText`:
+## the title VICTORY or DEFEAT, the stats in the body role), a slim chip for A; measured from the Text
+## size (its width and height laid out again on NOTIFICATION_THEME_CHANGED).
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
-const FONT_SIZE: int = 8
-const TITLE_SIZE: int = 10
-const OUTLINE_SIZE: int = 2
+## Its words' roles in the thin face: the title, and everything else.
+const TITLE_ROLE: UiText.Role = UiText.Role.SUB
+const ROLE: UiText.Role = UiText.Role.BODY
 const VICTORY_TEXT: String = "VICTORY"
 const DEFEAT_TEXT: String = "DEFEAT"
 const TIME_TEXT: String = "Time %d:%02d"
@@ -43,25 +47,24 @@ const STAT_WORDS: Dictionary = {
 	&"rooms": "Rooms cleared",
 	&"downed": "Times downed",
 }
-const WIDTH: float = 156.0
-const EDGE: float = 4.0
-const TITLE_HEIGHT: float = 13.0
-const LINE_HEIGHT: float = 9.0
+## Its least width, the air inside its glass, the air under each line, around a hairline, and between
+## its columns (a stat's words, the player's number, the party's best).
+const MIN_WIDTH: float = 140.0
+const EDGE: float = 5.0
+const LEADING: float = 2.0
 const RULE_GAP: float = 3.0
-const FOOTER_HEIGHT: float = 12.0
-## Where the stats' numbers end (the player's), and where the party's best begins.
-const OWN_RIGHT: float = 92.0
-const BEST_LEFT: float = 98.0
+const COLUMN_GAP: float = 8.0
+## The widest the party's best runs ("best 9999 P4"), measured for its column.
+const BEST_WIDEST: String = "best 99999 P4"
 ## Frames to unroll (or roll up).
 const OPEN_FRAMES: int = 5
 ## How far under its room's top it sits.
 const TOP_GAP: float = 4.0
-const OUTLINE: Color = Color("#14121f")
-const FIELD: Color = Color(0.078, 0.071, 0.122, 0.82)
-const TEXT: Color = Color("#e8e4f4")
-const QUIET: Color = Color("#a49fbd")
-const GOLD: Color = Color("#f2c230")
+const TEXT: Color = HudArt.TEXT
+const QUIET: Color = HudArt.TEXT_MUTED
+const GOLD: Color = HudArt.GOLD
 const RED: Color = Color("#e0592f")
+const HAIRLINE: Color = HudArt.EDGE_SIDE
 
 ## The seat it belongs to (0-3), set before it enters the tree.
 var index: int = 0
@@ -74,6 +77,14 @@ var _open: bool = false
 var _full_height: float = 0.0
 var _shown_height: float = 0.0
 var _glyph: ActionGlyphScript = null
+## Measured from the text size (`_measure`): its width, its lines' heights, where the player's numbers
+## end and where the party's best begins.
+var _width: float = MIN_WIDTH
+var _title_height: float = 0.0
+var _line: float = 0.0
+var _footer: float = 0.0
+var _own_right: float = 0.0
+var _best_left: float = 0.0
 
 
 func _ready() -> void:
@@ -82,10 +93,39 @@ func _ready() -> void:
 	visible = false
 	_glyph = ActionGlyphScript.new()
 	_glyph.name = "Close"
+	_glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 	add_child(_glyph)
-	_full_height = EDGE * 2.0 + TITLE_HEIGHT + LINE_HEIGHT + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * LINE_HEIGHT + FOOTER_HEIGHT
-	size = Vector2(WIDTH, 0.0)
-	_glyph.position = Vector2(EDGE, _full_height - EDGE - FOOTER_HEIGHT + 2.0)
+	_measure()
+	size = Vector2(_width, 0.0)
+
+
+## Its measures at the text size now: the columns as wide as their widest words, the lines as tall as
+## the roles' faces, A's chip on the close line.
+func _measure() -> void:
+	var font: Font = UiText.font()
+	var body: int = UiText.size_of(ROLE)
+	_title_height = ceilf(font.get_height(UiText.size_of(TITLE_ROLE))) + LEADING + 1.0
+	_line = ceilf(font.get_height(body)) + LEADING
+	_footer = maxf(ActionGlyphScript.slim_height(), _line) + RULE_GAP
+	var words: float = 0.0
+	for key: StringName in STAT_KEYS:
+		words = maxf(words, font.get_string_size(String(STAT_WORDS.get(key, String(key))), HORIZONTAL_ALIGNMENT_LEFT, -1, body).x)
+	var number: float = font.get_string_size("99999", HORIZONTAL_ALIGNMENT_LEFT, -1, body).x
+	var best: float = font.get_string_size(BEST_WIDEST, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x
+	_own_right = ceilf(EDGE + words + COLUMN_GAP + number)
+	_best_left = _own_right + COLUMN_GAP
+	_width = maxf(MIN_WIDTH, ceilf(_best_left + best + EDGE))
+	_full_height = EDGE * 2.0 + _title_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _footer
+	_glyph.position = Vector2(EDGE, roundf(_full_height - EDGE - _footer + RULE_GAP + floorf((_footer - RULE_GAP - _glyph.glyph_height()) * 0.5)))
+
+
+func _notification(what: int) -> void:
+	# The text size changed: measured again, its height stepping to the new one (`step`).
+	if what == NOTIFICATION_THEME_CHANGED and _glyph != null:
+		_measure()
+		if visible:
+			_place()
+			_apply_height()
 
 
 ## The input manager its A glyph follows (null: the "PlayerInput" autoload).
@@ -176,7 +216,7 @@ func _place() -> void:
 	var space: Rect2 = room
 	if not space.has_area():
 		space = Rect2(Vector2.ZERO, view)
-	var whole := Vector2(WIDTH, _full_height)
+	var whole := Vector2(_width, _full_height)
 	var x: float = space.get_center().x - whole.x * 0.5
 	if space.size.x < view.x - 1.0:
 		x = space.end.x - whole.x - TOP_GAP if space.get_center().x < view.x * 0.5 else space.position.x + TOP_GAP
@@ -185,48 +225,52 @@ func _place() -> void:
 
 
 func _apply_height() -> void:
-	size = Vector2(WIDTH, roundf(_shown_height))
+	size = Vector2(_width, roundf(_shown_height))
 	queue_redraw()
 
 
 func _draw() -> void:
 	if _row.is_empty():
 		return
-	var ramp: PackedColorArray = HudArt.player_ramp(index % HudArt.PLAYERS.size())
-	# A dark field under the words (the boss's dialog box's way, ART4), the player's corner mark at
-	# its top left, a rule under the title and above the close line.
-	draw_rect(Rect2(Vector2.ZERO, Vector2(WIDTH, _full_height)), FIELD)
-	HudArt.corner_mark(self, Vector2(1.0, 1.0), ramp)
-	var font: Font = get_theme_default_font()
+	var seat: int = index % HudArt.PLAYERS.size()
+	var ramp: PackedColorArray = HudArt.player_ramp(seat)
+	# Shapes: the glass with the seat's colour along its top and its mark at the top left, a hairline
+	# under the title and over the close line.
+	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
+	HudArt.seat_mark(self, Vector2(3.0, 4.0), Vector2.ONE, seat, ramp[HudArt.LIGHT])
+	var y: float = EDGE + _title_height + _line
+	HudArt.hairline(self, Vector2(EDGE, y + 1.0), _width - EDGE * 2.0, HAIRLINE)
+	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line
+	HudArt.hairline(self, Vector2(EDGE, close_y + 1.0), _width - EDGE * 2.0, HAIRLINE)
+	# Text.
+	var font: Font = UiText.font()
+	var body: int = UiText.size_of(ROLE)
+	var title_size: int = UiText.size_of(TITLE_ROLE)
 	var won: bool = bool(_row.get("victory", false))
 	var title: String = title_text()
-	var title_x: float = floorf((WIDTH - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_SIZE).x) * 0.5)
-	_words(font, Vector2(title_x, EDGE - 1.0 + font.get_ascent(TITLE_SIZE)), title, TITLE_SIZE, GOLD if won else RED)
-	var y: float = EDGE + TITLE_HEIGHT
+	var title_x: float = floorf((_width - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x) * 0.5)
+	_words(font, Vector2(title_x, EDGE + font.get_ascent(title_size)), title, title_size, GOLD if won else RED)
+	y = EDGE + _title_height
 	var seconds: int = int(float(int(_row.get("ticks", 0))) * TickScript.DT)
 	var time: String = TIME_TEXT % [seconds / 60, seconds % 60]
-	var time_x: float = floorf((WIDTH - font.get_string_size(time, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) * 0.5)
-	_words(font, Vector2(time_x, y + font.get_ascent(FONT_SIZE)), time, FONT_SIZE, ramp[HudArt.LIGHT])
-	y += LINE_HEIGHT
-	HudArt.rule(self, Vector2(EDGE, y + 1.0), WIDTH - EDGE * 2.0, ramp[HudArt.BASE])
-	y += RULE_GAP
+	var time_x: float = floorf((_width - font.get_string_size(time, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
+	_words(font, Vector2(time_x, y + font.get_ascent(body)), time, body, QUIET)
+	y += _line + RULE_GAP
 	var stats: Dictionary = _row.get("stats", {})
 	var leads: Array = _row.get("leads", [])
 	for key: StringName in STAT_KEYS:
-		var base: float = y + font.get_ascent(FONT_SIZE)
-		_words(font, Vector2(EDGE, base), String(STAT_WORDS.get(key, String(key))), FONT_SIZE, TEXT)
+		var base: float = y + font.get_ascent(body)
+		_words(font, Vector2(EDGE, base), String(STAT_WORDS.get(key, String(key))), body, QUIET)
 		var own: String = str(int(stats.get(key, 0)))
-		var own_x: float = OWN_RIGHT - font.get_string_size(own, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-		_words(font, Vector2(own_x, base), own, FONT_SIZE, GOLD if leads.has(key) else TEXT)
+		var own_x: float = _own_right - font.get_string_size(own, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x
+		_words(font, Vector2(own_x, base), own, body, GOLD if leads.has(key) else TEXT)
 		var best: String = _best_words(key)
 		if best != "":
-			_words(font, Vector2(BEST_LEFT, base), best, FONT_SIZE, GOLD if leads.has(key) else QUIET)
-		y += LINE_HEIGHT
-	HudArt.rule(self, Vector2(EDGE, y + 1.0), WIDTH - EDGE * 2.0, ramp[HudArt.BASE])
-	_words(font, Vector2(EDGE + _glyph.size.x + 3.0, _glyph.position.y + font.get_ascent(FONT_SIZE)), CLOSE_TEXT, FONT_SIZE, TEXT)
+			_words(font, Vector2(_best_left, base), best, body, GOLD if leads.has(key) else HudArt.TEXT_DIM)
+		y += _line
+	var close_base: float = _glyph.position.y + floorf((_glyph.glyph_height() - font.get_height(body)) * 0.5) + font.get_ascent(body)
+	_words(font, Vector2(EDGE + _glyph.size.x + 3.0, close_base), CLOSE_TEXT, body, TEXT)
 
 
 func _words(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:
-	var baseline: Vector2 = at.round()
-	draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, OUTLINE_SIZE, OUTLINE)
-	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	draw_string(font, at.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

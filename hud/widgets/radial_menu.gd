@@ -2,7 +2,7 @@ extends RefCounted
 ## The shared radial menu (items I5, docs/milestones/items.md): a ring of places round a hub,
 ## pointed at with the right stick or P1's mouse, with layers (enter a place, go back) and a hint
 ## row of button glyphs and verbs. The radial builder (`hud/builder/radial_builder.gd`) is built
-## on it, and the inventory (I7) will be.
+## on it (the inventory used it until its tab became a list).
 ##
 ## It knows nothing of what the places hold: a host (a Control) owns the entries, says how the
 ## ring is laid out (`lay_out`: per place an entry number or NONE for a gap, and its width), and
@@ -16,12 +16,17 @@ extends RefCounted
 ##     menu.lay_out(entries, widths)                 # the first place sits at the top
 ##     menu.point_at(menu.pick_on_ring(menu.aim()), clock)
 ##
+## Drawn in the flat "Rail" look (HUD redesign H5b): the thin face in its body role following the
+## Text size (`UiText`), words over the game in the thin face's one-pixel outline, the ring and the
+## pointer hairlines, the group arcs an accent thin, the hub a glass disc and the hint row slim chips.
+##
 ## Angles are ring angles: 0 is up, clockwise, 0 to TAU. Pointing holds the pointed entry a little
 ## past its border (`STICKY_ANGLE`), so a wobbling thumb does not flicker between two entries.
 ## Nothing here allocates per frame but `lay_out`, `set_hints` and the layers.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 const NONE: int = -1
 ## The ring, the hub in its middle and the arcs outside it (px).
@@ -39,8 +44,6 @@ const MOUSE_INNER: float = 10.0
 const MOUSE_OUTER: float = 90.0
 ## The pointer line moves when the aim moved more than this (squared length).
 const AIM_MOVED: float = 0.002
-const FONT_SIZE: int = 8
-const HINT_HEIGHT: float = 10.0
 ## The hint row: a glyph, GLYPH_GAP, its verb, VERB_GAP, the next glyph; a button that does
 ## nothing now is dimmed to DIM_ALPHA (and its verb drawn in DIM), never hidden.
 const GLYPH_GAP: float = 2.0
@@ -48,17 +51,17 @@ const VERB_GAP: float = 6.0
 const DIM_ALPHA: float = 0.4
 const LINE: Color = Color("#4a4663")
 const OUTLINE: Color = Color("#14121f")
-## The quarter's backdrop under a ring menu (the builder's, the inventory's): light, so the game
-## shows through it (the owner, 2026-11-27: lighter or none, the text relying on its outline), and
-## the outline every word is drawn in (`draw_text`), in layout pixels.
-const SHADE: Color = Color(0.078, 0.071, 0.122, 0.45)
-const TEXT_OUTLINE: int = 2
 const TEXT: Color = Color("#f4f1ea")
 ## The dimmest words (an empty slot, a verb that does nothing now): a step lighter than the Stone
 ## ramp's light, so they read on the light backdrop over bright floors too (the owner, 2026-11-27:
-## readability first). The builder, the inventory and the tree view take it from here.
+## readability first). The builder and the tree view take it from here.
 const DIM: Color = Color("#a39fb8")
 const GOLD: Color = Color("#f2c230")
+## The thin face's one-pixel outline round words over the game (a size the glyph warm-up makes,
+## `GlyphWarmup.THIN_SIZES`), the ring's hairline and the pointer's.
+const FLAT_TEXT_OUTLINE: int = 2
+const FLAT_RING: Color = Color(1.0, 1.0, 1.0, 0.22)
+const FLAT_POINTER: Color = Color(0.949, 0.761, 0.188, 0.8)
 
 ## The player 0-3 it is for (`bind`).
 var index: int = 0
@@ -100,6 +103,7 @@ func make_hints(actions: Array[StringName]) -> void:
 	for action in actions:
 		var glyph: ActionGlyphScript = ActionGlyphScript.new()
 		glyph.name = "Hint_%s" % action
+		glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 		_host.add_child(glyph)
 		_hint_actions.append(action)
 		_hint_glyphs.append(glyph)
@@ -338,7 +342,7 @@ func set_hints(verbs: Array[String], live: Array[bool]) -> void:
 	var x: float = hints_at.x
 	for at in _hint_glyphs.size():
 		var glyph: ActionGlyphScript = _hint_glyphs[at]
-		glyph.position = Vector2(x, hints_at.y)
+		glyph.position = Vector2(x, hints_at.y + floorf((hint_height() - glyph.custom_minimum_size.y) * 0.5))
 		glyph.modulate.a = 1.0 if _hint_live[at] else DIM_ALPHA
 		x += glyph.custom_minimum_size.x + GLYPH_GAP
 		_hint_text_x[at] = x
@@ -360,20 +364,25 @@ func hints_rect() -> Rect2:
 	var width: float = 0.0
 	if not _hint_verbs.is_empty():
 		width = _hint_text_x[_hint_text_x.size() - 1] + text_width(_hint_verbs[_hint_verbs.size() - 1]) - hints_at.x
-	return Rect2(hints_at, Vector2(width, HINT_HEIGHT))
+	return Rect2(hints_at, Vector2(width, hint_height()))
+
+
+## The hint row's height: a slim chip's at the text size now.
+func hint_height() -> float:
+	return ActionGlyphScript.slim_height()
 
 
 # --- Drawing (from the host's _draw) ------------------------------------------------------
 
 ## The ring's line.
 func draw_ring_line() -> void:
-	_host.draw_arc(center, RING_RADIUS, 0.0, TAU, 64, LINE, 1.0)
+	_host.draw_arc(center, RING_RADIUS, 0.0, TAU, 96, FLAT_RING, HudArt.A)
 
 
 ## The pointer line, from the hub towards the ring, where the aim last drawn points.
 func draw_pointer() -> void:
 	if _drawn_aim != Vector2.ZERO:
-		_host.draw_line(center + _drawn_aim * (HUB_RADIUS + 2.0), center + _drawn_aim * (RING_RADIUS - 11.0), Color(GOLD, 0.55), 1.0)
+		_host.draw_line(center + _drawn_aim * (HUB_RADIUS + 2.0), center + _drawn_aim * (RING_RADIUS - 11.0), FLAT_POINTER, HudArt.A)
 
 
 ## An arc outside the ring round each run of neighbouring places whose entries share a group:
@@ -392,31 +401,49 @@ func draw_group_arcs(group_of: Callable, colors: Dictionary) -> void:
 		var to: float = _angles[end] + _widths[end] * 0.5 - 0.03
 		if to < from:
 			to += TAU
-		_host.draw_arc(center, RING_RADIUS + ARC_OUT, from - PI * 0.5, to - PI * 0.5, 24, colors.get(group, LINE), 2.0)
+		_host.draw_arc(center, RING_RADIUS + ARC_OUT, from - PI * 0.5, to - PI * 0.5, 24, colors.get(group, LINE), HudArt.ACCENT)
 		start = end + 1
 
 
-## The hub: a dark disc with a line round it (the host writes in it).
+## The hub: a disc of menu glass (`HudArt.GLASS_MENU`) with its light edge a hairline (the host
+## writes in it).
 func draw_hub() -> void:
-	_host.draw_circle(center, HUB_RADIUS, OUTLINE)
-	_host.draw_arc(center, HUB_RADIUS, 0.0, TAU, 48, LINE, 1.0)
+	_host.draw_circle(center, HUB_RADIUS, Color(HudArt.INK, HudArt.GLASS_MENU))
+	_host.draw_arc(center, HUB_RADIUS, 0.0, TAU, 72, HudArt.EDGE_TOP, HudArt.A)
 
 
 ## The hint row's verbs (the glyphs draw themselves).
 func draw_hints() -> void:
+	var y: float = hints_at.y + floorf((hint_height() - text_height()) * 0.5)
 	for at in _hint_verbs.size():
-		draw_text(_hint_verbs[at], Vector2(_hint_text_x[at], hints_at.y + 1.0), TEXT if _hint_live[at] else DIM)
+		draw_text(_hint_verbs[at], Vector2(_hint_text_x[at], y), TEXT if _hint_live[at] else DIM)
 
 
-## The width of `text` in the host's font at `FONT_SIZE`.
+## The width of `text` in the thin face's body role at the Text size now.
 func text_width(text: String) -> float:
-	return _host.get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
 
 
-## Draw `text` with its top left at `at` (or centred on `at.x`), on the host.
+## The height of a line of the words (`text_width`'s font and size), whole layout pixels.
+func text_height() -> float:
+	return ceilf(_font().get_height(_font_size()))
+
+
+## Draw `text` with its top left at `at` (or centred on `at.x`), on the host, in an outline.
 func draw_text(text: String, at: Vector2, color: Color, centered: bool = false) -> void:
-	var font: Font = _host.get_theme_default_font()
+	var font: Font = _font()
+	var size: int = _font_size()
 	var x: float = at.x - (text_width(text) * 0.5 if centered else 0.0)
-	var baseline: Vector2 = Vector2(x, at.y + font.get_ascent(FONT_SIZE)).round()
-	_host.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_OUTLINE, OUTLINE)
-	_host.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+	var baseline: Vector2 = Vector2(x, at.y + font.get_ascent(size))
+	# On the picture's pixels: the thin face's advances are half a layout pixel (its own).
+	baseline = Vector2(roundf(baseline.x * 2.0) * 0.5, roundf(baseline.y))
+	_host.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, FLAT_TEXT_OUTLINE, OUTLINE)
+	_host.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+func _font() -> Font:
+	return UiText.font()
+
+
+func _font_size() -> int:
+	return UiText.size_of(UiText.Role.BODY)

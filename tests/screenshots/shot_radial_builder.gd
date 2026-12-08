@@ -7,7 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ## shows its numbers, the marked slot its ghost, the card info panel the marked card), then after
 ## two cards were put in (P1's strip holds a staff in the bag after its four hands), the one-kind ring on the modifiers, LT held half way to a clear, and all
 ## four players with their radials open at once, every quarter laid out alike (the corner panels
-## hidden, the HP and MP bars on top of each column).
+## hidden, the HP and MP bars on top of each column), and the same at the Large text size
+## (radial_large_text).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
@@ -67,6 +68,10 @@ func take() -> void:
 	for index in 4:
 		_input.call("send_virtual_aim", index, _hud.call("get_radial", index).call("direction_to", cards[index]))
 	await shot("radial_four_players")
+	# The same at the Large text size: every word a face up, laid out again (HUD redesign H5b).
+	events.text_size_changed.emit(TextSize.LARGE)
+	await shot("radial_large_text")
+	events.text_size_changed.emit(TextSize.NORMAL)
 	for index in 4:
 		tap(index, &"back")
 	await settle(SHEET_FRAMES)

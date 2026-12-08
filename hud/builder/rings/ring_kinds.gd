@@ -12,9 +12,14 @@ extends "res://hud/builder/rings/ring_picker.gd"
 ##
 ## P1's mouse works the same: its distance from the middle is the push (1 on the ring). Past
 ## either end of an unwrapped kind, the nearer end card is picked. The numbers are first guesses.
+##
+## Drawn in the flat look (HUD redesign H5b): each kind a sector of thin arc (the pointed one
+## thicker and bright), Hold's wait a gold hairline filling inside it, the kinds' words in the thin
+## face's label role (capitals, in its one-pixel outline, over the game).
 
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const RadialMenuScript := preload("res://hud/widgets/radial_menu.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 enum Enter { HOLD, DEPTH }
 
@@ -29,6 +34,10 @@ const SPAN: float = TAU * 300.0 / 360.0
 const KIND_STICKY: float = 0.1
 ## The space between two kind sectors, at each side (radians).
 const SECTOR_GAP: float = 0.05
+## A kind sector's arc, pointed and not, and Hold's filling line, in layout pixels.
+const ARC_ON: float = 5.0
+const ARC_OFF: float = 2.0
+const FILL_WIDTH: float = 1.0
 
 var enter: Enter = Enter.HOLD
 
@@ -197,15 +206,16 @@ func _draw_kinds(r: RadialScript) -> void:
 		var to: float = middle + width * 0.5 - SECTOR_GAP - PI * 0.5
 		var on: bool = at == _kind_pointed
 		var color: Color = RadialScript.KIND_COLORS[kind]
-		r.draw_arc(menu.center, radius, from, to, 24, color if on else Color(color, 0.45), 7.0 if on else 3.0)
+		r.draw_arc(menu.center, radius, from, to, 24, color if on else Color(color, 0.5), ARC_ON if on else ARC_OFF)
 		if on and enter == Enter.HOLD:
 			var share: float = clampf(_held / HOLD_TIME, 0.0, 1.0)
-			r.draw_arc(menu.center, radius - 7.0, from, from + (to - from) * share, 24, RadialScript.GOLD, 2.0)
-		var word: String = String(RadialScript.KIND_WORDS.get(kind, kind))
+			r.draw_arc(menu.center, radius - ARC_ON, from, from + (to - from) * share, 24, RadialScript.GOLD, FILL_WIDTH)
+		var word: String = String(RadialScript.KIND_WORDS.get(kind, kind)).to_upper()
 		# Pushed outward by half its width at the sides, so the word stays clear of the arc.
 		var label: Vector2 = menu.tile_center(middle, radius + RadialScript.ARC_OUT - 2.0)
-		label.x += sin(middle) * r._text_width(word) * 0.5
-		r._text(word, label - Vector2(0.0, 4.0), RadialScript.TEXT if on else RadialScript.MUTED, true)
+		label.x += sin(middle) * r._text_width(word, UiText.Role.LABEL) * 0.5
+		label.y -= floorf(r._line(UiText.Role.LABEL) * 0.5)
+		r._text(word, label, RadialScript.TEXT if on else RadialScript.MUTED, true, UiText.Role.LABEL, true)
 
 
 ## The entered kind: its cards on the ring, its arc outside them and its name in the gap.
@@ -214,9 +224,10 @@ func _draw_cards(r: RadialScript) -> void:
 	var menu: RadialMenuScript = r.menu()
 	var kind: StringName = r._kinds[_open_kind]
 	var middle: float = _sector_middle(_open_kind, r._kinds.size())
-	r.draw_arc(menu.center, radius + RadialScript.ARC_OUT, middle - SPAN * 0.5 - PI * 0.5, middle + SPAN * 0.5 - PI * 0.5, 48, RadialScript.KIND_COLORS[kind], 2.0)
-	var word: String = String(RadialScript.KIND_WORDS.get(kind, kind))
-	r._text(word, menu.tile_center(middle + PI, radius) - Vector2(0.0, 4.0), RadialScript.KIND_COLORS[kind], true)
+	r.draw_arc(menu.center, radius + RadialScript.ARC_OUT, middle - SPAN * 0.5 - PI * 0.5, middle + SPAN * 0.5 - PI * 0.5, 48, RadialScript.KIND_COLORS[kind], HudArt.ACCENT)
+	var word: String = String(RadialScript.KIND_WORDS.get(kind, kind)).to_upper()
+	var word_at: Vector2 = menu.tile_center(middle + PI, radius) - Vector2(0.0, floorf(r._line(UiText.Role.LABEL) * 0.5))
+	r._text(word, word_at, RadialScript.KIND_COLORS[kind], true, UiText.Role.LABEL, true)
 	var size: float = clampf(floorf(_widths[0] * radius) - 1.0, RadialScript.ICON_MIN, RadialScript.TILE_MAX) if not _widths.is_empty() else 0.0
 	var picked_at: float = NAN
 	for at in _entries.size():

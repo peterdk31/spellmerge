@@ -17,6 +17,7 @@ const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const TreeViewScript := preload("res://hud/builder/tree_view.gd")
+const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload.
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 ## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
@@ -887,3 +888,57 @@ func _motors() -> Array[Vector3]:
 		out.append(Vector3(rumble[1], rumble[2], rumble[3]))
 	_rumbles.clear()
 	return out
+
+
+# --- The flat look (HUD redesign H5b) ------------------------------------------------------------
+
+## The builder draws in the menus' "Rail" look: slim chips on its strip, its paging buttons and
+## its hints.
+func test_the_builder_is_drawn_in_the_flat_look() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	for glyph_name in ["GlyphPrev", "GlyphNext", "GlyphHand0", "GlyphHand3", "KindPrev", "Hint_back"]:
+		var glyph := radial.get_node(glyph_name) as ActionGlyphScript
+		check(glyph != null and glyph.chip_size() == ActionGlyphScript.Size.SLIM, "%s is a slim chip" % glyph_name)
+
+
+## Smooth: the focus ring slides to a newly marked slot over several frames, never jumping, and
+## lands on it.
+func test_the_focus_ring_slides_to_the_marked_slot() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	radial.mark_slot(0)
+	for frame in 30:
+		radial.step(1.0 / 60.0)
+	var from: Rect2 = radial.focus_ring_rect()
+	radial.mark_slot(3)
+	radial.step(1.0 / 60.0)
+	var first: Rect2 = radial.focus_ring_rect()
+	for frame in 60:
+		radial.step(1.0 / 60.0)
+	var landed: Rect2 = radial.focus_ring_rect()
+	check(first.position.x > from.position.x, "it moved toward the slot: %s from %s" % [first.position, from.position])
+	check(first.position.x < landed.position.x - 1.0, "not there in one frame: %s, lands at %s" % [first.position, landed.position])
+	check_equal(landed.size, from.size, "a slot's size all the way")
+	check(landed.position.x > from.position.x + 40.0, "it landed three slots on: %s from %s" % [landed.position, from.position])
+
+
+## The Text size: at Large every part still fits its quarter, the card info keeps room for its lines,
+## and the tree's header grows with its label.
+func test_large_text_still_fits_the_quarter() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	var normal_header: float = radial.tree_view().header_height()
+	UiText.apply(TextSize.LARGE)
+	radial.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var parts: Dictionary = radial.layout_parts()
+	var large_header: float = radial.tree_view().header_height()
+	var line: float = ceilf(UiText.font().get_height(UiText.size_of(UiText.Role.BODY)))
+	UiText.apply(TextSize.NORMAL)
+	radial.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var quarter: Rect2 = parts["quarter"]
+	for key: String in ["column", "bars", "slots", "info", "ring", "hints"]:
+		check(quarter.encloses(parts[key] as Rect2), "the %s is inside its quarter at Large: %s in %s" % [key, parts[key], quarter])
+	check(not (parts["hints"] as Rect2).intersects(parts["ring"] as Rect2), "the hints are under the ring at Large")
+	check((parts["info"] as Rect2).size.y >= (line + 1.0) * 6.0, "the card info holds six Large lines: %s" % parts["info"])
+	check(large_header > normal_header, "the tree's header grows with its label: %s to %s" % [normal_header, large_header])

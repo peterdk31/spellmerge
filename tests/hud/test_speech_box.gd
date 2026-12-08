@@ -424,10 +424,15 @@ func test_an_open_box_follows_the_text_size() -> void:
 	UiText.apply(TextSize.LARGE)
 	bubble.notification(Control.NOTIFICATION_THEME_CHANGED)
 	var sizes: Array[Vector2] = []
+	var shown: bool = true
 	for i in SpeechBoxScript.STAGES + 1:
 		_box.step(SpeechBoxScript.STAGE_SECONDS, NO_MENUS, Transform2D.IDENTITY)
 		sizes.append(bubble.size)
+		shown = shown and bool(bubble.call(&"_words_shown"))
 	UiText.apply(TextSize.NORMAL)
 	bubble.notification(Control.NOTIFICATION_THEME_CHANGED)
 	check(sizes[-1].y > normal.y, "taller at Large: %s to %s" % [normal, sizes[-1]])
 	check(sizes[0] != sizes[-1], "stepping there, not in one jump: %s" % [sizes])
+	for at in sizes.size():
+		check(sizes[at].y >= normal.y and sizes[at].y <= sizes[-1].y, "each stage between the two sizes: %s" % [sizes])
+	check(shown, "its words stay shown while it steps")

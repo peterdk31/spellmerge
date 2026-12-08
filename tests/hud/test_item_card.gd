@@ -595,11 +595,19 @@ func test_the_action_row_is_slim_and_follows_the_text_size() -> void:
 	check_equal(row.size.y, normal.y, "as tall as a row")
 	UiText.apply(TextSize.LARGE)
 	row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	check(row.is_moving(), "its width eases to the new one")
+	var widths: Array[float] = []
+	for frame in ActionRowScript.FADE_FRAMES + 1:
+		row.step()
+		widths.append(row.width_now())
 	var large := Vector2(row.width_now(), ActionRowScript.height())
 	var tall: float = row.size.y
 	UiText.apply(TextSize.NORMAL)
 	row.notification(Control.NOTIFICATION_THEME_CHANGED)
+	for frame in ActionRowScript.FADE_FRAMES + 1:
+		row.step()
 	check(large.x > normal.x and large.y > normal.y, "wider and taller at Large: %s to %s" % [normal, large])
+	check(widths[0] < large.x and widths[0] > normal.x, "over frames, not in one jump: %s" % [widths])
 	check_equal(tall, large.y, "laid out at Large's height")
 	check_equal(row.width_now(), normal.x, "back at Normal")
 
@@ -614,13 +622,15 @@ func test_the_hint_follows_the_text_size() -> void:
 	UiText.apply(TextSize.LARGE)
 	hint.notification(Control.NOTIFICATION_THEME_CHANGED)
 	hint.row().notification(Control.NOTIFICATION_THEME_CHANGED)
-	hint.step(0.016)
+	for frame in 8:
+		hint.step(0.016)
 	var large: Vector2 = hint.size
 	var large_bottom: float = hint.position.y + hint.size.y
 	UiText.apply(TextSize.NORMAL)
 	hint.notification(Control.NOTIFICATION_THEME_CHANGED)
 	hint.row().notification(Control.NOTIFICATION_THEME_CHANGED)
-	hint.step(0.016)
+	for frame in 8:
+		hint.step(0.016)
 	check(large.x > normal.x and large.y > normal.y, "bigger at Large: %s to %s" % [normal, large])
 	check_equal(large_bottom, bottom, "its lower edge kept over the item")
 	check_equal(hint.size, normal, "back at Normal")

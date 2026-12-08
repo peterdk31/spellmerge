@@ -48,6 +48,8 @@ var _fade: int = FADE_FRAMES
 ## The width eased from and to.
 var _width_from: float = 0.0
 var _width_to: float = 0.0
+## A settled row's width easing to a new text size's, frames taken of FADE_FRAMES (no cross-fade).
+var _resize: int = FADE_FRAMES
 ## A change that came while it was still cross-fading, shown once that fade is done (so a fading
 ## layer never loses its look in one jump); `_pending_set` false: none.
 var _pending: Array[Dictionary] = []
@@ -80,7 +82,14 @@ func _notification(what: int) -> void:
 	var shown: float = width_now()
 	_front.refit()
 	_back.refit()
-	_width_from = _front.width if _fade >= FADE_FRAMES else shown
+	if _fade >= FADE_FRAMES:
+		# Settled: its width eases over FADE_FRAMES frames, its words as they are.
+		_width_from = shown
+		_resize = 0
+	else:
+		# Mid-fade: the ease goes on from the width shown now to the new one.
+		var t: float = shown_share()
+		_width_from = (shown - _front.width * t) / (1.0 - t)
 	_width_to = _front.width
 	if _scratch != null:
 		_scratch.refit()
@@ -122,6 +131,7 @@ func show_entries(player: int, entries: Array[Dictionary], fade: bool = true) ->
 	if player == _player and _front.entries == entries:
 		return
 	_player = player
+	_resize = FADE_FRAMES
 	var instant: bool = not fade or _front.entries.is_empty()
 	var was_width: float = width_now()
 	# The old front fades out; the other layer takes the new entries.
@@ -171,13 +181,15 @@ func words() -> String:
 ## The width it takes now, eased between the old entries' and the new while it cross-fades.
 func width_now() -> float:
 	if _fade >= FADE_FRAMES:
+		if _resize < FADE_FRAMES:
+			return roundf(lerpf(_width_from, _width_to, float(_resize) / float(FADE_FRAMES)))
 		return _width_to
 	return roundf(lerpf(_width_from, _width_to, float(_fade) / float(FADE_FRAMES)))
 
 
 ## True while it cross-fades (or a change waits for it to end).
 func is_moving() -> bool:
-	return _fade < FADE_FRAMES or _pending_set
+	return _fade < FADE_FRAMES or _pending_set or _resize < FADE_FRAMES
 
 
 ## How far the new entries have faded in, 0 to 1 (for tests).
@@ -187,6 +199,9 @@ func shown_share() -> float:
 
 ## A frame of its cross-fade.
 func step() -> void:
+	if _resize < FADE_FRAMES:
+		_resize += 1
+		_apply()
 	if _fade >= FADE_FRAMES:
 		if _pending_set:
 			_pending_set = false

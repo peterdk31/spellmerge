@@ -121,6 +121,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and _cursor != null:
 		_lay_rows()
 		_fill_height()
+		if visible:
+			# Kept inside its room at the new height.
+			_place()
 		if _focused >= 0:
 			_rim_to = _row_rect(_focused)
 			_rim_from = _rim_to
@@ -280,7 +283,8 @@ func _draw() -> void:
 	# The glass, the seat's colour along its top and its mark at the top left, then the title after it.
 	var seat: int = index % HudArt.PLAYERS.size()
 	var ramp: PackedColorArray = HudArt.player_ramp(seat)
-	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(size.x, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
+	# As tall as it stands now while it steps to a lower height (never a jump), else its whole height.
+	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(size.x, minf(size.y, _full_height) if _open else _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
 	HudArt.seat_mark(self, MARK_AT, Vector2.ONE, seat, ramp[HudArt.LIGHT])
 	var font: Font = UiText.font()
 	var title_size: int = UiText.size_of(TITLE_ROLE)

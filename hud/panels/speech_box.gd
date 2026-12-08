@@ -296,6 +296,8 @@ class Bubble:
 	var _stage: int = STAGES
 	var _clock: float = 0.0
 	var _glyph: Control = null
+	## True while an open box steps to its line's size at a new text size: its words stay shown.
+	var _refit: bool = false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -312,6 +314,7 @@ class Bubble:
 
 	## Show `line` (empty: shut), stepping from the size shown to its own.
 	func say(line: String) -> void:
+		_refit = false
 		_from = size if shows() else Vector2.ZERO
 		_text = line
 		_letters = 0.0
@@ -353,10 +356,14 @@ class Bubble:
 	func _lay_out() -> void:
 		var share: float = float(_stage) / float(STAGES)
 		size = (_from + (_to - _from) * share).round()
-		_glyph.visible = is_open()
+		_glyph.visible = _words_shown()
 		# A's glyph in the corner after the words, on their last line.
 		_glyph.position = (size - _glyph_size() - Vector2(PAD, PAD)).round()
 		queue_redraw()
+
+	## True while its words are drawn: open, or stepping to a new text size's box.
+	func _words_shown() -> bool:
+		return is_open() or (_refit and _text != "")
 
 	func _glyph_size() -> Vector2:
 		var glyph: Vector2 = _glyph.custom_minimum_size
@@ -373,6 +380,9 @@ class Bubble:
 	func _notification(what: int) -> void:
 		# The text size changed: an open box steps to its line's new size.
 		if what == NOTIFICATION_THEME_CHANGED and _text != "":
+			# The chip measured at the new size first (a child hears the change after its box).
+			_glyph.call(&"show_action", player, &"accept")
+			_refit = true
 			_from = size
 			_full = _size_for(_text)
 			_to = _full
@@ -386,7 +396,7 @@ class Bubble:
 		var rect := Rect2(Vector2.ZERO, size)
 		HudArt.glass(self, rect, HudArt.GLASS_MENU, 0, HudArt.GOLD, size.x)
 		HudArt.cut_ring(self, rect, EDGE)
-		if not is_open():
+		if not _words_shown():
 			return
 		var font: Font = UiText.font()
 		var font_size: int = UiText.size_of(ROLE)

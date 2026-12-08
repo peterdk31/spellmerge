@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/heap_rattle/heap_rattle.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_rattle/heap_rattle.sound.json",
+			"recipe_hash": "sha256:901211db56d2989f44a49736dd6904f8d7a60dd1c33bc91f43bad3f60adefe04",
+			"audio_hash": "sha256:b91c972daed8005c1ab40b952f71a9fbc040f5d75b5f67de5a1e9fa47ac46f3a",
+			"loudness": -22.0,
+			"peak": -10.1
+		}
+	]
+}

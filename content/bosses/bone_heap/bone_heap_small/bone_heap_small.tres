@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/bosses/bone_heap/bone_heap.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="6_stats"]
+
+[sub_resource type="Resource" id="Resource_volley_staff"]
+script = ExtResource("3_staff")
+id = &"bone_heap_small"
+display_name = "Skull pair"
+slots = 7
+draw = 1
+wind_up = 0.75
+wind_cue = &"heap_rattle"
+cooldown = 2.4
+spread = 16.0
+max_mana = 100.0
+mana_regen = 30.0
+
+[sub_resource type="Resource" id="Resource_volley"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_volley_staff")
+cards = Array[StringName]([&"double", &"heavy", &"reach", &"bolt", &"heavy", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_slam_staff"]
+script = ExtResource("3_staff")
+id = &"bone_heap_small"
+display_name = "Small slam"
+slots = 1
+draw = 1
+wind_up = 0.8
+wind_cue = &"heap_heave"
+cast_cue = &"heap_slam"
+cooldown = 3.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 40.0
+
+[sub_resource type="Resource" id="Resource_slam"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_slam_staff")
+cards = Array[StringName]([&"slam"])
+
+[sub_resource type="Resource" id="Resource_profile"]
+script = ExtResource("5_profile")
+name = "small bone heap: scurrying"
+aggression = 0.85
+caution = 0.15
+lead = 0.2
+dodge = 0.2
+aim_lock = 10.0
+turns = 0.5
+randomness = 0.25
+teamwork = 0.3
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("6_stats")
+power = 1.0
+mass = 3.0
+spell_scale = 0.8
+resist_possess = 0.4
+
+[resource]
+script = ExtResource("1_base")
+id = &"bone_heap_small"
+display_name = "Bone Pile"
+lore = "A third of the Bone Heap, and just as sore."
+death_sound = &"heap_clatter"
+max_health = 105.0
+health_per_player = 0.5
+move_speed = 55.0
+contact_damage = 5
+scene = ExtResource("2_scene")
+size = 0.55
+coins = 0
+stats = SubResource("Resource_stats")
+stagger = &"elite"
+hit_color = Color(0.831, 0.816, 0.878, 1)
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_volley"), SubResource("Resource_slam")])
+profile = SubResource("Resource_profile")
+cost = 2

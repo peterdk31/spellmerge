@@ -3,7 +3,9 @@ extends RefCounted
 ## The adds standing in the room (boss plan OB13, docs/milestones/boss-old-broom.md, "Phase adds and
 ## player-count scaling"): each add Flow stood for a body's phase (`adds_requested`), with the body
 ## that called it and which of its entries it is (`Phases.adds_key`), so the entry's cap counts those
-## alive (`alive`) and the adds crumble when their caller dies (`orphan`, then `orphans`). Where they
+## alive (`alive`) and the adds crumble when their caller dies (`orphan`, then `orphans`), but for
+## those of an entry that stays (`EnemyAdds.stays`, a burst's pieces): those are forgotten as adds as
+## their caller dies and fight on as the room's own enemies. Where they
 ## stand is worked out here too (`ring`). Flow's state (it holds one); the adds are also among
 ## Flow's enemies, so the room is cleared only when they are down.
 
@@ -22,15 +24,18 @@ var adds: Array[Node] = []
 var callers: Array[Node] = []
 ## Which of its caller's entries each is.
 var keys: PackedInt32Array = PackedInt32Array()
+## 1 for each that stays when its caller dies (`EnemyAdds.stays`), 0 for one that crumbles.
+var stays: PackedByteArray = PackedByteArray()
 ## How many have stood in the room (the next to stand at the room's spawns takes the spawn after).
 var stood: int = 0
 
 
-## The add `add` stood for `caller`'s entry `key`.
-func track(add: Node, caller: Node, key: int) -> void:
+## The add `add` stood for `caller`'s entry `key`; with `stay`, it outlives its caller.
+func track(add: Node, caller: Node, key: int, stay: bool = false) -> void:
 	adds.append(add)
 	callers.append(caller)
 	keys.append(key)
+	stays.append(1 if stay else 0)
 	stood += 1
 
 
@@ -52,15 +57,18 @@ func has_orphans() -> bool:
 	return false
 
 
-## The body `body` is gone: forget it as an add, and every add it called has no caller now.
+## The body `body` is gone: forget it as an add, and every add it called has no caller now (one that
+## stays is forgotten as an add: it is the room's own enemy from now on).
 func orphan(body: Node) -> void:
 	var at: int = adds.find(body)
 	if at >= 0:
-		adds.remove_at(at)
-		callers.remove_at(at)
-		keys.remove_at(at)
-	for i in callers.size():
-		if callers[i] == body:
+		_forget(at)
+	for i in range(callers.size() - 1, -1, -1):
+		if callers[i] != body:
+			continue
+		if stays[i] != 0:
+			_forget(i)
+		else:
 			callers[i] = null
 
 
@@ -81,9 +89,7 @@ func forget_gone() -> int:
 	var gone: int = 0
 	for i in range(adds.size() - 1, -1, -1):
 		if not is_instance_valid(adds[i]):
-			adds.remove_at(i)
-			callers.remove_at(i)
-			keys.remove_at(i)
+			_forget(i)
 			gone += 1
 	return gone
 
@@ -93,7 +99,15 @@ func clear() -> void:
 	adds.clear()
 	callers.clear()
 	keys.clear()
+	stays.clear()
 	stood = 0
+
+
+func _forget(at: int) -> void:
+	adds.remove_at(at)
+	callers.remove_at(at)
+	keys.remove_at(at)
+	stays.remove_at(at)
 
 
 ## Where the `n`-th of `of` adds stands on a ring round `centre`, a caller whose hurt shape reaches

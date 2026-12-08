@@ -436,8 +436,8 @@ signal enemy_standing(enemy: Node)
 ## `key` says which of its entries they are (`Phases.adds_key`), for the count of those alive under
 ## the entry's cap. Heard by flow, which stands them (none for a body it did not stand).
 signal adds_requested(actor: int, adds: EnemyAdds, key: int, wave: bool)
-## Sender: flow (boss plan OB13). The body `actor` dies with no hit and nobody's kill: an add whose
-## caller died crumbles. Heard by combat, which takes its health and tells its death as any other
+## Sender: flow (boss plan OB13) and actor (`Phases`, a phase that bursts). The body `actor` dies with
+## no hit and nobody's kill: an add whose caller died crumbles, or a body bursts into its adds. Heard by combat, which takes its health and tells its death as any other
 ## (`enemy_died` with NO_PLAYER for a foe of the wizards).
 signal crumble_requested(actor: int)
 ## Sender: rewards (connected biomes CB11: a fountain's draw) and player (a potion drunk from the

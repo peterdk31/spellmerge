@@ -15,7 +15,9 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Moves** are its cards': a dash's pass is its hurt shape × `radius_mult`, never × `spell_scale`; keep it inside the body's art.
 - **Profile:** `profile`, an `AIProfile` sub-resource (never in `content/enemies/profiles/`): `aim_lock`, `turns`. Running up for a long move and walking round props are the AI's.
 - **Phases:** `phases`, `EnemyPhase`: a condition (`health_below` or `after_seconds`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
-- **Adds:** `EnemyPhase.adds` (`EnemyAdds`, core/base/enemy_adds.gd: `enemy` (never a boss), counts per player, waves, caps, `at`); they crumble when the boss dies.
+- **Bursting** (`EnemyPhase.bursts`, the last phase only): the body splits into separate enemies instead of sharing health: as the phase's `transition` ends its adds stand (an entry with `stays` outlives it) and the body crumbles (its death told, its parts flying apart), so the fight goes on until every piece is down. The pieces' data may live in the boss's folder, in a folder named by their id (`<id>/<piece_id>/<piece_id>.tres`, the Bone Heap's `bone_heap_small/`), so deleting the boss's folder deletes them too.
+- **Mini boss:** `boss = true` with `stagger = &"mini_boss"` (and its `biomes` and `min_depth`); it gets the boss bar like any boss. The example is **the Bone Heap** (`bone_heap/`: phase 1 skull volley, ground slam, skull lob; at half health it bursts into three Bone Piles).
+- **Adds:** `EnemyPhase.adds` (`EnemyAdds`, core/base/enemy_adds.gd: `enemy` (never a boss), counts per player, waves, caps, `at`, `stays`); they crumble when the boss dies, unless they `stay`.
 - **Scene:** an actor like an enemy's (see the broom's); `Stats` is added by the body from its data.
 - **Sounds:** its cues are `content/cues/` files with a prefix of its own (cues must sit in `content/cues`); each names a sound id whose recipe is `audio/sfx/<id>/`. A cue's `held` part lasts as long as its moment. `death_sound` replaces `boss_death`'s.
 - **Intro:** `boss_intro`, a `BossIntro` sub-resource (core/base/boss_intro.gd; docs/milestones/boss-intro.md): `portrait` (three 96×96 frames, or 192×192 at `@2x`: rest, mean, eyes), `lines` (at most three, at most 60 characters, the boss alone speaking), `accent` (a docs/STYLE.md ramp), `dark_cue`, `reveal_cue`. Checked by `BossIntro.problems`.
@@ -59,7 +61,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Tests
 
-- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd`, `tests/screenshots/shot_boss_looks.gd`.
+- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
 
 ```sh
 tools/check.sh

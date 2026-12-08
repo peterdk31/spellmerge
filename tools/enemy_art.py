@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The enemies and the Old Broom drawn at 2x detail from their own shapes (ART1; the owner,
+"""The enemies, the Old Broom and the Bone Heap drawn at 2x detail from their own shapes (ART1; the owner,
 2026-11-26: "hand-redraw first", each by shape and light rules of its own, as the staff heads).
 
 Each sprite below is its parts in world units on its 1x art's grid (so it keeps its silhouette,
@@ -12,7 +12,7 @@ one-art-pixel outline.
 
     tools/enemy_art.py           # writes every sprite
     tools/enemy_art.py --check   # fails when a file differs from what the rules draw
-    tools/enemy_art.py ember_imp # only these (an enemy's folder name, or old_broom)
+    tools/enemy_art.py ember_imp # only these (an enemy's folder name, old_broom or bone_heap)
 """
 
 from __future__ import annotations
@@ -467,6 +467,208 @@ def broom_portrait() -> Canvas:
     return sheet
 
 
+# --- the Bone Heap -----------------------------------------------------------------------------
+
+HEAP = ROOT / "content/bosses/bone_heap"
+_HEAP_BONE = dict(material="Bone", surface="pores")
+
+
+def _long_bone(a: tuple[float, float], b: tuple[float, float], r: float, seed: int = 0, cracks: list | None = None) -> list[Part]:
+    """A long bone from `a` to `b`: a shaft `r` thick and a pair of knobs at each end."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+    nx, ny = -(b[1] - a[1]) / length, (b[0] - a[0]) / length
+    k = r * 0.85
+    knobs = [ball((p[0] + nx * k * side, p[1] + ny * k * side), r * 1.05, r * 1.05, seam=False, **_HEAP_BONE) for p in (a, b) for side in (-1.0, 1.0)]  # type: ignore[arg-type]
+    return [rod(a, b, r, seed=seed, cracks=cracks or [], **_HEAP_BONE), *knobs]  # type: ignore[arg-type]
+
+
+def _small_skull(cx: float, cy: float, s: float, turn: float = 0.0) -> list[Part]:
+    """A wand's skull lying in the heap: a round cranium `s` big, two dark sockets, a row of teeth."""
+    side = 1.0 if turn >= 0.0 else -1.0
+    return [
+        ball((cx, cy), 4.2 * s, 3.6 * s, lean=0.7, **_HEAP_BONE),  # type: ignore[arg-type]
+        box(cx - 2.8 * s, cy + 1.6 * s, cx + 2.8 * s, cy + 3.8 * s, corner=0.6 * s, material="Bone", surface="pores", seam=True),
+        ball((cx - 1.6 * s + side * 0.4 * s, cy + 0.2 * s), 1.1 * s, 1.0 * s, colour=OUTLINE, seam=False),
+        ball((cx + 1.6 * s + side * 0.4 * s, cy + 0.2 * s), 1.1 * s, 1.0 * s, colour=OUTLINE, seam=False),
+        rod((cx - 2.0 * s, cy + 2.7 * s), (cx + 2.0 * s, cy + 2.7 * s), 0.18 * s + 0.12, colour=OUTLINE, seam=False),
+    ]
+
+
+def _wand(a: tuple[float, float], b: tuple[float, float], seed: int) -> list[Part]:
+    """An old bone wand's wooden shaft poking out of the heap, a gold band near its end."""
+    t = 0.78
+    band = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    tip = (a[0] + (b[0] - a[0]) * (t + 0.08), a[1] + (b[1] - a[1]) * (t + 0.08))
+    return [
+        rod(a, b, 1.0, 0.8, material="Wood", surface="grain", seed=seed),
+        rod(band, tip, 1.25, material="Spark", glint=True),
+    ]
+
+
+def heap_pile() -> list[Part]:
+    """The Bone Heap's base (72x24): a wide low mound of bones lying every way, two wand skulls
+    and an old wand's shaft in it."""
+    return [
+        ball((36.0, 17.0), 34.4, 6.6, lean=0.5, seed=40, cracks=[[(14.0, 13.0), (16.0, 15.0)], [(56.0, 14.0), (58.0, 16.0)]], **_HEAP_BONE),  # type: ignore[arg-type]
+        *_wand((52.0, 9.0), (68.0, 19.0), 41),
+        *_long_bone((14.0, 13.6), (38.0, 18.4), 1.5, 42),
+        *_long_bone((34.0, 14.4), (58.0, 12.6), 1.5, 43),
+        *_long_bone((5.0, 18.6), (29.0, 21.0), 1.6, 44, [[(18.0, 19.6), (19.0, 20.8)]]),
+        *_long_bone((41.0, 20.6), (67.0, 17.6), 1.6, 45),
+        *_small_skull(9.6, 16.4, 0.62, -1.0),
+        *_small_skull(61.0, 16.8, 0.66, 1.0),
+        *_long_bone((26.0, 21.4), (46.0, 22.0), 1.3, 46),
+    ]
+
+
+# Each mound frame's pose: how far its side bones lean out, how high it stands, how loose it is.
+_MOUND_POSES = (
+    (0.0, 0.0, 0.0),  # at rest
+    (3.0, -2.4, 0.0),  # reared up: a throw or a slam wound up
+    (1.4, 0.6, 1.0),  # loose and cracking: hurt, a wall, its burst
+)
+
+
+def heap_mound(frame: int) -> list[Part]:
+    """The Bone Heap's body (52x32): a stack of ribs on a spine, long bones crossed at its sides,
+    a wand's shaft and two small skulls in it; reared up, or loose and cracking."""
+    spread, lift, loose = _MOUND_POSES[frame]
+
+    def at(x: float, y: float, k: float = 1.0) -> tuple[float, float]:
+        # Lifted toward its top, spread out from its middle, and shaken apart a little when loose.
+        up = (32.0 - y) / 32.0
+        jitter = loose * math.sin(x * 1.7 + y * 0.9) * 0.9 * k
+        return (x + (x - 26.0) / 26.0 * spread + jitter, y + lift * up + loose * math.cos(x * 0.8) * 0.6 * k)
+
+    cracks = [[at(18.0, 14.0), at(19.6, 16.6), at(19.0, 18.6)], [at(33.0, 22.0), at(34.4, 24.0)]]
+    if loose:
+        cracks += [[at(24.0, 8.0), at(25.4, 11.0), at(24.6, 14.0)], [at(30.0, 16.0), at(31.8, 18.4)], [at(12.0, 22.0), at(14.0, 24.6)]]
+    parts: list[Part] = [
+        ball(at(26.0, 20.0, 0.0), 22.6, 11.2, lean=0.6, seed=50, cracks=cracks, **_HEAP_BONE),  # type: ignore[arg-type]
+        *_wand(at(9.0, 2.6), at(17.0, 17.0), 51),
+        *_long_bone(at(4.0, 27.0), at(19.0, 8.0), 1.7, 52),
+        *_long_bone(at(48.0, 27.0), at(33.0, 8.0), 1.7, 53),
+        rod(at(26.0, 5.0), at(26.0, 29.0), 1.5, material="Bone", surface="pores", seed=54),
+    ]
+    for n, y in enumerate((9.0, 14.0, 19.0, 24.0)):
+        reach = 11.0 + n * 1.4
+        for side in (-1.0, 1.0):
+            parts.append(rod(at(26.0 + side * 1.2, y), at(26.0 + side * reach, y + 3.6), 1.0, 0.75, material="Bone", surface="pores", seed=55 + n))
+            parts.append(rod(at(26.0 + side * reach, y + 3.6), at(26.0 + side * (reach + 1.4), y + 6.4), 0.75, 0.6, material="Bone", seam=False))
+    for n, y in enumerate((8.0, 12.6, 17.2, 21.8, 26.4)):
+        parts.append(box(*at(24.6, y), *at(27.4, y + 2.6), corner=0.7, material="Bone", surface="pores", seed=60 + n))
+    for a, b, seed in (((3.0, 14.0), (12.0, 18.0), 65), ((49.0, 13.0), (40.0, 18.0), 66), ((38.0, 2.6), (34.0, 12.0), 67)):
+        parts += _long_bone(at(*a), at(*b), 1.2, seed)
+    parts += _small_skull(*at(9.6, 24.6), 0.56, -1.0)
+    parts += _small_skull(*at(42.6, 23.0), 0.6, 1.0)
+    return parts
+
+
+def heap_skull(frame: int) -> list[Part]:
+    """The Bone Heap's head (32x26): a great cracked skull, deep sockets (its face lights them), a
+    broken nose, a heavy jaw of square teeth; its jaw dropped open in frame 1."""
+    drop = 2.6 if frame == 1 else 0.0
+    parts: list[Part] = [
+        # The jaw first, under the cranium: its teeth meet the upper row, or hang below it, open.
+        poly([(7.6, 17.0), (24.4, 17.0), (23.6, 20.8 + drop), (20.4, 23.0 + drop), (11.6, 23.0 + drop), (8.4, 20.8 + drop)], bevel=0.8, **_HEAP_BONE),  # type: ignore[arg-type]
+    ]
+    if drop:
+        parts.append(box(10.0, 18.6, 22.0, 19.4 + drop, corner=0.8, material="Bone", colour=OUTLINE, seam=False))
+    for x in (10.4, 13.0, 15.6, 18.2):
+        parts.append(box(x, 19.2 + drop, x + 2.2, 21.2 + drop, corner=0.4, material="Bone", seam=True))
+    parts += [
+        ball((16.0, 10.6), 13.0, 9.6, lean=0.65, seed=70, cracks=[[(22.4, 2.6), (23.6, 4.6), (23.0, 6.6)], [(6.4, 4.0), (7.6, 5.6)], [(16.4, 1.4), (15.6, 3.6), (16.6, 5.2)]], **_HEAP_BONE),  # type: ignore[arg-type]
+        poly([(4.4, 11.0), (27.6, 11.0), (26.6, 15.4), (22.6, 17.4), (9.4, 17.4), (5.4, 15.4)], bevel=0.7, seam=False, **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((10.4, 11.8), 3.7, 3.3, colour=OUTLINE, seam=False),
+        ball((21.6, 11.8), 3.7, 3.3, colour=OUTLINE, seam=False),
+        poly([(16.0, 13.6), (17.4, 16.4), (14.6, 16.4)], bevel=0.3, colour=OUTLINE, seam=False),
+        rod((5.6, 7.6), (14.0, 6.6), 1.0, material="Bone", seam=False),
+        rod((18.0, 6.6), (26.4, 7.6), 1.0, material="Bone", seam=False),
+    ]
+    for x in (10.4, 13.0, 15.6, 18.2):
+        parts.append(box(x, 17.0, x + 2.2, 19.0, corner=0.4, material="Bone", seam=True))
+    return parts
+
+
+def heap_arm() -> list[Part]:
+    """One of its arms (14x26, the right a mirror): a long bone from a shoulder knob down to a fist
+    of knucklebones round a small skull, which it hurls."""
+    return [
+        *_long_bone((7.0, 3.0), (7.6, 16.0), 1.6, 80, [[(6.6, 8.0), (7.4, 9.6)]]),
+        ball((4.0, 19.8), 1.6, 1.6, **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((10.6, 19.6), 1.6, 1.6, **_HEAP_BONE),  # type: ignore[arg-type]
+        *_small_skull(7.4, 20.6, 0.82, 1.0),
+        ball((3.4, 23.2), 1.4, 1.4, **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((11.2, 23.0), 1.4, 1.4, **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((7.0, 3.0), 3.0, 2.6, **_HEAP_BONE),  # type: ignore[arg-type]
+    ]
+
+
+def heap_rattle() -> list[Part]:
+    """The loose bits at its front (28x12) that rattle as it goes: knucklebones, a jaw, a skull."""
+    return [
+        *_long_bone((3.0, 8.0), (13.0, 9.4), 1.1, 90),
+        ball((17.0, 9.0), 1.5, 1.4, **_HEAP_BONE),  # type: ignore[arg-type]
+        ball((20.0, 9.6), 1.3, 1.2, **_HEAP_BONE),  # type: ignore[arg-type]
+        *_small_skull(22.6, 6.4, 0.6, 1.0),
+        ball((8.6, 5.4), 1.4, 1.3, **_HEAP_BONE),  # type: ignore[arg-type]
+    ]
+
+
+# Its eyes: a socket each, 24x8 world units a frame, the left round x 6, the right round x 17.
+_HEAP_EYES = (6.0, 17.0)
+
+
+def _heap_eye(look: tuple[int, int], cx: float, row: int, shut: bool) -> list[Part]:
+    """A deep socket with a light in it (Bone light, for the game to tint with the face's glow):
+    a round one at rest; in row 1 (its burst) a smaller, harder point under a wider dark."""
+    parts: list[Part] = [ball((cx, 4.0), 3.6 if row == 0 else 3.9, 3.2 if row == 0 else 3.5, colour=OUTLINE, seam=False)]
+    if shut:
+        parts.append(rod((cx - 1.8, 4.4), (cx + 1.8, 4.4), 0.35, colour=PALETTE["Bone"][0], seam=False))
+        return parts
+    px, py = cx + look[0] * 1.2, 4.0 + look[1] * 0.8
+    r = 1.5 if row == 0 else 0.95
+    parts.append(ball((px, py), r, r, colour=PALETTE["Bone"][2], seam=False))
+    if row == 0:
+        parts.append(ball((px + 0.4, py + 0.4), 0.6, 0.6, colour=PALETTE["Bone"][1], seam=False))
+    return parts
+
+
+def heap_eyes() -> Canvas:
+    """Its own eyes (a FaceArt sheet, 24x8 world units a frame): ten columns (nine looks, then the
+    blink) and two rows (its own, then its burst's)."""
+    sheet = Canvas(48 * 10, 16 * 2)
+    for row in range(2):
+        for column in range(10):
+            look = (column % 3 - 1, column // 3 - 1)
+            parts = _heap_eye(look, _HEAP_EYES[0], row, column == 9) + _heap_eye(look, _HEAP_EYES[1], row, column == 9)
+            sheet.blit(sr.draw(parts, 24, 8, outline=False), column * 48, row * 16)
+    return sheet
+
+
+def _heap_ridge(outer: float, inner: float, arch: float, mirror: bool) -> Part:
+    """A bony brow ridge over a socket, from x 1.6 (outer) to 10.4 (inner), thicker inward."""
+    def top(x: float) -> float:
+        t = (x - 1.6) / 8.8
+        return max(0.6, outer + (inner - outer) * t - arch * math.sin(t * math.pi))
+
+    xs = [1.6 + 8.8 * i / 8.0 for i in range(9)]
+    shape = [(x, top(x)) for x in xs] + [(x, top(x) + 1.4 + 0.8 * (x - 1.6) / 8.8) for x in reversed(xs)]
+    if mirror:
+        shape = _mirror(shape, 11.5)
+    return poly(shape, bevel=0.6, **_HEAP_BONE)  # type: ignore[arg-type]
+
+
+def heap_brows() -> Canvas:
+    """Its own brows (24x8 a frame): a column a mood, bony ridges, the same in both rows."""
+    sheet = Canvas(48 * 5, 16 * 2)
+    for row in range(2):
+        for mood, (outer, inner, arch) in enumerate(BROW_MOODS):
+            parts = [_heap_ridge(outer, inner, arch, False), _heap_ridge(outer, inner, arch, True)]
+            sheet.blit(sr.draw(parts, 24, 8), mood * 48, row * 16)
+    return sheet
+
+
 SPRITES: dict[str, Callable[[], list[Part]]] = {
     "bone_husk": bone_husk,
     "bone_scepter": bone_scepter,
@@ -493,13 +695,20 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[BROOM / "eyes@2x.svg"] = broom_eyes
     out[BROOM / "brows@2x.svg"] = broom_brows
     out[BROOM / "portrait@2x.svg"] = broom_portrait
+    out[HEAP / "pile@2x.svg"] = lambda: sr.draw(heap_pile(), 72, 24)
+    out[HEAP / "mound@2x.png"] = lambda: sr.strip([heap_mound(f) for f in range(len(_MOUND_POSES))], 52, 32)
+    out[HEAP / "skull@2x.png"] = lambda: sr.strip([heap_skull(f) for f in range(2)], 32, 26)
+    out[HEAP / "arm@2x.svg"] = lambda: sr.draw(heap_arm(), 14, 26)
+    out[HEAP / "rattle@2x.svg"] = lambda: sr.draw(heap_rattle(), 28, 12)
+    out[HEAP / "eyes@2x.svg"] = heap_eyes
+    out[HEAP / "brows@2x.svg"] = heap_brows
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="write nothing; fail when a file differs")
-    parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, or old_broom)")
+    parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, old_broom or bone_heap)")
     args = parser.parse_args(argv)
     every = files()
     known = {path.parent.name for path in every}

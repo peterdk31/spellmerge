@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/heap_slam/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_slam/heap_slam.sound.json",
+			"recipe_hash": "sha256:484a1783956e66d45c65e35f4648d939b6d101da5a798207eeb2e3d7ccb4f2c9",
+			"audio_hash": "sha256:dc5f41b94c420bca40fac92e70be3fb4b79c5f5b92fbf1f77d7f416e29def50d",
+			"loudness": -17.2,
+			"peak": -6.7
+		},
+		{
+			"path": "audio/sfx/heap_slam/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_slam/heap_slam.sound.json",
+			"recipe_hash": "sha256:484a1783956e66d45c65e35f4648d939b6d101da5a798207eeb2e3d7ccb4f2c9",
+			"audio_hash": "sha256:462d6307a5f52f6409340fa0a3c084c38e39fb03dd419e64528507fad005cd60",
+			"loudness": -16.9,
+			"peak": -5.6
+		},
+		{
+			"path": "audio/sfx/heap_slam/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_slam/heap_slam.sound.json",
+			"recipe_hash": "sha256:484a1783956e66d45c65e35f4648d939b6d101da5a798207eeb2e3d7ccb4f2c9",
+			"audio_hash": "sha256:3ef98c7cd7601e8a09a765fe02fec8222c6fc86a7ca8c441f146220d7dfc645c",
+			"loudness": -16.9,
+			"peak": -6.3
+		}
+	]
+}

@@ -15,7 +15,9 @@ extends "res://tests/support/screenshot.gd"
 ## Each clip is saved as a filmstrip, `boss_<id>_<clip>` (2x), and all of a boss's clips as one
 ## sheet, a row a clip in CLIPS' order, `boss_<id>_sheet` (1x). A boss with no room to stand in, or a
 ## clip that never comes in its time, is said and skipped; the script fails only when no boss
-## shows at all (it passes with no boss in the registry, decision 28).
+## shows at all (it passes with no boss in the registry, decision 28). A boss its biome's first room
+## does not stand (a mini boss deeper in, or a second boss of the biome) is played in the same room
+## as the one boss of a biome of its own.
 ##
 ## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_looks.gd
 
@@ -61,6 +63,8 @@ const WALL_FROM: int = 60 * 6
 const WALL_EVERY: int = 60 * 3
 const WALL_GAP: float = 140.0
 const TILE: float = 32.0
+## The biome a boss is played alone in when its own biome's first room does not stand it.
+const ALONE_PREFIX: String = "shot_alone_"
 
 var _registry: Node = null
 var _flow: Node = null
@@ -96,20 +100,23 @@ func _play(data: EnemyBase) -> bool:
 	if room == null:
 		print("SKIP: no room hosts the boss '%s'" % data.id)
 		return false
-	_flow.call("stop_run")
-	await settle(3)
-	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, room.biome, RoomKind.FILL_BOSS))
-	_flow.call("start_run", 0)
-	var boss: Actor = null
-	var wizard: Node2D = null
-	for i in SHOW_TICKS:
-		await physics_frame
-		boss = _boss_of(data)
-		wizard = _flow.call("get_wizard", 0)
-		if boss != null and wizard != null:
-			break
+	var boss: Actor = await _stand(data, room, room.biome)
+	var kept_biomes: Array[StringName] = data.biomes.duplicate()
+	var kept_depth: int = data.min_depth
+	if boss == null:
+		# Not the boss its biome's first room stands (a mini boss deeper in, or another boss of its
+		# biome): played in that room as the only boss of a biome of its own, its data put back after.
+		data.biomes = [StringName(ALONE_PREFIX + String(data.id))] as Array[StringName]
+		data.min_depth = 0
+		# A copy of the room of an id of its own: a pinned run is the room's, by its id.
+		var alone := room.duplicate() as RoomBase
+		alone.id = data.biomes[0]
+		boss = await _stand(data, alone, data.biomes[0])
+	var wizard: Node2D = _flow.call("get_wizard", 0)
 	if boss == null or wizard == null:
 		print("SKIP: the boss '%s' did not show" % data.id)
+		data.biomes = kept_biomes
+		data.min_depth = kept_depth
 		return false
 	Downed.of(wizard).protect(3600.0)
 	_frame_of(boss)
@@ -180,7 +187,7 @@ func _play(data: EnemyBase) -> bool:
 					var left: float = boss.health.health - boss.health.max_health * (below - 0.02)
 					if left > 0.0:
 						root.get_node("Combat").call("hit", _id_of(wizard), boss, left)
-		elif stage == 1 and (_done(frames, 6, 10) or stage_ticks > STAGE_TICKS or not _has_phases(boss, alive)):
+		elif stage == 1 and (_done(frames, 6, 10) or stage_ticks > STAGE_TICKS or not alive or not _has_phases(boss, alive)):
 			stage = 2
 			stage_ticks = 0
 			if alive:
@@ -192,7 +199,24 @@ func _play(data: EnemyBase) -> bool:
 	_save(data, frames)
 	_flow.call("stop_run")
 	await settle(3)
+	data.biomes = kept_biomes
+	data.min_depth = kept_depth
 	return true
+
+
+## A pinned run of `room` in biome `biome` started, and the body of `data` once it and the wizard
+## show (null if it does not in SHOW_TICKS).
+func _stand(data: EnemyBase, room: RoomBase, biome: StringName) -> Actor:
+	_flow.call("stop_run")
+	await settle(3)
+	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, RoomKind.FILL_BOSS))
+	_flow.call("start_run", 0)
+	for i in SHOW_TICKS:
+		await physics_frame
+		var boss: Actor = _boss_of(data)
+		if boss != null and _flow.call("get_wizard", 0) != null:
+			return boss
+	return null
 
 
 ## Stand `wizard` WIZARD_FROM beside `boss`, on the side the room has room for.

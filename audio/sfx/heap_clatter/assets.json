@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/heap_clatter/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_clatter/heap_clatter.sound.json",
+			"recipe_hash": "sha256:911d5bb9097c66f5a154faef872fcef99354886b1578d6d27ac0bc386942c1d4",
+			"audio_hash": "sha256:2ea0afd6103d31efa8916a673ad86f4bb0a208bb0ef164bce5f31d2d85ea1db8",
+			"loudness": -17.0,
+			"peak": -5.2
+		},
+		{
+			"path": "audio/sfx/heap_clatter/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_clatter/heap_clatter.sound.json",
+			"recipe_hash": "sha256:911d5bb9097c66f5a154faef872fcef99354886b1578d6d27ac0bc386942c1d4",
+			"audio_hash": "sha256:dd7422b516afa4cb79b17bec4b95acf8193ae735f1cb598881f2f07e526ca827",
+			"loudness": -17.0,
+			"peak": -4.2
+		},
+		{
+			"path": "audio/sfx/heap_clatter/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/heap_clatter/heap_clatter.sound.json",
+			"recipe_hash": "sha256:911d5bb9097c66f5a154faef872fcef99354886b1578d6d27ac0bc386942c1d4",
+			"audio_hash": "sha256:fcd1e2e59c7e0c08fe3137899d8c2d1e616b63dfbeebac15c0f218f3c6f176e0",
+			"loudness": -17.1,
+			"peak": -5.0
+		}
+	]
+}

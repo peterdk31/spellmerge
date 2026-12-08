@@ -24,6 +24,19 @@ extends Resource
 @export var look: PhaseLook = null
 ## Seconds it stands, protected, while it changes (0: at once).
 @export var transition: float = 1.0
+## The body bursts into its adds (a mini boss shattering into smaller ones): its adds are called as
+## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
+## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`
+## outlives it; one that does not would crumble with it. The last phase only (`EnemyBase.problems`).
+@export var bursts: bool = false
+
+
+## True when it bursts into adds that outlive the body.
+func bursts_into_any() -> bool:
+	for entry: EnemyAdds in adds:
+		if entry != null and entry.stays and entry.count + entry.per_player > 0:
+			return true
+	return false
 
 
 ## True when the phase has a condition to start by.

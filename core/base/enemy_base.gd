@@ -157,7 +157,8 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1) -> StaffCards:
 ## a staff entry's problems, a phase without a condition or with too many staffs, its stats' or a
 ## phase's stats' problems (`ActorStats.problems`), a phase's adds' problems (`EnemyAdds.problems`:
 ## whether the enemy is in the registry is `Registry`'s to know, checked by the enemy data's test), a
-## health per player that is not a number, a cost below 1, a depth below 0 or a biome twice.
+## health per player that is not a number, a cost below 1, a depth below 0, a biome twice, or a
+## phase that bursts (`EnemyPhase.bursts`) but is not the last or leaves nothing that stays.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, MAX_STAFFS)
 	if stats != null:
@@ -200,6 +201,10 @@ func problems() -> PackedStringArray:
 				continue
 			for line: String in phase.adds[k].problems():
 				found.append("%s: phase %d adds %d: %s" % [id, at, k, line])
+		if phase.bursts and at != phases.size() - 1:
+			found.append("%s: phase %d bursts, but phases come after it; only the last phase may burst." % [id, at])
+		if phase.bursts and not phase.bursts_into_any():
+			found.append("%s: phase %d bursts into nothing: give it an adds entry that stays, with a count." % [id, at])
 		if phase.staffs.size() > MAX_STAFFS:
 			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), MAX_STAFFS])
 		for k in phase.staffs.size():

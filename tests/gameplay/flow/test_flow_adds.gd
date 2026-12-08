@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## pinned_run.gd) whose phase calls imps. Flow stands its burst by the wizards in play, round the
 ## boss or at the room's spawns, clear of the walls; its waves under the cap of those alive; the adds
 ## crumble when the boss dies (nobody's kill) and the room is cleared after the last; its health
-## follows the wizards joining and leaving, keeping its share. 1, 2 and 4 players.
+## follows the wizards joining and leaving, keeping its share. 1, 2 and 4 players. A phase that
+## bursts (`EnemyPhase.bursts`) stands its pieces as its transition ends and crumbles; pieces that
+## stay (`EnemyAdds.stays`) fight on as the room's own, and the room is cleared after the last.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
@@ -326,3 +328,50 @@ func test_the_adds_spawn_in_their_picked_style() -> void:
 		check(imp.is_spawning(), "an add spawns")
 		check_equal(imp.spawn_style, style.id, "in the biome's style")
 		check(is_equal_approx(imp.spawn_seconds, style.seconds), "for its seconds")
+
+
+## The boss bursts (a mini boss shattering): its pieces that stay stand round it as it crumbles, never
+## crumble with it, and the room is cleared only once every one of them is down; a snapshot taken
+## between restores them as the room's own.
+func test_a_burst_leaves_pieces_that_stay_until_they_fall() -> void:
+	var phase: EnemyPhase = boss_data.phases[0]
+	var was: Array = [phase.bursts, phase.transition, adds.stays, adds.every, adds.wave_count, adds.count, adds.per_player]
+	phase.bursts = true
+	phase.transition = 0.5
+	adds.stays = true
+	adds.every = 0.0
+	adds.wave_count = 0
+	adds.count = 3
+	adds.per_player = 0
+	_start(2)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	check_equal(_imps().size(), 0, "nothing yet: it stands its transition out")
+	deaths.clear()
+	boss.phases.step(0.6)
+	var pieces: Array[Actor] = _imps()
+	check_equal(pieces.size(), 3, "three pieces as it bursts")
+	check(not is_instance_valid(boss) or boss.is_dying(), "the boss crumbled")
+	check_equal(deaths, [-1] as Array[int], "its death told, nobody's kill")
+	check(flow.adds.adds.is_empty(), "the pieces are no adds now: the room's own")
+	Spawning.land(flow)
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 3, "they did not crumble")
+	check_equal(cleared, 0, "the room is not cleared while they stand")
+	var tick: Node = root.get_node("Tick")
+	var snapshot: Snapshot = Snapshot.take(tick.call("state_areas"), root)
+	check_equal(snapshot.problems, PackedStringArray(), "the snapshot is whole")
+	for at in pieces.size():
+		combat.call("hit", -1, pieces[at], 10000.0)
+		flow.step(0.01)
+		check_equal(cleared, 1 if at == pieces.size() - 1 else 0, "cleared only after the last (%d down)" % (at + 1))
+	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 3, "restored, they stand and do not crumble")
+	phase.bursts = was[0]
+	phase.transition = was[1]
+	adds.stays = was[2]
+	adds.every = was[3]
+	adds.wave_count = was[4]
+	adds.count = was[5]
+	adds.per_player = was[6]

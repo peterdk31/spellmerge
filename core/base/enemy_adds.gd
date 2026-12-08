@@ -5,7 +5,7 @@ extends Resource
 ## phase lasts, so a boss's adds come with the boss (decision 17), never with the room. Any enemy may
 ## have them (an elite calling strays at half health). The `Phases` component asks for them on the
 ## bus (`adds_requested`); Flow stands them and lets them crumble when the body that called them
-## dies. Each "per player" is for every player in play after the first, as `EnemyBase.health_per_player`.
+## dies (unless they `stay`). Each "per player" is for every player in play after the first, as `EnemyBase.health_per_player`.
 
 ## Where they stand.
 enum At {
@@ -29,6 +29,10 @@ enum At {
 @export_range(0, 256) var cap: int = 0
 @export_range(0, 64) var cap_per_player: int = 0
 @export var at: At = At.RING
+## They stay when the body that called them dies (the pieces of a body that bursts,
+## `EnemyPhase.bursts`): from then on plain enemies of the room, never crumbling, so the room is
+## cleared only once they are down. False: they crumble with their caller.
+@export var stays: bool = false
 
 
 ## How many the phase's start calls with `players` in play (1 at least).

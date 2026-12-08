@@ -177,6 +177,62 @@ func test_a_phase_asks_for_its_adds_and_their_waves() -> void:
 	check(Phases.adds_key(1, 0) != Phases.adds_key(0, 1), "each phase's entries have keys of their own")
 
 
+## A phase that bursts (`EnemyPhase.bursts`): protected through its transition, it asks for its
+## adds only as the transition ends, and then crumbles; not while it is possessed.
+func test_a_bursting_phase_calls_its_adds_then_crumbles() -> void:
+	var data: EnemyBase = _boss()
+	var pieces := EnemyAdds.new()
+	pieces.enemy = &"ember_imp"
+	pieces.count = 3
+	pieces.stays = true
+	pieces.every = 1.0
+	pieces.wave_count = 1
+	var burst: EnemyPhase = data.phases[0]
+	burst.bursts = true
+	burst.transition = 1.0
+	burst.adds = [pieces] as Array[EnemyAdds]
+	data.phases = [burst] as Array[EnemyPhase]
+	check_equal(data.problems(), PackedStringArray(), "its data")
+	var asked: Array = []
+	var crumbled: Array[int] = []
+	fx.bus.adds_requested.connect(func(actor: int, adds: EnemyAdds, key: int, wave: bool) -> void: asked.append([actor, adds, key, wave]))
+	fx.bus.crumble_requested.connect(func(actor: int) -> void: crumbled.append(actor))
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	boss.phases.begin(0)
+	check_equal(asked.size(), 0, "nothing called as it starts")
+	check(boss.health.is_protected(), "protected through the transition")
+	boss.possessed_by = Possession.new()
+	boss.phases.step(5.0)
+	check_equal(asked.size() + crumbled.size(), 0, "no burst while it is possessed")
+	boss.possessed_by = null
+	boss.phases.step(0.6)
+	check_equal(asked.size() + crumbled.size(), 0, "nor before its transition ends")
+	boss.phases.step(0.6)
+	check_equal(asked, [[boss.id, pieces, Phases.adds_key(0, 0), false]], "its pieces as it bursts")
+	check_equal(crumbled, [boss.id] as Array[int], "then it crumbles")
+	boss.phases.step(5.0)
+	check_equal(asked.size(), 1, "no waves after the burst, and it bursts once")
+	check_equal(crumbled.size(), 1, "crumbling once")
+
+
+func test_a_burst_with_no_transition_is_at_once() -> void:
+	var data: EnemyBase = _boss()
+	var pieces := EnemyAdds.new()
+	pieces.enemy = &"ember_imp"
+	pieces.count = 2
+	pieces.stays = true
+	var burst: EnemyPhase = data.phases[0]
+	burst.bursts = true
+	burst.transition = 0.0
+	burst.adds = [pieces] as Array[EnemyAdds]
+	data.phases = [burst] as Array[EnemyPhase]
+	var crumbled: Array[int] = []
+	fx.bus.crumble_requested.connect(func(actor: int) -> void: crumbled.append(actor))
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	boss.phases.begin(0)
+	check_equal(crumbled, [boss.id] as Array[int], "it bursts as the phase starts")
+
+
 func test_a_phases_staffs_start_ready() -> void:
 	# Boss plan OB14: a phase's new staffs start ready (so the broom's Big Sweep is phase 2's first
 	# move), whatever cooldown the hand had before; its staff's long cooldown gives its pace after.

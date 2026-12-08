@@ -16,7 +16,9 @@ extends RefCounted
 ## 3. **The way** (decision 4): the style's `way_share` of the rooms, at least `fights_on_way` + 1,
 ##    from the start room to the boss, one bridge a room deeper: its rooms by chance from the kinds
 ##    that take their depth and are no dead end, fights enough among them; the boss at its end, so it
-##    stands deepest.
+##    stands deepest. A room of a line that stands just before the way's end (`KindRule.before_end`:
+##    the crypt's fountain, the owner 2026-12-08) takes the way's last place, the boss's room hung off
+##    it; the way is a room longer for it.
 ## 4. **The rest off the way:** each room off a room placed (not a dead end, not the boss) whose depth
 ##    leaves it shallower than the boss and its kind's depths, by the style's weights: `branch_chain`
 ##    (off the last room placed off the way), `hub_pull` (off a room with more bridges). Rooms that
@@ -201,6 +203,12 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			break
 		if of_kind < rule.least or (rule.max_per_run > 0 and of_kind > rule.max_per_run):
 			found.append("%d rooms of '%s'; at least %d%s." % [of_kind, rule.kind, rule.least, (", %d at most" % rule.max_per_run) if rule.max_per_run > 0 else ""])
+	# A room of a line that stands just before the way's end is the one room the boss's room is joined
+	# to (the boss is a dead end; the owner, 2026-12-08: the fountain right before the boss).
+	for room in range(1, map.rooms()):
+		var line: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
+		if line != null and line.before_end and not map.neighbours(deepest).has(room):
+			found.append("room %d's kind '%s' stands just before the boss, but no bridge joins it to the boss's room %d." % [room, line.kind, deepest])
 	var fights: int = fights_on_way(map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
@@ -437,7 +445,10 @@ class Growth:
 			if not rule.dead_end:
 				open_way += 1
 		var way: int = roundi(style.way_share * float(pool.size() + 1))
-		way = clampi(way, rules.fights_on_way + 1, open_way + 1)
+		# A room standing just before the boss (`KindRule.before_end`: the fountain) is no fight, so
+		# the way takes one room more for it.
+		var before_end: int = 1 if _before_end_of(pool) != null else 0
+		way = clampi(way, rules.fights_on_way + 1 + before_end, open_way + 1)
 		if way < 2 and not pool.is_empty():
 			way = mini(2, open_way + 1)
 		end_depth = way
@@ -558,14 +569,19 @@ class Growth:
 	func _pick_way(pool: Array[KindRule], way: int, end_line: KindRule, on_way: Array[KindRule]) -> String:
 		var fights_left: int = rules.fights_on_way
 		var before: StringName = rules.start_kind
+		# A room of a line that stands just before the way's end (`KindRule.before_end`) takes the
+		# way's last place, and no other.
+		var last: KindRule = _before_end_of(pool)
 		for depth in range(1, way):
-			var places_left: int = way - depth
+			var places_left: int = way - depth - (1 if last != null else 0)
 			var open: Array[int] = []
 			for i in pool.size():
 				var rule: KindRule = pool[i]
+				if last != null and (rule == last) != (depth == way - 1):
+					continue
 				if rule.dead_end or not rule.may_follow(before) or not BiomeGenerator._fills_at(rules, content, rule, depth, way):
 					continue
-				if fights_left >= places_left and not BiomeGenerator._fights(content, rule.kind):
+				if rule != last and fights_left >= places_left and not BiomeGenerator._fights(content, rule.kind):
 					continue
 				open.append(i)
 			if open.is_empty():
@@ -578,6 +594,14 @@ class Growth:
 		if not end_line.may_follow(before) or not BiomeGenerator._fills_at(rules, content, end_line, way, way):
 			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
 		return ""
+
+	## The line of `pool` whose room stands just before the way's end (`KindRule.before_end`; null:
+	## none in the pool).
+	static func _before_end_of(pool: Array[KindRule]) -> KindRule:
+		for rule: KindRule in pool:
+			if rule.before_end:
+				return rule
+		return null
 
 	# --- Step 4: the rest off the way ----------------------------------------------------------
 

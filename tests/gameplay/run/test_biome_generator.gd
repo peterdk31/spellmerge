@@ -1040,3 +1040,62 @@ func test_the_crypt_s_short_bridges_make_compact_maps() -> void:
 	for style: StringName in depth:
 		deepest[style] = float(depth[style]) / float(maps[0][style])
 	check(deepest.get(&"long", 0.0) > deepest.get(&"hub", 0.0) and deepest.get(&"long", 0.0) > deepest.get(&"branching", 0.0), "the long map's boss stands deepest: %s" % deepest)
+
+
+## The owner, 2026-12-08: "The fountain room should be placed right before the boss." The crypt's
+## fountain line stands just before the way's end (`KindRule.before_end`): over the seeds, every map
+## that holds a fountain (about half: its chance) has it as the one room the boss's room is joined to,
+## a bridge shallower than the boss; the rule check names a fountain elsewhere; and a line that says
+## so must be at most one room, never a dead end.
+func test_the_crypt_s_fountain_stands_right_before_the_boss() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var rules: MapRules = crypt.biomes[0]
+	var fountain_line: KindRule = null
+	for rule: KindRule in rules.kinds:
+		if rule.kind == &"fountain":
+			fountain_line = rule
+	check(fountain_line != null and fountain_line.before_end, "the crypt's fountain stands just before the boss")
+	var with_fountain: int = 0
+	var wrong := PackedStringArray()
+	var moved: BiomeMap = null
+	for seed_value in range(1, 101):
+		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
+		if not map.is_made():
+			wrong.append("seed %d: no map" % seed_value)
+			continue
+		var fountain: int = map.room_kinds.find(&"fountain")
+		if fountain < 0:
+			continue
+		with_fountain += 1
+		var boss: int = _deepest(map)
+		if map.neighbours(boss) != PackedInt32Array([fountain]) or map.depths[fountain] != map.depths[boss] - 1:
+			wrong.append("seed %d: the boss's room %d joined to %s, the fountain room %d" % [seed_value, boss, map.neighbours(boss), fountain])
+		check_equal(BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "seed %d: sound" % seed_value)
+		if moved == null:
+			moved = map
+	check_equal(wrong, PackedStringArray(), "every fountain is the room right before the boss")
+	check(with_fountain >= 30 and with_fountain <= 70, "a fountain in about half the maps (its chance 0.5): %d of 100" % with_fountain)
+	# The same map with the fountain's kind swapped onto another room: named.
+	if moved != null:
+		var fountain: int = moved.room_kinds.find(&"fountain")
+		var other: int = -1
+		for room in range(1, moved.rooms()):
+			if moved.room_kinds[room] == &"fight" and not moved.neighbours(_deepest(moved)).has(room):
+				other = room
+				break
+		if other >= 0:
+			moved.room_kinds[fountain] = &"fight"
+			moved.room_kinds[other] = &"fountain"
+			var named: bool = false
+			for line: String in BiomeGenerator.rule_problems(moved, rules, content, shapes):
+				named = named or line.contains("stands just before the boss")
+			check(named, "a fountain not right before the boss is named")
+	var bad := KindRule.make(&"fountain", 1, -2)
+	bad.before_end = true
+	check(not bad.problems([&"fountain"] as Array[StringName]).is_empty(), "a line before the way's end with no max_per_run of 1 is named")
+	bad.max_per_run = 1
+	check(bad.problems([&"fountain"] as Array[StringName]).is_empty(), "with max_per_run 1 it is sound")

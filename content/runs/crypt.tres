@@ -57,6 +57,7 @@ first_row = 1
 last_row = -2
 max_per_run = 1
 chance = 0.5
+before_end = true
 
 [sub_resource type="Resource" id="treasure"]
 script = ExtResource("3_kind")

@@ -183,6 +183,11 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	for rule: KindRule in kinds:
 		if rule != null and rule.required and not lines.has(rule):
 			found.append("%s: kind '%s' is required, but %s." % [biome, rule.kind, _biome_cannot_fill(content, shapes, rule)])
+	var before_ends: int = 0
+	for rule: KindRule in lines:
+		before_ends += 1 if rule.before_end else 0
+	if before_ends > 1:
+		found.append("%s: %d kinds stand just before the way's end (before_end); one room stands there, so one line at most." % [biome, before_ends])
 	if ends != 1:
 		found.append("%s: %d kinds stand deepest (first_row and last_row -1); a biome's map has one at its way's end (the boss) the content fills." % [biome, ends])
 	if unlimited == 0:

@@ -68,7 +68,7 @@ float crest_at(vec2 q, vec2 centre, float t) {
 }
 
 // A slow patchiness (0 to 1), so the crests show as broken arcs, not whole rings.
-float patches(vec2 q, float t) {
+float blotches(vec2 q, float t) {
 	return 0.5 + 0.25 * sin(q.x * 0.21 + t * 0.7) + 0.25 * sin(q.y * 0.27 - q.x * 0.09 - t * 0.5);
 }
 
@@ -95,7 +95,7 @@ void fragment() {
 	float round_edge = (length((q - s_centre) / s_half) - 1.0) * min(s_half.x, s_half.y);
 	float ds = mix(round_edge, edge, smoothstep(0.0, 0.6, f));
 	float crest = crest_at(q, s_centre, clock);
-	float patch = patches(q, clock);
+	float blotch = blotches(q, clock);
 	bool in_liquid = d <= 0.0 && ds <= 0.0;
 
 	vec4 colour = vec4(0.0);
@@ -109,7 +109,7 @@ void fragment() {
 		} else if (in_liquid) {
 			float inner = clamp(-ds / 10.0, 0.0, 1.0);
 			light = WATER_1 * (0.16 + 0.14 * inner) * strength;
-			if (crest > 0.55 && patch > 0.45) {
+			if (crest > 0.55 && blotch > 0.45) {
 				light += WATER_2 * 0.16 * strength;
 			}
 		}
@@ -169,7 +169,7 @@ void fragment() {
 			// Its floor: big slabs, their joints dark, damp patches darker near the water.
 			vec2 slab = vec2(mod(q.x + floor(q.y / 9.0) * 6.0, 13.0), mod(q.y, 9.0));
 			bool joint = slab.x < 0.5 || slab.y < 0.5;
-			bool damp = ds < 3.0 + 2.0 * patches(q * 1.7, 0.0);
+			bool damp = ds < 3.0 + 2.0 * blotches(q * 1.7, 0.0);
 			c = (joint || damp) ? OUTLINE : STONE_0;
 			if (!joint && !damp && hash2(floor(q * 2.0)) > 0.985) {
 				c = WATER_0;
@@ -190,9 +190,9 @@ void fragment() {
 			c = WATER_0;
 		} else if (depth < 1.0 && q.y > s_centre.y && f > 0.2) {
 			c = WATER_2;
-		} else if (crest > 1.0 - 0.3 * f && patch > 0.45) {
+		} else if (crest > 1.0 - 0.3 * f && blotch > 0.45) {
 			c = WATER_2;
-		} else if (crest < -0.85 && patch > 0.6 && f < 0.7) {
+		} else if (crest < -0.85 && blotch > 0.6 && f < 0.7) {
 			c = WATER_0;
 		}
 		float twinkle = hash2(floor(q * 2.0) + floor(clock * 3.0) * 7.0);

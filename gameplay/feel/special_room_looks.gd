@@ -270,14 +270,12 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	var frames: float = delta * 60.0
-	# What a -1 forgot and was not said again by now goes (keys back down their stages; pools at once).
-	_gone.clear()
+	# What a -1 forgot and was not said again by now goes (keys back down their stages; pools fade out).
 	for room: int in _pools:
-		if (_pools[room] as FountainPoolScript).forgotten:
-			_gone.append(room)
-	for room: int in _gone:
-		(_pools[room] as FountainPoolScript).queue_free()
-		_pools.erase(room)
+		var forgot := _pools[room] as FountainPoolScript
+		if forgot.forgotten:
+			forgot.forgotten = false
+			forgot.going = true
 	for key: int in _keys:
 		if bool((_keys[key] as Array)[3]):
 			(_keys[key] as Array)[2] = true
@@ -300,10 +298,16 @@ func _process(delta: float) -> void:
 		at -= 1
 	_step_rows(_items, 3, 4, frames)
 	_step_rows(_keys, 1, 2, frames)
+	_gone.clear()
 	for room: int in _pools:
 		var pool := _pools[room] as FountainPoolScript
 		pool.step(frames, delta)
 		_show_pool(pool)
+		if pool.gone():
+			_gone.append(room)
+	for room: int in _gone:
+		(_pools[room] as FountainPoolScript).queue_free()
+		_pools.erase(room)
 	queue_redraw()
 
 

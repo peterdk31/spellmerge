@@ -8,6 +8,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const LooksScript := preload("res://gameplay/feel/special_room_looks.gd")
 const PoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const WarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const UnseenScript := preload("res://gameplay/feel/unseen_mask.gd")
 
 const ROOM: int = 4
 const AREA := Rect2(184, 152, 80, 64)
@@ -78,19 +79,53 @@ func test_a_little_drawn_sinks_a_little() -> void:
 	check(pool.glow() > 0.5 and pool.glow() < 1.0, "a little dimmer (%s)" % pool.glow())
 
 
-func test_it_goes_with_its_world_and_is_kept_through_a_restore() -> void:
+func test_it_fades_out_with_its_world_and_is_kept_through_a_restore() -> void:
 	_bus.fountain_changed.emit(ROOM, AREA, 12.0, 30.0)
-	_looks._process(FRAME)
+	for i in 30:
+		_looks._process(FRAME)
 	var pool: PoolScript = _looks.pool_of(ROOM)
 	_bus.fountain_changed.emit(-1, Rect2(), 0.0, 0.0)
 	_bus.fountain_changed.emit(ROOM, AREA, 12.0, 30.0)
 	_looks._process(FRAME)
 	check(_looks.pool_of(ROOM) == pool, "forgotten and said again (a restore): the same pool kept")
 	check(absf(pool.shown - 0.4) < 0.0001, "at its level")
+	check_equal(pool.come(), 1.0, "still whole")
 	_bus.fountain_changed.emit(-1, Rect2(), 0.0, 0.0)
 	_looks._process(FRAME)
-	check_equal(_looks.pools(), 0, "forgotten and not said again: gone")
+	check(_looks.pool_of(ROOM) == pool and pool.come() < 1.0, "forgotten and not said again: it starts to fade out")
+	var last: float = pool.come()
+	var frames: int = 1
+	while _looks.pools() > 0 and frames < 100:
+		_looks._process(FRAME)
+		if _looks.pools() > 0:
+			check(pool.come() < last, "a little fainter each frame")
+			last = pool.come()
+		frames += 1
+	check(frames >= 3, "over frames, not at once (%d)" % frames)
+	check_equal(_looks.pools(), 0, "then gone")
 	check_equal(_looks.fill_of(ROOM), -1.0, "no pool there")
+	check(pool.is_queued_for_deletion(), "its node freed")
+
+
+func test_its_light_is_added_over_the_room_light() -> void:
+	_bus.fountain_changed.emit(ROOM, AREA, 30.0, 30.0)
+	var pool: PoolScript = _looks.pool_of(ROOM)
+	check(pool.light != null and pool.light.get_parent() == pool, "its light is a sprite of its own")
+	check(not pool.light.z_as_relative and pool.light.z_index == PoolScript.GLOW_Z, "at the motes' z, over the room's light")
+	check(bool((pool.light.material as ShaderMaterial).get_shader_parameter(&"glow_layer")), "drawing the light layer")
+	check(not bool((pool.material as ShaderMaterial).get_shader_parameter(&"glow_layer")), "the basin drawing the basin")
+
+
+func test_it_is_hidden_where_nobody_has_seen() -> void:
+	var mask := UnseenScript.new()
+	mask.lay([AREA.grow(10.0)] as Array[Rect2])
+	_looks.unseen = mask
+	_bus.fountain_changed.emit(ROOM, AREA, 30.0, 30.0)
+	var pool: PoolScript = _looks.pool_of(ROOM)
+	check(not pool.visible, "hidden while its place is unseen")
+	mask.lay([] as Array[Rect2])
+	_looks._process(FRAME)
+	check(pool.visible, "shown once seen")
 
 
 func test_next_shown_eases_and_never_overshoots() -> void:

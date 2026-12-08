@@ -11,7 +11,8 @@ extends Sprite2D
 ## **Smooth** (docs/STYLE.md): it fades in as its room opens (`come`), and as it is drunk dry the
 ## level it shows (`shown`) runs to the level it holds (`wanted`) a little each frame, never more
 ## than DRAIN_STEP a frame at 60 fps, so the surface sinks, its light steps down and the glow and
-## motes fade through every stage between, to a dim puddle in a dark, wet basin.
+## motes fade through every stage between, to a dim puddle in a dark, wet basin. Forgotten and not
+## said again (its world gone), it fades out the way it came in (`going`), then is freed by its parent.
 
 const SHADER: Shader = preload("res://gameplay/feel/fountain_pool.gdshader")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
@@ -38,8 +39,15 @@ var come_frames: float = 0.0
 var clock: float = 0.0
 ## Forgotten (a -1 said): it goes unless said again by the next step.
 var forgotten: bool = false
+## Going (forgotten and not said again): it fades out, then `gone()`.
+var going: bool = false
 ## Its light: the glow, the shine and the motes, added over the room's light.
 var light: Sprite2D = null
+## Its two sprites' paints (the basin's, the light's), and the level and fade they were last given.
+var _basin_paint: ShaderMaterial = null
+var _light_paint: ShaderMaterial = null
+var _painted_fill: float = -1.0
+var _painted_come: float = -1.0
 
 static var _white: ImageTexture = null
 
@@ -50,13 +58,15 @@ func _init() -> void:
 	show_behind_parent = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	texture = _white_texture()
-	material = _paint_of(false)
+	_basin_paint = _paint_of(false)
+	_light_paint = _paint_of(true)
+	material = _basin_paint
 	light = Sprite2D.new()
 	light.name = "Light"
 	light.centered = false
 	light.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	light.texture = texture
-	light.material = _paint_of(true)
+	light.material = _light_paint
 	light.z_as_relative = false
 	light.z_index = GLOW_Z
 	add_child(light)
@@ -85,6 +95,7 @@ func say(at: Rect2, left: float, most: float, first: bool) -> void:
 	if first:
 		shown = wanted
 	forgotten = false
+	going = false
 	position = area.position - Vector2(SIDE, TOP)
 	scale = area.size + Vector2(SIDE * 2.0, TOP + SIDE)
 	_both(&"box_size", scale)
@@ -96,7 +107,7 @@ func say(at: Rect2, left: float, most: float, first: bool) -> void:
 ## `frames` frames on (at 60 fps): it comes in, and its shown level runs toward the one it holds.
 func step(frames: float, seconds: float) -> void:
 	clock += seconds
-	come_frames = minf(come_frames + frames, COME_FRAMES)
+	come_frames = maxf(come_frames - frames, 0.0) if going else minf(come_frames + frames, COME_FRAMES)
 	shown = next_shown(shown, wanted, frames)
 	_paint()
 
@@ -121,18 +132,28 @@ func come() -> float:
 	return clampf(come_frames / COME_FRAMES, 0.0, 1.0)
 
 
+## True once it has faded out after it was let go.
+func gone() -> bool:
+	return going and come_frames <= 0.0
+
+
 ## How strong its glow and motes are now (0 when dry): they fade with its level.
 func glow() -> float:
 	return shown * shown
 
 
 func _paint() -> void:
-	_both(&"fill", shown)
-	_both(&"come", come())
+	if shown != _painted_fill:
+		_painted_fill = shown
+		_both(&"fill", shown)
+	var faded: float = come()
+	if faded != _painted_come:
+		_painted_come = faded
+		_both(&"come", faded)
 	_both(&"clock", clock)
 
 
 ## Uniform `key` set to `value` on both its sprites.
 func _both(key: StringName, value: Variant) -> void:
-	(material as ShaderMaterial).set_shader_parameter(key, value)
-	(light.material as ShaderMaterial).set_shader_parameter(key, value)
+	_basin_paint.set_shader_parameter(key, value)
+	_light_paint.set_shader_parameter(key, value)

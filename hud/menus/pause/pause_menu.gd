@@ -414,7 +414,8 @@ func _ready() -> void:
 	# The hairline over the prompts follows where the rows put them.
 	_rows.sort_children.connect(queue_redraw)
 	_set_choices()
-	_fit_widths()
+	# Its rows measured themselves as they became ready, just before it.
+	_fit_widths(false)
 	_show_page(Page.MAIN)
 
 
@@ -444,12 +445,15 @@ func _set_choices() -> void:
 ## Every row of every page as wide as the widest: its longest words either way (a switch's On and
 ## Off, a list's every word, a slider's longest), so the card keeps its width as a switch flips, the
 ## tab and the page change. Measured afresh each time, so it follows the Text size.
-func _fit_widths() -> void:
-	# A parent hears a theme change before its children: the tabs and rows measure again first.
-	_tabs.measure()
+func _fit_widths(measure_rows: bool = true) -> void:
+	# A parent hears a theme change before its children: the tabs and rows measure again first
+	# (`measure_rows`; not as it starts, its rows measured as they became ready).
+	if measure_rows:
+		_tabs.measure()
 	var needs: Dictionary = {}
 	for row: Button in _controls:
-		(row as RailRowScript).measure()
+		if measure_rows:
+			(row as RailRowScript).measure()
 		needs[row] = _width_of(row, [str(row.get_meta(BASE_TEXT_META, "")), str(row.get_meta(LONGEST_META, ""))])
 	var switches: Dictionary = {
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,

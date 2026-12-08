@@ -85,6 +85,10 @@ var _player: int = 0
 var _action: StringName = &""
 var _glyph: Dictionary = GlyphsScript.NO_GLYPH
 var _chip_size: Size = Size.REGULAR
+## The font and its size it was last measured with (`_refresh`): a theme change that changes neither
+## measures nothing again.
+var _measured_font: Font = null
+var _measured_size: int = 0
 ## The glyph's body and its symbol (a PlayStation glyph's) at the art's detail, baked as the kind
 ## changes; and the tones its body and its symbol are drawn in (set as the kind changes, never a frame).
 var _body: PixelShape = null
@@ -109,7 +113,9 @@ func bind(input: InputManagerScript) -> void:
 	_input = input
 	if _input != null:
 		_input.glyph_kind_changed.connect(_on_kind_changed)
-	_refresh()
+	if _action != &"":
+		# A glyph shows nothing until it is given an action (`show_action` refreshes it then).
+		_refresh()
 
 
 ## Draw the button of `action` for `player`.
@@ -157,7 +163,10 @@ func current_glyph() -> Dictionary:
 
 func _notification(what: int) -> void:
 	# The HUD theme's font is known only inside the tree, so measure again there.
-	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+	# (A Control hears NOTIFICATION_THEME_CHANGED as it enters the tree too.) Measured again only when
+	# what it is measured with changed: the font it draws its word in and that font's size (the HUD's
+	# start, tests/hud/test_hud_start_speed.gd: a glyph heard this some three times as it started).
+	if what == NOTIFICATION_THEME_CHANGED and (_font() != _measured_font or _font_size() != _measured_size):
 		_refresh()
 
 
@@ -167,6 +176,8 @@ func _on_kind_changed(player: int) -> void:
 
 
 func _refresh() -> void:
+	_measured_font = _font()
+	_measured_size = _font_size()
 	var kind: int = GlyphsScript.Kind.KEYBOARD if _input == null else _input.glyph_kind(_player)
 	_glyph = GlyphsScript.glyph(kind, _action)
 	custom_minimum_size = Vector2(ceilf(_glyph_width()), glyph_height())

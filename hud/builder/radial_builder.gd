@@ -355,6 +355,15 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
+	for action in READ_ACTIONS:
+		_seen[action] = 0
+
+
+## Its parts (the glyphs, the ring's hints, the tree) made and bound the first time it opens, never
+## at the HUD's start: four builders a HUD (tests/hud/test_hud_start_speed.gd).
+func _build() -> void:
+	if _tree != null:
+		return
 	_glyph_prev = _make_glyph("GlyphPrev")
 	_glyph_next = _make_glyph("GlyphNext")
 	for hand in STAFF_COUNT:
@@ -362,12 +371,21 @@ func _ready() -> void:
 	_menu.make_hints(HINT_ACTIONS)
 	_kind_glyphs.append(_make_glyph("KindPrev"))
 	_kind_glyphs.append(_make_glyph("KindNext"))
-	for action in READ_ACTIONS:
-		_seen[action] = 0
 	_tree = TreeViewScript.new()
 	_tree.name = "TreeView"
 	_tree.visible = false
 	add_child(_tree)
+	_menu.bind(_input, index)
+	for glyph in [_glyph_prev, _glyph_next] + _hand_glyphs + _kind_glyphs:
+		(glyph as ActionGlyphScript).bind(_input)
+	for hand in STAFF_COUNT:
+		_hand_glyphs[hand].show_action(index, HAND_ACTIONS[hand])
+	_tree.kind_colors = KIND_COLORS
+	_tree.spells = _spells
+	_glyph_prev.show_action(index, &"page_prev")
+	_glyph_next.show_action(index, &"page_next")
+	_kind_glyphs[0].show_action(index, &"kind_prev")
+	_kind_glyphs[1].show_action(index, &"kind_next")
 
 
 ## Connect to the event bus, the focus service, the spell runtime and the input manager (called
@@ -377,17 +395,6 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 	_ui_focus = ui_focus
 	_spells = spells
 	_input = input
-	_menu.bind(input, index)
-	for glyph in [_glyph_prev, _glyph_next] + _hand_glyphs + _kind_glyphs:
-		(glyph as ActionGlyphScript).bind(input)
-	for hand in STAFF_COUNT:
-		_hand_glyphs[hand].show_action(index, HAND_ACTIONS[hand])
-	_tree.kind_colors = KIND_COLORS
-	_tree.spells = spells
-	_glyph_prev.show_action(index, &"page_prev")
-	_glyph_next.show_action(index, &"page_next")
-	_kind_glyphs[0].show_action(index, &"kind_prev")
-	_kind_glyphs[1].show_action(index, &"kind_next")
 	if _events != null:
 		ViewLater.hear(_events.inventory_announced, _on_inventory_announced)
 		ViewLater.hear(_events.owned_staff_changed, _on_owned_staff_changed)
@@ -411,6 +418,7 @@ func is_open() -> bool:
 func open_builder() -> bool:
 	if _open or _ui_focus == null:
 		return false
+	_build()
 	_place()
 	_ui_focus.close(index)
 	visible = true
@@ -570,6 +578,9 @@ func tree_view() -> TreeViewScript:
 
 ## Y: swap the ring for the tree, or back. Pointing ends: the tree has no card to put in.
 func toggle_tree() -> void:
+	if _tree == null:
+		# Never opened: nothing to show it on.
+		return
 	_tree_open = not _tree_open
 	_rumble(UiHaptics.CHOOSE)
 	_tree.visible = _tree_open
@@ -711,6 +722,9 @@ func note_text() -> String:
 
 ## Move the marker as a click on a slot does (for P1's mouse and tests).
 func mark_slot(slot: int) -> void:
+	if _tree == null:
+		# Never opened: nothing laid out to mark.
+		return
 	var count: int = cards_of(_viewed).size()
 	if count == 0:
 		return

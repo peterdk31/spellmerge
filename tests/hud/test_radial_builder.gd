@@ -892,12 +892,11 @@ func _motors() -> Array[Vector3]:
 
 # --- The flat look (HUD redesign H5b) ------------------------------------------------------------
 
-## The builder draws in the menus' "Rail" look: the radial menu's flat look, slim chips on its
-## strip and its paging buttons.
+## The builder draws in the menus' "Rail" look: slim chips on its strip, its paging buttons and
+## its hints.
 func test_the_builder_is_drawn_in_the_flat_look() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
-	check(radial.menu().flat, "the ring menu in its flat look")
 	for glyph_name in ["GlyphPrev", "GlyphNext", "GlyphHand0", "GlyphHand3", "KindPrev", "Hint_back"]:
 		var glyph := radial.get_node(glyph_name) as ActionGlyphScript
 		check(glyph != null and glyph.chip_size() == ActionGlyphScript.Size.SLIM, "%s is a slim chip" % glyph_name)

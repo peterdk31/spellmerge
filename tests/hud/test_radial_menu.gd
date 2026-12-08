@@ -169,31 +169,16 @@ func test_it_points_with_its_own_players_stick_only() -> void:
 	check_equal(unbound.stick_tilt(), Vector2.ZERO, "and no tilt")
 
 
-## The builder's and the inventory's backdrop is light, the game showing through, and every word is
-## drawn in an outline (ART4, the owner, 2026-11-27: lighter or none, the text relying on its outline).
-func test_the_backdrop_is_light_and_the_words_have_an_outline() -> void:
-	check(RadialMenuScript.SHADE.a <= 0.5, "the quarter's shade is light, alpha %s" % RadialMenuScript.SHADE.a)
-	check(RadialMenuScript.TEXT_OUTLINE >= 2, "the words are drawn in an outline")
-	# The dimmest words a step lighter than the Stone ramp's light, so they read on it over bright
-	# floors (the owner, 2026-11-27: readability first).
-	check(RadialMenuScript.DIM.get_luminance() > Color("#7a7694").get_luminance(), "the dim words are lifted a step")
-
-
-## The flat "Rail" look (HUD redesign H5b, the builder's): the hint row's chips slim, its words in the
-## thin face's body role, following the Text size; the classic look (the inventory's) is unchanged.
-func test_the_flat_look_has_slim_chips_and_thin_words_that_follow_the_text_size() -> void:
-	var classic: RadialMenuScript = _menu()
-	classic.make_hints([&"staff_2"] as Array[StringName])
-	var menu := RadialMenuScript.new(_host)
-	menu.flat = true
+## The flat "Rail" look (HUD redesign H5b): the hint row's chips slim, its words in the thin face's
+## body role and its row as high as a slim chip, both following the Text size.
+func test_the_hints_are_slim_chips_with_thin_words_that_follow_the_text_size() -> void:
+	var menu: RadialMenuScript = _menu()
 	menu.make_hints([&"staff_2", &"back"] as Array[StringName])
 	menu.bind(_input, 0)
-	for at in [1, 2]:
-		check_equal((_host.get_child(at) as ActionGlyphScript).chip_size(), ActionGlyphScript.Size.SLIM, "hint %d's chip is slim in the flat look" % at)
-	check_equal((_host.get_child(0) as ActionGlyphScript).chip_size(), ActionGlyphScript.Size.REGULAR, "the classic look's chip is regular")
+	for child in _host.get_children():
+		check_equal((child as ActionGlyphScript).chip_size(), ActionGlyphScript.Size.SLIM, "%s's chip is slim" % child.name)
 	var body: int = UiText.size_of(UiText.Role.BODY)
 	check_equal(menu.text_width("Put in"), UiText.font().get_string_size("Put in", HORIZONTAL_ALIGNMENT_LEFT, -1, body).x, "the words in the thin face's body role")
-	check_equal(classic.text_width("Put in"), _host.get_theme_default_font().get_string_size("Put in", HORIZONTAL_ALIGNMENT_LEFT, -1, RadialMenuScript.FONT_SIZE).x, "the classic look keeps the game's face")
 	menu.set_hints(["Put in", "Close"] as Array[String], [true, true] as Array[bool])
 	var normal: Rect2 = menu.hints_rect()
 	check_equal(normal.size.y, ActionGlyphScript.slim_height(), "the row as high as a slim chip")
@@ -206,4 +191,3 @@ func test_the_flat_look_has_slim_chips_and_thin_words_that_follow_the_text_size(
 	UiText.apply(TextSize.NORMAL)
 	check(large.size.x > normal.size.x, "wider at Large: %s to %s" % [normal.size.x, large.size.x])
 	check(large.size.y >= large_line, "the row holds a Large line: %s for %s" % [large.size.y, large_line])
-	check_equal(classic.hint_height(), RadialMenuScript.HINT_HEIGHT, "the classic row's height unchanged")

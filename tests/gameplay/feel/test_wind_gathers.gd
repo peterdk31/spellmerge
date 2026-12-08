@@ -238,3 +238,14 @@ func test_a_short_wind_ups_glow_fades_in_over_frames() -> void:
 	var second: float = _gathers().glow_of(WIZ, 1).x
 	check(first < second, "it grows over frames (%f, %f)" % [first, second])
 	check(first < 0.5 * WindGathersScript.GLOW_TO, "not at once")
+
+
+func test_its_glow_is_over_the_light_and_under_its_motes() -> void:
+	# The glow once sat at the light's own z (test_light.gd): it shares the motes' z, over the light,
+	# and is drawn under them by tree order (an equal z draws in tree order).
+	var gathers: WindGathersScript = WindGathersScript.new()
+	check(WindGathersScript.GLOW_Z > FeelScript.LIGHT_Z and WindGathersScript.MOTE_Z > FeelScript.LIGHT_Z, "the glow and the motes are over the light")
+	check_equal(WindGathersScript.MOTE_Z, FeelScript.MOTE_Z, "its motes draw with every other mote")
+	check(WindGathersScript.GLOW_Z <= WindGathersScript.MOTE_Z, "the glow is not over the motes")
+	check(gathers._glows.get_index() < gathers._placed.get_index(), "the glow is drawn before its motes")
+	gathers.free()

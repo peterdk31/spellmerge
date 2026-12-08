@@ -1,14 +1,14 @@
 extends "res://tests/support/suite.gd"
-## Tests for the inventory menu (items I7, hud/menus/inventory/): Select (Tab) opens it on the ring
-## of the bags with how full each is, and closes it again (so do B on the first ring and
-## Start); A enters a bag, B goes back out; on the staffs ring a hand's button puts the staff
-## pointed at on that hand or, on its own hand, takes it off, and X drops it; on the cards ring the
-## kinds, then a kind's cards with their counts, and X drops one; the hands column's arrows compare
-## every hand's staff with the one pointed at; a refusal shows its words; the left stick steps
-## round the ring; nothing is asked for with nothing pointed at; A drinks the potion pointed at
-## (the owner, 2026-11-19: a heal only while hurt, more most health whenever); what an earlier wizard held is
-## forgotten when the seat's wizard is said anew (the builder's too). The wizard is real (the real
-## registry and spell runtime), so every request is answered as in the game.
+## Tests for the Inventory tab (hud/menus/inventory/; the owner, 2026-12-07: "the inventory is just
+## to view and drop items"): Select opens Equipment, Select again the Inventory, Select there closes it
+## (so do B in its column and Start), LB / RB or A on its tab row go back to Equipment; it lists
+## every bag with how full it is and the focused bag's things (staffs with the hands' marked, a card
+## at each level, sigils with those on a staff marked, relics with WORN, potions, coins and keys), each
+## with the item card; X drops the pick where it can be dropped (a sigil on a staff cannot), and
+## nothing is equipped, worn, bound or used here; a refusal shows its words; it answers only its
+## owner; four seats each have theirs in their quarter; Large text fits; what an earlier wizard held
+## is forgotten when the seat's wizard is said anew. The wizard is real (the real registry and spell
+## runtime), so every request is answered as in the game.
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
@@ -73,6 +73,11 @@ func before_each() -> void:
 	_bagged = _staff(&"bagged", 8, 0.2, 60.0)
 
 
+func after_each() -> void:
+	UiText.apply(TextSize.NORMAL)
+	super.after_each()
+
+
 func _staff(id: StringName, slots: int, cooldown: float, mana: float) -> StaffBase:
 	var made := StaffBase.new()
 	made.id = id
@@ -100,6 +105,7 @@ func _tap(action: StringName) -> void:
 func _frame() -> void:
 	_hud.poll()
 	_focus.poll()
+	_hud.step_corners()
 	for player in 4:
 		_inventory(player).step(STEP)
 		_hud.get_equipment(player).step(STEP)
@@ -117,55 +123,88 @@ func _open() -> InventoryScript:
 	check(_hud.get_equipment(0).is_open(), "Select opens Equipment first")
 	_tap(&"inventory")
 	_frame()
+	# A frame for the panels to see it (they look each frame, `step_corners`).
+	_frame()
 	return _inventory()
 
 
-## Point the right stick at the entry whose `key` is `value`, and keep holding it there.
-func _point(key: String, value: Variant) -> void:
-	var entry: int = _inventory().entry_of(key, value)
-	check(entry != InventoryScript.NONE, "%s %s is on the ring" % [key, value])
-	_input.send_virtual_aim(0, _inventory().menu().direction_to(entry))
-	_frame()
-
-
+## Into bag `bag`'s list (down the column from the first bag, then A).
 func _enter(bag: StringName) -> void:
-	_point("bag", bag)
-	_tap(&"accept")
-	_frame()
-	_input.send_virtual_aim(0, Vector2.ZERO)
+	var at: int = ItemKinds.BAGS.find(bag)
+	check(at >= 0, "%s is a bag" % bag)
+	for _step in 8:
+		_press(&"quick_up")
+	_press(&"quick_down")
+	for _step in at:
+		_press(&"quick_down")
+	check_equal(_inventory().focused_bag(), bag, "on %s" % bag)
+	_press(&"accept")
+	check(_inventory().in_list(), "in %s's list" % bag)
+
+
+## Pick the row whose `key` is `value` in the open list.
+func _pick(key: String, value: Variant) -> Dictionary:
+	var rows: Array[Dictionary] = _inventory().rows()
+	var at: int = -1
+	for row in rows.size():
+		if rows[row][key] == value:
+			at = row
+			break
+	check(at >= 0, "a row with %s %s" % [key, value])
+	for _step in rows.size() + 1:
+		_press(&"quick_up")
+	for _step in maxi(at, 0):
+		_press(&"quick_down")
+	return _inventory().picked()
+
+
+func _press(action: StringName, seat: int = 0) -> void:
+	_tap(action) if seat == 0 else _tap_seat(seat, action)
 	_frame()
 
 
-func test_select_opens_the_bags_and_closes_them_again() -> void:
+func _tap_seat(seat: int, action: StringName) -> void:
+	_input.send_virtual(seat, action, 1.0)
+	_input.send_virtual(seat, action, 0.0)
+
+
+func test_select_opens_equipment_then_the_inventory_and_closes_it() -> void:
 	_start()
 	var inventory: InventoryScript = _open()
-	check(inventory.is_open(), "Select opens it")
+	check(inventory.is_open(), "Select twice: the Inventory tab")
+	check(not _hud.get_equipment(0).is_open(), "Equipment gave way to it")
 	check(_input.is_captured(0), "the wizard stands still meanwhile")
-	check(not _hud.get_panel(0).visible, "the corner panel hides while it is open")
-	check_equal(inventory.layer(), InventoryScript.Layer.BAGS, "on the ring of bags")
-	var bags: Array = []
-	for entry: Dictionary in inventory.entries():
-		bags.append(entry["bag"])
-	check_equal(bags, ItemKinds.BAGS, "the bags, in order")
+	check(not _hud.get_panel(0).visible, "the corner panel hides under it")
+	check_equal(inventory.focused_bag(), STAFFS, "the focus on the first bag")
+	check_equal(inventory.bag_rects().size(), ItemKinds.BAGS.size(), "a row a bag")
 	check_equal(inventory.mirror().fill_text(STAFFS), "1/∞", "the staff bag: one staff off a hand, no limit")
-	check_equal(inventory.mirror().fill_text(&"relics"), "0/∞", "an empty bag")
-	_tap(&"inventory")
+	_press(&"inventory")
+	check(not inventory.is_open(), "Select there closes it")
 	_frame()
-	check(not inventory.is_open(), "Select again closes it")
-	check(_hud.get_panel(0).visible, "and the corner panel is back")
-	_frame()
-	check(not inventory.is_open(), "the press that closed it opens nothing")
+	check(not inventory.is_open() and not _hud.get_equipment(0).is_open(), "the press that closed it opens nothing")
 	_open()
-	_tap(&"back")
-	_frame()
-	check(not inventory.is_open(), "B on the first ring closes it")
+	_press(&"back")
+	check(not inventory.is_open(), "B in the column closes it")
 	_frame()
 	_open()
-	check(inventory.is_open(), "open again")
-	_tap(&"pause")
-	_frame()
-	check(not inventory.is_open(), "so does Start")
-	check(not _hud.get_pause_menu().is_open(), "with no pause menu over it")
+	_press(&"pause")
+	check(not inventory.is_open() and not _hud.get_pause_menu().is_open(), "Start closes it, no pause menu over it")
+
+
+func test_the_tab_row_goes_back_to_equipment() -> void:
+	_start()
+	var inventory: InventoryScript = _open()
+	_press(&"quick_up")
+	check_equal(inventory.focused_bag(), &"", "on the tab row")
+	_press(&"quick_right")
+	check(inventory.is_open(), "right on the tab row does nothing")
+	_press(&"page_prev")
+	check(not inventory.is_open() and _hud.get_equipment(0).is_open(), "LB: back to Equipment")
+	_press(&"inventory")
+	check(inventory.is_open(), "Select: the Inventory again")
+	_press(&"quick_up")
+	_press(&"accept")
+	check(_hud.get_equipment(0).is_open(), "A on the tab row too")
 
 
 func test_it_does_not_open_over_another_menu() -> void:
@@ -178,255 +217,182 @@ func test_it_does_not_open_over_another_menu() -> void:
 	check(not _inventory().is_open() and not _hud.get_equipment(0).is_open(), "Select does nothing in the builder")
 
 
-func test_a_enters_a_bag_and_b_goes_back_out() -> void:
+func test_the_staffs_list_marks_the_hands_and_x_drops_one() -> void:
 	_start()
 	var inventory: InventoryScript = _open()
 	_enter(STAFFS)
-	check_equal(inventory.layer(), InventoryScript.Layer.STAFFS, "in the staff bag")
-	var numbers: Array = []
-	for entry: Dictionary in inventory.entries():
-		numbers.append(entry["staff"])
+	var numbers: Array = inventory.rows().map(func(row: Dictionary) -> int: return int(row["number"]))
 	check_equal(numbers, [0, 1, 4], "every staff owned: the hands' first, then the bag's")
-	_tap(&"back")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.BAGS, "B goes back to the bags")
-	check(inventory.is_open(), "and does not close it")
-	check_equal(inventory.pointed().get("bag"), STAFFS, "pointing at the bag it came out of")
-	_enter(&"relics")
-	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "relics: nothing there yet")
-	check(inventory.entries().is_empty(), "an empty ring")
-	check(inventory.hub_lines().has("Empty"), "which says so")
+	check_equal(inventory.rows().map(func(row: Dictionary) -> int: return int(row["hand"])), [0, 1, -1], "each with its hand")
+	check(inventory.mark(0).visible and inventory.mark(0).action() == &"staff_1", "RB's staff marked with RB")
+	check(not inventory.mark(2).visible, "the bag's staff has no mark")
+	_pick("number", 4)
+	for _step in 6:
+		_frame()
+	check(inventory.card().against_text().begins_with("vs"), "the card compares the bag's staff: %s" % inventory.card().against_text())
+	_press(&"alternate")
+	check_equal(_drop_asks, [[0, STAFFS, &"bagged", 4]], "X drops it")
+	_press(&"staff_2")
+	check(_hand_asks.is_empty(), "a hand's button puts nothing on a hand here")
+	_press(&"back")
+	check(not inventory.in_list() and inventory.is_open(), "B: back to the column")
 
 
-## The owner, 2026-11-19: the thumb is on the stick turning the ring, so RT opens a bag as A does
-## (as in the builder), and a card kind too; on the staffs ring RT is still its hand's button.
-func test_rt_enters_a_bag_and_a_card_kind_as_a_does() -> void:
+func test_the_cards_list_a_row_a_level_and_x_drops_that_level() -> void:
 	_start()
-	var inventory: InventoryScript = _open()
-	_point("bag", CARDS)
-	_tap(&"staff_2")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.KINDS, "RT enters the bag pointed at")
-	_point("kind", &"carrier")
-	_tap(&"staff_2")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.CARDS, "and the card kind pointed at")
-	check(_hand_asks.is_empty() and _drop_asks.is_empty(), "asking for nothing")
-	_tap(&"back")
-	_frame()
-	_tap(&"back")
-	_frame()
-	_point("bag", STAFFS)
-	_tap(&"staff_2")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.STAFFS, "RT enters the staff bag")
-	check(_hand_asks.is_empty(), "the press that enters puts nothing on a hand")
-	_point("staff", 4)
-	_tap(&"staff_2")
-	_frame()
-	check_equal(_hand_asks, [[0, 4, 1]], "on the staffs ring RT still puts the staff on its hand")
-
-
-func test_a_drinks_the_potion_pointed_at() -> void:
-	_start()
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "two healing potions")
-	_world.hurt(_wizard, 50)
-	var inventory: InventoryScript = _open()
-	_enter(&"potions")
-	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "the potions, each its own item")
-	_point("item", &"healing")
-	check_equal(inventory.hub_lines()[0], "Healing Potion", "its own name")
-	check_equal(inventory.hint_verbs()[0], "Use", "A uses it")
-	_tap(&"accept")
-	_frame()
-	_frame()
-	check_equal(_wizard.health.health, 80.0, "drunk: healed 30, through Combat")
-	check_equal(_wizard.inventory.count_of(&"potions", &"healing"), 1, "one gone from the bag")
-	_tap(&"accept")
-	_frame()
-	_frame()
-	check_equal([_wizard.health.health, _wizard.inventory.count_of(&"potions", &"healing")], [100.0, 0], "the second, healing what was missing")
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "another")
-	_frame()
-	_point("item", &"healing")
-	_tap(&"accept")
-	_frame()
-	_frame()
-	check_equal(_wizard.inventory.count_of(&"potions", &"healing"), 1, "whole: a heal is refused, never wasted")
-	check_equal(inventory.note_text(), "You are already whole.", "and the note says why")
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"max_health", 1)), "a max health potion")
-	check_equal(_wizard.health.max_health, 100.0, "which does nothing in the bag")
-	_frame()
-	_point("item", &"max_health")
-	_tap(&"accept")
-	_frame()
-	_frame()
-	check_equal([_wizard.health.max_health, _wizard.health.health], [110.0, 110.0], "drunk while whole: 10 more most health, healed too")
-	check_equal(_wizard.inventory.count_of(&"potions", &"max_health"), 0, "gone from the bag")
-
-
-func test_the_coins_bag_shows_the_stack_and_x_drops_one_coin() -> void:
-	_start()
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 12)), "twelve coins")
-	var inventory: InventoryScript = _open()
-	_enter(&"currency")
-	_point("item", CoinBase.ID)
-	check_equal(inventory.hub_lines(), PackedStringArray(["Coins", "x12"]), "one stack, counted")
-	_tap(&"accept")
-	_frame()
-	check_equal(_wizard.inventory.count_of(&"currency", CoinBase.ID), 12, "A uses no coin")
-	check(_drop_asks.is_empty(), "nothing asked by A")
-	# Everything is droppable (the owner, 2026-11-19): X lays one coin, never the stack.
-	_tap(&"alternate")
-	_frame()
-	_frame()
-	check_equal(_drop_asks, [[0, &"currency", CoinBase.ID, -1]], "one coin asked dropped")
-	check_equal(_wizard.inventory.count_of(&"currency", CoinBase.ID), 11, "one coin fewer")
-	check_equal(_dropped.size(), 1, "it went to the ground")
-
-
-## The keys share the currency bag (the owner, 2026-11-19): a key is shown by its own look; A does
-## nothing with it, and X drops one (everything is droppable).
-func test_a_key_in_the_currency_bag_shows_its_own_look_and_x_drops_one() -> void:
-	_start()
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 3)), "three coins")
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.KEY, KeyBase.ID, 2)), "two keys")
-	var inventory: InventoryScript = _open()
-	_enter(&"currency")
-	_point("item", KeyBase.ID)
-	check_equal(inventory.hub_lines(), PackedStringArray(["Key", "x2"]), "the key's own look, counted")
-	_tap(&"accept")
-	_frame()
-	check_equal(_wizard.inventory.count_of(&"currency", KeyBase.ID), 2, "A uses no key")
-	_tap(&"alternate")
-	_frame()
-	_frame()
-	check_equal(_drop_asks, [[0, &"currency", KeyBase.ID, -1]], "one key asked dropped")
-	check_equal(_wizard.inventory.count_of(&"currency", KeyBase.ID), 1, "one key fewer")
-	check_equal(_wizard.inventory.count_of(&"currency", CoinBase.ID), 3, "the coins kept")
-
-
-func test_a_hands_button_puts_the_staff_on_that_hand_and_off_again() -> void:
-	_start()
-	var inventory: InventoryScript = _open()
-	_enter(STAFFS)
-	_point("staff", 4)
-	_tap(&"staff_3")
-	_frame()
-	check_equal(_hand_asks, [[0, 4, 2]], "LB asked for")
-	check_equal(_wizard.inventory.hands(), PackedInt32Array([0, 1, 4, Inventory.NO_STAFF]), "the bag's staff is on LB")
-	check(_wizard.caster.holds(2), "the Caster's LB holds it")
-	check_equal(inventory.pointed().get("staff"), 4, "still pointed at as the ring is laid out again")
-	_tap(&"staff_3")
-	_frame()
-	check_equal(_hand_asks.back(), [0, 4, -1], "its own hand's button takes it off")
-	check_equal(_wizard.inventory.hand_of(4), -1, "back in the bag")
-	_point("staff", 0)
-	_tap(&"staff_2")
-	_frame()
-	check_equal(_wizard.inventory.hands(), PackedInt32Array([1, 0, Inventory.NO_STAFF, Inventory.NO_STAFF]), "RB's staff onto RT: the two changed places")
-
-
-func test_x_drops_the_staff_pointed_at() -> void:
-	_start()
-	var inventory: InventoryScript = _open()
-	_enter(STAFFS)
-	_point("staff", 4)
-	_tap(&"alternate")
-	_frame()
-	check_equal(_drop_asks, [[0, STAFFS, &"bagged", 4]], "the staff asked dropped, by its number")
-	check_equal(_dropped.size(), 1, "it went to the ground")
-	check_equal(inventory.entry_of("staff", 4), InventoryScript.NONE, "and off the ring")
-	check(inventory.pointed().get("staff", -1) != 4, "it is pointed at no more")
-
-
-func test_the_cards_are_by_kind_then_counted_and_x_drops_one() -> void:
-	_start()
+	check(_wizard.inventory.add(ItemStack.card(&"bolt", 2, 2)), "two level 2 bolts")
+	var levelled: Array = []
+	_bus.bag_drop_requested.connect(func(_player: int, _bag: StringName, id: StringName, _staff: int, _body: int, level: int) -> void: levelled.append([id, level]))
 	var inventory: InventoryScript = _open()
 	_enter(CARDS)
-	check_equal(inventory.layer(), InventoryScript.Layer.KINDS, "the kinds first")
-	check(inventory.entry_of("kind", &"carrier") != InventoryScript.NONE, "the carriers are there")
-	_point("kind", &"carrier")
-	_tap(&"accept")
-	_frame()
-	_input.send_virtual_aim(0, Vector2.ZERO)
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.CARDS, "then the carriers")
-	for entry: Dictionary in inventory.entries():
-		check_equal(_world.spells.component_kind(entry["card"]), &"carrier", "%s is a carrier" % entry["card"])
-		check_equal(int(entry["count"]), _wizard.inventory.count_of(CARDS, entry["card"]), "%s: its copies" % entry["card"])
-	var before: int = _wizard.inventory.count_of(CARDS, &"bolt")
-	_point("card", &"bolt")
-	_tap(&"alternate")
-	_frame()
-	check_equal(_drop_asks, [[0, CARDS, &"bolt", -1]], "one bolt asked dropped")
-	check_equal(_wizard.inventory.count_of(CARDS, &"bolt"), before - 1, "one copy fewer")
-	check_equal(int(inventory.pointed().get("count", 0)), before - 1, "and the ring says so")
-	_tap(&"back")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.KINDS, "B: back to the kinds")
+	var bolts: Array = inventory.rows().filter(func(row: Dictionary) -> bool: return row["id"] == &"bolt")
+	check_equal(bolts.map(func(row: Dictionary) -> Array: return [row["level"], row["count"]]), [[1, _wizard.inventory.count_of(CARDS, &"bolt", 1)], [2, 2]], "a bolt row a level, each its own count")
+	var picked: Dictionary = {}
+	var rows: Array[Dictionary] = inventory.rows()
+	for at in rows.size():
+		if rows[at]["id"] == &"bolt" and int(rows[at]["level"]) == 2:
+			for _step in rows.size():
+				_press(&"quick_up")
+			for _step in at:
+				_press(&"quick_down")
+			picked = inventory.picked()
+	check_equal([picked.get("id"), picked.get("level")], [&"bolt", 2], "the level 2 bolt picked")
+	_press(&"alternate")
+	check_equal(levelled, [[&"bolt", 2]], "X drops one of that level")
 
 
-func test_the_arrows_compare_every_hand_with_the_staff_pointed_at() -> void:
+func test_potions_coins_and_keys_drop_one_and_nothing_is_used() -> void:
 	_start()
+	var uses: Array = []
+	_bus.bag_use_requested.connect(func(player: int, bag: StringName, id: StringName, _body: int) -> void: uses.append([player, bag, id]))
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "two healing potions")
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 12)), "twelve coins")
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.KEY, KeyBase.ID, 2)), "two keys")
 	var inventory: InventoryScript = _open()
-	check_equal(inventory.hand_arrows(0), PackedInt32Array([0, 0, 0]), "no arrows with nothing pointed at")
-	_enter(STAFFS)
-	_point("staff", 4)
-	# Bagged against short: 8 slots to 4 (better), 0.2 s to 0.5 (better), 60 mana to 100 (worse).
-	check_equal(inventory.hand_arrows(0), PackedInt32Array([1, 1, -1]), "RB: more slots, a shorter delay, less mana")
-	check_equal(inventory.hand_arrows(1), PackedInt32Array([1, 1, -1]), "RT the same")
-	check_equal(inventory.hand_arrows(2), PackedInt32Array([0, 0, 0]), "an empty hand: none")
-	_point("staff", 1)
-	check_equal(inventory.hand_arrows(1), PackedInt32Array([0, 0, 0]), "a staff against itself: none")
-	check_equal(inventory.hand_arrows(0), PackedInt32Array([1, -1, 0]), "long against short: more slots, a longer delay, the same mana")
+	_enter(&"potions")
+	check_equal(_pick("id", &"healing").get("count"), 2, "the potions with their count")
+	_press(&"accept")
+	check(uses.is_empty(), "A uses nothing here: that is Equipment's quick slots and the d-pad")
+	_press(&"alternate")
+	check_equal(_drop_asks.back(), [0, &"potions", &"healing", -1], "X drops one")
+	_press(&"back")
+	_enter(&"currency")
+	check_equal(_pick("id", CoinBase.ID).get("count"), 12, "the coins")
+	check_equal(inventory.rows().map(func(row: Dictionary) -> StringName: return row["id"]).has(KeyBase.ID), true, "and the keys")
+	_press(&"alternate")
+	check_equal(_drop_asks.back(), [0, &"currency", CoinBase.ID, -1], "X drops one coin")
+
+
+func test_relics_say_worn_and_sigils_on_a_staff_are_not_dropped() -> void:
+	_start()
+	_wizard.inventory.registry = _world.registry
+	for id: StringName in [&"ember_ward", &"rime_ward", &"spark_ward"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken" % id)
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt", 2)), "two sigils")
+	check_equal(_wizard.inventory.put_sigil(0, &"cast_when_hurt"), Inventory.Refusal.NONE, "one on RB's staff")
+	_bus.owned_staff_changed.emit(0, 0, _wizard.inventory.plan_of(0))
+	var inventory: InventoryScript = _open()
+	_enter(&"relics")
+	var worn: Array = inventory.rows().map(func(row: Dictionary) -> int: return int(row["worn"]))
+	check_equal(worn, [1, 1, 0], "the first two worn, the third carried")
+	var levels: Array = []
+	_bus.bag_drop_requested.connect(func(_player: int, _bag: StringName, _id: StringName, _staff: int, body: int, level: int) -> void: levels.append([body, level]))
+	_pick("id", &"ember_ward")
+	_press(&"alternate")
+	check(_drop_asks.is_empty(), "a worn relic is not dropped here")
+	check(inventory.note_text().contains("Equipment"), "it says to take it off in Equipment: %s" % inventory.note_text())
+	_pick("id", &"spark_ward")
+	_press(&"alternate")
+	check_equal(_drop_asks, [[0, &"relics", &"spark_ward", -1]], "the one carried drops")
+	check_equal(levels, [[inventory.mirror().body, 0]], "naming the shown body, no level")
+	_drop_asks.clear()
+	_press(&"back")
+	_enter(&"sigils")
+	check_equal(inventory.rows().map(func(row: Dictionary) -> Array: return [row["id"], row["hand"]]), [[&"cast_when_hurt", -1], [&"cast_when_hurt", 0]], "the bag's sigil, then the one on RB's staff")
+	_pick("hand", 0)
+	check(inventory.mark(1).visible and inventory.mark(1).action() == &"staff_1", "marked with RB")
+	_press(&"alternate")
+	check(_drop_asks.is_empty(), "a sigil on a staff is not dropped")
+	check(inventory.note_text() != "", "it says so: %s" % inventory.note_text())
 
 
 func test_a_refusal_shows_its_words() -> void:
 	_start()
 	var inventory: InventoryScript = _open()
-	_wizard.inventory.set_capacity(STAFFS, 1)
-	_enter(STAFFS)
-	_point("staff", 0)
-	_tap(&"staff_1")
-	_frame()
-	check_equal(_hand_asks, [[0, 0, -1]], "RB's staff asked off its hand")
-	check_equal(_wizard.inventory.hand_of(0), 0, "refused: the staff bag is full")
-	check_equal(inventory.note_text(), PlayerController.NO_ROOM, "and the note says why")
-	for _at in 30:
-		_frame()
-	check_equal(inventory.note_text(), "", "the note fades")
+	_bus.inventory_refused.emit(0, "Not now")
+	check_equal(inventory.note_text(), "Not now", "the refusal's words")
+	_bus.inventory_refused.emit(1, "Another's")
+	check_equal(inventory.note_text(), "Not now", "another seat's refusal is not its")
 
 
-func test_nothing_is_asked_with_nothing_pointed_at_or_on_the_wrong_ring() -> void:
+func test_the_pick_stays_on_its_thing_as_the_bag_changes() -> void:
 	_start()
-	_open()
-	_tap(&"alternate")
-	_tap(&"staff_1")
-	_frame()
-	check(_hand_asks.is_empty() and _drop_asks.is_empty(), "the bags ring asks for nothing")
-	_enter(STAFFS)
-	_tap(&"alternate")
-	_tap(&"staff_2")
-	_frame()
-	check(_hand_asks.is_empty() and _drop_asks.is_empty(), "nor the staffs ring with nothing pointed at")
-	check_equal(_inventory().hint_verbs(), ["Open", "Drop", "Back", "Close", "Bind"] as Array[String], "the hints (Bind only on a ring of items)")
-
-
-func test_the_left_stick_steps_round_the_ring() -> void:
-	_start()
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "healing")
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"vigor", 1)), "vigor")
 	var inventory: InventoryScript = _open()
-	_input.send_virtual(0, &"move_right", 1.0)
+	_enter(&"potions")
+	_pick("id", &"vigor")
+	check(_wizard.inventory.take(&"potions", &"healing", _wizard.inventory.count_of(&"potions", &"healing")), "the healing potions gone")
 	_frame()
-	check_equal(inventory.pointed().get("bag"), ItemKinds.BAGS[0], "the first bag")
-	_input.send_virtual(0, &"move_right", 0.0)
 	_frame()
-	check_equal(inventory.pointed().get("bag"), ItemKinds.BAGS[0], "stays pointed at once let go")
-	_input.send_virtual(0, &"move_left", 1.0)
+	check_equal(inventory.picked().get("id"), &"vigor", "the pick is still the vigor potion")
+
+
+func test_it_answers_only_its_owner() -> void:
+	_start()
+	_input.add_virtual_device(1)
+	_bus.player_joined.emit(1)
+	var inventory: InventoryScript = _open()
+	_press(&"quick_down", 1)
+	_press(&"alternate", 1)
+	check_equal(inventory.focused_bag(), STAFFS, "another seat's d-pad moves nothing")
+	_press(&"inventory", 1)
+	check(_hud.get_equipment(1).is_open() and inventory.is_open(), "its Select opens its own Equipment, this stays")
+
+
+func test_four_seats_and_large_text_fit_their_rooms() -> void:
+	_start()
+	for seat in range(1, 4):
+		_input.add_virtual_device(seat)
+		_bus.player_joined.emit(seat)
+	UiText.apply(TextSize.LARGE)
+	for seat in 4:
+		_tap_seat(seat, &"inventory")
 	_frame()
-	_input.send_virtual(0, &"move_left", 0.0)
+	for seat in 4:
+		_tap_seat(seat, &"inventory")
 	_frame()
-	check_equal(inventory.pointed().get("bag"), ItemKinds.BAGS[ItemKinds.BAGS.size() - 1], "round to the last")
+	var view: Vector2 = (_hud.get_node("Root") as Control).size
+	for seat in 4:
+		var inventory: InventoryScript = _inventory(seat)
+		check(inventory.is_open() and inventory.is_compact(), "P%d's open in its quarter" % (seat + 1))
+		check_equal(inventory.size, (view * 0.5).floor(), "P%d's a quarter big" % (seat + 1))
+		for other in range(seat + 1, 4):
+			check(not Rect2(inventory.position, inventory.size).intersects(Rect2(_inventory(other).position, _inventory(other).size)), "P%d's and P%d's never overlap" % [seat + 1, other + 1])
+		var glass: Rect2 = inventory.glass_rect()
+		for rect: Rect2 in inventory.bag_rects():
+			check(glass.encloses(rect) and rect.end.y <= inventory.hints_top(), "P%d's bag rows inside its card, above the actions (Large)" % (seat + 1))
+	UiText.apply(TextSize.NORMAL)
+
+
+func test_its_sounds_choose_and_deny() -> void:
+	_start()
+	var sounds: Array[StringName] = []
+	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
+	_open()
+	sounds.clear()
+	_enter(STAFFS)
+	check(sounds.has(UiSounds.CHOOSE), "entering a bag is a choice")
+	sounds.clear()
+	_press(&"alternate")
+	check_equal(sounds, [UiSounds.CHOOSE] as Array[StringName], "a drop one sound")
+	sounds.clear()
+	_press(&"back")
+	_press(&"quick_down")
+	_press(&"quick_down")
+	_press(&"quick_down")
+	_press(&"accept")
+	check(sounds.has(UiSounds.DENY), "an empty bag says no: %s" % [sounds])
 
 
 ## Regression: a wizard said anew (back in the hub from a run) leaves nothing of the one before in
@@ -462,28 +428,6 @@ func test_the_mirror() -> void:
 	check_equal(mirror.staffs(), PackedInt32Array([5, 2]), "an empty plan: gone")
 
 
-func test_the_columns_numbers_are_short() -> void:
-	check_equal(InventoryScript.number_text(0.15, true), "0.15s", "a delay")
-	check_equal(InventoryScript.number_text(0.5, true), "0.5s", "no trailing zero")
-	check_equal(InventoryScript.number_text(0.0, true), "0s", "none")
-	check_equal(InventoryScript.number_text(100.0, false), "100", "mana")
-	check_equal(InventoryScript.number_text(12000.0, false), "12k", "thousands")
-	check_equal(InventoryScript.number_text(1000000.0, false), "1M", "the dev staff's million")
-
-
-## Review: Space is both `accept` and `staff_1` on the keyboard; the press that enters the staff bag
-## puts nothing on a hand.
-func test_the_press_that_enters_the_staffs_puts_nothing_on_a_hand() -> void:
-	_start()
-	var inventory: InventoryScript = _open()
-	_point("bag", STAFFS)
-	_tap(&"accept")
-	_tap(&"staff_1")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.STAFFS, "in the staff bag")
-	check(_hand_asks.is_empty(), "and nothing asked of a hand")
-
-
 ## Items I8: the menus are the driven body's. A possession closes an open inventory (it would name a
 ## staff of the body shown before), and what it shows is the possessed imp's: its staff, its empty
 ## card bag; when the possession ends, the wizard's again.
@@ -507,103 +451,3 @@ func test_a_possession_closes_the_menus_and_they_show_the_body_the_seat_drives()
 	imp.possessed_by.end()
 	check(not inventory.is_open(), "the possession's end closes it")
 	check_equal(inventory.mirror().staffs(), PackedInt32Array([0, 1, 4]), "and it shows the wizard's staffs again")
-
-
-func test_its_sounds_choose_go_back_and_deny() -> void:
-	var sounds: Array[StringName] = []
-	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
-	_start()
-	_open()
-	check_equal(sounds, [] as Array[StringName], "opening says nothing")
-	_point("bag", STAFFS)
-	check_equal(sounds, [] as Array[StringName], "pointing at a bag makes no sound (it rumbles)")
-	sounds.clear()
-	_tap(&"accept")
-	_frame()
-	check_equal(sounds, [UiSounds.CHOOSE], "entering it is a choice (the held stick pointing into the bag is silent)")
-	_input.send_virtual_aim(0, Vector2.ZERO)
-	_frame()
-	sounds.clear()
-	_tap(&"back")
-	_frame()
-	check_equal(sounds, [UiSounds.BACK], "B back out of it is a back")
-	_wizard.inventory.set_capacity(STAFFS, 1)
-	_enter(STAFFS)
-	_point("staff", 0)
-	sounds.clear()
-	_tap(&"staff_1")
-	_frame()
-	check_equal(sounds, [UiSounds.CHOOSE, UiSounds.DENY], "a hand's button asks (a choice), and the full bag's refusal is a deny")
-
-
-func test_x_dropping_a_staff_is_a_choice() -> void:
-	var sounds: Array[StringName] = []
-	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
-	_start()
-	_open()
-	_enter(STAFFS)
-	_point("staff", 4)
-	sounds.clear()
-	_tap(&"alternate")
-	_frame()
-	check_equal(_drop_asks.size(), 1, "the staff asked dropped")
-	check(sounds.has(UiSounds.CHOOSE), "with a choice's sound, got %s" % [sounds])
-
-
-func test_a_sigil_goes_on_and_off_a_staff_in_the_bag() -> void:
-	# Staff-language L4 (the owner, 2026-11-25): the Sigils bag reaches every staff owned, the bag's too.
-	_start()
-	_wizard.inventory.registry = _world.registry
-	check(_wizard.inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt", 1)), "a sigil in the bag")
-	var asks: Array = []
-	_bus.sigil_put_requested.connect(func(player: int, staff: int, id: StringName, _body: int) -> void: asks.append([&"put", player, staff, id]))
-	_bus.sigil_take_requested.connect(func(player: int, staff: int, id: StringName, _body: int) -> void: asks.append([&"take", player, staff, id]))
-	var inventory: InventoryScript = _open()
-	_enter(&"sigils")
-	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "the Sigils bag's ring")
-	_point("item", &"cast_when_hurt")
-	_tap(&"accept")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.SIGIL_STAFFS, "A on a sigil: the ring of every staff")
-	var bagged: int = _wizard.inventory.stacks_in(STAFFS)[0].number
-	check(inventory.entry_of("staff", bagged) != InventoryScript.NONE, "the bag's staff is on it")
-	_point("staff", bagged)
-	_tap(&"accept")
-	_frame()
-	check_equal(asks, [[&"put", 0, bagged, &"cast_when_hurt"]], "A puts it on the staff in the bag")
-	_wizard.inventory.put_sigil(bagged, &"cast_when_hurt")
-	_bus.owned_staff_changed.emit(0, bagged, _wizard.inventory.plan_of(bagged))
-	_frame()
-	_tap(&"accept")
-	_frame()
-	check_equal(asks.back(), [&"take", 0, bagged, &"cast_when_hurt"], "on it already: A takes it off")
-	_tap(&"back")
-	_frame()
-	check_equal(inventory.layer(), InventoryScript.Layer.ITEMS, "B: back to the Sigils bag")
-
-
-## Card levels (run loop RL6a): a card at each level is an entry of its own, its count its level's, its
-## hub line its level, and X drops a copy of that level.
-func test_a_card_at_each_level_is_its_own_entry_and_x_drops_that_level() -> void:
-	_start()
-	check(_wizard.inventory.add(ItemStack.card(&"bolt", 2, 2)), "two level 2 bolts")
-	var levelled: Array = []
-	_bus.bag_drop_requested.connect(func(_player: int, _bag: StringName, id: StringName, _staff: int, _body: int, level: int) -> void: levelled.append([id, level]))
-	var inventory: InventoryScript = _open()
-	_enter(CARDS)
-	_point("kind", &"carrier")
-	_tap(&"accept")
-	_frame()
-	_input.send_virtual_aim(0, Vector2.ZERO)
-	_frame()
-	var bolts: Array = inventory.entries().filter(func(entry: Dictionary) -> bool: return entry["card"] == &"bolt")
-	check_equal(bolts.map(func(entry: Dictionary) -> Array: return [entry["level"], entry["count"]]), [[1, _wizard.inventory.count_of(CARDS, &"bolt", 1)], [2, 2]], "a bolt entry a level, each its own count")
-	var at: int = inventory.entries().find(bolts[1])
-	_input.send_virtual_aim(0, inventory.menu().direction_to(at))
-	_frame()
-	check_equal(int(inventory.pointed().get("level", 0)), 2, "the level 2 bolt pointed at")
-	check(Array(inventory.hub_lines()).has("Level 2 x2"), "its line says its level and count (%s)" % inventory.hub_lines())
-	_tap(&"alternate")
-	_frame()
-	check_equal(levelled, [[&"bolt", 2]], "X drops one at its level")
-	check_equal(_wizard.inventory.count_of(CARDS, &"bolt", 2), 1, "one level 2 bolt fewer")

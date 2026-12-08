@@ -93,7 +93,8 @@ func _builder_rect(seat: int) -> Rect2:
 
 
 func _inventory_rect(seat: int) -> Rect2:
-	return Rect2(_hud.get_inventory(seat).quarter_at, (_view() * 0.5).floor())
+	var menu: Control = _hud.get_inventory(seat)
+	return Rect2(menu.position, menu.size)
 
 
 func _equipment_rect(seat: int) -> Rect2:

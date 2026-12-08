@@ -9,7 +9,7 @@ extends Control
 ## - **The look** (HUD redesign H5b, the menus' "Rail" over play): a faint veil over the quarter,
 ##   the column a glass card (`HudArt.glass`) with the seat's colour along its top and its mark and
 ##   pips, flat tiles, hairlines, a gold focus ring that slides to the marked slot, the hub a glass
-##   disc, the tree a glass card, the hint row slim chips (the radial menu's `flat` look); every word
+##   disc, the tree a glass card, the hint row slim chips (the radial menu draws these in the same look); every word
 ##   in the thin face's roles (`UiText`), laid out again as the Text size changes. Words over the
 ##   game (round the ring, the hints) are in the thin face's one-pixel outline.
 ## - **The ring:** every card of the bag on a circle, grouped by kind (carriers, modifiers,
@@ -345,7 +345,6 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
-	_menu.flat = true
 	_glyph_prev = _make_glyph("GlyphPrev")
 	_glyph_next = _make_glyph("GlyphNext")
 	for hand in STAFF_COUNT:

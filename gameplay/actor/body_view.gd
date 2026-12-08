@@ -82,6 +82,7 @@ var _possess_seconds: float = 0.0
 var _possess_bars: bool = false
 var _phase: int = -1
 var _state_id: StringName = &""
+var _stagger_kind: StringName = &""
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -282,6 +283,12 @@ func hurt_top() -> float:
 ## The state a prop is in (`PropStateTriggers.state_id`; &"" for a body with no states).
 func state_id() -> StringName:
 	return _state_id if _of != null and _of.detached else (_body.state_triggers.state_id() if _body.state_triggers != null else &"")
+
+
+## Which row of the stagger rules it takes (`Actor.stagger_kind`): what it is (a boss, an enemy, a
+## wizard...), as a boss's telegraph lane is told (`TelegraphLanes.is_boss_kind`).
+func stagger_kind() -> StringName:
+	return _stagger_kind if _of != null and _of.detached else _body.stagger_kind()
 
 
 ## How far a teammate's revive of it has come, 0 to 1 (its Downed component's `revive_progress`; 0
@@ -505,6 +512,7 @@ func _take_cold(body: Actor) -> void:
 		_possess_bars = false
 		_possess_ramp = ActorsScript.RAMP_ENEMY
 	_phase = body.phases.current if body.phases != null else -1
+	_stagger_kind = body.stagger_kind()
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

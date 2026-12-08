@@ -9,7 +9,11 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_radius", &"_actor", &"_shot_head", &"_shot_next", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_offset", &"_target_id", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_world_rows", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_skip_id", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_pos", &"_radius", &"_actor", &"_shot_head", &"_shot_next", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_offset", &"_target_id", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_world_rows", &"_over_rows", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_skip_id", &"_skip_on", &"_skip_near"]
+
+## How far back along a hit cut short at a wall `past_wall` looks for a body's feet from: off the
+## wall's foot, in the open.
+const PAST_WALL_BACK: float = 0.5
 
 var pm: Manager = null
 var _pos: PackedVector2Array
@@ -30,6 +34,7 @@ var _target_owner: PackedInt32Array
 var _target_team: PackedInt32Array
 var _cell_head: PackedInt32Array
 var _world_rows: PackedInt32Array
+var _over_rows: PackedInt32Array
 var _cell_count: PackedInt32Array
 var _cell_box: PackedVector4Array
 var _cell_filled: PackedInt32Array
@@ -239,10 +244,50 @@ func _remove_target_at(at: int) -> void:
 	_target_next.resize(last)
 
 
+## Whether a body standing at `feet`, its hit shape centred at `centre`, is drawn over a wall: its
+## feet in the open and its shape's centre in a wall's cell. A body's shape is drawn above its feet
+## (`Hurtbox.offset`), so one standing in front of a wall (a crypt's ossuary, a sarcophagus, the
+## room's north wall) has its shape up over the wall's face, where every hit (a shot, a ray, a
+## swing) is cut short at the wall's foot and never got to: only the shape's lowest rim could be hit
+## (the owner, 2026-12-08: "I can't hit enemies that are right in front of the decorations"). Such a
+## body is reached past the foot (`past_wall`, `sight_point`). The one place this is decided.
+func drawn_over_wall(feet: Vector2, centre: Vector2) -> bool:
+	return pm._room_grid.cell_at(centre) != 0 and pm._room_grid.cell_at(feet) == 0
+
+
+## How far past `cut`, where a hit going `way` (unit length) was cut short at a wall's foot, it
+## touches the shape of target row `t`, a body drawn over a wall (`_over_rows`), `reach` its own
+## half width (a shot's radius, a beam's width): along the hit's line on into the wall, no farther
+## than the body is drawn above its feet (its offset and its shape's reach), and only a body whose
+## feet stand on the hit's side of the wall (no wall between the hit, half a pixel back, and its
+## feet: one behind the wall is never reached). -1 when it does not.
+func past_wall(t: int, cut: Vector2, way: Vector2, reach: float) -> float:
+	var centre: Vector2 = _target_pos[t]
+	var offset: Vector2 = _target_offset[t]
+	var box: Vector2 = _target_half[t]
+	var touch: float = reach + _target_radius[t]
+	var span: Vector2 = way * (offset.length() + HitShape.axis_reach(box, _target_radius[t]))
+	var along: float = HitShape.along(cut, span, span.length_squared(), centre, box)
+	if HitShape.gap_sq(cut + span * along - centre, box) > touch * touch:
+		return -1.0
+	if pm._room_grid.wall_hit(cut - way * PAST_WALL_BACK, centre - offset) >= 0.0:
+		return -1.0
+	return along * span.length()
+
+
+## The point of target row `t` a wall must not stand between a hit and, for the hit to reach it (a
+## swing's sweep): its shape's centre, or the feet of a body drawn over a wall (`drawn_over_wall`).
+func sight_point(t: int) -> Vector2:
+	var centre: Vector2 = _target_pos[t]
+	var feet: Vector2 = centre - _target_offset[t]
+	return feet if drawn_over_wall(feet, centre) else centre
+
+
 ## Drop freed targets, read the positions of the rest and fill the grid.
 func _refresh_targets() -> void:
 	_cell_head.fill(-1)
 	_world_rows.resize(0)
+	_over_rows.resize(0)
 	pm._grid_stale = false
 	# A new filling: every cell's count and box are taken again when first needed (`_cell_info`).
 	pm._grid_fill += 1
@@ -263,6 +308,7 @@ func _refresh_targets() -> void:
 	var flags: PackedByteArray = table.body_flags if table != null else PackedByteArray()
 	var row_nodes: PackedInt64Array = table.nodes() if table != null else PackedInt64Array()
 	var has_rows: bool = table != null
+	var walled: bool = pm._room_grid.has_walls()
 	# One pass: a freed or removed target is dropped where it is found (the last one takes its
 	# index and is read next), so the indices and the chains come out as a drop pass and then a
 	# fill pass would leave them. Written out: every target, every step (2026-10-31).
@@ -289,8 +335,11 @@ func _refresh_targets() -> void:
 			continue
 		var key: int = _target_key[i]
 		var row: int = key % Manager.ActorsScript.ACTORS if has_rows and key > 0 else -1
-		var centre: Vector2 = (rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else Manager.ActorsScript.node_place(node as Node2D)) + _target_offset[i]
+		var feet: Vector2 = rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else Manager.ActorsScript.node_place(node as Node2D)
+		var centre: Vector2 = feet + _target_offset[i]
 		_target_pos[i] = centre
+		if walled and drawn_over_wall(feet, centre):
+			_over_rows.append(i)
 		var cell: int = clampi(floori((centre.y - grid_y) / Manager.GRID_CELL), 0, last_y) * width + clampi(floori((centre.x - grid_x) / Manager.GRID_CELL), 0, last_x)
 		_target_next[i] = _cell_head[cell]
 		_cell_head[cell] = i

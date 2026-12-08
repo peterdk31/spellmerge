@@ -1102,6 +1102,10 @@ var _grid_h: int = 1
 var _cell_head: PackedInt32Array = PackedInt32Array()
 ## The rows of the world's targets (props), in row order, filled with the grid (`props_clear`).
 var _world_rows: PackedInt32Array = PackedInt32Array()
+## The rows of the targets drawn over a wall (`ProjectileTargets.drawn_over_wall`: a body standing in
+## front of a wall, its hit shape up inside the wall's cells), in row order, filled with the grid: a
+## hit cut short at a wall's foot still reaches them (`ProjectileTargets.past_wall`). Few or none.
+var _over_rows: PackedInt32Array = PackedInt32Array()
 ## How many targets each cell holds, and the box round their hit shapes (min x, min y, max x,
 ## max y), so a hit test passes a cell its path cannot touch without a look at each target. Taken
 ## for a cell only when a hit test first reaches it after a filling (`_cell_info`; most cells of a

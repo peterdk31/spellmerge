@@ -20,12 +20,13 @@ const KERNEL_YIELD_WALL: int = 3
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_owner", &"_target_pos", &"_target_key", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_moves", &"_job_walls", &"_job_targets", &"_pos", &"_prev", &"_untested", &"_vel", &"_life", &"_radius", &"_actor", &"_layers", &"_pierce", &"_tag", &"_motion", &"_carrier_card_ids", &"_seq", &"_flags", &"_floor", &"_stick", &"_stuck_to", &"_stuck_off", &"_kinds", &"_state", &"_wait_from", &"_mem_head", &"_mem_id", &"_mem_target", &"_mem_seen", &"_mem_next", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_alive", &"_free_slots", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_owner", &"_target_pos", &"_target_key", &"_over_rows", &"_cell_head", &"_cell_count", &"_cell_box", &"_cell_filled", &"_target_next", &"_solids", &"_room_grid", &"_core", &"_look", &"_skip_id", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_guards: ProjectileGuards = null
 var _job_moves: ProjectileMoves = null
 var _job_walls: ProjectileWalls = null
+var _job_targets: ProjectileTargets = null
 var _pos: PackedVector2Array
 var _prev: PackedVector2Array
 var _untested: PackedVector2Array
@@ -65,6 +66,7 @@ var _target_half: PackedVector2Array
 var _target_layer: PackedInt32Array
 var _target_owner: PackedInt32Array
 var _target_pos: PackedVector2Array
+var _over_rows: PackedInt32Array
 var _target_key: PackedInt64Array
 var _cell_head: PackedInt32Array
 var _cell_count: PackedInt32Array
@@ -308,6 +310,8 @@ func _hit_slot(slot: int, delta: float, limit: Rect2) -> void:
 	# A shot that stuck to a target this step stays stuck, even at a wall. One that met a
 	# guarding solid shot is turned or stopped by it instead (`_solid_guard`). One its hits spent
 	# meets no wall: it ends with the pass's spent shots.
+	if walled:
+		_hit_over_wall(slot)
 	if walled and _meets_wall(slot):
 		_job_walls._wall_end(slot)
 	elif landed and _alive[slot] != 0 and _seq[slot] == seq_now and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0:
@@ -329,8 +333,42 @@ func _meets_wall(slot: int) -> bool:
 func _hit_walled(slot: int) -> void:
 	if _layers[slot] != 0 and not _targets.is_empty():
 		_hit_found(slot)
+	_hit_over_wall(slot)
 	if _meets_wall(slot):
 		_job_walls._wall_end(slot)
+
+
+## The shot in `slot`, cut short at a wall's foot this step and its hits on its path done, hits the
+## bodies drawn over that wall that its line reaches on into the wall (`ProjectileTargets.past_wall`:
+## a body standing in front of the wall, its shape up over the wall's face), nearest first, as long
+## as it lives (its pierce), each where the shot met the wall. One that stuck to a target or that its
+## hits spent goes no farther. Then it meets the wall as before. GDScript's after the native pass
+## too, which hands every shot at a wall back (`_hit_walled`).
+func _hit_over_wall(slot: int) -> void:
+	if _over_rows.is_empty() or _layers[slot] == 0 or _alive[slot] == 0 or (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) != 0:
+		return
+	var cut: Vector2 = _pos[slot]
+	var way: Vector2 = cut - _prev[slot]
+	if way.is_zero_approx():
+		way = _vel[slot]
+	if way.is_zero_approx():
+		return
+	way = way.normalized()
+	var layers: int = _layers[slot]
+	var spare: int = (layers >> Manager.SPARE_SHIFT) - 1
+	var stamp: int = _mark_memory(slot)
+	var found: int = 0
+	for t: int in _over_rows:
+		if (_target_layer[t] & layers) == 0 or (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])):
+			continue
+		# One it hit already (it stays remembered), and the body it started on while it spares it.
+		if _target_mark[t] == stamp or (_skip_on[slot] > 0.0 and _skip_id[slot] == _target_key[t]):
+			continue
+		var along: float = _job_targets.past_wall(t, cut, way, _radius[slot])
+		if along >= 0.0:
+			found = _keep_candidate(found, t, along, cut)
+	if found > 0:
+		_hit_candidates(slot, found)
 
 
 ## A falling shot's step (`set_floor`): cut at its floor line if it reached it (true: it lands),

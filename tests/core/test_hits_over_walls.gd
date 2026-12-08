@@ -16,14 +16,17 @@ const OFFSET: Vector2 = Vector2(0.0, -14.0)
 const IN_FRONT: Vector2 = Vector2(0.0, 7.0)
 ## A foe standing right behind it.
 const BEHIND: Vector2 = Vector2(0.0, -39.0)
+## A second block north of the first, so a foe standing BEHIND (between the two) is itself drawn over
+## a wall: one the new rule is asked about, and must still hide.
+const WALL_NORTH: Rect2 = Rect2(-64.0, -80.0, 128.0, 32.0)
 ## The foe's drawn head, from its feet (aimed at with a mouse).
 const HEAD: Vector2 = Vector2(0.0, -27.0)
 
 
 ## Health the foe standing at `feet` lost to one cast of `card` from `from` aimed at `aim_at`.
-func _lost(card: StringName, feet: Vector2, from: Vector2, aim_at: Vector2) -> int:
+func _lost(card: StringName, feet: Vector2, from: Vector2, aim_at: Vector2, walls: Array[Rect2] = [WALL]) -> int:
 	var arena := ArenaScript.new(root)
-	arena.projectiles.set_walls([WALL] as Array[Rect2])
+	arena.projectiles.set_walls(walls)
 	var foe: Node2D = arena.add_imp(feet, ArenaScript.IMP_HEALTH, OFFSET)
 	arena.place_caster(0, from)
 	arena.install_cards(0, 0, [card])
@@ -66,6 +69,15 @@ func test_a_foe_behind_a_wall_is_still_hidden_by_it() -> void:
 	for card: StringName in [&"bolt", &"beam"]:
 		check(_lost(card, BEHIND, below, BEHIND + OFFSET) == 0, "a %s from in front of the ossuary does not hit a foe behind it" % card)
 	check(_lost(&"swing", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET) == 0, "a swing from in front of the ossuary does not hit a foe behind it")
+
+
+func test_a_foe_behind_a_wall_drawn_over_another_is_still_hidden() -> void:
+	var both: Array[Rect2] = [WALL, WALL_NORTH]
+	var below: Vector2 = Vector2(0.0, 60.0)
+	for card: StringName in [&"bolt", &"beam"]:
+		check(_lost(card, BEHIND, below, BEHIND + OFFSET, both) == 0, "a %s from in front of the ossuary does not hit a foe behind it, drawn over the next wall" % card)
+		check(_lost(card, BEHIND, below + Vector2(40.0, 0.0), BEHIND + OFFSET, both) == 0, "a %s from aside does not hit a foe behind the ossuary, drawn over the next wall" % card)
+	check(_lost(&"swing", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET, both) == 0, "a swing from in front of the ossuary does not hit a foe behind it, drawn over the next wall")
 
 
 func test_a_foe_in_front_of_a_wall_is_not_hit_through_it_from_behind() -> void:

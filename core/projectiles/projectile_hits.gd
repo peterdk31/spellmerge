@@ -311,7 +311,7 @@ func _hit_slot(slot: int, delta: float, limit: Rect2) -> void:
 	# guarding solid shot is turned or stopped by it instead (`_solid_guard`). One its hits spent
 	# meets no wall: it ends with the pass's spent shots.
 	if walled:
-		_hit_over_wall(slot)
+		_hit_over_wall(slot, seq_now)
 	if walled and _meets_wall(slot):
 		_job_walls._wall_end(slot)
 	elif landed and _alive[slot] != 0 and _seq[slot] == seq_now and (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) == 0:
@@ -331,9 +331,10 @@ func _meets_wall(slot: int) -> bool:
 ## `_cand_found` targets), so its hits, what its path left, and the wall are left, as there. The
 ## kernel searched under the very condition below (`tested` in `ShotKernel::hits`).
 func _hit_walled(slot: int) -> void:
+	var seq: int = _seq[slot]
 	if _layers[slot] != 0 and not _targets.is_empty():
 		_hit_found(slot)
-	_hit_over_wall(slot)
+	_hit_over_wall(slot, seq)
 	if _meets_wall(slot):
 		_job_walls._wall_end(slot)
 
@@ -342,10 +343,13 @@ func _hit_walled(slot: int) -> void:
 ## bodies drawn over that wall that its line reaches on into the wall (`ProjectileTargets.past_wall`:
 ## a body standing in front of the wall, its shape up over the wall's face), nearest first, as long
 ## as it lives (its pierce), each where the shot met the wall. One that stuck to a target or that its
-## hits spent goes no farther. Then it meets the wall as before. GDScript's after the native pass
-## too, which hands every shot at a wall back (`_hit_walled`).
-func _hit_over_wall(slot: int) -> void:
-	if _over_rows.is_empty() or _layers[slot] == 0 or _alive[slot] == 0 or (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) != 0:
+## hits spent goes no farther, nor one a hit handler ended (its slot taken by another shot: `seq`, the
+## shot's number when its turn began). Then it meets the wall as before. Run here whether the native
+## pass or GDScript walked the shot: the kernel hands every shot at a wall back (`_hit_walled`). Its
+## candidates' `along` is in pixels past the wall (`_hit_test`'s is a share of the path): each list
+## is sorted alone.
+func _hit_over_wall(slot: int, seq: int) -> void:
+	if _over_rows.is_empty() or _seq[slot] != seq or _layers[slot] == 0 or _alive[slot] == 0 or (_flags[slot] & (Manager.F_STUCK | Manager.F_SPENT)) != 0:
 		return
 	var cut: Vector2 = _pos[slot]
 	var way: Vector2 = cut - _prev[slot]
@@ -359,7 +363,8 @@ func _hit_over_wall(slot: int) -> void:
 	var stamp: int = _mark_memory(slot)
 	var found: int = 0
 	for t: int in _over_rows:
-		if (_target_layer[t] & layers) == 0 or (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])):
+		# A row a hit handler dropped since the filling may be gone or another body's.
+		if t >= _targets.size() or (_target_layer[t] & layers) == 0 or (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])):
 			continue
 		# One it hit already (it stays remembered), and the body it started on while it spares it.
 		if _target_mark[t] == stamp or (_skip_on[slot] > 0.0 and _skip_id[slot] == _target_key[t]):

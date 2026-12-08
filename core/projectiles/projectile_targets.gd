@@ -335,10 +335,10 @@ func _refresh_targets() -> void:
 			continue
 		var key: int = _target_key[i]
 		var row: int = key % Manager.ActorsScript.ACTORS if has_rows and key > 0 else -1
-		var feet: Vector2 = rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else Manager.ActorsScript.node_place(node as Node2D)
-		var centre: Vector2 = feet + _target_offset[i]
+		var centre: Vector2 = (rows[row] if row >= 0 and row_nodes[row] == node.get_instance_id() and flags[row] & Manager.ActorsScript.FLAG_BODY != 0 else Manager.ActorsScript.node_place(node as Node2D)) + _target_offset[i]
 		_target_pos[i] = centre
-		if walled and drawn_over_wall(feet, centre):
+		# Its feet as `past_wall` and `sight_point` take them, from the centre.
+		if walled and drawn_over_wall(centre - _target_offset[i], centre):
 			_over_rows.append(i)
 		var cell: int = clampi(floori((centre.y - grid_y) / Manager.GRID_CELL), 0, last_y) * width + clampi(floori((centre.x - grid_x) / Manager.GRID_CELL), 0, last_x)
 		_target_next[i] = _cell_head[cell]

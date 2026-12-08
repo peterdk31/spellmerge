@@ -224,7 +224,8 @@ func _ray_level(level: int) -> void:
 ## in `ray`) whose hit shape reaches into the wedge round `origin` from `from_angle` to
 ## `to_angle` radians off `direction` (`side` 1 counts clockwise on screen, -1 the other way;
 ## `to_angle` not below `from_angle`), out to `reach` pixels, with no wall between it and
-## `origin` (between its feet and `origin` for a body drawn over a wall: `ProjectileTargets.sight_point`). Only `exclude` is skipped (the body it is cast from: its caster's own body is hit
+## `origin` (its feet, for a body drawn over a wall: `ProjectileTargets.sight_point`). Only
+## `exclude` is skipped (the body it is cast from: its caster's own body is hit
 ## like any other). It sends nothing: it
 ## fills `sweep_nodes`, `sweep_points` (where the wedge meets the body, on its line from
 ## `origin`; for a whole circle `origin` itself, what strikes from there) and `sweep_heads` (the
@@ -521,11 +522,13 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 			start += piece
 		if hit and walled and not _over_rows.is_empty():
 			# Cut short at a wall's foot, it still reaches the bodies drawn over that wall
-			# (`ProjectileTargets.past_wall`), each where it met the wall, after all on its path.
+			# (`ProjectileTargets.past_wall`), each where it met the wall, after all on its path. Spent
+			# on one, it meets no wall (no spark, no `wall_met`), as a shot its hits spent. Only when it
+			# hits: its look between hits (and the native `ray_walks`) ends at the wall as before.
 			var cut: Vector2 = _path_point(used, reach)
 			var way: Vector2 = pm._path_heading
 			for t: int in _over_rows:
-				if (_target_layer[t] & layers) != 0 and t != skip_at and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]) and _job_targets.past_wall(t, cut, way, wide) >= 0.0:
+				if t < _targets.size() and (_target_layer[t] & layers) != 0 and t != skip_at and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]) and _job_targets.past_wall(t, cut, way, wide) >= 0.0:
 					found = _ray_keep(nodes, alongs, points, heads, found, wanted, t, reach, cut, way)
 	var got: float = reach
 	if found > 0 and found == wanted:

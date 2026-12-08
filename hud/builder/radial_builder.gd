@@ -125,9 +125,6 @@ const KINDS: Array[StringName] = CardKindsScript.KINDS
 const KIND_WORDS: Dictionary = CardKindsScript.WORDS
 const KIND_COLORS: Dictionary = CardKindsScript.COLORS
 const OUTLINE: Color = Color("#14121f")
-const TILE: Color = Color("#2b2840")
-const EMPTY: Color = Color("#1b1929")
-const LINE: Color = Color("#4a4663")
 const TEXT: Color = Color("#f4f1ea")
 const MUTED: Color = Color("#a39fb8")
 const DIM: Color = RadialMenuScript.DIM
@@ -722,7 +719,7 @@ func step(delta: float) -> void:
 	if _note_left > 0.0:
 		_note_left -= delta
 		_dirty = true
-	if not _flyers.is_empty() or not _fading.is_empty() or _clear_held >= 0.0 or _menu.pointed_for(_clock) < POP_TIME or _clock - _marker_at < POP_TIME \
+	if not _flyers.is_empty() or not _fading.is_empty() or _clear_held >= 0.0 or _menu.pointed_for(_clock) < POP_TIME \
 			or (ring_picker != null and ring_picker.is_animating()):
 		_dirty = true
 	if _slide_ring(delta):
@@ -738,6 +735,8 @@ func step(delta: float) -> void:
 			_tree.set_marked(_slot)
 		_refresh_hints()
 		if _strip_stale or _hand_glyph_widths() != _strip_glyphs:
+			# A chip resized (a new device, the Text size): lay out again round its new size.
+			_place()
 			_place_strip()
 		queue_redraw()
 
@@ -758,6 +757,8 @@ func _notification(what: int) -> void:
 ## sixtieth of a second; Smooth, never a jump); true while it moves.
 func _slide_ring(delta: float) -> bool:
 	var target: Rect2 = _slot_rect(_slot) if _slot_shown(_slot) else _ring_at
+	if target.size == Vector2.ZERO:
+		return false
 	if _ring_at.size == Vector2.ZERO:
 		_ring_at = target
 		return true
@@ -1686,9 +1687,9 @@ func _draw_slots() -> void:
 	if _clear_held >= CLEAR_SHOW:
 		var share: float = clampf(_clear_held / CLEAR_HOLD, 0.0, 1.0)
 		var shown: int = mini(cards.size() - _first_row * SLOT_COLUMNS, SLOT_ROWS * SLOT_COLUMNS)
-		var box := Rect2(_slots_at - Vector2(3.0, 3.0), Vector2(SLOT_STEP * SLOT_COLUMNS + 4.0, SLOT_STEP * ceili(float(shown) / float(SLOT_COLUMNS)) + 4.0))
+		var box := Rect2(_slots_at - Vector2(3.0, 3.0), Vector2(SLOT_STEP * SLOT_COLUMNS + 4.0, SLOT_STEP * ceili(float(shown) / float(SLOT_COLUMNS)) + 2.0))
 		HudArt.cut_ring(self, box, Color(WARN, 0.3 + 0.6 * share))
-		HudArt.accent_bar(self, Vector2(box.position.x, box.end.y + HudArt.A), box.size.x * share, WARN)
+		HudArt.accent_bar(self, Vector2(box.position.x, box.end.y - HudArt.ACCENT - HudArt.A), box.size.x * share, WARN)
 
 
 ## The casts of the cycle (owner, 2026-10-27: "show these groups when building the staff"): the
@@ -1921,7 +1922,9 @@ func _draw_hub() -> void:
 	var label: float = _line(UiText.Role.LABEL) + 1.0
 	if pointed != NONE:
 		var id: StringName = _entries[pointed]["id"]
-		var stats: int = lines.size() - 2
+		# As many of its numbers as the disc holds at the Text size now.
+		var room: float = HUB_RADIUS * 2.0 - 8.0
+		var stats: int = clampi(floori((room - ICON_SIZE - 2.0 - body - label) / label), 0, lines.size() - 2)
 		var tall: float = ICON_SIZE + 2.0 + body + label + label * stats
 		var y: float = floorf(center.y - tall * 0.5)
 		_draw_icon(id, Rect2(Vector2(center.x - ICON_SIZE * 0.5, y), Vector2(ICON_SIZE, ICON_SIZE)), 1.0)
@@ -1930,8 +1933,8 @@ func _draw_hub() -> void:
 		y += body
 		_text(lines[1].to_upper(), Vector2(center.x, y), KIND_COLORS.get(_entries[pointed]["kind"], MUTED), true, UiText.Role.LABEL)
 		y += label
-		for at in range(2, lines.size()):
-			_text(lines[at], Vector2(center.x, y + (at - 2) * label), MUTED, true, UiText.Role.LABEL)
+		for at in range(2, 2 + stats):
+			_text(_fit(lines[at], room, UiText.Role.LABEL), Vector2(center.x, y + (at - 2) * label), MUTED, true, UiText.Role.LABEL)
 		return
 	var numbers: int = lines.size() - 1
 	var tall_lines: float = body + 2.0 + label * numbers + 2.0 + label

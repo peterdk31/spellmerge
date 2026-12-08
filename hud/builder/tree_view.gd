@@ -68,8 +68,6 @@ const HEADER_TEXT: String = "TREE"
 const EMPTY_TEXT: String = "No casts"
 
 const OUTLINE: Color = Color("#14121f")
-const TILE: Color = Color("#2b2840")
-const LINE: Color = Color("#4a4663")
 const TEXT: Color = Color("#f4f1ea")
 const MUTED: Color = Color("#a39fb8")
 const RadialMenuScript := preload("res://hud/widgets/radial_menu.gd")

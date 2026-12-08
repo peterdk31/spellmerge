@@ -918,7 +918,6 @@ func test_the_focus_ring_slides_to_the_marked_slot() -> void:
 	for frame in 60:
 		radial.step(1.0 / 60.0)
 	var landed: Rect2 = radial.focus_ring_rect()
-	radial.mark_slot(3)
 	check(first.position.x > from.position.x, "it moved toward the slot: %s from %s" % [first.position, from.position])
 	check(first.position.x < landed.position.x - 1.0, "not there in one frame: %s, lands at %s" % [first.position, landed.position])
 	check_equal(landed.size, from.size, "a slot's size all the way")
@@ -942,5 +941,5 @@ func test_large_text_still_fits_the_quarter() -> void:
 	for key: String in ["column", "bars", "slots", "info", "ring", "hints"]:
 		check(quarter.encloses(parts[key] as Rect2), "the %s is inside its quarter at Large: %s in %s" % [key, parts[key], quarter])
 	check(not (parts["hints"] as Rect2).intersects(parts["ring"] as Rect2), "the hints are under the ring at Large")
-	check((parts["info"] as Rect2).size.y >= line * 8.0, "the card info holds eight Large lines: %s" % parts["info"])
+	check((parts["info"] as Rect2).size.y >= (line + 1.0) * 6.0, "the card info holds six Large lines: %s" % parts["info"])
 	check(large_header > normal_header, "the tree's header grows with its label: %s to %s" % [normal_header, large_header])

@@ -112,6 +112,9 @@ func flick(seat: int, stick: Vector2) -> Vector2:
 
 func _set_open(seat: int, open: bool) -> void:
 	_open[seat] = 1 if open else 0
+	if not open:
+		# A press under way as it is closed (by B, a teleport, a boss's intro) opens nothing more.
+		_held_for[seat] = -1.0
 	# A stick already pushed as it opens steps nothing until it comes back.
 	_armed[seat] = 0
 	if input != null:

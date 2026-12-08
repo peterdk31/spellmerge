@@ -21,6 +21,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
+const MapFullScript := preload("res://hud/panels/map_full.gd")
 const DT: float = 1.0 / 60.0
 const WEST: int = 1
 const EAST: int = 2
@@ -48,9 +49,12 @@ func before_each() -> void:
 	feel = root.get_node("Feel")
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
+	# The tests step by no time: the peek opens on the hold at once (its wait has a test of its own).
+	(feel.call(&"party_map") as PartyMapViewScript).peek_after = 0.0
 
 
 func after_each() -> void:
+	(feel.call(&"party_map") as PartyMapViewScript).peek_after = PartyMapViewScript.PEEK_AFTER
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -1130,3 +1134,40 @@ func test_the_large_maps_pick_shows_an_arrow_for_each_arm_and_is_told_to_the_hud
 	events.map_pick_changed.emit(0, -1, PackedInt32Array([-1, -1, -1, -1]))
 	events.map_full_shown.emit(0, false)
 	_settle(view, views, 1)
+
+
+func test_the_peek_waits_out_a_taps_time_so_a_tap_never_flashes_it() -> void:
+	check_equal(PartyMapViewScript.PEEK_AFTER, MapFullScript.TAP_SECONDS, "the peek waits exactly as long as the HUD's tap")
+	_start(1)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var views: ScreenViewsScript = _two_views()
+	view.peek_after = PartyMapViewScript.PEEK_AFTER
+	view.input = input as InputManagerScript
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	for _frame in 12:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	check_equal(view.stage_of(0), 0, "held 0.2 s: nothing yet")
+	# The tap: let go, the HUD opens the large map; no peek ever opened.
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	events.map_full_shown.emit(0, true)
+	var stages: Array[int] = []
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+		stages.append(view.stage_of(0))
+	check(view.is_full(0), "straight to the large map")
+	var rising: bool = true
+	for at in range(1, stages.size()):
+		rising = rising and stages[at] >= stages[at - 1]
+	check(rising and stages.back() == PartyMapViewScript.OPEN_STAGES, "it opens once, never closing first: %s" % [stages])
+	events.map_full_shown.emit(0, false)
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	# Held past the tap's time: the peek opens.
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	for _frame in 20:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	check(view.stage_of(0) > 0 and not view.is_full(0), "held 0.33 s: the peek opens")
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	view.input = null

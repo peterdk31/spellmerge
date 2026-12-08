@@ -2,7 +2,7 @@ extends CanvasLayer
 ## The Y map (connected biomes CB9, decision 28: "Holding Y shows the map over that player's own
 ## view; nobody else stops"): while a player of this machine holds `map` (Y; M on the keyboard), the
 ## party's map of the biome opens over that player's own view, inside its cell of the split screen
-## (`ScreenViews`), and closes as it is let go: the small peek. A tap opens the large map instead
+## (`ScreenViews`), once held past PEEK_AFTER (a tap's time), and closes as it is let go: the small peek. A tap opens the large map instead
 ## (the owner, 2026-12-08: the HUD's `map_full.gd` tells it, `map_full_shown`): the same drawing at up
 ## to FULL_SCALE, as large as fits in the middle of that player's cell, where the player picks a room
 ## to teleport to (the HUD's pick, `map_pick_changed`). Nobody else stops and nothing in the game
@@ -85,6 +85,9 @@ const FPS: float = 12.0
 ## The most a map pixel grows to (screen pixels): on the peek, and on the large map.
 const MAX_SCALE: int = 3
 const FULL_SCALE: int = 6
+## How long `map` must be held before the peek opens, in real seconds: a tap's time, as the HUD's
+## (`MapFull.TAP_SECONDS`, hud/panels/map_full.gd; a test keeps the two the same).
+const PEEK_AFTER: float = 0.25
 ## The most of its cell's box the peek takes each way (the large map takes all of it that fits).
 const PEEK_SHARE: float = 0.6
 ## How fast a cut large map scrolls to its pick (the share of the way left a second, eased).
@@ -178,6 +181,10 @@ var _ways_next: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(
 ## By seat: its large map open (1, `map_full_shown`), and whether the frame open now was laid out as
 ## the large map (1): a change of the two closes it to open again as the other.
 var _full: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+## By seat: how long `map` has been held free (real seconds; 0 while captured or on the large map),
+## and how long it must be before the peek opens (PEEK_AFTER; tests that step by no time set 0).
+var _hold_for: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var peek_after: float = PEEK_AFTER
 var _laid_full: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## By seat: where a cut large map's corner is scrolling (frame pixels, unrounded).
 var _scroll: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -532,7 +539,11 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 			if _secret[place] != 0:
 				_symbol_rows[place] = _rows_wanted(place)
 	for seat in ActorsScript.SEATS:
-		_held[seat] = 1 if not _rects.is_empty() and seats_here & (1 << seat) != 0 and (_full[seat] != 0 or _holds(seat)) else 0
+		# The peek opens only once the button is held past a tap's time: a tap is the large map's, so
+		# it never flashes the peek first (the review's, 2026-12-08).
+		_hold_for[seat] = _hold_for[seat] + delta if _holds(seat) and _full[seat] == 0 else 0.0
+		var peeks: bool = _holds(seat) and _hold_for[seat] >= peek_after
+		_held[seat] = 1 if not _rects.is_empty() and seats_here & (1 << seat) != 0 and (_full[seat] != 0 or peeks) else 0
 	if not _any_open():
 		_unsettled = true
 	_clock += delta

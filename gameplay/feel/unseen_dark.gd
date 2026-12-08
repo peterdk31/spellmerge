@@ -18,7 +18,8 @@ extends Node2D
 ## What stands there is drawn from the frame the lift begins, under the dim still lifting.
 ##
 ## **The void** (what is below) is now only what stays secret: a secret room not yet found
-## (`KindSymbol.hidden_until_opened`, Flow's `rooms_opened`) and the hidden way to it. Found, the room
+## (`KindSymbol.hidden_until_opened`, Flow's `rooms_opened`; however it is reached: by a bridge, a
+## seam or a rune, which has no way at all) and the hidden way to it. Found, the room
 ## opens from the void into its dim by shrinking blocks, then lifts on entry as any room.
 ##
 ## What follows is the void's dark as it was before RL10, where every unvisited room was the void
@@ -50,12 +51,18 @@ extends Node2D
 ## `KindSymbol.hidden_until_opened`) that is not opened yet (Feel's room hearing, `is_opened`: Flow's
 ## `rooms_opened`) is hidden whole, so it is pure void and the doorway it leaves from is the room's
 ## lip (its rock stands there, `LockDoors`): its rectangle is in the mask (nothing on it drawn) and
-## its floor under the void's black at LANDING_Z. Found, it **builds** out from the room
+## its layout is not drawn at all (`unseen_rooms.gd`), so no black lies there either. Until found,
+## the doorway looks as a socket nothing joins (the owner, 2026-12-08: "The bridge to a secret room
+## should not be visible when the secret has not been found"): the room's lip whole, no floor of the
+## bridge in the doorway, no black biting into the lip; only the rock's faint cracks (`lock_looks.gd`)
+## hint at it. Found, it **builds** out from the room
 ## it hangs off (`build_of`): its BLOCK px cells in bands BAND px deep by their distance from that
 ## room, each band shrinking through BLOCK_SIDES a frame after the band before it, so the causeway
 ## lays itself toward the secret room a band a frame (3 frames and more between covered and shown for
-## every pixel, whole pixels); then the room opens as any room, once entered. A restore or a new
-## world draws it as it stands.
+## every pixel, whole pixels), and its layout fades in over the first band's frames (`way_shown`), so
+## its floor in the doorway, short of the cells, cross-fades in over the room's lip as the rock
+## breaks; then the room opens as any room, once entered. A restore or a new world draws it as it
+## stands.
 ##
 ## A child of Feel, top level (world space), its reveal's blocks over the bodies (what stands in a
 ## room opening is dark too as its blocks shrink) and under the screen's layers. Feel steps it once a
@@ -65,6 +72,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 
 ## Over the bodies and the world's looks, under the labels (22) and the screen's layers.
 const Z: int = 20
@@ -154,9 +162,10 @@ var _laid_places: int = -1
 var _laid_world: int = -1
 var _clock: float = 0.0
 ## Where a neighbour's floor reaches into what it covers whole (each bridge's end inside an unvisited
-## room's rectangle, under the room's lip once it is drawn) and each hidden secret way: those pieces
-## are drawn, so the void's black lies over them there, under everything else (`LANDING_Z`), written
-## with the covers (`_changed`), drawn by `_landings`.
+## room's rectangle, under the room's lip once it is drawn): those pieces are drawn, so the void's
+## black lies over them there, under everything else (`LANDING_Z`), written with the covers
+## (`_changed`), drawn by `_landings`. Never over a hidden secret way: its layout is not drawn, and a
+## black there would bite into the lip of the room it leaves, round its doorway.
 var _landing_rects: Array[Rect2] = []
 var _landings: Node2D = null
 
@@ -301,6 +310,20 @@ func build_of(place: int) -> int:
 ## The build at which secret room bridge `place` is whole (0 for any other place).
 func built_at(place: int) -> int:
 	return _built_at[place] if place >= 0 and place < _built_at.size() else 0
+
+
+## How much of secret room bridge `place`'s layout is drawn (0: none, while hidden; 1: whole, and for
+## any other place): found, it fades in over its build's first frames, as its nearest band's cells
+## open (`BLOCK_SIDES`), so its floor in the doorway, inside the room's lip where the dark's cells stop
+## short (LANDING), cross-fades in over that lip as the rock breaks, never in one jump (Smooth).
+func way_shown(place: int) -> float:
+	if place < 0 or place >= _secret_of.size() or _secret_of[place] < 0:
+		return 1.0
+	var build: int = _build[place]
+	if build == HIDDEN:
+		return 0.0
+	var frames: int = BLOCK_SIDES.size() - 1
+	return float(mini(build, frames)) / float(frames)
 
 
 ## The dark stage of the cell of bridge `place` at world point `at` now (0 shown ... the last).
@@ -502,6 +525,8 @@ func _lay(grid: RoomGrid, places: int) -> void:
 	for place in places:
 		_rects.append(grid.place_rect(place))
 		_room[place] = 0 if pieces != null and pieces.is_walkway(place) else 1
+		if _room[place] != 0 and pieces != null and KindSymbolScript.hidden_until_opened(pieces.kind_of(place)):
+			_secret_room[place] = 1
 		_lift_bands.append(PackedInt32Array())
 	for place in places:
 		_bands.append(PackedInt32Array())
@@ -555,8 +580,6 @@ func _lay_landings() -> void:
 					var inside: Rect2 = _rects[place].intersection(_rects[other])
 					if inside.has_area():
 						_landing_rects.append(inside)
-		elif build_of(place) == HIDDEN:
-			_landing_rects.append(_covers[place])
 	if _landings != null:
 		_landings.queue_redraw()
 
@@ -582,8 +605,6 @@ func _lay_secret_bridge(place: int) -> void:
 	if secret_end < 0:
 		return
 	_secret_of[place] = pieces.end_room(place, secret_end)
-	if _secret_of[place] >= 0 and _secret_of[place] < _secret_room.size():
-		_secret_room[_secret_of[place]] = 1
 	var from: int = 1 - secret_end
 	var at: Vector2 = pieces.end_at(place, from)
 	var cover: Rect2 = _rects[place]

@@ -18,9 +18,11 @@ extends RefCounted
 ## (`ViewBoxes`, the spectacle's: one box, or a box a split view) has the same switched off. Godot
 ## would not draw them there either, but it walks every node of every room each frame to find that
 ## out; a room switched off is left out of that walk whole. **A hidden secret way** (a bridge to a
-## secret room not found yet, `UnseenDark.build_of` HIDDEN) has its marks, motes and cover off too,
-## so nothing of it shows over the void (its rim's dust among them), its layout under the dark's black. MARGIN holds what a place draws past its
-## rectangle (its motes' reach, `MoteRegions.REACH`, and its lip) and a frame's move of the camera,
+## secret room not found yet, `UnseenDark.build_of` HIDDEN) is switched off the same, so nothing of
+## it shows over the void (its rim's dust among them), and the doorway it leaves from is the room's
+## lip whole, as a socket nothing joins (the owner, 2026-12-08); found, its layout fades in as it
+## builds (`UnseenDark.way_shown`).
+## MARGIN holds what a place draws past its rectangle (its motes' reach, `MoteRegions.REACH`, and its lip) and a frame's move of the camera,
 ## so a place is on before it comes into a view. With no box (outside a tree) none is out of view.
 ##
 ## View only: it sets what is drawn and reads no state of the game; `visible` is no member of any
@@ -42,20 +44,19 @@ const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
-## A place's drawing: on, off, or a hidden secret way's (all off but its layout, whose floor the
-## dark's black lies over: `UnseenDark.landing_rects`, so the floor round the doorway it leaves from,
-## which that black stops short of, is drawn as before).
+## A place's drawing: on, or off (a hidden secret way's too, its layout with the rest: its floor in
+## the doorway it leaves from would show past that room's lip as a doorway a free socket has not;
+## the owner, 2026-12-08. Found, its layout fades in as it builds: `UnseenDark.way_shown`).
 const SHOWN: int = 0
 const OFF: int = 1
-const WAY_HIDDEN: int = 2
 ## A room drawn dimmed: its layout, marks and cover on, its motes off.
-const DIMMED: int = 3
+const DIMMED: int = 2
 ## How far past a view's box a place still counts as in view (world px; see above).
 const MARGIN: float = 160.0
 
 ## By piece number (`room_built`'s, the grid's place): the layout handed over (null: none).
 var _layouts: Array[CanvasItem] = []
-## By place: its drawing (SHOWN, OFF, WAY_HIDDEN). Read only (for tests: `is_hidden`).
+## By place: its drawing (SHOWN, OFF, DIMMED). Read only (for tests: `is_hidden`).
 var _hidden: PackedByteArray = PackedByteArray()
 ## What every switch was last laid for: the dark's changes, the regions' fits, the marks' layers,
 ## the cover's rooms and the layouts handed over (-1: not yet).
@@ -110,10 +111,8 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	var grid_places: int = grid.places() if grid != null else 0
 	for place in places:
 		var want: int = SHOWN
-		if dark.covers_whole(place) or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
+		if dark.covers_whole(place) or dark.build_of(place) == UnseenDarkScript.HIDDEN or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
 			want = OFF
-		elif dark.build_of(place) == UnseenDarkScript.HIDDEN:
-			want = WAY_HIDDEN
 		elif dark.is_dim(place):
 			want = DIMMED
 		_wanted[place] = want
@@ -124,10 +123,11 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 			continue
 		_hidden[place] = _wanted[place]
 		_switch(place, _wanted[place], marks, regions, cover)
+	for place in mini(places, _layouts.size()):
+		_fade(place, dark.way_shown(place))
 
 
-## Place `place`'s drawing switched to `state` (SHOWN, OFF, WAY_HIDDEN: all but its layout, or
-## DIMMED: all but its motes).
+## Place `place`'s drawing switched to `state` (SHOWN, OFF, or DIMMED: all but its motes).
 func _switch(place: int, state: int, marks: MarksScript, regions: MoteRegionsScript, cover: CoverRoomsScript) -> void:
 	var shown: bool = state == SHOWN
 	var ground: bool = shown or state == DIMMED
@@ -142,11 +142,27 @@ func _switch(place: int, state: int, marks: MarksScript, regions: MoteRegionsScr
 		(room as CanvasItem).visible = ground
 
 
+## Layout `place` drawn `shown` of the way (a secret way fading in as it builds, `UnseenDark.way_shown`),
+## written only when it changes.
+func _fade(place: int, shown: float) -> void:
+	var layout: CanvasItem = _layouts[place]
+	if is_instance_valid(layout) and layout.modulate.a != shown:
+		layout.modulate.a = shown
+
+
+## How much of place `place`'s layout is drawn now: 0 switched off, else its fade (1 whole); -1 for
+## none handed over (for tests).
+func drawn_of(place: int) -> float:
+	if place < 0 or place >= _layouts.size() or not is_instance_valid(_layouts[place]):
+		return -1.0
+	return _layouts[place].modulate.a if _layouts[place].visible else 0.0
+
+
 ## Whether place `place`'s drawing is switched off now, wholly or as a hidden secret way (for tests).
 func is_hidden(place: int) -> bool:
 	return place >= 0 and place < _hidden.size() and _hidden[place] != SHOWN and _hidden[place] != DIMMED
 
 
-## Place `place`'s drawing now (SHOWN, OFF, WAY_HIDDEN, DIMMED; SHOWN for one it does not know).
+## Place `place`'s drawing now (SHOWN, OFF, DIMMED; SHOWN for one it does not know).
 func state_of(place: int) -> int:
 	return _hidden[place] if place >= 0 and place < _hidden.size() else SHOWN

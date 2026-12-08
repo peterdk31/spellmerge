@@ -523,3 +523,24 @@ func test_cards_say_their_tier_and_it_follows_the_text_size() -> void:
 	check(large > normal, "taller at Large: %s to %s" % [normal, large])
 	check_equal(shown, large, "shown at its new height")
 	check_equal(menu.full_height(), normal, "back at Normal")
+
+
+## Its prompts run along its bottom over a hairline, as every Rail menu's (the owner, 2026-12-08:
+## "Move to the bottom"): under the item card, inside the menu, and four choices still fit a quarter
+## of the screen at either text size.
+func test_the_prompts_run_along_the_bottom_and_a_quarter_still_fits() -> void:
+	for text_size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(text_size)
+		for space: Rect2 in [FULL, QUARTER]:
+			var menu: RewardMenuScript = _open_in(space, 4 if space == QUARTER else 3)
+			var actions: Control = menu.actions()
+			var detail: Control = menu.detail()
+			var said: String = "%s, text size %d" % [space, text_size]
+			check(actions.position.y >= detail.position.y + detail.size.y, "the prompts under the item card: " + said)
+			check_equal(actions.position.y + actions.size.y + LayoutScript.EDGE, menu.full_height(), "along its bottom: " + said)
+			check_equal(actions.position.x, LayoutScript.EDGE, "at its left edge, never on the title's line: " + said)
+			check(actions.size.x <= menu.size.x - 2.0 * LayoutScript.EDGE, "as wide as the menu holds: " + said)
+			check(space.encloses(Rect2(menu.position, Vector2(menu.size.x, menu.full_height()))), "inside its room: " + said)
+			menu.close_menu()
+			_settle(menu)
+	UiText.apply(TextSize.NORMAL)

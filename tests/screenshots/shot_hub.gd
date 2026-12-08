@@ -124,7 +124,7 @@ func _place(seat: int, at: Vector2) -> void:
 	Actor.set_place_of(_flow.call("get_wizard", seat) as Node2D, at)
 
 
-## Open seat `seat`'s inventory and enter its staff bag (its right stick at the bag, then A), as
+## Open seat `seat`'s inventory and enter its staff bag (down its column, then A), as
 ## tests/screenshots/shot_inventory.gd does; false (and failed) when it did not open.
 func _show_staff_bag(seat: int) -> bool:
 	var hud: Node = root.get_node("Hud")
@@ -132,13 +132,6 @@ func _show_staff_bag(seat: int) -> bool:
 	if not await wait_for(func() -> bool: return hud.call("get_inventory", seat).call("is_open")):
 		fail("P%d's inventory did not open" % (seat + 1))
 		return false
-	var menu: Node = hud.call("get_inventory", seat)
-	var entry: int = menu.call("entry_of", "bag", &"staffs")
-	if entry < 0:
-		fail("the staff bag is not on P%d's ring" % (seat + 1))
-		return false
-	_input.call("send_virtual_aim", seat, menu.call("menu").call("direction_to", entry))
+	await enter_inventory_bag(seat, &"staffs")
 	await settle(6)
-	tap(seat, &"accept")
-	await settle(8)
 	return true

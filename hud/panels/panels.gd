@@ -74,11 +74,11 @@ extends CanvasLayer
 ## - `inventory` (Select; Tab) opens that player's Select menu on its first tab, Equipment
 ##   (`hud/menus/equipment/`, nodes Root/Equipment1 to Root/Equipment4, made here; the owner,
 ##   2026-12-07: "Tabs, Equipment first"), in the whole view with one player and in the seat's quarter
-##   with several (`equipment_room`), under the same conditions as the builder. Its Select (or LB / RB
-##   on its tab row) asks for the Inventory tab (`tab_wanted`): it closes and the seat's inventory
-##   (`hud/menus/inventory/`, nodes Root/Inventory1 to Root/Inventory4; items I7) opens, which closes
-##   itself on Select, on B from its first ring and on Start. The corner panel hides while either
-##   covers it, as for the builder.
+##   with several (`select_room`), under the same conditions as the builder. Its Select (or LB / RB
+##   on its tab row) asks for the Inventory tab (`tab_wanted`): it closes and the seat's Inventory
+##   (`hud/menus/inventory/`, nodes Root/Inventory1 to Root/Inventory4: view and drop) opens in the
+##   same room, whose LB / RB (or A) on its tab row ask for Equipment again, and which closes on
+##   Select, on B in its column and on Start. The corner panel hides while either covers it.
 ## - `pause` (Start; Escape) closes the menu its player has open (the builder, or the pause menu
 ##   they opened); with none open it opens the pause menu (`hud/menus/pause/`, node
 ##   Root/PauseMenu), which stops the game for everyone and is worked by the player who opened
@@ -428,12 +428,14 @@ func _ready() -> void:
 		end.bind(input)
 	for radial in _radials:
 		radial.bind(events, ui_focus, spells, input)
-	for inventory in _inventories:
-		inventory.bind(events, ui_focus, spells, input)
 	_card_data = ItemCardDataScript.new()
 	_card_data.spells = spells
 	_card_data.registry = get_node_or_null(^"/root/Registry")
 	_card_data.bind(events)
+	for inventory in _inventories:
+		inventory.card_data = _card_data
+		inventory.bind(events, ui_focus, spells, input)
+		inventory.tab_wanted.connect(_on_tab_wanted)
 	for equipment in _equipments:
 		equipment.card_data = _card_data
 		equipment.bind(events, ui_focus, input)
@@ -597,12 +599,13 @@ func step_corners() -> void:
 		if at != _menus_at[player]:
 			_menus_at[player] = at
 			_radials[player].move_quarter(at)
-			_inventories[player].move_quarter(at)
 			_rewards[player].move_room(reward_room(player))
 			_merges[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
-		# Each frame (it returns at once when unchanged): a seat joining makes the whole view a quarter.
-		_equipments[player].move_room(equipment_room_in(player, view))
+		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
+		var room: Rect2 = select_room_in(player, view)
+		_equipments[player].move_room(room)
+		_inventories[player].move_room(room)
 		_refresh_in(player, view)
 
 
@@ -976,27 +979,32 @@ func get_equipment(player: int) -> EquipmentScript:
 
 ## Open seat `player`'s Select menu on its first tab, Equipment, in its room.
 func _open_equipment(player: int) -> void:
-	_equipments[player].move_room(equipment_room(player))
+	_equipments[player].move_room(select_room(player))
 	_equipments[player].open_equipment()
 
 
-## A seat's open Select menu asked for its other tab: Equipment gives way to the Inventory (whose
-## Select closes it, as before).
+## A seat's open Select menu asked for its other tab: Equipment and the Inventory give way to each
+## other, in the same room.
 func _on_tab_wanted(player: int, tab: int) -> void:
-	if player < 0 or player >= PLAYER_COUNT or tab != EquipmentScript.INVENTORY_TAB:
+	if player < 0 or player >= PLAYER_COUNT:
 		return
-	_equipments[player].close_equipment()
-	_inventories[player].open_inventory()
+	if tab == EquipmentScript.INVENTORY_TAB and _equipments[player].is_open():
+		_equipments[player].close_equipment()
+		_inventories[player].move_room(select_room(player))
+		_inventories[player].open_inventory()
+	elif tab == EquipmentScript.EQUIPMENT_TAB and _inventories[player].is_open():
+		_inventories[player].close_inventory()
+		_open_equipment(player)
 
 
-## Where seat `player`'s Equipment screen lies: the whole view with one player, else the seat's
-## quarter (its own corner's, or its pane's on the equal split), as the inventory's.
-func equipment_room(player: int) -> Rect2:
-	return equipment_room_in(player, (get_node("Root") as Control).size)
+## Where seat `player`'s Select menu (Equipment and the Inventory) lies: the whole view with one
+## player, else the seat's quarter (its own corner's, or its pane's on the equal split).
+func select_room(player: int) -> Rect2:
+	return select_room_in(player, (get_node("Root") as Control).size)
 
 
-## `equipment_room` on a view of `view` pixels (`step_corners` has it at hand).
-func equipment_room_in(player: int, view: Vector2) -> Rect2:
+## `select_room` on a view of `view` pixels (`step_corners` has it at hand).
+func select_room_in(player: int, view: Vector2) -> Rect2:
 	if _joined.count(true) <= 1:
 		return Rect2(Vector2.ZERO, view)
 	var origin: Vector2 = _corners.quarter_at(player) if _menus_at[player].is_finite() else SeatCornersScript.quarter_origin(player, view)
@@ -1112,11 +1120,14 @@ func _covered(player: int, view: Vector2) -> bool:
 	var merge: MergeMenuScript = _merges[player]
 	if merge.visible and Rect2(merge.position, merge.size).intersects(at):
 		return true
+	# The Select menu's tabs while open (fading out, the panel shows again under them).
 	var equipment: EquipmentScript = _equipments[player]
-	# While open (fading out, the panel shows again under it).
 	if equipment.is_open() and Rect2(equipment.position, equipment.size).intersects(at):
 		return true
-	if not _radials[player].visible and not _inventories[player].visible:
+	var inventory: InventoryScript = _inventories[player]
+	if inventory.is_open() and Rect2(inventory.position, inventory.size).intersects(at):
+		return true
+	if not _radials[player].visible:
 		return false
 	if _corners.is_sliding(player):
 		return true

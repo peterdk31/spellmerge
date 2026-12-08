@@ -30,6 +30,7 @@ extends Node2D
 ## `placed_motes.gd` (sub-pixel, as the spirals'), none with particles off; its glows in one batch.
 
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -81,8 +82,11 @@ const GLOW_IN: float = 0.08
 const FADE_TIME: float = 0.18
 ## A wind-up shorter than this gathers no motes (glow and flash only; seconds).
 const MIN_SECONDS: float = 0.1
-const MOTE_Z: int = 16
-const GLOW_Z: int = 15
+## The motes draw with every other mote (Spectacle's MOTE_Z), over the spell light (its LIGHT_Z, one
+## under). The glow shares their z, so it is over the light too, and lies under them by tree order
+## (its node is added first; Godot draws an equal z in tree order).
+const MOTE_Z: int = SpectacleScript.MOTE_Z
+const GLOW_Z: int = MOTE_Z
 
 enum State { FREE, WINDING, FADING }
 
@@ -151,9 +155,6 @@ func _init() -> void:
 	_seed.resize(MOST)
 	_round.resize(MOST * MOTES)
 	_shown.resize(MOST * MOTES)
-	# Room for every wind-up's motes at once (fading ones' too), sized once.
-	_placed = PlacedMotesScript.new(MOTE_Z, "GatherMotes", MOST * MOTES)
-	add_child(_placed)
 	var multimesh: MultiMesh = BatchesScript.multimesh()
 	multimesh.use_colors = true
 	var quad := QuadMesh.new()
@@ -171,6 +172,10 @@ func _init() -> void:
 	_glows.z_index = GLOW_Z
 	_glows.visible = false
 	add_child(_glows)
+	# Room for every wind-up's motes at once (fading ones' too), sized once; after the glows, so drawn
+	# over them at the same z.
+	_placed = PlacedMotesScript.new(MOTE_Z, "GatherMotes", MOST * MOTES)
+	add_child(_placed)
 
 
 ## A wind-up of `caster`'s staff `staff` began, `seconds` long, its tip at `at`: its motes from

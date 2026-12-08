@@ -578,6 +578,9 @@ func tree_view() -> TreeViewScript:
 
 ## Y: swap the ring for the tree, or back. Pointing ends: the tree has no card to put in.
 func toggle_tree() -> void:
+	if _tree == null:
+		# Never opened: nothing to show it on.
+		return
 	_tree_open = not _tree_open
 	_rumble(UiHaptics.CHOOSE)
 	_tree.visible = _tree_open
@@ -719,6 +722,9 @@ func note_text() -> String:
 
 ## Move the marker as a click on a slot does (for P1's mouse and tests).
 func mark_slot(slot: int) -> void:
+	if _tree == null:
+		# Never opened: nothing laid out to mark.
+		return
 	var count: int = cards_of(_viewed).size()
 	if count == 0:
 		return

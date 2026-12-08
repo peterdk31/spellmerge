@@ -41,9 +41,8 @@ extends Control
 ##
 ## Its row of what the buttons do (`hud/widgets/action_row.gd`, as few words as may be): A "Take",
 ## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows chasing round); it cross-fades as the
-## focus moves on to a choice with other actions. It sits on the title's line, the title then at the
-## left and the row at the right, where both fit beside each other (so four choices still fit a
-## quarter of the screen side by side); else on a line of its own under the card, over a hairline.
+## focus moves on to a choice with other actions. It runs along the menu's bottom over a hairline, as
+## every Rail menu's prompts do (the owner, 2026-12-08: "Move to the bottom").
 ##
 ## In the flat look (HUD redesign H5a, a "Rail" menu): a glass card (`HudArt.glass` at `GLASS_MENU`)
 ## with the seat's colour along its top and its seat mark and pips at its top left (whose it is, by its
@@ -78,9 +77,8 @@ const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 const TITLE_LEADING: float = 3.0
 ## The air between the row of cards and the item card under it.
 const DETAIL_GAP: float = 3.0
-## The air over the action row on a line of its own, and between it and the title on theirs.
+## The air over the action row along its bottom (its hairline in the middle of it).
 const ACTIONS_GAP: float = 3.0
-const ACTIONS_SPACE: float = 8.0
 ## Frames to unroll (or roll up), to slide the rim to the next card, and to slide the row.
 const OPEN_FRAMES: int = 4
 const MOVE_FRAMES: int = 4
@@ -117,9 +115,8 @@ var _subjects: Array[Dictionary] = []
 var _card_seen: int = 0
 ## The hand X stepped the focused staff's card to (-1: its default, `ItemCardData.default_hand`).
 var _hand: int = -1
-## Its row of what the buttons do; true while it sits on the title's line (else under the item card).
+## Its row of what the buttons do, along its bottom.
 var _actions: ActionRowScript = null
-var _actions_inline: bool = false
 var _title: String = ""
 var _focused: int = -1
 var _open: bool = false
@@ -324,7 +321,6 @@ func step() -> void:
 		_show_detail()
 	_detail.step()
 	_actions.step()
-	_place_actions()
 
 
 ## True while any of its looks is still changing (for tests and screenshots).
@@ -474,31 +470,11 @@ func _show_actions() -> void:
 		entries.append(ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)))
 	entries.append(ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL))
 	_actions.show_entries(index, entries, _open and _unrolled > 0)
-	_place_actions()
 
 
-## On the title's line the row keeps to the right edge as its width eases.
-func _place_actions() -> void:
-	if _actions_inline:
-		_actions.position.x = roundf(size.x - LayoutScript.EDGE - _actions.width_now())
-
-
-## The room the action row takes under the card: none on the title's line.
+## The room the action row takes along its bottom, its gap over it included.
 func _actions_room() -> float:
-	return 0.0 if _actions_inline else ACTIONS_GAP + ActionRowScript.height()
-
-
-## The action row's width at its widest: X's entry on it, with the widest hand's glyph.
-func _widest_actions() -> float:
-	var widest: float = 0.0
-	for hand in ItemCardDataScript.HANDS:
-		var entries: Array[Dictionary] = [
-			ActionRowScript.entry(PICK_ACTION, TAKE_WORD),
-			ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)),
-			ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL),
-		]
-		widest = maxf(widest, _actions.measure(index, entries))
-	return widest
+	return ACTIONS_GAP + ActionRowScript.height()
 
 
 ## The room the item card takes under the row: the tallest choice's card on any hand it may be
@@ -556,15 +532,7 @@ func _lay_out() -> void:
 	var most: int = _cards.size()
 	var card_height: float = 0.0
 	var detail_room: float = 0.0
-	var actions_width: float = _widest_actions()
-	var font: Font = UiText.font()
-	var title_size: int = UiText.size_of(TITLE_ROLE)
-	_title_height = maxf(ceilf(font.get_height(title_size)), ActionRowScript.height()) + TITLE_LEADING
-	var title_width: float = _title_x() - LayoutScript.EDGE
-	var widest_title: float = 0.0
-	for title: String in [TITLE_TEXT % _cards.size(), REFUSED_TEXT, NO_REROLL_TEXT]:
-		widest_title = maxf(widest_title, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x)
-	title_width += widest_title
+	_title_height = ceilf(UiText.font().get_height(UiText.size_of(TITLE_ROLE))) + TITLE_LEADING
 	while true:
 		_layout.fit(_cards.size(), space.size.x, most)
 		card_height = 0.0
@@ -572,7 +540,6 @@ func _lay_out() -> void:
 			card_height = maxf(card_height, card.fit_width(_layout.card_width))
 		_detail.fit_width(_layout.menu_width() - LayoutScript.EDGE * 2.0)
 		detail_room = _detail_room()
-		_actions_inline = title_width + ACTIONS_SPACE + actions_width <= _layout.menu_width() - LayoutScript.EDGE * 2.0
 		if LayoutScript.EDGE * 2.0 + _title_height + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
 			break
 		most = _layout.shown - 1
@@ -589,10 +556,7 @@ func _lay_out() -> void:
 	_row.size = _cursor.size
 	_detail.position = Vector2(LayoutScript.EDGE, top + card_height + DETAIL_GAP)
 	var width: float = _layout.menu_width()
-	if _actions_inline:
-		_actions.position = Vector2(roundf(width - LayoutScript.EDGE - _actions.width_now()), LayoutScript.EDGE + floorf((_title_height - TITLE_LEADING - ActionRowScript.height()) * 0.5))
-	else:
-		_actions.position = Vector2(LayoutScript.EDGE, top + card_height + detail_room + ACTIONS_GAP)
+	_actions.position = Vector2(LayoutScript.EDGE, top + card_height + detail_room + ACTIONS_GAP)
 	_full_height = top + card_height + detail_room + _actions_room() + LayoutScript.EDGE
 	var at: Vector2 = (space.get_center() - Vector2(width, _full_height) * 0.5).round()
 	# Kept inside its room (its top left first, should it be bigger than the room).
@@ -671,13 +635,12 @@ func _title_x() -> float:
 
 func _draw() -> void:
 	# The glass with the seat's colour along its top and its mark at the top left, a hairline over the
-	# action row on its own line, the title after the mark; the cards keep their own outlines.
+	# action row along its bottom, the title after the mark; the cards keep their own outlines.
 	var seat: int = index % HudArt.PLAYERS.size()
 	var ramp: PackedColorArray = HudArt.player_ramp(seat)
 	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(size.x, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
 	HudArt.seat_mark(self, MARK_AT, Vector2.ONE, seat, ramp[HudArt.LIGHT])
-	if not _actions_inline:
-		HudArt.hairline(self, Vector2(LayoutScript.EDGE, _actions.position.y - floorf(ACTIONS_GAP * 0.5) - HudArt.A), size.x - LayoutScript.EDGE * 2.0, HAIRLINE)
+	HudArt.hairline(self, Vector2(LayoutScript.EDGE, _actions.position.y - floorf(ACTIONS_GAP * 0.5) - HudArt.A), size.x - LayoutScript.EDGE * 2.0, HAIRLINE)
 	var font: Font = UiText.font()
 	var title_size: int = UiText.size_of(TITLE_ROLE)
 	var x: float = _title_x()

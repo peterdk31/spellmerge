@@ -160,6 +160,15 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	visible = false
 	set_process(false)
+	for action in READ_ACTIONS:
+		_seen[action] = 0
+
+
+## Its parts (the tabs, the action row, the card) made and bound the first time it opens, never at
+## the HUD's start: four a HUD, most never opened in a run (tests/hud/test_hud_start_speed.gd).
+func _build() -> void:
+	if _card != null:
+		return
 	_tabs = MenuTabsScript.new()
 	_tabs.name = "Tabs"
 	add_child(_tabs)
@@ -178,8 +187,9 @@ func _ready() -> void:
 	_card.name = "Card"
 	_card.framed = false
 	_card_clip.add_child(_card)
-	for action in READ_ACTIONS:
-		_seen[action] = 0
+	_tabs.bind(_input)
+	_tabs.show_for(index)
+	_actions.bind(_input)
 
 
 ## Connect to the event bus, the focus service, the spell runtime (cards' names and icons) and the
@@ -189,9 +199,6 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 	_ui_focus = ui_focus
 	_spells = spells
 	_input = input
-	_tabs.bind(input)
-	_tabs.show_for(index)
-	_actions.bind(input)
 	if _events != null:
 		ViewLater.hear(_events.inventory_announced, _on_inventory_announced)
 		ViewLater.hear(_events.bag_changed, _on_bag_changed)
@@ -218,6 +225,7 @@ func is_open() -> bool:
 func open_inventory() -> bool:
 	if _open or _ui_focus == null:
 		return false
+	_build()
 	_ui_focus.close(index)
 	visible = true
 	var controls: Array[Control] = [self]
@@ -334,7 +342,7 @@ func hints_top() -> float:
 
 ## The action row's words (for tests).
 func action_words() -> String:
-	return _actions.words()
+	return _actions.words() if _actions != null else ""
 
 
 ## The mark (a hand's button) on list row `at` shown (for tests and screenshots).
@@ -343,6 +351,8 @@ func mark(at: int) -> ActionGlyphScript:
 
 
 func is_moving() -> bool:
+	if _card == null:
+		return false
 	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _list_alpha < 1.0 or _card.is_moving()
 
 
@@ -354,6 +364,9 @@ func _process(delta: float) -> void:
 
 ## Read Select and move the eases on. Called every frame while open or fading; tests call it.
 func step(delta: float) -> void:
+	if _card == null:
+		# Never opened: nothing made, nothing to move.
+		return
 	if _open:
 		if _presses(TOGGLE_ACTION) > 0:
 			close_inventory()

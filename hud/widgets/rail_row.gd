@@ -96,7 +96,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_THEME_CHANGED and is_inside_tree():
+	# Not before it is ready: it hears this as it enters the tree too, and `_ready` measures it then.
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
 		measure()
 
 

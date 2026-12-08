@@ -9,7 +9,9 @@ extends Control
 ## 2026-12-03, hub awakening HA-N): a small prompt each.
 ## None once the party departs (`run_departure_changed`, `party_rising`: the run has begun).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time.
-## Display only: it reads no input, sends nothing and never touches the simulation.
+## Display only: it reads no input, sends nothing and never touches the simulation. Each seat's prompt
+## is made the first time it is wanted (`prompt_of`), never at the HUD's start (most runs never light the
+## stone with four seats; tests/hud/test_hud_start_speed.gd).
 ##
 ##     prompts.bind(events, input)
 ##     prompts.step(delta, menus, to_screen, views, layer)    # every frame
@@ -28,7 +30,8 @@ const FADE_SECONDS: float = 0.2
 
 ## The input manager (whose seats are joined); null: the "PlayerInput" autoload, set by `bind`.
 var _input: InputManagerScript = null
-var _hints: Array[ItemHintScript] = []
+## By seat: its prompt, null until first wanted.
+var _hints: Array[ItemHintScript] = [null, null, null, null]
 ## By seat: how far its prompt is faded in (0 hidden, 1 full).
 var _shown: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## By seat: whether its prompt was wanted at the last step (its words are set as it becomes wanted).
@@ -46,19 +49,14 @@ var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for player in PLAYER_COUNT:
-		var hint := ItemHintScript.new()
-		hint.name = "StonePrompt%d" % (player + 1)
-		hint.visible = false
-		add_child(hint)
-		_hints.append(hint)
 
 
 ## Hear `events` and use `input` for the joined seats and the glyphs (null: the autoload).
 func bind(events: EventsScript, input: InputManagerScript) -> void:
 	_input = input if input != null else get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	for hint in _hints:
-		hint.bind(_input, null)
+		if hint != null:
+			hint.bind(_input, null)
 	if events != null:
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
 		ViewLater.hear(events.start_stone_placed, _on_start_stone_placed)
@@ -66,8 +64,15 @@ func bind(events: EventsScript, input: InputManagerScript) -> void:
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 
 
-## Seat `player`'s prompt (for tests and screenshots).
+## Seat `player`'s prompt (made the first time it is asked for; for tests and screenshots).
 func prompt_of(player: int) -> ItemHintScript:
+	if _hints[player] == null:
+		var hint := ItemHintScript.new()
+		hint.name = "StonePrompt%d" % (player + 1)
+		hint.visible = false
+		add_child(hint)
+		hint.bind(_input, null)
+		_hints[player] = hint
 	return _hints[player]
 
 
@@ -92,8 +97,12 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 	var split: bool = views != null and views.is_split()
 	_stacked.fill(0)
 	for player in PLAYER_COUNT:
-		var hint: ItemHintScript = _hints[player]
 		var want: bool = _lit and _stands and not _rising and not _departing and not menus[player] and _input != null and _input.is_joined(player)
+		if not want and _hints[player] == null:
+			# Never wanted yet: nothing made, nothing to fade.
+			_wanted[player] = false
+			continue
+		var hint: ItemHintScript = prompt_of(player)
 		if want and not _wanted[player]:
 			hint.show_item(player, STONE, {"name": TO_BEGIN}, "")
 		_wanted[player] = want

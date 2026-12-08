@@ -5,7 +5,11 @@ extends "res://tests/support/suite.gd"
 ## baking its body twice; a body is now baked once for its shape and size and shared. A fresh HUD,
 ## added to the tree with its services, is ready within `USUAL` times `SLACK` interpreted-GDScript
 ## references (tests/support/wall_clock.gd); baking each glyph's body afresh, as before, measured
-## 76 to 95.
+## 76 to 95. The flat look's surfaces (HUD redesign, 2026-12-07) took it back to 8.5 to 10.8 (more
+## nodes, each action glyph measured some three times as it started); since then the builders, the
+## Equipment and Inventory screens build their parts when first opened, the stone's prompts when first
+## wanted, a glyph measures again only when its font or size changed and a pause menu's row only once
+## it is ready: 5.6 to 5.8 on a quiet 4-core container (2026-12-08).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 # unit-test-alone
@@ -27,8 +31,9 @@ func after_each() -> void:
 	DirAccess.remove_absolute(SAVE_PATH)
 
 
-## A HUD made and started on services of its own (as tests/hud/test_pause_menu.gd makes one), then freed.
-func _start_one() -> void:
+## A HUD made and started on services of its own (as tests/hud/test_pause_menu.gd makes one), then freed;
+## `look`, if valid, is handed the started HUD before it is freed.
+func _start_one(look: Callable = Callable()) -> void:
 	var bus := EventsScript.new()
 	var input := InputManagerScript.new()
 	input.events = bus
@@ -44,6 +49,8 @@ func _start_one() -> void:
 	hud.set(&"settings", SettingsFile.new(SAVE_PATH))
 	root.add_child(hud)
 	check(hud.is_node_ready(), "the HUD is ready")
+	if look.is_valid():
+		look.call(hud)
 	root.remove_child(hud)
 	for node: Node in [hud, focus, input]:
 		node.free()
@@ -56,3 +63,14 @@ func test_a_hud_starts_quickly() -> void:
 	var timed: WallClock.Timed = WallClock.against(_start_one, WallClock.gdscript_reference, RUNS)
 	print("BENCH: a HUD's start: %.1f GDScript references (%d us; a reference %d us)" % [timed.multiple, timed.work_usec, timed.reference_usec])
 	check(timed.multiple <= USUAL * SLACK, "a HUD started in %.1f GDScript references, within %.1f" % [timed.multiple, USUAL * SLACK])
+
+
+## The menus not yet opened make nothing as the HUD starts: their parts come the first time each opens
+## (the builders, the Equipment and Inventory screens), the stone's prompts the first time one is wanted.
+func test_menus_not_yet_opened_make_nothing() -> void:
+	_start_one(func(hud: Node) -> void:
+		for seat in 4:
+			for menu in ["Radial", "Equipment", "Inventory"]:
+				var node: Node = hud.get_node("Root/%s%d" % [menu, seat + 1])
+				check_equal(node.get_child_count(), 0, "%s%d has no parts before it opens" % [menu, seat + 1])
+		check_equal(hud.get_node("Root/StonePrompts").get_child_count(), 0, "no stone prompt before one is wanted"))

@@ -5,10 +5,12 @@ extends "res://hud/builder/rings/ring_picker.gd"
 ## and the fan is drawn spread so the card under the stick is the one picked. Past the fan's
 ## edge the fan slides on under the stick; a fast sweep or easing off the stick unlocks it (the
 ## plain ring again), and letting go drops the pick. P1's mouse picks on the plain ring: it is
-## precise already. The numbers are first guesses, to tune by playing.
+## precise already. The numbers are first guesses, to tune by playing. Drawn in the flat look (HUD
+## redesign H5b): the fan's arc a gold accent, the cards outside it small marks in their kind's colour.
 
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const RadialMenuScript := preload("res://hud/widgets/radial_menu.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 ## Locks when the stick is pushed this far (0 to 1) and turns slower than STILL_SPEED (radians a
 ## second) for LOCK_TIME seconds.
@@ -104,7 +106,7 @@ func draw(radial: Control) -> bool:
 	var radius: float = RadialScript.RING_RADIUS
 	menu.draw_ring_line()
 	# The fan, outside the ring.
-	r.draw_arc(menu.center, radius + RadialScript.ARC_OUT, _anchor - FAN_HALF - PI * 0.5, _anchor + FAN_HALF - PI * 0.5, 32, Color(RadialScript.GOLD, 0.6), 2.0)
+	r.draw_arc(menu.center, radius + RadialScript.ARC_OUT, _anchor - FAN_HALF - PI * 0.5, _anchor + FAN_HALF - PI * 0.5, 32, Color(RadialScript.GOLD, 0.7), HudArt.ACCENT)
 	menu.draw_pointer()
 	var half: float = FAN_HALF * GAIN
 	var picked_at: float = NAN

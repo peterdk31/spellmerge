@@ -116,7 +116,7 @@ func _stage() -> void:
 	_base = StaffBase.new()
 	_base.slots = SLOTS
 	_input.add_virtual_device(PLAYER)
-	_radial = RadialScript.new()
+	_radial = _make_radial()
 	_radial.index = PLAYER
 	layer.add_child(_radial)
 	_radial.bind(_bus, focus, _spells, _input)
@@ -132,6 +132,11 @@ func _stage() -> void:
 		plans.append(_spells.staff_view(row, _base) if staff < STAFFS else {})
 	FakeCards.announce_staffs(_bus, PLAYER, plans)
 	_bus.player_stats_changed.emit(PLAYER, 80, 100, 60.0, 100.0)
+
+
+## The builder staged (the benchmark `tests/benchmark/builder_draw.gd` stages one that times its drawing).
+func _make_radial() -> RadialScript:
+	return RadialScript.new()
 
 
 ## The stand-in for the player: apply a request and announce the staff again.

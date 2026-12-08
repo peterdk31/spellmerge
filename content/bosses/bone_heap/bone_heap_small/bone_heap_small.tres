@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="Resource" path="res://content/bosses/bone_heap/music.tres" id="20_music"]
 [ext_resource type="PackedScene" path="res://content/bosses/bone_heap/bone_heap.tscn" id="2_scene"]
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
@@ -74,6 +75,8 @@ health_per_player = 0.5
 move_speed = 55.0
 contact_damage = 5
 scene = ExtResource("2_scene")
+music = ExtResource("20_music")
+music_from = 2
 size = 0.55
 coins = 0
 stats = SubResource("Resource_stats")

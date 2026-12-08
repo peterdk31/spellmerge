@@ -92,6 +92,20 @@ func test_the_burst_at_half_health() -> void:
 	check_equal(PILE.staffs[1].cards, [&"slam"] as Array[StringName], "their slam small")
 
 
+## Its own track (the owner, 2026-12-08): a tense layer while it stands, a second over it from its
+## burst on, and its Bone Piles wear the same track from there (`music_from`), so the music goes on.
+func test_its_music_goes_on_through_the_burst() -> void:
+	var registry: Node = root.get_node("Registry")
+	check(HEAP.music != null and HEAP.music.problems("bone_heap").is_empty(), "a track of its own")
+	check_equal(HEAP.music.layers.size(), 2, "two layers")
+	for layer: StringName in HEAP.music.layers:
+		check(registry.call("get_sound", layer) != null, "its layer '%s' is made" % layer)
+	check(HEAP.music.stacked, "stacked: the burst plays over the first layer")
+	check_equal(HEAP.phases[0].intensity, 2, "its burst raises the music")
+	check(PILE.music == HEAP.music, "the piles wear the same track")
+	check_equal(PILE.music_from, HEAP.phases[0].intensity, "from where the burst left it")
+
+
 func test_its_layered_body_and_face() -> void:
 	var body: Node = HEAP.scene.instantiate()
 	var sprite: Node = body.get_node("Sprite")

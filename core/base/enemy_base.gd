@@ -28,6 +28,10 @@ extends Resource
 ## the room's (`RoomBase.music`), and its phases raise its intensity (`EnemyPhase.intensity`). A
 ## sub-resource of its data, so the music comes with the boss (decision 17).
 @export var music: MusicTrack = null
+## The intensity its music starts at, before any phase (1: the first layer; `MusicTrack`): the pieces a
+## body bursts into (`EnemyPhase.bursts`) wear their caller's track where the burst left it, so the
+## music goes on as it was.
+@export_range(1, 4) var music_from: int = 1
 ## The sound its death plays in place of its death cue's (`enemy_death`, `boss_death`; empty: the
 ## cue's own), so a boss splinters as only it does while the cue stays everyone's.
 @export var death_sound: StringName = &""

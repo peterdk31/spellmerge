@@ -21,7 +21,7 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Scene:** an actor like an enemy's (see the broom's); `Stats` is added by the body from its data.
 - **Sounds:** its cues are `content/cues/` files with a prefix of its own (cues must sit in `content/cues`); each names a sound id whose recipe is `audio/sfx/<id>/`. A cue's `held` part lasts as long as its moment. `death_sound` replaces `boss_death`'s.
 - **Intro:** `boss_intro`, a `BossIntro` sub-resource (core/base/boss_intro.gd; docs/milestones/boss-intro.md): `portrait` (three 96×96 frames, or 192×192 at `@2x`: rest, mean, eyes), `lines` (at most three, at most 60 characters, the boss alone speaking), `accent` (a docs/STYLE.md ramp), `dark_cue`, `reveal_cue`. Checked by `BossIntro.problems`.
-- **Music:** `music`, a `MusicTrack` (core/base/music_track.gd); each phase raises the intensity.
+- **Music:** `music`, a `MusicTrack` (core/base/music_track.gd); each phase raises the intensity. A boss that bursts shares its track with its pieces (one `MusicTrack` file in its folder), and they start it where the burst left it (`EnemyBase.music_from`), so the music goes on (the Bone Heap's `music.tres`, its score `audio/music/boss_bone_heap/`).
 - **Room (optional):** a `boss` kind room in its biome, in a folder of its own (`content/rooms/<biome>/boss_<id>/`). The fight must work in any room.
 
 ### Its look

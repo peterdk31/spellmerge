@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="Resource" path="res://content/bosses/bone_heap/music.tres" id="20_music"]
 [ext_resource type="PackedScene" path="res://content/bosses/bone_heap/bone_heap.tscn" id="2_scene"]
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
@@ -118,6 +119,7 @@ script = ExtResource("6_phase")
 health_below = 0.5
 adds = Array[ExtResource("9_adds")]([SubResource("Resource_pieces")])
 look = SubResource("Resource_cracking")
+intensity = 2
 transition = 1.4
 bursts = true
 
@@ -132,6 +134,7 @@ health_per_player = 0.6
 move_speed = 28.0
 contact_damage = 8
 scene = ExtResource("2_scene")
+music = ExtResource("20_music")
 boss = true
 coins = 12
 stats = SubResource("Resource_stats")
@@ -141,5 +144,5 @@ staffs = Array[ExtResource("4_entry")]([SubResource("Resource_volley"), SubResou
 profile = SubResource("Resource_profile")
 phases = Array[ExtResource("6_phase")]([SubResource("Resource_burst")])
 biomes = Array[StringName]([&"crypt"])
-min_depth = 3
+min_depth = 2
 cost = 1

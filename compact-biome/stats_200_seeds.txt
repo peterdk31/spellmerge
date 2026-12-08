@@ -1,0 +1,6 @@
+compact_pull as defined, rooms 14 to 18: 200/200 made, 184 ms a seed
+  loop        50 maps, rule-broken 0, rooms 17.0, extra joins a map 0.84, doorway walk 64 px, rooms cover 48% of the box, box 2.21 long to short
+  branching   50 maps, rule-broken 0, rooms 17.1, extra joins a map 0.54, doorway walk 64 px, rooms cover 54% of the box, box 2.15 long to short
+  hub         57 maps, rule-broken 0, rooms 17.0, extra joins a map 0.60, doorway walk 64 px, rooms cover 55% of the box, box 2.00 long to short
+  long        43 maps, rule-broken 0, rooms 17.6, extra joins a map 0.28, doorway walk 64 px, rooms cover 48% of the box, box 2.46 long to short
+  all        200 maps, rule-broken 0, rooms 17.1, extra joins a map 0.57, doorway walk 64 px, rooms cover 51% of the box, box 2.19 long to short

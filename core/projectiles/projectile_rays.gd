@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_over_rows", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads"]
 
 var pm: Manager = null
 var _job_places: ProjectilePlaces = null
@@ -21,6 +21,7 @@ var _target_layer: PackedInt32Array
 var _target_key: PackedInt64Array
 var _target_owner: PackedInt32Array
 var _target_pos: PackedVector2Array
+var _over_rows: PackedInt32Array
 var _cell_head: PackedInt32Array
 var _target_next: PackedInt32Array
 var _room_grid: RoomGrid
@@ -223,7 +224,8 @@ func _ray_level(level: int) -> void:
 ## in `ray`) whose hit shape reaches into the wedge round `origin` from `from_angle` to
 ## `to_angle` radians off `direction` (`side` 1 counts clockwise on screen, -1 the other way;
 ## `to_angle` not below `from_angle`), out to `reach` pixels, with no wall between it and
-## `origin`. Only `exclude` is skipped (the body it is cast from: its caster's own body is hit
+## `origin` (its feet, for a body drawn over a wall: `ProjectileTargets.sight_point`). Only
+## `exclude` is skipped (the body it is cast from: its caster's own body is hit
 ## like any other). It sends nothing: it
 ## fills `sweep_nodes`, `sweep_points` (where the wedge meets the body, on its line from
 ## `origin`; for a whole circle `origin` itself, what strikes from there) and `sweep_heads` (the
@@ -275,7 +277,7 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 								low = sides.x if turn > 0.0 else -sides.y
 								high = sides.y if turn > 0.0 else -sides.x
 						var local: float = angle_difference(base, DMath.angle(to)) * turn
-						if local + high >= from_angle and local + low <= to_angle and not (walls and _room_grid.wall_hit(origin, _target_pos[t]) >= 0.0):
+						if local + high >= from_angle and local + low <= to_angle and not (walls and _room_grid.wall_hit(origin, _job_targets.sight_point(t)) >= 0.0):
 							var way: Vector2 = to / distance if distance > 0.0 else direction.normalized()
 							if found == sweep_nodes.size():
 								sweep_nodes.resize(found * 2)
@@ -518,6 +520,16 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 								found = _ray_keep(nodes, alongs, points, heads, found, wanted, t, start + along, closest, heading)
 						t = _target_next[t]
 			start += piece
+		if hit and walled and not _over_rows.is_empty():
+			# Cut short at a wall's foot, it still reaches the bodies drawn over that wall
+			# (`ProjectileTargets.past_wall`), each where it met the wall, after all on its path. Spent
+			# on one, it meets no wall (no spark, no `wall_met`), as a shot its hits spent. Only when it
+			# hits: its look between hits (and the native `ray_walks`) ends at the wall as before.
+			var cut: Vector2 = _path_point(used, reach)
+			var way: Vector2 = pm._path_heading
+			for t: int in _over_rows:
+				if t < _targets.size() and (_target_layer[t] & layers) != 0 and t != skip_at and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]) and _job_targets.past_wall(t, cut, way, wide) >= 0.0:
+					found = _ray_keep(nodes, alongs, points, heads, found, wanted, t, reach, cut, way)
 	var got: float = reach
 	if found > 0 and found == wanted:
 		# The beam is spent on its last target.

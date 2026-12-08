@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="RewardTable" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="Resource_staff_very_rare"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"very_rare"
+count = 1
+weight = 2.6
+
+[sub_resource type="Resource" id="Resource_staff_fabled"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"fabled"
+count = 1
+weight = 1.4
+
+[sub_resource type="Resource" id="Resource_relic_ember_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"ember_ward"
+count = 1
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_relic_rime_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"rime_ward"
+count = 1
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_relic_spark_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"spark_ward"
+count = 1
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_relic_hollow_mantle"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"hollow_mantle"
+count = 1
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_relic_kindred_braid"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"kindred_braid"
+count = 1
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_relic_splitting_seed"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"splitting_seed"
+count = 1
+weight = 1.0
+
+[sub_resource type="Resource" id="Resource_relic_echoing_bell"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"echoing_bell"
+count = 1
+weight = 1.0
+
+[sub_resource type="Resource" id="Resource_relic_big_bang"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"big_bang"
+count = 1
+weight = 0.6
+
+[resource]
+script = ExtResource("1_table")
+id = &"lair"
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_hollow_mantle"), SubResource("Resource_relic_kindred_braid"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell"), SubResource("Resource_relic_big_bang")])

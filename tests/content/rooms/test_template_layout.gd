@@ -141,13 +141,15 @@ func test_spawns_are_clear_of_props() -> void:
 
 
 ## A room that hosts a boss stands it at its first enemy spawn (Flow, in turn): every boss of the
-## room's biome at any depth (found by folder; none, nothing to check) fits there, its
+## room's biome at any depth (found by folder; none, nothing to check), and in a mini boss's lair
+## every mini boss of its biome (the owner, 2026-12-08), fits there, its
 ## body (hurt shape and ground, at its data's `size`) inside the room and clear of every wall, every
 ## hole (crypt rework, "Tests that change") and every prop it stands.
 func test_a_boss_room_holds_its_biomes_bosses_at_its_first_enemy_spawn() -> void:
 	var content: RunContent = registry.run_content()
 	for room in templates:
-		if not room.hosts(&"boss"):
+		var bosses: Array[EnemyBase] = _bosses_of(content, room)
+		if not _hosts_a_boss(content, room):
 			continue
 		var places: RoomPlaces = room.places()
 		check(not places.enemy_spawns.is_empty(), "%s hosts a boss: it has an enemy spawn" % room.id)
@@ -155,7 +157,7 @@ func test_a_boss_room_holds_its_biomes_bosses_at_its_first_enemy_spawn() -> void
 			continue
 		var props: Array[Resource] = places.placed_of(PropBase)
 		var props_at: PackedVector2Array = places.placed_at_of(PropBase)
-		for boss: EnemyBase in _bosses_of(content, room.biome):
+		for boss: EnemyBase in bosses:
 			var body: Rect2 = _body_box(boss)
 			body.position += places.enemy_spawns[0]
 			check(_bounds(room).grow(-TILE).encloses(body), "%s: %s at %s is inside the walls" % [room.id, boss.id, places.enemy_spawns[0]])
@@ -168,13 +170,28 @@ func test_a_boss_room_holds_its_biomes_bosses_at_its_first_enemy_spawn() -> void
 				check(not box.intersects(body), "%s: %s at %s is clear of the %s at %s" % [room.id, boss.id, places.enemy_spawns[0], (props[i] as PropBase).id, props_at[i]])
 
 
-## Every boss that names biome `biome` (`EnemyBase.biomes`), whatever depth it may first stand at:
-## a boss stands in a run's last row, deeper than any `min_depth`.
-func _bosses_of(content: RunContent, biome: StringName) -> Array[EnemyBase]:
+## True when `room` hosts a kind filled with one boss or one mini boss.
+func _hosts_a_boss(content: RunContent, room: RoomBase) -> bool:
+	for id: StringName in room.kinds:
+		var kind: RoomKind = content.kind(id)
+		if kind != null and (kind.fill == RoomKind.FILL_BOSS or kind.fill == RoomKind.FILL_MINI_BOSS):
+			return true
+	return false
+
+
+## Every boss `room` may stand, whatever depth it may first stand at (a boss stands in a run's last
+## row, deeper than any `min_depth`): its biome's bosses for a boss's room, its mini bosses for a
+## lair (`RunContent.boss_pool`, `mini_boss_pool`).
+func _bosses_of(content: RunContent, room: RoomBase) -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
-	for enemy: EnemyBase in content.enemies:
-		if enemy.boss and enemy.biomes.has(biome):
-			found.append(enemy)
+	for id: StringName in room.kinds:
+		var kind: RoomKind = content.kind(id)
+		if kind == null:
+			continue
+		if kind.fill == RoomKind.FILL_BOSS:
+			found.append_array(content.boss_pool(room.biome, EnemyBase.MOST_MIN_DEPTH))
+		elif kind.fill == RoomKind.FILL_MINI_BOSS:
+			found.append_array(content.mini_boss_pool(room.biome, EnemyBase.MOST_MIN_DEPTH))
 	return found
 
 

@@ -3,9 +3,15 @@ extends Control
 ## builder was removed, owner 2026-11-11). It fills the player's quarter of the screen, laid out the same in every quarter (the column on
 ## the left, the ring on its right; owner, 2026-10-31, docs/milestones/M2-builder-tree.md), never
 ## pauses the game, and is drawn in code at the view's 1x pixels. While it is open the corner
-## panel is hidden (`hud/panels`): thin HP and MP bars framed in the player's colour sit on top of
-## the column instead, so health stays in view during a fight.
+## panel is hidden (`hud/panels`): thin HP and MP bars sit on top of the column instead, so health
+## stays in view during a fight.
 ##
+## - **The look** (HUD redesign H5b, the menus' "Rail" over play): a faint veil over the quarter,
+##   the column a glass card (`HudArt.glass`) with the seat's colour along its top and its mark and
+##   pips, flat tiles, hairlines, a gold focus ring that slides to the marked slot, the hub a glass
+##   disc, the tree a glass card, the hint row slim chips (the radial menu draws these in the same look); every word
+##   in the thin face's roles (`UiText`), laid out again as the Text size changes. Words over the
+##   game (round the ring, the hints) are in the thin face's one-pixel outline.
 ## - **The ring:** every card of the bag on a circle, grouped by kind (carriers, modifiers,
 ##   infusions, triggers, multicasts) with a coloured arc and a gap between kinds, each kind A to Z
 ##   by the name shown, clockwise from the top (owner, 2026-11-11; `ring_order`); or, with the
@@ -104,8 +110,9 @@ const PLAYER_COUNT: int = 4
 const STAFF_COUNT: int = 4
 ## Each hand's button, by hand (0 RB, 1 RT, 2 LB, 3 LT): its tab's glyph.
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
-## The strip of staffs: a bag staff's tab, a tab's height, the gap between tabs and the frame a
-## hand's tab draws round its glyph (so a tab never reads as the paging glyphs beside the strip).
+## The strip of staffs: a bag staff's tab, a tab's least height (a slim chip's and the room round
+## it, when more), the gap between tabs and the room a hand's tab keeps round its glyph (so a tab
+## never reads as the paging glyphs beside the strip).
 const TAB_WIDTH: float = 12.0
 const TAB_HEIGHT: float = 12.0
 const TAB_GAP: float = 1.0
@@ -118,9 +125,6 @@ const KINDS: Array[StringName] = CardKindsScript.KINDS
 const KIND_WORDS: Dictionary = CardKindsScript.WORDS
 const KIND_COLORS: Dictionary = CardKindsScript.COLORS
 const OUTLINE: Color = Color("#14121f")
-const TILE: Color = Color("#2b2840")
-const EMPTY: Color = Color("#1b1929")
-const LINE: Color = Color("#4a4663")
 const TEXT: Color = Color("#f4f1ea")
 const MUTED: Color = Color("#a39fb8")
 const DIM: Color = RadialMenuScript.DIM
@@ -128,19 +132,27 @@ const GOLD: Color = Color("#f2c230")
 const WARN: Color = Color("#e0592f")
 ## The frames round the casts of the cycle in the slots, every other cast in the other shade.
 const GROUP_COLORS: Array[Color] = [Color("#f4f1ea"), Color("#a39fb8")]
+## The flat look: the faint veil over the quarter (the game shows through it; the column, the hub
+## and the tree are glass over it), the hairlines, the empty slots' fill, the ring's tiles (dark, so
+## an icon reads over a bright floor) and how fast the focus ring slides (a share of the way a
+## sixtieth of a second, eased; it lands within RING_LANDED of its slot).
+const VEIL: Color = Color(0.078, 0.071, 0.122, 0.3)
+const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.12)
+const RING_TILE: Color = Color(0.078, 0.071, 0.122, 0.86)
+const RING_SLIDE: float = 0.35
+const RING_LANDED: float = 0.05
+## The room inside the column's glass, and the label over its lines.
+const PAD: float = 3.0
+const HEADER_TEXT: String = "BUILDER"
 
 ## The layout, in the view's pixels from the quarter's top left, the same in every quarter.
 const EDGE: float = 4.0
 const COLUMN_WIDTH: float = 112.0
-## The HP and MP lines on top of the column: two lines 3 px tall in their troughs (HP over MP),
-## 1 px apart, 7 px in all; no frame round them (ART4).
-const BARS_HEIGHT: float = 7.0
-## How tall each of the two lines is, and how far outside their top-left corner the player's corner
-## mark starts.
-const LINE_HEIGHT: float = 3.0
-const MARK_OUT: Vector2 = Vector2(3.0, 2.0)
-const TABS_FROM_TOP: float = 11.0
-const SLOTS_FROM_TOP: float = 26.0
+## The HP and MP lines under the column's label: two lines 2 px tall in their troughs (HP over MP),
+## 1 px apart, 5 px in all; no frame round them (ART4).
+const BARS_HEIGHT: float = 5.0
+## How tall each of the two lines is.
+const LINE_HEIGHT: float = 2.0
 ## The bars' colours, the corner panel's lines' (`meter_line.gd`); each player's colour is
 ## `HudArt.player_ramp`.
 const HEALTH_COLOR: Color = MeterLineScript.HEALTH_COLOR
@@ -162,8 +174,6 @@ const ICON_MIN: float = 10.0
 const ICON_SIZE: float = 16.0
 ## A gap between two kinds is this many cards wide.
 const GAP_WIDTH: float = 0.6
-const LINE_STEP: float = 9.0
-const HINT_HEIGHT: float = RadialMenuScript.HINT_HEIGHT
 
 ## The left stick moves the marker past MOVE_THRESHOLD, again after MOVE_DELAY seconds held, then
 ## every MOVE_REPEAT. (Pointing, its hysteresis and P1's mouse on the ring are the radial menu's.)
@@ -299,6 +309,15 @@ var _slots_at: Vector2 = Vector2.ZERO
 var _info: Rect2 = Rect2()
 var _ring_side: Rect2 = Rect2()
 var _kinds_at: Vector2 = Vector2.ZERO
+## The column's label's top left, and the strip's tabs' height (a slim chip's, with room round it).
+var _header_at: Vector2 = Vector2.ZERO
+var _tab_height: float = TAB_HEIGHT
+## The focus ring round the marked slot as drawn: it slides to the slot (`_slide_ring`); a zero size
+## puts it there at once (on opening).
+var _ring_at: Rect2 = Rect2()
+## Each text role's line (`_line`), measured at the text size `_lines_size` (-1: not yet).
+var _lines: PackedFloat32Array = PackedFloat32Array()
+var _lines_size: int = -1
 
 ## Button glyphs: the strip's paging (LB, RB) and each hand's tab (RB, RT, LB, LT), the hints
 ## (`HINT_ACTIONS`) and the kind row (d-pad).
@@ -399,6 +418,7 @@ func open_builder() -> bool:
 	_move_dir = Vector2i.ZERO
 	_flyers.clear()
 	_fading.clear()
+	_ring_at = Rect2()
 	if not holds_staff(_viewed):
 		_viewed = _held_from(_viewed, 1)
 	_strip_first = 0
@@ -563,7 +583,7 @@ func layout_parts() -> Dictionary:
 	var center: Vector2 = _menu.center
 	return {
 		"quarter": _quarter, "column": _column,
-		"bars": Rect2(_bars_at, Vector2(COLUMN_WIDTH, BARS_HEIGHT)),
+		"bars": Rect2(_bars_at, Vector2(COLUMN_WIDTH - PAD * 2.0, BARS_HEIGHT)),
 		"slots": Rect2(_slots_at - Vector2(3.0, 3.0), Vector2(SLOT_STEP * SLOT_COLUMNS + 4.0, SLOT_STEP * SLOT_ROWS + 4.0)),
 		"info": _info,
 		"ring": Rect2(center - Vector2(reach, reach), Vector2(reach, reach) * 2.0),
@@ -586,10 +606,10 @@ func card_info() -> Dictionary:
 	var kind: StringName = _spells.component_kind(id)
 	var level: int = CardLevels.level_at(levels_of(_viewed), _slot)
 	var stats: PackedStringArray = _spells.component_stats(id, level) if kind != &"trigger" else PackedStringArray()
-	var lines: PackedStringArray = _wrap(_spells.component_description(id), _info.size.x - 6.0)
+	var lines: PackedStringArray = _wrap(_spells.component_description(id), _info.size.x)
 	if level > CardLevels.FIRST:
 		# What its level does (run loop RL6a, its own rules RL6c); its numbers below are at its level.
-		var leveled: PackedStringArray = _wrap(_spells.component_level_line(id, level), _info.size.x - 6.0)
+		var leveled: PackedStringArray = _wrap(_spells.component_level_line(id, level), _info.size.x)
 		leveled.append_array(lines)
 		lines = leveled
 	return {
@@ -698,8 +718,10 @@ func step(delta: float) -> void:
 	if _note_left > 0.0:
 		_note_left -= delta
 		_dirty = true
-	if not _flyers.is_empty() or not _fading.is_empty() or _clear_held >= 0.0 or _menu.pointed_for(_clock) < POP_TIME or _clock - _marker_at < POP_TIME \
+	if not _flyers.is_empty() or not _fading.is_empty() or _clear_held >= 0.0 or _menu.pointed_for(_clock) < POP_TIME \
 			or (ring_picker != null and ring_picker.is_animating()):
+		_dirty = true
+	if _slide_ring(delta):
 		_dirty = true
 	if _fading.size() > 0 and _clock - _fade_start >= FADE_TIME:
 		_fading.clear()
@@ -712,12 +734,46 @@ func step(delta: float) -> void:
 			_tree.set_marked(_slot)
 		_refresh_hints()
 		if _strip_stale or _hand_glyph_widths() != _strip_glyphs:
+			# A chip resized (a new device, the Text size): lay out again round its new size.
+			_place()
 			_place_strip()
 		queue_redraw()
 
 
 func _process(delta: float) -> void:
 	step(delta)
+
+
+## The Text size changed: lay it out again and redraw (every word is drawn here by hand).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_inside_tree() and _open:
+		_place()
+		_strip_stale = true
+		_changed()
+
+
+## Slide the focus ring `delta` seconds on toward the marked slot (eased: a share of the way each
+## sixtieth of a second; Smooth, never a jump); true while it moves.
+func _slide_ring(delta: float) -> bool:
+	var target: Rect2 = _slot_rect(_slot) if _slot_shown(_slot) else _ring_at
+	if target.size == Vector2.ZERO:
+		return false
+	if _ring_at.size == Vector2.ZERO:
+		_ring_at = target
+		return true
+	if _ring_at.position.distance_to(target.position) <= RING_LANDED:
+		if _ring_at == target:
+			return false
+		_ring_at = target
+		return true
+	var share: float = 1.0 - pow(1.0 - RING_SLIDE, delta * 60.0)
+	_ring_at = Rect2(_ring_at.position.lerp(target.position, share), target.size)
+	return true
+
+
+## The focus ring as drawn now (for tests).
+func focus_ring_rect() -> Rect2:
+	return _ring_at
 
 
 # --- Input ------------------------------------------------------------------------------
@@ -1323,26 +1379,34 @@ func _place() -> void:
 		# Its seat's quarter as the HUD has it now (the equal split's panes may move it).
 		_quarter.position = quarter_at
 	# Every quarter as player 1's: the column on the left, the ring on its right (owner, 2026-10-31).
+	# The column is a glass card: its label (with the seat's mark), the bars, the strip, the slots and
+	# the card's info, each under the last; the label's and the info's lines follow the Text size.
 	var column_x: float = _quarter.position.x + EDGE
 	var top: float = _quarter.position.y + 2.0
 	_column = Rect2(column_x, top, COLUMN_WIDTH, _quarter.size.y - 4.0)
-	_bars_at = Vector2(column_x, top)
-	_tabs_at = Vector2(column_x + 2.0, top + TABS_FROM_TOP)
-	_slots_at = Vector2(column_x + 4.0, top + SLOTS_FROM_TOP)
-	var info_top: float = _slots_at.y + SLOT_STEP * SLOT_ROWS + 2.0
-	_info = Rect2(column_x + 2.0, info_top, COLUMN_WIDTH - 4.0, _quarter.end.y - 3.0 - info_top)
+	var inner_x: float = column_x + PAD
+	var inner_width: float = COLUMN_WIDTH - PAD * 2.0
+	_header_at = Vector2(inner_x, top + PAD)
+	_bars_at = Vector2(inner_x, _header_at.y + maxf(_line(UiText.Role.LABEL), HudArt.MARK_ARM) + 1.0)
+	_tab_height = maxf(TAB_HEIGHT, ActionGlyphScript.slim_height() + 4.0)
+	_tabs_at = Vector2(inner_x, _bars_at.y + BARS_HEIGHT + 2.0)
+	_slots_at = Vector2(column_x + floorf((COLUMN_WIDTH - (SLOT_STEP * SLOT_COLUMNS - (SLOT_STEP - SLOT_SIZE))) * 0.5), _tabs_at.y + _tab_height + 2.0)
+	var info_top: float = _slots_at.y + SLOT_STEP * SLOT_ROWS
+	_info = Rect2(inner_x, info_top, inner_width, _column.end.y - PAD - info_top)
 	var ring_left: float = column_x + COLUMN_WIDTH + EDGE
 	var ring_right: float = _quarter.end.x - EDGE
 	_menu.center = Vector2(floorf((ring_left + ring_right) * 0.5), _quarter.position.y + RING_FROM_EDGE)
-	_menu.hints_at = Vector2(ring_left, _quarter.end.y - HINT_HEIGHT - 2.0)
+	_menu.hints_at = Vector2(ring_left, _quarter.end.y - _menu.hint_height() - 2.0)
 	_kinds_at = Vector2(_menu.center.x, _quarter.position.y + 2.0)
-	# The ring's side, from the top down to the hint row: the tree's space (part T5).
-	_ring_side = Rect2(ring_left, top, ring_right - ring_left, _menu.hints_at.y - 1.0 - top)
-	_tree.position = _ring_side.position
-	_tree.size = _ring_side.size
+	# The ring's side, from the top down to the hint row: the tree's space (part T5), a glass card
+	# with the tree inside its room.
+	_ring_side = Rect2(ring_left, top, ring_right - ring_left, _menu.hints_at.y - 2.0 - top)
+	_tree.position = _ring_side.position + Vector2(PAD, PAD)
+	_tree.size = _ring_side.size - Vector2(PAD, PAD) * 2.0
 	var tab_x: float = _tabs_at.x
-	_glyph_prev.position = Vector2(tab_x, _tabs_at.y)
-	_glyph_next.position = Vector2(tab_x + _glyph_prev.custom_minimum_size.x + 3.0 + _strip_width() + 1.0, _tabs_at.y)
+	var glyph_y: float = _tabs_at.y + floorf((_tab_height - _glyph_prev.custom_minimum_size.y) * 0.5)
+	_glyph_prev.position = Vector2(tab_x, glyph_y)
+	_glyph_next.position = Vector2(tab_x + _glyph_prev.custom_minimum_size.x + 3.0 + _strip_width() + 1.0, glyph_y)
 
 
 func _row_of(slot: int) -> int:
@@ -1387,7 +1451,7 @@ func _refresh_hints() -> void:
 func _kind_tabs_width() -> float:
 	var width: float = 0.0
 	for kind in _kinds:
-		width += _text_width(String(KIND_WORDS[kind]).left(1)) + 7.0
+		width += ceilf(_text_width(String(KIND_WORDS[kind]).left(1), UiText.Role.LABEL)) + 7.0
 	return width - 2.0
 
 
@@ -1399,35 +1463,49 @@ func _changed() -> void:
 		set_process(true)
 
 
-func _text_width(text: String) -> float:
-	return _menu.text_width(text)
+## The width of `text` in the thin face's `role` at the Text size now.
+func _text_width(text: String, role: UiText.Role = UiText.Role.BODY) -> float:
+	return UiText.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(role)).x
 
 
-## Draw `text` with its top left at `at` (or centred on `at.x`).
-func _text(text: String, at: Vector2, color: Color, centered: bool = false) -> void:
-	_menu.draw_text(text, at, color, centered)
+## A line of the thin face's `role`, whole layout pixels.
+func _line(role: UiText.Role) -> float:
+	if _lines_size != UiText.text_size:
+		_lines_size = UiText.text_size
+		_lines.resize(UiText.VARIATIONS.size())
+		for at in _lines.size():
+			_lines[at] = ceilf(UiText.font().get_height(UiText.size_of(at as UiText.Role)))
+	return _lines[role]
 
 
-func _frame(rect: Rect2, color: Color) -> void:
-	draw_rect(rect, color, false, 1.0)
-
-
-## A frame one art pixel thin (ART4): what parts a slot from the game, never a border.
-func _thin(rect: Rect2, color: Color) -> void:
-	HudArt.ring(self, rect, color)
+## Draw `text` with its top left at `at` (or centred on `at.x`) in the thin face's `role`; `outlined`
+## (words over the game, not on glass) in its one-pixel outline.
+func _text(text: String, at: Vector2, color: Color, centered: bool = false, role: UiText.Role = UiText.Role.BODY, outlined: bool = false) -> void:
+	var font: Font = UiText.font()
+	var size: int = UiText.size_of(role)
+	var x: float = at.x - (_text_width(text, role) * 0.5 if centered else 0.0)
+	var baseline := Vector2(roundf(x * 2.0) * 0.5, roundf(at.y + font.get_ascent(size)))
+	if outlined:
+		draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, RadialMenuScript.FLAT_TEXT_OUTLINE, OUTLINE)
+	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
 func _draw() -> void:
 	if not _open:
 		return
-	draw_rect(_quarter, RadialMenuScript.SHADE)
+	draw_rect(_quarter, VEIL)
+	HudArt.glass(self, _column, HudArt.GLASS_MENU, 0, HudArt.player_ramp(index)[HudArt.LIGHT])
 	_draw_bars()
 	_draw_tabs()
 	_draw_slots()
 	_draw_info()
-	if not _tree_open:
+	if _tree_open:
+		HudArt.glass(self, _ring_side, HudArt.GLASS_MENU)
+	else:
 		_draw_ring()
 		_draw_hub()
+	# The hint row over a hairline, as the menus' prompts.
+	HudArt.hairline(self, Vector2(_ring_side.position.x, _menu.hints_at.y - 1.0), _ring_side.size.x, HAIRLINE)
 	_menu.draw_hints()
 	_draw_flyers()
 
@@ -1452,7 +1530,7 @@ func _place_strip() -> void:
 			widths.append(TAB_WIDTH)
 	var left: float = _tabs_at.x + _glyph_prev.custom_minimum_size.x + 3.0
 	var room: float = _strip_width()
-	_glyph_next.position = Vector2(left + room + 1.0, _tabs_at.y)
+	_glyph_next.position = Vector2(left + room + 1.0, _glyph_prev.position.y)
 	var shown: int = _tab_numbers.find(_viewed)
 	if shown >= 0:
 		_strip_first = mini(_strip_first, shown)
@@ -1461,7 +1539,7 @@ func _place_strip() -> void:
 	_strip_first = clampi(_strip_first, 0, maxi(_tab_numbers.size() - 1, 0))
 	var x: float = left
 	for at in _tab_numbers.size():
-		var rect := Rect2(x, _tabs_at.y - 1.0, widths[at], TAB_HEIGHT)
+		var rect := Rect2(x, _tabs_at.y, widths[at], _tab_height)
 		var visible_tab: bool = at >= _strip_first and rect.end.x <= left + room
 		if at < _strip_first:
 			rect.position.x = -1000.0
@@ -1474,7 +1552,7 @@ func _place_strip() -> void:
 		if hand != NONE:
 			var glyph: ActionGlyphScript = _hand_glyphs[hand]
 			glyph.visible = _open and visible_tab
-			glyph.position = rect.position + Vector2(floorf((rect.size.x - glyph.custom_minimum_size.x) * 0.5), 1.0)
+			glyph.position = rect.position + Vector2(floorf((rect.size.x - glyph.custom_minimum_size.x) * 0.5), floorf((rect.size.y - glyph.custom_minimum_size.y) * 0.5))
 			glyph.modulate = Color(1.0, 1.0, 1.0, 1.0 if _tab_numbers[at] != NONE else 0.35)
 
 
@@ -1489,10 +1567,10 @@ func _hand_glyph_widths() -> float:
 ## The strip's width: the column's room between the paging glyphs, less the shown rows' range
 ## when the staff has more slots than show.
 func _strip_width() -> float:
-	var room: float = COLUMN_WIDTH - 4.0 - _glyph_prev.custom_minimum_size.x - 3.0 - 1.0 - _glyph_next.custom_minimum_size.x
+	var room: float = COLUMN_WIDTH - PAD * 2.0 - _glyph_prev.custom_minimum_size.x - 3.0 - 1.0 - _glyph_next.custom_minimum_size.x
 	var count: int = cards_of(_viewed).size()
 	if ceili(float(count) / float(SLOT_COLUMNS)) > SLOT_ROWS:
-		room -= _text_width("%d-%d" % [count, count]) + 4.0
+		room -= _text_width("%d-%d" % [count, count], UiText.Role.LABEL) + 4.0
 	return room
 
 
@@ -1513,6 +1591,8 @@ func strip_tabs() -> Array[Dictionary]:
 	return out
 
 
+## The strip's tabs, as the menus' tabs: the shown one a faint fill with a gold underline, a held
+## one a quiet tile, an empty hand's a faint ring under its dim glyph; a bag staff's tab its head.
 func _draw_tabs() -> void:
 	var hidden_before: bool = false
 	var hidden_after: bool = false
@@ -1526,32 +1606,33 @@ func _draw_tabs() -> void:
 			continue
 		var staff: int = _tab_numbers[at]
 		if staff == NONE:
-			# An empty hand: a thin outline under its dim glyph, never shown.
-			_thin(rect, LINE)
+			# An empty hand: a faint ring under its dim glyph, never shown.
+			HudArt.cut_ring(self, rect, HudArt.SEGMENT_RING)
 			continue
 		var on: bool = staff == _viewed
-		# A quiet tab with no frame; the one shown a gold slot (ART4).
-		draw_rect(HudArt.inside_cut(rect), LINE if not on else GOLD.darkened(0.35))
+		HudArt.flat_tile(self, rect, HudArt.SEGMENT_CHOSEN if on else HudArt.TILE_EMPTY)
 		if on:
-			HudArt.tile(self, rect, HudArt.SPARK[HudArt.LIGHT], HudArt.SPARK[HudArt.BASE])
+			HudArt.accent_bar(self, Vector2(rect.position.x, rect.end.y - HudArt.ACCENT), rect.size.x, GOLD)
 		if _tab_hands[at] == NONE:
 			# A staff in the bag: its head.
 			var base: StaffBase = _plan(staff).get("staff") as StaffBase
+			var head := Rect2(rect.position + Vector2(1.0, floorf((rect.size.y - 10.0) * 0.5)), Vector2(10.0, 10.0))
 			if base != null and base.head != null:
-				StaffHeadScript.draw(self, base.head, Rect2(rect.position + Vector2(1.0, 0.5), Vector2(10.0, 10.0)), index)
+				StaffHeadScript.draw(self, base.head, head, index)
 			else:
-				_text("*", Vector2(rect.get_center().x, rect.position.y + 1.0), OUTLINE if on else TEXT, true)
+				_text("*", Vector2(rect.get_center().x, head.position.y + 1.0), TEXT if on else MUTED, true, UiText.Role.LABEL)
 	# More staffs past an end of the strip: a small gold notch under that end.
-	var y: float = _tabs_at.y + TAB_HEIGHT
+	var y: float = _tabs_at.y + _tab_height + 1.0
 	if hidden_before:
-		draw_rect(Rect2(_glyph_prev.position.x + _glyph_prev.custom_minimum_size.x + 1.0, y, 2.0, 2.0), GOLD)
+		HudArt.accent_bar(self, Vector2(_glyph_prev.position.x + _glyph_prev.custom_minimum_size.x + 1.0, y), 2.0, GOLD)
 	if hidden_after:
-		draw_rect(Rect2(_glyph_next.position.x - 3.0, y, 2.0, 2.0), GOLD)
+		HudArt.accent_bar(self, Vector2(_glyph_next.position.x - 3.0, y), 2.0, GOLD)
 	var count: int = cards_of(_viewed).size()
 	var rows: int = ceili(float(count) / float(SLOT_COLUMNS))
 	if rows > SLOT_ROWS:
 		# Which rows show, when the staff has more than fit.
-		_text("%d-%d" % [_first_row * SLOT_COLUMNS + 1, mini((_first_row + SLOT_ROWS) * SLOT_COLUMNS, count)], Vector2(_glyph_next.position.x + _glyph_next.custom_minimum_size.x + 4.0, _tabs_at.y + 1.0), DIM)
+		var range_words: String = "%d-%d" % [_first_row * SLOT_COLUMNS + 1, mini((_first_row + SLOT_ROWS) * SLOT_COLUMNS, count)]
+		_text(range_words, Vector2(_glyph_next.position.x + _glyph_next.custom_minimum_size.x + 4.0, _tabs_at.y + floorf((_tab_height - _line(UiText.Role.LABEL)) * 0.5)), MUTED, false, UiText.Role.LABEL)
 
 
 func _draw_slots() -> void:
@@ -1573,15 +1654,14 @@ func _draw_slots() -> void:
 		var rect: Rect2 = _slot_rect(slot)
 		var id: StringName = cards[slot]
 		if id == NO_CARD or landing.has(slot):
-			draw_rect(rect, EMPTY)
-			_thin(rect, LINE)
+			HudArt.flat_tile(self, rect, HudArt.TILE_EMPTY)
 		elif previewing and slot == _slot:
-			draw_rect(rect, EMPTY)
+			HudArt.flat_tile(self, rect, HudArt.TILE_EMPTY)
 			_draw_icon(id, rect, 0.55)
 		else:
 			_draw_card(id, rect, 1.0)
 		if id != NO_CARD and not landing.has(slot) and wasted.has(slot):
-			_text("!", rect.position + Vector2(rect.size.x - 4.0, -1.0), WARN)
+			_text("!", rect.position + Vector2(rect.size.x - 3.0, 0.0), WARN, false, UiText.Role.LABEL, true)
 		if fade > 0.0 and slot < _fading.size() and _fading[slot] != NO_CARD:
 			_draw_card(_fading[slot], rect, fade)
 	_draw_groups(_groups_of(plan, cards.size()))
@@ -1590,30 +1670,25 @@ func _draw_slots() -> void:
 		if _slot_shown(slot) and cards[slot] != NO_CARD and not landing.has(slot) and not (previewing and slot == _slot):
 			LevelPips.draw(self, _slot_rect(slot).position, CardLevels.level_at(levels, slot))
 	# The marked slot: the pointed card faded in it (drawn above when previewing; a caret where a
-	# push is refused, the staff being full), then the gold marker with corner ticks, so it reads
-	# without its colour.
+	# push is refused, the staff being full), then the focus ring: gold, its corners cut, sliding to
+	# the slot (`_slide_ring`), so it reads by its shape as well as its colour.
 	if _slot < cards.size() and _slot_shown(_slot):
 		var mark: Rect2 = _slot_rect(_slot)
 		if _menu.pointed != NONE and not previewing:
 			var ghost: StringName = _entries[_menu.pointed]["id"]
 			if put == Put.PUSH and cards[_slot] != NO_CARD:
-				draw_rect(Rect2(mark.position.x - 2.0, mark.position.y - 1.0, 2.0, mark.size.y + 2.0), GOLD)
+				HudArt.accent_bar(self, Vector2(mark.position.x - 2.0, mark.position.y - 1.0), mark.size.y + 2.0, GOLD, true)
 			else:
-				draw_rect(mark, EMPTY)
+				HudArt.flat_tile(self, mark, HudArt.TILE_EMPTY)
 				_draw_icon(ghost, mark, 0.55)
-		var grow: float = 1.0 if _clock - _marker_at < POP_TIME else 0.0
-		var frame: Rect2 = mark.grow(2.0 + grow)
-		_frame(frame, GOLD)
-		draw_rect(Rect2(frame.position - Vector2(1.0, 1.0), Vector2(3.0, 1.0)), GOLD)
-		draw_rect(Rect2(frame.position - Vector2(1.0, 1.0), Vector2(1.0, 3.0)), GOLD)
-		draw_rect(Rect2(frame.end - Vector2(2.0, 0.0), Vector2(3.0, 1.0)), GOLD)
-		draw_rect(Rect2(frame.end - Vector2(0.0, 2.0), Vector2(1.0, 3.0)), GOLD)
+	if _ring_at.size != Vector2.ZERO and _slot < cards.size() and _slot_shown(_slot):
+		HudArt.focus_ring(self, _ring_at.grow(1.0), 1.0)
 	if _clear_held >= CLEAR_SHOW:
 		var share: float = clampf(_clear_held / CLEAR_HOLD, 0.0, 1.0)
 		var shown: int = mini(cards.size() - _first_row * SLOT_COLUMNS, SLOT_ROWS * SLOT_COLUMNS)
-		var box := Rect2(_slots_at - Vector2(3.0, 3.0), Vector2(SLOT_STEP * SLOT_COLUMNS + 4.0, SLOT_STEP * ceili(float(shown) / float(SLOT_COLUMNS)) + 4.0))
-		_thin(box, Color(WARN, 0.3 + 0.6 * share))
-		draw_rect(Rect2(box.position.x, box.end.y, box.size.x * share, 2.0), WARN)
+		var box := Rect2(_slots_at - Vector2(3.0, 3.0), Vector2(SLOT_STEP * SLOT_COLUMNS + 4.0, SLOT_STEP * ceili(float(shown) / float(SLOT_COLUMNS)) + 2.0))
+		HudArt.cut_ring(self, box, Color(WARN, 0.3 + 0.6 * share))
+		HudArt.accent_bar(self, Vector2(box.position.x, box.end.y - HudArt.ACCENT - HudArt.A), box.size.x * share, WARN)
 
 
 ## The casts of the cycle (owner, 2026-10-27: "show these groups when building the staff"): the
@@ -1665,11 +1740,12 @@ func _groups_of(plan: Dictionary, count: int) -> PackedInt32Array:
 	return groups
 
 
+## A slot's card: a flat tile, its icon, and its kind's colour an accent along its foot.
 func _draw_card(id: StringName, rect: Rect2, alpha: float) -> void:
-	draw_rect(rect, Color(TILE, alpha))
+	HudArt.flat_tile(self, rect, Color(HudArt.TILE_FILL, HudArt.TILE_FILL.a * alpha))
 	_draw_icon(id, rect, alpha)
 	var kind: StringName = _spells.component_kind(id) if _spells != null else &""
-	draw_rect(Rect2(rect.position.x, rect.end.y - 2.0, rect.size.x, 2.0), Color(KIND_COLORS.get(kind, DIM), alpha))
+	HudArt.accent_bar(self, Vector2(rect.position.x + HudArt.A, rect.end.y - HudArt.ACCENT), rect.size.x - HudArt.ACCENT, Color(KIND_COLORS.get(kind, DIM), alpha))
 
 
 func _draw_icon(id: StringName, rect: Rect2, alpha: float) -> void:
@@ -1681,58 +1757,63 @@ func _draw_icon(id: StringName, rect: Rect2, alpha: float) -> void:
 	draw_texture_rect(icon, Rect2(at, Vector2(size, size)), false, Color(1.0, 1.0, 1.0, alpha))
 
 
-## The HP and MP lines on top of the column (owner, 2026-10-31), each in its trough with no frame
-## round them (ART4, the owner, 2026-11-27: no HUD boxes); the player's small corner L just outside
-## their top-left corner says whose builder it is.
+## The column's label, with the seat's mark and pips before it (whose builder it is, told by the
+## pips as well as the colour), and under it the HP and MP lines (owner, 2026-10-31), each in its
+## trough with no frame round them (ART4, the owner, 2026-11-27: no HUD boxes).
 func _draw_bars() -> void:
+	var color: Color = HudArt.player_ramp(index)[HudArt.LIGHT]
+	HudArt.seat_mark(self, _header_at, Vector2(1.0, 1.0), index, color)
+	var label_x: float = _header_at.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * PLAYER_COUNT + 2.0
+	_text(HEADER_TEXT, Vector2(label_x, _header_at.y), HudArt.TEXT_DIM, false, UiText.Role.LABEL)
+	var width: float = COLUMN_WIDTH - PAD * 2.0
 	var shares: Vector2 = bar_shares()
-	HudArt.meter(self, Rect2(_bars_at, Vector2(COLUMN_WIDTH, LINE_HEIGHT)), shares.x, HEALTH_COLOR, MeterLineScript.HEALTH_SHADE)
-	HudArt.meter(self, Rect2(_bars_at + Vector2(0.0, BARS_HEIGHT - LINE_HEIGHT), Vector2(COLUMN_WIDTH, LINE_HEIGHT)), shares.y, MANA_COLOR, MeterLineScript.MANA_SHADE)
-	HudArt.corner_mark(self, _bars_at - MARK_OUT, HudArt.player_ramp(index))
+	HudArt.meter(self, Rect2(_bars_at, Vector2(width, LINE_HEIGHT)), shares.x, HEALTH_COLOR, MeterLineScript.HEALTH_SHADE)
+	HudArt.meter(self, Rect2(_bars_at + Vector2(0.0, BARS_HEIGHT - LINE_HEIGHT), Vector2(width, LINE_HEIGHT)), shares.y, MANA_COLOR, MeterLineScript.MANA_SHADE)
 
 
 ## The card info panel: the card under the slot marker (`card_info`), and a refusal's note over its top.
+## No box round it (ART4): its name and kind word over a hairline in the card's kind colour (an
+## accent; a quiet hairline for an empty slot), its lines, and its numbers at its foot over a hairline.
 func _draw_info() -> void:
 	var box: Rect2 = _info
 	var info: Dictionary = card_info()
-	# No box round it (ART4): a rule along its top, in the card's kind colour.
-	var rule_at: Vector2 = box.position
+	var body: float = _line(UiText.Role.BODY)
+	var rule_y: float = box.position.y + body + 2.0
 	if info["id"] == NO_CARD:
-		HudArt.rule(self, rule_at, box.size.x, LINE)
-		_text(info["name"], box.position + Vector2(3.0, 2.0), DIM)
-		_draw_info_lines(box, info["lines"], info["stats"])
+		_text(info["name"], box.position + Vector2(0.0, 1.0), MUTED)
+		HudArt.hairline(self, Vector2(box.position.x, rule_y), box.size.x, HAIRLINE)
 	else:
 		var kind: StringName = _spells.component_kind(info["id"]) if _spells != null else &""
 		var color: Color = KIND_COLORS.get(kind, DIM)
-		HudArt.rule(self, rule_at, box.size.x, color)
-		var kind_word: String = info["kind"]
-		var kind_x: float = box.end.x - 3.0 - _text_width(kind_word)
-		_text(_fit(info["name"], kind_x - box.position.x - 6.0), box.position + Vector2(3.0, 2.0), TEXT)
-		_text(kind_word, Vector2(kind_x, box.position.y + 2.0), color)
-		_draw_info_lines(box, info["lines"], info["stats"])
+		var kind_word: String = String(info["kind"]).to_upper()
+		var kind_x: float = box.end.x - _text_width(kind_word, UiText.Role.LABEL)
+		_text(_fit(info["name"], kind_x - box.position.x - 4.0), box.position + Vector2(0.0, 1.0), TEXT)
+		_text(kind_word, Vector2(kind_x, box.position.y + 1.0 + floorf(body - _line(UiText.Role.LABEL))), color, false, UiText.Role.LABEL)
+		HudArt.accent_bar(self, Vector2(box.position.x, rule_y), box.size.x, Color(color, 0.8))
+	_draw_info_lines(box, rule_y + 3.0, info["lines"], info["stats"])
 	if note_text() != "":
-		var note := Rect2(box.position, Vector2(box.size.x, LINE_STEP + 3.0))
-		draw_rect(note, OUTLINE)
-		HudArt.rule(self, Vector2(note.position.x, note.end.y - HudArt.A), note.size.x, WARN)
-		_text(_fit(_note, box.size.x - 6.0), note.position + Vector2(3.0, 1.0), WARN)
+		var note := Rect2(box.position - Vector2(0.0, 1.0), Vector2(box.size.x, body + 4.0))
+		HudArt.flat_tile(self, note, Color(OUTLINE, 0.95))
+		HudArt.hairline(self, Vector2(note.position.x, note.end.y - HudArt.A), note.size.x, WARN)
+		_text(_fit(_note, box.size.x - 4.0), note.position + Vector2(2.0, 2.0), WARN)
 
 
-## The info panel's lines under its name (muted, cut to the room left) and its numbers at its foot,
-## over a rule.
-func _draw_info_lines(box: Rect2, lines: PackedStringArray, stats: PackedStringArray) -> void:
-	var stats_y: float = box.end.y - 2.0 - stats.size() * LINE_STEP
-	var first_y: float = box.position.y + 2.0 + LINE_STEP
-	var bottom: float = stats_y - 2.0 if not stats.is_empty() else box.end.y - 2.0
-	var room: int = maxi(floori((bottom - first_y) / LINE_STEP), 0)
+## The info panel's lines from `first_y` (muted, cut to the room left) and its numbers at its foot,
+## over a hairline; a line each the body role's height at the Text size now.
+func _draw_info_lines(box: Rect2, first_y: float, lines: PackedStringArray, stats: PackedStringArray) -> void:
+	var step_y: float = _line(UiText.Role.BODY) + 1.0
+	var stats_y: float = box.end.y - stats.size() * step_y
+	var bottom: float = stats_y - 3.0 if not stats.is_empty() else box.end.y
+	var room: int = maxi(floori((bottom - first_y) / step_y), 0)
 	for at in mini(lines.size(), room):
 		var line: String = lines[at]
 		if at == room - 1 and lines.size() > room:
-			line = _fit(line + "..", box.size.x - 6.0)
-		_text(line, Vector2(box.position.x + 3.0, first_y + at * LINE_STEP), MUTED)
+			line = _fit(line + "..", box.size.x)
+		_text(line, Vector2(box.position.x, first_y + at * step_y), MUTED)
 	if not stats.is_empty():
-		HudArt.rule(self, Vector2(box.position.x + 2.0, stats_y - 2.0), box.size.x - 4.0, LINE)
+		HudArt.hairline(self, Vector2(box.position.x, stats_y - 2.0), box.size.x, HAIRLINE)
 		for at in stats.size():
-			_text(_fit(stats[at], box.size.x - 6.0), Vector2(box.position.x + 3.0, stats_y + at * LINE_STEP), TEXT)
+			_text(_fit(stats[at], box.size.x), Vector2(box.position.x, stats_y + at * step_y), TEXT)
 
 
 ## `text` broken into lines of at most `width` pixels, at spaces (a word too long is cut).
@@ -1779,6 +1860,9 @@ func _draw_ring() -> void:
 		_draw_ring_card(pointed, _menu.tile_center(_menu.angle_of_entry(pointed), RING_RADIUS + 4.0 * pop) + Vector2(shake, 0.0), TILE_PICKED, true)
 
 
+## A card on the ring: a dark flat tile (so its icon reads over a bright floor), its icon, its kind's
+## colour an accent along its foot; picked, a double gold focus ring; a count in a small dark chip
+## at its bottom right; its level's pips.
 func _draw_ring_card(entry: int, middle: Vector2, size: float, picked: bool) -> void:
 	var id: StringName = _entries[entry]["id"]
 	var kind: StringName = _entries[entry]["kind"]
@@ -1786,63 +1870,93 @@ func _draw_ring_card(entry: int, middle: Vector2, size: float, picked: bool) -> 
 	if size < ICON_MIN:
 		draw_rect(rect, KIND_COLORS[kind])
 		return
-	draw_rect(rect, TILE)
+	HudArt.flat_tile(self, rect, RING_TILE)
 	_draw_icon(id, rect.grow(-1.0) if size < ICON_SIZE + 2.0 else rect, 1.0)
-	draw_rect(Rect2(rect.position.x, rect.end.y - 2.0, rect.size.x, 2.0), KIND_COLORS[kind])
+	HudArt.accent_bar(self, Vector2(rect.position.x + HudArt.A, rect.end.y - HudArt.ACCENT), rect.size.x - HudArt.ACCENT, KIND_COLORS[kind])
 	if picked:
-		_frame(rect.grow(1.0), GOLD)
-		_frame(rect.grow(2.0), GOLD)
+		HudArt.focus_ring(self, rect, 1.0)
+		HudArt.focus_ring(self, rect.grow(1.0), 1.0)
 	var count: int = int(_entries[entry]["count"])
 	if count > 1:
 		var number: String = str(count)
-		var badge := Rect2(rect.end - Vector2(_text_width(number) + 2.0, 8.0), Vector2(_text_width(number) + 2.0, 8.0))
-		draw_rect(badge, OUTLINE)
-		_text(number, badge.position + Vector2(1.0, -1.0), TEXT)
+		var width: float = ceilf(_text_width(number, UiText.Role.LABEL)) + 2.0
+		var height: float = _line(UiText.Role.LABEL) + 1.0
+		var badge := Rect2(rect.end - Vector2(width, height), Vector2(width, height))
+		HudArt.flat_tile(self, badge, Color(OUTLINE, 0.95))
+		_text(number, badge.position + Vector2(1.0, 1.0), TEXT, false, UiText.Role.LABEL)
 	LevelPips.draw(self, rect.position, int(_entries[entry]["level"]))
 
 
+## The kinds' tabs (the layout KIND), as the menus' segmented cells: each a dark cell with its
+## kind's letter, the shown one its letter bright over its kind's colour as an underline.
 func _draw_kind_tabs() -> void:
 	var x: float = _kinds_at.x - _kind_tabs_width() * 0.5
+	var height: float = _kind_tab_height()
 	for kind in _kinds:
 		var letter: String = String(KIND_WORDS[kind]).left(1)
-		var rect := Rect2(x, _kinds_at.y, _text_width(letter) + 5.0, 10.0)
+		var rect := Rect2(x, _kinds_at.y, ceilf(_text_width(letter, UiText.Role.LABEL)) + 5.0, height)
 		var on: bool = kind == _kinds[_kind_page]
-		draw_rect(rect, KIND_COLORS[kind] if on else LINE)
-		_text(letter, Vector2(rect.get_center().x, rect.position.y), OUTLINE if on else MUTED, true)
+		HudArt.flat_tile(self, rect, RING_TILE)
+		if on:
+			HudArt.accent_bar(self, Vector2(rect.position.x + HudArt.A, rect.end.y - HudArt.ACCENT), rect.size.x - HudArt.ACCENT, KIND_COLORS[kind])
+		_text(letter, Vector2(rect.get_center().x, rect.position.y + floorf((height - _line(UiText.Role.LABEL)) * 0.5)), TEXT if on else HudArt.TEXT_DIM, true, UiText.Role.LABEL)
 		x += rect.size.x + 2.0
 
 
+## A kind tab's height: a slim chip's, so the tabs line up with the glyphs beside them.
+func _kind_tab_height() -> float:
+	return ActionGlyphScript.slim_height()
+
+
+## The hub: a glass disc (the radial menu's), and in it the pointed card's icon, name, kind (in its
+## colour, in capitals) and numbers; or, pointing at nothing, the staff's label and its cycle's numbers
+## (red with "!" past what it can pay) and what to do. The lines are the thin face's, centred on the
+## middle as tall as the Text size makes them. What the staff does by itself is under the ring.
 func _draw_hub() -> void:
 	_menu.draw_hub()
 	var center: Vector2 = _menu.center
 	var pointed: int = _menu.pointed
 	var lines: PackedStringArray = hub_lines()
+	var body: float = _line(UiText.Role.BODY)
+	var label: float = _line(UiText.Role.LABEL) + 1.0
 	if pointed != NONE:
 		var id: StringName = _entries[pointed]["id"]
-		_draw_icon(id, Rect2(center + Vector2(-8.0, -34.0), Vector2(ICON_SIZE, ICON_SIZE)), 1.0)
-		_text(lines[0], center + Vector2(0.0, -17.0), TEXT, true)
-		_text(lines[1], center + Vector2(0.0, -8.0), KIND_COLORS.get(_entries[pointed]["kind"], MUTED), true)
-		for at in range(2, lines.size()):
-			_text(lines[at], center + Vector2(0.0, 1.0 + (at - 2) * LINE_STEP), MUTED, true)
+		# As many of its numbers as the disc holds at the Text size now.
+		var room: float = HUB_RADIUS * 2.0 - 8.0
+		var stats: int = clampi(floori((room - ICON_SIZE - 2.0 - body - label) / label), 0, lines.size() - 2)
+		var tall: float = ICON_SIZE + 2.0 + body + label + label * stats
+		var y: float = floorf(center.y - tall * 0.5)
+		_draw_icon(id, Rect2(Vector2(center.x - ICON_SIZE * 0.5, y), Vector2(ICON_SIZE, ICON_SIZE)), 1.0)
+		y += ICON_SIZE + 2.0
+		_text(_fit(lines[0], HUB_RADIUS * 2.0 - 8.0), Vector2(center.x, y), TEXT, true)
+		y += body
+		_text(lines[1].to_upper(), Vector2(center.x, y), KIND_COLORS.get(_entries[pointed]["kind"], MUTED), true, UiText.Role.LABEL)
+		y += label
+		for at in range(2, 2 + stats):
+			_text(_fit(lines[at], room, UiText.Role.LABEL), Vector2(center.x, y + (at - 2) * label), MUTED, true, UiText.Role.LABEL)
 		return
-	_text(lines[0], center + Vector2(0.0, -26.0), TEXT, true)
+	var numbers: int = lines.size() - 1
+	var tall_lines: float = body + 2.0 + label * numbers + 2.0 + label
+	var top: float = floorf(center.y - tall_lines * 0.5)
+	_text(_fit(lines[0], HUB_RADIUS * 2.0 - 8.0), Vector2(center.x, top), TEXT, true)
+	HudArt.hairline(self, Vector2(center.x - 12.0, top + body + 0.5), 24.0, HAIRLINE)
 	for at in range(1, lines.size()):
 		var line: String = lines[at]
-		_text(line, center + Vector2(0.0, -13.0 + (at - 1) * LINE_STEP), WARN if line.ends_with("!") else MUTED, true)
+		_text(line, Vector2(center.x, top + body + 2.0 + (at - 1) * label), WARN if line.ends_with("!") else MUTED, true, UiText.Role.LABEL)
 	# An empty bag says so; otherwise the hub asks for a card.
-	_text(NO_CARDS_TEXT if _menu.is_empty() else "Point", center + Vector2(0.0, 17.0), DIM, true)
-	# What the staff does by itself (staff-language L4), under the ring.
+	_text((NO_CARDS_TEXT if _menu.is_empty() else "Point").to_upper(), Vector2(center.x, top + body + 4.0 + label * numbers), HudArt.TEXT_DIM, true, UiText.Role.LABEL)
+	# What the staff does by itself (staff-language L4), under the ring, over the game.
 	var by_itself: String = sigil_line(_plan(_viewed))
 	if by_itself != "":
-		_text(by_itself, center + Vector2(0.0, SIGIL_LINE_Y), SIGIL_TEXT, true)
+		_text(by_itself, center + Vector2(0.0, SIGIL_LINE_Y), SIGIL_TEXT, true, UiText.Role.BODY, true)
 
 
-## `text` cut with ".." to fit `width` pixels.
-func _fit(text: String, width: float) -> String:
-	if _text_width(text) <= width:
+## `text` cut with ".." to fit `width` pixels in the thin face's `role`.
+func _fit(text: String, width: float, role: UiText.Role = UiText.Role.BODY) -> String:
+	if _text_width(text, role) <= width:
 		return text
 	var cut: String = text
-	while cut.length() > 1 and _text_width(cut + "..") > width:
+	while cut.length() > 1 and _text_width(cut + "..", role) > width:
 		cut = cut.left(cut.length() - 1)
 	return cut + ".."
 
@@ -1865,6 +1979,7 @@ func _fly(icon: Texture2D, from: Vector2, to: Vector2, fade: bool) -> void:
 func _make_glyph(node_name: String) -> ActionGlyphScript:
 	var glyph: ActionGlyphScript = ActionGlyphScript.new()
 	glyph.name = node_name
+	glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 	add_child(glyph)
 	return glyph
 

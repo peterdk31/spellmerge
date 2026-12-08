@@ -661,12 +661,22 @@ func step_hints(delta: float) -> void:
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
 	var full: int = 0
+	var tap_spent: int = 0
 	for player in PLAYER_COUNT:
 		if _map_picker.picking(player):
 			picking |= 1 << player
 		if _map_full.is_open(player):
 			full |= 1 << player
-	_map_legend.step(delta, full, picking, transform.affine_inverse())
+		if _map_tap_spent(player):
+			tap_spent |= 1 << player
+	_map_legend.step(delta, full, picking, transform.affine_inverse(), tap_spent)
+
+
+## True when a tap of seat `player`'s map button does something else now, so the peek shows no hint
+## to tap: on a pad Y is also `extra`, which at an altar steps its action (and opens no large map).
+func _map_tap_spent(player: int) -> bool:
+	return input != null and input.is_joined(player) and input.device_of(player) != InputManagerScript.KEYBOARD \
+		and _item_hints.steps_action(player)
 
 
 ## The pick on the large map (for tests and screenshots).

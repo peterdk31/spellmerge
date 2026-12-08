@@ -12,8 +12,9 @@ extends RefCounted
 ## - **Where to** (`rooms_for`): every cleared room of the biome (`RoomLife.CLEARED`: a fight won, or
 ##   a room with none, the start room among them) but the one it stands in.
 ## - **The hint** (`tell`): each seat is told its rooms and their middles as they change
-##   (`teleport_rooms_shown`, view only: the HUD's map picker), and told none as the biome goes and
-##   after a restore (`forget`).
+##   (`teleport_rooms_shown`, view only: the HUD's map picker), and why it may not go (`why_not`,
+##   `teleport_reason_shown`: in a fight, down, driving another body; none otherwise, so the HUD's
+##   large map can say it), and told none as the biome goes and after a restore (`forget`).
 ## - **The teleport** (`go`, the command `map_teleport_requested`'s, at the tick's start): checked
 ##   again (a pick from a stale hint does nothing), the wizard is put at the room's spawn nearest its
 ##   middle (`spot_in`), on clear ground, and materializes there (`Actor.spawn` for ARRIVE_SECONDS in
@@ -31,20 +32,30 @@ const SEATS: int = 4
 const ARRIVE_SECONDS: float = 0.6
 const ARRIVE_STYLE: StringName = &"materialize"
 
-const DERIVED: Array[StringName] = [&"events", &"_told"]
+const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_why"]
+## Why a seat may not go (`why_not`, `teleport_reason_shown`): nothing stops it (or no room is cleared
+## to go to), in a fight or sealed in, down or leaving, driving another body.
+const WHY_NONE: StringName = &""
+const WHY_FIGHT: StringName = &"fight"
+const WHY_DOWN: StringName = &"down"
+const WHY_DRIVING: StringName = &"driving"
 
 var events: EventBus = null
 ## By seat: the rooms it was last told it may go to, as a bit a room (-1: none told yet).
 var _told: PackedInt64Array = PackedInt64Array([NONE, NONE, NONE, NONE])
+## By seat: why it may not go, as last told (`teleport_reason_shown`).
+var _told_why: Array[StringName] = [WHY_NONE, WHY_NONE, WHY_NONE, WHY_NONE]
 
 
 ## Every hint forgotten and told empty (the biome left, a snapshot restored): the next `tell` says
 ## each seat's again.
 func forget() -> void:
 	_told.fill(NONE)
+	_told_why.fill(WHY_NONE)
 	if events != null:
 		for seat in SEATS:
 			events.teleport_rooms_shown.emit(seat, PackedInt32Array(), PackedVector2Array())
+			events.teleport_reason_shown.emit(seat, WHY_NONE)
 
 
 ## True when `wizard` (a seat's own, which it drives now: `driven`) may teleport from the map now
@@ -68,6 +79,20 @@ static func may_go(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap)
 	return true
 
 
+## Why `wizard` (a seat's own, its body driven `driven`) may not teleport now (see WHY_*): WHY_NONE
+## when `may_go` holds, or out of a biome.
+static func why_not(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> StringName:
+	if wizard == null or not is_instance_valid(wizard) or map == null or life == null or life.rooms() <= 0:
+		return WHY_NONE
+	if wizard.is_down() or wizard.is_leaving() or wizard.is_dying():
+		return WHY_DOWN
+	if driven != wizard:
+		return WHY_DRIVING
+	if wizard.room >= 0 and not may_go(wizard, driven, life, map):
+		return WHY_FIGHT
+	return WHY_NONE
+
+
 ## The rooms `wizard` may teleport to now, as a bit a room (0 when it may not go at all).
 static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> int:
 	if not may_go(wizard, driven, life, map):
@@ -84,6 +109,11 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 	for seat in SEATS:
 		var wizard := wizard_of.call(seat) as Actor
 		var body: Node2D = driven[seat] if seat < driven.size() else null
+		var why: StringName = why_not(wizard, body, life, biome.map)
+		if why != _told_why[seat]:
+			_told_why[seat] = why
+			if events != null:
+				events.teleport_reason_shown.emit(seat, why)
 		var rooms: int = rooms_for(wizard, body, life, biome.map)
 		if rooms == _told[seat]:
 			continue

@@ -156,6 +156,12 @@ func shelf_action(player: int) -> Dictionary:
 	return action
 
 
+## True when Y at the shop thing `player`'s hint shows steps A's action there (an altar of more than
+## one action): on a pad the map's button is Y too, so a tap of it there opens no large map.
+func steps_action(player: int) -> bool:
+	return player >= 0 and player < PLAYER_COUNT and shelf_of(player) >= 0 and _options(player).size() >= 2
+
+
 ## Y at an altar: A's next action there (back to the first after the last). False, nothing done, with
 ## no altar of more than one action shown.
 func step_action(player: int) -> bool:

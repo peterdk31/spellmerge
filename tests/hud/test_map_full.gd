@@ -273,3 +273,40 @@ func test_a_flick_is_one_step_until_the_stick_comes_back() -> void:
 	check_equal(full.flick(0, Vector2(0.4, 0.0)), Vector2.ZERO, "half back: still not armed")
 	full.flick(0, Vector2(0.1, 0.0))
 	check_equal(full.flick(0, Vector2(0.0, -0.8)), Vector2.UP, "back to rest, then a flick up")
+
+
+func test_the_line_says_why_flow_told_there_is_nowhere_to_go() -> void:
+	var legend: MapLegendScript = _hud.get_map_legend()
+	_bus.map_frame_shown.emit(0, Rect2i(40, 30, 200, 120), true)
+	_bus.teleport_reason_shown.emit(0, &"fight")
+	for _step in 6:
+		legend.step(1.0 / MapLegendScript.FPS, 1, 0, Transform2D.IDENTITY)
+	check_equal(legend.says(0), MapLegendScript.Say.EMPTY, "nowhere to go")
+	var words: PackedStringArray = (legend.strip_of(0).get("row") as Object).get("words")
+	check_equal(words[0], "No teleport during a fight", "in a fight, as Flow told it")
+	_bus.teleport_reason_shown.emit(0, &"down")
+	var stages: Array[int] = []
+	for _step in 9:
+		legend.step(1.0 / MapLegendScript.FPS, 1, 0, Transform2D.IDENTITY)
+		stages.append(legend.stage_of(0))
+	check_equal(stages, [3, 2, 1, 0, 1, 2, 3, 4, 4], "a new reason: the line sinks and rises with it (Smooth)")
+	words = (legend.strip_of(0).get("row") as Object).get("words")
+	check_equal(words[0], "No teleport while down", "down")
+	_bus.teleport_reason_shown.emit(0, &"")
+	for _step in 9:
+		legend.step(1.0 / MapLegendScript.FPS, 1, 0, Transform2D.IDENTITY)
+	words = (legend.strip_of(0).get("row") as Object).get("words")
+	check_equal(words[0], MapLegendScript.EMPTY_WORDS, "no reason (nothing cleared yet): the neutral line")
+
+
+func test_the_peek_hides_its_tap_hint_where_a_tap_does_something_else() -> void:
+	var legend: MapLegendScript = _hud.get_map_legend()
+	_bus.map_frame_shown.emit(0, Rect2i(40, 30, 200, 120), true)
+	for _step in 6:
+		legend.step(1.0 / MapLegendScript.FPS, 0, 0, Transform2D.IDENTITY, 1)
+	check_equal(legend.stage_of(0), 0, "at an altar on a pad (a tap of Y steps it): no hint")
+	check(not legend.strip_of(0).visible, "nothing shown")
+	for _step in 6:
+		legend.step(1.0 / MapLegendScript.FPS, 0, 0, Transform2D.IDENTITY, 0)
+	check_equal(legend.says(0), MapLegendScript.Say.PEEK, "away from it: the hint rises")
+	check(not _hud.call("_map_tap_spent", 0), "the keyboard's M is never the altar's R, nor here with no altar")

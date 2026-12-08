@@ -7,11 +7,14 @@ extends Control
 ##
 ## - **The strip**, along the inside of the frame's lower edge while a seat's frame is fully open
 ##   (`map_frame_shown`, Feel's `party_map_view.gd`), says what the buttons do there:
-##   - on the held peek: the `map` button's glyph with PEEK_WORDS (a tap opens the large map);
+##   - on the held peek: the `map` button's glyph with PEEK_WORDS (a tap opens the large map), but
+##     none where a tap of it does something else (on a pad at an altar Y steps its action:
+##     `step`'s `tap_spent`);
 ##   - on the large map with a room to pick (`map_picker.gd`): the whole d-pad's glyph
 ##     (`InputGlyphs.DPAD`: 1-4 on the keyboard) with MOVE_WORDS, and B's (`back`; E) with CLOSE_WORDS;
-##   - on the large map with nowhere to go (Flow tells no room: in a fight, down, nothing cleared):
-##     one short muted line, EMPTY_WORDS, and B's with CLOSE_WORDS.
+##   - on the large map with nowhere to go (Flow tells no room): one short muted line saying why, as
+##     Flow tells it (`teleport_reason_shown`: WHY_WORDS, in a fight, down, driving another body;
+##     EMPTY_WORDS otherwise), and B's with CLOSE_WORDS.
 ## - **The tag**, by the pick on the large map once its outline is whole (`map_pick_shown`): A's glyph
 ##   (`take`; F) with TELEPORT_WORDS on a small glass, under the picked room past its arrows, or over
 ##   it where it would reach the strip, or inside its foot where neither fits.
@@ -32,7 +35,13 @@ const SEATS: int = 4
 const PEEK_WORDS: String = "Tap for the large map"
 const MOVE_WORDS: String = "Move"
 const CLOSE_WORDS: String = "Close"
-const EMPTY_WORDS: String = "No room to teleport to now"
+const EMPTY_WORDS: String = "No room to teleport to"
+## The line by Flow's reason (`MapTeleport.WHY_*`); any other: EMPTY_WORDS.
+const WHY_WORDS: Dictionary = {
+	&"fight": "No teleport during a fight",
+	&"down": "No teleport while down",
+	&"driving": "No teleport while driving another body",
+}
 const TELEPORT_WORDS: String = "Teleport"
 ## The buttons: the map's (a tap opens the large map), A (teleports), B (closes).
 const MAP_ACTION: StringName = &"map"
@@ -60,6 +69,9 @@ var _frame: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _open: Array[bool] = [false, false, false, false]
 var _box: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _say: PackedInt32Array = PackedInt32Array([Say.NONE, Say.NONE, Say.NONE, Say.NONE])
+## By seat: why it may not teleport, as Flow told it, and as its strip's line says it now.
+var _why: Array[StringName] = [&"", &"", &"", &""]
+var _why_said: Array[StringName] = [&"", &"", &"", &""]
 var _stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _tag_stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _strips: Array[Strip] = []
@@ -140,6 +152,7 @@ func bind(events: EventBus, input: InputManagerScript) -> void:
 	if events != null:
 		ViewLater.hear(events.map_frame_shown, _on_map_frame_shown)
 		ViewLater.hear(events.map_pick_shown, _on_map_pick_shown)
+		ViewLater.hear(events.teleport_reason_shown, _on_teleport_reason_shown)
 
 
 ## Seat `seat`'s strip's stage (0 hidden ... STAGES risen) and what it says (a Say; for tests).
@@ -166,12 +179,13 @@ func tag_of(seat: int) -> Control:
 
 
 ## A frame of `delta` real seconds: `full` and `picking` say, a bit a seat, which seats have their
-## large map open and which may pick a room on it now; `to_hud` turns screen pixels into this layer's.
-func step(delta: float, full: int, picking: int, to_hud: Transform2D) -> void:
+## large map open and which may pick a room on it now, `tap_spent` which seats' tap of the map's button
+## does something else now (no peek hint); `to_hud` turns screen pixels into this layer's.
+func step(delta: float, full: int, picking: int, to_hud: Transform2D, tap_spent: int = 0) -> void:
 	_clock += delta
 	var moving: bool = false
 	for seat in SEATS:
-		if _stage[seat] != _wanted(seat, full, picking) or _tag_stage[seat] != _tag_wanted(seat, full, picking):
+		if _stage[seat] != _wanted(seat, full, picking, tap_spent) or _tag_stage[seat] != _tag_wanted(seat, full, picking):
 			moving = true
 	if not moving:
 		_clock = 0.0
@@ -179,8 +193,8 @@ func step(delta: float, full: int, picking: int, to_hud: Transform2D) -> void:
 		_clock -= 1.0 / FPS
 		for seat in SEATS:
 			if _stage[seat] == 0:
-				_say_now(seat, _saying(seat, full, picking))
-			_stage[seat] += signi(_wanted(seat, full, picking) - _stage[seat])
+				_say_now(seat, _saying(seat, full, picking, tap_spent))
+			_stage[seat] += signi(_wanted(seat, full, picking, tap_spent) - _stage[seat])
 			_tag_stage[seat] += signi(_tag_wanted(seat, full, picking) - _tag_stage[seat])
 	for seat in SEATS:
 		_place(seat, to_hud)
@@ -188,18 +202,21 @@ func step(delta: float, full: int, picking: int, to_hud: Transform2D) -> void:
 
 
 ## What seat `seat`'s strip should say now (a Say).
-func _saying(seat: int, full: int, picking: int) -> int:
+func _saying(seat: int, full: int, picking: int, tap_spent: int) -> int:
 	if not _open[seat] or _frame[seat].size == Vector2i.ZERO:
 		return Say.NONE
 	if full & (1 << seat) == 0:
-		return Say.PEEK
+		return Say.PEEK if tap_spent & (1 << seat) == 0 else Say.NONE
 	return Say.PICK if picking & (1 << seat) != 0 else Say.EMPTY
 
 
-## Risen while it says what it should; sunk first to say something else.
-func _wanted(seat: int, full: int, picking: int) -> int:
-	var saying: int = _saying(seat, full, picking)
-	return STAGES if saying != Say.NONE and saying == _say[seat] or saying != Say.NONE and _stage[seat] == 0 else 0
+## Risen while it says what it should; sunk first to say something else (another line of why too).
+func _wanted(seat: int, full: int, picking: int, tap_spent: int) -> int:
+	var saying: int = _saying(seat, full, picking, tap_spent)
+	if saying == Say.NONE:
+		return 0
+	var same: bool = saying == _say[seat] and (saying != Say.EMPTY or _why_said[seat] == _why[seat])
+	return STAGES if same or _stage[seat] == 0 else 0
 
 
 func _tag_wanted(seat: int, full: int, picking: int) -> int:
@@ -209,9 +226,10 @@ func _tag_wanted(seat: int, full: int, picking: int) -> int:
 
 ## Seat `seat`'s strip says `say` from now (its glyphs and words; only while it is sunk).
 func _say_now(seat: int, say: int) -> void:
-	if say == _say[seat]:
+	if say == _say[seat] and (say != Say.EMPTY or _why_said[seat] == _why[seat]):
 		return
 	_say[seat] = say
+	_why_said[seat] = _why[seat]
 	var strip: Strip = _strips[seat]
 	match say:
 		Say.PEEK:
@@ -223,7 +241,7 @@ func _say_now(seat: int, say: int) -> void:
 			_set_words(strip, MOVE_WORDS, CLOSE_WORDS, HudArt.TEXT)
 		Say.EMPTY:
 			strip.second.show_action(seat, BACK_ACTION)
-			_set_words(strip, EMPTY_WORDS, CLOSE_WORDS, HudArt.TEXT_MUTED)
+			_set_words(strip, String(WHY_WORDS.get(_why[seat], EMPTY_WORDS)), CLOSE_WORDS, HudArt.TEXT_MUTED)
 	strip.first.visible = say == Say.PEEK or say == Say.PICK
 	strip.second.visible = say == Say.PICK or say == Say.EMPTY
 
@@ -326,6 +344,11 @@ func _on_map_frame_shown(seat: int, frame: Rect2i, open: bool) -> void:
 	if frame.size != Vector2i.ZERO:
 		_frame[seat] = frame
 	_open[seat] = open and frame.size != Vector2i.ZERO
+
+
+func _on_teleport_reason_shown(seat: int, why: StringName) -> void:
+	if seat >= 0 and seat < SEATS:
+		_why[seat] = why
 
 
 func _on_map_pick_shown(seat: int, box: Rect2i) -> void:

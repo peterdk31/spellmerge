@@ -8,8 +8,8 @@ extends "res://tests/support/screenshot.gd"
 ## large map in the middle of the view, the nave picked with its arrow right to the court (the
 ## antechamber, where P1 stands, is no room to go to), the F "Teleport" tag under it and the legend
 ## (map_full); the pick stepped right to the court (2 on the keyboard), its arrow now back to the nave,
-## the tag inside its foot (map_full_step); the large map with nowhere to go, its one muted line
-## (map_full_empty).
+## the tag inside its foot (map_full_step); the large map with nowhere to go in a fight, its one
+## muted line saying so (map_full_empty).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 
@@ -56,7 +56,9 @@ func take() -> void:
 	_key(KEY_2, false)
 	await settle(40)
 	await shot("map_full_step")
+	# A fight begun: Flow tells no room, and why.
 	bus.teleport_rooms_shown.emit(0, PackedInt32Array(), PackedVector2Array())
+	bus.teleport_reason_shown.emit(0, &"fight")
 	await settle(60)
 	await shot("map_full_empty")
 	_key(KEY_E, true)

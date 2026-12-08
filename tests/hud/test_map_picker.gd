@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 
 var _bus: EventsScript
 var _picker: MapPickerScript
@@ -143,3 +144,89 @@ func test_a_step_with_nowhere_that_way_keeps_the_pick() -> void:
 	check_equal(_picker.pick_of(0), 0, "down leads nowhere: the pick stays")
 	_picker.poll(0, true, Vector2(0.3, -0.9), false)
 	check_equal(_picker.pick_of(0), 5, "a slanted step is its nearest arm's (up)")
+
+
+## True when stepping along `rooms`' arms reaches every room from every room.
+static func _all_reached(rooms: PackedInt32Array, at: PackedVector2Array) -> bool:
+	var table: PackedInt32Array = MapPickerScript.ways_table(rooms, at)
+	for start in rooms.size():
+		var seen: Array[int] = [start]
+		var queue: Array[int] = [start]
+		while not queue.is_empty():
+			var here: int = queue.pop_back()
+			for arm in 4:
+				var to: int = rooms.find(table[here * 4 + arm])
+				if to >= 0 and not seen.has(to):
+					seen.append(to)
+					queue.append(to)
+		if seen.size() != rooms.size():
+			return false
+	return true
+
+
+## Each room's arms in `table` lead to distinct rooms, each on its arm's side.
+func _check_arms(rooms: PackedInt32Array, at: PackedVector2Array, what: String) -> void:
+	var table: PackedInt32Array = MapPickerScript.ways_table(rooms, at)
+	for here in rooms.size():
+		var to: Array[int] = []
+		for arm in 4:
+			var room: int = table[here * 4 + arm]
+			if room < 0:
+				continue
+			check(not to.has(room), "%s: room %d's arms lead to %d once" % [what, rooms[here], room])
+			to.append(room)
+			check((at[rooms.find(room)] - at[here]).dot(InputManagerScript.QUICK_WAYS[arm]) > 0.0, "%s: room %d's arm %d leads its own way" % [what, rooms[here], arm])
+
+
+func test_two_near_rooms_never_shut_out_a_third() -> void:
+	# The review's case: from P right leads to the nearer of X and Y, and X and Y lead left to each
+	# other; P must still be reached.
+	var rooms := PackedInt32Array([0, 1, 2])
+	var at := PackedVector2Array([Vector2(0, 0), Vector2(300, 100), Vector2(300, 50)])
+	check(_all_reached(rooms, at), "every room reached from every room")
+	_check_arms(rooms, at, "the review's case")
+
+
+func test_every_room_is_reached_on_many_seeded_layouts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026_12_08
+	for layout in 300:
+		var count: int = rng.randi_range(2, 14)
+		var rooms := PackedInt32Array()
+		var at := PackedVector2Array()
+		for room in count:
+			rooms.append(room * 2 + 1)
+			at.append(Vector2(rng.randi_range(0, 40), rng.randi_range(0, 30)) * 64.0)
+		# Two rooms in one place are never laid; keep each layout's middles apart.
+		var apart: bool = true
+		for a in count:
+			for b in a:
+				apart = apart and at[a] != at[b]
+		if not apart:
+			continue
+		check(_all_reached(rooms, at), "layout %d (%d rooms): every room reached" % [layout, count])
+		_check_arms(rooms, at, "layout %d" % layout)
+
+
+func test_every_room_is_reached_on_every_test_biome() -> void:
+	var registry: Object = root.get_node("Registry")
+	var projectiles: Object = root.get_node("Projectiles")
+	var maps: Array[BiomeMap] = [BiomeMaps.split(registry), BiomeMaps.walk_through(registry), BiomeMaps.twelve_rooms(registry), BiomeMaps.wall_secret(registry), BiomeMaps.rune_secret(registry)]
+	for map in maps:
+		var into := own(Node2D.new()) as Node2D
+		root.add_child(into)
+		var world: BiomeWorld = BiomeMaps.laid(registry, projectiles, into, map)
+		var rooms := PackedInt32Array()
+		var at := PackedVector2Array()
+		for room in map.rooms():
+			rooms.append(room)
+			at.append(world.room_rect(room).get_center())
+		check(_all_reached(rooms, at), "a biome of %d rooms: every room reached" % rooms.size())
+		_check_arms(rooms, at, "a biome of %d rooms" % rooms.size())
+		# Any room standing out (the wizard's own is never told): the rest still all reached.
+		for out in rooms.size():
+			var some := rooms.duplicate()
+			var some_at := at.duplicate()
+			some.remove_at(out)
+			some_at.remove_at(out)
+			check(_all_reached(some, some_at), "a biome of %d rooms but %d: every room reached" % [rooms.size(), out])

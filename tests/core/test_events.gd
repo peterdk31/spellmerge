@@ -28,6 +28,7 @@ const EVENTS: Dictionary = {
 	&"map_frame_shown": [["player", TYPE_INT], ["frame", TYPE_RECT2I], ["open", TYPE_BOOL]],
 	&"map_pick_shown": [["player", TYPE_INT], ["box", TYPE_RECT2I]],
 	&"teleport_rooms_shown": [["player", TYPE_INT], ["rooms", TYPE_PACKED_INT32_ARRAY], ["at", TYPE_PACKED_VECTOR2_ARRAY]],
+	&"teleport_reason_shown": [["player", TYPE_INT], ["why", TYPE_STRING_NAME]],
 	&"wizard_teleported": [["player", TYPE_INT], ["from", TYPE_VECTOR2], ["to", TYPE_VECTOR2]],
 	&"join_held": [["player", TYPE_INT], ["held", TYPE_BOOL]],
 	&"door_vote_requested": [["player", TYPE_INT], ["door", TYPE_INT]],

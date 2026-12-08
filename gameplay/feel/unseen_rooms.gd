@@ -158,7 +158,7 @@ func drawn_of(place: int) -> float:
 	return _layouts[place].modulate.a if _layouts[place].visible else 0.0
 
 
-## Whether place `place`'s drawing is switched off now, wholly or as a hidden secret way (for tests).
+## Whether place `place`'s drawing is switched off now (for tests).
 func is_hidden(place: int) -> bool:
 	return place >= 0 and place < _hidden.size() and _hidden[place] != SHOWN and _hidden[place] != DIMMED
 

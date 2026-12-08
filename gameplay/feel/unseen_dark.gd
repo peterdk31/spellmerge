@@ -605,8 +605,6 @@ func _lay_secret_bridge(place: int) -> void:
 	if secret_end < 0:
 		return
 	_secret_of[place] = pieces.end_room(place, secret_end)
-	if _secret_of[place] >= 0 and _secret_of[place] < _secret_room.size():
-		_secret_room[_secret_of[place]] = 1
 	var from: int = 1 - secret_end
 	var at: Vector2 = pieces.end_at(place, from)
 	var cover: Rect2 = _rects[place]

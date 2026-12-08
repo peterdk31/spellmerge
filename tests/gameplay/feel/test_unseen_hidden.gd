@@ -306,6 +306,7 @@ func test_an_unfound_secrets_way_draws_nothing_a_free_socket_does_not() -> void:
 		for rect: Rect2 in dark.landing_rects():
 			check(not rect.intersects(nave), "%s: no black bites the nave's lip round the doorway: %s" % [label, rect])
 		check_equal(float(rooms.call(&"drawn_of", START)), 1.0, "%s: the nave drawn whole" % label)
+		var hidden := Snapshot.take(tick.state_areas(), root)
 		# Found: the layout fades in as the dark's nearest band opens, never in one jump.
 		flow.locks.open(secret, _grid())
 		dark.step(0.0, _grid())
@@ -321,6 +322,14 @@ func test_an_unfound_secrets_way_draws_nothing_a_free_socket_does_not() -> void:
 				fades.append(drawn)
 		check_equal(fades, [0.25, 0.5, 0.75, 1.0, 1.0] as Array[float], "%s: found, its layout fades in a step a frame (Smooth)" % label)
 		check_equal(float(rooms.call(&"drawn_of", way)), 1.0, "%s: whole once built" % label)
+		# A restore draws it as it stands: off again before it was found, whole after.
+		var found := Snapshot.take(tick.state_areas(), root)
+		check(hidden.restore(tick.state_areas(), root).is_empty(), "%s: restored to before it was found" % label)
+		_step()
+		check_equal(float(rooms.call(&"drawn_of", way)), 0.0, "%s: restored hidden, nothing of it drawn" % label)
+		check(found.restore(tick.state_areas(), root).is_empty(), "%s: restored to after" % label)
+		_step()
+		check_equal(float(rooms.call(&"drawn_of", way)), 1.0, "%s: restored found, whole at once" % label)
 		flow.stop_run()
 		tick.begin_run()
 

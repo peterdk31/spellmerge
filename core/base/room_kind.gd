@@ -5,8 +5,8 @@ extends Resource
 ## per kind, `content/room_kinds/<id>.tres`, found by the registry under `room_kinds`; a room template
 ## says which kinds it can host (`RoomBase.kinds`) and a run's map rules where each kind may stand
 ## (`KindRule`). Today: `fight`, `boss`, `start` (a biome's start room) and connected biomes CB11's
-## special rooms (`shop`, `fountain`, `treasure`, `secret`, `challenge`) and run loop RL6b's
-## `spellmerger`. A new kind is a
+## special rooms (`shop`, `fountain`, `treasure`, `secret`, `challenge`), run loop RL6b's
+## `spellmerger` and the mini boss's `lair` (2026-12-08). A new kind is a
 ## new file, and a new way of filling or of entering is engine work (one more of `FILLS` or `DOORS`,
 ## and the behaviour it names), never a change to the generator.
 
@@ -33,8 +33,13 @@ const FILL_FOUNTAIN: StringName = &"fountain"
 ## RL6b, decision 4), where each wizard merges two copies of a card into one a level up, for coins
 ## (the Rewards area's). No foes.
 const FILL_MERGER: StringName = &"merger"
+## How a room of the kind is filled: one mini boss of the biome's mini boss pool
+## (`RunContent.mini_boss_pool`: the enemies whose `stagger` is `mini_boss`), scaled as a boss is (the
+## owner, 2026-12-08: the mini boss lair). Its fight seals the room as any fight does, and ends when
+## the mini boss and all it brought are down.
+const FILL_MINI_BOSS: StringName = &"mini_boss"
 ## Every way of filling the game knows.
-const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER]
+const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS]
 ## What ends a room of the kind: every enemy in it down.
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
 ## Every way of ending the game knows.
@@ -128,6 +133,11 @@ const SYMBOL_LIT: int = 2
 ## True when a room of the kind is filled with enemies, elites or not (a fight, a challenge room).
 func fills_with_enemies() -> bool:
 	return fill == FILL_ENEMIES or fill == FILL_ELITES
+
+
+## True when a room of the kind holds a fight that clears it (enemies, elites, a boss, a mini boss).
+func holds_fight() -> bool:
+	return fills_with_enemies() or fill == FILL_BOSS or fill == FILL_MINI_BOSS
 
 
 ## Its name for people: `display_name`, else its id in words.

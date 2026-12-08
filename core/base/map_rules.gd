@@ -181,6 +181,18 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		if hosts.size() < rule.least:
 			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once a biome)." % [biome, rule.kind, rule.least, hosts.size(), biome])
 	for rule: KindRule in kinds:
+		if rule == null or rule.replaces == &"":
+			continue
+		var replaced: KindRule = line_of(rule.replaces)
+		if replaced == null:
+			found.append("%s: kind '%s' replaces '%s', no line of the table." % [biome, rule.kind, rule.replaces])
+		elif replaced.replaces != &"" or replaced.stands_deepest():
+			found.append("%s: kind '%s' replaces '%s', itself a line that replaces another or the way's end." % [biome, rule.kind, rule.replaces])
+		elif replaced.dead_end != rule.dead_end:
+			found.append("%s: kind '%s' replaces '%s': both dead ends or neither (a room stands where the other would)." % [biome, rule.kind, rule.replaces])
+		elif rule.first_row != replaced.first_row or rule.last_row != replaced.last_row:
+			found.append("%s: kind '%s' replaces '%s': the same rows (first_row, last_row), since a room of it stands where one of the other would." % [biome, rule.kind, rule.replaces])
+	for rule: KindRule in kinds:
 		if rule != null and rule.required and not lines.has(rule):
 			found.append("%s: kind '%s' is required, but %s." % [biome, rule.kind, _biome_cannot_fill(content, shapes, rule)])
 	var before_ends: int = 0
@@ -289,7 +301,19 @@ func _biome_cannot_fill(content: RunContent, shapes: Dictionary, rule: KindRule)
 			# The boss stands deepest, at the way's end: a way is fights_on_way + 1 rooms at least.
 			if content.boss_pool(biome, fights_on_way + 1).is_empty():
 				return "no boss fights in %s by depth %d (the shallowest the way's end may be)" % [biome, fights_on_way + 1]
+		RoomKind.FILL_MINI_BOSS:
+			# Any depth will do: a lair that cannot stand where it is rolled is its replaced line's room.
+			if content.mini_boss_pool(biome, EnemyBase.MOST_MIN_DEPTH).is_empty():
+				return "no mini boss fights in %s" % biome
 	return ""
+
+
+## The table's line of kind `kind_id` (null: none).
+func line_of(kind_id: StringName) -> KindRule:
+	for rule: KindRule in kinds:
+		if rule != null and rule.kind == kind_id:
+			return rule
+	return null
 
 
 ## The room templates (not walkways) of the biome that host `kind_id` and have `sockets` sockets at

@@ -378,8 +378,10 @@ func test_the_crypt_is_made() -> void:
 		check_equal(map.room_kinds[0], &"start", "seed %d: the start room first" % seed_value)
 		check(map.room_kinds.has(&"boss"), "seed %d: the boss stands" % seed_value)
 		check(map.rooms() >= rules.rooms_min + 1 and map.rooms() <= rules.rooms_max + 1, "seed %d: %d rooms and the start room" % [seed_value, map.rooms() - 1])
-		for kind: StringName in [&"spellmerger", &"shop", &"secret"]:
+		for kind: StringName in [&"spellmerger", &"shop"]:
 			check(map.room_kinds.has(kind), "seed %d: a %s room (a fixed kind)" % [seed_value, kind])
+		# A mini boss's lair may stand in a secret room's place (the owner, 2026-12-08; test_lair.gd).
+		check(map.room_kinds.has(&"secret") or map.room_kinds.has(&"lair"), "seed %d: a secret room or the lair in its place (a fixed kind)" % seed_value)
 		check_equal(map.room_kinds.count(&"shop"), 1, "seed %d: exactly one shop" % seed_value)
 		check(map.room_kinds.count(&"fight") >= 4, "seed %d: four fights at least" % seed_value)
 		for kind: StringName in [&"fountain", &"treasure", &"challenge"]:

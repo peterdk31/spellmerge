@@ -1,0 +1,72 @@
+{
+	"about": "The crypt's Bone pit (the mini boss lair, the owner's request of 2026-12-08): a secret room behind cracked rock where a mini boss waits; the doorway seals behind the party until it falls, then a rare relic or staff for each wizard. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides for the bridges. tools/ground_shape.py draws crypt_lair_ground.tscn and its art from this.",
+	"size": [
+		576,
+		448
+	],
+	"seed": 83,
+	"edge": "crypt_edge",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 31,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				536,
+				192,
+				576,
+				256
+			],
+			[
+				256,
+				0,
+				320,
+				40
+			],
+			[
+				256,
+				408,
+				320,
+				448
+			]
+		],
+		"bays": [
+			[
+				64,
+				40,
+				18
+			],
+			[
+				512,
+				408,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Decor",
+				"Zones"
+			]
+		}
+	}
+}

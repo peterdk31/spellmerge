@@ -132,18 +132,6 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		if named.has(rule.kind):
 			found.append("%s: kind '%s' has two lines: a biome's map reads one line a kind." % [biome, rule.kind])
 		named[rule.kind] = true
-	for rule: KindRule in kinds:
-		if rule == null or rule.replaces == &"":
-			continue
-		var replaced: KindRule = line_of(rule.replaces)
-		if replaced == null:
-			found.append("%s: kind '%s' replaces '%s', no line of the table." % [biome, rule.kind, rule.replaces])
-		elif replaced.replaces != &"" or replaced.stands_deepest():
-			found.append("%s: kind '%s' replaces '%s', itself a line that replaces another or the way's end." % [biome, rule.kind, rule.replaces])
-		elif replaced.dead_end != rule.dead_end:
-			found.append("%s: kind '%s' replaces '%s': both dead ends or neither (a room stands where the other would)." % [biome, rule.kind, rule.replaces])
-		elif rule.first_row != replaced.first_row or rule.last_row != replaced.last_row:
-			found.append("%s: kind '%s' replaces '%s': the same rows (first_row, last_row), since a room of it stands where one of the other would." % [biome, rule.kind, rule.replaces])
 	for style: MapStyle in styles:
 		if style == null:
 			found.append("%s: an empty map style." % biome)
@@ -192,6 +180,18 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 				spine_templates[room.id] = true
 		if hosts.size() < rule.least:
 			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once a biome)." % [biome, rule.kind, rule.least, hosts.size(), biome])
+	for rule: KindRule in kinds:
+		if rule == null or rule.replaces == &"":
+			continue
+		var replaced: KindRule = line_of(rule.replaces)
+		if replaced == null:
+			found.append("%s: kind '%s' replaces '%s', no line of the table." % [biome, rule.kind, rule.replaces])
+		elif replaced.replaces != &"" or replaced.stands_deepest():
+			found.append("%s: kind '%s' replaces '%s', itself a line that replaces another or the way's end." % [biome, rule.kind, rule.replaces])
+		elif replaced.dead_end != rule.dead_end:
+			found.append("%s: kind '%s' replaces '%s': both dead ends or neither (a room stands where the other would)." % [biome, rule.kind, rule.replaces])
+		elif rule.first_row != replaced.first_row or rule.last_row != replaced.last_row:
+			found.append("%s: kind '%s' replaces '%s': the same rows (first_row, last_row), since a room of it stands where one of the other would." % [biome, rule.kind, rule.replaces])
 	for rule: KindRule in kinds:
 		if rule != null and rule.required and not lines.has(rule):
 			found.append("%s: kind '%s' is required, but %s." % [biome, rule.kind, _biome_cannot_fill(content, shapes, rule)])

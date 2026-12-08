@@ -78,6 +78,9 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 @export_range(1, 100) var cost: int = 1
 ## The first row of a run's map it may stand in (0: the first room on).
 @export_range(0, 32) var min_depth: int = 0
+## The most `min_depth` may be (its editor range): a pool asked at this depth holds every enemy of
+## its biome.
+const MOST_MIN_DEPTH: int = 32
 ## The coins it carries (the owner, 2026-11-19): they are in its own currency bag from the start (a seat
 ## possessing it sees them and may spend them in a shop), `coins` of them, or with `coins_most` above
 ## `coins` a whole number from `coins` to `coins_most` rolled by the run's chance as it comes
@@ -115,6 +118,18 @@ func shown_name() -> String:
 ## Its most health with `players` in play (1 at least) at the room's scale `scale` (`Actor.stat_scale`).
 func health_for(players: int, scale: float = 1.0) -> float:
 	return max_health * scale * (1.0 + health_per_player * float(maxi(players, 1) - 1))
+
+
+## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's lair
+## (`RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
+## room, whatever its `boss`.
+const MINI_BOSS: StringName = &"mini_boss"
+
+
+## True for a mini boss (its `stagger` is MINI_BOSS): a lair's foe, kept out of the enemy and boss
+## pools (`RunContent`).
+func is_mini_boss() -> bool:
+	return stagger == MINI_BOSS
 
 
 ## True when it fights in biome `biome` in row `depth` of a run's map (0 the first room).

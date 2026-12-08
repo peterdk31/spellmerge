@@ -4,7 +4,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 
 ## Contract
 
-- `fill`, one of `RoomKind.FILLS`: `enemies` (an enemy budget spent on the biome's enemies whose `min_depth` the room has reached; elites from `MapRules.elite_depth` by `elite_chance`), `elites` (every enemy an elite), `boss` (one of the biome's bosses), `shop` (a shelf rolled from `shelf`, each item bought by the first wizard to step on it with its price in their own coins), `fountain` (a pool of healing shared by every hurt wizard in it), `merger` (a Spellmerger's stone at the room's middle, where each wizard merges two copies of a card into one a level up, for coins; no foes; docs/milestones/run-loop.md, RL6b) or `none` (a safe room).
+- `fill`, one of `RoomKind.FILLS`: `enemies` (an enemy budget spent on the biome's enemies whose `min_depth` the room has reached; elites from `MapRules.elite_depth` by `elite_chance`), `elites` (every enemy an elite), `boss` (one of the biome's bosses), `shop` (a shelf rolled from `shelf`, each item bought by the first wizard to step on it with its price in their own coins), `fountain` (a pool of healing shared by every hurt wizard in it), `merger` (a Spellmerger's stone at the room's middle, where each wizard merges two copies of a card into one a level up, for coins; no foes; docs/milestones/run-loop.md, RL6b), `mini_boss` (one mini boss of the biome, picked by data: an enemy whose `stagger` is `mini_boss`, `RunContent.mini_boss_pool`, for its biome and the room's depth, scaled by the players as a boss is; a mini boss is in no other pool) or `none` (a safe room).
 - `ends`, one of `RoomKind.ENDS`: `enemies_down`.
 - `door`, one of `RoomKind.DOORS`: none (free), `gather` (shut until every standing wizard is on its bridge), `gate` (the boss's: a gather door that also waits for sealed fights, then brings everyone), `key` (its key dropped in the room its bridge hangs off as that room is cleared) or `secret` (cracked rock broken by the element rolled for the room).
 - `rewards`: the chest table (content/rewards) each player's chest rolls from as a room of the kind is cleared; empty rewards nobody (an ordinary fight: its foes' drops are its reward, docs/milestones/run-loop.md, RL3b). `shelf`: a shop's table of items (each line's `price`).
@@ -25,6 +25,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | `treasure` | `none` | behind a key door: each player's chest from `treasure` |
 | `secret` | `none` | behind cracked rock: each player's chest from `secret` |
 | `challenge` | `elites` | behind a gather door: an elite fight, each player's chest from `challenge` |
+| `lair` | `mini_boss` | the mini boss's lair (the owner, 2026-12-08): behind cracked rock, hidden and found as a secret room is; its sign (a skull, in Bone's light) shows at the found doorway; entered, it seals like a fight room until the mini boss and all it brought are down; each player's chest from `lair` (a rare relic or staff). Placed in a secret room's place by the run's kind table (`KindRule.replaces`); with no mini boss for the biome, never |
 
 ## Allowed files
 

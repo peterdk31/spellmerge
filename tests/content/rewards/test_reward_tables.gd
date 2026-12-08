@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## run-loop.md, RL3b): only the treasure, challenge, secret and boss rooms hold one (the reward room
 ## gone, RL6b), each kind's table is there, a third of each chest's weight is sigils, and each chest
 ## has a modest line of a card a level up (RL6b), the boss's and the secret room's of level 3 too.
+## The mini boss's lair (the owner, 2026-12-08) holds a chest of its own: a rare relic or staff only,
+## above the treasure room's.
 
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 
@@ -38,6 +40,11 @@ func test_every_reward_table_is_sound() -> void:
 
 ## The chest tables (RL3b).
 const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss"]
+## The lair's chest (the owner, 2026-12-08: "A rare relic or staff"): relics and staffs alone, so
+## neither the sigils' third nor a card a level up.
+const LAIR: StringName = &"lair"
+## The staff roll tiers from the least to the most rare (content/staff_rolls).
+const STAFF_TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 
 
 func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void:
@@ -48,9 +55,9 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
-		check(CHESTS.has(kind.rewards), "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
+		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
@@ -149,3 +156,32 @@ func test_every_relic_lies_in_every_chest_and_on_the_altar() -> void:
 		if altar.kinds.has(ItemKinds.RELIC):
 			sells = true
 	check(sells, "an altar sells the relic lines")
+
+
+## The lair's chest (the owner, 2026-12-08): a choice of a relic or a staff only, every relic in it,
+## its staffs rarer than the treasure room's rarest, and its relics leaning rarer than the treasure
+## room's (the very rare ones weighing more than a ward).
+func test_the_lairs_chest_is_a_rare_relic_or_staff() -> void:
+	var lair := _registry.call(&"get_resource", RewardsScript.TABLES, LAIR) as RewardTable
+	var treasure := _registry.call(&"get_resource", RewardsScript.TABLES, &"treasure") as RewardTable
+	check(lair != null and treasure != null, "the lair's and the treasure room's tables are there")
+	if lair == null or treasure == null:
+		return
+	var relics: Dictionary = {}
+	var lowest: int = STAFF_TIERS.size()
+	for entry: RewardEntry in lair.entries:
+		check(entry.kind == ItemKinds.RELIC or entry.kind == ItemKinds.STAFF, "the lair's %s line is a relic or a staff" % entry.kind)
+		if entry.kind == ItemKinds.STAFF:
+			lowest = mini(lowest, STAFF_TIERS.find(entry.id))
+		elif entry.kind == ItemKinds.RELIC:
+			relics[entry.id] = entry.weight
+	var treasure_top: int = -1
+	for entry: RewardEntry in treasure.entries:
+		if entry.kind == ItemKinds.STAFF:
+			treasure_top = maxi(treasure_top, STAFF_TIERS.find(entry.id))
+	check(lowest < STAFF_TIERS.size() and lowest > treasure_top, "its least staff (%d) rarer than the treasure room's rarest (%d)" % [lowest, treasure_top])
+	for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.RELIC)[0]):
+		var relic := found as RelicBase
+		check(relics.has(relic.id), "the lair's chest names the relic %s" % relic.id)
+		if relic.ward != &"" and relics.has(relic.id) and relics.has(&"echoing_bell"):
+			check(float(relics[&"echoing_bell"]) > float(relics[relic.id]), "a very rare relic weighs more than a ward in the lair's chest")

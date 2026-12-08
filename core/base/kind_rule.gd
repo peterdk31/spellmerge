@@ -51,6 +51,14 @@ const MOST_PER_RUN: int = 64
 ## boss"). At most one room, so `max_per_run` 1; never a dead end or the way's end. A biome whose map
 ## holds no room of it (not rolled, no such line) keeps its way as before.
 @export var before_end: bool = false
+## The kind whose rooms a room of it may stand in place of (empty: none; the owner, 2026-12-08: the
+## mini boss's lair is one of the secret rooms, sometimes). Each room of that line the biome rolled
+## is one of this line instead by `chance`, up to `max_per_run` (and the templates hosting it); its
+## `least` is 0, it never adds a room of its own, and its rooms count as that line's (its `least` and
+## `max_per_run`). Where one cannot be placed (no depth its content fills, no room for it), a room of
+## the line it replaces stands there instead. A biome whose content cannot fill it leaves the line
+## out (`required` false), so its map is as before.
+@export var replaces: StringName = &""
 
 
 ## Rule `kind` from `first` to `last` (rows; below 0 from the end) at `of_weight`.
@@ -114,6 +122,13 @@ func problems(known: Array[StringName]) -> PackedStringArray:
 		found.append("Kind rule '%s': its chance is %s; 0 to 1." % [kind, chance])
 	elif chance > 0.0 and max_per_run == 0:
 		found.append("Kind rule '%s': a chance of %s but no max_per_run: a line with no limit fills by weight, so its chance does nothing; set max_per_run." % [kind, chance])
+	if replaces != &"":
+		if replaces == kind:
+			found.append("Kind rule '%s': it replaces its own kind." % kind)
+		elif not known.has(replaces):
+			found.append("Kind rule '%s': replaces '%s', no room kind of that id." % [kind, replaces])
+		if least != 0 or not (chance > 0.0) or max_per_run == 0 or stands_deepest() or before_end:
+			found.append("Kind rule '%s': it stands in place of '%s' (replaces): least 0, a chance above 0 and a max_per_run, never the way's end or before it." % [kind, replaces])
 	if before_end and (max_per_run != 1 or dead_end or stands_deepest()):
 		found.append("Kind rule '%s': it stands just before the way's end (before_end): max_per_run 1, no dead end, not the way's end itself." % kind)
 	for before: StringName in not_after:

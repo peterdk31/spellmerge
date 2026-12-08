@@ -12,7 +12,10 @@ extends RefCounted
 ## 2. **The kinds** (decision 1): each line's `least` (the fixed kinds), each room past it up to
 ##    `max_per_run` by its `chance` (the chance kinds, within `rooms_max`: the lines with the fewest
 ##    chance rooms take the slots first, so a challenge room before the treasure rooms), and the rest the lines
-##    with no limit, by weight; one room of the line that stands deepest (the boss).
+##    with no limit, by weight; one room of the line that stands deepest (the boss). Then each room of
+##    a line another replaces (`KindRule.replaces`: the mini boss's lair, a secret room's) is one of
+##    that line by its `chance`, up to its `max_per_run`, under REPLACE_PURPOSE; placed where it can,
+##    else as the room it replaced (step 4).
 ## 3. **The way** (decision 4): the style's `way_share` of the rooms, at least `fights_on_way` + 1,
 ##    from the start room to the boss, one bridge a room deeper: its rooms by chance from the kinds
 ##    that take their depth and are no dead end, fights enough among them; the boss at its end, so it
@@ -78,6 +81,10 @@ extends RefCounted
 const PURPOSE: StringName = &"biome_map"
 ## What each secret room's way is rolled by (`MapRules.secret_ways`), its key the attempt's.
 const SECRET_PURPOSE: StringName = &"biome_secret_ways"
+## What each room's chance of standing in place of another line's is rolled by (`KindRule.replaces`),
+## its key the attempt's: a purpose of its own, so a biome whose content leaves such a line out rolls
+## its maps as before.
+const REPLACE_PURPOSE: StringName = &"biome_replaced_rooms"
 ## How many times a map is tried before it is given up.
 const ATTEMPTS: int = 24
 
@@ -106,6 +113,7 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 		var dice := MapDice.new(sim, PURPOSE, attempt, Step.size())
 		var growth := Growth.new(rules, content, shapes, dice)
 		growth.secret_dice = MapDice.new(sim, SECRET_PURPOSE, attempt, 1)
+		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
 		why = growth.grow()
 		if why == "":
 			var made: BiomeMap = growth.to_map()
@@ -197,6 +205,10 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			found.append("room %d's kind '%s' stands %d bridges deep, a depth its line does not take or nothing fills there." % [room, rule.kind, map.depths[room]])
 		elif rule.dead_end and map.joins_of(room) != 1:
 			found.append("room %d's kind '%s' is a dead end, but %d joins reach it (bridges and runes)." % [room, rule.kind, map.joins_of(room)])
+	# A line's rooms stand in place of the line it replaces (`KindRule.replaces`), so they count as its.
+	for rule: KindRule in lines:
+		if rule.replaces != &"":
+			counts[rule.replaces] = int(counts.get(rule.replaces, 0)) + int(counts.get(rule.kind, 0))
 	for rule: KindRule in lines:
 		var of_kind: int = int(counts.get(rule.kind, 0))
 		if not whole:
@@ -275,6 +287,8 @@ static func _fills_at(rules: MapRules, content: RunContent, rule: KindRule, dept
 			return not content.enemy_pool(rules.biome, depth).is_empty()
 		RoomKind.FILL_BOSS:
 			return not content.boss_pool(rules.biome, depth).is_empty()
+		RoomKind.FILL_MINI_BOSS:
+			return not content.mini_boss_pool(rules.biome, depth).is_empty()
 	return true
 
 
@@ -326,8 +340,8 @@ static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules
 				elites = enemies.size()
 			elif rules.elite_depth >= 0 and depth >= rules.elite_depth and dice.roll(Step.FILL) < rules.elite_chance:
 				elites = 1
-		RoomKind.FILL_BOSS:
-			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth)
+		RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
+			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth) if fill == RoomKind.FILL_BOSS else content.mini_boss_pool(rules.biome, depth)
 			enemies = [bosses[dice.below(Step.FILL, bosses.size())].id] as Array[StringName]
 	var cards: Array[StringName] = []
 	if elites > 0 and not rules.elite_cards.is_empty():
@@ -339,7 +353,7 @@ static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules
 ## One attempt's map as it grows (steps 1 to 5): a generator's scratch, never state.
 class Growth:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
+	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
 
 	var rules: MapRules = null
 	var content: RunContent = null
@@ -383,6 +397,8 @@ class Growth:
 	var loops_left: int = 0
 	## The rolls of each secret room's way (SECRET_PURPOSE; null: every secret room by a bridge).
 	var secret_dice: MapDice = null
+	## The rolls of each room standing in place of another line's (REPLACE_PURPOSE; null: none does).
+	var replace_dice: MapDice = null
 	## As `crossings`, the seams' (`MapRules.biome_seams`): a wall-to-wall join's crossings.
 	var seam_crossings: Array = [[], [], [], []]
 	## The runes placed, `BiomeMap.RUNE_FIELDS` numbers each (host room, the room it leads to).
@@ -514,7 +530,8 @@ class Growth:
 		won.resize(lines.size())
 		for at in lines.size():
 			var rule: KindRule = lines[at]
-			if rule == end_line or rule.chance <= 0.0:
+			# A line standing in place of another's adds no room of its own (`_replace_rooms`).
+			if rule == end_line or rule.chance <= 0.0 or rule.replaces != &"":
 				continue
 			for k in rule.max_per_run - rule.least:
 				if dice.roll(Step.KINDS) < rule.chance:
@@ -547,7 +564,26 @@ class Growth:
 				fillers.remove_at(at)
 				weights.remove_at(at)
 				room_left.remove_at(at)
+		_replace_rooms(lines, pool)
 		return pool
+
+	## Each room of `pool` of a line another line replaces (`KindRule.replaces`: the mini boss's lair
+	## for a secret room) is a room of that line instead by its `chance`, in pool order, up to its
+	## `max_per_run` and the templates hosting it; rolled under REPLACE_PURPOSE.
+	func _replace_rooms(lines: Array[KindRule], pool: Array[KindRule]) -> void:
+		if replace_dice == null:
+			return
+		for rule: KindRule in lines:
+			if rule.replaces == &"":
+				continue
+			var most: int = mini(rule.max_per_run, rules.biome_templates(content, shapes, rule.kind, 1).size())
+			var made: int = 0
+			for at in pool.size():
+				if made >= most:
+					break
+				if pool[at].kind == rule.replaces and replace_dice.roll(0) < rule.chance:
+					pool[at] = rule
+					made += 1
 
 	## The lines' indices in the order their chance rooms take slots: the fewest chance rooms
 	## (`max_per_run` - `least`) first, line order between two alike.
@@ -630,6 +666,16 @@ class Growth:
 	## it (the class doc, "A secret room's way"), else the next way in order. "" when it is placed,
 	## else why not.
 	func _place_off_way(rule: KindRule) -> String:
+		var why: String = _place_off_way_by(rule)
+		if why == "" or rule.replaces == &"":
+			return why
+		# A room standing in place of another line's that cannot be placed (no depth its content fills,
+		# no room for it) is a room of that line after all.
+		var replaced: KindRule = lines_by_kind.get(rule.replaces) as KindRule
+		return _place_off_way_by(replaced) if replaced != null else why
+
+	## A room of `rule` off a room placed, by its secret's way where it enters by one (`_place_off_way`).
+	func _place_off_way_by(rule: KindRule) -> String:
 		if not BiomeGenerator._enters_by_secret(content, rule.kind):
 			return _place_off_way_now(rule)
 		var weights: PackedFloat32Array = rules.secret_way_weights()

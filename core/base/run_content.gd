@@ -12,7 +12,8 @@ extends RefCounted
 var kinds: Dictionary = {}
 ## Every room template, in id order (a room that hosts no kind is never offered).
 var rooms: Array[RoomBase] = []
-## Every enemy and boss, in id order (`EnemyBase.boss` tells them apart).
+## Every enemy, boss and mini boss, in id order (`EnemyBase.boss` and `EnemyBase.is_mini_boss` tell
+## them apart).
 var enemies: Array[EnemyBase] = []
 ## The reward tables by id (`RewardTable`, content/rewards) and the cards a reward may give
 ## (`RewardCards`): what a reward room's type is decided from as the biome is made (the owner's ask
@@ -78,19 +79,29 @@ func templates_for(biome: StringName, kind_id: StringName) -> Array[RoomBase]:
 	return found
 
 
-## The enemies (not bosses) that fight in biome `biome` from depth `depth` (bridges from the start room) on, in id order.
+## The enemies (not bosses, not mini bosses) that fight in biome `biome` from depth `depth` (bridges from the start room) on, in id order.
 func enemy_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for enemy: EnemyBase in enemies:
-		if not enemy.boss and enemy.fights_in(biome, depth):
+		if not enemy.boss and not enemy.is_mini_boss() and enemy.fights_in(biome, depth):
 			found.append(enemy)
 	return found
 
 
-## The bosses that fight in biome `biome` from depth `depth` on, in id order.
+## The bosses (not mini bosses) that fight in biome `biome` from depth `depth` on, in id order.
 func boss_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for enemy: EnemyBase in enemies:
-		if enemy.boss and enemy.fights_in(biome, depth):
+		if enemy.boss and not enemy.is_mini_boss() and enemy.fights_in(biome, depth):
+			found.append(enemy)
+	return found
+
+
+## The mini bosses (`EnemyBase.is_mini_boss`) that fight in biome `biome` from depth `depth` on, in id
+## order: what a lair (`RoomKind.FILL_MINI_BOSS`) is filled from. A mini boss is in no other pool.
+func mini_boss_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
+	var found: Array[EnemyBase] = []
+	for enemy: EnemyBase in enemies:
+		if enemy.is_mini_boss() and enemy.fights_in(biome, depth):
 			found.append(enemy)
 	return found

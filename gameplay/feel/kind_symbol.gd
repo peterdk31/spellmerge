@@ -42,13 +42,13 @@ const DONE_TAKEN: int = 3
 
 
 ## What makes a room of `kind` done, for its done look (the owner's answers on #888): a room with a
-## fight (enemies, elites, a boss) once cleared; a fountain once drawn dry; a room of no fill that
+## fight (enemies, elites, a boss, a mini boss) once cleared; a fountain once drawn dry; a room of no fill that
 ## rewards its entering (a reward room, a treasure room, a secret room) once everything in it is
 ## taken. The rest (the start, a shop: the owner's "not shops") never.
 static func done_by(kind: RoomKind) -> int:
 	if kind == null:
 		return DONE_NEVER
-	if kind.fills_with_enemies() or kind.fill == RoomKind.FILL_BOSS:
+	if kind.holds_fight():
 		return DONE_CLEARED
 	if kind.fill == RoomKind.FILL_FOUNTAIN:
 		return DONE_DRY

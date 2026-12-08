@@ -5,8 +5,9 @@ extends Node2D
 ##
 ## - **A shelf item:** a stone plinth with the item over it (a staff's head, RL5b; a card's icon, else a mark of its kind:
 ##   a red cross for health) bobbing a pixel, and its price under it in small gold digits.
-## - **A fountain:** a stone basin round its pool, the water in it a band of the water's shades whose
-##   height follows the healing left, a ripple running along its top while any is left.
+## - **A fountain:** a sunken stone basin with a carved rim round its pool, a glowing healing liquid
+##   in it that sinks and dims with the healing left, to a dim puddle once dry (`fountain_pool.gd`, a
+##   child node a pool, drawn by its shader).
 ## - **A key:** a small brass key lying on the floor, bobbing a pixel.
 ## - **A Spellmerger's stone** (`merger_shown`; docs/milestones/run-loop.md, RL6b): an anvil-like
 ##   stone, a wide slab with a horn on a narrow waist and a broad foot, a mana rune on its face
@@ -20,13 +21,15 @@ extends Node2D
 ##   price under it, rising with each use.
 ##
 ## **Smooth** (docs/STYLE.md): each comes in and goes by STAGES (a sliver, half, whole), STAGE_FRAMES
-## frames each, never popping; a pool's water moves a pixel a frame to its new height. Whole pixels,
-## never a fade. After a restore (-1 told for keys and fountains, then each said again; a shelf item
+## frames each, never popping; a pool fades in and its level runs smoothly to the healing left
+## (`fountain_pool.gd`). After a restore (-1 told for keys and fountains, then each said again; a shelf item
 ## said again) what is said again in the same frame keeps how far it had come in. A child of Feel, top level (world space); view only, on
 ## real time.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const FountainPoolScript := preload("res://gameplay/feel/fountain_pool.gd")
+const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 
 ## Over the floor and its coins, under the bodies' looks.
 const Z: int = 0
@@ -80,7 +83,6 @@ const MERGE_LIFT: float = 26.0
 const STONE: PackedColorArray = [Color("2b2840"), Color("4a4663"), Color("7a7694")]
 const GOLD: PackedColorArray = [Color("b8801f"), Color("f2c230"), Color("fff3a6")]
 const RED: Color = Color("e0592f")
-const WATER: PackedColorArray = [Color("0f4a44"), Color("1e9c8c"), Color("6fdcc0")]
 const OUTLINE: Color = Color("14121f")
 const WOOD: PackedColorArray = [Color("3d2a2e"), Color("7a4a35"), Color("b27a4a")]
 const MANA: PackedColorArray = [Color("161c55"), Color("2c3aa8"), Color("6f86f0")]
@@ -94,7 +96,7 @@ const POST: float = 12.0
 var unseen: UnseenMaskScript = null
 ## Shelf items by number: [at, choice view, price, frames come in, going].
 var _items: Dictionary = {}
-## Fountains by room: [area, pixels of water drawn, wanted pixels, frames come in, forgotten].
+## Fountains by room: each its pool's own node (`fountain_pool.gd`).
 var _pools: Dictionary = {}
 ## Keys by number: [at, frames come in, going, forgotten].
 var _keys: Dictionary = {}
@@ -107,6 +109,10 @@ var icon_of: Callable = Callable()
 var _clock: float = 0.0
 ## Scratch: the things gone this frame (reused, no allocation a frame).
 var _gone: Array[int] = []
+
+
+func _init() -> void:
+	ShaderWarmupScript.want(FountainPoolScript.SHADER, ShaderWarmupScript.RECT)
 
 
 func _ready() -> void:
@@ -188,9 +194,14 @@ func _on_card_merged(_player: int, card: StringName, level: int, _coins: int, at
 	queue_redraw()
 
 
-## The pixels of water drawn in room `room`'s pool (-1: no pool; for tests).
-func water_of(room: int) -> int:
-	return int((_pools[room] as Array)[1]) if _pools.has(room) else -1
+## Room `room`'s pool as drawn (null: none; for tests and screenshots).
+func pool_of(room: int) -> FountainPoolScript:
+	return _pools.get(room) as FountainPoolScript
+
+
+## How full room `room`'s pool looks (0 dry to 1 full; -1: no pool; for tests).
+func fill_of(room: int) -> float:
+	return (_pools[room] as FountainPoolScript).shown if _pools.has(room) else -1.0
 
 
 func _on_shelf_changed(item: int, at: Vector2, choice: Dictionary, price: int, lying: bool) -> void:
@@ -212,18 +223,17 @@ func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> v
 		# Forgotten (the world went, or a restore says each again): those not said again by the
 		# next frame go; one said again keeps how far it had come in.
 		for kept: int in _pools:
-			(_pools[kept] as Array)[4] = true
-		queue_redraw()
+			(_pools[kept] as FountainPoolScript).forgotten = true
 		return
-	var wanted: int = _water_pixels(area, left, most)
-	if _pools.has(room):
-		var row: Array = _pools[room]
-		row[0] = area
-		row[2] = wanted
-		row[4] = false
-	else:
-		_pools[room] = [area, wanted, wanted, 0.0, false]
-	queue_redraw()
+	var pool := _pools.get(room) as FountainPoolScript
+	var first: bool = pool == null
+	if first:
+		pool = FountainPoolScript.new()
+		pool.name = "Pool%d" % room
+		add_child(pool)
+		_pools[room] = pool
+	pool.say(area, left, most, first)
+	_show_pool(pool)
 
 
 func _on_key_shown(key: int, at: Vector2, lying: bool) -> void:
@@ -246,12 +256,9 @@ func _on_key_shown(key: int, at: Vector2, lying: bool) -> void:
 	queue_redraw()
 
 
-## How many pixels of water a pool of `area` holding `left` of `most` shows.
-static func _water_pixels(area: Rect2, left: float, most: float) -> int:
-	var depth: int = maxi(int(area.size.y) - 4, 0)
-	if most <= 0.0 or depth == 0:
-		return 0
-	return ceili(clampf(left / most, 0.0, 1.0) * float(depth))
+## Pool `pool` shown unless nobody has seen where it lies yet.
+func _show_pool(pool: FountainPoolScript) -> void:
+	pool.visible = unseen == null or not unseen.hides(pool.area.get_center())
 
 
 func _whole_frames() -> float:
@@ -266,9 +273,10 @@ func _process(delta: float) -> void:
 	# What a -1 forgot and was not said again by now goes (keys back down their stages; pools at once).
 	_gone.clear()
 	for room: int in _pools:
-		if bool((_pools[room] as Array)[4]):
+		if (_pools[room] as FountainPoolScript).forgotten:
 			_gone.append(room)
 	for room: int in _gone:
+		(_pools[room] as FountainPoolScript).queue_free()
 		_pools.erase(room)
 	for key: int in _keys:
 		if bool((_keys[key] as Array)[3]):
@@ -293,12 +301,9 @@ func _process(delta: float) -> void:
 	_step_rows(_items, 3, 4, frames)
 	_step_rows(_keys, 1, 2, frames)
 	for room: int in _pools:
-		var row: Array = _pools[room]
-		row[3] = minf(float(row[3]) + frames, _whole_frames())
-		var drawn: int = int(row[1])
-		var wanted: int = int(row[2])
-		if drawn != wanted:
-			row[1] = drawn + (1 if wanted > drawn else -1)
+		var pool := _pools[room] as FountainPoolScript
+		pool.step(frames, delta)
+		_show_pool(pool)
 	queue_redraw()
 
 
@@ -327,8 +332,6 @@ func _bob(seed_of: int) -> float:
 
 
 func _draw() -> void:
-	for room: int in _pools:
-		_draw_pool(_pools[room])
 	for item: int in _items:
 		_draw_item(item, _items[item])
 	for key: int in _keys:
@@ -337,39 +340,6 @@ func _draw() -> void:
 		_draw_stone(_stones[room])
 	for merge: Array in _merges:
 		_draw_merge(merge)
-
-
-func _draw_pool(row: Array) -> void:
-	var area: Rect2 = (row[0] as Rect2)
-	if unseen != null and unseen.hides(area.get_center()):
-		return
-	var share: float = _share(float(row[3]))
-	var box := Rect2i(Vector2i(area.position.round()), Vector2i(area.size.round()))
-	# The basin's rim comes in from the bottom up by stages; the water within it.
-	var rim_h: int = maxi(roundi(float(box.size.y + 4) * share), 1)
-	var outer := Rect2i(box.position - Vector2i(2, 2), box.size + Vector2i(4, 4))
-	var top: int = outer.end.y - rim_h
-	draw_rect(Rect2(Vector2(outer.position.x, top), Vector2(outer.size.x, rim_h)), STONE[1])
-	draw_rect(Rect2(Vector2(outer.position.x, top), Vector2(outer.size.x, 1)), STONE[2])
-	draw_rect(Rect2(Vector2(outer.position.x, outer.end.y - 1), Vector2(outer.size.x, 1)), STONE[0])
-	var inner := Rect2i(box.position + Vector2i(1, 1), box.size - Vector2i(2, 2))
-	if inner.size.x <= 0 or inner.size.y <= 0:
-		return
-	var inner_top: int = maxi(inner.position.y, top + 2)
-	if inner_top < inner.end.y:
-		draw_rect(Rect2(Vector2(inner.position.x, inner_top), Vector2(inner.size.x, inner.end.y - inner_top)), STONE[0])
-	var water: int = mini(int(row[1]), inner.size.y)
-	if water <= 0 or share < 1.0:
-		return
-	var surface: int = inner.end.y - water
-	draw_rect(Rect2(Vector2(inner.position.x, surface), Vector2(inner.size.x, water)), WATER[1])
-	draw_rect(Rect2(Vector2(inner.position.x, inner.end.y - maxi(water / 3, 1)), Vector2(inner.size.x, maxi(water / 3, 1))), WATER[0])
-	# A ripple running along the surface.
-	var phase: int = int(_clock * 8.0) % 6
-	var x: int = inner.position.x + phase
-	while x < inner.end.x:
-		draw_rect(Rect2(Vector2(x, surface), Vector2(mini(2, inner.end.x - x), 1)), WATER[2])
-		x += 6
 
 
 func _draw_item(item: int, row: Array) -> void:

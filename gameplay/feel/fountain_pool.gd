@@ -1,0 +1,138 @@
+extends Sprite2D
+## One fountain's pool as the view draws it (connected biomes CB11; the owner's redesign of
+## 2026-12-08: "a rejuvenating pool with nice healing liquid"): a sunken stone basin set into the
+## floor, an octagon with a carved rim, holding a glowing teal-green liquid level with the floor, gentle
+## rings rippling over it, motes rising off it and a soft glow round it (`fountain_pool.gdshader`).
+## Two sprites of one shader: this one the basin, on the floor under the bodies and lit by the room;
+## its child `light` its light, added over the room's light at GLOW_Z (so it glows in a dark room).
+## Made and stepped by `special_room_looks.gd`, from what `fountain_changed` says; view only, on real
+## time, nothing in the game reads it.
+##
+## **Smooth** (docs/STYLE.md): it fades in as its room opens (`come`), and as it is drunk dry the
+## level it shows (`shown`) runs to the level it holds (`wanted`) a little each frame, never more
+## than DRAIN_STEP a frame at 60 fps, so the surface sinks, its light steps down and the glow and
+## motes fade through every stage between, to a dim puddle in a dark, wet basin.
+
+const SHADER: Shader = preload("res://gameplay/feel/fountain_pool.gdshader")
+const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
+## Its light is added just over the room's light, with the motes (under every spell and telegraph).
+const GLOW_Z: int = SpectacleScript.MOTE_Z
+## The margin round the pool's area the sprite covers (world units): the rim and its glow at the sides
+## and foot, and the motes' rise over its top.
+const SIDE: float = 22.0
+const TOP: float = 30.0
+## How far the shown level moves a frame at 60 fps (a share of full): at most DRAIN_STEP, and at least
+## DRAIN_LEAST while it is off (an ease: quick for a big change, gentle as it settles).
+const DRAIN_STEP: float = 0.02
+const DRAIN_LEAST: float = 0.002
+const DRAIN_EASE: float = 0.06
+## Frames it takes to fade in, at 60 fps.
+const COME_FRAMES: float = 12.0
+
+## The pool's area (world units), and the level it holds and shows (0 dry, 1 full).
+var area: Rect2 = Rect2()
+var wanted: float = 1.0
+var shown: float = 1.0
+## Frames come in, and its own clock (seconds).
+var come_frames: float = 0.0
+var clock: float = 0.0
+## Forgotten (a -1 said): it goes unless said again by the next step.
+var forgotten: bool = false
+## Its light: the glow, the shine and the motes, added over the room's light.
+var light: Sprite2D = null
+
+static var _white: ImageTexture = null
+
+
+func _init() -> void:
+	centered = false
+	# Under what its parent draws itself (keys, items), on the floor.
+	show_behind_parent = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture = _white_texture()
+	material = _paint_of(false)
+	light = Sprite2D.new()
+	light.name = "Light"
+	light.centered = false
+	light.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	light.texture = texture
+	light.material = _paint_of(true)
+	light.z_as_relative = false
+	light.z_index = GLOW_Z
+	add_child(light)
+
+
+static func _paint_of(glow_layer: bool) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = SHADER
+	paint.set_shader_parameter(&"glow_layer", glow_layer)
+	return paint
+
+
+## A one-pixel white texture, made once and shared: the shader draws every pixel.
+static func _white_texture() -> ImageTexture:
+	if _white == null:
+		var image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		image.fill(Color.WHITE)
+		_white = ImageTexture.create_from_image(image)
+	return _white
+
+
+## Say where it lies and what it holds (`left` of `most`); a new pool shows its level at once.
+func say(at: Rect2, left: float, most: float, first: bool) -> void:
+	area = Rect2(at.position.round(), at.size.round())
+	wanted = share_of(left, most)
+	if first:
+		shown = wanted
+	forgotten = false
+	position = area.position - Vector2(SIDE, TOP)
+	scale = area.size + Vector2(SIDE * 2.0, TOP + SIDE)
+	_both(&"box_size", scale)
+	_both(&"pool_at", Vector2(SIDE, TOP))
+	_both(&"pool_size", area.size)
+	_paint()
+
+
+## `frames` frames on (at 60 fps): it comes in, and its shown level runs toward the one it holds.
+func step(frames: float, seconds: float) -> void:
+	clock += seconds
+	come_frames = minf(come_frames + frames, COME_FRAMES)
+	shown = next_shown(shown, wanted, frames)
+	_paint()
+
+
+## The share of full a pool holding `left` of `most` is at.
+static func share_of(left: float, most: float) -> float:
+	return clampf(left / most, 0.0, 1.0) if most > 0.0 else 0.0
+
+
+## The level shown `frames` frames after one at `from` that runs toward `to`: an ease, at most
+## DRAIN_STEP and at least DRAIN_LEAST a frame, never past `to`.
+static func next_shown(from: float, to: float, frames: float) -> float:
+	var gap: float = to - from
+	if absf(gap) <= 0.0:
+		return to
+	var move: float = clampf(absf(gap) * DRAIN_EASE, DRAIN_LEAST, DRAIN_STEP) * frames
+	return to if move >= absf(gap) else from + signf(gap) * move
+
+
+## How far it has come in (0 to 1).
+func come() -> float:
+	return clampf(come_frames / COME_FRAMES, 0.0, 1.0)
+
+
+## How strong its glow and motes are now (0 when dry): they fade with its level.
+func glow() -> float:
+	return shown * shown
+
+
+func _paint() -> void:
+	_both(&"fill", shown)
+	_both(&"come", come())
+	_both(&"clock", clock)
+
+
+## Uniform `key` set to `value` on both its sprites.
+func _both(key: StringName, value: Variant) -> void:
+	(material as ShaderMaterial).set_shader_parameter(key, value)
+	(light.material as ShaderMaterial).set_shader_parameter(key, value)

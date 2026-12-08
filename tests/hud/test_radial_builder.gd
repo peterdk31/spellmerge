@@ -942,3 +942,50 @@ func test_large_text_still_fits_the_quarter() -> void:
 	check(not (parts["hints"] as Rect2).intersects(parts["ring"] as Rect2), "the hints are under the ring at Large")
 	check((parts["info"] as Rect2).size.y >= (line + 1.0) * 6.0, "the card info holds six Large lines: %s" % parts["info"])
 	check(large_header > normal_header, "the tree's header grows with its label: %s to %s" % [normal_header, large_header])
+
+
+## The column's label is the shown staff's name (the owner, 2026-12-08), and a new staff's name
+## cross-fades in from the last (Smooth), never in one jump.
+func test_the_column_label_is_the_shown_staffs_name_and_cross_fades() -> void:
+	_start(1)
+	# A staff of another name in the bag (the hands all hold the dev staff).
+	var curl: StaffBase = _registry.get_resource(&"wizard", &"curl") as StaffBase
+	check(_players[0].inventory.add(ItemStack.of_staff(curl)), "a staff into the bag")
+	var second: int = _players[0].inventory.numbers()[_players[0].inventory.numbers().size() - 1]
+	var radial: RadialScript = _open(0)
+	var first: int = radial.viewed_staff()
+	var label: Dictionary = radial.column_label()
+	check_equal(label["name"], radial.staff_name(first), "the shown staff's name")
+	check(String(label["name"]) != "", "a name to show")
+	check_equal(label["share"], 1.0, "shown whole on opening, no fade")
+	check_equal(radial.staff_name(second), curl.shown_name(), "a staff's name is its staff's")
+	check(radial.staff_name(second) != radial.staff_name(first), "the two staffs are named apart")
+	for _i in 2:
+		_tap(0, &"page_next")
+		_frame()
+	_tap(0, &"page_next")
+	_frame()
+	check_equal(radial.viewed_staff(), second, "RB pages on to the bag's staff")
+	label = radial.column_label()
+	check_equal(label["name"], radial.staff_name(second), "the label follows the staff shown")
+	check_equal(label["before"], radial.staff_name(first), "the last name fading out")
+	check(float(label["share"]) < 1.0, "the new name not whole at once: %s" % label["share"])
+	for frame in 10:
+		radial.step(1.0 / 60.0)
+	label = radial.column_label()
+	check_equal(label["share"], 1.0, "faded in within LABEL_FADE")
+	check_equal(label["before"], "", "the last name gone once the fade is over")
+	# Closed mid-fade and opened again: the name shows whole at once, nothing fading out.
+	_tap(0, &"page_next")
+	_frame()
+	check(float(radial.column_label()["share"]) < 1.0, "a fade under way")
+	_tap(0, &"back")
+	_frame()
+	check(not radial.is_open(), "B closes it")
+	_frame()
+	radial = _open(0)
+	check(radial.is_open(), "B opens it again")
+	label = radial.column_label()
+	check_equal(label["name"], radial.staff_name(radial.viewed_staff()), "reopened on the shown staff's name")
+	check_equal(label["share"], 1.0, "whole on opening, though closed mid-fade")
+	check_equal(label["before"], "", "nothing fading out on opening")

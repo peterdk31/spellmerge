@@ -10,6 +10,12 @@ extends ActorLook
 ## full look over APPEAR_TIME, growing from APPEAR_SCALE (docs/STYLE.md, "Smooth"); its going is drawn
 ## by Entities' `SoulWisps` (a fading wisp where it stood: the body is gone by then).
 ##
+## It plays its staff's animations as a wizard's staff does (`StaffLook`; the owner, 2026-12-08: "so
+## the slam shows when they slam"): the card's `staff_pose` turns its head through the columns (a
+## swing's sweep), lifts, pushes, shakes, stretches and glows it (`ActorLook.apply_pose`,
+## `pose_offset`), lands its tip on the point its carrier strikes (`land`) and turns its head into a
+## slam's hammer (`StaffHammer`, over the head), with the wizard's rules for each.
+##
 ## It reads its body's view row and draws; it changes nothing the game plays by. Nodes are only set
 ## where they changed, and nothing allocates per step.
 
@@ -48,6 +54,8 @@ const JUMP: float = 96.0
 
 var sprite: Sprite2D = null
 var glow: Sprite2D = null
+## The hammer a slam turns its head into (shown only while its animation's `hammer` is above 0).
+var hammer: StaffHammer = null
 var _face: Face = null
 ## Seconds since it was placed (its look's own clock, drawing only).
 var _age: float = 0.0
@@ -55,7 +63,9 @@ var _age: float = 0.0
 var _drawn_at: Vector2 = Vector2.INF
 ## What was last set on the nodes, so a step sets only what changed.
 var _shown_alpha: float = -1.0
-var _shown_scale: float = -1.0
+var _shown_size: Vector2 = -Vector2.ONE
+## Its animation's stretch as last drawn (one while it plays none).
+var _shown_stretch: Vector2 = Vector2.ONE
 
 
 func _init() -> void:
@@ -70,6 +80,8 @@ func _init() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = Color(PALE, 0.0)
 	add_child(sprite)
+	hammer = StaffHammer.new()
+	add_child(hammer)
 
 
 func setup(owner_actor: Actor) -> void:
@@ -78,7 +90,9 @@ func setup(owner_actor: Actor) -> void:
 	_age = 0.0
 	_drawn_at = Vector2.INF
 	_shown_alpha = -1.0
-	_shown_scale = -1.0
+	_shown_size = -Vector2.ONE
+	_shown_stretch = Vector2.ONE
+	hammer.visible = false
 	_draw_appearing()
 
 
@@ -86,7 +100,9 @@ func setup(owner_actor: Actor) -> void:
 func show_staff(staff: StaffBase) -> void:
 	_age = 0.0
 	_shown_alpha = -1.0
-	_shown_scale = -1.0
+	_shown_size = -Vector2.ONE
+	_shown_stretch = Vector2.ONE
+	hammer.visible = false
 	if _face == null:
 		_face = _face_of(get_parent())
 	sprite.texture = staff.head if staff != null else null
@@ -107,14 +123,21 @@ func step(delta: float) -> void:
 	if _drawn_at.is_finite() and here.distance_squared_to(_drawn_at) > JUMP * JUMP:
 		_age = 0.0
 	_drawn_at = here
+	# Its staff's animation, read once for the step (`ActorLook.pose_dir`: zero while it plays none).
+	var dir: Vector2 = pose_dir()
+	_shown_stretch = pose_scale(dir)
 	_draw_appearing()
-	var at: Vector2 = actor.hand_offset + Vector2(0.0, -LIFT + roundf(sin(_age * BOB_RATE + float(maxi(actor.ramp, 0))) * BOB))
+	apply_pose(sprite, _face, true, dir)
+	var column: int = StaffLook.direction_of(dir.rotated(pose_turn()) if not dir.is_zero_approx() else seen.aim)
+	var at: Vector2 = actor.hand_offset + Vector2(0.0, -LIFT + roundf(sin(_age * BOB_RATE + float(maxi(actor.ramp, 0))) * BOB)) + pose_offset(_age, dir)
+	at = _landed(at, column, dir)
 	if sprite.position != at:
 		sprite.position = at
 	if sprite.texture != null:
-		var frame := Vector2i(StaffLook.direction_of(seen.aim), clampi(actor.ramp, 0, StaffLook.RAMPS - 1))
+		var frame := Vector2i(column, clampi(actor.ramp, 0, StaffLook.RAMPS - 1))
 		if sprite.frame_coords != frame:
 			sprite.frame_coords = frame
+	_place_hammer(column, dir)
 	if _face != null:
 		_face.body_offset = at - actor.hand_offset
 	var breath: float = sin(_age * BREATH_RATE + float(maxi(actor.ramp, 0)) * 1.7)
@@ -127,6 +150,44 @@ func step(delta: float) -> void:
 	var glow_alpha: float = GLOW_ALPHA * appeared() * (1.0 - BREATH + BREATH * breath)
 	if glow.modulate.a != glow_alpha:
 		glow.modulate = Color(GLOW, glow_alpha)
+
+
+## The drawn tip from the grip for column `column`, as its animation stretches it.
+func _tip(column: int) -> Vector2:
+	return StaffLook.tip_of(column, seen.reach()) * _shown_stretch * lerpf(APPEAR_SCALE, 1.0, appeared())
+
+
+## How far its staff is a hammer now and how big (`StaffLook`'s rule): none while it plays no animation.
+func _hammer_now(dir: Vector2) -> Vector2:
+	if dir.is_zero_approx():
+		return Vector2(0.0, 1.0)
+	return Vector2(shown_poses().staff_hammer(actor.id), maxf(shown_poses().staff_grown(actor.id), 1.0))
+
+
+## The head at `at`, moved its animation's `land` of the way to where its drawn point that strikes
+## lies on the point its carrier strikes (as `StaffLook._landed`: a slam's hammer comes down on its
+## impact).
+func _landed(at: Vector2, column: int, dir: Vector2) -> Vector2:
+	if dir.is_zero_approx():
+		return at
+	var land: float = shown_poses().staff_land(actor.id)
+	if land <= 0.0:
+		return at
+	var onto: Vector2 = actor.hand_offset + shown_poses().staff_land_point(actor.id) - StaffHammer.contact(_tip(column), _hammer_now(dir))
+	return at.lerp(onto, land).round()
+
+
+## The hammer on its head while its animation turns it into one (as `StaffLook._place_hammer`), in
+## its glow's colour.
+func _place_hammer(column: int, dir: Vector2) -> void:
+	var made: Vector2 = _hammer_now(dir)
+	if made.x <= 0.0 or sprite.texture == null:
+		hammer.visible = false
+		return
+	var tint: Color = shown_poses().staff_glow_tint(actor.id)
+	var colour: Color = ProjectilesScript.ramp_light(actor.ramp) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
+	var squash: float = maxf(-shown_poses().staff_stretch(actor.id), 0.0) * shown_poses().staff_land(actor.id)
+	hammer.show_on(sprite, _tip(column), made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
 
 
 ## The `Face` among `body`'s children, or null.
@@ -153,9 +214,10 @@ func _draw_appearing() -> void:
 		sprite.modulate = Color(PALE, alpha)
 		if _face != null:
 			_face.modulate = Color(FACE_TINT, FACE_TINT.a * shown)
-	var size: float = lerpf(APPEAR_SCALE, 1.0, shown)
-	if size != _shown_scale and sprite.texture != null:
-		_shown_scale = size
+	# Its size as far as it has come, stretched by its animation.
+	var size: Vector2 = Vector2.ONE * lerpf(APPEAR_SCALE, 1.0, shown) * _shown_stretch
+	if size != _shown_size and sprite.texture != null:
+		_shown_size = size
 		var detail: float = float(ArtDetail.of(sprite.texture))
 		sprite.offset = (Vector2(StaffLook.FRAME_SIZE, StaffLook.FRAME_SIZE) * 0.5 - StaffLook.GRIP) * detail
-		ArtDetail.fit(sprite, Vector2(size, size))
+		ArtDetail.fit(sprite, size)

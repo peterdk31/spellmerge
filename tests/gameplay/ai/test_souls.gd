@@ -824,3 +824,55 @@ func test_two_sigil_staffs_keep_two_pools() -> void:
 		check(casts.size() <= most, "no more often than its own cooldown (%d)" % casts.size())
 		check(is_equal_approx(wizard.caster.mana_of(hand), 100.0 - 5.0 * casts.size()), "staff %d's pool paid its own souls' %d casts (%.2f left)" % [hand, casts.size(), wizard.caster.mana_of(hand)])
 	check(ticks[0].size() + ticks[1].size() > most, "together more than one staff lets (%d)" % (ticks[0].size() + ticks[1].size()))
+
+
+## Regression (the owner, 2026-12-08: "Fix the sigil summons, so the slam shows when they slam"): a
+## soul's look drew only its staff's head along its aim, never the staff animation its cast plays, so
+## a soul's slam showed no hammer rising and coming down (and its swing no sweep). Its look plays the
+## card's `staff_pose` as a wizard's staff does: the hammer on its head while it slams, landed on the
+## impact, and the head turning through the columns while it swings.
+func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
+	_setup([&"slam"])
+	_still_imp(Vector2(60.0, 0.0))
+	var slammed: Array[int] = []
+	world.bus.carrier_shown.connect(func(caster: int, card: StringName, _o: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void:
+		if card == &"slam":
+			slammed.append(caster))
+	var hammered: Dictionary = {}
+	for i in roundi(8.0 / STEP):
+		_run(STEP)
+		for soul in _souls():
+			var look := soul.get_node(^"Look") as SoulLook
+			look.step(STEP)
+			if look.hammer.visible and not look.pose_dir().is_zero_approx() and look.shown_poses().staff_land(soul.id) > 0.0:
+				hammered[soul.id] = true
+	var souls_slammed: int = 0
+	for soul in _souls():
+		if slammed.has(soul.id):
+			souls_slammed += 1
+			check(hammered.has(soul.id), "soul %d slammed and its look showed the hammer, landing" % soul.id)
+	check(souls_slammed > 0, "a soul slammed the imp")
+	check(not slammed.has(wizard.id), "its holder never did")
+	after_each()
+	_setup([&"swing"])
+	_still_imp(Vector2(60.0, 0.0))
+	var swung: Dictionary = {}
+	for i in roundi(8.0 / STEP):
+		_run(STEP)
+		for soul in _souls():
+			var look := soul.get_node(^"Look") as SoulLook
+			look.step(STEP)
+			# Only the columns its swing turns it to, away from its aim (a soul chasing turns its aim too).
+			var dir: Vector2 = look.pose_dir()
+			var column: int = look.sprite.frame_coords.x
+			if dir.is_zero_approx() or column == StaffLook.direction_of(dir):
+				continue
+			var columns: Array = swung.get(soul.id, [])
+			if not columns.has(column):
+				columns.append(column)
+			swung[soul.id] = columns
+	var most: int = 0
+	for id: int in swung:
+		most = maxi(most, (swung[id] as Array).size())
+	# A 120° sweep and its lean pass through seven or more of the sixteen columns off its aim.
+	check(most >= 6, "a soul's swing sweeps its head through the columns (%d seen)" % most)

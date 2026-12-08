@@ -8,7 +8,10 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // line: white-hot along its line at the reach where the tip just passed, cooling inward through
 // its ramp and with age, a stroke the way it swung (a hairline where it began, its head near where
 // it ended, pointed at the end; each swing turns the other way, so its stroke does too), a pixel of
-// light outside it while fresh and two broken smears inside it behind the tip. An infused slash is
+// light outside it while fresh and two broken smears inside it behind the tip, over a soft glow of
+// the wedge it swept that fades fast (an effect's softness: the owner, 2026-12-08, "a strong, weighty
+// sweep"). The slash is as thick as its reach is long (THICK at REACH_AT, more for a longer swing),
+// so a longer staff's crescent reads as heavy as a short one's. An infused slash is
 // in its infusion's ramp with its player's colour along its inner edge; a plain one in its
 // player's. Its vertices, quads and uniforms are the plain trail's (Feel's swing trails draw each
 // swing's trail with it on the trail's own material); warmed as a mesh before the first room.
@@ -23,13 +26,21 @@ const float Q_LINE = 1.0;
 const float M_LIGHT = 0.0;
 const float M_LINE = 1.0;
 // Seconds a pixel of the slash stays after the tip passed it, and its light.
-const float LINE_LIFE = 0.16;
+const float LINE_LIFE = 0.2;
 const float LIGHT_LIFE = 0.3;
 // How many pixels thick the slash is inside its line at the middle of its arc, fresh, and how far
 // inside it the two smears run.
 const float THICK = 4.0;
 const float SMEAR_A = 2.0;
 const float SMEAR_B = 4.0;
+// The reach THICK and the smears are for, and the most they grow by for a longer one.
+const float REACH_AT = 32.0;
+const float GROW_MOST = 2.0;
+// The swept wedge's glow: seconds it lasts after the tip passed, how strong, and how far in from
+// the line it reaches (a share of the reach).
+const float WEDGE_LIFE = 0.12;
+const float WEDGE_LIT = 0.22;
+const float WEDGE_IN = 0.55;
 // How sharply its head comes to a point at the end (it tapers over the last 1 / HEAD of its arc),
 // and the stroke's thickest share, so its head is THICK.
 const float HEAD = 6.0;
@@ -128,7 +139,10 @@ void fragment() {
 	// thinning as it ages. Each swing turns the other way, so its stroke does too.
 	float along = clamp((a / max(swing_half, 0.001) + 1.0) * 0.5, 0.0, 1.0);
 	float taper = clamp(pow(along, 1.6) * min((1.0 - along) * HEAD, 1.0) / HEAD_PEAK, 0.0, 1.0);
-	float thick = floor(THICK * taper * pow(max(1.0 - u, 0.0), 0.7) + 0.5);
+	float grow = clamp(swing_reach / REACH_AT, 1.0, GROW_MOST);
+	float thick = floor(THICK * grow * taper * pow(max(1.0 - u, 0.0), 0.7) + 0.5);
+	float smear_a = floor(SMEAR_A * grow + 0.5);
+	float smear_b = floor(SMEAR_B * grow + 0.5);
 	// Pixels inside its line (0 on it), and from its inner edge.
 	float dr = floor(line_r - r + 0.5);
 	float from_edge = thick - dr;
@@ -136,6 +150,10 @@ void fragment() {
 		if (on_arc && age >= 0.0 && age < LIGHT_LIFE) {
 			float k = 1.0 - age / LIGHT_LIFE;
 			float lit = 0.6 * k * k * falloff(abs(line_r - thick * 0.5 - r), 4.0 + thick);
+			// The wedge it swept, glowing softly behind the blade and fading fast.
+			float w = age / WEDGE_LIFE;
+			float inside = clamp((r - line_r * (1.0 - WEDGE_IN)) / max(line_r * WEDGE_IN, 1.0), 0.0, 1.0);
+			lit += w < 1.0 ? WEDGE_LIT * (1.0 - w) * (1.0 - w) * inside * inside * smoothstep(line_r + 2.0, line_r - 2.0, r) : 0.0;
 			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
 		}
 	} else if (on_arc && age >= 0.0 && u < 1.0) {
@@ -150,11 +168,11 @@ void fragment() {
 		} else if (dr == -1.0 && u < 0.45 && taper > 0.3) {
 			// A pixel of light outside its line, fresh.
 			colour = vec4(slash_shade(1.0), 1.0);
-		} else if (u < 0.55 && (dr == thick + SMEAR_A || dr == thick + SMEAR_B) && taper > 0.2) {
+		} else if (u < 0.55 && (dr == thick + smear_a || dr == thick + smear_b) && taper > 0.2) {
 			// Two broken smears inside it, shorter, where the tip has just been.
 			float gap = mod(floor(a * r) + floor(swing_seed) + dr, 5.0);
-			if (gap < (dr == thick + SMEAR_A ? 3.0 : 2.0)) {
-				colour = vec4(slash_shade(dr == thick + SMEAR_A ? 2.0 : 3.0), 1.0);
+			if (gap < (dr == thick + smear_a ? 3.0 : 2.0)) {
+				colour = vec4(slash_shade(dr == thick + smear_a ? 2.0 : 3.0), 1.0);
 			}
 		}
 	}

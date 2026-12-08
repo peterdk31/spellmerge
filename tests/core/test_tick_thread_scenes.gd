@@ -171,6 +171,12 @@ func _script(i: int, events: EventBus) -> void:
 		wizard.inventory.give_cards(Inventory.dev_cards(root.get_node("Registry")))
 	var build: int = (i - FIRST_BUILD_AT) / BUILD_TICKS
 	if i >= FIRST_BUILD_AT and (i - FIRST_BUILD_AT) % BUILD_TICKS == 0 and build < BUILDS.size():
+		# A build is the wizard's own: a body its possessing bolt took (what the bolt hits goes by where
+		# the start room's layout leaves things: the short bridges, 2026-12-08) is let go first.
+		for node: Node in root.find_children("*", "Node2D", true, false):
+			var body := node as Actor
+			if body != null and body.possessed_by != null:
+				body.possessed_by.end()
 		var cards: Array[StringName] = []
 		cards.assign(BUILDS[build])
 		events.emit_signal("staff_cards_requested", BOTS, _staff_of(build), cards, wizard.key(), PackedInt32Array())

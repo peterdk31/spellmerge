@@ -48,7 +48,7 @@ const MOST_PULL: float = 10000.0
 @export_range(0.0, 10000.0, 0.1) var loop_pull: float = 0.0
 ## How much it favours a placement that leaves doorways for an extra entrance (0: not at all).
 @export_range(0.0, 10000.0, 0.1) var entrance_pull: float = 0.0
-## How much it favours a placement near more of the rooms placed (0: not at all).
+## How much it favours a placement that leaves pockets a template not yet placed would join (0: not at all).
 @export_range(0.0, 10000.0, 0.1) var compact_pull: float = 0.0
 ## How much it favours a placement near more of the rooms placed (0: not at all).
 @export_range(0.0, 10000.0, 0.1) var near_pull: float = 0.0

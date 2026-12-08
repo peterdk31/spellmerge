@@ -811,8 +811,10 @@ class Growth:
 					continue
 				for back: Crossing in crossings[key.z]:
 					var far: Vector2 = far_at + back.span
-					var fits: Array = pockets.get(Vector4i(roundi(far.x - near.x), roundi(far.y - near.y), near_facing, RoomSocket.opposite(back.far_facing)), [])
-					for fit: Array in fits:
+					var key4 := Vector4i(roundi(far.x - near.x), roundi(far.y - near.y), near_facing, RoomSocket.opposite(back.far_facing))
+					if not pockets.has(key4):
+						continue
+					for fit: Array in pockets[key4]:
 						if used.has(fit[0]):
 							continue
 						var rect := Rect2(near - (fit[1] as Vector2), fit[2])

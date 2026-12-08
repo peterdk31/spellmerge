@@ -1,12 +1,12 @@
 extends RefCounted
 ## Hand-made biome maps for the tests (connected biomes CB2, docs/milestones/connected-biomes.md):
-## crypt rooms joined west to east by the crypt's bridge, each room placed where its socket meets the
-## bridge's. `walk_through()` is CB2's test map: the antechamber, the nave and the ossuary court, two
+## crypt rooms joined west to east by the crypt's short bridge (64 px, the owner 2026-12-08), each
+## room placed where its socket meets the bridge's, their slabs touching as a generated crypt's do. `walk_through()` is CB2's test map: the antechamber, the nave and the ossuary court, two
 ## bridges. `twelve_rooms()` is a biome of twelve for measuring the hash and the snapshot: the nave
 ## ten times between them, every other one mirrored up and down or both ways.
 
 const ROOM_FOLDER: StringName = &"rooms"
-const BRIDGE: StringName = &"crypt_bridge"
+const BRIDGE: StringName = &"crypt_bridge_64"
 const SEAM: StringName = &"crypt_seam"
 const FIRST: StringName = &"arena_01"
 const MIDDLE: StringName = &"arena_02"

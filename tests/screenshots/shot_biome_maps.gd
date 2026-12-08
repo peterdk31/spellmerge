@@ -7,8 +7,9 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## Shots: `walkway_<id>`, every walkway the registry finds (found by folder), in its four mirrorings
 ## side by side, twice the size; `biome_map_<style>`, a crypt map made in each of its styles (the
-## first seed that makes one; for a style that closes loops, the first that closes one), every room
-## and walkway drawn at its place and mirroring, a quarter the size.
+## first seed that makes one; for a style that closes loops or pulls its rooms together, the first
+## with a loop or an extra entrance: the short bridges, 2026-12-08), every room and walkway drawn at
+## its place and mirroring, a quarter the size.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
@@ -74,7 +75,7 @@ func _map_of_style(registry: RegistryScript, crypt: RunDefinition, style: MapSty
 			continue
 		if map == null:
 			map = made
-		if style.loops == 0 or made.bridges() >= made.rooms():
+		if (style.loops == 0 and style.compact_pull <= 0.0) or made.bridges() + made.runes() >= made.rooms():
 			map = made
 			break
 	if map == null:

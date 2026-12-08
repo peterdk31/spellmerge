@@ -161,7 +161,7 @@ func test_the_gate_is_shut_to_everyone_until_every_standing_wizard_is_at_it() ->
 	check(not row.is_empty() and row[1] == RoomKind.DOOR_GATE and row[2] == mouth and row[3] == 0 and row[4] == 2 and not row[6], "the view is told the gate, shut, none of two gathered: %s" % [row])
 	# One wizard walks into the gate: it stops there.
 	var one: Actor = _wizard(0)
-	one.set_place(_on_east_bridge(map, 96.0))
+	one.set_place(_on_east_bridge(map, 24.0))
 	_sources[0].move = Vector2.RIGHT
 	_ticks(60)
 	check(one.position.x < mouth.position.x and not entered.has(EAST), "a wizard walks no further than the shut gate, entering nothing (at %s)" % one.position)

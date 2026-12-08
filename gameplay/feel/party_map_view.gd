@@ -379,7 +379,7 @@ func _drawn(seat: int, place: int) -> bool:
 
 
 ## True when seat `seat`'s own map draws secret room `place`, which the party's map does not, by the
-## seat's `secret_sense`: it lies within that many pixels (rectangle to rectangle) of a room entered.
+## seat's `secret_sense`: it lies within that many pixels (slab to slab, `sense_gap`) of a room entered.
 func senses(seat: int, place: int) -> bool:
 	if seat < 0 or seat >= _sense.size() or _sense[seat] <= 0.0 or place < 0 or place >= _rects.size():
 		return false
@@ -387,9 +387,16 @@ func senses(seat: int, place: int) -> bool:
 		return false
 	var reach: float = _sense[seat]
 	for room in _rects.size():
-		if _room[room] != 0 and _level(room) >= ENTERED and gap_between(_rects[place], _rects[room]) <= reach:
+		if _room[room] != 0 and _level(room) >= ENTERED and sense_gap(_rects[place], _rects[room]) <= reach:
 			return true
 	return false
+
+
+## How far apart two rooms of place rectangles `a` and `b` stand for a secret sense: their slabs'
+## distance (each rectangle less its void frame, `RoomBase.VOID_FRAME`), since the places touch (the
+## short bridges, 2026-12-08: a bridge's two rooms 64 px apart).
+static func sense_gap(a: Rect2, b: Rect2) -> float:
+	return gap_between(a.grow(-RoomBase.VOID_FRAME), b.grow(-RoomBase.VOID_FRAME))
 
 
 ## The distance between rectangles `a` and `b` (0 when they touch or overlap).

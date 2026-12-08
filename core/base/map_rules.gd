@@ -57,6 +57,15 @@ const SECRET_WAYS: int = 3
 ## in another room, once found, teleports a wizard to the room and back). A way that cannot be placed
 ## falls back to the others weighing above 0, in that order (a way weighed 0 is never taken). The default: the hidden bridge alone.
 @export var secret_ways: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.0])
+## How much dark a room keeps round its slab from every other room's, in pixels (`BiomeGenerator`;
+## a seam's two rooms, wall to wall, excepted). 0: the slabs may touch, each template's own dark
+## border then the void between them (the owner, 2026-12-08: the crypt's rooms almost wall to wall,
+## floating with the void between them).
+@export_range(0, 256, 32) var room_gap: float = 32.0
+## The longest walk a bridge of the biome may make from one room's doorway to the next, in pixels
+## (its two sockets' distance along the grid; `biome_walkways` leaves a longer walkway out). 0: any
+## length (the owner, 2026-12-08: the crypt's bridges a short neck, 64 px, so a walk keeps its pace).
+@export_range(0, 2048, 32) var longest_bridge: float = 0.0
 
 @export_group("Elites")
 ## Elites (connected biomes CB11, decision 24): an enemy with more health, one extra card in its staff
@@ -185,7 +194,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	if spine_templates.size() < fights_on_way:
 		found.append("%s: %d %s rooms hosting a fight have two sockets, fewer than the %d fights on the way to the boss (a room on the way has a way in and a way on, and a template stands once a biome)." % [biome, spine_templates.size(), biome, fights_on_way])
 	if biome_walkways(content, shapes).is_empty():
-		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets: nothing bridges its rooms." % [biome, biome])
+		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, biome, (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
 		found.append("%s: its rooms may hold elites (a challenge room, or elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
 	if used.size() < rooms_min:
@@ -230,6 +239,8 @@ func _biome_range_problems() -> PackedStringArray:
 		found.append("%s: elite_chance %s; 0 to 1." % [biome, elite_chance])
 	if room_budget < 1:
 		found.append("%s: room_budget %d; at least 1." % [biome, room_budget])
+	if not (room_gap >= 0.0) or not (longest_bridge >= 0.0):
+		found.append("%s: room_gap %s and longest_bridge %s; 0 or more." % [biome, room_gap, longest_bridge])
 	if secret_ways.size() > SECRET_WAYS:
 		found.append("%s: secret_ways has %d weights; %d at most (a hidden bridge, wall to wall, a rune)." % [biome, secret_ways.size(), SECRET_WAYS])
 	for weight: float in secret_ways:
@@ -290,7 +301,7 @@ func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringNam
 
 
 ## The walkways of the biome with two sockets (its bridges), by their shapes in `shapes`, in id order:
-## its seams left out (`biome_seams`).
+## its seams left out (`biome_seams`), and with a `longest_bridge`, those that walk further.
 func biome_walkways(content: RunContent, shapes: Dictionary) -> Array[RoomBase]:
 	return _walkways(content, shapes, false)
 
@@ -321,6 +332,12 @@ func _walkways(content: RunContent, shapes: Dictionary, seams: bool) -> Array[Ro
 		if room.biome != biome or not room.walkway or room.seam != seams:
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
-		if shape != null and shape.sockets() == 2:
+		if shape != null and shape.sockets() == 2 and (seams or longest_bridge <= 0.0 or bridge_walk(shape) <= longest_bridge):
 			found.append(room)
 	return found
+
+
+## The walk from one of walkway `shape`'s sockets to the other along the grid, in pixels.
+static func bridge_walk(shape: PieceShape) -> float:
+	var span: Vector2 = shape.socket_at[1] - shape.socket_at[0]
+	return absf(span.x) + absf(span.y)

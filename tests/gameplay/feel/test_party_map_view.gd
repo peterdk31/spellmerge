@@ -737,8 +737,8 @@ func test_a_players_secret_sense_shows_a_secret_room_near_on_their_own_map_only(
 	view.step(0.0, actors, 3, _grid(), _two_views())
 	check(not view.draws(EAST), "the secret room is not on the party's map")
 	check(not view.senses(0, EAST) and view.sense_shade_of(0, EAST) == 0, "no sense (the base, 0): nobody's map shows it")
-	var gap: float = PartyMapViewScript.gap_between(_grid().place_rect(EAST), _grid().place_rect(0))
-	check(gap > 0.0, "the secret room lies a bridge away from the start room")
+	var gap: float = PartyMapViewScript.sense_gap(_grid().place_rect(EAST), _grid().place_rect(0))
+	check(gap > 0.0, "the secret room lies a bridge away from the start room, slab to slab (their places touch)")
 	events.run_stats_told.emit(0, {&"secret_sense": gap - 1.0})
 	check(not view.senses(0, EAST), "a sense short of it shows nothing")
 	events.run_stats_told.emit(0, {&"secret_sense": gap + 1.0})
@@ -771,7 +771,7 @@ func test_a_sensed_secret_room_comes_in_through_its_own_void_light() -> void:
 		view.advance()
 		view.step(0.0, actors, 1, _grid(), views)
 	check_equal(view.stage_of(0), PartyMapViewScript.OPEN_STAGES, "open")
-	var gap: float = PartyMapViewScript.gap_between(_grid().place_rect(EAST), _grid().place_rect(0))
+	var gap: float = PartyMapViewScript.sense_gap(_grid().place_rect(EAST), _grid().place_rect(0))
 	events.run_stats_told.emit(0, {&"secret_sense": gap + 1.0})
 	var stages: Array[int] = [view.sense_shade_of(0, EAST)]
 	while view.is_moving():

@@ -163,8 +163,8 @@ func test_a_rooms_tint_follows_its_kind() -> void:
 	var apply := light.apply.material as ShaderMaterial
 	check_equal(int(apply.get_shader_parameter(&"tint_count")), 1, "and its apply pass reads it")
 	var rects: PackedVector4Array = apply.get_shader_parameter(&"tint_rects")
-	var rect: Rect2 = _grid().place_rect(0)
-	check(rects[0].is_equal_approx(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y)), "by the nave's world rectangle")
+	var rect: Rect2 = _grid().place_rect(0).grow(-RoomTintsScript.FRAME)
+	check(rects[0].is_equal_approx(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y)), "by the nave's slab: its world rectangle less its void frame")
 
 
 func test_entered_a_rooms_tint_comes_in_over_frames() -> void:
@@ -196,8 +196,10 @@ func test_two_rooms_of_different_kinds_side_by_side_are_each_their_own() -> void
 	check(not Color(nave.r, nave.g, nave.b).is_equal_approx(Color(court.r, court.g, court.b)), "each in its own kind's hue")
 	# One view holding both (and the bridge between): every world pixel its own room's, so the view
 	# moving over them changes no pixel's tint.
-	var east: Rect2 = _grid().place_rect(0)
-	var west: Rect2 = _grid().place_rect(2)
+	# Each room's slab (its place less its void frame): the places touch, a 64 px bridge between the
+	# slabs (the short bridges, 2026-12-08).
+	var east: Rect2 = _grid().place_rect(0).grow(-RoomTintsScript.FRAME)
+	var west: Rect2 = _grid().place_rect(2).grow(-RoomTintsScript.FRAME)
 	var near_nave: Vector2 = Vector2(east.end.x - 1.0, east.get_center().y)
 	var near_court: Vector2 = Vector2(west.position.x + 1.0, west.get_center().y)
 	check(tints.tint_at(near_nave).is_equal_approx(nave), "the nave's edge is the nave's")

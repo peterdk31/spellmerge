@@ -102,6 +102,7 @@ func _by_socket(map: BiomeMap, room: int, facing: int, inside: float) -> Vector2
 
 
 func test_only_the_rooms_this_machines_wizards_are_in_are_heard() -> void:
+	# Regression (the short bridges, 2026-12-08): rooms whose slabs touch were heard from each other.
 	_start(1)
 	var hearing: RoomHearingScript = _hearing()
 	hearing.step(actors, 0, _grid())
@@ -404,11 +405,19 @@ func test_a_secret_rooms_bridge_is_hidden_until_found_then_builds_out_in_stages(
 
 ## Regression (the review of 2026-11-20): the view found a bridge's rooms by what touched it, so a
 ## bridge laid beside a secret room it does not reach was hidden with it, and a secret bridge built
-## from the wrong room. On crypt maps where a secret room abuts another bridge (seeds 73 and 120),
+## from the wrong room. On crypt maps where a secret room abuts another bridge (the first two seeds),
 ## a bridge is hidden exactly when one of its own ends is a secret room, and the Y map reads each
 ## bridge's own ends.
 func test_only_a_bridge_that_reaches_a_secret_room_is_hidden() -> void:
-	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	# The crypt's rules before the short bridges (2026-12-08: a gap of 32 px, the longer walkways the
+	# tests keep): a bridge seldom lies beside a room it does not reach now, so the case is made so.
+	var crypt := (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
+	var rules: MapRules = crypt.biomes[0]
+	rules.room_gap = 32.0
+	rules.longest_bridge = 0.0
+	for style: MapStyle in rules.styles:
+		style.compact_pull = 0.0
+		style.near_pull = 0.0
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
 	# The first two seeds whose map has the case (a bridge touching a secret room it does not reach).
 	var seeds: Array[int] = []

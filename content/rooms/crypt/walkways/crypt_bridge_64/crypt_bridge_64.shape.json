@@ -1,0 +1,25 @@
+{
+	"about": "The crypt's west-east bridge, 64 px long, the short neck from one room's doorway to the next (the owner, 2026-12-08: rooms almost wall to wall; docs/milestones/connected-biomes.md, CB13). Its floor a 64 px band of the causeway's stones laid across it, its sides a broken lip (crypt_edge) and an invisible wall (its void a wall). Its ends run to the template's edge, where its two sockets are. tools/ground_shape.py draws crypt_bridge_64_ground.tscn and its art from this.",
+	"size": [
+		64,
+		128
+	],
+	"seed": 181,
+	"edge": "crypt_edge",
+	"ground": "causeway",
+	"void": "wall",
+	"keep_clear_round": 16,
+	"outlines": [
+		{
+			"centre": [
+				32,
+				64
+			],
+			"radii": [
+				4000,
+				32
+			],
+			"seed": 165
+		}
+	]
+}

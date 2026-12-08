@@ -17,8 +17,15 @@ extends Resource
 ## - `entrance_pull` (the owner, 2026-11-20, on #895: more rooms with more than one way in): in a style
 ##   with no `loop_pull`, how much it favours, among a template's placements, one that leaves two free
 ##   doorways a walkway apart where a bridge would keep the rules, for the extra entrances (step 5b)
-##   to join (each such pair adds this much to the placement's weight of 1). A small lean: the template
-##   is still picked by chance, then its placements weighed.
+##   to join (each such pair adds this much to the placement's weight of 1). A small lean: with no
+##   `compact_pull` the template is still picked by chance, then its placements weighed.
+## - `compact_pull` (the owner, 2026-12-08: "have the rooms be laid out more together"): how much it
+##   favours a placement that leaves pockets, a free doorway of the room and one of another room that
+##   a template not yet placed would join (each such pocket adds this much to the placement's weight
+##   of 1), so the biome grows as a cluster rather than a strip and later rooms close loops and extra
+##   entrances there. Above 0, every template's placements off every room are weighed at once, as with
+##   a `loop_pull`. `near_pull`, how much it favours a placement whose room stands within a bridge's
+##   reach of more rooms placed (each adds this much), keeps the cluster together where no pocket is.
 
 ## The most loops a style may ask for (the editor's range; a rule change may not pass it either).
 const MOST_LOOPS: int = 8
@@ -41,6 +48,10 @@ const MOST_PULL: float = 10000.0
 @export_range(0.0, 10000.0, 0.1) var loop_pull: float = 0.0
 ## How much it favours a placement that leaves doorways for an extra entrance (0: not at all).
 @export_range(0.0, 10000.0, 0.1) var entrance_pull: float = 0.0
+## How much it favours a placement near more of the rooms placed (0: not at all).
+@export_range(0.0, 10000.0, 0.1) var compact_pull: float = 0.0
+## How much it favours a placement near more of the rooms placed (0: not at all).
+@export_range(0.0, 10000.0, 0.1) var near_pull: float = 0.0
 
 
 ## A style `of_id` of these numbers (tests, made-up content).
@@ -68,8 +79,10 @@ func problems(what: String) -> PackedStringArray:
 		found.append("%s: way_share %s; 0 to 1." % [named, way_share])
 	if not (branch_chain >= 0.0 and branch_chain <= 1.0):
 		found.append("%s: branch_chain %s; 0 to 1." % [named, branch_chain])
-	if not (hub_pull >= 0.0 and hub_pull <= MOST_PULL) or not (loop_pull >= 0.0 and loop_pull <= MOST_PULL) or not (entrance_pull >= 0.0 and entrance_pull <= MOST_PULL):
-		found.append("%s: hub_pull %s, loop_pull %s and entrance_pull %s; 0 to %s." % [named, hub_pull, loop_pull, entrance_pull, MOST_PULL])
+	for pull: float in [hub_pull, loop_pull, entrance_pull, compact_pull, near_pull]:
+		if not (pull >= 0.0 and pull <= MOST_PULL):
+			found.append("%s: hub_pull %s, loop_pull %s, entrance_pull %s, compact_pull %s and near_pull %s; 0 to %s." % [named, hub_pull, loop_pull, entrance_pull, compact_pull, near_pull, MOST_PULL])
+			break
 	if loops < 0 or loops > MOST_LOOPS:
 		found.append("%s: loops %d; 0 to %d." % [named, loops, MOST_LOOPS])
 	return found

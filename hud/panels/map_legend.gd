@@ -16,8 +16,10 @@ extends Control
 ##     Flow tells it (`teleport_reason_shown`: WHY_WORDS, in a fight, down, driving another body;
 ##     EMPTY_WORDS otherwise), and B's with CLOSE_WORDS.
 ## - **The tag**, by the pick on the large map once its outline is whole (`map_pick_shown`): A's glyph
-##   (`take`; F) with TELEPORT_WORDS on a small glass, under the picked room past its arrows, or over
-##   it where it would reach the strip, or inside its foot where neither fits.
+##   (`take`; F) with TELEPORT_WORDS on a small glass, inside the picked room's foot when it is
+##   FOOT_ROWS tags tall (the rooms almost wall to wall, the owner 2026-12-08: under it, it would cover
+##   the next room), else under it past its arrows, or over it where it would reach the strip, or
+##   inside its foot where neither fits.
 ##
 ## **Smooth** (docs/STYLE.md): the strip rises from the frame's lower edge by STAGES heights at FPS and
 ## sinks back the same way; one showing other words sinks first and rises with the new ones. The tag
@@ -59,6 +61,8 @@ const GAP: int = 3
 const PAIR_GAP: int = 8
 const TAG_PAD: int = 3
 const TAG_GAP: int = 7
+## A pick at least this many tags tall takes its tag inside its foot (`_place_tag`).
+const FOOT_ROWS: int = 4
 ## The words' role in the thin face.
 const ROLE: UiText.Role = UiText.Role.BODY
 
@@ -282,9 +286,13 @@ func _place_tag(seat: int, to_hud: Transform2D) -> void:
 		var box := Rect2((to_hud * Vector2(_box[seat].position)).round(), Vector2.ZERO)
 		box.end = (to_hud * Vector2(_box[seat].end)).round()
 		var wide: float = float(_row_width(tag) + TAG_PAD * 2)
-		# Under the pick past its arrow, else over it, else (a pick as tall as the frame) inside its foot.
+		# Inside the foot of a pick tall enough (FOOT_ROWS tags), under its symbol: the rooms stand almost
+		# wall to wall (the owner, 2026-12-08), so under it the tag would cover the next room. Else under
+		# the pick past its arrow, else over it, else (a pick as tall as the frame) inside its foot.
 		var at := Vector2(roundf(box.get_center().x - wide * 0.5), box.end.y + TAG_GAP)
-		if at.y + HEIGHT > frame.end.y - HEIGHT:
+		if box.size.y >= float(HEIGHT * FOOT_ROWS):
+			at.y = box.end.y - TAG_GAP - HEIGHT
+		elif at.y + HEIGHT > frame.end.y - HEIGHT:
 			at.y = box.position.y - TAG_GAP - HEIGHT
 			if at.y < frame.position.y + 2.0:
 				at.y = minf(box.end.y, frame.end.y - HEIGHT) - TAG_GAP - HEIGHT

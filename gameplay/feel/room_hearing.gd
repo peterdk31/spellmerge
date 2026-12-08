@@ -240,7 +240,7 @@ func step(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
 		_followed = _followed if keep else best
 
 
-## Each place's touching places, once a biome.
+## Each place's touching places (a room's bridges, a bridge's rooms and bridges), once a biome.
 func _work_out_touches(grid: RoomGrid, places: int) -> void:
 	_touch_places = places
 	_touch.resize(0)
@@ -250,7 +250,9 @@ func _work_out_touches(grid: RoomGrid, places: int) -> void:
 		_touch_from[place] = _touch.size()
 		var grown: Rect2 = grid.place_rect(place).grow(TOUCH)
 		for other in places:
-			if other != place and grown.intersects(grid.place_rect(other)):
+			# A room touches its bridges and a bridge its rooms, never a room the next: the rooms stand
+			# almost wall to wall (the owner, 2026-12-08), each heard only from inside or its bridges.
+			if other != place and (is_walkway(place) or is_walkway(other)) and grown.intersects(grid.place_rect(other)):
 				_touch.append(other)
 		_touch_count[place] = _touch.size() - _touch_from[place]
 

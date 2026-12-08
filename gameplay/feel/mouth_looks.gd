@@ -330,14 +330,19 @@ func _row_is_mouth(grid: RoomGrid, rect: Rect2, x0: int, x1: int, y: int, cols: 
 	return true
 
 
-## The room (not a walkway) whose place is within TOUCH of `at` (-1: none).
+## The room (not a walkway) whose place holds `at`, else one within TOUCH of it (-1: none): the
+## rooms' places touch (the short bridges, 2026-12-08), so the room a mouth is in goes first.
 func _room_touching(grid: RoomGrid, at: Vector2, places: int) -> int:
+	var near: int = -1
 	for place in places:
 		if pieces != null and pieces.is_walkway(place):
 			continue
-		if grid.place_rect(place).grow(RoomHearingScript.TOUCH).has_point(at):
+		var rect: Rect2 = grid.place_rect(place)
+		if rect.has_point(at):
 			return place
-	return -1
+		if near < 0 and rect.grow(RoomHearingScript.TOUCH).has_point(at):
+			near = place
+	return near
 
 
 func _light_of(room: int) -> PackedColorArray:

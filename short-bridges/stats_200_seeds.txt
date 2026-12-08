@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+main                                 made 200/200 (100%)  rule-broken 0  doorway walk avg 400 px (4.44 s at 90/s), longest 768  extra joins/map 0.68  178 ms/seed
+near64 (gap 0, 64 only)              made 200/200 (100%)  rule-broken 0  doorway walk avg 64 px (0.71 s at 90/s), longest 64  extra joins/map 0.01  89 ms/seed
+near64+96 (gap 0, 64 and 96)         made 200/200 (100%)  rule-broken 0  doorway walk avg 79 px (0.88 s at 90/s), longest 96  extra joins/map 0.09  108 ms/seed
+short96 (gap 32, 96 only)            made 200/200 (100%)  rule-broken 0  doorway walk avg 95 px (1.05 s at 90/s), longest 96  extra joins/map 0.01  89 ms/seed
+short96+128 (gap 32, 96 and 128)     made 200/200 (100%)  rule-broken 0  doorway walk avg 111 px (1.23 s at 90/s), longest 128  extra joins/map 0.08  97 ms/seed

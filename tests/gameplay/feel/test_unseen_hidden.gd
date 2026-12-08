@@ -179,7 +179,7 @@ func test_items_coins_and_light_spots_in_an_unvisited_room_are_left_out() -> voi
 	var all: int = light.spot_count()
 	var hidden: int = 0
 	for node: Node in root.get_tree().get_nodes_in_group(LightSpot.GROUP):
-		if node is Node2D and node.is_inside_tree() and mask.hides((node as Node2D).global_position):
+		if node is Node2D and node.is_inside_tree() and not node.is_queued_for_deletion() and mask.hides((node as Node2D).global_position):
 			hidden += 1
 	check(hidden >= 1, "a spot in the antechamber")
 	light.hide_unseen(mask)

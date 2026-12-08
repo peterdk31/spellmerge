@@ -63,7 +63,9 @@ func _play_apart(players: int, mode: int) -> void:
 	var east: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST)
 	var nave_west: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
 	var nave_east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
-	var apart: Array[Vector2] = [west - Vector2(120.0, 0.0), east + Vector2(120.0, 0.0), (nave_west + nave_east) * 0.5 + Vector2(0.0, 40.0), nave_west + Vector2(60.0, -60.0)]
+	# Deep in the rooms either side: they stand almost wall to wall (the short bridges, 2026-12-08), so
+	# by their doorways two wizards would share a view.
+	var apart: Array[Vector2] = [west - Vector2(440.0, 0.0), east + Vector2(440.0, 0.0), (nave_west + nave_east) * 0.5 + Vector2(0.0, 40.0), nave_west + Vector2(60.0, -60.0)]
 	await process_frame
 	for seat in players:
 		var wizard := flow.get_wizard(seat) as Node2D

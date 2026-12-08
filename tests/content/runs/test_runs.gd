@@ -30,7 +30,13 @@ func test_the_crypt_run_has_its_biome_s_rooms() -> void:
 	check(rules.biome_templates(content, shapes, &"fight", 2).size() >= rules.fights_on_way, "the crypt has a two-socket fight room for every fight on the way")
 	check_equal(rules.biome_templates(content, shapes, rules.start_kind, 1).size(), 1, "its start room")
 	check_equal(rules.biome_templates(content, shapes, &"boss", 1).size(), 1, "its boss's room, with a socket")
-	check(rules.biome_walkways(content, shapes).size() >= 2, "walkways of more than one length")
+	# The short bridges (the owner, 2026-12-08): a 64 px neck each way, and nothing longer.
+	var ids: Array[StringName] = []
+	for walkway: RoomBase in rules.biome_walkways(content, shapes):
+		ids.append(walkway.id)
+		check(MapRules.bridge_walk(shapes[walkway.id]) <= rules.longest_bridge, "%s walks no further than the crypt's longest bridge" % walkway.id)
+	check_equal(ids, [&"crypt_bridge_64", &"crypt_bridge_v64"] as Array[StringName], "the crypt's bridges: the short neck west to east and north to south")
+	check_equal(rules.room_gap, 0.0, "its rooms almost wall to wall, each template's own dark border between them")
 
 
 func test_rooms_for_no_run_host_no_kind() -> void:

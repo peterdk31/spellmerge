@@ -115,6 +115,30 @@ func test_a_shot_stops_at_a_mouth_and_sight_sees_through_it() -> void:
 	check(mgr.grid().sight_clear(START, joint + Vector2(60.0, 0.0)), "sight goes on over it")
 
 
+## The rooms almost wall to wall (the owner, 2026-12-08: a 64 px bridge, each slab's dark border the
+## void between them): beside the bridge nothing crosses the void from one room to the next, neither a
+## shot (each slab's dark border a wall), a line of fire, a walk (`slide_body`) nor a body thrown (a
+## knockback's flight, `fly_body`).
+func test_nothing_crosses_the_void_beside_a_short_bridge() -> void:
+	var mgr: Fixture.ProjectilesScript = _world.projectiles
+	var grid: RoomGrid = mgr.grid()
+	var east: float = _biome.room_rect(0).end.x
+	check_equal(_biome.room_rect(1).position.x, east, "the two rooms' rectangles touch")
+	for off: float in [-96.0, 96.0]:
+		var from := Vector2(east - 80.0, START.y + off)
+		var to := Vector2(_biome.room_rect(1).position.x + 80.0, START.y + off)
+		check(not grid.line_clear(from, to), "%d px beside the bridge: no line of fire over the void" % int(off))
+		check(grid.slide_body(from, to - from, 12.0).x < east, "a walk at the next room stops in its own: %s" % grid.slide_body(from, to - from, 12.0))
+		check(grid.fly_body(from, to - from, 12.0).x < east, "a body thrown at the next room stops in its own: %s" % grid.fly_body(from, to - from, 12.0))
+		var shot: int = mgr.spawn(0, from, Vector2(400.0, 0.0), 3.0)
+		var furthest: float = from.x
+		for _i in 30:
+			mgr.step(Fixture.STEP)
+			if mgr.is_alive(shot):
+				furthest = maxf(furthest, mgr.get_position_of(shot).x)
+		check(not mgr.is_alive(shot) and furthest < east, "a shot beside the bridge ends in its own room: %s" % furthest)
+
+
 ## The grid's layers are not state: what a snapshot holds of the biome is its map, a few hundred
 ## bytes, and a world that laid another map (or none) lays the restored one, the grid the same to the
 ## byte as the host's.

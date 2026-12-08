@@ -107,6 +107,11 @@ const HOLE_LAYER: int = 2
 ## The z of a layout's `Floor` sprite: under Feel's floor marks (one above it) and under the
 ## bodies (0), so a mark lies on the floor and never over anyone.
 const FLOOR_Z: int = -2
+## A biome template's void frame: the dark border round its slab inside its rectangle, in pixels
+## (the crypt's rooms: 32; a room's sockets stand on the slab's lip, the frame's inner edge). The
+## rooms stand almost wall to wall (the owner, 2026-12-08), so what goes by how far apart two rooms
+## are reads their slabs, the rectangles less this.
+const VOID_FRAME: float = 32.0
 ## The floor `air`'s rate is for: a second's motes for every 100 x 100 px of the room in view.
 const AIR_AREA: float = 10000.0
 

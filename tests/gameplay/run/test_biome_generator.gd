@@ -357,8 +357,9 @@ func test_the_crypt_is_made() -> void:
 	var rules: MapRules = crypt.biomes[0]
 	check(rules.fights_on_way == 4 and rules.styles.size() == 4, "the crypt's fights on the way and styles are decisions 4's and 5's")
 	# Connected biomes CB11: decision 1's fixed kinds are back; the owner, 2026-11-19: more rooms,
-	# 12 to 16 (a scale depth of 8).
-	check(rules.rooms_min == 12 and rules.rooms_max == 16 and rules.scale_depth == 8, "the owner's 12 to 16 rooms and a scale depth of 8")
+	# 12 to 16 (a scale depth of 8); 2026-12-08, with the short bridges: "we can just have more
+	# rooms", 14 to 18, so more doorways line up for the loops and the extra entrances.
+	check(rules.rooms_min == 14 and rules.rooms_max == 18 and rules.scale_depth == 8, "14 to 18 rooms and a scale depth of 8")
 	var least: Dictionary = {}
 	for rule: KindRule in rules.kinds:
 		least[rule.kind] = rule.least
@@ -451,7 +452,7 @@ func test_a_map_of_the_crypt_s_rooms_is_laid() -> void:
 		kind.fill = RoomKind.FILL_ENEMIES if id == &"fight" else RoomKind.FILL_NONE
 		kinds.append(kind)
 	var rooms: Array[Resource] = []
-	for pair: Array in [[&"arena_01", &"start"], [&"arena_02", &"fight"], [&"arena_03", &"goal"], [&"crypt_bridge", &""]]:
+	for pair: Array in [[&"arena_01", &"start"], [&"arena_02", &"fight"], [&"arena_03", &"goal"], [&"crypt_bridge_64", &""]]:
 		var room: RoomBase = (registry.call(&"get_resource", &"rooms", pair[0]) as RoomBase).duplicate() as RoomBase
 		var hosted: Array[StringName] = []
 		if pair[1] != &"":
@@ -467,6 +468,9 @@ func test_a_map_of_the_crypt_s_rooms_is_laid() -> void:
 	rules.rooms_min = 2
 	rules.rooms_max = 2
 	rules.fights_on_way = 1
+	# As the crypt's: wall to wall but for the short bridge (the owner, 2026-12-08).
+	rules.room_gap = 0.0
+	rules.longest_bridge = 64.0
 	rules.styles = [MapStyle.make(&"long", 1.0)] as Array[MapStyle]
 	var fight := KindRule.make(&"fight", 0, -2)
 	fight.least = 1
@@ -623,11 +627,10 @@ func test_every_crypt_biome_has_exactly_one_shop() -> void:
 	check(counts.size() >= 3, "the room count varies over the sweep: %s" % [counts.keys()])
 
 
-## The crypt's walkways (connected biomes CB13: straight ones every 32 px both ways and corner ones)
-## and its fight rooms with three or four sockets (a way uses two of a room's sockets, so a loop needs
-## a third) let its loop style close loops: before them none of 60 loop maps closed one; now at least
-## two in five do (34 when measured), and every kind of walkway (west-east, north-south, a corner)
-## carries a way somewhere.
+## The crypt's fight rooms with three or four sockets (a way uses two of a room's sockets, so a loop
+## needs a third) and, since the short bridges (2026-12-08: one 64 px neck each way, no corner), the
+## compact pull's pockets let its loop style close loops: at least two maps in five do, and both
+## kinds of walkway (west-east, north-south) carry a way somewhere.
 func test_the_crypt_s_loop_style_closes_loops() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
@@ -659,12 +662,14 @@ func test_the_crypt_s_loop_style_closes_loops() -> void:
 			used["corner" if id.begins_with("crypt_corner") else ("north-south" if id.begins_with("crypt_bridge_v") else "west-east")] = true
 	check_equal(made, 60, "every loop map is made")
 	check(looped >= 24, "the loop style closes a loop in two maps of five at least: %d of 60" % looped)
-	check_equal(used.size(), 3, "every kind of walkway carries a way: %s" % [used.keys()])
+	# The short bridges (2026-12-08): the 64 px necks each way, no corner.
+	check_equal(used.size(), 2, "both kinds of walkway carry a way: %s" % [used.keys()])
+	check(not used.has("corner"), "no corner walkway is laid")
 
 
 ## Every crypt template is played (connected biomes, "Steps": each template "played once in a
 ## generated biome"): over 60 crypt maps in the styles its rules roll, every fight room and every
-## walkway stands somewhere, so a template no placement can ever fit is named.
+## walkway its rules lay stands somewhere, so a template no placement can ever fit is named.
 func test_every_crypt_fight_room_and_walkway_is_played() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
@@ -679,9 +684,14 @@ func test_every_crypt_fight_room_and_walkway_is_played() -> void:
 	var unplayed := PackedStringArray()
 	for item: Resource in registry.get_all(&"rooms"):
 		var room := item as RoomBase
-		if room != null and room.biome == &"crypt" and (room.walkway or room.kinds.has(&"fight")) and not placed.has(room.id):
+		if room != null and room.biome == &"crypt" and room.kinds.has(&"fight") and not placed.has(room.id):
 			unplayed.append(String(room.id))
-	check_equal(unplayed, PackedStringArray(), "every crypt fight room and walkway is played in some map")
+	# The walkways its rules lay (`MapRules.longest_bridge`: the short bridges, the owner,
+	# 2026-12-08); the longer ones the tests' hand-made maps keep are never laid.
+	for walkway: RoomBase in (crypt.biomes[0] as MapRules).biome_walkways(content, shapes):
+		if not placed.has(walkway.id):
+			unplayed.append(String(walkway.id))
+	check_equal(unplayed, PackedStringArray(), "every crypt fight room and walkway its rules lay is played in some map")
 
 
 ## The owner, 2026-11-20: "There should be no dead ends!" Over a sweep of the crypt's seeds every
@@ -972,3 +982,120 @@ func test_the_styles_lean_toward_extra_entrances() -> void:
 		counts.append([extra, maps])
 	print("bridges past a tree over crypt seeds 1 to 200 (bridges, maps): no lean %s, the crypt's lean %s" % [counts[0], counts[1]])
 	check(counts[1][0] > counts[0][0] and counts[1][1] > counts[0][1], "more extra bridges, in more maps, with the lean: %s against %s" % [counts[1], counts[0]])
+
+
+## The short bridges (the owner, 2026-12-08: rooms almost wall to wall, "have the rooms be laid out
+## more together"): every crypt bridge walks 64 px from doorway to doorway, the slabs touching but
+## never overlapping; the compact pull's pockets give the maps loops and extra entrances again (0.01 a
+## map with the short bridges alone; about 0.5 now), and the styles still differ: the loop style
+## closes the most, the long style the fewest, its boss the deepest.
+func test_the_crypt_s_short_bridges_make_compact_maps() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var rules: MapRules = crypt.biomes[0]
+	var flat := crypt.copied()
+	for style: MapStyle in flat.biomes[0].styles:
+		style.compact_pull = 0.0
+		style.near_pull = 0.0
+	var extra: Array[Dictionary] = [{}, {}]
+	var maps: Array[Dictionary] = [{}, {}]
+	var depth: Dictionary = {}
+	var longest: float = 0.0
+	var unsound := PackedStringArray()
+	for pass_at in 2:
+		var definition: RunDefinition = crypt if pass_at == 0 else flat
+		for seed_value in range(1, 81):
+			var map: BiomeMap = BiomeGenerator.generate(definition, content, shapes, _sim(seed_value))
+			var problems: PackedStringArray = BiomeGenerator.rule_problems(map, rules, content, shapes) + (map.problems(shapes) if map.is_made() else PackedStringArray())
+			if not problems.is_empty():
+				unsound.append("seed %d: %s" % [seed_value, problems[0]])
+				continue
+			extra[pass_at][map.style] = int(extra[pass_at].get(map.style, 0)) + map.bridges() + map.runes() - (map.rooms() - 1)
+			maps[pass_at][map.style] = int(maps[pass_at].get(map.style, 0)) + 1
+			if pass_at == 1:
+				continue
+			depth[map.style] = int(depth.get(map.style, 0)) + map.depths[_deepest(map)]
+			for bridge in map.bridges():
+				longest = maxf(longest, MapRules.bridge_walk(shapes[map.bridge_templates[bridge]]))
+	check_equal(unsound, PackedStringArray(), "every map made and sound")
+	check(longest <= 64.0, "no bridge walks further than 64 px: %d" % int(longest))
+	var per_map: Array[float] = []
+	for pass_at in 2:
+		var joins: int = 0
+		var made: int = 0
+		for style: StringName in maps[pass_at]:
+			joins += extra[pass_at][style]
+			made += maps[pass_at][style]
+		per_map.append(float(joins) / maxf(1.0, made))
+	print("extra joins a crypt map over seeds 1 to 80: %.2f with the compact pull, %.2f without; by style %s of %s" % [per_map[0], per_map[1], extra[0], maps[0]])
+	check(per_map[0] >= 0.4 and per_map[0] > per_map[1] * 4.0, "the compact pull gives the maps loops and extra entrances: %.2f a map, %.2f without" % per_map)
+	var rate: Dictionary = {}
+	for style: StringName in maps[0]:
+		rate[style] = float(extra[0][style]) / float(maps[0][style])
+	check(rate.get(&"loop", 0.0) > rate.get(&"long", 0.0) and rate.get(&"hub", 0.0) > rate.get(&"long", 0.0) and rate.get(&"branching", 0.0) > rate.get(&"long", 0.0), "the loop style closes more than the long one, the others too: %s" % rate)
+	var deepest: Dictionary = {}
+	for style: StringName in depth:
+		deepest[style] = float(depth[style]) / float(maps[0][style])
+	check(deepest.get(&"long", 0.0) > deepest.get(&"hub", 0.0) and deepest.get(&"long", 0.0) > deepest.get(&"branching", 0.0), "the long map's boss stands deepest: %s" % deepest)
+
+
+## The owner, 2026-12-08: "The fountain room should be placed right before the boss." The crypt's
+## fountain line stands just before the way's end (`KindRule.before_end`): over the seeds, every map
+## that holds a fountain (about half: its chance) has it as the one room the boss's room is joined to,
+## a bridge shallower than the boss; the rule check names a fountain elsewhere; and a line that says
+## so must be at most one room, never a dead end.
+func test_the_crypt_s_fountain_stands_right_before_the_boss() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var rules: MapRules = crypt.biomes[0]
+	var fountain_line: KindRule = null
+	for rule: KindRule in rules.kinds:
+		if rule.kind == &"fountain":
+			fountain_line = rule
+	check(fountain_line != null and fountain_line.before_end, "the crypt's fountain stands just before the boss")
+	var with_fountain: int = 0
+	var wrong := PackedStringArray()
+	var moved: BiomeMap = null
+	for seed_value in range(1, 101):
+		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
+		if not map.is_made():
+			wrong.append("seed %d: no map" % seed_value)
+			continue
+		var fountain: int = map.room_kinds.find(&"fountain")
+		if fountain < 0:
+			continue
+		with_fountain += 1
+		var boss: int = _deepest(map)
+		if map.neighbours(boss) != PackedInt32Array([fountain]) or map.depths[fountain] != map.depths[boss] - 1:
+			wrong.append("seed %d: the boss's room %d joined to %s, the fountain room %d" % [seed_value, boss, map.neighbours(boss), fountain])
+		check_equal(BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "seed %d: sound" % seed_value)
+		if moved == null:
+			moved = map
+	check_equal(wrong, PackedStringArray(), "every fountain is the room right before the boss")
+	check(with_fountain >= 30 and with_fountain <= 70, "a fountain in about half the maps (its chance 0.5): %d of 100" % with_fountain)
+	# The same map with the fountain's kind swapped onto another room: named.
+	if moved != null:
+		var fountain: int = moved.room_kinds.find(&"fountain")
+		var other: int = -1
+		for room in range(1, moved.rooms()):
+			if moved.room_kinds[room] == &"fight" and not moved.neighbours(_deepest(moved)).has(room):
+				other = room
+				break
+		if other >= 0:
+			moved.room_kinds[fountain] = &"fight"
+			moved.room_kinds[other] = &"fountain"
+			var named: bool = false
+			for line: String in BiomeGenerator.rule_problems(moved, rules, content, shapes):
+				named = named or line.contains("stands just before the boss")
+			check(named, "a fountain not right before the boss is named")
+	var bad := KindRule.make(&"fountain", 1, -2)
+	bad.before_end = true
+	check(not bad.problems([&"fountain"] as Array[StringName]).is_empty(), "a line before the way's end with no max_per_run of 1 is named")
+	bad.max_per_run = 1
+	check(bad.problems([&"fountain"] as Array[StringName]).is_empty(), "with max_per_run 1 it is sound")

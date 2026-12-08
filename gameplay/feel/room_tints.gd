@@ -8,9 +8,11 @@ extends RefCounted
 ## view are each their own, and two views of a split screen each tint the rooms they show. **Its edge**
 ## (the owner, 2026-11-19): past a room's rectangle its tint steps down onto its bridges in EDGE_BANDS
 ## whole-pixel bands EDGE_BAND px wide (two thirds of its tint, a third, then none), never one hard
-## edge; the rest of a bridge is untinted. The bands ring the whole rectangle (a room's rectangle
-## holds its void frame, so past it is a bridge or the void, where a band shows on nothing lit), and
-## rooms stand at least a bridge apart, so a band never reaches another room. Only while dynamic lighting is on (with it off there is no apply pass to tint).
+## edge; the rest of a bridge is untinted. The rectangle tinted is the room's slab, its place's
+## rectangle less its void frame (FRAME): past it is the frame's void, where a band shows on nothing
+## lit, or a bridge. The rooms stand almost wall to wall (the owner, 2026-12-08: their places touch,
+## a 64 px bridge from slab to slab), so a band never reaches another room and the middle of the
+## bridge between two tints is untinted, never a hard edge between them. Only while dynamic lighting is on (with it off there is no apply pass to tint).
 ##
 ## **Smooth:** a room's tint comes in once the party's map says it was entered (`rooms_seen`, as the
 ## dark over it lifts, `unseen_dark.gd`), a stage a frame at FPS through STAGES (a third, two thirds,
@@ -34,6 +36,8 @@ const STAGES: int = 3
 ## EDGE_BAND and EDGE_BANDS.
 const EDGE_BAND: float = 6.0
 const EDGE_BANDS: int = 2
+## What of a room's place's rectangle is left untinted: its void frame round its slab.
+const FRAME: float = RoomBase.VOID_FRAME
 ## A room's level in `rooms_seen` once it was entered (0 unseen, 1 only shown on the map).
 const ENTERED: int = 2
 ## The light a kind's tint leans toward when it names none (the mouths' own).
@@ -194,7 +198,7 @@ func _lay(grid: RoomGrid, places: int, world: int) -> void:
 		if _places.size() >= SpellLightScript.MAX_TINTS:
 			push_warning("Room tints: more than %d tinted rooms; the rest are drawn untinted." % SpellLightScript.MAX_TINTS)
 			break
-		var rect: Rect2 = grid.place_rect(place)
+		var rect: Rect2 = grid.place_rect(place).grow(-FRAME)
 		_places.append(place)
 		_rects.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
 		_hues.append(hue_of(kind))

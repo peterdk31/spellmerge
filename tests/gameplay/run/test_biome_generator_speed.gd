@@ -6,26 +6,31 @@ extends "res://tests/support/suite.gd"
 ## crossings up in `free_at`, and now looks the socket up once among the crossings that reach a free
 ## socket (`Growth._loop_ends`), asking `_loop_keeps` once a room pair while the map stands as it is.
 ##
-## - The count is the same: every placement weighed while seed 4242's and other crypt maps grow is
+## - The count is the same: every placement weighed while the slow seed's and other crypt maps grow is
 ##   also counted the way it was before (`Checked._closable_before`: each crossing looked up, and
 ##   `_loop_keeps` asked afresh) and matches; the growth checked is `BiomeGenerator.generate`'s (its
 ##   tries and dice), so its map is the generator's.
-## - Quick: seed 4242's map within `USUAL` times `SLACK` interpreted-GDScript references
-##   (tests/support/wall_clock.gd); grown with the count worked out as before, it measures `BEFORE`.
+## - Quick: the slowest seed's map within `USUAL` times `SLACK` interpreted-GDScript references
+##   (tests/support/wall_clock.gd).
+##
+## Since the short bridges (2026-12-08: two walkways, the 64 px necks, and the compact pull's
+## pockets) a map weighs a few thousand placements, not tens of thousands, and the count worked out as
+## before costs about what it does now (29 references against 26 for seed 55): the test that the
+## budget caught the old count went; the count is still checked placement by placement.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 # unit-test-alone
 const WallClock := preload("res://tests/support/wall_clock.gd")
 
-## The run the departure makes, and the seed whose map was the slowest (#974's measurements).
+## The run the departure makes, and the seed whose map is the slowest (seeds 0 to 399, 2026-12-08:
+## 0.26 s here, the mean 0.06 s; it was 4242 before the short bridges, #974's measurements).
 const RUN: StringName = &"crypt"
-const SLOW_SEED: int = 4242
+const SLOW_SEED: int = 55
 ## Other crypt seeds whose growth is checked placement by placement (a few loop-pull styles among them).
 const SEEDS: Array[int] = [1, 3, 7, 42, 100]
-## Seed 4242's map in GDScript references (measured on a quiet 4-core container, 2026-11-27: 65 to
-## 67; with the count worked out as before #972, `BEFORE`, 229 to 268), and the slack.
-const USUAL: float = 66.0
-const BEFORE: float = 245.0
+## The slow seed's map in GDScript references (measured on a quiet 4-core container, 2026-12-08: 26;
+## seed 4242's was 66 before the short bridges), and the slack.
+const USUAL: float = 26.0
 const SLACK: float = 1.5
 const RUNS: int = 3
 
@@ -121,8 +126,8 @@ func test_every_placement_counts_its_loops_as_before() -> void:
 			check_equal(grown.room_places, made.room_places, "seed %d: where they stand" % seed_value)
 			check_equal(grown.room_mirrors, made.room_mirrors, "seed %d: their mirrorings" % seed_value)
 			check_equal(grown.bridge_ends, made.bridge_ends, "seed %d: its bridges' ends" % seed_value)
-	# Seed 4242 weighs the most (a loop-pull style): the check covers the case that was slow.
-	check(slow_weighed > 10000, "seed %d weighs tens of thousands of placements (%d)" % [SLOW_SEED, slow_weighed])
+	# The slow seed weighs the most (a loop-pull style): the check covers the case that is slowest.
+	check(slow_weighed > 1000, "seed %d weighs over a thousand placements (%d)" % [SLOW_SEED, slow_weighed])
 
 
 func test_the_slow_seeds_map_is_made_quickly() -> void:
@@ -130,12 +135,3 @@ func test_the_slow_seeds_map_is_made_quickly() -> void:
 		check(_generated(SLOW_SEED).is_made(), "the map is made"), WallClock.gdscript_reference, RUNS)
 	print("BENCH: crypt seed %d's map: %.1f GDScript references (%d us; a reference %d us)" % [SLOW_SEED, timed.multiple, timed.work_usec, timed.reference_usec])
 	check(timed.multiple <= USUAL * SLACK, "seed %d's map in %.1f GDScript references, within %.1f" % [SLOW_SEED, timed.multiple, USUAL * SLACK])
-
-
-## The budget catches the slowness it holds off: the count worked out as before is over it.
-func test_the_count_as_before_is_over_the_budget() -> void:
-	var timed: WallClock.Timed = WallClock.against(func() -> void:
-		var growths: Array[Checked] = []
-		check(_grown(SLOW_SEED, growths, true) != null, "the map is grown"), WallClock.gdscript_reference, 1)
-	print("BENCH: crypt seed %d's map, counted as before: %.1f GDScript references" % [SLOW_SEED, timed.multiple])
-	check(timed.multiple > USUAL * SLACK, "counted as before, %.1f references, over the budget of %.1f" % [timed.multiple, USUAL * SLACK])

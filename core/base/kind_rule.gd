@@ -46,6 +46,11 @@ const MOST_PER_RUN: int = 64
 ## True when a room of it on a biome's map is a dead end: one bridge leads to it and none on (a
 ## secret room, the boss).
 @export var dead_end: bool = false
+## True when a room of it stands just before the way's end: the room on the way whose bridge leads into
+## the boss's room (the owner, 2026-12-08: "The fountain room should be placed right before the
+## boss"). At most one room, so `max_per_run` 1; never a dead end or the way's end. A biome whose map
+## holds no room of it (not rolled, no such line) keeps its way as before.
+@export var before_end: bool = false
 
 
 ## Rule `kind` from `first` to `last` (rows; below 0 from the end) at `of_weight`.
@@ -109,6 +114,8 @@ func problems(known: Array[StringName]) -> PackedStringArray:
 		found.append("Kind rule '%s': its chance is %s; 0 to 1." % [kind, chance])
 	elif chance > 0.0 and max_per_run == 0:
 		found.append("Kind rule '%s': a chance of %s but no max_per_run: a line with no limit fills by weight, so its chance does nothing; set max_per_run." % [kind, chance])
+	if before_end and (max_per_run != 1 or dead_end or stands_deepest()):
+		found.append("Kind rule '%s': it stands just before the way's end (before_end): max_per_run 1, no dead end, not the way's end itself." % kind)
 	for before: StringName in not_after:
 		if not known.has(before):
 			found.append("Kind rule '%s': not_after names '%s', no room kind of that id." % [kind, before])

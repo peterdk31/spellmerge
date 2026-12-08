@@ -2,7 +2,7 @@ extends Node2D
 ## What a bridge's mouth tells of what lies behind it (connected biomes CB9, "What the players see":
 ## "A bridge mouth tells what lies behind it (a kind symbol)"): the symbol of the kind of the room the
 ## mouth leads into (`RoomKind.symbol`, drawn by `kind_symbol.gd`), on the bridge just outside the
-## mouth, centred along it. A kind with no symbol tells nothing. View only: it reads Feel's mouths
+## mouth, centred along it; on a short bridge beside it (`corner_beside`). A kind with no symbol tells nothing. View only: it reads Feel's mouths
 ## (`mouth_looks.gd`: each mouth's area and room), the rooms' kinds (Feel's room hearing) and where
 ## this machine's wizards stand; nothing in the game reads it.
 ##
@@ -45,6 +45,8 @@ const SCALE: int = 3
 const SHOW_REACH: float = 320.0
 ## The gap between a mouth's edge and its symbol (pixels).
 const GAP: int = 4
+## A bridge shorter than this along its way puts its signs beside it, not on it (`corner_beside`).
+const SHORT_BRIDGE: float = 128.0
 ## A sign's light: how far it reaches and how bright it is at its middle (`LightSpot`).
 const LIGHT_REACH: float = 56.0
 const LIGHT_STRENGTH: float = 0.6
@@ -254,7 +256,8 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 		var secret_end: int = pieces.secret_end(_walkway[mouth]) if pieces != null and _waits_on[mouth] < 0 else -1
 		if secret_end >= 0:
 			_waits_on[mouth] = pieces.end_room(_walkway[mouth], secret_end)
-		_at[mouth] = corner_beside(area, grid.place_rect(room) if grid != null else Rect2())
+		var walkway: Rect2 = grid.place_rect(_walkway[mouth]) if grid != null and _walkway[mouth] != RoomGrid.NO_PLACE else Rect2()
+		_at[mouth] = corner_beside(area, grid.place_rect(room) if grid != null else Rect2(), walkway)
 	_see(table, seats_here, grid)
 	for mouth in found:
 		_rows[mouth] = _wanted(mouth)
@@ -300,14 +303,26 @@ func light_of(mouth: int) -> Marker2D:
 
 ## The corner of a symbol's box beside a mouth of area `area` into a room of rect `room`: on the far
 ## side of the mouth from the room's middle (the bridge's), GAP from its edge and from the room's,
-## centred along it, in whole pixels.
-static func corner_beside(area: Rect2i, room: Rect2) -> Vector2:
+## centred along it, in whole pixels. On a short bridge (`walkway` shorter than SHORT_BRIDGE along
+## its way: the crypt's 64 px necks, the owner 2026-12-08) the two signs of its two mouths would stand
+## side by side on it, crowding whoever crosses: there each stands beside the bridge instead, GAP off
+## its mouth's side (a way in going south or west: the east or north side; north or east: the west or
+## south), so the bridge's two signs stand on its two sides, each by the end it tells of.
+static func corner_beside(area: Rect2i, room: Rect2, walkway: Rect2 = Rect2()) -> Vector2:
 	var side: int = RoomKind.SYMBOL_SIDE * SCALE
 	var middle: Vector2i = area.position + area.size / 2
 	var towards: Vector2 = room.get_center() - Vector2(middle) if room.has_area() else Vector2.DOWN
 	# Clear of the room's own rectangle too (its dark covers it whole until it is entered).
 	var near: Rect2i = area.merge(Rect2i(room)) if room.has_area() else area
-	if area.size.x > area.size.y:
+	var across_x: bool = area.size.x > area.size.y
+	var length: float = walkway.size.y if across_x else walkway.size.x
+	if walkway.has_area() and length < SHORT_BRIDGE:
+		if across_x:
+			var y: int = near.position.y - GAP - side if towards.y > 0.0 else near.end.y + GAP
+			return Vector2(area.end.x + GAP if towards.y > 0.0 else area.position.x - GAP - side, y)
+		var x: int = near.position.x - GAP - side if towards.x > 0.0 else near.end.x + GAP
+		return Vector2(x, area.position.y - GAP - side if towards.x > 0.0 else area.end.y + GAP)
+	if across_x:
 		var x: int = middle.x - side / 2
 		return Vector2(x, near.position.y - GAP - side) if towards.y > 0.0 else Vector2(x, near.end.y + GAP)
 	var y: int = middle.y - side / 2

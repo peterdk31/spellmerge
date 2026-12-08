@@ -23,9 +23,10 @@ Run lifecycle: start, seed, the biome map, the run's tally and its end (the summ
 ## The biome generator
 
 - **`BiomeGenerator.generate(definition, content, shapes, sim, players)`** (`biome_generator.gd`): a pure function to a `BiomeMap`; it reads no node. Its steps (style, kinds, the way, rooms off it, loops, extra entrances, fill and elites) and their `MapRules` / `MapStyle` numbers are in the script's class doc. `joins_left` is 0 for a made map.
+- **Compact biomes** (the owner, 2026-12-08: short bridges, "have the rooms be laid out more together"): a style's `MapStyle.compact_pull` weighs a placement by the pockets it leaves (a free doorway of the new room and one of another room that a template not yet placed would join, a bridge from each) and `near_pull` by the rooms within a bridge's reach; with a compact or loop pull every template's placements off every room are weighed at once. Loops and extra entrances then close in the pockets. `tests/screenshots/biome_layout_stats.gd` prints, by style, the extra joins a map and how clustered the maps are over any number of seeds.
 - Rolls only through `sim.chance(&"biome_map", ...)` via `MapDice`; secret ways under `SECRET_PURPOSE`, keyed and counted so no other roll shifts.
 - A seed with no placement retries (`ATTEMPTS`); a map not made, or a definition with problems (`RunDefinition.biome_problems`, `MapRules.biome_problems`), says why. `rule_problems(map, rules, content, shapes)` checks a made map.
-- Rules every map keeps: places on the 32 px grid; a template once per biome (start room excepted); slab `GAP` clear of other rooms; a bridge over its two rooms only; every bridge's two ends meet two sockets facing each other; every socket without a bridge stays lip; boss deepest; enough fights on every way to it; each kind at a depth it takes; a secret room is a dead end that no loop or extra entrance joins; locked and gated rooms keep one door.
+- Rules every map keeps: places on the 32 px grid; a template once per biome (start room excepted); slab `MapRules.room_gap` clear of other rooms (0 in the crypt: slabs may touch, never overlap); every bridge a walkway no longer than `MapRules.longest_bridge` (64 px in the crypt); a bridge over its two rooms only; every bridge's two ends meet two sockets facing each other; every socket without a bridge stays lip; boss deepest; a room of a `KindRule.before_end` line (the crypt's fountain) the one room joined to the boss's (the way's last before it); enough fights on every way to it; each kind at a depth it takes; a secret room is a dead end that no loop or extra entrance joins; locked and gated rooms keep one door.
 - **Rewards:** Flow tells a cleared room's chest table with `room_rewards_due`. Only the chest rooms (treasure, challenge, secret, boss) name a table; an ordinary fight's clear is due nothing (docs/milestones/run-loop.md, RL3b).
 - **The crypt:** made from its own templates; its validator names nothing. `MapRules.start_only` makes the start room alone (a test's pinned room, `bench/pinned_run.gd`).
 
@@ -33,7 +34,7 @@ Run lifecycle: start, seed, the biome map, the run's tally and its end (the summ
 
 A room of kind `RoomKind.DOOR_SECRET` is reached by a way rolled from `MapRules.secret_ways` / `secret_way_weights` (falling back in order to the others weighted above 0):
 - **hidden bridge:** placed as any room;
-- **wall to wall:** rectangles touching, never overlapping, joined by a seam (`RoomBase.seam`, 64 px; `MapRules.biome_seams`, never in `biome_walkways`), GAP waived;
+- **wall to wall:** rectangles touching, never overlapping, joined by a seam (`RoomBase.seam`, 64 px; `MapRules.biome_seams`, never in `biome_walkways`), the gap waived (with `room_gap` 0 a bridge's rooms touch too: a seam differs by its look, the rooms' own flagstones behind a secret rock, and the secret room stays unseen, never dimmed);
 - **rune:** joined by no piece (`BiomeMap.add_rune`; the socket stays free).
 A rune counts as a join wherever joins are read. `rule_problems` names a seam or rune that leads into no secret room.
 

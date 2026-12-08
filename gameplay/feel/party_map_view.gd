@@ -1,10 +1,13 @@
 extends CanvasLayer
-## The held Y map (connected biomes CB9, decision 28: "Holding Y shows the map over that player's own
+## The Y map (connected biomes CB9, decision 28: "Holding Y shows the map over that player's own
 ## view; nobody else stops"): while a player of this machine holds `map` (Y; M on the keyboard), the
 ## party's map of the biome opens over that player's own view, inside its cell of the split screen
-## (`ScreenViews`), and closes as it is let go. Nobody else stops and nothing in the game waits: the
-## hold is read from the device here and never reaches the simulation, and what is drawn is the
-## party's map as Flow tells it (`rooms_seen`, its state). View only; nothing in the game reads it.
+## (`ScreenViews`), and closes as it is let go: the small peek. A tap opens the large map instead
+## (the owner, 2026-12-08: the HUD's `map_full.gd` tells it, `map_full_shown`): the same drawing at up
+## to FULL_SCALE, as large as fits in the middle of that player's cell, where the player picks a room
+## to teleport to (the HUD's pick, `map_pick_changed`). Nobody else stops and nothing in the game
+## waits: the hold is read from the device here and never reaches the simulation, and what is drawn is
+## the party's map as Flow tells it (`rooms_seen`, its state). View only; nothing in the game reads it.
 ##
 ## **What it shows:** every room the party has entered (the floor's light stone) and every room only
 ## shown (the run stat `map_reveal`: the stone's shadow), each in its own shape (its floor at
@@ -21,11 +24,15 @@ extends CanvasLayer
 ## (`SENSED_STAGES`). It is worked out each frame from the party's map, the pieces and the seat's stat, so it is
 ## the same on every machine and needs nothing of its own saved: per player, and view only.
 ##
-## **Where:** a frame round the map, centred on the anchor of the player's view (where its wizards are
-## drawn), as large as fits inside that view's cell EDGE layout pixels in (a convex cell: a rectangle
-## whose corners are inside it is inside it), the map at a whole scale (1 to MAX_SCALE); a cell too
-## small for it all shows the part round the player's wizard, cut at the frame. With one picture the
-## cell is the screen.
+## **Where:** the peek is a frame round the map, centred on the anchor of the player's view (where its
+## wizards are drawn), as large as fits inside that view's cell EDGE layout pixels in (a convex cell:
+## a rectangle whose corners are inside it is inside it) and no more than PEEK_SHARE of the cell's box
+## each way (it stays small beside the large map), the map at a whole scale (1 to MAX_SCALE); a
+## cell too small for it all shows the part round the player's wizard, cut at the frame. The large map
+## is centred on the middle of the cell (`cell_middle`), at a whole scale up to FULL_SCALE; one too big
+## for the cell even at 1 fills as much of it as fits and shows the part round the pick (else the
+## wizard), scrolling there eased (SCROLL_RATE) as the pick moves. With one picture the cell is the
+## screen.
 ##
 ## **Smooth** (docs/STYLE.md): it opens from its middle row out through OPEN_STAGES heights at FPS and
 ## closes the same way back. While it is open, a piece newly drawn comes in through the stone's shades
@@ -45,8 +52,14 @@ extends CanvasLayer
 ## stage a frame at FPS, with every map shut (or told again after a restore) drawn as it stands. A
 ## secret room's symbol is drawn only once the room is found (its rock broken: `is_opened`).
 ##
+## **The pick** (the large map's only): the room the HUD picked is outlined in the seat's colour
+## (PICK_STAGES), and beside it, on each side whose d-pad arm leads somewhere (`map_pick_changed`'s
+## `ways`), a small arrow pointing that arm's way, slid along that side toward the room it leads to,
+## growing in by rows with the outline; a new pick or new arms step the old out first.
+##
 ## **Told to the HUD:** each seat's frame and whether it is fully open (`map_frame_shown`, as either
-## changes), so the HUD's legend sits under it (`hud/panels/map_legend.gd`).
+## changes), so the HUD's legend sits inside it, and where the pick is outlined once whole
+## (`map_pick_shown`), so the HUD's A "Teleport" tag sits by it (`hud/panels/map_legend.gd`).
 ##
 ## Feel's: a canvas layer under the HUD's (`LAYER`), a frame (a Control that clips) a seat; stepped once
 ## a frame (`step`). Nothing is allocated while it is drawn.
@@ -69,8 +82,19 @@ const MAP_CELL: float = 16.0
 ## The opening's heights (0 shut ... OPEN_STAGES open) and the frames a second it steps at.
 const OPEN_STAGES: int = 4
 const FPS: float = 12.0
-## The most a map pixel grows to (screen pixels).
+## The most a map pixel grows to (screen pixels): on the peek, and on the large map.
 const MAX_SCALE: int = 3
+const FULL_SCALE: int = 6
+## The most of its cell's box the peek takes each way (the large map takes all of it that fits).
+const PEEK_SHARE: float = 0.6
+## How fast a cut large map scrolls to its pick (the share of the way left a second, eased).
+const SCROLL_RATE: float = 10.0
+## A pick's arrow: its rows (tip first) and its gap from the outline (layout pixels); its pixel is the
+## band's (`band_of`).
+const ARROW_ROWS: int = 3
+const ARROW_GAP: float = 2.0
+## The map scale from which the pick's band and arrows are drawn two layout pixels wide.
+const BOLD_FROM: int = 3
 ## Screen pixels kept between the frame and its cell's edge, and between the frame and the map.
 const EDGE: float = 4.0
 const PAD: int = 4
@@ -148,6 +172,17 @@ var _laid_view: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _pick: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _pick_next: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _pick_stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By seat: the room each d-pad arm leads to, drawn and next (`map_pick_changed`'s `ways`).
+var _ways: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _ways_next: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+## By seat: its large map open (1, `map_full_shown`), and whether the frame open now was laid out as
+## the large map (1): a change of the two closes it to open again as the other.
+var _full: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+var _laid_full: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+## By seat: where a cut large map's corner is scrolling (frame pixels, unrounded).
+var _scroll: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+## By seat: the pick's box told to the HUD last (`map_pick_shown`).
+var _told_pick: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 ## By place: the stone's shade drawn (0 none, 1 shadow, 2 base, 3 light) and its symbol's rows shown.
 var _shade: PackedInt32Array = PackedInt32Array()
 var _symbol_rows: PackedInt32Array = PackedInt32Array()
@@ -211,14 +246,33 @@ func bind(events: EventBus) -> void:
 		ViewLater.hear(events.rooms_seen, _on_rooms_seen)
 		ViewLater.hear(events.run_stats_told, _on_run_stats_told)
 		ViewLater.hear(events.map_pick_changed, _on_map_pick_changed)
+		ViewLater.hear(events.map_full_shown, _on_map_full_shown)
 
 
-## The room seat `seat` picked on its map (the HUD's `map_pick_changed`): the old outline steps out
-## to nothing, then the new one steps in (from its corners), never a jump.
-func _on_map_pick_changed(seat: int, room: int) -> void:
+## The room seat `seat` picked on its map and where each d-pad arm leads from it (the HUD's
+## `map_pick_changed`): the old outline and arrows step out to nothing, then the new ones step in
+## (from its corners), never a jump.
+func _on_map_pick_changed(seat: int, room: int, ways: PackedInt32Array) -> void:
 	if seat < 0 or seat >= ActorsScript.SEATS:
 		return
 	_pick_next[seat] = room
+	_ways_next[seat] = ways
+
+
+## Seat `seat`'s large map opened or closed (the HUD's `map_full_shown`).
+func _on_map_full_shown(seat: int, open: bool) -> void:
+	if seat >= 0 and seat < ActorsScript.SEATS:
+		_full[seat] = 1 if open else 0
+
+
+## True while seat `seat`'s frame is the large map's (for tests).
+func is_full(seat: int) -> bool:
+	return seat >= 0 and seat < ActorsScript.SEATS and _laid_full[seat] != 0 and _maps[seat].visible
+
+
+## The room each arm leads to that seat `seat`'s arrows are drawn for now (for tests).
+func ways_drawn(seat: int) -> PackedInt32Array:
+	return _ways[seat]
 
 
 ## The room seat `seat` has picked (the one outlined next) and its outline's stage (for tests).
@@ -478,7 +532,7 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 			if _secret[place] != 0:
 				_symbol_rows[place] = _rows_wanted(place)
 	for seat in ActorsScript.SEATS:
-		_held[seat] = 1 if not _rects.is_empty() and seats_here & (1 << seat) != 0 and _holds(seat) else 0
+		_held[seat] = 1 if not _rects.is_empty() and seats_here & (1 << seat) != 0 and (_full[seat] != 0 or _holds(seat)) else 0
 	if not _any_open():
 		_unsettled = true
 	_clock += delta
@@ -490,8 +544,9 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 		advance()
 	_read_wizards(table)
 	for seat in ActorsScript.SEATS:
-		_place(seat, views)
+		_place(seat, views, delta)
 		_tell_frame(seat)
+		_tell_pick(seat)
 
 
 ## Tell the HUD seat `seat`'s frame and whether it is fully open (`map_frame_shown`), as it changes.
@@ -510,10 +565,27 @@ func _tell_frame(seat: int) -> void:
 		_events.map_frame_shown.emit(seat, Rect2i(frame.position * by, frame.size * by), open == 1)
 
 
+## Tell the HUD where seat `seat`'s pick is outlined, once whole on its open large map
+## (`map_pick_shown`, picture pixels; empty while none), as it changes.
+func _tell_pick(seat: int) -> void:
+	var box := Rect2i()
+	var room: int = _pick[seat]
+	if is_full(seat) and _stage[seat] >= OPEN_STAGES and _pick_stage[seat] >= PICK_STAGES and room >= 0 and room < _rects.size():
+		var frame: Rect2i = _frame[seat]
+		var inside := Rect2i(frame.position + Vector2i(pick_box(seat, room).position), Vector2i(pick_box(seat, room).size))
+		box = inside.intersection(frame)
+	if box == _told_pick[seat]:
+		return
+	_told_pick[seat] = box
+	if _events != null:
+		var by: int = roundi(transform.get_scale().x)
+		_events.map_pick_shown.emit(seat, Rect2i(box.position * by, box.size * by))
+
+
 ## True while an opening still opens or closes, or a piece's look still changes on an open map.
 func is_moving() -> bool:
 	for seat in ActorsScript.SEATS:
-		if _stage[seat] != _stage_wanted(seat) or _pick_stage[seat] != _pick_wanted(seat) or (_pick[seat] != _pick_next[seat] and _pick_wanted_next(seat) > 0):
+		if _stage[seat] != _stage_wanted(seat) or _pick_stage[seat] != _pick_wanted(seat) or (_pick_changes(seat) and _pick_wanted_next(seat) > 0):
 			return true
 	if _any_open():
 		for place in _shade.size():
@@ -533,8 +605,9 @@ func advance() -> void:
 		_stage[seat] += signi(_stage_wanted(seat) - _stage[seat])
 		if _stage[seat] == 0:
 			_reopen[seat] = 0
-		if _pick_stage[seat] == 0 and _pick[seat] != _pick_next[seat]:
+		if _pick_stage[seat] == 0 and _pick_changes(seat):
 			_pick[seat] = _pick_next[seat]
+			_ways[seat] = _ways_next[seat]
 		_pick_stage[seat] += signi(_pick_wanted(seat) - _pick_stage[seat])
 	for place in _shade.size():
 		_shade[place] += signi(_shade_wanted(place) - _shade[place])
@@ -559,14 +632,19 @@ func _sense_wanted(at: int) -> int:
 ## A picked room's outline is drawn while its map is open, the room is one of the map's and no
 ## other room is picked next (then it steps out first).
 func _pick_wanted(seat: int) -> int:
-	if _pick[seat] != _pick_next[seat]:
+	if _pick_changes(seat):
 		return 0
 	return _pick_wanted_next(seat)
 
 
+## True while the pick or its arms drawn are not the ones told last.
+func _pick_changes(seat: int) -> bool:
+	return _pick[seat] != _pick_next[seat] or _ways[seat] != _ways_next[seat]
+
+
 func _pick_wanted_next(seat: int) -> int:
 	var room: int = _pick_next[seat]
-	return PICK_STAGES if _stage[seat] > 0 and room >= 0 and room < _rects.size() else 0
+	return PICK_STAGES if _stage[seat] > 0 and _laid_full[seat] != 0 and room >= 0 and room < _rects.size() else 0
 
 
 func _stage_wanted(seat: int) -> int:
@@ -651,8 +729,9 @@ func _read_wizards(actor_table: ActorsScript) -> void:
 			_wizard_colour[seat] = ProjectileManagerScript.ramp_color(table.ramp_of(id))
 
 
-## Seat `seat`'s frame put in its view's cell, as far open as its stage (hidden while shut).
-func _place(seat: int, views: ScreenViewsScript) -> void:
+## Seat `seat`'s frame put in its view's cell, as far open as its stage (hidden while shut), `delta`
+## real seconds on (a cut large map's scroll).
+func _place(seat: int, views: ScreenViewsScript, delta: float) -> void:
 	var map: SeatMap = _maps[seat]
 	if _stage[seat] <= 0 or views == null or views.count <= 0:
 		map.visible = false
@@ -665,11 +744,23 @@ func _place(seat: int, views: ScreenViewsScript) -> void:
 		map.visible = false
 		_stage[seat] = 0
 		return
+	# A frame open keeps the kind it was laid out as (the peek or the large map) until it shuts: a
+	# change of the two closes it to open again as the other, never a jump.
+	if not map.visible:
+		_laid_full[seat] = _full[seat]
+	elif _laid_full[seat] != _full[seat]:
+		_reopen[seat] = 1
+	var full: bool = _laid_full[seat] != 0
+	var anchor: Vector2 = cell_middle(views, view) if full else views.anchor[view]
 	var content: Vector2 = (_area.size / MAP_CELL).ceil()
 	var want: Vector2 = content + Vector2(PAD, PAD) * 2.0
-	var fit: float = fit_scale(views, view, views.anchor[view], want, float(MAX_SCALE))
+	var fit: float = fit_scale(views, view, anchor, want, float(FULL_SCALE if full else MAX_SCALE))
+	if not full:
+		fit = minf(fit, peek_limit(views, view, want))
 	var scale: int = maxi(floori(fit), 1)
-	var size: Vector2i = Vector2i(want * scale) if fit >= 1.0 else Vector2i((want * fit).floor())
+	var size: Vector2i = Vector2i(want * scale)
+	if fit < 1.0:
+		size = Vector2i(_room_in(views, view, anchor, want).floor()) if full else Vector2i((want * fit).floor())
 	var was: Rect2i = _frame[seat]
 	if map.visible and (size != was.size or scale != _scale[seat]):
 		# Moving (its anchor and the camera's zoom shift a little every frame) never closes it: it
@@ -688,17 +779,27 @@ func _place(seat: int, views: ScreenViewsScript) -> void:
 		map.visible = false
 		_stage[seat] = 0
 		return
-	var corner: Vector2i = Vector2i((views.anchor[view] - Vector2(size) * 0.5).round())
+	var corner: Vector2i = Vector2i((anchor - Vector2(size) * 0.5).round())
+	var laid_now: bool = not map.visible
 	_frame[seat] = Rect2i(corner, size)
 	_scale[seat] = scale
-	# The map's corner in its frame: centred, or, cut by a small frame, round the seat's wizard.
+	# The map's corner in its frame: centred, or, cut by a small frame, round the seat's wizard (on
+	# the large map round its pick, scrolled there eased).
 	var origin := Vector2(PAD, PAD)
-	if fit < 1.0 and _wizard_at[seat] != Vector2.INF:
-		var wizard: Vector2 = (_wizard_at[seat] - _area.position) / MAP_CELL
-		origin = (Vector2(size) * 0.5 - wizard).round()
-		origin.x = clampf(origin.x, float(size.x - PAD) - content.x, float(PAD))
-		origin.y = clampf(origin.y, float(size.y - PAD) - content.y, float(PAD))
-	_origin[seat] = origin
+	var cut: bool = fit < 1.0
+	var around: Vector2 = _wizard_at[seat]
+	if full and _pick_next[seat] >= 0 and _pick_next[seat] < _rects.size():
+		around = _rects[_pick_next[seat]].get_center()
+	if cut and around != Vector2.INF:
+		var at: Vector2 = (around - _area.position) / MAP_CELL * scale
+		origin = Vector2(size) * 0.5 - at
+		origin.x = clampf(origin.x, float(size.x - PAD) - content.x * scale, float(PAD))
+		origin.y = clampf(origin.y, float(size.y - PAD) - content.y * scale, float(PAD))
+	if full and not laid_now:
+		_scroll[seat] += (origin - _scroll[seat]) * minf(1.0, delta * SCROLL_RATE)
+	else:
+		_scroll[seat] = origin
+	_origin[seat] = _scroll[seat].round() if full else origin.round()
 	# Open from its middle row out.
 	var tall: int = maxi((size.y * _stage[seat]) / OPEN_STAGES, 2)
 	var top: int = (size.y - tall) / 2
@@ -707,6 +808,45 @@ func _place(seat: int, views: ScreenViewsScript) -> void:
 	map.top = top
 	map.visible = true
 	map.queue_redraw()
+
+
+## The middle of view `view`'s cell of `views` (its corners' mean: inside it, the cells being convex).
+static func cell_middle(views: ScreenViewsScript, view: int) -> Vector2:
+	var corners: int = views.corners(view)
+	if corners <= 0:
+		return views.anchor[view]
+	var sum := Vector2.ZERO
+	for at in corners:
+		sum += views.corner(view, at)
+	return sum / float(corners)
+
+
+## The most the peek of `want` (screen pixels) may be scaled by in view `view`'s cell of `views`: no
+## more than PEEK_SHARE of the cell's box each way, so the peek stays small beside the large map.
+static func peek_limit(views: ScreenViewsScript, view: int, want: Vector2) -> float:
+	var box: Vector2 = _cell_box(views, view).size * PEEK_SHARE
+	if box.x <= 0.0 or box.y <= 0.0 or want.x <= 0.0 or want.y <= 0.0:
+		return INF
+	return minf(box.x / want.x, box.y / want.y)
+
+
+## The box round view `view`'s cell of `views` (empty with no corners).
+static func _cell_box(views: ScreenViewsScript, view: int) -> Rect2:
+	var corners: int = views.corners(view)
+	if corners <= 0:
+		return Rect2()
+	var box := Rect2(views.corner(view, 0), Vector2.ZERO)
+	for at in corners:
+		box = box.expand(views.corner(view, at))
+	return box
+
+
+## The largest frame, at most `want` each way, that lies centred on `anchor` inside view `view`'s
+## cell of `views`, EDGE pixels in: as wide and as tall as the cell's box allows, shrunk alike till it
+## fits (a large map too big for the cell fills as much of it as fits).
+static func _room_in(views: ScreenViewsScript, view: int, anchor: Vector2, want: Vector2) -> Vector2:
+	var most: Vector2 = want if views.corners(view) <= 0 else want.min(_cell_box(views, view).size)
+	return most * fit_scale(views, view, anchor, most, 1.0)
 
 
 ## The most `want` (screen pixels) may be scaled by, up to `most`, and still lie, centred on `anchor`,
@@ -825,11 +965,13 @@ func _draw_pick(canvas: SeatMap, seat: int, origin: Vector2, scale: int) -> void
 	var room: int = _pick[seat]
 	if stage <= 0 or room < 0 or room >= _rects.size():
 		return
-	var corner: Vector2 = origin + ((_rects[room].position - _area.position) / MAP_CELL).floor() * scale - Vector2(2, 2)
-	var size: Vector2 = (_rects[room].size / MAP_CELL).ceil() * scale + Vector2(4, 4)
+	var box: Rect2 = _pick_rect(origin, scale, room)
+	var corner: Vector2 = box.position
+	var size: Vector2 = box.size
 	var colour: Color = _wizard_colour[seat]
 	var light: Color = PixelShape.light_of(colour)
-	var arm: float = size.x if stage >= PICK_STAGES else (1.0 if stage == 1 else float(mini(BRACKET * scale, int(minf(size.x, size.y) * 0.5))))
+	var wide: float = band_of(scale)
+	var arm: float = size.x if stage >= PICK_STAGES else (wide if stage == 1 else float(mini(BRACKET * scale, int(minf(size.x, size.y) * 0.5))))
 	var tall: float = size.y if stage >= PICK_STAGES else arm
 	# Its Outline first, all round, then its band's base, then its light over it: one corner's Outline
 	# never covers another's band, and where a lit side meets a base one the light wins, as
@@ -837,10 +979,10 @@ func _draw_pick(canvas: SeatMap, seat: int, origin: Vector2, scale: int) -> void
 	for band in 3:
 		for x in 2:
 			for y in 2:
-				var at: Vector2 = corner + Vector2(size.x - arm if x == 1 else 0.0, size.y - 1.0 if y == 1 else 0.0)
-				var down: Vector2 = corner + Vector2(size.x - 1.0 if x == 1 else 0.0, size.y - tall if y == 1 else 0.0)
-				var across := Rect2(at, Vector2(arm, 1.0))
-				var upright := Rect2(down, Vector2(1.0, tall))
+				var at: Vector2 = corner + Vector2(size.x - arm if x == 1 else 0.0, size.y - wide if y == 1 else 0.0)
+				var down: Vector2 = corner + Vector2(size.x - wide if x == 1 else 0.0, size.y - tall if y == 1 else 0.0)
+				var across := Rect2(at, Vector2(arm, wide))
+				var upright := Rect2(down, Vector2(wide, tall))
 				if band == 0:
 					_outline_round(canvas, across)
 					_outline_round(canvas, upright)
@@ -854,6 +996,66 @@ func _draw_pick(canvas: SeatMap, seat: int, origin: Vector2, scale: int) -> void
 						canvas.draw_rect(across, light)
 					if x == 0:
 						canvas.draw_rect(upright, light)
+	_draw_arrows(canvas, seat, origin, scale, box, mini(stage, ARROW_ROWS))
+
+
+## Seat `seat`'s pick's box on its frame (frame pixels, the map's corner at `_origin`): the outline's
+## outer edge round room `room` (for `map_pick_shown` and tests).
+func pick_box(seat: int, room: int) -> Rect2:
+	return _pick_rect(_origin[seat], _scale[seat], room)
+
+
+## The outline's outer edge round room `room` on a map whose corner is at `origin` at `scale`: its band
+## (`band_of`) a pixel clear of the room's box.
+func _pick_rect(origin: Vector2, scale: int, room: int) -> Rect2:
+	var out: float = band_of(scale) + 1.0
+	var corner: Vector2 = origin + ((_rects[room].position - _area.position) / MAP_CELL).floor() * scale - Vector2(out, out)
+	return Rect2(corner, (_rects[room].size / MAP_CELL).ceil() * scale + Vector2(out, out) * 2.0)
+
+
+## How wide the pick's band and its arrows' pixel are on a map at `scale` (layout pixels): one, two
+## from BOLD_FROM up, so the cursor reads on the large map.
+static func band_of(scale: int) -> float:
+	return 2.0 if scale >= BOLD_FROM else 1.0
+
+
+## Seat `seat`'s arrows round its pick's box `box` (the class doc's "The pick"), `rows` rows of each
+## drawn (tip first): one on each side whose d-pad arm leads to a room, pointing that arm's way, slid
+## along the side toward that room's middle (to the side's end when the room lies past it), in the
+## seat's colour, its tip lit, the Outline an art pixel round each row.
+func _draw_arrows(canvas: SeatMap, seat: int, origin: Vector2, scale: int, box: Rect2, rows: int) -> void:
+	var ways: PackedInt32Array = _ways[seat]
+	if rows <= 0 or ways.size() < InputManagerScript.QUICK_WAYS.size():
+		return
+	var colour: Color = _wizard_colour[seat]
+	var px: float = band_of(scale)
+	var middle: Vector2 = box.get_center()
+	var half: Vector2 = box.size * 0.5
+	for arm in InputManagerScript.QUICK_WAYS.size():
+		var room: int = ways[arm]
+		if room < 0 or room >= _rects.size():
+			continue
+		var way: Vector2 = InputManagerScript.QUICK_WAYS[arm]
+		var across := Vector2(absf(way.y), absf(way.x))
+		var to: Vector2 = origin + ((_rects[room].get_center() - _area.position) / MAP_CELL).floor() * scale - middle
+		var along: float = to.dot(way)
+		var side: float = to.dot(across)
+		# Where the line to the room crosses this side (its end when it never does).
+		var reach: float = half.dot(across) - px * float(ARROW_ROWS)
+		var slide: float = clampf(side * half.dot(way.abs()) / along if along > 0.0 else signf(side) * reach, -maxf(reach, 0.0), maxf(reach, 0.0))
+		var base: Vector2 = middle + way * (half.dot(way.abs()) + ARROW_GAP) + across * floorf(slide)
+		for band in 2:
+			for row in rows:
+				var tip_row: int = row
+				var out: float = float(ARROW_ROWS - 1 - tip_row) * px
+				var wide: float = (float(tip_row) + 0.5) * px
+				var a: Vector2 = base + way * out - across * wide
+				var b: Vector2 = base + way * (out + px) + across * wide
+				var rect := Rect2(a.min(b), (b - a).abs())
+				if band == 0:
+					_outline_round(canvas, rect)
+				else:
+					canvas.draw_rect(rect, PixelShape.light_of(colour) if tip_row == 0 else colour)
 
 
 ## The Outline an art pixel round `rect`, its corners cut (the two rects of its four-way edge).

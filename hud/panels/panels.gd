@@ -132,11 +132,17 @@ extends CanvasLayer
 ##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
 ##   (docs/milestones/run-loop.md, RL4) Y (`extra`, R on the keyboard, no menu open) steps what A does
 ##   there (`ItemHints.step_action`): buy, reroll the altar with a reward reroll
-##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the held map's
-##   too, so a held Y there steps once and shows the map. X (`alternate`, no menu open, no map held)
+##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the map's
+##   too, so a held Y there steps once and shows the peek, and a tap there opens no large map. X
+##   (`alternate`, no menu open)
 ##   over a staff's item card steps the hand it is compared with, wherever the card shows (the owner,
 ##   2026-12-07: X does the same in the hint and the reward menu). The item cards (`widgets/item_card.gd`, the owner's of 2026-12-07) are made by one
 ##   `ItemCardData` (`widgets/item_card_data.gd`, made here), shared by the hints and the reward menus.
+## - The map (the owner, 2026-12-08): a hold of `map` (Y; M) is Feel's small peek and picks nothing;
+##   a tap opens the seat's large map (`map_full.gd`), which holds its input as a menu does: the d-pad
+##   and the left stick step the pick (`map_picker.gd`), A teleports (`map_teleport_requested`), B or
+##   Y closes it. Its legend and the A "Teleport" tag by the pick are `map_legend.gd`'s (node
+##   Root/MapLegend, made here).
 ## - The merge menus (`hud/menus/merge/`, nodes Root/Merge1 to Root/Merge4, made here; run loop RL6b):
 ##   at a Spellmerger's stone with a pair to merge, A (the item hints' `merger_of`, after a reward item)
 ##   opens the seat's own merge menu, in its reward menu's room under the middle; it pauses nothing, so four
@@ -174,6 +180,7 @@ const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
+const MapFullScript := preload("res://hud/panels/map_full.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
@@ -201,6 +208,8 @@ const TAKE_ACTION: StringName = &"take"
 const ALTERNATE_ACTION: StringName = &"alternate"
 ## Y (R on the keyboard): at an altar, the next of what A does there.
 const EXTRA_ACTION: StringName = &"extra"
+## The map's button (Y; M): held the peek (Feel's), tapped the large map (`map_full.gd`).
+const MAP_ACTION: StringName = &"map"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
@@ -269,6 +278,7 @@ var _seen_start: Array[int] = [0, 0, 0, 0]
 var _seen_take: Array[int] = [0, 0, 0, 0]
 var _seen_alternate: Array[int] = [0, 0, 0, 0]
 var _seen_extra: Array[int] = [0, 0, 0, 0]
+var _seen_map: Array[int] = [0, 0, 0, 0]
 ## By seat * 4 + slot: each d-pad arm's (`quick_*`) press count at the last poll.
 var _seen_quick: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
@@ -296,11 +306,13 @@ var _item_hints: ItemHintsScript = null
 ## The "<glyph> to begin" prompts over the hub's lit stone.
 var _stone_prompts: StonePromptsScript = null
 var _speech: SpeechBoxScript = null
-## The pick on each seat's open Y map: a room to teleport to (the owner, 2026-11-19; `map_picker.gd`).
+## The pick on each seat's large map: a room to teleport to (the owner, 2026-11-19; `map_picker.gd`).
 var _map_picker: MapPickerScript = MapPickerScript.new()
+## Each seat's large map, opened by a tap of Y (the owner, 2026-12-08; `map_full.gd`).
+var _map_full: MapFullScript = MapFullScript.new()
 ## Each seat's quick-use slots on its corner panel (the owner, 2026-11-20; `quick_slots.gd`).
 var _quick_slots: QuickSlotsScript = QuickSlotsScript.new()
-## The open Y map's legend under each seat's frame (the owner, 2026-11-20; `map_legend.gd`).
+## The map's legend inside each seat's frame and the A "Teleport" tag by its pick (`map_legend.gd`).
 var _map_legend: MapLegendScript = null
 var _hint_menus: Array[bool] = [false, false, false, false]
 var _pad_line: PadLineScript = null
@@ -407,6 +419,7 @@ func _ready() -> void:
 			_seen_take[player] = input.get_press_count(player, TAKE_ACTION)
 			_seen_alternate[player] = input.get_press_count(player, ALTERNATE_ACTION)
 			_seen_extra[player] = input.get_press_count(player, EXTRA_ACTION)
+			_seen_map[player] = input.get_press_count(player, MAP_ACTION)
 			_dpad_pressed(player)
 	# The menus' focus moves and backs, heard before any menu hears UIFocus, so it knows a press
 	# was a choice or a back before that menu moves the focus in answer (ui_sounds.gd).
@@ -517,6 +530,7 @@ func _ready() -> void:
 	_speech.enabled = not CommandLine.automated()
 	_speech.bind(events, input)
 	_map_picker.bind(events)
+	_map_full.bind(events, input)
 	# The map's legend: over the map (Feel's layer, under this one), under the panels and menus.
 	_map_legend = MapLegendScript.new()
 	_map_legend.name = "MapLegend"
@@ -566,7 +580,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	poll()
+	poll(delta)
 	step_hints(delta)
 	_vignette.step(delta)
 	# The intro plays while the tree is paused for it; a boss it held back shows once it is over.
@@ -646,18 +660,26 @@ func step_hints(delta: float) -> void:
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
+	var full: int = 0
 	for player in PLAYER_COUNT:
 		if _map_picker.picking(player):
 			picking |= 1 << player
-	_map_legend.step(delta, picking, transform.affine_inverse())
+		if _map_full.is_open(player):
+			full |= 1 << player
+	_map_legend.step(delta, full, picking, transform.affine_inverse())
 
 
-## The pick on the open Y map (for tests and screenshots).
+## The pick on the large map (for tests and screenshots).
 func get_map_picker() -> MapPickerScript:
 	return _map_picker
 
 
-## The open Y map's legend (for tests and screenshots).
+## Each seat's large map (for tests and screenshots).
+func get_map_full() -> MapFullScript:
+	return _map_full
+
+
+## The map's legend (for tests and screenshots).
 func get_map_legend() -> MapLegendScript:
 	return _map_legend
 
@@ -686,10 +708,11 @@ func get_ui_sounds() -> UiSounds:
 ## presses in one frame count once) and open or close menus as the top of this file says; `take`
 ## with no menu open while the hub's stone is lit sends `run_requested` (an `accept` there does
 ## nothing), else with an item in reach `item_take_requested`; `accept` on the altar
-## `online_open_requested`. Presses outside a room are
+## `online_open_requested`; a tap of `map` opens the seat's large map (`map_full.gd`), `delta` real
+## seconds after the last poll. Presses outside a room are
 ## dropped. Called every frame by _process; tests call it directly. One player's press never
 ## touches another player's menus.
-func poll() -> void:
+func poll(delta: float = 1.0 / 60.0) -> void:
 	if input == null:
 		return
 	for player in PLAYER_COUNT:
@@ -714,18 +737,19 @@ func poll() -> void:
 		var extra_count: int = input.get_press_count(player, EXTRA_ACTION)
 		var extra_now: bool = extra_count > _seen_extra[player]
 		_seen_extra[player] = extra_count
+		var map_count: int = input.get_press_count(player, MAP_ACTION)
+		var map_now: bool = map_count > _seen_map[player]
+		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
 		var had_menu: bool = _had_menu[player]
-		# The open Y map's pick: the d-pad moves it and A there teleports (the owner, 2026-11-19 and
-		# 2026-11-20); A does nothing else then.
-		var map_held: bool = _in_room and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open() and _map_picker.holds(player, input)
-		var way: Vector2 = Vector2.ZERO
-		for slot in InputManagerScript.QUICK_ACTIONS.size():
-			if dpad & (1 << slot) != 0:
-				way = InputManagerScript.QUICK_WAYS[slot]
-		var map_took: bool = _map_picker.poll(player, map_held, way, start_now or take_now)
-		if dpad != 0 and not map_held and input.is_joined(player) and _may_open_menu(player, had_menu) and events != null:
-			# A d-pad arm in play uses the item bound to it (the owner, 2026-11-20); held, the map's.
+		if _map_full.is_open(player):
+			# The large map holds the seat's input, as a menu does: its presses are the map's alone.
+			_poll_full_map(player, dpad, start_now or take_now, back_now or paused_now, map_now, delta)
+			_end_poll(player)
+			continue
+		_map_picker.poll(player, false, Vector2.ZERO, false)
+		if dpad != 0 and input.is_joined(player) and _may_open_menu(player, had_menu) and events != null:
+			# A d-pad arm in play uses the item bound to it (the owner, 2026-11-20), the peek held or not.
 			for slot in InputManagerScript.QUICK_ACTIONS.size():
 				if dpad & (1 << slot) != 0:
 					events.quick_use_requested.emit(player, slot)
@@ -734,7 +758,7 @@ func poll() -> void:
 				# A is the intro's while it is open (it asks whether the pause menu is).
 				if start_now and not had_menu and not _has_menu(player):
 					_boss_intro.press(player)
-			elif not map_took and (start_now or take_now) and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
+			elif (start_now or take_now) and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
 				# The seat's end panel (run loop RL9): its A closes it, and still does what A does there
 				# (a pick at the Armory, an item taken), so no press is lost to it.
 				_ends[player].close_panel()
@@ -769,11 +793,13 @@ func poll() -> void:
 				elif start_now and _speech.wants_accept(player):
 					# Last of all: the guide's speech box (its next line, or beside it the intro again).
 					_speech.press(player)
-			if alternate_now and not map_held and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
+			if alternate_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
 				_item_hints.cycle(player)
 			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
-				# Not kept from a held map: on a pad Y is the map's button too.
-				_item_hints.step_action(player)
+				# Not kept from the map: on a pad Y is the map's button too, so a Y that steps an
+				# altar's action opens no large map (its hold still peeks).
+				if _item_hints.step_action(player) and map_now:
+					_map_full.spoil(player)
 			if paused_now:
 				_on_pause_pressed(player)
 			elif back_now and _may_open_menu(player, had_menu):
@@ -784,10 +810,36 @@ func poll() -> void:
 			elif _rewards[player].wants_open() and _may_open_menu(player, had_menu):
 				# A refused pick (or a reroll of another count) opens again once the seat is free for it.
 				_open_reward(player, _rewards[player].wanted())
-		_had_menu[player] = _has_menu(player)
-		# A seat in the game with no device of this machine on it is played on another one. Asked
-		# of the input layer each frame: a device handed over or mirrored sends no event.
-		_panels[player].set_online(_online and _joined[player] and not _plays_here(player))
+		# A tap of the map's button opens the large map (`map_full.gd`); its hold is Feel's peek.
+		_map_full.poll(player, map_now, input.is_held(player, MAP_ACTION), _may_open_map(player, had_menu), delta)
+		_end_poll(player)
+
+
+## The end of seat `player`'s poll, whatever it did: its menus noted, its online mark set.
+func _end_poll(player: int) -> void:
+	_had_menu[player] = _has_menu(player)
+	# A seat in the game with no device of this machine on it is played on another one. Asked
+	# of the input layer each frame: a device handed over or mirrored sends no event.
+	_panels[player].set_online(_online and _joined[player] and not _plays_here(player))
+
+
+## Seat `player`'s poll while its large map is open (`map_full.gd`): a d-pad arm pressed (`dpad`) or a
+## flick of the left stick steps the pick (`map_picker.gd`), A (`take_now`) asks the teleport and
+## closes the map, B or its pause press (`close_now`) closes it, and so does a press of the map's
+## button (`map_now`) as it is let go. Nothing else of the seat's is done meanwhile.
+func _poll_full_map(player: int, dpad: int, take_now: bool, close_now: bool, map_now: bool, delta: float) -> void:
+	var way: Vector2 = _map_full.flick(player, input.menu_move(player))
+	for slot in InputManagerScript.QUICK_ACTIONS.size():
+		if dpad & (1 << slot) != 0:
+			way = InputManagerScript.QUICK_WAYS[slot]
+	if close_now or not input.is_joined(player):
+		_map_full.close(player)
+	elif _map_picker.poll(player, true, way, take_now):
+		_map_full.close(player)
+	else:
+		_map_full.poll(player, map_now, input.is_held(player, MAP_ACTION), false, delta)
+	if not _map_full.is_open(player):
+		_map_picker.poll(player, false, Vector2.ZERO, false)
 
 
 ## Seat `player`'s A at the shop thing its hint shows: the action the hint shows (`ItemHints.shelf_action`):
@@ -836,9 +888,16 @@ func _may_open_menu(player: int, had_menu: bool) -> bool:
 	return not had_menu and not _has_menu(player) and _in_room and not _pause_menu.is_open() and not _panels[player].is_downed() and not _boss_intro.is_open()
 
 
-## Whether `player` has a menu open: their builder, their inventory, or the pause menu they work.
+## Whether seat `player` may open its large map now: as it may open a menu (`_may_open_menu`), and
+## joined with its input held by nothing.
+func _may_open_map(player: int, had_menu: bool) -> bool:
+	return _may_open_menu(player, had_menu) and input.is_joined(player) and not input.is_captured(player)
+
+
+## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
+## menu they work.
 func _has_menu(player: int) -> bool:
-	return _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
 
 
 
@@ -1072,6 +1131,7 @@ func get_boss_intro() -> BossIntroScript:
 ## intro's (the pause menu stays as it is).
 func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
 	for player in PLAYER_COUNT:
+		_map_full.close(player)
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()
@@ -1293,6 +1353,7 @@ func _reset_all() -> void:
 	_intro_wait.clear()
 	_pause_menu.close_menu()
 	for player in PLAYER_COUNT:
+		_map_full.close(player)
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()
@@ -1310,6 +1371,7 @@ func _on_stats_changed(player: int, health: float, max_health: float, _mana: flo
 		if _in_room and before >= 0.0 and health < before:
 			_vignette.flash_hit(player, (before - health) / maxf(max_health, 1.0), _joined.count(true))
 		if health <= 0.0:
+			_map_full.close(player)
 			_radials[player].close_builder()
 			_inventories[player].close_inventory()
 			_equipments[player].close_equipment()
@@ -1328,6 +1390,7 @@ func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
 ## panel's numbers start over (the body's own follow at once).
 func _on_inventory_announced(player: int, _body: int) -> void:
 	if player >= 0 and player < PLAYER_COUNT:
+		_map_full.close(player)
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()

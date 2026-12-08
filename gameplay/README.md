@@ -124,8 +124,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `reward_pick_requested` | HUD | `rewards` |
 | `reward_reroll_requested` | HUD (a command) | `rewards` |
 | `map_teleport_requested` | HUD (a command) | `flow` |
-| `map_pick_changed` | HUD (view only) | `feel` |
-| `map_frame_shown` | `feel` (view only) | `hud` |
+| `map_pick_changed`, `map_full_shown` | HUD (view only) | `feel` |
+| `map_frame_shown`, `map_pick_shown` | `feel` (view only) | `hud` |
 | `teleport_rooms_shown` | `flow` (view only) | `hud` |
 | `wizard_teleported` | `flow` | `feel` |
 | `join_held` | `flow` (view only) | `hud` |

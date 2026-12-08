@@ -92,10 +92,16 @@ signal reward_reroll_requested(player: int, offer: int)
 ## wizard there alone (`wizard_teleported`) when it still may (the room cleared, the wizard standing
 ## and in no fight); else nothing happens.
 signal map_teleport_requested(player: int, room: int)
-## Sender: hud (the open Y map's pick, the owner's of 2026-11-19). The room seat `player` has picked
-## on its open map to teleport to (`room`; -1: none, the map shut). For the view only. Heard by feel
-## (the pick drawn on that player's map).
-signal map_pick_changed(player: int, room: int)
+## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
+## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
+## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
+## down, left; -1 where an arm leads nowhere). For the view only. Heard by feel (the pick and its
+## arrows drawn on that player's map).
+signal map_pick_changed(player: int, room: int, ways: PackedInt32Array)
+## Sender: hud (a tap of Y; the owner, 2026-12-08). Seat `player`'s large map opened (`open`) or
+## closed: the map drawn in the middle of its own view, bigger, where it picks a room to teleport to.
+## For the view only. Heard by feel (`party_map_view.gd`).
+signal map_full_shown(player: int, open: bool)
 ## Sender: hud (the inventory menu's d-pad on an item; the owner, 2026-11-20). `player` asked to bind
 ## their quick-use slot `slot` (a d-pad arm: 0 up, 1 right, 2 down, 3 left) to `id` of `bag` (a usable
 ## item with a use: `ItemKinds.usable`): bound on another slot already, it moves (with none left too); bound there already (or `id`
@@ -128,6 +134,11 @@ signal quick_use_requested(player: int, slot: int)
 ## whether it is fully open (`open`); an empty `frame` as it shuts. Sent when either changes. View
 ## only: heard by hud (the map's legend under the frame).
 signal map_frame_shown(player: int, frame: Rect2i, open: bool)
+## Sender: feel (the large map, `party_map_view.gd`). Where seat `player`'s pick is outlined on its
+## open large map (`box`, screen pixels: the outline's outer edge), once it is drawn whole; an empty
+## `box` while there is none or it steps out. Sent when it changes. View only: heard by hud (the A
+## "Teleport" tag beside the pick, `map_legend.gd`).
+signal map_pick_shown(player: int, box: Rect2i)
 ## A player voted for door number `door`. Heard by flow.
 signal door_vote_requested(player: int, door: int)
 ## Sender: hud. The "Effect slots" slider in the pause menu (Settings) moved: how many effects

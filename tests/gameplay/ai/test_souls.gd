@@ -844,13 +844,13 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 		for soul in _souls():
 			var look := soul.get_node(^"Look") as SoulLook
 			look.step(STEP)
-			if look.hammer.visible:
+			if look.hammer.visible and not look.pose_dir().is_zero_approx() and look.shown_poses().staff_land(soul.id) > 0.0:
 				hammered[soul.id] = true
 	var souls_slammed: int = 0
 	for soul in _souls():
 		if slammed.has(soul.id):
 			souls_slammed += 1
-			check(hammered.has(soul.id), "soul %d slammed and its look showed the hammer" % soul.id)
+			check(hammered.has(soul.id), "soul %d slammed and its look showed the hammer, landing" % soul.id)
 	check(souls_slammed > 0, "a soul slammed the imp")
 	check(not slammed.has(wizard.id), "its holder never did")
 	after_each()
@@ -862,13 +862,17 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 		for soul in _souls():
 			var look := soul.get_node(^"Look") as SoulLook
 			look.step(STEP)
+			# Only the columns its swing turns it to, away from its aim (a soul chasing turns its aim too).
+			var dir: Vector2 = look.pose_dir()
+			var column: int = look.sprite.frame_coords.x
+			if dir.is_zero_approx() or column == StaffLook.direction_of(dir):
+				continue
 			var columns: Array = swung.get(soul.id, [])
-			if not columns.has(look.sprite.frame_coords.x):
-				columns.append(look.sprite.frame_coords.x)
+			if not columns.has(column):
+				columns.append(column)
 			swung[soul.id] = columns
 	var most: int = 0
 	for id: int in swung:
 		most = maxi(most, (swung[id] as Array).size())
-	# A soul standing still facing the imp shows one or two columns; a 120° sweep and its lean
-	# pass through seven or more of the sixteen.
+	# A 120° sweep and its lean pass through seven or more of the sixteen columns off its aim.
 	check(most >= 6, "a soul's swing sweeps its head through the columns (%d seen)" % most)

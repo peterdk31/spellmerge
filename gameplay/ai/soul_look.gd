@@ -91,6 +91,8 @@ func setup(owner_actor: Actor) -> void:
 	_drawn_at = Vector2.INF
 	_shown_alpha = -1.0
 	_shown_size = -Vector2.ONE
+	_shown_stretch = Vector2.ONE
+	hammer.visible = false
 	_draw_appearing()
 
 
@@ -99,6 +101,8 @@ func show_staff(staff: StaffBase) -> void:
 	_age = 0.0
 	_shown_alpha = -1.0
 	_shown_size = -Vector2.ONE
+	_shown_stretch = Vector2.ONE
+	hammer.visible = false
 	if _face == null:
 		_face = _face_of(get_parent())
 	sprite.texture = staff.head if staff != null else null
@@ -150,7 +154,7 @@ func step(delta: float) -> void:
 
 ## The drawn tip from the grip for column `column`, as its animation stretches it.
 func _tip(column: int) -> Vector2:
-	return StaffLook.tip_of(column, seen.reach()) * _shown_stretch
+	return StaffLook.tip_of(column, seen.reach()) * _shown_stretch * lerpf(APPEAR_SCALE, 1.0, appeared())
 
 
 ## How far its staff is a hammer now and how big (`StaffLook`'s rule): none while it plays no animation.

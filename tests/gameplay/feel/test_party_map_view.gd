@@ -21,6 +21,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
+const MapFullScript := preload("res://hud/panels/map_full.gd")
 const DT: float = 1.0 / 60.0
 const WEST: int = 1
 const EAST: int = 2
@@ -48,9 +49,12 @@ func before_each() -> void:
 	feel = root.get_node("Feel")
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
+	# The tests step by no time: the peek opens on the hold at once (its wait has a test of its own).
+	(feel.call(&"party_map") as PartyMapViewScript).peek_after = 0.0
 
 
 func after_each() -> void:
+	(feel.call(&"party_map") as PartyMapViewScript).peek_after = PartyMapViewScript.PEEK_AFTER
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -1004,12 +1008,13 @@ func test_the_picked_room_is_outlined_on_its_players_open_map_in_stages() -> voi
 	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
 	var views: ScreenViewsScript = _two_views()
 	view.input = input as InputManagerScript
-	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	# The pick is the large map's (the owner, 2026-12-08).
+	events.map_full_shown.emit(0, true)
 	view.step(0.0, actors, 3, _grid(), views)
 	while view.is_moving():
 		view.advance()
 		view.step(0.0, actors, 3, _grid(), views)
-	events.map_pick_changed.emit(0, 0)
+	events.map_pick_changed.emit(0, 0, PackedInt32Array([-1, -1, -1, -1]))
 	check_equal(view.pick_of(0), 0, "seat 0 picked the start room")
 	var stages: Array[int] = []
 	while view.is_moving():
@@ -1017,15 +1022,152 @@ func test_the_picked_room_is_outlined_on_its_players_open_map_in_stages() -> voi
 		stages.append(view.pick_stage_of(0))
 	check_equal(stages, [1, 2, 3] as Array[int], "its outline steps in a stage a frame (Smooth)")
 	check_equal(view.pick_stage_of(1), 0, "nothing on the other player's map")
-	events.map_pick_changed.emit(0, WEST)
+	events.map_pick_changed.emit(0, WEST, PackedInt32Array([-1, -1, -1, -1]))
 	var turning: Array = []
 	while view.is_moving():
 		view.advance()
 		turning.append([view.outlined_of(0), view.pick_stage_of(0)])
 	check_equal(turning, [[0, 2], [0, 1], [0, 0], [WEST, 1], [WEST, 2], [WEST, 3]], "a new pick: the old outline steps out, then the new one in (never a jump)")
-	events.map_pick_changed.emit(0, -1)
+	events.map_pick_changed.emit(0, -1, PackedInt32Array([-1, -1, -1, -1]))
 	var going: Array[int] = []
 	while view.is_moving():
 		view.advance()
 		going.append(view.pick_stage_of(0))
 	check_equal(going, [2, 1, 0] as Array[int], "no pick: the outline steps out")
+	events.map_full_shown.emit(0, false)
+	_settle(view, views, 3)
+
+
+func test_the_peek_draws_no_pick() -> void:
+	_start(1)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var views: ScreenViewsScript = _two_views()
+	view.input = input as InputManagerScript
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	_settle(view, views, 1)
+	events.map_pick_changed.emit(0, 0, PackedInt32Array([-1, -1, -1, -1]))
+	_settle(view, views, 1)
+	check_equal(view.pick_stage_of(0), 0, "held, the peek outlines nothing")
+	events.map_pick_changed.emit(0, -1, PackedInt32Array([-1, -1, -1, -1]))
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	_settle(view, views, 1)
+
+
+# --- The large map (the owner, 2026-12-08: "Tap opens a full map") ------------------------------
+
+
+## Seat 0's map held open on `views` (the peek), every stage stepped.
+func _settle(view: PartyMapViewScript, views: ScreenViewsScript, seats: int) -> Array[int]:
+	var stages: Array[int] = []
+	view.step(0.0, actors, seats, _grid(), views)
+	for _frame in 40:
+		if not view.is_moving():
+			break
+		view.advance()
+		view.step(0.0, actors, seats, _grid(), views)
+		stages.append(view.stage_of(0))
+	return stages
+
+
+func test_a_tapped_map_opens_bigger_in_the_middle_of_its_cell() -> void:
+	_start(2)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var views: ScreenViewsScript = _two_views()
+	view.input = input as InputManagerScript
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	_settle(view, views, 3)
+	check(not view.is_full(0), "held: the peek")
+	var peek: Rect2i = view.frame_of(0)
+	var peek_scale: int = view.scale_of(0)
+	# The tap: the HUD tells the large map open as the button is let go.
+	events.map_full_shown.emit(0, true)
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	var stages: Array[int] = _settle(view, views, 3)
+	check_equal(stages, [3, 2, 1, 0, 1, 2, 3, 4] as Array[int], "the peek closes and the large map opens (Smooth, never a jump)")
+	check(view.is_full(0), "the large map")
+	var full: Rect2i = view.frame_of(0)
+	check(view.scale_of(0) > peek_scale, "drawn bigger: %d, the peek %d" % [view.scale_of(0), peek_scale])
+	check(full.size.x > peek.size.x and full.size.y > peek.size.y, "a larger frame: %s, the peek %s" % [full, peek])
+	var middle: Vector2 = PartyMapViewScript.cell_middle(views, 0)
+	check((Vector2(full.get_center()) - middle).length() <= 1.0, "in the middle of its own cell: %s, the cell's %s" % [full.get_center(), middle])
+	check(Rect2(Vector2.ZERO, Vector2(SCREEN.x * 0.5, SCREEN.y)).encloses(Rect2(full)), "inside seat 0's cell")
+	check_equal(view.stage_of(1), 0, "nothing on the other player's view")
+	events.map_full_shown.emit(0, false)
+	_settle(view, views, 3)
+	check_equal(view.stage_of(0), 0, "closed, nothing held: shut")
+	view.input = null
+
+
+func test_the_large_maps_pick_shows_an_arrow_for_each_arm_and_is_told_to_the_hud() -> void:
+	_start(1)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var views: ScreenViewsScript = _two_views()
+	var boxes: Array[Rect2i] = []
+	events.map_pick_shown.connect(func(_seat: int, box: Rect2i) -> void: boxes.append(box))
+	events.map_full_shown.emit(0, true)
+	_settle(view, views, 1)
+	check(view.is_full(0), "the large map open")
+	var ways := PackedInt32Array([-1, EAST, -1, WEST])
+	events.map_pick_changed.emit(0, 0, ways)
+	var picked: Array[int] = []
+	while view.is_moving():
+		view.advance()
+		view.step(0.0, actors, 1, _grid(), views)
+		picked.append(view.pick_stage_of(0))
+	check_equal(picked, [1, 2, 3] as Array[int], "the outline (and its arrows by rows) steps in")
+	check_equal(view.ways_drawn(0), ways, "an arrow for the arms that lead somewhere: right to the court, left to the antechamber")
+	check(not boxes.is_empty() and boxes.back().size != Vector2i.ZERO, "the pick's place told to the HUD once whole")
+	var by: int = roundi(view.transform.get_scale().x)
+	var frame := Rect2i(view.frame_of(0).position * by, view.frame_of(0).size * by)
+	check(frame.encloses(boxes.back()), "inside the frame: %s in %s" % [boxes.back(), frame])
+	# Only the arms change (a room cleared meanwhile): the outline steps out and in with them.
+	var more := PackedInt32Array([-1, EAST, -1, -1])
+	events.map_pick_changed.emit(0, 0, more)
+	var turning: Array = []
+	while view.is_moving():
+		view.advance()
+		view.step(0.0, actors, 1, _grid(), views)
+		turning.append(view.pick_stage_of(0))
+	check_equal(turning, [2, 1, 0, 1, 2, 3], "new arms: out and in again (never a jump)")
+	check_equal(view.ways_drawn(0), more, "one arrow now")
+	check_equal(boxes[boxes.size() - 2], Rect2i(), "the tag told to go while the outline stepped out")
+	events.map_pick_changed.emit(0, -1, PackedInt32Array([-1, -1, -1, -1]))
+	events.map_full_shown.emit(0, false)
+	_settle(view, views, 1)
+
+
+func test_the_peek_waits_out_a_taps_time_so_a_tap_never_flashes_it() -> void:
+	check_equal(PartyMapViewScript.PEEK_AFTER, MapFullScript.TAP_SECONDS, "the peek waits exactly as long as the HUD's tap")
+	_start(1)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var views: ScreenViewsScript = _two_views()
+	view.peek_after = PartyMapViewScript.PEEK_AFTER
+	view.input = input as InputManagerScript
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	for _frame in 12:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	check_equal(view.stage_of(0), 0, "held 0.2 s: nothing yet")
+	# The tap: let go, the HUD opens the large map; no peek ever opened.
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	events.map_full_shown.emit(0, true)
+	var stages: Array[int] = []
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+		stages.append(view.stage_of(0))
+	check(view.is_full(0), "straight to the large map")
+	var rising: bool = true
+	for at in range(1, stages.size()):
+		rising = rising and stages[at] >= stages[at - 1]
+	check(rising and stages.back() == PartyMapViewScript.OPEN_STAGES, "it opens once, never closing first: %s" % [stages])
+	events.map_full_shown.emit(0, false)
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	# Held past the tap's time: the peek opens.
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+	for _frame in 20:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	check(view.stage_of(0) > 0 and not view.is_full(0), "held 0.33 s: the peek opens")
+	input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+	for _frame in 40:
+		view.step(1.0 / 60.0, actors, 1, _grid(), views)
+	view.input = null

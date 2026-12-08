@@ -15,8 +15,8 @@ extends "res://tests/support/screenshot.gd"
 ## P4's panel cropped 4x, its down arm the relic, its shutter sunk a little further
 ## (quick_relic_taken_recharging).
 ## Then, on the split test map (tests/support/biome_maps.gd) played by the keyboard, P1 holding M
-## (Y on a pad) in the antechamber, the map open with its legend along the frame's foot: the d-pad's
-## glyph ("1-4" on the keyboard) "Move teleport target" and F (A) "Teleport" (quick_map_legend).
+## (Y on a pad) in the antechamber, the small peek open with its legend along the frame's foot: M's
+## glyph and "Tap for the large map" (quick_map_legend; the large map: shot_map_full.gd).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -196,9 +196,6 @@ func _map_legend(flow: Node, registry: Node) -> void:
 		fail("the map's legend did not rise")
 		return
 	await shot("quick_map_legend")
-	_key(KEY_2, true)
-	_key(KEY_2, false)
-	await settle(10)
 	_key(KEY_M, false)
 	await settle(10)
 	flow.call("stop_run")

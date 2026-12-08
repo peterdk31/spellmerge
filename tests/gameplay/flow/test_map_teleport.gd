@@ -22,6 +22,8 @@ var registry: Node
 var projectiles: Node
 ## By seat: the rooms last told and their middles.
 var _told: Dictionary = {}
+## By seat: why it may not go, as told last (`teleport_reason_shown`).
+var _why: Dictionary = {}
 var _teleported: Array = []
 
 
@@ -35,13 +37,16 @@ func before_each() -> void:
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
 	_told = {}
+	_why = {}
 	_teleported = []
 	events.teleport_rooms_shown.connect(_on_told)
+	events.teleport_reason_shown.connect(_on_why)
 	events.wizard_teleported.connect(_on_teleported)
 
 
 func after_each() -> void:
 	events.teleport_rooms_shown.disconnect(_on_told)
+	events.teleport_reason_shown.disconnect(_on_why)
 	events.wizard_teleported.disconnect(_on_teleported)
 	flow.stop_run()
 	flow.world_parent = null
@@ -53,6 +58,10 @@ func after_each() -> void:
 
 func _on_told(seat: int, rooms: PackedInt32Array, at: PackedVector2Array) -> void:
 	_told[seat] = [rooms, at]
+
+
+func _on_why(seat: int, why: StringName) -> void:
+	_why[seat] = why
 
 
 func _on_teleported(seat: int, from: Vector2, to: Vector2) -> void:
@@ -122,6 +131,8 @@ func test_nowhere_while_not_cleared_in_a_fight_or_possessing() -> void:
 	_into(map, 0, EAST, RoomSocket.Facing.WEST)
 	check(flow.life.has(EAST, RoomLife.STARTED) and not flow.life.has(EAST, RoomLife.CLEARED), "a fight under way")
 	check_equal(_rooms_told(0), PackedInt32Array(), "in a fight: no room to go to")
+	check_equal(_why.get(0, MapTeleport.WHY_NONE), MapTeleport.WHY_FIGHT, "and told why: the fight (view only)")
+	check_equal(MapTeleport.why_not(_wizard(0), null, flow.life, flow.biome.map), MapTeleport.WHY_DRIVING, "driving another body: its own reason")
 	_teleport(0, START)
 	check(flow.biome.room_rect(EAST).has_point(_wizard(0).position), "in a fight it stays")
 	check(not MapTeleport.may_go(_wizard(0), _wizard(0), flow.life, flow.biome.map), "sealed in a fight")
@@ -155,8 +166,10 @@ func test_nowhere_while_down_or_on_a_bridge_into_a_fight() -> void:
 	_into(map, 0, WEST, RoomSocket.Facing.EAST)
 	var wizard: Actor = _wizard(0)
 	check(MapTeleport.may_go(wizard, wizard, flow.life, map), "standing in a cleared room: it may go")
+	check_equal(MapTeleport.why_not(wizard, wizard, flow.life, map), MapTeleport.WHY_NONE, "nothing stops it")
 	wizard.spawn(0.5, MapTeleport.ARRIVE_STYLE)
 	check(not MapTeleport.may_go(wizard, wizard, flow.life, map), "down (spawning in, falling or downed): never")
+	check_equal(MapTeleport.why_not(wizard, wizard, flow.life, map), MapTeleport.WHY_DOWN, "told as down")
 	wizard.spawn(0.0, &"")
 	# On a bridge whose end room is in a fight.
 	var bridge: int = 0

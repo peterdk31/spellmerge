@@ -4,8 +4,8 @@ extends "res://tests/support/suite.gd"
 ## (the owner, 2026-12-07: binding is Equipment's); in play the arm drinks one (a command), the corner
 ## panel's cross shows each bound item's icon and count, greyed with none left and full again as one is
 ## taken (the cross always shows, its arms empty cells before anything is bound; a bound item with none
-## left stays bound; the owner, 2026-11-20); while the Y map is held the d-pad moves the teleport pick
-## and drinks nothing, and A teleports. The wizard is real (the real registry and spell runtime).
+## left stays bound; the owner, 2026-11-20); while the Y peek is held the d-pad still drinks and A
+## teleports nowhere (the large map's pick: test_map_full.gd). The wizard is real (the real registry and spell runtime).
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
@@ -14,7 +14,6 @@ const HudScript := preload("res://hud/panels/panels.gd")
 const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 const QuickCrossScript := preload("res://hud/widgets/quick_cross.gd")
-const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 
@@ -244,64 +243,27 @@ func test_a_bound_potion_with_none_left_stays_bound() -> void:
 	check_equal(screen.mirror().quick_id(0), &"healing", "Equipment's quick slot shows it bound")
 
 
-func test_on_the_held_map_the_dpad_moves_the_pick_and_drinks_nothing() -> void:
+func test_on_the_held_peek_the_dpad_still_drinks_and_a_teleports_nowhere() -> void:
+	# The peek picks nothing (the owner, 2026-12-08): the d-pad is the quick slots' and A the world's.
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "potions")
 	_wizard.inventory.bind_quick(3, POTIONS, &"healing")
 	_world.hurt(_wizard, 50)
 	_bus.teleport_rooms_shown.emit(0, PackedInt32Array([0, 3]), PackedVector2Array([Vector2(500, 500), Vector2(100, 500)]))
-	_frame()
 	_input.send_virtual(0, &"map", 1.0)
-	_frame()
-	check_equal(_hud.get_map_picker().pick_of(0), 0, "held: the first room picked")
-	_input.send_virtual(0, &"move_left", 1.0)
-	_frame()
-	check_equal(_hud.get_map_picker().pick_of(0), 0, "the left stick walks, it picks nothing")
-	_input.send_virtual(0, &"move_left", 0.0)
+	for _step in 20:
+		_hud.poll(0.05)
+	check_equal(_hud.get_map_picker().pick_of(0), -1, "held: nothing picked")
+	check(not _hud.get_map_full().is_open(0), "a hold is no tap")
 	_tap(&"quick_left")
 	_frame()
 	_frame()
-	check_equal(_hud.get_map_picker().pick_of(0), 3, "the d-pad's left: the room west")
-	check(_uses.is_empty(), "and no potion asked for")
-	check_equal(_wizard.inventory.count_of(POTIONS, &"healing"), 2, "none drunk")
+	check_equal(_uses, [[0, 3]], "the d-pad's left drinks, the peek held")
 	_tap(&"take")
 	_frame()
-	check_equal(_teleports, [[0, 3]], "A teleports there")
+	check(_teleports.is_empty(), "A on the peek teleports nowhere")
 	_input.send_virtual(0, &"map", 0.0)
-	_frame()
-	_tap(&"quick_left")
-	_frame()
-	_frame()
-	check_equal(_uses, [[0, 3]], "the map let go: the same arm drinks")
-	check_equal(_wizard.inventory.count_of(POTIONS, &"healing"), 1, "one drunk")
-
-
-func test_the_legend_rises_under_an_open_frame_while_picking() -> void:
-	var legend: MapLegendScript = _hud.get_map_legend()
-	_bus.teleport_rooms_shown.emit(0, PackedInt32Array([0]), PackedVector2Array([Vector2(500, 500)]))
-	_bus.map_frame_shown.emit(0, Rect2i(40, 30, 200, 120), true)
-	_input.send_virtual(0, &"map", 1.0)
-	_frame()
-	var stages: Array[int] = []
-	for _step in 6:
-		legend.step(1.0 / MapLegendScript.FPS, 1, Transform2D.IDENTITY)
-		stages.append(legend.stage_of(0))
-	check_equal(stages, [1, 2, 3, 4, 4, 4], "it rises a stage a frame (Smooth)")
-	var strip: Control = legend.strip_of(0)
-	check(strip.visible, "shown")
-	check_equal(strip.get_rect(), Rect2(40, 150 - MapLegendScript.HEIGHT, 200, MapLegendScript.HEIGHT), "along the inside of the frame's lower edge")
-	var dpad := strip.find_child("*", true, false)
-	check(dpad != null, "with its glyphs")
-	_bus.map_frame_shown.emit(0, Rect2i(40, 30, 200, 120), false)
-	stages.clear()
-	for _step in 5:
-		legend.step(1.0 / MapLegendScript.FPS, 1, Transform2D.IDENTITY)
-		stages.append(legend.stage_of(0))
-	check_equal(stages, [3, 2, 1, 0, 0], "the frame closing: it sinks the same way")
-	check(not strip.visible, "and hides")
-	legend.step(0.0, 0, Transform2D.IDENTITY)
-	_bus.map_frame_shown.emit(0, Rect2i(40, 30, 200, 120), true)
-	legend.step(1.0, 0, Transform2D.IDENTITY)
-	check_equal(legend.stage_of(0), 0, "open but nothing to pick (in a fight): no legend")
+	_hud.poll(0.05)
+	check(not _hud.get_map_full().is_open(0), "let go after a hold: no large map")
 
 
 func test_the_cross_fits_beside_six_slot_staffs_in_an_equal_pane() -> void:

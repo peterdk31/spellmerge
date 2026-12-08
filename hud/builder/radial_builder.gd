@@ -141,9 +141,10 @@ const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.12)
 const RING_TILE: Color = Color(0.078, 0.071, 0.122, 0.86)
 const RING_SLIDE: float = 0.35
 const RING_LANDED: float = 0.05
-## The room inside the column's glass, and the label over its lines.
+## The room inside the column's glass. The label over its lines is the shown staff's name (the owner,
+## 2026-12-08), in capitals, cut with ".." to its room; a new name cross-fades in over LABEL_FADE seconds.
 const PAD: float = 3.0
-const HEADER_TEXT: String = "BUILDER"
+const LABEL_FADE: float = 0.15
 
 ## The layout, in the view's pixels from the quarter's top left, the same in every quarter.
 const EDGE: float = 4.0
@@ -318,6 +319,15 @@ var _ring_at: Rect2 = Rect2()
 ## Each text role's line (`_line`), measured at the text size `_lines_size` (-1: not yet).
 var _lines: PackedFloat32Array = PackedFloat32Array()
 var _lines_size: int = -1
+## The column's label: the name shown, the one fading out, and when the new one began (the view's clock).
+var _label_now: String = ""
+var _label_before: String = ""
+var _label_from: float = -INF
+## The two names as drawn (in capitals, cut to the label's room: made only when a name or the room
+## changes, never a frame), and whether the shown staff or its plan may have changed (`_follow_label`).
+var _label_shown: String = ""
+var _label_gone: String = ""
+var _label_stale: bool = true
 
 ## Button glyphs: the strip's paging (LB, RB) and each hand's tab (RB, RT, LB, LT), the hints
 ## (`HINT_ACTIONS`) and the kind row (d-pad).
@@ -421,8 +431,15 @@ func open_builder() -> bool:
 	_ring_at = Rect2()
 	if not holds_staff(_viewed):
 		_viewed = _held_from(_viewed, 1)
+	# Opening shows the shown staff's name whole: no fade, nothing fading out.
+	_label_before = ""
+	_label_now = staff_name(_viewed)
+	_label_from = -INF
+	_label_stale = false
+	_fit_labels()
 	_strip_first = 0
 	_strip_stale = true
+	_label_stale = true
 	_slot = _end_slot()
 	_tree_open = false
 	_tree.visible = false
@@ -723,6 +740,12 @@ func step(delta: float) -> void:
 		_dirty = true
 	if _slide_ring(delta):
 		_dirty = true
+	if _label_before != "":
+		# Fading: redraw every frame, the last one too (the old name then gone, the new one whole).
+		_dirty = true
+		if label_share() >= 1.0:
+			_label_before = ""
+			_label_gone = ""
 	if _fading.size() > 0 and _clock - _fade_start >= FADE_TIME:
 		_fading.clear()
 	for at in range(_flyers.size() - 1, -1, -1):
@@ -733,6 +756,9 @@ func step(delta: float) -> void:
 		if _tree_open:
 			_tree.set_marked(_slot)
 		_refresh_hints()
+		if _label_stale:
+			_label_stale = false
+			_follow_label()
 		if _strip_stale or _hand_glyph_widths() != _strip_glyphs:
 			# A chip resized (a new device, the Text size): lay out again round its new size.
 			_place()
@@ -749,6 +775,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and is_inside_tree() and _open:
 		_place()
 		_strip_stale = true
+		_label_stale = true
 		_changed()
 
 
@@ -769,6 +796,48 @@ func _slide_ring(delta: float) -> bool:
 	var share: float = 1.0 - pow(1.0 - RING_SLIDE, delta * 60.0)
 	_ring_at = Rect2(_ring_at.position.lerp(target.position, share), target.size)
 	return true
+
+
+## The column's label follows the shown staff's name: a new one cross-fades in from the last.
+func _follow_label() -> void:
+	var shown: String = staff_name(_viewed)
+	if shown == _label_now:
+		return
+	# A change mid-fade keeps whichever name shows more as the one fading out.
+	if _label_before == "" or label_share() >= 0.5:
+		_label_before = _label_now
+	_label_now = shown
+	_label_from = _clock
+	_fit_labels()
+
+
+## The two names as drawn, made again (a name changed, or the room: the text size).
+func _fit_labels() -> void:
+	var room: float = _column.end.x - PAD - _label_x()
+	_label_shown = _fit(_label_now.to_upper(), room, UiText.Role.LABEL)
+	_label_gone = _fit(_label_before.to_upper(), room, UiText.Role.LABEL) if _label_before != "" else ""
+
+
+## Where the column's label starts: past the seat's mark and room for four pips.
+func _label_x() -> float:
+	return _header_at.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * PLAYER_COUNT + 2.0
+
+
+## The column's label for staff `staff`: its staff's name ("Cog staff"), else what the hub calls it.
+func staff_name(staff: int) -> String:
+	var base: StaffBase = _mirror.base_of(staff)
+	var shown: String = base.shown_name() if base != null else ""
+	return shown if shown != "" else _staff_label(staff)
+
+
+## The column's label now (for tests): the name shown, the one fading out ("" for none) and how far
+## the new one has come in, 0 to 1.
+func column_label() -> Dictionary:
+	return {"name": _label_now, "before": _label_before, "share": label_share()}
+
+
+func label_share() -> float:
+	return clampf((_clock - _label_from) / LABEL_FADE, 0.0, 1.0)
 
 
 ## The focus ring as drawn now (for tests).
@@ -1086,6 +1155,7 @@ func _end_slot() -> int:
 func _show_staff(staff: int) -> void:
 	_viewed = staff
 	_strip_stale = true
+	_label_stale = true
 	_slot = _end_slot()
 	_first_row = 0
 	_scroll_to_marker()
@@ -1193,6 +1263,7 @@ func _on_inventory_announced(player: int, body: int) -> void:
 	_mirror.clear(body)
 	_strip = _mirror.staffs()
 	_strip_stale = true
+	_label_stale = true
 	_changed()
 
 
@@ -1202,6 +1273,7 @@ func _on_owned_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
 	_mirror.hear_staff(staff, plan)
 	_strip = _mirror.staffs()
 	_strip_stale = true
+	_label_stale = true
 	if staff == _viewed:
 		if not holds_staff(_viewed):
 			# The staff shown went: show another, from its first slot.
@@ -1222,6 +1294,7 @@ func _on_hands_changed(player: int, hands: PackedInt32Array) -> void:
 	_mirror.hear_hands(hands)
 	_strip = _mirror.staffs()
 	_strip_stale = true
+	_label_stale = true
 	_changed()
 
 
@@ -1407,6 +1480,7 @@ func _place() -> void:
 	var glyph_y: float = _tabs_at.y + floorf((_tab_height - _glyph_prev.custom_minimum_size.y) * 0.5)
 	_glyph_prev.position = Vector2(tab_x, glyph_y)
 	_glyph_next.position = Vector2(tab_x + _glyph_prev.custom_minimum_size.x + 3.0 + _strip_width() + 1.0, glyph_y)
+	_fit_labels()
 
 
 func _row_of(slot: int) -> int:
@@ -1763,8 +1837,12 @@ func _draw_icon(id: StringName, rect: Rect2, alpha: float) -> void:
 func _draw_bars() -> void:
 	var color: Color = HudArt.player_ramp(index)[HudArt.LIGHT]
 	HudArt.seat_mark(self, _header_at, Vector2(1.0, 1.0), index, color)
-	var label_x: float = _header_at.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * PLAYER_COUNT + 2.0
-	_text(HEADER_TEXT, Vector2(label_x, _header_at.y), HudArt.TEXT_DIM, false, UiText.Role.LABEL)
+	var label_x: float = _label_x()
+	# The shown staff's name, the last one fading out under it as the new one fades in.
+	var share: float = label_share()
+	if share < 1.0 and _label_gone != "":
+		_text(_label_gone, Vector2(label_x, _header_at.y), Color(HudArt.TEXT_MUTED, 1.0 - share), false, UiText.Role.LABEL)
+	_text(_label_shown, Vector2(label_x, _header_at.y), Color(HudArt.TEXT_MUTED, share), false, UiText.Role.LABEL)
 	var width: float = COLUMN_WIDTH - PAD * 2.0
 	var shares: Vector2 = bar_shares()
 	HudArt.meter(self, Rect2(_bars_at, Vector2(width, LINE_HEIGHT)), shares.x, HEALTH_COLOR, MeterLineScript.HEALTH_SHADE)

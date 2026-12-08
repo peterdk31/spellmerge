@@ -194,6 +194,10 @@ func problems() -> PackedStringArray:
 		found.append("%s: its cost is %d; at least 1." % [id, cost])
 	if min_depth < 0:
 		found.append("%s: its min_depth is %d; at least 0." % [id, min_depth])
+	if is_mini_boss() and not boss:
+		found.append("%s: a mini boss (stagger mini_boss) stands at once with its health bar, as a boss does: set boss." % id)
+	if is_mini_boss() and biomes.is_empty():
+		found.append("%s: a mini boss names no biome, so no lair ever picks it: set biomes." % id)
 	for at in biomes.size():
 		if biomes.find(biomes[at]) != at:
 			found.append("%s: biome '%s' twice." % [id, biomes[at]])

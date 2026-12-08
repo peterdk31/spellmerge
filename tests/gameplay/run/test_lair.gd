@@ -50,6 +50,16 @@ func test_the_lair_kind_is_a_secret_room_with_a_mini_boss_and_a_rare_chest() -> 
 	check(not _registry.run_content().templates_for(&"crypt", &"lair").is_empty(), "a crypt room hosts it")
 
 
+func test_a_mini_boss_s_data_names_its_problems() -> void:
+	var data: EnemyBase = StandInMiniBoss.make(_registry)
+	check_equal(data.problems(), PackedStringArray(), "the stand-in is a sound mini boss")
+	data.boss = false
+	check(not data.problems().is_empty(), "a mini boss that is no boss (no bar, not stood at once) is named")
+	data.boss = true
+	data.biomes = [] as Array[StringName]
+	check(not data.problems().is_empty(), "a mini boss of no biome is named")
+
+
 func test_a_kind_rule_that_replaces_names_its_problems() -> void:
 	var known: Array[StringName] = [&"secret", &"lair"]
 	var rule := KindRule.make(&"lair", 1, -2)
@@ -81,6 +91,9 @@ func test_the_crypt_names_a_lair_line_that_does_not_fit_its_table() -> void:
 	line.dead_end = false
 	check(not crypt.biome_problems(content, shapes).is_empty(), "a lair that is no dead end where the secret room is one is named")
 	line.dead_end = true
+	line.first_row = 0
+	check(not crypt.biome_problems(content, shapes).is_empty(), "a lair standing at rows the secret room does not is named")
+	line.first_row = 1
 	line.replaces = &"shop_of_bones"
 	check(not crypt.biome_problems(content, shapes).is_empty(), "a lair replacing no line is named")
 
@@ -99,14 +112,17 @@ func test_a_mini_boss_fights_only_in_its_own_pool() -> void:
 	check(content.mini_boss_pool(&"tundra", 3).is_empty(), "a biome it does not name has none")
 
 
-## Until a mini boss of the crypt is in, its line is left out and the crypt is as before: no lair.
+## With no mini boss of the crypt, its line is left out and the crypt is as before: no lair.
 func test_no_lair_without_a_mini_boss() -> void:
 	var crypt: RunDefinition = _crypt()
 	var content: RunContent = _content(-1)
+	# Without any mini boss, whatever the content holds (the Bone Heap among them, once it is in).
+	var plain: Array[EnemyBase] = []
+	for enemy: EnemyBase in content.enemies:
+		if not enemy.is_mini_boss():
+			plain.append(enemy)
+	content.enemies = plain
 	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
-	if not content.mini_boss_pool(&"crypt", EnemyBase.MOST_MIN_DEPTH).is_empty():
-		# A real mini boss of the crypt is in (the Bone Heap): this test's premise is gone.
-		return
 	check(not crypt.biomes[0].biome_lines(content, shapes).has(crypt.biomes[0].line_of(&"lair")), "the lair's line left out")
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "and the crypt sound")
 	for seed_value in 12:

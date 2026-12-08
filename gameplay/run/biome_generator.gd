@@ -15,7 +15,7 @@ extends RefCounted
 ##    with no limit, by weight; one room of the line that stands deepest (the boss). Then each room of
 ##    a line another replaces (`KindRule.replaces`: the mini boss's lair, a secret room's) is one of
 ##    that line by its `chance`, up to its `max_per_run`, under REPLACE_PURPOSE; placed where it can,
-##    else as the room it replaced (step 4).
+##    else as the room it replaced (step 4, `_place_off_way`).
 ## 3. **The way** (decision 4): the style's `way_share` of the rooms, at least `fights_on_way` + 1,
 ##    from the start room to the boss, one bridge a room deeper: its rooms by chance from the kinds
 ##    that take their depth and are no dead end, fights enough among them; the boss at its end, so it

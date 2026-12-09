@@ -145,6 +145,12 @@ func _input(event: InputEvent) -> void:
 		_keys.erase(key.keycode)
 
 
+## The window lost the focus: a key held then may never be let go here, so none is held.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_keys.clear()
+
+
 ## Press or let go the keyboard's key (tests).
 func press_key(keycode: Key, down: bool) -> void:
 	var event := InputEventKey.new()

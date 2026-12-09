@@ -1078,7 +1078,7 @@ func _on_all_cards_requested(player: int) -> void:
 
 ## The command `dev_spawn_requested` (the developer menu; the owner, 2026-12-09): the enemy or boss
 ## `id` stands in front of seat `player`'s standing wizard (`DevSpawns.spot`, then the nearest clear
-## ground), in the room it stands in, among that room's foes, as a fight's spawn would: told to
+## ground), in the room it stands in (drawing on no room's drops), as a fight's spawn would: told to
 ## difficulty, spawning in in its style (a boss stands at once, as a room's boss does), and fighting.
 ## A boss shows its bar and plays its music by itself (`BossPresence`), and its intro opens as a boss
 ## room's does when none is open (`BossIntroHold`). Nothing while no world runs, for a seat with no
@@ -1097,7 +1097,9 @@ func _on_dev_spawn_requested(player: int, id: StringName) -> void:
 	var room: int = wizard.room
 	if mode == MODE_RUN:
 		_scale_for(room)
-	var enemy: Actor = _stand_enemy(world, data, at, not data.boss, &"", false, room)
+	# No home room: it draws on no room's drops (`Actor.home_room`, the loot budget), so a run's loot is
+	# as it would have been.
+	var enemy: Actor = _stand_enemy(world, data, at, not data.boss, &"", false, RoomGrid.NO_PLACE)
 	if enemy == null or not data.boss or boss_intro.opened:
 		return
 	var game: Sim = Sim.found(self)

@@ -776,11 +776,6 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		events.altar_rerolled.emit(number)
 
 
-## Seat `player` asked to merge two copies of card `card` at level `level` (a command; docs/milestones/
-## run-loop.md, RL6b): the standing body the seat drives, within MERGER_REACH of a Spellmerger's stone,
-## holding two copies of the card at that level among its own bag and staffs and `merge_price_for`
-## coins, gets one copy at `level + 1` where the higher-placed copy was (`Merger.merge`; `card_merged`);
-## else `card_merge_refused` with the reason (`Merger.REFUSED_*`), nothing changed. No chance.
 ## The command `dev_give_requested` (the developer menu; the owner, 2026-12-09): seat `player`'s
 ## wizard gets the `kind` `id` (a card at `level`; `DevGifts`) as a reward's item would come, into its
 ## bag, or laid at its feet when the bag is full (`Inventory.give_or_drop`). Nothing for a seat with
@@ -794,6 +789,11 @@ func _on_dev_give_requested(player: int, kind: StringName, id: StringName, level
 		body.inventory.give_or_drop(stack)
 
 
+## Seat `player` asked to merge two copies of card `card` at level `level` (a command; docs/milestones/
+## run-loop.md, RL6b): the standing body the seat drives, within MERGER_REACH of a Spellmerger's stone,
+## holding two copies of the card at that level among its own bag and staffs and `merge_price_for`
+## coins, gets one copy at `level + 1` where the higher-placed copy was (`Merger.merge`; `card_merged`);
+## else `card_merge_refused` with the reason (`Merger.REFUSED_*`), nothing changed. No chance.
 func _on_card_merge_requested(player: int, card: StringName, level: int) -> void:
 	if player < 0 or player >= SEATS:
 		return

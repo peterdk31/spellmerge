@@ -1243,6 +1243,8 @@ func _on_relics_changed(actor: int, effects: RelicEffects) -> void:
 	_wards[actor] = effects.wards
 	if projectiles != null:
 		projectiles.set_pass_through(actor, effects.passes_self(), effects.passes_team())
+		# And whether they cross the void (Void Step), as its body walks it.
+		projectiles.set_void_caster(actor, effects.walks_void)
 
 
 ## The wards of the body `actor` (its relics' elements, as bits), 0 for none.

@@ -58,6 +58,7 @@ var _spawn_share: float = 1.0
 var _falling: bool = false
 var _fall_share: float = 0.0
 var _airborne: bool = false
+var _on_void: bool = false
 var _air_height: float = 0.0
 var _moving: bool = false
 var _dashing: bool = false
@@ -235,6 +236,11 @@ func air_height() -> float:
 		return _air_height
 	# `Mover.is_moving` written out (its count of moves): asked every frame for every body.
 	return _body.air_height() if _body.mover != null and _body.mover._count > 0 else 0.0
+
+
+## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
+func is_on_void() -> bool:
+	return _on_void if _of != null and _of.detached else (_body.mover != null and _body.mover.on_void)
 
 
 ## `Mover.is_moving`, `is_dashing` and `move_direction` (false and zero with no Mover).
@@ -446,11 +452,13 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_moving = moving
 		_dashing = moving and mover.is_dashing()
 		_airborne = moving and mover.is_airborne()
+		_on_void = mover.on_void
 		_move_direction = mover._moved.normalized()
 	else:
 		_moving = false
 		_dashing = false
 		_airborne = false
+		_on_void = false
 		_move_direction = Vector2.ZERO
 	_air_height = body.air_height() if _airborne else 0.0
 	var life: Health = body.health

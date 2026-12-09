@@ -286,7 +286,7 @@ func _hit_slot(slot: int, delta: float, limit: Rect2) -> void:
 		_job_walls._step_solid(slot, _solids[slot])
 	elif (_flags[slot] & Manager.F_GHOST) == 0:
 		# With no walls the grid answers -1 at once (as the check it had before).
-		var cut: float = _room_grid.wall_hit(_prev[slot], _pos[slot])
+		var cut: float = _room_grid.shot_hit(_prev[slot], _pos[slot], (_flags[slot] & Manager.F_VOID) != 0)
 		if cut >= 0.0 and pm._any_solid:
 			cut = _job_walls._past_own_solid(slot, cut)
 		if cut >= 0.0:

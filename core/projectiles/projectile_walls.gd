@@ -98,7 +98,7 @@ func _step_solid(slot: int, solid: Manager.Solid) -> void:
 	if _pos[slot] == solid.at and _radius[slot] == solid.radius:
 		return
 	_lift_solid(solid)
-	if _pos[slot] != _prev[slot] and _room_grid.wall_hit(_prev[slot], _pos[slot]) >= 0.0:
+	if _pos[slot] != _prev[slot] and _room_grid.shot_hit(_prev[slot], _pos[slot], (_flags[slot] & Manager.F_VOID) != 0) >= 0.0:
 		_job_moves._place_at(slot, _prev[slot])
 	solid.across = DMath.rotated(solid.across_from, _job_moves._turned(slot))
 	_lay_solid(slot, solid)
@@ -140,7 +140,7 @@ func _past_own_solid(slot: int, cut: float) -> float:
 	if own == null:
 		return cut
 	_mark_solid(own, -1)
-	cut = _room_grid.wall_hit(_prev[slot], _pos[slot])
+	cut = _room_grid.shot_hit(_prev[slot], _pos[slot], (_flags[slot] & Manager.F_VOID) != 0)
 	_mark_solid(own, 1)
 	return cut
 
@@ -168,7 +168,7 @@ func _wall_end(slot: int) -> void:
 		# A flying black hole halts just short of the wall and stays there, open (H1): no impact, no end. What
 		# its `on wall` fires goes off the wall's face, as a bounce would.
 		var way: Vector2 = _vel[slot].normalized()
-		var off: Vector2 = _bounced(_pos[slot] - way * 0.5, way, way)
+		var off: Vector2 = _bounced(_pos[slot] - way * 0.5, way, way, _wall_bits(slot))
 		_job_moves.halt(slot, way)
 		var outer: int = pm._event_slot
 		pm._event_slot = slot
@@ -194,7 +194,7 @@ func _wall_end(slot: int) -> void:
 		_orbit_way[slot] = -_orbit_way[slot]
 		_vel[slot] = -_vel[slot]
 	else:
-		_vel[slot] = _bounced(at, heading, _vel[slot])
+		_vel[slot] = _bounced(at, heading, _vel[slot], _wall_bits(slot))
 	_job_moves._place_at(slot, at)
 	_base[slot] = at
 	# A bounced shot may hit what it hit before.
@@ -210,9 +210,9 @@ func _wall_end(slot: int) -> void:
 ## `velocity` turned off the wall face met at `at` (just out of the wall, heading `heading`): a
 ## face is hit when the cell one cell further along that axis is solid; both or neither (a
 ## corner) send it back the way it came. A shot's bounce and a beam's turn share it.
-func _bounced(at: Vector2, heading: Vector2, velocity: Vector2) -> Vector2:
-	var flip_x: bool = _solid_at(at + Vector2(signf(heading.x) * Manager.WALL_CELL, 0.0))
-	var flip_y: bool = _solid_at(at + Vector2(0.0, signf(heading.y) * Manager.WALL_CELL))
+func _bounced(at: Vector2, heading: Vector2, velocity: Vector2, bits: int = 255) -> Vector2:
+	var flip_x: bool = _solid_at(at + Vector2(signf(heading.x) * Manager.WALL_CELL, 0.0), bits)
+	var flip_y: bool = _solid_at(at + Vector2(0.0, signf(heading.y) * Manager.WALL_CELL), bits)
 	if flip_x == flip_y:
 		return -velocity
 	if flip_x:
@@ -220,5 +220,12 @@ func _bounced(at: Vector2, heading: Vector2, velocity: Vector2) -> Vector2:
 	return Vector2(velocity.x, -velocity.y)
 
 
-func _solid_at(point: Vector2) -> bool:
-	return _room_grid.cell_at(point) != 0
+## Whether the cell at `point` is a wall to a shot that sees the wall grid's `bits` (`_wall_bits`).
+func _solid_at(point: Vector2, bits: int = 255) -> bool:
+	return (_room_grid.cell_at(point) & bits) != 0
+
+
+## The bits of the wall grid the shot in `slot` meets as walls: all, or a void crosser's
+## (`Manager.F_VOID`, `RoomGrid.PAST_VOID`), so it bounces off the face of the built wall it met.
+func _wall_bits(slot: int) -> int:
+	return RoomGrid.PAST_VOID if (_flags[slot] & Manager.F_VOID) != 0 else 255

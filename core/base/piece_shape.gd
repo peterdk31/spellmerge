@@ -60,6 +60,13 @@ var size: Vector2 = Vector2.ZERO
 ## Its walls' and holes' rectangles, in its own pixels (`RoomPlaces.wall_rects`, `hole_rects`).
 var walls: Array[Rect2] = []
 var holes: Array[Rect2] = []
+## Those of its walls that are its ground's edge, in its own pixels (`ground_wall_rects`: the invisible
+## wall over the dark off its slab): the void, which a biome lays as no built wall
+## (`RoomGrid.add_wall`'s `built` false), so a body that walks the void crosses it (Void Step,
+## `RoomGrid.BUILT_CELL`). Each is one of `walls` too; `own_walls` are the rest (its walls of its own:
+## a sarcophagus, a wall of bones), worked out once as the shape is read.
+var edge_walls: Array[Rect2] = []
+var own_walls: Array[Rect2] = []
 ## Its sockets: where each is and the way it faces (`RoomSocket.Facing`), in its own pixels.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
@@ -87,13 +94,19 @@ static func laid_walls(layout_root: Node) -> Array[Rect2]:
 ## floating room's edge: an invisible wall over the dark off its slab). None for a piece whose
 ## ground draws its walls (`Walls/WallArt`) or that has no such ground.
 static func laid_ground_walls(layout_root: Node) -> Array[Rect2]:
-	var ground := layout_root.get_node_or_null(GROUND_NODE) as Node2D if layout_root != null else null
+	return _laid(layout_root, ground_wall_rects(layout_root))
+
+
+## The edge walls of a layout's ground (as `laid_ground_walls`), in the template's own pixels, unmirrored:
+## the walls of its `Floor` where it draws none. None for a ground that draws its walls, or no ground.
+static func ground_wall_rects(layout: Node) -> Array[Rect2]:
+	var ground := layout.get_node_or_null(GROUND_NODE) as Node2D if layout != null else null
 	if ground == null or ground.get_node_or_null(GROUND_WALL_ART) != null:
 		return [] as Array[Rect2]
 	var rects: Array[Rect2] = RoomPlaces.wall_rects(ground)
 	for i in rects.size():
 		rects[i] = Rect2(rects[i].position + ground.position, rects[i].size)
-	return _laid(layout_root, rects)
+	return rects
 
 
 ## Its holes (`RoomPlaces.hole_rects`) where the world has them, as `laid_walls`.
@@ -133,6 +146,10 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	var places: RoomPlaces = RoomPlaces.read(layout)
 	shape.walls = RoomPlaces.wall_rects(layout)
 	shape.holes = RoomPlaces.hole_rects(layout)
+	shape.edge_walls = ground_wall_rects(layout)
+	for rect: Rect2 in shape.walls:
+		if not _among(rect, shape.edge_walls):
+			shape.own_walls.append(rect)
 	shape.size = _extent(layout, shape.walls, shape.holes)
 	shape.socket_at = places.socket_at.duplicate()
 	shape.socket_facing = places.socket_facing.duplicate()
@@ -152,6 +169,14 @@ static func _extent(layout: Node, wall_rects: Array[Rect2], hole_rects: Array[Re
 	return most
 
 
+## Whether `rect` is one of `rects` (the same body read twice: the same rectangle but for rounding).
+static func _among(rect: Rect2, rects: Array[Rect2]) -> bool:
+	for other: Rect2 in rects:
+		if other.position.is_equal_approx(rect.position) and other.size.is_equal_approx(rect.size):
+			return true
+	return false
+
+
 ## This shape mirrored by `by` (MIRROR_X, MIRROR_Y, both or 0), on top of its own mirroring: a new
 ## shape (0: a copy).
 func mirrored(by: int) -> PieceShape:
@@ -165,6 +190,10 @@ func mirrored(by: int) -> PieceShape:
 		out.walls.append(flip_rect(rect, by))
 	for rect: Rect2 in holes:
 		out.holes.append(flip_rect(rect, by))
+	for rect: Rect2 in edge_walls:
+		out.edge_walls.append(flip_rect(rect, by))
+	for rect: Rect2 in own_walls:
+		out.own_walls.append(flip_rect(rect, by))
 	for i in socket_at.size():
 		out.socket_at.append(flip_point(socket_at[i], by))
 		out.socket_facing.append(RoomSocket.mirrored(socket_facing[i], by))

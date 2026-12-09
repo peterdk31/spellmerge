@@ -301,6 +301,11 @@ const F_FIELD: int = 4096
 ## them), and flying (`MOTION_STRAIGHT`) at a wall with no bounce left it halts just short of it,
 ## still, instead of ending (`ProjectileMoves.halt`); one circling its caster ends there as any shot does.
 const F_HOLE: int = 8192
+## It crosses the void (Void Step, the owner, 2026-12-09: "Spells can also cross if a player has the
+## relic"): its caster walked the void as it was cast (`set_void_caster`, `crosses_void`), so its way
+## meets walls through `RoomGrid.PAST_VOID` (`RoomGrid.shot_hit`): over the void and through a doorway's
+## mouth, stopped by a built wall, a shut door and a stone. Kept for its life, as its layers are.
+const F_VOID: int = 16384
 
 ## How far short of a wall a black hole's shot halts (`F_HOLE`, `ProjectileMoves.halt`), pixels.
 const HALT_GAP: float = 2.0
@@ -674,6 +679,9 @@ const TINT_STRENGTH: float = 0.45
 ## The room grid's cell size (`RoomGrid`; others read it here, and the native kernel checks it here)
 ## and a room wall's mark in it (the manager's own checks of a shot born in a wall).
 const WALL_CELL: float = RoomGrid.WALL_CELL
+## The bits a shot that crosses the void sees as walls (`F_VOID`, `RoomGrid.PAST_VOID`; the native
+## kernel checks it here).
+const PAST_VOID: int = RoomGrid.PAST_VOID
 ## The room grid's place squares and its code for a square whose points `place_at` is asked about
 ## one by one (`shot_places`; the native kernel holds copies, checked as it is switched on).
 const PLACE_CELL: float = RoomGrid.PLACE_CELL
@@ -749,7 +757,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1123,6 +1131,10 @@ var _max_target_reach: float = 0.0
 ## worked out from its relics bag (the state) and told by Combat from the relics' summary
 ## (`RelicEffects.passes`, `relics_changed`) on every change of it and after a snapshot.
 var _pass_through: PackedByteArray = PackedByteArray()
+## Not state (DERIVED, Void Step): by actor id, 1 for a caster whose spells cross the void, told by
+## Combat from its relics' summary (`RelicEffects.walks_void`) on every change and after a snapshot.
+## A shot keeps what it was cast with (`F_VOID`, state).
+var _void_casters: PackedByteArray = PackedByteArray()
 ## By actor id, 1 for a caster whose spells pass through every body of the wizards' side
 ## (`set_pass_allies`: a soul's, gameplay/ai/README.md, "Souls"). State: told as the soul is placed,
 ## and kept as it stands.
@@ -2359,6 +2371,21 @@ func set_pass_through(actor: int, self_too: bool, team_too: bool) -> void:
 	_pass_through[actor] = (PASS_SELF if self_too else 0) | (PASS_TEAM if team_too else 0)
 
 
+## Caster `actor`'s spells cross the void from now (`on`; Void Step, told by Combat from its relics'
+## summary), or no longer. Its shots in the air keep what they were cast with (`F_VOID`).
+func set_void_caster(actor: int, on: bool) -> void:
+	if actor < 0 or actor >= ActorsScript.ACTORS:
+		return
+	if _void_casters.size() < ActorsScript.ACTORS:
+		_void_casters.resize(ActorsScript.ACTORS)
+	_void_casters[actor] = 1 if on else 0
+
+
+## Whether caster `actor`'s spells cross the void (`set_void_caster`).
+func crosses_void(actor: int) -> bool:
+	return actor >= 0 and actor < _void_casters.size() and _void_casters[actor] != 0
+
+
 ## Caster `actor`'s spells pass through every body of the wizards' side (PLAYER_LAYERS: every wizard,
 ## and the other bodies of their team) while `on`: a soul's (Entities, gameplay/ai/README.md, "Souls"),
 ## which fights for its holder and never hurts it or its friends. Its shots in the air keep what they
@@ -2528,7 +2555,7 @@ func place_caster(caster: int, anchor: Vector2, from: Vector2, to: Vector2) -> V
 		_anchors[caster] = anchor
 	if not _room_grid.has_walls():
 		return to
-	var t: float = _room_grid.wall_hit(from, to)
+	var t: float = _room_grid.shot_hit(from, to, crosses_void(caster))
 	return to if t < 0.0 else from.lerp(to, t)
 
 
@@ -3032,8 +3059,8 @@ func _threat_try(slot: int, point: Vector2, radius: float, team: int, own: int, 
 func _spawn_row(caster: int, origin: Vector2, velocity: Vector2, lifetime: float, radius: float, hit_layers: int, pierce: int, tag: int, motion: int) -> int:
 	# One born in a solid shot's row is made: it ends on that wall at its first step, unless the
 	# wall cast it (`_own_solid`).
-	if (_room_grid.cell_at(origin) & ROOM_CELL) != 0:
-		# Born inside a room wall it would end in the next step: count it as ended, but
+	if (_room_grid.cell_at(origin) & (RoomGrid.BUILT_CELL if crosses_void(caster) else ROOM_CELL)) != 0:
+		# Born inside a room wall it would end in the next step (a void crosser's: a built one): count it as ended, but
 		# take no pool slot (at the cap that would evict another shot).
 		# No shot existed, so no impact is shown (the staff tip is inside the wall).
 		wall_hits += 1

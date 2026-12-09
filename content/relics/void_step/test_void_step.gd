@@ -114,6 +114,29 @@ func test_its_wearers_bolt_crosses_the_void_and_hits_a_foe_in_the_next_room() ->
 	check(int(_landed_on(seen)[0]) > 0 and float(_landed_on(seen)[2]) > 0.0, "the bolt flew over the void into the next room and hit the foe: %s" % [_landed_on(seen)])
 
 
+## The native hit pass (`ShotKernel`, F_VOID) gives the GDScript's bits: the same cast, both ways, lands
+## the same and leaves its shots where the other does.
+func test_the_native_hit_pass_crosses_the_void_as_the_gdscript() -> void:
+	var outcomes: Array = []
+	for native in [true, false]:
+		_world.free_all()
+		_world = Fixture.new(root)
+		_world.projectiles.native = native
+		_lay_rooms_one_above_the_other()
+		var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(0.0, -120.0))
+		var foe: Node2D = _foe(Vector2(0.0, 100.0))
+		var seen: Dictionary = _watch(foe)
+		check(wearer.caster.cast(0), "it casts")
+		var ends: Array = []
+		for _i in 40:
+			_world.run(1, false)
+			for slot in _world.projectiles._cap:
+				if _world.projectiles._alive[slot] != 0:
+					ends.append(var_to_bytes(_world.projectiles._pos[slot]))
+		outcomes.append([_landed_on(seen), ends])
+	check_equal(outcomes[0], outcomes[1], "native and GDScript: the same flight over the void, the same hit")
+
+
 func test_anyone_elses_bolt_stops_at_the_void() -> void:
 	_lay_rooms_one_above_the_other()
 	var plain: Actor = _wizard([&"bolt"], &"", 0, Vector2(0.0, -120.0))

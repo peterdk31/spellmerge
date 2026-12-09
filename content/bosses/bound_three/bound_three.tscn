@@ -59,7 +59,7 @@ texture_filter = 1
 [node name="Foot" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 texture = ExtResource("12_foot")
-offset = Vector2(0, -14)
+offset = Vector2(0, -16)
 script = ExtResource("11_part")
 squash = 0.1
 tap = 1.5

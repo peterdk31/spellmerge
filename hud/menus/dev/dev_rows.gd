@@ -1,0 +1,144 @@
+extends RefCounted
+## The developer menu's rows (the owner, 2026-12-09), pure: what each tab and section lists, found in
+## the registry by folder (AGENTS.md: content is discovered by folder), so a new card, relic, staff,
+## enemy or boss is listed with no list to edit.
+##
+## - **Give** (`GIVE`): a section a bag (`ItemKinds.BAGS`, in its order), each listing every kind that
+##   bag holds (`ItemKinds.kinds_in`: the currency's coins, keys and rerolls together); after the
+##   staffs, the rolled staffs, one row a roll tier (`content/staff_rolls`, `DevGifts.ROLLED`). A staff
+##   section lists the premade staffs with their cards (`ItemKinds.premade_of`), then the plain ones.
+##   Each row has the item's name, icon (a staff its head) and rarity tier (`LootTier`; a card's at
+##   the menu's level).
+## - **Spawn** (`SPAWN`): a section a folder of `EnemyBase.FOLDERS` (enemies, then bosses and mini
+##   bosses), each enemy with a scene, its tag BOSS or MINI BOSS.
+##
+## A row is a Dictionary: `kind`, `id`, `name`, `tier`, `icon` (Texture2D or null), `head` (a staff's
+## head or null), `level`, `tag`. `give_of` and `spawn_of` say the command a row sends.
+
+const SpellsScript := preload("res://core/spells/spells.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+
+const GIVE: int = 0
+const SPAWN: int = 1
+const TABS: Array[String] = ["Give", "Spawn"]
+## The kind of a rolled staff's row (`DevGifts.ROLLED`: the Rewards area's word for it).
+const ROLLED: StringName = &"staff_roll"
+## The registry folder of the roll tiers.
+const ROLL_FOLDER: StringName = &"staff_rolls"
+## A rolled staff's section, after the staffs' bag.
+const ROLLED_SECTION: StringName = &"rolled"
+const SECTION_WORDS: Dictionary = {
+	&"staffs": "Staffs", &"rolled": "Rolled staffs", &"cards": "Cards", &"relics": "Relics",
+	&"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency",
+	&"enemies": "Enemies", &"bosses": "Bosses",
+}
+const BOSS_TAG: String = "BOSS"
+const MINI_BOSS_TAG: String = "MINI BOSS"
+const MINI_BOSS_STAGGER: StringName = &"mini_boss"
+
+
+## The sections of tab `tab`, in order.
+static func sections(tab: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if tab == SPAWN:
+		for folder: StringName in EnemyBase.FOLDERS:
+			out.append(folder)
+		return out
+	for bag: StringName in ItemKinds.BAGS:
+		out.append(bag)
+		if bag == ItemKinds.bag_of(ItemKinds.STAFF):
+			out.append(ROLLED_SECTION)
+	return out
+
+
+## A section's word.
+static func word_of(section: StringName) -> String:
+	return String(SECTION_WORDS.get(section, String(section).capitalize()))
+
+
+## The rows of `section` of tab `tab`, a card at `level`.
+static func rows(tab: int, section: StringName, registry: RegistryScript, spells: SpellsScript, level: int = CardLevels.FIRST) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if registry == null:
+		return out
+	if tab == SPAWN:
+		_enemy_rows(section, registry, out)
+	elif section == ROLLED_SECTION:
+		_rolled_rows(registry, out)
+	else:
+		for kind: StringName in ItemKinds.kinds_in(section):
+			if kind == ItemKinds.STAFF:
+				_premade_rows(registry, spells, out)
+			_content_rows(kind, registry, spells, level, out)
+	return out
+
+
+## The command a Give row sends: `kind`, `id` and `level` (`dev_give_requested`).
+static func give_of(row: Dictionary) -> Dictionary:
+	return {"kind": StringName(row.get("kind", &"")), "id": StringName(row.get("id", &"")), "level": int(row.get("level", CardLevels.FIRST))}
+
+
+## The id a Spawn row stands (`dev_spawn_requested`).
+static func spawn_of(row: Dictionary) -> StringName:
+	return StringName(row.get("id", &""))
+
+
+## A key naming `row`, to keep the pick on it as the rows are made again.
+static func key_of(row: Dictionary) -> String:
+	return "%s/%s" % [row.get("kind", &""), row.get("id", &"")]
+
+
+static func _row(kind: StringName, id: StringName, name: String, tier: int, icon: Texture2D = null, head: Texture2D = null, level: int = CardLevels.FIRST, tag: String = "") -> Dictionary:
+	return {"kind": kind, "id": id, "name": name, "tier": tier, "icon": icon, "head": head, "level": level, "tag": tag}
+
+
+static func _content_rows(kind: StringName, registry: RegistryScript, spells: SpellsScript, level: int, out: Array[Dictionary]) -> void:
+	var lv: int = CardLevels.clamp_level(level) if kind == ItemKinds.CARD else CardLevels.FIRST
+	for folder: StringName in ItemKinds.content_of(kind):
+		for id: StringName in registry.get_ids(folder):
+			var content: Resource = registry.get_resource(folder, id)
+			if not ItemKinds.is_content(kind, content):
+				continue
+			if kind == ItemKinds.STAFF:
+				var base := content as StaffBase
+				var stack: ItemStack = ItemStack.of_staff(base)
+				out.append(_row(kind, id, base.shown_name(), LootTier.of(stack, registry, spells), null, base.head))
+				continue
+			var look: Dictionary = ItemLooks.of(kind, id, registry, spells)
+			var small: Texture2D = look.get("icon_small") as Texture2D
+			var icon: Texture2D = small if small != null else look.get("icon") as Texture2D
+			out.append(_row(kind, id, String(look["name"]), LootTier.of_item(kind, id, registry, spells, lv), icon, null, lv))
+
+
+static func _premade_rows(registry: RegistryScript, spells: SpellsScript, out: Array[Dictionary]) -> void:
+	for folder: StringName in ItemKinds.premade_of(ItemKinds.STAFF):
+		for id: StringName in registry.get_ids(folder):
+			var premade: Resource = registry.get_resource(folder, id)
+			if ItemKinds.kind_of(premade) != ItemKinds.STAFF:
+				continue
+			var stack: ItemStack = ItemKinds.stack_of(premade)
+			var name: String = str(premade.call(&"shown_name")) if premade.has_method(&"shown_name") else ""
+			if name == "":
+				name = String(id).capitalize()
+			out.append(_row(ItemKinds.STAFF, id, name, LootTier.of(stack, registry, spells), null, stack.staff.head if stack.staff != null else null))
+
+
+static func _rolled_rows(registry: RegistryScript, out: Array[Dictionary]) -> void:
+	for tier in LootTier.TIERS.size():
+		var id: StringName = LootTier.TIERS[tier]
+		if registry.get_resource(ROLL_FOLDER, id) == null:
+			continue
+		out.append(_row(ROLLED, id, "%s staff" % LootTier.name_of(tier), tier))
+	# A roll tier of no rarity's name (a later biome's rules) comes after them.
+	for id: StringName in registry.get_ids(ROLL_FOLDER):
+		if not LootTier.TIERS.has(id):
+			out.append(_row(ROLLED, id, "%s staff" % String(id).capitalize(), LootTier.COMMON))
+
+
+static func _enemy_rows(folder: StringName, registry: RegistryScript, out: Array[Dictionary]) -> void:
+	for id: StringName in registry.get_ids(folder):
+		var data := registry.get_resource(folder, id) as EnemyBase
+		if data == null or data.scene == null:
+			continue
+		var tag: String = MINI_BOSS_TAG if data.stagger == MINI_BOSS_STAGGER else (BOSS_TAG if data.boss else "")
+		out.append(_row(&"enemy", id, data.shown_name(), LootTier.COMMON, null, null, CardLevels.FIRST, tag))

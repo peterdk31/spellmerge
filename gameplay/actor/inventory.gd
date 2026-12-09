@@ -1197,6 +1197,17 @@ static func _known_sigils(ids: Array[StringName], in_registry: Node) -> Array[St
 	return out
 
 
+## Put `stack` in its bag (`add`), or, with no room there, lay it at the body's feet (`_drop`), to be
+## taken later (the developer menu's gifts, gameplay/rewards `DevGifts`). True when it went in the bag.
+func give_or_drop(stack: ItemStack) -> bool:
+	if stack == null or not ItemKinds.has(stack.kind) or stack.count <= 0:
+		return false
+	if add(stack):
+		return true
+	_drop(stack.copy())
+	return false
+
+
 ## Lay `stack` on the ground at the body's feet (`item_drop_requested`: the Items area finds the
 ## spot). It is gone from here already; with no bus it is gone for good.
 func _drop(stack: ItemStack) -> void:

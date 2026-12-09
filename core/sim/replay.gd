@@ -57,9 +57,11 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## with the cards' levels, `InputFrame.VERSION` 15, and the players' loadouts' LEVELS section, run loop
 ## RL6a; 22: the levels of what lies on the ground, a card's and a staff's cards', run loop RL6c; 23:
 ## the rule `relic_slots` and the frames' commands with `relic_wear_requested` and
-## `relic_off_requested`, `InputFrame.VERSION` 18, the relic slots of the owner's of 2026-12-07).
+## `relic_off_requested`, `InputFrame.VERSION` 18, the relic slots of the owner's of 2026-12-07; 24:
+## the frames' commands with `dev_give_requested` and `dev_spawn_requested`, `InputFrame.VERSION` 19,
+## the developer menu of the owner's of 2026-12-09).
 ## A replay of another format is refused.
-const FORMAT: int = 23
+const FORMAT: int = 24
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

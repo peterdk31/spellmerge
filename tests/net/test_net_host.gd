@@ -204,6 +204,20 @@ func test_frames_for_one_tick_are_used_together() -> void:
 	check(_recorded(5).is_pressed(3) and not _recorded(4).is_pressed(3), "and is used at its own")
 
 
+## The developer menu's commands are the host's seats' only (the owner, 2026-12-09:
+## `InputFrame.HOST_ONLY`): a guest's are dropped, its other commands kept.
+func test_a_guests_developer_commands_are_dropped() -> void:
+	_start()
+	_tick()
+	_send(1, _frame(0, 0, Vector2.ZERO, [
+		[&"dev_give_requested", &"card", &"bolt", 1],
+		[&"staff_change_requested", 0, 0, &"bolt", 7, 1],
+		[&"dev_spawn_requested", &"old_broom"],
+	]))
+	_tick()
+	check_equal(_recorded(1).commands, [[&"staff_change_requested", 0, 0, &"bolt", 7, 1]], "only the guest's other command is used")
+
+
 func test_more_commands_than_a_frame_holds_wait_for_the_next() -> void:
 	_start()
 	_tick()

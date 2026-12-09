@@ -427,6 +427,7 @@ func _ready() -> void:
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
+	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -1073,6 +1074,38 @@ func _on_all_cards_requested(player: int) -> void:
 		wizard.inventory.give_cards(Inventory.dev_cards(registry))
 		wizard.inventory.give_relics(Inventory.dev_relics(registry))
 		wizard.inventory.give_staffs(Inventory.dev_staffs(registry))
+
+
+## The command `dev_spawn_requested` (the developer menu; the owner, 2026-12-09): the enemy or boss
+## `id` stands in front of seat `player`'s standing wizard (`DevSpawns.spot`, then the nearest clear
+## ground), in the room it stands in (drawing on no room's drops), as a fight's spawn would: told to
+## difficulty, spawning in in its style (a boss stands at once, as a room's boss does), and fighting.
+## A boss shows its bar and plays its music by itself (`BossPresence`), and its intro opens as a boss
+## room's does when none is open (`BossIntroHold`). Nothing while no world runs, for a seat with no
+## standing wizard, or an id with no enemy.
+func _on_dev_spawn_requested(player: int, id: StringName) -> void:
+	if world == null or state != State.RUNNING:
+		return
+	var wizard := get_wizard(player) as Actor
+	var data: EnemyBase = _enemy_data_of(id)
+	if wizard == null or wizard.is_down() or data == null or data.scene == null:
+		return
+	var radius: float = _body_radius_of(data)
+	var at: Vector2 = DevSpawns.spot(wizard.local_place(), wizard.aim, radius)
+	if projectiles != null:
+		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
+	var room: int = wizard.room
+	if mode == MODE_RUN:
+		_scale_for(room)
+	# No home room: it draws on no room's drops (`Actor.home_room`, the loot budget), so a run's loot is
+	# as it would have been.
+	var enemy: Actor = _stand_enemy(world, data, at, not data.boss, &"", false, RoomGrid.NO_PLACE)
+	if enemy == null or not data.boss or boss_intro.opened:
+		return
+	var game: Sim = Sim.found(self)
+	boss_intro.clear(game)
+	var bosses: Array[Node] = [enemy]
+	boss_intro.open_in(bosses, game)
 
 
 ## The run, from the hub's stone, for seat `seat`: every wizard goes in as the player it

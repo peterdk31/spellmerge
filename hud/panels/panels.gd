@@ -153,6 +153,10 @@ extends CanvasLayer
 ## - The cheat code (`hud/widgets/cheat_code.gd`, node CheatCode, made here; owner, 2026-11-19):
 ##   the word `CheatCode.CODE` typed on the keyboard, or `CheatCode.PAD_CODE` on a gamepad, sends `all_cards_requested` (every card, in
 ##   the hub).
+## - The developer menus (`hud/menus/dev/`, node Root/DevMenus, made here; the owner, 2026-12-09): a
+##   gamepad's Back and Start, or the keyboard's F12, held 2 s open the seat's developer menu (Give,
+##   Spawn), only where this machine's seats are the host's; each poll Back's and Start's presses pass
+##   its gate first (on a gamepad in play they act as let go, so the combo opens neither's menu).
 ## - The frame rate readout (`hud/widgets/fps_counter.gd`, node Root/FpsCounter, made here; owner,
 ##   2026-11-02): "60 FPS" at the bottom middle, over everything, shown while the pause menu's
 ##   "Show FPS" switch is on (read after the menu is bound, then `show_fps_changed`).
@@ -192,6 +196,7 @@ const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
 const SeatCornersScript := preload("res://hud/panels/seat_corners.gd")
+const DevMenusScript := preload("res://hud/menus/dev/dev_menus.gd")
 
 const PLAYER_COUNT: int = 4
 const PAUSE_ACTION: StringName = &"pause"
@@ -326,6 +331,8 @@ var _intro_wait: BossIntroWait = BossIntroWait.new()
 var _ui_sounds: UiSounds = null
 ## The cheat code's listener (`widgets/cheat_code.gd`).
 var _cheat_code: CheatCode = null
+## The developer menus and their hidden combo (`menus/dev/`; the owner, 2026-12-09).
+var _dev: DevMenusScript = null
 
 
 func _ready() -> void:
@@ -435,6 +442,15 @@ func _ready() -> void:
 	_cheat_code.name = "CheatCode"
 	add_child(_cheat_code)
 	_cheat_code.bind(events, input)
+	_dev = DevMenusScript.new()
+	_dev.name = "DevMenus"
+	root_control.add_child(_dev)
+	# Over the other menus, under the loading screen and the departure's darkening.
+	root_control.move_child(_dev, _dark.get_index())
+	var frames_node: Node = get_node_or_null(^"/root/Frames")
+	if frames_node != null and frames_node.has_method(&"is_playing"):
+		_dev.is_host = func() -> bool: return not bool(frames_node.call(&"is_playing"))
+	_dev.bind(events, ui_focus, spells, input, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_pause_menu.settings = settings
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
@@ -620,6 +636,7 @@ func step_corners() -> void:
 		var room: Rect2 = select_room_in(player, view)
 		_equipments[player].move_room(room)
 		_inventories[player].move_room(room)
+		_dev.move_room(player, room)
 		_refresh_in(player, view)
 
 
@@ -752,6 +769,11 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
 		var had_menu: bool = _had_menu[player]
+		# Back and Start on a gamepad act as let go where they would open a menu, so holding both for the
+		# developer menu opens neither (`menus/dev/dev_combo.gd`).
+		var gated: Array[bool] = _dev.gate(player, paused_now, inventory_now, input.is_joined(player) and not had_menu and not _has_menu(player) and not _pause_menu.is_open())
+		paused_now = gated[0]
+		inventory_now = gated[1]
 		if _map_full.is_open(player):
 			# The large map holds the seat's input, as a menu does: its presses are the map's alone.
 			_poll_full_map(player, dpad, start_now or take_now, back_now or paused_now, map_now, delta)
@@ -822,6 +844,8 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				_open_reward(player, _rewards[player].wanted())
 		# A tap of the map's button opens the large map (`map_full.gd`); its hold is Feel's peek.
 		_map_full.poll(player, map_now, input.is_held(player, MAP_ACTION), _may_open_map(player, had_menu), delta)
+		# The developer menu's hidden combo (`menus/dev/`): it opens as the hold fills.
+		_dev.poll_seat(player, _may_open_menu(player, had_menu), select_room(player), delta)
 		_end_poll(player)
 
 
@@ -907,7 +931,7 @@ func _may_open_map(player: int, had_menu: bool) -> bool:
 ## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
 ## menu they work.
 func _has_menu(player: int) -> bool:
-	return _map_full.is_open(player) or _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
 
 
 
@@ -999,6 +1023,8 @@ func _on_pause_pressed(player: int) -> void:
 		_rewards[player].close_menu()
 	elif _merges[player].is_open():
 		_merges[player].close_menu()
+	elif _dev.is_open(player):
+		_dev.close(player)
 	elif _pause_menu.is_open():
 		if _pause_menu.owner_player == player:
 			_pause_menu.close_menu()
@@ -1037,6 +1063,11 @@ func get_radial(player: int) -> RadialScript:
 	if player < 0 or player >= PLAYER_COUNT:
 		return null
 	return _radials[player]
+
+
+## The developer menus and their combo (`menus/dev/`; for tests and screenshots).
+func get_dev_menus() -> DevMenusScript:
+	return _dev
 
 
 ## The Equipment screen of `player` (the Select menu's first tab), or null for a bad index.
@@ -1145,6 +1176,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()
+		_dev.close(player)
 		_rewards[player].close_menu()
 		_merges[player].close_menu()
 
@@ -1196,6 +1228,9 @@ func _covered(player: int, view: Vector2) -> bool:
 		return true
 	var inventory: InventoryScript = _inventories[player]
 	if inventory.is_open() and Rect2(inventory.position, inventory.size).intersects(at):
+		return true
+	var dev: Control = _dev.menu(player)
+	if dev.is_open() and Rect2(dev.position, dev.size).intersects(at):
 		return true
 	if not _radials[player].visible:
 		return false
@@ -1367,6 +1402,7 @@ func _reset_all() -> void:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()
+		_dev.close(player)
 		_merges[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)
@@ -1385,6 +1421,7 @@ func _on_stats_changed(player: int, health: float, max_health: float, _mana: flo
 			_radials[player].close_builder()
 			_inventories[player].close_inventory()
 			_equipments[player].close_equipment()
+			_dev.close(player)
 
 
 ## What the relics of the actor `actor` do now (`relics_changed`, run loop RL7c): its ward slots kept
@@ -1404,6 +1441,7 @@ func _on_inventory_announced(player: int, _body: int) -> void:
 		_radials[player].close_builder()
 		_inventories[player].close_inventory()
 		_equipments[player].close_equipment()
+		_dev.close(player)
 		# Another body's numbers follow: no hit flash for the change, and none of the last body's
 		# mana held or told is read for this one's staff rows (review, items I8).
 		_panels[player].forget_health()

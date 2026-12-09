@@ -45,8 +45,9 @@ extends RefCounted
 ## `staff_cards_requested` with the cards' levels by slot, a `B` list; 16: `card_merge_requested`
 ## added, a merge at the Spellmerger, run loop RL6b; 17: `starter_pick_requested` added, the Armory's
 ## pick, run loop RL8; 18: `relic_wear_requested` and `relic_off_requested` added, a relic worn in a
-## relic slot and taken off, the owner's of 2026-12-07).
-const VERSION: int = 18
+## relic slot and taken off, the owner's of 2026-12-07; 19: `dev_give_requested` and
+## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09).
+const VERSION: int = 19
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -98,6 +99,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"card_merge_requested",
 	&"starter_pick_requested",
 	&"relic_wear_requested", &"relic_off_requested",
+	&"dev_give_requested", &"dev_spawn_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -121,7 +123,13 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"si",
 	"s",
 	"isi", "ii",
+	"ssi", "s",
 ]
+## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
+## an online game, only the host's seats may use it"). The host drops them from a guest's frames
+## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
+## where this machine's seats are the host's.
+const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested"]
 
 var seat: int = 0
 var move: Vector2i = Vector2i.ZERO

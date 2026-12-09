@@ -251,6 +251,17 @@ signal boss_intro_next_requested(player: int, page: int)
 ## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at
 ## the next tick's start, which fills their bags only while the hub runs.
 signal all_cards_requested(player: int)
+## Sender: hud (the developer menu, `hud/menus/dev/`; the owner, 2026-12-09). `player` asked for one
+## `kind` `id` (an `ItemKinds` kind, or `DevGifts.ROLLED` for a staff rolled by the roll tier `id`),
+## a card at `level`. A command: heard by rewards at the next tick's start, which puts it in that
+## seat's wizard's bag, or at its feet when the bag is full (`DevGifts`). Only the host's seats send
+## it (`InputFrame.HOST_ONLY`).
+signal dev_give_requested(player: int, kind: StringName, id: StringName, level: int)
+## Sender: hud (the developer menu). `player` asked for the enemy or boss `id` (`EnemyBase.FOLDERS`)
+## in front of its wizard. A command: heard by flow at the next tick's start, which stands it there
+## as a fight's spawn would, its bar, music, phases and intro as any boss's. Only the host's seats
+## send it (`InputFrame.HOST_ONLY`).
+signal dev_spawn_requested(player: int, id: StringName)
 ## `player` opened (`on` 1) or closed (`on` 0) the pause menu: offline the game stops while it is
 ## open (online-ready N4). A command: heard by the Tick (core/sim/tick.gd, `Sim.stop`), which pauses
 ## the tree for the picture once the game stands stopped.

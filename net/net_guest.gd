@@ -205,7 +205,8 @@ func _all_used() -> bool:
 ## into this frame itself, which needs a place too (where it stands among the tick's commands does
 ## not matter: a tick's seats change before any of its commands apply, on the host and in the
 ## replay alike). What came behind the leave goes with the seat. A JOIN seats nobody (an ask does)
-## and is dropped.
+## and is dropped, and so is a command only the host's seats may send (`InputFrame.HOST_ONLY`: the
+## developer menu's).
 func _pass_commands(seat: int, frame: InputFrame) -> bool:
 	var waiting: Array = _commands[seat]
 	var passed: int = 0
@@ -215,7 +216,7 @@ func _pass_commands(seat: int, frame: InputFrame) -> bool:
 			break
 		var name: StringName = command[0]
 		passed += 1
-		if name == InputFrame.JOIN:
+		if name == InputFrame.JOIN or InputFrame.HOST_ONLY.has(name):
 			continue
 		if name == InputFrame.LEAVE:
 			left = true

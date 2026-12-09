@@ -840,6 +840,10 @@ func _seat_one_settings() -> void:
 	start.button_index = JOY_BUTTON_START
 	start.pressed = true
 	_input.handle_event(start)
+	# A pad's Start acts as it is let go (the developer menu's combo, hud/menus/dev/dev_combo.gd).
+	var up := start.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	_input.handle_event(up)
 	_frame()
 	_focus.focus(1, _menu().button("Settings"))
 	_focus.activate(1)
@@ -2116,6 +2120,10 @@ func _seat_one_waits() -> void:
 	start.button_index = JOY_BUTTON_START
 	start.pressed = true
 	_input.handle_event(start)
+	# A pad's Start acts as it is let go (the developer menu's combo, hud/menus/dev/dev_combo.gd).
+	var up := start.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	_input.handle_event(up)
 	_frame()
 	check_equal(_menu().owner_player, 1, "seat 1 opened the pause menu")
 	_input._on_joy_connection_changed(3, false)

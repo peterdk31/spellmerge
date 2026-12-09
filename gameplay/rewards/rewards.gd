@@ -185,6 +185,8 @@ var loot: Loot = Loot.new()
 var altars: Altars = Altars.new()
 ## The Spellmergers' stones (`merger.gd`, run loop RL6b).
 var merger: Merger = Merger.new()
+## The developer menu's gifts and their rolls (`dev_gifts.gd`; the owner, 2026-12-09).
+var dev_gifts: DevGifts = DevGifts.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -290,6 +292,7 @@ func _ready() -> void:
 	events.listen(&"card_sell_requested", _on_card_sell_requested)
 	events.listen(&"altar_reroll_requested", _on_altar_reroll_requested)
 	events.listen(&"card_merge_requested", _on_card_merge_requested)
+	events.listen(&"dev_give_requested", _on_dev_give_requested)
 
 
 ## A run's start: every offer, coin, shelf and pool goes (each said), and the area is a fresh one's.
@@ -771,6 +774,19 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 	_say_restocked(gone)
 	if events != null:
 		events.altar_rerolled.emit(number)
+
+
+## The command `dev_give_requested` (the developer menu; the owner, 2026-12-09): seat `player`'s
+## wizard gets the `kind` `id` (a card at `level`; `DevGifts`) as a reward's item would come, into its
+## bag, or laid at its feet when the bag is full (`Inventory.give_or_drop`). Nothing for a seat with
+## no wizard or an id with no content.
+func _on_dev_give_requested(player: int, kind: StringName, id: StringName, level: int) -> void:
+	var body: Actor = _wizard_of(player) if player >= 0 and player < SEATS else null
+	if body == null or body.inventory == null:
+		return
+	var stack: ItemStack = dev_gifts.stack_for(player, kind, id, level, registry, _sim())
+	if stack != null:
+		body.inventory.give_or_drop(stack)
 
 
 ## Seat `player` asked to merge two copies of card `card` at level `level` (a command; docs/milestones/

@@ -84,6 +84,8 @@ var _possess_bars: bool = false
 var _phase: int = -1
 var _state_id: StringName = &""
 var _stagger_kind: StringName = &""
+var _bursting: bool = false
+var _burst_sound: StringName = &""
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -295,6 +297,23 @@ func state_id() -> StringName:
 ## wizard...), as a boss's telegraph lane is told (`TelegraphLanes.is_boss_kind`).
 func stagger_kind() -> StringName:
 	return _stagger_kind if _of != null and _of.detached else _body.stagger_kind()
+
+
+## Whether it is bursting into pieces (`Actor.bursting`) and the sound its burst crumbles with
+## (`Actor.burst_sound`), as its death is told.
+func bursting() -> bool:
+	return _bursting if _of != null and _of.detached else _body.bursting
+
+
+## Takes the burst as it begins (`Actor.begin_burst`), for its death is told in the same step, before
+## the next hand-over.
+func take_burst(bursting_now: bool, sound: StringName) -> void:
+	_bursting = bursting_now
+	_burst_sound = sound
+
+
+func burst_sound() -> StringName:
+	return _burst_sound if _of != null and _of.detached else _body.burst_sound()
 
 
 ## How far a teammate's revive of it has come, 0 to 1 (its Downed component's `revive_progress`; 0
@@ -521,6 +540,8 @@ func _take_cold(body: Actor) -> void:
 		_possess_ramp = ActorsScript.RAMP_ENEMY
 	_phase = body.phases.current if body.phases != null else -1
 	_stagger_kind = body.stagger_kind()
+	_bursting = body.bursting
+	_burst_sound = body.burst_sound() if body.bursting else &""
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

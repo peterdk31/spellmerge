@@ -61,7 +61,10 @@ func _spawners() -> Dictionary[StringName, EnemyBase]:
 			continue
 		for phase: EnemyPhase in boss.phases:
 			for adds: EnemyAdds in phase.adds:
+				# A piece's data may live in its boss's folder (content/bosses/README.md, "Bursting").
 				var add := _registry.call("get_resource", EnemyBase.FOLDERS[0], adds.enemy) as EnemyBase
+				if add == null:
+					add = _registry.call("get_resource", EnemyBase.FOLDERS[1], adds.enemy) as EnemyBase
 				check(add != null, "%s's add %s is an enemy" % [boss.id, adds.enemy])
 				if add != null:
 					found[add.id] = add

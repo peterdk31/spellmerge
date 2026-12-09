@@ -668,8 +668,8 @@ func _death_moment(args: Array) -> Variant:
 	var place: Vector2 = Actor.place_of(enemy as Node2D) if enemy is Node2D else Vector2.INF
 	var row: int = projectiles.hit_table.told if projectiles != null else -1
 	var actor := enemy as Actor
-	var bursting: bool = actor != null and actor.bursting
-	var burst_sound: StringName = actor.burst_sound() if bursting else &""
+	var bursting: bool = actor != null and actor.seen.bursting()
+	var burst_sound: StringName = actor.seen.burst_sound() if bursting else &""
 	if row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events:
 		# Its number among every row written: the row's in the view's table too (`HitTable.first`).
 		return [projectiles.hit_table.number_of(row), id, place, 0, Color.WHITE, 0, bursting, burst_sound]

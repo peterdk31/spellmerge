@@ -146,6 +146,8 @@ func _read_enemy(enemy: EnemyBase) -> void:
 		var phase: EnemyPhase = enemy.phases[at]
 		if phase != null and phase.look != null:
 			note(phase.look.sound, Kind.HELD, "enemy %s phase %d" % [enemy.id, at])
+		if phase != null:
+			note(phase.burst_sound, Kind.ONE_SHOT, "enemy %s phase %d burst" % [enemy.id, at])
 
 
 func _read_track(track: MusicTrack, owner: String) -> void:

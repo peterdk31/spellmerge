@@ -543,15 +543,15 @@ def bound_binding(frame: int) -> list[Part]:
 
 
 def bound_foot() -> list[Part]:
-    """Its shared foot (18x14): the three butt ends splaying under the cord, each capped, standing
-    on one point."""
+    """Its shared foot (20x16: the butt ends' 18x14 with a unit of room all round, so the file is on
+    the 8 px grid): the three butt ends splaying under the cord, each capped, standing on one point."""
     return [
-        rod((9.0, 2.4), (3.6, 11.2), 1.5, 1.1, material="Wood", surface="grain", seed=33),
-        rod((9.0, 2.4), (14.4, 11.2), 1.5, 1.1, material="Wood", surface="grain", seed=34),
-        rod((9.0, 2.4), (9.0, 11.8), 1.6, 1.2, material="Wood", surface="grain", seed=35),
-        poly([(2.0, 10.8), (5.2, 10.8), (3.6, 12.8)], material="Fire", glint=True),
-        poly([(12.8, 10.8), (16.0, 10.8), (14.4, 12.8)], material="Ice", surface="streak", glint=True),
-        poly([(7.4, 11.4), (10.6, 11.4), (9.0, 13.4)], material="Stone", surface="speckle"),
+        rod((10.0, 3.4), (4.6, 12.2), 1.5, 1.1, material="Wood", surface="grain", seed=33),
+        rod((10.0, 3.4), (15.4, 12.2), 1.5, 1.1, material="Wood", surface="grain", seed=34),
+        rod((10.0, 3.4), (10.0, 12.8), 1.6, 1.2, material="Wood", surface="grain", seed=35),
+        poly([(3.0, 11.8), (6.2, 11.8), (4.6, 13.8)], material="Fire", glint=True),
+        poly([(13.8, 11.8), (17.0, 11.8), (15.4, 13.8)], material="Ice", surface="streak", glint=True),
+        poly([(8.4, 12.4), (11.6, 12.4), (10.0, 14.4)], material="Stone", surface="speckle"),
     ]
 
 
@@ -595,7 +595,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[BROOM / "brows@2x.svg"] = broom_brows
     out[BROOM / "portrait@2x.svg"] = broom_portrait
     out[BOUND / "binding@2x.png"] = lambda: sr.strip([bound_binding(f) for f in range(2)], 18, 12)
-    out[BOUND / "foot@2x.svg"] = lambda: sr.draw(bound_foot(), 18, 14)
+    out[BOUND / "foot@2x.svg"] = lambda: sr.draw(bound_foot(), 20, 16)
     out[BOUND / "flare_staff" / "staff@2x.svg"] = lambda: sr.draw(flare_staff(), *STAFF_SIZE)
     out[BOUND / "rime_staff" / "staff@2x.svg"] = lambda: sr.draw(rime_staff(), *STAFF_SIZE)
     out[BOUND / "cairn_staff" / "staff@2x.svg"] = lambda: sr.draw(cairn_staff(), *STAFF_SIZE)

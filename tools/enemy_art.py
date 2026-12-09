@@ -610,13 +610,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, old_broom or bound_three)")
     args = parser.parse_args(argv)
     every = files()
-    known = {part for path in every for part in path.relative_to(ROOT).parts[:-1]}
+    # A sprite's folder, and a boss's folder for a sprite in one of its subfolders (bound_three/flare_staff).
+    known = {path.parent.name for path in every} | {path.parent.parent.name for path in every if path.parent.parent.parent.name == "bosses"}
     unknown = [n for n in args.names if n not in known]
     if unknown:
         parser.error(f"no such sprite: {', '.join(unknown)}")
     status = 0
     for path, draw in every.items():
-        if args.names and not set(args.names) & set(path.relative_to(ROOT).parts[:-1]):
+        if args.names and not set(args.names) & {path.parent.name, path.parent.parent.name}:
             continue
         picture = draw()
         data = picture.png() if path.suffix == ".png" else picture.svg().encode("utf-8")

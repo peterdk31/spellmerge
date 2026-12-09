@@ -82,7 +82,14 @@ func test_every_move_is_telegraphed() -> void:
 		var name: String = entry.staff.display_name
 		check(entry.staff.wind_up >= 0.7, "%s winds up long enough to read (%s s)" % [name, entry.staff.wind_up])
 		check(registry.call("get_resource", &"cues", entry.staff.wind_cue) is CueBase, "%s: its wind-up cue '%s'" % [name, entry.staff.wind_cue])
-	check(BOUND.profile.aim_lock >= BOUND.staffs[0].staff.wind_up, "its aim locks as a wind-up starts: a throw goes where it showed")
+	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		for entry: StaffCards in data.staffs:
+			check(data.profile.aim_lock >= entry.staff.wind_up, "%s: its aim locks as %s winds up: it goes where it showed" % [data.id, entry.staff.display_name])
+			if entry.staff.cast_cue != &"":
+				check(registry.call("get_resource", &"cues", entry.staff.cast_cue) is CueBase, "%s: its cast cue '%s'" % [entry.staff.display_name, entry.staff.cast_cue])
+		check(registry.call("get_sound", data.death_sound) != null, "%s: its death sound '%s' is made" % [data.id, data.death_sound])
+	check(registry.call("get_resource", &"cues", BOUND.phases[0].look.cue) is CueBase, "its strain's cue")
+	check(registry.call("get_sound", BOUND.phases[0].burst_sound) != null, "its snap's sound is made")
 
 
 ## A head each, its own element and spell, and its free staff casting that same spell alone.
@@ -96,7 +103,9 @@ func test_each_head_is_its_own_element_and_spell() -> void:
 	check(CAIRN.staffs[0].cards.has(&"slam"), "the Cairn Staff alone: a slam")
 	for data: EnemyBase in _free():
 		check(data.move_speed > BOUND.move_speed, "%s is faster free" % data.id)
-	check(FLARE.staffs[0].cards.count(&"bolt") < BOUND.staffs[0].cards.count(&"bolt"), "and weaker: two embers, not three")
+	check(FLARE.staffs[0].cards.count(&"bolt") < BOUND.staffs[0].cards.count(&"bolt"), "the free Flare throws two embers, not three")
+	for data: EnemyBase in _free():
+		check(data.max_health < BOUND.max_health * 0.25, "%s is weaker free (%s health)" % [data.id, data.max_health])
 
 
 func test_the_binding_snaps_at_half_health() -> void:

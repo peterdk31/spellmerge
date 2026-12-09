@@ -327,6 +327,19 @@ var belongs_to: int = ActorsScript.NONE
 ## none (decided as it dies, so one marked later carries its coins but never drops them; connected
 ## biomes CB10: waves without end would fill every player's coins). State.
 var is_add: bool = false
+## True once Flow bursts it into its pieces (`EnemyPhase.bursts`, `burst_requested`), set before it
+## crumbles: its death is the burst's (no payoff: no coins paid, no boss stop, its phase's
+## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
+## (`burst_paid`). State.
+var bursting: bool = false
+
+## The sound its burst's crumble sounds (its phase's `EnemyPhase.burst_sound`; `&""`: the death cue's
+## own): read as its death is told (Feel's death moment).
+func burst_sound() -> StringName:
+	if phases == null or phases.current < 0 or phases.current >= phases.list.size() or phases.list[phases.current] == null:
+		return &""
+	return phases.list[phases.current].burst_sound
+
 
 ## The number it casts under in Spells and the projectile manager: its `id` while its caster is
 ## open (see `open_caster_number`), else -1.
@@ -1889,8 +1902,9 @@ func _apply_data() -> void:
 		outline.name = "EliteLook"
 		add_child(outline)
 		_looks.append(outline)
-	if data.boss and _boss_presence() == null:
-		# A boss tells the HUD it is in play (boss plan OB16): a look, added as its Phases are.
+	if data.has_bar() and _boss_presence() == null:
+		# A boss, or a body that shows a bar (`EnemyBase.shows_bar`), tells the HUD it is in play (boss
+		# plan OB16): a look, added as its Phases are.
 		var presence := BossPresence.new()
 		presence.name = "BossPresence"
 		add_child(presence)

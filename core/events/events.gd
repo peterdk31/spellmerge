@@ -437,9 +437,20 @@ signal enemy_standing(enemy: Node)
 ## the entry's cap. Heard by flow, which stands them (none for a body it did not stand).
 signal adds_requested(actor: int, adds: EnemyAdds, key: int, wave: bool)
 ## Sender: flow (boss plan OB13). The body `actor` dies with no hit and nobody's kill: an add whose
-## caller died crumbles. Heard by combat, which takes its health and tells its death as any other
-## (`enemy_died` with NO_PLAYER for a foe of the wizards).
+## caller died crumbles, or a body bursts into its pieces (`burst_requested`). Heard by combat, which
+## takes its health and tells its death as any other (`enemy_died` with NO_PLAYER for a foe of the
+## wizards).
 signal crumble_requested(actor: int)
+## Sender: actor (`Phases`, a phase that bursts: `EnemyPhase.bursts`). The body `actor` bursts into
+## the adds of its phase `phase` (an index of its data's `phases`) as that phase's transition ends.
+## Heard by flow, which stands them and, if any stood, marks the body `Actor.bursting` and crumbles it
+## (`crumble_requested`); if none could stand, the body lives on and never bursts.
+signal burst_requested(actor: int, phase: int)
+## Sender: flow. The last of the pieces the body `actor` burst into has fallen (`killer` its killer,
+## at `position`): the burst's line is finished, and the payoff the body's death held back is due,
+## as its data `data` says (its coins, kept by rewards as it burst; its death's stop, combat's; its
+## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst. Heard by rewards, combat and feel.
+signal burst_paid(actor: int, data: EnemyBase, killer: int, position: Vector2)
 ## Sender: rewards (connected biomes CB11: a fountain's draw) and player (a potion drunk from the
 ## inventory, `bag_use_requested`; the owner, 2026-11-19). The actor `actor`
 ## gains `more_most` most health (and as much health, unless it is down) and is then healed `heal`.
@@ -476,6 +487,11 @@ signal boss_health_changed(actor: int, health: float, max_health: float)
 ## (its `died`, beside combat's `enemy_died`) or its body left the tree (the room or the run ended).
 ## Once for each `boss_shown`. View only; heard by the HUD.
 signal boss_hidden(actor: int)
+## Sender: actor (`BossPresence`). An enemy that is no boss but shows a bar (`EnemyBase.shows_bar`: a
+## burst's pieces) entered play: its id, its name for people and its marks, as `boss_shown`, with no
+## banner and no entrance cue. Its health follows on `boss_health_changed` and it goes with
+## `boss_hidden`, as a boss's. View only; heard by the HUD's bars.
+signal bar_shown(actor: int, bar_name: String, marks: PackedFloat32Array)
 ## Sender: combat. `enemy` died; the actor `killer` landed the last hit (or NO_PLAYER). `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal enemy_died(killer: int, enemy: Node, position: Vector2, shot: int)
 ## Sender: actor (hub rework HR-H2, docs/milestones/hub-rework.md, "Holes" 4). The actor `actor` (its

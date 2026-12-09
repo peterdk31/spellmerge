@@ -22,6 +22,13 @@ extends ActorComponent
 ## (`wave` true), counted by the body's own steps and not while it is possessed (whoever drives it
 ## calls nobody). Flow stands them (how many by the players in play, under the entry's cap) and lets
 ## them crumble when the body dies; the next phase's adds replace the last's waves.
+##
+## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
+## stands its `transition` out, protected, as any phase's; then it asks for its burst
+## (`burst_requested`): Flow stands its adds (not as the phase starts) and, if any stood, crumbles the
+## body (its death told as any other, nobody's kill, its parts flying apart), so what it burst into
+## rises where it fell; if none could stand, it lives on. Counted by the body's own steps, not while it
+## is possessed, as the waves are.
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -51,6 +58,8 @@ var current: int = -1
 var elapsed: float = 0.0
 ## Seconds to the next wave of each adds entry of the phase in play (one a entry; 0 for none).
 var wave_left: PackedFloat64Array = PackedFloat64Array()
+## Seconds until the phase in play bursts (`EnemyPhase.bursts`; below 0: none due).
+var burst_left: float = -1.0
 
 ## How many adds entries a phase may have: an entry's `key` is its phase's index times this, plus
 ## its own index.
@@ -67,6 +76,7 @@ func step(delta: float) -> void:
 	elapsed += delta
 	if actor.possessed_by == null:
 		_count_waves(delta)
+		_count_burst(delta)
 	var next: int = current + 1
 	if next >= list.size():
 		return
@@ -105,8 +115,15 @@ func begin(index: int) -> void:
 		actor.set_size(phase.look.size)
 	if actor.controller != null:
 		actor.controller.phase_started(actor, phase)
-	_call_adds(index, phase)
+	if phase.bursts:
+		# Its adds come as it bursts, at its transition's end (`_count_burst`).
+		wave_left.resize(0)
+		burst_left = maxf(phase.transition, 0.0)
+	else:
+		_call_adds(index, phase)
 	_signals.started.emit(index, phase)
+	if phase.bursts and burst_left <= 0.0:
+		_burst()
 
 
 ## Which adds entry `entry` of phase `phase` is, for Flow's count of those alive (`adds_requested`).
@@ -123,6 +140,27 @@ func _call_adds(index: int, phase: EnemyPhase) -> void:
 		wave_left[k] = adds.every if adds != null and adds.has_waves() else 0.0
 		if adds != null and adds.count + adds.per_player > 0:
 			_ask(adds, adds_key(index, k), false)
+
+
+## The burst of the phase in play, when its time is up.
+func _count_burst(delta: float) -> void:
+	if burst_left < 0.0:
+		return
+	burst_left -= delta
+	if burst_left <= 0.0:
+		_burst()
+
+
+## The body bursts: it asks Flow to stand its phase's pieces and crumble it (`burst_requested`); with
+## no piece stood it lives on, and never bursts again.
+func _burst() -> void:
+	burst_left = -1.0
+	if current < 0 or current >= list.size() or list[current] == null:
+		return
+	# No waves: the body that would call them bursts.
+	wave_left.resize(0)
+	if actor.events != null:
+		actor.events.burst_requested.emit(actor.id, current)
 
 
 ## Each wave due of the phase in play.

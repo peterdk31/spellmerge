@@ -3,7 +3,8 @@ extends ActorLook
 ## A boss in play, told to the HUD (boss plan OB16, docs/milestones/boss-old-broom.md, "HUD: the
 ## boss bar and the entrance"). The actor adds one itself when its data is a boss's
 ## (`EnemyBase.boss`, `Actor._apply_data`), as it adds a boss's `Phases`, so a boss is still data with
-## no scene of its own.
+## no scene of its own. A foe that is no boss but shows a bar (`EnemyBase.shows_bar`) has one too, and
+## sends `bar_shown` (its id, name and marks) in place of `boss_shown`: no banner, no entrance cue.
 ##
 ## It draws nothing and is never stepped. As its body is in play (ready with its id open, and again
 ## each time it comes back into the tree) it sends `boss_shown` on the bus (its id, its name, its
@@ -45,6 +46,11 @@ func show_boss() -> void:
 		return
 	_shown = true
 	_shown_id = actor.id
+	if actor.data != null and not actor.data.boss:
+		# A bar only (`EnemyBase.shows_bar`): no banner, no entrance cue.
+		actor.events.bar_shown.emit(actor.id, actor.data.shown_name(), marks_of(actor.data))
+		_tell_health()
+		return
 	actor.events.boss_shown.emit(actor.id, actor.data.shown_name() if actor.data != null else "", actor.data.lore if actor.data != null else "", marks_of(actor.data), actor.data != null and actor.data.boss_intro != null)
 	_tell_health()
 

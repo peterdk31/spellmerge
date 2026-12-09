@@ -14,6 +14,7 @@ const AudioScript := preload("res://core/audio/audio.gd")
 const MusicScript := preload("res://core/audio/music.gd")
 const VoicesScript := preload("res://core/audio/voices.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
+const BodySounds := preload("res://gameplay/feel/body_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
 const CueSizeScript := preload("res://gameplay/feel/cue_size.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -405,6 +406,20 @@ func test_the_music_is_the_rooms_until_an_enemy_with_music_lives() -> void:
 	body.free()
 	_poll(feel)
 	check(music.track() == room_track, "it died: the room's music again")
+
+
+## A burst's pieces wear their caller's track from where it left it (`EnemyBase.music_from`): the same
+## track, so the music goes on as it was, at the intensity they start at.
+func test_a_body_s_music_may_start_past_its_first_layer() -> void:
+	var feel: FeelScript = _world()
+	var body: Actor = _boss()
+	body.data.music_from = 2
+	check_equal(BodySounds.intensity_of(body), 2, "before any phase: its music_from")
+	body.phases.begin(0)
+	check_equal(BodySounds.intensity_of(body), 3, "a phase raises it one step from there")
+	_poll(feel)
+	check_equal(fx.audio.music.intensity(), 3, "the music plays it")
+	body.free()
 
 
 # --- What each held sound is for (held_sounds.gd) -------------------------------------------------

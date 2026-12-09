@@ -33,7 +33,15 @@ func take() -> void:
 	if ids.is_empty():
 		print("SKIP: no boss in the registry")
 		return
-	var data: EnemyBase = _registry.call("get_resource", &"bosses", ids[0]) as EnemyBase
+	# The first boss a biome's first boss room stands (not a mini boss, nor a boss's pieces).
+	var data: EnemyBase = null
+	for id: StringName in ids:
+		var found := _registry.call("get_resource", &"bosses", id) as EnemyBase
+		if data == null and found != null and found.boss and not found.is_mini_boss() and found.min_depth == 0:
+			data = found
+	if data == null:
+		print("SKIP: no boss stands in its biome's first room")
+		return
 	var room: RoomBase = _boss_room(data)
 	if room == null:
 		print("SKIP: no room hosts the boss '%s'" % data.id)

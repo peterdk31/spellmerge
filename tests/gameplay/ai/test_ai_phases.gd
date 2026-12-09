@@ -177,6 +177,61 @@ func test_a_phase_asks_for_its_adds_and_their_waves() -> void:
 	check(Phases.adds_key(1, 0) != Phases.adds_key(0, 1), "each phase's entries have keys of their own")
 
 
+## A phase that bursts (`EnemyPhase.bursts`): protected through its transition, it asks for its burst
+## (`burst_requested`, Flow's to stand its pieces and crumble it) only as the transition ends, once;
+## not while it is possessed.
+func test_a_bursting_phase_asks_for_its_burst_as_its_transition_ends() -> void:
+	var data: EnemyBase = _boss()
+	var pieces := EnemyAdds.new()
+	pieces.enemy = &"ember_imp"
+	pieces.count = 3
+	pieces.stays = true
+	var burst: EnemyPhase = data.phases[0]
+	burst.bursts = true
+	burst.transition = 1.0
+	burst.adds = [pieces] as Array[EnemyAdds]
+	data.phases = [burst] as Array[EnemyPhase]
+	check_equal(data.problems(), PackedStringArray(), "its data")
+	var asked: Array = []
+	var bursts: Array = []
+	fx.bus.adds_requested.connect(func(actor: int, adds: EnemyAdds, key: int, wave: bool) -> void: asked.append([actor, adds, key, wave]))
+	fx.bus.burst_requested.connect(func(actor: int, phase: int) -> void: bursts.append([actor, phase]))
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	boss.phases.begin(0)
+	check_equal(asked.size() + bursts.size(), 0, "nothing asked as it starts")
+	check(boss.health.is_protected(), "protected through the transition")
+	boss.possessed_by = Possession.new()
+	boss.phases.step(5.0)
+	check_equal(bursts.size(), 0, "no burst while it is possessed")
+	boss.possessed_by = null
+	boss.phases.step(0.6)
+	check_equal(bursts.size(), 0, "nor before its transition ends")
+	boss.phases.step(0.6)
+	check_equal(bursts, [[boss.id, 0]], "its burst as the transition ends: Flow's to stand its pieces")
+	check_equal(asked.size(), 0, "its pieces are not adds it calls itself")
+	boss.phases.step(5.0)
+	check_equal(bursts.size(), 1, "it asks once")
+	check(not boss.is_dying(), "with nobody to burst it (no Flow), it lives on: never won for free")
+
+
+func test_a_burst_with_no_transition_is_at_once() -> void:
+	var data: EnemyBase = _boss()
+	var pieces := EnemyAdds.new()
+	pieces.enemy = &"ember_imp"
+	pieces.count = 2
+	pieces.stays = true
+	var burst: EnemyPhase = data.phases[0]
+	burst.bursts = true
+	burst.transition = 0.0
+	burst.adds = [pieces] as Array[EnemyAdds]
+	data.phases = [burst] as Array[EnemyPhase]
+	var bursts: Array = []
+	fx.bus.burst_requested.connect(func(actor: int, phase: int) -> void: bursts.append([actor, phase]))
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	boss.phases.begin(0)
+	check_equal(bursts, [[boss.id, 0]], "it asks for its burst as the phase starts")
+
+
 func test_a_phases_staffs_start_ready() -> void:
 	# Boss plan OB14: a phase's new staffs start ready (so the broom's Big Sweep is phase 2's first
 	# move), whatever cooldown the hand had before; its staff's long cooldown gives its pace after.

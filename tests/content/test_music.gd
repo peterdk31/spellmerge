@@ -95,10 +95,10 @@ func _tracks() -> Dictionary:
 	return found
 
 
-## The music's intensity before its first phase and in each phase: 1, then each phase's own
-## `intensity`, or one more than the phase before (`intensity_of` in gameplay/feel/body_sounds.gd).
+## The music's intensity before its first phase and in each phase: its `music_from`, then each phase's
+## own `intensity`, or one more than the phase before (`intensity_of` in gameplay/feel/body_sounds.gd).
 func _intensities(boss: EnemyBase) -> Array[int]:
-	var out: Array[int] = [1]
+	var out: Array[int] = [boss.music_from]
 	for phase: EnemyPhase in boss.phases:
 		out.append(phase.intensity if phase != null and phase.intensity > 0 else out[-1] + 1)
 	return out

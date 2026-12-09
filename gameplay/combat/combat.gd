@@ -504,6 +504,8 @@ func setup() -> void:
 		events.carry_ended.connect(_on_carry_ended)
 	if not events.crumble_requested.is_connected(_on_crumble_requested):
 		events.crumble_requested.connect(_on_crumble_requested)
+	if not events.burst_paid.is_connected(_on_burst_paid):
+		events.burst_paid.connect(_on_burst_paid)
 	if not events.health_gift_requested.is_connected(_on_health_gift_requested):
 		events.health_gift_requested.connect(_on_health_gift_requested)
 	if not events.room_entered.is_connected(_on_room_entered):
@@ -1334,6 +1336,13 @@ func crumble(target: Variant) -> bool:
 
 func _on_crumble_requested(actor: int) -> void:
 	crumble(actor)
+
+
+## The last piece of a burst fell (`burst_paid`): the stop its body's death held back, a boss's when
+## its data says so, for `killer`.
+func _on_burst_paid(_caller: int, data: EnemyBase, killer: int, _position: Vector2) -> void:
+	if hit_stop != null and data != null:
+		hit_stop.cue(CueBase.BOSS_DEATH_CUE if data.boss else CueBase.ENEMY_DEATH_CUE, killer)
 
 
 ## A gift of health to `actor` (a fountain's draw, CB11; a potion drunk, the owner's of 2026-11-19): `more_most` more most health (and

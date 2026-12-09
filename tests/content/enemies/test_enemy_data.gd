@@ -38,14 +38,18 @@ func test_every_enemy_is_sound() -> void:
 
 
 ## Boss plan OB13: every phase's adds name an enemy of the registry that is not a boss (a boss calling
-## a boss would have two bars and two deaths to wait for).
+## a boss would have two bars and two deaths to wait for), in any of `EnemyBase.FOLDERS`.
 func test_every_phases_adds_are_enemies_of_the_registry() -> void:
 	var registry := RegistryScript.new()
 	registry.call("scan")
 	for data in _enemies():
 		for phase: EnemyPhase in data.phases:
 			for adds: EnemyAdds in phase.adds:
-				var called := registry.call("get_resource", &"enemies", adds.enemy) as EnemyBase
+				# Where Flow finds them (`Flow._enemy_data_of`): a boss's own pieces may live in its folder.
+				var called: EnemyBase = null
+				for folder: StringName in EnemyBase.FOLDERS:
+					if called == null:
+						called = registry.call("get_resource", folder, adds.enemy) as EnemyBase
 				check(called != null and not called.boss, "%s: its adds '%s' are an enemy of the registry" % [data.id, adds.enemy])
 	registry.free()
 
@@ -110,6 +114,35 @@ func test_adds_count_by_the_players_in_play() -> void:
 	check_equal(data.problems().size(), 1, "more entries than a phase may have: %s" % data.problems())
 	check(is_equal_approx(data.health_for(4, 2.0), 100.0 * 2.0 * 3.1), "health by players and the room's scale")
 	check(is_equal_approx(data.health_for(1), 100.0) and is_equal_approx(data.health_for(0), 100.0), "one player: its own")
+
+
+## A phase that bursts (`EnemyPhase.bursts`) is the last, and leaves adds that stay behind it.
+func test_a_bursting_phase_is_the_last_and_leaves_something() -> void:
+	var data := EnemyBase.new()
+	data.id = &"heap"
+	data.max_health = 100.0
+	var pieces := EnemyAdds.new()
+	pieces.enemy = &"ember_imp"
+	pieces.count = 3
+	pieces.stays = true
+	var burst := EnemyPhase.new()
+	burst.health_below = 0.5
+	burst.bursts = true
+	burst.adds = [pieces] as Array[EnemyAdds]
+	data.phases = [burst] as Array[EnemyPhase]
+	check_equal(data.problems(), PackedStringArray(), "a last phase bursting into pieces that stay")
+	pieces.stays = false
+	check_equal(data.problems().size(), 1, "pieces that would crumble with it: nothing is left: %s" % data.problems())
+	pieces.stays = true
+	pieces.every = 1.0
+	pieces.wave_count = 1
+	check_equal(data.problems().size(), 1, "waves the gone body would never call: %s" % data.problems())
+	pieces.every = 0.0
+	pieces.wave_count = 0
+	var later := EnemyPhase.new()
+	later.after_seconds = 5.0
+	data.phases = [burst, later] as Array[EnemyPhase]
+	check_equal(data.problems().size(), 1, "a phase after the burst would never come: %s" % data.problems())
 
 
 func test_a_face_of_its_own_can_be_drawn() -> void:

@@ -53,9 +53,14 @@ func test_a_boss_shown_fills_the_bar_and_its_health_follows() -> void:
 	check_equal(bar.shown_share(), 0.25, "a quarter")
 	bus.boss_health_changed.emit(3, 1.0, 400.0)
 	check_equal(bar.shown_share(), 0.25, "another actor's health is not its")
+	bar.step(1.0)
 	bus.boss_hidden.emit(7)
-	check(not bar.visible, "hidden with it")
 	check_equal(bar.shown_boss(), -1, "none")
+	check(bar.visible, "its bar fades out, never popping")
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	check(bar.visible and bar.size.y > 0.0, "half gone, the panel shrinking")
+	bar.step(BossBarScript.FADE_OUT)
+	check(not bar.visible, "then gone")
 
 
 ## The stagger line under the health (gameplay/combat/README.md, "Stagger"): the shown boss's meter
@@ -77,6 +82,74 @@ func test_the_stagger_line_eases_to_the_boss_s_meter() -> void:
 	bus.boss_hidden.emit(7)
 	bar.step(1.0 / 60.0)
 	check(bar.shown_stagger().x < 0.5, "a boss gone takes its meter with it")
+
+
+## The owner, 2026-12-09: "When multiple enemies with health bars are in the same arena, multiple
+## health bars should show." A bar for each, stacked in their order; a foe that shows a bar
+## (`bar_shown`) has one too, with no label; each comes in and goes smoothly, the panel growing and
+## shrinking with them; past MOST_ROWS the rest fold into thin bars.
+func test_every_body_with_a_bar_has_its_own_stacked() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(4, "The Heap", "", PackedFloat32Array([0.5]), false)
+	bus.boss_health_changed.emit(4, 100.0, 100.0)
+	for i in 30:
+		bar.step(1.0 / 60.0)
+	var one: float = bar.size.y
+	check(one > 0.0, "one bar")
+	bus.bar_shown.emit(5, "Pile", PackedFloat32Array())
+	bus.bar_shown.emit(6, "Pile", PackedFloat32Array())
+	bus.boss_health_changed.emit(5, 30.0, 60.0)
+	check_equal(bar.shown_bosses(), PackedInt32Array([4, 5, 6]), "three bars, in the order shown")
+	check_equal(bar.name_of(5), "Pile", "each with its name")
+	check(is_equal_approx(bar.share_of(5), 0.5), "and its own health")
+	check_equal(bar.shown_amount(5), 0.0, "coming in from nothing")
+	bar.step(BossBarScript.FADE_IN * 0.5)
+	var middle: float = bar.size.y
+	check(middle > one and bar.shown_amount(5) > 0.0 and bar.shown_amount(5) < 1.0, "growing, not popping: %s" % middle)
+	bar.step(BossBarScript.FADE_IN)
+	check(bar.size.y > middle, "all in: the panel three rows tall")
+	check(not hud.get_boss_banner().is_showing() or hud.get_boss_banner().shown_name() == "The Heap", "no banner for a foe's bar")
+	bus.boss_hidden.emit(4)
+	check_equal(bar.shown_bosses(), PackedInt32Array([5, 6]), "the first goes")
+	check_equal(bar.shown_name(), "Pile", "the next is first")
+	var before: float = bar.size.y
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	check(bar.size.y < before and bar.size.y > 0.0, "shrinking as it fades")
+	bar.step(BossBarScript.FADE_OUT)
+	for id in range(10, 14):
+		bus.bar_shown.emit(id, "More", PackedFloat32Array())
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.shown_bosses().size(), 6, "six bars told")
+	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "four drawn whole, the rest folded")
+	check(bar.size.y < 360.0 * 0.5, "the panel stays short: %s" % bar.size.y)
+
+
+## Smooth (docs/STYLE.md): with folded bars, a whole one going lets the next unfold over frames, the
+## panel never jumping; a bar shown again while it fades comes back from where it was.
+func test_folding_and_unfolding_never_pops() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	for id in range(1, 7):
+		bus.bar_shown.emit(id, "Foe %d" % id, PackedFloat32Array())
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "four whole, two folded")
+	bus.boss_hidden.emit(1)
+	var last: float = bar.size.y
+	var most_jump: float = 0.0
+	for i in 90:
+		bar.step(1.0 / 60.0)
+		most_jump = maxf(most_jump, absf(bar.size.y - last))
+		last = bar.size.y
+	check(most_jump <= 3.0, "the panel moves a few pixels a frame at most: %s" % most_jump)
+	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "the fifth unfolded into the place left")
+	bus.boss_hidden.emit(2)
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	var going: float = bar.shown_amount(2)
+	check(going > 0.0 and going < 1.0, "half gone")
+	bus.bar_shown.emit(2, "Foe 2", PackedFloat32Array())
+	check(is_equal_approx(bar.shown_amount(2), going), "shown again, it comes back from where it was, never popping")
+	check(bar.shown_bosses().has(2), "and stays")
 
 
 func test_with_two_bosses_the_first_shows_until_it_goes() -> void:

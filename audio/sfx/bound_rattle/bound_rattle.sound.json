@@ -1,0 +1,66 @@
+{
+	"version": 1,
+	"kind": "held",
+	"family": "held",
+	"seconds": 1.0,
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 700,
+				"to": 1000,
+				"q": 1.1,
+				"curve": "arch"
+			}
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": 26,
+			"filter": {
+				"type": "band",
+				"from": 1150,
+				"q": 1.6
+			},
+			"amp": {
+				"shape": "flat",
+				"attack": 0.0
+			},
+			"gain": -8
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": 21,
+			"filter": {
+				"type": "band",
+				"from": 950,
+				"q": 1.3
+			},
+			"amp": {
+				"shape": "flat",
+				"attack": 0.0
+			},
+			"gain": -10
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 220,
+				"q": 0.7
+			},
+			"gain": -6
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.2,
+			"size": 0.9
+		},
+		"lowpass": 1700
+	},
+	"gain": 2,
+	"notes": "The Bound Three winding up a throw: three staffs knocking together, quick and loose, over a low creak of the cord. 2 dB over the family's level (gain 2): it is a telegraph, heard off screen."
+}

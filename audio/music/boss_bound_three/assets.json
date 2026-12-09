@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_bound_three/boss_bound_three.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/music/boss_bound_three/boss_bound_three.score.json",
+			"recipe_hash": "sha256:24dd9e6a32370de11040ffbef206d845b26cb10f04b754556fc3371d01afb5ce",
+			"audio_hash": "sha256:a9cadd4e8a1c20e6daa13cb645cc4bec20761233066e3865a231af372a7380a7",
+			"loudness": -25.7,
+			"peak": -8.9
+		},
+		{
+			"path": "audio/music/boss_bound_three/boss_bound_three_burst.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/music/boss_bound_three/boss_bound_three.score.json",
+			"recipe_hash": "sha256:24dd9e6a32370de11040ffbef206d845b26cb10f04b754556fc3371d01afb5ce",
+			"audio_hash": "sha256:36ed37eaa88aa085cf06eb01a43fb36e111a310f3664e8191d13966586f711c6",
+			"loudness": -26.4,
+			"peak": -7.6
+		}
+	]
+}

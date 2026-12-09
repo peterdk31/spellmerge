@@ -237,6 +237,14 @@ func test_a_boss_kill_stands_the_game_still_for_its_ticks() -> void:
 	_sim.hold_left = 0
 	_stop.killed(0, imp, -1)
 	check_equal(_sim.hold_left, 0, "an ordinary enemy's does not")
+	# A boss bursting into pieces (`Actor.bursting`): its stop waits for the last of them (`burst_paid`).
+	var burst: Actor = _body(Vector2(80.0, 0.0))
+	burst.data = data
+	burst.bursting = true
+	_stop.killed(0, burst, -1)
+	check_equal(_sim.hold_left, 0, "a boss bursting does not stop the game as it crumbles")
+	_stop.cue(&"boss_death", 0)
+	check_equal(_sim.hold_left, roundi(_cue(&"boss_death").stop_game * 60.0), "its payoff's cue does")
 
 
 func test_a_down_stands_the_game_still() -> void:

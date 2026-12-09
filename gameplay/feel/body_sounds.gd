@@ -92,10 +92,10 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 		audio.play_track(track, intensity)
 
 
-## The music's intensity for `body`: 1 before its first phase, then each phase's `intensity`, or one
-## more than the phase before when it names none.
+## The music's intensity for `body`: its data's `music_from` (1) before its first phase, then each
+## phase's `intensity`, or one more than the phase before when it names none.
 static func intensity_of(body: Actor) -> int:
-	var intensity: int = 1
+	var intensity: int = body.data.music_from if body.data != null else 1
 	# The phase it is in from its view row (`Actor.seen`, perf plan T4-10d); the phases themselves are
 	# its data's, which no step writes.
 	if not body.seen.has_phases:

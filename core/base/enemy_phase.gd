@@ -24,6 +24,26 @@ extends Resource
 @export var look: PhaseLook = null
 ## Seconds it stands, protected, while it changes (0: at once).
 @export var transition: float = 1.0
+## The body bursts into its adds (a mini boss shattering into smaller ones): its adds are called as
+## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
+## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`
+## outlives it; one that does not would crumble with it. The last phase only, and no waves
+## (`EnemyBase.problems`). Flow stands the pieces and crumbles the body (`burst_requested`); when
+## none can stand (a body Flow did not stand, no room up) the body lives on and never bursts. Its
+## death at the burst is a plain crumble (`burst_sound`); its payoff (its coins, its death's stop and
+## sound) comes as the last of its pieces falls (`burst_paid`).
+@export var bursts: bool = false
+## The sound the body's burst crumbles with (`&""`: the plain enemy death's): its death at the burst
+## is a plain one, and its own `death_sound` waits for the last of its pieces.
+@export var burst_sound: StringName = &""
+
+
+## True when it bursts into adds that outlive the body.
+func bursts_into_any() -> bool:
+	for entry: EnemyAdds in adds:
+		if entry != null and entry.stays and entry.count + entry.per_player > 0:
+			return true
+	return false
 
 
 ## True when the phase has a condition to start by.

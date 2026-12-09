@@ -1,29 +1,35 @@
 extends Control
-## The boss bar (boss plan OB16, docs/milestones/boss-old-broom.md, "HUD: the boss bar and the
-## entrance"): one bar for everyone while a boss is in play: its name, its health and its phases. It
-## shows what the bus says and nothing else: `boss_shown` (a boss entered play), `boss_health_changed`
-## and `boss_hidden` (it died or left); in play each boss's own `boss_hidden` takes it away as its body
-## leaves, and the panels clear it with the rest (`clear`: a run starting or ending, the main menu).
-## With more than one boss in play it shows the first shown that is still in play. Display only: it
+## The boss bars (boss plan OB16, docs/milestones/boss-old-broom.md, "HUD: the boss bar and the
+## entrance"; the owner, 2026-12-09: "When multiple enemies with health bars are in the same arena,
+## multiple health bars should show."): a bar for everyone for each body in play that shows one, its
+## name, its health and its phases, stacked one under another in one docked panel. It shows what the
+## bus says and nothing else: `boss_shown` (a boss entered play) and `bar_shown` (a foe that shows a
+## bar, `EnemyBase.shows_bar`: a burst's pieces), `boss_health_changed` and `boss_hidden` (it died or
+## left); in play each body's own `boss_hidden` takes its bar away as its body leaves, and the panels
+## clear them all with the rest (`clear`: a run starting or ending, the main menu). Display only: it
 ## takes no input.
 ##
 ## **Docked** (HUD redesign H3, the owner's B "Dock" of 2026-12-07): it hangs from the screen's top
-## edge at the middle, a glass panel open on top (`HudArt.glass`, `GLASS_CORNER`) with the boss's colour
-## along that edge, as the corner panels are docked in theirs. In it, in the thin face (`UiText`, so it
-## follows the Text size setting): a small "BOSS" label on the left, the boss's name in the middle at
-## the sub-title size, its health in percent on the right; under them the health bar (`HudArt.gapped_meter`
-## on the Fire ramp) broken by a gap at each phase's mark (a shape, so a phase is never told by colour
-## alone), and under that the thin stagger line.
+## edge at the middle, a glass panel open on top (`HudArt.glass`, `GLASS_CORNER`) with the boss colour
+## along that edge, as the corner panels are docked in theirs. A row a bar, in the order they were
+## shown, in the thin face (`UiText`, so it follows the Text size setting): a small label on the left
+## ("BOSS" for a boss), the name in the middle at the sub-title size, its health in percent on the
+## right; under them the health bar (`HudArt.gapped_meter` on the Fire ramp) broken by a gap at each
+## phase's mark (a shape, so a phase is never told by colour alone), and under that the thin stagger
+## line. Past MOST_ROWS rows, the rest are folded into thin bars of their health alone, a row each,
+## so many foes stay readable and the panel stays short.
 ##
-## A boss with an intro (`boss_shown`'s `has_intro`, docs/milestones/boss-intro.md, rule 5) is kept
-## but not shown until it is released (`release`: its intro closed, or none opened for it; the panels'
-## `BossIntroWait` says when), and then the bar fades in over FADE_IN (`step`, the HUD's frame). Its
-## health is followed meanwhile, so it shows the right share as it comes.
+## **Smooth** (docs/STYLE.md, "Smooth"): a bar never pops. A row comes in over FADE_IN, fading in as its
+## height grows, and goes over FADE_OUT the same way back, the panel growing and shrinking with it;
+## its health and stagger ease to what was told. A body with an intro (`boss_shown`'s `has_intro`,
+## docs/milestones/boss-intro.md, rule 5) is kept but not shown until it is released (`release`: its
+## intro closed, or none opened for it; the panels' `BossIntroWait` says when). Its health is followed
+## meanwhile, so it shows the right share as it comes.
 ##
-## Under the health, a thin stagger line (the owner's decision of 2026-12-07, gameplay/combat/README.md,
-## "Stagger"): the boss's meter in Gold as `stagger_changed` tells it, with a notch where its next
-## wind-up breaks; its fill and notch ease to what was told (`step`: docs/STYLE.md, "Smooth"), as the
-## health bar's fill does. A full meter dazes the boss (its daze is drawn on its body, `StaggerBars`).
+## Under each health bar, a thin stagger line (the owner's decision of 2026-12-07,
+## gameplay/combat/README.md, "Stagger"): the body's meter in Gold as `stagger_changed` tells it, with a
+## notch where its next wind-up breaks. A full meter dazes it (its daze is drawn on its body,
+## `StaggerBars`).
 
 const EventsScript := preload("res://core/events/events.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -42,36 +48,54 @@ const STAGGER_HEIGHT: float = 2.0
 ## How far the stagger line's notch stands out above and below the line, and its colour.
 const MARK_OUT: float = 1.0
 const MARK_COLOR: Color = Color(0.96, 0.92, 0.85, 1.0)
-## The boss's colour along the top edge, the bar's track, the label's word.
+## The boss colour along the top edge, the bar's track, a boss's label.
 const BAND: Color = Color("#ffa23c")
 const TRACK: Color = Color("#2b2840")
 const LABEL_TEXT: String = "BOSS"
-## Seconds the bar fades in over once a boss's intro is over.
+## Seconds a row fades in (and grows) and fades out (and shrinks).
 const FADE_IN: float = 0.3
+const FADE_OUT: float = 0.4
 ## The stagger line's colours, and how fast it and the health ease (a share of the way a second).
 const STAGGER_COLOR: Color = Color("f2c230")
 const STAGGER_SHADE: Color = Color("a8781f")
 const STAGGER_RATE: float = 12.0
 const HEALTH_RATE: float = 12.0
+## The most rows drawn whole; the rest are folded into thin bars, FOLDED_HEIGHT a row.
+const MOST_ROWS: int = 4
+const FOLDED_HEIGHT: float = BAR_HEIGHT + 2.0 * STAGGER_GAP
+## A line between two whole rows.
+const DIVIDER: Color = Color(1.0, 1.0, 1.0, 0.08)
 
-## The bosses in play, in the order they were shown (actor ids), and what was told of each:
-## id -> [name, marks, health, max_health].
-var _order: PackedInt32Array = PackedInt32Array()
-var _told: Dictionary = {}
-## The name, the health share and the marks of the boss shown; the share drawn (eased toward it) and
-## its percentage's words, set as it changes.
-var _name: String = ""
-var _share: float = 0.0
-var _shown_marks: PackedFloat32Array = PackedFloat32Array()
-var _drawn_share: float = -1.0
-var _drawn_actor: int = -1
-var _percent: String = ""
-## The bosses kept but not shown yet: their intro is not over (actor ids).
-var _held: PackedInt32Array = PackedInt32Array()
-## Each boss's stagger meter as told (id -> Vector3(share, mark share, dazed 0 or 1)), and the share and
-## notch drawn now.
-var _staggers: Dictionary[int, Vector3] = {}
-var _stagger_shown: Vector2 = Vector2(0.0, 1.0)
+
+## One bar: what was told of its body, and how it is drawn now.
+class Row:
+	var actor: int = -1
+	var name: String = ""
+	var label: String = ""
+	var marks: PackedFloat32Array = PackedFloat32Array()
+	var health: float = 1.0
+	var most: float = 1.0
+	## How far it has come in (0 to 1), and whether it is going.
+	var shown: float = 0.0
+	var leaving: bool = false
+	## How far it is folded into a thin bar (0 whole, 1 folded: past MOST_ROWS), easing between.
+	var fold: float = 0.0
+	var held: bool = false
+	## The health share drawn (eased toward the told one; below 0 until first drawn).
+	var drawn: float = -1.0
+	## The stagger meter told (share, mark share, dazed 0 or 1) and the share and notch drawn.
+	var stagger: Vector3 = Vector3(0.0, 1.0, 0.0)
+	var stagger_drawn: Vector2 = Vector2(0.0, 1.0)
+
+	func share() -> float:
+		return clampf(health / most, 0.0, 1.0) if most > 0.0 else 0.0
+
+	func percent() -> String:
+		return "%d%%" % ceili(share() * 100.0 - 0.0001)
+
+
+## The bars, in the order they were shown (those going stay until faded out).
+var _rows: Array[Row] = []
 
 
 func _init() -> void:
@@ -83,15 +107,27 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	# The text size changed: the words' row grows, and the panel with it.
 	if what == NOTIFICATION_THEME_CHANGED:
-		update_minimum_size()
-		queue_redraw()
+		_resize()
 
 
 func _get_minimum_size() -> Vector2:
-	return Vector2(WIDTH, _bar_top() + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + MARK_OUT + PAD_BOTTOM)
+	var height: float = 0.0
+	var pad: float = 0.0
+	for row: Row in _rows:
+		if row.held:
+			continue
+		height += lerpf(_row_height(), FOLDED_HEIGHT, row.fold) * _eased(row.shown)
+		# The folded bars' bottom pad comes and goes with them.
+		pad = maxf(pad, row.fold * _eased(row.shown))
+	return Vector2(WIDTH, ceilf(height + PAD_BOTTOM * pad))
 
 
-## The health bar's top, under the words' row (layout pixels).
+## One whole row's height: its words, its bar, its stagger line and its notches, and its pads.
+func _row_height() -> float:
+	return _bar_top() + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + MARK_OUT + PAD_BOTTOM
+
+
+## The health bar's top in a row, under the words' row (layout pixels).
 func _bar_top() -> float:
 	return PAD_TOP + ceilf(UiText.font().get_height(UiText.size_of(UiText.Role.SUB))) + BAR_GAP
 
@@ -99,6 +135,7 @@ func _bar_top() -> float:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.boss_shown, show_boss)
+		ViewLater.hear(events.bar_shown, show_bar)
 		ViewLater.hear(events.stagger_changed, set_stagger)
 		ViewLater.hear(events.boss_health_changed, set_health)
 		ViewLater.hear(events.boss_hidden, hide_boss)
@@ -106,199 +143,319 @@ func bind(events: EventsScript) -> void:
 
 ## The boss `actor` entered play (`boss_shown`); with an intro it is held until `release`.
 func show_boss(actor: int, boss_name: String, _lore: String, marks: PackedFloat32Array, has_intro: bool = false) -> void:
-	if not _order.has(actor):
-		_order.append(actor)
-	if has_intro and not _held.has(actor):
-		_held.append(actor)
-	var health: float = 1.0
-	var most: float = 1.0
-	if _told.has(actor):
-		health = (_told[actor] as Array)[2] as float
-		most = (_told[actor] as Array)[3] as float
-	_told[actor] = [boss_name, marks.duplicate(), health, most]
-	_refresh()
+	_show(actor, boss_name, LABEL_TEXT, marks, has_intro)
 
 
-## The boss `actor` has `health` of `max_health` (`boss_health_changed`); a boss not shown is ignored.
+## The foe `actor` that shows a bar entered play (`bar_shown`): a bar with no label.
+func show_bar(actor: int, bar_name: String, marks: PackedFloat32Array) -> void:
+	_show(actor, bar_name, "", marks, false)
+
+
+func _show(actor: int, bar_name: String, label: String, marks: PackedFloat32Array, held: bool) -> void:
+	var row: Row = _row_of(actor)
+	if row == null:
+		row = Row.new()
+		row.actor = actor
+		row.held = held
+		_rows.append(row)
+		# A row past the whole ones comes in folded, never folding as it comes.
+		row.fold = _fold_goal(row)
+	elif row.leaving:
+		# Back while it was going (its body came back): it comes in again from where it was.
+		row.leaving = false
+	row.name = bar_name
+	row.label = label
+	row.marks = marks.duplicate()
+	_resize()
+
+
+## The body `actor` has `health` of `max_health` (`boss_health_changed`); a body not shown is ignored.
 func set_health(actor: int, health: float, max_health: float) -> void:
-	if not _told.has(actor):
+	var row: Row = _row_of(actor)
+	if row == null or row.leaving:
 		return
-	var row: Array = _told[actor] as Array
-	row[2] = health
-	row[3] = max_health
-	_refresh()
-
-
-## The stagger meter of the actor `actor` (`stagger_changed`): kept for a boss, shown for the one shown.
-func set_stagger(actor: int, share: float, mark_share: float, dazed: bool) -> void:
-	if not _told.has(actor):
-		return
-	_staggers[actor] = Vector3(share, mark_share, 1.0 if dazed else 0.0)
-
-
-## The stagger line's share and notch drawn now (for tests and screenshots).
-func shown_stagger() -> Vector2:
-	return _stagger_shown
-
-
-## The boss `actor`'s intro is over (or none opened): the bar shows it, fading in.
-func release(actor: int, _played: bool = true) -> void:
-	var at: int = _held.find(actor)
-	if at < 0:
-		return
-	_held.remove_at(at)
-	var before: bool = visible
-	_refresh()
-	if visible and not before:
-		modulate.a = 0.0
-
-
-## Move the fade in, the health bar and the stagger line on by `delta` seconds (the HUD's frame).
-func step(delta: float) -> void:
-	if modulate.a < 1.0:
-		modulate.a = minf(modulate.a + delta / FADE_IN, 1.0)
-	if visible:
-		_ease_health(delta)
-	# The stagger line eases to the shown boss's meter.
-	var told: Vector3 = _staggers.get(shown_boss(), Vector3(0.0, 1.0, 0.0))
-	var goal := Vector2(told.x, told.y)
-	if not _stagger_shown.is_equal_approx(goal):
-		var was: Vector2 = _stagger_shown
-		_stagger_shown = _stagger_shown.lerp(goal, minf(delta * STAGGER_RATE, 1.0))
-		if _stagger_shown.distance_to(goal) < 0.002:
-			_stagger_shown = goal
-		if _stagger_shown != was:
-			queue_redraw()
-
-
-## The health bar's fill eased toward what was told (a boss shown starts where it stands).
-func _ease_health(delta: float) -> void:
-	if _drawn_share < 0.0:
-		_drawn_share = _share
-	elif not is_equal_approx(_drawn_share, _share):
-		_drawn_share = lerpf(_drawn_share, _share, minf(delta * HEALTH_RATE, 1.0))
-		if absf(_drawn_share - _share) < 0.002:
-			_drawn_share = _share
-	else:
-		return
+	row.health = health
+	row.most = max_health
 	queue_redraw()
+
+
+## The stagger meter of the actor `actor` (`stagger_changed`): kept for a body that shows a bar.
+func set_stagger(actor: int, share: float, mark_share: float, dazed: bool) -> void:
+	var row: Row = _row_of(actor)
+	if row != null and not row.leaving:
+		row.stagger = Vector3(share, mark_share, 1.0 if dazed else 0.0)
+
+
+## The stagger line's share and notch drawn now for the first bar (for tests and screenshots).
+func shown_stagger() -> Vector2:
+	var row: Row = _first()
+	return row.stagger_drawn if row != null else Vector2(0.0, 1.0)
+
+
+## The boss `actor`'s intro is over (or none opened): its bar comes in.
+func release(actor: int, _played: bool = true) -> void:
+	var row: Row = _row_of(actor)
+	if row == null or not row.held:
+		return
+	row.held = false
+	row.shown = 0.0
+	_resize()
+
+
+## Move the rows' fades, health bars and stagger lines on by `delta` seconds (the HUD's frame).
+func step(delta: float) -> void:
+	var changed: bool = false
+	for at in range(_rows.size() - 1, -1, -1):
+		var row: Row = _rows[at]
+		if row.held:
+			continue
+		if row.leaving:
+			row.shown = maxf(row.shown - delta / FADE_OUT, 0.0)
+			changed = true
+			if row.shown <= 0.0:
+				_rows.remove_at(at)
+			continue
+		if row.shown < 1.0:
+			row.shown = minf(row.shown + delta / FADE_IN, 1.0)
+			changed = true
+		var goal: float = _fold_goal(row)
+		if row.fold != goal:
+			row.fold = move_toward(row.fold, goal, delta / FADE_IN)
+			changed = true
+		changed = _ease(row, delta) or changed
+	if changed:
+		_resize()
+
+
+## Row `row`'s health and stagger eased toward what was told (a row first drawn starts where it
+## stands); true if anything moved.
+func _ease(row: Row, delta: float) -> bool:
+	var moved: bool = false
+	var share: float = row.share()
+	if row.drawn < 0.0:
+		row.drawn = share
+		moved = true
+	elif not is_equal_approx(row.drawn, share):
+		row.drawn = lerpf(row.drawn, share, minf(delta * HEALTH_RATE, 1.0))
+		if absf(row.drawn - share) < 0.002:
+			row.drawn = share
+		moved = true
+	var goal := Vector2(row.stagger.x, row.stagger.y)
+	if not row.stagger_drawn.is_equal_approx(goal):
+		row.stagger_drawn = row.stagger_drawn.lerp(goal, minf(delta * STAGGER_RATE, 1.0))
+		if row.stagger_drawn.distance_to(goal) < 0.002:
+			row.stagger_drawn = goal
+		moved = true
+	return moved
+
+
+## Whether row `row` should be whole (0) or folded (1): folded when MOST_ROWS rows shown and staying
+## come before it (a row going keeps its place while it fades, so nothing folds or unfolds at once).
+func _fold_goal(row: Row) -> float:
+	var before: int = 0
+	for other: Row in _rows:
+		if other == row:
+			break
+		if not other.held and not other.leaving:
+			before += 1
+	return 1.0 if before >= MOST_ROWS else 0.0
 
 
 ## True while the boss `actor` is kept but not shown (its intro is not over).
 func is_held(actor: int) -> bool:
-	return _held.has(actor)
+	var row: Row = _row_of(actor)
+	return row != null and row.held
 
 
-## The boss `actor` is out of play (`boss_hidden`).
+## The body `actor` is out of play (`boss_hidden`): its bar fades out (a held one goes at once).
 func hide_boss(actor: int) -> void:
-	var at: int = _order.find(actor)
-	if at >= 0:
-		_order.remove_at(at)
-	at = _held.find(actor)
-	if at >= 0:
-		_held.remove_at(at)
-	_told.erase(actor)
-	_staggers.erase(actor)
-	_refresh()
+	var row: Row = _row_of(actor)
+	if row == null:
+		return
+	if row.held:
+		_rows.erase(row)
+	else:
+		row.leaving = true
+	_resize()
 
 
-## No boss (a run starts or ends).
+## No bar (a run starts or ends): every one goes at once.
 func clear() -> void:
-	_order.clear()
-	_told.clear()
-	_held.clear()
-	_staggers.clear()
-	_stagger_shown = Vector2(0.0, 1.0)
-	modulate.a = 1.0
-	_refresh()
+	_rows.clear()
+	_resize()
 
 
-## The actor id of the boss shown (the first shown that is not held), or -1 for none.
+## The actor id of the first bar shown (not held, not going), or -1 for none.
 func shown_boss() -> int:
-	for actor in _order:
-		if not _held.has(actor):
-			return actor
-	return -1
+	var row: Row = _first()
+	return row.actor if row != null else -1
 
 
-## The share of its most health the boss shown has (0 to 1; 0 for none).
+## The actor ids of every bar shown (not held, not going), in their order.
+func shown_bosses() -> PackedInt32Array:
+	var found := PackedInt32Array()
+	for row: Row in _rows:
+		if not row.held and not row.leaving:
+			found.append(row.actor)
+	return found
+
+
+## How far bar `actor` has come in (0 to 1; 0 for none): it fades and grows with it.
+func shown_amount(actor: int) -> float:
+	var row: Row = _row_of(actor)
+	return row.shown if row != null and not row.held else 0.0
+
+
+## The name of bar `actor` ("" for none).
+func name_of(actor: int) -> String:
+	var row: Row = _row_of(actor)
+	return row.name if row != null else ""
+
+
+## The share of its most health bar `actor` shows (0 for none).
+func share_of(actor: int) -> float:
+	var row: Row = _row_of(actor)
+	return row.share() if row != null else 0.0
+
+
+## How many rows are drawn whole, or mostly (the rest are folded, MOST_ROWS).
+func whole_rows() -> int:
+	var count: int = 0
+	for row: Row in _rows:
+		if not row.held and row.fold < 0.5:
+			count += 1
+	return count
+
+
+## The share of its most health the first bar's body has (0 to 1; 0 for none).
 func shown_share() -> float:
-	return _share if visible else 0.0
+	var row: Row = _first()
+	return row.share() if row != null else 0.0
 
 
-## The share the bar draws now, easing toward `shown_share` (for tests and screenshots).
+## The share the first bar draws now, easing toward `shown_share` (for tests and screenshots).
 func drawn_share() -> float:
-	return maxf(_drawn_share, 0.0)
+	var row: Row = _first()
+	return maxf(row.drawn, 0.0) if row != null else 0.0
 
 
-## The percentage written beside the name ("" while no boss shows).
+## The percentage written beside the first bar's name ("" while none shows).
 func shown_percent() -> String:
-	return _percent if visible else ""
+	var row: Row = _first()
+	return row.percent() if row != null else ""
 
 
-## The name shown.
+## The first bar's name.
 func shown_name() -> String:
-	return _name
+	var row: Row = _first()
+	return row.name if row != null else ""
 
 
-## The marks of the boss shown.
+## The first bar's marks.
 func shown_marks() -> PackedFloat32Array:
-	return _shown_marks
+	var row: Row = _first()
+	return row.marks if row != null else PackedFloat32Array()
 
 
-## True when the boss shown has `mark` (a share) behind it: its gap lies in the bar's empty track, where
+## True when the first bar has `mark` (a share) behind it: its gap lies in the bar's empty track, where
 ## it shows faint (a phase ahead breaks the bright fill).
 func is_passed(mark: float) -> bool:
-	return visible and _share <= mark
+	var row: Row = _first()
+	return row != null and row.share() <= mark
 
 
-func _refresh() -> void:
-	var actor: int = shown_boss()
-	if actor != _drawn_actor:
-		# Another boss (or none): its bar starts where it stands.
-		_drawn_actor = actor
-		_drawn_share = -1.0
-	visible = actor >= 0
-	if not visible:
-		_name = ""
-		_share = 0.0
-		_shown_marks = PackedFloat32Array()
-		_percent = ""
-		return
-	var row: Array = _told[actor] as Array
-	_name = row[0] as String
-	var most: float = row[3] as float
-	_share = clampf((row[2] as float) / most, 0.0, 1.0) if most > 0.0 else 0.0
-	_shown_marks = row[1] as PackedFloat32Array
-	_percent = "%d%%" % ceili(_share * 100.0 - 0.0001)
+func _first() -> Row:
+	for row: Row in _rows:
+		if not row.held and not row.leaving:
+			return row
+	return null
+
+
+func _row_of(actor: int) -> Row:
+	for row: Row in _rows:
+		if row.actor == actor:
+			return row
+	return null
+
+
+func _drawn_count() -> int:
+	var count: int = 0
+	for row: Row in _rows:
+		if not row.held:
+			count += 1
+	return count
+
+
+## The panel takes its rows' height now (it grows and shrinks with them), shown while any row is.
+func _resize() -> void:
+	visible = _drawn_count() > 0
+	update_minimum_size()
+	reset_size()
 	queue_redraw()
 
 
-## The glass hanging from the top edge, the boss's band along it; then the bars (shapes), then the
-## words (the README, "Draw calls and glyphs").
+## A row's height and fade as it comes in or goes: eased, so it starts and ends softly.
+static func _eased(shown: float) -> float:
+	return smoothstep(0.0, 1.0, shown)
+
+
+## The glass hanging from the top edge, the boss colour along it; then each row, top down: its bars
+## (shapes), then its words (the README, "Draw calls and glyphs").
 func _draw() -> void:
 	if not visible:
 		return
-	var whole := Rect2(Vector2.ZERO, size)
-	HudArt.glass(self, whole, HudArt.GLASS_CORNER, HudArt.OPEN_TOP)
+	HudArt.glass(self, Rect2(Vector2.ZERO, size), HudArt.GLASS_CORNER, HudArt.OPEN_TOP)
 	draw_rect(Rect2(0.0, 0.0, size.x, HudArt.OWNER_BAND), BAND)
-	var top: float = _bar_top()
-	var bar := Rect2(PAD_SIDE, top, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT)
-	HudArt.gapped_meter(self, bar, maxf(_drawn_share, 0.0), HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW], _shown_marks, TRACK)
-	var line := Rect2(bar.position.x, bar.end.y + STAGGER_GAP, bar.size.x, STAGGER_HEIGHT)
-	HudArt.meter(self, line, _stagger_shown.x, STAGGER_COLOR, STAGGER_SHADE, TRACK)
-	if _stagger_shown.y < 1.0:
-		draw_rect(Rect2(line.position.x + roundf(line.size.x * _stagger_shown.y), line.position.y - MARK_OUT, 1.0, line.size.y + 2.0 * MARK_OUT), MARK_COLOR)
+	var y: float = 0.0
+	var first: bool = true
+	for row: Row in _rows:
+		if row.held:
+			continue
+		var eased: float = _eased(row.shown)
+		var whole: float = eased * (1.0 - row.fold)
+		if whole > 0.0:
+			if not first:
+				draw_rect(Rect2(PAD_SIDE, y, size.x - 2.0 * PAD_SIDE, 1.0), _faded(DIVIDER, whole))
+			_draw_row(row, y, whole)
+		var folded: float = eased * row.fold
+		if folded > 0.0:
+			var bar := Rect2(PAD_SIDE, y + STAGGER_GAP, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * folded)
+			HudArt.meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], folded), _faded(HudArt.FIRE[HudArt.SHADOW], folded), _faded(TRACK, folded))
+		y += lerpf(_row_height(), FOLDED_HEIGHT, row.fold) * eased
+		first = false
+
+
+## A whole row at `top`, faded and squeezed to `eased` of its height as it comes or goes.
+func _draw_row(row: Row, top: float, eased: float) -> void:
+	var squeeze: float = eased
+	var bar_top: float = top + _bar_top() * squeeze
+	var bar := Rect2(PAD_SIDE, bar_top, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * squeeze)
+	HudArt.gapped_meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], eased), _faded(HudArt.FIRE[HudArt.SHADOW], eased), row.marks, _faded(TRACK, eased))
+	var line := Rect2(bar.position.x, bar.end.y + STAGGER_GAP * squeeze, bar.size.x, STAGGER_HEIGHT * squeeze)
+	HudArt.meter(self, line, row.stagger_drawn.x, _faded(STAGGER_COLOR, eased), _faded(STAGGER_SHADE, eased), _faded(TRACK, eased))
+	if row.stagger_drawn.y < 1.0:
+		draw_rect(Rect2(line.position.x + roundf(line.size.x * row.stagger_drawn.y), line.position.y - MARK_OUT * squeeze, 1.0, line.size.y + 2.0 * MARK_OUT * squeeze), _faded(MARK_COLOR, eased))
+	if eased < 0.5:
+		# Words come in once there is room for them (and go before it closes), fading.
+		return
+	var words: float = (eased - 0.5) * 2.0
 	var font: Font = UiText.font()
 	var sub: int = UiText.size_of(UiText.Role.SUB)
-	var baseline: float = PAD_TOP + font.get_ascent(sub)
-	var wide: float = font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub).x
-	draw_string(font, _snap(Vector2((size.x - wide) * 0.5, baseline)), _name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub, HudArt.TEXT)
-	var label: int = UiText.size_of(UiText.Role.LABEL)
-	draw_string(font, _snap(Vector2(PAD_SIDE, baseline)), LABEL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, label, HudArt.TEXT_DIM)
+	var baseline: float = top + PAD_TOP + font.get_ascent(sub) * squeeze
+	var wide: float = font.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub).x
+	draw_string(font, _snap(Vector2((size.x - wide) * 0.5, baseline)), row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub, _faded(HudArt.TEXT, words))
+	if row.label != "":
+		var label: int = UiText.size_of(UiText.Role.LABEL)
+		draw_string(font, _snap(Vector2(PAD_SIDE, baseline)), row.label, HORIZONTAL_ALIGNMENT_LEFT, -1, label, _faded(HudArt.TEXT_DIM, words))
 	var number: int = UiText.size_of(UiText.Role.NUMBER)
-	var number_wide: float = font.get_string_size(_percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
-	draw_string(font, _snap(Vector2(size.x - PAD_SIDE - number_wide, baseline)), _percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number, HudArt.TEXT)
+	var percent: String = row.percent()
+	var number_wide: float = font.get_string_size(percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
+	draw_string(font, _snap(Vector2(size.x - PAD_SIDE - number_wide, baseline)), percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number, _faded(HudArt.TEXT, words))
+
+
+## `colour` at `share` of its alpha.
+static func _faded(colour: Color, share: float) -> Color:
+	return Color(colour.r, colour.g, colour.b, colour.a * share)
 
 
 ## `at` on the picture's pixels (half a layout pixel), where the thin face's strokes fall.

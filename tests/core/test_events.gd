@@ -135,6 +135,8 @@ const EVENTS: Dictionary = {
 	&"enemy_standing": [["enemy", TYPE_OBJECT]],
 	&"adds_requested": [["actor", TYPE_INT], ["adds", TYPE_OBJECT], ["key", TYPE_INT], ["wave", TYPE_BOOL]],
 	&"crumble_requested": [["actor", TYPE_INT]],
+	&"burst_requested": [["actor", TYPE_INT], ["phase", TYPE_INT]],
+	&"burst_paid": [["actor", TYPE_INT], ["data", TYPE_OBJECT], ["killer", TYPE_INT], ["position", TYPE_VECTOR2]],
 	# Staffs (docs/milestones/M2-staffs.md, "Events").
 	&"staff_changed": [["player", TYPE_INT], ["staff", TYPE_INT], ["plan", TYPE_DICTIONARY]],
 	&"staff_cast": [["player", TYPE_INT], ["staff", TYPE_INT], ["origin", TYPE_VECTOR2], ["direction", TYPE_VECTOR2]],
@@ -155,6 +157,7 @@ const EVENTS: Dictionary = {
 	&"boss_intro_closed": [["actor", TYPE_INT]],
 	&"boss_health_changed": [["actor", TYPE_INT], ["health", TYPE_FLOAT], ["max_health", TYPE_FLOAT]],
 	&"boss_hidden": [["actor", TYPE_INT]],
+	&"bar_shown": [["actor", TYPE_INT], ["bar_name", TYPE_STRING], ["marks", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"cast_left": [["caster", TYPE_INT], ["staff", TYPE_INT]],
 	&"cast_interrupted": [["caster", TYPE_INT], ["staff", TYPE_INT], ["tag", TYPE_INT]],
 	&"mana_reserved": [["player", TYPE_INT], ["staff", TYPE_INT], ["amount", TYPE_FLOAT]],

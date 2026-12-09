@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/bound_fall/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_fall/bound_fall.sound.json",
+			"recipe_hash": "sha256:cdd060bcea971fb088cfdf0165cd00b2fca0b2752594541732ad56889fa8ba7d",
+			"audio_hash": "sha256:34d5aae46fb6e589242e8fa2a7769c442550a7bf3ea6e1c2a0fc0bb185da0225",
+			"loudness": -15.1,
+			"peak": -4.4
+		},
+		{
+			"path": "audio/sfx/bound_fall/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_fall/bound_fall.sound.json",
+			"recipe_hash": "sha256:cdd060bcea971fb088cfdf0165cd00b2fca0b2752594541732ad56889fa8ba7d",
+			"audio_hash": "sha256:91f79ebe3b6cd307d2a27ca0a0ad1b6ee37da14debdaf57a4820f24ab9aaf9a6",
+			"loudness": -15.0,
+			"peak": -4.1
+		},
+		{
+			"path": "audio/sfx/bound_fall/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_fall/bound_fall.sound.json",
+			"recipe_hash": "sha256:cdd060bcea971fb088cfdf0165cd00b2fca0b2752594541732ad56889fa8ba7d",
+			"audio_hash": "sha256:0defc21b9c33874ed2251a4922a8cd9dd6cab3384b441bfb5ff0aaa44326edda",
+			"loudness": -14.9,
+			"peak": -5.0
+		}
+	]
+}

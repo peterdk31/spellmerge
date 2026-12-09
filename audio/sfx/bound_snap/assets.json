@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/bound_snap/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
+			"recipe_hash": "sha256:50994c893d5008ec525456fdef0158f4286e6c7c256dd67e2e886ee947b75d38",
+			"audio_hash": "sha256:50659669052cc54872cedbe18afbb62556ff7ace1e974871102ebad1949e335c",
+			"loudness": -17.0,
+			"peak": -6.8
+		},
+		{
+			"path": "audio/sfx/bound_snap/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
+			"recipe_hash": "sha256:50994c893d5008ec525456fdef0158f4286e6c7c256dd67e2e886ee947b75d38",
+			"audio_hash": "sha256:e9a68122d64022029535d0745cba0a56833ca2279ed35e7942c860906ff48a35",
+			"loudness": -16.9,
+			"peak": -5.1
+		},
+		{
+			"path": "audio/sfx/bound_snap/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
+			"recipe_hash": "sha256:50994c893d5008ec525456fdef0158f4286e6c7c256dd67e2e886ee947b75d38",
+			"audio_hash": "sha256:ae4c5092519dbf0acfeeaea2447055e2f0a47b8683fb0239e418694affcc4221",
+			"loudness": -17.1,
+			"peak": -6.7
+		}
+	]
+}

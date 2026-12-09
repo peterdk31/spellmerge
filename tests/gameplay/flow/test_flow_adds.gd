@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## pinned_run.gd) whose phase calls imps. Flow stands its burst by the wizards in play, round the
 ## boss or at the room's spawns, clear of the walls; its waves under the cap of those alive; the adds
 ## crumble when the boss dies (nobody's kill) and the room is cleared after the last; its health
-## follows the wizards joining and leaving, keeping its share. 1, 2 and 4 players.
+## follows the wizards joining and leaving, keeping its share. 1, 2 and 4 players. A phase that
+## bursts (`EnemyPhase.bursts`) stands its pieces as its transition ends and crumbles; pieces that
+## stay (`EnemyAdds.stays`) fight on as the room's own, and the room is cleared after the last.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
@@ -26,6 +28,8 @@ var boss_data: EnemyBase
 var adds: EnemyAdds
 ## Spawn styles a test added to the game's registry, taken out in `after_each`.
 var added_styles: Array[StringName] = []
+## The boss's phases as the registry holds them, put back in `after_each` (a test may play others).
+var kept_phases: Array[EnemyPhase] = []
 
 
 func before_each() -> void:
@@ -44,6 +48,7 @@ func before_each() -> void:
 	if registry.call("get_resource", &"bosses", BOSS_ID) == null:
 		registry.call("add", &"bosses", _make_boss())
 	boss_data = registry.call("get_resource", &"bosses", BOSS_ID) as EnemyBase
+	kept_phases = boss_data.phases
 	adds = boss_data.phases[0].adds[0]
 	adds.at = EnemyAdds.At.RING
 	was_run = flow.run_id_to_play
@@ -56,6 +61,7 @@ func after_each() -> void:
 	flow.stop_run()
 	flow.world_parent = null
 	flow.run_id_to_play = was_run
+	boss_data.phases = kept_phases
 	for id: StringName in added_styles:
 		registry.call("remove", SpawnStyle.FOLDER, id)
 	added_styles.clear()
@@ -326,3 +332,190 @@ func test_the_adds_spawn_in_their_picked_style() -> void:
 		check(imp.is_spawning(), "an add spawns")
 		check_equal(imp.spawn_style, style.id, "in the biome's style")
 		check(is_equal_approx(imp.spawn_seconds, style.seconds), "for its seconds")
+
+
+## The boss bursts (a mini boss shattering): its pieces that stay stand round it as it crumbles, never
+## crumble with it, and the room is cleared only once every one of them is down; a snapshot taken
+## between restores them as the room's own.
+func test_a_burst_leaves_pieces_that_stay_until_they_fall() -> void:
+	# Copies of its phase and adds (the registry's stay as they are; `after_each` puts its phases back).
+	var phase: EnemyPhase = kept_phases[0].duplicate() as EnemyPhase
+	var called := EnemyAdds.new()
+	called.enemy = &"ember_imp"
+	called.count = 3
+	called.stays = true
+	phase.adds = [called] as Array[EnemyAdds]
+	phase.bursts = true
+	phase.transition = 0.5
+	boss_data.phases = [phase] as Array[EnemyPhase]
+	_start(2)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	check_equal(_imps().size(), 0, "nothing yet: it stands its transition out")
+	deaths.clear()
+	boss.phases.step(0.6)
+	var pieces: Array[Actor] = _imps()
+	check_equal(pieces.size(), 3, "three pieces as it bursts")
+	check(not is_instance_valid(boss) or boss.is_dying(), "the boss crumbled")
+	check_equal(deaths, [-1] as Array[int], "its death told, nobody's kill")
+	check(flow.adds.adds.is_empty(), "the pieces are no adds now: the room's own")
+	Spawning.land(flow)
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 3, "they did not crumble")
+	check_equal(cleared, 0, "the room is not cleared while they stand")
+	var tick: Node = root.get_node("Tick")
+	var snapshot: Snapshot = Snapshot.take(tick.call("state_areas"), root)
+	check_equal(snapshot.problems, PackedStringArray(), "the snapshot is whole")
+	for at in pieces.size():
+		combat.call("hit", -1, pieces[at], 10000.0)
+		flow.step(0.01)
+		check_equal(cleared, 1 if at == pieces.size() - 1 else 0, "cleared only after the last (%d down)" % (at + 1))
+	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 3, "restored, they stand and do not crumble")
+	check_equal(flow.bursts.pieces.size(), 3, "and their line is restored with them")
+	check(flow.adds.adds.is_empty() and flow.adds.stays.is_empty(), "and still no adds")
+
+
+## A burst plays the boss with phase `phase` (copies, put back by `after_each`): three pieces that
+## stay, of `enemy`, after a half-second shudder.
+func _bursting(enemy: StringName) -> void:
+	var phase: EnemyPhase = kept_phases[0].duplicate() as EnemyPhase
+	var called := EnemyAdds.new()
+	called.enemy = enemy
+	called.count = 3
+	called.stays = true
+	phase.adds = [called] as Array[EnemyAdds]
+	phase.bursts = true
+	phase.transition = 0.5
+	boss_data.phases = [phase] as Array[EnemyPhase]
+
+
+## The owner, 2026-12-09: if Flow cannot stand the pieces, the burst is skipped and the boss fights on
+## to the end, so the fight is never won for free.
+func test_a_burst_that_stands_no_piece_leaves_the_boss_fighting() -> void:
+	_bursting(&"test_no_such_enemy")
+	_start(1)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(is_instance_valid(boss) and not boss.is_dying() and not boss.bursting, "it lives on")
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 1, "the boss alone")
+	check_equal(cleared, 0, "the room is not cleared")
+	check(flow.bursts.pieces.is_empty(), "no line")
+	boss.phases.step(5.0)
+	check(not boss.is_dying(), "and it never bursts again")
+	Spawning.land(flow)
+	# Its transition's protection runs out in its own steps, which this test does not take.
+	boss.health.step(1.0)
+	combat.call("hit", -1, boss, 100000.0)
+	flow.step(0.01)
+	check_equal(cleared, 1, "killed, the room is cleared")
+
+
+## The owner, 2026-12-09: the burst is a plain crumble; the payoff (the coins, the stop, the death
+## sound) comes as the last piece falls, once, with the burst body's data (`burst_paid`).
+func test_the_payoff_waits_for_the_last_piece() -> void:
+	_bursting(&"ember_imp")
+	_start(1)
+	var rewards: Node = root.get_node("Rewards")
+	var paid: Array = []
+	var on_paid: Callable = func(actor: int, data: EnemyBase, killer: int, _position: Vector2) -> void: paid.append([actor, data, killer])
+	events.burst_paid.connect(on_paid)
+	var boss: Actor = _boss()
+	var boss_id: int = boss.id
+	var carried: int = boss.inventory.carried_kept()
+	check(carried > 0, "the boss carries coins (%d)" % carried)
+	var coins: int = rewards.call("coins_of", 0)
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(not is_instance_valid(boss) or (boss.is_dying() and boss.bursting), "it burst")
+	check_equal(rewards.call("coins_of", 0), coins, "no coins at the burst")
+	check(paid.is_empty(), "no payoff at the burst")
+	var pieces: Array[Actor] = _imps()
+	check_equal(pieces.size(), 3, "three pieces")
+	Spawning.land(flow)
+	for at in pieces.size():
+		combat.call("hit", 0, pieces[at], 10000.0)
+		flow.step(0.01)
+		if at < pieces.size() - 1:
+			check(paid.is_empty(), "no payoff with %d down" % (at + 1))
+	check_equal(paid.size(), 1, "the payoff once, as the last falls")
+	if paid.size() == 1:
+		check(paid[0][0] == boss_id and paid[0][1] == boss_data, "the burst body's, by its data")
+		check_equal(paid[0][2], 0, "by the last one's killer")
+	check_equal(rewards.call("coins_of", 0), coins + carried, "its coins paid then, a boss's to every player")
+	check_equal(cleared, 1, "the room cleared once")
+	events.burst_paid.disconnect(on_paid)
+
+
+## A piece freed with no death told (it left the room some other way) is forgotten from its line: no
+## payoff is told for it, and the line ends with the others.
+func test_a_piece_gone_without_a_death_is_forgotten_from_its_line() -> void:
+	_bursting(&"ember_imp")
+	_start(1)
+	var paid: Array[int] = [0]
+	var on_paid: Callable = func(_actor: int, _data: EnemyBase, _killer: int, _position: Vector2) -> void: paid[0] += 1
+	events.burst_paid.connect(on_paid)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	var pieces: Array[Actor] = _imps()
+	Spawning.land(flow)
+	var gone: Actor = pieces[0]
+	gone.get_parent().remove_child(gone)
+	gone.free()
+	flow.step(0.01)
+	check_equal(flow.bursts.pieces.size(), 2, "forgotten from its line")
+	check_equal(paid[0], 0, "no payoff for it")
+	for at in range(1, 3):
+		combat.call("hit", 0, pieces[at], 10000.0)
+		flow.step(0.01)
+	check_equal(paid[0], 1, "the line ends with the others, once")
+	events.burst_paid.disconnect(on_paid)
+
+
+## A burst whose adds all crumble with it (none stays) leaves no line: the body is not marked bursting,
+## and its payoff is its death's, at once.
+func test_a_burst_with_nothing_that_stays_pays_at_once() -> void:
+	_bursting(&"ember_imp")
+	boss_data.phases[0].adds[0].stays = false
+	_start(1)
+	var rewards: Node = root.get_node("Rewards")
+	var boss: Actor = _boss()
+	var carried: int = boss.inventory.carried_kept()
+	var coins: int = rewards.call("coins_of", 0)
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(flow.bursts.pieces.is_empty(), "no line")
+	check(not is_instance_valid(boss) or not boss.bursting, "not bursting")
+	check_equal(rewards.call("coins_of", 0), coins + carried, "its coins paid as it died")
+
+
+## `RoomAdds` keeps its lists in step through adds that stay and adds that crumble, mixed: as their
+## caller dies those that stay are forgotten, the others wait with no caller; a freed one is forgotten.
+func test_room_adds_keep_their_lists_in_step() -> void:
+	var room := RoomAdds.new()
+	var caller := Node.new()
+	var other := Node.new()
+	var bodies: Array[Node] = []
+	for i in 5:
+		bodies.append(Node.new())
+	room.track(bodies[0], caller, 0, true)
+	room.track(bodies[1], caller, 0, false)
+	room.track(bodies[2], other, 1, true)
+	room.track(bodies[3], caller, 0, true)
+	room.track(bodies[4], caller, 2, false)
+	room.orphan(caller)
+	check_equal(room.adds, [bodies[1], bodies[2], bodies[4]] as Array[Node], "those that stay are forgotten as their caller dies")
+	check_equal(room.callers, [null, other, null] as Array[Node], "the others wait with no caller")
+	check_equal(room.keys, PackedInt32Array([0, 1, 2]), "their keys kept")
+	check_equal(room.stays, PackedByteArray([0, 1, 0]), "and whether they stay")
+	bodies[2].free()
+	check_equal(room.forget_gone(), 1, "a freed one is forgotten")
+	check(room.adds.size() == room.callers.size() and room.callers.size() == room.keys.size() and room.keys.size() == room.stays.size(), "the four lists in step")
+	room.clear()
+	check(room.stays.is_empty() and room.adds.is_empty(), "cleared")
+	for body: Node in [bodies[0], bodies[1], bodies[3], bodies[4], caller, other]:
+		body.free()

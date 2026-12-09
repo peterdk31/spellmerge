@@ -1,0 +1,51 @@
+{
+	"version": 1,
+	"kind": "held",
+	"family": "held",
+	"seconds": 1.0,
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 160,
+				"to": 260,
+				"q": 1.2,
+				"curve": "arch"
+			}
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": 20,
+			"filter": {
+				"type": "band",
+				"from": 700,
+				"q": 1.4
+			},
+			"amp": {
+				"shape": "flat",
+				"attack": 0.0
+			},
+			"gain": -10
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 120,
+				"q": 0.8
+			},
+			"gain": -4
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.22,
+			"size": 1.1
+		},
+		"lowpass": 1400
+	},
+	"gain": 2,
+	"notes": "The Bound Three rearing up for a slam: a deep heave as the stone head lifts, the bound shafts creaking slowly. 2 dB over the family's level (gain 2): it is a telegraph, heard off screen."
+}

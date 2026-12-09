@@ -1,0 +1,76 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="10_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_part"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.svg" id="15_rime"]
+
+[node name="RimeStaff" type="Node2D"]
+script = ExtResource("1_actor")
+body_offset = Vector2(0, -26)
+hand_offset = Vector2(0, -38)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 11.0
+offset = Vector2(0, -26)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("10_footprint")
+radius = 9.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+full_speed = 160.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Staff" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+texture = ExtResource("15_rime")
+offset = Vector2(0, -46)
+script = ExtResource("11_part")
+lean = 10.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.6
+squash = 0.08
+sway = 2.5
+sway_rate = 0.6
+tap = 1.5
+wall_squash = 0.25
+shudder = 1.6
+fling = 2.0
+carries_face = true
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-5, -31)
+glow = Color(0.769, 0.965, 0.949, 1)

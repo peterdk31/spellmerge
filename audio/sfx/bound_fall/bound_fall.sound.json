@@ -1,0 +1,96 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "boss",
+	"seconds": 1.7,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.04,
+		"seed": 93
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1000,
+				"q": 0.9
+			},
+			"length": 0.12,
+			"drive": 2.4,
+			"amp": {
+				"attack": 0.003,
+				"shape": "perc",
+				"power": 1.5
+			},
+			"gain": -10
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 100,
+				"to": 28
+			},
+			"start": 0.008,
+			"length": 0.6,
+			"drive": 2.8,
+			"amp": {
+				"attack": 0.012,
+				"shape": "perc",
+				"power": 1.6
+			},
+			"gain": -2
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 480,
+				"to": 26
+			},
+			"filter": {
+				"type": "band",
+				"from": 1000,
+				"q": 1.3
+			},
+			"start": 0.01,
+			"length": 1.5,
+			"drive": 1.8,
+			"amp": {
+				"attack": 0.006,
+				"shape": "perc",
+				"power": 1.0
+			},
+			"gain": -6
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 40,
+				"to": 20
+			},
+			"filter": {
+				"type": "band",
+				"from": 800,
+				"q": 1.5
+			},
+			"start": 0.45,
+			"length": 1.2,
+			"amp": {
+				"attack": 0.05,
+				"shape": "perc",
+				"power": 0.9
+			},
+			"gain": -10
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.3,
+			"size": 1.6
+		},
+		"lowpass": 1500
+	},
+	"notes": "The last of the Bound Three falling: a crack and a deep thud, a long clatter of wood over the floor, a few last splinters rolling to a stop."
+}

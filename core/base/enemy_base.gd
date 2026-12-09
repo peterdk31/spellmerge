@@ -20,6 +20,10 @@ extends Resource
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false
+## True for a body that is no boss but shows a health bar with its name in the HUD's bars, as a boss
+## does, with no banner and no entrance cue (`bar_shown`): the pieces a boss bursts into, or any foe
+## worth a bar. A boss always shows one.
+@export var shows_bar: bool = false
 ## Its line of lore for people (boss OB3; the boss's entrance banner shows it, OB16): why it fights,
 ## one line of at most `StoryValidator.MAX_LORE_CHARS` characters, checked with the other words of the
 ## game (`Registry.validate_story`). A boss has one; a stray may leave it empty.
@@ -28,6 +32,10 @@ extends Resource
 ## the room's (`RoomBase.music`), and its phases raise its intensity (`EnemyPhase.intensity`). A
 ## sub-resource of its data, so the music comes with the boss (decision 17).
 @export var music: MusicTrack = null
+## The intensity its music starts at, before any phase (1: the first layer; `MusicTrack`): the pieces a
+## body bursts into (`EnemyPhase.bursts`) wear their caller's track where the burst left it, so the
+## music goes on as it was.
+@export_range(1, 4) var music_from: int = 1
 ## The sound its death plays in place of its death cue's (`enemy_death`, `boss_death`; empty: the
 ## cue's own), so a boss splinters as only it does while the cue stays everyone's.
 @export var death_sound: StringName = &""
@@ -132,6 +140,11 @@ func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
 
 
+## True when it shows a bar in the HUD: a boss, or a foe that `shows_bar`.
+func has_bar() -> bool:
+	return boss or shows_bar
+
+
 ## True when it fights in biome `biome` in row `depth` of a run's map (0 the first room).
 func fights_in(biome: StringName, depth: int) -> bool:
 	return biomes.has(biome) and depth >= min_depth
@@ -172,7 +185,8 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1) -> StaffCards:
 ## a staff entry's problems, a phase without a condition or with too many staffs, its stats' or a
 ## phase's stats' problems (`ActorStats.problems`), a phase's adds' problems (`EnemyAdds.problems`:
 ## whether the enemy is in the registry is `Registry`'s to know, checked by the enemy data's test), a
-## health per player that is not a number, a cost below 1, a depth below 0 or a biome twice.
+## health per player that is not a number, a cost below 1, a depth below 0, a biome twice, or a
+## phase that bursts (`EnemyPhase.bursts`) but is not the last, leaves nothing that stays or names waves.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, MAX_STAFFS)
 	if stats != null:
@@ -219,6 +233,14 @@ func problems() -> PackedStringArray:
 				continue
 			for line: String in phase.adds[k].problems():
 				found.append("%s: phase %d adds %d: %s" % [id, at, k, line])
+		if phase.bursts and at != phases.size() - 1:
+			found.append("%s: phase %d bursts, but phases come after it; only the last phase may burst." % [id, at])
+		if phase.bursts and not phase.bursts_into_any():
+			found.append("%s: phase %d bursts into nothing: give it an adds entry that stays, with a count." % [id, at])
+		if phase.bursts:
+			for entry: EnemyAdds in phase.adds:
+				if entry != null and entry.has_waves():
+					found.append("%s: phase %d bursts, so its adds '%s' never call waves (the body is gone); take the waves out." % [id, at, entry.enemy])
 		if phase.staffs.size() > MAX_STAFFS:
 			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), MAX_STAFFS])
 		for k in phase.staffs.size():

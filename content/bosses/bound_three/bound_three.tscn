@@ -1,0 +1,156 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="10_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_part"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/foot@2x.svg" id="12_foot"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/binding@2x.png" id="13_binding"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/flare_staff/staff@2x.svg" id="14_flare"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.svg" id="15_rime"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/cairn_staff/staff@2x.svg" id="16_cairn"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/flare_eyes@2x.png" id="17_flare_eyes"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_eyes@2x.png" id="18_rime_eyes"]
+
+[node name="BoundThree" type="Node2D"]
+script = ExtResource("1_actor")
+body_offset = Vector2(0, -30)
+hand_offset = Vector2(0, -46)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 22.0
+offset = Vector2(0, -30)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("10_footprint")
+radius = 14.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+full_speed = 120.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Foot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+texture = ExtResource("12_foot")
+offset = Vector2(0, -14)
+script = ExtResource("11_part")
+squash = 0.1
+tap = 1.5
+taps = 2
+tap_every = 1.8
+wall_squash = 0.2
+shudder = 1.2
+fling = 1.2
+
+[node name="StaffLeft" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(-4, -24)
+rotation = -0.42
+texture = ExtResource("14_flare")
+offset = Vector2(0, -46)
+script = ExtResource("11_part")
+lean = 8.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.4
+sway = 3.0
+sway_rate = 0.55
+wall_squash = 0.2
+shudder = 2.0
+fling = 2.4
+
+[node name="FlareEyes" type="Sprite2D" parent="Sprite/Foot/StaffLeft"]
+use_parent_material = true
+position = Vector2(0, -60)
+texture = ExtResource("17_flare_eyes")
+hframes = 2
+script = ExtResource("11_part")
+fling = 2.0
+pose_frames = PackedInt32Array(0, 1, 0, 1, 1, 1, 1)
+
+[node name="StaffRight" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(4, -24)
+rotation = 0.42
+texture = ExtResource("15_rime")
+offset = Vector2(0, -46)
+script = ExtResource("11_part")
+lean = 8.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.0
+sway = 3.0
+sway_rate = 0.65
+wall_squash = 0.2
+shudder = 2.0
+fling = 2.4
+
+[node name="RimeEyes" type="Sprite2D" parent="Sprite/Foot/StaffRight"]
+use_parent_material = true
+position = Vector2(0, -60)
+texture = ExtResource("18_rime_eyes")
+hframes = 2
+script = ExtResource("11_part")
+fling = 2.0
+pose_frames = PackedInt32Array(0, 1, 0, 1, 1, 1, 1)
+
+[node name="StaffMiddle" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("16_cairn")
+offset = Vector2(0, -46)
+script = ExtResource("11_part")
+lean = 5.0
+lag = 2.0
+swish = 3.0
+swish_rate = 1.6
+sway = 2.0
+sway_rate = 0.45
+wall_squash = 0.25
+shudder = 1.6
+fling = 2.0
+carries_face = true
+
+[node name="Binding" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("13_binding")
+hframes = 2
+script = ExtResource("11_part")
+shudder = 2.6
+fling = 3.0
+pose_frames = PackedInt32Array(0, 0, 0, 1, 0, 0, 1)
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-5, -43)
+glow = Color(0.478, 0.463, 0.58, 1)

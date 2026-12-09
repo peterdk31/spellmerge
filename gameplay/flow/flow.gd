@@ -324,6 +324,9 @@ var _departure_told: bool = false
 var _rising_told: bool = false
 ## The adds standing, each with the body that called it (boss plan OB13).
 var adds: RoomAdds = RoomAdds.new()
+## The pieces of each body that burst, by the body they burst from (`EnemyPhase.bursts`): when the last
+## of a line falls, its payoff is told (`burst_paid`).
+var bursts: BurstLines = BurstLines.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
 var boss_intro: BossIntroHold = BossIntroHold.new()
 ## A biome's world (connected biomes CB3; its map is the state), its rooms' life, and what the
@@ -433,6 +436,7 @@ func _ready() -> void:
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_biome_chosen.connect(_on_run_biome_chosen)
 	events.adds_requested.connect(_on_adds_requested)
+	events.burst_requested.connect(_on_burst_requested)
 	events.floor_touched.connect(_on_floor_touched)
 
 
@@ -447,6 +451,8 @@ func step(delta: float) -> void:
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
+		# A burst's piece freed with no death told leaves its line (no payoff for it).
+		bursts.forget_gone()
 	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
 		# The run ended in its step (the portal home): nothing more of it steps.
 		return
@@ -1314,9 +1320,15 @@ func _on_player_left(player: int) -> void:
 		_restart_left = restart_delay()
 
 
-func _on_enemy_died(_player: int, enemy: Node, _position: Vector2, _shot: int) -> void:
+func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
 	contents.forget(enemy)
 	adds.orphan(enemy)
+	var finished: Array = bursts.fell(enemy)
+	if not finished.is_empty() and events != null:
+		# The last piece of a burst fell: the payoff its body's death held back is due.
+		var data: EnemyBase = _enemy_data_of(finished[1] as StringName)
+		if data != null:
+			events.burst_paid.emit(finished[0] as int, data, player, position)
 	var at: int = _enemies.find(enemy)
 	if at >= 0:
 		# Its room is checked at Flow's next step (`_step_biome`).
@@ -1712,6 +1724,7 @@ func spawn_style_for(data: EnemyBase) -> SpawnStyle:
 func _forget_enemies() -> void:
 	_enemies.clear()
 	adds.clear()
+	bursts.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -1738,15 +1751,47 @@ func _count_players() -> void:
 ## ring round the body or at the room's enemy spawns, each spawning (`_stand_enemy`). Only for a body Flow stood,
 ## while a room is up; an id the registry has no enemy for stands nothing (a warning).
 func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> void:
-	if entry == null or world == null or state == State.IDLE:
+	var caller: Actor = _enemy_of(actor) if entry != null and world != null and state != State.IDLE else null
+	if caller != null:
+		_stand_adds(caller, entry, key, wave)
+
+
+## The body `actor` bursts into the adds of its phase `phase` (`burst_requested`, `EnemyPhase.bursts`):
+## each entry's burst stands as `adds_requested` stands one, and the pieces of the entries that stay
+## are its line (`bursts`); if any piece stood, the body is marked `bursting` and crumbles, its payoff
+## held back for the last of its line (`burst_paid`). If none could stand it lives on: the fight is
+## never won for free.
+func _on_burst_requested(actor: int, phase: int) -> void:
+	var caller: Actor = _enemy_of(actor) if world != null and state != State.IDLE else null
+	if caller == null or caller.data == null or phase < 0 or phase >= caller.data.phases.size() or caller.data.phases[phase] == null:
 		return
-	var caller: Actor = _enemy_of(actor)
-	if caller == null:
+	var entries: Array[EnemyAdds] = caller.data.phases[phase].adds
+	var stood: int = 0
+	for k in mini(entries.size(), Phases.ADDS_MOST):
+		var entry: EnemyAdds = entries[k]
+		if entry == null or entry.count + entry.per_player <= 0:
+			continue
+		for piece: Actor in _stand_adds(caller, entry, Phases.adds_key(phase, k), false):
+			stood += 1
+			if entry.stays:
+				bursts.track(piece, caller.id, caller.data.id)
+	if stood == 0:
+		push_warning("Flow: '%s' could not burst (no piece stood); it fights on." % caller.name)
 		return
+	# Its payoff waits for its line; with no piece that stays (only adds that crumble with it), none.
+	caller.bursting = bursts.standing(caller.id) > 0 and not caller.is_dying()
+	events.crumble_requested.emit(caller.id)
+
+
+## The adds `entry` of `caller` (its entry `key`; a `wave` or its phase's burst) stood: as many as the
+## entry names for the wizards in play, under its cap of those alive, on a ring round the body or at
+## the room's enemy spawns, each spawning (`_stand_enemy`); those that stood.
+func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array[Actor]:
+	var stood: Array[Actor] = []
 	var data: EnemyBase = _enemy_data_of(entry.enemy)
 	if data == null or data.scene == null:
 		push_warning("Flow: '%s' calls the adds '%s', which the registry has no enemy for." % [caller.name, entry.enemy])
-		return
+		return stood
 	var players: int = _players_in_play()
 	var wanted: int = entry.wave_for(players) if wave else entry.burst_for(players)
 	var count: int = entry.allowed(wanted, adds.alive(caller, key), players)
@@ -1771,7 +1816,9 @@ func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> v
 		# An add spawns in as the room's enemies do (enemy spawning, the owner's question 3).
 		var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true)
 		if add != null:
-			adds.track(add, caller, key)
+			adds.track(add, caller, key, entry.stays)
+			stood.append(add)
+	return stood
 
 
 ## The enemy standing in the room whose actor id is `actor`, or null.

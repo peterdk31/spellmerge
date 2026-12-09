@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The enemies and the Old Broom drawn at 2x detail from their own shapes (ART1; the owner,
+"""The enemies, the Old Broom and the Bound Three drawn at 2x detail from their own shapes (ART1; the owner,
 2026-11-26: "hand-redraw first", each by shape and light rules of its own, as the staff heads).
 
 Each sprite below is its parts in world units on its 1x art's grid (so it keeps its silhouette,
@@ -12,7 +12,7 @@ one-art-pixel outline.
 
     tools/enemy_art.py           # writes every sprite
     tools/enemy_art.py --check   # fails when a file differs from what the rules draw
-    tools/enemy_art.py ember_imp # only these (an enemy's folder name, or old_broom)
+    tools/enemy_art.py ember_imp # only these (an enemy's folder name, old_broom or bound_three)
 """
 
 from __future__ import annotations
@@ -467,6 +467,107 @@ def broom_portrait() -> Canvas:
     return sheet
 
 
+# --- the Bound Three ---------------------------------------------------------------------------
+
+BOUND = ROOT / "content/bosses/bound_three"
+# Each staff's sprite: 20x48 world units, its pivot (where it is bound) at the bottom middle.
+STAFF_SIZE = (20, 48)
+
+
+def _shaft(top: float, seed: int, charred: bool = False) -> list[Part]:
+    """A staff's wooden shaft from `top` down to its bound end, grain along it, a worn band."""
+    return [
+        rod((10.0, top), (10.0, 45.6), 2.1, 1.7, material="Wood", surface="grain", seed=seed, cracks=[[(9.4, top + 12.0), (9.8, top + 14.6)]]),
+        box(7.6, top + 18.0, 12.4, top + 20.2, corner=0.6, material="Oil" if charred else "Wood", surface="board"),
+    ]
+
+
+def flare_staff() -> list[Part]:
+    """The Flare staff: a charred knot under a crown of fire, an ember band, on a shaft."""
+    flames = []
+    for base_x, tip, w, seed in ((5.6, (4.6, 2.0), 1.6, 1), (10.0, (10.0, 0.4), 2.0, 2), (14.4, (15.4, 2.0), 1.6, 3), (7.8, (7.4, 3.4), 1.2, 4), (12.2, (12.8, 3.4), 1.2, 5)):
+        flames.append(poly([(base_x - w, 6.4), (tip[0], tip[1]), (base_x + w, 6.4)], material="Fire", surface="flame", bevel=0.5, seam=False, seed=seed))
+    return [
+        *_shaft(13.0, 21, charred=True),
+        box(7.4, 22.0, 12.6, 23.8, corner=0.5, material="Fire", glint=True),
+        ball((10.0, 10.4), 5.0, 4.2, material="Wood", surface="grain", cracks=[[(7.6, 9.0), (8.8, 10.8), (8.2, 12.2)]]),
+        box(4.4, 5.2, 15.6, 8.6, corner=1.2, material="Fire", surface="flame", seam=False),
+        *flames,
+    ]
+
+
+def rime_staff() -> list[Part]:
+    """The Rime staff: a wooden crook with icicles hanging in its hook and an ice band, on a shaft."""
+    return [
+        *_shaft(12.0, 22),
+        box(7.2, 2.6, 12.8, 13.6, corner=1.2, material="Wood", surface="grain", seed=23),
+        box(7.2, 2.6, 18.2, 6.0, corner=1.8, material="Wood", surface="board", seed=24),
+        box(14.6, 2.6, 18.2, 10.4, corner=1.2, material="Wood", surface="grain", seed=25),
+        poly([(12.6, 6.0), (14.6, 6.0), (13.6, 9.2)], material="Ice", surface="streak", glint=True),
+        poly([(14.4, 10.0), (18.4, 10.0), (17.2, 12.4), (16.4, 13.6), (15.6, 12.4)], material="Ice", surface="streak", glint=True),
+        box(6.4, 13.2, 13.6, 15.4, corner=0.6, material="Ice", surface="streak", glint=True),
+        poly([(1.8, 4.4), (7.4, 3.0), (7.4, 6.4)], material="Ice", surface="streak", glint=True, seam=False),
+    ]
+
+
+def cairn_staff() -> list[Part]:
+    """The Cairn staff: a heavy capstone of stacked stone, a riveted stone collar and gold studs, on
+    a shaft."""
+    return [
+        *_shaft(14.0, 26),
+        box(6.4, 12.6, 13.6, 15.6, corner=0.6, material="Stone", surface="rivets"),
+        box(3.0, 6.4, 17.0, 13.2, corner=1.6, bevel=0.9, material="Stone", surface="speckle", seed=27, cracks=[[(13.6, 7.2), (14.4, 8.8), (14.0, 10.2)]]),
+        box(4.6, 1.6, 15.4, 7.0, corner=1.6, bevel=0.9, material="Stone", surface="speckle", seed=28),
+        ball((5.0, 9.8), 0.9, 0.9, material="Spark", glint=True),
+        ball((15.0, 9.8), 0.9, 0.9, material="Spark", glint=True),
+    ]
+
+
+def bound_binding(frame: int) -> list[Part]:
+    """The cord lashing the three staffs at their hilts (18x12): three wraps of frayed cord and a
+    knot, loose ends hanging; in frame 1 straining, its wraps pulled thin and fraying apart."""
+    strain = frame == 1
+    parts: list[Part] = []
+    for n, y in enumerate((3.2, 6.0, 8.8)):
+        thick = 0.9 if strain else 1.25
+        lean = (0.9 if n % 2 else -0.9) if strain else 0.0
+        parts.append(rod((2.2, y - lean), (15.8, y + lean), thick, material="Oil", surface="wrap", seed=30 + n))
+    parts += [
+        ball((9.0, 6.0), 2.4 if not strain else 1.9, 2.0, material="Oil", surface="wrap"),
+        rod((10.4, 7.2), (12.6, 11.2), 0.55, 0.35, material="Oil"),
+        rod((8.0, 7.4), (6.6, 11.0), 0.55, 0.35, material="Oil"),
+    ]
+    if strain:
+        parts += [rod((2.4, 2.4), (0.8, 0.8), 0.35, material="Oil"), rod((15.6, 9.6), (17.2, 11.0), 0.35, material="Oil"), rod((15.4, 2.6), (17.0, 1.2), 0.35, material="Oil")]
+    return parts
+
+
+def bound_foot() -> list[Part]:
+    """Its shared foot (18x14): the three butt ends splaying under the cord, each capped, standing
+    on one point."""
+    return [
+        rod((9.0, 2.4), (3.6, 11.2), 1.5, 1.1, material="Wood", surface="grain", seed=33),
+        rod((9.0, 2.4), (14.4, 11.2), 1.5, 1.1, material="Wood", surface="grain", seed=34),
+        rod((9.0, 2.4), (9.0, 11.8), 1.6, 1.2, material="Wood", surface="grain", seed=35),
+        poly([(2.0, 10.8), (5.2, 10.8), (3.6, 12.8)], material="Fire", glint=True),
+        poly([(12.8, 10.8), (16.0, 10.8), (14.4, 12.8)], material="Ice", surface="streak", glint=True),
+        poly([(7.4, 11.4), (10.6, 11.4), (9.0, 13.4)], material="Stone", surface="speckle"),
+    ]
+
+
+def _head_eye(cx: float, material: str, narrow: bool) -> list[Part]:
+    """One eye of a side head: a dark socket with a light of its element in it, narrowed winding up."""
+    light = PALETTE[material][2]
+    if narrow:
+        return [box(cx - 2.0, 1.8, cx + 2.0, 3.6, corner=0.6, colour=OUTLINE, seam=False), box(cx - 1.2, 2.3, cx + 1.2, 3.1, colour=light, seam=False)]
+    return [ball((cx, 2.8), 1.9, 1.7, colour=OUTLINE, seam=False), ball((cx + 0.3, 2.8), 1.0, 1.0, colour=light, seam=False)]
+
+
+def bound_eyes(material: str) -> Canvas:
+    """A side head's eyes (12x6, two frames: open, narrowed as it winds up), lit in its element."""
+    return sr.strip([_head_eye(3.2, material, False) + _head_eye(8.8, material, False), _head_eye(3.2, material, True) + _head_eye(8.8, material, True)], 12, 6)
+
+
 SPRITES: dict[str, Callable[[], list[Part]]] = {
     "bone_husk": bone_husk,
     "bone_scepter": bone_scepter,
@@ -493,22 +594,30 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[BROOM / "eyes@2x.svg"] = broom_eyes
     out[BROOM / "brows@2x.svg"] = broom_brows
     out[BROOM / "portrait@2x.svg"] = broom_portrait
+    out[BOUND / "binding@2x.png"] = lambda: sr.strip([bound_binding(f) for f in range(2)], 18, 12)
+    out[BOUND / "foot@2x.svg"] = lambda: sr.draw(bound_foot(), 18, 14)
+    out[BOUND / "flare_staff" / "staff@2x.svg"] = lambda: sr.draw(flare_staff(), *STAFF_SIZE)
+    out[BOUND / "rime_staff" / "staff@2x.svg"] = lambda: sr.draw(rime_staff(), *STAFF_SIZE)
+    out[BOUND / "cairn_staff" / "staff@2x.svg"] = lambda: sr.draw(cairn_staff(), *STAFF_SIZE)
+    out[BOUND / "flare_eyes@2x.png"] = lambda: bound_eyes("Fire")
+    out[BOUND / "rime_eyes@2x.png"] = lambda: bound_eyes("Ice")
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="write nothing; fail when a file differs")
-    parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, or old_broom)")
+    parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, old_broom or bound_three)")
     args = parser.parse_args(argv)
     every = files()
-    known = {path.parent.name for path in every}
+    # A sprite's folder, and a boss's folder for a sprite in one of its subfolders (bound_three/flare_staff).
+    known = {path.parent.name for path in every} | {path.parent.parent.name for path in every if path.parent.parent.parent.name == "bosses"}
     unknown = [n for n in args.names if n not in known]
     if unknown:
         parser.error(f"no such sprite: {', '.join(unknown)}")
     status = 0
     for path, draw in every.items():
-        if args.names and path.parent.name not in args.names:
+        if args.names and not set(args.names) & {path.parent.name, path.parent.parent.name}:
             continue
         picture = draw()
         data = picture.png() if path.suffix == ".png" else picture.svg().encode("utf-8")

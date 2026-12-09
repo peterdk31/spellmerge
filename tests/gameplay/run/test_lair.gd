@@ -26,9 +26,16 @@ func _crypt() -> RunDefinition:
 	return _registry.get_resource(&"runs", &"crypt") as RunDefinition
 
 
-## The registry's content, with the stand-in mini boss among its enemies from `min_depth` on (-1: none).
+## The registry's content, with the stand-in mini boss among its enemies from `min_depth` on (-1: none)
+## as its only mini boss (the game's own, the Bound Three among them, are left out: each test's numbers
+## are the stand-in's).
 func _content(min_depth: int = 0) -> RunContent:
 	var content: RunContent = _registry.run_content()
+	var plain: Array[EnemyBase] = []
+	for enemy: EnemyBase in content.enemies:
+		if not enemy.is_mini_boss():
+			plain.append(enemy)
+	content.enemies = plain
 	if min_depth >= 0:
 		StandInMiniBoss.added(content, StandInMiniBoss.make(_registry, &"crypt", min_depth))
 	return content
@@ -116,12 +123,6 @@ func test_a_mini_boss_fights_only_in_its_own_pool() -> void:
 func test_no_lair_without_a_mini_boss() -> void:
 	var crypt: RunDefinition = _crypt()
 	var content: RunContent = _content(-1)
-	# Without any mini boss, whatever the content holds (the Bone Heap among them, once it is in).
-	var plain: Array[EnemyBase] = []
-	for enemy: EnemyBase in content.enemies:
-		if not enemy.is_mini_boss():
-			plain.append(enemy)
-	content.enemies = plain
 	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
 	check(not crypt.biomes[0].biome_lines(content, shapes).has(crypt.biomes[0].line_of(&"lair")), "the lair's line left out")
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "and the crypt sound")

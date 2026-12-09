@@ -73,8 +73,9 @@ extends Node2D
 ## `Actors.touching`: a dust heap walked into, boss plan OB5). In a room with holes the move is slid
 ## in two parts (hub rework HR-H1, `RoomGrid.walk_body`): what crosses holes, then its own walk, which
 ## stops at a hole's lip. A Void Step's wearer (`Mover.walks_void`) walks the void between a biome's
-## pieces as floor (`RoomGrid.walk_mask`), its built walls and holes as anyone's; standing there it is
-## in no place (`room` NO_PLACE), and if the relic comes off there it falls (`_off_void`).
+## pieces as floor (`RoomGrid.walk_mask`), its built walls and holes as anyone's; on the dark outside
+## every piece it is in no place (`room` NO_PLACE; off a slab inside a piece's rectangle, that piece's),
+## and if the relic comes off over the void it falls (`_off_void`), once landed if it was in the air.
 ##
 ## Falls (hub rework HR-H2, docs/milestones/hub-rework.md, "Holes" 4 and 5): right after its move, a
 ## body that walks whose centre is over a hole and that crosses nothing (no move of its Mover left,
@@ -1166,7 +1167,8 @@ func move(delta: float) -> void:
 		_check_ground(crossed, found)
 	if over_void and not void_walk and not flying:
 		_off_void()
-	mover.on_void = over_void and void_walk
+	# In the air it is still over the void until it lands, walker or not (`_off_void` there).
+	mover.on_void = over_void and (void_walk or flying)
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
 		room = walked_room

@@ -435,7 +435,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 					at -= heading * 0.5
 					left += 0.5
 					reach += a.distance_to(at)
-					var way: Vector2 = _job_walls._bounced(at, heading, heading)
+					var way: Vector2 = _job_walls._bounced(at, heading, heading, RoomGrid.PAST_VOID if crosses else 255)
 					_fit_path(at_piece + 2)
 					_path[at_piece + 1] = at
 					var added: int = 0

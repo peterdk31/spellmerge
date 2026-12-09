@@ -2172,7 +2172,7 @@ func _step_biome(delta: float) -> bool:
 		if not actor.is_down() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
 			if gates.is_open(actor.room) and locks.is_open(actor.room):
 				_enter_biome_room(actor.room)
-			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()):
+			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()) and not _gate_held(actor.room):
 				_enter_from_void(actor.room)
 	for room in life.rooms():
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED):
@@ -2196,6 +2196,18 @@ func _step_biome(delta: float) -> bool:
 ## room's rectangle, off its slab, is in its place but not on its floor).
 func _on_floor(actor: Actor) -> bool:
 	return projectiles == null or not projectiles.grid().is_void(actor.place())
+
+
+## True while room `room` is the gate (`GatherDoors.RULE_GATE`) and a sealed fight holds a wizard (the
+## gate's `held` rule, decision 25): it opens to nobody, from the void neither, until that fight ends.
+func _gate_held(room: int) -> bool:
+	if gates.rule_of(room) != GatherDoors.RULE_GATE:
+		return false
+	for wizard: Node2D in _wizards:
+		var other := wizard as Actor if is_instance_valid(wizard) else null
+		if other != null and other.room >= 0 and life.has(other.room, RoomLife.SEALED):
+			return true
+	return false
 
 
 ## A wizard came into shut room `room` past its doors (Void Step, the owner, 2026-12-09: only a void

@@ -68,8 +68,9 @@ static func may_go(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap)
 		return false
 	var place: int = wizard.room
 	if place < 0:
-		# Over the void between the pieces (Void Step): in no room, so in no fight; it may go.
-		return true
+		# Over the void between the pieces (Void Step: only its wearer stands there): in no room, so
+		# in no fight; it may go.
+		return wizard.mover != null and wizard.mover.on_void
 	if place < life.rooms():
 		return calm(place, life)
 	var bridge: int = place - life.rooms()

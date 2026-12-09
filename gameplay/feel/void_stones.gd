@@ -40,8 +40,9 @@ const SHIMMER: float = 0.12
 ## The shimmer's speed, in turns a second, and how far apart in its turn two stones are by their place.
 const SHIMMER_SPEED: float = 0.7
 const SHIMMER_SPREAD: float = 0.045
-## At most this many stones at once (16 a seat); a full pool takes the faintest.
-const MAX_STONES: int = 64
+## At most this many stones at once (32 a seat, more than a wearer lays in FADE_OUT at a dash); a full
+## pool takes the faintest.
+const MAX_STONES: int = 128
 ## One art pixel in world pixels (2x detail).
 const ART: float = 1.0 / ArtDetail.DETAIL
 ## The stone, in art pixels, its middle on the feet: r its rim (Void base), b its body (Void light),
@@ -72,6 +73,9 @@ var _under: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _side: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 var _clock: float = 0.0
 var _count: int = 0
+## SHAPE's drawn art pixels, worked out once: each one's corner from the stone's middle and its colour.
+var _cells: PackedVector2Array = PackedVector2Array()
+var _cell_colours: PackedColorArray = PackedColorArray()
 
 
 func _init() -> void:
@@ -80,6 +84,13 @@ func _init() -> void:
 	_lit.resize(MAX_STONES)
 	_seat.resize(MAX_STONES)
 	_seat.fill(-1)
+	var corner: Vector2 = -Vector2(SHAPE[0].length(), SHAPE.size()) * 0.5 * ART
+	for y in SHAPE.size():
+		for x in SHAPE[y].length():
+			var key: String = SHAPE[y][x]
+			if key != ".":
+				_cells.append(corner + Vector2(x, y) * ART)
+				_cell_colours.append(COLOURS[key])
 
 
 func _ready() -> void:
@@ -182,20 +193,13 @@ func _free_slot() -> int:
 
 
 func _draw() -> void:
-	var rows: int = SHAPE.size()
-	var columns: int = SHAPE[0].length()
-	var corner: Vector2 = -Vector2(columns, rows) * 0.5 * ART
+	var pixel := Vector2(ART, ART)
 	for i in MAX_STONES:
 		if _seat[i] < 0 or _lit[i] <= 0.0:
 			continue
 		var turn: float = _clock * SHIMMER_SPEED + (_at[i].x + _at[i].y) * SHIMMER_SPREAD
 		var alpha: float = _lit[i] * BRIGHT * (1.0 - SHIMMER * (0.5 + 0.5 * sin(turn * TAU)))
-		for y in rows:
-			var row: String = SHAPE[y]
-			for x in columns:
-				var key: String = row[x]
-				if key == ".":
-					continue
-				var colour: Color = COLOURS[key]
-				colour.a = alpha
-				draw_rect(Rect2(_at[i] + corner + Vector2(x, y) * ART, Vector2(ART, ART)), colour)
+		for c in _cells.size():
+			var colour: Color = _cell_colours[c]
+			colour.a = alpha
+			draw_rect(Rect2(_at[i] + _cells[c], pixel), colour)

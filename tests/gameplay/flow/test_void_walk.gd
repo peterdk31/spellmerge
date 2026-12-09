@@ -324,3 +324,29 @@ func test_walking_the_void_survives_a_snapshot() -> void:
 	check(body.mover.walks_void and body.mover.on_void and body.place() == at, "it walks the void again, over it where it stood")
 	_ticks(30)
 	check(not body.is_falling() and _grid().is_void(body.place()), "and stands there")
+
+
+func test_the_gate_held_by_a_sealed_fight_opens_from_the_void_neither() -> void:
+	_start(2, &"fight", &"boss", [IMP, IMP], [IMP])
+	# Seat 1 steps into the antechamber: its fight seals, which holds the gate (decision 25).
+	var inside: PackedVector2Array = _route(0, WEST)
+	var route: PackedVector2Array = _route(0, EAST)
+	if inside.is_empty() or route.is_empty():
+		check(false, "ways across the dark from the nave")
+		return
+	_wizard(1).set_place(inside[3])
+	_ticks(4)
+	check(flow.life.has(WEST, RoomLife.SEALED), "the antechamber's fight sealed with seat 1 in it")
+	_walk_route(0, route, func() -> bool: return _wizard(0).room == EAST and not _grid().is_void(_wizard(0).place()))
+	_ticks(10)
+	check(_wizard(0).room == EAST, "the wearer stands on the court's floor")
+	check(not flow.gates.is_open(EAST) and not flow.life.has(EAST, RoomLife.ENTERED), "the held gate stays shut, the boss's room not entered")
+	for enemy: Node in flow.get(&"_enemies").duplicate():
+		var foe := enemy as Actor
+		if foe != null and foe.room == WEST:
+			events.emit_signal("enemy_died", 0, foe, foe.position, -1)
+			foe.get_parent().remove_child(foe)
+			foe.free()
+	_ticks(240)
+	check(flow.life.has(WEST, RoomLife.CLEARED), "the antechamber cleared")
+	check(flow.gates.is_open(EAST) and flow.life.has(EAST, RoomLife.ENTERED), "no longer held: the wearer standing in it enters it")

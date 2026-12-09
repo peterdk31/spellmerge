@@ -324,10 +324,19 @@ func _lay_piece(grid: RoomGrid, shape: PieceShape, place: Vector2) -> void:
 	for rect: Rect2 in shape.edge_walls:
 		grid.add_wall(_moved(rect, place), false)
 	for rect: Rect2 in shape.walls:
-		if not shape.edge_walls.has(rect):
+		if not _is_edge(shape, rect):
 			grid.add_wall(_moved(rect, place))
 	for rect: Rect2 in shape.holes:
 		grid.add_hole(_moved(rect, place))
+
+
+## Whether `rect`, one of `shape`'s walls, is one of its ground's edge walls (the same body read twice,
+## so the same rectangle but for rounding).
+static func _is_edge(shape: PieceShape, rect: Rect2) -> bool:
+	for edge: Rect2 in shape.edge_walls:
+		if edge.position.is_equal_approx(rect.position) and edge.size.is_equal_approx(rect.size):
+			return true
+	return false
 
 
 static func _moved(rect: Rect2, by: Vector2) -> Rect2:

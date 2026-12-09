@@ -299,6 +299,13 @@ func bursting() -> bool:
 	return _bursting if _of != null and _of.detached else _body.bursting
 
 
+## Takes the burst as it begins (`Actor.begin_burst`), for its death is told in the same step, before
+## the next hand-over.
+func take_burst(bursting_now: bool, sound: StringName) -> void:
+	_bursting = bursting_now
+	_burst_sound = sound
+
+
 func burst_sound() -> StringName:
 	return _burst_sound if _of != null and _of.detached else _body.burst_sound()
 

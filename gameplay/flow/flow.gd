@@ -1779,7 +1779,7 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 		push_warning("Flow: '%s' could not burst (no piece stood); it fights on." % caller.name)
 		return
 	# Its payoff waits for its line; with no piece that stays (only adds that crumble with it), none.
-	caller.bursting = bursts.standing(caller.id) > 0 and not caller.is_dying()
+	caller.begin_burst(bursts.standing(caller.id) > 0 and not caller.is_dying())
 	events.crumble_requested.emit(caller.id)
 
 

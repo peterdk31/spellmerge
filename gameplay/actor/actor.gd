@@ -333,6 +333,13 @@ var is_add: bool = false
 ## (`burst_paid`). State.
 var bursting: bool = false
 
+## Sets `bursting` as its burst begins and hands the view row the same, since its death is told
+## within the step (Flow's burst).
+func begin_burst(on: bool) -> void:
+	bursting = on
+	seen.take_burst(on, burst_sound() if on else &"")
+
+
 ## The sound its burst's crumble sounds (its phase's `EnemyPhase.burst_sound`; `&""`: the death cue's
 ## own): read as its death is told (Feel's death moment).
 func burst_sound() -> StringName:

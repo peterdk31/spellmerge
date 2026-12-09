@@ -240,7 +240,7 @@ func test_a_boss_kill_stands_the_game_still_for_its_ticks() -> void:
 	# A boss bursting into pieces (`Actor.bursting`): its stop waits for the last of them (`burst_paid`).
 	var burst: Actor = _body(Vector2(80.0, 0.0))
 	burst.data = data
-	burst.bursting = true
+	burst.begin_burst(true)
 	_stop.killed(0, burst, -1)
 	check_equal(_sim.hold_left, 0, "a boss bursting does not stop the game as it crumbles")
 	_stop.cue(&"boss_death", 0)

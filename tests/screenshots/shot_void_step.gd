@@ -3,8 +3,9 @@ extends "res://tests/support/screenshot.gd"
 ## (the nave the start room, the antechamber west, the ossuary court east; tests/support/biome_maps.gd):
 ## P1 wears it and walks off the nave's slab, along the dark under the rooms and up onto another's floor.
 ##
-## Shots: P1 out on the void between the nave and the antechamber, the stepping stones lit under its
-## feet and fading behind it (void_step_crossing, and void_step_stones cropped 4x); P1 walked back out of
+## Shots: P1 out on the void between the nave and the antechamber on a tile of motes (void_step_crossing);
+## stepping on into the next tile, cropped 4x: the new tile's motes rising to meet its feet
+## (void_step_tile_rising) and the one behind coming apart, sinking and fading (void_step_tile_sinking); P1 walked back out of
 ## the antechamber's sealed fight across the void, the imps sealed in behind it (void_step_sealed); from
 ## there its spells flying back over the void at them (the owner: "Spells can also cross if a player
 ## has the relic"; void_step_spell); P1
@@ -12,6 +13,7 @@ extends "res://tests/support/screenshot.gd"
 ## (void_step_secret).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const VoidTilesScript := preload("res://gameplay/feel/void_tiles.gd")
 const WEST: int = 1
 
 
@@ -67,7 +69,19 @@ func _crossing(flow: Node) -> bool:
 		fail("P1 is not on the void")
 		return false
 	await shot("void_step_crossing")
-	snap(wizard.place(), "void_step_stones", Vector2i(56, 32))
+	# Along the lane into the next tile: the new one rising to meet its feet, the one behind sinking.
+	var behind: Vector2 = _tile_middle(wizard.place())
+	_walk.move = (route[2] - route[1]).normalized()
+	for _i in 120:
+		await settle(1)
+		if _tile_middle(wizard.place()) != behind:
+			break
+	_walk.move = Vector2.ZERO
+	var ahead: Vector2 = _tile_middle(wizard.place())
+	await settle(6)
+	save_crop(await grab(), on_screen(ahead), "void_step_tile_rising", Vector2i(40, 32))
+	await settle(8)
+	save_crop(await grab(), on_screen(behind), "void_step_tile_sinking", Vector2i(40, 32))
 	# On into the antechamber: its fight starts and seals.
 	await _walk_route(wizard, PackedVector2Array([wizard.place(), route[2], route[3]]))
 	if not await wait_for(func() -> bool: return (flow.get("life") as RoomLife).has(WEST, RoomLife.SEALED), 120):
@@ -198,3 +212,8 @@ func _clear(grid: RoomGrid, start: Vector2, end: Vector2, rooms: int) -> bool:
 			if (grid.cell_at(point) & (RoomGrid.BUILT_CELL | RoomGrid.MOUTH_CELL | RoomGrid.SOLID_MOST)) != 0 or grid.is_hole(point) or grid.place_at(point) >= rooms:
 				return false
 	return true
+
+
+## The middle of the void tile holding `point` (`VoidTilesScript.TILE`).
+func _tile_middle(point: Vector2) -> Vector2:
+	return ((point / VoidTilesScript.TILE).floor() + Vector2(0.5, 0.5)) * VoidTilesScript.TILE

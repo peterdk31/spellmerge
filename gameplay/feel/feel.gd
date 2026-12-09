@@ -159,7 +159,7 @@ const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomsViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const TeleportLooksScript := preload("res://gameplay/feel/teleport_looks.gd")
-const VoidStonesScript := preload("res://gameplay/feel/void_stones.gd")
+const VoidTilesScript := preload("res://gameplay/feel/void_tiles.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
@@ -668,8 +668,10 @@ var _masked_for: int = -1
 var _rooms_seen_box: RoomsViewBoxesScript = RoomsViewBoxesScript.new()
 ## Where a wizard teleported from the Y map left: a column of its light narrowing away (`teleport_looks.gd`).
 var _teleports: TeleportLooksScript = null
-## The stepping stones under a Void Step's wearer on the void (`void_stones.gd`).
-var _void_stones: VoidStonesScript = null
+## The tiles of motes under a Void Step's wearer on the void (`void_tiles.gd`), and the callable that
+## throws their glow's motes (`_throw_void_motes`).
+var _void_tiles: VoidTilesScript = null
+var _void_motes: Callable = Callable()
 ## The black void under a biome's slabs (`void_backdrop.gd`; the owner, 2026-11-19).
 var _void: VoidBackdropScript = null
 ## Each room's own light tinted by its kind (`room_tints.gd`; CB12b), onto the spell light.
@@ -1184,8 +1186,8 @@ func _ready() -> void:
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
 	_teleports.bind(events)
-	_void_stones = VoidStonesScript.new()
-	add_child(_void_stones)
+	_void_tiles = VoidTilesScript.new()
+	add_child(_void_tiles)
 	_departure_rise = DepartureRise.new()
 	_departure_rise.name = "DepartureRise"
 	add_child(_departure_rise)
@@ -1805,9 +1807,9 @@ func teleport_looks() -> TeleportLooksScript:
 	return _teleports
 
 
-## The stepping stones under a Void Step's wearer (for tests).
-func void_stones() -> VoidStonesScript:
-	return _void_stones
+## The tiles of motes under a Void Step's wearer (for tests).
+func void_tiles() -> VoidTilesScript:
+	return _void_tiles
 
 
 ## The hub's dark (hub awakening HA5; for tests and the screenshots, which turn it on: `enabled`).
@@ -2112,6 +2114,12 @@ func _place_seen(body: Node2D) -> Vector2:
 
 
 ## A departing wizard's motes (`DepartureRise`): light off its beam, along its trail.
+## A void tile's glow (`void_tiles.gd`): `count` of the spectacle's drifting motes round `at`, in the
+## Void material's light.
+func _throw_void_motes(at: Vector2, count: int) -> void:
+	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 12.0, VoidTilesScript.BODY, count)
+
+
 func _throw_rise_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, DepartureRise.MOTE_COLOUR, count)
 

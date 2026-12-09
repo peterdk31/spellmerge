@@ -78,6 +78,8 @@ class Row:
 	## How far it has come in (0 to 1), and whether it is going.
 	var shown: float = 0.0
 	var leaving: bool = false
+	## How far it is folded into a thin bar (0 whole, 1 folded: past MOST_ROWS), easing between.
+	var fold: float = 0.0
 	var held: bool = false
 	## The health share drawn (eased toward the told one; below 0 until first drawn).
 	var drawn: float = -1.0
@@ -110,16 +112,14 @@ func _notification(what: int) -> void:
 
 func _get_minimum_size() -> Vector2:
 	var height: float = 0.0
-	var whole: int = 0
+	var pad: float = 0.0
 	for row: Row in _rows:
 		if row.held:
 			continue
-		var full: float = _row_height() if whole < MOST_ROWS else FOLDED_HEIGHT
-		whole += 1
-		height += full * _eased(row.shown)
-	if whole > MOST_ROWS:
-		height += PAD_BOTTOM
-	return Vector2(WIDTH, ceilf(height))
+		height += lerpf(_row_height(), FOLDED_HEIGHT, row.fold) * _eased(row.shown)
+		# The folded bars' bottom pad comes and goes with them.
+		pad = maxf(pad, row.fold * _eased(row.shown))
+	return Vector2(WIDTH, ceilf(height + PAD_BOTTOM * pad))
 
 
 ## One whole row's height: its words, its bar, its stagger line and its notches, and its pads.
@@ -153,13 +153,16 @@ func show_bar(actor: int, bar_name: String, marks: PackedFloat32Array) -> void:
 
 func _show(actor: int, bar_name: String, label: String, marks: PackedFloat32Array, held: bool) -> void:
 	var row: Row = _row_of(actor)
-	if row == null or row.leaving:
-		if row != null:
-			_rows.erase(row)
+	if row == null:
 		row = Row.new()
 		row.actor = actor
 		row.held = held
 		_rows.append(row)
+		# A row past the whole ones comes in folded, never folding as it comes.
+		row.fold = _fold_goal(row)
+	elif row.leaving:
+		# Back while it was going (its body came back): it comes in again from where it was.
+		row.leaving = false
 	row.name = bar_name
 	row.label = label
 	row.marks = marks.duplicate()
@@ -215,6 +218,10 @@ func step(delta: float) -> void:
 		if row.shown < 1.0:
 			row.shown = minf(row.shown + delta / FADE_IN, 1.0)
 			changed = true
+		var goal: float = _fold_goal(row)
+		if row.fold != goal:
+			row.fold = move_toward(row.fold, goal, delta / FADE_IN)
+			changed = true
 		changed = _ease(row, delta) or changed
 	if changed:
 		_resize()
@@ -240,6 +247,18 @@ func _ease(row: Row, delta: float) -> bool:
 			row.stagger_drawn = goal
 		moved = true
 	return moved
+
+
+## Whether row `row` should be whole (0) or folded (1): folded when MOST_ROWS rows shown and staying
+## come before it (a row going keeps its place while it fades, so nothing folds or unfolds at once).
+func _fold_goal(row: Row) -> float:
+	var before: int = 0
+	for other: Row in _rows:
+		if other == row:
+			break
+		if not other.held and not other.leaving:
+			before += 1
+	return 1.0 if before >= MOST_ROWS else 0.0
 
 
 ## True while the boss `actor` is kept but not shown (its intro is not over).
@@ -299,9 +318,13 @@ func share_of(actor: int) -> float:
 	return row.share() if row != null else 0.0
 
 
-## How many rows are drawn whole (the rest are folded, MOST_ROWS).
+## How many rows are drawn whole, or mostly (the rest are folded, MOST_ROWS).
 func whole_rows() -> int:
-	return mini(_drawn_count(), MOST_ROWS)
+	var count: int = 0
+	for row: Row in _rows:
+		if not row.held and row.fold < 0.5:
+			count += 1
+	return count
 
 
 ## The share of its most health the first bar's body has (0 to 1; 0 for none).
@@ -384,21 +407,22 @@ func _draw() -> void:
 	HudArt.glass(self, Rect2(Vector2.ZERO, size), HudArt.GLASS_CORNER, HudArt.OPEN_TOP)
 	draw_rect(Rect2(0.0, 0.0, size.x, HudArt.OWNER_BAND), BAND)
 	var y: float = 0.0
-	var whole: int = 0
+	var first: bool = true
 	for row: Row in _rows:
 		if row.held:
 			continue
 		var eased: float = _eased(row.shown)
-		if whole < MOST_ROWS:
-			if whole > 0:
-				draw_rect(Rect2(PAD_SIDE, y, size.x - 2.0 * PAD_SIDE, 1.0), _faded(DIVIDER, eased))
-			_draw_row(row, y, eased)
-			y += _row_height() * eased
-		else:
-			var bar := Rect2(PAD_SIDE, y + STAGGER_GAP, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * eased)
-			HudArt.meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], eased), _faded(HudArt.FIRE[HudArt.SHADOW], eased), _faded(TRACK, eased))
-			y += FOLDED_HEIGHT * eased
-		whole += 1
+		var whole: float = eased * (1.0 - row.fold)
+		if whole > 0.0:
+			if not first:
+				draw_rect(Rect2(PAD_SIDE, y, size.x - 2.0 * PAD_SIDE, 1.0), _faded(DIVIDER, whole))
+			_draw_row(row, y, whole)
+		var folded: float = eased * row.fold
+		if folded > 0.0:
+			var bar := Rect2(PAD_SIDE, y + STAGGER_GAP, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * folded)
+			HudArt.meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], folded), _faded(HudArt.FIRE[HudArt.SHADOW], folded), _faded(TRACK, folded))
+		y += lerpf(_row_height(), FOLDED_HEIGHT, row.fold) * eased
+		first = false
 
 
 ## A whole row at `top`, faded and squeezed to `eased` of its height as it comes or goes.

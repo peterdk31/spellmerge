@@ -122,9 +122,34 @@ func test_every_body_with_a_bar_has_its_own_stacked() -> void:
 		bar.step(1.0 / 60.0)
 	check_equal(bar.shown_bosses().size(), 6, "six bars told")
 	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "four drawn whole, the rest folded")
-	var pad_top: float = HudScript.EDGE_MARGIN + HudScript.PAD_LINE_DROP
 	check(bar.size.y < 360.0 * 0.5, "the panel stays short: %s" % bar.size.y)
-	check(pad_top > 0.0, "the pad line is placed under the bars by the panels")
+
+
+## Smooth (docs/STYLE.md): with folded bars, a whole one going lets the next unfold over frames, the
+## panel never jumping; a bar shown again while it fades comes back from where it was.
+func test_folding_and_unfolding_never_pops() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	for id in range(1, 7):
+		bus.bar_shown.emit(id, "Foe %d" % id, PackedFloat32Array())
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "four whole, two folded")
+	bus.boss_hidden.emit(1)
+	var last: float = bar.size.y
+	var most_jump: float = 0.0
+	for i in 90:
+		bar.step(1.0 / 60.0)
+		most_jump = maxf(most_jump, absf(bar.size.y - last))
+		last = bar.size.y
+	check(most_jump <= 3.0, "the panel moves a few pixels a frame at most: %s" % most_jump)
+	check_equal(bar.whole_rows(), BossBarScript.MOST_ROWS, "the fifth unfolded into the place left")
+	bus.boss_hidden.emit(2)
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	var going: float = bar.shown_amount(2)
+	check(going > 0.0 and going < 1.0, "half gone")
+	bus.bar_shown.emit(2, "Foe 2", PackedFloat32Array())
+	check(is_equal_approx(bar.shown_amount(2), going), "shown again, it comes back from where it was, never popping")
+	check(bar.shown_bosses().has(2), "and stays")
 
 
 func test_with_two_bosses_the_first_shows_until_it_goes() -> void:

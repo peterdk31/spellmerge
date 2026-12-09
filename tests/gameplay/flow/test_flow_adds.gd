@@ -450,6 +450,49 @@ func test_the_payoff_waits_for_the_last_piece() -> void:
 	events.burst_paid.disconnect(on_paid)
 
 
+## A piece freed with no death told (it left the room some other way) is forgotten from its line: no
+## payoff is told for it, and the line ends with the others.
+func test_a_piece_gone_without_a_death_is_forgotten_from_its_line() -> void:
+	_bursting(&"ember_imp")
+	_start(1)
+	var paid: Array[int] = [0]
+	var on_paid: Callable = func(_actor: int, _data: EnemyBase, _killer: int, _position: Vector2) -> void: paid[0] += 1
+	events.burst_paid.connect(on_paid)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	var pieces: Array[Actor] = _imps()
+	Spawning.land(flow)
+	var gone: Actor = pieces[0]
+	gone.get_parent().remove_child(gone)
+	gone.free()
+	flow.step(0.01)
+	check_equal(flow.bursts.pieces.size(), 2, "forgotten from its line")
+	check_equal(paid[0], 0, "no payoff for it")
+	for at in range(1, 3):
+		combat.call("hit", 0, pieces[at], 10000.0)
+		flow.step(0.01)
+	check_equal(paid[0], 1, "the line ends with the others, once")
+	events.burst_paid.disconnect(on_paid)
+
+
+## A burst whose adds all crumble with it (none stays) leaves no line: the body is not marked bursting,
+## and its payoff is its death's, at once.
+func test_a_burst_with_nothing_that_stays_pays_at_once() -> void:
+	_bursting(&"ember_imp")
+	boss_data.phases[0].adds[0].stays = false
+	_start(1)
+	var rewards: Node = root.get_node("Rewards")
+	var boss: Actor = _boss()
+	var carried: int = boss.inventory.carried_kept()
+	var coins: int = rewards.call("coins_of", 0)
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(flow.bursts.pieces.is_empty(), "no line")
+	check(not is_instance_valid(boss) or not boss.bursting, "not bursting")
+	check_equal(rewards.call("coins_of", 0), coins + carried, "its coins paid as it died")
+
+
 ## `RoomAdds` keeps its lists in step through adds that stay and adds that crumble, mixed: as their
 ## caller dies those that stay are forgotten, the others wait with no caller; a freed one is forgotten.
 func test_room_adds_keep_their_lists_in_step() -> void:

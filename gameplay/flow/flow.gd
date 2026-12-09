@@ -451,6 +451,8 @@ func step(delta: float) -> void:
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
+		# A burst's piece freed with no death told leaves its line (no payoff for it).
+		bursts.forget_gone()
 	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
 		# The run ended in its step (the portal home): nothing more of it steps.
 		return
@@ -1777,7 +1779,7 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 		push_warning("Flow: '%s' could not burst (no piece stood); it fights on." % caller.name)
 		return
 	# Its payoff waits for its line; with no piece that stays (only adds that crumble with it), none.
-	caller.bursting = bursts.standing(caller.id) > 0
+	caller.bursting = bursts.standing(caller.id) > 0 and not caller.is_dying()
 	events.crumble_requested.emit(caller.id)
 
 
@@ -1866,7 +1868,6 @@ func _crumble_orphans() -> void:
 			actor.leave_play()
 			TreeLater.free_node(actor)
 	adds.forget_gone()
-	bursts.forget_gone()
 	for at in range(_enemies.size() - 1, -1, -1):
 		if not is_instance_valid(_enemies[at]):
 			_enemies.remove_at(at)

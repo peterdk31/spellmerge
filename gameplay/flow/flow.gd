@@ -2155,7 +2155,8 @@ func _start_biome_rooms() -> void:
 
 
 ## A biome's tick (Flow's step): every room a wizard's own body stepped onto entered (its fight
-## starting), every fight under way spawning at its pace and cleared once its last enemy is down,
+## starting; on its floor, never over the void inside its rectangle; a shut room one came into past
+## its doors, from the void, opened first: `_enter_from_void`), every fight under way spawning at its pace and cleared once its last enemy is down,
 ## then the gather doors counted (CB7), then every place woken or put to sleep (`RoomLife.wake`).
 ## True when the run ended here (the portal home taken).
 func _step_biome(delta: float) -> bool:
@@ -2166,10 +2167,13 @@ func _step_biome(delta: float) -> bool:
 		if actor == null:
 			continue
 		actor.find_room()
-		# A wizard standing (a downed one crawling in starts nothing).
+		# A wizard standing (a downed one crawling in starts nothing), on the room's floor.
 		# A gated room is entered only once it opened (its lip outside the shut door is its place).
-		if not actor.is_down() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and gates.is_open(actor.room) and locks.is_open(actor.room):
-			_enter_biome_room(actor.room)
+		if not actor.is_down() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
+			if gates.is_open(actor.room) and locks.is_open(actor.room):
+				_enter_biome_room(actor.room)
+			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()):
+				_enter_from_void(actor.room)
 	for room in life.rooms():
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED):
 			if life.is_awake(room):
@@ -2186,6 +2190,25 @@ func _step_biome(delta: float) -> bool:
 		return true
 	life.wake(actors, projectiles)
 	return false
+
+
+## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a
+## room's rectangle, off its slab, is in its place but not on its floor).
+func _on_floor(actor: Actor) -> bool:
+	return projectiles == null or not projectiles.grid().is_void(actor.place())
+
+
+## A wizard came into shut room `room` past its doors (Void Step, the owner, 2026-12-09: only a void
+## walker can, across the dark onto its floor): it is entered as through its doorway (the orchestrator's
+## call: "entering a room from the void counts as entering it"): its doors and secret rock open for
+## everyone, as a key, a gathering or a found secret would open them (the view's usual reveal,
+## `rooms_opened`), and it is entered (its fight starts and seals, its boss's intro opens, the party's
+## map marks it). Nobody else is moved: the party walks in through the opened doors or not.
+func _enter_from_void(room: int) -> void:
+	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
+	gates.open(room, grid)
+	locks.open(room, grid)
+	_enter_biome_room(room)
 
 
 ## Every standing wizard is at a door of gated room `room` (and a gate is not held): it opens and the

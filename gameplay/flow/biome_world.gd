@@ -318,9 +318,14 @@ func _lay_grid(restored: bool) -> void:
 		projectiles.relay_solids()
 
 
+## A piece's walls and holes at `place`: its ground's edge walls as the void (no built wall, Void Step:
+## `RoomGrid.add_wall`'s `built`), laid first, so a wall of its own over one is built there.
 func _lay_piece(grid: RoomGrid, shape: PieceShape, place: Vector2) -> void:
+	for rect: Rect2 in shape.edge_walls:
+		grid.add_wall(_moved(rect, place), false)
 	for rect: Rect2 in shape.walls:
-		grid.add_wall(_moved(rect, place))
+		if not shape.edge_walls.has(rect):
+			grid.add_wall(_moved(rect, place))
 	for rect: Rect2 in shape.holes:
 		grid.add_hole(_moved(rect, place))
 

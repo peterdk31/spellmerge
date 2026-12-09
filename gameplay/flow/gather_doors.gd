@@ -172,6 +172,17 @@ func count_doors(party: Array[Node2D], life: RoomLife) -> int:
 	return found
 
 
+## True when world point `at` (local to the world, as `Actor.local_place`) is on room `room`'s lip at one
+## of its doors (within LIP_REACH of its mouth: where a wizard at that door stands in the room's place).
+## A wizard in the room's place and at none of them came in past its doors (Void Step: Flow's
+## `_step_biome`).
+func at_lip(room: int, at: Vector2) -> bool:
+	for door in doors():
+		if door_rooms[door] == room and mouth_of(door).grow(LIP_REACH).has_point(at):
+			return true
+	return false
+
+
 ## Room `room` opens: every door of it, in `grid` too, and the view told.
 func open(room: int, grid: RoomGrid) -> void:
 	if rule_of(room) == RULE_NONE:

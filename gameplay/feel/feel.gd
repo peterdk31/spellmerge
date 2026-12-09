@@ -159,6 +159,7 @@ const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomsViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const TeleportLooksScript := preload("res://gameplay/feel/teleport_looks.gd")
+const VoidStonesScript := preload("res://gameplay/feel/void_stones.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
@@ -667,6 +668,8 @@ var _masked_for: int = -1
 var _rooms_seen_box: RoomsViewBoxesScript = RoomsViewBoxesScript.new()
 ## Where a wizard teleported from the Y map left: a column of its light narrowing away (`teleport_looks.gd`).
 var _teleports: TeleportLooksScript = null
+## The stepping stones under a Void Step's wearer on the void (`void_stones.gd`).
+var _void_stones: VoidStonesScript = null
 ## The black void under a biome's slabs (`void_backdrop.gd`; the owner, 2026-11-19).
 var _void: VoidBackdropScript = null
 ## Each room's own light tinted by its kind (`room_tints.gd`; CB12b), onto the spell light.
@@ -1181,6 +1184,8 @@ func _ready() -> void:
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
 	_teleports.bind(events)
+	_void_stones = VoidStonesScript.new()
+	add_child(_void_stones)
 	_departure_rise = DepartureRise.new()
 	_departure_rise.name = "DepartureRise"
 	add_child(_departure_rise)
@@ -1798,6 +1803,11 @@ func rune_looks() -> RuneLooksScript:
 ## Where a teleported wizard left (for tests).
 func teleport_looks() -> TeleportLooksScript:
 	return _teleports
+
+
+## The stepping stones under a Void Step's wearer (for tests).
+func void_stones() -> VoidStonesScript:
+	return _void_stones
 
 
 ## The hub's dark (hub awakening HA5; for tests and the screenshots, which turn it on: `enabled`).

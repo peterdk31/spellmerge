@@ -20,6 +20,17 @@ extends RefCounted
 ## (`line_clear`: a shot ends there); it is open to a wizard's walk (`slide_body`'s
 ## `through_mouths`) and to sight (`sight_clear`).
 ##
+## **The void and built walls** (Void Step, the owner, 2026-12-09): the dark between a biome's pieces
+## (`wall_outside`) and a piece's ground's edge off its slab (`add_wall`'s `built` false, as `BiomeWorld`
+## lays `PieceShape.edge_walls`) are the void: a room wall (ROOM_CELL) and no more. Every other wall,
+## a room's own (`add_wall`), a shut mouth (`shut_mouth`) and the grid's outer ring round the void
+## (`wall_outside`: nobody walks out of the bounds, where the slide finds no wall) is built as well
+## (BUILT_CELL). To everything it is a wall as ever; a body that walks the void (a Void Step's wearer:
+## the walks' `void_walk`, `Mover.walks_void`) minds every bit but the room's (`walk_mask`), so it
+## crosses the void and stops at every built wall, a mouth as it would, and a solid shot's stone.
+## Holes are not the void: its walk stops at their lip as anyone's. The bits are handed to the
+## native kernel as any mask is, so it needs nothing of it.
+##
 ## **Places and seals** (connected biomes CB3, "Room life"): a biome's rooms and bridges are its
 ## places (`add_place`, by number: the rooms first, then the bridges, as `BiomeWorld` lays them), so
 ## what stands or flies anywhere knows which place it is in (`place_at`; -1 outside them all, and
@@ -68,13 +79,19 @@ const ROOM_CELL: int = 128
 ## A mouth's mark in the wall grid (connected biomes CB2): a wall to shots and to bodies no wizard
 ## drives, open to a wizard's walk and to sight.
 const MOUTH_CELL: int = 64
-## The bits below the two marks count the solid shots on a cell, up to this many.
-const SOLID_MOST: int = 63
+## A built wall's mark in the wall grid (Void Step, the class doc): beside ROOM_CELL on every wall
+## but the void's; a body that walks the void stops at it.
+const BUILT_CELL: int = 32
+## The bits below the marks count the solid shots on a cell, up to this many.
+const SOLID_MOST: int = 31
+## Every mark of a cell (the room's, the mouth's and the built one), the bits the counts never reach.
+const MARKS: int = ROOM_CELL | MOUTH_CELL | BUILT_CELL
 ## ROOM_CELL and MOUTH_CELL in each of eight cells read as one number (`_change_marks`). The
 ## room's is past the most a whole number holds and wraps to the same eight bytes (bit 7 of each),
 ## which tests/core/test_room_grid_view.gd holds by the bytes laid.
 const ROOM_EIGHT: int = ROOM_CELL * 0x0101010101010101
 const MOUTH_EIGHT: int = MOUTH_CELL * 0x0101010101010101
+const BUILT_EIGHT: int = BUILT_CELL * 0x0101010101010101
 ## A 1 in each of eight cells of the void's grid (`_void_cells`, `_change_marks`).
 const VOID_EIGHT: int = 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
@@ -251,7 +268,7 @@ func rebuild_derived() -> void:
 		size_to(_bounds)
 	# The counts alone: every mark stays (`_change_marks`).
 	for cell in _wall_cells.size():
-		_wall_cells[cell] &= ROOM_CELL | MOUTH_CELL
+		_wall_cells[cell] &= ROOM_CELL | MOUTH_CELL | BUILT_CELL
 	_ground_cells.fill(0)
 	_footprint_missed.clear()
 	for cell in _walk_cells.size():
@@ -293,11 +310,12 @@ func has_walls() -> bool:
 ## among the eight cell by cell first, since a shut mouth can come of those alone.
 func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, bar: int = 0) -> void:
 	var both: int = ROOM_CELL | MOUTH_CELL
-	add &= both
-	var keep: int = 255 & ~(take & both)
+	add &= MARKS
+	var keep: int = 255 & ~(take & MARKS)
 	var cell: int = first
 	var end: int = first + count
-	if add == ROOM_CELL and keep == 255 and need == 0 and bar == 0:
+	if (add == ROOM_CELL or add == ROOM_CELL | BUILT_CELL) and keep == 255 and need == 0 and bar == 0:
+		var add_eight: int = ROOM_EIGHT | (BUILT_EIGHT if add != ROOM_CELL else 0)
 		# A wall laid (`add_wall`, `wall_outside`: a room's bulk), eight cells a step: the eight
 		# gain the room's mark in one write, and no cell of them becomes a shut mouth but a mouth,
 		# which is asked for first; the run's last few go cell by cell below.
@@ -308,8 +326,8 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 			if mouths != 0:
 				# The mouths among these eight first, a cell at a time (each becomes a shut
 				# mouth, kept below); the write after gives all eight the room's mark.
-				_change_marks(cell, 8, ROOM_CELL, 0, MOUTH_CELL)
-			_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)
+				_change_marks(cell, 8, add, 0, MOUTH_CELL)
+			_wall_cells.encode_s64(cell, eight | add_eight)
 			# The void's: each of the eight that is no mouth is a room's wall now (a mouth's bit 6
 			# shifted to its byte's bit 0; MOUTH_EIGHT leaves the sign bit alone).
 			_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))
@@ -463,8 +481,9 @@ func has_holes() -> bool:
 	return _has_holes
 
 
-## The world rectangle `rect` a wall (parts outside the grid ignored).
-func add_wall(rect: Rect2) -> void:
+## The world rectangle `rect` a wall (parts outside the grid ignored): built (BUILT_CELL), unless it is
+## the void (`built` false: a piece's ground's edge, `BiomeWorld`; Void Step, the class doc).
+func add_wall(rect: Rect2, built: bool = true) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_wall"))
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
@@ -475,7 +494,7 @@ func add_wall(rect: Rect2) -> void:
 	if x1 <= x0:
 		return
 	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL, 0)
+		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL | (BUILT_CELL if built else 0), 0)
 		_has_walls = true
 
 
@@ -503,7 +522,8 @@ func add_mouth(rect: Rect2) -> void:
 
 ## Shut the mouth cells in the world rectangle `rect`, or open them again (connected biomes CB7: a
 ## gather door, Flow's state, told here again after a restore). A shut mouth is a room wall as well
-## (ROOM_CELL over its MOUTH_CELL): nothing walks, flies or is moved through it, a wizard neither.
+## (ROOM_CELL over its MOUTH_CELL, and built): nothing walks, flies or is moved through it, a wizard
+## neither, nor a body that walks the void.
 ## Only cells that are mouths change; parts outside the grid are ignored. The bodies' move and the
 ## shots read the same bytes, so the native kernels need nothing of it.
 func shut_mouth(rect: Rect2, shut: bool) -> void:
@@ -516,7 +536,7 @@ func shut_mouth(rect: Rect2, shut: bool) -> void:
 	if x1 <= x0:
 		return
 	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL if shut else 0, 0 if shut else ROOM_CELL, MOUTH_CELL)
+		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL | BUILT_CELL if shut else 0, 0 if shut else ROOM_CELL | BUILT_CELL, MOUTH_CELL)
 
 
 ## True when the cell at `point` is a shut mouth (`shut_mouth`).
@@ -538,6 +558,21 @@ func is_void_wall(point: Vector2) -> bool:
 	return x >= 0 and x < _wall_w and y >= 0 and y < _wall_h and _void_cells[y * _wall_w + x] != 0
 
 
+## True when the cell at `point` is the void (Void Step, the class doc): a room wall that is neither
+## built nor a mouth, whatever solid shots' stones lie on it; outside the grid: no. Where a body that
+## walks the void stands over it.
+func is_void(point: Vector2) -> bool:
+	return (cell_at(point) & MARKS) == ROOM_CELL
+
+
+## The bits of the wall grid a walk minds (`WallSlide`'s mask): all of them, all but a mouth's for a
+## body that goes `through_mouths` (where the grid has mouths), and all but the room's (the void,
+## Void Step) for one that walks the void (`void_walk`).
+func walk_mask(through_mouths: bool, void_walk: bool) -> int:
+	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+	return minded & ~ROOM_CELL if void_walk else minded
+
+
 ## True when the cell at `point` is a mouth (`add_mouth`; outside the grid: no).
 func is_mouth(point: Vector2) -> bool:
 	return (cell_at(point) & MOUTH_CELL) != 0
@@ -555,7 +590,7 @@ func cut(rect: Rect2) -> void:
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, maxi(x1 - x0, 0), 0, ROOM_CELL | MOUTH_CELL)
+		_change_marks(y * _wall_w + x0, maxi(x1 - x0, 0), 0, MARKS)
 		for x in range(x0, x1):
 			var cell: int = y * _wall_w + x
 			_hole_cells[cell] = 0
@@ -588,6 +623,15 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 		_change_marks(cell, end - cell, ROOM_CELL, 0)
 		_has_walls = true
 		cell = end
+	# The outer ring built (Void Step, the class doc): the void ends inside the bounds, so a body that
+	# walks it never leaves the grid, where the slide finds nothing.
+	# Only where it is a wall already (a piece laid to the edge stays open).
+	if _has_walls:
+		_change_marks(0, _wall_w, BUILT_CELL, 0, ROOM_CELL)
+		_change_marks((_wall_h - 1) * _wall_w, _wall_w, BUILT_CELL, 0, ROOM_CELL)
+		for y in range(1, _wall_h - 1):
+			_change_marks(y * _wall_w, 1, BUILT_CELL, 0, ROOM_CELL)
+			_change_marks(y * _wall_w + _wall_w - 1, 1, BUILT_CELL, 0, ROOM_CELL)
 
 
 ## The room's walls as an image (FORMAT_L8), one pixel a WALL_CELL square from the corner of
@@ -938,12 +982,13 @@ func nearest_ground(point: Vector2, radius: float) -> Vector2:
 ## drives: connected biomes CB2, `Actor.passes_mouths`), the mouths. The kernel is handed the walls,
 ## the bits of them it minds, and one other grid: the ground and the holes merged for a walk
 ## (`_walk_cells`), the ground alone for a crossing. Mirrored in `walk_body`'s flags and mask and in
-## `BodyKernel.walk`'s `slide_on` (native/src/body_kernel.cpp): change them together.
-func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = false, through_mouths: bool = false) -> Vector2:
+## `BodyKernel.walk`'s `slide_on` (native/src/body_kernel.cpp): change them together. A body that
+## walks the void (`void_walk`) minds no room's mark (`walk_mask`).
+func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = false, through_mouths: bool = false, void_walk: bool = false) -> Vector2:
 	var holes: bool = _has_holes and not crossing
 	if not _has_walls and _footprints_laid == 0 and not holes:
 		return from + motion
-	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+	var minded: int = walk_mask(through_mouths, void_walk)
 	return WallSlide.slide(_wall_cells, _walk_cells if holes else _ground_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
 
 
@@ -952,13 +997,13 @@ func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = 
 ## unless it goes `through_mouths`), as `slide_body`, and crosses everything on the floor: the ground
 ## of the bodies that cannot move (a prop's) and the holes. The same slide as a walk's (`WallSlide`,
 ## native or not), handed a ground with nothing on it.
-func fly_body(from: Vector2, motion: Vector2, radius: float, through_mouths: bool = false) -> Vector2:
+func fly_body(from: Vector2, motion: Vector2, radius: float, through_mouths: bool = false, void_walk: bool = false) -> Vector2:
 	if not _has_walls:
 		return from + motion
 	if _no_ground.size() != _wall_cells.size():
 		_no_ground.resize(_wall_cells.size())
 		_no_ground.fill(0)
-	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+	var minded: int = walk_mask(through_mouths, void_walk)
 	return WallSlide.slide(_wall_cells, _no_ground, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
 
 
@@ -975,17 +1020,18 @@ const NATIVE_RAY_CELLS: int = 4
 ## answer's x and y are where it ends, its z `WALKED_OVER_HOLE` when that is over a hole, else
 ## `WALKED_NEAR_HOLE` when a circle of `reach` there touches one, else 0 (always 0 with no holes).
 ## Runs the native module's `BodyKernel.walk` when it is loaded (`WallSlide.native_on`), else
-## `gd_walk_body`, the reference it mirrors (tests/core/test_body_walk.gd compares them to the bit).
-func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float) -> Vector3:
+## `gd_walk_body`, the reference it mirrors (tests/core/test_body_walk.gd compares them to the bit). A body
+## that walks the void (`void_walk`, Void Step) is handed the kernel with the mask that says so (`walk_mask`).
+func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
 	if not _has_walls and _footprints_laid == 0 and not _has_holes:
 		# Nothing laid: the whole way, as `slide_body` goes, with no call made.
 		var whole: Vector2 = from + motion
 		return Vector3(whole.x, whole.y, 0.0)
 	if WallSlide.native_on():
 		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes else 0)
-		var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+		var minded: int = walk_mask(through_mouths, void_walk)
 		return WallSlide.walk(_wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach)
-	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach)
+	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
 
 
 ## `Actor.move`'s grid work and its room in one call (perf plan C2): `walk_body`, then the place its
@@ -993,30 +1039,30 @@ func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, 
 ## none). Runs the native module's `BodyKernel.walk_place` when it is loaded (`WallSlide.native_on`),
 ## straight, else `gd_walk_place`, the reference it mirrors (tests/core/test_body_move.gd compares
 ## them to the bit).
-func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float) -> Vector4:
+func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
 	var kernel: Object = WallSlide.kernel()
 	if kernel == null or (not _has_walls and _footprints_laid == 0 and not _has_holes and _place_rects.is_empty()):
 		# Nothing laid and no places (`gd_walk_place` goes the whole way, at no place): no call made.
-		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach)
+		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach, void_walk)
 	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes else 0)
-	var minded: int = PAST_MOUTHS if through_mouths and _has_mouths else 255
+	var minded: int = walk_mask(through_mouths, void_walk)
 	return kernel.call(&"walk_place", _wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL)
 
 
 ## `walk_place` in GDScript: `gd_walk_body` (the whole way with nothing laid, as `walk_body`), then
 ## `place_at`. The reference `BodyKernel.walk_place` mirrors, and the fallback.
-func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float) -> Vector4:
+func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
 	var whole: Vector2 = from + motion
 	var walked: Vector3 = Vector3(whole.x, whole.y, 0.0)
 	if _has_walls or _footprints_laid != 0 or _has_holes:
-		walked = gd_walk_body(from, motion, crossed, radius, through_mouths, reach)
+		walked = gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
 	return Vector4(walked.x, walked.y, walked.z, float(place_at(Vector2(walked.x, walked.y))))
 
 
 ## `walk_body` in GDScript: the reference `BodyKernel.walk` mirrors line by line, and the fallback.
-func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float) -> Vector3:
+func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
 	if not _has_holes:
-		var slid: Vector2 = slide_body(from, motion, radius, false, through_mouths)
+		var slid: Vector2 = slide_body(from, motion, radius, false, through_mouths, void_walk)
 		return Vector3(slid.x, slid.y, 0.0)
 	# In a room with holes (hub rework HR-H1, docs/milestones/hub-rework.md, "Holes" 2 and 3) the move
 	# is slid in two parts: first what crosses holes (the Mover's `crossing`: its dashes and what is
@@ -1032,18 +1078,18 @@ func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: floa
 	# - otherwise stops at the lip, as at a wall.
 	var at: Vector2 = from
 	if crossed != Vector2.ZERO:
-		at = slide_body(from, crossed, radius, true, through_mouths)
+		at = slide_body(from, crossed, radius, true, through_mouths, void_walk)
 	var walk: Vector2 = motion - crossed
 	var to: Vector2 = at
 	if walk == Vector2.ZERO and crossed != Vector2.ZERO:
 		to = at
 	elif is_hole(at):
-		to = slide_body(at, walk, radius, true, through_mouths)
+		to = slide_body(at, walk, radius, true, through_mouths, void_walk)
 	elif crossed != Vector2.ZERO and touches_hole(at, radius):
-		var walked: Vector2 = slide_body(at, walk, radius, true, through_mouths)
+		var walked: Vector2 = slide_body(at, walk, radius, true, through_mouths, void_walk)
 		to = at if is_hole(walked) else walked
 	else:
-		to = slide_body(at, walk, radius, false, through_mouths)
+		to = slide_body(at, walk, radius, false, through_mouths, void_walk)
 	var found: int = 0
 	if is_hole(to):
 		found = WALKED_OVER_HOLE

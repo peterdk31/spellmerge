@@ -1,0 +1,118 @@
+extends "res://tests/support/relic_rig.gd"
+## Void Step (content/relics/void_step/; the owner, 2026-12-09: "Void step: walk over it", "complete
+## freedom", fabled): its wearer's body walks the void between a biome's pieces (the dark the grid lays
+## outside them, `RoomGrid.wall_outside`, and a piece's ground's edge off its slab, `add_wall`'s
+## `built` false) as floor (`RelicBase.walks_void`, `RelicEffects.walks_void`, the Mover's
+## `walks_void`, `RoomGrid.walk_mask`). A built wall still stops it, as do the grid's outer ring and a
+## hole; nobody else walks the void; taken off over it, its wearer falls and comes back on its last
+## ground. Room entry from the void, the seals, the secrets and the map teleport are
+## tests/gameplay/flow/test_void_walk.gd; the grid's marks tests/core/test_void_cells.gd.
+const ID: StringName = &"void_step"
+const STEP: float = 1.0 / 60.0
+## Two pieces with the void between them: A's floor ends at x -48 (its slab's edge, the void, from -48
+## to -40), B begins at 80; a built wall stands in B (a pillar of the room's own).
+const PIECE_A := Rect2(-200.0, -100.0, 160.0, 200.0)
+const PIECE_B := Rect2(80.0, -100.0, 160.0, 200.0)
+const EDGE_A := Rect2(-48.0, -100.0, 8.0, 200.0)
+const PILLAR := Rect2(144.0, 40.0, 16.0, 40.0)
+
+
+func test_it_is_a_fabled_relic_that_walks_the_void() -> void:
+	var relic: RelicBase = _check_relic(ID)
+	check(relic != null and relic.walks_void and relic.tier == LootTier.FABLED, "a fabled relic that walks the void")
+	check(relic != null and not relic.shapes_spells() and relic.ward == &"" and relic.passes == &"", "it changes no card, wards nothing and passes nothing")
+	var effects: RelicEffects = RelicEffects.of([relic])
+	check(effects.walks_void and not effects.same_as(null), "its summary walks the void")
+
+
+func test_worn_it_walks_the_void_and_copies_walk_as_one() -> void:
+	var body: Actor = _wizard([&"bolt"], ID)
+	check(body.mover.walks_void, "worn: its body walks the void")
+	body.inventory.add(ItemStack.of(ItemKinds.RELIC, ID, 1))
+	check(body.mover.walks_void, "two copies: the same")
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	check(body.inventory.take(bag, ID) and body.mover.walks_void, "one let go: still")
+	check(body.inventory.take(bag, ID) and not body.mover.walks_void, "none: no more")
+	var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(0.0, 40.0))
+	check(not plain.mover.walks_void, "a wizard without it does not")
+
+
+func test_only_a_worn_one_walks_the_void() -> void:
+	var body: Actor = _wizard([&"bolt"], ID)
+	check(body.inventory.take_off_relic(0) == Inventory.Refusal.NONE, "taken off its slot into the bag")
+	check(not body.mover.walks_void, "carried in the bag it does nothing")
+	check(body.inventory.wear_relic(0, ID) == Inventory.Refusal.NONE and body.mover.walks_void, "worn again: it walks the void")
+
+
+func test_its_wearer_walks_across_the_void_and_nobody_else_does() -> void:
+	_lay()
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
+	var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(-100.0, -40.0))
+	var over: bool = false
+	for _i in 180:
+		_walk(wearer, Vector2(90.0, 0.0))
+		_walk(plain, Vector2(90.0, 0.0))
+		over = over or wearer.mover.on_void
+	check(wearer.place().x > PIECE_B.position.x + 20.0, "the wearer walked off A's slab, over the void and onto B: %s" % wearer.place())
+	check(over, "and stood over the void on the way")
+	check(not wearer.mover.on_void, "on B's floor it is no longer over the void")
+	check(plain.place().x <= EDGE_A.position.x, "a wizard without it stops at A's edge: %s" % plain.place())
+
+
+func test_a_built_wall_the_bounds_and_a_hole_still_stop_its_wearer() -> void:
+	_lay()
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_hole(Rect2(-160.0, 60.0, 16.0, 16.0))
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(100.0, 60.0))
+	for _i in 120:
+		_walk(wearer, Vector2(90.0, 0.0))
+	check(wearer.place().x < PILLAR.position.x, "the room's own wall stops it: %s" % wearer.place())
+	wearer.set_place(Vector2(0.0, 0.0))
+	for _i in 600:
+		_walk(wearer, Vector2(0.0, -120.0))
+	var bounds: Rect2 = _world.projectiles.bounds()
+	check(wearer.place().y > bounds.position.y + RoomGrid.WALL_CELL, "the void ends inside the bounds: it stops at their ring (%s, bounds %s)" % [wearer.place(), bounds])
+	wearer.set_place(Vector2(-120.0, 68.0))
+	for _i in 60:
+		_walk(wearer, Vector2(-90.0, 0.0))
+	check(wearer.place().x > -144.0 and not wearer.is_falling(), "a hole is no void: its walk stops at the lip (%s)" % wearer.place())
+
+
+func test_taken_off_over_the_void_it_falls_and_comes_back_on_its_ground() -> void:
+	_lay()
+	var grid: RoomGrid = _world.projectiles.grid()
+	# A hole far off, so the grid keeps each body's last ground (`Actor.ground`), as a biome does.
+	grid.add_hole(Rect2(200.0, -96.0, 8.0, 8.0))
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
+	for _i in 60:
+		_walk(wearer, Vector2(90.0, 0.0))
+	check(grid.is_void(wearer.place()) and wearer.mover.on_void, "over the void: %s" % wearer.place())
+	check(wearer.has_ground and not grid.is_void(wearer.ground), "its last ground is A's floor, never the void (%s)" % wearer.ground)
+	check(wearer.inventory.take_off_relic(0) == Inventory.Refusal.NONE, "the relic taken off there")
+	_walk(wearer, Vector2.ZERO)
+	check(wearer.is_falling(), "the void no longer holds it: it falls")
+	for _i in roundi(HoleRules.FALL_SECONDS / STEP) + 4:
+		wearer.step(STEP)
+	check(not wearer.is_falling() and not grid.is_void(wearer.place()), "back on its ground: %s" % wearer.place())
+
+
+func test_shots_still_stop_at_the_void() -> void:
+	_lay()
+	var grid: RoomGrid = _world.projectiles.grid()
+	check(not grid.line_clear(Vector2(-100.0, 0.0), Vector2(120.0, 0.0)), "a shot's way across the void meets a wall")
+	check(grid.wall_hit(Vector2(-100.0, 0.0), Vector2(120.0, 0.0)) > 0.0, "where A's edge is")
+
+
+## The two pieces laid in the rig's grid as a biome lays them: A's slab edge as the void, the dark
+## outside both, the pillar in B built.
+func _lay() -> void:
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_wall(EDGE_A, false)
+	grid.add_wall(PILLAR)
+	grid.wall_outside([PIECE_A, PIECE_B] as Array[Rect2])
+
+
+## `body` walks at `velocity` for a step (its move against the grid, `Actor.move`).
+func _walk(body: Actor, velocity: Vector2) -> void:
+	body.velocity = velocity
+	body.move(STEP)

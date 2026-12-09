@@ -23,6 +23,11 @@ extends ItemContent
 ##   all (unlike a ward, whose hit still lands). Its holder's relics' summary carries it
 ##   (`RelicEffects.passes`), which Combat hands the projectile manager; two copies pass as one.
 ##
+## - `walks_void` (Void Step, the owner, 2026-12-09): its holder's body walks the void between a biome's
+##   pieces (the dark between the rooms and off a slab's edge) as floor, and nothing else does
+##   (`RelicEffects.walks_void`, which the holder's Inventory hands its Mover; `RoomGrid.walk_mask`).
+##   Two copies walk as one.
+##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,
 ## 2026-11-20) is one with an `active_use` (`use_of`): usable, so it binds to a d-pad arm and is used
 ## from there or the inventory. Its use is kept (`ItemUse.consumed`, false by default; the checker
@@ -47,6 +52,8 @@ const SIGNS: Array[StringName] = [&"fire", &"frost", &"lightning", &"self", &"te
 @export var ward: StringName = &""
 ## What its holder's own spells pass through (one of PASSES; `&""`: nothing).
 @export var passes: StringName = &""
+## Whether its holder's body walks the void (Void Step; see the class doc).
+@export var walks_void: bool = false
 ## The cards it adds to its holder's casts (`CardGraft`), applied in this order.
 @export var grafts: Array[CardGraft] = []
 ## The numbers it changes on its holder's cards (`CardChange`), applied in this order.

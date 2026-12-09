@@ -115,6 +115,19 @@ var _moved: Vector2 = Vector2.ZERO
 ## its own walk. Set by `step`, used and emptied by the body's move (`Actor.move`), so it is zero
 ## between ticks.
 var crossing: Vector2 = Vector2.ZERO
+## Whether its body walks the void between a biome's pieces (Void Step, the owner, 2026-12-09): its
+## holder's worn relics say so (`RelicEffects.walks_void`, handed by the Inventory, `sense_relics`), and
+## its body's move minds no void (`Actor.move`, `RoomGrid.walk_mask`).
+var walks_void: bool = false
+## Whether its body stood over the void at its last move while it walked it (`Actor.move`): a body that
+## stops walking the void there falls (its wearer took the relic off).
+var on_void: bool = false
+
+
+## Its holder's worn relics' summary (`RelicEffects`, by the Inventory in the same body): whether its
+## body walks the void (`walks_void`). Null: nothing worn.
+func sense_relics(effects: RelicEffects) -> void:
+	walks_void = effects != null and effects.walks_void
 
 
 func _init() -> void:

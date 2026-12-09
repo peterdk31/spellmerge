@@ -100,6 +100,8 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 	if feel._teleports != null:
 		feel._teleports.table = table.view if table != null else null
 		feel._teleports.step(real_delta)
+	if feel._void_stones != null:
+		feel._void_stones.step(table, real_delta)
 	if feel._void != null:
 		feel._void.step(grid, projectiles.shot_view.bounds() if grid != null else Rect2())
 	if feel._tints != null:
@@ -148,6 +150,9 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	# And what a lane marked: none plays its ending over the new world (`Lanes.clear`).
 	if feel._lanes != null:
 		feel._lanes.clear()
+	# And the stepping stones of the last world (`void_stones.gd`).
+	if feel._void_stones != null:
+		feel._void_stones.clear()
 	var room: RoomBase = feel.registry.get_resource(FeelScript.ROOM_FOLDER, room_id) as RoomBase if feel.registry != null else null
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(room.music if room != null else null)

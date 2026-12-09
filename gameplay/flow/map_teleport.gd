@@ -8,7 +8,8 @@ extends RefCounted
 ## - **Who may** (`may_go`): the seat's own wizard (not a foe it possesses: "only that player"),
 ##   standing (not down, falling or spawning in), in a biome, where no fight is under way round it:
 ##   the place it stands on is not a room whose fight is started and not cleared, nor sealed, and on
-##   a bridge neither end's room is in a fight.
+##   a bridge neither end's room is in a fight. A wearer of Void Step standing on the void between the
+##   pieces (in no place) is in no fight and may go too.
 ## - **Where to** (`rooms_for`): every cleared room of the biome (`RoomLife.CLEARED`: a fight won, or
 ##   a room with none, the start room among them) but the one it stands in.
 ## - **The hint** (`tell`): each seat is told its rooms and their middles as they change
@@ -67,7 +68,8 @@ static func may_go(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap)
 		return false
 	var place: int = wizard.room
 	if place < 0:
-		return false
+		# Over the void between the pieces (Void Step): in no room, so in no fight; it may go.
+		return true
 	if place < life.rooms():
 		return calm(place, life)
 	var bridge: int = place - life.rooms()

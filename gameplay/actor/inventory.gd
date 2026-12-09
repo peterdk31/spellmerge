@@ -1611,6 +1611,8 @@ func _say_relics(tell_worn: bool = true) -> void:
 	var effects: RelicEffects = relic_effects()
 	if actor != null and actor.caster != null:
 		actor.caster.set_relic_effects(effects)
+	if actor != null and actor.mover != null:
+		actor.mover.sense_relics(effects)
 	_tell_relics(effects)
 	for number: int in numbers():
 		_signals.staff_changed.emit(number)

@@ -339,6 +339,16 @@ func _key_door_at(actor: Actor, life: RoomLife) -> int:
 	return NONE
 
 
+## True when world point `at` (local to the world, as `Actor.local_place`) is on room `room`'s lip at
+## one of its doors that has a mouth (within LIP_REACH of it, as `_key_door_at`). A wizard in the
+## room's place and at none of them came in past its doors (Void Step: Flow's `_step_biome`).
+func at_lip(room: int, at: Vector2) -> bool:
+	for door in doors():
+		if door_rooms[door] == room and not is_rune_door(door) and mouth_of(door).grow(LIP_REACH).has_point(at):
+			return true
+	return false
+
+
 ## An element touched the floor (`floor_touched`): kept for the next `step` (as the cover area keeps
 ## its touches), only when a shut secret rock of that element is there to break.
 func queue_touch(element: StringName, at: Vector2, radius: float) -> void:

@@ -170,14 +170,14 @@ script = ExtResource("2_entry")
 kind = &"relic"
 id = &"big_bang"
 count = 1
-weight = 0.05
+weight = 0.025
 
 [sub_resource type="Resource" id="Resource_relic_void_step"]
 script = ExtResource("2_entry")
 kind = &"relic"
 id = &"void_step"
 count = 1
-weight = 0.05
+weight = 0.025
 
 [resource]
 script = ExtResource("1_table")

@@ -14,7 +14,8 @@ extends RefCounted
 ##   team wards);
 ## - `stat_changes`: Rewards' run stats (`RunStats.value_of`, after the run's changes);
 ## - `walks_void`: the holder's Mover (`Mover.sense_relics`, handed by its Inventory), which its body's
-##   move reads (Void Step: `Actor.move`, `RoomGrid.walk_mask`);
+##   move reads (Void Step: `Actor.move`, `RoomGrid.walk_mask`), and Combat, which tells the projectile
+##   manager its spells cross the void too (`set_void_caster`, `ProjectileManager.F_VOID`);
 ## - `sign_bits()`: the HUD's corner panel; `covers_self_hits` the loot lean (`LootLean.ward_lean`).
 ##
 ## A new kind of relic effect is one field here, filled in `of`, and its one consumer.

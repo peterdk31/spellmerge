@@ -9,6 +9,7 @@ extends "res://tests/support/relic_rig.gd"
 ## tests/gameplay/flow/test_void_walk.gd; the grid's marks tests/core/test_void_cells.gd.
 const ID: StringName = &"void_step"
 const STEP: float = 1.0 / 60.0
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 ## Two pieces with the void between them: A's floor ends at x -48 (its slab's edge, the void, from -48
 ## to -40), B begins at 80; a built wall stands in B (a pillar of the room's own).
 const PIECE_A := Rect2(-200.0, -100.0, 160.0, 200.0)
@@ -103,6 +104,46 @@ func test_shots_still_stop_at_the_void() -> void:
 	check(grid.wall_hit(Vector2(-100.0, 0.0), Vector2(120.0, 0.0)) > 0.0, "where A's edge is")
 
 
+func test_its_wearers_bolt_crosses_the_void_and_hits_a_foe_in_the_next_room() -> void:
+	_lay_rooms_one_above_the_other()
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(0.0, -120.0))
+	check(_world.projectiles.crosses_void(wearer.id), "its spells cross the void (Combat told the manager)")
+	var foe: Node2D = _foe(Vector2(0.0, 100.0))
+	var seen: Dictionary = _watch(foe)
+	_cast_out(wearer, 2.0)
+	check(int(_landed_on(seen)[0]) > 0 and float(_landed_on(seen)[2]) > 0.0, "the bolt flew over the void into the next room and hit the foe: %s" % [_landed_on(seen)])
+
+
+func test_anyone_elses_bolt_stops_at_the_void() -> void:
+	_lay_rooms_one_above_the_other()
+	var plain: Actor = _wizard([&"bolt"], &"", 0, Vector2(0.0, -120.0))
+	check(not _world.projectiles.crosses_void(plain.id), "a wizard without it: its spells do not cross")
+	var foe: Node2D = _foe(Vector2(0.0, 100.0))
+	var seen: Dictionary = _watch(foe)
+	_cast_out(plain, 2.0)
+	check(_untouched(seen), "its bolt ended at the void: %s" % [_landed_on(seen)])
+	# A foe's shot (any caster no wearer is: an enemy's) the same.
+	var wearer: Actor = _wizard([&"bolt"], ID, 1, Vector2(40.0, 100.0))
+	var watched: Dictionary = _watch(wearer)
+	# An actor id no wizard has: a foe's.
+	var enemy: int = 40
+	check(not _world.projectiles.crosses_void(enemy), "an enemy's spells do not cross")
+	var slot: int = _world.projectiles.spawn(enemy, Vector2(40.0, -120.0), Vector2(0.0, 300.0), 2.0, 4.0, ManagerScript.PLAYER_LAYERS)
+	check(slot >= 0 and (_world.projectiles._flags[slot] & ManagerScript.F_VOID) == 0, "its shot is no void crosser")
+	_world.run(roundi(1.5 / Fixture.STEP), false)
+	check_equal(int(_landed_on(watched)[0]), 0, "and ends at the void, short of the wearer")
+
+
+func test_its_wearers_bolt_still_stops_at_a_rooms_wall() -> void:
+	_lay_rooms_one_above_the_other()
+	_world.projectiles.grid().add_wall(Rect2(-100.0, 56.0, 200.0, 8.0))
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(0.0, -120.0))
+	var foe: Node2D = _foe(Vector2(0.0, 100.0))
+	var seen: Dictionary = _watch(foe)
+	_cast_out(wearer, 2.0)
+	check(_untouched(seen), "the room's own wall stops it: %s" % [_landed_on(seen)])
+
+
 ## The two pieces laid in the rig's grid as a biome lays them: A's slab edge as the void, the dark
 ## outside both, the pillar in B built.
 func _lay() -> void:
@@ -116,3 +157,8 @@ func _lay() -> void:
 func _walk(body: Actor, velocity: Vector2) -> void:
 	body.velocity = velocity
 	body.move(STEP)
+
+
+## Two rooms one above the other, the void between (y -40 to 40), for a cast down (the rig's aim).
+func _lay_rooms_one_above_the_other() -> void:
+	_world.projectiles.grid().wall_outside([Rect2(-100.0, -200.0, 200.0, 160.0), Rect2(-100.0, 40.0, 200.0, 160.0)] as Array[Rect2])

@@ -87,6 +87,11 @@ constexpr int F_SPENT = 2048;
 constexpr int F_FIELD = 4096;
 // The manager's F_HOLE: a black hole's own shot (`set_hole`), which the well pass passes by.
 constexpr int F_HOLE = 8192;
+// The manager's F_VOID: a shot that crosses the void (Void Step, `set_void_caster`): its way meets
+// walls through PAST_VOID (`RoomGrid.shot_hit`: the grid's `_way_hit`, grid_ray::way_hit).
+constexpr int F_VOID = 16384;
+// The manager's PAST_VOID (`RoomGrid.PAST_VOID`): every bit but the room's and the mouth's.
+constexpr int64_t PAST_VOID = 255 & ~128 & ~64;
 constexpr int F_STUCK = 16;
 // A hit's share of the hit-work budget (`HIT_WORK`).
 constexpr int64_t HIT_WORK = 400;
@@ -1144,6 +1149,18 @@ struct HitPass {
 		return grid_ray::wall_hit(wall_cells.p, wall_w, wall_h, WALL_CELL, wall_origin, from, to);
 	}
 
+	// `RoomGrid.shot_hit`: `wall_hit`, or for a shot that crosses the void (F_VOID) `_way_hit` through
+	// PAST_VOID (no ground, no holes), as grid_ray::way_hit walks it.
+	double shot_hit(const Vector2 &from, const Vector2 &to, bool crosses_void) {
+		if (!crosses_void) {
+			return wall_hit(from, to);
+		}
+		if (!has_walls) {
+			return -1.0;
+		}
+		return grid_ray::way_hit(wall_cells.p, nullptr, wall_w, wall_h, WALL_CELL, wall_origin, from, to, PAST_VOID, true, false);
+	}
+
 	// `_cell_info`.
 	void cell_info(int64_t cell) {
 		cell_filled[cell] = (int32_t)grid_fill;
@@ -1461,6 +1478,8 @@ const Constant CONSTANTS[] = {
 	{ "F_SPENT", (double)F_SPENT },
 	{ "F_FIELD", (double)F_FIELD },
 	{ "F_HOLE", (double)F_HOLE },
+	{ "F_VOID", (double)F_VOID },
+	{ "PAST_VOID", (double)PAST_VOID },
 	{ "F_STUCK", (double)F_STUCK },
 	{ "HIT_WORK", (double)HIT_WORK },
 	// In halves, each exact as a double (the manager's map has them, `native_constants`).
@@ -1735,7 +1754,7 @@ int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, cons
 			return n * YIELD_SHIFT + YIELD_WHOLE;
 		}
 		if (h.has_walls && (h.flags[slot] & F_GHOST) == 0) {
-			const double cut = h.wall_hit(h.prev[slot], h.pos[slot]);
+			const double cut = h.shot_hit(h.prev[slot], h.pos[slot], (h.flags[slot] & F_VOID) != 0);
 			if (cut >= 0.0) {
 				// As `_hit_slot`: cut short at the wall, and tested as far whatever the budget (H2: no
 				// lost damage). Its hits and the wall's end are events: GDScript's.

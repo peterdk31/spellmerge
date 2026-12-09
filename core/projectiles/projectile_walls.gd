@@ -140,7 +140,7 @@ func _past_own_solid(slot: int, cut: float) -> float:
 	if own == null:
 		return cut
 	_mark_solid(own, -1)
-	cut = _room_grid.wall_hit(_prev[slot], _pos[slot])
+	cut = _room_grid.shot_hit(_prev[slot], _pos[slot], (_flags[slot] & Manager.F_VOID) != 0)
 	_mark_solid(own, 1)
 	return cut
 

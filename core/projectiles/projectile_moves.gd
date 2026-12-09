@@ -237,7 +237,10 @@ func move_shot(slot: int, offset: Vector2, seconds: float, turn_rate: float = 0.
 		return false
 	pm._threat_step = -1
 	if seconds <= 0.0:
-		var to: Vector2 = pm.clip_to_walls(_pos[slot], _pos[slot] + offset) if (_flags[slot] & Manager.F_GHOST) == 0 else _pos[slot] + offset
+		var to: Vector2 = _pos[slot] + offset
+		if (_flags[slot] & Manager.F_GHOST) == 0:
+			var t: float = pm._room_grid.shot_hit(_pos[slot], to, (_flags[slot] & Manager.F_VOID) != 0)
+			to = to if t < 0.0 else _pos[slot].lerp(to, t)
 		_base[slot] += to - _pos[slot]
 		_pos[slot] = to
 		_prev[slot] = to

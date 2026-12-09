@@ -108,10 +108,11 @@ func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, 
 	var kernel: Object = pm._kernel if pm._kernel_rays and walks_batch() else null
 	# The kernel takes one mask for every ray: a batch with a ray whose caster passes through a body
 	# (run loop RL7c) or spares an actor (`set_pass_actor`, `set_pass_owned`: souls and their
-	# summoner) walks each ray here, masked by its own caster (`_ray_path`), as the kernel would.
+	# summoner) walks each ray here, masked by its own caster (`_ray_path`), as the kernel would; so does
+	# a batch with a ray of a caster whose spells cross the void (Void Step: `RoomGrid.shot_hit`).
 	if kernel != null:
 		for n in rays:
-			if pm.passed_by(actors[n]) != 0 or pm.spared_by(actors[n]) >= 0 or pm.passes_owned(actors[n]):
+			if pm.passed_by(actors[n]) != 0 or pm.spared_by(actors[n]) >= 0 or pm.passes_owned(actors[n]) or pm.crosses_void(actors[n]):
 				kernel = null
 				break
 	var at: int = 0
@@ -233,6 +234,8 @@ func _ray_level(level: int) -> void:
 ## the wedge it turned through since the last, so a fast sweep misses nothing between two steps.
 ## Without `walls` a wall between hides nothing (an explosion). Allocation-free.
 func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = Manager.LAYER_ENEMY, exclude: Node = null, walls: bool = true) -> int:
+	# A Void Step wearer's swing reaches across the void (`RoomGrid.shot_hit`).
+	var crosses: bool = pm.crosses_void(caster)
 	if not Manager.is_caster(caster) or not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx():
 		return 0
 	if not is_finite(reach) or reach <= 0.0 or not is_finite(from_angle) or not is_finite(to_angle) or to_angle < from_angle or _targets.is_empty():
@@ -277,7 +280,7 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 								low = sides.x if turn > 0.0 else -sides.y
 								high = sides.y if turn > 0.0 else -sides.x
 						var local: float = angle_difference(base, DMath.angle(to)) * turn
-						if local + high >= from_angle and local + low <= to_angle and not (walls and _room_grid.wall_hit(origin, _job_targets.sight_point(t)) >= 0.0):
+						if local + high >= from_angle and local + low <= to_angle and not (walls and _room_grid.shot_hit(origin, _job_targets.sight_point(t), crosses) >= 0.0):
 							var way: Vector2 = to / distance if distance > 0.0 else direction.normalized()
 							if found == sweep_nodes.size():
 								sweep_nodes.resize(found * 2)
@@ -362,6 +365,8 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	pm._ray_caster = -1
 	if not Manager.is_caster(caster):
 		return 0.0
+	# A Void Step wearer's ray crosses the void (`RoomGrid.shot_hit`).
+	var crosses: bool = pm.crosses_void(caster)
 	var level: int = pm._ray_depth
 	_ray_level(level)
 	if own != null:
@@ -396,14 +401,14 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		else:
 			well_at = -1.0
 		if well_at >= 0.0:
-			var wall_first: float = _room_grid.wall_hit(a, b) if not ghost else -1.0
+			var wall_first: float = _room_grid.shot_hit(a, b, crosses) if not ghost else -1.0
 			if wall_first < 0.0 or well_at <= wall_first:
 				w_well = pm.well_hit
 				_path[at_piece + 1] = a.lerp(b, well_at)
 				reach += piece * well_at
 				break
 		if gate_at >= 0.0:
-			var wall_at: float = _room_grid.wall_hit(a, b) if not ghost else -1.0
+			var wall_at: float = _room_grid.shot_hit(a, b, crosses) if not ghost else -1.0
 			if wall_at < 0.0 or gate_at <= wall_at:
 				var into: Vector2 = a.lerp(b, gate_at)
 				g_gate = pm.gate_hit
@@ -415,7 +420,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 				break
 		if _room_grid.has_walls() and not ghost:
 			# A ray walks every cell it crosses, however long it is.
-			var cut: float = _room_grid.wall_hit(a, b)
+			var cut: float = _room_grid.shot_hit(a, b, crosses)
 			if cut >= 0.0:
 				var at: Vector2 = a.lerp(b, cut)
 				var heading: Vector2 = (b - a) / piece if piece > 0.0 else Vector2.ZERO

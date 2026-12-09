@@ -5,7 +5,9 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## Shots: P1 out on the void between the nave and the antechamber, the stepping stones lit under its
 ## feet and fading behind it (void_step_crossing, and void_step_stones cropped 4x); P1 walked back out of
-## the antechamber's sealed fight across the void, the imps sealed in behind it (void_step_sealed); P1
+## the antechamber's sealed fight across the void, the imps sealed in behind it (void_step_sealed); from
+## there its spells flying back over the void at them (the owner: "Spells can also cross if a player
+## has the relic"; void_step_spell); P1
 ## stepping onto an unfound secret room's floor from the void, the room found and shown
 ## (void_step_secret).
 
@@ -17,9 +19,13 @@ const WEST: int = 1
 class Walk:
 	extends FrameSource
 	var move: Vector2 = Vector2.ZERO
+	var aim: Vector2 = Vector2.ZERO
+	var fire: bool = false
 
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		frame.set_move(move)
+		frame.set_aim(aim)
+		frame.hold(0, fire)
 
 
 var _walk := Walk.new()
@@ -74,6 +80,20 @@ func _crossing(flow: Node) -> bool:
 		fail("P1 did not stand on the void outside the sealed fight")
 		return false
 	await shot("void_step_sealed")
+	# Its spells cross the void too: it casts up at the nearest imp in the sealed room.
+	var target: Vector2 = Vector2.INF
+	for enemy: Node in flow.get(&"_enemies"):
+		var foe := enemy as Actor
+		if foe != null and foe.room == WEST and (target == Vector2.INF or foe.place().distance_to(wizard.place()) < target.distance_to(wizard.place())):
+			target = foe.place()
+	if target == Vector2.INF:
+		fail("no imp in the sealed room")
+		return false
+	_walk.aim = target - wizard.place()
+	_walk.fire = true
+	await settle(14)
+	await shot("void_step_spell")
+	_walk.fire = false
 	return true
 
 

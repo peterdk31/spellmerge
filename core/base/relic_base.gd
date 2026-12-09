@@ -24,8 +24,9 @@ extends ItemContent
 ##   (`RelicEffects.passes`), which Combat hands the projectile manager; two copies pass as one.
 ##
 ## - `walks_void` (Void Step, the owner, 2026-12-09): its holder's body walks the void between a biome's
-##   pieces (the dark between the rooms and off a slab's edge) as floor, and nothing else does
-##   (`RelicEffects.walks_void`, which the holder's Inventory hands its Mover; `RoomGrid.walk_mask`).
+##   pieces (the dark between the rooms and off a slab's edge) as floor, and its spells fly over it
+##   (`RelicEffects.walks_void`: the holder's Mover, `RoomGrid.walk_mask`; Combat, the projectile
+##   manager's `set_void_caster`); nothing else crosses it.
 ##   Two copies walk as one.
 ##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,

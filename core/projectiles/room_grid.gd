@@ -96,6 +96,11 @@ const BUILT_EIGHT: int = BUILT_CELL * 0x0101010101010101
 const VOID_EIGHT: int = 0x0101010101010101
 ## The bits a wizard's walk and sight see as walls: all but the mouth's.
 const PAST_MOUTHS: int = 255 & ~MOUTH_CELL
+## The bits a shot that crosses the void sees as walls (Void Step, the owner, 2026-12-09: "Spells can
+## also cross if a player has the relic"; `shot_hit`): all but the room's (the void) and the mouth's
+## (its wearer walks through a doorway, so its spells do): a built wall, a shut door and a solid
+## shot's stone stop it.
+const PAST_VOID: int = 255 & ~ROOM_CELL & ~MOUTH_CELL
 
 ## `walk_body`'s handing of the grid to the native kernel (sim-native SN1): what the grid has laid.
 const WALK_WALLS: int = 1
@@ -859,6 +864,13 @@ func walk_way_clear(from: Vector2, to: Vector2) -> bool:
 func clip_past_mouths(from: Vector2, to: Vector2) -> Vector2:
 	var t: float = _way_hit(from, to, PAST_MOUTHS, false, false)
 	return to if t < 0.0 else from.lerp(to, t)
+
+
+## Where a shot's way from `from` to `to` first meets a wall, as t in [0, 1], or -1: `wall_hit`, or for a
+## shot that crosses the void (a Void Step wearer's, `ProjectileManager.F_VOID`) the first cell with a
+## bit of PAST_VOID (`_way_hit`: the native ray walk's twin past NATIVE_RAY_CELLS).
+func shot_hit(from: Vector2, to: Vector2, crosses_void: bool) -> float:
+	return _way_hit(from, to, PAST_VOID, false, false) if crosses_void else wall_hit(from, to)
 
 
 ## The point where the segment from `from` to `to` first meets a wall, or `to` when

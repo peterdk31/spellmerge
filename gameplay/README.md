@@ -82,7 +82,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_room_scaled` | `flow` | `difficulty` |
 | `enemy_standing` | `flow` | `difficulty` |
 | `adds_requested` | `actor` (`Phases`) | `flow` |
-| `crumble_requested` | `flow`, `actor` (`Phases`: a phase that bursts) | `combat` |
+| `crumble_requested` | `flow` | `combat` |
+| `burst_requested` | `actor` (`Phases`: a phase that bursts) | `flow` |
+| `burst_paid` | `flow` | `rewards`, `combat`, `feel` |
 | `gather_door_shown` | `flow` | `feel` |
 | `room_left` | `flow` | `core/spells` |
 | `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel` |

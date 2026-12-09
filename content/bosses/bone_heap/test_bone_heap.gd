@@ -86,6 +86,8 @@ func test_the_burst_at_half_health() -> void:
 	var pieces: EnemyAdds = burst.adds[0]
 	check(pieces.enemy == &"bone_heap_small" and pieces.stays, "Bone Piles that stay")
 	check_equal([pieces.burst_for(1), pieces.burst_for(4)], [3, 3], "three, for any number of players")
+	check(PILE.shows_bar and not PILE.boss, "each pile shows a bar of its own, as no boss")
+	check(burst.burst_sound != &"" and burst.burst_sound != HEAP.death_sound, "its burst crumbles with a sound of its own; its death sound waits for the last pile")
 	check(PILE.move_speed > HEAP.move_speed, "the piles are faster")
 	check(PILE.max_health < HEAP.max_health * 0.5 / 3.0 + 1.0, "and weaker, together no more than its other half")
 	check(PILE.staffs[0].cards.count(&"bolt") < HEAP.staffs[0].cards.count(&"bolt"), "their skull throws weaker")
@@ -145,6 +147,9 @@ func test_it_bursts_into_three_and_the_room_ends_when_all_fall() -> void:
 	var cleared: Array[int] = [0]
 	var on_cleared: Callable = func(_room: StringName, _number: int) -> void: cleared[0] += 1
 	events.connect("room_cleared", on_cleared)
+	var paid: Array = []
+	var on_paid: Callable = func(_actor: int, data: EnemyBase, _killer: int, _position: Vector2) -> void: paid.append(data)
+	events.burst_paid.connect(on_paid)
 	input.add_virtual_device(0)
 	events.emit_signal("play_requested", 0)
 	Spawning.land(flow)
@@ -178,7 +183,10 @@ func test_it_bursts_into_three_and_the_room_ends_when_all_fall() -> void:
 			combat.call("hit", -1, piles[at], 10000.0)
 			flow.step(0.01)
 		check_equal(cleared[0], 1, "cleared once the third falls")
+		check_equal(paid, [copy], "and its payoff (coins, stop, death sound) told once, as the last falls")
+		check(piles.all(func(pile: Actor) -> bool: return not is_instance_valid(pile) or pile.data.has_bar()), "each pile showed a bar of its own")
 	events.disconnect("room_cleared", on_cleared)
+	events.burst_paid.disconnect(on_paid)
 	flow.stop_run()
 	flow.world_parent = null
 	flow.run_id_to_play = was_run

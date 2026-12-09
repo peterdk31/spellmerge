@@ -24,10 +24,11 @@ extends ActorComponent
 ## them crumble when the body dies; the next phase's adds replace the last's waves.
 ##
 ## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
-## stands its `transition` out, protected, as any phase's; then its adds are asked for (not as it
-## starts) and the body crumbles (`crumble_requested`: Combat tells its death as any other, nobody's
-## kill, and its parts fly apart), so what it burst into rises where it fell. Counted by the body's
-## own steps, not while it is possessed, as the waves are.
+## stands its `transition` out, protected, as any phase's; then it asks for its burst
+## (`burst_requested`): Flow stands its adds (not as the phase starts) and, if any stood, crumbles the
+## body (its death told as any other, nobody's kill, its parts flying apart), so what it burst into
+## rises where it fell; if none could stand, it lives on. Counted by the body's own steps, not while it
+## is possessed, as the waves are.
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -150,16 +151,16 @@ func _count_burst(delta: float) -> void:
 		_burst()
 
 
-## The body bursts: the phase's adds stand, then it crumbles (its death told as any other).
+## The body bursts: it asks Flow to stand its phase's pieces and crumble it (`burst_requested`); with
+## no piece stood it lives on, and never bursts again.
 func _burst() -> void:
 	burst_left = -1.0
 	if current < 0 or current >= list.size() or list[current] == null:
 		return
-	_call_adds(current, list[current])
-	# No waves: the body that would call them is gone.
+	# No waves: the body that would call them bursts.
 	wave_left.resize(0)
 	if actor.events != null:
-		actor.events.crumble_requested.emit(actor.id)
+		actor.events.burst_requested.emit(actor.id, current)
 
 
 ## Each wave due of the phase in play.

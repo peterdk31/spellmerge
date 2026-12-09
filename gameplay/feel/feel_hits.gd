@@ -630,7 +630,7 @@ func _blocked_moment(args: Array) -> Variant:
 ## What it reads of the simulation as the event is sent is its moment's (`_death_moment`): the
 ## death's `row` of the hit table (-1: sent by hand), its `body`'s instance id and `place`, and for
 ## a hand-sent one the killing shot's `look`, `core` and spell `tag`.
-func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, row: int, body: int, place: Vector2, look: int, core: Color, tag: int) -> void:
+func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, row: int, body: int, place: Vector2, look: int, core: Color, tag: int, bursting: bool = false, burst_sound: StringName = &"") -> void:
 	# (Its looks' own kept calls for the hit that killed it came first, in the order sent: a
 	# creature breaks from its hurt art, as when every view heard the hit in the tick.)
 	# The body is read after the tick's steps, while it is there (the tick frees it after the views'
@@ -645,9 +645,11 @@ func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, 
 		return
 	var at: int = _room_for_dead() if kept else -1
 	var source: int = _break_dead(enemy, at)
-	var boss: bool = _is_boss(enemy)
+	# A body bursting into pieces crumbles as a plain death, with its phase's burst sound: its boss
+	# death and own death sound wait for the last of its pieces (`_on_burst_paid`).
+	var boss: bool = _is_boss(enemy) and not bursting
 	# A body whose data names its own death sound sounds it in place of the cue's (boss plan OB15).
-	var sound: StringName = (enemy as Actor).data.death_sound if enemy is Actor and (enemy as Actor).data != null else &""
+	var sound: StringName = burst_sound if bursting else ((enemy as Actor).data.death_sound if enemy is Actor and (enemy as Actor).data != null else &"")
 	if kept:
 		_keep_dead(at, row, body, source, boss, sound)
 		return
@@ -657,20 +659,24 @@ func _on_enemy_died(killer: int, _enemy: Variant, position: Vector2, shot: int, 
 
 ## The moment of an `enemy_died`: the number of the death's row of the hit table while it is told
 ## (`HitTable.number_of`, the same in the tick's table and the view's; -1 for one sent by hand),
-## its body's instance id (0 for none) and where it stands, and, for one sent by hand, the killing shot's look bits, colour and spell tag (a row carries its own).
+## its body's instance id (0 for none) and where it stands, and, for one sent by hand, the killing shot's look bits, colour and spell tag (a row carries its own);
+## then whether the body was bursting into pieces (`Actor.bursting`) and its burst's sound, read as it died.
 func _death_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	var enemy: Node = _node_of(args[1])
 	var id: int = enemy.get_instance_id() if enemy != null else 0
 	var place: Vector2 = Actor.place_of(enemy as Node2D) if enemy is Node2D else Vector2.INF
 	var row: int = projectiles.hit_table.told if projectiles != null else -1
+	var actor := enemy as Actor
+	var bursting: bool = actor != null and actor.bursting
+	var burst_sound: StringName = actor.burst_sound() if bursting else &""
 	if row >= 0 and projectiles.hit_table.kind[row] == HitTable.ROW_DEATH and projectiles.events == feel.events:
 		# Its number among every row written: the row's in the view's table too (`HitTable.first`).
-		return [projectiles.hit_table.number_of(row), id, place, 0, Color.WHITE, 0]
+		return [projectiles.hit_table.number_of(row), id, place, 0, Color.WHITE, 0, bursting, burst_sound]
 	var shot: int = args[3] as int
 	if projectiles == null or shot < 0:
-		return [-1, id, place, 0, Color.WHITE, 0]
-	return [-1, id, place, projectiles.get_look_of(shot), projectiles.get_core_of(shot), projectiles.get_tag_of(shot)]
+		return [-1, id, place, 0, Color.WHITE, 0, bursting, burst_sound]
+	return [-1, id, place, projectiles.get_look_of(shot), projectiles.get_core_of(shot), projectiles.get_tag_of(shot), bursting, burst_sound]
 
 
 ## The dead body's node where it died (`place`, where it stood as its death was sent), so its
@@ -859,6 +865,15 @@ func _juice(position: Vector2, shake: float, sound: StringName, aim: Vector2 = V
 	feel._hit_voice = feel._play(sound, position, _hit_repeats.volume(sound, feel._clock) if sound != &"" else 0.0)
 	if feel._hit_voice >= 0:
 		feel._hit_sounds += 1
+
+
+## The last piece of a burst fell (`burst_paid`): the death its body's crumble held back, where the
+## last piece fell: a boss's `boss_death` (which stops the whole game) or the plain one, with its own
+## death sound.
+func _on_burst_paid(_caller: int, data: EnemyBase, killer: int, position: Vector2) -> void:
+	if data == null:
+		return
+	_death(killer, position, -1, Color.WHITE, 0, -1, data.boss, data.death_sound, data.hit_color)
 
 
 ## The own colour of a body that is no wizard: its enemy data's `hit_color`, or the default for a

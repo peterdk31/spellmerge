@@ -302,10 +302,10 @@ func test_the_bar_waits_for_the_close_and_fades_in() -> void:
 	check(not hud.get_boss_banner().visible, "no banner for a boss with an intro")
 	bus.boss_intro_closed.emit(BOSS)
 	check(bar.visible, "the bar comes as it closes")
-	check_equal(bar.modulate.a, 0.0, "fading in")
+	check_equal(hud.get_boss_bar().shown_amount(BOSS), 0.0, "fading in")
 	check_equal(hud.get_boss_bar().shown_share(), 0.5, "with the health told meanwhile")
 	hud.get_boss_bar().step(1.0)
-	check_equal(bar.modulate.a, 1.0, "in")
+	check_equal(hud.get_boss_bar().shown_amount(BOSS), 1.0, "in")
 	check(not hud.get_boss_banner().visible, "still no banner: the overlay was its entrance")
 
 

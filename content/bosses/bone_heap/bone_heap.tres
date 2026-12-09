@@ -120,6 +120,7 @@ health_below = 0.5
 adds = Array[ExtResource("9_adds")]([SubResource("Resource_pieces")])
 look = SubResource("Resource_cracking")
 intensity = 2
+burst_sound = &"heap_crumble"
 transition = 1.4
 bursts = true
 

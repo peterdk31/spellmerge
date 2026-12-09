@@ -20,6 +20,10 @@ extends Resource
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false
+## True for a body that is no boss but shows a health bar with its name in the HUD's bars, as a boss
+## does, with no banner and no entrance cue (`bar_shown`): the pieces a boss bursts into, or any foe
+## worth a bar. A boss always shows one.
+@export var shows_bar: bool = false
 ## Its line of lore for people (boss OB3; the boss's entrance banner shows it, OB16): why it fights,
 ## one line of at most `StoryValidator.MAX_LORE_CHARS` characters, checked with the other words of the
 ## game (`Registry.validate_story`). A boss has one; a stray may leave it empty.
@@ -134,6 +138,11 @@ const MINI_BOSS: StringName = &"mini_boss"
 ## pools (`RunContent`).
 func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
+
+
+## True when it shows a bar in the HUD: a boss, or a foe that `shows_bar`.
+func has_bar() -> bool:
+	return boss or shows_bar
 
 
 ## True when it fights in biome `biome` in row `depth` of a run's map (0 the first room).

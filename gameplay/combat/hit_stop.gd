@@ -125,9 +125,10 @@ func reaction(by: int, reaction_id: StringName, shot: int) -> void:
 	cue(_reaction_cue(reaction_id), by, ActorsScript.NONE, shot)
 
 
-## The actor `killer` killed `enemy` (a boss when its data says so), with the shot `shot`.
+## The actor `killer` killed `enemy` (a boss when its data says so, but for one bursting into pieces:
+## its boss stop waits for the last of them, `burst_paid`), with the shot `shot`.
 func killed(killer: int, enemy: Node, shot: int) -> void:
-	var boss: bool = enemy is Actor and (enemy as Actor).data != null and (enemy as Actor).data.boss
+	var boss: bool = enemy is Actor and (enemy as Actor).data != null and (enemy as Actor).data.boss and not (enemy as Actor).bursting
 	cue(CueBase.BOSS_DEATH_CUE if boss else CueBase.ENEMY_DEATH_CUE, killer, ActorsScript.NONE, shot)
 
 

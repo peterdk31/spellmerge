@@ -137,3 +137,22 @@ func test_after_a_snapshot_its_health_is_told_again_not_its_entrance() -> void:
 	heard.clear()
 	body.rebuild_derived()
 	check_equal(heard, [[&"health", body.id, 180.0, 200.0]] as Array[Array], "its health only")
+
+
+## A foe that is no boss but shows a bar (`EnemyBase.shows_bar`: a burst's pieces) has a presence too,
+## and tells `bar_shown` (its id, name and marks) in place of `boss_shown`: no banner, no entrance cue.
+func test_a_foe_that_shows_a_bar_tells_bar_shown() -> void:
+	var bars: Array = []
+	fx.bus.bar_shown.connect(func(actor: int, bar_name: String, marks: PackedFloat32Array) -> void: bars.append([actor, bar_name, marks]))
+	var data: EnemyBase = Fixture.staffed([[&"bolt"]])
+	data.id = &"test_piece"
+	data.display_name = "Test Piece"
+	data.shows_bar = true
+	data.max_health = 50.0
+	var body: Actor = fx.imp(Vector2.ZERO, data)
+	check_equal(_presences(body), 1, "a presence")
+	check_equal(bars, [[body.id, "Test Piece", PackedFloat32Array()]], "bar_shown once, with its name")
+	check(_of(&"shown").is_empty(), "no boss_shown: no banner")
+	check_equal(_of(&"health").size(), 1, "its health told")
+	var plain: Actor = fx.imp(Vector2(60.0, 0.0), Fixture.staffed([[&"bolt"]]))
+	check_equal(_presences(plain), 0, "a foe with no bar has none")

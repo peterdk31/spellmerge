@@ -28,10 +28,14 @@ extends Resource
 ## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
 ## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`
 ## outlives it; one that does not would crumble with it. The last phase only, and no waves
-## (`EnemyBase.problems`). Its death is told at the burst (its coins, its death sound, the end of its
-## bar); the pieces stand as Flow stands any adds (none stand when Flow cannot: a body it did not
-## stand, or no room up), and the body crumbles all the same.
+## (`EnemyBase.problems`). Flow stands the pieces and crumbles the body (`burst_requested`); when
+## none can stand (a body Flow did not stand, no room up) the body lives on and never bursts. Its
+## death at the burst is a plain crumble (`burst_sound`); its payoff (its coins, its death's stop and
+## sound) comes as the last of its pieces falls (`burst_paid`).
 @export var bursts: bool = false
+## The sound the body's burst crumbles with (`&""`: the plain enemy death's): its death at the burst
+## is a plain one, and its own `death_sound` waits for the last of its pieces.
+@export var burst_sound: StringName = &""
 
 
 ## True when it bursts into adds that outlive the body.

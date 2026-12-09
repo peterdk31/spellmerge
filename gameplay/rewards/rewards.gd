@@ -228,6 +228,10 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## The coins of each body that burst into pieces (`Actor.bursting`), kept as it crumbled until the last
+## of its pieces falls (`burst_paid`): the body's actor id and its coins, side by side.
+var _burst_lines: PackedInt32Array = PackedInt32Array()
+var _burst_coins: PackedInt32Array = PackedInt32Array()
 ## The coins on the floor: each one's number and where it lies, by the same index, in the order laid.
 var _coin_numbers: PackedInt32Array = PackedInt32Array()
 var _coin_at: PackedVector2Array = PackedVector2Array()
@@ -275,6 +279,7 @@ func _ready() -> void:
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
 	events.enemy_died.connect(_on_enemy_died)
+	events.burst_paid.connect(_on_burst_paid)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
@@ -869,6 +874,11 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	var carried: int = body.inventory.carried_kept() if body.inventory != null else 0
 	if carried <= 0:
 		return
+	if body.bursting:
+		# It burst into pieces: its coins wait for the last of them (`_on_burst_paid`).
+		_burst_lines.append(body.id)
+		_burst_coins.append(carried)
+		return
 	if body.data.boss:
 		# A boss's coins go to every player at once (decision 25): its room's portal home opens as it
 		# is cleared, and nobody should lose them to it. Always, whatever its drop chance (the owner,
@@ -886,6 +896,25 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		if projectiles != null and (projectiles.grid().circle_blocked(spot, COIN_RADIUS) or not projectiles.grid().line_clear(position, spot)):
 			spot = position
 		lay_coin(spot)
+
+
+## The last piece of the body `caller`'s burst fell at `position` (`burst_paid`): the coins it kept as
+## it crumbled are paid as its death would have paid them: a boss's to every player, any other's laid
+## where the last piece fell.
+func _on_burst_paid(caller: int, data: EnemyBase, _killer: int, position: Vector2) -> void:
+	var at: int = _burst_lines.find(caller)
+	if at < 0:
+		return
+	var coins: int = _burst_coins[at]
+	_burst_lines.remove_at(at)
+	_burst_coins.remove_at(at)
+	if data != null and data.boss:
+		for seat in SEATS:
+			if actors != null and actors.home_of_seat(seat) != ActorsScript.NONE:
+				_add_coins(seat, coins)
+		return
+	for i in coins:
+		lay_coin(position + COIN_SPREAD[i % COIN_SPREAD.size()])
 
 
 ## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b; or one it took

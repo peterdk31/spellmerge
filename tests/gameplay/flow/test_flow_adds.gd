@@ -373,7 +373,81 @@ func test_a_burst_leaves_pieces_that_stay_until_they_fall() -> void:
 	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
 	flow.step(0.01)
 	check_equal(flow.enemies_left(), 3, "restored, they stand and do not crumble")
+	check_equal(flow.bursts.pieces.size(), 3, "and their line is restored with them")
 	check(flow.adds.adds.is_empty() and flow.adds.stays.is_empty(), "and still no adds")
+
+
+## A burst plays the boss with phase `phase` (copies, put back by `after_each`): three pieces that
+## stay, of `enemy`, after a half-second shudder.
+func _bursting(enemy: StringName) -> void:
+	var phase: EnemyPhase = kept_phases[0].duplicate() as EnemyPhase
+	var called := EnemyAdds.new()
+	called.enemy = enemy
+	called.count = 3
+	called.stays = true
+	phase.adds = [called] as Array[EnemyAdds]
+	phase.bursts = true
+	phase.transition = 0.5
+	boss_data.phases = [phase] as Array[EnemyPhase]
+
+
+## The owner, 2026-12-09: if Flow cannot stand the pieces, the burst is skipped and the boss fights on
+## to the end, so the fight is never won for free.
+func test_a_burst_that_stands_no_piece_leaves_the_boss_fighting() -> void:
+	_bursting(&"test_no_such_enemy")
+	_start(1)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(is_instance_valid(boss) and not boss.is_dying() and not boss.bursting, "it lives on")
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 1, "the boss alone")
+	check_equal(cleared, 0, "the room is not cleared")
+	check(flow.bursts.pieces.is_empty(), "no line")
+	boss.phases.step(5.0)
+	check(not boss.is_dying(), "and it never bursts again")
+	Spawning.land(flow)
+	# Its transition's protection runs out in its own steps, which this test does not take.
+	boss.health.step(1.0)
+	combat.call("hit", -1, boss, 100000.0)
+	flow.step(0.01)
+	check_equal(cleared, 1, "killed, the room is cleared")
+
+
+## The owner, 2026-12-09: the burst is a plain crumble; the payoff (the coins, the stop, the death
+## sound) comes as the last piece falls, once, with the burst body's data (`burst_paid`).
+func test_the_payoff_waits_for_the_last_piece() -> void:
+	_bursting(&"ember_imp")
+	_start(1)
+	var rewards: Node = root.get_node("Rewards")
+	var paid: Array = []
+	var on_paid: Callable = func(actor: int, data: EnemyBase, killer: int, _position: Vector2) -> void: paid.append([actor, data, killer])
+	events.burst_paid.connect(on_paid)
+	var boss: Actor = _boss()
+	var boss_id: int = boss.id
+	var carried: int = boss.inventory.carried_kept()
+	check(carried > 0, "the boss carries coins (%d)" % carried)
+	var coins: int = rewards.call("coins_of", 0)
+	boss.phases.begin(0)
+	boss.phases.step(0.6)
+	check(not is_instance_valid(boss) or (boss.is_dying() and boss.bursting), "it burst")
+	check_equal(rewards.call("coins_of", 0), coins, "no coins at the burst")
+	check(paid.is_empty(), "no payoff at the burst")
+	var pieces: Array[Actor] = _imps()
+	check_equal(pieces.size(), 3, "three pieces")
+	Spawning.land(flow)
+	for at in pieces.size():
+		combat.call("hit", 0, pieces[at], 10000.0)
+		flow.step(0.01)
+		if at < pieces.size() - 1:
+			check(paid.is_empty(), "no payoff with %d down" % (at + 1))
+	check_equal(paid.size(), 1, "the payoff once, as the last falls")
+	if paid.size() == 1:
+		check(paid[0][0] == boss_id and paid[0][1] == boss_data, "the burst body's, by its data")
+		check_equal(paid[0][2], 0, "by the last one's killer")
+	check_equal(rewards.call("coins_of", 0), coins + carried, "its coins paid then, a boss's to every player")
+	check_equal(cleared, 1, "the room cleared once")
+	events.burst_paid.disconnect(on_paid)
 
 
 ## `RoomAdds` keeps its lists in step through adds that stay and adds that crumble, mixed: as their

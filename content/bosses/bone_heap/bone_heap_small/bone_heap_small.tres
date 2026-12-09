@@ -75,6 +75,7 @@ health_per_player = 0.5
 move_speed = 55.0
 contact_damage = 5
 scene = ExtResource("2_scene")
+shows_bar = true
 music = ExtResource("20_music")
 music_from = 2
 size = 0.55

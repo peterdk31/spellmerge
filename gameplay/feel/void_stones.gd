@@ -11,19 +11,21 @@ extends Node2D
 ##
 ## **Smooth** (docs/STYLE.md, "Smooth"): a stone fades in over FADE_IN and out over FADE_OUT, never
 ## popping; a faint shimmer runs over the lit ones (SHIMMER, on real time). Its art is crisp: SHAPE in
-## art pixels at 2x detail (`ArtDetail.DETAIL`), the Void material's three shades and Bone light's
-## glint (docs/STYLE.md, "Palette"), whole art pixels on the art grid. The body's shadow and its light
+## art pixels at 2x detail (`ArtDetail.DETAIL`), the Void material's two lighter shades and Bone light (docs/STYLE.md, "Palette"), whole art pixels on the art grid. The body's shadow and its light
 ## are drawn over it as anywhere (`body_shadows.gd`, the light grid), so they carry over.
 ##
-## A child of Feel, top level (world space), on the floor under every body; Feel steps it once a frame
+## A child of Feel, top level (world space), over the light as the motes are; Feel steps it once a frame
 ## (`step`). At most MAX_STONES; nothing is allocated once made.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 const VIEW_ONLY: bool = true
 
-## On the floor, under the bodies and their shadows' casts as the floor marks lie (Spectacle's MARK_Z).
-const Z: int = RoomBase.FLOOR_Z + 1
+## Over the light's apply, as the motes are (Spectacle's MOTE_Z): a stone is light of its own, never
+## darkened by the dark of the void round it. Drawn a little below the feet (FOOT_DROP), so it lies
+## under the body's own drawing.
+const Z: int = 16
+const FOOT_DROP: float = 3.0
 const SEATS: int = 4
 ## How far a body walks from its last stone before the next is laid, in pixels.
 const SPACING: float = 11.0
@@ -33,7 +35,7 @@ const SIDE: float = 2.5
 const FADE_IN: float = 0.12
 const FADE_OUT: float = 1.1
 ## How bright a lit stone is at most (faint: the void shows through), and how far the shimmer dips it.
-const BRIGHT: float = 0.85
+const BRIGHT: float = 0.8
 const SHIMMER: float = 0.12
 ## The shimmer's speed, in turns a second, and how far apart in its turn two stones are by their place.
 const SHIMMER_SPEED: float = 0.7
@@ -42,20 +44,21 @@ const SHIMMER_SPREAD: float = 0.045
 const MAX_STONES: int = 64
 ## One art pixel in world pixels (2x detail).
 const ART: float = 1.0 / ArtDetail.DETAIL
-## The stone, in art pixels, its middle on the feet: r its rim (Void shadow), b its body (Void base),
-## l its lit top (Void light), w a glint (Bone light), . nothing.
+## The stone, in art pixels, its middle on the feet: r its rim (Void base), b its body (Void light),
+## l its lit top and w a glint (Bone light), . nothing: light on the dark, so it reads over the void.
 const SHAPE: PackedStringArray = [
-	"....rrrrrr....",
-	"..rrllllllrr..",
-	".rllwlbbbbbbr.",
-	"rllbbbbbbbbbbr",
-	".rbbbbbbbbbbr.",
-	"..rrrrrrrrrr..",
+	".....rrrrrr.....",
+	"...rrllllllrr...",
+	".rrlllwlbbbbbrr.",
+	"rllbbbbbbbbbbbbr",
+	"rbbbbbbbbbbbbbbr",
+	".rrbbbbbbbbbbrr.",
+	"...rrrrrrrrrr...",
 ]
 const COLOURS: Dictionary[String, Color] = {
-	"r": Color("4a1450"),
-	"b": Color("a0309a"),
-	"l": Color("e08ad8"),
+	"r": Color("a0309a"),
+	"b": Color("e08ad8"),
+	"l": Color("f4f1ea"),
 	"w": Color("f4f1ea"),
 }
 
@@ -159,7 +162,7 @@ func _lay(seat: int, feet: Vector2, last: Vector2) -> void:
 	var slot: int = _free_slot()
 	if _seat[slot] < 0:
 		_count += 1
-	_at[slot] = ((feet + side) / ART).round() * ART
+	_at[slot] = ((feet + side + Vector2(0.0, FOOT_DROP)) / ART).round() * ART
 	_lit[slot] = 0.0
 	_seat[slot] = seat
 	_under[seat] = slot

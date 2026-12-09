@@ -25,6 +25,8 @@ class Walk:
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		frame.set_move(move)
 		frame.set_aim(aim)
+		if fire:
+			frame.press(0)
 		frame.hold(0, fire)
 
 
@@ -89,9 +91,15 @@ func _crossing(flow: Node) -> bool:
 	if target == Vector2.INF:
 		fail("no imp in the sealed room")
 		return false
+	# A bolt on its first staff (the starter's first card is a move), cast up at the imp.
+	wizard.inventory.give_cards({&"bolt": 1})
+	if wizard.inventory.set_cards(0, [&"bolt"] as Array[StringName]) != Inventory.Refusal.NONE:
+		fail("no bolt on P1's staff")
+		return false
+	await settle(4)
 	_walk.aim = target - wizard.place()
 	_walk.fire = true
-	await settle(14)
+	await settle(24)
 	await shot("void_step_spell")
 	_walk.fire = false
 	return true

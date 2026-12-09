@@ -72,7 +72,11 @@ extends Node2D
 ## (`passes_mouths`). Where the move left it, its circle tells every actor whose touch area it overlaps (`touched`,
 ## `Actors.touching`: a dust heap walked into, boss plan OB5). In a room with holes the move is slid
 ## in two parts (hub rework HR-H1, `RoomGrid.walk_body`): what crosses holes, then its own walk, which
-## stops at a hole's lip.
+## stops at a hole's lip. A Void Step's wearer (`Mover.walks_void`) walks the void between a biome's
+## pieces as floor (`RoomGrid.walk_mask`), its built walls as anyone's and a room's holes as the void; on the dark outside
+## every piece it is in no place (`room` NO_PLACE; off a slab inside a piece's rectangle, that piece's),
+## and if the relic comes off over the void it falls (`_off_void`), once landed if it was in the air;
+## downed there, it drifts back to the last floor it stood on (VOID_DRIFT_SPEED).
 ##
 ## Falls (hub rework HR-H2, docs/milestones/hub-rework.md, "Holes" 4 and 5): right after its move, a
 ## body that walks whose centre is over a hole and that crosses nothing (no move of its Mover left,
@@ -412,6 +416,9 @@ var _play_parent: Node = null
 ## Its fall (hub rework HR-H2, see the class doc): seconds of it left (0: not falling), and whom it is
 ## put down to (Combat's `fall_blame` as it fell).
 var fall_left: float = 0.0
+## How fast a Void Step wearer downed over the void drifts back to the last floor it stood on, in pixels
+## a second (`move`; the owner, 2026-12-09: "Drift to the last stepped ground").
+const VOID_DRIFT_SPEED: float = 60.0
 var fell_by: int = ActorsScript.NONE
 ## Its last ground: where it last stood with no hole within `HoleRules.GROUND_MARGIN` of its circle,
 ## and whether it has stood on any since it was placed.
@@ -1139,15 +1146,17 @@ func move(delta: float) -> void:
 	# In the air (a jump) it slides on the walls alone: it crosses what lies on the floor, a prop's
 	# ground and the holes, and its ground is looked at again once it has landed.
 	var flying: bool = mover.is_moving() and mover.is_airborne()
+	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
+	var void_walk: bool = mover.walks_void
 	if flying and grid != null:
-		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths())
+		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths(), void_walk)
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
 	elif grid != null:
 		# The slides, the holes at its end and the place it ends in, in one call (`RoomGrid.walk_place`:
 		# sim-native SN1, perf plan C2). Whether it passes mouths is only asked where the room has some:
 		# the walk minds it only there.
 		var radius: float = wall_radius()
-		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN)
+		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN, void_walk)
 		to = Vector2(walked.x, walked.y)
 		found = int(walked.z)
 		walked_room = int(walked.w)
@@ -1157,8 +1166,24 @@ func move(delta: float) -> void:
 		# A dash held up head on by what it slides on ends there (`Mover.held_up`, boss plan OB10).
 		mover.held_up(motion, to - from)
 		velocity = (to - from) / delta
-	if holes and not flying:
+	# Over the void, or a room's hole, which the wearer walks as the void (the owner, 2026-12-09).
+	var over_void: bool = (void_walk or mover.on_void) and grid != null and (grid.is_void(to) or grid.is_hole(to))
+	if void_walk and not over_void and not flying and grid != null:
+		mover.last_ground = to
+		mover.has_last_ground = true
+	if holes and not flying and not over_void:
 		_check_ground(crossed, found)
+	if over_void and not flying and not void_walk:
+		_off_void()
+	elif over_void and void_walk and is_downed() and mover.has_last_ground and fall_left <= 0.0:
+		# Downed out on the void, out of its teammates' reach: it drifts back to the last floor it stood
+		# on (the owner, 2026-12-09: "Drift to the last stepped ground"), smoothly, step by step.
+		to = to.move_toward(mover.last_ground, VOID_DRIFT_SPEED * delta)
+		set_place(to)
+		over_void = grid.is_void(to) or grid.is_hole(to)
+		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
+	# In the air it is still over the void until it lands, walker or not (`_off_void` there).
+	mover.on_void = over_void and (void_walk or flying)
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
 		room = walked_room
@@ -1202,6 +1227,22 @@ func _check_ground(crossed: bool, found: int) -> void:
 	elif found != RoomGrid.WALKED_NEAR_HOLE:
 		ground = at
 		has_ground = true
+
+
+## Its body stood over the void and the void no longer holds it (Void Step: its wearer took the relic
+## off there; `Mover.on_void`): it falls as into a hole and comes back on the last floor it stood on
+## (`Mover.last_ground`; else its last ground, never the void), or, a body that never falls, is put on
+## the nearest ground. (A wearer downed there drifts back instead: `move`, VOID_DRIFT_SPEED.)
+func _off_void() -> void:
+	if fall_left > 0.0 or _dying or _leaving:
+		return
+	if mover.has_last_ground:
+		ground = mover.last_ground
+		has_ground = true
+	if never_falls() or not returns_from_falls():
+		set_place(projectiles.grid().nearest_ground(place(), wall_radius()))
+		return
+	_fall()
 
 
 ## True for a body that never falls (a boss, question 10): its walk stops at a lip, and whatever else

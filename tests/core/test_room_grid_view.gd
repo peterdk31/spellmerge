@@ -163,7 +163,7 @@ func test_a_walls_bulk_is_laid_as_a_cell_at_a_time_would() -> void:
 		var size := Vector2i(rect.size / RoomGrid.WALL_CELL)
 		for y in range(from.y, from.y + size.y):
 			for x in range(from.x, from.x + size.x):
-				want[y * w + x] |= RoomGrid.ROOM_CELL
+				want[y * w + x] |= RoomGrid.ROOM_CELL | RoomGrid.BUILT_CELL
 	check(_grid._wall_cells == want, "walls of every width and start: the bytes a cell at a time lays (counts and mouths kept)")
 	check(_check_shut("walls over mouths") > 64, "and the mouths under them are shut")
 	check_equal(_grid._wall_cells[counted[2]] & RoomGrid.SOLID_MOST, 5, "a counted cell keeps its count")
@@ -172,6 +172,12 @@ func test_a_walls_bulk_is_laid_as_a_cell_at_a_time_would() -> void:
 		var middle: Vector2 = AREA.position + (Vector2(cell % w, cell / w) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL
 		if not ROOM.has_point(middle) and not BRIDGE.has_point(middle):
 			want[cell] |= RoomGrid.ROOM_CELL
+	# The grid's outer ring built round the void (Void Step), where it is a wall.
+	for cell in want.size():
+		var x: int = cell % w
+		var y: int = cell / w
+		if (x == 0 or y == 0 or x == w - 1 or y == _grid._wall_h - 1) and (want[cell] & RoomGrid.ROOM_CELL) != 0:
+			want[cell] |= RoomGrid.BUILT_CELL
 	check(_grid._wall_cells == want, "the dark walled outside the pieces: the same bytes")
 	_check_shut("the dark walled over mouths")
 
@@ -205,10 +211,10 @@ func test_the_voids_grid_is_written_by_layings_alone() -> void:
 ## A cell's room and mouth marks have one writer (`RoomGrid._change_marks`, and `_drop_marks` for all
 ## at once), which keeps the shut mouths' cells: no other line of the grid's script writes a mark or
 ## the kept cells, so a new layer's writer cannot miss the rule. The solid shots' counts are added
-## and taken (`+=`), the grid is sized in `_drop_marks`, and a restore keeps both marks of every cell (`&= ROOM_CELL | MOUTH_CELL`).
+## and taken (`+=`), the grid is sized in `_drop_marks`, and a restore keeps every mark of every cell (`&= ROOM_CELL | MOUTH_CELL | BUILT_CELL`).
 func test_a_cells_marks_have_one_writer() -> void:
 	var write := RegEx.create_from_string("\\b_(?:wall|void)_cells(\\[[^=]*\\]\\s*[-+*/|&^]?=(?!=)|\\s*=(?!=)|\\.(fill|set|clear|resize|append|append_array|push_back|insert|remove_at|reverse|sort|encode_[a-z0-9]+)\\b)|\\b_shut_cells(\\[[^=]*\\]\\s*=(?!=)|\\s*=(?!=)|\\.(erase|clear|merge|assign|set|get_or_add)\\b)")
-	var counts := RegEx.create_from_string("^\\s*_wall_cells\\[[a-z_ *+]+\\] (\\+= (1|by)|&= ROOM_CELL \\| MOUTH_CELL)$")
+	var counts := RegEx.create_from_string("^\\s*_wall_cells\\[[a-z_ *+]+\\] (\\+= (1|by)|&= ROOM_CELL \\| MOUTH_CELL \\| BUILT_CELL)$")
 	var inside: String = ""
 	var writers: Dictionary[String, int] = {}
 	var others: PackedStringArray = PackedStringArray()
@@ -225,7 +231,7 @@ func test_a_cells_marks_have_one_writer() -> void:
 	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
 	check(writers.get("_change_marks", 0) == 6 and writers.get("_drop_marks", 0) == 5, "and the scan finds the writes in the two (%s)" % writers)
 	check(write.search("\t\t\t\t\t_void_cells[cell] = walled") != null and write.search("\t\t\t_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))") != null, "the scan knows a write of the void's grid")
-	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | ROOM_EIGHT)") != null, "the scan knows a write")
+	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | add_eight)") != null, "the scan knows a write")
 	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null and write.search("\t\t\tvar eight: int = _wall_cells.decode_s64(cell)") == null, "and passes a read")
 
 

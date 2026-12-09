@@ -36,7 +36,7 @@ func _check_relic(id: StringName) -> RelicBase:
 	check(relic.graft_problems(known).is_empty(), "%s: %s" % [id, relic.graft_problems(known)])
 	check(relic.icon != null and relic.icon_small != null, "%s has both icons" % id)
 	check(relic.description.strip_edges() != "", "%s says what it does" % id)
-	check(relic.shapes_spells() or relic.ward != &"" or relic.passes != &"", "%s shapes its holder's spells, wards an element or passes its spells through" % id)
+	check(relic.shapes_spells() or relic.ward != &"" or relic.passes != &"" or relic.walks_void, "%s shapes its holder's spells, wards an element, passes its spells through or walks the void" % id)
 	check(relic.active_use == null, "%s is passive" % id)
 	return relic
 

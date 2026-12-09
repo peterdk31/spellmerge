@@ -488,6 +488,17 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
+def void_step() -> list[Part]:
+    """A boot stepping onto the last of three stones of light laid across the dark."""
+    return [
+        ball((3.8, 13.4), 2.8, 1.3, material="Void"),
+        ball((7.6, 10.4), 2.6, 1.2, material="Void"),
+        ball((11.4, 7.6), 2.6, 1.2, material="Void", glint=True),
+        poly([(7.4, 1.0), (11.0, 1.0), (11.0, 3.6), (14.6, 4.6), (14.6, 6.8), (7.4, 6.8)], bevel=0.6, material="Wood", surface="grain"),
+        rod((7.6, 2.4), (10.8, 2.4), 0.4, material="Bone", seam=False),
+    ]
+
+
 def kindred_braid() -> list[Part]:
     """A braided cord tied in a loop, three beads strung on it."""
     return [
@@ -1104,6 +1115,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spark_ward": (RELICS / "spark_ward", spark_ward),
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
+    "void_step": (RELICS / "void_step", void_step),
 }
 
 

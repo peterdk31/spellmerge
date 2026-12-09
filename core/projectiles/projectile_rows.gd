@@ -101,7 +101,7 @@ func spawn_batch(caster: int, origin: Vector2, velocities: PackedVector2Array, l
 		return -1
 	if count > pm._free_count:
 		return -1
-	if (_room_grid.cell_at(origin) & Manager.ROOM_CELL) != 0:
+	if (_room_grid.cell_at(origin) & (RoomGrid.BUILT_CELL if pm.crosses_void(caster) else Manager.ROOM_CELL)) != 0:
 		# Born inside a room wall, as `_spawn_row`: each counts as ended, none takes a slot.
 		pm.wall_hits += count
 		for n in count:
@@ -165,7 +165,7 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	pm._join_group(slot, Manager.group_of(caster, tag))
 	_skip_on[slot] = 0.0
 	_skip_near[slot] = 0.0
-	_flags[slot] = Manager.F_QUAD if motion == Manager.MOTION_STILL else 0
+	_flags[slot] = (Manager.F_QUAD if motion == Manager.MOTION_STILL else 0) | (Manager.F_VOID if pm.crosses_void(caster) else 0)
 	_facing[slot] = Vector2.ZERO
 	_bounce[slot] = 0
 	_shield[slot] = 0

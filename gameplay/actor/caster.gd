@@ -741,7 +741,10 @@ func _push_place_again() -> void:
 func _origin() -> Vector2:
 	var tip: Vector2 = actor.muzzle_position()
 	if actor.projectiles != null:
-		return actor.projectiles.grid().clip_to_walls(actor.place(), tip)
+		# A Void Step wearer's staff is not cut by the void it stands over (`RoomGrid.shot_hit`).
+		var from: Vector2 = actor.place()
+		var t: float = actor.projectiles.grid().shot_hit(from, tip, actor.projectiles.crosses_void(actor.id))
+		return tip if t < 0.0 else from.lerp(tip, t)
 	return tip
 
 

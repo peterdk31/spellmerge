@@ -1,6 +1,6 @@
 extends RefCounted
 ## A mini boss for the tests and the screenshots of the mini boss lair (the owner, 2026-12-08), until
-## the first real one (the Bone Heap, content/bosses/) is in: the imp's body as a mini boss of the
+## the first real one (the Bound Three, content/bosses/) is in: the imp's body as a mini boss of the
 ## crypt (`stagger` `mini_boss`, `boss` for its health bar and its standing at once), bigger, with
 ## more health and a share more for each player. Nothing of the game's content changes; `register`
 ## adds it under its own id, so a lair picks it as it would a real one.

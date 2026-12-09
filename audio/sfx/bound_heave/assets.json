@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/bound_heave/bound_heave.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/bound_heave/bound_heave.sound.json",
+			"recipe_hash": "sha256:2c350ac4b9e81ea59281e820999aa95fd4a4519e1a5a5c111bf2753b3411b53b",
+			"audio_hash": "sha256:2eae7f11d5df7f4d122d9fd98de18b74e0e008cfd82868cef30474b774a71d24",
+			"loudness": -22.0,
+			"peak": -8.9
+		}
+	]
+}

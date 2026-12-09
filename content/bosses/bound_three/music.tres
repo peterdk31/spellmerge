@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="1_track"]
+
+[resource]
+script = ExtResource("1_track")
+layers = Array[StringName]([&"boss_bound_three", &"boss_bound_three_burst"])
+stacked = true
+fade = 1.0

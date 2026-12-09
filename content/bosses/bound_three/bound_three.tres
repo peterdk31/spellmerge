@@ -1,0 +1,166 @@
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/bosses/bound_three/bound_three.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="8_stats"]
+[ext_resource type="Resource" path="res://content/bosses/bound_three/music.tres" id="20_music"]
+[ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="6_phase"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="7_look"]
+[ext_resource type="Script" path="res://core/base/enemy_adds.gd" id="9_adds"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="10_motes"]
+
+[sub_resource type="Resource" id="Resource_flare_staff"]
+script = ExtResource("3_staff")
+id = &"bound_three"
+display_name = "Flare volley"
+slots = 8
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_flare_wind"
+cooldown = 2.8
+spread = 22.0
+max_mana = 100.0
+mana_regen = 30.0
+
+[sub_resource type="Resource" id="Resource_flare"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_flare_staff")
+cards = Array[StringName]([&"reach", &"triple", &"fire", &"bolt", &"fire", &"bolt", &"fire", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_rime_staff"]
+script = ExtResource("3_staff")
+id = &"bound_three"
+display_name = "Rime lob"
+slots = 5
+draw = 1
+wind_up = 1.0
+wind_cue = &"bound_rime_wind"
+cooldown = 4.5
+first_wait = 2.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_rime"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_rime_staff")
+cards = Array[StringName]([&"skyfall", &"frost", &"bigger", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_cairn_staff"]
+script = ExtResource("3_staff")
+id = &"bound_three"
+display_name = "Cairn slam"
+slots = 3
+draw = 1
+wind_up = 1.1
+wind_cue = &"bound_heave"
+cast_cue = &"bound_slam"
+cooldown = 3.4
+spread = 0.0
+max_mana = 100.0
+mana_regen = 40.0
+
+[sub_resource type="Resource" id="Resource_cairn"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_cairn_staff")
+cards = Array[StringName]([&"bigger", &"bigger", &"slam"])
+
+[sub_resource type="Resource" id="Resource_profile"]
+script = ExtResource("5_profile")
+name = "bound three: taking turns"
+aggression = 0.85
+caution = 0.15
+lead = 0.15
+dodge = 0.0
+rest_scale = 1.1
+aim_lock = 10.0
+turns = 0.4
+randomness = 0.15
+teamwork = 0.0
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("8_stats")
+power = 1.5
+mass = 6.0
+spell_scale = 1.2
+resist_burn = 0.3
+resist_chill = 0.3
+resist_possess = 0.7
+
+[sub_resource type="Resource" id="Resource_free_flare"]
+script = ExtResource("9_adds")
+enemy = &"flare_staff"
+count = 1
+at = 0
+stays = true
+
+[sub_resource type="Resource" id="Resource_free_rime"]
+script = ExtResource("9_adds")
+enemy = &"rime_staff"
+count = 1
+at = 0
+stays = true
+
+[sub_resource type="Resource" id="Resource_free_cairn"]
+script = ExtResource("9_adds")
+enemy = &"cairn_staff"
+count = 1
+at = 0
+stays = true
+
+[sub_resource type="Resource" id="Resource_splinters"]
+script = ExtResource("10_motes")
+kind = &"chip"
+rate = 26.0
+from = 2
+at = Vector2(0, -14)
+size = Vector2(32, 16)
+spread = 140.0
+reach = 10.0
+colours = Array[StringName]([&"oil", &"wood"])
+
+[sub_resource type="Resource" id="Resource_straining"]
+script = ExtResource("7_look")
+face_row = -1
+glow = Color(1, 0.953, 0.651, 1)
+motes = SubResource("Resource_splinters")
+motes_on = &"Binding"
+cue = &"bound_strain"
+
+[sub_resource type="Resource" id="Resource_snap"]
+script = ExtResource("6_phase")
+health_below = 0.5
+adds = Array[ExtResource("9_adds")]([SubResource("Resource_free_flare"), SubResource("Resource_free_rime"), SubResource("Resource_free_cairn")])
+look = SubResource("Resource_straining")
+intensity = 2
+burst_sound = &"bound_snap"
+transition = 1.4
+bursts = true
+
+[resource]
+script = ExtResource("1_base")
+id = &"bound_three"
+display_name = "The Bound Three"
+lore = "Three dropped staffs, tied so none would fall alone."
+death_sound = &"bound_fall"
+max_health = 640.0
+health_per_player = 0.6
+move_speed = 30.0
+contact_damage = 8
+scene = ExtResource("2_scene")
+size = 1.3
+music = ExtResource("20_music")
+boss = true
+coins = 12
+stats = SubResource("Resource_stats")
+stagger = &"mini_boss"
+hit_color = Color(0.698, 0.478, 0.29, 1)
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_flare"), SubResource("Resource_rime"), SubResource("Resource_cairn")])
+profile = SubResource("Resource_profile")
+phases = Array[ExtResource("6_phase")]([SubResource("Resource_snap")])
+biomes = Array[StringName]([&"crypt"])
+min_depth = 2
+cost = 1

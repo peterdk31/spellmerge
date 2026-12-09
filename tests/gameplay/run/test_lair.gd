@@ -27,7 +27,7 @@ func _crypt() -> RunDefinition:
 
 
 ## The registry's content, with the stand-in mini boss among its enemies from `min_depth` on (-1: none)
-## as its only mini boss (the game's own, the Bone Heap among them, are left out: each test's numbers
+## as its only mini boss (the game's own, the Bound Three among them, are left out: each test's numbers
 ## are the stand-in's).
 func _content(min_depth: int = 0) -> RunContent:
 	var content: RunContent = _registry.run_content()

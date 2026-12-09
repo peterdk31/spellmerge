@@ -103,7 +103,7 @@ func test_taken_off_over_the_void_it_falls_and_comes_back_on_its_ground() -> voi
 	check(not wearer.is_falling() and not grid.is_void(wearer.place()), "back on its ground: %s" % wearer.place())
 
 
-func test_downed_over_the_void_it_comes_back_on_the_last_floor_it_stood_on() -> void:
+func test_downed_over_the_void_it_drifts_back_to_the_last_floor_it_stood_on() -> void:
 	_lay()
 	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
 	for _i in 60:
@@ -111,12 +111,15 @@ func test_downed_over_the_void_it_comes_back_on_the_last_floor_it_stood_on() -> 
 	var grid: RoomGrid = _world.projectiles.grid()
 	check(grid.is_void(wearer.place()) and wearer.mover.has_last_ground and not grid.is_void(wearer.mover.last_ground), "over the void, its last floor A's: %s" % wearer.mover.last_ground)
 	var floor_at: Vector2 = wearer.mover.last_ground
+	var from: Vector2 = wearer.place()
 	wearer.set_down(true)
-	_walk(wearer, Vector2.ZERO)
-	check(wearer.is_falling(), "downed there, out of its teammates' reach: it falls (the owner: \"Put on last stepped ground\")")
-	for _i in roundi(HoleRules.FALL_SECONDS / STEP) + 4:
-		wearer.step(STEP)
-	check(wearer.place() == floor_at and wearer.is_downed(), "back on the last floor it stood on, still down: %s" % wearer.place())
+	var steps: Array[float] = []
+	for _i in 120:
+		_walk(wearer, Vector2.ZERO)
+		steps.append(wearer.place().distance_to(floor_at))
+	check(not wearer.is_falling(), "downed there it does not fall (the owner: \"Drift to the last stepped ground\")")
+	check(steps[0] > 0.0 and steps[0] < from.distance_to(floor_at) and steps[0] > from.distance_to(floor_at) - 2.0, "it drifts, a little a step, never a jump (%s from %s)" % [steps[0], from.distance_to(floor_at)])
+	check(wearer.place() == floor_at and wearer.is_downed(), "back on the last floor it stood on, within reach, still down: %s" % wearer.place())
 
 
 func test_its_jump_crosses_the_void_and_anyone_elses_stops() -> void:
@@ -128,6 +131,27 @@ func test_its_jump_crosses_the_void_and_anyone_elses_stops() -> void:
 	check_equal(mid, Vector2(20.0, 0.0), "or on it")
 	var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(-100.0, 40.0))
 	check(plain.mover.jump_goal(Vector2(-100.0, 40.0), Vector2(120.0, 40.0)).x < EDGE_A.position.x, "anyone else's stops short of A's edge")
+
+
+## Every move crosses the void for its wearer, as its walk does (the owner, 2026-12-09: "Yes, all
+## movement"): a dash, a pull, a recoil and a leap ride the walk (`RoomGrid.walk_place`, `fly_body`), a
+## teleport its goal (`Mover.jump_goal`); anyone else's stops at the void's edge.
+func test_every_move_crosses_the_void_for_its_wearer() -> void:
+	_lay()
+	for mode: StringName in [&"dash", &"pull", &"recoil", &"leap", &"teleport"]:
+		var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
+		var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(-100.0, 40.0))
+		for body: Actor in [wearer, plain]:
+			_world.bus.caster_move_requested.emit(body.caster_number(), mode, Vector2(220.0, 0.0), 0.6, SpellTag.make(body.caster_number(), 0, 0, 0))
+		for _i in 60:
+			for body: Actor in [wearer, plain]:
+				body.mover.step(STEP)
+				body.move(STEP)
+		check(wearer.place().x > PIECE_B.position.x, "%s: the wearer's goes over the void into B (%s)" % [mode, wearer.place()])
+		check(plain.place().x <= EDGE_A.position.x, "%s: anyone else's stops at A's edge (%s)" % [mode, plain.place()])
+		_world.free_all()
+		_world = Fixture.new(root)
+		_lay()
 
 
 func test_shots_still_stop_at_the_void() -> void:

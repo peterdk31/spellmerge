@@ -2211,15 +2211,13 @@ func _gate_held(room: int) -> bool:
 
 
 ## A wizard came into shut room `room` past its doors (Void Step, the owner, 2026-12-09: only a void
-## walker can, across the dark onto its floor): it is entered as through its doorway (the orchestrator's
-## call: "entering a room from the void counts as entering it"): its doors and secret rock open for
-## everyone, as a key, a gathering or a found secret would open them (the view's usual reveal,
-## `rooms_opened`), and it is entered (its fight starts and seals, its boss's intro opens, the party's
-## map marks it). Nobody else is moved: the party walks in through the opened doors or not.
+## walker can, across the dark onto its floor): it is entered as through its doorway (its fight starts
+## and seals, its boss's intro opens, the party's map marks it). A gathered room's doors open as a
+## gathering would open them, and nobody else is moved: the party walks in through them or not. A
+## locked room (a key door, a secret's rock) stays locked (the owner: "the door is still locked. So
+## player without the relic can't enter (without spending a key)"): only the wearer is in.
 func _enter_from_void(room: int) -> void:
-	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
-	gates.open(room, grid)
-	locks.open(room, grid)
+	gates.open(room, projectiles.grid() if projectiles != null else null)
 	_enter_biome_room(room)
 
 

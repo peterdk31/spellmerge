@@ -60,7 +60,7 @@ func test_its_wearer_walks_across_the_void_and_nobody_else_does() -> void:
 	check(plain.place().x <= EDGE_A.position.x, "a wizard without it stops at A's edge: %s" % plain.place())
 
 
-func test_a_built_wall_the_bounds_and_a_hole_still_stop_its_wearer() -> void:
+func test_a_built_wall_and_the_bounds_stop_its_wearer_and_a_hole_does_not() -> void:
 	_lay()
 	var grid: RoomGrid = _world.projectiles.grid()
 	grid.add_hole(Rect2(-160.0, 60.0, 16.0, 16.0))
@@ -74,9 +74,15 @@ func test_a_built_wall_the_bounds_and_a_hole_still_stop_its_wearer() -> void:
 	var bounds: Rect2 = _world.projectiles.bounds()
 	check(wearer.place().y > bounds.position.y + RoomGrid.WALL_CELL, "the void ends inside the bounds: it stops at their ring (%s, bounds %s)" % [wearer.place(), bounds])
 	wearer.set_place(Vector2(-120.0, 68.0))
+	var over_hole: bool = false
 	for _i in 60:
 		_walk(wearer, Vector2(-90.0, 0.0))
-	check(wearer.place().x > -144.0 and not wearer.is_falling(), "a hole is no void: its walk stops at the lip (%s)" % wearer.place())
+		over_hole = over_hole or (grid.is_hole(wearer.place()) and wearer.mover.on_void)
+	check(wearer.place().x < -160.0 and over_hole and not wearer.is_falling(), "a room's hole is the void to it (the owner, 2026-12-09): it walked over it and never fell (%s)" % wearer.place())
+	var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(-120.0, 68.0))
+	for _i in 60:
+		_walk(plain, Vector2(-90.0, 0.0))
+	check(plain.place().x > -144.0 and not plain.is_falling(), "anyone else stops at its lip (%s)" % plain.place())
 
 
 func test_taken_off_over_the_void_it_falls_and_comes_back_on_its_ground() -> void:
@@ -95,6 +101,33 @@ func test_taken_off_over_the_void_it_falls_and_comes_back_on_its_ground() -> voi
 	for _i in roundi(HoleRules.FALL_SECONDS / STEP) + 4:
 		wearer.step(STEP)
 	check(not wearer.is_falling() and not grid.is_void(wearer.place()), "back on its ground: %s" % wearer.place())
+
+
+func test_downed_over_the_void_it_comes_back_on_the_last_floor_it_stood_on() -> void:
+	_lay()
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
+	for _i in 60:
+		_walk(wearer, Vector2(90.0, 0.0))
+	var grid: RoomGrid = _world.projectiles.grid()
+	check(grid.is_void(wearer.place()) and wearer.mover.has_last_ground and not grid.is_void(wearer.mover.last_ground), "over the void, its last floor A's: %s" % wearer.mover.last_ground)
+	var floor_at: Vector2 = wearer.mover.last_ground
+	wearer.set_down(true)
+	_walk(wearer, Vector2.ZERO)
+	check(wearer.is_falling(), "downed there, out of its teammates' reach: it falls (the owner: \"Put on last stepped ground\")")
+	for _i in roundi(HoleRules.FALL_SECONDS / STEP) + 4:
+		wearer.step(STEP)
+	check(wearer.place() == floor_at and wearer.is_downed(), "back on the last floor it stood on, still down: %s" % wearer.place())
+
+
+func test_its_jump_crosses_the_void_and_anyone_elses_stops() -> void:
+	_lay()
+	var wearer: Actor = _wizard([&"bolt"], ID, 0, Vector2(-100.0, 0.0))
+	var goal: Vector2 = wearer.mover.jump_goal(Vector2(-100.0, 0.0), Vector2(120.0, 0.0))
+	check_equal(goal, Vector2(120.0, 0.0), "a wearer's teleport lands across the void")
+	var mid: Vector2 = wearer.mover.jump_goal(Vector2(-100.0, 0.0), Vector2(20.0, 0.0))
+	check_equal(mid, Vector2(20.0, 0.0), "or on it")
+	var plain: Actor = _wizard([&"bolt"], &"", 1, Vector2(-100.0, 40.0))
+	check(plain.mover.jump_goal(Vector2(-100.0, 40.0), Vector2(120.0, 40.0)).x < EDGE_A.position.x, "anyone else's stops short of A's edge")
 
 
 func test_shots_still_stop_at_the_void() -> void:

@@ -73,7 +73,7 @@ extends Node2D
 ## `Actors.touching`: a dust heap walked into, boss plan OB5). In a room with holes the move is slid
 ## in two parts (hub rework HR-H1, `RoomGrid.walk_body`): what crosses holes, then its own walk, which
 ## stops at a hole's lip. A Void Step's wearer (`Mover.walks_void`) walks the void between a biome's
-## pieces as floor (`RoomGrid.walk_mask`), its built walls and holes as anyone's; on the dark outside
+## pieces as floor (`RoomGrid.walk_mask`), its built walls as anyone's and a room's holes as the void; on the dark outside
 ## every piece it is in no place (`room` NO_PLACE; off a slab inside a piece's rectangle, that piece's),
 ## and if the relic comes off over the void it falls (`_off_void`), once landed if it was in the air.
 ##
@@ -1162,10 +1162,14 @@ func move(delta: float) -> void:
 		# A dash held up head on by what it slides on ends there (`Mover.held_up`, boss plan OB10).
 		mover.held_up(motion, to - from)
 		velocity = (to - from) / delta
-	var over_void: bool = (void_walk or mover.on_void) and grid != null and grid.is_void(to)
+	# Over the void, or a room's hole, which the wearer walks as the void (the owner, 2026-12-09).
+	var over_void: bool = (void_walk or mover.on_void) and grid != null and (grid.is_void(to) or grid.is_hole(to))
+	if void_walk and not over_void and not flying and grid != null:
+		mover.last_ground = to
+		mover.has_last_ground = true
 	if holes and not flying and not over_void:
 		_check_ground(crossed, found)
-	if over_void and not void_walk and not flying:
+	if over_void and not flying and (not void_walk or is_downed()):
 		_off_void()
 	# In the air it is still over the void until it lands, walker or not (`_off_void` there).
 	mover.on_void = over_void and (void_walk or flying)
@@ -1214,13 +1218,17 @@ func _check_ground(crossed: bool, found: int) -> void:
 		has_ground = true
 
 
-## Its body stood over the void and walks it no more (Void Step: its wearer took the relic off there;
-## `Mover.on_void`): the void no longer holds it, so it falls as into a hole and comes back on its last
-## ground (never the void: `_check_ground` keeps none there), or, a body that never falls, is put on
-## the nearest ground.
+## Its body stood over the void and the void no longer holds it (Void Step: its wearer took the relic
+## off there, or went down there, out of its teammates' reach: the owner, 2026-12-09, "Put on last
+## stepped ground"; `Mover.on_void`): it falls as into a hole and comes back on the last floor it stood
+## on (`Mover.last_ground`; else its last ground, never the void), a downed one still down and paying
+## nothing (`Combat.take_fall`), or, a body that never falls, is put on the nearest ground.
 func _off_void() -> void:
 	if fall_left > 0.0 or _dying or _leaving:
 		return
+	if mover.has_last_ground:
+		ground = mover.last_ground
+		has_ground = true
 	if never_falls() or not returns_from_falls():
 		set_place(projectiles.grid().nearest_ground(place(), wall_radius()))
 		return

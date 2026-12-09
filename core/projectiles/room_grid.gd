@@ -28,8 +28,9 @@ extends RefCounted
 ## (BUILT_CELL). To everything it is a wall as ever; a body that walks the void (a Void Step's wearer:
 ## the walks' `void_walk`, `Mover.walks_void`) minds every bit but the room's (`walk_mask`), so it
 ## crosses the void and stops at every built wall, a mouth as it would, and a solid shot's stone.
-## Holes are not the void: its walk stops at their lip as anyone's. The bits are handed to the
-## native kernel as any mask is, so it needs nothing of it.
+## A room's holes count as the void to it too (the owner, 2026-12-09): its walk minds no hole
+## (`walk_body`: no WALK_HOLES handed the kernel, one slide), so it walks over them and never falls in.
+## The bits are handed to the native kernel as any mask and flags are, so it needs nothing of it.
 ##
 ## **Places and seals** (connected biomes CB3, "Room life"): a biome's rooms and bridges are its
 ## places (`add_place`, by number: the rooms first, then the bridges, as `BiomeWorld` lays them), so
@@ -873,6 +874,13 @@ func shot_hit(from: Vector2, to: Vector2, crosses_void: bool) -> float:
 	return _way_hit(from, to, PAST_VOID, false, false) if crosses_void else wall_hit(from, to)
 
 
+## The point where the segment from `from` to `to` first meets a cell with a bit of `mask` (a walk's,
+## `walk_mask`: a Void Step wearer's jump, `Mover.jump_goal`), or `to` when it is clear.
+func clip_walk(from: Vector2, to: Vector2, mask: int) -> Vector2:
+	var t: float = _way_hit(from, to, mask, false, false)
+	return to if t < 0.0 else from.lerp(to, t)
+
+
 ## The point where the segment from `from` to `to` first meets a wall, or `to` when
 ## it is clear. If `from` is inside a wall, that is `from`.
 func clip_to_walls(from: Vector2, to: Vector2) -> Vector2:
@@ -929,9 +937,11 @@ func clear_run(from: Vector2, way: Vector2, most: float) -> float:
 ## in its 8-pixel cell): where a body could not stand (a teleport checks the body with it). With
 ## `holes` a hole cell blocks too (hub rework HR-H2: where a body could not stand without falling, the
 ## AI's run-up, an item laid; a teleport's back-off never minds holes).
-func circle_blocked(center: Vector2, radius: float, holes: bool = false) -> bool:
-	var with_holes: bool = holes and _has_holes
+func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_walk: bool = false) -> bool:
+	var with_holes: bool = holes and _has_holes and not void_walk
 	var ground: PackedByteArray = _walk_cells if with_holes else _ground_cells
+	# A Void Step wearer stands on the void and over holes (`walk_mask`): only what else is in a cell blocks it.
+	var walls: int = 255 & ~ROOM_CELL if void_walk else 255
 	for n in 9:
 		var point: Vector2 = center
 		if n > 0:
@@ -942,7 +952,7 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false) -> bool
 			continue
 		var cx: int = floori((point.x - _bounds.position.x) / WALL_CELL)
 		var cy: int = floori((point.y - _bounds.position.y) / WALL_CELL)
-		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and (_wall_cells[cy * _wall_w + cx] != 0 or ground[cy * _wall_w + cx] != 0):
+		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and ((_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0):
 			return true
 	return false
 
@@ -1040,7 +1050,7 @@ func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, 
 		var whole: Vector2 = from + motion
 		return Vector3(whole.x, whole.y, 0.0)
 	if WallSlide.native_on():
-		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes else 0)
+		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
 		var minded: int = walk_mask(through_mouths, void_walk)
 		return WallSlide.walk(_wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach)
 	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
@@ -1056,7 +1066,7 @@ func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float,
 	if kernel == null or (not _has_walls and _footprints_laid == 0 and not _has_holes and _place_rects.is_empty()):
 		# Nothing laid and no places (`gd_walk_place` goes the whole way, at no place): no call made.
 		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach, void_walk)
-	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes else 0)
+	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
 	var minded: int = walk_mask(through_mouths, void_walk)
 	return kernel.call(&"walk_place", _wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL)
 
@@ -1073,8 +1083,10 @@ func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: flo
 
 ## `walk_body` in GDScript: the reference `BodyKernel.walk` mirrors line by line, and the fallback.
 func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
-	if not _has_holes:
-		var slid: Vector2 = slide_body(from, motion, radius, false, through_mouths, void_walk)
+	if not _has_holes or void_walk:
+		# A Void Step wearer walks a room's holes as the void (the owner, 2026-12-09): one slide that
+		# minds no hole (`slide_body`'s `crossing`), and nothing found (the kernel handed no WALK_HOLES).
+		var slid: Vector2 = slide_body(from, motion, radius, void_walk, through_mouths, void_walk)
 		return Vector3(slid.x, slid.y, 0.0)
 	# In a room with holes (hub rework HR-H1, docs/milestones/hub-rework.md, "Holes" 2 and 3) the move
 	# is slid in two parts: first what crosses holes (the Mover's `crossing`: its dashes and what is

@@ -122,6 +122,11 @@ var walks_void: bool = false
 ## Whether its body stood over the void at its last move while it walked it (`Actor.move`): a body that
 ## stops walking the void there falls (its wearer took the relic off).
 var on_void: bool = false
+## The last floor its body stood on, off the void, while it walked the void (`Actor.move`): where it
+## comes back to when the void stops holding it (the relic taken off there, or downed there: the owner,
+## 2026-12-09, "Put on last stepped ground"). None until it has stood on one.
+var last_ground: Vector2 = Vector2.ZERO
+var has_last_ground: bool = false
 
 
 ## Its holder's worn relics' summary (`RelicEffects`, by the Inventory in the same body): whether its
@@ -432,10 +437,14 @@ func jump_goal(start: Vector2, goal: Vector2) -> Vector2:
 	# CB3, decision 11: `Actor.passes_mouths`); else a mouth stops it as a wall does.
 	var through: bool = grid.has_mouths() and actor.passes_mouths()
 	var reached: Vector2 = grid.clip_past_mouths(start, goal) if through else grid.clip_to_walls(start, goal)
+	if walks_void:
+		# A Void Step wearer's jump goes over the void as its walk does (the owner, 2026-12-09: its moves
+		# cross too), and lands on it.
+		reached = grid.clip_walk(start, goal, grid.walk_mask(through, true))
 	if reached != goal:
 		reached = reached.move_toward(start, TELEPORT_CLEARANCE)
 	goal = reached
-	while goal != start and grid.circle_blocked(goal, actor.wall_radius()):
+	while goal != start and grid.circle_blocked(goal, actor.wall_radius(), false, walks_void):
 		goal = goal.move_toward(start, TELEPORT_BACKOFF)
 	return goal
 

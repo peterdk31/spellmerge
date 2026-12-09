@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## the antechamber's sealed fight across the void, the imps sealed in behind it (void_step_sealed); from
 ## there its spells flying back over the void at them (the owner: "Spells can also cross if a player
 ## has the relic"; void_step_spell); P1
-## stepping onto an unfound secret room's floor from the void, the room found and shown
+## stepping onto an unfound secret room's floor from the void, its door still locked
 ## (void_step_secret).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -136,8 +136,8 @@ func _secret(flow: Node) -> bool:
 		fail("the secret room was not entered")
 		return false
 	await settle(40)
-	if not (flow.get("locks") as LockDoors).is_open(WEST):
-		fail("the secret room was not found")
+	if (flow.get("locks") as LockDoors).is_open(WEST):
+		fail("the secret room's door opened: it stays locked (the owner, 2026-12-09)")
 		return false
 	await shot("void_step_secret")
 	return true

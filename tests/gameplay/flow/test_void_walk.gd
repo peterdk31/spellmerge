@@ -8,8 +8,8 @@ extends "res://tests/support/suite.gd"
 ##   floor;
 ## - a sealed fight left across the void stays sealed with its foes in it, the wearer stands in no
 ##   room there (and may teleport from the map), and the room still clears;
-## - an unfound secret room entered from the void is found (its rock opens, the view told, its rewards);
-## - a gated room entered from the void opens, and nobody else is moved.
+## - an unfound secret room entered from the void is entered (its rewards) and stays locked;
+## - a gated room entered from the void opens, and nobody else is moved, unless a sealed fight holds it.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -270,7 +270,7 @@ func test_a_sealed_fight_left_across_the_void_stays_sealed_and_still_clears() ->
 	check(not flow.life.has(WEST, RoomLife.SEALED) and not _grid().is_sealed(WEST), "and unseals")
 
 
-func test_an_unfound_secret_room_entered_from_the_void_is_found() -> void:
+func test_an_unfound_secret_room_is_entered_from_the_void_and_stays_locked() -> void:
 	var told: Array = []
 	var on_opened := func(opened: PackedByteArray, again: bool) -> void: told.append([opened, again])
 	events.connect("rooms_opened", on_opened)
@@ -284,11 +284,12 @@ func test_an_unfound_secret_room_entered_from_the_void_is_found() -> void:
 		events.disconnect("rooms_opened", on_opened)
 		return
 	told.clear()
-	check(_walk_route(0, route, func() -> bool: return flow.life.has(WEST, RoomLife.ENTERED)), "walked across the dark, it enters the secret room")
-	check(flow.locks.is_open(WEST), "found: the secret room opened")
-	check(not _grid().is_shut_mouth(mouth.get_center()), "its rock gone from the doorway")
-	check(not told.is_empty() and (told.back()[0] as PackedByteArray)[WEST] == 1 and not told.back()[1], "the view told, for its usual reveal (%s)" % [told])
+	check(_walk_route(0, route, func() -> bool: return flow.life.has(WEST, RoomLife.ENTERED)), "walked across the dark, the wearer enters the secret room")
 	check(due.has([WEST, &"secret"]), "its rewards as it is entered")
+	# The owner, 2026-12-09: "the door is still locked. So player without the relic can't enter".
+	check(not flow.locks.is_open(WEST), "its door stays locked")
+	check(_grid().is_shut_mouth(mouth.get_center()), "its rock still in the doorway")
+	check(told.is_empty(), "no room told opened (%s)" % [told])
 	events.disconnect("rooms_opened", on_opened)
 
 

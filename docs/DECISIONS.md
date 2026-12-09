@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-09: the world is the biome map one level up, laid around the players; a run's length is no longer a rule (owner decisions)
+
+- **The owner:** "I sort of have an idea where each biome is 'a room' and are also connected like rooms in a biome. Sorta like a recursive map." Answered with the question selector the same day: the biomes are walked between, as rooms are; a run visits all of the world; the world is rolled fresh each run; this replaces the open world's part C (biomes in a fixed order with a rest room between).
+- **Memory and speed:** asked whether walking between biomes could work "without sacrificing memory and performance … a dynamic load of things in a radius around the players". Yes, on one rule: what is laid is decided by the simulation from the state (a radius counted in joins around the bodies), never by the camera, so every machine lays and frees the same rooms on the same tick; a freed room keeps its state as a summary and is laid again through the restore's path.
+- **Run length:** "A run can be longer than 20-30 minutes. The max run length is NO LONGER a rule." DESIGN.md's "Short loops" keeps only the 3 seconds from death to a new run.
+- **Planned, not built:** docs/milestones/open-world.md, decisions 14 and 15, part C, steps OW10 to OW12, with three open questions.
+
 ## 2026-12-07: a stagger meter interrupts wind-ups and dazes bosses (owner decision)
 
 - **The owner:** "We need a way for enemies (and players) to be interrupted in a cast." The design, chosen through questions the same day:

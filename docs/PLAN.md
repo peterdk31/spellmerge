@@ -240,7 +240,7 @@ Fun comes from proven design rules, bot playtesting that catches what kills fun,
 | Meaningful choices | Every reward offers 3 options with trade-offs; synergy hints such as "Works with: Split, Chain". |
 | Surprising combos | Components interact across systems (frost + storm = shatter); every new component needs at least 2 interesting interactions. |
 | Growing power fantasy | Weak at the start, overpowered by the end; strong builds may break the game a little. |
-| Short loops | Runs of 20–30 minutes, about 3 seconds from death to a new run (a little over with the departure's rise: the owner, 2026-12-03), first room within 10 seconds of start. |
+| Short loops | No limit on a run's length (the owner, 2026-12-09), about 3 seconds from death to a new run (a little over with the departure's rise: the owner, 2026-12-03), first room within 10 seconds of start. |
 | Fair difficulty | Every attack is telegraphed and every death is understandable. |
 | Discovery | A codex of found combos, secret interactions, unlocks through play. |
 

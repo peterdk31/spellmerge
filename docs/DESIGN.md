@@ -58,7 +58,7 @@ Chosen by the owner on 2026-11-04, so online co-op can be added ([docs/milestone
 - **Meaningful choices:** a chest is "pick 1 of 3" with trade-offs (the owner, 2026-11-18, raised from 2 by the owner on 2026-11-19; connected biomes decision 17), coins are spent at altars that sell by type, toward a build, and foes' drops lean toward the party's builds (the owner's decision of 2026-12-02, after "Not sure the reward system is even right for this game"; [docs/milestones/run-loop.md](milestones/run-loop.md)); relics and meta progression may add choices.
 - **Surprising combos:** components interact across systems; every new component needs at least 2 interesting interactions.
 - **Growing power fantasy:** weak at the start, overpowered by the end.
-- **Short loops:** runs of 20–30 minutes, about 3 seconds from death to a new run (a little over with the departure's rise into the rune circle: the owner's decision of 2026-12-03).
+- **Short loops:** about 3 seconds from death to a new run (a little over with the departure's rise into the rune circle: the owner's decision of 2026-12-03). A run has no length limit (the owner, 2026-12-09: "The max run length is NO LONGER a rule"; docs/milestones/open-world.md, decision 15).
 - **Fair difficulty:** every attack is telegraphed and every death is understandable.
 - **Discovery:** a codex of found combos, secret interactions, unlocks through play.
 

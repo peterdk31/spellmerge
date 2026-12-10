@@ -109,6 +109,12 @@ script = ExtResource("8_gate")
 gate = &"rock"
 kinds = Array[StringName]([&"secret", &"lair"])
 
+[sub_resource type="Resource" id="gate_water"]
+script = ExtResource("8_gate")
+gate = &"water"
+kinds = Array[StringName]([&"treasure"])
+weight = 0.5
+
 [sub_resource type="Resource" id="spawning"]
 script = ExtResource("6_spawning")
 group_share = 0.35
@@ -171,7 +177,7 @@ secret_ways = PackedFloat32Array(1, 1, 1)
 room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
-gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock")])
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water")])
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")

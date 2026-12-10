@@ -7,7 +7,7 @@ extends RefCounted
 ## body slides (`slide_body`), stands (`circle_blocked`, `nearest_ground`) or walks (`ground_clear`,
 ## `walk_clear`, `clear_run`, `walk_blocked`), and where it would fall (`is_hole`, `touches_hole`). The projectile
 ## manager's (hit batch B1, docs/milestones/hit-batch.md): it sizes the grid with its bounds
-## (`size_to`), lays the walls and holes of a room as Flow hands them (`set_walls`, `add_wall_body`,
+## (`size_to`), lays the walls, holes and water of a room as Flow hands them (`set_walls`, `add_wall_body`,
 ## `add_hole_body`, `set_holes_outside`; a biome's pieces as `BiomeWorld` lays them: `add_wall`,
 ## `add_hole`, `cut`, `add_mouth`, `wall_outside`), and marks its solid shots' cells (`lay_solid`,
 ## `mark_cells`). The game asks the grid itself, through `grid()` (hit batch B2); the manager's
@@ -31,6 +31,17 @@ extends RefCounted
 ## A room's holes count as the void to it too (the owner, 2026-12-09): its walk minds no hole
 ## (`walk_body`: no WALK_HOLES handed the kernel, one slide), so it walks over them and never falls in.
 ## The bits are handed to the native kernel as any mask and flags are, so it needs nothing of it.
+##
+## **Still water** (open-world OW5, docs/milestones/open-world.md, "Still water"; `water`, a
+## `RoomWater`): cells of water laid with the room's layers (`add_water`), which frost freezes to ice
+## for a while (`freeze`, `step_ice`) and lightning runs along (`water_flood`). Open water is ground
+## to every walk (the ground grid's WATER_GROUND bit, beside the footprints' counts): a walk, a dash
+## and a push stop at its edge as at a wall's foot, nothing stands on it (`circle_blocked`,
+## `nearest_ground`), an AI's way-finding and walking checks go round it (`walk_blocked`,
+## `walk_clear`); a body in the air crosses it (`fly_body`), and shots, rays and sight never see it.
+## Ice is no ground: walked on. The native kernels are handed the same ground grid with the
+## WALK_FOOTPRINTS flag set while water is laid, so they mirror it with no code of their own. The
+## water is the room's layer (laid again by whoever lays the room); the ice is state.
 ##
 ## **Places and seals** (connected biomes CB3, "Room life"): a biome's rooms and bridges are its
 ## places (`add_place`, by number: the rooms first, then the bridges, as `BiomeWorld` lays them), so
@@ -83,6 +94,10 @@ const MOUTH_CELL: int = 64
 ## A built wall's mark in the wall grid (Void Step, the class doc): beside ROOM_CELL on every wall
 ## but the void's; a body that walks the void stops at it.
 const BUILT_CELL: int = 32
+## The ground grid's bit for open water (`add_water`, OW5): the footprints' counts are the bits
+## below it, up to FOOTPRINTS_MOST each cell.
+const WATER_GROUND: int = 128
+const FOOTPRINTS_MOST: int = 127
 ## The bits below the marks count the solid shots on a cell, up to this many.
 const SOLID_MOST: int = 31
 ## Every mark of a cell (the room's, the mouth's and the built one), the bits the counts never reach.
@@ -117,7 +132,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_has_water", &"_ice_changed", &"_ice_melted", &"_flood_seen"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -173,6 +188,13 @@ var _footprint_missed: Dictionary = {}
 var _hole_cells: PackedByteArray = PackedByteArray()
 var _has_holes: bool = false
 var _walk_cells: PackedByteArray = PackedByteArray()
+## The still water and its ice (OW5, the class doc): its layer is the room's (DERIVED in it), its ice
+## state. Whether any water is laid, and the scratch `step_ice` and `water_flood` use.
+var water: RoomWater = RoomWater.new()
+var _has_water: bool = false
+var _ice_changed: PackedInt32Array = PackedInt32Array()
+var _ice_melted: PackedInt32Array = PackedInt32Array()
+var _flood_seen: Dictionary = {}
 ## A ground grid with nothing on it, as big as the wall grid: what a body in the air slides on
 ## beside the walls (`fly_body`). Made when first asked for, and again when the grid's size changes.
 var _no_ground: PackedByteArray = PackedByteArray()
@@ -213,6 +235,9 @@ func _init() -> void:
 ## again in the new grid (they keep their place in the world).
 func size_to(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.size_to"))
+	if ceili(rect.size.x / WALL_CELL) != _wall_w or ceili(rect.size.y / WALL_CELL) != _wall_h or rect.position != _bounds.position:
+		# Another grid: the ice's cells are the last one's (a restore sizes the same grid again and keeps them).
+		water.clear_ice(PackedInt32Array())
 	_bounds = rect
 	_wall_w = maxi(ceili(rect.size.x / WALL_CELL), 1)
 	_wall_h = maxi(ceili(rect.size.y / WALL_CELL), 1)
@@ -221,6 +246,8 @@ func size_to(rect: Rect2) -> void:
 	_hole_cells.fill(0)
 	_has_holes = false
 	_walk_cells.resize(_wall_w * _wall_h)
+	water.resize(_wall_w, _wall_h)
+	_has_water = false
 	clear_places()
 	clear_walls()
 	_ground_cells.resize(_wall_w * _wall_h)
@@ -243,6 +270,7 @@ func clear_walls() -> void:
 	_has_mouths = false
 	clear_places()
 	_drop_holes()
+	_drop_water()
 
 
 ## The views' copy holds the live answers as they are now (perf plan T4-10f): the manager calls it
@@ -282,6 +310,12 @@ func rebuild_derived() -> void:
 	for actor in ACTORS:
 		if _footprint_laid(actor):
 			_lay_footprint(actor)
+	# The water's bit from its layer and the ice restored (OW5).
+	if _has_water:
+		var layer: PackedByteArray = water.cells()
+		for cell in mini(layer.size(), _ground_cells.size()):
+			if layer[cell] != 0:
+				_set_water_ground(cell, not water.is_ice(cell))
 
 
 ## Lay a solid shot's `cells` back after a restore (`rebuild_derived`): one more on each. Cells this
@@ -485,6 +519,159 @@ func touches_hole(center: Vector2, radius: float) -> bool:
 ## (`Actor.move`).
 func has_holes() -> bool:
 	return _has_holes
+
+
+## The world rectangle `rect` water (open-world OW5, the class doc: a template's water bodies,
+## `RoomBase.WATER_LAYER`, and a water gate's band across a bridge), the cells whose any part it
+## covers, as a hole's, but a cell a wall or a mouth was laid on first (water under a wall is none: lay
+## the walls first); parts outside the grid ignored. A cell frozen already (the ice is state, kept
+## through a laying) is laid as ice.
+func add_water(rect: Rect2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_water"))
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var x0: int = floori((rect.position.x - _bounds.position.x) / WALL_CELL)
+	var y0: int = floori((rect.position.y - _bounds.position.y) / WALL_CELL)
+	var x1: int = ceili((rect.end.x - _bounds.position.x) / WALL_CELL)
+	var y1: int = ceili((rect.end.y - _bounds.position.y) / WALL_CELL)
+	var made: PackedInt32Array = water.lay(x0, y0, x1, y1, PackedInt32Array(), _wall_cells, MARKS)
+	for cell in made:
+		_set_water_ground(cell, not water.is_ice(cell))
+	_has_water = water.has_water()
+
+
+## Take every water cell out (`clear_walls`): the ground grid's water bit gone. The ice is kept (state;
+## a new world drops it: `clear_ice`).
+func _drop_water() -> void:
+	if not _has_water:
+		return
+	var layer: PackedByteArray = water.cells()
+	for cell in mini(layer.size(), _ground_cells.size()):
+		if layer[cell] != 0:
+			_set_water_ground(cell, false)
+	water.clear()
+	_has_water = false
+
+
+## The ground grid's water bit of cell `cell` set (`open`: open water, ground no body walks onto) or
+## cleared, and the walking grid with it.
+func _set_water_ground(cell: int, open: bool) -> void:
+	if open:
+		_ground_cells[cell] |= WATER_GROUND
+	else:
+		_ground_cells[cell] &= ~WATER_GROUND
+	_walk_cells[cell] = 1 if _ground_cells[cell] != 0 or _hole_cells[cell] != 0 else 0
+
+
+## True while any water is laid (frozen or not).
+func has_water() -> bool:
+	return _has_water
+
+
+## The wall cell at `point` (-1 outside the grid).
+func cell_of(point: Vector2) -> int:
+	var x: int = floori((point.x - _bounds.position.x) / WALL_CELL)
+	var y: int = floori((point.y - _bounds.position.y) / WALL_CELL)
+	return y * _wall_w + x if x >= 0 and x < _wall_w and y >= 0 and y < _wall_h else -1
+
+
+## The middle of wall cell `cell`, world pixels.
+func cell_middle(cell: int) -> Vector2:
+	return _bounds.position + (Vector2(cell % _wall_w, cell / _wall_w) + Vector2(0.5, 0.5)) * WALL_CELL
+
+
+## The world rectangle of wall cell `cell`.
+func cell_rect(cell: int) -> Rect2:
+	return Rect2(_bounds.position + Vector2(cell % _wall_w, cell / _wall_w) * WALL_CELL, Vector2(WALL_CELL, WALL_CELL))
+
+
+## True when `point` is over water (frozen or not) no wall covers.
+func is_water(point: Vector2) -> bool:
+	if not _has_water:
+		return false
+	var cell: int = cell_of(point)
+	return cell >= 0 and water.is_water(cell) and _wall_cells[cell] == 0
+
+
+## True when `point` is over open water (no ice) no wall covers: where no body stands (a body put
+## there, or left there as its ice melted, is put on the nearest dry cell: `Actor.move`).
+func is_open_water(point: Vector2) -> bool:
+	if not _has_water:
+		return false
+	var cell: int = cell_of(point)
+	return cell >= 0 and water.is_open(cell) and _wall_cells[cell] == 0
+
+
+## The wall cells within `reach` of `at` (each cell whose middle is within it, and the cell under
+## `at`) that are water, appended to `found` in cell order, which is returned.
+func water_within(at: Vector2, reach: float, found: PackedInt32Array) -> PackedInt32Array:
+	if not _has_water or not at.is_finite():
+		return found
+	var r: float = maxf(reach, 0.0)
+	var under: int = cell_of(at)
+	var x0: int = maxi(floori((at.x - r - _bounds.position.x) / WALL_CELL), 0)
+	var x1: int = mini(floori((at.x + r - _bounds.position.x) / WALL_CELL), _wall_w - 1)
+	var y0: int = maxi(floori((at.y - r - _bounds.position.y) / WALL_CELL), 0)
+	var y1: int = mini(floori((at.y + r - _bounds.position.y) / WALL_CELL), _wall_h - 1)
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			var cell: int = cy * _wall_w + cx
+			if not water.is_water(cell):
+				continue
+			if cell == under or cell_middle(cell).distance_squared_to(at) <= r * r:
+				found.append(cell)
+	return found
+
+
+## A frost touch at `at` reaching `reach` (OW5, `RoomWater`): the water within it (`water_within`)
+## freezes from `at` outward, a ring a cell's width further every `RoomWater.RING_SECONDS`.
+## Returns how many water cells it reached.
+func freeze(at: Vector2, reach: float) -> int:
+	var cells: PackedInt32Array = water_within(at, reach, PackedInt32Array())
+	for cell in cells:
+		var ring: int = floori(cell_middle(cell).distance_to(at) / WALL_CELL)
+		water.freeze(cell, float(ring) * RoomWater.RING_SECONDS)
+	return cells.size()
+
+
+## The ice on by `delta` seconds (OW5), everywhere, a sleeping place's too: a water gate's band lies on
+## a bridge, which sleeps while its wizards stand in the rooms either side and freeze it from there.
+## A cell frozen through is walked on from then; one melted is open water again (its bodies are put on
+## dry cells by their own moves). Returns how many cells changed between ice and water.
+func step_ice(delta: float) -> int:
+	if water.ice_cells.is_empty():
+		return 0
+	_ice_changed.clear()
+	_ice_melted.clear()
+	water.step(delta, Callable(), _ice_changed, _ice_melted)
+	if _has_water:
+		for cell in _ice_changed:
+			if water.is_water(cell):
+				_set_water_ground(cell, false)
+		for cell in _ice_melted:
+			if water.is_water(cell):
+				_set_water_ground(cell, true)
+	return _ice_changed.size() + _ice_melted.size()
+
+
+## Every ice cell gone, water again (a new world laid: its cells are another world's).
+func clear_ice() -> void:
+	var thawed: PackedInt32Array = water.clear_ice(PackedInt32Array())
+	if not _has_water:
+		return
+	for cell in thawed:
+		if water.is_water(cell):
+			_set_water_ground(cell, true)
+
+
+## A lightning touch at `at` reaching `reach` (OW5, the owner's second answer H): the water and ice
+## joined to the water within it (`water_within`), at most `RoomWater.ARC_CELLS_MOST` cells, appended
+## to `found` in the order the arc runs (`RoomWater.flood`), which is returned.
+func water_flood(at: Vector2, reach: float, found: PackedInt32Array) -> PackedInt32Array:
+	var seeds: PackedInt32Array = water_within(at, reach, PackedInt32Array())
+	if seeds.is_empty():
+		return found
+	return water.flood(seeds, RoomWater.ARC_CELLS_MOST, found, _flood_seen)
 
 
 ## The world rectangle `rect` a wall (parts outside the grid ignored): built (BUILT_CELL), unless it is
@@ -911,7 +1098,7 @@ func sight_clear(from: Vector2, to: Vector2) -> bool:
 ## from `from` to `to`: where a body walking along it would not be held up by one (boss plan OB14,
 ## decision 36: an AI walks round a blocking prop). Walks the whole segment.
 func ground_clear(from: Vector2, to: Vector2) -> bool:
-	return _footprints_laid == 0 or _way_hit(from, to, 0, true, false) < 0.0
+	return (_footprints_laid == 0 and not _has_water) or _way_hit(from, to, 0, true, false) < 0.0
 
 
 ## True when neither the ground of a body that cannot move nor a hole (`set_holes`) lies on the
@@ -948,7 +1135,7 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_wa
 			point += DMath.from_angle(float(n - 1) * TAU / 8.0) * radius
 		if not _bounds.has_point(point):
 			return true
-		if not _has_walls and _footprints_laid == 0 and not with_holes:
+		if not _has_walls and _footprints_laid == 0 and not _has_water and not with_holes:
 			continue
 		var cx: int = floori((point.x - _bounds.position.x) / WALL_CELL)
 		var cy: int = floori((point.y - _bounds.position.y) / WALL_CELL)
@@ -1008,7 +1195,7 @@ func nearest_ground(point: Vector2, radius: float) -> Vector2:
 ## walks the void (`void_walk`) minds no room's mark (`walk_mask`).
 func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = false, through_mouths: bool = false, void_walk: bool = false) -> Vector2:
 	var holes: bool = _has_holes and not crossing
-	if not _has_walls and _footprints_laid == 0 and not holes:
+	if not _has_walls and _footprints_laid == 0 and not _has_water and not holes:
 		return from + motion
 	var minded: int = walk_mask(through_mouths, void_walk)
 	return WallSlide.slide(_wall_cells, _walk_cells if holes else _ground_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
@@ -1045,12 +1232,12 @@ const NATIVE_RAY_CELLS: int = 4
 ## `gd_walk_body`, the reference it mirrors (tests/core/test_body_walk.gd compares them to the bit). A body
 ## that walks the void (`void_walk`, Void Step) is handed the kernel with the mask that says so (`walk_mask`).
 func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
-	if not _has_walls and _footprints_laid == 0 and not _has_holes:
+	if not _has_walls and _footprints_laid == 0 and not _has_water and not _has_holes:
 		# Nothing laid: the whole way, as `slide_body` goes, with no call made.
 		var whole: Vector2 = from + motion
 		return Vector3(whole.x, whole.y, 0.0)
 	if WallSlide.native_on():
-		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
+		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 or _has_water else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
 		var minded: int = walk_mask(through_mouths, void_walk)
 		return WallSlide.walk(_wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach)
 	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
@@ -1063,10 +1250,10 @@ func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, 
 ## them to the bit).
 func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
 	var kernel: Object = WallSlide.kernel()
-	if kernel == null or (not _has_walls and _footprints_laid == 0 and not _has_holes and _place_rects.is_empty()):
+	if kernel == null or (not _has_walls and _footprints_laid == 0 and not _has_water and not _has_holes and _place_rects.is_empty()):
 		# Nothing laid and no places (`gd_walk_place` goes the whole way, at no place): no call made.
 		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach, void_walk)
-	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
+	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 or _has_water else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
 	var minded: int = walk_mask(through_mouths, void_walk)
 	return kernel.call(&"walk_place", _wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL)
 
@@ -1076,7 +1263,7 @@ func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float,
 func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
 	var whole: Vector2 = from + motion
 	var walked: Vector3 = Vector3(whole.x, whole.y, 0.0)
-	if _has_walls or _footprints_laid != 0 or _has_holes:
+	if _has_walls or _footprints_laid != 0 or _has_water or _has_holes:
 		walked = gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
 	return Vector4(walked.x, walked.y, walked.z, float(place_at(Vector2(walked.x, walked.y))))
 
@@ -1159,12 +1346,12 @@ func _footprint_laid(actor: int) -> bool:
 	return actor >= 0 and actor < ACTORS and _footprint_half[actor].x > 0.0
 
 
-## Lay the footprint of `actor` (newly set, or in a new grid): one more on each of its cells, those
-## it could not count kept apart (`_footprint_missed`).
+## Lay the footprint of `actor` (newly set, or in a new grid): one more on each of its cells (the
+## count below the water's bit), those it could not count kept apart (`_footprint_missed`).
 func _lay_footprint(actor: int) -> void:
 	var missed := PackedInt32Array()
 	for cell in _footprint_cells(actor):
-		if _ground_cells[cell] < 255:
+		if (_ground_cells[cell] & FOOTPRINTS_MOST) < FOOTPRINTS_MOST:
 			_ground_cells[cell] += 1
 			_walk_cells[cell] = 1
 		else:
@@ -1276,7 +1463,7 @@ func wall_hit(from: Vector2, to: Vector2) -> float:
 func _way_hit(from: Vector2, to: Vector2, wall_mask: int, ground: bool, holes: bool) -> float:
 	var with_holes: bool = holes and _has_holes
 	var walls: bool = wall_mask != 0 and _has_walls
-	var with_ground: bool = with_holes or (ground and _footprints_laid > 0)
+	var with_ground: bool = with_holes or (ground and (_footprints_laid > 0 or _has_water))
 	if not walls and not with_ground:
 		return -1.0
 	var grid: PackedByteArray = _walk_cells if with_holes else _ground_cells

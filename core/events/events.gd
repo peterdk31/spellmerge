@@ -425,6 +425,12 @@ signal shot_deflected(caster: int, position: Vector2, tag: int, shot: int)
 signal reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int)
 ## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for each body zapped, next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
 signal discharge_arc(caster: int, from: Vector2, to: Vector2)
+## Sender: combat (open-world OW5, docs/milestones/open-world.md, "Still water"). A lightning touch of
+## the actor `caster` on the room grid's still water ran along it: `points` are the middles of the
+## water and ice cells it ran through, in the order it ran (from the touch outward, at most
+## `RoomWater.ARC_CELLS_MOST`). Read the array while it is sent; it is reused. Heard by feel, which
+## draws the arc along the cells in stepped frames.
+signal water_arced(caster: int, points: PackedVector2Array)
 ## Sender: combat. The actor `caster` (or NO_PLAYER) dealt `amount` damage to `target`.
 signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
 ## Sender: combat. A status effect from the actor `caster` (or NO_PLAYER) was put on `target`.

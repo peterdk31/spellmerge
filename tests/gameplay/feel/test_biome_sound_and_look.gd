@@ -442,7 +442,8 @@ func test_only_a_bridge_that_reaches_a_secret_room_is_hidden() -> void:
 		var wrong := PackedStringArray()
 		for bridge in map.bridges():
 			var place: int = map.rooms() + bridge
-			var secret: bool = map.room_kinds[map.end_room(bridge, 0)] == &"secret" or map.room_kinds[map.end_room(bridge, 1)] == &"secret"
+			# A room entered by a secret (a secret room, a lair: `RoomKind.DOOR_SECRET`) hides its bridge.
+			var secret: bool = _enters_by_secret(map.room_kinds[map.end_room(bridge, 0)]) or _enters_by_secret(map.room_kinds[map.end_room(bridge, 1)])
 			if (dark.build_of(place) == UnseenDarkScript.HIDDEN) != secret:
 				wrong.append("bridge %d (%s to %s) %s" % [bridge, map.room_kinds[map.end_room(bridge, 0)], map.room_kinds[map.end_room(bridge, 1)], "hidden" if not secret else "shown"])
 			for end in 2:
@@ -457,6 +458,12 @@ func test_only_a_bridge_that_reaches_a_secret_room_is_hidden() -> void:
 					beside = beside or flow.biome.bridge_rect(bridge).grow(RoomHearingScript.TOUCH).intersects(flow.biome.room_rect(room))
 		check(beside, "seed %d: a bridge lies beside a secret room it does not reach" % seed_value)
 		flow.stop_run()
+
+
+## True when rooms of kind `kind` are entered by a secret (`RoomKind.DOOR_SECRET`: a secret room, a lair).
+func _enters_by_secret(kind: StringName) -> bool:
+	var of_kind: RoomKind = registry.run_content().kind(kind)
+	return of_kind != null and of_kind.door == RoomKind.DOOR_SECRET
 
 
 ## True when a bridge of `map` lies within RoomHearing's TOUCH of a secret room it does not reach.

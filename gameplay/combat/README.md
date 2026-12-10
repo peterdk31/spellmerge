@@ -50,14 +50,18 @@ Tests: `tests/gameplay/combat/test_combat_stagger.gd`; the looks, `tests/gamepla
 
 A spell hit of element B on a body with status A runs the row (A, B) of `content/spells/reactions.tres` instead of B's status, after the damage and only if the body lived. Effects, each implemented once: `BURST`, `CONSUME`, `EXTEND` (no cap), `SPREAD`, `REMOVE`, `FREEZE`, `CONDUCT`. `reaction_triggered` is sent first. Reaction damage sets off no more reactions; a body reacts at most once per `REACTION_WAIT`; players react from the same table (`_react_wizard`). A new element is new rows; `combat.gd` changes only for a new effect kind.
 
+### Still water
+
+Open-world OW5 (docs/milestones/open-world.md, "Still water"): `water` (`CombatWater`, `water.gd`, state as the stagger meter is) applies the floor's frost and lightning to the room grid's still water (`RoomGrid.water`, a `RoomWater`, core/projectiles). A frost touch (`floor_touched`, and a frost shot passing, `floor_passed`) freezes the water within its reach (at least `FROST_REACH_LEAST`) from the touch outward; the grid's ice counts on each step (`RoomGrid.step_ice`, a sleeping place's too: a gate's band lies on a bridge that sleeps) and melts back, and a body left over open water puts itself on the nearest dry cell (`Actor.move`). A lightning touch on water (a hit only) runs through every joined water and ice cell (`RoomGrid.water_flood`, at most `RoomWater.ARC_CELLS_MOST`) and strikes each awake body on the ground within one cell of that water or with its feet on its ice, once a spell a step, as the floor's lightning (`ARC_DAMAGE`, the floor strike's path), told as `water_arced`. Touches are queued as heard and applied at the next step. Tests: `tests/gameplay/combat/test_combat_water.gd`.
+
 ### Events
 
 `core/events/events.gd` owns the definitions; this list matches it and the table in [gameplay/README.md](../README.md).
 
-- Sends: `actor_dazed`, `stagger_changed` (the stagger meter's, "Stagger" above), `enemy_died`, `damage_dealt`, `status_applied`, `reaction_triggered`, `discharge_arc`, `hit_landed`, `heal_dealt`, `kill_landed`, `reaction_landed`, `reaction_struck`, `actor_hurt`, `shield_blocked`, `barrier_changed(actor, charges, seconds, tag, way, radius)`, `cue_shown` (`SHIELD_BLOCK_CUE`, `PULL_CUE`).
+- Sends: `actor_dazed`, `stagger_changed` (the stagger meter's, "Stagger" above), `enemy_died`, `damage_dealt`, `status_applied`, `reaction_triggered`, `discharge_arc`, `water_arced` ("Still water" below), `hit_landed`, `heal_dealt`, `kill_landed`, `reaction_landed`, `reaction_struck`, `actor_hurt`, `shield_blocked`, `barrier_changed(actor, charges, seconds, tag, way, radius)`, `cue_shown` (`SHIELD_BLOCK_CUE`, `PULL_CUE`).
 - Applies every hit the projectile manager sends as a row of its hit table (`apply_hit_row`, the table's applier: perf plan H1), once the row's `projectile_hit` listeners have heard it, Spells' first; a `projectile_hit` sent by hand (a test's) is applied by its listener.
 - Writes each damage it deals and each death of a foe as a row of that same table (perf plan H2, `HitTable.write_damage`, `write_death`), and each reaction and discharge arc (perf plan H3d, `write_reaction`, `write_arc`), just before its events, named `told` while they are sent, so the drawing (Feel) reads them after the tick, in send order, between the hits that dealt them. A death's row carries its killing shot's look and spell tag, read as it is written (perf plan T4-10b: the drawing reads no slot after the tick). Only for a manager on Combat's own bus.
-- Listens to: `projectile_hit` (hits sent by hand), `wizard_shield_requested`, `pull_requested`, `carry_ended`, `health_gift_requested`, `crumble_requested`, `floor_strike_requested`, `player_downed`, `player_revived`.
+- Listens to: `projectile_hit` (hits sent by hand), `wizard_shield_requested`, `pull_requested`, `carry_ended`, `health_gift_requested`, `crumble_requested`, `floor_strike_requested`, `floor_touched` and `floor_passed` ("Still water" below), `player_downed`, `player_revived`.
 
 ## Allowed files
 

@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## **A mark** (MARK_SIDE × MARK_SIDE pixels, as a kind's symbol is drawn: `KindSymbol`): a key door's a
 ## small key in brass (the spark's shades, as the padlock's), a rock's a gem in its element's tint (the
-## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`).
+## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`), a
+## water gate's waves in the ice's shades (OW5).
 
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 
@@ -28,6 +29,8 @@ const KEY_BAG: StringName = &"currency"
 ## The marks' pictures, rows of MARK_SIDE (`#` the lit shade, `+` the base, `.` none).
 const KEY_MARK: String = ".###.\n.+.+.\n.+++.\n..+..\n..##."
 const ROCK_MARK: String = "..#..\n.#++.\n#+++#\n.+++.\n..+.."
+## A water gate's (open-world OW5): waves in the ice's shades (frost passes it).
+const WATER_MARK: String = ".#...\n#+#.#\n...#.\n.#...\n#+#.#"
 
 ## The registry the elements are read from (Feel's; null in a test: the spark's tint).
 var registry: Node = null
@@ -50,6 +53,7 @@ var _keys: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _held: PackedByteArray = PackedByteArray()
 var _key_pixels: PackedByteArray = _pixels_of(KEY_MARK)
 var _rock_pixels: PackedByteArray = _pixels_of(ROCK_MARK)
+var _water_pixels: PackedByteArray = _pixels_of(WATER_MARK)
 
 
 func bind(events: EventBus) -> void:
@@ -124,8 +128,12 @@ func _on_gates_shown(of_gates: Array[StringName], of_needs: Array[StringName], o
 	_shades.clear()
 	for room in gates.size():
 		var gate: StringName = gates[room]
-		_pixels.append(_key_pixels if gate == GateRule.GATE_KEY else (_rock_pixels if gate == GateRule.GATE_ROCK else PackedByteArray()))
-		var own: PackedColorArray = Palette.shades_of(&"spark") if gate != GateRule.GATE_ROCK else _tint_of(needs[room])
+		_pixels.append(_key_pixels if gate == GateRule.GATE_KEY else (_rock_pixels if gate == GateRule.GATE_ROCK else (_water_pixels if gate == GateRule.GATE_WATER else PackedByteArray())))
+		var own: PackedColorArray = Palette.shades_of(&"spark")
+		if gate == GateRule.GATE_ROCK:
+			own = _tint_of(needs[room])
+		elif gate == GateRule.GATE_WATER:
+			own = Palette.shades_of(&"ice")
 		_shades.append([PackedColorArray([own[0], own[0], own[0]]), PackedColorArray([own[0], own[0], own[1]]), own])
 	_work_out_held()
 	if again:

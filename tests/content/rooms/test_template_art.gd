@@ -164,8 +164,9 @@ func test_every_collision_shape_has_a_wall_sprite() -> void:
 func test_decoration_has_no_collision() -> void:
 	for room in templates:
 		for child in _layout(room).get_children():
-			# The room's walls, and a ground drawn from a shape (its own walls and holes).
-			if child.name != "Walls" and not child.has_meta(&"ground_inputs"):
+			# The room's walls, its still water (open-world OW5, `RoomBase.WATER_LAYER`), and a ground drawn
+			# from a shape (its own walls and holes).
+			if child.name != "Walls" and child.name != "Water" and not child.has_meta(&"ground_inputs"):
 				check_equal(_collision_nodes_below(child), 0, "%s: collision objects under %s" % [room.id, child.name])
 
 

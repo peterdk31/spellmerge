@@ -811,8 +811,8 @@ func test_the_start_room_alone_is_one_room_at_the_origin() -> void:
 
 
 ## Exactly one shop in every crypt biome (the owner, 2026-11-19), over a sweep of 30 seeds and player
-## counts, with its 12 to 16 rooms and the generator's rules kept (the boss deepest, at least 4 fights
-## on every way to it).
+## counts, with its 20 to 28 rooms and the generator's rules kept (the boss deepest, at least 5 fights
+## on every way to it, open-world OW2).
 func test_every_crypt_biome_has_exactly_one_shop() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition

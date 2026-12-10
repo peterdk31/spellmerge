@@ -19,6 +19,10 @@
 // worked out from where its node stands (`RoomGrid.place_at`, mirrored) and set as its `room`, the
 // twin of `RoomLife.gd_find_places` (gameplay/flow/room_life.gd); tests/gameplay/flow/test_room_life.gd
 // compares the two.
+//
+// `way_search` (src/way_search.cpp) is an enemy's way-finding search, `AIWays._search` and `_lay_path`
+// (gameplay/ai/ways.gd): the A* over the room grid's cells two by two, its `walk_blocked` read in place,
+// the caller's scratch written in place; tests/gameplay/ai/test_ai_ways_native.gd compares the two.
 
 #pragma once
 
@@ -37,6 +41,7 @@
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector4.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 #include <vector>
 
@@ -105,11 +110,25 @@ public:
 			const PackedVector2Array &dir, const PackedColorArray &tint, const PackedByteArray &ended, const PackedFloat32Array &rows,
 			const PackedByteArray &state) const;
 
+	// AIWays' numbers ({"GRID_CELLS": ..., "STEP_X": [...], ...}) compared with the kernel's; false (and
+	// `way_search` refuses) when one differs.
+	bool way_configure(const Dictionary &config);
+	// `AIWays._search(grid, start, end)` and `_lay_path` on the window of `columns` by `rows` way cells whose
+	// first is the room grid's cell (`grid_x`, `grid_y`), in the ask `stamp`: the room grid's walk layer read
+	// from `grid` (`_wall_cells`, `_walk_cells`, `_wall_w`, `_wall_h`, as `RoomGrid.walk_blocked` reads
+	// them), the scratch (`seen` ... `path`, each sized to the window by the caller, `heap` to its room)
+	// written in place. x: the cells taken off the heap; y: the way's length in `path` (from `end` back to
+	// `start`), 0 for no way. (-1, -1), logged, when the arrays do not fit: the caller runs the GDScript.
+	Vector2i way_search(Object *grid, int64_t grid_x, int64_t grid_y, int64_t columns, int64_t rows, int64_t stamp, int64_t start, int64_t end,
+			const PackedInt32Array &seen, const PackedInt32Array &shut, const PackedInt32Array &open_seen, const PackedByteArray &open,
+			const PackedInt32Array &cost, const PackedInt32Array &came, const PackedInt64Array &heap, const PackedInt32Array &path) const;
+
 protected:
 	static void _bind_methods();
 
 private:
 	bool _ready = false;
+	bool _ways_ready = false;
 	int64_t _iterations = 0;
 	double _min_stride = 0.0;
 	// `places`' copy of the places' rectangles, kept so a tick allocates nothing (numbers only).

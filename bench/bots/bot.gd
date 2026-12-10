@@ -705,6 +705,7 @@ func travel(wizard: Actor) -> Vector2:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
 	var gates: GatherDoors = _flow.get(&"gates") as GatherDoors
+	var locks: LockDoors = _flow.get(&"locks") as LockDoors
 	if biome == null or life == null or biome.map == null or life.rooms() == 0:
 		return Vector2.ZERO
 	var map: BiomeMap = biome.map
@@ -724,8 +725,8 @@ func travel(wizard: Actor) -> Vector2:
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
 			under_way = true
 			break
-	if under_way or not _fill_hops(map, life, gates, wizard, true):
-		_fill_hops(map, life, gates, wizard, false)
+	if under_way or not _fill_hops(map, life, gates, locks, wizard, true):
+		_fill_hops(map, life, gates, locks, wizard, false)
 	var feet: Vector2 = wizard.global_position
 	if biome.map != _route_map:
 		# A new biome: its places are numbered afresh.
@@ -768,9 +769,12 @@ func travel(wizard: Actor) -> Vector2:
 ## Fill `_hops` with how far each room is from the nearest goal, over open doors: with `shopping`, the
 ## special rooms its shopping wants (`bot_shop.gd`, `wants_visit`), else the fights still to come or
 ## under way (a room behind a shut door, the boss's gate, is one too: the bot walks to its door and
-## waits there with the party; no way leads through it). True when a goal can be reached from where
-## `wizard` stands (a room, or either end of the bridge it stands on).
-func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, wizard: Actor, shopping: bool) -> bool:
+## waits there with the party; no way leads through it). A room still locked (`locks`: a key door, a
+## secret rock, the mini boss's lair behind one) is neither a goal nor a way: a bot carries no key and
+## breaks no rock, and its door never opens by waiting at it (found 2026-12-10: the four bots stood at
+## a lair's hidden doorway until test_bot_growth.gd's time ran out). True when a goal can be reached
+## from where `wizard` stands (a room, or either end of the bridge it stands on).
+func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDoors, wizard: Actor, shopping: bool) -> bool:
 	_hops.fill(-1)
 	var head: int = 0
 	var tail: int = 0
@@ -793,6 +797,8 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, wizard: Actor
 					_door_rooms.append(shut)
 		party_door = not _door_rooms.is_empty()
 	for room in map.rooms():
+		if locks != null and not locks.is_open(room):
+			continue
 		var goal: bool = false
 		if party_door:
 			goal = _door_rooms.has(room) or (life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies())
@@ -818,7 +824,7 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, wizard: Actor
 			for end in 2:
 				if map.end_room(bridge, end) == room:
 					var other: int = map.end_room(bridge, 1 - end)
-					if _hops[other] < 0 and (gates == null or gates.is_open(other)):
+					if _hops[other] < 0 and (gates == null or gates.is_open(other)) and (locks == null or locks.is_open(other)):
 						_hops[other] = _hops[room] + 1
 						_hops_queue[tail] = other
 						tail += 1

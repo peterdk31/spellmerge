@@ -25,12 +25,13 @@ const THERE: float = 48.0
 const BY_THE_DOOR: float = 56.0
 
 
-## What the bot reads of Flow (`biome`, `life`, `gates`).
+## What the bot reads of Flow (`biome`, `life`, `gates`, `locks`).
 class FlowStandIn:
 	extends Node
 	var biome: BiomeWorld = null
 	var life: RoomLife = null
 	var gates: GatherDoors = null
+	var locks: LockDoors = null
 
 
 var _world: Fixture
@@ -103,9 +104,10 @@ func _joined(walkway: StringName, mirror: int, way: PieceShape, rooms: Array) ->
 
 
 ## Lay `map`, stand the bot's wizard in room `from` and walk it toward the fight in the other room
-## (behind a shut gather door when `shut`; already under way, a teammate in it, when `under_way`) for
-## up to TICKS ticks; true once `there(wizard, biome)`.
-func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: bool = false) -> bool:
+## (behind a shut gather door when `shut`; already under way, a teammate in it, when `under_way`;
+## behind a secret rock not broken yet when `locked`, else every lock open) for up to TICKS ticks;
+## true once `there(wizard, biome)`.
+func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: bool = false, locked: bool = false) -> bool:
 	var biome := BiomeWorld.new()
 	biome.registry = _world.registry
 	biome.projectiles = _world.projectiles
@@ -131,6 +133,12 @@ func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: b
 		gates.begin(map, rules, PackedByteArray([0, 0]))
 		gates.lay(biome, _world.projectiles.grid())
 		_flow.gates = gates
+	var lock_rules := PackedByteArray([LockDoors.RULE_NONE, LockDoors.RULE_NONE])
+	if locked:
+		lock_rules[to] = LockDoors.RULE_SECRET
+	var locks := LockDoors.new()
+	locks.begin(map, lock_rules, [&"", &""] as Array[StringName])
+	_flow.locks = locks
 	var mind := Fixture.Scripted.new()
 	mind.team = ActorsScript.TEAM_WIZARDS
 	mind.seat = 0
@@ -219,3 +227,17 @@ func test_a_bot_joins_a_fight_a_teammate_started() -> void:
 		# In a fight under way the brain plays (travel stops): it only has to get in.
 		var in_room: Callable = func(wizard: Actor, _biome: BiomeWorld) -> bool: return wizard.room == 1
 		check(_walked(map, 0, false, in_room, true), "it walks into the fight under way")
+
+
+func test_a_bot_leaves_a_fight_behind_a_secret_rock_alone() -> void:
+	# Regression (test_bot_growth.gd, seed 1402821896, 2026-12-10): the mini boss's lair is a fight
+	# behind a secret rock (content/room_kinds/lair.tres), and the bots took it for a fight still to
+	# come: all four stood at its hidden doorway until the run's time ran out. A bot breaks no rock,
+	# so a room still locked is no goal and no way: with nothing else to go to, it stays put.
+	var map: BiomeMap = _map(WALKWAYS[0], 0)
+	if map != null:
+		var left: Callable = func(wizard: Actor, biome: BiomeWorld) -> bool:
+			return wizard.room != 0 or wizard.global_position.distance_to(biome.room_rect(0).get_center()) > THERE
+		check(not _walked(map, 0, false, left, false, true), "it does not walk toward the locked fight")
+		_fresh_world()
+		check(_walked(map, 0, false, _in_the_fight(0)), "with no lock it walks into the fight")

@@ -163,20 +163,32 @@ func test_a_template_stands_once_and_every_mirroring_is_placed() -> void:
 
 ## Seeds of each biome whose map is pinned (`_map_hash`): made before layouts could repeat.
 const PINNED_SEEDS: Array[int] = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+## The crypt's templates CRYPT_HASHES were made from: every crypt room before open-world OW3 added
+## more (the orchestrator, 2026-12-10), so a new room never pins the maps again.
+const PINNED_CRYPT: Array[StringName] = [
+	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05", &"arena_06", &"arena_07",
+	&"arena_08", &"arena_09", &"arena_10", &"arena_11", &"arena_12", &"arena_13", &"arena_14",
+	&"arena_15", &"arena_16", &"boss_broom", &"crypt_bridge", &"crypt_bridge_192", &"crypt_bridge_64",
+	&"crypt_bridge_96", &"crypt_bridge_v128", &"crypt_bridge_v192", &"crypt_bridge_v64",
+	&"crypt_bridge_v96", &"crypt_challenge", &"crypt_corner_256x384", &"crypt_corner_320",
+	&"crypt_corner_384x256", &"crypt_fountain", &"crypt_lair", &"crypt_seam", &"crypt_seam_v",
+	&"crypt_secret_a", &"crypt_secret_b", &"crypt_shop", &"crypt_spellmerger", &"crypt_start",
+	&"crypt_treasure", &"crypt_treasure_b", &"crypt_treasure_c",
+]
 ## The crypt's maps of PINNED_SEEDS (one player) before repeats were allowed: its templates suffice,
-## so pinned runs (bench/pinned_run.gd) and replays keep their maps. A new crypt template changes
-## them: pin them again in its PR (OW3's arena_17 and arena_18 did).
+## so pinned runs (bench/pinned_run.gd) and replays keep their maps. Made from the crypt's templates of
+## PINNED_CRYPT alone (`_pinned_crypt`), so a crypt room added later changes none of them.
 const CRYPT_HASHES: PackedStringArray = [
-	"9079de09e299582cbba1c87a20dd05e8",
-	"22e262409500a2dc0cc1feaa993319b8",
-	"006e0424c528451fdf1456c63320cce7",
-	"a6872ffd978c79e66ddd7b5d5c4ab433",
-	"a9cd9f4ddfefc10c807d8c0af6541570",
-	"29e358ecf5ef7346c737e5fb64b4f699",
-	"52745965703c648ab7b03ed1f87c33dd",
-	"f7552dc1573ade2f91f608eb43de1d93",
-	"717eb9e87fa54302f62b88e5489b4d14",
-	"f8634e6c841253dc74568ebfb3834ba7",
+	"0204ece926f5294dd88d2a3e52db8e0a",
+	"388428f3c053a2f7caef2b6c235dc19b",
+	"9e54a5fad4e44dde31f2bb8e5a169056",
+	"6824f67857880fd2d0b5f6efca050883",
+	"96a9a82c490bbc6ca90017611138c06e",
+	"579b1072af0373d443fc072ec838993c",
+	"af52dd31a8aca62ac1022f377fed8584",
+	"d2ec28fcd8df6854b676fa3c8de4e272",
+	"504263f193b7a6572ccb4cb5463a9cab",
+	"1ea0532f6edbe55f3947c6d72bc4689a",
 ]
 ## The cellar's (MadeUpBiome.run()), likewise.
 const CELLAR_HASHES: PackedStringArray = [
@@ -203,8 +215,8 @@ func test_a_biome_whose_templates_suffice_makes_the_maps_it_made() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
-	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var content: RunContent = _pinned_crypt(registry.run_content())
+	var shapes: Dictionary = _pinned_shapes(registry.piece_shapes(&"crypt"))
 	var crypt_hashes := PackedStringArray()
 	var cellar_hashes := PackedStringArray()
 	for seed_value: int in PINNED_SEEDS:
@@ -212,6 +224,25 @@ func test_a_biome_whose_templates_suffice_makes_the_maps_it_made() -> void:
 		cellar_hashes.append(_map_hash(_map(MadeUpBiome.run(), seed_value)))
 	check_equal(crypt_hashes, CRYPT_HASHES, "the crypt's pinned seeds make the maps they made")
 	check_equal(cellar_hashes, CELLAR_HASHES, "the cellar's pinned seeds make the maps they made")
+
+
+## `content` with only the crypt's templates of PINNED_CRYPT (every other biome's rooms kept).
+static func _pinned_crypt(content: RunContent) -> RunContent:
+	var kept: Array[RoomBase] = []
+	for room: RoomBase in content.rooms:
+		if room.biome != &"crypt" or PINNED_CRYPT.has(room.id):
+			kept.append(room)
+	content.rooms = kept
+	return content
+
+
+## The crypt's shapes of PINNED_CRYPT alone, in their order.
+static func _pinned_shapes(shapes: Dictionary) -> Dictionary:
+	var kept: Dictionary = {}
+	for id: StringName in shapes:
+		if PINNED_CRYPT.has(id):
+			kept[id] = shapes[id]
+	return kept
 
 
 ## Seeds the biome of few templates is generated from.

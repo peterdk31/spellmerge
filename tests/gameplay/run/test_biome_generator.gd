@@ -484,7 +484,8 @@ func test_the_validator_names_a_run_whose_content_makes_no_map() -> void:
 			across[id] = up.shapes[id]
 	check_equal(MadeUpBiome.run().biome_problems(up.content, across), PackedStringArray(), "nothing the rules can tell")
 	_named(MadeUpBiome.run(), up.content, across, "no map after %d tries" % BiomeGenerator.ATTEMPTS)
-	# One fight template with two sockets: the way's 4 fights need 4 (a template stands once).
+	# One fight template with two sockets: the way's 4 fights need 4 (the validator, core's
+	# `MapRules.biome_problems`, still asks a template for each).
 	var one_hall: Array = []
 	for row: Array in MadeUpBiome.ROOMS:
 		var sockets: int = row[3]

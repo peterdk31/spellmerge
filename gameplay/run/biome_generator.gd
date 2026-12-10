@@ -166,7 +166,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		if kind == end_kind:
 			deepest = room
-	found.append_array(_repeat_problems(map, rules, content, shapes))
+	found.append_array(_repeat_problems(map, rules, content, shapes, whole))
 	var rects: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, shapes)
@@ -244,8 +244,10 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 ## alike"; the class doc, "Layouts that repeat"), one line each: a room repeating a template while a
 ## template hosting its kind (with the sockets its joins need, two at most) stood in no room before it
 ## (rooms are numbered as placed; the start room's not counted), a repeat in a mirroring its template
-## has had already, and two rooms joined (a bridge, a seam or a rune) of one template.
-static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary) -> PackedStringArray:
+## has had already, and two rooms joined (a bridge, a seam or a rune) of one template. With `whole`
+## false (a map still growing) the free template is not looked for: a room on the way has its one
+## join until the next is placed, so the sockets it needs are not known yet.
+static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, whole: bool) -> PackedStringArray:
 	var found := PackedStringArray()
 	var had: Dictionary = {}  # template -> [its first room, its mirrorings so far (a bit each)]
 	for room in range(1, map.rooms()):
@@ -257,16 +259,26 @@ static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent
 		var first: int = had[template][0]
 		if (int(had[template][1]) & bit) != 0:
 			found.append("rooms %d and %d are both %s in mirroring %d: a template repeats only in a mirroring it has not had." % [first, room, template, map.room_mirrors[room]])
-		for free: RoomBase in rules.biome_templates(content, shapes, map.room_kinds[room], mini(2, map.joins_of(room))):
-			if not had.has(free.id):
-				found.append("room %d repeats %s while %s, hosting its kind, stood in no room yet: every template once before a repeat." % [room, template, free.id])
-				break
+		if whole:
+			for free: RoomBase in rules.biome_templates(content, shapes, map.room_kinds[room], mini(2, map.joins_of(room))):
+				if not had.has(free.id):
+					found.append("room %d repeats %s while %s, hosting its kind, stood in no room yet: every template once before a repeat." % [room, template, free.id])
+					break
 		had[template][1] = int(had[template][1]) | bit
-	for a in map.rooms():
-		for b: int in map.neighbours(a):
-			if b > a and b < map.rooms() and map.room_templates[a] == map.room_templates[b] and map.room_templates[a] != &"":
-				found.append("rooms %d and %d are joined and both %s: never two neighbours alike." % [a, b, map.room_templates[a]])
+	for bridge in map.bridges():
+		_neighbours_alike(map, map.end_room(bridge, 0), map.end_room(bridge, 1), found)
+	for rune in map.runes():
+		_neighbours_alike(map, map.rune_room(rune, 0), map.rune_room(rune, 1), found)
 	return found
+
+
+## Into `found`, rooms `a` and `b` (joined) where both are of one template (a made-up room's, &"",
+## never counts).
+static func _neighbours_alike(map: BiomeMap, a: int, b: int, found: PackedStringArray) -> void:
+	if a < 0 or b < 0 or a >= map.rooms() or b >= map.rooms() or a == b:
+		return
+	if map.room_templates[a] == map.room_templates[b] and map.room_templates[a] != &"":
+		found.append("rooms %d and %d are joined and both %s: never two neighbours alike." % [mini(a, b), maxi(a, b), map.room_templates[a]])
 
 
 ## How many bridges between two free sockets of two rooms not yet joined, spanned by a walkway of

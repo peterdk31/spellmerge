@@ -56,7 +56,7 @@ const KEY_MASK: int = (1 << KEY_BITS) - 1
 
 ## Scratch, shared by every ask and stamped per ask (core/sim/README.md: a cache, not state): one
 ## object of it (`_shared`, made at the first ask), whose members are quicker to reach than statics.
-const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"on"]
+const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"ways_on"]
 
 static var _shared: AIWays = null
 
@@ -86,7 +86,7 @@ static var looked: int = 0
 ## How many asks searched since the start (the benchmark reads it).
 static var asks: int = 0
 ## Way-finding on (the game's, always); a benchmark turns it off to time steering alone.
-static var on: bool = true
+static var ways_on: bool = true
 
 
 ## The point a body of `radius` at `from` walks at now to get to `goal` over the ground: the farthest
@@ -96,7 +96,7 @@ static var on: bool = true
 ## is not clear (`AIBrain.walk_round`).
 static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float) -> Vector2:
 	looked = 0
-	if not on or projectiles == null or not from.is_finite() or not goal.is_finite():
+	if not ways_on or projectiles == null or not from.is_finite() or not goal.is_finite():
 		return Vector2.INF
 	if _shared == null:
 		_shared = AIWays.new()

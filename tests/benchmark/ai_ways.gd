@@ -28,7 +28,7 @@ func _initialize() -> void:
 			steps = arg.trim_prefix("--steps=").to_int()
 		elif arg.begins_with("--enemies="):
 			count = arg.trim_prefix("--enemies=").to_int()
-	AIWays.on = not ("--no-ways" in OS.get_cmdline_user_args())
+	AIWays.ways_on = not ("--no-ways" in OS.get_cmdline_user_args())
 	var world := Fixture.new(root, 4)
 	var mgr: Fixture.ProjectileManagerScript = world.projectiles
 	mgr.set_bounds(Rect2(Vector2(-64.0, -64.0), Room.ROOM + Vector2(128.0, 128.0)))
@@ -78,8 +78,8 @@ func _initialize() -> void:
 	for body in world.enemies:
 		if is_instance_valid(body) and Room.ISLAND.grow(16.0).has_point(body.global_position):
 			near += 1
-	print("BENCH: ai ways%s, %d crypt mites round a moat, 4 wizards on its island, %d steps: median %.3f ms, p95 %.3f ms per pass (%.1f us a mite); %d on the island at the end; %d ways asked (%.2f a step)" % [" off" if not AIWays.on else "", count, steps, median, p95, median * 1000.0 / float(count), near, AIWays.asks - asked, float(AIWays.asks - asked) / float(steps)])
-	if AIWays.on:
+	print("BENCH: ai ways%s, %d crypt mites round a moat, 4 wizards on its island, %d steps: median %.3f ms, p95 %.3f ms per pass (%.1f us a mite); %d on the island at the end; %d ways asked (%.2f a step)" % [" off" if not AIWays.ways_on else "", count, steps, median, p95, median * 1000.0 / float(count), near, AIWays.asks - asked, float(AIWays.asks - asked) / float(steps)])
+	if AIWays.ways_on:
 		var asks: PackedInt64Array = PackedInt64Array()
 		for i in ASKS:
 			var at: int = Time.get_ticks_usec()

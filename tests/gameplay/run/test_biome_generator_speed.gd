@@ -93,6 +93,7 @@ func _grown(seed_value: int, growths: Array[Checked], as_before: bool = false) -
 		var growth := Checked.new(rules, content, shapes, MapDice.new(Sim.seeded(seed_value), BiomeGenerator.PURPOSE, attempt, BiomeGenerator.Step.size()))
 		growth.as_before = as_before
 		growth.secret_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.SECRET_PURPOSE, attempt, 1)
+		growth.replace_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.REPLACE_PURPOSE, attempt, 1)
 		growths.append(growth)
 		if growth.grow() == "":
 			return growth.to_map()

@@ -130,6 +130,10 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/ai.gd:think_every": [BEFORE, "a test's switch (tests/gameplay/ai/ai_fixture.gd)", []],
 	"res://gameplay/ai/behaviours.gd:_all": [TICK, "the behaviours, made by the first brain set up (`AIBrain` alone asks)"],
 	"res://gameplay/ai/entities.gd:found": [BEFORE, "the Entities autoload, as it enters and leaves the tree", ["_enter_tree", "_exit_tree"]],
+	"res://gameplay/ai/ways.gd:_shared": [TICK, "the way-finding's scratch (DERIVED, stamped per ask), made by the first ask: `AIWays.toward`, asked only by a brain's decision in a step"],
+	"res://gameplay/ai/ways.gd:looked": [TICK, "the cells the last ask looked at, written by `AIWays.toward` (a step's); read by tests and the benchmark"],
+	"res://gameplay/ai/ways.gd:asks": [TICK, "counted by `AIWays.toward` (a step's); read by the benchmark"],
+	"res://gameplay/ai/ways.gd:ways_on": [BEFORE, "a benchmark's switch (tests/benchmark/ai_ways.gd)", []],
 	"res://gameplay/player/staff_look.gd:_chevrons": [FRAME, "the reticle's shapes, baked at its first `_draw`"],
 }
 

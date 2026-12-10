@@ -49,8 +49,8 @@ extends RefCounted
 ## probes the cells along its move (every cell to `HARM_PROBE` ahead, past the cell it stands in)
 ## and, if one harms, turns to the nearest of the eight ways (`AISight.DIRECTIONS`) whose cells do
 ## not, whose line is clear of walls and whose end its body can stand on, keeping to the side it
-## turned last; with none free it walks on as it would. It has no pathfinder: this is
-## steering, beside `AISight.detour`.
+## turned last; with none free it walks on as it would. This is steering, after the way it
+## walks (`walk_round`, below).
 ## **Wells** (a black hole, docs/milestones/black-hole-carrier.md BH6): every step, standing in an open
 ## well's keep-out circle (`AISight.in_well`: its core and the inner part of its pull, whoever cast
 ## it) it walks straight out of it, or the nearest of the eight ways out whose line is clear; walking,
@@ -64,7 +64,12 @@ extends RefCounted
 ## after an attack it may turn to the foe it aimed at longest ago, and keeps that one its target
 ## until its next attack. **Round blocking props** (decision 36): a pillar's ground stands in its
 ## line as a wall does (`AISight.ground_clear`, feet to feet), and a walk at the target or to a
-## point that would meet one goes round it (`AISight.detour`) instead.
+## point that would meet one goes round it instead.
+## **Ways** (the owner, 2026-12-10): a walk at the target or to a point that a wall, a prop's ground
+## or a hole would hold up goes its way over the ground (`walk_round`: `AIWays`, an A* over the room
+## grid's cells), heading at the farthest point of the way it walks to in a line (`plan_via`), kept
+## from one decision to the next until it is reached, blocked or the goal has moved; with no way
+## found, the nearest of the eight probed ways (`AISight.detour`).
 ##
 ## **Enemies telegraph, allies don't** (owner, 2026-11-01): a telegraph is a warning for the
 ## players. How long a cast winds up is its staff's data (an enemy's staff has a `wind_up`, a
@@ -106,6 +111,17 @@ const LOOKS: Array[float] = [160.0, 480.0, SIGHT]
 const CLOSE_ENOUGH: float = 1.0
 ## How far ahead (pixels) a way round a wall, or to cover, is probed.
 const DETOUR_PROBE: float = 40.0
+## Within this of a way's point (`plan_via`) it walks on as it was going until its next decision.
+const VIA_NEAR: float = 4.0
+## A way found is kept from one decision to the next (`walk_round`) until its point is within
+## WAY_REACHED, is no longer walked to in a line, or the goal has moved more than WAY_GOAL_MOVE, or
+## WAY_GOAL_SHARE of the way to it, from where the way was found for.
+const WAY_REACHED: float = 16.0
+const WAY_GOAL_MOVE: float = 48.0
+const WAY_GOAL_SHARE: float = 0.25
+## With no way found (a goal walled off), it does not look again for this many seconds while the goal
+## stays near the one it looked for: it steers (`AISight.detour`) meanwhile.
+const WAY_RETRY: float = 1.0
 ## The widest its line of fire is taken either side (pixels; `_fire_width`).
 const FIRE_WIDTH_MOST: float = 8.0
 const COVER_PROBE: float = 48.0
@@ -238,6 +254,16 @@ var behaviour: AIBehaviour = null
 var plan_staff: int = -1
 var plan_move: Move = Move.STAND
 var plan_way: Vector2 = Vector2.ZERO
+## Where a WAY plan heads while it has one (room pixels; Vector2.INF: none, it walks `plan_way`): the
+## point of a way found over the ground (`walk_round`, `AIWays`), walked at each step until it is
+## within VIA_NEAR of it.
+var plan_via: Vector2 = Vector2.INF
+## The way kept between decisions (`walk_round`): its point (Vector2.INF: none) and the goal it was
+## found for.
+var _way_via: Vector2 = Vector2.INF
+var _way_goal: Vector2 = Vector2.INF
+## When (its `clock`) it last found no way to `_way_goal`.
+var _way_missed_at: float = -INF
 ## Where a POINT plan walks to (room pixels).
 var plan_point: Vector2 = Vector2.ZERO
 ## Where the run-up (boss plan OB14) found to start its move, between its `want` and its `act`
@@ -375,6 +401,9 @@ func reset() -> void:
 	harm_clear_at = clock
 	_steer_side = 0.0
 	_well_side = 0.0
+	_way_via = Vector2.INF
+	_way_goal = Vector2.INF
+	_way_missed_at = -INF
 	behaviour = null
 	_clear_plan()
 	if _last_intent != null and chosen >= 0:
@@ -447,7 +476,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_decide()
 				_chase(intent)
 			else:
-				intent.move = plan_way
+				intent.move = _way_now()
 				intent.aim = to_target
 		State.TRANSITION:
 			_state_left -= delta
@@ -930,8 +959,8 @@ func take_item(item: int) -> void:
 
 
 ## Behaviours ask: walk round the wall or prop in the line for a while (REPOSITION): to a step
-## near from which a shot would reach the target (`AISight.flank`), else round the way at it
-## (`AISight.detour`).
+## near from which a shot would reach the target (`AISight.flank`), else its way to it over the
+## ground (`walk_round`).
 func reposition() -> void:
 	plan_move = Move.WAY
 	plan_way = Vector2.ZERO
@@ -939,7 +968,7 @@ func reposition() -> void:
 		var width: float = _fire_width()
 		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width))
 	if plan_way == Vector2.ZERO:
-		plan_way = AISight.detour(actor.projectiles, actor.place(), _walk_goal(), DETOUR_PROBE)
+		walk_round(_walk_goal())
 	state = State.REPOSITION
 	_state_left = REPOSITION_TIME
 
@@ -1149,27 +1178,73 @@ func _decide() -> void:
 	_steer()
 
 
-## A walk at the target, or to a point while it has one, that a blocking body's ground (a pillar)
-## would hold up goes round it instead (boss plan OB14, decision 36), looked at again at its next
-## decision. An urgent one (a dodge) goes as it is.
+## A walk at the target, or to a point while it has one, that a wall, a blocking body's ground (a
+## pillar) or a hole would hold up goes its way over the ground instead (`walk_round`; boss plan OB14,
+## decision 36; the owner, 2026-12-10), looked at again at its next decision. An urgent one (a dodge)
+## goes as it is.
 func _steer() -> void:
 	if plan_urgent or target == null or actor.projectiles == null:
 		return
 	var goal: Vector2 = Vector2.INF
-	if plan_move == Move.TOWARD and not ground_clear:
+	if plan_move == Move.TOWARD and (not ground_clear or not AISight.walk_clear(actor.projectiles, actor.place(), _walk_goal())):
 		goal = _walk_goal()
-	elif plan_move == Move.POINT and not AISight.feet_clear(actor.projectiles, actor.place(), plan_point):
+	elif plan_move == Move.POINT and not AISight.walk_clear(actor.projectiles, actor.place(), plan_point):
 		goal = plan_point
 	if goal == Vector2.INF:
 		return
+	walk_round(goal)
+
+
+## Behaviours ask: walk to `goal` over the ground (a WAY plan): at the point of its way found round
+## walls, props' ground, holes and the void (`AIWays.toward`), else, with no way found, the way of the
+## eight probed that heads nearest it (`AISight.detour`). The way found last is kept while it still
+## serves (`_way_serves`), so a way is looked for again only now and then.
+func walk_round(goal: Vector2) -> void:
 	plan_move = Move.WAY
-	plan_way = AISight.detour(actor.projectiles, actor.place(), goal, DETOUR_PROBE)
+	var from: Vector2 = actor.place()
+	if not _way_serves(from, goal):
+		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius())
+		_way_goal = goal
+		if _way_via == Vector2.INF:
+			_way_missed_at = clock
+	plan_via = _way_via
+	if plan_via != Vector2.INF and plan_via.distance_squared_to(from) > VIA_NEAR * VIA_NEAR:
+		plan_way = (plan_via - from).normalized()
+	else:
+		plan_via = Vector2.INF
+		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE)
+
+
+## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: `goal` is near the
+## goal it was found for, and its point is farther than WAY_REACHED and walked to in a line; or no way
+## was found to it less than WAY_RETRY ago (looked for again only then).
+func _way_serves(from: Vector2, goal: Vector2) -> bool:
+	if _way_goal == Vector2.INF:
+		return false
+	var moved: float = maxf(WAY_GOAL_MOVE, from.distance_to(goal) * WAY_GOAL_SHARE)
+	if goal.distance_squared_to(_way_goal) > moved * moved:
+		return false
+	if _way_via == Vector2.INF:
+		return clock - _way_missed_at < WAY_RETRY
+	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
+		return false
+	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
+
+
+## The walk of a WAY plan this step: at its way's point while it is farther than VIA_NEAR, else its way.
+func _way_now() -> Vector2:
+	if plan_via != Vector2.INF:
+		var way: Vector2 = plan_via - actor.place()
+		if way.length_squared() > VIA_NEAR * VIA_NEAR:
+			return way.normalized()
+	return plan_way
 
 
 func _clear_plan() -> void:
 	plan_staff = -1
 	plan_move = Move.STAND
 	plan_way = Vector2.ZERO
+	plan_via = Vector2.INF
 	plan_point = Vector2.ZERO
 	plan_urgent = false
 	plan_strike = false
@@ -1202,7 +1277,7 @@ func _chase(intent: ActorIntent) -> void:
 		Move.AWAY:
 			intent.move = -now.normalized() if now != Vector2.ZERO else Vector2.ZERO
 		Move.WAY:
-			intent.move = plan_way
+			intent.move = _way_now()
 		Move.STAND:
 			_press_on(intent)
 	if plan_urgent:

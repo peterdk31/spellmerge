@@ -749,7 +749,7 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## gate it stands behind (`GateRule.GATES`: `key`, `rock`; empty for none), `needs[room]` what passes
 ## it (`GateRule.NEED_KEY`, a rock's element card id) and `passed[room]` 1 once it was passed (copies).
 ## Sent as the biome begins; empty as it goes; `again` after a restore (drawn as it stands). For the
-## view only. Heard by feel (the Y map's need marks, `gate_marks.gd`).
+## view only. Heard by feel (the need marks, `gate_marks.gd`: on the Y map and over the doors in the world).
 signal gates_shown(gates: Array[StringName], needs: Array[StringName], passed: PackedByteArray, again: bool)
 ## Sender: flow (open-world OW4, `Gates`). Room `room`'s gate `gate` (`GateRule.GATES`) was passed (its
 ## key door opened, its rock broken), once; it stays passed for the biome. Heard by feel (its need mark
@@ -787,17 +787,21 @@ signal start_stone_placed(standing: bool, at: Vector2)
 ## For the view only. Heard by feel (the door's bars, its lamps, the portal).
 signal gather_door_shown(door: int, rule: StringName, area: Rect2, gathered: int, standing: int, held: bool, open: bool)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
-## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it. Sent as
+## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
+## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as
 ## it changes; door -1 (the rest empty): every key door forgotten (the biome left; a restore, with
 ## `open` true: what is told next is drawn as it stands, not played in). For the view only. Heard by
-## feel (its padlock turning and falling, its bars sinking: `lock_looks.gd`).
-signal key_door_shown(door: int, area: Rect2, open: bool)
+## feel (its padlock turning and falling, its bars sinking: `lock_looks.gd`; its need mark:
+## `gate_world_marks.gd`).
+signal key_door_shown(door: int, area: Rect2, open: bool, room: int)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: secret rock
 ## `rock` (by number), its `area` in world pixels (the cracked rock), the `element` that breaks it (a
-## card id, &"fire"; its crack's tint), `broken` once it broke. Sent as it changes; rock -1 (the rest
+## card id, &"fire"; its crack's tint), `broken` once it broke, and the `room` behind it (the map's
+## number, as `gates_shown`'s; -1 with rock -1). Sent as it changes; rock -1 (the rest
 ## empty): every secret rock forgotten (as `key_door_shown`'s -1). For the view only. Heard by feel
-## (its crack's tint, brightening as its element touches near it, and its breaking in stages).
-signal secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool)
+## (its crack's tint, brightening as its element touches near it, and its breaking in stages; its
+## need mark: `gate_world_marks.gd`).
+signal secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool, room: int)
 ## Sender: flow (the owner, 2026-11-20: a secret room reached by a secret rune). In a biome: rune
 ## `rune` (by number), its hidden rune at `at` and the rune leading back in its secret room at
 ## `back_at` (world pixels, each its middle), the `element` that finds it (as a secret rock's), `found`

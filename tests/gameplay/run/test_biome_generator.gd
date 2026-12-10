@@ -4,7 +4,10 @@ extends "res://tests/support/suite.gd"
 ## decision 1, until the crypt has their templates): every style makes valid maps over many seeds
 ## (the map's own rules, `BiomeMap.problems`, and the biome's, `rule_problems`): the boss deepest, at
 ## least 4 fights on every way to it, the fixed kinds always there and the chance kinds now and then,
-## a template once a biome, every mirroring; the styles differ as their weights say; the same seed is
+## every template once before a repeat, every mirroring; a biome of few templates repeats them in
+## mirrorings not yet had, never two neighbours alike, and is always made (decision 11, open-world
+## OW1), while a biome whose templates suffice rolls the maps it did before (pinned crypt and cellar
+## seeds); the styles differ as their weights say; the same seed is
 ## the same map; the rooms filled and scaled by depth and players; the rule changes on the new
 ## numbers; the validator names a run whose content makes no map, the crypt's of today among them; and
 ## a map generated from the crypt's own rooms is laid and walked.
@@ -131,19 +134,178 @@ func test_the_fixed_kinds_are_always_there_and_the_chance_kinds_now_and_then() -
 		check(counted[1] > SEEDS / 5 and counted[1] < SEEDS * 4 / 5, "%s by chance: %d of %d maps" % [counted[0], counted[1], SEEDS])
 
 
+## The cellar's templates nearly always suffice for its rooms: a template repeats seldom (where a
+## kind's few templates all stand as another kind's rooms: the challenge room's two are fights too),
+## and then only as decision 11 lets it (`rule_problems`).
 func test_a_template_stands_once_and_every_mirroring_is_placed() -> void:
 	var mirrors: Dictionary = {}
+	var rules: MapRules = MadeUpBiome.rules()
+	var with_repeats: int = 0
 	for seed_value in SEEDS:
-		var map: BiomeMap = _map(MadeUpBiome.run(), seed_value)
+		var map: BiomeMap = _map(MadeUpBiome.run(rules), seed_value)
 		var seen: Dictionary = {}
+		var repeats: bool = false
 		for room in range(1, map.rooms()):
-			check(not seen.has(map.room_templates[room]), "seed %d: %s once" % [seed_value, map.room_templates[room]])
+			repeats = repeats or seen.has(map.room_templates[room])
 			seen[map.room_templates[room]] = true
+		if repeats:
+			with_repeats += 1
+			check_equal(BiomeGenerator.rule_problems(map, rules, _biome.content, _biome.shapes), PackedStringArray(), "seed %d: its repeat keeps decision 11" % seed_value)
 		for mirror: int in map.room_mirrors:
 			mirrors[mirror] = true
 		for mirror: int in map.bridge_mirrors:
 			mirrors[mirror] = true
 	check_equal(mirrors.size(), 4, "rooms are placed in all four mirrorings")
+	check(with_repeats * 20 < SEEDS, "a repeat is rare where the templates nearly suffice: %d of %d maps" % [with_repeats, SEEDS])
+
+
+# --- Layouts that repeat (decision 11, open-world OW1) ------------------------------------------
+
+## Seeds of each biome whose map is pinned (`_map_hash`): made before layouts could repeat.
+const PINNED_SEEDS: Array[int] = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+## The crypt's maps of PINNED_SEEDS (one player) before repeats were allowed: its templates suffice,
+## so pinned runs (bench/pinned_run.gd) and replays keep their maps.
+const CRYPT_HASHES: PackedStringArray = [
+	"0204ece926f5294dd88d2a3e52db8e0a",
+	"388428f3c053a2f7caef2b6c235dc19b",
+	"9e54a5fad4e44dde31f2bb8e5a169056",
+	"6824f67857880fd2d0b5f6efca050883",
+	"96a9a82c490bbc6ca90017611138c06e",
+	"579b1072af0373d443fc072ec838993c",
+	"af52dd31a8aca62ac1022f377fed8584",
+	"d2ec28fcd8df6854b676fa3c8de4e272",
+	"504263f193b7a6572ccb4cb5463a9cab",
+	"1ea0532f6edbe55f3947c6d72bc4689a",
+]
+## The cellar's (MadeUpBiome.run()), likewise.
+const CELLAR_HASHES: PackedStringArray = [
+	"24d7133ebc35d3bd4302a49d8186b7d7",
+	"f1ea10e265d82399c4ffb5a0fb352502",
+	"c966b9f9cbe5521cc335a46f9a3f4d33",
+	"e01e1a12b686e400121817482b09d4df",
+	"a3f09bb4c541975531cef2210d96bc81",
+	"81e3af212723bd74bf8f3f714d30f428",
+	"bc871f41d8ee3d52130a938041099acc",
+	"42674d8b6fbc9f261baec823e8e8ddc1",
+	"cc2c71b8487e6bc626399bcad437334c",
+	"9ecf2d53af31bfae5446e2ac1638f55f",
+]
+
+
+## Everything a map holds, rooms, bridges, runes, depths and fill, as one hash.
+static func _map_hash(map: BiomeMap) -> String:
+	var parts: Array = [map.biome, map.style, map.room_templates, map.room_places, map.room_mirrors, map.room_kinds, map.bridge_templates, map.bridge_places, map.bridge_mirrors, map.bridge_ends, map.rune_ends, map.depths, map.room_scales, map.room_levels, map.room_enemy_ends, map.room_enemies, map.room_elites]
+	return var_to_str(parts).md5_text()
+
+
+func test_a_biome_whose_templates_suffice_makes_the_maps_it_made() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var crypt_hashes := PackedStringArray()
+	var cellar_hashes := PackedStringArray()
+	for seed_value: int in PINNED_SEEDS:
+		crypt_hashes.append(_map_hash(BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))))
+		cellar_hashes.append(_map_hash(_map(MadeUpBiome.run(), seed_value)))
+	check_equal(crypt_hashes, CRYPT_HASHES, "the crypt's pinned seeds make the maps they made")
+	check_equal(cellar_hashes, CELLAR_HASHES, "the cellar's pinned seeds make the maps they made")
+
+
+## Seeds the biome of few templates is generated from.
+const FEW_SEEDS: int = 120
+
+## The cellar with few templates: five fights (one also the challenge room's; the way needs four),
+## one secret room for up to two, and one of every other kind, for 8 to 12 rooms, so most maps need repeats.
+static func _few_templates() -> MadeUpBiome:
+	var keep: Array[StringName] = [&"porch", &"hall_a", &"hall_b", &"hall_d", &"hall_e", &"throne_a", &"altar_a", &"stall_a", &"nook_c", &"well", &"vault", &"hall_m"]
+	var rows: Array = []
+	for row: Array in MadeUpBiome.ROOMS:
+		if keep.has(row[0]):
+			rows.append(row)
+	return MadeUpBiome.new(rows)
+
+
+## Over many seeds of every style, a biome of few templates is always made, sound by every rule, and
+## keeps decision 11 as checked here on its own: a template repeats only once every template hosting
+## the room's kind (with the sockets its joins need) stands in a room before it, only in a mirroring
+## it has not had, and never joined to a room of its own template.
+func test_a_biome_of_few_templates_repeats_them_mirrored_never_side_by_side() -> void:
+	var few: MadeUpBiome = _few_templates()
+	var rules: MapRules = MadeUpBiome.rules()
+	var definition: RunDefinition = MadeUpBiome.run(rules)
+	check_equal(definition.biome_problems(few.content, few.shapes), PackedStringArray(), "the validator takes the biome of few templates")
+	var repeats: int = 0
+	var maps_with_repeats: int = 0
+	var not_made: int = 0
+	for seed_value in FEW_SEEDS:
+		var map: BiomeMap = BiomeGenerator.generate(definition, few.content, few.shapes, _sim(seed_value))
+		if not map.is_made():
+			not_made += 1
+			check(false, "seed %d: no map: %s" % [seed_value, "\n".join(map.not_made)])
+			continue
+		check_equal(map.problems(few.shapes) + BiomeGenerator.rule_problems(map, rules, few.content, few.shapes), PackedStringArray(), "seed %d: sound" % seed_value)
+		var had: Dictionary = {}  # template -> the mirrorings it has had
+		var repeated: int = 0
+		for room in range(1, map.rooms()):
+			var template: StringName = map.room_templates[room]
+			if had.has(template):
+				repeated += 1
+				check(not (had[template] as Array).has(map.room_mirrors[room]), "seed %d: room %d repeats %s in a mirroring it has not had" % [seed_value, room, template])
+				for host: RoomBase in rules.biome_templates(few.content, few.shapes, map.room_kinds[room], mini(2, map.joins_of(room))):
+					check(had.has(host.id), "seed %d: room %d repeats %s only once %s stands too" % [seed_value, room, template, host.id])
+			(had.get_or_add(template, []) as Array).append(map.room_mirrors[room])
+			for other: int in map.neighbours(room):
+				check(map.room_templates[other] != template, "seed %d: rooms %d and %d joined, both %s" % [seed_value, room, other, template])
+		repeats += repeated
+		maps_with_repeats += 1 if repeated > 0 else 0
+	check_equal(not_made, 0, "never a map not made for want of templates")
+	check(maps_with_repeats > FEW_SEEDS / 2, "most maps of few templates repeat one: %d of %d (%d repeats)" % [maps_with_repeats, FEW_SEEDS, repeats])
+
+
+## The rule check names each break of decision 11: a repeat while a template was free, a repeat in a
+## mirroring had, and two neighbours alike.
+func test_the_rule_check_names_a_repeat_out_of_turn() -> void:
+	var rules: MapRules = MadeUpBiome.rules()
+	var made: BiomeMap = _map(MadeUpBiome.run(rules), 5)
+	# The cellar's maps hold no repeat: its fight templates outnumber its fights.
+	var fights: Array[int] = []
+	for room in made.rooms():
+		if made.room_kinds[room] == &"fight":
+			fights.append(room)
+	var a: int = fights[0]
+	var apart: int = -1
+	var beside: int = -1
+	for room: int in fights:
+		if room == a:
+			continue
+		if made.neighbours(a).has(room):
+			beside = room
+		elif apart < 0:
+			apart = room
+	check(apart > 0 and beside > 0, "two fights, one joined to the first and one not")
+	var mirror: int = (made.room_mirrors[a] + 1) % 4
+	_breaks(made, rules, func(map: BiomeMap) -> void:
+		map.room_templates[apart] = map.room_templates[a]
+		map.room_mirrors[apart] = mirror, "every template once before a repeat")
+	_breaks(made, rules, func(map: BiomeMap) -> void:
+		map.room_templates[apart] = map.room_templates[a]
+		map.room_mirrors[apart] = map.room_mirrors[a], "a template repeats only in a mirroring it has not had")
+	_breaks(made, rules, func(map: BiomeMap) -> void:
+		map.room_templates[beside] = map.room_templates[a]
+		map.room_mirrors[beside] = mirror, "never two neighbours alike")
+	# A repeat by the rules (every fight template held, a new mirroring, apart) is named by none.
+	var few: MadeUpBiome = _few_templates()
+	for seed_value in FEW_SEEDS:
+		var map: BiomeMap = BiomeGenerator.generate(MadeUpBiome.run(rules), few.content, few.shapes, _sim(seed_value))
+		var seen: Dictionary = {}
+		for room in range(1, map.rooms()):
+			if seen.has(map.room_templates[room]):
+				check_equal(BiomeGenerator.rule_problems(map, rules, few.content, few.shapes), PackedStringArray(), "seed %d: a repeat by the rules names nothing" % seed_value)
+				return
+			seen[map.room_templates[room]] = true
+	check(false, "a map of few templates with a repeat")
 
 
 func test_the_styles_differ_as_their_weights_say() -> void:
@@ -322,7 +484,8 @@ func test_the_validator_names_a_run_whose_content_makes_no_map() -> void:
 			across[id] = up.shapes[id]
 	check_equal(MadeUpBiome.run().biome_problems(up.content, across), PackedStringArray(), "nothing the rules can tell")
 	_named(MadeUpBiome.run(), up.content, across, "no map after %d tries" % BiomeGenerator.ATTEMPTS)
-	# One fight template with two sockets: the way's 4 fights need 4 (a template stands once).
+	# One fight template with two sockets: the way's 4 fights need 4 (the validator, core's
+	# `MapRules.biome_problems`, still asks a template for each).
 	var one_hall: Array = []
 	for row: Array in MadeUpBiome.ROOMS:
 		var sockets: int = row[3]
@@ -518,7 +681,7 @@ func test_the_rule_check_names_what_a_map_breaks() -> void:
 	var boss: int = _deepest(made)
 	_breaks(made, rules, func(map: BiomeMap) -> void: map.room_kinds[fight] = &"shop", "does not host its kind")
 	_breaks(made, rules, func(map: BiomeMap) -> void: map.room_kinds[0] = &"fight", "not the start room")
-	_breaks(made, rules, func(map: BiomeMap) -> void: map.room_templates[boss] = map.room_templates[fight], "a template stands once")
+	_breaks(made, rules, func(map: BiomeMap) -> void: map.room_templates[boss] = map.room_templates[fight], "every template once before a repeat")
 	_breaks(made, rules, func(map: BiomeMap) -> void: map.room_places[fight] = map.room_places[boss] + Vector2(16, 0), "px apart")
 	# The boss joined straight to the start room: no longer deepest, and no fights on that way.
 	_breaks(made, rules, func(map: BiomeMap) -> void:

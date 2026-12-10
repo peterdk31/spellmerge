@@ -286,6 +286,8 @@ func _lay_grid(restored: bool) -> void:
 		grid.size_to(projectiles.bounds())
 	else:
 		projectiles.set_bounds(bounds())
+		# A new world: the last one's ice is not its own (open-world OW5; a restore keeps it).
+		grid.clear_ice()
 	var pieces: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, _shapes)
@@ -328,6 +330,8 @@ func _lay_piece(grid: RoomGrid, shape: PieceShape, place: Vector2) -> void:
 		grid.add_wall(_moved(rect, place))
 	for rect: Rect2 in shape.holes:
 		grid.add_hole(_moved(rect, place))
+	for rect: Rect2 in shape.water:
+		grid.add_water(_moved(rect, place))
 
 
 static func _moved(rect: Rect2, by: Vector2) -> Rect2:

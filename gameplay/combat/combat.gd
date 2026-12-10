@@ -211,7 +211,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards", &"_water_rows", &"_water_places", &"_water_radii", &"_water_grounded"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -238,6 +238,14 @@ var hit_stop: HitStop = HitStop.new()
 ## Combat tells it what fills a meter (a hit's damage, a shove, a freeze) and steps it with the
 ## statuses; it breaks a winding cast at its mark and dazes a body that dazes when it is full.
 var stagger: CombatStagger = CombatStagger.new()
+## Frost and lightning on the room grid's still water (`water.gd`, open-world OW5): the floor's touches
+## of those elements, queued as heard and applied in `step`, which also counts the grid's ice on.
+var water: CombatWater = CombatWater.new()
+## The bodies `water`'s arcs may strike, gathered for a step that has one queued (scratch).
+var _water_rows: PackedInt32Array = PackedInt32Array()
+var _water_places: PackedVector2Array = PackedVector2Array()
+var _water_radii: PackedFloat32Array = PackedFloat32Array()
+var _water_grounded: PackedByteArray = PackedByteArray()
 ## The actor table. Null uses the projectile manager's, else the `Actors` autoload, else one
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
@@ -500,6 +508,10 @@ func setup() -> void:
 		events.status_requested.connect(_on_status_requested)
 	if not events.floor_strike_requested.is_connected(_on_floor_strike_requested):
 		events.floor_strike_requested.connect(_on_floor_strike_requested)
+	if not events.floor_touched.is_connected(_on_floor_touched):
+		events.floor_touched.connect(_on_floor_touched)
+	if not events.floor_passed.is_connected(_on_floor_passed):
+		events.floor_passed.connect(_on_floor_passed)
 	if not events.carry_ended.is_connected(_on_carry_ended):
 		events.carry_ended.connect(_on_carry_ended)
 	if not events.crumble_requested.is_connected(_on_crumble_requested):
@@ -2037,8 +2049,37 @@ func _on_status_requested(caster: int, target: Node, status_id: StringName, dura
 func _on_floor_strike_requested(caster: int, target: Node, element: StringName, damage: float, tag: int) -> void:
 	if element == &"" or damage <= 0.0 or target == null or not is_instance_valid(target):
 		return
-	var row: int = _row_of_node(target)
-	if row == ActorsScript.NONE or _passes(caster, row):
+	_strike_floor(caster, _row_of_node(target), element, damage, tag)
+
+
+## A spell's element touched the floor (`floor_touched`): frost and lightning there are the still
+## water's (`water`, open-world OW5), applied at the next step.
+func _on_floor_touched(caster: int, element: StringName, at: Vector2, radius: float, tag: int) -> void:
+	water.hear(caster, element, at, radius, tag)
+
+
+## What passed over the floor (`floor_passed`): a frost shot over water freezes it (`water`).
+func _on_floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array) -> void:
+	for n in mini(elements.size(), at.size()):
+		if elements[n] == CombatWater.FROST:
+			water.hear(casters[n] if n < casters.size() else EventsScript.NO_PLAYER, elements[n], at[n], 0.0, tags[n] if n < tags.size() else 0, true)
+
+
+## A lightning arc along still water strikes the body of `row` (`water`'s step).
+func _strike_water(caster: int, row: int, damage: float, tag: int) -> void:
+	_strike_floor(caster, row, CombatWater.LIGHTNING, damage, tag)
+
+
+## A lightning arc along still water ran through `points` (`water`'s step): told to the view.
+func _water_arced(caster: int, points: PackedVector2Array) -> void:
+	if events != null:
+		events.water_arced.emit(caster, points)
+
+
+## The floor strikes the body of `row` with `element` for `damage` as `caster`'s spell `tag`'s hit
+## (`floor_strike_requested`, a water arc).
+func _strike_floor(caster: int, row: int, element: StringName, damage: float, tag: int) -> void:
+	if row == ActorsScript.NONE or row < 0 or row >= _nodes.size() or not is_instance_valid(_nodes[row]) or _passes(caster, row):
 		return
 	var profile: HitProfile = _floor_hits.get(element)
 	if profile == null:
@@ -2131,6 +2172,26 @@ func step(delta: float) -> void:
 	if _toucher_teams != 0:
 		_touch()
 	_send_touches()
+	_step_water(delta, asleep)
+
+
+## The still water's step (`water`, open-world OW5): the bodies an arc may strike gathered only when
+## a touch waits, in id order (awake, on the ground, not down).
+func _step_water(delta: float, asleep: PackedByteArray) -> void:
+	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
+	_water_rows.clear()
+	_water_places.clear()
+	_water_radii.clear()
+	_water_grounded.clear()
+	if water.queued() > 0 and grid != null and grid.has_water():
+		for row in _nodes.size():
+			if _body[row] == BODY_NONE or not is_instance_valid(_nodes[row]) or (row < asleep.size() and asleep[row] != 0):
+				continue
+			_water_rows.append(row)
+			_water_places.append(_position_of(_nodes[row]))
+			_water_radii.append(_hurt_radius[row])
+			_water_grounded.append(1 if _air[row] == 0 else 0)
+	water.step(delta, grid, _water_rows, _water_places, _water_radii, _water_grounded, _strike_water, _water_arced)
 
 
 ## Count one actor's statuses, barrier and contact wait down; burn collects whole points of

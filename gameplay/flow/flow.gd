@@ -698,6 +698,9 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		# Laid by the biome (its grid is the whole biome's, `BiomeWorld`): its start room is entered.
 		_start_biome_rooms()
 		return true
+	if projectiles != null:
+		# A new room: the last one's ice is not its own (open-world OW5; a restore keeps it).
+		projectiles.grid().clear_ice()
 	_set_walls(new_world)
 	_announce_room(room)
 	_count_stone()
@@ -1466,6 +1469,9 @@ func _set_walls(new_world: Node2D) -> void:
 		elif body.collision_layer == RoomBase.HOLE_LAYER:
 			# The room's holes (hub rework HR-H1, RoomBase.HOLE_LAYER), in their own grid.
 			projectiles.add_hole_body(body)
+		elif body.collision_layer == RoomBase.WATER_LAYER:
+			# Its still water (open-world OW5, RoomBase.WATER_LAYER).
+			projectiles.add_water_body(body)
 	# Outside the room is the void in a room with holes (hub rework HR-H2, question 9).
 	projectiles.set_holes_outside(Rect2(Vector2.ZERO, _places.size) if _places != null else projectiles.bounds())
 

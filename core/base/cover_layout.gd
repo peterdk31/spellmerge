@@ -88,6 +88,7 @@ static func of(layout_root: Node, room: RoomBase, all_kinds: Array[CoverKind]) -
 	# `wall_gap` from a crack's lip as from a wall.
 	var blocking: Array[Rect2] = RoomPlaces.wall_rects(layout_root)
 	blocking.append_array(RoomPlaces.hole_rects(layout_root))
+	blocking.append_array(RoomPlaces.water_rects(layout_root))
 	made._block(blocking, places)
 	made.room_key = name_hash(room.id) if room != null else 0
 	if room != null and room.cover_fill and room.biome != &"":

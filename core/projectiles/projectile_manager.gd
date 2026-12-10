@@ -2058,6 +2058,13 @@ func add_hole_body(body: CollisionObject2D) -> void:
 		_room_grid.add_hole(rect)
 
 
+## Add the rectangle shapes of a body (a room's static body on the water layer, open-world OW5) as
+## still water, as `add_hole_body` adds a hole's. The body must be in the tree.
+func add_water_body(body: CollisionObject2D) -> void:
+	for rect in RoomBase.shape_rects(body):
+		_room_grid.add_water(rect)
+
+
 ## As `RoomGrid.set_holes_outside` (the room grid, `grid()`).
 func set_holes_outside(room: Rect2) -> void:
 	_room_grid.set_holes_outside(room)
@@ -2221,6 +2228,8 @@ func clear() -> void:
 ## dead slot's leftovers, with this session's settings (RUN_KEEPS, the cap) and the room's bounds.
 func begin_run() -> void:
 	clear()
+	# No ice from the last run (open-world OW5: the grid's ice is state).
+	_room_grid.clear_ice()
 	# The target table's nodes are kept (DERIVED) and its numbers renewed: a body still registered
 	# would lose its row. The last run's bodies have left by now (Flow's world, and Entities' decoys:
 	# Tick renews Entities first), so none is. A body freed since the last step (an enemy killed in

@@ -1180,6 +1180,10 @@ func move(delta: float) -> void:
 		mover.has_last_ground = true
 	if holes and not flying and not over_void:
 		_check_ground(crossed, found)
+	if not flying and not void_walk and grid != null and grid.has_water() and grid.is_open_water(place()):
+		# Over open water (open-world OW5): its ice melted under it, or something put it there. Never
+		# drowned: put on the nearest dry cell (a fair rule).
+		set_place(grid.nearest_ground(place(), wall_radius()))
 	if over_void and not flying and not void_walk:
 		_off_void()
 	elif over_void and void_walk and is_downed() and mover.has_last_ground and fall_left <= 0.0:

@@ -67,7 +67,7 @@ script = ExtResource("10_prop_stand_in")
 prop = ExtResource("12_pillar")
 
 [node name="Pillar5" type="Node2D" parent="Props"]
-position = Vector2(608, 448)
+position = Vector2(624, 400)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("12_pillar")
 

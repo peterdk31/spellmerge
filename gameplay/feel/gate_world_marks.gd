@@ -9,7 +9,8 @@ extends Node2D
 ##
 ## **Secrets stay secret** (the owner, 2026-12-10): a rock before a room that is hidden until found
 ## (`KindSymbol.hidden_until_opened`: a secret room) shows no mark until it is found, and a player's
-## secret sense never shows one; nothing is drawn where nobody has seen yet (`unseen`).
+## secret sense never shows one; nothing is drawn where the void is (`unseen`: an unvisited room drawn
+## dimmed still shows the doors into it, as their padlocks).
 ##
 ## **Smooth** (docs/STYLE.md): a mark fades in as it shows, its colours blend from its dimmed look to
 ## its lit one (and back) over LIGHT_SECONDS, and as its gate is passed it fades out rising RISE pixels
@@ -97,14 +98,16 @@ func rock_mark(rock: int) -> int:
 
 
 ## True when mark `at` wants to show: its gate there and not passed (`GateMarks.shows`), its door
-## shut, not a secret still hidden, and somewhere seen.
+## shut, not a secret still hidden, and not in the void.
 func wants_shown(at: int) -> bool:
 	var room: int = _room[at]
 	if marks == null or _open[at] != 0 or not marks.shows(room):
 		return false
 	if secret_hidden.is_valid() and bool(secret_hidden.call(room)):
 		return false
-	return unseen == null or not unseen.hides(_area[at].get_center())
+	# Seen from outside the room it shuts, while that room is drawn dimmed (as its key door's
+	# padlock): hidden only where the void is.
+	return unseen == null or not unseen.hides_void(_area[at].get_center())
 
 
 ## 1 when some seat holds what passes mark `at`'s gate (`GateMarks.held`), else 0.

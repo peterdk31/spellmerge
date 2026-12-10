@@ -106,13 +106,14 @@ func test_a_secret_s_rock_shows_no_mark_until_found() -> void:
 	check_equal(world.shown_of(secret), 1.0, "found and its gate still there: shown")
 
 
-func test_nothing_shows_where_nobody_has_seen() -> void:
+func test_nothing_shows_in_the_void_but_a_door_into_a_dimmed_room_does() -> void:
 	var mask := UnseenMaskScript.new()
-	mask.rects = [Rect2(0, 0, 150, 150)] as Array[Rect2]
+	mask.rects = [Rect2(0, 0, 150, 150), Rect2(180, 40, 60, 60)] as Array[Rect2]
+	mask.voids = [Rect2(180, 40, 60, 60)] as Array[Rect2]
 	world.unseen = mask
 	_settle()
-	check_equal(world.shown_of(world.door_mark(0)), 0.0, "the door in the dark: no mark")
-	check_equal(world.shown_of(world.rock_mark(0)), 1.0, "the rock seen: its mark")
+	check_equal(world.shown_of(world.door_mark(0)), 1.0, "the door into a room drawn dimmed: seen from outside, its mark")
+	check_equal(world.shown_of(world.rock_mark(0)), 0.0, "the rock in the void: no mark")
 
 
 func test_after_a_restore_what_is_told_is_drawn_as_it_stands() -> void:

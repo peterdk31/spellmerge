@@ -115,6 +115,15 @@ func door_frame_of(door: int) -> int:
 	return _door_frame[door] if door >= 0 and door < _door_frame.size() else -1
 
 
+## True when key door `door` is drawn where it stands: it stands in the mouth of the room it shuts,
+## never entered while it is shut, so it is seen from outside while that room is drawn dimmed and
+## hidden only where the void is (a secret's hidden way; `UnseenMask.hides_void`).
+func door_seen(door: int) -> bool:
+	if door < 0 or door >= _door_areas.size():
+		return false
+	return unseen == null or not unseen.hides_void(Rect2(_door_areas[door]).get_center())
+
+
 func rocks() -> int:
 	return _rock_areas.size()
 
@@ -326,7 +335,7 @@ func _draw() -> void:
 
 func _draw_key_door(door: int) -> void:
 	var area: Rect2i = _door_areas[door]
-	if unseen != null and unseen.hides(Rect2(area).get_center()):
+	if not door_seen(door):
 		return
 	var frame: int = _door_frame[door]
 	if frame >= DOOR_FRAMES:

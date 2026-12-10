@@ -122,3 +122,14 @@ func test_after_a_restore_a_later_opening_is_played_in() -> void:
 	_bus.key_door_shown.emit(0, MOUTH, true, 0)
 	check_equal(_looks.door_frame_of(0), 0, "a key opening it after the restore's frame: still shut at once")
 	check(_looks.is_moving(), "and its padlock turns over its frames")
+
+
+func test_a_key_door_into_a_dimmed_room_is_seen_from_outside() -> void:
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
+	ViewLater.run()
+	var mask := preload("res://gameplay/feel/unseen_mask.gd").new()
+	mask.rects = [MOUTH.grow(40)] as Array[Rect2]
+	_looks.unseen = mask
+	check(_looks.door_seen(0), "the room it shuts drawn dimmed: its padlock drawn")
+	mask.voids = [MOUTH.grow(40)] as Array[Rect2]
+	check(not _looks.door_seen(0), "in the void: hidden")

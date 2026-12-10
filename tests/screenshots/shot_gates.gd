@@ -82,7 +82,8 @@ func take() -> void:
 ## The wizard by the key door, then by the rock: each shot whole (gates_key_<how>, gates_rock_<how>)
 ## and cropped round its door (4x).
 func _at_doors(wizard: Actor, west_door: Vector2, east_door: Vector2, how: String) -> void:
-	Actor.set_place_of(wizard, west_door + Vector2(-36.0, 0.0))
+	# Holding a key, the wizard stands off the door (by it, a key opens it).
+	Actor.set_place_of(wizard, west_door + (Vector2(-36.0, 90.0) if how == "lit" else Vector2(-36.0, 0.0)))
 	await settle(30)
 	var image: Image = await grab()
 	save(image, "gates_key_%s" % how)

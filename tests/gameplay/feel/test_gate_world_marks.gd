@@ -106,14 +106,16 @@ func test_a_secret_s_rock_shows_no_mark_until_found() -> void:
 	check_equal(world.shown_of(secret), 1.0, "found and its gate still there: shown")
 
 
-func test_nothing_shows_in_the_void_but_a_door_into_a_dimmed_room_does() -> void:
+func test_a_mark_shows_where_its_door_or_rock_is_drawn() -> void:
 	var mask := UnseenMaskScript.new()
 	mask.rects = [Rect2(0, 0, 150, 150), Rect2(180, 40, 60, 60)] as Array[Rect2]
-	mask.voids = [Rect2(180, 40, 60, 60)] as Array[Rect2]
 	world.unseen = mask
 	_settle()
 	check_equal(world.shown_of(world.door_mark(0)), 1.0, "the door into a room drawn dimmed: seen from outside, its mark")
-	check_equal(world.shown_of(world.rock_mark(0)), 0.0, "the rock in the void: no mark")
+	check_equal(world.shown_of(world.rock_mark(0)), 0.0, "the rock in a room not seen (not drawn): no mark")
+	mask.voids = [Rect2(0, 0, 150, 150)] as Array[Rect2]
+	_settle()
+	check_equal(world.shown_of(world.door_mark(0)), 0.0, "the door in the void: no mark")
 
 
 func test_after_a_restore_what_is_told_is_drawn_as_it_stands() -> void:
@@ -125,3 +127,16 @@ func test_after_a_restore_what_is_told_is_drawn_as_it_stands() -> void:
 	check_equal(world.shown_of(door), 1.0, "restored: shown at once")
 	check_equal(world.light_of(door), 1.0, "restored: lit at once")
 	check_equal(world.count(), 3, "the rocks kept: only the key doors were forgotten")
+
+
+func test_a_restore_heard_before_its_gates_stands_as_they_say_by_the_frame() -> void:
+	bus.secret_rock_shown.emit(-1, Rect2(), &"", true, -1)
+	bus.gates_shown.emit([] as Array[StringName], [] as Array[StringName], PackedByteArray(), true)
+	bus.secret_rock_shown.emit(0, ROCK, &"frost", false, ROCK_ROOM)
+	bus.gates_shown.emit([&"", GateRule.GATE_KEY, GateRule.GATE_ROCK, GateRule.GATE_ROCK] as Array[StringName], [&"", GateRule.NEED_KEY, &"frost", &"fire"] as Array[StringName], PackedByteArray([0, 0, 0, 0]), true)
+	bus.bag_changed.emit(0, &"cards", [&"frost"] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array([1]))
+	ViewLater.run()
+	world._process(0.0)
+	var rock: int = world.rock_mark(0)
+	check_equal(world.shown_of(rock), 1.0, "the rock told before its gates: shown at once by the frame's end")
+	check_equal(world.light_of(rock), 1.0, "and lit at once")

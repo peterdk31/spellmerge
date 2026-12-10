@@ -9,8 +9,9 @@ extends Node2D
 ##
 ## **Secrets stay secret** (the owner, 2026-12-10): a rock before a room that is hidden until found
 ## (`KindSymbol.hidden_until_opened`: a secret room) shows no mark until it is found, and a player's
-## secret sense never shows one; nothing is drawn where the void is (`unseen`: an unvisited room drawn
-## dimmed still shows the doors into it, as their padlocks).
+## secret sense never shows one; nothing is drawn where its door or rock is not (`unseen`: an
+## unvisited room drawn dimmed still shows the key doors into it, as their padlocks; a rock, in the
+## doorway of a room seen, as the rock).
 ##
 ## **Smooth** (docs/STYLE.md): a mark fades in as it shows, its colours blend from its dimmed look to
 ## its lit one (and back) over LIGHT_SECONDS, and as its gate is passed it fades out rising RISE pixels
@@ -105,9 +106,13 @@ func wants_shown(at: int) -> bool:
 		return false
 	if secret_hidden.is_valid() and bool(secret_hidden.call(room)):
 		return false
-	# Seen from outside the room it shuts, while that room is drawn dimmed (as its key door's
-	# padlock): hidden only where the void is.
-	return unseen == null or not unseen.hides_void(_area[at].get_center())
+	if unseen == null:
+		return true
+	var middle: Vector2 = _area[at].get_center()
+	# A key door is seen from outside the room it shuts while that room is drawn dimmed (as its
+	# padlock, `LockLooks.door_seen`): hidden only in the void. A rock stands in the doorway of the
+	# room its bridge hangs off: shown where the rock is drawn (`LockLooks`, `hides`).
+	return not unseen.hides_void(middle) if _over[at] == OVER_DOOR else not unseen.hides(middle)
 
 
 ## 1 when some seat holds what passes mark `at`'s gate (`GateMarks.held`), else 0.
@@ -138,7 +143,12 @@ func advance(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
-	# A restore tells everything within the frame it happens in; what comes after is played.
+	# A restore tells everything within the frame it happens in (the doors, the gates, the bags, in
+	# any order): its marks stand as all of it says; what comes after is played.
+	for at in _room.size():
+		if _as_they_stand[_over[at]] != 0:
+			_shown[at] = 1.0 if wants_shown(at) else 0.0
+			_light[at] = wanted_light(at)
 	_as_they_stand.fill(0)
 	advance(delta)
 

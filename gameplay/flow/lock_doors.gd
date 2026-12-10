@@ -40,7 +40,7 @@ extends RefCounted
 ##   circle within TOUCH_REACH of the rock (`rock_of`: the doorway, from its landing inside the room
 ##   the bridge hangs off to its mouth) breaks it (`touched`), and the room opens.
 ## - **The view** is told each key door (`key_door_shown`), each rock (`secret_rock_shown`, with its
-##   element) and each key lying (`key_shown`) as it changes; -1 when every one is forgotten (the biome
+##   element), each with its room and each key lying (`key_shown`) as it changes; -1 when every one is forgotten (the biome
 ##   left, a restore: told again by `tell_all`), and the rooms opened (`rooms_opened`: as one opens,
 ##   empty as the biome goes, `again` after a restore; a secret room's symbol shows once found). The HUD is told, by seat, the shut key door its body
 ##   stands at with no key (`key_needed_shown`), and reads a body's keys from its bag (`bag_changed`).
@@ -434,9 +434,9 @@ func _tell_door(door: int) -> void:
 		return
 	var room: int = door_rooms[door]
 	if rules[room] == RULE_KEY:
-		events.key_door_shown.emit(_view_number(door), mouth_of(door), is_open(room))
+		events.key_door_shown.emit(_view_number(door), mouth_of(door), is_open(room), room)
 	elif rules[room] == RULE_SECRET and not is_rune_door(door):
-		events.secret_rock_shown.emit(_view_number(door), rock_of(door), elements[room], is_open(room))
+		events.secret_rock_shown.emit(_view_number(door), rock_of(door), elements[room], is_open(room), room)
 
 
 ## Seat `seat`'s body stands at shut key door `door` with no key (NONE: at none), told on a change.
@@ -461,6 +461,6 @@ func _forget(restored: bool) -> void:
 		return
 	for seat in SEATS:
 		events.key_needed_shown.emit(seat, Vector2.ZERO, false)
-	events.key_door_shown.emit(NONE, Rect2(), restored)
-	events.secret_rock_shown.emit(NONE, Rect2(), &"", restored)
+	events.key_door_shown.emit(NONE, Rect2(), restored, NONE)
+	events.secret_rock_shown.emit(NONE, Rect2(), &"", restored, NONE)
 	events.key_shown.emit(NONE, Vector2.ZERO, false)

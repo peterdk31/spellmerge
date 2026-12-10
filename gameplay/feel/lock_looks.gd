@@ -173,7 +173,7 @@ func pass_time(seconds: float) -> void:
 	_time += seconds
 
 
-func _on_key_door_shown(door: int, area: Rect2, open: bool) -> void:
+func _on_key_door_shown(door: int, area: Rect2, open: bool, _room: int) -> void:
 	if door < 0:
 		_door_areas.clear()
 		_door_open.resize(0)
@@ -193,7 +193,7 @@ func _on_key_door_shown(door: int, area: Rect2, open: bool) -> void:
 	queue_redraw()
 
 
-func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool) -> void:
+func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool, _room: int) -> void:
 	if rock < 0:
 		_rock_areas.clear()
 		_rock_elements.clear()

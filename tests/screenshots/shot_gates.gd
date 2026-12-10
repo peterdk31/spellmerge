@@ -4,7 +4,9 @@ extends "res://tests/support/screenshot.gd"
 ## the antechamber west, the ossuary court east), the antechamber a treasure room behind a key door and
 ## the court a treasure room behind a frost rock (gates placed by hand), played by the keyboard.
 ##
-## Shots: each gate shut, seen from the nave (gates_key_shut, gates_rock_shut, each with a 4x crop);
+## Shots: each gate shut, seen from the nave, its need mark over it dimmed (gates_key_shut,
+## gates_rock_shut, each with a 4x crop); the same with the wizard holding a key and the frost card,
+## each mark lit (gates_key_lit, gates_rock_lit, crops);
 ## the Y map open, each room's need mark over its symbol, dimmed while nobody holds a key or frost
 ## (gates_map_dim, crop gates_map_dim_crop); the wizard holding a key and the frost card, both marks lit
 ## (gates_map_lit, crop); both gates passed, the key door opened and the rock broken (gates_key_passed,
@@ -58,6 +60,7 @@ func take() -> void:
 	save_crop(image, _map_middle(party_map), "gates_map_lit_crop", Vector2i(140, 64), 3)
 	_hold_map(input, false)
 	await settle(10)
+	await _at_doors(wizard, west_door, east_door, "lit")
 	locks.open(WEST, root.get_node("Projectiles").call(&"grid") as RoomGrid)
 	for door in locks.doors():
 		if locks.door_rooms[door] == EAST:

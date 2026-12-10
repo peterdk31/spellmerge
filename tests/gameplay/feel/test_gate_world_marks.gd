@@ -1,0 +1,126 @@
+extends "res://tests/support/suite.gd"
+## The gates' need marks in the world (gameplay/feel/gate_world_marks.gd): a mark over each key door and
+## rock, dimmed while no seat holds what passes it, lit once one does, gone once its gate is passed,
+## each change eased (never a jump); a secret's rock shows none until found, and nothing shows where
+## nobody has seen. It reads who holds the answer from the Y map's marks (gate_marks.gd), never on its
+## own. On a bus of its own.
+
+const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
+const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+
+const MOUTH := Rect2(96, 64, 32, 8)
+const ROCK := Rect2(200, 64, 16, 16)
+## Room 1 behind the key door, room 2 behind the rock, room 3 a secret behind a rock.
+const KEY_ROOM: int = 1
+const ROCK_ROOM: int = 2
+const SECRET_ROOM: int = 3
+
+var bus: EventBus
+var marks: GateMarksScript
+var world: GateWorldMarksScript
+var secret_found: bool = false
+
+
+func before_each() -> void:
+	super.before_each()
+	secret_found = false
+	bus = own(EventBus.new()) as EventBus
+	marks = GateMarksScript.new()
+	marks.bind(bus)
+	world = own(GateWorldMarksScript.new()) as GateWorldMarksScript
+	world.marks = marks
+	world.secret_hidden = func(room: int) -> bool: return room == SECRET_ROOM and not secret_found
+	world.bind(bus)
+	bus.gates_shown.emit([&"", GateRule.GATE_KEY, GateRule.GATE_ROCK, GateRule.GATE_ROCK] as Array[StringName], [&"", GateRule.NEED_KEY, &"frost", &"fire"] as Array[StringName], PackedByteArray([0, 0, 0, 0]), false)
+	bus.key_door_shown.emit(0, MOUTH, false, KEY_ROOM)
+	bus.secret_rock_shown.emit(0, ROCK, &"frost", false, ROCK_ROOM)
+	bus.secret_rock_shown.emit(1, ROCK.grow(40), &"fire", false, SECRET_ROOM)
+	ViewLater.run()
+
+
+## Long enough for every change to end.
+func _settle() -> void:
+	ViewLater.run()
+	for i in 20:
+		world.advance(0.05)
+
+
+func test_a_mark_shows_dimmed_over_each_door_until_a_seat_holds_the_answer() -> void:
+	check_equal(world.count(), 3, "a mark for each key door and rock")
+	var door: int = world.door_mark(0)
+	var rock: int = world.rock_mark(0)
+	check_equal(world.room_of(door), KEY_ROOM, "the key door's mark is its room's")
+	check_equal(world.room_of(rock), ROCK_ROOM, "the rock's mark is its room's")
+	check_equal(world.shown_of(door), 0.0, "told, it is not there yet")
+	world.advance(0.1)
+	check(world.shown_of(door) > 0.0 and world.shown_of(door) < 1.0, "it fades in, never in one jump: %s" % world.shown_of(door))
+	_settle()
+	check_equal(world.shown_of(door), 1.0, "shown")
+	check_equal(world.shown_of(rock), 1.0, "shown")
+	check_equal(world.light_of(door), 0.0, "nobody holds a key: dimmed")
+	check_equal(world.light_of(rock), 0.0, "nobody holds frost: dimmed")
+	check(not world.is_moving(), "at rest")
+
+
+func test_a_mark_lights_smoothly_once_any_seat_holds_the_answer() -> void:
+	_settle()
+	var door: int = world.door_mark(0)
+	var rock: int = world.rock_mark(0)
+	bus.bag_changed.emit(3, &"currency", [KeyBase.ID] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array([1]))
+	bus.bag_changed.emit(0, &"cards", [&"frost"] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array([1]))
+	ViewLater.run()
+	world.advance(0.1)
+	check(world.light_of(door) > 0.0 and world.light_of(door) < 1.0, "it brightens, never in one jump: %s" % world.light_of(door))
+	_settle()
+	check_equal(world.light_of(door), 1.0, "seat 3's key lights the key door's mark")
+	check_equal(world.light_of(rock), 1.0, "frost in seat 0's bag lights the rock's mark")
+	bus.bag_changed.emit(3, &"currency", [] as Array[StringName], PackedInt32Array(), -1, PackedInt32Array())
+	_settle()
+	check_equal(world.light_of(door), 0.0, "the key spent: dimmed again")
+
+
+func test_a_mark_goes_once_its_gate_is_passed() -> void:
+	bus.bag_changed.emit(3, &"currency", [KeyBase.ID] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array([1]))
+	_settle()
+	var door: int = world.door_mark(0)
+	var before: Vector2 = world.corner_of(door)
+	bus.key_door_shown.emit(0, MOUTH, true, KEY_ROOM)
+	bus.gate_passed.emit(KEY_ROOM, GateRule.GATE_KEY)
+	ViewLater.run()
+	world.advance(0.1)
+	check(world.shown_of(door) > 0.0 and world.shown_of(door) < 1.0, "it fades out, never in one jump: %s" % world.shown_of(door))
+	check(world.corner_of(door).y < before.y, "rising as it goes")
+	_settle()
+	check_equal(world.shown_of(door), 0.0, "passed: gone")
+	check_equal(world.shown_of(world.rock_mark(0)), 1.0, "the rock's stays")
+
+
+func test_a_secret_s_rock_shows_no_mark_until_found() -> void:
+	_settle()
+	var secret: int = world.rock_mark(1)
+	check_equal(world.room_of(secret), SECRET_ROOM, "the secret's rock")
+	check_equal(world.shown_of(secret), 0.0, "a secret not found: no mark")
+	secret_found = true
+	_settle()
+	check_equal(world.shown_of(secret), 1.0, "found and its gate still there: shown")
+
+
+func test_nothing_shows_where_nobody_has_seen() -> void:
+	var mask := UnseenMaskScript.new()
+	mask.rects = [Rect2(0, 0, 150, 150)] as Array[Rect2]
+	world.unseen = mask
+	_settle()
+	check_equal(world.shown_of(world.door_mark(0)), 0.0, "the door in the dark: no mark")
+	check_equal(world.shown_of(world.rock_mark(0)), 1.0, "the rock seen: its mark")
+
+
+func test_after_a_restore_what_is_told_is_drawn_as_it_stands() -> void:
+	bus.bag_changed.emit(3, &"currency", [KeyBase.ID] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array([1]))
+	bus.key_door_shown.emit(-1, Rect2(), true, -1)
+	bus.key_door_shown.emit(0, MOUTH, false, KEY_ROOM)
+	ViewLater.run()
+	var door: int = world.door_mark(0)
+	check_equal(world.shown_of(door), 1.0, "restored: shown at once")
+	check_equal(world.light_of(door), 1.0, "restored: lit at once")
+	check_equal(world.count(), 3, "the rocks kept: only the key doors were forgotten")

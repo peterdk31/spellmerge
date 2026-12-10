@@ -119,6 +119,7 @@ func _mask_looks() -> void:
 	feel._gather_doors.unseen = mask
 	feel._mouths.unseen = mask
 	feel._locks.unseen = mask
+	feel._gate_world_marks.unseen = mask
 	feel._runes.unseen = mask
 	feel._ground_items.unseen = mask
 	feel._coins.unseen = mask

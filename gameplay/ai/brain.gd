@@ -119,6 +119,9 @@ const VIA_NEAR: float = 4.0
 const WAY_REACHED: float = 16.0
 const WAY_GOAL_MOVE: float = 48.0
 const WAY_GOAL_SHARE: float = 0.25
+## With no way found (a goal walled off), it does not look again for this many seconds while the goal
+## stays near the one it looked for: it steers (`AISight.detour`) meanwhile.
+const WAY_RETRY: float = 1.0
 ## The widest its line of fire is taken either side (pixels; `_fire_width`).
 const FIRE_WIDTH_MOST: float = 8.0
 const COVER_PROBE: float = 48.0
@@ -259,6 +262,8 @@ var plan_via: Vector2 = Vector2.INF
 ## found for.
 var _way_via: Vector2 = Vector2.INF
 var _way_goal: Vector2 = Vector2.INF
+## When (its `clock`) it last found no way to `_way_goal`.
+var _way_missed_at: float = -INF
 ## Where a POINT plan walks to (room pixels).
 var plan_point: Vector2 = Vector2.ZERO
 ## Where the run-up (boss plan OB14) found to start its move, between its `want` and its `act`
@@ -398,6 +403,7 @@ func reset() -> void:
 	_well_side = 0.0
 	_way_via = Vector2.INF
 	_way_goal = Vector2.INF
+	_way_missed_at = -INF
 	behaviour = null
 	_clear_plan()
 	if _last_intent != null and chosen >= 0:
@@ -1199,6 +1205,8 @@ func walk_round(goal: Vector2) -> void:
 	if not _way_serves(from, goal):
 		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius())
 		_way_goal = goal
+		if _way_via == Vector2.INF:
+			_way_missed_at = clock
 	plan_via = _way_via
 	if plan_via != Vector2.INF and plan_via.distance_squared_to(from) > VIA_NEAR * VIA_NEAR:
 		plan_way = (plan_via - from).normalized()
@@ -1207,15 +1215,18 @@ func walk_round(goal: Vector2) -> void:
 		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE)
 
 
-## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: its point is
-## farther than WAY_REACHED and walked to in a line, and `goal` is near the goal it was found for.
+## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: `goal` is near the
+## goal it was found for, and its point is farther than WAY_REACHED and walked to in a line; or no way
+## was found to it less than WAY_RETRY ago (looked for again only then).
 func _way_serves(from: Vector2, goal: Vector2) -> bool:
-	if _way_via == Vector2.INF or _way_goal == Vector2.INF:
-		return false
-	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
+	if _way_goal == Vector2.INF:
 		return false
 	var moved: float = maxf(WAY_GOAL_MOVE, from.distance_to(goal) * WAY_GOAL_SHARE)
 	if goal.distance_squared_to(_way_goal) > moved * moved:
+		return false
+	if _way_via == Vector2.INF:
+		return clock - _way_missed_at < WAY_RETRY
+	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
 		return false
 	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
 

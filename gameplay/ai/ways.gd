@@ -17,7 +17,7 @@ extends RefCounted
 ## engine navigation).
 ##
 ## **Cost:** it is asked only at a brain's decision, only when the straight walk is not clear, and a
-## way found is kept until it no longer serves (`AIBrain.walk_round`); the scratch is made once, grown
+## way found (or none found, for a while) is kept until it no longer serves (`AIBrain.walk_round`); the scratch is made once, grown
 ## to the largest window asked, and nothing is allocated per ask. The window is the place the body
 ## stands in (a biome's room or bridge), or the whole grid in a world with no places, cut round the
 ## body and the goal past `MOST_WINDOW` cells.
@@ -92,7 +92,8 @@ static var on: bool = true
 ## The point a body of `radius` at `from` walks at now to get to `goal` over the ground: the farthest
 ## cell of the way, at most LOOK_AHEAD ahead, it walks to in a line (`walk_line`), else the way's next
 ## cell. Vector2.INF when there is no way (none within MOST_CELLS, the goal walled off or out of the
-## window), no grid, or `goal` is walked to in a line already.
+## window), no grid, or `goal` is in the body's own cell. The callers ask only when the straight walk
+## is not clear (`AIBrain.walk_round`).
 static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float) -> Vector2:
 	looked = 0
 	if not on or projectiles == null or not from.is_finite() or not goal.is_finite():
@@ -312,6 +313,7 @@ func _search(grid: RoomGrid, start: int, end: int) -> bool:
 			_seen[next] = stamp
 			_cost[next] = cost
 			_came[next] = cell
+			# Never met: at most 8 pushes a cell taken off, MOST_CELLS of them, and room for more.
 			if size >= room:
 				continue
 			var dx: int = absi(nx - gx)

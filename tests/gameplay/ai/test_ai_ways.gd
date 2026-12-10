@@ -151,3 +151,30 @@ func _chase(holes: Array[Rect2], mite_at: Vector2, wizard_at: Vector2) -> String
 		if closest <= REACH:
 			return ""
 	return "%s to %s held at %s after %.0f s (%.0f px off)" % [mite_at, wizard_at, mite.global_position, seconds, closest]
+
+
+func test_no_way_is_not_looked_for_again_at_every_decision() -> void:
+	# The crossing shut: the island is walled off, and a mite across the moat must not search the room
+	# at each decision (`AIBrain.WAY_RETRY`).
+	var shut: Array[Rect2] = moat()
+	shut.append(CROSSING)
+	_world(shut)
+	fx.players[0].set_local_place(ON_ISLAND[0])
+	var mite: Actor = MiteData.scene.instantiate() as Actor
+	Fixture.ai(mite).profile = MiteData.profile
+	mite.data = MiteData
+	mite.position = Vector2(896.0, 320.0)
+	fx.wire(mite)
+	root.add_child(mite)
+	mite.ticking = false
+	fx.enemies.append(mite)
+	var before: int = AIWays.asks
+	var seconds: float = 4.0
+	for i in int(seconds / Fixture.STEP):
+		mite.tick_step(Fixture.STEP)
+		fx.projectiles.step(Fixture.STEP)
+		fx.board.step(Fixture.STEP)
+		check(not mite.is_falling(), "it never falls (tick %d)" % i)
+	var asked: int = AIWays.asks - before
+	# A decision comes every 0.4 s or so (the swarmer's reaction): looking at each would be 10 or more.
+	check(asked >= 1 and asked <= 5, "it looked for a way about once a second at most (%d in %.0f s)" % [asked, seconds])

@@ -44,10 +44,11 @@ var ice: PackedColorArray = Palette.shades_of(&"ice")
 var spark: PackedColorArray = Palette.shades_of(&"spark")
 
 ## The grid's view as last stepped (null: no grid), and the water cells laid in it (rebuilt as the
-## layer's count or corner changes).
+## layer is laid anew, `RoomGridView.water_layings`, or its corner moves).
 var _view: RoomGridView = null
 var _cells: PackedInt32Array = PackedInt32Array()
 var _laid_count: int = -1
+var _laid_layings: int = -1
 var _laid_origin: Vector2 = Vector2.INF
 var _columns: int = 1
 var _origin: Vector2 = Vector2.ZERO
@@ -85,7 +86,9 @@ func step(delta: float, grid: RoomGrid) -> void:
 		_arc_points.remove_at(0)
 	_view = grid.view if grid != null else null
 	var count: int = _view.water_count() if _view != null else 0
-	if count != _laid_count or (_view != null and _view.origin() != _laid_origin):
+	var layings: int = _view.water_layings() if _view != null else -1
+	if count != _laid_count or layings != _laid_layings or (_view != null and _view.origin() != _laid_origin):
+		_laid_layings = layings
 		_lay(count)
 	visible = not _cells.is_empty() or not _arc_age.is_empty()
 	if visible:

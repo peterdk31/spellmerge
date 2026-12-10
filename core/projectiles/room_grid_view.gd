@@ -138,6 +138,13 @@ func water_layer() -> PackedByteArray:
 	return grid.water.cells() if grid != null else PackedByteArray()
 
 
+## How many times the grid's water layer changed (`RoomWater.layings`): a view's cells are laid
+## again when it moves on.
+func water_layings() -> int:
+	var grid: RoomGrid = _grid.get_ref() as RoomGrid
+	return grid.water.layings() if grid != null else -1
+
+
 ## How many water cells the grid has laid (0 for none: nothing to draw).
 func water_count() -> int:
 	var grid: RoomGrid = _grid.get_ref() as RoomGrid

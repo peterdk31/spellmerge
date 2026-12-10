@@ -49,3 +49,16 @@ func test_an_arc_is_revealed_in_steps_then_fades_and_goes() -> void:
 	var seconds: float = float(WaterLooksScript.ARC_FRAMES + WaterLooksScript.FADE_FRAMES) / WaterLooksScript.ARC_FPS + 0.01
 	looks.step(seconds, null)
 	check_equal(looks.arcs(), 0, "gone once faded")
+
+
+func test_a_new_laying_of_as_many_cells_elsewhere_is_drawn_anew() -> void:
+	var looks: WaterLooksScript = own(WaterLooksScript.new()) as WaterLooksScript
+	var grid: RoomGrid = _grid()
+	looks.step(0.016, grid)
+	var first: int = grid.water.layings()
+	grid.clear_walls()
+	grid.add_water(Rect2(96.0, 48.0, 32.0, 24.0))
+	check(grid.water.layings() != first, "the layer moved on")
+	looks.step(0.016, grid)
+	check_equal(looks.cells(), 12, "the same count, laid again")
+	check(looks._cells.has(grid.cell_of(Vector2(100.0, 52.0))), "at the new place")

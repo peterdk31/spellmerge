@@ -235,6 +235,9 @@ func _init() -> void:
 ## again in the new grid (they keep their place in the world).
 func size_to(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.size_to"))
+	if ceili(rect.size.x / WALL_CELL) != _wall_w or ceili(rect.size.y / WALL_CELL) != _wall_h or rect.position != _bounds.position:
+		# Another grid: the ice's cells are the last one's (a restore sizes the same grid again and keeps them).
+		water.clear_ice(PackedInt32Array())
 	_bounds = rect
 	_wall_w = maxi(ceili(rect.size.x / WALL_CELL), 1)
 	_wall_h = maxi(ceili(rect.size.y / WALL_CELL), 1)

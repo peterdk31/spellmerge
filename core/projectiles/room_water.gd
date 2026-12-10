@@ -49,13 +49,15 @@ const LOOK_MELTING: int = LOOK_ICE + 1
 const LOOKS: int = LOOK_MELTING + MELT_FRAMES
 
 ## Not state: the laid layer (`lay`), its size and how many of its cells are water.
-const DERIVED: Array[StringName] = [&"_cells", &"_w", &"_h", &"_count"]
+const DERIVED: Array[StringName] = [&"_cells", &"_w", &"_h", &"_count", &"_layings"]
 
 ## By wall cell, 1 where it is water.
 var _cells: PackedByteArray = PackedByteArray()
 var _w: int = 1
 var _h: int = 1
 var _count: int = 0
+## How many times the layer changed (`layings`: a view's cache follows it).
+var _layings: int = 0
 ## The frozen cells (or freezing, or melting), in cell order, and each one's age (see the class doc).
 var ice_cells: PackedInt32Array = PackedInt32Array()
 var ice_age: PackedFloat64Array = PackedFloat64Array()
@@ -70,6 +72,7 @@ func resize(w: int, h: int) -> void:
 	_cells.resize(_w * _h)
 	_cells.fill(0)
 	_count = 0
+	_layings += 1
 
 
 ## No water laid (the ice kept, as `resize`).
@@ -78,6 +81,12 @@ func clear() -> void:
 		return
 	_cells.fill(0)
 	_count = 0
+	_layings += 1
+
+
+## How many times the layer changed since it was made (a view redraws its cells when it moves on).
+func layings() -> int:
+	return _layings
 
 
 ## True while any cell is water.
@@ -102,6 +111,8 @@ func lay(x0: int, y0: int, x1: int, y1: int, made: PackedInt32Array, walls: Pack
 				_cells[cell] = 1
 				_count += 1
 				made.append(cell)
+	if not made.is_empty():
+		_layings += 1
 	return made
 
 

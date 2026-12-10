@@ -129,3 +129,13 @@ func test_the_ice_is_state_and_the_water_is_the_rooms_layer() -> void:
 	check(grid.is_open_water(Vector2(160.0, 100.0)), "a new world's ice is cleared")
 	grid.clear_walls()
 	check(not grid.has_water() and not grid.circle_blocked(Vector2(160.0, 100.0), 4.0), "the walls cleared take the water with them")
+
+
+func test_another_grid_size_drops_the_ice_and_the_same_size_keeps_it() -> void:
+	var mgr: ManagerScript = _manager()
+	var grid: RoomGrid = mgr.grid()
+	grid.freeze(Vector2(160.0, 100.0), 8.0)
+	grid.size_to(ROOM)
+	check(not grid.water.ice_cells.is_empty(), "sized again the same (a restore): the ice kept")
+	grid.size_to(Rect2(0.0, 0.0, 400.0, 200.0))
+	check(grid.water.ice_cells.is_empty(), "another grid: its ice is not this one's")

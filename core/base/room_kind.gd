@@ -53,17 +53,15 @@ const DOOR_GATHER: StringName = &"gather"
 ## By the gate (the boss's room, decision 25): a gather door that also stays shut while any sealed
 ## fight holds a wizard, downed or standing; when it opens everyone comes, downed or far away.
 const DOOR_GATE: StringName = &"gate"
-## By a key door (a treasure room, connected biomes CB11, decision 21): shut until a wizard holding
-## its key comes to it (the key is dropped on the way to it: in the room its bridge hangs off, as that
-## room is cleared); then it opens for everyone.
-const DOOR_KEY: StringName = &"key"
-## By cracked rock (a secret room, CB11, decision 22): shut until an element rolled for the room (its
-## crack's tint) touches the floor at the rock; then it breaks open for everyone.
+## By a secret (a secret room, CB11, decision 22): reached by a hidden way (a hidden bridge, a seam, a
+## rune; `MapRules.secret_ways`), behind a cracked rock that opens it (a gate by rule since open-world
+## OW4: `MapRules.gates` puts a sure rock before every such kind, `GateRule.GATE_ROCK`). A key door is
+## no kind's door any more: it is a gate by rule too (`GateRule.GATE_KEY`).
 const DOOR_SECRET: StringName = &"secret"
 ## Not a kind's door: the name the view is told the portal home by (`gather_door_shown`, CB7).
 const DOOR_PORTAL_HOME: StringName = &"portal"
 ## Every way in the game knows.
-const DOORS: Array[StringName] = [DOOR_NONE, DOOR_GATHER, DOOR_GATE, DOOR_KEY, DOOR_SECRET]
+const DOORS: Array[StringName] = [DOOR_NONE, DOOR_GATHER, DOOR_GATE, DOOR_SECRET]
 ## The layout metadata a biome's laid room may carry its kind's id under (`room_built`'s layout;
 ## connected biomes CB12): what the view reads a room's kind by. Without it the view takes the first
 ## kind its template hosts (`RoomBase.kinds`).

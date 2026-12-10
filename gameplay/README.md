@@ -103,6 +103,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `shelf_changed`, `fountain_changed` | `rewards` | `feel` |
 | `rooms_seen` | `flow` | `feel` |
 | `rooms_cleared`, `rooms_opened` | `flow` | `feel` |
+| `gates_shown`, `gate_passed` | `flow` | `feel` |
 | `rooms_rewards_left` | `rewards` | `feel` |
 | `door_voted` | `flow` | none yet |
 | `difficulty_changed` | `difficulty` | none yet |

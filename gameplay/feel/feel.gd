@@ -164,6 +164,7 @@ const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
+const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
@@ -683,6 +684,8 @@ var _tints: RoomTintsScript = null
 ## What each mouth tells of the room behind it, and the held Y map (connected biomes CB9).
 var _mouth_symbols: MouthSymbolsScript = null
 var _party_map: PartyMapViewScript = null
+## The gates' need marks the Y map draws (open-world OW4, `gate_marks.gd`).
+var _gate_marks: GateMarksScript = null
 ## The items on the ground (`ground_items.gd`, items I6).
 var _ground_items: GroundItemsScript = null
 ## The coins on the floor (`coins.gd`, connected biomes CB10).
@@ -1217,6 +1220,10 @@ func _ready() -> void:
 	_party_map.pieces = _hearing
 	add_child(_party_map)
 	_party_map.bind(events)
+	_gate_marks = GateMarksScript.new()
+	_gate_marks.registry = registry
+	_gate_marks.bind(events)
+	_party_map.marks = _gate_marks
 	_ground_items = GroundItemsScript.new()
 	_ground_items.name = "GroundItems"
 	add_child(_ground_items)
@@ -1874,6 +1881,11 @@ func mouth_symbols() -> MouthSymbolsScript:
 
 func party_map() -> PartyMapViewScript:
 	return _party_map
+
+
+## The gates' need marks (open-world OW4; for tests).
+func gate_marks() -> GateMarksScript:
+	return _gate_marks
 
 
 ## The room's code over the altar (for tests).

@@ -18,7 +18,6 @@ id = &"treasure"
 display_name = "Treasure"
 fill = &"none"
 ends = &"enemies_down"
-door = &"key"
 rewards = &"treasure"
 light = &"spark"
 light_tint = 0.25

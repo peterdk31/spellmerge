@@ -519,7 +519,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 
 ## The mists near a view (`_mist_seen`) stepped at Feel's clock `now`: each one's clock and stirs
 ## handed over here, then each room's parting worked out on a thread of its own (`jobs`; a mist's
-## grid is its own), then the pictures handed to their textures here, in the rooms' order.
+## grid is its own), then the pictures handed to their textures here, in the order the mists were made
+## (a far room's waits for its frame: `laid_looks`).
 func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	_mists_stepped = 0
 	if mist != null and _mist_seen(mist, seen):

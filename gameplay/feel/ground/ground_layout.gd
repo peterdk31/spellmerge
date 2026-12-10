@@ -117,17 +117,13 @@ func drawn_again(room: RoomBase, layout_root: Node) -> bool:
 ## the layout has no `Floor` sprite, or it is not mirrored: its baked art is the drawing). True when it
 ## was drawn.
 func lay(room: RoomBase, layout_root: Node) -> bool:
-	if room.ground_shape == null or layout_root == null or registry == null:
-		return false
-	var ground := layout_root.get_node_or_null(NodePath(FLOOR)) as Sprite2D
-	if ground == null or not (room.ground_shape.data is Dictionary):
-		return false
-	var began: int = Time.get_ticks_usec()
-	var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 	# An unmirrored room's baked art is what it would draw, so it stays (a mirrored one is drawn, by the
 	# GDScript too without the native module, slowly: it has no other art).
-	if mirror == Vector2i.ZERO:
+	if not drawn_again(room, layout_root):
 		return false
+	var ground := layout_root.get_node(NodePath(FLOOR)) as Sprite2D
+	var began: int = Time.get_ticks_usec()
+	var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 	var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, registry, mirror)
 	if spec.is_empty():
 		return false

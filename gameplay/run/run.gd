@@ -146,11 +146,17 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var content: RunContent = registry.run_content()
 	# The run's world (open-world OW11: every biome's map made now, joined side by side); the game plays
 	# its start biome, whose map is the one a run of one biome always made (OW11b lays the rest).
-	var world: WorldMap = WorldGenerator.generate(played, content, registry.run_shapes(played), sim, players)
-	if not world.is_made():
-		push_warning("Run: no world for the run '%s': %s" % [run_id, "; ".join(world.not_made)])
+	var shapes: Dictionary = registry.run_shapes(played)
+	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
+	var made: BiomeMap = world.start_biome() if world.is_made() else null
+	if made == null:
+		# A world whose later biomes found no place still has its start biome to play (its map the
+		# same either way): only the start biome is played yet.
+		push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [run_id, "; ".join(world.not_made)])
+		made = BiomeGenerator.generate(played, content, shapes, sim, players)
+	if not made.is_made():
+		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(made.not_made)])
 		return
-	var made: BiomeMap = world.start_biome()
 	map = made
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.

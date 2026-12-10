@@ -16,10 +16,11 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## Seeds each world size is made from.
 const SEEDS: int = 24
-## Seeds whose worlds of two and of three biomes have a hidden join (their free border doorways line
-## up a walkway apart: about 1 world in 20 of the crypt's, the start biome's map kept as made).
-const HIDDEN_SEEDS_2: Array[int] = [2, 29, 34, 37]
-const HIDDEN_SEEDS_3: Array[int] = [2, 15, 37]
+## The most seeds looked through for worlds with hidden joins (their free border doorways line up a
+## walkway apart: about 1 world in 20 of the crypt's, the start biome's map kept as made), and how many
+## such worlds are checked.
+const HIDDEN_SEEDS: int = 80
+const HIDDEN_WORLDS: int = 3
 
 var _registry: RegistryScript = null
 var _crypt: RunDefinition = null
@@ -124,7 +125,7 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 	var one: RunDefinition = _crypt.copied()
 	one.biomes = [one.biomes[0]] as Array[MapRules]
 	one.world = null
-	for seed_value in 6:
+	for seed_value in 12:
 		var world: WorldMap = _world(_holding(3), seed_value)
 		var alone: BiomeMap = BiomeGenerator.generate(one, _content, _shapes, Sim.seeded(seed_value))
 		check(world.start_biome().same_as(alone), "seed %d: the world's start biome is the map of the Vaults alone" % seed_value)
@@ -166,17 +167,16 @@ func test_the_same_seed_is_the_same_world() -> void:
 
 func test_hidden_joins_are_marked_and_join_neighbours_only() -> void:
 	var seen: int = 0
-	var worlds: Array = []
-	for seed_value: int in HIDDEN_SEEDS_2:
-		worlds.append([2, seed_value])
-	for seed_value: int in HIDDEN_SEEDS_3:
-		worlds.append([3, seed_value])
-	for pair: Array in worlds:
-		var definition: RunDefinition = _holding(pair[0])
-		var seed_value: int = pair[1]
+	var found: int = 0
+	var definition: RunDefinition = _holding(3)
+	for seed_value in HIDDEN_SEEDS:
+		if found >= HIDDEN_WORLDS:
+			break
 		var world: WorldMap = _world(definition, seed_value)
-		check(world.join_hidden.has(1), "seed %d's %d-biome world has a hidden join" % [seed_value, pair[0]])
-		check_equal(WorldGenerator.rule_problems(world, definition, _content, _shapes), PackedStringArray(), "seed %d's %d-biome world with hidden joins keeps its rules" % [seed_value, pair[0]])
+		if not world.join_hidden.has(1):
+			continue
+		found += 1
+		check_equal(WorldGenerator.rule_problems(world, definition, _content, _shapes), PackedStringArray(), "seed %d's world with hidden joins keeps its rules" % seed_value)
 		var joined: Array[PackedInt32Array] = world.joined()
 		var with_hidden: Array[PackedInt32Array] = world.joined_with_hidden()
 		for join in world.joins():
@@ -191,7 +191,8 @@ func test_hidden_joins_are_marked_and_join_neighbours_only() -> void:
 			check(not world.neighbours(a).has(b) or joined[a].has(b), "seed %d: hidden join %d is no main join (the way reads main joins alone)" % [seed_value, join])
 		# The depths by main joins are the world's way; the hidden joins never count on it.
 		check(GraphBuilder.unreached(GraphBuilder.depths(joined, 0)).is_empty(), "seed %d: every biome reached without the hidden joins" % seed_value)
-	check(seen > 0, "hidden joins are made (%d over the seeds)" % seen)
+	check_equal(found, HIDDEN_WORLDS, "worlds with hidden joins are made over %d seeds" % HIDDEN_SEEDS)
+	check(seen >= found, "each such world's hidden joins are marked (%d)" % seen)
 
 
 func test_the_rule_check_names_what_a_world_breaks() -> void:

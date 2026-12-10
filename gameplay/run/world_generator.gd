@@ -25,8 +25,8 @@ extends RefCounted
 ##    to `hidden_most` (rolled) more walkways between free sockets of border rooms of the two biomes
 ##    that a walkway spans clear of every other piece, by chance among those that fit.
 ##
-## A **border room** is a room that may take a join: no dead end, not the boss's, no secret room and
-## behind no gate. A world where a biome finds no placement is tried again with the next attempt's
+## A **border room** is a room that may take a join: no dead end, not the boss's, no secret room,
+## reached from its biome's start room past no gate. A world where a biome finds no placement is tried again with the next attempt's
 ## rolls, that biome's map made afresh under keys of its own (every biome before it kept as made, so a
 ## later biome never changes an earlier one's), up to ATTEMPTS; then it is not made and says why.
 ## `rule_problems` checks a made world (the tests read every seed by it).
@@ -139,7 +139,7 @@ static func rule_problems(world: WorldMap, definition: RunDefinition, content: R
 		for end in 2:
 			var biome: int = world.end_biome(join, end)
 			var room: int = world.end_room(join, end)
-			if not border_room(world.biome_maps[biome], room, definition.biomes[biome], content):
+			if not border_room(world.biome_maps[biome], room, definition.biomes[biome], content) or open_rooms(world.biome_maps[biome])[room] == 0:
 				found.append("join %d meets room %d of biome %d, a '%s', which is no border room (a dead end, the boss's, a secret room or behind a gate)." % [join, room, biome, world.biome_maps[biome].room_kinds[room]])
 		if world.is_hidden(join):
 			var loop_home: bool = world.style == WorldRules.STYLE_LOOP and pair == Vector2i(0, count - 1)
@@ -182,8 +182,19 @@ static func _gap_problems(world: WorldMap, definition: RunDefinition, shapes: Di
 	return found
 
 
+## The rooms of `map` reached from its start room past no gate, 1 each: only such a room is a border
+## room (`border_room`), so a join never leads out of a pocket a gate shuts.
+static func open_rooms(map: BiomeMap) -> PackedByteArray:
+	var gated := PackedByteArray()
+	gated.resize(map.rooms())
+	for room in map.rooms():
+		gated[room] = 1 if map.gate_of(room) != &"" else 0
+	return GraphBuilder.reached_past(map.joined(), gated)
+
+
 ## True when room `room` of `map` (made by `rules`) may take a join to another biome: not a dead end's
-## line, not the boss's, entered by no secret, behind no gate.
+## line, not the boss's, entered by no secret, behind no gate (reaching it past no gate is
+## `open_rooms`').
 static func border_room(map: BiomeMap, room: int, rules: MapRules, content: RunContent) -> bool:
 	if map.gate_of(room) != &"":
 		return false
@@ -251,8 +262,9 @@ class Layout:
 					joined[Vector2i(map.end_room(bridge, end), map.end_socket(bridge, end))] = true
 			bridge_rects.append(bridges_of)
 			var free: Array = []
+			var open: PackedByteArray = WorldGenerator.open_rooms(map)
 			for room in map.rooms():
-				if not WorldGenerator.border_room(map, room, rules, content):
+				if open[room] == 0 or not WorldGenerator.border_room(map, room, rules, content):
 					continue
 				for socket in shapes_of[room].sockets():
 					if not joined.has(Vector2i(room, socket)):
@@ -307,9 +319,10 @@ class Layout:
 					var join_rect := Rect2(at - crossing.from_at, crossing.size)
 					if not _fits(biome, offset, join_rect, Vector2i(parent, near[0])):
 						continue
-					var hidden: int = mini(_hidden_joins(biome, offset, parent, [near, entrance], join_rect).size(), wanted)
+					var main_ends: Array[Vector3i] = [Vector3i(parent, near[0], near[1]), Vector3i(biome, entrance[0], entrance[1])]
+					var hidden: int = mini(_hidden_joins(biome, offset, parent, main_ends, join_rect).size(), wanted)
 					if home >= 0:
-						hidden += mini(_hidden_joins(biome, offset, home, [entrance], join_rect).size(), wanted)
+						hidden += mini(_hidden_joins(biome, offset, home, main_ends, join_rect).size(), wanted)
 					found.append([near, crossing, entrance, offset, at - crossing.from_at])
 					weights.append(1.0 + HIDDEN_PULL * float(hidden))
 		if found.is_empty():
@@ -365,14 +378,15 @@ class Layout:
 
 	## Every hidden join that would fit between biome `biome` (set at `offset`) and biome `other`
 	## (placed): a walkway of `other`'s spanning from a free socket of one of its border rooms to a
-	## free socket of one of the biome's, neither of `skip` (free socket rows) nor taken, the walkway
+	## free socket of one of the biome's, neither of `skip` (Vector3i(biome, room, socket)) nor taken, the walkway
 	## over no room but its two and over no bridge (nor `pending`, the main join not yet laid):
 	## [crossing, its place, other's socket row, the biome's socket row] each.
-	func _hidden_joins(biome: int, offset: Vector2, other: int, skip: Array, pending: Rect2) -> Array:
+	func _hidden_joins(biome: int, offset: Vector2, other: int, skip: Array[Vector3i], pending: Rect2) -> Array:
 		var out: Array = []
 		var by_place: Dictionary = {}
 		for socket: Array in free_sockets[biome]:
-			if skip.has(socket) or taken.has(Vector3i(biome, socket[0], socket[1])):
+			var key := Vector3i(biome, socket[0], socket[1])
+			if skip.has(key) or taken.has(key):
 				continue
 			var at: Vector2 = offset + (socket[2] as Vector2)
 			by_place[Vector3i(roundi(at.x), roundi(at.y), socket[3])] = socket
@@ -380,7 +394,8 @@ class Layout:
 			return out
 		var other_at: Vector2 = world.offsets[other]
 		for near: Array in free_sockets[other]:
-			if skip.has(near) or taken.has(Vector3i(other, near[0], near[1])):
+			var near_key := Vector3i(other, near[0], near[1])
+			if skip.has(near_key) or taken.has(near_key):
 				continue
 			var at: Vector2 = other_at + (near[2] as Vector2)
 			for crossing: BiomeGenerator.Crossing in crossings[other][near[3]]:
@@ -419,7 +434,7 @@ class Layout:
 	## among those that fit, one at a time (each takes its sockets and its place).
 	func _add_hidden(biome: int, other: int, wanted: int) -> void:
 		for k in wanted:
-			var fits: Array = _hidden_joins(biome, world.offsets[biome], other, [], Rect2())
+			var fits: Array = _hidden_joins(biome, world.offsets[biome], other, [] as Array[Vector3i], Rect2())
 			if fits.is_empty():
 				return
 			var pick: Array = fits[dice.below(Step.HIDDEN, fits.size())]

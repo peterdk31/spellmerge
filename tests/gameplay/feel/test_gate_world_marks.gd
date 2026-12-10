@@ -112,10 +112,11 @@ func test_a_mark_shows_where_its_door_or_rock_is_drawn() -> void:
 	world.unseen = mask
 	_settle()
 	check_equal(world.shown_of(world.door_mark(0)), 1.0, "the door into a room drawn dimmed: seen from outside, its mark")
-	check_equal(world.shown_of(world.rock_mark(0)), 0.0, "the rock in a room not seen (not drawn): no mark")
-	mask.voids = [Rect2(0, 0, 150, 150)] as Array[Rect2]
+	check_equal(world.shown_of(world.rock_mark(0)), 1.0, "the rock in its dimmed room's mouth: seen from outside, its mark")
+	mask.voids = [Rect2(0, 0, 150, 150), Rect2(180, 40, 60, 60)] as Array[Rect2]
 	_settle()
 	check_equal(world.shown_of(world.door_mark(0)), 0.0, "the door in the void: no mark")
+	check_equal(world.shown_of(world.rock_mark(0)), 0.0, "the rock in the void: no mark")
 
 
 func test_after_a_restore_what_is_told_is_drawn_as_it_stands() -> void:

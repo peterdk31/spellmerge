@@ -133,3 +133,17 @@ func test_a_key_door_into_a_dimmed_room_is_seen_from_outside() -> void:
 	check(_looks.door_seen(0), "the room it shuts drawn dimmed: its padlock drawn")
 	mask.voids = [MOUTH.grow(40)] as Array[Rect2]
 	check(not _looks.door_seen(0), "in the void: hidden")
+
+
+func test_a_rock_in_its_rooms_own_mouth_is_seen_from_outside_and_a_secrets_is_not() -> void:
+	_looks.way_hidden = func(room: int) -> bool: return room == 11
+	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false, 10)
+	_bus.secret_rock_shown.emit(1, ROCK, &"fire", false, 11)
+	ViewLater.run()
+	var mask := preload("res://gameplay/feel/unseen_mask.gd").new()
+	mask.rects = [ROCK.grow(40)] as Array[Rect2]
+	_looks.unseen = mask
+	check(_looks.rock_seen(0), "a treasure room's rock in its dimmed room's mouth: drawn (its way kept visible)")
+	check(not _looks.rock_seen(1), "a secret's rock where nobody has seen: hidden, as before")
+	mask.voids = [ROCK.grow(40)] as Array[Rect2]
+	check(not _looks.rock_seen(0), "in the void: hidden")

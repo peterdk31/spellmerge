@@ -114,10 +114,11 @@ func wants_shown(at: int) -> bool:
 	if unseen == null:
 		return true
 	var middle: Vector2 = _area[at].get_center()
-	# A key door is seen from outside the room it shuts while that room is drawn dimmed (as its
-	# padlock, `LockLooks.door_seen`): hidden only in the void. A rock stands in the doorway of the
-	# room its bridge hangs off: shown where the rock is drawn (`LockLooks`, `hides`).
-	return not unseen.hides_void(middle) if _over[at] == OVER_DOOR else not unseen.hides(middle)
+	# A key door, and a rock in its room's own mouth, is seen from outside the room it shuts while
+	# that room is drawn dimmed (`LockLooks.door_seen`, `rock_seen`): hidden only in the void. A
+	# secret's rock (in the doorway of the room its bridge hangs off) shows no mark until found
+	# (`secret_hidden`, above).
+	return not unseen.hides_void(middle)
 
 
 ## 1 when some seat holds what passes mark `at`'s gate (`GateMarks.held`), else 0.

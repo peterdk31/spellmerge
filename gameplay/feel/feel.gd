@@ -1183,6 +1183,7 @@ func _ready() -> void:
 	_locks = LockLooksScript.new()
 	_locks.name = "LockLooks"
 	_locks.registry = registry
+	_locks.way_hidden = _way_hidden
 	add_child(_locks)
 	_locks.bind(events)
 	_runes = RuneLooksScript.new()
@@ -1901,6 +1902,12 @@ func gate_marks() -> GateMarksScript:
 ## The need marks over the doors in the world (for tests).
 func gate_world_marks() -> GateWorldMarksScript:
 	return _gate_world_marks
+
+
+## True when room `room`'s way is hidden behind its rock: its kind is entered by a secret (a secret
+## room, a lair; `LockDoors.RULE_SECRET`), not a treasure room's rock in its own mouth.
+func _way_hidden(room: int) -> bool:
+	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room))
 
 
 ## True when room `room` is a secret not found yet (its kind hidden until opened, not opened): its

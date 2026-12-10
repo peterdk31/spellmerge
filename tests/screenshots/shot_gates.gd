@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of a biome's gates (open-world OW4, docs/milestones/open-world.md, "A. Come back with
 ## the right build: gates"): the split test map (tests/support/biome_maps.gd: the nave the start room,
 ## the antechamber west, the ossuary court east), the antechamber a treasure room behind a key door and
-## the court a treasure room behind a frost rock (gates placed by hand), played by the keyboard.
+## the court a treasure room behind a frost rock in its own mouth, its bridge shown (gates placed by hand), played by the keyboard.
 ##
 ## Shots: each gate shut, seen from the nave, its need mark over it dimmed (gates_key_shut,
 ## gates_rock_shut, each with a 4x crop); the same with the wizard holding a key and the frost card,
@@ -15,6 +15,9 @@ extends "res://tests/support/screenshot.gd"
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const WEST: int = 1
 const EAST: int = 2
+
+## Where the east treasure room's rock stands (its middle, world pixels).
+var _rock_at: Vector2 = Vector2.ZERO
 
 
 func take() -> void:
@@ -41,6 +44,10 @@ func take() -> void:
 	var locks: LockDoors = flow.get("locks") as LockDoors
 	var west_door: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
 	var east_door: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
+	_rock_at = east_door
+	for door in locks.doors():
+		if locks.door_rooms[door] == EAST:
+			_rock_at = locks.rock_of(door).get_center()
 	await _at_doors(wizard, west_door, east_door, "shut")
 	Actor.set_place_of(wizard, (west_door + east_door) * 0.5 + Vector2(0.0, 150.0))
 	await settle(20)
@@ -92,7 +99,8 @@ func _at_doors(wizard: Actor, west_door: Vector2, east_door: Vector2, how: Strin
 	await settle(30)
 	image = await grab()
 	save(image, "gates_rock_%s" % how)
-	save_crop(image, on_screen(east_door + Vector2(-16.0, 0.0)), "gates_rock_%s_crop" % how, Vector2i(48, 40))
+	# The treasure room's rock stands in its own mouth, at the end of its shown bridge.
+	save_crop(image, on_screen(_rock_at), "gates_rock_%s_crop" % how, Vector2i(48, 40))
 
 
 func _hold_map(input: Node, down: bool) -> void:

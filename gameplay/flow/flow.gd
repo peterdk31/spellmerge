@@ -2090,7 +2090,10 @@ func _begin_locks(map: BiomeMap) -> void:
 		if gate == GateRule.GATE_KEY:
 			rules[room] = LockDoors.RULE_KEY
 		elif gate == GateRule.GATE_ROCK:
-			rules[room] = LockDoors.RULE_SECRET
+			# A room entered by a secret keeps its way hidden behind the rock; any other room's way
+			# shows, ending at the rock in its own mouth (the owner, 2026-12-10).
+			var kind: RoomKind = _kind_of(room)
+			rules[room] = LockDoors.RULE_SECRET if kind != null and kind.door == RoomKind.DOOR_SECRET else LockDoors.RULE_ROCK
 		elements.append(map.need_of(room) if gate == GateRule.GATE_ROCK else &"")
 	locks.begin(map, rules, elements, _key_drops(map, rules, game))
 	passed_gates.begin(map)

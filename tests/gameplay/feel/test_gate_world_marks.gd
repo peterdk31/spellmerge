@@ -140,3 +140,9 @@ func test_a_restore_heard_before_its_gates_stands_as_they_say_by_the_frame() -> 
 	var rock: int = world.rock_mark(0)
 	check_equal(world.shown_of(rock), 1.0, "the rock told before its gates: shown at once by the frame's end")
 	check_equal(world.light_of(rock), 1.0, "and lit at once")
+
+
+func test_a_mark_draws_over_an_unvisited_rooms_dim_under_the_void() -> void:
+	var dark := preload("res://gameplay/feel/unseen_dark.gd")
+	check(GateWorldMarksScript.Z > dark.DIM_Z, "over the dim (the owner, 2026-12-10: draw over the dark): %d over %d" % [GateWorldMarksScript.Z, dark.DIM_Z])
+	check(GateWorldMarksScript.Z < dark.Z, "under the void's black: %d under %d" % [GateWorldMarksScript.Z, dark.Z])

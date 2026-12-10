@@ -13,6 +13,9 @@ extends Node2D
 ## unvisited room drawn dimmed still shows the key doors into it, as their padlocks; a rock, in the
 ## doorway of a room seen, as the rock).
 ##
+## **Over the dark** (the owner, 2026-12-10): drawn above an unvisited room's dim, so its look is
+## its own wherever it stands.
+##
 ## **Smooth** (docs/STYLE.md): a mark fades in as it shows, its colours blend from its dimmed look to
 ## its lit one (and back) over LIGHT_SECONDS, and as its gate is passed it fades out rising RISE pixels
 ## over SHOW_SECONDS; never a jump. After a restore (-1 told with `open` or `broken` true) what is told
@@ -21,10 +24,12 @@ extends Node2D
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
-const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
+const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 
-## Over the doors' bars and rocks (drawn after LockLooks at its z).
-const Z: int = LockLooksScript.Z
+## Over the dim of an unvisited room (`UnseenDark.DIM_Z`), so a door into one reads dimmed or lit as
+## plainly as any (the owner, 2026-12-10: "draw over the dark"), and over the world's effects; under
+## the void's black (`UnseenDark.Z`) and the labels.
+const Z: int = UnseenDarkScript.Z - 1
 ## How far over its door's middle a mark's middle stands (world pixels): just over a key door's
 ## padlock and its shackle, over a rock's middle.
 const LIFT: float = 12.0

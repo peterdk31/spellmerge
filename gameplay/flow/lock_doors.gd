@@ -7,7 +7,10 @@ extends RefCounted
 ##
 ## - **A locked room** is one behind a key door or a rock (open-world OW4: gates by rule, the map's
 ##   `GateRule.GATE_KEY` and `GATE_ROCK`, Flow's `_begin_locks`; a treasure room's and a secret room's
-##   in the crypt). A room's gate passed is `Gates`' to keep and tell. Each mouth where a bridge meets a key room is one of its doors; a
+##   in the crypt). A rock before a room entered by a secret (`RoomKind.DOOR_SECRET`: a secret room,
+##   a lair) is RULE_SECRET, its way hidden; a rock before any other room (a treasure room's) is
+##   RULE_ROCK, in that room's own mouth as a key door is, its bridge shown from the start and ending
+##   at the rock (the owner, 2026-12-10). A room's gate passed is `Gates`' to keep and tell. Each mouth where a bridge meets a key room is one of its doors; a
 ##   secret room's door is its bridge's other mouth, where the bridge leaves the room it hangs off
 ##   (the owner, 2026-11-20: the bridge to a secret room is hidden until the secret is found, so the
 ##   rock stands in that room's doorway and nobody walks out onto a bridge not drawn). A door is shut
@@ -48,10 +51,14 @@ extends RefCounted
 
 const EventsScript := preload("res://core/events/events.gd")
 
-## A room's rule (`rules`): none, a key door, a secret rock.
+## A room's rule (`rules`): none, a key door, a secret rock (a room entered by a secret: its way
+## hidden behind the rock, in the doorway of the room the bridge hangs off), a rock in the room's own
+## mouth (any other room behind a rock, a treasure room's: its way shows from the start and ends at
+## the rock, as a key door's; the owner, 2026-12-10, "keep the way visible").
 const RULE_NONE: int = 0
 const RULE_KEY: int = 1
 const RULE_SECRET: int = 2
+const RULE_ROCK: int = 3
 ## No room, no door, every one (the view's -1).
 const NONE: int = -1
 ## A key's states (`key_states`): not dropped yet, lying on the floor, taken into a body's bag.
@@ -217,9 +224,16 @@ func is_open(room: int) -> bool:
 	return rule_of(room) == RULE_NONE or opened[room] != 0
 
 
-## The element that breaks secret room `room`'s rock (empty for any other room).
+## The element that breaks room `room`'s rock (empty for a room behind no rock).
 func element_of(room: int) -> StringName:
-	return elements[room] if rule_of(room) == RULE_SECRET else &""
+	return elements[room] if is_rock(room) else &""
+
+
+## True when room `room` stands behind a rock (a secret's, RULE_SECRET, or one in its own mouth,
+## RULE_ROCK): one element breaks it.
+func is_rock(room: int) -> bool:
+	var rule: int = rule_of(room)
+	return rule == RULE_SECRET or rule == RULE_ROCK
 
 
 ## True when door `door` is a rune's (no mouth: its rock the hidden rune's square).
@@ -355,7 +369,7 @@ func at_lip(room: int, at: Vector2) -> bool:
 func queue_touch(element: StringName, at: Vector2, radius: float) -> void:
 	for door in doors():
 		var room: int = door_rooms[door]
-		if rules[room] == RULE_SECRET and not is_open(room) and elements[room] == element:
+		if is_rock(room) and not is_open(room) and elements[room] == element:
 			touch_elements.append(element)
 			touch_at.append(at)
 			touch_radii.append(radius)
@@ -369,7 +383,7 @@ func touched(element: StringName, at: Vector2, radius: float, grid: RoomGrid) ->
 	var found: int = NONE
 	for door in doors():
 		var room: int = door_rooms[door]
-		if rules[room] != RULE_SECRET or is_open(room) or elements[room] != element:
+		if not is_rock(room) or is_open(room) or elements[room] != element:
 			continue
 		var rock: Rect2 = rock_of(door)
 		if not rock.has_area():
@@ -424,7 +438,8 @@ func _tell_opened(again: bool) -> void:
 func _view_number(door: int) -> int:
 	var number: int = 0
 	for other in door:
-		if rules[door_rooms[other]] == rules[door_rooms[door]] and not is_rune_door(other):
+		# Key doors counted on their own, and rocks (a secret's or in a room's own mouth) on theirs.
+		if is_rock(door_rooms[other]) == is_rock(door_rooms[door]) and not is_rune_door(other):
 			number += 1
 	return number
 
@@ -435,7 +450,7 @@ func _tell_door(door: int) -> void:
 	var room: int = door_rooms[door]
 	if rules[room] == RULE_KEY:
 		events.key_door_shown.emit(_view_number(door), mouth_of(door), is_open(room), room)
-	elif rules[room] == RULE_SECRET and not is_rune_door(door):
+	elif is_rock(room) and not is_rune_door(door):
 		events.secret_rock_shown.emit(_view_number(door), rock_of(door), elements[room], is_open(room), room)
 
 

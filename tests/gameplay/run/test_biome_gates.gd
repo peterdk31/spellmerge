@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Gates placed by rule (open-world OW4, docs/milestones/open-world.md, "A. Come back with the right
 ## build: gates"; `GateRule`, `MapRules.gates`, `BiomeGenerator.place_gates`): over many seeds of the
-## crypt, every treasure room behind a key door and every secret room and lair behind a rock, no gate on
+## crypt, every treasure room behind a key door or still water (OW5) and every secret room and lair behind a rock, no gate on
 ## any way to the boss and none cutting off a fight, every gate's need met by the biome's loot
 ## (`MapRules.gate_needs`); on the made-up cellar, a gate whose need the loot cannot give is never
 ## placed, a gate by chance and weight; `gate_problems` naming a gate on the way, a fight cut off and a
@@ -31,6 +31,7 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 	for element: StringName in elements:
 		check_equal(content.cards.kind_of(element), &"element", "%s is an element card" % element)
 	check_equal(rules.gate_needs(content, shapes, GateRule.GATE_KEY), [GateRule.NEED_KEY] as Array[StringName], "a key door needs a key")
+	check_equal(rules.gate_needs(content, shapes, GateRule.GATE_WATER), [GateRule.NEED_FROST] as Array[StringName], "water needs frost, which the crypt's loot gives")
 	var seen: Dictionary = {}
 	var needs_seen: Dictionary = {}
 	for seed_value in SEEDS:
@@ -51,6 +52,8 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 			var kind: StringName = map.room_kinds[room]
 			var gate: StringName = map.gate_of(room)
 			var wanted: StringName = GateRule.GATE_KEY if kind == &"treasure" else (GateRule.GATE_ROCK if kind == &"secret" or kind == &"lair" else &"")
+			if kind == &"treasure" and gate == GateRule.GATE_WATER:
+				wanted = GateRule.GATE_WATER
 			if gate != wanted:
 				check_equal(gate, wanted, "seed %d: room %d (%s)'s gate" % [seed_value, room, kind])
 			if gate == &"":
@@ -63,6 +66,8 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 				needs_seen[map.need_of(room)] = true
 				if not elements.has(map.need_of(room)):
 					check(false, "seed %d: room %d's rock needs %s, not in the loot" % [seed_value, room, map.need_of(room)])
+			elif gate == GateRule.GATE_WATER:
+				check_equal(map.need_of(room), GateRule.NEED_FROST, "seed %d: water needs frost" % seed_value)
 			elif map.need_of(room) != GateRule.NEED_KEY:
 				check_equal(map.need_of(room), GateRule.NEED_KEY, "seed %d: a key door needs a key" % seed_value)
 		var reached: PackedByteArray = BiomeGenerator.reached_past(map, gated)
@@ -70,7 +75,7 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 		for room in map.rooms():
 			if map.room_kinds[room] == &"fight" and reached[room] == 0:
 				check(false, "seed %d: fight room %d reached only through a gate" % [seed_value, room])
-	check(seen.has(GateRule.GATE_KEY) and seen.has(GateRule.GATE_ROCK), "both gates placed over the seeds: %s" % [seen.keys()])
+	check(seen.has(GateRule.GATE_KEY) and seen.has(GateRule.GATE_ROCK) and seen.has(GateRule.GATE_WATER), "every gate placed over the seeds: %s" % [seen.keys()])
 	check(needs_seen.size() > 1, "rocks of more than one element: %s" % [needs_seen.keys()])
 
 

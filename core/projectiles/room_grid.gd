@@ -132,7 +132,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_has_water", &"_cell_awake", &"_ice_changed", &"_ice_melted", &"_flood_seen"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_has_water", &"_ice_changed", &"_ice_melted", &"_flood_seen"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -192,7 +192,6 @@ var _walk_cells: PackedByteArray = PackedByteArray()
 ## state. Whether any water is laid, and the scratch `step_ice` and `water_flood` use.
 var water: RoomWater = RoomWater.new()
 var _has_water: bool = false
-var _cell_awake: Callable = Callable()
 var _ice_changed: PackedInt32Array = PackedInt32Array()
 var _ice_melted: PackedInt32Array = PackedInt32Array()
 var _flood_seen: Dictionary = {}
@@ -521,7 +520,8 @@ func has_holes() -> bool:
 
 ## The world rectangle `rect` water (open-world OW5, the class doc: a template's water bodies,
 ## `RoomBase.WATER_LAYER`, and a water gate's band across a bridge), the cells whose any part it
-## covers, as a hole's; parts outside the grid ignored. A cell frozen already (the ice is state, kept
+## covers, as a hole's, but a cell a wall or a mouth was laid on first (water under a wall is none: lay
+## the walls first); parts outside the grid ignored. A cell frozen already (the ice is state, kept
 ## through a laying) is laid as ice.
 func add_water(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_water"))
@@ -531,7 +531,7 @@ func add_water(rect: Rect2) -> void:
 	var y0: int = floori((rect.position.y - _bounds.position.y) / WALL_CELL)
 	var x1: int = ceili((rect.end.x - _bounds.position.x) / WALL_CELL)
 	var y1: int = ceili((rect.end.y - _bounds.position.y) / WALL_CELL)
-	var made: PackedInt32Array = water.lay(x0, y0, x1, y1, PackedInt32Array())
+	var made: PackedInt32Array = water.lay(x0, y0, x1, y1, PackedInt32Array(), _wall_cells, MARKS)
 	for cell in made:
 		_set_water_ground(cell, not water.is_ice(cell))
 	_has_water = water.has_water()
@@ -631,18 +631,16 @@ func freeze(at: Vector2, reach: float) -> int:
 	return cells.size()
 
 
-## The ice on by `delta` seconds (OW5): a cell's timer counts only while its place is awake
-## (`is_awake`, as the cover's cells count). A cell frozen through is walked on from then; one melted
-## is open water again (its bodies are put on dry cells by their own moves). Returns how many cells
-## changed between ice and water.
+## The ice on by `delta` seconds (OW5), everywhere, a sleeping place's too: a water gate's band lies on
+## a bridge, which sleeps while its wizards stand in the rooms either side and freeze it from there.
+## A cell frozen through is walked on from then; one melted is open water again (its bodies are put on
+## dry cells by their own moves). Returns how many cells changed between ice and water.
 func step_ice(delta: float) -> int:
 	if water.ice_cells.is_empty():
 		return 0
-	if not _cell_awake.is_valid():
-		_cell_awake = _ice_cell_awake
 	_ice_changed.clear()
 	_ice_melted.clear()
-	water.step(delta, _cell_awake if not _place_rects.is_empty() else Callable(), _ice_changed, _ice_melted)
+	water.step(delta, Callable(), _ice_changed, _ice_melted)
 	if _has_water:
 		for cell in _ice_changed:
 			if water.is_water(cell):
@@ -651,11 +649,6 @@ func step_ice(delta: float) -> int:
 			if water.is_water(cell):
 				_set_water_ground(cell, true)
 	return _ice_changed.size() + _ice_melted.size()
-
-
-## Whether ice cell `cell` counts its time (`step_ice`): its place awake.
-func _ice_cell_awake(cell: int) -> bool:
-	return is_awake(place_at(cell_middle(cell)))
 
 
 ## Every ice cell gone, water again (a new world laid: its cells are another world's).

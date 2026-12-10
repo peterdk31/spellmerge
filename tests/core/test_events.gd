@@ -125,6 +125,7 @@ const EVENTS: Dictionary = {
 	&"item_recharging": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["left", TYPE_FLOAT], ["whole", TYPE_FLOAT]],
 	&"reaction_triggered": [["caster", TYPE_INT], ["reaction_id", TYPE_STRING_NAME], ["position", TYPE_VECTOR2], ["shot", TYPE_INT]],
 	&"discharge_arc": [["caster", TYPE_INT], ["from", TYPE_VECTOR2], ["to", TYPE_VECTOR2]],
+	&"water_arced": [["caster", TYPE_INT], ["points", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"damage_dealt": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["amount", TYPE_FLOAT], ["position", TYPE_VECTOR2]],
 	&"status_applied": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["status_id", TYPE_STRING_NAME]],
 	&"prop_state_changed": [["actor", TYPE_INT], ["state", TYPE_STRING_NAME]],

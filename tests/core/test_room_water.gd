@@ -81,7 +81,7 @@ func test_frost_freezes_from_the_touch_outward_in_frames_and_the_ice_melts_in_fr
 	check(grid.is_open_water(Vector2(160.0, 100.0)) and grid.circle_blocked(Vector2(160.0, 100.0), 4.0), "open water again: a wall's foot to a walk")
 
 
-func test_frost_renews_ice_and_a_sleeping_place_keeps_its_ice() -> void:
+func test_frost_renews_ice_and_ice_counts_in_a_sleeping_place_too() -> void:
 	var grid: RoomGrid = _manager().grid()
 	grid.freeze(Vector2(160.0, 100.0), 0.0)
 	var cell: int = grid.cell_of(Vector2(160.0, 100.0))
@@ -92,7 +92,7 @@ func test_frost_renews_ice_and_a_sleeping_place_keeps_its_ice() -> void:
 	grid.set_awake(0, false)
 	var age: float = grid.water.ice_age[grid.water.ice_index(cell)]
 	_melt(grid, 1.0)
-	check_equal(grid.water.ice_age[grid.water.ice_index(cell)], age, "ice in a sleeping place does not count")
+	check(grid.water.ice_age[grid.water.ice_index(cell)] > age, "ice on a sleeping place counts (a gate's band lies on a sleeping bridge)")
 
 
 func test_lightning_floods_the_joined_water_and_ice_only() -> void:

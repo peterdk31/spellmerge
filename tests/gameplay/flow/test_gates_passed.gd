@@ -153,3 +153,34 @@ func test_a_key_door_spent_passes_its_gate() -> void:
 	_ticks(1)
 	check(flow.passed_gates.is_passed(WEST), "its door open: its gate passed")
 	check_equal(passed_told, [[WEST, GateRule.GATE_KEY]], "told as a key door's")
+
+
+## A water gate (open-world OW5, `WaterGates`): its band of still water lies across the bridge into its
+## room, no door; frost on it passes the gate (told once, through a snapshot too), and the water comes
+## back as the ice melts while the gate stays passed. Nothing else opens it.
+func test_a_water_gate_is_passed_once_frozen_and_its_water_comes_back() -> void:
+	_start(&"fight", &"treasure", {EAST: [GateRule.GATE_WATER, GateRule.NEED_FROST]})
+	_ticks(1)
+	check_equal(flow.water_gates.bands(), 1, "a band across the court's one bridge")
+	check_equal(flow.locks.rule_of(EAST), LockDoors.RULE_NONE, "no door of the locks")
+	var band: Rect2 = flow.water_gates.band_rect(0)
+	var grid: RoomGrid = _grid()
+	check(grid.is_open_water(band.get_center()), "its band is open water")
+	check(not flow.passed_gates.is_passed(EAST), "not passed yet")
+	events.emit_signal("floor_touched", 0, &"fire", band.get_center(), 16.0, 0)
+	_ticks(2)
+	check(not flow.passed_gates.is_passed(EAST), "fire passes nothing")
+	var before := Snapshot.take(tick.state_areas(), root)
+	events.emit_signal("floor_touched", 0, &"frost", band.get_center(), 16.0, 0)
+	_ticks(30)
+	check(grid.water.is_ice(grid.cell_of(band.get_center())), "the band froze")
+	check(flow.passed_gates.is_passed(EAST), "its gate passed")
+	check_equal(passed_told, [[EAST, GateRule.GATE_WATER]], "told once")
+	check(before.restore(tick.state_areas(), root).is_empty(), "the snapshot before restored")
+	check(not flow.passed_gates.is_passed(EAST) and grid.is_open_water(band.get_center()), "not passed then, the water open again")
+	check_equal(flow.water_gates.bands(), 1, "its band laid again")
+	events.emit_signal("floor_touched", 0, &"frost", band.get_center(), 16.0, 0)
+	_ticks(int((RoomWater.ICE_SECONDS + 1.0) / DT))
+	check(flow.passed_gates.is_passed(EAST), "passed")
+	check(grid.is_open_water(band.get_center()), "the water came back")
+	check_equal(passed_told.size(), 2, "told once more after the restore, never again as it melts")

@@ -292,7 +292,8 @@ static func _enters_by_secret(content: RunContent, kind_id: StringName) -> bool:
 
 ## The needs a gate of `gate` (`GateRule.GATES`) may name in the biome (open-world OW4: a build gate's
 ## need is in the run's loot), in id order: a key door's NEED_KEY (the run drops keys); a rock's each
-## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it.
+## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it;
+## water's frost alone, when they give it so (`GateRule.element_needed`).
 ## The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a shop's `shelf`); a card
 ## line may give a card as `RewardCards.line_gives` says. An unknown gate: none.
 func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Array[StringName]:
@@ -312,8 +313,9 @@ func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Ar
 			if table != null and not tables.has(table):
 				tables.append(table)
 	var cards: RewardCards = content.cards
+	var only: StringName = GateRule.element_needed(gate)
 	for at in cards.size():
-		if cards.kinds[at] != &"element" or _cards_meeting(cards, tables, cards.ids[at]) < gate_need_least:
+		if cards.kinds[at] != &"element" or (only != &"" and cards.ids[at] != only) or _cards_meeting(cards, tables, cards.ids[at]) < gate_need_least:
 			continue
 		found.append(cards.ids[at])
 	return found

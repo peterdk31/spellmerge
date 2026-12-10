@@ -230,7 +230,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -343,6 +343,9 @@ var locks: LockDoors = LockDoors.new()
 ## A biome's gates by rule and which are passed (open-world OW4, `Gates`): its key doors and rocks are
 ## `locks`'.
 var passed_gates: Gates = Gates.new()
+## A biome's water gates: still water across the bridges into a room gated by water, passed once frozen
+## (open-world OW5, `WaterGates`; laid from the map, not state).
+var water_gates: WaterGates = WaterGates.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
@@ -1940,6 +1943,7 @@ func _clear_run() -> void:
 	life.clear()
 	gates.clear()
 	locks.clear()
+	water_gates.lay(null, null, null)
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2102,6 +2106,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	passed_gates.begin(map)
 	runes.lay(map, biome, _kind_of, _on_ground)
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
+	water_gates.lay(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -2151,7 +2156,9 @@ func _gate_by_rules(map: BiomeMap) -> void:
 			if rule.chance < 1.0:
 				continue
 			var need: StringName = GateRule.NEED_KEY
-			if GateRule.needs_element(rule.gate):
+			if GateRule.element_needed(rule.gate) != &"":
+				need = GateRule.element_needed(rule.gate)
+			elif GateRule.needs_element(rule.gate):
 				need = choices[game.chance_int(SECRET_PURPOSE, room, 0, choices.size())] if not choices.is_empty() and game != null else &""
 			map.set_gate(room, rule.gate, need)
 			break
@@ -2252,6 +2259,7 @@ func _step_biome(delta: float) -> bool:
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies())
 	passed_gates.follow(locks)
+	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if gates.count_portal(_wizards):
 		_take_portal_home()
@@ -2570,6 +2578,7 @@ func _rebuild_biome() -> void:
 		life.tell_awake(projectiles.grid())
 		gates.lay(biome, projectiles.grid())
 		locks.lay(biome, projectiles.grid(), runes.rocks())
+		water_gates.lay(passed_gates, biome, projectiles.grid())
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)
 	passed_gates.tell_all(true)

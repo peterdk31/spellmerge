@@ -90,13 +90,15 @@ func count() -> int:
 	return _count
 
 
-## The cells from (`x0`, `y0`) up to (not with) (`x1`, `y1`) water, clipped to the layer; each cell
-## that was not water already appended to `made` (cell order), which is returned.
-func lay(x0: int, y0: int, x1: int, y1: int, made: PackedInt32Array) -> PackedInt32Array:
+## The cells from (`x0`, `y0`) up to (not with) (`x1`, `y1`) water, clipped to the layer, but those
+## whose byte of `walls` has a bit of `marks` (a wall laid there first: water under a wall is none);
+## each cell that was not water already appended to `made` (cell order), which is returned.
+func lay(x0: int, y0: int, x1: int, y1: int, made: PackedInt32Array, walls: PackedByteArray = PackedByteArray(), marks: int = 0) -> PackedInt32Array:
+	var walled: bool = marks != 0 and walls.size() >= _cells.size()
 	for y in range(maxi(y0, 0), mini(y1, _h)):
 		for x in range(maxi(x0, 0), mini(x1, _w)):
 			var cell: int = y * _w + x
-			if _cells[cell] == 0:
+			if _cells[cell] == 0 and not (walled and (walls[cell] & marks) != 0):
 				_cells[cell] = 1
 				_count += 1
 				made.append(cell)
@@ -168,7 +170,7 @@ func freeze(cell: int, delay: float) -> void:
 
 
 ## Every frozen cell's age on by `delta` seconds where `awake` says so (a callable taking the cell,
-## answering whether its place steps; null: every cell): the cells that became ice in this step are
+## answering whether it counts; an empty one: every cell, as the grid steps it): the cells that became ice in this step are
 ## appended to `became_ice`, those melted back to water (dropped) to `melted`, each in cell order.
 func step(delta: float, awake: Callable, became_ice: PackedInt32Array, melted: PackedInt32Array) -> void:
 	if ice_cells.is_empty() or delta <= 0.0:

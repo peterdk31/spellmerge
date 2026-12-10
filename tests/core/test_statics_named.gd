@@ -134,6 +134,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/ways.gd:looked": [TICK, "the cells the last ask looked at, written by `AIWays.toward` (a step's); read by tests and the benchmark"],
 	"res://gameplay/ai/ways.gd:asks": [TICK, "counted by `AIWays.toward` (a step's); read by the benchmark"],
 	"res://gameplay/ai/ways.gd:ways_on": [BEFORE, "a benchmark's switch (tests/benchmark/ai_ways.gd)", []],
+	"res://gameplay/ai/ways.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads; a test's and the benchmark's switch", ["use_native"]],
 	"res://gameplay/player/staff_look.gd:_chevrons": [FRAME, "the reticle's shapes, baked at its first `_draw`"],
 }
 

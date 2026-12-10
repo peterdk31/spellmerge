@@ -145,7 +145,9 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 	var end: int = _goal_cell(grid, _cell_of(goal))
 	if start < 0 or end < 0 or start == end:
 		return Vector2.INF
-	var found: bool = _search_native(grid, start, end) if _kernel != null else _search(grid, start, end)
+	# The kernel takes a window whose cells fit a heap key's cell bits (every window but a far ask's
+	# in a world with no places); past that the GDScript runs, as it always has.
+	var found: bool = _search_native(grid, start, end) if _kernel != null and _columns * _rows <= KEY_MASK + 1 else _search(grid, start, end)
 	if not found:
 		return Vector2.INF
 	# `_path` runs from the goal (0) back to the start (last).

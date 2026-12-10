@@ -123,7 +123,24 @@ func test_a_seeded_spread_of_rooms() -> void:
 			walls.append_array([Rect2(box.position, Vector2(box.size.x, 16.0)), Rect2(box.position + Vector2(0.0, box.size.y - 16.0), Vector2(box.size.x, 16.0)), Rect2(box.position, Vector2(16.0, box.size.y)), Rect2(box.position + Vector2(box.size.x - 16.0, 0.0), Vector2(16.0, box.size.y))])
 			points.append(box.get_center())
 		_compare(_manager(size, walls, holes, feet), rng, points, size, "seeded room %d" % n)
-	check(_found > 0 and _none > 0 and _cut > 0, "ways found (%d), none (%d) and searches cut at MOST_CELLS (%d) are all compared" % [_found, _none, _cut])
+	if _native():
+		check(_found > 0 and _none > 0 and _cut > 0, "ways found (%d), none (%d) and searches cut at MOST_CELLS (%d) are all compared" % [_found, _none, _cut])
+
+
+func test_a_kernel_that_refuses_falls_back_to_the_gdscript() -> void:
+	if not _native():
+		return
+	var mgr: ProjectileManagerScript = _manager(Ways.ROOM, [] as Array[Rect2], Ways.moat(), [] as Array[Rect2])
+	var from: Vector2 = Vector2(800.0, 320.0)
+	var goal: Vector2 = Vector2(540.0, 320.0)
+	AIWays.use_native(false)
+	var twin: Array = _ask(mgr, from, goal)
+	AIWays.use_native(true)
+	# Numbers not its own: the kernel refuses every search (logged), and the GDScript answers.
+	check(not AIWays._kernel.call(&"way_configure", {}), "the kernel is told numbers not its own")
+	check_equal(var_to_bytes(_ask(mgr, from, goal)), var_to_bytes(twin), "a refused search is the GDScript's, whatever the kernel wrote")
+	AIWays.use_native(true)
+	check_equal(var_to_bytes(_ask(mgr, from, goal)), var_to_bytes(twin), "and the kernel's again after")
 
 
 ## A world of `size` with `walls`, `holes` and props' ground `feet` (each a prop's box), its outside

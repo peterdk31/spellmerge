@@ -1,0 +1,193 @@
+{
+	"about": "The crypt's Severed sanctum (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the sanctum's dais in its middle under the shaft of light, ringed by what is left of its screen: four pillars at its corners and, between them, four pits where the floor fell in before each of its sides, so a fight circles the ring and cuts in and out over the dais between pit and pillar. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_19_ground.tscn and its art from this.",
+	"size": [
+		768,
+		576
+	],
+	"seed": 151,
+	"edge": "crypt_edge",
+	"pit_edge": "crypt_pit",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 37,
+		"pins": [
+			[
+				0,
+				256,
+				40,
+				320
+			],
+			[
+				728,
+				256,
+				768,
+				320
+			],
+			[
+				352,
+				0,
+				416,
+				40
+			],
+			[
+				352,
+				536,
+				416,
+				576
+			]
+		],
+		"bays": [
+			[
+				160,
+				36,
+				20
+			],
+			[
+				608,
+				540,
+				18
+			],
+			[
+				36,
+				160,
+				19
+			],
+			[
+				732,
+				432,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"pits": [
+		{
+			"centre": [
+				584,
+				288
+			],
+			"radii": [
+				24,
+				40
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 41
+		},
+		{
+			"centre": [
+				384,
+				432
+			],
+			"radii": [
+				40,
+				24
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 43
+		},
+		{
+			"centre": [
+				184,
+				288
+			],
+			"radii": [
+				24,
+				40
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 47
+		},
+		{
+			"centre": [
+				384,
+				144
+			],
+			"radii": [
+				40,
+				24
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 53
+		}
+	],
+	"cracks": [
+		{
+			"pit": 0,
+			"angle": 0.02,
+			"width": 5,
+			"length": 40,
+			"seed": 6
+		},
+		{
+			"pit": 2,
+			"angle": 0.52,
+			"width": 5,
+			"length": 40,
+			"seed": 9
+		},
+		{
+			"pit": 3,
+			"angle": 0.8,
+			"width": 4,
+			"length": 30,
+			"seed": 3
+		}
+	]
+}

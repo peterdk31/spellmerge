@@ -1,0 +1,221 @@
+{
+	"about": "The crypt's Riddled nave (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the nave's floor fallen in at five places, a quincunx of sinkholes with the widest in its middle under the shaft of light, cracks running out from three of them, so a fight weaves between holes everywhere and every push counts. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_20_ground.tscn and its art from this.",
+	"size": [
+		832,
+		512
+	],
+	"seed": 163,
+	"edge": "crypt_edge",
+	"pit_edge": "crypt_pit",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 43,
+		"pins": [
+			[
+				0,
+				224,
+				40,
+				288
+			],
+			[
+				792,
+				224,
+				832,
+				288
+			],
+			[
+				384,
+				0,
+				448,
+				40
+			],
+			[
+				384,
+				472,
+				448,
+				512
+			]
+		],
+		"bays": [
+			[
+				96,
+				36,
+				18
+			],
+			[
+				736,
+				476,
+				20
+			],
+			[
+				36,
+				400,
+				19
+			],
+			[
+				796,
+				112,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"pits": [
+		{
+			"centre": [
+				256,
+				144
+			],
+			"radii": [
+				34,
+				26
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 47
+		},
+		{
+			"centre": [
+				576,
+				144
+			],
+			"radii": [
+				30,
+				24
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 53
+		},
+		{
+			"centre": [
+				416,
+				256
+			],
+			"radii": [
+				42,
+				32
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 59
+		},
+		{
+			"centre": [
+				256,
+				368
+			],
+			"radii": [
+				30,
+				24
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 61
+		},
+		{
+			"centre": [
+				576,
+				368
+			],
+			"radii": [
+				34,
+				26
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 67
+		}
+	],
+	"cracks": [
+		{
+			"pit": 2,
+			"angle": 0.6,
+			"width": 6,
+			"length": 44,
+			"seed": 11
+		},
+		{
+			"pit": 2,
+			"angle": 0.1,
+			"width": 5,
+			"length": 40,
+			"seed": 4
+		},
+		{
+			"pit": 0,
+			"angle": 0.7,
+			"width": 4,
+			"length": 30,
+			"seed": 13
+		},
+		{
+			"pit": 4,
+			"angle": 0.15,
+			"width": 4,
+			"length": 30,
+			"seed": 17
+		}
+	]
+}

@@ -230,6 +230,16 @@ func test_a_drawn_build_is_on_the_staffs() -> void:
 	check(_bots[1].build == BuildsScript.MENDER and _bots[1].holds_build(pair[1]), "P2 holds the mend build")
 
 
+## A way out of the mender with no foe (a prop of the room's other team counts) on its heal's line:
+## the start room's layout comes from the run's seed and the crypt's size, so no fixed side is clear.
+func _clear_way(bot: BotScript, mender: Actor) -> Vector2:
+	for step in 8:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * step / 8.0)
+		if not bot.foe_in_line(mender, way, bot.heal_reach()):
+			return way
+	return Vector2.ZERO
+
+
 func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	var pair: Array = await _built_pair()
 	if pair.is_empty():
@@ -238,7 +248,13 @@ func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	var mender: Actor = pair[1]
 	# The start room holds no fight: P1 stands still (an idler would too) 60 px from the mender.
 	_bots[0].mode = BotScript.Mode.IDLER
-	first.set_place(mender.global_position + Vector2(60.0, 0.0))
+	# A few frames, so the brain has read its staffs (the heal's reach) before the way is chosen.
+	for i in 3:
+		await physics_frame
+	check(_bots[1].heal_reach() > 0.0, "the mender's heal reaches out")
+	var away: Vector2 = _clear_way(_bots[1], mender) * 60.0
+	check(away != Vector2.ZERO, "a side of the mender is free of foes")
+	first.set_place(mender.global_position + away)
 	first.health.health = first.health.max_health * 0.4
 	var before: float = first.health.health
 	var healed: Array[float] = [0.0]
@@ -252,7 +268,7 @@ func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	_events.connect("hit_landed", on_hit)
 	var heal_presses: int = 0
 	for i in HEAL_FRAMES:
-		first.set_place(mender.global_position + Vector2(60.0, 0.0))
+		first.set_place(mender.global_position + away)
 		await physics_frame
 		if _bots[1].intent.pressed_bits & (1 << HEAL_HAND) != 0:
 			heal_presses += 1
@@ -346,27 +362,32 @@ func test_the_mend_bot_holds_its_heal_with_a_foe_in_its_line() -> void:
 	check(heals != 0 and hurts != 0, "the mender holds a heal and a staff that hurts")
 	check_equal(bot.held_heal(heals | hurts), hurts, "a held heal keeps the staff that hurts")
 	check(bot.heal_reach() > 0.0, "its heal reaches out")
-	check(not bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "no foe in the start room's line")
+	var way: Vector2 = _clear_way(bot, mender)
+	check(way != Vector2.ZERO, "a side of the start room's mender is free of foes")
+	check(not bot.foe_in_line(mender, way, bot.heal_reach()), "no foe in the start room's line")
 	# A teammate is no foe: P1 straight ahead does not hold the heal.
 	var first: Actor = pair[0]
-	first.set_place(mender.global_position + Vector2(60.0, 0.0))
-	check(not bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a teammate ahead is no foe")
+	first.set_place(mender.global_position + way * 60.0)
+	check(not bot.foe_in_line(mender, way, bot.heal_reach()), "a teammate ahead is no foe")
 	# A foe (an enemy actor of the crypt) beyond the teammate, still within the heal's reach (a heal
 	# that misses flies on): the heal is held.
 	var foe := (load("res://content/enemies/crypt_mite/crypt_mite.tscn") as PackedScene).instantiate() as Actor
 	(_flow.get(&"world") as Node2D).add_child(foe)
-	foe.set_place(mender.global_position + Vector2(120.0, 6.0))
+	foe.set_place(mender.global_position + way * 120.0 + way.orthogonal() * 6.0)
 	await physics_frame
-	foe.set_place(mender.global_position + Vector2(120.0, 6.0))
-	check(bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a foe beyond the teammate holds the heal")
+	foe.set_place(mender.global_position + way * 120.0 + way.orthogonal() * 6.0)
+	check(bot.foe_in_line(mender, way, bot.heal_reach()), "a foe beyond the teammate holds the heal")
 	# Within the foe's distance only, so a room the map puts north of the start room (its props are
 	# of another team) is not read: the foe aside alone is asked about.
-	check(not bot.foe_in_line(mender, Vector2.UP, 200.0), "a foe aside does not")
-	check(not bot.foe_in_line(mender, Vector2.RIGHT, 60.0), "nor one past the reach")
+	var aside: Vector2 = way.orthogonal()
+	if bot.foe_in_line(mender, aside, 200.0):
+		aside = -aside
+	check(not bot.foe_in_line(mender, aside, 200.0), "a foe aside does not")
+	check(not bot.foe_in_line(mender, way, 60.0), "nor one past the reach")
 	# Regression (the playtest of 2026-11-20): a foe pressed against the mender took the heal as it
 	# left the staff, whichever way it was aimed.
-	foe.set_place(mender.global_position + Vector2(-6.0, 2.0))
-	check(bot.foe_in_line(mender, Vector2.RIGHT, bot.heal_reach()), "a foe on top of the mender holds the heal, aimed away")
+	foe.set_place(mender.global_position - way * 6.0 + way.orthogonal() * 2.0)
+	check(bot.foe_in_line(mender, way, bot.heal_reach()), "a foe on top of the mender holds the heal, aimed away")
 	check(bot.foe_in_line(mender, Vector2.ZERO, bot.heal_reach()), "and with no aim at all")
 	foe.queue_free()
 

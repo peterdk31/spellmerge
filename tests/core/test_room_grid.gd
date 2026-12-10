@@ -86,3 +86,31 @@ func test_the_rooms_layers_are_not_in_a_snapshot() -> void:
 	check(not mgr.is_hole(Vector2(250.0, 130.0)) and not mgr.grid().has_mouths(), "nor a hole or a mouth")
 	check(not mgr.line_clear(Vector2(100.0, 80.0), Vector2(100.0, 120.0)), "the stones, play's state, are laid back")
 	check(mgr.slide_body(Vector2(60.0, 150.0), Vector2(40.0, 0.0), 6.0) != Vector2(100.0, 150.0), "and the footprint")
+
+
+## `walk_blocked` (an AI's way-finding, gameplay/ai/ways.gd) says of each cell what a walk minds there:
+## a wall, a mouth, a solid shot's stone, a footprint or a hole, as `circle_blocked` with holes finds
+## at the cell's middle; outside the grid, blocked.
+func test_walk_blocked_reads_each_cell_as_a_walk_minds_it() -> void:
+	var mgr: ManagerScript = _manager()
+	_laid_room(mgr)
+	var grid: RoomGrid = mgr.grid()
+	var size: Vector2i = Vector2i(ceili(ROOM.size.x / RoomGrid.WALL_CELL), ceili(ROOM.size.y / RoomGrid.WALL_CELL))
+	var differ: int = 0
+	var blocked: int = 0
+	for y in size.y:
+		for x in size.x:
+			var middle: Vector2 = ROOM.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL
+			if grid.walk_blocked(x, y) != grid.circle_blocked(middle, 0.0, true):
+				differ += 1
+			if grid.walk_blocked(x, y):
+				blocked += 1
+	check_equal(differ, 0, "every cell as circle_blocked finds it")
+	check(blocked > 0, "the room's walls, hole, mouth, footprint and stones block (%d cells)" % blocked)
+	var cell: float = RoomGrid.WALL_CELL
+	check(grid.walk_blocked(int(250.0 / cell), int(130.0 / cell)), "the hole")
+	check(grid.walk_blocked(int(80.0 / cell), int(150.0 / cell)), "the footprint")
+	check(grid.walk_blocked(int(100.0 / cell), int(100.0 / cell)), "a stone")
+	check(grid.walk_blocked(int(204.0 / cell), int(30.0 / cell)), "the mouth")
+	check(not grid.walk_blocked(int(40.0 / cell), int(60.0 / cell)), "open floor")
+	check(grid.walk_blocked(-1, 0) and grid.walk_blocked(0, size.y) and grid.walk_blocked(size.x, 3), "outside the grid")

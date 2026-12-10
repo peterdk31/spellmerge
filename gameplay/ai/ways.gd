@@ -1,0 +1,347 @@
+class_name AIWays
+extends RefCounted
+## Way-finding over the room grid (the owner, 2026-12-10): the way a body walks to a goal over the
+## ground it can stand on, round walls, props' ground, holes and the void, so an enemy is never pinned
+## at a wide pit or in a pocket between pits where a way exists. A small A* over the room grid's cells
+## taken two by two (`CELL`, 16 px, laid on the grid's own 8 px cells, so a 24 px crossing always holds
+## a whole one): a cell is open when none of its four grid cells is one a walk stops at (a wall, a
+## stone, a prop's ground or a hole: `RoomGrid.walk_blocked`). It answers the point to walk at now:
+## the farthest cell of the way, a few ahead, that a body of its width walks to in a line
+## (`walk_line`); the steering (`AIBrain`) does the rest: the last stretch, crowding, dodging, wells.
+##
+## **The same on every machine** (core/sim/README.md): a way is worked out from the grid as it is now
+## and nothing else: whole-number costs (`STRAIGHT`, `DIAGONAL`, an octile guess), the open cells in a
+## heap ordered by weighted cost and guess, then guess, then cell number, the neighbours in one
+## written order, a fixed most of cells looked at (`MOST_CELLS`). Nothing is kept from one ask to the
+## next but scratch, stamped per ask, so a snapshot restored asks the same and gets the same (no
+## engine navigation).
+##
+## **Cost:** it is asked only at a brain's decision, only when the straight walk is not clear, and a
+## way found is kept until it no longer serves (`AIBrain.walk_round`); the scratch is made once, grown
+## to the largest window asked, and nothing is allocated per ask. The window is the place the body
+## stands in (a biome's room or bridge), or the whole grid in a world with no places, cut round the
+## body and the goal past `MOST_WINDOW` cells.
+
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+
+## A way's cell: GRID_CELLS of the room grid's cells a side (`RoomGrid.WALL_CELL`, 8 px).
+const GRID_CELLS: int = 2
+const CELL: float = RoomGrid.WALL_CELL * GRID_CELLS
+## Whole-number costs of a step straight and a step on the diagonal.
+const STRAIGHT: int = 10
+const DIAGONAL: int = 14
+## The guess counts GUESS_WEIGHT / COST_WEIGHT times a step's cost (a weighted A*): it looks at far
+## fewer cells round a moat, for a way at most that many times the shortest.
+const COST_WEIGHT: int = 1
+const GUESS_WEIGHT: int = 2
+## The most cells one ask takes off its heap: past it, no way (the caller steers as before).
+const MOST_CELLS: int = 4096
+## The most cells a window holds: past it, the window is cut to the body and the goal and
+## `WINDOW_MARGIN` round them.
+const MOST_WINDOW: int = 16384
+const WINDOW_MARGIN: float = 384.0
+## How many cells of the way ahead it looks for the farthest it walks to in a line.
+const LOOK_AHEAD: int = 24
+## How many rings of cells round a closed goal it looks for an open one to head for.
+const GOAL_RINGS: int = 3
+## The neighbours, in their written order: the four straight, then the four diagonals.
+const STEP_X: Array[int] = [1, 0, -1, 0, 1, -1, -1, 1]
+const STEP_Y: Array[int] = [0, 1, 0, -1, 1, 1, -1, -1]
+## The straight neighbours (bits of their numbers) each diagonal needs open: down-right needs right
+## and down, down-left down and left, up-left left and up, up-right up and right.
+const DIAGONAL_SIDES: Array[int] = [0b0011, 0b0110, 0b1100, 0b1001]
+## A heap key: its cost, its guess and its cell, each in KEY_BITS bits.
+const KEY_BITS: int = 20
+const KEY_MASK: int = (1 << KEY_BITS) - 1
+
+## Scratch, shared by every ask and stamped per ask (core/sim/README.md: a cache, not state): one
+## object of it (`_shared`, made at the first ask), whose members are quicker to reach than statics.
+const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"on"]
+
+static var _shared: AIWays = null
+
+## Per cell: the ask it was last reached in (its `_cost` and `_came` hold then), the ask it was taken
+## off the heap in, the ask it was looked at in (`_open` holds then) and whether it was open.
+var _stamp: int = 0
+var _seen: PackedInt32Array = PackedInt32Array()
+var _shut: PackedInt32Array = PackedInt32Array()
+var _open_seen: PackedInt32Array = PackedInt32Array()
+var _open: PackedByteArray = PackedByteArray()
+var _cost: PackedInt32Array = PackedInt32Array()
+var _came: PackedInt32Array = PackedInt32Array()
+var _heap: PackedInt64Array = PackedInt64Array()
+var _path: PackedInt32Array = PackedInt32Array()
+## How many of `_path`'s first cells hold the last way found.
+var _path_count: int = 0
+## The window of the ask under way: its corner, the room grid's cell there, and its size in cells.
+var _origin: Vector2 = Vector2.ZERO
+var _grid_x: int = 0
+var _grid_y: int = 0
+var _columns: int = 0
+var _rows: int = 0
+## How many cells the ask under way has taken off its heap.
+var _looked: int = 0
+## How many cells the last ask took off its heap (the tests and the benchmark read it).
+static var looked: int = 0
+## How many asks searched since the start (the benchmark reads it).
+static var asks: int = 0
+## Way-finding on (the game's, always); a benchmark turns it off to time steering alone.
+static var on: bool = true
+
+
+## The point a body of `radius` at `from` walks at now to get to `goal` over the ground: the farthest
+## cell of the way, at most LOOK_AHEAD ahead, it walks to in a line (`walk_line`), else the way's next
+## cell. Vector2.INF when there is no way (none within MOST_CELLS, the goal walled off or out of the
+## window), no grid, or `goal` is walked to in a line already.
+static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float) -> Vector2:
+	looked = 0
+	if not on or projectiles == null or not from.is_finite() or not goal.is_finite():
+		return Vector2.INF
+	if _shared == null:
+		_shared = AIWays.new()
+	asks += 1
+	var point: Vector2 = _shared._find(projectiles, from, goal, radius)
+	looked = _shared._looked
+	return point
+
+
+## `toward` in the shared scratch.
+func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float) -> Vector2:
+	_looked = 0
+	var grid: RoomGrid = projectiles.grid()
+	if not _window(grid, projectiles.bounds(), from, goal):
+		return Vector2.INF
+	_stamp += 1
+	var start: int = _cell_of(from)
+	var end: int = _goal_cell(grid, _cell_of(goal))
+	if start < 0 or end < 0 or start == end:
+		return Vector2.INF
+	if not _search(grid, start, end):
+		return Vector2.INF
+	# `_path` runs from the goal (0) back to the start (last).
+	var last: int = _path_count - 1
+	var best: Vector2 = _middle(_path[maxi(last - 1, 0)])
+	for k in range(last - 1, maxi(last - 1 - LOOK_AHEAD, -1), -1):
+		var point: Vector2 = goal if k == 0 else _middle(_path[k])
+		if not walk_line(projectiles, from, point, radius):
+			break
+		best = point
+	return best
+
+
+## True when a body of `radius` walks from `from` to `to` in a line: no wall, prop's ground or hole on
+## the line through its middle nor on the two lines `radius` either side of it.
+static func walk_line(projectiles: ProjectilesScript, from: Vector2, to: Vector2, radius: float) -> bool:
+	if not AISight.walk_clear(projectiles, from, to):
+		return false
+	var way: Vector2 = to - from
+	if way == Vector2.ZERO or radius <= 0.0:
+		return true
+	var side: Vector2 = Vector2(-way.y, way.x).normalized() * radius
+	return AISight.walk_clear(projectiles, from + side, to + side) and AISight.walk_clear(projectiles, from - side, to - side)
+
+
+## The window of this ask (`_origin`, `_columns`, `_rows`), laid on the grid's cells: the place `from`
+## stands in, else the whole grid; cut round `from` and `goal` past MOST_WINDOW cells. The scratch is
+## grown to hold it. False when `from` is outside it.
+func _window(grid: RoomGrid, bounds: Rect2, from: Vector2, goal: Vector2) -> bool:
+	var area: Rect2 = bounds
+	if grid.places() > 0:
+		var place: int = grid.place_at(from)
+		if place >= 0:
+			area = grid.place_rect(place).intersection(bounds)
+	if area.size.x * area.size.y > float(MOST_WINDOW) * CELL * CELL:
+		var round_both: Rect2 = Rect2(from, Vector2.ZERO).expand(goal).grow(WINDOW_MARGIN)
+		area = area.intersection(round_both)
+	if not area.has_area():
+		return false
+	var corner: Vector2 = ((area.position - bounds.position) / CELL).floor()
+	var low: Vector2 = bounds.position + corner * CELL
+	_origin = low
+	_grid_x = int(corner.x) * GRID_CELLS
+	_grid_y = int(corner.y) * GRID_CELLS
+	_columns = maxi(ceili((area.end.x - low.x) / CELL), 1)
+	_rows = maxi(ceili((area.end.y - low.y) / CELL), 1)
+	var cells: int = _columns * _rows
+	if _seen.size() < cells:
+		_seen.resize(cells)
+		_shut.resize(cells)
+		_open_seen.resize(cells)
+		_open.resize(cells)
+		_cost.resize(cells)
+		_came.resize(cells)
+		# Stamps start over in grown scratch, so no old stamp matches.
+		_seen.fill(0)
+		_shut.fill(0)
+		_open_seen.fill(0)
+		_stamp = 0
+	if _heap.size() < MOST_CELLS * 8 + 8:
+		_heap.resize(MOST_CELLS * 8 + 8)
+	return _cell_of(from) >= 0
+
+
+## The window's cell at `point`, -1 outside it.
+func _cell_of(point: Vector2) -> int:
+	var x: int = floori((point.x - _origin.x) / CELL)
+	var y: int = floori((point.y - _origin.y) / CELL)
+	if x < 0 or x >= _columns or y < 0 or y >= _rows:
+		return -1
+	return y * _columns + x
+
+
+## The middle of the window's cell `cell`.
+func _middle(cell: int) -> Vector2:
+	return _origin + (Vector2(cell % _columns, cell / _columns) + Vector2(0.5, 0.5)) * CELL
+
+
+## True when cell `cell` is open ground (looked at once an ask).
+func _is_open(grid: RoomGrid, cell: int) -> bool:
+	if _open_seen[cell] != _stamp:
+		_open_seen[cell] = _stamp
+		_open[cell] = 1 if _ground_at(grid, cell % _columns, cell / _columns) else 0
+	return _open[cell] != 0
+
+
+## True when the window's cell at (`x`, `y`) is open ground: none of its four grid cells is one a
+## walk stops at (`RoomGrid.walk_blocked`).
+func _ground_at(grid: RoomGrid, x: int, y: int) -> bool:
+	var gx: int = _grid_x + x * GRID_CELLS
+	var gy: int = _grid_y + y * GRID_CELLS
+	return not (grid.walk_blocked(gx, gy) or grid.walk_blocked(gx + 1, gy) or grid.walk_blocked(gx, gy + 1) or grid.walk_blocked(gx + 1, gy + 1))
+
+
+## The cell to head for at goal cell `cell`: itself when open, else the nearest open one within
+## GOAL_RINGS rings (the first in ring order on a tie); -1 for none or outside the window.
+func _goal_cell(grid: RoomGrid, cell: int) -> int:
+	if cell < 0:
+		return -1
+	if _is_open(grid, cell):
+		return cell
+	var cx: int = cell % _columns
+	var cy: int = cell / _columns
+	for ring in range(1, GOAL_RINGS + 1):
+		var best: int = -1
+		var best_far: int = 1 << 30
+		for dy in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dy)) != ring:
+					continue
+				var x: int = cx + dx
+				var y: int = cy + dy
+				if x < 0 or x >= _columns or y < 0 or y >= _rows:
+					continue
+				var far: int = dx * dx + dy * dy
+				if far < best_far and _is_open(grid, y * _columns + x):
+					best_far = far
+					best = y * _columns + x
+		if best >= 0:
+			return best
+	return -1
+
+
+## A* from `start` to `end` over the open cells (the start may be closed: a body at a lip). True with
+## the way in `_path` (from `end` back to `start`); false when none is found within MOST_CELLS. The
+## heap's pushes and pops and the open cells' memo are written out in the loop (it is the hot part).
+func _search(grid: RoomGrid, start: int, end: int) -> bool:
+	var columns: int = _columns
+	var rows: int = _rows
+	var stamp: int = _stamp
+	var room: int = _heap.size()
+	var gx: int = end % columns
+	var gy: int = end / columns
+	var size: int = 1
+	_seen[start] = stamp
+	_cost[start] = 0
+	_came[start] = -1
+	_heap[0] = start
+	while size > 0:
+		# Pop the least key.
+		var cell: int = _heap[0] & KEY_MASK
+		size -= 1
+		if size > 0:
+			var last_key: int = _heap[size]
+			var at: int = 0
+			while true:
+				var down: int = at * 2 + 1
+				if down >= size:
+					break
+				if down + 1 < size and _heap[down + 1] < _heap[down]:
+					down += 1
+				if _heap[down] >= last_key:
+					break
+				_heap[at] = _heap[down]
+				at = down
+			_heap[at] = last_key
+		if _shut[cell] == stamp:
+			continue
+		_shut[cell] = stamp
+		_looked += 1
+		if cell == end:
+			_lay_path(end)
+			return true
+		if _looked >= MOST_CELLS:
+			return false
+		var x: int = cell % columns
+		var y: int = cell / columns
+		var here: int = _cost[cell]
+		# The four straight cells' openness, for the diagonals beside them (-1: outside the window).
+		var side_open: int = 0
+		for n in 8:
+			var nx: int = x + STEP_X[n]
+			var ny: int = y + STEP_Y[n]
+			if nx < 0 or nx >= columns or ny < 0 or ny >= rows:
+				continue
+			var next: int = ny * columns + nx
+			if _open_seen[next] != stamp:
+				_open_seen[next] = stamp
+				_open[next] = 1 if _ground_at(grid, nx, ny) else 0
+			if _open[next] == 0:
+				continue
+			var cost: int = here + STRAIGHT
+			if n < 4:
+				side_open |= 1 << n
+			else:
+				# No corner is cut: a diagonal step needs both straight cells beside it open (the
+				# straight neighbours come first: right, down, left, up; a diagonal n sits between
+				# n - 4 and n - 3, wrapping).
+				if (side_open & DIAGONAL_SIDES[n - 4]) != DIAGONAL_SIDES[n - 4]:
+					continue
+				cost = here + DIAGONAL
+			if _shut[next] == stamp or (_seen[next] == stamp and _cost[next] <= cost):
+				continue
+			_seen[next] = stamp
+			_cost[next] = cost
+			_came[next] = cell
+			if size >= room:
+				continue
+			var dx: int = absi(nx - gx)
+			var dy: int = absi(ny - gy)
+			var guess: int = STRAIGHT * maxi(dx, dy) + (DIAGONAL - STRAIGHT) * mini(dx, dy)
+			# Push it: least weighted total, then least guess, then lowest cell first.
+			var key: int = (mini(cost * COST_WEIGHT + guess * GUESS_WEIGHT, KEY_MASK) << (KEY_BITS * 2)) | (mini(guess, KEY_MASK) << KEY_BITS) | next
+			var up_at: int = size
+			size += 1
+			while up_at > 0:
+				var up: int = (up_at - 1) >> 1
+				if _heap[up] <= key:
+					break
+				_heap[up_at] = _heap[up]
+				up_at = up
+			_heap[up_at] = key
+	return false
+
+
+## The way into `_path`, from `end` back along `_came` to the start.
+func _lay_path(end: int) -> void:
+	var count: int = 0
+	var cell: int = end
+	while cell >= 0:
+		count += 1
+		cell = _came[cell]
+	if _path.size() < count:
+		_path.resize(count)
+	cell = end
+	for k in count:
+		_path[k] = cell
+		cell = _came[cell]
+	_path_count = count

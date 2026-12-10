@@ -8,7 +8,7 @@ extends AIBehaviour
 ## walks or stands (`AIBrain.can_fire`), never one that would carry it off: one that moves its
 ## caster, winds up or is held (the brain presses on toward its target through a wind-up and a
 ## channel, `AIProfile.press_on`).
-## A wall between walks round it (`AISight.detour`). Only with `AIProfile.revives` above 0 (the test
+## A wall or a hole between walks its way round (`AIBrain.walk_round`). Only with `AIProfile.revives` above 0 (the test
 ## bots'); an enemy never looks. It reads no coop rule: NEAR is its own, well inside the revive's
 ## range (tests/gameplay/ai/test_ai_revive.gd checks it against Coop's).
 
@@ -24,8 +24,6 @@ const CLEAR: float = 2.0
 const FIGHTING: float = 1.2
 ## Pixels clear of its own blast a target must stand (as a fight's).
 const BLAST_MARGIN: float = 8.0
-## How far it probes a way round a wall (as the brain's detour).
-const PROBE: float = 40.0
 
 
 func name() -> String:
@@ -66,8 +64,7 @@ func act(brain: AIBrain) -> void:
 		brain.plan_move = AIBrain.Move.POINT
 		brain.plan_point = from
 	elif brain.actor.projectiles != null and not AISight.walk_clear(brain.actor.projectiles, from, to):
-		brain.plan_move = AIBrain.Move.WAY
-		brain.plan_way = AISight.detour(brain.actor.projectiles, from, to, PROBE)
+		brain.walk_round(to)
 	else:
 		brain.plan_move = AIBrain.Move.POINT
 		brain.plan_point = to

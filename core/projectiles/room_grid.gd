@@ -5,7 +5,7 @@ extends RefCounted
 ## holes, and the ground of the bodies that cannot move (their footprints); and what is asked of them:
 ## where a shot meets a wall (`wall_hit`, `clip_to_walls`, `line_clear`), what is in sight (`sight_clear`), where a
 ## body slides (`slide_body`), stands (`circle_blocked`, `nearest_ground`) or walks (`ground_clear`,
-## `walk_clear`, `clear_run`), and where it would fall (`is_hole`, `touches_hole`). The projectile
+## `walk_clear`, `clear_run`, `walk_blocked`), and where it would fall (`is_hole`, `touches_hole`). The projectile
 ## manager's (hit batch B1, docs/milestones/hit-batch.md): it sizes the grid with its bounds
 ## (`size_to`), lays the walls and holes of a room as Flow hands them (`set_walls`, `add_wall_body`,
 ## `add_hole_body`, `set_holes_outside`; a biome's pieces as `BiomeWorld` lays them: `add_wall`,
@@ -1326,3 +1326,16 @@ func cell_at(point: Vector2) -> int:
 	var x: int = floori((point.x - _bounds.position.x) / WALL_CELL)
 	var y: int = floori((point.y - _bounds.position.y) / WALL_CELL)
 	return _wall_cells[y * _wall_w + x] if x >= 0 and x < _wall_w and y >= 0 and y < _wall_h else 0
+
+
+## True when the grid's cell (`cell_x`, `cell_y`), WALL_CELL pixels a side counted from the corner of
+## the bounds, holds anything a walk stops at: a wall of any kind (a room's, a mouth, the void, a solid
+## shot's stone), the ground of a body that cannot move, or a hole; outside the grid, true. As
+## `circle_blocked` with holes asks of one point in it. A read for an AI's way-finding
+## (gameplay/ai/ways.gd, the owner, 2026-12-10), which takes the cells two by two: the layers stay
+## the grid's own, read and never handed out.
+func walk_blocked(cell_x: int, cell_y: int) -> bool:
+	if cell_x < 0 or cell_x >= _wall_w or cell_y < 0 or cell_y >= _wall_h:
+		return true
+	var cell: int = cell_y * _wall_w + cell_x
+	return _wall_cells[cell] != 0 or _walk_cells[cell] != 0

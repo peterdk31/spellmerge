@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Riddled nave (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the nave's floor fallen in at five places, a quincunx of sinkholes with the widest in its middle under the shaft of light, cracks running between them, so a fight weaves between holes everywhere and every push counts. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_20_ground.tscn and its art from this.",
+	"about": "The crypt's Riddled nave (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the nave's floor fallen in at five places, a quincunx of sinkholes with the widest in its middle under the shaft of light, cracks running out from three of them, so a fight weaves between holes everywhere and every push counts. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_20_ground.tscn and its art from this.",
 	"size": [
 		832,
 		512

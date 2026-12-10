@@ -152,6 +152,7 @@ const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const WaterLooksScript := preload("res://gameplay/feel/water_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
+const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
@@ -662,6 +663,8 @@ var _locks: LockLooksScript = null
 var _water: WaterLooksScript = null
 ## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
 var _gate_bands: GateBandLooksScript = null
+## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
+var _puzzles: PuzzleLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
 var _runes: RuneLooksScript = null
 var _unseen: UnseenDarkScript = null
@@ -1200,6 +1203,10 @@ func _ready() -> void:
 	_gate_bands.name = "GateBandLooks"
 	add_child(_gate_bands)
 	_gate_bands.bind(events)
+	_puzzles = PuzzleLooksScript.new()
+	_puzzles.name = "PuzzleLooks"
+	add_child(_puzzles)
+	_puzzles.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -1848,6 +1855,11 @@ func water_looks() -> WaterLooksScript:
 ## The band gates' looks (open-world OW5b).
 func gate_band_looks() -> GateBandLooksScript:
 	return _gate_bands
+
+
+## The puzzle rooms' looks (tests).
+func puzzle_looks() -> PuzzleLooksScript:
+	return _puzzles
 
 
 func lock_looks() -> LockLooksScript:

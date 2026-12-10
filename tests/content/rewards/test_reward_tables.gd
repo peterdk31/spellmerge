@@ -43,6 +43,8 @@ const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss"
 ## The lair's chest (the owner, 2026-12-08: "A rare relic or staff"): relics and staffs alone, so
 ## neither the sigils' third nor a card a level up.
 const LAIR: StringName = &"lair"
+## A puzzle room's chest (open-world OW6, the owner, 2026-12-10): a choice of a sigil or a relic.
+const PUZZLE: StringName = &"puzzle"
 ## The staff roll tiers from the least to the most rare (content/staff_rolls).
 const STAFF_TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 
@@ -55,9 +57,9 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
-		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
+		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "puzzle", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
@@ -185,3 +187,26 @@ func test_the_lairs_chest_is_a_rare_relic_or_staff() -> void:
 		check(relics.has(relic.id), "the lair's chest names the relic %s" % relic.id)
 		if relic.ward != &"" and relics.has(relic.id) and relics.has(&"echoing_bell"):
 			check(float(relics[&"echoing_bell"]) > float(relics[relic.id]), "a very rare relic weighs more than a ward in the lair's chest")
+
+
+## A puzzle room's chest (open-world OW6, the owner, 2026-12-10): a choice of a sigil or a relic, every
+## sigil and every relic in it, neither half far rarer than the other.
+func test_the_puzzle_rooms_chest_is_a_sigil_or_a_relic() -> void:
+	var table := _registry.call(&"get_resource", RewardsScript.TABLES, PUZZLE) as RewardTable
+	check(table != null, "the puzzle room's table is there")
+	if table == null:
+		return
+	var weights: Dictionary = {ItemKinds.SIGIL: 0.0, ItemKinds.RELIC: 0.0}
+	var ids: Dictionary = {}
+	for entry: RewardEntry in table.entries:
+		check(weights.has(entry.kind), "its %s line is a sigil or a relic" % entry.kind)
+		if weights.has(entry.kind):
+			weights[entry.kind] = float(weights[entry.kind]) + entry.weight
+			ids[entry.id] = true
+	for kind: StringName in [ItemKinds.SIGIL, ItemKinds.RELIC]:
+		for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(kind)[0]):
+			var id: StringName = found.get(&"id")
+			check(ids.has(id), "the puzzle room's chest names the %s %s" % [kind, id])
+	var sigils: float = weights[ItemKinds.SIGIL]
+	var relics: float = weights[ItemKinds.RELIC]
+	check(relics > sigils * 0.5 and sigils > relics * 0.5, "sigils (%s) and relics (%s) about even" % [sigils, relics])

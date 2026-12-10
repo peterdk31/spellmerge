@@ -689,6 +689,12 @@ signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements:
 ## any element or none. `pull` when it draws toward `at` (Pull). Heard by flow (a heavy block slides a
 ## cell, `BuildGates`).
 signal floor_shoved(caster: int, at: Vector2, radius: float, pull: bool, tag: int)
+## Sender: core/spells (open-world OW6). A spell of any element or none struck the floor within
+## `radius` of `at`, by the actor `caster` with the spell of `tag`: once wherever it would touch the
+## floor (`floor_touched`: a blast, a pulse's ring, a pool, where a shot ends) and where a carrier lands
+## that touches nothing of its own (a slam's impact, a swing's tip, a dash's end, a beam's end). Heard by
+## flow (a puzzle room's mirror turns, `PuzzleRooms`).
+signal floor_struck(caster: int, at: Vector2, radius: float, tag: int)
 ## Sender: the cover area (the floor's first slice). A body standing in cover whose state strikes
 ## (`CoverState.strike_element`: live water) is struck by `element` for `damage`, as the hit of the
 ## actor `caster` with the spell of `tag` that lit the cell (NO_PLAYER and 0 for none). Heard by
@@ -772,6 +778,17 @@ signal gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, s
 ## key door opened, its rock broken), once; it stays passed for the biome. Heard by feel (its need mark
 ## steps off the Y map).
 signal gate_passed(room: int, gate: StringName)
+## Sender: flow (open-world OW6, `PuzzleRooms`). Puzzle number `puzzle` of the biome, of `type`
+## (`PuzzleRooms.BEAM`, `RUNES`), in room `room`, as it stands: its board (`board`, world pixels) of
+## `cols` columns of `PuzzleRooms.CELL` cells, row by row; each cell's look in `cells` (a beam board's
+## piece and its mirror's way, `BeamPuzzle.look_of`; a rune grid's lit bit), the beam's way in `path`
+## (world pixels, from the crystal to where it ends; empty for runes), the lit targets as bits in `lit`,
+## the rune grid's goal (the tablet's pattern, a byte a cell; empty for a beam), its `spots` (the
+## tablet, the reset stone and the altar: world pixels, `Vector2.INF` for none), whether it is `solved`,
+## and what changed it (`cause`: the cell turned or stepped on, `PuzzleRooms.CAUSE_RESET` for a reset,
+## `CAUSE_NONE` as it is laid or restored). Puzzle -1 (the rest empty): every puzzle forgotten. For
+## the view only. Heard by feel (`puzzle_looks.gd`).
+signal puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

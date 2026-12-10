@@ -28,6 +28,9 @@ const KEY_OFF_ITEM: float = 24.0
 ## stands from the room's middle: under the shelf's row.
 const SIGN_ZONE: StringName = &"shelf_sign"
 const SIGN_SPOT: Vector2 = Vector2(0.0, 40.0)
+## A puzzle room's zones a key keeps off (open-world OW6, `PuzzleRooms`: its board, tablet and reset
+## stone).
+const PUZZLE_ZONES: Array[StringName] = [PuzzleRooms.ZONE_BEAM, PuzzleRooms.ZONE_RUNES, PuzzleRooms.ZONE_TABLET, PuzzleRooms.ZONE_RESET]
 ## The zone the players' reward items lie in (the owner's ask of 2026-11-19: a reward lies as an item
 ## in the room's middle), and where each seat's lies from it (or from the room's middle), by seat: a
 ## row under the middle, its middle column left free, so none is opened from inside the portal home
@@ -150,4 +153,10 @@ static func taken_by(kind: RoomKind, places: RoomPlaces, middle: Vector2) -> Arr
 	elif kind.fill == RoomKind.FILL_MERGER:
 		# The Spellmerger's stone, at the middle (run loop RL6b).
 		out.append(Rect2(middle, Vector2.ZERO).grow(KEY_OFF_ITEM))
+	elif kind.fill == RoomKind.FILL_PUZZLE and places != null:
+		# A puzzle room's board, tablet and reset stone (open-world OW6).
+		for zone: StringName in PUZZLE_ZONES:
+			var rect: Rect2 = places.zone(zone)
+			if rect.has_area():
+				out.append(rect.grow(KEY_OFF_ITEM))
 	return out

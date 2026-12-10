@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="RoomKind" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/base/room_kind.gd" id="1_kind"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="2_air"]
+[ext_resource type="Script" path="res://core/base/puzzle_rules.gd" id="3_puzzle"]
+
+[sub_resource type="Resource" id="Resource_air"]
+script = ExtResource("2_air")
+kind = &"air_glimmer"
+rate = 5.0
+way = Vector2(0, -1)
+spread = 360.0
+reach = 0.0
+colours = Array[StringName]([&"ice", &"spark"])
+
+[sub_resource type="Resource" id="Resource_puzzle"]
+script = ExtResource("3_puzzle")
+beam_bends_least = 5
+beam_bends_most = 7
+beam_fixed = 1
+beam_targets = 3
+beam_decoys = 3
+beam_pillars = 3
+beam_turns_least = 4
+rune_steps_least = 6
+rune_steps_most = 9
+rune_moves_least = 5
+tries = 48
+
+[resource]
+script = ExtResource("1_kind")
+id = &"puzzle"
+display_name = "Puzzle"
+fill = &"puzzle"
+ends = &"solved"
+rewards = &"puzzle"
+puzzle = SubResource("Resource_puzzle")
+light = &"ice"
+light_tint = 0.2
+air_motes = SubResource("Resource_air")
+symbol = "...#...\n..#+#..\n.#+#+#.\n#+#+#+#\n.#+#+#.\n..#+#..\n...#..."

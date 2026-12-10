@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 ## Without the native module the GDScript is still checked (SPELLMERGE_NATIVE=required fails the
 ## comparison instead).
 
+const WaterRooms := preload("res://tests/support/water_rooms.gd")
 const CELL: float = RoomGrid.WALL_CELL
 const W: int = 40
 const H: int = 30
@@ -51,6 +52,9 @@ func _room(rng: RandomNumberGenerator, kind: int, origin: Vector2) -> RoomGrid:
 		for prop in rng.randi_range(1, 4):
 			var centre := origin + Vector2(rng.randf_range(0.0, W * CELL), rng.randf_range(0.0, H * CELL))
 			grid.set_footprint(prop, centre, Vector2(rng.randf_range(8.0, 30.0), rng.randf_range(8.0, 30.0)) if prop % 2 == 0 else Vector2.ZERO, rng.randf_range(4.0, 14.0))
+	if kind >= 2:
+		# Still water and its ice (open-world OW5): the ground grid's water bit, handed the kernel as any ground.
+		WaterRooms.wet(grid, Rect2(origin, Vector2(W * CELL, H * CELL)), int(origin.x * 7.0 + origin.y) + kind)
 	return grid
 
 

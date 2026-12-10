@@ -11,7 +11,13 @@ extends RefCounted
 ## **A mark** (MARK_SIDE × MARK_SIDE pixels, as a kind's symbol is drawn: `KindSymbol`): a key door's a
 ## small key in brass (the spark's shades, as the padlock's), a rock's a gem in its element's tint (the
 ## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`), a
-## water gate's waves in the ice's shades (OW5).
+## water gate's waves in the ice's shades (OW5); OW5b's band gates: the vines' thorns in fire's shades
+## (fire burns them), the block's square and the push under it in stone's, the dark way's lamp in the
+## spark's (a light lights it) and the hole's pit with a leap over it in mana's.
+##
+## **Holding the answer:** an element's need is met by its own card; the dark's light, the block's push
+## and the hole's crossing by any card `GateRule.card_meets` says meets it (read from the registry
+## once a card, `_meets`).
 
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 
@@ -31,6 +37,20 @@ const KEY_MARK: String = ".###.\n.+.+.\n.+++.\n..+..\n..##."
 const ROCK_MARK: String = "..#..\n.#++.\n#+++#\n.+++.\n..+.."
 ## A water gate's (open-world OW5): waves in the ice's shades (frost passes it).
 const WATER_MARK: String = ".#...\n#+#.#\n...#.\n.#...\n#+#.#"
+## OW5b's: thorn vines, a heavy block pushed, a lamp, a pit leapt over.
+const VINES_MARK: String = "#.+.#\n.#+#.\n..+..\n.#+#.\n#.+.#"
+const BLOCK_MARK: String = ".+++.\n.+#+.\n.+++.\n.....\n#####"
+const DARK_MARK: String = "..#..\n.###.\n.+#+.\n..+..\n.+++."
+const HOLE_MARK: String = ".###.\n#...#\n.....\n+++++\n.+++."
+## Each gate's mark's picture and its palette material (a rock's is its element's tint).
+const MARKS: Dictionary[StringName, String] = {
+	GateRule.GATE_KEY: KEY_MARK, GateRule.GATE_ROCK: ROCK_MARK, GateRule.GATE_WATER: WATER_MARK,
+	GateRule.GATE_VINES: VINES_MARK, GateRule.GATE_BLOCK: BLOCK_MARK, GateRule.GATE_DARK: DARK_MARK, GateRule.GATE_HOLE: HOLE_MARK,
+}
+const MATERIALS: Dictionary[StringName, StringName] = {
+	GateRule.GATE_KEY: &"spark", GateRule.GATE_WATER: &"ice", GateRule.GATE_VINES: &"fire",
+	GateRule.GATE_BLOCK: &"stone", GateRule.GATE_DARK: &"spark", GateRule.GATE_HOLE: &"mana",
+}
 
 ## The registry the elements are read from (Feel's; null in a test: the spark's tint).
 var registry: Node = null
@@ -51,9 +71,16 @@ var _keys: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By room: some seat holds what passes its gate (1), worked out as the gates or a seat's holdings are
 ## told, never while drawn.
 var _held: PackedByteArray = PackedByteArray()
-var _key_pixels: PackedByteArray = _pixels_of(KEY_MARK)
-var _rock_pixels: PackedByteArray = _pixels_of(ROCK_MARK)
-var _water_pixels: PackedByteArray = _pixels_of(WATER_MARK)
+## Each gate's mark's pixels (made once).
+var _gate_pixels: Dictionary[StringName, PackedByteArray] = {}
+## Whether a card meets a need that is no card of its own (the light, the push, the holes), by need
+## then card id: read from the registry once (`_meets`).
+var _met: Dictionary = {}
+
+
+func _init() -> void:
+	for gate: StringName in MARKS:
+		_gate_pixels[gate] = _pixels_of(MARKS[gate])
 
 
 func bind(events: EventBus) -> void:
@@ -107,15 +134,31 @@ func shades_of(room: int, lit: int = LIT) -> PackedColorArray:
 	return (_shades[room] as Array)[clampi(lit, 0, LIT)]
 
 
-func _holds_card(seat: int, card: StringName) -> bool:
-	if card == &"":
+func _holds_card(seat: int, need: StringName) -> bool:
+	if need == &"":
 		return false
-	if (_bag_cards[seat] as Array).has(card):
-		return true
-	for cards: Array in (_staff_cards[seat] as Dictionary).values():
-		if cards.has(card):
+	for card: StringName in _bag_cards[seat]:
+		if _meets(need, card):
 			return true
+	for cards: Array in (_staff_cards[seat] as Dictionary).values():
+		for card: StringName in cards:
+			if _meets(need, card):
+				return true
 	return false
+
+
+## True when card `card` meets need `need`: its own id, else what `GateRule.card_meets` says of the
+## registry's card (kept once read; no registry: only its own id).
+func _meets(need: StringName, card: StringName) -> bool:
+	if card == need:
+		return true
+	if registry == null or card == &"" or not [GateRule.NEED_LIGHT, GateRule.NEED_PUSH, GateRule.NEED_HOLES].has(need):
+		return false
+	var of_need: Dictionary = _met.get(need, {})
+	if not of_need.has(card):
+		of_need[card] = GateRule.card_meets(need, registry.call(&"get_resource", SPELLS_FOLDER, card) as SpellComponent)
+		_met[need] = of_need
+	return bool(of_need[card])
 
 
 func _on_gates_shown(of_gates: Array[StringName], of_needs: Array[StringName], of_passed: PackedByteArray, again: bool) -> void:
@@ -128,12 +171,8 @@ func _on_gates_shown(of_gates: Array[StringName], of_needs: Array[StringName], o
 	_shades.clear()
 	for room in gates.size():
 		var gate: StringName = gates[room]
-		_pixels.append(_key_pixels if gate == GateRule.GATE_KEY else (_rock_pixels if gate == GateRule.GATE_ROCK else (_water_pixels if gate == GateRule.GATE_WATER else PackedByteArray())))
-		var own: PackedColorArray = Palette.shades_of(&"spark")
-		if gate == GateRule.GATE_ROCK:
-			own = _tint_of(needs[room])
-		elif gate == GateRule.GATE_WATER:
-			own = Palette.shades_of(&"ice")
+		_pixels.append(_gate_pixels.get(gate, PackedByteArray()))
+		var own: PackedColorArray = _tint_of(needs[room]) if gate == GateRule.GATE_ROCK else Palette.shades_of(MATERIALS.get(gate, &"spark"))
 		_shades.append([PackedColorArray([own[0], own[0], own[0]]), PackedColorArray([own[0], own[0], own[1]]), own])
 	_work_out_held()
 	if again:

@@ -151,6 +151,7 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const WaterLooksScript := preload("res://gameplay/feel/water_looks.gd")
+const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
@@ -659,6 +660,8 @@ var _mouths: MouthLooksScript = null
 var _locks: LockLooksScript = null
 ## Still water, its ice and the lightning along it (`water_looks.gd`, open-world OW5).
 var _water: WaterLooksScript = null
+## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
+var _gate_bands: GateBandLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
 var _runes: RuneLooksScript = null
 var _unseen: UnseenDarkScript = null
@@ -1193,6 +1196,10 @@ func _ready() -> void:
 	_water.name = "WaterLooks"
 	add_child(_water)
 	_water.bind(events)
+	_gate_bands = GateBandLooksScript.new()
+	_gate_bands.name = "GateBandLooks"
+	add_child(_gate_bands)
+	_gate_bands.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -1836,6 +1843,11 @@ func mouth_looks() -> MouthLooksScript:
 
 func water_looks() -> WaterLooksScript:
 	return _water
+
+
+## The band gates' looks (open-world OW5b).
+func gate_band_looks() -> GateBandLooksScript:
+	return _gate_bands
 
 
 func lock_looks() -> LockLooksScript:

@@ -11,8 +11,12 @@ extends RefCounted
 ## begins and after a restore, the grid's layers are not state), and whether a gate is passed is
 ## `Gates`'. The ice is the grid's state.
 
-## Not state: each band's room and its world rectangle, laid from the map (`lay`).
-const DERIVED: Array[StringName] = [&"_rooms", &"_bands", &"_cells"]
+## Not state: the bus, each band's room and its world rectangle, laid from the map (`lay`).
+const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_bands", &"_cells"]
+
+## The bus (set by Flow): each band told to the view as it is laid (`gate_band_shown`, for the need
+## marks in the world), every one forgotten as the biome goes.
+var events: EventBus = null
 
 var _rooms: PackedInt32Array = PackedInt32Array()
 var _bands: Array[Rect2] = []
@@ -23,9 +27,13 @@ var _cells: Array[PackedInt32Array] = []
 ## Lay the water of every water gate `gates` names into `grid` from the biome laid in `world`: a band
 ## at each mouth where a bridge meets a gated room. Laid after the biome's own walls.
 func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
+	var had: bool = not _bands.is_empty()
 	_rooms.clear()
 	_bands.clear()
 	_cells.clear()
+	if had and events != null:
+		# The view forgets the bands it had (a restore onto another map lays others).
+		events.gate_band_shown.emit(-1, GateRule.GATE_WATER, Rect2(), Vector2.ZERO, 0, -1)
 	if gates == null or world == null or world.map == null:
 		return
 	var map: BiomeMap = world.map
@@ -41,6 +49,8 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 				continue
 			_rooms.append(room)
 			_bands.append(band)
+			if events != null:
+				events.gate_band_shown.emit(_bands.size() - 1, GateRule.GATE_WATER, band, world.gate_band_way(bridge, 1 - end), 0, room)
 			if grid != null:
 				grid.add_water(band)
 				_cells.append(_water_in(grid, band))

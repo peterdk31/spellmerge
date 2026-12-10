@@ -18,8 +18,17 @@ extends Resource
 ##   "Still water"; Flow's `WaterGates`): its need is frost (NEED_FROST, `element_needed`), which the
 ##   biome's reward tables must give at least `MapRules.gate_need_least` cards of. Passed once any of
 ##   its water freezes (its Y map mark goes); the water comes back as the ice melts.
-## More gates (a hole, vines, a block, the dark; puzzles) are later steps (OW5b, OW6): each one
-## more of GATES, with its need and the behaviour it names, never a change to the generator.
+## - **`vines`**, thorn vines across the way into its room (OW5b; Flow's `BuildGates`): fire burns them
+##   away (NEED_FIRE), and they stay burnt.
+## - **`block`**, a heavy block in a gap of rubble across the way (OW5b): a push (NEED_PUSH: a card
+##   that shoves, `card_meets`) slides it a cell along the way; passed once the gap is clear.
+## - **`dark`**, a dark way (OW5b): never a wall, but drawn only once lit; a fire or lightning shot
+##   (NEED_LIGHT) passing over one of its lamps lights it, and the lamps stay lit.
+## - **`hole`**, a hole across the way at the mouth of the room it leads from (OW5b): crossed by a card
+##   that crosses holes (NEED_HOLES: a carrier that moves its caster or opens a way, `card_meets`);
+##   passed once anyone stands in its room.
+## Puzzle gates are a later step (OW6): each one more of GATES, with its need and the behaviour it
+## names, never a change to the generator.
 
 ## A key door (`RoomKind` kinds no longer say it: it is a gate by rule).
 const GATE_KEY: StringName = &"key"
@@ -27,12 +36,42 @@ const GATE_KEY: StringName = &"key"
 const GATE_ROCK: StringName = &"rock"
 ## Still water across its bridges, frozen to pass (OW5).
 const GATE_WATER: StringName = &"water"
+## Thorn vines fire burns away (OW5b).
+const GATE_VINES: StringName = &"vines"
+## A heavy block a push slides out of its gap (OW5b).
+const GATE_BLOCK: StringName = &"block"
+## A dark way its lamps light (OW5b).
+const GATE_DARK: StringName = &"dark"
+## A hole crossed by a card that crosses holes (OW5b).
+const GATE_HOLE: StringName = &"hole"
 ## Every gate the game knows.
-const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_WATER]
+const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_WATER, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
+## The gates laid as a band across the way (Flow's `BuildGates`; water's is `WaterGates`').
+const BAND_GATES: Array[StringName] = [GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
 ## A key door's need (`BiomeMap.room_needs`): a key, any key.
 const NEED_KEY: StringName = &"key"
 ## A water gate's need: the frost element's card (its ice is what crosses it).
 const NEED_FROST: StringName = &"frost"
+## The vines' need: the fire element's card.
+const NEED_FIRE: StringName = &"fire"
+## The dark way's need: a light, met by any of LIGHT_ELEMENTS' cards.
+const NEED_LIGHT: StringName = &"light"
+## The block's need: a card that shoves (PUSH_BEHAVIOURS, or a carrier whose knockback is PUSH_LEAST
+## or more).
+const NEED_PUSH: StringName = &"push"
+## The hole's need: a card that crosses holes (a carrier of one of HOLE_TRAITS).
+const NEED_HOLES: StringName = &"holes"
+## The elements whose shots light a dark way's lamps.
+const LIGHT_ELEMENTS: Array[StringName] = [&"fire", &"lightning"]
+## The modifiers' behaviours that shove (`ModifierBase.behaviour_id`): any spell with one pushes a
+## heavy block, as does one whose hit's knockback is PUSH_LEAST or more (Spells' `floor_shoved`).
+const PUSH_BEHAVIOURS: Array[StringName] = [&"blast", &"recoil", &"pull", &"heavy"]
+## The knockback a carrier's hit must have to shove on its own (a slam's, a leap's).
+const PUSH_LEAST: float = 200.0
+## A carrier with any of these tags crosses holes (`CarrierTraits`): a move of its caster (a dash, a
+## teleport, a leap: every move but a body's own walk crosses holes, `Mover`) or a way through the
+## world (a portal). No tag of its own: the tags it already has say it.
+const HOLE_TRAITS: int = CarrierTraits.MOVEMENT | CarrierTraits.GATE
 ## The most a line's weight may be (the editor's range).
 const MOST_WEIGHT: float = 100.0
 
@@ -65,15 +104,53 @@ func copied() -> GateRule:
 	return made
 
 
-## True when its gate's need is an element (a rock, water), so the biome's loot must give that element.
+## True when its gate's need is an element (a rock, water, vines), so the biome's loot must give that
+## element.
 static func needs_element(of_gate: StringName) -> bool:
-	return of_gate == GATE_ROCK or of_gate == GATE_WATER
+	return of_gate == GATE_ROCK or of_gate == GATE_WATER or of_gate == GATE_VINES
 
 
-## The one element a gate of `of_gate` needs (water: frost), or empty when any element the loot
-## gives may be its need (a rock) or it needs none.
+## The one element a gate of `of_gate` needs (water: frost; vines: fire), or empty when any element
+## the loot gives may be its need (a rock) or its need is no element.
 static func element_needed(of_gate: StringName) -> StringName:
-	return NEED_FROST if of_gate == GATE_WATER else &""
+	if of_gate == GATE_WATER:
+		return NEED_FROST
+	return NEED_FIRE if of_gate == GATE_VINES else &""
+
+
+## The one need a gate of `of_gate` always has (a key door's key, water's frost, the vines' fire, the
+## dark's light, the block's push, the hole's crossing), or empty for a rock (its element is rolled
+## among those the loot gives) and an unknown gate.
+static func fixed_need(of_gate: StringName) -> StringName:
+	match of_gate:
+		GATE_KEY:
+			return NEED_KEY
+		GATE_DARK:
+			return NEED_LIGHT
+		GATE_BLOCK:
+			return NEED_PUSH
+		GATE_HOLE:
+			return NEED_HOLES
+	return element_needed(of_gate)
+
+
+## True when the card `card` meets the need `need`: an element's need by that element's card alone,
+## the light by any of LIGHT_ELEMENTS', the push by a modifier of PUSH_BEHAVIOURS or a carrier whose
+## knockback is PUSH_LEAST or more, the holes by a carrier with any of HOLE_TRAITS. A key is no card.
+static func card_meets(need: StringName, card: SpellComponent) -> bool:
+	if card == null or need == &"" or need == NEED_KEY:
+		return false
+	match need:
+		NEED_LIGHT:
+			return card is ElementBase and LIGHT_ELEMENTS.has(card.id)
+		NEED_PUSH:
+			if card is ModifierBase:
+				return PUSH_BEHAVIOURS.has((card as ModifierBase).behaviour_id)
+			return card is CarrierCard and (card as CarrierCard).knockback >= PUSH_LEAST
+		NEED_HOLES:
+			var carrier := card as CarrierCard
+			return carrier != null and Carriers.exists(carrier.carrier) and (Carriers.of(carrier.carrier).traits() & HOLE_TRAITS) != 0
+	return card is ElementBase and card.id == need
 
 
 ## What is wrong with the line, one line each (empty when it is fine): a gate the game does not know,

@@ -593,6 +593,14 @@ func is_water(point: Vector2) -> bool:
 	return cell >= 0 and water.is_water(cell) and _wall_cells[cell] == 0
 
 
+## True when `point` is over ice no wall covers (open-world OW5b: a body walking there slides, `Mover`).
+func is_ice_at(point: Vector2) -> bool:
+	if not _has_water:
+		return false
+	var cell: int = cell_of(point)
+	return cell >= 0 and water.is_ice(cell) and _wall_cells[cell] == 0
+
+
 ## True when `point` is over open water (no ice) no wall covers: where no body stands (a body put
 ## there, or left there as its ice melted, is put on the nearest dry cell: `Actor.move`).
 func is_open_water(point: Vector2) -> bool:

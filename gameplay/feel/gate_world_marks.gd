@@ -1,9 +1,11 @@
 extends Node2D
 ## The gates' need marks in the world (open-world OW4 follow-up, the owner's answer of 2026-12-10): a
-## small mark over each key door and rock, the same mark the Y map draws (`gate_marks.gd`: a key in
-## brass, a gem in its element's tint), dimmed while no seat holds what passes it, lit once any seat
-## does, and gone once its gate is passed. What it shows is told by the bus (`key_door_shown`,
-## `secret_rock_shown`: where each door is and the room it shuts) and read from the shared marks
+## small mark over each key door and rock, and over each gate's band across a bridge (open-world OW5
+## and OW5b: still water, thorn vines, a heavy block, a dark way, a hole), the same mark the Y map draws
+## (`gate_marks.gd`: a key in brass, a gem in its element's tint, waves, thorns, a block, a lamp, a pit),
+## dimmed while no seat holds what passes it, lit once any seat does, and gone once its gate is passed.
+## What it shows is told by the bus (`key_door_shown`, `secret_rock_shown`, `gate_band_shown`: where
+## each door or band is and the room it shuts) and read from the shared marks
 ## (`GateMarks.shows`, `held`, its pixels and shades), which work out who holds the answer as the seats'
 ## bags and staffs change, never here and never every frame. Nothing in the game reads it.
 ##
@@ -41,6 +43,7 @@ const LIGHT_SECONDS: float = 0.4
 ## The kinds of what a mark stands over.
 const OVER_DOOR: int = 0
 const OVER_ROCK: int = 1
+const OVER_BAND: int = 2
 
 ## The shared marks (Feel's: the Y map reads the same; null: nothing is drawn).
 var marks: GateMarksScript = null
@@ -51,17 +54,20 @@ var secret_hidden: Callable = Callable()
 ## everywhere).
 var unseen: UnseenMaskScript = null
 
-## Marks by number (key doors first as told, then rocks; `_index_of` finds one): what it is over, its
-## door's number, its room, area, told open, how shown (0 ... 1) and how lit (0 dimmed ... 1 lit).
+## Marks by number (in the order told; `_index_of` finds one): what it is over, its door's, rock's or
+## band's number, a band's gate (empty for a door or a rock), its room, area, told open, how shown
+## (0 ... 1) and how lit (0 dimmed ... 1 lit).
 var _over: PackedByteArray = PackedByteArray()
 var _number: PackedInt32Array = PackedInt32Array()
+var _band_gate: Array[StringName] = []
 var _room: PackedInt32Array = PackedInt32Array()
 var _area: Array[Rect2] = []
 var _open: PackedByteArray = PackedByteArray()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _light: PackedFloat32Array = PackedFloat32Array()
-## After a restore's forgetting, what is told next is drawn as it stands (by OVER_DOOR, OVER_ROCK).
-var _as_they_stand: PackedByteArray = PackedByteArray([0, 0])
+## After a restore's forgetting, what is told next is drawn as it stands (by OVER_DOOR, OVER_ROCK,
+## OVER_BAND).
+var _as_they_stand: PackedByteArray = PackedByteArray([0, 0, 0])
 
 
 func _ready() -> void:
@@ -74,6 +80,7 @@ func bind(events: EventBus) -> void:
 		return
 	ViewLater.hear(events.key_door_shown, _on_key_door_shown)
 	ViewLater.hear(events.secret_rock_shown, _on_secret_rock_shown)
+	ViewLater.hear(events.gate_band_shown, _on_gate_band_shown)
 
 
 ## How many marks it knows (for tests).
@@ -101,6 +108,11 @@ func door_mark(door: int) -> int:
 
 func rock_mark(rock: int) -> int:
 	return _index_of(OVER_ROCK, rock)
+
+
+## The mark over band `band` of the gate `gate` (-1: none).
+func band_mark(gate: StringName, band: int) -> int:
+	return _index_of(OVER_BAND, band, gate)
 
 
 ## True when mark `at` wants to show: its gate there and not passed (`GateMarks.shows`), its door
@@ -167,17 +179,24 @@ func _on_secret_rock_shown(rock: int, area: Rect2, _element: StringName, broken:
 	_told(OVER_ROCK, rock, area, broken, room)
 
 
-func _told(over: int, number: int, area: Rect2, open: bool, room: int) -> void:
+## A band is never open of itself: its mark goes as its gate is passed (`GateMarks.shows`). Its -1
+## forgets its gate's bands; the next told are drawn as they stand (a restore tells them at once).
+func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, _way: Vector2, _state: int, room: int) -> void:
+	_told(OVER_BAND, band, area, band < 0, room, gate)
+
+
+func _told(over: int, number: int, area: Rect2, open: bool, room: int, gate: StringName = &"") -> void:
 	if number < 0:
-		_forget(over)
+		_forget(over, gate)
 		_as_they_stand[over] = 1 if open else 0
 		queue_redraw()
 		return
-	var at: int = _index_of(over, number)
+	var at: int = _index_of(over, number, gate)
 	if at < 0:
 		at = _room.size()
 		_over.append(over)
 		_number.append(number)
+		_band_gate.append(gate)
 		_room.append(room)
 		_area.append(area)
 		_open.append(0)
@@ -192,13 +211,14 @@ func _told(over: int, number: int, area: Rect2, open: bool, room: int) -> void:
 	queue_redraw()
 
 
-## Every mark over `over` forgotten.
-func _forget(over: int) -> void:
+## Every mark over `over` forgotten (a band's: those of `gate`).
+func _forget(over: int, gate: StringName = &"") -> void:
 	for at in range(_room.size() - 1, -1, -1):
-		if _over[at] != over:
+		if _over[at] != over or _band_gate[at] != gate:
 			continue
 		_over.remove_at(at)
 		_number.remove_at(at)
+		_band_gate.remove_at(at)
 		_room.remove_at(at)
 		_area.remove_at(at)
 		_open.remove_at(at)
@@ -206,9 +226,9 @@ func _forget(over: int) -> void:
 		_light.remove_at(at)
 
 
-func _index_of(over: int, number: int) -> int:
+func _index_of(over: int, number: int, gate: StringName = &"") -> int:
 	for at in _room.size():
-		if _over[at] == over and _number[at] == number:
+		if _over[at] == over and _number[at] == number and _band_gate[at] == gate:
 			return at
 	return -1
 

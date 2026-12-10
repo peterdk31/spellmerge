@@ -60,6 +60,13 @@ extends ActorComponent
 ## the body there at once, and a walk from over a hole is not pushed back out of it. A teleport's
 ## back-off from walls never minds holes.
 ##
+## **Ice** (open-world OW5b, docs/milestones/open-world.md, "Still water": walked on and slid on): with
+## its feet on ice (`RoomGrid.is_ice_at`) its own walk keeps its momentum and steers less: the walk it
+## goes (`slide`, state) turns toward the one its intent asks by ICE_GRIP times its speed a second, so
+## it starts, stops and turns slowly; off the ice its walk is its intent's at once again. Only its own
+## walk slides (a dash, a push, a carry are as anywhere), and the walk kernels walk what it asks as
+## any move (`RoomGrid.walk_body`, `BodyKernel`): nothing of the slide is theirs.
+##
 ## Nothing here allocates in `step` (but the list of moves growing when full).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -79,6 +86,9 @@ const MIN_SECONDS: float = 0.01
 ## dash asked along its own way: a wall square across it keeps none, one at 45 degrees half (the slide
 ## keeps the part along the wall), so under about 45 degrees from straight in it ends (`held_up`).
 const HEAD_ON_SHARE: float = 0.5
+## On ice, how fast its walk turns toward what its intent asks: this many times its speed a second
+## (from standing to full tilt in 1 / ICE_GRIP seconds, and as long to stop).
+const ICE_GRIP: float = 2.5
 
 ## Not state: `_answer`'s scratch, empty between two calls (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_done_modes", &"_done_tags", &"_done_walled", &"_done_used"]
@@ -115,6 +125,8 @@ var _moved: Vector2 = Vector2.ZERO
 ## its own walk. Set by `step`, used and emptied by the body's move (`Actor.move`), so it is zero
 ## between ticks.
 var crossing: Vector2 = Vector2.ZERO
+## The walk it goes on ice (`ICE_GRIP`, the class doc): its momentum there; off the ice, its intent's.
+var slide: Vector2 = Vector2.ZERO
 ## Whether its body walks the void between a biome's pieces (Void Step, the owner, 2026-12-09): its
 ## holder's worn relics say so (`RelicEffects.walks_void`, handed by the Inventory, `sense_relics`), and
 ## its body's move minds no void (`Actor.move`, `RoomGrid.walk_mask`).
@@ -176,6 +188,7 @@ func step(delta: float) -> void:
 		_homings.fill(null)
 		_moved = Vector2.ZERO
 		crossing = Vector2.ZERO
+		slide = Vector2.ZERO
 		actor.velocity = Vector2.ZERO
 		if can_crawl():
 			# Downed in a biome (connected biomes CB3, decision 13): it crawls where its intent says,
@@ -215,8 +228,16 @@ func step(delta: float) -> void:
 	_stepped = _count
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
-	if not legs:
+	if legs:
+		# Its legs dash or jump: what it keeps on ice after is that, at most its walking speed.
+		slide = _moved.limit_length(speed)
+	else:
 		walk = actor.intent.move.limit_length(1.0) * speed * pace
+		if _on_ice():
+			slide = slide.move_toward(walk, ICE_GRIP * speed * delta)
+			walk = slide
+		else:
+			slide = walk
 		if carry != Vector2.ZERO:
 			# It cannot walk back into what carries it, only out to the side (or on ahead).
 			var way: Vector2 = actor.spells.plow().way_of(actor.id)
@@ -230,6 +251,14 @@ func step(delta: float) -> void:
 	if not legs:
 		velocity += walk
 	actor.velocity = velocity + carry + knockback
+
+
+## True when its feet stand on ice (open-world OW5b) and it walks them (not in the air).
+func _on_ice() -> bool:
+	if actor.projectiles == null:
+		return false
+	var grid: RoomGrid = actor.projectiles.grid()
+	return grid != null and grid.has_water() and grid.is_ice_at(actor.place())
 
 
 ## True while the body crawls if its intent says so: downed (not falling or spawning) in a world of

@@ -176,3 +176,15 @@ func test_what_it_fires_where_it_lands_is_cast_from_there() -> void:
 	world.run(2.0, 2.0)
 	check(world.combat.health_of(enemy) < World.HEALTH, "the pulse from the landing reached it")
 	world.free_all()
+
+
+## A leap's landing knock is a shove (open-world OW5b, `floor_shoved`: a heavy block slides a cell).
+func test_its_landing_shoves() -> void:
+	var made: Array = _world([&"leap"])
+	var world: World = made[0]
+	var shoves: Array[int] = [0]
+	world.bus.floor_shoved.connect(func(_caster: int, _at: Vector2, _radius: float, _pull: bool, _tag: int) -> void:
+		shoves[0] += 1)
+	world.run(1.0, 1.0)
+	check_equal(shoves[0], 1, "one shove where it landed")
+	world.free_all()

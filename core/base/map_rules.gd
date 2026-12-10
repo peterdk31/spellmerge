@@ -293,15 +293,16 @@ static func _enters_by_secret(content: RunContent, kind_id: StringName) -> bool:
 ## The needs a gate of `gate` (`GateRule.GATES`) may name in the biome (open-world OW4: a build gate's
 ## need is in the run's loot), in id order: a key door's NEED_KEY (the run drops keys); a rock's each
 ## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it;
-## water's frost alone, when they give it so (`GateRule.element_needed`).
-## The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a shop's `shelf`); a card
-## line may give a card as `RewardCards.line_gives` says. An unknown gate: none.
+## any other gate's one need (`GateRule.fixed_need`: water's frost, the vines' fire, the dark's light,
+## the block's push, the hole's crossing) when they give `gate_need_least` cards that meet it
+## (`GateRule.card_meets`). The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a
+## shop's `shelf`); a card line may give a card as `RewardCards.line_gives` says. An unknown gate: none.
 func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Array[StringName]:
 	var found: Array[StringName] = []
 	if gate == GateRule.GATE_KEY:
 		found.append(GateRule.NEED_KEY)
 		return found
-	if not GateRule.needs_element(gate) or content == null:
+	if not GateRule.GATES.has(gate) or content == null:
 		return found
 	var tables: Array[RewardTable] = []
 	for line: KindRule in biome_lines(content, shapes):
@@ -313,24 +314,34 @@ func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Ar
 			if table != null and not tables.has(table):
 				tables.append(table)
 	var cards: RewardCards = content.cards
-	var only: StringName = GateRule.element_needed(gate)
+	var only: StringName = GateRule.fixed_need(gate)
+	if only != &"":
+		if cards_meeting(cards, tables, only) >= gate_need_least:
+			found.append(only)
+		return found
 	for at in cards.size():
-		if cards.kinds[at] != &"element" or (only != &"" and cards.ids[at] != only) or _cards_meeting(cards, tables, cards.ids[at]) < gate_need_least:
-			continue
-		found.append(cards.ids[at])
+		if cards.kinds[at] == &"element" and cards_meeting(cards, tables, cards.ids[at]) >= gate_need_least:
+			found.append(cards.ids[at])
 	return found
 
 
-## How many cards `tables` may give that meet the element `element` (its own card alone).
-static func _cards_meeting(cards: RewardCards, tables: Array[RewardTable], element: StringName) -> int:
+## How many of `cards` that `tables` may give meet the need `need` (`GateRule.card_meets`: an element
+## by its own card alone).
+static func cards_meeting(cards: RewardCards, tables: Array[RewardTable], need: StringName) -> int:
+	var count: int = 0
 	for at in cards.size():
-		if cards.ids[at] != element or cards.kinds[at] != &"element":
+		if at >= cards.cards.size() or not GateRule.card_meets(need, cards.cards[at]):
 			continue
 		for table: RewardTable in tables:
+			var given: bool = false
 			for entry: RewardEntry in table.entries:
 				if cards.line_gives(entry, at):
-					return 1
-	return 0
+					given = true
+					break
+			if given:
+				count += 1
+				break
+	return count
 
 
 ## The lines of `gates` standing before kind `kind_id`, in the table's order.

@@ -21,8 +21,15 @@ extends RefCounted
 ## to the largest window asked, and nothing is allocated per ask. The window is the place the body
 ## stands in (a biome's room or bridge), or the whole grid in a world with no places, cut round the
 ## body and the goal past `MOST_WINDOW` cells.
+##
+## **Native:** the search (`_search`, `_lay_path`) runs in the native module's `BodyKernel.way_search`
+## (native/src/way_search.cpp) when it is loaded, else here: this GDScript is the reference the C++
+## mirrors line by line, and the fallback (native/README.md). Both give the same way, cell for cell,
+## and the same count of cells looked at (tests/gameplay/ai/test_ai_ways_native.gd); `use_native(false)`
+## runs the GDScript.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 ## A way's cell: GRID_CELLS of the room grid's cells a side (`RoomGrid.WALL_CELL`, 8 px).
 const GRID_CELLS: int = 2
@@ -56,7 +63,7 @@ const KEY_MASK: int = (1 << KEY_BITS) - 1
 
 ## Scratch, shared by every ask and stamped per ask (core/sim/README.md: a cache, not state): one
 ## object of it (`_shared`, made at the first ask), whose members are quicker to reach than statics.
-const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"ways_on"]
+const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"ways_on", &"_kernel"]
 
 static var _shared: AIWays = null
 
@@ -87,6 +94,27 @@ static var looked: int = 0
 static var asks: int = 0
 ## Way-finding on (the game's, always); a benchmark turns it off to time steering alone.
 static var ways_on: bool = true
+## The native module's `BodyKernel`, checked to hold AIWays' numbers (`way_configure`), or null (no
+## module, or switched off by a test or the benchmark): this machine's choice, never a result's.
+static var _kernel: Object = _native_kernel()
+
+
+## Whether the search runs in the native module's kernel.
+static func native_on() -> bool:
+	return _kernel != null
+
+
+## Run the search in the native module's kernel (when it is loaded) or in `_search`.
+static func use_native(on: bool) -> void:
+	_kernel = _native_kernel() if on else null
+
+
+static func _native_kernel() -> Object:
+	var kernel: Object = NativeScript.body_kernel()
+	# A library built before the search was added runs the GDScript, as does one whose numbers differ.
+	if kernel == null or not kernel.has_method(&"way_search") or not kernel.call(&"way_configure", {"GRID_CELLS": GRID_CELLS, "STRAIGHT": STRAIGHT, "DIAGONAL": DIAGONAL, "COST_WEIGHT": COST_WEIGHT, "GUESS_WEIGHT": GUESS_WEIGHT, "MOST_CELLS": MOST_CELLS, "KEY_BITS": KEY_BITS, "STEP_X": STEP_X, "STEP_Y": STEP_Y, "DIAGONAL_SIDES": DIAGONAL_SIDES}):
+		return null
+	return kernel
 
 
 ## The point a body of `radius` at `from` walks at now to get to `goal` over the ground: the farthest
@@ -117,7 +145,8 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 	var end: int = _goal_cell(grid, _cell_of(goal))
 	if start < 0 or end < 0 or start == end:
 		return Vector2.INF
-	if not _search(grid, start, end):
+	var found: bool = _search_native(grid, start, end) if _kernel != null else _search(grid, start, end)
+	if not found:
 		return Vector2.INF
 	# `_path` runs from the goal (0) back to the start (last).
 	var last: int = _path_count - 1
@@ -171,6 +200,8 @@ func _window(grid: RoomGrid, bounds: Rect2, from: Vector2, goal: Vector2) -> boo
 		_open.resize(cells)
 		_cost.resize(cells)
 		_came.resize(cells)
+		# A way holds each cell once at most: room for the longest (the kernel never grows it).
+		_path.resize(cells)
 		# Stamps start over in grown scratch, so no old stamp matches.
 		_seen.fill(0)
 		_shut.fill(0)
@@ -238,6 +269,19 @@ func _goal_cell(grid: RoomGrid, cell: int) -> int:
 		if best >= 0:
 			return best
 	return -1
+
+
+## `_search` in the native module's kernel, on this scratch in place; `_search` itself (logged by the
+## kernel) when it refuses the arrays.
+func _search_native(grid: RoomGrid, start: int, end: int) -> bool:
+	var found: Vector2i = _kernel.call(&"way_search", grid, _grid_x, _grid_y, _columns, _rows, _stamp, start, end, _seen, _shut, _open_seen, _open, _cost, _came, _heap, _path)
+	if found.x < 0:
+		# A fresh stamp: nothing the kernel may have written counts.
+		_stamp += 1
+		return _search(grid, start, end)
+	_looked = found.x
+	_path_count = found.y
+	return found.y > 0
 
 
 ## A* from `start` to `end` over the open cells (the start may be closed: a body at a lip). True with

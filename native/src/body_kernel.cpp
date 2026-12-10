@@ -440,4 +440,8 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pose_looks", "ids", "count", "clock", "layout", "keys", "start", "wind", "strike", "lead", "blow", "from", "side",
 								 "turned", "dir", "tint", "ended", "rows", "state"),
 			&BodyKernel::pose_looks);
+	ClassDB::bind_method(D_METHOD("way_configure", "config"), &BodyKernel::way_configure);
+	ClassDB::bind_method(D_METHOD("way_search", "grid", "grid_x", "grid_y", "columns", "rows", "stamp", "start", "end", "seen", "shut", "open_seen", "open",
+								 "cost", "came", "heap", "path"),
+			&BodyKernel::way_search);
 }

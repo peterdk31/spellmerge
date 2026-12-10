@@ -22,6 +22,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
@@ -259,6 +260,13 @@ var _later_size: PackedVector2Array = PackedVector2Array()
 var _later_walls: Array[Array] = []
 var _later_holes: Array[Array] = []
 var _later_at: PackedVector2Array = PackedVector2Array()
+## Each later room's mist node as made, by the same index (null: not made yet, or freed), and the
+## laid rooms' count of worlds, so a mist waiting for its frame (`laid_looks`) of a world gone is not made.
+var _later_made: Array[MistScript] = []
+var _later_world: int = 0
+## Where a later room's mist waits for its frame (Feel's `laid_looks.gd`; null: made as it is laid):
+## a mist is a room's slow look (its mask), so a far room's is made over the frames after a start.
+var laid_looks: LaidLooksScript = null
 var _feet: PackedVector2Array = PackedVector2Array()
 var _feet_count: int = 0
 ## The pool's material the stirs were last handed to, and their `version` then.
@@ -511,7 +519,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 
 ## The mists near a view (`_mist_seen`) stepped at Feel's clock `now`: each one's clock and stirs
 ## handed over here, then each room's parting worked out on a thread of its own (`jobs`; a mist's
-## grid is its own), then the pictures handed to their textures here, in the rooms' order.
+## grid is its own), then the pictures handed to their textures here, in the order the mists were made
+## (a far room's waits for its frame: `laid_looks`).
 func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	_mists_stepped = 0
 	if mist != null and _mist_seen(mist, seen):
@@ -1412,9 +1421,10 @@ func _fit_mist(at_once: bool) -> void:
 		# The light's buffer, again when the light was made anew under it.
 		mist.use_light(light.buffer())
 		light.read_by(&"mist", mist.material as ShaderMaterial)
-		for at in room_mists.size():
-			room_mists[at].use_light(light.buffer())
-			light.read_by(_later_key(at), room_mists[at].material as ShaderMaterial)
+		for at in _later_made.size():
+			if _later_made[at] != null:
+				_later_made[at].use_light(light.buffer())
+				light.read_by(_later_key(at), _later_made[at].material as ShaderMaterial)
 
 
 ## Later room `at`'s mist made (while the first room's is), as laid.
@@ -1431,9 +1441,19 @@ func _make_later_mist(at: int) -> void:
 	made.lay(_later_size[at], walls, holes, _later_at[at])
 	made.use(_later_data[at])
 	room_mists.append(made)
+	_later_made[at] = made
 	if light != null:
 		made.use_light(light.buffer())
 		light.read_by(_later_key(at), made.material as ShaderMaterial)
+
+
+## Later room `at`'s mist made now, when its world (`world`) is still laid, the first room's mist is
+## shown and it is not made already (a mist switched on meanwhile made every room's).
+func _make_later_mist_now(at: int, world: int) -> void:
+	if world != _later_world or mist == null or at >= _later_made.size() or _later_made[at] != null:
+		return
+	_make_later_mist(at)
+	_keep_mist_last()
 
 
 func _later_key(at: int) -> StringName:
@@ -1442,13 +1462,19 @@ func _later_key(at: int) -> StringName:
 
 ## Every later room's mist node freed (the laid rooms kept unless `forget`).
 func _free_later_mists(forget: bool) -> void:
-	for at in room_mists.size():
+	for at in _later_made.size():
+		var made: MistScript = _later_made[at]
+		if made == null:
+			continue
 		if light != null:
 			light.read_by(_later_key(at), null)
-		remove_child(room_mists[at])
-		room_mists[at].queue_free()
+		remove_child(made)
+		made.queue_free()
+		_later_made[at] = null
 	room_mists.clear()
 	if forget:
+		_later_world += 1
+		_later_made.clear()
 		_later_data.clear()
 		_later_size.resize(0)
 		_later_walls.clear()
@@ -1593,9 +1619,13 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 			_later_walls.append(walls.duplicate())
 			_later_holes.append(PieceShape.laid_holes(layout_root))
 			_later_at.append(piece.position if piece != null else Vector2.ZERO)
+			_later_made.append(null)
 			if mist != null:
-				_make_later_mist(_later_data.size() - 1)
-				_keep_mist_last()
+				var at: int = _later_data.size() - 1
+				if laid_looks == null:
+					_make_later_mist_now(at, _later_world)
+				else:
+					laid_looks.want(Rect2(_later_at[at], _later_size[at]), _make_later_mist_now.bind(at, _later_world))
 		return
 	_free_later_mists(true)
 	_world_walls = walls.duplicate()

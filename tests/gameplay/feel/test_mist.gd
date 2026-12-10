@@ -255,6 +255,9 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	layout.position = place
 	layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(1, 0))
 	bus.room_built.emit(later.id, 3, layout)
+	# A far room's mist waits for its frame (laid_looks.gd: open world OW10, "No hitch").
+	check(spectacle.room_mists.is_empty(), "the later room's mist is not made as it is laid")
+	check(feel.laid_looks().finish() >= 1, "it waits for its frame (with the piece's ground)")
 	check_equal(spectacle.room_mists.size(), 1, "the later room's own mist")
 	if spectacle.room_mists.is_empty():
 		return
@@ -273,6 +276,7 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 			break
 	if walkway != null:
 		bus.room_built.emit(walkway.id, 4, own(walkway.build(null)) as Node)
+		feel.laid_looks().finish()
 		check_equal(spectacle.room_mists.size(), 1, "a bridge draws none")
 	bus.spell_light_changed.emit(false)
 	check(spectacle.room_mists.is_empty(), "spell light off: freed with the first room's")
@@ -281,6 +285,20 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	check_equal(spectacle.room_mists[0].position if not spectacle.room_mists.is_empty() else Vector2.ZERO, place, "at its place")
 	bus.room_built.emit(first.id, 0, own(first.build(null)) as Node)
 	check(spectacle.room_mists.is_empty(), "a new world: the later rooms' mists go")
+	# One waiting for its frame when a new world is laid is never made.
+	var again := own(later.build(null)) as Node2D
+	again.position = place
+	bus.room_built.emit(later.id, 3, again)
+	bus.room_built.emit(first.id, 0, own(first.build(null)) as Node)
+	feel.laid_looks().finish()
+	check(spectacle.room_mists.is_empty(), "a new world: a later room's mist waiting for its frame is dropped")
+	# One waiting while the fog is switched on again is made once, not twice.
+	bus.room_built.emit(later.id, 3, again)
+	bus.spell_light_changed.emit(false)
+	bus.spell_light_changed.emit(true)
+	check_equal(spectacle.room_mists.size(), 1, "switched on again: every laid room's mist made, the waiting one's too")
+	feel.laid_looks().finish()
+	check_equal(spectacle.room_mists.size(), 1, "and not made again when its frame comes")
 
 
 # --- Parted by bodies -----------------------------------------------------------------------------

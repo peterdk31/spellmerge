@@ -227,10 +227,13 @@ func attach() -> void:
 		if stack != null and not stack.sigils.is_empty():
 			_tell_sigils(stack.number)
 	# What its relics do (run loop RL7b, RL7c): told now, and again whenever Combat asks (a body
-	# registered, a snapshot).
+	# registered, a snapshot). Its own body's Mover is handed it too: a loadout's relics (carried from
+	# the hub into a run) are worn as it is set up, and no change tells it then (Void Step's walk).
 	if actor.events != null and not actor.events.relics_asked.is_connected(_on_relics_asked):
 		actor.events.relics_asked.connect(_on_relics_asked)
-	_tell_relics()
+	var effects: RelicEffects = relic_effects()
+	_hand_mover(effects)
+	_tell_relics(effects)
 
 
 func detach() -> void:
@@ -1147,6 +1150,13 @@ func _fit_worn() -> void:
 			_worn[slot] = &""
 
 
+## Hand its own body's Mover what its relics do (`Mover.sense_relics`: Void Step's walk), as it attaches
+## and on every change.
+func _hand_mover(effects: RelicEffects) -> void:
+	if actor != null and actor.mover != null:
+		actor.mover.sense_relics(effects)
+
+
 ## Tell what its relics do (`relics_changed`): Combat and the HUD each read their part. `effects`: the
 ## summary already worked out (null: worked out here).
 func _tell_relics(effects: RelicEffects = null) -> void:
@@ -1622,8 +1632,7 @@ func _say_relics(tell_worn: bool = true) -> void:
 	var effects: RelicEffects = relic_effects()
 	if actor != null and actor.caster != null:
 		actor.caster.set_relic_effects(effects)
-	if actor != null and actor.mover != null:
-		actor.mover.sense_relics(effects)
+	_hand_mover(effects)
 	_tell_relics(effects)
 	for number: int in numbers():
 		_signals.staff_changed.emit(number)

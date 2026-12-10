@@ -9,7 +9,8 @@ extends "res://tests/support/suite.gd"
 ## - a sealed fight left across the void stays sealed with its foes in it, the wearer stands in no
 ##   room there (and may teleport from the map), and the room still clears;
 ## - an unfound secret room entered from the void is entered (its rewards) and stays locked;
-## - a gated room entered from the void opens, and nobody else is moved, unless a sealed fight holds it.
+## - a gated room entered from the void opens, and nobody else is moved, unless a sealed fight holds it;
+## - one carried in from the hub (its party's loadout wears it) walks the void from the run's first tick.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -75,8 +76,9 @@ func _on_entered(_room_id: StringName, number: int) -> void:
 
 
 ## The split map, the antechamber of kind `west_kind` (fight `west`) and the court of `east_kind`
-## (fight `east`), `players` seats, seat 0's wizard wearing Void Step.
-func _start(players: int, west_kind: StringName, east_kind: StringName, west: Array[StringName] = [], east: Array[StringName] = []) -> BiomeMap:
+## (fight `east`), `players` seats, seat 0's wizard wearing Void Step (taken in the run, or, with
+## `party`, as that party brings it in).
+func _start(players: int, west_kind: StringName, east_kind: StringName, west: Array[StringName] = [], east: Array[StringName] = [], party: PartyLoadout = null) -> BiomeMap:
 	var map: BiomeMap = BiomeMaps.split(registry)
 	map.room_kinds[WEST] = west_kind
 	map.room_kinds[EAST] = east_kind
@@ -86,9 +88,10 @@ func _start(players: int, west_kind: StringName, east_kind: StringName, west: Ar
 		_sources.append(walk)
 		frames.call("set_source", seat, walk)
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.of(west), RoomFight.of(east)]
-	check(flow.start_biome(0, map, fights), "the biome starts")
+	check(flow.start_biome(0, map, fights, party), "the biome starts")
 	_ticks(1)
-	check(_wizard(0).inventory.add(ItemStack.of(ItemKinds.RELIC, RELIC, 1)), "seat 0 takes Void Step")
+	if party == null:
+		check(_wizard(0).inventory.add(ItemStack.of(ItemKinds.RELIC, RELIC, 1)), "seat 0 takes Void Step")
 	check(_wizard(0).mover.walks_void, "and wears it")
 	return map
 
@@ -199,6 +202,27 @@ func test_entering_a_fight_from_the_void_enters_it_as_through_its_doorway() -> v
 	_ticks(240)
 	_sources[0].move = Vector2.ZERO
 	check(body.room == 0 and not _grid().is_void(body.place()), "without it, held at the nave's edge (%s)" % body.place())
+
+
+## The owner, 2026-12-09: "I could only walk out the edges in the hub, not in a run": a loadout's relics
+## are worn as its wizard is set up, and nothing told its body's Mover, so it wore Void Step and stopped
+## at every room's edge.
+func test_one_carried_in_from_the_hub_walks_the_void() -> void:
+	var loadout := PlayerLoadout.new()
+	check(loadout.add_stack(ItemKinds.bag_of(ItemKinds.RELIC), RELIC, 1) and loadout.set_worn([RELIC] as Array[StringName]), "a loadout that wears Void Step")
+	var party := PartyLoadout.new()
+	party.put(0, loadout)
+	_start(1, &"fight", &"fight", [IMP, IMP], [], party)
+	var body: Actor = _wizard(0)
+	check(body.inventory.worn_count(RELIC) == 1, "its wizard wears it")
+	check((projectiles.call(&"crosses_void", body.id) as bool), "its spells cross the void")
+	var route: PackedVector2Array = _route(0, WEST)
+	check(not route.is_empty(), "a way across the dark from the nave to the antechamber")
+	if route.is_empty():
+		return
+	var seen: Dictionary = {}
+	check(_walk_route(0, route, func() -> bool: return flow.life.has(WEST, RoomLife.ENTERED), seen), "walked off the nave's edge and across the dark, it enters the antechamber")
+	check(seen.has(&"void"), "standing over the void on the way (%s)" % [seen])
 
 
 func test_over_the_void_inside_a_rooms_rectangle_is_not_its_floor() -> void:

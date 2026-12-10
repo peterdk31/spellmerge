@@ -1,0 +1,182 @@
+extends "res://tests/support/suite.gd"
+## The laid pieces' slow looks drawn nearest the picture first (gameplay/feel/laid_looks.gd, open world
+## OW10 "No hitch"): a job whose piece the picture (grown by its margin) reaches is done before the
+## frame is shown, the others nearest first, at least one a frame; with no picture all at once; a new
+## world drops the last one's. And the ground a piece is drawn with that way is the ground drawn as it
+## is laid, pixel for pixel, in every mirroring, and so is a drawing kept and put on again
+## (ground_layout.gd, `_drawn`: "laying a template again draws nothing").
+# unit-test-heavy
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
+const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
+const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
+const EventsScript := preload("res://core/events/events.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+
+const ROOMS: StringName = &"rooms"
+## A picture of the shipped size in world pixels, at the world's origin.
+const PICTURE := Rect2(0.0, 0.0, 640.0, 360.0)
+## Rooms whose ground is compared (a few of the crypt's: a fight, the start, a walkway).
+const COMPARED: Array[StringName] = [&"arena_04", &"crypt_start", &"crypt_bridge_64"]
+const MIRRORINGS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+
+
+func _registry() -> RegistryScript:
+	return root.get_node("/root/Registry") as RegistryScript
+
+
+func _looks() -> LaidLooksScript:
+	return own(LaidLooksScript.new()) as LaidLooksScript
+
+
+func test_what_the_picture_reaches_is_done_before_the_frame_and_the_rest_nearest_first() -> void:
+	var looks: LaidLooksScript = _looks()
+	var order: Array[String] = []
+	looks.want(Rect2(5000.0, 0.0, 600.0, 400.0), func() -> void: order.append("far"))
+	looks.want(Rect2(100.0, 100.0, 600.0, 400.0), func() -> void: order.append("in view"))
+	looks.want(Rect2(900.0, 0.0, 300.0, 300.0), func() -> void: order.append("near the edge"))
+	looks.want(Rect2(2000.0, 0.0, 600.0, 400.0), func() -> void: order.append("nearer"))
+	check(order.is_empty(), "nothing is done as it is handed over")
+	check_equal(looks.waiting(), 4, "all four wait")
+	looks.step(PICTURE)
+	check(order.has("in view"), "a piece in the picture is done in the frame")
+	check(order.has("near the edge"), "so is one within the margin past its edge (half a picture)")
+	check(not order.has("far") or order.find("nearer") < order.find("far"), "the far ones nearest first")
+	check(order.find("in view") < order.find("nearer") or not order.has("nearer"), "the ones the picture reaches before the others")
+	var steps: int = 0
+	while looks.waiting() > 0 and steps < 8:
+		looks.step(PICTURE)
+		steps += 1
+	check_equal(order, ["in view", "near the edge", "nearer", "far"] as Array[String], "every job done, the picture's first and then nearest first")
+	check_equal(looks.step(PICTURE), 0, "nothing more to do")
+
+
+func test_a_far_job_waits_but_at_least_one_is_done_a_frame() -> void:
+	var looks: LaidLooksScript = _looks()
+	var done: Array[int] = [0]
+	for k in 3:
+		looks.want(Rect2(4000.0 + 1000.0 * k, 0.0, 100.0, 100.0), func() -> void:
+			done[0] += 1
+			# Each costs more than a frame's budget, so one is done a frame.
+			var until: int = Time.get_ticks_usec() + LaidLooksScript.BUDGET_USEC + 1000
+			while Time.get_ticks_usec() < until:
+				pass)
+	check_equal(looks.step(PICTURE), 1, "one far job a frame when it takes the budget")
+	check_equal(looks.step(PICTURE), 1, "and the next frame the next")
+	check_equal(done[0], 2, "two done in two frames")
+
+
+func test_with_no_picture_everything_is_done_at_once() -> void:
+	var looks: LaidLooksScript = _looks()
+	var done: Array[int] = [0]
+	for k in 3:
+		looks.want(Rect2(4000.0 * k, 0.0, 100.0, 100.0), func() -> void: done[0] += 1)
+	check_equal(looks.step(Rect2()), 3, "no camera yet: nothing can be told apart, so all are done")
+	check_equal(done[0], 3, "every job ran")
+
+
+func test_not_deferred_does_it_at_once() -> void:
+	var looks: LaidLooksScript = _looks()
+	looks.deferred = false
+	var done: Array[int] = [0]
+	looks.want(Rect2(9000.0, 0.0, 10.0, 10.0), func() -> void: done[0] += 1)
+	check_equal(done[0], 1, "done as it is handed over")
+	check_equal(looks.waiting(), 0, "nothing waits")
+
+
+func test_a_new_world_drops_the_last_ones_jobs() -> void:
+	var events: EventsScript = own(EventsScript.new()) as EventsScript
+	var looks: LaidLooksScript = _looks()
+	looks.events = events
+	looks._ready()
+	var done: Array[int] = [0]
+	looks.want(Rect2(9000.0, 0.0, 10.0, 10.0), func() -> void: done[0] += 1)
+	events.room_built.emit(&"crypt_start", 3, null)
+	check_equal(looks.waiting(), 1, "a later piece laid keeps what waits")
+	events.room_built.emit(&"crypt_start", EventsScript.FIRST_ROOM, null)
+	check_equal(looks.waiting(), 0, "a new world's first piece drops it")
+	looks.finish()
+	check_equal(done[0], 0, "never done")
+	ViewLater.unhear(events.room_built, looks._on_room_built)
+
+
+func test_a_piece_drawn_later_or_again_is_drawn_exactly_as_before() -> void:
+	var registry: RegistryScript = _registry()
+	for room_id: StringName in COMPARED:
+		var room := registry.get_resource(ROOMS, room_id) as RoomBase
+		check(room != null and room.ground_shape != null, "%s: a room with a shape" % room_id)
+		if room == null or room.ground_shape == null:
+			continue
+		for mirror: Vector2i in MIRRORINGS:
+			var name: String = "%s mirrored %s" % [room_id, mirror]
+			# As before: drawn as it is laid, by a part that keeps nothing.
+			var plain_part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+			plain_part.registry = registry
+			var before: Node = _laid(room, mirror)
+			check(plain_part.lay(room, before), "%s: drawn as it is laid" % name)
+			# Now: heard, waiting for its frame, then drawn; then a second piece laid the same way.
+			var events: EventsScript = own(EventsScript.new()) as EventsScript
+			var looks: LaidLooksScript = _looks()
+			var part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+			part.registry = registry
+			part.events = events
+			part.later = looks
+			part._ready()
+			var later: Node = _laid(room, mirror)
+			var baked: Texture2D = (later.get_node("Floor") as Sprite2D).texture
+			events.room_built.emit(room.id, 2, later)
+			check((later.get_node("Floor") as Sprite2D).texture == baked, "%s: not drawn as it is heard" % name)
+			check_equal(looks.waiting(), 1, "%s: its drawing waits for its frame" % name)
+			looks.finish()
+			check_equal(part.drawn, 1, "%s: drawn once its frame comes" % name)
+			var kept: bool = part.is_kept(room, mirror)
+			if room.walkway:
+				check(kept, "%s: a walkway's drawing is kept" % name)
+			var again: Node = _laid(room, mirror)
+			events.room_built.emit(room.id, 3, again)
+			looks.finish()
+			check_equal(part.drawn, 1 if kept else 2, "%s: laid again the same way, drawn again only when not kept" % name)
+			check_equal(part.reused, 1 if kept else 0, "%s: a kept drawing is put on" % name)
+			_check_same(before, later, "%s, drawn later" % name)
+			_check_same(before, again, "%s, laid again" % name)
+			ViewLater.unhear(events.room_built, part._on_room_built)
+			for node: Node in [before, later, again]:
+				node.free()
+
+
+## The room laid as a biome lays a piece, mirrored by `mirror`.
+func _laid(room: RoomBase, mirror: Vector2i) -> Node:
+	var layout: Node = room.build()
+	layout.set_meta(ShapeScript.MIRROR_META, mirror)
+	return layout
+
+
+## Every drawn picture of `a`'s ground the same as `b`'s, byte for byte, and its mote lines.
+func _check_same(a: Node, b: Node, name: String) -> void:
+	var ground_a := a.get_node("Floor") as Sprite2D
+	var ground_b := b.get_node("Floor") as Sprite2D
+	for path: String in [".", "Detail", "Glow"]:
+		_check_texture(ground_a.get_node_or_null(path) as Sprite2D, ground_b.get_node_or_null(path) as Sprite2D, "%s: %s" % [name, path])
+	for part: String in ["Underside", "WallArt"]:
+		_check_texture(ground_a.find_child(part, true, false) as Sprite2D, ground_b.find_child(part, true, false) as Sprite2D, "%s: %s" % [name, part])
+	var lines_a: Array = _lines(ground_a)
+	var lines_b: Array = _lines(ground_b)
+	check(lines_a == lines_b, "%s: the same rims and drips" % name)
+
+
+func _check_texture(a: Sprite2D, b: Sprite2D, name: String) -> void:
+	if a == null or b == null:
+		check(a == null and b == null, "%s: in both or neither" % name)
+		return
+	check_equal(a.visible, b.visible, "%s: shown alike" % name)
+	if a.texture == null or b.texture == null:
+		check(a.texture == null and b.texture == null, "%s: a picture in both or neither" % name)
+		return
+	check(a.texture.get_image().get_data() == b.texture.get_image().get_data(), "%s: the same pixels" % name)
+
+
+func _lines(ground: Node) -> Array:
+	var found: Array = []
+	for child: Node in ground.get_children():
+		if child is Line2D and child.is_in_group(MoteSource.GROUP):
+			found.append([String(child.name), (child as Line2D).points])
+	return found

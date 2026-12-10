@@ -158,6 +158,8 @@ func test_every_piece_is_announced_so_a_mirrored_one_is_drawn_mirrored() -> void
 	input.add_virtual_device(0)
 	check(flow.start_biome(0, map, [] as Array[RoomFight]), "the biome starts")
 	events.disconnect("room_built", hear)
+	# A far piece's drawing waits for its frame (gameplay/feel/laid_looks.gd); every one drawn now.
+	root.get_node("Feel").call("laid_looks").call("finish")
 	# Every piece is announced (`room_built`), so Feel's ground hears each one as it is laid.
 	check_equal(laid.size(), map.rooms() + map.bridges(), "every room and bridge is announced as it is laid")
 	# Each mirrored piece is drawn mirrored; an unmirrored one keeps its baked art, which is the
@@ -171,7 +173,7 @@ func test_every_piece_is_announced_so_a_mirrored_one_is_drawn_mirrored() -> void
 		else:
 			check(not (floor_sprite.texture is ImageTexture), "%s: unmirrored, its floor is its baked art" % layout.name)
 	check(mirrored >= 1, "the map lays a mirrored piece")
-	check_equal(int(ground.get(&"drawn")) - before, mirrored, "every mirrored piece's ground is drawn as it is laid, and only those")
+	check_equal(int(ground.get(&"drawn")) - before, mirrored, "every mirrored piece's ground is drawn once laid, and only those")
 	var nave: Node = flow.biome.room_layout(0)
 	check_equal(nave.get_meta(PieceShape.GROUND_MIRROR_META), Vector2i(1, 1), "the nave says it is mirrored")
 	check((nave.get_node("Floor") as Sprite2D).texture is ImageTexture, "and its floor is the one drawn mirrored")

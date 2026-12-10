@@ -104,6 +104,8 @@ func test_a_laid_room_gets_its_ground_drawn_quickly() -> void:
 			fresh.append(_mirrored(room.build()))
 		var next: Array[int] = [0]
 		var timed: WallClock.Timed = WallClock.against(func() -> void:
+			# Each a first drawing: the one kept from the last lay let go (ground_layout.gd, `_drawn`).
+			part.forget_drawn()
 			part.lay(room, fresh[next[0]])
 			next[0] += 1, WallClock.native_reference, LAY_RUNS)
 		for made: Node in fresh:

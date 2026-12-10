@@ -175,6 +175,7 @@ const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 ## Beams on screen per player: one cast makes at most 24 shots (the spell limit),
 ## so a split fan is drawn whole; past that the player's oldest slot is taken over.
 const SHOWN_BEAMS_PER_PLAYER: int = 24
@@ -576,6 +577,9 @@ var _floor_readers_version: int = -1
 ## The room's ground, drawn again from its shape as it is laid out (`ground/ground_layout.gd`,
 ## connected biomes CB4).
 var _ground_layout: GroundLayoutScript = null
+## The laid pieces' slow looks (their ground drawn again, their mists), drawn nearest the picture
+## first (`laid_looks.gd`, open world OW10 "No hitch"): the ground's and the spectacle's.
+var _laid_looks: LaidLooksScript = null
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
@@ -1036,10 +1040,16 @@ func _ready() -> void:
 	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
+	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
+	_laid_looks = LaidLooksScript.new()
+	_laid_looks.name = "LaidLooks"
+	_laid_looks.events = events
+	add_child(_laid_looks)
 	_ground_layout = GroundLayoutScript.new()
 	_ground_layout.name = "Ground"
 	_ground_layout.events = events
 	_ground_layout.registry = registry
+	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
@@ -1051,6 +1061,7 @@ func _ready() -> void:
 	_spectacle.name = "Spectacle"
 	_spectacle.events = events
 	_spectacle.registry = registry
+	_spectacle.laid_looks = _laid_looks
 	_spectacle.particles_enabled = particles_enabled
 	add_child(_spectacle)
 	# Burning cover's embers and smoke cool through the spectacle's ramps (GC8).
@@ -1433,6 +1444,10 @@ func step(real_delta: float) -> void:
 		_job_view._tell_hud_corners()
 		_spectacle.set_split(split_screen.views(), split_screen.mote_share(), split_screen.light_downscale())
 	_job_view._step_effects(real_delta)
+	# The laid pieces' slow looks the picture reaches, before anything of them draws (the camera is
+	# placed by now), then the nearest others within the frame's budget.
+	if _laid_looks != null:
+		_laid_looks.step(_job_view._picture())
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
@@ -1899,6 +1914,11 @@ func motes() -> MotesScript:
 ## screenshots).
 func cover() -> CoverScript:
 	return _cover_rooms.first() if _cover_rooms != null else null
+
+
+## The laid pieces' slow looks waiting for their frames (`laid_looks.gd`), for tests and the screenshots.
+func laid_looks() -> LaidLooksScript:
+	return _laid_looks
 
 
 ## Every room's ground cover's look (`cover_rooms.gd`: `view_of(number)`), for tests.

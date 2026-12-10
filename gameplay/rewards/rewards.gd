@@ -1066,24 +1066,26 @@ func _party_stat(stat: StringName) -> float:
 
 
 ## The run filled room `room` with `enemies`: its foes that drop cards (not a boss) are its budget's
-## count (`Loot.filled`); an id the registry has no enemy of never stands, so never counts.
-func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName], _elite_staffs: Array) -> void:
+## count, and `loot_scale` how much richer its drops are (`Loot.filled`; open-world OW2); an id the
+## registry has no enemy of never stands, so never counts.
+func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName], _elite_staffs: Array, loot_scale: float) -> void:
 	var foes: int = 0
 	for id: StringName in enemies:
 		var data: EnemyBase = _enemy_data_of(id)
 		if data != null and data.scene != null and not data.boss:
 			foes += 1
-	loot.filled(room, foes)
+	loot.filled(room, foes, loot_scale)
 
 
 ## Room `room`'s fight began with the wizards of `seats` in it: its card budget, the sum of their
-## `loot_cards`, rounded, frozen now (`Loot.begin`).
+## `loot_cards` times the room's loot scale (`Loot.scale_of`; open-world OW2: a side fight's 1.5),
+## rounded, frozen now (`Loot.begin`).
 func _on_room_fight_begun(room: int, seats: PackedInt32Array) -> void:
 	var due: float = 0.0
 	for seat: int in seats:
 		if seat >= 0 and seat < SEATS:
 			due += stat_of(seat, &"loot_cards")
-	loot.begin(room, roundi(due))
+	loot.begin(room, roundi(due * loot.scale_of(room)))
 
 
 ## The enemy or boss `id` (`EnemyBase.FOLDERS`, in turn), or null.

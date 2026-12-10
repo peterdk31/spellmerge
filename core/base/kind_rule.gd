@@ -59,6 +59,14 @@ const MOST_PER_RUN: int = 64
 ## the line it replaces stands there instead. A biome whose content cannot fill it leaves the line
 ## out (`required` false), so its map is as before.
 @export var replaces: StringName = &""
+## True when a room of it stands only off the way to the boss (open-world OW2, decision 10: the
+## treasure rooms, the Spellmerger, the shop and the challenge room), at least `off_way_least` joins
+## from the nearest room on a shortest way from the start room to the boss (`BiomeMap.way_distances`),
+## so a party may rush the boss past every one of them. Never the way's end or the room before it.
+@export var off_way: bool = false
+## How many joins (bridges and runes) a room of an `off_way` line stands from the way at least
+## (1: any room off it).
+@export_range(1, 32) var off_way_least: int = 1
 
 
 ## Rule `kind` from `first` to `last` (rows; below 0 from the end) at `of_weight`.
@@ -129,6 +137,8 @@ func problems(known: Array[StringName]) -> PackedStringArray:
 			found.append("Kind rule '%s': replaces '%s', no room kind of that id." % [kind, replaces])
 		if least != 0 or not (chance > 0.0) or max_per_run == 0 or stands_deepest() or before_end:
 			found.append("Kind rule '%s': it stands in place of '%s' (replaces): least 0, a chance above 0 and a max_per_run, never the way's end or before it." % [kind, replaces])
+	if off_way and (stands_deepest() or before_end or off_way_least < 1):
+		found.append("Kind rule '%s': it stands off the way (off_way): never the way's end or the room before it, and off_way_least 1 at least." % kind)
 	if before_end and (max_per_run != 1 or dead_end or stands_deepest()):
 		found.append("Kind rule '%s': it stands just before the way's end (before_end): max_per_run 1, no dead end, not the way's end itself." % kind)
 	for before: StringName in not_after:

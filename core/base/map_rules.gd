@@ -18,6 +18,11 @@ extends Resource
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
+## The most a side fight's loot may be scaled (`off_way_loot`).
+const MOST_OFF_WAY_LOOT: float = 4.0
+## How many times a biome may hold one template: once in each mirroring (open-world OW1, decision 11:
+## unique first, then mirrored repeats; `PieceShape.MIRRORINGS`).
+const MOST_REPEATS: int = 4
 ## The ways a secret room is reached (`secret_ways`, by index).
 const SECRET_BRIDGE: int = 0
 const SECRET_WALL: int = 1
@@ -66,6 +71,11 @@ const SECRET_WAYS: int = 3
 ## (its two sockets' distance along the grid; `biome_walkways` leaves a longer walkway out). 0: any
 ## length (the owner, 2026-12-08: the crypt's bridges a short neck, 64 px, so a walk keeps its pace).
 @export_range(0, 2048, 32) var longest_bridge: float = 0.0
+## How much richer a fight off the way to the boss is (open-world OW2, decision 10, the owner's answer
+## 10: a side fight gets 1.5x the cards and one tier step): its card budget times this, its cards'
+## tiers a step richer where it is above 1 (`LootRules.richer_of`). A fight on a shortest way to the
+## boss keeps 1 (`BiomeGenerator.loot_scales`). 1: side fights as any other.
+@export_range(1.0, 4.0, 0.05) var off_way_loot: float = 1.0
 
 @export_group("Elites")
 ## Elites (connected biomes CB11, decision 24): an enemy with more health, one extra card in its staff
@@ -112,11 +122,13 @@ func start_only() -> bool:
 ## styles' (`MapStyle.problems`), a bad line of the table; no start room template with a socket; not
 ## one line standing deepest (the boss: `KindRule.stands_deepest`, least and max_per_run 1); no line
 ## without a limit to fill the rooms past the fixed and chance ones; more fixed rooms than
-## `rooms_max`; fewer fixed fights off the dead ends than `fights_on_way`; a needed line no template
-## of the biome with a socket hosts, or with fewer templates than its `least` (a template stands once
-## a biome) or no enemy or boss to fill it; no fight template with two sockets (a room on the way has
-## a way in and a way on); no walkway of the biome with two sockets; and fewer templates than
-## `rooms_min`.
+## `rooms_max`; fewer fixed fights off the dead ends and off-way lines than `fights_on_way`; a needed
+## line no template of the biome with a socket hosts, or too few templates for its `least`, or no enemy
+## or boss to fill it; too few fight templates with two sockets for the way's fights (a room on the
+## way has a way in and a way on); no walkway of the biome with two sockets; and too few templates for
+## `rooms_min`. "Too few" is only what open-world OW1's repeats need (decision 11): a template stands
+## once in each of its MOST_REPEATS mirrorings a biome, and never two neighbours alike, so two at
+## least where more than one room needs them; the generator places every template once first.
 func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = _biome_range_problems()
 	if not found.is_empty():
@@ -174,12 +186,12 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		var fights: bool = of_kind.fill == RoomKind.FILL_ENEMIES
 		if of_kind.fill == RoomKind.FILL_ELITES or (fights and elite_depth >= 0 and elite_chance > 0.0):
 			has_elites = true
-		if fights and not rule.dead_end:
+		if fights and not rule.dead_end and not rule.off_way:
 			fixed_fights += rule.least
 			for room: RoomBase in biome_templates(content, shapes, rule.kind, 2):
 				spine_templates[room.id] = true
-		if hosts.size() < rule.least:
-			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once a biome)." % [biome, rule.kind, rule.least, hosts.size(), biome])
+		if hosts.size() * MOST_REPEATS < rule.least:
+			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), biome, MOST_REPEATS])
 	for rule: KindRule in kinds:
 		if rule == null or rule.replaces == &"":
 			continue
@@ -208,14 +220,14 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append("%s: %d fixed rooms (each kind's least, the boss's too), more than rooms_max %d." % [biome, fixed + 1, rooms_max])
 	if fixed_fights < fights_on_way:
 		found.append("%s: %d fights fixed (the least of kinds filled with enemies, not dead ends), fewer than the %d on the way to the boss (fights_on_way)." % [biome, fixed_fights, fights_on_way])
-	if spine_templates.size() < fights_on_way:
-		found.append("%s: %d %s rooms hosting a fight have two sockets, fewer than the %d fights on the way to the boss (a room on the way has a way in and a way on, and a template stands once a biome)." % [biome, spine_templates.size(), biome, fights_on_way])
+	if spine_templates.size() * MOST_REPEATS < fights_on_way or (fights_on_way > 1 and spine_templates.size() < 2):
+		found.append("%s: %d %s rooms hosting a fight have two sockets, too few for the %d fights on the way to the boss (a room on the way has a way in and a way on, a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, spine_templates.size(), biome, fights_on_way, MOST_REPEATS])
 	if biome_walkways(content, shapes).is_empty():
 		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, biome, (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
 		found.append("%s: its rooms may hold elites (a challenge room, or elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
-	if used.size() < rooms_min:
-		found.append("%s: %d %s rooms with a socket host its kinds, fewer than rooms_min %d (a template stands once a biome)." % [biome, used.size(), biome, rooms_min])
+	if used.size() * MOST_REPEATS < rooms_min or (rooms_min > 1 and used.size() < 2):
+		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
 	return found
 
 
@@ -256,6 +268,8 @@ func _biome_range_problems() -> PackedStringArray:
 		found.append("%s: elite_chance %s; 0 to 1." % [biome, elite_chance])
 	if room_budget < 1:
 		found.append("%s: room_budget %d; at least 1." % [biome, room_budget])
+	if not (off_way_loot >= 1.0 and off_way_loot <= MOST_OFF_WAY_LOOT):
+		found.append("%s: off_way_loot %s; 1 to %s." % [biome, off_way_loot, MOST_OFF_WAY_LOOT])
 	if not (room_gap >= 0.0) or not (longest_bridge >= 0.0):
 		found.append("%s: room_gap %s and longest_bridge %s; 0 or more." % [biome, room_gap, longest_bridge])
 	if secret_ways.size() > SECRET_WAYS:

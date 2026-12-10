@@ -33,7 +33,7 @@ func take() -> void:
 		return
 	# What the run area tells as a run begins (a test map has no run): the room's foes and the
 	# run's changes.
-	events.run_room_filled.emit(WEST, enemies, 1.0, 99, 0, 0.0, [] as Array[StringName], [])
+	events.run_room_filled.emit(WEST, enemies, 1.0, 99, 0, 0.0, [] as Array[StringName], [], 1.0)
 	events.run_stats_ruled.emit([StatChange.make(&"loot_cards", 5.0), StatChange.make(&"loot_luck", 0.8)] as Array[StatChange])
 	await settle(20)
 	var wizard := flow.call("get_wizard", 0) as Node2D

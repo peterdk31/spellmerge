@@ -9,7 +9,10 @@ extends RefCounted
 ## - **A room's card budget:** a fight room's foes that drop (`filled`: its enemies as the run filled
 ##   it, `run_room_filled`, bosses left out, a refill counted from the start) and, as its fight
 ##   begins (`begin`, from Flow's `room_fight_begun`), the cards it gives (`cards_due`: the present
-##   players' `loot_cards`, rounded), frozen then: a seat that joins or leaves later changes nothing.
+##   players' `loot_cards` times the room's loot scale, rounded), frozen then: a seat that joins or
+##   leaves later changes nothing. A fight off the way to the boss is richer (open-world OW2,
+##   decision 10): its loot scale (`run_room_filled`, `MapRules.off_way_loot`, 1.5 in the crypt) times
+##   its budget, and its cards' tiers a step richer (`LootRules.richer_of`).
 ## - **A foe's death draws on its home room's budget** (`draw`): one roll (DROP_PURPOSE, keyed by the
 ##   room, counted by `_drop_rolls`), `floor(due / left)` cards and one more with chance
 ##   `frac(due / left)`; then `left` falls by one and `due` by what it gave. Drawing without
@@ -29,8 +32,9 @@ const CARD_PURPOSE: StringName = &"loot_card"
 ## No fight begun in a room (`_due`).
 const NOT_BEGUN: int = -1
 
-## By room: the foes that drop as the run filled it (`filled`).
+## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).
 var _filled: PackedInt32Array = PackedInt32Array()
+var _scale: PackedFloat32Array = PackedFloat32Array()
 ## By room: the cards still to drop (NOT_BEGUN before its fight), the foes still to die and the fights
 ## begun before its own (the lean's depth).
 var _due: PackedInt32Array = PackedInt32Array()
@@ -44,13 +48,15 @@ var _tier_rolls: int = 0
 var _card_rolls: int = 0
 
 
-## Room `room` was filled with `foes` foes that drop (bosses and adds left out). A room filled again
-## (a new biome's) starts over.
-func filled(room: int, foes: int) -> void:
+## Room `room` was filled with `foes` foes that drop (bosses and adds left out), its drops `scale`
+## times richer (`run_room_filled`'s loot scale; below 1 counts as 1). A room filled again (a new
+## biome's) starts over.
+func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	if room < 0:
 		return
 	_grow(room)
 	_filled[room] = maxi(foes, 0)
+	_scale[room] = maxf(scale, 1.0)
 	_due[room] = NOT_BEGUN
 	_left[room] = 0
 
@@ -95,12 +101,17 @@ func draw(room: int, sim: Sim) -> int:
 func card(room: int, sim: Sim, cards: RewardCards, tiers: PackedInt32Array, weights: PackedFloat64Array, luck: float) -> StringName:
 	if cards == null or cards.size() == 0 or tiers.size() != cards.size() or weights.size() != cards.size():
 		return &""
-	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck, depth_of(room)), sim.chance(TIER_PURPOSE, room, _tier_rolls))
+	var tier: int = LootRules.tier_of(LootRules.tier_weights(luck, depth_of(room), LootRules.richer_of(scale_of(room))), sim.chance(TIER_PURPOSE, room, _tier_rolls))
 	_tier_rolls += 1
 	var among := of_tier(tiers, tier)
 	var picked: int = LootLean.pick(weights, among, sim.chance(CARD_PURPOSE, room, _card_rolls))
 	_card_rolls += 1
 	return cards.ids[picked] if picked >= 0 else &""
+
+
+## Room `room`'s loot scale (`filled`; 1 for a room never filled).
+func scale_of(room: int) -> float:
+	return _scale[room] if room >= 0 and room < _scale.size() else 1.0
 
 
 ## The fights begun before room `room`'s (the lean's and the tiers' depth; 0 for a room with none begun).
@@ -152,6 +163,7 @@ func left_of(room: int) -> int:
 func _grow(room: int) -> void:
 	while _filled.size() <= room:
 		_filled.append(0)
+		_scale.append(1.0)
 		_due.append(NOT_BEGUN)
 		_left.append(0)
 		_depth.append(0)

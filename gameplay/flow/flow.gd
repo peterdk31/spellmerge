@@ -789,7 +789,7 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 
 ## The run area's fight of room `room` (`run_room_filled`), kept as a `RoomFight`. Heard only while
 ## Flow asks (`_begin_run_of_rooms`).
-func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array) -> void:
+func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, _loot_scale: float) -> void:
 	if not _asking or room < 0:
 		return
 	while _chosen_fights.size() <= room:

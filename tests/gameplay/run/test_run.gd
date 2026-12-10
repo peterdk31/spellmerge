@@ -48,8 +48,8 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], staffs: Array) -> void:
-	answers.append([&"filled", room, enemies.duplicate(), scale, group, refill_at, stagger])
+func _on_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], staffs: Array, loot_scale: float) -> void:
+	answers.append([&"filled", room, enemies.duplicate(), scale, group, refill_at, stagger, loot_scale])
 	filled_elites[room] = [elites.duplicate(), staffs.duplicate(true)]
 
 
@@ -82,6 +82,7 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 	check_equal(SimHash.of(map), SimHash.of(_map_of(_crypt(), 41)), "the map is the generator's for the run's seed")
 	check_equal(answers.size(), map.rooms() + 1, "a fight a room, then the map")
 	var rules: MapRules = _crypt().biomes[0]
+	var side_fights: int = 0
 	for room in mini(map.rooms(), answers.size()):
 		var told: Array = answers[room]
 		check_equal(told[0], &"filled", "room %d: its fight first" % room)
@@ -91,6 +92,10 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 		var enemies: Array[StringName] = map.enemies_of(room)
 		var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, map.room_scales[room])) if not enemies.is_empty() else [0, 0, 0.0]
 		check_equal([told[4], told[5]], [pace[0], pace[1]], "room %d: its pace, by its scaled budget" % room)
+		# Open-world OW2: a fight off the way to the boss is told with the biome's off_way_loot.
+		check_equal(told[7], BiomeGenerator.loot_scales(map, rules, (_registry().call("run_content") as RunContent))[room], "room %d: its loot scale" % room)
+		side_fights += 1 if told[7] > 1.0 else 0
+	check(side_fights > 0, "some fight off the way is richer (%d)" % side_fights)
 	check(map.enemies_of(0).is_empty(), "the start room holds no fight")
 	var chosen: Array = answers.back()
 	check_equal(chosen[0], &"chosen", "the map last")

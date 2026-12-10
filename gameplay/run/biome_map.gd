@@ -215,6 +215,49 @@ func work_out_depths() -> void:
 				queue.append(other)
 
 
+## How many joins (bridges and runes) each room stands from the way to room `goal` (open-world OW2,
+## `KindRule.off_way`): 0 for a room on a shortest way from the start room to `goal` (the start room
+## and `goal` too), else the fewest joins to such a room; -1 for a room no join reaches. Worked out
+## from the joins alone, so it is derived, never state.
+func way_distances(goal: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(rooms())
+	out.fill(-1)
+	if goal < 0 or goal >= rooms():
+		return out
+	var joined: Array[PackedInt32Array] = []
+	for room in rooms():
+		joined.append(neighbours(room))
+	var from_start: PackedInt32Array = _spread(joined, PackedInt32Array([0]))
+	var from_goal: PackedInt32Array = _spread(joined, PackedInt32Array([goal]))
+	var way := PackedInt32Array()
+	for room in rooms():
+		if from_start[room] >= 0 and from_goal[room] >= 0 and from_start[room] + from_goal[room] == from_start[goal]:
+			way.append(room)
+	return _spread(joined, way)
+
+
+## The fewest joins from any room of `sources` to each room over `joined` (each room's neighbours),
+## -1 where none reaches.
+func _spread(joined: Array[PackedInt32Array], sources: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(joined.size())
+	out.fill(-1)
+	var queue := PackedInt32Array()
+	for room: int in sources:
+		out[room] = 0
+		queue.append(room)
+	var head: int = 0
+	while head < queue.size():
+		var room: int = queue[head]
+		head += 1
+		for other: int in joined[room]:
+			if other >= 0 and other < joined.size() and out[other] < 0:
+				out[other] = out[room] + 1
+				queue.append(other)
+	return out
+
+
 ## True when `other` is the same map, row for row.
 func same_as(other: BiomeMap) -> bool:
 	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths

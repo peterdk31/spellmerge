@@ -61,6 +61,8 @@ var _solved: PackedByteArray = PackedByteArray()
 var _lit: PackedFloat32Array = PackedFloat32Array()
 var _drawn: PackedVector2Array = PackedVector2Array()
 var _glow: PackedFloat32Array = PackedFloat32Array()
+## By puzzle: how tall its braziers' flames are drawn (0 ... 1 of their height), easing to the time left.
+var _flame: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -107,7 +109,7 @@ func is_resetting(at: int) -> bool:
 ## True while some look still moves toward its state.
 func is_moving() -> bool:
 	for at in _gate.size():
-		if _glow[at] != (1.0 if _solved[at] != 0 else 0.0) or _reset_left[at] > 0.0:
+		if _glow[at] != (1.0 if _solved[at] != 0 else 0.0) or _reset_left[at] > 0.0 or _flame[at] != _flame_wanted(at):
 			return true
 		var pieces: PackedVector2Array = _pieces[at]
 		for piece in mini(pieces.size(), PIECES):
@@ -130,6 +132,10 @@ func advance(seconds: float) -> void:
 		if _left[at] > 0.0 and _solved[at] == 0:
 			_left[at] = maxf(_left[at] - seconds, 0.0)
 			moved = true
+		var flame: float = move_toward(_flame[at], _flame_wanted(at), seconds / LIGHT_SECONDS)
+		if flame != _flame[at]:
+			_flame[at] = flame
+			moved = true
 		var pieces: PackedVector2Array = _pieces[at]
 		for piece in mini(pieces.size(), PIECES):
 			var row: int = at * PIECES + piece
@@ -147,6 +153,16 @@ func advance(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+## How tall puzzle `at`'s flames are wanted: their share of the time left while it runs, full once
+## solved; held as they were while they go out (a reset), so they shrink and fade, never jump.
+func _flame_wanted(at: int) -> float:
+	if _solved[at] != 0:
+		return 1.0
+	if _left[at] > 0.0:
+		return clampf(_left[at] / Puzzles.BRAZIER_SECONDS, 0.0, 1.0)
+	return _flame[at] if _progress[at] == 0 else 1.0
 
 
 ## How lit piece `piece` of puzzle `at` is wanted (0 ... 1): a rune stepped, a brazier lit, a plate
@@ -187,6 +203,7 @@ func _on_puzzle_shown(puzzle: int, gate: StringName, area: Rect2, pieces: Packed
 		_reset_left.append(0.0)
 		_solved.append(0)
 		_glow.append(0.0)
+		_flame.append(1.0)
 		for piece in PIECES:
 			_lit.append(0.0)
 			_drawn.append(Vector2.ZERO)
@@ -206,6 +223,7 @@ func _on_puzzle_shown(puzzle: int, gate: StringName, area: Rect2, pieces: Packed
 		# First told (a biome laid, a restore): drawn as it stands.
 		_glow[at] = 1.0 if solved else 0.0
 		_reset_left[at] = resetting
+		_flame[at] = 1.0 if solved or left <= 0.0 else clampf(left / Puzzles.BRAZIER_SECONDS, 0.0, 1.0)
 		for piece in mini(pieces.size(), PIECES):
 			_lit[at * PIECES + piece] = _light_wanted(at, piece)
 			_drawn[at * PIECES + piece] = pieces[piece]
@@ -224,6 +242,7 @@ func _remove(at: int) -> void:
 	_reset_left.remove_at(at)
 	_solved.remove_at(at)
 	_glow.remove_at(at)
+	_flame.remove_at(at)
 	for piece in PIECES:
 		_lit.remove_at(at * PIECES)
 		_drawn.remove_at(at * PIECES)
@@ -301,9 +320,7 @@ func _draw_glyph(rune: int, middle: Vector2, color: Color) -> void:
 ## The braziers: stone bowls, a flame in each one lit, burning down with the time left.
 func _draw_braziers(at: int) -> void:
 	var pieces: PackedVector2Array = _pieces[at]
-	var share: float = 1.0
-	if _solved[at] == 0 and _left[at] > 0.0:
-		share = clampf(_left[at] / Puzzles.BRAZIER_SECONDS, 0.0, 1.0)
+	var share: float = _flame[at]
 	for brazier in mini(pieces.size(), Puzzles.BRAZIERS):
 		var middle: Vector2 = _drawn[at * PIECES + brazier].round()
 		var box := Rect2(middle - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)

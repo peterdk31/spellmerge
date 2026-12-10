@@ -127,6 +127,14 @@ func begin(gates: Gates, world: BiomeWorld, grid: RoomGrid, game: Sim) -> void:
 		var runes: PackedInt32Array = roll_order(game, _rooms[puzzle])
 		for at in RUNES:
 			order[puzzle * RUNES + at] = runes[at]
+	# The clue told as rolled.
+	tell_all()
+	# A puzzle gate with nowhere to lay its puzzle (a map made by hand) stands open: never a seal
+	# nobody can lift.
+	if gates != null:
+		for room in gates.rooms():
+			if GateRule.is_puzzle(gates.gate_of(room)) and puzzle_of(room) < 0:
+				gates.pass_room(room)
 
 
 ## The order of a puzzle's runes for gated room `room`, rolled by `game` under PURPOSE keyed by the room
@@ -308,6 +316,14 @@ func wants(gate: StringName) -> bool:
 ## A spell struck within `radius` of `at` (`floor_struck`, `floor_passed`; world pixels), for the next
 ## step.
 func queue_strike(at: Vector2, radius: float) -> void:
+	# Only near a braziers puzzle waiting to be solved (a shot anywhere else is nothing to it).
+	var near: bool = false
+	for puzzle in _gates.size():
+		if _gates[puzzle] == GateRule.GATE_BRAZIERS and solved[puzzle] == 0 and _near(Rect2(_origins[puzzle], SIZE), at, radius + STRIKE_REACH):
+			near = true
+			break
+	if not near:
+		return
 	strike_at.append(at)
 	strike_radii.append(radius)
 
@@ -368,14 +384,12 @@ func _step_runes(puzzle: int, driven: Array[Node2D]) -> void:
 	standing[puzzle] = on
 	if onto == 0:
 		return
+	# Taken in the clue's order (two seats stepping the next two in one step both count).
+	while progress[puzzle] < RUNES and (onto & (1 << order[puzzle * RUNES + progress[puzzle]])) != 0:
+		onto &= ~(1 << order[puzzle * RUNES + progress[puzzle]])
+		progress[puzzle] += 1
 	for rune in RUNES:
-		if (onto & (1 << rune)) == 0 or _stepped(puzzle, rune):
-			continue
-		if order[puzzle * RUNES + progress[puzzle]] == rune:
-			progress[puzzle] += 1
-			if progress[puzzle] >= RUNES:
-				return
-		else:
+		if (onto & (1 << rune)) != 0 and not _stepped(puzzle, rune):
 			_start_reset(puzzle)
 			return
 
@@ -593,7 +607,9 @@ static func _add_cells(cells: PackedInt32Array, grid: RoomGrid, rect: Rect2) -> 
 
 ## Take back puzzle `puzzle`'s cells from `grid`.
 func _take(puzzle: int, grid: RoomGrid) -> void:
-	if grid != null and not _laid[puzzle].is_empty():
+	if grid == null:
+		return
+	if not _laid[puzzle].is_empty():
 		grid.mark_cells(_laid[puzzle], -1)
 	_laid[puzzle] = PackedInt32Array()
 

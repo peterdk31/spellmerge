@@ -129,20 +129,23 @@ static func is_puzzle(of_gate: StringName) -> bool:
 
 
 ## The room whose puzzle zone holds the puzzle of room `room`'s puzzle gate in `map` (open-world OW6),
-## or -1: the first room at the other end of one of its bridges, in the bridges' order, that stands
-## behind no gate, whose template marks a puzzle zone (`PieceShape.puzzle`, from `shapes`) and that
+## or -1: the first room at the other end of one of its bridges, in the bridges' order, that is
+## nearer the start room (`BiomeMap.depths`: so its way from the start never runs through the room it
+## opens), stands behind no gate, whose template marks a puzzle zone (`PieceShape.puzzle`, from `shapes`) and that
 ## hosts no other puzzle yet (`taken`, 1 by room: a room hosts one puzzle at most). A pure function of
 ## the map and the templates: the generator places a puzzle gate only where it finds one
 ## (`BiomeGenerator.place_gates`), and Flow lays the puzzle there (`puzzle_hosts`).
 static func puzzle_host(map: BiomeMap, shapes: Dictionary, room: int, taken: PackedByteArray) -> int:
-	if map == null or room < 0 or room >= map.rooms():
+	if map == null or room < 0 or room >= map.rooms() or map.depths.size() != map.rooms() or map.depths[room] <= 0:
 		return -1
 	for bridge in map.bridges():
 		for end in 2:
 			if map.end_room(bridge, end) != room:
 				continue
 			var other: int = map.end_room(bridge, 1 - end)
-			if other == room or other < 0 or map.gate_of(other) != &"" or (other < taken.size() and taken[other] != 0):
+			if other == room or other < 0 or map.depths[other] < 0 or map.depths[other] >= map.depths[room]:
+				continue
+			if map.gate_of(other) != &"" or (other < taken.size() and taken[other] != 0):
 				continue
 			var shape: PieceShape = map.room_shape(other, shapes)
 			if shape != null and shape.puzzle.size != Vector2.ZERO:

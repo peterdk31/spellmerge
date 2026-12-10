@@ -29,6 +29,7 @@ var registry: Node
 var projectiles: Node
 var passed_told: Array = []
 var shown_told: Array = []
+var order_told: PackedInt32Array = PackedInt32Array()
 var drive: Drive = null
 
 
@@ -67,8 +68,9 @@ func _on_passed(room: int, gate: StringName) -> void:
 	passed_told.append([room, gate])
 
 
-func _on_shown(puzzle: int, gate: StringName, _area: Rect2, _pieces: PackedVector2Array, _order: PackedInt32Array, progress: int, _left: float, resetting: float, solved: bool, room: int) -> void:
+func _on_shown(puzzle: int, gate: StringName, _area: Rect2, _pieces: PackedVector2Array, order: PackedInt32Array, progress: int, _left: float, resetting: float, solved: bool, room: int) -> void:
 	shown_told.append([puzzle, gate, progress, resetting > 0.0, solved, room])
+	order_told = order
 
 
 ## The split map with the court behind the puzzle gate `gate`, one seat driven by `drive` (wearing
@@ -190,6 +192,41 @@ func test_the_runes_are_stepped_in_the_clues_order_by_one_wizard() -> void:
 	check(not flow.passed_gates.is_passed(EAST) and not flow.puzzles.is_solved(0), "not solved then")
 	check(_walk_stops(flow.build_gates.band_rect(0).get_center()), "its seal laid again")
 	check_equal(shown_told.back()[2], 2, "the view told it as it stands")
+
+
+## A room in a row whose only room with a puzzle zone lies beyond it, farther from the start: no host
+## (the seal would block the only way to its puzzle), so its puzzle gate stands open from the start.
+func test_a_puzzle_never_lies_beyond_its_own_gate() -> void:
+	var map: BiomeMap = BiomeMaps._row(registry, [&"arena_01", &"arena_01", &"arena_05"] as Array[StringName], [0, 0, 0] as Array[int])
+	map.room_kinds[1] = &"treasure"
+	map.clear_gates()
+	map.set_gate(1, GateRule.GATE_RUNES, &"")
+	var shapes: Dictionary = registry.call(&"piece_shapes", &"crypt")
+	check(map.room_shape(2, shapes).puzzle.has_area(), "the room beyond marks a puzzle zone")
+	check_equal(GateRule.puzzle_hosts(map, shapes)[1], -1, "but lies beyond the gate: no host")
+	input.add_virtual_device(0)
+	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]
+	check(flow.start_biome(0, map, fights), "the biome starts")
+	_ticks(1)
+	check_equal(flow.puzzles.puzzles(), 0, "no puzzle laid")
+	check(flow.passed_gates.is_passed(1), "its gate stands open: never a seal nobody can lift")
+	_ticks(1)
+	check(not _walk_stops(flow.build_gates.band_rect(0).get_center()), "no seal across its way")
+
+
+func test_the_clue_is_told_as_rolled_and_two_runes_stepped_at_once_both_count() -> void:
+	_start(GateRule.GATE_RUNES)
+	var order: PackedInt32Array = flow.puzzles.order.slice(0, Puzzles.RUNES)
+	check_equal(order_told, order, "the view told the order rolled as the biome began")
+	# The next two runes stepped in one step (two seats): both count, whatever their numbers.
+	var second := Actor.new()
+	second.position = _piece(order[1]).get_center()
+	var both: Array[Node2D] = [own(second) as Node2D]
+	Actor.set_local_place_of(_wizard(), _piece(order[0]).get_center())
+	both.push_front(_wizard())
+	flow.puzzles.step(DT, flow.passed_gates, _grid(), both, PackedVector2Array())
+	check_equal(flow.puzzles.progress[0], 2, "two runes stepped at once, in order")
+	check(not flow.puzzles.is_resetting(0), "no wrong step")
 
 
 func test_the_runes_order_is_the_same_for_a_seed_and_differs_by_room() -> void:

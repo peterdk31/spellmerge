@@ -2,12 +2,14 @@ extends SceneTree
 ## A run's start on the real game with a big biome (open-world OW2, docs/milestones/open-world.md,
 ## "Bigger biomes"): for each seed, a run of the crypt started by `play_requested` on a fresh game
 ## (tests/support/replay_run.gd, one scripted player), its ticks timed by the wall clock: the
-## longest of the first ticks is the run's start (the map made, `BiomeGenerator.generate` with its
+## longest of the first ticks is the run's start (the world made, `WorldGenerator.generate` with its
 ## ATTEMPTS, every room filled and told, the world laid). Also the map's making alone, the memory the
 ## run holds past the hub's, and the game's state a few ticks in (what a snapshot holds: each state
 ## member's bytes, tests/support/biome_maps.gd `state_bytes`).
 ## `--rooms=old` plays the crypt as it was before OW2 (14 to 18 rooms, 4 fights on the way, nothing
-## off the way, the old styles' way shares), for comparison. Run it under the shared lock:
+## off the way, the old styles' way shares), for comparison. `--biomes=N` makes the run's world of N
+## biomes (open-world OW11: `WorldRules.biomes_held`; the map made is the world's, every biome's map
+## and their joins, `WorldGenerator.generate`; the run plays its start biome). Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/biome_start.gd -- --rooms=new --seeds=0-9
@@ -37,6 +39,10 @@ func _go() -> void:
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	if old:
 		_make_old(crypt.biomes[0])
+	var biomes: int = int(_arg("biomes", "0"))
+	if biomes > 0 and crypt.world != null:
+		# The registry's own definition: the run started below makes its world of as many.
+		crypt.world.biomes_held = biomes
 	var rules: MapRules = crypt.biomes[0]
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.run_shapes(crypt)
@@ -48,7 +54,8 @@ func _go() -> void:
 	var rooms: Array[float] = []
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var made_at: int = Time.get_ticks_usec()
-		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1)
+		var world: WorldMap = WorldGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1)
+		var map: BiomeMap = world.start_biome()
 		makes.append(float(Time.get_ticks_usec() - made_at) / 1000.0)
 		rooms.append(map.rooms() - 1)
 		var run := ReplayRun.new(self)
@@ -85,7 +92,7 @@ func _go() -> void:
 		memory.append(float(OS.get_static_memory_usage() - before) / 1048576.0)
 		snapshots.append(float(state[0]) / 1024.0)
 		print("seed %d: %d rooms, made in %.0f ms, laid in %.0f ms, the run's start %.0f ms, %.1f MB held, state %.0f KB" % [seed_value, rooms[-1], makes[-1], lays[-1], starts[-1], memory[-1], snapshots[-1]])
-	print("BIOME START %s (%d to %d rooms): rooms %s; map made %s ms; world laid %s ms; run's start (longest tick) %s ms; memory held %s MB; state (snapshot) %s KB" % ["old" if old else "new", rules.rooms_min, rules.rooms_max, _stats(rooms), _stats(makes), _stats(lays), _stats(starts), _stats(memory), _stats(snapshots)])
+	print("BIOME START %s, %d biomes (%d to %d rooms): rooms %s; map made %s ms; world laid %s ms; run's start (longest tick) %s ms; memory held %s MB; state (snapshot) %s KB" % ["old" if old else "new", crypt.world_biomes(), rules.rooms_min, rules.rooms_max, _stats(rooms), _stats(makes), _stats(lays), _stats(starts), _stats(memory), _stats(snapshots)])
 	quit()
 
 

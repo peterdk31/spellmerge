@@ -19,6 +19,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | `fight` | `enemies` | a fight, cleared when its enemies are down; no chest, only its foes' drops |
 | `boss` | `boss` | the boss's room: its gate (`door = gate`) and, cleared, the portal home; each player's chest from `boss` |
 | `start` | `none` | a biome's start room (`MapRules.start_kind`), cleared as it is entered |
+| `rest` | `none` | the rest room (open-world OW11): the far border room of each main join between two biomes, a later biome's start room (`WorldRules.rest_kind`); a campfire that heals, a small shop and a Spellmerger, no foes (its fill is OW11b's: a safe room for now). The crypt's start template hosts it |
 | `shop` | `shop` | the shop: its shelf from `shelf` |
 | `fountain` | `fountain` | a shared pool of healing |
 | `spellmerger` | `merger` | the Spellmerger (RL6b): its stone at the middle, a merge menu for each wizard there; exactly one a biome, at a middle depth (the run's kind table) |

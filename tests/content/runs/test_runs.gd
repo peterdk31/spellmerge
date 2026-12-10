@@ -21,7 +21,7 @@ func test_every_run_can_be_made_from_the_content() -> void:
 
 func test_the_crypt_run_has_its_biome_s_rooms() -> void:
 	var crypt := _registry.get_resource(&"runs", &"crypt") as RunDefinition
-	check(crypt != null and crypt.biomes.size() == 1, "the crypt run, one biome")
+	check(crypt != null and crypt.biomes.size() == 3, "the crypt run, its three levels (open-world OW11)")
 	if crypt == null or crypt.biomes.is_empty():
 		return
 	var rules: MapRules = crypt.biomes[0]

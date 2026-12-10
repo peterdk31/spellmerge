@@ -39,6 +39,12 @@ const SECRET_WAYS: int = 3
 
 ## The biome its rooms and enemies are of (`RoomBase.biome`, `EnemyBase.biomes`).
 @export var biome: StringName = &""
+## Its name in the run's world (open-world OW11: the crypt's levels, `vaults`, `deep_vaults`,
+## `lower_vaults`, are one biome's rooms and enemies by rules of their own); empty: its biome's
+## (`level_id`). Two biomes of a run never share one (`RunDefinition.biome_problems`).
+@export var level: StringName = &""
+## Its name for people; empty: its level in words (`shown_name`).
+@export var display_name: String = ""
 ## Which kinds of room may stand at which depths, and how often.
 @export var kinds: Array[KindRule] = []
 ## What a fight room's enemies cost at most together (`EnemyBase.cost`), before the run's scaling
@@ -126,6 +132,16 @@ func copied() -> MapRules:
 		gates_made.append(rule.copied() if rule != null else null)
 	made.gates = gates_made
 	return made
+
+
+## Its name in the run's world: `level`, else its biome.
+func level_id() -> StringName:
+	return level if level != &"" else biome
+
+
+## Its name for people: `display_name`, else its level in words.
+func shown_name() -> String:
+	return display_name if display_name != "" else String(level_id()).capitalize()
 
 
 ## True when its map is the start room alone (`rooms_max` 0): a test's pinned room.
@@ -468,13 +484,19 @@ func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringNam
 ## The walkways of the biome with two sockets (its bridges), by their shapes in `shapes`, in id order:
 ## its seams left out (`biome_seams`), and with a `longest_bridge`, those that walk further.
 func biome_walkways(content: RunContent, shapes: Dictionary) -> Array[RoomBase]:
-	return _walkways(content, shapes, false)
+	return _walkways(content, shapes, false, longest_bridge)
+
+
+## The walkways of the biome with two sockets, as `biome_walkways`, those walking no further than
+## `longest` (0: any): what joins two biomes of a world (open-world OW11, `WorldRules.longest_join`).
+func walkways_up_to(content: RunContent, shapes: Dictionary, longest: float) -> Array[RoomBase]:
+	return _walkways(content, shapes, false, longest)
 
 
 ## The seams of the biome with two sockets (`RoomBase.seam`: the doorways of a secret room laid wall
 ## to wall), by their shapes in `shapes`, in id order.
 func biome_seams(content: RunContent, shapes: Dictionary) -> Array[RoomBase]:
-	return _walkways(content, shapes, true)
+	return _walkways(content, shapes, true, 0.0)
 
 
 ## The weight of each way a secret room is reached (`secret_ways`), SECRET_WAYS of them: missing ones
@@ -491,13 +513,13 @@ func secret_way_weights() -> PackedFloat32Array:
 	return out
 
 
-func _walkways(content: RunContent, shapes: Dictionary, seams: bool) -> Array[RoomBase]:
+func _walkways(content: RunContent, shapes: Dictionary, seams: bool, longest: float) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	for room: RoomBase in content.rooms:
 		if room.biome != biome or not room.walkway or room.seam != seams:
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
-		if shape != null and shape.sockets() == 2 and (seams or longest_bridge <= 0.0 or bridge_walk(shape) <= longest_bridge):
+		if shape != null and shape.sockets() == 2 and (seams or longest <= 0.0 or bridge_walk(shape) <= longest):
 			found.append(room)
 	return found
 

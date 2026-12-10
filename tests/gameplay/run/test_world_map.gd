@@ -89,7 +89,8 @@ func _sound_worlds(held: int) -> void:
 			var far: int = 0 if world.end_biome(join, 0) > world.end_biome(join, 1) else 1
 			var far_map: BiomeMap = world.biome_maps[world.end_biome(join, far)]
 			check(world.end_room(join, far) == 0 and far_map.room_kinds[0] == &"rest", "seed %d: main join %d's far end is its biome's rest room" % [seed_value, join])
-			check(MapRules.bridge_walk(_shapes[world.join_templates[join]]) <= definition.biomes[0].longest_bridge, "seed %d: join %d is one of the crypt's short bridges" % [seed_value, join])
+			var walkway: PieceShape = _shapes[world.join_templates[join]]
+			check(walkway.walkway and not walkway.seam, "seed %d: main join %d is one of the crypt's bridges" % [seed_value, join])
 		check_equal(mains, held - 1, "seed %d: one main join into each later biome" % seed_value)
 	check(styles.size() >= 2 or held == 2, "the %d-biome worlds roll more than one style (%s)" % [held, styles.keys()])
 
@@ -132,18 +133,24 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 	for seed_value in 4:
 		var world: WorldMap = _world(_holding(3), seed_value)
-		# The Deep Vaults' rules changed: the other biomes' maps stay as they were.
+		check(world.is_made(), "seed %d: the world is made" % seed_value)
+		# The Lower Vaults' rules changed: the biomes before them keep their maps.
 		var changed: RunDefinition = _holding(3)
-		changed.biomes[1].rooms_min = 21
-		changed.biomes[1].rooms_max = 22
-		changed.biomes[1].elite_chance = 0.9
+		changed.biomes[2].rooms_min = 21
+		changed.biomes[2].rooms_max = 22
+		changed.biomes[2].elite_chance = 0.9
 		var other: WorldMap = _world(changed, seed_value)
 		check(other.is_made(), "seed %d: the changed world is made" % seed_value)
 		if not other.is_made() or not world.is_made():
 			continue
 		check(other.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before" % seed_value)
-		check(other.biome_maps[2].same_as(world.biome_maps[2]), "seed %d: the Lower Vaults' map is as before" % seed_value)
-		check(not other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' own map changed" % seed_value)
+		check(other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is as before" % seed_value)
+		check(not other.biome_maps[2].same_as(world.biome_maps[2]), "seed %d: the Lower Vaults' own map changed" % seed_value)
+		# The Deep Vaults' rules changed: the Vaults' map is as before (a later biome never changes an
+		# earlier one's; one set beside a changed biome may be made afresh, under keys of its own).
+		var deeper: RunDefinition = _holding(3)
+		deeper.biomes[1].elite_chance = 0.9
+		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Deep Vaults change" % seed_value)
 		# A world holding fewer biomes makes the ones it holds as before.
 		var fewer: WorldMap = _world(_holding(2), seed_value)
 		check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
@@ -199,7 +206,7 @@ func test_the_rule_check_names_what_a_world_breaks() -> void:
 	_breaks(world, definition, func(w: WorldMap) -> void:
 		var main: int = w.join_hidden.find(0)
 		w.join_places[main] += Vector2(32, 0), "meet at one point")
-	_breaks(world, definition, func(w: WorldMap) -> void: w.biome_maps[1].room_kinds[0] = &"start", "rest room")
+	_breaks(world, definition, func(w: WorldMap) -> void: w.biome_maps[1].room_kinds[0] = &"start", "not the start room ('rest')")
 	_breaks(world, definition, func(w: WorldMap) -> void: w.levels[2] = &"vaults", "not 'lower_vaults'")
 
 

@@ -44,7 +44,7 @@ const MOST_HIDDEN: int = 8
 ## 0: any walkway of the biome, the corners too). Longer than a biome's own bridges, so two biomes'
 ## facing edges find more ways across.
 @export_range(0, 2048, 32) var longest_join: float = 0.0
-## How many of the definition's biomes the world holds, from the first (0: all of them).
+## How many of the definition's biomes the world holds, from the first (0, or more than it lists: all).
 @export_range(0, 8) var biomes_held: int = 0
 
 
@@ -60,7 +60,7 @@ static func style_at(index: int) -> StringName:
 
 ## What keeps a world from being made of `biomes` (a run's, `RunDefinition.biomes`) by these rules,
 ## from `content` and `shapes`, one line each (`name`: the run's): its numbers out of range; no style
-## with a weight; more biomes held than listed; no room kind `rest_kind`; a biome past the first whose
+## with a weight; more biomes held than MOST_BIOMES (fewer listed than `biomes_held`: all of them); no room kind `rest_kind`; a biome past the first whose
 ## start room is not of it, or with no template of it with two sockets (one kept for the main join,
 ## one for the way on); a biome past the first that is the start room alone.
 func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictionary, name: String) -> PackedStringArray:
@@ -78,8 +78,8 @@ func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictio
 		found.append("%s: hidden joins %d to %d; 0 or more, the least first, %d at most." % [name, hidden_least, hidden_most, MOST_HIDDEN])
 	if not (longest_join >= 0.0):
 		found.append("%s: world longest_join %s; 0 or more." % [name, longest_join])
-	if biomes_held < 0 or biomes_held > biomes.size() or held(biomes.size()) > MOST_BIOMES:
-		found.append("%s: biomes_held %d of %d biomes; 0 (all) to their count, %d at most." % [name, biomes_held, biomes.size(), MOST_BIOMES])
+	if biomes_held < 0 or held(biomes.size()) > MOST_BIOMES:
+		found.append("%s: biomes_held %d; 0 (all) or more, %d at most held." % [name, biomes_held, MOST_BIOMES])
 	if not found.is_empty() or biomes.size() < 2:
 		return found
 	if content.kind(rest_kind) == null:

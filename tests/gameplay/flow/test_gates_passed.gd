@@ -98,13 +98,40 @@ func _touch(room: int, element: StringName) -> void:
 func test_flows_doors_follow_the_maps_gates_and_a_rocks_need() -> void:
 	_start(&"fight", &"fight", {WEST: [GateRule.GATE_ROCK, &"frost"], EAST: [GateRule.GATE_KEY, GateRule.NEED_KEY]})
 	_ticks(1)
-	check_equal(flow.locks.rule_of(WEST), LockDoors.RULE_SECRET, "a rock before the antechamber, though a fight kind")
+	check_equal(flow.locks.rule_of(WEST), LockDoors.RULE_ROCK, "a rock before the antechamber, though a fight kind: in its own mouth")
 	check_equal(flow.locks.element_of(WEST), &"frost", "broken by its need")
 	check_equal(flow.locks.rule_of(EAST), LockDoors.RULE_KEY, "a key door before the court")
 	check_equal(flow.passed_gates.gate_of(WEST), GateRule.GATE_ROCK, "the gates kept")
 	check_equal(flow.passed_gates.need_of(WEST), &"frost", "with their needs")
 	check(not shown.is_empty() and shown.back()[0] == [&"", GateRule.GATE_ROCK, GateRule.GATE_KEY] and not shown.back()[3], "the view told every gate as the biome begins: %s" % [shown])
 	check_equal(shown.back()[1][WEST], &"frost", "and each need")
+
+
+func test_a_treasure_rooms_rock_ends_its_shown_way_and_a_lairs_hides_it() -> void:
+	var map: BiomeMap = _start(&"treasure", &"lair", {WEST: [GateRule.GATE_ROCK, &"frost"], EAST: [GateRule.GATE_ROCK, &"fire"]})
+	_ticks(1)
+	check_equal(flow.locks.rule_of(WEST), LockDoors.RULE_ROCK, "a treasure room's rock: its way kept visible (the owner, 2026-12-10)")
+	check_equal(flow.locks.rule_of(EAST), LockDoors.RULE_SECRET, "a lair's rock: its way hidden, as before")
+	check(flow.locks.is_rock(WEST) and flow.locks.is_rock(EAST), "both rocks")
+	var seen: Dictionary = {}
+	for door in flow.locks.doors():
+		var room: int = flow.locks.door_rooms[door]
+		var bridge: int = flow.locks.door_bridges[door]
+		if bridge < 0:
+			continue
+		seen[room] = true
+		var at: int = map.end_room(bridge, flow.locks.door_ends[door])
+		if room == WEST:
+			check_equal(at, WEST, "the treasure room's rock stands in its own mouth, at the end of its bridge")
+			check_equal(flow.locks.rock_of(door), flow.locks.mouth_of(door), "the rock is its mouth, as a key door's")
+		else:
+			check(at != EAST, "the lair's rock stands where its bridge leaves the room it hangs off (the bridge hidden)")
+	check(seen.has(WEST) and seen.has(EAST), "a door for each: %s" % [seen.keys()])
+	_touch(WEST, &"frost")
+	_ticks(2)
+	check(flow.locks.is_open(WEST), "frost at the treasure room's rock breaks it")
+	check(flow.passed_gates.is_passed(WEST), "and its gate is passed")
+	check(not flow.locks.is_open(EAST), "the lair's stays shut")
 
 
 func test_a_map_made_by_hand_is_gated_by_the_runs_rules() -> void:

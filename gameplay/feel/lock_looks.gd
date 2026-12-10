@@ -67,6 +67,9 @@ const SPELLS_FOLDER: StringName = &"spells"
 var unseen: UnseenMaskScript = null
 ## The registry the elements are read from (Feel's; null in a test: the spark's tint).
 var registry: Node = null
+## True when room `room`'s way is hidden behind its rock (Feel's: its kind is entered by a secret;
+## an empty Callable: every rock's way hidden, drawn only where its room is seen).
+var way_hidden: Callable = Callable()
 ## The colours: the bars' stone, the padlock's brass (spark) and its shackle's iron (stone).
 var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
 var brass: PackedColorArray = Palette.shades_of(&"spark")
@@ -80,6 +83,8 @@ var _door_frame: PackedInt32Array = PackedInt32Array()
 ## rest, the rest spreading).
 var _rock_areas: Array[Rect2i] = []
 var _rock_elements: Array[StringName] = []
+## By rock: the room behind it.
+var _rock_rooms: PackedInt32Array = PackedInt32Array()
 var _rock_tints: Array[PackedColorArray] = []
 var _rock_broken: PackedByteArray = PackedByteArray()
 var _rock_glow: PackedInt32Array = PackedInt32Array()
@@ -113,6 +118,31 @@ func doors() -> int:
 
 func door_frame_of(door: int) -> int:
 	return _door_frame[door] if door >= 0 and door < _door_frame.size() else -1
+
+
+## True when key door `door` is drawn where it stands: it stands in the mouth of the room it shuts,
+## never entered while it is shut, so it is seen from outside while that room is drawn dimmed and
+## hidden only where the void is (a secret's hidden way; `UnseenMask.hides_void`).
+func door_seen(door: int) -> bool:
+	if door < 0 or door >= _door_areas.size():
+		return false
+	return unseen == null or not unseen.hides_void(Rect2(_door_areas[door]).get_center())
+
+
+## True when rock `rock` is drawn where it stands. A rock before a room whose way is hidden (a secret
+## room's: `way_hidden`) stands in the doorway of the room its bridge hangs off, drawn only once that
+## room is seen; any other rock stands in its own room's mouth, seen from outside as a key door is
+## (`door_seen`), hidden only in the void (the owner, 2026-12-10: "keep the way visible").
+func rock_seen(rock: int) -> bool:
+	if rock < 0 or rock >= _rock_areas.size():
+		return false
+	if unseen == null:
+		return true
+	var middle: Vector2 = Rect2(_rock_areas[rock]).get_center()
+	if unseen.hides_void(middle):
+		return false
+	var hidden_way: bool = not way_hidden.is_valid() or bool(way_hidden.call(_rock_rooms[rock]))
+	return not (hidden_way and unseen.hides(middle))
 
 
 func rocks() -> int:
@@ -173,7 +203,7 @@ func pass_time(seconds: float) -> void:
 	_time += seconds
 
 
-func _on_key_door_shown(door: int, area: Rect2, open: bool) -> void:
+func _on_key_door_shown(door: int, area: Rect2, open: bool, _room: int) -> void:
 	if door < 0:
 		_door_areas.clear()
 		_door_open.resize(0)
@@ -193,10 +223,11 @@ func _on_key_door_shown(door: int, area: Rect2, open: bool) -> void:
 	queue_redraw()
 
 
-func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool) -> void:
+func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: bool, room: int) -> void:
 	if rock < 0:
 		_rock_areas.clear()
 		_rock_elements.clear()
+		_rock_rooms.resize(0)
 		_rock_tints.clear()
 		_rock_broken.resize(0)
 		_rock_glow.resize(0)
@@ -211,6 +242,7 @@ func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: 
 	while _rock_areas.size() <= rock:
 		_rock_areas.append(Rect2i())
 		_rock_elements.append(&"")
+		_rock_rooms.append(-1)
 		_rock_tints.append(PackedColorArray())
 		_rock_broken.append(0)
 		_rock_glow.append(GLOW_REST)
@@ -226,6 +258,7 @@ func _on_secret_rock_shown(rock: int, area: Rect2, element: StringName, broken: 
 		_rock_elements[rock] = element
 		_rock_tints[rock] = _tint_of(element)
 	_rock_broken[rock] = 1 if broken else 0
+	_rock_rooms[rock] = room
 	if _rocks_as_they_stand or (fresh and broken):
 		_rock_frame[rock] = _rock_frame_wanted(rock)
 		_rock_glow[rock] = _glow_wanted(rock)
@@ -326,7 +359,7 @@ func _draw() -> void:
 
 func _draw_key_door(door: int) -> void:
 	var area: Rect2i = _door_areas[door]
-	if unseen != null and unseen.hides(Rect2(area).get_center()):
+	if not door_seen(door):
 		return
 	var frame: int = _door_frame[door]
 	if frame >= DOOR_FRAMES:
@@ -395,7 +428,7 @@ func _draw_bars(area_world: Rect2i, sunk: int) -> void:
 
 
 func _draw_rock(rock: int) -> void:
-	if unseen != null and unseen.hides(Rect2(_rock_areas[rock]).get_center()):
+	if not rock_seen(rock):
 		return
 	var frame: int = _rock_frame[rock]
 	if frame >= BREAK_FRAMES:

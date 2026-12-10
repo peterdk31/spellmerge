@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## Gates placed by rule (open-world OW4, docs/milestones/open-world.md, "A. Come back with the right
 ## build: gates"; `GateRule`, `MapRules.gates`, `BiomeGenerator.place_gates`): over many seeds of the
-## crypt, every treasure room behind a key door and every secret room and lair behind a rock, no gate on
+## crypt, every treasure room behind a key door or a rock (about 2 to 1, the owner's answer of
+## 2026-12-10) and every secret room and lair behind a rock, no gate on
 ## any way to the boss and none cutting off a fight, every gate's need met by the biome's loot
 ## (`MapRules.gate_needs`); on the made-up cellar, a gate whose need the loot cannot give is never
 ## placed, a gate by chance and weight; `gate_problems` naming a gate on the way, a fight cut off and a
@@ -33,6 +34,8 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 	check_equal(rules.gate_needs(content, shapes, GateRule.GATE_KEY), [GateRule.NEED_KEY] as Array[StringName], "a key door needs a key")
 	var seen: Dictionary = {}
 	var needs_seen: Dictionary = {}
+	## Treasure rooms behind each gate, over the seeds.
+	var treasure: Dictionary = {GateRule.GATE_KEY: 0, GateRule.GATE_ROCK: 0}
 	for seed_value in SEEDS:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1 + seed_value % 4)
 		if not map.is_made():
@@ -51,6 +54,9 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 			var kind: StringName = map.room_kinds[room]
 			var gate: StringName = map.gate_of(room)
 			var wanted: StringName = GateRule.GATE_KEY if kind == &"treasure" else (GateRule.GATE_ROCK if kind == &"secret" or kind == &"lair" else &"")
+			if kind == &"treasure" and treasure.has(gate):
+				treasure[gate] += 1
+				wanted = gate
 			if gate != wanted:
 				check_equal(gate, wanted, "seed %d: room %d (%s)'s gate" % [seed_value, room, kind])
 			if gate == &"":
@@ -72,6 +78,12 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 				check(false, "seed %d: fight room %d reached only through a gate" % [seed_value, room])
 	check(seen.has(GateRule.GATE_KEY) and seen.has(GateRule.GATE_ROCK), "both gates placed over the seeds: %s" % [seen.keys()])
 	check(needs_seen.size() > 1, "rocks of more than one element: %s" % [needs_seen.keys()])
+	var keys: int = treasure[GateRule.GATE_KEY]
+	var rocks: int = treasure[GateRule.GATE_ROCK]
+	check(rocks > 0, "some treasure rooms stand behind a rock: %s" % [treasure])
+	# About 2 key doors to 1 rock (crypt.tres's weights 1 and 0.5): a third rocks, give or take.
+	var share: float = float(rocks) / float(maxi(keys + rocks, 1))
+	check(share > 0.2 and share < 0.47, "about a third of the treasure rooms behind a rock: %d keys, %d rocks" % [keys, rocks])
 
 
 func test_the_same_seed_places_the_same_gates() -> void:

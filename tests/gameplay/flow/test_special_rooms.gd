@@ -101,11 +101,11 @@ func _on_needed(player: int, at: Vector2, is_needed: bool) -> void:
 	needed.append([player, at, is_needed])
 
 
-func _on_key_door(door: int, area: Rect2, open: bool) -> void:
+func _on_key_door(door: int, area: Rect2, open: bool, _room: int) -> void:
 	key_doors.append([door, area, open])
 
 
-func _on_rock(rock: int, area: Rect2, element: StringName, broken: bool) -> void:
+func _on_rock(rock: int, area: Rect2, element: StringName, broken: bool, _room: int) -> void:
 	rocks.append([rock, area, element, broken])
 
 

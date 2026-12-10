@@ -33,11 +33,11 @@ func _frames_of_door(door: int) -> Array[int]:
 
 
 func test_a_key_doors_padlock_turns_falls_and_its_bars_sink_a_frame_at_a_time() -> void:
-	_bus.key_door_shown.emit(0, MOUTH, false)
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
 	check_equal(_looks.doors(), 1, "the door is drawn")
 	check_equal(_looks.door_frame_of(0), 0, "shut, its padlock hung on its bars")
 	check(not _looks.is_moving(), "nothing moves while it is shut")
-	_bus.key_door_shown.emit(0, MOUTH, true)
+	_bus.key_door_shown.emit(0, MOUTH, true, 0)
 	var frames: Array[int] = _frames_of_door(0)
 	var expected: Array[int] = []
 	for frame in LooksScript.DOOR_FRAMES:
@@ -47,12 +47,12 @@ func test_a_key_doors_padlock_turns_falls_and_its_bars_sink_a_frame_at_a_time() 
 
 
 func test_a_key_door_first_told_open_is_drawn_open() -> void:
-	_bus.key_door_shown.emit(0, MOUTH, true)
+	_bus.key_door_shown.emit(0, MOUTH, true, 0)
 	check_equal(_looks.door_frame_of(0), LooksScript.DOOR_FRAMES, "told open before it was drawn shut (a restore): open")
 
 
 func test_a_rocks_crack_brightens_near_its_element_and_dims_again() -> void:
-	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false)
+	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false, 10)
 	check_equal(_looks.rocks(), 1, "the rock is drawn")
 	check_equal(_looks.rock_glow_of(0), LooksScript.GLOW_REST, "its crack dim at rest")
 	var fire: PackedColorArray = _looks.rock_tint_of(0)
@@ -77,8 +77,8 @@ func test_a_rocks_crack_brightens_near_its_element_and_dims_again() -> void:
 
 
 func test_a_broken_rock_breaks_in_stages() -> void:
-	_bus.secret_rock_shown.emit(0, ROCK, &"water", false)
-	_bus.secret_rock_shown.emit(0, ROCK, &"water", true)
+	_bus.secret_rock_shown.emit(0, ROCK, &"water", false, 10)
+	_bus.secret_rock_shown.emit(0, ROCK, &"water", true, 10)
 	var frames: Array[int] = []
 	while _looks.is_moving():
 		_looks.advance()
@@ -96,15 +96,15 @@ func test_a_rocks_tint_is_the_palette_material_nearest_its_element() -> void:
 
 
 func test_minus_one_forgets_and_after_a_restore_what_is_told_stands() -> void:
-	_bus.key_door_shown.emit(0, MOUTH, false)
-	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false)
-	_bus.key_door_shown.emit(-1, Rect2(), true)
-	_bus.secret_rock_shown.emit(-1, Rect2(), &"", true)
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
+	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false, 10)
+	_bus.key_door_shown.emit(-1, Rect2(), true, -1)
+	_bus.secret_rock_shown.emit(-1, Rect2(), &"", true, -1)
 	check_equal(_looks.doors(), 0, "every key door forgotten")
 	check_equal(_looks.rocks(), 0, "every rock forgotten")
-	_bus.key_door_shown.emit(0, MOUTH, false)
-	_bus.key_door_shown.emit(1, MOUTH, true)
-	_bus.secret_rock_shown.emit(0, ROCK, &"fire", true)
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
+	_bus.key_door_shown.emit(1, MOUTH, true, 1)
+	_bus.secret_rock_shown.emit(0, ROCK, &"fire", true, 10)
 	check(not _looks.is_moving(), "after a restore, what is told is drawn as it stands")
 	check_equal(_looks.door_frame_of(1), LooksScript.DOOR_FRAMES, "an open door open")
 	check_equal(_looks.rock_frame_of(0), LooksScript.BREAK_FRAMES, "a broken rock gone")
@@ -116,9 +116,34 @@ func test_feel_draws_the_key_doors_and_rocks() -> void:
 
 
 func test_after_a_restore_a_later_opening_is_played_in() -> void:
-	_bus.key_door_shown.emit(-1, Rect2(), true)
-	_bus.key_door_shown.emit(0, MOUTH, false)
+	_bus.key_door_shown.emit(-1, Rect2(), true, -1)
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
 	_looks._process(0.0)
-	_bus.key_door_shown.emit(0, MOUTH, true)
+	_bus.key_door_shown.emit(0, MOUTH, true, 0)
 	check_equal(_looks.door_frame_of(0), 0, "a key opening it after the restore's frame: still shut at once")
 	check(_looks.is_moving(), "and its padlock turns over its frames")
+
+
+func test_a_key_door_into_a_dimmed_room_is_seen_from_outside() -> void:
+	_bus.key_door_shown.emit(0, MOUTH, false, 0)
+	ViewLater.run()
+	var mask := preload("res://gameplay/feel/unseen_mask.gd").new()
+	mask.rects = [MOUTH.grow(40)] as Array[Rect2]
+	_looks.unseen = mask
+	check(_looks.door_seen(0), "the room it shuts drawn dimmed: its padlock drawn")
+	mask.voids = [MOUTH.grow(40)] as Array[Rect2]
+	check(not _looks.door_seen(0), "in the void: hidden")
+
+
+func test_a_rock_in_its_rooms_own_mouth_is_seen_from_outside_and_a_secrets_is_not() -> void:
+	_looks.way_hidden = func(room: int) -> bool: return room == 11
+	_bus.secret_rock_shown.emit(0, ROCK, &"fire", false, 10)
+	_bus.secret_rock_shown.emit(1, ROCK, &"fire", false, 11)
+	ViewLater.run()
+	var mask := preload("res://gameplay/feel/unseen_mask.gd").new()
+	mask.rects = [ROCK.grow(40)] as Array[Rect2]
+	_looks.unseen = mask
+	check(_looks.rock_seen(0), "a treasure room's rock in its dimmed room's mouth: drawn (its way kept visible)")
+	check(not _looks.rock_seen(1), "a secret's rock where nobody has seen: hidden, as before")
+	mask.voids = [ROCK.grow(40)] as Array[Rect2]
+	check(not _looks.rock_seen(0), "in the void: hidden")

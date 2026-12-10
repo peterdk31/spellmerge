@@ -165,6 +165,8 @@ const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
+const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
@@ -686,6 +688,8 @@ var _mouth_symbols: MouthSymbolsScript = null
 var _party_map: PartyMapViewScript = null
 ## The gates' need marks the Y map draws (open-world OW4, `gate_marks.gd`).
 var _gate_marks: GateMarksScript = null
+## The same marks over the key doors and rocks in the world (`gate_world_marks.gd`).
+var _gate_world_marks: GateWorldMarksScript = null
 ## The items on the ground (`ground_items.gd`, items I6).
 var _ground_items: GroundItemsScript = null
 ## The coins on the floor (`coins.gd`, connected biomes CB10).
@@ -1179,6 +1183,7 @@ func _ready() -> void:
 	_locks = LockLooksScript.new()
 	_locks.name = "LockLooks"
 	_locks.registry = registry
+	_locks.way_hidden = _way_hidden
 	add_child(_locks)
 	_locks.bind(events)
 	_runes = RuneLooksScript.new()
@@ -1224,6 +1229,12 @@ func _ready() -> void:
 	_gate_marks.registry = registry
 	_gate_marks.bind(events)
 	_party_map.marks = _gate_marks
+	_gate_world_marks = GateWorldMarksScript.new()
+	_gate_world_marks.name = "GateWorldMarks"
+	_gate_world_marks.marks = _gate_marks
+	_gate_world_marks.secret_hidden = _secret_unfound
+	add_child(_gate_world_marks)
+	_gate_world_marks.bind(events)
 	_ground_items = GroundItemsScript.new()
 	_ground_items.name = "GroundItems"
 	add_child(_ground_items)
@@ -1886,6 +1897,23 @@ func party_map() -> PartyMapViewScript:
 ## The gates' need marks (open-world OW4; for tests).
 func gate_marks() -> GateMarksScript:
 	return _gate_marks
+
+
+## The need marks over the doors in the world (for tests).
+func gate_world_marks() -> GateWorldMarksScript:
+	return _gate_world_marks
+
+
+## True when room `room`'s way is hidden behind its rock: its kind is entered by a secret (a secret
+## room, a lair; `LockDoors.RULE_SECRET`), not a treasure room's rock in its own mouth.
+func _way_hidden(room: int) -> bool:
+	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room))
+
+
+## True when room `room` is a secret not found yet (its kind hidden until opened, not opened): its
+## rock shows no need mark (the owner, 2026-12-10: secrets stay secret).
+func _secret_unfound(room: int) -> bool:
+	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
 
 
 ## The room's code over the altar (for tests).

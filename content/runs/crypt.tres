@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunDefinition" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="RunDefinition" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://core/base/run_definition.gd" id="1_run"]
 [ext_resource type="Script" path="res://core/base/map_rules.gd" id="2_rules"]
@@ -98,6 +98,12 @@ script = ExtResource("8_gate")
 gate = &"key"
 kinds = Array[StringName]([&"treasure"])
 
+[sub_resource type="Resource" id="gate_rock_treasure"]
+script = ExtResource("8_gate")
+gate = &"rock"
+kinds = Array[StringName]([&"treasure"])
+weight = 0.5
+
 [sub_resource type="Resource" id="gate_rock"]
 script = ExtResource("8_gate")
 gate = &"rock"
@@ -165,7 +171,7 @@ secret_ways = PackedFloat32Array(1, 1, 1)
 room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
-gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock")])
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock")])
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")

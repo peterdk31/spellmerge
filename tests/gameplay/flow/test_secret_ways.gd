@@ -62,7 +62,7 @@ func _on_due(room: int, table: StringName, _spots: PackedVector2Array) -> void:
 	due.append([room, table])
 
 
-func _on_rock(rock: int, area: Rect2, element: StringName, broken: bool) -> void:
+func _on_rock(rock: int, area: Rect2, element: StringName, broken: bool, _room: int) -> void:
 	rocks.append([rock, area, element, broken])
 
 

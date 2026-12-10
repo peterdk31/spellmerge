@@ -49,15 +49,24 @@ extends RefCounted
 ## left free). A way with no placement falls back to the others the rules weigh, in that order. The rules hold as for
 ## any dead end: one join, never a loop's or an extra entrance's.
 ##
-## A line with no limit (the fights) fills the rooms past the fixed and chance ones only while a
-## template is left to host it (a template stands once a biome), so the count rolled is the most
-## the content allows (CB11: four fight templates in the crypt until CB13 brings more).
+## A line with no limit (the fights) fills the rooms past the fixed and chance ones while a template
+## is left to host it once; only where the count rolled wants more do the lines with no limit take
+## repeats (up to each template in every mirroring), rolled the same way after the unique ones, so a
+## biome whose templates suffice rolls as it did before repeats were allowed.
+##
+## **Layouts that repeat** (decision 11, the owner, 2026-12-02; answer K: a safety net, so a biome
+## never runs short): unique first, then mirrored repeats, never two neighbours alike. A room takes a
+## template the biome does not hold yet whenever one hosts its kind (the start room's not counted);
+## only once every one does, it takes one again, in a mirroring that template has not had in this
+## biome (`used` keeps each template's mirrorings), and never off a room of the same template. A
+## template with every mirroring used is out. No loop or extra entrance joins two rooms of one
+## template (a bridge, a seam and a rune are all joins).
 ##
 ## **Placing a room** (decisions 2 and 6): over a free socket of the room it hangs off, a bridge
 ## (a walkway of the biome, straight or a corner, any mirroring whose end faces the socket), and at the bridge's far end
 ## a template that hosts the room's kind with a socket facing it, in any of its four mirrorings
 ## (`BiomeMap.room_mirrors`: BiomeWorld lays its collision mirrored and Feel draws its ground so,
-## CB4), never a template the biome holds already (the start room excepted; bridges repeat), with
+## CB4), a template the biome holds already only as "Layouts that repeat" says (bridges repeat), with
 ## its slab `MapRules.room_gap` clear of every other room and the bridge over its own two rooms only. A placement is
 ## picked by chance among every one that fits, a loop's `loop_pull` favouring those that leave a
 ## bridge's span between two free sockets, and the style's `compact_pull` those that leave pockets
@@ -128,9 +137,10 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 ## of the line that stands deepest, deeper than every other; every room of a kind of the table at a
 ## depth its line takes, and filled there; each line's `least` and `max_per_run`; a dead end's one
 ## bridge; at least `fights_on_way` fights on every way from the start room to the boss; no bridge
-## from a kind a room may not follow (`not_after`); each template hosting its room's kind, and none
-## twice (the start room's excepted); every room's slab `MapRules.room_gap` clear of every other's. With `whole` false (a map still growing), the counts (of rooms
-## and of each line) are not checked.
+## from a kind a room may not follow (`not_after`); each template hosting its room's kind, repeated
+## only as decision 11 lets it (`_repeat_problems`); every room's slab `MapRules.room_gap` clear of
+## every other's. With `whole` false (a map still growing), the counts (of rooms and of each line)
+## are not checked.
 static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, whole: bool = true) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not map.is_made():
@@ -151,16 +161,12 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		if rule.stands_deepest():
 			end_kind = rule.kind
 	var counts: Dictionary = {}
-	var seen: Dictionary = {}
 	for room in range(1, map.rooms()):
 		var kind: StringName = map.room_kinds[room]
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		if kind == end_kind:
 			deepest = room
-		var template: StringName = map.room_templates[room]
-		if seen.has(template):
-			found.append("rooms %d and %d are both %s: a template stands once a biome." % [seen[template], room, template])
-		seen[template] = room
+	found.append_array(_repeat_problems(map, rules, content, shapes))
 	var rects: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, shapes)
@@ -231,6 +237,35 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			var rule: KindRule = by_kind.get(map.room_kinds[b]) as KindRule
 			if rule != null and not rule.may_follow(map.room_kinds[a]):
 				found.append("the join from room %d to room %d leads from a '%s' to a '%s', which may not follow it." % [a, b, map.room_kinds[a], map.room_kinds[b]])
+	return found
+
+
+## What breaks decision 11 in `map` ("unique first, then mirrored repeats, never two neighbours
+## alike"; the class doc, "Layouts that repeat"), one line each: a room repeating a template while a
+## template hosting its kind (with the sockets its joins need, two at most) stood in no room before it
+## (rooms are numbered as placed; the start room's not counted), a repeat in a mirroring its template
+## has had already, and two rooms joined (a bridge, a seam or a rune) of one template.
+static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	var had: Dictionary = {}  # template -> [its first room, its mirrorings so far (a bit each)]
+	for room in range(1, map.rooms()):
+		var template: StringName = map.room_templates[room]
+		var bit: int = 1 << map.room_mirrors[room]
+		if not had.has(template):
+			had[template] = [room, bit]
+			continue
+		var first: int = had[template][0]
+		if (int(had[template][1]) & bit) != 0:
+			found.append("rooms %d and %d are both %s in mirroring %d: a template repeats only in a mirroring it has not had." % [first, room, template, map.room_mirrors[room]])
+		for free: RoomBase in rules.biome_templates(content, shapes, map.room_kinds[room], mini(2, map.joins_of(room))):
+			if not had.has(free.id):
+				found.append("room %d repeats %s while %s, hosting its kind, stood in no room yet: every template once before a repeat." % [room, template, free.id])
+				break
+		had[template][1] = int(had[template][1]) | bit
+	for a in map.rooms():
+		for b: int in map.neighbours(a):
+			if b > a and b < map.rooms() and map.room_templates[a] == map.room_templates[b] and map.room_templates[a] != &"":
+				found.append("rooms %d and %d are joined and both %s: never two neighbours alike." % [a, b, map.room_templates[a]])
 	return found
 
 
@@ -354,6 +389,9 @@ static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules
 class Growth:
 	extends RefCounted
 	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
+	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
+	## has had them all repeats no more.
+	const ALL_MIRRORINGS: int = 0b1111
 
 	var rules: MapRules = null
 	var content: RunContent = null
@@ -387,7 +425,8 @@ class Growth:
 	## The free sockets of rooms a loop may join, by where they are and the way they face
 	## (`Vector3i(x, y, facing)`), to their room and socket (`Vector2i`).
 	var free_at: Dictionary = {}
-	## The templates the biome holds (the start room's not counted).
+	## The templates the biome holds (the start room's not counted), each to the mirrorings it has had
+	## (a bit for each, `1 << mirroring`).
 	var used: Dictionary = {}
 	## How deep the boss stands.
 	var end_depth: int = 0
@@ -546,12 +585,23 @@ class Growth:
 		for at in lines.size():
 			for k in granted[at]:
 				pool.append(lines[at])
+		# Unique first: a filler takes no more rooms than templates host it; only a count that wants
+		# more takes repeats, each template in every mirroring at most (decision 11).
+		_add_fillers(lines, end_line, pool, count, 1)
+		_add_fillers(lines, end_line, pool, count, PieceShape.MIRRORINGS.size())
+		_replace_rooms(lines, pool)
+		return pool
+
+	## The lines with no limit into `pool` by weight until `count` rooms (the boss's counted), each
+	## taking no more rooms than `per_template` for each template hosting it.
+	func _add_fillers(lines: Array[KindRule], end_line: KindRule, pool: Array[KindRule], count: int, per_template: int) -> void:
+		if pool.size() + 1 >= count:
+			return
 		var fillers: Array[KindRule] = []
 		var weights := PackedFloat32Array()
-		# A filler takes no more rooms than templates host it (a template stands once a biome).
 		var room_left := PackedInt32Array()
 		for rule: KindRule in lines:
-			var left: int = rules.biome_templates(content, shapes, rule.kind, 1).size() - pool.count(rule)
+			var left: int = rules.biome_templates(content, shapes, rule.kind, 1).size() * per_template - pool.count(rule)
 			if rule != end_line and rule.max_per_run == 0 and left > 0:
 				fillers.append(rule)
 				weights.append(rule.weight)
@@ -564,8 +614,6 @@ class Growth:
 				fillers.remove_at(at)
 				weights.remove_at(at)
 				room_left.remove_at(at)
-		_replace_rooms(lines, pool)
-		return pool
 
 	## Each room of `pool` of a line another line replaces (`KindRule.replaces`: the mini boss's lair
 	## for a secret room) is a room of that line instead by its `chance`, in pool order, up to its
@@ -764,11 +812,18 @@ class Growth:
 	## "" when it is placed, else why not.
 	func _place_among(rule: KindRule, parents: Array[int], weights: PackedFloat32Array, sockets: int) -> String:
 		var hosts: Array[RoomBase] = []
-		for room: RoomBase in rules.biome_templates(content, shapes, rule.kind, sockets):
+		var templates: Array[RoomBase] = rules.biome_templates(content, shapes, rule.kind, sockets)
+		for room: RoomBase in templates:
 			if not used.has(room.id):
 				hosts.append(room)
+		# Unique first; then a repeat of a template with a mirroring left (decision 11).
+		var repeat: bool = hosts.is_empty()
+		if repeat:
+			for room: RoomBase in templates:
+				if int(used[room.id]) != ALL_MIRRORINGS:
+					hosts.append(room)
 		if hosts.is_empty():
-			return "every %s template hosting '%s' with %d sockets stands in the biome already." % [rules.biome, rule.kind, sockets]
+			return "every %s template hosting '%s' with %d sockets stands in the biome already, in every mirroring." % [rules.biome, rule.kind, sockets]
 		var opens: bool = not (rule.dead_end or rule.stands_deepest())
 		var pull: float = style.loop_pull if opens else 0.0
 		# A style with no loop pull may still lean toward doorways for the extra entrances, among the
@@ -787,7 +842,7 @@ class Growth:
 			var found_weights := PackedFloat32Array()
 			for host: RoomBase in trying:
 				for k in parents.size():
-					_gather(parents[k], weights[k], lean, host.id, rule.kind, found, found_weights)
+					_gather(parents[k], weights[k], lean, host.id, rule.kind, repeat, found, found_weights)
 			if found.is_empty():
 				continue
 			var pick: Array = found[dice.pick(Step.PLACE, found_weights)]
@@ -806,9 +861,13 @@ class Growth:
 	## weighed in `found_weights` by `weight` times 1 and `pull` for each loop it leaves to close. As
 	## `placing` says: by a walkway (a bridge), by a seam against `parent`'s wall (wall to wall: the
 	## two rooms' rectangles may touch, never overlap), or where a walkway would take it, no piece
-	## laid (a rune: its way need not be clear).
-	func _gather(parent: int, weight: float, pull: float, host: StringName, kind: StringName, found: Array, found_weights: PackedFloat32Array) -> void:
+	## laid (a rune: its way need not be clear). Never off a room of `host` (no two neighbours alike);
+	## with `repeat`, only in a mirroring `host` has not had (decision 11).
+	func _gather(parent: int, weight: float, pull: float, host: StringName, kind: StringName, repeat: bool, found: Array, found_weights: PackedFloat32Array) -> void:
+		if room_templates[parent] == host:
+			return
 		var parent_shape: PieceShape = room_shapes[parent]
+		var had: int = int(used.get(host, 0)) if repeat else 0
 		var by: Array = seam_crossings if placing == MapRules.SECRET_WALL else crossings
 		var against: int = parent if placing == MapRules.SECRET_WALL else -1
 		for socket in parent_shape.sockets():
@@ -823,6 +882,8 @@ class Growth:
 				var far: Vector2 = at + crossing.span
 				var facing: int = RoomSocket.opposite(crossing.far_facing)
 				for mirror: int in PieceShape.MIRRORINGS:
+					if (had & (1 << mirror)) != 0:
+						continue
 					var shape: PieceShape = _shape(host, mirror)
 					for its in shape.sockets():
 						if shape.socket_facing[its] != facing:
@@ -1050,7 +1111,7 @@ class Growth:
 		room_bridges.append(0)
 		_changed()
 		if rule != null:
-			used[template] = true
+			used[template] = int(used.get(template, 0)) | (1 << mirror)
 		if loops:
 			for socket in shape.sockets():
 				free_at[_key(room, socket)] = Vector2i(room, socket)
@@ -1160,8 +1221,8 @@ class Growth:
 				return
 			_join(kept[0], 0)
 
-	## Every bridge between two free sockets a walkway's ends meet, of two rooms not yet joined, clear
-	## of every other piece, that keeps the rules so far: [crossing, the bridge's place, room a,
+	## Every bridge between two free sockets a walkway's ends meet, of two rooms not yet joined and not
+	## of one template, clear of every other piece, that keeps the rules so far: [crossing, the bridge's place, room a,
 	## socket a, room b, socket b] each, in the order the sockets were freed.
 	func _joins_kept() -> Array:
 		var kept: Array = []
@@ -1174,7 +1235,8 @@ class Growth:
 				if not free_at.has(other_key):
 					continue
 				var to: Vector2i = free_at[other_key]
-				if to.x <= from.x or _joined(from.x, to.x):
+				# Never two neighbours alike (decision 11): only rooms of one template repeated meet so.
+				if to.x <= from.x or _joined(from.x, to.x) or room_templates[from.x] == room_templates[to.x]:
 					continue
 				var place: Vector2 = at - crossing.from_at
 				if not _bridge_clear(Rect2(place, crossing.size), from.x, to.x):

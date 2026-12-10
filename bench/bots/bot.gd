@@ -796,8 +796,9 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 				if not gates.is_open(shut) and not life.has(shut, RoomLife.CLEARED) and life.fights[shut].has_enemies():
 					_door_rooms.append(shut)
 		party_door = not _door_rooms.is_empty()
+	var passed: Gates = _flow.get(&"passed_gates") as Gates
 	for room in map.rooms():
-		if locks != null and not locks.is_open(room):
+		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room):
 			continue
 		var goal: bool = false
 		if party_door:
@@ -824,7 +825,7 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			for end in 2:
 				if map.end_room(bridge, end) == room:
 					var other: int = map.end_room(bridge, 1 - end)
-					if _hops[other] < 0 and (gates == null or gates.is_open(other)) and (locks == null or locks.is_open(other)):
+					if _hops[other] < 0 and (gates == null or gates.is_open(other)) and (locks == null or locks.is_open(other)) and not _gate_shut(passed, other):
 						_hops[other] = _hops[room] + 1
 						_hops_queue[tail] = other
 						tail += 1
@@ -833,6 +834,12 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 		return _hops[here] >= 0
 	var bridge: int = here - map.rooms()
 	return bridge >= 0 and bridge < map.bridges() and (_hops[map.end_room(bridge, 0)] >= 0 or _hops[map.end_room(bridge, 1)] >= 0)
+
+
+## True when room `room` stands behind a gate not passed yet (open-world OW4 to OW6: a band across its
+## way, a puzzle's seal): a bot neither goes there nor through it (it solves no gate).
+static func _gate_shut(passed: Gates, room: int) -> bool:
+	return passed != null and passed.gate_of(room) != &"" and not passed.is_passed(room)
 
 
 ## Out of a fight, the way to its shopping errand's spot in the room it stands in (`bot_shop.gd`;

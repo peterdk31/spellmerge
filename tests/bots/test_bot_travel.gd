@@ -32,6 +32,7 @@ class FlowStandIn:
 	var life: RoomLife = null
 	var gates: GatherDoors = null
 	var locks: LockDoors = null
+	var passed_gates: Gates = null
 
 
 var _world: Fixture
@@ -107,7 +108,7 @@ func _joined(walkway: StringName, mirror: int, way: PieceShape, rooms: Array) ->
 ## (behind a shut gather door when `shut`; already under way, a teammate in it, when `under_way`;
 ## behind a secret rock not broken yet when `locked`, else every lock open) for up to TICKS ticks;
 ## true once `there(wizard, biome)`.
-func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: bool = false, locked: bool = false) -> bool:
+func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: bool = false, locked: bool = false, banded: bool = false) -> bool:
 	var biome := BiomeWorld.new()
 	biome.registry = _world.registry
 	biome.projectiles = _world.projectiles
@@ -139,6 +140,14 @@ func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: b
 	var locks := LockDoors.new()
 	locks.begin(map, lock_rules, [&"", &""] as Array[StringName])
 	_flow.locks = locks
+	# A band gate across the fight's room, not passed (the bot solves none).
+	var passed := Gates.new()
+	passed.gates = [&"", &""] as Array[StringName]
+	passed.needs = [&"", &""] as Array[StringName]
+	passed.passed = PackedByteArray([0, 0])
+	if banded:
+		passed.gates[to] = &"band"
+	_flow.passed_gates = passed
 	var mind := Fixture.Scripted.new()
 	mind.team = ActorsScript.TEAM_WIZARDS
 	mind.seat = 0
@@ -241,3 +250,16 @@ func test_a_bot_leaves_a_fight_behind_a_secret_rock_alone() -> void:
 		check(not _walked(map, 0, false, left, false, true), "it does not walk toward the locked fight")
 		_fresh_world()
 		check(_walked(map, 0, false, _in_the_fight(0)), "with no lock it walks into the fight")
+
+
+func test_a_bot_does_not_go_behind_a_gate_not_passed() -> void:
+	# Regression (OW5b band gates, 2026-12-10): the bot took a room behind a thorn vine or a water
+	# band for a way, and waited at its seal for good (test_bot_growth.gd timed out). A bot solves no
+	# gate, so a room behind one not passed is no goal and no way.
+	var map: BiomeMap = _map(WALKWAYS[0], 0)
+	if map != null:
+		var left: Callable = func(wizard: Actor, biome: BiomeWorld) -> bool:
+			return wizard.room != 0 or wizard.global_position.distance_to(biome.room_rect(0).get_center()) > THERE
+		check(not _walked(map, 0, false, left, false, false, true), "it does not walk toward the gated fight")
+		_fresh_world()
+		check(_walked(map, 0, false, _in_the_fight(0)), "with no gate it walks into the fight")

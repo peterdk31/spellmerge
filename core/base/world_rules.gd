@@ -1,0 +1,99 @@
+class_name WorldRules
+extends Resource
+## The rules a run's world is made by (open-world OW11, docs/milestones/open-world.md, "C. The world":
+## the owner's decision 14), on `RunDefinition.world` beside its `biomes`: the world is a biome's map
+## one level up, its biomes the nodes and **joins** between them, each an ordinary bridge (a walkway of
+## the biome, as between any two rooms) from a socket of a border room of one biome to a socket of a
+## border room of the other. `WorldGenerator` (gameplay/run) makes it at the run's start.
+##
+## - **Its shape** (`style_weights`, by STYLES, as a biome's `MapStyle`s give a biome its shape):
+##   `long`, each biome joined on from the last; `branching`, each from any biome before it; `hub`,
+##   each from the start biome; `loop`, as long, and the last biome's way home to the start biome by
+##   hidden joins too, where their edges allow. The main joins always make a tree from the start
+##   biome, so each biome but the first is entered by one main join, at its rest room.
+## - **The rest room** (`rest_kind`): the border room on the far side of each main join, the first
+##   room a party walks into in a new biome. It is that biome's start room: every biome past the
+##   first starts with a room of this kind (`MapRules.start_kind`), one of its sockets kept free for
+##   the join (`world_problems` asks for a template of it with two sockets).
+## - **Hidden joins** (`hidden_least` to `hidden_most` a pair of neighbours, as their facing edges
+##   allow): more bridges between border rooms of two neighbouring biomes, hidden until both of their
+##   bosses are down (OW11b shows them). They never shorten the way forward, only the way back.
+## - **The joins' bridges** (`longest_join`): the biome's walkways, as between any two of its rooms,
+##   up to a walk of their own.
+## - **How many biomes** (`biomes_held`): the world holds the first this many of the definition's
+##   biomes (0: all). Meta progression raises it (OW12, decision 18): a first world holds few.
+
+## The world styles (`style_weights`, by index).
+const STYLE_LONG: StringName = &"long"
+const STYLE_BRANCHING: StringName = &"branching"
+const STYLE_LOOP: StringName = &"loop"
+const STYLE_HUB: StringName = &"hub"
+const STYLES: Array[StringName] = [STYLE_LONG, STYLE_BRANCHING, STYLE_LOOP, STYLE_HUB]
+## The most biomes a world may hold, and hidden joins a pair may have.
+const MOST_BIOMES: int = 8
+const MOST_HIDDEN: int = 8
+
+## Each world style's weight, by STYLES (long, branching, loop, hub); a style weighed 0 is never rolled.
+@export var style_weights: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
+## How many hidden joins two neighbouring biomes have, at least and at most (as their edges allow).
+@export_range(0, 8) var hidden_least: int = 1
+@export_range(0, 8) var hidden_most: int = 2
+## The kind of each main join's far border room, every later biome's start room (`RoomKind` id).
+@export var rest_kind: StringName = &"rest"
+## The longest walk a join between two biomes may make, doorway to doorway (`MapRules.walkways_up_to`;
+## 0: any walkway of the biome, the corners too). Longer than a biome's own bridges, so two biomes'
+## facing edges find more ways across.
+@export_range(0, 2048, 32) var longest_join: float = 0.0
+## How many of the definition's biomes the world holds, from the first (0: all of them).
+@export_range(0, 8) var biomes_held: int = 0
+
+
+## How many biomes a world of `count` listed biomes holds.
+func held(count: int) -> int:
+	return count if biomes_held <= 0 else mini(biomes_held, count)
+
+
+## The style rolled by index into STYLES (`style_weights`).
+static func style_at(index: int) -> StringName:
+	return STYLES[index] if index >= 0 and index < STYLES.size() else STYLE_LONG
+
+
+## What keeps a world from being made of `biomes` (a run's, `RunDefinition.biomes`) by these rules,
+## from `content` and `shapes`, one line each (`name`: the run's): its numbers out of range; no style
+## with a weight; more biomes held than listed; no room kind `rest_kind`; a biome past the first whose
+## start room is not of it, or with no template of it with two sockets (one kept for the main join,
+## one for the way on); a biome past the first that is the start room alone.
+func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictionary, name: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	if style_weights.size() != STYLES.size():
+		found.append("%s: world style_weights has %d weights; %d (long, branching, loop, hub)." % [name, style_weights.size(), STYLES.size()])
+	var total: float = 0.0
+	for weight: float in style_weights:
+		if not (weight >= 0.0):
+			found.append("%s: a world style's weight %s; 0 or more." % [name, weight])
+		total += maxf(weight, 0.0)
+	if total <= 0.0:
+		found.append("%s: no world style has a weight." % name)
+	if hidden_least < 0 or hidden_least > hidden_most or hidden_most > MOST_HIDDEN:
+		found.append("%s: hidden joins %d to %d; 0 or more, the least first, %d at most." % [name, hidden_least, hidden_most, MOST_HIDDEN])
+	if not (longest_join >= 0.0):
+		found.append("%s: world longest_join %s; 0 or more." % [name, longest_join])
+	if biomes_held < 0 or biomes_held > biomes.size() or held(biomes.size()) > MOST_BIOMES:
+		found.append("%s: biomes_held %d of %d biomes; 0 (all) to their count, %d at most." % [name, biomes_held, biomes.size(), MOST_BIOMES])
+	if not found.is_empty() or biomes.size() < 2:
+		return found
+	if content.kind(rest_kind) == null:
+		found.append("%s: the world's rest room kind '%s' is no room kind." % [name, rest_kind])
+		return found
+	for at in range(1, biomes.size()):
+		var rules: MapRules = biomes[at]
+		if rules == null:
+			continue
+		var what: String = "%s: biome %d (%s)" % [name, at, rules.level_id()]
+		if rules.start_only():
+			found.append("%s is the start room alone: a biome entered from another holds a way on." % what)
+		elif rules.start_kind != rest_kind:
+			found.append("%s starts with a '%s', not the world's rest room '%s': a later biome is entered at its rest room." % [what, rules.start_kind, rest_kind])
+		elif rules.biome_templates(content, shapes, rest_kind, 2).is_empty():
+			found.append("%s: no %s room with two sockets hosts the rest room '%s' (one kept for the main join, one for the way on)." % [what, rules.biome, rest_kind])
+	return found

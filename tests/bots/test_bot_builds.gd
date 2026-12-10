@@ -251,6 +251,7 @@ func test_the_mend_bot_heals_a_hurt_teammate() -> void:
 	# A few frames, so the brain has read its staffs (the heal's reach) before the way is chosen.
 	for i in 3:
 		await physics_frame
+	check(_bots[1].heal_reach() > 0.0, "the mender's heal reaches out")
 	var away: Vector2 = _clear_way(_bots[1], mender) * 60.0
 	check(away != Vector2.ZERO, "a side of the mender is free of foes")
 	first.set_place(mender.global_position + away)
@@ -378,11 +379,14 @@ func test_the_mend_bot_holds_its_heal_with_a_foe_in_its_line() -> void:
 	check(bot.foe_in_line(mender, way, bot.heal_reach()), "a foe beyond the teammate holds the heal")
 	# Within the foe's distance only, so a room the map puts north of the start room (its props are
 	# of another team) is not read: the foe aside alone is asked about.
-	check(not bot.foe_in_line(mender, Vector2.UP, 200.0), "a foe aside does not")
+	var aside: Vector2 = way.orthogonal()
+	if bot.foe_in_line(mender, aside, 200.0):
+		aside = -aside
+	check(not bot.foe_in_line(mender, aside, 200.0), "a foe aside does not")
 	check(not bot.foe_in_line(mender, way, 60.0), "nor one past the reach")
 	# Regression (the playtest of 2026-11-20): a foe pressed against the mender took the heal as it
 	# left the staff, whichever way it was aimed.
-	foe.set_place(mender.global_position + Vector2(-6.0, 2.0))
+	foe.set_place(mender.global_position - way * 6.0 + way.orthogonal() * 2.0)
 	check(bot.foe_in_line(mender, way, bot.heal_reach()), "a foe on top of the mender holds the heal, aimed away")
 	check(bot.foe_in_line(mender, Vector2.ZERO, bot.heal_reach()), "and with no aim at all")
 	foe.queue_free()

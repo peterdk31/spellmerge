@@ -273,6 +273,19 @@ func clear_walls() -> void:
 	_drop_water()
 
 
+## Every wall, stone, mouth, hole and water gone as `clear_walls` takes them, the places kept with their
+## seals and sleep, and the footprints' ground: the room's layers laid again over the same places
+## (open-world OW10a: a biome's pieces laid or freed, `BiomeWorld.lay_pieces`). The manager's solid
+## shots and the gates' marks are laid back by their owners, as after a restore.
+func clear_layers() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_layers"))
+	_drop_marks()
+	_has_walls = false
+	_has_mouths = false
+	_drop_holes()
+	_drop_water()
+
+
 ## The views' copy holds the live answers as they are now (perf plan T4-10f): the manager calls it
 ## at each tick's end (`SimArea.hands_views`), and the grid where its places or walls are laid anew.
 ## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
@@ -329,6 +342,11 @@ func relay_solid(cells: PackedInt32Array) -> void:
 		if cell >= 0 and cell < size:
 			_wall_cells[cell] += 1
 	_has_walls = true
+
+
+## The area the grid covers (`size_to`).
+func bounds() -> Rect2:
+	return _bounds
 
 
 ## True while anything lies in the wall grid (a room wall, a solid shot's stone).
@@ -442,10 +460,13 @@ func set_holes(rects: Array[Rect2]) -> void:
 func _drop_holes() -> void:
 	if not _has_holes:
 		return
+	# Only a hole's cell walks differently once it goes (a run search, not a pass of every cell).
+	var cell: int = _hole_cells.find(1)
+	while cell >= 0:
+		_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
+		cell = _hole_cells.find(1, cell + 1)
 	_hole_cells.fill(0)
 	_has_holes = false
-	for cell in _walk_cells.size():
-		_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
 
 
 ## The world rectangle `rect` a hole (parts outside the grid ignored).
@@ -546,9 +567,10 @@ func _drop_water() -> void:
 	if not _has_water:
 		return
 	var layer: PackedByteArray = water.cells()
-	for cell in mini(layer.size(), _ground_cells.size()):
-		if layer[cell] != 0:
-			_set_water_ground(cell, false)
+	var cell: int = layer.find(1)
+	while cell >= 0 and cell < _ground_cells.size():
+		_set_water_ground(cell, false)
+		cell = layer.find(1, cell + 1)
 	water.clear()
 	_has_water = false
 
@@ -808,20 +830,21 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 		# The cells whose middle lies in it: from ceil(low - 0.5) to ceil(high - 0.5), not with it.
 		var low: Vector2 = (piece.position - _bounds.position) / WALL_CELL
 		var high: Vector2 = (piece.end - _bounds.position) / WALL_CELL
+		var x0: int = maxi(ceili(low.x - 0.5), 0)
+		var x1: int = mini(ceili(high.x - 0.5), _wall_w)
 		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
-			for cx in range(maxi(ceili(low.x - 0.5), 0), mini(ceili(high.x - 0.5), _wall_w)):
-				inside[cy * _wall_w + cx] = 1
+			_fill_run(inside, cy * _wall_w + x0, x1 - x0, 1)
 	# Each run of cells outside the pieces, one after another (a run may pass a row's end).
 	var cell: int = 0
 	var cells: int = inside.size()
 	while cell < cells:
-		if inside[cell] != 0:
-			cell += 1
-			continue
-		var end: int = inside.find(1, cell)
+		var start: int = inside.find(0, cell)
+		if start < 0:
+			break
+		var end: int = inside.find(1, start)
 		if end < 0:
 			end = cells
-		_change_marks(cell, end - cell, ROOM_CELL, 0)
+		_change_marks(start, end - start, ROOM_CELL, 0)
 		_has_walls = true
 		cell = end
 	# The outer ring built (Void Step, the class doc): the void ends inside the bounds, so a body that
@@ -833,6 +856,55 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 		for y in range(1, _wall_h - 1):
 			_change_marks(y * _wall_w, 1, BUILT_CELL, 0, ROOM_CELL)
 			_change_marks(y * _wall_w + _wall_w - 1, 1, BUILT_CELL, 0, ROOM_CELL)
+
+
+## Make every cell whose middle lies in one of `unlaid` (world rectangles: a biome's pieces not laid,
+## open-world OW10a) and in none of `laid` a built wall (laid after `wall_outside`, which made each a
+## room wall): nothing walks, falls or flies there, a body that walks the void neither.
+func build_unlaid(laid: Array[Rect2], unlaid: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.build_unlaid"))
+	var inside := PackedByteArray()
+	inside.resize(_wall_w * _wall_h)
+	_mark_middles(inside, unlaid, 1)
+	_mark_middles(inside, laid, 0)
+	var cell: int = 0
+	var cells: int = inside.size()
+	while cell < cells:
+		var start: int = inside.find(1, cell)
+		if start < 0:
+			break
+		var end: int = inside.find(0, start)
+		if end < 0:
+			end = cells
+		# A room wall already (`wall_outside` walls every cell whose middle no laid piece holds): a
+		# wall laid, eight cells a step.
+		_change_marks(start, end - start, ROOM_CELL | BUILT_CELL, 0)
+		_has_walls = true
+		cell = end
+
+
+## `marks` set to `value` at every cell whose middle lies in one of `rects`.
+func _mark_middles(marks: PackedByteArray, rects: Array[Rect2], value: int) -> void:
+	for rect: Rect2 in rects:
+		var low: Vector2 = (rect.position - _bounds.position) / WALL_CELL
+		var high: Vector2 = (rect.end - _bounds.position) / WALL_CELL
+		var x0: int = maxi(ceili(low.x - 0.5), 0)
+		var x1: int = mini(ceili(high.x - 0.5), _wall_w)
+		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
+			_fill_run(marks, cy * _wall_w + x0, x1 - x0, value)
+
+
+## `count` bytes of `cells` from `from` set to `value` (0 to 127), eight a write.
+static func _fill_run(cells: PackedByteArray, from: int, count: int, value: int) -> void:
+	var at: int = from
+	var end: int = from + count
+	var eight: int = value * 0x0101010101010101
+	while at + 8 <= end:
+		cells.encode_s64(at, eight)
+		at += 8
+	while at < end:
+		cells[at] = value
+		at += 1
 
 
 ## The room's walls as an image (FORMAT_L8), one pixel a WALL_CELL square from the corner of

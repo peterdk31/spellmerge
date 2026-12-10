@@ -69,6 +69,13 @@ static var frees_owed: bool = false
 static var _owed: Dictionary[Node, bool] = {}
 ## True while `run` makes the changes: a node freed meanwhile (asked by an exit it runs) joins them.
 static var _running: bool = false
+## True while a tick is under way, from its open to its close (set by the Tick alone): a laying asked
+## meanwhile (`lay`) waits for the close.
+static var ticking: bool = false
+## The layings asked while a tick is under way, in order (`lay`), made at its close (`run_layings`).
+static var _layings: Array[Callable] = []
+## True while `run_layings` makes them.
+static var laying: bool = false
 
 
 ## Runs `work` on the main thread, the tick's steps waiting for it, and returns what it returns: the
@@ -122,6 +129,51 @@ static func _on_main_now(work: Callable) -> Variant:
 	holding = held
 	ViewLater.holding = views_held
 	return result
+
+
+## The one way the simulation lays or frees part of a world in play (open-world OW10a, a biome's pieces
+## laid round the players; core/sim/README.md, "Laying"): `work` lays the grid's layers and the
+## layouts, so it runs on the main thread with the tick parked, never in a step. Asked while a tick
+## is under way (`ticking`: its open's commands, its steps, on any thread) it waits for that tick's
+## close (`run_layings`, the Tick's, after the steps' views and tree changes), the same on every
+## machine; asked between ticks (a test, a restore's caller) it runs at once. The same work asked
+## twice in a tick runs once.
+static func lay(work: Callable) -> void:
+	if not ticking:
+		_lay_now(work)
+		return
+	if not _layings.has(work):
+		_layings.append(work)
+
+
+## True while a laying waits for the close (`lay`).
+static func layings_waiting() -> bool:
+	return not _layings.is_empty()
+
+
+## The layings asked in the tick made, in order (the Tick's, at its close, the steps done; a laying
+## asked by one of them joins them).
+static func run_layings() -> void:
+	var at: int = 0
+	while at < _layings.size():
+		var work: Callable = _layings[at]
+		at += 1
+		_lay_now(work)
+	_layings.clear()
+
+
+## Every laying waiting dropped (the Tick leaving: no close comes).
+static func drop_layings() -> void:
+	_layings.clear()
+
+
+static func _lay_now(work: Callable) -> void:
+	if not work.is_valid():
+		return
+	var was: bool = laying
+	laying = true
+	work.call()
+	laying = was
 
 
 ## True when a change the caller asks for now is kept until the steps' end: the Tick's steps run

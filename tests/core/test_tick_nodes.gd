@@ -54,6 +54,13 @@ const ON_MAIN: Dictionary[String, Array] = {
 	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_place"],
 	"res://gameplay/flow/room_contents.gd": ["make_body"],
 }
+## Functions that lay or free part of a world in play, by script (open-world OW10a, a biome's pieces
+## round the players): they run only at a tick's boundary (`TreeLater.lay`'s work, made at the close
+## on the main thread; Flow's `_lay_pieces`, the one work asked: `test_pieces_are_laid_at_a_boundary_only`)
+## or between ticks (a restore), and say so at run time (BiomeWorld's own check).
+const AT_BOUNDARY: Dictionary[String, Array] = {
+	"res://gameplay/flow/biome_world.gd": ["lay_pieces"],
+}
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
 	"tree": "\\badd_child\\(|\\bremove_child\\(|\\bqueue_free\\(\\)|\\.free\\(\\)|\\breparent\\(|\\bmove_child\\(|\\badd_sibling\\(",
@@ -95,7 +102,7 @@ func test_each_area_does_no_more_node_work_than_its_budget() -> void:
 		var scripts: Array[String] = []
 		_collect(area, scripts)
 		for path: String in scripts:
-			var off_tree: Array = OFF_TREE.get(path, []) + STAND_INS.get(path, []) + ON_MAIN.get(path, [])
+			var off_tree: Array = OFF_TREE.get(path, []) + STAND_INS.get(path, []) + ON_MAIN.get(path, []) + AT_BOUNDARY.get(path, [])
 			var in_func: String = ""
 			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 			for at in lines.size():
@@ -151,3 +158,38 @@ func test_the_main_thread_is_asked_in_one_place() -> void:
 					calls.append("%s:%d" % [path, at + 1])
 	check_equal(calls.size(), 1, "one call of TreeLater.on_main: %s" % ", ".join(calls))
 	check(calls.size() == 1 and calls[0].begins_with("res://gameplay/flow/flow.gd:"), "Flow's _swap_world")
+
+
+## A biome's pieces are laid and freed at a tick's boundary only (open-world OW10a): the one work
+## asked of `TreeLater.lay` is Flow's `_lay_pieces`, and a laying asked while a tick is under way
+## waits for its close (made once however often it was asked), one asked between ticks at once.
+func test_pieces_are_laid_at_a_boundary_only() -> void:
+	var calls := PackedStringArray()
+	var scripts: Array[String] = []
+	for area: String in AREAS:
+		_collect(area, scripts)
+	for path: String in scripts:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for at in lines.size():
+			if lines[at].contains("TreeLater.lay("):
+				calls.append("%s:%d" % [path, at + 1])
+				check(lines[at].contains("TreeLater.lay(_lay_pieces)"), "only Flow's _lay_pieces is laid at the boundary: %s:%d" % [path, at + 1])
+	check(not calls.is_empty(), "Flow lays its pieces through TreeLater.lay")
+	for call: String in calls:
+		check(call.begins_with("res://gameplay/flow/flow.gd:"), "Flow lays the pieces: %s" % call)
+	var made: Array[int] = [0]
+	var work: Callable = func() -> void: made[0] += 1
+	var was: bool = TreeLater.ticking
+	TreeLater.ticking = true
+	TreeLater.lay(work)
+	TreeLater.lay(work)
+	check_equal(made[0], 0, "asked in a tick, it waits for the close")
+	check(TreeLater.layings_waiting(), "it waits")
+	TreeLater.ticking = false
+	TreeLater.run_layings()
+	check_equal(made[0], 1, "made once at the close, however often asked")
+	check(not TreeLater.layings_waiting(), "nothing waits after the close")
+	TreeLater.lay(work)
+	check_equal(made[0], 2, "asked between ticks, at once")
+	TreeLater.ticking = was
+

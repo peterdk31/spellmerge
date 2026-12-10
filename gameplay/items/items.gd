@@ -13,7 +13,9 @@ extends Node
 ##   tried from the side away from the item the body would take next, the same on every machine.
 ##   A foe's loot (`loot_drop_requested`, from rewards; docs/milestones/run-loop.md, RL3a) lands the
 ##   same way from where it fell: shared, first come. At most LOOT_LYING_MOST drops lie in a biome:
-##   past it the oldest still lying is gone (`_loot`, in the order laid).
+##   past it the oldest still lying in that biome is gone (`_loot`, in the order laid), the biome a
+##   row lies in worked out from its position (`biome_of`: the areas Flow tells, `biome_areas_told`;
+##   open-world OW10a), so loot left on the floor of one biome stays while another fills.
 ## - **In reach:** each tick (its step, `Tick.STEPS` "Items", after the bodies moved) it finds, for
 ##   the body each seat drives, the item in reach (`PickupRule.nearest`; none for a body with no
 ##   Inventory or down) and says so when it changes (`item_near_changed`).
@@ -67,7 +69,7 @@ const DIRECTIONS: Array[Vector2] = [
 ]
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"frames", &"_said"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"frames", &"_said", &"_biome_areas"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -88,6 +90,9 @@ var _next_number: int = 0
 var _said: Dictionary = {}
 ## The foes' drops still lying (their numbers), oldest first, for LOOT_LYING_MOST.
 var _loot: PackedInt32Array = PackedInt32Array()
+## The world's biomes' areas, by biome (`biome_areas_told`, Flow's, told again after a restore: the
+## map's, not state here); none: the world is one biome.
+var _biome_areas: Array[Rect2] = []
 ## By seat: the item last said in reach (`item_near_changed`), NONE for none.
 var _near: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 
@@ -114,6 +119,7 @@ func _ready() -> void:
 		push_warning("Items: the Events autoload is missing, so nothing lies on the ground.")
 		return
 	events.room_items_placed.connect(_on_room_items_placed)
+	events.biome_areas_told.connect(_on_biome_areas_told)
 	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.loot_drop_requested.connect(_on_loot_drop_requested)
 	events.ground_looked.connect(_on_ground_looked)
@@ -372,14 +378,39 @@ func _on_loot_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> vo
 			_loot.remove_at(at)
 		else:
 			at += 1
-	while _loot.size() >= LOOT_LYING_MOST:
-		var oldest: int = _index_of(_loot[0])
-		_loot.remove_at(0)
-		var row: GroundItem = _rows[oldest]
-		_rows.remove_at(oldest)
+	# The cap is a biome's (open-world OW10a): the oldest still lying in the biome it falls in goes.
+	var biome: int = biome_of(place)
+	var lying: int = 0
+	for number: int in _loot:
+		if biome_of(_rows[_index_of(number)].at) == biome:
+			lying += 1
+	at = 0
+	while lying >= LOOT_LYING_MOST and at < _loot.size():
+		var index: int = _index_of(_loot[at])
+		var row: GroundItem = _rows[index]
+		if biome_of(row.at) != biome:
+			at += 1
+			continue
+		_loot.remove_at(at)
+		_rows.remove_at(index)
 		_say_gone(row)
+		lying -= 1
 	var next: int = PickupRule.nearest(_rows, place)
 	_loot.append(lay(stack, drop_spot(place, _rows[next].at if next >= 0 else Vector2.INF)))
+
+
+## The biome `at` lies in: the first of the areas Flow told that holds it, else one past them (with
+## none told, every place is biome 0).
+func biome_of(at: Vector2) -> int:
+	for biome in _biome_areas.size():
+		if _biome_areas[biome].has_point(at):
+			return biome
+	return _biome_areas.size()
+
+
+## The world's biomes' areas (`biome_areas_told`, Flow's: as a biome is laid and after a restore).
+func _on_biome_areas_told(areas: Array[Rect2]) -> void:
+	_biome_areas = areas.duplicate()
 
 
 ## Seat `player` asked for `item` (a command): taken as `take` says for the body it drives; no

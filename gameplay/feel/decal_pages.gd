@@ -25,6 +25,8 @@ var put: int = 0
 func bind(events: EventsScript) -> void:
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
 		ViewLater.hear(events.room_built, _on_room_built)
+		# A piece laid again round the players is a new layout (open-world OW10a).
+		ViewLater.hear(events.piece_laid, _on_room_built)
 
 
 func _on_room_built(_room_id: StringName, _room: int, layout_root: Node) -> void:

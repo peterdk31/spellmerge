@@ -4,8 +4,8 @@ extends "res://tests/support/suite.gd"
 ## crypt, every treasure room behind a key door and every secret room and lair behind a rock, no gate on
 ## any way to the boss and none cutting off a fight, every gate's need met by the biome's loot
 ## (`MapRules.gate_needs`); on the made-up cellar, a gate whose need the loot cannot give is never
-## placed, a gate by chance and weight, an off-way room with more joins never gated so a fight is cut
-## off; and the table's own problems.
+## placed, a gate by chance and weight; `gate_problems` naming a gate on the way, a fight cut off and a
+## need not in the loot; and the table's own problems.
 
 const MadeUpBiome := preload("res://tests/support/made_up_biome.gd")
 
@@ -118,17 +118,19 @@ func test_a_gate_whose_need_the_loot_cannot_give_is_never_placed() -> void:
 	var rules: MapRules = made[1]
 	check(rules.gate_needs(made[2], _biome.shapes, GateRule.GATE_ROCK).is_empty(), "no element in the cellar's loot")
 	var treasures: int = 0
+	var made_maps: int = 0
 	for seed_value in CELLAR_SEEDS:
 		var map: BiomeMap = BiomeGenerator.generate(made[0], made[2], _biome.shapes, Sim.seeded(seed_value))
 		if not map.is_made():
 			continue
+		made_maps += 1
 		var problems: PackedStringArray = BiomeGenerator.rule_problems(map, rules, made[2], _biome.shapes)
 		check(problems.is_empty(), "seed %d: %s" % [seed_value, "\n".join(problems)])
 		for room in map.rooms():
 			if map.room_kinds[room] == &"treasure":
 				treasures += 1
 				check_equal(map.gate_of(room), GateRule.GATE_KEY, "seed %d: the rock (weighed 100) never placed with no element to break it" % seed_value)
-	check(treasures > 0, "treasure rooms placed: %d" % treasures)
+	check(made_maps > CELLAR_SEEDS / 2 and treasures > 0, "maps made: %d, treasure rooms placed: %d" % [made_maps, treasures])
 
 
 func test_gates_are_rolled_by_weight_and_chance_with_needs_from_the_loot() -> void:
@@ -136,10 +138,12 @@ func test_gates_are_rolled_by_weight_and_chance_with_needs_from_the_loot() -> vo
 	var rules: MapRules = made[1]
 	check_equal(rules.gate_needs(made[2], _biome.shapes, GateRule.GATE_ROCK), [&"fire"] as Array[StringName], "the cellar's loot gives fire alone")
 	var counts: Dictionary = {}
+	var made_maps: int = 0
 	for seed_value in CELLAR_SEEDS:
 		var map: BiomeMap = BiomeGenerator.generate(made[0], made[2], _biome.shapes, Sim.seeded(seed_value))
 		if not map.is_made():
 			continue
+		made_maps += 1
 		var problems: PackedStringArray = BiomeGenerator.rule_problems(map, rules, made[2], _biome.shapes)
 		check(problems.is_empty(), "seed %d: %s" % [seed_value, "\n".join(problems)])
 		for room in map.rooms():
@@ -150,6 +154,7 @@ func test_gates_are_rolled_by_weight_and_chance_with_needs_from_the_loot() -> vo
 			counts[gate] = int(counts.get(gate, 0)) + 1
 			if gate == GateRule.GATE_ROCK:
 				check_equal(map.need_of(room), &"fire", "a rock needs fire, the loot's one element")
+	check(made_maps > CELLAR_SEEDS / 2, "maps made: %d" % made_maps)
 	check(int(counts.get(GateRule.GATE_KEY, 0)) > 0 and int(counts.get(GateRule.GATE_ROCK, 0)) > 0 and int(counts.get(&"", 0)) > 0, "key doors, rocks and (by chance) none: %s" % [counts])
 
 
@@ -166,9 +171,9 @@ func test_rule_problems_name_a_gate_on_the_way_and_a_fight_cut_off() -> void:
 	var made: Array = _gated_cellar(1.0, 1.0, true)
 	var rules: MapRules = made[1]
 	var map: BiomeMap = null
-	for seed_value in 20:
+	for seed_value in 40:
 		map = BiomeGenerator.generate(made[0], made[2], _biome.shapes, Sim.seeded(seed_value))
-		if map.is_made():
+		if map.is_made() and map.room_kinds.has(&"treasure"):
 			break
 	check(map != null and map.is_made(), "a cellar map")
 	var boss: int = map.room_kinds.find(&"boss")
@@ -178,16 +183,21 @@ func test_rule_problems_name_a_gate_on_the_way_and_a_fight_cut_off() -> void:
 		if off[room] == 0 and room != boss:
 			on_way = room
 			break
+	check(on_way > 0, "a room on the way")
 	map.set_gate(on_way, GateRule.GATE_KEY, GateRule.NEED_KEY)
 	var problems: PackedStringArray = BiomeGenerator.gate_problems(map, rules, made[2], _biome.shapes, boss)
 	check(problems.size() >= 2, "a gate on the way (and one before a kind the table does not gate) is named: %s" % "\n".join(problems))
 	check(Array(problems).any(func(line: String) -> bool: return line.contains("on the way to the boss")), "on the way named")
+	check(Array(problems).any(func(line: String) -> bool: return line.contains("reached only through a gate")), "a fight or the boss cut off named: %s" % "\n".join(problems))
 	map.set_gate(on_way, &"", &"")
-	var room: int = map.room_gates.find(GateRule.GATE_ROCK)
-	if room >= 0:
-		map.set_gate(room, GateRule.GATE_ROCK, &"frost")
-		problems = BiomeGenerator.gate_problems(map, rules, made[2], _biome.shapes, boss)
-		check(Array(problems).any(func(line: String) -> bool: return line.contains("does not give")), "a need not in the loot named: %s" % "\n".join(problems))
+	var room: int = -1
+	for each in range(1, map.rooms()):
+		if map.room_kinds[each] == &"treasure":
+			room = each
+	check(room > 0, "a treasure room in the map")
+	map.set_gate(room, GateRule.GATE_ROCK, &"frost")
+	problems = BiomeGenerator.gate_problems(map, rules, made[2], _biome.shapes, boss)
+	check(Array(problems).any(func(line: String) -> bool: return line.contains("does not give")), "a need not in the loot named: %s" % "\n".join(problems))
 	var unplaced := BiomeMap.new()
 	unplaced.add_room(&"porch", Vector2.ZERO, 0, &"start")
 	check(not BiomeGenerator.gate_problems(unplaced, rules, made[2], _biome.shapes, -1).is_empty(), "gates never placed is named")

@@ -137,7 +137,12 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 			var made: BiomeMap = growth.to_map()
 			_fill(made, definition, rules, content, players, dice)
 			place_gates(made, rules, content, shapes, MapDice.new(sim, GATE_PURPOSE, attempt, 1))
-			return made
+			var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)))
+			if gated.is_empty():
+				return made
+			# Gates that break their rules (a secret room left with no rock, a fight cut off): the next
+			# attempt.
+			why = gated[0]
 	map.not_made = PackedStringArray(["%s: %s: no map after %d tries (the templates' shapes and sockets leave no room for it; the last try: %s)." % [definition.id, rules.biome, ATTEMPTS, why]])
 	return map
 
@@ -338,10 +343,7 @@ static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, sha
 	var needs: Array = []
 	for rule: GateRule in rules.gates:
 		needs.append(rules.gate_needs(content, shapes, rule.gate) if rule != null else ([] as Array[StringName]))
-	var goal: int = -1
-	for rule: KindRule in rules.kinds:
-		if rule != null and rule.stands_deepest():
-			goal = map.room_kinds.find(rule.kind)
+	var goal: int = map.room_kinds.find(_end_kind(rules))
 	var gated := PackedByteArray()
 	gated.resize(map.rooms())
 	for room in range(1, map.rooms()):
@@ -354,7 +356,10 @@ static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, sha
 				weights.append(rule.weight)
 		if lines.is_empty():
 			continue
-		var line: int = lines[dice.pick(0, weights)] if lines.size() > 1 else lines[0]
+		var picked: int = dice.pick(0, weights) if lines.size() > 1 else 0
+		if picked < 0:
+			continue
+		var line: int = lines[picked]
 		var chosen: GateRule = rules.gates[line]
 		if chosen.chance < 1.0 and dice.roll(0) >= chosen.chance:
 			continue
@@ -366,6 +371,14 @@ static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, sha
 			continue
 		var of_needs: Array = needs[line]
 		map.set_gate(room, chosen.gate, of_needs[dice.below(0, of_needs.size())])
+
+
+## The kind of the line that stands deepest (the boss's; empty: none).
+static func _end_kind(rules: MapRules) -> StringName:
+	for rule: KindRule in rules.kinds:
+		if rule != null and rule.stands_deepest():
+			return rule.kind
+	return &""
 
 
 ## True when, past the rooms of `gated`, the boss's room `goal` or a fight of `map` is not reached.

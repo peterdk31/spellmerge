@@ -305,6 +305,8 @@ func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Ar
 	var tables: Array[RewardTable] = []
 	for line: KindRule in biome_lines(content, shapes):
 		var of_kind: RoomKind = content.kind(line.kind)
+		if of_kind == null:
+			continue
 		for table_id: StringName in [of_kind.rewards, of_kind.shelf]:
 			var table: RewardTable = content.reward_table(table_id) if table_id != &"" else null
 			if table != null and not tables.has(table):

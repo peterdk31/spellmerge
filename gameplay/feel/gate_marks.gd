@@ -45,6 +45,9 @@ var told_again: int = 0
 var _bag_cards: Array = [[], [], [], []]
 var _staff_cards: Array = [{}, {}, {}, {}]
 var _keys: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By room: some seat holds what passes its gate (1), worked out as the gates or a seat's holdings are
+## told, never while drawn.
+var _held: PackedByteArray = PackedByteArray()
 var _key_pixels: PackedByteArray = _pixels_of(KEY_MARK)
 var _rock_pixels: PackedByteArray = _pixels_of(ROCK_MARK)
 
@@ -66,7 +69,18 @@ func shows(room: int) -> bool:
 
 ## True when some seat holds what passes room `room`'s gate (a key; the element's card).
 func held(room: int) -> bool:
-	if room < 0 or room >= gates.size() or gates[room] == &"":
+	return room >= 0 and room < _held.size() and _held[room] != 0
+
+
+## Each room's `_held` worked out again from the seats' holdings.
+func _work_out_held() -> void:
+	_held.resize(gates.size())
+	for room in gates.size():
+		_held[room] = 1 if _held_now(room) else 0
+
+
+func _held_now(room: int) -> bool:
+	if gates[room] == &"":
 		return false
 	for seat in SEATS:
 		if gates[room] == GateRule.GATE_KEY:
@@ -113,6 +127,7 @@ func _on_gates_shown(of_gates: Array[StringName], of_needs: Array[StringName], o
 		_pixels.append(_key_pixels if gate == GateRule.GATE_KEY else (_rock_pixels if gate == GateRule.GATE_ROCK else PackedByteArray()))
 		var own: PackedColorArray = Palette.shades_of(&"spark") if gate != GateRule.GATE_ROCK else _tint_of(needs[room])
 		_shades.append([PackedColorArray([own[0], own[0], own[0]]), PackedColorArray([own[0], own[0], own[1]]), own])
+	_work_out_held()
 	if again:
 		told_again += 1
 
@@ -130,6 +145,7 @@ func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], count
 	elif bag == KEY_BAG:
 		var at: int = ids.find(KeyBase.ID)
 		_keys[player] = counts[at] if at >= 0 and at < counts.size() else 0
+	_work_out_held()
 
 
 func _on_owned_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
@@ -140,6 +156,7 @@ func _on_owned_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
 		owned.erase(staff)
 	else:
 		owned[staff] = (plan.get("cards", []) as Array).duplicate()
+	_work_out_held()
 
 
 ## Everything seat `player`'s body holds is said anew right after: what was said before is gone.
@@ -149,6 +166,7 @@ func _on_inventory_announced(player: int, _body: int) -> void:
 	_bag_cards[player] = []
 	_staff_cards[player] = {}
 	_keys[player] = 0
+	_work_out_held()
 
 
 ## The shades of the palette material nearest the element `element`'s tint (the spark's for none).

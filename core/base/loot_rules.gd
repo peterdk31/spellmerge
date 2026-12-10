@@ -53,6 +53,12 @@ static func tier_weights(luck: float, depth: int = 0, richer: int = 0) -> Packed
 	return out
 
 
+## How many tiers richer a fight's cards roll at loot scale `scale` (open-world OW2, decision 10: a
+## fight off the way to the boss, `MapRules.off_way_loot`, is one tier step richer): 1 above 1, else 0.
+static func richer_of(scale: float) -> int:
+	return 1 if scale > 1.0 else 0
+
+
 ## The tier `roll` (in [0, 1), the run's chance) lands on among `weights` (by index: the tier); common
 ## when they hold nothing.
 static func tier_of(weights: PackedFloat64Array, roll: float) -> int:

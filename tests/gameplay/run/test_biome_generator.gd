@@ -175,20 +175,22 @@ const PINNED_CRYPT: Array[StringName] = [
 	&"crypt_secret_a", &"crypt_secret_b", &"crypt_shop", &"crypt_spellmerger", &"crypt_start",
 	&"crypt_treasure", &"crypt_treasure_b", &"crypt_treasure_c",
 ]
-## The crypt's maps of PINNED_SEEDS (one player) before repeats were allowed: its templates suffice,
-## so pinned runs (bench/pinned_run.gd) and replays keep their maps. Made from the crypt's templates of
-## PINNED_CRYPT alone (`_pinned_crypt`), so a crypt room added later changes none of them.
+## The crypt's maps of PINNED_SEEDS (one player), so pinned runs (bench/pinned_run.gd) and replays
+## keep their maps. Made from the crypt's templates of PINNED_CRYPT alone (`_pinned_crypt`), so a crypt
+## room added later changes none of them. Pinned again by open-world OW2 (decision 10: 20 to 28 rooms,
+## 5 fights on the way, the off-way kinds, the styles' shorter ways), whose rules make new maps of
+## every seed.
 const CRYPT_HASHES: PackedStringArray = [
-	"0204ece926f5294dd88d2a3e52db8e0a",
-	"388428f3c053a2f7caef2b6c235dc19b",
-	"9e54a5fad4e44dde31f2bb8e5a169056",
-	"6824f67857880fd2d0b5f6efca050883",
-	"96a9a82c490bbc6ca90017611138c06e",
-	"579b1072af0373d443fc072ec838993c",
-	"af52dd31a8aca62ac1022f377fed8584",
-	"d2ec28fcd8df6854b676fa3c8de4e272",
-	"504263f193b7a6572ccb4cb5463a9cab",
-	"1ea0532f6edbe55f3947c6d72bc4689a",
+	"a8bfcfbc7301beafccb3baaa679adaf4",
+	"03af9d781debd7f3513487b888a16e40",
+	"d391158fa6d54dfd0835b0b3ca023139",
+	"946acce8a276dc4f1edd0204be68baf8",
+	"9c185a1b891fcb0d4f215de678308ace",
+	"2f021a12ca36f492bcdb9635989475b1",
+	"35eafd0a72553f74062aba2f37e7912e",
+	"6ae6b5d47e3a4b68d42d4313f78763ba",
+	"13856b7abf160ed49a2934b2bc4ed655",
+	"663913af3444e2b9410e76fe0e91b977",
 ]
 ## The cellar's (MadeUpBiome.run()), likewise.
 const CELLAR_HASHES: PackedStringArray = [
@@ -492,10 +494,18 @@ func test_the_validator_names_a_run_whose_content_makes_no_map() -> void:
 	var rules: MapRules = MadeUpBiome.rules()
 	rules.kinds[0].least = 2
 	_named(MadeUpBiome.run(rules), _biome.content, _biome.shapes, "fewer than the 4 on the way")
+	# Open-world OW1's repeats (decision 11): more rooms than templates is no problem, only fewer than
+	# a template once in each of its four mirrorings: seven templates hold 28 rooms at most.
 	rules = MadeUpBiome.rules()
 	rules.rooms_min = 30
 	rules.rooms_max = 30
-	_named(MadeUpBiome.run(rules), _biome.content, _biome.shapes, "fewer than rooms_min 30")
+	check(not " ".join(MadeUpBiome.run(rules).biome_problems(_biome.content, _biome.shapes)).contains("rooms_min"), "30 rooms of fewer templates: repeats fill them")
+	var seven: Array = []
+	for row: Array in MadeUpBiome.ROOMS:
+		if row[0] in [&"porch", &"hall_a", &"hall_b", &"throne_a", &"altar_a", &"stall_a", &"nook_a"]:
+			seven.append(row)
+	var few := MadeUpBiome.new(seven)
+	_named(MadeUpBiome.run(rules), few.content, few.shapes, "too few for rooms_min 30")
 	rules = MadeUpBiome.rules()
 	rules.styles = [] as Array[MapStyle]
 	_named(MadeUpBiome.run(rules), _biome.content, _biome.shapes, "no map styles")
@@ -516,8 +526,8 @@ func test_the_validator_names_a_run_whose_content_makes_no_map() -> void:
 			across[id] = up.shapes[id]
 	check_equal(MadeUpBiome.run().biome_problems(up.content, across), PackedStringArray(), "nothing the rules can tell")
 	_named(MadeUpBiome.run(), up.content, across, "no map after %d tries" % BiomeGenerator.ATTEMPTS)
-	# One fight template with two sockets: the way's 4 fights need 4 (the validator, core's
-	# `MapRules.biome_problems`, still asks a template for each).
+	# One fight template with two sockets: the way's 4 fights need two at least (never two neighbours
+	# alike; open-world OW1's repeats, so not one for each).
 	var one_hall: Array = []
 	for row: Array in MadeUpBiome.ROOMS:
 		var sockets: int = row[3]
@@ -525,7 +535,7 @@ func test_the_validator_names_a_run_whose_content_makes_no_map() -> void:
 			sockets = MadeUpBiome.N
 		one_hall.append([row[0], row[1], row[2], sockets])
 	var single := MadeUpBiome.new(one_hall)
-	_named(MadeUpBiome.run(), single.content, single.shapes, "fewer than the 4 fights on the way")
+	_named(MadeUpBiome.run(), single.content, single.shapes, "too few for the 4 fights on the way")
 	# A boss that fights only deeper than the way's shallowest end.
 	var deep := MadeUpBiome.new()
 	for enemy: EnemyBase in deep.content.enemies:
@@ -550,15 +560,15 @@ func test_the_crypt_is_made() -> void:
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "the validator names the crypt makeable")
 	var rules: MapRules = crypt.biomes[0]
-	check(rules.fights_on_way == 4 and rules.styles.size() == 4, "the crypt's fights on the way and styles are decisions 4's and 5's")
+	check(rules.fights_on_way == 5 and rules.styles.size() == 4, "the crypt's fights on the way (open-world OW2: 5) and styles are decisions 4's and 5's")
 	# Connected biomes CB11: decision 1's fixed kinds are back; the owner, 2026-11-19: more rooms,
 	# 12 to 16 (a scale depth of 8); 2026-12-08, with the short bridges: "we can just have more
-	# rooms", 14 to 18, so more doorways line up for the loops and the extra entrances.
-	check(rules.rooms_min == 14 and rules.rooms_max == 18 and rules.scale_depth == 8, "14 to 18 rooms and a scale depth of 8")
+	# rooms", 14 to 18; open-world OW2 (decision 10): 20 to 28, a direct way or many side rooms.
+	check(rules.rooms_min == 20 and rules.rooms_max == 28 and rules.scale_depth == 8, "20 to 28 rooms and a scale depth of 8")
 	var least: Dictionary = {}
 	for rule: KindRule in rules.kinds:
 		least[rule.kind] = rule.least
-	check(least.get(&"spellmerger", 0) == 1 and least.get(&"shop", 0) == 1 and least.get(&"secret", 0) == 1 and least.get(&"fight", 0) == 4 and least.get(&"boss", 0) == 1, "decision 1's fixed kinds, the reward room's place the Spellmerger's (RL6b): a Spellmerger, a shop, a secret room, 4 fights and the boss: %s" % [least])
+	check(least.get(&"spellmerger", 0) == 1 and least.get(&"shop", 0) == 1 and least.get(&"secret", 0) == 1 and least.get(&"fight", 0) == 5 and least.get(&"boss", 0) == 1, "decision 1's fixed kinds, the reward room's place the Spellmerger's (RL6b): a Spellmerger, a shop, a secret room, 5 fights (OW2) and the boss: %s" % [least])
 	check(not least.has(&"reward"), "the reward room is out of the kind table (RL6b)")
 	var styles: Dictionary = {}
 	var chance_kinds: Dictionary = {}
@@ -578,7 +588,7 @@ func test_the_crypt_is_made() -> void:
 		# A mini boss's lair may stand in a secret room's place (the owner, 2026-12-08; test_lair.gd).
 		check(map.room_kinds.has(&"secret") or map.room_kinds.has(&"lair"), "seed %d: a secret room or the lair in its place (a fixed kind)" % seed_value)
 		check_equal(map.room_kinds.count(&"shop"), 1, "seed %d: exactly one shop" % seed_value)
-		check(map.room_kinds.count(&"fight") >= 4, "seed %d: four fights at least" % seed_value)
+		check(map.room_kinds.count(&"fight") >= 5, "seed %d: five fights at least" % seed_value)
 		for kind: StringName in [&"fountain", &"treasure", &"challenge"]:
 			if map.room_kinds.has(kind):
 				chance_kinds[kind] = true
@@ -611,9 +621,10 @@ func test_a_challenge_room_takes_its_slot_before_the_treasure_rooms() -> void:
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
 	var rules: MapRules = crypt.biomes[0]
-	# Slots short, as the crypt's were at 8 to 12 rooms (12 to 16 now, the owner's of 2026-11-19).
-	rules.rooms_min = 8
-	rules.rooms_max = 12
+	# Slots short, as the crypt's were at 8 to 12 rooms (20 to 28 now, open-world OW2), one more for
+	# its fifth fight on the way.
+	rules.rooms_min = 9
+	rules.rooms_max = 13
 	var chance_rooms: int = 0
 	var fixed: int = 0
 	for rule: KindRule in rules.kinds:
@@ -800,8 +811,8 @@ func test_the_start_room_alone_is_one_room_at_the_origin() -> void:
 
 
 ## Exactly one shop in every crypt biome (the owner, 2026-11-19), over a sweep of 30 seeds and player
-## counts, with its 12 to 16 rooms and the generator's rules kept (the boss deepest, at least 4 fights
-## on every way to it).
+## counts, with its 20 to 28 rooms and the generator's rules kept (the boss deepest, at least 5 fights
+## on every way to it, open-world OW2).
 func test_every_crypt_biome_has_exactly_one_shop() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
@@ -816,10 +827,10 @@ func test_every_crypt_biome_has_exactly_one_shop() -> void:
 			continue
 		check_equal(map.room_kinds.count(&"shop"), 1, "seed %d: exactly one shop" % seed_value)
 		var past_start: int = map.rooms() - 1
-		check(past_start >= rules.rooms_min and past_start <= rules.rooms_max, "seed %d: %d rooms past the start room, 12 to 16" % [seed_value, past_start])
+		check(past_start >= rules.rooms_min and past_start <= rules.rooms_max, "seed %d: %d rooms past the start room, 20 to 28" % [seed_value, past_start])
 		counts[past_start] = true
 		var boss: int = map.room_kinds.find(&"boss")
-		check(BiomeGenerator.fights_on_way(map, content, boss) >= rules.fights_on_way, "seed %d: 4 fights on every way to the boss" % seed_value)
+		check(BiomeGenerator.fights_on_way(map, content, boss) >= rules.fights_on_way, "seed %d: 5 fights on every way to the boss" % seed_value)
 		check_equal(BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "seed %d: every rule kept" % seed_value)
 	check(counts.size() >= 3, "the room count varies over the sweep: %s" % [counts.keys()])
 
@@ -1296,3 +1307,140 @@ func test_the_crypt_s_fountain_stands_right_before_the_boss() -> void:
 	check(not bad.problems([&"fountain"] as Array[StringName]).is_empty(), "a line before the way's end with no max_per_run of 1 is named")
 	bad.max_per_run = 1
 	check(bad.problems([&"fountain"] as Array[StringName]).is_empty(), "with max_per_run 1 it is sound")
+
+
+# --- Bigger biomes (open-world OW2, decision 10) ---------------------------------------------
+
+## Seeds the crypt's big maps are swept over.
+const BIG_SEEDS: int = 100
+
+
+## Over many seeds of the crypt (decision 10): 20 to 28 rooms past the start room, 5 fights on every
+## way to the boss, every room of an off-way kind (treasure, Spellmerger, shop, challenge) off every
+## shortest way to the boss, and each fight's loot scale 1.5 off the way, 1 on it; side fights and
+## off-way rooms are common, and the room count varies.
+func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
+	var registry: Node = root.get_node("Registry")
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var rules: MapRules = crypt.biomes[0]
+	var off_way: Dictionary = {}
+	for rule: KindRule in rules.kinds:
+		if rule.off_way:
+			off_way[rule.kind] = rule.off_way_least
+	check_equal(off_way.keys().size(), 4, "the crypt's off-way kinds: %s" % [off_way.keys()])
+	for kind: StringName in [&"treasure", &"spellmerger", &"shop", &"challenge"]:
+		check(off_way.has(kind), "%s stands off the way (the owner's answer 10)" % kind)
+	check_equal(rules.off_way_loot, 1.5, "a side fight's loot: 1.5x the cards (the owner's answer 10)")
+	var counts: Dictionary = {}
+	var side_fights: int = 0
+	var placed: Dictionary = {}
+	for seed_value in BIG_SEEDS:
+		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value), 1 + seed_value % 4)
+		if not map.is_made():
+			check(false, "seed %d: made (%s)" % [seed_value, "\n".join(map.not_made)])
+			continue
+		var problems: PackedStringArray = map.problems(shapes) + BiomeGenerator.rule_problems(map, rules, content, shapes)
+		if not problems.is_empty():
+			check(false, "seed %d: %s" % [seed_value, "\n".join(problems)])
+			continue
+		var past_start: int = map.rooms() - 1
+		counts[past_start] = true
+		check(past_start >= 20 and past_start <= 28, "seed %d: %d rooms past the start room, 20 to 28" % [seed_value, past_start])
+		var boss: int = map.room_kinds.find(&"boss")
+		check(BiomeGenerator.fights_on_way(map, content, boss) >= 5, "seed %d: 5 fights on every way to the boss" % seed_value)
+		var off: PackedInt32Array = map.way_distances(boss)
+		var scales: PackedFloat32Array = BiomeGenerator.loot_scales(map, rules, content)
+		for room in map.rooms():
+			var kind: StringName = map.room_kinds[room]
+			if off_way.has(kind):
+				placed[kind] = int(placed.get(kind, 0)) + 1
+				if off[room] < int(off_way[kind]):
+					check(false, "seed %d: room %d, a %s, %d joins from the way" % [seed_value, room, kind, off[room]])
+			var wanted: float = 1.5 if kind == &"fight" and off[room] > 0 else 1.0
+			if scales[room] != wanted:
+				check_equal(scales[room], wanted, "seed %d: room %d's (%s, %d off the way) loot scale" % [seed_value, room, kind, off[room]])
+			if kind == &"fight" and off[room] > 0:
+				side_fights += 1
+	check(counts.size() >= 6, "the room count varies over 20 to 28: %s" % [counts.keys()])
+	check(side_fights > BIG_SEEDS * 3, "side fights are common in a big biome: %d over %d maps" % [side_fights, BIG_SEEDS])
+	check(int(placed.get(&"shop", 0)) == BIG_SEEDS and int(placed.get(&"spellmerger", 0)) == BIG_SEEDS, "a shop and a Spellmerger in every map, off the way: %s" % [placed])
+	check(int(placed.get(&"treasure", 0)) > 0 and int(placed.get(&"challenge", 0)) > 0, "treasure and challenge rooms stand now and then, off the way: %s" % [placed])
+
+
+## The rule check names a room of an off-way line on the way, or nearer it than its `off_way_least`;
+## `way_distances` counts joins from a shortest way to the boss; a line both off the way and the way's
+## end (or the room before it) is a problem of the table.
+func test_the_rule_check_names_an_off_way_room_on_the_way() -> void:
+	var registry: Node = root.get_node("Registry")
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(3))
+	check(map.is_made(), "made")
+	var boss: int = map.room_kinds.find(&"boss")
+	var off: PackedInt32Array = map.way_distances(boss)
+	check_equal(off[0], 0, "the start room is on the way")
+	check_equal(off[boss], 0, "the boss's room is on the way")
+	for room in map.rooms():
+		if map.depths[room] == 1 and off[room] == 0:
+			check(map.neighbours(room).has(0), "a room on the way at depth 1 is joined to the start room")
+	# Fights off the way, as a table would say: every fight on the way is named.
+	var rules: MapRules = (crypt.biomes[0] as MapRules).copied()
+	rules.line_of(&"fight").off_way = true
+	var on_way: int = 0
+	for room in map.rooms():
+		if map.room_kinds[room] == &"fight" and off[room] == 0:
+			on_way += 1
+	check(on_way >= 5, "five fights at least on the way (%d)" % on_way)
+	var named: int = 0
+	for line: String in BiomeGenerator.rule_problems(map, rules, content, shapes):
+		if line.contains("stands off the way"):
+			named += 1
+	check_equal(named, on_way, "each fight on the way named as an off-way room on it")
+	# A shop two joins off the way at least: a shop hung off a way room is named.
+	var shop: int = map.room_kinds.find(&"shop")
+	rules = (crypt.biomes[0] as MapRules).copied()
+	rules.line_of(&"shop").off_way_least = off[shop] + 1
+	check(" ".join(BiomeGenerator.rule_problems(map, rules, content, shapes)).contains("room %d's kind 'shop' stands off the way" % shop), "a shop nearer the way than its least is named")
+	var both := KindRule.make(&"boss", -1, -1)
+	both.off_way = true
+	check(" ".join(both.problems([&"boss"] as Array[StringName])).contains("off_way"), "the way's end off the way is a problem of the line")
+
+
+## The template counts the validator asks for are only what open-world OW1's repeats need: a template
+## stands once in each of its four mirrorings, never two neighbours alike, so a biome needs two
+## templates at least and a quarter of `rooms_min`, not one for every room: the crypt with five of its
+## fight rooms makes maps of 28 rooms, its fights repeating.
+func test_the_validator_asks_only_what_repeats_need() -> void:
+	check_equal(MapRules.MOST_REPEATS, PieceShape.MIRRORINGS.size(), "a template repeats once in each mirroring")
+	var registry: Node = root.get_node("Registry")
+	var crypt := (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
+	var all: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var kept: Array[StringName] = [&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05"]
+	var rooms: Array[Resource] = []
+	var hosts: int = 0
+	for room: RoomBase in all.rooms:
+		if room.biome == &"crypt" and String(room.id).begins_with("arena_") and not kept.has(room.id):
+			continue
+		rooms.append(room)
+		if room.biome == &"crypt" and not room.walkway and shapes.has(room.id):
+			hosts += 1
+	var kinds: Array[Resource] = []
+	kinds.assign(all.kinds.values())
+	var enemies: Array[Resource] = []
+	enemies.assign(all.enemies)
+	var content := RunContent.gather(kinds, rooms, enemies)
+	content.cards = all.cards
+	var rules: MapRules = crypt.biomes[0]
+	rules.rooms_min = 28
+	rules.rooms_max = 28
+	check(hosts < rules.rooms_min, "fewer crypt templates (%d) than rooms_min %d" % [hosts, rules.rooms_min])
+	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "more rooms than templates is no problem: repeats fill them")
+	var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(1))
+	check(map.is_made(), "a map of %d rooms of %d templates is made (%s)" % [rules.rooms_min, hosts, "\n".join(map.not_made)])
+	if map.is_made():
+		check_equal(BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "every rule kept, the repeats' too")
+		check(map.room_kinds.count(&"fight") > kept.size(), "more fights (%d) than fight templates: they repeat" % map.room_kinds.count(&"fight"))

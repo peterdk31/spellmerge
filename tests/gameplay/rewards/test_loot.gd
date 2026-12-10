@@ -52,12 +52,13 @@ func _make(seed: int) -> RewardsScript:
 	return made
 
 
-## Room `room` filled with `foes` imps, and its fight begun with the seats `seats`.
-func _fight(room: int, foes: int, seats: PackedInt32Array) -> void:
+## Room `room` filled with `foes` imps at loot scale `loot_scale`, and its fight begun with the seats
+## `seats`.
+func _fight(room: int, foes: int, seats: PackedInt32Array, loot_scale: float = 1.0) -> void:
 	var enemies: Array[StringName] = []
 	for i in foes:
 		enemies.append(IMP.id)
-	_world.bus.run_room_filled.emit(room, enemies, 1.0, 1, 0, 0.0, [] as Array[StringName], [])
+	_world.bus.run_room_filled.emit(room, enemies, 1.0, 1, 0, 0.0, [] as Array[StringName], [], loot_scale)
 	_world.bus.room_fight_begun.emit(room, seats)
 
 
@@ -235,6 +236,50 @@ func test_the_area_drops_one_card_a_present_player_and_lays_them() -> void:
 	check_equal(_items.lying().size(), 3, "each lies on the ground")
 	_kill(_foe(IMP, ROOM), Vector2.ZERO)
 	check_equal(_drops.size(), 3, "a foe past the room's count drops none")
+
+
+## Open-world OW2 (decision 10): a side fight's loot scale (1.5 in the crypt, `run_room_filled`)
+## multiplies its card budget, rounded; the room beside it keeps its own.
+func test_a_side_fights_card_budget_is_scaled() -> void:
+	_world.wizard(0)
+	_world.wizard(1, Vector2(300, 0))
+	_fight(ROOM, 5, PackedInt32Array([0, 1]), 1.5)
+	check_equal(_rewards.loot.scale_of(ROOM), 1.5, "the room's loot scale as the run filled it")
+	check_equal(_rewards.loot.due_of(ROOM), 3, "two players at 1.5: three cards")
+	_fight(ROOM + 1, 5, PackedInt32Array([0, 1]))
+	check_equal(_rewards.loot.due_of(ROOM + 1), 2, "a fight on the way: one card a player")
+	for i in 5:
+		_kill(_foe(IMP, ROOM), Vector2(40.0 * i, 60.0))
+	check_equal(_drops.size(), 3, "the side fight drops its scaled budget (%s)" % [_drops])
+
+
+## Open-world OW2: a side fight's cards roll their tiers a step richer (`LootRules.richer_of`), as a
+## chest's do, at the room's depth; a room at scale 1 rolls as before.
+func test_a_side_fights_cards_roll_a_tier_richer() -> void:
+	check_equal(LootRules.richer_of(1.0), 0, "scale 1: as any fight")
+	check_equal(LootRules.richer_of(1.5), 1, "a side fight: one step")
+	var cards: RewardCards = _cards()
+	var tiers: PackedInt32Array = _tiers(cards)
+	var held: Array[StringName] = []
+	var richer: int = 0
+	var plain: int = 0
+	for seed in 300:
+		var loot := Loot.new()
+		loot.filled(ROOM, 1, 1.5)
+		loot.filled(ROOM + 1, 1)
+		var sim: Sim = Sim.seeded(seed)
+		var rolled: int = LootRules.tier_of(LootRules.tier_weights(0.0, 0, 1), sim.chance(Loot.TIER_PURPOSE, ROOM, 0))
+		var id: StringName = loot.card(ROOM, sim, cards, tiers, LootLean.weigh(cards, held, 0, 2.0), 0.0)
+		var wanted: int = rolled
+		while wanted > LootTier.COMMON and not tiers.has(wanted):
+			wanted -= 1
+		if tiers[cards.ids.find(id)] != wanted:
+			check_equal(tiers[cards.ids.find(id)], wanted, "seed %d: %s is of the tier a step richer" % [seed, id])
+			return
+		richer += 1 if wanted > LootTier.COMMON else 0
+		var other: StringName = loot.card(ROOM + 1, Sim.seeded(seed), cards, tiers, LootLean.weigh(cards, held, 0, 2.0), 0.0)
+		plain += 1 if tiers[cards.ids.find(other)] > LootTier.COMMON else 0
+	check(richer > plain, "a side fight's cards are rarer: %d of 300 above common, %d on the way" % [richer, plain])
 
 
 func test_adds_bosses_and_foes_of_no_room_drop_none() -> void:

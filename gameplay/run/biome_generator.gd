@@ -227,6 +227,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		var line: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
 		if line != null and line.before_end and not map.neighbours(deepest).has(room):
 			found.append("room %d's kind '%s' stands just before the boss, but no bridge joins it to the boss's room %d." % [room, line.kind, deepest])
+	found.append_array(_off_way_problems(map, by_kind, deepest))
 	var fights: int = fights_on_way(map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
@@ -238,6 +239,44 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			if rule != null and not rule.may_follow(map.room_kinds[a]):
 				found.append("the join from room %d to room %d leads from a '%s' to a '%s', which may not follow it." % [a, b, map.room_kinds[a], map.room_kinds[b]])
 	return found
+
+
+## What breaks the off-way rule in `map` (open-world OW2, `KindRule.off_way`), one line each: a room of
+## an off-way line nearer the way to the boss's room `goal` than its `off_way_least` joins (on it: 0).
+static func _off_way_problems(map: BiomeMap, by_kind: Dictionary, goal: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	var off: PackedInt32Array = PackedInt32Array()
+	for room in range(1, map.rooms()):
+		var rule: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
+		if rule == null or not rule.off_way:
+			continue
+		if off.is_empty():
+			off = map.way_distances(goal)
+		if off[room] < rule.off_way_least:
+			found.append("room %d's kind '%s' stands off the way, %d joins from it at least, but stands %d from it." % [room, rule.kind, rule.off_way_least, off[room]])
+	return found
+
+
+## Each room's loot scale in `map` (open-world OW2, decision 10): `MapRules.off_way_loot` for a fight
+## (a room filled with enemies, `RoomKind.FILL_ENEMIES`) off every shortest way to the boss, 1 for any
+## other room. Worked out from the map as made, so derived: Run sends it in `run_room_filled`.
+static func loot_scales(map: BiomeMap, rules: MapRules, content: RunContent) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(map.rooms())
+	out.fill(1.0)
+	if rules.off_way_loot == 1.0 or map.rooms() == 0:
+		return out
+	var goal: int = -1
+	for rule: KindRule in rules.kinds:
+		if rule != null and rule.stands_deepest():
+			goal = map.room_kinds.find(rule.kind)
+	if goal < 0:
+		return out
+	var off: PackedInt32Array = map.way_distances(goal)
+	for room in map.rooms():
+		if off[room] > 0 and _fights(content, map.room_kinds[room]):
+			out[room] = rules.off_way_loot
+	return out
 
 
 ## What breaks decision 11 in `map` ("unique first, then mirrored repeats, never two neighbours
@@ -400,7 +439,7 @@ static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules
 ## One attempt's map as it grows (steps 1 to 5): a generator's scratch, never state.
 class Growth:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
+	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
 	## has had them all repeats no more.
 	const ALL_MIRRORINGS: int = 0b1111
@@ -426,6 +465,10 @@ class Growth:
 	var room_rects: Array[Rect2] = []
 	## Each room's depth, the fewest bridges from the start room (worked out again after a loop).
 	var room_depths: Array[int] = []
+	## Each room's joins from the way as placed (0: the start room, the way and the boss's room; an
+	## off-way line's room hangs off a room this far from it, `KindRule.off_way_least`). A loop may
+	## bring a room nearer: `rule_problems` keeps the rule then.
+	var room_off: Array[int] = []
 	## Each room's sockets, 1 where free.
 	var room_free: Array[PackedByteArray] = []
 	var room_bridges: Array[int] = []
@@ -509,7 +552,7 @@ class Growth:
 		var pool: Array[KindRule] = _roll_kinds(lines, end_line, count)
 		var open_way: int = 0
 		for rule: KindRule in pool:
-			if not rule.dead_end:
+			if not rule.dead_end and not rule.off_way:
 				open_way += 1
 		var way: int = roundi(style.way_share * float(pool.size() + 1))
 		# A room standing just before the boss (`KindRule.before_end`: the fountain) is no fight, so
@@ -675,7 +718,7 @@ class Growth:
 				var rule: KindRule = pool[i]
 				if last != null and (rule == last) != (depth == way - 1):
 					continue
-				if rule.dead_end or not rule.may_follow(before) or not BiomeGenerator._fills_at(rules, content, rule, depth, way):
+				if rule.dead_end or rule.off_way or not rule.may_follow(before) or not BiomeGenerator._fills_at(rules, content, rule, depth, way):
 					continue
 				if rule != last and fights_left >= places_left and not BiomeGenerator._fights(content, rule.kind):
 					continue
@@ -797,6 +840,8 @@ class Growth:
 			return false
 		if not room_free[room].has(1):
 			return false
+		if rule.off_way and room_off[room] + 1 < rule.off_way_least:
+			return false
 		var depth: int = room_depths[room] + 1
 		return depth < end_depth and rule.may_follow(room_kinds[room]) and BiomeGenerator._fills_at(rules, content, rule, depth, end_depth)
 
@@ -862,6 +907,9 @@ class Growth:
 			var crossing: Crossing = pick[2]
 			var way: int = dice.below(Step.PLACE, crossing.mirrors.size())
 			var room: int = _add_room(pick[3], pick[4], pick[6], rule, rule.kind, room_depths[parent] + 1)
+			# The start room, the way and the boss's room are placed first (rooms 0 to `end_depth`).
+			if room > end_depth:
+				room_off[room] = room_off[parent] + 1
 			if placing == MapRules.SECRET_RUNE:
 				_add_rune(parent, room)
 			else:
@@ -1113,6 +1161,7 @@ class Growth:
 		room_shapes.append(shape)
 		room_rects.append(shape.rect_at(place))
 		room_depths.append(depth)
+		room_off.append(0)
 		var free := PackedByteArray()
 		free.resize(shape.sockets())
 		free.fill(1)

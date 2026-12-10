@@ -155,6 +155,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var staff_rules: Dictionary = elite_rules(registry)
 	var cards: RewardCards = content.cards
 	var filled: int = 0
+	var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(made, rules, content)
 	for room in made.rooms():
 		var enemies: Array[StringName] = made.enemies_of(room)
 		var scale: float = made.room_scales[room]
@@ -168,7 +169,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 				rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled)
 				filled += EliteStaffs.count_at(depth)
 			staffs.append(rows)
-		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs)
+		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[room])
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 

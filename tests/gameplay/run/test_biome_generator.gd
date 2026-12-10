@@ -164,18 +164,19 @@ func test_a_template_stands_once_and_every_mirroring_is_placed() -> void:
 ## Seeds of each biome whose map is pinned (`_map_hash`): made before layouts could repeat.
 const PINNED_SEEDS: Array[int] = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55]
 ## The crypt's maps of PINNED_SEEDS (one player) before repeats were allowed: its templates suffice,
-## so pinned runs (bench/pinned_run.gd) and replays keep their maps.
+## so pinned runs (bench/pinned_run.gd) and replays keep their maps. A new crypt template changes
+## them: pin them again in its PR (OW3's arena_17 and arena_18 did).
 const CRYPT_HASHES: PackedStringArray = [
-	"0204ece926f5294dd88d2a3e52db8e0a",
-	"388428f3c053a2f7caef2b6c235dc19b",
-	"9e54a5fad4e44dde31f2bb8e5a169056",
-	"6824f67857880fd2d0b5f6efca050883",
-	"96a9a82c490bbc6ca90017611138c06e",
-	"579b1072af0373d443fc072ec838993c",
-	"af52dd31a8aca62ac1022f377fed8584",
-	"d2ec28fcd8df6854b676fa3c8de4e272",
-	"504263f193b7a6572ccb4cb5463a9cab",
-	"1ea0532f6edbe55f3947c6d72bc4689a",
+	"9079de09e299582cbba1c87a20dd05e8",
+	"22e262409500a2dc0cc1feaa993319b8",
+	"006e0424c528451fdf1456c63320cce7",
+	"a6872ffd978c79e66ddd7b5d5c4ab433",
+	"a9cd9f4ddfefc10c807d8c0af6541570",
+	"29e358ecf5ef7346c737e5fb64b4f699",
+	"52745965703c648ab7b03ed1f87c33dd",
+	"f7552dc1573ade2f91f608eb43de1d93",
+	"717eb9e87fa54302f62b88e5489b4d14",
+	"f8634e6c841253dc74568ebfb3834ba7",
 ]
 ## The cellar's (MadeUpBiome.run()), likewise.
 const CELLAR_HASHES: PackedStringArray = [

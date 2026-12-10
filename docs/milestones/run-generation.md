@@ -110,7 +110,7 @@ Each step's tests come with it. The boss plan's OB6 (the arena) then tags its ro
 - **One game, the same everywhere:** the map is generated once from the run's seed and the host's rules, and is the run's state.
 - **New content = new files:** a room, an enemy, a boss, a run or a room kind joins by being added, and goes by being deleted.
 - **Fair from 1 to 4 players:** the budget and every number scale with players, never the number of rooms.
-- **Short loops:** 4 to 6 rooms and a boss is a short first run (docs/DESIGN.md: 20 to 30 minutes for a whole run of several biomes, later).
+- **Short loops:** 4 to 6 rooms and a boss is a short first run (a whole run of several biomes, later; no length limit since the owner's decision of 2026-12-09).
 
 ## Answered by the owner (2026-11-15)
 

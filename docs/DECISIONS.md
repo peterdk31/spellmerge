@@ -2,6 +2,16 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-09: the world is the biome map one level up, laid around the players; a run's length is no longer a rule (owner decisions)
+
+- **The owner:** "I sort of have an idea where each biome is 'a room' and are also connected like rooms in a biome. Sorta like a recursive map." Answered with the question selector the same day: the biomes are walked between, as rooms are; a run visits all of the world; the world is rolled fresh each run; this replaces the open world's part C (biomes in a fixed order with a rest room between).
+- **Memory and speed:** asked whether walking between biomes could work "without sacrificing memory and performance … a dynamic load of things in a radius around the players". Yes, on one rule: what is laid is decided by the simulation from the state (one distance in the world around the bodies a seat drives, the same for every case, set so the camera never shows an unlaid room), never by the camera, so every machine lays and frees the same rooms on the same tick; freeing a room frees only what is derived (its nodes, grid cells and look), its state and bodies staying in their areas, and it is laid again through the restore's path, at a tick boundary.
+- **Biomes side by side** (the owner, the same day: "a biome could easily just be located next to another in any direction that fits. Like rooms"): biomes are placed beside each other as rooms are, joined by ordinary bridges between border rooms, with no long walkway between them; the rest room is the border room on a join's far side.
+- **Many ways between biomes** (the owner, the same day): one main join and hidden joins between neighbouring biomes, anywhere on their facing edges; a hidden join stays hidden while either biome's boss is alive, then appears as a shortcut back to places already reached.
+- **Run length:** "A run can be longer than 20-30 minutes. The max run length is NO LONGER a rule." DESIGN.md's "Short loops" keeps only the 3 seconds from death to a new run.
+- **Scaling, boss gates, world size** (question selector, the same day): a biome's difficulty is a base from its depth in the world plus a step for each boss already down; a biome's boss gate pulls nobody by force (the others get a prompt and may teleport in), replacing 2026-12-02's answer M for biome bosses, the last gate still bringing everyone; the world grows with meta progression, a first world holding few biomes.
+- **Planned, not built:** docs/milestones/open-world.md, decisions 14 to 18, part C, steps OW10 to OW12.
+
 ## 2026-12-07: a stagger meter interrupts wind-ups and dazes bosses (owner decision)
 
 - **The owner:** "We need a way for enemies (and players) to be interrupted in a cast." The design, chosen through questions the same day:

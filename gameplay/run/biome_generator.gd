@@ -11,7 +11,8 @@ extends RefCounted
 ##    bridges not counted) and one of the rules' `styles` by weight (`MapStyle`).
 ## 2. **The kinds** (decision 1): each line's `least` (the fixed kinds), each room past it up to
 ##    `max_per_run` by its `chance` (the chance kinds, within `rooms_max`: the lines with the fewest
-##    chance rooms take the slots first, so a challenge room before the treasure rooms), and the rest the lines
+##    chance rooms take the slots first, so a challenge room before the treasure rooms; a line `on_top`
+##    of the count takes no slot: open-world OW6's puzzle rooms), and the rest the lines
 ##    with no limit, by weight; one room of the line that stands deepest (the boss). Then each room of
 ##    a line another replaces (`KindRule.replaces`: the mini boss's lair, a secret room's) is one of
 ##    that line by its `chance`, up to its `max_per_run`, under REPLACE_PURPOSE; placed where it can,
@@ -167,7 +168,11 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		by_kind[rule.kind] = rule
 	if map.room_kinds[0] != rules.start_kind:
 		found.append("room 0 is a '%s', not the start room ('%s')." % [map.room_kinds[0], rules.start_kind])
+	# The rooms past the start room, less those of a line on top of the count (`KindRule.on_top`).
 	var count: int = map.rooms() - 1
+	for room in map.rooms():
+		if by_kind.has(map.room_kinds[room]) and (by_kind[map.room_kinds[room]] as KindRule).on_top:
+			count -= 1
 	if whole and (count < rules.rooms_min or count > rules.rooms_max):
 		found.append("%d rooms past the start room; %d to %d." % [count, rules.rooms_min, rules.rooms_max])
 	var deepest: int = -1
@@ -766,11 +771,13 @@ class Growth:
 					won[at] += 1
 		var granted := PackedInt32Array()
 		granted.resize(lines.size())
-		var slots: int = maxi(rules.rooms_max - 1 - pool.size(), 0)
+		var slots: int = maxi(rules.rooms_max - 1 - _counted(pool), 0)
 		for at: int in _chance_order(lines):
-			var take: int = mini(won[at], slots)
+			# A line on top of the count takes every room it won and no slot.
+			var take: int = won[at] if lines[at].on_top else mini(won[at], slots)
 			granted[at] = take
-			slots -= take
+			if not lines[at].on_top:
+				slots -= take
 		for at in lines.size():
 			for k in granted[at]:
 				pool.append(lines[at])
@@ -781,10 +788,19 @@ class Growth:
 		_replace_rooms(lines, pool)
 		return pool
 
+	## How many rooms of `pool` the room count counts: all but those of a line on top of it
+	## (`KindRule.on_top`).
+	static func _counted(pool: Array[KindRule]) -> int:
+		var counted: int = 0
+		for rule: KindRule in pool:
+			if not rule.on_top:
+				counted += 1
+		return counted
+
 	## The lines with no limit into `pool` by weight until `count` rooms (the boss's counted), each
 	## taking no more rooms than `per_template` for each template hosting it.
 	func _add_fillers(lines: Array[KindRule], end_line: KindRule, pool: Array[KindRule], count: int, per_template: int) -> void:
-		if pool.size() + 1 >= count:
+		if _counted(pool) + 1 >= count:
 			return
 		var fillers: Array[KindRule] = []
 		var weights := PackedFloat32Array()
@@ -795,7 +811,7 @@ class Growth:
 				fillers.append(rule)
 				weights.append(rule.weight)
 				room_left.append(left)
-		while pool.size() + 1 < count and not fillers.is_empty():
+		while _counted(pool) + 1 < count and not fillers.is_empty():
 			var at: int = dice.pick(Step.KINDS, weights)
 			pool.append(fillers[at])
 			room_left[at] -= 1

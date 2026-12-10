@@ -104,6 +104,7 @@ least = 1
 chance = 0.5
 dead_end = true
 off_way = true
+on_top = true
 
 [sub_resource type="Resource" id="gate_key"]
 script = ExtResource("8_gate")

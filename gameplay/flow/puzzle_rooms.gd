@@ -24,7 +24,7 @@ extends RefCounted
 ## **State** (hashed and snapshotted with Flow's, by puzzle in the rooms' order, each puzzle's cells
 ## after the last's): each cell's piece, its mirror's way or its rune's light now, a rune's start and
 ## goal, a mirror's rest left, each puzzle solved or not, what each seat stands on, and the strikes
-## queued for the next step. The puzzles' places are laid from the map (not state): as the biome begins
+## queued for Flow's next step (applied in it). The puzzles' places are laid from the map (not state): as the biome begins
 ## (`begin`) and after a restore (`lay`, their pieces laid on the grid again).
 ##
 ## **The view** is told each puzzle (`puzzle_shown`) as it is laid and as it changes; -1 as they are all
@@ -140,6 +140,9 @@ func _read(world: BiomeWorld, rooms: PackedInt32Array) -> void:
 			var cols: int = floori(zone.size.x / PuzzleLook.CELL)
 			var rows: int = floori(zone.size.y / PuzzleLook.CELL)
 			if cols <= 0 or rows <= 0:
+				continue
+			if zone_name == ZONE_RUNES and cols * rows > RunePuzzle.MOST_CELLS:
+				push_warning("PuzzleRooms: room %d's rune grid of %d by %d is over %d runes, so it is laid as no puzzle." % [room, cols, rows, RunePuzzle.MOST_CELLS])
 				continue
 			_rooms.append(room)
 			_types.append(PuzzleLook.BEAM if zone_name == ZONE_BEAM else PuzzleLook.RUNES)
@@ -367,18 +370,19 @@ func _step_beam(puzzle: int, delta: float) -> int:
 			rests[first + cell] = maxf(rests[first + cell] - delta, 0.0)
 	var turned: int = PuzzleLook.CAUSE_NONE
 	for strike in strike_at.size():
-		# The nearest resting-free turning mirror the strike reaches.
+		# The nearest turning mirror the strike reaches; resting, the strike is spent on it (never on
+		# the one beside it).
 		var best: int = -1
 		var best_far: float = INF
 		for cell in count:
-			if pieces[first + cell] != PuzzleLook.MIRROR or rests[first + cell] > 0.0:
+			if pieces[first + cell] != PuzzleLook.MIRROR:
 				continue
 			var rect: Rect2 = piece_rect(puzzle, cell)
 			var far: float = strike_at[strike].clamp(rect.position, rect.end).distance_to(strike_at[strike])
 			if far <= strike_radii[strike] + STRIKE_REACH and far < best_far:
 				best = cell
 				best_far = far
-		if best >= 0:
+		if best >= 0 and rests[first + best] <= 0.0:
 			ways[first + best] = 1 - ways[first + best]
 			rests[first + best] = TURN_SECONDS
 			turned = best

@@ -155,7 +155,7 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## GC5, rule 5: one event an element, in its infusions' order), for whatever lies on the floor (the
 ## cover area); a spell with Spill touches its strength wider (docs/milestones/oil-spill.md). Nothing
 ## for a spell of no element, but that it struck there (`floor_struck`, open-world OW6: once, of any
-## element or none: a puzzle's brazier lights). A spell that shoves (`shoves`) is sent once more as a shove there, of any
+## element or none: a puzzle room's mirror turns). A spell that shoves (`shoves`) is sent once more as a shove there, of any
 ## element or none (`floor_shoved`, open-world OW5b: a heavy block slides).
 func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
 	if rt.events == null or spell == null or not at.is_finite():

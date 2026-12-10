@@ -256,9 +256,11 @@ func test_a_mirror_turns_a_quarter_once_a_strike_and_rests() -> void:
 	_ticks(1)
 	check_equal(flow.puzzles.board_row(0, flow.puzzles.ways)[cell], 1 - before, "two strikes in one step: one quarter turn")
 	check_equal(int(shown.back()[4]), cell, "the view told which mirror turned")
-	events.emit_signal("floor_struck", 0, middle, 0.0, 0)
+	var resting: PackedByteArray = flow.puzzles.board_row(0, flow.puzzles.ways)
+	# A wide strike on it while it rests: spent on it, never on a mirror beside it (review, 2026-12-10).
+	events.emit_signal("floor_struck", 0, middle, PuzzleLook.CELL * 2.0, 0)
 	_ticks(1)
-	check_equal(flow.puzzles.board_row(0, flow.puzzles.ways)[cell], 1 - before, "struck while it rests: nothing")
+	check_equal(flow.puzzles.board_row(0, flow.puzzles.ways), resting, "struck while it rests: nothing turns, nor any mirror near it")
 	_ticks(roundi(PuzzleRooms.TURN_SECONDS / DT) + 1)
 	events.emit_signal("floor_struck", 0, middle, 0.0, 0)
 	_ticks(1)

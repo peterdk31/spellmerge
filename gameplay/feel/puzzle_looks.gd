@@ -179,7 +179,7 @@ func is_moving() -> bool:
 
 ## Every look `seconds` on toward its state (the frame; tests step it by hand).
 func advance(seconds: float) -> void:
-	_time += seconds
+	_time = fmod(_time + seconds, TAU / SHIMMER_RATE)
 	for puzzle in _types.size():
 		if not _has(puzzle):
 			continue
@@ -193,9 +193,18 @@ func advance(seconds: float) -> void:
 			_angles[puzzle][cell] = move_toward(_angles[puzzle][cell], _aims[puzzle][cell], seconds / TURN_SECONDS * PI * 0.5)
 			_lights[puzzle][cell] = move_toward(_lights[puzzle][cell], _light_wanted(puzzle, cell), seconds / LIGHT_SECONDS)
 			_flashes[puzzle][cell] = move_toward(_flashes[puzzle][cell], 0.0, seconds / LIGHT_SECONDS)
-	if not _types.is_empty():
+	# Redrawn while something moves, and always under a beam's shimmer.
+	if is_moving() or _shimmers():
 		queue_redraw()
 		_light.queue_redraw()
+
+
+## True while a beam board waits to be solved (its beam shimmers).
+func _shimmers() -> bool:
+	for puzzle in _types.size():
+		if _types[puzzle] == PuzzleLook.BEAM and _solved[puzzle] == 0:
+			return true
+	return false
 
 
 func _process(delta: float) -> void:

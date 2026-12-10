@@ -93,3 +93,39 @@ func test_lightning_runs_along_the_water_and_strikes_each_body_by_it_once() -> v
 	check_equal(int(struck.get(far_side, 0)), 1, "so is one by its far end")
 	check(not struck.has(away), "one away from it is not")
 	check(near.health.health < 50.0, "and takes its damage: %s" % near.health.health)
+
+
+## Ice is slid on (open-world OW5b): a body walking on ice keeps its momentum and steers less (its
+## walk turns toward its intent by `Mover.ICE_GRIP` times its speed a second): it starts slowly, glides
+## on once its intent stops, and turns wide; on dry floor its walk follows its intent at once. The same
+## steps make the same slide, and its momentum goes through a snapshot of the mover.
+func test_a_body_on_ice_keeps_its_momentum_and_steers_less() -> void:
+	var grid: RoomGrid = _world.projectiles.grid()
+	var dry: Actor = _actor(Vector2(60.0, 0.0), ActorsScript.TEAM_WIZARDS)
+	var skater: Actor = _actor(Vector2(120.0, -60.0), ActorsScript.TEAM_WIZARDS)
+	for y in range(-90, 200, 20):
+		_touch(&"frost", Vector2(160.0, float(y)), 16.0)
+	_run(int(1.0 / Fixture.STEP))
+	skater.set_place(Vector2(160.0, -60.0))
+	check(grid.is_ice_at(skater.place()), "the skater stands on ice")
+	check(not grid.is_ice_at(dry.place()), "the other on dry floor")
+	var mover: Mover = skater.mover
+	var speed: float = mover.speed
+	(dry.controller as Fixture.Scripted).move = Vector2(0.0, 1.0)
+	(skater.controller as Fixture.Scripted).move = Vector2(0.0, 1.0)
+	_run(1)
+	check(absf(dry.velocity.y - speed) < 0.01, "on dry floor: its whole walk at once: %s" % dry.velocity)
+	check(skater.velocity.y > 0.0 and skater.velocity.y <= Mover.ICE_GRIP * speed * Fixture.STEP + 0.001, "on ice: it starts slowly, ICE_GRIP times its speed a second: %s" % skater.velocity)
+	_run(int(1.0 / Mover.ICE_GRIP / Fixture.STEP) + 2)
+	check(absf(skater.velocity.y - speed) < 0.01, "and comes to its whole walk in 1 / ICE_GRIP seconds: %s" % skater.velocity)
+	(dry.controller as Fixture.Scripted).move = Vector2.ZERO
+	(skater.controller as Fixture.Scripted).move = Vector2(1.0, 0.0)
+	_run(1)
+	check_equal(dry.velocity, Vector2.ZERO, "on dry floor it stops at once")
+	check(skater.velocity.y > speed * 0.8 and skater.velocity.x > 0.0 and skater.velocity.x < speed * 0.2, "on ice it turns wide, still sliding on: %s" % skater.velocity)
+	var kept: Vector2 = mover.slide
+	(skater.controller as Fixture.Scripted).move = Vector2.ZERO
+	_run(2)
+	check(skater.velocity.length() > speed * 0.4, "its intent let go, it glides on: %s" % skater.velocity)
+	mover.slide = kept
+	check_equal(mover.slide, kept, "its momentum is the mover's state (`slide`), as a snapshot keeps it")

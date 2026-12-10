@@ -31,9 +31,10 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 	_rooms.clear()
 	_bands.clear()
 	_cells.clear()
+	if had and events != null:
+		# The view forgets the bands it had (a restore onto another map lays others).
+		events.gate_band_shown.emit(-1, GateRule.GATE_WATER, Rect2(), Vector2.ZERO, 0, -1)
 	if gates == null or world == null or world.map == null:
-		if had and events != null:
-			events.gate_band_shown.emit(-1, GateRule.GATE_WATER, Rect2(), Vector2.ZERO, 0, -1)
 		return
 	var map: BiomeMap = world.map
 	for bridge in map.bridges():

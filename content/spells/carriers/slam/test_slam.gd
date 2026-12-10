@@ -362,3 +362,19 @@ func test_closing_its_caster_ends_a_slam_in_its_wind_up() -> void:
 func test_its_moments_have_their_cues() -> void:
 	var card: CarrierCard = load("res://content/spells/carriers/slam/slam.tres") as CarrierCard
 	check_equal(card.end_cue, &"slam", "its end plays slam")
+
+
+## A slam's knock is a shove (open-world OW5b, `floor_shoved`: a heavy block slides a cell), sent once
+## where it strikes, with no Blast or Spill on it.
+func test_its_strike_shoves_where_it_lands() -> void:
+	var arena := ArenaScript.new(root)
+	var shoves: Array = []
+	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, _radius: float, pull: bool, _tag: int) -> void:
+		shoves.append([at, pull]))
+	arena.install_cards(0, 0, ["slam"])
+	arena.cast(0, 0)
+	arena.run(1.0)
+	check_equal(shoves.size(), 1, "one shove, where it struck: %s" % [shoves])
+	if shoves.size() == 1:
+		check(shoves[0][0].x > 0.0 and not shoves[0][1], "ahead of its caster, a push, not a pull: %s" % [shoves])
+	arena.free_all()

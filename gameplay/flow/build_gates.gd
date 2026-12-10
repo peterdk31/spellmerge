@@ -12,8 +12,9 @@ extends RefCounted
 ##   its middle, the block's BLOCK_SIDE square standing in it (stones, both). A shove within SHOVE_REACH
 ##   of the block (`floor_shoved`: a spell that pushes, `GateRule.PUSH_BEHAVIOURS`, `PUSH_LEAST`) slides
 ##   it a cell along the bridge, away from the shove (toward it for a pull), when the cells it slides
-##   into are open floor (no wall, stone, hole, water or body; a mouth's cells are floor to it);
-##   passed once the gap is clear (it slid BLOCK_SIDE cells or more either way).
+##   into are open floor (no wall, stone, hole, water or body; a mouth's cells are floor to it), a
+##   cell a step at most, and only by a shove more along the bridge than across it; passed once the
+##   gap is clear (it slid BLOCK_SIDE cells or more either way), and then it stays where it is.
 ## - **The dark way** (`GATE_DARK`): never a wall. Its LAMPS lamps stand at the band's two sides; a
 ##   fire or lightning shot passing over one (`floor_passed`) or touching the floor within its reach
 ##   (`floor_touched`) lights it, and it stays lit. Passed once every lamp of one band is lit; the way
@@ -36,7 +37,7 @@ const EventsScript := preload("res://core/events/events.gd")
 
 ## Not state: the bus, and each band as laid from the map (its room, gate, rectangle, the way along the
 ## bridge toward its room, its cells across and along, and the stones laid for it now).
-const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_gates", &"_rects", &"_ways", &"_stones"]
+const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_gates", &"_rects", &"_ways", &"_stones", &"_slid_now"]
 
 ## How deep the vines' and the block's bands are along the bridge, in pixels (two cells).
 const BLOCK_DEPTH: float = 16.0
@@ -79,6 +80,8 @@ var _rects: Array[Rect2] = []
 var _ways: PackedVector2Array = PackedVector2Array()
 ## The stones laid on the grid for each band now (its vines, its rubble and block), to take back.
 var _stones: Array[PackedInt32Array] = []
+## Scratch of `step`: the blocks slid this step (a cell a step at most).
+var _slid_now: PackedByteArray = PackedByteArray()
 
 
 ## A new biome's bands laid from `world` into `grid` (`lay`), each at rest (nothing burnt, slid or
@@ -88,27 +91,24 @@ func begin(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 	touch_kinds.resize(0)
 	touch_at.resize(0)
 	touch_radii.resize(0)
-	lay(gates, world, grid)
-	states.resize(_rects.size())
-	states.fill(0)
-	_lay_state(grid)
-	tell_all()
+	lay(gates, world, grid, true)
 
 
 ## Lay every band `gates` names from the biome laid in `world` into `grid` again (after a restore; laid
-## after the biome's own walls): the bands from the map, the stones and holes as `states` says. With
-## no world, every band is forgotten.
-func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
+## after the biome's own walls): the bands from the map, the stones and holes as `states` says (each
+## band at rest where `states` does not fit the bands: `fresh`, a new biome). The view forgets the
+## bands it had and is told these. With no world, every band is forgotten.
+func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid, fresh: bool = false) -> void:
 	var had: bool = not _rects.is_empty()
 	_rooms.resize(0)
 	_gates.clear()
 	_rects.clear()
 	_ways.resize(0)
 	_stones.clear()
+	if had:
+		_tell_forgotten()
 	if gates == null or world == null or world.map == null:
 		states.resize(0)
-		if had:
-			_tell_forgotten()
 		return
 	var map: BiomeMap = world.map
 	for bridge in map.bridges():
@@ -126,10 +126,11 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 			_rects.append(band)
 			_ways.append(world.gate_band_way(bridge, 1 - end))
 			_stones.append(PackedInt32Array())
-	if states.size() == _rects.size():
-		# A restore: the state kept, laid as it says.
-		_lay_state(grid)
-		tell_all()
+	if fresh or states.size() != _rects.size():
+		states.resize(_rects.size())
+		states.fill(0)
+	_lay_state(grid)
+	tell_all()
 
 
 ## How deep a band of `gate` is along its bridge, in pixels.
@@ -234,9 +235,6 @@ func wants(kind: int) -> bool:
 		var gate: StringName = _gates[band]
 		if (kind == TOUCH_FIRE and gate == GateRule.GATE_VINES) or (kind == TOUCH_LIGHT and gate == GateRule.GATE_DARK) or (kind >= TOUCH_SHOVE and gate == GateRule.GATE_BLOCK):
 			return true
-	# A block passed still slides (a party may push it back, or on).
-	if kind >= TOUCH_SHOVE:
-		return _gates.has(GateRule.GATE_BLOCK)
 	return false
 
 
@@ -251,6 +249,9 @@ func _queue(kind: int, at: Vector2, radius: float) -> void:
 ## ones) stands in it. `others` are the rest of the bodies the block will not slide onto. Returns how
 ## many gates were passed.
 func step(gates: Gates, world: BiomeWorld, grid: RoomGrid, bodies: Array[Node2D], others: Array[Node]) -> int:
+	if not touch_kinds.is_empty():
+		_slid_now.resize(_rects.size())
+		_slid_now.fill(0)
 	for at in touch_kinds.size():
 		_apply(touch_kinds[at], touch_at[at], touch_radii[at], grid, bodies, others)
 	touch_kinds.resize(0)
@@ -289,7 +290,8 @@ func _apply(kind: int, at: Vector2, radius: float, grid: RoomGrid, bodies: Array
 						states[band] |= bit
 						_tell(band)
 			GateRule.GATE_BLOCK:
-				if kind >= TOUCH_SHOVE:
+				# A cell a step at most, and never once its gap is clear (it stays out of the way).
+				if kind >= TOUCH_SHOVE and _slid_now[band] == 0 and not is_open(band):
 					_shove(band, at, radius, kind == TOUCH_PULL, grid, bodies, others)
 
 
@@ -298,8 +300,10 @@ func _shove(band: int, at: Vector2, radius: float, pull: bool, grid: RoomGrid, b
 	var block: Rect2 = block_rect(band)
 	if not _near(block, at, radius + SHOVE_REACH):
 		return
-	var along: float = (block.get_center() - at).dot(_ways[band])
-	if is_zero_approx(along):
+	var off: Vector2 = block.get_center() - at
+	var along: float = off.dot(_ways[band])
+	# Only a shove more along the bridge than across it moves it (one from its side does not).
+	if is_zero_approx(along) or absf(along) < absf(off.dot(Vector2(_ways[band].y, -_ways[band].x))):
 		return
 	var step: int = 1 if (along > 0.0) != pull else -1
 	var to: Rect2 = block_rect_at(_rects[band], _ways[band], states[band] + step)
@@ -309,6 +313,7 @@ func _shove(band: int, at: Vector2, radius: float, pull: bool, grid: RoomGrid, b
 		return
 	_take_stones(band, grid)
 	states[band] += step
+	_slid_now[band] = 1
 	_lay_band(band, grid)
 	_tell(band)
 

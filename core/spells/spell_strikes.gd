@@ -180,12 +180,18 @@ static func shoves(spell: CompiledSpell) -> bool:
 	return false
 
 
-## A carrier of `spell` that only passes over the floor (a dash, a swing, a beam) landed at `at`:
-## with Spill its elements touch the floor Spill's strength round it (`_touch_floor`); nothing
-## without (its passing touches are its own, `_pass_floor`).
+## A carrier of `spell` that only passes over the floor (a dash, a swing, a beam) or strikes where it
+## lands (a slam, a leap) landed at `at`: with Spill its elements touch the floor Spill's strength round
+## it (`_touch_floor`, which shoves too); without, nothing touches (its passing touches are its own,
+## `_pass_floor`), but a spell that shoves (`shoves`: a slam's, a leap's knock) is sent as a shove
+## within its radius (`floor_shoved`, open-world OW5b).
 func _spill(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
-	if spell != null and spell.behaviour(ModifierBase.Behaviour.SPILL) > 0.0:
+	if spell == null:
+		return
+	if spell.behaviour(ModifierBase.Behaviour.SPILL) > 0.0:
 		_touch_floor(spell, actor, at, 0.0, tag)
+	elif rt.events != null and at.is_finite() and shoves(spell):
+		rt.events.floor_shoved.emit(actor, at, maxf(spell.radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
 
 
 ## The shots the projectile manager's last step handed back as entering a new floor cell

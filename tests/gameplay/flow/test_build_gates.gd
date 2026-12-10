@@ -149,14 +149,14 @@ func test_the_heavy_block_slides_a_cell_a_shove_out_of_its_gap() -> void:
 	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
 	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
 	_ticks(1)
-	check_equal(flow.build_gates.state_of(0), 2, "a cell a shove, though two came in one step: the second was asked of where it stood")
+	check_equal(flow.build_gates.state_of(0), 2, "a cell a step, though two shoves came in it")
 	check(not _walk_stops(gap.get_center()), "the gap clear")
 	check(_walk_stops(flow.build_gates.block_rect(0).get_center()), "the block's stones where it stands")
 	check(flow.passed_gates.is_passed(EAST), "the gate passed")
 	check_equal(passed_told, [[EAST, GateRule.GATE_BLOCK]], "told once")
 	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, true, 0)
 	_ticks(1)
-	check_equal(flow.build_gates.state_of(0), 1, "a pull from the near side draws it back a cell")
+	check_equal(flow.build_gates.state_of(0), 2, "its gap clear, it stays out of the way: a pull moves it no more")
 	check(flow.passed_gates.is_passed(EAST), "a gate passed stays passed")
 	check(before.restore(tick.state_areas(), root).is_empty(), "the snapshot restored")
 	check_equal(flow.build_gates.state_of(0), 1, "slid a cell, as it was")
@@ -164,6 +164,13 @@ func test_the_heavy_block_slides_a_cell_a_shove_out_of_its_gap() -> void:
 	check(_walk_stops(flow.build_gates.block_rect(0).get_center()), "its stones laid where it stood")
 	var middle_of_gap: Vector2 = gap.get_center() - way * RoomGrid.WALL_CELL * 0.5
 	check(not _walk_stops(middle_of_gap), "its gap's first row open")
+	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, true, 0)
+	_ticks(1)
+	check_equal(flow.build_gates.state_of(0), 0, "a pull from the near side draws it back a cell, into its gap")
+	var side := Vector2(way.y, -way.x)
+	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() + side * 10.0 - way * 2.0, 0.0, false, 0)
+	_ticks(1)
+	check_equal(flow.build_gates.state_of(0), 0, "a shove from its side moves it not at all")
 
 
 func test_the_block_never_slides_onto_a_body() -> void:

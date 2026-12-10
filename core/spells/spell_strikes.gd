@@ -154,13 +154,30 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## Each element of `spell` touched the floor within `radius` of `at` (`floor_touched`, ground cover
 ## GC5, rule 5: one event an element, in its infusions' order), for whatever lies on the floor (the
 ## cover area); a spell with Spill touches its strength wider (docs/milestones/oil-spill.md). Nothing
-## for a spell of no element.
+## for a spell of no element. A spell that shoves (`shoves`) is sent once more as a shove there, of any
+## element or none (`floor_shoved`, open-world OW5b: a heavy block slides).
 func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
 	if rt.events == null or spell == null or not at.is_finite():
 		return
 	var wide: float = maxf(radius, 0.0) + spell.behaviour(ModifierBase.Behaviour.SPILL)
 	for element: StringName in spell.element_ids:
 		rt.events.floor_touched.emit(actor, element, at, wide, tag)
+	if shoves(spell):
+		rt.events.floor_shoved.emit(actor, at, maxf(radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
+
+
+## True when `spell` shoves what it strikes hard enough to slide a heavy block (open-world OW5b): it
+## has a modifier of `GateRule.PUSH_BEHAVIOURS`, or its hit's knockback is `GateRule.PUSH_LEAST` or
+## more (a slam's, a leap's) — what `GateRule.card_meets` counts as meeting the block's need.
+static func shoves(spell: CompiledSpell) -> bool:
+	if spell == null:
+		return false
+	if spell.hit != null and spell.hit.knockback >= GateRule.PUSH_LEAST:
+		return true
+	for id: StringName in GateRule.PUSH_BEHAVIOURS:
+		if spell.behaviour(ModifierBase.behaviour_of(id)) > 0.0:
+			return true
+	return false
 
 
 ## A carrier of `spell` that only passes over the floor (a dash, a swing, a beam) landed at `at`:

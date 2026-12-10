@@ -678,9 +678,17 @@ signal floor_touched(caster: int, element: StringName, at: Vector2, radius: floa
 ## `at[n]`, by the actor `casters[n]` with the spell of `tags[n]`: every live shot of an element as it
 ## enters a new cell (`Projectiles.trail_slot`, in slot order), then a beam's end, a dash's way and
 ## a swing's tip, in their steps' order. One entry an element. The arrays are Spells' own, written in
-## place: read them while it is sent. Heard by the cover area only (a lock or a secret rock opens to
-## `floor_touched`, never to a shot passing).
+## place: read them while it is sent. Heard by the cover area and by flow's dark ways (a lamp a fire or
+## lightning shot passes over is lit, open-world OW5b, `BuildGates`); a lock or a secret rock opens to
+## `floor_touched`, never to a shot passing.
 signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array)
+## Sender: core/spells (open-world OW5b). A spell that shoves (a modifier of `GateRule.PUSH_BEHAVIOURS`
+## or a hit's knockback of `GateRule.PUSH_LEAST` or more) went off within `radius` of `at`, by the
+## actor `caster` with the spell of `tag`: wherever its elements would touch the floor
+## (`floor_touched`: a blast, a pulse's ring, a slam's or a leap's strike, where a shot ends), once, of
+## any element or none. `pull` when it draws toward `at` (Pull). Heard by flow (a heavy block slides a
+## cell, `BuildGates`).
+signal floor_shoved(caster: int, at: Vector2, radius: float, pull: bool, tag: int)
 ## Sender: the cover area (the floor's first slice). A body standing in cover whose state strikes
 ## (`CoverState.strike_element`: live water) is struck by `element` for `damage`, as the hit of the
 ## actor `caster` with the spell of `tag` that lit the cell (NO_PLAYER and 0 for none). Heard by
@@ -751,6 +759,15 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## Sent as the biome begins; empty as it goes; `again` after a restore (drawn as it stands). For the
 ## view only. Heard by feel (the need marks, `gate_marks.gd`: on the Y map and over the doors in the world).
 signal gates_shown(gates: Array[StringName], needs: Array[StringName], passed: PackedByteArray, again: bool)
+## Sender: flow (open-world OW5, `WaterGates`; OW5b, `BuildGates`). A gate's band across a bridge into
+## the room `room` it gates: band number `band` of the gate `gate` (`GateRule.GATE_WATER` or one of
+## `GateRule.BAND_GATES`), over the world rectangle `area` (the room's pixels), `way` the unit vector
+## along the bridge toward its room, `state` as it stands (`BuildGates.states`: the vines burnt 1, the
+## block's cells slid, the dark's lamps lit a bit each; water's and a hole's 0). Sent as it is laid,
+## after a restore and as its state changes; band -1 (the rest empty): every band of `gate` forgotten.
+## For the view only. Heard by feel (the bands' looks, `gate_band_looks.gd`; the need marks in the
+## world, `gate_world_marks.gd`).
+signal gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, state: int, room: int)
 ## Sender: flow (open-world OW4, `Gates`). Room `room`'s gate `gate` (`GateRule.GATES`) was passed (its
 ## key door opened, its rock broken), once; it stays passed for the biome. Heard by feel (its need mark
 ## steps off the Y map).

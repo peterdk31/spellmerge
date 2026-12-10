@@ -346,6 +346,10 @@ var passed_gates: Gates = Gates.new()
 ## A biome's water gates: still water across the bridges into a room gated by water, passed once frozen
 ## (open-world OW5, `WaterGates`; laid from the map, not state).
 var water_gates: WaterGates = WaterGates.new()
+## A biome's band gates: thorn vines, heavy blocks, dark ways and holes across the bridges into the
+## rooms they gate (open-world OW5b, `BuildGates`): its state (burnt, slid, lit) is Flow's, its bands
+## laid from the map.
+var build_gates: BuildGates = BuildGates.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
@@ -418,6 +422,8 @@ func _ready() -> void:
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
+	water_gates.events = events
+	build_gates.events = events
 	teleports.events = events
 	runes.events = events
 	joins.events = events
@@ -447,6 +453,8 @@ func _ready() -> void:
 	events.adds_requested.connect(_on_adds_requested)
 	events.burst_requested.connect(_on_burst_requested)
 	events.floor_touched.connect(_on_floor_touched)
+	events.floor_passed.connect(_on_floor_passed)
+	events.floor_shoved.connect(_on_floor_shoved)
 
 
 ## Advance the intro and the run's end (restart) timer by `delta` seconds; in the hub,
@@ -1944,6 +1952,7 @@ func _clear_run() -> void:
 	gates.clear()
 	locks.clear()
 	water_gates.lay(null, null, null)
+	build_gates.lay(null, null, null)
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2110,6 +2119,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	runes.lay(map, biome, _kind_of, _on_ground)
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
 	water_gates.lay(passed_gates, biome, projectiles.grid() if projectiles != null else null)
+	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -2158,10 +2168,8 @@ func _gate_by_rules(map: BiomeMap) -> void:
 		for rule: GateRule in definition.biomes[0].gates_before(map.room_kinds[room]):
 			if rule.chance < 1.0:
 				continue
-			var need: StringName = GateRule.NEED_KEY
-			if GateRule.element_needed(rule.gate) != &"":
-				need = GateRule.element_needed(rule.gate)
-			elif GateRule.needs_element(rule.gate):
+			var need: StringName = GateRule.fixed_need(rule.gate)
+			if need == &"" and GateRule.needs_element(rule.gate):
 				need = choices[game.chance_int(SECRET_PURPOSE, room, 0, choices.size())] if not choices.is_empty() and game != null else &""
 			map.set_gate(room, rule.gate, need)
 			break
@@ -2203,11 +2211,35 @@ func _kind_of(room: int) -> RoomKind:
 
 
 ## An element touched the floor (`floor_touched`, connected biomes CB11): a secret rock of that
-## element near it breaks open at Flow's next step (`LockDoors.queue_touch`).
+## element near it breaks open at Flow's next step (`LockDoors.queue_touch`); fire burns thorn vines,
+## fire and lightning light a dark way's lamps (open-world OW5b, `BuildGates`), at the next step too.
 func _on_floor_touched(_caster: int, element: StringName, at: Vector2, radius: float, _tag: int) -> void:
-	if mode != MODE_RUN or state != State.RUNNING or locks.doors() == 0 or world == null:
+	if mode != MODE_RUN or state != State.RUNNING or world == null:
 		return
-	locks.queue_touch(element, _world_local(at), radius)
+	if locks.doors() > 0:
+		locks.queue_touch(element, _world_local(at), radius)
+	if element == GateRule.NEED_FIRE and build_gates.wants(BuildGates.TOUCH_FIRE):
+		build_gates.queue_fire(_world_local(at), radius)
+	if GateRule.LIGHT_ELEMENTS.has(element) and build_gates.wants(BuildGates.TOUCH_LIGHT):
+		build_gates.queue_light(_world_local(at), radius)
+
+
+## Shots passed over the floor (`floor_passed`): a fire or lightning one over a dark way's lamp lights
+## it at Flow's next step (open-world OW5b, `BuildGates`).
+func _on_floor_passed(_casters: PackedInt32Array, _tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array) -> void:
+	if mode != MODE_RUN or state != State.RUNNING or world == null or not build_gates.wants(BuildGates.TOUCH_LIGHT):
+		return
+	for entry in mini(elements.size(), at.size()):
+		if GateRule.LIGHT_ELEMENTS.has(elements[entry]):
+			build_gates.queue_light(_world_local(at[entry]), 0.0)
+
+
+## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step
+## (open-world OW5b, `BuildGates`).
+func _on_floor_shoved(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
+	if mode != MODE_RUN or state != State.RUNNING or world == null or not build_gates.wants(BuildGates.TOUCH_SHOVE):
+		return
+	build_gates.queue_shove(_world_local(at), radius, pull)
 
 
 ## A piece of the biome was laid (`BiomeWorld.built`): `room_built` for it.
@@ -2263,6 +2295,7 @@ func _step_biome(delta: float) -> bool:
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies())
 	passed_gates.follow(locks)
 	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
+	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if gates.count_portal(_wizards):
 		_take_portal_home()
@@ -2582,6 +2615,7 @@ func _rebuild_biome() -> void:
 		gates.lay(biome, projectiles.grid())
 		locks.lay(biome, projectiles.grid(), runes.rocks())
 		water_gates.lay(passed_gates, biome, projectiles.grid())
+		build_gates.lay(passed_gates, biome, projectiles.grid())
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)
 	passed_gates.tell_all(true)

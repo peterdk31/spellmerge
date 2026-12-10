@@ -540,6 +540,7 @@ static func _cards_of(cards: RewardCards, among: PackedInt32Array) -> RewardCard
 		own.ids.append(cards.ids[at])
 		own.kinds.append(cards.kinds[at])
 		own.complexities.append(cards.complexities[at])
+		own.cards.append(cards.cards[at] if at < cards.cards.size() else null)
 	return own
 
 

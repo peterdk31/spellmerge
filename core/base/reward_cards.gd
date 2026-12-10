@@ -10,6 +10,9 @@ extends RefCounted
 var ids: Array[StringName] = []
 var kinds: Array[StringName] = []
 var complexities: PackedInt32Array = PackedInt32Array()
+## Each card itself, by the same index (null for an item that is no `SpellComponent`): what a gate's
+## need asks of it (`GateRule.card_meets`).
+var cards: Array[SpellComponent] = []
 
 
 ## The cards among `found` (what the registry's `get_all` gives for the cards' folder): what is no
@@ -26,6 +29,7 @@ static func gather(found: Array[Resource]) -> RewardCards:
 		made.ids.append(id)
 		made.kinds.append(card.kind() if card != null else &"")
 		made.complexities.append(int(item.get(&"complexity")))
+		made.cards.append(card)
 	return made
 
 

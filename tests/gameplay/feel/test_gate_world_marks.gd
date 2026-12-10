@@ -147,3 +147,44 @@ func test_a_mark_draws_over_an_unvisited_rooms_dim_under_the_void() -> void:
 	var dark := preload("res://gameplay/feel/unseen_dark.gd")
 	check(GateWorldMarksScript.Z > dark.DIM_Z, "over the dim (the owner, 2026-12-10: draw over the dark): %d over %d" % [GateWorldMarksScript.Z, dark.DIM_Z])
 	check(GateWorldMarksScript.Z < dark.Z, "under the void's black: %d under %d" % [GateWorldMarksScript.Z, dark.Z])
+
+
+## OW5b (and OW5's water): a mark over each gate's band across a bridge, the same as the Y map's, lit
+## once a seat holds what meets its need (a light, a push, a crossing: `GateRule.card_meets`, read from
+## the registry), gone once passed; a band's -1 forgets its gate's bands alone.
+func test_a_mark_stands_over_each_band_and_lights_to_a_card_that_meets_its_need() -> void:
+	var bands := own(EventBus.new()) as EventBus
+	var band_marks := GateMarksScript.new()
+	band_marks.registry = root.get_node("Registry")
+	band_marks.bind(bands)
+	var band_world := own(GateWorldMarksScript.new()) as GateWorldMarksScript
+	band_world.marks = band_marks
+	band_world.bind(bands)
+	bands.gates_shown.emit([&"", GateRule.GATE_DARK, GateRule.GATE_HOLE, GateRule.GATE_WATER] as Array[StringName], [&"", GateRule.NEED_LIGHT, GateRule.NEED_HOLES, GateRule.NEED_FROST] as Array[StringName], PackedByteArray([0, 0, 0, 0]), false)
+	bands.gate_band_shown.emit(0, GateRule.GATE_DARK, Rect2(0, 0, 80, 24), Vector2.RIGHT, 0, 1)
+	bands.gate_band_shown.emit(0, GateRule.GATE_HOLE, Rect2(200, 0, 80, 24), Vector2.RIGHT, 0, 2)
+	bands.gate_band_shown.emit(0, GateRule.GATE_WATER, Rect2(400, 0, 80, 24), Vector2.RIGHT, 0, 3)
+	ViewLater.run()
+	for i in 20:
+		band_world.advance(0.05)
+	var dark: int = band_world.band_mark(GateRule.GATE_DARK, 0)
+	var hole: int = band_world.band_mark(GateRule.GATE_HOLE, 0)
+	check_equal(band_world.count(), 3, "a mark over each band")
+	check(dark >= 0 and hole >= 0 and band_world.band_mark(GateRule.GATE_WATER, 0) >= 0, "the dark's, the hole's and the water's")
+	check_equal(band_world.shown_of(dark), 1.0, "shown")
+	check_equal(band_world.light_of(dark), 0.0, "nobody holds a light: dimmed")
+	bands.bag_changed.emit(1, &"cards", [&"lightning", &"dash"] as Array[StringName], PackedInt32Array([1, 1]), -1, PackedInt32Array([1, 1]))
+	ViewLater.run()
+	for i in 20:
+		band_world.advance(0.05)
+	check_equal(band_world.light_of(dark), 1.0, "lightning lights the dark way's mark")
+	check_equal(band_world.light_of(hole), 1.0, "a dash crosses the hole: lit")
+	check_equal(band_world.light_of(band_world.band_mark(GateRule.GATE_WATER, 0)), 0.0, "no frost: the water's stays dimmed")
+	bands.gate_passed.emit(1, GateRule.GATE_DARK)
+	ViewLater.run()
+	for i in 20:
+		band_world.advance(0.05)
+	check_equal(band_world.shown_of(dark), 0.0, "passed: gone")
+	bands.gate_band_shown.emit(-1, GateRule.GATE_DARK, Rect2(), Vector2.ZERO, 0, -1)
+	ViewLater.run()
+	check_equal(band_world.count(), 2, "the dark's bands forgotten, the others kept")

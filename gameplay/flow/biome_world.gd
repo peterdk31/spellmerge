@@ -176,9 +176,16 @@ func mouth_rect(bridge: int, end: int) -> Rect2:
 
 
 ## The world rectangle of a water gate's band where bridge `bridge`'s end `end` meets its room
-## (open-world OW5, `WaterGates`): across the doorway, from just past its mouth WATER_GATE_DEPTH out
-## onto the bridge (its walls, laid first, keep their cells); empty when none is laid.
+## (open-world OW5, `WaterGates`): `gate_band_rect` WATER_GATE_DEPTH deep.
 func water_gate_rect(bridge: int, end: int) -> Rect2:
+	return gate_band_rect(bridge, end, WATER_GATE_DEPTH)
+
+
+## The world rectangle of a gate's band where bridge `bridge`'s end `end` meets its room (open-world
+## OW5: water's, `WaterGates`; OW5b: vines, a block, the dark, a hole, `BuildGates`): across the
+## doorway, from just past its mouth `depth` pixels out onto the bridge, a cell wider each side (its
+## walls, laid first, keep their cells); empty when none is laid.
+func gate_band_rect(bridge: int, end: int, depth: float) -> Rect2:
 	if map == null or bridge < 0 or bridge >= map.bridges():
 		return Rect2()
 	var room: int = map.end_room(bridge, end)
@@ -186,10 +193,19 @@ func water_gate_rect(bridge: int, end: int) -> Rect2:
 	if shape == null:
 		return Rect2()
 	var socket: int = map.end_socket(bridge, end)
-	var band: Rect2 = shape.strip(socket, PieceShape.MOUTH_DEPTH, PieceShape.MOUTH_DEPTH + WATER_GATE_DEPTH)
+	var band: Rect2 = shape.strip(socket, PieceShape.MOUTH_DEPTH, PieceShape.MOUTH_DEPTH + depth)
 	# A cell wider each side: a body never slips past its corner (the walls there keep their cells).
 	var side: Vector2 = Vector2(absf(shape.way_of(socket).y), absf(shape.way_of(socket).x)) * PieceShape.CELL
 	return _moved(Rect2(band.position - side, band.size + side * 2.0), map.room_places[room])
+
+
+## The way out of the room at bridge `bridge`'s end `end` onto the bridge (a unit vector, as laid and
+## mirrored): along a gate's band toward the room at the bridge's other end. Zero when none is laid.
+func gate_band_way(bridge: int, end: int) -> Vector2:
+	if map == null or bridge < 0 or bridge >= map.bridges():
+		return Vector2.ZERO
+	var shape: PieceShape = map.room_shape(map.end_room(bridge, end), _shapes)
+	return shape.way_of(map.end_socket(bridge, end)) if shape != null else Vector2.ZERO
 
 
 ## Bridge `bridge`'s ends on its layout (`PieceShape.BRIDGE_ENDS_META`, `BRIDGE_JOINTS_META`).

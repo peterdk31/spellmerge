@@ -85,7 +85,7 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	OS.add_logger(errors)
 	watch_waits()
 	await replays.record(&"play_requested", BOTS, 1, checked)
-	_count_held(false)
+	_unwatch_held()
 	waits_done()
 	OS.remove_logger(errors)
 	check(pages_made() > 0, "the checked run made its looks' pages afresh (%d)" % pages_made())
@@ -131,7 +131,7 @@ func test_the_scenes_threaded_compute_the_same() -> void:
 	watch_waits()
 	var frames_before: int = Engine.get_process_frames()
 	await replays.record(&"play_requested", BOTS, 1, threaded)
-	_count_held(false)
+	_unwatch_held()
 	var frames: int = Engine.get_process_frames() - frames_before
 	waits_done()
 	OS.remove_logger(errors)
@@ -159,18 +159,27 @@ func _begin() -> void:
 	_held_ticks = 0
 
 
-## The game's held ticks counted (`_held_ticks`) while `on`: each tick of the game's Tick now that
-## closes held.
-func _count_held(on: bool) -> void:
-	var tick := game_tick()
-	if on and not tick.ticked.is_connected(_on_ticked):
+## From now, each tick that the game's Tick closes held is counted (`_held_ticks`); once a Tick.
+func _watch_held() -> void:
+	var tick: TickScript = game_tick()
+	if not tick.ticked.is_connected(_on_ticked):
 		tick.ticked.connect(_on_ticked)
-	elif not on and tick.ticked.is_connected(_on_ticked):
+
+
+## The count of held ticks ends (`_watch_held`).
+func _unwatch_held() -> void:
+	var tick: TickScript = game_tick()
+	if tick.ticked.is_connected(_on_ticked):
 		tick.ticked.disconnect(_on_ticked)
 
 
 func _on_ticked() -> void:
-	if bool(game_tick().get(&"_held")):
+	var tick: TickScript = game_tick()
+	# The Tick's own word for the tick in hand (set at its open, read at its close): it says it to no
+	# one else, and a test may read it (a rename that left this null would fail the count, not pass it).
+	var held: Variant = tick.get(&"_held")
+	check(held is bool, "the Tick still says whether the tick in hand is held (`_held`, core/sim/tick.gd)")
+	if held is bool and held:
 		_held_ticks += 1
 
 
@@ -181,7 +190,7 @@ func _note(scene: String, by: int = 1) -> void:
 ## The run's script, after tick `i` (the main thread, between ticks).
 func _script(i: int, events: EventBus) -> void:
 	# On the run's own Tick (`record` makes the game fresh first): tick 0 holds nothing yet.
-	_count_held(true)
+	_watch_held()
 	var flow: Node = root.get_node("Flow")
 	var wizard: Actor = flow.call("get_wizard", BOTS) as Actor
 	if wizard == null:
